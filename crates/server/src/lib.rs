@@ -24014,19 +24014,34 @@ mod tests {
     }
 
     async fn assert_legacy_feature_id_filter_selects_second_row(app: &Router) {
+        let query = |filter: &str| {
+            let mut query = url::form_urlencoded::Serializer::new(String::new());
+            query
+                .append_pair("SERVICE", "WFS")
+                .append_pair("REQUEST", "GetFeature")
+                .append_pair("VERSION", "1.1.0")
+                .append_pair("TYPENAME", "roads")
+                .append_pair("OUTPUTFORMAT", "json")
+                .append_pair("FILTER", filter);
+            query.finish()
+        };
+        let ambiguous = r#"<ogc:Filter xmlns:ogc="http://www.opengis.net/ogc" xmlns:x="urn:ambiguous"><ogc:FeatureId fid="roads.1" x:fid="roads.2"/></ogc:Filter>"#;
+        let rejected = app
+            .clone()
+            .oneshot(
+                Request::get(format!("/wfs?{}", query(ambiguous)))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(rejected.status(), StatusCode::BAD_REQUEST);
+
         let filter = r#"<ogc:Filter xmlns:ogc="http://www.opengis.net/ogc"><ogc:FeatureId fid="roads.2"/></ogc:Filter>"#;
-        let mut query = url::form_urlencoded::Serializer::new(String::new());
-        query
-            .append_pair("SERVICE", "WFS")
-            .append_pair("REQUEST", "GetFeature")
-            .append_pair("VERSION", "1.1.0")
-            .append_pair("TYPENAME", "roads")
-            .append_pair("OUTPUTFORMAT", "json")
-            .append_pair("FILTER", filter);
         let response = app
             .clone()
             .oneshot(
-                Request::get(format!("/wfs?{}", query.finish()))
+                Request::get(format!("/wfs?{}", query(filter)))
                     .body(Body::empty())
                     .unwrap(),
             )

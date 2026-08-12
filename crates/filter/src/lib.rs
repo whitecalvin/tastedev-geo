@@ -395,7 +395,9 @@ fn xml_node(
             .decoded_and_normalized_value(quick_xml::XmlVersion::Implicit1_0, reader.decoder())
             .map_err(|_| FilterError::Syntax)?
             .into_owned();
-        attributes.insert(key, value);
+        if attributes.insert(key, value).is_some() {
+            return Err(FilterError::Syntax);
+        }
     }
     Ok(XmlNode {
         name,
@@ -2043,6 +2045,7 @@ mod tests {
             br#"<Filter><FeatureId rid="roads.1"/></Filter>"#.as_slice(),
             br#"<Filter><GmlObjectId fid="roads.1"/></Filter>"#.as_slice(),
             br#"<Filter><FeatureId fid="roads.1" unexpected="x"/></Filter>"#.as_slice(),
+            br#"<Filter xmlns:x="urn:ambiguous"><FeatureId fid="roads.1" x:fid="roads.2"/></Filter>"#.as_slice(),
         ] {
             assert_eq!(
                 parse_filter_xml(invalid, FilterLimits::default()),
