@@ -21,6 +21,9 @@ declarations inherited from its request envelope, which made strict standalone p
 - Reject legacy PropertyName/FeatureId/GmlObjectId names in a FES 2.0 namespace and FES 2.0
   ValueReference/ResourceId names in the OGC namespace. Unbound legacy documents retain both
   vocabularies for established compatibility.
+- Resolve every non-namespace attribute. Require ordinary Filter/FES/GML attributes to be unbound,
+  and require a namespaced GML `id` to use exactly the namespace of its GML element. Continue to
+  reject duplicate local attribute names before semantic interpretation.
 - Validate standalone GML roots against the two supported GML namespaces.
 - When WFS XML POST extracts a nested Filter, copy its bounded inherited namespace declarations onto
   the serialized Filter root before invoking the shared parser. Preserve declarations already local
@@ -35,11 +38,12 @@ foreign children, undeclared prefixes, cross-version vocabulary, wrong GML versi
 standalone GML. The complete 21-test filter and 64-test WFS suites pass. An authenticated HTTP WFS
 test rejects a foreign-namespace FeatureId filter while preserving valid OGC exact-row selection.
 Style tests preserve an inherited OGC namespace for a valid Rule Filter and reject a foreign one.
+Attribute regressions reject foreign `rid`, GML object `id`, `srsName`, and `uom`, while WFS temporal
+tests preserve valid GML `id` on a TimePeriod.
 Related all-target/all-feature Clippy checks pass with warnings denied and formatting is clean.
 
 ## Consequences
 
 Element local names can no longer cross namespace trust boundaries, and strict parsing remains
-compatible with WFS POST and SLD namespace inheritance. Namespace validation for non-namespace
-attributes beyond duplicate-local-name rejection remains separate work, as do live reference
-differentials.
+compatible with WFS POST and SLD namespace inheritance. Broader schema validation and live reference
+differentials remain separate work.

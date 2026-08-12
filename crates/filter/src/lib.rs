@@ -323,6 +323,7 @@ struct XmlNode {
     name: String,
     namespace: Option<String>,
     attributes: BTreeMap<String, String>,
+    attribute_namespaces: BTreeMap<String, Option<String>>,
     text: String,
     children: Vec<Self>,
 }
@@ -408,10 +409,18 @@ fn xml_node(
     let name =
         String::from_utf8(event.local_name().as_ref().to_vec()).map_err(|_| FilterError::Syntax)?;
     let mut attributes = BTreeMap::new();
+    let mut attribute_namespaces = BTreeMap::new();
     for attribute in event.attributes() {
         let attribute = attribute.map_err(|_| FilterError::Syntax)?;
+        let raw_key =
+            String::from_utf8(attribute.key.as_ref().to_vec()).map_err(|_| FilterError::Syntax)?;
+        if raw_key == "xmlns" || raw_key.starts_with("xmlns:") {
+            continue;
+        }
         let key = String::from_utf8(attribute.key.local_name().as_ref().to_vec())
             .map_err(|_| FilterError::Syntax)?;
+        let (namespace, _) = reader.resolver().resolve_attribute(attribute.key);
+        let namespace = resolved_namespace(&namespace)?;
         let value = attribute
             .decoded_and_normalized_value(quick_xml::XmlVersion::Implicit1_0, reader.decoder())
             .map_err(|_| FilterError::Syntax)?
@@ -419,11 +428,17 @@ fn xml_node(
         if attributes.insert(key, value).is_some() {
             return Err(FilterError::Syntax);
         }
+        attribute_namespaces.insert(
+            String::from_utf8(attribute.key.local_name().as_ref().to_vec())
+                .map_err(|_| FilterError::Syntax)?,
+            namespace,
+        );
     }
     Ok(XmlNode {
         name,
         namespace,
         attributes,
+        attribute_namespaces,
         text: String::new(),
         children: Vec::new(),
     })
@@ -487,6 +502,7 @@ fn validate_filter_node_namespace(
     if !valid {
         return Err(FilterError::Syntax);
     }
+    validate_filter_attribute_namespaces(node, filter_namespace)?;
     if filter_namespace == Some(FES20)
         && matches!(
             node.name.as_str(),
@@ -503,6 +519,27 @@ fn validate_filter_node_namespace(
     node.children
         .iter()
         .try_for_each(|child| validate_filter_node_namespace(child, filter_namespace))
+}
+
+fn validate_filter_attribute_namespaces(
+    node: &XmlNode,
+    filter_namespace: Option<&str>,
+) -> Result<(), FilterError> {
+    const GML: &str = "http://www.opengis.net/gml";
+    const GML32: &str = "http://www.opengis.net/gml/3.2";
+    for (name, namespace) in &node.attribute_namespaces {
+        let valid = if name == "id" && matches!(node.namespace.as_deref(), Some(GML | GML32)) {
+            namespace == &node.namespace
+        } else if node.name == "GmlObjectId" && name == "id" && filter_namespace.is_none() {
+            matches!(namespace.as_deref(), None | Some(GML | GML32))
+        } else {
+            namespace.is_none()
+        };
+        if !valid {
+            return Err(FilterError::Syntax);
+        }
+    }
+    Ok(())
 }
 
 fn append_xml_node(
@@ -2223,6 +2260,8 @@ mod tests {
             br#"<Filter><ResourceId rid="roads.1" startDate="2024-02-01T00:00:00Z" endDate="2024-01-01T00:00:00Z"/></Filter>"#.as_slice(),
             br#"<Filter><ResourceId rid="roads.1" version="LAST" startDate="2024-01-01T00:00:00Z" endDate="2024-02-01T00:00:00Z"/></Filter>"#.as_slice(),
             br#"<Filter><ResourceId rid="roads.1" unexpected="x"/></Filter>"#.as_slice(),
+            br#"<Filter xmlns:x="urn:foreign"><ResourceId x:rid="roads.1"/></Filter>"#.as_slice(),
+            br#"<ogc:Filter xmlns:ogc="http://www.opengis.net/ogc" xmlns:gml="http://www.opengis.net/gml" xmlns:x="urn:foreign"><gml:GmlObjectId x:id="roads.1"/></ogc:Filter>"#.as_slice(),
         ] {
             assert_eq!(
                 parse_filter_xml(invalid, FilterLimits::default()),
@@ -2317,6 +2356,8 @@ mod tests {
             br#"<ogc:Filter xmlns:ogc="http://www.opengis.net/ogc"><ogc:ResourceId rid="roads.1"/></ogc:Filter>"#.as_slice(),
             br#"<fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml"><fes:BBOX><fes:ValueReference>geom</fes:ValueReference><gml:Envelope><gml:lowerCorner>0 0</gml:lowerCorner><gml:upperCorner>1 1</gml:upperCorner></gml:Envelope></fes:BBOX></fes:Filter>"#.as_slice(),
             br"<x:Filter><x:Include/></x:Filter>".as_slice(),
+            br#"<fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:x="urn:foreign"><fes:BBOX><fes:ValueReference>geom</fes:ValueReference><gml:Envelope x:srsName="EPSG:4326"><gml:lowerCorner>0 0</gml:lowerCorner><gml:upperCorner>1 1</gml:upperCorner></gml:Envelope></fes:BBOX></fes:Filter>"#.as_slice(),
+            br#"<fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:x="urn:foreign"><fes:DWithin><fes:ValueReference>geom</fes:ValueReference><gml:Point><gml:pos>0 0</gml:pos></gml:Point><fes:Distance x:uom="m">1</fes:Distance></fes:DWithin></fes:Filter>"#.as_slice(),
         ] {
             assert_eq!(
                 parse_filter_xml(invalid, FilterLimits::default()),
