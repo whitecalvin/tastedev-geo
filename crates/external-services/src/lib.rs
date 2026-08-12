@@ -2704,6 +2704,7 @@ pub fn catalog_with_external_wms(
                     .iter()
                     .map(|layer| layer.name.clone())
                     .collect(),
+                disabled_layers: Vec::new(),
             },
             kind: catalog::StoreKind::Raster,
             native_schema: None,

@@ -752,6 +752,7 @@ struct WmsLayerUpdate<'a> {
     document_name: &'a str,
     native_name: Option<String>,
     native_crs: Option<String>,
+    enabled: Option<bool>,
 }
 
 struct WmsLayerCreate<'a> {
@@ -1986,11 +1987,26 @@ impl ReloadableOwsHandler {
         }) {
             return Err(CoverageMutationError::Referenced);
         }
+        let resource_store = resource.store.clone();
+        let native_name = resource.native_name.clone();
         let mut next = current.as_ref().clone();
         for layer in publishing_layers {
             next.layers.remove(&layer);
         }
         next.resources.remove(&qualified);
+        if let (
+            Some(native_name),
+            Some(catalog::StoreEndpoint::ExternalWms {
+                disabled_layers, ..
+            }),
+        ) = (
+            native_name,
+            next.stores
+                .get_mut(&resource_store)
+                .map(|store| &mut store.endpoint),
+        ) {
+            disabled_layers.retain(|name| name != &native_name);
+        }
         next.validate()
             .map_err(|_| CoverageMutationError::Referenced)?;
         self.publish_catalog(&mut active, next)?;
@@ -2028,6 +2044,15 @@ impl ReloadableOwsHandler {
             return Err(CoverageMutationError::Invalid);
         }
         let mut next = current.as_ref().clone();
+        if let Some(catalog::StoreEndpoint::ExternalWms {
+            disabled_layers, ..
+        }) = next
+            .stores
+            .get_mut(&store_name)
+            .map(|store| &mut store.endpoint)
+        {
+            disabled_layers.retain(|name| name != &create.native_name);
+        }
         next.resources.insert(
             qualified.clone(),
             catalog::Resource {
@@ -2089,21 +2114,51 @@ impl ReloadableOwsHandler {
         {
             return Err(CoverageMutationError::NotFound);
         }
+        let store_name = resource.store.clone();
+        let current_native_name = resource
+            .native_name
+            .clone()
+            .ok_or(CoverageMutationError::Invalid)?;
+        let catalog::StoreEndpoint::ExternalWms {
+            disabled_layers, ..
+        } = &store.endpoint
+        else {
+            return Err(CoverageMutationError::NotFound);
+        };
+        let was_disabled = disabled_layers.contains(&current_native_name);
+        let next_native_name = update
+            .native_name
+            .as_ref()
+            .unwrap_or(&current_native_name)
+            .clone();
+        if next_native_name.trim().is_empty() {
+            return Err(CoverageMutationError::Invalid);
+        }
+        let disabled = update.enabled.map_or(was_disabled, |enabled| !enabled);
         let resource = next
             .resources
             .get_mut(&qualified)
             .ok_or(CoverageMutationError::NotFound)?;
-        if let Some(value) = update.native_name {
-            if value.trim().is_empty() {
-                return Err(CoverageMutationError::Invalid);
-            }
-            resource.native_name = Some(value);
-        }
+        resource.native_name = Some(next_native_name.clone());
         if let Some(value) = update.native_crs {
             if value.trim().is_empty() {
                 return Err(CoverageMutationError::Invalid);
             }
             resource.native_crs = Some(value);
+        }
+        let Some(catalog::StoreEndpoint::ExternalWms {
+            disabled_layers, ..
+        }) = next
+            .stores
+            .get_mut(&store_name)
+            .map(|store| &mut store.endpoint)
+        else {
+            return Err(CoverageMutationError::NotFound);
+        };
+        disabled_layers.retain(|name| name != &current_native_name && name != &next_native_name);
+        if disabled {
+            disabled_layers.push(next_native_name);
+            disabled_layers.sort();
         }
         next.validate()
             .map_err(|_| CoverageMutationError::Invalid)?;
@@ -3191,9 +3246,26 @@ async fn assemble_raster_stores(catalog: &catalog::Catalog, assembly: &mut Store
         if let catalog::StoreEndpoint::ExternalWms {
             capabilities,
             credential,
+            disabled_layers,
             ..
         } = &store.endpoint
         {
+            let resources = resources
+                .into_iter()
+                .filter(|resource| {
+                    resource
+                        .native_name
+                        .as_ref()
+                        .is_none_or(|name| !disabled_layers.contains(name))
+                })
+                .collect::<Vec<_>>();
+            if resources.is_empty() {
+                assembly.issues.push(StoreAssemblyIssue {
+                    store: store_name.clone(),
+                    code: "external-wms-has-no-enabled-coverages",
+                });
+                continue;
+            }
             let resolver = security::SecretResolver::new(security::ProcessEnvironment);
             let authorization = match credential.as_ref().map(|value| resolver.resolve(value)) {
                 Some(Ok(value)) => Some(value),
@@ -15240,6 +15312,21 @@ fn configured_wms_layer_resources<'a>(
     Some(resources)
 }
 
+fn configured_wms_layer_enabled(catalog: &catalog::Catalog, resource: &catalog::Resource) -> bool {
+    let Some(native_name) = resource.native_name.as_deref() else {
+        return false;
+    };
+    catalog
+        .stores
+        .get(&resource.store)
+        .is_some_and(|store| match &store.endpoint {
+            catalog::StoreEndpoint::ExternalWms {
+                disabled_layers, ..
+            } => !disabled_layers.iter().any(|name| name == native_name),
+            _ => false,
+        })
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum WmsLayerListKind {
     Configured,
@@ -15470,7 +15557,7 @@ fn rest_wms_layer_response(
                 name: workspace.to_owned(),
             },
             store: store_name,
-            enabled: catalog.layers.contains_key(&qualified),
+            enabled: configured_wms_layer_enabled(&catalog, resource),
             srs: resource.native_crs.clone().unwrap_or_default(),
         },
     };
@@ -15708,9 +15795,6 @@ async fn rest_update_wms_layer_response(
     {
         return StatusCode::FORBIDDEN.into_response();
     }
-    if document.enabled == Some(false) {
-        return StatusCode::NOT_IMPLEMENTED.into_response();
-    }
     let srs = match document.srs {
         Some(value) => match value.parse::<crs::CrsId>() {
             Ok(value) => Some(value.canonical()),
@@ -15728,6 +15812,7 @@ async fn rest_update_wms_layer_response(
             document_name: &document.name,
             native_name: document.native_name,
             native_crs: srs,
+            enabled: document.enabled,
         })
     })
     .await
@@ -20732,6 +20817,7 @@ mod tests {
                     capabilities: "https://example.invalid/wms?request=GetCapabilities".into(),
                     credential: None,
                     discovered_layers: Vec::new(),
+                    disabled_layers: Vec::new(),
                 },
                 kind: catalog::StoreKind::Raster,
                 native_schema: None,
@@ -21082,6 +21168,7 @@ mod tests {
                     capabilities: "https://maps.example.com/wms?request=GetCapabilities".to_owned(),
                     credential: None,
                     discovered_layers: Vec::new(),
+                    disabled_layers: Vec::new(),
                 },
                 kind: catalog::StoreKind::Raster,
                 native_schema: None,
@@ -21163,6 +21250,49 @@ mod tests {
             feature_info.body,
             br#"{"type":"FeatureCollection","features":[]}"#
         );
+    }
+
+    #[tokio::test]
+    async fn disabled_external_wms_resource_is_not_assembled() {
+        let mut catalog = catalog::Catalog::default();
+        catalog.workspaces.insert(
+            "demo".to_owned(),
+            catalog::Workspace {
+                name: "demo".to_owned(),
+            },
+        );
+        catalog.stores.insert(
+            "demo:remote".to_owned(),
+            catalog::Store {
+                name: "demo:remote".to_owned(),
+                workspace: "demo".to_owned(),
+                endpoint: catalog::StoreEndpoint::ExternalWms {
+                    capabilities: "https://example.invalid/wms".to_owned(),
+                    credential: None,
+                    discovered_layers: vec!["remote:roads".to_owned()],
+                    disabled_layers: vec!["remote:roads".to_owned()],
+                },
+                kind: catalog::StoreKind::Raster,
+                native_schema: None,
+            },
+        );
+        catalog.resources.insert(
+            "demo:roads".to_owned(),
+            catalog::Resource {
+                name: "demo:roads".to_owned(),
+                store: "demo:remote".to_owned(),
+                native_crs: Some("CRS:84".to_owned()),
+                kind: catalog::ResourceKind::Coverage,
+                native_name: Some("remote:roads".to_owned()),
+            },
+        );
+        catalog.validate().unwrap();
+
+        let assembly = assemble_vector_stores(&catalog).await.unwrap();
+        assert!(assembly.raster_stores.is_empty());
+        assert!(assembly.issues.iter().any(|issue| {
+            issue.store == "demo:remote" && issue.code == "external-wms-has-no-enabled-coverages"
+        }));
     }
 
     #[tokio::test]
@@ -30929,6 +31059,7 @@ mod tests {
                     capabilities: "https://example.invalid/wms".to_owned(),
                     credential: None,
                     discovered_layers: vec!["remote:roads".to_owned(), "remote:trails".to_owned()],
+                    disabled_layers: Vec::new(),
                 },
                 kind: catalog::StoreKind::Raster,
                 native_schema: None,
@@ -31195,8 +31326,20 @@ mod tests {
             )
             .await
             .unwrap();
-        assert_eq!(disabled.status(), StatusCode::NOT_IMPLEMENTED);
-        assert_eq!(layer_runtime.generation(), 1);
+        assert_eq!(disabled.status(), StatusCode::OK);
+        assert_eq!(layer_runtime.generation(), 2);
+        let disabled_view = layer_app
+            .clone()
+            .oneshot(
+                Request::get("/rest/workspaces/demo/wmslayers/roads.json")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let body = to_bytes(disabled_view.into_body(), 4096).await.unwrap();
+        let json = serde_json::from_slice::<serde_json::Value>(&body).unwrap();
+        assert_eq!(json["wmsLayer"]["enabled"], false);
         let renamed = layer_app
             .clone()
             .oneshot(
@@ -31219,7 +31362,7 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(calculate.status(), StatusCode::NOT_IMPLEMENTED);
-        assert_eq!(layer_runtime.generation(), 1);
+        assert_eq!(layer_runtime.generation(), 2);
         let referenced = layer_app
             .clone()
             .oneshot(
@@ -31230,7 +31373,7 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(referenced.status(), StatusCode::FORBIDDEN);
-        assert_eq!(layer_runtime.generation(), 1);
+        assert_eq!(layer_runtime.generation(), 2);
         let removed = layer_app
             .oneshot(
                 Request::delete(
@@ -31246,7 +31389,14 @@ mod tests {
         assert!(snapshot.stores.contains_key("demo:remote"));
         assert!(snapshot.resources.is_empty());
         assert!(snapshot.layers.is_empty());
-        assert_eq!(layer_runtime.generation(), 2);
+        let catalog::StoreEndpoint::ExternalWms {
+            disabled_layers, ..
+        } = &snapshot.stores["demo:remote"].endpoint
+        else {
+            unreachable!();
+        };
+        assert!(disabled_layers.is_empty());
+        assert_eq!(layer_runtime.generation(), 3);
         let created = router(
             AppState::new(RequestLimits::default())
                 .with_security(
@@ -31274,7 +31424,14 @@ mod tests {
         assert!(snapshot.resources.contains_key("demo:trails"));
         assert!(snapshot.layers.contains_key("demo:trails"));
         assert!(snapshot.stores.contains_key("demo:remote"));
-        assert_eq!(layer_runtime.generation(), 3);
+        let catalog::StoreEndpoint::ExternalWms {
+            disabled_layers, ..
+        } = &snapshot.stores["demo:remote"].endpoint
+        else {
+            unreachable!();
+        };
+        assert!(disabled_layers.is_empty());
+        assert_eq!(layer_runtime.generation(), 4);
     }
 
     #[tokio::test]

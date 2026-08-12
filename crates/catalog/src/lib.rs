@@ -44,6 +44,8 @@ pub enum StoreEndpoint {
         credential: Option<SecretReference>,
         #[serde(default)]
         discovered_layers: Vec<String>,
+        #[serde(default)]
+        disabled_layers: Vec<String>,
     },
     ExternalWfs {
         capabilities: String,
@@ -347,6 +349,7 @@ fn validate_store_endpoint(store: &Store) -> Result<(), CatalogError> {
             capabilities,
             credential,
             discovered_layers,
+            disabled_layers,
         } => {
             validate_external_capabilities_location(capabilities)?;
             validate_optional_credential(credential.as_ref())?;
@@ -362,6 +365,18 @@ fn validate_store_endpoint(store: &Store) -> Result<(), CatalogError> {
                     .collect::<std::collections::BTreeSet<_>>()
                     .len()
                     != discovered_layers.len()
+            {
+                return Err(CatalogError::InvalidExternalLayerInventory);
+            }
+            if disabled_layers.len() > 256
+                || disabled_layers
+                    .iter()
+                    .any(|name| !valid_external_native_name(name))
+                || disabled_layers
+                    .iter()
+                    .collect::<std::collections::BTreeSet<_>>()
+                    .len()
+                    != disabled_layers.len()
             {
                 return Err(CatalogError::InvalidExternalLayerInventory);
             }
@@ -2293,12 +2308,15 @@ mod tests {
         )
         .unwrap();
         let StoreEndpoint::ExternalWms {
-            discovered_layers, ..
+            discovered_layers,
+            disabled_layers,
+            ..
         } = legacy
         else {
             unreachable!();
         };
         assert!(discovered_layers.is_empty());
+        assert!(disabled_layers.is_empty());
 
         let mut catalog = Catalog::default();
         catalog.workspaces.insert(
@@ -2316,6 +2334,7 @@ mod tests {
                     capabilities: "https://example.invalid/wms".to_owned(),
                     credential: None,
                     discovered_layers: vec!["remote:roads".to_owned(), "remote:roads".to_owned()],
+                    disabled_layers: Vec::new(),
                 },
                 kind: StoreKind::Raster,
                 native_schema: None,

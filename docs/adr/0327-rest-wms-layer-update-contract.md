@@ -7,9 +7,9 @@ Accepted for the native-metadata update profile.
 ## Context
 
 The source WMS layer controller updates an existing cascaded resource while preserving its path
-identity and store/workspace ownership. The Rust catalog currently represents the native layer name
-and CRS, but not every GeoServer `WMSLayerInfo` field or disabled-resource state. An update contract
-must therefore mutate only represented state and reject unsupported semantics explicitly.
+identity and store/workspace ownership. The Rust catalog represents the native layer name and CRS,
+but not every GeoServer `WMSLayerInfo` field. An update contract must therefore mutate only
+represented state and reject unsupported semantics explicitly.
 
 ## Decision
 
@@ -19,8 +19,8 @@ must therefore mutate only represented state and reject unsupported semantics ex
   namespace, or store fails before catalog publication.
 - Allow non-empty native-name changes and canonical supported CRS changes in one validated,
   persist-before-publish catalog snapshot.
-- Accept omitted or true `enabled`; return not implemented for false because the catalog does not
-  represent disabled resources independently of publication.
+- Persist omitted, true, and false `enabled` state according to ADR 0330 while retaining configured
+  catalog structure and excluding disabled resources from runtime assembly.
 - Return not implemented for the source `calculate` option until native and geographic bounds are
   represented and can be recomputed truthfully.
 - Reject unknown JSON/XML fields, DTD/entity input, invalid Boolean values, invalid CRS identifiers,
@@ -30,12 +30,12 @@ must therefore mutate only represented state and reject unsupported semantics ex
 ## Verification
 
 Contract tests cover strict JSON, safe nested XML references, unknown fields, DTD rejection, and
-Boolean parsing. An authenticated HTTP regression updates native name and CRS, verifies one catalog
-generation increment, and proves disabled, rename, and calculate requests leave that generation
+Boolean parsing. Authenticated HTTP regressions update native name and CRS, persist enabled state,
+transfer that state across a native-name update, and prove calculate requests leave the generation
 unchanged. Related formatting and all-target/all-feature Clippy checks pass with warnings denied.
 
 ## Consequences
 
-Represented cascaded layer metadata can be updated atomically without claiming unsupported
-GeoServer fields. Disabled state, bounds calculation, create/available discovery, HTML, and live
-reference parity remain partial.
+Represented cascaded layer metadata and enabled state can be updated atomically without claiming
+unsupported GeoServer fields. Bounds calculation, full metadata, HTML, periodic discovery refresh,
+and live reference parity remain partial.

@@ -22,8 +22,7 @@ the request supplies the native identity and CRS needed by the catalog.
 - Create the coverage resource and publishing layer in one validated, persist-before-publish catalog
   snapshot. Reject resource or layer identity conflicts without publication.
 - Preserve the source controller behavior that newly created resources are enabled, regardless of
-  an input false value, because the current catalog represents configured publication rather than a
-  separate disabled resource state.
+  an input false value. Subsequent enabled-state updates use ADR 0330.
 - Return the created local name as bounded plain text with a scope-correct Location and catalog
   generation header.
 - Require the default-deny workspace `wmslayers` write grant and shared mutation gate.
@@ -39,5 +38,6 @@ denied.
 
 ## Consequences
 
-Available listing is implemented by ADR 0329. Automatic metadata/bounds initialization, disabled
-state, HTML, and live reference parity remain partial.
+Available listing is implemented by ADR 0329 and enabled state by ADR 0330. Automatic
+metadata/bounds initialization, HTML, periodic discovery refresh, and live reference parity remain
+partial.
