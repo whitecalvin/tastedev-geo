@@ -680,25 +680,87 @@ fn distance_unit(value: &str) -> Option<DistanceUnit> {
 }
 
 fn xml_resource_id(node: &XmlNode) -> Result<Expression, FilterError> {
-    if !node.children.is_empty() || !node.text.is_empty() || node.attributes.len() != 1 {
+    if !node.children.is_empty() || !node.text.is_empty() {
         return Err(FilterError::Syntax);
     }
     let attribute = match node.name.as_str() {
-        "ResourceId" => "rid",
+        "ResourceId" => {
+            validate_resource_id_version_attributes(node)?;
+            "rid"
+        }
         "FeatureId" => "fid",
         "GmlObjectId" => "id",
         _ => return Err(FilterError::Unsupported),
     };
+    if node.name != "ResourceId" && node.attributes.len() != 1 {
+        return Err(FilterError::Syntax);
+    }
     let resource_id = node.attributes.get(attribute).ok_or(FilterError::Syntax)?;
-    if resource_id.is_empty()
-        || resource_id.len() > 512
-        || !resource_id.chars().all(|character| {
-            character.is_ascii_alphanumeric() || matches!(character, '_' | '-' | '.' | ':')
+    if !safe_resource_identifier(resource_id) {
+        return Err(FilterError::Syntax);
+    }
+    Ok(Expression::ResourceId(resource_id.clone()))
+}
+
+fn validate_resource_id_version_attributes(node: &XmlNode) -> Result<(), FilterError> {
+    if node.attributes.is_empty()
+        || node.attributes.len() > 5
+        || node.attributes.keys().any(|attribute| {
+            !matches!(
+                attribute.as_str(),
+                "rid" | "previousRid" | "version" | "startDate" | "endDate"
+            )
         })
     {
         return Err(FilterError::Syntax);
     }
-    Ok(Expression::ResourceId(resource_id.clone()))
+    if let Some(previous) = node.attributes.get("previousRid")
+        && !safe_resource_identifier(previous)
+    {
+        return Err(FilterError::Syntax);
+    }
+    if let Some(version) = node.attributes.get("version")
+        && !valid_resource_version(version)
+    {
+        return Err(FilterError::Syntax);
+    }
+    let start = node.attributes.get("startDate");
+    let end = node.attributes.get("endDate");
+    if start.is_some() != end.is_some()
+        || (start.is_some() && node.attributes.contains_key("version"))
+        || start.is_some_and(|value| !datastore_api::is_valid_datetime_literal(value))
+        || end.is_some_and(|value| !datastore_api::is_valid_datetime_literal(value))
+        || matches!((start, end), (Some(start), Some(end)) if !ordered_version_dates(start, end))
+    {
+        return Err(FilterError::Syntax);
+    }
+    Ok(())
+}
+
+fn ordered_version_dates(start: &str, end: &str) -> bool {
+    matches!(
+        (parse_temporal_position(start), parse_temporal_position(end)),
+        (
+            Some(TemporalPosition::DateTime(start)),
+            Some(TemporalPosition::DateTime(end))
+        ) if start <= end
+    )
+}
+
+fn valid_resource_version(value: &str) -> bool {
+    matches!(value, "FIRST" | "LAST" | "PREVIOUS" | "NEXT" | "ALL")
+        || (value.bytes().all(|byte| byte.is_ascii_digit())
+            && !value.starts_with('0')
+            && value.parse::<u64>().is_ok())
+        || datastore_api::is_valid_datetime_literal(value)
+}
+
+fn safe_resource_identifier(value: &str) -> bool {
+    !value.is_empty()
+        && value.len() <= 512
+        && value.chars().all(|character| {
+            character.is_ascii_alphanumeric() || matches!(character, '_' | '-' | '.' | ':')
+        })
 }
 
 fn is_xml_identity(node: &XmlNode) -> bool {
@@ -2034,6 +2096,17 @@ mod tests {
         }
         assert!(evaluate(&single, &feature, &schema()).unwrap());
 
+        for versioned in [
+            br#"<Filter><ResourceId rid="roads.1" previousRid="roads.0" version="LAST"/></Filter>"#.as_slice(),
+            br#"<Filter><ResourceId rid="roads.1" version="3"/></Filter>"#.as_slice(),
+            br#"<Filter><ResourceId rid="roads.1" startDate="2024-01-01T00:00:00Z" endDate="2024-02-01T00:00:00Z"/></Filter>"#.as_slice(),
+        ] {
+            assert_eq!(
+                parse_filter_xml(versioned, FilterLimits::default()).unwrap(),
+                Expression::ResourceId("roads.1".to_owned())
+            );
+        }
+
         let many = parse_filter_xml(
             br#"<ogc:Filter xmlns:ogc="http://www.opengis.net/ogc" xmlns:gml="http://www.opengis.net/gml"><ogc:FeatureId fid="roads.1"/><gml:GmlObjectId gml:id="roads.2"/></ogc:Filter>"#,
             FilterLimits::default(),
@@ -2046,6 +2119,12 @@ mod tests {
             br#"<Filter><GmlObjectId fid="roads.1"/></Filter>"#.as_slice(),
             br#"<Filter><FeatureId fid="roads.1" unexpected="x"/></Filter>"#.as_slice(),
             br#"<Filter xmlns:x="urn:ambiguous"><FeatureId fid="roads.1" x:fid="roads.2"/></Filter>"#.as_slice(),
+            br#"<Filter><ResourceId rid="roads.1" version="0"/></Filter>"#.as_slice(),
+            br#"<Filter><ResourceId rid="roads.1" version="LATEST"/></Filter>"#.as_slice(),
+            br#"<Filter><ResourceId rid="roads.1" startDate="2024-01-01T00:00:00Z"/></Filter>"#.as_slice(),
+            br#"<Filter><ResourceId rid="roads.1" startDate="2024-02-01T00:00:00Z" endDate="2024-01-01T00:00:00Z"/></Filter>"#.as_slice(),
+            br#"<Filter><ResourceId rid="roads.1" version="LAST" startDate="2024-01-01T00:00:00Z" endDate="2024-02-01T00:00:00Z"/></Filter>"#.as_slice(),
+            br#"<Filter><ResourceId rid="roads.1" unexpected="x"/></Filter>"#.as_slice(),
         ] {
             assert_eq!(
                 parse_filter_xml(invalid, FilterLimits::default()),

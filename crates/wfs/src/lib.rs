@@ -9189,6 +9189,20 @@ mod tests {
         let single = plan_get_feature(&context(single.finish().as_bytes()), 100).unwrap();
         assert!(single.filter.is_some());
 
+        let resource_filter = r#"<fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0"><fes:ResourceId rid="roads.1" previousRid="roads.0" version="LAST"/></fes:Filter>"#;
+        let mut resource = form_urlencoded::Serializer::new(String::new());
+        resource
+            .append_pair("SERVICE", "WFS")
+            .append_pair("REQUEST", "GetFeature")
+            .append_pair("VERSION", "2.0.0")
+            .append_pair("TYPENAMES", "demo:roads")
+            .append_pair("FILTER", resource_filter);
+        let resource = plan_get_feature(&context(resource.finish().as_bytes()), 100).unwrap();
+        assert_eq!(
+            resource.filter,
+            Some(Expression::ResourceId("roads.1".to_owned()))
+        );
+
         let legacy_filter = r#"<ogc:Filter xmlns:ogc="http://www.opengis.net/ogc"><ogc:FeatureId fid="roads.1"/><ogc:FeatureId fid="roads.2"/></ogc:Filter>"#;
         for version in ["1.0.0", "1.1.0"] {
             let mut legacy = form_urlencoded::Serializer::new(String::new());

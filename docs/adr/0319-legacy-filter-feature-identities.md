@@ -16,9 +16,10 @@ rejected even though the equivalent `FEATUREID` KVP path was implemented.
 - Parse `FeatureId`/`fid`, `GmlObjectId`/`id`, and `ResourceId`/`rid` as versioned wire spellings of
   the shared bounded feature-identity expression.
 - Allow one or more identity elements under a Filter and lower multiple identities to one `Or`.
-- Require an empty element body, exactly the identity-specific attribute, at most 512 identifier
-  bytes, and the existing ASCII-safe identifier alphabet. Reject mismatched attributes, extra
-  attributes, traversal characters, and non-identity siblings.
+- Require an empty element body and the identity-specific required attribute, at most 512 identifier
+  bytes, and the existing ASCII-safe identifier alphabet. Legacy FeatureId/GmlObjectId accept no
+  extra attributes; FES 2.0 ResourceId follows the separately validated optional version-selector
+  profile in ADR 0321. Reject mismatched attributes, traversal characters, and non-identity siblings.
 - Reuse the same datastore predicate, output bounds, and authorization-selected type as other
   GetFeature filters; do not add an alternate query execution path.
 
