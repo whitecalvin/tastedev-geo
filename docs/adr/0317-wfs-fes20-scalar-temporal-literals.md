@@ -37,7 +37,9 @@ WFS tests preserve the During AST through XML POST and verify the matching capab
 An authenticated server test sends the same XML POST through HTTP dispatch, the WFS planner and a
 real shared predicate evaluator, then verifies that bounded GeoJSON contains only the inside row and
 excludes outside and boundary rows. The focused server test and its all-target/all-feature Clippy
-check pass with warnings denied.
+check pass with warnings denied. The external WFS adapter also validates the lowered Date period
+against its discovered schema, serializes both strict comparisons into FES 2.0, and URL-encodes the
+filter without exposing raw XML markup in the request URL.
 
 ## Consequences
 

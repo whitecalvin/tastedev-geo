@@ -3567,6 +3567,54 @@ mod tests {
     }
 
     #[test]
+    fn wfs20_pushes_lowered_scalar_temporal_period_with_url_encoding() {
+        let response = TransportResponse {
+            status: 200,
+            content_type: Some("application/geo+json".to_owned()),
+            location: None,
+            body: br#"{"type":"FeatureCollection","features":[]}"#.to_vec(),
+        };
+        let mut store = wfs_store(response);
+        store.schema.attributes.push(AttributeDescriptor {
+            name: "occurred".to_owned(),
+            data_type: DataType::Date,
+            nullable: false,
+            write_mode: AttributeWriteMode::Required,
+        });
+        let query = Query {
+            type_name: "remote:roads".to_owned(),
+            properties: None,
+            predicate: Some(Predicate::And(vec![
+                Predicate::Compare {
+                    property: "occurred".to_owned(),
+                    operator: Comparison::Greater,
+                    literal: Literal::String("2024-02-28".to_owned()),
+                },
+                Predicate::Compare {
+                    property: "occurred".to_owned(),
+                    operator: Comparison::Less,
+                    literal: Literal::String("2024-03-01".to_owned()),
+                },
+            ])),
+            bbox: None,
+            sort: Vec::new(),
+            offset: 0,
+            limit: Some(1),
+        };
+        query.validate(&store.schema).unwrap();
+        let url = Url::parse(&store.get_feature_url(&query, 1).unwrap()).unwrap();
+        let parameters = url.query_pairs().into_owned().collect::<BTreeMap<_, _>>();
+        let filter = &parameters["filter"];
+        assert!(filter.contains(
+            "<fes:PropertyIsGreaterThan><fes:ValueReference>occurred</fes:ValueReference><fes:Literal>2024-02-28</fes:Literal></fes:PropertyIsGreaterThan>"
+        ));
+        assert!(filter.contains(
+            "<fes:PropertyIsLessThan><fes:ValueReference>occurred</fes:ValueReference><fes:Literal>2024-03-01</fes:Literal></fes:PropertyIsLessThan>"
+        ));
+        assert!(!url.as_str().contains("<fes:"));
+    }
+
+    #[test]
     fn wfs20_pushes_typed_arithmetic_and_allowlisted_function_comparisons() {
         let response = TransportResponse {
             status: 200,
