@@ -18,6 +18,8 @@ public KVP surface inconsistent with both the XML and join paths.
 - For WFS 2.0 query sets, accept repeated or parenthesized `FILTER` values and align them with the
   existing bounded one-type query groups. Convert each value to the private adapter parameter only
   after grouping so downstream planning has one filter path.
+- Split parenthesized filters only at the byte position after each parsed XML root and its closing
+  protocol parenthesis. Never interpret `)(` inside element text or attributes as a query boundary.
 - Treat public `FILTER`, private `FILTER_XML`, and `CQL_FILTER` as mutually exclusive. Also reject a
   public filter when feature/resource identifiers or the fixed stored query select the request.
 - Keep `FILTER_XML` private for ambiguity-free XML POST adaptation; it is not an alternative public
@@ -25,8 +27,9 @@ public KVP surface inconsistent with both the XML and join paths.
 
 ## Verification
 
-WFS tests cover a standard single filter, two aligned parenthesized filters, and conflicts with CQL
-or the private adapter value. An authenticated HTTP test sends a URL-encoded FES 2.0 During filter
+WFS tests cover a standard single filter, two aligned parenthesized filters including a literal that
+contains `)(`, a truncated group, and conflicts with CQL or the private adapter value. An
+authenticated HTTP test sends a URL-encoded FES 2.0 During filter
 through the GET boundary and verifies the same strict temporal selection as XML POST: one inside
 row is returned while outside and exact-boundary rows are excluded.
 

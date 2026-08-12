@@ -4935,11 +4935,80 @@ fn aligned_query_filters(
     } else {
         "FILTER_XML"
     };
-    Ok((
-        false,
-        has_public_filter || has_internal_filter,
-        aligned_query_values(context, parameter, query_count, None)?,
-    ))
+    let filters = if has_public_filter {
+        aligned_public_filter_values(context, query_count)?
+    } else {
+        aligned_query_values(context, parameter, query_count, None)?
+    };
+    Ok((false, has_public_filter || has_internal_filter, filters))
+}
+
+fn aligned_public_filter_values(
+    context: &RequestContext,
+    query_count: usize,
+) -> Result<Vec<Option<String>>, WfsError> {
+    let values = context.parameters.values("FILTER");
+    let Some(value) = values.first() else {
+        return Ok(vec![None; query_count]);
+    };
+    let groups = if values.len() > 1 {
+        values.to_vec()
+    } else if value.starts_with('(') {
+        parse_parenthesized_xml_groups(value, query_count)?
+    } else {
+        vec![value.to_owned()]
+    };
+    align_values(groups, query_count, "FILTER", true)
+}
+
+fn parse_parenthesized_xml_groups(value: &str, maximum: usize) -> Result<Vec<String>, WfsError> {
+    if value.len() > 64 * 1024 {
+        return Err(WfsError::InvalidParameter("FILTER"));
+    }
+    let mut remaining = value;
+    let mut groups = Vec::new();
+    while !remaining.is_empty() {
+        if !remaining.starts_with('(') || groups.len() == maximum {
+            return Err(WfsError::InvalidParameter("FILTER"));
+        }
+        let document = &remaining[1..];
+        let mut reader = Reader::from_str(document);
+        let mut depth = 0_usize;
+        let mut root_seen = false;
+        let document_end = loop {
+            match reader.read_event() {
+                Ok(Event::Start(_)) => {
+                    root_seen = true;
+                    depth = depth
+                        .checked_add(1)
+                        .ok_or(WfsError::InvalidParameter("FILTER"))?;
+                }
+                Ok(Event::Empty(_)) if !root_seen => break reader.buffer_position(),
+                Ok(Event::End(_)) if root_seen => {
+                    depth = depth
+                        .checked_sub(1)
+                        .ok_or(WfsError::InvalidParameter("FILTER"))?;
+                    if depth == 0 {
+                        break reader.buffer_position();
+                    }
+                }
+                Ok(Event::Eof) | Err(_) => return Err(WfsError::InvalidParameter("FILTER")),
+                Ok(_) => {}
+            }
+        };
+        let document_end =
+            usize::try_from(document_end).map_err(|_| WfsError::InvalidParameter("FILTER"))?;
+        let suffix = &document[document_end..];
+        let Some(after_group) = suffix.strip_prefix(')') else {
+            return Err(WfsError::InvalidParameter("FILTER"));
+        };
+        groups.push(document[..document_end].to_owned());
+        remaining = after_group;
+    }
+    if groups.is_empty() {
+        return Err(WfsError::InvalidParameter("FILTER"));
+    }
+    Ok(groups)
 }
 
 fn align_values(
@@ -9109,7 +9178,7 @@ mod tests {
 
     #[test]
     fn plans_standard_filter_kvp_for_single_and_grouped_queries() {
-        let name_filter = r#"<fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0"><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Main</fes:Literal></fes:PropertyIsEqualTo></fes:Filter>"#;
+        let name_filter = r#"<fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0"><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Main)(Road</fes:Literal></fes:PropertyIsEqualTo></fes:Filter>"#;
         let mut single = form_urlencoded::Serializer::new(String::new());
         single
             .append_pair("SERVICE", "WFS")
@@ -9132,6 +9201,18 @@ mod tests {
             plan_get_feature_query_set(&context(grouped.finish().as_bytes()), 100).unwrap();
         assert_eq!(grouped.queries.len(), 2);
         assert!(grouped.queries.iter().all(|query| query.filter.is_some()));
+
+        let mut malformed_group = form_urlencoded::Serializer::new(String::new());
+        malformed_group
+            .append_pair("SERVICE", "WFS")
+            .append_pair("REQUEST", "GetFeature")
+            .append_pair("VERSION", "2.0.0")
+            .append_pair("TYPENAMES", "(demo:roads)(demo:lakes)")
+            .append_pair("FILTER", &format!("({name_filter})({depth_filter}"));
+        assert_eq!(
+            plan_get_feature_query_set(&context(malformed_group.finish().as_bytes()), 100),
+            Err(WfsError::InvalidParameter("FILTER"))
+        );
 
         for conflicting in [("CQL_FILTER", "name='Main'"), ("FILTER_XML", name_filter)] {
             let mut query = form_urlencoded::Serializer::new(String::new());
