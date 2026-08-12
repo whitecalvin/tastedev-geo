@@ -11,8 +11,9 @@ use datastore_api::{
     SpatialRelation, StoreError, StringFunction,
 };
 use geometry::{Envelope, Geometry, GeometryLimits};
-use quick_xml::Reader;
 use quick_xml::events::Event;
+use quick_xml::name::ResolveResult;
+use quick_xml::reader::NsReader;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -276,6 +277,7 @@ pub fn parse_filter_xml(input: &[u8], limits: FilterLimits) -> Result<Expression
     if !root.name.eq_ignore_ascii_case("Filter") || root.children.is_empty() {
         return Err(FilterError::Syntax);
     }
+    validate_filter_namespaces(&root)?;
     if root.children.len() > 1 {
         if root.children.iter().all(is_xml_identity) {
             return root
@@ -302,6 +304,12 @@ pub fn parse_gml_geometry(
         return Err(FilterError::LimitExceeded);
     }
     let root = parse_xml_tree(input, limits)?;
+    if !matches!(
+        root.namespace.as_deref(),
+        None | Some("http://www.opengis.net/gml" | "http://www.opengis.net/gml/3.2")
+    ) {
+        return Err(FilterError::Syntax);
+    }
     let crs = root
         .attributes
         .get("srsName")
@@ -313,36 +321,38 @@ pub fn parse_gml_geometry(
 #[derive(Debug)]
 struct XmlNode {
     name: String,
+    namespace: Option<String>,
     attributes: BTreeMap<String, String>,
     text: String,
     children: Vec<Self>,
 }
 
 fn parse_xml_tree(input: &[u8], limits: FilterLimits) -> Result<XmlNode, FilterError> {
-    let mut reader = Reader::from_reader(input);
+    let mut reader = NsReader::from_reader(input);
     reader.config_mut().trim_text(true);
     let mut buffer = Vec::new();
     let mut stack: Vec<XmlNode> = Vec::new();
     let mut root = None;
     let mut nodes = 0;
     loop {
-        match reader
-            .read_event_into(&mut buffer)
-            .map_err(|_| FilterError::Syntax)?
-        {
+        let (namespace, event) = reader
+            .read_resolved_event_into(&mut buffer)
+            .map_err(|_| FilterError::Syntax)?;
+        let namespace = resolved_namespace(&namespace)?;
+        match event {
             Event::Start(event) => {
                 nodes += 1;
                 if nodes > limits.max_nodes || stack.len() >= limits.max_depth {
                     return Err(FilterError::LimitExceeded);
                 }
-                stack.push(xml_node(&reader, &event)?);
+                stack.push(xml_node(&reader, &event, namespace)?);
             }
             Event::Empty(event) => {
                 nodes += 1;
                 if nodes > limits.max_nodes || stack.len() >= limits.max_depth {
                     return Err(FilterError::LimitExceeded);
                 }
-                append_xml_node(xml_node(&reader, &event)?, &mut stack, &mut root)?;
+                append_xml_node(xml_node(&reader, &event, namespace)?, &mut stack, &mut root)?;
             }
             Event::End(_) => {
                 let node = stack.pop().ok_or(FilterError::Syntax)?;
@@ -380,9 +390,20 @@ fn parse_xml_tree(input: &[u8], limits: FilterLimits) -> Result<XmlNode, FilterE
     root.ok_or(FilterError::Syntax)
 }
 
+fn resolved_namespace(namespace: &ResolveResult<'_>) -> Result<Option<String>, FilterError> {
+    match namespace {
+        ResolveResult::Unbound => Ok(None),
+        ResolveResult::Bound(namespace) => String::from_utf8(namespace.as_ref().to_vec())
+            .map(Some)
+            .map_err(|_| FilterError::Syntax),
+        ResolveResult::Unknown(_) => Err(FilterError::Syntax),
+    }
+}
+
 fn xml_node(
-    reader: &Reader<&[u8]>,
+    reader: &NsReader<&[u8]>,
     event: &quick_xml::events::BytesStart<'_>,
+    namespace: Option<String>,
 ) -> Result<XmlNode, FilterError> {
     let name =
         String::from_utf8(event.local_name().as_ref().to_vec()).map_err(|_| FilterError::Syntax)?;
@@ -401,10 +422,87 @@ fn xml_node(
     }
     Ok(XmlNode {
         name,
+        namespace,
         attributes,
         text: String::new(),
         children: Vec::new(),
     })
+}
+
+fn validate_filter_namespaces(root: &XmlNode) -> Result<(), FilterError> {
+    const FES20: &str = "http://www.opengis.net/fes/2.0";
+    const OGC: &str = "http://www.opengis.net/ogc";
+    let filter_namespace = root.namespace.as_deref();
+    if !matches!(filter_namespace, None | Some(FES20 | OGC)) {
+        return Err(FilterError::Syntax);
+    }
+    validate_filter_node_namespace(root, filter_namespace)
+}
+
+fn validate_filter_node_namespace(
+    node: &XmlNode,
+    filter_namespace: Option<&str>,
+) -> Result<(), FilterError> {
+    const FES20: &str = "http://www.opengis.net/fes/2.0";
+    const OGC: &str = "http://www.opengis.net/ogc";
+    const GML: &str = "http://www.opengis.net/gml";
+    const GML32: &str = "http://www.opengis.net/gml/3.2";
+
+    let is_gml_node = matches!(
+        node.name.as_str(),
+        "GmlObjectId"
+            | "Envelope"
+            | "lowerCorner"
+            | "upperCorner"
+            | "Point"
+            | "LineString"
+            | "Polygon"
+            | "MultiPoint"
+            | "MultiLineString"
+            | "MultiPolygon"
+            | "pos"
+            | "posList"
+            | "coordinates"
+            | "exterior"
+            | "interior"
+            | "LinearRing"
+            | "TimeInstant"
+            | "TimePeriod"
+            | "timePosition"
+            | "begin"
+            | "end"
+            | "beginPosition"
+            | "endPosition"
+    );
+    let valid = if is_gml_node {
+        match filter_namespace {
+            Some(FES20) => node.namespace.as_deref() == Some(GML32),
+            Some(OGC) => node.namespace.as_deref() == Some(GML),
+            None => matches!(node.namespace.as_deref(), None | Some(GML | GML32)),
+            Some(_) => false,
+        }
+    } else {
+        node.namespace.as_deref() == filter_namespace
+    };
+    if !valid {
+        return Err(FilterError::Syntax);
+    }
+    if filter_namespace == Some(FES20)
+        && matches!(
+            node.name.as_str(),
+            "PropertyName" | "FeatureId" | "GmlObjectId"
+        )
+    {
+        return Err(FilterError::Syntax);
+    }
+    if filter_namespace == Some(OGC)
+        && matches!(node.name.as_str(), "ValueReference" | "ResourceId")
+    {
+        return Err(FilterError::Syntax);
+    }
+    node.children
+        .iter()
+        .try_for_each(|child| validate_filter_node_namespace(child, filter_namespace))
 }
 
 fn append_xml_node(
@@ -2204,6 +2302,34 @@ mod tests {
         assert_eq!(
             parse_filter_xml(deep, limits),
             Err(FilterError::LimitExceeded)
+        );
+    }
+
+    #[test]
+    fn filter_xml_rejects_unknown_mixed_and_version_mismatched_namespaces() {
+        let valid_default = br#"<Filter xmlns="http://www.opengis.net/fes/2.0"><PropertyIsEqualTo><ValueReference>name</ValueReference><Literal>Main</Literal></PropertyIsEqualTo></Filter>"#;
+        assert!(parse_filter_xml(valid_default, FilterLimits::default()).is_ok());
+
+        for invalid in [
+            br#"<x:Filter xmlns:x="urn:foreign"><x:Include/></x:Filter>"#.as_slice(),
+            br#"<fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:x="urn:foreign"><x:Include/></fes:Filter>"#.as_slice(),
+            br#"<fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0"><fes:PropertyIsEqualTo><fes:PropertyName>name</fes:PropertyName><fes:Literal>Main</fes:Literal></fes:PropertyIsEqualTo></fes:Filter>"#.as_slice(),
+            br#"<ogc:Filter xmlns:ogc="http://www.opengis.net/ogc"><ogc:ResourceId rid="roads.1"/></ogc:Filter>"#.as_slice(),
+            br#"<fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml"><fes:BBOX><fes:ValueReference>geom</fes:ValueReference><gml:Envelope><gml:lowerCorner>0 0</gml:lowerCorner><gml:upperCorner>1 1</gml:upperCorner></gml:Envelope></fes:BBOX></fes:Filter>"#.as_slice(),
+            br"<x:Filter><x:Include/></x:Filter>".as_slice(),
+        ] {
+            assert_eq!(
+                parse_filter_xml(invalid, FilterLimits::default()),
+                Err(FilterError::Syntax)
+            );
+        }
+
+        assert_eq!(
+            parse_gml_geometry(
+                br#"<x:Point xmlns:x="urn:foreign"><x:pos>1 2</x:pos></x:Point>"#,
+                FilterLimits::default()
+            ),
+            Err(FilterError::Syntax)
         );
     }
 

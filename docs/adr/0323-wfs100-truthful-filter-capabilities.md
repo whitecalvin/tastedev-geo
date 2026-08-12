@@ -15,9 +15,10 @@ an accurate description of the executable filter subset.
 
 - Emit the Filter Encoding 1.0 `Spatial_Capabilities` and `Scalar_Capabilities` sequence with the
   exact underscored element vocabulary from the bundled 1.0 schema.
-- Advertise executable Disjoint, DWithin, Beyond, Within, Contains, and BBOX spatial operators.
-  Do not advertise Intersect, Equals, Touches, Crosses, or Overlaps until the parser executes their
-  1.0 wire forms.
+- Advertise executable Disjoint, DWithin, Beyond, Intersect, Within, Contains, and BBOX spatial
+  operators. Filter Encoding 1.0 deliberately names the request predicate `Intersects` and its
+  capability marker `Intersect`; the implementation executes that predicate. Do not advertise
+  Equals, Touches, Crosses, or Overlaps until they are executable.
 - Advertise logical operators, simple comparisons, Between, Like, NullCheck, simple arithmetic, and
   the three allowlisted single-argument string functions using `Function_Names`/`Function_Name`.
 - Do not add the Filter Encoding 1.1 Id capability section to a 1.0 document. FeatureId remains

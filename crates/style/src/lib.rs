@@ -2,7 +2,10 @@
 #![forbid(unsafe_code)]
 
 use filter::{Expression, FilterLimits, parse_filter_xml};
-use quick_xml::{Reader, events::Event};
+use quick_xml::{
+    Reader, Writer,
+    events::{BytesStart, Event},
+};
 use thiserror::Error;
 
 pub const COMPONENT: &str = "style";
@@ -152,6 +155,7 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
     let mut capture: Option<String> = None;
     let mut containers = Vec::<String>::new();
     let mut filter_region: Option<(usize, usize)> = None;
+    let mut namespaces = std::collections::BTreeMap::<String, String>::new();
 
     loop {
         match reader.read_event() {
@@ -166,6 +170,7 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                     *nested += 1;
                     continue;
                 }
+                record_style_namespaces(&reader, &event, &mut namespaces)?;
                 if name == "Filter" {
                     let end = usize::try_from(reader.buffer_position())
                         .map_err(|_| StyleError::StructuralLimit)?;
@@ -352,9 +357,9 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                         let start = *start;
                         let end = usize::try_from(reader.buffer_position())
                             .map_err(|_| StyleError::StructuralLimit)?;
-                        let expression =
-                            parse_filter_xml(&input[start..end], FilterLimits::default())
-                                .map_err(|error| StyleError::InvalidFilter(error.to_string()))?;
+                        let filter = self_contained_filter(&input[start..end], &namespaces)?;
+                        let expression = parse_filter_xml(&filter, FilterLimits::default())
+                            .map_err(|error| StyleError::InvalidFilter(error.to_string()))?;
                         rule.as_mut()
                             .ok_or_else(|| StyleError::Unsupported {
                                 element: "Filter outside Rule".into(),
@@ -404,6 +409,86 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
         return Err(StyleError::InvalidScaleRange);
     }
     Ok(style)
+}
+
+fn record_style_namespaces(
+    reader: &Reader<&[u8]>,
+    element: &BytesStart<'_>,
+    namespaces: &mut std::collections::BTreeMap<String, String>,
+) -> Result<(), StyleError> {
+    for attribute in element.attributes() {
+        let attribute = attribute.map_err(|error| StyleError::InvalidXml(error.to_string()))?;
+        let key = std::str::from_utf8(attribute.key.as_ref())
+            .map_err(|error| StyleError::InvalidXml(error.to_string()))?;
+        let prefix = if key == "xmlns" {
+            ""
+        } else if let Some(prefix) = key.strip_prefix("xmlns:") {
+            prefix
+        } else {
+            continue;
+        };
+        let value = attribute
+            .decoded_and_normalized_value(quick_xml::XmlVersion::Implicit1_0, reader.decoder())
+            .map_err(|error| StyleError::InvalidXml(error.to_string()))?
+            .into_owned();
+        if namespaces
+            .insert(prefix.to_owned(), value.clone())
+            .is_some_and(|existing| existing != value)
+        {
+            return Err(StyleError::InvalidXml(
+                "conflicting namespace declaration".into(),
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn self_contained_filter(
+    input: &[u8],
+    namespaces: &std::collections::BTreeMap<String, String>,
+) -> Result<Vec<u8>, StyleError> {
+    let mut reader = Reader::from_reader(input);
+    let mut writer = Writer::new(Vec::new());
+    let mut first = true;
+    loop {
+        let event = reader
+            .read_event()
+            .map_err(|error| StyleError::InvalidXml(error.to_string()))?
+            .into_owned();
+        match event {
+            Event::Start(mut element) if first => {
+                first = false;
+                let declared = element
+                    .attributes()
+                    .map(|attribute| {
+                        let attribute =
+                            attribute.map_err(|error| StyleError::InvalidXml(error.to_string()))?;
+                        std::str::from_utf8(attribute.key.as_ref())
+                            .map(str::to_owned)
+                            .map_err(|error| StyleError::InvalidXml(error.to_string()))
+                    })
+                    .collect::<Result<std::collections::BTreeSet<_>, _>>()?;
+                for (prefix, namespace) in namespaces {
+                    let key = if prefix.is_empty() {
+                        "xmlns".to_owned()
+                    } else {
+                        format!("xmlns:{prefix}")
+                    };
+                    if !declared.contains(&key) {
+                        element.push_attribute((key.as_str(), namespace.as_str()));
+                    }
+                }
+                writer
+                    .write_event(Event::Start(element))
+                    .map_err(|error| StyleError::InvalidXml(error.to_string()))?;
+            }
+            Event::Eof => break,
+            event => writer
+                .write_event(event)
+                .map_err(|error| StyleError::InvalidXml(error.to_string()))?,
+        }
+    }
+    Ok(writer.into_inner())
 }
 
 fn local_name(name: &[u8]) -> String {
@@ -750,6 +835,12 @@ mod tests {
                 literal: filter::LiteralValue::String("primary".into()),
             })
         );
+
+        let foreign = br#"<StyledLayerDescriptor xmlns:x="urn:foreign"><Rule><x:Filter><x:Include/></x:Filter><LineSymbolizer/></Rule></StyledLayerDescriptor>"#;
+        assert!(matches!(
+            parse_sld(foreign, ParseLimits::default()),
+            Err(StyleError::InvalidFilter(_))
+        ));
     }
 
     #[test]

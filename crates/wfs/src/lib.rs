@@ -3253,6 +3253,7 @@ pub fn request_context_from_xml(
                     if std::mem::replace(&mut filter_seen, true) {
                         return Err(WfsError::InvalidQuery);
                     }
+                    let element = filter_with_inherited_namespaces(element, &xml_namespaces)?;
                     let mut writer = Writer::new(Vec::new());
                     writer
                         .write_event(Event::Start(element))
@@ -4077,6 +4078,30 @@ fn record_xml_namespace(
         return Err(WfsError::InvalidQuery);
     }
     Ok(true)
+}
+
+fn filter_with_inherited_namespaces(
+    mut element: BytesStart<'static>,
+    namespaces: &std::collections::BTreeMap<String, String>,
+) -> Result<BytesStart<'static>, WfsError> {
+    let declared = element
+        .attributes()
+        .map(|attribute| {
+            let attribute = attribute.map_err(|_| WfsError::InvalidQuery)?;
+            raw_xml_name(attribute.key.as_ref()).map(str::to_owned)
+        })
+        .collect::<Result<std::collections::BTreeSet<_>, _>>()?;
+    for (prefix, namespace) in namespaces {
+        let key = if prefix.is_empty() {
+            "xmlns".to_owned()
+        } else {
+            format!("xmlns:{prefix}")
+        };
+        if !declared.contains(&key) {
+            element.push_attribute((key.as_str(), namespace.as_str()));
+        }
+    }
+    Ok(element)
 }
 
 fn contains_xml_declaration_hazard(input: &[u8]) -> bool {
@@ -8016,7 +8041,13 @@ fn write_wfs_filter_capabilities(xml: &mut String, version: Version) {
 fn write_wfs_100_filter_capabilities(xml: &mut String) {
     xml.push_str("<ogc:Filter_Capabilities><ogc:Spatial_Capabilities><ogc:Spatial_Operators>");
     for operator in [
-        "Disjoint", "DWithin", "Beyond", "Within", "Contains", "BBOX",
+        "Disjoint",
+        "DWithin",
+        "Beyond",
+        "Intersect",
+        "Within",
+        "Contains",
+        "BBOX",
     ] {
         xml.push_str("<ogc:");
         xml.push_str(operator);
@@ -8801,7 +8832,7 @@ mod tests {
         assert!(
             legacy_100.contains("<ogc:Function_Name nArgs=\"1\">strLength</ogc:Function_Name>")
         );
-        assert!(!legacy_100.contains("<ogc:Intersect/>"));
+        assert!(legacy_100.contains("<ogc:Intersect/>"));
         assert!(!legacy_100.contains("<ogc:Touches/>"));
         assert!(!legacy_100.contains("<ogc:Id_Capabilities>"));
         assert_eq!(

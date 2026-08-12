@@ -19825,6 +19825,7 @@ mod tests {
         )
         .unwrap();
         assert!(xml.contains("<ogc:Spatial_Operators><ogc:Disjoint/>"));
+        assert!(xml.contains("<ogc:Intersect/>"));
         assert!(xml.contains("<ogc:Simple_Comparisons/>"));
         assert!(xml.contains("<ogc:Function_Name nArgs=\"1\">strLength</ogc:Function_Name>"));
         assert!(!xml.contains("<ogc:Id_Capabilities>"));
@@ -24074,6 +24075,18 @@ mod tests {
             .clone()
             .oneshot(
                 Request::get(format!("/wfs?{}", query(ambiguous)))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(rejected.status(), StatusCode::BAD_REQUEST);
+
+        let foreign = r#"<x:Filter xmlns:x="urn:foreign"><x:FeatureId fid="roads.2"/></x:Filter>"#;
+        let rejected = app
+            .clone()
+            .oneshot(
+                Request::get(format!("/wfs?{}", query(foreign)))
                     .body(Body::empty())
                     .unwrap(),
             )
