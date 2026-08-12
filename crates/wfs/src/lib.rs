@@ -9189,6 +9189,22 @@ mod tests {
         let single = plan_get_feature(&context(single.finish().as_bytes()), 100).unwrap();
         assert!(single.filter.is_some());
 
+        let legacy_filter = r#"<ogc:Filter xmlns:ogc="http://www.opengis.net/ogc"><ogc:FeatureId fid="roads.1"/><ogc:FeatureId fid="roads.2"/></ogc:Filter>"#;
+        for version in ["1.0.0", "1.1.0"] {
+            let mut legacy = form_urlencoded::Serializer::new(String::new());
+            legacy
+                .append_pair("SERVICE", "WFS")
+                .append_pair("REQUEST", "GetFeature")
+                .append_pair("VERSION", version)
+                .append_pair("TYPENAME", "demo:roads")
+                .append_pair("FILTER", legacy_filter);
+            let legacy = plan_get_feature(&context(legacy.finish().as_bytes()), 100).unwrap();
+            assert!(matches!(
+                legacy.filter,
+                Some(Expression::Or(children)) if children.len() == 2
+            ));
+        }
+
         let depth_filter = r#"<fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0"><fes:PropertyIsGreaterThan><fes:ValueReference>depth</fes:ValueReference><fes:Literal>3</fes:Literal></fes:PropertyIsGreaterThan></fes:Filter>"#;
         let mut grouped = form_urlencoded::Serializer::new(String::new());
         grouped

@@ -24013,6 +24013,32 @@ mod tests {
         assert!(wfs::FeatureLockBackend::release_token(locks.as_ref(), lock_id, "test-user").await);
     }
 
+    async fn assert_legacy_feature_id_filter_selects_second_row(app: &Router) {
+        let filter = r#"<ogc:Filter xmlns:ogc="http://www.opengis.net/ogc"><ogc:FeatureId fid="roads.2"/></ogc:Filter>"#;
+        let mut query = url::form_urlencoded::Serializer::new(String::new());
+        query
+            .append_pair("SERVICE", "WFS")
+            .append_pair("REQUEST", "GetFeature")
+            .append_pair("VERSION", "1.1.0")
+            .append_pair("TYPENAME", "roads")
+            .append_pair("OUTPUTFORMAT", "json")
+            .append_pair("FILTER", filter);
+        let response = app
+            .clone()
+            .oneshot(
+                Request::get(format!("/wfs?{}", query.finish()))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let json = String::from_utf8(to_bytes(response.into_body(), 4096).await.unwrap().to_vec())
+            .unwrap();
+        assert!(json.contains("\"id\":\"roads.2\""));
+        assert!(!json.contains("\"id\":\"roads.1\""));
+    }
+
     #[tokio::test]
     async fn authorized_get_feature_with_lock_kvp_returns_a_usable_gml_token() {
         let (state, locks, _) = lock_feature_test_state();
@@ -24095,6 +24121,8 @@ mod tests {
             String::from_utf8(to_bytes(legacy.into_body(), 4096).await.unwrap().to_vec()).unwrap();
         assert!(json.contains("\"id\":\"roads.1\""));
         assert!(!json.contains("\"id\":\"roads.2\""));
+
+        assert_legacy_feature_id_filter_selects_second_row(&app).await;
     }
 
     #[tokio::test]

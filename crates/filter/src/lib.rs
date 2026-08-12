@@ -277,7 +277,7 @@ pub fn parse_filter_xml(input: &[u8], limits: FilterLimits) -> Result<Expression
         return Err(FilterError::Syntax);
     }
     if root.children.len() > 1 {
-        if root.children.iter().all(|child| child.name == "ResourceId") {
+        if root.children.iter().all(is_xml_identity) {
             return root
                 .children
                 .iter()
@@ -427,7 +427,7 @@ fn xml_expression(
         return Err(FilterError::LimitExceeded);
     }
     match node.name.as_str() {
-        "ResourceId" => xml_resource_id(node),
+        "ResourceId" | "FeatureId" | "GmlObjectId" => xml_resource_id(node),
         "And" | "Or" => {
             if node.children.len() < 2 {
                 return Err(FilterError::Syntax);
@@ -681,7 +681,13 @@ fn xml_resource_id(node: &XmlNode) -> Result<Expression, FilterError> {
     if !node.children.is_empty() || !node.text.is_empty() || node.attributes.len() != 1 {
         return Err(FilterError::Syntax);
     }
-    let resource_id = node.attributes.get("rid").ok_or(FilterError::Syntax)?;
+    let attribute = match node.name.as_str() {
+        "ResourceId" => "rid",
+        "FeatureId" => "fid",
+        "GmlObjectId" => "id",
+        _ => return Err(FilterError::Unsupported),
+    };
+    let resource_id = node.attributes.get(attribute).ok_or(FilterError::Syntax)?;
     if resource_id.is_empty()
         || resource_id.len() > 512
         || !resource_id.chars().all(|character| {
@@ -691,6 +697,13 @@ fn xml_resource_id(node: &XmlNode) -> Result<Expression, FilterError> {
         return Err(FilterError::Syntax);
     }
     Ok(Expression::ResourceId(resource_id.clone()))
+}
+
+fn is_xml_identity(node: &XmlNode) -> bool {
+    matches!(
+        node.name.as_str(),
+        "ResourceId" | "FeatureId" | "GmlObjectId"
+    )
 }
 
 fn xml_spatial(node: &XmlNode) -> Result<Expression, FilterError> {
@@ -2003,7 +2016,7 @@ mod tests {
     }
 
     #[test]
-    fn parses_one_or_many_resource_ids_and_evaluates_feature_identity() {
+    fn parses_versioned_xml_feature_identities_and_evaluates_feature_identity() {
         let single = parse_filter_xml(
             br#"<fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0"><fes:ResourceId rid="1"/></fes:Filter>"#,
             FilterLimits::default(),
@@ -2020,18 +2033,22 @@ mod tests {
         assert!(evaluate(&single, &feature, &schema()).unwrap());
 
         let many = parse_filter_xml(
-            br#"<Filter><ResourceId rid="1"/><ResourceId rid="2"/></Filter>"#,
+            br#"<ogc:Filter xmlns:ogc="http://www.opengis.net/ogc" xmlns:gml="http://www.opengis.net/gml"><ogc:FeatureId fid="roads.1"/><gml:GmlObjectId gml:id="roads.2"/></ogc:Filter>"#,
             FilterLimits::default(),
         )
         .unwrap();
         assert!(matches!(many, Expression::Or(children) if children.len() == 2));
-        assert_eq!(
-            parse_filter_xml(
-                br#"<Filter><ResourceId rid="../secret"/></Filter>"#,
-                FilterLimits::default()
-            ),
-            Err(FilterError::Syntax)
-        );
+        for invalid in [
+            br#"<Filter><ResourceId rid="../secret"/></Filter>"#.as_slice(),
+            br#"<Filter><FeatureId rid="roads.1"/></Filter>"#.as_slice(),
+            br#"<Filter><GmlObjectId fid="roads.1"/></Filter>"#.as_slice(),
+            br#"<Filter><FeatureId fid="roads.1" unexpected="x"/></Filter>"#.as_slice(),
+        ] {
+            assert_eq!(
+                parse_filter_xml(invalid, FilterLimits::default()),
+                Err(FilterError::Syntax)
+            );
+        }
     }
 
     #[test]
