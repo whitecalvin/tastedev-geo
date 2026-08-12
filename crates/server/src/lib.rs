@@ -3191,6 +3191,7 @@ async fn assemble_raster_stores(catalog: &catalog::Catalog, assembly: &mut Store
         if let catalog::StoreEndpoint::ExternalWms {
             capabilities,
             credential,
+            ..
         } = &store.endpoint
         {
             let resolver = security::SecretResolver::new(security::ProcessEnvironment);
@@ -14910,6 +14911,7 @@ async fn apply_external_wms_discovery(
         let catalog::StoreEndpoint::ExternalWms {
             capabilities,
             credential,
+            ..
         } = &existing.endpoint
         else {
             return Err(StoreMutationError::NotFound);
@@ -15238,14 +15240,84 @@ fn configured_wms_layer_resources<'a>(
     Some(resources)
 }
 
-fn valid_configured_wms_layer_query(query: Option<&str>) -> bool {
-    query.is_none_or(|query| {
-        form_urlencoded::parse(query.as_bytes()).all(|(name, value)| {
-            (name.eq_ignore_ascii_case("list") && value.eq_ignore_ascii_case("configured"))
-                || (name.eq_ignore_ascii_case("quietOnNotFound")
-                    && (value.eq_ignore_ascii_case("false") || value.eq_ignore_ascii_case("true")))
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum WmsLayerListKind {
+    Configured,
+    Available,
+}
+
+fn wms_layer_list_query(query: Option<&str>) -> Option<WmsLayerListKind> {
+    let mut kind = None;
+    let mut quiet = false;
+    for (name, value) in form_urlencoded::parse(query.unwrap_or_default().as_bytes()) {
+        if name.eq_ignore_ascii_case("list") && kind.is_none() {
+            kind = match value.as_ref() {
+                "configured" => Some(WmsLayerListKind::Configured),
+                "available" => Some(WmsLayerListKind::Available),
+                _ => return None,
+            };
+        } else if name.eq_ignore_ascii_case("quietOnNotFound") && !quiet {
+            if !value.eq_ignore_ascii_case("false") && !value.eq_ignore_ascii_case("true") {
+                return None;
+            }
+            quiet = true;
+        } else {
+            return None;
+        }
+    }
+    Some(kind.unwrap_or(WmsLayerListKind::Configured))
+}
+
+fn available_wms_layer_names(
+    catalog: &catalog::Catalog,
+    workspace: &str,
+    store: Option<&str>,
+) -> Option<Vec<String>> {
+    if !catalog.workspaces.contains_key(workspace) {
+        return None;
+    }
+    let qualified_store = store.map(|name| format!("{workspace}:{name}"));
+    let mut stores = catalog
+        .stores
+        .values()
+        .filter(|candidate| {
+            candidate.workspace == workspace
+                && matches!(
+                    candidate.endpoint,
+                    catalog::StoreEndpoint::ExternalWms { .. }
+                )
+                && qualified_store
+                    .as_ref()
+                    .is_none_or(|name| candidate.name == *name)
         })
-    })
+        .collect::<Vec<_>>();
+    if qualified_store.is_some() && stores.is_empty() {
+        return None;
+    }
+    stores.sort_by(|left, right| left.name.cmp(&right.name));
+    let mut available = Vec::new();
+    for store in stores {
+        let catalog::StoreEndpoint::ExternalWms {
+            discovered_layers, ..
+        } = &store.endpoint
+        else {
+            continue;
+        };
+        let configured = catalog
+            .resources
+            .values()
+            .filter(|resource| resource.store == store.name)
+            .filter_map(|resource| resource.native_name.as_deref())
+            .collect::<std::collections::BTreeSet<_>>();
+        available.extend(
+            discovered_layers
+                .iter()
+                .filter(|name| !configured.contains(name.as_str()))
+                .cloned(),
+        );
+    }
+    available.sort();
+    Some(available)
 }
 
 async fn rest_workspace_wms_layers(
@@ -15276,9 +15348,9 @@ fn rest_wms_layers_response(
     let Some(representation) = rest_representation_from_path(uri.path()) else {
         return StatusCode::NOT_FOUND.into_response();
     };
-    if !valid_configured_wms_layer_query(uri.query()) {
+    let Some(list_kind) = wms_layer_list_query(uri.query()) else {
         return StatusCode::NOT_IMPLEMENTED.into_response();
-    }
+    };
     let principal = rest_principal!(
         state,
         headers,
@@ -15292,24 +15364,40 @@ fn rest_wms_layers_response(
     else {
         return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
     };
-    let Some(resources) = configured_wms_layer_resources(&catalog, workspace, store) else {
-        return StatusCode::NOT_FOUND.into_response();
+    let names = match list_kind {
+        WmsLayerListKind::Configured => {
+            let Some(resources) = configured_wms_layer_resources(&catalog, workspace, store) else {
+                return StatusCode::NOT_FOUND.into_response();
+            };
+            let prefix = format!("{workspace}:");
+            resources
+                .into_iter()
+                .filter_map(|resource| resource.name.strip_prefix(&prefix).map(str::to_owned))
+                .collect::<Vec<_>>()
+        }
+        WmsLayerListKind::Available => {
+            let Some(names) = available_wms_layer_names(&catalog, workspace, store) else {
+                return StatusCode::NOT_FOUND.into_response();
+            };
+            names
+        }
     };
-    let prefix = format!("{workspace}:");
-    let names = resources
-        .into_iter()
-        .filter_map(|resource| resource.name.strip_prefix(&prefix).map(str::to_owned))
-        .collect::<Vec<_>>();
     emit_rest_success(state, headers, &principal, Action::Read, "wmslayer-list");
-    let mut response = match representation {
-        RestRepresentation::Json => bounded_json(
+    let mut response = match (list_kind, representation) {
+        (WmsLayerListKind::Configured, RestRepresentation::Json) => bounded_json(
             &rest_api::wms_layer_list(workspace, names, ""),
             state.limits.max_output_bytes,
         ),
-        RestRepresentation::Xml => rest_xml_response(rest_api::wms_layer_list_xml(
-            names,
+        (WmsLayerListKind::Configured, RestRepresentation::Xml) => rest_xml_response(
+            rest_api::wms_layer_list_xml(names, state.limits.max_output_bytes),
+        ),
+        (WmsLayerListKind::Available, RestRepresentation::Json) => bounded_json(
+            &rest_api::wms_available_layer_list(names),
             state.limits.max_output_bytes,
-        )),
+        ),
+        (WmsLayerListKind::Available, RestRepresentation::Xml) => rest_xml_response(
+            rest_api::wms_available_layer_list_xml(names, state.limits.max_output_bytes),
+        ),
     };
     if let Ok(value) = generation.to_string().parse() {
         response.headers_mut().insert("x-catalog-generation", value);
@@ -20643,6 +20731,7 @@ mod tests {
                 endpoint: catalog::StoreEndpoint::ExternalWms {
                     capabilities: "https://example.invalid/wms?request=GetCapabilities".into(),
                     credential: None,
+                    discovered_layers: Vec::new(),
                 },
                 kind: catalog::StoreKind::Raster,
                 native_schema: None,
@@ -20992,6 +21081,7 @@ mod tests {
                 endpoint: catalog::StoreEndpoint::ExternalWms {
                     capabilities: "https://maps.example.com/wms?request=GetCapabilities".to_owned(),
                     credential: None,
+                    discovered_layers: Vec::new(),
                 },
                 kind: catalog::StoreKind::Raster,
                 native_schema: None,
@@ -30838,6 +30928,7 @@ mod tests {
                 endpoint: catalog::StoreEndpoint::ExternalWms {
                     capabilities: "https://example.invalid/wms".to_owned(),
                     credential: None,
+                    discovered_layers: vec!["remote:roads".to_owned(), "remote:trails".to_owned()],
                 },
                 kind: catalog::StoreKind::Raster,
                 native_schema: None,
@@ -30957,7 +31048,26 @@ mod tests {
             )
             .await
             .unwrap();
-        assert_eq!(unavailable.status(), StatusCode::NOT_IMPLEMENTED);
+        assert_eq!(unavailable.status(), StatusCode::OK);
+        let body = String::from_utf8(
+            to_bytes(unavailable.into_body(), 4096)
+                .await
+                .unwrap()
+                .to_vec(),
+        )
+        .unwrap();
+        assert!(body.contains("<wmsLayerName>remote:trails</wmsLayerName>"));
+        assert!(!body.contains("<wmsLayerName>remote:roads</wmsLayerName>"));
+        let unknown_list = app
+            .clone()
+            .oneshot(
+                Request::get("/rest/workspaces/demo/wmslayers.xml?list=unknown")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(unknown_list.status(), StatusCode::NOT_IMPLEMENTED);
         let quiet = app
             .clone()
             .oneshot(

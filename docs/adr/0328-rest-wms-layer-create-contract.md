@@ -39,6 +39,5 @@ denied.
 
 ## Consequences
 
-Explicit configured-layer creation is available without pretending that remote available-layer
-discovery exists. Automatic metadata/bounds initialization, available listing, disabled state,
-HTML, and live reference parity remain partial.
+Available listing is implemented by ADR 0329. Automatic metadata/bounds initialization, disabled
+state, HTML, and live reference parity remain partial.

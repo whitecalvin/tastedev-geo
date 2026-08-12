@@ -42,6 +42,8 @@ pub enum StoreEndpoint {
     ExternalWms {
         capabilities: String,
         credential: Option<SecretReference>,
+        #[serde(default)]
+        discovered_layers: Vec<String>,
     },
     ExternalWfs {
         capabilities: String,
@@ -344,19 +346,34 @@ fn validate_store_endpoint(store: &Store) -> Result<(), CatalogError> {
         StoreEndpoint::ExternalWms {
             capabilities,
             credential,
+            discovered_layers,
+        } => {
+            validate_external_capabilities_location(capabilities)?;
+            validate_optional_credential(credential.as_ref())?;
+            if store.kind != StoreKind::Raster {
+                return Err(CatalogError::ExternalStoreKind);
+            }
+            if discovered_layers.len() > 256
+                || discovered_layers
+                    .iter()
+                    .any(|name| !valid_external_native_name(name))
+                || discovered_layers
+                    .iter()
+                    .collect::<std::collections::BTreeSet<_>>()
+                    .len()
+                    != discovered_layers.len()
+            {
+                return Err(CatalogError::InvalidExternalLayerInventory);
+            }
+            Ok(())
         }
-        | StoreEndpoint::ExternalWfs {
+        StoreEndpoint::ExternalWfs {
             capabilities,
             credential,
         } => {
             validate_external_capabilities_location(capabilities)?;
             validate_optional_credential(credential.as_ref())?;
-            let valid_kind = matches!(
-                (&store.endpoint, store.kind),
-                (StoreEndpoint::ExternalWms { .. }, StoreKind::Raster)
-                    | (StoreEndpoint::ExternalWfs { .. }, StoreKind::Vector)
-            );
-            if valid_kind {
+            if store.kind == StoreKind::Vector {
                 Ok(())
             } else {
                 Err(CatalogError::ExternalStoreKind)
@@ -1837,6 +1854,8 @@ pub enum CatalogError {
     ExternalStoreKind,
     #[error("external service endpoint is invalid")]
     InvalidExternalEndpoint,
+    #[error("external WMS layer inventory is invalid")]
+    InvalidExternalLayerInventory,
     #[error("catalog secret reference is invalid")]
     InvalidSecretReference,
     #[error("layer group must contain at least one layer")]
@@ -2264,6 +2283,47 @@ mod tests {
         assert_eq!(
             catalog.validate(),
             Err(CatalogError::InvalidSecretReference)
+        );
+    }
+
+    #[test]
+    fn external_wms_discovery_inventory_is_bounded_unique_and_backward_compatible() {
+        let legacy: StoreEndpoint = serde_json::from_str(
+            r#"{"kind":"external-wms","capabilities":"https://example.invalid/wms","credential":null}"#,
+        )
+        .unwrap();
+        let StoreEndpoint::ExternalWms {
+            discovered_layers, ..
+        } = legacy
+        else {
+            unreachable!();
+        };
+        assert!(discovered_layers.is_empty());
+
+        let mut catalog = Catalog::default();
+        catalog.workspaces.insert(
+            "demo".to_owned(),
+            Workspace {
+                name: "demo".to_owned(),
+            },
+        );
+        catalog.stores.insert(
+            "demo:remote".to_owned(),
+            Store {
+                name: "demo:remote".to_owned(),
+                workspace: "demo".to_owned(),
+                endpoint: StoreEndpoint::ExternalWms {
+                    capabilities: "https://example.invalid/wms".to_owned(),
+                    credential: None,
+                    discovered_layers: vec!["remote:roads".to_owned(), "remote:roads".to_owned()],
+                },
+                kind: StoreKind::Raster,
+                native_schema: None,
+            },
+        );
+        assert_eq!(
+            catalog.validate(),
+            Err(CatalogError::InvalidExternalLayerInventory)
         );
     }
 

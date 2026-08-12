@@ -594,6 +594,16 @@ pub struct WmsLayerList {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct WmsAvailableLayerList {
+    pub list: WmsAvailableLayerItems,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct WmsAvailableLayerItems {
+    pub string: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct WmsLayerViewBody {
     #[serde(rename = "wmsLayer")]
     pub wms_layer: WmsLayerView,
@@ -2541,6 +2551,33 @@ pub fn wms_layer_list(
     }
 }
 
+#[must_use]
+pub fn wms_available_layer_list(names: impl IntoIterator<Item = String>) -> WmsAvailableLayerList {
+    WmsAvailableLayerList {
+        list: WmsAvailableLayerItems {
+            string: names.into_iter().collect(),
+        },
+    }
+}
+
+/// Encodes unconfigured remote WMS layer names in the source controller XML shape.
+///
+/// # Errors
+/// Returns [`ContractError::OutputLimit`] when the response exceeds the limit.
+pub fn wms_available_layer_list_xml(
+    names: impl IntoIterator<Item = String>,
+    max_bytes: usize,
+) -> Result<Vec<u8>, ContractError> {
+    let mut document = String::from("<list>");
+    for name in names {
+        document.push_str("<wmsLayerName>");
+        document.push_str(&xml_escape(&name));
+        document.push_str("</wmsLayerName>");
+    }
+    document.push_str("</list>");
+    bounded_xml_document(document, max_bytes)
+}
+
 /// Encodes one bounded configured cascaded WMS layer XML response.
 ///
 /// # Errors
@@ -2855,8 +2892,9 @@ mod tests {
         parse_wms_store_json, parse_wms_store_xml, parse_wmts_settings_json,
         parse_wmts_settings_xml, parse_workspace_json, parse_workspace_xml, style_list,
         style_list_xml, style_xml, url_check_list, url_check_list_xml, url_check_xml,
-        wfs_settings_xml, wfs_store_xml, wms_layer_list, wms_layer_list_xml, wms_layer_xml,
-        wms_settings_xml, wms_store_xml, workspace_list, workspace_list_xml, workspace_xml,
+        wfs_settings_xml, wfs_store_xml, wms_available_layer_list, wms_available_layer_list_xml,
+        wms_layer_list, wms_layer_list_xml, wms_layer_xml, wms_settings_xml, wms_store_xml,
+        workspace_list, workspace_list_xml, workspace_xml,
     };
 
     #[test]
@@ -3552,6 +3590,17 @@ mod tests {
         assert!(layer_xml.contains("<nativeName>remote&lt;roads&gt;</nativeName>"));
         assert!(layer_xml.contains("<srs>EPSG:4326</srs>"));
         assert_eq!(wms_layer_xml(&layer, 32), Err(ContractError::OutputLimit));
+
+        let available = wms_available_layer_list(["remote:trails".to_owned()]);
+        assert_eq!(available.list.string, ["remote:trails"]);
+        let available_xml = String::from_utf8(
+            wms_available_layer_list_xml(["remote:<trails>".to_owned()], 256).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(
+            available_xml,
+            "<list><wmsLayerName>remote:&lt;trails&gt;</wmsLayerName></list>"
+        );
 
         let input = parse_wms_layer_json(
             br#"{"wmsLayer":{"name":"roads","nativeName":"remote:roads","namespace":{"name":"demo"},"store":"remote","enabled":true,"srs":"CRS:84"}}"#,

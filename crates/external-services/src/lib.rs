@@ -2699,6 +2699,11 @@ pub fn catalog_with_external_wms(
             endpoint: catalog::StoreEndpoint::ExternalWms {
                 capabilities: capabilities_location.to_owned(),
                 credential: None,
+                discovered_layers: capabilities
+                    .layers
+                    .iter()
+                    .map(|layer| layer.name.clone())
+                    .collect(),
             },
             kind: catalog::StoreKind::Raster,
             native_schema: None,
@@ -4612,6 +4617,13 @@ mod tests {
             published.stores["demo:maps"].endpoint,
             catalog::StoreEndpoint::ExternalWms { .. }
         ));
+        let catalog::StoreEndpoint::ExternalWms {
+            discovered_layers, ..
+        } = &published.stores["demo:maps"].endpoint
+        else {
+            unreachable!();
+        };
+        assert_eq!(discovered_layers, &["remote:roads"]);
         assert_eq!(
             published.resources["demo:roads"].native_name.as_deref(),
             Some("remote:roads")

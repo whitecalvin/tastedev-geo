@@ -23,8 +23,8 @@ empty `list=available` result would incorrectly claim that discovery profile.
   references.
 - Apply the default-deny workspace `wmslayers` read authorization boundary before catalog access and
   keep response serialization within the configured output limit.
-- Accept the source controller's `configured` default and Boolean `quietOnNotFound` syntax. Return
-  not implemented for `list=available` until remote discovery state is modeled independently.
+- Accept the source controller's `configured` default and Boolean `quietOnNotFound` syntax. The
+  temporary `list=available` limitation described here is superseded by ADR 0329.
 - Keep WMS layer create, update, and delete outside this read-only increment.
 
 ## Verification
@@ -38,5 +38,5 @@ warnings denied.
 ## Consequences
 
 Configured cascaded WMS layers are inspectable without disclosing upstream connection material.
-Available-layer discovery, mutation semantics, HTML representations, and live reference
-differentials remain partial and must not be reported as complete.
+Mutation semantics were extended by ADRs 0326–0328 and available-layer discovery by ADR 0329. HTML
+representations and live reference differentials remain partial and must not be reported complete.
