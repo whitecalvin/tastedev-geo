@@ -8009,10 +8009,26 @@ fn write_wfs_filter_capabilities(xml: &mut String, version: Version) {
     } else if version == V110 {
         write_wfs_110_filter_capabilities(xml);
     } else {
-        xml.push_str(
-            "<ogc:Filter_Capabilities><ogc:Scalar_Capabilities><ogc:ArithmeticOperators><ogc:Functions><ogc:FunctionNames><ogc:FunctionName nArgs=\"1\">strToLowerCase</ogc:FunctionName><ogc:FunctionName nArgs=\"1\">strToUpperCase</ogc:FunctionName><ogc:FunctionName nArgs=\"1\">strLength</ogc:FunctionName></ogc:FunctionNames></ogc:Functions></ogc:ArithmeticOperators></ogc:Scalar_Capabilities></ogc:Filter_Capabilities>",
-        );
+        write_wfs_100_filter_capabilities(xml);
     }
+}
+
+fn write_wfs_100_filter_capabilities(xml: &mut String) {
+    xml.push_str("<ogc:Filter_Capabilities><ogc:Spatial_Capabilities><ogc:Spatial_Operators>");
+    for operator in [
+        "Disjoint", "DWithin", "Beyond", "Within", "Contains", "BBOX",
+    ] {
+        xml.push_str("<ogc:");
+        xml.push_str(operator);
+        xml.push_str("/>");
+    }
+    xml.push_str("</ogc:Spatial_Operators></ogc:Spatial_Capabilities><ogc:Scalar_Capabilities><ogc:Logical_Operators/><ogc:Comparison_Operators><ogc:Simple_Comparisons/><ogc:Between/><ogc:Like/><ogc:NullCheck/></ogc:Comparison_Operators><ogc:Arithmetic_Operators><ogc:Simple_Arithmetic/><ogc:Functions><ogc:Function_Names>");
+    for function in ["strToLowerCase", "strToUpperCase", "strLength"] {
+        xml.push_str("<ogc:Function_Name nArgs=\"1\">");
+        xml.push_str(function);
+        xml.push_str("</ogc:Function_Name>");
+    }
+    xml.push_str("</ogc:Function_Names></ogc:Functions></ogc:Arithmetic_Operators></ogc:Scalar_Capabilities></ogc:Filter_Capabilities>");
 }
 
 fn write_wfs_110_filter_capabilities(xml: &mut String) {
@@ -8768,6 +8784,26 @@ mod tests {
         assert!(legacy.contains("<ogc:SimpleArithmetic/>"));
         assert!(legacy.contains("<ogc:FID/><ogc:EID/>"));
         assert!(!legacy.contains("<ogc:SpatialOperator name=\"Touches\"/>"));
+
+        let legacy_100 = String::from_utf8(
+            get_capabilities(
+                &context(b"SERVICE=WFS&REQUEST=GetCapabilities&VERSION=1.0.0"),
+                &catalog(),
+                "https://example.invalid/wfs",
+                64 * 1024,
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        assert!(legacy_100.contains("<ogc:Spatial_Operators><ogc:Disjoint/>"));
+        assert!(legacy_100.contains("<ogc:Simple_Comparisons/>"));
+        assert!(legacy_100.contains("<ogc:Simple_Arithmetic/>"));
+        assert!(
+            legacy_100.contains("<ogc:Function_Name nArgs=\"1\">strLength</ogc:Function_Name>")
+        );
+        assert!(!legacy_100.contains("<ogc:Intersect/>"));
+        assert!(!legacy_100.contains("<ogc:Touches/>"));
+        assert!(!legacy_100.contains("<ogc:Id_Capabilities>"));
         assert_eq!(
             get_capabilities(
                 &context(b"SERVICE=WFS&REQUEST=GetCapabilities&VERSION=3.0.0"),

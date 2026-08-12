@@ -22,8 +22,8 @@ undiscoverable to standards-driven clients.
   and only the three allowlisted one-argument string functions.
 - Advertise FID and EID because FeatureId and GmlObjectId are executable through the shared identity
   path.
-- Keep WFS 1.0 on its existing partial capability profile until its distinct Filter Encoding 1.0
-  capability grammar is implemented and verified.
+- Keep WFS 1.0 isolated behind its distinct Filter Encoding 1.0 capability grammar; ADR 0323 records
+  that subsequently implemented profile.
 
 ## Verification
 
@@ -35,5 +35,4 @@ all-target/all-feature Clippy checks pass with warnings denied.
 ## Consequences
 
 WFS 1.1 clients can now discover the filter subset they can actually execute without overclaiming
-the broader reference implementation. WFS 1.0 capability parity and live document differential
-remain pending.
+the broader reference implementation. Live document differential remains pending.

@@ -19788,6 +19788,7 @@ mod tests {
         assert!(xml.contains("<ows:Operation name=\"GetFeature\">"));
 
         let response = app
+            .clone()
             .oneshot(
                 Request::get("/wfs?REQUEST=GetCapabilities&VERSION=1.1.0")
                     .body(Body::empty())
@@ -19806,6 +19807,27 @@ mod tests {
         assert!(xml.contains("<ogc:SpatialOperator name=\"DWithin\"/>"));
         assert!(xml.contains("<ogc:ComparisonOperator>NullCheck</ogc:ComparisonOperator>"));
         assert!(xml.contains("<ogc:FID/><ogc:EID/>"));
+
+        let response = app
+            .oneshot(
+                Request::get("/wfs?REQUEST=GetCapabilities&VERSION=1.0.0")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let xml = String::from_utf8(
+            to_bytes(response.into_body(), 64 * 1024)
+                .await
+                .unwrap()
+                .to_vec(),
+        )
+        .unwrap();
+        assert!(xml.contains("<ogc:Spatial_Operators><ogc:Disjoint/>"));
+        assert!(xml.contains("<ogc:Simple_Comparisons/>"));
+        assert!(xml.contains("<ogc:Function_Name nArgs=\"1\">strLength</ogc:Function_Name>"));
+        assert!(!xml.contains("<ogc:Id_Capabilities>"));
     }
 
     #[tokio::test]
