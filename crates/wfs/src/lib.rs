@@ -4817,17 +4817,7 @@ pub fn plan_get_feature_query_set(
     }
     let query_count = types.len();
     let properties = aligned_query_values(context, "PROPERTYNAME", query_count, None)?;
-    let cql_filter = scalar(context, "CQL_FILTER")?;
-    let has_filter_xml = !context.parameters.values("FILTER_XML").is_empty();
-    let filters = if let Some(value) = cql_filter {
-        let values = split_cql_filter_list(value)?;
-        align_values(values, query_count, "CQL_FILTER", false)?
-    } else {
-        aligned_query_values(context, "FILTER_XML", query_count, None)?
-    };
-    if cql_filter.is_some() && has_filter_xml {
-        return Err(WfsError::InvalidParameter("FILTER"));
-    }
+    let (has_cql_filter, has_xml_filter, filters) = aligned_query_filters(context, query_count)?;
     let sorts = aligned_query_values(context, "SORTBY", query_count, None)?;
     let output_crs = aligned_query_values(context, "SRSNAME", query_count, None)?;
 
@@ -4837,12 +4827,12 @@ pub fn plan_get_feature_query_set(
             context,
             &types[index],
             properties[index].as_deref(),
-            if cql_filter.is_some() {
+            if has_cql_filter {
                 filters[index].as_deref()
             } else {
                 None
             },
-            if has_filter_xml {
+            if has_xml_filter {
                 filters[index].as_deref()
             } else {
                 None
@@ -4916,6 +4906,40 @@ fn aligned_query_values(
         vec![value.to_owned()]
     };
     align_values(values, query_count, parameter, true)
+}
+
+fn aligned_query_filters(
+    context: &RequestContext,
+    query_count: usize,
+) -> Result<(bool, bool, Vec<Option<String>>), WfsError> {
+    let cql_filter = scalar(context, "CQL_FILTER")?;
+    let has_public_filter = !context.parameters.values("FILTER").is_empty();
+    let has_internal_filter = !context.parameters.values("FILTER_XML").is_empty();
+    if usize::from(cql_filter.is_some())
+        + usize::from(has_public_filter)
+        + usize::from(has_internal_filter)
+        > 1
+    {
+        return Err(WfsError::InvalidParameter("FILTER"));
+    }
+    if let Some(value) = cql_filter {
+        let values = split_cql_filter_list(value)?;
+        return Ok((
+            true,
+            false,
+            align_values(values, query_count, "CQL_FILTER", false)?,
+        ));
+    }
+    let parameter = if has_public_filter {
+        "FILTER"
+    } else {
+        "FILTER_XML"
+    };
+    Ok((
+        false,
+        has_public_filter || has_internal_filter,
+        aligned_query_values(context, parameter, query_count, None)?,
+    ))
 }
 
 fn align_values(
@@ -5454,7 +5478,12 @@ pub fn validate_get_feature_filter(context: &RequestContext) -> Result<(), WfsEr
 
 fn parse_request_filter(context: &RequestContext) -> Result<Option<Expression>, WfsError> {
     let cql_filter = scalar(context, "CQL_FILTER")?;
-    let xml_filter = scalar(context, "FILTER_XML")?;
+    let public_filter = scalar(context, "FILTER")?;
+    let internal_filter = scalar(context, "FILTER_XML")?;
+    if public_filter.is_some() && internal_filter.is_some() {
+        return Err(WfsError::InvalidParameter("FILTER"));
+    }
+    let xml_filter = public_filter.or(internal_filter);
     let version = negotiate_version(context)?;
     let feature_ids = parse_feature_ids(context, version)?;
     let stored_query_id = parse_get_feature_by_id(context, version)?;
@@ -5524,6 +5553,7 @@ fn parse_get_feature_by_id(
         "RESOURCEID",
         "FEATUREID",
         "CQL_FILTER",
+        "FILTER",
         "FILTER_XML",
         "BBOX",
         "PROPERTYNAME",
@@ -9075,6 +9105,48 @@ mod tests {
             query.properties.as_deref() == Some(["name".to_owned()].as_slice())
                 && query.filter.is_some()
         }));
+    }
+
+    #[test]
+    fn plans_standard_filter_kvp_for_single_and_grouped_queries() {
+        let name_filter = r#"<fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0"><fes:PropertyIsEqualTo><fes:ValueReference>name</fes:ValueReference><fes:Literal>Main</fes:Literal></fes:PropertyIsEqualTo></fes:Filter>"#;
+        let mut single = form_urlencoded::Serializer::new(String::new());
+        single
+            .append_pair("SERVICE", "WFS")
+            .append_pair("REQUEST", "GetFeature")
+            .append_pair("VERSION", "2.0.0")
+            .append_pair("TYPENAMES", "demo:roads")
+            .append_pair("FILTER", name_filter);
+        let single = plan_get_feature(&context(single.finish().as_bytes()), 100).unwrap();
+        assert!(single.filter.is_some());
+
+        let depth_filter = r#"<fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0"><fes:PropertyIsGreaterThan><fes:ValueReference>depth</fes:ValueReference><fes:Literal>3</fes:Literal></fes:PropertyIsGreaterThan></fes:Filter>"#;
+        let mut grouped = form_urlencoded::Serializer::new(String::new());
+        grouped
+            .append_pair("SERVICE", "WFS")
+            .append_pair("REQUEST", "GetFeature")
+            .append_pair("VERSION", "2.0.0")
+            .append_pair("TYPENAMES", "(demo:roads)(demo:lakes)")
+            .append_pair("FILTER", &format!("({name_filter})({depth_filter})"));
+        let grouped =
+            plan_get_feature_query_set(&context(grouped.finish().as_bytes()), 100).unwrap();
+        assert_eq!(grouped.queries.len(), 2);
+        assert!(grouped.queries.iter().all(|query| query.filter.is_some()));
+
+        for conflicting in [("CQL_FILTER", "name='Main'"), ("FILTER_XML", name_filter)] {
+            let mut query = form_urlencoded::Serializer::new(String::new());
+            query
+                .append_pair("SERVICE", "WFS")
+                .append_pair("REQUEST", "GetFeature")
+                .append_pair("VERSION", "2.0.0")
+                .append_pair("TYPENAMES", "demo:roads")
+                .append_pair("FILTER", name_filter)
+                .append_pair(conflicting.0, conflicting.1);
+            assert_eq!(
+                plan_get_feature(&context(query.finish().as_bytes()), 100),
+                Err(WfsError::InvalidParameter("FILTER"))
+            );
+        }
     }
 
     #[test]

@@ -22565,6 +22565,34 @@ mod tests {
         assert!(gml.contains("<wfs:member><feature:roads gml:id=\"roads.1\""));
     }
 
+    async fn assert_strict_temporal_http_selection(response: Response) {
+        assert_eq!(response.status(), StatusCode::OK);
+        let json = String::from_utf8(
+            to_bytes(response.into_body(), 64 * 1024)
+                .await
+                .unwrap()
+                .to_vec(),
+        )
+        .unwrap();
+        assert!(json.contains("events.inside"));
+        assert!(!json.contains("events.outside"));
+        assert!(!json.contains("events.boundary"));
+        assert!(json.contains("\"numberReturned\":1"));
+    }
+
+    fn temporal_filter_kvp() -> String {
+        let filter = r#"<fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2"><fes:During><fes:ValueReference>occurred</fes:ValueReference><gml:TimePeriod gml:id="period"><gml:begin><gml:TimeInstant><gml:timePosition>2024-02-28</gml:timePosition></gml:TimeInstant></gml:begin><gml:end><gml:TimeInstant><gml:timePosition>2024-03-01</gml:timePosition></gml:TimeInstant></gml:end></gml:TimePeriod></fes:During></fes:Filter>"#;
+        let mut query = url::form_urlencoded::Serializer::new(String::new());
+        query
+            .append_pair("SERVICE", "WFS")
+            .append_pair("REQUEST", "GetFeature")
+            .append_pair("VERSION", "2.0.0")
+            .append_pair("TYPENAMES", "events")
+            .append_pair("OUTPUTFORMAT", "application/json")
+            .append_pair("FILTER", filter);
+        query.finish()
+    }
+
     #[tokio::test]
     async fn wfs_http_executes_fes20_during_against_scalar_date_property() {
         let schema = datastore_api::FeatureType {
@@ -22641,7 +22669,9 @@ mod tests {
             64 * 1024,
         )));
         let body = r#"<wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" service="WFS" version="2.0.0" outputFormat="application/json"><wfs:Query typeNames="events"><fes:Filter><fes:During><fes:ValueReference>occurred</fes:ValueReference><gml:TimePeriod gml:id="period"><gml:begin><gml:TimeInstant><gml:timePosition>2024-02-28</gml:timePosition></gml:TimeInstant></gml:begin><gml:end><gml:TimeInstant><gml:timePosition>2024-03-01</gml:timePosition></gml:TimeInstant></gml:end></gml:TimePeriod></fes:During></fes:Filter></wfs:Query></wfs:GetFeature>"#;
-        let response = router(state)
+        let app = router(state);
+        let response = app
+            .clone()
             .oneshot(
                 Request::post("/wfs")
                     .header("content-type", "application/xml")
@@ -22650,18 +22680,17 @@ mod tests {
             )
             .await
             .unwrap();
-        assert_eq!(response.status(), StatusCode::OK);
-        let json = String::from_utf8(
-            to_bytes(response.into_body(), 64 * 1024)
-                .await
-                .unwrap()
-                .to_vec(),
-        )
-        .unwrap();
-        assert!(json.contains("events.inside"));
-        assert!(!json.contains("events.outside"));
-        assert!(!json.contains("events.boundary"));
-        assert!(json.contains("\"numberReturned\":1"));
+        assert_strict_temporal_http_selection(response).await;
+
+        let response = app
+            .oneshot(
+                Request::get(format!("/wfs?{}", temporal_filter_kvp()))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_strict_temporal_http_selection(response).await;
     }
 
     #[tokio::test]
