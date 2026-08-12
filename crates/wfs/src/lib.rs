@@ -8006,11 +8006,59 @@ fn write_wfs_filter_capabilities(xml: &mut String, version: Version) {
             xml.push_str("\"/>");
         }
         xml.push_str("</fes:SpatialOperators></fes:Spatial_Capabilities><fes:Temporal_Capabilities><fes:TemporalOperands><fes:TemporalOperand name=\"gml:TimeInstant\"/><fes:TemporalOperand name=\"gml:TimePeriod\"/></fes:TemporalOperands><fes:TemporalOperators><fes:TemporalOperator name=\"During\"/><fes:TemporalOperator name=\"Before\"/><fes:TemporalOperator name=\"After\"/><fes:TemporalOperator name=\"TEquals\"/></fes:TemporalOperators></fes:Temporal_Capabilities><fes:Functions><fes:Function name=\"strToLowerCase\"><fes:Returns>xs:string</fes:Returns><fes:Arguments><fes:Argument name=\"string\"><fes:Type>xs:string</fes:Type></fes:Argument></fes:Arguments></fes:Function><fes:Function name=\"strToUpperCase\"><fes:Returns>xs:string</fes:Returns><fes:Arguments><fes:Argument name=\"string\"><fes:Type>xs:string</fes:Type></fes:Argument></fes:Arguments></fes:Function><fes:Function name=\"strLength\"><fes:Returns>xs:int</fes:Returns><fes:Arguments><fes:Argument name=\"string\"><fes:Type>xs:string</fes:Type></fes:Argument></fes:Arguments></fes:Function></fes:Functions></fes:Filter_Capabilities>");
+    } else if version == V110 {
+        write_wfs_110_filter_capabilities(xml);
     } else {
         xml.push_str(
             "<ogc:Filter_Capabilities><ogc:Scalar_Capabilities><ogc:ArithmeticOperators><ogc:Functions><ogc:FunctionNames><ogc:FunctionName nArgs=\"1\">strToLowerCase</ogc:FunctionName><ogc:FunctionName nArgs=\"1\">strToUpperCase</ogc:FunctionName><ogc:FunctionName nArgs=\"1\">strLength</ogc:FunctionName></ogc:FunctionNames></ogc:Functions></ogc:ArithmeticOperators></ogc:Scalar_Capabilities></ogc:Filter_Capabilities>",
         );
     }
+}
+
+fn write_wfs_110_filter_capabilities(xml: &mut String) {
+    xml.push_str("<ogc:Filter_Capabilities><ogc:Spatial_Capabilities><ogc:GeometryOperands>");
+    for operand in ["Envelope", "Point", "LineString", "Polygon"] {
+        xml.push_str("<ogc:GeometryOperand>gml:");
+        xml.push_str(operand);
+        xml.push_str("</ogc:GeometryOperand>");
+    }
+    xml.push_str("</ogc:GeometryOperands><ogc:SpatialOperators>");
+    for operator in [
+        "Disjoint",
+        "DWithin",
+        "Beyond",
+        "Intersects",
+        "Within",
+        "Contains",
+        "BBOX",
+    ] {
+        xml.push_str("<ogc:SpatialOperator name=\"");
+        xml.push_str(operator);
+        xml.push_str("\"/>");
+    }
+    xml.push_str("</ogc:SpatialOperators></ogc:Spatial_Capabilities><ogc:Scalar_Capabilities><ogc:LogicalOperators/><ogc:ComparisonOperators>");
+    for operator in [
+        "LessThan",
+        "GreaterThan",
+        "LessThanEqualTo",
+        "GreaterThanEqualTo",
+        "EqualTo",
+        "NotEqualTo",
+        "Like",
+        "Between",
+        "NullCheck",
+    ] {
+        xml.push_str("<ogc:ComparisonOperator>");
+        xml.push_str(operator);
+        xml.push_str("</ogc:ComparisonOperator>");
+    }
+    xml.push_str("</ogc:ComparisonOperators><ogc:ArithmeticOperators><ogc:SimpleArithmetic/><ogc:Functions><ogc:FunctionNames>");
+    for function in ["strToLowerCase", "strToUpperCase", "strLength"] {
+        xml.push_str("<ogc:FunctionName nArgs=\"1\">");
+        xml.push_str(function);
+        xml.push_str("</ogc:FunctionName>");
+    }
+    xml.push_str("</ogc:FunctionNames></ogc:Functions></ogc:ArithmeticOperators></ogc:Scalar_Capabilities><ogc:Id_Capabilities><ogc:FID/><ogc:EID/></ogc:Id_Capabilities></ogc:Filter_Capabilities>");
 }
 
 /// Serializes a bounded XML Schema for selected or all published feature types.
@@ -8702,6 +8750,24 @@ mod tests {
         ));
         assert!(xml.contains("<fes:TemporalOperator name=\"During\"/>"));
         assert!(xml.contains("<fes:TemporalOperator name=\"Before\"/>"));
+
+        let legacy = String::from_utf8(
+            get_capabilities(
+                &context(b"SERVICE=WFS&REQUEST=GetCapabilities&VERSION=1.1.0"),
+                &catalog(),
+                "https://example.invalid/wfs",
+                64 * 1024,
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        assert!(legacy.contains("<ogc:GeometryOperand>gml:Polygon</ogc:GeometryOperand>"));
+        assert!(legacy.contains("<ogc:SpatialOperator name=\"DWithin\"/>"));
+        assert!(legacy.contains("<ogc:LogicalOperators/>"));
+        assert!(legacy.contains("<ogc:ComparisonOperator>NullCheck</ogc:ComparisonOperator>"));
+        assert!(legacy.contains("<ogc:SimpleArithmetic/>"));
+        assert!(legacy.contains("<ogc:FID/><ogc:EID/>"));
+        assert!(!legacy.contains("<ogc:SpatialOperator name=\"Touches\"/>"));
         assert_eq!(
             get_capabilities(
                 &context(b"SERVICE=WFS&REQUEST=GetCapabilities&VERSION=3.0.0"),

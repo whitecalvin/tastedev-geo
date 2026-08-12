@@ -19771,7 +19771,9 @@ mod tests {
             100,
             64 * 1024,
         )));
-        let response = router(state)
+        let app = router(state);
+        let response = app
+            .clone()
             .oneshot(
                 Request::get("/wfs?REQUEST=GetCapabilities&VERSION=2.0.0")
                     .body(Body::empty())
@@ -19784,6 +19786,26 @@ mod tests {
         let xml = String::from_utf8(body.to_vec()).unwrap();
         assert!(xml.contains("<wfs:WFS_Capabilities version=\"2.0.0\""));
         assert!(xml.contains("<ows:Operation name=\"GetFeature\">"));
+
+        let response = app
+            .oneshot(
+                Request::get("/wfs?REQUEST=GetCapabilities&VERSION=1.1.0")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let xml = String::from_utf8(
+            to_bytes(response.into_body(), 64 * 1024)
+                .await
+                .unwrap()
+                .to_vec(),
+        )
+        .unwrap();
+        assert!(xml.contains("<ogc:SpatialOperator name=\"DWithin\"/>"));
+        assert!(xml.contains("<ogc:ComparisonOperator>NullCheck</ogc:ComparisonOperator>"));
+        assert!(xml.contains("<ogc:FID/><ogc:EID/>"));
     }
 
     #[tokio::test]
