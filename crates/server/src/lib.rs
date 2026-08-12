@@ -754,6 +754,14 @@ struct WmsLayerUpdate<'a> {
     native_crs: Option<String>,
 }
 
+struct WmsLayerCreate<'a> {
+    workspace: &'a str,
+    store: &'a str,
+    local_name: &'a str,
+    native_name: String,
+    native_crs: String,
+}
+
 #[derive(Clone, Copy, Debug, Error, PartialEq, Eq)]
 pub enum CatalogCommitError {
     #[error("runtime catalog changed during rebuild")]
@@ -1985,6 +1993,62 @@ impl ReloadableOwsHandler {
         next.resources.remove(&qualified);
         next.validate()
             .map_err(|_| CoverageMutationError::Referenced)?;
+        self.publish_catalog(&mut active, next)?;
+        active.generation += 1;
+        Ok(active.generation)
+    }
+
+    /// Publishes one explicitly described cascaded WMS resource and layer atomically.
+    ///
+    /// # Errors
+    /// Returns a stable availability, scope, conflict, or validation error.
+    fn create_wms_layer(&self, create: WmsLayerCreate<'_>) -> Result<u64, CoverageMutationError> {
+        let mut active = self
+            .active
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let Some(current) = &active.catalog else {
+            return Err(CoverageMutationError::Unavailable);
+        };
+        if !current.namespaces.contains_key(create.workspace) {
+            return Err(CoverageMutationError::NamespaceNotFound);
+        }
+        let store_name = format!("{}:{}", create.workspace, create.store);
+        let Some(store) = current.stores.get(&store_name) else {
+            return Err(CoverageMutationError::StoreNotFound);
+        };
+        if !matches!(store.endpoint, catalog::StoreEndpoint::ExternalWms { .. }) {
+            return Err(CoverageMutationError::UnsupportedStore);
+        }
+        let qualified = format!("{}:{}", create.workspace, create.local_name);
+        if current.resources.contains_key(&qualified) || current.layers.contains_key(&qualified) {
+            return Err(CoverageMutationError::Conflict);
+        }
+        if create.native_name.trim().is_empty() || create.native_crs.trim().is_empty() {
+            return Err(CoverageMutationError::Invalid);
+        }
+        let mut next = current.as_ref().clone();
+        next.resources.insert(
+            qualified.clone(),
+            catalog::Resource {
+                name: qualified.clone(),
+                store: store_name,
+                native_crs: Some(create.native_crs),
+                kind: catalog::ResourceKind::Coverage,
+                native_name: Some(create.native_name),
+            },
+        );
+        next.layers.insert(
+            qualified.clone(),
+            catalog::Layer {
+                name: qualified.clone(),
+                resource: qualified,
+                default_style: None,
+                queryable: false,
+            },
+        );
+        next.validate()
+            .map_err(|_| CoverageMutationError::Invalid)?;
         self.publish_catalog(&mut active, next)?;
         active.generation += 1;
         Ok(active.generation)
@@ -9207,11 +9271,11 @@ pub fn router(state: AppState) -> Router {
         )
         .route(
             "/rest/workspaces/{workspace}/wmslayers.json",
-            get(rest_workspace_wms_layers),
+            get(rest_workspace_wms_layers).post(rest_create_workspace_wms_layer),
         )
         .route(
             "/rest/workspaces/{workspace}/wmslayers.xml",
-            get(rest_workspace_wms_layers),
+            get(rest_workspace_wms_layers).post(rest_create_workspace_wms_layer),
         )
         .route(
             "/rest/workspaces/{workspace}/wmslayers/{name}",
@@ -9221,11 +9285,11 @@ pub fn router(state: AppState) -> Router {
         )
         .route(
             "/rest/workspaces/{workspace}/wmsstores/{store}/wmslayers.json",
-            get(rest_store_wms_layers),
+            get(rest_store_wms_layers).post(rest_create_store_wms_layer),
         )
         .route(
             "/rest/workspaces/{workspace}/wmsstores/{store}/wmslayers.xml",
-            get(rest_store_wms_layers),
+            get(rest_store_wms_layers).post(rest_create_store_wms_layer),
         )
         .route(
             "/rest/workspaces/{workspace}/wmsstores/{store}/wmslayers/{name}",
@@ -15330,6 +15394,154 @@ fn rest_wms_layer_response(
             state.limits.max_output_bytes,
         )),
     }
+}
+
+async fn rest_create_workspace_wms_layer(
+    State(state): State<AppState>,
+    axum::extract::Path(workspace): axum::extract::Path<String>,
+    OriginalUri(uri): OriginalUri,
+    headers: HeaderMap,
+    body: axum::body::Bytes,
+) -> Response {
+    rest_create_wms_layer_response(&state, &workspace, None, &uri, &headers, &body).await
+}
+
+async fn rest_create_store_wms_layer(
+    State(state): State<AppState>,
+    axum::extract::Path((workspace, store)): axum::extract::Path<(String, String)>,
+    OriginalUri(uri): OriginalUri,
+    headers: HeaderMap,
+    body: axum::body::Bytes,
+) -> Response {
+    rest_create_wms_layer_response(
+        &state,
+        &workspace,
+        Some(store.as_str()),
+        &uri,
+        &headers,
+        &body,
+    )
+    .await
+}
+
+async fn rest_create_wms_layer_response(
+    state: &AppState,
+    workspace: &str,
+    path_store: Option<&str>,
+    uri: &http::Uri,
+    headers: &HeaderMap,
+    body: &[u8],
+) -> Response {
+    if uri.query().is_some() {
+        return StatusCode::NOT_IMPLEMENTED.into_response();
+    }
+    let Some(representation) = rest_representation_from_path(uri.path()) else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let principal = rest_principal!(
+        state,
+        headers,
+        Action::Write,
+        authorize_rest_workspace_collection(state, headers, Action::Write, workspace, "wmslayers")
+    );
+    let Some(runtime) = &state.rest_catalog else {
+        return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
+    };
+    if !rest_request_media_matches(headers, representation) {
+        return StatusCode::UNSUPPORTED_MEDIA_TYPE.into_response();
+    }
+    let document = match representation {
+        RestRepresentation::Json => {
+            rest_api::parse_wms_layer_json(body, state.limits.max_body_bytes)
+        }
+        RestRepresentation::Xml => rest_api::parse_wms_layer_xml(body, state.limits.max_body_bytes),
+    };
+    let Ok(document) = document else {
+        return (StatusCode::BAD_REQUEST, "invalid wms layer document").into_response();
+    };
+    if document
+        .namespace
+        .as_ref()
+        .is_some_and(|value| value.name() != workspace)
+    {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    let document_store = document.store.as_ref().map(|value| value.name().to_owned());
+    let store = match (path_store, document_store.as_deref()) {
+        (Some(path), Some(document)) if path != document => {
+            return StatusCode::FORBIDDEN.into_response();
+        }
+        (Some(path), _) => path,
+        (None, Some(document)) => document,
+        (None, None) => return (StatusCode::BAD_REQUEST, "store required").into_response(),
+    };
+    let Some(native_name) = document.native_name else {
+        return (StatusCode::BAD_REQUEST, "nativeName required").into_response();
+    };
+    let Some(srs) = document.srs else {
+        return (StatusCode::BAD_REQUEST, "srs required").into_response();
+    };
+    let Ok(srs) = srs.parse::<crs::CrsId>().map(crs::CrsId::canonical) else {
+        return (StatusCode::BAD_REQUEST, "invalid srs").into_response();
+    };
+    let name = document.name;
+    match apply_catalog_mutation(state, runtime, |staged| {
+        staged.create_wms_layer(WmsLayerCreate {
+            workspace,
+            store,
+            local_name: &name,
+            native_name,
+            native_crs: srs,
+        })
+    })
+    .await
+    {
+        Ok(generation) => {
+            emit_rest_success(
+                state,
+                headers,
+                &principal,
+                Action::Write,
+                "wmslayer-created",
+            );
+            wms_layer_created_response(workspace, path_store, name, generation)
+        }
+        Err(CoverageMutationError::NamespaceNotFound | CoverageMutationError::StoreNotFound) => {
+            StatusCode::NOT_FOUND.into_response()
+        }
+        Err(CoverageMutationError::Conflict) => StatusCode::CONFLICT.into_response(),
+        Err(CoverageMutationError::UnsupportedStore | CoverageMutationError::Invalid) => {
+            StatusCode::BAD_REQUEST.into_response()
+        }
+        Err(_) => StatusCode::SERVICE_UNAVAILABLE.into_response(),
+    }
+}
+
+fn wms_layer_created_response(
+    workspace: &str,
+    store: Option<&str>,
+    name: String,
+    generation: u64,
+) -> Response {
+    let location = store.map_or_else(
+        || format!("/rest/workspaces/{workspace}/wmslayers/{name}"),
+        |store| format!("/rest/workspaces/{workspace}/wmsstores/{store}/wmslayers/{name}"),
+    );
+    let mut response = (
+        StatusCode::CREATED,
+        [("content-type", "text/plain; charset=UTF-8")],
+        name,
+    )
+        .into_response();
+    if let Ok(value) = location.parse() {
+        response
+            .headers_mut()
+            .insert(axum::http::header::LOCATION, value);
+    }
+    if let Ok(value) = generation.to_string().parse() {
+        response.headers_mut().insert("x-catalog-generation", value);
+    }
+    response
 }
 
 async fn rest_update_workspace_wms_layer(
@@ -30610,6 +30822,14 @@ mod tests {
                 name: "demo".to_owned(),
             },
         );
+        initial.namespaces.insert(
+            "demo".to_owned(),
+            catalog::Namespace {
+                prefix: "demo".to_owned(),
+                uri: "urn:test:demo".to_owned(),
+                workspace: "demo".to_owned(),
+            },
+        );
         initial.stores.insert(
             "demo:remote".to_owned(),
             catalog::Store {
@@ -30917,6 +31137,34 @@ mod tests {
         assert!(snapshot.resources.is_empty());
         assert!(snapshot.layers.is_empty());
         assert_eq!(layer_runtime.generation(), 2);
+        let created = router(
+            AppState::new(RequestLimits::default())
+                .with_security(
+                    Arc::new(TestAuthenticator),
+                    Arc::new(Policy::new(grants.clone())),
+                )
+                .with_rest_catalog(layer_runtime.clone()),
+        )
+        .oneshot(
+            Request::post("/rest/workspaces/demo/wmsstores/remote/wmslayers.json")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    r#"{"wmsLayer":{"name":"trails","nativeName":"remote:trails","namespace":"demo","store":"remote","enabled":false,"srs":"CRS:84"}}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+        assert_eq!(created.status(), StatusCode::CREATED);
+        assert_eq!(
+            created.headers()[axum::http::header::LOCATION],
+            "/rest/workspaces/demo/wmsstores/remote/wmslayers/trails"
+        );
+        let snapshot = layer_runtime.catalog_snapshot().unwrap().1;
+        assert!(snapshot.resources.contains_key("demo:trails"));
+        assert!(snapshot.layers.contains_key("demo:trails"));
+        assert!(snapshot.stores.contains_key("demo:remote"));
+        assert_eq!(layer_runtime.generation(), 3);
     }
 
     #[tokio::test]
