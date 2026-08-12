@@ -610,6 +610,29 @@ pub struct WmsLayerView {
     pub srs: String,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WmsLayerInputBody {
+    #[serde(rename = "wmsLayer")]
+    pub wms_layer: WmsLayerInput,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WmsLayerInput {
+    pub name: String,
+    #[serde(default, rename = "nativeName")]
+    pub native_name: Option<String>,
+    #[serde(default)]
+    pub namespace: Option<WorkspaceInput>,
+    #[serde(default)]
+    pub store: Option<WorkspaceInput>,
+    #[serde(default)]
+    pub enabled: Option<bool>,
+    #[serde(default)]
+    pub srs: Option<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct WfsStoreRef {
     pub name: String,
@@ -2537,6 +2560,64 @@ pub fn wms_layer_xml(layer: &WmsLayerView, max_bytes: usize) -> Result<Vec<u8>, 
     )
 }
 
+/// Parses a bounded configured cascaded WMS layer JSON envelope.
+///
+/// # Errors
+/// Returns [`ContractError::InvalidDocument`] for oversized, malformed, or unknown-field input.
+pub fn parse_wms_layer_json(
+    input: &[u8],
+    max_bytes: usize,
+) -> Result<WmsLayerInput, ContractError> {
+    if input.len() > max_bytes {
+        return Err(ContractError::InvalidDocument);
+    }
+    let body: WmsLayerInputBody =
+        serde_json::from_slice(input).map_err(|_| ContractError::InvalidDocument)?;
+    Ok(body.wms_layer)
+}
+
+/// Parses a bounded configured cascaded WMS layer XML document without resolving entities.
+///
+/// # Errors
+/// Returns [`ContractError::InvalidDocument`] for unsupported or unsafe input.
+pub fn parse_wms_layer_xml(input: &[u8], max_bytes: usize) -> Result<WmsLayerInput, ContractError> {
+    let root = parse_bounded_xml_tree(input, max_bytes, 3, 16)?;
+    if root.name != "wmsLayer" {
+        return Err(ContractError::InvalidDocument);
+    }
+    validate_root_children(
+        &root,
+        &["name", "nativeName", "namespace", "store", "enabled", "srs"],
+    )?;
+    let reference = |field| {
+        optional_child(&root, field)?
+            .map(|node| {
+                if node.children.is_empty() {
+                    non_empty_text(node)
+                } else {
+                    validate_root_children(node, &["name"])?;
+                    required_leaf(node, "name")
+                }
+            })
+            .transpose()
+            .map(|value| value.map(WorkspaceInput::Name))
+    };
+    Ok(WmsLayerInput {
+        name: required_leaf(&root, "name")?,
+        native_name: optional_leaf(&root, "nativeName")?,
+        namespace: reference("namespace")?,
+        store: reference("store")?,
+        enabled: optional_leaf(&root, "enabled")?
+            .map(|value| match value.as_str() {
+                "true" => Ok(true),
+                "false" => Ok(false),
+                _ => Err(ContractError::InvalidDocument),
+            })
+            .transpose()?,
+        srs: optional_leaf(&root, "srs")?,
+    })
+}
+
 /// Parses a bounded credential-free WFS-store JSON envelope.
 ///
 /// # Errors
@@ -2759,9 +2840,9 @@ mod tests {
     use super::{
         BasicServiceSettingsView, ContractError, CoverageStoreView, CoverageView, FeatureTypeView,
         RegexUrlCheckView, WfsSettingsView, WfsStoreView, WmsLayerView, WmsSettingsView,
-        WmsStoreView, WorkspaceName, basic_service_settings_xml, coverage_list, coverage_list_xml,
-        coverage_store_list, coverage_store_list_xml, coverage_store_xml, coverage_xml,
-        data_store_list, data_store_list_xml, data_store_xml, feature_type_list,
+        WmsStoreView, WorkspaceInput, WorkspaceName, basic_service_settings_xml, coverage_list,
+        coverage_list_xml, coverage_store_list, coverage_store_list_xml, coverage_store_xml,
+        coverage_xml, data_store_list, data_store_list_xml, data_store_xml, feature_type_list,
         feature_type_list_xml, feature_type_xml, layer_group_list, layer_group_list_xml,
         layer_group_xml, layer_list, layer_list_xml, layer_xml, namespace_list, namespace_list_xml,
         namespace_xml, parse_coverage_json, parse_coverage_store_json, parse_coverage_store_xml,
@@ -2770,12 +2851,12 @@ mod tests {
         parse_layer_xml, parse_namespace_json, parse_namespace_xml, parse_url_check_json,
         parse_url_check_xml, parse_wcs_settings_json, parse_wcs_settings_xml,
         parse_wfs_settings_json, parse_wfs_settings_xml, parse_wfs_store_json, parse_wfs_store_xml,
-        parse_wms_settings_json, parse_wms_settings_xml, parse_wms_store_json, parse_wms_store_xml,
-        parse_wmts_settings_json, parse_wmts_settings_xml, parse_workspace_json,
-        parse_workspace_xml, style_list, style_list_xml, style_xml, url_check_list,
-        url_check_list_xml, url_check_xml, wfs_settings_xml, wfs_store_xml, wms_layer_list,
-        wms_layer_list_xml, wms_layer_xml, wms_settings_xml, wms_store_xml, workspace_list,
-        workspace_list_xml, workspace_xml,
+        parse_wms_layer_json, parse_wms_layer_xml, parse_wms_settings_json, parse_wms_settings_xml,
+        parse_wms_store_json, parse_wms_store_xml, parse_wmts_settings_json,
+        parse_wmts_settings_xml, parse_workspace_json, parse_workspace_xml, style_list,
+        style_list_xml, style_xml, url_check_list, url_check_list_xml, url_check_xml,
+        wfs_settings_xml, wfs_store_xml, wms_layer_list, wms_layer_list_xml, wms_layer_xml,
+        wms_settings_xml, wms_store_xml, workspace_list, workspace_list_xml, workspace_xml,
     };
 
     #[test]
@@ -3471,6 +3552,40 @@ mod tests {
         assert!(layer_xml.contains("<nativeName>remote&lt;roads&gt;</nativeName>"));
         assert!(layer_xml.contains("<srs>EPSG:4326</srs>"));
         assert_eq!(wms_layer_xml(&layer, 32), Err(ContractError::OutputLimit));
+
+        let input = parse_wms_layer_json(
+            br#"{"wmsLayer":{"name":"roads","nativeName":"remote:roads","namespace":{"name":"demo"},"store":"remote","enabled":true,"srs":"CRS:84"}}"#,
+            512,
+        )
+        .unwrap();
+        assert_eq!(
+            input.store.as_ref().map(WorkspaceInput::name),
+            Some("remote")
+        );
+        assert_eq!(input.enabled, Some(true));
+        assert!(
+            parse_wms_layer_json(
+                br#"{"wmsLayer":{"name":"roads","capabilitiesURL":"must-not-accept"}}"#,
+                512,
+            )
+            .is_err()
+        );
+        let input = parse_wms_layer_xml(
+            b"<wmsLayer><name>roads</name><nativeName>remote:roads</nativeName><namespace><name>demo</name></namespace><store>remote</store><enabled>true</enabled><srs>CRS:84</srs></wmsLayer>",
+            512,
+        )
+        .unwrap();
+        assert_eq!(
+            input.namespace.as_ref().map(WorkspaceInput::name),
+            Some("demo")
+        );
+        assert!(
+            parse_wms_layer_xml(
+                b"<!DOCTYPE wmsLayer><wmsLayer><name>roads</name></wmsLayer>",
+                512,
+            )
+            .is_err()
+        );
     }
 
     #[test]
