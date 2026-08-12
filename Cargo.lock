@@ -875,6 +875,7 @@ dependencies = [
 name = "filter"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "crs",
  "datastore-api",
  "geometry",

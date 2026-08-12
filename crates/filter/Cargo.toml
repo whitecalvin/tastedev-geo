@@ -5,6 +5,7 @@ edition.workspace = true
 
 publish.workspace = true
 [dependencies]
+chrono.workspace = true
 crs = { path = "../crs", version = "0.1.0" }
 datastore-api = { path = "../datastore-api", version = "0.1.0" }
 geometry = { path = "../geometry", version = "0.1.0" }

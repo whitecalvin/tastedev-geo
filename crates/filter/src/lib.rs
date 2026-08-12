@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 use std::str::FromStr;
 
+use chrono::{DateTime, NaiveDate, NaiveDateTime};
 use crs::CrsId;
 use datastore_api::{
     Arithmetic, Comparison, DistanceUnit, Feature, FeatureType, Literal, Predicate, Query, SortBy,
@@ -463,7 +464,7 @@ fn xml_expression(
         }),
         "BBOX" => xml_bbox(node),
         "Intersects" | "Disjoint" | "Within" | "Contains" => xml_spatial(node),
-        "Before" | "After" | "TEquals" => xml_temporal(node),
+        "Before" | "After" | "During" | "TEquals" => xml_temporal(node),
         "DWithin" | "Beyond" => xml_distance(node),
         "Include" => Ok(Expression::Include),
         "Exclude" => Ok(Expression::Exclude),
@@ -475,16 +476,148 @@ fn xml_temporal(node: &XmlNode) -> Result<Expression, FilterError> {
     if node.children.len() != 2 || !node.attributes.is_empty() || !node.text.is_empty() {
         return Err(FilterError::Syntax);
     }
-    Ok(Expression::TemporalJoin {
-        left: xml_property(&node.children[0])?,
-        operator: match node.name.as_str() {
-            "Before" => TemporalOperator::Before,
-            "After" => TemporalOperator::After,
-            "TEquals" => TemporalOperator::Equals,
-            _ => return Err(FilterError::Unsupported),
-        },
-        right: xml_property(&node.children[1])?,
-    })
+    let property = xml_property(&node.children[0])?;
+    if node.children[1].name == "ValueReference" {
+        return Ok(Expression::TemporalJoin {
+            left: property,
+            operator: match node.name.as_str() {
+                "Before" => TemporalOperator::Before,
+                "After" => TemporalOperator::After,
+                "TEquals" => TemporalOperator::Equals,
+                _ => return Err(FilterError::Unsupported),
+            },
+            right: xml_property(&node.children[1])?,
+        });
+    }
+
+    match node.children[1].name.as_str() {
+        "TimeInstant" => {
+            let instant = xml_time_instant(&node.children[1])?;
+            let operator = match node.name.as_str() {
+                "Before" => ComparisonOperator::Less,
+                "After" => ComparisonOperator::Greater,
+                "TEquals" => ComparisonOperator::Equal,
+                _ => return Err(FilterError::Unsupported),
+            };
+            Ok(Expression::Compare {
+                property,
+                operator,
+                literal: LiteralValue::String(instant),
+            })
+        }
+        "TimePeriod" if node.name == "During" => {
+            let (begin, end) = xml_time_period(&node.children[1])?;
+            Ok(Expression::And(vec![
+                Expression::Compare {
+                    property: property.clone(),
+                    operator: ComparisonOperator::Greater,
+                    literal: LiteralValue::String(begin),
+                },
+                Expression::Compare {
+                    property,
+                    operator: ComparisonOperator::Less,
+                    literal: LiteralValue::String(end),
+                },
+            ]))
+        }
+        "TimePeriod" => {
+            let (begin, end) = xml_time_period(&node.children[1])?;
+            let (operator, literal) = match node.name.as_str() {
+                "Before" => (ComparisonOperator::Less, begin),
+                "After" => (ComparisonOperator::Greater, end),
+                _ => return Err(FilterError::Unsupported),
+            };
+            Ok(Expression::Compare {
+                property,
+                operator,
+                literal: LiteralValue::String(literal),
+            })
+        }
+        _ => Err(FilterError::Unsupported),
+    }
+}
+
+fn xml_time_instant(node: &XmlNode) -> Result<String, FilterError> {
+    if node.name != "TimeInstant"
+        || node.attributes.keys().any(|key| key != "id")
+        || !node.text.is_empty()
+        || node.children.len() != 1
+    {
+        return Err(FilterError::Syntax);
+    }
+    let position = &node.children[0];
+    if position.name != "timePosition"
+        || position.attributes.keys().any(|key| key != "frame")
+        || !position.children.is_empty()
+    {
+        return Err(FilterError::Syntax);
+    }
+    let value = position.text.trim();
+    if value.is_empty() || parse_temporal_position(value).is_none() {
+        return Err(FilterError::Type);
+    }
+    Ok(value.to_owned())
+}
+
+fn xml_time_period(node: &XmlNode) -> Result<(String, String), FilterError> {
+    if node.name != "TimePeriod"
+        || node.attributes.keys().any(|key| key != "id")
+        || !node.text.is_empty()
+        || node.children.len() != 2
+        || node.children[0].name != "begin"
+        || node.children[1].name != "end"
+    {
+        return Err(FilterError::Syntax);
+    }
+    let begin = xml_time_boundary(&node.children[0])?;
+    let end = xml_time_boundary(&node.children[1])?;
+    let ordered = match (
+        parse_temporal_position(&begin),
+        parse_temporal_position(&end),
+    ) {
+        (Some(TemporalPosition::Date(begin)), Some(TemporalPosition::Date(end))) => begin < end,
+        (Some(TemporalPosition::DateTime(begin)), Some(TemporalPosition::DateTime(end))) => {
+            begin < end
+        }
+        _ => false,
+    };
+    if !ordered {
+        return Err(FilterError::Type);
+    }
+    Ok((begin, end))
+}
+
+fn xml_time_boundary(node: &XmlNode) -> Result<String, FilterError> {
+    if !node.attributes.is_empty()
+        || !node.text.is_empty()
+        || node.children.len() != 1
+        || node.children[0].name != "TimeInstant"
+    {
+        return Err(FilterError::Syntax);
+    }
+    xml_time_instant(&node.children[0])
+}
+
+enum TemporalPosition {
+    Date(NaiveDate),
+    DateTime(i64),
+}
+
+fn parse_temporal_position(value: &str) -> Option<TemporalPosition> {
+    if let Ok(value) = NaiveDate::parse_from_str(value, "%Y-%m-%d") {
+        return Some(TemporalPosition::Date(value));
+    }
+    if let Ok(value) = DateTime::parse_from_rfc3339(value) {
+        return Some(TemporalPosition::DateTime(value.timestamp_micros()));
+    }
+    for format in ["%Y-%m-%dT%H:%M:%S%.f", "%Y-%m-%d %H:%M:%S%.f"] {
+        if let Ok(value) = NaiveDateTime::parse_from_str(value, format) {
+            return Some(TemporalPosition::DateTime(
+                value.and_utc().timestamp_micros(),
+            ));
+        }
+    }
+    None
 }
 
 fn xml_distance(node: &XmlNode) -> Result<Expression, FilterError> {
@@ -2178,6 +2311,92 @@ mod tests {
         let untyped_xml = br"<Filter><PropertyIsEqualTo><ValueReference>opened</ValueReference><Literal>2023-02-29</Literal></PropertyIsEqualTo></Filter>";
         let expression = parse_filter_xml(untyped_xml, FilterLimits::default()).unwrap();
         assert_eq!(lower(&expression, &schema()), Err(FilterError::Type));
+    }
+
+    #[test]
+    fn parses_fes20_scalar_time_instant_and_period_predicates() {
+        let feature = Feature {
+            id: "road.temporal".to_owned(),
+            values: BTreeMap::from([
+                ("name".to_owned(), Value::String("Main".to_owned())),
+                ("lanes".to_owned(), Value::Int32(2)),
+                ("opened".to_owned(), Value::Date("2024-02-29".to_owned())),
+                (
+                    "observed_at".to_owned(),
+                    Value::DateTime("2024-01-01T00:30:00+01:00".to_owned()),
+                ),
+                (
+                    "geom".to_owned(),
+                    Value::Geometry(geometry::Geometry::Point(None)),
+                ),
+            ]),
+        };
+        for (xml, expected) in [
+            (
+                br##"<Filter><Before><ValueReference>opened</ValueReference><TimeInstant id="t"><timePosition frame="#ISO-8601">2024-03-01</timePosition></TimeInstant></Before></Filter>"##.as_slice(),
+                true,
+            ),
+            (
+                br"<Filter><TEquals><ValueReference>observed_at</ValueReference><TimeInstant><timePosition>2023-12-31T23:30:00Z</timePosition></TimeInstant></TEquals></Filter>".as_slice(),
+                true,
+            ),
+            (
+                br#"<Filter><During><ValueReference>opened</ValueReference><TimePeriod id="p"><begin><TimeInstant><timePosition>2024-02-28</timePosition></TimeInstant></begin><end><TimeInstant><timePosition>2024-03-01</timePosition></TimeInstant></end></TimePeriod></During></Filter>"#.as_slice(),
+                true,
+            ),
+            (
+                br"<Filter><During><ValueReference>opened</ValueReference><TimePeriod><begin><TimeInstant><timePosition>2024-02-29</timePosition></TimeInstant></begin><end><TimeInstant><timePosition>2024-03-01</timePosition></TimeInstant></end></TimePeriod></During></Filter>".as_slice(),
+                false,
+            ),
+            (
+                br"<Filter><Before><ValueReference>opened</ValueReference><TimePeriod><begin><TimeInstant><timePosition>2024-03-01</timePosition></TimeInstant></begin><end><TimeInstant><timePosition>2024-03-02</timePosition></TimeInstant></end></TimePeriod></Before></Filter>".as_slice(),
+                true,
+            ),
+        ] {
+            let expression = parse_filter_xml(xml, FilterLimits::default()).unwrap();
+            assert_eq!(evaluate(&expression, &feature, &schema()), Ok(expected));
+            assert!(lower(&expression, &schema()).is_ok());
+        }
+
+        for invalid in [
+            br"<Filter><During><ValueReference>opened</ValueReference><TimePeriod><begin><TimeInstant><timePosition>2024-03-01</timePosition></TimeInstant></begin><end><TimeInstant><timePosition>2024-02-28</timePosition></TimeInstant></end></TimePeriod></During></Filter>".as_slice(),
+            br"<Filter><During><ValueReference>opened</ValueReference><TimePeriod><begin><TimeInstant><timePosition>2024-02-28</timePosition></TimeInstant></begin><end><TimeInstant><timePosition>2024-03-01T00:00:00Z</timePosition></TimeInstant></end></TimePeriod></During></Filter>".as_slice(),
+            br"<Filter><During><ValueReference>opened</ValueReference><TimeInstant><timePosition>2024-02-29</timePosition></TimeInstant></During></Filter>".as_slice(),
+            br"<Filter><TEquals><ValueReference>opened</ValueReference><TimePeriod><begin><TimeInstant><timePosition>2024-02-28</timePosition></TimeInstant></begin><end><TimeInstant><timePosition>2024-03-01</timePosition></TimeInstant></end></TimePeriod></TEquals></Filter>".as_slice(),
+            br#"<Filter><Before><ValueReference>opened</ValueReference><TimeInstant><timePosition indeterminatePosition="unknown"/></TimeInstant></Before></Filter>"#.as_slice(),
+            br"<Filter><Before><TimeInstant><timePosition>2024-03-01</timePosition></TimeInstant><ValueReference>opened</ValueReference></Before></Filter>".as_slice(),
+            br"<Filter><During><ValueReference>left</ValueReference><ValueReference>right</ValueReference></During></Filter>".as_slice(),
+        ] {
+            assert!(
+                parse_filter_xml(invalid, FilterLimits::default()).is_err(),
+                "{}",
+                String::from_utf8_lossy(invalid)
+            );
+        }
+
+        let expression = parse_filter_xml(
+            br"<Filter><During><ValueReference>opened</ValueReference><TimePeriod><begin><TimeInstant><timePosition>2024-02-28</timePosition></TimeInstant></begin><end><TimeInstant><timePosition>2024-03-01</timePosition></TimeInstant></end></TimePeriod></During></Filter>",
+            FilterLimits::default(),
+        )
+        .unwrap();
+        let query = Query {
+            type_name: "roads".to_owned(),
+            properties: None,
+            predicate: Some(lower(&expression, &schema()).unwrap()),
+            bbox: None,
+            sort: Vec::new(),
+            offset: 0,
+            limit: None,
+        };
+        let plan = plan_query(
+            &Relation::new("public", "roads", "name").unwrap(),
+            &schema(),
+            &query,
+        )
+        .unwrap();
+        assert_eq!(plan.parameter_count(), 2);
+        assert!(!plan.sql().contains("2024-02-28"));
+        assert!(!plan.sql().contains("2024-03-01"));
     }
 
     #[test]

@@ -7863,8 +7863,8 @@ fn write_wfs_filter_capabilities(xml: &mut String, version: Version) {
             ("ImplementsStandardFilter", "TRUE"),
             ("ImplementsMinSpatialFilter", "TRUE"),
             ("ImplementsSpatialFilter", "FALSE"),
-            ("ImplementsMinTemporalFilter", "FALSE"),
-            ("ImplementsTemporalFilter", "FALSE"),
+            ("ImplementsMinTemporalFilter", "TRUE"),
+            ("ImplementsTemporalFilter", "TRUE"),
             ("ImplementsVersionNav", "FALSE"),
             ("ImplementsSorting", "TRUE"),
             ("ImplementsExtendedOperators", "FALSE"),
@@ -7906,7 +7906,7 @@ fn write_wfs_filter_capabilities(xml: &mut String, version: Version) {
             xml.push_str(operator);
             xml.push_str("\"/>");
         }
-        xml.push_str("</fes:SpatialOperators></fes:Spatial_Capabilities><fes:Functions><fes:Function name=\"strToLowerCase\"><fes:Returns>xs:string</fes:Returns><fes:Arguments><fes:Argument name=\"string\"><fes:Type>xs:string</fes:Type></fes:Argument></fes:Arguments></fes:Function><fes:Function name=\"strToUpperCase\"><fes:Returns>xs:string</fes:Returns><fes:Arguments><fes:Argument name=\"string\"><fes:Type>xs:string</fes:Type></fes:Argument></fes:Arguments></fes:Function><fes:Function name=\"strLength\"><fes:Returns>xs:int</fes:Returns><fes:Arguments><fes:Argument name=\"string\"><fes:Type>xs:string</fes:Type></fes:Argument></fes:Arguments></fes:Function></fes:Functions></fes:Filter_Capabilities>");
+        xml.push_str("</fes:SpatialOperators></fes:Spatial_Capabilities><fes:Temporal_Capabilities><fes:TemporalOperands><fes:TemporalOperand name=\"gml:TimeInstant\"/><fes:TemporalOperand name=\"gml:TimePeriod\"/></fes:TemporalOperands><fes:TemporalOperators><fes:TemporalOperator name=\"During\"/><fes:TemporalOperator name=\"Before\"/><fes:TemporalOperator name=\"After\"/><fes:TemporalOperator name=\"TEquals\"/></fes:TemporalOperators></fes:Temporal_Capabilities><fes:Functions><fes:Function name=\"strToLowerCase\"><fes:Returns>xs:string</fes:Returns><fes:Arguments><fes:Argument name=\"string\"><fes:Type>xs:string</fes:Type></fes:Argument></fes:Arguments></fes:Function><fes:Function name=\"strToUpperCase\"><fes:Returns>xs:string</fes:Returns><fes:Arguments><fes:Argument name=\"string\"><fes:Type>xs:string</fes:Type></fes:Argument></fes:Arguments></fes:Function><fes:Function name=\"strLength\"><fes:Returns>xs:int</fes:Returns><fes:Arguments><fes:Argument name=\"string\"><fes:Type>xs:string</fes:Type></fes:Argument></fes:Arguments></fes:Function></fes:Functions></fes:Filter_Capabilities>");
     } else {
         xml.push_str(
             "<ogc:Filter_Capabilities><ogc:Scalar_Capabilities><ogc:ArithmeticOperators><ogc:Functions><ogc:FunctionNames><ogc:FunctionName nArgs=\"1\">strToLowerCase</ogc:FunctionName><ogc:FunctionName nArgs=\"1\">strToUpperCase</ogc:FunctionName><ogc:FunctionName nArgs=\"1\">strLength</ogc:FunctionName></ogc:FunctionNames></ogc:Functions></ogc:ArithmeticOperators></ogc:Scalar_Capabilities></ogc:Filter_Capabilities>",
@@ -8597,7 +8597,12 @@ mod tests {
         assert!(xml.contains("<fes:ResourceIdentifier name=\"fes:ResourceId\"/>"));
         assert!(xml.contains("<fes:ComparisonOperator name=\"PropertyIsBetween\"/>"));
         assert!(xml.contains("<fes:SpatialOperator name=\"DWithin\"/>"));
-        assert!(!xml.contains("<fes:Temporal_Capabilities>"));
+        assert!(xml.contains("<fes:Temporal_Capabilities>"));
+        assert!(xml.contains(
+            "name=\"ImplementsMinTemporalFilter\"><ows:NoValues/><ows:DefaultValue>TRUE"
+        ));
+        assert!(xml.contains("<fes:TemporalOperator name=\"During\"/>"));
+        assert!(xml.contains("<fes:TemporalOperator name=\"Before\"/>"));
         assert_eq!(
             get_capabilities(
                 &context(b"SERVICE=WFS&REQUEST=GetCapabilities&VERSION=3.0.0"),
@@ -9796,6 +9801,36 @@ mod tests {
         let context = request_context_from_xml("xml-filter".into(), xml, 16 * 1024).unwrap();
         let plan = plan_get_feature(&context, 100).unwrap();
         assert!(matches!(plan.filter, Some(Expression::And(ref children)) if children.len() == 2));
+    }
+
+    #[test]
+    fn xml_post_preserves_scalar_temporal_literal_filter_ast() {
+        let xml = br#"
+          <wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs/2.0"
+              xmlns:fes="http://www.opengis.net/fes/2.0"
+              xmlns:gml="http://www.opengis.net/gml/3.2"
+              service="WFS" version="2.0.0">
+            <wfs:Query typeNames="demo:roads">
+              <fes:Filter>
+                <fes:During>
+                  <fes:ValueReference>opened</fes:ValueReference>
+                  <gml:TimePeriod gml:id="period-1">
+                    <gml:begin><gml:TimeInstant><gml:timePosition>2024-01-01</gml:timePosition></gml:TimeInstant></gml:begin>
+                    <gml:end><gml:TimeInstant><gml:timePosition>2025-01-01</gml:timePosition></gml:TimeInstant></gml:end>
+                  </gml:TimePeriod>
+                </fes:During>
+              </fes:Filter>
+            </wfs:Query>
+          </wfs:GetFeature>"#;
+        let context = request_context_from_xml("temporal-filter".into(), xml, 16 * 1024).unwrap();
+        let plan = plan_get_feature(&context, 100).unwrap();
+        assert!(matches!(
+            plan.filter,
+            Some(Expression::And(ref children))
+                if children.len() == 2
+                    && matches!(children[0], Expression::Compare { operator: ComparisonOperator::Greater, .. })
+                    && matches!(children[1], Expression::Compare { operator: ComparisonOperator::Less, .. })
+        ));
     }
 
     #[test]
