@@ -22566,6 +22566,105 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn wfs_http_executes_fes20_during_against_scalar_date_property() {
+        let schema = datastore_api::FeatureType {
+            name: "events".into(),
+            attributes: vec![datastore_api::AttributeDescriptor {
+                name: "occurred".into(),
+                data_type: datastore_api::DataType::Date,
+                nullable: false,
+                write_mode: datastore_api::AttributeWriteMode::Required,
+            }],
+            geometry_attribute: None,
+            crs: None,
+        };
+        let committed = Arc::new(Mutex::new(vec![
+            datastore_api::Feature {
+                id: "inside".into(),
+                values: BTreeMap::from([(
+                    "occurred".into(),
+                    datastore_api::Value::Date("2024-02-29".into()),
+                )]),
+            },
+            datastore_api::Feature {
+                id: "outside".into(),
+                values: BTreeMap::from([(
+                    "occurred".into(),
+                    datastore_api::Value::Date("2024-01-01".into()),
+                )]),
+            },
+            datastore_api::Feature {
+                id: "boundary".into(),
+                values: BTreeMap::from([(
+                    "occurred".into(),
+                    datastore_api::Value::Date("2024-02-28".into()),
+                )]),
+            },
+        ]));
+        let catalog = wfs::WfsCatalog {
+            title: "GeoServer-RS WFS".into(),
+            abstract_text: String::new(),
+            keywords: Vec::new(),
+            provider: None,
+            namespace_imports: Vec::new(),
+            feature_types: vec![wfs::PublishedFeatureType {
+                name: "events".into(),
+                title: "Events".into(),
+                namespace_uri: "urn:test".into(),
+                schema: schema.clone(),
+                schema_type_hints: datastore_api::SchemaTypeHints::new(),
+            }],
+        };
+        let state = AppState::new(RequestLimits {
+            max_body_bytes: 16 * 1024,
+            max_output_bytes: 64 * 1024,
+            timeout: Duration::from_secs(1),
+            max_concurrency: 2,
+        })
+        .with_security(
+            Arc::new(TestAuthenticator),
+            Arc::new(Policy::new(vec![security::Grant {
+                role: "reader".into(),
+                action: Action::Read,
+                resource: SecuredResource {
+                    service: "WFS".into(),
+                    workspace: None,
+                    layer: None,
+                },
+            }])),
+        )
+        .with_ows_handler(Arc::new(WfsOwsHandler::new(
+            catalog,
+            "https://example.invalid/wfs".into(),
+            Some(Arc::new(HttpTransactionalStore { schema, committed })),
+            100,
+            64 * 1024,
+        )));
+        let body = r#"<wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" service="WFS" version="2.0.0" outputFormat="application/json"><wfs:Query typeNames="events"><fes:Filter><fes:During><fes:ValueReference>occurred</fes:ValueReference><gml:TimePeriod gml:id="period"><gml:begin><gml:TimeInstant><gml:timePosition>2024-02-28</gml:timePosition></gml:TimeInstant></gml:begin><gml:end><gml:TimeInstant><gml:timePosition>2024-03-01</gml:timePosition></gml:TimeInstant></gml:end></gml:TimePeriod></fes:During></fes:Filter></wfs:Query></wfs:GetFeature>"#;
+        let response = router(state)
+            .oneshot(
+                Request::post("/wfs")
+                    .header("content-type", "application/xml")
+                    .body(Body::from(body))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let json = String::from_utf8(
+            to_bytes(response.into_body(), 64 * 1024)
+                .await
+                .unwrap()
+                .to_vec(),
+        )
+        .unwrap();
+        assert!(json.contains("events.inside"));
+        assert!(!json.contains("events.outside"));
+        assert!(!json.contains("events.boundary"));
+        assert!(json.contains("\"numberReturned\":1"));
+    }
+
+    #[tokio::test]
     #[allow(
         clippy::too_many_lines,
         reason = "two routed schemas, conjunctive grants, result paging and hits form one HTTP contract"

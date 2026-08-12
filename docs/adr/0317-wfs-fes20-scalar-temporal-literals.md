@@ -34,7 +34,10 @@ Filter tests exercise true and false Date/DateTime results, timezone normalizati
 boundaries, period Before semantics and malformed or unsupported shapes. The same test proves that a
 During predicate becomes two separately bound PostGIS parameters without literal SQL interpolation.
 WFS tests preserve the During AST through XML POST and verify the matching capabilities declaration.
-The filter and WFS suites and their all-target/all-feature Clippy checks pass with warnings denied.
+An authenticated server test sends the same XML POST through HTTP dispatch, the WFS planner and a
+real shared predicate evaluator, then verifies that bounded GeoJSON contains only the inside row and
+excludes outside and boundary rows. The focused server test and its all-target/all-feature Clippy
+check pass with warnings denied.
 
 ## Consequences
 
