@@ -576,6 +576,41 @@ pub struct WmsStoreInput {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct WmsLayerRef {
+    pub name: String,
+    pub href: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct WmsLayerItems {
+    #[serde(rename = "wmsLayer")]
+    pub wms_layer: Vec<WmsLayerRef>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct WmsLayerList {
+    #[serde(rename = "wmsLayers")]
+    pub wms_layers: WmsLayerItems,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct WmsLayerViewBody {
+    #[serde(rename = "wmsLayer")]
+    pub wms_layer: WmsLayerView,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct WmsLayerView {
+    pub name: String,
+    #[serde(rename = "nativeName")]
+    pub native_name: String,
+    pub namespace: WorkspaceName,
+    pub store: String,
+    pub enabled: bool,
+    pub srs: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct WfsStoreRef {
     pub name: String,
     pub href: String,
@@ -2446,6 +2481,62 @@ pub fn wms_store_list(
     }
 }
 
+/// Encodes configured cascaded WMS layer collection members in `GeoServer` XML shape.
+///
+/// # Errors
+/// Returns [`ContractError::OutputLimit`] when the response exceeds the limit.
+pub fn wms_layer_list_xml(
+    names: impl IntoIterator<Item = String>,
+    max_bytes: usize,
+) -> Result<Vec<u8>, ContractError> {
+    let mut document = String::from("<wmsLayers>");
+    for name in names {
+        document.push_str("<wmsLayer><name>");
+        document.push_str(&xml_escape(&name));
+        document.push_str("</name></wmsLayer>");
+    }
+    document.push_str("</wmsLayers>");
+    bounded_xml_document(document, max_bytes)
+}
+
+#[must_use]
+pub fn wms_layer_list(
+    workspace: &str,
+    names: impl IntoIterator<Item = String>,
+    base: &str,
+) -> WmsLayerList {
+    WmsLayerList {
+        wms_layers: WmsLayerItems {
+            wms_layer: names
+                .into_iter()
+                .map(|name| WmsLayerRef {
+                    href: format!("{base}/rest/workspaces/{workspace}/wmslayers/{name}.json"),
+                    name,
+                })
+                .collect(),
+        },
+    }
+}
+
+/// Encodes one bounded configured cascaded WMS layer XML response.
+///
+/// # Errors
+/// Returns [`ContractError::OutputLimit`] when the response exceeds the limit.
+pub fn wms_layer_xml(layer: &WmsLayerView, max_bytes: usize) -> Result<Vec<u8>, ContractError> {
+    bounded_xml_document(
+        format!(
+            "<wmsLayer><name>{}</name><nativeName>{}</nativeName><namespace><name>{}</name></namespace><store>{}</store><enabled>{}</enabled><srs>{}</srs></wmsLayer>",
+            xml_escape(&layer.name),
+            xml_escape(&layer.native_name),
+            xml_escape(&layer.namespace.name),
+            xml_escape(&layer.store),
+            layer.enabled,
+            xml_escape(&layer.srs),
+        ),
+        max_bytes,
+    )
+}
+
 /// Parses a bounded credential-free WFS-store JSON envelope.
 ///
 /// # Errors
@@ -2667,8 +2758,8 @@ pub fn coverage_list(
 mod tests {
     use super::{
         BasicServiceSettingsView, ContractError, CoverageStoreView, CoverageView, FeatureTypeView,
-        RegexUrlCheckView, WfsSettingsView, WfsStoreView, WmsSettingsView, WmsStoreView,
-        WorkspaceName, basic_service_settings_xml, coverage_list, coverage_list_xml,
+        RegexUrlCheckView, WfsSettingsView, WfsStoreView, WmsLayerView, WmsSettingsView,
+        WmsStoreView, WorkspaceName, basic_service_settings_xml, coverage_list, coverage_list_xml,
         coverage_store_list, coverage_store_list_xml, coverage_store_xml, coverage_xml,
         data_store_list, data_store_list_xml, data_store_xml, feature_type_list,
         feature_type_list_xml, feature_type_xml, layer_group_list, layer_group_list_xml,
@@ -2682,8 +2773,9 @@ mod tests {
         parse_wms_settings_json, parse_wms_settings_xml, parse_wms_store_json, parse_wms_store_xml,
         parse_wmts_settings_json, parse_wmts_settings_xml, parse_workspace_json,
         parse_workspace_xml, style_list, style_list_xml, style_xml, url_check_list,
-        url_check_list_xml, url_check_xml, wfs_settings_xml, wfs_store_xml, wms_settings_xml,
-        wms_store_xml, workspace_list, workspace_list_xml, workspace_xml,
+        url_check_list_xml, url_check_xml, wfs_settings_xml, wfs_store_xml, wms_layer_list,
+        wms_layer_list_xml, wms_layer_xml, wms_settings_xml, wms_store_xml, workspace_list,
+        workspace_list_xml, workspace_xml,
     };
 
     #[test]
@@ -3340,6 +3432,45 @@ mod tests {
         let output = String::from_utf8(wms_store_xml(&view, 1024).unwrap()).unwrap();
         assert!(output.contains("<capabilitiesURL>[redacted]</capabilitiesURL>"));
         assert!(!output.contains("must-not-appear"));
+    }
+
+    #[test]
+    fn wms_layer_read_contract_is_bounded_and_escaped() {
+        let list = wms_layer_list(
+            "demo",
+            ["roads".to_owned()],
+            "https://public.invalid/geoserver",
+        );
+        assert_eq!(list.wms_layers.wms_layer[0].name, "roads");
+        assert_eq!(
+            list.wms_layers.wms_layer[0].href,
+            "https://public.invalid/geoserver/rest/workspaces/demo/wmslayers/roads.json"
+        );
+
+        let list_xml =
+            String::from_utf8(wms_layer_list_xml(["roads & rails".to_owned()], 256).unwrap())
+                .unwrap();
+        assert!(list_xml.contains("<name>roads &amp; rails</name>"));
+        assert_eq!(
+            wms_layer_list_xml(["roads".repeat(128)], 32),
+            Err(ContractError::OutputLimit)
+        );
+
+        let layer = WmsLayerView {
+            name: "roads & rails".to_owned(),
+            native_name: "remote<roads>".to_owned(),
+            namespace: WorkspaceName {
+                name: "demo".to_owned(),
+            },
+            store: "remote".to_owned(),
+            enabled: true,
+            srs: "EPSG:4326".to_owned(),
+        };
+        let layer_xml = String::from_utf8(wms_layer_xml(&layer, 512).unwrap()).unwrap();
+        assert!(layer_xml.contains("<name>roads &amp; rails</name>"));
+        assert!(layer_xml.contains("<nativeName>remote&lt;roads&gt;</nativeName>"));
+        assert!(layer_xml.contains("<srs>EPSG:4326</srs>"));
+        assert_eq!(wms_layer_xml(&layer, 32), Err(ContractError::OutputLimit));
     }
 
     #[test]

@@ -9077,6 +9077,30 @@ pub fn router(state: AppState) -> Router {
                 .delete(rest_delete_wms_store),
         )
         .route(
+            "/rest/workspaces/{workspace}/wmslayers.json",
+            get(rest_workspace_wms_layers),
+        )
+        .route(
+            "/rest/workspaces/{workspace}/wmslayers.xml",
+            get(rest_workspace_wms_layers),
+        )
+        .route(
+            "/rest/workspaces/{workspace}/wmslayers/{name}",
+            get(rest_workspace_wms_layer),
+        )
+        .route(
+            "/rest/workspaces/{workspace}/wmsstores/{store}/wmslayers.json",
+            get(rest_store_wms_layers),
+        )
+        .route(
+            "/rest/workspaces/{workspace}/wmsstores/{store}/wmslayers.xml",
+            get(rest_store_wms_layers),
+        )
+        .route(
+            "/rest/workspaces/{workspace}/wmsstores/{store}/wmslayers/{name}",
+            get(rest_store_wms_layer),
+        )
+        .route(
             "/rest/workspaces/{workspace}/wfsstores.json",
             get(rest_wfs_stores).post(rest_create_wfs_store),
         )
@@ -14972,6 +14996,206 @@ async fn rest_delete_wms_store(
         Err(StoreMutationError::NotFound) => StatusCode::NOT_FOUND.into_response(),
         Err(StoreMutationError::Referenced) => StatusCode::CONFLICT.into_response(),
         Err(_) => StatusCode::SERVICE_UNAVAILABLE.into_response(),
+    }
+}
+
+fn configured_wms_layer_resources<'a>(
+    catalog: &'a catalog::Catalog,
+    workspace: &str,
+    store: Option<&str>,
+) -> Option<Vec<&'a catalog::Resource>> {
+    if !catalog.workspaces.contains_key(workspace) {
+        return None;
+    }
+    let qualified_store = store.map(|name| format!("{workspace}:{name}"));
+    if let Some(store_name) = &qualified_store
+        && !catalog.stores.get(store_name).is_some_and(|candidate| {
+            matches!(
+                candidate.endpoint,
+                catalog::StoreEndpoint::ExternalWms { .. }
+            )
+        })
+    {
+        return None;
+    }
+    let mut resources = catalog
+        .resources
+        .values()
+        .filter(|resource| {
+            resource.name.starts_with(&format!("{workspace}:"))
+                && catalog
+                    .stores
+                    .get(&resource.store)
+                    .is_some_and(|candidate| {
+                        matches!(
+                            candidate.endpoint,
+                            catalog::StoreEndpoint::ExternalWms { .. }
+                        )
+                    })
+                && qualified_store
+                    .as_ref()
+                    .is_none_or(|name| resource.store == *name)
+        })
+        .collect::<Vec<_>>();
+    resources.sort_by(|left, right| left.name.cmp(&right.name));
+    Some(resources)
+}
+
+fn valid_configured_wms_layer_query(query: Option<&str>) -> bool {
+    query.is_none_or(|query| {
+        form_urlencoded::parse(query.as_bytes()).all(|(name, value)| {
+            (name.eq_ignore_ascii_case("list") && value.eq_ignore_ascii_case("configured"))
+                || (name.eq_ignore_ascii_case("quietOnNotFound")
+                    && (value.eq_ignore_ascii_case("false") || value.eq_ignore_ascii_case("true")))
+        })
+    })
+}
+
+async fn rest_workspace_wms_layers(
+    State(state): State<AppState>,
+    axum::extract::Path(workspace): axum::extract::Path<String>,
+    OriginalUri(uri): OriginalUri,
+    headers: HeaderMap,
+) -> Response {
+    rest_wms_layers_response(&state, &workspace, None, &uri, &headers)
+}
+
+async fn rest_store_wms_layers(
+    State(state): State<AppState>,
+    axum::extract::Path((workspace, store)): axum::extract::Path<(String, String)>,
+    OriginalUri(uri): OriginalUri,
+    headers: HeaderMap,
+) -> Response {
+    rest_wms_layers_response(&state, &workspace, Some(store.as_str()), &uri, &headers)
+}
+
+fn rest_wms_layers_response(
+    state: &AppState,
+    workspace: &str,
+    store: Option<&str>,
+    uri: &http::Uri,
+    headers: &HeaderMap,
+) -> Response {
+    let Some(representation) = rest_representation_from_path(uri.path()) else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    if !valid_configured_wms_layer_query(uri.query()) {
+        return StatusCode::NOT_IMPLEMENTED.into_response();
+    }
+    let principal = rest_principal!(
+        state,
+        headers,
+        Action::Read,
+        authorize_rest_workspace_collection(state, headers, Action::Read, workspace, "wmslayers")
+    );
+    let Some((generation, catalog)) = state
+        .rest_catalog
+        .as_ref()
+        .and_then(|runtime| runtime.catalog_snapshot())
+    else {
+        return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
+    };
+    let Some(resources) = configured_wms_layer_resources(&catalog, workspace, store) else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let prefix = format!("{workspace}:");
+    let names = resources
+        .into_iter()
+        .filter_map(|resource| resource.name.strip_prefix(&prefix).map(str::to_owned))
+        .collect::<Vec<_>>();
+    emit_rest_success(state, headers, &principal, Action::Read, "wmslayer-list");
+    let mut response = match representation {
+        RestRepresentation::Json => bounded_json(
+            &rest_api::wms_layer_list(workspace, names, ""),
+            state.limits.max_output_bytes,
+        ),
+        RestRepresentation::Xml => rest_xml_response(rest_api::wms_layer_list_xml(
+            names,
+            state.limits.max_output_bytes,
+        )),
+    };
+    if let Ok(value) = generation.to_string().parse() {
+        response.headers_mut().insert("x-catalog-generation", value);
+    }
+    response
+}
+
+async fn rest_workspace_wms_layer(
+    State(state): State<AppState>,
+    axum::extract::Path((workspace, name)): axum::extract::Path<(String, String)>,
+    headers: HeaderMap,
+) -> Response {
+    rest_wms_layer_response(&state, &workspace, None, &name, &headers)
+}
+
+async fn rest_store_wms_layer(
+    State(state): State<AppState>,
+    axum::extract::Path((workspace, store, name)): axum::extract::Path<(String, String, String)>,
+    headers: HeaderMap,
+) -> Response {
+    rest_wms_layer_response(&state, &workspace, Some(store.as_str()), &name, &headers)
+}
+
+fn rest_wms_layer_response(
+    state: &AppState,
+    workspace: &str,
+    store: Option<&str>,
+    name: &str,
+    headers: &HeaderMap,
+) -> Response {
+    let Some((name, representation)) = rest_resource_name(name) else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let principal = rest_principal!(
+        state,
+        headers,
+        Action::Read,
+        authorize_rest_workspace_collection(state, headers, Action::Read, workspace, "wmslayers")
+    );
+    let Some((_, catalog)) = state
+        .rest_catalog
+        .as_ref()
+        .and_then(|runtime| runtime.catalog_snapshot())
+    else {
+        return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
+    };
+    let qualified = format!("{workspace}:{name}");
+    let Some(resource) =
+        configured_wms_layer_resources(&catalog, workspace, store).and_then(|resources| {
+            resources
+                .into_iter()
+                .find(|resource| resource.name == qualified)
+        })
+    else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let store_name = resource
+        .store
+        .strip_prefix(&format!("{workspace}:"))
+        .unwrap_or(&resource.store)
+        .to_owned();
+    let body = rest_api::WmsLayerViewBody {
+        wms_layer: rest_api::WmsLayerView {
+            name: name.to_owned(),
+            native_name: resource
+                .native_name
+                .clone()
+                .unwrap_or_else(|| name.to_owned()),
+            namespace: rest_api::WorkspaceName {
+                name: workspace.to_owned(),
+            },
+            store: store_name,
+            enabled: catalog.layers.contains_key(&qualified),
+            srs: resource.native_crs.clone().unwrap_or_default(),
+        },
+    };
+    emit_rest_success(state, headers, &principal, Action::Read, "wmslayer-get");
+    match representation {
+        RestRepresentation::Json => bounded_json(&body, state.limits.max_output_bytes),
+        RestRepresentation::Xml => rest_xml_response(rest_api::wms_layer_xml(
+            &body.wms_layer,
+            state.limits.max_output_bytes,
+        )),
     }
 }
 
@@ -30100,20 +30324,25 @@ mod tests {
             Arc::new(NamedOwsHandler("ows")),
             initial,
         ));
-        let grants = [Action::Read, Action::Write].map(|action| security::Grant {
-            role: "reader".to_owned(),
-            action,
-            resource: SecuredResource {
-                service: "REST".to_owned(),
-                workspace: Some("demo".to_owned()),
-                layer: Some("wmsstores".to_owned()),
-            },
-        });
+        let grants = ["wmsstores", "wmslayers"]
+            .into_iter()
+            .flat_map(|collection| {
+                [Action::Read, Action::Write].map(move |action| security::Grant {
+                    role: "reader".to_owned(),
+                    action,
+                    resource: SecuredResource {
+                        service: "REST".to_owned(),
+                        workspace: Some("demo".to_owned()),
+                        layer: Some(collection.to_owned()),
+                    },
+                })
+            })
+            .collect::<Vec<_>>();
         let app = router(
             AppState::new(RequestLimits::default())
                 .with_security(
                     Arc::new(TestAuthenticator),
-                    Arc::new(Policy::new(grants.to_vec())),
+                    Arc::new(Policy::new(grants.clone())),
                 )
                 .with_rest_catalog(runtime.clone()),
         );
@@ -30143,6 +30372,68 @@ mod tests {
         assert_eq!(listed.status(), StatusCode::OK);
         let body = to_bytes(listed.into_body(), 4096).await.unwrap();
         assert!(String::from_utf8_lossy(&body).contains("<wmsStore>remote</wmsStore>"));
+
+        let layers = app
+            .clone()
+            .oneshot(
+                Request::get("/rest/workspaces/demo/wmsstores/remote/wmslayers.xml")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(layers.status(), StatusCode::OK);
+        let body =
+            String::from_utf8(to_bytes(layers.into_body(), 4096).await.unwrap().to_vec()).unwrap();
+        assert!(body.contains("<wmsLayer><name>roads</name></wmsLayer>"));
+
+        let layer = app
+            .clone()
+            .oneshot(
+                Request::get("/rest/workspaces/demo/wmslayers/roads.json")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(layer.status(), StatusCode::OK);
+        let body = to_bytes(layer.into_body(), 4096).await.unwrap();
+        let json = serde_json::from_slice::<serde_json::Value>(&body).unwrap();
+        assert_eq!(json["wmsLayer"]["name"], "roads");
+        assert_eq!(json["wmsLayer"]["nativeName"], "remote:roads");
+        assert_eq!(json["wmsLayer"]["store"], "remote");
+        assert_eq!(json["wmsLayer"]["srs"], "CRS:84");
+
+        let unavailable = app
+            .clone()
+            .oneshot(
+                Request::get("/rest/workspaces/demo/wmslayers.xml?list=available")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(unavailable.status(), StatusCode::NOT_IMPLEMENTED);
+        let quiet = app
+            .clone()
+            .oneshot(
+                Request::get("/rest/workspaces/demo/wmslayers.json?quietOnNotFound=true")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(quiet.status(), StatusCode::OK);
+        let missing_store = app
+            .clone()
+            .oneshot(
+                Request::get("/rest/workspaces/demo/wmsstores/missing/wmslayers/roads.xml")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(missing_store.status(), StatusCode::NOT_FOUND);
         let protected = app
             .clone()
             .oneshot(
@@ -30173,7 +30464,7 @@ mod tests {
             AppState::new(RequestLimits::default())
                 .with_security(
                     Arc::new(TestAuthenticator),
-                    Arc::new(Policy::new(grants.to_vec())),
+                    Arc::new(Policy::new(grants.clone())),
                 )
                 .with_rest_catalog(runtime.clone())
                 .with_catalog_rebuilder(Arc::new(CatalogRebuilder::new(
