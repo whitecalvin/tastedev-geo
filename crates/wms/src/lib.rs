@@ -1,0 +1,4498 @@
+#![doc = "`WMS` protocol contracts and execution planning."]
+#![forbid(unsafe_code)]
+
+use catalog::Catalog;
+use crs::{AxisOrder, CrsId, OgcProtocol, ProtocolVersion, TransformLimits};
+use datastore_api::{
+    BoundedFeatureStream, BoundedRasterStream, CoverageSchema, Feature, FeatureType, Query,
+    QueryContext, RasterChunk, RasterDataType, RasterFeatureInfoFormat, RasterFeatureInfoQuery,
+    RasterQuery, RasterStore, ResamplingMethod, StoreError, Value, VectorStore,
+};
+use font8x8::{BASIC_FONTS, UnicodeFonts};
+use futures_util::TryStreamExt;
+use geometry::{Coordinate, Envelope};
+use ogc_common::{OgcException, RequestContext, Service, Version};
+use thiserror::Error;
+
+pub const COMPONENT: &str = "wms";
+
+const V111: Version = Version {
+    major: 1,
+    minor: 1,
+    patch: 1,
+};
+const V130: Version = Version {
+    major: 1,
+    minor: 3,
+    patch: 0,
+};
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ServiceMetadata {
+    pub title: String,
+    pub abstract_text: String,
+    pub keywords: Vec<String>,
+    pub contact: Option<ServiceContact>,
+    pub online_resource: String,
+    pub update_sequence: u64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ServiceContact {
+    pub person: String,
+    pub organization: String,
+    pub position: String,
+    pub address: String,
+    pub city: String,
+    pub administrative_area: String,
+    pub postal_code: String,
+    pub country: String,
+    pub voice: String,
+    pub facsimile: String,
+    pub email: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CapabilitiesResponse {
+    pub version: Version,
+    pub content_type: &'static str,
+    pub body: Vec<u8>,
+}
+
+#[derive(Debug, Error, PartialEq, Eq)]
+pub enum WmsError {
+    #[error("request is not WMS GetCapabilities")]
+    InvalidOperation,
+    #[error("update sequence is current")]
+    CurrentUpdateSequence,
+    #[error("update sequence is invalid")]
+    InvalidUpdateSequence,
+    #[error("capabilities response exceeds output limit")]
+    OutputLimit,
+    #[error("required parameter is missing: {0}")]
+    MissingParameter(&'static str),
+    #[error("parameter is invalid: {0}")]
+    InvalidParameter(&'static str),
+    #[error("layer is not defined: {0}")]
+    LayerNotDefined(String),
+    #[error("style is not defined: {0}")]
+    StyleNotDefined(String),
+    #[error("requested image exceeds configured limits")]
+    ImageLimit,
+    #[error("GetMap layer input is missing or inconsistent")]
+    InvalidLayerInput,
+    #[error("GetMap feature data is invalid")]
+    InvalidFeatureData,
+    #[error("WMS query exceeds the configured resource limit")]
+    ResourceLimit,
+    #[error("WMS data service failed")]
+    StoreFailure,
+    #[error("GetMap rendering failed")]
+    RenderFailure,
+    #[error("GetMap rendering failed")]
+    RasterFailure(render::RenderError),
+    #[error("GetFeatureInfo format is unsupported")]
+    UnsupportedInfoFormat,
+}
+
+impl WmsError {
+    #[must_use]
+    pub fn to_ogc_exception(&self) -> OgcException {
+        match self {
+            Self::InvalidOperation => OgcException {
+                code: "OperationNotSupported",
+                locator: Some("REQUEST".into()),
+                message: self.to_string(),
+            },
+            Self::CurrentUpdateSequence => OgcException {
+                code: "CurrentUpdateSequence",
+                locator: Some("UPDATESEQUENCE".into()),
+                message: self.to_string(),
+            },
+            Self::InvalidUpdateSequence => OgcException {
+                code: "InvalidUpdateSequence",
+                locator: Some("UPDATESEQUENCE".into()),
+                message: self.to_string(),
+            },
+            Self::OutputLimit
+            | Self::InvalidFeatureData
+            | Self::StoreFailure
+            | Self::RenderFailure
+            | Self::RasterFailure(_) => OgcException {
+                code: "NoApplicableCode",
+                locator: None,
+                message: self.to_string(),
+            },
+            Self::ResourceLimit => OgcException {
+                code: "MaxMemoryExceeded",
+                locator: None,
+                message: self.to_string(),
+            },
+            Self::MissingParameter(parameter) => OgcException {
+                code: "MissingParameterValue",
+                locator: Some((*parameter).into()),
+                message: self.to_string(),
+            },
+            Self::InvalidParameter("WIDTH" | "HEIGHT") => OgcException {
+                code: "MissingOrInvalidParameter",
+                locator: None,
+                message: "Missing or invalid requested map size".to_owned(),
+            },
+            Self::InvalidParameter(parameter) => OgcException {
+                code: "InvalidParameterValue",
+                locator: Some((*parameter).into()),
+                message: self.to_string(),
+            },
+            Self::LayerNotDefined(layer) => OgcException {
+                code: "LayerNotDefined",
+                locator: Some("LAYERS".into()),
+                message: format!("layer is not defined: {}", safe_identifier(layer)),
+            },
+            Self::StyleNotDefined(style) => OgcException {
+                code: "StyleNotDefined",
+                locator: Some("STYLES".into()),
+                message: format!("style is not defined: {}", safe_identifier(style)),
+            },
+            Self::ImageLimit => OgcException {
+                code: "MaxMemoryExceeded",
+                locator: None,
+                message: "Rendering request would exceed the maximum memory allowed".to_owned(),
+            },
+            Self::InvalidLayerInput => OgcException {
+                code: "LayerNotDefined",
+                locator: Some("LAYERS".into()),
+                message: self.to_string(),
+            },
+            Self::UnsupportedInfoFormat => OgcException {
+                code: "InvalidFormat",
+                locator: Some("INFO_FORMAT".into()),
+                message: self.to_string(),
+            },
+        }
+    }
+}
+
+fn store_error(error: &StoreError) -> WmsError {
+    match error {
+        StoreError::FeatureLimitExceeded
+        | StoreError::ScanLimitExceeded
+        | StoreError::RasterLimitExceeded => WmsError::ResourceLimit,
+        StoreError::TypeNotFound
+        | StoreError::UnsupportedCapability(_)
+        | StoreError::InvalidQuery => WmsError::InvalidLayerInput,
+        StoreError::InvalidFeature | StoreError::InvalidRasterChunk => WmsError::InvalidFeatureData,
+        StoreError::InvalidSchema
+        | StoreError::Cancelled
+        | StoreError::TransactionFailed
+        | StoreError::TransactionConflict
+        | StoreError::Backend => WmsError::StoreFailure,
+    }
+}
+
+fn safe_identifier(value: &str) -> String {
+    value
+        .chars()
+        .take(128)
+        .map(|character| {
+            if character.is_alphanumeric() || matches!(character, '_' | '-' | ':' | '.') {
+                character
+            } else {
+                '?'
+            }
+        })
+        .collect()
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MapFormat {
+    Png,
+    Jpeg,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MapLayer {
+    pub name: String,
+    pub style: String,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct GetMapPlan {
+    pub version: Version,
+    pub layers: Vec<MapLayer>,
+    pub crs: CrsId,
+    pub bbox: Envelope,
+    pub width: u32,
+    pub height: u32,
+    pub format: MapFormat,
+    pub transparent: bool,
+    pub background: [u8; 3],
+    pub dpi: u16,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct GetMapLimits {
+    pub max_width: u32,
+    pub max_height: u32,
+    pub max_pixels: u64,
+    pub max_layers: usize,
+    pub max_dpi: u16,
+}
+
+#[derive(Clone, Debug)]
+pub struct LayerRenderInput {
+    pub layer_name: String,
+    pub style_name: String,
+    pub schema: FeatureType,
+    pub features: Vec<Feature>,
+    pub style: style::Style,
+    pub source_crs: CrsId,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MapExecutionLimits {
+    pub max_features_per_layer: usize,
+    pub render: render::RenderLimits,
+    pub raster: render::RasterLimits,
+    pub simplify: render::SimplifyLimits,
+    pub max_output_bytes: usize,
+    pub jpeg_quality: u8,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MapResponse {
+    pub content_type: &'static str,
+    pub body: Vec<u8>,
+}
+
+#[derive(Clone, Debug)]
+pub struct RasterRenderInput {
+    pub layer_name: String,
+    pub style_name: String,
+    pub schema: CoverageSchema,
+    pub query: RasterQuery,
+    pub chunks: Vec<RasterChunk>,
+    pub style: style::Style,
+}
+
+/// Executes a single-coverage `GetMap` through the typed raster chunk and `RasterSymbolizer` path.
+///
+/// Mixed vector/raster layer composition remains a separate orchestration step; this function
+/// provides the bounded vertical coverage path without silently treating raster data as features.
+///
+/// # Errors
+///
+/// Returns a stable input, style, raster validation, work-limit, or encoding error.
+pub fn execute_raster_get_map(
+    plan: &GetMapPlan,
+    input: &RasterRenderInput,
+    limits: MapExecutionLimits,
+) -> Result<MapResponse, WmsError> {
+    let image = render_raster_map_image(plan, input, limits)?;
+    encode_map_image(plan, &image, limits)
+}
+
+fn render_raster_map_image(
+    plan: &GetMapPlan,
+    input: &RasterRenderInput,
+    limits: MapExecutionLimits,
+) -> Result<render::RasterImage, WmsError> {
+    let [requested] = plan.layers.as_slice() else {
+        return Err(WmsError::InvalidLayerInput);
+    };
+    if requested.name != input.layer_name
+        || requested.style != input.style_name
+        || input.query.width != plan.width
+        || input.query.height != plan.height
+        || input.query.crs != plan.crs
+        || input.query.envelope != plan.bbox
+    {
+        return Err(WmsError::InvalidLayerInput);
+    }
+    let scale = scale_denominator(plan)?;
+    let symbolizer = input
+        .style
+        .rules
+        .iter()
+        .filter(|rule| {
+            rule.min_scale.is_none_or(|minimum| scale >= minimum)
+                && rule.max_scale.is_none_or(|maximum| scale <= maximum)
+        })
+        .flat_map(|rule| &rule.symbolizers)
+        .find(|symbolizer| symbolizer.kind == style::SymbolizerKind::Raster)
+        .ok_or(WmsError::RenderFailure)?;
+    let (model, opacity, contrast) =
+        raster_symbolizer_model(symbolizer, &input.schema, &input.query)?;
+    let max_work = limits
+        .raster
+        .max_pixel_operations
+        .min(limits.render.max_pixels.saturating_mul(4));
+    render::render_raster_chunks_with_contrast(
+        &input.schema,
+        &input.query,
+        &input.chunks,
+        &model,
+        opacity,
+        contrast,
+        max_work,
+    )
+    .map_err(|error| match error {
+        render::RenderError::PixelLimit | render::RenderError::WorkLimit => WmsError::ImageLimit,
+        error => WmsError::RasterFailure(error),
+    })
+}
+
+/// Acquires one coverage through the capability-negotiated bounded store stream and renders it.
+///
+/// # Errors
+///
+/// Returns a stable WMS error when store metadata/querying, cancellation, stream validation, or
+/// raster rendering fails.
+pub async fn execute_raster_get_map_from_store<S: RasterStore>(
+    plan: &GetMapPlan,
+    store: &S,
+    coverage_name: &str,
+    style: style::Style,
+    context: &QueryContext,
+    limits: MapExecutionLimits,
+) -> Result<MapResponse, WmsError> {
+    let [requested] = plan.layers.as_slice() else {
+        return Err(WmsError::InvalidLayerInput);
+    };
+    let input = load_raster_layer(plan, requested, store, coverage_name, style, context).await?;
+    execute_raster_get_map(plan, &input, limits)
+}
+
+async fn load_raster_layer<S: RasterStore + ?Sized>(
+    plan: &GetMapPlan,
+    requested: &MapLayer,
+    store: &S,
+    coverage_name: &str,
+    style: style::Style,
+    context: &QueryContext,
+) -> Result<RasterRenderInput, WmsError> {
+    let schema = store
+        .coverage_schema(context, coverage_name)
+        .await
+        .map_err(|error| store_error(&error))?;
+    let output_query = RasterQuery {
+        coverage_name: coverage_name.into(),
+        envelope: plan.bbox,
+        crs: plan.crs,
+        width: plan.width,
+        height: plan.height,
+        bands: (0..schema.bands.len()).collect(),
+        resampling: ResamplingMethod::Nearest,
+    };
+    let source_query = raster_source_query(&output_query, &schema, context)?;
+    let stream = store
+        .query_raster(context, source_query.clone())
+        .await
+        .map_err(|error| store_error(&error))?;
+    let source_chunks = BoundedRasterStream::new(stream, context, source_query.clone())
+        .try_collect::<Vec<_>>()
+        .await
+        .map_err(|error| store_error(&error))?;
+    let chunks = if source_query.crs == output_query.crs {
+        source_chunks
+    } else {
+        reproject_raster_chunks(&source_query, &output_query, &source_chunks)?
+    };
+    Ok(RasterRenderInput {
+        layer_name: requested.name.clone(),
+        style_name: requested.style.clone(),
+        schema,
+        query: output_query,
+        chunks,
+        style,
+    })
+}
+
+fn raster_source_query(
+    output: &RasterQuery,
+    schema: &CoverageSchema,
+    context: &QueryContext,
+) -> Result<RasterQuery, WmsError> {
+    if output.crs == schema.crs {
+        output
+            .validate(schema, context)
+            .map_err(|_| WmsError::InvalidLayerInput)?;
+        return Ok(output.clone());
+    }
+    let corners = [
+        Coordinate::xy(output.envelope.min_x, output.envelope.min_y),
+        Coordinate::xy(output.envelope.min_x, output.envelope.max_y),
+        Coordinate::xy(output.envelope.max_x, output.envelope.min_y),
+        Coordinate::xy(output.envelope.max_x, output.envelope.max_y),
+    ];
+    let transformed = crs::transform_coordinates(
+        &corners,
+        output.crs,
+        schema.crs,
+        TransformLimits {
+            max_coordinates: corners.len(),
+        },
+    )
+    .map_err(|_| WmsError::InvalidLayerInput)?;
+    let transformed_envelope = transformed.iter().skip(1).fold(
+        Envelope::new(
+            transformed[0].x,
+            transformed[0].y,
+            transformed[0].x,
+            transformed[0].y,
+        ),
+        |envelope, coordinate| envelope.expand(coordinate.x, coordinate.y),
+    );
+    let envelope = Envelope::new(
+        transformed_envelope.min_x.max(schema.envelope.min_x),
+        transformed_envelope.min_y.max(schema.envelope.min_y),
+        transformed_envelope.max_x.min(schema.envelope.max_x),
+        transformed_envelope.max_y.min(schema.envelope.max_y),
+    );
+    if envelope.min_x >= envelope.max_x || envelope.min_y >= envelope.max_y {
+        return Err(WmsError::InvalidLayerInput);
+    }
+    let query = RasterQuery {
+        envelope,
+        crs: schema.crs,
+        ..output.clone()
+    };
+    query
+        .validate(schema, context)
+        .map_err(|error| store_error(&error))?;
+    Ok(query)
+}
+
+fn reproject_raster_chunks(
+    source: &RasterQuery,
+    output: &RasterQuery,
+    chunks: &[RasterChunk],
+) -> Result<Vec<RasterChunk>, WmsError> {
+    let pixel_count = usize::try_from(u64::from(output.width) * u64::from(output.height))
+        .map_err(|_| WmsError::InvalidLayerInput)?;
+    let coordinates = (0..output.height)
+        .flat_map(|y| {
+            (0..output.width).map(move |x| {
+                Coordinate::xy(
+                    output.envelope.min_x
+                        + (f64::from(x) + 0.5) / f64::from(output.width)
+                            * (output.envelope.max_x - output.envelope.min_x),
+                    output.envelope.max_y
+                        - (f64::from(y) + 0.5) / f64::from(output.height)
+                            * (output.envelope.max_y - output.envelope.min_y),
+                )
+            })
+        })
+        .collect::<Vec<_>>();
+    let transformed = crs::transform_coordinates(
+        &coordinates,
+        output.crs,
+        source.crs,
+        TransformLimits {
+            max_coordinates: pixel_count,
+        },
+    )
+    .map_err(|_| WmsError::InvalidLayerInput)?;
+    source
+        .bands
+        .iter()
+        .try_fold(Vec::new(), |mut result, &band| {
+            result.extend(reproject_raster_band(
+                source,
+                output,
+                chunks,
+                band,
+                &transformed,
+            )?);
+            Ok(result)
+        })
+}
+
+fn reproject_raster_band(
+    source: &RasterQuery,
+    output: &RasterQuery,
+    chunks: &[RasterChunk],
+    band: usize,
+    coordinates: &[Coordinate],
+) -> Result<Vec<RasterChunk>, WmsError> {
+    let data_type = chunks
+        .iter()
+        .find(|chunk| chunk.band == band)
+        .map(|chunk| chunk.data_type)
+        .ok_or(WmsError::InvalidLayerInput)?;
+    let stride = data_type.bytes_per_sample();
+    let source_pixels = usize::try_from(u64::from(source.width) * u64::from(source.height))
+        .map_err(|_| WmsError::InvalidLayerInput)?;
+    let mut samples = vec![None; source_pixels];
+    for chunk in chunks.iter().filter(|chunk| chunk.band == band) {
+        if chunk.data_type != data_type {
+            return Err(WmsError::InvalidLayerInput);
+        }
+        for y in 0..chunk.height {
+            for x in 0..chunk.width {
+                let source_index = usize::try_from(
+                    u64::from(chunk.y + y) * u64::from(source.width) + u64::from(chunk.x + x),
+                )
+                .map_err(|_| WmsError::InvalidLayerInput)?;
+                let chunk_index =
+                    usize::try_from(u64::from(y) * u64::from(chunk.width) + u64::from(x))
+                        .map_err(|_| WmsError::InvalidLayerInput)?;
+                let offset = chunk_index
+                    .checked_mul(stride)
+                    .ok_or(WmsError::InvalidLayerInput)?;
+                let sample = chunk
+                    .data
+                    .get(offset..offset + stride)
+                    .ok_or(WmsError::InvalidLayerInput)?;
+                if samples[source_index].replace(sample).is_some() {
+                    return Err(WmsError::InvalidLayerInput);
+                }
+            }
+        }
+    }
+    let mut result = Vec::new();
+    let output_width = usize::try_from(output.width).map_err(|_| WmsError::InvalidLayerInput)?;
+    for output_y in 0..output.height {
+        let row_start = usize::try_from(u64::from(output_y) * u64::from(output.width))
+            .map_err(|_| WmsError::InvalidLayerInput)?;
+        let mut run_start = None;
+        let mut data = Vec::new();
+        for (output_x, coordinate) in coordinates[row_start..row_start + output_width]
+            .iter()
+            .enumerate()
+        {
+            let inside = coordinate.x >= source.envelope.min_x
+                && coordinate.x <= source.envelope.max_x
+                && coordinate.y >= source.envelope.min_y
+                && coordinate.y <= source.envelope.max_y;
+            if inside {
+                let x = raster_grid_index(
+                    coordinate.x,
+                    source.envelope.min_x,
+                    source.envelope.max_x,
+                    source.width,
+                )?;
+                let y = raster_grid_index(
+                    source.envelope.max_y - coordinate.y,
+                    0.0,
+                    source.envelope.max_y - source.envelope.min_y,
+                    source.height,
+                )?;
+                let index = usize::try_from(u64::from(y) * u64::from(source.width) + u64::from(x))
+                    .map_err(|_| WmsError::InvalidLayerInput)?;
+                data.extend_from_slice(samples[index].ok_or(WmsError::InvalidLayerInput)?);
+                run_start.get_or_insert(output_x);
+            } else if let Some(start) = run_start.take() {
+                result.push(raster_row_chunk(
+                    output_y,
+                    start,
+                    output_x,
+                    band,
+                    data_type,
+                    std::mem::take(&mut data),
+                )?);
+            }
+        }
+        if let Some(start) = run_start {
+            result.push(raster_row_chunk(
+                output_y,
+                start,
+                output_width,
+                band,
+                data_type,
+                data,
+            )?);
+        }
+    }
+    Ok(result)
+}
+
+fn raster_row_chunk(
+    y: u32,
+    start: usize,
+    end: usize,
+    band: usize,
+    data_type: RasterDataType,
+    data: Vec<u8>,
+) -> Result<RasterChunk, WmsError> {
+    Ok(RasterChunk {
+        x: u32::try_from(start).map_err(|_| WmsError::InvalidLayerInput)?,
+        y,
+        width: u32::try_from(end.checked_sub(start).ok_or(WmsError::InvalidLayerInput)?)
+            .map_err(|_| WmsError::InvalidLayerInput)?,
+        height: 1,
+        band,
+        data_type,
+        data,
+    })
+}
+
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+fn raster_grid_index(
+    value: f64,
+    minimum: f64,
+    maximum: f64,
+    dimension: u32,
+) -> Result<u32, WmsError> {
+    let normalized = (value - minimum) / (maximum - minimum);
+    if !normalized.is_finite() || normalized < 0.0 || dimension == 0 {
+        return Err(WmsError::InvalidLayerInput);
+    }
+    Ok((normalized * f64::from(dimension)).floor() as u32).map(|index| index.min(dimension - 1))
+}
+
+#[allow(clippy::too_many_lines)]
+fn raster_symbolizer_model(
+    symbolizer: &style::Symbolizer,
+    schema: &CoverageSchema,
+    query: &RasterQuery,
+) -> Result<
+    (
+        render::RasterColorModel,
+        f64,
+        Option<render::RasterContrastEnhancement>,
+    ),
+    WmsError,
+> {
+    let mut opacity = 1.0;
+    let mut entries = Vec::new();
+    let mut red = None;
+    let mut green = None;
+    let mut blue = None;
+    let mut gray = None;
+    let mut contrast = None;
+    for parameter in &symbolizer.parameters {
+        match parameter {
+            style::StyleParameter::SymbolOpacity(value) => opacity = *value,
+            style::StyleParameter::ColorMapEntry(entry) => {
+                entries.push(render::ColorMapEntry {
+                    quantity: entry.quantity,
+                    color: entry.color,
+                    opacity: entry.opacity,
+                });
+            }
+            style::StyleParameter::RasterChannel { channel, band } => {
+                let zero_based = band.checked_sub(1).ok_or(WmsError::InvalidLayerInput)?;
+                let target = match channel {
+                    style::RasterChannel::Red => &mut red,
+                    style::RasterChannel::Green => &mut green,
+                    style::RasterChannel::Blue => &mut blue,
+                    style::RasterChannel::Gray => &mut gray,
+                };
+                if target.replace(zero_based).is_some() {
+                    return Err(WmsError::InvalidLayerInput);
+                }
+            }
+            style::StyleParameter::RasterContrastEnhancement(enhancement) => {
+                if contrast.is_some() {
+                    return Err(WmsError::InvalidLayerInput);
+                }
+                contrast = Some(match enhancement {
+                    style::RasterContrastEnhancement::Normalize => {
+                        render::RasterContrastEnhancement::Normalize
+                    }
+                    style::RasterContrastEnhancement::Gamma(value) => {
+                        render::RasterContrastEnhancement::Gamma(*value)
+                    }
+                });
+            }
+            _ => {}
+        }
+    }
+    if gray.is_some() && (red.is_some() || green.is_some() || blue.is_some()) {
+        return Err(WmsError::InvalidLayerInput);
+    }
+    if !entries.is_empty() {
+        if contrast.is_some() {
+            return Err(WmsError::InvalidLayerInput);
+        }
+        entries.sort_by(|left, right| left.quantity.total_cmp(&right.quantity));
+        let band = gray
+            .or_else(|| query.bands.first().copied())
+            .ok_or(WmsError::InvalidLayerInput)?;
+        return Ok((
+            render::RasterColorModel::ColorMap { band, entries },
+            opacity,
+            None,
+        ));
+    }
+    if red.is_some() || green.is_some() || blue.is_some() {
+        let (Some(red), Some(green), Some(blue)) = (red, green, blue) else {
+            return Err(WmsError::InvalidLayerInput);
+        };
+        if matches!(contrast, Some(render::RasterContrastEnhancement::Normalize)) {
+            return Err(WmsError::InvalidLayerInput);
+        }
+        return Ok((
+            render::RasterColorModel::Rgb { red, green, blue },
+            opacity,
+            contrast,
+        ));
+    }
+    if let Some(band) = gray {
+        let maximum = raster_band_maximum(schema, band)?;
+        return Ok((
+            render::RasterColorModel::Gray {
+                band,
+                minimum: 0.0,
+                maximum,
+            },
+            opacity,
+            contrast,
+        ));
+    }
+    if query.bands.len() >= 3 {
+        if matches!(contrast, Some(render::RasterContrastEnhancement::Normalize)) {
+            return Err(WmsError::InvalidLayerInput);
+        }
+        return Ok((
+            render::RasterColorModel::Rgb {
+                red: query.bands[0],
+                green: query.bands[1],
+                blue: query.bands[2],
+            },
+            opacity,
+            contrast,
+        ));
+    }
+    let band = *query.bands.first().ok_or(WmsError::InvalidLayerInput)?;
+    let maximum = raster_band_maximum(schema, band)?;
+    Ok((
+        render::RasterColorModel::Gray {
+            band,
+            minimum: 0.0,
+            maximum,
+        },
+        opacity,
+        contrast,
+    ))
+}
+
+fn raster_band_maximum(schema: &CoverageSchema, band: usize) -> Result<f64, WmsError> {
+    Ok(
+        match schema
+            .bands
+            .get(band)
+            .ok_or(WmsError::InvalidLayerInput)?
+            .data_type
+        {
+            RasterDataType::UInt8 => 255.0,
+            RasterDataType::UInt16 => 65_535.0,
+            RasterDataType::Int16 => f64::from(i16::MAX),
+            RasterDataType::UInt32 => f64::from(u32::MAX),
+            RasterDataType::Int32 => f64::from(i32::MAX),
+            RasterDataType::Float32 | RasterDataType::Float64 => 1.0,
+        },
+    )
+}
+
+/// Executes a validated `GetMap` plan over already-authorized bounded layer inputs.
+///
+/// Data-store acquisition remains outside this pure service stage so cancellation, authorization,
+/// and store capability negotiation can be enforced before materialized features enter rendering.
+///
+/// # Errors
+///
+/// Returns a stable WMS error for inconsistent inputs, invalid features, reprojection/rendering,
+/// or output limits.
+#[allow(clippy::too_many_lines)]
+pub fn execute_get_map(
+    plan: &GetMapPlan,
+    inputs: &[LayerRenderInput],
+    limits: MapExecutionLimits,
+) -> Result<MapResponse, WmsError> {
+    let background = map_background(plan);
+    let image = render_vector_map_image(plan, inputs, limits, background, &mut Vec::new())?;
+    encode_map_image(plan, &image, limits)
+}
+
+/// Acquires catalog-resolved vector layers through one bounded store and executes `GetMap`.
+///
+/// # Errors
+///
+/// Returns a stable WMS error for broken catalog references, unsupported store capabilities,
+/// invalid styles/schemas/features, cancellation, limits, or rendering failures.
+pub async fn execute_vector_get_map_from_store<S: VectorStore + ?Sized>(
+    plan: &GetMapPlan,
+    catalog: &Catalog,
+    store: &S,
+    context: &QueryContext,
+    limits: MapExecutionLimits,
+) -> Result<MapResponse, WmsError> {
+    let mut inputs = Vec::with_capacity(plan.layers.len());
+    for requested in &plan.layers {
+        inputs.push(
+            load_vector_layer(
+                plan,
+                requested,
+                catalog,
+                store,
+                context,
+                limits.max_features_per_layer,
+            )
+            .await?,
+        );
+    }
+    execute_get_map(plan, &inputs, limits)
+}
+
+/// Routes each requested vector layer through the store named by its catalog resource.
+///
+/// # Errors
+///
+/// Returns a stable WMS error when a catalog store is absent or any bounded layer
+/// acquisition or rendering contract fails.
+pub async fn execute_vector_get_map_from_stores(
+    plan: &GetMapPlan,
+    catalog: &Catalog,
+    stores: &std::collections::BTreeMap<String, std::sync::Arc<dyn VectorStore>>,
+    context: &QueryContext,
+    limits: MapExecutionLimits,
+) -> Result<MapResponse, WmsError> {
+    let mut inputs = Vec::with_capacity(plan.layers.len());
+    for requested in &plan.layers {
+        let layer = catalog
+            .layers
+            .get(&requested.name)
+            .ok_or_else(|| WmsError::LayerNotDefined(requested.name.clone()))?;
+        let resource = catalog
+            .resources
+            .get(&layer.resource)
+            .ok_or(WmsError::InvalidLayerInput)?;
+        let store = stores
+            .get(&resource.store)
+            .ok_or(WmsError::InvalidLayerInput)?;
+        inputs.push(
+            load_vector_layer(
+                plan,
+                requested,
+                catalog,
+                store.as_ref(),
+                context,
+                limits.max_features_per_layer,
+            )
+            .await?,
+        );
+    }
+    execute_get_map(plan, &inputs, limits)
+}
+
+/// Acquires vector and raster layers from catalog-named registries and renders
+/// them in the exact request order.
+///
+/// A store name must exist in exactly one registry. Ambiguous or missing
+/// bindings are rejected so a catalog change cannot silently switch data kinds.
+///
+/// # Errors
+///
+/// Returns a stable WMS error for missing/ambiguous stores, invalid styles,
+/// bounded acquisition failures, or mixed rendering limits.
+pub async fn execute_get_map_from_store_registries(
+    plan: &GetMapPlan,
+    catalog: &Catalog,
+    vector_stores: &std::collections::BTreeMap<String, std::sync::Arc<dyn VectorStore>>,
+    raster_stores: &std::collections::BTreeMap<String, std::sync::Arc<dyn RasterStore>>,
+    context: &QueryContext,
+    limits: MapExecutionLimits,
+) -> Result<MapResponse, WmsError> {
+    enum LayerSlot {
+        Vector(usize),
+        Raster(usize),
+    }
+    let mut vector_inputs = Vec::new();
+    let mut raster_inputs = Vec::new();
+    let mut order = Vec::with_capacity(plan.layers.len());
+    for requested in &plan.layers {
+        let layer = catalog
+            .layers
+            .get(&requested.name)
+            .ok_or_else(|| WmsError::LayerNotDefined(requested.name.clone()))?;
+        let resource = catalog
+            .resources
+            .get(&layer.resource)
+            .ok_or(WmsError::InvalidLayerInput)?;
+        match (
+            vector_stores.get(&resource.store),
+            raster_stores.get(&resource.store),
+        ) {
+            (Some(store), None) => {
+                vector_inputs.push(
+                    load_vector_layer(
+                        plan,
+                        requested,
+                        catalog,
+                        store.as_ref(),
+                        context,
+                        limits.max_features_per_layer,
+                    )
+                    .await?,
+                );
+                order.push(LayerSlot::Vector(vector_inputs.len() - 1));
+            }
+            (None, Some(store)) => {
+                let style_source = catalog
+                    .styles
+                    .get(&requested.style)
+                    .ok_or_else(|| WmsError::StyleNotDefined(requested.style.clone()))?;
+                let parsed_style = style::parse_sld(
+                    style_source.source.as_bytes(),
+                    style::ParseLimits::default(),
+                )
+                .map_err(|_| WmsError::RenderFailure)?;
+                raster_inputs.push(
+                    load_raster_layer(
+                        plan,
+                        requested,
+                        store.as_ref(),
+                        &resource.name,
+                        parsed_style,
+                        context,
+                    )
+                    .await?,
+                );
+                order.push(LayerSlot::Raster(raster_inputs.len() - 1));
+            }
+            (None, None) | (Some(_), Some(_)) => return Err(WmsError::InvalidLayerInput),
+        }
+    }
+    let inputs = order
+        .iter()
+        .map(|slot| match slot {
+            LayerSlot::Vector(index) => MixedLayerInput::Vector(&vector_inputs[*index]),
+            LayerSlot::Raster(index) => MixedLayerInput::Raster(&raster_inputs[*index]),
+        })
+        .collect::<Vec<_>>();
+    execute_mixed_get_map(plan, &inputs, limits)
+}
+
+async fn load_vector_layer<S: VectorStore + ?Sized>(
+    plan: &GetMapPlan,
+    requested: &MapLayer,
+    catalog: &Catalog,
+    store: &S,
+    context: &QueryContext,
+    max_features_per_layer: usize,
+) -> Result<LayerRenderInput, WmsError> {
+    let layer = catalog
+        .layers
+        .get(&requested.name)
+        .ok_or_else(|| WmsError::LayerNotDefined(requested.name.clone()))?;
+    let resource = catalog
+        .resources
+        .get(&layer.resource)
+        .ok_or(WmsError::InvalidLayerInput)?;
+    let style_source = catalog
+        .styles
+        .get(&requested.style)
+        .ok_or_else(|| WmsError::StyleNotDefined(requested.style.clone()))?;
+    let parsed_style = style::parse_sld(
+        style_source.source.as_bytes(),
+        style::ParseLimits::default(),
+    )
+    .map_err(|_| WmsError::RenderFailure)?;
+    let schema = store
+        .schema(context, &resource.name)
+        .await
+        .map_err(|error| store_error(&error))?;
+    let source_crs = schema.crs.ok_or(WmsError::InvalidLayerInput)?;
+    let query = Query {
+        type_name: resource.name.clone(),
+        properties: None,
+        predicate: None,
+        bbox: Some((plan.bbox, plan.crs)),
+        sort: Vec::new(),
+        offset: 0,
+        limit: Some(
+            u64::try_from(max_features_per_layer).map_err(|_| WmsError::InvalidLayerInput)?,
+        ),
+    };
+    if !query
+        .required_capabilities()
+        .iter()
+        .all(|capability| store.capabilities().supports(*capability))
+    {
+        return Err(WmsError::InvalidLayerInput);
+    }
+    let stream = store
+        .query(context, query)
+        .await
+        .map_err(|error| store_error(&error))?;
+    let features = BoundedFeatureStream::new(stream, context)
+        .try_collect::<Vec<_>>()
+        .await
+        .map_err(|error| store_error(&error))?;
+    Ok(LayerRenderInput {
+        layer_name: requested.name.clone(),
+        style_name: requested.style.clone(),
+        schema,
+        features,
+        style: parsed_style,
+        source_crs,
+    })
+}
+
+#[allow(clippy::too_many_lines)]
+fn render_vector_map_image(
+    plan: &GetMapPlan,
+    inputs: &[LayerRenderInput],
+    limits: MapExecutionLimits,
+    background: [u8; 4],
+    occupied_labels: &mut Vec<[i32; 4]>,
+) -> Result<render::RasterImage, WmsError> {
+    let viewport = render::Viewport {
+        width: plan.width,
+        height: plan.height,
+        scale_denominator: scale_denominator(plan)?,
+    };
+    let mut commands = Vec::new();
+    let tolerance = ((plan.bbox.max_x - plan.bbox.min_x) / f64::from(plan.width))
+        .max((plan.bbox.max_y - plan.bbox.min_y) / f64::from(plan.height))
+        * 0.25;
+    for requested in &plan.layers {
+        let input = inputs
+            .iter()
+            .find(|input| input.layer_name == requested.name && input.style_name == requested.style)
+            .ok_or(WmsError::InvalidLayerInput)?;
+        if input.features.len() > limits.max_features_per_layer
+            || input.schema.crs != Some(input.source_crs)
+        {
+            return Err(WmsError::InvalidLayerInput);
+        }
+        let geometry_attribute = input
+            .schema
+            .geometry_attribute
+            .as_ref()
+            .ok_or(WmsError::InvalidLayerInput)?;
+        let mut render_features = Vec::with_capacity(input.features.len());
+        for feature in &input.features {
+            feature
+                .validate(
+                    &input.schema,
+                    geometry::GeometryLimits {
+                        max_coordinates: limits.simplify.max_coordinates,
+                        ..geometry::GeometryLimits::default()
+                    },
+                )
+                .map_err(|_| WmsError::InvalidFeatureData)?;
+            let Value::Geometry(geometry) = feature
+                .values
+                .get(geometry_attribute)
+                .ok_or(WmsError::InvalidFeatureData)?
+            else {
+                return Err(WmsError::InvalidFeatureData);
+            };
+            let projected = render::reproject_geometry(
+                geometry,
+                input.source_crs,
+                plan.crs,
+                limits.simplify.max_coordinates,
+            )
+            .map_err(|_| WmsError::RenderFailure)?;
+            let simplified = render::simplify_geometry(&projected, tolerance, limits.simplify)
+                .map_err(|_| WmsError::RenderFailure)?;
+            render_features.push(render::RenderFeature {
+                feature: feature.clone(),
+                geometry: simplified,
+            });
+        }
+        let layer_plan = render::build_plan(
+            &input.style,
+            &input.schema,
+            render_features,
+            viewport,
+            limits.render,
+        )
+        .map_err(|_| WmsError::RenderFailure)?;
+        if commands.len().saturating_add(layer_plan.commands.len()) > limits.render.max_commands {
+            return Err(WmsError::RenderFailure);
+        }
+        commands.extend(layer_plan.commands);
+    }
+    render::rasterize_with_label_obstacles(
+        &render::RenderPlan { viewport, commands },
+        plan.bbox,
+        background,
+        limits.raster,
+        occupied_labels,
+    )
+    .map_err(|_| WmsError::RenderFailure)
+}
+
+fn map_background(plan: &GetMapPlan) -> [u8; 4] {
+    [
+        plan.background[0],
+        plan.background[1],
+        plan.background[2],
+        if plan.transparent && plan.format == MapFormat::Png {
+            0
+        } else {
+            255
+        },
+    ]
+}
+
+fn encode_map_image(
+    plan: &GetMapPlan,
+    image: &render::RasterImage,
+    limits: MapExecutionLimits,
+) -> Result<MapResponse, WmsError> {
+    let (content_type, body) = match plan.format {
+        MapFormat::Png => (
+            "image/png",
+            render::encode_png(image, limits.max_output_bytes),
+        ),
+        MapFormat::Jpeg => (
+            "image/jpeg",
+            render::encode_jpeg(
+                image,
+                limits.jpeg_quality,
+                plan.background,
+                limits.max_output_bytes,
+            ),
+        ),
+    };
+    Ok(MapResponse {
+        content_type,
+        body: body.map_err(|_| WmsError::RenderFailure)?,
+    })
+}
+
+#[derive(Clone, Copy, Debug)]
+pub enum MixedLayerInput<'a> {
+    Vector(&'a LayerRenderInput),
+    Raster(&'a RasterRenderInput),
+}
+
+/// Renders vector and raster inputs in the exact requested WMS layer order and source-over
+/// composites their transparent RGBA stages before one final PNG or JPEG encoding.
+///
+/// # Errors
+///
+/// Returns a stable input, rendering, aggregate work-limit, or encoding error.
+pub fn execute_mixed_get_map(
+    plan: &GetMapPlan,
+    inputs: &[MixedLayerInput<'_>],
+    limits: MapExecutionLimits,
+) -> Result<MapResponse, WmsError> {
+    if inputs.len() != plan.layers.len() || inputs.is_empty() {
+        return Err(WmsError::InvalidLayerInput);
+    }
+    let layer_count = u64::try_from(inputs.len()).map_err(|_| WmsError::ImageLimit)?;
+    let pixels = u64::from(plan.width)
+        .checked_mul(u64::from(plan.height))
+        .ok_or(WmsError::ImageLimit)?;
+    pixels
+        .checked_mul(layer_count)
+        .filter(|work| *work <= limits.raster.max_pixel_operations)
+        .ok_or(WmsError::RenderFailure)?;
+    let command_layers = usize::try_from(layer_count).map_err(|_| WmsError::RenderFailure)?;
+    if command_layers > limits.render.max_commands {
+        return Err(WmsError::RenderFailure);
+    }
+    let mut layer_limits = limits;
+    layer_limits.raster.max_pixel_operations /= layer_count;
+    layer_limits.render.max_commands /= command_layers;
+    let mut canvas = render::RasterImage {
+        width: plan.width,
+        height: plan.height,
+        rgba: vec![
+            0;
+            usize::try_from(pixels)
+                .ok()
+                .and_then(|pixels| pixels.checked_mul(4))
+                .ok_or(WmsError::ImageLimit)?
+        ],
+    };
+    let mut occupied_labels = Vec::new();
+    for (requested, input) in plan.layers.iter().zip(inputs) {
+        let single_plan = GetMapPlan {
+            layers: vec![requested.clone()],
+            ..plan.clone()
+        };
+        let overlay = match input {
+            MixedLayerInput::Vector(input) => {
+                if input.layer_name != requested.name || input.style_name != requested.style {
+                    return Err(WmsError::InvalidLayerInput);
+                }
+                render_vector_map_image(
+                    &single_plan,
+                    std::slice::from_ref(*input),
+                    layer_limits,
+                    [0, 0, 0, 0],
+                    &mut occupied_labels,
+                )?
+            }
+            MixedLayerInput::Raster(input) => {
+                if input.layer_name != requested.name || input.style_name != requested.style {
+                    return Err(WmsError::InvalidLayerInput);
+                }
+                render_raster_map_image(&single_plan, input, layer_limits)?
+            }
+        };
+        render::composite_image(
+            &mut canvas,
+            &overlay,
+            layer_limits.raster.max_pixel_operations,
+        )
+        .map_err(|_| WmsError::RenderFailure)?;
+    }
+    let mut background = render::RasterImage {
+        width: plan.width,
+        height: plan.height,
+        rgba: map_background(plan)
+            .repeat(usize::try_from(pixels).map_err(|_| WmsError::ImageLimit)?),
+    };
+    render::composite_image(&mut background, &canvas, limits.raster.max_pixel_operations)
+        .map_err(|_| WmsError::RenderFailure)?;
+    encode_map_image(plan, &background, limits)
+}
+
+fn scale_denominator(plan: &GetMapPlan) -> Result<f64, WmsError> {
+    let resolution = ((plan.bbox.max_x - plan.bbox.min_x) / f64::from(plan.width))
+        .max((plan.bbox.max_y - plan.bbox.min_y) / f64::from(plan.height));
+    let metres = match plan.crs.coordinate_unit() {
+        Some(crs::CoordinateUnit::Metre) => resolution,
+        Some(crs::CoordinateUnit::Degree) => resolution * 111_319.490_793_273_58,
+        None => return Err(WmsError::InvalidParameter("CRS/SRS")),
+    };
+    let scale = metres / 0.000_28 * f64::from(plan.dpi) / 90.0;
+    if scale.is_finite() && scale > 0.0 {
+        Ok(scale)
+    } else {
+        Err(WmsError::InvalidParameter("BBOX"))
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum InfoFormat {
+    Text,
+    Html,
+    Json,
+    Gml,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct FeatureInfoPlan {
+    pub map: GetMapPlan,
+    pub query_layers: Vec<String>,
+    pub format: InfoFormat,
+    pub pixel_x: u32,
+    pub pixel_y: u32,
+    pub feature_count: usize,
+    pub buffer: u32,
+    pub property_names: Vec<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FeatureInfoLimits {
+    pub map: GetMapLimits,
+    pub max_feature_count: usize,
+    pub max_features_per_layer: usize,
+    pub max_buffer: u32,
+    pub max_output_bytes: usize,
+    pub max_coordinates: usize,
+    pub max_render_pixel_operations: u64,
+    pub render: render::RenderLimits,
+    pub raster: render::RasterLimits,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FeatureInfoResponse {
+    pub content_type: &'static str,
+    pub body: Vec<u8>,
+}
+
+/// Parses the version-specific WMS `GetFeatureInfo` pixel and map context parameters.
+///
+/// # Errors
+///
+/// Returns a stable parameter, layer, format, or resource-limit error.
+pub fn plan_feature_info(
+    context: &RequestContext,
+    catalog: &Catalog,
+    limits: FeatureInfoLimits,
+) -> Result<FeatureInfoPlan, WmsError> {
+    if context.service != Service::Wms || !context.operation.eq_ignore_ascii_case("GetFeatureInfo")
+    {
+        return Err(WmsError::InvalidOperation);
+    }
+    let map_context = RequestContext {
+        request_id: context.request_id.clone(),
+        service: context.service,
+        operation: "GetMap".into(),
+        version: context.version,
+        parameters: context.parameters.clone(),
+        encoding: context.encoding,
+    };
+    let map = plan_get_map(&map_context, catalog, limits.map)?;
+    let query_layers: Vec<String> = required_parameter(context, "QUERY_LAYERS")?
+        .split(',')
+        .map(str::to_owned)
+        .collect();
+    if query_layers.is_empty()
+        || query_layers
+            .iter()
+            .any(|name| !map.layers.iter().any(|layer| layer.name == *name))
+    {
+        return Err(WmsError::InvalidParameter("QUERY_LAYERS"));
+    }
+    if query_layers.iter().any(|name| {
+        catalog
+            .layers
+            .get(name)
+            .is_none_or(|layer| !layer.queryable)
+    }) {
+        return Err(WmsError::InvalidParameter("QUERY_LAYERS"));
+    }
+    let format = match required_parameter(context, "INFO_FORMAT")?
+        .to_ascii_lowercase()
+        .as_str()
+    {
+        "text/plain" => InfoFormat::Text,
+        "text/html" => InfoFormat::Html,
+        "application/json" | "application/geo+json" => InfoFormat::Json,
+        "application/vnd.ogc.gml" | "application/gml+xml" => InfoFormat::Gml,
+        _ => return Err(WmsError::UnsupportedInfoFormat),
+    };
+    let (x_name, y_name) = if map.version == V111 {
+        ("X", "Y")
+    } else {
+        ("I", "J")
+    };
+    let pixel_x = parse_dimension_zero(context, x_name)?;
+    let pixel_y = parse_dimension_zero(context, y_name)?;
+    if pixel_x >= map.width || pixel_y >= map.height {
+        return Err(WmsError::InvalidParameter("I/J or X/Y"));
+    }
+    let feature_count = optional_parameter(context, "FEATURE_COUNT", "1")?
+        .parse::<usize>()
+        .ok()
+        .filter(|count| *count > 0 && *count <= limits.max_feature_count)
+        .ok_or(WmsError::InvalidParameter("FEATURE_COUNT"))?;
+    let buffer = optional_parameter(context, "BUFFER", "0")?
+        .parse::<u32>()
+        .ok()
+        .filter(|buffer| *buffer <= limits.max_buffer)
+        .ok_or(WmsError::InvalidParameter("BUFFER"))?;
+    let property_names = match optional_parameter(context, "PROPERTYNAME", "")? {
+        "" => Vec::new(),
+        value => {
+            let names: Vec<String> = value.split(',').map(str::to_owned).collect();
+            if names.iter().any(String::is_empty) || names.len() > 256 {
+                return Err(WmsError::InvalidParameter("PROPERTYNAME"));
+            }
+            names
+        }
+    };
+    Ok(FeatureInfoPlan {
+        map,
+        query_layers,
+        format,
+        pixel_x,
+        pixel_y,
+        feature_count,
+        buffer,
+        property_names,
+    })
+}
+
+fn parse_dimension_zero(context: &RequestContext, name: &'static str) -> Result<u32, WmsError> {
+    required_parameter(context, name)?
+        .parse::<u32>()
+        .map_err(|_| WmsError::InvalidParameter(name))
+}
+
+struct FeatureInfoHit {
+    layer: String,
+    feature: Feature,
+    geometry: geometry::Geometry,
+    geometry_attribute: String,
+}
+
+/// Selects bounded feature hits around the requested pixel and encodes text or `GeoJSON`.
+///
+/// # Errors
+///
+/// Returns an input, geometry, encoding, or output-limit error.
+#[allow(clippy::too_many_lines)]
+pub fn execute_feature_info(
+    plan: &FeatureInfoPlan,
+    inputs: &[LayerRenderInput],
+    limits: FeatureInfoLimits,
+) -> Result<FeatureInfoResponse, WmsError> {
+    let viewport = render::Viewport {
+        width: plan.map.width,
+        height: plan.map.height,
+        scale_denominator: scale_denominator(&plan.map)?,
+    };
+    let span_x = plan.map.bbox.max_x - plan.map.bbox.min_x;
+    let span_y = plan.map.bbox.max_y - plan.map.bbox.min_y;
+    let x =
+        plan.map.bbox.min_x + (f64::from(plan.pixel_x) + 0.5) / f64::from(plan.map.width) * span_x;
+    let y =
+        plan.map.bbox.max_y - (f64::from(plan.pixel_y) + 0.5) / f64::from(plan.map.height) * span_y;
+    let radius_x = f64::from(plan.buffer) / f64::from(plan.map.width) * span_x;
+    let radius_y = f64::from(plan.buffer) / f64::from(plan.map.height) * span_y;
+    let query = Envelope::new(x - radius_x, y - radius_y, x + radius_x, y + radius_y);
+    let mut hits = Vec::new();
+    let render_pixels = u64::from(plan.map.width) * u64::from(plan.map.height);
+    let mut render_work = 0_u64;
+    for layer in &plan.query_layers {
+        let input = inputs
+            .iter()
+            .find(|input| input.layer_name == *layer)
+            .ok_or(WmsError::InvalidLayerInput)?;
+        if input.features.len() > limits.max_features_per_layer
+            || input.schema.crs != Some(input.source_crs)
+        {
+            return Err(WmsError::InvalidLayerInput);
+        }
+        let geometry_attribute = input
+            .schema
+            .geometry_attribute
+            .as_ref()
+            .ok_or(WmsError::InvalidLayerInput)?;
+        if plan.property_names.iter().any(|requested| {
+            !input
+                .schema
+                .attributes
+                .iter()
+                .any(|attribute| attribute.name == *requested)
+        }) {
+            return Err(WmsError::InvalidParameter("PROPERTYNAME"));
+        }
+        let mut layer_count = 0;
+        for feature in &input.features {
+            feature
+                .validate(
+                    &input.schema,
+                    geometry::GeometryLimits {
+                        max_coordinates: limits.max_coordinates,
+                        ..geometry::GeometryLimits::default()
+                    },
+                )
+                .map_err(|_| WmsError::InvalidFeatureData)?;
+            let Some(Value::Geometry(geometry)) = feature.values.get(geometry_attribute) else {
+                return Err(WmsError::InvalidFeatureData);
+            };
+            let projected = render::reproject_geometry(
+                geometry,
+                input.source_crs,
+                plan.map.crs,
+                limits.max_coordinates,
+            )
+            .map_err(|_| WmsError::RenderFailure)?;
+            if projected
+                .envelope()
+                .is_some_and(|envelope| envelope.intersects(query))
+                && rendered_feature_hits(
+                    input,
+                    feature,
+                    &projected,
+                    viewport,
+                    plan,
+                    limits,
+                    &mut render_work,
+                    render_pixels,
+                )?
+            {
+                hits.push(FeatureInfoHit {
+                    layer: layer.clone(),
+                    feature: feature.clone(),
+                    geometry: projected,
+                    geometry_attribute: geometry_attribute.clone(),
+                });
+                layer_count += 1;
+                if layer_count == plan.feature_count {
+                    break;
+                }
+            }
+        }
+    }
+    let (content_type, body) = match plan.format {
+        InfoFormat::Text => ("text/plain", encode_feature_info_text(&hits)),
+        InfoFormat::Html => (
+            "text/html",
+            encode_feature_info_html(&hits, &plan.property_names),
+        ),
+        InfoFormat::Json => (
+            "application/json",
+            encode_feature_info_json(&hits, &plan.property_names, limits.max_coordinates)?,
+        ),
+        InfoFormat::Gml => (
+            "application/vnd.ogc.gml",
+            encode_feature_info_gml(&hits, &plan.property_names),
+        ),
+    };
+    if body.len() > limits.max_output_bytes {
+        return Err(WmsError::OutputLimit);
+    }
+    Ok(FeatureInfoResponse { content_type, body })
+}
+
+/// Acquires queryable catalog layers through one bounded vector store and executes
+/// `GetFeatureInfo` using the same style and rendered-hit semantics as `GetMap`.
+///
+/// # Errors
+///
+/// Returns a stable WMS error for catalog/store/style/schema/feature inconsistencies, missing
+/// capabilities, cancellation, resource limits, or response encoding failures.
+pub async fn execute_feature_info_from_store<S: VectorStore + ?Sized>(
+    plan: &FeatureInfoPlan,
+    catalog: &Catalog,
+    store: &S,
+    context: &QueryContext,
+    limits: FeatureInfoLimits,
+) -> Result<FeatureInfoResponse, WmsError> {
+    let mut inputs = Vec::with_capacity(plan.query_layers.len());
+    for layer_name in &plan.query_layers {
+        let requested = plan
+            .map
+            .layers
+            .iter()
+            .find(|layer| layer.name == *layer_name)
+            .ok_or(WmsError::InvalidLayerInput)?;
+        inputs.push(
+            load_vector_layer(
+                &plan.map,
+                requested,
+                catalog,
+                store,
+                context,
+                limits.max_features_per_layer,
+            )
+            .await?,
+        );
+    }
+    execute_feature_info(plan, &inputs, limits)
+}
+
+/// Routes every query layer through its catalog-named vector store before hit testing.
+///
+/// # Errors
+///
+/// Returns a stable WMS error for missing stores or bounded query/render failures.
+pub async fn execute_feature_info_from_stores(
+    plan: &FeatureInfoPlan,
+    catalog: &Catalog,
+    stores: &std::collections::BTreeMap<String, std::sync::Arc<dyn VectorStore>>,
+    context: &QueryContext,
+    limits: FeatureInfoLimits,
+) -> Result<FeatureInfoResponse, WmsError> {
+    let mut inputs = Vec::with_capacity(plan.query_layers.len());
+    for layer_name in &plan.query_layers {
+        let requested = plan
+            .map
+            .layers
+            .iter()
+            .find(|layer| layer.name == *layer_name)
+            .ok_or(WmsError::InvalidLayerInput)?;
+        let layer = catalog
+            .layers
+            .get(layer_name)
+            .ok_or_else(|| WmsError::LayerNotDefined(layer_name.clone()))?;
+        let resource = catalog
+            .resources
+            .get(&layer.resource)
+            .ok_or(WmsError::InvalidLayerInput)?;
+        let store = stores
+            .get(&resource.store)
+            .ok_or(WmsError::InvalidLayerInput)?;
+        inputs.push(
+            load_vector_layer(
+                &plan.map,
+                requested,
+                catalog,
+                store.as_ref(),
+                context,
+                limits.max_features_per_layer,
+            )
+            .await?,
+        );
+    }
+    execute_feature_info(plan, &inputs, limits)
+}
+
+/// Delegates one catalog coverage `GetFeatureInfo` request to a capable bounded raster backend.
+///
+/// # Errors
+///
+/// Returns a stable WMS error for multiple query layers, unsupported formats, missing
+/// capabilities, invalid bounds, cancellation, upstream failures, or output limits.
+pub async fn execute_raster_feature_info_from_store<S: RasterStore + ?Sized>(
+    plan: &FeatureInfoPlan,
+    coverage_name: &str,
+    store: &S,
+    context: &QueryContext,
+    max_output_bytes: usize,
+) -> Result<FeatureInfoResponse, WmsError> {
+    if plan.query_layers.len() != 1 {
+        return Err(WmsError::InvalidLayerInput);
+    }
+    execute_raster_feature_info_batch_from_store(
+        plan,
+        &[coverage_name.to_owned()],
+        store,
+        context,
+        max_output_bytes,
+    )
+    .await
+}
+
+/// Delegates same-backend raster query layers as one upstream feature-info operation.
+///
+/// # Errors
+///
+/// Returns a stable WMS error when layer cardinality, backend capability, request context,
+/// cancellation, upstream response, or aggregate output validation fails.
+pub async fn execute_raster_feature_info_batch_from_store<S: RasterStore + ?Sized>(
+    plan: &FeatureInfoPlan,
+    coverage_names: &[String],
+    store: &S,
+    context: &QueryContext,
+    max_output_bytes: usize,
+) -> Result<FeatureInfoResponse, WmsError> {
+    if coverage_names.is_empty() || plan.query_layers.len() != coverage_names.len() {
+        return Err(WmsError::InvalidLayerInput);
+    }
+    let format = match plan.format {
+        InfoFormat::Text => RasterFeatureInfoFormat::Text,
+        InfoFormat::Html => RasterFeatureInfoFormat::Html,
+        InfoFormat::Json => RasterFeatureInfoFormat::Json,
+        InfoFormat::Gml => RasterFeatureInfoFormat::Gml,
+    };
+    let queries = coverage_names
+        .iter()
+        .map(|coverage_name| RasterFeatureInfoQuery {
+            coverage_name: coverage_name.clone(),
+            envelope: plan.map.bbox,
+            crs: plan.map.crs,
+            width: plan.map.width,
+            height: plan.map.height,
+            pixel_x: plan.pixel_x,
+            pixel_y: plan.pixel_y,
+            feature_count: plan.feature_count,
+            buffer: plan.buffer,
+            format,
+            property_names: plan.property_names.clone(),
+            max_output_bytes,
+        })
+        .collect();
+    let body = store
+        .query_feature_info_batch(context, queries)
+        .await
+        .map_err(|error| store_error(&error))?;
+    if body.len() > max_output_bytes {
+        return Err(WmsError::OutputLimit);
+    }
+    let content_type = match plan.format {
+        InfoFormat::Text => "text/plain",
+        InfoFormat::Html => "text/html",
+        InfoFormat::Json => "application/json",
+        InfoFormat::Gml => "application/vnd.ogc.gml",
+    };
+    Ok(FeatureInfoResponse { content_type, body })
+}
+
+#[allow(clippy::too_many_arguments)]
+fn rendered_feature_hits(
+    input: &LayerRenderInput,
+    feature: &Feature,
+    geometry: &geometry::Geometry,
+    viewport: render::Viewport,
+    plan: &FeatureInfoPlan,
+    limits: FeatureInfoLimits,
+    render_work: &mut u64,
+    render_pixels: u64,
+) -> Result<bool, WmsError> {
+    *render_work = render_work
+        .checked_add(render_pixels)
+        .filter(|work| *work <= limits.max_render_pixel_operations)
+        .ok_or(WmsError::ImageLimit)?;
+    let render_plan = render::build_plan(
+        &input.style,
+        &input.schema,
+        vec![render::RenderFeature {
+            feature: feature.clone(),
+            geometry: geometry.clone(),
+        }],
+        viewport,
+        limits.render,
+    )
+    .map_err(|_| WmsError::RenderFailure)?;
+    if render_plan.commands.is_empty() {
+        return Ok(false);
+    }
+    let image = render::rasterize(&render_plan, plan.map.bbox, [0, 0, 0, 0], limits.raster)
+        .map_err(|_| WmsError::RenderFailure)?;
+    let min_x = plan.pixel_x.saturating_sub(plan.buffer);
+    let min_y = plan.pixel_y.saturating_sub(plan.buffer);
+    let max_x = plan
+        .pixel_x
+        .saturating_add(plan.buffer)
+        .min(plan.map.width - 1);
+    let max_y = plan
+        .pixel_y
+        .saturating_add(plan.buffer)
+        .min(plan.map.height - 1);
+    for pixel_y in min_y..=max_y {
+        for pixel_x in min_x..=max_x {
+            let index = (usize::try_from(pixel_y).map_err(|_| WmsError::ImageLimit)?
+                * usize::try_from(image.width).map_err(|_| WmsError::ImageLimit)?
+                + usize::try_from(pixel_x).map_err(|_| WmsError::ImageLimit)?)
+                * 4
+                + 3;
+            if image.rgba.get(index).copied().unwrap_or(0) != 0 {
+                return Ok(true);
+            }
+        }
+    }
+    Ok(false)
+}
+
+fn encode_feature_info_text(hits: &[FeatureInfoHit]) -> Vec<u8> {
+    let mut output = String::new();
+    for hit in hits {
+        output.push_str(&safe_identifier(&hit.layer));
+        output.push('.');
+        output.push_str(&safe_identifier(&hit.feature.id));
+        output.push('\n');
+    }
+    output.into_bytes()
+}
+
+fn encode_feature_info_json(
+    hits: &[FeatureInfoHit],
+    property_names: &[String],
+    max_coordinates: usize,
+) -> Result<Vec<u8>, WmsError> {
+    let mut features = Vec::with_capacity(hits.len());
+    for hit in hits {
+        let geometry = geometry::to_geojson(
+            &hit.geometry,
+            geometry::GeometryLimits {
+                max_coordinates,
+                ..geometry::GeometryLimits::default()
+            },
+        )
+        .map_err(|_| WmsError::RenderFailure)?;
+        let geometry: serde_json::Value =
+            serde_json::from_slice(&geometry).map_err(|_| WmsError::RenderFailure)?;
+        let mut properties = serde_json::Map::new();
+        properties.insert("layer".into(), serde_json::Value::String(hit.layer.clone()));
+        for (name, value) in &hit.feature.values {
+            if name != &hit.geometry_attribute
+                && (property_names.is_empty() || property_names.contains(name))
+            {
+                properties.insert(name.clone(), value_json(value));
+            }
+        }
+        features.push(serde_json::json!({"type":"Feature","id":hit.feature.id,"geometry":geometry,"properties":properties}));
+    }
+    serde_json::to_vec(&serde_json::json!({"type":"FeatureCollection","features":features}))
+        .map_err(|_| WmsError::RenderFailure)
+}
+
+fn encode_feature_info_html(hits: &[FeatureInfoHit], property_names: &[String]) -> Vec<u8> {
+    let mut output = String::from("<!doctype html><html><body>");
+    for hit in hits {
+        output.push_str("<table><caption>");
+        output.push_str(&escape_xml(&hit.layer));
+        output.push_str("</caption><tbody>");
+        for (name, value) in &hit.feature.values {
+            if name != &hit.geometry_attribute
+                && (property_names.is_empty() || property_names.contains(name))
+            {
+                output.push_str("<tr><th>");
+                output.push_str(&escape_xml(name));
+                output.push_str("</th><td>");
+                output.push_str(&escape_xml(&value_text(value)));
+                output.push_str("</td></tr>");
+            }
+        }
+        output.push_str("</tbody></table>");
+    }
+    output.push_str("</body></html>");
+    output.into_bytes()
+}
+
+fn encode_feature_info_gml(hits: &[FeatureInfoHit], property_names: &[String]) -> Vec<u8> {
+    let mut output = String::from(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><wms:FeatureCollection xmlns:wms=\"http://www.opengis.net/wms\">",
+    );
+    for hit in hits {
+        output.push_str("<wms:feature layer=\"");
+        output.push_str(&escape_xml(&hit.layer));
+        output.push_str("\" fid=\"");
+        output.push_str(&escape_xml(&hit.feature.id));
+        output.push_str("\">");
+        for (name, value) in &hit.feature.values {
+            if name != &hit.geometry_attribute
+                && (property_names.is_empty() || property_names.contains(name))
+            {
+                output.push_str("<wms:attribute name=\"");
+                output.push_str(&escape_xml(name));
+                output.push_str("\">");
+                output.push_str(&escape_xml(&value_text(value)));
+                output.push_str("</wms:attribute>");
+            }
+        }
+        output.push_str("</wms:feature>");
+    }
+    output.push_str("</wms:FeatureCollection>");
+    output.into_bytes()
+}
+
+fn value_text(value: &Value) -> String {
+    match value {
+        Value::Null | Value::Geometry(_) => String::new(),
+        Value::Boolean(value) => value.to_string(),
+        Value::Int32(value) => value.to_string(),
+        Value::Int64(value) => value.to_string(),
+        Value::Float64(value) => value.to_string(),
+        Value::String(value) | Value::Date(value) | Value::DateTime(value) => value.clone(),
+        Value::Binary(value) => hex(value),
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DescribeLayerResponse {
+    pub content_type: &'static str,
+    pub body: Vec<u8>,
+}
+
+/// Describes published WMS layers as WFS-backed feature layers.
+///
+/// # Errors
+///
+/// Returns a stable operation, layer, parameter, or output-limit error.
+pub fn describe_layer(
+    context: &RequestContext,
+    catalog: &Catalog,
+    online_resource: &str,
+    max_output_bytes: usize,
+) -> Result<DescribeLayerResponse, WmsError> {
+    if context.service != Service::Wms || !context.operation.eq_ignore_ascii_case("DescribeLayer") {
+        return Err(WmsError::InvalidOperation);
+    }
+    let names = required_parameter(context, "LAYERS")?;
+    let mut body = String::from(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><WMS_DescribeLayerResponse version=\"1.1.1\" xmlns=\"http://www.opengis.net/sld\" xmlns:xlink=\"http://www.w3.org/1999/xlink\">",
+    );
+    for name in names.split(',') {
+        if name.is_empty() || !catalog.layers.contains_key(name) {
+            return Err(WmsError::LayerNotDefined(name.into()));
+        }
+        body.push_str("<LayerDescription name=\"");
+        body.push_str(&escape_xml(name));
+        body.push_str("\" owsType=\"WFS\" owsURL=\"");
+        body.push_str(&escape_xml(online_resource));
+        body.push_str("\"><Query typeName=\"");
+        body.push_str(&escape_xml(name));
+        body.push_str("\"/></LayerDescription>");
+    }
+    body.push_str("</WMS_DescribeLayerResponse>");
+    if body.len() > max_output_bytes {
+        return Err(WmsError::OutputLimit);
+    }
+    Ok(DescribeLayerResponse {
+        content_type: "application/vnd.ogc.wms_xml",
+        body: body.into_bytes(),
+    })
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct LegendPlan {
+    pub layer: String,
+    pub style: String,
+    pub format: MapFormat,
+    pub width: u32,
+    pub height: u32,
+    pub scale: f64,
+    pub rule: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LegendLimits {
+    pub max_width: u32,
+    pub max_height: u32,
+    pub max_pixels: u64,
+    pub max_commands: usize,
+    pub max_output_bytes: usize,
+    pub raster: render::RasterLimits,
+    pub jpeg_quality: u8,
+}
+
+/// Validates a bounded `GetLegendGraphic` request against one catalog snapshot.
+///
+/// # Errors
+///
+/// Returns a stable parameter, layer, style, format, or image-limit error.
+pub fn plan_legend(
+    context: &RequestContext,
+    catalog: &Catalog,
+    limits: LegendLimits,
+) -> Result<LegendPlan, WmsError> {
+    if context.service != Service::Wms
+        || !context.operation.eq_ignore_ascii_case("GetLegendGraphic")
+    {
+        return Err(WmsError::InvalidOperation);
+    }
+    let layer_name = required_parameter(context, "LAYER")?;
+    let layer = catalog
+        .layers
+        .get(layer_name)
+        .ok_or_else(|| WmsError::LayerNotDefined(layer_name.into()))?;
+    let requested_style = optional_parameter(context, "STYLE", "")?;
+    let style_name = if requested_style.is_empty() {
+        layer
+            .default_style
+            .as_deref()
+            .ok_or(WmsError::InvalidParameter("STYLE"))?
+    } else {
+        requested_style
+    };
+    if !catalog.styles.contains_key(style_name) {
+        return Err(WmsError::StyleNotDefined(style_name.into()));
+    }
+    let format = match required_parameter(context, "FORMAT")?
+        .to_ascii_lowercase()
+        .as_str()
+    {
+        "image/png" => MapFormat::Png,
+        "image/jpeg" | "image/jpg" => MapFormat::Jpeg,
+        _ => return Err(WmsError::InvalidParameter("FORMAT")),
+    };
+    let width = optional_parameter(context, "WIDTH", "20")?
+        .parse::<u32>()
+        .ok()
+        .filter(|value| *value > 0)
+        .ok_or(WmsError::InvalidParameter("WIDTH"))?;
+    let height = optional_parameter(context, "HEIGHT", "20")?
+        .parse::<u32>()
+        .ok()
+        .filter(|value| *value > 0)
+        .ok_or(WmsError::InvalidParameter("HEIGHT"))?;
+    let pixels = u64::from(width)
+        .checked_mul(u64::from(height))
+        .ok_or(WmsError::ImageLimit)?;
+    if width > limits.max_width || height > limits.max_height || pixels > limits.max_pixels {
+        return Err(WmsError::ImageLimit);
+    }
+    let scale = optional_parameter(context, "SCALE", "1")?
+        .parse::<f64>()
+        .ok()
+        .filter(|value| value.is_finite() && *value >= 0.0)
+        .ok_or(WmsError::InvalidParameter("SCALE"))?;
+    let rule = match optional_parameter(context, "RULE", "")? {
+        "" => None,
+        value => Some(value.to_owned()),
+    };
+    Ok(LegendPlan {
+        layer: layer_name.into(),
+        style: style_name.into(),
+        format,
+        width,
+        height,
+        scale,
+        rule,
+    })
+}
+
+/// Renders active style rules into a deterministic PNG or JPEG legend swatch.
+///
+/// # Errors
+///
+/// Returns a rendering or output-limit error, including an unknown selected rule.
+pub fn execute_legend(
+    plan: &LegendPlan,
+    style: &style::Style,
+    limits: LegendLimits,
+) -> Result<MapResponse, WmsError> {
+    let active: Vec<_> = style
+        .rules
+        .iter()
+        .filter(|rule| {
+            rule.min_scale.is_none_or(|minimum| plan.scale >= minimum)
+                && rule.max_scale.is_none_or(|maximum| plan.scale <= maximum)
+                && plan
+                    .rule
+                    .as_ref()
+                    .is_none_or(|name| rule.name.as_ref() == Some(name))
+        })
+        .collect();
+    if plan.rule.is_some() && active.is_empty() {
+        return Err(WmsError::InvalidParameter("RULE"));
+    }
+    let raster_symbolizers = active
+        .iter()
+        .flat_map(|rule| &rule.symbolizers)
+        .filter(|symbolizer| symbolizer.kind == style::SymbolizerKind::Raster)
+        .collect::<Vec<_>>();
+    if !raster_symbolizers.is_empty() {
+        if active
+            .iter()
+            .flat_map(|rule| &rule.symbolizers)
+            .any(|symbolizer| symbolizer.kind != style::SymbolizerKind::Raster)
+        {
+            return Err(WmsError::RenderFailure);
+        }
+        let image = raster_legend_image(plan, &raster_symbolizers, limits)?;
+        let (content_type, body) = match plan.format {
+            MapFormat::Png => (
+                "image/png",
+                render::encode_png(&image, limits.max_output_bytes),
+            ),
+            MapFormat::Jpeg => (
+                "image/jpeg",
+                render::encode_jpeg(
+                    &image,
+                    limits.jpeg_quality,
+                    [255, 255, 255],
+                    limits.max_output_bytes,
+                ),
+            ),
+        };
+        return Ok(MapResponse {
+            content_type,
+            body: body.map_err(|_| WmsError::RenderFailure)?,
+        });
+    }
+    let viewport = render::Viewport {
+        width: plan.width,
+        height: plan.height,
+        scale_denominator: plan.scale,
+    };
+    let mut commands = Vec::new();
+    let row_count = u32::try_from(active.len().max(1)).map_err(|_| WmsError::RenderFailure)?;
+    let row_height = f64::from(plan.height) / f64::from(row_count);
+    for (index, rule) in active.into_iter().enumerate() {
+        let row = u32::try_from(index).map_err(|_| WmsError::RenderFailure)?;
+        let center_y = f64::from(plan.height) - (f64::from(row) + 0.5) * row_height;
+        for symbolizer in &rule.symbolizers {
+            let geometry = legend_geometry(symbolizer.kind, plan.width, center_y, row_height)?;
+            commands.push(render::DrawCommand {
+                feature_id: rule.name.clone().unwrap_or_else(|| format!("rule-{index}")),
+                geometry,
+                symbolizer: symbolizer.kind,
+                parameters: symbolizer.parameters.clone(),
+            });
+            if commands.len() > limits.max_commands {
+                return Err(WmsError::RenderFailure);
+            }
+        }
+    }
+    let image = render::rasterize(
+        &render::RenderPlan { viewport, commands },
+        Envelope::new(0.0, 0.0, f64::from(plan.width), f64::from(plan.height)),
+        [255, 255, 255, 0],
+        limits.raster,
+    )
+    .map_err(|_| WmsError::RenderFailure)?;
+    let (content_type, body) = match plan.format {
+        MapFormat::Png => (
+            "image/png",
+            render::encode_png(&image, limits.max_output_bytes),
+        ),
+        MapFormat::Jpeg => (
+            "image/jpeg",
+            render::encode_jpeg(
+                &image,
+                limits.jpeg_quality,
+                [255, 255, 255],
+                limits.max_output_bytes,
+            ),
+        ),
+    };
+    Ok(MapResponse {
+        content_type,
+        body: body.map_err(|_| WmsError::RenderFailure)?,
+    })
+}
+
+fn raster_legend_image(
+    plan: &LegendPlan,
+    symbolizers: &[&style::Symbolizer],
+    limits: LegendLimits,
+) -> Result<render::RasterImage, WmsError> {
+    let mut entries = symbolizers
+        .iter()
+        .flat_map(|symbolizer| &symbolizer.parameters)
+        .filter_map(|parameter| match parameter {
+            style::StyleParameter::ColorMapEntry(entry) => Some(entry),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    entries.sort_by(|left, right| left.quantity.total_cmp(&right.quantity));
+    if !entries.is_empty() {
+        return color_map_legend_image(plan, &entries, limits);
+    }
+    let pixels = usize::try_from(
+        u64::from(plan.width)
+            .checked_mul(u64::from(plan.height))
+            .ok_or(WmsError::ImageLimit)?,
+    )
+    .map_err(|_| WmsError::ImageLimit)?;
+    let capacity = pixels.checked_mul(4).ok_or(WmsError::ImageLimit)?;
+    let width = usize::try_from(plan.width).map_err(|_| WmsError::ImageLimit)?;
+    let height = usize::try_from(plan.height).map_err(|_| WmsError::ImageLimit)?;
+    let gradient_denominator = width
+        .checked_mul(width)
+        .and_then(|value| {
+            height
+                .checked_mul(height)
+                .and_then(|height| value.checked_add(height))
+        })
+        .ok_or(WmsError::ImageLimit)?;
+    let mut rgba = Vec::with_capacity(capacity);
+    for row in 0..height {
+        for column in 0..width {
+            if row == 0 || column == 0 || row + 1 == height || column + 1 == width {
+                rgba.extend_from_slice(&[0, 0, 255, 255]);
+                continue;
+            }
+            let checker = (row / 2 + column / 2).is_multiple_of(2);
+            let base = if checker {
+                [0xa2_u16, 0xc0, 0xeb]
+            } else {
+                [0x5e_u16, 0x72, 0xbe]
+            };
+            let gradient_numerator = column
+                .checked_mul(width)
+                .and_then(|value| {
+                    row.checked_mul(height)
+                        .and_then(|row| value.checked_add(row))
+                })
+                .and_then(|value| value.checked_mul(100))
+                .ok_or(WmsError::ImageLimit)?;
+            let alpha = u16::try_from(gradient_numerator / gradient_denominator)
+                .map_err(|_| WmsError::ImageLimit)?;
+            let inverse = 255_u16 - alpha;
+            let blend = |base: u16, overlay: u16| {
+                u8::try_from((base * inverse + overlay * alpha + 127) / 255)
+                    .map_err(|_| WmsError::RenderFailure)
+            };
+            rgba.extend_from_slice(&[
+                blend(base[0], 0)?,
+                blend(base[1], 0)?,
+                blend(base[2], 255)?,
+                255,
+            ]);
+        }
+    }
+    if rgba.len() != capacity {
+        return Err(WmsError::ImageLimit);
+    }
+    Ok(render::RasterImage {
+        width: plan.width,
+        height: plan.height,
+        rgba,
+    })
+}
+
+fn color_map_legend_image(
+    plan: &LegendPlan,
+    entries: &[&style::RasterColorMapEntry],
+    limits: LegendLimits,
+) -> Result<render::RasterImage, WmsError> {
+    const ENTRY_HEIGHT: u32 = 36;
+    const ENTRY_HEIGHT_USIZE: usize = 36;
+    const TRANSITION_HEIGHT: usize = 18;
+    let width = plan.width.checked_add(2).ok_or(WmsError::ImageLimit)?;
+    let height = u32::try_from(entries.len())
+        .ok()
+        .and_then(|count| count.checked_mul(ENTRY_HEIGHT))
+        .and_then(|value| value.checked_add(2))
+        .ok_or(WmsError::ImageLimit)?;
+    let generated_pixels = u64::from(width)
+        .checked_mul(u64::from(height))
+        .filter(|pixels| *pixels <= limits.max_pixels)
+        .ok_or(WmsError::ImageLimit)?;
+    if width > limits.max_width || height > limits.max_height {
+        return Err(WmsError::ImageLimit);
+    }
+    let pixels = usize::try_from(generated_pixels).map_err(|_| WmsError::ImageLimit)?;
+    let capacity = pixels.checked_mul(4).ok_or(WmsError::ImageLimit)?;
+    let width_usize = usize::try_from(width).map_err(|_| WmsError::ImageLimit)?;
+    let height_usize = usize::try_from(height).map_err(|_| WmsError::ImageLimit)?;
+    let mut rgba = Vec::with_capacity(capacity);
+    for row in 0..height_usize {
+        for column in 0..width_usize {
+            if row == 0 || row + 1 == height_usize || column == 0 || column + 1 == width_usize {
+                rgba.extend_from_slice(&[255, 255, 255, 255]);
+                continue;
+            }
+            let offset = row - 1;
+            let color = if offset < ENTRY_HEIGHT_USIZE {
+                entries[0].color
+            } else {
+                let relative = offset - ENTRY_HEIGHT_USIZE;
+                let block = relative / ENTRY_HEIGHT_USIZE;
+                let within = relative % ENTRY_HEIGHT_USIZE;
+                let current = entries[(block + 1).min(entries.len() - 1)].color;
+                if within >= TRANSITION_HEIGHT {
+                    current
+                } else {
+                    let previous = entries[block.min(entries.len() - 1)].color;
+                    interpolate_legend_color(previous, current, within)?
+                }
+            };
+            rgba.extend_from_slice(&[color.red, color.green, color.blue, 255]);
+        }
+    }
+    Ok(render::RasterImage {
+        width,
+        height,
+        rgba,
+    })
+}
+
+fn interpolate_legend_color(
+    start: style::Color,
+    end: style::Color,
+    step: usize,
+) -> Result<style::Color, WmsError> {
+    const DENOMINATOR: u32 = 18;
+    let step = u32::try_from(step).map_err(|_| WmsError::RenderFailure)?;
+    let channel = |start: u8, end: u8| {
+        let value = u32::from(start)
+            .checked_mul(DENOMINATOR - step)?
+            .checked_add(u32::from(end).checked_mul(step)?)?
+            / DENOMINATOR;
+        u8::try_from(value).ok()
+    };
+    Ok(style::Color {
+        red: channel(start.red, end.red).ok_or(WmsError::RenderFailure)?,
+        green: channel(start.green, end.green).ok_or(WmsError::RenderFailure)?,
+        blue: channel(start.blue, end.blue).ok_or(WmsError::RenderFailure)?,
+    })
+}
+
+fn legend_geometry(
+    kind: style::SymbolizerKind,
+    width: u32,
+    center_y: f64,
+    row_height: f64,
+) -> Result<geometry::Geometry, WmsError> {
+    let left = 2.0;
+    let right = (f64::from(width) - 2.0).max(left);
+    let half_height = (row_height * 0.25).max(1.0);
+    Ok(match kind {
+        style::SymbolizerKind::Point | style::SymbolizerKind::Text => geometry::Geometry::Point(
+            Some(geometry::Coordinate::xy(f64::from(width) / 2.0, center_y)),
+        ),
+        style::SymbolizerKind::Line => geometry::Geometry::LineString(vec![
+            geometry::Coordinate::xy(left, center_y),
+            geometry::Coordinate::xy(right, center_y),
+        ]),
+        style::SymbolizerKind::Polygon => geometry::Geometry::Polygon(vec![vec![
+            geometry::Coordinate::xy(left, center_y - half_height),
+            geometry::Coordinate::xy(right, center_y - half_height),
+            geometry::Coordinate::xy(right, center_y + half_height),
+            geometry::Coordinate::xy(left, center_y + half_height),
+            geometry::Coordinate::xy(left, center_y - half_height),
+        ]]),
+        style::SymbolizerKind::Raster => return Err(WmsError::RenderFailure),
+    })
+}
+
+fn value_json(value: &Value) -> serde_json::Value {
+    match value {
+        Value::Null | Value::Geometry(_) => serde_json::Value::Null,
+        Value::Boolean(value) => (*value).into(),
+        Value::Int32(value) => (*value).into(),
+        Value::Int64(value) => (*value).into(),
+        Value::Float64(value) => serde_json::Number::from_f64(*value)
+            .map_or(serde_json::Value::Null, serde_json::Value::Number),
+        Value::String(value) | Value::Date(value) | Value::DateTime(value) => value.clone().into(),
+        Value::Binary(value) => hex(value).into(),
+    }
+}
+
+fn hex(bytes: &[u8]) -> String {
+    const DIGITS: &[u8; 16] = b"0123456789abcdef";
+    let mut output = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        output.push(char::from(DIGITS[usize::from(byte >> 4)]));
+        output.push(char::from(DIGITS[usize::from(byte & 0x0f)]));
+    }
+    output
+}
+
+/// Parses and validates WMS `GetMap` KVP into a datastore/style/render-neutral execution plan.
+///
+/// # Errors
+///
+/// Returns a stable WMS parameter, catalog lookup, or resource-limit error.
+pub fn plan_get_map(
+    context: &RequestContext,
+    catalog: &Catalog,
+    limits: GetMapLimits,
+) -> Result<GetMapPlan, WmsError> {
+    if context.service != Service::Wms || !context.operation.eq_ignore_ascii_case("GetMap") {
+        return Err(WmsError::InvalidOperation);
+    }
+    let version = negotiate_version(context.version);
+    let layers_raw = required_parameter(context, "LAYERS")?;
+    let layer_names: Vec<_> = layers_raw.split(',').collect();
+    if layer_names.is_empty()
+        || layer_names.len() > limits.max_layers
+        || layer_names.iter().any(|name| name.is_empty())
+    {
+        return Err(WmsError::InvalidParameter("LAYERS"));
+    }
+    let styles_raw = required_parameter_allow_empty(context, "STYLES")?;
+    let style_names: Vec<_> = styles_raw.split(',').collect();
+    if style_names.len() != layer_names.len() {
+        return Err(WmsError::InvalidParameter("STYLES"));
+    }
+    let mut layers = Vec::with_capacity(layer_names.len());
+    for (name, requested_style) in layer_names.into_iter().zip(style_names) {
+        let layer = catalog
+            .layers
+            .get(name)
+            .ok_or_else(|| WmsError::LayerNotDefined(name.into()))?;
+        let style = if requested_style.is_empty() {
+            layer
+                .default_style
+                .as_deref()
+                .ok_or(WmsError::InvalidParameter("STYLES"))?
+        } else {
+            if !catalog.styles.contains_key(requested_style) {
+                return Err(WmsError::StyleNotDefined(requested_style.into()));
+            }
+            requested_style
+        };
+        layers.push(MapLayer {
+            name: name.into(),
+            style: style.into(),
+        });
+    }
+    let crs_parameter = if version == V111 { "SRS" } else { "CRS" };
+    let crs: CrsId = required_parameter(context, crs_parameter)?
+        .parse()
+        .map_err(|_| WmsError::InvalidParameter(crs_parameter))?;
+    let bbox = parse_bbox(required_parameter(context, "BBOX")?, version, crs)?;
+    let width = parse_dimension(context, "WIDTH")?;
+    let height = parse_dimension(context, "HEIGHT")?;
+    let pixels = u64::from(width)
+        .checked_mul(u64::from(height))
+        .ok_or(WmsError::ImageLimit)?;
+    if width > limits.max_width || height > limits.max_height || pixels > limits.max_pixels {
+        return Err(WmsError::ImageLimit);
+    }
+    let format = match required_parameter(context, "FORMAT")?
+        .to_ascii_lowercase()
+        .as_str()
+    {
+        "image/png" => MapFormat::Png,
+        "image/jpeg" | "image/jpg" => MapFormat::Jpeg,
+        _ => return Err(WmsError::InvalidParameter("FORMAT")),
+    };
+    let transparent = match optional_parameter(context, "TRANSPARENT", "FALSE")?
+        .to_ascii_uppercase()
+        .as_str()
+    {
+        "TRUE" => true,
+        "FALSE" => false,
+        _ => return Err(WmsError::InvalidParameter("TRANSPARENT")),
+    };
+    let background = parse_color(optional_parameter(context, "BGCOLOR", "0xFFFFFF")?)?;
+    let dpi = optional_parameter(context, "DPI", "90")?
+        .parse::<u16>()
+        .ok()
+        .filter(|dpi| *dpi > 0 && *dpi <= limits.max_dpi)
+        .ok_or(WmsError::InvalidParameter("DPI"))?;
+    Ok(GetMapPlan {
+        version,
+        layers,
+        crs,
+        bbox,
+        width,
+        height,
+        format,
+        transparent,
+        background,
+        dpi,
+    })
+}
+
+fn required_parameter<'a>(
+    context: &'a RequestContext,
+    name: &'static str,
+) -> Result<&'a str, WmsError> {
+    let value = required_parameter_allow_empty(context, name)?;
+    if value.is_empty() {
+        Err(WmsError::MissingParameter(name))
+    } else {
+        Ok(value)
+    }
+}
+
+fn required_parameter_allow_empty<'a>(
+    context: &'a RequestContext,
+    name: &'static str,
+) -> Result<&'a str, WmsError> {
+    match context.parameters.values(name) {
+        [] => Err(WmsError::MissingParameter(name)),
+        [value] => Ok(value),
+        _ => Err(WmsError::InvalidParameter(name)),
+    }
+}
+
+fn optional_parameter<'a>(
+    context: &'a RequestContext,
+    name: &'static str,
+    default: &'a str,
+) -> Result<&'a str, WmsError> {
+    match context.parameters.values(name) {
+        [] => Ok(default),
+        [value] => Ok(value),
+        _ => Err(WmsError::InvalidParameter(name)),
+    }
+}
+
+fn parse_dimension(context: &RequestContext, name: &'static str) -> Result<u32, WmsError> {
+    required_parameter(context, name)?
+        .parse::<u32>()
+        .ok()
+        .filter(|value| *value > 0)
+        .ok_or(WmsError::InvalidParameter(name))
+}
+
+fn parse_bbox(value: &str, version: Version, crs: CrsId) -> Result<Envelope, WmsError> {
+    let values: Vec<f64> = value
+        .split(',')
+        .map(str::parse::<f64>)
+        .collect::<Result<_, _>>()
+        .map_err(|_| WmsError::InvalidParameter("BBOX"))?;
+    if values.len() != 4 || values.iter().any(|value| !value.is_finite()) {
+        return Err(WmsError::InvalidParameter("BBOX"));
+    }
+    let order = if version == V111 {
+        AxisOrder::EastNorth
+    } else {
+        crs::axis_order(OgcProtocol::Wms, ProtocolVersion(1, 3, 0), crs)
+    };
+    let minimum = order.decode(values[0], values[1]);
+    let maximum = order.decode(values[2], values[3]);
+    if minimum.x >= maximum.x || minimum.y >= maximum.y {
+        return Err(WmsError::InvalidParameter("BBOX"));
+    }
+    Ok(Envelope::new(minimum.x, minimum.y, maximum.x, maximum.y))
+}
+
+fn parse_color(value: &str) -> Result<[u8; 3], WmsError> {
+    let hex = value
+        .strip_prefix("0x")
+        .or_else(|| value.strip_prefix("0X"))
+        .or_else(|| value.strip_prefix('#'))
+        .unwrap_or(value);
+    if hex.len() != 6 || !hex.is_ascii() {
+        return Err(WmsError::InvalidParameter("BGCOLOR"));
+    }
+    let component = |range| {
+        u8::from_str_radix(&hex[range], 16).map_err(|_| WmsError::InvalidParameter("BGCOLOR"))
+    };
+    Ok([component(0..2)?, component(2..4)?, component(4..6)?])
+}
+
+/// Produces a bounded single-color WMS `BLANK` exception image from valid map dimensions.
+///
+/// The compatibility profile intentionally uses an opaque requested background even when the
+/// failed map request asked for transparency, matching the observed reference behavior.
+///
+/// # Errors
+///
+/// Returns a stable parameter, image-limit, encoding, or output-limit error. Callers may fall back
+/// to the normal XML exception when the failed request does not contain a valid image envelope.
+pub fn blank_exception_image(
+    context: &RequestContext,
+    limits: GetMapLimits,
+    max_output_bytes: usize,
+) -> Result<MapResponse, WmsError> {
+    let width = parse_dimension(context, "WIDTH")?;
+    let height = parse_dimension(context, "HEIGHT")?;
+    let pixels = u64::from(width)
+        .checked_mul(u64::from(height))
+        .filter(|pixels| {
+            width <= limits.max_width && height <= limits.max_height && *pixels <= limits.max_pixels
+        })
+        .ok_or(WmsError::ImageLimit)?;
+    let format = match required_parameter(context, "FORMAT")?
+        .to_ascii_lowercase()
+        .as_str()
+    {
+        "image/png" => MapFormat::Png,
+        "image/jpeg" | "image/jpg" => MapFormat::Jpeg,
+        _ => return Err(WmsError::InvalidParameter("FORMAT")),
+    };
+    let background = parse_color(optional_parameter(context, "BGCOLOR", "0xFFFFFF")?)?;
+    let capacity = usize::try_from(pixels.checked_mul(4).ok_or(WmsError::ImageLimit)?)
+        .map_err(|_| WmsError::ImageLimit)?;
+    let mut rgba = Vec::with_capacity(capacity);
+    for _ in 0..pixels {
+        rgba.extend_from_slice(&[background[0], background[1], background[2], 255]);
+    }
+    let image = render::RasterImage {
+        width,
+        height,
+        rgba,
+    };
+    let (content_type, body) = match format {
+        MapFormat::Png => (
+            "image/png",
+            render::encode_png(&image, max_output_bytes).map_err(WmsError::RasterFailure)?,
+        ),
+        MapFormat::Jpeg => (
+            "image/jpeg",
+            render::encode_jpeg(&image, 90, background, max_output_bytes)
+                .map_err(WmsError::RasterFailure)?,
+        ),
+    };
+    Ok(MapResponse { content_type, body })
+}
+
+const MAX_INIMAGE_TEXT_CHARS: usize = 2_048;
+const INIMAGE_ORIGIN_X: u32 = 35;
+const INIMAGE_ORIGIN_Y: u32 = 5;
+const INIMAGE_GLYPH_WIDTH: u32 = 8;
+const INIMAGE_LINE_HEIGHT: u32 = 10;
+
+/// Produces a bounded WMS `INIMAGE` exception using deterministic embedded glyphs.
+///
+/// The public exception code, locator, and already-sanitized message are truncated to a fixed
+/// character ceiling. Unsupported glyphs become `?`; control characters other than line breaks
+/// become spaces. Invalid image parameters fall back to the caller's XML exception path.
+///
+/// # Errors
+///
+/// Returns a stable parameter, image-limit, encoding, or output-limit error.
+pub fn inimage_exception_image(
+    context: &RequestContext,
+    exception: &OgcException,
+    limits: GetMapLimits,
+    max_output_bytes: usize,
+) -> Result<MapResponse, WmsError> {
+    let width = parse_dimension(context, "WIDTH")?;
+    let height = parse_dimension(context, "HEIGHT")?;
+    let pixels = u64::from(width)
+        .checked_mul(u64::from(height))
+        .filter(|pixels| {
+            width <= limits.max_width && height <= limits.max_height && *pixels <= limits.max_pixels
+        })
+        .ok_or(WmsError::ImageLimit)?;
+    let format = match required_parameter(context, "FORMAT")?
+        .to_ascii_lowercase()
+        .as_str()
+    {
+        "image/png" => MapFormat::Png,
+        "image/jpeg" | "image/jpg" => MapFormat::Jpeg,
+        _ => return Err(WmsError::InvalidParameter("FORMAT")),
+    };
+    let background = parse_color(optional_parameter(context, "BGCOLOR", "0xFFFFFF")?)?;
+    let capacity = usize::try_from(pixels.checked_mul(4).ok_or(WmsError::ImageLimit)?)
+        .map_err(|_| WmsError::ImageLimit)?;
+    let mut image = render::RasterImage {
+        width,
+        height,
+        rgba: Vec::with_capacity(capacity),
+    };
+    for _ in 0..pixels {
+        image
+            .rgba
+            .extend_from_slice(&[background[0], background[1], background[2], 255]);
+    }
+    let mut text = format!("code=\"{}\"", safe_identifier(exception.code));
+    if let Some(locator) = &exception.locator {
+        text.push_str(" locator=\"");
+        text.push_str(&safe_identifier(locator));
+        text.push('"');
+    }
+    if !exception.message.is_empty() {
+        text.push(' ');
+        text.push_str(&exception.message);
+    }
+    draw_inimage_text(&mut image, &text)?;
+    let (content_type, body) = match format {
+        MapFormat::Png => (
+            "image/png",
+            render::encode_png(&image, max_output_bytes).map_err(WmsError::RasterFailure)?,
+        ),
+        MapFormat::Jpeg => (
+            "image/jpeg",
+            render::encode_jpeg(&image, 90, background, max_output_bytes)
+                .map_err(WmsError::RasterFailure)?,
+        ),
+    };
+    Ok(MapResponse { content_type, body })
+}
+
+fn draw_inimage_text(image: &mut render::RasterImage, text: &str) -> Result<(), WmsError> {
+    let expected = usize::try_from(u64::from(image.width) * u64::from(image.height) * 4)
+        .map_err(|_| WmsError::ImageLimit)?;
+    if image.rgba.len() != expected {
+        return Err(WmsError::InvalidFeatureData);
+    }
+    let columns = image
+        .width
+        .saturating_sub(INIMAGE_ORIGIN_X)
+        .checked_div(INIMAGE_GLYPH_WIDTH)
+        .unwrap_or(0);
+    let rows = image
+        .height
+        .saturating_sub(INIMAGE_ORIGIN_Y)
+        .checked_div(INIMAGE_LINE_HEIGHT)
+        .unwrap_or(0);
+    if columns == 0 || rows == 0 {
+        return Ok(());
+    }
+    let mut column = 0_u32;
+    let mut row = 0_u32;
+    for character in text.chars().take(MAX_INIMAGE_TEXT_CHARS) {
+        if character == '\n' || column == columns {
+            row = row.saturating_add(1);
+            column = 0;
+            if row == rows {
+                break;
+            }
+            if character == '\n' {
+                continue;
+            }
+        }
+        let character = if character.is_control() {
+            ' '
+        } else {
+            character
+        };
+        let glyph = BASIC_FONTS
+            .get(character)
+            .or_else(|| BASIC_FONTS.get('?'))
+            .ok_or(WmsError::InvalidFeatureData)?;
+        let origin_x = INIMAGE_ORIGIN_X + column * INIMAGE_GLYPH_WIDTH;
+        let origin_y = INIMAGE_ORIGIN_Y + row * INIMAGE_LINE_HEIGHT;
+        for (glyph_row, bits) in glyph.iter().enumerate() {
+            let pixel_y = origin_y + u32::try_from(glyph_row).unwrap_or(0);
+            for glyph_column in 0_u8..8 {
+                if bits & (1 << glyph_column) == 0 {
+                    continue;
+                }
+                let pixel_x = origin_x + u32::from(glyph_column);
+                let pixel = usize::try_from(
+                    (u64::from(pixel_y) * u64::from(image.width) + u64::from(pixel_x)) * 4,
+                )
+                .map_err(|_| WmsError::ImageLimit)?;
+                image.rgba[pixel..pixel + 4].copy_from_slice(&[0, 0, 0, 255]);
+            }
+        }
+        column += 1;
+    }
+    Ok(())
+}
+
+/// Produces bounded WMS 1.1.1 or 1.3.0 capabilities from one immutable catalog snapshot.
+///
+/// # Errors
+///
+/// Returns a stable WMS error for an invalid operation/update sequence or oversized response.
+pub fn get_capabilities(
+    context: &RequestContext,
+    catalog: &Catalog,
+    metadata: &ServiceMetadata,
+    max_bytes: usize,
+) -> Result<CapabilitiesResponse, WmsError> {
+    if context.service != Service::Wms || !context.operation.eq_ignore_ascii_case("GetCapabilities")
+    {
+        return Err(WmsError::InvalidOperation);
+    }
+    let version = negotiate_version(context.version);
+    if let Some(sequence) = context.parameters.first("UPDATESEQUENCE") {
+        let requested = sequence
+            .parse::<u64>()
+            .map_err(|_| WmsError::InvalidUpdateSequence)?;
+        if requested == metadata.update_sequence {
+            return Err(WmsError::CurrentUpdateSequence);
+        }
+        if requested > metadata.update_sequence {
+            return Err(WmsError::InvalidUpdateSequence);
+        }
+    }
+    let body = capabilities_xml(version, catalog, metadata);
+    if body.len() > max_bytes {
+        return Err(WmsError::OutputLimit);
+    }
+    Ok(CapabilitiesResponse {
+        version,
+        content_type: if version == V111 {
+            "application/vnd.ogc.wms_xml"
+        } else {
+            "text/xml"
+        },
+        body: body.into_bytes(),
+    })
+}
+
+fn negotiate_version(requested: Option<Version>) -> Version {
+    match requested {
+        None => V130,
+        Some(version) if version >= V130 => V130,
+        Some(version) if version >= V111 => V111,
+        Some(_) => V111,
+    }
+}
+
+fn capabilities_xml(version: Version, catalog: &Catalog, metadata: &ServiceMetadata) -> String {
+    let (root, root_attributes, crs_element) = if version == V111 {
+        (
+            "WMT_MS_Capabilities",
+            format!(
+                "version=\"{version}\" updateSequence=\"{}\" xmlns:xlink=\"http://www.w3.org/1999/xlink\"",
+                metadata.update_sequence
+            ),
+            "SRS",
+        )
+    } else {
+        (
+            "WMS_Capabilities",
+            format!(
+                "version=\"{version}\" updateSequence=\"{}\" xmlns=\"http://www.opengis.net/wms\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"http://www.opengis.net/wms http://schemas.opengis.net/wms/1.3.0/capabilities_1_3_0.xsd\"",
+                metadata.update_sequence
+            ),
+            "CRS",
+        )
+    };
+    let online = escape_xml(&metadata.online_resource);
+    let operation_online = escape_xml(&wms_operation_resource(&metadata.online_resource));
+    let capabilities_format = if version == V111 {
+        "application/vnd.ogc.wms_xml"
+    } else {
+        "text/xml"
+    };
+    let mut xml = format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><{root} {root_attributes}><Service><Name>WMS</Name><Title>{}</Title><Abstract>{}</Abstract>",
+        escape_xml(&metadata.title),
+        escape_xml(&metadata.abstract_text),
+    );
+    if !metadata.keywords.is_empty() {
+        xml.push_str("<KeywordList>");
+        for keyword in &metadata.keywords {
+            xml.push_str("<Keyword>");
+            xml.push_str(&escape_xml(keyword));
+            xml.push_str("</Keyword>");
+        }
+        xml.push_str("</KeywordList>");
+    }
+    xml.push_str("<OnlineResource xlink:type=\"simple\" xlink:href=\"");
+    xml.push_str(&online);
+    xml.push_str("\"/>");
+    if let Some(contact) = &metadata.contact {
+        append_service_contact(&mut xml, contact);
+    }
+    xml.push_str("<Fees>NONE</Fees><AccessConstraints>NONE</AccessConstraints></Service><Capability><Request>");
+    append_operations(&mut xml, version, capabilities_format, &operation_online);
+    xml.push_str("</Request><Exception><Format>");
+    xml.push_str(if version == V111 {
+        "application/vnd.ogc.se_xml"
+    } else {
+        "XML"
+    });
+    if version == V111 {
+        xml.push_str("</Format><Format>application/vnd.ogc.se_inimage</Format><Format>application/vnd.ogc.se_blank</Format><Format>application/json");
+    } else {
+        xml.push_str("</Format><Format>INIMAGE</Format><Format>BLANK</Format><Format>JSON");
+    }
+    xml.push_str("</Format></Exception><Layer><Title>");
+    xml.push_str(&escape_xml(&metadata.title));
+    xml.push_str("</Title><Abstract>");
+    xml.push_str(&escape_xml(&metadata.abstract_text));
+    xml.push_str("</Abstract>");
+    append_supported_crs(&mut xml, crs_element);
+    for (published_name, layer) in &catalog.layers {
+        xml.push_str(if layer.queryable {
+            "<Layer queryable=\"1\"><Name>"
+        } else {
+            "<Layer queryable=\"0\"><Name>"
+        });
+        xml.push_str(&escape_xml(published_name));
+        xml.push_str("</Name><Title>");
+        xml.push_str(&escape_xml(&layer.name));
+        xml.push_str("</Title>");
+        if let Some(resource) = catalog.resources.get(&layer.resource)
+            && let Some(crs) = &resource.native_crs
+        {
+            xml.push('<');
+            xml.push_str(crs_element);
+            xml.push('>');
+            xml.push_str(&escape_xml(crs));
+            xml.push_str("</");
+            xml.push_str(crs_element);
+            xml.push('>');
+        }
+        if let Some(style_name) = &layer.default_style {
+            xml.push_str("<Style><Name>");
+            xml.push_str(&escape_xml(style_name));
+            xml.push_str("</Name></Style>");
+        }
+        xml.push_str("</Layer>");
+    }
+    xml.push_str("</Layer></Capability></");
+    xml.push_str(root);
+    xml.push('>');
+    xml
+}
+
+fn append_supported_crs(xml: &mut String, element: &str) {
+    for crs in ["EPSG:4326", "EPSG:3857", "EPSG:5179", "EPSG:5186"] {
+        xml.push('<');
+        xml.push_str(element);
+        xml.push('>');
+        xml.push_str(crs);
+        xml.push_str("</");
+        xml.push_str(element);
+        xml.push('>');
+    }
+}
+
+fn append_service_contact(xml: &mut String, contact: &ServiceContact) {
+    xml.push_str("<ContactInformation><ContactPersonPrimary><ContactPerson>");
+    xml.push_str(&escape_xml(&contact.person));
+    xml.push_str("</ContactPerson><ContactOrganization>");
+    xml.push_str(&escape_xml(&contact.organization));
+    xml.push_str("</ContactOrganization></ContactPersonPrimary><ContactPosition>");
+    xml.push_str(&escape_xml(&contact.position));
+    xml.push_str("</ContactPosition><ContactAddress><AddressType>postal</AddressType><Address>");
+    xml.push_str(&escape_xml(&contact.address));
+    xml.push_str("</Address><City>");
+    xml.push_str(&escape_xml(&contact.city));
+    xml.push_str("</City><StateOrProvince>");
+    xml.push_str(&escape_xml(&contact.administrative_area));
+    xml.push_str("</StateOrProvince><PostCode>");
+    xml.push_str(&escape_xml(&contact.postal_code));
+    xml.push_str("</PostCode><Country>");
+    xml.push_str(&escape_xml(&contact.country));
+    xml.push_str("</Country></ContactAddress><ContactVoiceTelephone>");
+    xml.push_str(&escape_xml(&contact.voice));
+    xml.push_str("</ContactVoiceTelephone><ContactFacsimileTelephone>");
+    xml.push_str(&escape_xml(&contact.facsimile));
+    xml.push_str("</ContactFacsimileTelephone><ContactElectronicMailAddress>");
+    xml.push_str(&escape_xml(&contact.email));
+    xml.push_str("</ContactElectronicMailAddress></ContactInformation>");
+}
+
+fn wms_operation_resource(base: &str) -> String {
+    let separator = if base.contains('?') {
+        if base.ends_with(['?', '&']) { "" } else { "&" }
+    } else {
+        "?"
+    };
+    format!("{base}{separator}SERVICE=WMS&")
+}
+
+fn append_operations(xml: &mut String, version: Version, capabilities_format: &str, online: &str) {
+    append_operation(xml, "GetCapabilities", &[capabilities_format], online, true);
+    append_operation(xml, "GetMap", &["image/png", "image/jpeg"], online, false);
+    append_operation(
+        xml,
+        "GetFeatureInfo",
+        &[
+            "text/plain",
+            "text/html",
+            "application/json",
+            "application/vnd.ogc.gml",
+        ],
+        online,
+        false,
+    );
+    if version == V111 {
+        append_operation(
+            xml,
+            "DescribeLayer",
+            &["application/vnd.ogc.wms_xml"],
+            online,
+            false,
+        );
+    }
+    if version == V111 {
+        append_operation(
+            xml,
+            "GetLegendGraphic",
+            &["image/png", "image/jpeg"],
+            online,
+            false,
+        );
+    }
+}
+
+fn append_operation(
+    xml: &mut String,
+    name: &str,
+    formats: &[&str],
+    online: &str,
+    allow_post: bool,
+) {
+    xml.push('<');
+    xml.push_str(name);
+    xml.push('>');
+    for format in formats {
+        xml.push_str("<Format>");
+        xml.push_str(format);
+        xml.push_str("</Format>");
+    }
+    xml.push_str("<DCPType><HTTP><Get><OnlineResource xlink:type=\"simple\" xlink:href=\"");
+    xml.push_str(online);
+    xml.push_str("\"/></Get>");
+    if allow_post {
+        xml.push_str("<Post><OnlineResource xlink:type=\"simple\" xlink:href=\"");
+        xml.push_str(online);
+        xml.push_str("\"/></Post>");
+    }
+    xml.push_str("</HTTP></DCPType></");
+    xml.push_str(name);
+    xml.push('>');
+}
+
+fn escape_xml(value: &str) -> String {
+    value
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\'', "&apos;")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use async_trait::async_trait;
+    use catalog::{Layer, Resource, Style as CatalogStyle};
+    use datastore_api::{
+        AttributeDescriptor, Capabilities, Capability, DataType, FeatureStream, StoreError,
+        Transaction, TransactionMode,
+    };
+    use futures_util::stream;
+    use geometry::{Coordinate, Geometry};
+    use std::collections::BTreeMap;
+
+    #[test]
+    fn component_identifier_is_stable() {
+        assert_eq!(COMPONENT, "wms");
+    }
+
+    struct MockVectorStore {
+        schema: FeatureType,
+        feature: Feature,
+    }
+
+    struct FeatureInfoRasterStore;
+
+    #[async_trait]
+    impl RasterStore for FeatureInfoRasterStore {
+        fn capabilities(&self) -> Capabilities {
+            Capabilities::new([Capability::RasterFeatureInfo])
+        }
+
+        async fn coverage_types(
+            &self,
+            _context: &QueryContext,
+        ) -> Result<Vec<CoverageSchema>, StoreError> {
+            Ok(Vec::new())
+        }
+
+        async fn coverage_schema(
+            &self,
+            _context: &QueryContext,
+            _name: &str,
+        ) -> Result<CoverageSchema, StoreError> {
+            Err(StoreError::TypeNotFound)
+        }
+
+        async fn query_raster(
+            &self,
+            _context: &QueryContext,
+            _query: RasterQuery,
+        ) -> Result<datastore_api::RasterStream, StoreError> {
+            Err(StoreError::UnsupportedCapability(Capability::RasterWindow))
+        }
+
+        async fn query_feature_info(
+            &self,
+            _context: &QueryContext,
+            query: RasterFeatureInfoQuery,
+        ) -> Result<Vec<u8>, StoreError> {
+            assert_eq!(query.coverage_name, "remote:coverage");
+            assert_eq!(query.pixel_x, 5);
+            assert_eq!(query.format, RasterFeatureInfoFormat::Json);
+            Ok(br#"{"type":"FeatureCollection","features":[]}"#.to_vec())
+        }
+
+        async fn query_feature_info_batch(
+            &self,
+            _context: &QueryContext,
+            queries: Vec<RasterFeatureInfoQuery>,
+        ) -> Result<Vec<u8>, StoreError> {
+            let names = queries
+                .iter()
+                .map(|query| query.coverage_name.as_str())
+                .collect::<Vec<_>>();
+            if !matches!(
+                names.as_slice(),
+                ["remote:coverage"] | ["remote:first", "remote:second"]
+            ) || queries
+                .iter()
+                .any(|query| query.pixel_x != 5 || query.format != RasterFeatureInfoFormat::Json)
+            {
+                return Err(StoreError::InvalidQuery);
+            }
+            Ok(br#"{"type":"FeatureCollection","features":[]}"#.to_vec())
+        }
+    }
+
+    #[async_trait]
+    impl VectorStore for MockVectorStore {
+        fn capabilities(&self) -> Capabilities {
+            Capabilities::new([Capability::Streaming, Capability::Bbox, Capability::Paging])
+        }
+
+        async fn feature_types(
+            &self,
+            _context: &QueryContext,
+        ) -> Result<Vec<FeatureType>, StoreError> {
+            Ok(vec![self.schema.clone()])
+        }
+
+        async fn schema(
+            &self,
+            _context: &QueryContext,
+            name: &str,
+        ) -> Result<FeatureType, StoreError> {
+            (name == self.schema.name)
+                .then(|| self.schema.clone())
+                .ok_or(StoreError::TypeNotFound)
+        }
+
+        async fn query(
+            &self,
+            _context: &QueryContext,
+            _query: Query,
+        ) -> Result<FeatureStream, StoreError> {
+            Ok(Box::pin(stream::iter([Ok(self.feature.clone())])))
+        }
+
+        async fn begin(
+            &self,
+            _context: &QueryContext,
+            _mode: TransactionMode,
+        ) -> Result<Box<dyn Transaction>, StoreError> {
+            Err(StoreError::TransactionFailed)
+        }
+    }
+
+    fn context(query: &[u8]) -> RequestContext {
+        RequestContext::from_query("request".into(), query).unwrap()
+    }
+
+    fn catalog() -> Catalog {
+        let mut catalog = Catalog::default();
+        catalog.resources.insert(
+            "roads-resource".into(),
+            Resource {
+                name: "roads-resource".into(),
+                store: "store".into(),
+                native_crs: Some("EPSG:4326".into()),
+                kind: catalog::ResourceKind::Feature,
+                native_name: None,
+            },
+        );
+        catalog.styles.insert(
+            "default".into(),
+            CatalogStyle {
+                name: "default".into(),
+                source: "style.sld".into(),
+            },
+        );
+        catalog.layers.insert(
+            "roads".into(),
+            Layer {
+                name: "roads & routes".into(),
+                resource: "roads-resource".into(),
+                default_style: Some("default".into()),
+                queryable: true,
+            },
+        );
+        catalog
+    }
+
+    fn metadata() -> ServiceMetadata {
+        ServiceMetadata {
+            title: "Maps <core>".into(),
+            abstract_text: "safe & bounded".into(),
+            keywords: vec!["maps & data".into()],
+            contact: Some(ServiceContact {
+                person: "Map <Operator>".into(),
+                organization: "OSGeo & Friends".into(),
+                position: "Maintainer".into(),
+                address: "1 Map Way".into(),
+                city: "Example".into(),
+                administrative_area: "State".into(),
+                postal_code: "00000".into(),
+                country: "Earth".into(),
+                voice: "+0".into(),
+                facsimile: "+1".into(),
+                email: "maps@example.invalid".into(),
+            }),
+            online_resource: "https://example.invalid/wms?a=1&b=2".into(),
+            update_sequence: 7,
+        }
+    }
+
+    fn map_limits() -> GetMapLimits {
+        GetMapLimits {
+            max_width: 4096,
+            max_height: 4096,
+            max_pixels: 16_777_216,
+            max_layers: 16,
+            max_dpi: 600,
+        }
+    }
+
+    fn execution_limits() -> MapExecutionLimits {
+        MapExecutionLimits {
+            max_features_per_layer: 100,
+            render: render::RenderLimits {
+                max_pixels: 65_536,
+                max_commands: 1000,
+            },
+            raster: render::RasterLimits {
+                max_pixel_operations: 1_000_000,
+                max_symbol_size: 64,
+                max_labels: 100,
+            },
+            simplify: render::SimplifyLimits {
+                max_coordinates: 10_000,
+                max_operations: 100_000,
+            },
+            max_output_bytes: 64 * 1024,
+            jpeg_quality: 90,
+        }
+    }
+
+    fn legend_limits() -> LegendLimits {
+        LegendLimits {
+            max_width: 256,
+            max_height: 256,
+            max_pixels: 65_536,
+            max_commands: 100,
+            max_output_bytes: 64 * 1024,
+            raster: execution_limits().raster,
+            jpeg_quality: 90,
+        }
+    }
+
+    fn layer_input() -> LayerRenderInput {
+        let schema = FeatureType {
+            name: "roads".into(),
+            attributes: vec![
+                AttributeDescriptor {
+                    name: "geom".into(),
+                    data_type: DataType::Geometry,
+                    nullable: false,
+                    write_mode: datastore_api::AttributeWriteMode::Required,
+                },
+                AttributeDescriptor {
+                    name: "name".into(),
+                    data_type: DataType::String,
+                    nullable: true,
+                    write_mode: datastore_api::AttributeWriteMode::Required,
+                },
+            ],
+            geometry_attribute: Some("geom".into()),
+            crs: Some(CrsId::Epsg(4326)),
+        };
+        let feature = Feature {
+            id: "roads.1".into(),
+            values: BTreeMap::from([
+                (
+                    "geom".into(),
+                    Value::Geometry(Geometry::Point(Some(Coordinate::xy(5.0, 5.0)))),
+                ),
+                ("name".into(), Value::String("Main & First".into())),
+            ]),
+        };
+        let style = style::Style {
+            name: Some("default".into()),
+            rules: vec![style::Rule {
+                name: None,
+                min_scale: None,
+                max_scale: None,
+                filter: None,
+                symbolizers: vec![style::Symbolizer {
+                    kind: style::SymbolizerKind::Point,
+                    parameters: vec![
+                        style::StyleParameter::FillColor(style::Color {
+                            red: 255,
+                            green: 0,
+                            blue: 0,
+                        }),
+                        style::StyleParameter::Size(3.0),
+                    ],
+                }],
+            }],
+        };
+        LayerRenderInput {
+            layer_name: "roads".into(),
+            style_name: "default".into(),
+            schema,
+            features: vec![feature],
+            style,
+            source_crs: CrsId::Epsg(4326),
+        }
+    }
+
+    #[test]
+    fn negotiates_versions_and_serializes_catalog_without_xml_injection() {
+        let response = get_capabilities(
+            &context(b"SERVICE=WMS&REQUEST=GetCapabilities"),
+            &catalog(),
+            &metadata(),
+            64 * 1024,
+        )
+        .unwrap();
+        assert_eq!(response.version, V130);
+        assert_eq!(response.content_type, "text/xml");
+        let xml = String::from_utf8(response.body).unwrap();
+        assert!(xml.contains("<WMS_Capabilities version=\"1.3.0\""));
+        assert!(xml.contains("updateSequence=\"7\""));
+        assert!(xml.contains("xsi:schemaLocation=\"http://www.opengis.net/wms http://schemas.opengis.net/wms/1.3.0/capabilities_1_3_0.xsd\""));
+        assert!(xml.contains("<GetFeatureInfo><Format>text/plain</Format>"));
+        assert!(xml.contains(
+            "<Exception><Format>XML</Format><Format>INIMAGE</Format><Format>BLANK</Format><Format>JSON</Format></Exception>"
+        ));
+        assert!(xml.contains("<KeywordList><Keyword>maps &amp; data</Keyword></KeywordList>"));
+        assert!(xml.contains("<ContactPerson>Map &lt;Operator&gt;</ContactPerson>"));
+        assert!(xml.contains("<ContactOrganization>OSGeo &amp; Friends</ContactOrganization>"));
+        assert!(xml.contains("<Fees>NONE</Fees><AccessConstraints>NONE</AccessConstraints>"));
+        assert!(xml.contains("<GetCapabilities><Format>text/xml</Format><DCPType><HTTP><Get>"));
+        assert!(xml.contains("</Get><Post><OnlineResource"));
+        assert_eq!(
+            wms_operation_resource("https://example.invalid/ows"),
+            "https://example.invalid/ows?SERVICE=WMS&"
+        );
+        assert!(xml.contains(
+            "<Layer><Title>Maps &lt;core&gt;</Title><Abstract>safe &amp; bounded</Abstract>"
+        ));
+        assert!(xml.contains("a=1&amp;b=2&amp;SERVICE=WMS&amp;"));
+        assert!(xml.contains("<Name>roads</Name><Title>roads &amp; routes</Title>"));
+        assert!(xml.contains("<Layer queryable=\"1\">"));
+        assert!(xml.contains("<CRS>EPSG:4326</CRS>"));
+        assert!(xml.contains("<CRS>EPSG:3857</CRS>"));
+        assert!(xml.contains("<CRS>EPSG:5179</CRS>"));
+        assert!(xml.contains("<CRS>EPSG:5186</CRS>"));
+        assert!(!xml.contains("<GetLegendGraphic>"));
+        assert!(xml.contains("roads &amp; routes"));
+        assert!(!xml.contains("Maps <core>"));
+
+        let response = get_capabilities(
+            &context(b"SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.2.0"),
+            &catalog(),
+            &metadata(),
+            64 * 1024,
+        )
+        .unwrap();
+        assert_eq!(response.version, V111);
+        assert_eq!(response.content_type, "application/vnd.ogc.wms_xml");
+        let xml = String::from_utf8(response.body).unwrap();
+        assert!(xml.contains("<SRS>EPSG:4326</SRS>"));
+        assert!(xml.contains("<SRS>EPSG:3857</SRS>"));
+        assert!(xml.contains("<Exception><Format>application/vnd.ogc.se_xml</Format><Format>application/vnd.ogc.se_inimage</Format><Format>application/vnd.ogc.se_blank</Format><Format>application/json</Format></Exception>"));
+        assert!(xml.contains("<GetLegendGraphic>"));
+    }
+
+    #[test]
+    fn capabilities_matches_reference_structural_contract() {
+        let reference = include_str!(
+            "../../../../tests/fixtures/reference/wms-130-capabilities/body.normalized"
+        );
+        let response = get_capabilities(
+            &context(b"SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0"),
+            &catalog(),
+            &metadata(),
+            64 * 1024,
+        )
+        .unwrap();
+        let actual = String::from_utf8(response.body).unwrap();
+        for marker in [
+            "<WMS_Capabilities",
+            "xmlns=\"http://www.opengis.net/wms\"",
+            "xmlns:xlink=\"http://www.w3.org/1999/xlink\"",
+            "xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"",
+            "xsi:schemaLocation=",
+            "<KeywordList>",
+            "<ContactInformation>",
+            "<Fees>",
+            "<AccessConstraints>",
+            "<GetCapabilities>",
+            "<GetMap>",
+            "<GetFeatureInfo>",
+            "<Exception>",
+            "<Format>JSON</Format>",
+            "<Layer queryable=\"1\">",
+        ] {
+            assert!(reference.contains(marker), "reference lacks {marker}");
+            assert!(actual.contains(marker), "implementation lacks {marker}");
+        }
+    }
+
+    #[test]
+    fn blank_exception_image_is_opaque_bounded_and_uses_background() {
+        let request = context(b"SERVICE=WMS&REQUEST=GetMap&WIDTH=2&HEIGHT=1&FORMAT=image/png&TRANSPARENT=TRUE&BGCOLOR=0x123456");
+        let response = blank_exception_image(&request, map_limits(), 4096).unwrap();
+        assert_eq!(response.content_type, "image/png");
+        let decoder = png::Decoder::new(response.body.as_slice());
+        let mut reader = decoder.read_info().unwrap();
+        let mut pixels = vec![0; reader.output_buffer_size()];
+        let info = reader.next_frame(&mut pixels).unwrap();
+        assert_eq!((info.width, info.height), (2, 1));
+        assert_eq!(
+            &pixels[..info.buffer_size()],
+            &[0x12, 0x34, 0x56, 255, 0x12, 0x34, 0x56, 255]
+        );
+
+        let oversized = context(b"SERVICE=WMS&REQUEST=GetMap&WIDTH=5000&HEIGHT=1&FORMAT=image/png");
+        assert_eq!(
+            blank_exception_image(&oversized, map_limits(), 4096),
+            Err(WmsError::ImageLimit)
+        );
+    }
+
+    #[test]
+    fn inimage_exception_is_bounded_deterministic_and_contains_visible_ink() {
+        let request = context(
+            b"SERVICE=WMS&REQUEST=GetMap&WIDTH=256&HEIGHT=40&FORMAT=image/png&BGCOLOR=0xFFFFFF",
+        );
+        let exception = OgcException {
+            code: "LayerNotDefined",
+            locator: Some("LAYERS".to_owned()),
+            message: "layer is not defined".to_owned(),
+        };
+        let response =
+            inimage_exception_image(&request, &exception, map_limits(), 64 * 1024).unwrap();
+        assert_eq!(response.content_type, "image/png");
+        let repeated =
+            inimage_exception_image(&request, &exception, map_limits(), 64 * 1024).unwrap();
+        assert_eq!(response.body, repeated.body);
+        let decoder = png::Decoder::new(response.body.as_slice());
+        let mut reader = decoder.read_info().unwrap();
+        let mut pixels = vec![0; reader.output_buffer_size()];
+        let info = reader.next_frame(&mut pixels).unwrap();
+        assert_eq!((info.width, info.height), (256, 40));
+        let pixels = &pixels[..info.buffer_size()];
+        assert!(pixels.chunks_exact(4).any(|pixel| pixel == [0, 0, 0, 255]));
+        assert!(
+            pixels
+                .chunks_exact(4)
+                .any(|pixel| pixel == [255, 255, 255, 255])
+        );
+        assert!(pixels.chunks_exact(4).all(|pixel| pixel[3] == 255));
+
+        assert!(matches!(
+            inimage_exception_image(&request, &exception, map_limits(), 8),
+            Err(WmsError::RasterFailure(render::RenderError::OutputLimit))
+        ));
+        let oversized = context(b"SERVICE=WMS&REQUEST=GetMap&WIDTH=5000&HEIGHT=1&FORMAT=image/png");
+        assert_eq!(
+            inimage_exception_image(&oversized, &exception, map_limits(), 64 * 1024),
+            Err(WmsError::ImageLimit)
+        );
+    }
+
+    #[test]
+    fn describes_layers_and_renders_bounded_legends() {
+        let described = describe_layer(
+            &context(b"SERVICE=WMS&REQUEST=DescribeLayer&VERSION=1.1.1&LAYERS=roads"),
+            &catalog(),
+            "https://example.invalid/wfs?a=1&b=2",
+            4096,
+        )
+        .unwrap();
+        assert_eq!(described.content_type, "application/vnd.ogc.wms_xml");
+        let xml = String::from_utf8(described.body).unwrap();
+        assert!(xml.contains("LayerDescription name=\"roads\""));
+        assert!(xml.contains("owsType=\"WFS\""));
+        assert!(xml.contains("a=1&amp;b=2"));
+
+        let legend_context = context(b"SERVICE=WMS&REQUEST=GetLegendGraphic&VERSION=1.1.1&LAYER=roads&FORMAT=image/png&WIDTH=32&HEIGHT=24&SCALE=1000");
+        let plan = plan_legend(&legend_context, &catalog(), legend_limits()).unwrap();
+        assert_eq!(
+            (plan.width, plan.height, plan.style.as_str()),
+            (32, 24, "default")
+        );
+        let mut style = layer_input().style;
+        style.rules[0].name = Some("main".into());
+        let png = execute_legend(&plan, &style, legend_limits()).unwrap();
+        assert_eq!(png.content_type, "image/png");
+        assert_eq!(&png.body[..8], b"\x89PNG\r\n\x1a\n");
+
+        let raster_style = style::Style {
+            name: Some("raster".into()),
+            rules: vec![style::Rule {
+                symbolizers: vec![style::Symbolizer {
+                    kind: style::SymbolizerKind::Raster,
+                    parameters: vec![
+                        style::StyleParameter::ColorMapEntry(style::RasterColorMapEntry {
+                            quantity: 0.0,
+                            color: style::Color {
+                                red: 0,
+                                green: 0,
+                                blue: 255,
+                            },
+                            opacity: 1.0,
+                            label: None,
+                        }),
+                        style::StyleParameter::ColorMapEntry(style::RasterColorMapEntry {
+                            quantity: 1.0,
+                            color: style::Color {
+                                red: 255,
+                                green: 0,
+                                blue: 0,
+                            },
+                            opacity: 1.0,
+                            label: None,
+                        }),
+                    ],
+                }],
+                ..style::Rule::default()
+            }],
+        };
+        let raster_legend = execute_legend(&plan, &raster_style, legend_limits()).unwrap();
+        assert_eq!(raster_legend.content_type, "image/png");
+        assert_eq!(&raster_legend.body[..8], b"\x89PNG\r\n\x1a\n");
+        let decoder = png::Decoder::new(raster_legend.body.as_slice());
+        let reader = decoder.read_info().unwrap();
+        assert_eq!(reader.info().width, 34);
+        assert_eq!(reader.info().height, 74);
+        assert_eq!(
+            execute_legend(
+                &plan,
+                &raster_style,
+                LegendLimits {
+                    max_height: 24,
+                    ..legend_limits()
+                }
+            ),
+            Err(WmsError::ImageLimit)
+        );
+
+        let rule_context = context(b"SERVICE=WMS&REQUEST=GetLegendGraphic&VERSION=1.1.1&LAYER=roads&FORMAT=image/jpeg&RULE=main");
+        let jpeg_plan = plan_legend(&rule_context, &catalog(), legend_limits()).unwrap();
+        let jpeg = execute_legend(&jpeg_plan, &style, legend_limits()).unwrap();
+        assert_eq!(jpeg.content_type, "image/jpeg");
+        assert_eq!(&jpeg.body[..2], &[0xff, 0xd8]);
+
+        let unknown_rule = LegendPlan {
+            rule: Some("missing".into()),
+            ..plan
+        };
+        assert_eq!(
+            execute_legend(&unknown_rule, &style, legend_limits()),
+            Err(WmsError::InvalidParameter("RULE"))
+        );
+        assert!(matches!(
+            describe_layer(
+                &context(b"SERVICE=WMS&REQUEST=DescribeLayer&LAYERS=missing"),
+                &catalog(),
+                "https://example.invalid/wfs",
+                4096,
+            ),
+            Err(WmsError::LayerNotDefined(_))
+        ));
+    }
+
+    #[test]
+    fn raster_icon_matches_geoserver_gradient_checker_contract() {
+        let plan = LegendPlan {
+            layer: "demo:raster".into(),
+            style: "raster".into(),
+            format: MapFormat::Png,
+            width: 32,
+            height: 24,
+            scale: 1.0,
+            rule: None,
+        };
+        let raster_style = style::Style {
+            name: Some("raster".into()),
+            rules: vec![style::Rule {
+                symbolizers: vec![style::Symbolizer {
+                    kind: style::SymbolizerKind::Raster,
+                    parameters: Vec::new(),
+                }],
+                ..style::Rule::default()
+            }],
+        };
+        let response = execute_legend(&plan, &raster_style, legend_limits()).unwrap();
+        let decoder = png::Decoder::new(response.body.as_slice());
+        let mut reader = decoder.read_info().unwrap();
+        let mut pixels = vec![0; reader.output_buffer_size()];
+        let output = reader.next_frame(&mut pixels).unwrap();
+        let pixels = &pixels[..output.buffer_size()];
+        assert_eq!(&pixels[0..4], &[0, 0, 255, 255]);
+        let pixel = |x: usize, y: usize| &pixels[(y * 32 + x) * 4..(y * 32 + x + 1) * 4];
+        assert_eq!(pixel(1, 1), &[160, 190, 235, 255]);
+        assert_eq!(pixel(2, 1), &[92, 112, 191, 255]);
+        assert_eq!(pixel(31, 23), &[0, 0, 255, 255]);
+    }
+
+    #[test]
+    fn enforces_update_sequence_operation_and_output_limits() {
+        assert_eq!(
+            get_capabilities(
+                &context(b"SERVICE=WMS&REQUEST=GetCapabilities&UPDATESEQUENCE=7"),
+                &catalog(),
+                &metadata(),
+                64 * 1024
+            ),
+            Err(WmsError::CurrentUpdateSequence)
+        );
+        assert_eq!(
+            get_capabilities(
+                &context(b"SERVICE=WMS&REQUEST=GetCapabilities&UPDATESEQUENCE=8"),
+                &catalog(),
+                &metadata(),
+                64 * 1024
+            ),
+            Err(WmsError::InvalidUpdateSequence)
+        );
+        assert_eq!(
+            get_capabilities(
+                &context(b"SERVICE=WMS&REQUEST=GetMap"),
+                &catalog(),
+                &metadata(),
+                64 * 1024
+            ),
+            Err(WmsError::InvalidOperation)
+        );
+        assert_eq!(
+            get_capabilities(
+                &context(b"SERVICE=WMS&REQUEST=GetCapabilities"),
+                &catalog(),
+                &metadata(),
+                16
+            ),
+            Err(WmsError::OutputLimit)
+        );
+        assert_eq!(
+            WmsError::CurrentUpdateSequence.to_ogc_exception().code,
+            "CurrentUpdateSequence"
+        );
+        let invalid_size = WmsError::InvalidParameter("WIDTH").to_ogc_exception();
+        assert_eq!(invalid_size.code, "MissingOrInvalidParameter");
+        assert_eq!(invalid_size.locator, None);
+        let image_limit = WmsError::ImageLimit.to_ogc_exception();
+        assert_eq!(image_limit.code, "MaxMemoryExceeded");
+        assert_eq!(image_limit.locator, None);
+    }
+
+    #[test]
+    fn plans_get_map_with_version_axis_style_and_image_semantics() {
+        let plan = plan_get_map(
+            &context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=roads&STYLES=&CRS=EPSG:4326&BBOX=37,126,38,127&WIDTH=256&HEIGHT=128&FORMAT=image/png&TRANSPARENT=TRUE&BGCOLOR=0x1122AA&DPI=180"),
+            &catalog(), map_limits(),
+        ).unwrap();
+        assert_eq!(
+            plan.layers,
+            vec![MapLayer {
+                name: "roads".into(),
+                style: "default".into()
+            }]
+        );
+        assert_eq!(plan.bbox, Envelope::new(126.0, 37.0, 127.0, 38.0));
+        assert_eq!(plan.crs, CrsId::Epsg(4326));
+        assert_eq!(plan.format, MapFormat::Png);
+        assert!(plan.transparent);
+        assert_eq!(plan.background, [0x11, 0x22, 0xaa]);
+        assert_eq!(plan.dpi, 180);
+
+        let plan = plan_get_map(
+            &context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=roads&STYLES=default&SRS=EPSG:4326&BBOX=126,37,127,38&WIDTH=1&HEIGHT=1&FORMAT=image/jpeg"),
+            &catalog(), map_limits(),
+        ).unwrap();
+        assert_eq!(plan.bbox, Envelope::new(126.0, 37.0, 127.0, 38.0));
+        assert!(!plan.transparent);
+        assert_eq!(plan.dpi, 90);
+    }
+
+    #[test]
+    fn rejects_get_map_catalog_parameter_and_resource_limit_errors() {
+        let prefix = "SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0";
+        let request = |suffix: &str| context(format!("{prefix}&{suffix}").as_bytes());
+        assert_eq!(
+            plan_get_map(
+                &request(
+                    "LAYERS=roads&CRS=EPSG:4326&BBOX=0,0,1,1&WIDTH=1&HEIGHT=1&FORMAT=image/png"
+                ),
+                &catalog(),
+                map_limits()
+            ),
+            Err(WmsError::MissingParameter("STYLES"))
+        );
+        assert!(matches!(
+            plan_get_map(
+                &request(
+                    "LAYERS=missing&STYLES=&CRS=EPSG:4326&BBOX=0,0,1,1&WIDTH=1&HEIGHT=1&FORMAT=image/png"
+                ),
+                &catalog(),
+                map_limits()
+            ),
+            Err(WmsError::LayerNotDefined(_))
+        ));
+        assert!(matches!(
+            plan_get_map(
+                &request(
+                    "LAYERS=roads&STYLES=missing&CRS=EPSG:4326&BBOX=0,0,1,1&WIDTH=1&HEIGHT=1&FORMAT=image/png"
+                ),
+                &catalog(),
+                map_limits()
+            ),
+            Err(WmsError::StyleNotDefined(_))
+        ));
+        assert_eq!(
+            plan_get_map(
+                &request(
+                    "LAYERS=roads&STYLES=&CRS=EPSG:4326&BBOX=0,0,1,1&WIDTH=5000&HEIGHT=1&FORMAT=image/png"
+                ),
+                &catalog(),
+                map_limits()
+            ),
+            Err(WmsError::ImageLimit)
+        );
+        let jpeg = plan_get_map(
+            &request("LAYERS=roads&STYLES=&CRS=EPSG:4326&BBOX=0,0,1,1&WIDTH=1&HEIGHT=1&FORMAT=image/jpeg&TRANSPARENT=TRUE&BGCOLOR=000000"),
+            &catalog(), map_limits(),
+        ).unwrap();
+        assert!(jpeg.transparent);
+        assert_eq!(jpeg.background, [0, 0, 0]);
+        assert_eq!(
+            plan_get_map(
+                &request(
+                    "LAYERS=roads&STYLES=&CRS=EPSG:4326&BBOX=1,1,0,0&WIDTH=1&HEIGHT=1&FORMAT=image/png"
+                ),
+                &catalog(),
+                map_limits()
+            ),
+            Err(WmsError::InvalidParameter("BBOX"))
+        );
+    }
+
+    #[test]
+    fn executes_get_map_through_feature_style_render_and_image_encoders() {
+        let png_plan = plan_get_map(
+            &context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=roads&STYLES=&CRS=EPSG:4326&BBOX=0,0,10,10&WIDTH=32&HEIGHT=32&FORMAT=image/png&TRANSPARENT=TRUE"),
+            &catalog(), map_limits(),
+        ).unwrap();
+        let first = execute_get_map(&png_plan, &[layer_input()], execution_limits()).unwrap();
+        let second = execute_get_map(&png_plan, &[layer_input()], execution_limits()).unwrap();
+        assert_eq!(first, second);
+        assert_eq!(first.content_type, "image/png");
+        assert_eq!(&first.body[..8], b"\x89PNG\r\n\x1a\n");
+
+        let jpeg_plan = plan_get_map(
+            &context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=roads&STYLES=&CRS=EPSG:4326&BBOX=0,0,10,10&WIDTH=32&HEIGHT=32&FORMAT=image/jpeg&TRANSPARENT=TRUE&BGCOLOR=FFFFFF"),
+            &catalog(), map_limits(),
+        ).unwrap();
+        let jpeg = execute_get_map(&jpeg_plan, &[layer_input()], execution_limits()).unwrap();
+        assert_eq!(jpeg.content_type, "image/jpeg");
+        assert_eq!(&jpeg.body[..2], &[0xff, 0xd8]);
+        assert_eq!(&jpeg.body[jpeg.body.len() - 2..], &[0xff, 0xd9]);
+
+        assert_eq!(
+            execute_get_map(&png_plan, &[], execution_limits()),
+            Err(WmsError::InvalidLayerInput)
+        );
+    }
+
+    #[tokio::test]
+    #[allow(clippy::items_after_statements, clippy::too_many_lines)]
+    async fn executes_raster_get_map_with_typed_colormap_and_limits() {
+        use async_trait::async_trait;
+        use datastore_api::{
+            Capabilities, Capability, RasterBand, RasterStream, ResamplingMethod, StoreError,
+        };
+        use futures_util::stream;
+
+        let context = context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=roads&STYLES=&CRS=EPSG:4326&BBOX=0,0,1,2&WIDTH=2&HEIGHT=1&FORMAT=image/png&TRANSPARENT=TRUE");
+        let plan = plan_get_map(&context, &catalog(), map_limits()).unwrap();
+        let schema = CoverageSchema {
+            name: "coverage".into(),
+            crs: CrsId::Epsg(4326),
+            envelope: plan.bbox,
+            width: 2,
+            height: 1,
+            bands: vec![RasterBand {
+                name: "value".into(),
+                data_type: RasterDataType::UInt8,
+                no_data: None,
+            }],
+        };
+        let query = RasterQuery {
+            coverage_name: "coverage".into(),
+            envelope: plan.bbox,
+            crs: plan.crs,
+            width: 2,
+            height: 1,
+            bands: vec![0],
+            resampling: ResamplingMethod::Nearest,
+        };
+        let channel_schema = CoverageSchema {
+            bands: vec![
+                schema.bands[0].clone(),
+                schema.bands[0].clone(),
+                schema.bands[0].clone(),
+            ],
+            ..schema.clone()
+        };
+        let channel_query = RasterQuery {
+            bands: vec![0, 1, 2],
+            ..query.clone()
+        };
+        let channel_symbolizer = style::Symbolizer {
+            kind: style::SymbolizerKind::Raster,
+            parameters: vec![
+                style::StyleParameter::RasterChannel {
+                    channel: style::RasterChannel::Red,
+                    band: 3,
+                },
+                style::StyleParameter::RasterChannel {
+                    channel: style::RasterChannel::Green,
+                    band: 2,
+                },
+                style::StyleParameter::RasterChannel {
+                    channel: style::RasterChannel::Blue,
+                    band: 1,
+                },
+            ],
+        };
+        assert_eq!(
+            raster_symbolizer_model(&channel_symbolizer, &channel_schema, &channel_query)
+                .unwrap()
+                .0,
+            render::RasterColorModel::Rgb {
+                red: 2,
+                green: 1,
+                blue: 0,
+            }
+        );
+        let style = style::Style {
+            name: Some("default".into()),
+            rules: vec![style::Rule {
+                symbolizers: vec![style::Symbolizer {
+                    kind: style::SymbolizerKind::Raster,
+                    parameters: vec![
+                        style::StyleParameter::SymbolOpacity(0.5),
+                        style::StyleParameter::ColorMapEntry(style::RasterColorMapEntry {
+                            quantity: 0.0,
+                            color: style::Color {
+                                red: 0,
+                                green: 0,
+                                blue: 255,
+                            },
+                            opacity: 1.0,
+                            label: None,
+                        }),
+                        style::StyleParameter::ColorMapEntry(style::RasterColorMapEntry {
+                            quantity: 10.0,
+                            color: style::Color {
+                                red: 255,
+                                green: 0,
+                                blue: 0,
+                            },
+                            opacity: 1.0,
+                            label: None,
+                        }),
+                    ],
+                }],
+                ..style::Rule::default()
+            }],
+        };
+        let input = RasterRenderInput {
+            layer_name: "roads".into(),
+            style_name: "default".into(),
+            schema,
+            query,
+            chunks: vec![RasterChunk {
+                x: 0,
+                y: 0,
+                width: 2,
+                height: 1,
+                band: 0,
+                data_type: RasterDataType::UInt8,
+                data: vec![0, 10],
+            }],
+            style,
+        };
+        let png = execute_raster_get_map(&plan, &input, execution_limits()).unwrap();
+        assert_eq!(png.content_type, "image/png");
+        assert_eq!(&png.body[..8], b"\x89PNG\r\n\x1a\n");
+
+        #[derive(Clone)]
+        struct MockRasterStore {
+            schema: CoverageSchema,
+            chunks: Vec<RasterChunk>,
+        }
+        #[async_trait]
+        impl RasterStore for MockRasterStore {
+            fn capabilities(&self) -> Capabilities {
+                Capabilities::new([Capability::RasterWindow, Capability::BandSelection])
+            }
+
+            async fn coverage_types(
+                &self,
+                _context: &QueryContext,
+            ) -> Result<Vec<CoverageSchema>, StoreError> {
+                Ok(vec![self.schema.clone()])
+            }
+
+            async fn coverage_schema(
+                &self,
+                _context: &QueryContext,
+                name: &str,
+            ) -> Result<CoverageSchema, StoreError> {
+                (name == self.schema.name)
+                    .then(|| self.schema.clone())
+                    .ok_or(StoreError::TypeNotFound)
+            }
+
+            async fn query_raster(
+                &self,
+                _context: &QueryContext,
+                _query: RasterQuery,
+            ) -> Result<RasterStream, StoreError> {
+                Ok(Box::pin(stream::iter(
+                    self.chunks.clone().into_iter().map(Ok),
+                )))
+            }
+        }
+        let store = MockRasterStore {
+            schema: input.schema.clone(),
+            chunks: input.chunks.clone(),
+        };
+        let query_context = QueryContext::new("raster-map", 0).with_max_pixels(2);
+        let streamed = execute_raster_get_map_from_store(
+            &plan,
+            &store,
+            "coverage",
+            input.style.clone(),
+            &query_context,
+            execution_limits(),
+        )
+        .await
+        .unwrap();
+        assert_eq!(streamed.body, png.body);
+
+        let mut vector = layer_input();
+        vector.features[0].values.insert(
+            "geom".into(),
+            Value::Geometry(Geometry::Point(Some(Coordinate::xy(0.5, 0.5)))),
+        );
+        vector.style.rules[0].symbolizers[0].parameters = vec![
+            style::StyleParameter::FillColor(style::Color {
+                red: 0,
+                green: 255,
+                blue: 0,
+            }),
+            style::StyleParameter::Size(3.0),
+        ];
+        let mixed_plan = GetMapPlan {
+            layers: vec![plan.layers[0].clone(), plan.layers[0].clone()],
+            ..plan.clone()
+        };
+        let raster_then_vector = execute_mixed_get_map(
+            &mixed_plan,
+            &[
+                MixedLayerInput::Raster(&input),
+                MixedLayerInput::Vector(&vector),
+            ],
+            execution_limits(),
+        )
+        .unwrap();
+        let vector_then_raster = execute_mixed_get_map(
+            &mixed_plan,
+            &[
+                MixedLayerInput::Vector(&vector),
+                MixedLayerInput::Raster(&input),
+            ],
+            execution_limits(),
+        )
+        .unwrap();
+        assert_eq!(&raster_then_vector.body[..8], b"\x89PNG\r\n\x1a\n");
+        assert_ne!(raster_then_vector.body, vector_then_raster.body);
+        assert_eq!(
+            execute_mixed_get_map(
+                &mixed_plan,
+                &[MixedLayerInput::Raster(&input)],
+                execution_limits(),
+            ),
+            Err(WmsError::InvalidLayerInput)
+        );
+
+        let mut invalid = input;
+        invalid.query.width = 1;
+        assert_eq!(
+            execute_raster_get_map(&plan, &invalid, execution_limits()),
+            Err(WmsError::InvalidLayerInput)
+        );
+    }
+
+    #[test]
+    fn reprojects_native_raster_window_and_leaves_outside_pixels_sparse() {
+        let source = RasterQuery {
+            coverage_name: "coverage".into(),
+            envelope: Envelope::new(-130.0, -10.0, -60.0, 10.0),
+            crs: CrsId::Epsg(4326),
+            width: 8,
+            height: 1,
+            bands: vec![0],
+            resampling: ResamplingMethod::Nearest,
+        };
+        let output = RasterQuery {
+            coverage_name: "coverage".into(),
+            envelope: Envelope::new(
+                -20_037_508.342_789_244,
+                -1_118_889.974_857_959_4,
+                20_037_508.342_789_244,
+                1_118_889.974_857_959_4,
+            ),
+            crs: CrsId::Epsg(3857),
+            width: 8,
+            height: 1,
+            bands: vec![0],
+            resampling: ResamplingMethod::Nearest,
+        };
+        let chunks = reproject_raster_chunks(
+            &source,
+            &output,
+            &[RasterChunk {
+                x: 0,
+                y: 0,
+                width: 8,
+                height: 1,
+                band: 0,
+                data_type: RasterDataType::UInt8,
+                data: (0..8).collect(),
+            }],
+        )
+        .unwrap();
+        assert_eq!(chunks.len(), 1);
+        assert!(chunks[0].x > 0);
+        assert!(chunks[0].width < output.width);
+        assert_eq!(chunks[0].data.len(), chunks[0].width as usize);
+    }
+
+    #[tokio::test]
+    async fn executes_catalog_resolved_vector_get_map_from_store() {
+        let mut catalog = catalog();
+        catalog.styles.get_mut("default").unwrap().source =
+            "<StyledLayerDescriptor><Rule><PointSymbolizer><Graphic><Mark><WellKnownName>circle</WellKnownName><Fill><CssParameter name=\"fill\">#ff0000</CssParameter></Fill></Mark><Size>3</Size></Graphic></PointSymbolizer></Rule></StyledLayerDescriptor>".into();
+        let input = layer_input();
+        let store = MockVectorStore {
+            schema: FeatureType {
+                name: "roads-resource".into(),
+                ..input.schema
+            },
+            feature: input.features[0].clone(),
+        };
+        let request = context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=roads&STYLES=&CRS=EPSG:4326&BBOX=0,0,10,10&WIDTH=32&HEIGHT=32&FORMAT=image/png&TRANSPARENT=TRUE");
+        let plan = plan_get_map(&request, &catalog, map_limits()).unwrap();
+        let query_context = QueryContext::new("store-map", 100);
+        let response = execute_vector_get_map_from_store(
+            &plan,
+            &catalog,
+            &store,
+            &query_context,
+            execution_limits(),
+        )
+        .await
+        .unwrap();
+        assert_eq!(response.content_type, "image/png");
+        assert_eq!(&response.body[..8], b"\x89PNG\r\n\x1a\n");
+    }
+
+    #[tokio::test]
+    async fn routes_vector_layers_to_catalog_named_stores() {
+        let mut catalog = catalog();
+        catalog.styles.get_mut("default").unwrap().source =
+            "<StyledLayerDescriptor><Rule><PointSymbolizer><Graphic><Mark><WellKnownName>circle</WellKnownName><Fill><CssParameter name=\"fill\">#ff0000</CssParameter></Fill></Mark><Size>3</Size></Graphic></PointSymbolizer></Rule></StyledLayerDescriptor>".into();
+        catalog.resources.insert(
+            "lakes-resource".into(),
+            Resource {
+                name: "lakes-resource".into(),
+                store: "secondary".into(),
+                native_crs: Some("EPSG:4326".into()),
+                kind: catalog::ResourceKind::Feature,
+                native_name: None,
+            },
+        );
+        catalog.layers.insert(
+            "lakes".into(),
+            Layer {
+                name: "lakes".into(),
+                resource: "lakes-resource".into(),
+                default_style: Some("default".into()),
+                queryable: true,
+            },
+        );
+        let input = layer_input();
+        let stores: BTreeMap<String, std::sync::Arc<dyn VectorStore>> = BTreeMap::from([
+            (
+                "store".into(),
+                std::sync::Arc::new(MockVectorStore {
+                    schema: FeatureType {
+                        name: "roads-resource".into(),
+                        ..input.schema.clone()
+                    },
+                    feature: input.features[0].clone(),
+                }) as std::sync::Arc<dyn VectorStore>,
+            ),
+            (
+                "secondary".into(),
+                std::sync::Arc::new(MockVectorStore {
+                    schema: FeatureType {
+                        name: "lakes-resource".into(),
+                        ..input.schema
+                    },
+                    feature: input.features[0].clone(),
+                }) as std::sync::Arc<dyn VectorStore>,
+            ),
+        ]);
+        let request = context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=roads,lakes&STYLES=,&CRS=EPSG:4326&BBOX=0,0,10,10&WIDTH=32&HEIGHT=32&FORMAT=image/png&TRANSPARENT=TRUE");
+        let plan = plan_get_map(&request, &catalog, map_limits()).unwrap();
+        let query_context = QueryContext::new("multi-store-map", 100);
+        let response = execute_vector_get_map_from_stores(
+            &plan,
+            &catalog,
+            &stores,
+            &query_context,
+            execution_limits(),
+        )
+        .await
+        .unwrap();
+        assert_eq!(&response.body[..8], b"\x89PNG\r\n\x1a\n");
+        let missing = BTreeMap::from([("store".into(), stores["store"].clone())]);
+        assert_eq!(
+            execute_vector_get_map_from_stores(
+                &plan,
+                &catalog,
+                &missing,
+                &query_context,
+                execution_limits(),
+            )
+            .await,
+            Err(WmsError::InvalidLayerInput)
+        );
+    }
+
+    #[tokio::test]
+    #[allow(clippy::too_many_lines)]
+    async fn routes_and_composites_vector_and_raster_store_layers() {
+        #[derive(Clone)]
+        struct RegistryRasterStore {
+            schema: CoverageSchema,
+            chunk: RasterChunk,
+        }
+        #[async_trait]
+        impl RasterStore for RegistryRasterStore {
+            fn capabilities(&self) -> Capabilities {
+                Capabilities::new([Capability::RasterWindow, Capability::BandSelection])
+            }
+
+            async fn coverage_types(
+                &self,
+                _context: &QueryContext,
+            ) -> Result<Vec<CoverageSchema>, StoreError> {
+                Ok(vec![self.schema.clone()])
+            }
+
+            async fn coverage_schema(
+                &self,
+                _context: &QueryContext,
+                name: &str,
+            ) -> Result<CoverageSchema, StoreError> {
+                (name == self.schema.name)
+                    .then(|| self.schema.clone())
+                    .ok_or(StoreError::TypeNotFound)
+            }
+
+            async fn query_raster(
+                &self,
+                _context: &QueryContext,
+                _query: RasterQuery,
+            ) -> Result<datastore_api::RasterStream, StoreError> {
+                Ok(Box::pin(stream::iter([Ok(self.chunk.clone())])))
+            }
+        }
+
+        let mut catalog = catalog();
+        catalog.styles.get_mut("default").unwrap().source =
+            "<StyledLayerDescriptor><Rule><PointSymbolizer><Graphic><Mark><WellKnownName>circle</WellKnownName><Fill><CssParameter name=\"fill\">#00ff00</CssParameter></Fill></Mark><Size>1</Size></Graphic></PointSymbolizer></Rule></StyledLayerDescriptor>".into();
+        catalog.styles.insert(
+            "raster".into(),
+            CatalogStyle {
+                name: "raster".into(),
+                source: "<StyledLayerDescriptor><Rule><RasterSymbolizer><ColorMap><ColorMapEntry color=\"#0000ff\" quantity=\"0\"/><ColorMapEntry color=\"#ff0000\" quantity=\"255\"/></ColorMap></RasterSymbolizer></Rule></StyledLayerDescriptor>".into(),
+            },
+        );
+        catalog.resources.insert(
+            "coverage".into(),
+            Resource {
+                name: "coverage".into(),
+                store: "raster-store".into(),
+                native_crs: Some("EPSG:4326".into()),
+                kind: catalog::ResourceKind::Coverage,
+                native_name: None,
+            },
+        );
+        catalog.layers.insert(
+            "coverage".into(),
+            Layer {
+                name: "coverage".into(),
+                resource: "coverage".into(),
+                default_style: Some("raster".into()),
+                queryable: false,
+            },
+        );
+        let request = context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=coverage,roads&STYLES=raster,&CRS=EPSG:4326&BBOX=0,0,10,10&WIDTH=2&HEIGHT=1&FORMAT=image/png&TRANSPARENT=TRUE");
+        let plan = plan_get_map(&request, &catalog, map_limits()).unwrap();
+        let vector = layer_input();
+        let vector_stores: BTreeMap<String, std::sync::Arc<dyn VectorStore>> = BTreeMap::from([(
+            "store".into(),
+            std::sync::Arc::new(MockVectorStore {
+                schema: FeatureType {
+                    name: "roads-resource".into(),
+                    ..vector.schema
+                },
+                feature: vector.features[0].clone(),
+            }) as std::sync::Arc<dyn VectorStore>,
+        )]);
+        let raster_stores: BTreeMap<String, std::sync::Arc<dyn RasterStore>> = BTreeMap::from([(
+            "raster-store".into(),
+            std::sync::Arc::new(RegistryRasterStore {
+                schema: CoverageSchema {
+                    name: "coverage".into(),
+                    crs: CrsId::Epsg(4326),
+                    envelope: plan.bbox,
+                    width: 2,
+                    height: 1,
+                    bands: vec![datastore_api::RasterBand {
+                        name: "value".into(),
+                        data_type: RasterDataType::UInt8,
+                        no_data: None,
+                    }],
+                },
+                chunk: RasterChunk {
+                    x: 0,
+                    y: 0,
+                    width: 2,
+                    height: 1,
+                    band: 0,
+                    data_type: RasterDataType::UInt8,
+                    data: vec![0, 255],
+                },
+            }) as std::sync::Arc<dyn RasterStore>,
+        )]);
+        let query_context = QueryContext::new("mixed-registry", 100).with_max_pixels(2);
+        let response = execute_get_map_from_store_registries(
+            &plan,
+            &catalog,
+            &vector_stores,
+            &raster_stores,
+            &query_context,
+            execution_limits(),
+        )
+        .await
+        .unwrap();
+        assert_eq!(&response.body[..8], b"\x89PNG\r\n\x1a\n");
+
+        let ambiguous = BTreeMap::from([("raster-store".into(), vector_stores["store"].clone())]);
+        assert_eq!(
+            execute_get_map_from_store_registries(
+                &plan,
+                &catalog,
+                &ambiguous,
+                &raster_stores,
+                &query_context,
+                execution_limits(),
+            )
+            .await,
+            Err(WmsError::InvalidLayerInput)
+        );
+    }
+
+    #[test]
+    fn mixed_layers_share_label_collision_state() {
+        let mixed_context = context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=roads,roads&STYLES=,&CRS=EPSG:4326&BBOX=0,0,10,10&WIDTH=64&HEIGHT=64&FORMAT=image/png&TRANSPARENT=TRUE");
+        let mixed_plan = plan_get_map(&mixed_context, &catalog(), map_limits()).unwrap();
+        let mut labeled = layer_input();
+        labeled.style.rules[0].symbolizers = vec![style::Symbolizer {
+            kind: style::SymbolizerKind::Text,
+            parameters: vec![
+                style::StyleParameter::Label("A".into()),
+                style::StyleParameter::FillColor(style::Color {
+                    red: 255,
+                    green: 0,
+                    blue: 0,
+                }),
+                style::StyleParameter::FillOpacity(0.5),
+            ],
+        }];
+        let mut blank = labeled.clone();
+        blank.style.rules[0].symbolizers.clear();
+        let once = execute_mixed_get_map(
+            &mixed_plan,
+            &[
+                MixedLayerInput::Vector(&labeled),
+                MixedLayerInput::Vector(&blank),
+            ],
+            execution_limits(),
+        )
+        .unwrap();
+        let mixed = execute_mixed_get_map(
+            &mixed_plan,
+            &[
+                MixedLayerInput::Vector(&labeled),
+                MixedLayerInput::Vector(&labeled),
+            ],
+            execution_limits(),
+        )
+        .unwrap();
+        assert_eq!(mixed.body, once.body);
+    }
+
+    #[tokio::test]
+    async fn delegates_single_raster_feature_info_with_bounded_protocol_context() {
+        let plan = FeatureInfoPlan {
+            map: GetMapPlan {
+                version: V130,
+                layers: vec![MapLayer {
+                    name: "coverage".to_owned(),
+                    style: String::new(),
+                }],
+                crs: CrsId::Epsg(4326),
+                bbox: Envelope::new(127.0, 37.0, 128.0, 38.0),
+                width: 10,
+                height: 10,
+                format: MapFormat::Png,
+                transparent: true,
+                background: [255, 255, 255],
+                dpi: 90,
+            },
+            query_layers: vec!["coverage".to_owned()],
+            format: InfoFormat::Json,
+            pixel_x: 5,
+            pixel_y: 4,
+            feature_count: 2,
+            buffer: 1,
+            property_names: vec!["name".to_owned()],
+        };
+        let response = execute_raster_feature_info_from_store(
+            &plan,
+            "remote:coverage",
+            &FeatureInfoRasterStore,
+            &QueryContext::new("raster-feature-info", 2).with_max_pixels(100),
+            4_096,
+        )
+        .await
+        .unwrap();
+        assert_eq!(response.content_type, "application/json");
+        assert_eq!(
+            response.body,
+            br#"{"type":"FeatureCollection","features":[]}"#
+        );
+
+        let mut batch_plan = plan;
+        batch_plan.map.layers = vec![
+            MapLayer {
+                name: "first".to_owned(),
+                style: String::new(),
+            },
+            MapLayer {
+                name: "second".to_owned(),
+                style: String::new(),
+            },
+        ];
+        batch_plan.query_layers = vec!["first".to_owned(), "second".to_owned()];
+        let response = execute_raster_feature_info_batch_from_store(
+            &batch_plan,
+            &["remote:first".to_owned(), "remote:second".to_owned()],
+            &FeatureInfoRasterStore,
+            &QueryContext::new("raster-feature-info-batch", 2).with_max_pixels(100),
+            4_096,
+        )
+        .await
+        .unwrap();
+        assert_eq!(response.content_type, "application/json");
+    }
+
+    #[test]
+    fn plans_and_executes_bounded_feature_info_json_and_text() {
+        let limits = FeatureInfoLimits {
+            map: map_limits(),
+            max_feature_count: 10,
+            max_features_per_layer: 100,
+            max_buffer: 16,
+            max_output_bytes: 64 * 1024,
+            max_coordinates: 10_000,
+            max_render_pixel_operations: 100_000,
+            render: execution_limits().render,
+            raster: execution_limits().raster,
+        };
+        let json_context = context(b"SERVICE=WMS&REQUEST=GetFeatureInfo&VERSION=1.3.0&LAYERS=roads&STYLES=&QUERY_LAYERS=roads&CRS=EPSG:4326&BBOX=0,0,10,10&WIDTH=10&HEIGHT=10&FORMAT=image/png&INFO_FORMAT=application/json&I=5&J=4&BUFFER=1&FEATURE_COUNT=2");
+        let plan = plan_feature_info(&json_context, &catalog(), limits).unwrap();
+        assert_eq!(
+            (plan.pixel_x, plan.pixel_y, plan.feature_count, plan.buffer),
+            (5, 4, 2, 1)
+        );
+        let response = execute_feature_info(&plan, &[layer_input()], limits).unwrap();
+        assert_eq!(response.content_type, "application/json");
+        let value: serde_json::Value = serde_json::from_slice(&response.body).unwrap();
+        assert_eq!(value["type"], "FeatureCollection");
+        assert_eq!(value["features"][0]["id"], "roads.1");
+        assert_eq!(value["features"][0]["properties"]["name"], "Main & First");
+
+        let mut scale_filtered = layer_input();
+        scale_filtered.style.rules[0].min_scale = Some(1.0e20);
+        let filtered = execute_feature_info(&plan, &[scale_filtered], limits).unwrap();
+        let filtered: serde_json::Value = serde_json::from_slice(&filtered.body).unwrap();
+        assert_eq!(filtered["features"].as_array().unwrap().len(), 0);
+
+        let mut exhausted = limits;
+        exhausted.max_render_pixel_operations = 99;
+        assert_eq!(
+            execute_feature_info(&plan, &[layer_input()], exhausted),
+            Err(WmsError::ImageLimit)
+        );
+
+        let text_context = context(b"SERVICE=WMS&REQUEST=GetFeatureInfo&VERSION=1.1.1&LAYERS=roads&STYLES=&QUERY_LAYERS=roads&SRS=EPSG:4326&BBOX=0,0,10,10&WIDTH=10&HEIGHT=10&FORMAT=image/png&INFO_FORMAT=text/plain&X=5&Y=4&BUFFER=1");
+        let text_plan = plan_feature_info(&text_context, &catalog(), limits).unwrap();
+        let text = execute_feature_info(&text_plan, &[layer_input()], limits).unwrap();
+        assert_eq!(text.content_type, "text/plain");
+        assert_eq!(String::from_utf8(text.body).unwrap(), "roads.roads.1\n");
+    }
+
+    #[test]
+    fn rejects_feature_info_version_pixel_layer_format_and_limits() {
+        let limits = FeatureInfoLimits {
+            map: map_limits(),
+            max_feature_count: 2,
+            max_features_per_layer: 100,
+            max_buffer: 2,
+            max_output_bytes: 1024,
+            max_coordinates: 100,
+            max_render_pixel_operations: 100_000,
+            render: execution_limits().render,
+            raster: execution_limits().raster,
+        };
+        let request = |extra: &str| {
+            context(format!("SERVICE=WMS&REQUEST=GetFeatureInfo&VERSION=1.3.0&LAYERS=roads&STYLES=&QUERY_LAYERS=roads&CRS=EPSG:4326&BBOX=0,0,10,10&WIDTH=10&HEIGHT=10&FORMAT=image/png&INFO_FORMAT=application/json&I=5&J=4&{extra}").as_bytes())
+        };
+        assert_eq!(
+            plan_feature_info(&request("FEATURE_COUNT=3"), &catalog(), limits),
+            Err(WmsError::InvalidParameter("FEATURE_COUNT"))
+        );
+        assert_eq!(
+            plan_feature_info(&request("BUFFER=3"), &catalog(), limits),
+            Err(WmsError::InvalidParameter("BUFFER"))
+        );
+        let outside = context(b"SERVICE=WMS&REQUEST=GetFeatureInfo&VERSION=1.3.0&LAYERS=roads&STYLES=&QUERY_LAYERS=roads&CRS=EPSG:4326&BBOX=0,0,10,10&WIDTH=10&HEIGHT=10&FORMAT=image/png&INFO_FORMAT=application/json&I=10&J=4");
+        assert_eq!(
+            plan_feature_info(&outside, &catalog(), limits),
+            Err(WmsError::InvalidParameter("I/J or X/Y"))
+        );
+        let unsupported = context(b"SERVICE=WMS&REQUEST=GetFeatureInfo&VERSION=1.3.0&LAYERS=roads&STYLES=&QUERY_LAYERS=roads&CRS=EPSG:4326&BBOX=0,0,10,10&WIDTH=10&HEIGHT=10&FORMAT=image/png&INFO_FORMAT=text/csv&I=5&J=4");
+        assert_eq!(
+            plan_feature_info(&unsupported, &catalog(), limits),
+            Err(WmsError::UnsupportedInfoFormat)
+        );
+        let mut non_queryable = catalog();
+        non_queryable.layers.get_mut("roads").unwrap().queryable = false;
+        assert_eq!(
+            plan_feature_info(&request(""), &non_queryable, limits),
+            Err(WmsError::InvalidParameter("QUERY_LAYERS"))
+        );
+
+        let duplicate_pixel = context(b"SERVICE=WMS&REQUEST=GetFeatureInfo&VERSION=1.3.0&LAYERS=roads&STYLES=&QUERY_LAYERS=roads&CRS=EPSG:4326&BBOX=0,0,10,10&WIDTH=10&HEIGHT=10&FORMAT=image/png&INFO_FORMAT=application/json&I=5&I=6&J=4");
+        assert_eq!(
+            plan_feature_info(&duplicate_pixel, &catalog(), limits),
+            Err(WmsError::InvalidParameter("I"))
+        );
+
+        let duplicate_dpi = context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=roads&STYLES=&CRS=EPSG:4326&BBOX=0,0,10,10&WIDTH=10&HEIGHT=10&FORMAT=image/png&DPI=90&DPI=180");
+        assert_eq!(
+            plan_get_map(&duplicate_dpi, &catalog(), map_limits()),
+            Err(WmsError::InvalidParameter("DPI"))
+        );
+    }
+
+    #[test]
+    fn encodes_feature_info_html_gml_and_property_projection() {
+        let limits = FeatureInfoLimits {
+            map: map_limits(),
+            max_feature_count: 2,
+            max_features_per_layer: 100,
+            max_buffer: 2,
+            max_output_bytes: 4096,
+            max_coordinates: 100,
+            max_render_pixel_operations: 100_000,
+            render: execution_limits().render,
+            raster: execution_limits().raster,
+        };
+        let request = |format: &str, property: &str| {
+            context(format!("SERVICE=WMS&REQUEST=GetFeatureInfo&VERSION=1.3.0&LAYERS=roads&STYLES=&QUERY_LAYERS=roads&CRS=EPSG:4326&BBOX=0,0,10,10&WIDTH=10&HEIGHT=10&FORMAT=image/png&INFO_FORMAT={format}&I=5&J=4&BUFFER=1&PROPERTYNAME={property}").as_bytes())
+        };
+        let html_plan =
+            plan_feature_info(&request("text/html", "name"), &catalog(), limits).unwrap();
+        let html = execute_feature_info(&html_plan, &[layer_input()], limits).unwrap();
+        assert_eq!(html.content_type, "text/html");
+        let html = String::from_utf8(html.body).unwrap();
+        assert!(html.contains("Main &amp; First"));
+
+        let gml_plan = plan_feature_info(
+            &request("application/vnd.ogc.gml", "name"),
+            &catalog(),
+            limits,
+        )
+        .unwrap();
+        let gml = execute_feature_info(&gml_plan, &[layer_input()], limits).unwrap();
+        assert_eq!(gml.content_type, "application/vnd.ogc.gml");
+        let gml = String::from_utf8(gml.body).unwrap();
+        assert!(gml.contains("Main &amp; First"));
+
+        let unknown =
+            plan_feature_info(&request("text/html", "missing"), &catalog(), limits).unwrap();
+        assert_eq!(
+            execute_feature_info(&unknown, &[layer_input()], limits),
+            Err(WmsError::InvalidParameter("PROPERTYNAME"))
+        );
+    }
+
+    #[test]
+    fn maps_store_scan_limit_to_bounded_ogc_exception() {
+        assert_eq!(
+            store_error(&StoreError::ScanLimitExceeded),
+            WmsError::ResourceLimit
+        );
+        let exception = WmsError::ResourceLimit.to_ogc_exception();
+        assert_eq!(exception.code, "MaxMemoryExceeded");
+        assert_eq!(exception.locator, None);
+        assert_eq!(
+            store_error(&StoreError::InvalidQuery),
+            WmsError::InvalidLayerInput
+        );
+        for error in [
+            StoreError::InvalidSchema,
+            StoreError::Cancelled,
+            StoreError::Backend,
+        ] {
+            assert_eq!(store_error(&error), WmsError::StoreFailure);
+        }
+        let failure = WmsError::StoreFailure.to_ogc_exception();
+        assert_eq!(failure.code, "NoApplicableCode");
+        assert_eq!(failure.message, "WMS data service failed");
+    }
+}

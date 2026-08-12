@@ -1,0 +1,2301 @@
+#![doc = "Workspace, store, resource, layer, style, and service catalog domain models."]
+#![forbid(unsafe_code)]
+
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::Path;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+use arc_swap::ArcSwap;
+pub use config::SecretReference;
+use config::Validate;
+use quick_xml::{Reader, events::Event};
+use serde::{Deserialize, Serialize};
+use thiserror::Error;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Workspace {
+    pub name: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Namespace {
+    pub prefix: String,
+    pub uri: String,
+    pub workspace: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "kebab-case")]
+pub enum StoreEndpoint {
+    Database {
+        connection: SecretReference,
+    },
+    File {
+        root: String,
+    },
+    Remote {
+        endpoint: String,
+        credential: Option<SecretReference>,
+    },
+    ExternalWms {
+        capabilities: String,
+        credential: Option<SecretReference>,
+    },
+    ExternalWfs {
+        capabilities: String,
+        credential: Option<SecretReference>,
+    },
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StoreKind {
+    #[default]
+    Vector,
+    Raster,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ResourceKind {
+    #[default]
+    Feature,
+    Coverage,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Store {
+    pub name: String,
+    pub workspace: String,
+    pub endpoint: StoreEndpoint,
+    #[serde(default)]
+    pub kind: StoreKind,
+    #[serde(default)]
+    pub native_schema: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Resource {
+    pub name: String,
+    pub store: String,
+    pub native_crs: Option<String>,
+    #[serde(default)]
+    pub kind: ResourceKind,
+    #[serde(default)]
+    pub native_name: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Style {
+    pub name: String,
+    pub source: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Layer {
+    pub name: String,
+    pub resource: String,
+    pub default_style: Option<String>,
+    #[serde(default = "default_queryable")]
+    pub queryable: bool,
+}
+
+const fn default_queryable() -> bool {
+    true
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LayerGroup {
+    pub name: String,
+    pub layers: Vec<String>,
+    pub styles: Vec<Option<String>>,
+}
+
+pub const MAX_URL_CHECKS: usize = 256;
+pub const MAX_URL_CHECK_NAME_BYTES: usize = 128;
+pub const MAX_URL_CHECK_DESCRIPTION_BYTES: usize = 1_024;
+pub const MAX_URL_CHECK_REGEX_BYTES: usize = 4_096;
+pub const MAX_URL_CHECK_LOCATION_BYTES: usize = 8_192;
+
+/// One runtime-configurable, full-location regular-expression URL check.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UrlCheck {
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    #[serde(default)]
+    pub enabled: bool,
+    pub regex: String,
+}
+
+/// Ordered URL-check policy. An enabled policy is fail-closed when no rule matches.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UrlChecksConfiguration {
+    #[serde(default = "default_url_checks_enabled")]
+    pub enabled: bool,
+    #[serde(default)]
+    pub checks: Vec<UrlCheck>,
+}
+
+const fn default_url_checks_enabled() -> bool {
+    true
+}
+
+impl Default for UrlChecksConfiguration {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            checks: Vec::new(),
+        }
+    }
+}
+
+impl UrlChecksConfiguration {
+    /// Validates bounded names, descriptions, uniqueness, and regex compilation.
+    ///
+    /// # Errors
+    /// Returns a stable catalog validation error without exposing rule contents.
+    pub fn validate(&self) -> Result<(), CatalogError> {
+        if self.checks.len() > MAX_URL_CHECKS {
+            return Err(CatalogError::UrlCheckLimit);
+        }
+        let mut names = std::collections::BTreeSet::new();
+        for check in &self.checks {
+            if !valid_url_check_name(&check.name) {
+                return Err(CatalogError::InvalidUrlCheckName);
+            }
+            if !names.insert(check.name.as_str()) {
+                return Err(CatalogError::DuplicateUrlCheckName);
+            }
+            if check.description.as_ref().is_some_and(|description| {
+                description.len() > MAX_URL_CHECK_DESCRIPTION_BYTES
+                    || description.chars().any(char::is_control)
+            }) {
+                return Err(CatalogError::InvalidUrlCheckDescription);
+            }
+            bounded_url_check_regex(&check.regex)?;
+        }
+        Ok(())
+    }
+
+    /// Applies `GeoServer`'s ordered enabled-rule policy with full-string regex matching.
+    #[must_use]
+    pub fn confirms(&self, location: &str) -> bool {
+        if !self.enabled {
+            return true;
+        }
+        if location.is_empty() || location.len() > MAX_URL_CHECK_LOCATION_BYTES {
+            return false;
+        }
+        self.checks
+            .iter()
+            .filter(|check| check.enabled)
+            .any(|check| {
+                bounded_url_check_regex(&check.regex).is_ok_and(|regex| regex.is_match(location))
+            })
+    }
+}
+
+fn valid_url_check_name(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= MAX_URL_CHECK_NAME_BYTES
+        && !name.chars().any(char::is_control)
+        && !name.contains(['/', '\\'])
+        && name != "."
+        && name != ".."
+}
+
+fn bounded_url_check_regex(pattern: &str) -> Result<regex::Regex, CatalogError> {
+    if pattern.is_empty() || pattern.len() > MAX_URL_CHECK_REGEX_BYTES {
+        return Err(CatalogError::InvalidUrlCheckRegex);
+    }
+    regex::RegexBuilder::new(&format!("^(?:{pattern})$"))
+        .size_limit(512 * 1024)
+        .dfa_size_limit(512 * 1024)
+        .build()
+        .map_err(|_| CatalogError::InvalidUrlCheckRegex)
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Catalog {
+    pub workspaces: BTreeMap<String, Workspace>,
+    pub namespaces: BTreeMap<String, Namespace>,
+    pub stores: BTreeMap<String, Store>,
+    pub resources: BTreeMap<String, Resource>,
+    pub styles: BTreeMap<String, Style>,
+    pub layers: BTreeMap<String, Layer>,
+    pub layer_groups: BTreeMap<String, LayerGroup>,
+    #[serde(default)]
+    pub url_checks: UrlChecksConfiguration,
+}
+
+impl Catalog {
+    /// Validates names and every catalog reference as one immutable graph.
+    ///
+    /// # Errors
+    ///
+    /// Returns the first stable integrity error without activating the graph.
+    pub fn validate(&self) -> Result<(), CatalogError> {
+        for (key, workspace) in &self.workspaces {
+            validate_entry(key, &workspace.name, "workspace")?;
+        }
+        for (key, namespace) in &self.namespaces {
+            validate_entry(key, &namespace.prefix, "namespace")?;
+            if namespace.uri.trim().is_empty() {
+                return Err(CatalogError::EmptyValue("namespace URI"));
+            }
+            require(
+                &self.workspaces,
+                &namespace.workspace,
+                "namespace workspace",
+            )?;
+        }
+        for (key, store) in &self.stores {
+            validate_entry(key, &store.name, "store")?;
+            require(&self.workspaces, &store.workspace, "store workspace")?;
+            if store
+                .native_schema
+                .as_deref()
+                .is_some_and(|value| !valid_native_identifier(value))
+            {
+                return Err(CatalogError::InvalidName("store native schema"));
+            }
+            validate_store_endpoint(store)?;
+        }
+        for (key, resource) in &self.resources {
+            validate_entry(key, &resource.name, "resource")?;
+            require(&self.stores, &resource.store, "resource store")?;
+            let store = &self.stores[&resource.store];
+            if !matches!(
+                (store.kind, resource.kind),
+                (StoreKind::Vector, ResourceKind::Feature)
+                    | (StoreKind::Raster, ResourceKind::Coverage)
+            ) {
+                return Err(CatalogError::ResourceStoreKind);
+            }
+            if resource.native_name.as_deref().is_some_and(|value| {
+                let external = matches!(
+                    &store.endpoint,
+                    StoreEndpoint::ExternalWms { .. } | StoreEndpoint::ExternalWfs { .. }
+                );
+                if external {
+                    !valid_external_native_name(value)
+                } else {
+                    !valid_native_identifier(value)
+                }
+            }) {
+                return Err(CatalogError::InvalidName("resource native name"));
+            }
+        }
+        for (key, style) in &self.styles {
+            validate_entry(key, &style.name, "style")?;
+            if style.source.trim().is_empty() {
+                return Err(CatalogError::EmptyValue("style source"));
+            }
+        }
+        for (key, layer) in &self.layers {
+            validate_entry(key, &layer.name, "layer")?;
+            require(&self.resources, &layer.resource, "layer resource")?;
+            if let Some(style) = &layer.default_style {
+                require(&self.styles, style, "layer style")?;
+            }
+        }
+        for (key, group) in &self.layer_groups {
+            validate_entry(key, &group.name, "layer group")?;
+            if group.layers.is_empty() {
+                return Err(CatalogError::EmptyLayerGroup);
+            }
+            if !group.styles.is_empty() && group.styles.len() != group.layers.len() {
+                return Err(CatalogError::LayerGroupStyleCount);
+            }
+            for layer in &group.layers {
+                require(&self.layers, layer, "group layer")?;
+            }
+            for style in group.styles.iter().flatten() {
+                require(&self.styles, style, "group style")?;
+            }
+        }
+        self.url_checks.validate()?;
+        Ok(())
+    }
+}
+
+fn validate_store_endpoint(store: &Store) -> Result<(), CatalogError> {
+    match &store.endpoint {
+        StoreEndpoint::Database { connection } => connection
+            .validate()
+            .map_err(|_| CatalogError::InvalidSecretReference),
+        StoreEndpoint::File { root } if root.trim().is_empty() => {
+            Err(CatalogError::EmptyValue("file root"))
+        }
+        StoreEndpoint::Remote {
+            endpoint,
+            credential,
+        } => {
+            if endpoint.trim().is_empty() {
+                return Err(CatalogError::EmptyValue("remote endpoint"));
+            }
+            validate_optional_credential(credential.as_ref())
+        }
+        StoreEndpoint::ExternalWms {
+            capabilities,
+            credential,
+        }
+        | StoreEndpoint::ExternalWfs {
+            capabilities,
+            credential,
+        } => {
+            validate_external_capabilities_location(capabilities)?;
+            validate_optional_credential(credential.as_ref())?;
+            let valid_kind = matches!(
+                (&store.endpoint, store.kind),
+                (StoreEndpoint::ExternalWms { .. }, StoreKind::Raster)
+                    | (StoreEndpoint::ExternalWfs { .. }, StoreKind::Vector)
+            );
+            if valid_kind {
+                Ok(())
+            } else {
+                Err(CatalogError::ExternalStoreKind)
+            }
+        }
+        StoreEndpoint::File { .. } => Ok(()),
+    }
+}
+
+fn validate_optional_credential(credential: Option<&SecretReference>) -> Result<(), CatalogError> {
+    credential.map_or(Ok(()), |credential| {
+        credential
+            .validate()
+            .map_err(|_| CatalogError::InvalidSecretReference)
+    })
+}
+
+fn validate_external_capabilities_location(location: &str) -> Result<(), CatalogError> {
+    if location.is_empty() || location.len() > MAX_URL_CHECK_LOCATION_BYTES {
+        return Err(CatalogError::InvalidExternalEndpoint);
+    }
+    let parsed = url::Url::parse(location).map_err(|_| CatalogError::InvalidExternalEndpoint)?;
+    if parsed.scheme() != "https"
+        || parsed.host_str().is_none()
+        || !parsed.username().is_empty()
+        || parsed.password().is_some()
+        || parsed.fragment().is_some()
+    {
+        return Err(CatalogError::InvalidExternalEndpoint);
+    }
+    Ok(())
+}
+
+fn valid_external_native_name(value: &str) -> bool {
+    !value.is_empty()
+        && value.len() <= 512
+        && value.matches(':').count() <= 1
+        && !value.starts_with(':')
+        && !value.ends_with(':')
+        && value.chars().all(|character| {
+            character.is_ascii_alphanumeric() || matches!(character, '_' | '-' | '.' | ':')
+        })
+}
+
+fn validate_entry(key: &str, name: &str, kind: &'static str) -> Result<(), CatalogError> {
+    if key != name {
+        return Err(CatalogError::KeyNameMismatch(kind));
+    }
+    if !valid_catalog_name(name) {
+        return Err(CatalogError::InvalidName(kind));
+    }
+    Ok(())
+}
+
+fn valid_catalog_name(name: &str) -> bool {
+    if name.is_empty() || name.len() > 128 {
+        return false;
+    }
+    let mut colons = 0_usize;
+    for character in name.chars() {
+        if character == ':' {
+            colons += 1;
+        } else if !(character.is_ascii_alphanumeric() || matches!(character, '_' | '-' | '.')) {
+            return false;
+        }
+    }
+    colons <= 1 && !name.starts_with(':') && !name.ends_with(':')
+}
+
+fn require<T>(
+    entries: &BTreeMap<String, T>,
+    name: &str,
+    relation: &'static str,
+) -> Result<(), CatalogError> {
+    if entries.contains_key(name) {
+        Ok(())
+    } else {
+        Err(CatalogError::MissingReference(relation))
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CatalogImportIssue {
+    pub relative_path: String,
+    pub code: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ImportedServiceMetadata {
+    pub title: String,
+    pub abstract_text: String,
+    pub provider: Option<ImportedContactMetadata>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ImportedContactMetadata {
+    pub organization: String,
+    pub person: String,
+    pub position: String,
+    pub voice: String,
+    pub facsimile: String,
+    pub delivery_point: String,
+    pub city: String,
+    pub administrative_area: String,
+    pub postal_code: String,
+    pub country: String,
+    pub email: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CatalogImport {
+    pub catalog: Catalog,
+    pub issues: Vec<CatalogImportIssue>,
+    pub service_metadata: BTreeMap<String, ImportedServiceMetadata>,
+}
+
+/// Imports the bounded core of a migrated `GeoServer` data directory.
+///
+/// The importer reads workspace, namespace, core datastore, feature type, layer,
+/// and SLD metadata. Database credentials are never read into the catalog; a
+/// `PostGIS` store is represented by the `POSTGIS_URL` secret reference. Unknown
+/// stores are reported and skipped rather than guessed.
+///
+/// # Errors
+///
+/// Returns a stable error for malformed/unsafe XML, excessive input, invalid
+/// names, broken references, or unreadable files.
+pub fn import_geoserver_data_dir(
+    root: &Path,
+    max_xml_bytes: usize,
+) -> Result<CatalogImport, CatalogImportError> {
+    if max_xml_bytes == 0 {
+        return Err(CatalogImportError::InvalidLimit);
+    }
+    let root = root
+        .canonicalize()
+        .map_err(|_| CatalogImportError::InvalidRoot)?;
+    if !root.is_dir() {
+        return Err(CatalogImportError::InvalidRoot);
+    }
+    let analysis = config::analyze_data_dir(&root, config::DataDirAnalysisLimits::default())?;
+    let mut catalog = Catalog::default();
+    let mut issues = Vec::new();
+    let service_metadata = import_service_metadata(&root, &analysis, max_xml_bytes, &mut issues)?;
+    import_url_checks(&root, &analysis, max_xml_bytes, &mut catalog)?;
+    import_styles(&root, &analysis, max_xml_bytes, &mut catalog, &mut issues)?;
+    let style_ids = import_style_ids(&root, &analysis, max_xml_bytes, &catalog, &mut issues)?;
+    import_workspaces(&root, &analysis, max_xml_bytes, &mut catalog, &mut issues)?;
+    import_stores(&root, &analysis, max_xml_bytes, &mut catalog, &mut issues)?;
+    import_coverage_stores(&root, &analysis, max_xml_bytes, &mut catalog, &mut issues)?;
+    import_feature_types(
+        &root,
+        &analysis,
+        max_xml_bytes,
+        &style_ids,
+        &mut catalog,
+        &mut issues,
+    )?;
+    import_coverages(
+        &root,
+        &analysis,
+        max_xml_bytes,
+        &style_ids,
+        &mut catalog,
+        &mut issues,
+    )?;
+    issues.sort_by(|left, right| {
+        left.relative_path
+            .cmp(&right.relative_path)
+            .then(left.code.cmp(&right.code))
+    });
+    catalog.validate()?;
+    Ok(CatalogImport {
+        catalog,
+        issues,
+        service_metadata,
+    })
+}
+
+#[derive(Default)]
+struct UrlCheckXmlNode {
+    name: String,
+    text: String,
+    children: Vec<Self>,
+}
+
+fn import_url_checks(
+    root: &Path,
+    analysis: &config::DataDirAnalysis,
+    max_bytes: usize,
+    catalog: &mut Catalog,
+) -> Result<(), CatalogImportError> {
+    let Some(entry) = analysis
+        .entries
+        .iter()
+        .find(|entry| entry.relative_path == "security/urlchecks.xml")
+    else {
+        return Ok(());
+    };
+    let bytes = read_bounded(&root.join(&entry.relative_path), max_bytes)?;
+    let document = parse_url_checks_xml(&bytes)?;
+    catalog.url_checks = document;
+    Ok(())
+}
+
+fn parse_url_checks_xml(bytes: &[u8]) -> Result<UrlChecksConfiguration, CatalogImportError> {
+    const MAX_NODES: usize = 2 + MAX_URL_CHECKS * 5;
+    let mut reader = Reader::from_reader(bytes);
+    reader.config_mut().trim_text(false);
+    let mut stack = Vec::<UrlCheckXmlNode>::new();
+    let mut root = None;
+    let mut nodes = 0_usize;
+    let mut declaration_seen = false;
+    loop {
+        match reader
+            .read_event()
+            .map_err(|_| CatalogImportError::MalformedXml)?
+        {
+            Event::Start(element) => {
+                nodes = nodes
+                    .checked_add(1)
+                    .ok_or(CatalogImportError::LimitExceeded)?;
+                if nodes > MAX_NODES || stack.len() >= 3 || element.attributes().next().is_some() {
+                    return Err(CatalogImportError::MalformedXml);
+                }
+                stack.push(UrlCheckXmlNode {
+                    name: local_name(element.name().as_ref())?,
+                    ..UrlCheckXmlNode::default()
+                });
+            }
+            Event::Empty(element) => {
+                nodes = nodes
+                    .checked_add(1)
+                    .ok_or(CatalogImportError::LimitExceeded)?;
+                if nodes > MAX_NODES || stack.len() >= 3 || element.attributes().next().is_some() {
+                    return Err(CatalogImportError::MalformedXml);
+                }
+                attach_url_check_node(
+                    &mut stack,
+                    &mut root,
+                    UrlCheckXmlNode {
+                        name: local_name(element.name().as_ref())?,
+                        ..UrlCheckXmlNode::default()
+                    },
+                )?;
+            }
+            Event::End(element) => {
+                let name = local_name(element.name().as_ref())?;
+                let node = stack.pop().ok_or(CatalogImportError::MalformedXml)?;
+                if node.name != name {
+                    return Err(CatalogImportError::MalformedXml);
+                }
+                attach_url_check_node(&mut stack, &mut root, node)?;
+            }
+            Event::Text(text) => {
+                let value = text
+                    .decode()
+                    .map_err(|_| CatalogImportError::MalformedXml)?;
+                stack
+                    .last_mut()
+                    .ok_or(CatalogImportError::MalformedXml)?
+                    .text
+                    .push_str(&value);
+            }
+            Event::CData(text) => {
+                let value = text
+                    .decode()
+                    .map_err(|_| CatalogImportError::MalformedXml)?;
+                stack
+                    .last_mut()
+                    .ok_or(CatalogImportError::MalformedXml)?
+                    .text
+                    .push_str(&value);
+            }
+            Event::GeneralRef(reference) => {
+                let reference = reference
+                    .decode()
+                    .map_err(|_| CatalogImportError::MalformedXml)?;
+                let value = match reference.as_ref() {
+                    "amp" => "&",
+                    "lt" => "<",
+                    "gt" => ">",
+                    "apos" => "'",
+                    "quot" => "\"",
+                    _ => return Err(CatalogImportError::MalformedXml),
+                };
+                stack
+                    .last_mut()
+                    .ok_or(CatalogImportError::MalformedXml)?
+                    .text
+                    .push_str(value);
+            }
+            Event::Decl(_) if !declaration_seen && stack.is_empty() && root.is_none() => {
+                declaration_seen = true;
+            }
+            Event::Comment(_) => {}
+            Event::PI(_) | Event::DocType(_) | Event::Decl(_) => {
+                return Err(CatalogImportError::MalformedXml);
+            }
+            Event::Eof => break,
+        }
+    }
+    if !stack.is_empty() {
+        return Err(CatalogImportError::MalformedXml);
+    }
+    url_checks_from_node(root.ok_or(CatalogImportError::MalformedXml)?)
+}
+
+fn attach_url_check_node(
+    stack: &mut [UrlCheckXmlNode],
+    root: &mut Option<UrlCheckXmlNode>,
+    node: UrlCheckXmlNode,
+) -> Result<(), CatalogImportError> {
+    if let Some(parent) = stack.last_mut() {
+        parent.children.push(node);
+    } else if root.replace(node).is_some() {
+        return Err(CatalogImportError::MalformedXml);
+    }
+    Ok(())
+}
+
+fn url_checks_from_node(
+    root: UrlCheckXmlNode,
+) -> Result<UrlChecksConfiguration, CatalogImportError> {
+    if root.name != "checks" || !root.text.trim().is_empty() {
+        return Err(CatalogImportError::MalformedXml);
+    }
+    let mut enabled = None;
+    let mut checks = Vec::new();
+    for child in root.children {
+        match child.name.as_str() {
+            "enabled" => {
+                if enabled.is_some() || !child.children.is_empty() {
+                    return Err(CatalogImportError::MalformedXml);
+                }
+                enabled = Some(parse_url_check_bool(&child.text)?);
+            }
+            "regex" => {
+                if checks.len() >= MAX_URL_CHECKS {
+                    return Err(CatalogImportError::LimitExceeded);
+                }
+                if !child.text.trim().is_empty() {
+                    return Err(CatalogImportError::MalformedXml);
+                }
+                checks.push(url_check_from_node(child)?);
+            }
+            _ => return Err(CatalogImportError::MalformedXml),
+        }
+    }
+    let configuration = UrlChecksConfiguration {
+        enabled: enabled.unwrap_or(true),
+        checks,
+    };
+    configuration.validate()?;
+    Ok(configuration)
+}
+
+fn url_check_from_node(node: UrlCheckXmlNode) -> Result<UrlCheck, CatalogImportError> {
+    let mut fields = BTreeMap::new();
+    for child in node.children {
+        if !matches!(
+            child.name.as_str(),
+            "name" | "description" | "regex" | "enabled"
+        ) || !child.children.is_empty()
+            || fields.insert(child.name, child.text).is_some()
+        {
+            return Err(CatalogImportError::MalformedXml);
+        }
+    }
+    let name = fields
+        .remove("name")
+        .filter(|value| !value.is_empty())
+        .ok_or(CatalogImportError::MalformedXml)?;
+    let regex = fields
+        .remove("regex")
+        .filter(|value| !value.is_empty())
+        .ok_or(CatalogImportError::MalformedXml)?;
+    let enabled = fields
+        .remove("enabled")
+        .map(|value| parse_url_check_bool(&value))
+        .transpose()?
+        .unwrap_or(true);
+    Ok(UrlCheck {
+        name,
+        description: fields.remove("description"),
+        enabled,
+        regex,
+    })
+}
+
+fn parse_url_check_bool(value: &str) -> Result<bool, CatalogImportError> {
+    match value {
+        "true" => Ok(true),
+        "false" => Ok(false),
+        _ => Err(CatalogImportError::MalformedXml),
+    }
+}
+
+fn import_service_metadata(
+    root: &Path,
+    analysis: &config::DataDirAnalysis,
+    max_bytes: usize,
+    issues: &mut Vec<CatalogImportIssue>,
+) -> Result<BTreeMap<String, ImportedServiceMetadata>, CatalogImportError> {
+    let mut services = BTreeMap::new();
+    let provider = import_contact_metadata(root, analysis, max_bytes)?;
+    for entry in &analysis.entries {
+        let service = match entry.relative_path.as_str() {
+            "wms.xml" => "WMS",
+            "wfs.xml" => "WFS",
+            _ => continue,
+        };
+        let values = xml_leaf_values(&root.join(&entry.relative_path), max_bytes)?;
+        let Some(title) = bounded_service_text(values.get("title"), 1024) else {
+            issues.push(issue(entry, "service-title-missing-or-invalid"));
+            continue;
+        };
+        let abstract_text = values
+            .get("abstract")
+            .and_then(|value| bounded_service_text(Some(value), 16 * 1024))
+            .unwrap_or_default();
+        services.insert(
+            service.to_owned(),
+            ImportedServiceMetadata {
+                title,
+                abstract_text,
+                provider: provider.clone(),
+            },
+        );
+    }
+    Ok(services)
+}
+
+fn import_contact_metadata(
+    root: &Path,
+    analysis: &config::DataDirAnalysis,
+    max_bytes: usize,
+) -> Result<Option<ImportedContactMetadata>, CatalogImportError> {
+    let Some(entry) = analysis
+        .entries
+        .iter()
+        .find(|entry| entry.relative_path == "global.xml")
+    else {
+        return Ok(None);
+    };
+    let values = xml_contact_values(&root.join(&entry.relative_path), max_bytes)?;
+    let value = |name: &str, limit: usize| {
+        values
+            .get(name)
+            .and_then(|value| bounded_optional_service_text(value, limit))
+            .unwrap_or_default()
+    };
+    let contact = ImportedContactMetadata {
+        organization: value("contactOrganization", 1024),
+        person: value("contactPerson", 1024),
+        position: value("contactPosition", 1024),
+        voice: value("contactVoice", 256),
+        facsimile: value("contactFacsimile", 256),
+        delivery_point: value("addressDeliveryPoint", 2048),
+        city: value("addressCity", 1024),
+        administrative_area: value("addressState", 1024),
+        postal_code: value("addressPostalCode", 256),
+        country: value("addressCountry", 1024),
+        email: value("contactEmail", 1024),
+    };
+    let populated = [
+        &contact.organization,
+        &contact.person,
+        &contact.position,
+        &contact.voice,
+        &contact.facsimile,
+        &contact.delivery_point,
+        &contact.city,
+        &contact.administrative_area,
+        &contact.postal_code,
+        &contact.country,
+        &contact.email,
+    ]
+    .iter()
+    .any(|value| !value.is_empty());
+    Ok(populated.then_some(contact))
+}
+
+fn xml_contact_values(
+    path: &Path,
+    max_bytes: usize,
+) -> Result<BTreeMap<String, String>, CatalogImportError> {
+    let bytes = read_bounded(path, max_bytes)?;
+    let lowercase = bytes.iter().map(u8::to_ascii_lowercase).collect::<Vec<_>>();
+    if lowercase.windows(9).any(|window| window == b"<!doctype")
+        || lowercase.windows(8).any(|window| window == b"<!entity")
+    {
+        return Err(CatalogImportError::MalformedXml);
+    }
+    let mut reader = Reader::from_reader(bytes.as_slice());
+    reader.config_mut().trim_text(true);
+    let mut stack = Vec::<String>::new();
+    let mut values = BTreeMap::new();
+    let mut nodes = 0_usize;
+    loop {
+        match reader
+            .read_event()
+            .map_err(|_| CatalogImportError::MalformedXml)?
+        {
+            Event::Start(element) => {
+                nodes = nodes
+                    .checked_add(1)
+                    .ok_or(CatalogImportError::LimitExceeded)?;
+                if stack.len() >= 32 || nodes > 65_536 {
+                    return Err(CatalogImportError::LimitExceeded);
+                }
+                stack.push(local_name(element.name().as_ref())?);
+            }
+            Event::Text(text) => {
+                if let Some(name) = captured_contact_name(&stack) {
+                    let value = text
+                        .decode()
+                        .map_err(|_| CatalogImportError::MalformedXml)?;
+                    append_leaf_value(&mut values, name, value.as_ref())?;
+                }
+            }
+            Event::CData(text) => {
+                if let Some(name) = captured_contact_name(&stack) {
+                    let value = text
+                        .decode()
+                        .map_err(|_| CatalogImportError::MalformedXml)?;
+                    append_leaf_value(&mut values, name, value.as_ref())?;
+                }
+            }
+            Event::GeneralRef(reference) => {
+                if let Some(name) = captured_contact_name(&stack) {
+                    let reference = reference
+                        .decode()
+                        .map_err(|_| CatalogImportError::MalformedXml)?;
+                    let value = match reference.as_ref() {
+                        "amp" => "&",
+                        "lt" => "<",
+                        "gt" => ">",
+                        "apos" => "'",
+                        "quot" => "\"",
+                        _ => return Err(CatalogImportError::MalformedXml),
+                    };
+                    append_leaf_value(&mut values, name, value)?;
+                }
+            }
+            Event::End(_) => {
+                stack.pop().ok_or(CatalogImportError::MalformedXml)?;
+            }
+            Event::Decl(_) | Event::Comment(_) | Event::Empty(_) => {}
+            Event::Eof => break,
+            Event::PI(_) | Event::DocType(_) => {
+                return Err(CatalogImportError::MalformedXml);
+            }
+        }
+    }
+    if !stack.is_empty() {
+        return Err(CatalogImportError::MalformedXml);
+    }
+    Ok(values)
+}
+
+fn captured_contact_name(stack: &[String]) -> Option<&str> {
+    const FIELDS: &[&str] = &[
+        "contactOrganization",
+        "contactPerson",
+        "contactPosition",
+        "contactVoice",
+        "contactFacsimile",
+        "addressDeliveryPoint",
+        "addressCity",
+        "addressState",
+        "addressPostalCode",
+        "addressCountry",
+        "contactEmail",
+    ];
+    let [.., parent, name] = stack else {
+        return None;
+    };
+    (parent == "contact" && FIELDS.contains(&name.as_str())).then_some(name)
+}
+
+fn bounded_optional_service_text(value: &str, max_bytes: usize) -> Option<String> {
+    let value = value.trim();
+    (value.len() <= max_bytes && !value.chars().any(char::is_control)).then(|| value.to_owned())
+}
+
+fn bounded_service_text(value: Option<&String>, max_bytes: usize) -> Option<String> {
+    value
+        .map(|value| value.trim())
+        .filter(|value| {
+            !value.is_empty() && value.len() <= max_bytes && !value.chars().any(char::is_control)
+        })
+        .map(str::to_owned)
+}
+
+fn import_styles(
+    root: &Path,
+    analysis: &config::DataDirAnalysis,
+    max_bytes: usize,
+    catalog: &mut Catalog,
+    issues: &mut Vec<CatalogImportIssue>,
+) -> Result<(), CatalogImportError> {
+    for entry in &analysis.entries {
+        let path = Path::new(&entry.relative_path);
+        let is_sld = path
+            .extension()
+            .and_then(std::ffi::OsStr::to_str)
+            .is_some_and(|extension| extension.eq_ignore_ascii_case("sld"));
+        if !is_sld {
+            continue;
+        }
+        let Some(stem) = path.file_stem().and_then(std::ffi::OsStr::to_str) else {
+            return Err(CatalogImportError::InvalidName);
+        };
+        let parts = path_components(path)?;
+        let name = if parts.first().is_some_and(|part| part == "workspaces")
+            && parts.len() >= 4
+            && parts.get(2).is_some_and(|part| part == "styles")
+        {
+            format!("{}:{stem}", parts[1])
+        } else if parts.first().is_some_and(|part| part == "styles") {
+            stem.to_owned()
+        } else {
+            issues.push(issue(entry, "sld-outside-supported-style-directory"));
+            continue;
+        };
+        if !valid_catalog_name(&name) {
+            issues.push(issue(entry, "invalid-style-name"));
+            continue;
+        }
+        let bytes = read_bounded(&root.join(path), max_bytes)?;
+        let source = String::from_utf8(bytes).map_err(|_| CatalogImportError::MalformedXml)?;
+        catalog.styles.insert(name.clone(), Style { name, source });
+    }
+    Ok(())
+}
+
+fn import_style_ids(
+    root: &Path,
+    analysis: &config::DataDirAnalysis,
+    max_bytes: usize,
+    catalog: &Catalog,
+    issues: &mut Vec<CatalogImportIssue>,
+) -> Result<BTreeMap<String, String>, CatalogImportError> {
+    let mut ids = BTreeMap::new();
+    for entry in &analysis.entries {
+        let path = Path::new(&entry.relative_path);
+        if !path
+            .extension()
+            .and_then(std::ffi::OsStr::to_str)
+            .is_some_and(|extension| extension.eq_ignore_ascii_case("xml"))
+        {
+            continue;
+        }
+        let parts = path_components(path)?;
+        let workspace = if parts.len() == 2 && parts[0] == "styles" {
+            None
+        } else if parts.len() == 4 && parts[0] == "workspaces" && parts[2] == "styles" {
+            Some(parts[1].as_str())
+        } else {
+            continue;
+        };
+        let values = xml_leaf_values(&root.join(path), max_bytes)?;
+        let (Some(id), Some(local_name)) = (values.get("id"), values.get("name")) else {
+            issues.push(issue(entry, "style-metadata-id-or-name-missing"));
+            continue;
+        };
+        if id.is_empty()
+            || id.len() > 256
+            || id.chars().any(char::is_control)
+            || !valid_catalog_name(local_name)
+            || local_name.contains(':')
+        {
+            issues.push(issue(entry, "invalid-style-metadata"));
+            continue;
+        }
+        let name = workspace.map_or_else(
+            || local_name.clone(),
+            |workspace| format!("{workspace}:{local_name}"),
+        );
+        if !catalog.styles.contains_key(&name) {
+            issues.push(issue(entry, "style-metadata-source-unavailable"));
+            continue;
+        }
+        if ids
+            .insert(id.clone(), name.clone())
+            .is_some_and(|old| old != name)
+        {
+            return Err(CatalogImportError::MalformedXml);
+        }
+    }
+    Ok(ids)
+}
+
+fn import_workspaces(
+    root: &Path,
+    analysis: &config::DataDirAnalysis,
+    max_bytes: usize,
+    catalog: &mut Catalog,
+    issues: &mut Vec<CatalogImportIssue>,
+) -> Result<(), CatalogImportError> {
+    for entry in &analysis.entries {
+        let parts = path_components(Path::new(&entry.relative_path))?;
+        if parts.len() != 3 || parts[0] != "workspaces" {
+            continue;
+        }
+        let workspace = parts[1].clone();
+        if parts[2] == "workspace.xml" {
+            let values = xml_leaf_values(&root.join(&entry.relative_path), max_bytes)?;
+            let name = values.get("name").cloned().unwrap_or(workspace.clone());
+            if name != workspace || !valid_catalog_name(&name) || name.contains(':') {
+                issues.push(issue(entry, "invalid-workspace-name"));
+                continue;
+            }
+            catalog.workspaces.insert(name.clone(), Workspace { name });
+        } else if parts[2] == "namespace.xml" {
+            let values = xml_leaf_values(&root.join(&entry.relative_path), max_bytes)?;
+            let Some(prefix) = values.get("prefix").cloned() else {
+                issues.push(issue(entry, "namespace-prefix-missing"));
+                continue;
+            };
+            let Some(uri) = values.get("uri").cloned() else {
+                issues.push(issue(entry, "namespace-uri-missing"));
+                continue;
+            };
+            if prefix != workspace || uri.trim().is_empty() {
+                issues.push(issue(entry, "unsupported-namespace-mapping"));
+                continue;
+            }
+            catalog.namespaces.insert(
+                prefix.clone(),
+                Namespace {
+                    prefix,
+                    uri,
+                    workspace,
+                },
+            );
+        }
+    }
+    Ok(())
+}
+
+fn import_stores(
+    root: &Path,
+    analysis: &config::DataDirAnalysis,
+    max_bytes: usize,
+    catalog: &mut Catalog,
+    issues: &mut Vec<CatalogImportIssue>,
+) -> Result<(), CatalogImportError> {
+    for entry in &analysis.entries {
+        let parts = path_components(Path::new(&entry.relative_path))?;
+        if parts.len() != 4 || parts[0] != "workspaces" || parts[3] != "datastore.xml" {
+            continue;
+        }
+        let workspace = &parts[1];
+        if !catalog.workspaces.contains_key(workspace) {
+            issues.push(issue(entry, "store-workspace-not-imported"));
+            continue;
+        }
+        let values = xml_leaf_values(&root.join(&entry.relative_path), max_bytes)?;
+        let local_name = values
+            .get("name")
+            .cloned()
+            .unwrap_or_else(|| parts[2].clone());
+        let Ok(qualified) = qualify_name(workspace, &local_name) else {
+            issues.push(issue(entry, "invalid-store-name"));
+            continue;
+        };
+        let kind = values
+            .get("type")
+            .map(|value| value.to_ascii_lowercase())
+            .unwrap_or_default();
+        let endpoint = if kind.contains("postgis") {
+            StoreEndpoint::Database {
+                connection: SecretReference::environment("POSTGIS_URL")
+                    .map_err(|_| CatalogImportError::SecretReference)?,
+            }
+        } else if kind.contains("shape") || kind.contains("geopackage") {
+            let source = xml_allowlisted_entry(&root.join(&entry.relative_path), max_bytes, "url")?;
+            vector_file_endpoint(root, source.as_deref()).unwrap_or_else(|| {
+                issues.push(issue(entry, "unsafe-or-unavailable-datastore-url"));
+                StoreEndpoint::File {
+                    root: root
+                        .join("workspaces")
+                        .join(workspace)
+                        .join(&parts[2])
+                        .to_string_lossy()
+                        .into_owned(),
+                }
+            })
+        } else {
+            issues.push(issue(entry, "unsupported-datastore-type"));
+            continue;
+        };
+        let native_schema = if matches!(endpoint, StoreEndpoint::Database { .. }) {
+            let value =
+                xml_allowlisted_entry(&root.join(&entry.relative_path), max_bytes, "schema")?;
+            if value
+                .as_deref()
+                .is_some_and(|value| !valid_native_identifier(value))
+            {
+                issues.push(issue(entry, "invalid-native-store-schema"));
+                continue;
+            }
+            value
+        } else {
+            None
+        };
+        catalog.stores.insert(
+            qualified.clone(),
+            Store {
+                name: qualified,
+                workspace: workspace.clone(),
+                endpoint,
+                kind: StoreKind::Vector,
+                native_schema,
+            },
+        );
+    }
+    Ok(())
+}
+
+fn vector_file_endpoint(root: &Path, source: Option<&str>) -> Option<StoreEndpoint> {
+    let root = root.canonicalize().ok()?;
+    let source = source?.trim();
+    let relative = source
+        .strip_prefix("file:")?
+        .trim_start_matches(['/', '\\']);
+    let candidate = root.join(relative).canonicalize().ok()?;
+    if !candidate.starts_with(root) {
+        return None;
+    }
+    let supported_file = candidate.is_file()
+        && candidate.extension().is_some_and(|extension| {
+            extension.eq_ignore_ascii_case("shp") || extension.eq_ignore_ascii_case("gpkg")
+        });
+    if !candidate.is_dir() && !supported_file {
+        return None;
+    }
+    Some(StoreEndpoint::File {
+        root: candidate.to_string_lossy().into_owned(),
+    })
+}
+
+fn import_feature_types(
+    root: &Path,
+    analysis: &config::DataDirAnalysis,
+    max_bytes: usize,
+    style_ids: &BTreeMap<String, String>,
+    catalog: &mut Catalog,
+    issues: &mut Vec<CatalogImportIssue>,
+) -> Result<(), CatalogImportError> {
+    for entry in &analysis.entries {
+        let parts = path_components(Path::new(&entry.relative_path))?;
+        if parts.len() != 5 || parts[0] != "workspaces" || parts[4] != "featuretype.xml" {
+            continue;
+        }
+        let workspace = &parts[1];
+        let Ok(store) = qualify_name(workspace, &parts[2]) else {
+            issues.push(issue(entry, "invalid-feature-type-store-name"));
+            continue;
+        };
+        if !catalog.stores.contains_key(&store) {
+            issues.push(issue(entry, "feature-type-store-not-imported"));
+            continue;
+        }
+        let values = xml_leaf_values(&root.join(&entry.relative_path), max_bytes)?;
+        let local_name = values
+            .get("name")
+            .cloned()
+            .unwrap_or_else(|| parts[3].clone());
+        let Ok(name) = qualify_name(workspace, &local_name) else {
+            issues.push(issue(entry, "invalid-feature-type-name"));
+            continue;
+        };
+        let native_crs = values
+            .get("srs")
+            .or_else(|| values.get("nativeCRS"))
+            .cloned();
+        let native_name = values
+            .get("nativeName")
+            .cloned()
+            .unwrap_or_else(|| local_name.clone());
+        if !valid_native_identifier(&native_name) {
+            issues.push(issue(entry, "invalid-native-feature-type-name"));
+            continue;
+        }
+        catalog.resources.insert(
+            name.clone(),
+            Resource {
+                name: name.clone(),
+                store,
+                native_crs,
+                kind: ResourceKind::Feature,
+                native_name: Some(native_name),
+            },
+        );
+        let layer_path = root
+            .join("workspaces")
+            .join(workspace)
+            .join(&parts[2])
+            .join(&parts[3])
+            .join("layer.xml");
+        let default_style = if layer_path.is_file() {
+            let layer_values = xml_leaf_values(&layer_path, max_bytes)?;
+            resolve_layer_default_style(&layer_values, workspace, catalog, style_ids)
+        } else {
+            None
+        };
+        catalog.layers.insert(
+            name.clone(),
+            Layer {
+                name: name.clone(),
+                resource: name,
+                default_style,
+                queryable: true,
+            },
+        );
+    }
+    Ok(())
+}
+
+fn import_coverage_stores(
+    root: &Path,
+    analysis: &config::DataDirAnalysis,
+    max_bytes: usize,
+    catalog: &mut Catalog,
+    issues: &mut Vec<CatalogImportIssue>,
+) -> Result<(), CatalogImportError> {
+    for entry in &analysis.entries {
+        let parts = path_components(Path::new(&entry.relative_path))?;
+        if parts.len() != 4 || parts[0] != "workspaces" || parts[3] != "coveragestore.xml" {
+            continue;
+        }
+        let workspace = &parts[1];
+        if !catalog.workspaces.contains_key(workspace) {
+            issues.push(issue(entry, "coverage-store-workspace-not-imported"));
+            continue;
+        }
+        let values = xml_leaf_values(&root.join(&entry.relative_path), max_bytes)?;
+        let local_name = values
+            .get("name")
+            .cloned()
+            .unwrap_or_else(|| parts[2].clone());
+        let Ok(name) = qualify_name(workspace, &local_name) else {
+            issues.push(issue(entry, "invalid-coverage-store-name"));
+            continue;
+        };
+        let kind = values
+            .get("type")
+            .map(|value| value.to_ascii_lowercase())
+            .unwrap_or_default();
+        if !kind.contains("geotiff") && !kind.contains("cog") {
+            issues.push(issue(entry, "unsupported-coverage-store-type"));
+            continue;
+        }
+        let Some(source) = values.get("url") else {
+            issues.push(issue(entry, "coverage-store-url-missing"));
+            continue;
+        };
+        let Some(endpoint) = coverage_endpoint(root, source) else {
+            issues.push(issue(entry, "unsafe-or-unavailable-coverage-store-url"));
+            continue;
+        };
+        catalog.stores.insert(
+            name.clone(),
+            Store {
+                name,
+                workspace: workspace.clone(),
+                endpoint,
+                kind: StoreKind::Raster,
+                native_schema: None,
+            },
+        );
+    }
+    Ok(())
+}
+
+fn coverage_endpoint(root: &Path, source: &str) -> Option<StoreEndpoint> {
+    let source = source.trim();
+    if let Some(relative) = source.strip_prefix("file:") {
+        let relative = relative.trim_start_matches(['/', '\\']);
+        let relative = relative
+            .strip_prefix("data/")
+            .or_else(|| relative.strip_prefix("data\\"))
+            .unwrap_or(relative);
+        let candidate = root.join(relative).canonicalize().ok()?;
+        if candidate.is_file() && candidate.starts_with(root) {
+            return Some(StoreEndpoint::File {
+                root: candidate.to_string_lossy().into_owned(),
+            });
+        }
+        return None;
+    }
+    if source.starts_with("https://")
+        && !source.contains('@')
+        && !source.contains('?')
+        && !source.contains('#')
+    {
+        return Some(StoreEndpoint::Remote {
+            endpoint: source.to_owned(),
+            credential: None,
+        });
+    }
+    None
+}
+
+fn import_coverages(
+    root: &Path,
+    analysis: &config::DataDirAnalysis,
+    max_bytes: usize,
+    style_ids: &BTreeMap<String, String>,
+    catalog: &mut Catalog,
+    issues: &mut Vec<CatalogImportIssue>,
+) -> Result<(), CatalogImportError> {
+    for entry in &analysis.entries {
+        let parts = path_components(Path::new(&entry.relative_path))?;
+        if parts.len() != 5 || parts[0] != "workspaces" || parts[4] != "coverage.xml" {
+            continue;
+        }
+        let workspace = &parts[1];
+        let Ok(store) = qualify_name(workspace, &parts[2]) else {
+            issues.push(issue(entry, "invalid-coverage-store-name"));
+            continue;
+        };
+        if catalog
+            .stores
+            .get(&store)
+            .is_none_or(|store| store.kind != StoreKind::Raster)
+        {
+            issues.push(issue(entry, "coverage-store-not-imported"));
+            continue;
+        }
+        let values = xml_leaf_values(&root.join(&entry.relative_path), max_bytes)?;
+        let local_name = values
+            .get("name")
+            .cloned()
+            .unwrap_or_else(|| parts[3].clone());
+        let Ok(name) = qualify_name(workspace, &local_name) else {
+            issues.push(issue(entry, "invalid-coverage-name"));
+            continue;
+        };
+        let native_name = values
+            .get("nativeName")
+            .cloned()
+            .unwrap_or_else(|| local_name.clone());
+        if !valid_native_identifier(&native_name) {
+            issues.push(issue(entry, "invalid-native-coverage-name"));
+            continue;
+        }
+        catalog.resources.insert(
+            name.clone(),
+            Resource {
+                name: name.clone(),
+                store,
+                native_crs: values
+                    .get("srs")
+                    .or_else(|| values.get("nativeCRS"))
+                    .cloned(),
+                kind: ResourceKind::Coverage,
+                native_name: Some(native_name),
+            },
+        );
+        let layer_path = root
+            .join("workspaces")
+            .join(workspace)
+            .join(&parts[2])
+            .join(&parts[3])
+            .join("layer.xml");
+        let default_style = if layer_path.is_file() {
+            let layer_values = xml_leaf_values(&layer_path, max_bytes)?;
+            resolve_layer_default_style(&layer_values, workspace, catalog, style_ids)
+        } else {
+            None
+        };
+        catalog.layers.insert(
+            name.clone(),
+            Layer {
+                name: name.clone(),
+                resource: name,
+                default_style,
+                queryable: true,
+            },
+        );
+    }
+    Ok(())
+}
+
+fn resolve_layer_default_style(
+    values: &BTreeMap<String, String>,
+    workspace: &str,
+    catalog: &Catalog,
+    style_ids: &BTreeMap<String, String>,
+) -> Option<String> {
+    if let Some(style) = values.get("defaultStyleName") {
+        let qualified = qualify_name(workspace, style).ok()?;
+        if catalog.styles.contains_key(&qualified) {
+            return Some(qualified);
+        }
+        if catalog.styles.contains_key(style) {
+            return Some(style.clone());
+        }
+    }
+    values
+        .get("defaultStyleId")
+        .and_then(|id| style_ids.get(id))
+        .cloned()
+}
+
+fn xml_leaf_values(
+    path: &Path,
+    max_bytes: usize,
+) -> Result<BTreeMap<String, String>, CatalogImportError> {
+    let bytes = read_bounded(path, max_bytes)?;
+    let lowercase = bytes.iter().map(u8::to_ascii_lowercase).collect::<Vec<_>>();
+    if lowercase.windows(9).any(|window| window == b"<!doctype")
+        || lowercase.windows(8).any(|window| window == b"<!entity")
+    {
+        return Err(CatalogImportError::MalformedXml);
+    }
+    let mut reader = Reader::from_reader(bytes.as_slice());
+    reader.config_mut().trim_text(true);
+    let mut stack = Vec::<String>::new();
+    let mut values = BTreeMap::new();
+    loop {
+        match reader
+            .read_event()
+            .map_err(|_| CatalogImportError::MalformedXml)?
+        {
+            Event::Start(element) => {
+                if stack.len() >= 32 {
+                    return Err(CatalogImportError::LimitExceeded);
+                }
+                stack.push(local_name(element.name().as_ref())?);
+            }
+            Event::Text(text) => {
+                if let Some(name) = captured_leaf_name(&stack) {
+                    let value = text
+                        .decode()
+                        .map_err(|_| CatalogImportError::MalformedXml)?;
+                    let value = value.trim();
+                    if !value.is_empty() && value.len() <= 8192 {
+                        append_leaf_value(&mut values, name, value)?;
+                    }
+                }
+            }
+            Event::CData(text) => {
+                if let Some(name) = captured_leaf_name(&stack) {
+                    let value = text
+                        .decode()
+                        .map_err(|_| CatalogImportError::MalformedXml)?;
+                    let value = value.trim();
+                    if !value.is_empty() && value.len() <= 8192 {
+                        append_leaf_value(&mut values, name, value)?;
+                    }
+                }
+            }
+            Event::GeneralRef(reference) => {
+                let Some(name) = captured_leaf_name(&stack) else {
+                    return Err(CatalogImportError::MalformedXml);
+                };
+                let reference = reference
+                    .decode()
+                    .map_err(|_| CatalogImportError::MalformedXml)?;
+                let value = match reference.as_ref() {
+                    "amp" => "&",
+                    "lt" => "<",
+                    "gt" => ">",
+                    "apos" => "'",
+                    "quot" => "\"",
+                    _ => return Err(CatalogImportError::MalformedXml),
+                };
+                append_leaf_value(&mut values, name, value)?;
+            }
+            Event::End(_) => {
+                stack.pop().ok_or(CatalogImportError::MalformedXml)?;
+            }
+            Event::Decl(_) | Event::Comment(_) | Event::Empty(_) => {}
+            Event::Eof => break,
+            Event::PI(_) | Event::DocType(_) => {
+                return Err(CatalogImportError::MalformedXml);
+            }
+        }
+    }
+    if !stack.is_empty() {
+        return Err(CatalogImportError::MalformedXml);
+    }
+    Ok(values)
+}
+
+fn captured_leaf_name(stack: &[String]) -> Option<&str> {
+    match stack {
+        [_, name] => Some(name),
+        [_, parent, name] if parent == "defaultStyle" && name == "name" => Some("defaultStyleName"),
+        [_, parent, name] if parent == "defaultStyle" && name == "id" => Some("defaultStyleId"),
+        _ => None,
+    }
+}
+
+fn xml_allowlisted_entry(
+    path: &Path,
+    max_bytes: usize,
+    allowed_key: &str,
+) -> Result<Option<String>, CatalogImportError> {
+    let bytes = read_bounded(path, max_bytes)?;
+    let lowercase = bytes.iter().map(u8::to_ascii_lowercase).collect::<Vec<_>>();
+    if lowercase.windows(9).any(|window| window == b"<!doctype")
+        || lowercase.windows(8).any(|window| window == b"<!entity")
+    {
+        return Err(CatalogImportError::MalformedXml);
+    }
+    let mut reader = Reader::from_reader(bytes.as_slice());
+    reader.config_mut().trim_text(true);
+    let mut depth = 0_usize;
+    let mut capture_depth = None;
+    let mut captured = String::new();
+    let mut result = None;
+    loop {
+        match reader
+            .read_event()
+            .map_err(|_| CatalogImportError::MalformedXml)?
+        {
+            Event::Start(element) => {
+                depth = depth
+                    .checked_add(1)
+                    .ok_or(CatalogImportError::LimitExceeded)?;
+                if depth > 32 {
+                    return Err(CatalogImportError::LimitExceeded);
+                }
+                if local_name(element.name().as_ref())? == "entry"
+                    && entry_key_matches(&element, reader.decoder(), allowed_key)?
+                {
+                    if capture_depth.is_some() || result.is_some() {
+                        return Err(CatalogImportError::MalformedXml);
+                    }
+                    capture_depth = Some(depth);
+                    captured.clear();
+                }
+            }
+            Event::Text(text) if capture_depth.is_some() => {
+                let fragment = text
+                    .decode()
+                    .map_err(|_| CatalogImportError::MalformedXml)?;
+                append_bounded_fragment(&mut captured, fragment.as_ref())?;
+            }
+            Event::CData(text) if capture_depth.is_some() => {
+                let fragment = text
+                    .decode()
+                    .map_err(|_| CatalogImportError::MalformedXml)?;
+                append_bounded_fragment(&mut captured, fragment.as_ref())?;
+            }
+            Event::GeneralRef(reference) if capture_depth.is_some() => {
+                let reference = reference
+                    .decode()
+                    .map_err(|_| CatalogImportError::MalformedXml)?;
+                let fragment = match reference.as_ref() {
+                    "amp" => "&",
+                    "lt" => "<",
+                    "gt" => ">",
+                    "apos" => "'",
+                    "quot" => "\"",
+                    _ => return Err(CatalogImportError::MalformedXml),
+                };
+                append_bounded_fragment(&mut captured, fragment)?;
+            }
+            Event::End(_) => {
+                if capture_depth == Some(depth) {
+                    let value = captured.trim();
+                    if !value.is_empty() {
+                        result = Some(value.to_owned());
+                    }
+                    capture_depth = None;
+                    captured.clear();
+                }
+                depth = depth
+                    .checked_sub(1)
+                    .ok_or(CatalogImportError::MalformedXml)?;
+            }
+            Event::Decl(_)
+            | Event::Comment(_)
+            | Event::Text(_)
+            | Event::CData(_)
+            | Event::GeneralRef(_)
+            | Event::Empty(_) => {}
+            Event::Eof => break,
+            Event::PI(_) | Event::DocType(_) => return Err(CatalogImportError::MalformedXml),
+        }
+    }
+    if depth != 0 || capture_depth.is_some() {
+        return Err(CatalogImportError::MalformedXml);
+    }
+    Ok(result)
+}
+
+fn entry_key_matches(
+    element: &quick_xml::events::BytesStart<'_>,
+    decoder: quick_xml::encoding::Decoder,
+    allowed_key: &str,
+) -> Result<bool, CatalogImportError> {
+    for attribute in element.attributes() {
+        let attribute = attribute.map_err(|_| CatalogImportError::MalformedXml)?;
+        if local_name(attribute.key.as_ref())? == "key" {
+            return attribute
+                .decoded_and_normalized_value(quick_xml::XmlVersion::Implicit1_0, decoder)
+                .map(|value| value.as_ref() == allowed_key)
+                .map_err(|_| CatalogImportError::MalformedXml);
+        }
+    }
+    Ok(false)
+}
+
+fn append_bounded_fragment(target: &mut String, fragment: &str) -> Result<(), CatalogImportError> {
+    if target.len().saturating_add(fragment.len()) > 256 {
+        return Err(CatalogImportError::LimitExceeded);
+    }
+    target.push_str(fragment);
+    Ok(())
+}
+
+fn append_leaf_value(
+    values: &mut BTreeMap<String, String>,
+    name: &str,
+    fragment: &str,
+) -> Result<(), CatalogImportError> {
+    let value = values.entry(name.to_owned()).or_default();
+    if value.len().saturating_add(fragment.len()) > 8192 {
+        return Err(CatalogImportError::LimitExceeded);
+    }
+    value.push_str(fragment);
+    Ok(())
+}
+
+fn read_bounded(path: &Path, max_bytes: usize) -> Result<Vec<u8>, CatalogImportError> {
+    let metadata = fs::symlink_metadata(path).map_err(|_| CatalogImportError::ReadFailed)?;
+    if !metadata.is_file()
+        || metadata.file_type().is_symlink()
+        || metadata.len() > u64::try_from(max_bytes).unwrap_or(u64::MAX)
+    {
+        return Err(CatalogImportError::LimitExceeded);
+    }
+    fs::read(path).map_err(|_| CatalogImportError::ReadFailed)
+}
+
+fn path_components(path: &Path) -> Result<Vec<String>, CatalogImportError> {
+    path.components()
+        .map(|component| match component {
+            std::path::Component::Normal(value) => value
+                .to_str()
+                .map(str::to_owned)
+                .ok_or(CatalogImportError::InvalidName),
+            _ => Err(CatalogImportError::InvalidName),
+        })
+        .collect()
+}
+
+fn local_name(name: &[u8]) -> Result<String, CatalogImportError> {
+    let name = std::str::from_utf8(name).map_err(|_| CatalogImportError::MalformedXml)?;
+    Ok(name.rsplit(':').next().unwrap_or(name).to_owned())
+}
+
+fn qualify_name(workspace: &str, name: &str) -> Result<String, CatalogImportError> {
+    let qualified = if let Some((prefix, _)) = name.split_once(':') {
+        if prefix != workspace || name.matches(':').count() != 1 {
+            return Err(CatalogImportError::InvalidName);
+        }
+        name.to_owned()
+    } else {
+        format!("{workspace}:{name}")
+    };
+    if valid_catalog_name(&qualified) {
+        Ok(qualified)
+    } else {
+        Err(CatalogImportError::InvalidName)
+    }
+}
+
+fn valid_native_identifier(value: &str) -> bool {
+    let mut bytes = value.bytes();
+    value.len() <= 63
+        && bytes
+            .next()
+            .is_some_and(|byte| byte.is_ascii_alphabetic() || byte == b'_')
+        && bytes.all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
+}
+
+fn issue(entry: &config::DataDirEntry, code: &'static str) -> CatalogImportIssue {
+    CatalogImportIssue {
+        relative_path: entry.relative_path.clone(),
+        code: code.into(),
+    }
+}
+
+#[derive(Debug, Error)]
+pub enum CatalogImportError {
+    #[error(transparent)]
+    Analysis(#[from] config::DataDirError),
+    #[error(transparent)]
+    Catalog(#[from] CatalogError),
+    #[error("catalog import root is invalid")]
+    InvalidRoot,
+    #[error("catalog import size limit is invalid")]
+    InvalidLimit,
+    #[error("catalog import exceeded a configured limit")]
+    LimitExceeded,
+    #[error("catalog import file could not be read")]
+    ReadFailed,
+    #[error("catalog import XML is malformed or unsafe")]
+    MalformedXml,
+    #[error("catalog import name is invalid")]
+    InvalidName,
+    #[error("catalog import secret reference could not be created")]
+    SecretReference,
+}
+
+#[derive(Debug)]
+pub struct CatalogSnapshot {
+    pub generation: u64,
+    pub catalog: Catalog,
+}
+
+pub struct CatalogManager {
+    active: ArcSwap<CatalogSnapshot>,
+    generation: AtomicU64,
+}
+
+impl CatalogManager {
+    /// Creates a manager after validating the full initial graph.
+    ///
+    /// # Errors
+    ///
+    /// Returns an integrity error for an invalid initial catalog.
+    pub fn new(catalog: Catalog) -> Result<Self, CatalogError> {
+        catalog.validate()?;
+        Ok(Self {
+            active: ArcSwap::from_pointee(CatalogSnapshot {
+                generation: 0,
+                catalog,
+            }),
+            generation: AtomicU64::new(0),
+        })
+    }
+
+    #[must_use]
+    pub fn snapshot(&self) -> Arc<CatalogSnapshot> {
+        self.active.load_full()
+    }
+
+    /// Validates a replacement graph before one atomic activation.
+    ///
+    /// # Errors
+    ///
+    /// Returns an integrity error and preserves the previous snapshot on failure.
+    pub fn reload(&self, catalog: Catalog) -> Result<Arc<CatalogSnapshot>, CatalogError> {
+        catalog.validate()?;
+        let generation = self.generation.fetch_add(1, Ordering::AcqRel) + 1;
+        let snapshot = Arc::new(CatalogSnapshot {
+            generation,
+            catalog,
+        });
+        self.active.store(Arc::clone(&snapshot));
+        Ok(snapshot)
+    }
+}
+
+#[derive(Debug, Clone, Copy, Error, PartialEq, Eq)]
+pub enum CatalogError {
+    #[error("catalog key and object name differ for {0}")]
+    KeyNameMismatch(&'static str),
+    #[error("catalog name is invalid for {0}")]
+    InvalidName(&'static str),
+    #[error("catalog value is empty: {0}")]
+    EmptyValue(&'static str),
+    #[error("catalog reference is missing: {0}")]
+    MissingReference(&'static str),
+    #[error("catalog resource and store kinds differ")]
+    ResourceStoreKind,
+    #[error("external service store kind is invalid")]
+    ExternalStoreKind,
+    #[error("external service endpoint is invalid")]
+    InvalidExternalEndpoint,
+    #[error("catalog secret reference is invalid")]
+    InvalidSecretReference,
+    #[error("layer group must contain at least one layer")]
+    EmptyLayerGroup,
+    #[error("layer group style count must be zero or match layer count")]
+    LayerGroupStyleCount,
+    #[error("URL check count exceeds the configured limit")]
+    UrlCheckLimit,
+    #[error("URL check name is invalid")]
+    InvalidUrlCheckName,
+    #[error("URL check name is duplicated")]
+    DuplicateUrlCheckName,
+    #[error("URL check description is invalid")]
+    InvalidUrlCheckDescription,
+    #[error("URL check regex is invalid")]
+    InvalidUrlCheckRegex,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn valid_catalog(suffix: &str) -> Catalog {
+        let workspace = format!("ws{suffix}");
+        let store = format!("store{suffix}");
+        let resource = format!("resource{suffix}");
+        let style = format!("style{suffix}");
+        let layer = format!("layer{suffix}");
+        Catalog {
+            workspaces: BTreeMap::from([(
+                workspace.clone(),
+                Workspace {
+                    name: workspace.clone(),
+                },
+            )]),
+            namespaces: BTreeMap::from([(
+                workspace.clone(),
+                Namespace {
+                    prefix: workspace.clone(),
+                    uri: format!("urn:{workspace}"),
+                    workspace: workspace.clone(),
+                },
+            )]),
+            stores: BTreeMap::from([(
+                store.clone(),
+                Store {
+                    name: store.clone(),
+                    workspace,
+                    endpoint: StoreEndpoint::File {
+                        root: "data".to_owned(),
+                    },
+                    kind: StoreKind::Vector,
+                    native_schema: None,
+                },
+            )]),
+            resources: BTreeMap::from([(
+                resource.clone(),
+                Resource {
+                    name: resource.clone(),
+                    store,
+                    native_crs: Some("EPSG:4326".to_owned()),
+                    kind: ResourceKind::Feature,
+                    native_name: None,
+                },
+            )]),
+            styles: BTreeMap::from([(
+                style.clone(),
+                Style {
+                    name: style.clone(),
+                    source: "style.sld".to_owned(),
+                },
+            )]),
+            layers: BTreeMap::from([(
+                layer.clone(),
+                Layer {
+                    name: layer.clone(),
+                    resource,
+                    default_style: Some(style.clone()),
+                    queryable: true,
+                },
+            )]),
+            layer_groups: BTreeMap::from([(
+                format!("group{suffix}"),
+                LayerGroup {
+                    name: format!("group{suffix}"),
+                    layers: vec![layer],
+                    styles: vec![Some(style)],
+                },
+            )]),
+            ..Catalog::default()
+        }
+    }
+
+    #[test]
+    fn url_checks_are_bounded_unique_and_fail_closed() {
+        let mut configuration = UrlChecksConfiguration {
+            enabled: true,
+            checks: vec![
+                UrlCheck {
+                    name: "web".to_owned(),
+                    description: Some("approved web endpoint".to_owned()),
+                    enabled: true,
+                    regex: "https?://example\\.com/.*".to_owned(),
+                },
+                UrlCheck {
+                    name: "disabled".to_owned(),
+                    description: None,
+                    enabled: false,
+                    regex: "file:///data/.*".to_owned(),
+                },
+            ],
+        };
+        assert_eq!(configuration.validate(), Ok(()));
+        assert!(configuration.confirms("https://example.com/map"));
+        assert!(!configuration.confirms("https://example.com.evil/map"));
+        assert!(!configuration.confirms("file:///data/map.tif"));
+        assert!(!UrlChecksConfiguration::default().confirms("https://example.com"));
+
+        configuration.enabled = false;
+        assert!(configuration.confirms("https://unlisted.invalid"));
+        configuration.enabled = true;
+        configuration.checks[1].name = "web".to_owned();
+        assert_eq!(
+            configuration.validate(),
+            Err(CatalogError::DuplicateUrlCheckName)
+        );
+        configuration.checks[1].name = "disabled".to_owned();
+        configuration.checks[1].regex = "(".to_owned();
+        assert_eq!(
+            configuration.validate(),
+            Err(CatalogError::InvalidUrlCheckRegex)
+        );
+    }
+
+    #[test]
+    fn imports_bounded_url_checks_from_read_only_data_dir_policy() {
+        let directory = tempfile::tempdir().unwrap();
+        let security = directory.path().join("security");
+        fs::create_dir_all(&security).unwrap();
+        let source = b"<checks><regex><name>web</name><description>Approved &amp; reviewed</description><regex>https?://example\\.com/.*</regex><enabled>true</enabled></regex><regex><name>disabled-file</name><regex>file:///data/.*</regex><enabled>false</enabled></regex><enabled>true</enabled></checks>";
+        let path = security.join("urlchecks.xml");
+        fs::write(&path, source).unwrap();
+
+        let imported = import_geoserver_data_dir(directory.path(), 4096).unwrap();
+        assert_eq!(imported.catalog.url_checks.checks.len(), 2);
+        assert_eq!(
+            imported.catalog.url_checks.checks[0].description.as_deref(),
+            Some("Approved & reviewed")
+        );
+        assert!(
+            imported
+                .catalog
+                .url_checks
+                .confirms("https://example.com/map")
+        );
+        assert!(!imported.catalog.url_checks.confirms("file:///data/map.tif"));
+        assert_eq!(fs::read(path).unwrap(), source);
+
+        let globally_disabled =
+            parse_url_checks_xml(b"<checks><enabled>false</enabled></checks>").unwrap();
+        assert!(globally_disabled.confirms("https://unlisted.invalid"));
+        let default_enabled = parse_url_checks_xml(
+            b"<checks><regex><name>web</name><regex>https://example\\.com</regex></regex></checks>",
+        )
+        .unwrap();
+        assert!(default_enabled.checks[0].enabled);
+    }
+
+    #[test]
+    fn url_check_import_rejects_unsafe_ambiguous_and_invalid_documents() {
+        for invalid in [
+            b"<!DOCTYPE checks><checks></checks>".as_slice(),
+            b"<checks><unknown/></checks>".as_slice(),
+            b"<checks><enabled>true</enabled><enabled>false</enabled></checks>".as_slice(),
+            b"<checks><regex><name>web</name><name>other</name><regex>.*</regex></regex></checks>"
+                .as_slice(),
+            b"<checks><regex><name>web</name><regex>(</regex></regex></checks>".as_slice(),
+            b"<checks><regex><name>../escape</name><regex>.*</regex></regex></checks>".as_slice(),
+        ] {
+            assert!(parse_url_checks_xml(invalid).is_err());
+        }
+    }
+
+    #[test]
+    fn validates_complete_reference_graph() {
+        assert!(valid_catalog("one").validate().is_ok());
+    }
+
+    #[test]
+    fn imports_bounded_geoserver_workspace_store_feature_and_style() {
+        let directory = tempfile::tempdir().unwrap();
+        let workspace = directory.path().join("workspaces/demo");
+        fs::create_dir_all(workspace.join("pg/roads")).unwrap();
+        fs::create_dir_all(workspace.join("raster/elevation")).unwrap();
+        fs::create_dir_all(workspace.join("styles")).unwrap();
+        fs::write(
+            workspace.join("workspace.xml"),
+            b"<workspace><name>demo</name></workspace>",
+        )
+        .unwrap();
+        fs::write(
+            workspace.join("namespace.xml"),
+            b"<namespace><prefix>demo</prefix><uri>urn:demo</uri></namespace>",
+        )
+        .unwrap();
+        fs::write(
+            workspace.join("pg/datastore.xml"),
+            b"<dataStore><name>pg</name><type>PostGIS</type><connectionParameters><entry key=\"schema\">public</entry><entry key=\"passwd\">discard-me</entry></connectionParameters></dataStore>",
+        )
+        .unwrap();
+        fs::write(
+            workspace.join("pg/roads/featuretype.xml"),
+            b"<featureType><name>roads</name><nativeName>road_table</nativeName><srs>EPSG:4326</srs></featureType>",
+        )
+        .unwrap();
+        fs::write(
+            workspace.join("pg/roads/layer.xml"),
+            b"<layer><name>roads</name><defaultStyle><id>style-roads-id</id></defaultStyle></layer>",
+        )
+        .unwrap();
+        fs::write(
+            workspace.join("styles/roads.sld"),
+            b"<StyledLayerDescriptor><Rule/></StyledLayerDescriptor>",
+        )
+        .unwrap();
+        fs::write(
+            workspace.join("styles/roads.xml"),
+            b"<style><id>style-roads-id</id><name>roads</name><filename>roads.sld</filename></style>",
+        )
+        .unwrap();
+        fs::write(
+            directory.path().join("elevation.tif"),
+            b"synthetic-placeholder",
+        )
+        .unwrap();
+        fs::write(
+            workspace.join("raster/coveragestore.xml"),
+            b"<coverageStore><name>raster</name><type>GeoTIFF</type><url>file:data/elevation.tif</url></coverageStore>",
+        )
+        .unwrap();
+        fs::write(
+            workspace.join("raster/elevation/coverage.xml"),
+            b"<coverage><name>elevation</name><nativeName>elevation</nativeName><srs>EPSG:4326</srs></coverage>",
+        )
+        .unwrap();
+        let imported = import_geoserver_data_dir(directory.path(), 4096).unwrap();
+        assert!(imported.issues.is_empty());
+        assert!(imported.catalog.workspaces.contains_key("demo"));
+        assert!(imported.catalog.stores.contains_key("demo:pg"));
+        assert!(imported.catalog.resources.contains_key("demo:roads"));
+        assert_eq!(
+            imported.catalog.stores["demo:raster"].kind,
+            StoreKind::Raster
+        );
+        assert_eq!(
+            imported.catalog.resources["demo:elevation"].kind,
+            ResourceKind::Coverage
+        );
+        assert_eq!(
+            imported.catalog.stores["demo:pg"].native_schema.as_deref(),
+            Some("public")
+        );
+        assert_eq!(
+            imported.catalog.resources["demo:roads"]
+                .native_name
+                .as_deref(),
+            Some("road_table")
+        );
+        assert_eq!(
+            imported.catalog.layers["demo:roads"]
+                .default_style
+                .as_deref(),
+            Some("demo:roads")
+        );
+        let serialized = serde_json::to_string(&imported).unwrap();
+        assert!(!serialized.contains("discard-me"));
+        assert!(serialized.contains("env:POSTGIS_URL"));
+    }
+
+    #[test]
+    fn resolves_vector_file_store_url_only_within_data_directory() {
+        let directory = tempfile::tempdir().unwrap();
+        let data = directory.path().join("data/vectors");
+        fs::create_dir_all(&data).unwrap();
+        fs::write(data.join("roads.shp"), b"placeholder").unwrap();
+        let endpoint =
+            vector_file_endpoint(directory.path(), Some("file:data/vectors/roads.shp")).unwrap();
+        assert_eq!(
+            endpoint,
+            StoreEndpoint::File {
+                root: data
+                    .join("roads.shp")
+                    .canonicalize()
+                    .unwrap()
+                    .to_string_lossy()
+                    .into_owned()
+            }
+        );
+        fs::write(data.join("roads.gpkg"), b"placeholder").unwrap();
+        assert_eq!(
+            vector_file_endpoint(directory.path(), Some("file:data/vectors/roads.gpkg")).unwrap(),
+            StoreEndpoint::File {
+                root: data
+                    .join("roads.gpkg")
+                    .canonicalize()
+                    .unwrap()
+                    .to_string_lossy()
+                    .into_owned()
+            }
+        );
+        fs::write(data.join("unsupported.txt"), b"placeholder").unwrap();
+        assert!(
+            vector_file_endpoint(directory.path(), Some("file:data/vectors/unsupported.txt"))
+                .is_none()
+        );
+        assert!(vector_file_endpoint(directory.path(), Some("file:data/../outside.shp")).is_none());
+        assert!(
+            vector_file_endpoint(directory.path(), Some("https://example.test/a.shp")).is_none()
+        );
+    }
+
+    #[test]
+    fn data_dir_import_rejects_unsafe_xml() {
+        let directory = tempfile::tempdir().unwrap();
+        let workspace = directory.path().join("workspaces/demo");
+        fs::create_dir_all(&workspace).unwrap();
+        fs::write(
+            workspace.join("workspace.xml"),
+            b"<!DOCTYPE x [<!ENTITY e SYSTEM 'file:///x'>]><workspace><name>&e;</name></workspace>",
+        )
+        .unwrap();
+        assert!(matches!(
+            import_geoserver_data_dir(directory.path(), 4096),
+            Err(CatalogImportError::MalformedXml)
+        ));
+    }
+
+    #[test]
+    fn imports_only_bounded_global_service_metadata() {
+        let directory = tempfile::tempdir().unwrap();
+        fs::write(
+            directory.path().join("wms.xml"),
+            b"<wms><title>Maps&amp;Tiles</title><abstract>Public maps</abstract></wms>",
+        )
+        .unwrap();
+        fs::write(
+            directory.path().join("wfs.xml"),
+            b"<wfs><abstract>missing title</abstract></wfs>",
+        )
+        .unwrap();
+        fs::write(
+            directory.path().join("global.xml"),
+            b"<global><settings><contact><contactOrganization>OSGeo&amp;Friends</contactOrganization><contactPerson>Map Operator</contactPerson><contactPosition>Geographer</contactPosition><addressCity>Alexandria</addressCity><addressState>Egypt</addressState><addressCountry>Roman Empire</addressCountry><contactEmail>operator@example.invalid</contactEmail></contact></settings></global>",
+        )
+        .unwrap();
+        let imported = import_geoserver_data_dir(directory.path(), 4096).unwrap();
+        assert_eq!(imported.service_metadata["WMS"].title, "Maps&Tiles");
+        assert_eq!(
+            imported.service_metadata["WMS"].abstract_text,
+            "Public maps"
+        );
+        let provider = imported.service_metadata["WMS"].provider.as_ref().unwrap();
+        assert_eq!(provider.organization, "OSGeo&Friends");
+        assert_eq!(provider.person, "Map Operator");
+        assert_eq!(provider.city, "Alexandria");
+        assert_eq!(provider.email, "operator@example.invalid");
+        assert!(!imported.service_metadata.contains_key("WFS"));
+        assert!(imported.issues.iter().any(|issue| {
+            issue.relative_path == "wfs.xml" && issue.code == "service-title-missing-or-invalid"
+        }));
+
+        fs::write(
+            directory.path().join("wms.xml"),
+            format!("<wms><title>{}</title></wms>", "x".repeat(1025)),
+        )
+        .unwrap();
+        let imported = import_geoserver_data_dir(directory.path(), 4096).unwrap();
+        assert!(!imported.service_metadata.contains_key("WMS"));
+    }
+
+    #[test]
+    #[ignore = "requires GEOSERVER_DATA_DIR and imports only an isolated migrated copy"]
+    fn integration_imports_migrated_existing_data_dir_deterministically() {
+        let source =
+            std::env::var_os("GEOSERVER_DATA_DIR").expect("GEOSERVER_DATA_DIR is required");
+        let temporary = tempfile::tempdir().unwrap();
+        let migrated = temporary.path().join("migrated");
+        let report = config::migrate_data_dir(
+            Path::new(&source),
+            &migrated,
+            config::MigrationOptions::default(),
+        )
+        .unwrap();
+        assert_eq!(report.state, config::MigrationState::Complete);
+        let first = import_geoserver_data_dir(&migrated, 8 * 1024 * 1024).unwrap();
+        let second = import_geoserver_data_dir(&migrated, 8 * 1024 * 1024).unwrap();
+        assert_eq!(first, second);
+        first.catalog.validate().unwrap();
+        for store in first.catalog.stores.values() {
+            if let StoreEndpoint::Database { connection } = &store.endpoint {
+                assert_eq!(connection.variable_name(), Some("POSTGIS_URL"));
+            }
+        }
+        config::rollback_data_dir_migration(&migrated).unwrap();
+        assert!(!migrated.exists());
+    }
+
+    #[test]
+    fn rejects_missing_layer_resource() {
+        let mut catalog = valid_catalog("one");
+        catalog.layers.get_mut("layerone").unwrap().resource = "missing".to_owned();
+        assert_eq!(
+            catalog.validate(),
+            Err(CatalogError::MissingReference("layer resource"))
+        );
+    }
+
+    #[test]
+    fn rejects_deserialized_literal_database_secret() {
+        let mut catalog = valid_catalog("secret");
+        let store = catalog.stores.get_mut("storesecret").unwrap();
+        store.endpoint =
+            serde_json::from_str(r#"{"kind":"database","connection":"literal-password"}"#).unwrap();
+
+        assert_eq!(
+            catalog.validate(),
+            Err(CatalogError::InvalidSecretReference)
+        );
+    }
+
+    #[test]
+    fn failed_reload_preserves_previous_catalog() {
+        let manager = CatalogManager::new(valid_catalog("one")).unwrap();
+        let mut invalid = valid_catalog("two");
+        invalid.stores.clear();
+        assert!(manager.reload(invalid).is_err());
+        assert!(manager.snapshot().catalog.workspaces.contains_key("wsone"));
+        assert_eq!(manager.snapshot().generation, 0);
+    }
+
+    #[test]
+    fn concurrent_readers_only_observe_complete_snapshots() {
+        let manager = Arc::new(CatalogManager::new(valid_catalog("one")).unwrap());
+        let readers = (0..4)
+            .map(|_| {
+                let manager = Arc::clone(&manager);
+                std::thread::spawn(move || {
+                    for _ in 0..500 {
+                        manager.snapshot().catalog.validate().unwrap();
+                    }
+                })
+            })
+            .collect::<Vec<_>>();
+        for index in 0..50 {
+            manager.reload(valid_catalog(&format!("x{index}"))).unwrap();
+        }
+        for reader in readers {
+            reader.join().unwrap();
+        }
+        assert_eq!(manager.snapshot().generation, 50);
+    }
+}

@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "scope": "linked-package-vendored-native-source",
+  "maximum_file_count_per_tree": 10000,
+  "maximum_file_bytes": 67108864,
+  "maximum_total_bytes_per_tree": 536870912,
+  "native_extensions": [
+    ".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx",
+    ".s", ".asm", ".inc", ".inl"
+  ],
+  "build_support_extensions": [
+    ".cmake", ".mk", ".pl", ".py", ".gn", ".gni", ".bzl", ".def"
+  ],
+  "build_support_names": ["CMakeLists.txt", "Makefile", "BUILD", "BUILD.bazel"],
+  "entries": [
+    { "name": "aws-lc-rs", "version": "1.17.3", "native_file_count": 0, "native_total_bytes": 0, "native_tree_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "build_support_file_count": 1, "build_support_total_bytes": 5034, "build_support_tree_sha256": "c19793eab24d9e57ea1ec8a7a6d0ea741b50394ffcad63d4298c3b65858ebb4a" },
+    { "name": "aws-lc-sys", "version": "0.43.0", "native_file_count": 1805, "native_total_bytes": 48524567, "native_tree_sha256": "a9bb0db602317206081c7414336bf392b70191382117f3348c9831b4fdfdf9c1", "build_support_file_count": 93, "build_support_total_bytes": 2995035, "build_support_tree_sha256": "5e3d2da2d66b26dc66f056fff2c5199aceeb16e8e534ccc1dcf3a9e00211b57f" },
+    { "name": "libsqlite3-sys", "version": "0.30.1", "native_file_count": 9, "native_total_bytes": 19713204, "native_tree_sha256": "6ce2b10e55cbc84d99b76c84a0154995a1bd657d57725abd6a9b947815449e2a", "build_support_file_count": 0, "build_support_total_bytes": 0, "build_support_tree_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" },
+    { "name": "rayon-core", "version": "1.13.0", "native_file_count": 0, "native_total_bytes": 0, "native_tree_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "build_support_file_count": 0, "build_support_total_bytes": 0, "build_support_tree_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" },
+    { "name": "ring", "version": "0.17.14", "native_file_count": 138, "native_total_bytes": 4863439, "native_tree_sha256": "617955f3b180f61ec8378e19b46168c7bfb72d3bd1b34266c144ae83e8e11420", "build_support_file_count": 38, "build_support_total_bytes": 1205322, "build_support_tree_sha256": "4f468077aa59b9d894d9aa836393f1643c20f176c51253fe031eb8e9056e0b63" },
+    { "name": "wasm-bindgen-shared", "version": "0.2.126", "native_file_count": 0, "native_total_bytes": 0, "native_tree_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "build_support_file_count": 0, "build_support_total_bytes": 0, "build_support_tree_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" },
+    { "name": "zstd-sys", "version": "2.0.16+zstd.1.5.7", "native_file_count": 101, "native_total_bytes": 3248320, "native_tree_sha256": "f10c88a4772ebc8a2c6b40b8823cc183d73bfd3049f96792b8ccba9ee5471e62", "build_support_file_count": 0, "build_support_total_bytes": 0, "build_support_tree_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" }
+  ]
+}

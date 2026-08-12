@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "profile": "core-required",
+  "release_evidence": false,
+  "cases": [
+    { "id": "DIFF-001", "service": "WFS", "dimension": "success", "status": "automated-live", "runner": "tools/test-wfs-success.ps1", "pass_marker": "WFS_VERSIONED_DESCRIBE_SCHEMA_PARITY=PASS", "count_marker": "CAPTURE_COUNT=13", "request_count": 13 },
+    { "id": "DIFF-002", "service": "WCS", "dimension": "success", "status": "automated-live", "runner": "tools/test-wcs-coverages.ps1", "pass_marker": "WCS_COVERAGE_GATE=PASS", "count_marker": "CAPTURE_COUNT=6", "request_count": 6 },
+    { "id": "DIFF-003", "service": "WMTS", "dimension": "success", "status": "automated-live", "runner": "tools/test-wmts-images.ps1", "pass_marker": "WMTS_IMAGE_GATE=PASS", "count_marker": "CAPTURE_COUNT=2", "request_count": 2 },
+    { "id": "DIFF-004", "service": "WMS", "dimension": "error", "status": "automated-live", "runner": "tools/test-wms-exception-images.ps1", "pass_marker": "WMS_EXCEPTION_IMAGE_GATE=PASS", "count_marker": "CAPTURE_COUNT=1", "request_count": 1 },
+    { "id": "DIFF-005", "service": "WFS", "dimension": "error-boundary", "status": "automated-live", "runner": "tools/test-wfs-boundary.ps1", "pass_marker": "WFS_BOUNDARY_SEMANTIC_DIFFERENTIAL=PASS", "count_marker": "CAPTURE_COUNT=6", "request_count": 6 },
+    { "id": "DIFF-006", "service": "WMS", "dimension": "success", "status": "automated-live", "runner": "tools/test-wms-images.ps1", "pass_marker": "WMS_IMAGE_GATE=PASS", "count_marker": "CAPTURE_COUNT=2", "request_count": 2 },
+    { "id": "DIFF-007", "service": "OWS/WMS/WMTS/WCS", "dimension": "cross-service-error-boundary", "status": "automated-live", "runner": "tools/test-cross-service-boundary.ps1", "pass_marker": "CROSS_SERVICE_BOUNDARY_SEMANTIC_DIFFERENTIAL=PASS", "count_marker": "CAPTURE_COUNT=9", "request_count": 9 },
+    { "id": "DIFF-008", "service": "OWS/WMS/WFS/WMTS/WCS/REST", "dimension": "authorization", "status": "automated-live", "runner": "tools/test-authorization-anonymous.ps1", "pass_marker": "AUTHORIZATION_ANONYMOUS_GATE=PASS", "count_marker": "CAPTURE_COUNT=5", "request_count": 5 },
+    { "id": "DIFF-009", "service": "core-required", "dimension": "known-difference-approval", "status": "approval-pending", "evidence": "reviewed differences with owner, impact, expiry, and removal plan" },
+    { "id": "DIFF-010", "service": "WMS/WFS/WMTS/WCS", "dimension": "resource-boundary", "status": "automated-live", "runner": "tools/test-resource-boundaries.ps1", "pass_marker": "RESOURCE_BOUNDARY_SEMANTIC_DIFFERENTIAL=PASS", "count_marker": "CAPTURE_COUNT=7", "request_count": 7 },
+    { "id": "DIFF-011", "service": "WMS", "dimension": "colormap-legend-visual", "status": "automated-live", "runner": "tools/test-wms-colormap-legend.ps1", "pass_marker": "WMS_COLORMAP_LEGEND_GATE=PASS", "count_marker": "CAPTURE_COUNT=1", "request_count": 1 },
+    { "id": "DIFF-012", "service": "WMS", "dimension": "rgb-raster-legend-visual", "status": "automated-live", "runner": "tools/test-wms-rgb-legend.ps1", "pass_marker": "WMS_RGB_LEGEND_GATE=PASS", "count_marker": "CAPTURE_COUNT=1", "request_count": 1 },
+    { "id": "DIFF-013", "service": "WFS", "dimension": "slow-reader-disconnect-http-recovery", "status": "automated-live", "runner": "tools/test-slow-client-recovery.ps1", "pass_marker": "SLOW_CLIENT_HTTP_RECOVERY_GATE=PASS", "count_marker": "CAPTURE_COUNT=4", "request_count": 4 },
+    { "id": "DIFF-014", "service": "WMTS", "dimension": "layer-matrix-upper-bound", "status": "automated-live", "runner": "tools/test-wmts-matrix-boundary.ps1", "pass_marker": "WMTS_MATRIX_BOUNDARY_SEMANTIC_DIFFERENTIAL=PASS", "count_marker": "CAPTURE_COUNT=1", "request_count": 1 },
+    { "id": "DIFF-015", "service": "OWS/WMS/WFS/WMTS/WCS/REST", "dimension": "authenticated-role-policy-matrix", "status": "coverage-pending", "evidence": "same authenticated reader and administrator identities and policy matrix; credentials are not configured" },
+    { "id": "DIFF-016", "service": "OWS/WMS/WFS/WMTS/WCS", "dimension": "backend-cancellation-timeout-parity", "status": "coverage-pending", "evidence": "reference and candidate backend cancellation, timeout, concurrency release, and disconnect timing require equivalent server-side observability" }
+  ]
+}

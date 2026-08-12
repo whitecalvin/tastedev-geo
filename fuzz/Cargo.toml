@@ -1,0 +1,43 @@
+[package]
+name = "geoserver-rs-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+filter = { path = "../crates/filter" }
+geometry = { path = "../crates/geometry" }
+libfuzzer-sys = "0.4"
+ogc-common = { path = "../crates/ogc-common" }
+store-geotiff = { path = "../crates/store-geotiff" }
+style = { path = "../crates/style" }
+tempfile = "3"
+wcs = { path = "../crates/wcs" }
+wfs = { path = "../crates/wfs" }
+
+[[bin]]
+name = "geometry_parsers"
+path = "fuzz_targets/geometry_parsers.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "geotiff_open"
+path = "fuzz_targets/geotiff_open.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "service_parsers"
+path = "fuzz_targets/service_parsers.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]
+members = ["."]

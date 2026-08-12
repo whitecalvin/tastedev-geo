@@ -1,0 +1,808 @@
+#![forbid(unsafe_code)]
+
+use std::collections::BTreeSet;
+use std::ffi::OsStr;
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::Duration;
+
+use lock_postgis::{LockTableNames, PostgisFeatureLockBackend};
+
+use server::{
+    AppState, CatalogRebuilder, DataDirReloadTrigger, DurableRestStateStore, OwsBootstrap,
+    OwsBootstrapLimits, ReloadableOwsHandler, RequestLimits, anonymous_read_security,
+    bearer_read_admin_security_from_environment, bearer_read_security_from_environment,
+    bootstrap_ows_from_catalog_with_runtime_backends,
+    bootstrap_ows_from_data_dir_with_runtime_backends, local_basic_security, router, serve,
+    watch_data_dir_changes,
+};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::TcpListener;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum StartupMode {
+    Serve,
+    HealthCheck,
+}
+
+#[tokio::main]
+async fn main() -> std::io::Result<()> {
+    if startup_mode()? == StartupMode::HealthCheck {
+        return readiness_probe(probe_address(listener_address()?)).await;
+    }
+    let data_dir = std::env::var_os("GEOSERVER_DATA_DIR")
+        .ok_or_else(|| std::io::Error::other("GEOSERVER_DATA_DIR is required"))?;
+    let online_resource = std::env::var("GEOSERVER_RS_ONLINE_RESOURCE")
+        .unwrap_or_else(|_| "http://127.0.0.1:8081/ows".to_owned());
+    let bootstrap_limits = ows_bootstrap_limits_from_environment()?;
+    let feature_locks = durable_feature_locks(&bootstrap_limits).await?;
+    let tile_cache = file_tile_cache(Path::new(&data_dir))?;
+    let imported = bootstrap_ows_from_data_dir_with_runtime_backends(
+        Path::new(&data_dir),
+        online_resource.clone(),
+        8 * 1024 * 1024,
+        &bootstrap_limits,
+        feature_locks.clone(),
+        tile_cache.clone(),
+    )
+    .await
+    .map_err(|_| std::io::Error::other("OWS bootstrap failed"))?;
+    let (bootstrap, durable_store) = recover_durable_runtime(
+        Path::new(&data_dir),
+        std::env::var_os("GEOSERVER_RS_STATE_PATH"),
+        imported,
+        online_resource.clone(),
+        &bootstrap_limits,
+        feature_locks.clone(),
+        tile_cache.clone(),
+    )
+    .await?;
+    let durable_mode = durable_store.is_some();
+    let mut reloadable =
+        ReloadableOwsHandler::new_with_catalog(bootstrap.handler, bootstrap.catalog);
+    if let Some(store) = durable_store {
+        reloadable = reloadable.with_durable_store(store);
+    }
+    let reloadable = std::sync::Arc::new(reloadable);
+    let catalog_rebuilder = catalog_rebuilder(
+        online_resource.clone(),
+        &bootstrap_limits,
+        feature_locks.as_ref(),
+        tile_cache.as_ref(),
+    );
+    let mut state = AppState::new(RequestLimits::default())
+        .with_tile_cache_metrics(tile_cache.clone())
+        .with_ows_handler(reloadable.clone())
+        .with_rest_catalog(reloadable.clone())
+        .with_catalog_rebuilder(catalog_rebuilder)
+        .with_data_dir_root(Path::new(&data_dir))?;
+    let reload_trigger = (!durable_mode).then(|| {
+        let mut trigger = DataDirReloadTrigger::new(
+            reloadable,
+            data_dir.clone().into(),
+            online_resource,
+            8 * 1024 * 1024,
+            bootstrap_limits,
+        );
+        if let Some(feature_locks) = feature_locks {
+            trigger = trigger.with_feature_lock_backend(feature_locks);
+        }
+        if let Some(tile_cache) = tile_cache {
+            trigger = trigger.with_tile_cache(tile_cache);
+        }
+        Arc::new(trigger)
+    });
+    if let Some(trigger) = &reload_trigger {
+        state = state.with_reload_trigger(trigger.clone());
+    }
+    state = configure_security(state)?;
+    state.set_ready(true);
+    let listener = TcpListener::bind(listener_address()?).await?;
+    let watch_enabled = watch_enabled()?;
+    if watch_enabled && durable_mode {
+        return Err(std::io::Error::other(
+            "data directory watch conflicts with durable runtime state",
+        ));
+    }
+    let (shutdown_sender, shutdown_receiver) = tokio::sync::watch::channel(false);
+    let watcher = watch_enabled.then(|| {
+        let trigger = reload_trigger.expect("watch requires a source reload trigger");
+        tokio::spawn(watch_data_dir_changes(
+            data_dir.into(),
+            trigger,
+            std::time::Duration::from_secs(2),
+            std::time::Duration::from_secs(2),
+            shutdown_receiver,
+        ))
+    });
+    let result = serve(listener, router(state), async move {
+        shutdown_signal().await;
+        let _ = shutdown_sender.send(true);
+    })
+    .await;
+    if let Some(watcher) = watcher {
+        watcher
+            .await
+            .map_err(|_| std::io::Error::other("watch task failed"))?
+            .map_err(|_| std::io::Error::other("watch task failed"))?;
+    }
+    result
+}
+
+fn catalog_rebuilder(
+    online_resource: String,
+    limits: &OwsBootstrapLimits,
+    feature_locks: Option<&Arc<dyn wfs::FeatureLockBackend>>,
+    tile_cache: Option<&Arc<tile_cache::FileTileCache>>,
+) -> Arc<CatalogRebuilder> {
+    let mut rebuilder = CatalogRebuilder::new(online_resource, *limits);
+    if let Some(backend) = feature_locks {
+        rebuilder = rebuilder.with_feature_lock_backend(backend.clone());
+    }
+    if let Some(cache) = tile_cache {
+        rebuilder = rebuilder.with_tile_cache(cache.clone());
+    }
+    Arc::new(rebuilder)
+}
+
+fn watch_enabled() -> std::io::Result<bool> {
+    match std::env::var("GEOSERVER_RS_WATCH_DATA_DIR") {
+        Ok(value) if value.eq_ignore_ascii_case("true") => Ok(true),
+        Ok(value) if value.eq_ignore_ascii_case("false") => Ok(false),
+        Ok(_) | Err(std::env::VarError::NotUnicode(_)) => {
+            Err(std::io::Error::other("invalid watch configuration"))
+        }
+        Err(std::env::VarError::NotPresent) => Ok(false),
+    }
+}
+
+fn configure_security(mut state: AppState) -> std::io::Result<AppState> {
+    let anonymous_read = explicit_boolean_environment("GEOSERVER_RS_ALLOW_ANONYMOUS_READ")?;
+    let bearer_configured = std::env::var_os("GEOSERVER_RS_BEARER_TOKEN").is_some();
+    let admin_bearer_configured = std::env::var_os("GEOSERVER_RS_ADMIN_BEARER_TOKEN").is_some();
+    let basic_variables = [
+        "GEOSERVER_RS_BASIC_USER",
+        "GEOSERVER_RS_BASIC_PASSWORD_HASH",
+        "GEOSERVER_RS_BASIC_ROLES",
+    ];
+    let basic_count = basic_variables
+        .iter()
+        .filter(|name| std::env::var_os(name).is_some())
+        .count();
+    let basic_configured = basic_count > 0;
+    if basic_count != 0 && basic_count != basic_variables.len() {
+        return Err(std::io::Error::other("incomplete security configuration"));
+    }
+    if (anonymous_read && (bearer_configured || admin_bearer_configured || basic_configured))
+        || (basic_configured && (bearer_configured || admin_bearer_configured))
+    {
+        return Err(std::io::Error::other("conflicting security configuration"));
+    }
+    if anonymous_read {
+        let (authenticator, policy) = anonymous_read_security();
+        state = state.with_security(authenticator, policy);
+    } else if basic_configured {
+        let subject = std::env::var("GEOSERVER_RS_BASIC_USER")
+            .map_err(|_| std::io::Error::other("security bootstrap failed"))?;
+        let roles = parse_local_roles(
+            &std::env::var("GEOSERVER_RS_BASIC_ROLES")
+                .map_err(|_| std::io::Error::other("security bootstrap failed"))?,
+        )?;
+        let reference = catalog::SecretReference::environment("GEOSERVER_RS_BASIC_PASSWORD_HASH")
+            .map_err(|_| std::io::Error::other("security bootstrap failed"))?;
+        let password_hash = security::SecretResolver::new(security::ProcessEnvironment)
+            .resolve(&reference)
+            .map_err(|_| std::io::Error::other("security bootstrap failed"))?;
+        let (authenticator, policy) = local_basic_security(subject, &password_hash, &roles)
+            .map_err(|_| std::io::Error::other("security bootstrap failed"))?;
+        state = state.with_security(authenticator, policy);
+    } else if admin_bearer_configured {
+        let (authenticator, policy) = bearer_read_admin_security_from_environment(
+            "GEOSERVER_RS_BEARER_TOKEN",
+            "GEOSERVER_RS_ADMIN_BEARER_TOKEN",
+        )
+        .map_err(|_| std::io::Error::other("security bootstrap failed"))?;
+        state = state.with_security(authenticator, policy);
+    } else if bearer_configured {
+        let (authenticator, policy) =
+            bearer_read_security_from_environment("GEOSERVER_RS_BEARER_TOKEN")
+                .map_err(|_| std::io::Error::other("security bootstrap failed"))?;
+        state = state.with_security(authenticator, policy);
+    }
+    Ok(state)
+}
+
+fn parse_local_roles(value: &str) -> std::io::Result<BTreeSet<String>> {
+    let values = value.split(',').collect::<Vec<_>>();
+    let roles = values
+        .iter()
+        .copied()
+        .map(str::to_owned)
+        .collect::<BTreeSet<_>>();
+    if values.is_empty()
+        || values.len() != roles.len()
+        || roles
+            .iter()
+            .any(|role| !matches!(role.as_str(), "reader" | "administrator"))
+    {
+        return Err(std::io::Error::other("security bootstrap failed"));
+    }
+    Ok(roles)
+}
+
+async fn recover_durable_runtime(
+    data_dir: &Path,
+    state_path: Option<std::ffi::OsString>,
+    imported: OwsBootstrap,
+    online_resource: String,
+    limits: &OwsBootstrapLimits,
+    feature_locks: Option<Arc<dyn wfs::FeatureLockBackend>>,
+    tile_cache: Option<Arc<tile_cache::FileTileCache>>,
+) -> std::io::Result<(OwsBootstrap, Option<DurableRestStateStore>)> {
+    let Some(path) = state_path else {
+        return Ok((imported, None));
+    };
+    let store = DurableRestStateStore::new(path.into(), data_dir, 16 * 1024 * 1024)
+        .map_err(|_| std::io::Error::other("runtime state path validation failed"))?;
+    let recovery = store
+        .load_recovering()
+        .map_err(|_| std::io::Error::other("runtime state recovery failed"))?;
+    let Some(state) = recovery.state else {
+        return Ok((imported, Some(store)));
+    };
+    let mut recovered = bootstrap_ows_from_catalog_with_runtime_backends(
+        state.catalog.clone(),
+        online_resource,
+        limits,
+        feature_locks,
+        tile_cache,
+    )
+    .await
+    .map_err(|_| std::io::Error::other("runtime state catalog activation failed"))?;
+    for (service, settings) in [
+        (ogc_common::Service::Wms, &state.wms),
+        (ogc_common::Service::Wfs, &state.wfs),
+        (ogc_common::Service::Wmts, &state.wmts),
+        (ogc_common::Service::Wcs, &state.wcs),
+    ] {
+        if let Some(settings) = settings {
+            recovered
+                .handler
+                .update_service_settings(service, settings.clone())
+                .map_err(|_| std::io::Error::other("runtime state activation failed"))?;
+        }
+    }
+    if recovery.used_backup {
+        store
+            .save(&state)
+            .map_err(|_| std::io::Error::other("runtime state repair failed"))?;
+    }
+    recovered.catalog = state.catalog;
+    Ok((recovered, Some(store)))
+}
+
+fn file_tile_cache(data_dir: &Path) -> std::io::Result<Option<Arc<tile_cache::FileTileCache>>> {
+    let Some(root) = std::env::var_os("GEOSERVER_RS_TILE_CACHE_DIR") else {
+        return Ok(None);
+    };
+    let root = validate_tile_cache_root(data_dir, Path::new(&root))?;
+    let max_tile = optional_environment("GEOSERVER_RS_TILE_CACHE_MAX_TILE_BYTES")?;
+    let max_total = optional_environment("GEOSERVER_RS_TILE_CACHE_MAX_TOTAL_BYTES")?;
+    let (max_tile, max_total) = parse_tile_cache_limits(max_tile.as_deref(), max_total.as_deref())?;
+    tile_cache::FileTileCache::open(root, max_tile, max_total)
+        .map(Arc::new)
+        .map(Some)
+        .map_err(|_| std::io::Error::other("tile cache bootstrap failed"))
+}
+
+fn optional_environment(name: &str) -> std::io::Result<Option<String>> {
+    match std::env::var(name) {
+        Ok(value) => Ok(Some(value)),
+        Err(std::env::VarError::NotPresent) => Ok(None),
+        Err(std::env::VarError::NotUnicode(_)) => {
+            Err(std::io::Error::other("invalid environment configuration"))
+        }
+    }
+}
+
+fn ows_bootstrap_limits_from_environment() -> std::io::Result<OwsBootstrapLimits> {
+    let mut limits = OwsBootstrapLimits::default();
+    limits.max_scan_features = parse_feature_scan_limit(
+        optional_environment("GEOSERVER_RS_MAX_SCAN_FEATURES")?.as_deref(),
+        limits.max_features,
+        limits.max_scan_features,
+    )?;
+    Ok(limits)
+}
+
+fn parse_tile_cache_limits(
+    max_tile: Option<&str>,
+    max_total: Option<&str>,
+) -> std::io::Result<(usize, u64)> {
+    const DEFAULT_MAX_TILE: u64 = 4 * 1024 * 1024;
+    const DEFAULT_MAX_TOTAL: u64 = 1024 * 1024 * 1024;
+    const MAX_TILE: u64 = 64 * 1024 * 1024;
+    const MAX_TOTAL: u64 = 1024 * 1024 * 1024 * 1024;
+    let max_tile = parse_bounded_decimal(max_tile, DEFAULT_MAX_TILE, MAX_TILE)?;
+    let max_total = parse_bounded_decimal(max_total, DEFAULT_MAX_TOTAL, MAX_TOTAL)?;
+    if max_total < max_tile {
+        return Err(std::io::Error::other("invalid tile cache limits"));
+    }
+    Ok((
+        usize::try_from(max_tile)
+            .map_err(|_| std::io::Error::other("invalid tile cache limits"))?,
+        max_total,
+    ))
+}
+
+fn parse_bounded_decimal(value: Option<&str>, default: u64, maximum: u64) -> std::io::Result<u64> {
+    let Some(value) = value else {
+        return Ok(default);
+    };
+    if value.is_empty() || !value.bytes().all(|byte| byte.is_ascii_digit()) {
+        return Err(std::io::Error::other("invalid tile cache limits"));
+    }
+    let parsed = value
+        .parse::<u64>()
+        .map_err(|_| std::io::Error::other("invalid tile cache limits"))?;
+    if parsed == 0 || parsed > maximum {
+        return Err(std::io::Error::other("invalid tile cache limits"));
+    }
+    Ok(parsed)
+}
+
+fn parse_feature_scan_limit(
+    value: Option<&str>,
+    max_features: u64,
+    default: u64,
+) -> std::io::Result<u64> {
+    const MAX_SCAN_FEATURES: u64 = 100_000_000;
+    let Some(value) = value else {
+        return Ok(default);
+    };
+    if value.is_empty() || !value.bytes().all(|byte| byte.is_ascii_digit()) {
+        return Err(std::io::Error::other("invalid OWS feature scan limit"));
+    }
+    let parsed = value
+        .parse::<u64>()
+        .ok()
+        .filter(|parsed| *parsed >= max_features && *parsed <= MAX_SCAN_FEATURES)
+        .ok_or_else(|| std::io::Error::other("invalid OWS feature scan limit"))?;
+    Ok(parsed)
+}
+
+fn validate_tile_cache_root(data_dir: &Path, root: &Path) -> std::io::Result<PathBuf> {
+    if !root.is_absolute() || !root.is_dir() {
+        return Err(std::io::Error::other("invalid tile cache directory"));
+    }
+    let data_dir = data_dir
+        .canonicalize()
+        .map_err(|_| std::io::Error::other("data directory unavailable"))?;
+    let root = root
+        .canonicalize()
+        .map_err(|_| std::io::Error::other("tile cache directory unavailable"))?;
+    if root.starts_with(&data_dir) {
+        return Err(std::io::Error::other("invalid tile cache directory"));
+    }
+    Ok(root)
+}
+
+fn listener_address() -> std::io::Result<SocketAddr> {
+    parse_listener_address(std::env::var("GEOSERVER_RS_LISTEN_ADDRESS").ok().as_deref())
+}
+
+fn parse_listener_address(value: Option<&str>) -> std::io::Result<SocketAddr> {
+    value
+        .unwrap_or("127.0.0.1:8081")
+        .parse()
+        .map_err(|_| std::io::Error::other("invalid listen address"))
+}
+
+fn startup_mode() -> std::io::Result<StartupMode> {
+    let mut arguments = std::env::args_os().skip(1);
+    parse_startup_mode(arguments.next().as_deref(), arguments.next().is_some())
+}
+
+fn parse_startup_mode(first: Option<&OsStr>, has_extra: bool) -> std::io::Result<StartupMode> {
+    match (first.and_then(OsStr::to_str), has_extra) {
+        (None, false) if first.is_none() => Ok(StartupMode::Serve),
+        (Some("--health-check"), false) => Ok(StartupMode::HealthCheck),
+        _ => Err(std::io::Error::other("invalid startup arguments")),
+    }
+}
+
+fn probe_address(listener: SocketAddr) -> SocketAddr {
+    let loopback = match listener.ip() {
+        IpAddr::V4(_) => IpAddr::V4(Ipv4Addr::LOCALHOST),
+        IpAddr::V6(_) => IpAddr::V6(Ipv6Addr::LOCALHOST),
+    };
+    SocketAddr::new(loopback, listener.port())
+}
+
+async fn readiness_probe(address: SocketAddr) -> std::io::Result<()> {
+    tokio::time::timeout(Duration::from_secs(2), async move {
+        let mut stream = tokio::net::TcpStream::connect(address)
+            .await
+            .map_err(|_| std::io::Error::other("readiness probe failed"))?;
+        stream
+            .write_all(
+                b"GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n",
+            )
+            .await
+            .map_err(|_| std::io::Error::other("readiness probe failed"))?;
+        let mut response = [0_u8; 1024];
+        let mut used = 0;
+        while used < response.len() {
+            let read = stream
+                .read(&mut response[used..])
+                .await
+                .map_err(|_| std::io::Error::other("readiness probe failed"))?;
+            if read == 0 {
+                break;
+            }
+            used += read;
+            if response[..used].windows(2).any(|window| window == b"\r\n") {
+                break;
+            }
+        }
+        let first_line_end = response[..used]
+            .windows(2)
+            .position(|window| window == b"\r\n")
+            .ok_or_else(|| std::io::Error::other("readiness probe failed"))?;
+        let first_line = &response[..first_line_end];
+        if first_line != b"HTTP/1.1 200 OK" && first_line != b"HTTP/1.0 200 OK" {
+            return Err(std::io::Error::other("readiness probe failed"));
+        }
+        Ok(())
+    })
+    .await
+    .map_err(|_| std::io::Error::other("readiness probe failed"))?
+}
+
+fn explicit_boolean_environment(name: &str) -> std::io::Result<bool> {
+    match std::env::var(name) {
+        Ok(value) => parse_explicit_boolean(Some(&value)),
+        Err(std::env::VarError::NotPresent) => parse_explicit_boolean(None),
+        Err(std::env::VarError::NotUnicode(_)) => {
+            Err(std::io::Error::other("invalid boolean configuration"))
+        }
+    }
+}
+
+fn parse_explicit_boolean(value: Option<&str>) -> std::io::Result<bool> {
+    match value {
+        Some(value) if value.eq_ignore_ascii_case("true") => Ok(true),
+        Some(value) if value.eq_ignore_ascii_case("false") => Ok(false),
+        None => Ok(false),
+        Some(_) => Err(std::io::Error::other("invalid boolean configuration")),
+    }
+}
+
+#[cfg(unix)]
+async fn shutdown_signal() {
+    use tokio::signal::unix::{SignalKind, signal};
+
+    let terminate = signal(SignalKind::terminate());
+    if let Ok(mut terminate) = terminate {
+        tokio::select! {
+            _ = tokio::signal::ctrl_c() => {}
+            _ = terminate.recv() => {}
+        }
+    } else {
+        let _ = tokio::signal::ctrl_c().await;
+    }
+}
+
+#[cfg(not(unix))]
+async fn shutdown_signal() {
+    let _ = tokio::signal::ctrl_c().await;
+}
+
+async fn durable_feature_locks(
+    limits: &OwsBootstrapLimits,
+) -> std::io::Result<Option<Arc<dyn wfs::FeatureLockBackend>>> {
+    let schema = std::env::var("GEOSERVER_RS_LOCK_SCHEMA");
+    let prefix = std::env::var("GEOSERVER_RS_LOCK_PREFIX");
+    let (schema, prefix) = match (schema, prefix) {
+        (Err(std::env::VarError::NotPresent), Err(std::env::VarError::NotPresent)) => {
+            return Ok(None);
+        }
+        (Ok(schema), Ok(prefix)) => (schema, prefix),
+        _ => {
+            return Err(std::io::Error::other(
+                "incomplete feature-lock configuration",
+            ));
+        }
+    };
+    let connection_url = std::env::var("POSTGIS_URL")
+        .map_err(|_| std::io::Error::other("feature-lock database configuration unavailable"))?;
+    let tables = LockTableNames::new(&schema, &prefix)
+        .map_err(|_| std::io::Error::other("invalid feature-lock table configuration"))?;
+    let max_features = usize::try_from(limits.max_features).unwrap_or(usize::MAX);
+    let backend = PostgisFeatureLockBackend::connect(
+        &connection_url,
+        tables,
+        max_features,
+        max_features.saturating_mul(10),
+        max_features,
+        Duration::from_secs(60 * 60),
+    )
+    .await
+    .map_err(|_| std::io::Error::other("feature-lock backend bootstrap failed"))?;
+    Ok(Some(Arc::new(backend)))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeSet;
+    use std::ffi::OsStr;
+    use std::net::{Ipv4Addr, SocketAddr};
+    use std::path::Path;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use tokio::net::TcpListener;
+
+    use super::{
+        StartupMode, parse_explicit_boolean, parse_feature_scan_limit, parse_listener_address,
+        parse_local_roles, parse_startup_mode, parse_tile_cache_limits, probe_address,
+        readiness_probe, recover_durable_runtime, validate_tile_cache_root,
+    };
+
+    async fn empty_bootstrap() -> server::OwsBootstrap {
+        server::bootstrap_ows_from_catalog_with_runtime_backends(
+            catalog::Catalog::default(),
+            "http://localhost/ows".to_owned(),
+            &server::OwsBootstrapLimits::default(),
+            None,
+            None,
+        )
+        .await
+        .unwrap()
+    }
+
+    #[test]
+    fn startup_mode_accepts_only_the_exact_health_check_command() {
+        assert_eq!(parse_startup_mode(None, false).unwrap(), StartupMode::Serve);
+        assert_eq!(
+            parse_startup_mode(Some(OsStr::new("--health-check")), false).unwrap(),
+            StartupMode::HealthCheck
+        );
+        assert!(parse_startup_mode(Some(OsStr::new("--help")), false).is_err());
+        assert!(parse_startup_mode(Some(OsStr::new("--health-check")), true).is_err());
+    }
+
+    #[test]
+    fn probe_address_uses_loopback_and_preserves_the_listener_port() {
+        let configured = SocketAddr::from(([0, 0, 0, 0], 8081));
+        assert_eq!(
+            probe_address(configured),
+            SocketAddr::new(Ipv4Addr::LOCALHOST.into(), 8081)
+        );
+    }
+
+    #[tokio::test]
+    async fn readiness_probe_accepts_only_a_complete_success_status_line() {
+        async fn run(response: &'static [u8]) -> std::io::Result<()> {
+            let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+            let address = listener.local_addr().unwrap();
+            let server = tokio::spawn(async move {
+                let (mut stream, _) = listener.accept().await.unwrap();
+                let mut request = [0_u8; 256];
+                let _ = stream.read(&mut request).await.unwrap();
+                stream.write_all(response).await.unwrap();
+            });
+            let result = readiness_probe(address).await;
+            server.await.unwrap();
+            result
+        }
+
+        assert!(
+            run(b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n")
+                .await
+                .is_ok()
+        );
+        assert!(
+            run(b"HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\n\r\n")
+                .await
+                .is_err()
+        );
+        assert!(run(b"HTTP/1.1 200").await.is_err());
+    }
+
+    #[test]
+    fn listen_address_defaults_to_loopback_and_accepts_explicit_container_bind() {
+        assert_eq!(
+            parse_listener_address(None).unwrap().to_string(),
+            "127.0.0.1:8081"
+        );
+        assert_eq!(
+            parse_listener_address(Some("0.0.0.0:8081"))
+                .unwrap()
+                .to_string(),
+            "0.0.0.0:8081"
+        );
+    }
+
+    #[test]
+    fn listen_address_rejects_hostnames_missing_ports_and_trailing_data() {
+        for invalid in ["localhost:8081", "127.0.0.1", "127.0.0.1:8081/path"] {
+            assert!(parse_listener_address(Some(invalid)).is_err());
+        }
+    }
+
+    #[test]
+    fn boolean_configuration_is_explicit_and_fail_closed() {
+        assert!(!parse_explicit_boolean(None).unwrap());
+        assert!(parse_explicit_boolean(Some("TRUE")).unwrap());
+        assert!(!parse_explicit_boolean(Some("false")).unwrap());
+        assert!(parse_explicit_boolean(Some("1")).is_err());
+    }
+
+    #[test]
+    fn tile_cache_requires_an_existing_absolute_directory_outside_data_dir() {
+        let data_parent = tempfile::tempdir().unwrap();
+        let data_dir = data_parent.path().join("data");
+        let cache_dir = data_parent.path().join("cache");
+        std::fs::create_dir_all(data_dir.join("nested-cache")).unwrap();
+        std::fs::create_dir_all(&cache_dir).unwrap();
+        assert_eq!(
+            validate_tile_cache_root(&data_dir, &cache_dir).unwrap(),
+            cache_dir.canonicalize().unwrap()
+        );
+        assert!(validate_tile_cache_root(&data_dir, Path::new("relative-cache")).is_err());
+        assert!(validate_tile_cache_root(&data_dir, &data_dir.join("nested-cache")).is_err());
+        assert!(validate_tile_cache_root(&data_dir, &data_parent.path().join("missing")).is_err());
+    }
+
+    #[test]
+    fn tile_cache_limits_are_bounded_decimal_and_internally_consistent() {
+        assert_eq!(
+            parse_tile_cache_limits(None, None).unwrap(),
+            (4 * 1024 * 1024, 1024 * 1024 * 1024)
+        );
+        assert_eq!(
+            parse_tile_cache_limits(Some("1024"), Some("4096")).unwrap(),
+            (1024, 4096)
+        );
+        for (tile, total) in [
+            (Some("0"), Some("4096")),
+            (Some("+1"), Some("4096")),
+            (Some(" 1"), Some("4096")),
+            (Some("67108865"), Some("67108865")),
+            (Some("4096"), Some("1024")),
+            (Some("1024"), Some("1099511627777")),
+        ] {
+            assert!(parse_tile_cache_limits(tile, total).is_err());
+        }
+    }
+
+    #[test]
+    fn feature_scan_limit_is_decimal_bounded_and_covers_output_limit() {
+        assert_eq!(
+            parse_feature_scan_limit(None, 10_000, 1_000_000).unwrap(),
+            1_000_000
+        );
+        assert_eq!(
+            parse_feature_scan_limit(Some("25000"), 10_000, 1_000_000).unwrap(),
+            25_000
+        );
+        for invalid in ["", "0", "9999", "+10000", " 10000", "100000001"] {
+            assert!(parse_feature_scan_limit(Some(invalid), 10_000, 1_000_000).is_err());
+        }
+    }
+
+    #[tokio::test]
+    async fn durable_startup_recovers_settings_and_rejects_corruption() {
+        let data_dir = tempfile::tempdir().unwrap();
+        let state_dir = tempfile::tempdir().unwrap();
+        let state_path = state_dir.path().join("runtime.json");
+        let store =
+            server::DurableRestStateStore::new(state_path.clone(), data_dir.path(), 1024 * 1024)
+                .unwrap();
+        let mut state = server::DurableRestState::new(catalog::Catalog::default());
+        state.catalog.workspaces.insert(
+            "demo".to_owned(),
+            catalog::Workspace {
+                name: "demo".to_owned(),
+            },
+        );
+        state.catalog.stores.insert(
+            "demo:pending".to_owned(),
+            catalog::Store {
+                name: "demo:pending".to_owned(),
+                workspace: "demo".to_owned(),
+                endpoint: catalog::StoreEndpoint::File {
+                    root: "pending".to_owned(),
+                },
+                kind: catalog::StoreKind::Vector,
+                native_schema: None,
+            },
+        );
+        state.wms = Some(server::RuntimeServiceSettings {
+            enabled: true,
+            title: "Recovered WMS".to_owned(),
+            abstract_text: "Recovered state".to_owned(),
+            service_level: None,
+            max_features: None,
+        });
+        store.save(&state).unwrap();
+        let imported = empty_bootstrap().await;
+        let (recovered, durable) = recover_durable_runtime(
+            data_dir.path(),
+            Some(state_path.clone().into_os_string()),
+            imported,
+            "http://localhost/ows".to_owned(),
+            &server::OwsBootstrapLimits::default(),
+            None,
+            None,
+        )
+        .await
+        .unwrap();
+        assert!(durable.is_some());
+        assert!(recovered.catalog.stores.contains_key("demo:pending"));
+        assert_eq!(
+            recovered
+                .handler
+                .service_settings(ogc_common::Service::Wms)
+                .unwrap()
+                .title,
+            "Recovered WMS"
+        );
+
+        let mut newer = state;
+        newer.wms.as_mut().unwrap().title = "Newer WMS".to_owned();
+        store.save(&newer).unwrap();
+        std::fs::write(&state_path, b"{").unwrap();
+        let imported = empty_bootstrap().await;
+        let (fallback, _) = recover_durable_runtime(
+            data_dir.path(),
+            Some(state_path.clone().into_os_string()),
+            imported,
+            "http://localhost/ows".to_owned(),
+            &server::OwsBootstrapLimits::default(),
+            None,
+            None,
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            fallback
+                .handler
+                .service_settings(ogc_common::Service::Wms)
+                .unwrap()
+                .title,
+            "Recovered WMS"
+        );
+        assert!(store.load().is_ok());
+
+        std::fs::write(&state_path, b"{").unwrap();
+        let mut backup_path = state_path.as_os_str().to_os_string();
+        backup_path.push(".bak");
+        std::fs::write(std::path::PathBuf::from(backup_path), b"{").unwrap();
+        let imported = empty_bootstrap().await;
+        assert!(
+            recover_durable_runtime(
+                data_dir.path(),
+                Some(state_path.into_os_string()),
+                imported,
+                "http://localhost/ows".to_owned(),
+                &server::OwsBootstrapLimits::default(),
+                None,
+                None,
+            )
+            .await
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn local_roles_are_closed_unique_and_non_ambiguous() {
+        assert_eq!(
+            parse_local_roles("reader,administrator").unwrap(),
+            BTreeSet::from(["administrator".to_owned(), "reader".to_owned()])
+        );
+        for invalid in ["", "reader,reader", "reader, administrator", "owner"] {
+            assert!(parse_local_roles(invalid).is_err());
+        }
+    }
+}

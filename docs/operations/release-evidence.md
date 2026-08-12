@@ -1,0 +1,200 @@
+# Performance, endurance, and fault evidence
+
+Use the bounded HTTP sampler only for credential-free safe GET endpoints. It records integer
+latency samples, duration, declared concurrency, and error counts without storing URLs, headers,
+or response bodies. `--concurrency` is bounded to 256 workers, cannot exceed the total request
+count, and the output is rejected unless exactly the requested number of results was collected.
+
+Run reference and candidate with the same request manifest, request count, concurrency, timeout,
+response limit, host isolation, warm-up policy, and observation window. Redirect each JSON report
+to a protected evidence directory; do not put endpoints on a shared command transcript.
+
+`tools/test-performance-smoke.ps1` is a short local wiring check for concurrent reference and
+candidate WMS GetMap, WFS GetFeature, WMTS GetTile, and WCS GetCoverage sampling. It requires zero
+errors per workload and reports microsecond duration, bounded bytes, nearest-rank p50/p95/p99
+latency and time-to-first-headers, request throughput and byte throughput.
+It also records candidate readiness startup time and idle/end/peak RSS as local diagnostics; the
+already-running reference process has no equivalent process-lifecycle observation in this runner.
+Candidate process CPU time and logical-core-normalized utilization are recorded over the candidate
+sample durations, but are not equivalent to isolated reference/candidate CPU measurements.
+For the WMTS workload the runner uses an isolated temporary candidate cache and requires observable
+miss, subsequent hit, one successful write, and zero cache errors. The cache path and key are not
+stored, and the temporary directory is removed after the run.
+
+`tools/test-reload-performance-smoke.ps1` measures candidate administrative reload separately. It
+creates reader/admin credentials only in memory and the child environment, requires exact generation
+progression and pre/post read continuity, and stores only microsecond timings and non-secret state.
+It remains non-release evidence until production-scale, concurrent, reference-comparable SLO runs exist.
+Its summary explicitly contains `release_evidence: false`; it must never be used to satisfy the
+duration, workload diversity, RSS, or fault-injection release gates.
+
+`tools/test-reload-under-load.ps1` overlaps bounded authenticated WMS GetMap workers with three
+administrative reloads. Ephemeral reader/admin credentials remain in parent memory, thread-job
+arguments, and the owned child environment only. The runner requires exact request cardinality,
+zero read errors, exact generation progression, observed time-window overlap for every reload, and
+post-load read continuity. Its non-secret summary sets `release_evidence: false`; this short,
+single-service, single-process run does not satisfy mixed sustained load, reference, distributed,
+production-catalog, watcher, connection-drain, or approved-SLO evidence.
+
+`tools/test-process-restart-recovery.ps1` exercises a forced replacement of an isolated candidate
+child owned by the runner. It observes process exit, measures stop-to-ready recovery in
+microseconds, and requires byte-identical authenticated WMS capabilities before and after restart.
+The ephemeral reader credential exists only in memory and the child environment. The summary omits
+process identifiers, paths, endpoints, headers, bodies, and credentials and explicitly sets
+`release_evidence: false`. This smoke does not replace graceful shutdown, concurrent endurance,
+durable mutation, container/orchestrator, reference-parity, or broader fault evidence.
+
+`tools/test-tile-cache-corruption-recovery.ps1` creates one entry in a validated temporary cache
+outside the configured data directory, damages only that entry, and requires the live WMTS path to
+regenerate an identical tile and subsequently hit it. It also requires zero cache errors and removes
+the temporary root. Its path, key, payload, request URI, and configured paths are not serialized.
+The summary sets `release_evidence: false`; single-entry local recovery does not satisfy concurrent,
+distributed, quota, permission, disk, eviction, container, reference, or approved-SLO evidence.
+
+`tools/test-durable-state-recovery.ps1` creates a primary/backup pair through authenticated REST
+mutations, copies both opaque documents to a second temporary root, and starts an isolated candidate
+from the restored pair. It then requires primary-only corruption to recover the older validated
+catalog boundary and requires primary-plus-backup corruption to fail before readiness. Credentials,
+paths, documents, catalog bodies, and endpoints are never serialized, and both temporary roots are
+removed. The summary sets `release_evidence: false`; this does not replace protected cross-host
+backup, database backup, concurrent drain, volume failure, image/state rollback, or approved RTO/RPO
+evidence.
+
+A release evidence document must include representative reference and candidate workloads,
+request count, duration, raw latency samples, error count, start/end RSS, and fault observations.
+Fault scenarios include process restart, database interruption, network interruption, cache
+corruption, and durable-state primary corruption. Each records recovery time, readiness, and data
+integrity.
+
+Evaluate evidence with `release-evidence-gate`. Exit `0` passes, `2` fails, and `3` means evidence
+is incomplete. Minimum request/duration/fault coverage, p95/p99 limits, error rate, RSS growth,
+recovery timeout, readiness, and integrity are fail-closed. Schema 2 additionally requires the
+policy's minimum workload count, requires unique bounded workload IDs whose request/error totals
+match the raw/aggregate cardinality, and rejects candidate process starts above the policy limit;
+schema 1 is rejected rather than defaulted. Debug smoke samples and abbreviated runs are never
+release evidence.
+
+The policy lists every required fault scenario by bounded non-secret ID. Fault evidence IDs are
+unique and bounded; duplicates and malformed IDs are invalid. Healthy but missing required IDs HOLD,
+while any observed recovery/readiness/integrity/timeout regression FAILS before completeness.
+
+Schema 2 evidence is paired: it contains equal-cardinality raw reference and candidate latency
+samples, independent errors, and equal per-workload request counts. The gate computes both p95/p99
+sets and fails when candidate regression exceeds the approved integer-basis-point limits, even when
+absolute candidate latency remains below its ceiling. This comparison does not waive controlled
+resource, warm-up, ordering, concurrency, or reference resource-observation requirements.
+
+Paired evidence also contains one time-to-first-byte sample per total-latency sample. TTFB must not
+exceed its corresponding total latency. The gate applies approved absolute and reference-relative
+p95/p99 TTFB limits. Each side additionally supplies a non-zero sampling duration and aggregate
+response bytes. The report derives integer request-per-second milli-units and bytes per second and
+fails if candidate request or byte throughput falls below the approved reference-relative
+basis-point floor. Integer `u128` intermediates prevent overflow. These ratios are valid only when
+the controlled host, request mix, concurrency, warm-up, and observation window are equivalent.
+
+Release evidence records non-zero start, end, and OS-observed peak RSS for both processes. Each peak
+must be at least its corresponding start and end value. The gate enforces an absolute candidate
+peak ceiling, a reference-relative peak regression limit, and the existing candidate end-minus-start
+growth ceiling. The report exposes aggregate byte counts and an integer basis-point ratio only.
+Equivalent cgroup/job limits, process ownership, measurement window, and OS accounting are required;
+candidate-only smoke RSS cannot be promoted into this paired field.
+
+Both sides also provide positive process CPU time and logical processor count for the same sample
+duration used by throughput evidence. CPU time cannot exceed wall duration multiplied by available
+logical processors. The gate normalizes utilization to basis points, applies an absolute candidate
+ceiling and a reference-relative regression ceiling, and reports aggregate utilization only.
+Equivalent CPU quotas and process accounting are required; machine logical-core counts alone do not
+prove equivalent effective CPU capacity.
+
+Startup evidence is a positive, paired process-start-to-readiness duration. The gate applies an
+absolute candidate ceiling and a reference-relative regression ceiling. Reload evidence contains
+equal, non-empty, bounded raw duration vectors for reference and candidate; every sample is positive.
+The gate computes paired p95/p99 and enforces absolute candidate and relative regression limits.
+Both runs must use equivalent immutable state, catalog size, readiness definition, warm/cold policy,
+and load conditions. Candidate-only reload smoke is not paired release evidence.
+
+Database evidence contains equal, non-empty, bounded positive query-duration vectors for reference
+and candidate, positive peak connection counts, and eligible/pushed filter counts for both sides.
+The gate enforces candidate absolute and reference-relative query p95/p99, absolute and relative
+peak connections, a minimum candidate pushdown ratio, and a maximum loss from the reference ratio.
+Only counts and microseconds are serialized; SQL, bind values, relation names, endpoints, and
+connection data are forbidden. Both runs must use the same database snapshot, server limits,
+transaction isolation, cache state, and request/filter mix.
+
+`tools/test-postgis-rehearsal.ps1` runs five isolated live database contracts using only read-only
+queries, connection-local temporary tables, rollback-only work, transaction-scoped advisory locks,
+and a cancellable statement. It separately attempts compatible spatial-relation discovery/read and
+server route assembly. Raw Cargo output is captured and discarded; only fixed case IDs and counts
+are emitted. A missing deployment relation yields HOLD, and `-RequireRelationEvidence` exits
+non-zero unless both relation cases pass. This rehearsal never substitutes for production TLS,
+pool/restart, backup, reference differential, or approved database performance evidence.
+
+Tile-cache evidence uses equal lookup counts and requires each side's hit, miss, and error counts to
+sum exactly to its lookups. Positive raw hit/miss latency vectors must match their outcome counts.
+Successful writes are positive, write failures are counted separately, evictions cannot exceed
+writes, and peak occupancy is positive. The gate
+enforces hit/miss p95/p99 absolute and paired regression limits, cache error rate, candidate hit-ratio
+floor and loss, write-attempt error rate, eviction/write ratio and increase, and absolute/relative peak occupancy. Cache roots,
+keys, layers, entry digests, and payloads are forbidden. Both sides require the same warm-up,
+lookup manifest, byte quota, eviction policy, storage class, and cache lifecycle.
+
+`tools/test-tile-cache-eviction.ps1` discovers two valid distinct coordinates from candidate WMTS
+capabilities, probes their in-memory payload and entry sizes in one isolated process, then starts a
+clean process with a one-entry quota. The A/B/B/A sequence must preserve bytes, retain one entry,
+and expose exact writes, hits, misses, evictions, zero errors, and bounded occupancy. Cache lookup
+count differs from HTTP request count because every single-flight miss rechecks after acquiring the
+flight lock. The summary records both counts and sets `release_evidence: false`; probe sizes, URIs,
+paths, keys, and payloads are not serialized.
+
+The same rehearsal then starts a clean process with aggregate quota equal to the payload ceiling, so
+the entry header cannot fit. WMTS must return the stable non-disclosing `NoApplicableCode` response,
+publish no partial entry, and increment exactly one write-error counter. Restarting the same empty
+root with a sufficient quota must restore readiness, publish once, return byte-identical content,
+and reset process-local write errors. This is local fault evidence, not a storage-device failure test.
+
+A third isolated scenario places a regular-file obstruction at the opaque layer-directory location,
+requires the same stable error with no partial tile and one write error, removes only the validated
+temporary blocker, and recovers byte-identical content in the same process. The opaque directory
+digest and blocker path remain memory-only. This validates transient path recovery but not operating-
+system permission denial, a read-only mount, or device-full behavior. The Windows-only tile-cache
+unit rehearsal separately applies an inheritable native write-deny ACL to an isolated temporary
+root, requires fail-closed publication with one write error and no partial tile after ACL recovery,
+then proves same-instance publication and checksum lookup. It suppresses the principal, command
+output, and path. This does not prove a read-only mount, device-full behavior, or another platform.
+
+Use `tools/test-endurance.ps1 -DurationSeconds 86400` for the checkpointed mixed-service observation
+profile. It cycles WMS/WFS/WMTS/WCS safe reads against both servers, retains bounded raw latency
+samples, per-workload pair/error counts, and candidate RSS, and atomically replaces a non-secret checkpoint. `-PauseAfterSeconds`
+performs a clean checkpointed pause and `-ResumeFromCheckpoint` preserves prior samples while
+incrementing `candidate_process_starts`; a resumed run is not uninterrupted-process evidence. The
+tool always writes `release_evidence: false`; an approved policy and the separate required fault
+evidence must be assembled and evaluated before release.
+
+Every endurance checkpoint must satisfy exact per-workload-to-aggregate pair and reference/candidate
+error sums. The runner checks these invariants before writing and before resuming. A checkpoint with
+inconsistent counters is invalid rather than partially usable; restart an uninterrupted run from
+zero after correcting the instrumentation.
+
+Latency samples use amortized O(1) typed-list append. Each checkpoint also requires one sample per
+side and pair, bounded sample counts, positive response-byte totals after the first pair, a positive
+candidate process-start count, and per-workload errors no greater than workload pairs. Any violation
+invalidates the complete run.
+
+The runner preflights the reference server and defaults to a three-consecutive-reference-failure
+ceiling. Reaching the ceiling writes a consistent incomplete checkpoint and aborts. Resume rejects
+an outage-ending checkpoint or a changed ceiling; restore the reference service and start a new
+uninterrupted evidence run from zero.
+
+The final report must identify the immutable source revision, toolchain, candidate image digest,
+fixture manifest revision, policy revision, and SBOM digest without embedding secrets or endpoint
+addresses.
+
+Schema 2 requires these values as validated provenance: source and fixture revisions use bounded
+lowercase hex, candidate image and SBOM use exact `sha256:` digests, and toolchain/policy use bounded
+non-URL identifiers. The gate report emits only a validation boolean, not the values. Signature and
+attestation verification remain mandatory separate evidence.
+
+Scheduled and manually dispatched CI runs execute the independent `fuzz/` workspace with a pinned
+nightly and pinned `cargo-fuzz`. Geometry text/binary parsers and the GeoTIFF metadata decoder each
+receive a bounded 120-second libFuzzer campaign with a 2 GiB RSS ceiling. Crashes and generated
+artifacts fail the job; longer sanitizer campaigns remain required for final security acceptance.

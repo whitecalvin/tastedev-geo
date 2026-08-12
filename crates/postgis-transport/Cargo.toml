@@ -1,0 +1,15 @@
+[package]
+name = "postgis-transport"
+version = "0.1.0"
+edition.workspace = true
+
+publish.workspace = true
+[dependencies]
+rustls.workspace = true
+rustls-native-certs.workspace = true
+tokio.workspace = true
+tokio-postgres.workspace = true
+tokio-postgres-rustls.workspace = true
+
+[lints]
+workspace = true

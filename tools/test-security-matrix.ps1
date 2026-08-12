@@ -1,0 +1,129 @@
+param(
+    [switch]$RequireReleaseEvidence
+)
+
+$ErrorActionPreference = 'Stop'
+$rust = Split-Path -Parent $PSScriptRoot
+$manifestPath = Join-Path $rust 'docs/security-attack-matrix.json'
+$requiredCategories = @(
+    'authentication-authorization', 'credential-protection', 'csrf-cors',
+    'rate-resource-exhaustion', 'xxe-xml', 'path-traversal', 'ssrf', 'sql-injection',
+    'decoder-bomb', 'parser-fuzz', 'supply-chain', 'hosted-coverage-fuzz',
+    'distributed-runtime-controls', 'unsafe-ffi-audit'
+)
+
+if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) {
+    throw 'security matrix manifest is missing'
+}
+$manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+if ($manifest.schema_version -ne 1 -or $manifest.release_evidence -ne $false) {
+    throw 'security matrix metadata is invalid'
+}
+$cases = @($manifest.cases)
+if ($cases.Count -eq 0) {
+    throw 'security matrix is empty'
+}
+$ids = @{}
+foreach ($case in $cases) {
+    if ([string]::IsNullOrWhiteSpace($case.id) -or $case.id -notmatch '^[A-Z]+-[0-9]{3}$') {
+        throw 'security matrix case id is invalid'
+    }
+    if ($ids.ContainsKey($case.id)) {
+        throw "duplicate security matrix case: $($case.id)"
+    }
+    $ids[$case.id] = $true
+    if ($case.status -notin @('automated', 'hosted-pending', 'external-pending')) {
+        throw "invalid security matrix status: $($case.id)"
+    }
+}
+foreach ($category in $requiredCategories) {
+    if (-not ($cases.category -contains $category)) {
+        throw "missing security matrix category: $category"
+    }
+}
+
+Push-Location $rust
+try {
+    $passed = 0
+    foreach ($case in @($cases | Where-Object status -eq 'automated')) {
+        if ($case.runner -eq 'cargo-test') {
+            if ([string]::IsNullOrWhiteSpace($case.crate) -or [string]::IsNullOrWhiteSpace($case.test)) {
+                throw "incomplete cargo test case: $($case.id)"
+            }
+            $output = (& cargo test -q -p $case.crate --all-features $case.test -- --exact 2>&1 | Out-String)
+            if ($LASTEXITCODE -ne 0 -or $output -notmatch 'test result: ok\. 1 passed; 0 failed;') {
+                throw "security case failed or executed no exact test: $($case.id)"
+            }
+        } elseif ($case.runner -eq 'cargo-deny') {
+            $output = (& cargo deny check 2>&1 | Out-String)
+            if ($LASTEXITCODE -ne 0 -or $output -notmatch 'advisories ok, bans ok, licenses ok, sources ok') {
+                throw "security supply-chain case failed: $($case.id)"
+            }
+        } elseif ($case.runner -eq 'unsafe-ffi-inventory') {
+            $output = (& (Join-Path $PSScriptRoot 'test-unsafe-ffi-inventory.ps1') 2>&1 | Out-String)
+            if ($LASTEXITCODE -ne 0 -or $output -notmatch 'UNSAFE_FFI_INVENTORY_GATE=PASS') {
+                throw "security unsafe/FFI inventory case failed: $($case.id)"
+            }
+            $selfTestOutput = (& (Join-Path $PSScriptRoot 'test-unsafe-ffi-inventory.ps1') `
+                    -SelfTest 2>&1 | Out-String)
+            if ($LASTEXITCODE -ne 0 -or
+                $selfTestOutput -notmatch 'UNSAFE_FFI_CUSTOM_BUILD_SOURCE_SELF_TEST=PASS' -or
+                $selfTestOutput -notmatch 'UNSAFE_FFI_NATIVE_SOURCE_SELF_TEST=PASS' -or
+                $selfTestOutput -notmatch 'UNSAFE_FFI_BUILD_HELPER_SOURCE_SELF_TEST=PASS') {
+                throw "security unsafe/FFI inventory self-test failed: $($case.id)"
+            }
+        } elseif ($case.runner -eq 'hosted-fuzz-evidence-self-test') {
+            $output = (& (Join-Path $PSScriptRoot 'test-hosted-fuzz-evidence.ps1') -SelfTest 2>&1 | Out-String)
+            if ($LASTEXITCODE -ne 0 -or $output -notmatch 'HOSTED_FUZZ_EVIDENCE_SELF_TEST=PASS') {
+                throw "security hosted fuzz evidence verifier failed: $($case.id)"
+            }
+        } elseif ($case.runner -eq 'network-build-evidence-self-test') {
+            $output = (& (Join-Path $PSScriptRoot 'test-hosted-network-build-evidence.ps1') -SelfTest 2>&1 | Out-String)
+            if ($LASTEXITCODE -ne 0 -or
+                $output -notmatch 'HOSTED_NETWORK_BUILD_EVIDENCE_SELF_TEST=PASS') {
+                throw "security network-isolated build evidence verifier failed: $($case.id)"
+            }
+        } elseif ($case.runner -eq 'container-source-policy') {
+            $output = (& (Join-Path $PSScriptRoot 'test-container-source-policy.ps1') 2>&1 | Out-String)
+            if ($LASTEXITCODE -ne 0 -or $output -notmatch 'CONTAINER_SOURCE_POLICY_GATE=PASS') {
+                throw "security container source policy failed: $($case.id)"
+            }
+        } elseif ($case.runner -eq 'binary-provenance-policy') {
+            $output = (& (Join-Path $PSScriptRoot 'test-binary-provenance-policy.ps1') 2>&1 | Out-String)
+            if ($LASTEXITCODE -ne 0 -or $output -notmatch 'BINARY_PROVENANCE_POLICY_GATE=PASS') {
+                throw "security binary provenance policy failed: $($case.id)"
+            }
+        } elseif ($case.runner -eq 'runtime-artifact-evidence-self-test') {
+            $output = (& (Join-Path $PSScriptRoot 'test-hosted-runtime-artifact.ps1') -SelfTest 2>&1 | Out-String)
+            if ($LASTEXITCODE -ne 0 -or
+                $output -notmatch 'HOSTED_RUNTIME_ARTIFACT_SELF_TEST=PASS') {
+                throw "security runtime artifact evidence verifier failed: $($case.id)"
+            }
+        } elseif ($case.runner -eq 'hosted-build-trace-policy-self-test') {
+            $output = (& (Join-Path $PSScriptRoot 'test-hosted-build-trace-policy.ps1') `
+                    -SelfTest 2>&1 | Out-String)
+            if ($LASTEXITCODE -ne 0 -or
+                $output -notmatch 'HOSTED_BUILD_TRACE_POLICY_SELF_TEST=PASS') {
+                throw "security hosted build trace policy failed: $($case.id)"
+            }
+        } else {
+            throw "unsupported security matrix runner: $($case.id)"
+        }
+        $passed++
+        Write-Output "SECURITY_CASE $($case.id) PASS"
+    }
+} finally {
+    Pop-Location
+}
+
+$pending = @($cases | Where-Object status -ne 'automated')
+Write-Output "SECURITY_AUTOMATED_PASS=$passed"
+Write-Output "SECURITY_PENDING=$($pending.Count)"
+if ($pending.Count -gt 0) {
+    Write-Output 'SECURITY_MATRIX_GATE=HOLD'
+    if ($RequireReleaseEvidence) {
+        exit 1
+    }
+} else {
+    Write-Output 'SECURITY_MATRIX_GATE=PASS'
+}

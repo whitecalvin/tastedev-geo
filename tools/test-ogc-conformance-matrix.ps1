@@ -1,0 +1,68 @@
+param(
+    [switch]$RequireReleaseEvidence
+)
+
+$ErrorActionPreference = 'Stop'
+$rust = Split-Path -Parent $PSScriptRoot
+$manifestPath = Join-Path $rust 'docs/ogc-conformance-matrix.json'
+$requiredServices = @('OWS', 'WMS', 'WFS', 'WMTS', 'WCS')
+$requiredExternalServices = @('WMS', 'WFS', 'WMTS', 'WCS')
+
+if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) {
+    throw 'OGC conformance matrix manifest is missing'
+}
+$manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+if ($manifest.schema_version -ne 1 -or $manifest.profile -ne 'core-required' -or $manifest.release_evidence -ne $false) {
+    throw 'OGC conformance matrix metadata is invalid'
+}
+$cases = @($manifest.cases)
+if ($cases.Count -eq 0) { throw 'OGC conformance matrix is empty' }
+$ids = @{}
+foreach ($case in $cases) {
+    if ([string]::IsNullOrWhiteSpace($case.id) -or $case.id -notmatch '^[A-Z]+-[0-9]{3}$') {
+        throw 'OGC conformance matrix case id is invalid'
+    }
+    if ($ids.ContainsKey($case.id)) { throw "duplicate OGC conformance case: $($case.id)" }
+    $ids[$case.id] = $true
+    if ($case.status -notin @('automated', 'external-pending')) {
+        throw "invalid OGC conformance status: $($case.id)"
+    }
+    if ([string]::IsNullOrWhiteSpace($case.service) -or [string]::IsNullOrWhiteSpace($case.version) -or [string]::IsNullOrWhiteSpace($case.operation)) {
+        throw "incomplete OGC conformance case: $($case.id)"
+    }
+}
+foreach ($service in $requiredServices) {
+    if (-not ($cases.service -contains $service)) { throw "missing OGC service coverage: $service" }
+}
+foreach ($service in $requiredExternalServices) {
+    $external = @($cases | Where-Object { $_.service -eq $service -and $_.status -eq 'external-pending' })
+    if ($external.Count -eq 0) { throw "missing external conformance evidence boundary: $service" }
+}
+
+Push-Location $rust
+try {
+    $passed = 0
+    foreach ($case in @($cases | Where-Object status -eq 'automated')) {
+        if ($case.runner -ne 'cargo-test' -or [string]::IsNullOrWhiteSpace($case.crate) -or [string]::IsNullOrWhiteSpace($case.test)) {
+            throw "unsupported or incomplete OGC conformance runner: $($case.id)"
+        }
+        $output = (& cargo test -q -p $case.crate --all-features $case.test -- --exact 2>&1 | Out-String)
+        if ($LASTEXITCODE -ne 0 -or $output -notmatch 'test result: ok\. 1 passed; 0 failed;') {
+            throw "OGC case failed or executed no exact test: $($case.id)"
+        }
+        $passed++
+        Write-Output "OGC_CASE $($case.id) PASS"
+    }
+} finally {
+    Pop-Location
+}
+
+$pending = @($cases | Where-Object status -ne 'automated')
+Write-Output "OGC_AUTOMATED_PASS=$passed"
+Write-Output "OGC_EXTERNAL_PENDING=$($pending.Count)"
+if ($pending.Count -gt 0) {
+    Write-Output 'OGC_CONFORMANCE_GATE=HOLD'
+    if ($RequireReleaseEvidence) { throw 'external OGC conformance evidence is incomplete' }
+} else {
+    Write-Output 'OGC_CONFORMANCE_GATE=PASS'
+}

@@ -1,0 +1,10 @@
+/target/
+/target-msvc-isolated/
+*.cdx.json
+*.profraw
+/fuzz/artifacts/
+/fuzz/corpus/
+/fuzz/target/
+.env
+.env.local
+.env.*.local

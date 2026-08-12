@@ -1,0 +1,313 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: "1"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+      - run: cargo test --workspace --all-features
+      - run: cargo test --workspace --doc
+      - name: Verify internal OGC profile matrix
+        shell: pwsh
+        run: ./tools/test-ogc-conformance-matrix.ps1
+
+  supply-chain:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    env:
+      RUSTUP_TOOLCHAIN: stable
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install pinned tools
+        run: |
+          cargo install --locked cargo-deny --version 0.20.2
+          cargo install --locked cargo-audit --version 0.22.2
+          cargo install --locked cargo-cyclonedx --version 0.5.9
+      - run: cargo deny check
+      - run: cargo audit --deny warnings
+      - name: Verify automated security attack matrix
+        shell: pwsh
+        run: ./tools/test-security-matrix.ps1
+      - run: cargo cyclonedx --format json --all-features
+      - name: Verify CycloneDX output
+        shell: pwsh
+        run: |
+          $files = @(Get-ChildItem -Recurse -Filter '*.cdx.json')
+          if ($files.Count -eq 0) { throw 'CycloneDX output missing' }
+          foreach ($file in $files) {
+            $document = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json -Depth 100
+            if ($document.bomFormat -ne 'CycloneDX' -or -not $document.specVersion -or -not $document.metadata.component -or -not $document.dependencies) { throw 'CycloneDX output invalid' }
+          }
+      - name: Preserve CycloneDX SBOMs
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: cyclonedx-sboms
+          path: '**/*.cdx.json'
+          if-no-files-found: error
+          retention-days: 30
+      - name: Attest generated SBOM artifacts
+        if: github.event_name == 'push'
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: '**/*.cdx.json'
+
+  network-isolated-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Vendor locked dependencies before isolation
+        run: cargo vendor --locked --versioned-dirs target/network-isolated-vendor > /dev/null
+      - name: Pull pinned build and runtime images before isolation
+        run: |
+          docker pull rust@sha256:af306cfa71d987911a781c37b59d7d67d934f49684058f96cf72079c3626bfe0
+          docker pull debian@sha256:abd67ffcfa541b485a3dff59865ab629aa048a6c613e639d36e7456b0b229241
+      - name: Build locked workspace without a network namespace
+        id: isolated-build
+        continue-on-error: true
+        run: |
+          mkdir -p target/network-isolated-target target/network-isolated-evidence
+          set +e
+          docker run --rm \
+            --network none \
+            --read-only \
+            --tmpfs /cargo-home:rw,nosuid,nodev,size=32m \
+            --tmpfs /tmp:rw,nosuid,nodev,size=256m \
+            -e CARGO_HOME=/cargo-home \
+            -e CARGO_TARGET_DIR=/build-target \
+            -e RUSTUP_TOOLCHAIN=1.88.0 \
+            -v "$PWD:/workspace:ro" \
+            -v "$PWD/target/network-isolated-target:/build-target:rw" \
+            -w /workspace \
+            rust@sha256:af306cfa71d987911a781c37b59d7d67d934f49684058f96cf72079c3626bfe0 \
+            bash -euc 'printf "[source.crates-io]\nreplace-with = \"vendored-sources\"\n[source.vendored-sources]\ndirectory = \"/workspace/target/network-isolated-vendor\"\n" > /cargo-home/config.toml; bash /workspace/tools/hosted-build-trace.sh prepare /build-target/build-trace; source /build-target/build-trace/env.sh; cargo build --workspace --all-features --release --locked --offline; bash /workspace/tools/hosted-build-trace.sh summarize /build-target/build-trace /build-target /build-target/build-trace-summary.json' \
+            > target/network-isolated-build.raw.log 2>&1
+          status=$?
+          rm -f target/network-isolated-build.raw.log
+          echo "exit_code=$status" >> "$GITHUB_OUTPUT"
+          exit "$status"
+      - name: Assemble and rehearse the runtime-only OCI image
+        id: runtime-rehearsal
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          mkdir -p target/oci-context target/oci-empty-data
+          helper=$(docker create rust@sha256:af306cfa71d987911a781c37b59d7d67d934f49684058f96cf72079c3626bfe0)
+          runtime=''
+          cleanup() {
+            if [ -n "$runtime" ]; then docker rm -f "$runtime" > /dev/null 2>&1 || true; fi
+            if [ -n "$helper" ]; then docker rm -f "$helper" > /dev/null 2>&1 || true; fi
+          }
+          trap cleanup EXIT
+          docker cp "$helper:/etc/ssl/certs/ca-certificates.crt" target/oci-context/ca-certificates.crt
+          test -s target/oci-context/ca-certificates.crt
+          test "$(stat -c '%s' target/oci-context/ca-certificates.crt)" -le 16777216
+          ca_bundle_sha256=$(sha256sum target/oci-context/ca-certificates.crt | awk '{print $1}')
+          docker rm "$helper" > /dev/null
+          helper=''
+          cp target/network-isolated-target/release/server target/oci-context/geoserver-rs
+          docker build --network none --pull=false -f "$PWD/Dockerfile.runtime" -t geoserver-rs:ci target/oci-context > target/runtime-image-build.raw.log 2>&1
+          rm -f target/runtime-image-build.raw.log
+          test "$(docker image inspect --format '{{.Config.User}}' geoserver-rs:ci)" = '10001:10001'
+          runtime=$(docker run -d --network none --read-only --tmpfs /tmp:rw,nosuid,nodev,size=64m --cap-drop ALL --security-opt no-new-privileges -v "$PWD/target/oci-empty-data:/data:ro" -e GEOSERVER_DATA_DIR=/data geoserver-rs:ci)
+          healthy='false'
+          for _ in $(seq 1 30); do
+            status=$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}missing{{end}}' "$runtime")
+            if [ "$status" = 'healthy' ]; then healthy='true'; break; fi
+            if [ "$status" = 'unhealthy' ]; then break; fi
+            sleep 1
+          done
+          test "$healthy" = 'true'
+          docker exec "$runtime" /usr/local/bin/geoserver-rs --health-check
+          docker stop --time 10 "$runtime" > /dev/null
+          test "$(docker inspect --format '{{.State.ExitCode}}' "$runtime")" = '0'
+          image_id=$(docker image inspect --format '{{.Id}}' geoserver-rs:ci)
+          docker image save --output target/oci-context/geoserver-rs-runtime.tar geoserver-rs:ci
+          test -s target/oci-context/geoserver-rs-runtime.tar
+          archive_sha256=$(sha256sum target/oci-context/geoserver-rs-runtime.tar | awk '{print $1}')
+          echo "image_id=$image_id" >> "$GITHUB_OUTPUT"
+          echo "archive_sha256=$archive_sha256" >> "$GITHUB_OUTPUT"
+          echo "ca_bundle_sha256=$ca_bundle_sha256" >> "$GITHUB_OUTPUT"
+          echo 'non_root=true' >> "$GITHUB_OUTPUT"
+          echo 'network_disabled=true' >> "$GITHUB_OUTPUT"
+          echo 'read_only=true' >> "$GITHUB_OUTPUT"
+          echo 'health_passed=true' >> "$GITHUB_OUTPUT"
+          echo 'sigterm_exit_code=0' >> "$GITHUB_OUTPUT"
+      - name: Write bounded network-isolated build evidence
+        if: always()
+        env:
+          BUILD_EXIT_CODE: ${{ steps.isolated-build.outputs.exit_code }}
+          RUNTIME_IMAGE_ID: ${{ steps.runtime-rehearsal.outputs.image_id }}
+          RUNTIME_ARCHIVE_SHA256: ${{ steps.runtime-rehearsal.outputs.archive_sha256 }}
+          RUNTIME_CA_BUNDLE_SHA256: ${{ steps.runtime-rehearsal.outputs.ca_bundle_sha256 }}
+          RUNTIME_NON_ROOT: ${{ steps.runtime-rehearsal.outputs.non_root }}
+          RUNTIME_NETWORK_DISABLED: ${{ steps.runtime-rehearsal.outputs.network_disabled }}
+          RUNTIME_READ_ONLY: ${{ steps.runtime-rehearsal.outputs.read_only }}
+          RUNTIME_HEALTH_PASSED: ${{ steps.runtime-rehearsal.outputs.health_passed }}
+          RUNTIME_SIGTERM_EXIT_CODE: ${{ steps.runtime-rehearsal.outputs.sigterm_exit_code }}
+        run: |
+          test "$BUILD_EXIT_CODE" = 0
+          test "$RUNTIME_NON_ROOT" = true
+          test "$RUNTIME_NETWORK_DISABLED" = true
+          test "$RUNTIME_READ_ONLY" = true
+          test "$RUNTIME_HEALTH_PASSED" = true
+          test "$RUNTIME_SIGTERM_EXIT_CODE" = 0
+          echo "$RUNTIME_IMAGE_ID" | grep -Eq '^sha256:[a-f0-9]{64}$'
+          echo "$RUNTIME_ARCHIVE_SHA256" | grep -Eq '^[a-f0-9]{64}$'
+          echo "$RUNTIME_CA_BUNDLE_SHA256" | grep -Eq '^[a-f0-9]{64}$'
+          test "$(sha256sum target/oci-context/geoserver-rs-runtime.tar | awk '{print $1}')" = "$RUNTIME_ARCHIVE_SHA256"
+          test "$(sha256sum target/oci-context/ca-certificates.crt | awk '{print $1}')" = "$RUNTIME_CA_BUNDLE_SHA256"
+          test -f target/network-isolated-target/release/server
+          test -f target/network-isolated-target/build-trace-summary.json
+          trace_schema=$(jq -er '.schema_version | select(. == 1)' target/network-isolated-target/build-trace-summary.json)
+          trace_mode=$(jq -er '.wrapper_mode | select(. == "common-tool-and-rustc")' target/network-isolated-target/build-trace-summary.json)
+          tool_invocation_count=$(jq -er '.invocation_count | select(type == "number" and . > 0 and . <= 100000 and floor == .)' target/network-isolated-target/build-trace-summary.json)
+          tool_unique=$(jq -cer '.unique_tools | select(type == "array" and length > 0 and length <= 32)' target/network-isolated-target/build-trace-summary.json)
+          tool_trace_sha256=$(jq -er '.trace_sha256 | select(test("^[a-f0-9]{64}$"))' target/network-isolated-target/build-trace-summary.json)
+          explicit_input_count=$(jq -er '.explicit_input_count | select(type == "number" and . > 0 and . <= 100000000 and floor == .)' target/network-isolated-target/build-trace-summary.json)
+          explicit_input_trace_sha256=$(jq -er '.explicit_input_trace_sha256 | select(test("^[a-f0-9]{64}$"))' target/network-isolated-target/build-trace-summary.json)
+          generated_file_count=$(jq -er '.generated_file_count | select(type == "number" and . > 0 and . <= 10000 and floor == .)' target/network-isolated-target/build-trace-summary.json)
+          generated_total_bytes=$(jq -er '.generated_total_bytes | select(type == "number" and . >= 0 and . <= 1073741824 and floor == .)' target/network-isolated-target/build-trace-summary.json)
+          generated_tree_sha256=$(jq -er '.generated_tree_sha256 | select(test("^[a-f0-9]{64}$"))' target/network-isolated-target/build-trace-summary.json)
+          binary_sha256=$(sha256sum target/network-isolated-target/release/server | awk '{print $1}')
+          elf_needed=$(readelf -d target/network-isolated-target/release/server | sed -n 's/.*Shared library: \[\([^]]*\)\].*/\1/p' | sort -u)
+          test -n "$elf_needed"
+          while IFS= read -r library; do
+            case "$library" in
+              libc.so.6|libdl.so.2|libgcc_s.so.1|libm.so.6|libpthread.so.0|librt.so.1) ;;
+              *) exit 1 ;;
+            esac
+          done <<< "$elf_needed"
+          elf_needed_json=$(printf '%s\n' "$elf_needed" | jq -R . | jq -s .)
+          jq -n --arg source_commit "$GITHUB_SHA" --arg binary_sha256 "$binary_sha256" --argjson elf_needed "$elf_needed_json" --arg runtime_image_id "$RUNTIME_IMAGE_ID" --arg runtime_archive_sha256 "$RUNTIME_ARCHIVE_SHA256" --arg runtime_ca_bundle_sha256 "$RUNTIME_CA_BUNDLE_SHA256" --argjson tool_invocation_count "$tool_invocation_count" --argjson tool_unique "$tool_unique" --arg tool_trace_sha256 "$tool_trace_sha256" --argjson explicit_input_count "$explicit_input_count" --arg explicit_input_trace_sha256 "$explicit_input_trace_sha256" --argjson generated_file_count "$generated_file_count" --argjson generated_total_bytes "$generated_total_bytes" --arg generated_tree_sha256 "$generated_tree_sha256" '{schema_version:3,source_commit:$source_commit,image_digest:"sha256:af306cfa71d987911a781c37b59d7d67d934f49684058f96cf72079c3626bfe0",network_mode:"none",network_disabled:true,cargo_locked:true,cargo_offline:true,cargo_all_features:true,exit_code:0,binary_sha256:$binary_sha256,elf_needed:$elf_needed,build_tool_wrapper_mode:"common-tool-and-rustc",build_tool_invocation_count:$tool_invocation_count,build_tool_unique:$tool_unique,build_tool_trace_sha256:$tool_trace_sha256,build_explicit_input_count:$explicit_input_count,build_explicit_input_trace_sha256:$explicit_input_trace_sha256,generated_file_count:$generated_file_count,generated_total_bytes:$generated_total_bytes,generated_tree_sha256:$generated_tree_sha256,runtime_image_id:$runtime_image_id,runtime_archive_sha256:$runtime_archive_sha256,runtime_ca_bundle_sha256:$runtime_ca_bundle_sha256,runtime_non_root:true,runtime_network_disabled:true,runtime_read_only:true,runtime_health_passed:true,runtime_sigterm_exit_code:0}' > target/network-isolated-evidence/network-isolated-build.json
+      - name: Verify bounded network-isolated build evidence
+        if: always()
+        shell: pwsh
+        run: ./tools/test-hosted-network-build-evidence.ps1 -EvidenceDirectory target/network-isolated-evidence -ExpectedSourceCommit $env:GITHUB_SHA
+      - name: Verify rehearsed runtime image archive
+        shell: pwsh
+        run: ./tools/test-hosted-runtime-artifact.ps1 -ArchivePath target/oci-context/geoserver-rs-runtime.tar -EvidenceDirectory target/network-isolated-evidence -ExpectedSourceCommit $env:GITHUB_SHA
+      - name: Preserve network-isolated server binary
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: network-isolated-server
+          path: target/network-isolated-target/release/server
+          if-no-files-found: error
+          retention-days: 30
+      - name: Attest network-isolated server binary
+        if: github.event_name == 'push'
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: target/network-isolated-target/release/server
+      - name: Preserve rehearsed runtime image
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rehearsed-runtime-image
+          path: target/oci-context/geoserver-rs-runtime.tar
+          if-no-files-found: error
+          retention-days: 30
+      - name: Attest rehearsed runtime image archive
+        if: github.event_name == 'push'
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: target/oci-context/geoserver-rs-runtime.tar
+      - name: Preserve network-isolated build evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: network-isolated-build-evidence
+          path: target/network-isolated-evidence/network-isolated-build.json
+          if-no-files-found: error
+          retention-days: 30
+
+  coverage-fuzz:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install pinned nightly and cargo-fuzz
+        run: |
+          rustup toolchain install nightly-2026-08-01 --profile minimal
+          cargo install --locked cargo-fuzz --version 0.13.2
+      - name: Fuzz geometry parsers
+        continue-on-error: true
+        run: |
+          mkdir -p target/fuzz-evidence
+          set +e
+          cargo +nightly-2026-08-01 fuzz run geometry_parsers -- -max_total_time=120 -rss_limit_mb=2048 -print_final_stats=1 2>&1 | tee target/fuzz-evidence/geometry_parsers.raw.log
+          status=${PIPESTATUS[0]}
+          coverage=$(grep -oE 'cov: [0-9]+' target/fuzz-evidence/geometry_parsers.raw.log | tail -1 | awk '{print $2}')
+          units=$(grep -oE 'stat::number_of_executed_units: [0-9]+' target/fuzz-evidence/geometry_parsers.raw.log | tail -1 | awk '{print $2}')
+          coverage=${coverage:-0}
+          units=${units:-0}
+          printf 'schema_version=1\ntarget=geometry_parsers\nduration_limit_seconds=120\nrss_limit_mb=2048\nexit_code=%s\ncoverage_edges=%s\nexecuted_units=%s\n' "$status" "$coverage" "$units" > target/fuzz-evidence/geometry_parsers.txt
+          exit "$status"
+      - name: Fuzz GeoTIFF metadata decoder
+        continue-on-error: true
+        run: |
+          mkdir -p target/fuzz-evidence
+          set +e
+          cargo +nightly-2026-08-01 fuzz run geotiff_open -- -max_total_time=120 -rss_limit_mb=2048 -print_final_stats=1 2>&1 | tee target/fuzz-evidence/geotiff_open.raw.log
+          status=${PIPESTATUS[0]}
+          coverage=$(grep -oE 'cov: [0-9]+' target/fuzz-evidence/geotiff_open.raw.log | tail -1 | awk '{print $2}')
+          units=$(grep -oE 'stat::number_of_executed_units: [0-9]+' target/fuzz-evidence/geotiff_open.raw.log | tail -1 | awk '{print $2}')
+          coverage=${coverage:-0}
+          units=${units:-0}
+          printf 'schema_version=1\ntarget=geotiff_open\nduration_limit_seconds=120\nrss_limit_mb=2048\nexit_code=%s\ncoverage_edges=%s\nexecuted_units=%s\n' "$status" "$coverage" "$units" > target/fuzz-evidence/geotiff_open.txt
+          exit "$status"
+      - name: Fuzz CQL, Filter XML, and SLD parsers
+        continue-on-error: true
+        run: |
+          mkdir -p target/fuzz-evidence
+          set +e
+          cargo +nightly-2026-08-01 fuzz run service_parsers -- -max_total_time=120 -rss_limit_mb=2048 -print_final_stats=1 2>&1 | tee target/fuzz-evidence/service_parsers.raw.log
+          status=${PIPESTATUS[0]}
+          coverage=$(grep -oE 'cov: [0-9]+' target/fuzz-evidence/service_parsers.raw.log | tail -1 | awk '{print $2}')
+          units=$(grep -oE 'stat::number_of_executed_units: [0-9]+' target/fuzz-evidence/service_parsers.raw.log | tail -1 | awk '{print $2}')
+          coverage=${coverage:-0}
+          units=${units:-0}
+          printf 'schema_version=1\ntarget=service_parsers\nduration_limit_seconds=120\nrss_limit_mb=2048\nexit_code=%s\ncoverage_edges=%s\nexecuted_units=%s\n' "$status" "$coverage" "$units" > target/fuzz-evidence/service_parsers.txt
+          exit "$status"
+      - name: Preserve fuzz campaign evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: scheduled-fuzz-evidence
+          path: |
+            target/fuzz-evidence/*.txt
+            fuzz/artifacts/**
+          if-no-files-found: error
+          retention-days: 30
+      - name: Enforce fuzz campaign result
+        if: always()
+        run: |
+          test "$(find target/fuzz-evidence -maxdepth 1 -type f -name '*.txt' | wc -l)" -eq 3
+          test "$(grep -l '^exit_code=0$' target/fuzz-evidence/*.txt | wc -l)" -eq 3
+          awk -F= '/^coverage_edges=/{ if ($2 <= 0) exit 1; seen++ } END { if (seen != 3) exit 1 }' target/fuzz-evidence/*.txt
+          awk -F= '/^executed_units=/{ if ($2 <= 0) exit 1; seen++ } END { if (seen != 3) exit 1 }' target/fuzz-evidence/*.txt
