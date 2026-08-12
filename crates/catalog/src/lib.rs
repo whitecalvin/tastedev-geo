@@ -1167,7 +1167,11 @@ fn import_stores(
                     .map_err(|_| CatalogImportError::SecretReference)?,
             }
         } else if kind.contains("shape") || kind.contains("geopackage") {
-            let source = xml_allowlisted_entry(&root.join(&entry.relative_path), max_bytes, "url")?;
+            let document = root.join(&entry.relative_path);
+            let mut source = xml_allowlisted_entry(&document, max_bytes, "url")?;
+            if source.is_none() && kind.contains("geopackage") {
+                source = xml_allowlisted_entry(&document, max_bytes, "database")?;
+            }
             vector_file_endpoint(root, source.as_deref()).unwrap_or_else(|| {
                 issues.push(issue(entry, "unsafe-or-unavailable-datastore-url"));
                 StoreEndpoint::File {
@@ -2189,6 +2193,49 @@ mod tests {
         assert!(vector_file_endpoint(directory.path(), Some("file:data/../outside.shp")).is_none());
         assert!(
             vector_file_endpoint(directory.path(), Some("https://example.test/a.shp")).is_none()
+        );
+    }
+
+    #[test]
+    fn imports_geopackage_database_parameter_within_data_directory() {
+        let directory = tempfile::tempdir().unwrap();
+        let workspace = directory.path().join("workspaces/demo");
+        fs::create_dir_all(workspace.join("package")).unwrap();
+        fs::create_dir_all(directory.path().join("data/vectors")).unwrap();
+        fs::write(
+            workspace.join("workspace.xml"),
+            b"<workspace><name>demo</name></workspace>",
+        )
+        .unwrap();
+        fs::write(
+            workspace.join("namespace.xml"),
+            b"<namespace><prefix>demo</prefix><uri>urn:demo</uri></namespace>",
+        )
+        .unwrap();
+        fs::write(
+            directory.path().join("data/vectors/demo.gpkg"),
+            b"placeholder",
+        )
+        .unwrap();
+        fs::write(
+            workspace.join("package/datastore.xml"),
+            b"<dataStore><name>package</name><type>GeoPackage</type><connectionParameters><entry key=\"dbtype\">geopkg</entry><entry key=\"database\">file:data/vectors/demo.gpkg</entry></connectionParameters></dataStore>",
+        )
+        .unwrap();
+
+        let imported = import_geoserver_data_dir(directory.path(), 4096).unwrap();
+        assert!(imported.issues.is_empty());
+        assert_eq!(
+            imported.catalog.stores["demo:package"].endpoint,
+            StoreEndpoint::File {
+                root: directory
+                    .path()
+                    .join("data/vectors/demo.gpkg")
+                    .canonicalize()
+                    .unwrap()
+                    .to_string_lossy()
+                    .into_owned()
+            }
         );
     }
 

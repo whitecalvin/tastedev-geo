@@ -13,8 +13,11 @@ struct DiagnosticReport {
     schema_version: u8,
     source: CatalogCounts,
     active: CatalogCounts,
+    source_store_kinds: BTreeMap<&'static str, usize>,
+    active_store_kinds: BTreeMap<&'static str, usize>,
     catalog_issue_codes: BTreeMap<String, usize>,
     store_issue_codes: BTreeMap<&'static str, usize>,
+    store_issue_kind_codes: BTreeMap<String, usize>,
     #[serde(skip_serializing_if = "Option::is_none")]
     durable: Option<DurableDiagnostic>,
 }
@@ -31,6 +34,8 @@ struct DurableDiagnostic {
 async fn main() -> std::io::Result<()> {
     let root = std::env::var_os("GEOSERVER_DATA_DIR")
         .ok_or_else(|| std::io::Error::other("GEOSERVER_DATA_DIR is required"))?;
+    let imported = catalog::import_geoserver_data_dir(Path::new(&root), 8 * 1024 * 1024)
+        .map_err(|_| std::io::Error::other("catalog diagnostics failed"))?;
     let bootstrap = bootstrap_ows_from_data_dir(
         Path::new(&root),
         "http://127.0.0.1/ows".to_owned(),
@@ -44,21 +49,48 @@ async fn main() -> std::io::Result<()> {
         *catalog_issue_codes.entry(issue.code).or_insert(0) += 1;
     }
     let mut store_issue_codes = BTreeMap::new();
-    for issue in bootstrap.store_issues {
+    let mut store_issue_kind_codes = BTreeMap::new();
+    for issue in &bootstrap.store_issues {
         *store_issue_codes.entry(issue.code).or_insert(0) += 1;
+        let kind = imported
+            .catalog
+            .stores
+            .get(&issue.store)
+            .map_or("unknown", |store| store_kind(store.kind));
+        *store_issue_kind_codes
+            .entry(format!("{kind}:{}", issue.code))
+            .or_insert(0) += 1;
     }
     let report = DiagnosticReport {
         schema_version: 1,
         source: bootstrap.source_counts,
         active: bootstrap.active_counts,
+        source_store_kinds: store_kind_counts(&imported.catalog),
+        active_store_kinds: store_kind_counts(&bootstrap.catalog),
         catalog_issue_codes,
         store_issue_codes,
+        store_issue_kind_codes,
         durable: durable_diagnostic(Path::new(&root))?,
     };
     let body = serde_json::to_string(&report)
         .map_err(|_| std::io::Error::other("diagnostic serialization failed"))?;
     println!("{body}");
     Ok(())
+}
+
+fn store_kind(kind: catalog::StoreKind) -> &'static str {
+    match kind {
+        catalog::StoreKind::Vector => "vector",
+        catalog::StoreKind::Raster => "raster",
+    }
+}
+
+fn store_kind_counts(catalog: &catalog::Catalog) -> BTreeMap<&'static str, usize> {
+    let mut counts = BTreeMap::new();
+    for store in catalog.stores.values() {
+        *counts.entry(store_kind(store.kind)).or_insert(0) += 1;
+    }
+    counts
 }
 
 fn durable_diagnostic(data_dir: &Path) -> std::io::Result<Option<DurableDiagnostic>> {
@@ -90,7 +122,7 @@ fn durable_diagnostic_at(
 
 #[cfg(test)]
 mod tests {
-    use super::durable_diagnostic_at;
+    use super::{durable_diagnostic_at, store_kind_counts};
 
     #[test]
     fn durable_diagnostics_report_only_presence_backup_and_counts() {
@@ -123,5 +155,37 @@ mod tests {
         assert!(report.present);
         assert!(report.used_backup);
         assert_eq!(report.catalog.unwrap().workspaces, 0);
+    }
+
+    #[test]
+    fn store_kind_diagnostics_expose_only_aggregate_counts() {
+        let mut catalog = catalog::Catalog::default();
+        catalog.stores.insert(
+            "demo:vector".to_owned(),
+            catalog::Store {
+                name: "demo:vector".to_owned(),
+                workspace: "demo".to_owned(),
+                endpoint: catalog::StoreEndpoint::File {
+                    root: "opaque".to_owned(),
+                },
+                kind: catalog::StoreKind::Vector,
+                native_schema: None,
+            },
+        );
+        catalog.stores.insert(
+            "demo:raster".to_owned(),
+            catalog::Store {
+                name: "demo:raster".to_owned(),
+                workspace: "demo".to_owned(),
+                endpoint: catalog::StoreEndpoint::File {
+                    root: "opaque".to_owned(),
+                },
+                kind: catalog::StoreKind::Raster,
+                native_schema: None,
+            },
+        );
+        let counts = store_kind_counts(&catalog);
+        assert_eq!(counts.get("vector"), Some(&1));
+        assert_eq!(counts.get("raster"), Some(&1));
     }
 }

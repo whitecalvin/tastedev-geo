@@ -45,6 +45,19 @@ pub enum ShapefileEncoding {
     EucKr,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ShapefileOpenStage {
+    Path,
+    Sidecar,
+    Encoding,
+    Dbase,
+    Projection,
+    ShapeReader,
+    UnsupportedGeometry,
+    InvalidGeometry,
+    SpatialIndex,
+}
+
 impl ShapefileEncoding {
     const fn encoding(self) -> &'static encoding_rs::Encoding {
         match self {
@@ -71,6 +84,48 @@ impl ShapefileStore {
     /// Returns a stable schema/backend error for traversal, missing sidecars, or malformed files.
     pub fn open_within(root: impl AsRef<Path>, path: impl AsRef<Path>) -> Result<Self, StoreError> {
         Self::open_within_with_encoding(root, path, ShapefileEncoding::Utf8)
+    }
+
+    /// Identifies the non-disclosing stage that prevents a read-only open.
+    ///
+    /// # Errors
+    /// Returns a fixed stage without paths, names, source bytes, or backend error text.
+    pub fn diagnose_open_within(
+        root: impl AsRef<Path>,
+        path: impl AsRef<Path>,
+    ) -> Result<(), ShapefileOpenStage> {
+        let root = root
+            .as_ref()
+            .canonicalize()
+            .map_err(|_| ShapefileOpenStage::Path)?;
+        let candidate = if path.as_ref().is_absolute() {
+            path.as_ref().to_path_buf()
+        } else {
+            root.join(path)
+        };
+        let path = candidate
+            .canonicalize()
+            .map_err(|_| ShapefileOpenStage::Path)?;
+        if !path.starts_with(&root) || !path.is_file() {
+            return Err(ShapefileOpenStage::Path);
+        }
+        let dbf = sidecar(&path, "dbf").map_err(|_| ShapefileOpenStage::Sidecar)?;
+        let prj = sidecar(&path, "prj").map_err(|_| ShapefileOpenStage::Sidecar)?;
+        sidecar(&path, "shx").map_err(|_| ShapefileOpenStage::Sidecar)?;
+        let encoding = cpg_encoding(&path)
+            .map_err(|_| ShapefileOpenStage::Encoding)?
+            .unwrap_or(ShapefileEncoding::Utf8);
+        encoded_dbase_reader(&dbf, encoding).map_err(|_| ShapefileOpenStage::Dbase)?;
+        let projection =
+            std::fs::read_to_string(prj).map_err(|_| ShapefileOpenStage::Projection)?;
+        parse_prj(&projection).map_err(|_| ShapefileOpenStage::Projection)?;
+        encoded_reader(&path, encoding).map_err(|_| ShapefileOpenStage::ShapeReader)?;
+        build_spatial_index(&path).map_err(|error| match error {
+            StoreError::UnsupportedCapability(_) => ShapefileOpenStage::UnsupportedGeometry,
+            StoreError::InvalidFeature => ShapefileOpenStage::InvalidGeometry,
+            _ => ShapefileOpenStage::SpatialIndex,
+        })?;
+        Ok(())
     }
 
     /// Opens with an explicit fallback encoding. A same-directory `.cpg` sidecar, when present,
@@ -162,19 +217,15 @@ fn read_schema_type_hints(path: &Path, dbf: &Path) -> Result<SchemaTypeHints, St
     let mut hints = SchemaTypeHints::new();
     let shape_reader = shapefile::ShapeReader::from_path(path).map_err(|_| StoreError::Backend)?;
     let geometry = match shape_reader.header().shape_type {
-        ShapeType::Point => Some(SchemaTypeHint::Point),
-        ShapeType::Multipoint => Some(SchemaTypeHint::MultiPoint),
-        ShapeType::Polyline => Some(SchemaTypeHint::MultiCurve),
-        ShapeType::Polygon => Some(SchemaTypeHint::MultiSurface),
+        ShapeType::Point | ShapeType::PointZ => Some(SchemaTypeHint::Point),
+        ShapeType::Multipoint | ShapeType::MultipointZ => Some(SchemaTypeHint::MultiPoint),
+        ShapeType::Polyline | ShapeType::PolylineZ => Some(SchemaTypeHint::MultiCurve),
+        ShapeType::Polygon | ShapeType::PolygonZ => Some(SchemaTypeHint::MultiSurface),
         ShapeType::NullShape
         | ShapeType::PointM
-        | ShapeType::PointZ
         | ShapeType::MultipointM
-        | ShapeType::MultipointZ
         | ShapeType::PolylineM
-        | ShapeType::PolylineZ
         | ShapeType::PolygonM
-        | ShapeType::PolygonZ
         | ShapeType::Multipatch => None,
     };
     if let Some(geometry) = geometry {
@@ -229,21 +280,31 @@ fn build_spatial_index(path: &Path) -> Result<RTree<SpatialIndexEntry>, StoreErr
         if entries.len() >= MAX_INDEX_ENTRIES {
             return Err(StoreError::InvalidSchema);
         }
-        let Value::Geometry(geometry) = shape_value(&shape.map_err(|_| StoreError::Backend)?)?
-        else {
-            return Err(StoreError::Backend);
-        };
-        if let Some(envelope) = geometry.envelope() {
-            entries.push(SpatialIndexEntry {
-                envelope: AABB::from_corners(
-                    [envelope.min_x, envelope.min_y],
-                    [envelope.max_x, envelope.max_y],
-                ),
-                record: u64::try_from(index).map_err(|_| StoreError::Backend)?,
-            });
+        if let Some(entry) = spatial_index_entry(
+            &shape.map_err(|_| StoreError::Backend)?,
+            u64::try_from(index).map_err(|_| StoreError::Backend)?,
+        )? {
+            entries.push(entry);
         }
     }
     Ok(RTree::bulk_load(entries))
+}
+
+fn spatial_index_entry(
+    shape: &Shape,
+    record: u64,
+) -> Result<Option<SpatialIndexEntry>, StoreError> {
+    match shape_value(shape)? {
+        Value::Null => Ok(None),
+        Value::Geometry(geometry) => Ok(geometry.envelope().map(|envelope| SpatialIndexEntry {
+            envelope: AABB::from_corners(
+                [envelope.min_x, envelope.min_y],
+                [envelope.max_x, envelope.max_y],
+            ),
+            record,
+        })),
+        _ => Err(StoreError::Backend),
+    }
 }
 
 fn cpg_encoding(path: &Path) -> Result<Option<ShapefileEncoding>, StoreError> {
@@ -661,12 +722,20 @@ fn shape_value(shape: &Shape) -> Result<Value, StoreError> {
     let geometry = match shape {
         Shape::NullShape => return Ok(Value::Null),
         Shape::Point(point) => Geometry::Point(Some(Coordinate::xy(point.x, point.y))),
+        Shape::PointZ(point) => Geometry::Point(Some(z_coordinate(point)?)),
         Shape::Multipoint(points) => Geometry::MultiPoint(
             points
                 .points()
                 .iter()
                 .map(|point| Some(Coordinate::xy(point.x, point.y)))
                 .collect(),
+        ),
+        Shape::MultipointZ(points) => Geometry::MultiPoint(
+            points
+                .points()
+                .iter()
+                .map(|point| z_coordinate(point).map(Some))
+                .collect::<Result<Vec<_>, _>>()?,
         ),
         Shape::Polyline(line) => {
             let parts = line
@@ -683,33 +752,58 @@ fn shape_value(shape: &Shape) -> Result<Value, StoreError> {
             // GeoTools/GeoServer MultiLineString contract.
             Geometry::MultiLineString(parts)
         }
+        Shape::PolylineZ(line) => Geometry::MultiLineString(
+            line.parts()
+                .iter()
+                .map(|part| part.iter().map(z_coordinate).collect::<Result<Vec<_>, _>>())
+                .collect::<Result<Vec<_>, _>>()?,
+        ),
         Shape::Polygon(polygon) => polygon_geometry(polygon.rings())?,
+        Shape::PolygonZ(polygon) => polygon_z_geometry(polygon.rings())?,
         Shape::PointM(_)
-        | Shape::PointZ(_)
         | Shape::MultipointM(_)
-        | Shape::MultipointZ(_)
         | Shape::PolylineM(_)
-        | Shape::PolylineZ(_)
         | Shape::PolygonM(_)
-        | Shape::PolygonZ(_)
         | Shape::Multipatch(_) => {
             return Err(StoreError::UnsupportedCapability(Capability::Streaming));
         }
     };
     geometry
-        .validate(GeometryLimits::default())
+        .validate_structure(GeometryLimits::default())
         .map_err(|_| StoreError::InvalidFeature)?;
     Ok(Value::Geometry(geometry))
 }
 
+fn z_coordinate(point: &shapefile::PointZ) -> Result<Coordinate, StoreError> {
+    if point.m != shapefile::NO_DATA {
+        return Err(StoreError::UnsupportedCapability(Capability::Streaming));
+    }
+    Ok(Coordinate {
+        x: point.x,
+        y: point.y,
+        z: Some(point.z),
+    })
+}
+
 fn polygon_geometry(rings: &[PolygonRing<shapefile::Point>]) -> Result<Geometry, StoreError> {
+    polygon_geometry_with(rings, |point| Ok(Coordinate::xy(point.x, point.y)))
+}
+
+fn polygon_z_geometry(rings: &[PolygonRing<shapefile::PointZ>]) -> Result<Geometry, StoreError> {
+    polygon_geometry_with(rings, z_coordinate)
+}
+
+fn polygon_geometry_with<T>(
+    rings: &[PolygonRing<T>],
+    coordinate: impl Fn(&T) -> Result<Coordinate, StoreError>,
+) -> Result<Geometry, StoreError> {
     let mut polygons: Vec<Vec<Vec<Coordinate>>> = Vec::new();
     for ring in rings {
         let coordinates = ring
             .points()
             .iter()
-            .map(|point| Coordinate::xy(point.x, point.y))
-            .collect::<Vec<_>>();
+            .map(&coordinate)
+            .collect::<Result<Vec<_>, _>>()?;
         match ring {
             PolygonRing::Outer(_) => polygons.push(vec![coordinates]),
             PolygonRing::Inner(_) => polygons
@@ -775,6 +869,34 @@ mod tests {
         assert_eq!(
             bounded_sorted_candidates([1].into_iter(), 2, &cancellation),
             Err(StoreError::Cancelled)
+        );
+    }
+
+    #[test]
+    fn null_shapes_are_valid_but_have_no_spatial_index_entry() {
+        assert_eq!(spatial_index_entry(&Shape::NullShape, 7), Ok(None));
+    }
+
+    #[test]
+    fn point_z_preserves_height_and_rejects_measure_values() {
+        let geometry = shape_value(&Shape::PointZ(shapefile::PointZ::new(
+            1.0,
+            2.0,
+            3.0,
+            shapefile::NO_DATA,
+        )))
+        .unwrap();
+        assert_eq!(
+            geometry,
+            Value::Geometry(Geometry::Point(Some(Coordinate {
+                x: 1.0,
+                y: 2.0,
+                z: Some(3.0),
+            })))
+        );
+        assert_eq!(
+            shape_value(&Shape::PointZ(shapefile::PointZ::new(1.0, 2.0, 3.0, 4.0))),
+            Err(StoreError::UnsupportedCapability(Capability::Streaming))
         );
     }
 

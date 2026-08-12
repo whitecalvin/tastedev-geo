@@ -3090,14 +3090,16 @@ pub async fn assemble_vector_stores(
                 routed
             }
             catalog::StoreEndpoint::File { root } => {
-                let Some(routed) = assemble_file_store(root, &resources, &context).await else {
-                    assembly.issues.push(StoreAssemblyIssue {
-                        store: store_name.clone(),
-                        code: "file-store-resources-unavailable",
-                    });
-                    continue;
-                };
-                routed
+                match assemble_file_store(root, &resources, &context).await {
+                    Ok(routed) => routed,
+                    Err(error) => {
+                        assembly.issues.push(StoreAssemblyIssue {
+                            store: store_name.clone(),
+                            code: error.code(),
+                        });
+                        continue;
+                    }
+                }
             }
             catalog::StoreEndpoint::Remote { .. } => {
                 assembly.issues.push(StoreAssemblyIssue {
@@ -3433,34 +3435,146 @@ fn exact_https_host(endpoint: &str) -> Option<String> {
     Some(host.to_ascii_lowercase())
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum FileStoreAssemblyError {
+    SourceUnavailable,
+    UnsupportedSource,
+    ShapefileInvalidSchema,
+    ShapefilePath,
+    ShapefileSidecar,
+    ShapefileEncoding,
+    ShapefileDbase,
+    ShapefileProjection,
+    ShapefileReader,
+    ShapefileUnsupportedGeometry,
+    ShapefileInvalidGeometry,
+    ShapefileSpatialIndex,
+    ShapefileBackend,
+    ShapefileSchema,
+    ShapefileResourceMismatch,
+    GeoPackageOpen,
+    GeoPackageSchema,
+    GeoPackageResourceMissing,
+    DirectoryResourceMissing,
+    DirectoryGeoPackageAmbiguous,
+    RouteInvalid,
+    Empty,
+}
+
+impl FileStoreAssemblyError {
+    const fn code(self) -> &'static str {
+        match self {
+            Self::SourceUnavailable => "file-store-source-unavailable",
+            Self::UnsupportedSource => "file-store-source-unsupported",
+            Self::ShapefileInvalidSchema => "shapefile-invalid-schema",
+            Self::ShapefilePath => "shapefile-path-unavailable",
+            Self::ShapefileSidecar => "shapefile-sidecar-unavailable",
+            Self::ShapefileEncoding => "shapefile-encoding-unsupported",
+            Self::ShapefileDbase => "shapefile-dbase-unavailable",
+            Self::ShapefileProjection => "shapefile-projection-unsupported",
+            Self::ShapefileReader => "shapefile-reader-unavailable",
+            Self::ShapefileUnsupportedGeometry => "shapefile-geometry-unsupported",
+            Self::ShapefileInvalidGeometry => "shapefile-geometry-invalid",
+            Self::ShapefileSpatialIndex => "shapefile-spatial-index-unavailable",
+            Self::ShapefileBackend => "shapefile-backend-unavailable",
+            Self::ShapefileSchema => "shapefile-schema-unavailable",
+            Self::ShapefileResourceMismatch => "shapefile-resource-mismatch",
+            Self::GeoPackageOpen => "geopackage-open-failed",
+            Self::GeoPackageSchema => "geopackage-schema-unavailable",
+            Self::GeoPackageResourceMissing => "geopackage-resource-missing",
+            Self::DirectoryResourceMissing => "file-store-resource-source-missing",
+            Self::DirectoryGeoPackageAmbiguous => "file-store-geopackage-ambiguous",
+            Self::RouteInvalid => "file-store-route-invalid",
+            Self::Empty => "file-store-empty",
+        }
+    }
+}
+
+fn diagnose_shapefile_open(
+    root: &std::path::Path,
+    path: &std::path::Path,
+) -> FileStoreAssemblyError {
+    match store_shapefile::ShapefileStore::diagnose_open_within(root, path) {
+        Err(store_shapefile::ShapefileOpenStage::Path) => FileStoreAssemblyError::ShapefilePath,
+        Err(store_shapefile::ShapefileOpenStage::Sidecar) => {
+            FileStoreAssemblyError::ShapefileSidecar
+        }
+        Err(store_shapefile::ShapefileOpenStage::Encoding) => {
+            FileStoreAssemblyError::ShapefileEncoding
+        }
+        Err(store_shapefile::ShapefileOpenStage::Dbase) => FileStoreAssemblyError::ShapefileDbase,
+        Err(store_shapefile::ShapefileOpenStage::Projection) => {
+            FileStoreAssemblyError::ShapefileProjection
+        }
+        Err(store_shapefile::ShapefileOpenStage::ShapeReader) => {
+            FileStoreAssemblyError::ShapefileReader
+        }
+        Err(store_shapefile::ShapefileOpenStage::UnsupportedGeometry) => {
+            FileStoreAssemblyError::ShapefileUnsupportedGeometry
+        }
+        Err(store_shapefile::ShapefileOpenStage::InvalidGeometry) => {
+            FileStoreAssemblyError::ShapefileInvalidGeometry
+        }
+        Err(store_shapefile::ShapefileOpenStage::SpatialIndex) => {
+            FileStoreAssemblyError::ShapefileSpatialIndex
+        }
+        Ok(()) => FileStoreAssemblyError::ShapefileBackend,
+    }
+}
+
+#[allow(clippy::too_many_lines)]
 async fn assemble_file_store(
     source: &str,
     resources: &[&catalog::Resource],
     context: &datastore_api::QueryContext,
-) -> Option<datastore_api::RoutedVectorStore> {
-    let source = std::path::Path::new(source).canonicalize().ok()?;
+) -> Result<datastore_api::RoutedVectorStore, FileStoreAssemblyError> {
+    let source = std::path::Path::new(source)
+        .canonicalize()
+        .map_err(|_| FileStoreAssemblyError::SourceUnavailable)?;
     let (root, exact_file) = if source.is_dir() {
         (source.clone(), None)
     } else if source.is_file() {
-        (source.parent()?.to_path_buf(), Some(source))
+        (
+            source
+                .parent()
+                .ok_or(FileStoreAssemblyError::SourceUnavailable)?
+                .to_path_buf(),
+            Some(source),
+        )
     } else {
-        return None;
+        return Err(FileStoreAssemblyError::SourceUnavailable);
     };
     let mut routed = datastore_api::RoutedVectorStore::new();
     if let Some(file) = exact_file {
-        let extension = file.extension()?.to_str()?;
+        let extension = file
+            .extension()
+            .and_then(std::ffi::OsStr::to_str)
+            .ok_or(FileStoreAssemblyError::UnsupportedSource)?;
         if extension.eq_ignore_ascii_case("shp") {
-            let backend = store_shapefile::ShapefileStore::open_within(&root, &file).ok()?;
+            let backend =
+                store_shapefile::ShapefileStore::open_within(&root, &file).map_err(|error| {
+                    match error {
+                        datastore_api::StoreError::InvalidSchema => {
+                            FileStoreAssemblyError::ShapefileInvalidSchema
+                        }
+                        _ => diagnose_shapefile_open(&root, &file),
+                    }
+                })?;
             let schema = datastore_api::VectorStore::feature_types(&backend, context)
                 .await
-                .ok()?
+                .map_err(|_| FileStoreAssemblyError::ShapefileSchema)?
                 .into_iter()
-                .next()?;
+                .next()
+                .ok_or(FileStoreAssemblyError::ShapefileSchema)?;
             for resource in resources {
-                let local_name = resource.name.rsplit(':').next()?;
+                let local_name = resource
+                    .name
+                    .rsplit(':')
+                    .next()
+                    .ok_or(FileStoreAssemblyError::ShapefileResourceMismatch)?;
                 let native_name = resource.native_name.as_deref().unwrap_or(local_name);
                 if schema.name != native_name {
-                    return None;
+                    return Err(FileStoreAssemblyError::ShapefileResourceMismatch);
                 }
                 routed
                     .add_route(
@@ -3468,64 +3582,97 @@ async fn assemble_file_store(
                         schema.name.clone(),
                         Arc::new(backend.clone()),
                     )
-                    .ok()?;
+                    .map_err(|_| FileStoreAssemblyError::RouteInvalid)?;
             }
-            return (!routed.is_empty()).then_some(routed);
+            return (!routed.is_empty())
+                .then_some(routed)
+                .ok_or(FileStoreAssemblyError::Empty);
         }
         if extension.eq_ignore_ascii_case("gpkg") {
-            let backend = store_geopackage::GeoPackageStore::open(&file).ok()?;
+            let backend = store_geopackage::GeoPackageStore::open(&file)
+                .map_err(|_| FileStoreAssemblyError::GeoPackageOpen)?;
             let schemas = datastore_api::VectorStore::feature_types(&backend, context)
                 .await
-                .ok()?;
+                .map_err(|_| FileStoreAssemblyError::GeoPackageSchema)?;
             let backend = Arc::new(backend);
             for resource in resources {
-                let local_name = resource.name.rsplit(':').next()?;
+                let local_name = resource
+                    .name
+                    .rsplit(':')
+                    .next()
+                    .ok_or(FileStoreAssemblyError::GeoPackageResourceMissing)?;
                 let native_name = resource.native_name.as_deref().unwrap_or(local_name);
-                let schema = schemas.iter().find(|schema| schema.name == native_name)?;
+                let schema = schemas
+                    .iter()
+                    .find(|schema| schema.name == native_name)
+                    .ok_or(FileStoreAssemblyError::GeoPackageResourceMissing)?;
                 routed
                     .add_route(resource.name.clone(), schema.name.clone(), backend.clone())
-                    .ok()?;
+                    .map_err(|_| FileStoreAssemblyError::RouteInvalid)?;
             }
-            return (!routed.is_empty()).then_some(routed);
+            return (!routed.is_empty())
+                .then_some(routed)
+                .ok_or(FileStoreAssemblyError::Empty);
         }
-        return None;
+        return Err(FileStoreAssemblyError::UnsupportedSource);
     }
     for resource in resources {
-        let local_name = resource.name.rsplit(':').next()?;
+        let local_name = resource
+            .name
+            .rsplit(':')
+            .next()
+            .ok_or(FileStoreAssemblyError::DirectoryResourceMissing)?;
         let native_name = resource.native_name.as_deref().unwrap_or(local_name);
         let shapefile = root.join(format!("{native_name}.shp"));
         if shapefile.is_file() {
-            let backend = store_shapefile::ShapefileStore::open_within(&root, &shapefile).ok()?;
+            let backend = store_shapefile::ShapefileStore::open_within(&root, &shapefile).map_err(
+                |error| match error {
+                    datastore_api::StoreError::InvalidSchema => {
+                        FileStoreAssemblyError::ShapefileInvalidSchema
+                    }
+                    _ => diagnose_shapefile_open(&root, &shapefile),
+                },
+            )?;
             let schema = datastore_api::VectorStore::feature_types(&backend, context)
                 .await
-                .ok()?
+                .map_err(|_| FileStoreAssemblyError::ShapefileSchema)?
                 .into_iter()
-                .next()?;
+                .next()
+                .ok_or(FileStoreAssemblyError::ShapefileSchema)?;
             routed
                 .add_route(resource.name.clone(), schema.name, Arc::new(backend))
-                .ok()?;
+                .map_err(|_| FileStoreAssemblyError::RouteInvalid)?;
             continue;
         }
         let geopackage = find_single_extension(&root, "gpkg")?;
-        let backend = store_geopackage::GeoPackageStore::open(&geopackage).ok()?;
+        let backend = store_geopackage::GeoPackageStore::open(&geopackage)
+            .map_err(|_| FileStoreAssemblyError::GeoPackageOpen)?;
         let schemas = datastore_api::VectorStore::feature_types(&backend, context)
             .await
-            .ok()?;
-        let schema = schemas.iter().find(|schema| schema.name == native_name)?;
+            .map_err(|_| FileStoreAssemblyError::GeoPackageSchema)?;
+        let schema = schemas
+            .iter()
+            .find(|schema| schema.name == native_name)
+            .ok_or(FileStoreAssemblyError::DirectoryResourceMissing)?;
         routed
             .add_route(
                 resource.name.clone(),
                 schema.name.clone(),
                 Arc::new(backend),
             )
-            .ok()?;
+            .map_err(|_| FileStoreAssemblyError::RouteInvalid)?;
     }
-    (!routed.is_empty()).then_some(routed)
+    (!routed.is_empty())
+        .then_some(routed)
+        .ok_or(FileStoreAssemblyError::Empty)
 }
 
-fn find_single_extension(root: &std::path::Path, extension: &str) -> Option<std::path::PathBuf> {
+fn find_single_extension(
+    root: &std::path::Path,
+    extension: &str,
+) -> Result<std::path::PathBuf, FileStoreAssemblyError> {
     let mut matches = std::fs::read_dir(root)
-        .ok()?
+        .map_err(|_| FileStoreAssemblyError::SourceUnavailable)?
         .filter_map(Result::ok)
         .map(|entry| entry.path())
         .filter(|path| {
@@ -3534,8 +3681,13 @@ fn find_single_extension(root: &std::path::Path, extension: &str) -> Option<std:
                     .extension()
                     .is_some_and(|value| value.eq_ignore_ascii_case(extension))
         });
-    let first = matches.next()?;
-    matches.next().is_none().then_some(first)
+    let first = matches
+        .next()
+        .ok_or(FileStoreAssemblyError::DirectoryResourceMissing)?;
+    if matches.next().is_some() {
+        return Err(FileStoreAssemblyError::DirectoryGeoPackageAmbiguous);
+    }
+    Ok(first)
 }
 
 pub struct WfsOwsHandler {

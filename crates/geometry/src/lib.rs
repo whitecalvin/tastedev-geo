@@ -64,14 +64,23 @@ impl Default for GeometryLimits {
 }
 
 impl Geometry {
+    /// Validates bounded finite coordinate structure without asserting OGC topology validity.
+    ///
+    /// # Errors
+    ///
+    /// Returns the first structural, dimension, depth, coordinate-count, or finite-value error.
+    pub fn validate_structure(&self, limits: GeometryLimits) -> Result<(), GeometryError> {
+        let mut count = 0;
+        validate_geometry(self, limits, 0, &mut count)
+    }
+
     /// Validates finite coordinates, structural invariants, depth, and coordinate count.
     ///
     /// # Errors
     ///
     /// Returns the first geometry validation error.
     pub fn validate(&self, limits: GeometryLimits) -> Result<(), GeometryError> {
-        let mut count = 0;
-        validate_geometry(self, limits, 0, &mut count)?;
+        self.validate_structure(limits)?;
         if to_geo_geometry(self).is_valid() {
             Ok(())
         } else {
@@ -687,6 +696,10 @@ mod tests {
         assert_eq!(
             bow_tie.validate(GeometryLimits::default()),
             Err(GeometryError::InvalidTopology)
+        );
+        assert_eq!(
+            bow_tie.validate_structure(GeometryLimits::default()),
+            Ok(())
         );
         let outside_hole = Geometry::Polygon(vec![
             vec![
