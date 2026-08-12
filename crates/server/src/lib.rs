@@ -1919,6 +1919,67 @@ impl ReloadableOwsHandler {
         Ok(active.generation)
     }
 
+    /// Removes a configured cascaded WMS resource, optionally removing its publishing layers.
+    ///
+    /// # Errors
+    /// Returns a stable availability, not-found, or reference-conflict error.
+    pub fn delete_wms_layer(
+        &self,
+        workspace: &str,
+        store_name: Option<&str>,
+        local_name: &str,
+        recurse: bool,
+    ) -> Result<u64, CoverageMutationError> {
+        let mut active = self
+            .active
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let Some(current) = &active.catalog else {
+            return Err(CoverageMutationError::Unavailable);
+        };
+        let qualified = format!("{workspace}:{local_name}");
+        let Some(resource) = current.resources.get(&qualified) else {
+            return Err(CoverageMutationError::NotFound);
+        };
+        let Some(store) = current.stores.get(&resource.store) else {
+            return Err(CoverageMutationError::NotFound);
+        };
+        if resource.kind != catalog::ResourceKind::Coverage
+            || store.workspace != workspace
+            || !matches!(store.endpoint, catalog::StoreEndpoint::ExternalWms { .. })
+            || store_name.is_some_and(|name| resource.store != format!("{workspace}:{name}"))
+        {
+            return Err(CoverageMutationError::NotFound);
+        }
+        let publishing_layers = current
+            .layers
+            .iter()
+            .filter(|(_, layer)| layer.resource == qualified)
+            .map(|(name, _)| name.clone())
+            .collect::<Vec<_>>();
+        if !publishing_layers.is_empty() && !recurse {
+            return Err(CoverageMutationError::Referenced);
+        }
+        if current.layer_groups.values().any(|group| {
+            group
+                .layers
+                .iter()
+                .any(|layer| publishing_layers.contains(layer))
+        }) {
+            return Err(CoverageMutationError::Referenced);
+        }
+        let mut next = current.as_ref().clone();
+        for layer in publishing_layers {
+            next.layers.remove(&layer);
+        }
+        next.resources.remove(&qualified);
+        next.validate()
+            .map_err(|_| CoverageMutationError::Referenced)?;
+        self.publish_catalog(&mut active, next)?;
+        active.generation += 1;
+        Ok(active.generation)
+    }
+
     /// Publishes a feature resource and its default layer in one validated snapshot.
     ///
     /// # Errors
@@ -9086,7 +9147,7 @@ pub fn router(state: AppState) -> Router {
         )
         .route(
             "/rest/workspaces/{workspace}/wmslayers/{name}",
-            get(rest_workspace_wms_layer),
+            get(rest_workspace_wms_layer).delete(rest_delete_workspace_wms_layer),
         )
         .route(
             "/rest/workspaces/{workspace}/wmsstores/{store}/wmslayers.json",
@@ -9098,7 +9159,7 @@ pub fn router(state: AppState) -> Router {
         )
         .route(
             "/rest/workspaces/{workspace}/wmsstores/{store}/wmslayers/{name}",
-            get(rest_store_wms_layer),
+            get(rest_store_wms_layer).delete(rest_delete_store_wms_layer),
         )
         .route(
             "/rest/workspaces/{workspace}/wfsstores.json",
@@ -15196,6 +15257,79 @@ fn rest_wms_layer_response(
             &body.wms_layer,
             state.limits.max_output_bytes,
         )),
+    }
+}
+
+async fn rest_delete_workspace_wms_layer(
+    State(state): State<AppState>,
+    axum::extract::Path((workspace, name)): axum::extract::Path<(String, String)>,
+    RawQuery(query): RawQuery,
+    headers: HeaderMap,
+) -> Response {
+    rest_delete_wms_layer_response(&state, &workspace, None, &name, query.as_deref(), &headers)
+        .await
+}
+
+async fn rest_delete_store_wms_layer(
+    State(state): State<AppState>,
+    axum::extract::Path((workspace, store, name)): axum::extract::Path<(String, String, String)>,
+    RawQuery(query): RawQuery,
+    headers: HeaderMap,
+) -> Response {
+    rest_delete_wms_layer_response(
+        &state,
+        &workspace,
+        Some(store.as_str()),
+        &name,
+        query.as_deref(),
+        &headers,
+    )
+    .await
+}
+
+async fn rest_delete_wms_layer_response(
+    state: &AppState,
+    workspace: &str,
+    store: Option<&str>,
+    name: &str,
+    query: Option<&str>,
+    headers: &HeaderMap,
+) -> Response {
+    let Some((name, _)) = rest_resource_name(name) else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let recurse = match query {
+        None | Some("") => false,
+        Some("recurse=true") => true,
+        Some(_) => return (StatusCode::BAD_REQUEST, "invalid recurse parameter").into_response(),
+    };
+    let principal = rest_principal!(
+        state,
+        headers,
+        Action::Write,
+        authorize_rest_workspace_collection(state, headers, Action::Write, workspace, "wmslayers")
+    );
+    let Some(runtime) = &state.rest_catalog else {
+        return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
+    };
+    match apply_catalog_mutation(state, runtime, |staged| {
+        staged.delete_wms_layer(workspace, store, name, recurse)
+    })
+    .await
+    {
+        Ok(generation) => {
+            emit_rest_success(
+                state,
+                headers,
+                &principal,
+                Action::Write,
+                "wmslayer-deleted",
+            );
+            rest_mutation_response(StatusCode::OK, generation)
+        }
+        Err(CoverageMutationError::NotFound) => StatusCode::NOT_FOUND.into_response(),
+        Err(CoverageMutationError::Referenced) => StatusCode::FORBIDDEN.into_response(),
+        Err(_) => StatusCode::SERVICE_UNAVAILABLE.into_response(),
     }
 }
 
@@ -30320,6 +30454,7 @@ mod tests {
             },
         );
         initial.validate().unwrap();
+        let layer_delete_fixture = initial.clone();
         let runtime = Arc::new(ReloadableOwsHandler::new_with_catalog(
             Arc::new(NamedOwsHandler("ows")),
             initial,
@@ -30493,6 +30628,46 @@ mod tests {
                 .stores
                 .contains_key("demo:blocked")
         );
+
+        let layer_runtime = Arc::new(ReloadableOwsHandler::new_with_catalog(
+            Arc::new(NamedOwsHandler("ows")),
+            layer_delete_fixture,
+        ));
+        let layer_app = router(
+            AppState::new(RequestLimits::default())
+                .with_security(
+                    Arc::new(TestAuthenticator),
+                    Arc::new(Policy::new(grants.clone())),
+                )
+                .with_rest_catalog(layer_runtime.clone()),
+        );
+        let referenced = layer_app
+            .clone()
+            .oneshot(
+                Request::delete("/rest/workspaces/demo/wmslayers/roads.xml")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(referenced.status(), StatusCode::FORBIDDEN);
+        assert_eq!(layer_runtime.generation(), 0);
+        let removed = layer_app
+            .oneshot(
+                Request::delete(
+                    "/rest/workspaces/demo/wmsstores/remote/wmslayers/roads.json?recurse=true",
+                )
+                .body(Body::empty())
+                .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(removed.status(), StatusCode::OK);
+        let snapshot = layer_runtime.catalog_snapshot().unwrap().1;
+        assert!(snapshot.stores.contains_key("demo:remote"));
+        assert!(snapshot.resources.is_empty());
+        assert!(snapshot.layers.is_empty());
+        assert_eq!(layer_runtime.generation(), 1);
     }
 
     #[tokio::test]
