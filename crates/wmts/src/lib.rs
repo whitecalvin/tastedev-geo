@@ -15,6 +15,7 @@ const MAX_LAYERS: usize = 10_000;
 pub struct ServiceMetadata {
     pub title: String,
     pub abstract_text: String,
+    pub keywords: Vec<String>,
     pub online_resource: String,
     pub provider: Option<ServiceProvider>,
 }
@@ -23,8 +24,10 @@ pub struct ServiceMetadata {
 pub struct LayerSummary {
     pub identifier: String,
     pub title: String,
+    pub abstract_text: Option<String>,
     pub default_style: String,
     pub queryable: bool,
+    pub geographic_bounds: Option<TileBounds>,
     pub web_mercator_bounds: Option<TileBounds>,
 }
 
@@ -374,30 +377,7 @@ impl Capabilities {
     /// # Errors
     /// Returns an error for empty, oversized, duplicate, or XML-invalid catalog text.
     pub fn to_xml(&self) -> Result<String, CapabilitiesError> {
-        validate_text(&self.service.title)?;
-        validate_text(&self.service.abstract_text)?;
-        validate_text(&self.service.online_resource)?;
-        if let Some(provider) = &self.service.provider {
-            validate_provider(provider)?;
-        }
-        if self.layers.len() > MAX_LAYERS {
-            return Err(CapabilitiesError);
-        }
-        let mut identifiers = std::collections::BTreeSet::new();
-        for layer in &self.layers {
-            validate_text(&layer.identifier)?;
-            validate_text(&layer.title)?;
-            validate_text(&layer.default_style)?;
-            if !identifiers.insert(layer.identifier.as_str()) {
-                return Err(CapabilitiesError);
-            }
-            if layer
-                .web_mercator_bounds
-                .is_some_and(|bounds| tile_limits(bounds, 0).is_none())
-            {
-                return Err(CapabilitiesError);
-            }
-        }
+        validate_capabilities(self)?;
         let endpoint = xml(&kvp_endpoint(&self.service.online_resource));
         let mut output = format!(
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Capabilities xmlns=\"http://www.opengis.net/wmts/1.0\" xmlns:ows=\"http://www.opengis.net/ows/1.1\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:gml=\"http://www.opengis.net/gml\" xsi:schemaLocation=\"http://www.opengis.net/wmts/1.0 http://schemas.opengis.net/wmts/1.0/wmtsGetCapabilities_response.xsd\" version=\"1.0.0\"><ows:ServiceIdentification><ows:Title>{}</ows:Title><ows:Abstract>{}</ows:Abstract><ows:ServiceType>OGC WMTS</ows:ServiceType><ows:ServiceTypeVersion>1.0.0</ows:ServiceTypeVersion><ows:Fees>NONE</ows:Fees><ows:AccessConstraints>NONE</ows:AccessConstraints></ows:ServiceIdentification><ows:OperationsMetadata><ows:Operation name=\"GetCapabilities\"><ows:DCP><ows:HTTP><ows:Get xlink:href=\"{endpoint}\"><ows:Constraint name=\"GetEncoding\"><ows:AllowedValues><ows:Value>KVP</ows:Value></ows:AllowedValues></ows:Constraint></ows:Get></ows:HTTP></ows:DCP></ows:Operation></ows:OperationsMetadata><Contents>",
@@ -405,6 +385,7 @@ impl Capabilities {
             xml(&self.service.abstract_text),
         );
         write_service_provider(&mut output, self.service.provider.as_ref(), &endpoint);
+        write_service_keywords(&mut output, &self.service.keywords)?;
         if self.get_tile {
             let operation = format!(
                 "<ows:Operation name=\"GetTile\"><ows:DCP><ows:HTTP><ows:Get xlink:href=\"{endpoint}\"><ows:Constraint name=\"GetEncoding\"><ows:AllowedValues><ows:Value>KVP</ows:Value></ows:AllowedValues></ows:Constraint></ows:Get></ows:HTTP></ows:DCP></ows:Operation>"
@@ -426,42 +407,12 @@ impl Capabilities {
             );
         }
         let tile_profile = self.get_tile || self.get_feature_info;
-        for layer in &self.layers {
-            let matrix_link = if tile_profile {
-                if let Some(bounds) = layer.web_mercator_bounds {
-                    let mut limits_xml = String::new();
-                    for level in 0_u8..=30 {
-                        let limits = tile_limits(bounds, level).ok_or(CapabilitiesError)?;
-                        write!(
-                            limits_xml,
-                            "<TileMatrixLimits><TileMatrix>EPSG:900913:{level}</TileMatrix><MinTileRow>{}</MinTileRow><MaxTileRow>{}</MaxTileRow><MinTileCol>{}</MinTileCol><MaxTileCol>{}</MaxTileCol></TileMatrixLimits>",
-                            limits.min_row,
-                            limits.max_row,
-                            limits.min_column,
-                            limits.max_column,
-                        )
-                        .expect("writing to a String cannot fail");
-                    }
-                    format!(
-                        "<TileMatrixSetLink><TileMatrixSet>EPSG:900913</TileMatrixSet><TileMatrixSetLimits>{limits_xml}</TileMatrixSetLimits></TileMatrixSetLink>"
-                    )
-                } else {
-                    "<TileMatrixSetLink><TileMatrixSet>EPSG:900913</TileMatrixSet></TileMatrixSetLink>".to_owned()
-                }
-            } else {
-                String::new()
-            };
-            write!(
-                output,
-                "<Layer><ows:Title>{}</ows:Title><ows:Identifier>{}</ows:Identifier><Style isDefault=\"true\"><ows:Identifier>{}</ows:Identifier></Style><Format>image/png</Format>{}{}</Layer>",
-                xml(&layer.title),
-                xml(&layer.identifier),
-                xml(&layer.default_style),
-                if layer.queryable && self.get_feature_info { "<InfoFormat>text/plain</InfoFormat><InfoFormat>text/html</InfoFormat><InfoFormat>application/json</InfoFormat><InfoFormat>application/vnd.ogc.gml</InfoFormat>" } else { "" },
-                matrix_link,
-            )
-            .expect("writing to a String cannot fail");
-        }
+        write_layers(
+            &mut output,
+            &self.layers,
+            tile_profile,
+            self.get_feature_info,
+        )?;
         if tile_profile {
             output.push_str("<TileMatrixSet><ows:Identifier>EPSG:900913</ows:Identifier><ows:SupportedCRS>urn:ogc:def:crs:EPSG::3857</ows:SupportedCRS>");
             for level in 0_u8..=30 {
@@ -474,6 +425,132 @@ impl Capabilities {
         output.push_str("</Contents></Capabilities>");
         Ok(output)
     }
+}
+
+fn validate_capabilities(capabilities: &Capabilities) -> Result<(), CapabilitiesError> {
+    validate_text(&capabilities.service.title)?;
+    validate_text(&capabilities.service.abstract_text)?;
+    if capabilities.service.keywords.len() > 64 {
+        return Err(CapabilitiesError);
+    }
+    for keyword in &capabilities.service.keywords {
+        validate_text(keyword)?;
+    }
+    validate_text(&capabilities.service.online_resource)?;
+    if let Some(provider) = &capabilities.service.provider {
+        validate_provider(provider)?;
+    }
+    if capabilities.layers.len() > MAX_LAYERS {
+        return Err(CapabilitiesError);
+    }
+    let mut identifiers = std::collections::BTreeSet::new();
+    for layer in &capabilities.layers {
+        validate_text(&layer.identifier)?;
+        validate_text(&layer.title)?;
+        validate_text(&layer.default_style)?;
+        if let Some(abstract_text) = &layer.abstract_text {
+            validate_text(abstract_text)?;
+        }
+        if !identifiers.insert(layer.identifier.as_str())
+            || layer
+                .web_mercator_bounds
+                .is_some_and(|bounds| tile_limits(bounds, 0).is_none())
+            || layer
+                .geographic_bounds
+                .is_some_and(|bounds| !valid_bounds(bounds))
+        {
+            return Err(CapabilitiesError);
+        }
+    }
+    Ok(())
+}
+
+fn write_service_keywords(
+    output: &mut String,
+    keywords: &[String],
+) -> Result<(), CapabilitiesError> {
+    if keywords.is_empty() {
+        return Ok(());
+    }
+    let mut fragment = String::from("<ows:Keywords>");
+    for keyword in keywords {
+        write!(fragment, "<ows:Keyword>{}</ows:Keyword>", xml(keyword))
+            .expect("writing to a String cannot fail");
+    }
+    fragment.push_str("</ows:Keywords>");
+    let service_type = output.find("<ows:ServiceType>").ok_or(CapabilitiesError)?;
+    output.insert_str(service_type, &fragment);
+    Ok(())
+}
+
+fn write_layers(
+    output: &mut String,
+    layers: &[LayerSummary],
+    tile_profile: bool,
+    get_feature_info: bool,
+) -> Result<(), CapabilitiesError> {
+    for layer in layers {
+        let matrix_link = matrix_set_link(layer.web_mercator_bounds, tile_profile)?;
+        write!(
+            output,
+            "<Layer><ows:Title>{}</ows:Title>",
+            xml(&layer.title)
+        )
+        .expect("writing to a String cannot fail");
+        if let Some(abstract_text) = &layer.abstract_text {
+            write!(
+                output,
+                "<ows:Abstract>{}</ows:Abstract>",
+                xml(abstract_text)
+            )
+            .expect("writing to a String cannot fail");
+        }
+        if let Some(bounds) = layer.geographic_bounds {
+            write!(output, "<ows:WGS84BoundingBox><ows:LowerCorner>{} {}</ows:LowerCorner><ows:UpperCorner>{} {}</ows:UpperCorner></ows:WGS84BoundingBox>", bounds.min_x, bounds.min_y, bounds.max_x, bounds.max_y)
+                .expect("writing to a String cannot fail");
+        }
+        let info_formats = if layer.queryable && get_feature_info {
+            "<InfoFormat>text/plain</InfoFormat><InfoFormat>text/html</InfoFormat><InfoFormat>application/json</InfoFormat><InfoFormat>application/vnd.ogc.gml</InfoFormat>"
+        } else {
+            ""
+        };
+        write!(output, "<ows:Identifier>{}</ows:Identifier><Style isDefault=\"true\"><ows:Identifier>{}</ows:Identifier></Style><Format>image/png</Format>{info_formats}{matrix_link}</Layer>", xml(&layer.identifier), xml(&layer.default_style))
+            .expect("writing to a String cannot fail");
+    }
+    Ok(())
+}
+
+fn matrix_set_link(
+    bounds: Option<TileBounds>,
+    tile_profile: bool,
+) -> Result<String, CapabilitiesError> {
+    if !tile_profile {
+        return Ok(String::new());
+    }
+    let Some(bounds) = bounds else {
+        return Ok(
+            "<TileMatrixSetLink><TileMatrixSet>EPSG:900913</TileMatrixSet></TileMatrixSetLink>"
+                .to_owned(),
+        );
+    };
+    let mut limits_xml = String::new();
+    for level in 0_u8..=30 {
+        let limits = tile_limits(bounds, level).ok_or(CapabilitiesError)?;
+        write!(limits_xml, "<TileMatrixLimits><TileMatrix>EPSG:900913:{level}</TileMatrix><MinTileRow>{}</MinTileRow><MaxTileRow>{}</MaxTileRow><MinTileCol>{}</MinTileCol><MaxTileCol>{}</MaxTileCol></TileMatrixLimits>", limits.min_row, limits.max_row, limits.min_column, limits.max_column)
+            .expect("writing to a String cannot fail");
+    }
+    Ok(format!(
+        "<TileMatrixSetLink><TileMatrixSet>EPSG:900913</TileMatrixSet><TileMatrixSetLimits>{limits_xml}</TileMatrixSetLimits></TileMatrixSetLink>"
+    ))
+}
+
+fn valid_bounds(bounds: TileBounds) -> bool {
+    bounds.min_x.is_finite()
+        && bounds.min_y.is_finite()
+        && bounds.max_x.is_finite()
+        && bounds.max_y.is_finite()
+        && bounds.min_x <= bounds.max_x
+        && bounds.min_y <= bounds.max_y
 }
 
 fn validate_provider(provider: &ServiceProvider) -> Result<(), CapabilitiesError> {
@@ -563,8 +640,10 @@ mod tests {
         LayerSummary {
             identifier: "demo:roads".to_owned(),
             title: "Roads".to_owned(),
+            abstract_text: None,
             default_style: "default".to_owned(),
             queryable: true,
+            geographic_bounds: None,
             web_mercator_bounds: None,
         }
     }
@@ -591,14 +670,22 @@ mod tests {
             service: ServiceMetadata {
                 title: "Tiles & maps".to_owned(),
                 abstract_text: "Bounded <tiles>".to_owned(),
+                keywords: vec!["tiles & maps".to_owned()],
                 online_resource: "https://example.invalid/wmts".to_owned(),
                 provider: Some(provider()),
             },
             layers: vec![LayerSummary {
                 identifier: "demo:roads".to_owned(),
                 title: "Roads & paths".to_owned(),
+                abstract_text: Some("Public <roads>".to_owned()),
                 default_style: "default".to_owned(),
                 queryable: true,
+                geographic_bounds: Some(TileBounds {
+                    min_x: -1.0,
+                    min_y: -2.0,
+                    max_x: 3.0,
+                    max_y: 4.0,
+                }),
                 web_mercator_bounds: None,
             }],
             get_tile: false,
@@ -615,6 +702,9 @@ mod tests {
         );
         assert!(document.contains("Tiles &amp; maps"));
         assert!(document.contains("Roads &amp; paths"));
+        assert!(document.contains("<ows:Keyword>tiles &amp; maps</ows:Keyword>"));
+        assert!(document.contains("<ows:Abstract>Public &lt;roads&gt;</ows:Abstract>"));
+        assert!(document.contains("<ows:WGS84BoundingBox>"));
         assert!(document.contains("<ows:ProviderName>OSGeo &amp; Friends</ows:ProviderName>"));
         assert!(document.contains("<ows:IndividualName>Map &lt;Operator&gt;</ows:IndividualName>"));
         assert!(
@@ -629,14 +719,17 @@ mod tests {
         let service = ServiceMetadata {
             title: "Tiles".to_owned(),
             abstract_text: "WMTS".to_owned(),
+            keywords: Vec::new(),
             online_resource: "https://example.invalid/wmts".to_owned(),
             provider: None,
         };
         let layer = LayerSummary {
             identifier: "roads".to_owned(),
             title: "Roads".to_owned(),
+            abstract_text: None,
             default_style: "default".to_owned(),
             queryable: true,
+            geographic_bounds: None,
             web_mercator_bounds: None,
         };
         assert!(
@@ -672,6 +765,7 @@ mod tests {
             service: ServiceMetadata {
                 title: "Tiles".to_owned(),
                 abstract_text: "WMTS".to_owned(),
+                keywords: Vec::new(),
                 online_resource: "https://example.invalid/wmts".to_owned(),
                 provider: None,
             },
@@ -697,6 +791,7 @@ mod tests {
             service: ServiceMetadata {
                 title: "Tiles".to_owned(),
                 abstract_text: "WMTS".to_owned(),
+                keywords: Vec::new(),
                 online_resource: "https://example.invalid/wmts".to_owned(),
                 provider: None,
             },
@@ -813,6 +908,7 @@ mod tests {
             service: ServiceMetadata {
                 title: "Tiles".into(),
                 abstract_text: "bounded".into(),
+                keywords: Vec::new(),
                 online_resource: "https://example.invalid/wmts".into(),
                 provider: None,
             },

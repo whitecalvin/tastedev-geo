@@ -8338,20 +8338,36 @@ async fn build_raster_service_handlers(
     let layers: Vec<_> = catalog
         .layers
         .iter()
-        .map(|(public_name, layer)| wmts::LayerSummary {
-            identifier: public_name.clone(),
-            title: layer.name.clone(),
-            default_style: layer.default_style.as_deref().map_or_else(
-                || "default".to_owned(),
-                |style| {
-                    style
-                        .rsplit_once(':')
-                        .map_or(style, |(_, local)| local)
-                        .to_owned()
-                },
-            ),
-            queryable: wmts_layer_queryable(catalog, assembly, layer, &feature_info_coverages),
-            web_mercator_bounds: coverage_bounds.get(&layer.resource).copied(),
+        .map(|(public_name, layer)| {
+            let metadata = catalog.resource_metadata.get(&layer.resource);
+            let geographic_bounds = metadata
+                .and_then(|metadata| metadata.geographic_bounds.as_ref())
+                .and_then(|bounds| {
+                    Some(wmts::TileBounds {
+                        min_x: bounds.min_x.parse().ok()?,
+                        min_y: bounds.min_y.parse().ok()?,
+                        max_x: bounds.max_x.parse().ok()?,
+                        max_y: bounds.max_y.parse().ok()?,
+                    })
+                });
+            wmts::LayerSummary {
+                identifier: public_name.clone(),
+                title: metadata
+                    .map_or_else(|| layer.name.clone(), |metadata| metadata.title.clone()),
+                abstract_text: metadata.and_then(|metadata| metadata.abstract_text.clone()),
+                default_style: layer.default_style.as_deref().map_or_else(
+                    || "default".to_owned(),
+                    |style| {
+                        style
+                            .rsplit_once(':')
+                            .map_or(style, |(_, local)| local)
+                            .to_owned()
+                    },
+                ),
+                queryable: wmts_layer_queryable(catalog, assembly, layer, &feature_info_coverages),
+                geographic_bounds,
+                web_mercator_bounds: coverage_bounds.get(&layer.resource).copied(),
+            }
         })
         .collect();
     let published_schemas: std::collections::BTreeMap<_, _> = schemas
@@ -8388,6 +8404,9 @@ async fn build_raster_service_handlers(
                     || "Bounded georeferenced map tile services".to_owned(),
                     |metadata| metadata.abstract_text.clone(),
                 ),
+            keywords: tile_metadata
+                .map(|metadata| metadata.keywords.clone())
+                .unwrap_or_default(),
             online_resource: online_resource.to_owned(),
             provider: tile_metadata
                 .and_then(|metadata| metadata.provider.as_ref())
@@ -26388,6 +26407,7 @@ mod tests {
                 service: wmts::ServiceMetadata {
                     title: "Tiles".into(),
                     abstract_text: "Queryable tiles".into(),
+                    keywords: Vec::new(),
                     online_resource: "https://example.invalid/wmts".into(),
                     provider: None,
                 },
@@ -26397,14 +26417,17 @@ mod tests {
                 service: wmts::ServiceMetadata {
                     title: "Tiles".into(),
                     abstract_text: "Queryable tiles".into(),
+                    keywords: Vec::new(),
                     online_resource: "https://example.invalid/wmts".into(),
                     provider: None,
                 },
                 layers: vec![wmts::LayerSummary {
                     identifier: "roads".into(),
                     title: "Roads".into(),
+                    abstract_text: None,
                     default_style: "default".into(),
                     queryable: true,
+                    geographic_bounds: None,
                     web_mercator_bounds: None,
                 }],
                 get_tile: true,
@@ -28600,6 +28623,7 @@ mod tests {
             service: wmts::ServiceMetadata {
                 title: "Initial tiles".into(),
                 abstract_text: "Initial abstract".into(),
+                keywords: Vec::new(),
                 online_resource: "http://example.test/wmts".into(),
                 provider: None,
             },
