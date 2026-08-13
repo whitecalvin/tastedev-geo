@@ -5519,20 +5519,18 @@ fn request_output_format(
     version: Version,
     operation: &str,
 ) -> Result<FeatureOutputFormat, WfsError> {
-    let requested = scalar(context, "OUTPUTFORMAT")?.unwrap_or(if version == V200 {
+    let requested = scalar(context, "OUTPUTFORMAT")?;
+    if operation == "GetPropertyValue" {
+        // GeoServer's flat property-value profile treats this as a passive hint
+        // and always emits its GML ValueCollection, even for unknown aliases.
+        return Ok(FeatureOutputFormat::Gml);
+    }
+    let requested = requested.unwrap_or(if version == V200 {
         "application/gml+xml"
     } else {
         "text/xml"
     });
     let requested = requested.to_ascii_lowercase();
-    if operation == "GetPropertyValue"
-        && !matches!(
-            requested.as_str(),
-            "application/gml+xml" | "application/gml+xml; version=3.2" | "text/xml"
-        )
-    {
-        return Err(WfsError::InvalidParameter("OUTPUTFORMAT"));
-    }
     match requested.as_str() {
         "application/json" | "json" => Ok(FeatureOutputFormat::GeoJson),
         "text/csv" | "csv" => Ok(FeatureOutputFormat::Csv),
@@ -10775,7 +10773,7 @@ mod tests {
             "SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&TYPENAMES=demo%3Aroads&VALUEREFERENCE=%40feature%3Aid",
             "SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&STOREDQUERY_ID=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fquery%2FOGC-WFS%2F0%2FGetFeatureById&ID=demo%3Aroads.1&VALUEREFERENCE=name",
             "SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&TYPENAMES=demo%3Aroads&VALUEREFERENCE=name&PROPERTYNAME=name",
-            "SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&TYPENAMES=demo%3Aroads&VALUEREFERENCE=name&OUTPUTFORMAT=application%2Fjson",
+            "SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&TYPENAMES=demo%3Aroads&VALUEREFERENCE=name&OUTPUTFORMAT=json&OUTPUTFORMAT=csv",
         ] {
             assert!(plan_get_property_value(&context(invalid.as_bytes()), 10).is_err());
         }
@@ -10790,6 +10788,34 @@ mod tests {
         assert_eq!(
             plan_get_property_value(&context(query.as_bytes()), 10),
             Err(WfsError::InvalidParameter("VALUEREFERENCE"))
+        );
+    }
+
+    #[test]
+    fn get_property_value_treats_output_format_as_a_passive_hint() {
+        for passive_format in [
+            "application%2Fjson",
+            "json",
+            "csv",
+            "text%2Fcsv",
+            "gml3",
+            "application%2Fx-unsupported",
+        ] {
+            let query = format!(
+                "SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&TYPENAMES=demo%3Aroads&VALUEREFERENCE=name&OUTPUTFORMAT={passive_format}"
+            );
+            assert_eq!(
+                plan_get_property_value(&context(query.as_bytes()), 10)
+                    .unwrap()
+                    .feature
+                    .output_format,
+                FeatureOutputFormat::Gml
+            );
+        }
+        let duplicate = context(b"SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&TYPENAMES=demo%3Aroads&VALUEREFERENCE=name&OUTPUTFORMAT=json&OUTPUTFORMAT=csv");
+        assert_eq!(
+            plan_get_property_value(&duplicate, 10),
+            Err(WfsError::InvalidParameter("OUTPUTFORMAT"))
         );
     }
 
