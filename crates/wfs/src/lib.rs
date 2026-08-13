@@ -143,6 +143,8 @@ pub struct GetFeaturePlan {
 pub struct GetPropertyValuePlan {
     pub feature: GetFeaturePlan,
     pub value_reference: String,
+    /// Canonical XML prefix for a qualified property reference after catalog binding.
+    pub value_prefix: Option<String>,
     /// Selects the synthetic public GML feature identifier instead of a datastore property.
     pub feature_id: bool,
 }
@@ -1201,30 +1203,16 @@ fn resolve_context_published_type<'a>(
     catalog: &'a WfsCatalog,
     requested: &str,
 ) -> Result<&'a PublishedFeatureType, WfsError> {
-    let kvp_namespaces = if context.encoding == RequestEncoding::Kvp {
-        parse_kvp_namespace_bindings(context)?
-    } else {
-        Vec::new()
-    };
+    if context.encoding == RequestEncoding::Kvp {
+        parse_kvp_namespace_bindings(context)?;
+    }
     let Some((prefix, local_name)) = requested.split_once(':') else {
         return resolve_published_type(catalog, requested);
     };
     if prefix.is_empty() || local_name.is_empty() || local_name.contains(':') {
         return Err(WfsError::UnknownType);
     }
-    let declared_namespace = if context.encoding == RequestEncoding::Xml {
-        context
-            .parameters
-            .values("XMLNS")
-            .iter()
-            .filter_map(|binding| binding.split_once('='))
-            .find_map(|(candidate, namespace)| (candidate == prefix).then_some(namespace))
-            .map(str::to_owned)
-    } else {
-        kvp_namespaces
-            .into_iter()
-            .find_map(|(candidate, namespace)| (candidate == prefix).then_some(namespace))
-    };
+    let declared_namespace = request_namespace_for_prefix(context, prefix)?;
     let Some(namespace) = declared_namespace else {
         return resolve_published_type(catalog, requested);
     };
@@ -1238,6 +1226,24 @@ fn resolve_context_published_type<'a>(
     } else {
         Ok(published)
     }
+}
+
+fn request_namespace_for_prefix(
+    context: &RequestContext,
+    prefix: &str,
+) -> Result<Option<String>, WfsError> {
+    if context.encoding == RequestEncoding::Xml {
+        return Ok(context
+            .parameters
+            .values("XMLNS")
+            .iter()
+            .filter_map(|binding| binding.split_once('='))
+            .find_map(|(candidate, namespace)| (candidate == prefix).then_some(namespace))
+            .map(str::to_owned));
+    }
+    Ok(parse_kvp_namespace_bindings(context)?
+        .into_iter()
+        .find_map(|(candidate, namespace)| (candidate == prefix).then_some(namespace)))
 }
 
 fn parse_kvp_namespace_bindings(
@@ -4245,6 +4251,7 @@ pub fn plan_get_property_value(
     Ok(GetPropertyValuePlan {
         feature,
         value_reference,
+        value_prefix: None,
         feature_id,
     })
 }
@@ -5644,6 +5651,48 @@ pub fn bind_get_feature_namespace_with_context(
     Ok(())
 }
 
+/// Canonicalizes the selected feature and an optional direct property `QName`.
+///
+/// # Errors
+/// Rejects unknown/spoofed type or property prefixes and properties outside the published feature
+/// or GML namespace before datastore projection.
+pub fn bind_get_property_value_namespace_with_context(
+    plan: &mut GetPropertyValuePlan,
+    catalog: &WfsCatalog,
+    context: &RequestContext,
+) -> Result<(), WfsError> {
+    bind_get_feature_namespace_with_context(&mut plan.feature, catalog, context)?;
+    if plan.feature_id {
+        return Ok(());
+    }
+    let Some((prefix, local_name)) = plan.value_reference.split_once(':') else {
+        return Ok(());
+    };
+    if prefix.is_empty() || local_name.is_empty() || local_name.contains(':') {
+        return Err(WfsError::InvalidParameter("VALUEREFERENCE"));
+    }
+    let feature_prefix = feature_prefix(&plan.feature);
+    let feature_namespace = plan
+        .feature
+        .feature_namespace_uri
+        .as_deref()
+        .ok_or(WfsError::InvalidParameter("TYPENAMES"))?;
+    let declared = request_namespace_for_prefix(context, prefix)?;
+    let canonical_prefix = if declared.as_deref() == Some(feature_namespace)
+        || (declared.is_none() && prefix == feature_prefix)
+    {
+        feature_prefix
+    } else {
+        return Err(WfsError::InvalidParameter("VALUEREFERENCE"));
+    };
+    let local_name = local_name.to_owned();
+    let canonical_prefix = canonical_prefix.to_owned();
+    plan.value_reference.clone_from(&local_name);
+    plan.value_prefix = Some(canonical_prefix);
+    plan.feature.properties = Some(vec![local_name]);
+    Ok(())
+}
+
 /// Binds and validates every published namespace used by a grouped request.
 ///
 /// # Errors
@@ -6783,7 +6832,10 @@ fn encode_property_value_member(
         .get(&plan.value_reference)
         .ok_or(WfsError::InvalidQuery)?;
     let mut xml = String::from("<wfs:member>");
-    let prefix = feature_prefix(&plan.feature);
+    let prefix = plan
+        .value_prefix
+        .as_deref()
+        .unwrap_or_else(|| feature_prefix(&plan.feature));
     xml.push('<');
     xml.push_str(prefix);
     xml.push(':');
@@ -10194,7 +10246,7 @@ mod tests {
                 .append_pair("VERSION", "2.0.0")
                 .append_pair("TYPENAMES", "alternate:roads")
                 .append_pair("NAMESPACES", namespaces)
-                .append_pair("VALUEREFERENCE", "name")
+                .append_pair("VALUEREFERENCE", "alternate:name")
                 .finish()
         };
         let query = request("xmlns(alternate,urn:demo&roads)");
@@ -10205,8 +10257,11 @@ mod tests {
             ["demo:roads"]
         );
         let mut plan = plan_get_property_value(&context, 10).unwrap();
-        bind_get_feature_namespace_with_context(&mut plan.feature, &catalog, &context).unwrap();
+        bind_get_property_value_namespace_with_context(&mut plan, &catalog, &context).unwrap();
         assert_eq!(plan.feature.type_name, "demo:roads");
+        assert_eq!(plan.feature.properties, Some(vec!["name".to_owned()]));
+        assert_eq!(plan.value_reference, "name");
+        assert_eq!(plan.value_prefix.as_deref(), Some("demo"));
 
         for value in [
             "xmlns(alternate,urn:demo&roads",
@@ -10220,6 +10275,23 @@ mod tests {
                     .unwrap();
             assert!(canonical_get_property_value_type_names(&context, &catalog).is_err());
         }
+
+        let invalid_property = form_urlencoded::Serializer::new(String::new())
+            .append_pair("SERVICE", "WFS")
+            .append_pair("REQUEST", "GetPropertyValue")
+            .append_pair("VERSION", "2.0.0")
+            .append_pair("TYPENAMES", "demo:roads")
+            .append_pair("VALUEREFERENCE", "gml:name")
+            .finish();
+        let context = RequestContext::from_query(
+            "kvp-foreign-property-prefix".into(),
+            invalid_property.as_bytes(),
+        )
+        .unwrap();
+        let mut plan = plan_get_property_value(&context, 10).unwrap();
+        assert!(
+            bind_get_property_value_namespace_with_context(&mut plan, &catalog, &context).is_err()
+        );
     }
 
     #[tokio::test]
@@ -10581,10 +10653,13 @@ mod tests {
             vec!["demo:roads"]
         );
 
-        let xml = br#"<wfs:GetPropertyValue xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0" valueReference="name" count="2"><wfs:Query typeNames="demo:roads"/></wfs:GetPropertyValue>"#;
+        let xml = br#"<wfs:GetPropertyValue xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:alternate="urn:demo&amp;roads" service="WFS" version="2.0.0" valueReference="alternate:name" count="2"><wfs:Query typeNames="alternate:roads"/></wfs:GetPropertyValue>"#;
         let xml_context = request_context_from_xml("property-xml".into(), xml, 4096).unwrap();
-        let xml_plan = plan_get_property_value(&xml_context, 10).unwrap();
+        let mut xml_plan = plan_get_property_value(&xml_context, 10).unwrap();
+        bind_get_property_value_namespace_with_context(&mut xml_plan, &catalog(), &xml_context)
+            .unwrap();
         assert_eq!(xml_plan.value_reference, "name");
+        assert_eq!(xml_plan.value_prefix.as_deref(), Some("demo"));
         assert_eq!(xml_plan.feature.limit, Some(2));
 
         for request in [

@@ -4025,7 +4025,7 @@ impl OwsHandler for WfsOwsHandler {
         } else if context.operation.eq_ignore_ascii_case("GetPropertyValue") {
             let mut plan = wfs::plan_get_property_value(context, max_features)
                 .map_err(|error| wfs_exception(&error))?;
-            wfs::bind_get_feature_namespace_with_context(&mut plan.feature, &catalog, context)
+            wfs::bind_get_property_value_namespace_with_context(&mut plan, &catalog, context)
                 .map_err(|error| wfs_exception(&error))?;
             let store = self
                 .store
@@ -21223,7 +21223,7 @@ mod tests {
         )));
         let app = router(state);
         let requests = [
-            Request::get("/wfs?SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&TYPENAMES=demo%3Aroads&VALUEREFERENCE=name")
+            Request::get("/wfs?SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&TYPENAMES=demo%3Aroads&VALUEREFERENCE=demo%3Aname")
                 .body(Body::empty())
                 .unwrap(),
             Request::post("/wfs")
