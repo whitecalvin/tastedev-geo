@@ -4234,6 +4234,11 @@ pub fn plan_get_property_value(
     context: &RequestContext,
     max_count: u64,
 ) -> Result<GetPropertyValuePlan, WfsError> {
+    if !context.parameters.values("STOREDQUERY_ID").is_empty()
+        || !context.parameters.values("ID").is_empty()
+    {
+        return Err(WfsError::InvalidParameter("STOREDQUERY_ID"));
+    }
     let feature = plan_feature_request(context, max_count, "GetPropertyValue")?;
     let value_reference = request_value_reference(context)?;
     let feature_id = value_reference == "@gml:id";
@@ -10602,6 +10607,7 @@ mod tests {
             "SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&TYPENAMES=demo%3Aroads",
             "SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&TYPENAMES=demo%3Aroads&VALUEREFERENCE=address%2Fcity",
             "SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&TYPENAMES=demo%3Aroads&VALUEREFERENCE=%40feature%3Aid",
+            "SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&STOREDQUERY_ID=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fquery%2FOGC-WFS%2F0%2FGetFeatureById&ID=demo%3Aroads.1&VALUEREFERENCE=name",
             "SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&TYPENAMES=demo%3Aroads&VALUEREFERENCE=name&PROPERTYNAME=name",
             "SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&TYPENAMES=demo%3Aroads&VALUEREFERENCE=name&OUTPUTFORMAT=application%2Fjson",
         ] {

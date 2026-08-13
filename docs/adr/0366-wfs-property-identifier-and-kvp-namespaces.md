@@ -15,15 +15,16 @@ GeoServer's WFS 2.0 core tests and the configured reference expose two executabl
 - Parse the standard KVP `NAMESPACES` grammar with a 64 KiB request value ceiling, at most 64 unique prefixes, a 2,048-byte namespace ceiling, XML-compatible prefixes, and rejection of malformed, duplicate, reserved, whitespace-bearing, or ambiguous bindings.
 - Resolve the bound URI and local type name against the published catalog before authorization and bind execution to that canonical public type.
 - Do not treat KVP `XMLNS` as namespace authority. It remains trusted metadata generated only by the bounded XML request adapter.
+- Reject `STOREDQUERY_ID` and `ID` for `GetPropertyValue` before shared feature planning. The reference rejects stored-query property extraction, while the generic candidate planner previously accepted it accidentally.
 
 ## Evidence
 
 - WFS planner and streaming tests cover KVP/XML `@gml:id`, absence of fabricated projection, public ID output, valid alternate namespace canonicalization, and fail-closed malformed/duplicate/reserved/spoofed bindings.
 - WFS tests pass 68/68 and all-target/all-feature Clippy passes with warnings denied.
-- The configured-reference property-value differential passes status, media type, and semantic XML body 4/4, including `@gml:id` and alternate KVP namespace cases.
+- The configured-reference property-value differential passes status, media type, and semantic XML body 5/5, including `@gml:id`, alternate KVP namespace, and exact stored-query rejection.
 - The existing configured-reference WFS success differential remains exact 13/13.
 - Workspace formatting, all-target/all-feature Clippy, and the single-job workspace unit/documentation test gate pass.
 
 ## Consequences
 
-Feature identity and alternate KVP prefixes now match the reference without weakening QName authorization or inventing datastore properties. Complex XPath-like value references and stored-query extraction remain unsupported and visible as partial compatibility.
+Feature identity and alternate KVP prefixes now match the reference without weakening QName authorization or inventing datastore properties. Complex XPath-like value references remain partial compatibility; stored-query extraction remains an explicit, reference-compatible rejection.

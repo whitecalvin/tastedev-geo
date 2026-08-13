@@ -25,8 +25,8 @@ The WFS 2.0 reference advertises and executes `GetPropertyValue`, while the cand
 - Server tests: 143 passed and 2 environment integrations ignored; a focused routed GET/XML POST test passed after correcting an initially empty test-name selection.
 - WFS/server all-target, all-feature Clippy with warnings denied and workspace formatting passed.
 - A fresh configured candidate capture completed all 15 fixtures. Reference and candidate both advertise `GetPropertyValue`; GET/POST binding order and two-parameter order are exact, and every candidate allowed value belongs to the reference inventory.
-- A dedicated configured-reference result differential passes 4/4 scalar, geometry, `@gml:id`, and alternate KVP namespace requests for status, base media type, and semantic XML body. The broader 13-request WFS success differential also remains exact.
+- A dedicated configured-reference result differential passes 5/5: scalar, geometry, `@gml:id`, and alternate KVP namespace success plus stored-query rejection, all exact for status, base media type, and semantic XML body. The broader 13-request WFS success differential also remains exact.
 
 ## Consequences
 
-The candidate now offers the core WFS 2.0 property-value read path without creating a second datastore execution model. Nested value references, stored-query property extraction, additional encodings, and remote resolve remain pending.
+The candidate now offers the core WFS 2.0 property-value read path without creating a second datastore execution model. Nested value references, additional encodings, and remote resolve remain pending. Stored-query property extraction is explicitly unsupported because the configured reference rejects it.
