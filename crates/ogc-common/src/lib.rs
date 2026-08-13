@@ -100,11 +100,13 @@ impl KvpParameters {
             "ACCEPTVERSIONS",
             "UPDATESEQUENCE",
         ] {
-            if values
-                .get(parameter)
-                .is_some_and(|entries| entries.len() > 1)
+            if let Some(entries) = values.get(parameter)
+                && entries.len() > 1
             {
-                return Err(ParseError::DuplicateParameter(parameter.to_owned()));
+                return Err(ParseError::DuplicateParameter {
+                    name: parameter.to_owned(),
+                    values: entries.clone(),
+                });
             }
         }
         Ok(Self(values))
@@ -204,8 +206,8 @@ fn required<'a>(parameters: &'a KvpParameters, name: &'static str) -> Result<&'a
 pub enum ParseError {
     #[error("required parameter is missing: {0}")]
     MissingParameter(&'static str),
-    #[error("single-valued parameter is repeated: {0}")]
-    DuplicateParameter(String),
+    #[error("single-valued parameter is repeated: {name}")]
+    DuplicateParameter { name: String, values: Vec<String> },
     #[error("service is unsupported")]
     UnsupportedService,
     #[error("version is invalid")]
@@ -229,10 +231,14 @@ impl OgcException {
                 locator: Some((*name).to_owned()),
                 message: error.to_string(),
             },
-            ParseError::DuplicateParameter(name) => Self {
+            ParseError::DuplicateParameter { name, values } => Self {
                 code: "InvalidParameterValue",
-                locator: Some(name.clone()),
-                message: error.to_string(),
+                locator: Some(name.to_ascii_lowercase()),
+                message: format!(
+                    "Single value expected for request parameter {} but instead found: [{}]",
+                    name.to_ascii_lowercase(),
+                    values.join(", ")
+                ),
             },
             ParseError::UnsupportedService => Self {
                 code: "InvalidParameterValue",
@@ -253,7 +259,7 @@ impl OgcException {
             format!(" locator=\"{}\"", escape_xml(value))
         });
         format!(
-            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ows:ExceptionReport xmlns:ows=\"http://www.opengis.net/ows\"><ows:Exception exceptionCode=\"{}\"{}><ows:ExceptionText>{}</ows:ExceptionText></ows:Exception></ows:ExceptionReport>",
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ows:ExceptionReport xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:ows=\"http://www.opengis.net/ows\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" version=\"1.0.0\" xsi:schemaLocation=\"http://www.opengis.net/ows http://schemas.opengis.net/ows/1.0.0/owsExceptionReport.xsd\"><ows:Exception exceptionCode=\"{}\"{}><ows:ExceptionText>{}</ows:ExceptionText></ows:Exception></ows:ExceptionReport>",
             escape_xml(self.code),
             locator,
             escape_xml(&self.message)
@@ -304,8 +310,25 @@ mod tests {
     fn rejects_duplicate_common_parameter() {
         assert_eq!(
             KvpParameters::parse(b"SERVICE=WMS&SERVICE=WFS"),
-            Err(ParseError::DuplicateParameter("SERVICE".to_owned()))
+            Err(ParseError::DuplicateParameter {
+                name: "SERVICE".to_owned(),
+                values: vec!["WMS".to_owned(), "WFS".to_owned()],
+            })
         );
+    }
+
+    #[test]
+    fn duplicate_parameter_exception_matches_ows_reference_contract() {
+        let error = KvpParameters::parse(b"SERVICE=WMS&SERVICE=WFS").unwrap_err();
+        let exception = OgcException::from_parse_error(&error);
+        assert_eq!(exception.locator.as_deref(), Some("service"));
+        assert_eq!(
+            exception.message,
+            "Single value expected for request parameter service but instead found: [WMS, WFS]"
+        );
+        let xml = exception.to_xml();
+        assert!(xml.contains("version=\"1.0.0\""));
+        assert!(xml.contains("xsi:schemaLocation="));
     }
 
     #[test]
