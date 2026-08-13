@@ -16,6 +16,7 @@ render = { path = "../render", version = "0.1.0" }
 serde_json.workspace = true
 style = { path = "../style", version = "0.1.0" }
 thiserror.workspace = true
+url.workspace = true
 
 [dev-dependencies]
 async-trait.workspace = true

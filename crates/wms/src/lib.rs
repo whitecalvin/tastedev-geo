@@ -2887,7 +2887,15 @@ fn append_catalog_layers(
         if named_group_members.contains(published_name) {
             continue;
         }
-        append_capability_layer(xml, catalog, published_name, layer, crs_element, version);
+        append_capability_layer(
+            xml,
+            catalog,
+            published_name,
+            layer,
+            crs_element,
+            version,
+            &metadata.online_resource,
+        );
     }
     for (published_name, group) in &catalog.layer_groups {
         let queryable = group.layers.iter().all(|member| {
@@ -2931,7 +2939,15 @@ fn append_catalog_layers(
         if group.mode == catalog::LayerGroupMode::Named {
             for member in &group.layers {
                 if let Some(layer) = catalog.layers.get(member) {
-                    append_capability_layer(xml, catalog, member, layer, crs_element, version);
+                    append_capability_layer(
+                        xml,
+                        catalog,
+                        member,
+                        layer,
+                        crs_element,
+                        version,
+                        &metadata.online_resource,
+                    );
                 }
             }
         }
@@ -2955,6 +2971,7 @@ fn append_capability_layer(
     layer: &catalog::Layer,
     crs_element: &str,
     version: Version,
+    online_resource: &str,
 ) {
     xml.push_str(if layer.queryable {
         "<Layer queryable=\"1\"><Name>"
@@ -3021,9 +3038,28 @@ fn append_capability_layer(
         xml.push_str(&escape_xml(style_name));
         xml.push_str("</Name><Title>");
         xml.push_str(&escape_xml(style_name));
-        xml.push_str("</Title></Style>");
+        xml.push_str("</Title><LegendURL width=\"20\" height=\"20\"><Format>image/png</Format><OnlineResource xlink:type=\"simple\" xlink:href=\"");
+        xml.push_str(&escape_xml(&legend_resource(
+            online_resource,
+            published_name,
+            style_name,
+        )));
+        xml.push_str("\"/></LegendURL></Style>");
     }
     xml.push_str("</Layer>");
+}
+
+fn legend_resource(base: &str, layer: &str, style: &str) -> String {
+    let mut query = url::form_urlencoded::Serializer::new(String::new());
+    query
+        .append_pair("REQUEST", "GetLegendGraphic")
+        .append_pair("VERSION", "1.0.0")
+        .append_pair("FORMAT", "image/png")
+        .append_pair("WIDTH", "20")
+        .append_pair("HEIGHT", "20")
+        .append_pair("LAYER", layer)
+        .append_pair("STYLE", style);
+    format!("{}{}", wms_operation_resource(base), query.finish())
 }
 
 fn append_geographic_bounds(xml: &mut String, version: Version, bounds: &catalog::CatalogBounds) {
@@ -3597,9 +3633,14 @@ mod tests {
         ));
         assert!(xml.contains("a=1&amp;b=2&amp;SERVICE=WMS&amp;"));
         assert!(xml.contains("<Name>roads</Name><Title>roads &amp; routes</Title>"));
-        assert!(xml.contains(
-            "<Style><Name>default</Name><Title>default</Title></Style><Style><Name>alternate</Name><Title>alternate</Title></Style>"
-        ));
+        assert!(xml.contains("<Style><Name>default</Name><Title>default</Title><LegendURL"));
+        assert!(xml.contains("<Style><Name>alternate</Name><Title>alternate</Title><LegendURL"));
+        assert_eq!(
+            xml.matches("<LegendURL width=\"20\" height=\"20\">")
+                .count(),
+            2
+        );
+        assert!(xml.contains("REQUEST=GetLegendGraphic"));
         assert!(xml.contains("<Name>transport</Name><Title>Transport group</Title>"));
         assert!(xml.contains("<Abstract>Roads &amp; routes</Abstract>"));
         assert_eq!(xml.matches("<Name>roads</Name>").count(), 1);

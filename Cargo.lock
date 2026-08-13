@@ -3633,6 +3633,7 @@ dependencies = [
  "style",
  "thiserror",
  "tokio",
+ "url",
 ]
 
 [[package]]

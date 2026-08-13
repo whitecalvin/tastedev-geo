@@ -2218,6 +2218,8 @@ fn parse_layer_group_document(
                 if value.is_empty() || value.len() > 8192 {
                     continue;
                 }
+                let normalized = value.split_whitespace().collect::<Vec<_>>().join(" ");
+                let value = normalized.as_str();
                 if capture_layer_group_metadata(
                     &stack,
                     value,
@@ -2377,14 +2379,12 @@ fn capture_layer_group_reference(
     mode: &mut Option<String>,
 ) -> Result<(), CatalogImportError> {
     let character = decode_xml_reference(reference).ok_or(CatalogImportError::MalformedXml)?;
-    if capture_layer_group_metadata(
-        stack,
-        &character.to_string(),
-        name,
-        title,
-        abstract_text,
-        mode,
-    ) {
+    let fragment = if character.is_whitespace() {
+        " ".to_owned()
+    } else {
+        character.to_string()
+    };
+    if capture_layer_group_metadata(stack, &fragment, name, title, abstract_text, mode) {
         Ok(())
     } else {
         Err(CatalogImportError::MalformedXml)
