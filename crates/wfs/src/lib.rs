@@ -3062,6 +3062,8 @@ pub enum WfsError {
     InvalidParameter(&'static str),
     #[error("published feature type is unknown")]
     UnknownType,
+    #[error("No such attribute: {0}")]
+    NoSuchAttribute(String),
     #[error("no feature matching the requested id was found")]
     FeatureNotFound,
     #[error("WFS catalog is invalid")]
@@ -5503,7 +5505,10 @@ fn request_value_reference(context: &RequestContext) -> Result<String, WfsError>
     let [value] = values.as_slice() else {
         return Err(WfsError::InvalidParameter("VALUEREFERENCE"));
     };
-    if value.contains('/') || (value.starts_with('@') && value != "@gml:id") {
+    if value.len() > 1024
+        || value.chars().any(char::is_control)
+        || (value.starts_with('@') && value != "@gml:id")
+    {
         return Err(WfsError::InvalidParameter("VALUEREFERENCE"));
     }
     Ok(value.clone())
@@ -5675,8 +5680,25 @@ pub fn bind_get_property_value_namespace_with_context(
     if plan.feature_id {
         return Ok(());
     }
+    let requested_reference = plan.value_reference.clone();
+    let published = catalog
+        .feature_types
+        .iter()
+        .find(|published| published.name == plan.feature.type_name)
+        .ok_or(WfsError::InvalidParameter("TYPENAMES"))?;
+    if requested_reference.contains('/') {
+        return Err(WfsError::NoSuchAttribute(requested_reference));
+    }
     let Some((prefix, local_name)) = plan.value_reference.split_once(':') else {
-        return Ok(());
+        if published
+            .schema
+            .attributes
+            .iter()
+            .any(|attribute| attribute.name == requested_reference)
+        {
+            return Ok(());
+        }
+        return Err(WfsError::NoSuchAttribute(requested_reference));
     };
     if prefix.is_empty() || local_name.is_empty() || local_name.contains(':') {
         return Err(WfsError::InvalidParameter("VALUEREFERENCE"));
@@ -5696,6 +5718,14 @@ pub fn bind_get_property_value_namespace_with_context(
         return Err(WfsError::InvalidParameter("VALUEREFERENCE"));
     };
     let local_name = local_name.to_owned();
+    if !published
+        .schema
+        .attributes
+        .iter()
+        .any(|attribute| attribute.name == local_name)
+    {
+        return Err(WfsError::NoSuchAttribute(requested_reference));
+    }
     let canonical_prefix = canonical_prefix.to_owned();
     plan.value_reference.clone_from(&local_name);
     plan.value_prefix = Some(canonical_prefix);
@@ -10302,6 +10332,24 @@ mod tests {
         assert!(
             bind_get_property_value_namespace_with_context(&mut plan, &catalog, &context).is_err()
         );
+
+        for missing in ["missing", "name/child", "name/text()"] {
+            let query = form_urlencoded::Serializer::new(String::new())
+                .append_pair("SERVICE", "WFS")
+                .append_pair("REQUEST", "GetPropertyValue")
+                .append_pair("VERSION", "2.0.0")
+                .append_pair("TYPENAMES", "demo:roads")
+                .append_pair("VALUEREFERENCE", missing)
+                .finish();
+            let context =
+                RequestContext::from_query("kvp-missing-property".into(), query.as_bytes())
+                    .unwrap();
+            let mut plan = plan_get_property_value(&context, 10).unwrap();
+            assert_eq!(
+                bind_get_property_value_namespace_with_context(&mut plan, &catalog, &context),
+                Err(WfsError::NoSuchAttribute(missing.to_owned()))
+            );
+        }
     }
 
     #[tokio::test]
@@ -10724,7 +10772,6 @@ mod tests {
         for invalid in [
             "SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=1.1.0&TYPENAMES=demo%3Aroads&VALUEREFERENCE=name",
             "SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&TYPENAMES=demo%3Aroads",
-            "SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&TYPENAMES=demo%3Aroads&VALUEREFERENCE=address%2Fcity",
             "SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&TYPENAMES=demo%3Aroads&VALUEREFERENCE=%40feature%3Aid",
             "SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&STOREDQUERY_ID=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fquery%2FOGC-WFS%2F0%2FGetFeatureById&ID=demo%3Aroads.1&VALUEREFERENCE=name",
             "SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&TYPENAMES=demo%3Aroads&VALUEREFERENCE=name&PROPERTYNAME=name",
@@ -10732,6 +10779,18 @@ mod tests {
         ] {
             assert!(plan_get_property_value(&context(invalid.as_bytes()), 10).is_err());
         }
+        let oversized = "x".repeat(1025);
+        let query = form_urlencoded::Serializer::new(String::new())
+            .append_pair("SERVICE", "WFS")
+            .append_pair("REQUEST", "GetPropertyValue")
+            .append_pair("VERSION", "2.0.0")
+            .append_pair("TYPENAMES", "demo:roads")
+            .append_pair("VALUEREFERENCE", &oversized)
+            .finish();
+        assert_eq!(
+            plan_get_property_value(&context(query.as_bytes()), 10),
+            Err(WfsError::InvalidParameter("VALUEREFERENCE"))
+        );
     }
 
     #[test]

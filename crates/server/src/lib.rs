@@ -4407,6 +4407,9 @@ fn wfs_exception(error: &wfs::WfsError) -> OgcException {
         wfs::WfsError::UnsupportedVersion => ("VersionNegotiationFailed", Some("VERSION")),
         wfs::WfsError::InvalidParameter(parameter) => ("InvalidParameterValue", Some(*parameter)),
         wfs::WfsError::UnknownType => ("InvalidParameterValue", Some("TYPENAMES")),
+        wfs::WfsError::NoSuchAttribute(_) => {
+            ("OperationProcessingFailed", Some("GetPropertyValue"))
+        }
         wfs::WfsError::FeatureNotFound => ("NotFound", None),
         wfs::WfsError::OutputLimit
         | wfs::WfsError::ResourceLimit
@@ -18371,6 +18374,11 @@ fn service_exception_http_status(
             "emptyCoverageIdList" | "NoSuchCoverage" | "InvalidScaleFactor" | "InvalidAxisLabel",
         )
         | (ogc_common::Service::Wfs, "NotFound") => StatusCode::NOT_FOUND,
+        (ogc_common::Service::Wfs, "OperationProcessingFailed")
+            if exception.locator.as_deref() == Some("GetPropertyValue") =>
+        {
+            StatusCode::INTERNAL_SERVER_ERROR
+        }
         _ => StatusCode::BAD_REQUEST,
     }
 }
@@ -21153,6 +21161,32 @@ mod tests {
         assert!(!xml.contains("<ogc:Id_Capabilities>"));
     }
 
+    async fn assert_wfs_missing_property_response(app: Router) {
+        let response = app
+            .oneshot(
+                Request::get("/wfs?SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&TYPENAMES=demo%3Aroads&VALUEREFERENCE=name%2Fchild")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
+        assert_eq!(
+            response.headers().get("content-type").unwrap(),
+            "application/xml"
+        );
+        let xml = String::from_utf8(
+            to_bytes(response.into_body(), 64 * 1024)
+                .await
+                .unwrap()
+                .to_vec(),
+        )
+        .unwrap();
+        assert!(xml.contains("exceptionCode=\"OperationProcessingFailed\""));
+        assert!(xml.contains("locator=\"GetPropertyValue\""));
+        assert!(xml.contains("No such attribute: name/child"));
+    }
+
     #[tokio::test]
     async fn wfs_adapter_streams_get_property_value_over_get_and_xml_post() {
         let schema = datastore_api::FeatureType {
@@ -21245,6 +21279,7 @@ mod tests {
             assert!(!xml.contains("numberMatched="));
             assert!(xml.contains("<wfs:member><demo:name>A&amp;B</demo:name></wfs:member>"));
         }
+        assert_wfs_missing_property_response(app).await;
     }
 
     #[tokio::test]
