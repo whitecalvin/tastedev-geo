@@ -2971,6 +2971,13 @@ fn append_catalog_layers(
             append_geographic_bounds(xml, version, &bounds);
         }
         if let Some((bounds, crs)) = aggregate_group_native_bounds(catalog, group) {
+            xml.push('<');
+            xml.push_str(crs_element);
+            xml.push('>');
+            xml.push_str(&escape_xml(&crs));
+            xml.push_str("</");
+            xml.push_str(crs_element);
+            xml.push('>');
             append_native_bounds(xml, crs_element, &bounds, Some(&crs));
         }
         append_group_metadata_urls(xml, catalog, group);
@@ -3079,6 +3086,11 @@ fn append_capability_layer(
         xml.push_str(crs_element);
         xml.push('>');
     }
+    xml.push('<');
+    xml.push_str(crs_element);
+    xml.push_str(">CRS:84</");
+    xml.push_str(crs_element);
+    xml.push('>');
     if let Some(bounds) = metadata.and_then(|metadata| metadata.geographic_bounds.as_ref()) {
         append_geographic_bounds(xml, version, bounds);
     }
