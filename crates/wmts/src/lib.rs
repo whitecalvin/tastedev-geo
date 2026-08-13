@@ -122,14 +122,14 @@ fn plan_tile(
         .ok_or(GetTileError::LayerNotDefined)?;
     let requested_style = one(context, "STYLE")?;
     let style = if requested_style.is_empty()
-        || requested_style.eq_ignore_ascii_case(&selected_layer.default_style)
+        || style_matches(requested_style, &selected_layer.default_style)
     {
         selected_layer.default_style.as_str()
     } else {
         selected_layer
             .styles
             .iter()
-            .find(|style| style.eq_ignore_ascii_case(requested_style))
+            .find(|style| style_matches(requested_style, style))
             .map(String::as_str)
             .ok_or(GetTileError::InvalidParameter("STYLE"))?
     };
@@ -191,6 +191,13 @@ fn plan_tile(
         format: format.to_owned(),
         bbox: (min_x, min_y, max_x, max_y),
     })
+}
+
+fn style_matches(requested: &str, canonical: &str) -> bool {
+    requested.eq_ignore_ascii_case(canonical)
+        || canonical
+            .rsplit_once(':')
+            .is_some_and(|(_, local)| requested.eq_ignore_ascii_case(local))
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -909,7 +916,7 @@ mod tests {
         assert!((plan.bbox.2 - 20_037_508.342_789_244).abs() < 1.0e-8);
         assert!((plan.bbox.3 - 20_037_508.342_789_244).abs() < 1.0e-8);
         let mut alternate = layer();
-        alternate.styles.push("night".to_owned());
+        alternate.styles.push("demo:night".to_owned());
         let alternate_context = tile_context(
             "SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=demo%3Aroads&STYLE=night&FORMAT=image%2Fpng&TILEMATRIXSET=EPSG%3A900913&TILEMATRIX=EPSG%3A900913%3A1&TILEROW=0&TILECOL=1",
         );
@@ -917,7 +924,7 @@ mod tests {
             plan_get_tile(&alternate_context, &[alternate])
                 .unwrap()
                 .style,
-            "night"
+            "demo:night"
         );
         let render = RequestContext::from_query_with_service_hint(
             "map-1".to_owned(),

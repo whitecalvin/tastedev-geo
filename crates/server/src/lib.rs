@@ -23264,7 +23264,7 @@ mod tests {
         assert!(xml.contains("xmlns=\"http://www.opengis.net/wmts/1.0\""));
         assert!(xml.contains("demo:elevation"));
         assert!(xml.contains("name=\"GetTile\""));
-        assert!(xml.contains("<ows:Identifier>elevation</ows:Identifier>"));
+        assert!(xml.contains("<ows:Identifier>demo:elevation</ows:Identifier>"));
         assert!(xml.contains("EPSG:900913:24"));
 
         let tile_uri = "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=demo%3Aelevation&STYLE=elevation&FORMAT=image%2Fpng&TILEMATRIXSET=EPSG%3A900913&TILEMATRIX=EPSG%3A900913%3A0&TILEROW=0&TILECOL=0";
@@ -23294,7 +23294,7 @@ mod tests {
         assert_eq!(first, second);
         let key = tile_cache::TileKey {
             layer: "demo:elevation".into(),
-            style: "elevation".into(),
+            style: "demo:elevation".into(),
             matrix_set: "EPSG:900913".into(),
             matrix: "EPSG:900913:0".into(),
             row: 0,
