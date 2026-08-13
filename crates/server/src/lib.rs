@@ -8364,7 +8364,10 @@ async fn build_raster_service_handlers(
     let coverages = published_schemas
         .values()
         .cloned()
-        .map(coverage_summary)
+        .map(|schema| {
+            let metadata = catalog.resource_metadata.get(&schema.name);
+            coverage_summary(schema, metadata)
+        })
         .collect();
     let routes = Arc::new(routes);
     let get_tile = !layers.is_empty();
@@ -8488,7 +8491,18 @@ fn wmts_layer_queryable(
     }
 }
 
-fn coverage_summary(schema: datastore_api::CoverageSchema) -> wcs::CoverageSummary {
+fn coverage_summary(
+    schema: datastore_api::CoverageSchema,
+    metadata: Option<&catalog::ResourceMetadata>,
+) -> wcs::CoverageSummary {
+    let wgs84_bounds = metadata
+        .and_then(|metadata| metadata.geographic_bounds.as_ref())
+        .and_then(|bounds| {
+            Some((
+                (bounds.min_x.parse().ok()?, bounds.min_y.parse().ok()?),
+                (bounds.max_x.parse().ok()?, bounds.max_y.parse().ok()?),
+            ))
+        });
     let bands = schema
         .bands
         .into_iter()
@@ -8508,7 +8522,11 @@ fn coverage_summary(schema: datastore_api::CoverageSchema) -> wcs::CoverageSumma
         .collect();
     wcs::CoverageSummary {
         identifier: schema.name.replace(':', "__"),
-        title: schema.name,
+        title: metadata.map_or_else(|| schema.name.clone(), |metadata| metadata.title.clone()),
+        abstract_text: metadata.and_then(|metadata| metadata.abstract_text.clone()),
+        keywords: metadata
+            .map(|metadata| metadata.keywords.clone())
+            .unwrap_or_default(),
         crs_uri: match schema.crs {
             crs::CrsId::Epsg(code) => {
                 format!("http://www.opengis.net/def/crs/EPSG/0/{code}")
@@ -8517,6 +8535,8 @@ fn coverage_summary(schema: datastore_api::CoverageSchema) -> wcs::CoverageSumma
         },
         lower: (schema.envelope.min_x, schema.envelope.min_y),
         upper: (schema.envelope.max_x, schema.envelope.max_y),
+        wgs84_lower: wgs84_bounds.map(|(lower, _)| lower),
+        wgs84_upper: wgs84_bounds.map(|(_, upper)| upper),
         width: schema.width,
         height: schema.height,
         bands,

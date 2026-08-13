@@ -20,9 +20,13 @@ const MAX_COVERAGES: usize = 10_000;
 pub struct CoverageSummary {
     pub identifier: String,
     pub title: String,
+    pub abstract_text: Option<String>,
+    pub keywords: Vec<String>,
     pub crs_uri: String,
     pub lower: (f64, f64),
     pub upper: (f64, f64),
+    pub wgs84_lower: Option<(f64, f64)>,
+    pub wgs84_upper: Option<(f64, f64)>,
     pub width: u32,
     pub height: u32,
     pub bands: Vec<RangeField>,
@@ -1059,18 +1063,7 @@ impl Capabilities {
             );
         }
         for coverage in &self.coverages {
-            write!(
-                output,
-                "<wcs:CoverageSummary><ows:Title>{}</ows:Title><wcs:CoverageId>{}</wcs:CoverageId><wcs:CoverageSubtype>RectifiedGridCoverage</wcs:CoverageSubtype><ows:BoundingBox crs=\"{}\"><ows:LowerCorner>{} {}</ows:LowerCorner><ows:UpperCorner>{} {}</ows:UpperCorner></ows:BoundingBox></wcs:CoverageSummary>",
-                xml(&coverage.title),
-                xml(&coverage.identifier),
-                xml(&coverage.crs_uri),
-                coverage.lower.0,
-                coverage.lower.1,
-                coverage.upper.0,
-                coverage.upper.1,
-            )
-            .expect("writing to a String cannot fail");
+            write_coverage_summary(&mut output, coverage);
         }
         output.push_str("</wcs:Contents></wcs:Capabilities>");
         Ok(output)
@@ -1182,6 +1175,51 @@ impl Capabilities {
     }
 }
 
+fn write_coverage_summary(output: &mut String, coverage: &CoverageSummary) {
+    write!(
+        output,
+        "<wcs:CoverageSummary><ows:Title>{}</ows:Title>",
+        xml(&coverage.title),
+    )
+    .expect("writing to a String cannot fail");
+    if let Some(abstract_text) = &coverage.abstract_text {
+        write!(
+            output,
+            "<ows:Abstract>{}</ows:Abstract>",
+            xml(abstract_text)
+        )
+        .expect("writing to a String cannot fail");
+    }
+    if !coverage.keywords.is_empty() {
+        output.push_str("<ows:Keywords>");
+        for keyword in &coverage.keywords {
+            write!(output, "<ows:Keyword>{}</ows:Keyword>", xml(keyword))
+                .expect("writing to a String cannot fail");
+        }
+        output.push_str("</ows:Keywords>");
+    }
+    write!(
+        output,
+        "<wcs:CoverageId>{}</wcs:CoverageId><wcs:CoverageSubtype>RectifiedGridCoverage</wcs:CoverageSubtype><ows:BoundingBox crs=\"{}\"><ows:LowerCorner>{} {}</ows:LowerCorner><ows:UpperCorner>{} {}</ows:UpperCorner></ows:BoundingBox>",
+        xml(&coverage.identifier),
+        xml(&coverage.crs_uri),
+        coverage.lower.0,
+        coverage.lower.1,
+        coverage.upper.0,
+        coverage.upper.1,
+    )
+    .expect("writing to a String cannot fail");
+    if let (Some(lower), Some(upper)) = (coverage.wgs84_lower, coverage.wgs84_upper) {
+        write!(
+            output,
+            "<ows:WGS84BoundingBox><ows:LowerCorner>{} {}</ows:LowerCorner><ows:UpperCorner>{} {}</ows:UpperCorner></ows:WGS84BoundingBox>",
+            lower.0, lower.1, upper.0, upper.1
+        )
+        .expect("writing to a String cannot fail");
+    }
+    output.push_str("</wcs:CoverageSummary>");
+}
+
 fn operation_bindings(endpoint: &str) -> String {
     format!(
         "<ows:DCP><ows:HTTP><ows:Get xlink:href=\"{endpoint}\"/></ows:HTTP></ows:DCP><ows:DCP><ows:HTTP><ows:Post xlink:href=\"{endpoint}\"/></ows:HTTP></ows:DCP>"
@@ -1256,12 +1294,33 @@ fn validate_coverage(coverage: &CoverageSummary) -> Result<(), CapabilitiesError
     validate_text(&coverage.identifier)?;
     validate_text(&coverage.title)?;
     validate_text(&coverage.crs_uri)?;
+    if let Some(abstract_text) = &coverage.abstract_text {
+        validate_text(abstract_text)?;
+    }
+    if coverage.keywords.len() > 64 {
+        return Err(CapabilitiesError);
+    }
+    for keyword in &coverage.keywords {
+        validate_text(keyword)?;
+    }
     if !coverage.lower.0.is_finite()
         || !coverage.lower.1.is_finite()
         || !coverage.upper.0.is_finite()
         || !coverage.upper.1.is_finite()
         || coverage.lower.0 > coverage.upper.0
         || coverage.lower.1 > coverage.upper.1
+        || coverage.wgs84_lower.is_some() != coverage.wgs84_upper.is_some()
+        || coverage
+            .wgs84_lower
+            .zip(coverage.wgs84_upper)
+            .is_some_and(|(lower, upper)| {
+                !lower.0.is_finite()
+                    || !lower.1.is_finite()
+                    || !upper.0.is_finite()
+                    || !upper.1.is_finite()
+                    || lower.0 > upper.0
+                    || lower.1 > upper.1
+            })
         || coverage.width == 0
         || coverage.height == 0
         || coverage.bands.is_empty()
@@ -1342,9 +1401,13 @@ mod tests {
             coverages: vec![CoverageSummary {
                 identifier: "demo__elevation".to_owned(),
                 title: "Elevation & terrain".to_owned(),
+                abstract_text: Some("A <bounded> coverage".to_owned()),
+                keywords: vec!["terrain & height".to_owned()],
                 crs_uri: "http://www.opengis.net/def/crs/EPSG/0/4326".to_owned(),
                 lower: (0.0, 1.0),
                 upper: (2.0, 3.0),
+                wgs84_lower: Some((0.0, 1.0)),
+                wgs84_upper: Some((2.0, 3.0)),
                 width: 2,
                 height: 1,
                 bands: vec![range_field("value")],
@@ -1373,6 +1436,13 @@ mod tests {
         assert!(document.contains("Raster &amp; imagery"));
         assert!(document.contains(
             "<ows:Keywords><ows:Keyword>coverage &amp; raster</ows:Keyword></ows:Keywords>"
+        ));
+        assert!(document.contains(
+            "<ows:Keywords><ows:Keyword>terrain &amp; height</ows:Keyword></ows:Keywords><wcs:CoverageId>demo__elevation</wcs:CoverageId>"
+        ));
+        assert!(document.contains("<ows:Abstract>A &lt;bounded&gt; coverage</ows:Abstract>"));
+        assert!(document.contains(
+            "<ows:WGS84BoundingBox><ows:LowerCorner>0 1</ows:LowerCorner><ows:UpperCorner>2 3</ows:UpperCorner></ows:WGS84BoundingBox>"
         ));
         assert!(document.contains("<ows:ProviderName>OSGeo &amp; Friends</ows:ProviderName>"));
         assert!(
@@ -1593,9 +1663,13 @@ mod tests {
             coverages: vec![CoverageSummary {
                 identifier: "demo__elevation".to_owned(),
                 title: "Elevation".to_owned(),
+                abstract_text: None,
+                keywords: Vec::new(),
                 crs_uri: "http://www.opengis.net/def/crs/EPSG/0/3857".to_owned(),
                 lower: (-1.0, -2.0),
                 upper: (3.0, 4.0),
+                wgs84_lower: None,
+                wgs84_upper: None,
                 width: 2,
                 height: 3,
                 bands: vec![RangeField {
@@ -1643,9 +1717,13 @@ mod tests {
         let coverage = |crs_uri: &str| CoverageSummary {
             identifier: "geographic".to_owned(),
             title: "Geographic".to_owned(),
+            abstract_text: None,
+            keywords: Vec::new(),
             crs_uri: crs_uri.to_owned(),
             lower: (-10.0, -20.0),
             upper: (30.0, 40.0),
+            wgs84_lower: None,
+            wgs84_upper: None,
             width: 4,
             height: 3,
             bands: vec![range_field("value")],
@@ -1720,9 +1798,13 @@ mod tests {
         let coverage = CoverageSummary {
             identifier: "elevation".to_owned(),
             title: "Elevation".to_owned(),
+            abstract_text: None,
+            keywords: Vec::new(),
             crs_uri: "http://www.opengis.net/def/crs/EPSG/0/4326".to_owned(),
             lower: (2.0, 0.0),
             upper: (1.0, 1.0),
+            wgs84_lower: None,
+            wgs84_upper: None,
             width: 1,
             height: 1,
             bands: vec![range_field("value")],
@@ -1739,9 +1821,13 @@ mod tests {
         let valid = CoverageSummary {
             identifier: "elevation".to_owned(),
             title: "Elevation".to_owned(),
+            abstract_text: None,
+            keywords: Vec::new(),
             crs_uri: "http://www.opengis.net/def/crs/EPSG/0/4326".to_owned(),
             lower: (0.0, 0.0),
             upper: (1.0, 1.0),
+            wgs84_lower: None,
+            wgs84_upper: None,
             width: 1,
             height: 1,
             bands: vec![range_field("value")],
@@ -1757,6 +1843,30 @@ mod tests {
         assert_eq!(
             invalid_metadata.describe_coverage("elevation"),
             Err(DescribeCoverageError::InvalidMetadata)
+        );
+        assert!(
+            Capabilities {
+                service: service.clone(),
+                coverages: vec![CoverageSummary {
+                    wgs84_lower: Some((0.0, 0.0)),
+                    ..valid.clone()
+                }],
+                get_coverage: false,
+            }
+            .to_xml()
+            .is_err()
+        );
+        assert!(
+            Capabilities {
+                service: service.clone(),
+                coverages: vec![CoverageSummary {
+                    keywords: vec!["keyword".to_owned(); 65],
+                    ..valid.clone()
+                }],
+                get_coverage: false,
+            }
+            .to_xml()
+            .is_err()
         );
         assert!(
             Capabilities {
