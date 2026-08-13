@@ -1583,6 +1583,8 @@ fn canonical_node(node: Node<'_, '_>) -> String {
                 .children()
                 .filter(Node::is_element)
                 .all(|child| child.tag_name().name() == "import");
+        let sort_wmts_layers = name.name() == "Contents"
+            && name.namespace() == Some("http://www.opengis.net/wmts/1.0");
         output.push('<');
         output.push_str(name.namespace().unwrap_or(""));
         output.push('|');
@@ -1620,10 +1622,18 @@ fn canonical_node(node: Node<'_, '_>) -> String {
         }
         output.push('>');
         let mut element_children = Vec::new();
+        let mut wmts_layers = Vec::new();
+        let mut wmts_other_children = Vec::new();
         for child in node.children() {
             match child.node_type() {
                 NodeType::Element if sort_schema_imports => {
                     element_children.push(canonical_node(child));
+                }
+                NodeType::Element if sort_wmts_layers && child.tag_name().name() == "Layer" => {
+                    wmts_layers.push(canonical_node(child));
+                }
+                NodeType::Element if sort_wmts_layers => {
+                    wmts_other_children.push(canonical_node(child));
                 }
                 NodeType::Element => output.push_str(&canonical_node(child)),
                 NodeType::Text => {
@@ -1644,6 +1654,11 @@ fn canonical_node(node: Node<'_, '_>) -> String {
         if sort_schema_imports {
             element_children.sort_unstable();
             output.push_str(&element_children.concat());
+        }
+        if sort_wmts_layers {
+            wmts_layers.sort_unstable();
+            output.push_str(&wmts_layers.concat());
+            output.push_str(&wmts_other_children.concat());
         }
         output.push_str("</>");
     }
@@ -2234,6 +2249,18 @@ mod tests {
         let a = r#"<a:r xmlns:a="urn:test" x="1" y="2"><a:v> one  two </a:v></a:r>"#;
         let b = r#"<b:r xmlns:b="urn:test" y="2" x="1"><b:v>one two</b:v></b:r>"#;
         assert!(compare_xml(a, b).unwrap().equal);
+    }
+
+    #[test]
+    fn xml_treats_wmts_contents_layer_order_as_nondeterministic() {
+        let a = r#"<wmts:Contents xmlns:wmts="http://www.opengis.net/wmts/1.0"><wmts:Layer><wmts:Identifier>b</wmts:Identifier></wmts:Layer><wmts:Layer><wmts:Identifier>a</wmts:Identifier></wmts:Layer><wmts:TileMatrixSet><wmts:Identifier>grid</wmts:Identifier></wmts:TileMatrixSet></wmts:Contents>"#;
+        let b = r#"<wmts:Contents xmlns:wmts="http://www.opengis.net/wmts/1.0"><wmts:Layer><wmts:Identifier>a</wmts:Identifier></wmts:Layer><wmts:Layer><wmts:Identifier>b</wmts:Identifier></wmts:Layer><wmts:TileMatrixSet><wmts:Identifier>grid</wmts:Identifier></wmts:TileMatrixSet></wmts:Contents>"#;
+        assert!(compare_xml(a, b).unwrap().equal);
+        let changed = b.replace(
+            "<wmts:Identifier>b</wmts:Identifier>",
+            "<wmts:Identifier>c</wmts:Identifier>",
+        );
+        assert!(!compare_xml(a, &changed).unwrap().equal);
     }
 
     #[test]
