@@ -26,6 +26,7 @@ pub struct LayerSummary {
     pub title: String,
     pub abstract_text: Option<String>,
     pub default_style: String,
+    pub styles: Vec<String>,
     pub queryable: bool,
     pub geographic_bounds: Option<TileBounds>,
     pub web_mercator_bounds: Option<TileBounds>,
@@ -119,10 +120,19 @@ fn plan_tile(
         .iter()
         .find(|candidate| candidate.identifier == layer)
         .ok_or(GetTileError::LayerNotDefined)?;
-    let style = one(context, "STYLE")?;
-    if !style.is_empty() && !style.eq_ignore_ascii_case(&selected_layer.default_style) {
-        return Err(GetTileError::InvalidParameter("STYLE"));
-    }
+    let requested_style = one(context, "STYLE")?;
+    let style = if requested_style.is_empty()
+        || requested_style.eq_ignore_ascii_case(&selected_layer.default_style)
+    {
+        selected_layer.default_style.as_str()
+    } else {
+        selected_layer
+            .styles
+            .iter()
+            .find(|style| style.eq_ignore_ascii_case(requested_style))
+            .map(String::as_str)
+            .ok_or(GetTileError::InvalidParameter("STYLE"))?
+    };
     let format = one(context, "FORMAT")?;
     let format = if format.eq_ignore_ascii_case("image/png") {
         "image/png"
@@ -172,7 +182,7 @@ fn plan_tile(
     let min_y = max_y - span;
     Ok(GetTilePlan {
         layer: layer.to_owned(),
-        style: selected_layer.default_style.clone(),
+        style: style.to_owned(),
         matrix_set: matrix_set.to_owned(),
         matrix: matrix.to_owned(),
         level,
@@ -459,6 +469,19 @@ fn validate_capabilities(capabilities: &Capabilities) -> Result<(), Capabilities
         validate_text(&layer.identifier)?;
         validate_text(&layer.title)?;
         validate_text(&layer.default_style)?;
+        if layer.styles.is_empty() || layer.styles.len() > 64 {
+            return Err(CapabilitiesError);
+        }
+        let mut style_identifiers = std::collections::BTreeSet::new();
+        for style in &layer.styles {
+            validate_text(style)?;
+            if !style_identifiers.insert(style.as_str()) {
+                return Err(CapabilitiesError);
+            }
+        }
+        if !style_identifiers.contains(layer.default_style.as_str()) {
+            return Err(CapabilitiesError);
+        }
         if let Some(abstract_text) = &layer.abstract_text {
             validate_text(abstract_text)?;
         }
@@ -525,10 +548,47 @@ fn write_layers(
         } else {
             ""
         };
-        write!(output, "<ows:Identifier>{}</ows:Identifier><Style isDefault=\"true\"><ows:Identifier>{}</ows:Identifier></Style><Format>image/png</Format><Format>image/jpeg</Format>{info_formats}{matrix_link}</Layer>", xml(&layer.identifier), xml(&layer.default_style))
+        write!(
+            output,
+            "<ows:Identifier>{}</ows:Identifier>",
+            xml(&layer.identifier)
+        )
+        .expect("writing to a String cannot fail");
+        for style in &layer.styles {
+            write_style(
+                output,
+                &layer.identifier,
+                style,
+                style == &layer.default_style,
+            );
+        }
+        write!(output, "<Format>image/png</Format><Format>image/jpeg</Format>{info_formats}{matrix_link}</Layer>")
             .expect("writing to a String cannot fail");
     }
     Ok(())
+}
+
+fn write_style(output: &mut String, layer: &str, style: &str, is_default: bool) {
+    let mut query = form_urlencoded::Serializer::new(String::new());
+    query
+        .append_pair("service", "WMS")
+        .append_pair("request", "GetLegendGraphic")
+        .append_pair("version", "1.1.1")
+        .append_pair("format", "image/png")
+        .append_pair("width", "20")
+        .append_pair("height", "20")
+        .append_pair("layer", layer);
+    if !is_default {
+        query.append_pair("style", style);
+    }
+    let href = format!("../wms?{}", query.finish());
+    if is_default {
+        output.push_str("<Style isDefault=\"true\">");
+    } else {
+        output.push_str("<Style>");
+    }
+    write!(output, "<ows:Identifier>{}</ows:Identifier><LegendURL format=\"image/png\" xlink:href=\"{}\" width=\"20\" height=\"20\"/></Style>", xml(style), xml(&href))
+        .expect("writing to a String cannot fail");
 }
 
 fn matrix_set_link(
@@ -653,6 +713,7 @@ mod tests {
             title: "Roads".to_owned(),
             abstract_text: None,
             default_style: "default".to_owned(),
+            styles: vec!["default".to_owned()],
             queryable: true,
             geographic_bounds: None,
             web_mercator_bounds: None,
@@ -690,6 +751,7 @@ mod tests {
                 title: "Roads & paths".to_owned(),
                 abstract_text: Some("Public <roads>".to_owned()),
                 default_style: "default".to_owned(),
+                styles: vec!["alternate".to_owned(), "default".to_owned()],
                 queryable: true,
                 geographic_bounds: Some(TileBounds {
                     min_x: -1.0,
@@ -716,6 +778,13 @@ mod tests {
         assert!(document.contains("<ows:Keyword>tiles &amp; maps</ows:Keyword>"));
         assert!(document.contains("<ows:Abstract>Public &lt;roads&gt;</ows:Abstract>"));
         assert!(document.contains("<ows:WGS84BoundingBox>"));
+        assert_eq!(document.matches("<Style").count(), 2);
+        assert_eq!(
+            document.matches("<LegendURL format=\"image/png\"").count(),
+            2
+        );
+        assert!(document.contains("<Style><ows:Identifier>alternate</ows:Identifier>"));
+        assert!(document.contains("&amp;style=alternate"));
         assert!(document.contains("<ows:ProviderName>OSGeo &amp; Friends</ows:ProviderName>"));
         assert!(document.contains("<ows:IndividualName>Map &lt;Operator&gt;</ows:IndividualName>"));
         assert!(
@@ -739,6 +808,7 @@ mod tests {
             title: "Roads".to_owned(),
             abstract_text: None,
             default_style: "default".to_owned(),
+            styles: vec!["default".to_owned()],
             queryable: true,
             geographic_bounds: None,
             web_mercator_bounds: None,
@@ -772,6 +842,7 @@ mod tests {
     fn capabilities_advertise_get_tile_with_complete_matrix_set_only_when_enabled() {
         let mut styled = layer();
         styled.default_style = "raster".to_owned();
+        styled.styles = vec!["raster".to_owned()];
         let document = Capabilities {
             service: ServiceMetadata {
                 title: "Tiles".to_owned(),
@@ -837,6 +908,17 @@ mod tests {
         assert!((plan.bbox.1 - 0.0).abs() < 1.0e-8);
         assert!((plan.bbox.2 - 20_037_508.342_789_244).abs() < 1.0e-8);
         assert!((plan.bbox.3 - 20_037_508.342_789_244).abs() < 1.0e-8);
+        let mut alternate = layer();
+        alternate.styles.push("night".to_owned());
+        let alternate_context = tile_context(
+            "SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=demo%3Aroads&STYLE=night&FORMAT=image%2Fpng&TILEMATRIXSET=EPSG%3A900913&TILEMATRIX=EPSG%3A900913%3A1&TILEROW=0&TILECOL=1",
+        );
+        assert_eq!(
+            plan_get_tile(&alternate_context, &[alternate])
+                .unwrap()
+                .style,
+            "night"
+        );
         let render = RequestContext::from_query_with_service_hint(
             "map-1".to_owned(),
             plan.wms_query().as_bytes(),

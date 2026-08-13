@@ -8329,6 +8329,23 @@ fn source_wfs_namespace_imports(catalog: &catalog::Catalog) -> Vec<wfs::Namespac
     imports.into_values().collect()
 }
 
+fn wmts_style_order(
+    catalog: &catalog::Catalog,
+    public_name: &str,
+    layer: &catalog::Layer,
+) -> Vec<String> {
+    let default_style = layer.default_style.as_deref().unwrap_or("default");
+    let mut styles = catalog
+        .layer_styles
+        .get(public_name)
+        .cloned()
+        .unwrap_or_default();
+    if !styles.iter().any(|style| style == default_style) {
+        styles.push(default_style.to_owned());
+    }
+    styles
+}
+
 #[allow(clippy::too_many_lines)]
 async fn build_raster_service_handlers(
     catalog: &catalog::Catalog,
@@ -8391,15 +8408,11 @@ async fn build_raster_service_handlers(
                 title: metadata
                     .map_or_else(|| layer.name.clone(), |metadata| metadata.title.clone()),
                 abstract_text: metadata.and_then(|metadata| metadata.abstract_text.clone()),
-                default_style: layer.default_style.as_deref().map_or_else(
-                    || "default".to_owned(),
-                    |style| {
-                        style
-                            .rsplit_once(':')
-                            .map_or(style, |(_, local)| local)
-                            .to_owned()
-                    },
-                ),
+                default_style: layer
+                    .default_style
+                    .clone()
+                    .unwrap_or_else(|| "default".to_owned()),
+                styles: wmts_style_order(catalog, public_name, layer),
                 queryable: wmts_layer_queryable(catalog, assembly, layer, &feature_info_coverages),
                 geographic_bounds,
                 web_mercator_bounds: coverage_bounds.get(&layer.resource).copied(),
@@ -26517,6 +26530,7 @@ mod tests {
                     title: "Roads".into(),
                     abstract_text: None,
                     default_style: "default".into(),
+                    styles: vec!["default".into()],
                     queryable: true,
                     geographic_bounds: None,
                     web_mercator_bounds: None,
