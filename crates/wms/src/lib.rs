@@ -3020,7 +3020,7 @@ fn append_group_styles(xml: &mut String, group: &catalog::LayerGroup, online_res
     xml.push_str("<Style><Name>");
     xml.push_str(&escape_xml(&style_name));
     xml.push_str("</Name><Title>");
-    xml.push_str(&escape_xml(&style_name));
+    xml.push_str(&escape_xml(&format!("{} style", group.name)));
     xml.push_str("</Title><LegendURL width=\"20\" height=\"20\"><Format>image/png</Format><OnlineResource xlink:type=\"simple\" xlink:href=\"");
     xml.push_str(&escape_xml(&legend_resource(
         online_resource,
@@ -3911,9 +3911,9 @@ mod tests {
         let xml = String::from_utf8(response.body).unwrap();
         assert!(xml.contains("<Title>all</Title>"));
         assert!(xml.contains("<Name>all</Name>"));
-        assert!(xml.contains(
-            "<Style><Name>default-style-all</Name><Title>default-style-all</Title><LegendURL"
-        ));
+        assert!(
+            xml.contains("<Style><Name>default-style-all</Name><Title>all style</Title><LegendURL")
+        );
         let map = plan_get_map(
                 &context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=all&STYLES=&CRS=EPSG:4326&BBOX=0,0,1,1&WIDTH=16&HEIGHT=16&FORMAT=image/png"),
                 &catalog,
