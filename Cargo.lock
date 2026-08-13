@@ -3410,6 +3410,7 @@ name = "wfs"
 version = "0.1.0"
 dependencies = [
  "async-trait",
+ "base64",
  "chrono",
  "crs",
  "datastore-api",

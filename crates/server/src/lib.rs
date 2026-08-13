@@ -3927,6 +3927,8 @@ impl OwsHandler for WfsOwsHandler {
             .clone();
         let names = if context.operation.eq_ignore_ascii_case("GetFeature") {
             wfs::canonical_get_feature_type_names(context, &catalog)
+        } else if context.operation.eq_ignore_ascii_case("GetPropertyValue") {
+            wfs::canonical_get_property_value_type_names(context, &catalog)
         } else if context.operation.eq_ignore_ascii_case("GetFeatureWithLock") {
             wfs::canonical_get_feature_with_lock_type_names(context, &catalog)
         } else if context.operation.eq_ignore_ascii_case("LockFeature") {
@@ -4020,6 +4022,35 @@ impl OwsHandler for WfsOwsHandler {
         {
             wfs::describe_stored_queries(context, self.max_output_bytes)
                 .map(|body| ("application/xml", body))
+        } else if context.operation.eq_ignore_ascii_case("GetPropertyValue") {
+            let mut plan = wfs::plan_get_property_value(context, max_features)
+                .map_err(|error| wfs_exception(&error))?;
+            wfs::bind_get_feature_namespace_with_context(&mut plan.feature, &catalog, context)
+                .map_err(|error| wfs_exception(&error))?;
+            let store = self
+                .store
+                .as_ref()
+                .ok_or_else(|| wfs_exception(&wfs::WfsError::InvalidQuery))?;
+            let query_context =
+                datastore_api::QueryContext::new(context.request_id.clone(), max_features)
+                    .with_max_scan_features(self.max_scan_features);
+            let response = wfs::execute_get_property_value_stream(
+                store.as_ref(),
+                &query_context,
+                &plan,
+                self.max_output_bytes,
+            )
+            .await
+            .map_err(|error| wfs_exception(&error))?;
+            return Ok(OwsServiceResponse {
+                status: StatusCode::OK,
+                content_type: response.content_type,
+                body: Vec::new(),
+                stream: Some(Box::pin(response.body.map_err(|_| {
+                    std::io::Error::other("WFS response stream terminated")
+                }))),
+                cancellation: Some(query_context.cancellation.clone()),
+            });
         } else if context.operation.eq_ignore_ascii_case("GetFeature") {
             validate_get_feature_selection(context)?;
             if wfs::is_get_feature_join(context) {
@@ -20454,6 +20485,7 @@ mod tests {
         fn capabilities(&self) -> datastore_api::Capabilities {
             datastore_api::Capabilities::new([
                 datastore_api::Capability::Streaming,
+                datastore_api::Capability::Projection,
                 datastore_api::Capability::Bbox,
                 datastore_api::Capability::Filter,
                 datastore_api::Capability::Paging,
@@ -20483,7 +20515,7 @@ mod tests {
         async fn query(
             &self,
             context: &datastore_api::QueryContext,
-            _query: datastore_api::Query,
+            query: datastore_api::Query,
         ) -> Result<datastore_api::FeatureStream, datastore_api::StoreError> {
             if let Some(observed) = &self.observed_max_scan {
                 observed.store(context.max_scan_features, Ordering::SeqCst);
@@ -20491,7 +20523,13 @@ mod tests {
             if let Some(error) = &self.query_error {
                 return Err(error.clone());
             }
-            Ok(Box::pin(stream::iter([Ok(self.feature.clone())])))
+            let mut feature = self.feature.clone();
+            if let Some(properties) = query.properties {
+                feature
+                    .values
+                    .retain(|name, _| properties.iter().any(|property| property == name));
+            }
+            Ok(Box::pin(stream::iter([Ok(feature)])))
         }
 
         async fn begin(
@@ -21113,6 +21151,103 @@ mod tests {
         assert!(xml.contains("<ogc:Simple_Comparisons/>"));
         assert!(xml.contains("<ogc:Function_Name nArgs=\"1\">strLength</ogc:Function_Name>"));
         assert!(!xml.contains("<ogc:Id_Capabilities>"));
+    }
+
+    #[tokio::test]
+    async fn wfs_adapter_streams_get_property_value_over_get_and_xml_post() {
+        let schema = datastore_api::FeatureType {
+            name: "demo:roads".to_owned(),
+            attributes: vec![datastore_api::AttributeDescriptor {
+                name: "name".to_owned(),
+                data_type: datastore_api::DataType::String,
+                nullable: false,
+                write_mode: datastore_api::AttributeWriteMode::Required,
+            }],
+            geometry_attribute: None,
+            crs: None,
+        };
+        let catalog = wfs::WfsCatalog {
+            title: "WFS".to_owned(),
+            abstract_text: String::new(),
+            keywords: Vec::new(),
+            provider: None,
+            namespace_imports: Vec::new(),
+            feature_types: vec![wfs::PublishedFeatureType {
+                name: "demo:roads".to_owned(),
+                title: "Roads".to_owned(),
+                abstract_text: None,
+                keywords: Vec::new(),
+                wgs84_bounds: None,
+                namespace_uri: "urn:demo".to_owned(),
+                schema: schema.clone(),
+                schema_type_hints: datastore_api::SchemaTypeHints::new(),
+            }],
+        };
+        let store = HttpMapStore {
+            schema,
+            feature: datastore_api::Feature {
+                id: "1".to_owned(),
+                values: BTreeMap::from([(
+                    "name".to_owned(),
+                    datastore_api::Value::String("A&B".to_owned()),
+                )]),
+            },
+            observed_max_scan: None,
+            schema_error: None,
+            query_error: None,
+        };
+        let state = AppState::new(RequestLimits {
+            max_body_bytes: 4096,
+            max_output_bytes: 64 * 1024,
+            timeout: Duration::from_secs(1),
+            max_concurrency: 2,
+        })
+        .with_security(
+            Arc::new(TestAuthenticator),
+            Arc::new(Policy::new(vec![security::Grant {
+                role: "reader".to_owned(),
+                action: Action::Read,
+                resource: SecuredResource {
+                    service: "WFS".to_owned(),
+                    workspace: None,
+                    layer: None,
+                },
+            }])),
+        )
+        .with_ows_handler(Arc::new(WfsOwsHandler::new(
+            catalog,
+            "https://example.invalid/wfs".to_owned(),
+            Some(Arc::new(store)),
+            10,
+            64 * 1024,
+        )));
+        let app = router(state);
+        let requests = [
+            Request::get("/wfs?SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&TYPENAMES=demo%3Aroads&VALUEREFERENCE=name")
+                .body(Body::empty())
+                .unwrap(),
+            Request::post("/wfs")
+                .header("content-type", "application/xml")
+                .body(Body::from(r#"<wfs:GetPropertyValue xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0" valueReference="name"><wfs:Query typeNames="demo:roads"/></wfs:GetPropertyValue>"#))
+                .unwrap(),
+        ];
+        for request in requests {
+            let response = app.clone().oneshot(request).await.unwrap();
+            assert_eq!(response.status(), StatusCode::OK);
+            assert_eq!(
+                response.headers().get("content-type").unwrap(),
+                "application/gml+xml"
+            );
+            let xml = String::from_utf8(
+                to_bytes(response.into_body(), 64 * 1024)
+                    .await
+                    .unwrap()
+                    .to_vec(),
+            )
+            .unwrap();
+            assert!(xml.contains("numberMatched=\"1\" numberReturned=\"1\""));
+            assert!(xml.contains("<wfs:member>A&amp;B</wfs:member>"));
+        }
     }
 
     #[tokio::test]

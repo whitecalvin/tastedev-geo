@@ -8,6 +8,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
+use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
 use datastore_api::{
     BoundedFeatureStream, Capability, Comparison, DataType, Feature, FeatureType, JoinPredicate,
     JoinProperty, JoinQuery, JoinSortBy, JoinSource, JoinStream, JoinedFeature, Literal, Query,
@@ -135,6 +136,13 @@ pub struct GetFeaturePlan {
     pub feature_namespace_uri: Option<String>,
     /// WFS 2.0 hits continuation link bound to the externally visible service endpoint.
     pub hits_next_url: Option<String>,
+}
+
+/// A bounded WFS 2.0 property-value query lowered to the shared feature read path.
+#[derive(Clone, Debug, PartialEq)]
+pub struct GetPropertyValuePlan {
+    pub feature: GetFeaturePlan,
+    pub value_reference: String,
 }
 
 /// A bounded ordered set of WFS KVP queries with request-wide paging semantics.
@@ -3126,6 +3134,7 @@ pub fn request_context_from_xml(
                     if !matches!(
                         name.as_str(),
                         "GetFeature"
+                            | "GetPropertyValue"
                             | "DescribeFeatureType"
                             | "GetCapabilities"
                             | "ListStoredQueries"
@@ -3383,7 +3392,10 @@ pub fn request_context_from_xml(
                                 .into_owned(),
                         ));
                     }
-                } else if depth == 1 && name == "Query" && root.as_deref() == Some("GetFeature") {
+                } else if depth == 1
+                    && name == "Query"
+                    && matches!(root.as_deref(), Some("GetFeature" | "GetPropertyValue"))
+                {
                     query_count += 1;
                     if query_count > 32 || get_feature_stored_query_id.is_some() {
                         return Err(WfsError::InvalidParameter("TYPENAMES"));
@@ -3446,7 +3458,7 @@ pub fn request_context_from_xml(
         return Err(WfsError::InvalidQuery);
     }
     let operation = root.ok_or(WfsError::InvalidQuery)?;
-    if operation == "GetFeature" {
+    if matches!(operation.as_str(), "GetFeature" | "GetPropertyValue") {
         let ad_hoc = query_count > 0
             && completed_queries.len() == query_count
             && get_feature_stored_query_id.is_none()
@@ -3456,6 +3468,14 @@ pub fn request_context_from_xml(
             && get_feature_stored_query_id.is_some()
             && get_feature_stored_parameter_id.is_some();
         if !ad_hoc && !stored {
+            return Err(WfsError::InvalidParameter("TYPENAMES"));
+        }
+        if operation == "GetPropertyValue"
+            && (query_count != 1
+                || completed_queries
+                    .first()
+                    .is_some_and(|query| !query.properties.is_empty()))
+        {
             return Err(WfsError::InvalidParameter("TYPENAMES"));
         }
     }
@@ -3473,7 +3493,10 @@ pub fn request_context_from_xml(
             "maxFeatures" => "MAXFEATURES",
             "startIndex" => "STARTINDEX",
             "formatOptions" if operation == "GetFeature" => "FORMAT_OPTIONS",
-            "resolve" if operation == "GetFeature" => "RESOLVE",
+            "valueReference" if operation == "GetPropertyValue" => "VALUEREFERENCE",
+            "resolve" if matches!(operation.as_str(), "GetFeature" | "GetPropertyValue") => {
+                "RESOLVE"
+            }
             "resolveDepth" if operation == "GetFeature" => "RESOLVEDEPTH",
             "resolveTimeout" if operation == "GetFeature" => "RESOLVETIMEOUT",
             _ => return Err(WfsError::InvalidQuery),
@@ -4128,6 +4151,28 @@ pub fn plan_get_feature(
     plan_feature_request(context, max_count, "GetFeature")
 }
 
+/// Parses a bounded WFS 2.0 `GetPropertyValue` request over one direct property.
+///
+/// # Errors
+/// Returns a stable error for unsupported versions, missing or nested value references,
+/// invalid query parameters, or requests exceeding the shared feature bound.
+pub fn plan_get_property_value(
+    context: &RequestContext,
+    max_count: u64,
+) -> Result<GetPropertyValuePlan, WfsError> {
+    let feature = plan_feature_request(context, max_count, "GetPropertyValue")?;
+    let value_reference = feature
+        .properties
+        .as_ref()
+        .and_then(|properties| properties.first())
+        .cloned()
+        .ok_or(WfsError::InvalidParameter("VALUEREFERENCE"))?;
+    Ok(GetPropertyValuePlan {
+        feature,
+        value_reference,
+    })
+}
+
 /// Returns whether a WFS 2.0 KVP request contains one multi-type join query.
 #[must_use]
 pub fn is_get_feature_join(context: &RequestContext) -> bool {
@@ -4215,6 +4260,38 @@ pub fn canonical_get_feature_type_names(
                 .map_err(|_| WfsError::InvalidParameter("TYPENAMES"))
         })
         .collect()
+}
+
+/// Resolves the single WFS 2.0 `GetPropertyValue` type selection before authorization.
+///
+/// # Errors
+/// Rejects unsupported versions and unknown, ambiguous, grouped, or spoofed type identities.
+pub fn canonical_get_property_value_type_names(
+    context: &RequestContext,
+    catalog: &WfsCatalog,
+) -> Result<Vec<String>, WfsError> {
+    require_operation(context, "GetPropertyValue")?;
+    catalog.validate()?;
+    if negotiate_version(context)? != V200 {
+        return Err(WfsError::UnsupportedVersion);
+    }
+    let values = if context.parameters.values("TYPENAMES").is_empty() {
+        context.parameters.values("TYPENAME")
+    } else {
+        context.parameters.values("TYPENAMES")
+    };
+    let [type_name] = values else {
+        return Err(WfsError::InvalidParameter("TYPENAMES"));
+    };
+    if type_name.contains(char::is_whitespace)
+        || type_name.contains([',', '(', ')'])
+        || is_get_feature_join(context)
+    {
+        return Err(WfsError::InvalidParameter("TYPENAMES"));
+    }
+    resolve_context_published_type(context, catalog, type_name)
+        .map(|published| vec![published.name.clone()])
+        .map_err(|_| WfsError::InvalidParameter("TYPENAMES"))
 }
 
 /// Resolves the bounded `GetFeatureWithLock` selection to canonical public catalog identities.
@@ -5232,10 +5309,11 @@ fn plan_feature_request(
     require_operation(context, operation)?;
     validate_resolve_profile(context)?;
     let version = negotiate_version(context)?;
+    if operation == "GetPropertyValue" && version != V200 {
+        return Err(WfsError::UnsupportedVersion);
+    }
     let type_name = plan_feature_type_name(context, version)?;
-    let properties = scalar(context, "PROPERTYNAME")?
-        .map(|value| parse_name_list(value, "PROPERTYNAME"))
-        .transpose()?;
+    let properties = request_properties(context, operation)?;
     let filter = parse_request_filter(context)?;
     let bbox = scalar(context, "BBOX")?
         .map(|value| parse_bbox(value, version))
@@ -5286,30 +5364,16 @@ fn plan_feature_request(
         .map(|value| value.min(max_count));
     let hits_only =
         scalar(context, "RESULTTYPE")?.is_some_and(|value| value.eq_ignore_ascii_case("hits"));
+    if operation == "GetPropertyValue" && scalar(context, "RESULTTYPE")?.is_some() {
+        return Err(WfsError::InvalidParameter("RESULTTYPE"));
+    }
     if scalar(context, "RESULTTYPE")?.is_some_and(|value| {
         !value.eq_ignore_ascii_case("hits") && !value.eq_ignore_ascii_case("results")
     }) {
         return Err(WfsError::InvalidParameter("RESULTTYPE"));
     }
     let get_feature_by_id = parse_get_feature_by_id(context, version)?.is_some();
-    let output_format = match scalar(context, "OUTPUTFORMAT")?
-        .unwrap_or(if version == V200 {
-            "application/gml+xml"
-        } else {
-            "text/xml"
-        })
-        .to_ascii_lowercase()
-        .as_str()
-    {
-        "application/json" | "json" => FeatureOutputFormat::GeoJson,
-        "text/csv" | "csv" => FeatureOutputFormat::Csv,
-        "application/gml+xml"
-        | "application/gml+xml; version=3.2"
-        | "text/xml"
-        | "gml2"
-        | "gml3" => FeatureOutputFormat::Gml,
-        _ => return Err(WfsError::InvalidParameter("OUTPUTFORMAT")),
-    };
+    let output_format = request_output_format(context, version, operation)?;
     let csv_separator = parse_csv_separator(context, output_format)?;
     Ok(GetFeaturePlan {
         version,
@@ -5328,6 +5392,61 @@ fn plan_feature_request(
         feature_namespace_uri: None,
         hits_next_url: None,
     })
+}
+
+fn request_properties(
+    context: &RequestContext,
+    operation: &str,
+) -> Result<Option<Vec<String>>, WfsError> {
+    if operation != "GetPropertyValue" {
+        return scalar(context, "PROPERTYNAME")?
+            .map(|value| parse_name_list(value, "PROPERTYNAME"))
+            .transpose();
+    }
+    if scalar(context, "PROPERTYNAME")?.is_some() {
+        return Err(WfsError::InvalidParameter("PROPERTYNAME"));
+    }
+    let value =
+        scalar(context, "VALUEREFERENCE")?.ok_or(WfsError::InvalidParameter("VALUEREFERENCE"))?;
+    let values = parse_name_list(value, "VALUEREFERENCE")?;
+    let [value] = values.as_slice() else {
+        return Err(WfsError::InvalidParameter("VALUEREFERENCE"));
+    };
+    if value.contains('/') {
+        return Err(WfsError::InvalidParameter("VALUEREFERENCE"));
+    }
+    Ok(Some(vec![value.clone()]))
+}
+
+fn request_output_format(
+    context: &RequestContext,
+    version: Version,
+    operation: &str,
+) -> Result<FeatureOutputFormat, WfsError> {
+    let requested = scalar(context, "OUTPUTFORMAT")?.unwrap_or(if version == V200 {
+        "application/gml+xml"
+    } else {
+        "text/xml"
+    });
+    let requested = requested.to_ascii_lowercase();
+    if operation == "GetPropertyValue"
+        && !matches!(
+            requested.as_str(),
+            "application/gml+xml" | "application/gml+xml; version=3.2"
+        )
+    {
+        return Err(WfsError::InvalidParameter("OUTPUTFORMAT"));
+    }
+    match requested.as_str() {
+        "application/json" | "json" => Ok(FeatureOutputFormat::GeoJson),
+        "text/csv" | "csv" => Ok(FeatureOutputFormat::Csv),
+        "application/gml+xml"
+        | "application/gml+xml; version=3.2"
+        | "text/xml"
+        | "gml2"
+        | "gml3" => Ok(FeatureOutputFormat::Gml),
+        _ => Err(WfsError::InvalidParameter("OUTPUTFORMAT")),
+    }
 }
 
 fn parse_csv_separator(
@@ -6449,6 +6568,153 @@ pub async fn execute_get_feature_stream<S: VectorStore + ?Sized>(
         content_type,
         body: Box::pin(body),
     })
+}
+
+/// Streams a WFS 2.0 `ValueCollection` over the shared bounded feature query path.
+///
+/// The implementation supports one direct property reference and GML 3.2 output. A preflight
+/// count makes the collection cardinalities exact without retaining feature rows.
+///
+/// # Errors
+/// Returns before response commitment for invalid schemas, properties, capabilities, or limits.
+/// Errors after streaming begins terminate the body fail-closed.
+pub async fn execute_get_property_value_stream<S: VectorStore + ?Sized>(
+    store: &S,
+    context: &QueryContext,
+    plan: &GetPropertyValuePlan,
+    max_output_bytes: usize,
+) -> Result<StreamingFeatureResponse, WfsError> {
+    if plan.feature.version != V200
+        || plan.feature.hits_only
+        || plan.feature.output_format != FeatureOutputFormat::Gml
+    {
+        return Err(WfsError::InvalidParameter("OUTPUTFORMAT"));
+    }
+    let matched = count_get_feature_matches(store, context, &plan.feature).await?;
+    let (source_schema, validation_schema, source) =
+        prepare_get_feature(store, context, &plan.feature).await?;
+    let state = PropertyValueStreamingState {
+        source,
+        source_crs: source_schema.crs,
+        validation_schema,
+        plan: plan.clone(),
+        stage: StreamingStage::Prefix,
+        returned: 0,
+        matched,
+        timestamp: chrono::Utc::now().to_rfc3339(),
+        emitted_bytes: 0,
+        limit: max_output_bytes,
+    };
+    let body = stream::try_unfold(state, |mut state| async move {
+        loop {
+            let chunk = match state.stage {
+                StreamingStage::Prefix => {
+                    state.stage = StreamingStage::Features;
+                    property_value_prefix(&state.plan.feature, state.matched, &state.timestamp)
+                        .into_bytes()
+                }
+                StreamingStage::Features => {
+                    if let Some(mut feature) = state
+                        .source
+                        .try_next()
+                        .await
+                        .map_err(|error| store_error(&error))?
+                    {
+                        validate_public_feature(
+                            &mut feature,
+                            &state.plan.feature,
+                            &state.validation_schema,
+                            state.source_crs,
+                        )?;
+                        state.returned =
+                            state.returned.checked_add(1).ok_or(WfsError::OutputLimit)?;
+                        encode_property_value_member(
+                            &state.plan,
+                            &state.validation_schema,
+                            &feature,
+                        )?
+                        .into_bytes()
+                    } else {
+                        state.stage = StreamingStage::Suffix;
+                        continue;
+                    }
+                }
+                StreamingStage::Suffix => {
+                    state.stage = StreamingStage::Done;
+                    b"</wfs:ValueCollection>".to_vec()
+                }
+                StreamingStage::Done => return Ok(None),
+            };
+            state.emitted_bytes = state
+                .emitted_bytes
+                .checked_add(chunk.len())
+                .filter(|length| *length <= state.limit)
+                .ok_or(WfsError::OutputLimit)?;
+            return Ok(Some((chunk, state)));
+        }
+    });
+    Ok(StreamingFeatureResponse {
+        content_type: "application/gml+xml",
+        body: Box::pin(body),
+    })
+}
+
+struct PropertyValueStreamingState {
+    source: BoundedFeatureStream,
+    source_crs: Option<crs::CrsId>,
+    validation_schema: FeatureType,
+    plan: GetPropertyValuePlan,
+    stage: StreamingStage,
+    returned: usize,
+    matched: usize,
+    timestamp: String,
+    emitted_bytes: usize,
+    limit: usize,
+}
+
+fn property_value_prefix(plan: &GetFeaturePlan, matched: usize, timestamp: &str) -> String {
+    let available = u64::try_from(matched)
+        .unwrap_or(u64::MAX)
+        .saturating_sub(plan.offset);
+    let returned = plan.limit.map_or(available, |limit| limit.min(available));
+    let mut xml = format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><wfs:ValueCollection xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" numberMatched=\"{matched}\" numberReturned=\"{returned}\" timeStamp=\""
+    );
+    escape_xml(&mut xml, timestamp);
+    xml.push_str("\" xsi:schemaLocation=\"http://www.opengis.net/wfs/2.0 https://schemas.opengis.net/wfs/2.0/wfs.xsd\">");
+    xml
+}
+
+fn encode_property_value_member(
+    plan: &GetPropertyValuePlan,
+    schema: &FeatureType,
+    feature: &Feature,
+) -> Result<String, WfsError> {
+    let value = feature
+        .values
+        .get(&plan.value_reference)
+        .ok_or(WfsError::InvalidQuery)?;
+    if matches!(value, Value::Null) {
+        return Ok(String::from("<wfs:member xsi:nil=\"true\"/>"));
+    }
+    let mut xml = String::from("<wfs:member>");
+    match value {
+        Value::Null => unreachable!("null property values return above"),
+        Value::Boolean(value) => xml.push_str(if *value { "true" } else { "false" }),
+        Value::Int32(value) => write!(xml, "{value}").expect("writing to String cannot fail"),
+        Value::Int64(value) => write!(xml, "{value}").expect("writing to String cannot fail"),
+        Value::Float64(value) => write!(xml, "{value}").expect("writing to String cannot fail"),
+        Value::String(value) | Value::Date(value) | Value::DateTime(value) => {
+            escape_xml(&mut xml, value);
+        }
+        Value::Binary(value) => xml.push_str(&BASE64.encode(value)),
+        Value::Geometry(geometry) => {
+            let geometry_id = format!("{}.{}", feature.id, plan.value_reference);
+            gml_geometry(&mut xml, geometry, schema.crs, Some(&geometry_id), V200)?;
+        }
+    }
+    xml.push_str("</wfs:member>");
+    Ok(xml)
 }
 
 /// Starts an ordered bounded stream for a nested KVP query set with request-wide paging.
@@ -7781,6 +8047,7 @@ fn write_wfs_operations(
     xml.push_str("<ows:OperationsMetadata>");
     let mut operations = vec!["GetCapabilities", "DescribeFeatureType", "GetFeature"];
     if version == V200 {
+        operations.push("GetPropertyValue");
         operations.push("ListStoredQueries");
         operations.push("DescribeStoredQueries");
     }
@@ -7886,6 +8153,7 @@ fn write_wfs_operation_parameters(xml: &mut String, operation: &str) {
         "ListStoredQueries" => {}
         "DescribeStoredQueries" => xml.push_str("<ows:Parameter name=\"storedQueryId\"><ows:AnyValue/></ows:Parameter>"),
         "GetFeature" => xml.push_str("<ows:Parameter name=\"resultType\"><ows:AllowedValues><ows:Value>results</ows:Value><ows:Value>hits</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"outputFormat\"><ows:AllowedValues><ows:Value>application/gml+xml</ows:Value><ows:Value>application/gml+xml; version=3.2</ows:Value><ows:Value>application/json</ows:Value><ows:Value>csv</ows:Value><ows:Value>gml2</ows:Value><ows:Value>gml3</ows:Value><ows:Value>json</ows:Value><ows:Value>text/csv</ows:Value><ows:Value>text/xml</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"resolve\"><ows:AllowedValues><ows:Value>none</ows:Value></ows:AllowedValues></ows:Parameter><ows:Constraint name=\"PagingIsTransactionSafe\"><ows:NoValues/><ows:DefaultValue>FALSE</ows:DefaultValue></ows:Constraint>"),
+        "GetPropertyValue" => xml.push_str("<ows:Parameter name=\"resolve\"><ows:AllowedValues><ows:Value>none</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"outputFormat\"><ows:AllowedValues><ows:Value>application/gml+xml; version=3.2</ows:Value></ows:AllowedValues></ows:Parameter>"),
         "Transaction" => xml.push_str("<ows:Parameter name=\"inputFormat\"><ows:AllowedValues><ows:Value>application/gml+xml; version=3.2</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"releaseAction\"><ows:AllowedValues><ows:Value>ALL</ows:Value><ows:Value>SOME</ows:Value></ows:AllowedValues></ows:Parameter>"),
         "GetFeatureWithLock" => xml.push_str("<ows:Parameter name=\"outputFormat\"><ows:AllowedValues><ows:Value>application/gml+xml; version=3.2</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"lockAction\"><ows:AllowedValues><ows:Value>ALL</ows:Value><ows:Value>SOME</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"resolve\"><ows:AllowedValues><ows:Value>none</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"count\"><ows:AnyValue/></ows:Parameter><ows:Parameter name=\"startIndex\"><ows:AnyValue/></ows:Parameter>"),
         "LockFeature" => xml.push_str("<ows:Parameter name=\"lockAction\"><ows:AllowedValues><ows:Value>ALL</ows:Value><ows:Value>SOME</ows:Value></ows:AllowedValues></ows:Parameter>"),
@@ -8848,6 +9116,7 @@ mod tests {
         assert!(xml.contains("<ows:ServiceProvider><ows:ProviderName>OSGeo &amp; contributors"));
         assert!(xml.contains("<ows:IndividualName>Map &lt;operator&gt;</ows:IndividualName>"));
         assert!(xml.contains("<ows:Parameter name=\"AcceptVersions\">"));
+        assert!(xml.contains("<ows:Operation name=\"GetPropertyValue\">"));
         assert!(xml.contains("<ows:Constraint name=\"ImplementsBasicWFS\">"));
         assert!(xml.contains("<fes:Constraint name=\"ImplementsSorting\">"));
         assert!(xml.contains("Filter_Capabilities"));
@@ -8940,6 +9209,7 @@ mod tests {
             "<ows:Operation name=\"GetCapabilities\">",
             "<ows:Operation name=\"DescribeFeatureType\">",
             "<ows:Operation name=\"GetFeature\">",
+            "<ows:Operation name=\"GetPropertyValue\">",
             "<fes:Filter_Capabilities>",
         ] {
             assert!(reference.contains(marker), "reference lacks {marker}");
@@ -10124,6 +10394,36 @@ mod tests {
         assert_eq!(plan.offset, 2);
         assert_eq!(plan.limit, Some(5));
         assert_eq!(plan.output_format, FeatureOutputFormat::GeoJson);
+    }
+
+    #[test]
+    fn plans_bounded_get_property_value_kvp_and_xml_profiles() {
+        let query = b"SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&TYPENAMES=demo%3Aroads&VALUEREFERENCE=name&COUNT=2&STARTINDEX=1&RESOLVE=none&OUTPUTFORMAT=application%2Fgml%2Bxml%3B%20version%3D3.2";
+        let plan = plan_get_property_value(&context(query), 10).unwrap();
+        assert_eq!(plan.value_reference, "name");
+        assert_eq!(plan.feature.properties, Some(vec!["name".to_owned()]));
+        assert_eq!(plan.feature.offset, 1);
+        assert_eq!(plan.feature.limit, Some(2));
+        assert_eq!(
+            canonical_get_property_value_type_names(&context(query), &catalog()).unwrap(),
+            vec!["demo:roads"]
+        );
+
+        let xml = br#"<wfs:GetPropertyValue xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0" valueReference="name" count="2"><wfs:Query typeNames="demo:roads"/></wfs:GetPropertyValue>"#;
+        let xml_context = request_context_from_xml("property-xml".into(), xml, 4096).unwrap();
+        let xml_plan = plan_get_property_value(&xml_context, 10).unwrap();
+        assert_eq!(xml_plan.value_reference, "name");
+        assert_eq!(xml_plan.feature.limit, Some(2));
+
+        for invalid in [
+            "SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=1.1.0&TYPENAMES=demo%3Aroads&VALUEREFERENCE=name",
+            "SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&TYPENAMES=demo%3Aroads",
+            "SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&TYPENAMES=demo%3Aroads&VALUEREFERENCE=address%2Fcity",
+            "SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&TYPENAMES=demo%3Aroads&VALUEREFERENCE=name&PROPERTYNAME=name",
+            "SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&TYPENAMES=demo%3Aroads&VALUEREFERENCE=name&OUTPUTFORMAT=application%2Fjson",
+        ] {
+            assert!(plan_get_property_value(&context(invalid.as_bytes()), 10).is_err());
+        }
     }
 
     #[test]
@@ -12002,6 +12302,57 @@ mod tests {
                 assert!(text.ends_with("</wfs:FeatureCollection>"));
             }
         }
+    }
+
+    #[tokio::test]
+    async fn streams_property_values_with_exact_counts_escaping_and_nulls() {
+        let schema = catalog().feature_types[0].schema.clone();
+        let store = MockStore {
+            schema,
+            features: vec![
+                Feature {
+                    id: "1".to_owned(),
+                    values: BTreeMap::from([
+                        (
+                            "geom".to_owned(),
+                            Value::Geometry(Geometry::Point(Some(Coordinate::xy(127.0, 37.0)))),
+                        ),
+                        ("name".to_owned(), Value::String("A&B <road>".to_owned())),
+                    ]),
+                },
+                Feature {
+                    id: "2".to_owned(),
+                    values: BTreeMap::from([
+                        (
+                            "geom".to_owned(),
+                            Value::Geometry(Geometry::Point(Some(Coordinate::xy(128.0, 38.0)))),
+                        ),
+                        ("name".to_owned(), Value::Null),
+                    ]),
+                },
+            ],
+        };
+        let plan = plan_get_property_value(
+            &context(b"SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&TYPENAMES=roads&VALUEREFERENCE=name"),
+            10,
+        )
+        .unwrap();
+        let response = execute_get_property_value_stream(
+            &store,
+            &QueryContext::new("property-stream", 10),
+            &plan,
+            64 * 1024,
+        )
+        .await
+        .unwrap();
+        assert_eq!(response.content_type, "application/gml+xml");
+        let chunks = response.body.try_collect::<Vec<_>>().await.unwrap();
+        assert_eq!(chunks.len(), 4);
+        let xml = String::from_utf8(chunks.concat()).unwrap();
+        assert!(xml.contains("numberMatched=\"2\" numberReturned=\"2\""));
+        assert!(xml.contains("<wfs:member>A&amp;B &lt;road&gt;</wfs:member>"));
+        assert!(xml.contains("<wfs:member xsi:nil=\"true\"/>"));
+        assert!(xml.ends_with("</wfs:ValueCollection>"));
     }
 
     #[tokio::test]

@@ -6,6 +6,7 @@ edition.workspace = true
 publish.workspace = true
 [dependencies]
 async-trait.workspace = true
+base64.workspace = true
 chrono = { workspace = true, features = ["clock"] }
 crs = { path = "../crs", version = "0.1.0" }
 datastore-api = { path = "../datastore-api", version = "0.1.0" }
