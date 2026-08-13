@@ -12,10 +12,10 @@ The WFS 2.0 reference advertises and executes `GetPropertyValue`, while the cand
 
 - Implement WFS 2.0 `GetPropertyValue` for one ad-hoc query and one direct property reference. Nested path expressions and multiple properties are rejected rather than evaluated partially.
 - Accept KVP and bounded DTD/entity-free XML POST. Reuse the shared query planner for filter, bbox, output CRS, sort, start index, count, projection, capability negotiation, cancellation, and scan limits.
-- Publish and return only the executable GML 3.2 profile. Stream a `wfs:ValueCollection` with exact `numberMatched` and `numberReturned` after bounded count preflight.
-- Encode scalar values with XML escaping, null as `xsi:nil`, binary as base64, and geometry as the existing validated GML 3.2 representation.
+- Publish only the executable GML 3.2 profile. Return GeoServer-compatible `text/xml` and stream a `wfs:ValueCollection` after bounded count preflight; the reference result envelope does not publish collection count or timestamp attributes.
+- Wrap every scalar, null, binary, and geometry value in the requested property QName. Encode scalar values with XML escaping, null as `xsi:nil`, binary as base64, and geometry as the existing validated GML 3.2 representation.
 - Resolve the single public type before authorization and retain canonical catalog identity through execution.
-- Advertise GET and POST bindings, passive `resolve=none`, and `application/gml+xml; version=3.2`. Do not advertise remote resolve or unimplemented output aliases.
+- Advertise GET and POST bindings, passive `resolve=none`, and `application/gml+xml; version=3.2`. The advertised request value and GeoServer's default response media type are intentionally distinct. Do not advertise remote resolve or unimplemented output aliases.
 
 ## Evidence
 
@@ -23,7 +23,8 @@ The WFS 2.0 reference advertises and executes `GetPropertyValue`, while the cand
 - Server tests: 143 passed and 2 environment integrations ignored; a focused routed GET/XML POST test passed after correcting an initially empty test-name selection.
 - WFS/server all-target, all-feature Clippy with warnings denied and workspace formatting passed.
 - A fresh configured candidate capture completed all 15 fixtures. Reference and candidate both advertise `GetPropertyValue`; GET/POST binding order and two-parameter order are exact, and every candidate allowed value belongs to the reference inventory.
+- A dedicated configured-reference result differential passes 2/2 scalar and geometry requests for status, base media type, and semantic XML body. The broader 13-request WFS success differential also remains exact.
 
 ## Consequences
 
-The candidate now offers the core WFS 2.0 property-value read path without creating a second datastore execution model. Nested value references, stored-query property extraction, additional encodings, remote resolve, and reference-backed result differential remain pending.
+The candidate now offers the core WFS 2.0 property-value read path without creating a second datastore execution model. Nested value references, stored-query property extraction, additional encodings, and remote resolve remain pending.

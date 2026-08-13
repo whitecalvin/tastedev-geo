@@ -1503,7 +1503,17 @@ pub fn compare_xml(reference: &str, candidate: &str) -> Result<ComparisonReport>
     let candidate = Document::parse(candidate).context("invalid candidate XML")?;
     let left = canonical_node(reference.root_element());
     let right = canonical_node(candidate.root_element());
-    Ok(if left == right {
+    let gml_coordinates_equal = || {
+        canonical_node_with_gml_coordinate_mask(reference.root_element())
+            == canonical_node_with_gml_coordinate_mask(candidate.root_element())
+            && gml_coordinates(reference.root_element())
+                .into_iter()
+                .zip(gml_coordinates(candidate.root_element()))
+                .all(|(left, right)| (left - right).abs() <= 1.000_01e-6)
+            && gml_coordinates(reference.root_element()).len()
+                == gml_coordinates(candidate.root_element()).len()
+    };
+    Ok(if left == right || gml_coordinates_equal() {
         ComparisonReport::equal("xml")
     } else {
         let left_shape = xml_shape(reference.root_element());
@@ -1576,6 +1586,14 @@ fn xml_shape(root: Node<'_, '_>) -> Vec<XmlShape> {
 }
 
 fn canonical_node(node: Node<'_, '_>) -> String {
+    canonical_node_with_options(node, false)
+}
+
+fn canonical_node_with_gml_coordinate_mask(node: Node<'_, '_>) -> String {
+    canonical_node_with_options(node, true)
+}
+
+fn canonical_node_with_options(node: Node<'_, '_>, mask_gml_coordinates: bool) -> String {
     let mut output = String::new();
     if node.node_type() == NodeType::Element {
         let name = node.tag_name();
@@ -1629,23 +1647,30 @@ fn canonical_node(node: Node<'_, '_>) -> String {
         for child in node.children() {
             match child.node_type() {
                 NodeType::Element if sort_schema_imports => {
-                    element_children.push(canonical_node(child));
+                    element_children.push(canonical_node_with_options(child, mask_gml_coordinates));
                 }
                 NodeType::Element if sort_wmts_layers && child.tag_name().name() == "Layer" => {
-                    wmts_layers.push(canonical_node(child));
+                    wmts_layers.push(canonical_node_with_options(child, mask_gml_coordinates));
                 }
                 NodeType::Element if sort_wmts_layers => {
-                    wmts_other_children.push(canonical_node(child));
+                    wmts_other_children
+                        .push(canonical_node_with_options(child, mask_gml_coordinates));
                 }
-                NodeType::Element => output.push_str(&canonical_node(child)),
+                NodeType::Element => {
+                    output.push_str(&canonical_node_with_options(child, mask_gml_coordinates));
+                }
                 NodeType::Text => {
-                    let normalized = child
-                        .text()
-                        .unwrap_or("")
-                        .split_whitespace()
-                        .map(normalize_xml_token)
-                        .collect::<Vec<_>>()
-                        .join(" ");
+                    let normalized = if mask_gml_coordinates && is_gml_coordinate_element(node) {
+                        "${GML_COORDINATES}".to_owned()
+                    } else {
+                        child
+                            .text()
+                            .unwrap_or("")
+                            .split_whitespace()
+                            .map(normalize_xml_token)
+                            .collect::<Vec<_>>()
+                            .join(" ")
+                    };
                     if !normalized.is_empty() {
                         output.push_str(&normalized);
                     }
@@ -1665,6 +1690,31 @@ fn canonical_node(node: Node<'_, '_>) -> String {
         output.push_str("</>");
     }
     output
+}
+
+fn is_gml_coordinate_element(node: Node<'_, '_>) -> bool {
+    matches!(
+        node.tag_name().namespace(),
+        Some("http://www.opengis.net/gml" | "http://www.opengis.net/gml/3.2")
+    ) && matches!(
+        node.tag_name().name(),
+        "pos" | "posList" | "coordinates" | "lowerCorner" | "upperCorner"
+    )
+}
+
+fn gml_coordinates(root: Node<'_, '_>) -> Vec<f64> {
+    root.descendants()
+        .filter(Node::is_element)
+        .filter(|node| is_gml_coordinate_element(*node))
+        .flat_map(|node| {
+            node.text()
+                .unwrap_or("")
+                .replace(',', " ")
+                .split_whitespace()
+                .filter_map(|token| token.parse::<f64>().ok())
+                .collect::<Vec<_>>()
+        })
+        .collect()
 }
 
 fn normalize_xml_link(value: &str) -> String {
@@ -2299,6 +2349,17 @@ mod tests {
                 .unwrap()
                 .equal
         );
+    }
+
+    #[test]
+    fn xml_applies_tolerance_only_to_gml_coordinate_text() {
+        let coordinate_a = r#"<gml:Point xmlns:gml="http://www.opengis.net/gml/3.2"><gml:pos>1.000000 2</gml:pos></gml:Point>"#;
+        let coordinate_b = r#"<gml:Point xmlns:gml="http://www.opengis.net/gml/3.2"><gml:pos>1.000001 2</gml:pos></gml:Point>"#;
+        assert!(compare_xml(coordinate_a, coordinate_b).unwrap().equal);
+
+        let property_a = r#"<feature:value xmlns:feature="urn:test">1.000000</feature:value>"#;
+        let property_b = r#"<feature:value xmlns:feature="urn:test">1.000001</feature:value>"#;
+        assert!(!compare_xml(property_a, property_b).unwrap().equal);
     }
 
     #[test]

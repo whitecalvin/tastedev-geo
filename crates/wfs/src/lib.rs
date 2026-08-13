@@ -6590,7 +6590,7 @@ pub async fn execute_get_property_value_stream<S: VectorStore + ?Sized>(
     {
         return Err(WfsError::InvalidParameter("OUTPUTFORMAT"));
     }
-    let matched = count_get_feature_matches(store, context, &plan.feature).await?;
+    count_get_feature_matches(store, context, &plan.feature).await?;
     let (source_schema, validation_schema, source) =
         prepare_get_feature(store, context, &plan.feature).await?;
     let state = PropertyValueStreamingState {
@@ -6600,8 +6600,6 @@ pub async fn execute_get_property_value_stream<S: VectorStore + ?Sized>(
         plan: plan.clone(),
         stage: StreamingStage::Prefix,
         returned: 0,
-        matched,
-        timestamp: chrono::Utc::now().to_rfc3339(),
         emitted_bytes: 0,
         limit: max_output_bytes,
     };
@@ -6610,8 +6608,7 @@ pub async fn execute_get_property_value_stream<S: VectorStore + ?Sized>(
             let chunk = match state.stage {
                 StreamingStage::Prefix => {
                     state.stage = StreamingStage::Features;
-                    property_value_prefix(&state.plan.feature, state.matched, &state.timestamp)
-                        .into_bytes()
+                    property_value_prefix(&state.plan.feature).into_bytes()
                 }
                 StreamingStage::Features => {
                     if let Some(mut feature) = state
@@ -6654,7 +6651,7 @@ pub async fn execute_get_property_value_stream<S: VectorStore + ?Sized>(
         }
     });
     Ok(StreamingFeatureResponse {
-        content_type: "application/gml+xml",
+        content_type: "text/xml",
         body: Box::pin(body),
     })
 }
@@ -6666,21 +6663,22 @@ struct PropertyValueStreamingState {
     plan: GetPropertyValuePlan,
     stage: StreamingStage,
     returned: usize,
-    matched: usize,
-    timestamp: String,
     emitted_bytes: usize,
     limit: usize,
 }
 
-fn property_value_prefix(plan: &GetFeaturePlan, matched: usize, timestamp: &str) -> String {
-    let available = u64::try_from(matched)
-        .unwrap_or(u64::MAX)
-        .saturating_sub(plan.offset);
-    let returned = plan.limit.map_or(available, |limit| limit.min(available));
-    let mut xml = format!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><wfs:ValueCollection xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" numberMatched=\"{matched}\" numberReturned=\"{returned}\" timeStamp=\""
+fn property_value_prefix(plan: &GetFeaturePlan) -> String {
+    let prefix = feature_prefix(plan);
+    let namespace = plan
+        .feature_namespace_uri
+        .as_deref()
+        .unwrap_or("urn:geoserver-rs");
+    let mut xml = String::from(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><wfs:ValueCollection xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:",
     );
-    escape_xml(&mut xml, timestamp);
+    escape_xml(&mut xml, prefix);
+    xml.push_str("=\"");
+    escape_xml(&mut xml, namespace);
     xml.push_str("\" xsi:schemaLocation=\"http://www.opengis.net/wfs/2.0 https://schemas.opengis.net/wfs/2.0/wfs.xsd\">");
     xml
 }
@@ -6694,10 +6692,18 @@ fn encode_property_value_member(
         .values
         .get(&plan.value_reference)
         .ok_or(WfsError::InvalidQuery)?;
-    if matches!(value, Value::Null) {
-        return Ok(String::from("<wfs:member xsi:nil=\"true\"/>"));
-    }
     let mut xml = String::from("<wfs:member>");
+    let prefix = feature_prefix(&plan.feature);
+    xml.push('<');
+    xml.push_str(prefix);
+    xml.push(':');
+    xml.push_str(&plan.value_reference);
+    if matches!(value, Value::Null) {
+        xml.push_str(" xsi:nil=\"true\"/>");
+        xml.push_str("</wfs:member>");
+        return Ok(xml);
+    }
+    xml.push('>');
     match value {
         Value::Null => unreachable!("null property values return above"),
         Value::Boolean(value) => xml.push_str(if *value { "true" } else { "false" }),
@@ -6709,10 +6715,24 @@ fn encode_property_value_member(
         }
         Value::Binary(value) => xml.push_str(&BASE64.encode(value)),
         Value::Geometry(geometry) => {
-            let geometry_id = format!("{}.{}", feature.id, plan.value_reference);
-            gml_geometry(&mut xml, geometry, schema.crs, Some(&geometry_id), V200)?;
+            let geometry_start = xml.len();
+            gml_geometry(&mut xml, geometry, schema.crs, None, V200)?;
+            if let geometry::Geometry::MultiLineString(_) = geometry {
+                let dimension = geometry_dimension(geometry);
+                let encoded = xml[geometry_start..].replace(
+                    "<gml:LineString>",
+                    &format!("<gml:LineString srsDimension=\"{dimension}\">"),
+                );
+                xml.truncate(geometry_start);
+                xml.push_str(&encoded);
+            }
         }
     }
+    xml.push_str("</");
+    xml.push_str(prefix);
+    xml.push(':');
+    xml.push_str(&plan.value_reference);
+    xml.push('>');
     xml.push_str("</wfs:member>");
     Ok(xml)
 }
@@ -7986,9 +8006,12 @@ fn gml2_positions(output: &mut String, points: &[geometry::Coordinate]) {
 }
 
 fn gml2_position(output: &mut String, point: &geometry::Coordinate) {
-    let _ = write!(output, "{},{}", point.x, point.y);
+    output.push_str(&gml_ordinate(point.x));
+    output.push(',');
+    output.push_str(&gml_ordinate(point.y));
     if let Some(z) = point.z {
-        let _ = write!(output, ",{z}");
+        output.push(',');
+        output.push_str(&gml_ordinate(z));
     }
 }
 
@@ -8002,9 +8025,29 @@ fn positions(output: &mut String, points: &[geometry::Coordinate]) {
 }
 
 fn position(output: &mut String, point: &geometry::Coordinate) {
-    let _ = write!(output, "{} {}", point.x, point.y);
+    output.push_str(&gml_ordinate(point.x));
+    output.push(' ');
+    output.push_str(&gml_ordinate(point.y));
     if let Some(z) = point.z {
-        let _ = write!(output, " {z}");
+        output.push(' ');
+        output.push_str(&gml_ordinate(z));
+    }
+}
+
+fn gml_ordinate(value: f64) -> String {
+    let mut encoded = format!("{value:.6}");
+    if encoded.contains('.') {
+        while encoded.ends_with('0') {
+            encoded.pop();
+        }
+        if encoded.ends_with('.') {
+            encoded.pop();
+        }
+    }
+    if encoded == "-0" {
+        String::from("0")
+    } else {
+        encoded
     }
 }
 
@@ -12345,13 +12388,15 @@ mod tests {
         )
         .await
         .unwrap();
-        assert_eq!(response.content_type, "application/gml+xml");
+        assert_eq!(response.content_type, "text/xml");
         let chunks = response.body.try_collect::<Vec<_>>().await.unwrap();
         assert_eq!(chunks.len(), 4);
         let xml = String::from_utf8(chunks.concat()).unwrap();
-        assert!(xml.contains("numberMatched=\"2\" numberReturned=\"2\""));
-        assert!(xml.contains("<wfs:member>A&amp;B &lt;road&gt;</wfs:member>"));
-        assert!(xml.contains("<wfs:member xsi:nil=\"true\"/>"));
+        assert!(!xml.contains("numberMatched="));
+        assert!(xml.contains(
+            "<wfs:member><feature:name>A&amp;B &lt;road&gt;</feature:name></wfs:member>"
+        ));
+        assert!(xml.contains("<wfs:member><feature:name xsi:nil=\"true\"/></wfs:member>"));
         assert!(xml.ends_with("</wfs:ValueCollection>"));
     }
 

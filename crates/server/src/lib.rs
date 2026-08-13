@@ -21234,10 +21234,7 @@ mod tests {
         for request in requests {
             let response = app.clone().oneshot(request).await.unwrap();
             assert_eq!(response.status(), StatusCode::OK);
-            assert_eq!(
-                response.headers().get("content-type").unwrap(),
-                "application/gml+xml"
-            );
+            assert_eq!(response.headers().get("content-type").unwrap(), "text/xml");
             let xml = String::from_utf8(
                 to_bytes(response.into_body(), 64 * 1024)
                     .await
@@ -21245,8 +21242,8 @@ mod tests {
                     .to_vec(),
             )
             .unwrap();
-            assert!(xml.contains("numberMatched=\"1\" numberReturned=\"1\""));
-            assert!(xml.contains("<wfs:member>A&amp;B</wfs:member>"));
+            assert!(!xml.contains("numberMatched="));
+            assert!(xml.contains("<wfs:member><demo:name>A&amp;B</demo:name></wfs:member>"));
         }
     }
 
