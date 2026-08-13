@@ -4592,11 +4592,19 @@ impl OwsHandler for WmsOwsHandler {
         } else if context.operation.eq_ignore_ascii_case("GetLegendGraphic") {
             let plan = wms::plan_legend(context, &self.catalog, self.legend_limits)
                 .map_err(|error| error.to_ogc_exception())?;
-            let source = self.catalog.styles.get(&plan.style).ok_or_else(|| {
-                wms::WmsError::StyleNotDefined(plan.style.clone()).to_ogc_exception()
-            })?;
-            let parsed = style::parse_sld(source.source.as_bytes(), style::ParseLimits::default())
-                .map_err(|_| wms::WmsError::RenderFailure.to_ogc_exception())?;
+            let mut parsed = style::Style {
+                name: Some(plan.style.clone()),
+                rules: Vec::new(),
+            };
+            for source_style in &plan.source_styles {
+                let source = self.catalog.styles.get(source_style).ok_or_else(|| {
+                    wms::WmsError::StyleNotDefined(source_style.clone()).to_ogc_exception()
+                })?;
+                let source =
+                    style::parse_sld(source.source.as_bytes(), style::ParseLimits::default())
+                        .map_err(|_| wms::WmsError::RenderFailure.to_ogc_exception())?;
+                parsed.rules.extend(source.rules);
+            }
             let response = wms::execute_legend(&plan, &parsed, self.legend_limits)
                 .map_err(|error| error.to_ogc_exception())?;
             (response.content_type, response.body)
@@ -26161,6 +26169,17 @@ mod tests {
                 queryable: true,
             },
         );
+        catalog.layer_groups.insert(
+            "maps".into(),
+            catalog::LayerGroup {
+                name: "maps".into(),
+                title: None,
+                abstract_text: None,
+                mode: catalog::LayerGroupMode::Single,
+                layers: vec!["roads".into(), "coverage".into()],
+                styles: vec![Some("default".into()), Some("default".into())],
+            },
+        );
         let schema = datastore_api::FeatureType {
             name: "roads-resource".into(),
             attributes: vec![datastore_api::AttributeDescriptor {
@@ -26272,6 +26291,20 @@ mod tests {
         let body = to_bytes(response.into_body(), 64 * 1024).await.unwrap();
         assert_eq!(&body[..8], b"\x89PNG\r\n\x1a\n");
         assert_eq!(observed_max_scan.load(Ordering::SeqCst), 19);
+
+        let response = app
+            .clone()
+            .oneshot(
+                Request::get("/wms?REQUEST=GetLegendGraphic&VERSION=1.1.1&LAYER=maps&STYLE=default-style-maps&FORMAT=image%2Fpng&WIDTH=20&HEIGHT=20")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(response.headers().get("content-type").unwrap(), "image/png");
+        let body = to_bytes(response.into_body(), 64 * 1024).await.unwrap();
+        assert_eq!(&body[..8], b"\x89PNG\r\n\x1a\n");
 
         let response = app
             .clone()

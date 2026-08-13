@@ -1916,6 +1916,7 @@ pub fn describe_layer(
 pub struct LegendPlan {
     pub layer: String,
     pub style: String,
+    pub source_styles: Vec<String>,
     pub format: MapFormat,
     pub width: u32,
     pub height: u32,
@@ -1950,22 +1951,8 @@ pub fn plan_legend(
         return Err(WmsError::InvalidOperation);
     }
     let layer_name = required_parameter(context, "LAYER")?;
-    let layer = catalog
-        .layers
-        .get(layer_name)
-        .ok_or_else(|| WmsError::LayerNotDefined(layer_name.into()))?;
     let requested_style = optional_parameter(context, "STYLE", "")?;
-    let style_name = if requested_style.is_empty() {
-        layer
-            .default_style
-            .as_deref()
-            .ok_or(WmsError::InvalidParameter("STYLE"))?
-    } else {
-        requested_style
-    };
-    if !catalog.styles.contains_key(style_name) {
-        return Err(WmsError::StyleNotDefined(style_name.into()));
-    }
+    let (style_name, source_styles) = resolve_legend_styles(catalog, layer_name, requested_style)?;
     let format = match required_parameter(context, "FORMAT")?
         .to_ascii_lowercase()
         .as_str()
@@ -2001,13 +1988,64 @@ pub fn plan_legend(
     };
     Ok(LegendPlan {
         layer: layer_name.into(),
-        style: style_name.into(),
+        style: style_name,
+        source_styles,
         format,
         width,
         height,
         scale,
         rule,
     })
+}
+
+fn resolve_legend_styles(
+    catalog: &Catalog,
+    layer_name: &str,
+    requested_style: &str,
+) -> Result<(String, Vec<String>), WmsError> {
+    if let Some(layer) = catalog.layers.get(layer_name) {
+        let style_name = if requested_style.is_empty() {
+            layer
+                .default_style
+                .as_deref()
+                .ok_or(WmsError::InvalidParameter("STYLE"))?
+        } else {
+            requested_style
+        };
+        if !catalog.styles.contains_key(style_name) {
+            return Err(WmsError::StyleNotDefined(style_name.into()));
+        }
+        return Ok((style_name.to_owned(), vec![style_name.to_owned()]));
+    }
+    let group = catalog
+        .layer_groups
+        .get(layer_name)
+        .ok_or_else(|| WmsError::LayerNotDefined(layer_name.into()))?;
+    let synthetic = format!("default-style-{}", group.name);
+    if !requested_style.is_empty() && requested_style != synthetic {
+        return Err(WmsError::StyleNotDefined(requested_style.into()));
+    }
+    if group.layers.len() > 64 {
+        return Err(WmsError::ImageLimit);
+    }
+    let mut styles = Vec::with_capacity(group.layers.len());
+    for (index, member) in group.layers.iter().enumerate() {
+        let layer = catalog
+            .layers
+            .get(member)
+            .ok_or_else(|| WmsError::LayerNotDefined(member.clone()))?;
+        let selected = group
+            .styles
+            .get(index)
+            .and_then(Option::as_deref)
+            .or(layer.default_style.as_deref())
+            .ok_or(WmsError::InvalidParameter("STYLE"))?;
+        if !catalog.styles.contains_key(selected) {
+            return Err(WmsError::StyleNotDefined(selected.into()));
+        }
+        styles.push(selected.to_owned());
+    }
+    Ok((synthetic, styles))
 }
 
 /// Renders active style rules into a deterministic PNG or JPEG legend swatch.
@@ -2936,7 +2974,7 @@ fn append_catalog_layers(
             append_native_bounds(xml, crs_element, &bounds, Some(&crs));
         }
         append_group_metadata_urls(xml, catalog, group);
-        append_group_styles(xml, group);
+        append_group_styles(xml, group, &metadata.online_resource);
         if group.mode == catalog::LayerGroupMode::Named {
             for member in &group.layers {
                 if let Some(layer) = catalog.layers.get(member) {
@@ -2970,13 +3008,19 @@ fn append_group_metadata_urls(xml: &mut String, catalog: &Catalog, group: &catal
     }
 }
 
-fn append_group_styles(xml: &mut String, group: &catalog::LayerGroup) {
+fn append_group_styles(xml: &mut String, group: &catalog::LayerGroup, online_resource: &str) {
     let style_name = format!("default-style-{}", group.name);
     xml.push_str("<Style><Name>");
     xml.push_str(&escape_xml(&style_name));
     xml.push_str("</Name><Title>");
     xml.push_str(&escape_xml(&style_name));
-    xml.push_str("</Title></Style>");
+    xml.push_str("</Title><LegendURL width=\"20\" height=\"20\"><Format>image/png</Format><OnlineResource xlink:type=\"simple\" xlink:href=\"");
+    xml.push_str(&escape_xml(&legend_resource(
+        online_resource,
+        &group.name,
+        &style_name,
+    )));
+    xml.push_str("\"/></LegendURL></Style>");
 }
 
 fn append_capability_layer(
@@ -3682,7 +3726,7 @@ mod tests {
         assert_eq!(
             xml.matches("<LegendURL width=\"20\" height=\"20\">")
                 .count(),
-            2
+            3
         );
         assert!(xml.contains("REQUEST=GetLegendGraphic"));
         assert!(xml.contains("<Name>transport</Name><Title>Transport group</Title>"));
@@ -3856,7 +3900,7 @@ mod tests {
         assert!(xml.contains("<Title>all</Title>"));
         assert!(xml.contains("<Name>all</Name>"));
         assert!(xml.contains(
-            "<Style><Name>default-style-all</Name><Title>default-style-all</Title></Style>"
+            "<Style><Name>default-style-all</Name><Title>default-style-all</Title><LegendURL"
         ));
         let map = plan_get_map(
                 &context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=all&STYLES=&CRS=EPSG:4326&BBOX=0,0,1,1&WIDTH=16&HEIGHT=16&FORMAT=image/png"),
@@ -4021,6 +4065,13 @@ mod tests {
         assert_eq!(png.content_type, "image/png");
         assert_eq!(&png.body[..8], b"\x89PNG\r\n\x1a\n");
 
+        let group_context = context(b"SERVICE=WMS&REQUEST=GetLegendGraphic&VERSION=1.1.1&LAYER=transport&STYLE=default-style-transport&FORMAT=image/png");
+        let group = plan_legend(&group_context, &catalog(), legend_limits()).unwrap();
+        assert_eq!(group.style, "default-style-transport");
+        assert_eq!(group.source_styles, ["default"]);
+        let group_png = execute_legend(&group, &style, legend_limits()).unwrap();
+        assert_eq!(&group_png.body[..8], b"\x89PNG\r\n\x1a\n");
+
         let raster_style = style::Style {
             name: Some("raster".into()),
             rules: vec![style::Rule {
@@ -4101,6 +4152,7 @@ mod tests {
         let plan = LegendPlan {
             layer: "demo:raster".into(),
             style: "raster".into(),
+            source_styles: vec!["raster".into()],
             format: MapFormat::Png,
             width: 32,
             height: 24,
