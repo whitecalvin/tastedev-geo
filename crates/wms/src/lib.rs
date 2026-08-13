@@ -2936,69 +2936,90 @@ fn append_catalog_layers(
         );
     }
     for (published_name, group) in &catalog.layer_groups {
-        let queryable = group.layers.iter().all(|member| {
+        append_capability_group(
+            xml,
+            catalog,
+            published_name,
+            group,
+            crs_element,
+            version,
+            metadata,
+        );
+    }
+}
+
+fn append_capability_group(
+    xml: &mut String,
+    catalog: &Catalog,
+    published_name: &str,
+    group: &catalog::LayerGroup,
+    crs_element: &str,
+    version: Version,
+    metadata: &ServiceMetadata,
+) {
+    let queryable = group.layers.iter().all(|member| {
+        catalog
+            .layers
+            .get(member)
+            .is_some_and(|layer| layer.queryable)
+    });
+    xml.push_str(if queryable {
+        "<Layer queryable=\"1\">"
+    } else {
+        "<Layer queryable=\"0\">"
+    });
+    xml.push_str("<Name>");
+    xml.push_str(&escape_xml(published_name));
+    xml.push_str("</Name><Title>");
+    xml.push_str(&escape_xml(group.title.as_deref().unwrap_or(&group.name)));
+    xml.push_str("</Title>");
+    if let Some(abstract_text) = &group.abstract_text {
+        xml.push_str("<Abstract>");
+        xml.push_str(&escape_xml(abstract_text));
+        xml.push_str("</Abstract>");
+    }
+    xml.push_str("<KeywordList/>");
+    let native_bounds = aggregate_group_native_bounds(catalog, group);
+    if let Some((_, crs)) = &native_bounds {
+        xml.push('<');
+        xml.push_str(crs_element);
+        xml.push('>');
+        xml.push_str(&escape_xml(crs));
+        xml.push_str("</");
+        xml.push_str(crs_element);
+        xml.push('>');
+    }
+    if let Some(bounds) = aggregate_geographic_bounds(group.layers.iter().filter_map(|member| {
+        catalog.layers.get(member).and_then(|layer| {
             catalog
-                .layers
-                .get(member)
-                .is_some_and(|layer| layer.queryable)
-        });
-        xml.push_str(if queryable {
-            "<Layer queryable=\"1\">"
-        } else {
-            "<Layer queryable=\"0\">"
-        });
-        xml.push_str("<Name>");
-        xml.push_str(&escape_xml(published_name));
-        xml.push_str("</Name>");
-        xml.push_str("<Title>");
-        xml.push_str(&escape_xml(group.title.as_deref().unwrap_or(&group.name)));
-        xml.push_str("</Title>");
-        if let Some(abstract_text) = &group.abstract_text {
-            xml.push_str("<Abstract>");
-            xml.push_str(&escape_xml(abstract_text));
-            xml.push_str("</Abstract>");
-        }
-        if let Some(bounds) =
-            aggregate_geographic_bounds(group.layers.iter().filter_map(|member| {
-                catalog.layers.get(member).and_then(|layer| {
-                    catalog
-                        .resource_metadata
-                        .get(&layer.resource)
-                        .and_then(|metadata| metadata.geographic_bounds.as_ref())
-                })
-            }))
-        {
-            append_geographic_bounds(xml, version, &bounds);
-        }
-        if let Some((bounds, crs)) = aggregate_group_native_bounds(catalog, group) {
-            xml.push('<');
-            xml.push_str(crs_element);
-            xml.push('>');
-            xml.push_str(&escape_xml(&crs));
-            xml.push_str("</");
-            xml.push_str(crs_element);
-            xml.push('>');
-            append_native_bounds(xml, crs_element, &bounds, Some(&crs));
-        }
-        append_group_metadata_urls(xml, catalog, group);
-        append_group_styles(xml, group, &metadata.online_resource);
-        if group.mode == catalog::LayerGroupMode::Named {
-            for member in &group.layers {
-                if let Some(layer) = catalog.layers.get(member) {
-                    append_capability_layer(
-                        xml,
-                        catalog,
-                        member,
-                        layer,
-                        crs_element,
-                        version,
-                        &metadata.online_resource,
-                    );
-                }
+                .resource_metadata
+                .get(&layer.resource)
+                .and_then(|metadata| metadata.geographic_bounds.as_ref())
+        })
+    })) {
+        append_geographic_bounds(xml, version, &bounds);
+    }
+    if let Some((bounds, crs)) = native_bounds {
+        append_native_bounds(xml, crs_element, &bounds, Some(&crs));
+    }
+    append_group_metadata_urls(xml, catalog, group);
+    append_group_styles(xml, group, &metadata.online_resource);
+    if group.mode == catalog::LayerGroupMode::Named {
+        for member in &group.layers {
+            if let Some(layer) = catalog.layers.get(member) {
+                append_capability_layer(
+                    xml,
+                    catalog,
+                    member,
+                    layer,
+                    crs_element,
+                    version,
+                    &metadata.online_resource,
+                );
             }
         }
-        xml.push_str("</Layer>");
     }
+    xml.push_str("</Layer>");
 }
 
 fn append_group_metadata_urls(xml: &mut String, catalog: &Catalog, group: &catalog::LayerGroup) {
@@ -3935,6 +3956,7 @@ mod tests {
         let xml = String::from_utf8(response.body).unwrap();
         assert!(xml.contains("<Title>all</Title>"));
         assert!(xml.contains("<Name>all</Name>"));
+        assert!(xml.contains("<Name>all</Name><Title>all</Title><KeywordList/>"));
         assert!(
             xml.contains("<Style><Name>default-style-all</Name><Title>all style</Title><Abstract>Default style for all layer</Abstract><LegendURL")
         );
