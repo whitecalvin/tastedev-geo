@@ -1029,6 +1029,16 @@ impl Capabilities {
             xml(&self.service.abstract_text),
             operation_bindings(&endpoint),
         );
+        output = output.replacen(
+            " xmlns:int=",
+            " xmlns:crs=\"http://www.opengis.net/wcs/crs/1.0\" xmlns:int=",
+            1,
+        );
+        output = output.replacen(
+            "<wcs:Extension><int:InterpolationMetadata>",
+            "<wcs:Extension><crs:CrsMetadata crs=\"http://www.opengis.net/wcs/crs/1.0\"><crs:crsSupported>http://www.opengis.net/def/crs/EPSG/0/4326</crs:crsSupported><crs:crsSupported>http://www.opengis.net/def/crs/EPSG/0/3857</crs:crsSupported><crs:crsSupported>http://www.opengis.net/def/crs/EPSG/0/5179</crs:crsSupported><crs:crsSupported>http://www.opengis.net/def/crs/EPSG/0/5186</crs:crsSupported></crs:CrsMetadata><int:InterpolationMetadata>",
+            1,
+        );
         write_service_provider(&mut output, self.service.provider.as_ref(), &endpoint);
         if !self.service.keywords.is_empty() {
             let mut keywords = String::from("<ows:Keywords>");
@@ -1430,6 +1440,8 @@ mod tests {
         assert!(document.contains("conf/linear"));
         assert!(document.contains("conf/cubic"));
         assert!(document.contains("<int:InterpolationMetadata>"));
+        assert!(document.contains("<crs:CrsMetadata crs=\"http://www.opengis.net/wcs/crs/1.0\">"));
+        assert_eq!(document.matches("<crs:crsSupported>").count(), 4);
         assert!(document.contains("/interpolation/OGC/1/linear"));
         assert!(document.contains("/interpolation/OGC/1/cubic"));
         assert!(document.contains("WCS_geotiff-coverages/1.0/conf/geotiff-coverage"));
