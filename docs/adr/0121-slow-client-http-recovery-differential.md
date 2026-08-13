@@ -23,3 +23,11 @@ and cancellation-token regressions remain security evidence, not reference parit
 The live matrix now proves that both HTTP services survive a bounded sequence of slow-reader
 disconnects and accept a follow-up request. It does not claim that their backend work terminates at
 the same instant or consumes the same resources, so the aggregate release gate remains on hold.
+
+## Current evidence
+
+The configured reference was revalidated after its catalog became available to anonymous WFS
+reads. Four bounded slow-reader/disconnect requests completed and both services accepted the
+follow-up capabilities request, producing `CAPTURE_COUNT=4` and
+`SLOW_CLIENT_HTTP_RECOVERY_GATE=PASS`. DIFF-013 is therefore current live evidence; DIFF-016 remains
+pending because equivalent server-side cancellation and permit instrumentation is unavailable.
