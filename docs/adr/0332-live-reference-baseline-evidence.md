@@ -22,12 +22,21 @@ failure.
   changing existing callers; exact mode fails closed on any difference.
 - Keep candidate comparison separate: catalog-rich Capabilities documents cannot be declared equal
   merely because status and media type match.
+- Support manifest-driven POST only for bounded XML bodies up to 64 KiB, exact XML media types, and
+  an explicit read-only OGC operation-root allowlist. Reject DTD/entity/processing-instruction
+  hazards, write roots, non-XML media types, GET bodies, and unsafe paths before transport. Store
+  only `${BODY_IN_MANIFEST}` in fixture metadata rather than duplicating request payloads.
+- Validate captured method, POST body marker, and request media type against the manifest so a GET
+  capture cannot be mislabeled as POST evidence.
 
 ## Verification
 
 The reachable reference returns all 15 requests. Redacted fixture validation passes, and status,
 media type, and semantic body comparisons are 15/15 exact. The specialized core differential matrix
 passes all 13 automated cases and 67 requests while retaining three explicit pending cases.
+The POST request-policy gate rejects four unsafe method/body profiles before network access. A
+four-request WFS XML POST differential exercises the new transport and matches status, media type,
+and semantic body 4/4.
 
 ## Consequences
 

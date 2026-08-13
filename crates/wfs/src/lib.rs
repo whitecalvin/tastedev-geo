@@ -3579,8 +3579,12 @@ pub fn request_context_from_xml(
             "resolve" if matches!(operation.as_str(), "GetFeature" | "GetPropertyValue") => {
                 "RESOLVE"
             }
-            "resolveDepth" if operation == "GetFeature" => "RESOLVEDEPTH",
-            "resolveTimeout" if operation == "GetFeature" => "RESOLVETIMEOUT",
+            "resolveDepth" if matches!(operation.as_str(), "GetFeature" | "GetPropertyValue") => {
+                "RESOLVEDEPTH"
+            }
+            "resolveTimeout" if matches!(operation.as_str(), "GetFeature" | "GetPropertyValue") => {
+                "RESOLVETIMEOUT"
+            }
             _ => return Err(WfsError::InvalidQuery),
         };
         serializer.append_pair(parameter, &value);
@@ -10747,7 +10751,7 @@ mod tests {
         assert_eq!(xml_plan.value_prefix.as_deref(), Some("demo"));
         assert_eq!(xml_plan.feature.limit, Some(2));
 
-        let passive_xml = br#"<wfs:GetPropertyValue xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0" valueReference="name" resolve="all"><wfs:Query typeNames="demo:roads"/></wfs:GetPropertyValue>"#;
+        let passive_xml = br#"<wfs:GetPropertyValue xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0" valueReference="name" outputFormat="application/json" resolve="all" resolveDepth="1" resolveTimeout="30"><wfs:Query typeNames="demo:roads"/></wfs:GetPropertyValue>"#;
         let passive_xml_context =
             request_context_from_xml("property-resolve-xml".into(), passive_xml, 4096).unwrap();
         assert!(plan_get_property_value(&passive_xml_context, 10).is_ok());

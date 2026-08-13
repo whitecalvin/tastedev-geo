@@ -29,6 +29,7 @@ The WFS 2.0 reference advertises and executes `GetPropertyValue`, while the cand
 - A fresh configured candidate capture completed all 15 fixtures. Reference and candidate both advertise `GetPropertyValue`; GET/POST binding order and two-parameter order are exact, and every candidate allowed value belongs to the reference inventory.
 - A dedicated configured-reference result differential passes 17/17: scalar, geometry, `@gml:id`, alternate KVP namespace, qualified direct property, `text/xml`, six passive resolve-hint combinations, stored-query rejection, and four unknown/nested-attribute errors, all exact for status, base media type, and semantic XML body. The broader 13-request WFS success differential also remains exact.
 - A separate configured-reference format differential passes 6/6 for `application/json`, `json`, `csv`, `text/csv`, `gml3`, and an unknown media token; all produce the same `text/xml` GML body as the default. This is evidence of passive hint compatibility, not evidence of additional encoders.
+- The manifest-driven XML POST differential passes 4/4 for qualified direct selection, combined passive format/resolve/depth/timeout hints, nested-path rejection, and unknown-property rejection. Request bodies remain in the manifest and are represented only by a non-secret marker in captured metadata.
 
 ## Consequences
 
