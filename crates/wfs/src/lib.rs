@@ -7855,7 +7855,7 @@ fn write_wfs_operation_parameters(xml: &mut String, operation: &str) {
         "DescribeFeatureType" => xml.push_str("<ows:Parameter name=\"outputFormat\"><ows:AllowedValues><ows:Value>application/gml+xml; version=3.2</ows:Value></ows:AllowedValues></ows:Parameter>"),
         "ListStoredQueries" => {}
         "DescribeStoredQueries" => xml.push_str("<ows:Parameter name=\"storedQueryId\"><ows:AnyValue/></ows:Parameter>"),
-        "GetFeature" => xml.push_str("<ows:Parameter name=\"resultType\"><ows:AllowedValues><ows:Value>results</ows:Value><ows:Value>hits</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"outputFormat\"><ows:AllowedValues><ows:Value>application/gml+xml</ows:Value><ows:Value>application/json</ows:Value><ows:Value>csv</ows:Value><ows:Value>gml2</ows:Value><ows:Value>gml3</ows:Value><ows:Value>json</ows:Value><ows:Value>text/csv</ows:Value><ows:Value>text/xml</ows:Value></ows:AllowedValues></ows:Parameter><ows:Constraint name=\"PagingIsTransactionSafe\"><ows:NoValues/><ows:DefaultValue>FALSE</ows:DefaultValue></ows:Constraint>"),
+        "GetFeature" => xml.push_str("<ows:Parameter name=\"resultType\"><ows:AllowedValues><ows:Value>results</ows:Value><ows:Value>hits</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"outputFormat\"><ows:AllowedValues><ows:Value>application/gml+xml</ows:Value><ows:Value>application/gml+xml; version=3.2</ows:Value><ows:Value>application/json</ows:Value><ows:Value>csv</ows:Value><ows:Value>gml2</ows:Value><ows:Value>gml3</ows:Value><ows:Value>json</ows:Value><ows:Value>text/csv</ows:Value><ows:Value>text/xml</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"resolve\"><ows:AllowedValues><ows:Value>none</ows:Value></ows:AllowedValues></ows:Parameter><ows:Constraint name=\"PagingIsTransactionSafe\"><ows:NoValues/><ows:DefaultValue>FALSE</ows:DefaultValue></ows:Constraint>"),
         "Transaction" => xml.push_str("<ows:Parameter name=\"inputFormat\"><ows:AllowedValues><ows:Value>application/gml+xml; version=3.2</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"releaseAction\"><ows:AllowedValues><ows:Value>ALL</ows:Value><ows:Value>SOME</ows:Value></ows:AllowedValues></ows:Parameter>"),
         "GetFeatureWithLock" => xml.push_str("<ows:Parameter name=\"outputFormat\"><ows:AllowedValues><ows:Value>application/gml+xml; version=3.2</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"lockAction\"><ows:AllowedValues><ows:Value>ALL</ows:Value><ows:Value>SOME</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"resolve\"><ows:AllowedValues><ows:Value>none</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"count\"><ows:AnyValue/></ows:Parameter><ows:Parameter name=\"startIndex\"><ows:AnyValue/></ows:Parameter>"),
         "LockFeature" => xml.push_str("<ows:Parameter name=\"lockAction\"><ows:AllowedValues><ows:Value>ALL</ows:Value><ows:Value>SOME</ows:Value></ows:AllowedValues></ows:Parameter>"),
@@ -8872,6 +8872,18 @@ mod tests {
         assert!(reference.contains("<ows:Operation name=\"LockFeature\">"));
         assert!(!actual.contains("<ows:Operation name=\"Transaction\">"));
         assert!(!actual.contains("<ows:Operation name=\"LockFeature\">"));
+        let get_feature = actual
+            .split_once("<ows:Operation name=\"GetFeature\">")
+            .unwrap()
+            .1
+            .split_once("</ows:Operation>")
+            .unwrap()
+            .0;
+        assert!(get_feature.contains("<ows:Value>application/gml+xml; version=3.2</ows:Value>"));
+        assert!(get_feature.contains(
+            "name=\"resolve\"><ows:AllowedValues><ows:Value>none</ows:Value></ows:AllowedValues>"
+        ));
+        assert!(!get_feature.contains("<ows:Value>local</ows:Value>"));
     }
 
     #[test]
