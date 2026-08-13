@@ -994,11 +994,12 @@ async fn load_vector_layer<S: VectorStore + ?Sized>(
         .await
         .map_err(|error| store_error(&error))?;
     let source_crs = schema.crs.ok_or(WmsError::InvalidLayerInput)?;
+    let query_bbox = transform_query_envelope(plan.bbox, plan.crs, source_crs)?;
     let query = Query {
         type_name: resource.name.clone(),
         properties: None,
         predicate: None,
-        bbox: Some((plan.bbox, plan.crs)),
+        bbox: Some((query_bbox, source_crs)),
         sort: Vec::new(),
         offset: 0,
         limit: Some(
@@ -1028,6 +1029,45 @@ async fn load_vector_layer<S: VectorStore + ?Sized>(
         style: parsed_style,
         source_crs,
     })
+}
+
+fn transform_query_envelope(
+    envelope: Envelope,
+    source: CrsId,
+    target: CrsId,
+) -> Result<Envelope, WmsError> {
+    const SEGMENTS: u32 = 16;
+    if source == target {
+        return Ok(envelope);
+    }
+    let mut boundary = Vec::with_capacity(68);
+    for index in 0..=SEGMENTS {
+        let fraction = f64::from(index) / f64::from(SEGMENTS);
+        let x = envelope.min_x + (envelope.max_x - envelope.min_x) * fraction;
+        let y = envelope.min_y + (envelope.max_y - envelope.min_y) * fraction;
+        boundary.push(Coordinate::xy(x, envelope.min_y));
+        boundary.push(Coordinate::xy(x, envelope.max_y));
+        boundary.push(Coordinate::xy(envelope.min_x, y));
+        boundary.push(Coordinate::xy(envelope.max_x, y));
+    }
+    let transformed = crs::transform_coordinates(
+        &boundary,
+        source,
+        target,
+        TransformLimits {
+            max_coordinates: boundary.len(),
+        },
+    )
+    .map_err(|_| WmsError::InvalidLayerInput)?;
+    let first = transformed.first().ok_or(WmsError::InvalidLayerInput)?;
+    let mut output = Envelope::new(first.x, first.y, first.x, first.y);
+    for coordinate in &transformed[1..] {
+        output.min_x = output.min_x.min(coordinate.x);
+        output.min_y = output.min_y.min(coordinate.y);
+        output.max_x = output.max_x.max(coordinate.x);
+        output.max_y = output.max_y.max(coordinate.y);
+    }
+    Ok(output)
 }
 
 #[allow(clippy::too_many_lines)]
@@ -1268,6 +1308,8 @@ pub enum InfoFormat {
     Html,
     Json,
     Gml,
+    Gml311,
+    TextXml,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -1363,6 +1405,8 @@ pub fn plan_feature_info(
         "text/html" => InfoFormat::Html,
         "application/json" | "application/geo+json" => InfoFormat::Json,
         "application/vnd.ogc.gml" | "application/gml+xml" => InfoFormat::Gml,
+        "application/vnd.ogc.gml/3.1.1" => InfoFormat::Gml311,
+        "text/xml" => InfoFormat::TextXml,
         _ => return Err(WmsError::UnsupportedInfoFormat),
     };
     let (x_name, y_name) = if map.version == V111 {
@@ -1472,6 +1516,7 @@ pub fn execute_feature_info(
         }) {
             return Err(WmsError::InvalidParameter("PROPERTYNAME"));
         }
+        let source_query = transform_query_envelope(query, plan.map.crs, input.source_crs)?;
         let mut layer_count = 0;
         for feature in &input.features {
             feature
@@ -1486,6 +1531,12 @@ pub fn execute_feature_info(
             let Some(Value::Geometry(geometry)) = feature.values.get(geometry_attribute) else {
                 return Err(WmsError::InvalidFeatureData);
             };
+            if geometry
+                .envelope()
+                .is_none_or(|envelope| !envelope.intersects(source_query))
+            {
+                continue;
+            }
             let projected = render::reproject_geometry(
                 geometry,
                 input.source_crs,
@@ -1532,6 +1583,14 @@ pub fn execute_feature_info(
         ),
         InfoFormat::Gml => (
             "application/vnd.ogc.gml",
+            encode_feature_info_gml(&hits, &plan.property_names),
+        ),
+        InfoFormat::Gml311 => (
+            "application/vnd.ogc.gml/3.1.1",
+            encode_feature_info_gml_311(&hits, &plan.property_names),
+        ),
+        InfoFormat::TextXml => (
+            "text/xml",
             encode_feature_info_gml(&hits, &plan.property_names),
         ),
     };
@@ -1670,7 +1729,7 @@ pub async fn execute_raster_feature_info_batch_from_store<S: RasterStore + ?Size
         InfoFormat::Text => RasterFeatureInfoFormat::Text,
         InfoFormat::Html => RasterFeatureInfoFormat::Html,
         InfoFormat::Json => RasterFeatureInfoFormat::Json,
-        InfoFormat::Gml => RasterFeatureInfoFormat::Gml,
+        InfoFormat::Gml | InfoFormat::Gml311 | InfoFormat::TextXml => RasterFeatureInfoFormat::Gml,
     };
     let queries = coverage_names
         .iter()
@@ -1701,6 +1760,8 @@ pub async fn execute_raster_feature_info_batch_from_store<S: RasterStore + ?Size
         InfoFormat::Html => "text/html",
         InfoFormat::Json => "application/json",
         InfoFormat::Gml => "application/vnd.ogc.gml",
+        InfoFormat::Gml311 => "application/vnd.ogc.gml/3.1.1",
+        InfoFormat::TextXml => "text/xml",
     };
     Ok(FeatureInfoResponse { content_type, body })
 }
@@ -1800,8 +1861,16 @@ fn encode_feature_info_json(
         }
         features.push(serde_json::json!({"type":"Feature","id":hit.feature.id,"geometry":geometry,"properties":properties}));
     }
-    serde_json::to_vec(&serde_json::json!({"type":"FeatureCollection","features":features}))
-        .map_err(|_| WmsError::RenderFailure)
+    let number_returned = features.len();
+    serde_json::to_vec(&serde_json::json!({
+        "type":"FeatureCollection",
+        "features":features,
+        "totalFeatures":"unknown",
+        "numberReturned":number_returned,
+        "timeStamp":chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
+        "crs":serde_json::Value::Null
+    }))
+    .map_err(|_| WmsError::RenderFailure)
 }
 
 fn encode_feature_info_html(hits: &[FeatureInfoHit], property_names: &[String]) -> Vec<u8> {
@@ -1828,6 +1897,9 @@ fn encode_feature_info_html(hits: &[FeatureInfoHit], property_names: &[String]) 
 }
 
 fn encode_feature_info_gml(hits: &[FeatureInfoHit], property_names: &[String]) -> Vec<u8> {
+    if hits.is_empty() {
+        return br#"<?xml version="1.0" encoding="UTF-8"?><wfs:FeatureCollection xmlns="http://www.opengis.net/wfs" xmlns:gml="http://www.opengis.net/gml" xmlns:wfs="http://www.opengis.net/wfs" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengis.net/wfs https://schemas.opengis.net/wfs/1.0.0/WFS-basic.xsd"><gml:boundedBy><gml:null>unknown</gml:null></gml:boundedBy></wfs:FeatureCollection>"#.to_vec();
+    }
     let mut output = String::from(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?><wms:FeatureCollection xmlns:wms=\"http://www.opengis.net/wms\">",
     );
@@ -1852,6 +1924,13 @@ fn encode_feature_info_gml(hits: &[FeatureInfoHit], property_names: &[String]) -
     }
     output.push_str("</wms:FeatureCollection>");
     output.into_bytes()
+}
+
+fn encode_feature_info_gml_311(hits: &[FeatureInfoHit], property_names: &[String]) -> Vec<u8> {
+    if hits.is_empty() {
+        return br#"<?xml version="1.0" encoding="UTF-8"?><wfs:FeatureCollection xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:wfs="http://www.opengis.net/wfs" xmlns:gml="http://www.opengis.net/gml" xmlns:ogc="http://www.opengis.net/ogc" xmlns:ows="http://www.opengis.net/ows" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengis.net/wfs https://schemas.opengis.net/wfs/1.1.0/wfs.xsd"/>"#.to_vec();
+    }
+    encode_feature_info_gml(hits, property_names)
 }
 
 fn value_text(value: &Value) -> String {
@@ -5132,6 +5211,33 @@ mod tests {
     }
 
     #[test]
+    fn transforms_render_query_envelopes_to_the_store_native_crs() {
+        let native = transform_query_envelope(
+            Envelope::new(
+                -20_037_508.342_789_244,
+                -20_037_508.342_789_244,
+                20_037_508.342_789_244,
+                20_037_508.342_789_244,
+            ),
+            CrsId::Epsg(3857),
+            CrsId::Epsg(4326),
+        )
+        .unwrap();
+        assert!((native.min_x + 180.0).abs() < 1.0e-9);
+        assert!((native.max_x - 180.0).abs() < 1.0e-9);
+        assert!((native.min_y + 85.051_128_779_806_6).abs() < 1.0e-9);
+        assert!((native.max_y - 85.051_128_779_806_6).abs() < 1.0e-9);
+        assert_eq!(
+            transform_query_envelope(
+                Envelope::new(0.0, 0.0, 1.0, 1.0),
+                CrsId::Epsg(3857),
+                CrsId::Epsg(26713),
+            ),
+            Err(WmsError::InvalidLayerInput)
+        );
+    }
+
+    #[test]
     fn encodes_feature_info_html_gml_and_property_projection() {
         let limits = FeatureInfoLimits {
             map: map_limits(),
@@ -5164,6 +5270,23 @@ mod tests {
         assert_eq!(gml.content_type, "application/vnd.ogc.gml");
         let gml = String::from_utf8(gml.body).unwrap();
         assert!(gml.contains("Main &amp; First"));
+
+        for (format, expected) in [
+            (
+                "application/vnd.ogc.gml/3.1.1",
+                "application/vnd.ogc.gml/3.1.1",
+            ),
+            ("text/xml", "text/xml"),
+        ] {
+            let plan = plan_feature_info(&request(format, "name"), &catalog(), limits).unwrap();
+            let response = execute_feature_info(&plan, &[layer_input()], limits).unwrap();
+            assert_eq!(response.content_type, expected);
+            assert!(
+                String::from_utf8(response.body)
+                    .unwrap()
+                    .contains("Main &amp; First")
+            );
+        }
 
         let unknown =
             plan_feature_info(&request("text/html", "missing"), &catalog(), limits).unwrap();

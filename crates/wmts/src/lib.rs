@@ -278,6 +278,8 @@ pub fn plan_get_feature_info(
             | "application/geo+json"
             | "application/vnd.ogc.gml"
             | "application/gml+xml"
+            | "application/vnd.ogc.gml/3.1.1"
+            | "text/xml"
     ) {
         return Err(GetTileError::InvalidParameter("INFOFORMAT"));
     }
@@ -551,7 +553,7 @@ fn write_layers(
                 .expect("writing to a String cannot fail");
         }
         let info_formats = if layer.queryable && get_feature_info {
-            "<InfoFormat>text/plain</InfoFormat><InfoFormat>text/html</InfoFormat><InfoFormat>application/json</InfoFormat><InfoFormat>application/vnd.ogc.gml</InfoFormat>"
+            "<InfoFormat>application/json</InfoFormat><InfoFormat>application/vnd.ogc.gml</InfoFormat><InfoFormat>application/vnd.ogc.gml/3.1.1</InfoFormat><InfoFormat>text/html</InfoFormat><InfoFormat>text/plain</InfoFormat><InfoFormat>text/xml</InfoFormat>"
         } else {
             ""
         };
@@ -1140,6 +1142,21 @@ mod tests {
         assert_eq!(lowered.parameters.first("FEATURE_COUNT"), Some("3"));
         assert_eq!(lowered.parameters.first("BUFFER"), Some("2"));
         assert_eq!(lowered.parameters.first("I"), Some("17"));
+
+        let global = tile_context(
+            "SERVICE=WMTS&REQUEST=GetFeatureInfo&VERSION=1.0.0&LAYER=demo%3Aroads&STYLE=&FORMAT=image%2Fpng&TILEMATRIXSET=EPSG%3A900913&TILEMATRIX=EPSG%3A900913%3A0&TILEROW=0&TILECOL=0&I=128&J=128&INFOFORMAT=application%2Fjson",
+        );
+        let global = plan_get_feature_info(&global, &[layer()]).unwrap();
+        let lowered = RequestContext::from_query_with_service_hint(
+            "global-feature-info".to_owned(),
+            global.wms_query().as_bytes(),
+            Some(Service::Wms),
+        )
+        .unwrap();
+        assert_eq!(
+            lowered.parameters.first("BBOX"),
+            Some("-20037508.342789244,-20037508.342789244,20037508.342789244,20037508.342789244")
+        );
 
         let mut non_queryable = layer();
         non_queryable.queryable = false;

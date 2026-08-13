@@ -8422,6 +8422,38 @@ async fn build_raster_service_handlers(
         .filter(|schema| schema.crs == crs::CrsId::Epsg(3857))
         .map(|schema| schema.name.clone())
         .collect();
+    let feature_context =
+        datastore_api::QueryContext::new("bootstrap-wmts-feature-info-schema", limits.max_features);
+    let mut feature_info_features = std::collections::BTreeSet::new();
+    for resource in catalog
+        .resources
+        .values()
+        .filter(|resource| resource.kind == catalog::ResourceKind::Feature)
+    {
+        let Some(store) = assembly.vector_stores.get(&resource.store) else {
+            continue;
+        };
+        let capabilities = store.capabilities();
+        if ![
+            datastore_api::Capability::Streaming,
+            datastore_api::Capability::Bbox,
+            datastore_api::Capability::Paging,
+        ]
+        .into_iter()
+        .all(|capability| capabilities.supports(capability))
+        {
+            continue;
+        }
+        if store
+            .schema(&feature_context, &resource.name)
+            .await
+            .ok()
+            .and_then(|schema| schema.crs)
+            .is_some_and(|source| crs::supports_transform(source, crs::CrsId::Epsg(3857)))
+        {
+            feature_info_features.insert(resource.name.clone());
+        }
+    }
     let layers: Vec<_> = catalog
         .layers
         .iter()
@@ -8447,7 +8479,13 @@ async fn build_raster_service_handlers(
                     .clone()
                     .unwrap_or_else(|| "default".to_owned()),
                 styles: wmts_style_order(catalog, public_name, layer),
-                queryable: wmts_layer_queryable(catalog, assembly, layer, &feature_info_coverages),
+                queryable: wmts_layer_queryable(
+                    catalog,
+                    assembly,
+                    layer,
+                    &feature_info_features,
+                    &feature_info_coverages,
+                ),
                 geographic_bounds,
                 web_mercator_bounds: coverage_bounds.get(&layer.resource).copied(),
             }
@@ -8569,6 +8607,7 @@ fn wmts_layer_queryable(
     catalog: &catalog::Catalog,
     assembly: &StoreAssembly,
     layer: &catalog::Layer,
+    feature_info_features: &std::collections::BTreeSet<String>,
     feature_info_coverages: &std::collections::BTreeSet<String>,
 ) -> bool {
     if !layer.queryable {
@@ -8578,7 +8617,7 @@ fn wmts_layer_queryable(
         return false;
     };
     match resource.kind {
-        catalog::ResourceKind::Feature => true,
+        catalog::ResourceKind::Feature => feature_info_features.contains(&resource.name),
         catalog::ResourceKind::Coverage => {
             feature_info_coverages.contains(&resource.name)
                 && assembly
@@ -20901,36 +20940,42 @@ mod tests {
             ]),
             ..StoreAssembly::default()
         };
+        let feature_info_features = BTreeSet::from(["feature".to_owned()]);
         let feature_info_coverages = BTreeSet::from(["coverage".to_owned()]);
 
         assert!(wmts_layer_queryable(
             &catalog,
             &assembly,
             &layer("feature", true),
+            &feature_info_features,
             &feature_info_coverages
         ));
         assert!(wmts_layer_queryable(
             &catalog,
             &assembly,
             &layer("coverage", true),
+            &feature_info_features,
             &feature_info_coverages
         ));
         assert!(!wmts_layer_queryable(
             &catalog,
             &assembly,
             &layer("unsupported", true),
+            &feature_info_features,
             &BTreeSet::from(["unsupported".to_owned()])
         ));
         assert!(!wmts_layer_queryable(
             &catalog,
             &assembly,
             &layer("incompatible-crs", true),
+            &feature_info_features,
             &feature_info_coverages
         ));
         assert!(!wmts_layer_queryable(
             &catalog,
             &assembly,
             &layer("coverage", false),
+            &feature_info_features,
             &feature_info_coverages
         ));
     }

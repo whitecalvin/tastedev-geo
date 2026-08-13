@@ -153,6 +153,7 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
     };
     let mut rule: Option<Rule> = None;
     let mut capture: Option<String> = None;
+    let mut capture_text = String::new();
     let mut containers = Vec::<String>::new();
     let mut filter_region: Option<(usize, usize)> = None;
     let mut namespaces = std::collections::BTreeMap::<String, String>::new();
@@ -191,7 +192,10 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                     | "Opacity"
                     | "Label"
                     | "SourceChannelName"
-                    | "GammaValue" => capture = Some(name),
+                    | "GammaValue" => {
+                        capture = Some(name);
+                        capture_text.clear();
+                    }
                     "CssParameter" | "SvgParameter" => {
                         let parameter = event.attributes().flatten().find_map(|attribute| {
                             (local_name(attribute.key.as_ref()) == "name").then(|| {
@@ -199,6 +203,7 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                             })
                         });
                         capture = parameter;
+                        capture_text.clear();
                     }
                     "PointSymbolizer" => {
                         push_symbolizer(
@@ -238,6 +243,17 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                     | "Fill"
                     | "Stroke"
                     | "Font"
+                    | "LabelPlacement"
+                    | "PointPlacement"
+                    | "LinePlacement"
+                    | "AnchorPoint"
+                    | "AnchorPointX"
+                    | "AnchorPointY"
+                    | "Displacement"
+                    | "DisplacementX"
+                    | "DisplacementY"
+                    | "PerpendicularOffset"
+                    | "Rotation"
                     | "Halo"
                     | "Radius"
                     | "ColorMap"
@@ -318,6 +334,17 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                     | "Label"
                     | "Halo"
                     | "Font"
+                    | "LabelPlacement"
+                    | "PointPlacement"
+                    | "LinePlacement"
+                    | "AnchorPoint"
+                    | "AnchorPointX"
+                    | "AnchorPointY"
+                    | "Displacement"
+                    | "DisplacementX"
+                    | "DisplacementY"
+                    | "PerpendicularOffset"
+                    | "Rotation"
                     | "ColorMap"
                     | "ChannelSelection"
                     | "ContrastEnhancement"
@@ -341,12 +368,15 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                 if filter_region.is_some() {
                     continue;
                 }
-                if let Some(field) = capture.as_deref() {
+                if capture.is_some() {
                     let value = text
                         .decode()
                         .map_err(|e| StyleError::InvalidXml(e.to_string()))?
                         .into_owned();
-                    assign_text(&mut style, rule.as_mut(), field, value, &containers)?;
+                    if capture_text.len().saturating_add(value.len()) > limits.max_text_bytes {
+                        return Err(StyleError::StructuralLimit);
+                    }
+                    capture_text.push_str(&value);
                 }
             }
             Ok(Event::End(event)) => {
@@ -376,25 +406,40 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                 {
                     style.rules.push(value);
                 }
-                if matches!(
-                    name.as_str(),
-                    "Name"
-                        | "MinScaleDenominator"
-                        | "MaxScaleDenominator"
-                        | "WellKnownName"
-                        | "Size"
-                        | "Opacity"
-                        | "Label"
-                        | "GammaValue"
-                        | "CssParameter"
-                        | "SvgParameter"
-                ) {
-                    capture = None;
+                let closes_capture = capture.as_deref() == Some(name.as_str())
+                    || matches!(name.as_str(), "CssParameter" | "SvgParameter");
+                if closes_capture && let Some(field) = capture.take() {
+                    assign_text(
+                        &mut style,
+                        rule.as_mut(),
+                        &field,
+                        std::mem::take(&mut capture_text),
+                        &containers,
+                    )?;
                 }
                 containers.pop();
                 depth = depth.saturating_sub(1);
             }
-            Ok(Event::DocType(_) | Event::GeneralRef(_)) => return Err(StyleError::ForbiddenXml),
+            Ok(Event::DocType(_)) => return Err(StyleError::ForbiddenXml),
+            Ok(Event::GeneralRef(reference)) => {
+                let reference = reference
+                    .decode()
+                    .map_err(|error| StyleError::InvalidXml(error.to_string()))?;
+                let value = match reference.as_ref() {
+                    "amp" => "&",
+                    "lt" => "<",
+                    "gt" => ">",
+                    "apos" => "'",
+                    "quot" => "\"",
+                    _ => return Err(StyleError::ForbiddenXml),
+                };
+                if capture.is_some() {
+                    if capture_text.len().saturating_add(value.len()) > limits.max_text_bytes {
+                        return Err(StyleError::StructuralLimit);
+                    }
+                    capture_text.push_str(value);
+                }
+            }
             Ok(Event::Eof) => break,
             Ok(_) => {}
             Err(error) => return Err(StyleError::InvalidXml(error.to_string())),
@@ -625,6 +670,7 @@ fn assign_parameter(
         })?;
     let in_stroke = containers.iter().any(|value| value == "Stroke");
     let in_fill = containers.iter().any(|value| value == "Fill");
+    let in_font = containers.iter().any(|value| value == "Font");
     let parameter = match field.to_ascii_lowercase().as_str() {
         "stroke" => StyleParameter::StrokeColor(parse_color(field, value)?),
         "fill" => StyleParameter::FillColor(parse_color(field, value)?),
@@ -635,6 +681,8 @@ fn assign_parameter(
         "opacity" if in_fill => StyleParameter::FillOpacity(parse_unit(field, value)?),
         "opacity" => StyleParameter::SymbolOpacity(parse_unit(field, value)?),
         "size" => StyleParameter::Size(parse_number(field, value)?),
+        "font-size" if in_font => StyleParameter::Size(parse_number(field, value)?),
+        "font-family" | "font-style" | "font-weight" if in_font => return Ok(()),
         "wellknownname" => StyleParameter::WellKnownName(value.to_owned()),
         "label" => StyleParameter::Label(value.to_owned()),
         "sourcechannelname" => {
@@ -841,6 +889,20 @@ mod tests {
             parse_sld(foreign, ParseLimits::default()),
             Err(StyleError::InvalidFilter(_))
         ));
+    }
+
+    #[test]
+    fn accepts_standard_text_label_placement_containers() {
+        let xml = br#"<StyledLayerDescriptor xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><UserStyle><FeatureTypeStyle><Rule><Title>&lt; 4M &amp; active</Title><ogc:Filter><ogc:PropertyIsBetween><ogc:PropertyName>PERSONS</ogc:PropertyName><ogc:LowerBoundary><ogc:Literal>2000000</ogc:Literal></ogc:LowerBoundary><ogc:UpperBoundary><ogc:Literal>4000000</ogc:Literal></ogc:UpperBoundary></ogc:PropertyIsBetween></ogc:Filter><PolygonSymbolizer><Fill><CssParameter name="fill">#FF4D4D</CssParameter></Fill></PolygonSymbolizer></Rule><Rule><TextSymbolizer><Label><ogc:PropertyName>STATE_ABBR</ogc:PropertyName></Label><Font><CssParameter name="font-family">Times New Roman</CssParameter><CssParameter name="font-style">Normal</CssParameter><CssParameter name="font-size">14</CssParameter></Font><LabelPlacement><PointPlacement><AnchorPoint><AnchorPointX>0.5</AnchorPointX><AnchorPointY>0.5</AnchorPointY></AnchorPoint><Displacement><DisplacementX>0</DisplacementX><DisplacementY>0</DisplacementY></Displacement><Rotation>0</Rotation></PointPlacement></LabelPlacement></TextSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>"#;
+        let style = parse_sld(xml, ParseLimits::default()).unwrap();
+        assert_eq!(style.rules.len(), 2);
+        assert!(style.rules[0].filter.is_some());
+        assert_eq!(style.rules[1].symbolizers[0].kind, SymbolizerKind::Text);
+        assert!(
+            style.rules[1].symbolizers[0]
+                .parameters
+                .contains(&StyleParameter::Size(14.0))
+        );
     }
 
     #[test]
