@@ -126,6 +126,8 @@ pub struct MetadataLink {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Style {
     pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
     pub source: String,
 }
 
@@ -351,9 +353,7 @@ impl Catalog {
         }
         for (key, style) in &self.styles {
             validate_entry(key, &style.name, "style")?;
-            if style.source.trim().is_empty() {
-                return Err(CatalogError::EmptyValue("style source"));
-            }
+            validate_style(style)?;
         }
         for (key, layer) in &self.layers {
             validate_entry(key, &layer.name, "layer")?;
@@ -394,6 +394,18 @@ impl Catalog {
         self.url_checks.validate()?;
         Ok(())
     }
+}
+
+fn validate_style(style: &Style) -> Result<(), CatalogError> {
+    if style.source.trim().is_empty() {
+        return Err(CatalogError::EmptyValue("style source"));
+    }
+    if style.title.as_ref().is_some_and(|title| {
+        title.trim().is_empty() || title.len() > 1_024 || title.chars().any(char::is_control)
+    }) {
+        return Err(CatalogError::InvalidName("style title"));
+    }
+    Ok(())
 }
 
 fn validate_layer_group_metadata(group: &LayerGroup) -> Result<(), CatalogError> {
@@ -1312,9 +1324,101 @@ fn import_styles(
         }
         let bytes = read_bounded(&root.join(path), max_bytes)?;
         let source = String::from_utf8(bytes).map_err(|_| CatalogImportError::MalformedXml)?;
-        catalog.styles.insert(name.clone(), Style { name, source });
+        let title = parse_sld_title(source.as_bytes())?;
+        catalog.styles.insert(
+            name.clone(),
+            Style {
+                name,
+                title,
+                source,
+            },
+        );
     }
     Ok(())
+}
+
+fn parse_sld_title(bytes: &[u8]) -> Result<Option<String>, CatalogImportError> {
+    let lowercase = bytes.iter().map(u8::to_ascii_lowercase).collect::<Vec<_>>();
+    if lowercase.windows(9).any(|window| window == b"<!doctype")
+        || lowercase.windows(8).any(|window| window == b"<!entity")
+    {
+        return Err(CatalogImportError::MalformedXml);
+    }
+    let mut reader = Reader::from_reader(bytes);
+    reader.config_mut().trim_text(false);
+    let mut stack = Vec::<String>::new();
+    let mut capture = None::<(usize, String)>;
+    let mut title = None;
+    loop {
+        match reader
+            .read_event()
+            .map_err(|_| CatalogImportError::MalformedXml)?
+        {
+            Event::Start(element) => {
+                if stack.len() >= 64 {
+                    return Err(CatalogImportError::LimitExceeded);
+                }
+                stack.push(local_name(element.name().as_ref())?);
+                if capture.is_none()
+                    && matches!(stack.as_slice(), [.., parent, leaf] if parent == "UserStyle" && leaf == "Title")
+                {
+                    capture = Some((stack.len(), String::new()));
+                }
+            }
+            Event::Text(text) => {
+                if let Some((_, value)) = capture.as_mut() {
+                    let fragment = text
+                        .decode()
+                        .map_err(|_| CatalogImportError::MalformedXml)?;
+                    append_resource_metadata_fragment(value, &fragment)?;
+                }
+            }
+            Event::CData(text) => {
+                if let Some((_, value)) = capture.as_mut() {
+                    let fragment = text
+                        .decode()
+                        .map_err(|_| CatalogImportError::MalformedXml)?;
+                    append_resource_metadata_fragment(value, &fragment)?;
+                }
+            }
+            Event::GeneralRef(reference) => {
+                let reference = reference
+                    .decode()
+                    .map_err(|_| CatalogImportError::MalformedXml)?;
+                let character = decode_xml_reference(reference.as_ref())
+                    .ok_or(CatalogImportError::MalformedXml)?;
+                if let Some((_, value)) = capture.as_mut() {
+                    append_resource_metadata_fragment(value, &character.to_string())?;
+                }
+            }
+            Event::End(_) => {
+                if capture
+                    .as_ref()
+                    .is_some_and(|(depth, _)| *depth == stack.len())
+                {
+                    let (_, value) = capture.take().expect("capture is present");
+                    let value = value.trim();
+                    if !value.is_empty() {
+                        if title.is_some()
+                            || value.len() > 1_024
+                            || value.chars().any(char::is_control)
+                        {
+                            return Err(CatalogImportError::MalformedXml);
+                        }
+                        title = Some(value.to_owned());
+                    }
+                }
+                stack.pop().ok_or(CatalogImportError::MalformedXml)?;
+            }
+            Event::Decl(_) | Event::Comment(_) | Event::Empty(_) => {}
+            Event::Eof => break,
+            Event::PI(_) | Event::DocType(_) => return Err(CatalogImportError::MalformedXml),
+        }
+    }
+    if !stack.is_empty() || capture.is_some() {
+        return Err(CatalogImportError::MalformedXml);
+    }
+    Ok(title)
 }
 
 fn import_style_ids(
@@ -2956,6 +3060,7 @@ mod tests {
                 style.clone(),
                 Style {
                     name: style.clone(),
+                    title: None,
                     source: "style.sld".to_owned(),
                 },
             )]),
@@ -3113,7 +3218,7 @@ mod tests {
         .unwrap();
         fs::write(
             workspace.join("styles/roads.sld"),
-            b"<StyledLayerDescriptor><Rule/></StyledLayerDescriptor>",
+            b"<StyledLayerDescriptor><NamedLayer><UserStyle><Title>Roads &amp; paths</Title><FeatureTypeStyle><Rule/></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>",
         )
         .unwrap();
         fs::write(
@@ -3170,6 +3275,7 @@ mod tests {
             imported.catalog.layer_styles["demo:roads"],
             ["demo:alternate"]
         );
+        assert_imported_style(&imported.catalog);
         assert_imported_layer_group(&imported.catalog);
         assert_eq!(
             imported.catalog.layer_groups["all"].mode,
@@ -3246,6 +3352,13 @@ mod tests {
                 layers: vec!["demo:roads".into()],
                 styles: vec![Some("demo:roads".into())],
             }
+        );
+    }
+
+    fn assert_imported_style(catalog: &Catalog) {
+        assert_eq!(
+            catalog.styles["demo:roads"].title.as_deref(),
+            Some("Roads & paths")
         );
     }
 

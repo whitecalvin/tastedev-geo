@@ -3057,7 +3057,12 @@ fn append_capability_layer(
         xml.push_str("<Style><Name>");
         xml.push_str(&escape_xml(style_name));
         xml.push_str("</Name><Title>");
-        xml.push_str(&escape_xml(style_name));
+        let style_title = catalog
+            .styles
+            .get(style_name)
+            .and_then(|style| style.title.as_deref())
+            .unwrap_or(style_name);
+        xml.push_str(&escape_xml(style_title));
         xml.push_str("</Title><LegendURL width=\"20\" height=\"20\"><Format>image/png</Format><OnlineResource xlink:type=\"simple\" xlink:href=\"");
         xml.push_str(&escape_xml(&legend_resource(
             online_resource,
@@ -3466,6 +3471,7 @@ mod tests {
             "default".into(),
             CatalogStyle {
                 name: "default".into(),
+                title: None,
                 source: "style.sld".into(),
             },
         );
@@ -3625,6 +3631,7 @@ mod tests {
             "alternate".into(),
             CatalogStyle {
                 name: "alternate".into(),
+                title: Some("Alternate & overview".into()),
                 source: "alternate.sld".into(),
             },
         );
@@ -3664,7 +3671,9 @@ mod tests {
         assert!(xml.contains("a=1&amp;b=2&amp;SERVICE=WMS&amp;"));
         assert!(xml.contains("<Name>roads</Name><Title>roads &amp; routes</Title>"));
         assert!(xml.contains("<Style><Name>default</Name><Title>default</Title><LegendURL"));
-        assert!(xml.contains("<Style><Name>alternate</Name><Title>alternate</Title><LegendURL"));
+        assert!(xml.contains(
+            "<Style><Name>alternate</Name><Title>Alternate &amp; overview</Title><LegendURL"
+        ));
         assert_eq!(
             xml.matches("<LegendURL width=\"20\" height=\"20\">")
                 .count(),
@@ -4691,6 +4700,7 @@ mod tests {
             "raster".into(),
             CatalogStyle {
                 name: "raster".into(),
+                title: None,
                 source: "<StyledLayerDescriptor><Rule><RasterSymbolizer><ColorMap><ColorMapEntry color=\"#0000ff\" quantity=\"0\"/><ColorMapEntry color=\"#ff0000\" quantity=\"255\"/></ColorMap></RasterSymbolizer></Rule></StyledLayerDescriptor>".into(),
             },
         );
