@@ -2935,6 +2935,7 @@ fn append_catalog_layers(
         if let Some((bounds, crs)) = aggregate_group_native_bounds(catalog, group) {
             append_native_bounds(xml, crs_element, &bounds, Some(&crs));
         }
+        append_group_metadata_urls(xml, catalog, group);
         append_group_styles(xml, group);
         if group.mode == catalog::LayerGroupMode::Named {
             for member in &group.layers {
@@ -2952,6 +2953,20 @@ fn append_catalog_layers(
             }
         }
         xml.push_str("</Layer>");
+    }
+}
+
+fn append_group_metadata_urls(xml: &mut String, catalog: &Catalog, group: &catalog::LayerGroup) {
+    let links = group.layers.iter().filter_map(|member| {
+        catalog.layers.get(member).and_then(|layer| {
+            catalog
+                .resource_metadata
+                .get(&layer.resource)
+                .map(|metadata| metadata.metadata_links.as_slice())
+        })
+    });
+    for metadata_link in links.flatten() {
+        append_metadata_url(xml, metadata_link);
     }
 }
 
@@ -3022,6 +3037,11 @@ fn append_capability_layer(
             .and_then(|resource| resource.native_crs.as_deref());
         append_native_bounds(xml, crs_element, bounds, declared_crs);
     }
+    if let Some(metadata) = metadata {
+        for metadata_link in &metadata.metadata_links {
+            append_metadata_url(xml, metadata_link);
+        }
+    }
     let mut styles = Vec::new();
     if let Some(style_name) = &layer.default_style {
         styles.push(style_name.as_str());
@@ -3047,6 +3067,16 @@ fn append_capability_layer(
         xml.push_str("\"/></LegendURL></Style>");
     }
     xml.push_str("</Layer>");
+}
+
+fn append_metadata_url(xml: &mut String, metadata_link: &catalog::MetadataLink) {
+    xml.push_str("<MetadataURL type=\"");
+    xml.push_str(&escape_xml(&metadata_link.metadata_type));
+    xml.push_str("\"><Format>");
+    xml.push_str(&escape_xml(&metadata_link.mime_type));
+    xml.push_str("</Format><OnlineResource xlink:type=\"simple\" xlink:href=\"");
+    xml.push_str(&escape_xml(&metadata_link.location));
+    xml.push_str("\"/></MetadataURL>");
 }
 
 fn legend_resource(base: &str, layer: &str, style: &str) -> String {
@@ -3692,6 +3722,11 @@ mod tests {
                     max_y: "6".into(),
                     crs: Some("EPSG:4326".into()),
                 }),
+                metadata_links: vec![catalog::MetadataLink {
+                    mime_type: "text/html".into(),
+                    metadata_type: "Other".into(),
+                    location: "https://example.invalid/roads?kind=metadata&safe=true".into(),
+                }],
             },
         );
         let response = get_capabilities(
@@ -3710,6 +3745,7 @@ mod tests {
         assert!(xml.contains(
             "<BoundingBox CRS=\"EPSG:4326\" minx=\"1\" miny=\"2\" maxx=\"3\" maxy=\"4\"/>"
         ));
+        assert!(xml.contains("<MetadataURL type=\"Other\"><Format>text/html</Format><OnlineResource xlink:type=\"simple\" xlink:href=\"https://example.invalid/roads?kind=metadata&amp;safe=true\"/></MetadataURL>"));
 
         let response = get_capabilities(
             &context(b"SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.1.1"),

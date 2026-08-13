@@ -112,6 +112,15 @@ pub struct ResourceMetadata {
     pub native_bounds: Option<CatalogBounds>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub geographic_bounds: Option<CatalogBounds>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub metadata_links: Vec<MetadataLink>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MetadataLink {
+    pub mime_type: String,
+    pub metadata_type: String,
+    pub location: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -486,10 +495,30 @@ fn validate_resource_metadata(metadata: &ResourceMetadata) -> Result<(), Catalog
             .geographic_bounds
             .as_ref()
             .is_some_and(|bounds| !valid_catalog_bounds(bounds))
+        || metadata.metadata_links.len() > 64
+        || metadata.metadata_links.iter().any(|link| {
+            link.mime_type != "text/html"
+                || link.metadata_type != "Other"
+                || !valid_metadata_location(&link.location)
+        })
     {
         return Err(CatalogError::InvalidResourceMetadata);
     }
     Ok(())
+}
+
+fn valid_metadata_location(location: &str) -> bool {
+    if location.is_empty() || location.len() > 2_048 {
+        return false;
+    }
+    let Ok(parsed) = url::Url::parse(location) else {
+        return false;
+    };
+    parsed.scheme() == "https"
+        && parsed.host_str().is_some()
+        && parsed.username().is_empty()
+        && parsed.password().is_none()
+        && parsed.fragment().is_none()
 }
 
 fn valid_catalog_bounds(bounds: &CatalogBounds) -> bool {
@@ -1898,6 +1927,9 @@ enum ResourceMetadataField {
     GeographicMaxX,
     GeographicMaxY,
     GeographicCrs,
+    MetadataLinkType,
+    MetadataType,
+    MetadataContent,
 }
 
 #[derive(Default)]
@@ -1907,6 +1939,15 @@ struct ParsedResourceMetadata {
     keywords: Vec<String>,
     native: [Option<String>; 5],
     geographic: [Option<String>; 5],
+    metadata_links: Vec<MetadataLink>,
+    pending_metadata_link: PendingMetadataLink,
+}
+
+#[derive(Default)]
+struct PendingMetadataLink {
+    mime_type: Option<String>,
+    metadata_type: Option<String>,
+    location: Option<String>,
 }
 
 fn parse_resource_metadata(
@@ -1976,6 +2017,9 @@ fn parse_resource_metadata(
                     let (_, field, value) = capture.take().expect("capture is present");
                     store_resource_metadata_field(&mut parsed, field, value.trim())?;
                 }
+                if stack.last().is_some_and(|name| name == "metadataLink") {
+                    finish_metadata_link(&mut parsed)?;
+                }
                 stack.pop().ok_or(CatalogImportError::MalformedXml)?;
             }
             Event::Decl(_) | Event::Comment(_) | Event::Empty(_) => {}
@@ -1994,6 +2038,7 @@ fn parse_resource_metadata(
         keywords: parsed.keywords,
         native_bounds: parsed_bounds(parsed.native)?,
         geographic_bounds: parsed_bounds(parsed.geographic)?,
+        metadata_links: parsed.metadata_links,
     };
     validate_resource_metadata(&metadata).map_err(CatalogImportError::Catalog)?;
     Ok(metadata)
@@ -2017,6 +2062,9 @@ fn resource_metadata_field(stack: &[String]) -> Option<ResourceMetadataField> {
         ("latLonBoundingBox", "maxx") => Some(ResourceMetadataField::GeographicMaxX),
         ("latLonBoundingBox", "maxy") => Some(ResourceMetadataField::GeographicMaxY),
         ("latLonBoundingBox", "crs") => Some(ResourceMetadataField::GeographicCrs),
+        ("metadataLink", "type") => Some(ResourceMetadataField::MetadataLinkType),
+        ("metadataLink", "metadataType") => Some(ResourceMetadataField::MetadataType),
+        ("metadataLink", "content") => Some(ResourceMetadataField::MetadataContent),
         _ => None,
     }
 }
@@ -2058,7 +2106,37 @@ fn store_resource_metadata_field(
                 parsed.geographic[4] = Some(value.to_owned());
             }
         }
+        ResourceMetadataField::MetadataLinkType => {
+            parsed.pending_metadata_link.mime_type = Some(value.to_owned());
+        }
+        ResourceMetadataField::MetadataType => {
+            parsed.pending_metadata_link.metadata_type = Some(value.to_owned());
+        }
+        ResourceMetadataField::MetadataContent => {
+            parsed.pending_metadata_link.location = Some(value.to_owned());
+        }
     }
+    Ok(())
+}
+
+fn finish_metadata_link(parsed: &mut ParsedResourceMetadata) -> Result<(), CatalogImportError> {
+    let pending = std::mem::take(&mut parsed.pending_metadata_link);
+    let (Some(mime_type), Some(metadata_type), Some(location)) =
+        (pending.mime_type, pending.metadata_type, pending.location)
+    else {
+        return Ok(());
+    };
+    if mime_type != "text/html" || !metadata_type.eq_ignore_ascii_case("other") {
+        return Ok(());
+    }
+    if parsed.metadata_links.len() >= 64 || !valid_metadata_location(&location) {
+        return Err(CatalogImportError::MalformedXml);
+    }
+    parsed.metadata_links.push(MetadataLink {
+        mime_type,
+        metadata_type: "Other".to_owned(),
+        location,
+    });
     Ok(())
 }
 
@@ -3219,12 +3297,20 @@ mod tests {
         let path = directory.path().join("featuretype.xml");
         fs::write(
             &path,
-            b"<featureType><title>Roads &amp; paths</title><abstract>Public roads</abstract><keywords><string>roads</string><string>transport</string></keywords><nativeBoundingBox><minx>1</minx><miny>2</miny><maxx>3</maxx><maxy>4</maxy><crs>EPSG:4326</crs></nativeBoundingBox><latLonBoundingBox><minx>-1</minx><miny>-2</miny><maxx>5</maxx><maxy>6</maxy><crs>EPSG:4326</crs></latLonBoundingBox></featureType>",
+            b"<featureType><title>Roads &amp; paths</title><abstract>Public roads</abstract><keywords><string>roads</string><string>transport</string></keywords><nativeBoundingBox><minx>1</minx><miny>2</miny><maxx>3</maxx><maxy>4</maxy><crs>EPSG:4326</crs></nativeBoundingBox><latLonBoundingBox><minx>-1</minx><miny>-2</miny><maxx>5</maxx><maxy>6</maxy><crs>EPSG:4326</crs></latLonBoundingBox><metadataLinks><metadataLink><type>text/html</type><metadataType>other</metadataType><content>https://example.invalid/roads?view=full&amp;safe=true</content><about>ignored</about></metadataLink><metadataLink><type>undef</type><metadataType>other</metadataType><about>ignored</about></metadataLink></metadataLinks></featureType>",
         )
         .unwrap();
         let metadata = parse_resource_metadata(&path, 4096, "fallback").unwrap();
         assert_eq!(metadata.title, "Roads & paths");
         assert_eq!(metadata.keywords, ["roads", "transport"]);
+        assert_eq!(
+            metadata.metadata_links,
+            [MetadataLink {
+                mime_type: "text/html".into(),
+                metadata_type: "Other".into(),
+                location: "https://example.invalid/roads?view=full&safe=true".into(),
+            }]
+        );
         assert_eq!(metadata.native_bounds.unwrap().max_y, "4");
         assert_eq!(metadata.geographic_bounds.unwrap().min_x, "-1");
 
@@ -3239,6 +3325,16 @@ mod tests {
         fs::write(
             &path,
             b"<featureType><title>Roads</title><nativeBoundingBox><minx>1</minx></nativeBoundingBox></featureType>",
+        )
+        .unwrap();
+        assert!(matches!(
+            parse_resource_metadata(&path, 4096, "fallback"),
+            Err(CatalogImportError::MalformedXml)
+        ));
+
+        fs::write(
+            &path,
+            b"<featureType><title>Roads</title><metadataLinks><metadataLink><type>text/html</type><metadataType>other</metadataType><content>https://user:secret@example.invalid/metadata</content></metadataLink></metadataLinks></featureType>",
         )
         .unwrap();
         assert!(matches!(
