@@ -1929,6 +1929,7 @@ impl ReloadableOwsHandler {
         let mut next = current.as_ref().clone();
         for layer in publishing_layers {
             next.layers.remove(&layer);
+            next.layer_styles.remove(&layer);
         }
         next.resources.remove(&qualified);
         next.validate()
@@ -1992,6 +1993,7 @@ impl ReloadableOwsHandler {
         let mut next = current.as_ref().clone();
         for layer in publishing_layers {
             next.layers.remove(&layer);
+            next.layer_styles.remove(&layer);
         }
         next.resources.remove(&qualified);
         if let (
@@ -2327,6 +2329,7 @@ impl ReloadableOwsHandler {
         let mut next = current.as_ref().clone();
         for layer in publishing_layers {
             next.layers.remove(&layer);
+            next.layer_styles.remove(&layer);
         }
         next.resources.remove(&qualified);
         next.validate()
@@ -2418,6 +2421,7 @@ impl ReloadableOwsHandler {
         let resource = layer.resource.clone();
         let mut next = current.as_ref().clone();
         next.layers.remove(&qualified);
+        next.layer_styles.remove(&qualified);
         if recurse
             && !next
                 .layers
@@ -2525,6 +2529,10 @@ impl ReloadableOwsHandler {
             .layers
             .values()
             .any(|layer| layer.default_style.as_deref() == Some(&qualified))
+            || current
+                .layer_styles
+                .values()
+                .any(|styles| styles.contains(&qualified))
             || current.layer_groups.values().any(|group| {
                 group
                     .styles
@@ -2542,6 +2550,10 @@ impl ReloadableOwsHandler {
                     layer.default_style = None;
                 }
             }
+            for styles in next.layer_styles.values_mut() {
+                styles.retain(|style| style != &qualified);
+            }
+            next.layer_styles.retain(|_, styles| !styles.is_empty());
             for group in next.layer_groups.values_mut() {
                 for style in &mut group.styles {
                     if style.as_deref() == Some(&qualified) {
@@ -3316,44 +3328,58 @@ async fn assemble_raster_stores(catalog: &catalog::Catalog, assembly: &mut Store
                 failed = true;
                 break;
             };
-            let backend = match &store.endpoint {
-                catalog::StoreEndpoint::File { root } => {
-                    store_geotiff::GeoTiffStore::open(root, native_name, MAX_SOURCE_BYTES)
-                }
-                catalog::StoreEndpoint::Remote {
-                    endpoint,
-                    credential: None,
-                } => {
-                    let Some(host) = exact_https_host(endpoint) else {
+            let backend: Result<Arc<dyn datastore_api::RasterStore>, datastore_api::StoreError> =
+                match &store.endpoint {
+                    catalog::StoreEndpoint::File { root }
+                        if std::path::Path::new(root).is_dir() =>
+                    {
+                        store_geotiff::ImageMosaicStore::open(
+                            root,
+                            native_name,
+                            MAX_SOURCE_BYTES,
+                            256,
+                        )
+                        .map(|store| Arc::new(store) as Arc<dyn datastore_api::RasterStore>)
+                    }
+                    catalog::StoreEndpoint::File { root } => {
+                        store_geotiff::GeoTiffStore::open(root, native_name, MAX_SOURCE_BYTES)
+                            .map(|store| Arc::new(store) as Arc<dyn datastore_api::RasterStore>)
+                    }
+                    catalog::StoreEndpoint::Remote {
+                        endpoint,
+                        credential: None,
+                    } => {
+                        let Some(host) = exact_https_host(endpoint) else {
+                            failed = true;
+                            break;
+                        };
+                        store_geotiff::GeoTiffStore::open_cog(
+                            endpoint,
+                            [host],
+                            native_name,
+                            MAX_SOURCE_BYTES,
+                            store_geotiff::CogHttpPolicy::default(),
+                        )
+                        .map(|store| Arc::new(store) as Arc<dyn datastore_api::RasterStore>)
+                    }
+                    catalog::StoreEndpoint::Remote {
+                        credential: Some(_),
+                        ..
+                    }
+                    | catalog::StoreEndpoint::Database { .. }
+                    | catalog::StoreEndpoint::ExternalWms { .. }
+                    | catalog::StoreEndpoint::ExternalWfs { .. } => {
                         failed = true;
                         break;
-                    };
-                    store_geotiff::GeoTiffStore::open_cog(
-                        endpoint,
-                        [host],
-                        native_name,
-                        MAX_SOURCE_BYTES,
-                        store_geotiff::CogHttpPolicy::default(),
-                    )
-                }
-                catalog::StoreEndpoint::Remote {
-                    credential: Some(_),
-                    ..
-                }
-                | catalog::StoreEndpoint::Database { .. }
-                | catalog::StoreEndpoint::ExternalWms { .. }
-                | catalog::StoreEndpoint::ExternalWfs { .. } => {
-                    failed = true;
-                    break;
-                }
-            };
+                    }
+                };
             let Ok(backend) = backend else {
                 failed = true;
                 break;
             };
             let native_coverage = native_name.to_owned();
             if routed
-                .add_route(resource.name.clone(), native_coverage, Arc::new(backend))
+                .add_route(resource.name.clone(), native_coverage, backend)
                 .is_err()
             {
                 failed = true;
@@ -7943,6 +7969,9 @@ fn raster_file_revision(store: &catalog::Store) -> Result<Option<[u8; 32]>, Boot
     let before = path
         .symlink_metadata()
         .map_err(|_| BootstrapError::CatalogRevision)?;
+    if before.is_dir() && !before.file_type().is_symlink() {
+        return raster_directory_revision(path).map(Some);
+    }
     if before.file_type().is_symlink()
         || !before.is_file()
         || before.len() == 0
@@ -7985,6 +8014,59 @@ fn raster_file_revision(store: &catalog::Store) -> Result<Option<[u8; 32]>, Boot
     Ok(Some(digest.finalize().into()))
 }
 
+fn raster_directory_revision(path: &std::path::Path) -> Result<[u8; 32], BootstrapError> {
+    const MAX_RASTER_SOURCE_BYTES: u64 = 512 * 1024 * 1024;
+    const MAX_TILES: usize = 256;
+    let mut entries = std::fs::read_dir(path)
+        .map_err(|_| BootstrapError::CatalogRevision)?
+        .map(|entry| entry.map_err(|_| BootstrapError::CatalogRevision))
+        .collect::<Result<Vec<_>, _>>()?;
+    entries.sort_by_key(std::fs::DirEntry::file_name);
+    let entries = entries
+        .into_iter()
+        .filter(|entry| {
+            entry
+                .path()
+                .extension()
+                .and_then(|value| value.to_str())
+                .is_some_and(|extension| {
+                    extension.eq_ignore_ascii_case("tif") || extension.eq_ignore_ascii_case("tiff")
+                })
+        })
+        .collect::<Vec<_>>();
+    if entries.is_empty() || entries.len() > MAX_TILES {
+        return Err(BootstrapError::CatalogRevision);
+    }
+    let mut revision = Sha256::new();
+    let mut total = 0_u64;
+    let mut buffer = vec![0_u8; 64 * 1024].into_boxed_slice();
+    for entry in entries {
+        let metadata = entry
+            .path()
+            .symlink_metadata()
+            .map_err(|_| BootstrapError::CatalogRevision)?;
+        if metadata.file_type().is_symlink() || !metadata.is_file() || metadata.len() == 0 {
+            return Err(BootstrapError::CatalogRevision);
+        }
+        total = total
+            .checked_add(metadata.len())
+            .filter(|value| *value <= MAX_RASTER_SOURCE_BYTES)
+            .ok_or(BootstrapError::CatalogRevision)?;
+        revision.update(entry.file_name().to_string_lossy().as_bytes());
+        let mut file = File::open(entry.path()).map_err(|_| BootstrapError::CatalogRevision)?;
+        loop {
+            let read = file
+                .read(&mut buffer)
+                .map_err(|_| BootstrapError::CatalogRevision)?;
+            if read == 0 {
+                break;
+            }
+            revision.update(&buffer[..read]);
+        }
+    }
+    Ok(revision.finalize().into())
+}
+
 fn active_catalog(
     source: &catalog::Catalog,
     assembly: &StoreAssembly,
@@ -8003,6 +8085,9 @@ fn active_catalog(
     active
         .layers
         .retain(|_, layer| active.resources.contains_key(&layer.resource));
+    active
+        .layer_styles
+        .retain(|layer, _| active.layers.contains_key(layer));
     active.layer_groups.retain(|_, group| {
         !group.layers.is_empty()
             && group

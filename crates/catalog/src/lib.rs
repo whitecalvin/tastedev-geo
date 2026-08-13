@@ -1,7 +1,7 @@
 #![doc = "Workspace, store, resource, layer, style, and service catalog domain models."]
 #![forbid(unsafe_code)]
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 use std::sync::Arc;
@@ -267,6 +267,8 @@ pub struct Catalog {
     pub resource_metadata: BTreeMap<String, ResourceMetadata>,
     pub styles: BTreeMap<String, Style>,
     pub layers: BTreeMap<String, Layer>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub layer_styles: BTreeMap<String, Vec<String>>,
     pub layer_groups: BTreeMap<String, LayerGroup>,
     #[serde(default)]
     pub url_checks: UrlChecksConfiguration,
@@ -345,6 +347,19 @@ impl Catalog {
             require(&self.resources, &layer.resource, "layer resource")?;
             if let Some(style) = &layer.default_style {
                 require(&self.styles, style, "layer style")?;
+            }
+        }
+        for (layer, styles) in &self.layer_styles {
+            require(&self.layers, layer, "layer styles layer")?;
+            if styles.len() > 64 {
+                return Err(CatalogError::InvalidLayerStyles);
+            }
+            let mut unique = BTreeSet::new();
+            for style in styles {
+                require(&self.styles, style, "layer style")?;
+                if !unique.insert(style) {
+                    return Err(CatalogError::InvalidLayerStyles);
+                }
             }
         }
         for (key, group) in &self.layer_groups {
@@ -640,7 +655,11 @@ pub fn import_geoserver_data_dir(
         &style_ids,
         &mut catalog,
         &mut issues,
-    )?;
+    )
+    .map_err(|source| CatalogImportError::Stage {
+        stage: "coverages",
+        source: Box::new(source),
+    })?;
     import_layer_groups(
         &root,
         &analysis,
@@ -1085,6 +1104,54 @@ fn import_styles(
     catalog: &mut Catalog,
     issues: &mut Vec<CatalogImportIssue>,
 ) -> Result<(), CatalogImportError> {
+    let mut declared_names = BTreeMap::<String, String>::new();
+    for entry in &analysis.entries {
+        let path = Path::new(&entry.relative_path);
+        if !path
+            .extension()
+            .and_then(std::ffi::OsStr::to_str)
+            .is_some_and(|extension| extension.eq_ignore_ascii_case("xml"))
+        {
+            continue;
+        }
+        let parts = path_components(path)?;
+        let workspace = if parts.len() == 2 && parts[0] == "styles" {
+            None
+        } else if parts.len() == 4 && parts[0] == "workspaces" && parts[2] == "styles" {
+            Some(parts[1].as_str())
+        } else {
+            continue;
+        };
+        let values = xml_leaf_values(&root.join(path), max_bytes)?;
+        let (Some(local_name), Some(filename)) = (values.get("name"), values.get("filename"))
+        else {
+            continue;
+        };
+        let filename_path = Path::new(filename);
+        if filename_path.file_name().and_then(std::ffi::OsStr::to_str) != Some(filename)
+            || !filename_path
+                .extension()
+                .and_then(std::ffi::OsStr::to_str)
+                .is_some_and(|extension| extension.eq_ignore_ascii_case("sld"))
+            || !valid_catalog_name(local_name)
+            || local_name.contains(':')
+        {
+            issues.push(issue(entry, "invalid-style-metadata"));
+            continue;
+        }
+        let name = workspace.map_or_else(
+            || local_name.clone(),
+            |workspace| format!("{workspace}:{local_name}"),
+        );
+        let source_path = path
+            .parent()
+            .ok_or(CatalogImportError::InvalidName)?
+            .join(filename);
+        let source_key = source_path.to_string_lossy().replace('\\', "/");
+        if declared_names.insert(source_key, name).is_some() {
+            issues.push(issue(entry, "duplicate-style-source"));
+        }
+    }
     for entry in &analysis.entries {
         let path = Path::new(&entry.relative_path);
         let is_sld = path
@@ -1098,7 +1165,7 @@ fn import_styles(
             return Err(CatalogImportError::InvalidName);
         };
         let parts = path_components(path)?;
-        let name = if parts.first().is_some_and(|part| part == "workspaces")
+        let fallback_name = if parts.first().is_some_and(|part| part == "workspaces")
             && parts.len() >= 4
             && parts.get(2).is_some_and(|part| part == "styles")
         {
@@ -1109,6 +1176,10 @@ fn import_styles(
             issues.push(issue(entry, "sld-outside-supported-style-directory"));
             continue;
         };
+        let name = declared_names
+            .get(&entry.relative_path.replace('\\', "/"))
+            .cloned()
+            .unwrap_or(fallback_name);
         if !valid_catalog_name(&name) {
             issues.push(issue(entry, "invalid-style-name"));
             continue;
@@ -1393,21 +1464,27 @@ fn import_feature_types(
             .join(&parts[2])
             .join(&parts[3])
             .join("layer.xml");
-        let default_style = if layer_path.is_file() {
+        let (default_style, alternate_styles) = if layer_path.is_file() {
             let layer_values = xml_leaf_values(&layer_path, max_bytes)?;
-            resolve_layer_default_style(&layer_values, workspace, catalog, style_ids)
+            (
+                resolve_layer_default_style(&layer_values, workspace, catalog, style_ids),
+                resolve_layer_styles(&layer_path, max_bytes, style_ids)?,
+            )
         } else {
-            None
+            (None, Vec::new())
         };
         catalog.layers.insert(
             name.clone(),
             Layer {
                 name: name.clone(),
-                resource: name,
+                resource: name.clone(),
                 default_style,
                 queryable: true,
             },
         );
+        if !alternate_styles.is_empty() {
+            catalog.layer_styles.insert(name, alternate_styles);
+        }
     }
     Ok(())
 }
@@ -1442,7 +1519,7 @@ fn import_coverage_stores(
             .get("type")
             .map(|value| value.to_ascii_lowercase())
             .unwrap_or_default();
-        if !kind.contains("geotiff") && !kind.contains("cog") {
+        if !kind.contains("geotiff") && !kind.contains("cog") && !kind.contains("imagemosaic") {
             issues.push(issue(entry, "unsupported-coverage-store-type"));
             continue;
         }
@@ -1450,7 +1527,7 @@ fn import_coverage_stores(
             issues.push(issue(entry, "coverage-store-url-missing"));
             continue;
         };
-        let Some(endpoint) = coverage_endpoint(root, source) else {
+        let Some(endpoint) = coverage_endpoint(root, source, kind.contains("imagemosaic")) else {
             issues.push(issue(entry, "unsafe-or-unavailable-coverage-store-url"));
             continue;
         };
@@ -1468,19 +1545,47 @@ fn import_coverage_stores(
     Ok(())
 }
 
-fn coverage_endpoint(root: &Path, source: &str) -> Option<StoreEndpoint> {
+fn coverage_endpoint(root: &Path, source: &str, image_mosaic: bool) -> Option<StoreEndpoint> {
     let source = source.trim();
     if let Some(relative) = source.strip_prefix("file:") {
+        let canonical_root = root.canonicalize().ok()?;
         let relative = relative.trim_start_matches(['/', '\\']);
-        let relative = relative
+        let stripped = relative
             .strip_prefix("data/")
-            .or_else(|| relative.strip_prefix("data\\"))
-            .unwrap_or(relative);
-        let candidate = root.join(relative).canonicalize().ok()?;
-        if candidate.is_file() && candidate.starts_with(root) {
-            return Some(StoreEndpoint::File {
-                root: candidate.to_string_lossy().into_owned(),
-            });
+            .or_else(|| relative.strip_prefix("data\\"));
+        for candidate in std::iter::once(relative).chain(stripped) {
+            let Ok(candidate) = root.join(candidate).canonicalize() else {
+                continue;
+            };
+            if candidate.is_file() && candidate.starts_with(&canonical_root) {
+                let endpoint = if image_mosaic {
+                    let directory = candidate.parent()?.canonicalize().ok()?;
+                    let tile_count = fs::read_dir(&directory)
+                        .ok()?
+                        .filter_map(Result::ok)
+                        .filter(|entry| {
+                            entry
+                                .path()
+                                .extension()
+                                .and_then(|value| value.to_str())
+                                .is_some_and(|extension| {
+                                    extension.eq_ignore_ascii_case("tif")
+                                        || extension.eq_ignore_ascii_case("tiff")
+                                })
+                        })
+                        .take(257)
+                        .count();
+                    if !(1..=256).contains(&tile_count) {
+                        return None;
+                    }
+                    directory
+                } else {
+                    candidate
+                };
+                return Some(StoreEndpoint::File {
+                    root: endpoint.to_string_lossy().into_owned(),
+                });
+            }
         }
         return None;
     }
@@ -1523,7 +1628,13 @@ fn import_coverages(
             issues.push(issue(entry, "coverage-store-not-imported"));
             continue;
         }
-        let values = xml_leaf_values(&root.join(&entry.relative_path), max_bytes)?;
+        let values =
+            xml_leaf_values(&root.join(&entry.relative_path), max_bytes).map_err(|source| {
+                CatalogImportError::Stage {
+                    stage: "coverage-values",
+                    source: Box::new(source),
+                }
+            })?;
         let local_name = values
             .get("name")
             .cloned()
@@ -1541,7 +1652,11 @@ fn import_coverages(
             continue;
         }
         let metadata =
-            parse_resource_metadata(&root.join(&entry.relative_path), max_bytes, &local_name)?;
+            parse_resource_metadata(&root.join(&entry.relative_path), max_bytes, &local_name)
+                .map_err(|source| CatalogImportError::Stage {
+                    stage: "coverage-resource-metadata",
+                    source: Box::new(source),
+                })?;
         catalog.resources.insert(
             name.clone(),
             Resource {
@@ -1562,21 +1677,32 @@ fn import_coverages(
             .join(&parts[2])
             .join(&parts[3])
             .join("layer.xml");
-        let default_style = if layer_path.is_file() {
+        let (default_style, alternate_styles) = if layer_path.is_file() {
             let layer_values = xml_leaf_values(&layer_path, max_bytes)?;
-            resolve_layer_default_style(&layer_values, workspace, catalog, style_ids)
+            (
+                resolve_layer_default_style(&layer_values, workspace, catalog, style_ids),
+                resolve_layer_styles(&layer_path, max_bytes, style_ids).map_err(|source| {
+                    CatalogImportError::Stage {
+                        stage: "coverage-layer-styles",
+                        source: Box::new(source),
+                    }
+                })?,
+            )
         } else {
-            None
+            (None, Vec::new())
         };
         catalog.layers.insert(
             name.clone(),
             Layer {
                 name: name.clone(),
-                resource: name,
+                resource: name.clone(),
                 default_style,
                 queryable: true,
             },
         );
+        if !alternate_styles.is_empty() {
+            catalog.layer_styles.insert(name, alternate_styles);
+        }
     }
     Ok(())
 }
@@ -1600,6 +1726,64 @@ fn resolve_layer_default_style(
         .get("defaultStyleId")
         .and_then(|id| style_ids.get(id))
         .cloned()
+}
+
+fn resolve_layer_styles(
+    path: &Path,
+    max_bytes: usize,
+    style_ids: &BTreeMap<String, String>,
+) -> Result<Vec<String>, CatalogImportError> {
+    let bytes = read_safe_xml(path, max_bytes)?;
+    let mut reader = Reader::from_reader(bytes.as_slice());
+    reader.config_mut().trim_text(true);
+    let mut stack = Vec::<String>::new();
+    let mut styles = Vec::new();
+    loop {
+        match reader
+            .read_event()
+            .map_err(|_| CatalogImportError::MalformedXml)?
+        {
+            Event::Start(element) => {
+                if stack.len() >= 32 {
+                    return Err(CatalogImportError::LimitExceeded);
+                }
+                stack.push(local_name(element.name().as_ref())?);
+            }
+            Event::Text(text) => {
+                if matches!(stack.as_slice(), [root, styles_node, style, field]
+                    if root == "layer" && styles_node == "styles" && style == "style" && field == "id")
+                {
+                    let id = text
+                        .decode()
+                        .map_err(|_| CatalogImportError::MalformedXml)?;
+                    let id = id.trim();
+                    let resolved = style_ids.get(id).ok_or(CatalogImportError::MalformedXml)?;
+                    if styles.len() >= 64 || styles.contains(resolved) {
+                        return Err(CatalogImportError::LimitExceeded);
+                    }
+                    styles.push(resolved.clone());
+                }
+            }
+            Event::End(_) => {
+                stack.pop().ok_or(CatalogImportError::MalformedXml)?;
+            }
+            Event::GeneralRef(reference) => {
+                let reference = reference
+                    .decode()
+                    .map_err(|_| CatalogImportError::MalformedXml)?;
+                if decode_xml_reference(reference.as_ref()).is_none() {
+                    return Err(CatalogImportError::MalformedXml);
+                }
+            }
+            Event::Decl(_) | Event::Comment(_) | Event::CData(_) | Event::Empty(_) => {}
+            Event::Eof => break,
+            Event::PI(_) | Event::DocType(_) => return Err(CatalogImportError::MalformedXml),
+        }
+    }
+    if !stack.is_empty() {
+        return Err(CatalogImportError::MalformedXml);
+    }
+    Ok(styles)
 }
 
 #[derive(Clone, Copy)]
@@ -1763,12 +1947,20 @@ fn store_resource_metadata_field(
         ResourceMetadataField::NativeMinY => parsed.native[1] = Some(value.to_owned()),
         ResourceMetadataField::NativeMaxX => parsed.native[2] = Some(value.to_owned()),
         ResourceMetadataField::NativeMaxY => parsed.native[3] = Some(value.to_owned()),
-        ResourceMetadataField::NativeCrs => parsed.native[4] = Some(value.to_owned()),
+        ResourceMetadataField::NativeCrs => {
+            if !value.is_empty() {
+                parsed.native[4] = Some(value.to_owned());
+            }
+        }
         ResourceMetadataField::GeographicMinX => parsed.geographic[0] = Some(value.to_owned()),
         ResourceMetadataField::GeographicMinY => parsed.geographic[1] = Some(value.to_owned()),
         ResourceMetadataField::GeographicMaxX => parsed.geographic[2] = Some(value.to_owned()),
         ResourceMetadataField::GeographicMaxY => parsed.geographic[3] = Some(value.to_owned()),
-        ResourceMetadataField::GeographicCrs => parsed.geographic[4] = Some(value.to_owned()),
+        ResourceMetadataField::GeographicCrs => {
+            if !value.is_empty() {
+                parsed.geographic[4] = Some(value.to_owned());
+            }
+        }
     }
     Ok(())
 }
@@ -2070,21 +2262,14 @@ fn xml_leaf_values(
                 }
             }
             Event::GeneralRef(reference) => {
-                let Some(name) = captured_leaf_name(&stack) else {
-                    return Err(CatalogImportError::MalformedXml);
-                };
                 let reference = reference
                     .decode()
                     .map_err(|_| CatalogImportError::MalformedXml)?;
-                let value = match reference.as_ref() {
-                    "amp" => "&",
-                    "lt" => "<",
-                    "gt" => ">",
-                    "apos" => "'",
-                    "quot" => "\"",
-                    _ => return Err(CatalogImportError::MalformedXml),
-                };
-                append_leaf_value(&mut values, name, value)?;
+                let value = decode_xml_reference(reference.as_ref())
+                    .ok_or(CatalogImportError::MalformedXml)?;
+                if let Some(name) = captured_leaf_name(&stack) {
+                    append_leaf_value(&mut values, name, &value.to_string())?;
+                }
             }
             Event::End(_) => {
                 stack.pop().ok_or(CatalogImportError::MalformedXml)?;
@@ -2328,6 +2513,11 @@ fn issue(entry: &config::DataDirEntry, code: &'static str) -> CatalogImportIssue
 
 #[derive(Debug, Error)]
 pub enum CatalogImportError {
+    #[error("catalog import stage {stage} failed: {source}")]
+    Stage {
+        stage: &'static str,
+        source: Box<CatalogImportError>,
+    },
     #[error(transparent)]
     Analysis(#[from] config::DataDirError),
     #[error(transparent)]
@@ -2424,6 +2614,8 @@ pub enum CatalogError {
     EmptyLayerGroup,
     #[error("layer group style count must be zero or match layer count")]
     LayerGroupStyleCount,
+    #[error("layer style set is invalid")]
+    InvalidLayerStyles,
     #[error("URL check count exceeds the configured limit")]
     UrlCheckLimit,
     #[error("URL check name is invalid")]
@@ -2637,7 +2829,7 @@ mod tests {
         .unwrap();
         fs::write(
             workspace.join("pg/roads/layer.xml"),
-            b"<layer><id>layer-roads-id</id><name>roads</name><defaultStyle><id>style-roads-id</id></defaultStyle></layer>",
+            b"<layer><id>layer-roads-id</id><name>roads</name><defaultStyle><id>style-roads-id</id></defaultStyle><styles><style><id>style-alt-id</id></style></styles></layer>",
         )
         .unwrap();
         fs::write(
@@ -2650,6 +2842,7 @@ mod tests {
             b"<style><id>style-roads-id</id><name>roads</name><filename>roads.sld</filename></style>",
         )
         .unwrap();
+        write_alternate_style_fixture(&workspace);
         fs::write(
             directory.path().join("elevation.tif"),
             b"synthetic-placeholder",
@@ -2694,6 +2887,10 @@ mod tests {
                 .as_deref(),
             Some("demo:roads")
         );
+        assert_eq!(
+            imported.catalog.layer_styles["demo:roads"],
+            ["demo:alternate"]
+        );
         assert_imported_layer_group(&imported.catalog);
         assert_eq!(
             imported.catalog.layer_groups["all"].mode,
@@ -2702,6 +2899,33 @@ mod tests {
         let serialized = serde_json::to_string(&imported).unwrap();
         assert!(!serialized.contains("discard-me"));
         assert!(serialized.contains("env:POSTGIS_URL"));
+    }
+
+    #[test]
+    fn coverage_endpoint_prefers_existing_literal_data_subdirectory() {
+        let directory = tempfile::tempdir().unwrap();
+        let nested = directory.path().join("data/elevation.tif");
+        fs::create_dir_all(nested.parent().unwrap()).unwrap();
+        fs::write(&nested, b"nested").unwrap();
+        fs::write(directory.path().join("elevation.tif"), b"fallback").unwrap();
+
+        let StoreEndpoint::File { root } =
+            coverage_endpoint(directory.path(), "file:data/elevation.tif", false).unwrap()
+        else {
+            panic!("expected file endpoint");
+        };
+        assert_eq!(Path::new(&root), nested.canonicalize().unwrap());
+
+        let mosaic = directory.path().join("mosaic");
+        fs::create_dir_all(&mosaic).unwrap();
+        fs::write(mosaic.join("index.shp"), b"index").unwrap();
+        fs::write(mosaic.join("tile.tif"), b"tile").unwrap();
+        let StoreEndpoint::File { root } =
+            coverage_endpoint(directory.path(), "file:mosaic/index.shp", true).unwrap()
+        else {
+            panic!("expected mosaic directory endpoint");
+        };
+        assert_eq!(Path::new(&root), mosaic.canonicalize().unwrap());
     }
 
     fn write_layer_group_fixtures(root: &Path, workspace: &Path) {
@@ -2715,6 +2939,19 @@ mod tests {
         fs::write(
             root.join("layergroups/all.xml"),
             b"<layerGroup><name>all</name><mode>SINGLE</mode><publishables><published><id>layer-roads-id</id></published></publishables><styles><style/></styles></layerGroup>",
+        )
+        .unwrap();
+    }
+
+    fn write_alternate_style_fixture(workspace: &Path) {
+        fs::write(
+            workspace.join("styles/alt-file.sld"),
+            b"<StyledLayerDescriptor><Rule/></StyledLayerDescriptor>",
+        )
+        .unwrap();
+        fs::write(
+            workspace.join("styles/alternate.xml"),
+            b"<style><id>style-alt-id</id><name>alternate</name><filename>alt-file.sld</filename></style>",
         )
         .unwrap();
     }
@@ -2787,6 +3024,14 @@ mod tests {
         assert_eq!(metadata.keywords, ["roads", "transport"]);
         assert_eq!(metadata.native_bounds.unwrap().max_y, "4");
         assert_eq!(metadata.geographic_bounds.unwrap().min_x, "-1");
+
+        fs::write(
+            &path,
+            b"<coverage><title>Elevation</title><nativeBoundingBox><minx>1</minx><miny>2</miny><maxx>3</maxx><maxy>4</maxy><crs class=\"projected\"><null/></crs></nativeBoundingBox></coverage>",
+        )
+        .unwrap();
+        let metadata = parse_resource_metadata(&path, 4096, "fallback").unwrap();
+        assert_eq!(metadata.native_bounds.unwrap().crs, None);
 
         fs::write(
             &path,

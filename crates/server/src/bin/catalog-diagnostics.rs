@@ -17,6 +17,10 @@ struct DiagnosticReport {
     active_store_kinds: BTreeMap<&'static str, usize>,
     source_resource_metadata: usize,
     active_resource_metadata: usize,
+    source_layer_style_sets: usize,
+    active_layer_style_sets: usize,
+    source_alternate_style_references: usize,
+    active_alternate_style_references: usize,
     catalog_issue_codes: BTreeMap<String, usize>,
     store_issue_codes: BTreeMap<&'static str, usize>,
     store_issue_kind_codes: BTreeMap<String, usize>,
@@ -45,7 +49,7 @@ async fn main() -> std::io::Result<()> {
         OwsBootstrapLimits::default(),
     )
     .await
-    .map_err(|_| std::io::Error::other("catalog diagnostics failed"))?;
+    .map_err(|error| std::io::Error::other(format!("catalog diagnostics failed: {error}")))?;
     let mut catalog_issue_codes = BTreeMap::new();
     for issue in bootstrap.catalog_issues {
         *catalog_issue_codes.entry(issue.code).or_insert(0) += 1;
@@ -71,6 +75,10 @@ async fn main() -> std::io::Result<()> {
         active_store_kinds: store_kind_counts(&bootstrap.catalog),
         source_resource_metadata: imported.catalog.resource_metadata.len(),
         active_resource_metadata: bootstrap.catalog.resource_metadata.len(),
+        source_layer_style_sets: imported.catalog.layer_styles.len(),
+        active_layer_style_sets: bootstrap.catalog.layer_styles.len(),
+        source_alternate_style_references: alternate_style_references(&imported.catalog),
+        active_alternate_style_references: alternate_style_references(&bootstrap.catalog),
         catalog_issue_codes,
         store_issue_codes,
         store_issue_kind_codes,
@@ -80,6 +88,10 @@ async fn main() -> std::io::Result<()> {
         .map_err(|_| std::io::Error::other("diagnostic serialization failed"))?;
     println!("{body}");
     Ok(())
+}
+
+fn alternate_style_references(catalog: &catalog::Catalog) -> usize {
+    catalog.layer_styles.values().map(Vec::len).sum()
 }
 
 fn store_kind(kind: catalog::StoreKind) -> &'static str {

@@ -7,6 +7,7 @@ pub use http_range::CogHttpPolicy;
 
 use std::{
     collections::BTreeSet,
+    fs,
     fs::File,
     io::{Read, Seek},
     path::PathBuf,
@@ -17,7 +18,7 @@ use datastore_api::{
     Capabilities, Capability, CoverageSchema, QueryContext, RasterBand, RasterChunk,
     RasterDataType, RasterQuery, RasterStore, RasterStream, ResamplingMethod, StoreError,
 };
-use futures_util::stream;
+use futures_util::{TryStreamExt, stream};
 use geometry::Envelope;
 use tiff::{
     ColorType,
@@ -34,6 +35,110 @@ pub struct GeoTiffStore {
     band_count: usize,
     overviews: Vec<Overview>,
     max_source_bytes: usize,
+}
+
+#[derive(Clone, Debug)]
+pub struct ImageMosaicStore {
+    schema: CoverageSchema,
+    tiles: Vec<GeoTiffStore>,
+}
+
+impl ImageMosaicStore {
+    /// Opens a bounded directory of compatible georeferenced TIFF tiles.
+    ///
+    /// # Errors
+    ///
+    /// Returns a schema/backend error for an empty or oversized directory, unsafe entries,
+    /// incompatible CRS/bands/resolution, or invalid tile metadata.
+    pub fn open(
+        directory: impl Into<PathBuf>,
+        coverage_name: impl Into<String>,
+        max_source_bytes: usize,
+        max_tiles: usize,
+    ) -> Result<Self, StoreError> {
+        if max_tiles == 0 {
+            return Err(StoreError::InvalidSchema);
+        }
+        let directory = directory
+            .into()
+            .canonicalize()
+            .map_err(|_| StoreError::Backend)?;
+        if !directory.is_dir() {
+            return Err(StoreError::InvalidSchema);
+        }
+        let mut paths = fs::read_dir(&directory)
+            .map_err(|_| StoreError::Backend)?
+            .map(|entry| entry.map_err(|_| StoreError::Backend))
+            .collect::<Result<Vec<_>, _>>()?;
+        paths.sort_by_key(fs::DirEntry::file_name);
+        let paths = paths
+            .into_iter()
+            .filter_map(|entry| {
+                let path = entry.path();
+                let extension = path.extension()?.to_str()?;
+                (extension.eq_ignore_ascii_case("tif") || extension.eq_ignore_ascii_case("tiff"))
+                    .then_some(path)
+            })
+            .collect::<Vec<_>>();
+        if paths.is_empty() || paths.len() > max_tiles {
+            return Err(StoreError::InvalidSchema);
+        }
+        let coverage_name = coverage_name.into();
+        let mut tiles = paths
+            .into_iter()
+            .map(|path| GeoTiffStore::open(path, coverage_name.clone(), max_source_bytes))
+            .collect::<Result<Vec<_>, _>>()?;
+        let mut schema = tiles[0].schema.clone();
+        let resolution_x = envelope_width(schema.envelope) / f64::from(schema.width);
+        let resolution_y = envelope_height(schema.envelope) / f64::from(schema.height);
+        for tile in tiles.iter().skip(1) {
+            let tile_schema = &tile.schema;
+            let tile_resolution_x =
+                envelope_width(tile_schema.envelope) / f64::from(tile_schema.width);
+            let tile_resolution_y =
+                envelope_height(tile_schema.envelope) / f64::from(tile_schema.height);
+            if tile_schema.crs != schema.crs
+                || tile_schema.bands != schema.bands
+                || !relative_eq(resolution_x, tile_resolution_x)
+                || !relative_eq(resolution_y, tile_resolution_y)
+            {
+                return Err(StoreError::InvalidSchema);
+            }
+            schema.envelope.min_x = schema.envelope.min_x.min(tile_schema.envelope.min_x);
+            schema.envelope.min_y = schema.envelope.min_y.min(tile_schema.envelope.min_y);
+            schema.envelope.max_x = schema.envelope.max_x.max(tile_schema.envelope.max_x);
+            schema.envelope.max_y = schema.envelope.max_y.max(tile_schema.envelope.max_y);
+        }
+        schema.width = rounded_dimension(envelope_width(schema.envelope), resolution_x)?;
+        schema.height = rounded_dimension(envelope_height(schema.envelope), resolution_y)?;
+        schema.validate()?;
+        tiles.shrink_to_fit();
+        Ok(Self { schema, tiles })
+    }
+}
+
+fn relative_eq(left: f64, right: f64) -> bool {
+    (left - right).abs() <= left.abs().max(right.abs()).max(1.0) * 1e-9
+}
+
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+fn rounded_dimension(span: f64, resolution: f64) -> Result<u32, StoreError> {
+    if !span.is_finite() || !resolution.is_finite() || span <= 0.0 || resolution <= 0.0 {
+        return Err(StoreError::InvalidSchema);
+    }
+    let value = (span / resolution).round();
+    if value < 1.0 || value > f64::from(u32::MAX) {
+        return Err(StoreError::InvalidSchema);
+    }
+    Ok(value as u32)
+}
+
+fn envelope_width(envelope: Envelope) -> f64 {
+    envelope.max_x - envelope.min_x
+}
+
+fn envelope_height(envelope: Envelope) -> f64 {
+    envelope.max_y - envelope.min_y
 }
 
 #[derive(Clone, Debug)]
@@ -479,6 +584,126 @@ impl RasterStore for GeoTiffStore {
     }
 }
 
+#[async_trait]
+impl RasterStore for ImageMosaicStore {
+    fn capabilities(&self) -> Capabilities {
+        Capabilities::new([
+            Capability::RasterWindow,
+            Capability::BandSelection,
+            Capability::Streaming,
+            Capability::Cancellation,
+        ])
+    }
+
+    async fn coverage_types(
+        &self,
+        context: &QueryContext,
+    ) -> Result<Vec<CoverageSchema>, StoreError> {
+        cancelled(context)?;
+        Ok(vec![self.schema.clone()])
+    }
+
+    async fn coverage_schema(
+        &self,
+        context: &QueryContext,
+        name: &str,
+    ) -> Result<CoverageSchema, StoreError> {
+        cancelled(context)?;
+        (name == self.schema.name)
+            .then(|| self.schema.clone())
+            .ok_or(StoreError::TypeNotFound)
+    }
+
+    async fn query_raster(
+        &self,
+        context: &QueryContext,
+        query: RasterQuery,
+    ) -> Result<RasterStream, StoreError> {
+        cancelled(context)?;
+        query.validate(&self.schema, context)?;
+        let pixel_width = envelope_width(query.envelope) / f64::from(query.width);
+        let pixel_height = envelope_height(query.envelope) / f64::from(query.height);
+        let mut chunks = Vec::new();
+        for tile in &self.tiles {
+            let Some(intersection) = intersect_envelopes(query.envelope, tile.schema.envelope)
+            else {
+                continue;
+            };
+            let x0 = pixel_floor(
+                intersection.min_x - query.envelope.min_x,
+                pixel_width,
+                query.width,
+            );
+            let x1 = pixel_ceil(
+                intersection.max_x - query.envelope.min_x,
+                pixel_width,
+                query.width,
+            );
+            let y0 = pixel_floor(
+                query.envelope.max_y - intersection.max_y,
+                pixel_height,
+                query.height,
+            );
+            let y1 = pixel_ceil(
+                query.envelope.max_y - intersection.min_y,
+                pixel_height,
+                query.height,
+            );
+            if x1 <= x0 || y1 <= y0 {
+                continue;
+            }
+            let subquery = RasterQuery {
+                coverage_name: query.coverage_name.clone(),
+                envelope: intersection,
+                crs: query.crs,
+                width: x1 - x0,
+                height: y1 - y0,
+                bands: query.bands.clone(),
+                resampling: query.resampling,
+            };
+            let mut tile_chunks = tile
+                .query_raster(context, subquery)
+                .await?
+                .try_collect::<Vec<_>>()
+                .await?;
+            for chunk in &mut tile_chunks {
+                chunk.x = chunk
+                    .x
+                    .checked_add(x0)
+                    .ok_or(StoreError::InvalidRasterChunk)?;
+                chunk.y = chunk
+                    .y
+                    .checked_add(y0)
+                    .ok_or(StoreError::InvalidRasterChunk)?;
+                chunk.validate(&query)?;
+            }
+            chunks.extend(tile_chunks);
+        }
+        cancelled(context)?;
+        Ok(Box::pin(stream::iter(chunks.into_iter().map(Ok))))
+    }
+}
+
+fn intersect_envelopes(left: Envelope, right: Envelope) -> Option<Envelope> {
+    let envelope = Envelope {
+        min_x: left.min_x.max(right.min_x),
+        min_y: left.min_y.max(right.min_y),
+        max_x: left.max_x.min(right.max_x),
+        max_y: left.max_y.min(right.max_y),
+    };
+    (envelope.min_x < envelope.max_x && envelope.min_y < envelope.max_y).then_some(envelope)
+}
+
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+fn pixel_floor(offset: f64, resolution: f64, limit: u32) -> u32 {
+    (offset / resolution).floor().clamp(0.0, f64::from(limit)) as u32
+}
+
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+fn pixel_ceil(offset: f64, resolution: f64, limit: u32) -> u32 {
+    (offset / resolution).ceil().clamp(0.0, f64::from(limit)) as u32
+}
+
 fn decoder_limits(max_source_bytes: usize) -> Limits {
     let mut limits = Limits::default();
     limits.decoding_buffer_size = max_source_bytes;
@@ -813,6 +1038,67 @@ mod tests {
     #[test]
     fn component_identifier_is_stable() {
         assert_eq!(COMPONENT, "store_geotiff");
+    }
+
+    fn write_rgb_tile(path: &std::path::Path, min_x: f64, color: [u8; 3]) {
+        let file = File::create(path).unwrap();
+        let mut encoder = TiffEncoder::new(file).unwrap();
+        let mut image = encoder.new_image::<RGB8>(1, 1).unwrap();
+        image
+            .encoder()
+            .write_tag(Tag::ModelPixelScaleTag, &[1.0_f64, 1.0, 0.0][..])
+            .unwrap();
+        image
+            .encoder()
+            .write_tag(
+                Tag::ModelTiepointTag,
+                &[0.0_f64, 0.0, 0.0, min_x, 1.0, 0.0][..],
+            )
+            .unwrap();
+        image
+            .encoder()
+            .write_tag(
+                Tag::GeoKeyDirectoryTag,
+                &[1_u16, 1, 0, 1, 2048, 0, 1, 4326][..],
+            )
+            .unwrap();
+        image.write_data(&color).unwrap();
+    }
+
+    #[tokio::test]
+    async fn image_mosaic_opens_bounded_tiles_and_offsets_query_chunks() {
+        let directory = tempdir().unwrap();
+        write_rgb_tile(&directory.path().join("a.tif"), 0.0, [255, 0, 0]);
+        write_rgb_tile(&directory.path().join("b.tif"), 1.0, [0, 255, 0]);
+        let store = ImageMosaicStore::open(directory.path(), "mosaic", 4096, 2).unwrap();
+        assert_eq!(store.schema.envelope, Envelope::new(0.0, 0.0, 2.0, 1.0));
+        assert_eq!((store.schema.width, store.schema.height), (2, 1));
+        let query = RasterQuery {
+            coverage_name: "mosaic".into(),
+            envelope: store.schema.envelope,
+            crs: store.schema.crs,
+            width: 2,
+            height: 1,
+            bands: vec![0, 1, 2],
+            resampling: ResamplingMethod::Nearest,
+        };
+        let chunks = store
+            .query_raster(&QueryContext::new("mosaic", 0).with_max_pixels(2), query)
+            .await
+            .unwrap()
+            .try_collect::<Vec<_>>()
+            .await
+            .unwrap();
+        assert_eq!(chunks.len(), 6);
+        assert_eq!(
+            chunks.iter().map(|chunk| chunk.x).collect::<Vec<_>>(),
+            [0, 0, 0, 1, 1, 1]
+        );
+        assert_eq!(
+            chunks.iter().map(|chunk| chunk.data[0]).collect::<Vec<_>>(),
+            [255, 0, 0, 0, 255, 0]
+        );
+        assert!(ImageMosaicStore::open(directory.path(), "mosaic", 4096, 1).is_err());
     }
 
     #[test]

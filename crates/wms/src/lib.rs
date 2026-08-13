@@ -2450,10 +2450,8 @@ fn append_map_layers(
         .layer_groups
         .get(name)
         .ok_or_else(|| WmsError::LayerNotDefined(name.into()))?;
-    if group.mode != catalog::LayerGroupMode::Named {
-        return Err(WmsError::LayerNotDefined(name.into()));
-    }
-    if !requested_style.is_empty() {
+    let group_style = format!("default-style-{}", group.name);
+    if !requested_style.is_empty() && requested_style != group_style {
         return Err(WmsError::StyleNotDefined(requested_style.into()));
     }
     for (index, member) in group.layers.iter().enumerate() {
@@ -2879,14 +2877,30 @@ fn append_catalog_layers(
     })) {
         append_geographic_bounds(xml, version, &bounds);
     }
+    let named_group_members = catalog
+        .layer_groups
+        .values()
+        .filter(|group| group.mode == catalog::LayerGroupMode::Named)
+        .flat_map(|group| group.layers.iter())
+        .collect::<std::collections::BTreeSet<_>>();
     for (published_name, layer) in &catalog.layers {
+        if named_group_members.contains(published_name) {
+            continue;
+        }
         append_capability_layer(xml, catalog, published_name, layer, crs_element, version);
     }
     for (published_name, group) in &catalog.layer_groups {
-        if group.mode != catalog::LayerGroupMode::Named {
-            continue;
-        }
-        xml.push_str("<Layer queryable=\"1\">");
+        let queryable = group.layers.iter().all(|member| {
+            catalog
+                .layers
+                .get(member)
+                .is_some_and(|layer| layer.queryable)
+        });
+        xml.push_str(if queryable {
+            "<Layer queryable=\"1\">"
+        } else {
+            "<Layer queryable=\"0\">"
+        });
         xml.push_str("<Name>");
         xml.push_str(&escape_xml(published_name));
         xml.push_str("</Name>");
@@ -2908,13 +2922,25 @@ fn append_catalog_layers(
         if let Some((bounds, crs)) = aggregate_group_native_bounds(catalog, group) {
             append_native_bounds(xml, crs_element, &bounds, Some(&crs));
         }
-        for member in &group.layers {
-            if let Some(layer) = catalog.layers.get(member) {
-                append_capability_layer(xml, catalog, member, layer, crs_element, version);
+        append_group_styles(xml, group);
+        if group.mode == catalog::LayerGroupMode::Named {
+            for member in &group.layers {
+                if let Some(layer) = catalog.layers.get(member) {
+                    append_capability_layer(xml, catalog, member, layer, crs_element, version);
+                }
             }
         }
         xml.push_str("</Layer>");
     }
+}
+
+fn append_group_styles(xml: &mut String, group: &catalog::LayerGroup) {
+    let style_name = format!("default-style-{}", group.name);
+    xml.push_str("<Style><Name>");
+    xml.push_str(&escape_xml(&style_name));
+    xml.push_str("</Name><Title>");
+    xml.push_str(&escape_xml(&style_name));
+    xml.push_str("</Title></Style>");
 }
 
 fn append_capability_layer(
@@ -2974,10 +3000,23 @@ fn append_capability_layer(
             .and_then(|resource| resource.native_crs.as_deref());
         append_native_bounds(xml, crs_element, bounds, declared_crs);
     }
+    let mut styles = Vec::new();
     if let Some(style_name) = &layer.default_style {
+        styles.push(style_name.as_str());
+    }
+    if let Some(alternate_styles) = catalog.layer_styles.get(published_name) {
+        for style_name in alternate_styles {
+            if !styles.contains(&style_name.as_str()) {
+                styles.push(style_name);
+            }
+        }
+    }
+    for style_name in styles {
         xml.push_str("<Style><Name>");
         xml.push_str(&escape_xml(style_name));
-        xml.push_str("</Name></Style>");
+        xml.push_str("</Name><Title>");
+        xml.push_str(&escape_xml(style_name));
+        xml.push_str("</Title></Style>");
     }
     xml.push_str("</Layer>");
 }
@@ -3508,9 +3547,20 @@ mod tests {
 
     #[test]
     fn negotiates_versions_and_serializes_catalog_without_xml_injection() {
+        let mut catalog = catalog();
+        catalog.styles.insert(
+            "alternate".into(),
+            CatalogStyle {
+                name: "alternate".into(),
+                source: "alternate.sld".into(),
+            },
+        );
+        catalog
+            .layer_styles
+            .insert("roads".into(), vec!["alternate".into()]);
         let response = get_capabilities(
             &context(b"SERVICE=WMS&REQUEST=GetCapabilities"),
-            &catalog(),
+            &catalog,
             &metadata(),
             64 * 1024,
         )
@@ -3540,7 +3590,11 @@ mod tests {
         ));
         assert!(xml.contains("a=1&amp;b=2&amp;SERVICE=WMS&amp;"));
         assert!(xml.contains("<Name>roads</Name><Title>roads &amp; routes</Title>"));
-        assert!(xml.contains("<Name>transport</Name><Title>transport</Title><Layer queryable=\"1\"><Name>roads</Name>"));
+        assert!(xml.contains(
+            "<Style><Name>default</Name><Title>default</Title></Style><Style><Name>alternate</Name><Title>alternate</Title></Style>"
+        ));
+        assert!(xml.contains("<Name>transport</Name><Title>transport</Title>"));
+        assert_eq!(xml.matches("<Name>roads</Name>").count(), 1);
         assert!(xml.contains("<Layer queryable=\"1\">"));
         assert!(xml.contains("<CRS>EPSG:4326</CRS>"));
         assert!(xml.contains("<CRS>EPSG:3857</CRS>"));
@@ -3552,7 +3606,7 @@ mod tests {
 
         let response = get_capabilities(
             &context(b"SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.2.0"),
-            &catalog(),
+            &catalog,
             &metadata(),
             64 * 1024,
         )
@@ -3602,8 +3656,8 @@ mod tests {
         assert!(xml.contains("<Title>Roads &lt;public&gt;</Title>"));
         assert!(xml.contains("<Abstract>Routes &amp; streets</Abstract>"));
         assert!(xml.contains("<Keyword>road &amp; rail</Keyword>"));
-        assert_eq!(xml.matches("<EX_GeographicBoundingBox>").count(), 4);
-        assert_eq!(xml.matches("<BoundingBox ").count(), 7);
+        assert_eq!(xml.matches("<EX_GeographicBoundingBox>").count(), 3);
+        assert_eq!(xml.matches("<BoundingBox ").count(), 5);
         assert!(xml.contains(
             "<BoundingBox CRS=\"EPSG:4326\" minx=\"1\" miny=\"2\" maxx=\"3\" maxy=\"4\"/>"
         ));
@@ -3616,7 +3670,7 @@ mod tests {
         )
         .unwrap();
         let xml = String::from_utf8(response.body).unwrap();
-        assert_eq!(xml.matches("<LatLonBoundingBox ").count(), 4);
+        assert_eq!(xml.matches("<LatLonBoundingBox ").count(), 3);
         assert!(xml.contains(
             "<BoundingBox SRS=\"EPSG:4326\" minx=\"1\" miny=\"2\" maxx=\"3\" maxy=\"4\"/>"
         ));
@@ -3659,7 +3713,7 @@ mod tests {
     }
 
     #[test]
-    fn single_layer_group_is_an_unnamed_capability_container_only() {
+    fn single_layer_group_is_a_flat_requestable_capability_layer() {
         let mut catalog = catalog();
         catalog.layer_groups.insert(
             "all".into(),
@@ -3678,16 +3732,47 @@ mod tests {
         )
         .unwrap();
         let xml = String::from_utf8(response.body).unwrap();
-        assert!(!xml.contains("<Title>all</Title>"));
-        assert!(!xml.contains("<Name>all</Name>"));
-        assert!(matches!(
-            plan_get_map(
+        assert!(xml.contains("<Title>all</Title>"));
+        assert!(xml.contains("<Name>all</Name>"));
+        assert!(xml.contains(
+            "<Style><Name>default-style-all</Name><Title>default-style-all</Title></Style>"
+        ));
+        let map = plan_get_map(
                 &context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=all&STYLES=&CRS=EPSG:4326&BBOX=0,0,1,1&WIDTH=16&HEIGHT=16&FORMAT=image/png"),
                 &catalog,
                 map_limits(),
-            ),
-            Err(WmsError::LayerNotDefined(name)) if name == "all"
-        ));
+            )
+            .unwrap();
+        assert_eq!(
+            map.layers,
+            vec![MapLayer {
+                name: "roads".into(),
+                style: "default".into()
+            }]
+        );
+        assert!(plan_get_map(
+            &context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=all&STYLES=default-style-all&CRS=EPSG:4326&BBOX=0,0,1,1&WIDTH=16&HEIGHT=16&FORMAT=image/png"),
+            &catalog,
+            map_limits(),
+        )
+        .is_ok());
+        let all_start = xml.find("<Name>all</Name>").unwrap();
+        let all_end = all_start + xml[all_start..].find("</Layer>").unwrap();
+        assert!(!xml[all_start..all_end].contains("<Name>roads</Name>"));
+    }
+
+    #[test]
+    fn named_group_members_are_nested_but_not_duplicated_at_root() {
+        let response = get_capabilities(
+            &context(b"SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0"),
+            &catalog(),
+            &metadata(),
+            64 * 1024,
+        )
+        .unwrap();
+        let xml = String::from_utf8(response.body).unwrap();
+        assert_eq!(xml.matches("<Name>roads</Name>").count(), 1);
+        assert!(xml.contains("<Name>transport</Name>"));
     }
 
     #[test]
