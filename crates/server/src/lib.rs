@@ -5251,11 +5251,13 @@ impl WcsOwsHandler {
                 message: "Required parameter coverageId missing".to_owned(),
             });
         };
-        match context.parameters.values("FORMAT") {
-            [] => {}
-            [format] if wcs_geotiff_format(format) => {}
+        let output_format = match context.parameters.values("FORMAT") {
+            [] => WcsOutputFormat::GeoTiff,
+            [format] => {
+                WcsOutputFormat::parse(format).ok_or_else(|| wcs_parameter_exception("FORMAT"))?
+            }
             _ => return Err(wcs_parameter_exception("FORMAT")),
-        }
+        };
         let schema = self.schemas.get(identifier).ok_or_else(|| OgcException {
             code: "NoSuchCoverage",
             locator: Some("COVERAGEID".to_owned()),
@@ -5306,16 +5308,9 @@ impl WcsOwsHandler {
         }
         let source_samples = assembler.finish()?;
         let output_crs = wcs_output_crs(context, schema)?;
-        let mut spool = tempfile::tempfile().map_err(|_| wcs_execution_exception())?;
-        if output_crs == schema.crs {
-            encode_wcs_typed_samples_to_writer(
-                &output_schema,
-                selected_bands.len(),
-                schema.bands[selected_bands[0]].data_type,
-                &source_samples,
-                &mut spool,
-                self.max_output_bytes,
-            )?;
+        let data_type = schema.bands[selected_bands[0]].data_type;
+        let samples = if output_crs == schema.crs {
+            source_samples
         } else {
             let source_schema = output_schema.clone();
             output_schema.crs = output_crs;
@@ -5325,28 +5320,60 @@ impl WcsOwsHandler {
                 output_crs,
                 "OUTPUTCRS",
             )?;
-            let samples = reproject_wcs_samples(
+            reproject_wcs_samples(
                 &source_schema,
                 &output_schema,
                 selected_bands.len(),
-                source_schema.bands[selected_bands[0]].data_type,
+                data_type,
                 &selected_bands
                     .iter()
                     .map(|band| source_schema.bands[*band].no_data)
                     .collect::<Vec<_>>(),
                 query.resampling,
                 &source_samples,
-            )?;
-            drop(source_samples);
-            encode_wcs_typed_samples_to_writer(
+            )?
+        };
+        if output_format == WcsOutputFormat::Gml {
+            let body = encode_wcs_gml(
                 &output_schema,
-                selected_bands.len(),
-                source_schema.bands[selected_bands[0]].data_type,
+                &selected_bands,
+                data_type,
                 &samples,
-                &mut spool,
                 self.max_output_bytes,
             )?;
+            return Ok(OwsServiceResponse {
+                status: StatusCode::OK,
+                content_type: "application/gml+xml",
+                body,
+                stream: None,
+                cancellation: None,
+            });
         }
+        if output_format == WcsOutputFormat::Text {
+            let body = encode_wcs_text(
+                &output_schema,
+                &selected_bands,
+                data_type,
+                &samples,
+                self.max_output_bytes,
+            )?;
+            return Ok(OwsServiceResponse {
+                status: StatusCode::OK,
+                content_type: "text/plain",
+                body,
+                stream: None,
+                cancellation: None,
+            });
+        }
+        let mut spool = tempfile::tempfile().map_err(|_| wcs_execution_exception())?;
+        encode_wcs_typed_samples_to_writer(
+            &output_schema,
+            selected_bands.len(),
+            data_type,
+            &samples,
+            &mut spool,
+            self.max_output_bytes,
+        )?;
         spool.flush().map_err(|_| wcs_execution_exception())?;
         spool
             .seek(SeekFrom::Start(0))
@@ -5359,6 +5386,27 @@ impl WcsOwsHandler {
             stream: Some(stream),
             cancellation: Some(cancellation),
         })
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum WcsOutputFormat {
+    GeoTiff,
+    Gml,
+    Text,
+}
+
+impl WcsOutputFormat {
+    fn parse(value: &str) -> Option<Self> {
+        if wcs_geotiff_format(value) {
+            Some(Self::GeoTiff)
+        } else if value.eq_ignore_ascii_case("application/gml+xml") {
+            Some(Self::Gml)
+        } else if value.eq_ignore_ascii_case("text/plain") {
+            Some(Self::Text)
+        } else {
+            None
+        }
     }
 }
 
@@ -5683,17 +5731,19 @@ fn wcs_raster_query(
     let mut size_x = false;
     let mut size_y = false;
     for value in scale_sizes {
-        let (axis, size) = parse_wcs_size(value)?;
-        match axis {
-            "x" if !size_x => {
-                width = size;
-                size_x = true;
+        for component in value.split(',') {
+            let (axis, size) = parse_wcs_size(component.trim())?;
+            match axis {
+                "x" if !size_x => {
+                    width = size;
+                    size_x = true;
+                }
+                "y" if !size_y => {
+                    height = size;
+                    size_y = true;
+                }
+                _ => return Err(wcs_parameter_exception("SCALESIZE")),
             }
-            "y" if !size_y => {
-                height = size;
-                size_y = true;
-            }
-            _ => return Err(wcs_parameter_exception("SCALESIZE")),
         }
     }
     match scale_factors {
@@ -5722,17 +5772,19 @@ fn wcs_raster_query(
         let mut axis_x = false;
         let mut axis_y = false;
         for value in scale_axes {
-            let (axis, factor) = parse_wcs_axis_factor(value)?;
-            match axis {
-                "x" if !axis_x => {
-                    width = scale_dimension(width, factor)?;
-                    axis_x = true;
+            for component in value.split(',') {
+                let (axis, factor) = parse_wcs_axis_factor(component.trim())?;
+                match axis {
+                    "x" if !axis_x => {
+                        width = scale_dimension(width, factor)?;
+                        axis_x = true;
+                    }
+                    "y" if !axis_y => {
+                        height = scale_dimension(height, factor)?;
+                        axis_y = true;
+                    }
+                    _ => return Err(wcs_parameter_exception("SCALEAXES")),
                 }
-                "y" if !axis_y => {
-                    height = scale_dimension(height, factor)?;
-                    axis_y = true;
-                }
-                _ => return Err(wcs_parameter_exception("SCALEAXES")),
             }
         }
         if !axis_x || !axis_y {
@@ -5975,11 +6027,16 @@ fn normalize_wcs_axis(axis: &str, crs: crs::CrsId) -> Option<&'static str> {
     }
 }
 
-fn parse_wcs_size(value: &str) -> Result<(&str, u32), OgcException> {
+fn parse_wcs_size(value: &str) -> Result<(&'static str, u32), OgcException> {
     let (axis, body) = value
         .split_once('(')
-        .filter(|(axis, body)| matches!(*axis, "x" | "y") && body.ends_with(')'))
+        .filter(|(_, body)| body.ends_with(')'))
         .ok_or_else(|| wcs_parameter_exception("SCALESIZE"))?;
+    let axis = match axis {
+        "x" | "i" => "x",
+        "y" | "j" => "y",
+        _ => return Err(wcs_parameter_exception("SCALESIZE")),
+    };
     let size = body[..body.len() - 1]
         .parse::<u32>()
         .ok()
@@ -5988,11 +6045,16 @@ fn parse_wcs_size(value: &str) -> Result<(&str, u32), OgcException> {
     Ok((axis, size))
 }
 
-fn parse_wcs_axis_factor(value: &str) -> Result<(&str, f64), OgcException> {
+fn parse_wcs_axis_factor(value: &str) -> Result<(&'static str, f64), OgcException> {
     let (axis, body) = value
         .split_once('(')
-        .filter(|(axis, body)| matches!(*axis, "x" | "y") && body.ends_with(')'))
+        .filter(|(_, body)| body.ends_with(')'))
         .ok_or_else(|| wcs_parameter_exception("SCALEAXES"))?;
+    let axis = match axis {
+        "x" | "i" => "x",
+        "y" | "j" => "y",
+        _ => return Err(wcs_parameter_exception("SCALEAXES")),
+    };
     let factor = body[..body.len() - 1]
         .parse::<f64>()
         .ok()
@@ -6533,6 +6595,214 @@ fn wcs_sample_as_f64(
             f64::from_le_bytes(bytes.try_into().map_err(|_| wcs_execution_exception())?)
         }
     })
+}
+
+fn wcs_sample_text(
+    samples: &[u8],
+    sample: usize,
+    data_type: datastore_api::RasterDataType,
+) -> Result<String, OgcException> {
+    let value = wcs_sample_as_f64(samples, sample, data_type)?;
+    if !value.is_finite() {
+        return Err(wcs_execution_exception());
+    }
+    Ok(match data_type {
+        datastore_api::RasterDataType::UInt8
+        | datastore_api::RasterDataType::UInt16
+        | datastore_api::RasterDataType::UInt32 => format!("{value:.0}"),
+        datastore_api::RasterDataType::Int16 | datastore_api::RasterDataType::Int32 => {
+            format!("{value:.0}")
+        }
+        datastore_api::RasterDataType::Float32 | datastore_api::RasterDataType::Float64 => {
+            value.to_string()
+        }
+    })
+}
+
+fn wcs_output_dimensions(
+    schema: &datastore_api::CoverageSchema,
+    band_count: usize,
+    data_type: datastore_api::RasterDataType,
+    samples: &[u8],
+) -> Result<usize, OgcException> {
+    let pixels = usize::try_from(u64::from(schema.width) * u64::from(schema.height))
+        .map_err(|_| wcs_execution_exception())?;
+    let expected = pixels
+        .checked_mul(band_count)
+        .and_then(|count| count.checked_mul(data_type.bytes_per_sample()))
+        .ok_or_else(wcs_execution_exception)?;
+    if band_count == 0 || samples.len() != expected {
+        return Err(wcs_execution_exception());
+    }
+    Ok(pixels)
+}
+
+fn check_wcs_text_limit(output: &str, max_output_bytes: usize) -> Result<(), OgcException> {
+    if output.len() > max_output_bytes {
+        Err(wcs_execution_exception())
+    } else {
+        Ok(())
+    }
+}
+
+fn wcs_crs_uri(crs: crs::CrsId) -> String {
+    match crs {
+        crs::CrsId::Epsg(code) => format!("http://www.opengis.net/def/crs/EPSG/0/{code}"),
+        crs::CrsId::Crs84 => "http://www.opengis.net/def/crs/OGC/1.3/CRS84".to_owned(),
+    }
+}
+
+fn wcs_axis_metadata(crs: crs::CrsId) -> (&'static str, &'static str) {
+    match crs {
+        crs::CrsId::Epsg(4326) => ("Lat Long", "Deg"),
+        crs::CrsId::Crs84 => ("Long Lat", "Deg"),
+        crs::CrsId::Epsg(3857) => ("E N", "m"),
+        crs::CrsId::Epsg(_) => ("x y", "m"),
+    }
+}
+
+fn wcs_data_type_interval(data_type: datastore_api::RasterDataType) -> (String, String) {
+    match data_type {
+        datastore_api::RasterDataType::UInt8 => (u8::MIN.to_string(), u8::MAX.to_string()),
+        datastore_api::RasterDataType::UInt16 => (u16::MIN.to_string(), u16::MAX.to_string()),
+        datastore_api::RasterDataType::Int16 => (i16::MIN.to_string(), i16::MAX.to_string()),
+        datastore_api::RasterDataType::UInt32 => (u32::MIN.to_string(), u32::MAX.to_string()),
+        datastore_api::RasterDataType::Int32 => (i32::MIN.to_string(), i32::MAX.to_string()),
+        datastore_api::RasterDataType::Float32 => (f32::MIN.to_string(), f32::MAX.to_string()),
+        datastore_api::RasterDataType::Float64 => (f64::MIN.to_string(), f64::MAX.to_string()),
+    }
+}
+
+fn encode_wcs_gml(
+    schema: &datastore_api::CoverageSchema,
+    bands: &[usize],
+    data_type: datastore_api::RasterDataType,
+    samples: &[u8],
+    max_output_bytes: usize,
+) -> Result<Vec<u8>, OgcException> {
+    use std::fmt::Write as _;
+
+    let pixels = wcs_output_dimensions(schema, bands.len(), data_type, samples)?;
+    let crs_uri = wcs_crs_uri(schema.crs);
+    let (axis_labels, unit) = wcs_axis_metadata(schema.crs);
+    let offset_x = (schema.envelope.max_x - schema.envelope.min_x) / f64::from(schema.width);
+    let offset_y = (schema.envelope.max_y - schema.envelope.min_y) / f64::from(schema.height);
+    let origin_x = schema.envelope.min_x + offset_x / 2.0;
+    let origin_y = schema.envelope.max_y - offset_y / 2.0;
+    let mut output = String::with_capacity(max_output_bytes.min(64 * 1024));
+    write!(
+        output,
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><gml:RectifiedGridCoverage xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:gmlcov=\"http://www.opengis.net/gmlcov/1.0\" xmlns:swe=\"http://www.opengis.net/swe/2.0\" gml:id=\"coverage\"><gml:boundedBy><gml:Envelope srsName=\"{}\" axisLabels=\"{}\" uomLabels=\"{} {}\" srsDimension=\"2\"><gml:lowerCorner>{} {}</gml:lowerCorner><gml:upperCorner>{} {}</gml:upperCorner></gml:Envelope></gml:boundedBy><gml:domainSet><gml:RectifiedGrid gml:id=\"grid\" dimension=\"2\"><gml:limits><gml:GridEnvelope><gml:low>0 0</gml:low><gml:high>{} {}</gml:high></gml:GridEnvelope></gml:limits><gml:axisLabels>i j</gml:axisLabels><gml:origin><gml:Point gml:id=\"origin\" srsName=\"{}\"><gml:pos>{} {}</gml:pos></gml:Point></gml:origin><gml:offsetVector srsName=\"{}\">{} 0</gml:offsetVector><gml:offsetVector srsName=\"{}\">0 -{}</gml:offsetVector></gml:RectifiedGrid></gml:domainSet><gmlcov:rangeType><swe:DataRecord>",
+        xml_text_escape(&crs_uri),
+        axis_labels,
+        unit,
+        unit,
+        schema.envelope.min_x,
+        schema.envelope.min_y,
+        schema.envelope.max_x,
+        schema.envelope.max_y,
+        schema.width - 1,
+        schema.height - 1,
+        xml_text_escape(&crs_uri),
+        origin_x,
+        origin_y,
+        xml_text_escape(&crs_uri),
+        offset_x,
+        xml_text_escape(&crs_uri),
+        offset_y,
+    )
+    .map_err(|_| wcs_execution_exception())?;
+    for band in bands {
+        let metadata = schema
+            .bands
+            .get(*band)
+            .ok_or_else(wcs_execution_exception)?;
+        let name = xml_text_escape(&metadata.name);
+        let (minimum, maximum) = wcs_data_type_interval(metadata.data_type);
+        write!(output, "<swe:field name=\"{name}\"><swe:Quantity><swe:description>{name}</swe:description><swe:uom code=\"W.m-2.Sr-1\"/><swe:constraint><swe:AllowedValues><swe:interval>{minimum} {maximum}</swe:interval></swe:AllowedValues></swe:constraint>")
+            .map_err(|_| wcs_execution_exception())?;
+        if let Some(no_data) = metadata.no_data {
+            write!(output, "<swe:nilValues><swe:NilValues><swe:nilValue reason=\"http://www.opengis.net/def/nil/OGC/0/unknown\">{no_data}</swe:nilValue></swe:NilValues></swe:nilValues>")
+                .map_err(|_| wcs_execution_exception())?;
+        }
+        output.push_str("</swe:Quantity></swe:field>");
+    }
+    output.push_str("</swe:DataRecord></gmlcov:rangeType><gml:coverageFunction><gml:GridFunction><gml:sequenceRule axisOrder=\"+1 +2\">Linear</gml:sequenceRule><gml:startPoint>0 0</gml:startPoint></gml:GridFunction></gml:coverageFunction><gml:rangeSet><gml:DataBlock><gml:rangeParameters/><tupleList>");
+    check_wcs_text_limit(&output, max_output_bytes)?;
+    let width = usize::try_from(schema.width).map_err(|_| wcs_execution_exception())?;
+    for pixel in 0..pixels {
+        for band in 0..bands.len() {
+            if band > 0 {
+                output.push(',');
+            }
+            output.push_str(&wcs_sample_text(
+                samples,
+                pixel * bands.len() + band,
+                data_type,
+            )?);
+        }
+        output.push(if (pixel + 1).is_multiple_of(width) {
+            '\n'
+        } else {
+            ' '
+        });
+        check_wcs_text_limit(&output, max_output_bytes)?;
+    }
+    output.push_str("</tupleList></gml:DataBlock></gml:rangeSet><gmlcov:metadata><gmlcov:Extension/></gmlcov:metadata></gml:RectifiedGridCoverage>");
+    check_wcs_text_limit(&output, max_output_bytes)?;
+    Ok(output.into_bytes())
+}
+
+fn encode_wcs_text(
+    schema: &datastore_api::CoverageSchema,
+    bands: &[usize],
+    data_type: datastore_api::RasterDataType,
+    samples: &[u8],
+    max_output_bytes: usize,
+) -> Result<Vec<u8>, OgcException> {
+    use std::fmt::Write as _;
+
+    let pixels = wcs_output_dimensions(schema, bands.len(), data_type, samples)?;
+    let crs_id = match schema.crs {
+        crs::CrsId::Epsg(code) => format!("EPSG:{code}"),
+        crs::CrsId::Crs84 => "CRS:84".to_owned(),
+    };
+    let wkt = CORE_CRS_DEFINITIONS
+        .iter()
+        .find(|definition| definition.id == crs_id)
+        .map_or(crs_id.as_str(), |definition| definition.wkt);
+    let offset_x = (schema.envelope.max_x - schema.envelope.min_x) / f64::from(schema.width);
+    let offset_y = (schema.envelope.max_y - schema.envelope.min_y) / f64::from(schema.height);
+    let origin_x = schema.envelope.min_x + offset_x / 2.0;
+    let origin_y = schema.envelope.max_y - offset_y / 2.0;
+    let mut output = String::with_capacity(max_output_bytes.min(64 * 1024));
+    write!(output, "Grid bounds: [{}, {}] [{}, {}]\nGrid CRS: {wkt}\nGrid range: [0..{}, 0..{}]\nGrid to world: [{offset_x}, 0, {origin_x}; 0, -{offset_y}, {origin_y}]\nContents:\n", schema.envelope.min_x, schema.envelope.min_y, schema.envelope.max_x, schema.envelope.max_y, schema.width - 1, schema.height - 1)
+        .map_err(|_| wcs_execution_exception())?;
+    let width = usize::try_from(schema.width).map_err(|_| wcs_execution_exception())?;
+    for (output_band, band) in bands.iter().enumerate() {
+        let name = &schema
+            .bands
+            .get(*band)
+            .ok_or_else(wcs_execution_exception)?
+            .name;
+        writeln!(output, "Band {output_band} ({name}):").map_err(|_| wcs_execution_exception())?;
+        for pixel in 0..pixels {
+            if !pixel.is_multiple_of(width) {
+                output.push(' ');
+            }
+            output.push_str(&wcs_sample_text(
+                samples,
+                pixel * bands.len() + output_band,
+                data_type,
+            )?);
+            if (pixel + 1).is_multiple_of(width) {
+                output.push('\n');
+                check_wcs_text_limit(&output, max_output_bytes)?;
+            }
+        }
+    }
+    check_wcs_text_limit(&output, max_output_bytes)?;
+    Ok(output.into_bytes())
 }
 
 #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
@@ -22940,6 +23210,15 @@ mod tests {
         );
         assert_eq!((query.width, query.height), (20, 10));
 
+        let grid_size = RequestContext::from_query_with_service_hint(
+            "grid-size".into(),
+            b"SERVICE=WCS&REQUEST=GetCoverage&VERSION=2.0.1&COVERAGEID=demo__grid&SCALESIZE=i(7),j(3)",
+            Some(ogc_common::Service::Wcs),
+        )
+        .unwrap();
+        let query = wcs_raster_query(&grid_size, &schema, vec![0], 10_000).unwrap();
+        assert_eq!((query.width, query.height), (7, 3));
+
         let factor = RequestContext::from_query_with_service_hint(
             "subset-factor".into(),
             b"SERVICE=WCS&REQUEST=GetCoverage&VERSION=2.0.1&COVERAGEID=demo__grid&SUBSET=x(0,50)&SCALEFACTOR=0.5",
@@ -23545,6 +23824,7 @@ mod tests {
         assert!(xml.contains("demo__elevation"));
         assert!(xml.contains("name=\"DescribeCoverage\""));
         assert!(xml.contains("name=\"GetCoverage\""));
+        assert_eq!(xml.matches("<wcs:formatSupported>").count(), 4);
 
         let response = app
             .clone()
@@ -23595,6 +23875,43 @@ mod tests {
             panic!("expected UInt8 GeoTIFF samples");
         };
         assert_eq!(samples, vec![0, 255]);
+
+        let response = app
+            .clone()
+            .oneshot(
+                Request::get("/wcs?SERVICE=WCS&REQUEST=GetCoverage&VERSION=2.0.1&COVERAGEID=demo__elevation&FORMAT=application%2Fgml%2Bxml")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            response.headers()[http::header::CONTENT_TYPE],
+            "application/gml+xml"
+        );
+        let body = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
+        let gml = String::from_utf8(body.to_vec()).unwrap();
+        assert!(gml.contains("<gml:RectifiedGridCoverage"));
+        assert!(gml.contains("<gml:high>1 0</gml:high>"));
+        assert!(gml.contains("<tupleList>0 255"));
+
+        let response = app
+            .clone()
+            .oneshot(
+                Request::get("/wcs?SERVICE=WCS&REQUEST=GetCoverage&VERSION=2.0.1&COVERAGEID=demo__elevation&FORMAT=text%2Fplain")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(response.headers()[http::header::CONTENT_TYPE], "text/plain");
+        let body = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
+        let text = String::from_utf8(body.to_vec()).unwrap();
+        assert!(text.contains("Grid range: [0..1, 0..0]"));
+        assert!(text.contains("Band 0"));
+        assert!(text.ends_with("0 255\n"));
 
         let response = app
             .clone()
