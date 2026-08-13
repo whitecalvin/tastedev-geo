@@ -5797,6 +5797,10 @@ fn wcs_raster_query(
     if pixels > max_pixels {
         return Err(wcs_execution_exception());
     }
+    let mut resampling = wcs_resampling(context, schema)?;
+    if !scale_sizes.is_empty() && resampling == datastore_api::ResamplingMethod::NearestGrid {
+        resampling = datastore_api::ResamplingMethod::NearestWarp;
+    }
     Ok(datastore_api::RasterQuery {
         coverage_name: schema.name.clone(),
         envelope,
@@ -5804,7 +5808,7 @@ fn wcs_raster_query(
         width,
         height,
         bands,
-        resampling: wcs_resampling(context, schema)?,
+        resampling,
     })
 }
 
@@ -6308,6 +6312,7 @@ fn reproject_wcs_samples(
             resampling,
             datastore_api::ResamplingMethod::Nearest
                 | datastore_api::ResamplingMethod::NearestGrid
+                | datastore_api::ResamplingMethod::NearestWarp
                 | datastore_api::ResamplingMethod::Bilinear
                 | datastore_api::ResamplingMethod::Cubic
         )

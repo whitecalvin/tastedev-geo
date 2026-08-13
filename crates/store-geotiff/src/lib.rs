@@ -370,10 +370,18 @@ impl GeoTiffStore {
                     .map_err(|_| StoreError::RasterLimitExceeded)?
                     * self.schema.bands[band].data_type.bytes_per_sample(),
             );
-            let pixel_offset = if query.resampling == ResamplingMethod::NearestGrid {
+            let pixel_offset = if matches!(
+                query.resampling,
+                ResamplingMethod::NearestGrid | ResamplingMethod::NearestWarp
+            ) {
                 0.0
             } else {
                 0.5
+            };
+            let (grid_width, grid_height) = if query.resampling == ResamplingMethod::NearestWarp {
+                self.warp_grid_dimensions()
+            } else {
+                (overview.width, overview.height)
             };
             for output_y in 0..query.height {
                 for output_x in 0..query.width {
@@ -385,10 +393,10 @@ impl GeoTiffStore {
                             * (query.envelope.max_y - query.envelope.min_y);
                     let grid_x = (world_x - self.schema.envelope.min_x)
                         / (self.schema.envelope.max_x - self.schema.envelope.min_x)
-                        * f64::from(overview.width);
+                        * f64::from(grid_width);
                     let grid_y = (self.schema.envelope.max_y - world_y)
                         / (self.schema.envelope.max_y - self.schema.envelope.min_y)
-                        * f64::from(overview.height);
+                        * f64::from(grid_height);
                     if matches!(
                         query.resampling,
                         ResamplingMethod::Bilinear | ResamplingMethod::Cubic
@@ -407,8 +415,16 @@ impl GeoTiffStore {
                         )?;
                         continue;
                     }
-                    let source_x = source_index(grid_x, overview.width)?;
-                    let source_y = source_index(grid_y, overview.height)?;
+                    let source_x = if query.resampling == ResamplingMethod::NearestWarp {
+                        source_grid_index(grid_x, overview.width)?
+                    } else {
+                        source_index(grid_x, overview.width)?
+                    };
+                    let source_y = if query.resampling == ResamplingMethod::NearestWarp {
+                        source_grid_index(grid_y, overview.height)?
+                    } else {
+                        source_index(grid_y, overview.height)?
+                    };
                     let pixel = usize::try_from(source_y)
                         .ok()
                         .and_then(|y| {
@@ -454,6 +470,9 @@ impl GeoTiffStore {
         {
             return Err(StoreError::InvalidQuery);
         }
+        if query.resampling == ResamplingMethod::NearestWarp {
+            return Ok(self.overviews[0]);
+        }
         let minimum_factor = if query.resampling == ResamplingMethod::NearestGrid {
             2.0
         } else {
@@ -476,6 +495,24 @@ impl GeoTiffStore {
                     self.overviews[self.overviews.len() - 1]
                 }
             }))
+    }
+
+    fn warp_grid_dimensions(&self) -> (u32, u32) {
+        let coarsest = self.overviews[self.overviews.len() - 1];
+        let mut width = u64::from(coarsest.width);
+        let mut height = u64::from(coarsest.height);
+        for _ in 1..self.overviews.len() {
+            width = width.saturating_mul(2);
+            height = height.saturating_mul(2);
+        }
+        (
+            u32::try_from(width)
+                .unwrap_or(u32::MAX)
+                .max(self.schema.width),
+            u32::try_from(height)
+                .unwrap_or(u32::MAX)
+                .max(self.schema.height),
+        )
     }
 }
 
@@ -569,6 +606,7 @@ impl RasterStore for GeoTiffStore {
             query.resampling,
             ResamplingMethod::Nearest
                 | ResamplingMethod::NearestGrid
+                | ResamplingMethod::NearestWarp
                 | ResamplingMethod::Bilinear
                 | ResamplingMethod::Cubic
         ) || query.envelope.min_x < self.schema.envelope.min_x
@@ -1006,6 +1044,20 @@ fn source_index(value: f64, dimension: u32) -> Result<u32, StoreError> {
         nearest
     } else {
         value.floor()
+    };
+    Ok((stable as u32).min(dimension - 1))
+}
+
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+fn source_grid_index(value: f64, dimension: u32) -> Result<u32, StoreError> {
+    if !value.is_finite() || value < 0.0 || dimension == 0 {
+        return Err(StoreError::InvalidQuery);
+    }
+    let nearest = value.round();
+    let stable = if (value - nearest).abs() <= 1.0e-9 {
+        nearest
+    } else {
+        value.ceil()
     };
     Ok((stable as u32).min(dimension - 1))
 }
@@ -1592,5 +1644,29 @@ mod tests {
             chunks.iter().map(|chunk| chunk.data[0]).collect::<Vec<_>>(),
             vec![0, 255, 0]
         );
+
+        let grid_query = RasterQuery {
+            coverage_name: "overview".into(),
+            envelope: store.schema.envelope,
+            crs: store.schema.crs,
+            width: 1,
+            height: 1,
+            bands: vec![0, 1, 2],
+            resampling: ResamplingMethod::NearestWarp,
+        };
+        let chunks = store
+            .query_raster(&context, grid_query)
+            .await
+            .unwrap()
+            .try_collect::<Vec<_>>()
+            .await
+            .unwrap();
+        assert_eq!(
+            chunks.iter().map(|chunk| chunk.data[0]).collect::<Vec<_>>(),
+            vec![255, 0, 0]
+        );
+        assert_eq!(source_grid_index(122.875, 983).unwrap(), 123);
+        assert_eq!(source_grid_index(614.375, 983).unwrap(), 615);
+        assert_eq!(source_grid_index(720.0, 720).unwrap(), 719);
     }
 }

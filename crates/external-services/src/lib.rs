@@ -877,7 +877,9 @@ impl<T: OutboundTransport> ExternalWmsStore<T> {
         }
         if !matches!(
             query.resampling,
-            ResamplingMethod::Nearest | ResamplingMethod::NearestGrid
+            ResamplingMethod::Nearest
+                | ResamplingMethod::NearestGrid
+                | ResamplingMethod::NearestWarp
         ) {
             return Err(StoreError::UnsupportedCapability(Capability::Resampling));
         }

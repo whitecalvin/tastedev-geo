@@ -1777,6 +1777,7 @@ impl CoverageSchema {
 pub enum ResamplingMethod {
     Nearest,
     NearestGrid,
+    NearestWarp,
     Bilinear,
     Cubic,
 }
