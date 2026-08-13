@@ -136,6 +136,10 @@ const fn default_queryable() -> bool {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LayerGroup {
     pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub abstract_text: Option<String>,
     #[serde(default)]
     pub mode: LayerGroupMode,
     pub layers: Vec<String>,
@@ -364,6 +368,7 @@ impl Catalog {
         }
         for (key, group) in &self.layer_groups {
             validate_entry(key, &group.name, "layer group")?;
+            validate_layer_group_metadata(group)?;
             if group.layers.is_empty() {
                 return Err(CatalogError::EmptyLayerGroup);
             }
@@ -380,6 +385,15 @@ impl Catalog {
         self.url_checks.validate()?;
         Ok(())
     }
+}
+
+fn validate_layer_group_metadata(group: &LayerGroup) -> Result<(), CatalogError> {
+    for value in [&group.title, &group.abstract_text].into_iter().flatten() {
+        if value.is_empty() || value.len() > 8192 || value.chars().any(char::is_control) {
+            return Err(CatalogError::InvalidLayerGroupMetadata);
+        }
+    }
+    Ok(())
 }
 
 fn validate_store_endpoint(store: &Store) -> Result<(), CatalogError> {
@@ -2153,6 +2167,8 @@ fn import_layer_groups(
             name.clone(),
             LayerGroup {
                 name,
+                title: document.title,
+                abstract_text: document.abstract_text,
                 mode,
                 layers,
                 styles,
@@ -2164,6 +2180,8 @@ fn import_layer_groups(
 
 struct LayerGroupDocument {
     name: String,
+    title: Option<String>,
+    abstract_text: Option<String>,
     mode: String,
     layer_ids: Vec<String>,
     style_ids: Vec<Option<String>>,
@@ -2177,7 +2195,7 @@ fn parse_layer_group_document(
     let mut reader = Reader::from_reader(bytes.as_slice());
     reader.config_mut().trim_text(true);
     let mut stack = Vec::<String>::new();
-    let mut name = None;
+    let (mut name, mut title, mut abstract_text) = (None, None, None);
     let mut mode = None;
     let mut layer_ids = Vec::new();
     let mut style_ids = Vec::new();
@@ -2187,20 +2205,10 @@ fn parse_layer_group_document(
             .map_err(|_| CatalogImportError::MalformedXml)?
         {
             Event::Start(element) => {
-                if stack.len() >= 32 {
-                    return Err(CatalogImportError::LimitExceeded);
-                }
-                let element = local_name(element.name().as_ref())?;
-                if element == "style" && stack.last().is_some_and(|parent| parent == "styles") {
-                    style_ids.push(None);
-                }
-                stack.push(element);
+                push_layer_group_element(&mut stack, &mut style_ids, element.name().as_ref())?;
             }
             Event::Empty(element) => {
-                let element = local_name(element.name().as_ref())?;
-                if element == "style" && stack.last().is_some_and(|parent| parent == "styles") {
-                    style_ids.push(None);
-                }
+                record_empty_layer_group_element(&stack, &mut style_ids, element.name().as_ref())?;
             }
             Event::Text(text) => {
                 let value = text
@@ -2210,13 +2218,17 @@ fn parse_layer_group_document(
                 if value.is_empty() || value.len() > 8192 {
                     continue;
                 }
+                if capture_layer_group_metadata(
+                    &stack,
+                    value,
+                    &mut name,
+                    &mut title,
+                    &mut abstract_text,
+                    &mut mode,
+                ) {
+                    continue;
+                }
                 match stack.as_slice() {
-                    [root, field] if root == "layerGroup" && field == "name" => {
-                        name = Some(value.to_owned());
-                    }
-                    [root, field] if root == "layerGroup" && field == "mode" => {
-                        mode = Some(value.to_ascii_uppercase());
-                    }
                     [root, publishables, published, field]
                         if root == "layerGroup"
                             && publishables == "publishables"
@@ -2249,11 +2261,14 @@ fn parse_layer_group_document(
                 let reference = reference
                     .decode()
                     .map_err(|_| CatalogImportError::MalformedXml)?;
-                if !matches!(reference.as_ref(), "amp" | "lt" | "gt" | "apos" | "quot")
-                    && !valid_numeric_xml_reference(reference.as_ref())
-                {
-                    return Err(CatalogImportError::MalformedXml);
-                }
+                capture_layer_group_reference(
+                    &stack,
+                    reference.as_ref(),
+                    &mut name,
+                    &mut title,
+                    &mut abstract_text,
+                    &mut mode,
+                )?;
             }
             Event::Decl(_) | Event::Comment(_) | Event::CData(_) => {}
             Event::Eof => break,
@@ -2262,19 +2277,118 @@ fn parse_layer_group_document(
             }
         }
     }
+    finish_layer_group_document(
+        &stack,
+        name,
+        title,
+        abstract_text,
+        mode,
+        layer_ids,
+        style_ids,
+    )
+}
+
+fn push_layer_group_element(
+    stack: &mut Vec<String>,
+    style_ids: &mut Vec<Option<String>>,
+    name: &[u8],
+) -> Result<(), CatalogImportError> {
+    if stack.len() >= 32 {
+        return Err(CatalogImportError::LimitExceeded);
+    }
+    let element = local_name(name)?;
+    if element == "style" && stack.last().is_some_and(|parent| parent == "styles") {
+        style_ids.push(None);
+    }
+    stack.push(element);
+    Ok(())
+}
+
+fn record_empty_layer_group_element(
+    stack: &[String],
+    style_ids: &mut Vec<Option<String>>,
+    name: &[u8],
+) -> Result<(), CatalogImportError> {
+    let element = local_name(name)?;
+    if element == "style" && stack.last().is_some_and(|parent| parent == "styles") {
+        style_ids.push(None);
+    }
+    Ok(())
+}
+
+fn finish_layer_group_document(
+    stack: &[String],
+    name: Option<String>,
+    title: Option<String>,
+    abstract_text: Option<String>,
+    mode: Option<String>,
+    layer_ids: Vec<String>,
+    style_ids: Vec<Option<String>>,
+) -> Result<LayerGroupDocument, CatalogImportError> {
     if !stack.is_empty() || style_ids.len() > 256 {
         return Err(CatalogImportError::MalformedXml);
     }
     Ok(LayerGroupDocument {
         name: name.ok_or(CatalogImportError::MalformedXml)?,
+        title,
+        abstract_text,
         mode: mode.ok_or(CatalogImportError::MalformedXml)?,
         layer_ids,
         style_ids,
     })
 }
 
-fn valid_numeric_xml_reference(reference: &str) -> bool {
-    decode_xml_reference(reference).is_some()
+fn capture_layer_group_metadata(
+    stack: &[String],
+    value: &str,
+    name: &mut Option<String>,
+    title: &mut Option<String>,
+    abstract_text: &mut Option<String>,
+    mode: &mut Option<String>,
+) -> bool {
+    let [root, field] = stack else { return false };
+    if root != "layerGroup" {
+        return false;
+    }
+    let target = match field.as_str() {
+        "name" => name,
+        "title" => title,
+        "abstractTxt" => abstract_text,
+        "mode" => {
+            *mode = Some(value.to_ascii_uppercase());
+            return true;
+        }
+        _ => return false,
+    };
+    let target = target.get_or_insert_with(String::new);
+    if !target.is_empty() {
+        target.push(' ');
+    }
+    target.push_str(value);
+    true
+}
+
+fn capture_layer_group_reference(
+    stack: &[String],
+    reference: &str,
+    name: &mut Option<String>,
+    title: &mut Option<String>,
+    abstract_text: &mut Option<String>,
+    mode: &mut Option<String>,
+) -> Result<(), CatalogImportError> {
+    let character = decode_xml_reference(reference).ok_or(CatalogImportError::MalformedXml)?;
+    if capture_layer_group_metadata(
+        stack,
+        &character.to_string(),
+        name,
+        title,
+        abstract_text,
+        mode,
+    ) {
+        Ok(())
+    } else {
+        Err(CatalogImportError::MalformedXml)
+    }
 }
 
 fn decode_xml_reference(reference: &str) -> Option<char> {
@@ -2697,6 +2811,8 @@ pub enum CatalogError {
     EmptyLayerGroup,
     #[error("layer group style count must be zero or match layer count")]
     LayerGroupStyleCount,
+    #[error("layer group metadata is invalid")]
+    InvalidLayerGroupMetadata,
     #[error("layer style set is invalid")]
     InvalidLayerStyles,
     #[error("URL check count exceeds the configured limit")]
@@ -2778,6 +2894,8 @@ mod tests {
                 format!("group{suffix}"),
                 LayerGroup {
                     name: format!("group{suffix}"),
+                    title: None,
+                    abstract_text: None,
                     mode: LayerGroupMode::Named,
                     layers: vec![layer],
                     styles: vec![Some(style)],
@@ -3016,7 +3134,7 @@ mod tests {
         fs::create_dir_all(root.join("layergroups")).unwrap();
         fs::write(
             workspace.join("layergroups/transport.xml"),
-            b"<layerGroup><name>transport</name><mode>NAMED</mode><publishables><published><id>layer-roads-id</id></published></publishables><styles><style><id>style-roads-id</id></style></styles></layerGroup>",
+            b"<layerGroup><name>transport</name><title>Transport &amp; roads</title><abstractTxt>Public roads</abstractTxt><mode>NAMED</mode><publishables><published><id>layer-roads-id</id></published></publishables><styles><style><id>style-roads-id</id></style></styles></layerGroup>",
         )
         .unwrap();
         fs::write(
@@ -3044,6 +3162,8 @@ mod tests {
             catalog.layer_groups["demo:transport"],
             LayerGroup {
                 name: "demo:transport".into(),
+                title: Some("Transport & roads".into()),
+                abstract_text: Some("Public roads".into()),
                 mode: LayerGroupMode::Named,
                 layers: vec!["demo:roads".into()],
                 styles: vec![Some("demo:roads".into())],

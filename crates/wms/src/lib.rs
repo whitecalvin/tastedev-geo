@@ -2905,8 +2905,13 @@ fn append_catalog_layers(
         xml.push_str(&escape_xml(published_name));
         xml.push_str("</Name>");
         xml.push_str("<Title>");
-        xml.push_str(&escape_xml(&group.name));
+        xml.push_str(&escape_xml(group.title.as_deref().unwrap_or(&group.name)));
         xml.push_str("</Title>");
+        if let Some(abstract_text) = &group.abstract_text {
+            xml.push_str("<Abstract>");
+            xml.push_str(&escape_xml(abstract_text));
+            xml.push_str("</Abstract>");
+        }
         if let Some(bounds) =
             aggregate_geographic_bounds(group.layers.iter().filter_map(|member| {
                 catalog.layers.get(member).and_then(|layer| {
@@ -3411,6 +3416,8 @@ mod tests {
             "transport".into(),
             LayerGroup {
                 name: "transport".into(),
+                title: Some("Transport group".into()),
+                abstract_text: Some("Roads & routes".into()),
                 mode: catalog::LayerGroupMode::Named,
                 layers: vec!["roads".into()],
                 styles: vec![Some("default".into())],
@@ -3593,7 +3600,8 @@ mod tests {
         assert!(xml.contains(
             "<Style><Name>default</Name><Title>default</Title></Style><Style><Name>alternate</Name><Title>alternate</Title></Style>"
         ));
-        assert!(xml.contains("<Name>transport</Name><Title>transport</Title>"));
+        assert!(xml.contains("<Name>transport</Name><Title>Transport group</Title>"));
+        assert!(xml.contains("<Abstract>Roads &amp; routes</Abstract>"));
         assert_eq!(xml.matches("<Name>roads</Name>").count(), 1);
         assert!(xml.contains("<Layer queryable=\"1\">"));
         assert!(xml.contains("<CRS>EPSG:4326</CRS>"));
@@ -3719,6 +3727,8 @@ mod tests {
             "all".into(),
             LayerGroup {
                 name: "all".into(),
+                title: None,
+                abstract_text: None,
                 mode: catalog::LayerGroupMode::Single,
                 layers: vec!["roads".into()],
                 styles: vec![None],
