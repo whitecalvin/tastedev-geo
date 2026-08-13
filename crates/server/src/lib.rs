@@ -4959,7 +4959,7 @@ impl WmtsOwsHandler {
         if let Some(body) = read_cached_tile(cache, &key).await? {
             return Ok(OwsServiceResponse {
                 status: StatusCode::OK,
-                content_type: "image/png",
+                content_type: wmts_tile_content_type(&plan),
                 body,
                 stream: None,
                 cancellation: None,
@@ -4970,7 +4970,7 @@ impl WmtsOwsHandler {
         if let Some(body) = read_cached_tile(cache, &key).await? {
             return Ok(OwsServiceResponse {
                 status: StatusCode::OK,
-                content_type: "image/png",
+                content_type: wmts_tile_content_type(&plan),
                 body,
                 stream: None,
                 cancellation: None,
@@ -5000,10 +5000,18 @@ async fn render_wmts_tile(
     )
     .map_err(|_| wmts_cache_exception())?;
     let response = renderer.handle(&map_context, &[], principal).await?;
-    if response.status != StatusCode::OK || response.content_type != "image/png" {
+    if response.status != StatusCode::OK || response.content_type != plan.format {
         return Err(wmts_cache_exception());
     }
     Ok(response)
+}
+
+fn wmts_tile_content_type(plan: &wmts::GetTilePlan) -> &'static str {
+    if plan.format == "image/jpeg" {
+        "image/jpeg"
+    } else {
+        "image/png"
+    }
 }
 
 async fn read_cached_tile(
@@ -26490,6 +26498,17 @@ mod tests {
         assert_eq!(direct.status, StatusCode::OK);
         assert_eq!(direct.content_type, "image/png");
         assert!(direct.body.starts_with(b"\x89PNG\r\n\x1a\n"));
+
+        let jpeg_context = RequestContext::from_query_with_service_hint(
+            "wmts-direct-jpeg".into(),
+            b"SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=roads&STYLE=default&FORMAT=image%2Fjpeg&TILEMATRIXSET=EPSG%3A900913&TILEMATRIX=EPSG%3A900913%3A0&TILEROW=0&TILECOL=0",
+            Some(ogc_common::Service::Wmts),
+        )
+        .unwrap();
+        let jpeg = wmts.handle(&jpeg_context, &[], None).await.unwrap();
+        assert_eq!(jpeg.status, StatusCode::OK);
+        assert_eq!(jpeg.content_type, "image/jpeg");
+        assert!(jpeg.body.starts_with(&[0xff, 0xd8, 0xff]));
 
         let context = RequestContext::from_query_with_service_hint(
             "wmts-feature-info".into(),

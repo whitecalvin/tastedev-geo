@@ -85,7 +85,7 @@ pub struct GetFeatureInfoPlan {
 /// Plans the bounded GeoServer/GWC Web Mercator KVP tile profile.
 ///
 /// Accepted matrices use `EPSG:900913:<level>` with levels 0 through 30,
-/// 256-pixel PNG tiles, and the default style. The resulting BBOX is suitable
+/// 256-pixel PNG or JPEG tiles, and the default style. The resulting BBOX is suitable
 /// for the shared WMS 1.3 rendering pipeline.
 ///
 /// # Errors
@@ -124,9 +124,13 @@ fn plan_tile(
         return Err(GetTileError::InvalidParameter("STYLE"));
     }
     let format = one(context, "FORMAT")?;
-    if !format.eq_ignore_ascii_case("image/png") {
+    let format = if format.eq_ignore_ascii_case("image/png") {
+        "image/png"
+    } else if format.eq_ignore_ascii_case("image/jpeg") {
+        "image/jpeg"
+    } else {
         return Err(GetTileError::InvalidParameter("FORMAT"));
-    }
+    };
     let matrix_set = one(context, "TILEMATRIXSET")?;
     if !matrix_set.eq_ignore_ascii_case("EPSG:900913") {
         return Err(GetTileError::InvalidParameter("TILEMATRIXSET"));
@@ -174,7 +178,7 @@ fn plan_tile(
         level,
         row,
         column,
-        format: "image/png".to_owned(),
+        format: format.to_owned(),
         bbox: (min_x, min_y, max_x, max_y),
     })
 }
@@ -312,8 +316,15 @@ impl GetTilePlan {
             )
             .append_pair("WIDTH", "256")
             .append_pair("HEIGHT", "256")
-            .append_pair("FORMAT", "image/png")
-            .append_pair("TRANSPARENT", "true")
+            .append_pair("FORMAT", &self.format)
+            .append_pair(
+                "TRANSPARENT",
+                if self.format == "image/png" {
+                    "true"
+                } else {
+                    "false"
+                },
+            )
             .finish()
     }
 }
@@ -340,7 +351,7 @@ impl GetFeatureInfoPlan {
             )
             .append_pair("WIDTH", "256")
             .append_pair("HEIGHT", "256")
-            .append_pair("FORMAT", "image/png")
+            .append_pair("FORMAT", &self.tile.format)
             .append_pair("INFO_FORMAT", &self.info_format)
             .append_pair("I", &self.pixel_x.to_string())
             .append_pair("J", &self.pixel_y.to_string());
@@ -514,7 +525,7 @@ fn write_layers(
         } else {
             ""
         };
-        write!(output, "<ows:Identifier>{}</ows:Identifier><Style isDefault=\"true\"><ows:Identifier>{}</ows:Identifier></Style><Format>image/png</Format>{info_formats}{matrix_link}</Layer>", xml(&layer.identifier), xml(&layer.default_style))
+        write!(output, "<ows:Identifier>{}</ows:Identifier><Style isDefault=\"true\"><ows:Identifier>{}</ows:Identifier></Style><Format>image/png</Format><Format>image/jpeg</Format>{info_formats}{matrix_link}</Layer>", xml(&layer.identifier), xml(&layer.default_style))
             .expect("writing to a String cannot fail");
     }
     Ok(())
@@ -780,6 +791,8 @@ mod tests {
         assert!(document.contains("<TileMatrixSet>EPSG:900913</TileMatrixSet>"));
         assert!(document.contains("EPSG:900913:24"));
         assert!(document.contains("<MatrixWidth>16777216</MatrixWidth>"));
+        assert_eq!(document.matches("<Format>image/png</Format>").count(), 1);
+        assert_eq!(document.matches("<Format>image/jpeg</Format>").count(), 1);
     }
 
     #[test]
@@ -834,6 +847,20 @@ mod tests {
         assert_eq!(render.parameters.first("WIDTH"), Some("256"));
         assert_eq!(render.parameters.first("CRS"), Some("EPSG:3857"));
 
+        let jpeg_context = tile_context(
+            "SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=demo%3Aroads&STYLE=default&FORMAT=IMAGE%2FJPEG&TILEMATRIXSET=EPSG%3A900913&TILEMATRIX=EPSG%3A900913%3A0&TILEROW=0&TILECOL=0",
+        );
+        let jpeg = plan_get_tile(&jpeg_context, &[layer()]).unwrap();
+        assert_eq!(jpeg.format, "image/jpeg");
+        let jpeg_render = RequestContext::from_query_with_service_hint(
+            "map-jpeg".to_owned(),
+            jpeg.wms_query().as_bytes(),
+            Some(Service::Wms),
+        )
+        .unwrap();
+        assert_eq!(jpeg_render.parameters.first("FORMAT"), Some("image/jpeg"));
+        assert_eq!(jpeg_render.parameters.first("TRANSPARENT"), Some("false"));
+
         let mut styled = layer();
         styled.default_style = "raster".to_owned();
         let styled_context = tile_context(
@@ -865,6 +892,13 @@ mod tests {
         assert_eq!(
             plan_get_tile(&missing, &[layer()]),
             Err(GetTileError::MissingParameter("LAYER"))
+        );
+        let unsupported_format = tile_context(
+            "SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=demo%3Aroads&STYLE=&FORMAT=image%2Fgif&TILEMATRIXSET=EPSG%3A900913&TILEMATRIX=EPSG%3A900913%3A0&TILEROW=0&TILECOL=0",
+        );
+        assert_eq!(
+            plan_get_tile(&unsupported_format, &[layer()]),
+            Err(GetTileError::InvalidParameter("FORMAT"))
         );
         let outside = tile_context(
             "SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=demo%3Aroads&STYLE=&FORMAT=image%2Fpng&TILEMATRIXSET=EPSG%3A900913&TILEMATRIX=EPSG%3A900913%3A1&TILEROW=2&TILECOL=0",
