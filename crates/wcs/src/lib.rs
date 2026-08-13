@@ -1062,6 +1062,11 @@ impl Capabilities {
                 1,
             );
         }
+        output = output.replacen(
+            "</ows:OperationsMetadata>",
+            "<ows:Constraint name=\"PostEncoding\"><ows:AllowedValues><ows:Value>XML</ows:Value></ows:AllowedValues></ows:Constraint></ows:OperationsMetadata>",
+            1,
+        );
         for coverage in &self.coverages {
             write_coverage_summary(&mut output, coverage);
         }
@@ -1452,6 +1457,9 @@ mod tests {
             document.contains("<ows:OnlineResource xlink:href=\"https://example.invalid/wcs?\"/>")
         );
         assert!(document.contains("demo__elevation"));
+        assert!(document.contains(
+            "<ows:Constraint name=\"PostEncoding\"><ows:AllowedValues><ows:Value>XML</ows:Value></ows:AllowedValues></ows:Constraint>"
+        ));
         assert!(document.contains("name=\"DescribeCoverage\""));
         assert!(!document.contains("name=\"GetCoverage\""));
         let get_capabilities = document
