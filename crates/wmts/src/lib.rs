@@ -561,18 +561,32 @@ fn write_layers(
             xml(&layer.identifier)
         )
         .expect("writing to a String cannot fail");
-        for style in &layer.styles {
+        for style in geoserver_style_order(layer) {
             write_style(
                 output,
                 &layer.identifier,
                 style,
-                style == &layer.default_style,
+                style == layer.default_style.as_str(),
             );
         }
         write!(output, "<Format>image/png</Format><Format>image/jpeg</Format>{info_formats}{matrix_link}</Layer>")
             .expect("writing to a String cannot fail");
     }
     Ok(())
+}
+
+fn geoserver_style_order(layer: &LayerSummary) -> Vec<&str> {
+    let mut styles = layer
+        .styles
+        .iter()
+        .filter(|style| *style != &layer.default_style)
+        .map(String::as_str)
+        .collect::<Vec<_>>();
+    // GeoWebCache's automatic STYLES filter stores the layer's alternate styles in a
+    // Java TreeSet<String>, whose ordering is lexicographic over UTF-16 code units.
+    styles.sort_by(|left, right| left.encode_utf16().cmp(right.encode_utf16()));
+    styles.push(&layer.default_style);
+    styles
 }
 
 fn write_style(output: &mut String, layer: &str, style: &str, is_default: bool) {
@@ -799,6 +813,64 @@ mod tests {
         );
         assert!(document.contains("name=\"GetCapabilities\""));
         assert!(!document.contains("name=\"GetTile\""));
+    }
+
+    #[test]
+    fn capabilities_match_geowebcache_tree_set_style_order_with_default_last() {
+        let mut styled = layer();
+        styled.default_style = "demo:default".to_owned();
+        styled.styles = vec![
+            "demo:zulu".to_owned(),
+            "demo:default".to_owned(),
+            "demo:alpha".to_owned(),
+            "demo:beta".to_owned(),
+        ];
+        let document = Capabilities {
+            service: ServiceMetadata {
+                title: "Tiles".to_owned(),
+                abstract_text: "WMTS".to_owned(),
+                keywords: Vec::new(),
+                online_resource: "https://example.invalid/wmts".to_owned(),
+                provider: None,
+            },
+            layers: vec![styled],
+            get_tile: false,
+            get_feature_info: false,
+        }
+        .to_xml()
+        .unwrap();
+        let alpha = document.find("demo:alpha</ows:Identifier>").unwrap();
+        let beta = document.find("demo:beta</ows:Identifier>").unwrap();
+        let zulu = document.find("demo:zulu</ows:Identifier>").unwrap();
+        let default = document.find("demo:default</ows:Identifier>").unwrap();
+        assert!(alpha < beta && beta < zulu && zulu < default);
+        assert!(
+            document.contains(
+                "<Style isDefault=\"true\"><ows:Identifier>demo:default</ows:Identifier>"
+            )
+        );
+    }
+
+    #[test]
+    fn geoserver_style_order_uses_java_utf16_lexicographic_semantics() {
+        let layer = LayerSummary {
+            identifier: "roads".to_owned(),
+            title: "Roads".to_owned(),
+            abstract_text: None,
+            default_style: "default".to_owned(),
+            styles: vec![
+                "\u{e000}".to_owned(),
+                "\u{1f600}".to_owned(),
+                "default".to_owned(),
+            ],
+            queryable: false,
+            geographic_bounds: None,
+            web_mercator_bounds: None,
+        };
+        assert_eq!(
+            geoserver_style_order(&layer),
+            vec!["\u{1f600}", "\u{e000}", "default"]
+        );
     }
 
     #[test]
