@@ -1012,15 +1012,17 @@ impl Capabilities {
         }
         let endpoint = xml(&kvp_endpoint(&self.service.online_resource));
         let mut output = format!(
-            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><wcs:Capabilities xmlns:wcs=\"http://www.opengis.net/wcs/2.0\" xmlns:ows=\"http://www.opengis.net/ows/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:gmlcov=\"http://www.opengis.net/gmlcov/1.0\" xmlns:int=\"http://www.opengis.net/WCS_service-extension_interpolation/1.0\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"http://www.opengis.net/wcs/2.0 http://schemas.opengis.net/wcs/2.0/wcsGetCapabilities.xsd\" version=\"2.0.1\" updateSequence=\"{}\"><ows:ServiceIdentification><ows:Title>{}</ows:Title><ows:Abstract>{}</ows:Abstract><ows:ServiceType>urn:ogc:service:wcs</ows:ServiceType><ows:ServiceTypeVersion>2.0.1</ows:ServiceTypeVersion><ows:Profile>http://www.opengis.net/spec/WCS/2.0/conf/core</ows:Profile><ows:Profile>http://www.opengis.net/spec/WCS_protocol-binding_get-kvp/1.0.1</ows:Profile><ows:Profile>http://www.opengis.net/spec/WCS_protocol-binding_post-xml/1.0</ows:Profile><ows:Profile>http://www.opengis.net/spec/WCS_service-extension_scaling/1.0/conf/scaling</ows:Profile><ows:Profile>http://www.opengis.net/spec/WCS_service-extension_crs/1.0/conf/crs</ows:Profile><ows:Profile>http://www.opengis.net/spec/WCS_service-extension_range-subsetting/1.0/conf/record-subsetting</ows:Profile><ows:Profile>http://www.opengis.net/spec/WCS_service-extension_interpolation/1.0/conf/interpolation</ows:Profile><ows:Profile>http://www.opengis.net/spec/WCS_service-extension_interpolation/1.0/conf/nearest-neighbor</ows:Profile><ows:Profile>http://www.opengis.net/spec/WCS_service-extension_interpolation/1.0/conf/linear</ows:Profile><ows:Profile>http://www.opengis.net/spec/WCS_service-extension_interpolation/1.0/conf/cubic</ows:Profile><ows:Profile>http://www.opengis.net/spec/WCS_geotiff-coverages/1.0/conf/geotiff-coverage</ows:Profile><ows:Fees>NONE</ows:Fees><ows:AccessConstraints>NONE</ows:AccessConstraints></ows:ServiceIdentification><ows:OperationsMetadata><ows:Operation name=\"GetCapabilities\"><ows:DCP><ows:HTTP><ows:Get xlink:href=\"{endpoint}\"/></ows:HTTP></ows:DCP></ows:Operation></ows:OperationsMetadata><wcs:ServiceMetadata><wcs:formatSupported>image/tiff</wcs:formatSupported><wcs:formatSupported>image/tiff;application=geotiff</wcs:formatSupported><wcs:Extension><int:InterpolationMetadata><int:InterpolationSupported>http://www.opengis.net/def/interpolation/OGC/1/nearest-neighbor</int:InterpolationSupported><int:InterpolationSupported>http://www.opengis.net/def/interpolation/OGC/1/linear</int:InterpolationSupported><int:InterpolationSupported>http://www.opengis.net/def/interpolation/OGC/1/cubic</int:InterpolationSupported></int:InterpolationMetadata></wcs:Extension></wcs:ServiceMetadata><wcs:Contents>",
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><wcs:Capabilities xmlns:wcs=\"http://www.opengis.net/wcs/2.0\" xmlns:ows=\"http://www.opengis.net/ows/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:gmlcov=\"http://www.opengis.net/gmlcov/1.0\" xmlns:int=\"http://www.opengis.net/WCS_service-extension_interpolation/1.0\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"http://www.opengis.net/wcs/2.0 http://schemas.opengis.net/wcs/2.0/wcsGetCapabilities.xsd\" version=\"2.0.1\" updateSequence=\"{}\"><ows:ServiceIdentification><ows:Title>{}</ows:Title><ows:Abstract>{}</ows:Abstract><ows:ServiceType>urn:ogc:service:wcs</ows:ServiceType><ows:ServiceTypeVersion>2.0.1</ows:ServiceTypeVersion><ows:Profile>http://www.opengis.net/spec/WCS/2.0/conf/core</ows:Profile><ows:Profile>http://www.opengis.net/spec/WCS_protocol-binding_get-kvp/1.0.1</ows:Profile><ows:Profile>http://www.opengis.net/spec/WCS_protocol-binding_post-xml/1.0</ows:Profile><ows:Profile>http://www.opengis.net/spec/WCS_service-extension_scaling/1.0/conf/scaling</ows:Profile><ows:Profile>http://www.opengis.net/spec/WCS_service-extension_crs/1.0/conf/crs</ows:Profile><ows:Profile>http://www.opengis.net/spec/WCS_service-extension_range-subsetting/1.0/conf/record-subsetting</ows:Profile><ows:Profile>http://www.opengis.net/spec/WCS_service-extension_interpolation/1.0/conf/interpolation</ows:Profile><ows:Profile>http://www.opengis.net/spec/WCS_service-extension_interpolation/1.0/conf/nearest-neighbor</ows:Profile><ows:Profile>http://www.opengis.net/spec/WCS_service-extension_interpolation/1.0/conf/linear</ows:Profile><ows:Profile>http://www.opengis.net/spec/WCS_service-extension_interpolation/1.0/conf/cubic</ows:Profile><ows:Profile>http://www.opengis.net/spec/WCS_geotiff-coverages/1.0/conf/geotiff-coverage</ows:Profile><ows:Fees>NONE</ows:Fees><ows:AccessConstraints>NONE</ows:AccessConstraints></ows:ServiceIdentification><ows:OperationsMetadata><ows:Operation name=\"GetCapabilities\">{}</ows:Operation></ows:OperationsMetadata><wcs:ServiceMetadata><wcs:formatSupported>image/tiff</wcs:formatSupported><wcs:formatSupported>image/tiff;application=geotiff</wcs:formatSupported><wcs:Extension><int:InterpolationMetadata><int:InterpolationSupported>http://www.opengis.net/def/interpolation/OGC/1/nearest-neighbor</int:InterpolationSupported><int:InterpolationSupported>http://www.opengis.net/def/interpolation/OGC/1/linear</int:InterpolationSupported><int:InterpolationSupported>http://www.opengis.net/def/interpolation/OGC/1/cubic</int:InterpolationSupported></int:InterpolationMetadata></wcs:Extension></wcs:ServiceMetadata><wcs:Contents>",
             self.service.update_sequence,
             xml(&self.service.title),
             xml(&self.service.abstract_text),
+            operation_bindings(&endpoint),
         );
         write_service_provider(&mut output, self.service.provider.as_ref(), &endpoint);
         if !self.coverages.is_empty() {
             let operation = format!(
-                "<ows:Operation name=\"DescribeCoverage\"><ows:DCP><ows:HTTP><ows:Get xlink:href=\"{endpoint}\"/></ows:HTTP></ows:DCP></ows:Operation>"
+                "<ows:Operation name=\"DescribeCoverage\">{}</ows:Operation>",
+                operation_bindings(&endpoint)
             );
             output = output.replacen(
                 "</ows:OperationsMetadata>",
@@ -1030,7 +1032,8 @@ impl Capabilities {
         }
         if self.get_coverage {
             let operation = format!(
-                "<ows:Operation name=\"GetCoverage\"><ows:DCP><ows:HTTP><ows:Get xlink:href=\"{endpoint}\"/></ows:HTTP></ows:DCP></ows:Operation>"
+                "<ows:Operation name=\"GetCoverage\">{}</ows:Operation>",
+                operation_bindings(&endpoint)
             );
             output = output.replacen(
                 "</ows:OperationsMetadata>",
@@ -1160,6 +1163,12 @@ impl Capabilities {
             range_type,
         ))
     }
+}
+
+fn operation_bindings(endpoint: &str) -> String {
+    format!(
+        "<ows:DCP><ows:HTTP><ows:Get xlink:href=\"{endpoint}\"/></ows:HTTP></ows:DCP><ows:DCP><ows:HTTP><ows:Post xlink:href=\"{endpoint}\"/></ows:HTTP></ows:DCP>"
+    )
 }
 
 fn validate_provider(provider: &ServiceProvider) -> Result<(), CapabilitiesError> {
@@ -1354,6 +1363,25 @@ mod tests {
         assert!(document.contains("demo__elevation"));
         assert!(document.contains("name=\"DescribeCoverage\""));
         assert!(!document.contains("name=\"GetCoverage\""));
+        let get_capabilities = document
+            .split_once("<ows:Operation name=\"GetCapabilities\">")
+            .unwrap()
+            .1
+            .split_once("</ows:Operation>")
+            .unwrap()
+            .0;
+        assert_eq!(get_capabilities.matches("<ows:DCP>").count(), 2);
+        assert_eq!(get_capabilities.matches("<ows:Get ").count(), 1);
+        assert_eq!(get_capabilities.matches("<ows:Post ").count(), 1);
+        let describe = document
+            .split_once("<ows:Operation name=\"DescribeCoverage\">")
+            .unwrap()
+            .1
+            .split_once("</ows:Operation>")
+            .unwrap()
+            .0;
+        assert_eq!(describe.matches("<ows:DCP>").count(), 2);
+        assert_eq!(describe.matches("<ows:Post ").count(), 1);
     }
 
     #[test]
