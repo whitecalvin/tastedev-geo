@@ -5523,7 +5523,7 @@ fn request_output_format(
     if operation == "GetPropertyValue"
         && !matches!(
             requested.as_str(),
-            "application/gml+xml" | "application/gml+xml; version=3.2"
+            "application/gml+xml" | "application/gml+xml; version=3.2" | "text/xml"
         )
     {
         return Err(WfsError::InvalidParameter("OUTPUTFORMAT"));
@@ -10648,6 +10648,12 @@ mod tests {
         assert_eq!(plan.feature.properties, Some(vec!["name".to_owned()]));
         assert_eq!(plan.feature.offset, 1);
         assert_eq!(plan.feature.limit, Some(2));
+        let text_xml = plan_get_property_value(
+            &context(b"SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&TYPENAMES=demo%3Aroads&VALUEREFERENCE=name&OUTPUTFORMAT=text%2Fxml"),
+            10,
+        )
+        .unwrap();
+        assert_eq!(text_xml.feature.output_format, FeatureOutputFormat::Gml);
         assert_eq!(
             canonical_get_property_value_type_names(&context(query), &catalog()).unwrap(),
             vec!["demo:roads"]
