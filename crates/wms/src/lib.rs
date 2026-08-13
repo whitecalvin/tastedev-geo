@@ -3021,7 +3021,12 @@ fn append_group_styles(xml: &mut String, group: &catalog::LayerGroup, online_res
     xml.push_str(&escape_xml(&style_name));
     xml.push_str("</Name><Title>");
     xml.push_str(&escape_xml(&format!("{} style", group.name)));
-    xml.push_str("</Title><LegendURL width=\"20\" height=\"20\"><Format>image/png</Format><OnlineResource xlink:type=\"simple\" xlink:href=\"");
+    xml.push_str("</Title><Abstract>");
+    xml.push_str(&escape_xml(&format!(
+        "Default style for {} layer",
+        group.name
+    )));
+    xml.push_str("</Abstract><LegendURL width=\"20\" height=\"20\"><Format>image/png</Format><OnlineResource xlink:type=\"simple\" xlink:href=\"");
     xml.push_str(&escape_xml(&legend_resource(
         online_resource,
         &group.name,
@@ -3115,24 +3120,41 @@ fn append_capability_layer(
         }
     }
     for style_name in styles {
-        xml.push_str("<Style><Name>");
-        xml.push_str(&escape_xml(style_name));
-        xml.push_str("</Name><Title>");
-        let style_title = catalog
-            .styles
-            .get(style_name)
-            .and_then(|style| style.title.as_deref())
-            .unwrap_or(style_name);
-        xml.push_str(&escape_xml(style_title));
-        xml.push_str("</Title><LegendURL width=\"20\" height=\"20\"><Format>image/png</Format><OnlineResource xlink:type=\"simple\" xlink:href=\"");
-        xml.push_str(&escape_xml(&legend_resource(
-            online_resource,
-            published_name,
-            style_name,
-        )));
-        xml.push_str("\"/></LegendURL></Style>");
+        append_layer_style(xml, catalog, online_resource, published_name, style_name);
     }
     xml.push_str("</Layer>");
+}
+
+fn append_layer_style(
+    xml: &mut String,
+    catalog: &Catalog,
+    online_resource: &str,
+    published_name: &str,
+    style_name: &str,
+) {
+    let style = catalog.styles.get(style_name);
+    xml.push_str("<Style><Name>");
+    xml.push_str(&escape_xml(style_name));
+    xml.push_str("</Name><Title>");
+    xml.push_str(&escape_xml(
+        style
+            .and_then(|style| style.title.as_deref())
+            .unwrap_or(style_name),
+    ));
+    if let Some(abstract_text) = style.and_then(|style| style.abstract_text.as_deref()) {
+        xml.push_str("</Title><Abstract>");
+        xml.push_str(&escape_xml(abstract_text));
+        xml.push_str("</Abstract>");
+    } else {
+        xml.push_str("</Title>");
+    }
+    xml.push_str("<LegendURL width=\"20\" height=\"20\"><Format>image/png</Format><OnlineResource xlink:type=\"simple\" xlink:href=\"");
+    xml.push_str(&escape_xml(&legend_resource(
+        online_resource,
+        published_name,
+        style_name,
+    )));
+    xml.push_str("\"/></LegendURL></Style>");
 }
 
 fn append_metadata_url(xml: &mut String, metadata_link: &catalog::MetadataLink) {
@@ -3533,6 +3555,7 @@ mod tests {
             CatalogStyle {
                 name: "default".into(),
                 title: None,
+                abstract_text: None,
                 source: "style.sld".into(),
             },
         );
@@ -3693,6 +3716,7 @@ mod tests {
             CatalogStyle {
                 name: "alternate".into(),
                 title: Some("Alternate & overview".into()),
+                abstract_text: Some("Alternative roads & paths".into()),
                 source: "alternate.sld".into(),
             },
         );
@@ -3733,7 +3757,7 @@ mod tests {
         assert!(xml.contains("<Name>roads</Name><Title>roads &amp; routes</Title>"));
         assert!(xml.contains("<Style><Name>default</Name><Title>default</Title><LegendURL"));
         assert!(xml.contains(
-            "<Style><Name>alternate</Name><Title>Alternate &amp; overview</Title><LegendURL"
+            "<Style><Name>alternate</Name><Title>Alternate &amp; overview</Title><Abstract>Alternative roads &amp; paths</Abstract><LegendURL"
         ));
         assert_eq!(
             xml.matches("<LegendURL width=\"20\" height=\"20\">")
@@ -3912,7 +3936,7 @@ mod tests {
         assert!(xml.contains("<Title>all</Title>"));
         assert!(xml.contains("<Name>all</Name>"));
         assert!(
-            xml.contains("<Style><Name>default-style-all</Name><Title>all style</Title><LegendURL")
+            xml.contains("<Style><Name>default-style-all</Name><Title>all style</Title><Abstract>Default style for all layer</Abstract><LegendURL")
         );
         let map = plan_get_map(
                 &context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=all&STYLES=&CRS=EPSG:4326&BBOX=0,0,1,1&WIDTH=16&HEIGHT=16&FORMAT=image/png"),
@@ -4790,6 +4814,7 @@ mod tests {
             CatalogStyle {
                 name: "raster".into(),
                 title: None,
+                abstract_text: None,
                 source: "<StyledLayerDescriptor><Rule><RasterSymbolizer><ColorMap><ColorMapEntry color=\"#0000ff\" quantity=\"0\"/><ColorMapEntry color=\"#ff0000\" quantity=\"255\"/></ColorMap></RasterSymbolizer></Rule></StyledLayerDescriptor>".into(),
             },
         );

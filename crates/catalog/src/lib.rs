@@ -128,6 +128,8 @@ pub struct Style {
     pub name: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub abstract_text: Option<String>,
     pub source: String,
 }
 
@@ -402,6 +404,11 @@ fn validate_style(style: &Style) -> Result<(), CatalogError> {
     }
     if style.title.as_ref().is_some_and(|title| {
         title.trim().is_empty() || title.len() > 1_024 || title.chars().any(char::is_control)
+    }) || style.abstract_text.as_ref().is_some_and(|value| {
+        value.len() > 8_192
+            || value
+                .chars()
+                .any(|character| character.is_control() && !character.is_whitespace())
     }) {
         return Err(CatalogError::InvalidName("style title"));
     }
@@ -1324,12 +1331,14 @@ fn import_styles(
         }
         let bytes = read_bounded(&root.join(path), max_bytes)?;
         let source = String::from_utf8(bytes).map_err(|_| CatalogImportError::MalformedXml)?;
-        let title = parse_sld_title(source.as_bytes())?;
+        let title = parse_sld_metadata(source.as_bytes(), "Title", 1_024, false)?;
+        let abstract_text = parse_sld_metadata(source.as_bytes(), "Abstract", 8_192, true)?;
         catalog.styles.insert(
             name.clone(),
             Style {
                 name,
                 title,
+                abstract_text,
                 source,
             },
         );
@@ -1337,7 +1346,12 @@ fn import_styles(
     Ok(())
 }
 
-fn parse_sld_title(bytes: &[u8]) -> Result<Option<String>, CatalogImportError> {
+fn parse_sld_metadata(
+    bytes: &[u8],
+    leaf_name: &str,
+    max_bytes: usize,
+    preserve_empty: bool,
+) -> Result<Option<String>, CatalogImportError> {
     let lowercase = bytes.iter().map(u8::to_ascii_lowercase).collect::<Vec<_>>();
     if lowercase.windows(9).any(|window| window == b"<!doctype")
         || lowercase.windows(8).any(|window| window == b"<!entity")
@@ -1348,7 +1362,8 @@ fn parse_sld_title(bytes: &[u8]) -> Result<Option<String>, CatalogImportError> {
     reader.config_mut().trim_text(false);
     let mut stack = Vec::<String>::new();
     let mut capture = None::<(usize, String)>;
-    let mut title = None;
+    let mut value = None;
+    let mut found = false;
     loop {
         match reader
             .read_event()
@@ -1360,7 +1375,7 @@ fn parse_sld_title(bytes: &[u8]) -> Result<Option<String>, CatalogImportError> {
                 }
                 stack.push(local_name(element.name().as_ref())?);
                 if capture.is_none()
-                    && matches!(stack.as_slice(), [.., parent, leaf] if parent == "UserStyle" && leaf == "Title")
+                    && matches!(stack.as_slice(), [.., parent, leaf] if parent == "UserStyle" && leaf == leaf_name)
                 {
                     capture = Some((stack.len(), String::new()));
                 }
@@ -1396,16 +1411,20 @@ fn parse_sld_title(bytes: &[u8]) -> Result<Option<String>, CatalogImportError> {
                     .as_ref()
                     .is_some_and(|(depth, _)| *depth == stack.len())
                 {
-                    let (_, value) = capture.take().expect("capture is present");
-                    let value = value.trim();
-                    if !value.is_empty() {
-                        if title.is_some()
-                            || value.len() > 1_024
-                            || value.chars().any(char::is_control)
-                        {
-                            return Err(CatalogImportError::MalformedXml);
-                        }
-                        title = Some(value.to_owned());
+                    let (_, captured) = capture.take().expect("capture is present");
+                    if captured
+                        .chars()
+                        .any(|character| character.is_control() && !character.is_whitespace())
+                    {
+                        return Err(CatalogImportError::MalformedXml);
+                    }
+                    let captured = captured.trim().to_owned();
+                    if found || captured.len() > max_bytes {
+                        return Err(CatalogImportError::MalformedXml);
+                    }
+                    found = true;
+                    if preserve_empty || !captured.is_empty() {
+                        value = Some(captured);
                     }
                 }
                 stack.pop().ok_or(CatalogImportError::MalformedXml)?;
@@ -1418,7 +1437,7 @@ fn parse_sld_title(bytes: &[u8]) -> Result<Option<String>, CatalogImportError> {
     if !stack.is_empty() || capture.is_some() {
         return Err(CatalogImportError::MalformedXml);
     }
-    Ok(title)
+    Ok(value)
 }
 
 fn import_style_ids(
@@ -3074,6 +3093,7 @@ mod tests {
                 Style {
                     name: style.clone(),
                     title: None,
+                    abstract_text: None,
                     source: "style.sld".to_owned(),
                 },
             )]),
@@ -3231,7 +3251,7 @@ mod tests {
         .unwrap();
         fs::write(
             workspace.join("styles/roads.sld"),
-            b"<StyledLayerDescriptor><NamedLayer><UserStyle><Title>Roads &amp; paths</Title><FeatureTypeStyle><Rule/></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>",
+            b"<StyledLayerDescriptor><NamedLayer><UserStyle><Title>Roads &amp; paths</Title><Abstract>Public transport</Abstract><FeatureTypeStyle><Rule/></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>",
         )
         .unwrap();
         fs::write(
@@ -3372,6 +3392,10 @@ mod tests {
         assert_eq!(
             catalog.styles["demo:roads"].title.as_deref(),
             Some("Roads & paths")
+        );
+        assert_eq!(
+            catalog.styles["demo:roads"].abstract_text.as_deref(),
+            Some("Public transport")
         );
     }
 

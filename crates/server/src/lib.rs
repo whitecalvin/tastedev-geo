@@ -2467,6 +2467,7 @@ impl ReloadableOwsHandler {
             catalog::Style {
                 name: qualified,
                 title: None,
+                abstract_text: None,
                 source,
             },
         );
@@ -21517,6 +21518,7 @@ mod tests {
             catalog::Style {
                 name: "default".to_owned(),
                 title: None,
+                abstract_text: None,
                 source: "<StyledLayerDescriptor/>".to_owned(),
             },
         );
@@ -22390,6 +22392,7 @@ mod tests {
                 catalog::Style {
                     name: "default".into(),
                     title: None,
+                    abstract_text: None,
                     source: source.into(),
                 },
             );
@@ -26100,6 +26103,7 @@ mod tests {
             catalog::Style {
                 name: "default".into(),
                 title: None,
+                abstract_text: None,
                 source: "<StyledLayerDescriptor><Rule><PointSymbolizer><Graphic><Mark><WellKnownName>circle</WellKnownName><Fill><CssParameter name=\"fill\">#ff0000</CssParameter></Fill></Mark><Size>3</Size></Graphic></PointSymbolizer></Rule></StyledLayerDescriptor>".into(),
             },
         );
@@ -29971,6 +29975,7 @@ mod tests {
             catalog::Style {
                 name: "basic".to_owned(),
                 title: None,
+                abstract_text: None,
                 source: "<StyledLayerDescriptor/>".to_owned(),
             },
         );
