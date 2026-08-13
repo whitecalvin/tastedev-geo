@@ -7998,6 +7998,9 @@ fn active_catalog(
         .resources
         .retain(|_, resource| active.stores.contains_key(&resource.store));
     active
+        .resource_metadata
+        .retain(|resource, _| active.resources.contains_key(resource));
+    active
         .layers
         .retain(|_, layer| active.resources.contains_key(&layer.resource));
     active.layer_groups.retain(|_, group| {

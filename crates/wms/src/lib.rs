@@ -2852,13 +2852,35 @@ fn capabilities_xml(version: Version, catalog: &Catalog, metadata: &ServiceMetad
         xml.push_str("</Format><Format>INIMAGE</Format><Format>BLANK</Format><Format>JSON");
     }
     xml.push_str("</Format></Exception><Layer><Title>");
+    append_catalog_layers(&mut xml, version, catalog, metadata, crs_element);
+    xml.push_str("</Layer></Capability></");
+    xml.push_str(root);
+    xml.push('>');
+    xml
+}
+
+fn append_catalog_layers(
+    xml: &mut String,
+    version: Version,
+    catalog: &Catalog,
+    metadata: &ServiceMetadata,
+    crs_element: &str,
+) {
     xml.push_str(&escape_xml(&metadata.title));
     xml.push_str("</Title><Abstract>");
     xml.push_str(&escape_xml(&metadata.abstract_text));
     xml.push_str("</Abstract>");
-    append_supported_crs(&mut xml, crs_element);
+    append_supported_crs(xml, crs_element);
+    if let Some(bounds) = aggregate_geographic_bounds(catalog.layers.values().filter_map(|layer| {
+        catalog
+            .resource_metadata
+            .get(&layer.resource)
+            .and_then(|metadata| metadata.geographic_bounds.as_ref())
+    })) {
+        append_geographic_bounds(xml, version, &bounds);
+    }
     for (published_name, layer) in &catalog.layers {
-        append_capability_layer(&mut xml, catalog, published_name, layer, crs_element);
+        append_capability_layer(xml, catalog, published_name, layer, crs_element, version);
     }
     for (published_name, group) in &catalog.layer_groups {
         if group.mode != catalog::LayerGroupMode::Named {
@@ -2871,17 +2893,28 @@ fn capabilities_xml(version: Version, catalog: &Catalog, metadata: &ServiceMetad
         xml.push_str("<Title>");
         xml.push_str(&escape_xml(&group.name));
         xml.push_str("</Title>");
+        if let Some(bounds) =
+            aggregate_geographic_bounds(group.layers.iter().filter_map(|member| {
+                catalog.layers.get(member).and_then(|layer| {
+                    catalog
+                        .resource_metadata
+                        .get(&layer.resource)
+                        .and_then(|metadata| metadata.geographic_bounds.as_ref())
+                })
+            }))
+        {
+            append_geographic_bounds(xml, version, &bounds);
+        }
+        if let Some((bounds, crs)) = aggregate_group_native_bounds(catalog, group) {
+            append_native_bounds(xml, crs_element, &bounds, Some(&crs));
+        }
         for member in &group.layers {
             if let Some(layer) = catalog.layers.get(member) {
-                append_capability_layer(&mut xml, catalog, member, layer, crs_element);
+                append_capability_layer(xml, catalog, member, layer, crs_element, version);
             }
         }
         xml.push_str("</Layer>");
     }
-    xml.push_str("</Layer></Capability></");
-    xml.push_str(root);
-    xml.push('>');
-    xml
 }
 
 fn append_capability_layer(
@@ -2890,6 +2923,7 @@ fn append_capability_layer(
     published_name: &str,
     layer: &catalog::Layer,
     crs_element: &str,
+    version: Version,
 ) {
     xml.push_str(if layer.queryable {
         "<Layer queryable=\"1\"><Name>"
@@ -2898,8 +2932,27 @@ fn append_capability_layer(
     });
     xml.push_str(&escape_xml(published_name));
     xml.push_str("</Name><Title>");
-    xml.push_str(&escape_xml(&layer.name));
+    let metadata = catalog.resource_metadata.get(&layer.resource);
+    xml.push_str(&escape_xml(
+        metadata.map_or(layer.name.as_str(), |metadata| metadata.title.as_str()),
+    ));
     xml.push_str("</Title>");
+    if let Some(abstract_text) = metadata.and_then(|metadata| metadata.abstract_text.as_deref()) {
+        xml.push_str("<Abstract>");
+        xml.push_str(&escape_xml(abstract_text));
+        xml.push_str("</Abstract>");
+    }
+    if let Some(metadata) = metadata
+        && !metadata.keywords.is_empty()
+    {
+        xml.push_str("<KeywordList>");
+        for keyword in &metadata.keywords {
+            xml.push_str("<Keyword>");
+            xml.push_str(&escape_xml(keyword));
+            xml.push_str("</Keyword>");
+        }
+        xml.push_str("</KeywordList>");
+    }
     if let Some(resource) = catalog.resources.get(&layer.resource)
         && let Some(crs) = &resource.native_crs
     {
@@ -2911,12 +2964,128 @@ fn append_capability_layer(
         xml.push_str(crs_element);
         xml.push('>');
     }
+    if let Some(bounds) = metadata.and_then(|metadata| metadata.geographic_bounds.as_ref()) {
+        append_geographic_bounds(xml, version, bounds);
+    }
+    if let Some(bounds) = metadata.and_then(|metadata| metadata.native_bounds.as_ref()) {
+        let declared_crs = catalog
+            .resources
+            .get(&layer.resource)
+            .and_then(|resource| resource.native_crs.as_deref());
+        append_native_bounds(xml, crs_element, bounds, declared_crs);
+    }
     if let Some(style_name) = &layer.default_style {
         xml.push_str("<Style><Name>");
         xml.push_str(&escape_xml(style_name));
         xml.push_str("</Name></Style>");
     }
     xml.push_str("</Layer>");
+}
+
+fn append_geographic_bounds(xml: &mut String, version: Version, bounds: &catalog::CatalogBounds) {
+    if version == V111 {
+        xml.push_str("<LatLonBoundingBox minx=\"");
+        append_bounds_attributes(xml, bounds);
+        xml.push_str("/>");
+        return;
+    }
+    xml.push_str("<EX_GeographicBoundingBox><westBoundLongitude>");
+    xml.push_str(&escape_xml(&bounds.min_x));
+    xml.push_str("</westBoundLongitude><eastBoundLongitude>");
+    xml.push_str(&escape_xml(&bounds.max_x));
+    xml.push_str("</eastBoundLongitude><southBoundLatitude>");
+    xml.push_str(&escape_xml(&bounds.min_y));
+    xml.push_str("</southBoundLatitude><northBoundLatitude>");
+    xml.push_str(&escape_xml(&bounds.max_y));
+    xml.push_str("</northBoundLatitude></EX_GeographicBoundingBox>");
+    append_native_bounds(xml, "CRS", bounds, Some("CRS:84"));
+}
+
+fn append_native_bounds(
+    xml: &mut String,
+    crs_element: &str,
+    bounds: &catalog::CatalogBounds,
+    preferred_crs: Option<&str>,
+) {
+    let Some(crs) = preferred_crs.or(bounds.crs.as_deref()) else {
+        return;
+    };
+    xml.push_str("<BoundingBox ");
+    xml.push_str(crs_element);
+    xml.push_str("=\"");
+    xml.push_str(&escape_xml(crs));
+    xml.push_str("\" minx=\"");
+    append_bounds_attributes(xml, bounds);
+    xml.push_str("/>");
+}
+
+fn aggregate_group_native_bounds(
+    catalog: &Catalog,
+    group: &catalog::LayerGroup,
+) -> Option<(catalog::CatalogBounds, String)> {
+    let mut crs = None::<String>;
+    let mut member_bounds = Vec::with_capacity(group.layers.len());
+    for member in &group.layers {
+        let layer = catalog.layers.get(member)?;
+        let resource = catalog.resources.get(&layer.resource)?;
+        let member_crs = resource.native_crs.as_ref()?;
+        if let Some(expected) = crs.as_deref() {
+            if expected != member_crs {
+                return None;
+            }
+        } else {
+            crs = Some(member_crs.clone());
+        }
+        member_bounds.push(
+            catalog
+                .resource_metadata
+                .get(&layer.resource)?
+                .native_bounds
+                .as_ref()?,
+        );
+    }
+    let bounds = aggregate_geographic_bounds(member_bounds.into_iter())?;
+    Some((bounds, crs?))
+}
+
+fn append_bounds_attributes(xml: &mut String, bounds: &catalog::CatalogBounds) {
+    xml.push_str(&escape_xml(&bounds.min_x));
+    xml.push_str("\" miny=\"");
+    xml.push_str(&escape_xml(&bounds.min_y));
+    xml.push_str("\" maxx=\"");
+    xml.push_str(&escape_xml(&bounds.max_x));
+    xml.push_str("\" maxy=\"");
+    xml.push_str(&escape_xml(&bounds.max_y));
+    xml.push('"');
+}
+
+fn aggregate_geographic_bounds<'a>(
+    bounds: impl Iterator<Item = &'a catalog::CatalogBounds>,
+) -> Option<catalog::CatalogBounds> {
+    let mut aggregate = None::<[f64; 4]>;
+    for bounds in bounds {
+        let values = [
+            bounds.min_x.parse::<f64>().ok()?,
+            bounds.min_y.parse::<f64>().ok()?,
+            bounds.max_x.parse::<f64>().ok()?,
+            bounds.max_y.parse::<f64>().ok()?,
+        ];
+        aggregate = Some(aggregate.map_or(values, |current| {
+            [
+                current[0].min(values[0]),
+                current[1].min(values[1]),
+                current[2].max(values[2]),
+                current[3].max(values[3]),
+            ]
+        }));
+    }
+    aggregate.map(|values| catalog::CatalogBounds {
+        min_x: values[0].to_string(),
+        min_y: values[1].to_string(),
+        max_x: values[2].to_string(),
+        max_y: values[3].to_string(),
+        crs: Some("EPSG:4326".to_owned()),
+    })
 }
 
 fn append_supported_crs(xml: &mut String, element: &str) {
@@ -3042,7 +3211,9 @@ fn escape_xml(value: &str) -> String {
 mod tests {
     use super::*;
     use async_trait::async_trait;
-    use catalog::{Layer, LayerGroup, Resource, Style as CatalogStyle};
+    use catalog::{
+        CatalogBounds, Layer, LayerGroup, Resource, ResourceMetadata, Style as CatalogStyle,
+    };
     use datastore_api::{
         AttributeDescriptor, Capabilities, Capability, DataType, FeatureStream, StoreError,
         Transaction, TransactionMode,
@@ -3393,6 +3564,62 @@ mod tests {
         assert!(xml.contains("<SRS>EPSG:3857</SRS>"));
         assert!(xml.contains("<Exception><Format>application/vnd.ogc.se_xml</Format><Format>application/vnd.ogc.se_inimage</Format><Format>application/vnd.ogc.se_blank</Format><Format>application/json</Format></Exception>"));
         assert!(xml.contains("<GetLegendGraphic>"));
+    }
+
+    #[test]
+    fn capabilities_publish_bounded_resource_metadata_for_both_versions() {
+        let mut catalog = catalog();
+        catalog.resource_metadata.insert(
+            "roads-resource".into(),
+            ResourceMetadata {
+                title: "Roads <public>".into(),
+                abstract_text: Some("Routes & streets".into()),
+                keywords: vec!["road & rail".into()],
+                native_bounds: Some(CatalogBounds {
+                    min_x: "1".into(),
+                    min_y: "2".into(),
+                    max_x: "3".into(),
+                    max_y: "4".into(),
+                    crs: Some("EPSG:4326".into()),
+                }),
+                geographic_bounds: Some(CatalogBounds {
+                    min_x: "-1".into(),
+                    min_y: "-2".into(),
+                    max_x: "5".into(),
+                    max_y: "6".into(),
+                    crs: Some("EPSG:4326".into()),
+                }),
+            },
+        );
+        let response = get_capabilities(
+            &context(b"SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0"),
+            &catalog,
+            &metadata(),
+            64 * 1024,
+        )
+        .unwrap();
+        let xml = String::from_utf8(response.body).unwrap();
+        assert!(xml.contains("<Title>Roads &lt;public&gt;</Title>"));
+        assert!(xml.contains("<Abstract>Routes &amp; streets</Abstract>"));
+        assert!(xml.contains("<Keyword>road &amp; rail</Keyword>"));
+        assert_eq!(xml.matches("<EX_GeographicBoundingBox>").count(), 4);
+        assert_eq!(xml.matches("<BoundingBox ").count(), 7);
+        assert!(xml.contains(
+            "<BoundingBox CRS=\"EPSG:4326\" minx=\"1\" miny=\"2\" maxx=\"3\" maxy=\"4\"/>"
+        ));
+
+        let response = get_capabilities(
+            &context(b"SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.1.1"),
+            &catalog,
+            &metadata(),
+            64 * 1024,
+        )
+        .unwrap();
+        let xml = String::from_utf8(response.body).unwrap();
+        assert_eq!(xml.matches("<LatLonBoundingBox ").count(), 4);
+        assert!(xml.contains(
+            "<BoundingBox SRS=\"EPSG:4326\" minx=\"1\" miny=\"2\" maxx=\"3\" maxy=\"4\"/>"
+        ));
     }
 
     #[test]

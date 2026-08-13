@@ -92,6 +92,29 @@ pub struct Resource {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CatalogBounds {
+    pub min_x: String,
+    pub min_y: String,
+    pub max_x: String,
+    pub max_y: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub crs: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ResourceMetadata {
+    pub title: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub abstract_text: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub keywords: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub native_bounds: Option<CatalogBounds>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub geographic_bounds: Option<CatalogBounds>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Style {
     pub name: String,
     pub source: String,
@@ -240,6 +263,8 @@ pub struct Catalog {
     pub namespaces: BTreeMap<String, Namespace>,
     pub stores: BTreeMap<String, Store>,
     pub resources: BTreeMap<String, Resource>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub resource_metadata: BTreeMap<String, ResourceMetadata>,
     pub styles: BTreeMap<String, Style>,
     pub layers: BTreeMap<String, Layer>,
     pub layer_groups: BTreeMap<String, LayerGroup>,
@@ -304,6 +329,10 @@ impl Catalog {
             }) {
                 return Err(CatalogError::InvalidName("resource native name"));
             }
+        }
+        for (resource, metadata) in &self.resource_metadata {
+            require(&self.resources, resource, "resource metadata resource")?;
+            validate_resource_metadata(metadata)?;
         }
         for (key, style) in &self.styles {
             validate_entry(key, &style.name, "style")?;
@@ -406,6 +435,53 @@ fn validate_store_endpoint(store: &Store) -> Result<(), CatalogError> {
         }
         StoreEndpoint::File { .. } => Ok(()),
     }
+}
+
+fn validate_resource_metadata(metadata: &ResourceMetadata) -> Result<(), CatalogError> {
+    if metadata.title.trim().is_empty()
+        || metadata.title.len() > 1_024
+        || metadata
+            .abstract_text
+            .as_ref()
+            .is_some_and(|value| value.len() > 8_192)
+        || metadata.keywords.len() > 64
+        || metadata
+            .keywords
+            .iter()
+            .any(|value| value.trim().is_empty() || value.len() > 256)
+        || metadata
+            .native_bounds
+            .as_ref()
+            .is_some_and(|bounds| !valid_catalog_bounds(bounds))
+        || metadata
+            .geographic_bounds
+            .as_ref()
+            .is_some_and(|bounds| !valid_catalog_bounds(bounds))
+    {
+        return Err(CatalogError::InvalidResourceMetadata);
+    }
+    Ok(())
+}
+
+fn valid_catalog_bounds(bounds: &CatalogBounds) -> bool {
+    let values = [
+        bounds.min_x.parse::<f64>(),
+        bounds.min_y.parse::<f64>(),
+        bounds.max_x.parse::<f64>(),
+        bounds.max_y.parse::<f64>(),
+    ];
+    let [Ok(min_x), Ok(min_y), Ok(max_x), Ok(max_y)] = values else {
+        return false;
+    };
+    [min_x, min_y, max_x, max_y]
+        .iter()
+        .all(|value| value.is_finite())
+        && min_x <= max_x
+        && min_y <= max_y
+        && bounds
+            .crs
+            .as_deref()
+            .is_none_or(|crs| !crs.trim().is_empty() && crs.len() <= 512)
 }
 
 fn validate_optional_credential(credential: Option<&SecretReference>) -> Result<(), CatalogError> {
@@ -1298,6 +1374,8 @@ fn import_feature_types(
             issues.push(issue(entry, "invalid-native-feature-type-name"));
             continue;
         }
+        let metadata =
+            parse_resource_metadata(&root.join(&entry.relative_path), max_bytes, &local_name)?;
         catalog.resources.insert(
             name.clone(),
             Resource {
@@ -1308,6 +1386,7 @@ fn import_feature_types(
                 native_name: Some(native_name),
             },
         );
+        catalog.resource_metadata.insert(name.clone(), metadata);
         let layer_path = root
             .join("workspaces")
             .join(workspace)
@@ -1461,6 +1540,8 @@ fn import_coverages(
             issues.push(issue(entry, "invalid-native-coverage-name"));
             continue;
         }
+        let metadata =
+            parse_resource_metadata(&root.join(&entry.relative_path), max_bytes, &local_name)?;
         catalog.resources.insert(
             name.clone(),
             Resource {
@@ -1474,6 +1555,7 @@ fn import_coverages(
                 native_name: Some(native_name),
             },
         );
+        catalog.resource_metadata.insert(name.clone(), metadata);
         let layer_path = root
             .join("workspaces")
             .join(workspace)
@@ -1518,6 +1600,194 @@ fn resolve_layer_default_style(
         .get("defaultStyleId")
         .and_then(|id| style_ids.get(id))
         .cloned()
+}
+
+#[derive(Clone, Copy)]
+enum ResourceMetadataField {
+    Title,
+    Abstract,
+    Keyword,
+    NativeMinX,
+    NativeMinY,
+    NativeMaxX,
+    NativeMaxY,
+    NativeCrs,
+    GeographicMinX,
+    GeographicMinY,
+    GeographicMaxX,
+    GeographicMaxY,
+    GeographicCrs,
+}
+
+#[derive(Default)]
+struct ParsedResourceMetadata {
+    title: Option<String>,
+    abstract_text: Option<String>,
+    keywords: Vec<String>,
+    native: [Option<String>; 5],
+    geographic: [Option<String>; 5],
+}
+
+fn parse_resource_metadata(
+    path: &Path,
+    max_bytes: usize,
+    fallback_title: &str,
+) -> Result<ResourceMetadata, CatalogImportError> {
+    let bytes = read_bounded(path, max_bytes)?;
+    let lowercase = bytes.iter().map(u8::to_ascii_lowercase).collect::<Vec<_>>();
+    if lowercase.windows(9).any(|window| window == b"<!doctype")
+        || lowercase.windows(8).any(|window| window == b"<!entity")
+    {
+        return Err(CatalogImportError::MalformedXml);
+    }
+    let mut reader = Reader::from_reader(bytes.as_slice());
+    reader.config_mut().trim_text(false);
+    let mut stack = Vec::<String>::new();
+    let mut capture = None::<(usize, ResourceMetadataField, String)>;
+    let mut parsed = ParsedResourceMetadata::default();
+    loop {
+        match reader
+            .read_event()
+            .map_err(|_| CatalogImportError::MalformedXml)?
+        {
+            Event::Start(element) => {
+                if stack.len() >= 32 {
+                    return Err(CatalogImportError::LimitExceeded);
+                }
+                stack.push(local_name(element.name().as_ref())?);
+                if capture.is_none()
+                    && let Some(field) = resource_metadata_field(&stack)
+                {
+                    capture = Some((stack.len(), field, String::new()));
+                }
+            }
+            Event::Text(text) => {
+                if let Some((_, _, value)) = capture.as_mut() {
+                    let fragment = text
+                        .decode()
+                        .map_err(|_| CatalogImportError::MalformedXml)?;
+                    append_resource_metadata_fragment(value, &fragment)?;
+                }
+            }
+            Event::CData(text) => {
+                if let Some((_, _, value)) = capture.as_mut() {
+                    let fragment = text
+                        .decode()
+                        .map_err(|_| CatalogImportError::MalformedXml)?;
+                    append_resource_metadata_fragment(value, &fragment)?;
+                }
+            }
+            Event::GeneralRef(reference) => {
+                let reference = reference
+                    .decode()
+                    .map_err(|_| CatalogImportError::MalformedXml)?;
+                let character = decode_xml_reference(reference.as_ref())
+                    .ok_or(CatalogImportError::MalformedXml)?;
+                if let Some((_, _, value)) = capture.as_mut() {
+                    append_resource_metadata_fragment(value, &character.to_string())?;
+                }
+            }
+            Event::End(_) => {
+                if capture
+                    .as_ref()
+                    .is_some_and(|(depth, _, _)| *depth == stack.len())
+                {
+                    let (_, field, value) = capture.take().expect("capture is present");
+                    store_resource_metadata_field(&mut parsed, field, value.trim())?;
+                }
+                stack.pop().ok_or(CatalogImportError::MalformedXml)?;
+            }
+            Event::Decl(_) | Event::Comment(_) | Event::Empty(_) => {}
+            Event::Eof => break,
+            Event::PI(_) | Event::DocType(_) => {
+                return Err(CatalogImportError::MalformedXml);
+            }
+        }
+    }
+    if !stack.is_empty() || capture.is_some() {
+        return Err(CatalogImportError::MalformedXml);
+    }
+    let metadata = ResourceMetadata {
+        title: parsed.title.unwrap_or_else(|| fallback_title.to_owned()),
+        abstract_text: parsed.abstract_text.filter(|value| !value.is_empty()),
+        keywords: parsed.keywords,
+        native_bounds: parsed_bounds(parsed.native)?,
+        geographic_bounds: parsed_bounds(parsed.geographic)?,
+    };
+    validate_resource_metadata(&metadata).map_err(CatalogImportError::Catalog)?;
+    Ok(metadata)
+}
+
+fn resource_metadata_field(stack: &[String]) -> Option<ResourceMetadataField> {
+    let [.., parent, field] = stack else {
+        return None;
+    };
+    match (parent.as_str(), field.as_str()) {
+        ("featureType" | "coverage", "title") => Some(ResourceMetadataField::Title),
+        ("featureType" | "coverage", "abstract") => Some(ResourceMetadataField::Abstract),
+        ("keywords", "string") => Some(ResourceMetadataField::Keyword),
+        ("nativeBoundingBox", "minx") => Some(ResourceMetadataField::NativeMinX),
+        ("nativeBoundingBox", "miny") => Some(ResourceMetadataField::NativeMinY),
+        ("nativeBoundingBox", "maxx") => Some(ResourceMetadataField::NativeMaxX),
+        ("nativeBoundingBox", "maxy") => Some(ResourceMetadataField::NativeMaxY),
+        ("nativeBoundingBox", "crs") => Some(ResourceMetadataField::NativeCrs),
+        ("latLonBoundingBox", "minx") => Some(ResourceMetadataField::GeographicMinX),
+        ("latLonBoundingBox", "miny") => Some(ResourceMetadataField::GeographicMinY),
+        ("latLonBoundingBox", "maxx") => Some(ResourceMetadataField::GeographicMaxX),
+        ("latLonBoundingBox", "maxy") => Some(ResourceMetadataField::GeographicMaxY),
+        ("latLonBoundingBox", "crs") => Some(ResourceMetadataField::GeographicCrs),
+        _ => None,
+    }
+}
+
+fn store_resource_metadata_field(
+    parsed: &mut ParsedResourceMetadata,
+    field: ResourceMetadataField,
+    value: &str,
+) -> Result<(), CatalogImportError> {
+    if value.len() > 8_192 {
+        return Err(CatalogImportError::LimitExceeded);
+    }
+    match field {
+        ResourceMetadataField::Title => parsed.title = Some(value.to_owned()),
+        ResourceMetadataField::Abstract => parsed.abstract_text = Some(value.to_owned()),
+        ResourceMetadataField::Keyword => {
+            if parsed.keywords.len() >= 64 {
+                return Err(CatalogImportError::LimitExceeded);
+            }
+            if !value.is_empty() {
+                parsed.keywords.push(value.to_owned());
+            }
+        }
+        ResourceMetadataField::NativeMinX => parsed.native[0] = Some(value.to_owned()),
+        ResourceMetadataField::NativeMinY => parsed.native[1] = Some(value.to_owned()),
+        ResourceMetadataField::NativeMaxX => parsed.native[2] = Some(value.to_owned()),
+        ResourceMetadataField::NativeMaxY => parsed.native[3] = Some(value.to_owned()),
+        ResourceMetadataField::NativeCrs => parsed.native[4] = Some(value.to_owned()),
+        ResourceMetadataField::GeographicMinX => parsed.geographic[0] = Some(value.to_owned()),
+        ResourceMetadataField::GeographicMinY => parsed.geographic[1] = Some(value.to_owned()),
+        ResourceMetadataField::GeographicMaxX => parsed.geographic[2] = Some(value.to_owned()),
+        ResourceMetadataField::GeographicMaxY => parsed.geographic[3] = Some(value.to_owned()),
+        ResourceMetadataField::GeographicCrs => parsed.geographic[4] = Some(value.to_owned()),
+    }
+    Ok(())
+}
+
+fn parsed_bounds(values: [Option<String>; 5]) -> Result<Option<CatalogBounds>, CatalogImportError> {
+    let [min_x, min_y, max_x, max_y, crs] = values;
+    if min_x.is_none() && min_y.is_none() && max_x.is_none() && max_y.is_none() && crs.is_none() {
+        return Ok(None);
+    }
+    let bounds = CatalogBounds {
+        min_x: min_x.ok_or(CatalogImportError::MalformedXml)?,
+        min_y: min_y.ok_or(CatalogImportError::MalformedXml)?,
+        max_x: max_x.ok_or(CatalogImportError::MalformedXml)?,
+        max_y: max_y.ok_or(CatalogImportError::MalformedXml)?,
+        crs,
+    };
+    valid_catalog_bounds(&bounds)
+        .then_some(Some(bounds))
+        .ok_or(CatalogImportError::MalformedXml)
 }
 
 fn import_layer_groups(
@@ -1729,6 +1999,18 @@ fn parse_layer_group_document(
 }
 
 fn valid_numeric_xml_reference(reference: &str) -> bool {
+    decode_xml_reference(reference).is_some()
+}
+
+fn decode_xml_reference(reference: &str) -> Option<char> {
+    match reference {
+        "amp" => return Some('&'),
+        "lt" => return Some('<'),
+        "gt" => return Some('>'),
+        "apos" => return Some('\''),
+        "quot" => return Some('"'),
+        _ => {}
+    }
     let value = reference.strip_prefix("#x").map_or_else(
         || {
             reference
@@ -1737,11 +2019,11 @@ fn valid_numeric_xml_reference(reference: &str) -> bool {
         },
         |digits| u32::from_str_radix(digits, 16).ok(),
     );
-    value.and_then(char::from_u32).is_some_and(|character| {
+    value.and_then(char::from_u32).filter(|character| {
         matches!(character, '\u{9}' | '\u{a}' | '\u{d}')
-            || ('\u{20}'..='\u{d7ff}').contains(&character)
-            || ('\u{e000}'..='\u{fffd}').contains(&character)
-            || ('\u{10000}'..='\u{10ffff}').contains(&character)
+            || ('\u{20}'..='\u{d7ff}').contains(character)
+            || ('\u{e000}'..='\u{fffd}').contains(character)
+            || ('\u{10000}'..='\u{10ffff}').contains(character)
     })
 }
 
@@ -1960,6 +2242,17 @@ fn append_bounded_fragment(target: &mut String, fragment: &str) -> Result<(), Ca
     Ok(())
 }
 
+fn append_resource_metadata_fragment(
+    target: &mut String,
+    fragment: &str,
+) -> Result<(), CatalogImportError> {
+    if target.len().saturating_add(fragment.len()) > 8192 {
+        return Err(CatalogImportError::LimitExceeded);
+    }
+    target.push_str(fragment);
+    Ok(())
+}
+
 fn append_leaf_value(
     values: &mut BTreeMap<String, String>,
     name: &str,
@@ -2117,6 +2410,8 @@ pub enum CatalogError {
     MissingReference(&'static str),
     #[error("catalog resource and store kinds differ")]
     ResourceStoreKind,
+    #[error("catalog resource metadata is invalid")]
+    InvalidResourceMetadata,
     #[error("external service store kind is invalid")]
     ExternalStoreKind,
     #[error("external service endpoint is invalid")]
@@ -2476,6 +2771,32 @@ mod tests {
         assert!(
             vector_file_endpoint(directory.path(), Some("https://example.test/a.shp")).is_none()
         );
+    }
+
+    #[test]
+    fn imports_bounded_resource_metadata_and_rejects_partial_bounds() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("featuretype.xml");
+        fs::write(
+            &path,
+            b"<featureType><title>Roads &amp; paths</title><abstract>Public roads</abstract><keywords><string>roads</string><string>transport</string></keywords><nativeBoundingBox><minx>1</minx><miny>2</miny><maxx>3</maxx><maxy>4</maxy><crs>EPSG:4326</crs></nativeBoundingBox><latLonBoundingBox><minx>-1</minx><miny>-2</miny><maxx>5</maxx><maxy>6</maxy><crs>EPSG:4326</crs></latLonBoundingBox></featureType>",
+        )
+        .unwrap();
+        let metadata = parse_resource_metadata(&path, 4096, "fallback").unwrap();
+        assert_eq!(metadata.title, "Roads & paths");
+        assert_eq!(metadata.keywords, ["roads", "transport"]);
+        assert_eq!(metadata.native_bounds.unwrap().max_y, "4");
+        assert_eq!(metadata.geographic_bounds.unwrap().min_x, "-1");
+
+        fs::write(
+            &path,
+            b"<featureType><title>Roads</title><nativeBoundingBox><minx>1</minx></nativeBoundingBox></featureType>",
+        )
+        .unwrap();
+        assert!(matches!(
+            parse_resource_metadata(&path, 4096, "fallback"),
+            Err(CatalogImportError::MalformedXml)
+        ));
     }
 
     #[test]
