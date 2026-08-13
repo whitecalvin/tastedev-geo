@@ -143,6 +143,8 @@ pub struct GetFeaturePlan {
 pub struct GetPropertyValuePlan {
     pub feature: GetFeaturePlan,
     pub value_reference: String,
+    /// Selects the synthetic public GML feature identifier instead of a datastore property.
+    pub feature_id: bool,
 }
 
 /// A bounded ordered set of WFS KVP queries with request-wide paging semantics.
@@ -1199,18 +1201,30 @@ fn resolve_context_published_type<'a>(
     catalog: &'a WfsCatalog,
     requested: &str,
 ) -> Result<&'a PublishedFeatureType, WfsError> {
+    let kvp_namespaces = if context.encoding == RequestEncoding::Kvp {
+        parse_kvp_namespace_bindings(context)?
+    } else {
+        Vec::new()
+    };
     let Some((prefix, local_name)) = requested.split_once(':') else {
         return resolve_published_type(catalog, requested);
     };
     if prefix.is_empty() || local_name.is_empty() || local_name.contains(':') {
         return Err(WfsError::UnknownType);
     }
-    let declared_namespace = (context.encoding == RequestEncoding::Xml)
-        .then(|| context.parameters.values("XMLNS"))
-        .into_iter()
-        .flatten()
-        .filter_map(|binding| binding.split_once('='))
-        .find_map(|(candidate, namespace)| (candidate == prefix).then_some(namespace));
+    let declared_namespace = if context.encoding == RequestEncoding::Xml {
+        context
+            .parameters
+            .values("XMLNS")
+            .iter()
+            .filter_map(|binding| binding.split_once('='))
+            .find_map(|(candidate, namespace)| (candidate == prefix).then_some(namespace))
+            .map(str::to_owned)
+    } else {
+        kvp_namespaces
+            .into_iter()
+            .find_map(|(candidate, namespace)| (candidate == prefix).then_some(namespace))
+    };
     let Some(namespace) = declared_namespace else {
         return resolve_published_type(catalog, requested);
     };
@@ -1224,6 +1238,66 @@ fn resolve_context_published_type<'a>(
     } else {
         Ok(published)
     }
+}
+
+fn parse_kvp_namespace_bindings(
+    context: &RequestContext,
+) -> Result<Vec<(String, String)>, WfsError> {
+    let Some(value) = scalar(context, "NAMESPACES")? else {
+        return Ok(Vec::new());
+    };
+    if value.is_empty() || value.len() > 64 * 1024 {
+        return Err(WfsError::InvalidParameter("NAMESPACES"));
+    }
+    let mut remaining = value;
+    let mut bindings = Vec::<(String, String)>::new();
+    loop {
+        let body = remaining
+            .strip_prefix("xmlns(")
+            .and_then(|value| {
+                value
+                    .find(')')
+                    .map(|end| (&value[..end], &value[end + 1..]))
+            })
+            .ok_or(WfsError::InvalidParameter("NAMESPACES"))?;
+        let (prefix, namespace) = body
+            .0
+            .split_once(',')
+            .ok_or(WfsError::InvalidParameter("NAMESPACES"))?;
+        if !is_namespace_prefix(prefix)
+            || namespace.is_empty()
+            || namespace.len() > 2048
+            || namespace.contains([',', '(', ')'])
+            || namespace.chars().any(char::is_whitespace)
+            || bindings.iter().any(|(candidate, _)| candidate == prefix)
+            || bindings.len() == 64
+        {
+            return Err(WfsError::InvalidParameter("NAMESPACES"));
+        }
+        bindings.push((prefix.to_owned(), namespace.to_owned()));
+        if body.1.is_empty() {
+            break;
+        }
+        remaining = body
+            .1
+            .strip_prefix(',')
+            .ok_or(WfsError::InvalidParameter("NAMESPACES"))?;
+    }
+    Ok(bindings)
+}
+
+fn is_namespace_prefix(value: &str) -> bool {
+    let mut characters = value.chars();
+    characters
+        .next()
+        .is_some_and(|character| character == '_' || character.is_ascii_alphabetic())
+        && characters.all(|character| {
+            character == '_'
+                || character == '-'
+                || character == '.'
+                || character.is_ascii_alphanumeric()
+        })
+        && !matches!(value.to_ascii_lowercase().as_str(), "xml" | "xmlns")
 }
 
 fn transaction_query(type_name: &str, predicate: Option<datastore_api::Predicate>) -> Query {
@@ -4151,25 +4225,22 @@ pub fn plan_get_feature(
     plan_feature_request(context, max_count, "GetFeature")
 }
 
-/// Parses a bounded WFS 2.0 `GetPropertyValue` request over one direct property.
+/// Parses a bounded WFS 2.0 `GetPropertyValue` request over one direct property or `@gml:id`.
 ///
 /// # Errors
-/// Returns a stable error for unsupported versions, missing or nested value references,
+/// Returns a stable error for unsupported versions, missing or unsupported value references,
 /// invalid query parameters, or requests exceeding the shared feature bound.
 pub fn plan_get_property_value(
     context: &RequestContext,
     max_count: u64,
 ) -> Result<GetPropertyValuePlan, WfsError> {
     let feature = plan_feature_request(context, max_count, "GetPropertyValue")?;
-    let value_reference = feature
-        .properties
-        .as_ref()
-        .and_then(|properties| properties.first())
-        .cloned()
-        .ok_or(WfsError::InvalidParameter("VALUEREFERENCE"))?;
+    let value_reference = request_value_reference(context)?;
+    let feature_id = value_reference == "@gml:id";
     Ok(GetPropertyValuePlan {
         feature,
         value_reference,
+        feature_id,
     })
 }
 
@@ -5403,6 +5474,14 @@ fn request_properties(
             .map(|value| parse_name_list(value, "PROPERTYNAME"))
             .transpose();
     }
+    let value = request_value_reference(context)?;
+    if value == "@gml:id" {
+        return Ok(None);
+    }
+    Ok(Some(vec![value]))
+}
+
+fn request_value_reference(context: &RequestContext) -> Result<String, WfsError> {
     if scalar(context, "PROPERTYNAME")?.is_some() {
         return Err(WfsError::InvalidParameter("PROPERTYNAME"));
     }
@@ -5412,10 +5491,10 @@ fn request_properties(
     let [value] = values.as_slice() else {
         return Err(WfsError::InvalidParameter("VALUEREFERENCE"));
     };
-    if value.contains('/') {
+    if value.contains('/') || (value.starts_with('@') && value != "@gml:id") {
         return Err(WfsError::InvalidParameter("VALUEREFERENCE"));
     }
-    Ok(Some(vec![value.clone()]))
+    Ok(value.clone())
 }
 
 fn request_output_format(
@@ -6688,6 +6767,12 @@ fn encode_property_value_member(
     schema: &FeatureType,
     feature: &Feature,
 ) -> Result<String, WfsError> {
+    if plan.feature_id {
+        let mut xml = String::from("<wfs:member><gml:identifier>");
+        escape_xml(&mut xml, &feature.id);
+        xml.push_str("</gml:identifier></wfs:member>");
+        return Ok(xml);
+    }
     let value = feature
         .values
         .get(&plan.value_reference)
@@ -10094,6 +10179,44 @@ mod tests {
         );
     }
 
+    #[test]
+    fn kvp_namespaces_canonicalize_types_without_trusting_xmlns() {
+        let catalog = catalog();
+        let request = |namespaces: &str| {
+            form_urlencoded::Serializer::new(String::new())
+                .append_pair("SERVICE", "WFS")
+                .append_pair("REQUEST", "GetPropertyValue")
+                .append_pair("VERSION", "2.0.0")
+                .append_pair("TYPENAMES", "alternate:roads")
+                .append_pair("NAMESPACES", namespaces)
+                .append_pair("VALUEREFERENCE", "name")
+                .finish()
+        };
+        let query = request("xmlns(alternate,urn:demo&roads)");
+        let context =
+            RequestContext::from_query("kvp-standard-namespace".into(), query.as_bytes()).unwrap();
+        assert_eq!(
+            canonical_get_property_value_type_names(&context, &catalog).unwrap(),
+            ["demo:roads"]
+        );
+        let mut plan = plan_get_property_value(&context, 10).unwrap();
+        bind_get_feature_namespace_with_context(&mut plan.feature, &catalog, &context).unwrap();
+        assert_eq!(plan.feature.type_name, "demo:roads");
+
+        for value in [
+            "xmlns(alternate,urn:demo&roads",
+            "xmlns(alternate,urn:demo&roads),xmlns(alternate,urn:other)",
+            "xmlns(xml,urn:demo&roads)",
+            "xmlns(alternate,urn:spoofed)",
+        ] {
+            let query = request(value);
+            let context =
+                RequestContext::from_query("kvp-invalid-namespace".into(), query.as_bytes())
+                    .unwrap();
+            assert!(canonical_get_property_value_type_names(&context, &catalog).is_err());
+        }
+    }
+
     #[tokio::test]
     #[allow(
         clippy::too_many_lines,
@@ -10444,6 +10567,7 @@ mod tests {
         let query = b"SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&TYPENAMES=demo%3Aroads&VALUEREFERENCE=name&COUNT=2&STARTINDEX=1&RESOLVE=none&OUTPUTFORMAT=application%2Fgml%2Bxml%3B%20version%3D3.2";
         let plan = plan_get_property_value(&context(query), 10).unwrap();
         assert_eq!(plan.value_reference, "name");
+        assert!(!plan.feature_id);
         assert_eq!(plan.feature.properties, Some(vec!["name".to_owned()]));
         assert_eq!(plan.feature.offset, 1);
         assert_eq!(plan.feature.limit, Some(2));
@@ -10458,10 +10582,26 @@ mod tests {
         assert_eq!(xml_plan.value_reference, "name");
         assert_eq!(xml_plan.feature.limit, Some(2));
 
+        for request in [
+            b"SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&TYPENAMES=demo%3Aroads&VALUEREFERENCE=%40gml%3Aid".as_slice(),
+            br#"<wfs:GetPropertyValue xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0" valueReference="@gml:id"><wfs:Query typeNames="demo:roads"/></wfs:GetPropertyValue>"#,
+        ] {
+            let request_context = if request.starts_with(b"<") {
+                request_context_from_xml("property-id-xml".into(), request, 4096).unwrap()
+            } else {
+                context(request)
+            };
+            let id_plan = plan_get_property_value(&request_context, 10).unwrap();
+            assert!(id_plan.feature_id);
+            assert_eq!(id_plan.value_reference, "@gml:id");
+            assert_eq!(id_plan.feature.properties, None);
+        }
+
         for invalid in [
             "SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=1.1.0&TYPENAMES=demo%3Aroads&VALUEREFERENCE=name",
             "SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&TYPENAMES=demo%3Aroads",
             "SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&TYPENAMES=demo%3Aroads&VALUEREFERENCE=address%2Fcity",
+            "SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&TYPENAMES=demo%3Aroads&VALUEREFERENCE=%40feature%3Aid",
             "SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&TYPENAMES=demo%3Aroads&VALUEREFERENCE=name&PROPERTYNAME=name",
             "SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&TYPENAMES=demo%3Aroads&VALUEREFERENCE=name&OUTPUTFORMAT=application%2Fjson",
         ] {
@@ -12398,6 +12538,32 @@ mod tests {
         ));
         assert!(xml.contains("<wfs:member><feature:name xsi:nil=\"true\"/></wfs:member>"));
         assert!(xml.ends_with("</wfs:ValueCollection>"));
+
+        let id_plan = plan_get_property_value(
+            &context(b"SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&TYPENAMES=roads&VALUEREFERENCE=%40gml%3Aid"),
+            10,
+        )
+        .unwrap();
+        let response = execute_get_property_value_stream(
+            &store,
+            &QueryContext::new("property-id-stream", 10),
+            &id_plan,
+            64 * 1024,
+        )
+        .await
+        .unwrap();
+        let xml = String::from_utf8(
+            response
+                .body
+                .try_collect::<Vec<_>>()
+                .await
+                .unwrap()
+                .concat(),
+        )
+        .unwrap();
+        assert_eq!(xml.matches("<gml:identifier>").count(), 2);
+        assert!(xml.contains("<gml:identifier>roads.1</gml:identifier>"));
+        assert!(xml.contains("<gml:identifier>roads.2</gml:identifier>"));
     }
 
     #[tokio::test]

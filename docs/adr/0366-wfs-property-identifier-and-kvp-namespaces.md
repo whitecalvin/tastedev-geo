@@ -1,0 +1,29 @@
+# ADR 0366: WFS property identifiers and KVP namespace bindings
+
+## Status
+
+Accepted.
+
+## Context
+
+GeoServer's WFS 2.0 core tests and the configured reference expose two executable property-value contracts not covered by the initial direct-column implementation: `@gml:id` returns public feature identifiers, and `NAMESPACES=xmlns(prefix,uri)` lets a KVP request bind an alternate type prefix. The candidate rejected both before datastore execution.
+
+## Decision
+
+- Treat exactly `@gml:id` as a synthetic selector. Do not project it into a datastore query; validate and canonicalize each returned feature first, then stream its public ID in `gml:identifier`.
+- Continue rejecting every other attribute selector, nested path, or multiple value reference until a typed nested-value model exists.
+- Parse the standard KVP `NAMESPACES` grammar with a 64 KiB request value ceiling, at most 64 unique prefixes, a 2,048-byte namespace ceiling, XML-compatible prefixes, and rejection of malformed, duplicate, reserved, whitespace-bearing, or ambiguous bindings.
+- Resolve the bound URI and local type name against the published catalog before authorization and bind execution to that canonical public type.
+- Do not treat KVP `XMLNS` as namespace authority. It remains trusted metadata generated only by the bounded XML request adapter.
+
+## Evidence
+
+- WFS planner and streaming tests cover KVP/XML `@gml:id`, absence of fabricated projection, public ID output, valid alternate namespace canonicalization, and fail-closed malformed/duplicate/reserved/spoofed bindings.
+- WFS tests pass 68/68 and all-target/all-feature Clippy passes with warnings denied.
+- The configured-reference property-value differential passes status, media type, and semantic XML body 4/4, including `@gml:id` and alternate KVP namespace cases.
+- The existing configured-reference WFS success differential remains exact 13/13.
+- Workspace formatting, all-target/all-feature Clippy, and the single-job workspace unit/documentation test gate pass.
+
+## Consequences
+
+Feature identity and alternate KVP prefixes now match the reference without weakening QName authorization or inventing datastore properties. Complex XPath-like value references and stored-query extraction remain unsupported and visible as partial compatibility.
