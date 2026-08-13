@@ -20,6 +20,7 @@ use filter::{
 };
 use futures_util::{Stream, TryStreamExt, stream};
 use geometry::{Envelope, GeometryLimits};
+pub use ogc_common::ServiceProvider;
 use ogc_common::{RequestContext, RequestEncoding, Service, Version};
 use quick_xml::{
     Reader, Writer,
@@ -77,21 +78,6 @@ pub struct WfsJoinProfile {
     pub standard: bool,
     pub spatial: bool,
     pub temporal: bool,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ServiceProvider {
-    pub name: String,
-    pub individual_name: String,
-    pub position_name: String,
-    pub voice: String,
-    pub facsimile: String,
-    pub delivery_point: String,
-    pub city: String,
-    pub administrative_area: String,
-    pub postal_code: String,
-    pub country: String,
-    pub email: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

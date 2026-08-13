@@ -912,6 +912,7 @@ fn import_service_metadata(
         let service = match entry.relative_path.as_str() {
             "wms.xml" => "WMS",
             "wfs.xml" => "WFS",
+            "wcs.xml" => "WCS",
             _ => continue,
         };
         let values = xml_leaf_values(&root.join(&entry.relative_path), max_bytes)?;
@@ -3117,6 +3118,11 @@ mod tests {
         )
         .unwrap();
         fs::write(
+            directory.path().join("wcs.xml"),
+            b"<wcs><title>Coverage service</title><abstract>Public rasters</abstract></wcs>",
+        )
+        .unwrap();
+        fs::write(
             directory.path().join("global.xml"),
             b"<global><settings><contact><contactOrganization>OSGeo&amp;Friends</contactOrganization><contactPerson>Map Operator</contactPerson><contactPosition>Geographer</contactPosition><addressCity>Alexandria</addressCity><addressState>Egypt</addressState><addressCountry>Roman Empire</addressCountry><contactEmail>operator@example.invalid</contactEmail></contact></settings></global>",
         )
@@ -3132,6 +3138,12 @@ mod tests {
         assert_eq!(provider.person, "Map Operator");
         assert_eq!(provider.city, "Alexandria");
         assert_eq!(provider.email, "operator@example.invalid");
+        assert_eq!(imported.service_metadata["WCS"].title, "Coverage service");
+        assert_eq!(
+            imported.service_metadata["WCS"].abstract_text,
+            "Public rasters"
+        );
+        assert!(imported.service_metadata["WCS"].provider.is_some());
         assert!(!imported.service_metadata.contains_key("WFS"));
         assert!(imported.issues.iter().any(|issue| {
             issue.relative_path == "wfs.xml" && issue.code == "service-title-missing-or-invalid"

@@ -11,6 +11,22 @@ use thiserror::Error;
 /// Stable internal identifier used by workspace wiring.
 pub const COMPONENT: &str = "ogc_common";
 
+/// Protocol-neutral OWS provider/contact metadata imported from the catalog.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ServiceProvider {
+    pub name: String,
+    pub individual_name: String,
+    pub position_name: String,
+    pub voice: String,
+    pub facsimile: String,
+    pub delivery_point: String,
+    pub city: String,
+    pub administrative_area: String,
+    pub postal_code: String,
+    pub country: String,
+    pub email: String,
+}
+
 /// OGC services in the first compatibility profile.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Service {

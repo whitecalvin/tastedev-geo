@@ -8192,19 +8192,7 @@ async fn build_catalog_ows_handler(
             ],
             provider: feature_service
                 .and_then(|metadata| metadata.provider.as_ref())
-                .map(|provider| wfs::ServiceProvider {
-                    name: provider.organization.clone(),
-                    individual_name: provider.person.clone(),
-                    position_name: provider.position.clone(),
-                    voice: provider.voice.clone(),
-                    facsimile: provider.facsimile.clone(),
-                    delivery_point: provider.delivery_point.clone(),
-                    city: provider.city.clone(),
-                    administrative_area: provider.administrative_area.clone(),
-                    postal_code: provider.postal_code.clone(),
-                    country: provider.country.clone(),
-                    email: provider.email.clone(),
-                }),
+                .map(service_provider),
             namespace_imports,
             feature_types: published,
         },
@@ -8380,7 +8368,9 @@ async fn build_raster_service_handlers(
     let routes = Arc::new(routes);
     let get_tile = !layers.is_empty();
     let get_feature_info = layers.iter().any(|layer| layer.queryable);
-    let tile_metadata = service_metadata.get("WMTS");
+    let tile_metadata = service_metadata
+        .get("WMTS")
+        .or_else(|| service_metadata.get("WMS"));
     let coverage_metadata = service_metadata.get("WCS");
     let tile_capabilities = wmts::Capabilities {
         service: wmts::ServiceMetadata {
@@ -8388,11 +8378,16 @@ async fn build_raster_service_handlers(
                 || "Tile Services".to_owned(),
                 |metadata| metadata.title.clone(),
             ),
-            abstract_text: tile_metadata.map_or_else(
-                || "Bounded georeferenced map tile services".to_owned(),
-                |metadata| metadata.abstract_text.clone(),
-            ),
+            abstract_text: tile_metadata
+                .filter(|metadata| !metadata.abstract_text.is_empty())
+                .map_or_else(
+                    || "Bounded georeferenced map tile services".to_owned(),
+                    |metadata| metadata.abstract_text.clone(),
+                ),
             online_resource: online_resource.to_owned(),
+            provider: tile_metadata
+                .and_then(|metadata| metadata.provider.as_ref())
+                .map(service_provider),
         },
         layers,
         get_tile,
@@ -8404,12 +8399,17 @@ async fn build_raster_service_handlers(
                 || "Raster data and imagery".to_owned(),
                 |metadata| metadata.title.clone(),
             ),
-            abstract_text: coverage_metadata.map_or_else(
-                || "Direct access to referenced raster data and imagery".to_owned(),
-                |metadata| metadata.abstract_text.clone(),
-            ),
+            abstract_text: coverage_metadata
+                .filter(|metadata| !metadata.abstract_text.is_empty())
+                .map_or_else(
+                    || "Direct access to referenced raster data and imagery".to_owned(),
+                    |metadata| metadata.abstract_text.clone(),
+                ),
             online_resource: online_resource.to_owned(),
             update_sequence: 1,
+            provider: coverage_metadata
+                .and_then(|metadata| metadata.provider.as_ref())
+                .map(service_provider),
         },
         coverages,
         get_coverage,
@@ -8438,6 +8438,22 @@ async fn build_raster_service_handlers(
             max_pixels: limits.map.max_pixels,
         },
     ))
+}
+
+fn service_provider(provider: &catalog::ImportedContactMetadata) -> ogc_common::ServiceProvider {
+    ogc_common::ServiceProvider {
+        name: provider.organization.clone(),
+        individual_name: provider.person.clone(),
+        position_name: provider.position.clone(),
+        voice: provider.voice.clone(),
+        facsimile: provider.facsimile.clone(),
+        delivery_point: provider.delivery_point.clone(),
+        city: provider.city.clone(),
+        administrative_area: provider.administrative_area.clone(),
+        postal_code: provider.postal_code.clone(),
+        country: provider.country.clone(),
+        email: provider.email.clone(),
+    }
 }
 
 fn wmts_layer_queryable(
@@ -26349,6 +26365,7 @@ mod tests {
                     title: "Tiles".into(),
                     abstract_text: "Queryable tiles".into(),
                     online_resource: "https://example.invalid/wmts".into(),
+                    provider: None,
                 },
                 enabled: true,
             }),
@@ -26357,6 +26374,7 @@ mod tests {
                     title: "Tiles".into(),
                     abstract_text: "Queryable tiles".into(),
                     online_resource: "https://example.invalid/wmts".into(),
+                    provider: None,
                 },
                 layers: vec![wmts::LayerSummary {
                     identifier: "roads".into(),
@@ -28559,6 +28577,7 @@ mod tests {
                 title: "Initial tiles".into(),
                 abstract_text: "Initial abstract".into(),
                 online_resource: "http://example.test/wmts".into(),
+                provider: None,
             },
             layers: Vec::new(),
             get_tile: false,
@@ -28648,6 +28667,7 @@ mod tests {
                 abstract_text: "Initial abstract".into(),
                 online_resource: "http://example.test/wcs".into(),
                 update_sequence: 1,
+                provider: None,
             },
             coverages: Vec::new(),
             get_coverage: false,

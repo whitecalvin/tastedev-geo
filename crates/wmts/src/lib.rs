@@ -3,7 +3,7 @@
 
 use std::fmt::Write as _;
 
-use ogc_common::{RequestContext, Service, Version};
+use ogc_common::{RequestContext, Service, ServiceProvider, Version};
 
 /// Stable internal identifier used by workspace wiring.
 pub const COMPONENT: &str = "wmts";
@@ -16,6 +16,7 @@ pub struct ServiceMetadata {
     pub title: String,
     pub abstract_text: String,
     pub online_resource: String,
+    pub provider: Option<ServiceProvider>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -376,6 +377,9 @@ impl Capabilities {
         validate_text(&self.service.title)?;
         validate_text(&self.service.abstract_text)?;
         validate_text(&self.service.online_resource)?;
+        if let Some(provider) = &self.service.provider {
+            validate_provider(provider)?;
+        }
         if self.layers.len() > MAX_LAYERS {
             return Err(CapabilitiesError);
         }
@@ -400,6 +404,7 @@ impl Capabilities {
             xml(&self.service.title),
             xml(&self.service.abstract_text),
         );
+        write_service_provider(&mut output, self.service.provider.as_ref(), &endpoint);
         if self.get_tile {
             let operation = format!(
                 "<ows:Operation name=\"GetTile\"><ows:DCP><ows:HTTP><ows:Get xlink:href=\"{endpoint}\"><ows:Constraint name=\"GetEncoding\"><ows:AllowedValues><ows:Value>KVP</ows:Value></ows:AllowedValues></ows:Constraint></ows:Get></ows:HTTP></ows:DCP></ows:Operation>"
@@ -471,6 +476,42 @@ impl Capabilities {
     }
 }
 
+fn validate_provider(provider: &ServiceProvider) -> Result<(), CapabilitiesError> {
+    for value in [
+        &provider.name,
+        &provider.individual_name,
+        &provider.position_name,
+        &provider.city,
+        &provider.country,
+        &provider.email,
+    ] {
+        validate_text(value)?;
+    }
+    Ok(())
+}
+
+fn write_service_provider(output: &mut String, provider: Option<&ServiceProvider>, endpoint: &str) {
+    let Some(provider) = provider else {
+        return;
+    };
+    let provider_xml = format!(
+        "<ows:ServiceProvider><ows:ProviderName>{}</ows:ProviderName><ows:ProviderSite xlink:href=\"{}\"/><ows:ServiceContact><ows:IndividualName>{}</ows:IndividualName><ows:PositionName>{}</ows:PositionName><ows:ContactInfo><ows:Address><ows:City>{}</ows:City><ows:Country>{}</ows:Country><ows:ElectronicMailAddress>{}</ows:ElectronicMailAddress></ows:Address></ows:ContactInfo></ows:ServiceContact></ows:ServiceProvider>",
+        xml(&provider.name),
+        endpoint,
+        xml(&provider.individual_name),
+        xml(&provider.position_name),
+        xml(&provider.city),
+        xml(&provider.country),
+        xml(&provider.email),
+    );
+    output.insert_str(
+        output
+            .find("<ows:OperationsMetadata>")
+            .expect("capabilities template contains operations metadata"),
+        &provider_xml,
+    );
+}
+
 fn kvp_endpoint(base: &str) -> String {
     if base.contains('?') {
         if base.ends_with(['?', '&']) {
@@ -528,6 +569,22 @@ mod tests {
         }
     }
 
+    fn provider() -> ServiceProvider {
+        ServiceProvider {
+            name: "OSGeo & Friends".to_owned(),
+            individual_name: "Map <Operator>".to_owned(),
+            position_name: "Geographer".to_owned(),
+            voice: String::new(),
+            facsimile: String::new(),
+            delivery_point: String::new(),
+            city: "Alexandria".to_owned(),
+            administrative_area: String::new(),
+            postal_code: String::new(),
+            country: "Egypt".to_owned(),
+            email: "operator@example.invalid".to_owned(),
+        }
+    }
+
     #[test]
     fn capabilities_advertise_only_implemented_operation_and_escape_catalog_text() {
         let document = Capabilities {
@@ -535,6 +592,7 @@ mod tests {
                 title: "Tiles & maps".to_owned(),
                 abstract_text: "Bounded <tiles>".to_owned(),
                 online_resource: "https://example.invalid/wmts".to_owned(),
+                provider: Some(provider()),
             },
             layers: vec![LayerSummary {
                 identifier: "demo:roads".to_owned(),
@@ -557,6 +615,11 @@ mod tests {
         );
         assert!(document.contains("Tiles &amp; maps"));
         assert!(document.contains("Roads &amp; paths"));
+        assert!(document.contains("<ows:ProviderName>OSGeo &amp; Friends</ows:ProviderName>"));
+        assert!(document.contains("<ows:IndividualName>Map &lt;Operator&gt;</ows:IndividualName>"));
+        assert!(
+            document.contains("<ows:ProviderSite xlink:href=\"https://example.invalid/wmts?\"/>")
+        );
         assert!(document.contains("name=\"GetCapabilities\""));
         assert!(!document.contains("name=\"GetTile\""));
     }
@@ -567,6 +630,7 @@ mod tests {
             title: "Tiles".to_owned(),
             abstract_text: "WMTS".to_owned(),
             online_resource: "https://example.invalid/wmts".to_owned(),
+            provider: None,
         };
         let layer = LayerSummary {
             identifier: "roads".to_owned(),
@@ -609,6 +673,7 @@ mod tests {
                 title: "Tiles".to_owned(),
                 abstract_text: "WMTS".to_owned(),
                 online_resource: "https://example.invalid/wmts".to_owned(),
+                provider: None,
             },
             layers: vec![styled],
             get_tile: true,
@@ -633,6 +698,7 @@ mod tests {
                 title: "Tiles".to_owned(),
                 abstract_text: "WMTS".to_owned(),
                 online_resource: "https://example.invalid/wmts".to_owned(),
+                provider: None,
             },
             layers: vec![layer(), raster],
             get_tile: false,
@@ -748,6 +814,7 @@ mod tests {
                 title: "Tiles".into(),
                 abstract_text: "bounded".into(),
                 online_resource: "https://example.invalid/wmts".into(),
+                provider: None,
             },
             layers: vec![bounded_layer],
             get_tile: true,

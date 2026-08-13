@@ -1549,6 +1549,7 @@ fn xml_shape(root: Node<'_, '_>) -> Vec<XmlShape> {
         .map(|node| {
             let mut attribute_names = node
                 .attributes()
+                .filter(|attribute| attribute.namespace() != Some("http://www.w3.org/2000/xmlns/"))
                 .map(|attribute| {
                     format!(
                         "{}|{}",
@@ -1591,6 +1592,7 @@ fn canonical_node(node: Node<'_, '_>) -> String {
         output.push_str(name.name());
         let mut attributes = node
             .attributes()
+            .filter(|attribute| attribute.namespace() != Some("http://www.w3.org/2000/xmlns/"))
             .filter(|attribute| !(sort_schema_imports && attribute.name() == "targetNamespace"))
             .map(|attribute| {
                 let value = match attribute.name() {
@@ -2249,6 +2251,18 @@ mod tests {
         let a = r#"<a:r xmlns:a="urn:test" x="1" y="2"><a:v> one  two </a:v></a:r>"#;
         let b = r#"<b:r xmlns:b="urn:test" y="2" x="1"><b:v>one two</b:v></b:r>"#;
         assert!(compare_xml(a, b).unwrap().equal);
+    }
+
+    #[test]
+    fn xml_ignores_unused_namespace_declarations_but_not_expanded_names() {
+        let a = r#"<a:r xmlns:a="urn:test" xmlns:unused="urn:unused"><a:v/></a:r>"#;
+        let b = r#"<b:r xmlns:b="urn:test"><b:v/></b:r>"#;
+        assert!(compare_xml(a, b).unwrap().equal);
+        assert!(
+            !compare_xml(a, r#"<r xmlns="urn:other"><v/></r>"#)
+                .unwrap()
+                .equal
+        );
     }
 
     #[test]

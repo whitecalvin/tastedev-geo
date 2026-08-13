@@ -3,7 +3,7 @@
 
 use std::fmt::Write as _;
 
-use ogc_common::{RequestContext, RequestEncoding, Service};
+use ogc_common::{RequestContext, RequestEncoding, Service, ServiceProvider};
 use quick_xml::{
     NsReader,
     events::Event,
@@ -66,6 +66,7 @@ pub struct ServiceMetadata {
     pub abstract_text: String,
     pub online_resource: String,
     pub update_sequence: u64,
+    pub provider: Option<ServiceProvider>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -996,6 +997,9 @@ impl Capabilities {
         validate_text(&self.service.title)?;
         validate_text(&self.service.abstract_text)?;
         validate_text(&self.service.online_resource)?;
+        if let Some(provider) = &self.service.provider {
+            validate_provider(provider)?;
+        }
         if self.coverages.len() > MAX_COVERAGES {
             return Err(CapabilitiesError);
         }
@@ -1013,6 +1017,7 @@ impl Capabilities {
             xml(&self.service.title),
             xml(&self.service.abstract_text),
         );
+        write_service_provider(&mut output, self.service.provider.as_ref(), &endpoint);
         if !self.coverages.is_empty() {
             let operation = format!(
                 "<ows:Operation name=\"DescribeCoverage\"><ows:DCP><ows:HTTP><ows:Get xlink:href=\"{endpoint}\"/></ows:HTTP></ows:DCP></ows:Operation>"
@@ -1157,6 +1162,45 @@ impl Capabilities {
     }
 }
 
+fn validate_provider(provider: &ServiceProvider) -> Result<(), CapabilitiesError> {
+    for value in [
+        &provider.name,
+        &provider.individual_name,
+        &provider.position_name,
+        &provider.city,
+        &provider.administrative_area,
+        &provider.country,
+        &provider.email,
+    ] {
+        validate_text(value)?;
+    }
+    Ok(())
+}
+
+fn write_service_provider(output: &mut String, provider: Option<&ServiceProvider>, endpoint: &str) {
+    let Some(provider) = provider else {
+        return;
+    };
+    let provider_xml = format!(
+        "<ows:ServiceProvider><ows:ProviderName>{}</ows:ProviderName><ows:ProviderSite xlink:href=\"{}\"/><ows:ServiceContact><ows:IndividualName>{}</ows:IndividualName><ows:PositionName>{}</ows:PositionName><ows:ContactInfo><ows:Phone/><ows:Address><ows:City>{}</ows:City><ows:AdministrativeArea>{}</ows:AdministrativeArea><ows:Country>{}</ows:Country><ows:ElectronicMailAddress>{}</ows:ElectronicMailAddress></ows:Address><ows:OnlineResource xlink:href=\"{}\"/></ows:ContactInfo></ows:ServiceContact></ows:ServiceProvider>",
+        xml(&provider.name),
+        endpoint,
+        xml(&provider.individual_name),
+        xml(&provider.position_name),
+        xml(&provider.city),
+        xml(&provider.administrative_area),
+        xml(&provider.country),
+        xml(&provider.email),
+        endpoint,
+    );
+    output.insert_str(
+        output
+            .find("<ows:OperationsMetadata>")
+            .expect("capabilities template contains operations metadata"),
+        &provider_xml,
+    );
+}
+
 fn kvp_endpoint(base: &str) -> String {
     if base.contains('?') {
         if base.ends_with(['?', '&']) {
@@ -1242,6 +1286,22 @@ mod tests {
         }
     }
 
+    fn provider() -> ServiceProvider {
+        ServiceProvider {
+            name: "OSGeo & Friends".to_owned(),
+            individual_name: "Raster <Operator>".to_owned(),
+            position_name: "Geographer".to_owned(),
+            voice: String::new(),
+            facsimile: String::new(),
+            delivery_point: String::new(),
+            city: "Alexandria".to_owned(),
+            administrative_area: "Coast".to_owned(),
+            postal_code: String::new(),
+            country: "Egypt".to_owned(),
+            email: "operator@example.invalid".to_owned(),
+        }
+    }
+
     #[test]
     fn capabilities_emit_bounded_coverage_summaries_and_escape_text() {
         let document = Capabilities {
@@ -1250,6 +1310,7 @@ mod tests {
                 abstract_text: "Coverage <service>".to_owned(),
                 online_resource: "https://example.invalid/wcs".to_owned(),
                 update_sequence: 7,
+                provider: Some(provider()),
             },
             coverages: vec![CoverageSummary {
                 identifier: "demo__elevation".to_owned(),
@@ -1283,6 +1344,13 @@ mod tests {
             "https://example.invalid/wcs?a=1&"
         );
         assert!(document.contains("Raster &amp; imagery"));
+        assert!(document.contains("<ows:ProviderName>OSGeo &amp; Friends</ows:ProviderName>"));
+        assert!(
+            document.contains("<ows:IndividualName>Raster &lt;Operator&gt;</ows:IndividualName>")
+        );
+        assert!(
+            document.contains("<ows:OnlineResource xlink:href=\"https://example.invalid/wcs?\"/>")
+        );
         assert!(document.contains("demo__elevation"));
         assert!(document.contains("name=\"DescribeCoverage\""));
         assert!(!document.contains("name=\"GetCoverage\""));
@@ -1470,6 +1538,7 @@ mod tests {
                 abstract_text: "Coverage service".to_owned(),
                 online_resource: "https://example.invalid/wcs".to_owned(),
                 update_sequence: 1,
+                provider: None,
             },
             coverages: vec![CoverageSummary {
                 identifier: "demo__elevation".to_owned(),
@@ -1518,6 +1587,7 @@ mod tests {
             abstract_text: "Coverage service".to_owned(),
             online_resource: "https://example.invalid/wcs".to_owned(),
             update_sequence: 1,
+            provider: None,
         };
         let coverage = |crs_uri: &str| CoverageSummary {
             identifier: "geographic".to_owned(),
@@ -1565,6 +1635,7 @@ mod tests {
                 abstract_text: "Coverage service".to_owned(),
                 online_resource: "https://example.invalid/wcs".to_owned(),
                 update_sequence: 1,
+                provider: None,
             },
             coverages: Vec::new(),
             get_coverage: false,
@@ -1591,6 +1662,7 @@ mod tests {
             abstract_text: "Coverage service".to_owned(),
             online_resource: "https://example.invalid/wcs".to_owned(),
             update_sequence: 1,
+            provider: None,
         };
         let coverage = CoverageSummary {
             identifier: "elevation".to_owned(),
