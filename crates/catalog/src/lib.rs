@@ -2126,7 +2126,20 @@ fn parse_resource_metadata(
                 }
                 stack.pop().ok_or(CatalogImportError::MalformedXml)?;
             }
-            Event::Decl(_) | Event::Comment(_) | Event::Empty(_) => {}
+            Event::Empty(element) => {
+                let name = local_name(element.name().as_ref())?;
+                if name == "abstract"
+                    && stack
+                        .last()
+                        .is_some_and(|parent| parent == "featureType" || parent == "coverage")
+                {
+                    if parsed.abstract_text.is_some() {
+                        return Err(CatalogImportError::MalformedXml);
+                    }
+                    parsed.abstract_text = Some(String::new());
+                }
+            }
+            Event::Decl(_) | Event::Comment(_) => {}
             Event::Eof => break,
             Event::PI(_) | Event::DocType(_) => {
                 return Err(CatalogImportError::MalformedXml);
@@ -2138,7 +2151,7 @@ fn parse_resource_metadata(
     }
     let metadata = ResourceMetadata {
         title: parsed.title.unwrap_or_else(|| fallback_title.to_owned()),
-        abstract_text: parsed.abstract_text.filter(|value| !value.is_empty()),
+        abstract_text: parsed.abstract_text,
         keywords: parsed.keywords,
         native_bounds: parsed_bounds(parsed.native)?,
         geographic_bounds: parsed_bounds(parsed.geographic)?,
@@ -3434,6 +3447,14 @@ mod tests {
         .unwrap();
         let metadata = parse_resource_metadata(&path, 4096, "fallback").unwrap();
         assert_eq!(metadata.native_bounds.unwrap().crs, None);
+
+        fs::write(
+            &path,
+            b"<coverage><title>Elevation</title><abstract></abstract></coverage>",
+        )
+        .unwrap();
+        let metadata = parse_resource_metadata(&path, 4096, "fallback").unwrap();
+        assert_eq!(metadata.abstract_text.as_deref(), Some(""));
 
         fs::write(
             &path,

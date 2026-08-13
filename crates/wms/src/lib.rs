@@ -3000,7 +3000,15 @@ fn append_capability_layer(
         metadata.map_or(layer.name.as_str(), |metadata| metadata.title.as_str()),
     ));
     xml.push_str("</Title>");
-    if let Some(abstract_text) = metadata.and_then(|metadata| metadata.abstract_text.as_deref()) {
+    let resource = catalog.resources.get(&layer.resource);
+    let abstract_text = metadata
+        .and_then(|metadata| metadata.abstract_text.as_deref())
+        .or_else(|| {
+            resource
+                .is_some_and(|resource| resource.kind == catalog::ResourceKind::Coverage)
+                .then_some("")
+        });
+    if let Some(abstract_text) = abstract_text {
         xml.push_str("<Abstract>");
         xml.push_str(&escape_xml(abstract_text));
         xml.push_str("</Abstract>");
@@ -3016,7 +3024,7 @@ fn append_capability_layer(
         }
         xml.push_str("</KeywordList>");
     }
-    if let Some(resource) = catalog.resources.get(&layer.resource)
+    if let Some(resource) = resource
         && let Some(crs) = &resource.native_crs
     {
         xml.push('<');
@@ -3031,10 +3039,7 @@ fn append_capability_layer(
         append_geographic_bounds(xml, version, bounds);
     }
     if let Some(bounds) = metadata.and_then(|metadata| metadata.native_bounds.as_ref()) {
-        let declared_crs = catalog
-            .resources
-            .get(&layer.resource)
-            .and_then(|resource| resource.native_crs.as_deref());
+        let declared_crs = resource.and_then(|resource| resource.native_crs.as_deref());
         append_native_bounds(xml, crs_element, bounds, declared_crs);
     }
     if let Some(metadata) = metadata {
@@ -3738,6 +3743,25 @@ mod tests {
                 }],
             },
         );
+        catalog.resources.insert(
+            "coverage-resource".into(),
+            Resource {
+                name: "coverage-resource".into(),
+                store: "raster-store".into(),
+                native_crs: Some("EPSG:4326".into()),
+                kind: catalog::ResourceKind::Coverage,
+                native_name: None,
+            },
+        );
+        catalog.layers.insert(
+            "coverage".into(),
+            Layer {
+                name: "coverage".into(),
+                resource: "coverage-resource".into(),
+                default_style: Some("default".into()),
+                queryable: false,
+            },
+        );
         let response = get_capabilities(
             &context(b"SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0"),
             &catalog,
@@ -3755,6 +3779,7 @@ mod tests {
             "<BoundingBox CRS=\"EPSG:4326\" minx=\"1\" miny=\"2\" maxx=\"3\" maxy=\"4\"/>"
         ));
         assert!(xml.contains("<MetadataURL type=\"Other\"><Format>text/html</Format><OnlineResource xlink:type=\"simple\" xlink:href=\"https://example.invalid/roads?kind=metadata&amp;safe=true\"/></MetadataURL>"));
+        assert!(xml.contains("<Name>coverage</Name><Title>coverage</Title><Abstract></Abstract>"));
 
         let response = get_capabilities(
             &context(b"SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.1.1"),
