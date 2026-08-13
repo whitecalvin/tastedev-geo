@@ -50,6 +50,9 @@ const V200: Version = Version {
 pub struct PublishedFeatureType {
     pub name: String,
     pub title: String,
+    pub abstract_text: Option<String>,
+    pub keywords: Vec<String>,
+    pub wgs84_bounds: Option<(f64, f64, f64, f64)>,
     pub namespace_uri: String,
     pub schema: FeatureType,
     pub schema_type_hints: SchemaTypeHints,
@@ -2903,6 +2906,23 @@ impl WfsCatalog {
                 || feature_type.name.len() > 256
                 || feature_type.title.is_empty()
                 || feature_type.title.len() > 1024
+                || feature_type.abstract_text.as_ref().is_some_and(|value| {
+                    value.is_empty() || value.len() > 4096 || value.chars().any(char::is_control)
+                })
+                || feature_type.keywords.len() > 64
+                || feature_type.keywords.iter().any(|value| {
+                    value.is_empty() || value.len() > 1024 || value.chars().any(char::is_control)
+                })
+                || feature_type
+                    .wgs84_bounds
+                    .is_some_and(|(min_x, min_y, max_x, max_y)| {
+                        !min_x.is_finite()
+                            || !min_y.is_finite()
+                            || !max_x.is_finite()
+                            || !max_y.is_finite()
+                            || min_x > max_x
+                            || min_y > max_y
+                    })
                 || feature_type.namespace_uri.is_empty()
                 || feature_type.namespace_uri.len() > 2048
                 || !names.insert(feature_type.name.as_str())
@@ -7972,6 +7992,20 @@ pub fn get_capabilities_with_profile_and_count(
         xml.push_str("</wfs:Name><wfs:Title>");
         escape_xml(&mut xml, &feature_type.title);
         xml.push_str("</wfs:Title>");
+        if let Some(abstract_text) = &feature_type.abstract_text {
+            xml.push_str("<wfs:Abstract>");
+            escape_xml(&mut xml, abstract_text);
+            xml.push_str("</wfs:Abstract>");
+        }
+        if !feature_type.keywords.is_empty() {
+            xml.push_str("<ows:Keywords>");
+            for keyword in &feature_type.keywords {
+                xml.push_str("<ows:Keyword>");
+                escape_xml(&mut xml, keyword);
+                xml.push_str("</ows:Keyword>");
+            }
+            xml.push_str("</ows:Keywords>");
+        }
         if let Some(crs) = feature_type.schema.crs {
             let element = if version == V200 {
                 "DefaultCRS"
@@ -7985,6 +8019,10 @@ pub fn get_capabilities_with_profile_and_count(
             xml.push_str("</wfs:");
             xml.push_str(element);
             xml.push('>');
+        }
+        if let Some((min_x, min_y, max_x, max_y)) = feature_type.wgs84_bounds {
+            write!(xml, "<ows:WGS84BoundingBox><ows:LowerCorner>{min_x} {min_y}</ows:LowerCorner><ows:UpperCorner>{max_x} {max_y}</ows:UpperCorner></ows:WGS84BoundingBox>")
+                .expect("writing to a String cannot fail");
         }
         xml.push_str("</wfs:FeatureType>");
     }
@@ -8541,6 +8579,9 @@ mod tests {
             feature_types: vec![PublishedFeatureType {
                 name: "demo:roads".into(),
                 title: "Roads & routes".into(),
+                abstract_text: Some("Public <roads>".into()),
+                keywords: vec!["roads & routes".into()],
+                wgs84_bounds: Some((-1.0, -2.0, 3.0, 4.0)),
                 namespace_uri: "urn:demo&roads".into(),
                 schema: FeatureType {
                     name: "roads".into(),
@@ -8797,6 +8838,11 @@ mod tests {
         assert!(xml.contains("version=\"2.0.0\""));
         assert!(xml.contains("demo:roads"));
         assert!(xml.contains("Roads &amp; routes"));
+        assert!(xml.contains("<wfs:Abstract>Public &lt;roads&gt;</wfs:Abstract>"));
+        assert!(xml.contains("<ows:Keyword>roads &amp; routes</ows:Keyword>"));
+        assert!(xml.contains(
+            "<ows:WGS84BoundingBox><ows:LowerCorner>-1 -2</ows:LowerCorner><ows:UpperCorner>3 4</ows:UpperCorner></ows:WGS84BoundingBox>"
+        ));
         assert!(xml.contains("a=1&amp;b=2"));
         assert!(xml.contains("<ows:Keywords><ows:Keyword>VECTOR</ows:Keyword>"));
         assert!(xml.contains("<ows:ServiceProvider><ows:ProviderName>OSGeo &amp; contributors"));
@@ -11594,6 +11640,9 @@ mod tests {
         multi_catalog.feature_types.push(PublishedFeatureType {
             name: "water:lakes".into(),
             title: "Lakes".into(),
+            abstract_text: None,
+            keywords: Vec::new(),
+            wgs84_bounds: None,
             namespace_uri: "urn:water".into(),
             schema: lakes_schema.clone(),
             schema_type_hints: SchemaTypeHints::new(),

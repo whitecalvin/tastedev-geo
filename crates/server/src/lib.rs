@@ -8157,6 +8157,17 @@ async fn build_catalog_ows_handler(
             .resources
             .get(&schema.name)
             .ok_or(datastore_api::StoreError::TypeNotFound)?;
+        let metadata = catalog.resource_metadata.get(&schema.name);
+        let wgs84_bounds = metadata
+            .and_then(|metadata| metadata.geographic_bounds.as_ref())
+            .and_then(|bounds| {
+                Some((
+                    bounds.min_x.parse().ok()?,
+                    bounds.min_y.parse().ok()?,
+                    bounds.max_x.parse().ok()?,
+                    bounds.max_y.parse().ok()?,
+                ))
+            });
         let prefix = resource
             .name
             .split_once(':')
@@ -8168,7 +8179,12 @@ async fn build_catalog_ows_handler(
             .map(|namespace| namespace.uri.clone())
             .ok_or(datastore_api::StoreError::InvalidSchema)?;
         published.push(wfs::PublishedFeatureType {
-            title: resource.name.clone(),
+            title: metadata.map_or_else(|| resource.name.clone(), |value| value.title.clone()),
+            abstract_text: metadata.and_then(|value| value.abstract_text.clone()),
+            keywords: metadata
+                .map(|value| value.keywords.clone())
+                .unwrap_or_default(),
+            wgs84_bounds,
             name: resource.name.clone(),
             namespace_uri,
             schema,
@@ -20860,6 +20876,9 @@ mod tests {
             namespace_imports: Vec::new(),
             feature_types: vec![wfs::PublishedFeatureType {
                 title: "Roads".to_owned(),
+                abstract_text: None,
+                keywords: Vec::new(),
+                wgs84_bounds: None,
                 name: "roads".to_owned(),
                 namespace_uri: "urn:test".to_owned(),
                 schema: schema.clone(),
@@ -23769,6 +23788,9 @@ mod tests {
             feature_types: vec![wfs::PublishedFeatureType {
                 name: "roads".into(),
                 title: "Roads".into(),
+                abstract_text: None,
+                keywords: Vec::new(),
+                wgs84_bounds: None,
                 namespace_uri: "urn:test".into(),
                 schema: schema.clone(),
                 schema_type_hints: datastore_api::SchemaTypeHints::new(),
@@ -23962,6 +23984,9 @@ mod tests {
             feature_types: vec![wfs::PublishedFeatureType {
                 name: "events".into(),
                 title: "Events".into(),
+                abstract_text: None,
+                keywords: Vec::new(),
+                wgs84_bounds: None,
                 namespace_uri: "urn:test".into(),
                 schema: schema.clone(),
                 schema_type_hints: datastore_api::SchemaTypeHints::new(),
@@ -24093,6 +24118,9 @@ mod tests {
                 wfs::PublishedFeatureType {
                     name: "demo:roads".into(),
                     title: "Roads".into(),
+                    abstract_text: None,
+                    keywords: Vec::new(),
+                    wgs84_bounds: None,
                     namespace_uri: "urn:demo".into(),
                     schema: datastore_api::FeatureType {
                         name: "demo:roads".into(),
@@ -24103,6 +24131,9 @@ mod tests {
                 wfs::PublishedFeatureType {
                     name: "water:lakes".into(),
                     title: "Lakes".into(),
+                    abstract_text: None,
+                    keywords: Vec::new(),
+                    wgs84_bounds: None,
                     namespace_uri: "urn:water".into(),
                     schema: datastore_api::FeatureType {
                         name: "water:lakes".into(),
@@ -24327,6 +24358,9 @@ mod tests {
                 wfs::PublishedFeatureType {
                     name: "demo:roads".into(),
                     title: "Roads".into(),
+                    abstract_text: None,
+                    keywords: Vec::new(),
+                    wgs84_bounds: None,
                     namespace_uri: "urn:demo".into(),
                     schema: datastore_api::FeatureType {
                         name: "demo:roads".into(),
@@ -24337,6 +24371,9 @@ mod tests {
                 wfs::PublishedFeatureType {
                     name: "water:lakes".into(),
                     title: "Lakes".into(),
+                    abstract_text: None,
+                    keywords: Vec::new(),
+                    wgs84_bounds: None,
                     namespace_uri: "urn:water".into(),
                     schema: datastore_api::FeatureType {
                         name: "water:lakes".into(),
@@ -24772,6 +24809,9 @@ mod tests {
             feature_types: vec![wfs::PublishedFeatureType {
                 name: "roads".into(),
                 title: "Roads".into(),
+                abstract_text: None,
+                keywords: Vec::new(),
+                wgs84_bounds: None,
                 namespace_uri: "urn:test".into(),
                 schema: schema.clone(),
                 schema_type_hints: datastore_api::SchemaTypeHints::new(),
