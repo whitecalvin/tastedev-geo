@@ -64,6 +64,7 @@ pub struct RangeField {
 pub struct ServiceMetadata {
     pub title: String,
     pub abstract_text: String,
+    pub keywords: Vec<String>,
     pub online_resource: String,
     pub update_sequence: u64,
     pub provider: Option<ServiceProvider>,
@@ -996,6 +997,12 @@ impl Capabilities {
     pub fn to_xml(&self) -> Result<String, CapabilitiesError> {
         validate_text(&self.service.title)?;
         validate_text(&self.service.abstract_text)?;
+        if self.service.keywords.len() > 64 {
+            return Err(CapabilitiesError);
+        }
+        for keyword in &self.service.keywords {
+            validate_text(keyword)?;
+        }
         validate_text(&self.service.online_resource)?;
         if let Some(provider) = &self.service.provider {
             validate_provider(provider)?;
@@ -1019,6 +1026,16 @@ impl Capabilities {
             operation_bindings(&endpoint),
         );
         write_service_provider(&mut output, self.service.provider.as_ref(), &endpoint);
+        if !self.service.keywords.is_empty() {
+            let mut keywords = String::from("<ows:Keywords>");
+            for keyword in &self.service.keywords {
+                write!(keywords, "<ows:Keyword>{}</ows:Keyword>", xml(keyword))
+                    .expect("writing to a String cannot fail");
+            }
+            keywords.push_str("</ows:Keywords>");
+            let service_type = output.find("<ows:ServiceType>").ok_or(CapabilitiesError)?;
+            output.insert_str(service_type, &keywords);
+        }
         if !self.coverages.is_empty() {
             let operation = format!(
                 "<ows:Operation name=\"DescribeCoverage\">{}</ows:Operation>",
@@ -1317,6 +1334,7 @@ mod tests {
             service: ServiceMetadata {
                 title: "Raster & imagery".to_owned(),
                 abstract_text: "Coverage <service>".to_owned(),
+                keywords: vec!["coverage & raster".to_owned()],
                 online_resource: "https://example.invalid/wcs".to_owned(),
                 update_sequence: 7,
                 provider: Some(provider()),
@@ -1353,6 +1371,9 @@ mod tests {
             "https://example.invalid/wcs?a=1&"
         );
         assert!(document.contains("Raster &amp; imagery"));
+        assert!(document.contains(
+            "<ows:Keywords><ows:Keyword>coverage &amp; raster</ows:Keyword></ows:Keywords>"
+        ));
         assert!(document.contains("<ows:ProviderName>OSGeo &amp; Friends</ows:ProviderName>"));
         assert!(
             document.contains("<ows:IndividualName>Raster &lt;Operator&gt;</ows:IndividualName>")
@@ -1564,6 +1585,7 @@ mod tests {
             service: ServiceMetadata {
                 title: "WCS".to_owned(),
                 abstract_text: "Coverage service".to_owned(),
+                keywords: Vec::new(),
                 online_resource: "https://example.invalid/wcs".to_owned(),
                 update_sequence: 1,
                 provider: None,
@@ -1613,6 +1635,7 @@ mod tests {
         let service = ServiceMetadata {
             title: "WCS".to_owned(),
             abstract_text: "Coverage service".to_owned(),
+            keywords: Vec::new(),
             online_resource: "https://example.invalid/wcs".to_owned(),
             update_sequence: 1,
             provider: None,
@@ -1661,6 +1684,7 @@ mod tests {
             service: ServiceMetadata {
                 title: "WCS".to_owned(),
                 abstract_text: "Coverage service".to_owned(),
+                keywords: Vec::new(),
                 online_resource: "https://example.invalid/wcs".to_owned(),
                 update_sequence: 1,
                 provider: None,
@@ -1688,6 +1712,7 @@ mod tests {
         let service = ServiceMetadata {
             title: "WCS".to_owned(),
             abstract_text: "Coverage service".to_owned(),
+            keywords: Vec::new(),
             online_resource: "https://example.invalid/wcs".to_owned(),
             update_sequence: 1,
             provider: None,

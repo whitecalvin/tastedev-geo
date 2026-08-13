@@ -8406,6 +8406,9 @@ async fn build_raster_service_handlers(
                     || "Direct access to referenced raster data and imagery".to_owned(),
                     |metadata| metadata.abstract_text.clone(),
                 ),
+            keywords: coverage_metadata
+                .map(|metadata| metadata.keywords.clone())
+                .unwrap_or_default(),
             online_resource: online_resource.to_owned(),
             update_sequence: 1,
             provider: coverage_metadata
@@ -28666,6 +28669,7 @@ mod tests {
             service: wcs::ServiceMetadata {
                 title: "Initial coverages".into(),
                 abstract_text: "Initial abstract".into(),
+                keywords: Vec::new(),
                 online_resource: "http://example.test/wcs".into(),
                 update_sequence: 1,
                 provider: None,

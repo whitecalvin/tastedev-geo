@@ -581,6 +581,7 @@ pub struct CatalogImportIssue {
 pub struct ImportedServiceMetadata {
     pub title: String,
     pub abstract_text: String,
+    pub keywords: Vec<String>,
     pub provider: Option<ImportedContactMetadata>,
 }
 
@@ -924,16 +925,97 @@ fn import_service_metadata(
             .get("abstract")
             .and_then(|value| bounded_service_text(Some(value), 16 * 1024))
             .unwrap_or_default();
+        let keywords = import_service_keywords(&root.join(&entry.relative_path), max_bytes)?;
         services.insert(
             service.to_owned(),
             ImportedServiceMetadata {
                 title,
                 abstract_text,
+                keywords,
                 provider: provider.clone(),
             },
         );
     }
     Ok(services)
+}
+
+fn import_service_keywords(
+    path: &Path,
+    max_bytes: usize,
+) -> Result<Vec<String>, CatalogImportError> {
+    let bytes = read_safe_xml(path, max_bytes)?;
+    let mut reader = Reader::from_reader(bytes.as_slice());
+    reader.config_mut().trim_text(false);
+    let mut stack = Vec::<String>::new();
+    let mut capture = None::<(usize, String)>;
+    let mut keywords = Vec::new();
+    loop {
+        match reader
+            .read_event()
+            .map_err(|_| CatalogImportError::MalformedXml)?
+        {
+            Event::Start(element) => {
+                if stack.len() >= 32 {
+                    return Err(CatalogImportError::LimitExceeded);
+                }
+                stack.push(local_name(element.name().as_ref())?);
+                if capture.is_none()
+                    && matches!(stack.as_slice(), [.., parent, child] if parent == "keywords" && child == "string")
+                {
+                    capture = Some((stack.len(), String::new()));
+                }
+            }
+            Event::Text(text) => {
+                if let Some((_, value)) = capture.as_mut() {
+                    let fragment = text
+                        .decode()
+                        .map_err(|_| CatalogImportError::MalformedXml)?;
+                    append_resource_metadata_fragment(value, &fragment)?;
+                }
+            }
+            Event::CData(text) => {
+                if let Some((_, value)) = capture.as_mut() {
+                    let fragment = text
+                        .decode()
+                        .map_err(|_| CatalogImportError::MalformedXml)?;
+                    append_resource_metadata_fragment(value, &fragment)?;
+                }
+            }
+            Event::GeneralRef(reference) => {
+                let reference = reference
+                    .decode()
+                    .map_err(|_| CatalogImportError::MalformedXml)?;
+                let character = decode_xml_reference(reference.as_ref())
+                    .ok_or(CatalogImportError::MalformedXml)?;
+                if let Some((_, value)) = capture.as_mut() {
+                    append_resource_metadata_fragment(value, &character.to_string())?;
+                }
+            }
+            Event::End(_) => {
+                if capture
+                    .as_ref()
+                    .is_some_and(|(depth, _)| *depth == stack.len())
+                {
+                    let (_, value) = capture.take().expect("capture is present");
+                    let value = value.trim();
+                    if !value.is_empty() {
+                        if keywords.len() >= 64 {
+                            return Err(CatalogImportError::LimitExceeded);
+                        }
+                        keywords.push(value.to_owned());
+                    }
+                }
+                stack.pop().ok_or(CatalogImportError::MalformedXml)?;
+            }
+            Event::Decl(_) | Event::Comment(_) | Event::Empty(_) => {}
+            Event::Eof => break,
+            Event::PI(_) | Event::DocType(_) => return Err(CatalogImportError::MalformedXml),
+        }
+    }
+    if !stack.is_empty() || capture.is_some() {
+        return Err(CatalogImportError::MalformedXml);
+    }
+    Ok(keywords)
 }
 
 fn import_contact_metadata(
@@ -3119,7 +3201,7 @@ mod tests {
         .unwrap();
         fs::write(
             directory.path().join("wcs.xml"),
-            b"<wcs><title>Coverage service</title><abstract>Public rasters</abstract></wcs>",
+            b"<wcs><title>Coverage service</title><abstract>Public rasters</abstract><keywords><string>WCS &amp; coverage</string><string>raster</string></keywords></wcs>",
         )
         .unwrap();
         fs::write(
@@ -3142,6 +3224,10 @@ mod tests {
         assert_eq!(
             imported.service_metadata["WCS"].abstract_text,
             "Public rasters"
+        );
+        assert_eq!(
+            imported.service_metadata["WCS"].keywords,
+            ["WCS & coverage", "raster"]
         );
         assert!(imported.service_metadata["WCS"].provider.is_some());
         assert!(!imported.service_metadata.contains_key("WFS"));
