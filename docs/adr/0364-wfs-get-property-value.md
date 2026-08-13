@@ -19,7 +19,7 @@ The WFS 2.0 reference advertises and executes `GetPropertyValue`, while the cand
 - Resolve the single public type before authorization and retain canonical catalog identity through execution.
 - Validate the selected direct property against the bound published schema before datastore access. Match the configured reference for unknown direct attributes and unsupported nested paths with a bounded `OperationProcessingFailed` exception located at `GetPropertyValue`; preserve only the requested value reference in the escaped public message and cap it at 1,024 bytes.
 - Match the reference's flat-property behavior by accepting single bounded `resolve`, `resolveDepth`, and `resolveTimeout` KVP hints without dereferencing associations. This is a passive compatibility alias, including values outside the advertised profile; it never enables local or remote network traversal. Duplicate hints remain invalid. XML POST accepts the passive `resolve` attribute while retaining the adapter's stricter attribute grammar.
-- Advertise GET and POST bindings, passive `resolve=none`, and `application/gml+xml; version=3.2`. The advertised request value and GeoServer's default response media type are intentionally distinct. Do not advertise remote resolve or unimplemented output aliases.
+- Advertise GET and POST bindings, passive `resolve=none,local`, and `application/gml+xml; version=3.2`. Both resolve values have exact KVP/XML execution evidence without association traversal. The advertised output value and GeoServer's default response media type are intentionally distinct. Do not advertise remote resolve or unimplemented output encoders.
 
 ## Evidence
 
@@ -30,6 +30,7 @@ The WFS 2.0 reference advertises and executes `GetPropertyValue`, while the cand
 - A dedicated configured-reference result differential passes 17/17: scalar, geometry, `@gml:id`, alternate KVP namespace, qualified direct property, `text/xml`, six passive resolve-hint combinations, stored-query rejection, and four unknown/nested-attribute errors, all exact for status, base media type, and semantic XML body. The broader 13-request WFS success differential also remains exact.
 - A separate configured-reference format differential passes 6/6 for `application/json`, `json`, `csv`, `text/csv`, `gml3`, and an unknown media token; all produce the same `text/xml` GML body as the default. This is evidence of passive hint compatibility, not evidence of additional encoders.
 - The manifest-driven XML POST differential passes 4/4 for qualified direct selection, combined passive format/resolve/depth/timeout hints, nested-path rejection, and unknown-property rejection. Request bodies remain in the manifest and are represented only by a non-secret marker in captured metadata.
+- A fresh configured candidate Capabilities capture matches the reference `GetPropertyValue` parameter signature exactly: `resolve` values `none,local` followed by the single GML 3.2 output value. Other WFS operation differences are not hidden by this operation-scoped evidence.
 
 ## Consequences
 
