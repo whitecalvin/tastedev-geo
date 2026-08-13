@@ -4521,7 +4521,7 @@ pub fn plan_get_feature_join(
     max_count: u64,
 ) -> Result<GetFeatureJoinPlan, WfsError> {
     require_operation(context, "GetFeature")?;
-    validate_resolve_profile(context)?;
+    validate_resolve_profile(context, "GetFeature")?;
     catalog.validate()?;
     if negotiate_version(context)? != V200 {
         return Err(WfsError::UnsupportedVersion);
@@ -4953,7 +4953,7 @@ pub fn plan_get_feature_query_set(
     const MAX_QUERY_GROUPS: usize = 32;
 
     require_operation(context, "GetFeature")?;
-    validate_resolve_profile(context)?;
+    validate_resolve_profile(context, "GetFeature")?;
     let type_name_values = context.parameters.values("TYPENAMES");
     let parenthesized = matches!(type_name_values, [value] if value.starts_with('('));
     let repeated = type_name_values.len() > 1;
@@ -5390,7 +5390,7 @@ fn plan_feature_request(
     operation: &str,
 ) -> Result<GetFeaturePlan, WfsError> {
     require_operation(context, operation)?;
-    validate_resolve_profile(context)?;
+    validate_resolve_profile(context, operation)?;
     let version = negotiate_version(context)?;
     if operation == "GetPropertyValue" && version != V200 {
         return Err(WfsError::UnsupportedVersion);
@@ -5565,7 +5565,17 @@ fn parse_csv_separator(
     }
 }
 
-fn validate_resolve_profile(context: &RequestContext) -> Result<(), WfsError> {
+fn validate_resolve_profile(context: &RequestContext, operation: &str) -> Result<(), WfsError> {
+    if operation == "GetPropertyValue" {
+        // GeoServer accepts resolve hints for flat property-value reads even when the
+        // advertised profile is `none`. Preserve duplicate-parameter rejection, but
+        // treat the bounded scalar values as passive hints: this core profile never
+        // dereferences local or remote feature associations.
+        for parameter in ["RESOLVE", "RESOLVEDEPTH", "RESOLVETIMEOUT"] {
+            let _ = scalar(context, parameter)?;
+        }
+        return Ok(());
+    }
     if scalar(context, "RESOLVE")?.is_some_and(|value| !value.eq_ignore_ascii_case("none")) {
         return Err(WfsError::InvalidParameter("RESOLVE"));
     }
@@ -10654,6 +10664,29 @@ mod tests {
         )
         .unwrap();
         assert_eq!(text_xml.feature.output_format, FeatureOutputFormat::Gml);
+        for passive_hint in [
+            "RESOLVE=local",
+            "RESOLVE=all",
+            "RESOLVE=remote",
+            "RESOLVE=local&RESOLVEDEPTH=-1",
+            "RESOLVE=local&RESOLVETIMEOUT=-1",
+            "RESOLVE=local&RESOLVEDEPTH=1&RESOLVETIMEOUT=30",
+        ] {
+            let query = format!(
+                "SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&TYPENAMES=demo%3Aroads&VALUEREFERENCE=name&{passive_hint}"
+            );
+            assert!(plan_get_property_value(&context(query.as_bytes()), 10).is_ok());
+        }
+        for duplicate_hint in [
+            "RESOLVE=none&RESOLVE=all",
+            "RESOLVEDEPTH=1&RESOLVEDEPTH=2",
+            "RESOLVETIMEOUT=1&RESOLVETIMEOUT=2",
+        ] {
+            let query = format!(
+                "SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&TYPENAMES=demo%3Aroads&VALUEREFERENCE=name&{duplicate_hint}"
+            );
+            assert!(plan_get_property_value(&context(query.as_bytes()), 10).is_err());
+        }
         assert_eq!(
             canonical_get_property_value_type_names(&context(query), &catalog()).unwrap(),
             vec!["demo:roads"]
@@ -10667,6 +10700,11 @@ mod tests {
         assert_eq!(xml_plan.value_reference, "name");
         assert_eq!(xml_plan.value_prefix.as_deref(), Some("demo"));
         assert_eq!(xml_plan.feature.limit, Some(2));
+
+        let passive_xml = br#"<wfs:GetPropertyValue xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0" valueReference="name" resolve="all"><wfs:Query typeNames="demo:roads"/></wfs:GetPropertyValue>"#;
+        let passive_xml_context =
+            request_context_from_xml("property-resolve-xml".into(), passive_xml, 4096).unwrap();
+        assert!(plan_get_property_value(&passive_xml_context, 10).is_ok());
 
         for request in [
             b"SERVICE=WFS&REQUEST=GetPropertyValue&VERSION=2.0.0&TYPENAMES=demo%3Aroads&VALUEREFERENCE=%40gml%3Aid".as_slice(),

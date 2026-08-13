@@ -17,16 +17,17 @@ The WFS 2.0 reference advertises and executes `GetPropertyValue`, while the cand
 - Encode `@gml:id` as a `gml:identifier` member from the validated public feature ID without projecting a fabricated datastore column.
 - Accept the WFS KVP `NAMESPACES=xmlns(prefix,uri)` grammar under explicit count, size, prefix, duplication, and URI limits. Use it only for namespace-to-catalog canonicalization; continue to ignore client KVP `XMLNS`, which is reserved for trusted XML-envelope metadata.
 - Resolve the single public type before authorization and retain canonical catalog identity through execution.
+- Match the reference's flat-property behavior by accepting single bounded `resolve`, `resolveDepth`, and `resolveTimeout` KVP hints without dereferencing associations. This is a passive compatibility alias, including values outside the advertised profile; it never enables local or remote network traversal. Duplicate hints remain invalid. XML POST accepts the passive `resolve` attribute while retaining the adapter's stricter attribute grammar.
 - Advertise GET and POST bindings, passive `resolve=none`, and `application/gml+xml; version=3.2`. The advertised request value and GeoServer's default response media type are intentionally distinct. Do not advertise remote resolve or unimplemented output aliases.
 
 ## Evidence
 
-- WFS tests: 67 passed, including KVP/XML planning, invalid profiles, exact counts, escaping, nulls, and bounded streaming.
+- WFS tests: 68 passed, including KVP/XML planning, passive property-value resolve hints, duplicate rejection, exact counts, escaping, nulls, and bounded streaming.
 - Server tests: 143 passed and 2 environment integrations ignored; a focused routed GET/XML POST test passed after correcting an initially empty test-name selection.
 - WFS/server all-target, all-feature Clippy with warnings denied and workspace formatting passed.
 - A fresh configured candidate capture completed all 15 fixtures. Reference and candidate both advertise `GetPropertyValue`; GET/POST binding order and two-parameter order are exact, and every candidate allowed value belongs to the reference inventory.
-- A dedicated configured-reference result differential passes 7/7: scalar, geometry, `@gml:id`, alternate KVP namespace, qualified direct property, and `text/xml` alias success plus stored-query rejection, all exact for status, base media type, and semantic XML body. The broader 13-request WFS success differential also remains exact.
+- A dedicated configured-reference result differential passes 13/13: scalar, geometry, `@gml:id`, alternate KVP namespace, qualified direct property, `text/xml`, six passive resolve-hint combinations, and stored-query rejection, all exact for status, base media type, and semantic XML body. The broader 13-request WFS success differential also remains exact.
 
 ## Consequences
 
-The candidate now offers the core WFS 2.0 property-value read path without creating a second datastore execution model. Nested value references, additional encodings, and remote resolve remain pending. Stored-query property extraction is explicitly unsupported because the configured reference rejects it.
+The candidate now offers the core WFS 2.0 property-value read path without creating a second datastore execution model. Nested value references and additional encodings remain pending. Resolve hints are intentionally passive for the flat core and do not constitute association traversal support. Stored-query property extraction is explicitly unsupported because the configured reference rejects it.
