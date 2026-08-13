@@ -1324,11 +1324,23 @@ pub fn plan_feature_info(
         encoding: context.encoding,
     };
     let map = plan_get_map(&map_context, catalog, limits.map)?;
-    let query_layers: Vec<String> = required_parameter(context, "QUERY_LAYERS")?
+    let requested_query_layers: Vec<&str> = required_parameter(context, "QUERY_LAYERS")?
         .split(',')
-        .map(str::to_owned)
         .collect();
-    if query_layers.is_empty()
+    if requested_query_layers.is_empty() {
+        return Err(WmsError::InvalidParameter("QUERY_LAYERS"));
+    }
+    let mut query_layers = Vec::new();
+    for name in requested_query_layers {
+        if catalog.layers.contains_key(name) {
+            query_layers.push(name.to_owned());
+        } else if let Some(group) = catalog.layer_groups.get(name) {
+            query_layers.extend(group.layers.iter().cloned());
+        } else {
+            return Err(WmsError::InvalidParameter("QUERY_LAYERS"));
+        }
+    }
+    if query_layers.len() > limits.map.max_layers
         || query_layers
             .iter()
             .any(|name| !map.layers.iter().any(|layer| layer.name == *name))
@@ -2347,25 +2359,16 @@ pub fn plan_get_map(
     }
     let mut layers = Vec::with_capacity(layer_names.len());
     for (name, requested_style) in layer_names.into_iter().zip(style_names) {
-        let layer = catalog
-            .layers
-            .get(name)
-            .ok_or_else(|| WmsError::LayerNotDefined(name.into()))?;
-        let style = if requested_style.is_empty() {
-            layer
-                .default_style
-                .as_deref()
-                .ok_or(WmsError::InvalidParameter("STYLES"))?
-        } else {
-            if !catalog.styles.contains_key(requested_style) {
-                return Err(WmsError::StyleNotDefined(requested_style.into()));
-            }
-            requested_style
-        };
-        layers.push(MapLayer {
-            name: name.into(),
-            style: style.into(),
-        });
+        append_map_layers(
+            &mut layers,
+            catalog,
+            name,
+            requested_style,
+            limits.max_layers,
+        )?;
+    }
+    if layers.len() > limits.max_layers {
+        return Err(WmsError::InvalidParameter("LAYERS"));
     }
     let crs_parameter = if version == V111 { "SRS" } else { "CRS" };
     let crs: CrsId = required_parameter(context, crs_parameter)?
@@ -2414,6 +2417,54 @@ pub fn plan_get_map(
         background,
         dpi,
     })
+}
+
+fn append_map_layers(
+    output: &mut Vec<MapLayer>,
+    catalog: &Catalog,
+    name: &str,
+    requested_style: &str,
+    max_layers: usize,
+) -> Result<(), WmsError> {
+    if let Some(layer) = catalog.layers.get(name) {
+        let style = if requested_style.is_empty() {
+            layer
+                .default_style
+                .as_deref()
+                .ok_or(WmsError::InvalidParameter("STYLES"))?
+        } else {
+            if !catalog.styles.contains_key(requested_style) {
+                return Err(WmsError::StyleNotDefined(requested_style.into()));
+            }
+            requested_style
+        };
+        output.push(MapLayer {
+            name: name.into(),
+            style: style.into(),
+        });
+        return (output.len() <= max_layers)
+            .then_some(())
+            .ok_or(WmsError::InvalidParameter("LAYERS"));
+    }
+    let group = catalog
+        .layer_groups
+        .get(name)
+        .ok_or_else(|| WmsError::LayerNotDefined(name.into()))?;
+    if group.mode != catalog::LayerGroupMode::Named {
+        return Err(WmsError::LayerNotDefined(name.into()));
+    }
+    if !requested_style.is_empty() {
+        return Err(WmsError::StyleNotDefined(requested_style.into()));
+    }
+    for (index, member) in group.layers.iter().enumerate() {
+        let style = group
+            .styles
+            .get(index)
+            .and_then(Option::as_deref)
+            .unwrap_or("");
+        append_map_layers(output, catalog, member, style, max_layers)?;
+    }
+    Ok(())
 }
 
 fn required_parameter<'a>(
@@ -2807,30 +2858,23 @@ fn capabilities_xml(version: Version, catalog: &Catalog, metadata: &ServiceMetad
     xml.push_str("</Abstract>");
     append_supported_crs(&mut xml, crs_element);
     for (published_name, layer) in &catalog.layers {
-        xml.push_str(if layer.queryable {
-            "<Layer queryable=\"1\"><Name>"
-        } else {
-            "<Layer queryable=\"0\"><Name>"
-        });
-        xml.push_str(&escape_xml(published_name));
-        xml.push_str("</Name><Title>");
-        xml.push_str(&escape_xml(&layer.name));
-        xml.push_str("</Title>");
-        if let Some(resource) = catalog.resources.get(&layer.resource)
-            && let Some(crs) = &resource.native_crs
-        {
-            xml.push('<');
-            xml.push_str(crs_element);
-            xml.push('>');
-            xml.push_str(&escape_xml(crs));
-            xml.push_str("</");
-            xml.push_str(crs_element);
-            xml.push('>');
+        append_capability_layer(&mut xml, catalog, published_name, layer, crs_element);
+    }
+    for (published_name, group) in &catalog.layer_groups {
+        if group.mode != catalog::LayerGroupMode::Named {
+            continue;
         }
-        if let Some(style_name) = &layer.default_style {
-            xml.push_str("<Style><Name>");
-            xml.push_str(&escape_xml(style_name));
-            xml.push_str("</Name></Style>");
+        xml.push_str("<Layer queryable=\"1\">");
+        xml.push_str("<Name>");
+        xml.push_str(&escape_xml(published_name));
+        xml.push_str("</Name>");
+        xml.push_str("<Title>");
+        xml.push_str(&escape_xml(&group.name));
+        xml.push_str("</Title>");
+        for member in &group.layers {
+            if let Some(layer) = catalog.layers.get(member) {
+                append_capability_layer(&mut xml, catalog, member, layer, crs_element);
+            }
         }
         xml.push_str("</Layer>");
     }
@@ -2838,6 +2882,41 @@ fn capabilities_xml(version: Version, catalog: &Catalog, metadata: &ServiceMetad
     xml.push_str(root);
     xml.push('>');
     xml
+}
+
+fn append_capability_layer(
+    xml: &mut String,
+    catalog: &Catalog,
+    published_name: &str,
+    layer: &catalog::Layer,
+    crs_element: &str,
+) {
+    xml.push_str(if layer.queryable {
+        "<Layer queryable=\"1\"><Name>"
+    } else {
+        "<Layer queryable=\"0\"><Name>"
+    });
+    xml.push_str(&escape_xml(published_name));
+    xml.push_str("</Name><Title>");
+    xml.push_str(&escape_xml(&layer.name));
+    xml.push_str("</Title>");
+    if let Some(resource) = catalog.resources.get(&layer.resource)
+        && let Some(crs) = &resource.native_crs
+    {
+        xml.push('<');
+        xml.push_str(crs_element);
+        xml.push('>');
+        xml.push_str(&escape_xml(crs));
+        xml.push_str("</");
+        xml.push_str(crs_element);
+        xml.push('>');
+    }
+    if let Some(style_name) = &layer.default_style {
+        xml.push_str("<Style><Name>");
+        xml.push_str(&escape_xml(style_name));
+        xml.push_str("</Name></Style>");
+    }
+    xml.push_str("</Layer>");
 }
 
 fn append_supported_crs(xml: &mut String, element: &str) {
@@ -2963,7 +3042,7 @@ fn escape_xml(value: &str) -> String {
 mod tests {
     use super::*;
     use async_trait::async_trait;
-    use catalog::{Layer, Resource, Style as CatalogStyle};
+    use catalog::{Layer, LayerGroup, Resource, Style as CatalogStyle};
     use datastore_api::{
         AttributeDescriptor, Capabilities, Capability, DataType, FeatureStream, StoreError,
         Transaction, TransactionMode,
@@ -3116,6 +3195,15 @@ mod tests {
                 resource: "roads-resource".into(),
                 default_style: Some("default".into()),
                 queryable: true,
+            },
+        );
+        catalog.layer_groups.insert(
+            "transport".into(),
+            LayerGroup {
+                name: "transport".into(),
+                mode: catalog::LayerGroupMode::Named,
+                layers: vec!["roads".into()],
+                styles: vec![Some("default".into())],
             },
         );
         catalog
@@ -3281,6 +3369,7 @@ mod tests {
         ));
         assert!(xml.contains("a=1&amp;b=2&amp;SERVICE=WMS&amp;"));
         assert!(xml.contains("<Name>roads</Name><Title>roads &amp; routes</Title>"));
+        assert!(xml.contains("<Name>transport</Name><Title>transport</Title><Layer queryable=\"1\"><Name>roads</Name>"));
         assert!(xml.contains("<Layer queryable=\"1\">"));
         assert!(xml.contains("<CRS>EPSG:4326</CRS>"));
         assert!(xml.contains("<CRS>EPSG:3857</CRS>"));
@@ -3304,6 +3393,74 @@ mod tests {
         assert!(xml.contains("<SRS>EPSG:3857</SRS>"));
         assert!(xml.contains("<Exception><Format>application/vnd.ogc.se_xml</Format><Format>application/vnd.ogc.se_inimage</Format><Format>application/vnd.ogc.se_blank</Format><Format>application/json</Format></Exception>"));
         assert!(xml.contains("<GetLegendGraphic>"));
+    }
+
+    #[test]
+    fn named_layer_group_expands_bounded_map_and_feature_info_members() {
+        let catalog = catalog();
+        let plan = plan_get_map(
+            &context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=transport&STYLES=&CRS=EPSG:4326&BBOX=0,0,1,1&WIDTH=16&HEIGHT=16&FORMAT=image/png"),
+            &catalog,
+            map_limits(),
+        )
+        .unwrap();
+        assert_eq!(
+            plan.layers,
+            vec![MapLayer {
+                name: "roads".into(),
+                style: "default".into()
+            }]
+        );
+
+        let feature_info = plan_feature_info(
+            &context(b"SERVICE=WMS&REQUEST=GetFeatureInfo&VERSION=1.3.0&LAYERS=transport&STYLES=&QUERY_LAYERS=transport&CRS=EPSG:4326&BBOX=0,0,1,1&WIDTH=16&HEIGHT=16&FORMAT=image/png&I=1&J=1&INFO_FORMAT=text/plain"),
+            &catalog,
+            FeatureInfoLimits {
+                map: map_limits(),
+                max_feature_count: 10,
+                max_features_per_layer: 100,
+                max_buffer: 32,
+                max_output_bytes: 64 * 1024,
+                max_coordinates: 10_000,
+                max_render_pixel_operations: 1_000_000,
+                render: execution_limits().render,
+                raster: execution_limits().raster,
+            },
+        )
+        .unwrap();
+        assert_eq!(feature_info.query_layers, vec!["roads"]);
+    }
+
+    #[test]
+    fn single_layer_group_is_an_unnamed_capability_container_only() {
+        let mut catalog = catalog();
+        catalog.layer_groups.insert(
+            "all".into(),
+            LayerGroup {
+                name: "all".into(),
+                mode: catalog::LayerGroupMode::Single,
+                layers: vec!["roads".into()],
+                styles: vec![None],
+            },
+        );
+        let response = get_capabilities(
+            &context(b"SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0"),
+            &catalog,
+            &metadata(),
+            64 * 1024,
+        )
+        .unwrap();
+        let xml = String::from_utf8(response.body).unwrap();
+        assert!(!xml.contains("<Title>all</Title>"));
+        assert!(!xml.contains("<Name>all</Name>"));
+        assert!(matches!(
+            plan_get_map(
+                &context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=all&STYLES=&CRS=EPSG:4326&BBOX=0,0,1,1&WIDTH=16&HEIGHT=16&FORMAT=image/png"),
+                &catalog,
+                map_limits(),
+            ),
+            Err(WmsError::LayerNotDefined(name)) if name == "all"
+        ));
     }
 
     #[test]

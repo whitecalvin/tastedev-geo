@@ -35,7 +35,7 @@ async fn main() -> std::io::Result<()> {
     let root = std::env::var_os("GEOSERVER_DATA_DIR")
         .ok_or_else(|| std::io::Error::other("GEOSERVER_DATA_DIR is required"))?;
     let imported = catalog::import_geoserver_data_dir(Path::new(&root), 8 * 1024 * 1024)
-        .map_err(|_| std::io::Error::other("catalog diagnostics failed"))?;
+        .map_err(|error| std::io::Error::other(format!("catalog diagnostics failed: {error}")))?;
     let bootstrap = bootstrap_ows_from_data_dir(
         Path::new(&root),
         "http://127.0.0.1/ows".to_owned(),

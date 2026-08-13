@@ -113,8 +113,18 @@ const fn default_queryable() -> bool {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LayerGroup {
     pub name: String,
+    #[serde(default)]
+    pub mode: LayerGroupMode,
     pub layers: Vec<String>,
     pub styles: Vec<Option<String>>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum LayerGroupMode {
+    #[default]
+    Named,
+    Single,
 }
 
 pub const MAX_URL_CHECKS: usize = 256;
@@ -548,6 +558,14 @@ pub fn import_geoserver_data_dir(
         &mut issues,
     )?;
     import_coverages(
+        &root,
+        &analysis,
+        max_xml_bytes,
+        &style_ids,
+        &mut catalog,
+        &mut issues,
+    )?;
+    import_layer_groups(
         &root,
         &analysis,
         max_xml_bytes,
@@ -1502,17 +1520,236 @@ fn resolve_layer_default_style(
         .cloned()
 }
 
+fn import_layer_groups(
+    root: &Path,
+    analysis: &config::DataDirAnalysis,
+    max_bytes: usize,
+    style_ids: &BTreeMap<String, String>,
+    catalog: &mut Catalog,
+    issues: &mut Vec<CatalogImportIssue>,
+) -> Result<(), CatalogImportError> {
+    let mut layer_ids = BTreeMap::new();
+    for entry in &analysis.entries {
+        let parts = path_components(Path::new(&entry.relative_path))?;
+        if parts.len() != 5 || parts[0] != "workspaces" || parts[4] != "layer.xml" {
+            continue;
+        }
+        let values = xml_leaf_values(&root.join(&entry.relative_path), max_bytes)?;
+        let Some(id) = values.get("id") else { continue };
+        let local_name = values
+            .get("name")
+            .cloned()
+            .unwrap_or_else(|| parts[3].clone());
+        let Ok(name) = qualify_name(&parts[1], &local_name) else {
+            continue;
+        };
+        if catalog.layers.contains_key(&name) {
+            layer_ids.insert(id.clone(), name);
+        }
+    }
+
+    for entry in &analysis.entries {
+        let parts = path_components(Path::new(&entry.relative_path))?;
+        let workspace = if parts.len() == 4 && parts[0] == "workspaces" && parts[2] == "layergroups"
+        {
+            Some(parts[1].as_str())
+        } else if parts.len() == 2 && parts[0] == "layergroups" {
+            None
+        } else {
+            continue;
+        };
+        let document = parse_layer_group_document(&root.join(&entry.relative_path), max_bytes)?;
+        let mode = match document.mode.as_str() {
+            "NAMED" => LayerGroupMode::Named,
+            "SINGLE" => LayerGroupMode::Single,
+            _ => {
+                issues.push(issue(entry, "unsupported-layer-group-mode"));
+                continue;
+            }
+        };
+        let name = workspace.map_or_else(
+            || valid_catalog_name(&document.name).then(|| document.name.clone()),
+            |workspace| qualify_name(workspace, &document.name).ok(),
+        );
+        let Some(name) = name else {
+            issues.push(issue(entry, "invalid-layer-group-name"));
+            continue;
+        };
+        let Some(layers) = document
+            .layer_ids
+            .iter()
+            .map(|id| layer_ids.get(id).cloned())
+            .collect::<Option<Vec<_>>>()
+        else {
+            issues.push(issue(entry, "layer-group-layer-not-imported"));
+            continue;
+        };
+        let Some(styles) = document
+            .style_ids
+            .iter()
+            .map(|id| {
+                id.as_ref()
+                    .map_or(Some(None), |id| style_ids.get(id).cloned().map(Some))
+            })
+            .collect::<Option<Vec<_>>>()
+        else {
+            issues.push(issue(entry, "layer-group-style-not-imported"));
+            continue;
+        };
+        if layers.is_empty() || (!styles.is_empty() && styles.len() != layers.len()) {
+            issues.push(issue(entry, "invalid-layer-group-members"));
+            continue;
+        }
+        if catalog.layer_groups.contains_key(&name) {
+            issues.push(issue(entry, "duplicate-layer-group-name"));
+            continue;
+        }
+        catalog.layer_groups.insert(
+            name.clone(),
+            LayerGroup {
+                name,
+                mode,
+                layers,
+                styles,
+            },
+        );
+    }
+    Ok(())
+}
+
+struct LayerGroupDocument {
+    name: String,
+    mode: String,
+    layer_ids: Vec<String>,
+    style_ids: Vec<Option<String>>,
+}
+
+fn parse_layer_group_document(
+    path: &Path,
+    max_bytes: usize,
+) -> Result<LayerGroupDocument, CatalogImportError> {
+    let bytes = read_safe_xml(path, max_bytes)?;
+    let mut reader = Reader::from_reader(bytes.as_slice());
+    reader.config_mut().trim_text(true);
+    let mut stack = Vec::<String>::new();
+    let mut name = None;
+    let mut mode = None;
+    let mut layer_ids = Vec::new();
+    let mut style_ids = Vec::new();
+    loop {
+        match reader
+            .read_event()
+            .map_err(|_| CatalogImportError::MalformedXml)?
+        {
+            Event::Start(element) => {
+                if stack.len() >= 32 {
+                    return Err(CatalogImportError::LimitExceeded);
+                }
+                let element = local_name(element.name().as_ref())?;
+                if element == "style" && stack.last().is_some_and(|parent| parent == "styles") {
+                    style_ids.push(None);
+                }
+                stack.push(element);
+            }
+            Event::Empty(element) => {
+                let element = local_name(element.name().as_ref())?;
+                if element == "style" && stack.last().is_some_and(|parent| parent == "styles") {
+                    style_ids.push(None);
+                }
+            }
+            Event::Text(text) => {
+                let value = text
+                    .decode()
+                    .map_err(|_| CatalogImportError::MalformedXml)?;
+                let value = value.trim();
+                if value.is_empty() || value.len() > 8192 {
+                    continue;
+                }
+                match stack.as_slice() {
+                    [root, field] if root == "layerGroup" && field == "name" => {
+                        name = Some(value.to_owned());
+                    }
+                    [root, field] if root == "layerGroup" && field == "mode" => {
+                        mode = Some(value.to_ascii_uppercase());
+                    }
+                    [root, publishables, published, field]
+                        if root == "layerGroup"
+                            && publishables == "publishables"
+                            && published == "published"
+                            && field == "id" =>
+                    {
+                        if layer_ids.len() >= 256 {
+                            return Err(CatalogImportError::LimitExceeded);
+                        }
+                        layer_ids.push(value.to_owned());
+                    }
+                    [root, styles, style, field]
+                        if root == "layerGroup"
+                            && styles == "styles"
+                            && style == "style"
+                            && field == "id" =>
+                    {
+                        let Some(slot) = style_ids.last_mut() else {
+                            return Err(CatalogImportError::MalformedXml);
+                        };
+                        *slot = Some(value.to_owned());
+                    }
+                    _ => {}
+                }
+            }
+            Event::End(_) => {
+                stack.pop().ok_or(CatalogImportError::MalformedXml)?;
+            }
+            Event::GeneralRef(reference) => {
+                let reference = reference
+                    .decode()
+                    .map_err(|_| CatalogImportError::MalformedXml)?;
+                if !matches!(reference.as_ref(), "amp" | "lt" | "gt" | "apos" | "quot")
+                    && !valid_numeric_xml_reference(reference.as_ref())
+                {
+                    return Err(CatalogImportError::MalformedXml);
+                }
+            }
+            Event::Decl(_) | Event::Comment(_) | Event::CData(_) => {}
+            Event::Eof => break,
+            Event::PI(_) | Event::DocType(_) => {
+                return Err(CatalogImportError::MalformedXml);
+            }
+        }
+    }
+    if !stack.is_empty() || style_ids.len() > 256 {
+        return Err(CatalogImportError::MalformedXml);
+    }
+    Ok(LayerGroupDocument {
+        name: name.ok_or(CatalogImportError::MalformedXml)?,
+        mode: mode.ok_or(CatalogImportError::MalformedXml)?,
+        layer_ids,
+        style_ids,
+    })
+}
+
+fn valid_numeric_xml_reference(reference: &str) -> bool {
+    let value = reference.strip_prefix("#x").map_or_else(
+        || {
+            reference
+                .strip_prefix('#')
+                .and_then(|digits| digits.parse::<u32>().ok())
+        },
+        |digits| u32::from_str_radix(digits, 16).ok(),
+    );
+    value.and_then(char::from_u32).is_some_and(|character| {
+        matches!(character, '\u{9}' | '\u{a}' | '\u{d}')
+            || ('\u{20}'..='\u{d7ff}').contains(&character)
+            || ('\u{e000}'..='\u{fffd}').contains(&character)
+            || ('\u{10000}'..='\u{10ffff}').contains(&character)
+    })
+}
+
 fn xml_leaf_values(
     path: &Path,
     max_bytes: usize,
 ) -> Result<BTreeMap<String, String>, CatalogImportError> {
-    let bytes = read_bounded(path, max_bytes)?;
-    let lowercase = bytes.iter().map(u8::to_ascii_lowercase).collect::<Vec<_>>();
-    if lowercase.windows(9).any(|window| window == b"<!doctype")
-        || lowercase.windows(8).any(|window| window == b"<!entity")
-    {
-        return Err(CatalogImportError::MalformedXml);
-    }
+    let bytes = read_safe_xml(path, max_bytes)?;
     let mut reader = Reader::from_reader(bytes.as_slice());
     reader.config_mut().trim_text(true);
     let mut stack = Vec::<String>::new();
@@ -1581,6 +1818,17 @@ fn xml_leaf_values(
         return Err(CatalogImportError::MalformedXml);
     }
     Ok(values)
+}
+
+fn read_safe_xml(path: &Path, max_bytes: usize) -> Result<Vec<u8>, CatalogImportError> {
+    let bytes = read_bounded(path, max_bytes)?;
+    let lowercase = bytes.iter().map(u8::to_ascii_lowercase).collect::<Vec<_>>();
+    if lowercase.windows(9).any(|window| window == b"<!doctype")
+        || lowercase.windows(8).any(|window| window == b"<!entity")
+    {
+        return Err(CatalogImportError::MalformedXml);
+    }
+    Ok(bytes)
 }
 
 fn captured_leaf_name(stack: &[String]) -> Option<&str> {
@@ -1960,6 +2208,7 @@ mod tests {
                 format!("group{suffix}"),
                 LayerGroup {
                     name: format!("group{suffix}"),
+                    mode: LayerGroupMode::Named,
                     layers: vec![layer],
                     styles: vec![Some(style)],
                 },
@@ -2070,6 +2319,7 @@ mod tests {
         fs::create_dir_all(workspace.join("pg/roads")).unwrap();
         fs::create_dir_all(workspace.join("raster/elevation")).unwrap();
         fs::create_dir_all(workspace.join("styles")).unwrap();
+        write_layer_group_fixtures(directory.path(), &workspace);
         fs::write(
             workspace.join("workspace.xml"),
             b"<workspace><name>demo</name></workspace>",
@@ -2092,7 +2342,7 @@ mod tests {
         .unwrap();
         fs::write(
             workspace.join("pg/roads/layer.xml"),
-            b"<layer><name>roads</name><defaultStyle><id>style-roads-id</id></defaultStyle></layer>",
+            b"<layer><id>layer-roads-id</id><name>roads</name><defaultStyle><id>style-roads-id</id></defaultStyle></layer>",
         )
         .unwrap();
         fs::write(
@@ -2149,9 +2399,41 @@ mod tests {
                 .as_deref(),
             Some("demo:roads")
         );
+        assert_imported_layer_group(&imported.catalog);
+        assert_eq!(
+            imported.catalog.layer_groups["all"].mode,
+            LayerGroupMode::Single
+        );
         let serialized = serde_json::to_string(&imported).unwrap();
         assert!(!serialized.contains("discard-me"));
         assert!(serialized.contains("env:POSTGIS_URL"));
+    }
+
+    fn write_layer_group_fixtures(root: &Path, workspace: &Path) {
+        fs::create_dir_all(workspace.join("layergroups")).unwrap();
+        fs::create_dir_all(root.join("layergroups")).unwrap();
+        fs::write(
+            workspace.join("layergroups/transport.xml"),
+            b"<layerGroup><name>transport</name><mode>NAMED</mode><publishables><published><id>layer-roads-id</id></published></publishables><styles><style><id>style-roads-id</id></style></styles></layerGroup>",
+        )
+        .unwrap();
+        fs::write(
+            root.join("layergroups/all.xml"),
+            b"<layerGroup><name>all</name><mode>SINGLE</mode><publishables><published><id>layer-roads-id</id></published></publishables><styles><style/></styles></layerGroup>",
+        )
+        .unwrap();
+    }
+
+    fn assert_imported_layer_group(catalog: &Catalog) {
+        assert_eq!(
+            catalog.layer_groups["demo:transport"],
+            LayerGroup {
+                name: "demo:transport".into(),
+                mode: LayerGroupMode::Named,
+                layers: vec!["demo:roads".into()],
+                styles: vec![Some("demo:roads".into())],
+            }
+        );
     }
 
     #[test]

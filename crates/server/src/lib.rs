@@ -2590,6 +2590,7 @@ impl ReloadableOwsHandler {
             qualified.clone(),
             catalog::LayerGroup {
                 name: qualified,
+                mode: catalog::LayerGroupMode::Named,
                 layers: resolved_layers,
                 styles: resolved_styles,
             },
