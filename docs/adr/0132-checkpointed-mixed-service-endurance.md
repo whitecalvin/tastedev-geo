@@ -32,3 +32,8 @@ without leaking sensitive request configuration. A resumed run proves aggregate 
 not uninterrupted-process endurance. The local sequential profile also does not prove production
 concurrency, host isolation, reference process RSS/CPU, database metrics, approved SLOs, or required
 fault coverage.
+
+The current fresh run targets 86,400 seconds with one candidate process and atomic 60-second
+checkpoints. Its first checkpoint recorded 96 paired requests across the four fixed workloads with
+zero reference and candidate errors. This is execution-in-progress evidence only; the ADR remains
+incomplete until the uninterrupted final summary and separate approved release-policy assembly pass.
