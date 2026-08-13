@@ -3977,7 +3977,7 @@ impl OwsHandler for WfsOwsHandler {
         }
         let response = if context.operation.eq_ignore_ascii_case("GetCapabilities") {
             let capabilities = self.store.as_ref().map(|store| store.capabilities());
-            wfs::get_capabilities_with_profile(
+            wfs::get_capabilities_with_profile_and_count(
                 context,
                 &catalog,
                 &self.online_resource,
@@ -3999,6 +3999,7 @@ impl OwsHandler for WfsOwsHandler {
                         }),
                     },
                 },
+                Some(max_features),
             )
             .map(|body| ("application/xml", body))
         } else if context

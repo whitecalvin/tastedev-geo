@@ -7756,6 +7756,7 @@ fn write_wfs_operations(
     version: Version,
     online_resource: &str,
     profile: WfsOperationProfile,
+    count_default: Option<u64>,
 ) {
     xml.push_str("<ows:OperationsMetadata>");
     let mut operations = vec!["GetCapabilities", "DescribeFeatureType", "GetFeature"];
@@ -7787,6 +7788,15 @@ fn write_wfs_operations(
         xml.push_str("\"/></ows:HTTP></ows:DCP>");
         if version == V200 {
             write_wfs_operation_parameters(xml, operation);
+            if operation == "GetFeature"
+                && let Some(count_default) = count_default
+            {
+                write!(
+                    xml,
+                    "<ows:Constraint name=\"CountDefault\"><ows:NoValues/><ows:DefaultValue>{count_default}</ows:DefaultValue></ows:Constraint>"
+                )
+                .expect("writing to a String cannot fail");
+            }
         }
         xml.push_str("</ows:Operation>");
     }
@@ -7895,6 +7905,29 @@ pub fn get_capabilities_with_profile(
     max_output_bytes: usize,
     profile: WfsOperationProfile,
 ) -> Result<Vec<u8>, WfsError> {
+    get_capabilities_with_profile_and_count(
+        context,
+        catalog,
+        online_resource,
+        max_output_bytes,
+        profile,
+        None,
+    )
+}
+
+/// Serializes bounded WFS capabilities with runtime operations and the effective feature limit.
+///
+/// # Errors
+///
+/// Returns a stable WFS error for invalid requests, catalogs, versions, or output limits.
+pub fn get_capabilities_with_profile_and_count(
+    context: &RequestContext,
+    catalog: &WfsCatalog,
+    online_resource: &str,
+    max_output_bytes: usize,
+    profile: WfsOperationProfile,
+    count_default: Option<u64>,
+) -> Result<Vec<u8>, WfsError> {
     require_operation(context, "GetCapabilities")?;
     catalog.validate()?;
     let version = negotiate_version(context)?;
@@ -7931,7 +7964,7 @@ pub fn get_capabilities_with_profile(
     escape_xml(&mut xml, &version_text);
     xml.push_str("</ows:ServiceTypeVersion><ows:Fees>NONE</ows:Fees><ows:AccessConstraints>NONE</ows:AccessConstraints></ows:ServiceIdentification>");
     write_wfs_service_provider(&mut xml, catalog.provider.as_ref());
-    write_wfs_operations(&mut xml, version, online_resource, profile);
+    write_wfs_operations(&mut xml, version, online_resource, profile, count_default);
     xml.push_str("<wfs:FeatureTypeList>");
     for feature_type in &catalog.feature_types {
         xml.push_str("<wfs:FeatureType><wfs:Name>");
@@ -8985,6 +9018,33 @@ mod tests {
         assert!(!legacy.contains("<ows:Operation name=\"Transaction\">"));
         assert!(!legacy.contains("<ows:Operation name=\"GetFeatureWithLock\">"));
         assert!(!legacy.contains("<ows:Operation name=\"LockFeature\">"));
+    }
+
+    #[test]
+    fn capabilities_advertise_the_effective_get_feature_count_default() {
+        let actual = String::from_utf8(
+            get_capabilities_with_profile_and_count(
+                &context(b"SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0"),
+                &catalog(),
+                "https://example.invalid/wfs",
+                64 * 1024,
+                WfsOperationProfile::default(),
+                Some(257),
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        let get_feature = actual
+            .split_once("<ows:Operation name=\"GetFeature\">")
+            .unwrap()
+            .1
+            .split_once("</ows:Operation>")
+            .unwrap()
+            .0;
+        assert!(get_feature.contains(
+            "name=\"CountDefault\"><ows:NoValues/><ows:DefaultValue>257</ows:DefaultValue>"
+        ));
+        assert_eq!(actual.matches("name=\"CountDefault\"").count(), 1);
     }
 
     #[test]
