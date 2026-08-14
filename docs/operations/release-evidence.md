@@ -204,6 +204,17 @@ attestation verification, cross-manifest source/image binding, and proof that th
 resource controls are independent remain mandatory separate evidence. Schema 2 is rejected rather
 than upgraded with inferred values.
 
+After external signature verification has produced the bounded manifest identities, validate their
+source/image/node binding with:
+
+```text
+cargo run -p compat-tests --bin acceptance-binding-gate -- --input <binding.json> --output <report.json>
+```
+
+The input uses schema 1 and embeds the schema 3 provenance plus hosted, measurement, and distributed
+manifest bindings. The report contains only validation state and node count. A successful report
+does not replace signature, infrastructure-independence, or component release-gate verification.
+
 Scheduled and manually dispatched CI runs execute the independent `fuzz/` workspace with a pinned
 nightly and pinned `cargo-fuzz`. Geometry text/binary parsers and the GeoTIFF metadata decoder each
 receive a bounded 120-second libFuzzer campaign with a 2 GiB RSS ceiling. Crashes and generated

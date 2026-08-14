@@ -260,6 +260,46 @@ pub struct EvidenceProvenance {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
+pub struct BoundEvidenceManifest {
+    pub source_revision: String,
+    pub candidate_image_digest: String,
+    pub evidence_digest: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct DistributedNodeEvidence {
+    pub node_id: String,
+    pub environment_digest: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct DistributedEvidenceManifest {
+    pub source_revision: String,
+    pub candidate_image_digest: String,
+    pub evidence_digest: String,
+    pub nodes: Vec<DistributedNodeEvidence>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct AcceptanceEvidenceBinding {
+    pub provenance: EvidenceProvenance,
+    pub hosted_build: BoundEvidenceManifest,
+    pub measurement_environment: BoundEvidenceManifest,
+    pub distributed_run: DistributedEvidenceManifest,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct AcceptanceEvidenceBindingReport {
+    pub schema_version: u8,
+    pub binding_validated: bool,
+    pub independent_node_count: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
 pub struct ReleaseEvidence {
     pub provenance: EvidenceProvenance,
     pub duration_seconds: u64,
@@ -1142,6 +1182,69 @@ fn validate_evidence_provenance(provenance: &EvidenceProvenance) -> Result<()> {
         || !(2..=256).contains(&provenance.independent_node_count)
     {
         bail!("invalid release evidence provenance");
+    }
+    Ok(())
+}
+
+/// Validates cross-manifest source, image, and evidence identity bindings.
+///
+/// # Errors
+/// Returns an error when a manifest identity differs from the release provenance, when a digest
+/// is malformed, or when the declared independent nodes are missing, duplicated, or inconsistent.
+pub fn validate_acceptance_evidence_binding(
+    binding: &AcceptanceEvidenceBinding,
+) -> Result<AcceptanceEvidenceBindingReport> {
+    validate_evidence_provenance(&binding.provenance)?;
+    validate_bound_manifest(
+        &binding.hosted_build,
+        &binding.provenance,
+        &binding.provenance.hosted_build_attestation_digest,
+    )?;
+    validate_bound_manifest(
+        &binding.measurement_environment,
+        &binding.provenance,
+        &binding.provenance.measurement_environment_digest,
+    )?;
+
+    let distributed = &binding.distributed_run;
+    if distributed.source_revision != binding.provenance.source_revision
+        || distributed.candidate_image_digest != binding.provenance.candidate_image_digest
+        || distributed.evidence_digest != binding.provenance.distributed_run_manifest_digest
+        || !is_sha256(&distributed.evidence_digest)
+        || distributed.nodes.len() != usize::from(binding.provenance.independent_node_count)
+    {
+        bail!("invalid distributed release evidence binding");
+    }
+    let mut node_ids = BTreeSet::new();
+    let mut environment_digests = BTreeSet::new();
+    for node in &distributed.nodes {
+        if !valid_evidence_id(&node.node_id)
+            || !is_sha256(&node.environment_digest)
+            || !node_ids.insert(node.node_id.as_str())
+            || !environment_digests.insert(node.environment_digest.as_str())
+        {
+            bail!("invalid independent release evidence node");
+        }
+    }
+
+    Ok(AcceptanceEvidenceBindingReport {
+        schema_version: 1,
+        binding_validated: true,
+        independent_node_count: distributed.nodes.len(),
+    })
+}
+
+fn validate_bound_manifest(
+    manifest: &BoundEvidenceManifest,
+    provenance: &EvidenceProvenance,
+    expected_digest: &str,
+) -> Result<()> {
+    if manifest.source_revision != provenance.source_revision
+        || manifest.candidate_image_digest != provenance.candidate_image_digest
+        || manifest.evidence_digest != expected_digest
+        || !is_sha256(&manifest.evidence_digest)
+    {
+        bail!("invalid release evidence manifest binding");
     }
     Ok(())
 }
@@ -2718,6 +2821,71 @@ mod tests {
                 integrity_preserved: true,
             }],
         }
+    }
+
+    fn acceptance_binding() -> AcceptanceEvidenceBinding {
+        let provenance = release_evidence().provenance;
+        AcceptanceEvidenceBinding {
+            hosted_build: BoundEvidenceManifest {
+                source_revision: provenance.source_revision.clone(),
+                candidate_image_digest: provenance.candidate_image_digest.clone(),
+                evidence_digest: provenance.hosted_build_attestation_digest.clone(),
+            },
+            measurement_environment: BoundEvidenceManifest {
+                source_revision: provenance.source_revision.clone(),
+                candidate_image_digest: provenance.candidate_image_digest.clone(),
+                evidence_digest: provenance.measurement_environment_digest.clone(),
+            },
+            distributed_run: DistributedEvidenceManifest {
+                source_revision: provenance.source_revision.clone(),
+                candidate_image_digest: provenance.candidate_image_digest.clone(),
+                evidence_digest: provenance.distributed_run_manifest_digest.clone(),
+                nodes: vec![
+                    DistributedNodeEvidence {
+                        node_id: "node-a".to_owned(),
+                        environment_digest: format!("sha256:{}", "2".repeat(64)),
+                    },
+                    DistributedNodeEvidence {
+                        node_id: "node-b".to_owned(),
+                        environment_digest: format!("sha256:{}", "3".repeat(64)),
+                    },
+                ],
+            },
+            provenance,
+        }
+    }
+
+    #[test]
+    fn acceptance_binding_requires_exact_source_image_manifests_and_independent_nodes() {
+        let report = validate_acceptance_evidence_binding(&acceptance_binding()).unwrap();
+        assert!(report.binding_validated);
+        assert_eq!(report.independent_node_count, 2);
+
+        let mut binding = acceptance_binding();
+        binding.hosted_build.source_revision = "4".repeat(40);
+        assert!(validate_acceptance_evidence_binding(&binding).is_err());
+
+        binding = acceptance_binding();
+        binding.measurement_environment.candidate_image_digest =
+            format!("sha256:{}", "5".repeat(64));
+        assert!(validate_acceptance_evidence_binding(&binding).is_err());
+
+        binding = acceptance_binding();
+        binding.distributed_run.evidence_digest = format!("sha256:{}", "6".repeat(64));
+        assert!(validate_acceptance_evidence_binding(&binding).is_err());
+
+        binding = acceptance_binding();
+        binding.distributed_run.nodes.pop();
+        assert!(validate_acceptance_evidence_binding(&binding).is_err());
+
+        binding = acceptance_binding();
+        binding.distributed_run.nodes[1].node_id = "node-a".to_owned();
+        assert!(validate_acceptance_evidence_binding(&binding).is_err());
+
+        binding = acceptance_binding();
+        binding.distributed_run.nodes[1].environment_digest =
+            binding.distributed_run.nodes[0].environment_digest.clone();
+        assert!(validate_acceptance_evidence_binding(&binding).is_err());
     }
 
     #[test]
