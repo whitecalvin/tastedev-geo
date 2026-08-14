@@ -300,6 +300,40 @@ pub struct AcceptanceEvidenceBindingReport {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
+pub struct ComponentGateEvidence {
+    pub id: String,
+    pub decision: ReleaseGateDecision,
+    pub source_revision: String,
+    pub candidate_image_digest: String,
+    pub evidence_digest: String,
+    pub signature_verification_digest: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct FinalAcceptanceBundle {
+    pub binding: AcceptanceEvidenceBinding,
+    pub release_policy: ReleaseEvidencePolicy,
+    pub release_evidence: ReleaseEvidence,
+    pub component_gates: Vec<ComponentGateEvidence>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct FinalAcceptanceReport {
+    pub schema_version: u8,
+    pub decision: ReleaseGateDecision,
+    pub reason: String,
+    pub binding_validated: bool,
+    pub release_evidence_decision: ReleaseGateDecision,
+    pub required_component_count: usize,
+    pub observed_component_count: usize,
+    pub passed_component_count: usize,
+    pub held_component_count: usize,
+    pub failed_component_count: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
 pub struct ReleaseEvidence {
     pub provenance: EvidenceProvenance,
     pub duration_seconds: u64,
@@ -1231,6 +1265,86 @@ pub fn validate_acceptance_evidence_binding(
         schema_version: 1,
         binding_validated: true,
         independent_node_count: distributed.nodes.len(),
+    })
+}
+
+pub const REQUIRED_FINAL_COMPONENT_GATES: [&str; 9] = [
+    "license-review",
+    "ogc-conformance",
+    "differential-compatibility",
+    "security",
+    "migration-backup-restore",
+    "oci-runtime",
+    "rollout",
+    "hosted-build",
+    "distributed-runtime",
+];
+
+/// Evaluates the complete core-profile release acceptance bundle.
+///
+/// # Errors
+/// Returns an error when bindings, component identities, signatures, or cardinalities are
+/// structurally invalid. Missing or held required component evidence returns `Hold`, while any
+/// observed component or release-evidence failure returns `Fail`.
+pub fn evaluate_final_acceptance(bundle: &FinalAcceptanceBundle) -> Result<FinalAcceptanceReport> {
+    let binding_report = validate_acceptance_evidence_binding(&bundle.binding)?;
+    if bundle.binding.provenance != bundle.release_evidence.provenance {
+        bail!("release evidence provenance differs from acceptance binding");
+    }
+    let release_report =
+        evaluate_release_evidence(&bundle.release_policy, &bundle.release_evidence)?;
+    let required = REQUIRED_FINAL_COMPONENT_GATES
+        .iter()
+        .copied()
+        .collect::<BTreeSet<_>>();
+    let mut observed = BTreeSet::new();
+    let mut evidence_digests = BTreeSet::new();
+    let mut signature_digests = BTreeSet::new();
+    let mut passed = 0_usize;
+    let mut held = 0_usize;
+    let mut failed = 0_usize;
+    for component in &bundle.component_gates {
+        if !required.contains(component.id.as_str())
+            || !observed.insert(component.id.as_str())
+            || component.source_revision != bundle.binding.provenance.source_revision
+            || component.candidate_image_digest != bundle.binding.provenance.candidate_image_digest
+            || !is_sha256(&component.evidence_digest)
+            || !is_sha256(&component.signature_verification_digest)
+            || !evidence_digests.insert(component.evidence_digest.as_str())
+            || !signature_digests.insert(component.signature_verification_digest.as_str())
+        {
+            bail!("invalid final acceptance component evidence");
+        }
+        match component.decision {
+            ReleaseGateDecision::Pass => passed += 1,
+            ReleaseGateDecision::Hold => held += 1,
+            ReleaseGateDecision::Fail => failed += 1,
+        }
+    }
+
+    let (decision, reason) = if release_report.decision == ReleaseGateDecision::Fail || failed > 0 {
+        (ReleaseGateDecision::Fail, "required-gate-failed")
+    } else if release_report.decision == ReleaseGateDecision::Hold {
+        (ReleaseGateDecision::Hold, "release-evidence-incomplete")
+    } else if observed.len() < required.len() {
+        (ReleaseGateDecision::Hold, "required-components-incomplete")
+    } else if held > 0 {
+        (ReleaseGateDecision::Hold, "required-component-hold")
+    } else {
+        (ReleaseGateDecision::Pass, "all-required-gates-passed")
+    };
+
+    Ok(FinalAcceptanceReport {
+        schema_version: 1,
+        decision,
+        reason: reason.to_owned(),
+        binding_validated: binding_report.binding_validated,
+        release_evidence_decision: release_report.decision,
+        required_component_count: required.len(),
+        observed_component_count: observed.len(),
+        passed_component_count: passed,
+        held_component_count: held,
+        failed_component_count: failed,
     })
 }
 
@@ -2886,6 +3000,89 @@ mod tests {
         binding.distributed_run.nodes[1].environment_digest =
             binding.distributed_run.nodes[0].environment_digest.clone();
         assert!(validate_acceptance_evidence_binding(&binding).is_err());
+    }
+
+    fn final_acceptance_bundle() -> FinalAcceptanceBundle {
+        let release_evidence = release_evidence();
+        let source_revision = release_evidence.provenance.source_revision.clone();
+        let candidate_image_digest = release_evidence.provenance.candidate_image_digest.clone();
+        let evidence_digits = ['4', '5', '6', '7', '8', '9', 'a', 'b', 'c'];
+        let signature_digits = ['d', 'e', 'f', '0', '1', '2', '3', '4', '5'];
+        FinalAcceptanceBundle {
+            binding: acceptance_binding(),
+            release_policy: release_policy(),
+            component_gates: REQUIRED_FINAL_COMPONENT_GATES
+                .iter()
+                .enumerate()
+                .map(|(index, id)| ComponentGateEvidence {
+                    id: (*id).to_owned(),
+                    decision: ReleaseGateDecision::Pass,
+                    source_revision: source_revision.clone(),
+                    candidate_image_digest: candidate_image_digest.clone(),
+                    evidence_digest: format!(
+                        "sha256:{}",
+                        evidence_digits[index].to_string().repeat(64)
+                    ),
+                    signature_verification_digest: format!(
+                        "sha256:{}",
+                        signature_digits[index].to_string().repeat(64)
+                    ),
+                })
+                .collect(),
+            release_evidence,
+        }
+    }
+
+    #[test]
+    fn final_acceptance_requires_every_bound_passing_component() {
+        let report = evaluate_final_acceptance(&final_acceptance_bundle()).unwrap();
+        assert_eq!(report.decision, ReleaseGateDecision::Pass);
+        assert_eq!(report.required_component_count, 9);
+        assert_eq!(report.passed_component_count, 9);
+
+        let mut bundle = final_acceptance_bundle();
+        bundle.component_gates.pop();
+        let report = evaluate_final_acceptance(&bundle).unwrap();
+        assert_eq!(report.decision, ReleaseGateDecision::Hold);
+        assert_eq!(report.reason, "required-components-incomplete");
+
+        bundle = final_acceptance_bundle();
+        bundle.component_gates[0].decision = ReleaseGateDecision::Hold;
+        let report = evaluate_final_acceptance(&bundle).unwrap();
+        assert_eq!(report.decision, ReleaseGateDecision::Hold);
+        assert_eq!(report.reason, "required-component-hold");
+
+        bundle.component_gates[0].decision = ReleaseGateDecision::Fail;
+        bundle.component_gates.pop();
+        let report = evaluate_final_acceptance(&bundle).unwrap();
+        assert_eq!(report.decision, ReleaseGateDecision::Fail);
+        assert_eq!(report.reason, "required-gate-failed");
+
+        bundle = final_acceptance_bundle();
+        bundle.release_policy.minimum_requests = 5;
+        let report = evaluate_final_acceptance(&bundle).unwrap();
+        assert_eq!(report.decision, ReleaseGateDecision::Hold);
+        assert_eq!(report.reason, "release-evidence-incomplete");
+    }
+
+    #[test]
+    fn final_acceptance_rejects_spliced_or_duplicate_component_evidence() {
+        let mut bundle = final_acceptance_bundle();
+        bundle.component_gates[0].source_revision = "7".repeat(40);
+        assert!(evaluate_final_acceptance(&bundle).is_err());
+
+        bundle = final_acceptance_bundle();
+        bundle.component_gates[1].id = bundle.component_gates[0].id.clone();
+        assert!(evaluate_final_acceptance(&bundle).is_err());
+
+        bundle = final_acceptance_bundle();
+        bundle.component_gates[1].evidence_digest =
+            bundle.component_gates[0].evidence_digest.clone();
+        assert!(evaluate_final_acceptance(&bundle).is_err());
+
+        bundle = final_acceptance_bundle();
+        bundle.release_evidence.provenance.policy_revision = "other-policy".to_owned();
+        assert!(evaluate_final_acceptance(&bundle).is_err());
     }
 
     #[test]

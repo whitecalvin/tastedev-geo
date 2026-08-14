@@ -215,6 +215,21 @@ The input uses schema 1 and embeds the schema 3 provenance plus hosted, measurem
 manifest bindings. The report contains only validation state and node count. A successful report
 does not replace signature, infrastructure-independence, or component release-gate verification.
 
+Assemble final core-profile evidence only after all component verifiers have produced signed-result
+digests. The required set is fixed in the evaluator: license review, OGC conformance, differential
+compatibility, security, migration/backup/restore, OCI runtime, rollout, hosted build, and
+distributed runtime. Run:
+
+```text
+cargo run -p compat-tests --bin final-acceptance-gate -- --input <final-bundle.json> --output <final-report.json>
+```
+
+The schema 1 bundle embeds the schema 3 release policy/evidence and the acceptance binding, so the
+evaluator recomputes performance/endurance/fault status instead of trusting a detached report.
+Exit 0/2/3 means pass/fail/hold. Missing or held components and incomplete release evidence HOLD;
+any observed failure FAILS before completeness. Generate the human final acceptance report only
+from an exit-0 aggregate plus separately verified signatures and infrastructure independence.
+
 Scheduled and manually dispatched CI runs execute the independent `fuzz/` workspace with a pinned
 nightly and pinned `cargo-fuzz`. Geometry text/binary parsers and the GeoTIFF metadata decoder each
 receive a bounded 120-second libFuzzer campaign with a 2 GiB RSS ceiling. Crashes and generated
