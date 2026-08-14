@@ -221,14 +221,23 @@ compatibility, security, migration/backup/restore, OCI runtime, rollout, hosted 
 distributed runtime. Run:
 
 ```text
-cargo run -p compat-tests --bin final-acceptance-gate -- --input <final-bundle.json> --output <final-report.json>
+cargo run -p compat-tests --bin final-acceptance-gate -- --input <final-bundle.json> --artifact-root <immutable-artifacts> --output <final-report.json>
 ```
 
-The schema 1 bundle embeds the schema 3 release policy/evidence and the acceptance binding, so the
+The schema 2 input embeds the schema 3 release policy/evidence, the acceptance binding, and an exact
+logical-ID to relative-path artifact list. The gate walks only non-symlink regular files below the
+given root, streams at most 512 MiB per artifact into SHA-256, and requires the actual bytes to match
+every SBOM/provenance/node/component/signature/verifier/policy/trust-root digest. Missing, extra,
+duplicate, absolute, parent-traversing, empty, oversized, or digest-mismatched artifacts are invalid.
+The output cannot overlap the immutable artifact root or input and reports only validation state and
+count, not paths or digests.
+
+The bundle embeds the schema 3 release policy/evidence and the acceptance binding, so the
 evaluator recomputes performance/endurance/fault status instead of trusting a detached report.
 Exit 0/2/3 means pass/fail/hold. Missing or held components and incomplete release evidence HOLD;
-any observed failure FAILS before completeness. Generate the human final acceptance report only
-from an exit-0 aggregate plus separately verified signatures and infrastructure independence.
+any observed failure FAILS before completeness. Actual-byte binding prevents digest-only claims,
+but cryptographic signature trust and infrastructure independence remain separate required evidence.
+Generate the human final acceptance report only from an exit-0 aggregate plus those verifications.
 
 Scheduled and manually dispatched CI runs execute the independent `fuzz/` workspace with a pinned
 nightly and pinned `cargo-fuzz`. Geometry text/binary parsers and the GeoTIFF metadata decoder each

@@ -22,13 +22,22 @@ Evaluate the full schema 3 performance/endurance/fault evidence inside the final
 trusting a detached report. Any component or release-evidence failure yields `Fail` even if other
 evidence is incomplete. Missing or held components and incomplete release evidence yield `Hold`.
 Only a passing release evaluator, valid acceptance binding, and all nine passing components yield
-`Pass`. The schema 1 CLI returns exit 0/2/3 for pass/fail/hold and rejects previous, missing, or
+`Pass`. The schema 2 CLI returns exit 0/2/3 for pass/fail/hold and rejects previous, missing, or
 duplicate schema markers.
+
+The CLI also requires an artifact root and one relative-path binding for every logical digest in
+the bundle: SBOM and provenance manifests, hosted/measurement/distributed evidence, every node
+environment, and every component evidence, signature result, verifier binary, policy, and trust
+root. It rejects absolute/parent paths, symlinks in every path component, directories, empty files,
+files over 512 MiB, missing/extra/duplicate IDs, and byte digests that differ from the bundle. The
+artifact root and input cannot be overwritten by the output report. The schema 2 report exposes
+only `artifacts_validated` and the bounded count, never local paths or digest values.
 
 ## Consequences
 
 Final acceptance cannot be declared by selecting an easier subset or by attaching a report from a
 different build. The evaluator returns aggregate counts and reasons only, never revisions, digests,
-node IDs, endpoints, paths, or credentials. It validates identities and signed-verifier result
-digests but does not itself perform signature trust or infrastructure-independence verification.
-Until every actual component artifact exists and passes, the project remains HOLD.
+node IDs, endpoints, paths, or credentials. It now recomputes every declared evidence identity from
+the actual bounded regular-file bytes, but it does not itself perform cryptographic signature trust
+or infrastructure-independence verification. Until every actual component artifact exists and
+passes, the project remains HOLD.
