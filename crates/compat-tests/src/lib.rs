@@ -307,6 +307,10 @@ pub struct ComponentGateEvidence {
     pub candidate_image_digest: String,
     pub evidence_digest: String,
     pub signature_verification_digest: String,
+    pub verifier_id: String,
+    pub verifier_binary_digest: String,
+    pub verification_policy_digest: String,
+    pub trust_root_digest: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -1310,6 +1314,10 @@ pub fn evaluate_final_acceptance(bundle: &FinalAcceptanceBundle) -> Result<Final
             || component.candidate_image_digest != bundle.binding.provenance.candidate_image_digest
             || !is_sha256(&component.evidence_digest)
             || !is_sha256(&component.signature_verification_digest)
+            || !valid_evidence_id(&component.verifier_id)
+            || !is_sha256(&component.verifier_binary_digest)
+            || !is_sha256(&component.verification_policy_digest)
+            || !is_sha256(&component.trust_root_digest)
             || !evidence_digests.insert(component.evidence_digest.as_str())
             || !signature_digests.insert(component.signature_verification_digest.as_str())
         {
@@ -3027,6 +3035,10 @@ mod tests {
                         "sha256:{}",
                         signature_digits[index].to_string().repeat(64)
                     ),
+                    verifier_id: "component-verifier-v1".to_owned(),
+                    verifier_binary_digest: format!("sha256:{}", "6".repeat(64)),
+                    verification_policy_digest: format!("sha256:{}", "7".repeat(64)),
+                    trust_root_digest: format!("sha256:{}", "8".repeat(64)),
                 })
                 .collect(),
             release_evidence,
@@ -3082,6 +3094,14 @@ mod tests {
 
         bundle = final_acceptance_bundle();
         bundle.release_evidence.provenance.policy_revision = "other-policy".to_owned();
+        assert!(evaluate_final_acceptance(&bundle).is_err());
+
+        bundle = final_acceptance_bundle();
+        bundle.component_gates[0].verifier_id = "https://verifier.invalid".to_owned();
+        assert!(evaluate_final_acceptance(&bundle).is_err());
+
+        bundle = final_acceptance_bundle();
+        bundle.component_gates[0].trust_root_digest = "sha256:invalid".to_owned();
         assert!(evaluate_final_acceptance(&bundle).is_err());
     }
 

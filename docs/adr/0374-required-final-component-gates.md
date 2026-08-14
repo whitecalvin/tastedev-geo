@@ -14,6 +14,9 @@ hosted build, and distributed runtime. Each component must repeat the bound sour
 candidate image digest and provide distinct `sha256:` evidence and signature-verification digests.
 Unknown IDs, duplicates, malformed identities, cross-spliced source/image values, and reused
 evidence or verification digests are invalid.
+Each component also binds a bounded verifier ID and `sha256:` identities for the verifier binary,
+verification policy, and trust root. These identify the verification mechanism without serializing
+certificate subjects, repository URLs, host paths, or credentials.
 
 Evaluate the full schema 3 performance/endurance/fault evidence inside the final bundle rather than
 trusting a detached report. Any component or release-evidence failure yields `Fail` even if other
