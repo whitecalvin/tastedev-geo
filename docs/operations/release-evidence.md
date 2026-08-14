@@ -170,6 +170,13 @@ incrementing `candidate_process_starts`; a resumed run is not uninterrupted-proc
 tool always writes `release_evidence: false`; an approved policy and the separate required fault
 evidence must be assembled and evaluated before release.
 
+For an unattended local run, use `tools/start-endurance-background.ps1`. It launches the bounded
+runner through an output-free hidden worker so a monitoring shell does not own its stream handles.
+First validate the mechanism with a complete short duration and confirm that the worker survives
+launcher exit, writes a completed zero-error summary, and then exits. The atomic checkpoint remains
+the only monitoring interface. Detached local execution does not imply service-manager, reboot,
+hosted, OCI, or distributed durability.
+
 Every endurance checkpoint must satisfy exact per-workload-to-aggregate pair and reference/candidate
 error sums. The runner checks these invariants before writing and before resuming. A checkpoint with
 inconsistent counters is invalid rather than partially usable; restart an uninterrupted run from

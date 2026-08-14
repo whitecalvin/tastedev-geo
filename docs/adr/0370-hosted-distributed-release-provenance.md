@@ -14,6 +14,8 @@ Advance the release evidence input and report to schema 3. Provenance additional
 `sha256:` identities for the hosted build attestation, measurement-environment manifest, and
 distributed-run manifest, plus an independent node count from 2 through 256. Unknown or missing
 fields, malformed digests, and a single-node claim are invalid before metrics are evaluated.
+The CLI deserializer validates the numeric schema marker directly and rejects previous, missing,
+or duplicate markers before release metrics are evaluated.
 
 The external assembler must verify signatures, bind all manifests to the same source and candidate
 image, and establish that node identities and resource controls are genuine. This evaluator only
