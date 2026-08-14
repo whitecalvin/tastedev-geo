@@ -983,10 +983,7 @@ fn import_service_metadata(
             issues.push(issue(entry, "service-title-missing-or-invalid"));
             continue;
         };
-        let abstract_text = values
-            .get("abstract")
-            .and_then(|value| bounded_service_text(Some(value), 16 * 1024))
-            .unwrap_or_default();
+        let abstract_text = import_service_abstract(&values)?;
         let keywords = import_service_keywords(&root.join(&entry.relative_path), max_bytes)?;
         services.insert(
             service.to_owned(),
@@ -999,6 +996,26 @@ fn import_service_metadata(
         );
     }
     Ok(services)
+}
+
+fn import_service_abstract(
+    values: &BTreeMap<String, String>,
+) -> Result<String, CatalogImportError> {
+    let canonical = values
+        .get("abstract")
+        .and_then(|value| bounded_service_text(Some(value), 16 * 1024));
+    let geoserver_legacy = values
+        .get("abstrct")
+        .and_then(|value| bounded_service_text(Some(value), 16 * 1024));
+
+    match (canonical, geoserver_legacy) {
+        (Some(canonical), Some(legacy)) if canonical != legacy => {
+            Err(CatalogImportError::MalformedXml)
+        }
+        (Some(canonical), _) => Ok(canonical),
+        (_, Some(legacy)) => Ok(legacy),
+        (None, None) => Ok(String::new()),
+    }
 }
 
 fn import_service_keywords(
@@ -3570,7 +3587,7 @@ mod tests {
         .unwrap();
         fs::write(
             directory.path().join("wfs.xml"),
-            b"<wfs><abstract>missing title</abstract></wfs>",
+            b"<wfs><title>Feature service</title><abstrct>Public features</abstrct></wfs>",
         )
         .unwrap();
         fs::write(
@@ -3599,15 +3616,17 @@ mod tests {
             imported.service_metadata["WCS"].abstract_text,
             "Public rasters"
         );
+        assert_eq!(imported.service_metadata["WFS"].title, "Feature service");
+        assert_eq!(
+            imported.service_metadata["WFS"].abstract_text,
+            "Public features"
+        );
         assert_eq!(
             imported.service_metadata["WCS"].keywords,
             ["WCS & coverage", "raster"]
         );
         assert!(imported.service_metadata["WCS"].provider.is_some());
-        assert!(!imported.service_metadata.contains_key("WFS"));
-        assert!(imported.issues.iter().any(|issue| {
-            issue.relative_path == "wfs.xml" && issue.code == "service-title-missing-or-invalid"
-        }));
+        assert!(imported.issues.is_empty());
 
         fs::write(
             directory.path().join("wms.xml"),
@@ -3616,6 +3635,21 @@ mod tests {
         .unwrap();
         let imported = import_geoserver_data_dir(directory.path(), 4096).unwrap();
         assert!(!imported.service_metadata.contains_key("WMS"));
+    }
+
+    #[test]
+    fn rejects_conflicting_service_abstract_spellings() {
+        let directory = tempfile::tempdir().unwrap();
+        fs::write(
+            directory.path().join("wfs.xml"),
+            b"<wfs><title>Feature service</title><abstract>Canonical</abstract><abstrct>Legacy</abstrct></wfs>",
+        )
+        .unwrap();
+
+        assert!(matches!(
+            import_geoserver_data_dir(directory.path(), 4096),
+            Err(CatalogImportError::MalformedXml)
+        ));
     }
 
     #[test]
