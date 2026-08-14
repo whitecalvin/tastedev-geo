@@ -8315,62 +8315,67 @@ fn write_wfs_operations(
         xml.push_str("</ows:Operation>");
     }
     if version == V200 {
-        for (name, value) in [
-            ("ImplementsBasicWFS", "TRUE"),
-            (
-                "ImplementsTransactionalWFS",
-                if profile.transactional {
-                    "TRUE"
-                } else {
-                    "FALSE"
-                },
-            ),
-            (
-                "ImplementsLockingWFS",
-                if profile.locking { "TRUE" } else { "FALSE" },
-            ),
-            ("KVPEncoding", "TRUE"),
-            ("XMLEncoding", "TRUE"),
-            ("SOAPEncoding", "FALSE"),
-            ("ImplementsInheritance", "FALSE"),
-            ("ImplementsRemoteResolve", "FALSE"),
-            ("ImplementsResultPaging", "TRUE"),
-            (
-                "ImplementsStandardJoins",
-                if profile.joins.standard {
-                    "TRUE"
-                } else {
-                    "FALSE"
-                },
-            ),
-            (
-                "ImplementsSpatialJoins",
-                if profile.joins.spatial {
-                    "TRUE"
-                } else {
-                    "FALSE"
-                },
-            ),
-            (
-                "ImplementsTemporalJoins",
-                if profile.joins.temporal {
-                    "TRUE"
-                } else {
-                    "FALSE"
-                },
-            ),
-            ("ImplementsFeatureVersioning", "FALSE"),
-            ("ManageStoredQueries", "FALSE"),
-            ("PagingIsTransactionSafe", "FALSE"),
-        ] {
-            xml.push_str("<ows:Constraint name=\"");
-            xml.push_str(name);
-            xml.push_str("\"><ows:NoValues/><ows:DefaultValue>");
-            xml.push_str(value);
-            xml.push_str("</ows:DefaultValue></ows:Constraint>");
-        }
+        write_wfs_global_constraints(xml, profile);
     }
     xml.push_str("</ows:OperationsMetadata>");
+}
+
+fn write_wfs_global_constraints(xml: &mut String, profile: WfsOperationProfile) {
+    for (name, value) in [
+        ("ImplementsBasicWFS", "TRUE"),
+        (
+            "ImplementsTransactionalWFS",
+            if profile.transactional {
+                "TRUE"
+            } else {
+                "FALSE"
+            },
+        ),
+        (
+            "ImplementsLockingWFS",
+            if profile.locking { "TRUE" } else { "FALSE" },
+        ),
+        ("KVPEncoding", "TRUE"),
+        ("XMLEncoding", "TRUE"),
+        ("SOAPEncoding", "FALSE"),
+        ("ImplementsInheritance", "FALSE"),
+        ("ImplementsRemoteResolve", "FALSE"),
+        ("ImplementsResultPaging", "TRUE"),
+        (
+            "ImplementsStandardJoins",
+            if profile.joins.standard {
+                "TRUE"
+            } else {
+                "FALSE"
+            },
+        ),
+        (
+            "ImplementsSpatialJoins",
+            if profile.joins.spatial {
+                "TRUE"
+            } else {
+                "FALSE"
+            },
+        ),
+        (
+            "ImplementsTemporalJoins",
+            if profile.joins.temporal {
+                "TRUE"
+            } else {
+                "FALSE"
+            },
+        ),
+        ("ImplementsFeatureVersioning", "FALSE"),
+        ("ManageStoredQueries", "FALSE"),
+        ("PagingIsTransactionSafe", "FALSE"),
+    ] {
+        xml.push_str("<ows:Constraint name=\"");
+        xml.push_str(name);
+        xml.push_str("\"><ows:NoValues/><ows:DefaultValue>");
+        xml.push_str(value);
+        xml.push_str("</ows:DefaultValue></ows:Constraint>");
+    }
+    xml.push_str("<ows:Constraint name=\"QueryExpressions\"><ows:AllowedValues><ows:Value>wfs:Query</ows:Value><ows:Value>wfs:StoredQuery</ows:Value></ows:AllowedValues></ows:Constraint>");
 }
 
 fn write_wfs_operation_parameters(xml: &mut String, operation: &str) {
@@ -9345,6 +9350,7 @@ mod tests {
         assert!(xml.contains("<ows:Parameter name=\"AcceptVersions\">"));
         assert!(xml.contains("<ows:Operation name=\"GetPropertyValue\">"));
         assert!(xml.contains("<ows:Constraint name=\"ImplementsBasicWFS\">"));
+        assert!(xml.contains("<ows:Constraint name=\"QueryExpressions\"><ows:AllowedValues><ows:Value>wfs:Query</ows:Value><ows:Value>wfs:StoredQuery</ows:Value></ows:AllowedValues></ows:Constraint>"));
         assert!(xml.contains("<fes:Constraint name=\"ImplementsSorting\">"));
         assert!(xml.contains("Filter_Capabilities"));
         assert!(xml.contains("<fes:Function name=\"strLength\">"));
