@@ -60,7 +60,7 @@ removed. The summary sets `release_evidence: false`; this does not replace prote
 backup, database backup, concurrent drain, volume failure, image/state rollback, or approved RTO/RPO
 evidence.
 
-A release evidence document must include representative reference and candidate workloads,
+A schema 3 release evidence document must include representative reference and candidate workloads,
 request count, duration, raw latency samples, error count, start/end RSS, and fault observations.
 Fault scenarios include process restart, database interruption, network interruption, cache
 corruption, and durable-state primary corruption. Each records recovery time, readiness, and data
@@ -78,7 +78,7 @@ The policy lists every required fault scenario by bounded non-secret ID. Fault e
 unique and bounded; duplicates and malformed IDs are invalid. Healthy but missing required IDs HOLD,
 while any observed recovery/readiness/integrity/timeout regression FAILS before completeness.
 
-Schema 2 evidence is paired: it contains equal-cardinality raw reference and candidate latency
+Schema 3 retains schema 2's paired measurements: it contains equal-cardinality raw reference and candidate latency
 samples, independent errors, and equal per-workload request counts. The gate computes both p95/p99
 sets and fails when candidate regression exceeds the approved integer-basis-point limits, even when
 absolute candidate latency remains below its ceiling. This comparison does not waive controlled
@@ -187,12 +187,15 @@ uninterrupted evidence run from zero.
 
 The final report must identify the immutable source revision, toolchain, candidate image digest,
 fixture manifest revision, policy revision, and SBOM digest without embedding secrets or endpoint
-addresses.
+addresses. Schema 3 additionally requires hosted-build-attestation, controlled-measurement-
+environment and distributed-run-manifest SHA-256 identities plus 2 through 256 independent nodes.
 
-Schema 2 requires these values as validated provenance: source and fixture revisions use bounded
+Schema 3 requires these values as validated provenance: source and fixture revisions use bounded
 lowercase hex, candidate image and SBOM use exact `sha256:` digests, and toolchain/policy use bounded
 non-URL identifiers. The gate report emits only a validation boolean, not the values. Signature and
-attestation verification remain mandatory separate evidence.
+attestation verification, cross-manifest source/image binding, and proof that the declared nodes and
+resource controls are independent remain mandatory separate evidence. Schema 2 is rejected rather
+than upgraded with inferred values.
 
 Scheduled and manually dispatched CI runs execute the independent `fuzz/` workspace with a pinned
 nightly and pinned `cargo-fuzz`. Geometry text/binary parsers and the GeoTIFF metadata decoder each

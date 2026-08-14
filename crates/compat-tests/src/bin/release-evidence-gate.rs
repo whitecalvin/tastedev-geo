@@ -29,7 +29,7 @@ struct ReleaseEvidenceInput {
 fn main() -> Result<()> {
     let arguments = Arguments::parse();
     let input: ReleaseEvidenceInput = serde_json::from_slice(&fs::read(arguments.input)?)?;
-    if input.schema_version != 2 {
+    if input.schema_version != 3 {
         anyhow::bail!("unsupported release evidence input schema");
     }
     let report = evaluate_release_evidence(&input.policy, &input.evidence)?;

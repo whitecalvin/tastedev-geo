@@ -22,3 +22,7 @@ Anonymous local smoke output cannot be passed directly to the release gate. A fi
 assembler must supply identities from verified immutable artifacts. Syntactic validation does not
 prove that a digest was signed, that an attestation is trustworthy, or that the measured process
 actually ran that image; those require hosted provenance and deployment evidence.
+
+ADR 0370 advances final acceptance to schema 3 and makes hosted-attestation, controlled-environment,
+distributed-run identities and at least two independent nodes mandatory. This ADR remains the
+historical basis for the original source/artifact/fixture/policy/toolchain/SBOM fields.

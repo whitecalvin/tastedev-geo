@@ -252,6 +252,10 @@ pub struct EvidenceProvenance {
     pub fixture_manifest_revision: String,
     pub policy_revision: String,
     pub sbom_digest: String,
+    pub hosted_build_attestation_digest: String,
+    pub measurement_environment_digest: String,
+    pub distributed_run_manifest_digest: String,
+    pub independent_node_count: u16,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -527,7 +531,7 @@ pub fn evaluate_release_evidence(
         &observed_faults,
     );
     Ok(ReleaseEvidenceReport {
-        schema_version: 2,
+        schema_version: 3,
         decision,
         reason: reason.to_owned(),
         provenance_validated: true,
@@ -1132,6 +1136,10 @@ fn validate_evidence_provenance(provenance: &EvidenceProvenance) -> Result<()> {
         || !is_lower_hex(&provenance.fixture_manifest_revision, 64)
         || !valid_evidence_id(&provenance.policy_revision)
         || !is_sha256(&provenance.sbom_digest)
+        || !is_sha256(&provenance.hosted_build_attestation_digest)
+        || !is_sha256(&provenance.measurement_environment_digest)
+        || !is_sha256(&provenance.distributed_run_manifest_digest)
+        || !(2..=256).contains(&provenance.independent_node_count)
     {
         bail!("invalid release evidence provenance");
     }
@@ -2634,6 +2642,10 @@ mod tests {
                 fixture_manifest_revision: "c".repeat(64),
                 policy_revision: "release-policy-v1".to_owned(),
                 sbom_digest: format!("sha256:{}", "d".repeat(64)),
+                hosted_build_attestation_digest: format!("sha256:{}", "e".repeat(64)),
+                measurement_environment_digest: format!("sha256:{}", "f".repeat(64)),
+                distributed_run_manifest_digest: format!("sha256:{}", "1".repeat(64)),
+                independent_node_count: 2,
             },
             duration_seconds: 60,
             candidate_process_starts: 1,
@@ -2711,7 +2723,7 @@ mod tests {
     #[test]
     fn release_evidence_gate_passes_and_computes_percentiles() {
         let report = evaluate_release_evidence(&release_policy(), &release_evidence()).unwrap();
-        assert_eq!(report.schema_version, 2);
+        assert_eq!(report.schema_version, 3);
         assert!(report.provenance_validated);
         assert_eq!(report.decision, ReleaseGateDecision::Pass);
         assert_eq!(report.p95_latency_microseconds, 130);
@@ -3084,6 +3096,12 @@ mod tests {
         assert!(evaluate_release_evidence(&release_policy(), &evidence).is_err());
         evidence = release_evidence();
         evidence.provenance.candidate_image_digest = "sha256:not-a-digest".to_owned();
+        assert!(evaluate_release_evidence(&release_policy(), &evidence).is_err());
+        evidence = release_evidence();
+        evidence.provenance.hosted_build_attestation_digest = "sha256:not-a-digest".to_owned();
+        assert!(evaluate_release_evidence(&release_policy(), &evidence).is_err());
+        evidence = release_evidence();
+        evidence.provenance.independent_node_count = 1;
         assert!(evaluate_release_evidence(&release_policy(), &evidence).is_err());
         evidence = release_evidence();
         evidence.faults.push(evidence.faults[0].clone());
