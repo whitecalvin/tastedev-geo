@@ -33,7 +33,12 @@ not uninterrupted-process endurance. The local sequential profile also does not 
 concurrency, host isolation, reference process RSS/CPU, database metrics, approved SLOs, or required
 fault coverage.
 
-The current fresh run targets 86,400 seconds with one candidate process and atomic 60-second
-checkpoints. Its first checkpoint recorded 96 paired requests across the four fixed workloads with
-zero reference and candidate errors. This is execution-in-progress evidence only; the ADR remains
-incomplete until the uninterrupted final summary and separate approved release-policy assembly pass.
+The first long run accumulated one reference WMS error after 8,162 seconds and its zero-state retry
+observed the same single-workload error in the first minute. Both checkpoints and logs were retained
+as failed evidence and their owned runner/candidate processes were stopped. A standalone identical
+WMS probe then passed 100/100, and a four-workload 600-second qualification passed 1,180 request
+pairs with zero errors. The current final run started from zero after that qualification; its first
+atomic checkpoint records 60 seconds, 117 pairs, one candidate process start, preserved readiness,
+and zero errors on both sides. No other reference-live runner may overlap this observation. This is
+execution-in-progress evidence only; the ADR remains incomplete until the uninterrupted final
+summary and separate approved release-policy assembly pass.
