@@ -25,3 +25,9 @@ Ending a monitoring command no longer ends the endurance worker. A detached proc
 survive host reboot, user-session termination, or external process cleanup and is not distributed
 or hosted evidence. Operators monitor only bounded checkpoint fields; they do not retain URLs,
 response bodies, exception text, environment values, paths, or credentials.
+
+The managed development sandbox performs external descendant cleanup: a detached 86,400-second
+worker was removed after 300 seconds and 504 zero-error pairs despite surviving its launcher. That
+checkpoint is incomplete evidence. In this environment the run must remain attached to a yielded
+tool execution cell; the detached launcher remains the operator path for a normal host or service
+account where process lifetime is explicitly managed.
