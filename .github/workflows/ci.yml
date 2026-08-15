@@ -170,7 +170,7 @@ jobs:
       - name: Write bounded network-isolated build evidence
         if: always()
         env:
-          BUILD_EXIT_CODE: ${{ steps.isolated_build.outputs.exit_code }}
+          BUILD_SUCCEEDED: ${{ steps.isolated_build.outcome == 'success' }}
           RUNTIME_IMAGE_ID: ${{ steps.runtime_rehearsal.outputs.image_id }}
           RUNTIME_ARCHIVE_SHA256: ${{ steps.runtime_rehearsal.outputs.archive_sha256 }}
           RUNTIME_CA_BUNDLE_SHA256: ${{ steps.runtime_rehearsal.outputs.ca_bundle_sha256 }}
@@ -181,7 +181,7 @@ jobs:
           RUNTIME_SIGTERM_EXIT_CODE: ${{ steps.runtime_rehearsal.outputs.sigterm_exit_code }}
         run: |
           trap 'echo "HOSTED_EVIDENCE_DIAGNOSTIC_LINE=$LINENO"' ERR
-          test "$BUILD_EXIT_CODE" = 0
+          test "$BUILD_SUCCEEDED" = true
           test "$RUNTIME_NON_ROOT" = true
           test "$RUNTIME_NETWORK_DISABLED" = true
           test "$RUNTIME_READ_ONLY" = true
