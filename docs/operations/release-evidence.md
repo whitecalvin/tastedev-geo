@@ -272,6 +272,8 @@ aliasing is rejected even when the byte digests are equal.
 The verifier recursively inventories at most 4,096 entries and 32 path components beneath the
 canonical root. Symlinks, special entries, invalid names, portable aliases, and any regular file not
 present in the logical binding list invalidate the archive. Package only the declared evidence set.
+The inventory performs a second streaming SHA-256 pass and compares the exact path-to-digest map,
+detecting artifacts changed after their initial validation and before report creation.
 
 The bundle embeds the schema 3 release policy/evidence and the acceptance binding, so the
 evaluator recomputes performance/endurance/fault status instead of trusting a detached report.

@@ -336,6 +336,7 @@ fn verify_artifacts(
     }
     let mut observed = BTreeSet::new();
     let mut observed_paths = BTreeSet::new();
+    let mut expected_paths = BTreeMap::new();
     let mut verification_results = BTreeMap::new();
     for binding in bindings {
         if !valid_artifact_id(&binding.id) || !observed.insert(binding.id.as_str()) {
@@ -344,9 +345,11 @@ fn verify_artifacts(
         let Some(expected_digest) = expected.get(&binding.id) else {
             bail!("unexpected final acceptance artifact binding");
         };
-        if !observed_paths.insert(portable_relative_identity(&binding.relative_path)?) {
+        let portable_path = portable_relative_identity(&binding.relative_path)?;
+        if !observed_paths.insert(portable_path.clone()) {
             bail!("duplicate final acceptance artifact path");
         }
+        expected_paths.insert(portable_path, expected_digest.clone());
         let path = confined_regular_file(&canonical_root, &binding.relative_path)?;
         let capture_limit = if binding.id == "release-evidence" {
             Some(MAXIMUM_RELEASE_EVIDENCE_BYTES)
@@ -369,15 +372,15 @@ fn verify_artifacts(
     if observed.len() != expected.len() {
         bail!("final acceptance artifact set is incomplete");
     }
-    if inventory_artifact_files(&canonical_root)? != observed_paths {
-        bail!("final acceptance artifact root contains an unexpected file set");
+    if inventory_artifact_digests(&canonical_root)? != expected_paths {
+        bail!("final acceptance artifact root differs after verification");
     }
     Ok(verification_results)
 }
 
-fn inventory_artifact_files(root: &Path) -> Result<BTreeSet<String>> {
+fn inventory_artifact_digests(root: &Path) -> Result<BTreeMap<String, String>> {
     let mut pending = vec![(root.to_path_buf(), Vec::<String>::new())];
-    let mut files = BTreeSet::new();
+    let mut files = BTreeMap::new();
     let mut entry_count = 0_usize;
     while let Some((directory, components)) = pending.pop() {
         let entries = fs::read_dir(&directory)
@@ -412,7 +415,10 @@ fn inventory_artifact_files(root: &Path) -> Result<BTreeSet<String>> {
             if metadata.is_dir() {
                 pending.push((entry.path(), child_components));
             } else if metadata.is_file() {
-                if !files.insert(child_components.join("/")) {
+                let identity = child_components.join("/");
+                let (digest, captured) = digest_file(&entry.path(), None)?;
+                debug_assert!(captured.is_none());
+                if files.insert(identity, digest).is_some() {
                     bail!("final acceptance artifact tree contains a portable path alias");
                 }
             } else {
@@ -712,6 +718,10 @@ mod tests {
             relative_path: PathBuf::from("evidence.json"),
         };
         verify_artifacts(&root, &expected, &[binding]).unwrap();
+        assert_eq!(
+            inventory_artifact_digests(&root).unwrap()["evidence.json"],
+            expected["component:security:evidence"]
+        );
         fs::write(root.join("unexpected.bin"), b"extra").unwrap();
         let exact_binding = ArtifactBinding {
             id: "component:security:evidence".to_owned(),

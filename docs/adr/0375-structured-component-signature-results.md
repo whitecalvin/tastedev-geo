@@ -58,6 +58,9 @@ Inventory the canonical artifact root recursively with a 4,096-entry and 32-comp
 Reject symlinks, special entries, invalid or non-portable names, and case-folded aliases anywhere in
 the tree. The observed regular-file portable identity set must exactly equal the declared binding
 path set. Unreferenced files cannot ride inside an otherwise valid final evidence archive.
+The final inventory streams SHA-256 for every observed file again and compares the complete portable
+path-to-digest map with the declarations. A file changed after its first semantic or digest check is
+rejected before the report is created.
 
 ## Consequences
 
