@@ -59,6 +59,7 @@ jobs:
             if ($document.bomFormat -ne 'CycloneDX' -or -not $document.specVersion -or -not $document.metadata.component -or -not $document.dependencies) { throw 'CycloneDX output invalid' }
           }
       - name: Preserve CycloneDX SBOMs
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: cyclonedx-sboms
@@ -66,7 +67,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Attest generated SBOM artifacts
-        if: github.event_name == 'push'
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: '**/*.cdx.json'
@@ -223,6 +224,7 @@ jobs:
         shell: pwsh
         run: ./tools/test-hosted-runtime-artifact.ps1 -ArchivePath target/oci-context/geoserver-rs-runtime.tar -EvidenceDirectory target/network-isolated-evidence -ExpectedSourceCommit $env:GITHUB_SHA
       - name: Preserve network-isolated server binary
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: network-isolated-server
@@ -230,11 +232,12 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Attest network-isolated server binary
-        if: github.event_name == 'push'
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: target/network-isolated-target/release/server
       - name: Preserve rehearsed runtime image
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: rehearsed-runtime-image
@@ -242,12 +245,12 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Attest rehearsed runtime image archive
-        if: github.event_name == 'push'
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: target/oci-context/geoserver-rs-runtime.tar
       - name: Preserve network-isolated build evidence
-        if: always()
+        if: github.event_name == 'workflow_dispatch' && always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: network-isolated-build-evidence
