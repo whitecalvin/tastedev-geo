@@ -265,6 +265,9 @@ Artifact path components and the output filename use a portable ASCII alphanumer
 with a 255-byte segment ceiling and reject Windows device basenames. The verifier canonicalizes the
 artifact root before walking components, so alternate data streams, device names, ambiguous Unicode,
 and a symlinked parent alias cannot change the confined evidence root.
+Portable relative path identities are case-insensitively unique across all logical IDs. Store shared
+verifier/policy/trust-root bytes in distinct files when multiple logical bindings require them; path
+aliasing is rejected even when the byte digests are equal.
 
 The bundle embeds the schema 3 release policy/evidence and the acceptance binding, so the
 evaluator recomputes performance/endurance/fault status instead of trusting a detached report.

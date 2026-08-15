@@ -334,6 +334,7 @@ fn verify_artifacts(
         bail!("final acceptance artifact root is invalid");
     }
     let mut observed = BTreeSet::new();
+    let mut observed_paths = BTreeSet::new();
     let mut verification_results = BTreeMap::new();
     for binding in bindings {
         if !valid_artifact_id(&binding.id) || !observed.insert(binding.id.as_str()) {
@@ -342,6 +343,9 @@ fn verify_artifacts(
         let Some(expected_digest) = expected.get(&binding.id) else {
             bail!("unexpected final acceptance artifact binding");
         };
+        if !observed_paths.insert(portable_relative_identity(&binding.relative_path)?) {
+            bail!("duplicate final acceptance artifact path");
+        }
         let path = confined_regular_file(&canonical_root, &binding.relative_path)?;
         let capture_limit = if binding.id == "release-evidence" {
             Some(MAXIMUM_RELEASE_EVIDENCE_BYTES)
@@ -492,6 +496,31 @@ fn confined_regular_file(root: &Path, relative: &Path) -> Result<PathBuf> {
     Ok(current)
 }
 
+fn portable_relative_identity(relative: &Path) -> Result<String> {
+    let components = relative.components().collect::<Vec<_>>();
+    if components.is_empty() || components.len() > 32 {
+        bail!("final acceptance artifact path is invalid");
+    }
+    let mut identity = String::new();
+    for component in components {
+        let Component::Normal(segment) = component else {
+            bail!("final acceptance artifact path is invalid");
+        };
+        if !valid_path_segment(segment) {
+            bail!("final acceptance artifact path is invalid");
+        }
+        if !identity.is_empty() {
+            identity.push('/');
+        }
+        identity.push_str(
+            segment
+                .to_str()
+                .ok_or_else(|| anyhow!("final acceptance artifact path is invalid"))?,
+        );
+    }
+    Ok(identity.to_ascii_lowercase())
+}
+
 fn valid_path_segment(segment: &std::ffi::OsStr) -> bool {
     let Some(value) = segment.to_str() else {
         return false;
@@ -618,6 +647,10 @@ mod tests {
             b"abc"
         );
         assert!(read_bounded_regular_file(&root.join("evidence.json"), 2).is_err());
+        assert_eq!(
+            portable_relative_identity(Path::new("Evidence.JSON")).unwrap(),
+            portable_relative_identity(Path::new("evidence.json")).unwrap()
+        );
         let expected = BTreeMap::from([(
             "component:security:evidence".to_owned(),
             "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad".to_owned(),
@@ -627,6 +660,27 @@ mod tests {
             relative_path: PathBuf::from("evidence.json"),
         };
         verify_artifacts(&root, &expected, &[binding]).unwrap();
+        let duplicate_expected = BTreeMap::from([
+            (
+                "component:security:evidence".to_owned(),
+                expected["component:security:evidence"].clone(),
+            ),
+            (
+                "component:security:signature".to_owned(),
+                expected["component:security:evidence"].clone(),
+            ),
+        ]);
+        let duplicate_bindings = [
+            ArtifactBinding {
+                id: "component:security:evidence".to_owned(),
+                relative_path: PathBuf::from("evidence.json"),
+            },
+            ArtifactBinding {
+                id: "component:security:signature".to_owned(),
+                relative_path: PathBuf::from("evidence.json"),
+            },
+        ];
+        assert!(verify_artifacts(&root, &duplicate_expected, &duplicate_bindings).is_err());
 
         let traversal = ArtifactBinding {
             id: "component:security:evidence".to_owned(),

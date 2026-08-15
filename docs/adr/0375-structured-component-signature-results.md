@@ -50,6 +50,9 @@ output filename must be UTF-8, 1–255 bytes, and contain only ASCII alphanumeri
 or dot characters. Reject Windows device basenames (`CON`, `PRN`, `AUX`, `NUL`, `COM1`–`COM9`, and
 `LPT1`–`LPT9`) case-insensitively. This excludes alternate data streams, device paths, separator
 ambiguity, trailing-space normalization, and non-portable artifact names across verification hosts.
+Normalize every validated relative path to lowercase ASCII components joined by `/` and require that
+portable identity to be unique across the complete logical binding set. Evidence packages cannot
+rely on case-sensitive aliases that collapse to one file on Windows.
 
 ## Consequences
 
