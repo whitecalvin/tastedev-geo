@@ -318,6 +318,7 @@ pub struct ComponentGateEvidence {
 #[serde(deny_unknown_fields)]
 pub struct FinalAcceptanceBundle {
     pub binding: AcceptanceEvidenceBinding,
+    pub acceptance_binding_digest: String,
     pub release_policy_digest: String,
     pub release_policy: ReleaseEvidencePolicy,
     pub release_evidence_digest: String,
@@ -1295,6 +1296,9 @@ pub const REQUIRED_FINAL_COMPONENT_GATES: [&str; 9] = [
 /// observed component or release-evidence failure returns `Fail`.
 pub fn evaluate_final_acceptance(bundle: &FinalAcceptanceBundle) -> Result<FinalAcceptanceReport> {
     let binding_report = validate_acceptance_evidence_binding(&bundle.binding)?;
+    if !is_sha256(&bundle.acceptance_binding_digest) {
+        bail!("invalid final acceptance binding identity");
+    }
     if !is_sha256(&bundle.release_policy_digest) {
         bail!("invalid final acceptance release policy identity");
     }
@@ -3026,6 +3030,7 @@ mod tests {
         let candidate_image_digest = release_evidence.provenance.candidate_image_digest.clone();
         FinalAcceptanceBundle {
             binding: acceptance_binding(),
+            acceptance_binding_digest: format!("sha256:{}", "9".repeat(64)),
             release_policy_digest: format!("sha256:{}", "a".repeat(64)),
             release_policy: release_policy(),
             release_evidence_digest: format!("sha256:{}", "b".repeat(64)),
@@ -3109,6 +3114,10 @@ mod tests {
 
         bundle = final_acceptance_bundle();
         bundle.release_evidence.provenance.policy_revision = "other-policy".to_owned();
+        assert!(evaluate_final_acceptance(&bundle).is_err());
+
+        bundle = final_acceptance_bundle();
+        bundle.acceptance_binding_digest = "sha256:invalid".to_owned();
         assert!(evaluate_final_acceptance(&bundle).is_err());
 
         bundle = final_acceptance_bundle();

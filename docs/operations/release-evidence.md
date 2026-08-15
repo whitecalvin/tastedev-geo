@@ -251,6 +251,11 @@ explicit bundle digest and exact deny-unknown-fields structural equality to the 
 the gate. It is hashed and captured from one open handle with a 128 MiB ceiling. This prevents a
 caller from reusing valid provenance manifests while replacing the measured samples in the bundle.
 
+The complete `AcceptanceEvidenceBinding` is required as `acceptance-binding`; its digest is a
+separate final-bundle field, and its parsed structure must exactly match the embedded binding. Each
+component signature result repeats this digest plus the release-policy and release-evidence digests,
+so all component decisions are tied to one common source/image/node, policy, and measurement bundle.
+
 The bundle embeds the schema 3 release policy/evidence and the acceptance binding, so the
 evaluator recomputes performance/endurance/fault status instead of trusting a detached report.
 Exit 0/2/3 means pass/fail/hold. Missing or held components and incomplete release evidence HOLD;

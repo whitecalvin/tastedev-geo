@@ -8,8 +8,8 @@ use std::path::{Component, Path, PathBuf};
 use anyhow::{Result, anyhow, bail};
 use clap::Parser;
 use compat_tests::{
-    ComponentGateEvidence, FinalAcceptanceBundle, ReleaseEvidence, ReleaseEvidencePolicy,
-    ReleaseGateDecision, evaluate_final_acceptance,
+    AcceptanceEvidenceBinding, ComponentGateEvidence, FinalAcceptanceBundle, ReleaseEvidence,
+    ReleaseEvidencePolicy, ReleaseGateDecision, evaluate_final_acceptance,
 };
 use serde::{Deserialize, Deserializer, Serialize, de::Error as _};
 use sha2::{Digest, Sha256};
@@ -57,6 +57,9 @@ struct ComponentSignatureVerificationResult {
     candidate_image_digest: String,
     evidence_digest: String,
     signature_digest: String,
+    acceptance_binding_digest: String,
+    release_policy_digest: String,
+    release_evidence_digest: String,
     verifier_id: String,
     verifier_binary_digest: String,
     verification_policy_digest: String,
@@ -97,9 +100,16 @@ fn main() -> Result<()> {
         &expected_artifact_digests(&input.bundle)?,
         &input.artifacts,
     )?;
+    verify_acceptance_binding(&input.bundle.binding, &verification_results)?;
     verify_release_policy(&input.bundle.release_policy, &verification_results)?;
     verify_release_evidence(&input.bundle.release_evidence, &verification_results)?;
-    verify_component_signature_results(&input.bundle.component_gates, &verification_results)?;
+    verify_component_signature_results(
+        &input.bundle.component_gates,
+        &input.bundle.acceptance_binding_digest,
+        &input.bundle.release_policy_digest,
+        &input.bundle.release_evidence_digest,
+        &verification_results,
+    )?;
     let decision = report.decision;
     let gate_report = FinalAcceptanceGateReport {
         schema_version: FINAL_ACCEPTANCE_SCHEMA_VERSION,
@@ -149,6 +159,11 @@ fn validate_output_path(root: &Path, input: &Path, output: &Path) -> Result<()> 
 fn expected_artifact_digests(bundle: &FinalAcceptanceBundle) -> Result<BTreeMap<String, String>> {
     let provenance = &bundle.binding.provenance;
     let mut expected = BTreeMap::new();
+    insert_expected(
+        &mut expected,
+        "acceptance-binding",
+        &bundle.acceptance_binding_digest,
+    )?;
     insert_expected(
         &mut expected,
         "release-policy",
@@ -278,7 +293,9 @@ fn verify_artifacts(
         let path = confined_regular_file(root, &binding.relative_path)?;
         let capture_limit = if binding.id == "release-evidence" {
             Some(MAXIMUM_RELEASE_EVIDENCE_BYTES)
-        } else if binding.id == "release-policy" || binding.id.ends_with(":signature-verification")
+        } else if binding.id == "acceptance-binding"
+            || binding.id == "release-policy"
+            || binding.id.ends_with(":signature-verification")
         {
             Some(MAXIMUM_STRUCTURED_ARTIFACT_BYTES)
         } else {
@@ -300,6 +317,9 @@ fn verify_artifacts(
 
 fn verify_component_signature_results(
     components: &[ComponentGateEvidence],
+    acceptance_binding_digest: &str,
+    release_policy_digest: &str,
+    release_evidence_digest: &str,
     artifacts: &BTreeMap<String, Vec<u8>>,
 ) -> Result<()> {
     if artifacts
@@ -325,6 +345,9 @@ fn verify_component_signature_results(
             || result.candidate_image_digest != component.candidate_image_digest
             || result.evidence_digest != component.evidence_digest
             || result.signature_digest != component.signature_digest
+            || result.acceptance_binding_digest != acceptance_binding_digest
+            || result.release_policy_digest != release_policy_digest
+            || result.release_evidence_digest != release_evidence_digest
             || result.verifier_id != component.verifier_id
             || result.verifier_binary_digest != component.verifier_binary_digest
             || result.verification_policy_digest != component.verification_policy_digest
@@ -332,6 +355,21 @@ fn verify_component_signature_results(
         {
             bail!("final acceptance signature verification differs from the component");
         }
+    }
+    Ok(())
+}
+
+fn verify_acceptance_binding(
+    expected: &AcceptanceEvidenceBinding,
+    artifacts: &BTreeMap<String, Vec<u8>>,
+) -> Result<()> {
+    let bytes = artifacts
+        .get("acceptance-binding")
+        .ok_or_else(|| anyhow!("final acceptance binding artifact is missing"))?;
+    let actual: AcceptanceEvidenceBinding = serde_json::from_slice(bytes)
+        .map_err(|_| anyhow!("final acceptance binding artifact is invalid"))?;
+    if actual != *expected {
+        bail!("final acceptance binding artifact differs from the bundle");
     }
     Ok(())
 }
@@ -525,6 +563,9 @@ mod tests {
             verification_policy_digest: format!("sha256:{}", "7".repeat(64)),
             trust_root_digest: format!("sha256:{}", "8".repeat(64)),
         };
+        let acceptance_binding_digest = format!("sha256:{}", "a".repeat(64));
+        let release_policy_digest = format!("sha256:{}", "b".repeat(64));
+        let release_evidence_digest = format!("sha256:{}", "c".repeat(64));
         let id = "component:security:signature-verification".to_owned();
         let manifest = serde_json::json!({
             "schema_version": 1,
@@ -535,27 +576,37 @@ mod tests {
             "candidate_image_digest": component.candidate_image_digest,
             "evidence_digest": component.evidence_digest,
             "signature_digest": component.signature_digest,
+            "acceptance_binding_digest": acceptance_binding_digest,
+            "release_policy_digest": release_policy_digest,
+            "release_evidence_digest": release_evidence_digest,
             "verifier_id": component.verifier_id,
             "verifier_binary_digest": component.verifier_binary_digest,
             "verification_policy_digest": component.verification_policy_digest,
             "trust_root_digest": component.trust_root_digest,
         });
-        let artifacts = BTreeMap::from([
-            (id.clone(), serde_json::to_vec(&manifest).unwrap()),
-            ("release-policy".to_owned(), b"{}".to_vec()),
-        ]);
-        verify_component_signature_results(std::slice::from_ref(&component), &artifacts).unwrap();
+        let artifacts = BTreeMap::from([(id.clone(), serde_json::to_vec(&manifest).unwrap())]);
+        verify_component_signature_results(
+            std::slice::from_ref(&component),
+            &acceptance_binding_digest,
+            &release_policy_digest,
+            &release_evidence_digest,
+            &artifacts,
+        )
+        .unwrap();
 
         let mut changed = manifest;
         changed["signature_digest"] =
             serde_json::Value::String(format!("sha256:{}", "9".repeat(64)));
-        let artifacts = BTreeMap::from([
-            (id, serde_json::to_vec(&changed).unwrap()),
-            ("release-policy".to_owned(), b"{}".to_vec()),
-        ]);
+        let artifacts = BTreeMap::from([(id, serde_json::to_vec(&changed).unwrap())]);
         assert!(
-            verify_component_signature_results(std::slice::from_ref(&component), &artifacts)
-                .is_err()
+            verify_component_signature_results(
+                std::slice::from_ref(&component),
+                &acceptance_binding_digest,
+                &release_policy_digest,
+                &release_evidence_digest,
+                &artifacts,
+            )
+            .is_err()
         );
     }
 }

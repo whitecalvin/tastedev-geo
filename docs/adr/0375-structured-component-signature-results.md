@@ -32,6 +32,13 @@ equality with the measurements passed to the evaluator. The larger ceiling accom
 uninterrupted-run sample arrays without permitting the general 512 MiB artifact ceiling to become an
 in-memory JSON allocation. A provenance match alone cannot authorize substituted measurement data.
 
+Bind the complete hosted-build, controlled-measurement, distributed-run, and independent-node
+identity structure as an `acceptance-binding` artifact whose digest lives outside that structure in
+the final bundle. Parse it with the 1 MiB structured-artifact ceiling and require exact equality.
+Every component signature result must repeat the acceptance-binding, release-policy, and
+release-evidence digests. This connects each independently verified component decision to the same
+common manifests, approved thresholds, and raw measurements without a self-referential digest.
+
 ## Consequences
 
 A caller cannot obtain final PASS by hashing unrelated verification-result bytes or by attaching a
