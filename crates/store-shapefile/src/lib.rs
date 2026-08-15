@@ -846,6 +846,7 @@ fn cancelled(context: &QueryContext) -> Result<(), StoreError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use base64::Engine as _;
     use crs::CrsId;
     use datastore_api::{Arithmetic, Comparison, Literal, SpatialRelation};
     use futures_util::TryStreamExt;
@@ -853,9 +854,33 @@ mod tests {
     use store_geopackage::GeoPackageStore;
     use store_postgis::{Relation, plan_query};
 
-    fn fixture() -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../../geoserver/geoserver/data/release/data/shapefiles/states.shp")
+    fn fixture() -> (tempfile::TempDir, PathBuf) {
+        let directory = tempfile::tempdir().unwrap();
+        for (extension, encoded) in [
+            (
+                "shp",
+                include_str!("../../../tests/fixtures/shapefile/states.shp.b64"),
+            ),
+            (
+                "shx",
+                include_str!("../../../tests/fixtures/shapefile/states.shx.b64"),
+            ),
+            (
+                "dbf",
+                include_str!("../../../tests/fixtures/shapefile/states.dbf.b64"),
+            ),
+            (
+                "prj",
+                include_str!("../../../tests/fixtures/shapefile/states.prj.b64"),
+            ),
+        ] {
+            let bytes = base64::engine::general_purpose::STANDARD
+                .decode(encoded.trim())
+                .unwrap();
+            std::fs::write(directory.path().join(format!("states.{extension}")), bytes).unwrap();
+        }
+        let path = directory.path().join("states.shp");
+        (directory, path)
     }
 
     #[test]
@@ -919,7 +944,12 @@ mod tests {
             .write_shape_and_record(&shapefile::Point::new(1.0, 2.0), &record)
             .unwrap();
         drop(writer);
-        std::fs::copy(fixture().with_extension("prj"), path.with_extension("prj")).unwrap();
+        let (_fixture_directory, fixture_path) = fixture();
+        std::fs::copy(
+            fixture_path.with_extension("prj"),
+            path.with_extension("prj"),
+        )
+        .unwrap();
         let store = ShapefileStore::open_within(directory.path(), &path).unwrap();
         let context = QueryContext::new("schema-hints", 10);
         let hints = store.schema_type_hints(&context, "typed").await.unwrap();
@@ -973,8 +1003,9 @@ mod tests {
                 .unwrap();
         }
         drop(writer);
+        let (_fixture_directory, fixture_path) = fixture();
         std::fs::copy(
-            fixture().with_extension("prj"),
+            fixture_path.with_extension("prj"),
             shape_path.with_extension("prj"),
         )
         .unwrap();
@@ -1061,8 +1092,9 @@ mod tests {
             .write_shape_and_record(&shapefile::Point::new(1.0, 1.0), &record)
             .unwrap();
         drop(writer);
+        let (_fixture_directory, fixture_path) = fixture();
         std::fs::copy(
-            fixture().with_extension("prj"),
+            fixture_path.with_extension("prj"),
             shape_path.with_extension("prj"),
         )
         .unwrap();
@@ -1124,7 +1156,8 @@ mod tests {
 
     #[tokio::test]
     async fn predicate_scan_budget_finds_later_record_or_fails_closed() {
-        let path = fixture().canonicalize().unwrap();
+        let (_fixture_directory, fixture_path) = fixture();
+        let path = fixture_path.canonicalize().unwrap();
         let store = ShapefileStore::open_within(path.parent().unwrap(), &path).unwrap();
         let type_name = store.schema.name.clone();
         let query = Query {
@@ -1164,7 +1197,8 @@ mod tests {
     #[tokio::test]
     #[allow(clippy::too_many_lines)]
     async fn reads_real_geoserver_fixture_with_projection_and_paging() {
-        let path = fixture().canonicalize().unwrap();
+        let (_fixture_directory, fixture_path) = fixture();
+        let path = fixture_path.canonicalize().unwrap();
         let root = path.parent().unwrap();
         let store = ShapefileStore::open_within(root, &path).unwrap();
         let context = QueryContext::new("shape", 2);
@@ -1313,7 +1347,8 @@ mod tests {
 
     #[test]
     fn rejects_path_escape_missing_sidecars_and_unknown_prj() {
-        let path = fixture().canonicalize().unwrap();
+        let (_fixture_directory, fixture_path) = fixture();
+        let path = fixture_path.canonicalize().unwrap();
         let unrelated = tempfile::tempdir().unwrap();
         assert!(matches!(
             ShapefileStore::open_within(unrelated.path(), &path),

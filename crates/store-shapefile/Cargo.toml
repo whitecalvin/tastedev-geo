@@ -19,6 +19,7 @@ tokio-stream.workspace = true
 tokio-util.workspace = true
 
 [dev-dependencies]
+base64.workspace = true
 rusqlite.workspace = true
 store-geopackage = { path = "../store-geopackage", version = "0.1.0" }
 store-postgis = { path = "../store-postgis", version = "0.1.0" }
