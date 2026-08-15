@@ -246,6 +246,11 @@ deny-unknown-fields JSON must be structurally identical to the `ReleaseEvidenceP
 the gate. Hashing and parsing again use the same open handle and 1 MiB structured-artifact ceiling.
 The bounded policy revision label therefore cannot be reused with silently relaxed thresholds.
 
+The raw performance/endurance/fault input is likewise required as `release-evidence`, with an
+explicit bundle digest and exact deny-unknown-fields structural equality to the data evaluated by
+the gate. It is hashed and captured from one open handle with a 128 MiB ceiling. This prevents a
+caller from reusing valid provenance manifests while replacing the measured samples in the bundle.
+
 The bundle embeds the schema 3 release policy/evidence and the acceptance binding, so the
 evaluator recomputes performance/endurance/fault status instead of trusting a detached report.
 Exit 0/2/3 means pass/fail/hold. Missing or held components and incomplete release evidence HOLD;

@@ -26,6 +26,12 @@ structural equality with the policy used to evaluate the measurements. A caller 
 approved policy revision label while weakening SLO thresholds or required fault scenarios inside the
 final bundle.
 
+Bind the raw `ReleaseEvidence` document the same way through a `release-evidence` artifact digest.
+The CLI hashes and captures at most 128 MiB from the same open handle and requires exact structural
+equality with the measurements passed to the evaluator. The larger ceiling accommodates bounded
+uninterrupted-run sample arrays without permitting the general 512 MiB artifact ceiling to become an
+in-memory JSON allocation. A provenance match alone cannot authorize substituted measurement data.
+
 ## Consequences
 
 A caller cannot obtain final PASS by hashing unrelated verification-result bytes or by attaching a

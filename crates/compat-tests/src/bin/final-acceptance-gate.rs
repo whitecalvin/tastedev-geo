@@ -8,8 +8,8 @@ use std::path::{Component, Path, PathBuf};
 use anyhow::{Result, anyhow, bail};
 use clap::Parser;
 use compat_tests::{
-    ComponentGateEvidence, FinalAcceptanceBundle, ReleaseEvidencePolicy, ReleaseGateDecision,
-    evaluate_final_acceptance,
+    ComponentGateEvidence, FinalAcceptanceBundle, ReleaseEvidence, ReleaseEvidencePolicy,
+    ReleaseGateDecision, evaluate_final_acceptance,
 };
 use serde::{Deserialize, Deserializer, Serialize, de::Error as _};
 use sha2::{Digest, Sha256};
@@ -18,6 +18,7 @@ const FINAL_ACCEPTANCE_SCHEMA_VERSION: u8 = 3;
 const MAXIMUM_ARTIFACT_BYTES: u64 = 512 * 1024 * 1024;
 const MAXIMUM_ARTIFACT_BINDINGS: usize = 512;
 const MAXIMUM_STRUCTURED_ARTIFACT_BYTES: u64 = 1024 * 1024;
+const MAXIMUM_RELEASE_EVIDENCE_BYTES: u64 = 128 * 1024 * 1024;
 
 #[derive(Debug, Parser)]
 struct Arguments {
@@ -97,6 +98,7 @@ fn main() -> Result<()> {
         &input.artifacts,
     )?;
     verify_release_policy(&input.bundle.release_policy, &verification_results)?;
+    verify_release_evidence(&input.bundle.release_evidence, &verification_results)?;
     verify_component_signature_results(&input.bundle.component_gates, &verification_results)?;
     let decision = report.decision;
     let gate_report = FinalAcceptanceGateReport {
@@ -151,6 +153,11 @@ fn expected_artifact_digests(bundle: &FinalAcceptanceBundle) -> Result<BTreeMap<
         &mut expected,
         "release-policy",
         &bundle.release_policy_digest,
+    )?;
+    insert_expected(
+        &mut expected,
+        "release-evidence",
+        &bundle.release_evidence_digest,
     )?;
     insert_expected(&mut expected, "sbom", &provenance.sbom_digest)?;
     insert_expected(
@@ -269,9 +276,15 @@ fn verify_artifacts(
             bail!("unexpected final acceptance artifact binding");
         };
         let path = confined_regular_file(root, &binding.relative_path)?;
-        let capture =
-            binding.id == "release-policy" || binding.id.ends_with(":signature-verification");
-        let (actual_digest, captured) = digest_file(&path, capture)?;
+        let capture_limit = if binding.id == "release-evidence" {
+            Some(MAXIMUM_RELEASE_EVIDENCE_BYTES)
+        } else if binding.id == "release-policy" || binding.id.ends_with(":signature-verification")
+        {
+            Some(MAXIMUM_STRUCTURED_ARTIFACT_BYTES)
+        } else {
+            None
+        };
+        let (actual_digest, captured) = digest_file(&path, capture_limit)?;
         if actual_digest != *expected_digest {
             bail!("final acceptance artifact digest differs from the bundle");
         }
@@ -289,7 +302,12 @@ fn verify_component_signature_results(
     components: &[ComponentGateEvidence],
     artifacts: &BTreeMap<String, Vec<u8>>,
 ) -> Result<()> {
-    if artifacts.len() != components.len() + 1 || !artifacts.contains_key("release-policy") {
+    if artifacts
+        .keys()
+        .filter(|id| id.ends_with(":signature-verification"))
+        .count()
+        != components.len()
+    {
         bail!("final acceptance signature verification set is incomplete");
     }
     for component in components {
@@ -333,6 +351,21 @@ fn verify_release_policy(
     Ok(())
 }
 
+fn verify_release_evidence(
+    expected: &ReleaseEvidence,
+    artifacts: &BTreeMap<String, Vec<u8>>,
+) -> Result<()> {
+    let bytes = artifacts
+        .get("release-evidence")
+        .ok_or_else(|| anyhow!("final acceptance release evidence is missing"))?;
+    let actual: ReleaseEvidence = serde_json::from_slice(bytes)
+        .map_err(|_| anyhow!("final acceptance release evidence is invalid"))?;
+    if actual != *expected {
+        bail!("final acceptance release evidence differs from the bundle");
+    }
+    Ok(())
+}
+
 fn confined_regular_file(root: &Path, relative: &Path) -> Result<PathBuf> {
     let components = relative.components().collect::<Vec<_>>();
     if components.is_empty()
@@ -366,7 +399,7 @@ fn confined_regular_file(root: &Path, relative: &Path) -> Result<PathBuf> {
     Ok(current)
 }
 
-fn digest_file(path: &Path, capture: bool) -> Result<(String, Option<Vec<u8>>)> {
+fn digest_file(path: &Path, capture_limit: Option<u64>) -> Result<(String, Option<Vec<u8>>)> {
     let mut file =
         File::open(path).map_err(|_| anyhow!("final acceptance artifact is unavailable"))?;
     let metadata = file
@@ -375,11 +408,11 @@ fn digest_file(path: &Path, capture: bool) -> Result<(String, Option<Vec<u8>>)> 
     if !metadata.is_file() || metadata.len() == 0 || metadata.len() > MAXIMUM_ARTIFACT_BYTES {
         bail!("final acceptance artifact is invalid");
     }
-    if capture && metadata.len() > MAXIMUM_STRUCTURED_ARTIFACT_BYTES {
+    if capture_limit.is_some_and(|limit| metadata.len() > limit) {
         bail!("final acceptance structured artifact is too large");
     }
     let mut digest = Sha256::new();
-    let mut captured = if capture {
+    let mut captured = if capture_limit.is_some() {
         Some(Vec::with_capacity(
             usize::try_from(metadata.len())
                 .map_err(|_| anyhow!("final acceptance structured artifact is too large"))?,
