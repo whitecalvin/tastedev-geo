@@ -372,15 +372,38 @@ fn verify_artifacts(
     if observed.len() != expected.len() {
         bail!("final acceptance artifact set is incomplete");
     }
-    if inventory_artifact_digests(&canonical_root)? != expected_paths {
+    let expected_inventory = expected_artifact_inventory(expected_paths)?;
+    if inventory_artifact_digests(&canonical_root)? != expected_inventory {
         bail!("final acceptance artifact root differs after verification");
     }
     Ok(verification_results)
 }
 
-fn inventory_artifact_digests(root: &Path) -> Result<BTreeMap<String, String>> {
+#[derive(Debug, PartialEq, Eq)]
+struct ArtifactInventory {
+    files: BTreeMap<String, String>,
+    directories: BTreeSet<String>,
+}
+
+fn expected_artifact_inventory(files: BTreeMap<String, String>) -> Result<ArtifactInventory> {
+    let mut directories = BTreeSet::new();
+    for path in files.keys() {
+        let components = path.split('/').collect::<Vec<_>>();
+        for end in 1..components.len() {
+            directories.insert(components[..end].join("/"));
+        }
+    }
+    if files.keys().any(|path| directories.contains(path)) {
+        bail!("final acceptance artifact paths contain a file/directory alias");
+    }
+    Ok(ArtifactInventory { files, directories })
+}
+
+fn inventory_artifact_digests(root: &Path) -> Result<ArtifactInventory> {
     let mut pending = vec![(root.to_path_buf(), Vec::<String>::new())];
     let mut files = BTreeMap::new();
+    let mut directories = BTreeSet::new();
+    let mut identities = BTreeSet::new();
     let mut entry_count = 0_usize;
     while let Some((directory, components)) = pending.pop() {
         let entries = fs::read_dir(&directory)
@@ -412,21 +435,23 @@ fn inventory_artifact_digests(root: &Path) -> Result<BTreeMap<String, String>> {
             if metadata.file_type().is_symlink() {
                 bail!("final acceptance artifact tree contains a symlink");
             }
+            let identity = child_components.join("/");
+            if !identities.insert(identity.clone()) {
+                bail!("final acceptance artifact tree contains a portable path alias");
+            }
             if metadata.is_dir() {
+                directories.insert(identity);
                 pending.push((entry.path(), child_components));
             } else if metadata.is_file() {
-                let identity = child_components.join("/");
                 let (digest, captured) = digest_file(&entry.path(), None)?;
                 debug_assert!(captured.is_none());
-                if files.insert(identity, digest).is_some() {
-                    bail!("final acceptance artifact tree contains a portable path alias");
-                }
+                files.insert(identity, digest);
             } else {
                 bail!("final acceptance artifact tree contains an unsupported entry");
             }
         }
     }
-    Ok(files)
+    Ok(ArtifactInventory { files, directories })
 }
 
 fn verify_component_signature_results(
@@ -719,7 +744,7 @@ mod tests {
         };
         verify_artifacts(&root, &expected, &[binding]).unwrap();
         assert_eq!(
-            inventory_artifact_digests(&root).unwrap()["evidence.json"],
+            inventory_artifact_digests(&root).unwrap().files["evidence.json"],
             expected["component:security:evidence"]
         );
         fs::write(root.join("unexpected.bin"), b"extra").unwrap();
@@ -791,6 +816,35 @@ mod tests {
             )
             .is_err()
         );
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn rejects_unbound_directories_and_file_directory_aliases() {
+        let digest = "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        assert!(
+            expected_artifact_inventory(BTreeMap::from([
+                ("evidence".to_owned(), digest.to_owned()),
+                ("evidence/result.json".to_owned(), digest.to_owned()),
+            ]))
+            .is_err()
+        );
+
+        let root = std::env::temp_dir().join(format!(
+            "geoserver-rs-final-artifact-directories-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir(&root).unwrap();
+        fs::write(root.join("evidence.json"), b"abc").unwrap();
+        fs::create_dir(root.join("empty-dir")).unwrap();
+        let expected =
+            BTreeMap::from([("component:security:evidence".to_owned(), digest.to_owned())]);
+        let binding = ArtifactBinding {
+            id: "component:security:evidence".to_owned(),
+            relative_path: PathBuf::from("evidence.json"),
+        };
+        assert!(verify_artifacts(&root, &expected, &[binding]).is_err());
         fs::remove_dir_all(root).unwrap();
     }
 
