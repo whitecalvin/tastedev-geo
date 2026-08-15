@@ -122,8 +122,13 @@ fn main() -> Result<()> {
     };
     let body = serde_json::to_vec_pretty(&gate_report)?;
     if let Some(output) = arguments.output {
-        validate_output_path(&arguments.artifact_root, &arguments.input, &output)?;
-        write_new_output(&output, &body)?;
+        write_passing_output(
+            decision,
+            &arguments.artifact_root,
+            &arguments.input,
+            &output,
+            &body,
+        )?;
     }
     println!("{}", String::from_utf8(body)?);
     match decision {
@@ -131,6 +136,20 @@ fn main() -> Result<()> {
         ReleaseGateDecision::Fail => std::process::exit(2),
         ReleaseGateDecision::Hold => std::process::exit(3),
     }
+}
+
+fn write_passing_output(
+    decision: ReleaseGateDecision,
+    root: &Path,
+    input: &Path,
+    output: &Path,
+    body: &[u8],
+) -> Result<()> {
+    if !matches!(decision, ReleaseGateDecision::Pass) {
+        return Ok(());
+    }
+    validate_output_path(root, input, output)?;
+    write_new_output(output, body)
 }
 
 fn validate_output_path(root: &Path, input: &Path, output: &Path) -> Result<()> {
@@ -794,28 +813,30 @@ mod tests {
             relative_path: PathBuf::from("evidence.json"),
         };
         assert!(verify_artifacts(&root, &expected, &[changed]).is_err());
-        assert!(
-            validate_output_path(
-                &root,
-                &root.join("evidence.json"),
-                &root.join("report.json")
-            )
-            .is_err()
-        );
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn persists_only_passing_report() {
+        let root =
+            std::env::temp_dir().join(format!("geoserver-rs-final-output-{}", std::process::id()));
         let output = root.with_extension("report.json");
+        let _ = fs::remove_dir_all(&root);
         let _ = fs::remove_file(&output);
-        validate_output_path(&root, &root.join("evidence.json"), &output).unwrap();
-        write_new_output(&output, b"report").unwrap();
+        fs::create_dir(&root).unwrap();
+        let input = root.join("evidence.json");
+        fs::write(&input, b"input").unwrap();
+        assert!(validate_output_path(&root, &input, &root.join("report.json")).is_err());
+        assert!(validate_output_path(&root, &input, &root.parent().unwrap().join("CON")).is_err());
+
+        for decision in [ReleaseGateDecision::Hold, ReleaseGateDecision::Fail] {
+            write_passing_output(decision, &root, &input, &output, b"not-pass").unwrap();
+            assert!(!output.exists());
+        }
+        write_passing_output(ReleaseGateDecision::Pass, &root, &input, &output, b"report").unwrap();
         assert!(write_new_output(&output, b"replacement").is_err());
+
         fs::remove_file(output).unwrap();
-        assert!(
-            validate_output_path(
-                &root,
-                &root.join("evidence.json"),
-                &root.parent().unwrap().join("CON")
-            )
-            .is_err()
-        );
         fs::remove_dir_all(root).unwrap();
     }
 

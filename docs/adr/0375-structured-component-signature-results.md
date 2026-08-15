@@ -64,6 +64,10 @@ The final inventory streams SHA-256 for every observed file again and compares t
 path-to-digest map with the declarations. A file changed after its first semantic or digest check is
 rejected before the report is created.
 
+Create the optional persisted gate report only when the aggregate decision is `PASS`. `HOLD` and
+`FAIL` remain visible on standard output and through exit status but cannot leave a file that might
+be mistaken for final acceptance evidence.
+
 ## Consequences
 
 A caller cannot obtain final PASS by hashing unrelated verification-result bytes or by attaching a

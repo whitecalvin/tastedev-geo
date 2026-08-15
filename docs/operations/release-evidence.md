@@ -259,7 +259,9 @@ so all component decisions are tied to one common source/image/node, policy, and
 The final bundle input is limited to a stable, non-empty, non-symlink regular file of at most
 192 MiB. If `--output` is supplied, the destination must not already exist and must be outside both
 the input and immutable artifact root; the CLI uses create-new, complete-write, and durability-sync
-semantics. Choose a new output name for every acceptance attempt.
+semantics. The file is created only for an aggregate `PASS`; `HOLD` and `FAIL` are emitted to standard
+output with their nonzero exit status and leave no report file. Choose a new output name for every
+successful acceptance attempt.
 
 Artifact path components and the output filename use a portable ASCII alphanumeric/`-_.` profile
 with a 255-byte segment ceiling and reject Windows device basenames. The verifier canonicalizes the
