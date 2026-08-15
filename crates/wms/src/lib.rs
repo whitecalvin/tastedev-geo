@@ -4080,7 +4080,7 @@ mod tests {
     #[test]
     fn capabilities_matches_reference_structural_contract() {
         let reference = include_str!(
-            "../../../../tests/fixtures/reference/wms-130-capabilities/body.normalized"
+            "../../../tests/fixtures/reference/wms-130-capabilities/body.normalized"
         );
         let response = get_capabilities(
             &context(b"SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0"),

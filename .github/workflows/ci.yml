@@ -108,6 +108,14 @@ jobs:
             bash -euc 'printf "[source.crates-io]\nreplace-with = \"vendored-sources\"\n[source.vendored-sources]\ndirectory = \"/workspace/target/network-isolated-vendor\"\n" > /cargo-home/config.toml; bash /workspace/tools/hosted-build-trace.sh prepare /build-target/build-trace; source /build-target/build-trace/env.sh; cargo build --workspace --all-features --release --locked --offline; bash /workspace/tools/hosted-build-trace.sh summarize /build-target/build-trace /build-target /build-target/build-trace-summary.json' \
             > target/network-isolated-build.raw.log 2>&1
           status=$?
+          if [ "$status" -ne 0 ]; then
+            grep -Eai 'error|failed|no such|cannot|couldn.t|contract' target/network-isolated-build.raw.log \
+              | tail -n 80 \
+              | sed -E \
+                  -e 's#(https?|postgres|postgresql)://[^[:space:]]+#<redacted-url>#g' \
+                  -e 's#(/home/runner|/workspace|/build-target)[^[:space:]]*#<redacted-path>#g' \
+              || true
+          fi
           rm -f target/network-isolated-build.raw.log
           echo "exit_code=$status" >> "$GITHUB_OUTPUT"
           exit "$status"
