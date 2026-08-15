@@ -180,6 +180,7 @@ jobs:
           RUNTIME_HEALTH_PASSED: ${{ steps.runtime-rehearsal.outputs.health_passed }}
           RUNTIME_SIGTERM_EXIT_CODE: ${{ steps.runtime-rehearsal.outputs.sigterm_exit_code }}
         run: |
+          trap 'echo "HOSTED_EVIDENCE_DIAGNOSTIC_LINE=$LINENO"' ERR
           test "$BUILD_EXIT_CODE" = 0
           test "$RUNTIME_NON_ROOT" = true
           test "$RUNTIME_NETWORK_DISABLED" = true
