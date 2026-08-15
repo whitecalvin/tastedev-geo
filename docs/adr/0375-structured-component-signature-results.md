@@ -54,6 +54,11 @@ Normalize every validated relative path to lowercase ASCII components joined by 
 portable identity to be unique across the complete logical binding set. Evidence packages cannot
 rely on case-sensitive aliases that collapse to one file on Windows.
 
+Inventory the canonical artifact root recursively with a 4,096-entry and 32-component-depth ceiling.
+Reject symlinks, special entries, invalid or non-portable names, and case-folded aliases anywhere in
+the tree. The observed regular-file portable identity set must exactly equal the declared binding
+path set. Unreferenced files cannot ride inside an otherwise valid final evidence archive.
+
 ## Consequences
 
 A caller cannot obtain final PASS by hashing unrelated verification-result bytes or by attaching a

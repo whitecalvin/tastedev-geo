@@ -269,6 +269,10 @@ Portable relative path identities are case-insensitively unique across all logic
 verifier/policy/trust-root bytes in distinct files when multiple logical bindings require them; path
 aliasing is rejected even when the byte digests are equal.
 
+The verifier recursively inventories at most 4,096 entries and 32 path components beneath the
+canonical root. Symlinks, special entries, invalid names, portable aliases, and any regular file not
+present in the logical binding list invalidate the archive. Package only the declared evidence set.
+
 The bundle embeds the schema 3 release policy/evidence and the acceptance binding, so the
 evaluator recomputes performance/endurance/fault status instead of trusting a detached report.
 Exit 0/2/3 means pass/fail/hold. Missing or held components and incomplete release evidence HOLD;

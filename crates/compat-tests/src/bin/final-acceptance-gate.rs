@@ -17,6 +17,7 @@ use sha2::{Digest, Sha256};
 const FINAL_ACCEPTANCE_SCHEMA_VERSION: u8 = 3;
 const MAXIMUM_ARTIFACT_BYTES: u64 = 512 * 1024 * 1024;
 const MAXIMUM_ARTIFACT_BINDINGS: usize = 512;
+const MAXIMUM_ARTIFACT_TREE_ENTRIES: usize = 4096;
 const MAXIMUM_STRUCTURED_ARTIFACT_BYTES: u64 = 1024 * 1024;
 const MAXIMUM_RELEASE_EVIDENCE_BYTES: u64 = 128 * 1024 * 1024;
 const MAXIMUM_FINAL_INPUT_BYTES: u64 = 192 * 1024 * 1024;
@@ -368,7 +369,58 @@ fn verify_artifacts(
     if observed.len() != expected.len() {
         bail!("final acceptance artifact set is incomplete");
     }
+    if inventory_artifact_files(&canonical_root)? != observed_paths {
+        bail!("final acceptance artifact root contains an unexpected file set");
+    }
     Ok(verification_results)
+}
+
+fn inventory_artifact_files(root: &Path) -> Result<BTreeSet<String>> {
+    let mut pending = vec![(root.to_path_buf(), Vec::<String>::new())];
+    let mut files = BTreeSet::new();
+    let mut entry_count = 0_usize;
+    while let Some((directory, components)) = pending.pop() {
+        let entries = fs::read_dir(&directory)
+            .map_err(|_| anyhow!("final acceptance artifact root is unreadable"))?;
+        for entry in entries {
+            let entry =
+                entry.map_err(|_| anyhow!("final acceptance artifact root is unreadable"))?;
+            entry_count = entry_count
+                .checked_add(1)
+                .ok_or_else(|| anyhow!("final acceptance artifact tree is too large"))?;
+            if entry_count > MAXIMUM_ARTIFACT_TREE_ENTRIES {
+                bail!("final acceptance artifact tree is too large");
+            }
+            let name = entry.file_name();
+            if !valid_path_segment(&name) {
+                bail!("final acceptance artifact tree contains an invalid path");
+            }
+            let name = name
+                .to_str()
+                .ok_or_else(|| anyhow!("final acceptance artifact tree contains an invalid path"))?
+                .to_ascii_lowercase();
+            let mut child_components = components.clone();
+            child_components.push(name);
+            if child_components.len() > 32 {
+                bail!("final acceptance artifact tree is too deep");
+            }
+            let metadata = fs::symlink_metadata(entry.path())
+                .map_err(|_| anyhow!("final acceptance artifact tree is unreadable"))?;
+            if metadata.file_type().is_symlink() {
+                bail!("final acceptance artifact tree contains a symlink");
+            }
+            if metadata.is_dir() {
+                pending.push((entry.path(), child_components));
+            } else if metadata.is_file() {
+                if !files.insert(child_components.join("/")) {
+                    bail!("final acceptance artifact tree contains a portable path alias");
+                }
+            } else {
+                bail!("final acceptance artifact tree contains an unsupported entry");
+            }
+        }
+    }
+    Ok(files)
 }
 
 fn verify_component_signature_results(
@@ -660,6 +712,13 @@ mod tests {
             relative_path: PathBuf::from("evidence.json"),
         };
         verify_artifacts(&root, &expected, &[binding]).unwrap();
+        fs::write(root.join("unexpected.bin"), b"extra").unwrap();
+        let exact_binding = ArtifactBinding {
+            id: "component:security:evidence".to_owned(),
+            relative_path: PathBuf::from("evidence.json"),
+        };
+        assert!(verify_artifacts(&root, &expected, &[exact_binding]).is_err());
+        fs::remove_file(root.join("unexpected.bin")).unwrap();
         let duplicate_expected = BTreeMap::from([
             (
                 "component:security:evidence".to_owned(),
