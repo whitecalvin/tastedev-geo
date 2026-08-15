@@ -9415,9 +9415,8 @@ mod tests {
 
     #[test]
     fn capabilities_matches_captured_reference_core_structure() {
-        let reference = include_str!(
-            "../../../../tests/fixtures/reference/wfs-200-capabilities/body.normalized"
-        );
+        let reference =
+            include_str!("../../../tests/fixtures/reference/wfs-200-capabilities/body.normalized");
         let actual = String::from_utf8(
             get_capabilities(
                 &context(b"SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0"),
