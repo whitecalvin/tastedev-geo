@@ -192,6 +192,15 @@ ceiling. Reaching the ceiling writes a consistent incomplete checkpoint and abor
 an outage-ending checkpoint or a changed ceiling; restore the reference service and start a new
 uninterrupted evidence run from zero.
 
+On the Windows endurance host, pass `-MinimumFreeMemoryMiB 4096` for a release-intent run. The
+runner measures physical free memory before deleting or replacing any evidence and refuses to
+start a candidate below the configured minimum. Every checkpoint records the configured minimum,
+start/current/minimum observations, and a preservation boolean. A runtime breach writes an
+incomplete checkpoint and fails closed; it cannot create a completed summary. The default remains
+zero only for short instrumentation that is explicitly not release evidence. Candidate stdout and
+stderr are drained asynchronously into a null stream with bounded memory, and cleanup must observe
+the exact process exit and the absence of its listener.
+
 The final report must identify the immutable source revision, toolchain, candidate image digest,
 fixture manifest revision, policy revision, and SBOM digest without embedding secrets or endpoint
 addresses. Schema 3 additionally requires hosted-build-attestation, controlled-measurement-
