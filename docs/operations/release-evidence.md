@@ -241,6 +241,11 @@ policy, and trust-root digests. The gate hashes and parses that result from the 
 caps it at 1 MiB, and rejects any mismatch. This prevents a caller from pairing a declared PASS with
 a verification result for different bytes, policy, trust root, build, or component.
 
+The artifact set also contains `release-policy`. Its digest is explicit in the bundle, and its
+deny-unknown-fields JSON must be structurally identical to the `ReleaseEvidencePolicy` evaluated by
+the gate. Hashing and parsing again use the same open handle and 1 MiB structured-artifact ceiling.
+The bounded policy revision label therefore cannot be reused with silently relaxed thresholds.
+
 The bundle embeds the schema 3 release policy/evidence and the acceptance binding, so the
 evaluator recomputes performance/endurance/fault status instead of trusting a detached report.
 Exit 0/2/3 means pass/fail/hold. Missing or held components and incomplete release evidence HOLD;

@@ -20,6 +20,12 @@ verification-policy digest, and trust-root digest. Hashing and parsing use bytes
 same open file handle. A missing, malformed, false, stale, cross-spliced, or mismatched result is
 invalid before aggregate acceptance. Previous final acceptance schemas are rejected.
 
+The schema also binds the complete embedded release policy to a `release-policy` artifact digest.
+The CLI hashes and parses the bounded policy bytes from the same open file handle and requires exact
+structural equality with the policy used to evaluate the measurements. A caller cannot retain an
+approved policy revision label while weakening SLO thresholds or required fault scenarios inside the
+final bundle.
+
 ## Consequences
 
 A caller cannot obtain final PASS by hashing unrelated verification-result bytes or by attaching a
