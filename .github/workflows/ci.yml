@@ -88,7 +88,7 @@ jobs:
           docker pull rust@sha256:af306cfa71d987911a781c37b59d7d67d934f49684058f96cf72079c3626bfe0
           docker pull debian@sha256:abd67ffcfa541b485a3dff59865ab629aa048a6c613e639d36e7456b0b229241
       - name: Build locked workspace without a network namespace
-        id: isolated-build
+        id: isolated_build
         continue-on-error: true
         run: |
           mkdir -p target/network-isolated-target target/network-isolated-evidence
@@ -120,7 +120,7 @@ jobs:
           echo "exit_code=$status" >> "$GITHUB_OUTPUT"
           exit "$status"
       - name: Assemble and rehearse the runtime-only OCI image
-        id: runtime-rehearsal
+        id: runtime_rehearsal
         continue-on-error: true
         run: |
           set -euo pipefail
@@ -170,15 +170,15 @@ jobs:
       - name: Write bounded network-isolated build evidence
         if: always()
         env:
-          BUILD_EXIT_CODE: ${{ steps.isolated-build.outputs.exit_code }}
-          RUNTIME_IMAGE_ID: ${{ steps.runtime-rehearsal.outputs.image_id }}
-          RUNTIME_ARCHIVE_SHA256: ${{ steps.runtime-rehearsal.outputs.archive_sha256 }}
-          RUNTIME_CA_BUNDLE_SHA256: ${{ steps.runtime-rehearsal.outputs.ca_bundle_sha256 }}
-          RUNTIME_NON_ROOT: ${{ steps.runtime-rehearsal.outputs.non_root }}
-          RUNTIME_NETWORK_DISABLED: ${{ steps.runtime-rehearsal.outputs.network_disabled }}
-          RUNTIME_READ_ONLY: ${{ steps.runtime-rehearsal.outputs.read_only }}
-          RUNTIME_HEALTH_PASSED: ${{ steps.runtime-rehearsal.outputs.health_passed }}
-          RUNTIME_SIGTERM_EXIT_CODE: ${{ steps.runtime-rehearsal.outputs.sigterm_exit_code }}
+          BUILD_EXIT_CODE: ${{ steps.isolated_build.outputs.exit_code }}
+          RUNTIME_IMAGE_ID: ${{ steps.runtime_rehearsal.outputs.image_id }}
+          RUNTIME_ARCHIVE_SHA256: ${{ steps.runtime_rehearsal.outputs.archive_sha256 }}
+          RUNTIME_CA_BUNDLE_SHA256: ${{ steps.runtime_rehearsal.outputs.ca_bundle_sha256 }}
+          RUNTIME_NON_ROOT: ${{ steps.runtime_rehearsal.outputs.non_root }}
+          RUNTIME_NETWORK_DISABLED: ${{ steps.runtime_rehearsal.outputs.network_disabled }}
+          RUNTIME_READ_ONLY: ${{ steps.runtime_rehearsal.outputs.read_only }}
+          RUNTIME_HEALTH_PASSED: ${{ steps.runtime_rehearsal.outputs.health_passed }}
+          RUNTIME_SIGTERM_EXIT_CODE: ${{ steps.runtime_rehearsal.outputs.sigterm_exit_code }}
         run: |
           trap 'echo "HOSTED_EVIDENCE_DIAGNOSTIC_LINE=$LINENO"' ERR
           test "$BUILD_EXIT_CODE" = 0
