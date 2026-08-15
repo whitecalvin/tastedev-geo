@@ -1,8 +1,8 @@
 #![forbid(unsafe_code)]
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::fs::{self, File};
-use std::io::Read;
+use std::fs::{self, File, OpenOptions};
+use std::io::{Read, Write};
 use std::path::{Component, Path, PathBuf};
 
 use anyhow::{Result, anyhow, bail};
@@ -19,6 +19,7 @@ const MAXIMUM_ARTIFACT_BYTES: u64 = 512 * 1024 * 1024;
 const MAXIMUM_ARTIFACT_BINDINGS: usize = 512;
 const MAXIMUM_STRUCTURED_ARTIFACT_BYTES: u64 = 1024 * 1024;
 const MAXIMUM_RELEASE_EVIDENCE_BYTES: u64 = 128 * 1024 * 1024;
+const MAXIMUM_FINAL_INPUT_BYTES: u64 = 192 * 1024 * 1024;
 
 #[derive(Debug, Parser)]
 struct Arguments {
@@ -90,7 +91,8 @@ where
 
 fn main() -> Result<()> {
     let arguments = Arguments::parse();
-    let input: FinalAcceptanceInput = serde_json::from_slice(&fs::read(&arguments.input)?)?;
+    let input_bytes = read_bounded_regular_file(&arguments.input, MAXIMUM_FINAL_INPUT_BYTES)?;
+    let input: FinalAcceptanceInput = serde_json::from_slice(&input_bytes)?;
     if input.schema_version != FINAL_ACCEPTANCE_SCHEMA_VERSION {
         bail!("unsupported final acceptance input schema");
     }
@@ -120,7 +122,7 @@ fn main() -> Result<()> {
     let body = serde_json::to_vec_pretty(&gate_report)?;
     if let Some(output) = arguments.output {
         validate_output_path(&arguments.artifact_root, &arguments.input, &output)?;
-        fs::write(output, &body)?;
+        write_new_output(&output, &body)?;
     }
     println!("{}", String::from_utf8(body)?);
     match decision {
@@ -135,25 +137,70 @@ fn validate_output_path(root: &Path, input: &Path, output: &Path) -> Result<()> 
         .map_err(|_| anyhow!("final acceptance artifact root is unavailable"))?;
     let canonical_input =
         fs::canonicalize(input).map_err(|_| anyhow!("final acceptance input is unavailable"))?;
-    let canonical_output = if output.exists() {
-        fs::canonicalize(output)
-            .map_err(|_| anyhow!("final acceptance output path is unavailable"))?
-    } else {
-        let parent = output
-            .parent()
-            .filter(|parent| !parent.as_os_str().is_empty())
-            .unwrap_or_else(|| Path::new("."));
-        let canonical_parent = fs::canonicalize(parent)
-            .map_err(|_| anyhow!("final acceptance output parent is unavailable"))?;
-        let Some(name) = output.file_name() else {
-            bail!("final acceptance output path is invalid");
-        };
-        canonical_parent.join(name)
+    if output.exists() {
+        bail!("final acceptance output already exists");
+    }
+    let parent = output
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    let canonical_parent = fs::canonicalize(parent)
+        .map_err(|_| anyhow!("final acceptance output parent is unavailable"))?;
+    let Some(name) = output.file_name() else {
+        bail!("final acceptance output path is invalid");
     };
+    let canonical_output = canonical_parent.join(name);
     if canonical_output == canonical_input || canonical_output.starts_with(canonical_root) {
         bail!("final acceptance output overlaps immutable input evidence");
     }
     Ok(())
+}
+
+fn write_new_output(path: &Path, body: &[u8]) -> Result<()> {
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)
+        .map_err(|_| anyhow!("final acceptance output could not be created"))?;
+    file.write_all(body)
+        .map_err(|_| anyhow!("final acceptance output could not be written"))?;
+    file.sync_all()
+        .map_err(|_| anyhow!("final acceptance output could not be persisted"))?;
+    Ok(())
+}
+
+fn read_bounded_regular_file(path: &Path, maximum_bytes: u64) -> Result<Vec<u8>> {
+    let path_metadata =
+        fs::symlink_metadata(path).map_err(|_| anyhow!("final acceptance input is unavailable"))?;
+    if path_metadata.file_type().is_symlink()
+        || !path_metadata.is_file()
+        || path_metadata.len() == 0
+        || path_metadata.len() > maximum_bytes
+    {
+        bail!("final acceptance input is invalid");
+    }
+    let file = File::open(path).map_err(|_| anyhow!("final acceptance input is unavailable"))?;
+    let metadata = file
+        .metadata()
+        .map_err(|_| anyhow!("final acceptance input is unavailable"))?;
+    if !metadata.is_file() || metadata.len() != path_metadata.len() {
+        bail!("final acceptance input changed before reading");
+    }
+    let capacity = usize::try_from(metadata.len())
+        .map_err(|_| anyhow!("final acceptance input is too large"))?;
+    let mut body = Vec::with_capacity(capacity);
+    let read_ceiling = maximum_bytes
+        .checked_add(1)
+        .ok_or_else(|| anyhow!("final acceptance input limit is invalid"))?;
+    file.take(read_ceiling)
+        .read_to_end(&mut body)
+        .map_err(|_| anyhow!("final acceptance input is unreadable"))?;
+    let body_len =
+        u64::try_from(body.len()).map_err(|_| anyhow!("final acceptance input is too large"))?;
+    if body_len != metadata.len() || body_len > maximum_bytes {
+        bail!("final acceptance input changed during reading");
+    }
+    Ok(body)
 }
 
 fn expected_artifact_digests(bundle: &FinalAcceptanceBundle) -> Result<BTreeMap<String, String>> {
@@ -516,6 +563,11 @@ mod tests {
         let _ = fs::remove_dir_all(&root);
         fs::create_dir(&root).unwrap();
         fs::write(root.join("evidence.json"), b"abc").unwrap();
+        assert_eq!(
+            read_bounded_regular_file(&root.join("evidence.json"), 3).unwrap(),
+            b"abc"
+        );
+        assert!(read_bounded_regular_file(&root.join("evidence.json"), 2).is_err());
         let expected = BTreeMap::from([(
             "component:security:evidence".to_owned(),
             "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad".to_owned(),
@@ -545,6 +597,12 @@ mod tests {
             )
             .is_err()
         );
+        let output = root.with_extension("report.json");
+        let _ = fs::remove_file(&output);
+        validate_output_path(&root, &root.join("evidence.json"), &output).unwrap();
+        write_new_output(&output, b"report").unwrap();
+        assert!(write_new_output(&output, b"replacement").is_err());
+        fs::remove_file(output).unwrap();
         fs::remove_dir_all(root).unwrap();
     }
 

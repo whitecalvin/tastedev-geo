@@ -256,6 +256,11 @@ separate final-bundle field, and its parsed structure must exactly match the emb
 component signature result repeats this digest plus the release-policy and release-evidence digests,
 so all component decisions are tied to one common source/image/node, policy, and measurement bundle.
 
+The final bundle input is limited to a stable, non-empty, non-symlink regular file of at most
+192 MiB. If `--output` is supplied, the destination must not already exist and must be outside both
+the input and immutable artifact root; the CLI uses create-new, complete-write, and durability-sync
+semantics. Choose a new output name for every acceptance attempt.
+
 The bundle embeds the schema 3 release policy/evidence and the acceptance binding, so the
 evaluator recomputes performance/endurance/fault status instead of trusting a detached report.
 Exit 0/2/3 means pass/fail/hold. Missing or held components and incomplete release evidence HOLD;

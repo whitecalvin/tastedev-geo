@@ -39,6 +39,12 @@ Every component signature result must repeat the acceptance-binding, release-pol
 release-evidence digests. This connects each independently verified component decision to the same
 common manifests, approved thresholds, and raw measurements without a self-referential digest.
 
+Treat the final bundle input itself as an untrusted artifact. It must be a non-symlink regular file,
+non-empty and at most 192 MiB, with stable metadata and bounded same-handle reading. The optional
+report output must not exist, must remain outside the input and immutable artifact root, and is
+opened with create-new semantics before a full write and durability sync. Final verification cannot
+exhaust memory through an unbounded input or overwrite an existing file or symlink target.
+
 ## Consequences
 
 A caller cannot obtain final PASS by hashing unrelated verification-result bytes or by attaching a
