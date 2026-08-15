@@ -45,6 +45,12 @@ report output must not exist, must remain outside the input and immutable artifa
 opened with create-new semantics before a full write and durability sync. Final verification cannot
 exhaust memory through an unbounded input or overwrite an existing file or symlink target.
 
+Canonicalize the artifact root once before traversal. Every relative artifact component and the
+output filename must be UTF-8, 1–255 bytes, and contain only ASCII alphanumeric, dash, underscore,
+or dot characters. Reject Windows device basenames (`CON`, `PRN`, `AUX`, `NUL`, `COM1`–`COM9`, and
+`LPT1`–`LPT9`) case-insensitively. This excludes alternate data streams, device paths, separator
+ambiguity, trailing-space normalization, and non-portable artifact names across verification hosts.
+
 ## Consequences
 
 A caller cannot obtain final PASS by hashing unrelated verification-result bytes or by attaching a

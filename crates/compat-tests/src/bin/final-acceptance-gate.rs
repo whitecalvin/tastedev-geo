@@ -149,6 +149,9 @@ fn validate_output_path(root: &Path, input: &Path, output: &Path) -> Result<()> 
     let Some(name) = output.file_name() else {
         bail!("final acceptance output path is invalid");
     };
+    if !valid_path_segment(name) {
+        bail!("final acceptance output path is invalid");
+    }
     let canonical_output = canonical_parent.join(name);
     if canonical_output == canonical_input || canonical_output.starts_with(canonical_root) {
         bail!("final acceptance output overlaps immutable input evidence");
@@ -323,7 +326,9 @@ fn verify_artifacts(
     if bindings.len() > MAXIMUM_ARTIFACT_BINDINGS || bindings.len() != expected.len() {
         bail!("final acceptance artifact set is incomplete");
     }
-    let root_metadata = fs::symlink_metadata(root)
+    let canonical_root = fs::canonicalize(root)
+        .map_err(|_| anyhow!("final acceptance artifact root is unavailable"))?;
+    let root_metadata = fs::symlink_metadata(&canonical_root)
         .map_err(|_| anyhow!("final acceptance artifact root is unavailable"))?;
     if root_metadata.file_type().is_symlink() || !root_metadata.is_dir() {
         bail!("final acceptance artifact root is invalid");
@@ -337,7 +342,7 @@ fn verify_artifacts(
         let Some(expected_digest) = expected.get(&binding.id) else {
             bail!("unexpected final acceptance artifact binding");
         };
-        let path = confined_regular_file(root, &binding.relative_path)?;
+        let path = confined_regular_file(&canonical_root, &binding.relative_path)?;
         let capture_limit = if binding.id == "release-evidence" {
             Some(MAXIMUM_RELEASE_EVIDENCE_BYTES)
         } else if binding.id == "acceptance-binding"
@@ -466,6 +471,9 @@ fn confined_regular_file(root: &Path, relative: &Path) -> Result<PathBuf> {
         let Component::Normal(segment) = component else {
             bail!("final acceptance artifact path is invalid");
         };
+        if !valid_path_segment(segment) {
+            bail!("final acceptance artifact path is invalid");
+        }
         current.push(segment);
         let metadata = fs::symlink_metadata(&current)
             .map_err(|_| anyhow!("final acceptance artifact is unavailable"))?;
@@ -482,6 +490,48 @@ fn confined_regular_file(root: &Path, relative: &Path) -> Result<PathBuf> {
         }
     }
     Ok(current)
+}
+
+fn valid_path_segment(segment: &std::ffi::OsStr) -> bool {
+    let Some(value) = segment.to_str() else {
+        return false;
+    };
+    if value.is_empty()
+        || value.len() > 255
+        || matches!(value, "." | "..")
+        || value.ends_with('.')
+        || !value
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.'))
+    {
+        return false;
+    }
+    let stem = value.split('.').next().unwrap_or_default();
+    !matches!(
+        stem.to_ascii_uppercase().as_str(),
+        "CON"
+            | "PRN"
+            | "AUX"
+            | "NUL"
+            | "COM1"
+            | "COM2"
+            | "COM3"
+            | "COM4"
+            | "COM5"
+            | "COM6"
+            | "COM7"
+            | "COM8"
+            | "COM9"
+            | "LPT1"
+            | "LPT2"
+            | "LPT3"
+            | "LPT4"
+            | "LPT5"
+            | "LPT6"
+            | "LPT7"
+            | "LPT8"
+            | "LPT9"
+    )
 }
 
 fn digest_file(path: &Path, capture_limit: Option<u64>) -> Result<(String, Option<Vec<u8>>)> {
@@ -583,6 +633,13 @@ mod tests {
             relative_path: PathBuf::from("..").join("evidence.json"),
         };
         assert!(verify_artifacts(&root, &expected, &[traversal]).is_err());
+        for unsafe_name in ["evidence.json:stream", "CON", "name with space.json"] {
+            let unsafe_binding = ArtifactBinding {
+                id: "component:security:evidence".to_owned(),
+                relative_path: PathBuf::from(unsafe_name),
+            };
+            assert!(verify_artifacts(&root, &expected, &[unsafe_binding]).is_err());
+        }
         fs::write(root.join("evidence.json"), b"changed").unwrap();
         let changed = ArtifactBinding {
             id: "component:security:evidence".to_owned(),
@@ -603,6 +660,14 @@ mod tests {
         write_new_output(&output, b"report").unwrap();
         assert!(write_new_output(&output, b"replacement").is_err());
         fs::remove_file(output).unwrap();
+        assert!(
+            validate_output_path(
+                &root,
+                &root.join("evidence.json"),
+                &root.parent().unwrap().join("CON")
+            )
+            .is_err()
+        );
         fs::remove_dir_all(root).unwrap();
     }
 

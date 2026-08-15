@@ -261,6 +261,11 @@ The final bundle input is limited to a stable, non-empty, non-symlink regular fi
 the input and immutable artifact root; the CLI uses create-new, complete-write, and durability-sync
 semantics. Choose a new output name for every acceptance attempt.
 
+Artifact path components and the output filename use a portable ASCII alphanumeric/`-_.` profile
+with a 255-byte segment ceiling and reject Windows device basenames. The verifier canonicalizes the
+artifact root before walking components, so alternate data streams, device names, ambiguous Unicode,
+and a symlinked parent alias cannot change the confined evidence root.
+
 The bundle embeds the schema 3 release policy/evidence and the acceptance binding, so the
 evaluator recomputes performance/endurance/fault status instead of trusting a detached report.
 Exit 0/2/3 means pass/fail/hold. Missing or held components and incomplete release evidence HOLD;
