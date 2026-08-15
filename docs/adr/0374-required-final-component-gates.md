@@ -22,7 +22,7 @@ Evaluate the full schema 3 performance/endurance/fault evidence inside the final
 trusting a detached report. Any component or release-evidence failure yields `Fail` even if other
 evidence is incomplete. Missing or held components and incomplete release evidence yield `Hold`.
 Only a passing release evaluator, valid acceptance binding, and all nine passing components yield
-`Pass`. The schema 2 CLI returns exit 0/2/3 for pass/fail/hold and rejects previous, missing, or
+`Pass`. The original schema 2 CLI returns exit 0/2/3 for pass/fail/hold and rejects previous, missing, or
 duplicate schema markers.
 
 The CLI also requires an artifact root and one relative-path binding for every logical digest in
@@ -32,6 +32,10 @@ root. It rejects absolute/parent paths, symlinks in every path component, direct
 files over 512 MiB, missing/extra/duplicate IDs, and byte digests that differ from the bundle. The
 artifact root and input cannot be overwritten by the output report. The schema 2 report exposes
 only `artifacts_validated` and the bounded count, never local paths or digest values.
+
+ADR 0375 supersedes the final CLI input with schema 3 by adding detached signature bytes and a
+structured signature-result binding. Schema 2 remains documented here as historical behavior and is
+now rejected rather than inferred or upgraded.
 
 ## Consequences
 

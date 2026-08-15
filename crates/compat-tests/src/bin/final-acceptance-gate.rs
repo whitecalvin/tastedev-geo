@@ -7,13 +7,16 @@ use std::path::{Component, Path, PathBuf};
 
 use anyhow::{Result, anyhow, bail};
 use clap::Parser;
-use compat_tests::{FinalAcceptanceBundle, ReleaseGateDecision, evaluate_final_acceptance};
+use compat_tests::{
+    ComponentGateEvidence, FinalAcceptanceBundle, ReleaseGateDecision, evaluate_final_acceptance,
+};
 use serde::{Deserialize, Deserializer, Serialize, de::Error as _};
 use sha2::{Digest, Sha256};
 
-const FINAL_ACCEPTANCE_SCHEMA_VERSION: u8 = 2;
+const FINAL_ACCEPTANCE_SCHEMA_VERSION: u8 = 3;
 const MAXIMUM_ARTIFACT_BYTES: u64 = 512 * 1024 * 1024;
 const MAXIMUM_ARTIFACT_BINDINGS: usize = 512;
+const MAXIMUM_VERIFICATION_RESULT_BYTES: u64 = 1024 * 1024;
 
 #[derive(Debug, Parser)]
 struct Arguments {
@@ -39,6 +42,23 @@ struct FinalAcceptanceInput {
 struct ArtifactBinding {
     id: String,
     relative_path: PathBuf,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ComponentSignatureVerificationResult {
+    schema_version: u8,
+    component_id: String,
+    verified: bool,
+    decision: ReleaseGateDecision,
+    source_revision: String,
+    candidate_image_digest: String,
+    evidence_digest: String,
+    signature_digest: String,
+    verifier_id: String,
+    verifier_binary_digest: String,
+    verification_policy_digest: String,
+    trust_root_digest: String,
 }
 
 #[derive(Debug, Serialize)]
@@ -70,11 +90,12 @@ fn main() -> Result<()> {
         bail!("unsupported final acceptance input schema");
     }
     let report = evaluate_final_acceptance(&input.bundle)?;
-    verify_artifacts(
+    let verification_results = verify_artifacts(
         &arguments.artifact_root,
         &expected_artifact_digests(&input.bundle)?,
         &input.artifacts,
     )?;
+    verify_component_signature_results(&input.bundle.component_gates, &verification_results)?;
     let decision = report.decision;
     let gate_report = FinalAcceptanceGateReport {
         schema_version: FINAL_ACCEPTANCE_SCHEMA_VERSION,
@@ -171,6 +192,11 @@ fn expected_artifact_digests(bundle: &FinalAcceptanceBundle) -> Result<BTreeMap<
         )?;
         insert_expected(
             &mut expected,
+            &format!("{prefix}:signature"),
+            &component.signature_digest,
+        )?;
+        insert_expected(
+            &mut expected,
             &format!("{prefix}:signature-verification"),
             &component.signature_verification_digest,
         )?;
@@ -217,7 +243,7 @@ fn verify_artifacts(
     root: &Path,
     expected: &BTreeMap<String, String>,
     bindings: &[ArtifactBinding],
-) -> Result<()> {
+) -> Result<BTreeMap<String, Vec<u8>>> {
     if bindings.len() > MAXIMUM_ARTIFACT_BINDINGS || bindings.len() != expected.len() {
         bail!("final acceptance artifact set is incomplete");
     }
@@ -227,6 +253,7 @@ fn verify_artifacts(
         bail!("final acceptance artifact root is invalid");
     }
     let mut observed = BTreeSet::new();
+    let mut verification_results = BTreeMap::new();
     for binding in bindings {
         if !valid_artifact_id(&binding.id) || !observed.insert(binding.id.as_str()) {
             bail!("invalid final acceptance artifact binding");
@@ -235,12 +262,50 @@ fn verify_artifacts(
             bail!("unexpected final acceptance artifact binding");
         };
         let path = confined_regular_file(root, &binding.relative_path)?;
-        if digest_file(&path)? != *expected_digest {
+        let capture = binding.id.ends_with(":signature-verification");
+        let (actual_digest, captured) = digest_file(&path, capture)?;
+        if actual_digest != *expected_digest {
             bail!("final acceptance artifact digest differs from the bundle");
+        }
+        if let Some(bytes) = captured {
+            verification_results.insert(binding.id.clone(), bytes);
         }
     }
     if observed.len() != expected.len() {
         bail!("final acceptance artifact set is incomplete");
+    }
+    Ok(verification_results)
+}
+
+fn verify_component_signature_results(
+    components: &[ComponentGateEvidence],
+    artifacts: &BTreeMap<String, Vec<u8>>,
+) -> Result<()> {
+    if artifacts.len() != components.len() {
+        bail!("final acceptance signature verification set is incomplete");
+    }
+    for component in components {
+        let id = format!("component:{}:signature-verification", component.id);
+        let bytes = artifacts
+            .get(&id)
+            .ok_or_else(|| anyhow!("final acceptance signature verification is missing"))?;
+        let result: ComponentSignatureVerificationResult = serde_json::from_slice(bytes)
+            .map_err(|_| anyhow!("final acceptance signature verification is invalid"))?;
+        if result.schema_version != 1
+            || result.component_id != component.id
+            || !result.verified
+            || result.decision != component.decision
+            || result.source_revision != component.source_revision
+            || result.candidate_image_digest != component.candidate_image_digest
+            || result.evidence_digest != component.evidence_digest
+            || result.signature_digest != component.signature_digest
+            || result.verifier_id != component.verifier_id
+            || result.verifier_binary_digest != component.verifier_binary_digest
+            || result.verification_policy_digest != component.verification_policy_digest
+            || result.trust_root_digest != component.trust_root_digest
+        {
+            bail!("final acceptance signature verification differs from the component");
+        }
     }
     Ok(())
 }
@@ -278,7 +343,7 @@ fn confined_regular_file(root: &Path, relative: &Path) -> Result<PathBuf> {
     Ok(current)
 }
 
-fn digest_file(path: &Path) -> Result<String> {
+fn digest_file(path: &Path, capture: bool) -> Result<(String, Option<Vec<u8>>)> {
     let mut file =
         File::open(path).map_err(|_| anyhow!("final acceptance artifact is unavailable"))?;
     let metadata = file
@@ -287,7 +352,18 @@ fn digest_file(path: &Path) -> Result<String> {
     if !metadata.is_file() || metadata.len() == 0 || metadata.len() > MAXIMUM_ARTIFACT_BYTES {
         bail!("final acceptance artifact is invalid");
     }
+    if capture && metadata.len() > MAXIMUM_VERIFICATION_RESULT_BYTES {
+        bail!("final acceptance signature verification is too large");
+    }
     let mut digest = Sha256::new();
+    let mut captured = if capture {
+        Some(Vec::with_capacity(
+            usize::try_from(metadata.len())
+                .map_err(|_| anyhow!("final acceptance signature verification is too large"))?,
+        ))
+    } else {
+        None
+    };
     let mut buffer = vec![0_u8; 64 * 1024].into_boxed_slice();
     let mut bytes_read = 0_u64;
     loop {
@@ -304,11 +380,14 @@ fn digest_file(path: &Path) -> Result<String> {
             bail!("final acceptance artifact is too large");
         }
         digest.update(&buffer[..count]);
+        if let Some(bytes) = &mut captured {
+            bytes.extend_from_slice(&buffer[..count]);
+        }
     }
     if bytes_read != metadata.len() {
         bail!("final acceptance artifact changed during verification");
     }
-    Ok(format!("sha256:{:x}", digest.finalize()))
+    Ok((format!("sha256:{:x}", digest.finalize()), captured))
 }
 
 #[cfg(test)]
@@ -325,9 +404,10 @@ mod tests {
                 .contains("unsupported final acceptance input schema")
         );
         assert!(serde_json::from_str::<FinalAcceptanceInput>(r#"{"schema_version":2}"#).is_err());
+        assert!(serde_json::from_str::<FinalAcceptanceInput>(r#"{"schema_version":3}"#).is_err());
         assert!(
             serde_json::from_str::<FinalAcceptanceInput>(
-                r#"{"schema_version":2,"schema_version":2}"#
+                r#"{"schema_version":3,"schema_version":3}"#
             )
             .is_err()
         );
@@ -372,5 +452,48 @@ mod tests {
             .is_err()
         );
         fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn binds_signature_verification_result_to_component_and_signature() {
+        let component = ComponentGateEvidence {
+            id: "security".to_owned(),
+            decision: ReleaseGateDecision::Pass,
+            source_revision: "1".repeat(40),
+            candidate_image_digest: format!("sha256:{}", "2".repeat(64)),
+            evidence_digest: format!("sha256:{}", "3".repeat(64)),
+            signature_digest: format!("sha256:{}", "4".repeat(64)),
+            signature_verification_digest: format!("sha256:{}", "5".repeat(64)),
+            verifier_id: "component-verifier-v1".to_owned(),
+            verifier_binary_digest: format!("sha256:{}", "6".repeat(64)),
+            verification_policy_digest: format!("sha256:{}", "7".repeat(64)),
+            trust_root_digest: format!("sha256:{}", "8".repeat(64)),
+        };
+        let id = "component:security:signature-verification".to_owned();
+        let manifest = serde_json::json!({
+            "schema_version": 1,
+            "component_id": component.id,
+            "verified": true,
+            "decision": component.decision,
+            "source_revision": component.source_revision,
+            "candidate_image_digest": component.candidate_image_digest,
+            "evidence_digest": component.evidence_digest,
+            "signature_digest": component.signature_digest,
+            "verifier_id": component.verifier_id,
+            "verifier_binary_digest": component.verifier_binary_digest,
+            "verification_policy_digest": component.verification_policy_digest,
+            "trust_root_digest": component.trust_root_digest,
+        });
+        let artifacts = BTreeMap::from([(id.clone(), serde_json::to_vec(&manifest).unwrap())]);
+        verify_component_signature_results(std::slice::from_ref(&component), &artifacts).unwrap();
+
+        let mut changed = manifest;
+        changed["signature_digest"] =
+            serde_json::Value::String(format!("sha256:{}", "9".repeat(64)));
+        let artifacts = BTreeMap::from([(id, serde_json::to_vec(&changed).unwrap())]);
+        assert!(
+            verify_component_signature_results(std::slice::from_ref(&component), &artifacts)
+                .is_err()
+        );
     }
 }

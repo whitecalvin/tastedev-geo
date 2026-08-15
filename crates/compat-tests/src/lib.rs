@@ -306,6 +306,7 @@ pub struct ComponentGateEvidence {
     pub source_revision: String,
     pub candidate_image_digest: String,
     pub evidence_digest: String,
+    pub signature_digest: String,
     pub signature_verification_digest: String,
     pub verifier_id: String,
     pub verifier_binary_digest: String,
@@ -1302,8 +1303,7 @@ pub fn evaluate_final_acceptance(bundle: &FinalAcceptanceBundle) -> Result<Final
         .copied()
         .collect::<BTreeSet<_>>();
     let mut observed = BTreeSet::new();
-    let mut evidence_digests = BTreeSet::new();
-    let mut signature_digests = BTreeSet::new();
+    let mut component_artifact_digests = BTreeSet::new();
     let mut passed = 0_usize;
     let mut held = 0_usize;
     let mut failed = 0_usize;
@@ -1313,13 +1313,15 @@ pub fn evaluate_final_acceptance(bundle: &FinalAcceptanceBundle) -> Result<Final
             || component.source_revision != bundle.binding.provenance.source_revision
             || component.candidate_image_digest != bundle.binding.provenance.candidate_image_digest
             || !is_sha256(&component.evidence_digest)
+            || !is_sha256(&component.signature_digest)
             || !is_sha256(&component.signature_verification_digest)
             || !valid_evidence_id(&component.verifier_id)
             || !is_sha256(&component.verifier_binary_digest)
             || !is_sha256(&component.verification_policy_digest)
             || !is_sha256(&component.trust_root_digest)
-            || !evidence_digests.insert(component.evidence_digest.as_str())
-            || !signature_digests.insert(component.signature_verification_digest.as_str())
+            || !component_artifact_digests.insert(component.evidence_digest.as_str())
+            || !component_artifact_digests.insert(component.signature_digest.as_str())
+            || !component_artifact_digests.insert(component.signature_verification_digest.as_str())
         {
             bail!("invalid final acceptance component evidence");
         }
@@ -3014,8 +3016,6 @@ mod tests {
         let release_evidence = release_evidence();
         let source_revision = release_evidence.provenance.source_revision.clone();
         let candidate_image_digest = release_evidence.provenance.candidate_image_digest.clone();
-        let evidence_digits = ['4', '5', '6', '7', '8', '9', 'a', 'b', 'c'];
-        let signature_digits = ['d', 'e', 'f', '0', '1', '2', '3', '4', '5'];
         FinalAcceptanceBundle {
             binding: acceptance_binding(),
             release_policy: release_policy(),
@@ -3027,14 +3027,9 @@ mod tests {
                     decision: ReleaseGateDecision::Pass,
                     source_revision: source_revision.clone(),
                     candidate_image_digest: candidate_image_digest.clone(),
-                    evidence_digest: format!(
-                        "sha256:{}",
-                        evidence_digits[index].to_string().repeat(64)
-                    ),
-                    signature_verification_digest: format!(
-                        "sha256:{}",
-                        signature_digits[index].to_string().repeat(64)
-                    ),
+                    evidence_digest: format!("sha256:{:064x}", index + 0x100),
+                    signature_digest: format!("sha256:{:064x}", index + 0x200),
+                    signature_verification_digest: format!("sha256:{:064x}", index + 0x300),
                     verifier_id: "component-verifier-v1".to_owned(),
                     verifier_binary_digest: format!("sha256:{}", "6".repeat(64)),
                     verification_policy_digest: format!("sha256:{}", "7".repeat(64)),
@@ -3089,6 +3084,16 @@ mod tests {
 
         bundle = final_acceptance_bundle();
         bundle.component_gates[1].evidence_digest =
+            bundle.component_gates[0].evidence_digest.clone();
+        assert!(evaluate_final_acceptance(&bundle).is_err());
+
+        bundle = final_acceptance_bundle();
+        bundle.component_gates[1].signature_digest =
+            bundle.component_gates[0].signature_digest.clone();
+        assert!(evaluate_final_acceptance(&bundle).is_err());
+
+        bundle = final_acceptance_bundle();
+        bundle.component_gates[1].signature_verification_digest =
             bundle.component_gates[0].evidence_digest.clone();
         assert!(evaluate_final_acceptance(&bundle).is_err());
 

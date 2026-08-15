@@ -224,19 +224,29 @@ distributed runtime. Run:
 cargo run -p compat-tests --bin final-acceptance-gate -- --input <final-bundle.json> --artifact-root <immutable-artifacts> --output <final-report.json>
 ```
 
-The schema 2 input embeds the schema 3 release policy/evidence, the acceptance binding, and an exact
-logical-ID to relative-path artifact list. The gate walks only non-symlink regular files below the
+The schema 3 input embeds the schema 3 release policy/evidence, the acceptance binding, and an exact
+logical-ID to relative-path artifact list. Previous schema 1 and 2 inputs are rejected. The gate
+walks only non-symlink regular files below the
 given root, streams at most 512 MiB per artifact into SHA-256, and requires the actual bytes to match
-every SBOM/provenance/node/component/signature/verifier/policy/trust-root digest. Missing, extra,
+every SBOM/provenance/node/component/signature/signature-result/verifier/policy/trust-root digest.
+Missing, extra,
 duplicate, absolute, parent-traversing, empty, oversized, or digest-mismatched artifacts are invalid.
 The output cannot overlap the immutable artifact root or input and reports only validation state and
 count, not paths or digests.
 
+Every component signature-result artifact is a bounded, deny-unknown-fields schema 1 JSON document.
+It must report `verified=true` and exactly repeat the component ID, decision, source revision,
+candidate image, evidence and detached-signature digests, plus verifier ID and verifier-binary,
+policy, and trust-root digests. The gate hashes and parses that result from the same open file handle,
+caps it at 1 MiB, and rejects any mismatch. This prevents a caller from pairing a declared PASS with
+a verification result for different bytes, policy, trust root, build, or component.
+
 The bundle embeds the schema 3 release policy/evidence and the acceptance binding, so the
 evaluator recomputes performance/endurance/fault status instead of trusting a detached report.
 Exit 0/2/3 means pass/fail/hold. Missing or held components and incomplete release evidence HOLD;
-any observed failure FAILS before completeness. Actual-byte binding prevents digest-only claims,
-but cryptographic signature trust and infrastructure independence remain separate required evidence.
+any observed failure FAILS before completeness. Actual-byte and structured-result binding prevents
+digest-only or detached-decision claims, but the cryptographic verifier must still produce the result
+under the declared trust root and policy on independent infrastructure.
 Generate the human final acceptance report only from an exit-0 aggregate plus those verifications.
 
 Scheduled and manually dispatched CI runs execute the independent `fuzz/` workspace with a pinned
