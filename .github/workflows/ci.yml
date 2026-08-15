@@ -131,6 +131,7 @@ jobs:
           docker rm "$helper" > /dev/null
           helper=''
           cp target/network-isolated-target/release/server target/oci-context/geoserver-rs
+          cp LICENSE.md NOTICE.md target/oci-context/
           docker build --network none --pull=false -f "$PWD/Dockerfile.runtime" -t geoserver-rs:ci target/oci-context > target/runtime-image-build.raw.log 2>&1
           rm -f target/runtime-image-build.raw.log
           test "$(docker image inspect --format '{{.Config.User}}' geoserver-rs:ci)" = '10001:10001'

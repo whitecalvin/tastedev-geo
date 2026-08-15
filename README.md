@@ -1,6 +1,6 @@
-# GeoServer-Rust
+# TasteGeo
 
-Rust implementation of the project compatibility profile defined by the parent workspace documents.
+TasteGeo is a Rust implementation of the OGC spatial-service compatibility profile defined by the parent workspace documents.
 
 The project is developed phase by phase. A feature is not considered complete until its required unit, integration, differential, security, and conformance evidence exists.
 
@@ -33,7 +33,15 @@ The attestation step is pinned to an immutable action commit. A successful hoste
 verification command output are still required release evidence; workflow configuration alone is
 not treated as a passed provenance gate.
 
-Workspace crates are private and non-publishable until the project license is explicitly selected. Dependency license policy is still enforced for all registry dependencies.
+Workspace crates are private and non-publishable. Dependency license policy is enforced for all registry dependencies.
+
+## License
+
+TasteGeo is licensed under `GPL-2.0-or-later`.
+
+Copyright (c) 2026 GXSOFT Co., Ltd.
+
+See [LICENSE.md](LICENSE.md) for the complete license and [NOTICE.md](NOTICE.md) for product and upstream attribution.
 
 The executable is default-deny. An operator may explicitly enable read-only public WMS/WFS/WMTS/WCS with `GEOSERVER_RS_ALLOW_ANONYMOUS_READ=true`; this mode cannot be combined with bearer settings and never enables write or administration operations.
 
