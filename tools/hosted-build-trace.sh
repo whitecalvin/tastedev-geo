@@ -71,40 +71,40 @@ prepare() {
     write_wrapper "$wrapper" "$real" "$tool" "$trace_root"
   done
 
-  cat > "$trace_root/rustc-wrapper" <<EOF
-#!/usr/bin/env bash
+  printf '#!/usr/bin/env bash\ntrace_root=%q\n' "$trace_root" > "$trace_root/rustc-wrapper"
+  cat >> "$trace_root/rustc-wrapper" <<'RUSTC_WRAPPER'
 set -uo pipefail
-real=\$1
+real=$1
 shift
-if [[ \"\$real\" != /* ]]; then
-  [[ \"\$real\" == rustc ]] || exit 125
-  real=\$(command -v -- rustc) || exit 125
+if [[ "$real" != /* ]]; then
+  [[ "$real" == rustc ]] || exit 125
+  real=$(command -v -- rustc) || exit 125
 fi
-[[ \"\$real\" == /* && -x \"\$real\" ]] || exit 125
-input_records=\$(mktemp /tmp/geoserver-rs-build-input.XXXXXXXXXXXX) || exit 125
+[[ "$real" == /* && -x "$real" ]] || exit 125
+input_records=$(mktemp /tmp/geoserver-rs-build-input.XXXXXXXXXXXX) || exit 125
 input_count=0
-for candidate in \"\$@\"; do
-  [[ \"\$candidate\" == @* ]] && candidate=\${candidate#@}
-  if [[ -f \"\$candidate\" && ! -L \"\$candidate\" ]]; then
-    input_length=\$(stat -c %s -- \"\$candidate\") || exit 125
+for candidate in "$@"; do
+  [[ "$candidate" == @* ]] && candidate=${candidate#@}
+  if [[ -f "$candidate" && ! -L "$candidate" ]]; then
+    input_length=$(stat -c %s -- "$candidate") || exit 125
     (( input_length <= 67108864 )) || exit 125
-    input_digest=\$(sha256sum \"\$candidate\" | awk '{print \$1}') || exit 125
-    printf '%s\\0%s\\0' \"\$input_length\" \"\$input_digest\" >> \"\$input_records\" || exit 125
-    input_count=\$((input_count + 1))
+    input_digest=$(sha256sum "$candidate" | awk '{print $1}') || exit 125
+    printf '%s\0%s\0' "$input_length" "$input_digest" >> "$input_records" || exit 125
+    input_count=$((input_count + 1))
     (( input_count <= 1000 )) || exit 125
   fi
 done
-explicit_input_sha=\$(sha256sum \"\$input_records\" | awk '{print \$1}') || exit 125
-rm -f \"\$input_records\" || exit 125
+explicit_input_sha=$(sha256sum "$input_records" | awk '{print $1}') || exit 125
+rm -f "$input_records" || exit 125
 set +e
-\"\$real\" \"\$@\"
-status=\$?
+"$real" "$@"
+status=$?
 set -e
-argv_sha=\$(printf '%s\\0' \"\$@\" | sha256sum | awk '{print \$1}') || exit 125
-record=\$(mktemp "$trace_root/records/invocation.XXXXXXXXXXXX") || exit 125
-printf '%s\\t%s\\t%s\\t%s\\t%s\\t%s\\n' rustc \"\$#\" \"\$argv_sha\" \"\$input_count\" \"\$explicit_input_sha\" \"\$status\" > \"\$record\" || exit 125
-exit \"\$status\"
-EOF
+argv_sha=$(printf '%s\0' "$@" | sha256sum | awk '{print $1}') || exit 125
+record=$(mktemp "$trace_root/records/invocation.XXXXXXXXXXXX") || exit 125
+printf '%s\t%s\t%s\t%s\t%s\t%s\n' rustc "$#" "$argv_sha" "$input_count" "$explicit_input_sha" "$status" > "$record" || exit 125
+exit "$status"
+RUSTC_WRAPPER
   chmod 0500 "$trace_root/rustc-wrapper"
 
   printf 'export PATH=%q:"$PATH"\n' "$trace_root/wrappers" >> "$trace_root/env.sh"

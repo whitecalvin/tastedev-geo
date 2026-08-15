@@ -57,9 +57,11 @@ $traceRequired = @(
     "readonly MAX_GENERATED_FILE_BYTES=`$((64 * 1024 * 1024))",
     "readonly MAX_GENERATED_TOTAL_BYTES=`$((1024 * 1024 * 1024))",
     'argv_sha=$(printf ''%s\0''',
-    'cat > "$trace_root/rustc-wrapper"',
+    'printf ''#!/usr/bin/env bash\ntrace_root=%q\n'' "$trace_root" > "$trace_root/rustc-wrapper"',
+    '<<''RUSTC_WRAPPER''',
+    'if [[ "$real" != /* ]]; then',
     'export RUSTC_WRAPPER=%q',
-    'real=\$(command -v -- rustc)',
+    'real=$(command -v -- rustc)',
     'find "$target_root/release/build" -type f -path ''*/out/*'' -print0',
     '"wrapper_mode":"common-tool-and-rustc"'
 )
@@ -70,6 +72,9 @@ foreach ($needle in $traceRequired) {
 }
 if ($trace.Contains('"$trace_root/wrappers/rustc"', [StringComparison]::Ordinal)) {
     throw 'hosted rustc wrapper must not shadow rustc on PATH'
+}
+if ($trace.Contains('\\"\\$real\\"', [StringComparison]::Ordinal)) {
+    throw 'hosted rustc wrapper must not emit escaped quote characters'
 }
 if ($trace -match '(?m)printf .*"\$@".*(?:stdout|stderr)' -or
     $trace -match '(?m)generated_records.*relative.*output') {
