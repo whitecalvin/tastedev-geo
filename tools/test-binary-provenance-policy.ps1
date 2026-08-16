@@ -22,8 +22,8 @@ $requiredPatterns = @(
     '(?m)^      - name: Preserve network-isolated server binary\r?$',
     '(?m)^          path: target/network-isolated-target/release/server\r?$',
     '(?m)^      - name: Attest network-isolated server binary\r?$',
-    "(?m)^      - name: Attest network-isolated server binary\r?\n        if: github\.event_name == 'push'\r?$",
-    "(?m)^        if: github\.event_name == 'push'\r?$",
+    "(?m)^      - name: Attest network-isolated server binary\r?\n        if: github\.event_name == 'workflow_dispatch'\r?$",
+    "(?m)^        if: github\.event_name == 'workflow_dispatch'\r?$",
     '(?m)^        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6\s+# v4\.2\.2\r?$',
     '(?m)^          subject-path: target/network-isolated-target/release/server\r?$',
     '(?m)^      - name: Preserve rehearsed runtime image\r?$',
@@ -31,7 +31,7 @@ $requiredPatterns = @(
     '(?m)^        run: \./tools/test-hosted-runtime-artifact\.ps1 -ArchivePath target/oci-context/geoserver-rs-runtime\.tar -EvidenceDirectory target/network-isolated-evidence -ExpectedSourceCommit \$env:GITHUB_SHA\r?$',
     '(?m)^          path: target/oci-context/geoserver-rs-runtime\.tar\r?$',
     '(?m)^      - name: Attest rehearsed runtime image archive\r?$',
-    "(?m)^      - name: Attest rehearsed runtime image archive\r?\n        if: github\.event_name == 'push'\r?$",
+    "(?m)^      - name: Attest rehearsed runtime image archive\r?\n        if: github\.event_name == 'workflow_dispatch'\r?$",
     '(?m)^          subject-path: target/oci-context/geoserver-rs-runtime\.tar\r?$'
 )
 foreach ($pattern in $requiredPatterns) {

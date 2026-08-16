@@ -63,6 +63,7 @@ $traceRequired = @(
     'export RUSTC_WRAPPER=%q',
     'real=$(command -v -- rustc)',
     'find "$target_root/release/build" -type f -path ''*/out/*'' -print0',
+    '(( status <= 255 )) || fail',
     '"wrapper_mode":"common-tool-and-rustc"'
 )
 foreach ($needle in $traceRequired) {

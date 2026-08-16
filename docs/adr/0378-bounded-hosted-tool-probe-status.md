@@ -1,0 +1,28 @@
+# ADR 0378: Hosted build traces retain bounded tool-probe outcomes
+
+## Context
+
+The network-isolated Cargo build completed successfully, but trace summarization rejected the run
+when a wrapped auxiliary build tool returned a nonzero status during capability probing. Build
+scripts may intentionally test unsupported compiler or linker options and continue with a supported
+alternative. Requiring every observed invocation to succeed made the evidence gate depend on those
+legitimate probes even though the enclosing locked, offline Cargo build had already succeeded.
+
+## Decision
+
+Accept every recorded process status from 0 through 255 and retain it in the normalized trace that
+is hashed into hosted evidence. Reject missing, negative, oversized, or malformed values. Continue
+to require the enclosing locked, offline Cargo build to return zero before trace summarization runs.
+The policy self-test pins the bounded status check.
+
+The binary-provenance policy is also aligned with the quota-safe workflow contract: artifact
+preservation and keyless attestation occur only for an explicit `workflow_dispatch`, rather than
+ordinary pushes. This retains a deliberate evidence publication boundary without weakening the
+job-scoped identity-token and attestation permissions.
+
+## Consequences
+
+Expected capability probes no longer invalidate an otherwise successful hosted build, while their
+outcomes remain integrity-bound and cannot be silently removed or rewritten. A failing Cargo build,
+an unrecorded tool, malformed trace record, unbounded generated output, or any other trace contract
+violation still fails closed.

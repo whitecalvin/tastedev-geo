@@ -132,7 +132,8 @@ summarize() {
     [[ -f "$file" && ! -L "$file" ]] || fail
     IFS=$'\t' read -r tool argc digest input_count input_digest status < "$file" || fail
     is_allowed_tool "$tool" || fail
-    [[ "$argc" =~ ^[0-9]{1,6}$ && "$digest" =~ ^[a-f0-9]{64}$ && "$input_count" =~ ^[0-9]{1,4}$ && "$input_digest" =~ ^[a-f0-9]{64}$ && "$status" == 0 ]] || fail
+    [[ "$argc" =~ ^[0-9]{1,6}$ && "$digest" =~ ^[a-f0-9]{64}$ && "$input_count" =~ ^[0-9]{1,4}$ && "$input_digest" =~ ^[a-f0-9]{64}$ && "$status" =~ ^[0-9]{1,3}$ ]] || fail
+    (( status <= 255 )) || fail
     (( input_count <= MAX_EXPLICIT_INPUTS_PER_INVOCATION )) || fail
     explicit_input_count=$((explicit_input_count + input_count))
     (( explicit_input_count <= MAX_INVOCATIONS * MAX_EXPLICIT_INPUTS_PER_INVOCATION )) || fail
