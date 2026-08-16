@@ -36,3 +36,9 @@ An unexpected ELF dependency fails with only its bounded shared-library basename
 the semantic value intended for the evidence allowlist; paths, arguments, environment values, and
 binary content remain undisclosed. The diagnostic makes a fail-closed allowlist drift actionable
 without broadening it speculatively.
+
+The observed release executable also declares the standard glibc x86_64 interpreter
+`ld-linux-x86-64.so.2` in its dynamic dependency inventory. The runtime rehearsal already proved
+that exact executable starts and becomes healthy in the pinned Debian image. The workflow and
+independent evidence verifier therefore include that single loader basename in their exact
+allowlists; unrelated shared libraries remain rejected.
