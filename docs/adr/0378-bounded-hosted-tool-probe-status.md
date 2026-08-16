@@ -31,3 +31,8 @@ The root-owned build container writes the summary as mode `0444`. The hosted run
 read and verify it after the container exits, while neither the owner nor the runner receives a
 write bit. Mode `0400` was unusable because the container root and hosted runner are different
 identities.
+
+An unexpected ELF dependency fails with only its bounded shared-library basename. This is already
+the semantic value intended for the evidence allowlist; paths, arguments, environment values, and
+binary content remain undisclosed. The diagnostic makes a fail-closed allowlist drift actionable
+without broadening it speculatively.

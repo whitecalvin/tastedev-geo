@@ -32,6 +32,7 @@ function Test-HostedBuildTracePolicy {
         'generated_file_count:\$generated_file_count',
         'generated_total_bytes:\$generated_total_bytes',
         'generated_tree_sha256:\$generated_tree_sha256',
+        'HOSTED_EVIDENCE_UNEXPECTED_ELF_NEEDED=%s',
         'ca_bundle_sha256=\$\(sha256sum target/oci-context/ca-certificates\.crt',
         'test "\$\(sha256sum target/oci-context/ca-certificates\.crt .*" = "\$RUNTIME_CA_BUNDLE_SHA256"'
     )
