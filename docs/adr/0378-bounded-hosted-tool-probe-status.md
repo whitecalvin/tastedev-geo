@@ -26,3 +26,8 @@ Expected capability probes no longer invalidate an otherwise successful hosted b
 outcomes remain integrity-bound and cannot be silently removed or rewritten. A failing Cargo build,
 an unrecorded tool, malformed trace record, unbounded generated output, or any other trace contract
 violation still fails closed.
+
+The root-owned build container writes the summary as mode `0444`. The hosted runner can therefore
+read and verify it after the container exits, while neither the owner nor the runner receives a
+write bit. Mode `0400` was unusable because the container root and hosted runner are different
+identities.

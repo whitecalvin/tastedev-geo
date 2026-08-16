@@ -169,7 +169,7 @@ summarize() {
 
   printf '{"schema_version":1,"wrapper_mode":"common-tool-and-rustc","invocation_count":%s,"unique_tools":%s,"trace_sha256":"%s","explicit_input_count":%s,"explicit_input_trace_sha256":"%s","generated_file_count":%s,"generated_total_bytes":%s,"generated_tree_sha256":"%s"}\n' \
     "$record_count" "$tools_json" "$trace_digest" "$explicit_input_count" "$input_trace_digest" "$generated_count" "$generated_bytes" "$generated_digest" > "$output"
-  chmod 0400 "$output"
+  chmod 0444 "$output"
 }
 
 case "${1:-}" in

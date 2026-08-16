@@ -64,6 +64,7 @@ $traceRequired = @(
     'real=$(command -v -- rustc)',
     'find "$target_root/release/build" -type f -path ''*/out/*'' -print0',
     '(( status <= 255 )) || fail',
+    'chmod 0444 "$output"',
     '"wrapper_mode":"common-tool-and-rustc"'
 )
 foreach ($needle in $traceRequired) {
