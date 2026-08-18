@@ -546,22 +546,31 @@ function Test-RuntimeArtifact {
     }
     $runtimeConfig = $config.config
     $requiredRuntimeConfigKeys = @(
-        'Cmd', 'Entrypoint', 'Env', 'ExposedPorts', 'Healthcheck', 'User', 'WorkingDir')
+        'Entrypoint', 'Env', 'ExposedPorts', 'Healthcheck', 'User', 'WorkingDir')
     $runtimeConfigKeys = if ($null -eq $runtimeConfig) {
         @()
     } else {
         @($runtimeConfig.PSObject.Properties.Name)
     }
     if ($null -eq $runtimeConfig -or
-        @($requiredRuntimeConfigKeys | Where-Object { $_ -notin $runtimeConfigKeys }).Count -ne 0 -or
-        $runtimeConfig.User -isnot [string] -or $runtimeConfig.User -ne '10001:10001' -or
-        @($runtimeConfig.Entrypoint).Count -ne 1 -or
+        @($requiredRuntimeConfigKeys | Where-Object { $_ -notin $runtimeConfigKeys }).Count -ne 0) {
+        throw 'runtime image execution identity keys are invalid'
+    }
+    if ($runtimeConfig.User -isnot [string] -or $runtimeConfig.User -ne '10001:10001') {
+        throw 'runtime image execution user is invalid'
+    }
+    if (@($runtimeConfig.Entrypoint).Count -ne 1 -or
         $runtimeConfig.Entrypoint[0] -isnot [string] -or
-        $runtimeConfig.Entrypoint[0] -ne '/usr/local/bin/geoserver-rs' -or
-        ($null -ne $runtimeConfig.Cmd -and @($runtimeConfig.Cmd).Count -ne 0) -or
-        $runtimeConfig.WorkingDir -isnot [string] -or
-        $runtimeConfig.WorkingDir -ne '/') {
-        throw 'runtime image execution identity contract is invalid'
+        $runtimeConfig.Entrypoint[0] -ne '/usr/local/bin/geoserver-rs') {
+        throw 'runtime image execution entrypoint is invalid'
+    }
+    # Docker may encode CMD [] as either an absent property, null, or an empty
+    # array. All three mean that no inherited default arguments can execute.
+    if ($null -ne $runtimeConfig.Cmd -and @($runtimeConfig.Cmd).Count -ne 0) {
+        throw 'runtime image execution command is invalid'
+    }
+    if ($runtimeConfig.WorkingDir -isnot [string] -or $runtimeConfig.WorkingDir -ne '/') {
+        throw 'runtime image execution working directory is invalid'
     }
     $exposedPortKeys = @($runtimeConfig.ExposedPorts.PSObject.Properties.Name)
     if ($exposedPortKeys.Count -ne 1 -or $exposedPortKeys[0] -ne '8081/tcp') {

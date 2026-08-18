@@ -32,6 +32,9 @@ but its identity was not explicit in the image source.
   self-test.
 - Set `WORKDIR /` in both runtime image construction paths and require `/` in the source policy and
   saved-image verifier.
+- Accept Docker's equivalent absent, null, or empty-array serialization of `CMD []`, while rejecting
+  every non-empty inherited command. Keep all other execution identity fields mandatory and report
+  their contract failures separately.
 
 ## Consequences
 
