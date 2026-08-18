@@ -7,6 +7,10 @@ use std::path::{Component, Path, PathBuf};
 
 use anyhow::{Result, anyhow, bail};
 use clap::Parser;
+use compat_tests::component_evidence::{
+    ComponentEvidencePolicy, ComponentEvidenceReport, validate_component_evidence_policy,
+    validate_component_evidence_report,
+};
 use compat_tests::{
     AcceptanceEvidenceBinding, ComponentGateEvidence, FinalAcceptanceBundle, ReleaseEvidence,
     ReleaseEvidencePolicy, ReleaseGateDecision, evaluate_final_acceptance,
@@ -14,7 +18,7 @@ use compat_tests::{
 use serde::{Deserialize, Deserializer, Serialize, de::Error as _};
 use sha2::{Digest, Sha256};
 
-const FINAL_ACCEPTANCE_SCHEMA_VERSION: u8 = 3;
+const FINAL_ACCEPTANCE_SCHEMA_VERSION: u8 = 4;
 const MAXIMUM_ARTIFACT_BYTES: u64 = 512 * 1024 * 1024;
 const MAXIMUM_ARTIFACT_BINDINGS: usize = 512;
 const MAXIMUM_ARTIFACT_TREE_ENTRIES: usize = 4096;
@@ -106,6 +110,11 @@ fn main() -> Result<()> {
     verify_acceptance_binding(&input.bundle.binding, &verification_results)?;
     verify_release_policy(&input.bundle.release_policy, &verification_results)?;
     verify_release_evidence(&input.bundle.release_evidence, &verification_results)?;
+    verify_component_evidence_reports(
+        &input.bundle.component_gates,
+        &input.bundle.component_evidence_policy_digest,
+        &verification_results,
+    )?;
     verify_component_signature_results(
         &input.bundle.component_gates,
         &input.bundle.acceptance_binding_digest,
@@ -233,6 +242,11 @@ fn expected_artifact_digests(bundle: &FinalAcceptanceBundle) -> Result<BTreeMap<
         &mut expected,
         "acceptance-binding",
         &bundle.acceptance_binding_digest,
+    )?;
+    insert_expected(
+        &mut expected,
+        "component-evidence-policy",
+        &bundle.component_evidence_policy_digest,
     )?;
     insert_expected(
         &mut expected,
@@ -373,7 +387,9 @@ fn verify_artifacts(
         let capture_limit = if binding.id == "release-evidence" {
             Some(MAXIMUM_RELEASE_EVIDENCE_BYTES)
         } else if binding.id == "acceptance-binding"
+            || binding.id == "component-evidence-policy"
             || binding.id == "release-policy"
+            || binding.id.starts_with("component:") && binding.id.ends_with(":evidence")
             || binding.id.ends_with(":signature-verification")
         {
             Some(MAXIMUM_STRUCTURED_ARTIFACT_BYTES)
@@ -396,6 +412,44 @@ fn verify_artifacts(
         bail!("final acceptance artifact root differs after verification");
     }
     Ok(verification_results)
+}
+
+fn verify_component_evidence_reports(
+    components: &[ComponentGateEvidence],
+    component_policy_digest: &str,
+    artifacts: &BTreeMap<String, Vec<u8>>,
+) -> Result<()> {
+    let policy_bytes = artifacts
+        .get("component-evidence-policy")
+        .ok_or_else(|| anyhow!("final acceptance component evidence policy is missing"))?;
+    let policy: ComponentEvidencePolicy = serde_json::from_slice(policy_bytes)
+        .map_err(|_| anyhow!("final acceptance component evidence policy is invalid"))?;
+    validate_component_evidence_policy(&policy)?;
+    if artifacts
+        .keys()
+        .filter(|id| id.starts_with("component:") && id.ends_with(":evidence"))
+        .count()
+        != components.len()
+    {
+        bail!("final acceptance component evidence report set is incomplete");
+    }
+    for component in components {
+        let id = format!("component:{}:evidence", component.id);
+        let bytes = artifacts
+            .get(&id)
+            .ok_or_else(|| anyhow!("final acceptance component evidence report is missing"))?;
+        let report: ComponentEvidenceReport = serde_json::from_slice(bytes)
+            .map_err(|_| anyhow!("final acceptance component evidence report is invalid"))?;
+        validate_component_evidence_report(&policy, component_policy_digest, &report)?;
+        if report.component_id != component.id
+            || report.decision != component.decision
+            || report.source_revision != component.source_revision
+            || report.candidate_image_digest != component.candidate_image_digest
+        {
+            bail!("final acceptance component evidence report differs from the component");
+        }
+    }
+    Ok(())
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -715,6 +769,10 @@ fn digest_file(path: &Path, capture_limit: Option<u64>) -> Result<(String, Optio
 #[cfg(test)]
 mod tests {
     use super::*;
+    use compat_tests::component_evidence::{
+        COMPONENT_POLICY_REVISION, ComponentCheckPolicy, ComponentCheckReport,
+        REQUIRED_COMPONENT_CHECKS,
+    };
 
     #[test]
     fn rejects_previous_missing_and_duplicate_schema() {
@@ -729,7 +787,7 @@ mod tests {
         assert!(serde_json::from_str::<FinalAcceptanceInput>(r#"{"schema_version":3}"#).is_err());
         assert!(
             serde_json::from_str::<FinalAcceptanceInput>(
-                r#"{"schema_version":3,"schema_version":3}"#
+                r#"{"schema_version":4,"schema_version":4}"#
             )
             .is_err()
         );
@@ -925,6 +983,80 @@ mod tests {
                 &acceptance_binding_digest,
                 &release_policy_digest,
                 &release_evidence_digest,
+                &artifacts,
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn binds_component_report_to_the_materialized_fixed_policy() {
+        let policy = ComponentEvidencePolicy {
+            schema_version: 1,
+            policy_revision: COMPONENT_POLICY_REVISION.to_owned(),
+            components: REQUIRED_COMPONENT_CHECKS
+                .iter()
+                .map(|(id, checks)| ComponentCheckPolicy {
+                    id: (*id).to_owned(),
+                    required_checks: checks.iter().map(|check| (*check).to_owned()).collect(),
+                })
+                .collect(),
+        };
+        let policy_bytes = serde_json::to_vec(&policy).unwrap();
+        let policy_digest = format!("sha256:{:x}", Sha256::digest(&policy_bytes));
+        let component = ComponentGateEvidence {
+            id: "security".to_owned(),
+            decision: ReleaseGateDecision::Pass,
+            source_revision: "1".repeat(40),
+            candidate_image_digest: format!("sha256:{}", "2".repeat(64)),
+            evidence_digest: format!("sha256:{}", "3".repeat(64)),
+            signature_digest: format!("sha256:{}", "4".repeat(64)),
+            signature_verification_digest: format!("sha256:{}", "5".repeat(64)),
+            verifier_id: "component-verifier-v1".to_owned(),
+            verifier_binary_digest: format!("sha256:{}", "6".repeat(64)),
+            verification_policy_digest: format!("sha256:{}", "7".repeat(64)),
+            trust_root_digest: format!("sha256:{}", "8".repeat(64)),
+        };
+        let checks = REQUIRED_COMPONENT_CHECKS
+            .iter()
+            .find_map(|(id, checks)| (*id == "security").then_some(*checks))
+            .unwrap();
+        let mut report = ComponentEvidenceReport {
+            schema_version: 1,
+            component_id: component.id.clone(),
+            decision: component.decision,
+            source_revision: component.source_revision.clone(),
+            candidate_image_digest: component.candidate_image_digest.clone(),
+            policy_revision: COMPONENT_POLICY_REVISION.to_owned(),
+            policy_digest: policy_digest.clone(),
+            check_count: checks.len(),
+            checks: checks
+                .iter()
+                .enumerate()
+                .map(|(index, id)| ComponentCheckReport {
+                    id: (*id).to_owned(),
+                    evidence_digest: format!("sha256:{:064x}", index + 1),
+                })
+                .collect(),
+        };
+        let report_id = "component:security:evidence".to_owned();
+        let mut artifacts = BTreeMap::from([
+            ("component-evidence-policy".to_owned(), policy_bytes),
+            (report_id.clone(), serde_json::to_vec(&report).unwrap()),
+        ]);
+        verify_component_evidence_reports(
+            std::slice::from_ref(&component),
+            &policy_digest,
+            &artifacts,
+        )
+        .unwrap();
+
+        report.policy_digest = format!("sha256:{}", "9".repeat(64));
+        artifacts.insert(report_id, serde_json::to_vec(&report).unwrap());
+        assert!(
+            verify_component_evidence_reports(
+                std::slice::from_ref(&component),
+                &policy_digest,
                 &artifacts,
             )
             .is_err()

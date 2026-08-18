@@ -322,6 +322,7 @@ pub struct ComponentGateEvidence {
 pub struct FinalAcceptanceBundle {
     pub binding: AcceptanceEvidenceBinding,
     pub acceptance_binding_digest: String,
+    pub component_evidence_policy_digest: String,
     pub release_policy_digest: String,
     pub release_policy: ReleaseEvidencePolicy,
     pub release_evidence_digest: String,
@@ -1301,6 +1302,9 @@ pub fn evaluate_final_acceptance(bundle: &FinalAcceptanceBundle) -> Result<Final
     let binding_report = validate_acceptance_evidence_binding(&bundle.binding)?;
     if !is_sha256(&bundle.acceptance_binding_digest) {
         bail!("invalid final acceptance binding identity");
+    }
+    if !is_sha256(&bundle.component_evidence_policy_digest) {
+        bail!("invalid final acceptance component evidence policy identity");
     }
     if !is_sha256(&bundle.release_policy_digest) {
         bail!("invalid final acceptance release policy identity");
@@ -3034,6 +3038,7 @@ mod tests {
         FinalAcceptanceBundle {
             binding: acceptance_binding(),
             acceptance_binding_digest: format!("sha256:{}", "9".repeat(64)),
+            component_evidence_policy_digest: format!("sha256:{}", "c".repeat(64)),
             release_policy_digest: format!("sha256:{}", "a".repeat(64)),
             release_policy: release_policy(),
             release_evidence_digest: format!("sha256:{}", "b".repeat(64)),
@@ -3121,6 +3126,10 @@ mod tests {
 
         bundle = final_acceptance_bundle();
         bundle.acceptance_binding_digest = "sha256:invalid".to_owned();
+        assert!(evaluate_final_acceptance(&bundle).is_err());
+
+        bundle = final_acceptance_bundle();
+        bundle.component_evidence_policy_digest = "sha256:invalid".to_owned();
         assert!(evaluate_final_acceptance(&bundle).is_err());
 
         bundle = final_acceptance_bundle();

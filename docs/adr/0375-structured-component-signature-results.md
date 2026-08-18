@@ -75,3 +75,7 @@ valid result for another component, signature, build, policy, verifier, or trust
 does not implement a universal cryptographic verifier: the declared verifier must create the signed
 result under the bound policy and trust root on independently controlled infrastructure. Actual
 signed artifacts remain required, so the current release decision stays HOLD.
+
+ADR 0387 supersedes the final input version with schema 4 so the component policy and standardized
+signed reports are materialized and independently reparsed. The schema-3 decision remains the
+historical signature-result boundary.

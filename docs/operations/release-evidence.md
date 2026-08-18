@@ -263,7 +263,9 @@ verifier, policy, and trust-root paths. It emits no identity or digest values an
 - `component-fragment.json`
 
 Both files, the original report, signature bundle, verifier executable, policy, and trust root must
-be copied unchanged into the immutable artifact root and bound under their final logical IDs.
+be copied unchanged into the immutable artifact root and bound under their final logical IDs. Add
+the exact `docs/release-component-policy.json` bytes once under the common
+`component-evidence-policy` logical ID.
 
 After all nine component fragments exist, prepare the exact immutable package with:
 
@@ -276,15 +278,15 @@ cargo run -p compat-tests --bin assemble-final-acceptance-bundle -- \
 
 The schema 1 assembly manifest has two arrays. `component_fragments` contains exactly one `id` and
 portable `relative_path` for each required component. `artifacts` maps every final logical artifact
-ID to a distinct portable source path beneath the staging root. This includes the three common JSON
+ID to a distinct portable source path beneath the staging root. This includes the four common JSON
 documents, SBOM and provenance inputs, hosted/measurement/distributed evidence, every independent
 node environment, and the six artifact roles for each component. Logical IDs are the same IDs listed
 below for `final-acceptance-gate`; they are derived again from the parsed binding and fragments, so
 missing and extra declarations fail closed.
 
 The assembler creates `<new-bundle-directory>/artifacts` with deterministic paths and writes
-`<new-bundle-directory>/final-bundle.json`. It reparses the copied common documents and structured
-signature results, rejects mutation and cross-binding, and requires the embedded aggregate evaluator
+`<new-bundle-directory>/final-bundle.json`. It reparses the copied common documents, all nine
+standard component reports, and structured signature results, rejects mutation and cross-binding, and requires the embedded aggregate evaluator
 to reach `pass` both before and after copying. It removes its new output on failure. Its
 success marker is `READY_FOR_FINAL_VERIFICATION`; this is not a release PASS. Run the independent
 final gate with the generated JSON as `--input` and the generated `artifacts` directory as
@@ -325,8 +327,9 @@ distributed runtime. Run:
 cargo run -p compat-tests --bin final-acceptance-gate -- --input <final-bundle.json> --artifact-root <immutable-artifacts> --output <final-report.json>
 ```
 
-The schema 3 input embeds the schema 3 release policy/evidence, the acceptance binding, and an exact
-logical-ID to relative-path artifact list. Previous schema 1 and 2 inputs are rejected. The gate
+The schema 4 input embeds the schema 3 release policy/evidence, the acceptance binding, the exact
+component-evidence policy digest, and a logical-ID to relative-path artifact list. Previous schema
+1–3 inputs are rejected. The gate
 walks only non-symlink regular files below the
 given root, streams at most 512 MiB per artifact into SHA-256, and requires the actual bytes to match
 every SBOM/provenance/node/component/signature/signature-result/verifier/policy/trust-root digest.
@@ -341,6 +344,12 @@ candidate image, evidence and detached-signature digests, plus verifier ID and v
 policy, and trust-root digests. The gate hashes and parses that result from the same open file handle,
 caps it at 1 MiB, and rejects any mismatch. This prevents a caller from pairing a declared PASS with
 a verification result for different bytes, policy, trust root, build, or component.
+
+The common `component-evidence-policy` artifact is also bounded and parsed from the bytes whose
+digest appears in the bundle. The gate compares its exact nine component/check sets with the
+compiled contract, then parses every signed component evidence artifact and requires its policy
+digest, component/source/image/decision, check cardinality, check IDs, and distinct check digests to
+match. A signature-result digest alone cannot hide an arbitrary or policy-spliced component report.
 
 The artifact set also contains `release-policy`. Its digest is explicit in the bundle, and its
 deny-unknown-fields JSON must be structurally identical to the `ReleaseEvidencePolicy` evaluated by

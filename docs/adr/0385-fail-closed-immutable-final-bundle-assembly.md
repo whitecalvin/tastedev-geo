@@ -36,7 +36,8 @@ component fragments, and the exact logical artifact set. It:
 - requires the embedded final evaluator to reach `pass` before and after copying, while withholding
   any release PASS marker until the independent final gate runs;
 - removes the newly created output tree on any failure; and
-- writes canonical schema 3 `final-bundle.json` beside, not inside, the exact artifact root.
+- writes canonical schema 4 `final-bundle.json` beside, not inside, the exact artifact root. ADR
+  0387 additionally requires the materialized component policy and all standardized reports.
 
 Source paths are relative, portable ASCII paths with bounded depth. Symlink components, aliases,
 duplicate IDs, missing or extra artifacts, existing output, and source/output overlap are rejected.

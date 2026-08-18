@@ -151,7 +151,7 @@ pub fn evaluate_component_evidence(
     policy_digest: &str,
     input: &ComponentEvidenceInput,
 ) -> Result<ComponentEvidenceReport> {
-    validate_policy(policy)?;
+    validate_component_evidence_policy(policy)?;
     validate_input_identity(input, policy_digest)?;
     let required = REQUIRED_COMPONENT_CHECKS
         .iter()
@@ -206,7 +206,11 @@ pub fn evaluate_component_evidence(
     })
 }
 
-fn validate_policy(policy: &ComponentEvidencePolicy) -> Result<()> {
+/// Validates the checked-in component policy against the compiled core release contract.
+///
+/// # Errors
+/// Returns an error when the policy identity, component set, or required check set differs.
+pub fn validate_component_evidence_policy(policy: &ComponentEvidencePolicy) -> Result<()> {
     if policy.schema_version != COMPONENT_EVIDENCE_SCHEMA_VERSION
         || policy.policy_revision != COMPONENT_POLICY_REVISION
         || policy.components.len() != REQUIRED_COMPONENT_CHECKS.len()
@@ -247,6 +251,54 @@ fn validate_policy(policy: &ComponentEvidencePolicy) -> Result<()> {
         if actual != expected {
             bail!("component evidence policy differs from compiled requirements");
         }
+    }
+    Ok(())
+}
+
+/// Validates a materialized component report against its exact policy bytes and check set.
+///
+/// # Errors
+/// Returns an error when identities, policy bindings, check cardinality, or digests differ.
+pub fn validate_component_evidence_report(
+    policy: &ComponentEvidencePolicy,
+    policy_digest: &str,
+    report: &ComponentEvidenceReport,
+) -> Result<()> {
+    validate_component_evidence_policy(policy)?;
+    if report.schema_version != COMPONENT_EVIDENCE_SCHEMA_VERSION
+        || report.policy_revision != policy.policy_revision
+        || report.policy_digest != policy_digest
+        || !is_sha256(policy_digest)
+        || report.source_revision.len() != 40
+        || !report
+            .source_revision
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+        || !is_sha256(&report.candidate_image_digest)
+    {
+        bail!("component evidence report identity is invalid");
+    }
+    let required = REQUIRED_COMPONENT_CHECKS
+        .iter()
+        .find_map(|(id, checks)| (*id == report.component_id).then_some(*checks))
+        .ok_or_else(|| anyhow::anyhow!("unknown component evidence report identity"))?;
+    let mut ids = BTreeSet::new();
+    let mut digests = BTreeSet::new();
+    for check in &report.checks {
+        if !valid_id(&check.id)
+            || !is_sha256(&check.evidence_digest)
+            || !ids.insert(check.id.as_str())
+            || !digests.insert(check.evidence_digest.as_str())
+        {
+            bail!("component evidence report check binding is invalid");
+        }
+    }
+    let expected = required.iter().copied().collect::<BTreeSet<_>>();
+    if report.check_count != report.checks.len()
+        || report.check_count != required.len()
+        || ids != expected
+    {
+        bail!("component evidence report check set differs from required policy");
     }
     Ok(())
 }
@@ -386,5 +438,18 @@ mod tests {
             evaluate_component_evidence(&policy(), &format!("sha256:{}", "c".repeat(64)), &reused,)
                 .is_err()
         );
+    }
+
+    #[test]
+    fn materialized_report_requires_the_exact_policy_bytes_and_check_set() {
+        let digest = format!("sha256:{}", "c".repeat(64));
+        let mut report = evaluate_component_evidence(&policy(), &digest, &input()).unwrap();
+        validate_component_evidence_report(&policy(), &digest, &report).unwrap();
+
+        report.policy_digest = format!("sha256:{}", "d".repeat(64));
+        assert!(validate_component_evidence_report(&policy(), &digest, &report).is_err());
+        report.policy_digest = digest.clone();
+        report.checks.pop();
+        assert!(validate_component_evidence_report(&policy(), &digest, &report).is_err());
     }
 }

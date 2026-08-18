@@ -7,6 +7,10 @@ use std::path::{Component, Path, PathBuf};
 
 use anyhow::{Context, Result, anyhow, bail};
 use clap::Parser;
+use compat_tests::component_evidence::{
+    ComponentEvidencePolicy, ComponentEvidenceReport, validate_component_evidence_policy,
+    validate_component_evidence_report,
+};
 use compat_tests::{
     AcceptanceEvidenceBinding, ComponentGateEvidence, FinalAcceptanceBundle,
     REQUIRED_FINAL_COMPONENT_GATES, ReleaseEvidence, ReleaseEvidencePolicy, ReleaseGateDecision,
@@ -16,7 +20,7 @@ use serde::{Deserialize, Deserializer, Serialize, de::Error as _};
 use sha2::{Digest, Sha256};
 
 const ASSEMBLY_SCHEMA_VERSION: u8 = 1;
-const FINAL_ACCEPTANCE_SCHEMA_VERSION: u8 = 3;
+const FINAL_ACCEPTANCE_SCHEMA_VERSION: u8 = 4;
 const MAXIMUM_MANIFEST_BYTES: u64 = 1024 * 1024;
 const MAXIMUM_FRAGMENT_BYTES: u64 = 1024 * 1024;
 const MAXIMUM_STRUCTURED_BYTES: u64 = 128 * 1024 * 1024;
@@ -150,6 +154,12 @@ fn prepare_assembly(arguments: &Arguments) -> Result<PreparedAssembly> {
         required_source(&source_artifacts, "release-policy")?,
         MAXIMUM_STRUCTURED_BYTES,
     )?;
+    let component_evidence_policy: ComponentEvidencePolicy = parse_source_artifact(
+        &source_root,
+        required_source(&source_artifacts, "component-evidence-policy")?,
+        MAXIMUM_FRAGMENT_BYTES,
+    )?;
+    validate_component_evidence_policy(&component_evidence_policy)?;
     let release_evidence: ReleaseEvidence = parse_source_artifact(
         &source_root,
         required_source(&source_artifacts, "release-evidence")?,
@@ -165,6 +175,12 @@ fn prepare_assembly(arguments: &Arguments) -> Result<PreparedAssembly> {
         release_policy,
         release_evidence,
         component_gates,
+        &source_root,
+        &source_artifacts,
+    )?;
+    verify_source_component_evidence(
+        &bundle,
+        &component_evidence_policy,
         &source_root,
         &source_artifacts,
     )?;
@@ -204,6 +220,11 @@ fn build_bundle(
         required_source(artifacts, "release-policy")?,
         MAXIMUM_STRUCTURED_BYTES,
     )?;
+    let component_evidence_policy_digest = digest_source(
+        source_root,
+        required_source(artifacts, "component-evidence-policy")?,
+        MAXIMUM_FRAGMENT_BYTES,
+    )?;
     let release_evidence_digest = digest_source(
         source_root,
         required_source(artifacts, "release-evidence")?,
@@ -212,12 +233,48 @@ fn build_bundle(
     Ok(FinalAcceptanceBundle {
         binding,
         acceptance_binding_digest,
+        component_evidence_policy_digest,
         release_policy_digest,
         release_policy,
         release_evidence_digest,
         release_evidence,
         component_gates,
     })
+}
+
+fn verify_source_component_evidence(
+    bundle: &FinalAcceptanceBundle,
+    policy: &ComponentEvidencePolicy,
+    root: &Path,
+    artifacts: &BTreeMap<String, PathBuf>,
+) -> Result<()> {
+    for component in &bundle.component_gates {
+        let id = format!("component:{}:evidence", component.id);
+        let report: ComponentEvidenceReport = parse_source_artifact(
+            root,
+            required_source(artifacts, &id)?,
+            MAXIMUM_FRAGMENT_BYTES,
+        )?;
+        validate_component_report_binding(bundle, component, policy, &report)?;
+    }
+    Ok(())
+}
+
+fn validate_component_report_binding(
+    bundle: &FinalAcceptanceBundle,
+    component: &ComponentGateEvidence,
+    policy: &ComponentEvidencePolicy,
+    report: &ComponentEvidenceReport,
+) -> Result<()> {
+    validate_component_evidence_report(policy, &bundle.component_evidence_policy_digest, report)?;
+    if report.component_id != component.id
+        || report.decision != component.decision
+        || report.source_revision != component.source_revision
+        || report.candidate_image_digest != component.candidate_image_digest
+    {
+        bail!("component evidence report differs from its final fragment");
+    }
+    Ok(())
 }
 
 fn parse_component_fragments(
@@ -351,6 +408,11 @@ fn verify_materialized_structures(
         &root.join(required_binding(&paths, "release-evidence")?),
         MAXIMUM_STRUCTURED_BYTES,
     )?;
+    let component_policy: ComponentEvidencePolicy = parse_direct_artifact(
+        &root.join(required_binding(&paths, "component-evidence-policy")?),
+        MAXIMUM_FRAGMENT_BYTES,
+    )?;
+    validate_component_evidence_policy(&component_policy)?;
     if binding != bundle.binding
         || policy != bundle.release_policy
         || evidence != bundle.release_evidence
@@ -358,6 +420,12 @@ fn verify_materialized_structures(
         bail!("materialized final bundle structured artifact changed");
     }
     for component in &bundle.component_gates {
+        let evidence_id = format!("component:{}:evidence", component.id);
+        let report: ComponentEvidenceReport = parse_direct_artifact(
+            &root.join(required_binding(&paths, &evidence_id)?),
+            MAXIMUM_FRAGMENT_BYTES,
+        )?;
+        validate_component_report_binding(bundle, component, &component_policy, &report)?;
         let id = format!("component:{}:signature-verification", component.id);
         let result: ComponentSignatureVerificationResult = parse_direct_artifact(
             &root.join(required_binding(&paths, &id)?),
@@ -408,6 +476,10 @@ fn expected_artifact_digests(bundle: &FinalAcceptanceBundle) -> Result<BTreeMap<
         (
             "acceptance-binding".to_owned(),
             bundle.acceptance_binding_digest.clone(),
+        ),
+        (
+            "component-evidence-policy".to_owned(),
+            bundle.component_evidence_policy_digest.clone(),
         ),
         (
             "release-policy".to_owned(),
@@ -495,6 +567,7 @@ fn insert_expected(
 fn deterministic_output_path(id: &str) -> Result<PathBuf> {
     let path = match id {
         "acceptance-binding" => "common/acceptance-binding.json".to_owned(),
+        "component-evidence-policy" => "common/component-evidence-policy.json".to_owned(),
         "release-policy" => "common/release-policy.json".to_owned(),
         "release-evidence" => "common/release-evidence.json".to_owned(),
         "sbom" => "provenance/sbom.bin".to_owned(),
@@ -533,7 +606,7 @@ fn dynamic_output_path(id: &str) -> Result<String> {
         bail!("unknown component artifact identity");
     }
     let name = match suffix {
-        "evidence" => "evidence.bin",
+        "evidence" => "evidence.json",
         "signature" => "signature.bundle",
         "signature-verification" => "signature-verification-result.json",
         "verifier-binary" => "verifier.bin",
@@ -799,10 +872,21 @@ fn write_canonical_json_new<T: Serialize>(path: &Path, value: &T) -> Result<()> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use compat_tests::component_evidence::{
+        COMPONENT_POLICY_REVISION, ComponentCheckPolicy, ComponentCheckReport,
+        REQUIRED_COMPONENT_CHECKS,
+    };
     use compat_tests::{
         BoundEvidenceManifest, DistributedEvidenceManifest, DistributedNodeEvidence,
         EvidenceProvenance, FaultEvidence, WorkloadEvidence,
     };
+
+    struct TestCommonDigests {
+        binding: String,
+        release_policy: String,
+        release_evidence: String,
+        component_policy: String,
+    }
 
     #[test]
     fn rejects_previous_missing_duplicate_and_unknown_schema() {
@@ -826,6 +910,7 @@ mod tests {
     fn creates_unique_portable_deterministic_paths() {
         let mut ids = vec![
             "acceptance-binding".to_owned(),
+            "component-evidence-policy".to_owned(),
             "release-policy".to_owned(),
             "release-evidence".to_owned(),
             "sbom".to_owned(),
@@ -955,10 +1040,10 @@ mod tests {
         };
         let prepared = prepare_assembly(&arguments).unwrap();
         fs::create_dir(&output).unwrap();
-        assert_eq!(materialize_assembly(prepared).unwrap(), 66);
+        assert_eq!(materialize_assembly(prepared).unwrap(), 67);
         let final_input = fs::read_to_string(output.join("final-bundle.json")).unwrap();
-        assert!(final_input.contains("\"schema_version\": 3"));
-        assert!(final_input.contains("components/security/evidence.bin"));
+        assert!(final_input.contains("\"schema_version\": 4"));
+        assert!(final_input.contains("components/security/evidence.json"));
         assert!(!final_input.contains("\\\\"));
 
         let changed_arguments = Arguments {
@@ -967,7 +1052,7 @@ mod tests {
             output: changed_output.clone(),
         };
         let changed = prepare_assembly(&changed_arguments).unwrap();
-        fs::write(source.join("components/security/evidence.bin"), b"changed").unwrap();
+        fs::write(source.join("components/security/evidence.json"), b"changed").unwrap();
         fs::create_dir(&changed_output).unwrap();
         assert!(materialize_assembly(changed).is_err());
         fs::remove_dir_all(root).unwrap();
@@ -1058,16 +1143,14 @@ mod tests {
             "common/release-evidence.json",
             &evidence,
         );
+        let common = TestCommonDigests {
+            binding: binding_digest,
+            release_policy: policy_digest,
+            release_evidence: evidence_digest,
+            component_policy: add_test_component_policy(root, &mut artifacts),
+        };
         for component in REQUIRED_FINAL_COMPONENT_GATES {
-            add_test_component(
-                root,
-                &mut artifacts,
-                &mut fragments,
-                component,
-                &binding_digest,
-                &policy_digest,
-                &evidence_digest,
-            );
+            add_test_component(root, &mut artifacts, &mut fragments, component, &common);
         }
         AssemblyManifest {
             schema_version: 1,
@@ -1081,17 +1164,39 @@ mod tests {
         artifacts: &mut Vec<SourceArtifact>,
         fragments: &mut Vec<ComponentFragmentSource>,
         id: &str,
-        binding_digest: &str,
-        policy_digest: &str,
-        release_evidence_digest: &str,
+        common: &TestCommonDigests,
     ) {
         let base = format!("components/{id}");
-        let evidence = add_test_artifact(
+        let required_checks = REQUIRED_COMPONENT_CHECKS
+            .iter()
+            .find_map(|(component, checks)| (*component == id).then_some(*checks))
+            .unwrap();
+        let report = ComponentEvidenceReport {
+            schema_version: 1,
+            component_id: id.to_owned(),
+            decision: ReleaseGateDecision::Pass,
+            source_revision: "a".repeat(40),
+            candidate_image_digest: format!("sha256:{}", "b".repeat(64)),
+            policy_revision: COMPONENT_POLICY_REVISION.to_owned(),
+            policy_digest: common.component_policy.clone(),
+            check_count: required_checks.len(),
+            checks: required_checks
+                .iter()
+                .map(|check| ComponentCheckReport {
+                    id: (*check).to_owned(),
+                    evidence_digest: format!(
+                        "sha256:{:x}",
+                        Sha256::digest(format!("{id}:{check}").as_bytes())
+                    ),
+                })
+                .collect(),
+        };
+        let evidence = add_test_json_artifact(
             root,
             artifacts,
             &format!("component:{id}:evidence"),
-            &format!("{base}/evidence.bin"),
-            format!("evidence-{id}").as_bytes(),
+            &format!("{base}/evidence.json"),
+            &report,
         );
         let signature = add_test_artifact(
             root,
@@ -1125,9 +1230,9 @@ mod tests {
             id,
             &evidence,
             &signature,
-            binding_digest,
-            policy_digest,
-            release_evidence_digest,
+            &common.binding,
+            &common.release_policy,
+            &common.release_evidence,
             &verifier,
             &verification_policy,
             &trust_root,
@@ -1158,6 +1263,27 @@ mod tests {
             id: id.to_owned(),
             relative_path: fragment_path,
         });
+    }
+
+    fn add_test_component_policy(root: &Path, artifacts: &mut Vec<SourceArtifact>) -> String {
+        let policy = ComponentEvidencePolicy {
+            schema_version: 1,
+            policy_revision: COMPONENT_POLICY_REVISION.to_owned(),
+            components: REQUIRED_COMPONENT_CHECKS
+                .iter()
+                .map(|(id, checks)| ComponentCheckPolicy {
+                    id: (*id).to_owned(),
+                    required_checks: checks.iter().map(|check| (*check).to_owned()).collect(),
+                })
+                .collect(),
+        };
+        add_test_json_artifact(
+            root,
+            artifacts,
+            "component-evidence-policy",
+            "common/component-evidence-policy.json",
+            &policy,
+        )
     }
 
     #[allow(clippy::too_many_arguments)]
