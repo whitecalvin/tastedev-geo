@@ -10,6 +10,18 @@ $requiredKeys = @(
 )
 $requiredTargets = @('geometry_parsers', 'geotiff_open', 'service_parsers')
 
+function Test-HostedFuzzWorkflowPolicy {
+    $workflowPath = Join-Path (Split-Path -Parent $PSScriptRoot) '.github\workflows\ci.yml'
+    if (-not (Test-Path -LiteralPath $workflowPath -PathType Leaf)) {
+        throw 'hosted fuzz workflow is missing'
+    }
+    $workflow = Get-Content -LiteralPath $workflowPath -Raw
+    if ($workflow -notmatch '(?m)^          rustup toolchain install nightly-2026-08-01 --profile minimal\r?$' -or
+        $workflow -notmatch '(?m)^          cargo \+nightly-2026-08-01 install --locked cargo-fuzz --version 0\.13\.2\r?$') {
+        throw 'hosted fuzz toolchain policy drift detected'
+    }
+}
+
 function Test-EvidenceDirectory([string]$Directory) {
     if (-not (Test-Path -LiteralPath $Directory -PathType Container)) {
         throw 'hosted fuzz evidence directory is missing'
@@ -64,6 +76,7 @@ function Test-EvidenceDirectory([string]$Directory) {
 }
 
 if ($SelfTest) {
+    Test-HostedFuzzWorkflowPolicy
     $temporaryBase = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd([IO.Path]::DirectorySeparatorChar)
     $temporaryRoot = Join-Path $temporaryBase ("geoserver-rs-fuzz-evidence-{0}-{1}" -f $PID, [Guid]::NewGuid().ToString('N'))
     $pattern = '^' + [regex]::Escape($temporaryBase + [IO.Path]::DirectorySeparatorChar + "geoserver-rs-fuzz-evidence-$PID-") + '[0-9a-f]{32}$'

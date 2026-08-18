@@ -267,7 +267,7 @@ jobs:
       - name: Install pinned nightly and cargo-fuzz
         run: |
           rustup toolchain install nightly-2026-08-01 --profile minimal
-          cargo install --locked cargo-fuzz --version 0.13.2
+          cargo +nightly-2026-08-01 install --locked cargo-fuzz --version 0.13.2
       - name: Fuzz geometry parsers
         continue-on-error: true
         run: |

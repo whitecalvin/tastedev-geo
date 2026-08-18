@@ -402,8 +402,7 @@ function Test-RuntimeArtifact {
     $verificationOutput = & $evidenceVerifier `
         -EvidenceDirectory $Evidence `
         -ExpectedSourceCommit $ExpectedCommit 2>&1 | Out-String
-    if ($LASTEXITCODE -ne 0 -or
-        $verificationOutput -notmatch 'HOSTED_NETWORK_BUILD_EVIDENCE_GATE=PASS') {
+    if ($verificationOutput -notmatch 'HOSTED_NETWORK_BUILD_EVIDENCE_GATE=PASS') {
         throw 'runtime image evidence contract failed'
     }
     $summary = Get-Content -LiteralPath $summaryPath -Raw | ConvertFrom-Json
@@ -979,6 +978,10 @@ if ($SelfTest) {
                 } | ConvertTo-Json -Compress -Depth 16))
         $configSha256 = New-TestRuntimeArchive -Path $archive -ConfigBytes $configBytes -LayerBytes $layerBytes
         Write-TestEvidence -Directory $evidence -Archive $archive -ImageConfigSha256 $configSha256 -BinarySha256 $binarySha256
+        # A successful PowerShell verifier does not reset a prior native process exit code.
+        # Seed a failure value so the self-test rejects any future dependency on stale
+        # LASTEXITCODE state at the verifier boundary.
+        $global:LASTEXITCODE = 73
         $result = Test-RuntimeArtifact `
             -Archive $archive `
             -Evidence $evidence `
