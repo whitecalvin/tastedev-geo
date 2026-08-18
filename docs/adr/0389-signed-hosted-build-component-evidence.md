@@ -24,8 +24,9 @@ workflow policy, or upstream job outcomes were the observed inputs.
   SBOM subject to its downloaded bytes, and independently verify the SBOM Sigstore bundle.
 - Emit four distinct check reports: `clean-build`, `workspace-tests`, `sbom-provenance`, and
   `reproducibility`.
-- Run the fixed `component-evidence-gate` against an exact artifact inventory, then sign and preserve
-  only its PASS report with pinned Cosign 3.0.6.
+- Run the fixed `component-evidence-gate` against an exact artifact inventory, then directly sign
+  its PASS report bytes with pinned Cosign 3.0.6. The preserved bundle must verify with that report
+  as the `verify-blob` subject; a signature over an intermediate subject manifest is insufficient.
 - Keep the producer create-new, bounded, path-confined, and fail-closed on source, workflow, job,
   image, digest, subject, or signature drift.
 

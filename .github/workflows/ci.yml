@@ -319,7 +319,7 @@ jobs:
         run: cargo run --locked -p compat-tests --bin component-evidence-gate -- --input target/hosted-build-component/hosted-build-input.json --policy docs/release-component-policy.json --artifact-root target/hosted-build-component/artifacts --output target/hosted-build-component/hosted-build-report.json
       - name: Create and verify hosted-build component signature
         shell: pwsh
-        run: ./tools/create-and-verify-sigstore-bundle.ps1 -OutputDirectory target/hosted-build-component/component-attestations -Repository $env:GITHUB_REPOSITORY -SubjectPath target/hosted-build-component/hosted-build-report.json
+        run: ./tools/create-and-verify-component-signature.ps1 -OutputDirectory target/hosted-build-component/component-attestations -Repository $env:GITHUB_REPOSITORY -ComponentEvidencePath target/hosted-build-component/hosted-build-report.json
       - name: Preserve signed hosted-build component evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
