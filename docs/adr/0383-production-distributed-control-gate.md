@@ -27,8 +27,10 @@ ten shared-state operations. Any observed bypass, error, integrity loss, manual/
 or recovery-ceiling violation is `FAIL`; structurally valid but undersampled evidence is `HOLD`.
 
 The CLI reads at most 1 MiB and persists a report only for `PASS`, using create-new and durable file
-sync. `HOLD` and `FAIL` remain visible on stdout with nonzero exits but cannot leave a report that
-could be mistaken for release evidence.
+sync. The report repeats the exact source, candidate image, deployment manifest, identity policy,
+edge policy, and previous rollback image digests so its signature cannot be spliced across
+deployments. `HOLD` and `FAIL` remain visible on stdout with nonzero exits but cannot leave a report
+that could be mistaken for release evidence.
 
 ## Consequences
 

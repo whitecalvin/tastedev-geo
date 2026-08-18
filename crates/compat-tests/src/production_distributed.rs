@@ -109,6 +109,12 @@ pub struct ProductionDistributedReport {
     pub schema_version: u8,
     pub decision: ReleaseGateDecision,
     pub reason: String,
+    pub source_revision: String,
+    pub candidate_image_digest: String,
+    pub deployment_manifest_digest: String,
+    pub identity_policy_digest: String,
+    pub edge_policy_digest: String,
+    pub previous_image_digest: String,
     pub node_count: usize,
     pub failure_domain_count: usize,
     pub safe_read_count: u64,
@@ -205,6 +211,12 @@ pub fn evaluate_production_distributed(
         schema_version: 1,
         decision,
         reason: reason.to_owned(),
+        source_revision: evidence.source_revision.clone(),
+        candidate_image_digest: evidence.candidate_image_digest.clone(),
+        deployment_manifest_digest: evidence.deployment_manifest_digest.clone(),
+        identity_policy_digest: evidence.identity_policy_digest.clone(),
+        edge_policy_digest: evidence.edge_policy_digest.clone(),
+        previous_image_digest: policy.expected_previous_image_digest.clone(),
         node_count,
         failure_domain_count,
         safe_read_count,
@@ -383,6 +395,9 @@ mod tests {
         assert_eq!(report.decision, ReleaseGateDecision::Pass);
         assert_eq!(report.node_count, 2);
         assert_eq!(report.failure_domain_count, 2);
+        assert_eq!(report.source_revision, "1".repeat(40));
+        assert_eq!(report.candidate_image_digest, digest('2'));
+        assert_eq!(report.previous_image_digest, digest('9'));
     }
 
     #[test]
