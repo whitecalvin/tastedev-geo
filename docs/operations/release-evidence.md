@@ -220,6 +220,18 @@ identity, non-root/read-only/network-none runtime controls, and four successful 
 evidence digest and binding fragment can be incorporated into the acceptance binding only after the
 remaining production distributed controls are independently verified.
 
+Collect production-equivalent edge, identity-provider, shared-state, failure-domain, partition,
+and automatic rollback observations into the schema accepted by the dedicated gate, then run:
+
+```text
+cargo run -p compat-tests --bin production-distributed-gate -- --input <production-distributed.json> --output <production-distributed-report.json>
+```
+
+The report is created only for `PASS`; undersampling exits as `HOLD`, while any bypass, control
+error, integrity loss, recovery-ceiling breach, or non-automatic rollback exits as `FAIL`. Raw
+endpoints and identities do not belong in this input. Sign and independently verify the passing
+report before binding it as the final `distributed-runtime` component.
+
 The manual hosted fuzz job signs its three bounded campaign summaries only after every target has
 a zero exit, nonzero coverage, and nonzero executed-unit count. Download the retained summaries and
 attestation into separate directories and resolve `FUZZ-002` for the exact source revision with:

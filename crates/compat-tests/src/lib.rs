@@ -1,5 +1,7 @@
 #![forbid(unsafe_code)]
 
+pub mod production_distributed;
+
 use std::cmp::Ordering;
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
