@@ -18129,7 +18129,7 @@ fn rest_denial(
                 AuditOutcome::Denied,
                 "no-matching-grant",
             );
-            (StatusCode::FORBIDDEN, "request denied").into_response()
+            rest_forbidden_response()
         }
     }
 }
@@ -18141,6 +18141,15 @@ fn rest_unauthorized_response() -> Response {
             ("content-type", "text/html; charset=iso-8859-1"),
             ("www-authenticate", "Basic realm=\"GeoServer Realm\""),
         ],
+        "request denied",
+    )
+        .into_response()
+}
+
+fn rest_forbidden_response() -> Response {
+    (
+        StatusCode::FORBIDDEN,
+        [("content-type", "text/html; charset=iso-8859-1")],
         "request denied",
     )
         .into_response()
@@ -27305,6 +27314,13 @@ mod tests {
         .await
         .unwrap();
         assert_eq!(response.status(), StatusCode::FORBIDDEN);
+        assert_eq!(
+            response
+                .headers()
+                .get("content-type")
+                .and_then(|value| value.to_str().ok()),
+            Some("text/html; charset=iso-8859-1")
+        );
 
         let response = router(AppState::new(RequestLimits::default()).with_security(
             Arc::new(TestAuthenticator),

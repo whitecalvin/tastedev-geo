@@ -17,7 +17,7 @@
     { "id": "DIFF-012", "service": "WMS", "dimension": "rgb-raster-legend-visual", "status": "automated-live", "runner": "tools/test-wms-rgb-legend.ps1", "pass_marker": "WMS_RGB_LEGEND_GATE=PASS", "count_marker": "CAPTURE_COUNT=1", "request_count": 1 },
     { "id": "DIFF-013", "service": "WFS", "dimension": "slow-reader-disconnect-http-recovery", "status": "automated-live", "runner": "tools/test-slow-client-recovery.ps1", "pass_marker": "SLOW_CLIENT_HTTP_RECOVERY_GATE=PASS", "count_marker": "CAPTURE_COUNT=4", "request_count": 4 },
     { "id": "DIFF-014", "service": "WMTS", "dimension": "layer-matrix-upper-bound", "status": "automated-live", "runner": "tools/test-wmts-matrix-boundary.ps1", "pass_marker": "WMTS_MATRIX_BOUNDARY_SEMANTIC_DIFFERENTIAL=PASS", "count_marker": "CAPTURE_COUNT=1", "request_count": 1 },
-    { "id": "DIFF-015", "service": "OWS/WMS/WFS/WMTS/WCS/REST", "dimension": "authenticated-role-policy-matrix", "status": "coverage-pending", "evidence": "same authenticated reader and administrator identities and policy matrix; credentials are not configured" },
+    { "id": "DIFF-015", "service": "OWS/WMS/WFS/WMTS/WCS/REST", "dimension": "authenticated-role-policy-matrix", "status": "automated-live", "runner": "tools/test-authenticated-role-differential.ps1", "pass_marker": "AUTHENTICATED_ROLE_DIFFERENTIAL_GATE=PASS", "count_marker": "AUTHENTICATED_ROLE_DIFFERENTIAL_CASES=6", "request_count": 6 },
     { "id": "DIFF-016", "service": "OWS/WMS/WFS/WMTS/WCS", "dimension": "backend-cancellation-timeout-parity", "status": "coverage-pending", "evidence": "reference and candidate backend cancellation, timeout, concurrency release, and disconnect timing require equivalent server-side observability" }
   ]
 }
