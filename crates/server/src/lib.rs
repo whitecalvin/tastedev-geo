@@ -9381,23 +9381,8 @@ pub fn bearer_read_admin_security_from_environment(
         "environment-reader",
         std::collections::BTreeSet::from(["reader".to_owned()]),
     )?
-    .with_credential(
-        admin_token,
-        "environment-admin",
-        std::collections::BTreeSet::from(["administrator".to_owned()]),
-    )?;
-    let mut grants = ["WMS", "WFS", "WMTS", "WCS"]
-        .into_iter()
-        .map(|service| security::Grant {
-            role: "reader".to_owned(),
-            action: Action::Read,
-            resource: SecuredResource {
-                service: service.to_owned(),
-                workspace: None,
-                layer: None,
-            },
-        })
-        .collect::<Vec<_>>();
+    .with_credential(admin_token, "environment-admin", read_administrator_roles())?;
+    let mut grants = read_service_grants();
     grants.push(security::Grant {
         role: "administrator".to_owned(),
         action: Action::Write,
@@ -9409,6 +9394,25 @@ pub fn bearer_read_admin_security_from_environment(
     });
     extend_administrator_rest_grants(&mut grants);
     Ok((Arc::new(authenticator), Arc::new(Policy::new(grants))))
+}
+
+fn read_service_grants() -> Vec<security::Grant> {
+    ["WMS", "WFS", "WMTS", "WCS"]
+        .into_iter()
+        .map(|service| security::Grant {
+            role: "reader".to_owned(),
+            action: Action::Read,
+            resource: SecuredResource {
+                service: service.to_owned(),
+                workspace: None,
+                layer: None,
+            },
+        })
+        .collect()
+}
+
+fn read_administrator_roles() -> std::collections::BTreeSet<String> {
+    std::collections::BTreeSet::from(["administrator".to_owned(), "reader".to_owned()])
 }
 
 /// Builds a local Basic authentication profile from one pre-hashed Argon2id credential.
@@ -20118,6 +20122,31 @@ mod tests {
             )
             .is_err()
         );
+    }
+
+    #[test]
+    fn environment_administrator_inherits_read_role() {
+        let roles = read_administrator_roles();
+        assert_eq!(
+            roles,
+            BTreeSet::from(["administrator".to_owned(), "reader".to_owned()])
+        );
+        let policy = Policy::new(read_service_grants());
+        let principal = Principal::authenticated("environment-admin", roles);
+        for service in ["WMS", "WFS", "WMTS", "WCS"] {
+            assert_eq!(
+                policy.authorize(
+                    Some(&principal),
+                    Action::Read,
+                    &SecuredResource {
+                        service: service.to_owned(),
+                        workspace: None,
+                        layer: None,
+                    },
+                ),
+                Decision::Allow
+            );
+        }
     }
 
     #[test]
