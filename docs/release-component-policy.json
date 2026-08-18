@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "policy_revision": "core-release-components-v1",
+  "components": [
+    {
+      "id": "license-review",
+      "required_checks": ["project-license", "dependency-licenses", "third-party-notices", "corresponding-source"]
+    },
+    {
+      "id": "ogc-conformance",
+      "required_checks": ["ows-common", "wms", "wfs", "wmts", "wcs"]
+    },
+    {
+      "id": "differential-compatibility",
+      "required_checks": ["same-identity", "postgis-results", "cancellation-timeout", "core-services", "known-differences"]
+    },
+    {
+      "id": "security",
+      "required_checks": ["attack-matrix", "hosted-fuzz", "vulnerability-scan", "native-ffi-audit", "distributed-controls"]
+    },
+    {
+      "id": "migration-backup-restore",
+      "required_checks": ["data-dir-migration", "backup", "restore", "rollback", "rto-rpo"]
+    },
+    {
+      "id": "oci-runtime",
+      "required_checks": ["immutable-image", "non-root", "read-only-root", "network-isolation", "production-mounts", "health-termination"]
+    },
+    {
+      "id": "rollout",
+      "required_checks": ["shadow", "canary", "automatic-rollback", "state-integrity"]
+    },
+    {
+      "id": "hosted-build",
+      "required_checks": ["clean-build", "workspace-tests", "sbom-provenance", "reproducibility"]
+    },
+    {
+      "id": "distributed-runtime",
+      "required_checks": ["node-independence", "identity-edge", "shared-state", "failure-partition", "automatic-rollback"]
+    }
+  ]
+}

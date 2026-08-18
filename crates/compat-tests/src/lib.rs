@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 
+pub mod component_evidence;
 pub mod production_distributed;
 
 use std::cmp::Ordering;

@@ -28,6 +28,17 @@ $maximumEvidenceBytes = 1MB
 $maximumSignatureBytes = 8MB
 $maximumVerifierBytes = 256MB
 $maximumPolicyBytes = 8MB
+$requiredComponentChecks = @{
+    'license-review' = @('project-license', 'dependency-licenses', 'third-party-notices', 'corresponding-source')
+    'ogc-conformance' = @('ows-common', 'wms', 'wfs', 'wmts', 'wcs')
+    'differential-compatibility' = @('same-identity', 'postgis-results', 'cancellation-timeout', 'core-services', 'known-differences')
+    'security' = @('attack-matrix', 'hosted-fuzz', 'vulnerability-scan', 'native-ffi-audit', 'distributed-controls')
+    'migration-backup-restore' = @('data-dir-migration', 'backup', 'restore', 'rollback', 'rto-rpo')
+    'oci-runtime' = @('immutable-image', 'non-root', 'read-only-root', 'network-isolation', 'production-mounts', 'health-termination')
+    'rollout' = @('shadow', 'canary', 'automatic-rollback', 'state-integrity')
+    'hosted-build' = @('clean-build', 'workspace-tests', 'sbom-provenance', 'reproducibility')
+    'distributed-runtime' = @('node-independence', 'identity-edge', 'shared-state', 'failure-partition', 'automatic-rollback')
+}
 
 function Get-RegularFileSnapshot {
     param(
@@ -96,17 +107,82 @@ function Assert-VerificationPolicy {
     }
 }
 
+function Assert-ComponentEvidencePolicy {
+    param([Parameter(Mandatory)] $Policy)
+    $document = Get-Content -LiteralPath $Policy.Path -Raw | ConvertFrom-Json -Depth 64
+    $properties = @($document.PSObject.Properties.Name | Sort-Object)
+    $expectedProperties = @('components', 'policy_revision', 'schema_version')
+    $components = @($document.components)
+    if (@(Compare-Object $properties $expectedProperties -SyncWindow 0).Count -ne 0 -or
+        $document.schema_version -ne 1 -or
+        [string]$document.policy_revision -cne 'core-release-components-v1' -or
+        $components.Count -ne $requiredComponentChecks.Count) {
+        throw 'component evidence policy is invalid'
+    }
+    $observedComponents = @{}
+    foreach ($component in $components) {
+        $componentProperties = @($component.PSObject.Properties.Name | Sort-Object)
+        $id = [string]$component.id
+        $checks = @($component.required_checks | ForEach-Object { [string]$_ } | Sort-Object)
+        $expectedChecks = @($requiredComponentChecks[$id] | Sort-Object)
+        if (@(Compare-Object $componentProperties @('id', 'required_checks') -SyncWindow 0).Count -ne 0 -or
+            $null -eq $requiredComponentChecks[$id] -or $observedComponents.ContainsKey($id) -or
+            @(Compare-Object $checks $expectedChecks -SyncWindow 0).Count -ne 0) {
+            throw 'component evidence policy differs from the fixed release contract'
+        }
+        $observedComponents[$id] = $true
+    }
+    if (@(Compare-Object @($observedComponents.Keys | Sort-Object) `
+                @($requiredComponentChecks.Keys | Sort-Object) -SyncWindow 0).Count -ne 0) {
+        throw 'component evidence policy component set is incomplete'
+    }
+}
+
 function Assert-EvidenceIdentity {
     param(
         [Parameter(Mandatory)] $Evidence,
+        [Parameter(Mandatory)] $ComponentPolicy,
+        [Parameter(Mandatory)] [string]$Id,
         [Parameter(Mandatory)] [string]$SourceRevision,
         [Parameter(Mandatory)] [string]$CandidateImageDigest
     )
     $document = Get-Content -LiteralPath $Evidence.Path -Raw | ConvertFrom-Json -Depth 64
-    if ($document.schema_version -ne 1 -or [string]$document.decision -cne 'pass' -or
+    $properties = @($document.PSObject.Properties.Name | Sort-Object)
+    $expected = @(@(
+            'schema_version', 'component_id', 'decision', 'source_revision',
+            'candidate_image_digest', 'policy_revision', 'policy_digest', 'check_count', 'checks'
+        ) | Sort-Object)
+    $checks = @($document.checks)
+    if (@(Compare-Object $properties $expected -SyncWindow 0).Count -ne 0 -or
+        $document.schema_version -ne 1 -or [string]$document.component_id -cne $Id -or
+        [string]$document.decision -cne 'pass' -or
         [string]$document.source_revision -cne $SourceRevision -or
-        [string]$document.candidate_image_digest -cne $CandidateImageDigest) {
+        [string]$document.candidate_image_digest -cne $CandidateImageDigest -or
+        [string]$document.policy_revision -cne 'core-release-components-v1' -or
+        [string]$document.policy_digest -cne $ComponentPolicy.Digest -or
+        ($document.check_count -isnot [long] -and $document.check_count -isnot [int]) -or
+        $document.check_count -lt 1 -or
+        $document.check_count -gt 32 -or $checks.Count -ne $document.check_count) {
         throw 'component evidence identity or decision is invalid'
+    }
+    $ids = @{}
+    $digests = @{}
+    foreach ($check in $checks) {
+        $checkProperties = @($check.PSObject.Properties.Name | Sort-Object)
+        if (@(Compare-Object $checkProperties @('evidence_digest', 'id') -SyncWindow 0).Count -ne 0 -or
+            [string]$check.id -notmatch '^[a-z0-9][a-z0-9_-]{0,95}$' -or
+            [string]$check.evidence_digest -notmatch '^sha256:[0-9a-f]{64}$' -or
+            $ids.ContainsKey([string]$check.id) -or $digests.ContainsKey([string]$check.evidence_digest)) {
+            throw 'component evidence check binding is invalid'
+        }
+        $ids[[string]$check.id] = $true
+        $digests[[string]$check.evidence_digest] = $true
+    }
+    $expectedChecks = @($requiredComponentChecks[$Id] | Sort-Object)
+    $observedChecks = @($ids.Keys | Sort-Object)
+    if ($null -eq $requiredComponentChecks[$Id] -or
+        @(Compare-Object $observedChecks $expectedChecks -SyncWindow 0).Count -ne 0) {
+        throw 'component evidence check set differs from the fixed release policy'
     }
 }
 
@@ -183,12 +259,40 @@ function Invoke-SelfTest {
         foreach ($name in @('evidence.json', 'signature.json', 'verifier.bin', 'policy.json', 'trust-root.json')) {
             $paths[$name] = Join-Path $root $name
         }
+        $componentPolicy = Get-RegularFileSnapshot `
+            (Join-Path $PSScriptRoot '..\docs\release-component-policy.json') $maximumPolicyBytes `
+            'component evidence policy'
+        Assert-ComponentEvidencePolicy $componentPolicy
+        $weakenedPolicyPath = Join-Path $root 'weakened-component-policy.json'
+        $weakenedPolicy = Get-Content -LiteralPath $componentPolicy.Path -Raw | ConvertFrom-Json -Depth 64
+        $weakenedPolicy.components[0].required_checks = @(
+            $weakenedPolicy.components[0].required_checks | Select-Object -Skip 1
+        )
+        $weakenedPolicy | ConvertTo-Json -Depth 64 | Set-Content `
+            -LiteralPath $weakenedPolicyPath -Encoding utf8NoBOM
+        $weakenedPolicySnapshot = Get-RegularFileSnapshot `
+            $weakenedPolicyPath $maximumPolicyBytes 'weakened component evidence policy'
+        $policyDowngradeRejected = $false
+        try { Assert-ComponentEvidencePolicy $weakenedPolicySnapshot } catch { $policyDowngradeRejected = $true }
+        if (-not $policyDowngradeRejected) {
+            throw 'component verification self-test accepted a downgraded component policy'
+        }
         [ordered]@{
             schema_version = 1
+            component_id = 'distributed-runtime'
             decision = 'pass'
             source_revision = $source
             candidate_image_digest = $image
-            sample_count = 1
+            policy_revision = 'core-release-components-v1'
+            policy_digest = $componentPolicy.Digest
+            check_count = 5
+            checks = @(
+                [ordered]@{ id = 'node-independence'; evidence_digest = 'sha256:' + ('a' * 64) },
+                [ordered]@{ id = 'identity-edge'; evidence_digest = 'sha256:' + ('b' * 64) },
+                [ordered]@{ id = 'shared-state'; evidence_digest = 'sha256:' + ('c' * 64) },
+                [ordered]@{ id = 'failure-partition'; evidence_digest = 'sha256:' + ('d' * 64) },
+                [ordered]@{ id = 'automatic-rollback'; evidence_digest = 'sha256:' + ('e' * 64) }
+            )
         } | ConvertTo-Json | Set-Content -LiteralPath $paths['evidence.json'] -Encoding utf8NoBOM
         'signature' | Set-Content -LiteralPath $paths['signature.json'] -Encoding utf8NoBOM
         'verifier' | Set-Content -LiteralPath $paths['verifier.bin'] -Encoding utf8NoBOM
@@ -207,7 +311,16 @@ function Invoke-SelfTest {
         $verifier = Get-RegularFileSnapshot $paths['verifier.bin'] $maximumVerifierBytes 'verifier'
         $policy = Get-RegularFileSnapshot $paths['policy.json'] $maximumPolicyBytes 'policy'
         $trust = Get-RegularFileSnapshot $paths['trust-root.json'] $maximumPolicyBytes 'trust root'
-        Assert-EvidenceIdentity $evidence $source $image
+        Assert-EvidenceIdentity $evidence $componentPolicy 'distributed-runtime' $source $image
+        $weakenedEvidencePath = Join-Path $root 'weakened-evidence.json'
+        $weakened = Get-Content -LiteralPath $paths['evidence.json'] -Raw | ConvertFrom-Json -Depth 64
+        $weakened.checks = @($weakened.checks | Select-Object -Skip 1)
+        $weakened.check_count = $weakened.checks.Count
+        $weakened | ConvertTo-Json -Depth 64 | Set-Content -LiteralPath $weakenedEvidencePath -Encoding utf8NoBOM
+        $weakenedSnapshot = Get-RegularFileSnapshot $weakenedEvidencePath $maximumEvidenceBytes 'weakened evidence'
+        $weakenedRejected = $false
+        try { Assert-EvidenceIdentity $weakenedSnapshot $componentPolicy 'distributed-runtime' $source $image } catch { $weakenedRejected = $true }
+        if (-not $weakenedRejected) { throw 'component verification self-test accepted a weakened check set' }
         Assert-VerificationPolicy $policy 'distributed-runtime' 'sigstore-cosign-v3' $testIdentity $testIssuer
         $policyRejected = $false
         try {
@@ -258,17 +371,22 @@ if ([string]::IsNullOrWhiteSpace($identity)) { throw 'missing environment variab
 if ([string]::IsNullOrWhiteSpace($issuer)) { throw 'missing environment variable: TASTEGEO_COMPONENT_OIDC_ISSUER' }
 
 $evidence = Get-RegularFileSnapshot $EvidencePath $maximumEvidenceBytes 'component evidence'
+$componentPolicy = Get-RegularFileSnapshot `
+    (Join-Path $PSScriptRoot '..\docs\release-component-policy.json') $maximumPolicyBytes `
+    'component evidence policy'
 $signature = Get-RegularFileSnapshot $SignatureBundlePath $maximumSignatureBytes 'component signature'
 $verifier = Get-RegularFileSnapshot $VerifierBinaryPath $maximumVerifierBytes 'component verifier'
 $policy = Get-RegularFileSnapshot $VerificationPolicyPath $maximumPolicyBytes 'verification policy'
 $trust = Get-RegularFileSnapshot $TrustRootPath $maximumPolicyBytes 'trust root'
-Assert-EvidenceIdentity $evidence $ExpectedSourceRevision $ExpectedCandidateImageDigest
+Assert-ComponentEvidencePolicy $componentPolicy
+Assert-EvidenceIdentity $evidence $componentPolicy $ComponentId $ExpectedSourceRevision $ExpectedCandidateImageDigest
 Assert-VerificationPolicy $policy $ComponentId $VerifierId $identity $issuer
 
 & $verifier.Path verify-blob --bundle $signature.Path --trusted-root $trust.Path `
     --certificate-identity $identity --certificate-oidc-issuer $issuer $evidence.Path *> $null
 if ($LASTEXITCODE -ne 0) { throw 'component cryptographic signature verification failed' }
 Assert-SnapshotUnchanged $evidence 'component evidence'
+Assert-SnapshotUnchanged $componentPolicy 'component evidence policy'
 Assert-SnapshotUnchanged $signature 'component signature'
 Assert-SnapshotUnchanged $verifier 'component verifier'
 Assert-SnapshotUnchanged $policy 'verification policy'

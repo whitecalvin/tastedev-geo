@@ -232,8 +232,28 @@ error, integrity loss, recovery-ceiling breach, or non-automatic rollback exits 
 endpoints and identities do not belong in this input. Sign and independently verify the passing
 report before binding it as the final `distributed-runtime` component.
 
-After a component `PASS` report has been signed as a blob, verify it and generate the exact final
-component bindings with `tools/verify-sigstore-component.ps1`. Supply the certificate identity and
+Before signing any final component, collect every required check artifact beneath a new dedicated
+artifact root and run the fixed component policy gate:
+
+```text
+cargo run -p compat-tests --bin component-evidence-gate -- \
+  --input <component-input.json> \
+  --policy docs/release-component-policy.json \
+  --artifact-root <component-check-artifacts> \
+  --output <new-component-pass-report.json>
+```
+
+The input binds each check ID and decision to a portable relative path and SHA-256 digest. The
+artifact root must contain exactly those files and their required parent directories. Missing,
+extra, aliased, symlinked, reused, or mutated evidence fails closed. HOLD and FAIL are never written
+to `--output`. The exact component/check sets are fixed in the executable and checked-in policy;
+editing the JSON cannot weaken them. A component-specific producer report, including the production
+distributed report above, is one check artifact and must be wrapped by this gate before signing.
+
+After the resulting component `PASS` report has been signed as a blob, verify it and generate the
+exact final component bindings with `tools/verify-sigstore-component.ps1`. The verifier independently
+requires the fixed policy revision, checked-in policy byte digest, and exact check set before
+cryptographic verification. Supply the certificate identity and
 issuer only through `TASTEGEO_COMPONENT_CERTIFICATE_IDENTITY` and
 `TASTEGEO_COMPONENT_OIDC_ISSUER`. The command requires the expected source/image and the current
 acceptance-binding, release-policy, and release-evidence digests plus explicit evidence, bundle,
