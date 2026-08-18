@@ -36,14 +36,17 @@ but its identity was not explicit in the image source.
   every non-empty inherited command. Keep all other execution identity fields mandatory and report
   their contract failures separately.
 - User-owned private repositories cannot persist GitHub artifact attestations without Enterprise
-  Cloud. Keep the pinned attestation action as the GitHub-private-Sigstore signer, tolerate only its
-  API-persistence step failure, then require the runner-created bundles to verify offline against a
-  freshly retrieved GitHub trusted root with an exact one-bundle-per-subject binding. Preserve the
-  verified detached bundles and trusted root as workflow artifacts.
+  Cloud. The action also leaves no local bundle when that API call fails, so it cannot be used as a
+  detached-signature fallback. Manual main-branch runs instead install Cosign through a
+  commit-pinned installer at an exact Cosign release. A deterministic manifest binds each subject's
+  workspace-relative path, byte length and SHA-256 digest to the source commit, repository and exact
+  workflow ref. Sign that manifest with GitHub Actions OIDC, verify it immediately against the exact
+  workflow certificate identity and issuer, and preserve both manifest and Sigstore bundle.
 
 ## Consequences
 
 The runtime archive gate still fails closed for verifier exceptions, missing success markers,
 digest mismatches, malformed archives, or concurrent mutation. Hosted fuzz remains reproducible at
 the pinned toolchain and tool version; changing either requires an explicit policy and evidence
-update.
+update. Private-repository signatures remain independently verifiable without changing repository
+visibility or relying on GitHub's private attestation persistence API.

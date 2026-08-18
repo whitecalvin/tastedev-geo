@@ -24,25 +24,17 @@ $requiredPatterns = @(
     '(?m)^    permissions:\r?$',
     '(?m)^      contents: read\r?$',
     '(?m)^      id-token: write\r?$',
-    '(?m)^      attestations: write\r?$',
-    '(?m)^      artifact-metadata: write\r?$',
     '(?m)^      - name: Preserve network-isolated server binary\r?$',
     '(?m)^          path: target/network-isolated-target/release/server\r?$',
-    '(?m)^      - name: Attest network-isolated server binary\r?$',
-    "(?m)^      - name: Attest network-isolated server binary\r?\n        if: github\.event_name == 'workflow_dispatch'\r?$",
-    "(?m)^        continue-on-error: true\r?$",
-    "(?m)^        if: github\.event_name == 'workflow_dispatch'\r?$",
-    '(?m)^        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6\s+# v4\.2\.2\r?$',
-    '(?m)^          subject-path: target/network-isolated-target/release/server\r?$',
+    '(?m)^      - name: Install pinned Cosign\r?$',
+    '(?m)^        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6\s+# v4\.1\.2\r?$',
+    '(?m)^          cosign-release: v3\.0\.6\r?$',
     '(?m)^      - name: Preserve rehearsed runtime image\r?$',
     '(?m)^      - name: Verify rehearsed runtime image archive\r?$',
     '(?m)^        run: \./tools/test-hosted-runtime-artifact\.ps1 -ArchivePath target/oci-context/geoserver-rs-runtime\.tar -EvidenceDirectory target/network-isolated-evidence -ExpectedSourceCommit \$env:GITHUB_SHA\r?$',
     '(?m)^          path: target/oci-context/geoserver-rs-runtime\.tar\r?$',
-    '(?m)^      - name: Attest rehearsed runtime image archive\r?$',
-    "(?m)^      - name: Attest rehearsed runtime image archive\r?\n        if: github\.event_name == 'workflow_dispatch'\r?$",
-    '(?m)^          subject-path: target/oci-context/geoserver-rs-runtime\.tar\r?$',
-    '(?m)^      - name: Verify detached runtime attestations\r?$',
-    '(?m)^        run: \./tools/verify-detached-attestations\.ps1 .*target/network-isolated-target/release/server,target/oci-context/geoserver-rs-runtime\.tar\r?$',
+    '(?m)^      - name: Create and verify detached runtime signature\r?$',
+    '(?m)^        run: \./tools/create-and-verify-sigstore-bundle\.ps1 .*target/network-isolated-target/release/server,target/oci-context/geoserver-rs-runtime\.tar\r?$',
     '(?m)^      - name: Preserve detached runtime attestations\r?$',
     '(?m)^          name: runtime-detached-attestations\r?$'
 )
@@ -52,14 +44,15 @@ foreach ($pattern in $requiredPatterns) {
     }
 }
 if (@([regex]::Matches($job,
-        '(?m)^        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6\s+# v4\.2\.2\r?$')).Count -ne 2) {
-    throw 'network-isolated binary attestation cardinality changed'
+        '(?m)^        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6\s+# v4\.1\.2\r?$')).Count -ne 1) {
+    throw 'network-isolated signing tool cardinality changed'
 }
 $supplyPatterns = @(
-    '(?m)^      - name: Attest generated SBOM artifacts\r?$',
-    "(?m)^      - name: Attest generated SBOM artifacts\r?\n        if: github\.event_name == 'workflow_dispatch'\r?\n        continue-on-error: true\r?$",
-    '(?m)^      - name: Verify detached SBOM attestation\r?$',
-    '(?m)^        run: \./tools/verify-detached-attestations\.ps1 .*target/sbom-attestations.*\*\.cdx\.json.*\r?$',
+    '(?m)^      - name: Install pinned Cosign\r?$',
+    '(?m)^        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6\s+# v4\.1\.2\r?$',
+    '(?m)^          cosign-release: v3\.0\.6\r?$',
+    '(?m)^      - name: Create and verify detached SBOM signature\r?$',
+    '(?m)^        run: \./tools/create-and-verify-sigstore-bundle\.ps1 .*target/sbom-attestations.*\*\.cdx\.json.*\r?$',
     '(?m)^      - name: Preserve detached SBOM attestation\r?$',
     '(?m)^          name: cyclonedx-sbom-attestations\r?$'
 )
