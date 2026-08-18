@@ -118,6 +118,12 @@ try {
                 $output -notmatch 'HOSTED_DISTRIBUTED_POLICY_GATE=PASS') {
                 throw "security hosted distributed evidence policy failed: $($case.id)"
             }
+        } elseif ($case.runner -eq 'component-signature-result-self-test') {
+            $output = (& (Join-Path $PSScriptRoot 'verify-sigstore-component.ps1') `
+                    -SelfTest 2>&1 | Out-String)
+            if ($output -notmatch 'COMPONENT_SIGNATURE_RESULT_SELF_TEST=PASS') {
+                throw "security component signature-result binding failed: $($case.id)"
+            }
         } else {
             throw "unsupported security matrix runner: $($case.id)"
         }

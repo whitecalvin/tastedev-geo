@@ -232,6 +232,19 @@ error, integrity loss, recovery-ceiling breach, or non-automatic rollback exits 
 endpoints and identities do not belong in this input. Sign and independently verify the passing
 report before binding it as the final `distributed-runtime` component.
 
+After a component `PASS` report has been signed as a blob, verify it and generate the exact final
+component bindings with `tools/verify-sigstore-component.ps1`. Supply the certificate identity and
+issuer only through `TASTEGEO_COMPONENT_CERTIFICATE_IDENTITY` and
+`TASTEGEO_COMPONENT_OIDC_ISSUER`. The command requires the expected source/image and the current
+acceptance-binding, release-policy, and release-evidence digests plus explicit evidence, bundle,
+verifier, policy, and trust-root paths. It emits no identity or digest values and creates:
+
+- `signature-verification-result.json`
+- `component-fragment.json`
+
+Both files, the original report, signature bundle, verifier executable, policy, and trust root must
+be copied unchanged into the immutable artifact root and bound under their final logical IDs.
+
 The manual hosted fuzz job signs its three bounded campaign summaries only after every target has
 a zero exit, nonzero coverage, and nonzero executed-unit count. Download the retained summaries and
 attestation into separate directories and resolve `FUZZ-002` for the exact source revision with:
