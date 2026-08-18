@@ -35,7 +35,7 @@ struct Arguments {
     output: PathBuf,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct AssemblyManifest {
     #[serde(deserialize_with = "deserialize_schema_version")]
@@ -44,14 +44,14 @@ struct AssemblyManifest {
     artifacts: Vec<SourceArtifact>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct ComponentFragmentSource {
     id: String,
     relative_path: PathBuf,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct SourceArtifact {
     id: String,
@@ -799,6 +799,10 @@ fn write_canonical_json_new<T: Serialize>(path: &Path, value: &T) -> Result<()> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use compat_tests::{
+        BoundEvidenceManifest, DistributedEvidenceManifest, DistributedNodeEvidence,
+        EvidenceProvenance, FaultEvidence, WorkloadEvidence,
+    };
 
     #[test]
     fn rejects_previous_missing_duplicate_and_unknown_schema() {
@@ -927,5 +931,486 @@ mod tests {
         assert!(
             verify_signature_result(&component, &result, &binding, &policy, &evidence).is_err()
         );
+    }
+
+    #[test]
+    fn assembles_complete_exact_bundle_and_detects_source_mutation() {
+        let root = std::env::temp_dir().join(format!(
+            "tastegeo-bundle-assembler-complete-{}",
+            std::process::id()
+        ));
+        let source = root.join("source");
+        let output = root.join("output");
+        let changed_output = root.join("changed-output");
+        let manifest_path = root.join("assembly.json");
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&source).unwrap();
+        let manifest = complete_test_source(&source);
+        fs::write(&manifest_path, serde_json::to_vec(&manifest).unwrap()).unwrap();
+
+        let arguments = Arguments {
+            manifest: manifest_path.clone(),
+            source_root: source.clone(),
+            output: output.clone(),
+        };
+        let prepared = prepare_assembly(&arguments).unwrap();
+        fs::create_dir(&output).unwrap();
+        assert_eq!(materialize_assembly(prepared).unwrap(), 66);
+        let final_input = fs::read_to_string(output.join("final-bundle.json")).unwrap();
+        assert!(final_input.contains("\"schema_version\": 3"));
+        assert!(final_input.contains("components/security/evidence.bin"));
+        assert!(!final_input.contains("\\\\"));
+
+        let changed_arguments = Arguments {
+            manifest: manifest_path,
+            source_root: source.clone(),
+            output: changed_output.clone(),
+        };
+        let changed = prepare_assembly(&changed_arguments).unwrap();
+        fs::write(source.join("components/security/evidence.bin"), b"changed").unwrap();
+        fs::create_dir(&changed_output).unwrap();
+        assert!(materialize_assembly(changed).is_err());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    fn complete_test_source(root: &Path) -> AssemblyManifest {
+        let mut artifacts = Vec::new();
+        let mut fragments = Vec::new();
+        let hosted = add_test_artifact(
+            root,
+            &mut artifacts,
+            "hosted-build-attestation",
+            "provenance/hosted-build-attestation.bin",
+            b"hosted-build",
+        );
+        add_test_artifact(
+            root,
+            &mut artifacts,
+            "hosted-build-evidence",
+            "provenance/hosted-build-evidence.bin",
+            b"hosted-build",
+        );
+        let measurement = add_test_artifact(
+            root,
+            &mut artifacts,
+            "measurement-environment",
+            "provenance/measurement-environment.bin",
+            b"measurement",
+        );
+        add_test_artifact(
+            root,
+            &mut artifacts,
+            "measurement-environment-evidence",
+            "provenance/measurement-environment-evidence.bin",
+            b"measurement",
+        );
+        let distributed = add_test_artifact(
+            root,
+            &mut artifacts,
+            "distributed-run-manifest",
+            "provenance/distributed-run-manifest.bin",
+            b"distributed",
+        );
+        add_test_artifact(
+            root,
+            &mut artifacts,
+            "distributed-run-evidence",
+            "provenance/distributed-run-evidence.bin",
+            b"distributed",
+        );
+        let sbom = add_test_artifact(root, &mut artifacts, "sbom", "provenance/sbom.bin", b"sbom");
+        let node_a = add_test_artifact(
+            root,
+            &mut artifacts,
+            "distributed-node:0:environment",
+            "nodes/node-a.bin",
+            b"node-a",
+        );
+        let node_b = add_test_artifact(
+            root,
+            &mut artifacts,
+            "distributed-node:1:environment",
+            "nodes/node-b.bin",
+            b"node-b",
+        );
+        let provenance = test_provenance(sbom, hosted, measurement, distributed);
+        let evidence = test_release_evidence(provenance.clone());
+        let policy = test_release_policy();
+        let binding = test_binding(provenance, node_a, node_b);
+        let binding_digest = add_test_json_artifact(
+            root,
+            &mut artifacts,
+            "acceptance-binding",
+            "common/acceptance-binding.json",
+            &binding,
+        );
+        let policy_digest = add_test_json_artifact(
+            root,
+            &mut artifacts,
+            "release-policy",
+            "common/release-policy.json",
+            &policy,
+        );
+        let evidence_digest = add_test_json_artifact(
+            root,
+            &mut artifacts,
+            "release-evidence",
+            "common/release-evidence.json",
+            &evidence,
+        );
+        for component in REQUIRED_FINAL_COMPONENT_GATES {
+            add_test_component(
+                root,
+                &mut artifacts,
+                &mut fragments,
+                component,
+                &binding_digest,
+                &policy_digest,
+                &evidence_digest,
+            );
+        }
+        AssemblyManifest {
+            schema_version: 1,
+            component_fragments: fragments,
+            artifacts,
+        }
+    }
+
+    fn add_test_component(
+        root: &Path,
+        artifacts: &mut Vec<SourceArtifact>,
+        fragments: &mut Vec<ComponentFragmentSource>,
+        id: &str,
+        binding_digest: &str,
+        policy_digest: &str,
+        release_evidence_digest: &str,
+    ) {
+        let base = format!("components/{id}");
+        let evidence = add_test_artifact(
+            root,
+            artifacts,
+            &format!("component:{id}:evidence"),
+            &format!("{base}/evidence.bin"),
+            format!("evidence-{id}").as_bytes(),
+        );
+        let signature = add_test_artifact(
+            root,
+            artifacts,
+            &format!("component:{id}:signature"),
+            &format!("{base}/signature.bundle"),
+            format!("signature-{id}").as_bytes(),
+        );
+        let verifier = add_test_artifact(
+            root,
+            artifacts,
+            &format!("component:{id}:verifier-binary"),
+            &format!("{base}/verifier.bin"),
+            format!("verifier-{id}").as_bytes(),
+        );
+        let verification_policy = add_test_artifact(
+            root,
+            artifacts,
+            &format!("component:{id}:verification-policy"),
+            &format!("{base}/verification-policy.json"),
+            format!("policy-{id}").as_bytes(),
+        );
+        let trust_root = add_test_artifact(
+            root,
+            artifacts,
+            &format!("component:{id}:trust-root"),
+            &format!("{base}/trust-root.json"),
+            format!("trust-{id}").as_bytes(),
+        );
+        let result = test_signature_result(
+            id,
+            &evidence,
+            &signature,
+            binding_digest,
+            policy_digest,
+            release_evidence_digest,
+            &verifier,
+            &verification_policy,
+            &trust_root,
+        );
+        let result_digest = add_test_json_artifact(
+            root,
+            artifacts,
+            &format!("component:{id}:signature-verification"),
+            &format!("{base}/signature-verification-result.json"),
+            &result,
+        );
+        let fragment = ComponentGateEvidence {
+            id: id.to_owned(),
+            decision: ReleaseGateDecision::Pass,
+            source_revision: "a".repeat(40),
+            candidate_image_digest: format!("sha256:{}", "b".repeat(64)),
+            evidence_digest: evidence,
+            signature_digest: signature,
+            signature_verification_digest: result_digest,
+            verifier_id: "component-verifier-v1".to_owned(),
+            verifier_binary_digest: verifier,
+            verification_policy_digest: verification_policy,
+            trust_root_digest: trust_root,
+        };
+        let fragment_path = PathBuf::from(format!("{base}/component-fragment.json"));
+        write_test_json(root, &fragment_path, &fragment);
+        fragments.push(ComponentFragmentSource {
+            id: id.to_owned(),
+            relative_path: fragment_path,
+        });
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn test_signature_result(
+        id: &str,
+        evidence: &str,
+        signature: &str,
+        binding: &str,
+        policy: &str,
+        release_evidence: &str,
+        verifier: &str,
+        verification_policy: &str,
+        trust_root: &str,
+    ) -> serde_json::Value {
+        serde_json::json!({
+            "schema_version": 1,
+            "component_id": id,
+            "verified": true,
+            "decision": "pass",
+            "source_revision": "a".repeat(40),
+            "candidate_image_digest": format!("sha256:{}", "b".repeat(64)),
+            "evidence_digest": evidence,
+            "signature_digest": signature,
+            "acceptance_binding_digest": binding,
+            "release_policy_digest": policy,
+            "release_evidence_digest": release_evidence,
+            "verifier_id": "component-verifier-v1",
+            "verifier_binary_digest": verifier,
+            "verification_policy_digest": verification_policy,
+            "trust_root_digest": trust_root,
+        })
+    }
+
+    fn add_test_artifact(
+        root: &Path,
+        artifacts: &mut Vec<SourceArtifact>,
+        id: &str,
+        relative: &str,
+        body: &[u8],
+    ) -> String {
+        let relative_path = PathBuf::from(relative);
+        let path = root.join(&relative_path);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, body).unwrap();
+        artifacts.push(SourceArtifact {
+            id: id.to_owned(),
+            relative_path,
+        });
+        format!("sha256:{:x}", Sha256::digest(body))
+    }
+
+    fn add_test_json_artifact<T: Serialize>(
+        root: &Path,
+        artifacts: &mut Vec<SourceArtifact>,
+        id: &str,
+        relative: &str,
+        value: &T,
+    ) -> String {
+        let body = serde_json::to_vec(value).unwrap();
+        add_test_artifact(root, artifacts, id, relative, &body)
+    }
+
+    fn write_test_json<T: Serialize>(root: &Path, relative: &Path, value: &T) {
+        let path = root.join(relative);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, serde_json::to_vec(value).unwrap()).unwrap();
+    }
+
+    fn test_provenance(
+        sbom: String,
+        hosted: String,
+        measurement: String,
+        distributed: String,
+    ) -> EvidenceProvenance {
+        EvidenceProvenance {
+            source_revision: "a".repeat(40),
+            toolchain: "rust-test".to_owned(),
+            candidate_image_digest: format!("sha256:{}", "b".repeat(64)),
+            fixture_manifest_revision: "c".repeat(64),
+            policy_revision: "release-policy-v1".to_owned(),
+            sbom_digest: sbom,
+            hosted_build_attestation_digest: hosted,
+            measurement_environment_digest: measurement,
+            distributed_run_manifest_digest: distributed,
+            independent_node_count: 2,
+        }
+    }
+
+    fn test_binding(
+        provenance: EvidenceProvenance,
+        node_a: String,
+        node_b: String,
+    ) -> AcceptanceEvidenceBinding {
+        AcceptanceEvidenceBinding {
+            hosted_build: BoundEvidenceManifest {
+                source_revision: provenance.source_revision.clone(),
+                candidate_image_digest: provenance.candidate_image_digest.clone(),
+                evidence_digest: provenance.hosted_build_attestation_digest.clone(),
+            },
+            measurement_environment: BoundEvidenceManifest {
+                source_revision: provenance.source_revision.clone(),
+                candidate_image_digest: provenance.candidate_image_digest.clone(),
+                evidence_digest: provenance.measurement_environment_digest.clone(),
+            },
+            distributed_run: DistributedEvidenceManifest {
+                source_revision: provenance.source_revision.clone(),
+                candidate_image_digest: provenance.candidate_image_digest.clone(),
+                evidence_digest: provenance.distributed_run_manifest_digest.clone(),
+                nodes: vec![
+                    DistributedNodeEvidence {
+                        node_id: "node-a".to_owned(),
+                        environment_digest: node_a,
+                    },
+                    DistributedNodeEvidence {
+                        node_id: "node-b".to_owned(),
+                        environment_digest: node_b,
+                    },
+                ],
+            },
+            provenance,
+        }
+    }
+
+    fn test_release_policy() -> ReleaseEvidencePolicy {
+        ReleaseEvidencePolicy {
+            minimum_requests: 4,
+            minimum_duration_seconds: 60,
+            minimum_workload_count: 4,
+            maximum_candidate_process_starts: 1,
+            maximum_error_basis_points: 0,
+            maximum_p95_latency_microseconds: 200,
+            maximum_p99_latency_microseconds: 300,
+            maximum_p95_latency_regression_basis_points: 3_000,
+            maximum_p99_latency_regression_basis_points: 3_000,
+            maximum_p95_ttfb_microseconds: 100,
+            maximum_p99_ttfb_microseconds: 150,
+            maximum_p95_ttfb_regression_basis_points: 3_000,
+            maximum_p99_ttfb_regression_basis_points: 3_000,
+            minimum_candidate_request_throughput_basis_points: 9_000,
+            minimum_candidate_byte_throughput_basis_points: 9_000,
+            maximum_peak_rss_bytes: 13_000,
+            maximum_peak_rss_regression_basis_points: 2_000,
+            maximum_rss_growth_bytes: 1_024,
+            maximum_candidate_cpu_utilization_basis_points: 2_000,
+            maximum_cpu_utilization_regression_basis_points: 1_000,
+            maximum_candidate_startup_microseconds: 1_300_000,
+            maximum_startup_regression_basis_points: 2_000,
+            maximum_p95_reload_microseconds: 200,
+            maximum_p99_reload_microseconds: 300,
+            maximum_p95_reload_regression_basis_points: 3_000,
+            maximum_p99_reload_regression_basis_points: 3_000,
+            maximum_p95_database_query_microseconds: 200,
+            maximum_p99_database_query_microseconds: 300,
+            maximum_p95_database_query_regression_basis_points: 3_000,
+            maximum_p99_database_query_regression_basis_points: 3_000,
+            maximum_candidate_peak_database_connections: 20,
+            maximum_peak_database_connection_regression_basis_points: 2_000,
+            minimum_candidate_filter_pushdown_basis_points: 7_000,
+            maximum_filter_pushdown_loss_basis_points: 500,
+            maximum_p95_cache_hit_microseconds: 100,
+            maximum_p99_cache_hit_microseconds: 150,
+            maximum_p95_cache_hit_regression_basis_points: 3_000,
+            maximum_p99_cache_hit_regression_basis_points: 3_000,
+            maximum_p95_cache_miss_microseconds: 200,
+            maximum_p99_cache_miss_microseconds: 300,
+            maximum_p95_cache_miss_regression_basis_points: 3_000,
+            maximum_p99_cache_miss_regression_basis_points: 3_000,
+            maximum_cache_error_basis_points: 0,
+            maximum_cache_write_error_basis_points: 0,
+            minimum_candidate_cache_hit_basis_points: 7_500,
+            maximum_cache_hit_loss_basis_points: 0,
+            maximum_candidate_cache_eviction_basis_points: 5_000,
+            maximum_cache_eviction_increase_basis_points: 1_000,
+            maximum_candidate_cache_occupancy_bytes: 1_300,
+            maximum_cache_occupancy_regression_basis_points: 2_000,
+            required_fault_scenarios: vec!["process-restart".to_owned()],
+            maximum_recovery_milliseconds: 5_000,
+        }
+    }
+
+    fn test_release_evidence(provenance: EvidenceProvenance) -> ReleaseEvidence {
+        ReleaseEvidence {
+            provenance,
+            duration_seconds: 60,
+            candidate_process_starts: 1,
+            workloads: ["wms", "wfs", "wmts", "wcs"]
+                .map(|id| WorkloadEvidence {
+                    id: id.to_owned(),
+                    reference_request_count: 1,
+                    reference_error_count: 0,
+                    candidate_request_count: 1,
+                    candidate_error_count: 0,
+                })
+                .to_vec(),
+            reference_latency_microseconds: vec![100; 4],
+            reference_ttfb_microseconds: vec![50; 4],
+            reference_error_count: 0,
+            reference_sample_duration_microseconds: 1_000_000,
+            reference_response_bytes: 4_000,
+            reference_cpu_time_microseconds: 100_000,
+            reference_logical_processors: 1,
+            latency_microseconds: vec![100, 110, 120, 130],
+            ttfb_microseconds: vec![50, 55, 60, 65],
+            error_count: 0,
+            candidate_sample_duration_microseconds: 1_100_000,
+            candidate_response_bytes: 4_000,
+            candidate_cpu_time_microseconds: 110_000,
+            candidate_logical_processors: 1,
+            reference_startup_microseconds: 1_000_000,
+            candidate_startup_microseconds: 1_200_000,
+            reference_reload_microseconds: vec![100; 4],
+            candidate_reload_microseconds: vec![100, 110, 120, 130],
+            reference_database_query_microseconds: vec![100; 4],
+            candidate_database_query_microseconds: vec![100, 110, 120, 130],
+            reference_peak_database_connections: 10,
+            candidate_peak_database_connections: 12,
+            reference_eligible_filter_count: 10,
+            reference_pushed_filter_count: 8,
+            candidate_eligible_filter_count: 10,
+            candidate_pushed_filter_count: 8,
+            reference_cache_hit_microseconds: vec![50; 3],
+            candidate_cache_hit_microseconds: vec![50, 55, 60],
+            reference_cache_miss_microseconds: vec![100],
+            candidate_cache_miss_microseconds: vec![120],
+            reference_cache_lookup_count: 4,
+            reference_cache_hit_count: 3,
+            reference_cache_miss_count: 1,
+            reference_cache_error_count: 0,
+            reference_cache_write_count: 2,
+            reference_cache_write_error_count: 0,
+            reference_cache_eviction_count: 0,
+            reference_peak_cache_occupancy_bytes: 1_000,
+            candidate_cache_lookup_count: 4,
+            candidate_cache_hit_count: 3,
+            candidate_cache_miss_count: 1,
+            candidate_cache_error_count: 0,
+            candidate_cache_write_count: 2,
+            candidate_cache_write_error_count: 0,
+            candidate_cache_eviction_count: 0,
+            candidate_peak_cache_occupancy_bytes: 1_200,
+            reference_rss_start_bytes: 10_000,
+            reference_rss_end_bytes: 10_256,
+            reference_peak_rss_bytes: 10_500,
+            rss_start_bytes: 10_000,
+            rss_end_bytes: 10_512,
+            peak_rss_bytes: 12_600,
+            faults: vec![FaultEvidence {
+                id: "process-restart".to_owned(),
+                recovered: true,
+                recovery_milliseconds: 1_000,
+                readiness_restored: true,
+                integrity_preserved: true,
+            }],
+        }
     }
 }
