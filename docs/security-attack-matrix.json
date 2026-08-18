@@ -40,6 +40,7 @@
     { "id": "SUPPLY-005", "category": "supply-chain", "status": "automated", "runner": "runtime-artifact-evidence-self-test" },
     { "id": "SUPPLY-006", "category": "supply-chain", "status": "automated", "runner": "hosted-build-trace-policy-self-test" },
     { "id": "SUPPLY-007", "category": "supply-chain", "status": "automated", "runner": "component-signature-result-self-test" },
+    { "id": "SUPPLY-008", "category": "supply-chain", "status": "automated", "runner": "cargo-test", "crate": "compat-tests", "test": "tests::rejects_cross_bound_component_signature_result" },
     { "id": "DIST-002", "category": "distributed-runtime-controls", "status": "automated", "runner": "hosted-distributed-evidence-self-test" },
     { "id": "DIST-003", "category": "distributed-runtime-controls", "status": "automated", "runner": "cargo-test", "crate": "compat-tests", "test": "production_distributed::tests::production_distributed_gate_contract_is_fail_closed" },
     { "id": "FFI-002", "category": "unsafe-ffi-audit", "status": "automated", "runner": "unsafe-ffi-inventory" },

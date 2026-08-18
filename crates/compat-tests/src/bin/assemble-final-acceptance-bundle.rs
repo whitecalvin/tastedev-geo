@@ -1,0 +1,931 @@
+#![forbid(unsafe_code)]
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs::{self, File, OpenOptions};
+use std::io::{Read, Seek, SeekFrom, Write};
+use std::path::{Component, Path, PathBuf};
+
+use anyhow::{Context, Result, anyhow, bail};
+use clap::Parser;
+use compat_tests::{
+    AcceptanceEvidenceBinding, ComponentGateEvidence, FinalAcceptanceBundle,
+    REQUIRED_FINAL_COMPONENT_GATES, ReleaseEvidence, ReleaseEvidencePolicy, ReleaseGateDecision,
+    evaluate_final_acceptance,
+};
+use serde::{Deserialize, Deserializer, Serialize, de::Error as _};
+use sha2::{Digest, Sha256};
+
+const ASSEMBLY_SCHEMA_VERSION: u8 = 1;
+const FINAL_ACCEPTANCE_SCHEMA_VERSION: u8 = 3;
+const MAXIMUM_MANIFEST_BYTES: u64 = 1024 * 1024;
+const MAXIMUM_FRAGMENT_BYTES: u64 = 1024 * 1024;
+const MAXIMUM_STRUCTURED_BYTES: u64 = 128 * 1024 * 1024;
+const MAXIMUM_ARTIFACT_BYTES: u64 = 512 * 1024 * 1024;
+const MAXIMUM_FINAL_INPUT_BYTES: usize = 192 * 1024 * 1024;
+const MAXIMUM_ARTIFACTS: usize = 512;
+const MAXIMUM_PATH_DEPTH: usize = 32;
+
+#[derive(Debug, Parser)]
+struct Arguments {
+    #[arg(long)]
+    manifest: PathBuf,
+    #[arg(long)]
+    source_root: PathBuf,
+    #[arg(long)]
+    output: PathBuf,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AssemblyManifest {
+    #[serde(deserialize_with = "deserialize_schema_version")]
+    schema_version: u8,
+    component_fragments: Vec<ComponentFragmentSource>,
+    artifacts: Vec<SourceArtifact>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ComponentFragmentSource {
+    id: String,
+    relative_path: PathBuf,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SourceArtifact {
+    id: String,
+    relative_path: PathBuf,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(deny_unknown_fields)]
+struct FinalAcceptanceInput {
+    schema_version: u8,
+    bundle: FinalAcceptanceBundle,
+    artifacts: Vec<ArtifactBinding>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(deny_unknown_fields)]
+struct ArtifactBinding {
+    id: String,
+    relative_path: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ComponentSignatureVerificationResult {
+    schema_version: u8,
+    component_id: String,
+    verified: bool,
+    decision: ReleaseGateDecision,
+    source_revision: String,
+    candidate_image_digest: String,
+    evidence_digest: String,
+    signature_digest: String,
+    acceptance_binding_digest: String,
+    release_policy_digest: String,
+    release_evidence_digest: String,
+    verifier_id: String,
+    verifier_binary_digest: String,
+    verification_policy_digest: String,
+    trust_root_digest: String,
+}
+
+struct PreparedAssembly {
+    source_root: PathBuf,
+    output_root: PathBuf,
+    source_artifacts: BTreeMap<String, PathBuf>,
+    bundle: FinalAcceptanceBundle,
+    expected_digests: BTreeMap<String, String>,
+}
+
+fn deserialize_schema_version<'de, D>(deserializer: D) -> Result<u8, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let version = u8::deserialize(deserializer)?;
+    if version != ASSEMBLY_SCHEMA_VERSION {
+        return Err(D::Error::custom("unsupported final bundle assembly schema"));
+    }
+    Ok(version)
+}
+
+fn main() -> Result<()> {
+    let arguments = Arguments::parse();
+    let prepared = prepare_assembly(&arguments)?;
+    let output = prepared.output_root.clone();
+    fs::create_dir(&output).context("final bundle output could not be created")?;
+    match materialize_assembly(prepared) {
+        Ok(artifact_count) => {
+            println!("IMMUTABLE_BUNDLE_ARTIFACT_COUNT={artifact_count}");
+            println!("IMMUTABLE_BUNDLE_ASSEMBLY_GATE=READY_FOR_FINAL_VERIFICATION");
+            Ok(())
+        }
+        Err(error) => {
+            let _ = fs::remove_dir_all(&output);
+            Err(error)
+        }
+    }
+}
+
+fn prepare_assembly(arguments: &Arguments) -> Result<PreparedAssembly> {
+    let manifest_bytes = read_direct_regular_file(&arguments.manifest, MAXIMUM_MANIFEST_BYTES)?;
+    let manifest: AssemblyManifest = serde_json::from_slice(&manifest_bytes)
+        .context("final bundle assembly manifest is invalid")?;
+    if manifest.schema_version != ASSEMBLY_SCHEMA_VERSION {
+        bail!("unsupported final bundle assembly schema");
+    }
+    let source_root = canonical_regular_directory(&arguments.source_root)?;
+    let output_root = validate_new_output(&source_root, &arguments.output)?;
+    let source_artifacts = validate_artifact_sources(&source_root, manifest.artifacts)?;
+    let binding: AcceptanceEvidenceBinding = parse_source_artifact(
+        &source_root,
+        required_source(&source_artifacts, "acceptance-binding")?,
+        MAXIMUM_STRUCTURED_BYTES,
+    )?;
+    let release_policy: ReleaseEvidencePolicy = parse_source_artifact(
+        &source_root,
+        required_source(&source_artifacts, "release-policy")?,
+        MAXIMUM_STRUCTURED_BYTES,
+    )?;
+    let release_evidence: ReleaseEvidence = parse_source_artifact(
+        &source_root,
+        required_source(&source_artifacts, "release-evidence")?,
+        MAXIMUM_STRUCTURED_BYTES,
+    )?;
+    let component_gates = parse_component_fragments(
+        &source_root,
+        manifest.component_fragments,
+        &source_artifacts,
+    )?;
+    let bundle = build_bundle(
+        binding,
+        release_policy,
+        release_evidence,
+        component_gates,
+        &source_root,
+        &source_artifacts,
+    )?;
+    let expected_digests = expected_artifact_digests(&bundle)?;
+    let actual_ids = source_artifacts.keys().cloned().collect::<BTreeSet<_>>();
+    let expected_ids = expected_digests.keys().cloned().collect::<BTreeSet<_>>();
+    if actual_ids != expected_ids {
+        bail!("final bundle artifact identity set is incomplete or contains extras");
+    }
+    if evaluate_final_acceptance(&bundle)?.decision != ReleaseGateDecision::Pass {
+        bail!("final bundle is not ready for immutable assembly");
+    }
+    Ok(PreparedAssembly {
+        source_root,
+        output_root,
+        source_artifacts,
+        bundle,
+        expected_digests,
+    })
+}
+
+fn build_bundle(
+    binding: AcceptanceEvidenceBinding,
+    release_policy: ReleaseEvidencePolicy,
+    release_evidence: ReleaseEvidence,
+    component_gates: Vec<ComponentGateEvidence>,
+    source_root: &Path,
+    artifacts: &BTreeMap<String, PathBuf>,
+) -> Result<FinalAcceptanceBundle> {
+    let acceptance_binding_digest = digest_source(
+        source_root,
+        required_source(artifacts, "acceptance-binding")?,
+        MAXIMUM_STRUCTURED_BYTES,
+    )?;
+    let release_policy_digest = digest_source(
+        source_root,
+        required_source(artifacts, "release-policy")?,
+        MAXIMUM_STRUCTURED_BYTES,
+    )?;
+    let release_evidence_digest = digest_source(
+        source_root,
+        required_source(artifacts, "release-evidence")?,
+        MAXIMUM_STRUCTURED_BYTES,
+    )?;
+    Ok(FinalAcceptanceBundle {
+        binding,
+        acceptance_binding_digest,
+        release_policy_digest,
+        release_policy,
+        release_evidence_digest,
+        release_evidence,
+        component_gates,
+    })
+}
+
+fn parse_component_fragments(
+    root: &Path,
+    fragments: Vec<ComponentFragmentSource>,
+    artifacts: &BTreeMap<String, PathBuf>,
+) -> Result<Vec<ComponentGateEvidence>> {
+    if fragments.len() != REQUIRED_FINAL_COMPONENT_GATES.len() {
+        bail!("final bundle component fragment set is incomplete");
+    }
+    let required = REQUIRED_FINAL_COMPONENT_GATES
+        .iter()
+        .copied()
+        .collect::<BTreeSet<_>>();
+    let mut parsed = BTreeMap::new();
+    let mut used_paths = artifacts
+        .values()
+        .map(|path| portable_relative_identity(path))
+        .collect::<Result<BTreeSet<_>>>()?;
+    for source in fragments {
+        let fragment_path = portable_relative_identity(&source.relative_path)?;
+        if !required.contains(source.id.as_str())
+            || parsed.contains_key(&source.id)
+            || !used_paths.insert(fragment_path)
+        {
+            bail!("invalid final bundle component fragment identity");
+        }
+        let fragment: ComponentGateEvidence =
+            parse_source_artifact(root, &source.relative_path, MAXIMUM_FRAGMENT_BYTES)?;
+        if fragment.id != source.id || fragment.decision != ReleaseGateDecision::Pass {
+            bail!("final bundle component fragment is not a matching PASS result");
+        }
+        parsed.insert(source.id, fragment);
+    }
+    let mut ordered = Vec::with_capacity(REQUIRED_FINAL_COMPONENT_GATES.len());
+    for id in REQUIRED_FINAL_COMPONENT_GATES {
+        ordered.push(
+            parsed
+                .remove(id)
+                .ok_or_else(|| anyhow!("final bundle component fragment is missing"))?,
+        );
+    }
+    Ok(ordered)
+}
+
+fn validate_artifact_sources(
+    root: &Path,
+    artifacts: Vec<SourceArtifact>,
+) -> Result<BTreeMap<String, PathBuf>> {
+    if artifacts.is_empty() || artifacts.len() > MAXIMUM_ARTIFACTS {
+        bail!("invalid final bundle artifact cardinality");
+    }
+    let mut by_id = BTreeMap::new();
+    let mut portable_paths = BTreeSet::new();
+    for artifact in artifacts {
+        if !valid_artifact_id(&artifact.id)
+            || by_id.contains_key(&artifact.id)
+            || !portable_paths.insert(portable_relative_identity(&artifact.relative_path)?)
+        {
+            bail!("invalid or duplicate final bundle artifact binding");
+        }
+        validate_source_path(root, &artifact.relative_path)?;
+        by_id.insert(artifact.id, artifact.relative_path);
+    }
+    Ok(by_id)
+}
+
+fn materialize_assembly(prepared: PreparedAssembly) -> Result<usize> {
+    let artifact_root = prepared.output_root.join("artifacts");
+    fs::create_dir(&artifact_root).context("final bundle artifact root could not be created")?;
+    let mut bindings = Vec::with_capacity(prepared.source_artifacts.len());
+    for (id, source_relative) in &prepared.source_artifacts {
+        let output_relative = deterministic_output_path(id)?;
+        let destination = artifact_root.join(&output_relative);
+        if let Some(parent) = destination.parent() {
+            fs::create_dir_all(parent).context("final bundle directory could not be created")?;
+        }
+        let actual_digest = copy_stable_source(
+            &prepared.source_root,
+            source_relative,
+            &destination,
+            MAXIMUM_ARTIFACT_BYTES,
+        )?;
+        if actual_digest != prepared.expected_digests[id] {
+            bail!("final bundle artifact digest does not match its binding");
+        }
+        bindings.push(ArtifactBinding {
+            id: id.clone(),
+            relative_path: portable_relative_identity(&output_relative)?,
+        });
+    }
+    verify_materialized_structures(&artifact_root, &bindings, &prepared.bundle)?;
+    if evaluate_final_acceptance(&prepared.bundle)?.decision != ReleaseGateDecision::Pass {
+        bail!("materialized final bundle is not ready for final verification");
+    }
+    let final_input = FinalAcceptanceInput {
+        schema_version: FINAL_ACCEPTANCE_SCHEMA_VERSION,
+        bundle: prepared.bundle,
+        artifacts: bindings,
+    };
+    write_canonical_json_new(
+        &prepared.output_root.join("final-bundle.json"),
+        &final_input,
+    )?;
+    Ok(final_input.artifacts.len())
+}
+
+fn verify_materialized_structures(
+    root: &Path,
+    bindings: &[ArtifactBinding],
+    bundle: &FinalAcceptanceBundle,
+) -> Result<()> {
+    let paths = bindings
+        .iter()
+        .map(|binding| {
+            (
+                binding.id.as_str(),
+                Path::new(binding.relative_path.as_str()),
+            )
+        })
+        .collect::<BTreeMap<_, _>>();
+    let binding: AcceptanceEvidenceBinding = parse_direct_artifact(
+        &root.join(required_binding(&paths, "acceptance-binding")?),
+        MAXIMUM_STRUCTURED_BYTES,
+    )?;
+    let policy: ReleaseEvidencePolicy = parse_direct_artifact(
+        &root.join(required_binding(&paths, "release-policy")?),
+        MAXIMUM_STRUCTURED_BYTES,
+    )?;
+    let evidence: ReleaseEvidence = parse_direct_artifact(
+        &root.join(required_binding(&paths, "release-evidence")?),
+        MAXIMUM_STRUCTURED_BYTES,
+    )?;
+    if binding != bundle.binding
+        || policy != bundle.release_policy
+        || evidence != bundle.release_evidence
+    {
+        bail!("materialized final bundle structured artifact changed");
+    }
+    for component in &bundle.component_gates {
+        let id = format!("component:{}:signature-verification", component.id);
+        let result: ComponentSignatureVerificationResult = parse_direct_artifact(
+            &root.join(required_binding(&paths, &id)?),
+            MAXIMUM_FRAGMENT_BYTES,
+        )?;
+        verify_signature_result(
+            component,
+            &result,
+            &bundle.acceptance_binding_digest,
+            &bundle.release_policy_digest,
+            &bundle.release_evidence_digest,
+        )?;
+    }
+    Ok(())
+}
+
+fn verify_signature_result(
+    component: &ComponentGateEvidence,
+    result: &ComponentSignatureVerificationResult,
+    acceptance_binding_digest: &str,
+    release_policy_digest: &str,
+    release_evidence_digest: &str,
+) -> Result<()> {
+    if result.schema_version != 1
+        || !result.verified
+        || result.component_id != component.id
+        || result.decision != component.decision
+        || result.source_revision != component.source_revision
+        || result.candidate_image_digest != component.candidate_image_digest
+        || result.evidence_digest != component.evidence_digest
+        || result.signature_digest != component.signature_digest
+        || result.acceptance_binding_digest != acceptance_binding_digest
+        || result.release_policy_digest != release_policy_digest
+        || result.release_evidence_digest != release_evidence_digest
+        || result.verifier_id != component.verifier_id
+        || result.verifier_binary_digest != component.verifier_binary_digest
+        || result.verification_policy_digest != component.verification_policy_digest
+        || result.trust_root_digest != component.trust_root_digest
+    {
+        bail!("component signature verification result is cross-bound or invalid");
+    }
+    Ok(())
+}
+
+fn expected_artifact_digests(bundle: &FinalAcceptanceBundle) -> Result<BTreeMap<String, String>> {
+    let provenance = &bundle.binding.provenance;
+    let mut expected = BTreeMap::from([
+        (
+            "acceptance-binding".to_owned(),
+            bundle.acceptance_binding_digest.clone(),
+        ),
+        (
+            "release-policy".to_owned(),
+            bundle.release_policy_digest.clone(),
+        ),
+        (
+            "release-evidence".to_owned(),
+            bundle.release_evidence_digest.clone(),
+        ),
+        ("sbom".to_owned(), provenance.sbom_digest.clone()),
+        (
+            "hosted-build-attestation".to_owned(),
+            provenance.hosted_build_attestation_digest.clone(),
+        ),
+        (
+            "measurement-environment".to_owned(),
+            provenance.measurement_environment_digest.clone(),
+        ),
+        (
+            "distributed-run-manifest".to_owned(),
+            provenance.distributed_run_manifest_digest.clone(),
+        ),
+        (
+            "hosted-build-evidence".to_owned(),
+            bundle.binding.hosted_build.evidence_digest.clone(),
+        ),
+        (
+            "measurement-environment-evidence".to_owned(),
+            bundle
+                .binding
+                .measurement_environment
+                .evidence_digest
+                .clone(),
+        ),
+        (
+            "distributed-run-evidence".to_owned(),
+            bundle.binding.distributed_run.evidence_digest.clone(),
+        ),
+    ]);
+    for (index, node) in bundle.binding.distributed_run.nodes.iter().enumerate() {
+        insert_expected(
+            &mut expected,
+            format!("distributed-node:{index}:environment"),
+            node.environment_digest.clone(),
+        )?;
+    }
+    for component in &bundle.component_gates {
+        insert_component_digests(&mut expected, component)?;
+    }
+    Ok(expected)
+}
+
+fn insert_component_digests(
+    expected: &mut BTreeMap<String, String>,
+    component: &ComponentGateEvidence,
+) -> Result<()> {
+    let prefix = format!("component:{}", component.id);
+    for (suffix, digest) in [
+        ("evidence", &component.evidence_digest),
+        ("signature", &component.signature_digest),
+        (
+            "signature-verification",
+            &component.signature_verification_digest,
+        ),
+        ("verifier-binary", &component.verifier_binary_digest),
+        ("verification-policy", &component.verification_policy_digest),
+        ("trust-root", &component.trust_root_digest),
+    ] {
+        insert_expected(expected, format!("{prefix}:{suffix}"), digest.clone())?;
+    }
+    Ok(())
+}
+
+fn insert_expected(
+    expected: &mut BTreeMap<String, String>,
+    id: String,
+    digest: String,
+) -> Result<()> {
+    if !valid_artifact_id(&id) || expected.insert(id, digest).is_some() {
+        bail!("invalid final bundle artifact identity");
+    }
+    Ok(())
+}
+
+fn deterministic_output_path(id: &str) -> Result<PathBuf> {
+    let path = match id {
+        "acceptance-binding" => "common/acceptance-binding.json".to_owned(),
+        "release-policy" => "common/release-policy.json".to_owned(),
+        "release-evidence" => "common/release-evidence.json".to_owned(),
+        "sbom" => "provenance/sbom.bin".to_owned(),
+        "hosted-build-attestation" => "provenance/hosted-build-attestation.bin".to_owned(),
+        "measurement-environment" => "provenance/measurement-environment.bin".to_owned(),
+        "distributed-run-manifest" => "provenance/distributed-run-manifest.bin".to_owned(),
+        "hosted-build-evidence" => "provenance/hosted-build-evidence.bin".to_owned(),
+        "measurement-environment-evidence" => {
+            "provenance/measurement-environment-evidence.bin".to_owned()
+        }
+        "distributed-run-evidence" => "provenance/distributed-run-evidence.bin".to_owned(),
+        _ => dynamic_output_path(id)?,
+    };
+    let result = PathBuf::from(path);
+    portable_relative_identity(&result)?;
+    Ok(result)
+}
+
+fn dynamic_output_path(id: &str) -> Result<String> {
+    if let Some(index) = id
+        .strip_prefix("distributed-node:")
+        .and_then(|value| value.strip_suffix(":environment"))
+    {
+        let index = index
+            .parse::<usize>()
+            .map_err(|_| anyhow!("invalid distributed node artifact identity"))?;
+        return Ok(format!("nodes/{index:03}-environment.bin"));
+    }
+    let Some(rest) = id.strip_prefix("component:") else {
+        bail!("unknown final bundle artifact identity");
+    };
+    let Some((component, suffix)) = rest.split_once(':') else {
+        bail!("invalid component artifact identity");
+    };
+    if !REQUIRED_FINAL_COMPONENT_GATES.contains(&component) {
+        bail!("unknown component artifact identity");
+    }
+    let name = match suffix {
+        "evidence" => "evidence.bin",
+        "signature" => "signature.bundle",
+        "signature-verification" => "signature-verification-result.json",
+        "verifier-binary" => "verifier.bin",
+        "verification-policy" => "verification-policy.json",
+        "trust-root" => "trust-root.json",
+        _ => bail!("unknown component artifact role"),
+    };
+    Ok(format!("components/{component}/{name}"))
+}
+
+fn required_source<'a>(artifacts: &'a BTreeMap<String, PathBuf>, id: &str) -> Result<&'a Path> {
+    artifacts
+        .get(id)
+        .map(PathBuf::as_path)
+        .ok_or_else(|| anyhow!("required final bundle artifact is missing"))
+}
+
+fn required_binding<'a>(artifacts: &'a BTreeMap<&str, &Path>, id: &str) -> Result<&'a Path> {
+    artifacts
+        .get(id)
+        .copied()
+        .ok_or_else(|| anyhow!("materialized final bundle artifact is missing"))
+}
+
+fn parse_source_artifact<T: for<'de> Deserialize<'de>>(
+    root: &Path,
+    relative: &Path,
+    maximum_bytes: u64,
+) -> Result<T> {
+    let body = read_confined_source(root, relative, maximum_bytes)?;
+    serde_json::from_slice(&body).context("final bundle structured source is invalid")
+}
+
+fn parse_direct_artifact<T: for<'de> Deserialize<'de>>(
+    path: &Path,
+    maximum_bytes: u64,
+) -> Result<T> {
+    let body = read_direct_regular_file(path, maximum_bytes)?;
+    serde_json::from_slice(&body).context("materialized final bundle artifact is invalid")
+}
+
+fn digest_source(root: &Path, relative: &Path, maximum_bytes: u64) -> Result<String> {
+    let body = read_confined_source(root, relative, maximum_bytes)?;
+    Ok(format!("sha256:{:x}", Sha256::digest(body)))
+}
+
+fn read_confined_source(root: &Path, relative: &Path, maximum_bytes: u64) -> Result<Vec<u8>> {
+    let path = validate_source_path(root, relative)?;
+    read_direct_regular_file(&path, maximum_bytes)
+}
+
+fn read_direct_regular_file(path: &Path, maximum_bytes: u64) -> Result<Vec<u8>> {
+    let metadata = fs::symlink_metadata(path).context("bounded input is unavailable")?;
+    if metadata.file_type().is_symlink()
+        || !metadata.is_file()
+        || metadata.len() == 0
+        || metadata.len() > maximum_bytes
+    {
+        bail!("bounded input is invalid");
+    }
+    let mut file = File::open(path).context("bounded input is unavailable")?;
+    let capacity = usize::try_from(metadata.len()).context("bounded input is too large")?;
+    let mut body = Vec::with_capacity(capacity);
+    Read::by_ref(&mut file)
+        .take(maximum_bytes.saturating_add(1))
+        .read_to_end(&mut body)
+        .context("bounded input is unreadable")?;
+    if u64::try_from(body.len())? != metadata.len()
+        || file.metadata()?.len() != metadata.len()
+        || body.is_empty()
+    {
+        bail!("bounded input changed during reading");
+    }
+    Ok(body)
+}
+
+fn copy_stable_source(
+    root: &Path,
+    relative: &Path,
+    destination: &Path,
+    maximum_bytes: u64,
+) -> Result<String> {
+    let source_path = validate_source_path(root, relative)?;
+    let mut source = File::open(source_path).context("final bundle source is unavailable")?;
+    let metadata = source.metadata()?;
+    if metadata.len() == 0 || metadata.len() > maximum_bytes {
+        bail!("final bundle source size is invalid");
+    }
+    let mut destination_file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(destination)
+        .context("final bundle artifact could not be created")?;
+    let first_digest = stream_digest_and_copy(&mut source, Some(&mut destination_file))?;
+    destination_file.sync_all()?;
+    if destination_file.metadata()?.len() != metadata.len()
+        || source.metadata()?.len() != metadata.len()
+    {
+        bail!("final bundle source changed during copy");
+    }
+    source.seek(SeekFrom::Start(0))?;
+    let second_digest = stream_digest_and_copy(&mut source, None)?;
+    if first_digest != second_digest {
+        bail!("final bundle source changed during copy");
+    }
+    Ok(first_digest)
+}
+
+fn stream_digest_and_copy(source: &mut File, mut destination: Option<&mut File>) -> Result<String> {
+    let mut digest = Sha256::new();
+    let mut buffer = vec![0_u8; 64 * 1024];
+    loop {
+        let count = source.read(&mut buffer)?;
+        if count == 0 {
+            break;
+        }
+        digest.update(&buffer[..count]);
+        if let Some(output) = &mut destination {
+            output.write_all(&buffer[..count])?;
+        }
+    }
+    Ok(format!("sha256:{:x}", digest.finalize()))
+}
+
+fn canonical_regular_directory(path: &Path) -> Result<PathBuf> {
+    let metadata = fs::symlink_metadata(path).context("final bundle source root is unavailable")?;
+    if metadata.file_type().is_symlink() || !metadata.is_dir() {
+        bail!("final bundle source root is invalid");
+    }
+    fs::canonicalize(path).context("final bundle source root is unavailable")
+}
+
+fn validate_new_output(source_root: &Path, output: &Path) -> Result<PathBuf> {
+    if output.exists() {
+        bail!("final bundle output already exists");
+    }
+    let parent = output
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    let canonical_parent =
+        fs::canonicalize(parent).context("final bundle output parent is unavailable")?;
+    let name = output
+        .file_name()
+        .ok_or_else(|| anyhow!("final bundle output name is invalid"))?;
+    if !valid_path_segment(name) {
+        bail!("final bundle output name is invalid");
+    }
+    let candidate = canonical_parent.join(name);
+    if candidate.starts_with(source_root) || source_root.starts_with(&candidate) {
+        bail!("final bundle output overlaps its source root");
+    }
+    Ok(candidate)
+}
+
+fn validate_source_path(root: &Path, relative: &Path) -> Result<PathBuf> {
+    portable_relative_identity(relative)?;
+    let mut current = root.to_path_buf();
+    for component in relative.components() {
+        let Component::Normal(segment) = component else {
+            bail!("final bundle source path is invalid");
+        };
+        current.push(segment);
+        let metadata =
+            fs::symlink_metadata(&current).context("final bundle source path is unavailable")?;
+        if metadata.file_type().is_symlink() {
+            bail!("final bundle source path contains a symlink");
+        }
+    }
+    if !fs::metadata(&current)?.is_file() {
+        bail!("final bundle source path is not a regular file");
+    }
+    Ok(current)
+}
+
+fn portable_relative_identity(path: &Path) -> Result<String> {
+    if path.as_os_str().is_empty() || path.is_absolute() {
+        bail!("final bundle relative path is invalid");
+    }
+    let mut segments = Vec::new();
+    for component in path.components() {
+        let Component::Normal(segment) = component else {
+            bail!("final bundle relative path is invalid");
+        };
+        if !valid_path_segment(segment) {
+            bail!("final bundle path segment is invalid");
+        }
+        segments.push(segment.to_string_lossy().to_ascii_lowercase());
+    }
+    if segments.is_empty() || segments.len() > MAXIMUM_PATH_DEPTH {
+        bail!("final bundle relative path depth is invalid");
+    }
+    Ok(segments.join("/"))
+}
+
+fn valid_path_segment(segment: &std::ffi::OsStr) -> bool {
+    let Some(segment) = segment.to_str() else {
+        return false;
+    };
+    if segment.is_empty()
+        || segment.len() > 255
+        || segment.ends_with('.')
+        || !segment
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.'))
+    {
+        return false;
+    }
+    let basename = segment.split('.').next().unwrap_or_default();
+    !matches!(
+        basename.to_ascii_lowercase().as_str(),
+        "con"
+            | "prn"
+            | "aux"
+            | "nul"
+            | "com1"
+            | "com2"
+            | "com3"
+            | "com4"
+            | "com5"
+            | "com6"
+            | "com7"
+            | "com8"
+            | "com9"
+            | "lpt1"
+            | "lpt2"
+            | "lpt3"
+            | "lpt4"
+            | "lpt5"
+            | "lpt6"
+            | "lpt7"
+            | "lpt8"
+            | "lpt9"
+    )
+}
+
+fn valid_artifact_id(id: &str) -> bool {
+    !id.is_empty()
+        && id.len() <= 160
+        && id.bytes().all(|byte| {
+            byte.is_ascii_lowercase()
+                || byte.is_ascii_digit()
+                || matches!(byte, b'-' | b'_' | b'.' | b':')
+        })
+}
+
+fn write_canonical_json_new<T: Serialize>(path: &Path, value: &T) -> Result<()> {
+    let mut body = serde_json::to_vec_pretty(value)?;
+    body.push(b'\n');
+    if body.len() > MAXIMUM_FINAL_INPUT_BYTES {
+        bail!("assembled final bundle input exceeds its limit");
+    }
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)
+        .context("final bundle input could not be created")?;
+    file.write_all(&body)?;
+    file.sync_all()?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rejects_previous_missing_duplicate_and_unknown_schema() {
+        assert!(serde_json::from_str::<AssemblyManifest>(r#"{"schema_version":0}"#).is_err());
+        assert!(serde_json::from_str::<AssemblyManifest>(r#"{"schema_version":1}"#).is_err());
+        assert!(
+            serde_json::from_str::<AssemblyManifest>(
+                r#"{"schema_version":1,"schema_version":1,"component_fragments":[],"artifacts":[]}"#
+            )
+            .is_err()
+        );
+        assert!(
+            serde_json::from_str::<AssemblyManifest>(
+                r#"{"schema_version":1,"component_fragments":[],"artifacts":[],"extra":true}"#
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn creates_unique_portable_deterministic_paths() {
+        let mut ids = vec![
+            "acceptance-binding".to_owned(),
+            "release-policy".to_owned(),
+            "release-evidence".to_owned(),
+            "sbom".to_owned(),
+            "hosted-build-attestation".to_owned(),
+            "measurement-environment".to_owned(),
+            "distributed-run-manifest".to_owned(),
+            "hosted-build-evidence".to_owned(),
+            "measurement-environment-evidence".to_owned(),
+            "distributed-run-evidence".to_owned(),
+            "distributed-node:0:environment".to_owned(),
+            "distributed-node:1:environment".to_owned(),
+        ];
+        for component in REQUIRED_FINAL_COMPONENT_GATES {
+            for suffix in [
+                "evidence",
+                "signature",
+                "signature-verification",
+                "verifier-binary",
+                "verification-policy",
+                "trust-root",
+            ] {
+                ids.push(format!("component:{component}:{suffix}"));
+            }
+        }
+        let paths = ids
+            .iter()
+            .map(|id| deterministic_output_path(id).unwrap())
+            .collect::<Vec<_>>();
+        let identities = paths
+            .iter()
+            .map(|path| portable_relative_identity(path).unwrap())
+            .collect::<BTreeSet<_>>();
+        assert_eq!(paths.len(), identities.len());
+        let serialized_binding = serde_json::to_string(&ArtifactBinding {
+            id: "acceptance-binding".to_owned(),
+            relative_path: portable_relative_identity(&paths[0]).unwrap(),
+        })
+        .unwrap();
+        assert!(serialized_binding.contains("common/acceptance-binding.json"));
+        assert!(!serialized_binding.contains("\\\\"));
+        assert!(deterministic_output_path("component:security:unknown").is_err());
+        assert!(deterministic_output_path("distributed-node:x:environment").is_err());
+    }
+
+    #[test]
+    fn rejects_unsafe_paths_and_existing_output() {
+        for path in ["../evidence", "CON", "name with space", "a/b:stream"] {
+            assert!(portable_relative_identity(Path::new(path)).is_err());
+        }
+        let root = std::env::temp_dir().join(format!(
+            "tastegeo-bundle-assembler-paths-{}",
+            std::process::id()
+        ));
+        let source = root.join("source");
+        let output = root.join("output");
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&source).unwrap();
+        fs::create_dir(&output).unwrap();
+        let canonical_source = canonical_regular_directory(&source).unwrap();
+        assert!(validate_new_output(&canonical_source, &output).is_err());
+        assert!(validate_new_output(&canonical_source, &source.join("nested")).is_err());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn rejects_cross_bound_component_signature_result() {
+        let digest = |byte: char| format!("sha256:{}", byte.to_string().repeat(64));
+        let component = ComponentGateEvidence {
+            id: "security".to_owned(),
+            decision: ReleaseGateDecision::Pass,
+            source_revision: "1".repeat(40),
+            candidate_image_digest: digest('2'),
+            evidence_digest: digest('3'),
+            signature_digest: digest('4'),
+            signature_verification_digest: digest('5'),
+            verifier_id: "sigstore-cosign-v3".to_owned(),
+            verifier_binary_digest: digest('6'),
+            verification_policy_digest: digest('7'),
+            trust_root_digest: digest('8'),
+        };
+        let binding = digest('a');
+        let policy = digest('b');
+        let evidence = digest('c');
+        let mut result = ComponentSignatureVerificationResult {
+            schema_version: 1,
+            component_id: component.id.clone(),
+            verified: true,
+            decision: component.decision,
+            source_revision: component.source_revision.clone(),
+            candidate_image_digest: component.candidate_image_digest.clone(),
+            evidence_digest: component.evidence_digest.clone(),
+            signature_digest: component.signature_digest.clone(),
+            acceptance_binding_digest: binding.clone(),
+            release_policy_digest: policy.clone(),
+            release_evidence_digest: evidence.clone(),
+            verifier_id: component.verifier_id.clone(),
+            verifier_binary_digest: component.verifier_binary_digest.clone(),
+            verification_policy_digest: component.verification_policy_digest.clone(),
+            trust_root_digest: component.trust_root_digest.clone(),
+        };
+        verify_signature_result(&component, &result, &binding, &policy, &evidence).unwrap();
+        result.acceptance_binding_digest = digest('d');
+        assert!(
+            verify_signature_result(&component, &result, &binding, &policy, &evidence).is_err()
+        );
+    }
+}

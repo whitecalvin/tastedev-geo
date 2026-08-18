@@ -245,6 +245,31 @@ verifier, policy, and trust-root paths. It emits no identity or digest values an
 Both files, the original report, signature bundle, verifier executable, policy, and trust root must
 be copied unchanged into the immutable artifact root and bound under their final logical IDs.
 
+After all nine component fragments exist, prepare the exact immutable package with:
+
+```text
+cargo run -p compat-tests --bin assemble-final-acceptance-bundle -- \
+  --manifest <assembly-manifest.json> \
+  --source-root <bounded-staging-root> \
+  --output <new-bundle-directory>
+```
+
+The schema 1 assembly manifest has two arrays. `component_fragments` contains exactly one `id` and
+portable `relative_path` for each required component. `artifacts` maps every final logical artifact
+ID to a distinct portable source path beneath the staging root. This includes the three common JSON
+documents, SBOM and provenance inputs, hosted/measurement/distributed evidence, every independent
+node environment, and the six artifact roles for each component. Logical IDs are the same IDs listed
+below for `final-acceptance-gate`; they are derived again from the parsed binding and fragments, so
+missing and extra declarations fail closed.
+
+The assembler creates `<new-bundle-directory>/artifacts` with deterministic paths and writes
+`<new-bundle-directory>/final-bundle.json`. It reparses the copied common documents and structured
+signature results, rejects mutation and cross-binding, and requires the embedded aggregate evaluator
+to reach `pass` both before and after copying. It removes its new output on failure. Its
+success marker is `READY_FOR_FINAL_VERIFICATION`; this is not a release PASS. Run the independent
+final gate with the generated JSON as `--input` and the generated `artifacts` directory as
+`--artifact-root`.
+
 The manual hosted fuzz job signs its three bounded campaign summaries only after every target has
 a zero exit, nonzero coverage, and nonzero executed-unit count. Download the retained summaries and
 attestation into separate directories and resolve `FUZZ-002` for the exact source revision with:
