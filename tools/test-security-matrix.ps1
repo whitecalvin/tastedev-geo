@@ -106,6 +106,14 @@ try {
                 $output -notmatch 'HOSTED_BUILD_TRACE_POLICY_SELF_TEST=PASS') {
                 throw "security hosted build trace policy failed: $($case.id)"
             }
+        } elseif ($case.runner -eq 'hosted-distributed-evidence-self-test') {
+            $output = (& (Join-Path $PSScriptRoot 'test-hosted-distributed-evidence.ps1') `
+                    2>&1 | Out-String)
+            if ($LASTEXITCODE -ne 0 -or
+                $output -notmatch 'HOSTED_DISTRIBUTED_EVIDENCE_SELF_TEST=PASS' -or
+                $output -notmatch 'HOSTED_DISTRIBUTED_POLICY_GATE=PASS') {
+                throw "security hosted distributed evidence policy failed: $($case.id)"
+            }
         } else {
             throw "unsupported security matrix runner: $($case.id)"
         }

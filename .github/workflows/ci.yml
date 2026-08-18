@@ -273,6 +273,121 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  distributed-runtime-node:
+    if: github.event_name == 'workflow_dispatch'
+    needs: network-isolated-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        node_id: [node-a, node-b]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Download rehearsed runtime image
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: rehearsed-runtime-image
+          path: target/distributed-input/runtime
+      - name: Download network-isolated build evidence
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: network-isolated-build-evidence
+          path: target/distributed-input/build
+      - name: Verify downloaded runtime identity
+        shell: pwsh
+        run: ./tools/test-hosted-runtime-artifact.ps1 -ArchivePath target/distributed-input/runtime/geoserver-rs-runtime.tar -EvidenceDirectory target/distributed-input/build -ExpectedSourceCommit $env:GITHUB_SHA
+      - name: Rehearse isolated read-only service workload
+        run: |
+          set -euo pipefail
+          docker pull rust@sha256:af306cfa71d987911a781c37b59d7d67d934f49684058f96cf72079c3626bfe0
+          docker image load --input target/distributed-input/runtime/geoserver-rs-runtime.tar > /dev/null
+          expected_image=$(jq -er '.runtime_image_id | select(test("^sha256:[a-f0-9]{64}$"))' target/distributed-input/build/network-isolated-build.json)
+          test "$(docker image inspect --format '{{.Id}}' geoserver-rs:ci)" = "$expected_image"
+          mkdir -p target/distributed-empty-data
+          runtime=''
+          cleanup() {
+            if [ -n "$runtime" ]; then docker rm -f "$runtime" > /dev/null 2>&1 || true; fi
+          }
+          trap cleanup EXIT
+          runtime=$(docker run -d --network none --read-only --tmpfs /tmp:rw,nosuid,nodev,size=64m \
+            --cap-drop ALL --security-opt no-new-privileges \
+            -v "$PWD/target/distributed-empty-data:/data:ro" \
+            -e GEOSERVER_DATA_DIR=/data -e GEOSERVER_RS_ALLOW_ANONYMOUS_READ=true geoserver-rs:ci)
+          healthy='false'
+          for _ in $(seq 1 30); do
+            status=$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}missing{{end}}' "$runtime")
+            if [ "$status" = 'healthy' ]; then healthy='true'; break; fi
+            if [ "$status" = 'unhealthy' ]; then break; fi
+            sleep 1
+          done
+          test "$healthy" = 'true'
+          docker exec "$runtime" /usr/local/bin/geoserver-rs --health-check
+          docker run --rm --network "container:$runtime" --read-only --tmpfs /tmp:rw,nosuid,nodev,size=16m \
+            --user 65532:65532 --cap-drop ALL --security-opt no-new-privileges \
+            -v "$PWD:/workspace:ro" \
+            rust@sha256:af306cfa71d987911a781c37b59d7d67d934f49684058f96cf72079c3626bfe0 \
+            bash /workspace/tools/hosted-distributed-probe.sh
+          docker stop --time 10 "$runtime" > /dev/null
+          test "$(docker inspect --format '{{.State.ExitCode}}' "$runtime")" = '0'
+      - name: Write bounded node evidence
+        shell: pwsh
+        run: ./tools/write-hosted-distributed-node-evidence.ps1 -NodeId '${{ matrix.node_id }}' -RuntimeArchive target/distributed-input/runtime/geoserver-rs-runtime.tar -BuildEvidenceDirectory target/distributed-input/build -OutputDirectory target/distributed-node -ReadOnlyRequestCount 4
+      - name: Install pinned Cosign
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+        with:
+          cosign-release: v3.0.6
+      - name: Create and verify detached node signature
+        shell: pwsh
+        run: ./tools/create-and-verify-sigstore-bundle.ps1 -OutputDirectory target/distributed-node/node-attestations -Repository $env:GITHUB_REPOSITORY -SubjectPath target/distributed-node/node-evidence.json
+      - name: Preserve signed node evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: distributed-${{ matrix.node_id }}
+          path: target/distributed-node
+          if-no-files-found: error
+          retention-days: 30
+
+  distributed-runtime-aggregate:
+    if: github.event_name == 'workflow_dispatch'
+    needs: distributed-runtime-node
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Download signed node evidence
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: distributed-node-*
+          path: target/distributed-input
+          merge-multiple: false
+      - name: Install pinned Cosign
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+        with:
+          cosign-release: v3.0.6
+      - name: Verify detached node signatures
+        shell: pwsh
+        run: ./tools/verify-hosted-distributed-signatures.ps1 -InputRoot target/distributed-input -Repository $env:GITHUB_REPOSITORY
+      - name: Assemble bounded distributed evidence
+        shell: pwsh
+        run: ./tools/assemble-hosted-distributed-evidence.ps1 -InputRoot target/distributed-input -OutputDirectory target/distributed-output -ExpectedSourceCommit $env:GITHUB_SHA
+      - name: Create and verify aggregate signature
+        shell: pwsh
+        run: ./tools/create-and-verify-sigstore-bundle.ps1 -OutputDirectory target/distributed-output/aggregate-attestations -Repository $env:GITHUB_REPOSITORY -SubjectPath target/distributed-output/distributed-runtime-evidence.json,target/distributed-output/distributed-binding-fragment.json
+      - name: Preserve distributed runtime evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: distributed-runtime-evidence
+          path: target/distributed-output
+          if-no-files-found: error
+          retention-days: 30
+
   coverage-fuzz:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest

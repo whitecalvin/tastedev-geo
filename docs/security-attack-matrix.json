@@ -39,6 +39,7 @@
     { "id": "SUPPLY-004", "category": "supply-chain", "status": "automated", "runner": "binary-provenance-policy" },
     { "id": "SUPPLY-005", "category": "supply-chain", "status": "automated", "runner": "runtime-artifact-evidence-self-test" },
     { "id": "SUPPLY-006", "category": "supply-chain", "status": "automated", "runner": "hosted-build-trace-policy-self-test" },
+    { "id": "DIST-002", "category": "distributed-runtime-controls", "status": "automated", "runner": "hosted-distributed-evidence-self-test" },
     { "id": "FFI-002", "category": "unsafe-ffi-audit", "status": "automated", "runner": "unsafe-ffi-inventory" },
     { "id": "FUZZ-002", "category": "hosted-coverage-fuzz", "status": "hosted-pending", "evidence": "scheduled geometry and GeoTIFF cargo-fuzz campaign" },
     { "id": "DIST-001", "category": "distributed-runtime-controls", "status": "external-pending", "evidence": "multi-replica edge rate limiting and identity-provider enforcement" },

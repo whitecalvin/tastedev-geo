@@ -213,6 +213,13 @@ attestation verification, cross-manifest source/image binding, and proof that th
 resource controls are independent remain mandatory separate evidence. Schema 2 is rejected rather
 than upgraded with inferred values.
 
+The manual hosted workflow produces a precursor `distributed-runtime-evidence` artifact from two
+separate matrix workers. Every node artifact is signed before aggregation; the aggregate requires
+distinct opaque runner-instance and environment digests, a common workflow run/source/image/archive
+identity, non-root/read-only/network-none runtime controls, and four successful safe reads. Its raw
+evidence digest and binding fragment can be incorporated into the acceptance binding only after the
+remaining production distributed controls are independently verified.
+
 After external signature verification has produced the bounded manifest identities, validate their
 source/image/node binding with:
 

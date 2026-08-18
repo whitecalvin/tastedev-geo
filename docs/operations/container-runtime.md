@@ -36,6 +36,15 @@ runtime `--network none`, read-only root and data mount, bounded tmpfs, dropped 
 `tools/test-hosted-network-build-evidence.ps1` for the exact source commit.
 
 Download `rehearsed-runtime-image` and `network-isolated-build-evidence` from the same workflow run.
+
+For a manual run on `main`, the `distributed-runtime-node` matrix also loads that exact archive on
+two separate hosted workers. Each worker repeats the non-root, read-only, network-none health and
+safe-read rehearsal and signs its bounded node evidence. `distributed-runtime-aggregate` verifies
+the two node signatures, rejects duplicate runner/environment identities or source/image/archive
+drift, and publishes a signed `distributed-runtime-evidence` artifact. This is hosted independent-
+node execution evidence; it does not replace production distributed edge, identity-provider,
+shared-state, mount, or rollback verification.
+
 Run `tools/test-hosted-runtime-artifact.ps1` with the archive, evidence directory, and expected source
 commit. It verifies the archive SHA-256, bounded tar structure, compatibility manifest references,
 zero-only post-terminator padding, config content digest/image ID, the OCI
