@@ -41,7 +41,10 @@ but its identity was not explicit in the image source.
   commit-pinned installer at an exact Cosign release. A deterministic manifest binds each subject's
   workspace-relative path, byte length and SHA-256 digest to the source commit, repository and exact
   workflow ref. Sign that manifest with GitHub Actions OIDC, verify it immediately against the exact
-  workflow certificate identity and issuer, and preserve both manifest and Sigstore bundle.
+  workflow certificate identity and issuer, re-hash every subject after signing, and preserve both
+  manifest and Sigstore bundle. Regular Cargo hard links are accepted because they do not redirect
+  path resolution; symbolic links remain rejected and the post-sign re-hash closes concurrent
+  mutation through another hard-link name.
 
 ## Consequences
 

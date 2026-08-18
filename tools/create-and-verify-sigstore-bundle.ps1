@@ -19,7 +19,8 @@ function Get-RegularSubject {
         throw 'Sigstore subject is outside the workspace'
     }
     $item = Get-Item -LiteralPath $fullPath -Force
-    if ($item.PSIsContainer -or $null -ne $item.LinkType -or
+    if ($item.PSIsContainer -or
+        ($null -ne $item.LinkType -and $item.LinkType -ne 'HardLink') -or
         $item.Length -le 0 -or $item.Length -gt $maximumSubjectBytes) {
         throw 'Sigstore subject is invalid'
     }
@@ -81,6 +82,14 @@ try {
         --certificate-oidc-issuer $expectedIssuer `
         $manifest *> $null
     if ($LASTEXITCODE -ne 0) { throw 'Sigstore bundle verification failed' }
+    for ($index = 0; $index -lt $subjects.Count; $index++) {
+        $current = Get-RegularSubject -Path $subjects[$index].Item.FullName
+        $currentDigest = (Get-FileHash -LiteralPath $current.Item.FullName -Algorithm SHA256).Hash
+        if ($current.Item.Length -ne $entries[$index].bytes -or
+            $currentDigest -cne $entries[$index].sha256.ToUpperInvariant()) {
+            throw 'Sigstore subject changed during signing'
+        }
+    }
 
     Write-Output "SIGSTORE_SUBJECT_COUNT=$($subjects.Count)"
     Write-Output 'SIGSTORE_BUNDLE_COUNT=1'
