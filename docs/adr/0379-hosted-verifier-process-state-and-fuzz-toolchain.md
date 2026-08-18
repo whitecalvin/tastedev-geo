@@ -35,6 +35,11 @@ but its identity was not explicit in the image source.
 - Accept Docker's equivalent absent, null, or empty-array serialization of `CMD []`, while rejecting
   every non-empty inherited command. Keep all other execution identity fields mandatory and report
   their contract failures separately.
+- User-owned private repositories cannot persist GitHub artifact attestations without Enterprise
+  Cloud. Keep the pinned attestation action as the GitHub-private-Sigstore signer, tolerate only its
+  API-persistence step failure, then require the runner-created bundles to verify offline against a
+  freshly retrieved GitHub trusted root with an exact one-bundle-per-subject binding. Preserve the
+  verified detached bundles and trusted root as workflow artifacts.
 
 ## Consequences
 

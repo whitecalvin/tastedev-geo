@@ -68,9 +68,24 @@ jobs:
           retention-days: 30
       - name: Attest generated SBOM artifacts
         if: github.event_name == 'workflow_dispatch'
+        continue-on-error: true
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: '**/*.cdx.json'
+      - name: Verify detached SBOM attestation
+        if: github.event_name == 'workflow_dispatch' && always()
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./tools/verify-detached-attestations.ps1 -CreatedPathsFile "$env:RUNNER_TEMP/created_attestation_paths.txt" -OutputDirectory target/sbom-attestations -Repository $env:GITHUB_REPOSITORY -SubjectPath (Get-ChildItem -Recurse -Filter '*.cdx.json' | ForEach-Object FullName)
+      - name: Preserve detached SBOM attestation
+        if: github.event_name == 'workflow_dispatch' && always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: cyclonedx-sbom-attestations
+          path: target/sbom-attestations
+          if-no-files-found: error
+          retention-days: 30
 
   network-isolated-build:
     runs-on: ubuntu-latest
@@ -233,6 +248,7 @@ jobs:
           retention-days: 30
       - name: Attest network-isolated server binary
         if: github.event_name == 'workflow_dispatch'
+        continue-on-error: true
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: target/network-isolated-target/release/server
@@ -246,9 +262,24 @@ jobs:
           retention-days: 30
       - name: Attest rehearsed runtime image archive
         if: github.event_name == 'workflow_dispatch'
+        continue-on-error: true
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: target/oci-context/geoserver-rs-runtime.tar
+      - name: Verify detached runtime attestations
+        if: github.event_name == 'workflow_dispatch' && always()
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./tools/verify-detached-attestations.ps1 -CreatedPathsFile "$env:RUNNER_TEMP/created_attestation_paths.txt" -OutputDirectory target/runtime-attestations -Repository $env:GITHUB_REPOSITORY -SubjectPath target/network-isolated-target/release/server,target/oci-context/geoserver-rs-runtime.tar
+      - name: Preserve detached runtime attestations
+        if: github.event_name == 'workflow_dispatch' && always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: runtime-detached-attestations
+          path: target/runtime-attestations
+          if-no-files-found: error
+          retention-days: 30
       - name: Preserve network-isolated build evidence
         if: github.event_name == 'workflow_dispatch' && always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
