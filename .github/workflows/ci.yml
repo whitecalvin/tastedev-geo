@@ -273,6 +273,61 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  hosted-build-component:
+    if: github.event_name == 'workflow_dispatch'
+    needs: [test, supply-chain, network-isolated-build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Download network-isolated build evidence
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: network-isolated-build-evidence
+          path: target/hosted-build-input/build
+      - name: Download rehearsed runtime image
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: rehearsed-runtime-image
+          path: target/hosted-build-input/runtime
+      - name: Download CycloneDX SBOMs
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: cyclonedx-sboms
+          path: target/hosted-build-input/sboms
+      - name: Download CycloneDX SBOM signature
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: cyclonedx-sbom-attestations
+          path: target/hosted-build-input/sbom-attestations
+      - name: Install pinned Cosign
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+        with:
+          cosign-release: v3.0.6
+      - name: Write verified hosted-build component evidence
+        shell: pwsh
+        env:
+          TEST_JOB_RESULT: ${{ needs.test.result }}
+          SUPPLY_CHAIN_JOB_RESULT: ${{ needs['supply-chain'].result }}
+          NETWORK_JOB_RESULT: ${{ needs['network-isolated-build'].result }}
+        run: ./tools/write-hosted-build-component-evidence.ps1 -ExpectedSourceCommit $env:GITHUB_SHA -Repository $env:GITHUB_REPOSITORY -BuildEvidencePath target/hosted-build-input/build/network-isolated-build.json -RuntimeArchivePath target/hosted-build-input/runtime/geoserver-rs-runtime.tar -SbomRoot target/hosted-build-input/sboms -SbomManifestPath target/hosted-build-input/sbom-attestations/subject-manifest.json -SbomBundlePath target/hosted-build-input/sbom-attestations/subject-manifest.sigstore.json -TestJobResult $env:TEST_JOB_RESULT -SupplyChainJobResult $env:SUPPLY_CHAIN_JOB_RESULT -NetworkJobResult $env:NETWORK_JOB_RESULT -OutputDirectory target/hosted-build-component
+      - name: Evaluate fixed hosted-build component policy
+        shell: pwsh
+        run: cargo run --locked -p compat-tests --bin component-evidence-gate -- --input target/hosted-build-component/hosted-build-input.json --policy docs/release-component-policy.json --artifact-root target/hosted-build-component/artifacts --output target/hosted-build-component/hosted-build-report.json
+      - name: Create and verify hosted-build component signature
+        shell: pwsh
+        run: ./tools/create-and-verify-sigstore-bundle.ps1 -OutputDirectory target/hosted-build-component/component-attestations -Repository $env:GITHUB_REPOSITORY -SubjectPath target/hosted-build-component/hosted-build-report.json
+      - name: Preserve signed hosted-build component evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: hosted-build-component-evidence
+          path: target/hosted-build-component
+          if-no-files-found: error
+          retention-days: 30
+
   distributed-runtime-node:
     if: github.event_name == 'workflow_dispatch'
     needs: network-isolated-build
