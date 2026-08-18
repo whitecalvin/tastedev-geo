@@ -26,7 +26,8 @@ are hashed in memory and are never written to artifacts. Node evidence is indivi
 the pinned Cosign workflow identity. An aggregate job verifies both signatures, requires distinct
 runner-instance and environment digests, and requires identical workflow run, source, image, and
 archive identities. It emits a raw distributed evidence document and a release-binding fragment,
-then signs both.
+then signs both. Both JSON outputs use UTF-8 without a byte-order mark and explicit LF line endings
+so an independent Windows or Linux verifier can reproduce their bytes exactly.
 
 ## Consequences
 
@@ -34,6 +35,8 @@ then signs both.
   executions from the exact saved artifact.
 - Replayed node evidence, duplicated runner identity, cross-run splicing, source/image/archive
   drift, missing runtime controls, or fewer than four safe reads fail closed.
+- Host-dependent newline conversion cannot change the aggregate digest; the self-test rejects CR
+  bytes or a missing final LF.
 - This does not prove multi-replica edge rate limiting, shared lock/cache behavior, external
   identity-provider enforcement, production registry mounts, network partitions, or production
   rollback. Those gates remain HOLD until their own external evidence exists.

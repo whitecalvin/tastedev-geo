@@ -14,6 +14,16 @@ function Get-Digest {
     'sha256:' + (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
 }
 
+function Write-CanonicalJson {
+    param(
+        [Parameter(Mandatory)] $Value,
+        [Parameter(Mandatory)] [string]$Path,
+        [Parameter(Mandatory)] [int]$Depth
+    )
+    $json = ($Value | ConvertTo-Json -Depth $Depth) -replace "`r", ''
+    [IO.File]::WriteAllText($Path, $json + "`n", [Text.UTF8Encoding]::new($false))
+}
+
 function Assert-ExactProperties {
     param([Parameter(Mandatory)] $Value, [Parameter(Mandatory)] [string[]]$Expected)
     $actual = @($Value.PSObject.Properties.Name | Sort-Object)
@@ -101,7 +111,7 @@ if (Test-Path -LiteralPath $output) { throw 'distributed aggregate output alread
 [IO.Directory]::CreateDirectory($output) | Out-Null
 $orderedNodes = @($nodes | Sort-Object { $_.evidence.node_id })
 $rawPath = Join-Path $output 'distributed-runtime-evidence.json'
-[ordered]@{
+$rawEvidence = [ordered]@{
     schema_version         = 1
     source_revision        = $sourceRevisions[0]
     candidate_image_digest = $imageDigests[0]
@@ -119,9 +129,10 @@ $rawPath = Join-Path $output 'distributed-runtime-evidence.json'
                 read_only_request_count   = [uint32]$_.evidence.read_only_request_count
             }
         })
-} | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $rawPath -Encoding utf8NoBOM
+}
+Write-CanonicalJson -Value $rawEvidence -Path $rawPath -Depth 12
 $rawDigest = Get-Digest $rawPath
-[ordered]@{
+$bindingFragment = [ordered]@{
     source_revision        = $sourceRevisions[0]
     candidate_image_digest = $imageDigests[0]
     evidence_digest        = $rawDigest
@@ -131,7 +142,9 @@ $rawDigest = Get-Digest $rawPath
                 environment_digest = $_.evidence.environment_digest
             }
         })
-} | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $output 'distributed-binding-fragment.json') -Encoding utf8NoBOM
+}
+Write-CanonicalJson -Value $bindingFragment `
+    -Path (Join-Path $output 'distributed-binding-fragment.json') -Depth 8
 
 Write-Output 'HOSTED_DISTRIBUTED_NODE_COUNT=2'
 Write-Output 'HOSTED_DISTRIBUTED_EVIDENCE_GATE=PASS'

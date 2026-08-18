@@ -76,7 +76,17 @@ try {
     $aggregate = Join-Path $temporaryRoot 'aggregate'
     & (Join-Path $PSScriptRoot 'assemble-hosted-distributed-evidence.ps1') `
         -InputRoot $temporaryRoot -OutputDirectory $aggregate -ExpectedSourceCommit $source *> $null
-    $binding = Get-Content -LiteralPath (Join-Path $aggregate 'distributed-binding-fragment.json') -Raw | ConvertFrom-Json
+    $aggregatePaths = @(
+        (Join-Path $aggregate 'distributed-runtime-evidence.json'),
+        (Join-Path $aggregate 'distributed-binding-fragment.json')
+    )
+    foreach ($aggregatePath in $aggregatePaths) {
+        $bytes = [IO.File]::ReadAllBytes($aggregatePath)
+        if ($bytes.Length -eq 0 -or $bytes[-1] -ne 10 -or $bytes -contains 13) {
+            throw 'hosted distributed aggregate JSON is not canonical UTF-8/LF'
+        }
+    }
+    $binding = Get-Content -LiteralPath $aggregatePaths[1] -Raw | ConvertFrom-Json
     if ($binding.nodes.Count -ne 2 -or $binding.evidence_digest -notmatch '^sha256:[a-f0-9]{64}$') {
         throw 'hosted distributed aggregate self-test failed'
     }
