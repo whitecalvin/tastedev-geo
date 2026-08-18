@@ -10,6 +10,7 @@ COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certifi
 COPY --from=builder /build/target/release/server /usr/local/bin/geoserver-rs
 COPY --from=builder /build/LICENSE.md /usr/share/licenses/tastegeo/LICENSE.md
 COPY --from=builder /build/NOTICE.md /usr/share/licenses/tastegeo/NOTICE.md
+WORKDIR /
 USER 10001:10001
 ENV GEOSERVER_RS_LISTEN_ADDRESS=0.0.0.0:8081
 EXPOSE 8081

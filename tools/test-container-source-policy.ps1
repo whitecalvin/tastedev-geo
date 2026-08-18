@@ -33,6 +33,7 @@ if ($runtimeOffset -lt 0) { throw 'container runtime stage is missing' }
 $runtimeStage = $content.Substring($runtimeOffset)
 if ($runtimeStage -match '(?m)^RUN\s+' -or
     $runtimeStage -notmatch '(?m)^COPY --from=builder /etc/ssl/certs/ca-certificates\.crt /etc/ssl/certs/ca-certificates\.crt\r?$' -or
+    $runtimeStage -notmatch '(?m)^WORKDIR /\r?$' -or
     $runtimeStage -notmatch '(?m)^USER 10001:10001\r?$' -or
     $runtimeStage -notmatch '(?m)^HEALTHCHECK .* CMD \["/usr/local/bin/geoserver-rs", "--health-check"\]\r?$' -or
     $runtimeStage -notmatch '(?m)^ENTRYPOINT \["/usr/local/bin/geoserver-rs"\]\r?\nCMD \[\]\r?$') {
@@ -46,6 +47,7 @@ if ($runtimeOnly -notmatch ('(?m)^FROM debian:bookworm-slim@' +
     $runtimeOnly -match '(?m)^RUN\s+' -or
     $runtimeOnly -notmatch '(?m)^COPY ca-certificates\.crt /etc/ssl/certs/ca-certificates\.crt\r?$' -or
     $runtimeOnly -notmatch '(?m)^COPY geoserver-rs /usr/local/bin/geoserver-rs\r?$' -or
+    $runtimeOnly -notmatch '(?m)^WORKDIR /\r?$' -or
     $runtimeOnly -notmatch '(?m)^USER 10001:10001\r?$' -or
     $runtimeOnly -notmatch '(?m)^HEALTHCHECK .* CMD \["/usr/local/bin/geoserver-rs", "--health-check"\]\r?$' -or
     $runtimeOnly -notmatch '(?m)^ENTRYPOINT \["/usr/local/bin/geoserver-rs"\]\r?\nCMD \[\]\r?$') {

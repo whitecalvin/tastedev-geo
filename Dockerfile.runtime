@@ -3,6 +3,7 @@ COPY ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY geoserver-rs /usr/local/bin/geoserver-rs
 COPY LICENSE.md /usr/share/licenses/tastegeo/LICENSE.md
 COPY NOTICE.md /usr/share/licenses/tastegeo/NOTICE.md
+WORKDIR /
 USER 10001:10001
 ENV GEOSERVER_RS_LISTEN_ADDRESS=0.0.0.0:8081
 EXPOSE 8081

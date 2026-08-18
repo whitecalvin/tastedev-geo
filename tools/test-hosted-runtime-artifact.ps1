@@ -560,7 +560,7 @@ function Test-RuntimeArtifact {
         $runtimeConfig.Entrypoint[0] -ne '/usr/local/bin/geoserver-rs' -or
         ($null -ne $runtimeConfig.Cmd -and @($runtimeConfig.Cmd).Count -ne 0) -or
         $runtimeConfig.WorkingDir -isnot [string] -or
-        $runtimeConfig.WorkingDir -ne '') {
+        $runtimeConfig.WorkingDir -ne '/') {
         throw 'runtime image execution identity contract is invalid'
     }
     $exposedPortKeys = @($runtimeConfig.ExposedPorts.PSObject.Properties.Name)
@@ -960,7 +960,7 @@ if ($SelfTest) {
                         User = '10001:10001'
                         Entrypoint = @('/usr/local/bin/geoserver-rs')
                         Cmd = $null
-                        WorkingDir = ''
+                        WorkingDir = '/'
                         ExposedPorts = [ordered]@{ '8081/tcp' = [ordered]@{} }
                         Env = @('PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin', 'GEOSERVER_RS_LISTEN_ADDRESS=0.0.0.0:8081')
                         Healthcheck = [ordered]@{

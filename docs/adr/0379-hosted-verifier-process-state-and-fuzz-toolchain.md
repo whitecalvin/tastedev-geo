@@ -16,6 +16,11 @@ The hosted fuzz job installed a pinned nightly toolchain but compiled pinned `ca
 workspace stable Cargo. A transitive locked package required a newer compiler than that stable
 toolchain, so the campaign stopped before creating evidence.
 
+After removing the stale exit-code dependency, the hosted verifier reached the image execution
+identity check. Docker omitted an implicit empty working directory from the saved image config,
+while the verifier required the field to be present. The runtime behavior was root-directory based
+but its identity was not explicit in the image source.
+
 ## Decision
 
 - Treat a terminating error or the exact bounded `PASS` marker as the PowerShell evidence-verifier
@@ -25,6 +30,8 @@ toolchain, so the campaign stopped before creating evidence.
 - Install `cargo-fuzz` with the same pinned nightly toolchain used to build and execute fuzz targets.
 - Verify the exact pinned nightly and `cargo-fuzz` installation command in the hosted fuzz policy
   self-test.
+- Set `WORKDIR /` in both runtime image construction paths and require `/` in the source policy and
+  saved-image verifier.
 
 ## Consequences
 
