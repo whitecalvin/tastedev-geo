@@ -1,4 +1,8 @@
 param(
+    [string]$HostedFuzzEvidenceDirectory,
+    [string]$HostedFuzzAttestationDirectory,
+    [ValidatePattern('^[0-9a-f]{40}$')]
+    [string]$ExpectedSourceCommit,
     [switch]$RequireReleaseEvidence
 )
 
@@ -124,8 +128,32 @@ try {
     Pop-Location
 }
 
-$pending = @($cases | Where-Object status -ne 'automated')
+$resolvedExternal = @{}
+if (-not [string]::IsNullOrWhiteSpace($HostedFuzzEvidenceDirectory) -or
+    -not [string]::IsNullOrWhiteSpace($HostedFuzzAttestationDirectory) -or
+    -not [string]::IsNullOrWhiteSpace($ExpectedSourceCommit)) {
+    if ([string]::IsNullOrWhiteSpace($HostedFuzzEvidenceDirectory) -or
+        [string]::IsNullOrWhiteSpace($HostedFuzzAttestationDirectory) -or
+        [string]::IsNullOrWhiteSpace($ExpectedSourceCommit)) {
+        throw 'hosted fuzz release evidence inputs must be provided together'
+    }
+    $fuzzOutput = (& (Join-Path $PSScriptRoot 'test-hosted-fuzz-evidence.ps1') `
+            -EvidenceDirectory $HostedFuzzEvidenceDirectory `
+            -AttestationDirectory $HostedFuzzAttestationDirectory `
+            -ExpectedSourceCommit $ExpectedSourceCommit 2>&1 | Out-String)
+    if ($fuzzOutput -notmatch 'HOSTED_FUZZ_EVIDENCE_GATE=PASS' -or
+        $fuzzOutput -notmatch 'HOSTED_FUZZ_ATTESTATION_GATE=PASS') {
+        throw 'hosted fuzz release evidence failed'
+    }
+    $resolvedExternal['FUZZ-002'] = $true
+    Write-Output 'SECURITY_CASE FUZZ-002 PASS'
+}
+
+$pending = @($cases | Where-Object {
+        $_.status -ne 'automated' -and -not $resolvedExternal.ContainsKey($_.id)
+    })
 Write-Output "SECURITY_AUTOMATED_PASS=$passed"
+Write-Output "SECURITY_EXTERNAL_PASS=$($resolvedExternal.Count)"
 Write-Output "SECURITY_PENDING=$($pending.Count)"
 if ($pending.Count -gt 0) {
     Write-Output 'SECURITY_MATRIX_GATE=HOLD'

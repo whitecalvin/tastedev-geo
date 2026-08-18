@@ -220,6 +220,21 @@ identity, non-root/read-only/network-none runtime controls, and four successful 
 evidence digest and binding fragment can be incorporated into the acceptance binding only after the
 remaining production distributed controls are independently verified.
 
+The manual hosted fuzz job signs its three bounded campaign summaries only after every target has
+a zero exit, nonzero coverage, and nonzero executed-unit count. Download the retained summaries and
+attestation into separate directories and resolve `FUZZ-002` for the exact source revision with:
+
+```text
+./tools/test-security-matrix.ps1 \
+  -HostedFuzzEvidenceDirectory <summaries> \
+  -HostedFuzzAttestationDirectory <attestation> \
+  -ExpectedSourceCommit <40-lowercase-hex-source>
+```
+
+All three inputs are required together. This validates bounded subject identity and exact bytes;
+final assembly must additionally reverify the Sigstore certificate identity and transparency-log
+binding before treating the component digest as immutable release evidence.
+
 After external signature verification has produced the bounded manifest identities, validate their
 source/image/node binding with:
 

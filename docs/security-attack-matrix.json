@@ -41,7 +41,7 @@
     { "id": "SUPPLY-006", "category": "supply-chain", "status": "automated", "runner": "hosted-build-trace-policy-self-test" },
     { "id": "DIST-002", "category": "distributed-runtime-controls", "status": "automated", "runner": "hosted-distributed-evidence-self-test" },
     { "id": "FFI-002", "category": "unsafe-ffi-audit", "status": "automated", "runner": "unsafe-ffi-inventory" },
-    { "id": "FUZZ-002", "category": "hosted-coverage-fuzz", "status": "hosted-pending", "evidence": "scheduled geometry and GeoTIFF cargo-fuzz campaign" },
+    { "id": "FUZZ-002", "category": "hosted-coverage-fuzz", "status": "hosted-pending", "evidence": "signed exact-commit geometry, GeoTIFF, and service-parser cargo-fuzz campaign" },
     { "id": "DIST-001", "category": "distributed-runtime-controls", "status": "external-pending", "evidence": "multi-replica edge rate limiting and identity-provider enforcement" },
     { "id": "FFI-001", "category": "unsafe-ffi-audit", "status": "external-pending", "evidence": "independent semantic review of transitive native decoder/database FFI and tool executions beyond routed argv-visible inputs" }
   ]

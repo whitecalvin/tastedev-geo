@@ -1,5 +1,8 @@
 param(
     [string]$EvidenceDirectory,
+    [string]$AttestationDirectory,
+    [ValidatePattern('^[0-9a-f]{40}$')]
+    [string]$ExpectedSourceCommit,
     [switch]$SelfTest
 )
 
@@ -75,6 +78,74 @@ function Test-EvidenceDirectory([string]$Directory) {
     }
 }
 
+function Test-AttestationDirectory {
+    param(
+        [Parameter(Mandatory)] [string]$Directory,
+        [Parameter(Mandatory)] [string]$EvidenceRoot,
+        [Parameter(Mandatory)] [string]$SourceCommit
+    )
+    if (-not (Test-Path -LiteralPath $Directory -PathType Container)) {
+        throw 'hosted fuzz attestation directory is missing'
+    }
+    $files = @(Get-ChildItem -LiteralPath $Directory -File)
+    if ($files.Count -ne 2) { throw 'hosted fuzz attestation shape is invalid' }
+    $manifestPath = Join-Path $Directory 'subject-manifest.json'
+    $bundlePath = Join-Path $Directory 'subject-manifest.sigstore.json'
+    if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf) -or
+        -not (Test-Path -LiteralPath $bundlePath -PathType Leaf)) {
+        throw 'hosted fuzz attestation files are missing'
+    }
+    $manifestItem = Get-Item -LiteralPath $manifestPath -Force
+    $bundleItem = Get-Item -LiteralPath $bundlePath -Force
+    if ($null -ne $manifestItem.LinkType -or $null -ne $bundleItem.LinkType -or
+        $manifestItem.Length -le 0 -or $manifestItem.Length -gt 1MB -or
+        $bundleItem.Length -le 0 -or $bundleItem.Length -gt 8MB) {
+        throw 'hosted fuzz attestation file is invalid'
+    }
+    $manifest = Get-Content -LiteralPath $manifestItem.FullName -Raw | ConvertFrom-Json -Depth 16
+    $actualProperties = @($manifest.PSObject.Properties.Name | Sort-Object)
+    $expectedProperties = @(@(
+            'repository', 'schema_version', 'source_commit', 'subjects', 'workflow_ref'
+        ) | Sort-Object)
+    if (@(Compare-Object $actualProperties $expectedProperties -SyncWindow 0).Count -ne 0 -or
+        $manifest.schema_version -ne 1 -or $manifest.source_commit -cne $SourceCommit -or
+        [string]$manifest.repository -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$' -or
+        [string]$manifest.workflow_ref -cne "$($manifest.repository)/.github/workflows/ci.yml@refs/heads/main") {
+        throw 'hosted fuzz attestation identity is invalid'
+    }
+    $subjects = @($manifest.subjects)
+    if ($subjects.Count -ne 3) { throw 'hosted fuzz attestation subject count is invalid' }
+    $evidenceFiles = @(Get-ChildItem -LiteralPath $EvidenceRoot -Filter '*.txt' -File)
+    $observed = @{}
+    foreach ($subject in $subjects) {
+        $subjectProperties = @($subject.PSObject.Properties.Name | Sort-Object)
+        if (@(Compare-Object $subjectProperties @('bytes', 'path', 'sha256') -SyncWindow 0).Count -ne 0 -or
+            [string]$subject.path -notmatch '(^|/)target/fuzz-evidence/([a-z_]+)\.txt$' -or
+            [string]$subject.sha256 -notmatch '^[a-f0-9]{64}$' -or
+            [uint64]$subject.bytes -eq 0) {
+            throw 'hosted fuzz attestation subject is invalid'
+        }
+        $name = [IO.Path]::GetFileName([string]$subject.path)
+        if ($observed.ContainsKey($name)) { throw 'hosted fuzz attestation subject is duplicated' }
+        $evidenceFile = @($evidenceFiles | Where-Object Name -CEQ $name)
+        if ($evidenceFile.Count -ne 1 -or [uint64]$evidenceFile[0].Length -ne [uint64]$subject.bytes -or
+            (Get-FileHash -LiteralPath $evidenceFile[0].FullName -Algorithm SHA256).Hash.ToLowerInvariant() -cne
+            [string]$subject.sha256) {
+            throw 'hosted fuzz attestation subject binding is invalid'
+        }
+        $observed[$name] = $true
+    }
+    $expectedNames = @($requiredTargets | ForEach-Object { "$_.txt" })
+    if (@($expectedNames | Where-Object { -not $observed.ContainsKey($_) }).Count -ne 0) {
+        throw 'hosted fuzz attestation target binding is incomplete'
+    }
+    $bundle = Get-Content -LiteralPath $bundleItem.FullName -Raw | ConvertFrom-Json -Depth 64
+    if ([string]$bundle.mediaType -notmatch '^application/vnd\.dev\.sigstore\.bundle\+json;version=0\.[23]$' -or
+        $null -eq $bundle.verificationMaterial -or $null -eq $bundle.messageSignature) {
+        throw 'hosted fuzz Sigstore bundle shape is invalid'
+    }
+}
+
 if ($SelfTest) {
     Test-HostedFuzzWorkflowPolicy
     $temporaryBase = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd([IO.Path]::DirectorySeparatorChar)
@@ -83,16 +154,48 @@ if ($SelfTest) {
     if ([IO.Path]::GetFullPath($temporaryRoot) -notmatch $pattern) { throw 'fuzz evidence self-test root is invalid' }
     [IO.Directory]::CreateDirectory($temporaryRoot) | Out-Null
     try {
+        $evidenceRoot = Join-Path $temporaryRoot 'evidence'
+        [IO.Directory]::CreateDirectory($evidenceRoot) | Out-Null
         foreach ($target in $requiredTargets) {
             @(
                 'schema_version=1', "target=$target", 'duration_limit_seconds=120',
                 'rss_limit_mb=2048', 'exit_code=0', 'coverage_edges=1', 'executed_units=1'
-            ) | Set-Content -LiteralPath (Join-Path $temporaryRoot "$target.txt") -Encoding utf8NoBOM
+            ) | Set-Content -LiteralPath (Join-Path $evidenceRoot "$target.txt") -Encoding utf8NoBOM
         }
-        Test-EvidenceDirectory $temporaryRoot
-        Add-Content -LiteralPath (Join-Path $temporaryRoot 'geometry_parsers.txt') -Value 'exit_code=1' -Encoding utf8NoBOM
+        Test-EvidenceDirectory $evidenceRoot
+        $attestationRoot = Join-Path $temporaryRoot 'attestations'
+        [IO.Directory]::CreateDirectory($attestationRoot) | Out-Null
+        $subjects = @($requiredTargets | ForEach-Object {
+                $path = Join-Path $evidenceRoot "$_.txt"
+                [ordered]@{
+                    path = "target/fuzz-evidence/$_.txt"
+                    sha256 = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
+                    bytes = (Get-Item -LiteralPath $path).Length
+                }
+            })
+        [ordered]@{
+            schema_version = 1
+            source_commit = '0123456789abcdef0123456789abcdef01234567'
+            repository = 'example/tastegeo'
+            workflow_ref = 'example/tastegeo/.github/workflows/ci.yml@refs/heads/main'
+            subjects = $subjects
+        } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $attestationRoot 'subject-manifest.json') -Encoding utf8NoBOM
+        '{"mediaType":"application/vnd.dev.sigstore.bundle+json;version=0.3","verificationMaterial":{},"messageSignature":{}}' | Set-Content -LiteralPath (Join-Path $attestationRoot 'subject-manifest.sigstore.json') -Encoding utf8NoBOM
+        Test-AttestationDirectory -Directory $attestationRoot -EvidenceRoot $evidenceRoot `
+            -SourceCommit '0123456789abcdef0123456789abcdef01234567'
+        $identityRejected = $false
+        try {
+            Test-AttestationDirectory -Directory $attestationRoot -EvidenceRoot $evidenceRoot `
+                -SourceCommit 'ffffffffffffffffffffffffffffffffffffffff'
+        } catch { $identityRejected = $true }
+        if (-not $identityRejected) { throw 'hosted fuzz evidence self-test accepted a cross-commit splice' }
+        Add-Content -LiteralPath (Join-Path $evidenceRoot 'geometry_parsers.txt') -Value 'exit_code=1' -Encoding utf8NoBOM
         $rejected = $false
-        try { Test-EvidenceDirectory $temporaryRoot } catch { $rejected = $true }
+        try {
+            Test-EvidenceDirectory $evidenceRoot
+            Test-AttestationDirectory -Directory $attestationRoot -EvidenceRoot $evidenceRoot `
+                -SourceCommit '0123456789abcdef0123456789abcdef01234567'
+        } catch { $rejected = $true }
         if (-not $rejected) { throw 'hosted fuzz evidence self-test accepted tampering' }
     } finally {
         $resolvedRoot = [IO.Path]::GetFullPath($temporaryRoot)
@@ -105,6 +208,16 @@ if ($SelfTest) {
 }
 
 if ([string]::IsNullOrWhiteSpace($EvidenceDirectory)) { throw 'hosted fuzz evidence directory is required' }
-Test-EvidenceDirectory ([IO.Path]::GetFullPath($EvidenceDirectory))
+$evidenceRoot = [IO.Path]::GetFullPath($EvidenceDirectory)
+Test-EvidenceDirectory $evidenceRoot
+if ([string]::IsNullOrWhiteSpace($AttestationDirectory) -xor
+    [string]::IsNullOrWhiteSpace($ExpectedSourceCommit)) {
+    throw 'hosted fuzz attestation directory and expected source commit are required together'
+}
+if (-not [string]::IsNullOrWhiteSpace($AttestationDirectory)) {
+    Test-AttestationDirectory -Directory ([IO.Path]::GetFullPath($AttestationDirectory)) `
+        -EvidenceRoot $evidenceRoot -SourceCommit $ExpectedSourceCommit
+    Write-Output 'HOSTED_FUZZ_ATTESTATION_GATE=PASS'
+}
 Write-Output 'HOSTED_FUZZ_EVIDENCE_TARGET_COUNT=3'
 Write-Output 'HOSTED_FUZZ_EVIDENCE_GATE=PASS'

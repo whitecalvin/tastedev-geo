@@ -392,6 +392,9 @@ jobs:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Install pinned nightly and cargo-fuzz
@@ -437,16 +440,6 @@ jobs:
           units=${units:-0}
           printf 'schema_version=1\ntarget=service_parsers\nduration_limit_seconds=120\nrss_limit_mb=2048\nexit_code=%s\ncoverage_edges=%s\nexecuted_units=%s\n' "$status" "$coverage" "$units" > target/fuzz-evidence/service_parsers.txt
           exit "$status"
-      - name: Preserve fuzz campaign evidence
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: scheduled-fuzz-evidence
-          path: |
-            target/fuzz-evidence/*.txt
-            fuzz/artifacts/**
-          if-no-files-found: error
-          retention-days: 30
       - name: Enforce fuzz campaign result
         if: always()
         run: |
@@ -454,3 +447,23 @@ jobs:
           test "$(grep -l '^exit_code=0$' target/fuzz-evidence/*.txt | wc -l)" -eq 3
           awk -F= '/^coverage_edges=/{ if ($2 <= 0) exit 1; seen++ } END { if (seen != 3) exit 1 }' target/fuzz-evidence/*.txt
           awk -F= '/^executed_units=/{ if ($2 <= 0) exit 1; seen++ } END { if (seen != 3) exit 1 }' target/fuzz-evidence/*.txt
+      - name: Install pinned Cosign
+        if: github.event_name == 'workflow_dispatch'
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+        with:
+          cosign-release: v3.0.6
+      - name: Create and verify detached fuzz signature
+        if: github.event_name == 'workflow_dispatch'
+        shell: pwsh
+        run: ./tools/create-and-verify-sigstore-bundle.ps1 -OutputDirectory target/fuzz-attestations -Repository $env:GITHUB_REPOSITORY -SubjectPath (Get-ChildItem target/fuzz-evidence -Filter '*.txt' | ForEach-Object FullName)
+      - name: Preserve fuzz campaign evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: scheduled-fuzz-evidence
+          path: |
+            target/fuzz-evidence/*.txt
+            target/fuzz-attestations/*.json
+            fuzz/artifacts/**
+          if-no-files-found: error
+          retention-days: 30
