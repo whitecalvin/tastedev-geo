@@ -140,7 +140,7 @@ function Test-AttestationDirectory {
         throw 'hosted fuzz attestation target binding is incomplete'
     }
     $bundle = Get-Content -LiteralPath $bundleItem.FullName -Raw | ConvertFrom-Json -Depth 64
-    if ([string]$bundle.mediaType -notmatch '^application/vnd\.dev\.sigstore\.bundle\+json;version=0\.[23]$' -or
+    if ([string]$bundle.mediaType -cne 'application/vnd.dev.sigstore.bundle.v0.3+json' -or
         $null -eq $bundle.verificationMaterial -or $null -eq $bundle.messageSignature) {
         throw 'hosted fuzz Sigstore bundle shape is invalid'
     }
@@ -180,9 +180,20 @@ if ($SelfTest) {
             workflow_ref = 'example/tastegeo/.github/workflows/ci.yml@refs/heads/main'
             subjects = $subjects
         } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $attestationRoot 'subject-manifest.json') -Encoding utf8NoBOM
-        '{"mediaType":"application/vnd.dev.sigstore.bundle+json;version=0.3","verificationMaterial":{},"messageSignature":{}}' | Set-Content -LiteralPath (Join-Path $attestationRoot 'subject-manifest.sigstore.json') -Encoding utf8NoBOM
+        '{"mediaType":"application/vnd.dev.sigstore.bundle.v0.3+json","verificationMaterial":{},"messageSignature":{}}' | Set-Content -LiteralPath (Join-Path $attestationRoot 'subject-manifest.sigstore.json') -Encoding utf8NoBOM
         Test-AttestationDirectory -Directory $attestationRoot -EvidenceRoot $evidenceRoot `
             -SourceCommit '0123456789abcdef0123456789abcdef01234567'
+        $bundlePath = Join-Path $attestationRoot 'subject-manifest.sigstore.json'
+        '{"mediaType":"application/vnd.dev.sigstore.bundle+json;version=0.3","verificationMaterial":{},"messageSignature":{}}' | Set-Content -LiteralPath $bundlePath -Encoding utf8NoBOM
+        $legacyMediaTypeRejected = $false
+        try {
+            Test-AttestationDirectory -Directory $attestationRoot -EvidenceRoot $evidenceRoot `
+                -SourceCommit '0123456789abcdef0123456789abcdef01234567'
+        } catch { $legacyMediaTypeRejected = $true }
+        if (-not $legacyMediaTypeRejected) {
+            throw 'hosted fuzz evidence self-test accepted a non-canonical Sigstore media type'
+        }
+        '{"mediaType":"application/vnd.dev.sigstore.bundle.v0.3+json","verificationMaterial":{},"messageSignature":{}}' | Set-Content -LiteralPath $bundlePath -Encoding utf8NoBOM
         $identityRejected = $false
         try {
             Test-AttestationDirectory -Directory $attestationRoot -EvidenceRoot $evidenceRoot `
