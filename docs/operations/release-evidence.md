@@ -225,9 +225,9 @@ a zero exit, nonzero coverage, and nonzero executed-unit count. Download the ret
 attestation into separate directories and resolve `FUZZ-002` for the exact source revision with:
 
 ```text
-./tools/test-security-matrix.ps1 \
-  -HostedFuzzEvidenceDirectory <summaries> \
-  -HostedFuzzAttestationDirectory <attestation> \
+./tools/test-security-matrix.ps1 `
+  -HostedFuzzEvidenceDirectory <summaries> `
+  -HostedFuzzAttestationDirectory <attestation> `
   -ExpectedSourceCommit <40-lowercase-hex-source>
 ```
 
