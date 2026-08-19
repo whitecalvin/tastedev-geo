@@ -173,7 +173,12 @@ try {
     & git -C $rust archive --format=zip --output=$sourceArchive $ExpectedSourceCommit
     if ($LASTEXITCODE -ne 0) { throw 'corresponding-source archive creation failed' }
     [void](Get-RegularFile $sourceArchive 128MB 'corresponding-source archive')
-    $archiveEntries = @(& tar -tf $sourceArchive)
+    $archive = [IO.Compression.ZipFile]::OpenRead($sourceArchive)
+    try {
+        $archiveEntries = @($archive.Entries | ForEach-Object { $_.FullName })
+    } finally {
+        $archive.Dispose()
+    }
     $requiredArchiveEntries = @(
         'Cargo.toml', 'Cargo.lock', 'LICENSE.md', 'NOTICE.md', 'Dockerfile',
         'Dockerfile.runtime', 'crates/server/Cargo.toml'
@@ -184,7 +189,7 @@ try {
     $forbiddenArchiveEntries = @($archiveEntries | Where-Object {
             $_ -match '(^|/)(\.env|\.git)(/|$)'
         })
-    if ($LASTEXITCODE -ne 0 -or $archiveEntries.Count -eq 0 -or
+    if ($archiveEntries.Count -eq 0 -or
         $archiveEntries.Count -gt 10000 -or
         $missingArchiveEntries.Count -ne 0 -or $forbiddenArchiveEntries.Count -ne 0) {
         throw 'corresponding-source archive inventory is invalid'
