@@ -27,3 +27,28 @@ The candidate now removes the observed lock-wait query before the lock is releas
 a follow-up request. The configured reference still leaves its backend query waiting until lock
 release, so DIFF-016 remains HOLD rather than weakening the cancellation contract or calling the
 shared former failure parity.
+
+The 2026-08-19 reference restart and repeat probe produced the same result. The reference runtime is
+Jetty 12.1.10. GeoTools 36 exposes `JDBCCallbackFactory`/`JDBCReaderCallback`, including
+`beforeQuery(Statement)`, and resolves a factory through the datastore parameter or
+`gt2.jdbc.callback`. That SPI can register or time-bound a statement, but it does not itself observe
+an HTTP peer disconnect while the synchronous servlet thread is blocked in JDBC. Exact reference
+parity therefore requires test-instance instrumentation that binds the Jetty request/connection
+lifecycle to the active JDBC statement and calls `Statement.cancel()` when that connection fails.
+A fixed query timeout alone is not accepted as disconnect parity.
+
+The verification extension is compiled against the deployed reference's GeoServer 3.0.0 and
+GeoTools 35.0 APIs. It binds a Jetty connection listener during OWS dispatch, tracks at most 64
+active statements per connection, cancels them on connection close, and leaves JDBC work outside
+an OWS request untouched. Four unit tests cover close cancellation, normal release, registration
+after close, and the non-OWS no-op boundary. JAR structure plus reversible install/audit/rollback
+deployment fixtures pass. The extension and startup property are installed on the reference host,
+but the live parity decision remains HOLD until that JVM is restarted and DIFF-016 passes.
+
+The first instrumented restart failed before the reference query reached PostgreSQL. The bounded
+public exception category identified the pinned-Jetty reflection boundary: the Spring request
+wrapper's web-application class loader correctly hides container implementation packages. The
+extension now obtains the actual ServletContext implementation's container class loader through
+the Servlet API and performs the Jetty reflection there, without weakening Jetty hidden-class
+policy. A hash-checked managed upgrade replaced only the extension JAR; the corrected live decision
+remains HOLD until the reference JVM loads that replacement and the lock-wait probe is repeated.

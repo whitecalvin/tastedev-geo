@@ -19,3 +19,12 @@ Every workspace crate inherits the SPDX license expression from `[workspace.pack
 ## Consequences
 
 TasteGeo may be used and distributed commercially under the GPL. Distribution of object code or container images must satisfy the corresponding-source and notice obligations of the selected license. This decision closes the missing-license selection blocker but does not replace the remaining OGC, differential, OCI, hosted, endurance, signing, or distributed release evidence.
+
+The release evidence path materializes four distinct fixed-policy artifacts: project license,
+dependency licenses, third-party notices, and an exact-commit corresponding-source ZIP. It first
+binds the source and candidate image to strict hosted network-isolated build evidence, runs the
+pinned dependency license policy, inventories every non-workspace dependency without repository
+URLs, verifies required source files and rejects tracked symlinks or credential files, and persists
+only a four-check PASS report. Duplicate JSON, source/image splicing, and output overwrite are
+fail-closed. The workflow-dispatch job signs that report with pinned Cosign and GitHub OIDC. A local
+unsigned PASS report is preparation evidence only and is not a signed final component.
