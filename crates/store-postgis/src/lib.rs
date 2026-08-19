@@ -1696,10 +1696,20 @@ async fn execute_query(
         .iter()
         .map(SqlParameter::as_sql)
         .collect::<Vec<_>>();
-    let rows = client
-        .query_raw(&plan.sql, parameters)
-        .await
-        .map_err(|_| StoreError::Backend)?;
+    let mut pending_cancellation =
+        PendingQueryCancellation::new(client.cancel_token(), transport_policy);
+    let query_rows = client.query_raw(&plan.sql, parameters);
+    tokio::pin!(query_rows);
+    let rows = tokio::select! {
+        result = &mut query_rows => {
+            pending_cancellation.disarm();
+            result.map_err(|_| StoreError::Backend)?
+        }
+        () = context.cancellation.cancelled() => {
+            pending_cancellation.cancel().await;
+            return Err(StoreError::Cancelled);
+        }
+    };
     Ok(Box::pin(PostgisFeatureStream {
         rows: Box::pin(rows),
         projected: plan.projected,
@@ -1727,10 +1737,20 @@ async fn execute_join_query(
         .iter()
         .map(SqlParameter::as_sql)
         .collect::<Vec<_>>();
-    let rows = client
-        .query_raw(&plan.sql, parameters)
-        .await
-        .map_err(|_| StoreError::Backend)?;
+    let mut pending_cancellation =
+        PendingQueryCancellation::new(client.cancel_token(), transport_policy);
+    let query_rows = client.query_raw(&plan.sql, parameters);
+    tokio::pin!(query_rows);
+    let rows = tokio::select! {
+        result = &mut query_rows => {
+            pending_cancellation.disarm();
+            result.map_err(|_| StoreError::Backend)?
+        }
+        () = context.cancellation.cancelled() => {
+            pending_cancellation.cancel().await;
+            return Err(StoreError::Cancelled);
+        }
+    };
     Ok(Box::pin(PostgisJoinStream {
         rows: Box::pin(rows),
         projections: plan.projections,
@@ -1750,6 +1770,44 @@ struct PostgisTransaction {
     relation: Relation,
     schema: FeatureType,
     writable: bool,
+}
+
+struct PendingQueryCancellation {
+    cancel: Option<tokio_postgres::CancelToken>,
+    transport_policy: TransportPolicy,
+}
+
+impl PendingQueryCancellation {
+    fn new(cancel: tokio_postgres::CancelToken, transport_policy: TransportPolicy) -> Self {
+        Self {
+            cancel: Some(cancel),
+            transport_policy,
+        }
+    }
+
+    fn disarm(&mut self) {
+        self.cancel = None;
+    }
+
+    async fn cancel(&mut self) {
+        if let Some(cancel) = self.cancel.take() {
+            let _ = postgis_transport::cancel(cancel, self.transport_policy).await;
+        }
+    }
+}
+
+impl Drop for PendingQueryCancellation {
+    fn drop(&mut self) {
+        let Some(cancel) = self.cancel.take() else {
+            return;
+        };
+        let transport_policy = self.transport_policy;
+        if let Ok(runtime) = tokio::runtime::Handle::try_current() {
+            drop(runtime.spawn(async move {
+                let _ = postgis_transport::cancel(cancel, transport_policy).await;
+            }));
+        }
+    }
 }
 
 #[async_trait]
@@ -3364,6 +3422,51 @@ mod tests {
         );
         cancel.await.unwrap();
         let _ = client.batch_execute("ROLLBACK").await;
+
+        client
+            .batch_execute(
+                "CREATE TEMP TABLE geoserver_rs_pending_query (id bigint PRIMARY KEY, name text NOT NULL, opened date, observed_at timestamptz, geom geometry(Point,4326) NOT NULL); INSERT INTO geoserver_rs_pending_query VALUES (1, 'pending', NULL, NULL, ST_SetSRID(ST_MakePoint(127.0,37.0),4326)); CREATE TEMP VIEW geoserver_rs_pending_query_view AS SELECT id, name, opened, observed_at, geom FROM geoserver_rs_pending_query WHERE pg_sleep(30) IS NULL",
+            )
+            .await
+            .unwrap();
+        let temporary_schema: String = client
+            .query_one(
+                "SELECT nspname FROM pg_catalog.pg_namespace WHERE oid = pg_my_temp_schema()",
+                &[],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        let relation =
+            Relation::new(&temporary_schema, "geoserver_rs_pending_query_view", "id").unwrap();
+        let context = QueryContext::new("postgis-pre-stream-cancel", 1);
+        let cancellation = context.cancellation.clone();
+        let cancel = tokio::spawn(async move {
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+            cancellation.cancel();
+        });
+        assert_eq!(
+            execute_query(
+                &client,
+                transport_policy,
+                &relation,
+                &schema(),
+                &context,
+                Query {
+                    type_name: "roads".to_owned(),
+                    properties: None,
+                    predicate: None,
+                    bbox: None,
+                    sort: Vec::new(),
+                    offset: 0,
+                    limit: None,
+                },
+            )
+            .await
+            .map(|_| ()),
+            Err(StoreError::Cancelled)
+        );
+        cancel.await.unwrap();
     }
 
     fn assert_transaction_capabilities(store: &PostgisStore) {
