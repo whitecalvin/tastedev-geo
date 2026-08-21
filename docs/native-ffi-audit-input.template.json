@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "policy": {
+    "expected_source_revision": "0000000000000000000000000000000000000000",
+    "expected_candidate_image_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "expected_cargo_lock_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "expected_inventory_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "maximum_unresolved_low_medium_findings": 0
+  },
+  "evidence": {
+    "source_revision": "0000000000000000000000000000000000000000",
+    "candidate_image_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "cargo_lock_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "inventory_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "auditor_identity_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "builder_identity_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+    "audit_statement_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+    "auditor_signature_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+    "scopes": [
+      {
+        "scope": "native_dependency_source",
+        "reviewed": false,
+        "reviewed_item_count": 0,
+        "finding_count": 0,
+        "unresolved_low_medium_count": 0,
+        "unresolved_high_critical_count": 0,
+        "observation_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+      },
+      {
+        "scope": "build_scripts_and_tools",
+        "reviewed": false,
+        "reviewed_item_count": 0,
+        "finding_count": 0,
+        "unresolved_low_medium_count": 0,
+        "unresolved_high_critical_count": 0,
+        "observation_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+      },
+      {
+        "scope": "binary_linkage",
+        "reviewed": false,
+        "reviewed_item_count": 0,
+        "finding_count": 0,
+        "unresolved_low_medium_count": 0,
+        "unresolved_high_critical_count": 0,
+        "observation_digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+      },
+      {
+        "scope": "decoder_database_ffi",
+        "reviewed": false,
+        "reviewed_item_count": 0,
+        "finding_count": 0,
+        "unresolved_low_medium_count": 0,
+        "unresolved_high_critical_count": 0,
+        "observation_digest": "sha256:8888888888888888888888888888888888888888888888888888888888888888"
+      }
+    ]
+  }
+}

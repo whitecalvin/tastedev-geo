@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 
 pub mod component_evidence;
+pub mod native_ffi_audit;
 pub mod production_distributed;
 
 use std::cmp::Ordering;
