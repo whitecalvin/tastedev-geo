@@ -9392,6 +9392,7 @@ pub fn bearer_read_admin_security_from_environment(
             layer: Some("reload".to_owned()),
         },
     });
+    extend_administrator_wfs_write_grants(&mut grants);
     extend_administrator_rest_grants(&mut grants);
     Ok((Arc::new(authenticator), Arc::new(Policy::new(grants))))
 }
@@ -9464,9 +9465,22 @@ pub fn local_basic_security(
                 layer: Some("reload".to_owned()),
             },
         });
+        extend_administrator_wfs_write_grants(&mut grants);
         extend_administrator_rest_grants(&mut grants);
     }
     Ok((Arc::new(authenticator), Arc::new(Policy::new(grants))))
+}
+
+fn extend_administrator_wfs_write_grants(grants: &mut Vec<security::Grant>) {
+    grants.push(security::Grant {
+        role: "administrator".to_owned(),
+        action: Action::Write,
+        resource: SecuredResource {
+            service: "WFS".to_owned(),
+            workspace: None,
+            layer: None,
+        },
+    });
 }
 
 fn extend_administrator_rest_grants(grants: &mut Vec<security::Grant>) {
@@ -9699,6 +9713,14 @@ pub fn router(state: AppState) -> Router {
         .route("/wms", get(wms).post(wms))
         .route("/wfs", get(wfs).post(wfs))
         .route("/gwc/service/wmts", get(wmts_endpoint).post(wmts_endpoint))
+        .route(
+            "/gwc/service/wmts/rest/{layer}/{style}/{matrix_set}/{matrix}/{row}/{column}",
+            get(wmts_rest_tile),
+        )
+        .route(
+            "/gwc/service/wmts/rest/{layer}/{style}/{matrix_set}/{matrix}/{row}/{column}/{j}/{i}",
+            get(wmts_rest_feature_info),
+        )
         .route("/wcs", get(wcs_endpoint).post(wcs_endpoint))
         .route("/rest", get(rest_index))
         .route("/rest.html", get(rest_index))
@@ -18301,6 +18323,118 @@ async fn wmts_endpoint(
     .await
 }
 
+type WmtsRestTilePath = (String, String, String, String, String, String);
+type WmtsRestFeatureInfoPath = (
+    String,
+    String,
+    String,
+    String,
+    String,
+    String,
+    String,
+    String,
+);
+
+async fn wmts_rest_tile(
+    State(state): State<AppState>,
+    client_ip: Option<Extension<ResolvedClientIp>>,
+    headers: HeaderMap,
+    AxumPath((layer, style, matrix_set, matrix, row, column)): AxumPath<WmtsRestTilePath>,
+    RawQuery(query): RawQuery,
+) -> Response {
+    let query = wmts_rest_query(
+        "GetTile",
+        [&layer, &style, &matrix_set, &matrix, &row, &column],
+        None,
+        query.as_deref(),
+    );
+    dispatch_ows(
+        state,
+        client_ip,
+        headers,
+        Some(query),
+        axum::body::Bytes::new(),
+        Some(ogc_common::Service::Wmts),
+    )
+    .await
+}
+
+async fn wmts_rest_feature_info(
+    State(state): State<AppState>,
+    client_ip: Option<Extension<ResolvedClientIp>>,
+    headers: HeaderMap,
+    AxumPath((layer, style, matrix_set, matrix, row, column, j, i)): AxumPath<
+        WmtsRestFeatureInfoPath,
+    >,
+    RawQuery(query): RawQuery,
+) -> Response {
+    let query = wmts_rest_query(
+        "GetFeatureInfo",
+        [&layer, &style, &matrix_set, &matrix, &row, &column],
+        Some((&i, &j)),
+        query.as_deref(),
+    );
+    dispatch_ows(
+        state,
+        client_ip,
+        headers,
+        Some(query),
+        axum::body::Bytes::new(),
+        Some(ogc_common::Service::Wmts),
+    )
+    .await
+}
+
+fn wmts_rest_query(
+    operation: &str,
+    path: [&str; 6],
+    pixels: Option<(&str, &str)>,
+    raw_query: Option<&str>,
+) -> String {
+    let [layer, style, matrix_set, matrix, row, column] = path;
+    let mut query = form_urlencoded::Serializer::new(String::new());
+    query
+        .append_pair("SERVICE", "WMTS")
+        .append_pair("REQUEST", operation)
+        .append_pair("VERSION", "1.0.0")
+        .append_pair("LAYER", layer)
+        .append_pair("STYLE", style)
+        .append_pair("TILEMATRIXSET", matrix_set)
+        .append_pair("TILEMATRIX", matrix)
+        .append_pair("TILEROW", row)
+        .append_pair("TILECOL", column);
+    if let Some((i, j)) = pixels {
+        query
+            .append_pair("I", i)
+            .append_pair("J", j)
+            .append_pair("FORMAT", "image/png");
+    }
+    let parameters = form_urlencoded::parse(raw_query.unwrap_or_default().as_bytes())
+        .map(|(name, value)| (name.into_owned(), value.into_owned()))
+        .collect::<Vec<_>>();
+    if let [(name, value)] = parameters.as_slice()
+        && name.eq_ignore_ascii_case("format")
+        && !value.is_empty()
+    {
+        let parameter = if pixels.is_some() {
+            "INFOFORMAT"
+        } else {
+            "FORMAT"
+        };
+        query.append_pair(parameter, value);
+    } else {
+        query.append_pair(
+            if pixels.is_some() {
+                "INFOFORMAT"
+            } else {
+                "FORMAT"
+            },
+            "invalid-rest-query",
+        );
+    }
+    query.finish()
+}
+
 async fn wcs_endpoint(
     State(state): State<AppState>,
     client_ip: Option<Extension<ResolvedClientIp>>,
@@ -19124,6 +19258,69 @@ mod tests {
     ) -> DurableRestStateStore {
         DurableRestStateStore::new(state_dir.join("rest-state.json"), source_dir, max_bytes)
             .unwrap()
+    }
+
+    #[test]
+    fn wmts_rest_paths_lower_to_the_bounded_kvp_planners() {
+        let layer = wmts::LayerSummary {
+            identifier: "demo:roads".into(),
+            title: "Roads".into(),
+            abstract_text: None,
+            default_style: "default".into(),
+            styles: vec!["default".into()],
+            queryable: true,
+            geographic_bounds: None,
+            web_mercator_bounds: None,
+        };
+        let path = [
+            "demo:roads",
+            "default",
+            "EPSG:900913",
+            "EPSG:900913:0",
+            "0",
+            "0",
+        ];
+        let tile = wmts_rest_query("GetTile", path, None, Some("format=image%2Fpng"));
+        let tile = RequestContext::from_query_with_service_hint(
+            "rest-tile".into(),
+            tile.as_bytes(),
+            Some(ogc_common::Service::Wmts),
+        )
+        .unwrap();
+        assert_eq!(
+            wmts::plan_get_tile(&tile, std::slice::from_ref(&layer))
+                .unwrap()
+                .format,
+            "image/png"
+        );
+
+        let feature = wmts_rest_query(
+            "GetFeatureInfo",
+            path,
+            Some(("5", "4")),
+            Some("format=application%2Fjson"),
+        );
+        let feature = RequestContext::from_query_with_service_hint(
+            "rest-feature-info".into(),
+            feature.as_bytes(),
+            Some(ogc_common::Service::Wmts),
+        )
+        .unwrap();
+        let feature = wmts::plan_get_feature_info(&feature, std::slice::from_ref(&layer)).unwrap();
+        assert_eq!((feature.pixel_x, feature.pixel_y), (5, 4));
+        assert_eq!(feature.info_format, "application/json");
+
+        let invalid = wmts_rest_query("GetTile", path, None, Some("format=image%2Fpng&x=1"));
+        let invalid = RequestContext::from_query_with_service_hint(
+            "rest-invalid".into(),
+            invalid.as_bytes(),
+            Some(ogc_common::Service::Wmts),
+        )
+        .unwrap();
+        assert_eq!(
+            wmts::plan_get_tile(&invalid, &[layer]),
+            Err(wmts::GetTileError::InvalidParameter("FORMAT"))
+        );
     }
 
     #[tokio::test]
@@ -20156,6 +20353,30 @@ mod tests {
                 Decision::Allow
             );
         }
+    }
+
+    #[test]
+    fn environment_administrator_can_write_wfs_while_reader_remains_denied() {
+        let mut grants = read_service_grants();
+        extend_administrator_wfs_write_grants(&mut grants);
+        let policy = Policy::new(grants);
+        let resource = SecuredResource {
+            service: "WFS".to_owned(),
+            workspace: Some("demo".to_owned()),
+            layer: Some("roads".to_owned()),
+        };
+        let reader =
+            Principal::authenticated("environment-reader", BTreeSet::from(["reader".to_owned()]));
+        let administrator =
+            Principal::authenticated("environment-admin", read_administrator_roles());
+        assert!(matches!(
+            policy.authorize(Some(&reader), Action::Write, &resource),
+            Decision::Deny(_)
+        ));
+        assert_eq!(
+            policy.authorize(Some(&administrator), Action::Write, &resource),
+            Decision::Allow
+        );
     }
 
     #[test]
@@ -23800,6 +24021,7 @@ mod tests {
         assert!(xml.contains("name=\"GetTile\""));
         assert!(xml.contains("<ows:Identifier>demo:elevation</ows:Identifier>"));
         assert!(xml.contains("EPSG:900913:24"));
+        assert!(xml.contains("resourceType=\"tile\""));
 
         let tile_uri = "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=demo%3Aelevation&STYLE=elevation&FORMAT=image%2Fpng&TILEMATRIXSET=EPSG%3A900913&TILEMATRIX=EPSG%3A900913%3A0&TILEROW=0&TILECOL=0";
         let first = app
@@ -23826,6 +24048,18 @@ mod tests {
         assert_eq!(second.status(), StatusCode::OK);
         let second = to_bytes(second.into_body(), 4 * 1024 * 1024).await.unwrap();
         assert_eq!(first, second);
+        let rest_tile_uri = "/gwc/service/wmts/rest/demo%3Aelevation/elevation/EPSG%3A900913/EPSG%3A900913%3A0/0/0?format=image%2Fpng";
+        let rest_tile = app
+            .clone()
+            .oneshot(Request::get(rest_tile_uri).body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(rest_tile.status(), StatusCode::OK);
+        assert_eq!(rest_tile.headers()[http::header::CONTENT_TYPE], "image/png");
+        let rest_tile = to_bytes(rest_tile.into_body(), 4 * 1024 * 1024)
+            .await
+            .unwrap();
+        assert_eq!(first, rest_tile);
         let key = tile_cache::TileKey {
             layer: "demo:elevation".into(),
             style: "demo:elevation".into(),
@@ -26198,7 +26432,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn authorized_get_feature_with_lock_stored_query_returns_a_usable_token() {
+    async fn get_feature_with_lock_kvp_stored_query_matches_reference_rejection() {
         let (state, locks, _) = lock_feature_test_state();
         let response = router(state)
             .oneshot(
@@ -26208,21 +26442,16 @@ mod tests {
             )
             .await
             .unwrap();
-        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
         let xml = String::from_utf8(to_bytes(response.into_body(), 4096).await.unwrap().to_vec())
             .unwrap();
-        assert!(xml.contains("numberReturned=\"1\""));
-        assert!(xml.contains("gml:id=\"roads.2\""));
-        assert!(!xml.contains("gml:id=\"roads.1\""));
-        let lock_id = xml
-            .split_once("lockId=\"")
-            .and_then(|(_, tail)| tail.split_once('"'))
-            .map(|(value, _)| value)
-            .unwrap();
+        assert!(xml.contains("exceptionCode=\"InvalidParameterValue\""));
+        assert!(xml.contains("locator=\"STOREDQUERY_ID\""));
+        assert!(!xml.contains("lockId=\""));
         assert!(
             wfs::FeatureLockBackend::authorizes_features(
                 locks.as_ref(),
-                Some(lock_id),
+                None,
                 "test-user",
                 &[wfs::FeatureLockKey {
                     type_name: "roads".into(),
@@ -26231,11 +26460,10 @@ mod tests {
             )
             .await
         );
-        assert!(wfs::FeatureLockBackend::release_token(locks.as_ref(), lock_id, "test-user").await);
     }
 
     #[tokio::test]
-    async fn authorized_xml_get_feature_with_lock_stored_query_returns_a_usable_token() {
+    async fn get_feature_with_lock_xml_stored_query_matches_reference_rejection() {
         let (state, locks, _) = lock_feature_test_state();
         let state = state.with_security(
             Arc::new(TestAuthenticator),
@@ -26251,19 +26479,14 @@ mod tests {
         );
         let body = r#"<wfs:GetFeatureWithLock xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0" expiry="5"><wfs:StoredQuery id="urn:ogc:def:query:OGC-WFS::GetFeatureById"><wfs:Parameter name="ID">roads.2</wfs:Parameter></wfs:StoredQuery></wfs:GetFeatureWithLock>"#;
         let (status, xml) = post_wfs_xml(&router(state), body).await;
-        assert_eq!(status, StatusCode::OK, "{xml}");
-        assert!(xml.contains("numberReturned=\"1\""));
-        assert!(xml.contains("gml:id=\"roads.2\""));
-        assert!(!xml.contains("gml:id=\"roads.1\""));
-        let lock_id = xml
-            .split_once("lockId=\"")
-            .and_then(|(_, tail)| tail.split_once('"'))
-            .map(|(value, _)| value)
-            .unwrap();
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{xml}");
+        assert!(xml.contains("exceptionCode=\"InvalidParameterValue\""));
+        assert!(xml.contains("locator=\"STOREDQUERY_ID\""));
+        assert!(!xml.contains("lockId=\""));
         assert!(
             wfs::FeatureLockBackend::authorizes_features(
                 locks.as_ref(),
-                Some(lock_id),
+                None,
                 "test-user",
                 &[wfs::FeatureLockKey {
                     type_name: "roads".into(),
@@ -26272,7 +26495,6 @@ mod tests {
             )
             .await
         );
-        assert!(wfs::FeatureLockBackend::release_token(locks.as_ref(), lock_id, "test-user").await);
     }
 
     #[tokio::test]

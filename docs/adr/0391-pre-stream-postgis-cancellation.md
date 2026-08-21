@@ -52,3 +52,9 @@ extension now obtains the actual ServletContext implementation's container class
 the Servlet API and performs the Jetty reflection there, without weakening Jetty hidden-class
 policy. A hash-checked managed upgrade replaced only the extension JAR; the corrected live decision
 remains HOLD until the reference JVM loads that replacement and the lock-wait probe is repeated.
+
+The corrected extension was subsequently loaded by a normal reference JVM restart. The final live
+probe observed lock wait, transport-disconnect cancellation, and follow-up recovery on both the
+reference and candidate twice consecutively. `DIFF-016` is therefore an `automated-live` case with
+four externally issued probe requests; the broader differential gate remains HOLD only for its
+separately tracked pending cases.

@@ -452,9 +452,10 @@ pub fn parse_lock_feature_xml_with_context(
 
 /// Parses the bounded WFS 2.0 `GetFeatureWithLock` XML POST profile.
 ///
-/// The implemented XML profile permits bounded multi-query paging, projection and sorting, the
-/// fixed `GetFeatureById` stored query, GML 3.2 output, and `lockAction=ALL|SOME`. It does not claim
-/// joins, custom stored queries, or non-GML lock-token encodings.
+/// The implemented XML profile permits bounded multi-query paging, projection and sorting, GML
+/// 3.2 output, and `lockAction=ALL|SOME`. The reference rejects stored queries for this operation,
+/// so they are rejected before datastore or lease processing. Joins and non-GML lock-token
+/// encodings are also outside this profile.
 ///
 /// # Errors
 /// Returns a stable error for unsafe XML, unsupported parameters, invalid
@@ -586,9 +587,8 @@ pub fn parse_get_feature_with_lock_xml_with_context(
 ///
 /// The response remains GML 3.2 so the acquired lock identifier has a
 /// standards-defined transport. Nested one-type query groups use the same `GeoServer` alignment
-/// contract as `GetFeature`. Passive `resolve=none` and the fixed `GetFeatureById` stored query are
-/// accepted; joins, custom stored queries, active resolve parameters, and non-GML lock-token
-/// encodings are rejected.
+/// contract as `GetFeature`. Passive `resolve=none` is accepted; stored queries, joins, active
+/// resolve parameters, and non-GML lock-token encodings are rejected.
 ///
 /// # Errors
 /// Returns a stable error for unsupported versions or encodings, missing or
@@ -603,6 +603,9 @@ pub fn plan_get_feature_with_lock(
     catalog.validate()?;
     if max_count == 0 {
         return Err(WfsError::ResourceLimit);
+    }
+    if !context.parameters.values("STOREDQUERY_ID").is_empty() {
+        return Err(WfsError::InvalidParameter("STOREDQUERY_ID"));
     }
     let mut get_feature_context = context.clone();
     "GetFeature".clone_into(&mut get_feature_context.operation);
@@ -690,13 +693,8 @@ fn get_feature_with_lock_queries(
     limits: TransactionXmlLimits,
     version: Version,
 ) -> Result<Vec<GetFeatureWithLockQuery>, WfsError> {
-    if matches!(root.children.as_slice(), [node] if node.name == "StoredQuery") {
-        return Ok(vec![get_feature_with_lock_stored_query(
-            &root.children[0],
-            catalog,
-            context,
-            version,
-        )?]);
+    if root.children.iter().any(|node| node.name == "StoredQuery") {
+        return Err(WfsError::InvalidParameter("STOREDQUERY_ID"));
     }
     root.children
         .iter()
@@ -725,62 +723,6 @@ fn get_feature_with_lock_queries(
             })
         })
         .collect()
-}
-
-fn get_feature_with_lock_stored_query(
-    node: &TransactionXmlNode,
-    catalog: &WfsCatalog,
-    context: Option<&RequestContext>,
-    version: Version,
-) -> Result<GetFeatureWithLockQuery, WfsError> {
-    let (stored_query_id, parameter_id) = parse_fixed_stored_query_node(node)?;
-    let mut selection_context = if let Some(context) = context {
-        context.clone()
-    } else {
-        let mut serializer = form_urlencoded::Serializer::new(String::new());
-        serializer.append_pair("SERVICE", "WFS");
-        serializer.append_pair("REQUEST", "GetFeature");
-        serializer.append_pair("VERSION", &version.to_string());
-        serializer.append_pair("STOREDQUERY_ID", stored_query_id);
-        serializer.append_pair("ID", parameter_id);
-        let mut context = RequestContext::from_query(
-            "get-feature-with-lock-stored-query".into(),
-            serializer.finish().as_bytes(),
-        )
-        .map_err(|_| WfsError::InvalidQuery)?;
-        context.encoding = RequestEncoding::Xml;
-        context
-    };
-    "GetFeature".clone_into(&mut selection_context.operation);
-    let feature = plan_get_feature(&selection_context, 1)?;
-    get_feature_with_lock_kvp_query(&selection_context, catalog, feature)
-}
-
-fn parse_fixed_stored_query_node(node: &TransactionXmlNode) -> Result<(&str, &str), WfsError> {
-    if !node.text.is_empty() || node.attributes.len() != 1 || node.children.len() != 1 {
-        return Err(WfsError::InvalidQuery);
-    }
-    let stored_query_id = node
-        .attributes
-        .get("id")
-        .filter(|value| {
-            value.as_str() == GET_FEATURE_BY_ID || value.as_str() == GET_FEATURE_BY_ID_DEPRECATED
-        })
-        .ok_or(WfsError::InvalidParameter("STOREDQUERY_ID"))?;
-    let parameter = &node.children[0];
-    if parameter.name != "Parameter"
-        || !parameter.children.is_empty()
-        || parameter.attributes.len() != 1
-        || !parameter
-            .attributes
-            .get("name")
-            .is_some_and(|value| value.eq_ignore_ascii_case("ID"))
-        || parameter.text.is_empty()
-        || parameter.text.len() > TransactionXmlLimits::default().max_value_bytes
-    {
-        return Err(WfsError::InvalidParameter("ID"));
-    }
-    Ok((stored_query_id, parameter.text.as_str()))
 }
 
 fn parse_lock_query(
@@ -3760,38 +3702,13 @@ fn mutation_request_context(
                     )?;
                 }
             }
-            Event::End(element) => {
-                let local_name = local_xml_name(element.name().as_ref())?;
-                if identities.capture_stored_parameter && depth == 3 && local_name == "Parameter" {
-                    let value = identities.stored_parameter_text.trim();
-                    if value.is_empty() {
-                        return Err(WfsError::InvalidParameter("ID"));
-                    }
-                    identities.stored_parameter_id = Some(value.to_owned());
-                    identities.stored_parameter_text.clear();
-                    identities.capture_stored_parameter = false;
-                }
+            Event::End(_) => {
                 if depth == 2 {
                     identities.direct_transaction_operation = None;
-                    identities.direct_stored_query = false;
                 }
                 depth = depth.checked_sub(1).ok_or(WfsError::InvalidQuery)?;
             }
-            Event::Text(text) => {
-                let value = text.decode().map_err(|_| WfsError::InvalidQuery)?;
-                if identities.capture_stored_parameter {
-                    if identities
-                        .stored_parameter_text
-                        .len()
-                        .saturating_add(value.len())
-                        > TransactionXmlLimits::default().max_value_bytes
-                    {
-                        return Err(WfsError::ResourceLimit);
-                    }
-                    identities.stored_parameter_text.push_str(&value);
-                }
-            }
-            Event::Comment(_) | Event::Decl(_) => {}
+            Event::Text(_) | Event::Comment(_) | Event::Decl(_) => {}
             Event::Eof => break,
             Event::CData(_) | Event::PI(_) | Event::DocType(_) | Event::GeneralRef(_) => {
                 return Err(WfsError::InvalidQuery);
@@ -3801,11 +3718,6 @@ fn mutation_request_context(
     let Some(operation) = operation else {
         return Ok(None);
     };
-    if identities.capture_stored_parameter
-        || identities.stored_query_id.is_some() != identities.stored_parameter_id.is_some()
-    {
-        return Err(WfsError::InvalidParameter("STOREDQUERY_ID"));
-    }
     validate_mutation_envelope(depth, service.as_deref())?;
     build_mutation_request_context(
         request_id,
@@ -3823,11 +3735,6 @@ struct MutationIdentityEnvelope {
     type_names: Vec<String>,
     xml_namespaces: std::collections::BTreeMap<String, String>,
     direct_transaction_operation: Option<String>,
-    direct_stored_query: bool,
-    capture_stored_parameter: bool,
-    stored_query_id: Option<String>,
-    stored_parameter_id: Option<String>,
-    stored_parameter_text: String,
 }
 
 fn validate_mutation_envelope(depth: usize, service: Option<&str>) -> Result<(), WfsError> {
@@ -3854,9 +3761,6 @@ fn record_mutation_child_identity(
         && matches!(operation, "LockFeature" | "GetFeatureWithLock")
         && local_name == "Query"
     {
-        if identities.stored_query_id.is_some() {
-            return Err(WfsError::InvalidQuery);
-        }
         return record_mutation_envelope_query(
             reader,
             element,
@@ -3865,31 +3769,7 @@ fn record_mutation_child_identity(
         );
     }
     if operation == "GetFeatureWithLock" && depth == 1 && local_name == "StoredQuery" {
-        if !starts_scope
-            || !identities.type_names.is_empty()
-            || identities.stored_query_id.is_some()
-        {
-            return Err(WfsError::InvalidQuery);
-        }
-        identities.stored_query_id = Some(record_stored_query_id(reader, element)?);
-        identities.direct_stored_query = true;
-        return Ok(());
-    }
-    if operation == "GetFeatureWithLock"
-        && depth == 2
-        && identities.direct_stored_query
-        && local_name == "Parameter"
-    {
-        if !starts_scope
-            || identities.capture_stored_parameter
-            || identities.stored_parameter_id.is_some()
-        {
-            return Err(WfsError::InvalidParameter("ID"));
-        }
-        validate_stored_query_parameter(reader, element)?;
-        identities.capture_stored_parameter = true;
-        identities.stored_parameter_text.clear();
-        return Ok(());
+        return Err(WfsError::InvalidParameter("STOREDQUERY_ID"));
     }
     if operation != "Transaction" {
         return Ok(());
@@ -3954,53 +3834,6 @@ fn push_mutation_type_name(
     Ok(())
 }
 
-fn record_stored_query_id(
-    reader: &Reader<&[u8]>,
-    element: &BytesStart<'_>,
-) -> Result<String, WfsError> {
-    let mut id = None;
-    for attribute in element.attributes() {
-        let attribute = attribute.map_err(|_| WfsError::InvalidQuery)?;
-        if local_xml_name(attribute.key.as_ref())? != "id" || id.is_some() {
-            return Err(WfsError::InvalidParameter("STOREDQUERY_ID"));
-        }
-        let value = attribute
-            .decoded_and_normalized_value(quick_xml::XmlVersion::Implicit1_0, reader.decoder())
-            .map_err(|_| WfsError::InvalidQuery)?
-            .into_owned();
-        if value.len() > TransactionXmlLimits::default().max_value_bytes {
-            return Err(WfsError::ResourceLimit);
-        }
-        id = Some(value);
-    }
-    id.filter(|value| {
-        value.as_str() == GET_FEATURE_BY_ID || value.as_str() == GET_FEATURE_BY_ID_DEPRECATED
-    })
-    .ok_or(WfsError::InvalidParameter("STOREDQUERY_ID"))
-}
-
-fn validate_stored_query_parameter(
-    reader: &Reader<&[u8]>,
-    element: &BytesStart<'_>,
-) -> Result<(), WfsError> {
-    let mut name = None;
-    for attribute in element.attributes() {
-        let attribute = attribute.map_err(|_| WfsError::InvalidQuery)?;
-        if local_xml_name(attribute.key.as_ref())? != "name" || name.is_some() {
-            return Err(WfsError::InvalidParameter("ID"));
-        }
-        name = Some(
-            attribute
-                .decoded_and_normalized_value(quick_xml::XmlVersion::Implicit1_0, reader.decoder())
-                .map_err(|_| WfsError::InvalidQuery)?
-                .into_owned(),
-        );
-    }
-    name.filter(|value| value.eq_ignore_ascii_case("ID"))
-        .map(|_| ())
-        .ok_or(WfsError::InvalidParameter("ID"))
-}
-
 fn build_mutation_request_context(
     request_id: &str,
     operation: &str,
@@ -4026,12 +3859,6 @@ fn build_mutation_request_context(
     }
     for type_name in identities.type_names {
         serializer.append_pair("TYPENAMES", &type_name);
-    }
-    if let Some(stored_query_id) = identities.stored_query_id {
-        serializer.append_pair("STOREDQUERY_ID", &stored_query_id);
-    }
-    if let Some(stored_parameter_id) = identities.stored_parameter_id {
-        serializer.append_pair("ID", &stored_parameter_id);
     }
     let mut context =
         RequestContext::from_query(request_id.to_owned(), serializer.finish().as_bytes())
@@ -4388,8 +4215,8 @@ pub fn canonical_get_property_value_type_names(
 /// # Errors
 /// Rejects unsupported versions, joins/grouping, unknown or ambiguous names, spoofed XML namespace
 /// bindings, and selections beyond the bounded lock-operation ceiling before lock acquisition.
-/// Type-less resource identifiers and the fixed `GetFeatureById` stored query are resolved to their
-/// canonical public type before authorization.
+/// Type-less resource identifiers are resolved to their canonical public type before authorization.
+/// Stored queries are rejected to match the reference operation boundary.
 pub fn canonical_get_feature_with_lock_type_names(
     context: &RequestContext,
     catalog: &WfsCatalog,
@@ -4405,10 +4232,10 @@ pub fn canonical_get_feature_with_lock_type_names(
         context.parameters.values("TYPENAMES")
     };
     if values.is_empty() {
-        if !context.parameters.values("RESOURCEID").is_empty()
-            || !context.parameters.values("STOREDQUERY_ID").is_empty()
-            || !context.parameters.values("ID").is_empty()
-        {
+        if !context.parameters.values("STOREDQUERY_ID").is_empty() {
+            return Err(WfsError::InvalidParameter("STOREDQUERY_ID"));
+        }
+        if !context.parameters.values("RESOURCEID").is_empty() {
             let requested = plan_feature_type_name(context, V200)?;
             let published = resolve_context_published_type(context, catalog, &requested)
                 .map_err(|_| WfsError::InvalidParameter("TYPENAMES"))?;
@@ -10847,17 +10674,9 @@ mod tests {
         assert_eq!(context.version, Some(V200));
 
         let stored = br#"<wfs:GetFeatureWithLock xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0" expiry="5"><wfs:StoredQuery id="urn:ogc:def:query:OGC-WFS::GetFeatureById"><wfs:Parameter name="id">demo:roads.2</wfs:Parameter></wfs:StoredQuery></wfs:GetFeatureWithLock>"#;
-        let context =
-            request_context_from_xml("stored-lock-envelope".into(), stored, 4096).unwrap();
-        assert_eq!(context.operation, "GetFeatureWithLock");
         assert_eq!(
-            context.parameters.values("STOREDQUERY_ID"),
-            [GET_FEATURE_BY_ID_DEPRECATED]
-        );
-        assert_eq!(context.parameters.values("ID"), ["demo:roads.2"]);
-        assert_eq!(
-            canonical_get_feature_with_lock_type_names(&context, &catalog()).unwrap(),
-            vec!["demo:roads"]
+            request_context_from_xml("stored-lock-envelope".into(), stored, 4096),
+            Err(WfsError::InvalidParameter("STOREDQUERY_ID"))
         );
 
         assert!(
@@ -11346,24 +11165,21 @@ mod tests {
     }
 
     #[test]
-    fn parses_fixed_get_feature_with_lock_xml_stored_query() {
+    fn rejects_get_feature_with_lock_xml_stored_query_like_reference() {
         let stored_xml = br#"<wfs:GetFeatureWithLock xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0" expiry="5"><wfs:StoredQuery id="urn:ogc:def:query:OGC-WFS::GetFeatureById"><wfs:Parameter name="ID">demo:roads.2</wfs:Parameter></wfs:StoredQuery></wfs:GetFeatureWithLock>"#;
-        let stored_context =
-            request_context_from_xml("stored-lock".into(), stored_xml, 4096).unwrap();
-        let stored = parse_get_feature_with_lock_xml_with_context(
-            stored_xml,
-            &catalog(),
-            Some(&stored_context),
-            TransactionXmlLimits::default(),
-            10,
-        )
-        .unwrap();
-        assert_eq!(stored.queries.len(), 1);
-        assert!(stored.queries[0].feature.get_feature_by_id);
-        assert!(matches!(
-            stored.queries[0].query.predicate,
-            Some(datastore_api::Predicate::ResourceId(ref id)) if id == "2"
-        ));
+        assert_eq!(
+            request_context_from_xml("stored-lock".into(), stored_xml, 4096),
+            Err(WfsError::InvalidParameter("STOREDQUERY_ID"))
+        );
+        assert_eq!(
+            parse_get_feature_with_lock_xml(
+                stored_xml,
+                &catalog(),
+                TransactionXmlLimits::default(),
+                10,
+            ),
+            Err(WfsError::InvalidParameter("STOREDQUERY_ID"))
+        );
 
         for invalid in [
             br#"<GetFeatureWithLock version="2.0.0" expiry="5"><StoredQuery id="custom"><Parameter name="ID">demo:roads.2</Parameter></StoredQuery></GetFeatureWithLock>"#.as_slice(),
@@ -11372,7 +11188,10 @@ mod tests {
             br#"<GetFeatureWithLock version="2.0.0" expiry="5"><StoredQuery id="urn:ogc:def:query:OGC-WFS::GetFeatureById"><Parameter name="ID">demo:roads.1</Parameter><Parameter name="ID">demo:roads.2</Parameter></StoredQuery></GetFeatureWithLock>"#.as_slice(),
             br#"<GetFeatureWithLock version="2.0.0" expiry="5"><StoredQuery id="urn:ogc:def:query:OGC-WFS::GetFeatureById"><Parameter name="ID">demo:roads.2</Parameter></StoredQuery><Query typeNames="demo:roads"/></GetFeatureWithLock>"#.as_slice(),
         ] {
-            assert!(request_context_from_xml("invalid-stored-lock".into(), invalid, 4096).is_err());
+            assert_eq!(
+                request_context_from_xml("invalid-stored-lock".into(), invalid, 4096),
+                Err(WfsError::InvalidParameter("STOREDQUERY_ID"))
+            );
         }
     }
 
@@ -11530,15 +11349,13 @@ mod tests {
         )
         .unwrap();
         assert_eq!(
-            canonical_get_feature_with_lock_type_names(&stored, &catalog()).unwrap(),
-            vec!["demo:roads"]
+            canonical_get_feature_with_lock_type_names(&stored, &catalog()),
+            Err(WfsError::InvalidParameter("STOREDQUERY_ID"))
         );
-        let stored = plan_get_feature_with_lock(&stored, &catalog(), 10).unwrap();
-        assert!(stored.queries[0].feature.get_feature_by_id);
-        assert!(matches!(
-            stored.queries[0].query.predicate,
-            Some(datastore_api::Predicate::ResourceId(ref id)) if id == "2"
-        ));
+        assert_eq!(
+            plan_get_feature_with_lock(&stored, &catalog(), 10),
+            Err(WfsError::InvalidParameter("STOREDQUERY_ID"))
+        );
     }
 
     struct MockStore {
