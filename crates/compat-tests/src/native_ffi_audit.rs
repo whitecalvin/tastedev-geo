@@ -20,7 +20,17 @@ pub struct NativeFfiAuditPolicy {
     pub expected_candidate_image_digest: String,
     pub expected_cargo_lock_digest: String,
     pub expected_inventory_digest: String,
+    pub expected_auditor_identity_digest: String,
+    pub expected_auditor_trust_root_digest: String,
     pub maximum_unresolved_low_medium_findings: u32,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum AuditSignatureVerification {
+    Verified,
+    NotVerified,
+    Failed,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
@@ -55,6 +65,9 @@ pub struct NativeFfiAuditEvidence {
     pub builder_identity_digest: String,
     pub audit_statement_digest: String,
     pub auditor_signature_digest: String,
+    pub auditor_signature_verification: AuditSignatureVerification,
+    pub auditor_verifier_digest: String,
+    pub auditor_trust_root_digest: String,
     pub scopes: Vec<NativeFfiScopeEvidence>,
 }
 
@@ -71,6 +84,9 @@ pub struct NativeFfiAuditReport {
     pub builder_identity_digest: String,
     pub audit_statement_digest: String,
     pub auditor_signature_digest: String,
+    pub auditor_signature_verification: AuditSignatureVerification,
+    pub auditor_verifier_digest: String,
+    pub auditor_trust_root_digest: String,
     pub scopes: Vec<NativeFfiScopeEvidence>,
     pub reviewed_scope_count: usize,
     pub reviewed_item_count: u64,
@@ -101,6 +117,8 @@ pub fn evaluate_native_ffi_audit(
         || evidence.candidate_image_digest != policy.expected_candidate_image_digest
         || evidence.cargo_lock_digest != policy.expected_cargo_lock_digest
         || evidence.inventory_digest != policy.expected_inventory_digest
+        || evidence.auditor_identity_digest != policy.expected_auditor_identity_digest
+        || evidence.auditor_trust_root_digest != policy.expected_auditor_trust_root_digest
     {
         bail!("native/FFI audit binding differs from policy");
     }
@@ -137,6 +155,7 @@ pub fn evaluate_native_ffi_audit(
         .sum();
 
     let regression = evidence.auditor_identity_digest == evidence.builder_identity_digest
+        || evidence.auditor_signature_verification == AuditSignatureVerification::Failed
         || unresolved_high_critical_count > 0
         || unresolved_low_medium_count > u64::from(policy.maximum_unresolved_low_medium_findings);
     let incomplete = REQUIRED_SCOPES
@@ -145,7 +164,8 @@ pub fn evaluate_native_ffi_audit(
         || evidence
             .scopes
             .iter()
-            .any(|scope| !scope.reviewed || scope.reviewed_item_count == 0);
+            .any(|scope| !scope.reviewed || scope.reviewed_item_count == 0)
+        || evidence.auditor_signature_verification == AuditSignatureVerification::NotVerified;
     let (decision, reason) = if regression {
         (ReleaseGateDecision::Fail, "native-ffi-audit-regression")
     } else if incomplete {
@@ -166,6 +186,9 @@ pub fn evaluate_native_ffi_audit(
         builder_identity_digest: evidence.builder_identity_digest.clone(),
         audit_statement_digest: evidence.audit_statement_digest.clone(),
         auditor_signature_digest: evidence.auditor_signature_digest.clone(),
+        auditor_signature_verification: evidence.auditor_signature_verification,
+        auditor_verifier_digest: evidence.auditor_verifier_digest.clone(),
+        auditor_trust_root_digest: evidence.auditor_trust_root_digest.clone(),
         scopes: evidence.scopes.clone(),
         reviewed_scope_count,
         reviewed_item_count,
@@ -193,6 +216,8 @@ fn validate_policy(policy: &NativeFfiAuditPolicy) -> Result<()> {
         || !is_sha256(&policy.expected_candidate_image_digest)
         || !is_sha256(&policy.expected_cargo_lock_digest)
         || !is_sha256(&policy.expected_inventory_digest)
+        || !is_sha256(&policy.expected_auditor_identity_digest)
+        || !is_sha256(&policy.expected_auditor_trust_root_digest)
     {
         bail!("invalid native/FFI audit policy");
     }
@@ -208,6 +233,8 @@ fn validate_evidence(evidence: &NativeFfiAuditEvidence) -> Result<()> {
         || !is_sha256(&evidence.builder_identity_digest)
         || !is_sha256(&evidence.audit_statement_digest)
         || !is_sha256(&evidence.auditor_signature_digest)
+        || !is_sha256(&evidence.auditor_verifier_digest)
+        || !is_sha256(&evidence.auditor_trust_root_digest)
         || evidence.scopes.is_empty()
         || evidence.scopes.len() > REQUIRED_SCOPES.len()
     {
@@ -259,6 +286,8 @@ mod tests {
             expected_candidate_image_digest: digest('b'),
             expected_cargo_lock_digest: digest('c'),
             expected_inventory_digest: digest('d'),
+            expected_auditor_identity_digest: digest('e'),
+            expected_auditor_trust_root_digest: digest('3'),
             maximum_unresolved_low_medium_findings: 0,
         }
     }
@@ -285,6 +314,9 @@ mod tests {
             builder_identity_digest: digest('f'),
             audit_statement_digest: digest('1'),
             auditor_signature_digest: digest('2'),
+            auditor_signature_verification: AuditSignatureVerification::Verified,
+            auditor_verifier_digest: digest('4'),
+            auditor_trust_root_digest: digest('3'),
             scopes: REQUIRED_SCOPES.into_iter().map(scope).collect(),
         }
     }
@@ -296,6 +328,10 @@ mod tests {
         assert_eq!(report.reviewed_scope_count, 4);
         assert_eq!(report.reviewed_item_count, 4);
         assert_eq!(report.builder_identity_digest, digest('f'));
+        assert_eq!(
+            report.auditor_signature_verification,
+            AuditSignatureVerification::Verified
+        );
         assert_eq!(report.scopes, evidence().scopes);
     }
 
@@ -310,7 +346,7 @@ mod tests {
     #[test]
     fn fails_builder_self_review_or_unresolved_high_finding() {
         let mut self_review = evidence();
-        self_review.auditor_identity_digest = self_review.builder_identity_digest.clone();
+        self_review.builder_identity_digest = self_review.auditor_identity_digest.clone();
         assert_eq!(
             evaluate_native_ffi_audit(&policy(), &self_review)
                 .unwrap()
@@ -323,6 +359,15 @@ mod tests {
         high.scopes[0].unresolved_high_critical_count = 1;
         assert_eq!(
             evaluate_native_ffi_audit(&policy(), &high)
+                .unwrap()
+                .decision,
+            ReleaseGateDecision::Fail
+        );
+
+        let mut failed_signature = evidence();
+        failed_signature.auditor_signature_verification = AuditSignatureVerification::Failed;
+        assert_eq!(
+            evaluate_native_ffi_audit(&policy(), &failed_signature)
                 .unwrap()
                 .decision,
             ReleaseGateDecision::Fail
@@ -360,7 +405,7 @@ mod tests {
         );
 
         let mut incomplete = evidence();
-        incomplete.scopes[0].reviewed = false;
+        incomplete.auditor_signature_verification = AuditSignatureVerification::NotVerified;
         assert_eq!(
             evaluate_native_ffi_audit(&policy(), &incomplete)
                 .unwrap()
@@ -369,7 +414,7 @@ mod tests {
         );
 
         let mut self_review = evidence();
-        self_review.auditor_identity_digest = self_review.builder_identity_digest.clone();
+        self_review.builder_identity_digest = self_review.auditor_identity_digest.clone();
         assert_eq!(
             evaluate_native_ffi_audit(&policy(), &self_review)
                 .unwrap()

@@ -16,16 +16,18 @@ complete independent audit from an incomplete or self-authored statement.
 
 Add `native-ffi-audit-gate`. Its schema binds an approved policy and external evidence to the exact
 source revision, candidate image, `Cargo.lock`, and unsafe/FFI inventory digests. The evidence must
-identify the auditor, builder, audit statement, auditor signature, and per-scope observations only by
-SHA-256 digest; names, endpoints, credentials, paths, and report contents are neither required nor
-emitted.
+identify the auditor, builder, audit statement, auditor signature, signature verifier, trust root,
+and per-scope observations only by SHA-256 digest. The approved policy fixes the auditor and trust
+root, while evidence records `verified`, `not_verified`, or `failed`; names, endpoints, credentials,
+paths, and report contents are neither required nor emitted.
 
 The fixed scopes are native dependency source, build scripts and tools, binary linkage, and
 decoder/database FFI. Each scope records bounded reviewed-item and finding counters plus an
 observation digest. Duplicate or malformed scopes, impossible counters, and policy binding drift are
-invalid. Missing or unreviewed scope coverage is `HOLD`. Builder self-review, unresolved
-high/critical findings, or unresolved low/medium findings above the approved policy ceiling are
-`FAIL`. Only complete independent evidence is `PASS`.
+invalid. Missing or unreviewed scope coverage and a not-yet-verified signature are `HOLD`. Builder
+self-review, failed signature verification, unresolved high/critical findings, or unresolved
+low/medium findings above the approved policy ceiling are `FAIL`. Only complete independently
+verified evidence is `PASS`.
 
 The report repeats the builder/auditor identities and every bounded scope observation so changing an
 input observation cannot produce the same signed component input. The CLI reads at most 1 MiB and

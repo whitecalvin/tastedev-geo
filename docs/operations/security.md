@@ -68,8 +68,9 @@ and kernel-complete process/input tracing remain pending.
 
 The external semantic review is normalized with `native-ffi-audit-gate`. The input binds the exact
 source, candidate image, `Cargo.lock`, and unsafe/FFI inventory to SHA-256 identities for the auditor,
-builder, signed audit statement, signature, and four fixed observation scopes: native dependency
-source, build scripts/tools, binary linkage, and decoder/database FFI. Run it only with an approved
+builder, signed audit statement, signature verifier, approved trust root, and four fixed observation
+scopes: native dependency source, build scripts/tools, binary linkage, and decoder/database FFI. A
+not-yet-verified signature is HOLD and a failed verification is FAIL. Run it only with an approved
 external audit package:
 
 ```text
