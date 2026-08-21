@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 320" role="img" aria-labelledby="title desc">
+  <title id="title">TasteGeo</title>
+  <desc id="desc">TasteGeo horizontal logo with a layered geospatial service mark.</desc>
+  <g transform="translate(28 18) scale(.55)">
+    <path fill="#78C850" d="M256 202 444 294 256 386 68 294l188-92Zm0 35-116 57 116 57 116-57-116-57Z"/>
+    <path fill="#4F9E38" d="m256 286 188 92-188 92-188-92 58-28 130 63 130-63 58 28-188-92Z"/>
+    <path fill="#2E6E2D" d="m256 368 126 62-126 62-126-62 45-22 81 40 81-40 45 22-126-62Z"/>
+    <path fill="#F0F4EC" d="M122 54h268c18 0 32 14 32 32v31c0 18-14 32-32 32H304v155h-96V149h-86c-18 0-32-14-32-32V86c0-18 14-32 32-32Z"/>
+    <path fill="#F0F4EC" d="M244 300h24v132h-24z"/>
+    <circle cx="256" cy="306" r="34" fill="#E86E3A"/>
+  </g>
+  <text x="360" y="210" fill="#F0F4EC" font-family="Inter, Pretendard, 'Noto Sans', sans-serif" font-size="154" font-weight="750" letter-spacing="-7">Taste<tspan fill="#78C850">Geo</tspan></text>
+</svg>

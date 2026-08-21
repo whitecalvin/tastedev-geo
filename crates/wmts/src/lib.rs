@@ -409,6 +409,7 @@ impl Capabilities {
     pub fn to_xml(&self) -> Result<String, CapabilitiesError> {
         validate_capabilities(self)?;
         let endpoint = xml(&kvp_endpoint(&self.service.online_resource));
+        let rest_endpoint = rest_endpoint(&self.service.online_resource);
         let mut output = format!(
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Capabilities xmlns=\"http://www.opengis.net/wmts/1.0\" xmlns:ows=\"http://www.opengis.net/ows/1.1\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:gml=\"http://www.opengis.net/gml\" xsi:schemaLocation=\"http://www.opengis.net/wmts/1.0 http://schemas.opengis.net/wmts/1.0/wmtsGetCapabilities_response.xsd\" version=\"1.0.0\"><ows:ServiceIdentification><ows:Title>{}</ows:Title><ows:Abstract>{}</ows:Abstract><ows:ServiceType>OGC WMTS</ows:ServiceType><ows:ServiceTypeVersion>1.0.0</ows:ServiceTypeVersion><ows:Fees>NONE</ows:Fees><ows:AccessConstraints>NONE</ows:AccessConstraints></ows:ServiceIdentification><ows:OperationsMetadata><ows:Operation name=\"GetCapabilities\"><ows:DCP><ows:HTTP><ows:Get xlink:href=\"{endpoint}\"><ows:Constraint name=\"GetEncoding\"><ows:AllowedValues><ows:Value>KVP</ows:Value></ows:AllowedValues></ows:Constraint></ows:Get></ows:HTTP></ows:DCP></ows:Operation></ows:OperationsMetadata><Contents>",
             xml(&self.service.title),
@@ -442,6 +443,7 @@ impl Capabilities {
             &self.layers,
             tile_profile,
             self.get_feature_info,
+            &rest_endpoint,
         )?;
         if tile_profile {
             output.push_str("<TileMatrixSet><ows:Identifier>EPSG:900913</ows:Identifier><ows:SupportedCRS>urn:ogc:def:crs:EPSG::3857</ows:SupportedCRS>");
@@ -531,6 +533,7 @@ fn write_layers(
     layers: &[LayerSummary],
     tile_profile: bool,
     get_feature_info: bool,
+    rest_endpoint: &str,
 ) -> Result<(), CapabilitiesError> {
     for layer in layers {
         let matrix_link = matrix_set_link(layer.web_mercator_bounds, tile_profile)?;
@@ -571,10 +574,52 @@ fn write_layers(
                 style == layer.default_style.as_str(),
             );
         }
-        write!(output, "<Format>image/png</Format><Format>image/jpeg</Format>{info_formats}{matrix_link}</Layer>")
+        let resource_urls = resource_urls(layer, tile_profile, get_feature_info, rest_endpoint);
+        write!(output, "<Format>image/png</Format><Format>image/jpeg</Format>{info_formats}{matrix_link}{resource_urls}</Layer>")
             .expect("writing to a String cannot fail");
     }
     Ok(())
+}
+
+fn resource_urls(
+    layer: &LayerSummary,
+    tile_profile: bool,
+    get_feature_info: bool,
+    rest_endpoint: &str,
+) -> String {
+    if !tile_profile {
+        return String::new();
+    }
+    let layer_segment =
+        form_urlencoded::byte_serialize(layer.identifier.as_bytes()).collect::<String>();
+    let tile_template = format!(
+        "{}/{layer_segment}/{{style}}/{{TileMatrixSet}}/{{TileMatrix}}/{{TileRow}}/{{TileCol}}",
+        rest_endpoint.trim_end_matches('/')
+    );
+    let mut output = String::new();
+    for format in ["image/png", "image/jpeg"] {
+        write!(
+            output,
+            "<ResourceURL format=\"{format}\" resourceType=\"tile\" template=\"{}?format={format}\"/>",
+            xml(&tile_template)
+        )
+        .expect("writing to a String cannot fail");
+    }
+    if layer.queryable && get_feature_info {
+        let feature_template = format!("{tile_template}/{{J}}/{{I}}");
+        for format in [
+            "text/plain",
+            "text/html",
+            "application/json",
+            "application/vnd.ogc.gml",
+            "text/xml",
+            "application/vnd.ogc.gml/3.1.1",
+        ] {
+            write!(output, "<ResourceURL format=\"{format}\" resourceType=\"FeatureInfo\" template=\"{}?format={format}\"/>", xml(&feature_template))
+                .expect("writing to a String cannot fail");
+        }
+    }
+    output
 }
 
 fn geoserver_style_order(layer: &LayerSummary) -> Vec<&str> {
@@ -693,6 +738,17 @@ fn kvp_endpoint(base: &str) -> String {
     } else {
         format!("{base}?")
     }
+}
+
+fn rest_endpoint(base: &str) -> String {
+    let base = base.split_once('?').map_or(base, |(path, _)| path);
+    if let Some(root) = base.strip_suffix("/ows") {
+        return format!("{root}/gwc/service/wmts/rest");
+    }
+    if let Some(root) = base.strip_suffix("/gwc/service/wmts") {
+        return format!("{root}/gwc/service/wmts/rest");
+    }
+    format!("{}/rest", base.trim_end_matches('/'))
 }
 
 fn validate_text(value: &str) -> Result<(), CapabilitiesError> {
@@ -945,6 +1001,11 @@ mod tests {
         assert!(document.contains("<MatrixWidth>16777216</MatrixWidth>"));
         assert_eq!(document.matches("<Format>image/png</Format>").count(), 1);
         assert_eq!(document.matches("<Format>image/jpeg</Format>").count(), 1);
+        assert_eq!(document.matches("resourceType=\"tile\"").count(), 2);
+        assert!(document.contains(
+            "/rest/demo%3Aroads/{style}/{TileMatrixSet}/{TileMatrix}/{TileRow}/{TileCol}?format=image/png"
+        ));
+        assert!(!document.contains("resourceType=\"FeatureInfo\""));
     }
 
     #[test]
@@ -974,6 +1035,9 @@ mod tests {
             1
         );
         assert!(document.contains("EPSG:900913:24"));
+        assert_eq!(document.matches("resourceType=\"tile\"").count(), 4);
+        assert_eq!(document.matches("resourceType=\"FeatureInfo\"").count(), 6);
+        assert!(document.contains("demo%3Aroads/{style}/{TileMatrixSet}/{TileMatrix}/{TileRow}/{TileCol}/{J}/{I}?format=application/json"));
     }
 
     #[test]

@@ -1,5 +1,34 @@
 # Performance, endurance, and fault evidence
 
+## Local current-worktree OCI diagnostic
+
+`tools/test-local-oci-runtime.ps1` performs a real digest-pinned, locked, network-isolated release
+build and runs the runtime-only image as non-root with a read-only root filesystem, no network,
+all capabilities dropped, `no-new-privileges`, a bounded tmpfs, and a read-only empty data mount.
+It requires health success, direct health execution, graceful SIGTERM exit zero, an archive digest,
+and owned-container cleanup. Output must be a new directory below `target`.
+
+The resulting `evidence.json` deliberately sets `release_eligible` to `false`: a dirty or otherwise
+uncommitted local worktree cannot replace clean exact-commit hosted OCI, provenance, signature, and
+independent verification evidence.
+
+`tools/test-local-oci-production-mounts.ps1` accepts an already built runtime image and starts two
+fresh restricted containers. It binds data read-only and cache/state as dedicated writable mounts,
+applies CPU, memory, PID and init limits, performs authenticated core safe reads, publishes a
+bounded GeoTIFF coverage and raster style through REST, and requires a real WMTS PNG to materialize
+in the cache. The second container must recover the exact durable state and return byte-identical
+tile/cache bytes without changing source data. The helper never prints its generated credentials.
+Its result is also explicitly release-ineligible until repeated for the clean hosted artifact;
+registry-backed mounts and immutable previous-image/state rollback remain separate evidence.
+
+`tools/test-local-oci-image-state-rollback.ps1` takes distinct previous/current image tags, resolves
+their immutable image IDs, and runs a previous/current/previous sequence against one bounded
+read-only GeoTIFF data mount and matched writable cache/state mounts. It requires byte-identical
+tile, cache, state, and source data plus health, restrictions, graceful stops, and cleanup across
+all three instances. The result explicitly records `automatic_rollback=false` and
+`release_eligible=false`; it proves local image/state compatibility, not a production controller
+decision, registry signature, traffic rollback, or clean hosted source binding.
+
 Use the bounded HTTP sampler only for credential-free safe GET endpoints. It records integer
 latency samples, duration, declared concurrency, and error counts without storing URLs, headers,
 or response bodies. `--concurrency` is bounded to 256 workers, cannot exceed the total request
@@ -192,14 +221,32 @@ ceiling. Reaching the ceiling writes a consistent incomplete checkpoint and abor
 an outage-ending checkpoint or a changed ceiling; restore the reference service and start a new
 uninterrupted evidence run from zero.
 
-On the Windows endurance host, pass `-MinimumFreeMemoryMiB 4096` for a release-intent run. The
-runner measures physical free memory before deleting or replacing any evidence and refuses to
-start a candidate below the configured minimum. Every checkpoint records the configured minimum,
-start/current/minimum observations, and a preservation boolean. A runtime breach writes an
-incomplete checkpoint and fails closed; it cannot create a completed summary. The default remains
-zero only for short instrumentation that is explicitly not release evidence. Candidate stdout and
-stderr are drained asynchronously into a null stream with bounded memory, and cleanup must observe
-the exact process exit and the absence of its listener.
+On the Windows endurance host, pass `-MinimumStartFreeMemoryMiB 16384` and
+`-MinimumFreeMemoryMiB 4096` for a release-intent run. The runner measures physical free memory
+before deleting or replacing any evidence and refuses to start a candidate below either applicable
+minimum. Every checkpoint binds the fresh-start and runtime values, start/current/minimum
+observations, and a runtime preservation boolean. A runtime breach writes an incomplete checkpoint
+and fails closed; it cannot create a completed summary. Both defaults remain zero only for short
+instrumentation that is explicitly not release evidence. Candidate stdout and stderr are drained
+asynchronously into a null stream with bounded memory, and cleanup must observe the exact process
+exit and the absence of its listener.
+
+Use `tools/update-endurance-scheduled-task.ps1` without `-Apply` for a read-only contract audit. If
+it reports `UPDATE_REQUIRED`, rerun it with `-Apply` in an interactive PowerShell session. For a
+password-logon task, Windows displays a credential prompt for the existing task principal; do not
+put the password on the command line. The updater preserves the single action/trigger and idle
+state, rejects a future automatic trigger, and has no task-start operation. After it reports PASS,
+independently confirm at least 16 GiB free memory and zero owned endurance processes before an
+explicit fresh zero-state start.
+
+For a 86,400-second run, the runner also requires the newest `final-*` raster-cache qualification
+manifest. Before memory preflight or evidence cleanup it verifies the exact source HEAD, candidate
+binary, ImageN patch contract, zero-error qualification counts, and the five preserved artifact
+digests. Every checkpoint stores only the resulting path-free source binding and rehashes the
+manifest, candidate binary, and artifacts. Any mutation fails the run before a completed summary
+can be written. Use `tools/test-endurance-release-binding-preflight.ps1` to exercise this real
+binding with an intentionally impossible memory threshold; the test must leave existing evidence
+and candidate listeners unchanged.
 
 The final report must identify the immutable source revision, toolchain, candidate image digest,
 fixture manifest revision, policy revision, and SBOM digest without embedding secrets or endpoint

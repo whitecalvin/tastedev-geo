@@ -3,6 +3,10 @@ $rust = Split-Path -Parent $PSScriptRoot
 $dockerfile = Join-Path $rust 'Dockerfile'
 $runtimeDockerfile = Join-Path $rust 'Dockerfile.runtime'
 $workflow = Join-Path $rust '.github\workflows\ci.yml'
+$localRuntimeGate = Join-Path $rust 'tools\test-local-oci-runtime.ps1'
+$localProductionMountGate = Join-Path $rust 'tools\test-local-oci-production-mounts.ps1'
+$productionMountProbe = Join-Path $rust 'tools\hosted-production-mount-probe.sh'
+$localRollbackGate = Join-Path $rust 'tools\test-local-oci-image-state-rollback.ps1'
 $expected = @(
     'FROM rust:1.88.0-bookworm@sha256:af306cfa71d987911a781c37b59d7d67d934f49684058f96cf72079c3626bfe0 AS builder',
     'FROM debian:bookworm-slim@sha256:abd67ffcfa541b485a3dff59865ab629aa048a6c613e639d36e7456b0b229241 AS runtime'
@@ -16,6 +20,14 @@ if (-not (Test-Path -LiteralPath $runtimeDockerfile -PathType Leaf)) {
 }
 if (-not (Test-Path -LiteralPath $workflow -PathType Leaf)) {
     throw 'CI workflow is missing'
+}
+if (-not (Test-Path -LiteralPath $localRuntimeGate -PathType Leaf)) {
+    throw 'local OCI runtime gate is missing'
+}
+if (-not (Test-Path -LiteralPath $localProductionMountGate -PathType Leaf) -or
+    -not (Test-Path -LiteralPath $productionMountProbe -PathType Leaf) -or
+    -not (Test-Path -LiteralPath $localRollbackGate -PathType Leaf)) {
+    throw 'production-mount OCI gate is missing'
 }
 $content = Get-Content -LiteralPath $dockerfile -Raw
 $fromLines = @(Get-Content -LiteralPath $dockerfile | Where-Object { $_ -match '^FROM\s+' })
@@ -83,4 +95,75 @@ if (@([regex]::Matches($job, '(?m)^          runtime=\$\(docker run ')).Count -n
     throw 'hosted runtime container cardinality changed'
 }
 Write-Output 'CONTAINER_RUNTIME_REHEARSAL_POLICY_GATE=PASS'
+$localGate = Get-Content -LiteralPath $localRuntimeGate -Raw
+$localPatterns = @(
+    "\`$builderImage = 'rust@sha256:af306cfa71d987911a781c37b59d7d67d934f49684058f96cf72079c3626bfe0'",
+    "\`$runtimeImage = 'debian@sha256:abd67ffcfa541b485a3dff59865ab629aa048a6c613e639d36e7456b0b229241'",
+    "'--network', 'none',\r?\n\s*'--read-only'",
+    "'--cap-drop', 'ALL'",
+    "'--security-opt', 'no-new-privileges'",
+    "release_eligible = \`$false",
+    "if \(\`$cleanupFailed -and \`$gatePassed\) \{ throw 'owned OCI container cleanup failed' \}",
+    "if \(\`$gatePassed\) \{\r?\n\s*Write-Output 'LOCAL_OCI_RUNTIME_GATE=PASS'"
+)
+foreach ($pattern in $localPatterns) {
+    if ($localGate -notmatch $pattern) {
+        throw 'local OCI runtime gate policy drift detected'
+    }
+}
+Write-Output 'LOCAL_OCI_RUNTIME_POLICY_GATE=PASS'
+$productionGate = Get-Content -LiteralPath $localProductionMountGate -Raw
+$productionProbe = Get-Content -LiteralPath $productionMountProbe -Raw
+$productionPatterns = @(
+    "'--network', 'none',\r?\n\s*'--read-only',\r?\n\s*'--init'",
+    "'--cpus', '1'",
+    "'--memory', '512m'",
+    "'--pids-limit', '256'",
+    'target=/data,readonly',
+    'target=/cache',
+    'target=/state',
+    "release_eligible = \`$false",
+    "if \(\`$beforeRestart -cne \`$afterRestart\)",
+    'wmts_tile_cache_materialized = \$true',
+    'wmts_tile_restart_stable = \$true',
+    "Where-Object Name -cne '\.mutation\.lock'",
+    "Write-Output 'LOCAL_OCI_PRODUCTION_MOUNTS_GATE=PASS'"
+)
+foreach ($pattern in $productionPatterns) {
+    if ($productionGate -notmatch $pattern) {
+        throw 'local production-mount OCI policy drift detected'
+    }
+}
+if ($productionProbe -notmatch ': "\$\{TASTEGEO_PROBE_ADMIN_TOKEN:\?administrator probe credential is required\}"' -or
+    $productionProbe -notmatch "request workspace_create POST '/rest/workspaces\.json' 201" -or
+    $productionProbe -notmatch "request coverage_store_create POST '/rest/workspaces/oci_mount_probe/coveragestores\.json' 201" -or
+    $productionProbe -notmatch "request coverage_create POST '/rest/workspaces/oci_mount_probe/coveragestores/oci_raster/coverages\.json' 201" -or
+    $productionProbe -notmatch "request style_create POST '/rest/workspaces/oci_mount_probe/styles\?name=oci_raster' 201" -or
+    $productionProbe -notmatch "request layer_style PUT '/rest/workspaces/oci_mount_probe/layers/oci_raster\.json' 200" -or
+    $productionProbe -notmatch "request workspace_read GET '/rest/workspaces/oci_mount_probe\.json' 200" -or
+    $productionProbe -notmatch 'PRODUCTION_MOUNT_TILE_SHA256=%s' -or
+    $productionProbe -notmatch 'PRODUCTION_MOUNT_PROBE_TILE=PASS') {
+    throw 'production-mount HTTP probe policy drift detected'
+}
+Write-Output 'LOCAL_OCI_PRODUCTION_MOUNTS_POLICY_GATE=PASS'
+$rollbackGate = Get-Content -LiteralPath $localRollbackGate -Raw
+$rollbackPatterns = @(
+    'rollback requires two distinct immutable image identities',
+    "profile = 'local-current-worktree-image-state-rollback'",
+    'release_eligible = \$false',
+    'automatic_rollback = \$false',
+    'distinct_immutable_images = \$true',
+    'matched_state_restored = \$true',
+    'matched_cache_restored = \$true',
+    'source_data_unchanged = \$true',
+    "Write-Output 'LOCAL_OCI_IMAGE_STATE_ROLLBACK_GATE=PASS'",
+    "Write-Output 'LOCAL_OCI_IMAGE_STATE_ROLLBACK_AUTOMATIC=false'",
+    "Write-Output 'LOCAL_OCI_IMAGE_STATE_ROLLBACK_RELEASE_EVIDENCE=false'"
+)
+foreach ($pattern in $rollbackPatterns) {
+    if ($rollbackGate -notmatch $pattern) {
+        throw 'local image/state rollback OCI policy drift detected'
+    }
+}
+Write-Output 'LOCAL_OCI_IMAGE_STATE_ROLLBACK_POLICY_GATE=PASS'
 Write-Output 'CONTAINER_SOURCE_POLICY_GATE=PASS'
