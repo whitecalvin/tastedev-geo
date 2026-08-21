@@ -66,6 +66,22 @@ release build must still run offline with Docker `--network none`. Hosted wrappe
 explicitly routed common tools and generated `OUT_DIR` content, while independent semantic review
 and kernel-complete process/input tracing remain pending.
 
+The external semantic review is normalized with `native-ffi-audit-gate`. The input binds the exact
+source, candidate image, `Cargo.lock`, and unsafe/FFI inventory to SHA-256 identities for the auditor,
+builder, signed audit statement, signature verifier, approved trust root, and four fixed observation
+scopes: native dependency source, build scripts/tools, binary linkage, and decoder/database FFI. A
+not-yet-verified signature is HOLD and a failed verification is FAIL. Run it only with an approved
+external audit package:
+
+```text
+cargo run -p compat-tests --bin native-ffi-audit-gate -- --input <audit-input.json> --output <pass-report.json>
+```
+
+Exit 0 is PASS, 2 is a security regression, and 3 is incomplete evidence. The output path is created
+only for PASS and is never overwritten. A locally synthesized input is not external evidence; the
+auditor statement and signature must be retained and independently verified before using the report
+as the `security-assurance/native-ffi-audit` component check.
+
 On Windows, run the inventory tool with `-VerifyReleaseBinary`. It first rebuilds the current server
 with locked offline Cargo resolution, discards raw build output, and then compares the resulting PE
 import table with the exact DLL allowlist. This validates only that Windows artifact and Cargo's

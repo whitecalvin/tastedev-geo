@@ -42,3 +42,6 @@ not local paths, environment values, endpoints, credentials, or connection strin
 native source review, Linux/OCI binary linkage verification, hosted fuzzing, and a zero
 high/critical report remain required for release. The verified Windows import set is platform-
 specific evidence and must not be generalized to the release container.
+
+ADR 0400 adds the fail-closed intake and decision contract for that independent semantic review. It
+does not change `FFI-001` to automated or close it without actual external signed evidence.

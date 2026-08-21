@@ -48,8 +48,9 @@
     { "id": "DIST-002", "category": "distributed-runtime-controls", "status": "automated", "runner": "hosted-distributed-evidence-self-test" },
     { "id": "DIST-003", "category": "distributed-runtime-controls", "status": "automated", "runner": "cargo-test", "crate": "compat-tests", "test": "production_distributed::tests::production_distributed_gate_contract_is_fail_closed" },
     { "id": "FFI-002", "category": "unsafe-ffi-audit", "status": "automated", "runner": "unsafe-ffi-inventory" },
+    { "id": "FFI-003", "category": "unsafe-ffi-audit", "status": "automated", "runner": "cargo-test", "crate": "compat-tests", "test": "native_ffi_audit::tests::native_ffi_audit_gate_contract_is_fail_closed" },
     { "id": "FUZZ-002", "category": "hosted-coverage-fuzz", "status": "hosted-pending", "evidence": "signed exact-commit geometry, GeoTIFF, and service-parser cargo-fuzz campaign" },
     { "id": "DIST-001", "category": "distributed-runtime-controls", "status": "external-pending", "evidence": "multi-replica edge rate limiting and identity-provider enforcement" },
-    { "id": "FFI-001", "category": "unsafe-ffi-audit", "status": "external-pending", "evidence": "independent semantic review of transitive native decoder/database FFI and tool executions beyond routed argv-visible inputs" }
+    { "id": "FFI-001", "category": "unsafe-ffi-audit", "status": "external-pending", "evidence": "independent semantic review of transitive native decoder/database FFI and tool executions beyond routed argv-visible inputs, normalized by a signed native-ffi-audit-gate PASS report" }
   ]
 }
