@@ -2794,6 +2794,18 @@ mod tests {
     }
 
     #[test]
+    fn capabilities_support_wmts_100_operation_and_layer_structure() {
+        let reference = r#"<Capabilities xmlns="http://www.opengis.net/wmts/1.0" xmlns:ows="http://www.opengis.net/ows/1.1" version="1.0.0"><ows:OperationsMetadata><ows:Operation name="GetCapabilities"/><ows:Operation name="GetTile"/><ows:Operation name="GetFeatureInfo"/></ows:OperationsMetadata><Contents><Layer><ows:Identifier>core:basemap</ows:Identifier></Layer></Contents></Capabilities>"#;
+        let candidate = r#"<Capabilities xmlns="http://www.opengis.net/wmts/1.0" xmlns:ows="http://www.opengis.net/ows/1.1" version="1.0.0"><ows:OperationsMetadata><ows:Operation name="GetCapabilities"/><ows:Operation name="GetTile"/></ows:OperationsMetadata><Contents><Layer><ows:Identifier>core:basemap</ows:Identifier></Layer></Contents></Capabilities>"#;
+
+        let report = compare_capabilities(reference, candidate).unwrap();
+        assert!(report.equal);
+        assert_eq!(report.metrics["service"], "WMTS");
+        assert_eq!(report.metrics["candidate_operation_count"], 2);
+        assert_eq!(report.metrics["candidate_resource_count"], 1);
+    }
+
+    #[test]
     fn xml_ignores_prefix_attribute_order_and_whitespace() {
         let a = r#"<a:r xmlns:a="urn:test" x="1" y="2"><a:v> one  two </a:v></a:r>"#;
         let b = r#"<b:r xmlns:b="urn:test" y="2" x="1"><b:v>one two</b:v></b:r>"#;

@@ -204,19 +204,21 @@ if ($SelfTest) {
     $root = Join-Path ([IO.Path]::GetTempPath()) `
         ("tastegeo-differential-component-{0}-{1}" -f $PID, [guid]::NewGuid().ToString('N'))
     try {
-        $execution = [pscustomobject]@{
-            case_count = 17; request_count = 72
-            case_ids = @(1..17 | ForEach-Object { 'DIFF-{0:d3}' -f $_ })
-            execution_digest = 'sha256:' + ('f' * 64)
-        }
         $matrixDocument = Get-Content -Raw -LiteralPath `
             (Join-Path $rust 'docs\differential-compatibility-matrix.json') | ConvertFrom-Json -Depth 20
         $knownDocument = Get-Content -Raw -LiteralPath `
             (Join-Path $rust 'docs\known-differences-policy.json') | ConvertFrom-Json -Depth 20
-        $execution | Add-Member -NotePropertyName case_results -NotePropertyValue @(
+        $caseResults = @(
             $matrixDocument.cases | Sort-Object id | ForEach-Object {
                 [pscustomobject]@{ id = [string]$_.id; request_count = [int]$_.request_count }
             })
+        $execution = [pscustomobject]@{
+            case_count = $caseResults.Count
+            request_count = [int](($caseResults | Measure-Object request_count -Sum).Sum)
+            case_ids = @($caseResults | ForEach-Object { [string]$_.id })
+            case_results = $caseResults
+            execution_digest = 'sha256:' + ('f' * 64)
+        }
         $postgis = [pscustomobject]@{
             feature_type_count = 1; status_exact = 1; content_type_exact = 1; matched_exact = 1
         }

@@ -28,10 +28,10 @@ rule for the first core profile, not a general XML tolerance. Provider prose, en
 schema locations, and vendor-specific metadata are outside this structural decision and remain
 covered by service contracts, security checks, or later profile work.
 
-The authenticated role runner applies this comparison to four successful documents: WMS and WFS
-for both reader and administrator identities. It requires exactly four structural decisions before
-emitting its existing aggregate PASS marker. Status and base media type remain exact independent
-checks.
+The authenticated role runner applies this comparison to eight successful documents: WMS, WFS,
+WMTS, and WCS for both reader and administrator identities. It requires exactly eight structural
+decisions before emitting its existing aggregate PASS marker. Status and base media type remain
+exact independent checks. ADR 0439 records the core-service scope expansion.
 
 ## Consequences
 
