@@ -465,3 +465,18 @@ Scheduled and manually dispatched CI runs execute the independent `fuzz/` worksp
 nightly and pinned `cargo-fuzz`. Geometry text/binary parsers and the GeoTIFF metadata decoder each
 receive a bounded 120-second libFuzzer campaign with a 2 GiB RSS ceiling. Crashes and generated
 artifacts fail the job; longer sanitizer campaigns remain required for final security acceptance.
+
+## Hosted CI cost and execution policy
+
+Automatic pull-request and `main` push events run only the bounded fast Rust/OGC gate. Feature-branch
+pushes without a pull request allocate no hosted runner, and a newer commit cancels only the obsolete
+run for the same pull request. The weekly schedule runs read-only dependency audits and unsigned fuzz
+checks without OIDC permission.
+
+The network-isolated build, restricted OCI runtime, OIDC signatures, signed component reports, and
+hosted distributed nodes are release evidence and therefore run only from an explicitly authorized
+`workflow_dispatch` on the exact `main` revision. Do not dispatch the full workflow merely to obtain
+ordinary development feedback. Batch release changes, verify the local quality gate first, then run
+the full hosted gate once. `tools/test-ci-cost-policy.ps1 -SelfTest` fails if event conditions drift
+back toward automatic expensive execution. This scheduling policy changes cost and cardinality only;
+it does not waive any release artifact or independent-verification requirement.
