@@ -38,6 +38,7 @@ pub struct ProductionNodeEvidence {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct SharedStateEvidence {
+    pub observation: ObservationStatus,
     pub operation_count: u32,
     pub error_count: u32,
     pub cache_consistency_preserved: bool,
@@ -58,6 +59,14 @@ pub enum RecoveryOutcome {
 pub enum ControlOutcome {
     Preserved,
     Violated,
+    NotObserved,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ObservationStatus {
+    Observed,
+    NotObserved,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -96,7 +105,7 @@ pub struct ProductionDistributedEvidence {
     pub identity_policy_digest: String,
     pub edge_policy_digest: String,
     pub nodes: Vec<ProductionNodeEvidence>,
-    pub identity_revocation_propagated: bool,
+    pub identity_revocation: ControlOutcome,
     pub identity_revocation_milliseconds: u64,
     pub shared_state: SharedStateEvidence,
     pub node_failure: RecoveryEvidence,
@@ -168,25 +177,28 @@ pub fn evaluate_production_distributed(
             || node.authorized_identity_error_count > 0
             || node.unauthorized_identity_bypass_count > 0
             || node.edge_limit_bypass_count > 0
-    }) || !evidence.identity_revocation_propagated
-        || evidence.identity_revocation_milliseconds > policy.maximum_control_recovery_milliseconds
-        || evidence.shared_state.error_count > 0
-        || !evidence.shared_state.cache_consistency_preserved
-        || !evidence.shared_state.lock_exclusion_preserved
-        || !evidence.shared_state.audit_consistency_preserved
-        || recovery_failed(
+    }) || evidence.identity_revocation == ControlOutcome::Violated
+        || (evidence.identity_revocation == ControlOutcome::Preserved
+            && evidence.identity_revocation_milliseconds
+                > policy.maximum_control_recovery_milliseconds)
+        || (evidence.shared_state.observation == ObservationStatus::Observed
+            && (evidence.shared_state.error_count > 0
+                || !evidence.shared_state.cache_consistency_preserved
+                || !evidence.shared_state.lock_exclusion_preserved
+                || !evidence.shared_state.audit_consistency_preserved))
+        || recovery_regressed(
             &evidence.node_failure,
             policy.maximum_control_recovery_milliseconds,
         )
-        || recovery_failed(
+        || recovery_regressed(
             &evidence.network_partition,
             policy.maximum_control_recovery_milliseconds,
         )
-        || evidence.rollback.activation != RollbackActivation::Automatic
-        || evidence.rollback.recovery_milliseconds > policy.maximum_rollback_milliseconds
-        || evidence.rollback.restored_image_digest != policy.expected_previous_image_digest
-        || evidence.rollback.readiness != ControlOutcome::Preserved
-        || evidence.rollback.state_integrity != ControlOutcome::Preserved;
+        || rollback_regressed(
+            &evidence.rollback,
+            policy.maximum_rollback_milliseconds,
+            &policy.expected_previous_image_digest,
+        );
 
     let incomplete = node_count < usize::from(policy.minimum_node_count)
         || failure_domain_count < usize::from(policy.minimum_failure_domain_count)
@@ -196,7 +208,12 @@ pub fn evaluate_production_distributed(
                 || node.unauthorized_identity_check_count < policy.minimum_identity_checks_per_node
                 || node.edge_limit_check_count < policy.minimum_edge_limit_checks_per_node
         })
-        || evidence.shared_state.operation_count < policy.minimum_shared_state_operations;
+        || evidence.identity_revocation == ControlOutcome::NotObserved
+        || evidence.shared_state.observation == ObservationStatus::NotObserved
+        || evidence.shared_state.operation_count < policy.minimum_shared_state_operations
+        || evidence.node_failure.outcome == RecoveryOutcome::NotInjected
+        || evidence.network_partition.outcome == RecoveryOutcome::NotInjected
+        || evidence.rollback.activation == RollbackActivation::NotTriggered;
     let (decision, reason) = if regression {
         (ReleaseGateDecision::Fail, "distributed-control-regression")
     } else if incomplete {
@@ -208,7 +225,7 @@ pub fn evaluate_production_distributed(
         )
     };
     Ok(ProductionDistributedReport {
-        schema_version: 1,
+        schema_version: 2,
         decision,
         reason: reason.to_owned(),
         source_revision: evidence.source_revision.clone(),
@@ -280,14 +297,79 @@ fn validate_evidence(evidence: &ProductionDistributedEvidence) -> Result<()> {
     {
         bail!("invalid production distributed observation counters");
     }
+    if evidence.identity_revocation == ControlOutcome::NotObserved
+        && evidence.identity_revocation_milliseconds != 0
+    {
+        bail!("unobserved identity revocation contains claimed results");
+    }
+    if evidence.shared_state.observation == ObservationStatus::NotObserved
+        && (evidence.shared_state.operation_count != 0
+            || evidence.shared_state.error_count != 0
+            || evidence.shared_state.cache_consistency_preserved
+            || evidence.shared_state.lock_exclusion_preserved
+            || evidence.shared_state.audit_consistency_preserved)
+    {
+        bail!("unobserved shared state contains claimed results");
+    }
+    validate_recovery(&evidence.node_failure)?;
+    validate_recovery(&evidence.network_partition)?;
+    validate_rollback(&evidence.rollback)?;
     Ok(())
 }
 
-fn recovery_failed(evidence: &RecoveryEvidence, maximum_milliseconds: u64) -> bool {
-    evidence.outcome != RecoveryOutcome::Recovered
-        || evidence.recovery_milliseconds > maximum_milliseconds
-        || evidence.readiness != ControlOutcome::Preserved
-        || evidence.state_integrity != ControlOutcome::Preserved
+fn validate_recovery(evidence: &RecoveryEvidence) -> Result<()> {
+    if evidence.outcome == RecoveryOutcome::NotInjected
+        && (evidence.recovery_milliseconds != 0
+            || evidence.readiness != ControlOutcome::NotObserved
+            || evidence.state_integrity != ControlOutcome::NotObserved)
+    {
+        bail!("uninjected recovery contains claimed observations");
+    }
+    if evidence.outcome != RecoveryOutcome::NotInjected
+        && (evidence.readiness == ControlOutcome::NotObserved
+            || evidence.state_integrity == ControlOutcome::NotObserved)
+    {
+        bail!("injected recovery omits control observations");
+    }
+    Ok(())
+}
+
+fn validate_rollback(evidence: &RollbackEvidence) -> Result<()> {
+    if evidence.activation == RollbackActivation::NotTriggered
+        && (evidence.recovery_milliseconds != 0
+            || evidence.readiness != ControlOutcome::NotObserved
+            || evidence.state_integrity != ControlOutcome::NotObserved)
+    {
+        bail!("untriggered rollback contains claimed observations");
+    }
+    if evidence.activation != RollbackActivation::NotTriggered
+        && (evidence.readiness == ControlOutcome::NotObserved
+            || evidence.state_integrity == ControlOutcome::NotObserved)
+    {
+        bail!("triggered rollback omits control observations");
+    }
+    Ok(())
+}
+
+fn recovery_regressed(evidence: &RecoveryEvidence, maximum_milliseconds: u64) -> bool {
+    evidence.outcome == RecoveryOutcome::Failed
+        || (evidence.outcome == RecoveryOutcome::Recovered
+            && (evidence.recovery_milliseconds > maximum_milliseconds
+                || evidence.readiness != ControlOutcome::Preserved
+                || evidence.state_integrity != ControlOutcome::Preserved))
+}
+
+fn rollback_regressed(
+    evidence: &RollbackEvidence,
+    maximum_milliseconds: u64,
+    expected_previous_image_digest: &str,
+) -> bool {
+    evidence.activation == RollbackActivation::Manual
+        || (evidence.activation == RollbackActivation::Automatic
+            && (evidence.recovery_milliseconds > maximum_milliseconds
+                || evidence.restored_image_digest != expected_previous_image_digest
+                || evidence.readiness != ControlOutcome::Preserved
+                || evidence.state_integrity != ControlOutcome::Preserved))
 }
 
 fn is_sha256(value: &str) -> bool {
@@ -368,9 +450,10 @@ mod tests {
             identity_policy_digest: digest('4'),
             edge_policy_digest: digest('5'),
             nodes: vec![node("node-a", '6', '7'), node("node-b", '8', '9')],
-            identity_revocation_propagated: true,
+            identity_revocation: ControlOutcome::Preserved,
             identity_revocation_milliseconds: 1_000,
             shared_state: SharedStateEvidence {
+                observation: ObservationStatus::Observed,
                 operation_count: 10,
                 error_count: 0,
                 cache_consistency_preserved: true,
@@ -461,5 +544,46 @@ mod tests {
         let mut spliced = evidence();
         spliced.nodes[1].environment_digest = spliced.nodes[0].environment_digest.clone();
         assert!(evaluate_production_distributed(&policy(), &spliced).is_err());
+    }
+
+    #[test]
+    fn holds_unobserved_controls_without_claiming_success() {
+        let mut unobserved = evidence();
+        for node in &mut unobserved.nodes {
+            node.safe_read_count = 0;
+            node.authorized_identity_check_count = 0;
+            node.unauthorized_identity_check_count = 0;
+            node.edge_limit_check_count = 0;
+        }
+        unobserved.identity_revocation = ControlOutcome::NotObserved;
+        unobserved.identity_revocation_milliseconds = 0;
+        unobserved.shared_state = SharedStateEvidence {
+            observation: ObservationStatus::NotObserved,
+            operation_count: 0,
+            error_count: 0,
+            cache_consistency_preserved: false,
+            lock_exclusion_preserved: false,
+            audit_consistency_preserved: false,
+        };
+        unobserved.node_failure = RecoveryEvidence {
+            outcome: RecoveryOutcome::NotInjected,
+            recovery_milliseconds: 0,
+            readiness: ControlOutcome::NotObserved,
+            state_integrity: ControlOutcome::NotObserved,
+        };
+        unobserved.network_partition = unobserved.node_failure.clone();
+        unobserved.rollback = RollbackEvidence {
+            activation: RollbackActivation::NotTriggered,
+            recovery_milliseconds: 0,
+            restored_image_digest: policy().expected_previous_image_digest,
+            readiness: ControlOutcome::NotObserved,
+            state_integrity: ControlOutcome::NotObserved,
+        };
+        let report = evaluate_production_distributed(&policy(), &unobserved).unwrap();
+        assert_eq!(report.decision, ReleaseGateDecision::Hold);
+        assert_eq!(report.schema_version, 2);
+
+        unobserved.shared_state.cache_consistency_preserved = true;
+        assert!(evaluate_production_distributed(&policy(), &unobserved).is_err());
     }
 }

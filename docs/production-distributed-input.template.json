@@ -1,0 +1,78 @@
+{
+  "schema_version": 2,
+  "policy": {
+    "minimum_node_count": 2,
+    "minimum_failure_domain_count": 2,
+    "minimum_safe_reads_per_node": 4,
+    "minimum_identity_checks_per_node": 2,
+    "minimum_edge_limit_checks_per_node": 10,
+    "minimum_shared_state_operations": 10,
+    "maximum_control_recovery_milliseconds": 30000,
+    "maximum_rollback_milliseconds": 60000,
+    "expected_previous_image_digest": "sha256:9999999999999999999999999999999999999999999999999999999999999999"
+  },
+  "evidence": {
+    "source_revision": "0000000000000000000000000000000000000000",
+    "candidate_image_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "deployment_manifest_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+    "identity_policy_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+    "edge_policy_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+    "nodes": [
+      {
+        "node_id": "node-a",
+        "environment_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+        "failure_domain_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "safe_read_count": 0,
+        "safe_read_error_count": 0,
+        "authorized_identity_check_count": 0,
+        "authorized_identity_error_count": 0,
+        "unauthorized_identity_check_count": 0,
+        "unauthorized_identity_bypass_count": 0,
+        "edge_limit_check_count": 0,
+        "edge_limit_bypass_count": 0
+      },
+      {
+        "node_id": "node-b",
+        "environment_digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777",
+        "failure_domain_digest": "sha256:8888888888888888888888888888888888888888888888888888888888888888",
+        "safe_read_count": 0,
+        "safe_read_error_count": 0,
+        "authorized_identity_check_count": 0,
+        "authorized_identity_error_count": 0,
+        "unauthorized_identity_check_count": 0,
+        "unauthorized_identity_bypass_count": 0,
+        "edge_limit_check_count": 0,
+        "edge_limit_bypass_count": 0
+      }
+    ],
+    "identity_revocation": "not_observed",
+    "identity_revocation_milliseconds": 0,
+    "shared_state": {
+      "observation": "not_observed",
+      "operation_count": 0,
+      "error_count": 0,
+      "cache_consistency_preserved": false,
+      "lock_exclusion_preserved": false,
+      "audit_consistency_preserved": false
+    },
+    "node_failure": {
+      "outcome": "not_injected",
+      "recovery_milliseconds": 0,
+      "readiness": "not_observed",
+      "state_integrity": "not_observed"
+    },
+    "network_partition": {
+      "outcome": "not_injected",
+      "recovery_milliseconds": 0,
+      "readiness": "not_observed",
+      "state_integrity": "not_observed"
+    },
+    "rollback": {
+      "activation": "not_triggered",
+      "recovery_milliseconds": 0,
+      "restored_image_digest": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+      "readiness": "not_observed",
+      "state_integrity": "not_observed"
+    }
+  }
+}

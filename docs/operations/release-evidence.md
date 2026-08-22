@@ -271,13 +271,30 @@ Collect production-equivalent edge, identity-provider, shared-state, failure-dom
 and automatic rollback observations into the schema accepted by the dedicated gate, then run:
 
 ```text
-cargo run -p compat-tests --bin production-distributed-gate -- --input <production-distributed.json> --output <production-distributed-report.json>
+cargo run --locked -p compat-tests --bin production-distributed-gate -- \
+  --input <production-distributed.json> \
+  --output <new-production-distributed-report.json>
 ```
 
 The report is created only for `PASS`; undersampling exits as `HOLD`, while any bypass, control
 error, integrity loss, recovery-ceiling breach, or non-automatic rollback exits as `FAIL`. Raw
 endpoints and identities do not belong in this input. Sign and independently verify the passing
 report before binding it as the final `distributed-runtime` component.
+
+Start from `docs/production-distributed-input.template.json`. It uses schema 2 and contains only
+safe placeholder digests, zero counters, explicit unobserved markers, `not_injected` recovery, and
+`not_triggered` rollback. Running it unchanged must exit 3 (`HOLD`) and must not create the requested
+output. Replace bindings with exact immutable artifact digests, then change an observation marker or
+outcome only after the corresponding production check actually ran. Do not fill unobserved fields
+with successful values, reduce policy minima, join partial runs, or reuse a report output path.
+
+The following preflight is expected to return exit 3 and leave no report:
+
+```text
+cargo run --locked -p compat-tests --bin production-distributed-gate -- \
+  --input docs/production-distributed-input.template.json \
+  --output <new-hold-probe-path.json>
+```
 
 Before signing any final component, collect every required check artifact beneath a new dedicated
 artifact root and run the fixed component policy gate:
