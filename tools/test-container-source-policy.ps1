@@ -108,6 +108,7 @@ $localPatterns = @(
     "source_revision = \`$head",
     "candidate_image_digest = \`$imageId",
     "runtime_archive_digest = 'sha256:' \+",
+    "& docker build --network none --pull=false -f .* \`$context \*> \`$null",
     "if \(\`$cleanupFailed -and \`$gatePassed\) \{ throw 'owned OCI container cleanup failed' \}",
     "if \(\`$gatePassed\) \{\r?\n\s*Write-Output 'LOCAL_OCI_RUNTIME_GATE=PASS'"
 )

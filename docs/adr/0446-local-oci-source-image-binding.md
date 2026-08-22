@@ -20,7 +20,9 @@ revision, candidate image digest, prefixed runtime archive digest, and the exist
 and runtime observations. Retain `release_eligible=false`.
 
 Extend the static container policy test to require all three bindings so removing them fails before
-an expensive Docker rehearsal.
+an expensive Docker rehearsal. Suppress the Docker build process stdout and stderr at the call site;
+the gate exposes only its bounded result markers and machine-readable evidence, so registry metadata
+and implementation-specific build diagnostics do not enter operator logs.
 
 ## Consequences
 

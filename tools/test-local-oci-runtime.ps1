@@ -89,7 +89,7 @@ bash /workspace/tools/hosted-build-trace.sh summarize /build-target/build-trace 
     Copy-Item -LiteralPath (Join-Path $buildTarget 'release\server') -Destination (Join-Path $context 'geoserver-rs')
     Copy-Item -LiteralPath (Join-Path $rust 'LICENSE.md') -Destination $context
     Copy-Item -LiteralPath (Join-Path $rust 'NOTICE.md') -Destination $context
-    & docker build --network none --pull=false -f (Join-Path $rust 'Dockerfile.runtime') -t $tag $context
+    & docker build --network none --pull=false -f (Join-Path $rust 'Dockerfile.runtime') -t $tag $context *> $null
     if ($LASTEXITCODE -ne 0) { throw 'runtime-only OCI image build failed' }
     $user = (& docker image inspect --format '{{.Config.User}}' $tag).Trim()
     if ($LASTEXITCODE -ne 0 -or $user -cne '10001:10001') {
