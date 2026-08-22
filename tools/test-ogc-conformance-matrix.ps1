@@ -1,5 +1,11 @@
 param(
-    [switch]$RequireReleaseEvidence
+    [switch]$RequireReleaseEvidence,
+    [string]$ExternalEvidenceManifest,
+    [string]$ExternalEvidenceRoot,
+    [ValidatePattern('^[0-9a-f]{40}$')]
+    [string]$ExpectedSourceCommit,
+    [ValidatePattern('^sha256:[0-9a-f]{64}$')]
+    [string]$ExpectedImageDigest
 )
 
 $ErrorActionPreference = 'Stop'
@@ -39,6 +45,14 @@ foreach ($service in $requiredExternalServices) {
     if ($external.Count -eq 0) { throw "missing external conformance evidence boundary: $service" }
 }
 
+$componentSelfTest = (& (Join-Path $PSScriptRoot 'write-ogc-conformance-component-evidence.ps1') `
+        -SelfTest 2>&1 | Out-String)
+if ($LASTEXITCODE -ne 0 -or
+    $componentSelfTest -notmatch 'OGC_CONFORMANCE_COMPONENT_EVIDENCE_SELF_TEST=PASS') {
+    throw 'OGC conformance component assembler self-test failed'
+}
+Write-Output 'OGC_COMPONENT_ASSEMBLER_SELF_TEST=PASS'
+
 Push-Location $rust
 try {
     $passed = 0
@@ -57,10 +71,31 @@ try {
     Pop-Location
 }
 
+$externalArguments = @(
+    $ExternalEvidenceManifest, $ExternalEvidenceRoot, $ExpectedSourceCommit, $ExpectedImageDigest
+)
+$providedExternalArguments = @($externalArguments | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }).Count
+if ($providedExternalArguments -ne 0 -and $providedExternalArguments -ne $externalArguments.Count) {
+    throw 'external OGC evidence arguments must be supplied together'
+}
+
+$externalPassed = 0
+if ($providedExternalArguments -eq $externalArguments.Count) {
+    $verifier = Join-Path $PSScriptRoot 'test-ogc-cite-evidence.ps1'
+    $externalOutput = (& $verifier -ManifestPath $ExternalEvidenceManifest -EvidenceRoot $ExternalEvidenceRoot `
+            -ExpectedSourceCommit $ExpectedSourceCommit -ExpectedImageDigest $ExpectedImageDigest 2>&1 | Out-String)
+    if ($LASTEXITCODE -ne 0 -or $externalOutput -notmatch 'OGC_CITE_EXTERNAL_PASS=4' -or
+        $externalOutput -notmatch 'OGC_CITE_EVIDENCE_GATE=PASS') {
+        throw 'external OGC conformance evidence failed validation'
+    }
+    $externalPassed = $requiredExternalServices.Count
+}
+
 $pending = @($cases | Where-Object status -ne 'automated')
 Write-Output "OGC_AUTOMATED_PASS=$passed"
-Write-Output "OGC_EXTERNAL_PENDING=$($pending.Count)"
-if ($pending.Count -gt 0) {
+Write-Output "OGC_EXTERNAL_PASS=$externalPassed"
+Write-Output "OGC_EXTERNAL_PENDING=$($pending.Count - $externalPassed)"
+if ($externalPassed -ne $pending.Count) {
     Write-Output 'OGC_CONFORMANCE_GATE=HOLD'
     if ($RequireReleaseEvidence) { throw 'external OGC conformance evidence is incomplete' }
 } else {

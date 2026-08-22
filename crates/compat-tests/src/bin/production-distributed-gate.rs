@@ -1,12 +1,15 @@
 #![forbid(unsafe_code)]
 
-use std::fs::{self, OpenOptions};
-use std::io::Write;
+#[cfg(test)]
+use std::fs;
 use std::path::{Path, PathBuf};
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Result, bail};
 use clap::Parser;
 use compat_tests::ReleaseGateDecision;
+use compat_tests::bounded_evidence_file::{
+    read_stable_bounded_regular_file, write_new_synced_verified_file,
+};
 use compat_tests::production_distributed::{
     ProductionDistributedEvidence, ProductionDistributedPolicy, evaluate_production_distributed,
 };
@@ -32,11 +35,12 @@ struct Input {
 
 fn main() -> Result<()> {
     let arguments = Arguments::parse();
-    let metadata = fs::metadata(&arguments.input).context("distributed input is missing")?;
-    if !metadata.is_file() || metadata.len() == 0 || metadata.len() > MAXIMUM_INPUT_BYTES {
-        bail!("distributed input size is invalid");
-    }
-    let input: Input = serde_json::from_slice(&fs::read(&arguments.input)?)?;
+    let input_body = read_stable_bounded_regular_file(
+        &arguments.input,
+        MAXIMUM_INPUT_BYTES,
+        "distributed input",
+    )?;
+    let input: Input = serde_json::from_slice(&input_body)?;
     if input.schema_version != 2 {
         bail!("unsupported production distributed input schema");
     }
@@ -59,13 +63,7 @@ fn persist_passing_report(
     if decision == ReleaseGateDecision::Pass
         && let Some(output) = output
     {
-        let mut file = OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(output)
-            .context("production distributed report already exists or cannot be created")?;
-        file.write_all(body)?;
-        file.sync_all()?;
+        write_new_synced_verified_file(output, body, "production distributed report")?;
     }
     Ok(())
 }

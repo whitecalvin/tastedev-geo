@@ -1,12 +1,15 @@
 #![forbid(unsafe_code)]
 
-use std::fs::{self, OpenOptions};
-use std::io::Write;
+#[cfg(test)]
+use std::fs;
 use std::path::{Path, PathBuf};
 
-use anyhow::{Context, Result, bail};
+use anyhow::Result;
 use clap::Parser;
 use compat_tests::ReleaseGateDecision;
+use compat_tests::bounded_evidence_file::{
+    read_stable_bounded_regular_file, write_new_synced_verified_file,
+};
 use compat_tests::native_ffi_audit::{NativeFfiAuditInput, evaluate_native_ffi_audit_input};
 
 const MAXIMUM_INPUT_BYTES: u64 = 1024 * 1024;
@@ -21,11 +24,12 @@ struct Arguments {
 
 fn main() -> Result<()> {
     let arguments = Arguments::parse();
-    let metadata = fs::metadata(&arguments.input).context("native/FFI audit input is missing")?;
-    if !metadata.is_file() || metadata.len() == 0 || metadata.len() > MAXIMUM_INPUT_BYTES {
-        bail!("native/FFI audit input size is invalid");
-    }
-    let input: NativeFfiAuditInput = serde_json::from_slice(&fs::read(&arguments.input)?)?;
+    let input_body = read_stable_bounded_regular_file(
+        &arguments.input,
+        MAXIMUM_INPUT_BYTES,
+        "native/FFI audit input",
+    )?;
+    let input: NativeFfiAuditInput = serde_json::from_slice(&input_body)?;
     let report = evaluate_native_ffi_audit_input(&input)?;
     let body = serde_json::to_vec_pretty(&report)?;
     persist_passing_report(arguments.output.as_deref(), &body, report.decision)?;
@@ -45,13 +49,7 @@ fn persist_passing_report(
     if decision == ReleaseGateDecision::Pass
         && let Some(output) = output
     {
-        let mut file = OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(output)
-            .context("native/FFI audit report already exists or cannot be created")?;
-        file.write_all(body)?;
-        file.sync_all()?;
+        write_new_synced_verified_file(output, body, "native/FFI audit report")?;
     }
     Ok(())
 }

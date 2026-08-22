@@ -1,0 +1,385 @@
+param(
+    [string]$ManifestPath,
+    [string]$EvidenceRoot,
+    [ValidatePattern('^[0-9a-f]{40}$')]
+    [string]$ExpectedSourceCommit,
+    [ValidatePattern('^sha256:[0-9a-f]{64}$')]
+    [string]$ExpectedImageDigest,
+    [switch]$SelfTest
+)
+
+$ErrorActionPreference = 'Stop'
+$requiredCases = [ordered]@{
+    'CITE-001' = [ordered]@{ service = 'WMS'; version = '1.1.1/1.3.0' }
+    'CITE-002' = [ordered]@{ service = 'WFS'; version = '1.0.0/1.1.0/2.0.0' }
+    'CITE-003' = [ordered]@{ service = 'WMTS'; version = '1.0.0' }
+    'CITE-004' = [ordered]@{ service = 'WCS'; version = '1.0.0' }
+}
+
+function Assert-ExactProperties {
+    param([object]$Value, [string[]]$Expected, [string]$Label)
+    $actual = @($Value.PSObject.Properties.Name | Sort-Object)
+    $wanted = @($Expected | Sort-Object)
+    if (@(Compare-Object $actual $wanted -SyncWindow 0).Count -ne 0) {
+        throw "$Label properties are invalid"
+    }
+}
+
+function Assert-UniqueJsonKeys {
+    param([Parameter(Mandatory)] [System.Text.Json.JsonElement]$Element, [int]$Depth = 0)
+    if ($Depth -gt 32) { throw 'OGC CITE manifest JSON depth exceeds policy' }
+    if ($Element.ValueKind -eq [System.Text.Json.JsonValueKind]::Object) {
+        $names = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+        foreach ($property in $Element.EnumerateObject()) {
+            if (-not $names.Add($property.Name)) { throw 'OGC CITE manifest contains a duplicate key' }
+            Assert-UniqueJsonKeys $property.Value ($Depth + 1)
+        }
+    } elseif ($Element.ValueKind -eq [System.Text.Json.JsonValueKind]::Array) {
+        foreach ($item in $Element.EnumerateArray()) {
+            Assert-UniqueJsonKeys $item ($Depth + 1)
+        }
+    }
+}
+
+function Read-StrictManifest([string]$Path) {
+    $stream = [IO.File]::Open($Path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
+    try {
+        if ($stream.Length -le 0 -or $stream.Length -gt 1MB) {
+            throw 'OGC CITE manifest is not a bounded regular file'
+        }
+        $bytes = [byte[]]::new([int]$stream.Length)
+        $offset = 0
+        while ($offset -lt $bytes.Length) {
+            $read = $stream.Read($bytes, $offset, $bytes.Length - $offset)
+            if ($read -eq 0) { throw 'OGC CITE manifest ended before its declared length' }
+            $offset += $read
+        }
+    } finally {
+        $stream.Dispose()
+    }
+    $jsonDocument = $null
+    $memory = [IO.MemoryStream]::new($bytes, $false)
+    try {
+        $options = [System.Text.Json.JsonDocumentOptions]::new()
+        $options.MaxDepth = 32
+        $options.CommentHandling = [System.Text.Json.JsonCommentHandling]::Disallow
+        $options.AllowTrailingCommas = $false
+        $jsonDocument = [System.Text.Json.JsonDocument]::Parse($memory, $options)
+        Assert-UniqueJsonKeys $jsonDocument.RootElement
+        $text = [Text.UTF8Encoding]::new($false, $true).GetString($bytes)
+        return $text | ConvertFrom-Json -Depth 32
+    } catch {
+        throw 'OGC CITE manifest is not strict JSON'
+    } finally {
+        if ($null -ne $jsonDocument) { $jsonDocument.Dispose() }
+        $memory.Dispose()
+        [Array]::Clear($bytes, 0, $bytes.Length)
+    }
+}
+
+function Read-BoundEvidenceXml {
+    param(
+        [Parameter(Mandatory)] [string]$Path,
+        [Parameter(Mandatory)] [uint64]$ExpectedBytes,
+        [Parameter(Mandatory)] [string]$ExpectedSha256
+    )
+    $stream = [IO.File]::Open($Path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
+    try {
+        if ($stream.Length -le 0 -or $stream.Length -gt 32MB -or [uint64]$stream.Length -ne $ExpectedBytes) {
+            throw 'OGC CITE report byte binding is invalid'
+        }
+        $bytes = [byte[]]::new([int]$stream.Length)
+        $offset = 0
+        while ($offset -lt $bytes.Length) {
+            $read = $stream.Read($bytes, $offset, $bytes.Length - $offset)
+            if ($read -eq 0) { throw 'OGC CITE report ended before its declared length' }
+            $offset += $read
+        }
+    } finally {
+        $stream.Dispose()
+    }
+    $actualSha256 = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
+    if ($actualSha256 -cne $ExpectedSha256) { throw 'OGC CITE report hash binding is invalid' }
+
+    $settings = [System.Xml.XmlReaderSettings]::new()
+    $settings.DtdProcessing = [System.Xml.DtdProcessing]::Prohibit
+    $settings.XmlResolver = $null
+    $settings.MaxCharactersInDocument = 32MB
+    $settings.MaxCharactersFromEntities = 0
+    $depthStream = [IO.MemoryStream]::new($bytes, $false)
+    $depthReader = [System.Xml.XmlReader]::Create($depthStream, $settings)
+    try {
+        while ($depthReader.Read()) {
+            if ($depthReader.Depth -gt 128) { throw 'OGC CITE report XML depth exceeds policy' }
+        }
+    } finally {
+        $depthReader.Dispose()
+        $depthStream.Dispose()
+    }
+
+    $documentStream = [IO.MemoryStream]::new($bytes, $false)
+    $reader = [System.Xml.XmlReader]::Create($documentStream, $settings)
+    try {
+        $document = [System.Xml.XmlDocument]::new()
+        $document.XmlResolver = $null
+        $document.Load($reader)
+        return $document
+    } finally {
+        $reader.Dispose()
+        $documentStream.Dispose()
+    }
+}
+
+function Read-NonNegativeInteger {
+    param([string]$Value, [string]$Label)
+    [uint64]$parsed = 0
+    if ([string]::IsNullOrWhiteSpace($Value) -or -not [uint64]::TryParse($Value, [ref]$parsed)) {
+        throw "$Label is invalid"
+    }
+    return $parsed
+}
+
+function Test-TestNgResult([System.Xml.XmlDocument]$Document) {
+    if ($Document.DocumentElement.LocalName -cne 'testng-results') {
+        throw 'TestNG evidence root is invalid'
+    }
+    $passed = Read-NonNegativeInteger $Document.DocumentElement.GetAttribute('passed') 'TestNG passed count'
+    $failed = Read-NonNegativeInteger $Document.DocumentElement.GetAttribute('failed') 'TestNG failed count'
+    $skipped = Read-NonNegativeInteger $Document.DocumentElement.GetAttribute('skipped') 'TestNG skipped count'
+    $ignored = 0
+    if ($Document.DocumentElement.HasAttribute('ignored')) {
+        $ignored = Read-NonNegativeInteger $Document.DocumentElement.GetAttribute('ignored') 'TestNG ignored count'
+    }
+    $total = Read-NonNegativeInteger $Document.DocumentElement.GetAttribute('total') 'TestNG total count'
+    if ($passed -eq 0 -or $failed -ne 0 -or $skipped -ne 0 -or $ignored -ne 0 -or
+        $total -ne ($passed + $failed + $skipped + $ignored)) {
+        throw 'TestNG conformance verdict is not release eligible'
+    }
+}
+
+function Test-CtlResult([System.Xml.XmlDocument]$Document) {
+    if ($Document.DocumentElement.LocalName -cne 'execution') { throw 'CTL evidence root is invalid' }
+    $logs = @($Document.DocumentElement.SelectNodes('./*[local-name()="log"]'))
+    if ($logs.Count -eq 0) { throw 'CTL evidence has no test logs' }
+    $verdicts = @()
+    foreach ($log in $logs) {
+        $end = $log.SelectSingleNode('.//*[local-name()="endtest"]')
+        if ($null -eq $end) { throw 'CTL evidence log has no verdict' }
+        [uint64]$code = Read-NonNegativeInteger $end.GetAttribute('result') 'CTL verdict'
+        if ($code -lt 1 -or $code -gt 6) { throw 'CTL verdict code is invalid' }
+        $verdicts += $code
+    }
+    if ($verdicts[0] -ne 1 -or @($verdicts | Where-Object { $_ -ne 1 }).Count -ne 0) {
+        throw 'CTL conformance verdict is not release eligible'
+    }
+}
+
+function Test-EarlResult([System.Xml.XmlDocument]$Document) {
+    if ($Document.DocumentElement.LocalName -cne 'RDF') { throw 'EARL evidence root is invalid' }
+    $manager = [System.Xml.XmlNamespaceManager]::new($Document.NameTable)
+    $manager.AddNamespace('cite', 'http://cite.opengeospatial.org/')
+    $runs = @($Document.SelectNodes('//cite:TestRun', $manager))
+    if ($runs.Count -ne 1) { throw 'EARL evidence must contain exactly one test run' }
+    $passedNode = $runs[0].SelectSingleNode('./cite:testsPassed', $manager)
+    $failedNode = $runs[0].SelectSingleNode('./cite:testsFailed', $manager)
+    $skippedNode = $runs[0].SelectSingleNode('./cite:testsSkipped', $manager)
+    if ($null -eq $passedNode -or $null -eq $failedNode -or $null -eq $skippedNode) {
+        throw 'EARL verdict counters are incomplete'
+    }
+    $passed = Read-NonNegativeInteger $passedNode.InnerText 'EARL passed count'
+    $failed = Read-NonNegativeInteger $failedNode.InnerText 'EARL failed count'
+    $skipped = Read-NonNegativeInteger $skippedNode.InnerText 'EARL skipped count'
+    if ($passed -eq 0 -or $failed -ne 0 -or $skipped -ne 0) {
+        throw 'EARL conformance verdict is not release eligible'
+    }
+}
+
+function Test-CiteEvidence {
+    param(
+        [Parameter(Mandatory)] [string]$Manifest,
+        [Parameter(Mandatory)] [string]$Root,
+        [Parameter(Mandatory)] [string]$SourceCommit,
+        [Parameter(Mandatory)] [string]$ImageDigest
+    )
+    if (-not (Test-Path -LiteralPath $Manifest -PathType Leaf) -or
+        -not (Test-Path -LiteralPath $Root -PathType Container)) {
+        throw 'OGC CITE evidence inputs are missing'
+    }
+    $rootItem = Get-Item -LiteralPath $Root -Force
+    $manifestItem = Get-Item -LiteralPath $Manifest -Force
+    if ($null -ne $rootItem.LinkType -or $null -ne $manifestItem.LinkType -or
+        $manifestItem.Length -le 0 -or $manifestItem.Length -gt 1MB) {
+        throw 'OGC CITE evidence input shape is invalid'
+    }
+    $rootPath = [IO.Path]::GetFullPath($rootItem.FullName).TrimEnd([IO.Path]::DirectorySeparatorChar)
+    $evidence = Read-StrictManifest $manifestItem.FullName
+    Assert-ExactProperties $evidence @(
+        'schema_version', 'source_commit', 'candidate_image_digest', 'teamengine_version',
+        'runner_environment_digest', 'reports'
+    ) 'OGC CITE manifest'
+    if ($evidence.schema_version -ne 1 -or [string]$evidence.source_commit -cne $SourceCommit -or
+        [string]$evidence.candidate_image_digest -cne $ImageDigest -or
+        [string]$evidence.teamengine_version -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$' -or
+        [string]$evidence.runner_environment_digest -notmatch '^sha256:[0-9a-f]{64}$') {
+        throw 'OGC CITE manifest identity binding is invalid'
+    }
+    $reports = @($evidence.reports)
+    if ($reports.Count -ne $requiredCases.Count) { throw 'OGC CITE report count is invalid' }
+    $seen = @{}
+    foreach ($report in $reports) {
+        Assert-ExactProperties $report @(
+            'case_id', 'service', 'version', 'suite_id', 'suite_version', 'format',
+            'path', 'sha256', 'bytes'
+        ) 'OGC CITE report'
+        $caseId = [string]$report.case_id
+        if (-not $requiredCases.Contains($caseId) -or $seen.ContainsKey($caseId)) {
+            throw 'OGC CITE case binding is invalid or duplicated'
+        }
+        $required = $requiredCases[$caseId]
+        if ([string]$report.service -cne $required.service -or [string]$report.version -cne $required.version -or
+            [string]$report.suite_id -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$' -or
+            [string]$report.suite_version -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$' -or
+            [string]$report.format -notin @('testng-xml', 'ctl-xml', 'earl-rdfxml') -or
+            [string]$report.path -notmatch '^[A-Za-z0-9][A-Za-z0-9._/-]{0,255}\.xml$' -or
+            [string]$report.path -match '(^|/)\.\.(/|$)' -or [IO.Path]::IsPathRooted([string]$report.path) -or
+            [string]$report.sha256 -notmatch '^[0-9a-f]{64}$') {
+            throw 'OGC CITE report metadata is invalid'
+        }
+        [uint64]$declaredBytes = Read-NonNegativeInteger ([string]$report.bytes) 'OGC CITE report bytes'
+        $candidate = [IO.Path]::GetFullPath((Join-Path $rootPath ([string]$report.path).Replace('/', [IO.Path]::DirectorySeparatorChar)))
+        $prefix = $rootPath + [IO.Path]::DirectorySeparatorChar
+        if (-not $candidate.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) {
+            throw 'OGC CITE report escapes evidence root'
+        }
+        if (-not (Test-Path -LiteralPath $candidate -PathType Leaf)) { throw 'OGC CITE report is missing' }
+        $item = Get-Item -LiteralPath $candidate -Force
+        if ($null -ne $item.LinkType) {
+            throw 'OGC CITE report content binding is invalid'
+        }
+        $document = Read-BoundEvidenceXml $item.FullName $declaredBytes ([string]$report.sha256)
+        switch ([string]$report.format) {
+            'testng-xml' { Test-TestNgResult $document }
+            'ctl-xml' { Test-CtlResult $document }
+            'earl-rdfxml' { Test-EarlResult $document }
+        }
+        $seen[$caseId] = $true
+    }
+    if (@($requiredCases.Keys | Where-Object { -not $seen.ContainsKey($_) }).Count -ne 0) {
+        throw 'OGC CITE required report coverage is incomplete'
+    }
+    return $reports.Count
+}
+
+if ($SelfTest) {
+    $temporaryBase = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd([IO.Path]::DirectorySeparatorChar)
+    $temporaryRoot = Join-Path $temporaryBase ("tastegeo-ogc-cite-{0}-{1}" -f $PID, [Guid]::NewGuid().ToString('N'))
+    $safePattern = '^' + [regex]::Escape($temporaryBase + [IO.Path]::DirectorySeparatorChar + "tastegeo-ogc-cite-$PID-") + '[0-9a-f]{32}$'
+    if ([IO.Path]::GetFullPath($temporaryRoot) -notmatch $safePattern) { throw 'OGC CITE self-test root is invalid' }
+    [IO.Directory]::CreateDirectory($temporaryRoot) | Out-Null
+    try {
+        $source = '0123456789abcdef0123456789abcdef01234567'
+        $image = 'sha256:' + ('a' * 64)
+        $contents = [ordered]@{
+            'CITE-001' = '<testng-results total="2" passed="2" failed="0" skipped="0"><suite/></testng-results>'
+            'CITE-002' = '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:cite="http://cite.opengeospatial.org/"><cite:TestRun><cite:testsPassed>2</cite:testsPassed><cite:testsFailed>0</cite:testsFailed><cite:testsSkipped>0</cite:testsSkipped></cite:TestRun></rdf:RDF>'
+            'CITE-003' = '<execution><log><endtest result="1"/></log><log><endtest result="1"/></log></execution>'
+            'CITE-004' = '<testng-results total="1" passed="1" failed="0" skipped="0"><suite/></testng-results>'
+        }
+        $reports = @()
+        foreach ($caseId in $requiredCases.Keys) {
+            $path = Join-Path $temporaryRoot "$caseId.xml"
+            [IO.File]::WriteAllText($path, $contents[$caseId], [Text.UTF8Encoding]::new($false))
+            $required = $requiredCases[$caseId]
+            $format = if ($caseId -eq 'CITE-002') { 'earl-rdfxml' } elseif ($caseId -eq 'CITE-003') { 'ctl-xml' } else { 'testng-xml' }
+            $reports += [ordered]@{
+                case_id = $caseId; service = $required.service; version = $required.version
+                suite_id = "ets-$($required.service.ToLowerInvariant())"; suite_version = '1.0.0'
+                format = $format; path = "$caseId.xml"
+                sha256 = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
+                bytes = (Get-Item -LiteralPath $path).Length
+            }
+        }
+        $manifestFile = Join-Path $temporaryRoot 'manifest.json'
+        [ordered]@{
+            schema_version = 1; source_commit = $source; candidate_image_digest = $image
+            teamengine_version = '6.0.0'; runner_environment_digest = 'sha256:' + ('b' * 64)
+            reports = $reports
+        } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $manifestFile -Encoding utf8NoBOM
+        if ((Test-CiteEvidence $manifestFile $temporaryRoot $source $image) -ne 4) {
+            throw 'OGC CITE self-test did not accept valid evidence'
+        }
+        $reports[0].sha256 = 'f' * 64
+        [ordered]@{
+            schema_version = 1; source_commit = $source; candidate_image_digest = $image
+            teamengine_version = '6.0.0'; runner_environment_digest = 'sha256:' + ('b' * 64)
+            reports = $reports
+        } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $manifestFile -Encoding utf8NoBOM
+        $tamperRejected = $false
+        try { Test-CiteEvidence $manifestFile $temporaryRoot $source $image | Out-Null } catch { $tamperRejected = $true }
+        if (-not $tamperRejected) { throw 'OGC CITE self-test accepted tampered evidence' }
+        $reports[0].sha256 = (Get-FileHash -LiteralPath (Join-Path $temporaryRoot 'CITE-001.xml') -Algorithm SHA256).Hash.ToLowerInvariant()
+        [ordered]@{
+            schema_version = 1; source_commit = $source; candidate_image_digest = $image
+            teamengine_version = '6.0.0'; runner_environment_digest = 'sha256:' + ('b' * 64)
+            reports = $reports
+        } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $manifestFile -Encoding utf8NoBOM
+        $spliceRejected = $false
+        try { Test-CiteEvidence $manifestFile $temporaryRoot ('f' * 40) $image | Out-Null } catch { $spliceRejected = $true }
+        if (-not $spliceRejected) { throw 'OGC CITE self-test accepted cross-commit evidence' }
+
+        $ctlPath = Join-Path $temporaryRoot 'CITE-003.xml'
+        [IO.File]::WriteAllText($ctlPath, '<execution><log><endtest result="1"/></log><log><endtest result="4"/></log></execution>', [Text.UTF8Encoding]::new($false))
+        $reports[2].sha256 = (Get-FileHash -LiteralPath $ctlPath -Algorithm SHA256).Hash.ToLowerInvariant()
+        $reports[2].bytes = (Get-Item -LiteralPath $ctlPath).Length
+        [ordered]@{
+            schema_version = 1; source_commit = $source; candidate_image_digest = $image
+            teamengine_version = '6.0.0'; runner_environment_digest = 'sha256:' + ('b' * 64)
+            reports = $reports
+        } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $manifestFile -Encoding utf8NoBOM
+        $warningRejected = $false
+        try { Test-CiteEvidence $manifestFile $temporaryRoot $source $image | Out-Null } catch { $warningRejected = $true }
+        if (-not $warningRejected) { throw 'OGC CITE self-test accepted a CTL warning' }
+
+        $xmlPath = Join-Path $temporaryRoot 'CITE-004.xml'
+        [IO.File]::WriteAllText($xmlPath, '<!DOCTYPE x [<!ENTITY e "unsafe">]><testng-results total="1" passed="1" failed="0" skipped="0"><suite>&e;</suite></testng-results>', [Text.UTF8Encoding]::new($false))
+        $reports[3].sha256 = (Get-FileHash -LiteralPath $xmlPath -Algorithm SHA256).Hash.ToLowerInvariant()
+        $reports[3].bytes = (Get-Item -LiteralPath $xmlPath).Length
+        [ordered]@{
+            schema_version = 1; source_commit = $source; candidate_image_digest = $image
+            teamengine_version = '6.0.0'; runner_environment_digest = 'sha256:' + ('b' * 64)
+            reports = $reports
+        } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $manifestFile -Encoding utf8NoBOM
+        $dtdRejected = $false
+        try { Test-CiteEvidence $manifestFile $temporaryRoot $source $image | Out-Null } catch { $dtdRejected = $true }
+        if (-not $dtdRejected) { throw 'OGC CITE self-test accepted a DTD-bearing report' }
+
+        [IO.File]::WriteAllText(
+            $manifestFile,
+            '{"schema_version":1,"schema_version":1}',
+            [Text.UTF8Encoding]::new($false))
+        $duplicateKeyRejected = $false
+        try { Test-CiteEvidence $manifestFile $temporaryRoot $source $image | Out-Null } catch { $duplicateKeyRejected = $true }
+        if (-not $duplicateKeyRejected) { throw 'OGC CITE self-test accepted a duplicate manifest key' }
+
+        [IO.File]::WriteAllBytes($manifestFile, [byte[]](0x7b, 0x22, 0x78, 0x22, 0x3a, 0xff, 0x7d))
+        $invalidUtf8Rejected = $false
+        try { Test-CiteEvidence $manifestFile $temporaryRoot $source $image | Out-Null } catch { $invalidUtf8Rejected = $true }
+        if (-not $invalidUtf8Rejected) { throw 'OGC CITE self-test accepted invalid UTF-8' }
+    } finally {
+        $resolved = [IO.Path]::GetFullPath($temporaryRoot)
+        if ($resolved -match $safePattern -and [IO.Directory]::Exists($resolved)) {
+            [IO.Directory]::Delete($resolved, $true)
+        }
+    }
+    Write-Output 'OGC_CITE_EVIDENCE_SELF_TEST=PASS'
+    exit 0
+}
+
+if ([string]::IsNullOrWhiteSpace($ManifestPath) -or [string]::IsNullOrWhiteSpace($EvidenceRoot) -or
+    [string]::IsNullOrWhiteSpace($ExpectedSourceCommit) -or [string]::IsNullOrWhiteSpace($ExpectedImageDigest)) {
+    throw 'OGC CITE manifest, root, expected source commit, and expected image digest are required'
+}
+$count = Test-CiteEvidence ([IO.Path]::GetFullPath($ManifestPath)) ([IO.Path]::GetFullPath($EvidenceRoot)) `
+    $ExpectedSourceCommit $ExpectedImageDigest
+Write-Output "OGC_CITE_EXTERNAL_PASS=$count"
+Write-Output 'OGC_CITE_EVIDENCE_GATE=PASS'

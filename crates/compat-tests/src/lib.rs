@@ -1,8 +1,12 @@
 #![forbid(unsafe_code)]
 
+pub mod bounded_evidence_file;
 pub mod component_evidence;
+pub mod migration_recovery;
 pub mod native_ffi_audit;
+pub mod oci_runtime;
 pub mod production_distributed;
+pub mod production_rollout;
 
 use std::cmp::Ordering;
 use std::collections::BTreeSet;

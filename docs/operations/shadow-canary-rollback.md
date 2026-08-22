@@ -6,7 +6,9 @@ bodies, connection strings, and response payloads must not be written to rollout
 1. Capture a bounded reference/candidate observation set with status, media type, semantic
    compatibility category, candidate error category, latency, and security-regression flag.
 2. Evaluate the schema-versioned input with `rollout-gate`. Exit `0` advances, `2` rolls back, and
-   `3` holds the current stage.
+   `3` holds the current stage. Inputs must be stable, non-empty, non-symlink regular files no
+   larger than 1 MiB. When `--output` is used, choose a new path: every decision is preserved with
+   create-new and file-sync semantics and an existing report is never replaced.
 3. Any security regression, unsafe request scope, or candidate error above policy rolls back
    immediately. Insufficient samples always hold.
 4. Advance through shadow, service/workspace canary, and full stages only after each minimum hold

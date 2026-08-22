@@ -19,7 +19,8 @@ pub struct NativeFfiAuditPolicy {
     pub expected_source_revision: String,
     pub expected_candidate_image_digest: String,
     pub expected_cargo_lock_digest: String,
-    pub expected_inventory_digest: String,
+    pub expected_unsafe_ffi_inventory_digest: String,
+    pub expected_native_source_inventory_digest: String,
     pub expected_auditor_identity_digest: String,
     pub expected_auditor_trust_root_digest: String,
     pub maximum_unresolved_low_medium_findings: u32,
@@ -60,7 +61,8 @@ pub struct NativeFfiAuditEvidence {
     pub source_revision: String,
     pub candidate_image_digest: String,
     pub cargo_lock_digest: String,
-    pub inventory_digest: String,
+    pub unsafe_ffi_inventory_digest: String,
+    pub native_source_inventory_digest: String,
     pub auditor_identity_digest: String,
     pub builder_identity_digest: String,
     pub audit_statement_digest: String,
@@ -79,7 +81,8 @@ pub struct NativeFfiAuditReport {
     pub source_revision: String,
     pub candidate_image_digest: String,
     pub cargo_lock_digest: String,
-    pub inventory_digest: String,
+    pub unsafe_ffi_inventory_digest: String,
+    pub native_source_inventory_digest: String,
     pub auditor_identity_digest: String,
     pub builder_identity_digest: String,
     pub audit_statement_digest: String,
@@ -116,7 +119,8 @@ pub fn evaluate_native_ffi_audit(
     if evidence.source_revision != policy.expected_source_revision
         || evidence.candidate_image_digest != policy.expected_candidate_image_digest
         || evidence.cargo_lock_digest != policy.expected_cargo_lock_digest
-        || evidence.inventory_digest != policy.expected_inventory_digest
+        || evidence.unsafe_ffi_inventory_digest != policy.expected_unsafe_ffi_inventory_digest
+        || evidence.native_source_inventory_digest != policy.expected_native_source_inventory_digest
         || evidence.auditor_identity_digest != policy.expected_auditor_identity_digest
         || evidence.auditor_trust_root_digest != policy.expected_auditor_trust_root_digest
     {
@@ -175,13 +179,14 @@ pub fn evaluate_native_ffi_audit(
     };
 
     Ok(NativeFfiAuditReport {
-        schema_version: 1,
+        schema_version: 2,
         decision,
         reason: reason.to_owned(),
         source_revision: evidence.source_revision.clone(),
         candidate_image_digest: evidence.candidate_image_digest.clone(),
         cargo_lock_digest: evidence.cargo_lock_digest.clone(),
-        inventory_digest: evidence.inventory_digest.clone(),
+        unsafe_ffi_inventory_digest: evidence.unsafe_ffi_inventory_digest.clone(),
+        native_source_inventory_digest: evidence.native_source_inventory_digest.clone(),
         auditor_identity_digest: evidence.auditor_identity_digest.clone(),
         builder_identity_digest: evidence.builder_identity_digest.clone(),
         audit_statement_digest: evidence.audit_statement_digest.clone(),
@@ -205,7 +210,7 @@ pub fn evaluate_native_ffi_audit(
 pub fn evaluate_native_ffi_audit_input(
     input: &NativeFfiAuditInput,
 ) -> Result<NativeFfiAuditReport> {
-    if input.schema_version != 1 {
+    if input.schema_version != 2 {
         bail!("unsupported native/FFI audit input schema");
     }
     evaluate_native_ffi_audit(&input.policy, &input.evidence)
@@ -215,7 +220,8 @@ fn validate_policy(policy: &NativeFfiAuditPolicy) -> Result<()> {
     if !is_revision(&policy.expected_source_revision)
         || !is_sha256(&policy.expected_candidate_image_digest)
         || !is_sha256(&policy.expected_cargo_lock_digest)
-        || !is_sha256(&policy.expected_inventory_digest)
+        || !is_sha256(&policy.expected_unsafe_ffi_inventory_digest)
+        || !is_sha256(&policy.expected_native_source_inventory_digest)
         || !is_sha256(&policy.expected_auditor_identity_digest)
         || !is_sha256(&policy.expected_auditor_trust_root_digest)
     {
@@ -228,7 +234,8 @@ fn validate_evidence(evidence: &NativeFfiAuditEvidence) -> Result<()> {
     if !is_revision(&evidence.source_revision)
         || !is_sha256(&evidence.candidate_image_digest)
         || !is_sha256(&evidence.cargo_lock_digest)
-        || !is_sha256(&evidence.inventory_digest)
+        || !is_sha256(&evidence.unsafe_ffi_inventory_digest)
+        || !is_sha256(&evidence.native_source_inventory_digest)
         || !is_sha256(&evidence.auditor_identity_digest)
         || !is_sha256(&evidence.builder_identity_digest)
         || !is_sha256(&evidence.audit_statement_digest)
@@ -285,7 +292,8 @@ mod tests {
             expected_source_revision: "a".repeat(40),
             expected_candidate_image_digest: digest('b'),
             expected_cargo_lock_digest: digest('c'),
-            expected_inventory_digest: digest('d'),
+            expected_unsafe_ffi_inventory_digest: digest('d'),
+            expected_native_source_inventory_digest: digest('0'),
             expected_auditor_identity_digest: digest('e'),
             expected_auditor_trust_root_digest: digest('3'),
             maximum_unresolved_low_medium_findings: 0,
@@ -309,7 +317,8 @@ mod tests {
             source_revision: "a".repeat(40),
             candidate_image_digest: digest('b'),
             cargo_lock_digest: digest('c'),
-            inventory_digest: digest('d'),
+            unsafe_ffi_inventory_digest: digest('d'),
+            native_source_inventory_digest: digest('0'),
             auditor_identity_digest: digest('e'),
             builder_identity_digest: digest('f'),
             audit_statement_digest: digest('1'),
@@ -381,8 +390,12 @@ mod tests {
         assert!(evaluate_native_ffi_audit(&policy(), &duplicate).is_err());
 
         let mut drifted = evidence();
-        drifted.inventory_digest = digest('9');
+        drifted.unsafe_ffi_inventory_digest = digest('9');
         assert!(evaluate_native_ffi_audit(&policy(), &drifted).is_err());
+
+        let mut native_source_drifted = evidence();
+        native_source_drifted.native_source_inventory_digest = digest('9');
+        assert!(evaluate_native_ffi_audit(&policy(), &native_source_drifted).is_err());
     }
 
     #[test]

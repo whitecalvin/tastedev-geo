@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "policy": {
+    "expected_source_revision": "0000000000000000000000000000000000000000",
+    "expected_candidate_image_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "minimum_item_count": 1,
+    "maximum_rto_milliseconds": 300000,
+    "maximum_rpo_seconds": 0
+  },
+  "evidence": {
+    "source_revision": "0000000000000000000000000000000000000000",
+    "candidate_image_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "source_data_dir_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "migration_plan_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "backup_policy_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "recovery_environment_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "source_remained_read_only": false,
+    "isolated_target_used": false,
+    "migration": { "observed": false, "item_count": 0, "error_count": 0, "integrity_preserved": false, "duration_milliseconds": 0, "observation_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000" },
+    "backup": { "observed": false, "item_count": 0, "error_count": 0, "integrity_preserved": false, "duration_milliseconds": 0, "observation_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000" },
+    "restore": { "observed": false, "item_count": 0, "error_count": 0, "integrity_preserved": false, "duration_milliseconds": 0, "observation_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000" },
+    "rollback": { "observed": false, "item_count": 0, "error_count": 0, "integrity_preserved": false, "duration_milliseconds": 0, "observation_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000" },
+    "observed_rpo_seconds": 0
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "policy": {
+    "expected_source_revision": "0000000000000000000000000000000000000000",
+    "expected_candidate_image_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "expected_runtime_archive_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "minimum_runtime_instances": 2,
+    "minimum_safe_read_count": 10,
+    "minimum_authorized_write_count": 5,
+    "maximum_graceful_shutdown_milliseconds": 10000
+  },
+  "evidence": {
+    "source_revision": "0000000000000000000000000000000000000000",
+    "candidate_image_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "runtime_archive_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "deployment_environment_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "data_manifest_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "cache_manifest_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "state_manifest_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "observation": "not_observed",
+    "runtime_instances": 0,
+    "safe_read_count": 0,
+    "authorized_write_count": 0,
+    "error_count": 0,
+    "immutable_image": "not_observed",
+    "runtime_non_root": "not_observed",
+    "root_read_only": "not_observed",
+    "network_isolated": "not_observed",
+    "capabilities_dropped": "not_observed",
+    "no_new_privileges": "not_observed",
+    "data_mount_read_only": "not_observed",
+    "data_integrity_preserved": "not_observed",
+    "cache_mount_writable": "not_observed",
+    "cache_restart_stable": "not_observed",
+    "state_mount_writable": "not_observed",
+    "state_restart_stable": "not_observed",
+    "health_passed": "not_observed",
+    "graceful_shutdown_observed": "not_observed",
+    "graceful_shutdown_exit_code": 0,
+    "graceful_shutdown_milliseconds": 0
+  }
+}

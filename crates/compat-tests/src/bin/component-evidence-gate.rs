@@ -1,13 +1,16 @@
 #![forbid(unsafe_code)]
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::fs::{self, File, OpenOptions};
-use std::io::{Read, Write};
+use std::fs;
 use std::path::{Component, Path, PathBuf};
 
 use anyhow::{Context, Result, anyhow, bail};
 use clap::Parser;
 use compat_tests::ReleaseGateDecision;
+use compat_tests::bounded_evidence_file::{
+    digest_stable_bounded_regular_file, read_stable_bounded_regular_file,
+    write_new_synced_verified_file,
+};
 use compat_tests::component_evidence::{
     COMPONENT_EVIDENCE_SCHEMA_VERSION, ComponentCheckEvidence, ComponentEvidenceInput,
     ComponentEvidencePolicy, ComponentEvidenceReport, evaluate_component_evidence,
@@ -61,8 +64,16 @@ struct ArtifactInventory {
 
 fn main() -> Result<()> {
     let arguments = Arguments::parse();
-    let input_bytes = read_bounded_regular_file(&arguments.input, MAXIMUM_INPUT_BYTES)?;
-    let policy_bytes = read_bounded_regular_file(&arguments.policy, MAXIMUM_POLICY_BYTES)?;
+    let input_bytes = read_stable_bounded_regular_file(
+        &arguments.input,
+        MAXIMUM_INPUT_BYTES,
+        "component evidence input",
+    )?;
+    let policy_bytes = read_stable_bounded_regular_file(
+        &arguments.policy,
+        MAXIMUM_POLICY_BYTES,
+        "component evidence policy",
+    )?;
     let input: ComponentEvidenceGateInput =
         serde_json::from_slice(&input_bytes).context("component evidence gate input is invalid")?;
     let policy: ComponentEvidencePolicy =
@@ -77,6 +88,19 @@ fn main() -> Result<()> {
         bail!("component evidence artifact inventory is not exact");
     }
     let report = evaluate_component_evidence(&policy, &policy_digest, &evidence)?;
+    let final_input_bytes = read_stable_bounded_regular_file(
+        &arguments.input,
+        MAXIMUM_INPUT_BYTES,
+        "component evidence input",
+    )?;
+    let final_policy_bytes = read_stable_bounded_regular_file(
+        &arguments.policy,
+        MAXIMUM_POLICY_BYTES,
+        "component evidence policy",
+    )?;
+    if final_input_bytes != input_bytes || final_policy_bytes != policy_bytes {
+        bail!("component evidence input changed during evaluation");
+    }
     if inventory_artifacts(&canonical_root)? != expected_inventory {
         bail!("component evidence artifacts changed during evaluation");
     }
@@ -215,13 +239,7 @@ fn write_passing_report(
     validate_output_path(artifact_root, input, policy, output)?;
     let mut body = serde_json::to_vec_pretty(report)?;
     body.push(b'\n');
-    let mut file = OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(output)
-        .context("component evidence report could not be created")?;
-    file.write_all(&body)?;
-    file.sync_all()?;
+    write_new_synced_verified_file(output, &body, "component evidence report")?;
     Ok(())
 }
 
@@ -278,56 +296,8 @@ fn confined_regular_file(root: &Path, relative: &Path) -> Result<PathBuf> {
     Ok(current)
 }
 
-fn read_bounded_regular_file(path: &Path, maximum_bytes: u64) -> Result<Vec<u8>> {
-    let metadata = fs::symlink_metadata(path)?;
-    if metadata.file_type().is_symlink()
-        || !metadata.is_file()
-        || metadata.len() == 0
-        || metadata.len() > maximum_bytes
-    {
-        bail!("bounded component evidence input is invalid");
-    }
-    let mut file = File::open(path)?;
-    let mut body = Vec::with_capacity(usize::try_from(metadata.len())?);
-    Read::by_ref(&mut file)
-        .take(maximum_bytes.saturating_add(1))
-        .read_to_end(&mut body)?;
-    if u64::try_from(body.len())? != metadata.len() || file.metadata()?.len() != metadata.len() {
-        bail!("bounded component evidence input changed during reading");
-    }
-    Ok(body)
-}
-
 fn digest_regular_file(path: &Path, maximum_bytes: u64) -> Result<String> {
-    let metadata = fs::symlink_metadata(path)?;
-    if metadata.file_type().is_symlink()
-        || !metadata.is_file()
-        || metadata.len() == 0
-        || metadata.len() > maximum_bytes
-    {
-        bail!("component evidence artifact is invalid");
-    }
-    let mut file = File::open(path)?;
-    let mut digest = Sha256::new();
-    let mut buffer = vec![0_u8; 64 * 1024];
-    let mut read_bytes = 0_u64;
-    loop {
-        let count = file.read(&mut buffer)?;
-        if count == 0 {
-            break;
-        }
-        read_bytes = read_bytes
-            .checked_add(count as u64)
-            .ok_or_else(|| anyhow!("component evidence artifact is too large"))?;
-        if read_bytes > maximum_bytes {
-            bail!("component evidence artifact is too large");
-        }
-        digest.update(&buffer[..count]);
-    }
-    if read_bytes != metadata.len() || file.metadata()?.len() != metadata.len() {
-        bail!("component evidence artifact changed during hashing");
-    }
-    Ok(format!("sha256:{:x}", digest.finalize()))
+    digest_stable_bounded_regular_file(path, maximum_bytes, "component evidence artifact")
 }
 
 fn portable_relative_identity(path: &Path) -> Result<String> {
