@@ -46,6 +46,33 @@ function Write-CanonicalJson($Value, [string]$Path) {
     [IO.File]::WriteAllText($Path, $json, [Text.UTF8Encoding]::new($false))
 }
 
+function Get-AuthenticatedContract($MatrixDocument, $Execution) {
+    $cases = @($MatrixDocument.cases | Where-Object id -eq 'DIFF-015')
+    $executionCases = @($Execution.case_results | Where-Object id -eq 'DIFF-015')
+    if ($cases.Count -ne 1 -or $executionCases.Count -ne 1) {
+        throw 'authenticated differential case binding is missing or duplicated'
+    }
+    $case = $cases[0]
+    $executionCase = $executionCases[0]
+    $identities = @($case.identities)
+    $requests = @($case.request_contract)
+    if (($identities -join ',') -cne 'reader,administrator' -or $requests.Count -ne 5) {
+        throw 'authenticated differential identity or request contract differs'
+    }
+    $ids = @($requests | ForEach-Object { [string]$_.id })
+    $services = @($requests | ForEach-Object { [string]$_.service } | Sort-Object -Unique)
+    $structural = @($requests | Where-Object { [bool]$_.structural })
+    if (@($ids | Sort-Object -Unique).Count -ne $ids.Count -or
+        ($services -join ',') -cne 'REST,WCS,WFS,WMS,WMTS' -or
+        @($structural | Where-Object { [string]$_.operation -cne 'GetCapabilities' }).Count -ne 0 -or
+        [int]$case.request_count -ne ($identities.Count * $requests.Count) -or
+        [int]$case.structural_comparison_count -ne ($identities.Count * $structural.Count) -or
+        [int]$executionCase.request_count -ne [int]$case.request_count) {
+        throw 'authenticated differential request detail contract is invalid'
+    }
+    [pscustomobject]@{ Case = $case; Execution = $executionCase }
+}
+
 function Write-OutputSet {
     param(
         [string]$Directory,
@@ -63,6 +90,7 @@ function Write-OutputSet {
         $MatrixDocument,
         $KnownDocument
     )
+    $authenticated = Get-AuthenticatedContract $MatrixDocument $Execution
     if (Test-Path -LiteralPath $Directory) {
         throw 'differential component output directory already exists'
     }
@@ -77,6 +105,11 @@ function Write-OutputSet {
             postgis_fixture_digest = $FixtureDigest; runner_environment_digest = $RunnerDigest
             candidate_binary_digest = $BinaryDigest
             matrix_digest = $MatrixDigest; known_differences_digest = $KnownDifferencesDigest
+            case_id = 'DIFF-015'; request_count = [int]$authenticated.Case.request_count
+            structural_comparison_count = [int]$authenticated.Case.structural_comparison_count
+            case_contract = $authenticated.Case
+            execution_case = $authenticated.Execution
+            matrix_execution_digest = [string]$Execution.execution_digest
         }
         'postgis-results' = [ordered]@{
             schema_version = 1; check_id = 'postgis-results'; decision = 'pass'
@@ -166,6 +199,9 @@ function Invoke-ComponentGate([string]$Directory) {
 
 function Assert-DifferentialDetailBinding {
     param([string]$Directory, $Execution, $MatrixDocument, $KnownDocument)
+    $authenticated = Get-AuthenticatedContract $MatrixDocument $Execution
+    $sameIdentity = Get-Content -Raw -LiteralPath `
+        (Join-Path $Directory 'artifacts\same-identity.json') | ConvertFrom-Json -Depth 20
     $core = Get-Content -Raw -LiteralPath (Join-Path $Directory 'artifacts\core-services.json') |
         ConvertFrom-Json -Depth 20
     $cancellation = Get-Content -Raw -LiteralPath `
@@ -180,6 +216,10 @@ function Assert-DifferentialDetailBinding {
     $expectedCancellation = @($MatrixDocument.cases | Where-Object id -eq 'DIFF-016')[0] |
         ConvertTo-Json -Depth 20 -Compress
     $actualCancellation = $cancellation.case_contract | ConvertTo-Json -Depth 20 -Compress
+    $expectedIdentity = $authenticated.Case | ConvertTo-Json -Depth 20 -Compress
+    $actualIdentity = $sameIdentity.case_contract | ConvertTo-Json -Depth 20 -Compress
+    $expectedIdentityExecution = $authenticated.Execution | ConvertTo-Json -Depth 20 -Compress
+    $actualIdentityExecution = $sameIdentity.execution_case | ConvertTo-Json -Depth 20 -Compress
     $expectedKnown = [ordered]@{
         schema_version = [uint16]$KnownDocument.schema_version
         profile = [string]$KnownDocument.profile
@@ -189,6 +229,10 @@ function Assert-DifferentialDetailBinding {
     } | ConvertTo-Json -Depth 20 -Compress
     $actualKnown = $known.policy_records | ConvertTo-Json -Depth 20 -Compress
     if ($actualCases -cne $expectedCases -or $actualExecution -cne $expectedExecution -or
+        $actualIdentity -cne $expectedIdentity -or
+        $actualIdentityExecution -cne $expectedIdentityExecution -or
+        [int]$sameIdentity.structural_comparison_count -ne
+            [int]$authenticated.Case.structural_comparison_count -or
         $actualCancellation -cne $expectedCancellation -or $actualKnown -cne $expectedKnown) {
         throw 'differential component case-detail binding differs from accepted inputs'
     }
@@ -224,6 +268,21 @@ if ($SelfTest) {
         }
         $known = [pscustomobject]@{
             approved_count = 0; pending_count = 0; resolved_ids = @('DIFF-009', 'DIFF-016')
+        }
+        $invalidMatrix = Get-Content -Raw -LiteralPath `
+            (Join-Path $rust 'docs\differential-compatibility-matrix.json') | ConvertFrom-Json -Depth 20
+        @($invalidMatrix.cases | Where-Object id -eq 'DIFF-015')[0].structural_comparison_count = 7
+        $invalidRoot = "$root-invalid-details"
+        $invalidDetailsRejected = $false
+        try {
+            Write-OutputSet $invalidRoot ('a' * 40) ('sha256:' + ('b' * 64)) `
+                ('sha256:' + ('c' * 64)) ('sha256:' + ('d' * 64)) ('sha256:' + ('e' * 64)) `
+                ('sha256:' + ('0' * 64)) `
+                ('sha256:' + ('1' * 64)) ('sha256:' + ('2' * 64)) $execution $postgis $known `
+                $invalidMatrix $knownDocument
+        } catch { $invalidDetailsRejected = $true }
+        if (-not $invalidDetailsRejected -or (Test-Path -LiteralPath $invalidRoot)) {
+            throw 'differential component self-test accepted invalid authenticated request details'
         }
         Write-OutputSet $root ('a' * 40) ('sha256:' + ('b' * 64)) `
             ('sha256:' + ('c' * 64)) ('sha256:' + ('d' * 64)) ('sha256:' + ('e' * 64)) `

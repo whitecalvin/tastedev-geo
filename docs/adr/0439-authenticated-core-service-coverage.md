@@ -34,4 +34,5 @@ The same-identity component can no longer claim the declared core-service scope 
 WFS observations. Existing six-request live evidence remains historical and does not satisfy the
 new contract. A fresh clean immutable-source run with distinct reader and administrator identities
 must produce all ten decisions and eight structural comparisons before signed release evidence can
-be assembled.
+be assembled. ADR 0440 additionally binds the complete request contract and execution case into the
+signed `same-identity` artifact.
