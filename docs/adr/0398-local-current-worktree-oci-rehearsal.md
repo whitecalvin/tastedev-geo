@@ -1,5 +1,8 @@
 # ADR 0398: Local current-worktree OCI rehearsal is diagnostic evidence
 
+The generic current-worktree evidence identity is superseded by the exact source/image schema-2
+binding in ADR 0446.
+
 ## Context
 
 The hosted restricted-OCI workflow had passed for an earlier exact commit, but the current source

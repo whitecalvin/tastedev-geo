@@ -1,5 +1,7 @@
 param(
     [string]$OutputDirectory = '',
+    [ValidatePattern('^[0-9a-f]{40}$')]
+    [string]$ExpectedSourceCommit,
     [ValidateRange(10, 120)][int]$HealthTimeoutSeconds = 45
 )
 
@@ -21,6 +23,12 @@ if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
 }
 & docker info *> $null
 if ($LASTEXITCODE -ne 0) { throw 'Docker engine is unavailable' }
+$head = (& git -C $rust rev-parse HEAD 2>$null | Out-String).Trim()
+$status = (& git -C $rust status --porcelain=v1 --untracked-files=all 2>$null | Out-String).Trim()
+if ([string]::IsNullOrWhiteSpace($ExpectedSourceCommit) -or $LASTEXITCODE -ne 0 -or
+    $head -cne $ExpectedSourceCommit -or -not [string]::IsNullOrWhiteSpace($status)) {
+    throw 'local OCI runtime requires the exact clean source revision'
+}
 
 $builderImage = 'rust@sha256:af306cfa71d987911a781c37b59d7d67d934f49684058f96cf72079c3626bfe0'
 $runtimeImage = 'debian@sha256:abd67ffcfa541b485a3dff59865ab629aa048a6c613e639d36e7456b0b229241'
@@ -87,6 +95,10 @@ bash /workspace/tools/hosted-build-trace.sh summarize /build-target/build-trace 
     if ($LASTEXITCODE -ne 0 -or $user -cne '10001:10001') {
         throw 'runtime OCI image is not configured for the fixed non-root identity'
     }
+    $imageId = (& docker image inspect --format '{{.Id}}' $tag).Trim()
+    if ($LASTEXITCODE -ne 0 -or $imageId -notmatch '^sha256:[0-9a-f]{64}$') {
+        throw 'runtime OCI image identity is invalid'
+    }
 
     $runArguments = @(
         'run', '-d',
@@ -125,10 +137,14 @@ bash /workspace/tools/hosted-build-trace.sh summarize /build-target/build-trace 
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $archive -PathType Leaf)) {
         throw 'runtime OCI archive creation failed'
     }
+    $archiveDigest = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
     $evidence = [ordered]@{
-        schema_version = 1
-        profile = 'local-current-worktree'
+        schema_version = 2
+        profile = 'local-exact-commit'
         release_eligible = $false
+        source_revision = $head
+        candidate_image_digest = $imageId
+        runtime_archive_digest = 'sha256:' + $archiveDigest
         network_isolated_build = $true
         runtime_non_root = $true
         runtime_read_only = $true
@@ -137,7 +153,6 @@ bash /workspace/tools/hosted-build-trace.sh summarize /build-target/build-trace 
         no_new_privileges = $true
         health_passed = $true
         graceful_sigterm_exit_code = $exitCode
-        archive_sha256 = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
     }
     $evidence | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $output 'evidence.json') -Encoding utf8NoBOM
     $gatePassed = $true

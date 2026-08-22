@@ -103,6 +103,11 @@ $localPatterns = @(
     "'--cap-drop', 'ALL'",
     "'--security-opt', 'no-new-privileges'",
     "release_eligible = \`$false",
+    "schema_version = 2",
+    "profile = 'local-exact-commit'",
+    "source_revision = \`$head",
+    "candidate_image_digest = \`$imageId",
+    "runtime_archive_digest = 'sha256:' \+",
     "if \(\`$cleanupFailed -and \`$gatePassed\) \{ throw 'owned OCI container cleanup failed' \}",
     "if \(\`$gatePassed\) \{\r?\n\s*Write-Output 'LOCAL_OCI_RUNTIME_GATE=PASS'"
 )

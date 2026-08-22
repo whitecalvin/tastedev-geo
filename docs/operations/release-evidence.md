@@ -1,6 +1,6 @@
 # Performance, endurance, and fault evidence
 
-## Local current-worktree OCI diagnostic
+## Local exact-source OCI diagnostic
 
 `tools/test-local-oci-runtime.ps1` performs a real digest-pinned, locked, network-isolated release
 build and runs the runtime-only image as non-root with a read-only root filesystem, no network,
@@ -8,9 +8,20 @@ all capabilities dropped, `no-new-privileges`, a bounded tmpfs, and a read-only 
 It requires health success, direct health execution, graceful SIGTERM exit zero, an archive digest,
 and owned-container cleanup. Output must be a new directory below `target`.
 
-The resulting `evidence.json` deliberately sets `release_eligible` to `false`: a dirty or otherwise
-uncommitted local worktree cannot replace clean exact-commit hosted OCI, provenance, signature, and
-independent verification evidence.
+Run it only from the exact clean source revision:
+
+```powershell
+tools/test-local-oci-runtime.ps1 `
+  -ExpectedSourceCommit <40-lowercase-hex> `
+  -OutputDirectory <new-directory-below-target>
+```
+
+Schema-2 `evidence.json` binds that revision to the exercised immutable Docker image ID and saved
+archive digest without recording endpoints or credentials.
+
+The resulting `evidence.json` deliberately sets `release_eligible` to `false`: even a clean local
+exact-commit run cannot replace hosted OCI provenance, signature, and independent verification
+evidence.
 
 `tools/test-local-oci-production-mounts.ps1` accepts an already built runtime image and starts two
 fresh restricted containers. It binds data read-only and cache/state as dedicated writable mounts,
