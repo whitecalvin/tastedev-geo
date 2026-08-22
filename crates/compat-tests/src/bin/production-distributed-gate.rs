@@ -37,7 +37,7 @@ fn main() -> Result<()> {
         bail!("distributed input size is invalid");
     }
     let input: Input = serde_json::from_slice(&fs::read(&arguments.input)?)?;
-    if input.schema_version != 1 {
+    if input.schema_version != 2 {
         bail!("unsupported production distributed input schema");
     }
     let report = evaluate_production_distributed(&input.policy, &input.evidence)?;
@@ -93,5 +93,16 @@ mod tests {
         assert_eq!(fs::read(&path).unwrap(), b"pass");
         assert!(persist_passing_report(Some(&path), b"again", ReleaseGateDecision::Pass).is_err());
         fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn checked_in_operator_template_is_hold_and_creates_no_report() {
+        let template = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../docs/production-distributed-input.template.json");
+        let input: Input = serde_json::from_slice(&fs::read(template).unwrap()).unwrap();
+        assert_eq!(input.schema_version, 2);
+        let report = evaluate_production_distributed(&input.policy, &input.evidence).unwrap();
+        assert_eq!(report.decision, ReleaseGateDecision::Hold);
+        assert_eq!(report.schema_version, 2);
     }
 }

@@ -271,13 +271,30 @@ Collect production-equivalent edge, identity-provider, shared-state, failure-dom
 and automatic rollback observations into the schema accepted by the dedicated gate, then run:
 
 ```text
-cargo run -p compat-tests --bin production-distributed-gate -- --input <production-distributed.json> --output <production-distributed-report.json>
+cargo run --locked -p compat-tests --bin production-distributed-gate -- \
+  --input <production-distributed.json> \
+  --output <new-production-distributed-report.json>
 ```
 
 The report is created only for `PASS`; undersampling exits as `HOLD`, while any bypass, control
 error, integrity loss, recovery-ceiling breach, or non-automatic rollback exits as `FAIL`. Raw
 endpoints and identities do not belong in this input. Sign and independently verify the passing
 report before binding it as the final `distributed-runtime` component.
+
+Start from `docs/production-distributed-input.template.json`. It uses schema 2 and contains only
+safe placeholder digests, zero counters, explicit unobserved markers, `not_injected` recovery, and
+`not_triggered` rollback. Running it unchanged must exit 3 (`HOLD`) and must not create the requested
+output. Replace bindings with exact immutable artifact digests, then change an observation marker or
+outcome only after the corresponding production check actually ran. Do not fill unobserved fields
+with successful values, reduce policy minima, join partial runs, or reuse a report output path.
+
+The following preflight is expected to return exit 3 and leave no report:
+
+```text
+cargo run --locked -p compat-tests --bin production-distributed-gate -- \
+  --input docs/production-distributed-input.template.json \
+  --output <new-hold-probe-path.json>
+```
 
 Before signing any final component, collect every required check artifact beneath a new dedicated
 artifact root and run the fixed component policy gate:
@@ -448,3 +465,18 @@ Scheduled and manually dispatched CI runs execute the independent `fuzz/` worksp
 nightly and pinned `cargo-fuzz`. Geometry text/binary parsers and the GeoTIFF metadata decoder each
 receive a bounded 120-second libFuzzer campaign with a 2 GiB RSS ceiling. Crashes and generated
 artifacts fail the job; longer sanitizer campaigns remain required for final security acceptance.
+
+## Hosted CI cost and execution policy
+
+Automatic pull-request and `main` push events run only the bounded fast Rust/OGC gate. Feature-branch
+pushes without a pull request allocate no hosted runner, and a newer commit cancels only the obsolete
+run for the same pull request. The weekly schedule runs read-only dependency audits and unsigned fuzz
+checks without OIDC permission.
+
+The network-isolated build, restricted OCI runtime, OIDC signatures, signed component reports, and
+hosted distributed nodes are release evidence and therefore run only from an explicitly authorized
+`workflow_dispatch` on the exact `main` revision. Do not dispatch the full workflow merely to obtain
+ordinary development feedback. Batch release changes, verify the local quality gate first, then run
+the full hosted gate once. `tools/test-ci-cost-policy.ps1 -SelfTest` fails if event conditions drift
+back toward automatic expensive execution. This scheduling policy changes cost and cardinality only;
+it does not waive any release artifact or independent-verification requirement.

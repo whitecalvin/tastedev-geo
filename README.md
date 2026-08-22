@@ -15,7 +15,13 @@ cargo test --workspace --all-features
 cargo test --workspace --doc
 ```
 
-The CI supply-chain job installs pinned `cargo-deny`, `cargo-audit`, and `cargo-cyclonedx` versions, rejects disallowed licenses, advisories, yanked or wildcard dependencies and non-registry sources, and preserves validated CycloneDX JSON SBOMs as build artifacts. On trusted push runs it also creates a GitHub/Sigstore provenance attestation over every generated SBOM; pull requests retain read-only permissions and cannot mint attestations. Equivalent local commands are:
+Pull requests targeting `main` and pushes to `main` run only the bounded fast workspace gate above.
+Obsolete runs for the same pull request are cancelled. The read-only weekly security workflow runs
+pinned `cargo-deny`, `cargo-audit`, and hosted fuzz checks without OIDC permission. An explicitly
+authorized `workflow_dispatch` on the exact `main` revision additionally generates the CycloneDX
+SBOM and runs the network-isolated OCI build, OIDC signatures, signed components, and hosted
+distributed-node evidence. Pull requests and ordinary pushes cannot mint release evidence.
+Equivalent local supply-chain commands are:
 
 ```text
 cargo deny check
@@ -23,15 +29,11 @@ cargo audit --deny warnings
 cargo cyclonedx --format json --all-features
 ```
 
-After a trusted push, verify a downloaded SBOM against the repository identity with GitHub CLI:
-
-```text
-gh attestation verify path/to/workspace.cdx.json --repo OWNER/REPOSITORY
-```
-
-The attestation step is pinned to an immutable action commit. A successful hosted push and the
-verification command output are still required release evidence; workflow configuration alone is
-not treated as a passed provenance gate.
+Release signing actions and Cosign are pinned to immutable revisions. A successful, explicitly
+dispatched exact-main run plus independent verification of every downloaded subject and signature is
+required release evidence; workflow configuration or a fast automatic run is not a passed provenance
+gate. `tools/test-ci-cost-policy.ps1 -SelfTest` verifies that expensive jobs remain weekly or
+release-only.
 
 Workspace crates are private and non-publishable. Dependency license policy is enforced for all registry dependencies.
 

@@ -117,6 +117,14 @@ try {
                 $output -notmatch 'HOSTED_BUILD_COMPONENT_EVIDENCE_POLICY_GATE=PASS') {
                 throw "security hosted-build component evidence policy failed: $($case.id)"
             }
+        } elseif ($case.runner -eq 'ci-cost-policy-self-test') {
+            $output = (& (Join-Path $PSScriptRoot 'test-ci-cost-policy.ps1') `
+                    -SelfTest 2>&1 | Out-String)
+            if ($LASTEXITCODE -ne 0 -or
+                $output -notmatch 'CI_COST_POLICY_SELF_TEST=PASS' -or
+                $output -notmatch 'CI_COST_POLICY_GATE=PASS') {
+                throw "security CI cost/release isolation policy failed: $($case.id)"
+            }
         } elseif ($case.runner -eq 'hosted-distributed-evidence-self-test') {
             $output = (& (Join-Path $PSScriptRoot 'test-hosted-distributed-evidence.ps1') `
                     2>&1 | Out-String)
