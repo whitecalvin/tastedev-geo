@@ -546,7 +546,7 @@ mod tests {
         assert!(read_stable_bounded_regular_file(&linked_file, 8, "test input").is_err());
         assert!(digest_stable_bounded_regular_file(&linked_file, 8, "test input").is_err());
 
-        fs::remove_dir(link).unwrap();
+        remove_directory_link(&link).unwrap();
         fs::remove_file(target.join("evidence.json")).unwrap();
         fs::remove_dir(target).unwrap();
     }
@@ -568,7 +568,7 @@ mod tests {
         assert!(write_new_synced_verified_file(&linked_file, b"evidence", "test output").is_err());
         assert!(!target.join("evidence.json").exists());
 
-        fs::remove_dir(link).unwrap();
+        remove_directory_link(&link).unwrap();
         fs::remove_dir(target).unwrap();
     }
 
@@ -830,5 +830,15 @@ mod tests {
             }
             Err(error) => Err(error),
         }
+    }
+
+    #[cfg(unix)]
+    fn remove_directory_link(link: &std::path::Path) -> std::io::Result<()> {
+        fs::remove_file(link)
+    }
+
+    #[cfg(windows)]
+    fn remove_directory_link(link: &std::path::Path) -> std::io::Result<()> {
+        fs::remove_dir(link)
     }
 }
