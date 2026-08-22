@@ -11,11 +11,12 @@ if (-not (Test-Path -LiteralPath $verifier -PathType Leaf)) {
 
 $output = (& $preparer -SelfTest 2>&1 | Out-String)
 if ($LASTEXITCODE -ne 0 -or
-    $output -notmatch '(?m)^PRODUCTION_RELEASE_INPUT_PREPARER_FILE_COUNT=6\r?$' -or
+    $output -notmatch '(?m)^PRODUCTION_RELEASE_INPUT_PREPARER_FILE_COUNT=7\r?$' -or
     $output -notmatch '(?m)^PRODUCTION_RELEASE_HANDOFF_MUTATION_SELF_TEST=PASS\r?$' -or
     $output -notmatch '(?m)^PRODUCTION_RELEASE_HANDOFF_DUPLICATE_KEY_SELF_TEST=PASS\r?$' -or
     $output -notmatch '(?m)^PRODUCTION_RELEASE_HANDOFF_INVENTORY_SELF_TEST=PASS\r?$' -or
     $output -notmatch '(?m)^PRODUCTION_RELEASE_HANDOFF_IDENTITY_SELF_TEST=PASS\r?$' -or
+    $output -notmatch '(?m)^PRODUCTION_RELEASE_HANDOFF_OGC_STATEMENT_SELF_TEST=PASS\r?$' -or
     $output -notmatch '(?m)^PRODUCTION_RELEASE_HANDOFF_PUBLIC_OVERWRITE_SELF_TEST=PASS\r?$' -or
     $output -notmatch '(?m)^PRODUCTION_RELEASE_INPUT_PREPARER_SELF_TEST=PASS\r?$') {
     throw 'production release input preparer self-test failed'

@@ -1,5 +1,8 @@
 # ADR 0404: OGC conformance component assembly
 
+External report provenance materialization is strengthened by the schema-2 runner statement and
+signature binding in ADR 0445.
+
 ## Status
 
 Accepted. Actual external CITE evidence and a signed component remain pending.

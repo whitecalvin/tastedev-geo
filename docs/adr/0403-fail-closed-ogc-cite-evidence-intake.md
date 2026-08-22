@@ -1,5 +1,7 @@
 # ADR 0403: Fail-closed OGC CITE evidence intake
 
+Schema 1 is superseded by the runner-attested schema 2 contract in ADR 0445.
+
 ## Status
 
 Accepted for the core release profile. Actual external suite observations remain pending.

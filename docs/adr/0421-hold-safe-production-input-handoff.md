@@ -25,6 +25,10 @@ identity and HOLD/no-report validation, and detects mutation during verification
 Negative regressions independently cover raw input mutation, duplicate manifest keys, an extra file,
 and identity drift accompanied by recomputed input and manifest digests.
 
+ADR 0445 extends the current handoff to seven files by adding the source/image-bound OGC runner
+statement template and requiring exact statement-to-manifest report equality. The original
+six-file contract remains historical.
+
 ## Consequences
 
 Operators receive one internally consistent checklist without synthesizing observations, PASS

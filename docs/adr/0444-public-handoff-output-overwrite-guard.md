@@ -24,6 +24,6 @@ second boundary.
 ## Consequences
 
 Replaying the preparation command against a preserved handoff fails before publication work and
-cannot nest staging content under that handoff. The generated six-file handoff remains HOLD-only;
+cannot nest staging content under that handoff. The current seven-file handoff remains HOLD-only;
 this guard creates no production observation or release evidence and does not close any external
 release gate.

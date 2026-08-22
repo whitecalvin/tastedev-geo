@@ -7,6 +7,7 @@ $ErrorActionPreference = 'Stop'
 $rust = Split-Path -Parent $PSScriptRoot
 $expectedFiles = [ordered]@{
     'ogc-cite' = 'ogc-cite-evidence.json'
+    'ogc-cite-runner-statement' = 'ogc-cite-execution-statement.json'
     'production-distributed' = 'production-distributed-input.json'
     'production-oci' = 'oci-runtime-input.json'
     'production-rollout' = 'production-rollout-input.json'
@@ -127,7 +128,7 @@ if (-not $directory.PSIsContainer -or $null -ne $directory.LinkType) {
     throw 'production handoff root is not a regular directory'
 }
 $children = @(Get-ChildItem -LiteralPath $directory.FullName -Force)
-if ($children.Count -ne 6 -or @($children | Where-Object PSIsContainer).Count -ne 0) {
+if ($children.Count -ne 7 -or @($children | Where-Object PSIsContainer).Count -ne 0) {
     throw 'production handoff inventory is invalid'
 }
 
@@ -176,6 +177,19 @@ if (@($ogc.reports).Count -ne 4 -or
         }).Count -ne 0) {
     throw 'OGC handoff report placeholders are not HOLD-safe'
 }
+$ogcStatement = Read-StrictJson (Get-RegularSnapshot `
+        (Join-Path $directory.FullName $expectedFiles['ogc-cite-runner-statement']) `
+        'OGC handoff runner statement') 'OGC handoff runner statement'
+$ogcReports = @($ogc.reports) | ConvertTo-Json -Depth 16 -Compress
+$statementReports = @($ogcStatement.reports) | ConvertTo-Json -Depth 16 -Compress
+if ($ogc.schema_version -ne 2 -or $ogcStatement.schema_version -ne 1 -or
+    [string]$ogcStatement.teamengine_version -cne [string]$ogc.teamengine_version -or
+    [string]$ogcStatement.runner_environment_digest -cne [string]$ogc.runner_environment_digest -or
+    [string]$ogcStatement.runner_identity_digest -cne
+        [string]$ogc.runner_attestation.runner_identity_digest -or
+    $statementReports -cne $ogcReports) {
+    throw 'OGC handoff runner statement differs from its manifest'
+}
 
 Invoke-HoldGate 'production-distributed-gate' `
     (Join-Path $directory.FullName $expectedFiles['production-distributed']) $directory.FullName
@@ -197,9 +211,9 @@ $finalManifest = Get-RegularSnapshot (Join-Path $directory.FullName 'handoff-man
     'production handoff manifest'
 if ($finalManifest.Digest -cne $manifestSnapshot.Digest -or
     $finalManifest.Bytes -ne $manifestSnapshot.Bytes -or
-    @(Get-ChildItem -LiteralPath $directory.FullName -Force).Count -ne 6) {
+    @(Get-ChildItem -LiteralPath $directory.FullName -Force).Count -ne 7) {
     throw 'production handoff inventory changed during verification'
 }
-Write-Output 'PRODUCTION_RELEASE_HANDOFF_FILE_COUNT=6'
+Write-Output 'PRODUCTION_RELEASE_HANDOFF_FILE_COUNT=7'
 Write-Output 'PRODUCTION_RELEASE_HANDOFF_INTEGRITY_GATE=HOLD'
 exit 0

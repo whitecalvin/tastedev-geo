@@ -522,6 +522,14 @@ raw TEAM Engine XML responses. Accepted formats are TestNG XML (`testng-results`
 (`execution`), and EARL RDF/XML with one `cite:TestRun`. Do not place credentials, authorization
 headers, or connection strings in the manifest.
 
+Schema 2 additionally requires `execution-statement.json`. The runner statement repeats the exact
+source commit, candidate image digest, TEAM Engine version, runner-environment digest, opaque runner
+identity digest, and all four complete manifest report records. Sign those exact statement bytes,
+preserve the detached signature, verify it independently under the approved runner trust root, and
+record the statement/signature byte lengths and SHA-256 values plus `signature_verification`, opaque
+verifier identity, and trust-root digest in `runner_attestation`. Runner and verifier identities must
+be distinct. Schema 1 and `not_verified` evidence are rejected.
+
 Replace every placeholder, record each raw report's relative path, byte length, and SHA-256, then run:
 
 ```powershell
@@ -552,8 +560,10 @@ tools/write-ogc-conformance-component-evidence.ps1 `
 The writer refuses a source mismatch or existing output and revalidates all internal and external
 evidence. Each service artifact materializes the complete mapped internal matrix records and complete
 external manifest report record, together with matrix schema/profile/release marker and immutable
-matrix/manifest digests. The writer compares those nested records exactly to the accepted snapshots
-before publication. Its self-test sends the generated five-check report through the independent
+matrix/manifest digests. It also snapshots and embeds the full runner execution statement,
+attestation record, and detached signature bytes in every external service artifact. The writer
+compares those nested records exactly to the accepted snapshots before publication. Its self-test
+sends the generated five-check report through the independent
 component verifier's exact identity/check-set policy and proves a missing check is rejected. This is only an
 offline interface regression: it does not create a signature, cryptographically verify a bundle, or
 turn synthetic CITE data into release evidence. The actual report is not final evidence until it is
@@ -664,14 +674,16 @@ tools/prepare-production-release-inputs.ps1 `
   -OutputDirectory <new-external-handoff-directory>
 ```
 
-The preparer binds the same source and image identities into the OGC CITE, production distributed,
-OCI runtime, production rollout, and migration/recovery templates. It rejects a dirty or mismatched
-source, output inside the source tree, and overwrite of an existing handoff. Before publication it
+The preparer binds the same source and image identities into the OGC CITE manifest and runner
+statement, production distributed, OCI runtime, production rollout, and migration/recovery
+templates. It rejects a dirty or mismatched source, output inside the source tree, and overwrite of
+an existing handoff. Before publication it
 runs the four typed gates and requires each template to remain HOLD without creating a report; it
-also requires all four OGC report placeholders to remain empty. The sixth file is a deterministic
-manifest of the five input digests with `release_evidence=false` and every input state fixed to
-`hold`. This handoff is an operator checklist, not PASS evidence, a signature result, an Action
-dispatch, or an endurance-test trigger.
+also requires all four OGC report placeholders to remain empty and the unsigned runner-statement
+template to match them exactly. The seventh file is a deterministic manifest of the six input and
+supporting-file digests with `release_evidence=false` and every record state fixed to `hold`. This
+handoff is an operator checklist, not PASS evidence, a signature result, an Action dispatch, or an
+endurance-test trigger.
 
 The final output path is checked before staging starts and must not name any existing file,
 directory, or linked entry. Always select a different new path for another handoff; never retry by
@@ -685,9 +697,10 @@ tools/test-production-release-handoff-integrity.ps1 `
   -HandoffDirectory <preserved-handoff-directory>
 ```
 
-It requires strict duplicate-free UTF-8 JSON, the exact six-file inventory, every recorded byte
+It requires strict duplicate-free UTF-8 JSON, the exact seven-file inventory, every recorded byte
 digest and common release identity, HOLD/no-report typed-gate outcomes, empty OGC placeholders, and
-unchanged bytes across verification. Preserve this directory unchanged. Copy the five input files
+exact manifest-to-runner-statement report binding, and unchanged bytes across verification. Preserve
+this directory unchanged. Copy the six input/supporting files
 to a separate observation workspace before recording actual measurements; editing the preserved
 handoff correctly invalidates its manifest and is rejected. Completed observation inputs and raw OGC
 reports must still pass their typed gates and component writers and are not promoted by this HOLD

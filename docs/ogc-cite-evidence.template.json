@@ -1,9 +1,21 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "source_commit": "0000000000000000000000000000000000000000",
   "candidate_image_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
   "teamengine_version": "REPLACE_WITH_PINNED_VERSION",
   "runner_environment_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  "runner_attestation": {
+    "statement_path": "execution-statement.json",
+    "statement_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "statement_bytes": 0,
+    "signature_path": "execution-statement.sigstore.json",
+    "signature_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "signature_bytes": 0,
+    "signature_verification": "not_verified",
+    "runner_identity_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "verifier_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "trust_root_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  },
   "reports": [
     { "case_id": "CITE-001", "service": "WMS", "version": "1.1.1/1.3.0", "suite_id": "REPLACE_WITH_SUITE_ID", "suite_version": "REPLACE_WITH_SUITE_VERSION", "format": "testng-xml", "path": "CITE-001.xml", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "bytes": 0 },
     { "case_id": "CITE-002", "service": "WFS", "version": "1.0.0/1.1.0/2.0.0", "suite_id": "REPLACE_WITH_SUITE_ID", "suite_version": "REPLACE_WITH_SUITE_VERSION", "format": "testng-xml", "path": "CITE-002.xml", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "bytes": 0 },

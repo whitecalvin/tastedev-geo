@@ -77,6 +77,87 @@ function Read-StrictManifest([string]$Path) {
     }
 }
 
+function Read-BoundEvidenceJson {
+    param(
+        [Parameter(Mandatory)] [string]$Path,
+        [Parameter(Mandatory)] [uint64]$ExpectedBytes,
+        [Parameter(Mandatory)] [string]$ExpectedSha256
+    )
+    $stream = [IO.File]::Open($Path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
+    try {
+        if ($stream.Length -le 0 -or $stream.Length -gt 1MB -or
+            [uint64]$stream.Length -ne $ExpectedBytes) {
+            throw 'OGC CITE execution statement byte binding is invalid'
+        }
+        $bytes = [byte[]]::new([int]$stream.Length)
+        $offset = 0
+        while ($offset -lt $bytes.Length) {
+            $read = $stream.Read($bytes, $offset, $bytes.Length - $offset)
+            if ($read -eq 0) { throw 'OGC CITE execution statement ended before its declared length' }
+            $offset += $read
+        }
+    } finally {
+        $stream.Dispose()
+    }
+    try {
+        $actual = [Convert]::ToHexString(
+            [Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
+        if ($actual -cne $ExpectedSha256) {
+            throw 'OGC CITE execution statement hash binding is invalid'
+        }
+        $memory = [IO.MemoryStream]::new($bytes, $false)
+        $jsonDocument = $null
+        try {
+            $options = [System.Text.Json.JsonDocumentOptions]::new()
+            $options.MaxDepth = 32
+            $options.CommentHandling = [System.Text.Json.JsonCommentHandling]::Disallow
+            $options.AllowTrailingCommas = $false
+            $jsonDocument = [System.Text.Json.JsonDocument]::Parse($memory, $options)
+            Assert-UniqueJsonKeys $jsonDocument.RootElement
+            $text = [Text.UTF8Encoding]::new($false, $true).GetString($bytes)
+            return $text | ConvertFrom-Json -Depth 32
+        } catch {
+            throw 'OGC CITE execution statement is not strict JSON'
+        } finally {
+            if ($null -ne $jsonDocument) { $jsonDocument.Dispose() }
+            $memory.Dispose()
+        }
+    } finally {
+        [Array]::Clear($bytes, 0, $bytes.Length)
+    }
+}
+
+function Test-BoundOpaqueEvidence {
+    param(
+        [Parameter(Mandatory)] [string]$Path,
+        [Parameter(Mandatory)] [uint64]$ExpectedBytes,
+        [Parameter(Mandatory)] [string]$ExpectedSha256
+    )
+    $stream = [IO.File]::Open($Path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
+    try {
+        if ($stream.Length -le 0 -or $stream.Length -gt 1MB -or
+            [uint64]$stream.Length -ne $ExpectedBytes) {
+            throw 'OGC CITE runner signature byte binding is invalid'
+        }
+        $bytes = [byte[]]::new([int]$stream.Length)
+        $offset = 0
+        while ($offset -lt $bytes.Length) {
+            $read = $stream.Read($bytes, $offset, $bytes.Length - $offset)
+            if ($read -eq 0) { throw 'OGC CITE runner signature ended before its declared length' }
+            $offset += $read
+        }
+    } finally {
+        $stream.Dispose()
+    }
+    try {
+        $actual = [Convert]::ToHexString(
+            [Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
+        if ($actual -cne $ExpectedSha256) { throw 'OGC CITE runner signature hash binding is invalid' }
+    } finally {
+        [Array]::Clear($bytes, 0, $bytes.Length)
+    }
+}
+
 function Read-BoundEvidenceXml {
     param(
         [Parameter(Mandatory)] [string]$Path,
@@ -215,13 +296,71 @@ function Test-CiteEvidence {
     $evidence = Read-StrictManifest $manifestItem.FullName
     Assert-ExactProperties $evidence @(
         'schema_version', 'source_commit', 'candidate_image_digest', 'teamengine_version',
-        'runner_environment_digest', 'reports'
+        'runner_environment_digest', 'runner_attestation', 'reports'
     ) 'OGC CITE manifest'
-    if ($evidence.schema_version -ne 1 -or [string]$evidence.source_commit -cne $SourceCommit -or
+    if ($evidence.schema_version -ne 2 -or [string]$evidence.source_commit -cne $SourceCommit -or
         [string]$evidence.candidate_image_digest -cne $ImageDigest -or
         [string]$evidence.teamengine_version -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$' -or
         [string]$evidence.runner_environment_digest -notmatch '^sha256:[0-9a-f]{64}$') {
         throw 'OGC CITE manifest identity binding is invalid'
+    }
+    $attestation = $evidence.runner_attestation
+    Assert-ExactProperties $attestation @(
+        'statement_path', 'statement_sha256', 'statement_bytes',
+        'signature_path', 'signature_sha256', 'signature_bytes', 'signature_verification',
+        'runner_identity_digest', 'verifier_digest', 'trust_root_digest'
+    ) 'OGC CITE runner attestation'
+    if ([string]$attestation.statement_path -notmatch '^[A-Za-z0-9][A-Za-z0-9._/-]{0,255}\.json$' -or
+        [string]$attestation.signature_path -notmatch '^[A-Za-z0-9][A-Za-z0-9._/-]{0,255}$' -or
+        [string]$attestation.statement_path -match '(^|/)\.\.(/|$)' -or
+        [string]$attestation.signature_path -match '(^|/)\.\.(/|$)' -or
+        [IO.Path]::IsPathRooted([string]$attestation.statement_path) -or
+        [IO.Path]::IsPathRooted([string]$attestation.signature_path) -or
+        [string]$attestation.statement_sha256 -notmatch '^[0-9a-f]{64}$' -or
+        [string]$attestation.signature_sha256 -notmatch '^[0-9a-f]{64}$' -or
+        [string]$attestation.signature_verification -cne 'verified' -or
+        [string]$attestation.runner_identity_digest -notmatch '^sha256:[0-9a-f]{64}$' -or
+        [string]$attestation.verifier_digest -notmatch '^sha256:[0-9a-f]{64}$' -or
+        [string]$attestation.trust_root_digest -notmatch '^sha256:[0-9a-f]{64}$' -or
+        [string]$attestation.runner_identity_digest -ceq [string]$attestation.verifier_digest) {
+        throw 'OGC CITE runner attestation binding is invalid'
+    }
+    [uint64]$statementBytes = Read-NonNegativeInteger (
+        [string]$attestation.statement_bytes) 'OGC CITE execution statement bytes'
+    [uint64]$signatureBytes = Read-NonNegativeInteger (
+        [string]$attestation.signature_bytes) 'OGC CITE runner signature bytes'
+    $statementPath = [IO.Path]::GetFullPath((Join-Path $rootPath (
+                [string]$attestation.statement_path).Replace('/', [IO.Path]::DirectorySeparatorChar)))
+    $signaturePath = [IO.Path]::GetFullPath((Join-Path $rootPath (
+                [string]$attestation.signature_path).Replace('/', [IO.Path]::DirectorySeparatorChar)))
+    $prefix = $rootPath + [IO.Path]::DirectorySeparatorChar
+    if (-not $statementPath.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase) -or
+        -not $signaturePath.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase) -or
+        $statementPath -ceq $signaturePath -or
+        -not (Test-Path -LiteralPath $statementPath -PathType Leaf) -or
+        -not (Test-Path -LiteralPath $signaturePath -PathType Leaf)) {
+        throw 'OGC CITE runner attestation files are invalid'
+    }
+    $statementItem = Get-Item -LiteralPath $statementPath -Force
+    $signatureItem = Get-Item -LiteralPath $signaturePath -Force
+    if ($null -ne $statementItem.LinkType -or $null -ne $signatureItem.LinkType) {
+        throw 'OGC CITE runner attestation files are invalid'
+    }
+    $statement = Read-BoundEvidenceJson $statementItem.FullName $statementBytes (
+        [string]$attestation.statement_sha256)
+    Test-BoundOpaqueEvidence $signatureItem.FullName $signatureBytes (
+        [string]$attestation.signature_sha256)
+    Assert-ExactProperties $statement @(
+        'schema_version', 'source_commit', 'candidate_image_digest', 'teamengine_version',
+        'runner_environment_digest', 'runner_identity_digest', 'reports'
+    ) 'OGC CITE execution statement'
+    if ($statement.schema_version -ne 1 -or
+        [string]$statement.source_commit -cne $SourceCommit -or
+        [string]$statement.candidate_image_digest -cne $ImageDigest -or
+        [string]$statement.teamengine_version -cne [string]$evidence.teamengine_version -or
+        [string]$statement.runner_environment_digest -cne [string]$evidence.runner_environment_digest -or
+        [string]$statement.runner_identity_digest -cne [string]$attestation.runner_identity_digest) {
+        throw 'OGC CITE execution statement identity binding is invalid'
     }
     $reports = @($evidence.reports)
     if ($reports.Count -ne $requiredCases.Count) { throw 'OGC CITE report count is invalid' }
@@ -267,6 +406,32 @@ function Test-CiteEvidence {
     if (@($requiredCases.Keys | Where-Object { -not $seen.ContainsKey($_) }).Count -ne 0) {
         throw 'OGC CITE required report coverage is incomplete'
     }
+    $statementReports = @($statement.reports)
+    if ($statementReports.Count -ne $reports.Count) {
+        throw 'OGC CITE execution statement report count is invalid'
+    }
+    $reportFields = @(
+        'case_id', 'service', 'version', 'suite_id', 'suite_version', 'format',
+        'path', 'sha256', 'bytes'
+    )
+    $statementByCase = @{}
+    foreach ($statementReport in $statementReports) {
+        Assert-ExactProperties $statementReport $reportFields 'OGC CITE execution statement report'
+        $statementCase = [string]$statementReport.case_id
+        if (-not $requiredCases.Contains($statementCase) -or
+            $statementByCase.ContainsKey($statementCase)) {
+            throw 'OGC CITE execution statement report identity is invalid'
+        }
+        $statementByCase[$statementCase] = $statementReport
+    }
+    foreach ($report in $reports) {
+        $bound = $statementByCase[[string]$report.case_id]
+        foreach ($field in $reportFields) {
+            if ([string]$bound.$field -cne [string]$report.$field) {
+                throw 'OGC CITE execution statement differs from manifest reports'
+            }
+        }
+    }
     return $reports.Count
 }
 
@@ -300,29 +465,60 @@ if ($SelfTest) {
             }
         }
         $manifestFile = Join-Path $temporaryRoot 'manifest.json'
-        [ordered]@{
-            schema_version = 1; source_commit = $source; candidate_image_digest = $image
-            teamengine_version = '6.0.0'; runner_environment_digest = 'sha256:' + ('b' * 64)
-            reports = $reports
-        } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $manifestFile -Encoding utf8NoBOM
+        $statementFile = Join-Path $temporaryRoot 'execution-statement.json'
+        $signatureFile = Join-Path $temporaryRoot 'execution-statement.sig'
+        [IO.File]::WriteAllText($signatureFile, 'self-test-runner-signature',
+            [Text.UTF8Encoding]::new($false))
+        $runnerIdentity = 'sha256:' + ('c' * 64)
+        $attestation = [ordered]@{
+            statement_path = 'execution-statement.json'; statement_sha256 = '0' * 64
+            statement_bytes = 0; signature_path = 'execution-statement.sig'
+            signature_sha256 = (Get-FileHash -LiteralPath $signatureFile -Algorithm SHA256).Hash.ToLowerInvariant()
+            signature_bytes = (Get-Item -LiteralPath $signatureFile).Length
+            signature_verification = 'verified'; runner_identity_digest = $runnerIdentity
+            verifier_digest = 'sha256:' + ('d' * 64); trust_root_digest = 'sha256:' + ('e' * 64)
+        }
+        $writeStatement = {
+            param($CurrentReports)
+            [ordered]@{
+                schema_version = 1; source_commit = $source; candidate_image_digest = $image
+                teamengine_version = '6.0.0'; runner_environment_digest = 'sha256:' + ('b' * 64)
+                runner_identity_digest = $runnerIdentity; reports = $CurrentReports
+            } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $statementFile -Encoding utf8NoBOM
+            $attestation.statement_sha256 = (Get-FileHash -LiteralPath $statementFile -Algorithm SHA256).Hash.ToLowerInvariant()
+            $attestation.statement_bytes = (Get-Item -LiteralPath $statementFile).Length
+        }
+        $writeManifest = {
+            param($CurrentReports)
+            [ordered]@{
+                schema_version = 2; source_commit = $source; candidate_image_digest = $image
+                teamengine_version = '6.0.0'; runner_environment_digest = 'sha256:' + ('b' * 64)
+                runner_attestation = $attestation; reports = $CurrentReports
+            } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $manifestFile -Encoding utf8NoBOM
+        }
+        & $writeStatement $reports
+        & $writeManifest $reports
         if ((Test-CiteEvidence $manifestFile $temporaryRoot $source $image) -ne 4) {
             throw 'OGC CITE self-test did not accept valid evidence'
         }
+        $originalSuiteId = $reports[0].suite_id
+        $reports[0].suite_id = 'ets-relabelled'
+        & $writeManifest $reports
+        $relabelRejected = $false
+        try { Test-CiteEvidence $manifestFile $temporaryRoot $source $image | Out-Null } catch {
+            $relabelRejected = $true
+        }
+        if (-not $relabelRejected) { throw 'OGC CITE self-test accepted relabelled suite evidence' }
+        $reports[0].suite_id = $originalSuiteId
+        & $writeStatement $reports
         $reports[0].sha256 = 'f' * 64
-        [ordered]@{
-            schema_version = 1; source_commit = $source; candidate_image_digest = $image
-            teamengine_version = '6.0.0'; runner_environment_digest = 'sha256:' + ('b' * 64)
-            reports = $reports
-        } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $manifestFile -Encoding utf8NoBOM
+        & $writeManifest $reports
         $tamperRejected = $false
         try { Test-CiteEvidence $manifestFile $temporaryRoot $source $image | Out-Null } catch { $tamperRejected = $true }
         if (-not $tamperRejected) { throw 'OGC CITE self-test accepted tampered evidence' }
         $reports[0].sha256 = (Get-FileHash -LiteralPath (Join-Path $temporaryRoot 'CITE-001.xml') -Algorithm SHA256).Hash.ToLowerInvariant()
-        [ordered]@{
-            schema_version = 1; source_commit = $source; candidate_image_digest = $image
-            teamengine_version = '6.0.0'; runner_environment_digest = 'sha256:' + ('b' * 64)
-            reports = $reports
-        } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $manifestFile -Encoding utf8NoBOM
+        & $writeStatement $reports
+        & $writeManifest $reports
         $spliceRejected = $false
         try { Test-CiteEvidence $manifestFile $temporaryRoot ('f' * 40) $image | Out-Null } catch { $spliceRejected = $true }
         if (-not $spliceRejected) { throw 'OGC CITE self-test accepted cross-commit evidence' }
@@ -331,11 +527,8 @@ if ($SelfTest) {
         [IO.File]::WriteAllText($ctlPath, '<execution><log><endtest result="1"/></log><log><endtest result="4"/></log></execution>', [Text.UTF8Encoding]::new($false))
         $reports[2].sha256 = (Get-FileHash -LiteralPath $ctlPath -Algorithm SHA256).Hash.ToLowerInvariant()
         $reports[2].bytes = (Get-Item -LiteralPath $ctlPath).Length
-        [ordered]@{
-            schema_version = 1; source_commit = $source; candidate_image_digest = $image
-            teamengine_version = '6.0.0'; runner_environment_digest = 'sha256:' + ('b' * 64)
-            reports = $reports
-        } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $manifestFile -Encoding utf8NoBOM
+        & $writeStatement $reports
+        & $writeManifest $reports
         $warningRejected = $false
         try { Test-CiteEvidence $manifestFile $temporaryRoot $source $image | Out-Null } catch { $warningRejected = $true }
         if (-not $warningRejected) { throw 'OGC CITE self-test accepted a CTL warning' }
@@ -344,11 +537,8 @@ if ($SelfTest) {
         [IO.File]::WriteAllText($xmlPath, '<!DOCTYPE x [<!ENTITY e "unsafe">]><testng-results total="1" passed="1" failed="0" skipped="0"><suite>&e;</suite></testng-results>', [Text.UTF8Encoding]::new($false))
         $reports[3].sha256 = (Get-FileHash -LiteralPath $xmlPath -Algorithm SHA256).Hash.ToLowerInvariant()
         $reports[3].bytes = (Get-Item -LiteralPath $xmlPath).Length
-        [ordered]@{
-            schema_version = 1; source_commit = $source; candidate_image_digest = $image
-            teamengine_version = '6.0.0'; runner_environment_digest = 'sha256:' + ('b' * 64)
-            reports = $reports
-        } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $manifestFile -Encoding utf8NoBOM
+        & $writeStatement $reports
+        & $writeManifest $reports
         $dtdRejected = $false
         try { Test-CiteEvidence $manifestFile $temporaryRoot $source $image | Out-Null } catch { $dtdRejected = $true }
         if (-not $dtdRejected) { throw 'OGC CITE self-test accepted a DTD-bearing report' }
@@ -371,6 +561,7 @@ if ($SelfTest) {
             [IO.Directory]::Delete($resolved, $true)
         }
     }
+    Write-Output 'OGC_CITE_SUITE_RELABEL_SELF_TEST=PASS'
     Write-Output 'OGC_CITE_EVIDENCE_SELF_TEST=PASS'
     exit 0
 }

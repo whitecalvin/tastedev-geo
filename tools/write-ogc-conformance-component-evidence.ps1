@@ -93,7 +93,9 @@ function Write-OutputSet {
         [string]$MatrixDigest,
         [string]$ManifestDigest,
         $Manifest,
-        $Matrix
+        $Matrix,
+        $RunnerStatement,
+        [string]$RunnerSignatureBase64
     )
     if (Test-Path -LiteralPath $Directory) { throw 'OGC component output directory already exists' }
     [IO.Directory]::CreateDirectory($Directory) | Out-Null
@@ -138,6 +140,9 @@ function Write-OutputSet {
             $payload.runner_environment_digest = [string]$Manifest.runner_environment_digest
             $payload.external_manifest_sha256 = $ManifestDigest
             $payload.external_report = $external
+            $payload.runner_attestation = $Manifest.runner_attestation
+            $payload.runner_execution_statement = $RunnerStatement
+            $payload.runner_signature_base64 = $RunnerSignatureBase64
         }
         $relative = "$checkId.json"
         $path = Join-Path $artifacts $relative
@@ -177,7 +182,13 @@ function Invoke-ComponentGate([string]$Directory) {
 }
 
 function Assert-ConformanceDetailBinding {
-    param([string]$Directory, $Manifest, $Matrix)
+    param(
+        [string]$Directory,
+        $Manifest,
+        $Matrix,
+        $RunnerStatement,
+        [string]$RunnerSignatureBase64
+    )
     $matrixByCase = @{}
     foreach ($case in @($Matrix.cases)) { $matrixByCase[[string]$case.id] = $case }
     $reportsByCase = @{}
@@ -198,7 +209,14 @@ function Assert-ConformanceDetailBinding {
         if ($null -ne $mapping.external) {
             $expectedExternal = $reportsByCase[$mapping.external] | ConvertTo-Json -Depth 20 -Compress
             $actualExternal = $artifact.external_report | ConvertTo-Json -Depth 20 -Compress
-            if ($actualExternal -cne $expectedExternal) {
+            $expectedAttestation = $Manifest.runner_attestation | ConvertTo-Json -Depth 20 -Compress
+            $actualAttestation = $artifact.runner_attestation | ConvertTo-Json -Depth 20 -Compress
+            $expectedStatement = $RunnerStatement | ConvertTo-Json -Depth 20 -Compress
+            $actualStatement = $artifact.runner_execution_statement | ConvertTo-Json -Depth 20 -Compress
+            if ($actualExternal -cne $expectedExternal -or
+                $actualAttestation -cne $expectedAttestation -or
+                $actualStatement -cne $expectedStatement -or
+                [string]$artifact.runner_signature_base64 -cne $RunnerSignatureBase64) {
                 throw 'OGC component conformance-detail binding differs from accepted inputs'
             }
         }
@@ -223,16 +241,31 @@ if ($SelfTest) {
                 sha256 = ([string]($index + 1)) * 64; bytes = 128
             }
         }
+        $runnerStatement = [pscustomobject]@{
+            schema_version = 1; source_commit = 'a' * 40
+            candidate_image_digest = 'sha256:' + ('b' * 64)
+            teamengine_version = '6.0.0'; runner_environment_digest = 'sha256:' + ('d' * 64)
+            runner_identity_digest = 'sha256:' + ('6' * 64); reports = $reports
+        }
         $manifest = [pscustomobject]@{
             teamengine_version = '6.0.0'; runner_environment_digest = 'sha256:' + ('d' * 64)
+            runner_attestation = [pscustomobject]@{
+                statement_path = 'execution-statement.json'; statement_sha256 = '1' * 64
+                statement_bytes = 128; signature_path = 'execution-statement.sig'
+                signature_sha256 = '2' * 64; signature_bytes = 32
+                signature_verification = 'verified'; runner_identity_digest = 'sha256:' + ('6' * 64)
+                verifier_digest = 'sha256:' + ('7' * 64); trust_root_digest = 'sha256:' + ('8' * 64)
+            }
             reports = $reports
         }
         $matrix = Get-Content -Raw -LiteralPath (Join-Path $rust 'docs\ogc-conformance-matrix.json') |
             ConvertFrom-Json -Depth 20
         Write-OutputSet $temporaryRoot ('a' * 40) ('sha256:' + ('b' * 64)) `
-            ('sha256:' + ('c' * 64)) ('sha256:' + ('e' * 64)) $manifest $matrix
+            ('sha256:' + ('c' * 64)) ('sha256:' + ('e' * 64)) $manifest $matrix `
+            $runnerStatement 'c2VsZi10ZXN0LXNpZ25hdHVyZQ=='
         Invoke-ComponentGate $temporaryRoot
-        Assert-ConformanceDetailBinding $temporaryRoot $manifest $matrix
+        Assert-ConformanceDetailBinding $temporaryRoot $manifest $matrix $runnerStatement `
+            'c2VsZi10ZXN0LXNpZ25hdHVyZQ=='
         $signatureInputOutput = (& (Join-Path $PSScriptRoot 'verify-sigstore-component.ps1') `
                 -SelfTest -SelfTestEvidencePath `
                 (Join-Path $temporaryRoot 'ogc-conformance-report.json') 2>&1 | Out-String)
@@ -243,6 +276,19 @@ if ($SelfTest) {
         }
         if (@(Get-ChildItem -LiteralPath (Join-Path $temporaryRoot 'artifacts') -File).Count -ne 5) {
             throw 'OGC component self-test artifact cardinality is invalid'
+        }
+        $wmsArtifactPath = Join-Path $temporaryRoot 'artifacts\wms.json'
+        $wmsArtifact = Get-Content -Raw -LiteralPath $wmsArtifactPath |
+            ConvertFrom-Json -Depth 20
+        $wmsArtifact.runner_execution_statement.reports[0].suite_id = 'suite-relabelled'
+        Write-CanonicalJson $wmsArtifact $wmsArtifactPath
+        $attestationDriftRejected = $false
+        try {
+            Assert-ConformanceDetailBinding $temporaryRoot $manifest $matrix $runnerStatement `
+                'c2VsZi10ZXN0LXNpZ25hdHVyZQ=='
+        } catch { $attestationDriftRejected = $true }
+        if (-not $attestationDriftRejected) {
+            throw 'OGC component self-test accepted runner statement drift'
         }
         $overwriteRejected = $false
         try {
@@ -283,6 +329,40 @@ $manifestSnapshot = Get-RegularSnapshot $ExternalEvidenceManifest 1MB 'OGC CITE 
 $matrixSnapshot = Get-RegularSnapshot (Join-Path $rust 'docs\ogc-conformance-matrix.json') 1MB 'OGC conformance matrix'
 $manifest = Read-StrictJsonSnapshot $manifestSnapshot
 $matrix = Read-StrictJsonSnapshot $matrixSnapshot
+$evidenceRoot = [IO.Path]::GetFullPath($ExternalEvidenceRoot).TrimEnd(
+    [IO.Path]::DirectorySeparatorChar)
+$evidencePrefix = $evidenceRoot + [IO.Path]::DirectorySeparatorChar
+$statementPath = [IO.Path]::GetFullPath((Join-Path $evidenceRoot (
+            [string]$manifest.runner_attestation.statement_path).Replace(
+            '/', [IO.Path]::DirectorySeparatorChar)))
+$signaturePath = [IO.Path]::GetFullPath((Join-Path $evidenceRoot (
+            [string]$manifest.runner_attestation.signature_path).Replace(
+            '/', [IO.Path]::DirectorySeparatorChar)))
+if (-not $statementPath.StartsWith($evidencePrefix, [StringComparison]::OrdinalIgnoreCase) -or
+    -not $signaturePath.StartsWith($evidencePrefix, [StringComparison]::OrdinalIgnoreCase)) {
+    throw 'OGC runner attestation escapes the evidence root'
+}
+$statementSnapshot = Get-RegularSnapshot $statementPath 1MB 'OGC runner execution statement'
+$signatureSnapshot = Get-RegularSnapshot $signaturePath 1MB 'OGC runner signature'
+if ($statementSnapshot.Bytes -ne [uint64]$manifest.runner_attestation.statement_bytes -or
+    $statementSnapshot.Sha256 -cne [string]$manifest.runner_attestation.statement_sha256 -or
+    $signatureSnapshot.Bytes -ne [uint64]$manifest.runner_attestation.signature_bytes -or
+    $signatureSnapshot.Sha256 -cne [string]$manifest.runner_attestation.signature_sha256) {
+    throw 'OGC runner attestation differs from the manifest'
+}
+$runnerStatement = Read-StrictJsonSnapshot $statementSnapshot
+$signatureBytes = [IO.File]::ReadAllBytes($signatureSnapshot.Path)
+try {
+    $signatureDigest = [Convert]::ToHexString(
+        [Security.Cryptography.SHA256]::HashData($signatureBytes)).ToLowerInvariant()
+    if ($signatureBytes.Length -ne $signatureSnapshot.Bytes -or
+        $signatureDigest -cne $signatureSnapshot.Sha256) {
+        throw 'OGC runner signature changed before component assembly'
+    }
+    $runnerSignatureBase64 = [Convert]::ToBase64String($signatureBytes)
+} finally {
+    [Array]::Clear($signatureBytes, 0, $signatureBytes.Length)
+}
 try {
     $matrixOutput = (& (Join-Path $PSScriptRoot 'test-ogc-conformance-matrix.ps1') `
             -RequireReleaseEvidence -ExternalEvidenceManifest $manifestSnapshot.Path `
@@ -295,6 +375,8 @@ try {
     }
     Assert-SnapshotUnchanged $manifestSnapshot 1MB 'OGC CITE manifest'
     Assert-SnapshotUnchanged $matrixSnapshot 1MB 'OGC conformance matrix'
+    Assert-SnapshotUnchanged $statementSnapshot 1MB 'OGC runner execution statement'
+    Assert-SnapshotUnchanged $signatureSnapshot 1MB 'OGC runner signature'
     foreach ($report in @($manifest.reports)) {
         $relative = ([string]$report.path).Replace('/', [IO.Path]::DirectorySeparatorChar)
         $path = Join-Path ([IO.Path]::GetFullPath($ExternalEvidenceRoot)) $relative
@@ -305,9 +387,12 @@ try {
         }
     }
     Write-OutputSet $staging $ExpectedSourceCommit $CandidateImageDigest `
-        ('sha256:' + $matrixSnapshot.Sha256) ('sha256:' + $manifestSnapshot.Sha256) $manifest $matrix
+        ('sha256:' + $matrixSnapshot.Sha256) ('sha256:' + $manifestSnapshot.Sha256) `
+        $manifest $matrix $runnerStatement $runnerSignatureBase64
     Invoke-ComponentGate $staging
-    Assert-ConformanceDetailBinding $staging $manifest $matrix
+    Assert-ConformanceDetailBinding $staging $manifest $matrix $runnerStatement $runnerSignatureBase64
+    Assert-SnapshotUnchanged $statementSnapshot 1MB 'OGC runner execution statement'
+    Assert-SnapshotUnchanged $signatureSnapshot 1MB 'OGC runner signature'
     Move-Item -LiteralPath $staging -Destination $output
     Write-Output 'OGC_CONFORMANCE_COMPONENT_CHECK_COUNT=5'
     Write-Output 'OGC_CONFORMANCE_COMPONENT_EVIDENCE_GATE=PASS'
