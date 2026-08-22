@@ -6,12 +6,14 @@ use std::path::PathBuf;
 use anyhow::Result;
 use clap::{Parser, ValueEnum};
 use compat_tests::{
-    ImageTolerance, compare_fixture_metadata, compare_geojson, compare_images_with_tolerance,
-    compare_json, compare_ogc_exception, compare_xml, render_markdown_report,
+    ImageTolerance, compare_capabilities, compare_fixture_metadata, compare_geojson,
+    compare_images_with_tolerance, compare_json, compare_ogc_exception, compare_xml,
+    render_markdown_report,
 };
 
 #[derive(Debug, Clone, ValueEnum)]
 enum Kind {
+    Capabilities,
     Xml,
     Json,
     Geojson,
@@ -44,6 +46,10 @@ struct Arguments {
 fn main() -> Result<()> {
     let arguments = Arguments::parse();
     let report = match arguments.kind {
+        Kind::Capabilities => compare_capabilities(
+            &fs::read_to_string(&arguments.reference)?,
+            &fs::read_to_string(&arguments.candidate)?,
+        )?,
         Kind::Image => compare_images_with_tolerance(
             &arguments.reference,
             &arguments.candidate,
