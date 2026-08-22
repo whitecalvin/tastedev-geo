@@ -36,6 +36,46 @@ function Assert-SnapshotUnchanged($Snapshot, [long]$MaximumBytes, [string]$Label
     }
 }
 
+function Assert-HostCompatibleCandidateBinary([string]$Path) {
+    $stream = [IO.File]::Open(
+        $Path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
+    try {
+        $header = [byte[]]::new(64)
+        $read = 0
+        while ($read -lt $header.Length) {
+            $count = $stream.Read($header, $read, $header.Length - $read)
+            if ($count -eq 0) { break }
+            $read += $count
+        }
+        if ($IsWindows) {
+            if ($read -lt 64 -or $header[0] -ne 0x4d -or $header[1] -ne 0x5a) {
+                throw 'candidate binary is not a Windows PE executable'
+            }
+            $peOffset = [uint32]$header[60] -bor ([uint32]$header[61] -shl 8) -bor `
+                ([uint32]$header[62] -shl 16) -bor ([uint32]$header[63] -shl 24)
+            if ($peOffset -gt 1MB -or [long]$peOffset + 4 -gt $stream.Length) {
+                throw 'candidate binary has an invalid Windows PE header offset'
+            }
+            $stream.Position = $peOffset
+            $signature = [byte[]]::new(4)
+            if ($stream.Read($signature, 0, 4) -ne 4 -or
+                $signature[0] -ne 0x50 -or $signature[1] -ne 0x45 -or
+                $signature[2] -ne 0 -or $signature[3] -ne 0) {
+                throw 'candidate binary has an invalid Windows PE signature'
+            }
+        } elseif ($IsLinux) {
+            if ($read -lt 4 -or $header[0] -ne 0x7f -or $header[1] -ne 0x45 -or
+                $header[2] -ne 0x4c -or $header[3] -ne 0x46) {
+                throw 'candidate binary is not a Linux ELF executable'
+            }
+        } else {
+            throw 'differential component evidence does not support this verifier host'
+        }
+    } finally {
+        $stream.Dispose()
+    }
+}
+
 function Assert-DifferentialEnvironmentIdentity($Document, [string]$RawText, [string]$SourceCommit) {
     $expectedProperties = @(
         'schema_version', 'source_revision', 'reference_environment_digest',
@@ -551,6 +591,20 @@ if ($SelfTest) {
         if (-not $binaryMismatchRejected -or (Test-Path -LiteralPath $binaryOutput)) {
             throw 'differential component self-test accepted a mismatched candidate binary'
         }
+        Assert-HostCompatibleCandidateBinary ([Environment]::ProcessPath)
+        $incompatibleBinary = Join-Path $root 'incompatible-candidate.bin'
+        if ($IsWindows) {
+            [IO.File]::WriteAllBytes($incompatibleBinary, [byte[]](0x7f, 0x45, 0x4c, 0x46, 0, 0, 0, 0))
+        } else {
+            [IO.File]::WriteAllBytes($incompatibleBinary, [byte[]](0x4d, 0x5a, 0, 0, 0, 0, 0, 0))
+        }
+        $incompatibleBinaryRejected = $false
+        try {
+            Assert-HostCompatibleCandidateBinary $incompatibleBinary
+        } catch { $incompatibleBinaryRejected = $true }
+        if (-not $incompatibleBinaryRejected) {
+            throw 'differential component self-test accepted a foreign-host candidate binary'
+        }
     } finally {
         if ([IO.Directory]::Exists($root)) { [IO.Directory]::Delete($root, $true) }
     }
@@ -595,6 +649,7 @@ $candidateBinary = Get-RegularSnapshot $CandidateBinaryPath 256MB 'candidate bin
 if ($candidateBinary.Digest -cne $ExpectedCandidateBinaryDigest) {
     throw 'candidate binary digest differs from the requested differential binding'
 }
+Assert-HostCompatibleCandidateBinary $candidateBinary.Path
 $previousBinaryPath = [Environment]::GetEnvironmentVariable(
     'TASTEGEO_DIFF_CANDIDATE_BINARY', 'Process')
 $previousBinaryDigest = [Environment]::GetEnvironmentVariable(

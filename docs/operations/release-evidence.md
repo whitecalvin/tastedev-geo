@@ -621,7 +621,9 @@ never written. The component writer strictly reparses and materializes that mani
 accepting caller-invented opaque digests. It refuses a dirty or mismatched source and a missing,
 changed, linked, oversized,
 or digest-mismatched prebuilt candidate binary. It forces every nested capture to execute those same
-verified bytes instead of rebuilding a debug binary, executes all 17 matrix cases and 76 requests,
+verified bytes instead of rebuilding a debug binary. Before any live environment is set, it requires
+a complete Windows PE header on Windows or ELF magic on Linux and rejects unsupported verifier hosts.
+It then executes all 17 matrix cases and 76 requests,
 separately requires at least one reference-backed PostGIS feature type with exact
 status/media/result counts, and materializes exactly five fixed checks. The core artifact includes
 the complete sorted matrix case contracts and per-case observed request cardinality; the cancellation

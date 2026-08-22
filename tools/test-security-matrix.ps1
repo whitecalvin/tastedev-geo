@@ -165,6 +165,13 @@ try {
                 $output -notmatch 'DIFFERENTIAL_ENVIRONMENT_IDENTITY_POLICY_GATE=PASS') {
                 throw "security differential environment identity policy failed: $($case.id)"
             }
+        } elseif ($case.runner -eq 'differential-candidate-host-format-policy') {
+            $output = (& (Join-Path $PSScriptRoot `
+                        'test-differential-candidate-host-format-policy.ps1') 2>&1 | Out-String)
+            if ($LASTEXITCODE -ne 0 -or
+                $output -notmatch 'DIFFERENTIAL_CANDIDATE_HOST_FORMAT_POLICY_GATE=PASS') {
+                throw "security differential candidate host-format policy failed: $($case.id)"
+            }
         } else {
             throw "unsupported security matrix runner: $($case.id)"
         }
