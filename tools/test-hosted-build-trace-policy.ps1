@@ -14,8 +14,8 @@ function Test-HostedBuildTracePolicy {
     if (-not $jobMatch.Success) { throw 'network-isolated build job is missing' }
     $job = $jobMatch.Groups['job'].Value
     $required = @(
-        '(?m)^            --network none \\r?$',
-        '(?m)^            -v "\$PWD:/workspace:ro" \\r?$',
+        '(?m)^            --network none \\(?:\r)?$',
+        '(?m)^            -v "\$PWD:/workspace:ro" \\(?:\r)?$',
         'bash /workspace/tools/hosted-build-trace\.sh prepare /build-target/build-trace;',
         'source /build-target/build-trace/env\.sh;',
         'cargo build --workspace --all-features --release --locked --offline;',
@@ -88,6 +88,11 @@ $workflow = Get-Content -LiteralPath $workflowPath -Raw
 Test-HostedBuildTracePolicy -WorkflowContent $workflow
 
 if ($SelfTest) {
+    $lfWorkflow = $workflow.Replace("`r`n", "`n")
+    $crlfWorkflow = $lfWorkflow.Replace("`n", "`r`n")
+    Test-HostedBuildTracePolicy -WorkflowContent $lfWorkflow
+    Test-HostedBuildTracePolicy -WorkflowContent $crlfWorkflow
+
     $mutated = $workflow.Replace(
         'bash /workspace/tools/hosted-build-trace.sh summarize /build-target/build-trace /build-target /build-target/build-trace-summary.json',
         'true')

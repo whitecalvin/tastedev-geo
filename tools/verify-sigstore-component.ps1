@@ -20,6 +20,10 @@ param(
     [ValidatePattern('^sha256:[a-f0-9]{64}$')]
     [string]$ReleaseEvidenceDigest,
     [string]$OutputDirectory,
+    [string]$SelfTestEvidencePath,
+    [ValidateSet('license-review', 'ogc-conformance', 'differential-compatibility', 'security',
+        'migration-backup-restore', 'oci-runtime', 'rollout', 'hosted-build', 'distributed-runtime')]
+    [string]$SelfTestComponentId = 'ogc-conformance',
     [switch]$SelfTest
 )
 
@@ -247,6 +251,8 @@ function New-ComponentOutputs {
 }
 
 function Invoke-SelfTest {
+    param([string]$ExternalEvidencePath, [string]$ExternalComponentId)
+
     $base = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd([IO.Path]::DirectorySeparatorChar)
     $root = Join-Path $base ("tastegeo-component-verification-{0}-{1}" -f $PID, [Guid]::NewGuid().ToString('N'))
     $pattern = '^' + [regex]::Escape($base + [IO.Path]::DirectorySeparatorChar + "tastegeo-component-verification-$PID-") + '[0-9a-f]{32}$'
@@ -263,6 +269,29 @@ function Invoke-SelfTest {
             (Join-Path $PSScriptRoot '..\docs\release-component-policy.json') $maximumPolicyBytes `
             'component evidence policy'
         Assert-ComponentEvidencePolicy $componentPolicy
+        if (-not [string]::IsNullOrWhiteSpace($ExternalEvidencePath)) {
+            $externalEvidence = Get-RegularFileSnapshot `
+                $ExternalEvidencePath $maximumEvidenceBytes 'external self-test component evidence'
+            Assert-EvidenceIdentity $externalEvidence $componentPolicy $ExternalComponentId `
+                ('a' * 40) ('sha256:' + ('b' * 64))
+            $externalWeakenedPath = Join-Path $root 'weakened-external-evidence.json'
+            $externalWeakened = Get-Content -LiteralPath $externalEvidence.Path -Raw |
+                ConvertFrom-Json -Depth 64
+            $externalWeakened.checks = @($externalWeakened.checks | Select-Object -Skip 1)
+            $externalWeakened.check_count = $externalWeakened.checks.Count
+            Write-CanonicalJson -Value $externalWeakened -Path $externalWeakenedPath
+            $externalWeakenedSnapshot = Get-RegularFileSnapshot `
+                $externalWeakenedPath $maximumEvidenceBytes 'weakened external self-test evidence'
+            $externalWeakenedRejected = $false
+            try {
+                Assert-EvidenceIdentity $externalWeakenedSnapshot $componentPolicy `
+                    $ExternalComponentId ('a' * 40) ('sha256:' + ('b' * 64))
+            } catch { $externalWeakenedRejected = $true }
+            if (-not $externalWeakenedRejected) {
+                throw 'component verification self-test accepted weakened external evidence'
+            }
+            Write-Output 'EXTERNAL_COMPONENT_SIGNATURE_INPUT_SELF_TEST=PASS'
+        }
         $weakenedPolicyPath = Join-Path $root 'weakened-component-policy.json'
         $weakenedPolicy = Get-Content -LiteralPath $componentPolicy.Path -Raw | ConvertFrom-Json -Depth 64
         $weakenedPolicy.components[0].required_checks = @(
@@ -351,7 +380,14 @@ function Invoke-SelfTest {
     Write-Output 'COMPONENT_SIGNATURE_RESULT_SELF_TEST=PASS'
 }
 
-if ($SelfTest) { Invoke-SelfTest; exit 0 }
+if ($SelfTest) {
+    Invoke-SelfTest -ExternalEvidencePath $SelfTestEvidencePath `
+        -ExternalComponentId $SelfTestComponentId
+    exit 0
+}
+if (-not [string]::IsNullOrWhiteSpace($SelfTestEvidencePath)) {
+    throw 'SelfTestEvidencePath is valid only with SelfTest'
+}
 
 $requiredText = @{
     ComponentId = $ComponentId; ExpectedSourceRevision = $ExpectedSourceRevision

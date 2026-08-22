@@ -101,7 +101,9 @@ function Write-OutputSet {
         [Parameter(Mandatory)] [string]$SbomManifestDigest,
         [Parameter(Mandatory)] [string]$SbomBundleDigest,
         [Parameter(Mandatory)] [string]$WorkflowDigest,
-        [Parameter(Mandatory)] [int]$SbomCount
+        [Parameter(Mandatory)] [int]$SbomCount,
+        [Parameter(Mandatory)] $BuildDocument,
+        [Parameter(Mandatory)] $ManifestDocument
     )
     if (Test-Path -LiteralPath $Directory) {
         throw 'hosted-build component output directory already exists'
@@ -114,6 +116,7 @@ function Write-OutputSet {
             schema_version = 1; check_id = 'clean-build'; decision = 'pass'
             source_revision = $SourceCommit; build_evidence_sha256 = $BuildDigest
             test_job = 'success'; supply_chain_job = 'success'; network_job = 'success'
+            build_evidence = $BuildDocument
         }
         'workspace-tests' = [ordered]@{
             schema_version = 1; check_id = 'workspace-tests'; decision = 'pass'
@@ -125,6 +128,7 @@ function Write-OutputSet {
             source_revision = $SourceCommit; subject_count = $SbomCount
             manifest_sha256 = $SbomManifestDigest; bundle_sha256 = $SbomBundleDigest
             signature_verified = $true
+            sbom_manifest = $ManifestDocument
         }
         'reproducibility' = [ordered]@{
             schema_version = 1; check_id = 'reproducibility'; decision = 'pass'
@@ -151,15 +155,88 @@ function Write-OutputSet {
         }) (Join-Path $Directory 'hosted-build-input.json')
 }
 
+function Assert-HostedBuildDetailBinding {
+    param([string]$Directory, $BuildDocument, $ManifestDocument)
+    $clean = Get-Content -Raw -LiteralPath (Join-Path $Directory 'artifacts\clean-build.json') |
+        ConvertFrom-Json -Depth 32
+    $sbom = Get-Content -Raw -LiteralPath (Join-Path $Directory 'artifacts\sbom-provenance.json') |
+        ConvertFrom-Json -Depth 32
+    if (($clean.build_evidence | ConvertTo-Json -Depth 32 -Compress) -cne
+            ($BuildDocument | ConvertTo-Json -Depth 32 -Compress) -or
+        ($sbom.sbom_manifest | ConvertTo-Json -Depth 32 -Compress) -cne
+            ($ManifestDocument | ConvertTo-Json -Depth 32 -Compress)) {
+        throw 'hosted-build component detail binding differs from accepted inputs'
+    }
+}
+
+function Invoke-HostedBuildComponentGate {
+    param([string]$Directory)
+    $reportPath = Join-Path $Directory 'hosted-build-report.json'
+    $gateOutput = (& cargo run --quiet --manifest-path (Join-Path $PSScriptRoot '..\Cargo.toml') `
+            -p compat-tests --bin component-evidence-gate -- `
+            --input (Join-Path $Directory 'hosted-build-input.json') `
+            --policy (Join-Path $PSScriptRoot '..\docs\release-component-policy.json') `
+            --artifact-root (Join-Path $Directory 'artifacts') --output $reportPath 2>&1 | Out-String)
+    if ($LASTEXITCODE -ne 0) {
+        $classification = switch -Regex ($gateOutput) {
+            'directory cannot be synced' { 'directory-sync'; break }
+            'parent chain' { 'path-chain'; break }
+            'after persistence|after directory sync|differs after persistence' { 'persistence'; break }
+            '^Error:' { 'gate-error'; break }
+            default { 'unknown' }
+        }
+        if ($gateOutput -match 'os error ([0-9]+)') {
+            $classification += "-os-$($Matches[1])"
+        }
+        throw "hosted-build component gate failed ($classification)"
+    }
+    if (-not (Test-Path -LiteralPath $reportPath -PathType Leaf)) {
+        throw 'hosted-build component gate did not create its report'
+    }
+    $report = Get-Content -Raw -LiteralPath $reportPath | ConvertFrom-Json -Depth 16
+    if ([string]$report.component_id -cne 'hosted-build' -or
+        [string]$report.decision -cne 'pass' -or [int]$report.check_count -ne 4) {
+        throw 'hosted-build component PASS report is invalid'
+    }
+}
+
 if ($SelfTest) {
     $temporaryRoot = Join-Path ([IO.Path]::GetTempPath()) ("tastegeo-hosted-build-component-{0}-{1}" -f $PID, [guid]::NewGuid().ToString('N'))
     try {
+        $buildDocument = [pscustomobject]@{
+            schema_version = 3; source_commit = 'a' * 40
+            runtime_image_id = 'sha256:' + ('b' * 64); cargo_locked = $true
+            cargo_offline = $true; network_disabled = $true
+        }
+        $manifestDocument = [pscustomobject]@{
+            schema_version = 1; source_commit = 'a' * 40; repository = 'owner/repository'
+            workflow_ref = 'owner/repository/.github/workflows/ci.yml@refs/heads/main'
+            subjects = @(1..28 | ForEach-Object {
+                    [pscustomobject]@{
+                        path = "subject-$_.cdx.json"; bytes = 1; sha256 = ([string]($_ % 10)) * 64
+                    }
+                })
+        }
         Write-OutputSet $temporaryRoot ('a' * 40) ('sha256:' + ('b' * 64)) `
             ('sha256:' + ('c' * 64)) ('sha256:' + ('d' * 64)) `
             ('sha256:' + ('e' * 64)) ('sha256:' + ('f' * 64)) `
-            ('sha256:' + ('1' * 64)) 28
+            ('sha256:' + ('1' * 64)) 28 $buildDocument $manifestDocument
+        Invoke-HostedBuildComponentGate $temporaryRoot
         $input = Get-Content -LiteralPath (Join-Path $temporaryRoot 'hosted-build-input.json') -Raw |
             ConvertFrom-Json -Depth 16
+        Assert-HostedBuildDetailBinding $temporaryRoot $buildDocument $manifestDocument
+        if (-not (Test-Path -LiteralPath (Join-Path $temporaryRoot 'hosted-build-report.json') `
+                -PathType Leaf)) {
+            throw 'hosted-build writer self-test did not materialize a component PASS report'
+        }
+        $verification = (& (Join-Path $PSScriptRoot 'verify-sigstore-component.ps1') -SelfTest `
+                -SelfTestComponentId hosted-build `
+                -SelfTestEvidencePath (Join-Path $temporaryRoot 'hosted-build-report.json') `
+                2>&1 | Out-String)
+        if ($LASTEXITCODE -ne 0 -or
+            $verification -notmatch 'EXTERNAL_COMPONENT_SIGNATURE_INPUT_SELF_TEST=PASS') {
+            throw 'hosted-build component report is incompatible with the signature verifier'
+        }
         $ids = @($input.checks | ForEach-Object id)
         if ($input.component_id -cne 'hosted-build' -or
             @(Compare-Object @($ids | Sort-Object) @($requiredChecks | Sort-Object) `
@@ -173,7 +250,7 @@ if ($SelfTest) {
             Write-OutputSet $temporaryRoot ('a' * 40) ('sha256:' + ('b' * 64)) `
                 ('sha256:' + ('c' * 64)) ('sha256:' + ('d' * 64)) `
                 ('sha256:' + ('e' * 64)) ('sha256:' + ('f' * 64)) `
-                ('sha256:' + ('1' * 64)) 28
+                ('sha256:' + ('1' * 64)) 28 $buildDocument $manifestDocument
         } catch { $duplicateRejected = $true }
         if (-not $duplicateRejected) { throw 'hosted-build component output was overwritten' }
         $strictPath = Join-Path ([IO.Path]::GetDirectoryName($temporaryRoot)) `
@@ -296,6 +373,7 @@ Assert-SnapshotUnchanged $workflow 'workflow policy'
 Write-OutputSet $OutputDirectory $ExpectedSourceCommit ([string]$buildDocument.runtime_image_id) `
     ('sha256:' + $build.Sha256) ('sha256:' + $runtime.Sha256) `
     ('sha256:' + $manifest.Sha256) ('sha256:' + $bundle.Sha256) `
-    ('sha256:' + $workflow.Sha256) $subjects.Count
+    ('sha256:' + $workflow.Sha256) $subjects.Count $buildDocument $manifestDocument
+Assert-HostedBuildDetailBinding $OutputDirectory $buildDocument $manifestDocument
 Write-Output 'HOSTED_BUILD_COMPONENT_CHECK_COUNT=4'
 Write-Output 'HOSTED_BUILD_COMPONENT_EVIDENCE_GATE=PASS'

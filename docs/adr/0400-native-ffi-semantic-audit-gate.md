@@ -4,6 +4,8 @@
 
 Accepted.
 
+Schema 1's generic inventory binding is superseded by ADR 0411 and schema 2.
+
 ## Context
 
 The automated unsafe/FFI inventory detects dependency, build-script, native-source and workspace

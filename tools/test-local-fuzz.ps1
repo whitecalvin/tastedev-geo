@@ -14,6 +14,11 @@ if (-not $nightlyCargo -or -not $nightlyRustc -or
 }
 $fuzzCommand = Get-Command cargo-fuzz -ErrorAction SilentlyContinue
 if ($null -eq $fuzzCommand) { throw 'cargo-fuzz is unavailable' }
+$fuzzLock = Join-Path $rust 'fuzz\Cargo.lock'
+& $nightlyCargo metadata --manifest-path (Join-Path $rust 'fuzz\Cargo.toml') `
+    --locked --no-deps --format-version 1 *> $null
+if ($LASTEXITCODE -ne 0) { throw 'fuzz dependency lock is stale' }
+$fuzzLockDigest = (Get-FileHash -LiteralPath $fuzzLock -Algorithm SHA256).Hash
 
 $runtimeCandidates = @()
 foreach ($root in @('C:\Program Files\LLVM', 'C:\Program Files\Microsoft Visual Studio')) {
@@ -33,9 +38,11 @@ if ([IO.Path]::GetFullPath($temporaryRoot) -notmatch $pattern) { throw 'local fu
 
 $previousPath = $env:PATH
 $previousRustc = $env:RUSTC
+$previousOffline = $env:CARGO_NET_OFFLINE
 try {
     $env:PATH = "$(Split-Path -Parent $nightlyCargo);$($runtimeCandidates[0].DirectoryName);$previousPath"
     $env:RUSTC = $nightlyRustc
+    $env:CARGO_NET_OFFLINE = 'true'
     Push-Location $rust
     try {
         foreach ($target in @('geometry_parsers', 'geotiff_open', 'service_parsers')) {
@@ -56,10 +63,15 @@ try {
 } finally {
     $env:PATH = $previousPath
     $env:RUSTC = $previousRustc
+    $env:CARGO_NET_OFFLINE = $previousOffline
     $resolvedRoot = [IO.Path]::GetFullPath($temporaryRoot)
     if ($resolvedRoot -match $pattern -and [IO.Directory]::Exists($resolvedRoot)) {
         [IO.Directory]::Delete($resolvedRoot, $true)
     }
+}
+
+if ((Get-FileHash -LiteralPath $fuzzLock -Algorithm SHA256).Hash -cne $fuzzLockDigest) {
+    throw 'local fuzz changed the dependency lock'
 }
 
 Write-Output 'LOCAL_FUZZ_TARGET_COUNT=3'

@@ -1,8 +1,12 @@
 #![forbid(unsafe_code)]
 
+pub mod bounded_evidence_file;
 pub mod component_evidence;
+pub mod migration_recovery;
 pub mod native_ffi_audit;
+pub mod oci_runtime;
 pub mod production_distributed;
+pub mod production_rollout;
 
 use std::cmp::Ordering;
 use std::collections::BTreeSet;
@@ -1748,6 +1752,171 @@ impl ComparisonReport {
     }
 }
 
+#[derive(Debug, PartialEq, Eq)]
+struct CapabilitiesSignature {
+    service: &'static str,
+    version: String,
+    operations: BTreeSet<String>,
+    resources: BTreeSet<String>,
+}
+
+/// Compares the executable core structure of two OGC capabilities documents.
+///
+/// The candidate must negotiate the same service version, publish the same catalog resource
+/// identifiers, provide every operation in `TasteGeo`'s required core profile, and never advertise
+/// an operation that the reference does not advertise. A reference may advertise additional
+/// optional or write operations that are deliberately absent from the candidate profile.
+/// Provider text, endpoint authorities, schema locations, and vendor-specific metadata do not
+/// participate in this structural decision.
+///
+/// # Errors
+///
+/// Returns an error when either input is not well-formed XML or is not a recognized WMS, WFS,
+/// WMTS, or WCS capabilities document with an explicit version.
+pub fn compare_capabilities(reference: &str, candidate: &str) -> Result<ComparisonReport> {
+    let reference = Document::parse(reference).context("invalid reference capabilities XML")?;
+    let candidate = Document::parse(candidate).context("invalid candidate capabilities XML")?;
+    let left = capabilities_signature(reference.root_element())
+        .context("invalid reference capabilities document")?;
+    let right = capabilities_signature(candidate.root_element())
+        .context("invalid candidate capabilities document")?;
+
+    let mut differences = Vec::new();
+    if left.service != right.service {
+        differences.push("capabilities service differs".to_owned());
+    }
+    if left.version != right.version {
+        differences.push("negotiated capabilities version differs".to_owned());
+    }
+    if left.service == right.service {
+        for operation in required_capabilities_operations(right.service) {
+            if !right.operations.contains(*operation) {
+                differences.push(format!(
+                    "candidate is missing required operation {operation}"
+                ));
+            }
+        }
+    }
+    for operation in right.operations.difference(&left.operations) {
+        differences.push(format!(
+            "candidate advertises operation absent from reference: {operation}"
+        ));
+    }
+    for resource in left.resources.difference(&right.resources) {
+        differences.push(format!(
+            "candidate is missing reference resource identifier: {resource}"
+        ));
+    }
+    for resource in right.resources.difference(&left.resources) {
+        differences.push(format!(
+            "candidate advertises resource identifier absent from reference: {resource}"
+        ));
+    }
+
+    let mut report = if differences.is_empty() {
+        ComparisonReport::equal("capabilities")
+    } else {
+        ComparisonReport::different("capabilities", differences)
+    };
+    report
+        .metrics
+        .insert("service".to_owned(), Value::from(right.service));
+    report.metrics.insert(
+        "reference_operation_count".to_owned(),
+        Value::from(u64::try_from(left.operations.len()).unwrap_or(u64::MAX)),
+    );
+    report.metrics.insert(
+        "candidate_operation_count".to_owned(),
+        Value::from(u64::try_from(right.operations.len()).unwrap_or(u64::MAX)),
+    );
+    report.metrics.insert(
+        "reference_resource_count".to_owned(),
+        Value::from(u64::try_from(left.resources.len()).unwrap_or(u64::MAX)),
+    );
+    report.metrics.insert(
+        "candidate_resource_count".to_owned(),
+        Value::from(u64::try_from(right.resources.len()).unwrap_or(u64::MAX)),
+    );
+    Ok(report)
+}
+
+fn capabilities_signature(root: Node<'_, '_>) -> Result<CapabilitiesSignature> {
+    let local_name = root.tag_name().name();
+    let namespace = root.tag_name().namespace().unwrap_or("");
+    let service = match (local_name, namespace) {
+        ("WMS_Capabilities" | "WMT_MS_Capabilities", "" | "http://www.opengis.net/wms") => "WMS",
+        ("WFS_Capabilities", "http://www.opengis.net/wfs" | "http://www.opengis.net/wfs/2.0") => {
+            "WFS"
+        }
+        ("Capabilities", "http://www.opengis.net/wmts/1.0") => "WMTS",
+        ("Capabilities", "http://www.opengis.net/wcs/2.0")
+        | ("WCS_Capabilities", "http://www.opengis.net/wcs") => "WCS",
+        _ => bail!("unrecognized capabilities root element"),
+    };
+    let version = root
+        .attribute("version")
+        .filter(|value| !value.trim().is_empty())
+        .context("capabilities version is missing")?
+        .to_owned();
+    let operations = if service == "WMS" || local_name == "WCS_Capabilities" {
+        root.descendants()
+            .filter(Node::is_element)
+            .filter(|node| {
+                node.parent_element()
+                    .is_some_and(|parent| parent.tag_name().name() == "Request")
+            })
+            .map(|node| node.tag_name().name().to_owned())
+            .collect()
+    } else {
+        root.descendants()
+            .filter(Node::is_element)
+            .filter(|node| node.tag_name().name() == "Operation")
+            .filter_map(|node| node.attribute("name"))
+            .map(str::to_owned)
+            .collect()
+    };
+    let (container, identifier) = match (service, local_name) {
+        ("WMS", _) => ("Layer", "Name"),
+        ("WFS", _) => ("FeatureType", "Name"),
+        ("WMTS", _) => ("Layer", "Identifier"),
+        ("WCS", "WCS_Capabilities") => ("CoverageOfferingBrief", "name"),
+        ("WCS", _) => ("CoverageSummary", "CoverageId"),
+        _ => unreachable!("service was recognized above"),
+    };
+    let resources = root
+        .descendants()
+        .filter(Node::is_element)
+        .filter(|node| node.tag_name().name() == container)
+        .filter_map(|node| direct_child_text(node, identifier))
+        .collect();
+    Ok(CapabilitiesSignature {
+        service,
+        version,
+        operations,
+        resources,
+    })
+}
+
+fn direct_child_text(node: Node<'_, '_>, local_name: &str) -> Option<String> {
+    node.children()
+        .filter(Node::is_element)
+        .find(|child| child.tag_name().name() == local_name)
+        .and_then(|child| child.text())
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_owned)
+}
+
+fn required_capabilities_operations(service: &str) -> &'static [&'static str] {
+    match service {
+        "WMS" => &["GetCapabilities", "GetMap", "GetFeatureInfo"],
+        "WFS" => &["GetCapabilities", "DescribeFeatureType", "GetFeature"],
+        "WMTS" => &["GetCapabilities", "GetTile"],
+        "WCS" => &["GetCapabilities", "DescribeCoverage", "GetCoverage"],
+        _ => &[],
+    }
+}
+
 /// Compares XML by expanded names, sorted attributes, and normalized text.
 ///
 /// # Errors
@@ -2550,6 +2719,91 @@ pub fn stable_feature_order(left: &Value, right: &Value) -> Ordering {
 mod tests {
     use super::*;
     use image::{Rgba, RgbaImage};
+
+    #[test]
+    fn capabilities_accept_reference_superset_with_exact_core_resources() {
+        let reference = r#"<wfs:WFS_Capabilities xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:ows="http://www.opengis.net/ows/1.1" version="2.0.0"><ows:OperationsMetadata><ows:Operation name="Transaction"/><ows:Operation name="GetFeature"/><ows:Operation name="GetCapabilities"/><ows:Operation name="DescribeFeatureType"/></ows:OperationsMetadata><wfs:FeatureTypeList><wfs:FeatureType><wfs:Name>core:roads</wfs:Name></wfs:FeatureType><wfs:FeatureType><wfs:Name>core:lakes</wfs:Name></wfs:FeatureType></wfs:FeatureTypeList></wfs:WFS_Capabilities>"#;
+        let candidate = r#"<wfs:WFS_Capabilities xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:ows="http://www.opengis.net/ows/1.1" version="2.0.0"><ows:OperationsMetadata><ows:Operation name="DescribeFeatureType"/><ows:Operation name="GetCapabilities"/><ows:Operation name="GetFeature"/></ows:OperationsMetadata><wfs:FeatureTypeList><wfs:FeatureType><wfs:Name>core:lakes</wfs:Name></wfs:FeatureType><wfs:FeatureType><wfs:Name>core:roads</wfs:Name></wfs:FeatureType></wfs:FeatureTypeList></wfs:WFS_Capabilities>"#;
+
+        let report = compare_capabilities(reference, candidate).unwrap();
+        assert!(report.equal);
+        assert_eq!(report.kind, "capabilities");
+        assert_eq!(report.metrics["service"], "WFS");
+        assert_eq!(report.metrics["reference_operation_count"], 4);
+        assert_eq!(report.metrics["candidate_operation_count"], 3);
+        assert_eq!(report.metrics["candidate_resource_count"], 2);
+    }
+
+    #[test]
+    fn capabilities_reject_missing_core_and_unmatched_advertisements() {
+        let reference = r#"<wfs:WFS_Capabilities xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:ows="http://www.opengis.net/ows/1.1" version="2.0.0"><ows:OperationsMetadata><ows:Operation name="GetCapabilities"/><ows:Operation name="DescribeFeatureType"/><ows:Operation name="GetFeature"/></ows:OperationsMetadata><wfs:FeatureTypeList><wfs:FeatureType><wfs:Name>core:roads</wfs:Name></wfs:FeatureType></wfs:FeatureTypeList></wfs:WFS_Capabilities>"#;
+        let candidate = r#"<wfs:WFS_Capabilities xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:ows="http://www.opengis.net/ows/1.1" version="2.0.0"><ows:OperationsMetadata><ows:Operation name="GetCapabilities"/><ows:Operation name="DescribeFeatureType"/><ows:Operation name="VendorWrite"/></ows:OperationsMetadata><wfs:FeatureTypeList><wfs:FeatureType><wfs:Name>core:buildings</wfs:Name></wfs:FeatureType></wfs:FeatureTypeList></wfs:WFS_Capabilities>"#;
+
+        let report = compare_capabilities(reference, candidate).unwrap();
+        assert!(!report.equal);
+        assert!(
+            report
+                .differences
+                .contains(&"candidate is missing required operation GetFeature".to_owned())
+        );
+        assert!(report.differences.contains(
+            &"candidate advertises operation absent from reference: VendorWrite".to_owned()
+        ));
+        assert!(report.differences.contains(
+            &"candidate is missing reference resource identifier: core:roads".to_owned()
+        ));
+        assert!(
+            report.differences.contains(
+                &"candidate advertises resource identifier absent from reference: core:buildings"
+                    .to_owned()
+            )
+        );
+    }
+
+    #[test]
+    fn capabilities_reject_different_negotiated_version_and_service() {
+        let wms = r#"<WMS_Capabilities xmlns="http://www.opengis.net/wms" version="1.3.0"><Capability><Request><GetCapabilities/><GetMap/><GetFeatureInfo/></Request></Capability></WMS_Capabilities>"#;
+        let old_wms = wms.replace("1.3.0", "1.1.1");
+        let tile_capabilities = r#"<Capabilities xmlns="http://www.opengis.net/wmts/1.0" xmlns:ows="http://www.opengis.net/ows/1.1" version="1.0.0"><ows:OperationsMetadata><ows:Operation name="GetCapabilities"/><ows:Operation name="GetTile"/></ows:OperationsMetadata></Capabilities>"#;
+
+        let version_report = compare_capabilities(wms, &old_wms).unwrap();
+        assert!(!version_report.equal);
+        assert_eq!(
+            version_report.differences,
+            ["negotiated capabilities version differs"]
+        );
+        let service_report = compare_capabilities(wms, tile_capabilities).unwrap();
+        assert!(!service_report.equal);
+        assert!(
+            service_report
+                .differences
+                .contains(&"capabilities service differs".to_owned())
+        );
+    }
+
+    #[test]
+    fn capabilities_support_wcs_100_request_and_coverage_structure() {
+        let reference = r#"<WCS_Capabilities xmlns="http://www.opengis.net/wcs" version="1.0.0"><Capability><Request><GetCapabilities/><DescribeCoverage/><GetCoverage/><VendorRead/></Request></Capability><ContentMetadata><CoverageOfferingBrief><name>core:elevation</name></CoverageOfferingBrief></ContentMetadata></WCS_Capabilities>"#;
+        let candidate = r#"<WCS_Capabilities xmlns="http://www.opengis.net/wcs" version="1.0.0"><Capability><Request><GetCapabilities/><DescribeCoverage/><GetCoverage/></Request></Capability><ContentMetadata><CoverageOfferingBrief><name>core:elevation</name></CoverageOfferingBrief></ContentMetadata></WCS_Capabilities>"#;
+
+        let report = compare_capabilities(reference, candidate).unwrap();
+        assert!(report.equal);
+        assert_eq!(report.metrics["service"], "WCS");
+        assert_eq!(report.metrics["candidate_operation_count"], 3);
+        assert_eq!(report.metrics["candidate_resource_count"], 1);
+    }
+
+    #[test]
+    fn capabilities_support_wmts_100_operation_and_layer_structure() {
+        let reference = r#"<Capabilities xmlns="http://www.opengis.net/wmts/1.0" xmlns:ows="http://www.opengis.net/ows/1.1" version="1.0.0"><ows:OperationsMetadata><ows:Operation name="GetCapabilities"/><ows:Operation name="GetTile"/><ows:Operation name="GetFeatureInfo"/></ows:OperationsMetadata><Contents><Layer><ows:Identifier>core:basemap</ows:Identifier></Layer></Contents></Capabilities>"#;
+        let candidate = r#"<Capabilities xmlns="http://www.opengis.net/wmts/1.0" xmlns:ows="http://www.opengis.net/ows/1.1" version="1.0.0"><ows:OperationsMetadata><ows:Operation name="GetCapabilities"/><ows:Operation name="GetTile"/></ows:OperationsMetadata><Contents><Layer><ows:Identifier>core:basemap</ows:Identifier></Layer></Contents></Capabilities>"#;
+
+        let report = compare_capabilities(reference, candidate).unwrap();
+        assert!(report.equal);
+        assert_eq!(report.metrics["service"], "WMTS");
+        assert_eq!(report.metrics["candidate_operation_count"], 2);
+        assert_eq!(report.metrics["candidate_resource_count"], 1);
+    }
 
     #[test]
     fn xml_ignores_prefix_attribute_order_and_whitespace() {

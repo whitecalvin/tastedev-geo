@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "policy": {
+    "expected_source_revision": "0000000000000000000000000000000000000000",
+    "expected_candidate_image_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "expected_previous_image_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "minimum_shadow_samples": 100,
+    "minimum_canary_samples": 100,
+    "minimum_post_rollback_reads": 10,
+    "maximum_mismatch_basis_points": 0,
+    "maximum_candidate_error_basis_points": 0,
+    "maximum_rollback_milliseconds": 60000
+  },
+  "evidence": {
+    "source_revision": "0000000000000000000000000000000000000000",
+    "candidate_image_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "previous_image_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "deployment_environment_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "traffic_policy_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "state_before_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "state_after_rollback_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "shadow": { "observation": "not_observed", "sample_count": 0, "mismatch_count": 0, "candidate_error_count": 0, "security_regression_count": 0, "observation_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000" },
+    "canary": { "observation": "not_observed", "sample_count": 0, "mismatch_count": 0, "candidate_error_count": 0, "security_regression_count": 0, "observation_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000" },
+    "rollback": { "activation": "not_triggered", "trigger_observation_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000", "restored_image_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111", "recovery_milliseconds": 0, "readiness": "not_observed", "state_integrity": "not_observed", "post_rollback_read_count": 0, "post_rollback_error_count": 0 }
+  }
+}

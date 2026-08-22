@@ -7,6 +7,10 @@ use std::path::{Component, Path, PathBuf};
 
 use anyhow::{Context, Result, anyhow, bail};
 use clap::Parser;
+use compat_tests::bounded_evidence_file::{
+    digest_stable_bounded_regular_file, read_stable_bounded_regular_file, sync_directory,
+    sync_parent_directory,
+};
 use compat_tests::component_evidence::{
     ComponentEvidencePolicy, ComponentEvidenceReport, validate_component_evidence_policy,
     validate_component_evidence_report,
@@ -16,6 +20,7 @@ use compat_tests::{
     REQUIRED_FINAL_COMPONENT_GATES, ReleaseEvidence, ReleaseEvidencePolicy, ReleaseGateDecision,
     evaluate_final_acceptance,
 };
+use same_file::Handle;
 use serde::{Deserialize, Deserializer, Serialize, de::Error as _};
 use sha2::{Digest, Sha256};
 
@@ -121,21 +126,84 @@ fn main() -> Result<()> {
     let prepared = prepare_assembly(&arguments)?;
     let output = prepared.output_root.clone();
     fs::create_dir(&output).context("final bundle output could not be created")?;
-    match materialize_assembly(prepared) {
+    let output_identity =
+        Handle::from_path(&output).context("final bundle output identity could not be captured")?;
+    let assembly_result = materialize_assembly(prepared).and_then(|artifact_count| {
+        sync_directory_tree(&output)?;
+        let final_identity = Handle::from_path(&output)
+            .context("final bundle output identity changed before readiness")?;
+        if final_identity != output_identity {
+            bail!("final bundle output identity changed before readiness");
+        }
+        Ok(artifact_count)
+    });
+    match assembly_result {
         Ok(artifact_count) => {
             println!("IMMUTABLE_BUNDLE_ARTIFACT_COUNT={artifact_count}");
             println!("IMMUTABLE_BUNDLE_ASSEMBLY_GATE=READY_FOR_FINAL_VERIFICATION");
             Ok(())
         }
         Err(error) => {
-            let _ = fs::remove_dir_all(&output);
+            cleanup_output_if_identity_matches(&output, &output_identity);
             Err(error)
         }
     }
 }
 
+fn cleanup_output_if_identity_matches(path: &Path, expected: &Handle) {
+    cleanup_output_if_identity_matches_with_hook(path, expected, || {});
+}
+
+fn cleanup_output_if_identity_matches_with_hook<F>(path: &Path, expected: &Handle, before_check: F)
+where
+    F: FnOnce(),
+{
+    before_check();
+    let Ok(current) = Handle::from_path(path) else {
+        return;
+    };
+    if &current == expected && fs::remove_dir_all(path).is_ok() {
+        let _ = sync_parent_directory(path, "final bundle cleanup");
+    }
+}
+
+fn sync_directory_tree(root: &Path) -> Result<()> {
+    let mut pending = vec![root.to_path_buf()];
+    let mut directories = Vec::new();
+    while let Some(directory) = pending.pop() {
+        let metadata = fs::symlink_metadata(&directory)
+            .context("final bundle directory tree is unavailable")?;
+        if metadata.file_type().is_symlink() || !metadata.file_type().is_dir() {
+            bail!("final bundle directory tree is invalid");
+        }
+        directories.push(directory.clone());
+        if directories.len() > MAXIMUM_ARTIFACTS.saturating_mul(MAXIMUM_PATH_DEPTH) {
+            bail!("final bundle directory tree is too large");
+        }
+        for entry in
+            fs::read_dir(&directory).context("final bundle directory tree is unavailable")?
+        {
+            let entry = entry.context("final bundle directory entry is unavailable")?;
+            let entry_metadata = entry
+                .file_type()
+                .context("final bundle directory entry is unavailable")?;
+            if entry_metadata.is_symlink() {
+                bail!("final bundle directory tree contains a symlink");
+            }
+            if entry_metadata.is_dir() {
+                pending.push(entry.path());
+            }
+        }
+    }
+    directories.sort_by_key(|directory| std::cmp::Reverse(directory.components().count()));
+    for directory in directories {
+        sync_directory(&directory, "final bundle directory")?;
+    }
+    sync_parent_directory(root, "final bundle output")
+}
+
 fn prepare_assembly(arguments: &Arguments) -> Result<PreparedAssembly> {
-    let manifest_bytes = read_direct_regular_file(&arguments.manifest, MAXIMUM_MANIFEST_BYTES)?;
+    let manifest_bytes = read_bounded_input(&arguments.manifest, MAXIMUM_MANIFEST_BYTES)?;
     let manifest: AssemblyManifest = serde_json::from_slice(&manifest_bytes)
         .context("final bundle assembly manifest is invalid")?;
     if manifest.schema_version != ASSEMBLY_SCHEMA_VERSION {
@@ -644,7 +712,7 @@ fn parse_direct_artifact<T: for<'de> Deserialize<'de>>(
     path: &Path,
     maximum_bytes: u64,
 ) -> Result<T> {
-    let body = read_direct_regular_file(path, maximum_bytes)?;
+    let body = read_bounded_input(path, maximum_bytes)?;
     serde_json::from_slice(&body).context("materialized final bundle artifact is invalid")
 }
 
@@ -655,32 +723,13 @@ fn digest_source(root: &Path, relative: &Path, maximum_bytes: u64) -> Result<Str
 
 fn read_confined_source(root: &Path, relative: &Path, maximum_bytes: u64) -> Result<Vec<u8>> {
     let path = validate_source_path(root, relative)?;
-    read_direct_regular_file(&path, maximum_bytes)
+    let body = read_bounded_input(&path, maximum_bytes)?;
+    validate_source_path(root, relative)?;
+    Ok(body)
 }
 
-fn read_direct_regular_file(path: &Path, maximum_bytes: u64) -> Result<Vec<u8>> {
-    let metadata = fs::symlink_metadata(path).context("bounded input is unavailable")?;
-    if metadata.file_type().is_symlink()
-        || !metadata.is_file()
-        || metadata.len() == 0
-        || metadata.len() > maximum_bytes
-    {
-        bail!("bounded input is invalid");
-    }
-    let mut file = File::open(path).context("bounded input is unavailable")?;
-    let capacity = usize::try_from(metadata.len()).context("bounded input is too large")?;
-    let mut body = Vec::with_capacity(capacity);
-    Read::by_ref(&mut file)
-        .take(maximum_bytes.saturating_add(1))
-        .read_to_end(&mut body)
-        .context("bounded input is unreadable")?;
-    if u64::try_from(body.len())? != metadata.len()
-        || file.metadata()?.len() != metadata.len()
-        || body.is_empty()
-    {
-        bail!("bounded input changed during reading");
-    }
-    Ok(body)
+fn read_bounded_input(path: &Path, maximum_bytes: u64) -> Result<Vec<u8>> {
+    read_stable_bounded_regular_file(path, maximum_bytes, "final bundle bounded input")
 }
 
 fn copy_stable_source(
@@ -700,7 +749,8 @@ fn copy_stable_source(
         .create_new(true)
         .open(destination)
         .context("final bundle artifact could not be created")?;
-    let first_digest = stream_digest_and_copy(&mut source, Some(&mut destination_file))?;
+    let first_digest =
+        stream_digest_and_copy(&mut source, Some(&mut destination_file), maximum_bytes)?;
     destination_file.sync_all()?;
     if destination_file.metadata()?.len() != metadata.len()
         || source.metadata()?.len() != metadata.len()
@@ -708,20 +758,44 @@ fn copy_stable_source(
         bail!("final bundle source changed during copy");
     }
     source.seek(SeekFrom::Start(0))?;
-    let second_digest = stream_digest_and_copy(&mut source, None)?;
-    if first_digest != second_digest {
+    let second_digest = stream_digest_and_copy(&mut source, None, maximum_bytes)?;
+    let final_source_path = validate_source_path(root, relative)?;
+    if first_digest != second_digest || fs::metadata(final_source_path)?.len() != metadata.len() {
         bail!("final bundle source changed during copy");
+    }
+    drop(destination_file);
+    let destination_digest = digest_stable_bounded_regular_file(
+        destination,
+        maximum_bytes,
+        "materialized final bundle artifact",
+    )?;
+    if destination_digest != first_digest {
+        bail!("materialized final bundle artifact differs from its source");
     }
     Ok(first_digest)
 }
 
-fn stream_digest_and_copy(source: &mut File, mut destination: Option<&mut File>) -> Result<String> {
+fn stream_digest_and_copy(
+    source: &mut File,
+    mut destination: Option<&mut File>,
+    maximum_bytes: u64,
+) -> Result<String> {
+    if maximum_bytes == 0 {
+        bail!("final bundle source size limit is invalid");
+    }
     let mut digest = Sha256::new();
     let mut buffer = vec![0_u8; 64 * 1024];
+    let mut read_bytes = 0_u64;
     loop {
         let count = source.read(&mut buffer)?;
         if count == 0 {
             break;
+        }
+        read_bytes = read_bytes
+            .checked_add(count as u64)
+            .ok_or_else(|| anyhow!("final bundle source is too large"))?;
+        if read_bytes > maximum_bytes {
+            bail!("final bundle source is too large");
         }
         digest.update(&buffer[..count]);
         if let Some(output) = &mut destination {
@@ -866,6 +940,15 @@ fn write_canonical_json_new<T: Serialize>(path: &Path, value: &T) -> Result<()> 
         .context("final bundle input could not be created")?;
     file.write_all(&body)?;
     file.sync_all()?;
+    drop(file);
+    let persisted = read_stable_bounded_regular_file(
+        path,
+        u64::try_from(MAXIMUM_FINAL_INPUT_BYTES)?,
+        "materialized final bundle input",
+    )?;
+    if persisted != body {
+        bail!("materialized final bundle input differs after persistence");
+    }
     Ok(())
 }
 
@@ -886,6 +969,24 @@ mod tests {
         release_policy: String,
         release_evidence: String,
         component_policy: String,
+    }
+
+    #[test]
+    fn final_bundle_stream_copy_never_writes_beyond_its_ceiling() {
+        let root = std::env::temp_dir().join(format!(
+            "tastegeo-bundle-copy-ceiling-{}",
+            std::process::id()
+        ));
+        let source_path = root.join("source.bin");
+        let destination_path = root.join("destination.bin");
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir(&root).unwrap();
+        fs::write(&source_path, [0_u8; 9]).unwrap();
+        let mut source = File::open(&source_path).unwrap();
+        let mut destination = File::create(&destination_path).unwrap();
+        assert!(stream_digest_and_copy(&mut source, Some(&mut destination), 8).is_err());
+        assert!(destination.metadata().unwrap().len() <= 8);
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
@@ -972,6 +1073,34 @@ mod tests {
         let canonical_source = canonical_regular_directory(&source).unwrap();
         assert!(validate_new_output(&canonical_source, &output).is_err());
         assert!(validate_new_output(&canonical_source, &source.join("nested")).is_err());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn identity_safe_cleanup_preserves_a_replacement_directory() {
+        let root =
+            std::env::temp_dir().join(format!("tastegeo-bundle-cleanup-{}", std::process::id()));
+        let output = root.join("output");
+        let displaced = root.join("displaced");
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&output).unwrap();
+        fs::write(output.join("created.json"), b"created").unwrap();
+        let created_identity = Handle::from_path(&output).unwrap();
+        let replacement_path = output.clone();
+        let displaced_path = displaced.clone();
+        cleanup_output_if_identity_matches_with_hook(&output, &created_identity, move || {
+            fs::rename(&replacement_path, &displaced_path).unwrap();
+            fs::create_dir(&replacement_path).unwrap();
+            fs::write(replacement_path.join("sentinel.txt"), b"replacement").unwrap();
+        });
+        assert_eq!(
+            fs::read(output.join("sentinel.txt")).unwrap(),
+            b"replacement"
+        );
+        assert_eq!(
+            fs::read(displaced.join("created.json")).unwrap(),
+            b"created"
+        );
         fs::remove_dir_all(root).unwrap();
     }
 

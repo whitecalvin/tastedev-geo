@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "profile": "core-required",
+  "approved": [],
+  "pending": [],
+  "resolved": [
+    { "id": "DIFF-009", "evidence_case": "DIFF-009" },
+    { "id": "DIFF-016", "evidence_case": "DIFF-016" }
+  ]
+}

@@ -1,12 +1,15 @@
 #![forbid(unsafe_code)]
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::fs::{self, File, OpenOptions};
-use std::io::{Read, Write};
+use std::fs;
 use std::path::{Component, Path, PathBuf};
 
 use anyhow::{Result, anyhow, bail};
 use clap::Parser;
+use compat_tests::bounded_evidence_file::{
+    digest_stable_bounded_regular_file, read_stable_bounded_regular_file,
+    write_new_synced_verified_file,
+};
 use compat_tests::component_evidence::{
     ComponentEvidencePolicy, ComponentEvidenceReport, validate_component_evidence_policy,
     validate_component_evidence_report,
@@ -96,15 +99,20 @@ where
 
 fn main() -> Result<()> {
     let arguments = Arguments::parse();
-    let input_bytes = read_bounded_regular_file(&arguments.input, MAXIMUM_FINAL_INPUT_BYTES)?;
+    let input_bytes = read_stable_bounded_regular_file(
+        &arguments.input,
+        MAXIMUM_FINAL_INPUT_BYTES,
+        "final acceptance input",
+    )?;
     let input: FinalAcceptanceInput = serde_json::from_slice(&input_bytes)?;
     if input.schema_version != FINAL_ACCEPTANCE_SCHEMA_VERSION {
         bail!("unsupported final acceptance input schema");
     }
     let report = evaluate_final_acceptance(&input.bundle)?;
+    let expected_digests = expected_artifact_digests(&input.bundle)?;
     let verification_results = verify_artifacts(
         &arguments.artifact_root,
-        &expected_artifact_digests(&input.bundle)?,
+        &expected_digests,
         &input.artifacts,
     )?;
     verify_acceptance_binding(&input.bundle.binding, &verification_results)?;
@@ -122,6 +130,22 @@ fn main() -> Result<()> {
         &input.bundle.release_evidence_digest,
         &verification_results,
     )?;
+    let final_input_bytes = read_stable_bounded_regular_file(
+        &arguments.input,
+        MAXIMUM_FINAL_INPUT_BYTES,
+        "final acceptance input",
+    )?;
+    if final_input_bytes != input_bytes {
+        bail!("final acceptance input changed during evaluation");
+    }
+    let final_verification_results = verify_artifacts(
+        &arguments.artifact_root,
+        &expected_digests,
+        &input.artifacts,
+    )?;
+    if final_verification_results != verification_results {
+        bail!("final acceptance artifacts changed during evaluation");
+    }
     let decision = report.decision;
     let gate_report = FinalAcceptanceGateReport {
         schema_version: FINAL_ACCEPTANCE_SCHEMA_VERSION,
@@ -189,50 +213,7 @@ fn validate_output_path(root: &Path, input: &Path, output: &Path) -> Result<()> 
 }
 
 fn write_new_output(path: &Path, body: &[u8]) -> Result<()> {
-    let mut file = OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(path)
-        .map_err(|_| anyhow!("final acceptance output could not be created"))?;
-    file.write_all(body)
-        .map_err(|_| anyhow!("final acceptance output could not be written"))?;
-    file.sync_all()
-        .map_err(|_| anyhow!("final acceptance output could not be persisted"))?;
-    Ok(())
-}
-
-fn read_bounded_regular_file(path: &Path, maximum_bytes: u64) -> Result<Vec<u8>> {
-    let path_metadata =
-        fs::symlink_metadata(path).map_err(|_| anyhow!("final acceptance input is unavailable"))?;
-    if path_metadata.file_type().is_symlink()
-        || !path_metadata.is_file()
-        || path_metadata.len() == 0
-        || path_metadata.len() > maximum_bytes
-    {
-        bail!("final acceptance input is invalid");
-    }
-    let file = File::open(path).map_err(|_| anyhow!("final acceptance input is unavailable"))?;
-    let metadata = file
-        .metadata()
-        .map_err(|_| anyhow!("final acceptance input is unavailable"))?;
-    if !metadata.is_file() || metadata.len() != path_metadata.len() {
-        bail!("final acceptance input changed before reading");
-    }
-    let capacity = usize::try_from(metadata.len())
-        .map_err(|_| anyhow!("final acceptance input is too large"))?;
-    let mut body = Vec::with_capacity(capacity);
-    let read_ceiling = maximum_bytes
-        .checked_add(1)
-        .ok_or_else(|| anyhow!("final acceptance input limit is invalid"))?;
-    file.take(read_ceiling)
-        .read_to_end(&mut body)
-        .map_err(|_| anyhow!("final acceptance input is unreadable"))?;
-    let body_len =
-        u64::try_from(body.len()).map_err(|_| anyhow!("final acceptance input is too large"))?;
-    if body_len != metadata.len() || body_len > maximum_bytes {
-        bail!("final acceptance input changed during reading");
-    }
-    Ok(body)
+    write_new_synced_verified_file(path, body, "final acceptance output")
 }
 
 fn expected_artifact_digests(bundle: &FinalAcceptanceBundle) -> Result<BTreeMap<String, String>> {
@@ -396,7 +377,7 @@ fn verify_artifacts(
         } else {
             None
         };
-        let (actual_digest, captured) = digest_file(&path, capture_limit)?;
+        let (actual_digest, captured) = digest_artifact(&path, capture_limit)?;
         if actual_digest != *expected_digest {
             bail!("final acceptance artifact digest differs from the bundle");
         }
@@ -516,7 +497,7 @@ fn inventory_artifact_digests(root: &Path) -> Result<ArtifactInventory> {
                 directories.insert(identity);
                 pending.push((entry.path(), child_components));
             } else if metadata.is_file() {
-                let (digest, captured) = digest_file(&entry.path(), None)?;
+                let (digest, captured) = digest_artifact(&entry.path(), None)?;
                 debug_assert!(captured.is_none());
                 files.insert(identity, digest);
             } else {
@@ -719,51 +700,24 @@ fn valid_path_segment(segment: &std::ffi::OsStr) -> bool {
     )
 }
 
-fn digest_file(path: &Path, capture_limit: Option<u64>) -> Result<(String, Option<Vec<u8>>)> {
-    let mut file =
-        File::open(path).map_err(|_| anyhow!("final acceptance artifact is unavailable"))?;
-    let metadata = file
-        .metadata()
-        .map_err(|_| anyhow!("final acceptance artifact is unavailable"))?;
-    if !metadata.is_file() || metadata.len() == 0 || metadata.len() > MAXIMUM_ARTIFACT_BYTES {
-        bail!("final acceptance artifact is invalid");
-    }
-    if capture_limit.is_some_and(|limit| metadata.len() > limit) {
-        bail!("final acceptance structured artifact is too large");
-    }
-    let mut digest = Sha256::new();
-    let mut captured = if capture_limit.is_some() {
-        Some(Vec::with_capacity(
-            usize::try_from(metadata.len())
-                .map_err(|_| anyhow!("final acceptance structured artifact is too large"))?,
+fn digest_artifact(path: &Path, capture_limit: Option<u64>) -> Result<(String, Option<Vec<u8>>)> {
+    if let Some(limit) = capture_limit {
+        let captured =
+            read_stable_bounded_regular_file(path, limit, "final acceptance structured artifact")?;
+        Ok((
+            format!("sha256:{:x}", Sha256::digest(&captured)),
+            Some(captured),
         ))
     } else {
-        None
-    };
-    let mut buffer = vec![0_u8; 64 * 1024].into_boxed_slice();
-    let mut bytes_read = 0_u64;
-    loop {
-        let count = file
-            .read(&mut buffer)
-            .map_err(|_| anyhow!("final acceptance artifact is unreadable"))?;
-        if count == 0 {
-            break;
-        }
-        bytes_read = bytes_read
-            .checked_add(count as u64)
-            .ok_or_else(|| anyhow!("final acceptance artifact is too large"))?;
-        if bytes_read > MAXIMUM_ARTIFACT_BYTES {
-            bail!("final acceptance artifact is too large");
-        }
-        digest.update(&buffer[..count]);
-        if let Some(bytes) = &mut captured {
-            bytes.extend_from_slice(&buffer[..count]);
-        }
+        Ok((
+            digest_stable_bounded_regular_file(
+                path,
+                MAXIMUM_ARTIFACT_BYTES,
+                "final acceptance artifact",
+            )?,
+            None,
+        ))
     }
-    if bytes_read != metadata.len() {
-        bail!("final acceptance artifact changed during verification");
-    }
-    Ok((format!("sha256:{:x}", digest.finalize()), captured))
 }
 
 #[cfg(test)]
@@ -803,10 +757,22 @@ mod tests {
         fs::create_dir(&root).unwrap();
         fs::write(root.join("evidence.json"), b"abc").unwrap();
         assert_eq!(
-            read_bounded_regular_file(&root.join("evidence.json"), 3).unwrap(),
+            read_stable_bounded_regular_file(
+                &root.join("evidence.json"),
+                3,
+                "final acceptance test input",
+            )
+            .unwrap(),
             b"abc"
         );
-        assert!(read_bounded_regular_file(&root.join("evidence.json"), 2).is_err());
+        assert!(
+            read_stable_bounded_regular_file(
+                &root.join("evidence.json"),
+                2,
+                "final acceptance test input",
+            )
+            .is_err()
+        );
         assert_eq!(
             portable_relative_identity(Path::new("Evidence.JSON")).unwrap(),
             portable_relative_identity(Path::new("evidence.json")).unwrap()

@@ -8234,13 +8234,24 @@ fn cache_affected_layers(
     previous: &catalog::Catalog,
     next: &catalog::Catalog,
 ) -> std::collections::BTreeSet<String> {
-    previous
+    let mut affected: std::collections::BTreeSet<_> = previous
         .layers
         .keys()
         .chain(next.layers.keys())
         .filter(|name| layer_cache_contract(previous, name) != layer_cache_contract(next, name))
         .cloned()
-        .collect()
+        .collect();
+    affected.extend(
+        previous
+            .layer_groups
+            .keys()
+            .chain(next.layer_groups.keys())
+            .filter(|name| {
+                layer_group_cache_contract(previous, name) != layer_group_cache_contract(next, name)
+            })
+            .cloned(),
+    );
+    affected
 }
 
 type LayerCacheContract<'a> = (
@@ -8264,27 +8275,57 @@ fn layer_cache_contract<'a>(
     Some((layer, resource, store, style))
 }
 
+type LayerGroupCacheContract<'a> = (&'a catalog::LayerGroup, Vec<LayerCacheContract<'a>>);
+
+fn layer_group_cache_contract<'a>(
+    catalog: &'a catalog::Catalog,
+    name: &str,
+) -> Option<LayerGroupCacheContract<'a>> {
+    let group = catalog.layer_groups.get(name)?;
+    let members = group
+        .layers
+        .iter()
+        .map(|layer| layer_cache_contract(catalog, layer))
+        .collect::<Option<Vec<_>>>()?;
+    Some((group, members))
+}
+
+fn update_layer_cache_revision(
+    revision: &mut Sha256,
+    catalog: &catalog::Catalog,
+    name: &str,
+) -> Result<(), BootstrapError> {
+    let contract = layer_cache_contract(catalog, name).ok_or(BootstrapError::CatalogRevision)?;
+    revision.update(serde_json::to_vec(&contract).map_err(|_| BootstrapError::CatalogRevision)?);
+    if let Some(store) = contract.2
+        && let Some(source) = raster_file_revision(store)?
+    {
+        revision.update(source);
+    }
+    Ok(())
+}
+
 fn tile_cache_revisions(
     catalog: &catalog::Catalog,
 ) -> Result<std::collections::BTreeMap<String, String>, BootstrapError> {
-    catalog
-        .layers
-        .keys()
-        .map(|name| {
-            let contract =
-                layer_cache_contract(catalog, name).ok_or(BootstrapError::CatalogRevision)?;
-            let bytes =
-                serde_json::to_vec(&contract).map_err(|_| BootstrapError::CatalogRevision)?;
-            let mut revision = Sha256::new();
-            revision.update(bytes);
-            if let Some(store) = contract.2
-                && let Some(source) = raster_file_revision(store)?
-            {
-                revision.update(source);
-            }
-            Ok((name.clone(), format!("{:x}", revision.finalize())))
-        })
-        .collect()
+    let mut revisions = std::collections::BTreeMap::new();
+    for name in catalog.layers.keys() {
+        let mut revision = Sha256::new();
+        update_layer_cache_revision(&mut revision, catalog, name)?;
+        revisions.insert(name.clone(), format!("{:x}", revision.finalize()));
+    }
+    for (name, group) in &catalog.layer_groups {
+        if catalog.layers.contains_key(name) {
+            continue;
+        }
+        let mut revision = Sha256::new();
+        revision.update(serde_json::to_vec(group).map_err(|_| BootstrapError::CatalogRevision)?);
+        for member in &group.layers {
+            update_layer_cache_revision(&mut revision, catalog, member)?;
+        }
+        revisions.insert(name.clone(), format!("{:x}", revision.finalize()));
+    }
+    Ok(revisions)
 }
 
 fn raster_file_revision(store: &catalog::Store) -> Result<Option<[u8; 32]>, BootstrapError> {
@@ -8655,6 +8696,90 @@ fn wmts_style_order(
     styles
 }
 
+fn wmts_geographic_bounds(
+    catalog: &catalog::Catalog,
+    layer: &catalog::Layer,
+) -> Option<wmts::TileBounds> {
+    let bounds = catalog
+        .resource_metadata
+        .get(&layer.resource)?
+        .geographic_bounds
+        .as_ref()?;
+    Some(wmts::TileBounds {
+        min_x: bounds.min_x.parse().ok()?,
+        min_y: bounds.min_y.parse().ok()?,
+        max_x: bounds.max_x.parse().ok()?,
+        max_y: bounds.max_y.parse().ok()?,
+    })
+}
+
+fn union_wmts_bounds(bounds: impl Iterator<Item = wmts::TileBounds>) -> Option<wmts::TileBounds> {
+    bounds.reduce(|left, right| wmts::TileBounds {
+        min_x: left.min_x.min(right.min_x),
+        min_y: left.min_y.min(right.min_y),
+        max_x: left.max_x.max(right.max_x),
+        max_y: left.max_y.max(right.max_y),
+    })
+}
+
+fn complete_group_bounds(
+    group: &catalog::LayerGroup,
+    mut bounds: impl FnMut(&catalog::Layer) -> Option<wmts::TileBounds>,
+    catalog: &catalog::Catalog,
+) -> Option<wmts::TileBounds> {
+    let member_bounds = group
+        .layers
+        .iter()
+        .map(|name| catalog.layers.get(name).and_then(&mut bounds))
+        .collect::<Option<Vec<_>>>()?;
+    union_wmts_bounds(member_bounds.into_iter())
+}
+
+fn wmts_group_summary(
+    public_name: &str,
+    group: &catalog::LayerGroup,
+    catalog: &catalog::Catalog,
+    assembly: &StoreAssembly,
+    feature_info_features: &std::collections::BTreeSet<String>,
+    feature_info_coverages: &std::collections::BTreeSet<String>,
+    coverage_bounds: &std::collections::BTreeMap<String, wmts::TileBounds>,
+) -> Option<wmts::LayerSummary> {
+    if group.layers.is_empty() || catalog.layers.contains_key(public_name) {
+        return None;
+    }
+    let queryable = group.layers.iter().any(|name| {
+        catalog.layers.get(name).is_some_and(|layer| {
+            wmts_layer_queryable(
+                catalog,
+                assembly,
+                layer,
+                feature_info_features,
+                feature_info_coverages,
+            )
+        })
+    });
+    let geographic_bounds = complete_group_bounds(
+        group,
+        |layer| wmts_geographic_bounds(catalog, layer),
+        catalog,
+    );
+    let web_mercator_bounds = complete_group_bounds(
+        group,
+        |layer| coverage_bounds.get(&layer.resource).copied(),
+        catalog,
+    );
+    Some(wmts::LayerSummary {
+        identifier: public_name.to_owned(),
+        title: group.title.clone().unwrap_or_else(|| group.name.clone()),
+        abstract_text: group.abstract_text.clone(),
+        default_style: "default".to_owned(),
+        styles: vec!["default".to_owned()],
+        queryable,
+        geographic_bounds,
+        web_mercator_bounds,
+    })
+}
+
 #[allow(clippy::too_many_lines)]
 async fn build_raster_service_handlers(
     catalog: &catalog::Catalog,
@@ -8729,21 +8854,11 @@ async fn build_raster_service_handlers(
             feature_info_features.insert(resource.name.clone());
         }
     }
-    let layers: Vec<_> = catalog
+    let mut layers: Vec<_> = catalog
         .layers
         .iter()
         .map(|(public_name, layer)| {
             let metadata = catalog.resource_metadata.get(&layer.resource);
-            let geographic_bounds = metadata
-                .and_then(|metadata| metadata.geographic_bounds.as_ref())
-                .and_then(|bounds| {
-                    Some(wmts::TileBounds {
-                        min_x: bounds.min_x.parse().ok()?,
-                        min_y: bounds.min_y.parse().ok()?,
-                        max_x: bounds.max_x.parse().ok()?,
-                        max_y: bounds.max_y.parse().ok()?,
-                    })
-                });
             wmts::LayerSummary {
                 identifier: public_name.clone(),
                 title: metadata
@@ -8761,11 +8876,27 @@ async fn build_raster_service_handlers(
                     &feature_info_features,
                     &feature_info_coverages,
                 ),
-                geographic_bounds,
+                geographic_bounds: wmts_geographic_bounds(catalog, layer),
                 web_mercator_bounds: coverage_bounds.get(&layer.resource).copied(),
             }
         })
         .collect();
+    layers.extend(
+        catalog
+            .layer_groups
+            .iter()
+            .filter_map(|(public_name, group)| {
+                wmts_group_summary(
+                    public_name,
+                    group,
+                    catalog,
+                    assembly,
+                    &feature_info_features,
+                    &feature_info_coverages,
+                    &coverage_bounds,
+                )
+            }),
+    );
     let published_schemas: std::collections::BTreeMap<_, _> = schemas
         .into_iter()
         .map(|schema| (schema.name.replace(':', "__"), schema))
@@ -23164,6 +23295,17 @@ mod tests {
                     queryable: true,
                 },
             );
+            catalog.layer_groups.insert(
+                "transport".into(),
+                catalog::LayerGroup {
+                    name: "transport".into(),
+                    title: Some("Transport".into()),
+                    abstract_text: None,
+                    mode: catalog::LayerGroupMode::Named,
+                    layers: vec!["demo:roads".into()],
+                    styles: vec![None],
+                },
+            );
             catalog
         }
 
@@ -23173,8 +23315,43 @@ mod tests {
         assert!(cache_affected_layers(&previous, &same).is_empty());
         assert_eq!(
             cache_affected_layers(&previous, &changed),
-            ["demo:roads".to_owned()].into_iter().collect()
+            ["demo:roads".to_owned(), "transport".to_owned()]
+                .into_iter()
+                .collect()
         );
+        assert!(
+            tile_cache_revisions(&previous)
+                .unwrap()
+                .contains_key("transport")
+        );
+        let summary = wmts_group_summary(
+            "transport",
+            &previous.layer_groups["transport"],
+            &previous,
+            &StoreAssembly::default(),
+            &BTreeSet::new(),
+            &BTreeSet::new(),
+            &BTreeMap::new(),
+        )
+        .unwrap();
+        assert_eq!(summary.identifier, "transport");
+        assert_eq!(summary.title, "Transport");
+        assert_eq!(summary.styles, ["default"]);
+        let xml = wmts::Capabilities {
+            service: wmts::ServiceMetadata {
+                title: "Tiles".into(),
+                abstract_text: "Grouped tiles".into(),
+                keywords: Vec::new(),
+                online_resource: "https://example.invalid/wmts".into(),
+                provider: None,
+            },
+            layers: vec![summary],
+            get_tile: true,
+            get_feature_info: false,
+        }
+        .to_xml()
+        .unwrap();
+        assert!(xml.contains("<ows:Identifier>transport</ows:Identifier>"));
         assert_eq!(
             tile_cache_revisions(&previous).unwrap(),
             tile_cache_revisions(&same).unwrap()

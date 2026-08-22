@@ -103,6 +103,11 @@ match the raw/aggregate cardinality, and rejects candidate process starts above 
 schema 1 is rejected rather than defaulted. Debug smoke samples and abbreviated runs are never
 release evidence.
 
+When `--output <new-report.json>` is supplied, only PASS creates the file. HOLD and FAIL leave it
+absent, and an existing destination is never overwritten. The input must be a stable, non-empty,
+non-symlink regular file of at most 128 MiB; this matches the final gate's raw structured-evidence
+ceiling. `SUPPLY-014` and `SUPPLY-015` fix these persistence and intake boundaries.
+
 The policy lists every required fault scenario by bounded non-secret ID. Fault evidence IDs are
 unique and bounded; duplicates and malformed IDs are invalid. Healthy but missing required IDs HOLD,
 while any observed recovery/readiness/integrity/timeout regression FAILS before completeness.
@@ -296,6 +301,23 @@ cargo run --locked -p compat-tests --bin production-distributed-gate -- \
   --output <new-hold-probe-path.json>
 ```
 
+After the actual typed input passes, create the fixed component from the exact clean release source:
+
+```powershell
+tools/write-distributed-runtime-component-evidence.ps1 `
+  -ExpectedSourceCommit <40-lowercase-hex> `
+  -CandidateImageDigest <sha256:64-lowercase-hex> `
+  -ProductionDistributedInputPath <production-distributed-input.json> `
+  -OutputDirectory <new-component-directory>
+```
+
+The producer reruns the typed gate, rechecks immutable input/report/source bytes, and emits exactly
+the five checks fixed by component policy. Those artifacts materialize the node/failure-domain
+inventory, per-node safe-read/identity/edge counters, identity revocation, shared-state controls,
+node-failure and partition recovery, and complete automatic rollback observation. The producer
+compares every materialized detail back to the accepted typed input before publication. Its self-test is synthetic. Sign and independently verify
+the actual PASS component before feeding it to security evidence or the immutable final bundle.
+
 Before signing any final component, collect every required check artifact beneath a new dedicated
 artifact root and run the fixed component policy gate:
 
@@ -381,6 +403,9 @@ cargo run -p compat-tests --bin acceptance-binding-gate -- --input <binding.json
 The input uses schema 1 and embeds the schema 3 provenance plus hosted, measurement, and distributed
 manifest bindings. The report contains only validation state and node count. A successful report
 does not replace signature, infrastructure-independence, or component release-gate verification.
+The input must be a stable non-empty non-symlink regular file of at most 1 MiB. A successful report
+uses create-new and file-sync semantics and cannot overwrite an earlier result; `SUPPLY-016` and
+`SUPPLY-017` fix these boundaries.
 
 Assemble final core-profile evidence only after all component verifiers have produced signed-result
 digests. The required set is fixed in the evaluator: license review, OGC conformance, differential
@@ -480,3 +505,280 @@ ordinary development feedback. Batch release changes, verify the local quality g
 the full hosted gate once. `tools/test-ci-cost-policy.ps1 -SelfTest` fails if event conditions drift
 back toward automatic expensive execution. This scheduling policy changes cost and cardinality only;
 it does not waive any release artifact or independent-verification requirement.
+
+The hosted-build component producer materializes the complete accepted network build evidence in its
+clean-build artifact and the complete 28-subject SBOM manifest in its provenance artifact, then
+compares both nested documents exactly to the strict snapshots accepted by archive, subject-byte, and
+Cosign verification. Aggregate digests still bind the runtime archive, bundle, workflow, and source;
+the producer self-test additionally runs the actual generic component gate and independent
+signature-input verifier over its four generated artifacts. It remains synthetic and does not replace
+an authorized exact-main run.
+
+## External OGC CITE evidence
+
+Copy `docs/ogc-cite-evidence.template.json` to a new operator-owned evidence directory. Run the
+declared WMS, WFS, WMTS, and WCS core profiles against one immutable candidate image and retain the
+raw TEAM Engine XML responses. Accepted formats are TestNG XML (`testng-results`), CTL XML
+(`execution`), and EARL RDF/XML with one `cite:TestRun`. Do not place credentials, authorization
+headers, or connection strings in the manifest.
+
+Replace every placeholder, record each raw report's relative path, byte length, and SHA-256, then run:
+
+```powershell
+tools/test-ogc-cite-evidence.ps1 `
+  -ManifestPath <manifest.json> `
+  -EvidenceRoot <evidence-directory> `
+  -ExpectedSourceCommit <40-lowercase-hex> `
+  -ExpectedImageDigest <sha256:64-lowercase-hex>
+```
+
+For the combined internal/external release gate, pass the same four arguments to
+`tools/test-ogc-conformance-matrix.ps1 -RequireReleaseEvidence`. Missing, partial, cross-build,
+tampered, skipped, warning, not-tested, or failed evidence is rejected. The checked-in template is
+HOLD-safe and is not release evidence.
+
+After that exact release-mode matrix passes, create the fixed five-check component input and PASS-only
+report in a new output directory:
+
+```powershell
+tools/write-ogc-conformance-component-evidence.ps1 `
+  -ExpectedSourceCommit <40-lowercase-hex> `
+  -CandidateImageDigest <sha256:64-lowercase-hex> `
+  -ExternalEvidenceManifest <manifest.json> `
+  -ExternalEvidenceRoot <evidence-directory> `
+  -OutputDirectory <new-component-directory>
+```
+
+The writer refuses a source mismatch or existing output and revalidates all internal and external
+evidence. Each service artifact materializes the complete mapped internal matrix records and complete
+external manifest report record, together with matrix schema/profile/release marker and immutable
+matrix/manifest digests. The writer compares those nested records exactly to the accepted snapshots
+before publication. Its self-test sends the generated five-check report through the independent
+component verifier's exact identity/check-set policy and proves a missing check is rejected. This is only an
+offline interface regression: it does not create a signature, cryptographically verify a bundle, or
+turn synthetic CITE data into release evidence. The actual report is not final evidence until it is
+signed with `tools/create-and-verify-component-signature.ps1` in an authorized exact-main manual
+workflow and then independently verified with `tools/verify-sigstore-component.ps1` under the common
+acceptance binding. A future signing workflow run requires separate operator approval; do not reuse
+or repeat an earlier exact-main run for a newly generated OGC report.
+
+## Differential compatibility component evidence
+
+The human known-differences document and `docs/known-differences-policy.json` are a paired contract.
+Before a release qualification, run `tools/test-known-differences-policy.ps1
+-RequireReleaseEvidence`. Pending entries, malformed or duplicate identities, expired approvals, or
+resolved entries without their live matrix case fail closed.
+
+PowerShell child scripts are judged by terminating-error success and their exact PASS marker, not by
+an inherited `$LASTEXITCODE` value. Run the root matrix with `-SelfTest` to exercise the cold-process
+case before a qualification. This check executes validate-only policy and assembler tests; it does
+not make live requests or create release evidence.
+
+For a new clean immutable release revision, and only when no endurance or competing live
+qualification is active, run the complete differential component writer once:
+
+```powershell
+tools/write-differential-compatibility-component-evidence.ps1 `
+  -ExpectedSourceCommit <40-lowercase-hex> `
+  -CandidateImageDigest <sha256:64-lowercase-hex> `
+  -ReferenceEnvironmentDigest <sha256:64-lowercase-hex> `
+  -PostgisFixtureDigest <sha256:64-lowercase-hex> `
+  -RunnerEnvironmentDigest <sha256:64-lowercase-hex> `
+  -CandidateBinaryPath <prebuilt-candidate-binary> `
+  -ExpectedCandidateBinaryDigest <sha256:64-lowercase-hex> `
+  -OutputDirectory <new-component-directory>
+```
+
+The environment and fixture digests are opaque identities generated by the operator's approved
+environment inventory; never put URLs, hosts, credentials, tokens, or connection strings in these
+artifacts. The writer refuses a dirty or mismatched source and a missing, changed, linked, oversized,
+or digest-mismatched prebuilt candidate binary. It forces every nested capture to execute those same
+verified bytes instead of rebuilding a debug binary, executes all 17 matrix cases and 72 requests,
+separately requires at least one reference-backed PostGIS feature type with exact
+status/media/result counts, and materializes exactly five fixed checks. The core artifact includes
+the complete sorted matrix case contracts and per-case observed request cardinality; the cancellation
+artifact repeats the exact DIFF-016 contract and observation; the policy artifact includes complete
+approved, pending, and resolved records. The writer compares those nested details back to the
+immutable accepted matrix, policy, and execution before publication. It persists neither raw runner
+output nor environment values. Its self-test is synthetic and does not run live requests.
+
+Sign the resulting PASS report and independently verify it under the same common acceptance binding.
+Do not treat an earlier console PASS, a validate-only matrix run, or the self-test report as release
+evidence.
+
+## Security component evidence
+
+`DIST-001` and `FFI-001` are resolved only from the PASS-only reports emitted by
+`production-distributed-gate` and `native-ffi-audit-gate`. Validate both reports against the same
+release identity with:
+
+```powershell
+tools/test-security-external-evidence.ps1 `
+  -ExpectedSourceCommit <40-lowercase-hex> `
+  -ExpectedCandidateImageDigest <sha256:64-lowercase-hex> `
+  -ProductionDistributedReportPath <distributed-pass-report.json> `
+  -NativeFfiAuditReportPath <native-ffi-pass-report.json>
+```
+
+The verifier requires strict, bounded, non-linked reports, exact PASS decisions and identities,
+exact current `Cargo.lock`, unsafe/FFI inventory and native-source inventory byte digests,
+distributed cardinalities, four complete native/FFI scopes, an independently verified auditor
+signature, and internally consistent aggregate counters. The two reports are an all-or-none input;
+an automated inventory, a hosted two-node precursor, or a locally invented PASS document is not a
+substitute for production observation and independent audit work.
+
+After signed hosted fuzz evidence for the same source and both external reports exist, create the
+security component from a clean immutable revision:
+
+```powershell
+tools/write-security-component-evidence.ps1 `
+  -ExpectedSourceCommit <40-lowercase-hex> `
+  -CandidateImageDigest <sha256:64-lowercase-hex> `
+  -RunnerEnvironmentDigest <sha256:64-lowercase-hex> `
+  -HostedFuzzEvidenceDirectory <fuzz-evidence-directory> `
+  -HostedFuzzAttestationDirectory <fuzz-attestation-directory> `
+  -ProductionDistributedReportPath <distributed-pass-report.json> `
+  -NativeFfiAuditReportPath <native-ffi-pass-report.json> `
+  -OutputDirectory <new-component-directory>
+```
+
+The writer reruns all 80 automated and three external cases, requires zero pending cases, snapshots
+and rechecks every input, and materializes exactly the five security checks fixed by component
+policy. The fixed artifacts include the complete sorted attack matrix and supply-chain subset, both
+hosted fuzz file inventories, and the complete strict-validated production distributed and native/FFI
+reports. The writer compares those nested details back to the accepted immutable snapshots before
+publication. Opaque runner identities must not contain endpoints, credentials, tokens, or connection
+strings. Its self-test exercises only synthetic interfaces. Sign and independently verify the actual
+PASS report under the common acceptance binding; neither the self-test nor a console matrix PASS is
+release evidence. This command does not dispatch GitHub Actions or start revision 4 endurance.
+
+## HOLD-safe production input handoff
+
+After an exact clean source revision and immutable candidate image digest exist, prepare the five
+external observation forms in one new directory outside the Rust source tree:
+
+```powershell
+tools/prepare-production-release-inputs.ps1 `
+  -ExpectedSourceCommit <40-lowercase-hex> `
+  -CandidateImageDigest <sha256:64-lowercase-hex> `
+  -OutputDirectory <new-external-handoff-directory>
+```
+
+The preparer binds the same source and image identities into the OGC CITE, production distributed,
+OCI runtime, production rollout, and migration/recovery templates. It rejects a dirty or mismatched
+source, output inside the source tree, and overwrite of an existing handoff. Before publication it
+runs the four typed gates and requires each template to remain HOLD without creating a report; it
+also requires all four OGC report placeholders to remain empty. The sixth file is a deterministic
+manifest of the five input digests with `release_evidence=false` and every input state fixed to
+`hold`. This handoff is an operator checklist, not PASS evidence, a signature result, an Action
+dispatch, or an endurance-test trigger.
+
+The preparer also invokes the independent integrity verifier before atomically publishing the
+directory. To recheck a transferred handoff without exposing its bound identities, run:
+
+```powershell
+tools/test-production-release-handoff-integrity.ps1 `
+  -HandoffDirectory <preserved-handoff-directory>
+```
+
+It requires strict duplicate-free UTF-8 JSON, the exact six-file inventory, every recorded byte
+digest and common release identity, HOLD/no-report typed-gate outcomes, empty OGC placeholders, and
+unchanged bytes across verification. Preserve this directory unchanged. Copy the five input files
+to a separate observation workspace before recording actual measurements; editing the preserved
+handoff correctly invalidates its manifest and is rejected. Completed observation inputs and raw OGC
+reports must still pass their typed gates and component writers and are not promoted by this HOLD
+verifier. The supply-chain self-test separately rejects an input-byte mutation, duplicate manifest
+key, unexpected seventh file, and source-identity drift even when the attacker recomputes both the
+input and manifest digests.
+
+## Migration, backup, restore, and rollback evidence
+
+Copy `docs/migration-recovery-input.template.json` outside the repository and replace its HOLD-safe
+placeholders only with measurements from the intended release environment. Bind opaque SHA-256
+identities rather than paths, endpoints, credentials, tokens, or connection strings. Run:
+
+```text
+cargo run -p compat-tests --bin migration-recovery-gate -- --input <input.json> --output <new-pass-report.json>
+```
+
+All four operations must cover the same positive item count with zero errors and preserved
+integrity. Migration requires a read-only source and isolated target; restore and rollback must meet
+RTO and observed data loss must meet RPO. Exit 0/2/3 means PASS/FAIL/HOLD. Only PASS creates a new
+report. Local rehearsal summaries retain `release_evidence=false` and are not production evidence.
+
+After the typed gate would PASS, run the component producer from the exact clean source revision:
+
+```powershell
+tools/write-migration-recovery-component-evidence.ps1 `
+  -ExpectedSourceCommit <40-lowercase-hex> `
+  -CandidateImageDigest <sha256:64-lowercase-hex> `
+  -MigrationRecoveryInputPath <production-input.json> `
+  -OutputDirectory <new-component-directory>
+```
+
+The producer reruns the typed gate, rechecks immutable input/report bytes and source cleanliness, and
+emits exactly the five policy checks. Each artifact materializes the complete operation observation
+including its digest, errors, integrity and duration, along with source read-only/isolated-target,
+minimum cardinality and RTO/RPO policy values. The producer compares those details back to the typed
+input before publication. Sign and independently verify the resulting PASS component;
+the producer self-test is synthetic and cannot close the production gate.
+
+## OCI runtime component evidence
+
+Use `docs/oci-runtime-input.template.json` to record production-equivalent data/cache/state mount
+observations for the exact hosted runtime archive. Controls use `preserved`, `violated`, or
+`not_observed`; missing observation is never equivalent to success. Produce the fixed six-check
+component from a clean revision with:
+
+```powershell
+tools/write-oci-runtime-component-evidence.ps1 `
+  -ExpectedSourceCommit <40-lowercase-hex> `
+  -CandidateImageDigest <sha256:64-lowercase-hex> `
+  -RuntimeArchivePath <hosted-runtime.tar> `
+  -HostedBuildEvidenceDirectory <hosted-build-evidence> `
+  -ProductionRuntimeInputPath <production-oci-input.json> `
+  -OutputDirectory <new-component-directory>
+```
+
+The producer revalidates the archive and complete hosted evidence tree, reruns the production gate,
+and emits `immutable-image`, `non-root`, `read-only-root`, `network-isolation`,
+`production-mounts`, and `health-termination`. Each fixed artifact materializes its accepted typed
+observation: immutable/non-root/read-only/network/capability/no-new-privileges controls, complete
+data/cache/state integrity and restart controls, health and termination result, and applicable
+cardinality or duration policy. The producer compares the complete detail projection back to the
+same typed input before publication. The local rehearsal's `release_evidence=false` summary and the
+synthetic self-test cannot close this gate.
+
+## Production rollout component evidence
+
+Copy `docs/production-rollout-input.template.json` outside the repository and replace its HOLD-safe
+placeholders with controlled production shadow, canary, and automatic rollback observations. Use
+opaque SHA-256 identities for the deployment environment, traffic policy, trigger observation, and
+state inventory; do not record endpoints, credentials, tokens, or connection strings. First run:
+
+```text
+cargo run -p compat-tests --bin production-rollout-gate -- --input <input.json> --output <new-pass-report.json>
+```
+
+Exit 0/2/3 means PASS/FAIL/HOLD. Only PASS creates a report. Both shadow and canary must meet their
+sample and error policies. Rollback must be automatic, restore the bound previous immutable image
+within the limit, preserve readiness and state, reproduce the exact state digest, and pass the
+required post-rollback reads without errors.
+
+From the exact clean release source, materialize the fixed four-check component with:
+
+```powershell
+tools/write-rollout-component-evidence.ps1 `
+  -ExpectedSourceCommit <40-lowercase-hex> `
+  -CandidateImageDigest <sha256:64-lowercase-hex> `
+  -ProductionRolloutInputPath <production-rollout-input.json> `
+  -OutputDirectory <new-component-directory>
+```
+
+The producer reruns the typed gate, rejects mutable or mismatched input/source, and emits exactly
+`shadow`, `canary`, `automatic-rollback`, and `state-integrity`. The fixed artifacts materialize all
+stage counters and observation digests, the complete rollback trigger/restored-image/recovery/
+readiness/state/post-read record, both state digests, and applicable policy thresholds. The producer
+compares those signed details back to the typed input before publication. Its synthetic self-test cannot close
+the production gate. Sign and independently verify the actual PASS component under the common
+acceptance binding before using it in the immutable final bundle.

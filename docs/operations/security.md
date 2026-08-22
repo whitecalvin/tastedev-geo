@@ -66,8 +66,8 @@ release build must still run offline with Docker `--network none`. Hosted wrappe
 explicitly routed common tools and generated `OUT_DIR` content, while independent semantic review
 and kernel-complete process/input tracing remain pending.
 
-The external semantic review is normalized with `native-ffi-audit-gate`. The input binds the exact
-source, candidate image, `Cargo.lock`, and unsafe/FFI inventory to SHA-256 identities for the auditor,
+The external semantic review is normalized with `native-ffi-audit-gate`. Schema 2 binds the exact
+source, candidate image, `Cargo.lock`, unsafe/FFI inventory, and native-source inventory to SHA-256 identities for the auditor,
 builder, signed audit statement, signature verifier, approved trust root, and four fixed observation
 scopes: native dependency source, build scripts/tools, binary linkage, and decoder/database FFI. A
 not-yet-verified signature is HOLD and a failed verification is FAIL. Run it only with an approved
@@ -81,6 +81,23 @@ Exit 0 is PASS, 2 is a security regression, and 3 is incomplete evidence. The ou
 only for PASS and is never overwritten. A locally synthesized input is not external evidence; the
 auditor statement and signature must be retained and independently verified before using the report
 as the `security-assurance/native-ffi-audit` component check.
+
+Prepare the HOLD-safe external-auditor input only from an exact clean release source:
+
+```powershell
+tools/prepare-native-ffi-audit-input.ps1 `
+  -ExpectedSourceCommit <40-lowercase-hex> `
+  -CandidateImageDigest <sha256:64-lowercase-hex> `
+  -ExpectedAuditorIdentityDigest <sha256:64-lowercase-hex> `
+  -ExpectedAuditorTrustRootDigest <sha256:64-lowercase-hex> `
+  -BuilderIdentityDigest <sha256:64-lowercase-hex> `
+  -OutputPath <new-audit-input.json>
+```
+
+The tool hashes the three current source inputs, never fills audit observations or signatures, and
+requires the generated document to exit 3/HOLD without a report. After the independent auditor
+completes and verifies all fields, the release intake recomputes those same three digests; a
+self-consistent report over different inventory bytes is rejected.
 
 On Windows, run the inventory tool with `-VerifyReleaseBinary`. It first rebuilds the current server
 with locked offline Cargo resolution, discards raw build output, and then compares the resulting PE
@@ -96,7 +113,10 @@ arguments before execution, then hashes normalized invocation records and the bo
 generated-output/binary-digest/ELF-`DT_NEEDED` JSON summary is retained; tool and shared-library names must be unique and
 within the reviewed system-library allowlist. `tools/test-hosted-network-build-evidence.ps1` validates
 that artifact fail-closed. `tools/test-hosted-build-trace-policy.ps1` pins prepare/build/summarize to
-the same isolated container and its self-test rejects removal. This wrapper scope is not a complete
+the same isolated container and its self-test rejects removal. The policy parser accepts only LF or
+CRLF line endings around the required literal shell continuation and verifies both encodings in its
+self-test, so Windows checkout conversion cannot skip or falsely fail the same fixed policy. This
+wrapper scope is not a complete
 kernel process trace and does not establish native-tool semantic safety. The verifier self-test and workflow definition are automated preflight;
 the network-isolation claim requires a successful retained artifact for the exact release commit.
 The same job retains the rehearsed runtime image archive. Before upload,
@@ -129,6 +149,16 @@ After downloading the scheduled artifact, run
 the three declared summaries, positive coverage and executed-unit counts, the bounded campaign policy,
 zero exits, and no crash artifact. `-SelfTest` proves valid acceptance and duplicate-key tamper
 rejection without requiring hosted credentials.
+
+The aggregate security matrix additionally accepts the production distributed PASS report and the
+independent native/FFI PASS report as a paired external input. The strict intake command is
+`tools/test-security-external-evidence.ps1`; it rechecks exact source/image binding, report shape,
+the actual `Cargo.lock` plus both checked-in inventory byte digests, cardinality, audit independence,
+signature state, scope coverage, and counters without logging any
+opaque identity values. `tools/write-security-component-evidence.ps1` consumes those reports plus
+the signed hosted fuzz directories only after the full release-mode matrix has zero pending cases.
+It emits the fixed five-check security component but neither signs it nor changes hosted or
+endurance execution state.
 
 ## Outbound HTTP and SSRF boundary
 

@@ -529,6 +529,8 @@ jobs:
         run: |
           rustup toolchain install nightly-2026-08-01 --profile minimal
           cargo +nightly-2026-08-01 install --locked cargo-fuzz --version 0.13.2
+      - name: Verify fuzz dependency lock
+        run: cargo +nightly-2026-08-01 metadata --manifest-path fuzz/Cargo.toml --locked --no-deps --format-version 1 >/dev/null
       - name: Fuzz geometry parsers
         continue-on-error: true
         run: |
@@ -571,6 +573,7 @@ jobs:
       - name: Enforce fuzz campaign result
         if: always()
         run: |
+          git diff --exit-code -- fuzz/Cargo.lock
           test "$(find target/fuzz-evidence -maxdepth 1 -type f -name '*.txt' | wc -l)" -eq 3
           test "$(grep -l '^exit_code=0$' target/fuzz-evidence/*.txt | wc -l)" -eq 3
           awk -F= '/^coverage_edges=/{ if ($2 <= 0) exit 1; seen++ } END { if (seen != 3) exit 1 }' target/fuzz-evidence/*.txt

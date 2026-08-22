@@ -3,6 +3,10 @@ param(
     [string]$HostedFuzzAttestationDirectory,
     [ValidatePattern('^[0-9a-f]{40}$')]
     [string]$ExpectedSourceCommit,
+    [ValidatePattern('^sha256:[0-9a-f]{64}$')]
+    [string]$ExpectedCandidateImageDigest,
+    [string]$ProductionDistributedReportPath,
+    [string]$NativeFfiAuditReportPath,
     [switch]$RequireReleaseEvidence
 )
 
@@ -45,6 +49,14 @@ foreach ($category in $requiredCategories) {
         throw "missing security matrix category: $category"
     }
 }
+
+$externalVerifierSelfTest = (& (Join-Path $PSScriptRoot 'test-security-external-evidence.ps1') `
+        -SelfTest 2>&1 | Out-String)
+if ($LASTEXITCODE -ne 0 -or
+    $externalVerifierSelfTest -notmatch 'SECURITY_EXTERNAL_EVIDENCE_SELF_TEST=PASS') {
+    throw 'security external evidence verifier self-test failed'
+}
+Write-Output 'SECURITY_EXTERNAL_EVIDENCE_SELF_TEST=PASS'
 
 Push-Location $rust
 try {
@@ -139,6 +151,13 @@ try {
             if ($output -notmatch 'COMPONENT_SIGNATURE_RESULT_SELF_TEST=PASS') {
                 throw "security component signature-result binding failed: $($case.id)"
             }
+        } elseif ($case.runner -eq 'production-release-input-preparer-policy') {
+            $output = (& (Join-Path $PSScriptRoot 'test-production-release-input-preparer.ps1') `
+                    2>&1 | Out-String)
+            if ($LASTEXITCODE -ne 0 -or
+                $output -notmatch 'PRODUCTION_RELEASE_INPUT_PREPARER_POLICY_GATE=PASS') {
+                throw "security production release input handoff policy failed: $($case.id)"
+            }
         } else {
             throw "unsupported security matrix runner: $($case.id)"
         }
@@ -168,6 +187,30 @@ if (-not [string]::IsNullOrWhiteSpace($HostedFuzzEvidenceDirectory) -or
     }
     $resolvedExternal['FUZZ-002'] = $true
     Write-Output 'SECURITY_CASE FUZZ-002 PASS'
+}
+
+$externalReportInputs = @(
+    $ExpectedCandidateImageDigest, $ProductionDistributedReportPath, $NativeFfiAuditReportPath
+)
+if (@($externalReportInputs | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }).Count -gt 0) {
+    if ([string]::IsNullOrWhiteSpace($ExpectedSourceCommit) -or
+        @($externalReportInputs | Where-Object { [string]::IsNullOrWhiteSpace($_) }).Count -gt 0) {
+        throw 'distributed and native FFI release evidence inputs must be provided together'
+    }
+    $externalOutput = (& (Join-Path $PSScriptRoot 'test-security-external-evidence.ps1') `
+            -ExpectedSourceCommit $ExpectedSourceCommit `
+            -ExpectedCandidateImageDigest $ExpectedCandidateImageDigest `
+            -ProductionDistributedReportPath $ProductionDistributedReportPath `
+            -NativeFfiAuditReportPath $NativeFfiAuditReportPath 2>&1 | Out-String)
+    if ($LASTEXITCODE -ne 0 -or
+        $externalOutput -notmatch 'SECURITY_EXTERNAL_DISTRIBUTED_GATE=PASS' -or
+        $externalOutput -notmatch 'SECURITY_EXTERNAL_NATIVE_FFI_GATE=PASS') {
+        throw 'distributed or native FFI release evidence failed'
+    }
+    $resolvedExternal['DIST-001'] = $true
+    $resolvedExternal['FFI-001'] = $true
+    Write-Output 'SECURITY_CASE DIST-001 PASS'
+    Write-Output 'SECURITY_CASE FFI-001 PASS'
 }
 
 $pending = @($cases | Where-Object {
