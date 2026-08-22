@@ -71,6 +71,20 @@ function Assert-BoundIdentity($Value, [string]$SourceCommit, [string]$ImageDiges
     }
 }
 
+function Assert-NewOutputTarget([string]$Path, [string]$RustRoot) {
+    $fullPath = [IO.Path]::GetFullPath($Path)
+    $parent = Split-Path -Parent $fullPath
+    if (-not (Test-Path -LiteralPath $parent -PathType Container) -or
+        $fullPath.StartsWith($RustRoot + [IO.Path]::DirectorySeparatorChar,
+            [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'production handoff output must be a new directory outside the Rust source tree'
+    }
+    if (Test-Path -LiteralPath $fullPath) {
+        throw 'production handoff output already exists'
+    }
+    return $fullPath
+}
+
 function Invoke-HoldGate([string]$Binary, [string]$InputPath, [string]$Directory) {
     $reportPath = Join-Path $Directory "$Binary-unexpected-report.json"
     $output = (& cargo run --quiet --manifest-path (Join-Path $rust 'Cargo.toml') `
@@ -231,6 +245,14 @@ if ($SelfTest) {
             $overwriteRejected = $true
         }
         if (-not $overwriteRejected) { throw 'production handoff accepted overwrite' }
+
+        $publicOverwriteRejected = $false
+        try { Assert-NewOutputTarget $root $rust | Out-Null } catch {
+            $publicOverwriteRejected = $true
+        }
+        if (-not $publicOverwriteRejected) {
+            throw 'production handoff public output accepted overwrite'
+        }
     } finally {
         if (Test-Path -LiteralPath $root) { [IO.Directory]::Delete($root, $true) }
         if (Test-Path -LiteralPath $secondRoot) { [IO.Directory]::Delete($secondRoot, $true) }
@@ -240,6 +262,7 @@ if ($SelfTest) {
     Write-Output 'PRODUCTION_RELEASE_HANDOFF_DUPLICATE_KEY_SELF_TEST=PASS'
     Write-Output 'PRODUCTION_RELEASE_HANDOFF_INVENTORY_SELF_TEST=PASS'
     Write-Output 'PRODUCTION_RELEASE_HANDOFF_IDENTITY_SELF_TEST=PASS'
+    Write-Output 'PRODUCTION_RELEASE_HANDOFF_PUBLIC_OVERWRITE_SELF_TEST=PASS'
     Write-Output 'PRODUCTION_RELEASE_INPUT_PREPARER_SELF_TEST=PASS'
     exit 0
 }
@@ -255,12 +278,8 @@ if ($LASTEXITCODE -ne 0 -or $head -cne $ExpectedSourceCommit -or
     -not [string]::IsNullOrWhiteSpace($status)) {
     throw 'production handoff requires the exact clean Rust source revision'
 }
-$output = [IO.Path]::GetFullPath($OutputDirectory)
+$output = Assert-NewOutputTarget $OutputDirectory $rust
 $parent = Split-Path -Parent $output
-if (-not (Test-Path -LiteralPath $parent -PathType Container) -or
-    $output.StartsWith($rust + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
-    throw 'production handoff output must be a new directory outside the Rust source tree'
-}
 $staging = Join-Path $parent ((Split-Path -Leaf $output) + ".staging-$PID")
 try {
     Write-HandoffSet $staging $ExpectedSourceCommit $CandidateImageDigest

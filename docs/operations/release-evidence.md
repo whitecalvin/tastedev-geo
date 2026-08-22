@@ -673,6 +673,10 @@ manifest of the five input digests with `release_evidence=false` and every input
 `hold`. This handoff is an operator checklist, not PASS evidence, a signature result, an Action
 dispatch, or an endurance-test trigger.
 
+The final output path is checked before staging starts and must not name any existing file,
+directory, or linked entry. Always select a different new path for another handoff; never retry by
+pointing the command at a preserved handoff directory.
+
 The preparer also invokes the independent integrity verifier before atomically publishing the
 directory. To recheck a transferred handoff without exposing its bound identities, run:
 
