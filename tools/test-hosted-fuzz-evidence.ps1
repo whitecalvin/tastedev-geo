@@ -20,7 +20,9 @@ function Test-HostedFuzzWorkflowPolicy {
     }
     $workflow = Get-Content -LiteralPath $workflowPath -Raw
     if ($workflow -notmatch '(?m)^          rustup toolchain install nightly-2026-08-01 --profile minimal\r?$' -or
-        $workflow -notmatch '(?m)^          cargo \+nightly-2026-08-01 install --locked cargo-fuzz --version 0\.13\.2\r?$') {
+        $workflow -notmatch '(?m)^          cargo \+nightly-2026-08-01 install --locked cargo-fuzz --version 0\.13\.2\r?$' -or
+        $workflow -notmatch '(?m)^        run: cargo \+nightly-2026-08-01 metadata --manifest-path fuzz/Cargo\.toml --locked --no-deps --format-version 1 >/dev/null\r?$' -or
+        $workflow -notmatch '(?m)^          git diff --exit-code -- fuzz/Cargo\.lock\r?$') {
         throw 'hosted fuzz toolchain policy drift detected'
     }
 }
