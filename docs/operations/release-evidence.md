@@ -569,6 +569,11 @@ Before a release qualification, run `tools/test-known-differences-policy.ps1
 -RequireReleaseEvidence`. Pending entries, malformed or duplicate identities, expired approvals, or
 resolved entries without their live matrix case fail closed.
 
+PowerShell child scripts are judged by terminating-error success and their exact PASS marker, not by
+an inherited `$LASTEXITCODE` value. Run the root matrix with `-SelfTest` to exercise the cold-process
+case before a qualification. This check executes validate-only policy and assembler tests; it does
+not make live requests or create release evidence.
+
 For a new clean immutable release revision, and only when no endurance or competing live
 qualification is active, run the complete differential component writer once:
 

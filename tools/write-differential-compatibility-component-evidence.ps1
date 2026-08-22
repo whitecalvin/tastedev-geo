@@ -318,14 +318,28 @@ try {
         'TASTEGEO_DIFF_CANDIDATE_BINARY', $candidateBinary.Path, 'Process')
     [Environment]::SetEnvironmentVariable(
         'TASTEGEO_DIFF_CANDIDATE_BINARY_SHA256', $candidateBinary.Digest, 'Process')
-    $knownOutput = (& (Join-Path $PSScriptRoot 'test-known-differences-policy.ps1') `
-            -RequireReleaseEvidence 2>&1 | Out-String)
-    if ($LASTEXITCODE -ne 0 -or $knownOutput -notmatch 'KNOWN_DIFFERENCES_POLICY_GATE=PASS') {
+    $knownInvocationSucceeded = $true
+    try {
+        $knownOutput = (& (Join-Path $PSScriptRoot 'test-known-differences-policy.ps1') `
+                -RequireReleaseEvidence 2>&1 | Out-String)
+    } catch {
+        $knownInvocationSucceeded = $false
+        $knownOutput = $_ | Out-String
+    }
+    if (-not $knownInvocationSucceeded -or
+        $knownOutput -notmatch 'KNOWN_DIFFERENCES_POLICY_GATE=PASS') {
         throw 'known-differences policy did not pass release validation'
     }
-    $differentialOutput = (& (Join-Path $project 'tools\test-differential-matrix.ps1') `
-            -RequireReleaseEvidence 2>&1 | Out-String)
-    if ($LASTEXITCODE -ne 0 -or $differentialOutput -notmatch '(?m)^DIFFERENTIAL_MATRIX_GATE=PASS\r?$') {
+    $differentialInvocationSucceeded = $true
+    try {
+        $differentialOutput = (& (Join-Path $project 'tools\test-differential-matrix.ps1') `
+                -RequireReleaseEvidence 2>&1 | Out-String)
+    } catch {
+        $differentialInvocationSucceeded = $false
+        $differentialOutput = $_ | Out-String
+    }
+    if (-not $differentialInvocationSucceeded -or
+        $differentialOutput -notmatch '(?m)^DIFFERENTIAL_MATRIX_GATE=PASS\r?$') {
         throw 'complete live differential matrix did not pass'
     }
     $matrixDocument = Get-Content -LiteralPath $matrix.Path -Raw | ConvertFrom-Json -Depth 16
