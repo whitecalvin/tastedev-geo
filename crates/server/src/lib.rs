@@ -26295,6 +26295,11 @@ mod tests {
             bbox_post_response.contains("<cgf:id>t0000</cgf:id>"),
             "expected spatial fixture identity was not returned"
         );
+        assert!(
+            bbox_post_response.find("<cgf:id>t0000</cgf:id>").unwrap()
+                < bbox_post_response.find("<gml:pointProperty>").unwrap(),
+            "declared application-schema order was not preserved"
+        );
 
         let (authenticator, policy) = anonymous_read_security();
         let state = AppState::new(RequestLimits {
@@ -26318,10 +26323,12 @@ mod tests {
         let response = axum::body::to_bytes(response.into_body(), 64 * 1024 * 1024)
             .await
             .unwrap();
+        let response = String::from_utf8(response.to_vec()).unwrap();
+        assert!(response.contains("<cgf:id>t0000</cgf:id>"));
         assert!(
-            String::from_utf8(response.to_vec())
-                .unwrap()
-                .contains("<cgf:id>t0000</cgf:id>")
+            response.find("<cgf:id>t0000</cgf:id>").unwrap()
+                < response.find("<gml:pointProperty>").unwrap(),
+            "declared application-schema order was not preserved through the HTTP router"
         );
     }
 

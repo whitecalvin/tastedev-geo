@@ -8314,24 +8314,8 @@ fn encode_gml_feature(
     }
     escape_xml(&mut xml, &feature.id);
     xml.push_str("\">");
-    let geometry_name = schema.geometry_attribute.as_deref();
     let uses_gml_intrinsics = schema_uses_gml_intrinsics(schema);
-    let ordered_attributes = if uses_gml_intrinsics {
-        schema.attributes.iter().collect::<Vec<_>>()
-    } else {
-        schema
-            .attributes
-            .iter()
-            .filter(|attribute| Some(attribute.name.as_str()) == geometry_name)
-            .chain(
-                schema
-                    .attributes
-                    .iter()
-                    .filter(|attribute| Some(attribute.name.as_str()) != geometry_name),
-            )
-            .collect::<Vec<_>>()
-    };
-    for attribute in ordered_attributes {
+    for attribute in ordered_gml_attributes(schema, plan.version) {
         if attribute.nullable
             && matches!(
                 feature.values.get(&attribute.name),
@@ -8340,8 +8324,7 @@ fn encode_gml_feature(
         {
             continue;
         }
-        let attribute_prefix = if (schema_uses_gml_intrinsics(schema)
-            && gml_intrinsic_property(&attribute.name))
+        let attribute_prefix = if (uses_gml_intrinsics && gml_intrinsic_property(&attribute.name))
             || (plan.version == V100 && gml_100_global_property_reference(attribute).is_some())
         {
             "gml"
@@ -9402,10 +9385,7 @@ pub fn describe_feature_type(
         xml.push_str(
             "\"><xsd:complexContent><xsd:extension base=\"gml:AbstractFeatureType\"><xsd:sequence>",
         );
-        let mut attributes = feature_type.schema.attributes.iter().collect::<Vec<_>>();
-        attributes.sort_by_key(|attribute| {
-            usize::from(feature_type.schema.geometry_attribute.as_deref() != Some(&attribute.name))
-        });
+        let attributes = ordered_gml_attributes(&feature_type.schema, version);
         let uses_gml_intrinsics = schema_uses_gml_intrinsics(&feature_type.schema);
         for attribute in attributes {
             if uses_gml_intrinsics && gml_intrinsic_property(&attribute.name) {
@@ -9532,6 +9512,33 @@ fn gml_100_global_property_reference(
         "multiPolygonProperty" => Some("multiPolygonProperty"),
         _ => None,
     }
+}
+
+fn ordered_gml_attributes(
+    schema: &FeatureType,
+    version: Version,
+) -> Vec<&datastore_api::AttributeDescriptor> {
+    let preserves_declared_order = schema_uses_gml_intrinsics(schema)
+        || (version == V100
+            && schema
+                .attributes
+                .iter()
+                .any(|attribute| gml_100_global_property_reference(attribute).is_some()));
+    if preserves_declared_order {
+        return schema.attributes.iter().collect();
+    }
+    let geometry_name = schema.geometry_attribute.as_deref();
+    schema
+        .attributes
+        .iter()
+        .filter(|attribute| Some(attribute.name.as_str()) == geometry_name)
+        .chain(
+            schema
+                .attributes
+                .iter()
+                .filter(|attribute| Some(attribute.name.as_str()) != geometry_name),
+        )
+        .collect()
 }
 
 fn gml_intrinsic_property(name: &str) -> bool {
@@ -13724,6 +13731,12 @@ mod tests {
         published.schema.name = "Other".into();
         published.schema.attributes = vec![
             AttributeDescriptor {
+                name: "id".into(),
+                data_type: DataType::String,
+                nullable: false,
+                write_mode: datastore_api::AttributeWriteMode::Required,
+            },
+            AttributeDescriptor {
                 name: "pointProperty".into(),
                 data_type: DataType::Geometry,
                 nullable: true,
@@ -13755,6 +13768,11 @@ mod tests {
         assert!(describe.contains("name=\"integers\" type=\"xsd:integer\" minOccurs=\"0\"/>"));
         assert!(!describe.contains("name=\"pointProperty\""));
         assert!(!describe.contains("nillable=\"true\""));
+        assert!(
+            describe.find("name=\"id\"").unwrap()
+                < describe.find("ref=\"gml:pointProperty\"").unwrap(),
+            "declared application-schema order was not preserved: {describe}"
+        );
 
         let mut plan = plan_get_feature(
             &context(b"SERVICE=WFS&REQUEST=GetFeature&VERSION=1.0.0&TYPENAME=cdf:Other"),
@@ -13766,6 +13784,7 @@ mod tests {
         let feature = Feature {
             id: "Other.1".into(),
             values: BTreeMap::from([
+                ("id".into(), Value::String("t0000".into())),
                 (
                     "pointProperty".into(),
                     Value::Geometry(Geometry::Point(Some(Coordinate::xy(1.0, 2.0)))),
@@ -13778,6 +13797,11 @@ mod tests {
         assert!(document.contains("<gml:pointProperty>"));
         assert!(!document.contains("<cdf:pointProperty>"));
         assert!(document.contains("<cdf:integers>7</cdf:integers>"));
+        assert!(
+            document.find("<cdf:id>t0000</cdf:id>").unwrap()
+                < document.find("<gml:pointProperty>").unwrap(),
+            "declared application-schema order was not preserved: {document}"
+        );
         assert!(document.contains(
             "xsi:schemaLocation=\"http://www.opengis.net/cite/data https://example.invalid/wfs?tenant=safe&amp;service=WFS&amp;version=1.0.0&amp;request=DescribeFeatureType&amp;typeName=cdf%3AOther http://www.opengis.net/wfs"
         ));
