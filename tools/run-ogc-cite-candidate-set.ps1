@@ -200,6 +200,9 @@ function Assert-ExecutionManifest {
 
 function Invoke-ConsoleSuite {
     param([string]$SuiteId, [string]$SuiteOutput)
+    $runtimeRoot = [IO.Path]::GetFullPath((Join-Path $rust '.runtime'))
+    $consoleOutput = Join-Path $runtimeRoot `
+        ('ogc-cite-candidate-suite-' + [guid]::NewGuid().ToString('N'))
     $hostExecutable = (Get-Process -Id $PID).Path
     $start = [Diagnostics.ProcessStartInfo]::new()
     $start.FileName = $hostExecutable
@@ -214,7 +217,7 @@ function Invoke-ConsoleSuite {
             '-Target', 'candidate',
             '-CandidateBinary', $CandidateBinary,
             '-SourcePreparationDirectory', $SourcePreparationDirectory,
-            '-OutputDirectory', $SuiteOutput,
+            '-OutputDirectory', $consoleOutput,
             '-StartupTimeoutSeconds', [string]$StartupTimeoutSeconds
         )) { [void]$start.ArgumentList.Add($argument) }
     if (-not [string]::IsNullOrWhiteSpace($EnvFile)) {
@@ -229,16 +232,25 @@ function Invoke-ConsoleSuite {
         $stderr = $process.StandardError.ReadToEndAsync()
         $maximumWaitMilliseconds =
             ([int]$executionPolicy.timeout_seconds + $StartupTimeoutSeconds + 180) * 1000
+        $exitCode = 0
         if (-not $process.WaitForExit($maximumWaitMilliseconds)) {
             $process.Kill($true)
             $process.WaitForExit()
             $stdout.GetAwaiter().GetResult() | Out-Null
             $stderr.GetAwaiter().GetResult() | Out-Null
-            return 124
+            $exitCode = 124
+        } else {
+            $stdout.GetAwaiter().GetResult() | Out-Null
+            $stderr.GetAwaiter().GetResult() | Out-Null
+            $exitCode = [int]$process.ExitCode
         }
-        $stdout.GetAwaiter().GetResult() | Out-Null
-        $stderr.GetAwaiter().GetResult() | Out-Null
-        return [int]$process.ExitCode
+        if ([IO.Directory]::Exists($consoleOutput)) {
+            if ([IO.File]::Exists($SuiteOutput) -or [IO.Directory]::Exists($SuiteOutput)) {
+                throw 'OGC CITE suite staging output already exists'
+            }
+            [IO.Directory]::Move($consoleOutput, $SuiteOutput)
+        }
+        return $exitCode
     } finally { $process.Dispose() }
 }
 
@@ -263,12 +275,15 @@ function Publish-FailureCheckpoint {
         (-not $finalizationFailure -and $CompletedSuites.Count -ge $requiredSuites.Count)) {
         throw 'OGC CITE candidate-set failure checkpoint input is invalid'
     }
-    $expectedPrefix = if ($CompletedSuites.Count -eq 0) {
-        @()
-    } else {
-        @($requiredSuites[0..($CompletedSuites.Count - 1)])
+    $completed = @($CompletedSuites)
+    $prefixMatches = $true
+    for ($index = 0; $index -lt $completed.Count; $index++) {
+        if ($completed[$index] -cne $requiredSuites[$index]) {
+            $prefixMatches = $false
+            break
+        }
     }
-    if (@(Compare-Object @($CompletedSuites) $expectedPrefix -SyncWindow 0).Count -ne 0 -or
+    if (-not $prefixMatches -or
         (-not $finalizationFailure -and $requiredSuites[$CompletedSuites.Count] -cne $FailedSuiteId)) {
         throw 'OGC CITE candidate-set completed-suite prefix is invalid'
     }
@@ -374,6 +389,20 @@ function Invoke-SelfTest {
             -not (Test-Path -LiteralPath (Join-Path $output $requiredSuites[0] 'preserved.txt') -PathType Leaf)) {
             throw 'candidate-set failure checkpoint did not preserve the completed suite'
         }
+        $zeroStaging = Join-Path $temporaryRoot 'staging-zero'
+        $zeroOutput = Join-Path $temporaryRoot 'failure-output-zero'
+        [IO.Directory]::CreateDirectory($zeroStaging) | Out-Null
+        Publish-FailureCheckpoint -StagingDirectory $zeroStaging -FinalDirectory $zeroOutput `
+            -FailedSuiteId $requiredSuites[0] -CompletedSuites @() `
+            -CandidateSnapshot $candidate -SourceCommit ('a' * 40) -Reason 'runner-failed'
+        $zeroFailure = Read-StrictJson -Path (Join-Path $zeroOutput 'candidate-set-failure.json') `
+            -MaximumBytes 1MB -Label 'self-test zero-prefix failure checkpoint'
+        if ([int]$zeroFailure.Value.completed_suite_count -ne 0 -or
+            @($zeroFailure.Value.completed_suite_ids).Count -ne 0 -or
+            [string]$zeroFailure.Value.failed_suite_id -cne $requiredSuites[0]) {
+            throw 'candidate-set failure checkpoint did not preserve the zero-prefix failure'
+        }
+        Write-Output 'OGC_CITE_CANDIDATE_SET_ZERO_PREFIX_SELF_TEST=PASS'
         Write-Output 'OGC_CITE_CANDIDATE_SET_FAILURE_PRESERVATION_SELF_TEST=PASS'
         Write-Output 'OGC_CITE_CANDIDATE_SET_SELF_TEST=PASS'
     } finally {
