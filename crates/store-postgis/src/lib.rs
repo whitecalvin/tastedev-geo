@@ -1431,8 +1431,8 @@ fn property_data_type(property: &str, schema: &FeatureType) -> Result<DataType, 
 
 const fn temporal_parameter_cast(data_type: DataType) -> &'static str {
     match data_type {
-        DataType::Date => "::date",
-        DataType::DateTime => "::timestamptz",
+        DataType::Date => "::text::date",
+        DataType::DateTime => "::text::timestamptz",
         _ => "",
     }
 }
@@ -2750,12 +2750,10 @@ mod tests {
             &query,
         )
         .unwrap();
-        assert!(plan.sql().contains("\"opened\"::date >= $1::date"));
-        assert!(
-            plan.sql().contains(
-                "\"observed_at\"::timestamptz BETWEEN $2::timestamptz AND $3::timestamptz"
-            )
-        );
+        assert!(plan.sql().contains("\"opened\"::date >= $1::text::date"));
+        assert!(plan.sql().contains(
+            "\"observed_at\"::timestamptz BETWEEN $2::text::timestamptz AND $3::text::timestamptz"
+        ));
         assert!(!plan.sql().contains("2024-"));
         assert_eq!(plan.parameter_count(), 3);
     }

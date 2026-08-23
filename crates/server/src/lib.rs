@@ -26212,6 +26212,35 @@ mod tests {
                 "unexpected public property: {hidden}"
             );
         }
+
+        let date_filter_context = RequestContext::from_query(
+            "cite-date-filter".into(),
+            b"SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&OUTPUTFORMAT=GML2&TYPENAME=cdf%3AOther&FILTER=%3Cogc%3AFilter%20xmlns%3Aogc%3D%22http%3A%2F%2Fwww.opengis.net%2Fogc%22%20xmlns%3Acdf%3D%22http%3A%2F%2Fwww.opengis.net%2Fcite%2Fdata%22%3E%3Cogc%3APropertyIsEqualTo%3E%3Cogc%3APropertyName%3Ecdf%3Adates%3C%2Fogc%3APropertyName%3E%3Cogc%3ALiteral%3E2002-12-02%3C%2Fogc%3ALiteral%3E%3C%2Fogc%3APropertyIsEqualTo%3E%3C%2Fogc%3AFilter%3E",
+        )
+        .unwrap();
+        let date_filter = bootstrap
+            .handler
+            .handle(&date_filter_context, &[], None)
+            .await
+            .unwrap();
+        assert_eq!(
+            date_filter.status,
+            StatusCode::OK,
+            "unexpected date-filter response: {}",
+            String::from_utf8_lossy(&date_filter.body)
+        );
+
+        let gml_property_context = RequestContext::from_query(
+            "cite-gml-property-filter".into(),
+            b"SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&OUTPUTFORMAT=GML2&TYPENAME=cdf%3ANulls&FILTER=%3Cogc%3AFilter%20xmlns%3Aogc%3D%22http%3A%2F%2Fwww.opengis.net%2Fogc%22%20xmlns%3Agml%3D%22http%3A%2F%2Fwww.opengis.net%2Fgml%22%3E%3Cogc%3APropertyIsNull%3E%3Cogc%3APropertyName%3Egml%3ApointProperty%3C%2Fogc%3APropertyName%3E%3C%2Fogc%3APropertyIsNull%3E%3C%2Fogc%3AFilter%3E",
+        )
+        .unwrap();
+        let gml_property = bootstrap
+            .handler
+            .handle(&gml_property_context, &[], None)
+            .await
+            .unwrap();
+        assert_eq!(gml_property.status, StatusCode::OK);
     }
 
     #[test]

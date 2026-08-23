@@ -5766,6 +5766,7 @@ pub fn bind_get_feature_namespace_with_context(
                 property,
                 published_prefix,
                 &published.namespace_uri,
+                &published.schema,
                 context,
             )?;
         }
@@ -5775,6 +5776,7 @@ pub fn bind_get_feature_namespace_with_context(
             &mut sort.property,
             published_prefix,
             &published.namespace_uri,
+            &published.schema,
             context,
         )?;
     }
@@ -5783,6 +5785,7 @@ pub fn bind_get_feature_namespace_with_context(
             filter,
             published_prefix,
             &published.namespace_uri,
+            &published.schema,
             context,
         )?;
     }
@@ -5793,13 +5796,20 @@ fn canonicalize_feature_property(
     property: &mut String,
     published_prefix: &str,
     published_namespace: &str,
+    public_schema: &FeatureType,
     context: &RequestContext,
 ) -> Result<(), WfsError> {
     if let Some(expanded) = property.strip_prefix('{') {
         let (namespace, local_name) = expanded
             .split_once('}')
             .ok_or(WfsError::InvalidParameter("PROPERTYNAME"))?;
-        if namespace != published_namespace
+        let published_property = namespace == published_namespace;
+        let global_gml_property = is_gml_namespace(namespace)
+            && public_schema.attributes.iter().any(|attribute| {
+                attribute.name == local_name
+                    && gml_100_global_property_reference(attribute).is_some()
+            });
+        if (!published_property && !global_gml_property)
             || local_name.is_empty()
             || local_name.contains([':', '/', '{', '}'])
         {
@@ -5812,10 +5822,15 @@ fn canonicalize_feature_property(
         return Ok(());
     };
     let declared_namespace = request_namespace_for_prefix(context, prefix)?;
+    let global_gml_property = declared_namespace.as_deref().is_some_and(is_gml_namespace)
+        && public_schema.attributes.iter().any(|attribute| {
+            attribute.name == local_name && gml_100_global_property_reference(attribute).is_some()
+        });
     if prefix.is_empty()
         || local_name.is_empty()
         || local_name.contains([':', '/'])
-        || !(declared_namespace.as_deref() == Some(published_namespace)
+        || !(global_gml_property
+            || declared_namespace.as_deref() == Some(published_namespace)
             || (declared_namespace.is_none() && prefix == published_prefix))
     {
         return Err(WfsError::InvalidParameter("PROPERTYNAME"));
@@ -5828,6 +5843,7 @@ fn canonicalize_feature_expression(
     expression: &mut Expression,
     published_prefix: &str,
     published_namespace: &str,
+    public_schema: &FeatureType,
     context: &RequestContext,
 ) -> Result<(), WfsError> {
     if let Expression::IsNull { property } = expression
@@ -5856,14 +5872,27 @@ fn canonicalize_feature_expression(
                 property,
                 published_prefix,
                 published_namespace,
+                public_schema,
                 context,
             )?;
         }
         Expression::PropertyCompare { left, right, .. }
         | Expression::SpatialJoin { left, right, .. }
         | Expression::TemporalJoin { left, right, .. } => {
-            canonicalize_feature_property(left, published_prefix, published_namespace, context)?;
-            canonicalize_feature_property(right, published_prefix, published_namespace, context)?;
+            canonicalize_feature_property(
+                left,
+                published_prefix,
+                published_namespace,
+                public_schema,
+                context,
+            )?;
+            canonicalize_feature_property(
+                right,
+                published_prefix,
+                published_namespace,
+                public_schema,
+                context,
+            )?;
         }
         Expression::And(children) | Expression::Or(children) => {
             for child in children {
@@ -5871,16 +5900,30 @@ fn canonicalize_feature_expression(
                     child,
                     published_prefix,
                     published_namespace,
+                    public_schema,
                     context,
                 )?;
             }
         }
         Expression::Not(child) => {
-            canonicalize_feature_expression(child, published_prefix, published_namespace, context)?;
+            canonicalize_feature_expression(
+                child,
+                published_prefix,
+                published_namespace,
+                public_schema,
+                context,
+            )?;
         }
         Expression::ResourceId(_) | Expression::Include | Expression::Exclude => {}
     }
     Ok(())
+}
+
+fn is_gml_namespace(namespace: &str) -> bool {
+    matches!(
+        namespace,
+        "http://www.opengis.net/gml" | "http://www.opengis.net/gml/3.2"
+    )
 }
 
 fn is_gml_bounded_by_reference(property: &str, context: &RequestContext) -> Result<bool, WfsError> {
@@ -8280,6 +8323,14 @@ fn encode_gml_feature(
             .collect::<Vec<_>>()
     };
     for attribute in ordered_attributes {
+        if attribute.nullable
+            && matches!(
+                feature.values.get(&attribute.name),
+                None | Some(Value::Null)
+            )
+        {
+            continue;
+        }
         let attribute_prefix = if (schema_uses_gml_intrinsics(schema)
             && gml_intrinsic_property(&attribute.name))
             || (plan.version == V100 && gml_100_global_property_reference(attribute).is_some())
