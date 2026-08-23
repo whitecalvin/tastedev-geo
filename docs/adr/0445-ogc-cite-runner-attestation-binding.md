@@ -25,9 +25,11 @@ manifest identity, and field-for-field report equality before accepting any XML 
 
 The conformance component writer snapshots the statement and signature around assembly and
 materializes the attestation record, complete execution statement, and signature bytes into every
-external service check. Final component signing therefore covers the runner provenance rather than
-only self-declared manifest strings. Older schemas are rejected. The checked-in template remains
-HOLD-safe with `not_verified`, zero bytes, and no fabricated external files.
+external service check. ADR 0449 additionally binds both documents and every external service artifact
+to the exact bytes of `docs/ogc-cite-suite-policy.json`. Final component signing therefore covers the
+runner provenance and fixed suite policy rather than only self-declared manifest strings. Older
+schemas are rejected. The checked-in template remains HOLD-safe with `not_verified`, zero bytes, and
+no fabricated external files.
 
 ## Consequences
 

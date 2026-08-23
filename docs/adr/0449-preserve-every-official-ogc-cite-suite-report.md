@@ -18,6 +18,12 @@ records. Each report has an exact service case, single protocol version, allowli
 ID, suite version, exact suite source commit, raw result format/path/digest, and byte count. Bind a
 pinned TEAM Engine source commit at the manifest and signed execution-statement level.
 
+Keep the authoritative TEAM Engine and seven ETS pins in
+`docs/ogc-cite-suite-policy.json`. Both the manifest and execution statement carry the SHA-256 of
+those exact policy bytes. Intake recomputes that digest and requires every TEAM Engine version/commit
+and suite version/commit to equal the checked-in policy. The HOLD handoff verifier repeats the same
+check so consistently relabelling both placeholder documents cannot bypass the policy.
+
 Upgrade the external manifest to schema 3 and runner statement to schema 2. Require exact report IDs
 for `ets-wms11`, `ets-wms13`, `ets-wfs10`, `ets-wfs11`, `ets-wfs20`, `ets-wmts10`, and `ets-wcs10`.
 The four service artifacts materialize their complete sorted report arrays rather than one lossy
@@ -26,7 +32,8 @@ record. Preserve the seven-report/four-case distinction in both intake markers a
 ## Consequences
 
 No service version can be silently omitted, collapsed into another suite result, or relabelled under
-a different official ETS. Existing schema-2 manifests and schema-1 runner statements fail closed and
-must be regenerated from a real run. Templates remain HOLD-safe placeholders. This contract does not
-download, execute, accredit, or sign a suite; seven actual passing raw reports and verified external
-runner provenance are still required.
+a different official ETS. A valid-looking but unpinned TEAM Engine or ETS commit, or a manifest whose
+policy digest differs from the checked-in bytes, also fails closed. Existing schema-2 manifests and
+schema-1 runner statements fail closed and must be regenerated from a real run. Templates remain
+HOLD-safe placeholders. This contract does not download, execute, accredit, or sign a suite; seven
+actual passing raw reports and verified external runner provenance are still required.

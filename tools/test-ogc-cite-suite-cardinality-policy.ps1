@@ -6,6 +6,10 @@ $manifest = Get-Content -LiteralPath (Join-Path $rust 'docs\ogc-cite-evidence.te
 $statement = Get-Content -LiteralPath `
     (Join-Path $rust 'docs\ogc-cite-execution-statement.template.json') `
     -Raw -Encoding UTF8 | ConvertFrom-Json -Depth 16
+$policyPath = Join-Path $rust 'docs\ogc-cite-suite-policy.json'
+$policy = Get-Content -LiteralPath $policyPath -Raw -Encoding UTF8 |
+    ConvertFrom-Json -Depth 16
+$policyDigest = 'sha256:' + (Get-FileHash -LiteralPath $policyPath -Algorithm SHA256).Hash.ToLowerInvariant()
 $required = [ordered]@{
     'CITE-001-WMS11' = @('CITE-001', 'WMS', '1.1.1', 'ets-wms11')
     'CITE-001-WMS13' = @('CITE-001', 'WMS', '1.3.0', 'ets-wms13')
@@ -17,11 +21,38 @@ $required = [ordered]@{
 }
 
 if ([int]$manifest.schema_version -ne 3 -or [int]$statement.schema_version -ne 2 -or
+    [int]$policy.schema_version -ne 1 -or
     @($manifest.reports).Count -ne $required.Count -or
-    @($statement.reports).Count -ne $required.Count) {
+    @($statement.reports).Count -ne $required.Count -or
+    @($policy.reports).Count -ne $required.Count) {
     throw 'OGC CITE templates do not represent all seven official suite reports'
 }
+$policyById = @{}
+foreach ($report in @($policy.reports)) {
+    $id = [string]$report.report_id
+    if (-not $required.Contains($id) -or $policyById.ContainsKey($id) -or
+        [string]$report.case_id -cne $required[$id][0] -or
+        [string]$report.service -cne $required[$id][1] -or
+        [string]$report.protocol_version -cne $required[$id][2] -or
+        [string]$report.suite_id -cne $required[$id][3] -or
+        [string]$report.suite_version -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$' -or
+        [string]$report.suite_commit -notmatch '^[0-9a-f]{40}$') {
+        throw 'OGC CITE checked-in suite policy is invalid'
+    }
+    $policyById[$id] = $report
+}
+if ([string]$policy.organization -cne 'opengeospatial' -or
+    [string]$policy.teamengine.suite_id -cne 'teamengine' -or
+    [string]$policy.teamengine.version -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$' -or
+    [string]$policy.teamengine.commit -notmatch '^[0-9a-f]{40}$') {
+    throw 'OGC CITE checked-in TEAM Engine policy is invalid'
+}
 foreach ($document in @($manifest, $statement)) {
+    if ([string]$document.suite_policy_sha256 -cne $policyDigest -or
+        [string]$document.teamengine_version -cne [string]$policy.teamengine.version -or
+        [string]$document.teamengine_commit -cne [string]$policy.teamengine.commit) {
+        throw 'OGC CITE template does not bind the checked-in suite policy'
+    }
     $seen = @{}
     foreach ($report in @($document.reports)) {
         $id = [string]$report.report_id
@@ -33,7 +64,8 @@ foreach ($document in @($manifest, $statement)) {
             [string]$report.service -cne $expected[1] -or
             [string]$report.version -cne $expected[2] -or
             [string]$report.suite_id -cne $expected[3] -or
-            [string]$report.suite_commit -notmatch '^[0-9a-f]{40}$') {
+            [string]$report.suite_version -cne [string]$policyById[$id].suite_version -or
+            [string]$report.suite_commit -cne [string]$policyById[$id].suite_commit) {
             throw 'OGC CITE template suite mapping is invalid'
         }
         $seen[$id] = $true
@@ -45,13 +77,14 @@ $verifier = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'test-ogc-cite-evi
 $component = Get-Content -LiteralPath `
     (Join-Path $PSScriptRoot 'write-ogc-conformance-component-evidence.ps1') `
     -Raw -Encoding UTF8
-foreach ($pattern in @('$requiredReports', "'report_id'", "'suite_commit'",
+foreach ($pattern in @('$requiredReports', "'report_id'", "'suite_commit'", 'suite_policy_sha256',
         'OGC_CITE_EXTERNAL_REPORT_PASS=$count')) {
     if (-not $verifier.Contains($pattern, [StringComparison]::Ordinal)) {
         throw "OGC CITE verifier omits seven-suite contract: $pattern"
     }
 }
-if (-not $component.Contains('external_reports', [StringComparison]::Ordinal)) {
+if (-not $component.Contains('external_reports', [StringComparison]::Ordinal) -or
+    -not $component.Contains('suite_policy_sha256', [StringComparison]::Ordinal)) {
     throw 'OGC component evidence does not materialize every suite report'
 }
 

@@ -22,7 +22,9 @@ EARL uses one `cite:TestRun` with summary counters.
 service-level CITE cases and a deny-unknown-fields,
 strict-UTF-8, duplicate-key-free manifest with a 32-depth ceiling. The manifest binds the exact
 source commit, candidate image digest, runner-environment
-digest, pinned TEAM Engine version, suite identity/version, report size, and SHA-256. Paths are
+digest, pinned TEAM Engine version, suite identity/version, report size, and SHA-256. The pins come
+from `docs/ogc-cite-suite-policy.json`; manifest and runner statement must both carry the recomputed
+policy-byte SHA-256 and exactly match its TEAM Engine and seven ETS commits. Paths are
 portable and confined beneath a non-symlink evidence root. One read lease supplies the same bounded
 bytes to length/hash validation and parsing, preventing a file swap between those checks. XML parsing
 prohibits DTDs and external resolution and enforces 32 MiB and 128-depth ceilings.

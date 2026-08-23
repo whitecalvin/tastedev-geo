@@ -534,6 +534,12 @@ XML response. Accepted formats are TestNG XML (`testng-results`), CTL XML
 (`execution`), and EARL RDF/XML with one `cite:TestRun`. Do not place credentials, authorization
 headers, or connection strings in the manifest.
 
+`docs/ogc-cite-suite-policy.json` is the authoritative source pin set. Do not substitute a newer
+TEAM Engine or ETS tag during evidence collection. The manifest and execution statement must retain
+the SHA-256 of those exact policy bytes, and their TEAM Engine plus all seven suite versions and
+commits must match the policy. A policy update is a source change and requires new external reports;
+reports from the previous pin set cannot be spliced into the new source revision.
+
 Schema 3 additionally requires the schema-2 `execution-statement.json`. The runner statement repeats
 the exact source commit, candidate image digest, TEAM Engine version and source commit,
 runner-environment digest, opaque runner identity digest, and all seven complete manifest report

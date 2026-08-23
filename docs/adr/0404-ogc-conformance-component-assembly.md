@@ -23,7 +23,8 @@ length and SHA-256 after validation.
 
 Only then does it create five distinct canonical check artifacts. Each service check binds the exact
 source/image, internal case set, complete raw external report array, suite identities/versions/commits,
-TEAM Engine version, runner-environment digest, matrix digest, and external manifest digest. The OWS
+suite-policy byte digest, TEAM Engine version and commit, runner-environment digest, matrix digest,
+and external manifest digest. The OWS
 check binds the internal common case and matrix. The fixed generic component gate evaluates the exact
 five-check inventory and materializes a PASS-only report using create-new output semantics. The
 assembler self-test passes that exact report to the independent component signature verifier's

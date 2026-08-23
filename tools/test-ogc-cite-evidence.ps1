@@ -9,6 +9,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$suitePolicyPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'docs\ogc-cite-suite-policy.json'
 $requiredReports = [ordered]@{
     'CITE-001-WMS11' = [ordered]@{ case_id = 'CITE-001'; service = 'WMS'; version = '1.1.1'; suite_id = 'ets-wms11' }
     'CITE-001-WMS13' = [ordered]@{ case_id = 'CITE-001'; service = 'WMS'; version = '1.3.0'; suite_id = 'ets-wms13' }
@@ -79,6 +80,50 @@ function Read-StrictManifest([string]$Path) {
         $memory.Dispose()
         [Array]::Clear($bytes, 0, $bytes.Length)
     }
+}
+
+$suitePolicyItem = Get-Item -LiteralPath $suitePolicyPath -Force -ErrorAction Stop
+if ($suitePolicyItem.PSIsContainer -or $null -ne $suitePolicyItem.LinkType -or
+    $suitePolicyItem.Length -le 0 -or $suitePolicyItem.Length -gt 1MB) {
+    throw 'OGC CITE suite policy is not a bounded regular file'
+}
+$suitePolicy = Read-StrictManifest $suitePolicyItem.FullName
+$suitePolicyDigest = 'sha256:' + (
+    Get-FileHash -LiteralPath $suitePolicyItem.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+Assert-ExactProperties $suitePolicy @('schema_version', 'organization', 'teamengine', 'reports') `
+    'OGC CITE suite policy'
+Assert-ExactProperties $suitePolicy.teamengine @('suite_id', 'version', 'commit') `
+    'OGC CITE TEAM Engine policy'
+if ($suitePolicy.schema_version -ne 1 -or
+    [string]$suitePolicy.organization -cne 'opengeospatial' -or
+    [string]$suitePolicy.teamengine.suite_id -cne 'teamengine' -or
+    [string]$suitePolicy.teamengine.version -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$' -or
+    [string]$suitePolicy.teamengine.commit -notmatch '^[0-9a-f]{40}$' -or
+    @($suitePolicy.reports).Count -ne $requiredReports.Count) {
+    throw 'OGC CITE suite policy metadata is invalid'
+}
+$seenPolicyReports = @{}
+foreach ($policyReport in @($suitePolicy.reports)) {
+    Assert-ExactProperties $policyReport @(
+        'report_id', 'case_id', 'service', 'protocol_version', 'suite_id',
+        'suite_version', 'suite_commit'
+    ) 'OGC CITE suite policy report'
+    $reportId = [string]$policyReport.report_id
+    if (-not $requiredReports.Contains($reportId) -or $seenPolicyReports.ContainsKey($reportId)) {
+        throw 'OGC CITE suite policy report identity is invalid or duplicated'
+    }
+    $required = $requiredReports[$reportId]
+    if ([string]$policyReport.case_id -cne $required.case_id -or
+        [string]$policyReport.service -cne $required.service -or
+        [string]$policyReport.protocol_version -cne $required.version -or
+        [string]$policyReport.suite_id -cne $required.suite_id -or
+        [string]$policyReport.suite_version -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$' -or
+        [string]$policyReport.suite_commit -notmatch '^[0-9a-f]{40}$') {
+        throw 'OGC CITE suite policy report mapping is invalid'
+    }
+    $required.suite_version = [string]$policyReport.suite_version
+    $required.suite_commit = [string]$policyReport.suite_commit
+    $seenPolicyReports[$reportId] = $true
 }
 
 function Read-BoundEvidenceJson {
@@ -299,14 +344,16 @@ function Test-CiteEvidence {
     $rootPath = [IO.Path]::GetFullPath($rootItem.FullName).TrimEnd([IO.Path]::DirectorySeparatorChar)
     $evidence = Read-StrictManifest $manifestItem.FullName
     Assert-ExactProperties $evidence @(
-        'schema_version', 'source_commit', 'candidate_image_digest', 'teamengine_version',
+        'schema_version', 'source_commit', 'candidate_image_digest', 'suite_policy_sha256',
+        'teamengine_version',
         'teamengine_commit',
         'runner_environment_digest', 'runner_attestation', 'reports'
     ) 'OGC CITE manifest'
     if ($evidence.schema_version -ne 3 -or [string]$evidence.source_commit -cne $SourceCommit -or
         [string]$evidence.candidate_image_digest -cne $ImageDigest -or
-        [string]$evidence.teamengine_version -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$' -or
-        [string]$evidence.teamengine_commit -notmatch '^[0-9a-f]{40}$' -or
+        [string]$evidence.suite_policy_sha256 -cne $suitePolicyDigest -or
+        [string]$evidence.teamengine_version -cne [string]$suitePolicy.teamengine.version -or
+        [string]$evidence.teamengine_commit -cne [string]$suitePolicy.teamengine.commit -or
         [string]$evidence.runner_environment_digest -notmatch '^sha256:[0-9a-f]{64}$') {
         throw 'OGC CITE manifest identity binding is invalid'
     }
@@ -357,13 +404,16 @@ function Test-CiteEvidence {
     Test-BoundOpaqueEvidence $signatureItem.FullName $signatureBytes (
         [string]$attestation.signature_sha256)
     Assert-ExactProperties $statement @(
-        'schema_version', 'source_commit', 'candidate_image_digest', 'teamengine_version',
+        'schema_version', 'source_commit', 'candidate_image_digest', 'suite_policy_sha256',
+        'teamengine_version',
         'teamengine_commit',
         'runner_environment_digest', 'runner_identity_digest', 'reports'
     ) 'OGC CITE execution statement'
     if ($statement.schema_version -ne 2 -or
         [string]$statement.source_commit -cne $SourceCommit -or
         [string]$statement.candidate_image_digest -cne $ImageDigest -or
+        [string]$statement.suite_policy_sha256 -cne $suitePolicyDigest -or
+        [string]$statement.suite_policy_sha256 -cne [string]$evidence.suite_policy_sha256 -or
         [string]$statement.teamengine_version -cne [string]$evidence.teamengine_version -or
         [string]$statement.teamengine_commit -cne [string]$evidence.teamengine_commit -or
         [string]$statement.runner_environment_digest -cne [string]$evidence.runner_environment_digest -or
@@ -389,8 +439,8 @@ function Test-CiteEvidence {
             [string]$report.service -cne $required.service -or
             [string]$report.version -cne $required.version -or
             [string]$report.suite_id -cne $required.suite_id -or
-            [string]$report.suite_version -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$' -or
-            [string]$report.suite_commit -notmatch '^[0-9a-f]{40}$' -or
+            [string]$report.suite_version -cne $required.suite_version -or
+            [string]$report.suite_commit -cne $required.suite_commit -or
             [string]$report.format -notin @('testng-xml', 'ctl-xml', 'earl-rdfxml') -or
             [string]$report.path -notmatch '^[A-Za-z0-9][A-Za-z0-9._/-]{0,255}\.xml$' -or
             [string]$report.path -match '(^|/)\.\.(/|$)' -or [IO.Path]::IsPathRooted([string]$report.path) -or
@@ -475,8 +525,8 @@ if ($SelfTest) {
             $reports += [ordered]@{
                 report_id = $reportId; case_id = $required.case_id
                 service = $required.service; version = $required.version
-                suite_id = $required.suite_id; suite_version = '1.0.0'
-                suite_commit = '1' * 40; format = $format; path = "$reportId.xml"
+                suite_id = $required.suite_id; suite_version = $required.suite_version
+                suite_commit = $required.suite_commit; format = $format; path = "$reportId.xml"
                 sha256 = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
                 bytes = (Get-Item -LiteralPath $path).Length
             }
@@ -499,7 +549,9 @@ if ($SelfTest) {
             param($CurrentReports)
             [ordered]@{
                 schema_version = 2; source_commit = $source; candidate_image_digest = $image
-                teamengine_version = '6.0.0'; teamengine_commit = '2' * 40
+                suite_policy_sha256 = $suitePolicyDigest
+                teamengine_version = [string]$suitePolicy.teamengine.version
+                teamengine_commit = [string]$suitePolicy.teamengine.commit
                 runner_environment_digest = 'sha256:' + ('b' * 64)
                 runner_identity_digest = $runnerIdentity; reports = $CurrentReports
             } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $statementFile -Encoding utf8NoBOM
@@ -510,7 +562,9 @@ if ($SelfTest) {
             param($CurrentReports)
             [ordered]@{
                 schema_version = 3; source_commit = $source; candidate_image_digest = $image
-                teamengine_version = '6.0.0'; teamengine_commit = '2' * 40
+                suite_policy_sha256 = $suitePolicyDigest
+                teamengine_version = [string]$suitePolicy.teamengine.version
+                teamengine_commit = [string]$suitePolicy.teamengine.commit
                 runner_environment_digest = 'sha256:' + ('b' * 64)
                 runner_attestation = $attestation; reports = $CurrentReports
             } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $manifestFile -Encoding utf8NoBOM
@@ -548,6 +602,16 @@ if ($SelfTest) {
         }
         if (-not $relabelRejected) { throw 'OGC CITE self-test accepted relabelled suite evidence' }
         $reports[0].suite_id = $originalSuiteId
+        $originalSuiteVersion = $reports[0].suite_version
+        $reports[0].suite_version = '9.9.9'
+        & $writeStatement $reports
+        & $writeManifest $reports
+        $suitePinDriftRejected = $false
+        try { Test-CiteEvidence $manifestFile $temporaryRoot $source $image | Out-Null } catch {
+            $suitePinDriftRejected = $true
+        }
+        if (-not $suitePinDriftRejected) { throw 'OGC CITE self-test accepted suite pin drift' }
+        $reports[0].suite_version = $originalSuiteVersion
         & $writeStatement $reports
         $reports[0].sha256 = 'f' * 64
         & $writeManifest $reports

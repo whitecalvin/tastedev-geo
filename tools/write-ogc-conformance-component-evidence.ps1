@@ -11,6 +11,14 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $rust = Split-Path -Parent $PSScriptRoot
+$suitePolicyPath = Join-Path $rust 'docs\ogc-cite-suite-policy.json'
+$suitePolicy = Get-Content -Raw -LiteralPath $suitePolicyPath | ConvertFrom-Json -Depth 16
+$suitePolicyDigest = 'sha256:' + (
+    Get-FileHash -LiteralPath $suitePolicyPath -Algorithm SHA256).Hash.ToLowerInvariant()
+$suitePolicyByReport = @{}
+foreach ($report in @($suitePolicy.reports)) {
+    $suitePolicyByReport[[string]$report.report_id] = $report
+}
 $requiredChecks = @('ows-common', 'wms', 'wfs', 'wmts', 'wcs')
 $caseMap = [ordered]@{
     'ows-common' = [ordered]@{ internal = @('OWS-001'); external = $null }
@@ -139,6 +147,7 @@ function Write-OutputSet {
             $payload.external_case = [string]$mapping.external
             $payload.external_decision = 'pass'
             $payload.external_report_count = [uint16]$external.Count
+            $payload.suite_policy_sha256 = [string]$Manifest.suite_policy_sha256
             $payload.teamengine_version = [string]$Manifest.teamengine_version
             $payload.teamengine_commit = [string]$Manifest.teamengine_commit
             $payload.runner_environment_digest = [string]$Manifest.runner_environment_digest
@@ -227,6 +236,11 @@ function Assert-ConformanceDetailBinding {
             $actualStatement = $artifact.runner_execution_statement | ConvertTo-Json -Depth 20 -Compress
             if ($actualExternal -cne $expectedExternal -or
                 [int]$artifact.external_report_count -ne @($reportsByCase[$mapping.external]).Count -or
+                [string]$artifact.suite_policy_sha256 -cne [string]$Manifest.suite_policy_sha256 -or
+                [string]$artifact.teamengine_version -cne [string]$Manifest.teamengine_version -or
+                [string]$artifact.teamengine_commit -cne [string]$Manifest.teamengine_commit -or
+                [string]$artifact.runner_environment_digest -cne
+                    [string]$Manifest.runner_environment_digest -or
                 $actualAttestation -cne $expectedAttestation -or
                 $actualStatement -cne $expectedStatement -or
                 [string]$artifact.runner_signature_base64 -cne $RunnerSignatureBase64) {
@@ -250,11 +264,14 @@ if ($SelfTest) {
             @('CITE-004-WCS10', 'CITE-004', 'WCS', '1.0.0', 'ets-wcs10')
         )
         for ($index = 0; $index -lt $definitions.Count; $index++) {
+            $suitePin = $suitePolicyByReport[[string]$definitions[$index][0]]
+            if ($null -eq $suitePin) { throw 'OGC component self-test suite policy is incomplete' }
             $reports += [pscustomobject]@{
                 report_id = $definitions[$index][0]; case_id = $definitions[$index][1]
                 service = $definitions[$index][2]; version = $definitions[$index][3]
-                suite_id = $definitions[$index][4]; suite_version = '1.0.0'
-                suite_commit = '9' * 40; format = 'testng-xml'
+                suite_id = $definitions[$index][4]
+                suite_version = [string]$suitePin.suite_version
+                suite_commit = [string]$suitePin.suite_commit; format = 'testng-xml'
                 path = "$($definitions[$index][0]).xml"
                 sha256 = ([string]($index + 1)) * 64; bytes = 128
             }
@@ -262,14 +279,18 @@ if ($SelfTest) {
         $runnerStatement = [pscustomobject]@{
             schema_version = 2; source_commit = 'a' * 40
             candidate_image_digest = 'sha256:' + ('b' * 64)
-            teamengine_version = '6.0.0'; teamengine_commit = '0' * 40
+            suite_policy_sha256 = $suitePolicyDigest
+            teamengine_version = [string]$suitePolicy.teamengine.version
+            teamengine_commit = [string]$suitePolicy.teamengine.commit
             runner_environment_digest = 'sha256:' + ('d' * 64)
             runner_identity_digest = 'sha256:' + ('6' * 64); reports = $reports
         }
         $manifest = [pscustomobject]@{
             schema_version = 3; source_commit = 'a' * 40
             candidate_image_digest = 'sha256:' + ('b' * 64)
-            teamengine_version = '6.0.0'; teamengine_commit = '0' * 40
+            suite_policy_sha256 = $suitePolicyDigest
+            teamengine_version = [string]$suitePolicy.teamengine.version
+            teamengine_commit = [string]$suitePolicy.teamengine.commit
             runner_environment_digest = 'sha256:' + ('d' * 64)
             runner_attestation = [pscustomobject]@{
                 statement_path = 'execution-statement.json'; statement_sha256 = '1' * 64

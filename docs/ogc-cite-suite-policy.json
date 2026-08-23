@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "organization": "opengeospatial",
+  "teamengine": {
+    "suite_id": "teamengine",
+    "version": "6.0.0",
+    "commit": "6be5dcb84d9fadf2e43254cecc9eca01b8630593"
+  },
+  "reports": [
+    { "report_id": "CITE-001-WMS11", "case_id": "CITE-001", "service": "WMS", "protocol_version": "1.1.1", "suite_id": "ets-wms11", "suite_version": "1.23", "suite_commit": "5b6a09d5d287783006be2a5d43ef8ce0b306bb5a" },
+    { "report_id": "CITE-001-WMS13", "case_id": "CITE-001", "service": "WMS", "protocol_version": "1.3.0", "suite_id": "ets-wms13", "suite_version": "1.34", "suite_commit": "f1736544d110568f85af30b3eb4509a3c7205a0f" },
+    { "report_id": "CITE-002-WFS10", "case_id": "CITE-002", "service": "WFS", "protocol_version": "1.0.0", "suite_id": "ets-wfs10", "suite_version": "1.14", "suite_commit": "5629f2285977ac1fc027078ba34128e35029117e" },
+    { "report_id": "CITE-002-WFS11", "case_id": "CITE-002", "service": "WFS", "protocol_version": "1.1.0", "suite_id": "ets-wfs11", "suite_version": "1.38", "suite_commit": "0e9f808d05ad13dce8f57764840194b73ef4151d" },
+    { "report_id": "CITE-002-WFS20", "case_id": "CITE-002", "service": "WFS", "protocol_version": "2.0.0", "suite_id": "ets-wfs20", "suite_version": "1.43", "suite_commit": "843c9f358d32cd5ef92c0dd5bbb6ff6c08f6092a" },
+    { "report_id": "CITE-003-WMTS10", "case_id": "CITE-003", "service": "WMTS", "protocol_version": "1.0.0", "suite_id": "ets-wmts10", "suite_version": "1.11", "suite_commit": "81c4d65743ad5e6128527b2340a39c456d83b785" },
+    { "report_id": "CITE-004-WCS10", "case_id": "CITE-004", "service": "WCS", "protocol_version": "1.0.0", "suite_id": "ets-wcs10", "suite_version": "1.20", "suite_commit": "7d8b41959da82d802379cc09d330277d78e214c3" }
+  ]
+}
