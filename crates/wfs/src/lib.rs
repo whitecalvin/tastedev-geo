@@ -8762,8 +8762,15 @@ fn gml_ordinate(value: f64) -> String {
     }
 }
 
-fn write_wfs_service_provider(xml: &mut String, provider: Option<&ServiceProvider>) {
+fn write_wfs_service_provider(
+    xml: &mut String,
+    provider: Option<&ServiceProvider>,
+    fallback_name: &str,
+) {
     let Some(provider) = provider else {
+        xml.push_str("<ows:ServiceProvider><ows:ProviderName>");
+        escape_xml(xml, fallback_name);
+        xml.push_str("</ows:ProviderName><ows:ServiceContact/></ows:ServiceProvider>");
         return;
     };
     xml.push_str("<ows:ServiceProvider><ows:ProviderName>");
@@ -9013,7 +9020,7 @@ pub fn get_capabilities_with_profile_and_count(
     xml.push_str("<ows:ServiceType>WFS</ows:ServiceType><ows:ServiceTypeVersion>");
     escape_xml(&mut xml, &version_text);
     xml.push_str("</ows:ServiceTypeVersion><ows:Fees>NONE</ows:Fees><ows:AccessConstraints>NONE</ows:AccessConstraints></ows:ServiceIdentification>");
-    write_wfs_service_provider(&mut xml, catalog.provider.as_ref());
+    write_wfs_service_provider(&mut xml, catalog.provider.as_ref(), "TasteGeo");
     write_wfs_operations(&mut xml, version, online_resource, profile, count_default);
     xml.push_str("<wfs:FeatureTypeList>");
     for feature_type in &catalog.feature_types {
@@ -10149,6 +10156,26 @@ mod tests {
                 .unwrap()
                 .contains("version=\"2.0.0\"")
         );
+    }
+
+    #[test]
+    fn serializes_schema_complete_provider_without_contact_configuration() {
+        let mut catalog = catalog();
+        catalog.provider = None;
+
+        let response = get_capabilities(
+            &context(b"SERVICE=WFS&REQUEST=GetCapabilities&VERSION=1.1.0"),
+            &catalog,
+            "https://example.invalid/wfs",
+            64 * 1024,
+        )
+        .unwrap();
+        let xml = String::from_utf8(response).unwrap();
+
+        assert!(xml.contains(
+            "<ows:ServiceProvider><ows:ProviderName>TasteGeo</ows:ProviderName><ows:ServiceContact/></ows:ServiceProvider>"
+        ));
+        assert!(!xml.contains("<ows:IndividualName>"));
     }
 
     #[test]
