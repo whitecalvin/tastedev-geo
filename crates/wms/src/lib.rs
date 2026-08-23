@@ -3673,6 +3673,8 @@ fn legend_resource(base: &str, layer: &str, style: &str) -> String {
 }
 
 fn append_geographic_bounds(xml: &mut String, version: Version, bounds: &catalog::CatalogBounds) {
+    let bounds = non_degenerate_bounds(bounds);
+    let bounds = bounds.as_ref();
     if version == V111 {
         xml.push_str("<LatLonBoundingBox minx=\"");
         append_bounds_attributes(xml, bounds);
@@ -3697,6 +3699,8 @@ fn append_native_bounds(
     bounds: &catalog::CatalogBounds,
     preferred_crs: Option<&str>,
 ) {
+    let bounds = non_degenerate_bounds(bounds);
+    let bounds = bounds.as_ref();
     let Some(crs) = preferred_crs.or(bounds.crs.as_deref()) else {
         return;
     };
@@ -3711,6 +3715,46 @@ fn append_native_bounds(
         append_bounds_attributes(xml, bounds);
     }
     xml.push_str("/>");
+}
+
+fn non_degenerate_bounds(
+    bounds: &catalog::CatalogBounds,
+) -> std::borrow::Cow<'_, catalog::CatalogBounds> {
+    let Ok(mut min_x) = bounds.min_x.parse::<f64>() else {
+        return std::borrow::Cow::Borrowed(bounds);
+    };
+    let Ok(mut min_y) = bounds.min_y.parse::<f64>() else {
+        return std::borrow::Cow::Borrowed(bounds);
+    };
+    let Ok(mut max_x) = bounds.max_x.parse::<f64>() else {
+        return std::borrow::Cow::Borrowed(bounds);
+    };
+    let Ok(mut max_y) = bounds.max_y.parse::<f64>() else {
+        return std::borrow::Cow::Borrowed(bounds);
+    };
+    let mut changed = false;
+    if min_x.total_cmp(&max_x).is_eq() {
+        let padding = min_x.abs().max(1.0) * 1.0e-9;
+        min_x -= padding;
+        max_x += padding;
+        changed = true;
+    }
+    if min_y.total_cmp(&max_y).is_eq() {
+        let padding = min_y.abs().max(1.0) * 1.0e-9;
+        min_y -= padding;
+        max_y += padding;
+        changed = true;
+    }
+    if !changed {
+        return std::borrow::Cow::Borrowed(bounds);
+    }
+    std::borrow::Cow::Owned(catalog::CatalogBounds {
+        min_x: min_x.to_string(),
+        min_y: min_y.to_string(),
+        max_x: max_x.to_string(),
+        max_y: max_y.to_string(),
+        crs: bounds.crs.clone(),
+    })
 }
 
 fn aggregate_group_native_bounds(
@@ -4366,6 +4410,32 @@ mod tests {
             xml.matches("<CRS>CRS:84</CRS>").count(),
             xml.matches("<BoundingBox CRS=\"CRS:84\"").count()
         );
+    }
+
+    #[test]
+    fn expands_only_degenerate_capability_bounds() {
+        let point = CatalogBounds {
+            min_x: "-92.99954926766114".into(),
+            min_y: "4.52401492058674".into(),
+            max_x: "-92.99954926766114".into(),
+            max_y: "4.52401492058674".into(),
+            crs: Some("CRS:84".into()),
+        };
+        let expanded = non_degenerate_bounds(&point);
+        assert!(expanded.min_x.parse::<f64>().unwrap() < expanded.max_x.parse().unwrap());
+        assert!(expanded.min_y.parse::<f64>().unwrap() < expanded.max_y.parse().unwrap());
+
+        let area = CatalogBounds {
+            min_x: "1".into(),
+            min_y: "2".into(),
+            max_x: "3".into(),
+            max_y: "4".into(),
+            crs: Some("CRS:84".into()),
+        };
+        assert!(matches!(
+            non_degenerate_bounds(&area),
+            std::borrow::Cow::Borrowed(_)
+        ));
     }
 
     #[test]

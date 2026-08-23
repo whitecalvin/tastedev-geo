@@ -26169,6 +26169,19 @@ mod tests {
         assert_eq!(map.content_type, "image/png");
         assert!(!map.body.is_empty());
 
+        let feature_info_context = RequestContext::from_query(
+            "cite-wms-feature-info".into(),
+            b"SERVICE=WMS&REQUEST=GetFeatureInfo&VERSION=1.3.0&LAYERS=cgf%3APoints&QUERY_LAYERS=cgf%3APoints&STYLES=&CRS=CRS%3A84&BBOX=-93.0,4.5235,-92.999,4.5245&WIDTH=100&HEIGHT=100&I=50&J=50&FORMAT=image%2Fpng&INFO_FORMAT=text%2Fplain",
+        )
+        .unwrap();
+        let feature_info = bootstrap
+            .handler
+            .handle(&feature_info_context, &[], None)
+            .await
+            .unwrap();
+        assert_eq!(feature_info.status, StatusCode::OK);
+        assert_eq!(feature_info.content_type, "text/plain");
+
         let describe_context = RequestContext::from_query(
             "cite-describe".into(),
             b"SERVICE=WFS&REQUEST=DescribeFeatureType&VERSION=1.0.0&TYPENAME=cdf:Other",
