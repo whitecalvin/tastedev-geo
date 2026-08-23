@@ -19587,7 +19587,7 @@ fn ows_exception_response(
             })
     {
         return bounded_xml(
-            service_exception_http_status(context.service, exception),
+            StatusCode::OK,
             exception.to_wfs_100_xml(),
             max_output_bytes,
             "application/vnd.ogc.se_xml",
@@ -28357,7 +28357,7 @@ mod tests {
         .unwrap();
         let exception = wfs_exception(&wfs::WfsError::InvalidParameter("OUTPUTFORMAT"));
         let response = ows_exception_response(&context, &exception, 4096);
-        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+        assert_eq!(response.status(), StatusCode::OK);
         assert_eq!(
             response.headers()["content-type"],
             "application/vnd.ogc.se_xml"
