@@ -26332,6 +26332,69 @@ mod tests {
             "expected distance fixture identity was not returned"
         );
 
+        let invalid_polygon_request = br#"<?xml version="1.0" encoding="UTF-8"?><wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs" xmlns:ogc="http://www.opengis.net/ogc" xmlns:gml="http://www.opengis.net/gml" xmlns:cgf="http://www.opengis.net/cite/geometry" outputFormat="GML2" version="1.0.0" service="WFS"><wfs:Query typeName="cgf:Polygons"><ogc:Filter><ogc:Contains><ogc:PropertyName>gml:polygonProperty</ogc:PropertyName><gml:Polygon xmlns="http://www.opengis.net/cite/spatialTestSuite" srsName="EPSG:32615"><gml:outerBoundaryIs><gml:LinearRing><gml:coordinates>500325,500125 500325,500275 500475,500250 500475,500325 500325,500125</gml:coordinates></gml:LinearRing></gml:outerBoundaryIs></gml:Polygon></ogc:Contains></ogc:Filter></wfs:Query></wfs:GetFeature>"#;
+        let invalid_polygon_context = wfs::request_context_from_xml(
+            "cite-invalid-polygon-post".into(),
+            invalid_polygon_request,
+            8 * 1024 * 1024,
+        )
+        .unwrap();
+        let mut invalid_polygon = bootstrap
+            .handler
+            .handle(&invalid_polygon_context, invalid_polygon_request, None)
+            .await
+            .unwrap();
+        assert_eq!(
+            invalid_polygon.status,
+            StatusCode::OK,
+            "unexpected invalid-polygon response: {}",
+            String::from_utf8_lossy(&invalid_polygon.body)
+        );
+        let mut invalid_polygon_body = std::mem::take(&mut invalid_polygon.body);
+        if let Some(mut stream) = invalid_polygon.stream.take() {
+            while let Some(chunk) = stream.next().await {
+                invalid_polygon_body.extend_from_slice(&chunk.unwrap());
+            }
+        }
+        assert!(
+            !String::from_utf8(invalid_polygon_body)
+                .unwrap()
+                .contains("<cgf:id>t0002</cgf:id>"),
+            "invalid comparison polygon must not be contained by t0002"
+        );
+
+        let disjoint_polygon_request = String::from_utf8(invalid_polygon_request.to_vec())
+            .unwrap()
+            .replace("Contains", "Disjoint");
+        let disjoint_polygon_context = wfs::request_context_from_xml(
+            "cite-invalid-disjoint-polygon-post".into(),
+            disjoint_polygon_request.as_bytes(),
+            8 * 1024 * 1024,
+        )
+        .unwrap();
+        let mut disjoint_polygon = bootstrap
+            .handler
+            .handle(
+                &disjoint_polygon_context,
+                disjoint_polygon_request.as_bytes(),
+                None,
+            )
+            .await
+            .unwrap();
+        assert_eq!(disjoint_polygon.status, StatusCode::OK);
+        let mut disjoint_polygon_body = std::mem::take(&mut disjoint_polygon.body);
+        if let Some(mut stream) = disjoint_polygon.stream.take() {
+            while let Some(chunk) = stream.next().await {
+                disjoint_polygon_body.extend_from_slice(&chunk.unwrap());
+            }
+        }
+        assert!(
+            String::from_utf8(disjoint_polygon_body)
+                .unwrap()
+                .contains("<cgf:id>t0002</cgf:id>"),
+            "t0002 must be disjoint from the repaired comparison polygon"
+        );
+
         let (authenticator, policy) = anonymous_read_security();
         let state = AppState::new(RequestLimits {
             max_body_bytes: 8 * 1024 * 1024,

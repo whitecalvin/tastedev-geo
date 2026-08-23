@@ -1159,7 +1159,7 @@ fn validate_join_predicate(
                 return Err(StoreError::InvalidQuery);
             }
             geometry
-                .validate(geometry::GeometryLimits::default())
+                .validate_structure(geometry::GeometryLimits::default())
                 .map_err(|_| StoreError::InvalidQuery)?;
         }
         JoinPredicate::Temporal {
@@ -1480,7 +1480,7 @@ fn validate_predicate(predicate: &Predicate, schema: &FeatureType) -> Result<(),
             ..
         } => {
             geometry
-                .validate(geometry::GeometryLimits::default())
+                .validate_structure(geometry::GeometryLimits::default())
                 .map_err(|_| StoreError::InvalidQuery)?;
             if schema.geometry_attribute.as_deref() == Some(property.as_str())
                 && schema.crs == Some(*crs)
@@ -1499,7 +1499,7 @@ fn validate_predicate(predicate: &Predicate, schema: &FeatureType) -> Result<(),
             ..
         } => {
             geometry
-                .validate(geometry::GeometryLimits::default())
+                .validate_structure(geometry::GeometryLimits::default())
                 .map_err(|_| StoreError::InvalidQuery)?;
             let data_type = schema
                 .attributes

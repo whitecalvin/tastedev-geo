@@ -5635,6 +5635,7 @@ fn request_output_format(
         | "text/xml"
         | "gml2"
         | "gml3" => Ok(FeatureOutputFormat::Gml),
+        _ if version == V100 => Ok(FeatureOutputFormat::Gml),
         _ => Err(WfsError::InvalidParameter("OUTPUTFORMAT")),
     }
 }
@@ -10409,7 +10410,7 @@ mod tests {
     }
 
     #[test]
-    fn wfs_100_enforces_schema_and_feature_output_formats() {
+    fn wfs_100_enforces_schema_format_and_preserves_legacy_feature_fallback() {
         let supported = context(
             b"SERVICE=WFS&REQUEST=DescribeFeatureType&VERSION=1.0.0&TYPENAME=demo%3Aroads&OUTPUTFORMAT=XMLSCHEMA",
         );
@@ -10436,15 +10437,24 @@ mod tests {
             Err(WfsError::InvalidParameter("OUTPUTFORMAT"))
         );
 
-        for version in ["1.0.0", "1.1.0"] {
-            let request = format!(
-                "SERVICE=WFS&REQUEST=GetFeature&VERSION={version}&TYPENAME=demo%3Aroads&OUTPUTFORMAT=DUMMYFORMAT"
-            );
-            assert_eq!(
-                plan_get_feature(&context(request.as_bytes(),), 100,),
-                Err(WfsError::InvalidParameter("OUTPUTFORMAT"))
-            );
-        }
+        let legacy_feature = plan_get_feature(
+            &context(
+                b"SERVICE=WFS&REQUEST=GetFeature&VERSION=1.0.0&TYPENAME=demo%3Aroads&OUTPUTFORMAT=DUMMYFORMAT",
+            ),
+            100,
+        )
+        .unwrap();
+        assert_eq!(legacy_feature.output_format, FeatureOutputFormat::Gml);
+
+        assert_eq!(
+            plan_get_feature(
+                &context(
+                    b"SERVICE=WFS&REQUEST=GetFeature&VERSION=1.1.0&TYPENAME=demo%3Aroads&OUTPUTFORMAT=DUMMYFORMAT",
+                ),
+                100,
+            ),
+            Err(WfsError::InvalidParameter("OUTPUTFORMAT"))
+        );
     }
 
     #[test]

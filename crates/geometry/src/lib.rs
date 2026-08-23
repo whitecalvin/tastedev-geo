@@ -7,7 +7,9 @@ use serde_json::{Value, json};
 use thiserror::Error;
 
 mod wkb;
-pub use wkb::{DecodedWkb, OutputDimension, WkbByteOrder, WkbOptions, from_wkb, to_wkb};
+pub use wkb::{
+    DecodedWkb, OutputDimension, WkbByteOrder, WkbOptions, from_wkb, to_wkb, to_wkb_structural,
+};
 mod wkt;
 pub use wkt::{DecodedWkt, WktOptions, from_wkt, to_wkt};
 

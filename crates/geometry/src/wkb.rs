@@ -51,6 +51,32 @@ pub fn to_wkb(
     limits: GeometryLimits,
 ) -> Result<Vec<u8>, GeometryError> {
     geometry.validate(limits)?;
+    encode_wkb(geometry, options, limits)
+}
+
+/// Encodes a structurally valid geometry without requiring valid OGC topology.
+///
+/// This boundary is intended for backends that immediately repair a legacy filter literal before
+/// evaluating it. Persistent data and ordinary response serialization must use [`to_wkb`].
+///
+/// # Errors
+///
+/// Returns an error for malformed structure, mixed/requested dimension mismatches, excessive
+/// output, or an SRID requested without `EWKB`.
+pub fn to_wkb_structural(
+    geometry: &Geometry,
+    options: WkbOptions,
+    limits: GeometryLimits,
+) -> Result<Vec<u8>, GeometryError> {
+    geometry.validate_structure(limits)?;
+    encode_wkb(geometry, options, limits)
+}
+
+fn encode_wkb(
+    geometry: &Geometry,
+    options: WkbOptions,
+    limits: GeometryLimits,
+) -> Result<Vec<u8>, GeometryError> {
     if options.srid.is_some() && !options.ewkb {
         return Err(GeometryError::UnsupportedWkb);
     }
@@ -562,6 +588,26 @@ mod tests {
         assert_eq!(decoded.srid, Some(4326));
         assert_eq!(decoded.dimension, OutputDimension::Three);
         assert!(decoded.ewkb);
+    }
+
+    #[test]
+    fn structural_encoder_is_explicitly_limited_to_backend_repair_boundaries() {
+        let bow_tie = Geometry::Polygon(vec![vec![
+            Coordinate::xy(0.0, 0.0),
+            Coordinate::xy(1.0, 1.0),
+            Coordinate::xy(0.0, 1.0),
+            Coordinate::xy(1.0, 0.0),
+            Coordinate::xy(0.0, 0.0),
+        ]]);
+        assert_eq!(
+            to_wkb(&bow_tie, WkbOptions::default(), GeometryLimits::default()),
+            Err(GeometryError::InvalidTopology)
+        );
+        assert!(
+            !to_wkb_structural(&bow_tie, WkbOptions::default(), GeometryLimits::default())
+                .unwrap()
+                .is_empty()
+        );
     }
 
     #[test]

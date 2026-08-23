@@ -1061,7 +1061,7 @@ fn xml_geometry(node: &XmlNode) -> Result<Geometry, FilterError> {
         _ => Err(FilterError::Unsupported),
     }?;
     geometry
-        .validate(GeometryLimits::default())
+        .validate_structure(GeometryLimits::default())
         .map_err(|_| FilterError::Syntax)?;
     Ok(geometry)
 }

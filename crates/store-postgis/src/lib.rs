@@ -693,7 +693,7 @@ fn join_spatial_literal_sql(
     if geography && srid != 4326 {
         return Err(StoreError::InvalidQuery);
     }
-    let bytes = geometry::to_wkb(
+    let bytes = geometry::to_wkb_structural(
         geometry,
         geometry::WkbOptions::default(),
         GeometryLimits::default(),
@@ -705,11 +705,11 @@ fn join_spatial_literal_sql(
         i32::try_from(srid).map_err(|_| StoreError::InvalidQuery)?,
     ));
     let srid_parameter = parameters.len();
+    let literal = valid_spatial_literal_sql(geometry_parameter, srid_parameter, geography);
     Ok(format!(
-        "{}({}, ST_SetSRID(ST_GeomFromWKB(${geometry_parameter}), ${srid_parameter}){})",
+        "{}({}, {literal})",
         spatial_sql(relation),
         join_property_sql(property, sources, relations, false)?,
-        if geography { "::geography" } else { "" }
     ))
 }
 
@@ -1253,7 +1253,7 @@ fn predicate_sql(
             let CrsId::Epsg(srid) = crs else {
                 return Err(StoreError::InvalidQuery);
             };
-            let bytes = geometry::to_wkb(
+            let bytes = geometry::to_wkb_structural(
                 geometry,
                 geometry::WkbOptions::default(),
                 GeometryLimits::default(),
@@ -1269,11 +1269,11 @@ fn predicate_sql(
             if geography && *srid != 4326 {
                 return Err(StoreError::InvalidQuery);
             }
+            let literal = valid_spatial_literal_sql(geometry_parameter, srid_parameter, geography);
             Ok(format!(
-                "{}({}, ST_SetSRID(ST_GeomFromWKB(${geometry_parameter}), ${srid_parameter}){})",
+                "{}({}, {literal})",
                 spatial_sql(*relation),
                 quote(property),
-                if geography { "::geography" } else { "" }
             ))
         }
         Predicate::Distance {
@@ -1290,7 +1290,7 @@ fn predicate_sql(
             let data_type = property_data_type(property, schema)?;
             let threshold =
                 datastore_api::distance_in_native_units(*distance, *unit, *crs, data_type)?;
-            let bytes = geometry::to_wkb(
+            let bytes = geometry::to_wkb_structural(
                 geometry,
                 geometry::WkbOptions::default(),
                 GeometryLimits::default(),
@@ -1308,11 +1308,11 @@ fn predicate_sql(
             if geography && *srid != 4326 {
                 return Err(StoreError::InvalidQuery);
             }
+            let literal = valid_spatial_literal_sql(geometry_parameter, srid_parameter, geography);
             Ok(format!(
-                "{}ST_DWithin({}, ST_SetSRID(ST_GeomFromWKB(${geometry_parameter}), ${srid_parameter}){}, ${distance_parameter})",
+                "{}ST_DWithin({}, {literal}, ${distance_parameter})",
                 if *within { "" } else { "NOT " },
                 quote(property),
-                if geography { "::geography" } else { "" }
             ))
         }
         Predicate::Between {
@@ -1390,6 +1390,17 @@ const fn spatial_sql(value: SpatialRelation) -> &'static str {
         SpatialRelation::Within => "ST_Within",
         SpatialRelation::Contains => "ST_Contains",
     }
+}
+
+fn valid_spatial_literal_sql(
+    geometry_parameter: usize,
+    srid_parameter: usize,
+    geography: bool,
+) -> String {
+    format!(
+        "ST_MakeValid(ST_SetSRID(ST_GeomFromWKB(${geometry_parameter}), ${srid_parameter})){}",
+        if geography { "::geography" } else { "" }
+    )
 }
 
 const fn comparison_sql(value: Comparison) -> &'static str {
@@ -2599,10 +2610,9 @@ mod tests {
         );
         assert!(plan.sql().contains("\"r\".\"name\"::text = $1"));
         assert!(!plan.sql().contains("OR TRUE"));
-        assert!(
-            plan.sql()
-                .contains("ST_Within(\"l\".\"geom\", ST_SetSRID(ST_GeomFromWKB($2), $3))")
-        );
+        assert!(plan.sql().contains(
+            "ST_Within(\"l\".\"geom\", ST_MakeValid(ST_SetSRID(ST_GeomFromWKB($2), $3)))"
+        ));
         assert!(
             plan.sql()
                 .contains("ORDER BY \"r\".\"name\"::text DESC LIMIT $4 OFFSET $5")
@@ -2781,8 +2791,9 @@ mod tests {
         )
         .unwrap();
         assert!(
-            plan.sql()
-                .contains("ST_Intersects(\"geom\", ST_SetSRID(ST_GeomFromWKB($1), $2))")
+            plan.sql().contains(
+                "ST_Intersects(\"geom\", ST_MakeValid(ST_SetSRID(ST_GeomFromWKB($1), $2)))"
+            )
         );
         assert!(!plan.sql().contains("POINT"));
         assert_eq!(plan.parameter_count(), 2);
@@ -2811,7 +2822,10 @@ mod tests {
         )
         .unwrap();
         assert!(plan.sql().contains("ST_AsEWKB(\"geom\"::geometry)"));
-        assert!(plan.sql().contains("ST_GeomFromWKB($1), $2)::geography"));
+        assert!(
+            plan.sql()
+                .contains("ST_MakeValid(ST_SetSRID(ST_GeomFromWKB($1), $2))::geography")
+        );
         assert!(
             plan.sql()
                 .contains("ST_MakeEnvelope($3, $4, $5, $6, $7)::geography")
@@ -2843,11 +2857,9 @@ mod tests {
             &query,
         )
         .unwrap();
-        assert!(
-            plan.sql().contains(
-                "ST_DWithin(\"geom\", ST_SetSRID(ST_GeomFromWKB($1), $2)::geography, $3)"
-            )
-        );
+        assert!(plan.sql().contains(
+            "ST_DWithin(\"geom\", ST_MakeValid(ST_SetSRID(ST_GeomFromWKB($1), $2))::geography, $3)"
+        ));
         assert!(!plan.sql().contains("1.5"));
         assert!(!plan.sql().contains("1500"));
         assert_eq!(plan.parameter_count(), 3);
