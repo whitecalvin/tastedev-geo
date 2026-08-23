@@ -8804,6 +8804,7 @@ async fn build_catalog_ows_handler(
             .get(&schema.name)
             .ok_or(datastore_api::StoreError::TypeNotFound)?;
         let metadata = catalog.resource_metadata.get(&schema.name);
+        let schema = project_declared_feature_schema(schema, metadata)?;
         let wgs84_bounds = metadata
             .and_then(|metadata| metadata.geographic_bounds.as_ref())
             .and_then(|bounds| {
@@ -8926,6 +8927,52 @@ fn service_endpoint(online_resource: &str, service: &str) -> String {
     online_resource.strip_suffix("/ows").map_or_else(
         || online_resource.to_owned(),
         |base| format!("{base}/{service}"),
+    )
+}
+
+fn project_declared_feature_schema(
+    mut schema: datastore_api::FeatureType,
+    metadata: Option<&catalog::ResourceMetadata>,
+) -> Result<datastore_api::FeatureType, datastore_api::StoreError> {
+    let Some(metadata) = metadata.filter(|metadata| !metadata.declared_attributes.is_empty())
+    else {
+        return Ok(schema);
+    };
+    let native = schema
+        .attributes
+        .iter()
+        .map(|attribute| (attribute.name.as_str(), attribute))
+        .collect::<std::collections::BTreeMap<_, _>>();
+    let mut projected = Vec::with_capacity(metadata.declared_attributes.len());
+    for declared in &metadata.declared_attributes {
+        if is_gml_intrinsic_attribute(&declared.name) {
+            continue;
+        }
+        let mut attribute = (*native
+            .get(declared.name.as_str())
+            .ok_or(datastore_api::StoreError::InvalidSchema)?)
+        .clone();
+        attribute.nullable = declared.min_occurs == 0;
+        projected.push(attribute);
+    }
+    if projected.is_empty()
+        || schema.geometry_attribute.as_ref().is_some_and(|geometry| {
+            !projected
+                .iter()
+                .any(|attribute| attribute.name == *geometry)
+        })
+    {
+        return Err(datastore_api::StoreError::InvalidSchema);
+    }
+    schema.attributes = projected;
+    schema.validate()?;
+    Ok(schema)
+}
+
+fn is_gml_intrinsic_attribute(name: &str) -> bool {
+    matches!(
+        name,
+        "metaDataProperty" | "description" | "name" | "boundedBy"
     )
 }
 
@@ -26096,6 +26143,86 @@ mod tests {
             assert!(bootstrap.catalog.resources.contains_key(resource));
             assert!(bootstrap.catalog.layers.contains_key(resource));
         }
+        let capabilities_context = RequestContext::from_query(
+            "cite-capabilities".into(),
+            b"SERVICE=WFS&REQUEST=GetCapabilities&VERSION=1.0.0",
+        )
+        .unwrap();
+        let capabilities = bootstrap
+            .handler
+            .handle(&capabilities_context, &[], None)
+            .await
+            .unwrap();
+        assert_eq!(capabilities.status, StatusCode::OK);
+        let capabilities = String::from_utf8(capabilities.body).unwrap();
+        assert_eq!(capabilities.matches("<wfs:FeatureType>").count(), 14);
+
+        let describe_context = RequestContext::from_query(
+            "cite-describe".into(),
+            b"SERVICE=WFS&REQUEST=DescribeFeatureType&VERSION=1.0.0&TYPENAME=cdf:Other",
+        )
+        .unwrap();
+        let describe = bootstrap
+            .handler
+            .handle(&describe_context, &[], None)
+            .await
+            .unwrap();
+        assert_eq!(describe.status, StatusCode::OK);
+        let describe = String::from_utf8(describe.body).unwrap();
+        assert!(describe.contains("<xsd:element ref=\"gml:pointProperty\" minOccurs=\"0\"/>"));
+        assert!(describe.contains("name=\"integers\" type=\"xsd:integer\" minOccurs=\"0\"/>"));
+        for hidden in ["description", "boundedBy", "pkey"] {
+            assert!(!describe.contains(&format!("name=\"{hidden}\"")));
+        }
+    }
+
+    #[test]
+    fn declared_feature_schema_projects_order_cardinality_and_gml_intrinsics() {
+        let descriptor = |name: &str, data_type, nullable| datastore_api::AttributeDescriptor {
+            name: name.into(),
+            data_type,
+            nullable,
+            write_mode: datastore_api::AttributeWriteMode::Required,
+        };
+        let schema = datastore_api::FeatureType {
+            name: "Other".into(),
+            attributes: vec![
+                descriptor("description", datastore_api::DataType::String, true),
+                descriptor("name", datastore_api::DataType::String, true),
+                descriptor("boundedBy", datastore_api::DataType::Geometry, true),
+                descriptor("pointProperty", datastore_api::DataType::Geometry, true),
+                descriptor("string1", datastore_api::DataType::String, false),
+                descriptor("pkey", datastore_api::DataType::Int32, false),
+            ],
+            geometry_attribute: Some("pointProperty".into()),
+            crs: Some(crs::CrsId::Epsg(4326)),
+        };
+        let declared = |name: &str, min_occurs| catalog::ResourceAttributeMetadata {
+            name: name.into(),
+            min_occurs,
+            max_occurs: 1,
+            nillable: false,
+        };
+        let metadata = catalog::ResourceMetadata {
+            title: "Other".into(),
+            declared_attributes: vec![
+                declared("description", 0),
+                declared("name", 0),
+                declared("boundedBy", 0),
+                declared("pointProperty", 0),
+                declared("string1", 1),
+            ],
+            ..catalog::ResourceMetadata::default()
+        };
+        let projected = project_declared_feature_schema(schema, Some(&metadata)).unwrap();
+        assert_eq!(
+            projected
+                .attributes
+                .iter()
+                .map(|attribute| (attribute.name.as_str(), attribute.nullable))
+                .collect::<Vec<_>>(),
+            [("pointProperty", true), ("string1", false)]
+        );
     }
 
     #[tokio::test]

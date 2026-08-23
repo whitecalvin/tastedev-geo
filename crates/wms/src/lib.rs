@@ -4351,6 +4351,7 @@ mod tests {
                     crs: Some("EPSG:4326".into()),
                 }),
                 metadata_links: Vec::new(),
+                declared_attributes: Vec::new(),
             },
         );
         let response = get_capabilities(
@@ -4395,6 +4396,7 @@ mod tests {
                     metadata_type: "Other".into(),
                     location: "https://example.invalid/roads?kind=metadata&safe=true".into(),
                 }],
+                declared_attributes: Vec::new(),
             },
         );
         catalog.resources.insert(

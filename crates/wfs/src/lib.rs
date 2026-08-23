@@ -8127,8 +8127,14 @@ fn encode_gml_feature(
                 .filter(|attribute| Some(attribute.name.as_str()) != geometry_name),
         );
     for attribute in ordered_attributes {
+        let attribute_prefix =
+            if plan.version == V100 && gml_100_global_property_reference(attribute).is_some() {
+                "gml"
+            } else {
+                prefix
+            };
         xml.push('<');
-        escape_xml(&mut xml, prefix);
+        escape_xml(&mut xml, attribute_prefix);
         xml.push(':');
         escape_xml(&mut xml, &attribute.name);
         xml.push('>');
@@ -8147,7 +8153,7 @@ fn encode_gml_feature(
             value => escape_xml(&mut xml, json_value(value)?.to_string().trim_matches('"')),
         }
         xml.push_str("</");
-        escape_xml(&mut xml, prefix);
+        escape_xml(&mut xml, attribute_prefix);
         xml.push(':');
         escape_xml(&mut xml, &attribute.name);
         xml.push('>');
@@ -9144,19 +9150,37 @@ pub fn describe_feature_type(
             usize::from(feature_type.schema.geometry_attribute.as_deref() != Some(&attribute.name))
         });
         for attribute in attributes {
-            xml.push_str("<xsd:element name=\"");
-            escape_xml(&mut xml, &attribute.name);
-            xml.push_str("\" type=\"");
-            xml.push_str(xsd_type_for_version(
-                attribute.data_type,
-                feature_type.schema_type_hints.get(&attribute.name).copied(),
-                version,
-            ));
-            xml.push_str("\" maxOccurs=\"1\" minOccurs=\"");
-            xml.push_str(if attribute.nullable { "0" } else { "1" });
-            xml.push_str("\" nillable=\"");
-            xml.push_str(if attribute.nullable { "true" } else { "false" });
-            xml.push_str("\"/>");
+            if version == V100
+                && let Some(reference) = gml_100_global_property_reference(attribute)
+            {
+                xml.push_str("<xsd:element ref=\"gml:");
+                xml.push_str(reference);
+                if attribute.nullable {
+                    xml.push_str("\" minOccurs=\"0");
+                }
+                xml.push_str("\"/>");
+            } else {
+                xml.push_str("<xsd:element name=\"");
+                escape_xml(&mut xml, &attribute.name);
+                xml.push_str("\" type=\"");
+                xml.push_str(xsd_type_for_version(
+                    attribute.data_type,
+                    feature_type.schema_type_hints.get(&attribute.name).copied(),
+                    version,
+                ));
+                if version == V100 {
+                    if attribute.nullable {
+                        xml.push_str("\" minOccurs=\"0");
+                    }
+                    xml.push_str("\"/>");
+                } else {
+                    xml.push_str("\" maxOccurs=\"1\" minOccurs=\"");
+                    xml.push_str(if attribute.nullable { "0" } else { "1" });
+                    xml.push_str("\" nillable=\"");
+                    xml.push_str(if attribute.nullable { "true" } else { "false" });
+                    xml.push_str("\"/>");
+                }
+            }
         }
         xml.push_str("</xsd:sequence></xsd:extension></xsd:complexContent></xsd:complexType>");
         xml.push_str("<xsd:element name=\"");
@@ -9216,6 +9240,9 @@ fn xsd_type_for_version(
     hint: Option<SchemaTypeHint>,
     version: Version,
 ) -> &'static str {
+    if version == V100 && data_type == DataType::Int32 {
+        return "xsd:integer";
+    }
     if version != V200 {
         return match hint {
             Some(SchemaTypeHint::MultiCurve) => "gml:MultiLineStringPropertyType",
@@ -9224,6 +9251,26 @@ fn xsd_type_for_version(
         };
     }
     xsd_type(data_type, hint)
+}
+
+fn gml_100_global_property_reference(
+    attribute: &datastore_api::AttributeDescriptor,
+) -> Option<&'static str> {
+    if !matches!(
+        attribute.data_type,
+        DataType::Geometry | DataType::Geography
+    ) {
+        return None;
+    }
+    match attribute.name.as_str() {
+        "pointProperty" => Some("pointProperty"),
+        "lineStringProperty" => Some("lineStringProperty"),
+        "polygonProperty" => Some("polygonProperty"),
+        "multiPointProperty" => Some("multiPointProperty"),
+        "multiLineStringProperty" => Some("multiLineStringProperty"),
+        "multiPolygonProperty" => Some("multiPolygonProperty"),
+        _ => None,
+    }
 }
 
 /// Returns the negotiated `DescribeFeatureType` response media type.
@@ -13345,6 +13392,70 @@ mod tests {
         ] {
             assert!(xml_10.contains(marker), "missing {marker}: {xml_10}");
         }
+    }
+
+    #[test]
+    fn wfs_100_uses_declared_global_gml_properties_and_integer_schema_types() {
+        let mut fixture = catalog();
+        let published = &mut fixture.feature_types[0];
+        published.name = "cdf:Other".into();
+        published.namespace_uri = "http://www.opengis.net/cite/data".into();
+        published.schema.name = "Other".into();
+        published.schema.attributes = vec![
+            AttributeDescriptor {
+                name: "pointProperty".into(),
+                data_type: DataType::Geometry,
+                nullable: true,
+                write_mode: datastore_api::AttributeWriteMode::Required,
+            },
+            AttributeDescriptor {
+                name: "integers".into(),
+                data_type: DataType::Int32,
+                nullable: true,
+                write_mode: datastore_api::AttributeWriteMode::Required,
+            },
+        ];
+        published.schema.geometry_attribute = Some("pointProperty".into());
+        let schema = published.schema.clone();
+
+        let describe = String::from_utf8(
+            describe_feature_type(
+                &context(
+                    b"SERVICE=WFS&REQUEST=DescribeFeatureType&VERSION=1.0.0&TYPENAME=cdf:Other",
+                ),
+                &fixture,
+                "https://example.invalid/wfs",
+                8192,
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        assert!(describe.contains("<xsd:element ref=\"gml:pointProperty\" minOccurs=\"0\"/>"));
+        assert!(describe.contains("name=\"integers\" type=\"xsd:integer\" minOccurs=\"0\"/>"));
+        assert!(!describe.contains("name=\"pointProperty\""));
+        assert!(!describe.contains("nillable=\"true\""));
+
+        let mut plan = plan_get_feature(
+            &context(b"SERVICE=WFS&REQUEST=GetFeature&VERSION=1.0.0&TYPENAME=cdf:Other"),
+            10,
+        )
+        .unwrap();
+        bind_get_feature_namespace(&mut plan, &fixture).unwrap();
+        let feature = Feature {
+            id: "Other.1".into(),
+            values: BTreeMap::from([
+                (
+                    "pointProperty".into(),
+                    Value::Geometry(Geometry::Point(Some(Coordinate::xy(1.0, 2.0)))),
+                ),
+                ("integers".into(), Value::Int32(7)),
+            ]),
+        };
+        let response = serialize_gml(&plan, &schema, &[feature], 8192).unwrap();
+        let document = String::from_utf8(response.body).unwrap();
+        assert!(document.contains("<gml:pointProperty>"));
+        assert!(!document.contains("<cdf:pointProperty>"));
+        assert!(document.contains("<cdf:integers>7</cdf:integers>"));
     }
 
     #[tokio::test]
