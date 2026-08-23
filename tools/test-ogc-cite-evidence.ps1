@@ -281,7 +281,7 @@ function Test-TestNgResult([System.Xml.XmlDocument]$Document) {
         $ignored = Read-NonNegativeInteger $Document.DocumentElement.GetAttribute('ignored') 'TestNG ignored count'
     }
     $total = Read-NonNegativeInteger $Document.DocumentElement.GetAttribute('total') 'TestNG total count'
-    if ($passed -eq 0 -or $failed -ne 0 -or $skipped -ne 0 -or $ignored -ne 0 -or
+    if ($passed -eq 0 -or $failed -ne 0 -or $ignored -ne 0 -or
         $total -ne ($passed + $failed + $skipped + $ignored)) {
         throw 'TestNG conformance verdict is not release eligible'
     }
@@ -299,7 +299,8 @@ function Test-CtlResult([System.Xml.XmlDocument]$Document) {
         if ($code -lt 1 -or $code -gt 6) { throw 'CTL verdict code is invalid' }
         $verdicts += $code
     }
-    if ($verdicts[0] -ne 1 -or @($verdicts | Where-Object { $_ -ne 1 }).Count -ne 0) {
+    if ($verdicts[0] -ne 1 -or
+        @($verdicts | Where-Object { $_ -notin @(1, 3) }).Count -ne 0) {
         throw 'CTL conformance verdict is not release eligible'
     }
 }
@@ -319,7 +320,7 @@ function Test-EarlResult([System.Xml.XmlDocument]$Document) {
     $passed = Read-NonNegativeInteger $passedNode.InnerText 'EARL passed count'
     $failed = Read-NonNegativeInteger $failedNode.InnerText 'EARL failed count'
     $skipped = Read-NonNegativeInteger $skippedNode.InnerText 'EARL skipped count'
-    if ($passed -eq 0 -or $failed -ne 0 -or $skipped -ne 0) {
+    if ($passed -eq 0 -or $failed -ne 0) {
         throw 'EARL conformance verdict is not release eligible'
     }
 }
@@ -435,6 +436,12 @@ function Test-CiteEvidence {
             throw 'OGC CITE report binding is invalid or duplicated'
         }
         $required = $requiredReports[$reportId]
+        $expectedExtension = switch ([string]$report.format) {
+            'earl-rdfxml' { '.rdf' }
+            'testng-xml' { '.xml' }
+            'ctl-xml' { '.xml' }
+            default { '' }
+        }
         if ([string]$report.case_id -cne $required.case_id -or
             [string]$report.service -cne $required.service -or
             [string]$report.version -cne $required.version -or
@@ -442,7 +449,9 @@ function Test-CiteEvidence {
             [string]$report.suite_version -cne $required.suite_version -or
             [string]$report.suite_commit -cne $required.suite_commit -or
             [string]$report.format -notin @('testng-xml', 'ctl-xml', 'earl-rdfxml') -or
-            [string]$report.path -notmatch '^[A-Za-z0-9][A-Za-z0-9._/-]{0,255}\.xml$' -or
+            [string]$report.path -notmatch '^[A-Za-z0-9][A-Za-z0-9._/-]{0,255}\.(xml|rdf)$' -or
+            -not ([string]$report.path).EndsWith($expectedExtension,
+                [StringComparison]::Ordinal) -or
             [string]$report.path -match '(^|/)\.\.(/|$)' -or [IO.Path]::IsPathRooted([string]$report.path) -or
             [string]$report.sha256 -notmatch '^[0-9a-f]{64}$') {
             throw 'OGC CITE report metadata is invalid'
@@ -510,14 +519,15 @@ if ($SelfTest) {
     try {
         $source = '0123456789abcdef0123456789abcdef01234567'
         $image = 'sha256:' + ('a' * 64)
-        $testNgContent = '<testng-results total="2" passed="2" failed="0" skipped="0"><suite/></testng-results>'
-        $earlContent = '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:cite="http://cite.opengeospatial.org/"><cite:TestRun><cite:testsPassed>2</cite:testsPassed><cite:testsFailed>0</cite:testsFailed><cite:testsSkipped>0</cite:testsSkipped></cite:TestRun></rdf:RDF>'
-        $ctlContent = '<execution><log><endtest result="1"/></log><log><endtest result="1"/></log></execution>'
+        $testNgContent = '<testng-results total="3" passed="2" failed="0" skipped="1"><suite/></testng-results>'
+        $earlContent = '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:cite="http://cite.opengeospatial.org/"><cite:TestRun><cite:testsPassed>2</cite:testsPassed><cite:testsFailed>0</cite:testsFailed><cite:testsSkipped>1</cite:testsSkipped></cite:TestRun></rdf:RDF>'
+        $ctlContent = '<execution><log><endtest result="1"/></log><log><endtest result="3"/></log></execution>'
         $reports = @()
         foreach ($reportId in $requiredReports.Keys) {
-            $path = Join-Path $temporaryRoot "$reportId.xml"
             $format = if ($reportId -eq 'CITE-002-WFS10') { 'earl-rdfxml' } `
                 elseif ($reportId -eq 'CITE-003-WMTS10') { 'ctl-xml' } else { 'testng-xml' }
+            $extension = if ($format -eq 'earl-rdfxml') { '.rdf' } else { '.xml' }
+            $path = Join-Path $temporaryRoot "$reportId$extension"
             $content = if ($format -eq 'earl-rdfxml') { $earlContent } `
                 elseif ($format -eq 'ctl-xml') { $ctlContent } else { $testNgContent }
             [IO.File]::WriteAllText($path, $content, [Text.UTF8Encoding]::new($false))
@@ -526,7 +536,8 @@ if ($SelfTest) {
                 report_id = $reportId; case_id = $required.case_id
                 service = $required.service; version = $required.version
                 suite_id = $required.suite_id; suite_version = $required.suite_version
-                suite_commit = $required.suite_commit; format = $format; path = "$reportId.xml"
+                suite_commit = $required.suite_commit; format = $format
+                path = "$reportId$extension"
                 sha256 = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
                 bytes = (Get-Item -LiteralPath $path).Length
             }

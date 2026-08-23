@@ -12,6 +12,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $rust = Split-Path -Parent $PSScriptRoot
+$projectRoot = Split-Path -Parent $rust
 $manifestPath = Join-Path $rust 'docs/security-attack-matrix.json'
 $requiredCategories = @(
     'authentication-authorization', 'credential-protection', 'csrf-cors',
@@ -178,6 +179,61 @@ try {
             if ($LASTEXITCODE -ne 0 -or
                 $output -notmatch 'OGC_CITE_SUITE_CARDINALITY_POLICY_GATE=PASS') {
                 throw "security OGC CITE suite-cardinality policy failed: $($case.id)"
+            }
+        } elseif ($case.runner -eq 'ogc-cite-toolchain-policy') {
+            $output = (& (Join-Path $PSScriptRoot `
+                        'test-ogc-cite-toolchain-policy.ps1') 2>&1 | Out-String)
+            if ($LASTEXITCODE -ne 0 -or
+                $output -notmatch 'OGC_CITE_TOOLCHAIN_POLICY_GATE=PASS') {
+                throw "security OGC CITE toolchain policy failed: $($case.id)"
+            }
+        } elseif ($case.runner -eq 'ogc-cite-console-execution-policy') {
+            $output = (& (Join-Path $PSScriptRoot `
+                        'test-ogc-cite-console-execution-policy.ps1') 2>&1 | Out-String)
+            if ($LASTEXITCODE -ne 0 -or
+                $output -notmatch 'OGC_CITE_CONSOLE_EXECUTION_POLICY=PASS') {
+                throw "security OGC CITE console execution policy failed: $($case.id)"
+            }
+        } elseif ($case.runner -eq 'ogc-cite-candidate-set-policy') {
+            $output = (& (Join-Path $PSScriptRoot `
+                        'test-ogc-cite-candidate-set.ps1') 2>&1 | Out-String)
+            if ($LASTEXITCODE -ne 0 -or
+                $output -notmatch 'OGC_CITE_CANDIDATE_SET_POLICY_GATE=PASS') {
+                throw "security OGC CITE candidate-set policy failed: $($case.id)"
+            }
+        } elseif ($case.runner -eq 'wfs10-cite-compose-preflight-policy') {
+            $policy = Join-Path $projectRoot 'tools/test-wfs10-cite-compose-preflight-policy.ps1'
+            $output = (& pwsh -NoProfile -File $policy 2>&1 | Out-String)
+            if ($LASTEXITCODE -ne 0 -or
+                $output -notmatch 'WFS10_CITE_COMPOSE_READ_ONLY_POLICY=PASS' -or
+                $output -notmatch 'WFS10_CITE_COMPOSE_PREFLIGHT_POLICY_GATE=PASS') {
+                throw "security WFS 1.0 CITE Compose preflight policy failed: $($case.id)"
+            }
+        } elseif ($case.runner -eq 'wfs10-cite-isolated-start-policy') {
+            $policy = Join-Path $projectRoot 'tools/test-wfs10-cite-isolated-start-policy.ps1'
+            $output = (& pwsh -NoProfile -File $policy 2>&1 | Out-String)
+            if ($LASTEXITCODE -ne 0 -or
+                $output -notmatch 'WFS10_CITE_ISOLATED_START_STATIC_POLICY=PASS' -or
+                $output -notmatch 'WFS10_CITE_ISOLATED_START_POLICY_GATE=PASS') {
+                throw "security WFS 1.0 CITE isolated start policy failed: $($case.id)"
+            }
+        } elseif ($case.runner -eq 'wfs10-cite-isolated-live-readiness-policy') {
+            $policy = Join-Path $projectRoot `
+                'tools/test-wfs10-cite-isolated-live-readiness-policy.ps1'
+            $output = (& pwsh -NoProfile -File $policy 2>&1 | Out-String)
+            if ($LASTEXITCODE -ne 0 -or
+                $output -notmatch 'WFS10_CITE_ISOLATED_LIVE_READ_ONLY_POLICY=PASS' -or
+                $output -notmatch 'WFS10_CITE_ISOLATED_LIVE_READINESS_POLICY_GATE=PASS') {
+                throw "security WFS 1.0 CITE isolated live readiness policy failed: $($case.id)"
+            }
+        } elseif ($case.runner -eq 'wfs10-cite-failed-volume-cleanup-policy') {
+            $policy = Join-Path $projectRoot `
+                'tools/test-wfs10-cite-failed-volume-cleanup-policy.ps1'
+            $output = (& pwsh -NoProfile -File $policy 2>&1 | Out-String)
+            if ($LASTEXITCODE -ne 0 -or
+                $output -notmatch 'WFS10_CITE_FAILED_VOLUME_CLEANUP_STATIC_POLICY=PASS' -or
+                $output -notmatch 'WFS10_CITE_FAILED_VOLUME_CLEANUP_POLICY_GATE=PASS') {
+                throw "security WFS 1.0 CITE failed-volume cleanup policy failed: $($case.id)"
             }
         } else {
             throw "unsupported security matrix runner: $($case.id)"

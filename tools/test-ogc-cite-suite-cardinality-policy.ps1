@@ -77,6 +77,11 @@ $verifier = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'test-ogc-cite-evi
 $component = Get-Content -LiteralPath `
     (Join-Path $PSScriptRoot 'write-ogc-conformance-component-evidence.ps1') `
     -Raw -Encoding UTF8
+$sourcePreparerPath = Join-Path $PSScriptRoot 'prepare-ogc-cite-runner-sources.ps1'
+if (-not (Test-Path -LiteralPath $sourcePreparerPath -PathType Leaf)) {
+    throw 'OGC CITE exact-source preparer is missing'
+}
+$sourcePreparer = Get-Content -LiteralPath $sourcePreparerPath -Raw -Encoding UTF8
 foreach ($pattern in @('$requiredReports', "'report_id'", "'suite_commit'", 'suite_policy_sha256',
         'OGC_CITE_EXTERNAL_REPORT_PASS=$count')) {
     if (-not $verifier.Contains($pattern, [StringComparison]::Ordinal)) {
@@ -87,14 +92,24 @@ if (-not $component.Contains('external_reports', [StringComparison]::Ordinal) -o
     -not $component.Contains('suite_policy_sha256', [StringComparison]::Ordinal)) {
     throw 'OGC component evidence does not materialize every suite report'
 }
+foreach ($pattern in @('ogc-cite-suite-policy.json', 'ls-tree -r --full-tree HEAD',
+        "@('rev-parse', 'HEAD')",
+        "@('config', '--local', 'core.longpaths', 'true')", 'Remove-OwnedSourceStaging',
+        'ogc-cite-runner-source-manifest.json', 'OGC_CITE_RUNNER_SOURCE_PREPARER_GATE=PASS')) {
+    if (-not $sourcePreparer.Contains($pattern, [StringComparison]::Ordinal)) {
+        throw "OGC CITE exact-source preparer omits required contract: $pattern"
+    }
+}
 
 $citeOutput = (& (Join-Path $PSScriptRoot 'test-ogc-cite-evidence.ps1') `
         -SelfTest 2>&1 | Out-String)
 $componentOutput = (& (Join-Path $PSScriptRoot `
             'write-ogc-conformance-component-evidence.ps1') -SelfTest 2>&1 | Out-String)
+$sourcePreparerOutput = (& $sourcePreparerPath -SelfTest 2>&1 | Out-String)
 if ($LASTEXITCODE -ne 0 -or
     $citeOutput -notmatch 'OGC_CITE_EVIDENCE_SELF_TEST=PASS' -or
-    $componentOutput -notmatch 'OGC_CONFORMANCE_COMPONENT_EVIDENCE_SELF_TEST=PASS') {
+    $componentOutput -notmatch 'OGC_CONFORMANCE_COMPONENT_EVIDENCE_SELF_TEST=PASS' -or
+    $sourcePreparerOutput -notmatch 'OGC_CITE_RUNNER_SOURCE_PREPARER_SELF_TEST=PASS') {
     throw 'OGC CITE seven-suite behavior self-test failed'
 }
 

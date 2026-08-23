@@ -271,8 +271,8 @@ if ($SelfTest) {
                 service = $definitions[$index][2]; version = $definitions[$index][3]
                 suite_id = $definitions[$index][4]
                 suite_version = [string]$suitePin.suite_version
-                suite_commit = [string]$suitePin.suite_commit; format = 'testng-xml'
-                path = "$($definitions[$index][0]).xml"
+                suite_commit = [string]$suitePin.suite_commit; format = 'earl-rdfxml'
+                path = "$($definitions[$index][0]).rdf"
                 sha256 = ([string]($index + 1)) * 64; bytes = 128
             }
         }

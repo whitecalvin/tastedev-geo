@@ -135,6 +135,32 @@ impl Feature {
         schema: &FeatureType,
         geometry_limits: geometry::GeometryLimits,
     ) -> Result<(), StoreError> {
+        self.validate_with_geometry(schema, geometry_limits, true)
+    }
+
+    /// Validates identifiers, declared values, nullability, types, and bounded geometry structure.
+    ///
+    /// This variant accepts structurally safe geometries whose OGC topology is invalid so read-only
+    /// renderers can preserve the source dataset instead of failing an entire map response.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the feature does not conform to the schema or a geometry exceeds the
+    /// finite-coordinate, dimension, depth, or coordinate-count boundary.
+    pub fn validate_structure(
+        &self,
+        schema: &FeatureType,
+        geometry_limits: geometry::GeometryLimits,
+    ) -> Result<(), StoreError> {
+        self.validate_with_geometry(schema, geometry_limits, false)
+    }
+
+    fn validate_with_geometry(
+        &self,
+        schema: &FeatureType,
+        geometry_limits: geometry::GeometryLimits,
+        require_valid_topology: bool,
+    ) -> Result<(), StoreError> {
         if self.id.is_empty() || self.id.len() > 512 {
             return Err(StoreError::InvalidFeature);
         }
@@ -146,9 +172,12 @@ impl Feature {
                 None | Some(Value::Null) => {}
                 Some(value) if value_matches(value, descriptor.data_type) => {
                     if let Value::Geometry(geometry) = value {
-                        geometry
-                            .validate(geometry_limits)
-                            .map_err(|_| StoreError::InvalidFeature)?;
+                        let result = if require_valid_topology {
+                            geometry.validate(geometry_limits)
+                        } else {
+                            geometry.validate_structure(geometry_limits)
+                        };
+                        result.map_err(|_| StoreError::InvalidFeature)?;
                     }
                 }
                 Some(_) => return Err(StoreError::InvalidFeature),
@@ -3448,6 +3477,30 @@ mod tests {
         assert_eq!(
             invalid.validate(&schema, geometry::GeometryLimits::default()),
             Err(StoreError::InvalidFeature)
+        );
+        let invalid_topology = Feature {
+            id: "roads.3".to_owned(),
+            values: BTreeMap::from([
+                ("name".to_owned(), Value::String("Bow tie".to_owned())),
+                (
+                    "geom".to_owned(),
+                    Value::Geometry(geometry::Geometry::Polygon(vec![vec![
+                        geometry::Coordinate::xy(0.0, 0.0),
+                        geometry::Coordinate::xy(1.0, 1.0),
+                        geometry::Coordinate::xy(0.0, 1.0),
+                        geometry::Coordinate::xy(1.0, 0.0),
+                        geometry::Coordinate::xy(0.0, 0.0),
+                    ]])),
+                ),
+            ]),
+        };
+        assert_eq!(
+            invalid_topology.validate(&schema, geometry::GeometryLimits::default()),
+            Err(StoreError::InvalidFeature)
+        );
+        assert_eq!(
+            invalid_topology.validate_structure(&schema, geometry::GeometryLimits::default()),
+            Ok(())
         );
     }
 

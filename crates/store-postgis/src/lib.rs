@@ -3156,6 +3156,7 @@ mod tests {
                 csv_separator: ',',
                 feature_namespace_uri: None,
                 hits_next_url: None,
+                previous_url: None,
             };
             let body = if output_format == wfs::FeatureOutputFormat::Gml {
                 let response = wfs::execute_get_feature(&store, &context, &plan, 64 * 1024)

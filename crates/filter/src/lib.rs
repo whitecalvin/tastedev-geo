@@ -12,7 +12,7 @@ use datastore_api::{
 };
 use geometry::{Envelope, Geometry, GeometryLimits};
 use quick_xml::events::Event;
-use quick_xml::name::ResolveResult;
+use quick_xml::name::{QName, ResolveResult};
 use quick_xml::reader::NsReader;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -322,6 +322,7 @@ pub fn parse_gml_geometry(
 struct XmlNode {
     name: String,
     namespace: Option<String>,
+    text_qname_namespace: Option<String>,
     attributes: BTreeMap<String, String>,
     attribute_namespaces: BTreeMap<String, Option<String>>,
     text: String,
@@ -368,6 +369,7 @@ fn parse_xml_tree(input: &[u8], limits: FilterLimits) -> Result<XmlNode, FilterE
                     return Err(FilterError::LimitExceeded);
                 }
                 current.text.push_str(&text);
+                record_text_qname_namespace(&reader, current)?;
             }
             Event::CData(event) => {
                 let text = event.decode().map_err(|_| FilterError::Syntax)?;
@@ -376,6 +378,7 @@ fn parse_xml_tree(input: &[u8], limits: FilterLimits) -> Result<XmlNode, FilterE
                     return Err(FilterError::LimitExceeded);
                 }
                 current.text.push_str(&text);
+                record_text_qname_namespace(&reader, current)?;
             }
             Event::Decl(_) | Event::Comment(_) => {}
             Event::DocType(_) | Event::PI(_) | Event::GeneralRef(_) => {
@@ -394,9 +397,13 @@ fn parse_xml_tree(input: &[u8], limits: FilterLimits) -> Result<XmlNode, FilterE
 fn resolved_namespace(namespace: &ResolveResult<'_>) -> Result<Option<String>, FilterError> {
     match namespace {
         ResolveResult::Unbound => Ok(None),
-        ResolveResult::Bound(namespace) => String::from_utf8(namespace.as_ref().to_vec())
-            .map(Some)
-            .map_err(|_| FilterError::Syntax),
+        ResolveResult::Bound(namespace) => {
+            let encoded =
+                std::str::from_utf8(namespace.as_ref()).map_err(|_| FilterError::Syntax)?;
+            quick_xml::escape::unescape(encoded)
+                .map(|value| Some(value.into_owned()))
+                .map_err(|_| FilterError::Syntax)
+        }
         ResolveResult::Unknown(_) => Err(FilterError::Syntax),
     }
 }
@@ -437,11 +444,36 @@ fn xml_node(
     Ok(XmlNode {
         name,
         namespace,
+        text_qname_namespace: None,
         attributes,
         attribute_namespaces,
         text: String::new(),
         children: Vec::new(),
     })
+}
+
+fn record_text_qname_namespace(
+    reader: &NsReader<&[u8]>,
+    node: &mut XmlNode,
+) -> Result<(), FilterError> {
+    if !matches!(node.name.as_str(), "ValueReference" | "PropertyName")
+        || !node.text.contains(':')
+        || node.text.contains('/')
+    {
+        return Ok(());
+    }
+    let (namespace, _) = reader
+        .resolver()
+        .resolve_attribute(QName(node.text.as_bytes()));
+    if let Some(namespace) = resolved_namespace(&namespace)?
+        && node
+            .text_qname_namespace
+            .replace(namespace.clone())
+            .is_some_and(|existing| existing != namespace)
+    {
+        return Err(FilterError::Syntax);
+    }
+    Ok(())
 }
 
 fn validate_filter_namespaces(root: &XmlNode) -> Result<(), FilterError> {
@@ -1012,14 +1044,26 @@ fn xml_comparison(node: &XmlNode) -> Result<Expression, FilterError> {
         "PropertyIsGreaterThanOrEqualTo" => ComparisonOperator::GreaterOrEqual,
         _ => return Err(FilterError::Unsupported),
     };
-    if matches!(
+    let left_is_property = matches!(
+        node.children[0].name.as_str(),
+        "ValueReference" | "PropertyName"
+    );
+    let right_is_property = matches!(
         node.children[1].name.as_str(),
         "ValueReference" | "PropertyName"
-    ) {
+    );
+    if left_is_property && right_is_property {
         return Ok(Expression::PropertyCompare {
             left: xml_property(&node.children[0])?,
             operator,
             right: xml_property(&node.children[1])?,
+        });
+    }
+    if right_is_property && node.children[0].name == "Literal" {
+        return Ok(Expression::Compare {
+            property: xml_property(&node.children[1])?,
+            operator: reverse_comparison_operator(operator),
+            literal: xml_literal(&node.children[0])?,
         });
     }
     if matches!(
@@ -1082,6 +1126,16 @@ fn xml_comparison(node: &XmlNode) -> Result<Expression, FilterError> {
         operator,
         literal: xml_literal(&node.children[1])?,
     })
+}
+
+const fn reverse_comparison_operator(operator: ComparisonOperator) -> ComparisonOperator {
+    match operator {
+        ComparisonOperator::Less => ComparisonOperator::Greater,
+        ComparisonOperator::LessOrEqual => ComparisonOperator::GreaterOrEqual,
+        ComparisonOperator::Greater => ComparisonOperator::Less,
+        ComparisonOperator::GreaterOrEqual => ComparisonOperator::LessOrEqual,
+        ComparisonOperator::Equal | ComparisonOperator::NotEqual => operator,
+    }
 }
 
 fn function_node_child(node: &XmlNode) -> Result<&XmlNode, FilterError> {
@@ -1226,7 +1280,15 @@ fn xml_property(node: &XmlNode) -> Result<String, FilterError> {
         && !node.text.is_empty()
         && node.children.is_empty()
     {
-        Ok(node.text.clone())
+        if let Some(namespace) = &node.text_qname_namespace {
+            let (_, local_name) = node.text.split_once(':').ok_or(FilterError::Syntax)?;
+            if local_name.is_empty() || local_name.contains([':', '/', '{', '}']) {
+                return Err(FilterError::Syntax);
+            }
+            Ok(format!("{{{namespace}}}{local_name}"))
+        } else {
+            Ok(node.text.clone())
+        }
     } else {
         Err(FilterError::Syntax)
     }
@@ -2168,6 +2230,33 @@ mod tests {
             parse_cql("name = 'x' garbage", FilterLimits::default()),
             Err(FilterError::Syntax)
         );
+    }
+
+    #[test]
+    fn reverses_literal_first_fes_comparison_operands_without_changing_meaning() {
+        let xml = br#"<Filter xmlns="http://www.opengis.net/fes/2.0"><PropertyIsLessThan matchAction="All" matchCase="true"><Literal>10</Literal><ValueReference>lanes</ValueReference></PropertyIsLessThan></Filter>"#;
+        assert_eq!(
+            parse_filter_xml(xml, FilterLimits::default()).unwrap(),
+            Expression::Compare {
+                property: "lanes".to_owned(),
+                operator: ComparisonOperator::Greater,
+                literal: LiteralValue::Int64(10),
+            }
+        );
+    }
+
+    #[test]
+    fn preserves_locally_declared_value_reference_namespace() {
+        let xml = br#"<Filter xmlns="http://www.opengis.net/fes/2.0"><PropertyIsGreaterThan><Literal>10</Literal><ValueReference xmlns:tns="urn:published">tns:height</ValueReference></PropertyIsGreaterThan></Filter>"#;
+        let parsed = parse_filter_xml(xml, FilterLimits::default()).unwrap();
+        assert!(matches!(
+            parsed,
+            Expression::Compare {
+                ref property,
+                operator: ComparisonOperator::Less,
+                ..
+            } if property == "{urn:published}height"
+        ));
     }
 
     #[test]

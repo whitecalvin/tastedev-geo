@@ -100,7 +100,9 @@ impl KvpParameters {
     ///
     /// # Errors
     ///
-    /// Returns an error if a common single-valued parameter is repeated.
+    /// Returns an error if a common single-valued parameter is repeated with
+    /// conflicting values. Equivalent repeats are collapsed for compatibility
+    /// with operation URLs that already bind a common parameter.
     pub fn parse(query: &[u8]) -> Result<Self, ParseError> {
         let mut values = BTreeMap::<String, Vec<String>>::new();
         for (key, value) in form_urlencoded::parse(query) {
@@ -113,16 +115,28 @@ impl KvpParameters {
             "SERVICE",
             "REQUEST",
             "VERSION",
+            "WMTVER",
             "ACCEPTVERSIONS",
             "UPDATESEQUENCE",
         ] {
-            if let Some(entries) = values.get(parameter)
+            if let Some(entries) = values.get_mut(parameter)
                 && entries.len() > 1
             {
-                return Err(ParseError::DuplicateParameter {
-                    name: parameter.to_owned(),
-                    values: entries.clone(),
+                let first = &entries[0];
+                let equivalent = entries.iter().skip(1).all(|value| {
+                    if matches!(parameter, "SERVICE" | "REQUEST") {
+                        value.eq_ignore_ascii_case(first)
+                    } else {
+                        value == first
+                    }
                 });
+                if !equivalent {
+                    return Err(ParseError::DuplicateParameter {
+                        name: parameter.to_owned(),
+                        values: entries.clone(),
+                    });
+                }
+                entries.truncate(1);
             }
         }
         Ok(Self(values))
@@ -197,6 +211,7 @@ impl RequestContext {
         let operation = required(&parameters, "REQUEST")?.to_owned();
         let version = parameters
             .first("VERSION")
+            .or_else(|| parameters.first("WMTVER"))
             .filter(|value| !value.is_empty())
             .map(str::parse)
             .transpose()?;
@@ -282,15 +297,67 @@ impl OgcException {
         )
     }
 
+    /// Serializes an OWS 1.1 exception report with the service protocol version.
+    #[must_use]
+    pub fn to_ows_11_xml(&self, version: &str) -> String {
+        let locator = self.locator.as_ref().map_or_else(String::new, |value| {
+            format!(" locator=\"{}\"", escape_xml(value))
+        });
+        format!(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ows:ExceptionReport xmlns:ows=\"http://www.opengis.net/ows/1.1\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" version=\"{}\" xsi:schemaLocation=\"http://www.opengis.net/ows/1.1 http://schemas.opengis.net/ows/1.1.0/owsExceptionReport.xsd\"><ows:Exception exceptionCode=\"{}\"{}><ows:ExceptionText>{}</ows:ExceptionText></ows:Exception></ows:ExceptionReport>",
+            escape_xml(version),
+            escape_xml(self.code),
+            locator,
+            escape_xml(&self.message)
+        )
+    }
+
     /// Serializes the WMS-specific service exception envelope used by WMS 1.x.
     #[must_use]
     pub fn to_wms_xml(&self, version: &str) -> String {
         let locator = self.locator.as_ref().map_or_else(String::new, |value| {
             format!(" locator=\"{}\"", escape_xml(value))
         });
+        if version == "1.1.1" {
+            format!(
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?><!DOCTYPE ServiceExceptionReport SYSTEM \"http://schemas.opengis.net/wms/1.1.1/exception_1_1_1.dtd\"><ServiceExceptionReport version=\"1.1.1\"><ServiceException code=\"{}\"{}>{}</ServiceException></ServiceExceptionReport>",
+                escape_xml(self.code),
+                locator,
+                escape_xml(&self.message)
+            )
+        } else {
+            format!(
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ServiceExceptionReport xmlns=\"http://www.opengis.net/ogc\" version=\"{}\"><ServiceException code=\"{}\"{}>{}</ServiceException></ServiceExceptionReport>",
+                escape_xml(version),
+                escape_xml(self.code),
+                locator,
+                escape_xml(&self.message)
+            )
+        }
+    }
+
+    /// Serializes the legacy OGC service-exception envelope required by WFS 1.0.
+    #[must_use]
+    pub fn to_wfs_100_xml(&self) -> String {
+        let locator = self.locator.as_ref().map_or_else(String::new, |value| {
+            format!(" locator=\"{}\"", escape_xml(value))
+        });
         format!(
-            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ServiceExceptionReport xmlns=\"http://www.opengis.net/ogc\" version=\"{}\"><ServiceException code=\"{}\"{}>{}</ServiceException></ServiceExceptionReport>",
-            escape_xml(version),
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ogc:ServiceExceptionReport xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" version=\"1.2.0\" xsi:schemaLocation=\"http://www.opengis.net/ogc http://schemas.opengis.net/wfs/1.0.0/OGC-exception.xsd\"><ogc:ServiceException code=\"{}\"{}>{}</ogc:ServiceException></ogc:ServiceExceptionReport>",
+            escape_xml(self.code),
+            locator,
+            escape_xml(&self.message)
+        )
+    }
+
+    /// Serializes the unqualified legacy service-exception envelope used by WCS 1.0.
+    #[must_use]
+    pub fn to_wcs_100_xml(&self) -> String {
+        let locator = self.locator.as_ref().map_or_else(String::new, |value| {
+            format!(" locator=\"{}\"", escape_xml(value))
+        });
+        format!(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ServiceExceptionReport version=\"1.2.0\"><ServiceException code=\"{}\"{}>{}</ServiceException></ServiceExceptionReport>",
             escape_xml(self.code),
             locator,
             escape_xml(&self.message)
@@ -334,6 +401,13 @@ mod tests {
     }
 
     #[test]
+    fn accepts_equivalent_duplicate_common_parameter() {
+        let parameters = KvpParameters::parse(b"SERVICE=WMS&SeRvIcE=wms&REQUEST=GetMap").unwrap();
+        assert_eq!(parameters.values("SERVICE"), &["WMS"]);
+        assert_eq!(parameters.first("REQUEST"), Some("GetMap"));
+    }
+
+    #[test]
     fn duplicate_parameter_exception_matches_ows_reference_contract() {
         let error = KvpParameters::parse(b"SERVICE=WMS&SERVICE=WFS").unwrap_err();
         let exception = OgcException::from_parse_error(&error);
@@ -361,6 +435,20 @@ mod tests {
     }
 
     #[test]
+    fn serializes_ows_11_exception_with_service_version() {
+        let exception = OgcException {
+            code: "InvalidParameterValue",
+            locator: Some("TYPE_NAMES".to_owned()),
+            message: "invalid feature type".to_owned(),
+        };
+        let xml = exception.to_ows_11_xml("2.0.0");
+        assert!(xml.contains("xmlns:ows=\"http://www.opengis.net/ows/1.1\""));
+        assert!(xml.contains("version=\"2.0.0\""));
+        assert!(xml.contains("locator=\"TYPE_NAMES\""));
+        assert!(xml.contains("ows/1.1.0/owsExceptionReport.xsd"));
+    }
+
+    #[test]
     fn service_specific_endpoint_accepts_empty_service_value() {
         let context = RequestContext::from_query_with_service_hint(
             "id".to_owned(),
@@ -369,6 +457,26 @@ mod tests {
         )
         .unwrap();
         assert_eq!(context.service, Service::Wms);
+    }
+
+    #[test]
+    fn context_accepts_legacy_wmtver_but_version_takes_precedence() {
+        let legacy = RequestContext::from_query_with_service_hint(
+            "legacy".to_owned(),
+            b"REQUEST=capabilities&WMTVER=1.1.1",
+            Some(Service::Wms),
+        )
+        .unwrap();
+        assert_eq!(legacy.operation, "capabilities");
+        assert_eq!(legacy.version, Some("1.1.1".parse().unwrap()));
+
+        let preferred = RequestContext::from_query_with_service_hint(
+            "preferred".to_owned(),
+            b"REQUEST=GetCapabilities&WMTVER=1.3.0&VERSION=1.1.1",
+            Some(Service::Wms),
+        )
+        .unwrap();
+        assert_eq!(preferred.version, Some("1.1.1".parse().unwrap()));
     }
 
     #[test]
@@ -383,5 +491,40 @@ mod tests {
         assert!(xml.contains("code=\"Missing&amp;Invalid\""));
         assert!(xml.contains("locator=\"WIDTH&lt;HEIGHT\""));
         assert!(xml.contains(">missing or invalid &lt;size&gt;</ServiceException>"));
+
+        let legacy = exception.to_wms_xml("1.1.1");
+        assert!(legacy.contains("exception_1_1_1.dtd"));
+        assert!(!legacy.contains("xmlns="));
+    }
+
+    #[test]
+    fn wfs_100_exception_uses_legacy_ogc_envelope_and_escapes_fields() {
+        let exception = OgcException {
+            code: "Invalid&Parameter",
+            locator: Some("OUTPUTFORMAT<bad>".to_owned()),
+            message: "unsupported <format>".to_owned(),
+        };
+        let xml = exception.to_wfs_100_xml();
+        assert!(xml.contains("<ogc:ServiceExceptionReport"));
+        assert!(xml.contains("xmlns:ogc=\"http://www.opengis.net/ogc\""));
+        assert!(xml.contains("version=\"1.2.0\""));
+        assert!(xml.contains("code=\"Invalid&amp;Parameter\""));
+        assert!(xml.contains("locator=\"OUTPUTFORMAT&lt;bad&gt;\""));
+        assert!(xml.contains(">unsupported &lt;format&gt;</ogc:ServiceException>"));
+    }
+
+    #[test]
+    fn wcs_100_exception_uses_unqualified_legacy_envelope_and_escapes_fields() {
+        let exception = OgcException {
+            code: "Invalid&Parameter",
+            locator: Some("COVERAGE<bad>".to_owned()),
+            message: "unsupported <coverage>".to_owned(),
+        };
+        let xml = exception.to_wcs_100_xml();
+        assert!(xml.contains("<ServiceExceptionReport version=\"1.2.0\">"));
+        assert!(!xml.contains("xmlns="));
+        assert!(xml.contains("code=\"Invalid&amp;Parameter\""));
+        assert!(xml.contains("locator=\"COVERAGE&lt;bad&gt;\""));
+        assert!(xml.contains(">unsupported &lt;coverage&gt;</ServiceException>"));
     }
 }

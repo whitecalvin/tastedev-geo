@@ -41,7 +41,7 @@ impl CrsId {
     pub const fn coordinate_unit(self) -> Option<CoordinateUnit> {
         match self {
             Self::Epsg(4326) | Self::Crs84 => Some(CoordinateUnit::Degree),
-            Self::Epsg(3857 | 5179 | 5186) => Some(CoordinateUnit::Metre),
+            Self::Epsg(3857 | 5179 | 5186 | 26713 | 32633) => Some(CoordinateUnit::Metre),
             Self::Epsg(_) => None,
         }
     }
@@ -146,7 +146,8 @@ impl Default for TransformLimits {
     }
 }
 
-/// Transforms coordinates between the built-in WGS 84, Web Mercator, and Korean KGD2002 profiles.
+/// Transforms coordinates between the built-in WGS 84, Web Mercator, Korean KGD2002,
+/// and core CITE UTM profiles.
 ///
 /// Z ordinates are preserved and are not transformed.
 ///
@@ -179,14 +180,13 @@ pub fn supports_transform(source: CrsId, target: CrsId) -> bool {
             (CrsId::Crs84, CrsId::Epsg(4326))
                 | (CrsId::Epsg(4326), CrsId::Crs84)
                 | (
-                    CrsId::Epsg(4326) | CrsId::Crs84,
-                    CrsId::Epsg(3857 | 5179 | 5186)
+                    CrsId::Epsg(4326 | 3857 | 5179 | 5186 | 26713 | 32633) | CrsId::Crs84,
+                    CrsId::Epsg(3857 | 5179 | 5186 | 26713 | 32633)
                 )
                 | (
-                    CrsId::Epsg(3857 | 5179 | 5186),
+                    CrsId::Epsg(3857 | 5179 | 5186 | 26713 | 32633),
                     CrsId::Epsg(4326) | CrsId::Crs84
                 )
-                | (CrsId::Epsg(5179 | 5186), CrsId::Epsg(5179 | 5186))
         )
 }
 
@@ -318,15 +318,23 @@ fn transform_coordinate(
                 z: coordinate.z,
             })
         }
-        (CrsId::Epsg(4326) | CrsId::Crs84, CrsId::Epsg(5179 | 5186)) => {
+        (CrsId::Epsg(4326) | CrsId::Crs84, CrsId::Epsg(5179 | 5186 | 26713 | 32633)) => {
             transverse_mercator_forward(coordinate, projection(target)?)
         }
-        (CrsId::Epsg(5179 | 5186), CrsId::Epsg(4326) | CrsId::Crs84) => {
+        (CrsId::Epsg(5179 | 5186 | 26713 | 32633), CrsId::Epsg(4326) | CrsId::Crs84) => {
             transverse_mercator_inverse(coordinate, projection(source)?)
         }
-        (CrsId::Epsg(5179 | 5186), CrsId::Epsg(5179 | 5186)) => {
+        (CrsId::Epsg(5179 | 5186 | 26713 | 32633), CrsId::Epsg(5179 | 5186 | 26713 | 32633)) => {
             let geographic = transverse_mercator_inverse(coordinate, projection(source)?)?;
             transverse_mercator_forward(geographic, projection(target)?)
+        }
+        (CrsId::Epsg(3857), CrsId::Epsg(5179 | 5186 | 26713 | 32633)) => {
+            let geographic = transform_coordinate(coordinate, source, CrsId::Epsg(4326))?;
+            transverse_mercator_forward(geographic, projection(target)?)
+        }
+        (CrsId::Epsg(5179 | 5186 | 26713 | 32633), CrsId::Epsg(3857)) => {
+            let geographic = transverse_mercator_inverse(coordinate, projection(source)?)?;
+            transform_coordinate(geographic, CrsId::Epsg(4326), target)
         }
         _ => Err(CrsError::UnsupportedTransform),
     }
@@ -356,6 +364,20 @@ fn projection(crs: CrsId) -> Result<TransverseMercator, CrsError> {
             scale: 1.0,
             false_easting: 200_000.0,
             false_northing: 600_000.0,
+        }),
+        CrsId::Epsg(26713) => Ok(TransverseMercator {
+            latitude_origin: 0.0,
+            longitude_origin: -105.0,
+            scale: 0.9996,
+            false_easting: 500_000.0,
+            false_northing: 0.0,
+        }),
+        CrsId::Epsg(32633) => Ok(TransverseMercator {
+            latitude_origin: 0.0,
+            longitude_origin: 15.0,
+            scale: 0.9996,
+            false_easting: 500_000.0,
+            false_northing: 0.0,
         }),
         _ => Err(CrsError::UnsupportedTransform),
     }
@@ -547,7 +569,7 @@ mod tests {
             Some(CoordinateUnit::Degree)
         );
         assert_eq!(CrsId::Crs84.coordinate_unit(), Some(CoordinateUnit::Degree));
-        for code in [3857, 5179, 5186] {
+        for code in [3857, 5179, 5186, 26713, 32633] {
             assert_eq!(
                 CrsId::Epsg(code).coordinate_unit(),
                 Some(CoordinateUnit::Metre)
@@ -608,6 +630,37 @@ mod tests {
         assert!((restored.x - original.x).abs() < 1.0e-9);
         assert!((restored.y - original.y).abs() < 1.0e-9);
         assert_eq!(restored.z, original.z);
+    }
+
+    #[test]
+    fn web_mercator_and_transverse_mercator_transform_through_geographic_space() {
+        let geographic = Coordinate::xy(-105.0, 40.0);
+        let web_mercator = transform_coordinates(
+            &[geographic],
+            CrsId::Epsg(4326),
+            CrsId::Epsg(3857),
+            TransformLimits::default(),
+        )
+        .unwrap()[0];
+        let transverse = transform_coordinates(
+            &[web_mercator],
+            CrsId::Epsg(3857),
+            CrsId::Epsg(26713),
+            TransformLimits::default(),
+        )
+        .unwrap()[0];
+        let restored = transform_coordinates(
+            &[transverse],
+            CrsId::Epsg(26713),
+            CrsId::Epsg(3857),
+            TransformLimits::default(),
+        )
+        .unwrap()[0];
+
+        assert!((restored.x - web_mercator.x).abs() < 1.0e-4);
+        assert!((restored.y - web_mercator.y).abs() < 1.0e-4);
+        assert!(supports_transform(CrsId::Epsg(3857), CrsId::Epsg(26713)));
+        assert!(supports_transform(CrsId::Epsg(26713), CrsId::Epsg(3857)));
     }
 
     #[test]
@@ -679,6 +732,39 @@ mod tests {
         .unwrap()[0];
         assert!((restored.x - source.x).abs() < 1.0e-8);
         assert!((restored.y - source.y).abs() < 1.0e-8);
+    }
+
+    #[test]
+    fn cite_utm_profiles_match_origins_and_round_trip() {
+        for (code, longitude) in [(26713, -105.0), (32633, 15.0)] {
+            let projected = transform_coordinates(
+                &[Coordinate::xy(longitude, 0.0)],
+                CrsId::Epsg(4326),
+                CrsId::Epsg(code),
+                TransformLimits::default(),
+            )
+            .unwrap()[0];
+            assert!((projected.x - 500_000.0).abs() < 1.0e-6);
+            assert!(projected.y.abs() < 1.0e-6);
+
+            let original = Coordinate::xy(longitude + 0.25, 40.0);
+            let projected = transform_coordinates(
+                &[original],
+                CrsId::Epsg(4326),
+                CrsId::Epsg(code),
+                TransformLimits::default(),
+            )
+            .unwrap();
+            let restored = transform_coordinates(
+                &projected,
+                CrsId::Epsg(code),
+                CrsId::Epsg(4326),
+                TransformLimits::default(),
+            )
+            .unwrap()[0];
+            assert!((restored.x - original.x).abs() < 1.0e-8);
+            assert!((restored.y - original.y).abs() < 1.0e-8);
+        }
     }
 
     #[test]

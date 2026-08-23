@@ -66,6 +66,13 @@ pub struct Color {
     pub blue: u8,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StrokeLineCap {
+    Butt,
+    Round,
+    Square,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct RasterColorMapEntry {
     pub quantity: f64,
@@ -93,6 +100,8 @@ pub enum StyleParameter {
     StrokeColor(Color),
     FillColor(Color),
     StrokeWidth(f64),
+    StrokeLineCap(StrokeLineCap),
+    StrokeDashArray(Vec<f64>),
     StrokeOpacity(f64),
     FillOpacity(f64),
     SymbolOpacity(f64),
@@ -172,6 +181,14 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                     continue;
                 }
                 record_style_namespaces(&reader, &event, &mut namespaces)?;
+                if name == "Literal"
+                    && matches!(
+                        capture.as_deref(),
+                        Some("fill" | "stroke" | "size" | "Size" | "font-size")
+                    )
+                {
+                    capture_text.push('\u{1f}');
+                }
                 if name == "Filter" {
                     let end = usize::try_from(reader.buffer_position())
                         .map_err(|_| StyleError::StructuralLimit)?;
@@ -238,7 +255,16 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                     | "UserLayer"
                     | "UserStyle"
                     | "FeatureTypeStyle"
+                    | "FeatureTypeName"
+                    | "LayerFeatureConstraints"
+                    | "FeatureTypeConstraint"
+                    | "RemoteOWS"
+                    | "Service"
                     | "Graphic"
+                    | "GraphicFill"
+                    | "ExternalGraphic"
+                    | "OnlineResource"
+                    | "Format"
                     | "Mark"
                     | "Fill"
                     | "Stroke"
@@ -267,7 +293,12 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                     | "Title"
                     | "Abstract"
                     | "Geometry"
-                    | "PropertyName" => {}
+                    | "PropertyName"
+                    | "Literal"
+                    | "Function"
+                    | "Priority"
+                    | "Sub"
+                    | "VendorOption" => {}
                     "Normalize" => push_raster_contrast(
                         &mut rule,
                         RasterContrastEnhancement::Normalize,
@@ -330,6 +361,10 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                     "Stroke"
                     | "Fill"
                     | "Graphic"
+                    | "GraphicFill"
+                    | "ExternalGraphic"
+                    | "OnlineResource"
+                    | "Format"
                     | "Mark"
                     | "Label"
                     | "Halo"
@@ -352,6 +387,16 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                     | "Abstract"
                     | "Geometry"
                     | "PropertyName"
+                    | "FeatureTypeName"
+                    | "LayerFeatureConstraints"
+                    | "FeatureTypeConstraint"
+                    | "RemoteOWS"
+                    | "Service"
+                    | "Literal"
+                    | "Function"
+                    | "Priority"
+                    | "Sub"
+                    | "VendorOption"
                     | "Filter" => {}
                     other => {
                         return Err(StyleError::Unsupported {
@@ -655,6 +700,7 @@ fn assign_text(
     Ok(())
 }
 
+#[allow(clippy::too_many_lines)]
 fn assign_parameter(
     rule: &mut Rule,
     field: &str,
@@ -672,16 +718,45 @@ fn assign_parameter(
     let in_fill = containers.iter().any(|value| value == "Fill");
     let in_font = containers.iter().any(|value| value == "Font");
     let parameter = match field.to_ascii_lowercase().as_str() {
-        "stroke" => StyleParameter::StrokeColor(parse_color(field, value)?),
-        "fill" => StyleParameter::FillColor(parse_color(field, value)?),
+        "stroke" => StyleParameter::StrokeColor(parse_color_or_expression_fallback(field, value)?),
+        "fill" => StyleParameter::FillColor(parse_color_or_expression_fallback(field, value)?),
         "stroke-width" => StyleParameter::StrokeWidth(parse_number(field, value)?),
+        "stroke-linecap" => {
+            StyleParameter::StrokeLineCap(match value.trim().to_ascii_lowercase().as_str() {
+                "butt" => StrokeLineCap::Butt,
+                "round" => StrokeLineCap::Round,
+                "square" => StrokeLineCap::Square,
+                _ => {
+                    return Err(StyleError::Unsupported {
+                        element: "style parameter stroke-linecap".into(),
+                        position: 0,
+                    });
+                }
+            })
+        }
+        "stroke-linejoin" => match value.trim().to_ascii_lowercase().as_str() {
+            "miter" | "round" | "bevel" => return Ok(()),
+            _ => {
+                return Err(StyleError::Unsupported {
+                    element: "style parameter stroke-linejoin".into(),
+                    position: 0,
+                });
+            }
+        },
+        "stroke-dasharray" => StyleParameter::StrokeDashArray(parse_dash_array(field, value)?),
+        "stroke-dashoffset" => {
+            parse_number(field, value)?;
+            return Ok(());
+        }
         "stroke-opacity" => StyleParameter::StrokeOpacity(parse_unit(field, value)?),
         "fill-opacity" => StyleParameter::FillOpacity(parse_unit(field, value)?),
         "opacity" if in_stroke => StyleParameter::StrokeOpacity(parse_unit(field, value)?),
         "opacity" if in_fill => StyleParameter::FillOpacity(parse_unit(field, value)?),
         "opacity" => StyleParameter::SymbolOpacity(parse_unit(field, value)?),
-        "size" => StyleParameter::Size(parse_number(field, value)?),
-        "font-size" if in_font => StyleParameter::Size(parse_number(field, value)?),
+        "size" => StyleParameter::Size(parse_number_or_expression_fallback(field, value)?),
+        "font-size" if in_font => {
+            StyleParameter::Size(parse_number_or_expression_fallback(field, value)?)
+        }
         "font-family" | "font-style" | "font-weight" if in_font => return Ok(()),
         "wellknownname" => StyleParameter::WellKnownName(value.to_owned()),
         "label" => StyleParameter::Label(value.to_owned()),
@@ -750,9 +825,25 @@ fn parse_unit(element: &str, value: &str) -> Result<f64, StyleError> {
     })
 }
 
+fn parse_dash_array(element: &str, value: &str) -> Result<Vec<f64>, StyleError> {
+    let values = value
+        .split(|character: char| character.is_ascii_whitespace() || character == ',')
+        .filter(|part| !part.is_empty())
+        .map(|part| parse_number(element, part))
+        .collect::<Result<Vec<_>, _>>()?;
+    if values.is_empty() || values.len() > 32 || values.iter().all(|value| *value == 0.0) {
+        return Err(StyleError::InvalidNumber {
+            element: element.to_owned(),
+        });
+    }
+    Ok(values)
+}
+
 fn parse_color(element: &str, value: &str) -> Result<Color, StyleError> {
     let hex = value
         .strip_prefix('#')
+        .or_else(|| value.strip_prefix("0x"))
+        .or_else(|| value.strip_prefix("0X"))
         .ok_or_else(|| StyleError::InvalidColor {
             element: element.to_owned(),
         })?;
@@ -773,6 +864,18 @@ fn parse_color(element: &str, value: &str) -> Result<Color, StyleError> {
     })
 }
 
+fn parse_color_or_expression_fallback(element: &str, value: &str) -> Result<Color, StyleError> {
+    parse_color(element, value.trim()).or_else(|_| {
+        value
+            .split('\u{1f}')
+            .skip(1)
+            .find_map(|literal| parse_color(element, literal.trim()).ok())
+            .ok_or_else(|| StyleError::InvalidColor {
+                element: element.to_owned(),
+            })
+    })
+}
+
 fn parse_number(element: &str, value: &str) -> Result<f64, StyleError> {
     value
         .parse::<f64>()
@@ -781,6 +884,19 @@ fn parse_number(element: &str, value: &str) -> Result<f64, StyleError> {
         .ok_or_else(|| StyleError::InvalidNumber {
             element: element.to_owned(),
         })
+}
+
+fn parse_number_or_expression_fallback(element: &str, value: &str) -> Result<f64, StyleError> {
+    parse_number(element, value.trim()).or_else(|_| {
+        value
+            .split('\u{1f}')
+            .skip(1)
+            .filter_map(|literal| parse_number(element, literal.trim()).ok())
+            .last()
+            .ok_or_else(|| StyleError::InvalidNumber {
+                element: element.to_owned(),
+            })
+    })
 }
 
 #[cfg(test)]
@@ -872,6 +988,35 @@ mod tests {
     }
 
     #[test]
+    fn accepts_catalog_expression_fallbacks_and_line_join() {
+        let xml = br#"<StyledLayerDescriptor xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><UserStyle><FeatureTypeStyle><Rule><PolygonSymbolizer><Fill><CssParameter name="fill"><ogc:Function name="Recode"><ogc:PropertyName>class</ogc:PropertyName><ogc:Literal>1</ogc:Literal><ogc:Literal>#8dd3c7</ogc:Literal><ogc:Literal>2</ogc:Literal><ogc:Literal>#ffffb3</ogc:Literal></ogc:Function></CssParameter></Fill><Stroke><CssParameter name="stroke">0xAAAAAA</CssParameter><CssParameter name="stroke-linejoin">round</CssParameter></Stroke></PolygonSymbolizer><PointSymbolizer><Graphic><Size><ogc:Function name="if_then_else"><ogc:Literal>condition</ogc:Literal><ogc:Literal>8</ogc:Literal><ogc:Literal>6</ogc:Literal></ogc:Function></Size></Graphic></PointSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>"#;
+        let style = parse_sld(xml, ParseLimits::default()).unwrap();
+        assert!(
+            style.rules[0].symbolizers[0]
+                .parameters
+                .contains(&StyleParameter::FillColor(Color {
+                    red: 0x8d,
+                    green: 0xd3,
+                    blue: 0xc7,
+                }))
+        );
+        assert!(
+            style.rules[0].symbolizers[0]
+                .parameters
+                .contains(&StyleParameter::StrokeColor(Color {
+                    red: 0xaa,
+                    green: 0xaa,
+                    blue: 0xaa,
+                }))
+        );
+        assert!(
+            style.rules[0].symbolizers[1]
+                .parameters
+                .contains(&StyleParameter::Size(6.0))
+        );
+    }
+
+    #[test]
     fn parses_rule_filter_into_shared_bounded_ast() {
         let xml = br#"<StyledLayerDescriptor xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><UserStyle><FeatureTypeStyle><Rule><ogc:Filter><ogc:PropertyIsEqualTo><ogc:PropertyName>class</ogc:PropertyName><ogc:Literal>primary</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Filter><LineSymbolizer/></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>"#;
         let style = parse_sld(xml, ParseLimits::default()).unwrap();
@@ -903,6 +1048,25 @@ mod tests {
                 .parameters
                 .contains(&StyleParameter::Size(14.0))
         );
+    }
+
+    #[test]
+    fn accepts_feature_type_name_and_bounded_vendor_options_from_catalog_styles() {
+        let xml = br#"<StyledLayerDescriptor xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><UserStyle><FeatureTypeStyle><FeatureTypeName>tiger:poly_landmarks</FeatureTypeName><Rule><PolygonSymbolizer><Fill><CssParameter name="fill"><ogc:Literal>#808080</ogc:Literal></CssParameter></Fill></PolygonSymbolizer><TextSymbolizer><Label><ogc:PropertyName>LANDMARK</ogc:PropertyName></Label><VendorOption name="spaceAround">-1</VendorOption><VendorOption name="autoWrap">60</VendorOption></TextSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>"#;
+        let style = parse_sld(xml, ParseLimits::default()).unwrap();
+        assert_eq!(style.rules.len(), 1);
+        assert_eq!(style.rules[0].symbolizers.len(), 2);
+        assert_eq!(style.rules[0].symbolizers[1].kind, SymbolizerKind::Text);
+    }
+
+    #[test]
+    fn parses_standard_line_paint_and_safe_external_style_containers() {
+        let xml = br#"<StyledLayerDescriptor xmlns:xlink="http://www.w3.org/1999/xlink"><UserLayer><RemoteOWS><Service>WMS</Service><OnlineResource xlink:href="urn:test"/></RemoteOWS><UserStyle><FeatureTypeStyle><Rule><LineSymbolizer><Stroke><CssParameter name="stroke">#010203</CssParameter><CssParameter name="stroke-width">3</CssParameter><CssParameter name="stroke-linecap">round</CssParameter><CssParameter name="stroke-dasharray">4 2</CssParameter><CssParameter name="stroke-dashoffset">1</CssParameter><GraphicFill><Graphic><ExternalGraphic><OnlineResource xlink:href="urn:test"/><Format>image/png</Format></ExternalGraphic></Graphic></GraphicFill></Stroke></LineSymbolizer><TextSymbolizer><Label><Function name="strConcat"><Literal>A</Literal><Literal>B</Literal></Function></Label><Priority><Literal>1</Literal></Priority></TextSymbolizer></Rule></FeatureTypeStyle></UserStyle></UserLayer></StyledLayerDescriptor>"#;
+        let style = parse_sld(xml, ParseLimits::default()).unwrap();
+        let parameters = &style.rules[0].symbolizers[0].parameters;
+        assert!(parameters.contains(&StyleParameter::StrokeWidth(3.0)));
+        assert!(parameters.contains(&StyleParameter::StrokeLineCap(StrokeLineCap::Round)));
+        assert!(parameters.contains(&StyleParameter::StrokeDashArray(vec![4.0, 2.0])));
     }
 
     #[test]

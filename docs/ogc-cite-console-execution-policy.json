@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "teamengine_version": "6.0.0",
+  "timeout_seconds": 900,
+  "maximum_report_bytes": 67108864,
+  "maximum_log_bytes": 8388608,
+  "maximum_archive_entries": 25000,
+  "maximum_archive_uncompressed_bytes": 536870912,
+  "suites": [
+    {
+      "suite_id": "ets-wms11",
+      "report_id": "CITE-001-WMS11",
+      "service": "WMS",
+      "version": "1.1.1",
+      "capabilities_path": "/wms",
+      "source": "wms11/1.1.1/ctl/main-auto.xml",
+      "suite_name": "wms:main_auto",
+      "input_mode": "parameters",
+      "target_key": "capabilities-url",
+      "extra_values": {
+        "updatesequence": "AUTO",
+        "profile": "no",
+        "recommended": "false",
+        "getfeatureinfo": "false",
+        "feesconstraints": "false",
+        "bboxconstraints": "either"
+      },
+      "read_only": true
+    },
+    {
+      "suite_id": "ets-wms13",
+      "report_id": "CITE-001-WMS13",
+      "service": "WMS",
+      "version": "1.3.0",
+      "capabilities_path": "/wms",
+      "source": "wms13/1.3.0/ctl/main-auto.xml",
+      "suite_name": "wms-1.3.0:ets-wms13-auto",
+      "input_mode": "parameters",
+      "target_key": "capabilities-url",
+      "extra_values": {
+        "updatesequence": "auto"
+      },
+      "read_only": true
+    },
+    {
+      "suite_id": "ets-wfs10",
+      "report_id": "CITE-002-WFS10",
+      "service": "WFS",
+      "version": "1.0.0",
+      "capabilities_path": "/wfs",
+      "source": "wfs10/1.0.0/ctl/main-auto.xml",
+      "suite_name": "wfs:main_wfs_auto",
+      "input_mode": "parameters",
+      "target_key": "capabilities-url",
+      "extra_values": {},
+      "read_only": true
+    },
+    {
+      "suite_id": "ets-wfs11",
+      "report_id": "CITE-002-WFS11",
+      "service": "WFS",
+      "version": "1.1.0",
+      "capabilities_path": "/wfs",
+      "source": "wfs/1.1.0/ctl/main-auto.ctl",
+      "suite_name": "ctl:wfs-1.1.0-compliance-suite-auto",
+      "input_mode": "parameters",
+      "target_key": "capabilities-url",
+      "extra_values": {
+        "profile": "sf-0"
+      },
+      "read_only": true
+    },
+    {
+      "suite_id": "ets-wfs20",
+      "report_id": "CITE-002-WFS20",
+      "service": "WFS",
+      "version": "2.0.0",
+      "capabilities_path": "/wfs",
+      "source": "wfs/2.0.0/ctl/wfs-suite.ctl",
+      "suite_name": "tns:ets-wfs20-1.43",
+      "input_mode": "form",
+      "target_key": "wfs-uri",
+      "extra_values": {},
+      "read_only": true
+    },
+    {
+      "suite_id": "ets-wmts10",
+      "report_id": "CITE-003-WMTS10",
+      "service": "WMTS",
+      "version": "1.0.0",
+      "capabilities_path": "/gwc/service/wmts",
+      "source": "wmts/1.0.0/ctl/wmts-auto.xml",
+      "suite_name": "wmts:server.suite.base-auto",
+      "input_mode": "parameters",
+      "target_key": "capabilities-url",
+      "extra_values": {},
+      "read_only": true
+    },
+    {
+      "suite_id": "ets-wcs10",
+      "report_id": "CITE-004-WCS10",
+      "service": "WCS",
+      "version": "1.0.0",
+      "capabilities_path": "/wcs",
+      "source": "wcs/1.0.0/ctl",
+      "suite_name": "wcs1-0-0:main_wcs1-0-0",
+      "input_mode": "form",
+      "target_key": "VAR_WCS_CAPABILITIES_URL",
+      "extra_values": {
+        "VAR_WCS_FORMAT_1_HEADER": "image/tiff",
+        "VAR_HIGH_UPDATESEQUENCE": "1",
+        "VAR_LOW_UPDATESEQUENCE": "-1",
+        "VAR_WCS_COVERAGE_1_RESX": "1",
+        "VAR_WCS_COVERAGE_1_RESY": "1"
+      },
+      "read_only": true
+    }
+  ]
+}
