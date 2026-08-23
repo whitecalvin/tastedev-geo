@@ -102,7 +102,14 @@ function Write-OutputSet {
     $artifacts = Join-Path $Directory 'artifacts'
     [IO.Directory]::CreateDirectory($artifacts) | Out-Null
     $reportsByCase = @{}
-    foreach ($report in @($Manifest.reports)) { $reportsByCase[[string]$report.case_id] = $report }
+    foreach ($report in @($Manifest.reports)) {
+        $caseId = [string]$report.case_id
+        if ($reportsByCase.ContainsKey($caseId)) {
+            $reportsByCase[$caseId] = @($reportsByCase[$caseId]) + $report
+        } else {
+            $reportsByCase[$caseId] = @($report)
+        }
+    }
     $matrixByCase = @{}
     foreach ($case in @($Matrix.cases)) { $matrixByCase[[string]$case.id] = $case }
     $checks = @()
@@ -127,19 +134,16 @@ function Write-OutputSet {
             internal_decision = 'pass'
         }
         if ($null -ne $mapping.external) {
-            $external = $reportsByCase[$mapping.external]
-            if ($null -eq $external) { throw 'OGC component external case mapping is incomplete' }
-            $payload.external_case = [string]$external.case_id
+            $external = @($reportsByCase[$mapping.external] | Sort-Object report_id)
+            if ($external.Count -eq 0) { throw 'OGC component external case mapping is incomplete' }
+            $payload.external_case = [string]$mapping.external
             $payload.external_decision = 'pass'
-            $payload.external_report_sha256 = 'sha256:' + [string]$external.sha256
-            $payload.external_report_bytes = [uint64]$external.bytes
-            $payload.external_format = [string]$external.format
-            $payload.suite_id = [string]$external.suite_id
-            $payload.suite_version = [string]$external.suite_version
+            $payload.external_report_count = [uint16]$external.Count
             $payload.teamengine_version = [string]$Manifest.teamengine_version
+            $payload.teamengine_commit = [string]$Manifest.teamengine_commit
             $payload.runner_environment_digest = [string]$Manifest.runner_environment_digest
             $payload.external_manifest_sha256 = $ManifestDigest
-            $payload.external_report = $external
+            $payload.external_reports = $external
             $payload.runner_attestation = $Manifest.runner_attestation
             $payload.runner_execution_statement = $RunnerStatement
             $payload.runner_signature_base64 = $RunnerSignatureBase64
@@ -192,7 +196,14 @@ function Assert-ConformanceDetailBinding {
     $matrixByCase = @{}
     foreach ($case in @($Matrix.cases)) { $matrixByCase[[string]$case.id] = $case }
     $reportsByCase = @{}
-    foreach ($report in @($Manifest.reports)) { $reportsByCase[[string]$report.case_id] = $report }
+    foreach ($report in @($Manifest.reports)) {
+        $caseId = [string]$report.case_id
+        if ($reportsByCase.ContainsKey($caseId)) {
+            $reportsByCase[$caseId] = @($reportsByCase[$caseId]) + $report
+        } else {
+            $reportsByCase[$caseId] = @($report)
+        }
+    }
     foreach ($checkId in $requiredChecks) {
         $mapping = $caseMap[$checkId]
         $artifact = Get-Content -Raw -LiteralPath (Join-Path $Directory "artifacts\$checkId.json") |
@@ -207,17 +218,19 @@ function Assert-ConformanceDetailBinding {
             throw 'OGC component conformance-detail binding differs from accepted inputs'
         }
         if ($null -ne $mapping.external) {
-            $expectedExternal = $reportsByCase[$mapping.external] | ConvertTo-Json -Depth 20 -Compress
-            $actualExternal = $artifact.external_report | ConvertTo-Json -Depth 20 -Compress
+            $expectedExternal = @($reportsByCase[$mapping.external] | Sort-Object report_id) |
+                ConvertTo-Json -Depth 20 -Compress
+            $actualExternal = @($artifact.external_reports) | ConvertTo-Json -Depth 20 -Compress
             $expectedAttestation = $Manifest.runner_attestation | ConvertTo-Json -Depth 20 -Compress
             $actualAttestation = $artifact.runner_attestation | ConvertTo-Json -Depth 20 -Compress
             $expectedStatement = $RunnerStatement | ConvertTo-Json -Depth 20 -Compress
             $actualStatement = $artifact.runner_execution_statement | ConvertTo-Json -Depth 20 -Compress
             if ($actualExternal -cne $expectedExternal -or
+                [int]$artifact.external_report_count -ne @($reportsByCase[$mapping.external]).Count -or
                 $actualAttestation -cne $expectedAttestation -or
                 $actualStatement -cne $expectedStatement -or
                 [string]$artifact.runner_signature_base64 -cne $RunnerSignatureBase64) {
-                throw 'OGC component conformance-detail binding differs from accepted inputs'
+                throw "OGC component conformance-detail binding differs from accepted inputs: $checkId"
             }
         }
     }
@@ -228,27 +241,36 @@ if ($SelfTest) {
     try {
         $reports = @()
         $definitions = @(
-            @('CITE-001', 'WMS', '1.1.1/1.3.0'),
-            @('CITE-002', 'WFS', '1.0.0/1.1.0/2.0.0'),
-            @('CITE-003', 'WMTS', '1.0.0'),
-            @('CITE-004', 'WCS', '1.0.0')
+            @('CITE-001-WMS11', 'CITE-001', 'WMS', '1.1.1', 'ets-wms11'),
+            @('CITE-001-WMS13', 'CITE-001', 'WMS', '1.3.0', 'ets-wms13'),
+            @('CITE-002-WFS10', 'CITE-002', 'WFS', '1.0.0', 'ets-wfs10'),
+            @('CITE-002-WFS11', 'CITE-002', 'WFS', '1.1.0', 'ets-wfs11'),
+            @('CITE-002-WFS20', 'CITE-002', 'WFS', '2.0.0', 'ets-wfs20'),
+            @('CITE-003-WMTS10', 'CITE-003', 'WMTS', '1.0.0', 'ets-wmts10'),
+            @('CITE-004-WCS10', 'CITE-004', 'WCS', '1.0.0', 'ets-wcs10')
         )
         for ($index = 0; $index -lt $definitions.Count; $index++) {
             $reports += [pscustomobject]@{
-                case_id = $definitions[$index][0]; service = $definitions[$index][1]
-                version = $definitions[$index][2]; suite_id = "suite-$index"; suite_version = '1.0.0'
-                format = 'testng-xml'; path = "CITE-00$($index + 1).xml"
+                report_id = $definitions[$index][0]; case_id = $definitions[$index][1]
+                service = $definitions[$index][2]; version = $definitions[$index][3]
+                suite_id = $definitions[$index][4]; suite_version = '1.0.0'
+                suite_commit = '9' * 40; format = 'testng-xml'
+                path = "$($definitions[$index][0]).xml"
                 sha256 = ([string]($index + 1)) * 64; bytes = 128
             }
         }
         $runnerStatement = [pscustomobject]@{
-            schema_version = 1; source_commit = 'a' * 40
+            schema_version = 2; source_commit = 'a' * 40
             candidate_image_digest = 'sha256:' + ('b' * 64)
-            teamengine_version = '6.0.0'; runner_environment_digest = 'sha256:' + ('d' * 64)
+            teamengine_version = '6.0.0'; teamengine_commit = '0' * 40
+            runner_environment_digest = 'sha256:' + ('d' * 64)
             runner_identity_digest = 'sha256:' + ('6' * 64); reports = $reports
         }
         $manifest = [pscustomobject]@{
-            teamengine_version = '6.0.0'; runner_environment_digest = 'sha256:' + ('d' * 64)
+            schema_version = 3; source_commit = 'a' * 40
+            candidate_image_digest = 'sha256:' + ('b' * 64)
+            teamengine_version = '6.0.0'; teamengine_commit = '0' * 40
+            runner_environment_digest = 'sha256:' + ('d' * 64)
             runner_attestation = [pscustomobject]@{
                 statement_path = 'execution-statement.json'; statement_sha256 = '1' * 64
                 statement_bytes = 128; signature_path = 'execution-statement.sig'

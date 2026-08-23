@@ -172,6 +172,13 @@ try {
                 $output -notmatch 'DIFFERENTIAL_CANDIDATE_HOST_FORMAT_POLICY_GATE=PASS') {
                 throw "security differential candidate host-format policy failed: $($case.id)"
             }
+        } elseif ($case.runner -eq 'ogc-cite-suite-cardinality-policy') {
+            $output = (& (Join-Path $PSScriptRoot `
+                        'test-ogc-cite-suite-cardinality-policy.ps1') 2>&1 | Out-String)
+            if ($LASTEXITCODE -ne 0 -or
+                $output -notmatch 'OGC_CITE_SUITE_CARDINALITY_POLICY_GATE=PASS') {
+                throw "security OGC CITE suite-cardinality policy failed: $($case.id)"
+            }
         } else {
             throw "unsupported security matrix runner: $($case.id)"
         }

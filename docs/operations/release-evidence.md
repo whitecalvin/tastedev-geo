@@ -528,18 +528,21 @@ an authorized exact-main run.
 ## External OGC CITE evidence
 
 Copy `docs/ogc-cite-evidence.template.json` to a new operator-owned evidence directory. Run the
-declared WMS, WFS, WMTS, and WCS core profiles against one immutable candidate image and retain the
-raw TEAM Engine XML responses. Accepted formats are TestNG XML (`testng-results`), CTL XML
+seven declared official suites—`ets-wms11`, `ets-wms13`, `ets-wfs10`, `ets-wfs11`, `ets-wfs20`,
+`ets-wmts10`, and `ets-wcs10`—against one immutable candidate image and retain every raw TEAM Engine
+XML response. Accepted formats are TestNG XML (`testng-results`), CTL XML
 (`execution`), and EARL RDF/XML with one `cite:TestRun`. Do not place credentials, authorization
 headers, or connection strings in the manifest.
 
-Schema 2 additionally requires `execution-statement.json`. The runner statement repeats the exact
-source commit, candidate image digest, TEAM Engine version, runner-environment digest, opaque runner
-identity digest, and all four complete manifest report records. Sign those exact statement bytes,
+Schema 3 additionally requires the schema-2 `execution-statement.json`. The runner statement repeats
+the exact source commit, candidate image digest, TEAM Engine version and source commit,
+runner-environment digest, opaque runner identity digest, and all seven complete manifest report
+records. Each record binds one service-level CITE case to one protocol version, exact official suite
+ID, suite version and source commit. Sign those exact statement bytes,
 preserve the detached signature, verify it independently under the approved runner trust root, and
 record the statement/signature byte lengths and SHA-256 values plus `signature_verification`, opaque
 verifier identity, and trust-root digest in `runner_attestation`. Runner and verifier identities must
-be distinct. Schema 1 and `not_verified` evidence are rejected.
+be distinct. Older manifest/statement schemas and `not_verified` evidence are rejected.
 
 Replace every placeholder, record each raw report's relative path, byte length, and SHA-256, then run:
 
@@ -570,7 +573,7 @@ tools/write-ogc-conformance-component-evidence.ps1 `
 
 The writer refuses a source mismatch or existing output and revalidates all internal and external
 evidence. Each service artifact materializes the complete mapped internal matrix records and complete
-external manifest report record, together with matrix schema/profile/release marker and immutable
+sorted external manifest report array, together with matrix schema/profile/release marker and immutable
 matrix/manifest digests. It also snapshots and embeds the full runner execution statement,
 attestation record, and detached signature bytes in every external service artifact. The writer
 compares those nested records exactly to the accepted snapshots before publication. Its self-test
@@ -699,7 +702,7 @@ statement, production distributed, OCI runtime, production rollout, and migratio
 templates. It rejects a dirty or mismatched source, output inside the source tree, and overwrite of
 an existing handoff. Before publication it
 runs the four typed gates and requires each template to remain HOLD without creating a report; it
-also requires all four OGC report placeholders to remain empty and the unsigned runner-statement
+also requires all seven OGC suite-report placeholders to remain empty and the unsigned runner-statement
 template to match them exactly. The seventh file is a deterministic manifest of the six input and
 supporting-file digests with `release_evidence=false` and every record state fixed to `hold`. This
 handoff is an operator checklist, not PASS evidence, a signature result, an Action dispatch, or an

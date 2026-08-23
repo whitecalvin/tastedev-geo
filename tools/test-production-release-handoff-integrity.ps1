@@ -171,7 +171,7 @@ foreach ($record in $records) {
 $ogc = Read-StrictJson (Get-RegularSnapshot `
         (Join-Path $directory.FullName $expectedFiles['ogc-cite']) 'OGC handoff input') `
     'OGC handoff input'
-if (@($ogc.reports).Count -ne 4 -or
+if (@($ogc.reports).Count -ne 7 -or
     @($ogc.reports | Where-Object {
             [uint64]$_.bytes -ne 0 -or [string]$_.sha256 -cne ('0' * 64)
         }).Count -ne 0) {
@@ -182,8 +182,9 @@ $ogcStatement = Read-StrictJson (Get-RegularSnapshot `
         'OGC handoff runner statement') 'OGC handoff runner statement'
 $ogcReports = @($ogc.reports) | ConvertTo-Json -Depth 16 -Compress
 $statementReports = @($ogcStatement.reports) | ConvertTo-Json -Depth 16 -Compress
-if ($ogc.schema_version -ne 2 -or $ogcStatement.schema_version -ne 1 -or
+if ($ogc.schema_version -ne 3 -or $ogcStatement.schema_version -ne 2 -or
     [string]$ogcStatement.teamengine_version -cne [string]$ogc.teamengine_version -or
+    [string]$ogcStatement.teamengine_commit -cne [string]$ogc.teamengine_commit -or
     [string]$ogcStatement.runner_environment_digest -cne [string]$ogc.runner_environment_digest -or
     [string]$ogcStatement.runner_identity_digest -cne
         [string]$ogc.runner_attestation.runner_identity_digest -or

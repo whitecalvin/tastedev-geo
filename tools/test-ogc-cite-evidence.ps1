@@ -9,12 +9,16 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$requiredCases = [ordered]@{
-    'CITE-001' = [ordered]@{ service = 'WMS'; version = '1.1.1/1.3.0' }
-    'CITE-002' = [ordered]@{ service = 'WFS'; version = '1.0.0/1.1.0/2.0.0' }
-    'CITE-003' = [ordered]@{ service = 'WMTS'; version = '1.0.0' }
-    'CITE-004' = [ordered]@{ service = 'WCS'; version = '1.0.0' }
+$requiredReports = [ordered]@{
+    'CITE-001-WMS11' = [ordered]@{ case_id = 'CITE-001'; service = 'WMS'; version = '1.1.1'; suite_id = 'ets-wms11' }
+    'CITE-001-WMS13' = [ordered]@{ case_id = 'CITE-001'; service = 'WMS'; version = '1.3.0'; suite_id = 'ets-wms13' }
+    'CITE-002-WFS10' = [ordered]@{ case_id = 'CITE-002'; service = 'WFS'; version = '1.0.0'; suite_id = 'ets-wfs10' }
+    'CITE-002-WFS11' = [ordered]@{ case_id = 'CITE-002'; service = 'WFS'; version = '1.1.0'; suite_id = 'ets-wfs11' }
+    'CITE-002-WFS20' = [ordered]@{ case_id = 'CITE-002'; service = 'WFS'; version = '2.0.0'; suite_id = 'ets-wfs20' }
+    'CITE-003-WMTS10' = [ordered]@{ case_id = 'CITE-003'; service = 'WMTS'; version = '1.0.0'; suite_id = 'ets-wmts10' }
+    'CITE-004-WCS10' = [ordered]@{ case_id = 'CITE-004'; service = 'WCS'; version = '1.0.0'; suite_id = 'ets-wcs10' }
 }
+$requiredCases = @('CITE-001', 'CITE-002', 'CITE-003', 'CITE-004')
 
 function Assert-ExactProperties {
     param([object]$Value, [string[]]$Expected, [string]$Label)
@@ -296,11 +300,13 @@ function Test-CiteEvidence {
     $evidence = Read-StrictManifest $manifestItem.FullName
     Assert-ExactProperties $evidence @(
         'schema_version', 'source_commit', 'candidate_image_digest', 'teamengine_version',
+        'teamengine_commit',
         'runner_environment_digest', 'runner_attestation', 'reports'
     ) 'OGC CITE manifest'
-    if ($evidence.schema_version -ne 2 -or [string]$evidence.source_commit -cne $SourceCommit -or
+    if ($evidence.schema_version -ne 3 -or [string]$evidence.source_commit -cne $SourceCommit -or
         [string]$evidence.candidate_image_digest -cne $ImageDigest -or
         [string]$evidence.teamengine_version -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$' -or
+        [string]$evidence.teamengine_commit -notmatch '^[0-9a-f]{40}$' -or
         [string]$evidence.runner_environment_digest -notmatch '^sha256:[0-9a-f]{64}$') {
         throw 'OGC CITE manifest identity binding is invalid'
     }
@@ -352,32 +358,39 @@ function Test-CiteEvidence {
         [string]$attestation.signature_sha256)
     Assert-ExactProperties $statement @(
         'schema_version', 'source_commit', 'candidate_image_digest', 'teamengine_version',
+        'teamengine_commit',
         'runner_environment_digest', 'runner_identity_digest', 'reports'
     ) 'OGC CITE execution statement'
-    if ($statement.schema_version -ne 1 -or
+    if ($statement.schema_version -ne 2 -or
         [string]$statement.source_commit -cne $SourceCommit -or
         [string]$statement.candidate_image_digest -cne $ImageDigest -or
         [string]$statement.teamengine_version -cne [string]$evidence.teamengine_version -or
+        [string]$statement.teamengine_commit -cne [string]$evidence.teamengine_commit -or
         [string]$statement.runner_environment_digest -cne [string]$evidence.runner_environment_digest -or
         [string]$statement.runner_identity_digest -cne [string]$attestation.runner_identity_digest) {
         throw 'OGC CITE execution statement identity binding is invalid'
     }
     $reports = @($evidence.reports)
-    if ($reports.Count -ne $requiredCases.Count) { throw 'OGC CITE report count is invalid' }
+    if ($reports.Count -ne $requiredReports.Count) { throw 'OGC CITE report count is invalid' }
     $seen = @{}
+    $seenCases = @{}
     foreach ($report in $reports) {
         Assert-ExactProperties $report @(
-            'case_id', 'service', 'version', 'suite_id', 'suite_version', 'format',
+            'report_id', 'case_id', 'service', 'version', 'suite_id', 'suite_version',
+            'suite_commit', 'format',
             'path', 'sha256', 'bytes'
         ) 'OGC CITE report'
-        $caseId = [string]$report.case_id
-        if (-not $requiredCases.Contains($caseId) -or $seen.ContainsKey($caseId)) {
-            throw 'OGC CITE case binding is invalid or duplicated'
+        $reportId = [string]$report.report_id
+        if (-not $requiredReports.Contains($reportId) -or $seen.ContainsKey($reportId)) {
+            throw 'OGC CITE report binding is invalid or duplicated'
         }
-        $required = $requiredCases[$caseId]
-        if ([string]$report.service -cne $required.service -or [string]$report.version -cne $required.version -or
-            [string]$report.suite_id -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$' -or
+        $required = $requiredReports[$reportId]
+        if ([string]$report.case_id -cne $required.case_id -or
+            [string]$report.service -cne $required.service -or
+            [string]$report.version -cne $required.version -or
+            [string]$report.suite_id -cne $required.suite_id -or
             [string]$report.suite_version -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$' -or
+            [string]$report.suite_commit -notmatch '^[0-9a-f]{40}$' -or
             [string]$report.format -notin @('testng-xml', 'ctl-xml', 'earl-rdfxml') -or
             [string]$report.path -notmatch '^[A-Za-z0-9][A-Za-z0-9._/-]{0,255}\.xml$' -or
             [string]$report.path -match '(^|/)\.\.(/|$)' -or [IO.Path]::IsPathRooted([string]$report.path) -or
@@ -401,9 +414,11 @@ function Test-CiteEvidence {
             'ctl-xml' { Test-CtlResult $document }
             'earl-rdfxml' { Test-EarlResult $document }
         }
-        $seen[$caseId] = $true
+        $seen[$reportId] = $true
+        $seenCases[[string]$report.case_id] = $true
     }
-    if (@($requiredCases.Keys | Where-Object { -not $seen.ContainsKey($_) }).Count -ne 0) {
+    if (@($requiredReports.Keys | Where-Object { -not $seen.ContainsKey($_) }).Count -ne 0 -or
+        @($requiredCases | Where-Object { -not $seenCases.ContainsKey($_) }).Count -ne 0) {
         throw 'OGC CITE required report coverage is incomplete'
     }
     $statementReports = @($statement.reports)
@@ -411,21 +426,22 @@ function Test-CiteEvidence {
         throw 'OGC CITE execution statement report count is invalid'
     }
     $reportFields = @(
-        'case_id', 'service', 'version', 'suite_id', 'suite_version', 'format',
+        'report_id', 'case_id', 'service', 'version', 'suite_id', 'suite_version',
+        'suite_commit', 'format',
         'path', 'sha256', 'bytes'
     )
-    $statementByCase = @{}
+    $statementByReport = @{}
     foreach ($statementReport in $statementReports) {
         Assert-ExactProperties $statementReport $reportFields 'OGC CITE execution statement report'
-        $statementCase = [string]$statementReport.case_id
-        if (-not $requiredCases.Contains($statementCase) -or
-            $statementByCase.ContainsKey($statementCase)) {
+        $statementReportId = [string]$statementReport.report_id
+        if (-not $requiredReports.Contains($statementReportId) -or
+            $statementByReport.ContainsKey($statementReportId)) {
             throw 'OGC CITE execution statement report identity is invalid'
         }
-        $statementByCase[$statementCase] = $statementReport
+        $statementByReport[$statementReportId] = $statementReport
     }
     foreach ($report in $reports) {
-        $bound = $statementByCase[[string]$report.case_id]
+        $bound = $statementByReport[[string]$report.report_id]
         foreach ($field in $reportFields) {
             if ([string]$bound.$field -cne [string]$report.$field) {
                 throw 'OGC CITE execution statement differs from manifest reports'
@@ -444,22 +460,23 @@ if ($SelfTest) {
     try {
         $source = '0123456789abcdef0123456789abcdef01234567'
         $image = 'sha256:' + ('a' * 64)
-        $contents = [ordered]@{
-            'CITE-001' = '<testng-results total="2" passed="2" failed="0" skipped="0"><suite/></testng-results>'
-            'CITE-002' = '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:cite="http://cite.opengeospatial.org/"><cite:TestRun><cite:testsPassed>2</cite:testsPassed><cite:testsFailed>0</cite:testsFailed><cite:testsSkipped>0</cite:testsSkipped></cite:TestRun></rdf:RDF>'
-            'CITE-003' = '<execution><log><endtest result="1"/></log><log><endtest result="1"/></log></execution>'
-            'CITE-004' = '<testng-results total="1" passed="1" failed="0" skipped="0"><suite/></testng-results>'
-        }
+        $testNgContent = '<testng-results total="2" passed="2" failed="0" skipped="0"><suite/></testng-results>'
+        $earlContent = '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:cite="http://cite.opengeospatial.org/"><cite:TestRun><cite:testsPassed>2</cite:testsPassed><cite:testsFailed>0</cite:testsFailed><cite:testsSkipped>0</cite:testsSkipped></cite:TestRun></rdf:RDF>'
+        $ctlContent = '<execution><log><endtest result="1"/></log><log><endtest result="1"/></log></execution>'
         $reports = @()
-        foreach ($caseId in $requiredCases.Keys) {
-            $path = Join-Path $temporaryRoot "$caseId.xml"
-            [IO.File]::WriteAllText($path, $contents[$caseId], [Text.UTF8Encoding]::new($false))
-            $required = $requiredCases[$caseId]
-            $format = if ($caseId -eq 'CITE-002') { 'earl-rdfxml' } elseif ($caseId -eq 'CITE-003') { 'ctl-xml' } else { 'testng-xml' }
+        foreach ($reportId in $requiredReports.Keys) {
+            $path = Join-Path $temporaryRoot "$reportId.xml"
+            $format = if ($reportId -eq 'CITE-002-WFS10') { 'earl-rdfxml' } `
+                elseif ($reportId -eq 'CITE-003-WMTS10') { 'ctl-xml' } else { 'testng-xml' }
+            $content = if ($format -eq 'earl-rdfxml') { $earlContent } `
+                elseif ($format -eq 'ctl-xml') { $ctlContent } else { $testNgContent }
+            [IO.File]::WriteAllText($path, $content, [Text.UTF8Encoding]::new($false))
+            $required = $requiredReports[$reportId]
             $reports += [ordered]@{
-                case_id = $caseId; service = $required.service; version = $required.version
-                suite_id = "ets-$($required.service.ToLowerInvariant())"; suite_version = '1.0.0'
-                format = $format; path = "$caseId.xml"
+                report_id = $reportId; case_id = $required.case_id
+                service = $required.service; version = $required.version
+                suite_id = $required.suite_id; suite_version = '1.0.0'
+                suite_commit = '1' * 40; format = $format; path = "$reportId.xml"
                 sha256 = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
                 bytes = (Get-Item -LiteralPath $path).Length
             }
@@ -481,8 +498,9 @@ if ($SelfTest) {
         $writeStatement = {
             param($CurrentReports)
             [ordered]@{
-                schema_version = 1; source_commit = $source; candidate_image_digest = $image
-                teamengine_version = '6.0.0'; runner_environment_digest = 'sha256:' + ('b' * 64)
+                schema_version = 2; source_commit = $source; candidate_image_digest = $image
+                teamengine_version = '6.0.0'; teamengine_commit = '2' * 40
+                runner_environment_digest = 'sha256:' + ('b' * 64)
                 runner_identity_digest = $runnerIdentity; reports = $CurrentReports
             } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $statementFile -Encoding utf8NoBOM
             $attestation.statement_sha256 = (Get-FileHash -LiteralPath $statementFile -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -491,16 +509,36 @@ if ($SelfTest) {
         $writeManifest = {
             param($CurrentReports)
             [ordered]@{
-                schema_version = 2; source_commit = $source; candidate_image_digest = $image
-                teamengine_version = '6.0.0'; runner_environment_digest = 'sha256:' + ('b' * 64)
+                schema_version = 3; source_commit = $source; candidate_image_digest = $image
+                teamengine_version = '6.0.0'; teamengine_commit = '2' * 40
+                runner_environment_digest = 'sha256:' + ('b' * 64)
                 runner_attestation = $attestation; reports = $CurrentReports
             } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $manifestFile -Encoding utf8NoBOM
         }
         & $writeStatement $reports
         & $writeManifest $reports
-        if ((Test-CiteEvidence $manifestFile $temporaryRoot $source $image) -ne 4) {
+        if ((Test-CiteEvidence $manifestFile $temporaryRoot $source $image) -ne 7) {
             throw 'OGC CITE self-test did not accept valid evidence'
         }
+        $oldSchema = Get-Content -LiteralPath $manifestFile -Raw | ConvertFrom-Json -Depth 16
+        $oldSchema.schema_version = 2
+        $oldSchema | ConvertTo-Json -Depth 16 | Set-Content -LiteralPath $manifestFile -Encoding utf8NoBOM
+        $oldSchemaRejected = $false
+        try { Test-CiteEvidence $manifestFile $temporaryRoot $source $image | Out-Null } catch {
+            $oldSchemaRejected = $true
+        }
+        if (-not $oldSchemaRejected) { throw 'OGC CITE self-test accepted an obsolete manifest schema' }
+        & $writeManifest $reports
+        $missingSuiteReports = @($reports | Select-Object -Skip 1)
+        & $writeStatement $missingSuiteReports
+        & $writeManifest $missingSuiteReports
+        $missingSuiteRejected = $false
+        try { Test-CiteEvidence $manifestFile $temporaryRoot $source $image | Out-Null } catch {
+            $missingSuiteRejected = $true
+        }
+        if (-not $missingSuiteRejected) { throw 'OGC CITE self-test accepted a missing suite report' }
+        & $writeStatement $reports
+        & $writeManifest $reports
         $originalSuiteId = $reports[0].suite_id
         $reports[0].suite_id = 'ets-relabelled'
         & $writeManifest $reports
@@ -516,27 +554,28 @@ if ($SelfTest) {
         $tamperRejected = $false
         try { Test-CiteEvidence $manifestFile $temporaryRoot $source $image | Out-Null } catch { $tamperRejected = $true }
         if (-not $tamperRejected) { throw 'OGC CITE self-test accepted tampered evidence' }
-        $reports[0].sha256 = (Get-FileHash -LiteralPath (Join-Path $temporaryRoot 'CITE-001.xml') -Algorithm SHA256).Hash.ToLowerInvariant()
+        $reports[0].sha256 = (Get-FileHash -LiteralPath `
+                (Join-Path $temporaryRoot 'CITE-001-WMS11.xml') -Algorithm SHA256).Hash.ToLowerInvariant()
         & $writeStatement $reports
         & $writeManifest $reports
         $spliceRejected = $false
         try { Test-CiteEvidence $manifestFile $temporaryRoot ('f' * 40) $image | Out-Null } catch { $spliceRejected = $true }
         if (-not $spliceRejected) { throw 'OGC CITE self-test accepted cross-commit evidence' }
 
-        $ctlPath = Join-Path $temporaryRoot 'CITE-003.xml'
+        $ctlPath = Join-Path $temporaryRoot 'CITE-003-WMTS10.xml'
         [IO.File]::WriteAllText($ctlPath, '<execution><log><endtest result="1"/></log><log><endtest result="4"/></log></execution>', [Text.UTF8Encoding]::new($false))
-        $reports[2].sha256 = (Get-FileHash -LiteralPath $ctlPath -Algorithm SHA256).Hash.ToLowerInvariant()
-        $reports[2].bytes = (Get-Item -LiteralPath $ctlPath).Length
+        $reports[5].sha256 = (Get-FileHash -LiteralPath $ctlPath -Algorithm SHA256).Hash.ToLowerInvariant()
+        $reports[5].bytes = (Get-Item -LiteralPath $ctlPath).Length
         & $writeStatement $reports
         & $writeManifest $reports
         $warningRejected = $false
         try { Test-CiteEvidence $manifestFile $temporaryRoot $source $image | Out-Null } catch { $warningRejected = $true }
         if (-not $warningRejected) { throw 'OGC CITE self-test accepted a CTL warning' }
 
-        $xmlPath = Join-Path $temporaryRoot 'CITE-004.xml'
+        $xmlPath = Join-Path $temporaryRoot 'CITE-004-WCS10.xml'
         [IO.File]::WriteAllText($xmlPath, '<!DOCTYPE x [<!ENTITY e "unsafe">]><testng-results total="1" passed="1" failed="0" skipped="0"><suite>&e;</suite></testng-results>', [Text.UTF8Encoding]::new($false))
-        $reports[3].sha256 = (Get-FileHash -LiteralPath $xmlPath -Algorithm SHA256).Hash.ToLowerInvariant()
-        $reports[3].bytes = (Get-Item -LiteralPath $xmlPath).Length
+        $reports[6].sha256 = (Get-FileHash -LiteralPath $xmlPath -Algorithm SHA256).Hash.ToLowerInvariant()
+        $reports[6].bytes = (Get-Item -LiteralPath $xmlPath).Length
         & $writeStatement $reports
         & $writeManifest $reports
         $dtdRejected = $false
@@ -572,5 +611,6 @@ if ([string]::IsNullOrWhiteSpace($ManifestPath) -or [string]::IsNullOrWhiteSpace
 }
 $count = Test-CiteEvidence ([IO.Path]::GetFullPath($ManifestPath)) ([IO.Path]::GetFullPath($EvidenceRoot)) `
     $ExpectedSourceCommit $ExpectedImageDigest
-Write-Output "OGC_CITE_EXTERNAL_PASS=$count"
+Write-Output "OGC_CITE_EXTERNAL_REPORT_PASS=$count"
+Write-Output "OGC_CITE_EXTERNAL_PASS=$($requiredCases.Count)"
 Write-Output 'OGC_CITE_EVIDENCE_GATE=PASS'

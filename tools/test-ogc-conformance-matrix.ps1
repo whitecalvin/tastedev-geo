@@ -93,7 +93,9 @@ if ($providedExternalArguments -eq $externalArguments.Count) {
     $verifier = Join-Path $PSScriptRoot 'test-ogc-cite-evidence.ps1'
     $externalOutput = (& $verifier -ManifestPath $ExternalEvidenceManifest -EvidenceRoot $ExternalEvidenceRoot `
             -ExpectedSourceCommit $ExpectedSourceCommit -ExpectedImageDigest $ExpectedImageDigest 2>&1 | Out-String)
-    if ($LASTEXITCODE -ne 0 -or $externalOutput -notmatch 'OGC_CITE_EXTERNAL_PASS=4' -or
+    if ($LASTEXITCODE -ne 0 -or
+        $externalOutput -notmatch 'OGC_CITE_EXTERNAL_REPORT_PASS=7' -or
+        $externalOutput -notmatch 'OGC_CITE_EXTERNAL_PASS=4' -or
         $externalOutput -notmatch 'OGC_CITE_EVIDENCE_GATE=PASS') {
         throw 'external OGC conformance evidence failed validation'
     }

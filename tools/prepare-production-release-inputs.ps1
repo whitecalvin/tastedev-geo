@@ -127,7 +127,7 @@ function Write-HandoffSet(
 
     $ogc = Get-Content -Raw -LiteralPath (Join-Path $Directory $outputNames['ogc-cite']) |
         ConvertFrom-Json -Depth 32
-    if (@($ogc.reports).Count -ne 4 -or
+    if (@($ogc.reports).Count -ne 7 -or
         @($ogc.reports | Where-Object { [uint64]$_.bytes -ne 0 }).Count -ne 0) {
         throw 'OGC handoff template is not HOLD-safe'
     }
@@ -152,8 +152,9 @@ function Write-HandoffSet(
         ConvertFrom-Json -Depth 32
     $ogcReports = @($ogc.reports) | ConvertTo-Json -Depth 16 -Compress
     $statementReports = @($ogcStatement.reports) | ConvertTo-Json -Depth 16 -Compress
-    if ($ogc.schema_version -ne 2 -or $ogcStatement.schema_version -ne 1 -or
+    if ($ogc.schema_version -ne 3 -or $ogcStatement.schema_version -ne 2 -or
         [string]$ogcStatement.teamengine_version -cne [string]$ogc.teamengine_version -or
+        [string]$ogcStatement.teamengine_commit -cne [string]$ogc.teamengine_commit -or
         [string]$ogcStatement.runner_environment_digest -cne [string]$ogc.runner_environment_digest -or
         [string]$ogcStatement.runner_identity_digest -cne
             [string]$ogc.runner_attestation.runner_identity_digest -or

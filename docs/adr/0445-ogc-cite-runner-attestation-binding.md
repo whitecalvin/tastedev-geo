@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-08-23
+- Amended by: ADR 0449 (seven-suite cardinality and source-commit binding)
 
 ## Context
 
@@ -16,7 +17,8 @@ WMS, WFS, WMTS, or WCS evidence.
 
 Replace external CITE manifest schema 1 with schema 2. Require a bounded strict-JSON runner
 execution statement containing the exact source, candidate image, TEAM Engine version, runner
-environment, opaque runner identity, and all four complete report records. Require a detached
+environment, opaque runner identity, and the complete report records required by the current CITE
+evidence schema. Require a detached
 runner signature file plus byte/hash bindings, `verified` status, and distinct opaque runner and
 verifier identities with a trust-root digest. The intake verifies both files, exact statement to
 manifest identity, and field-for-field report equality before accepting any XML verdict.
@@ -24,7 +26,7 @@ manifest identity, and field-for-field report equality before accepting any XML 
 The conformance component writer snapshots the statement and signature around assembly and
 materializes the attestation record, complete execution statement, and signature bytes into every
 external service check. Final component signing therefore covers the runner provenance rather than
-only self-declared manifest strings. Schema 1 is rejected. The checked-in schema-2 template remains
+only self-declared manifest strings. Older schemas are rejected. The checked-in template remains
 HOLD-safe with `not_verified`, zero bytes, and no fabricated external files.
 
 ## Consequences
@@ -32,5 +34,5 @@ HOLD-safe with `not_verified`, zero bytes, and no fabricated external files.
 Changing a suite ID, suite version, service profile, report path, byte count, or digest without a
 new verified runner statement is rejected. A self-test fixes the former suite-relabel acceptance as
 a regression. The contract still does not perform an OGC run or impersonate an accredited runner;
-actual ETS execution, detached signing, independent signature verification, and the four passing
+actual ETS execution, detached signing, independent signature verification, and all seven passing
 raw reports remain external requirements.
