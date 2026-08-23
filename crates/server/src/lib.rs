@@ -4101,11 +4101,15 @@ impl OwsHandler for WfsOwsHandler {
                     cancellation: Some(query_context.cancellation.clone()),
                 });
             }
-            let type_names = context.parameters.values("TYPENAMES");
+            let type_names = if context.parameters.values("TYPENAMES").is_empty() {
+                context.parameters.values("TYPENAME")
+            } else {
+                context.parameters.values("TYPENAMES")
+            };
             let grouped = type_names.len() > 1
                 || type_names
                     .first()
-                    .is_some_and(|value| value.starts_with('('));
+                    .is_some_and(|value| value.starts_with('(') || value.contains(','));
             if grouped {
                 let mut plan = wfs::plan_get_feature_query_set(context, max_features)
                     .map_err(|error| wfs_exception(&error))?;
@@ -8945,9 +8949,6 @@ fn project_declared_feature_schema(
         .collect::<std::collections::BTreeMap<_, _>>();
     let mut projected = Vec::with_capacity(metadata.declared_attributes.len());
     for declared in &metadata.declared_attributes {
-        if is_gml_intrinsic_attribute(&declared.name) {
-            continue;
-        }
         let mut attribute = (*native
             .get(declared.name.as_str())
             .ok_or(datastore_api::StoreError::InvalidSchema)?)
@@ -8967,13 +8968,6 @@ fn project_declared_feature_schema(
     schema.attributes = projected;
     schema.validate()?;
     Ok(schema)
-}
-
-fn is_gml_intrinsic_attribute(name: &str) -> bool {
-    matches!(
-        name,
-        "metaDataProperty" | "description" | "name" | "boundedBy"
-    )
 }
 
 fn source_wfs_namespace_imports(catalog: &catalog::Catalog) -> Vec<wfs::NamespaceImport> {
@@ -26174,6 +26168,42 @@ mod tests {
         for hidden in ["description", "boundedBy", "pkey"] {
             assert!(!describe.contains(&format!("name=\"{hidden}\"")));
         }
+
+        let feature_context = RequestContext::from_query(
+            "cite-get-feature".into(),
+            b"SERVICE=WFS&REQUEST=GetFeature&VERSION=1.0.0&OUTPUTFORMAT=GML2&TYPENAME=cdf:Other",
+        )
+        .unwrap();
+        let mut feature = bootstrap
+            .handler
+            .handle(&feature_context, &[], None)
+            .await
+            .unwrap();
+        assert_eq!(feature.status, StatusCode::OK);
+        let mut feature_body = std::mem::take(&mut feature.body);
+        if let Some(mut stream) = feature.stream.take() {
+            while let Some(chunk) = stream.next().await {
+                feature_body.extend_from_slice(&chunk.unwrap());
+            }
+        }
+        let feature = String::from_utf8(feature_body).unwrap();
+        assert!(feature.contains("<wfs:FeatureCollection"));
+        assert!(
+            feature.contains(
+                "http://www.opengis.net/cite/data https://example.invalid/wfs?service=WFS&amp;version=1.0.0&amp;request=DescribeFeatureType&amp;typeName=cdf%3AOther"
+            ),
+            "unexpected feature collection envelope: {}",
+            feature
+                .split_once("<wfs:FeatureCollection")
+                .and_then(|(_, tail)| tail.split('>').next())
+                .unwrap_or_default()
+        );
+        for hidden in ["description", "boundedBy", "pkey"] {
+            assert!(
+                !feature.contains(&format!("<cdf:{hidden}>")),
+                "unexpected public property: {hidden}"
+            );
+        }
     }
 
     #[test]
@@ -26221,7 +26251,13 @@ mod tests {
                 .iter()
                 .map(|attribute| (attribute.name.as_str(), attribute.nullable))
                 .collect::<Vec<_>>(),
-            [("pointProperty", true), ("string1", false)]
+            [
+                ("description", true),
+                ("name", true),
+                ("boundedBy", true),
+                ("pointProperty", true),
+                ("string1", false),
+            ]
         );
     }
 

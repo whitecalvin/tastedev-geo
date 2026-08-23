@@ -135,6 +135,10 @@ pub struct GetFeaturePlan {
     pub csv_separator: char,
     /// Published namespace URI bound by the service adapter after catalog validation.
     pub feature_namespace_uri: Option<String>,
+    /// Published schema projected from the catalog rather than the backing relation.
+    pub public_schema: Option<FeatureType>,
+    /// Externally visible application schema URL used by GML 2 instance validation.
+    pub application_schema_url: Option<String>,
     /// WFS 2.0 hits continuation link bound to the externally visible service endpoint.
     pub hits_next_url: Option<String>,
     /// WFS 2.0 previous-page link for a non-zero result offset.
@@ -667,6 +671,7 @@ fn get_feature_with_lock_kvp_query(
     let published = resolve_context_published_type(context, catalog, &feature.type_name)?;
     feature.type_name.clone_from(&published.name);
     feature.feature_namespace_uri = Some(published.namespace_uri.clone());
+    feature.public_schema = Some(published.schema.clone());
     let normalized_filter = feature
         .filter
         .as_ref()
@@ -723,6 +728,8 @@ fn get_feature_with_lock_queries(
                     output_format: FeatureOutputFormat::Gml,
                     csv_separator: ',',
                     feature_namespace_uri: Some(published.namespace_uri.clone()),
+                    public_schema: Some(published.schema.clone()),
+                    application_schema_url: None,
                     hits_next_url: None,
                     previous_url: None,
                 },
@@ -4254,13 +4261,15 @@ pub fn canonical_get_feature_type_names(
     }
     let requested = if values.len() == 1 && values[0].starts_with('(') {
         parse_parenthesized_groups(&values[0], "TYPENAMES", 32, false)?
+    } else if values.len() == 1 && values[0].contains(',') {
+        parse_name_list(&values[0], "TYPENAMES")?
     } else {
         values.to_vec()
     };
     requested
         .iter()
         .map(|type_name| {
-            if type_name.contains(char::is_whitespace) || type_name.contains(',') {
+            if type_name.contains(char::is_whitespace) {
                 return Err(WfsError::InvalidParameter("TYPENAMES"));
             }
             resolve_context_published_type(context, catalog, type_name)
@@ -4991,10 +5000,20 @@ pub fn plan_get_feature_query_set(
 
     require_operation(context, "GetFeature")?;
     validate_resolve_profile(context, "GetFeature")?;
-    let type_name_values = context.parameters.values("TYPENAMES");
+    let plural_type_name_values = context.parameters.values("TYPENAMES");
+    let singular_type_name_values = context.parameters.values("TYPENAME");
+    if !plural_type_name_values.is_empty() && !singular_type_name_values.is_empty() {
+        return Err(WfsError::InvalidParameter("TYPENAMES"));
+    }
+    let type_name_values = if plural_type_name_values.is_empty() {
+        singular_type_name_values
+    } else {
+        plural_type_name_values
+    };
     let parenthesized = matches!(type_name_values, [value] if value.starts_with('('));
     let repeated = type_name_values.len() > 1;
-    if !parenthesized && !repeated {
+    let comma_separated = matches!(type_name_values, [value] if value.contains(','));
+    if !parenthesized && !repeated && !comma_separated {
         let mut query = plan_get_feature(context, max_count)?;
         let plan = GetFeatureQuerySetPlan {
             offset: query.offset,
@@ -5013,7 +5032,7 @@ pub fn plan_get_feature_query_set(
     }
     let version = negotiate_version(context)?;
     if (parenthesized && version != V200)
-        || scalar(context, "TYPENAME")?.is_some()
+        || (version == V200 && scalar(context, "TYPENAME")?.is_some())
         || scalar(context, "RESOURCEID")?.is_some()
         || scalar(context, "FEATUREID")?.is_some()
         || scalar(context, "STOREDQUERY_ID")?.is_some()
@@ -5030,6 +5049,8 @@ pub fn plan_get_feature_query_set(
             MAX_QUERY_GROUPS,
             false,
         )?
+    } else if comma_separated {
+        parse_name_list(&type_name_values[0], "TYPENAMES")?
     } else if repeated && type_name_values.len() <= MAX_QUERY_GROUPS {
         type_name_values.to_vec()
     } else {
@@ -5326,10 +5347,17 @@ fn plan_request_paging_and_format(
     context: &RequestContext,
     max_count: u64,
 ) -> Result<GetFeaturePlan, WfsError> {
-    let type_names = context.parameters.values("TYPENAMES");
+    let type_names = if context.parameters.values("TYPENAMES").is_empty() {
+        context.parameters.values("TYPENAME")
+    } else {
+        context.parameters.values("TYPENAMES")
+    };
     let first_type = if type_names.len() > 1 {
         type_names[0].clone()
-    } else {
+    } else if type_names
+        .first()
+        .is_some_and(|value| value.starts_with('('))
+    {
         parse_parenthesized_groups(
             type_names
                 .first()
@@ -5337,6 +5365,16 @@ fn plan_request_paging_and_format(
             "TYPENAMES",
             32,
             false,
+        )?
+        .into_iter()
+        .next()
+        .ok_or(WfsError::InvalidParameter("TYPENAMES"))?
+    } else {
+        parse_name_list(
+            type_names
+                .first()
+                .ok_or(WfsError::InvalidParameter("TYPENAMES"))?,
+            "TYPENAMES",
         )?
         .into_iter()
         .next()
@@ -5521,6 +5559,8 @@ fn plan_feature_request(
         output_format,
         csv_separator,
         feature_namespace_uri: None,
+        public_schema: None,
+        application_schema_url: None,
         hits_next_url: None,
         previous_url: None,
     })
@@ -5698,6 +5738,7 @@ pub fn bind_get_feature_namespace(
         .find(|published| published.name == plan.type_name)
         .ok_or(WfsError::InvalidParameter("TYPENAMES"))?;
     plan.feature_namespace_uri = Some(published.namespace_uri.clone());
+    plan.public_schema = Some(published.schema.clone());
     Ok(())
 }
 
@@ -5714,6 +5755,7 @@ pub fn bind_get_feature_namespace_with_context(
         .map_err(|_| WfsError::InvalidParameter("TYPENAMES"))?;
     plan.type_name.clone_from(&published.name);
     plan.feature_namespace_uri = Some(published.namespace_uri.clone());
+    plan.public_schema = Some(published.schema.clone());
     let published_prefix = published
         .name
         .split_once(':')
@@ -6025,14 +6067,36 @@ pub fn bind_get_feature_query_set_links(
     plan: &mut GetFeatureQuerySetPlan,
     online_resource: &str,
 ) -> Result<(), WfsError> {
+    validate_online_resource(online_resource)?;
+    let mut namespace_types = std::collections::BTreeMap::<String, Vec<String>>::new();
+    for query in &plan.queries {
+        let namespace = query
+            .feature_namespace_uri
+            .clone()
+            .ok_or(WfsError::InvalidQuery)?;
+        namespace_types
+            .entry(namespace)
+            .or_default()
+            .push(query.type_name.clone());
+    }
+    for query in &mut plan.queries {
+        let namespace = query
+            .feature_namespace_uri
+            .as_ref()
+            .ok_or(WfsError::InvalidQuery)?;
+        let type_names = namespace_types
+            .get(namespace)
+            .ok_or(WfsError::InvalidQuery)?;
+        query.application_schema_url = Some(describe_feature_types_url(
+            query.version,
+            type_names,
+            online_resource,
+        ));
+    }
     if !plan.hits_only {
         return Ok(());
     }
-    if plan.queries.is_empty()
-        || online_resource.is_empty()
-        || online_resource.len() > 4096
-        || online_resource.chars().any(char::is_control)
-    {
+    if plan.queries.is_empty() {
         return Err(WfsError::InvalidQuery);
     }
     let mut grouped_types = String::new();
@@ -6063,14 +6127,10 @@ pub fn bind_get_feature_links(
     plan: &mut GetFeaturePlan,
     online_resource: &str,
 ) -> Result<(), WfsError> {
+    validate_online_resource(online_resource)?;
+    plan.application_schema_url = Some(describe_feature_type_url(plan, online_resource));
     if plan.version != V200 {
         return Ok(());
-    }
-    if online_resource.is_empty()
-        || online_resource.len() > 4096
-        || online_resource.chars().any(char::is_control)
-    {
-        return Err(WfsError::InvalidQuery);
     }
     let mut query = form_urlencoded::Serializer::new(String::new());
     query.append_pair("RESULTTYPE", "results");
@@ -6109,6 +6169,49 @@ pub fn bind_get_feature_links(
         plan.previous_url = Some(format!("{online_resource}{separator}{}", previous.finish()));
     }
     Ok(())
+}
+
+fn validate_online_resource(online_resource: &str) -> Result<(), WfsError> {
+    if online_resource.is_empty()
+        || online_resource.len() > 4096
+        || online_resource.chars().any(char::is_control)
+    {
+        return Err(WfsError::InvalidQuery);
+    }
+    Ok(())
+}
+
+fn describe_feature_type_url(plan: &GetFeaturePlan, online_resource: &str) -> String {
+    describe_feature_types_url(
+        plan.version,
+        std::slice::from_ref(&plan.type_name),
+        online_resource,
+    )
+}
+
+fn describe_feature_types_url(
+    version: Version,
+    type_names: &[String],
+    online_resource: &str,
+) -> String {
+    let version = if version == V100 {
+        "1.0.0"
+    } else if version == V110 {
+        "1.1.0"
+    } else {
+        "2.0.0"
+    };
+    let mut query = form_urlencoded::Serializer::new(String::new());
+    query.append_pair("service", "WFS");
+    query.append_pair("version", version);
+    query.append_pair("request", "DescribeFeatureType");
+    query.append_pair("typeName", &type_names.join(","));
+    let separator = if online_resource.contains('?') {
+        '&'
+    } else {
+        '?'
+    };
+    format!("{online_resource}{separator}{}", query.finish())
 }
 
 /// Validates only the filter portion of a `GetFeature` request. Service adapters use this before
@@ -6313,6 +6416,10 @@ async fn prepare_get_feature<S: VectorStore + ?Sized>(
         .await
         .map_err(|error| schema_store_error(&error))?;
     schema.validate().map_err(|_| WfsError::InvalidQuery)?;
+    let public_schema = plan.public_schema.as_ref().unwrap_or(&schema);
+    public_schema
+        .validate()
+        .map_err(|_| WfsError::InvalidQuery)?;
     if let Some(target) = plan.output_crs {
         let source = schema.crs.ok_or(WfsError::InvalidParameter("SRSNAME"))?;
         if !crs::supports_transform(source, target) {
@@ -6321,7 +6428,7 @@ async fn prepare_get_feature<S: VectorStore + ?Sized>(
     }
     if let Some(properties) = &plan.properties
         && properties.iter().any(|property| {
-            !schema
+            !public_schema
                 .attributes
                 .iter()
                 .any(|attribute| attribute.name == *property)
@@ -6335,11 +6442,19 @@ async fn prepare_get_feature<S: VectorStore + ?Sized>(
         .map(|filter| normalize_resource_ids(filter, &plan.type_name));
     let predicate = normalized_filter
         .as_ref()
-        .map(|filter| lower(filter, &schema).map_err(|_| WfsError::InvalidQuery))
+        .map(|filter| lower(filter, public_schema).map_err(|_| WfsError::InvalidQuery))
         .transpose()?;
     let query = Query {
         type_name: plan.type_name.clone(),
-        properties: plan.properties.clone(),
+        properties: plan.properties.clone().or_else(|| {
+            plan.public_schema.as_ref().map(|schema| {
+                schema
+                    .attributes
+                    .iter()
+                    .map(|attribute| attribute.name.clone())
+                    .collect()
+            })
+        }),
         predicate,
         bbox: plan.bbox,
         sort: plan.sort.clone(),
@@ -6358,7 +6473,7 @@ async fn prepare_get_feature<S: VectorStore + ?Sized>(
         .await
         .map_err(|error| store_error(&error))?;
     let stream = BoundedFeatureStream::new(stream, context);
-    let mut validation_schema = projected_schema(&schema, plan.properties.as_deref())?;
+    let mut validation_schema = projected_schema(public_schema, plan.properties.as_deref())?;
     if let Some(output_crs) = plan.output_crs {
         validation_schema.crs = Some(output_crs);
     }
@@ -6752,6 +6867,8 @@ fn encode_joined_feature(
             output_format: FeatureOutputFormat::Gml,
             csv_separator: ',',
             feature_namespace_uri: namespace,
+            public_schema: None,
+            application_schema_url: None,
             hits_next_url: None,
             previous_url: None,
         };
@@ -7432,6 +7549,7 @@ fn query_set_gml_prefix(
         .ok_or(WfsError::InvalidParameter("TYPENAMES"))?
         .version;
     let mut namespaces = std::collections::BTreeMap::<String, String>::new();
+    let mut application_schemas = std::collections::BTreeMap::<String, String>::new();
     for query in &plan.queries {
         if query.version != version {
             return Err(WfsError::InvalidParameter("VERSION"));
@@ -7445,6 +7563,13 @@ fn query_set_gml_prefix(
             || namespaces
                 .insert(prefix, namespace.clone())
                 .is_some_and(|existing| existing != namespace)
+        {
+            return Err(WfsError::InvalidParameter("TYPENAMES"));
+        }
+        if let Some(schema_url) = &query.application_schema_url
+            && application_schemas
+                .insert(namespace, schema_url.clone())
+                .is_some_and(|existing| existing != *schema_url)
         {
             return Err(WfsError::InvalidParameter("TYPENAMES"));
         }
@@ -7470,7 +7595,14 @@ fn query_set_gml_prefix(
         xml.push('"');
     }
     if version == V100 {
-        xml.push_str(" xsi:schemaLocation=\"http://www.opengis.net/wfs https://schemas.opengis.net/wfs/1.0.0/WFS-basic.xsd\"><gml:boundedBy><gml:null>unknown</gml:null></gml:boundedBy>");
+        xml.push_str(" xsi:schemaLocation=\"");
+        for (namespace, schema_url) in application_schemas {
+            escape_xml(&mut xml, &namespace);
+            xml.push(' ');
+            escape_xml(&mut xml, &schema_url);
+            xml.push(' ');
+        }
+        xml.push_str("http://www.opengis.net/wfs https://schemas.opengis.net/wfs/1.0.0/WFS-basic.xsd\"><gml:boundedBy><gml:null>unknown</gml:null></gml:boundedBy>");
     } else if version == V110 {
         write!(xml, " numberOfFeatures=\"{returned}\" timeStamp=\"")
             .expect("writing to String cannot fail");
@@ -7548,7 +7680,14 @@ fn gml_stream_prefix(plan: &GetFeaturePlan, matched: usize, timestamp: &str) -> 
         escape_xml(&mut xml, timestamp);
     }
     if plan.version == V100 {
-        xml.push_str(" xsi:schemaLocation=\"http://www.opengis.net/wfs https://schemas.opengis.net/wfs/1.0.0/WFS-basic.xsd\"><gml:boundedBy><gml:null>unknown</gml:null></gml:boundedBy>");
+        xml.push_str(" xsi:schemaLocation=\"");
+        if let Some(schema_url) = &plan.application_schema_url {
+            escape_xml(&mut xml, namespace);
+            xml.push(' ');
+            escape_xml(&mut xml, schema_url);
+            xml.push(' ');
+        }
+        xml.push_str("http://www.opengis.net/wfs https://schemas.opengis.net/wfs/1.0.0/WFS-basic.xsd\"><gml:boundedBy><gml:null>unknown</gml:null></gml:boundedBy>");
     } else if plan.version == V110 {
         xml.push_str("\" xsi:schemaLocation=\"http://www.opengis.net/wfs https://schemas.opengis.net/wfs/1.1.0/wfs.xsd\"><gml:featureMembers>");
     } else {
@@ -8127,12 +8266,14 @@ fn encode_gml_feature(
                 .filter(|attribute| Some(attribute.name.as_str()) != geometry_name),
         );
     for attribute in ordered_attributes {
-        let attribute_prefix =
-            if plan.version == V100 && gml_100_global_property_reference(attribute).is_some() {
-                "gml"
-            } else {
-                prefix
-            };
+        let attribute_prefix = if (schema_uses_gml_intrinsics(schema)
+            && gml_intrinsic_property(&attribute.name))
+            || (plan.version == V100 && gml_100_global_property_reference(attribute).is_some())
+        {
+            "gml"
+        } else {
+            prefix
+        };
         xml.push('<');
         escape_xml(&mut xml, attribute_prefix);
         xml.push(':');
@@ -9149,7 +9290,11 @@ pub fn describe_feature_type(
         attributes.sort_by_key(|attribute| {
             usize::from(feature_type.schema.geometry_attribute.as_deref() != Some(&attribute.name))
         });
+        let uses_gml_intrinsics = schema_uses_gml_intrinsics(&feature_type.schema);
         for attribute in attributes {
+            if uses_gml_intrinsics && gml_intrinsic_property(&attribute.name) {
+                continue;
+            }
             if version == V100
                 && let Some(reference) = gml_100_global_property_reference(attribute)
             {
@@ -9271,6 +9416,22 @@ fn gml_100_global_property_reference(
         "multiPolygonProperty" => Some("multiPolygonProperty"),
         _ => None,
     }
+}
+
+fn gml_intrinsic_property(name: &str) -> bool {
+    matches!(
+        name,
+        "metaDataProperty" | "description" | "name" | "boundedBy"
+    )
+}
+
+fn schema_uses_gml_intrinsics(schema: &FeatureType) -> bool {
+    ["description", "boundedBy"].iter().all(|name| {
+        schema
+            .attributes
+            .iter()
+            .any(|attribute| attribute.name == *name)
+    })
 }
 
 /// Returns the negotiated `DescribeFeatureType` response media type.
@@ -10824,6 +10985,27 @@ mod tests {
             canonical_get_feature_type_names(&context, &ambiguous_catalog),
             Err(WfsError::InvalidParameter("TYPENAMES"))
         );
+    }
+
+    #[test]
+    fn legacy_comma_separated_types_share_a_complete_application_schema_url() {
+        let catalog = catalog();
+        let context =
+            context(b"SERVICE=WFS&REQUEST=GetFeature&VERSION=1.0.0&TYPENAME=demo:roads,demo:roads");
+        assert_eq!(
+            canonical_get_feature_type_names(&context, &catalog).unwrap(),
+            ["demo:roads", "demo:roads"]
+        );
+        let mut plan = plan_get_feature_query_set(&context, 10).unwrap();
+        bind_get_feature_query_set_namespaces_with_context(&mut plan, &catalog, &context).unwrap();
+        bind_get_feature_query_set_links(&mut plan, "https://example.invalid/wfs").unwrap();
+        assert_eq!(plan.queries.len(), 2);
+        assert!(plan.queries.iter().all(|query| {
+            query.application_schema_url.as_deref().is_some_and(|url| {
+                url.contains("version=1.0.0")
+                    && url.contains("typeName=demo%3Aroads%2Cdemo%3Aroads")
+            })
+        }));
     }
 
     #[test]
@@ -13441,6 +13623,7 @@ mod tests {
         )
         .unwrap();
         bind_get_feature_namespace(&mut plan, &fixture).unwrap();
+        bind_get_feature_links(&mut plan, "https://example.invalid/wfs?tenant=safe").unwrap();
         let feature = Feature {
             id: "Other.1".into(),
             values: BTreeMap::from([
@@ -13456,6 +13639,9 @@ mod tests {
         assert!(document.contains("<gml:pointProperty>"));
         assert!(!document.contains("<cdf:pointProperty>"));
         assert!(document.contains("<cdf:integers>7</cdf:integers>"));
+        assert!(document.contains(
+            "xsi:schemaLocation=\"http://www.opengis.net/cite/data https://example.invalid/wfs?tenant=safe&amp;service=WFS&amp;version=1.0.0&amp;request=DescribeFeatureType&amp;typeName=cdf%3AOther http://www.opengis.net/wfs"
+        ));
     }
 
     #[tokio::test]

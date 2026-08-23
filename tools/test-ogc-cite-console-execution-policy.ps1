@@ -90,6 +90,7 @@ foreach ($required in @(
         'OGC_CITE_CONSOLE_ARCHIVE_REJECTION_SELF_TEST=PASS',
         'OGC_CITE_CONSOLE_APPLICABLE_SKIP_SELF_TEST=PASS',
         'OGC_CITE_CONSOLE_SANITIZATION_SELF_TEST=PASS'
+        'OGC_CITE_CONSOLE_EXPLICIT_ENV_PRECEDENCE_SELF_TEST=PASS'
     )) {
     if (-not $runner.Contains($required, [StringComparison]::Ordinal)) {
         throw "OGC CITE console runner invariant is missing: $required"
@@ -120,7 +121,8 @@ if ($LASTEXITCODE -ne 0 -or
     $runnerSelfTest -notmatch 'OGC_CITE_CONSOLE_RUNNER_SELF_TEST=PASS' -or
     $runnerSelfTest -notmatch 'OGC_CITE_CONSOLE_ARCHIVE_REJECTION_SELF_TEST=PASS' -or
     $runnerSelfTest -notmatch 'OGC_CITE_CONSOLE_APPLICABLE_SKIP_SELF_TEST=PASS' -or
-    $runnerSelfTest -notmatch 'OGC_CITE_CONSOLE_SANITIZATION_SELF_TEST=PASS') {
+    $runnerSelfTest -notmatch 'OGC_CITE_CONSOLE_SANITIZATION_SELF_TEST=PASS' -or
+    $runnerSelfTest -notmatch 'OGC_CITE_CONSOLE_EXPLICIT_ENV_PRECEDENCE_SELF_TEST=PASS') {
     throw 'OGC CITE console runner self-test failed'
 }
 

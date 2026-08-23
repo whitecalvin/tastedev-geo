@@ -3170,6 +3170,8 @@ mod tests {
                 output_format,
                 csv_separator: ',',
                 feature_namespace_uri: None,
+                public_schema: None,
+                application_schema_url: None,
                 hits_next_url: None,
                 previous_url: None,
             };

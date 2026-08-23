@@ -477,6 +477,42 @@ function Get-FreeLoopbackPort {
     try { ([Net.IPEndPoint]$listener.LocalEndpoint).Port } finally { $listener.Stop() }
 }
 
+function Get-RequiredEnvironmentValues(
+    [string]$Path,
+    [bool]$ExplicitFile,
+    [string[]]$RequiredNames
+) {
+    $values = @{}
+    if (Test-Path -LiteralPath $Path -PathType Leaf) {
+        $item = Get-Item -LiteralPath $Path -Force
+        if ($item.LinkType -or $item.Length -le 0 -or $item.Length -gt 1MB) {
+            throw 'OGC CITE environment file is not a bounded regular file'
+        }
+        foreach ($line in Get-Content -LiteralPath $item.FullName) {
+            if ($line -match '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=(.*)$') {
+                $name = $Matches[1]
+                if ($values.ContainsKey($name)) {
+                    throw "OGC CITE environment variable is duplicated: $name"
+                }
+                $values[$name] = $Matches[2].Trim().Trim('"').Trim("'")
+            }
+        }
+    }
+    foreach ($name in $RequiredNames) {
+        if (-not $ExplicitFile) {
+            $processValue = [Environment]::GetEnvironmentVariable($name, 'Process')
+            if (-not [string]::IsNullOrWhiteSpace($processValue)) {
+                $values[$name] = $processValue
+            }
+        }
+        if (-not $values.ContainsKey($name) -or
+            [string]::IsNullOrWhiteSpace([string]$values[$name])) {
+            throw "$name is missing"
+        }
+    }
+    $values
+}
+
 function Remove-OwnedStaging([string]$Path, [string]$RuntimeRoot) {
     $full = [IO.Path]::GetFullPath($Path)
     $runtime = [IO.Path]::GetFullPath($RuntimeRoot)
@@ -623,6 +659,35 @@ function Invoke-SelfTest {
             }
         }
         Write-Output 'OGC_CITE_CONSOLE_SANITIZATION_SELF_TEST=PASS'
+
+        $environmentFile = Join-Path $temporary 'task.env'
+        Write-CreateNewUtf8 $environmentFile `
+            "REFERENCE_URL=file-reference`nGEOSERVER_DATA_DIR=file-data`nPOSTGIS_URL=file-store`n"
+        $requiredEnvironment = @('REFERENCE_URL', 'GEOSERVER_DATA_DIR', 'POSTGIS_URL')
+        $savedEnvironment = @{}
+        try {
+            foreach ($name in $requiredEnvironment) {
+                $savedEnvironment[$name] = [Environment]::GetEnvironmentVariable($name, 'Process')
+                [Environment]::SetEnvironmentVariable($name, "process-$name", 'Process')
+            }
+            $explicitValues = Get-RequiredEnvironmentValues $environmentFile $true $requiredEnvironment
+            if ([string]$explicitValues.REFERENCE_URL -cne 'file-reference' -or
+                [string]$explicitValues.GEOSERVER_DATA_DIR -cne 'file-data' -or
+                [string]$explicitValues.POSTGIS_URL -cne 'file-store') {
+                throw 'explicit OGC CITE environment file did not take precedence'
+            }
+            $defaultValues = Get-RequiredEnvironmentValues $environmentFile $false $requiredEnvironment
+            if ([string]$defaultValues.REFERENCE_URL -cne 'process-REFERENCE_URL' -or
+                [string]$defaultValues.GEOSERVER_DATA_DIR -cne 'process-GEOSERVER_DATA_DIR' -or
+                [string]$defaultValues.POSTGIS_URL -cne 'process-POSTGIS_URL') {
+                throw 'default OGC CITE environment precedence changed'
+            }
+        } finally {
+            foreach ($name in $requiredEnvironment) {
+                [Environment]::SetEnvironmentVariable($name, $savedEnvironment[$name], 'Process')
+            }
+        }
+        Write-Output 'OGC_CITE_CONSOLE_EXPLICIT_ENV_PRECEDENCE_SELF_TEST=PASS'
     } finally {
         if ([IO.Directory]::Exists($temporary)) { [IO.Directory]::Delete($temporary, $true) }
     }
@@ -636,22 +701,10 @@ foreach ($value in @($SuiteId, $Target, $SourcePreparationDirectory, $OutputDire
 if ($Target -eq 'candidate' -and [string]::IsNullOrWhiteSpace($CandidateBinary)) {
     throw 'OGC CITE candidate binary is required'
 }
-if ([string]::IsNullOrWhiteSpace($EnvFile)) { $EnvFile = Join-Path $project '.env' }
-
-$values = @{}
-if (Test-Path -LiteralPath $EnvFile -PathType Leaf) {
-    foreach ($line in Get-Content -LiteralPath $EnvFile) {
-        if ($line -match '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=(.*)$') {
-            $values[$Matches[1]] = $Matches[2].Trim().Trim('"').Trim("'")
-        }
-    }
-}
-foreach ($name in @('REFERENCE_URL', 'GEOSERVER_DATA_DIR', 'POSTGIS_URL')) {
-    $processValue = [Environment]::GetEnvironmentVariable($name, 'Process')
-    if (-not [string]::IsNullOrWhiteSpace($processValue)) { $values[$name] = $processValue }
-    if (-not $values.ContainsKey($name) -or
-        [string]::IsNullOrWhiteSpace([string]$values[$name])) { throw "$name is missing" }
-}
+$explicitEnvFile = -not [string]::IsNullOrWhiteSpace($EnvFile)
+if (-not $explicitEnvFile) { $EnvFile = Join-Path $project '.env' }
+$values = Get-RequiredEnvironmentValues $EnvFile $explicitEnvFile `
+    @('REFERENCE_URL', 'GEOSERVER_DATA_DIR', 'POSTGIS_URL')
 
 $policy = Get-StrictJson $policyPath 'OGC CITE console execution policy'
 $suitePolicy = Get-StrictJson $suitePolicyPath 'OGC CITE suite policy'
