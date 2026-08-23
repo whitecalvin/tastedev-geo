@@ -9117,6 +9117,8 @@ fn get_capabilities_100(
         }
         xml.push_str("<wfs:DCPType><wfs:HTTP><wfs:Get onlineResource=\"");
         escape_xml(&mut xml, online_resource);
+        xml.push_str("\"/><wfs:Post onlineResource=\"");
+        escape_xml(&mut xml, online_resource);
         xml.push_str("\"/></wfs:HTTP></wfs:DCPType></wfs:");
         xml.push_str(operation);
         xml.push('>');
@@ -10116,6 +10118,7 @@ mod tests {
         assert!(!legacy_100.contains("<ogc:Id_Capabilities>"));
         assert!(legacy_100.contains("<wfs:Capability><wfs:Request>"));
         assert!(legacy_100.contains("<wfs:Get onlineResource=\"https://example.invalid/wfs\"/>"));
+        assert!(legacy_100.contains("<wfs:Post onlineResource=\"https://example.invalid/wfs\"/>"));
         assert!(legacy_100.contains("<wfs:SchemaDescriptionLanguage><wfs:XMLSCHEMA/>"));
         assert!(legacy_100.contains("<wfs:ResultFormat><wfs:GML2/>"));
         assert!(legacy_100.contains("<wfs:Operations><wfs:Query/>"));
