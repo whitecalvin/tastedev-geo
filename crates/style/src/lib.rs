@@ -583,7 +583,19 @@ fn self_contained_filter(
 
 fn local_name(name: &[u8]) -> String {
     let value = String::from_utf8_lossy(name);
-    value.rsplit(':').next().unwrap_or(&value).to_owned()
+    let local = value.rsplit(':').next().unwrap_or(&value);
+    // GeoServer's long-standing CITE fixture contains these five SLD element
+    // names in lower case. XML remains case-sensitive for every other name;
+    // this is an explicit compatibility boundary rather than a general
+    // case-insensitive parser.
+    match local {
+        "title" => "Title".to_owned(),
+        "abstract" => "Abstract".to_owned(),
+        "size" => "Size".to_owned(),
+        "mark" => "Mark".to_owned(),
+        "wellknownname" => "WellKnownName".to_owned(),
+        _ => local.to_owned(),
+    }
 }
 
 fn push_symbolizer(
@@ -984,6 +996,24 @@ mod tests {
                 }),
                 StyleParameter::StrokeWidth(2.5)
             ]
+        );
+    }
+
+    #[test]
+    fn accepts_explicit_legacy_lowercase_cite_elements() {
+        let xml = br#"<StyledLayerDescriptor><NamedLayer><title>fixture</title><abstract>legacy</abstract><UserStyle><FeatureTypeStyle><Rule><PolygonSymbolizer><Fill><GraphicFill><Graphic><size>10</size><mark><wellknownname>circle</wellknownname><Fill><CssParameter name="fill">#FFFF00</CssParameter></Fill></mark></Graphic></GraphicFill></Fill></PolygonSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>"#;
+        let style = parse_sld(xml, ParseLimits::default()).unwrap();
+        assert_eq!(style.rules.len(), 1);
+        assert_eq!(style.rules[0].symbolizers.len(), 1);
+        assert!(
+            style.rules[0].symbolizers[0]
+                .parameters
+                .contains(&StyleParameter::Size(10.0))
+        );
+        assert!(
+            style.rules[0].symbolizers[0]
+                .parameters
+                .contains(&StyleParameter::WellKnownName("circle".into()))
         );
     }
 

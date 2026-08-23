@@ -180,11 +180,11 @@ pub fn supports_transform(source: CrsId, target: CrsId) -> bool {
             (CrsId::Crs84, CrsId::Epsg(4326))
                 | (CrsId::Epsg(4326), CrsId::Crs84)
                 | (
-                    CrsId::Epsg(4326 | 3857 | 5179 | 5186 | 26713 | 32633) | CrsId::Crs84,
-                    CrsId::Epsg(3857 | 5179 | 5186 | 26713 | 32633)
+                    CrsId::Epsg(4326 | 3857 | 5179 | 5186 | 26713 | 32615 | 32633) | CrsId::Crs84,
+                    CrsId::Epsg(3857 | 5179 | 5186 | 26713 | 32615 | 32633)
                 )
                 | (
-                    CrsId::Epsg(3857 | 5179 | 5186 | 26713 | 32633),
+                    CrsId::Epsg(3857 | 5179 | 5186 | 26713 | 32615 | 32633),
                     CrsId::Epsg(4326) | CrsId::Crs84
                 )
         )
@@ -318,21 +318,24 @@ fn transform_coordinate(
                 z: coordinate.z,
             })
         }
-        (CrsId::Epsg(4326) | CrsId::Crs84, CrsId::Epsg(5179 | 5186 | 26713 | 32633)) => {
+        (CrsId::Epsg(4326) | CrsId::Crs84, CrsId::Epsg(5179 | 5186 | 26713 | 32615 | 32633)) => {
             transverse_mercator_forward(coordinate, projection(target)?)
         }
-        (CrsId::Epsg(5179 | 5186 | 26713 | 32633), CrsId::Epsg(4326) | CrsId::Crs84) => {
+        (CrsId::Epsg(5179 | 5186 | 26713 | 32615 | 32633), CrsId::Epsg(4326) | CrsId::Crs84) => {
             transverse_mercator_inverse(coordinate, projection(source)?)
         }
-        (CrsId::Epsg(5179 | 5186 | 26713 | 32633), CrsId::Epsg(5179 | 5186 | 26713 | 32633)) => {
+        (
+            CrsId::Epsg(5179 | 5186 | 26713 | 32615 | 32633),
+            CrsId::Epsg(5179 | 5186 | 26713 | 32615 | 32633),
+        ) => {
             let geographic = transverse_mercator_inverse(coordinate, projection(source)?)?;
             transverse_mercator_forward(geographic, projection(target)?)
         }
-        (CrsId::Epsg(3857), CrsId::Epsg(5179 | 5186 | 26713 | 32633)) => {
+        (CrsId::Epsg(3857), CrsId::Epsg(5179 | 5186 | 26713 | 32615 | 32633)) => {
             let geographic = transform_coordinate(coordinate, source, CrsId::Epsg(4326))?;
             transverse_mercator_forward(geographic, projection(target)?)
         }
-        (CrsId::Epsg(5179 | 5186 | 26713 | 32633), CrsId::Epsg(3857)) => {
+        (CrsId::Epsg(5179 | 5186 | 26713 | 32615 | 32633), CrsId::Epsg(3857)) => {
             let geographic = transverse_mercator_inverse(coordinate, projection(source)?)?;
             transform_coordinate(geographic, CrsId::Epsg(4326), target)
         }
@@ -372,9 +375,13 @@ fn projection(crs: CrsId) -> Result<TransverseMercator, CrsError> {
             false_easting: 500_000.0,
             false_northing: 0.0,
         }),
-        CrsId::Epsg(32633) => Ok(TransverseMercator {
+        CrsId::Epsg(32615 | 32633) => Ok(TransverseMercator {
             latitude_origin: 0.0,
-            longitude_origin: 15.0,
+            longitude_origin: if crs == CrsId::Epsg(32615) {
+                -93.0
+            } else {
+                15.0
+            },
             scale: 0.9996,
             false_easting: 500_000.0,
             false_northing: 0.0,
@@ -736,7 +743,7 @@ mod tests {
 
     #[test]
     fn cite_utm_profiles_match_origins_and_round_trip() {
-        for (code, longitude) in [(26713, -105.0), (32633, 15.0)] {
+        for (code, longitude) in [(26713, -105.0), (32615, -93.0), (32633, 15.0)] {
             let projected = transform_coordinates(
                 &[Coordinate::xy(longitude, 0.0)],
                 CrsId::Epsg(4326),

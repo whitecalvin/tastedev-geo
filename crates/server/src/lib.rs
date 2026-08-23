@@ -26155,6 +26155,20 @@ mod tests {
         let capabilities = String::from_utf8(capabilities.body).unwrap();
         assert_eq!(capabilities.matches("<wfs:FeatureType>").count(), 14);
 
+        let map_context = RequestContext::from_query(
+            "cite-wms-map".into(),
+            b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=cdf%3AOther&STYLES=dotty&SRS=EPSG%3A4326&BBOX=0,-0.0020,0.0040,0&WIDTH=100&HEIGHT=100&FORMAT=image%2Fpng",
+        )
+        .unwrap();
+        let map = bootstrap
+            .handler
+            .handle(&map_context, &[], None)
+            .await
+            .unwrap();
+        assert_eq!(map.status, StatusCode::OK);
+        assert_eq!(map.content_type, "image/png");
+        assert!(!map.body.is_empty());
+
         let describe_context = RequestContext::from_query(
             "cite-describe".into(),
             b"SERVICE=WFS&REQUEST=DescribeFeatureType&VERSION=1.0.0&TYPENAME=cdf:Other",
