@@ -3130,7 +3130,6 @@ pub fn request_context_from_xml(
         if let Some(writer) = &mut filter_writer {
             match event {
                 Event::Start(element) => {
-                    record_xml_namespaces_from_element(&reader, &element, &mut xml_namespaces)?;
                     depth = depth.checked_add(1).ok_or(WfsError::InvalidQuery)?;
                     if depth > 16 {
                         return Err(WfsError::InvalidQuery);
@@ -3140,7 +3139,6 @@ pub fn request_context_from_xml(
                         .map_err(|_| WfsError::InvalidQuery)?;
                 }
                 Event::Empty(element) => {
-                    record_xml_namespaces_from_element(&reader, &element, &mut xml_namespaces)?;
                     writer
                         .write_event(Event::Empty(element))
                         .map_err(|_| WfsError::InvalidQuery)?;
@@ -3353,7 +3351,6 @@ pub fn request_context_from_xml(
                         xml_namespaces
                             .insert("gml".to_owned(), "http://www.opengis.net/gml".to_owned());
                     }
-                    record_xml_namespaces_from_element(&reader, &element, &mut xml_namespaces)?;
                     let element = filter_with_inherited_namespaces(element, &xml_namespaces)?;
                     let mut writer = Writer::new(Vec::new());
                     writer
