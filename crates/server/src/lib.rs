@@ -26301,6 +26301,37 @@ mod tests {
             "declared application-schema order was not preserved"
         );
 
+        let distance_post_request = br##"<?xml version="1.0" encoding="UTF-8"?><wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs" xmlns:ogc="http://www.opengis.net/ogc" xmlns:gml="http://www.opengis.net/gml" xmlns:cgf="http://www.opengis.net/cite/geometry" outputFormat="GML2" version="1.0.0" service="WFS"><wfs:Query typeName="cgf:Points"><ogc:Filter><ogc:DWithin><ogc:PropertyName>gml:pointProperty</ogc:PropertyName><gml:Point xmlns="http://www.opengis.net/cite/spatialTestSuite" srsName="EPSG:32615"><gml:coordinates>500050,500050</gml:coordinates></gml:Point><ogc:Distance units="#metre">10</ogc:Distance></ogc:DWithin></ogc:Filter></wfs:Query></wfs:GetFeature>"##;
+        let distance_post_context = wfs::request_context_from_xml(
+            "cite-distance-post".into(),
+            distance_post_request,
+            8 * 1024 * 1024,
+        )
+        .unwrap();
+        let mut distance_post = bootstrap
+            .handler
+            .handle(&distance_post_context, distance_post_request, None)
+            .await
+            .unwrap();
+        assert_eq!(
+            distance_post.status,
+            StatusCode::OK,
+            "unexpected GML2 distance POST response: {}",
+            String::from_utf8_lossy(&distance_post.body)
+        );
+        let mut distance_post_body = std::mem::take(&mut distance_post.body);
+        if let Some(mut stream) = distance_post.stream.take() {
+            while let Some(chunk) = stream.next().await {
+                distance_post_body.extend_from_slice(&chunk.unwrap());
+            }
+        }
+        assert!(
+            String::from_utf8(distance_post_body)
+                .unwrap()
+                .contains("<cgf:id>t0000</cgf:id>"),
+            "expected distance fixture identity was not returned"
+        );
+
         let (authenticator, policy) = anonymous_read_security();
         let state = AppState::new(RequestLimits {
             max_body_bytes: 8 * 1024 * 1024,

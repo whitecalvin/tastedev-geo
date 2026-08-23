@@ -41,7 +41,7 @@ impl CrsId {
     pub const fn coordinate_unit(self) -> Option<CoordinateUnit> {
         match self {
             Self::Epsg(4326) | Self::Crs84 => Some(CoordinateUnit::Degree),
-            Self::Epsg(3857 | 5179 | 5186 | 26713 | 32633) => Some(CoordinateUnit::Metre),
+            Self::Epsg(3857 | 5179 | 5186 | 26713 | 32615 | 32633) => Some(CoordinateUnit::Metre),
             Self::Epsg(_) => None,
         }
     }
@@ -569,7 +569,7 @@ mod tests {
             Some(CoordinateUnit::Degree)
         );
         assert_eq!(CrsId::Crs84.coordinate_unit(), Some(CoordinateUnit::Degree));
-        for code in [3857, 5179, 5186, 26713, 32633] {
+        for code in [3857, 5179, 5186, 26713, 32615, 32633] {
             assert_eq!(
                 CrsId::Epsg(code).coordinate_unit(),
                 Some(CoordinateUnit::Metre)

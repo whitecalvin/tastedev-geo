@@ -844,6 +844,7 @@ fn distance_unit(value: &str) -> Option<DistanceUnit> {
         "m"
         | "metre"
         | "meter"
+        | "#metre"
         | "urn:ogc:def:uom:ogc:1.0:metre"
         | "http://www.opengis.net/def/uom/ogc/1.0/metre" => Some(DistanceUnit::Metre),
         "km" | "kilometre" | "kilometer" => Some(DistanceUnit::Kilometre),
@@ -2518,6 +2519,16 @@ mod tests {
         };
         assert!((distance - 1.5).abs() < f64::EPSILON);
         assert_eq!(unit, DistanceUnit::Kilometre);
+
+        let legacy_metres = br##"<ogc:Filter xmlns:ogc="http://www.opengis.net/ogc" xmlns:gml="http://www.opengis.net/gml"><ogc:DWithin><ogc:PropertyName>geom</ogc:PropertyName><gml:Point srsName="EPSG:3857"><gml:coordinates>0,0</gml:coordinates></gml:Point><ogc:Distance units="#metre">1000</ogc:Distance></ogc:DWithin></ogc:Filter>"##;
+        assert_eq!(
+            evaluate(
+                &parse_filter_xml(legacy_metres, FilterLimits::default()).unwrap(),
+                &feature,
+                &projected
+            ),
+            Ok(true)
+        );
 
         let beyond = br#"<Filter xmlns:gml="http://www.opengis.net/gml/3.2"><Beyond><PropertyName>geom</PropertyName><gml:Point srsName="EPSG:3857"><gml:pos>0 0</gml:pos></gml:Point><Distance units="m">500</Distance></Beyond></Filter>"#;
         assert_eq!(
