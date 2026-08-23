@@ -287,29 +287,44 @@ async fn discover_schema(client: &Client, relation: &Relation) -> Result<Feature
     if rows.is_empty() {
         return Err(StoreError::TypeNotFound);
     }
-    let geometry_row = client
-        .query_opt(
-            "SELECT spatial_column, srid, is_geography FROM (SELECT f_geometry_column AS spatial_column, srid, false AS is_geography FROM public.geometry_columns WHERE f_table_schema = $1 AND f_table_name = $2 UNION ALL SELECT f_geography_column AS spatial_column, srid, true AS is_geography FROM public.geography_columns WHERE f_table_schema = $1 AND f_table_name = $2) spatial_columns ORDER BY is_geography, spatial_column LIMIT 1",
+    let geometry_rows = client
+        .query(
+            "SELECT spatial_column, srid, is_geography FROM (SELECT f_geometry_column AS spatial_column, srid, false AS is_geography FROM public.geometry_columns WHERE f_table_schema = $1 AND f_table_name = $2 UNION ALL SELECT f_geography_column AS spatial_column, srid, true AS is_geography FROM public.geography_columns WHERE f_table_schema = $1 AND f_table_name = $2) spatial_columns ORDER BY is_geography, spatial_column",
             &[&relation.schema, &relation.table],
         )
         .await
         .map_err(|_| StoreError::Backend)?;
-    let geometry_attribute = geometry_row
+    let mut spatial_columns = BTreeMap::new();
+    for row in geometry_rows {
+        let name = row
+            .try_get::<_, String>(0)
+            .map_err(|_| StoreError::Backend)?;
+        validate_identifier(&name)?;
+        let srid = row.try_get::<_, i32>(1).map_err(|_| StoreError::Backend)?;
+        let crs = u32::try_from(srid)
+            .ok()
+            .filter(|srid| *srid > 0)
+            .map(CrsId::Epsg);
+        let geography = row.try_get::<_, bool>(2).map_err(|_| StoreError::Backend)?;
+        if spatial_columns.insert(name, (crs, geography)).is_some() {
+            return Err(StoreError::InvalidSchema);
+        }
+    }
+    let geometry_attribute = spatial_columns
+        .keys()
+        .find(|name| !name.eq_ignore_ascii_case("boundedBy"))
+        .or_else(|| spatial_columns.keys().next())
+        .cloned();
+    let crs = geometry_attribute
         .as_ref()
-        .map(|row| row.try_get::<_, String>(0).map_err(|_| StoreError::Backend))
-        .transpose()?;
-    let crs = geometry_row
-        .as_ref()
-        .map(|row| row.try_get::<_, i32>(1).map_err(|_| StoreError::Backend))
-        .transpose()?
-        .and_then(|srid| u32::try_from(srid).ok())
-        .filter(|srid| *srid > 0)
-        .map(CrsId::Epsg);
-    let geography = geometry_row
-        .as_ref()
-        .map(|row| row.try_get::<_, bool>(2).map_err(|_| StoreError::Backend))
-        .transpose()?
-        .unwrap_or(false);
+        .and_then(|name| spatial_columns.get(name))
+        .and_then(|(crs, _)| *crs);
+    if spatial_columns
+        .values()
+        .any(|(candidate, _)| *candidate != crs)
+    {
+        return Err(StoreError::InvalidSchema);
+    }
     let mut attributes = Vec::with_capacity(rows.len());
     for row in rows {
         let name: String = row.try_get(0).map_err(|_| StoreError::Backend)?;
@@ -322,11 +337,11 @@ async fn discover_schema(client: &Client, relation: &Relation) -> Result<Feature
         let identity_generation: Option<String> =
             row.try_get(6).map_err(|_| StoreError::Backend)?;
         let is_generated: String = row.try_get(7).map_err(|_| StoreError::Backend)?;
-        let spatial = geometry_attribute.as_deref() == Some(&name);
-        let data_type = if spatial && geography {
+        let spatial = spatial_columns.get(&name);
+        let data_type = if spatial.is_some_and(|(_, geography)| *geography) {
             DataType::Geography
         } else {
-            postgres_type(&data_type, &udt_name, spatial)?
+            postgres_type(&data_type, &udt_name, spatial.is_some())?
         };
         attributes.push(AttributeDescriptor {
             name,

@@ -26060,6 +26060,45 @@ mod tests {
     }
 
     #[tokio::test]
+    #[ignore = "requires an isolated WFS 1.0 CITE data directory and PostGIS fixture"]
+    async fn integration_bootstraps_exact_wfs10_cite_catalog() {
+        let root = std::env::var_os("TASTEGEO_WFS10_CITE_DATA_DIR")
+            .expect("TASTEGEO_WFS10_CITE_DATA_DIR must be present");
+        let bootstrap = bootstrap_ows_from_data_dir(
+            std::path::Path::new(&root),
+            "https://example.invalid/ows".into(),
+            8 * 1024 * 1024,
+            OwsBootstrapLimits::default(),
+        )
+        .await
+        .unwrap();
+        let issue_codes = bootstrap
+            .store_issues
+            .iter()
+            .map(|issue| issue.code)
+            .collect::<std::collections::BTreeSet<_>>();
+        assert!(
+            bootstrap.store_issues.is_empty(),
+            "store issue codes: {issue_codes:?}"
+        );
+        for resource in [
+            "cdf:Fifteen",
+            "cdf:Nulls",
+            "cdf:Other",
+            "cdf:Seven",
+            "cgf:Lines",
+            "cgf:MLines",
+            "cgf:MPoints",
+            "cgf:MPolygons",
+            "cgf:Points",
+            "cgf:Polygons",
+        ] {
+            assert!(bootstrap.catalog.resources.contains_key(resource));
+            assert!(bootstrap.catalog.layers.contains_key(resource));
+        }
+    }
+
+    #[tokio::test]
     #[allow(clippy::too_many_lines)]
     async fn wfs_adapter_executes_xml_post_get_feature_through_http_dispatch() {
         let events = Arc::new(RecordingSink::default());

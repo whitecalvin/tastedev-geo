@@ -1588,17 +1588,19 @@ fn import_stores(
             issues.push(issue(entry, "invalid-store-name"));
             continue;
         };
-        let kind = values
-            .get("type")
-            .map(|value| value.to_ascii_lowercase())
-            .unwrap_or_default();
+        let document = root.join(&entry.relative_path);
+        let kind = if let Some(value) = values.get("type") {
+            value.clone()
+        } else {
+            xml_allowlisted_entry(&document, max_bytes, "dbtype")?.unwrap_or_default()
+        }
+        .to_ascii_lowercase();
         let endpoint = if kind.contains("postgis") {
             StoreEndpoint::Database {
                 connection: SecretReference::environment("POSTGIS_URL")
                     .map_err(|_| CatalogImportError::SecretReference)?,
             }
         } else if kind.contains("shape") || kind.contains("geopackage") {
-            let document = root.join(&entry.relative_path);
             let mut source = xml_allowlisted_entry(&document, max_bytes, "url")?;
             if source.is_none() && kind.contains("geopackage") {
                 source = xml_allowlisted_entry(&document, max_bytes, "database")?;
@@ -1628,7 +1630,7 @@ fn import_stores(
                 issues.push(issue(entry, "invalid-native-store-schema"));
                 continue;
             }
-            value
+            Some(value.unwrap_or_else(|| "public".to_owned()))
         } else {
             None
         };
@@ -3253,7 +3255,7 @@ mod tests {
         .unwrap();
         fs::write(
             workspace.join("pg/datastore.xml"),
-            b"<dataStore><name>pg</name><type>PostGIS</type><connectionParameters><entry key=\"schema\">public</entry><entry key=\"passwd\">discard-me</entry></connectionParameters></dataStore>",
+            b"<dataStore><name>pg</name><connectionParameters><entry key=\"dbtype\">postgisng</entry><entry key=\"schema\">public</entry><entry key=\"passwd\">discard-me</entry></connectionParameters></dataStore>",
         )
         .unwrap();
         fs::write(
@@ -3677,6 +3679,57 @@ mod tests {
         }
         config::rollback_data_dir_migration(&migrated).unwrap();
         assert!(!migrated.exists());
+    }
+
+    #[test]
+    #[ignore = "requires an isolated authoritative WFS 1.0 CITE data directory"]
+    fn integration_imports_exact_wfs10_cite_catalog() {
+        let source = std::env::var_os("TASTEGEO_WFS10_CITE_DATA_DIR")
+            .expect("TASTEGEO_WFS10_CITE_DATA_DIR is required");
+        let imported = import_geoserver_data_dir(Path::new(&source), 8 * 1024 * 1024).unwrap();
+        let expected_stores = ["cdf:cdf", "cgf:cgf"];
+        let expected_resources = [
+            "cdf:Fifteen",
+            "cdf:Nulls",
+            "cdf:Other",
+            "cdf:Seven",
+            "cgf:Lines",
+            "cgf:MLines",
+            "cgf:MPoints",
+            "cgf:MPolygons",
+            "cgf:Points",
+            "cgf:Polygons",
+        ];
+        let actual_stores = imported
+            .catalog
+            .stores
+            .keys()
+            .map(String::as_str)
+            .collect::<Vec<_>>();
+        let actual_resources = imported
+            .catalog
+            .resources
+            .keys()
+            .filter(|name| expected_resources.contains(&name.as_str()))
+            .map(String::as_str)
+            .collect::<Vec<_>>();
+        let issue_codes = imported
+            .issues
+            .iter()
+            .map(|issue| issue.code.as_str())
+            .collect::<std::collections::BTreeSet<_>>();
+        assert_eq!(
+            actual_stores, expected_stores,
+            "issue codes: {issue_codes:?}"
+        );
+        assert_eq!(actual_resources, expected_resources);
+        for store in expected_stores {
+            assert_eq!(
+                imported.catalog.stores[store].native_schema.as_deref(),
+                Some("public")
+            );
+        }
+        imported.catalog.validate().unwrap();
     }
 
     #[test]
