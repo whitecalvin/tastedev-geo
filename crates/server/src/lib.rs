@@ -26241,6 +26241,30 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(gml_property.status, StatusCode::OK);
+
+        let bbox_filter = r#"<ogc:Filter xmlns:ogc="http://www.opengis.net/ogc" xmlns:gml="http://www.opengis.net/gml"><ogc:BBOX><ogc:PropertyName>gml:pointProperty</ogc:PropertyName><gml:Box srsName="EPSG:32615"><gml:coordinates>400000,4500000 600000,5000000</gml:coordinates></gml:Box></ogc:BBOX></ogc:Filter>"#;
+        let bbox_query = url::form_urlencoded::Serializer::new(String::new())
+            .append_pair("SERVICE", "WFS")
+            .append_pair("VERSION", "1.0.0")
+            .append_pair("REQUEST", "GetFeature")
+            .append_pair("OUTPUTFORMAT", "GML2")
+            .append_pair("TYPENAME", "cgf:Points")
+            .append_pair("FILTER", bbox_filter)
+            .finish();
+        let bbox_context =
+            RequestContext::from_query("cite-gml2-bbox-filter".into(), bbox_query.as_bytes())
+                .unwrap();
+        let bbox = bootstrap
+            .handler
+            .handle(&bbox_context, &[], None)
+            .await
+            .unwrap();
+        assert_eq!(
+            bbox.status,
+            StatusCode::OK,
+            "unexpected GML2 BBOX response: {}",
+            String::from_utf8_lossy(&bbox.body)
+        );
     }
 
     #[test]

@@ -499,6 +499,7 @@ fn validate_filter_node_namespace(
         node.name.as_str(),
         "GmlObjectId"
             | "Envelope"
+            | "Box"
             | "lowerCorner"
             | "upperCorner"
             | "Point"
@@ -512,7 +513,12 @@ fn validate_filter_node_namespace(
             | "coordinates"
             | "exterior"
             | "interior"
+            | "outerBoundaryIs"
+            | "innerBoundaryIs"
             | "LinearRing"
+            | "pointMember"
+            | "lineStringMember"
+            | "polygonMember"
             | "TimeInstant"
             | "TimePeriod"
             | "timePosition"
@@ -979,9 +985,17 @@ fn xml_spatial(node: &XmlNode) -> Result<Expression, FilterError> {
 }
 
 fn xml_geometry(node: &XmlNode) -> Result<Geometry, FilterError> {
-    match node.name.as_str() {
+    let geometry = match node.name.as_str() {
         "Point" if node.children.len() == 1 && node.children[0].name == "pos" => {
             let coordinates = xml_coordinate_list(&node.children[0].text)?;
+            if coordinates.len() == 1 {
+                Ok(Geometry::Point(coordinates.into_iter().next()))
+            } else {
+                Err(FilterError::Syntax)
+            }
+        }
+        "Point" if node.children.len() == 1 && node.children[0].name == "coordinates" => {
+            let coordinates = xml_gml2_coordinates(&node.children[0])?;
             if coordinates.len() == 1 {
                 Ok(Geometry::Point(coordinates.into_iter().next()))
             } else {
@@ -991,10 +1005,16 @@ fn xml_geometry(node: &XmlNode) -> Result<Geometry, FilterError> {
         "LineString" if node.children.len() == 1 && node.children[0].name == "posList" => Ok(
             Geometry::LineString(xml_coordinate_list(&node.children[0].text)?),
         ),
+        "LineString" if node.children.len() == 1 && node.children[0].name == "coordinates" => Ok(
+            Geometry::LineString(xml_gml2_coordinates(&node.children[0])?),
+        ),
         "Polygon" => {
             let mut rings = Vec::new();
             for boundary in &node.children {
-                if !matches!(boundary.name.as_str(), "exterior" | "interior") {
+                if !matches!(
+                    boundary.name.as_str(),
+                    "exterior" | "interior" | "outerBoundaryIs" | "innerBoundaryIs"
+                ) {
                     return Err(FilterError::Unsupported);
                 }
                 let ring = only_child(boundary)?;
@@ -1002,19 +1022,117 @@ fn xml_geometry(node: &XmlNode) -> Result<Geometry, FilterError> {
                     return Err(FilterError::Syntax);
                 }
                 let positions = only_child(ring)?;
-                if positions.name != "posList" {
-                    return Err(FilterError::Unsupported);
-                }
-                rings.push(xml_coordinate_list(&positions.text)?);
+                rings.push(match positions.name.as_str() {
+                    "posList" => xml_coordinate_list(&positions.text)?,
+                    "coordinates" => xml_gml2_coordinates(positions)?,
+                    _ => return Err(FilterError::Unsupported),
+                });
             }
-            let geometry = Geometry::Polygon(rings);
-            geometry
-                .validate(GeometryLimits::default())
-                .map_err(|_| FilterError::Syntax)?;
-            Ok(geometry)
+            Ok(Geometry::Polygon(rings))
         }
+        "MultiPoint" => Ok(Geometry::MultiPoint(
+            xml_geometry_members(node, "pointMember", "Point")?
+                .into_iter()
+                .map(|geometry| match geometry {
+                    Geometry::Point(point) => Ok(point),
+                    _ => Err(FilterError::Syntax),
+                })
+                .collect::<Result<Vec<_>, _>>()?,
+        )),
+        "MultiLineString" => Ok(Geometry::MultiLineString(
+            xml_geometry_members(node, "lineStringMember", "LineString")?
+                .into_iter()
+                .map(|geometry| match geometry {
+                    Geometry::LineString(line) => Ok(line),
+                    _ => Err(FilterError::Syntax),
+                })
+                .collect::<Result<Vec<_>, _>>()?,
+        )),
+        "MultiPolygon" => Ok(Geometry::MultiPolygon(
+            xml_geometry_members(node, "polygonMember", "Polygon")?
+                .into_iter()
+                .map(|geometry| match geometry {
+                    Geometry::Polygon(polygon) => Ok(polygon),
+                    _ => Err(FilterError::Syntax),
+                })
+                .collect::<Result<Vec<_>, _>>()?,
+        )),
         _ => Err(FilterError::Unsupported),
+    }?;
+    geometry
+        .validate(GeometryLimits::default())
+        .map_err(|_| FilterError::Syntax)?;
+    Ok(geometry)
+}
+
+fn xml_geometry_members(
+    node: &XmlNode,
+    member_name: &str,
+    geometry_name: &str,
+) -> Result<Vec<Geometry>, FilterError> {
+    if node.children.is_empty() {
+        return Err(FilterError::Syntax);
     }
+    node.children
+        .iter()
+        .map(|member| {
+            if member.name != member_name {
+                return Err(FilterError::Unsupported);
+            }
+            let geometry = only_child(member)?;
+            if geometry.name != geometry_name {
+                return Err(FilterError::Syntax);
+            }
+            xml_geometry(geometry)
+        })
+        .collect()
+}
+
+fn xml_gml2_coordinates(node: &XmlNode) -> Result<Vec<geometry::Coordinate>, FilterError> {
+    if node.name != "coordinates" || !node.children.is_empty() {
+        return Err(FilterError::Syntax);
+    }
+    if node
+        .attributes
+        .keys()
+        .any(|name| !matches!(name.as_str(), "decimal" | "cs" | "ts"))
+    {
+        return Err(FilterError::Syntax);
+    }
+    let decimal = node.attributes.get("decimal").map_or(".", String::as_str);
+    let coordinate_separator = node.attributes.get("cs").map_or(",", String::as_str);
+    let tuple_separator = node.attributes.get("ts").map_or(" ", String::as_str);
+    if decimal != "."
+        || coordinate_separator.chars().count() != 1
+        || tuple_separator.chars().count() != 1
+        || coordinate_separator == tuple_separator
+    {
+        return Err(FilterError::Unsupported);
+    }
+    let tuples = if tuple_separator == " " {
+        node.text.split_whitespace().collect::<Vec<_>>()
+    } else {
+        node.text
+            .split(tuple_separator)
+            .filter(|tuple| !tuple.is_empty())
+            .collect::<Vec<_>>()
+    };
+    if tuples.is_empty() {
+        return Err(FilterError::Syntax);
+    }
+    tuples
+        .into_iter()
+        .map(|tuple| {
+            let ordinates = tuple
+                .split(coordinate_separator)
+                .map(|value| value.parse::<f64>().map_err(|_| FilterError::Syntax))
+                .collect::<Result<Vec<_>, _>>()?;
+            if ordinates.len() != 2 || ordinates.iter().any(|value| !value.is_finite()) {
+                return Err(FilterError::Syntax);
+            }
+            Ok(geometry::Coordinate::xy(ordinates[0], ordinates[1]))
+        })
+        .collect()
 }
 
 fn xml_coordinate_list(input: &str) -> Result<Vec<geometry::Coordinate>, FilterError> {
@@ -1242,11 +1360,23 @@ fn xml_bbox(node: &XmlNode) -> Result<Expression, FilterError> {
     }
     let property = xml_property(&node.children[0])?;
     let envelope = &node.children[1];
-    if envelope.name != "Envelope" || envelope.children.len() != 2 {
-        return Err(FilterError::Syntax);
-    }
-    let lower = xml_corner(&envelope.children[0], "lowerCorner")?;
-    let upper = xml_corner(&envelope.children[1], "upperCorner")?;
+    let (lower, upper) = match envelope.name.as_str() {
+        "Envelope" if envelope.children.len() == 2 => (
+            xml_corner(&envelope.children[0], "lowerCorner")?,
+            xml_corner(&envelope.children[1], "upperCorner")?,
+        ),
+        "Box" if envelope.children.len() == 1 => {
+            let coordinates = xml_gml2_coordinates(&envelope.children[0])?;
+            if coordinates.len() != 2 {
+                return Err(FilterError::Syntax);
+            }
+            (
+                (coordinates[0].x, coordinates[0].y),
+                (coordinates[1].x, coordinates[1].y),
+            )
+        }
+        _ => return Err(FilterError::Syntax),
+    };
     let crs = envelope
         .attributes
         .get("srsName")
@@ -2398,6 +2528,71 @@ mod tests {
             ),
             Ok(true)
         );
+    }
+
+    #[test]
+    fn parses_wfs10_gml2_box_and_geometry_literals() {
+        let bbox = br#"<ogc:Filter xmlns:ogc="http://www.opengis.net/ogc" xmlns:gml="http://www.opengis.net/gml"><ogc:BBOX><ogc:PropertyName>geom</ogc:PropertyName><gml:Box srsName="EPSG:32615"><gml:coordinates>0,1 2,3</gml:coordinates></gml:Box></ogc:BBOX></ogc:Filter>"#;
+        assert!(matches!(
+            parse_filter_xml(bbox, FilterLimits::default()).unwrap(),
+            Expression::Bbox {
+                envelope: Envelope {
+                    min_x: 0.0,
+                    min_y: 1.0,
+                    max_x: 2.0,
+                    max_y: 3.0
+                },
+                crs: Some(CrsId::Epsg(32615)),
+                ..
+            }
+        ));
+
+        let literals = [
+            (
+                "<gml:Point><gml:coordinates>1,2</gml:coordinates></gml:Point>",
+                "Point",
+            ),
+            (
+                "<gml:LineString><gml:coordinates>0,0 1,1</gml:coordinates></gml:LineString>",
+                "LineString",
+            ),
+            (
+                "<gml:Polygon><gml:outerBoundaryIs><gml:LinearRing><gml:coordinates>0,0 2,0 2,2 0,0</gml:coordinates></gml:LinearRing></gml:outerBoundaryIs></gml:Polygon>",
+                "Polygon",
+            ),
+            (
+                "<gml:MultiPoint><gml:pointMember><gml:Point><gml:coordinates>1,2</gml:coordinates></gml:Point></gml:pointMember></gml:MultiPoint>",
+                "MultiPoint",
+            ),
+            (
+                "<gml:MultiLineString><gml:lineStringMember><gml:LineString><gml:coordinates>0,0 1,1</gml:coordinates></gml:LineString></gml:lineStringMember></gml:MultiLineString>",
+                "MultiLineString",
+            ),
+            (
+                "<gml:MultiPolygon><gml:polygonMember><gml:Polygon><gml:outerBoundaryIs><gml:LinearRing><gml:coordinates>0,0 2,0 2,2 0,0</gml:coordinates></gml:LinearRing></gml:outerBoundaryIs></gml:Polygon></gml:polygonMember></gml:MultiPolygon>",
+                "MultiPolygon",
+            ),
+        ];
+        for (literal, expected) in literals {
+            let xml = format!(
+                "<ogc:Filter xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:gml=\"http://www.opengis.net/gml\"><ogc:Intersects><ogc:PropertyName>geom</ogc:PropertyName>{literal}</ogc:Intersects></ogc:Filter>"
+            );
+            let Expression::Spatial { geometry, .. } =
+                parse_filter_xml(xml.as_bytes(), FilterLimits::default()).unwrap()
+            else {
+                panic!("spatial expression expected");
+            };
+            let actual = match geometry {
+                Geometry::Point(_) => "Point",
+                Geometry::LineString(_) => "LineString",
+                Geometry::Polygon(_) => "Polygon",
+                Geometry::MultiPoint(_) => "MultiPoint",
+                Geometry::MultiLineString(_) => "MultiLineString",
+                Geometry::MultiPolygon(_) => "MultiPolygon",
+                Geometry::GeometryCollection(_) => "GeometryCollection",
+            };
+            assert_eq!(actual, expected);
+        }
     }
 
     #[test]
