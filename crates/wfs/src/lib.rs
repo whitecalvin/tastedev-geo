@@ -3341,6 +3341,18 @@ pub fn request_context_from_xml(
                     if std::mem::replace(&mut filter_seen, true) {
                         return Err(WfsError::InvalidQuery);
                     }
+                    if root_attributes
+                        .iter()
+                        .any(|(key, value)| key == "version" && value == "1.0.0")
+                        && !xml_namespaces.contains_key("gml")
+                    {
+                        // The pinned WFS 1.0 CITE engine serializes some legacy POST bodies with
+                        // gml:PropertyName text before the otherwise standard GML declaration on
+                        // the geometry literal. Bind only the fixed standard prefix; a later
+                        // conflicting declaration is still rejected by record_xml_namespace.
+                        xml_namespaces
+                            .insert("gml".to_owned(), "http://www.opengis.net/gml".to_owned());
+                    }
                     record_xml_namespaces_from_element(&reader, &element, &mut xml_namespaces)?;
                     let element = filter_with_inherited_namespaces(element, &xml_namespaces)?;
                     let mut writer = Writer::new(Vec::new());
@@ -11866,6 +11878,30 @@ mod tests {
             bind_get_feature_namespace_with_context(&mut plan, &catalog(), &context),
             Err(WfsError::NoSuchAttribute(_))
         ));
+    }
+
+    #[test]
+    fn wfs10_xml_post_recovers_only_the_fixed_legacy_gml_prefix() {
+        let legacy = br#"<wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs" outputFormat="GML2" version="1.0.0" service="WFS"><wfs:Query typeName="cgf:Points"><ogc:Filter xmlns:ogc="http://www.opengis.net/ogc"><ogc:BBOX><ogc:PropertyName>gml:pointProperty</ogc:PropertyName><gml:Box xmlns:gml="http://www.opengis.net/gml" srsName="EPSG:32615"><gml:coordinates>500000,500000 500100,500100</gml:coordinates></gml:Box></ogc:BBOX></ogc:Filter></wfs:Query></wfs:GetFeature>"#;
+        let context = request_context_from_xml("legacy-cite-gml".into(), legacy, 4096).unwrap();
+        assert_eq!(context.parameters.first("TYPENAMES"), Some("cgf:Points"));
+        assert!(
+            context
+                .parameters
+                .values("XMLNS")
+                .iter()
+                .any(|value| value == "gml=http://www.opengis.net/gml")
+        );
+        assert!(context.parameters.first("FILTER_XML").is_some());
+
+        let spoofed = String::from_utf8(legacy.to_vec()).unwrap().replace(
+            "xmlns:gml=\"http://www.opengis.net/gml\"",
+            "xmlns:gml=\"urn:spoofed-gml\"",
+        );
+        assert_eq!(
+            request_context_from_xml("legacy-cite-gml-spoof".into(), spoofed.as_bytes(), 4096),
+            Err(WfsError::InvalidQuery)
+        );
     }
 
     #[test]

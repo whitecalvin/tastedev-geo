@@ -26265,6 +26265,64 @@ mod tests {
             "unexpected GML2 BBOX response: {}",
             String::from_utf8_lossy(&bbox.body)
         );
+
+        let bbox_post_request = br#"<wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs" outputFormat="GML2" version="1.0.0" service="WFS"><wfs:Query typeName="cgf:Points"><ogc:Filter xmlns:ogc="http://www.opengis.net/ogc"><ogc:BBOX><ogc:PropertyName>gml:pointProperty</ogc:PropertyName><gml:Box xmlns:gml="http://www.opengis.net/gml" srsName="EPSG:32615"><gml:coordinates>500000,500000 500100,500100</gml:coordinates></gml:Box></ogc:BBOX></ogc:Filter></wfs:Query></wfs:GetFeature>"#;
+        let bbox_post_context = wfs::request_context_from_xml(
+            "cite-gml2-bbox-post-filter".into(),
+            bbox_post_request,
+            8 * 1024 * 1024,
+        )
+        .unwrap();
+        let mut bbox_post = bootstrap
+            .handler
+            .handle(&bbox_post_context, bbox_post_request, None)
+            .await
+            .unwrap();
+        assert_eq!(
+            bbox_post.status,
+            StatusCode::OK,
+            "unexpected GML2 BBOX POST response: {}",
+            String::from_utf8_lossy(&bbox_post.body)
+        );
+        let mut bbox_post_body = std::mem::take(&mut bbox_post.body);
+        if let Some(mut stream) = bbox_post.stream.take() {
+            while let Some(chunk) = stream.next().await {
+                bbox_post_body.extend_from_slice(&chunk.unwrap());
+            }
+        }
+        let bbox_post_response = String::from_utf8(bbox_post_body).unwrap();
+        assert!(
+            bbox_post_response.contains("<cgf:id>t0000</cgf:id>"),
+            "expected spatial fixture identity was not returned"
+        );
+
+        let (authenticator, policy) = anonymous_read_security();
+        let state = AppState::new(RequestLimits {
+            max_body_bytes: 8 * 1024 * 1024,
+            max_output_bytes: 64 * 1024 * 1024,
+            timeout: Duration::from_secs(30),
+            max_concurrency: 2,
+        })
+        .with_security(authenticator, policy)
+        .with_ows_handler(Arc::clone(&bootstrap.handler));
+        let response = router(state)
+            .oneshot(
+                Request::post("/ows")
+                    .header("content-type", "text/xml")
+                    .body(Body::from(bbox_post_request.to_vec()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let response = axum::body::to_bytes(response.into_body(), 64 * 1024 * 1024)
+            .await
+            .unwrap();
+        assert!(
+            String::from_utf8(response.to_vec())
+                .unwrap()
+                .contains("<cgf:id>t0000</cgf:id>")
+        );
     }
 
     #[test]
