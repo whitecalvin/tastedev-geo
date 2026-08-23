@@ -6444,9 +6444,17 @@ async fn prepare_get_feature<S: VectorStore + ?Sized>(
         .as_ref()
         .map(|filter| lower(filter, public_schema).map_err(|_| WfsError::InvalidQuery))
         .transpose()?;
+    let effective_properties = plan.properties.as_ref().map(|requested| {
+        public_schema
+            .attributes
+            .iter()
+            .filter(|attribute| !attribute.nullable || requested.contains(&attribute.name))
+            .map(|attribute| attribute.name.clone())
+            .collect::<Vec<_>>()
+    });
     let query = Query {
         type_name: plan.type_name.clone(),
-        properties: plan.properties.clone().or_else(|| {
+        properties: effective_properties.clone().or_else(|| {
             plan.public_schema.as_ref().map(|schema| {
                 schema
                     .attributes
@@ -6473,7 +6481,7 @@ async fn prepare_get_feature<S: VectorStore + ?Sized>(
         .await
         .map_err(|error| store_error(&error))?;
     let stream = BoundedFeatureStream::new(stream, context);
-    let mut validation_schema = projected_schema(public_schema, plan.properties.as_deref())?;
+    let mut validation_schema = projected_schema(public_schema, effective_properties.as_deref())?;
     if let Some(output_crs) = plan.output_crs {
         validation_schema.crs = Some(output_crs);
     }
@@ -8255,16 +8263,22 @@ fn encode_gml_feature(
     escape_xml(&mut xml, &feature.id);
     xml.push_str("\">");
     let geometry_name = schema.geometry_attribute.as_deref();
-    let ordered_attributes = schema
-        .attributes
-        .iter()
-        .filter(|attribute| Some(attribute.name.as_str()) == geometry_name)
-        .chain(
-            schema
-                .attributes
-                .iter()
-                .filter(|attribute| Some(attribute.name.as_str()) != geometry_name),
-        );
+    let uses_gml_intrinsics = schema_uses_gml_intrinsics(schema);
+    let ordered_attributes = if uses_gml_intrinsics {
+        schema.attributes.iter().collect::<Vec<_>>()
+    } else {
+        schema
+            .attributes
+            .iter()
+            .filter(|attribute| Some(attribute.name.as_str()) == geometry_name)
+            .chain(
+                schema
+                    .attributes
+                    .iter()
+                    .filter(|attribute| Some(attribute.name.as_str()) != geometry_name),
+            )
+            .collect::<Vec<_>>()
+    };
     for attribute in ordered_attributes {
         let attribute_prefix = if (schema_uses_gml_intrinsics(schema)
             && gml_intrinsic_property(&attribute.name))
@@ -8279,20 +8293,7 @@ fn encode_gml_feature(
         xml.push(':');
         escape_xml(&mut xml, &attribute.name);
         xml.push('>');
-        match feature.values.get(&attribute.name).unwrap_or(&Value::Null) {
-            Value::Null => {}
-            Value::Geometry(geometry) => {
-                let geometry_id = format!("{}.{}", feature.id, attribute.name);
-                gml_geometry(
-                    &mut xml,
-                    geometry,
-                    schema.crs,
-                    (plan.version == V200).then_some(geometry_id.as_str()),
-                    plan.version,
-                )?;
-            }
-            value => escape_xml(&mut xml, json_value(value)?.to_string().trim_matches('"')),
-        }
+        encode_gml_attribute_value(&mut xml, plan, schema, feature, attribute)?;
         xml.push_str("</");
         escape_xml(&mut xml, attribute_prefix);
         xml.push(':');
@@ -8313,6 +8314,36 @@ fn encode_gml_feature(
         xml.push_str("></wfs:member>");
     }
     Ok(xml)
+}
+
+fn encode_gml_attribute_value(
+    xml: &mut String,
+    plan: &GetFeaturePlan,
+    schema: &FeatureType,
+    feature: &Feature,
+    attribute: &datastore_api::AttributeDescriptor,
+) -> Result<(), WfsError> {
+    match feature.values.get(&attribute.name).unwrap_or(&Value::Null) {
+        Value::Null if plan.version == V100 && attribute.name == "boundedBy" => {
+            xml.push_str("<gml:null>unknown</gml:null>");
+        }
+        Value::Null => {}
+        Value::Geometry(geometry) if plan.version == V100 && attribute.name == "boundedBy" => {
+            gml2_bounded_by(xml, geometry, schema.crs);
+        }
+        Value::Geometry(geometry) => {
+            let geometry_id = format!("{}.{}", feature.id, attribute.name);
+            gml_geometry(
+                xml,
+                geometry,
+                schema.crs,
+                (plan.version == V200).then_some(geometry_id.as_str()),
+                plan.version,
+            )?;
+        }
+        value => escape_xml(xml, json_value(value)?.to_string().trim_matches('"')),
+    }
+    Ok(())
 }
 
 fn feature_prefix(plan: &GetFeaturePlan) -> &str {
@@ -8336,6 +8367,29 @@ fn gml_srs_name(crs: Option<crs::CrsId>, version: Version) -> Option<String> {
         crs::CrsId::Crs84 if version == V110 => "urn:x-ogc:def:crs:OGC:1.3:CRS84".to_owned(),
         crs::CrsId::Crs84 => "urn:ogc:def:crs:OGC:1.3:CRS84".to_owned(),
     })
+}
+
+fn gml2_bounded_by(output: &mut String, geometry: &geometry::Geometry, crs: Option<crs::CrsId>) {
+    let Some(envelope) = geometry.envelope() else {
+        output.push_str("<gml:null>unknown</gml:null>");
+        return;
+    };
+    output.push_str("<gml:Box");
+    if let Some(srs_name) = gml_srs_name(crs, V100) {
+        output.push_str(" srsName=\"");
+        escape_xml(output, &srs_name);
+        output.push('"');
+    }
+    output.push_str("><gml:coordinates decimal=\".\" cs=\",\" ts=\" \"");
+    output.push('>');
+    output.push_str(&gml_ordinate(envelope.min_x));
+    output.push(',');
+    output.push_str(&gml_ordinate(envelope.min_y));
+    output.push(' ');
+    output.push_str(&gml_ordinate(envelope.max_x));
+    output.push(',');
+    output.push_str(&gml_ordinate(envelope.max_y));
+    output.push_str("</gml:coordinates></gml:Box>");
 }
 
 fn geometry_dimension(geometry: &geometry::Geometry) -> usize {
@@ -9426,12 +9480,10 @@ fn gml_intrinsic_property(name: &str) -> bool {
 }
 
 fn schema_uses_gml_intrinsics(schema: &FeatureType) -> bool {
-    ["description", "boundedBy"].iter().all(|name| {
-        schema
-            .attributes
-            .iter()
-            .any(|attribute| attribute.name == *name)
-    })
+    schema
+        .attributes
+        .iter()
+        .any(|attribute| attribute.name == "boundedBy")
 }
 
 /// Returns the negotiated `DescribeFeatureType` response media type.

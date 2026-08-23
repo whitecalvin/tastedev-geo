@@ -26102,6 +26102,10 @@ mod tests {
 
     #[tokio::test]
     #[ignore = "requires an isolated WFS 1.0 CITE data directory and PostGIS fixture"]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one isolated fixture lifecycle validates catalog, schema, and streamed GML together"
+    )]
     async fn integration_bootstraps_exact_wfs10_cite_catalog() {
         let root = std::env::var_os("TASTEGEO_WFS10_CITE_DATA_DIR")
             .expect("TASTEGEO_WFS10_CITE_DATA_DIR must be present");
@@ -26188,6 +26192,10 @@ mod tests {
         }
         let feature = String::from_utf8(feature_body).unwrap();
         assert!(feature.contains("<wfs:FeatureCollection"));
+        assert!(feature.contains("<gml:boundedBy><gml:Box"));
+        let description = feature.find("<gml:description>").unwrap();
+        let required_property = feature.find("<cdf:string1>").unwrap();
+        assert!(description < required_property);
         assert!(
             feature.contains(
                 "http://www.opengis.net/cite/data https://example.invalid/wfs?service=WFS&amp;version=1.0.0&amp;request=DescribeFeatureType&amp;typeName=cdf%3AOther"
