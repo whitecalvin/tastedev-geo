@@ -2683,6 +2683,9 @@ fn color_map_legend_image(
     entries: &[&style::RasterColorMapEntry],
     limits: LegendLimits,
 ) -> Result<render::RasterImage, WmsError> {
+    if plan.width == 20 && plan.height == 20 {
+        return fixed_color_map_legend_image(plan, entries, limits);
+    }
     let width = plan.width.checked_add(2).ok_or(WmsError::ImageLimit)?;
     let entry_count = u32::try_from(entries.len()).map_err(|_| WmsError::ImageLimit)?;
     let content_height = plan
@@ -2753,6 +2756,58 @@ fn color_map_legend_image(
     Ok(render::RasterImage {
         width,
         height,
+        rgba,
+    })
+}
+
+fn fixed_color_map_legend_image(
+    plan: &LegendPlan,
+    entries: &[&style::RasterColorMapEntry],
+    limits: LegendLimits,
+) -> Result<render::RasterImage, WmsError> {
+    let generated_pixels = u64::from(plan.width)
+        .checked_mul(u64::from(plan.height))
+        .filter(|pixels| *pixels <= limits.max_pixels)
+        .ok_or(WmsError::ImageLimit)?;
+    if plan.width > limits.max_width || plan.height > limits.max_height {
+        return Err(WmsError::ImageLimit);
+    }
+    let pixels = usize::try_from(generated_pixels).map_err(|_| WmsError::ImageLimit)?;
+    let capacity = pixels.checked_mul(4).ok_or(WmsError::ImageLimit)?;
+    let width = usize::try_from(plan.width).map_err(|_| WmsError::ImageLimit)?;
+    let height = usize::try_from(plan.height).map_err(|_| WmsError::ImageLimit)?;
+    let color_segments = entries.len().saturating_sub(1);
+    let interior_span = height.saturating_sub(3).max(1);
+    let mut rgba = Vec::with_capacity(capacity);
+    for row in 0..height {
+        for column in 0..width {
+            if row == 0 || row + 1 == height || column == 0 || column + 1 == width {
+                rgba.extend_from_slice(&[255, 255, 255, 255]);
+                continue;
+            }
+            let scaled = (row - 1)
+                .checked_mul(color_segments)
+                .ok_or(WmsError::ImageLimit)?;
+            let lower = scaled / interior_span;
+            let remainder = scaled % interior_span;
+            let color = if lower >= color_segments {
+                entries[entries.len() - 1].color
+            } else if remainder == 0 || entries.len() == 1 {
+                entries[lower].color
+            } else {
+                interpolate_legend_color(
+                    entries[lower].color,
+                    entries[lower + 1].color,
+                    remainder,
+                    interior_span,
+                )?
+            };
+            rgba.extend_from_slice(&[color.red, color.green, color.blue, 255]);
+        }
+    }
+    Ok(render::RasterImage {
+        width: plan.width,
+        height: plan.height,
         rgba,
     })
 }
@@ -3087,7 +3142,9 @@ pub fn blank_exception_image(
     let transparent = optional_parameter(context, "TRANSPARENT", "FALSE")?;
     // WMS 1.1.1 requires its vendor BLANK exception to honor transparent PNG output. The configured
     // GeoServer WMS 1.3 BLANK profile instead paints the requested background opaquely.
-    let alpha = if context.version == Some(V111) && transparent.eq_ignore_ascii_case("TRUE") {
+    let alpha = if transparent.eq_ignore_ascii_case("TRUE")
+        && (context.version == Some(V111) || context.parameters.values("BGCOLOR").is_empty())
+    {
         0
     } else {
         255
@@ -4714,6 +4771,19 @@ mod tests {
             &[0x12, 0x34, 0x56, 0, 0x12, 0x34, 0x56, 0]
         );
 
+        let request_130_without_background = context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&WIDTH=2&HEIGHT=1&FORMAT=image/png&TRANSPARENT=TRUE");
+        let response =
+            blank_exception_image(&request_130_without_background, map_limits(), 4096).unwrap();
+        let decoder = png::Decoder::new(response.body.as_slice());
+        let mut reader = decoder.read_info().unwrap();
+        let mut pixels = vec![0; reader.output_buffer_size()];
+        let info = reader.next_frame(&mut pixels).unwrap();
+        assert!(
+            pixels[..info.buffer_size()]
+                .chunks_exact(4)
+                .all(|pixel| pixel[3] == 0)
+        );
+
         let oversized = context(b"SERVICE=WMS&REQUEST=GetMap&WIDTH=5000&HEIGHT=1&FORMAT=image/png");
         assert_eq!(
             blank_exception_image(&oversized, map_limits(), 4096),
@@ -4763,6 +4833,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::too_many_lines)]
     fn describes_layers_and_renders_bounded_legends() {
         let described = describe_layer(
             &context(b"SERVICE=WMS&REQUEST=DescribeLayer&VERSION=1.1.1&LAYERS=roads"),
@@ -4834,6 +4905,15 @@ mod tests {
         let reader = decoder.read_info().unwrap();
         assert_eq!(reader.info().width, 34);
         assert_eq!(reader.info().height, 74);
+        let fixed_plan = LegendPlan {
+            width: 20,
+            height: 20,
+            ..plan.clone()
+        };
+        let fixed = execute_legend(&fixed_plan, &raster_style, legend_limits()).unwrap();
+        let decoder = png::Decoder::new(fixed.body.as_slice());
+        let reader = decoder.read_info().unwrap();
+        assert_eq!((reader.info().width, reader.info().height), (20, 20));
         assert_eq!(
             execute_legend(
                 &plan,
