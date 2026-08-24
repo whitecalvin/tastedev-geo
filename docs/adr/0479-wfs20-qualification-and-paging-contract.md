@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted. A new complete seven-suite release candidate set remains required.
+Accepted. A complete exact-source local seven-suite candidate set passes; signed
+release component evidence remains required.
 
 ## Context
 
@@ -57,10 +58,10 @@ either fail the standard paging suite or lose exact reference parity.
 
 ## Consequences
 
-WFS 1.0, WFS 1.1 and WFS 2.0 now each have fresh standalone zero-error
-qualification evidence for the current source change. The failed intermediate
-WFS 2.0 directories remain non-resumable diagnostics. None of the standalone
-results may be spliced into the preserved `d55ff80` candidate set. Release
-readiness remains HOLD until one new exact source commit, binary and environment
-identity pass the full differential/PostGIS gates and one fresh ordered
-seven-suite candidate set.
+WFS 1.0, WFS 1.1 and WFS 2.0 now each have fresh zero-error qualification
+evidence, and exact source `1fd71b5` subsequently passed one new ordered
+seven-suite candidate set together with the full differential and PostGIS
+gates. The failed intermediate WFS 2.0 directories remain non-resumable
+diagnostics and none were spliced into the successful set. The local manifest
+remains deliberately release-ineligible until a hosted image digest, verified
+runner signature and signed OGC component bind the same release source.
