@@ -26182,6 +26182,24 @@ mod tests {
         assert_eq!(feature_info.status, StatusCode::OK);
         assert_eq!(feature_info.content_type, "text/plain");
 
+        let blank_tile_context = RequestContext::from_query(
+            "cite-wmts-blank-edge-tile".into(),
+            b"SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=cdf%3ANulls&STYLE=dotty&FORMAT=image%2Fpng&TILEMATRIXSET=EPSG%3A900913&TILEMATRIX=EPSG%3A900913%3A15&TILEROW=0&TILECOL=0",
+        )
+        .unwrap();
+        let blank_tile = bootstrap
+            .handler
+            .handle(&blank_tile_context, &[], None)
+            .await
+            .unwrap();
+        assert_eq!(
+            blank_tile.status,
+            StatusCode::OK,
+            "unexpected blank edge tile response: {}",
+            String::from_utf8_lossy(&blank_tile.body)
+        );
+        assert_eq!(blank_tile.content_type, "image/png");
+
         let describe_context = RequestContext::from_query(
             "cite-describe".into(),
             b"SERVICE=WFS&REQUEST=DescribeFeatureType&VERSION=1.0.0&TYPENAME=cdf:Other",

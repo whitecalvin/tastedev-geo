@@ -1158,6 +1158,13 @@ fn render_vector_map_image(
             .geometry_attribute
             .as_ref()
             .ok_or(WmsError::InvalidLayerInput)?;
+        let geometry_nullable = input
+            .schema
+            .attributes
+            .iter()
+            .find(|attribute| attribute.name == *geometry_attribute)
+            .ok_or(WmsError::InvalidLayerInput)?
+            .nullable;
         let mut render_features = Vec::with_capacity(input.features.len());
         for feature in &input.features {
             feature
@@ -1169,12 +1176,10 @@ fn render_vector_map_image(
                     },
                 )
                 .map_err(|_| WmsError::InvalidFeatureData)?;
-            let Value::Geometry(geometry) = feature
-                .values
-                .get(geometry_attribute)
-                .ok_or(WmsError::InvalidFeatureData)?
-            else {
-                return Err(WmsError::InvalidFeatureData);
+            let geometry = match feature.values.get(geometry_attribute) {
+                Some(Value::Geometry(geometry)) => geometry,
+                None | Some(Value::Null) if geometry_nullable => continue,
+                None | Some(_) => return Err(WmsError::InvalidFeatureData),
             };
             let projected = render::reproject_geometry_for_map(
                 geometry,
@@ -5397,6 +5402,52 @@ mod tests {
         .unwrap();
         assert_eq!(response.content_type, "image/png");
         assert_eq!(&response.body[..8], b"\x89PNG\r\n\x1a\n");
+
+        let mut nullable = layer_input();
+        nullable.schema.attributes[0].nullable = true;
+        nullable.features[0]
+            .values
+            .insert("geom".into(), Value::Null);
+        let nullable_store = MockVectorStore {
+            schema: FeatureType {
+                name: "roads-resource".into(),
+                ..nullable.schema
+            },
+            feature: nullable.features[0].clone(),
+        };
+        let blank = execute_vector_get_map_from_store(
+            &plan,
+            &catalog,
+            &nullable_store,
+            &query_context,
+            execution_limits(),
+        )
+        .await
+        .unwrap();
+        assert_eq!(&blank.body[..8], b"\x89PNG\r\n\x1a\n");
+
+        let mut required = layer_input();
+        required.features[0]
+            .values
+            .insert("geom".into(), Value::Null);
+        let required_store = MockVectorStore {
+            schema: FeatureType {
+                name: "roads-resource".into(),
+                ..required.schema
+            },
+            feature: required.features[0].clone(),
+        };
+        assert_eq!(
+            execute_vector_get_map_from_store(
+                &plan,
+                &catalog,
+                &required_store,
+                &query_context,
+                execution_limits(),
+            )
+            .await,
+            Err(WmsError::InvalidFeatureData)
+        );
     }
 
     #[tokio::test]
