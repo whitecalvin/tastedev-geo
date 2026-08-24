@@ -3084,10 +3084,14 @@ pub fn blank_exception_image(
         _ => return Err(WmsError::InvalidParameter("FORMAT")),
     };
     let background = parse_color(optional_parameter(context, "BGCOLOR", "0xFFFFFF")?)?;
-    // GeoServer's BLANK exception profile paints the requested background as an opaque image even
-    // when the failed GetMap request asked for transparent map content.
-    let _transparent = optional_parameter(context, "TRANSPARENT", "FALSE")?;
-    let alpha = 255;
+    let transparent = optional_parameter(context, "TRANSPARENT", "FALSE")?;
+    // WMS 1.1.1 requires its vendor BLANK exception to honor transparent PNG output. The configured
+    // GeoServer WMS 1.3 BLANK profile instead paints the requested background opaquely.
+    let alpha = if context.version == Some(V111) && transparent.eq_ignore_ascii_case("TRUE") {
+        0
+    } else {
+        255
+    };
     let capacity = usize::try_from(pixels.checked_mul(4).ok_or(WmsError::ImageLimit)?)
         .map_err(|_| WmsError::ImageLimit)?;
     let mut rgba = Vec::with_capacity(capacity);
@@ -4685,9 +4689,9 @@ mod tests {
     }
 
     #[test]
-    fn blank_exception_image_uses_an_opaque_background() {
-        let request = context(b"SERVICE=WMS&REQUEST=GetMap&WIDTH=2&HEIGHT=1&FORMAT=image/png&TRANSPARENT=TRUE&BGCOLOR=0x123456");
-        let response = blank_exception_image(&request, map_limits(), 4096).unwrap();
+    fn blank_exception_image_uses_versioned_transparency_contracts() {
+        let request_130 = context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&WIDTH=2&HEIGHT=1&FORMAT=image/png&TRANSPARENT=TRUE&BGCOLOR=0x123456");
+        let response = blank_exception_image(&request_130, map_limits(), 4096).unwrap();
         assert_eq!(response.content_type, "image/png");
         let decoder = png::Decoder::new(response.body.as_slice());
         let mut reader = decoder.read_info().unwrap();
@@ -4697,6 +4701,17 @@ mod tests {
         assert_eq!(
             &pixels[..info.buffer_size()],
             &[0x12, 0x34, 0x56, 255, 0x12, 0x34, 0x56, 255]
+        );
+
+        let request_111 = context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&WIDTH=2&HEIGHT=1&FORMAT=image/png&TRANSPARENT=TRUE&BGCOLOR=0x123456");
+        let response = blank_exception_image(&request_111, map_limits(), 4096).unwrap();
+        let decoder = png::Decoder::new(response.body.as_slice());
+        let mut reader = decoder.read_info().unwrap();
+        let mut pixels = vec![0; reader.output_buffer_size()];
+        let info = reader.next_frame(&mut pixels).unwrap();
+        assert_eq!(
+            &pixels[..info.buffer_size()],
+            &[0x12, 0x34, 0x56, 0, 0x12, 0x34, 0x56, 0]
         );
 
         let oversized = context(b"SERVICE=WMS&REQUEST=GetMap&WIDTH=5000&HEIGHT=1&FORMAT=image/png");
