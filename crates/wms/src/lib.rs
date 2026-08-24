@@ -2683,51 +2683,76 @@ fn color_map_legend_image(
     entries: &[&style::RasterColorMapEntry],
     limits: LegendLimits,
 ) -> Result<render::RasterImage, WmsError> {
-    let generated_pixels = u64::from(plan.width)
-        .checked_mul(u64::from(plan.height))
+    let width = plan.width.checked_add(2).ok_or(WmsError::ImageLimit)?;
+    let entry_count = u32::try_from(entries.len()).map_err(|_| WmsError::ImageLimit)?;
+    let content_height = plan
+        .height
+        .checked_mul(entry_count)
+        .and_then(|value| value.checked_mul(3))
+        .map(|value| value / 2)
+        .ok_or(WmsError::ImageLimit)?;
+    let height = content_height.checked_add(2).ok_or(WmsError::ImageLimit)?;
+    let generated_pixels = u64::from(width)
+        .checked_mul(u64::from(height))
         .filter(|pixels| *pixels <= limits.max_pixels)
         .ok_or(WmsError::ImageLimit)?;
-    if plan.width > limits.max_width || plan.height > limits.max_height {
+    if width > limits.max_width || height > limits.max_height {
         return Err(WmsError::ImageLimit);
     }
     let pixels = usize::try_from(generated_pixels).map_err(|_| WmsError::ImageLimit)?;
     let capacity = pixels.checked_mul(4).ok_or(WmsError::ImageLimit)?;
-    let width = usize::try_from(plan.width).map_err(|_| WmsError::ImageLimit)?;
-    let height = usize::try_from(plan.height).map_err(|_| WmsError::ImageLimit)?;
-    let color_segments = entries.len().saturating_sub(1);
-    let interior_span = height.saturating_sub(3).max(1);
+    let raster_width = usize::try_from(width).map_err(|_| WmsError::ImageLimit)?;
+    let raster_height = usize::try_from(height).map_err(|_| WmsError::ImageLimit)?;
+    let content_height = usize::try_from(content_height).map_err(|_| WmsError::ImageLimit)?;
+    let transition_span = usize::try_from(plan.height)
+        .map_err(|_| WmsError::ImageLimit)?
+        .checked_mul(3)
+        .ok_or(WmsError::ImageLimit)?
+        / 4;
+    if transition_span == 0 {
+        return Err(WmsError::ImageLimit);
+    }
     let mut rgba = Vec::with_capacity(capacity);
-    for row in 0..height {
-        for column in 0..width {
-            if row == 0 || row + 1 == height || column == 0 || column + 1 == width {
+    for row in 0..raster_height {
+        for column in 0..raster_width {
+            if row == 0 || row + 1 == raster_height || column == 0 || column + 1 == raster_width {
                 rgba.extend_from_slice(&[255, 255, 255, 255]);
                 continue;
             }
-            let scaled = (row - 1)
-                .checked_mul(color_segments)
-                .ok_or(WmsError::ImageLimit)?;
-            let lower = scaled / interior_span;
-            let remainder = scaled % interior_span;
-            let color = if lower >= color_segments {
-                entries[entries.len() - 1].color
-            } else if remainder == 0 {
-                entries[lower].color
-            } else if entries.len() == 1 {
-                entries[0].color
-            } else {
-                interpolate_legend_color(
-                    entries[lower].color,
-                    entries[lower + 1].color,
-                    remainder,
-                    interior_span,
-                )?
-            };
+            let content_row = (row - 1).min(content_height.saturating_sub(1));
+            let mut color = entries[entries.len() - 1].color;
+            for (index, pair) in entries.windows(2).enumerate() {
+                let transition_start = transition_span
+                    .checked_mul(
+                        index
+                            .checked_mul(2)
+                            .and_then(|value| value.checked_add(2))
+                            .ok_or(WmsError::ImageLimit)?,
+                    )
+                    .ok_or(WmsError::ImageLimit)?;
+                let transition_end = transition_start
+                    .checked_add(transition_span)
+                    .ok_or(WmsError::ImageLimit)?;
+                if content_row <= transition_start {
+                    color = pair[0].color;
+                    break;
+                }
+                if content_row < transition_end {
+                    color = interpolate_legend_color(
+                        pair[0].color,
+                        pair[1].color,
+                        content_row - transition_start,
+                        transition_span,
+                    )?;
+                    break;
+                }
+            }
             rgba.extend_from_slice(&[color.red, color.green, color.blue, 255]);
         }
     }
     Ok(render::RasterImage {
-        width: plan.width,
-        height: plan.height,
+        width,
+        height,
         rgba,
     })
 }
@@ -3059,13 +3084,10 @@ pub fn blank_exception_image(
         _ => return Err(WmsError::InvalidParameter("FORMAT")),
     };
     let background = parse_color(optional_parameter(context, "BGCOLOR", "0xFFFFFF")?)?;
-    let transparent =
-        optional_parameter(context, "TRANSPARENT", "FALSE")?.eq_ignore_ascii_case("TRUE");
-    let alpha = if format == MapFormat::Png && transparent {
-        0
-    } else {
-        255
-    };
+    // GeoServer's BLANK exception profile paints the requested background as an opaque image even
+    // when the failed GetMap request asked for transparent map content.
+    let _transparent = optional_parameter(context, "TRANSPARENT", "FALSE")?;
+    let alpha = 255;
     let capacity = usize::try_from(pixels.checked_mul(4).ok_or(WmsError::ImageLimit)?)
         .map_err(|_| WmsError::ImageLimit)?;
     let mut rgba = Vec::with_capacity(capacity);
@@ -4663,7 +4685,7 @@ mod tests {
     }
 
     #[test]
-    fn blank_exception_image_honors_png_transparency_and_uses_background() {
+    fn blank_exception_image_uses_an_opaque_background() {
         let request = context(b"SERVICE=WMS&REQUEST=GetMap&WIDTH=2&HEIGHT=1&FORMAT=image/png&TRANSPARENT=TRUE&BGCOLOR=0x123456");
         let response = blank_exception_image(&request, map_limits(), 4096).unwrap();
         assert_eq!(response.content_type, "image/png");
@@ -4674,7 +4696,7 @@ mod tests {
         assert_eq!((info.width, info.height), (2, 1));
         assert_eq!(
             &pixels[..info.buffer_size()],
-            &[0x12, 0x34, 0x56, 0, 0x12, 0x34, 0x56, 0]
+            &[0x12, 0x34, 0x56, 255, 0x12, 0x34, 0x56, 255]
         );
 
         let oversized = context(b"SERVICE=WMS&REQUEST=GetMap&WIDTH=5000&HEIGHT=1&FORMAT=image/png");
@@ -4795,8 +4817,8 @@ mod tests {
         assert_eq!(&raster_legend.body[..8], b"\x89PNG\r\n\x1a\n");
         let decoder = png::Decoder::new(raster_legend.body.as_slice());
         let reader = decoder.read_info().unwrap();
-        assert_eq!(reader.info().width, 32);
-        assert_eq!(reader.info().height, 24);
+        assert_eq!(reader.info().width, 34);
+        assert_eq!(reader.info().height, 74);
         assert_eq!(
             execute_legend(
                 &plan,

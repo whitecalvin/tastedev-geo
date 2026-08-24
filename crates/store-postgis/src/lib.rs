@@ -3175,6 +3175,7 @@ mod tests {
                 }],
                 offset: 0,
                 limit: Some(2),
+                paging_requested: false,
                 hits_only: false,
                 get_feature_by_id: false,
                 output_format,

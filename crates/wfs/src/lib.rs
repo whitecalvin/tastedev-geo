@@ -127,6 +127,9 @@ pub struct GetFeaturePlan {
     pub output_crs: Option<crs::CrsId>,
     pub sort: Vec<SortBy>,
     pub offset: u64,
+    /// Whether the client explicitly supplied `startIndex`; `GeoServer` emits result-page links only
+    /// for that paging profile (hits remains independently linkable).
+    pub paging_requested: bool,
     pub limit: Option<u64>,
     pub hits_only: bool,
     /// The WFS 2.0 standard `GetFeatureById` stored query requires a bare GML feature response.
@@ -722,6 +725,7 @@ fn get_feature_with_lock_queries(
                     output_crs: None,
                     sort: query.sort.clone(),
                     offset: 0,
+                    paging_requested: false,
                     limit: None,
                     hits_only: false,
                     get_feature_by_id: false,
@@ -5507,7 +5511,9 @@ fn plan_feature_request(
         .map(parse_sort)
         .transpose()?
         .unwrap_or_default();
-    let offset = scalar(context, "STARTINDEX")?
+    let start_index = scalar(context, "STARTINDEX")?;
+    let paging_requested = start_index.is_some();
+    let offset = start_index
         .map(|value| {
             if is_negative_integer(value) {
                 Ok(None)
@@ -5562,6 +5568,7 @@ fn plan_feature_request(
         output_crs,
         sort,
         offset,
+        paging_requested,
         limit,
         hits_only,
         get_feature_by_id,
@@ -6209,7 +6216,7 @@ pub fn bind_get_feature_links(
         '?'
     };
     plan.hits_next_url = Some(format!("{online_resource}{separator}{}", query.finish()));
-    if !plan.hits_only && plan.offset > 0 && page_size > 0 {
+    if !plan.hits_only && plan.paging_requested && plan.offset > 0 && page_size > 0 {
         let mut previous = form_urlencoded::Serializer::new(String::new());
         previous.append_pair("RESULTTYPE", "results");
         previous.append_pair("REQUEST", "GetFeature");
@@ -6924,6 +6931,7 @@ fn encode_joined_feature(
             output_crs: None,
             sort: Vec::new(),
             offset: 0,
+            paging_requested: false,
             limit: None,
             hits_only: false,
             get_feature_by_id: false,
@@ -7727,7 +7735,9 @@ fn gml_stream_prefix(plan: &GetFeaturePlan, matched: usize, timestamp: &str) -> 
             "\" numberMatched=\"{matched}\" numberReturned=\"{returned}\""
         )
         .expect("writing to String cannot fail");
-        if let Some(next) = &plan.hits_next_url {
+        if let Some(next) = &plan.hits_next_url
+            && should_emit_next_link(plan, matched, returned)
+        {
             xml.push_str(" next=\"");
             escape_xml(&mut xml, next);
             xml.push('"');
@@ -7767,6 +7777,12 @@ fn gml_stream_suffix(plan: &GetFeaturePlan) -> &'static str {
     } else {
         "</wfs:FeatureCollection>"
     }
+}
+
+fn should_emit_next_link(plan: &GetFeaturePlan, matched: usize, returned: u64) -> bool {
+    plan.hits_only
+        || (plan.paging_requested
+            && plan.offset.saturating_add(returned) < u64::try_from(matched).unwrap_or(u64::MAX))
 }
 
 async fn count_get_feature_matches<S: VectorStore + ?Sized>(
@@ -8750,7 +8766,7 @@ fn position(output: &mut String, point: &geometry::Coordinate) {
 }
 
 fn gml_ordinate(value: f64) -> String {
-    let mut encoded = format!("{value:.6}");
+    let mut encoded = format!("{value:.8}");
     if encoded.contains('.') {
         while encoded.ends_with('0') {
             encoded.pop();
@@ -9304,6 +9320,7 @@ pub fn describe_feature_type(
 ) -> Result<Vec<u8>, WfsError> {
     require_operation(context, "DescribeFeatureType")?;
     catalog.validate()?;
+    validate_online_resource(online_resource)?;
     let version = negotiate_version(context)?;
     validate_describe_feature_type_output_format(context, version)?;
     let plural = scalar(context, "TYPENAMES")?;
@@ -9419,18 +9436,11 @@ pub fn describe_feature_type(
                     feature_type.schema_type_hints.get(&attribute.name).copied(),
                     version,
                 ));
-                if version == V100 {
-                    if attribute.nullable {
-                        xml.push_str("\" minOccurs=\"0");
-                    }
-                    xml.push_str("\"/>");
-                } else {
-                    xml.push_str("\" maxOccurs=\"1\" minOccurs=\"");
-                    xml.push_str(if attribute.nullable { "0" } else { "1" });
-                    xml.push_str("\" nillable=\"");
-                    xml.push_str(if attribute.nullable { "true" } else { "false" });
-                    xml.push_str("\"/>");
-                }
+                xml.push_str("\" maxOccurs=\"1\" minOccurs=\"");
+                xml.push_str(if attribute.nullable { "0" } else { "1" });
+                xml.push_str("\" nillable=\"");
+                xml.push_str(if attribute.nullable { "true" } else { "false" });
+                xml.push_str("\"/>");
             }
         }
         xml.push_str("</xsd:sequence></xsd:extension></xsd:complexContent></xsd:complexType>");
@@ -9476,14 +9486,24 @@ fn validate_describe_feature_type_output_format(
     }
 }
 
-fn gml_schema_location(_online_resource: &str, version: Version) -> String {
-    if version == V200 {
-        "http://schemas.opengis.net/gml/3.2.1/gml.xsd".to_owned()
+fn gml_schema_location(online_resource: &str, version: Version) -> String {
+    let endpoint = online_resource
+        .split(['?', '#'])
+        .next()
+        .unwrap_or(online_resource)
+        .trim_end_matches('/');
+    let service_root = endpoint
+        .strip_suffix("/ows")
+        .or_else(|| endpoint.strip_suffix("/wfs"))
+        .unwrap_or(endpoint);
+    let schema = if version == V200 {
+        "3.2.1/gml.xsd"
     } else if version == V110 {
-        "http://schemas.opengis.net/gml/3.1.1/base/gml.xsd".to_owned()
+        "3.1.1/base/gml.xsd"
     } else {
-        "http://schemas.opengis.net/gml/2.1.2/feature.xsd".to_owned()
-    }
+        "2.1.2/feature.xsd"
+    };
+    format!("{service_root}/schemas/gml/{schema}")
 }
 
 fn xsd_type_for_version(
@@ -10405,8 +10425,14 @@ mod tests {
             "name=\"name\" type=\"xsd:string\" maxOccurs=\"1\" minOccurs=\"0\" nillable=\"true\""
         ));
         for (version, schema_location) in [
-            ("1.1.0", "http://schemas.opengis.net/gml/3.1.1/base/gml.xsd"),
-            ("1.0.0", "http://schemas.opengis.net/gml/2.1.2/feature.xsd"),
+            (
+                "1.1.0",
+                "https://example.invalid/schemas/gml/3.1.1/base/gml.xsd",
+            ),
+            (
+                "1.0.0",
+                "https://example.invalid/schemas/gml/2.1.2/feature.xsd",
+            ),
         ] {
             let request = format!(
                 "SERVICE=WFS&REQUEST=DescribeFeatureType&VERSION={version}&TYPENAME=demo:roads"
@@ -10423,6 +10449,9 @@ mod tests {
             assert!(xml.contains(schema_location));
             assert!(xml.contains("substitutionGroup=\"gml:_Feature\""));
             assert!(xml.contains("type=\"gml:MultiLineStringPropertyType\""));
+            assert!(xml.contains(
+                "name=\"name\" type=\"xsd:string\" maxOccurs=\"1\" minOccurs=\"0\" nillable=\"true\""
+            ));
             assert_eq!(
                 describe_feature_type_media_type(&context(request.as_bytes())).unwrap(),
                 "text/xml"
@@ -13642,6 +13671,7 @@ mod tests {
     }
 
     #[tokio::test]
+    #[allow(clippy::too_many_lines)]
     async fn executes_bounded_store_stream_to_geojson_csv_and_gml() {
         let schema = catalog().feature_types[0].schema.clone();
         let feature = Feature {
@@ -13709,6 +13739,22 @@ mod tests {
         assert!(hits_xml.contains("COUNT=1"));
         assert!(!hits_xml.contains("Main"));
 
+        let mut count_only = plan_get_feature(
+            &context(b"SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=roads&COUNT=1"),
+            10,
+        )
+        .unwrap();
+        bind_get_feature_links(&mut count_only, "https://example.invalid/wfs").unwrap();
+        assert!(!should_emit_next_link(&count_only, 2, 1));
+        let count_only_response = execute_get_feature(&store, &query_context, &count_only, 4096)
+            .await
+            .unwrap();
+        assert!(
+            !String::from_utf8(count_only_response.body)
+                .unwrap()
+                .contains(" next=\"")
+        );
+
         let mut second_page = plan_get_feature(
             &context(
                 b"SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=roads&COUNT=1&STARTINDEX=1",
@@ -13717,6 +13763,7 @@ mod tests {
         )
         .unwrap();
         bind_get_feature_links(&mut second_page, "https://example.invalid/wfs").unwrap();
+        assert!(should_emit_next_link(&second_page, 3, 1));
         assert!(
             second_page
                 .hits_next_url
@@ -13729,6 +13776,19 @@ mod tests {
                 .as_deref()
                 .is_some_and(|value| value.contains("STARTINDEX=0") && value.contains("COUNT=1"))
         );
+
+        let last_page = execute_get_feature(&store, &query_context, &second_page, 4096)
+            .await
+            .unwrap();
+        let last_page_xml = String::from_utf8(last_page.body).unwrap();
+        assert!(!last_page_xml.contains(" next=\""));
+        assert!(last_page_xml.contains(" previous=\""));
+    }
+
+    #[test]
+    fn gml_ordinates_retain_geoserver_compatible_precision() {
+        assert_eq!(gml_ordinate(1.234_567_89), "1.23456789");
+        assert_eq!(gml_ordinate(-0.000_000_001), "0");
     }
 
     #[test]
@@ -13832,9 +13892,10 @@ mod tests {
         )
         .unwrap();
         assert!(describe.contains("<xsd:element ref=\"gml:pointProperty\" minOccurs=\"0\"/>"));
-        assert!(describe.contains("name=\"integers\" type=\"xsd:integer\" minOccurs=\"0\"/>"));
+        assert!(describe.contains(
+            "name=\"integers\" type=\"xsd:integer\" maxOccurs=\"1\" minOccurs=\"0\" nillable=\"true\"/>"
+        ));
         assert!(!describe.contains("name=\"pointProperty\""));
-        assert!(!describe.contains("nillable=\"true\""));
         assert!(
             describe.find("name=\"id\"").unwrap()
                 < describe.find("ref=\"gml:pointProperty\"").unwrap(),

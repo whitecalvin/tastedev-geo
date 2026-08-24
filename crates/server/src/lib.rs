@@ -19,7 +19,7 @@ use axum::Router;
 use axum::extract::{ConnectInfo, Extension, OriginalUri, Path as AxumPath, RawQuery, State};
 use axum::http::{HeaderMap, HeaderName, HeaderValue, Method, StatusCode};
 use axum::middleware::{Next, from_fn_with_state};
-use axum::response::{IntoResponse, Response};
+use axum::response::{IntoResponse, Redirect, Response};
 use axum::routing::get;
 use datastore_api::RasterStore as _;
 use futures_util::{Stream, TryStreamExt as _};
@@ -4422,14 +4422,18 @@ fn wfs_exception(error: &wfs::WfsError) -> OgcException {
         wfs::WfsError::OutputLimit
         | wfs::WfsError::ResourceLimit
         | wfs::WfsError::InvalidCatalog
-        | wfs::WfsError::InvalidQuery
-        | wfs::WfsError::InvalidFilter => ("OperationProcessingFailed", None),
+        | wfs::WfsError::InvalidQuery => ("OperationProcessingFailed", None),
+        wfs::WfsError::InvalidFilter => ("NoApplicableCode", None),
         wfs::WfsError::InvalidOperation => ("OperationNotSupported", Some("REQUEST")),
     };
     OgcException {
         code,
         locator: locator.map(str::to_owned),
-        message: error.to_string(),
+        message: if matches!(error, wfs::WfsError::InvalidFilter) {
+            "CQL parsing failed".to_owned()
+        } else {
+            error.to_string()
+        },
     }
 }
 
@@ -5119,18 +5123,28 @@ fn wmts_plan_exception(error: wmts::GetTileError) -> OgcException {
             wmts::GetTileError::MissingParameter(locator) => {
                 format!("Missing {locator} parameter")
             }
+            wmts::GetTileError::LayerNotDefined => "Requested WMTS layer is missing".to_owned(),
+            wmts::GetTileError::TileOutOfRange(locator) => {
+                format!("{locator} exceeds matrix bounds")
+            }
             _ => "WMTS tile request is invalid".to_owned(),
         },
     })
 }
 
 fn wmts_exception_contract(mut exception: OgcException) -> OgcException {
+    if exception.code == "TileOutOfRange" {
+        exception.locator = exception
+            .locator
+            .map(|locator| locator.to_ascii_uppercase());
+        return exception;
+    }
     exception.locator = exception.locator.map(|locator| {
         match locator.to_ascii_uppercase().as_str() {
             "SERVICE" => "service",
             "REQUEST" => "request",
             "VERSION" => "version",
-            "LAYER" => "layer",
+            "LAYER" => "LAYER",
             "STYLE" => "Style",
             "FORMAT" => "format",
             "TILEMATRIXSET" => "TileMatrixSet",
@@ -5269,10 +5283,11 @@ impl WcsOwsHandler {
                 patch: 0,
             });
         let parameter = if legacy { "COVERAGE" } else { "COVERAGEID" };
+        let exception_locator = if legacy { "coverage" } else { "coverageId" };
         let [identifier] = context.parameters.values(parameter) else {
             return Err(OgcException {
                 code: "emptyCoverageIdList",
-                locator: Some(parameter.to_owned()),
+                locator: Some(exception_locator.to_owned()),
                 message: format!("Required parameter {parameter} missing"),
             });
         };
@@ -5294,10 +5309,10 @@ impl WcsOwsHandler {
                 wcs::DescribeCoverageError::InvalidIdentifier => "InvalidParameterValue",
                 wcs::DescribeCoverageError::InvalidMetadata => "NoApplicableCode",
             },
-            locator: Some(parameter.to_owned()),
+            locator: Some(exception_locator.to_owned()),
             message: match error {
                 wcs::DescribeCoverageError::NotDefined => {
-                    "Could not find the requested coverage".to_owned()
+                    "Requested coverage is missing".to_owned()
                 }
                 wcs::DescribeCoverageError::InvalidIdentifier => {
                     "WCS coverage identifier is invalid".to_owned()
@@ -5352,10 +5367,11 @@ impl WcsOwsHandler {
             });
         }
         let identifier_parameter = if legacy { "COVERAGE" } else { "COVERAGEID" };
+        let exception_locator = if legacy { "coverage" } else { "coverageId" };
         let [identifier] = context.parameters.values(identifier_parameter) else {
             return Err(OgcException {
                 code: "emptyCoverageIdList",
-                locator: Some(identifier_parameter.to_owned()),
+                locator: Some(exception_locator.to_owned()),
                 message: format!("Required parameter {identifier_parameter} missing"),
             });
         };
@@ -5368,8 +5384,8 @@ impl WcsOwsHandler {
         };
         let schema = self.schemas.get(identifier).ok_or_else(|| OgcException {
             code: "NoSuchCoverage",
-            locator: Some(identifier_parameter.to_owned()),
-            message: "WCS coverage identifier is invalid".to_owned(),
+            locator: Some(exception_locator.to_owned()),
+            message: "Requested coverage is missing".to_owned(),
         })?;
         let selected_bands = wcs_selected_bands(context, schema)?;
         if !wcs_geotiff_supported(schema, &selected_bands) {
@@ -10157,6 +10173,9 @@ pub fn router(state: AppState) -> Router {
         .route("/health/live", get(live))
         .route("/health/ready", get(ready))
         .route("/metrics", get(metrics))
+        .route("/schemas/gml/3.2.1/gml.xsd", get(gml_321_schema))
+        .route("/schemas/gml/3.1.1/base/gml.xsd", get(gml_311_schema))
+        .route("/schemas/gml/2.1.2/feature.xsd", get(gml_212_schema))
         .route("/ows", get(ows).post(ows))
         .route("/wms", get(wms).post(wms))
         .route("/wfs", get(wfs).post(wfs))
@@ -10665,6 +10684,18 @@ async fn run_with_permit(
 
 async fn live() -> impl IntoResponse {
     (StatusCode::OK, "live")
+}
+
+async fn gml_321_schema() -> Redirect {
+    Redirect::temporary("https://schemas.opengis.net/gml/3.2.1/gml.xsd")
+}
+
+async fn gml_311_schema() -> Redirect {
+    Redirect::temporary("https://schemas.opengis.net/gml/3.1.1/base/gml.xsd")
+}
+
+async fn gml_212_schema() -> Redirect {
+    Redirect::temporary("https://schemas.opengis.net/gml/2.1.2/feature.xsd")
 }
 
 async fn ready(State(state): State<AppState>) -> impl IntoResponse {
@@ -20127,6 +20158,27 @@ mod tests {
             .unwrap()
     }
 
+    #[tokio::test]
+    async fn local_gml_schema_routes_redirect_to_pinned_public_locations() {
+        for (response, expected) in [
+            (
+                gml_321_schema().await.into_response(),
+                "https://schemas.opengis.net/gml/3.2.1/gml.xsd",
+            ),
+            (
+                gml_311_schema().await.into_response(),
+                "https://schemas.opengis.net/gml/3.1.1/base/gml.xsd",
+            ),
+            (
+                gml_212_schema().await.into_response(),
+                "https://schemas.opengis.net/gml/2.1.2/feature.xsd",
+            ),
+        ] {
+            assert_eq!(response.status(), StatusCode::TEMPORARY_REDIRECT);
+            assert_eq!(response.headers()[http::header::LOCATION], expected);
+        }
+    }
+
     #[test]
     fn wmts_rest_paths_lower_to_the_bounded_kvp_planners() {
         let layer = wmts::LayerSummary {
@@ -29016,6 +29068,14 @@ mod tests {
         assert_eq!(response.headers()["content-type"], "image/png");
         let body = to_bytes(response.into_body(), 4096).await.unwrap();
         assert_eq!(&body[..8], b"\x89PNG\r\n\x1a\n");
+        let decoder = png::Decoder::new(body.as_ref());
+        let mut reader = decoder.read_info().unwrap();
+        let mut pixels = vec![0; reader.output_buffer_size()];
+        let info = reader.next_frame(&mut pixels).unwrap();
+        assert_eq!(
+            &pixels[..info.buffer_size()],
+            &[0x12, 0x34, 0x56, 255, 0x12, 0x34, 0x56, 255]
+        );
 
         let response = app
             .clone()
@@ -29586,10 +29646,15 @@ mod tests {
 
     #[test]
     fn wmts_exception_contract_uses_normative_locator_spelling() {
+        let layer = wmts_plan_exception(wmts::GetTileError::MissingParameter("LAYER"));
+        assert_eq!(layer.locator.as_deref(), Some("LAYER"));
         let missing = wmts_plan_exception(wmts::GetTileError::MissingParameter("TILEROW"));
         assert_eq!(missing.locator.as_deref(), Some("TileRow"));
         let invalid = wmts_plan_exception(wmts::GetTileError::InvalidParameter("FORMAT"));
         assert_eq!(invalid.locator.as_deref(), Some("format"));
+        let out_of_range = wmts_plan_exception(wmts::GetTileError::TileOutOfRange("TILEROW"));
+        assert_eq!(out_of_range.locator.as_deref(), Some("TILEROW"));
+        assert_eq!(out_of_range.message, "TILEROW exceeds matrix bounds");
         let common = common_ows_exception_contract(OgcException {
             code: "MissingParameterValue",
             locator: Some("SERVICE".to_owned()),
@@ -29651,7 +29716,11 @@ mod tests {
         );
         assert_eq!(
             wfs_exception(&wfs::WfsError::InvalidFilter).code,
-            "OperationProcessingFailed"
+            "NoApplicableCode"
+        );
+        assert_eq!(
+            wfs_exception(&wfs::WfsError::InvalidFilter).message,
+            "CQL parsing failed"
         );
 
         let unknown = RequestContext::from_query(
