@@ -26269,6 +26269,45 @@ mod tests {
             .unwrap();
         assert_eq!(gml_property.status, StatusCode::OK);
 
+        let wfs20_description_request = br#"<wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs/2.0" count="10" service="WFS" version="2.0.0"><wfs:Query xmlns:cdf="http://www.opengis.net/cite/data" typeNames="cdf:Nulls"><Filter xmlns="http://www.opengis.net/fes/2.0"><PropertyIsLike escapeChar="\" singleChar="?" wildCard="*"><ValueReference xmlns:gml="http://www.opengis.net/gml/3.2">gml:description</ValueReference><Literal>*llFeature</Literal></PropertyIsLike></Filter></wfs:Query></wfs:GetFeature>"#;
+        let wfs20_description_context = wfs::request_context_from_xml(
+            "cite-wfs20-description".into(),
+            wfs20_description_request,
+            8 * 1024 * 1024,
+        )
+        .unwrap();
+        let wfs20_description = bootstrap
+            .handler
+            .handle(&wfs20_description_context, wfs20_description_request, None)
+            .await
+            .unwrap();
+        assert_eq!(wfs20_description.status, StatusCode::OK);
+
+        let wfs20_null_name_request = br#"<wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs/2.0" count="10" service="WFS" version="2.0.0"><wfs:Query xmlns:cdf="http://www.opengis.net/cite/data" typeNames="cdf:Other"><Filter xmlns="http://www.opengis.net/fes/2.0"><PropertyIsNull><ValueReference xmlns:gml="http://www.opengis.net/gml/3.2">gml:name</ValueReference></PropertyIsNull></Filter></wfs:Query></wfs:GetFeature>"#;
+        let wfs20_null_name_context = wfs::request_context_from_xml(
+            "cite-wfs20-null-name".into(),
+            wfs20_null_name_request,
+            8 * 1024 * 1024,
+        )
+        .unwrap();
+        let mut wfs20_null_name = bootstrap
+            .handler
+            .handle(&wfs20_null_name_context, wfs20_null_name_request, None)
+            .await
+            .unwrap();
+        assert_eq!(wfs20_null_name.status, StatusCode::OK);
+        let mut wfs20_null_name_body = std::mem::take(&mut wfs20_null_name.body);
+        if let Some(mut stream) = wfs20_null_name.stream.take() {
+            while let Some(chunk) = stream.next().await {
+                wfs20_null_name_body.extend_from_slice(&chunk.unwrap());
+            }
+        }
+        assert!(
+            !String::from_utf8(wfs20_null_name_body)
+                .unwrap()
+                .contains("<gml:name>")
+        );
+
         let bbox_filter = r#"<ogc:Filter xmlns:ogc="http://www.opengis.net/ogc" xmlns:gml="http://www.opengis.net/gml"><ogc:BBOX><ogc:PropertyName>gml:pointProperty</ogc:PropertyName><gml:Box srsName="EPSG:32615"><gml:coordinates>400000,4500000 600000,5000000</gml:coordinates></gml:Box></ogc:BBOX></ogc:Filter>"#;
         let bbox_query = url::form_urlencoded::Serializer::new(String::new())
             .append_pair("SERVICE", "WFS")

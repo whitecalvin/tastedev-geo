@@ -5813,10 +5813,11 @@ fn canonicalize_feature_property(
             .ok_or(WfsError::InvalidParameter("PROPERTYNAME"))?;
         let published_property = namespace == published_namespace;
         let global_gml_property = is_gml_namespace(namespace)
-            && public_schema.attributes.iter().any(|attribute| {
-                attribute.name == local_name
-                    && gml_100_global_property_reference(attribute).is_some()
-            });
+            && (materialized_gml_intrinsic_property(local_name, public_schema)
+                || public_schema.attributes.iter().any(|attribute| {
+                    attribute.name == local_name
+                        && gml_100_global_property_reference(attribute).is_some()
+                }));
         if (!published_property && !global_gml_property)
             || local_name.is_empty()
             || local_name.contains([':', '/', '{', '}'])
@@ -5831,9 +5832,11 @@ fn canonicalize_feature_property(
     };
     let declared_namespace = request_namespace_for_prefix(context, prefix)?;
     let global_gml_property = declared_namespace.as_deref().is_some_and(is_gml_namespace)
-        && public_schema.attributes.iter().any(|attribute| {
-            attribute.name == local_name && gml_100_global_property_reference(attribute).is_some()
-        });
+        && (materialized_gml_intrinsic_property(local_name, public_schema)
+            || public_schema.attributes.iter().any(|attribute| {
+                attribute.name == local_name
+                    && gml_100_global_property_reference(attribute).is_some()
+            }));
     if prefix.is_empty()
         || local_name.is_empty()
         || local_name.contains([':', '/'])
@@ -5856,6 +5859,7 @@ fn canonicalize_feature_expression(
 ) -> Result<(), WfsError> {
     if let Expression::IsNull { property } = expression
         && is_gml_name_reference(property, context)?
+        && !materialized_gml_intrinsic_property("name", public_schema)
     {
         // `gml:name` is optional in AbstractFeatureType and this bounded core profile never
         // materializes it. It is therefore null for every published feature.
@@ -9561,6 +9565,15 @@ fn schema_uses_gml_intrinsics(schema: &FeatureType) -> bool {
         .any(|attribute| attribute.name == "boundedBy")
 }
 
+fn materialized_gml_intrinsic_property(name: &str, schema: &FeatureType) -> bool {
+    schema_uses_gml_intrinsics(schema)
+        && gml_intrinsic_property(name)
+        && schema
+            .attributes
+            .iter()
+            .any(|attribute| attribute.name == name)
+}
+
 /// Returns the negotiated `DescribeFeatureType` response media type.
 ///
 /// # Errors
@@ -11890,6 +11903,43 @@ mod tests {
         let mut plan = plan_get_feature(&context, 100).unwrap();
         bind_get_feature_namespace_with_context(&mut plan, &catalog(), &context).unwrap();
         assert_eq!(plan.filter, Some(Expression::Include));
+
+        let mut intrinsic_catalog = catalog();
+        intrinsic_catalog.feature_types[0]
+            .schema
+            .attributes
+            .push(AttributeDescriptor {
+                name: "boundedBy".into(),
+                data_type: DataType::Geometry,
+                nullable: true,
+                write_mode: datastore_api::AttributeWriteMode::Required,
+            });
+        intrinsic_catalog.feature_types[0]
+            .schema
+            .attributes
+            .push(AttributeDescriptor {
+                name: "description".into(),
+                data_type: DataType::String,
+                nullable: true,
+                write_mode: datastore_api::AttributeWriteMode::Required,
+            });
+        let mut plan = plan_get_feature(&context, 100).unwrap();
+        bind_get_feature_namespace_with_context(&mut plan, &intrinsic_catalog, &context).unwrap();
+        assert!(matches!(
+            plan.filter,
+            Some(Expression::IsNull { ref property }) if property == "name"
+        ));
+
+        let gml_description = br#"<wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0"><wfs:Query xmlns:alternate="urn:demo&amp;roads" typeNames="alternate:roads"><Filter xmlns="http://www.opengis.net/fes/2.0"><PropertyIsLike wildCard="*" singleChar="?" escapeChar="\"><ValueReference xmlns:gml="http://www.opengis.net/gml/3.2">gml:description</ValueReference><Literal>*road*</Literal></PropertyIsLike></Filter></wfs:Query></wfs:GetFeature>"#;
+        let context =
+            request_context_from_xml("materialized-gml-description".into(), gml_description, 4096)
+                .unwrap();
+        let mut plan = plan_get_feature(&context, 100).unwrap();
+        bind_get_feature_namespace_with_context(&mut plan, &intrinsic_catalog, &context).unwrap();
+        assert!(matches!(
+            plan.filter,
+            Some(Expression::Like { ref property, .. }) if property == "description"
+        ));
 
         let bounded_by = br#"<wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0"><wfs:Query typeNames="demo:roads"><Filter xmlns="http://www.opengis.net/fes/2.0"><PropertyIsNull><ValueReference xmlns:gml="http://www.opengis.net/gml/3.2">gml:boundedBy</ValueReference></PropertyIsNull></Filter></wfs:Query></wfs:GetFeature>"#;
         let context =
