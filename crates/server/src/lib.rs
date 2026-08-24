@@ -29,6 +29,8 @@ use observability::{
     ServiceLabel,
 };
 use ogc_common::{OgcException, RequestContext};
+use quick_xml::Reader;
+use quick_xml::events::Event;
 use security::{Action, Decision, DenyReason, Policy, Principal, Resource as SecuredResource};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -37,6 +39,11 @@ use tokio::io::AsyncReadExt as _;
 use tokio::net::TcpListener;
 use tokio::sync::{Mutex, OwnedSemaphorePermit, Semaphore};
 use tokio_util::sync::CancellationToken;
+
+mod embedded_schemas {
+    static BYTES: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/embedded_schemas.bin"));
+    include!(concat!(env!("OUT_DIR"), "/embedded_schemas.rs"));
+}
 
 #[cfg(test)]
 use std::io::Cursor;
@@ -93,7 +100,7 @@ pub struct RequestRateLimit {
 impl Default for RequestRateLimit {
     fn default() -> Self {
         Self {
-            maximum_requests: 120,
+            maximum_requests: 512,
             window: Duration::from_secs(1),
             maximum_clients: 10_000,
         }
@@ -3981,6 +3988,7 @@ impl OwsHandler for WfsOwsHandler {
                 message: "WFS service is disabled".to_owned(),
             });
         }
+        wfs::validate_common_parameters(context).map_err(|error| wfs_exception(&error))?;
         let response = if context.operation.eq_ignore_ascii_case("GetCapabilities") {
             let capabilities = self.store.as_ref().map(|store| store.capabilities());
             wfs::get_capabilities_with_profile_and_count(
@@ -4098,11 +4106,15 @@ impl OwsHandler for WfsOwsHandler {
                     cancellation: Some(query_context.cancellation.clone()),
                 });
             }
-            let type_names = context.parameters.values("TYPENAMES");
+            let type_names = if context.parameters.values("TYPENAMES").is_empty() {
+                context.parameters.values("TYPENAME")
+            } else {
+                context.parameters.values("TYPENAMES")
+            };
             let grouped = type_names.len() > 1
                 || type_names
                     .first()
-                    .is_some_and(|value| value.starts_with('('));
+                    .is_some_and(|value| value.starts_with('(') || value.contains(','));
             if grouped {
                 let mut plan = wfs::plan_get_feature_query_set(context, max_features)
                     .map_err(|error| wfs_exception(&error))?;
@@ -4160,7 +4172,7 @@ impl OwsHandler for WfsOwsHandler {
                 .map_err(|error| wfs_exception(&error))?;
             wfs::bind_get_feature_namespace_with_context(&mut plan, &catalog, context)
                 .map_err(|error| wfs_exception(&error))?;
-            wfs::bind_get_feature_links(&mut plan, &self.online_resource)
+            wfs::bind_get_feature_links_with_context(&mut plan, &self.online_resource, context)
                 .map_err(|error| wfs_exception(&error))?;
             let store = self
                 .store
@@ -4406,6 +4418,7 @@ fn wfs_exception(error: &wfs::WfsError) -> OgcException {
     let (code, locator) = match error {
         wfs::WfsError::UnsupportedVersion => ("VersionNegotiationFailed", Some("VERSION")),
         wfs::WfsError::InvalidParameter(parameter) => ("InvalidParameterValue", Some(*parameter)),
+        wfs::WfsError::MissingParameter(parameter) => ("MissingParameterValue", Some(*parameter)),
         wfs::WfsError::UnknownType => ("InvalidParameterValue", Some("TYPENAMES")),
         wfs::WfsError::NoSuchAttribute(_) => {
             ("OperationProcessingFailed", Some("GetPropertyValue"))
@@ -4414,14 +4427,19 @@ fn wfs_exception(error: &wfs::WfsError) -> OgcException {
         wfs::WfsError::OutputLimit
         | wfs::WfsError::ResourceLimit
         | wfs::WfsError::InvalidCatalog
-        | wfs::WfsError::InvalidQuery => ("OperationProcessingFailed", None),
+        | wfs::WfsError::InvalidQuery
+        | wfs::WfsError::InvalidFilter => ("OperationProcessingFailed", None),
+        wfs::WfsError::InvalidCql => ("NoApplicableCode", None),
         wfs::WfsError::InvalidOperation => ("OperationNotSupported", Some("REQUEST")),
-        wfs::WfsError::InvalidFilter => ("NoApplicableCode", None),
     };
     OgcException {
         code,
         locator: locator.map(str::to_owned),
-        message: error.to_string(),
+        message: if matches!(error, wfs::WfsError::InvalidCql) {
+            "CQL parsing failed".to_owned()
+        } else {
+            error.to_string()
+        },
     }
 }
 
@@ -4724,7 +4742,17 @@ impl OwsHandler for WmsOwsHandler {
                     self.feature_info_limits.max_output_bytes,
                 )
                 .await
-            } else if !raster_resources.is_empty() || self.vector_stores.is_empty() {
+            } else if !raster_resources.is_empty() {
+                wms::execute_mixed_feature_info_from_store_registries(
+                    &plan,
+                    &self.catalog,
+                    &self.vector_stores,
+                    &self.raster_stores,
+                    &query_context,
+                    self.feature_info_limits,
+                )
+                .await
+            } else if self.vector_stores.is_empty() {
                 Err(wms::WmsError::InvalidLayerInput)
             } else {
                 wms::execute_feature_info_from_stores(
@@ -5094,16 +5122,56 @@ fn wmts_plan_exception(error: wmts::GetTileError) -> OgcException {
         wmts::GetTileError::InvalidParameter(locator) => ("InvalidParameterValue", locator),
         wmts::GetTileError::InvalidRequest => ("OperationNotSupported", "REQUEST"),
     };
-    OgcException {
+    wmts_exception_contract(OgcException {
         code,
         locator: Some(locator.to_owned()),
         message: match error {
             wmts::GetTileError::MissingParameter(locator) => {
                 format!("Missing {locator} parameter")
             }
+            wmts::GetTileError::LayerNotDefined => "Requested WMTS layer is missing".to_owned(),
+            wmts::GetTileError::TileOutOfRange(locator) => {
+                format!("{locator} exceeds matrix bounds")
+            }
             _ => "WMTS tile request is invalid".to_owned(),
         },
+    })
+}
+
+fn wmts_exception_contract(mut exception: OgcException) -> OgcException {
+    if exception.code == "TileOutOfRange" {
+        exception.locator = exception
+            .locator
+            .map(|locator| locator.to_ascii_uppercase());
+        return exception;
     }
+    exception.locator = exception.locator.map(|locator| {
+        match locator.to_ascii_uppercase().as_str() {
+            "SERVICE" => "service",
+            "REQUEST" => "request",
+            "VERSION" => "version",
+            "LAYER" => "LAYER",
+            "STYLE" => "Style",
+            "FORMAT" => "format",
+            "TILEMATRIXSET" => "TileMatrixSet",
+            "TILEMATRIX" => "TileMatrix",
+            "TILEROW" => "TileRow",
+            "TILECOL" => "TileCol",
+            _ => return locator,
+        }
+        .to_owned()
+    });
+    exception
+}
+
+fn common_ows_exception_contract(mut exception: OgcException) -> OgcException {
+    exception.locator = exception.locator.map(|locator| match locator.as_str() {
+        "SERVICE" => "service".to_owned(),
+        "REQUEST" => "request".to_owned(),
+        "VERSION" => "version".to_owned(),
+        _ => locator,
+    });
+    exception
 }
 
 #[async_trait]
@@ -5132,45 +5200,7 @@ impl OwsHandler for WcsOwsHandler {
             return self.get_coverage(context).await;
         }
         if context.operation.eq_ignore_ascii_case("DescribeCoverage") {
-            let [identifier] = context.parameters.values("COVERAGEID") else {
-                return Err(OgcException {
-                    code: "emptyCoverageIdList",
-                    locator: Some("coverageId".to_owned()),
-                    message: "Required parameter coverageId missing".to_owned(),
-                });
-            };
-            let body = self
-                .capabilities
-                .describe_coverage(identifier)
-                .map_err(|error| {
-                    let code = match error {
-                        wcs::DescribeCoverageError::NotDefined => "NoSuchCoverage",
-                        wcs::DescribeCoverageError::InvalidIdentifier => "InvalidParameterValue",
-                        wcs::DescribeCoverageError::InvalidMetadata => "NoApplicableCode",
-                    };
-                    OgcException {
-                        code,
-                        locator: Some("coverageId".to_owned()),
-                        message: match error {
-                            wcs::DescribeCoverageError::NotDefined => {
-                                "Could not find the requested coverage".to_owned()
-                            }
-                            wcs::DescribeCoverageError::InvalidIdentifier => {
-                                "WCS coverage identifier is invalid".to_owned()
-                            }
-                            wcs::DescribeCoverageError::InvalidMetadata => {
-                                "WCS coverage metadata is invalid".to_owned()
-                            }
-                        },
-                    }
-                })?;
-            return Ok(OwsServiceResponse {
-                status: StatusCode::OK,
-                content_type: "application/xml",
-                body: body.into_bytes(),
-                stream: None,
-                cancellation: None,
-            });
+            return self.describe_coverage(context);
         }
         if !context.operation.eq_ignore_ascii_case("GetCapabilities") {
             return Err(OgcException {
@@ -5181,7 +5211,16 @@ impl OwsHandler for WcsOwsHandler {
         }
         let mut capabilities = self.capabilities.clone();
         capabilities.service = service;
-        let body = capabilities.to_xml().map_err(|_| OgcException {
+        let legacy = wcs_get_capabilities_uses_legacy_version(context.version);
+        if legacy {
+            validate_wcs_legacy_update_sequence(context, capabilities.service.update_sequence)?;
+        }
+        let body = if legacy {
+            capabilities.to_xml_100()
+        } else {
+            capabilities.to_xml()
+        }
+        .map_err(|_| OgcException {
             code: "NoApplicableCode",
             locator: None,
             message: "WCS capabilities serialization failed".to_owned(),
@@ -5239,16 +5278,107 @@ impl OwsHandler for WcsOwsHandler {
 }
 
 impl WcsOwsHandler {
+    fn describe_coverage(
+        &self,
+        context: &RequestContext,
+    ) -> Result<OwsServiceResponse, OgcException> {
+        let legacy = context.version
+            == Some(ogc_common::Version {
+                major: 1,
+                minor: 0,
+                patch: 0,
+            });
+        let parameter = if legacy { "COVERAGE" } else { "COVERAGEID" };
+        let exception_locator = if legacy { "coverage" } else { "coverageId" };
+        let [identifier] = context.parameters.values(parameter) else {
+            return Err(OgcException {
+                code: "emptyCoverageIdList",
+                locator: Some(exception_locator.to_owned()),
+                message: format!("Required parameter {parameter} missing"),
+            });
+        };
+        let identifiers = identifier
+            .split(',')
+            .map(str::trim)
+            .map(str::to_owned)
+            .collect::<Vec<_>>();
+        let body = if legacy {
+            self.capabilities.describe_coverage_100(&identifiers)
+        } else if identifiers.len() == 1 {
+            self.capabilities.describe_coverage(&identifiers[0])
+        } else {
+            Err(wcs::DescribeCoverageError::InvalidIdentifier)
+        }
+        .map_err(|error| OgcException {
+            code: match error {
+                wcs::DescribeCoverageError::NotDefined => "NoSuchCoverage",
+                wcs::DescribeCoverageError::InvalidIdentifier => "InvalidParameterValue",
+                wcs::DescribeCoverageError::InvalidMetadata => "NoApplicableCode",
+            },
+            locator: Some(exception_locator.to_owned()),
+            message: match error {
+                wcs::DescribeCoverageError::NotDefined => {
+                    "Requested coverage is missing".to_owned()
+                }
+                wcs::DescribeCoverageError::InvalidIdentifier => {
+                    "WCS coverage identifier is invalid".to_owned()
+                }
+                wcs::DescribeCoverageError::InvalidMetadata => {
+                    "WCS coverage metadata is invalid".to_owned()
+                }
+            },
+        })?;
+        Ok(OwsServiceResponse {
+            status: StatusCode::OK,
+            content_type: "application/xml",
+            body: body.into_bytes(),
+            stream: None,
+            cancellation: None,
+        })
+    }
+
     #[allow(clippy::too_many_lines)]
     async fn get_coverage(
         &self,
         context: &RequestContext,
     ) -> Result<OwsServiceResponse, OgcException> {
-        let [identifier] = context.parameters.values("COVERAGEID") else {
+        let legacy = context.version
+            == Some(ogc_common::Version {
+                major: 1,
+                minor: 0,
+                patch: 0,
+            });
+        if legacy
+            && context.parameters.values("BBOX").is_empty()
+            && context.parameters.values("TIME").is_empty()
+        {
+            return Err(OgcException {
+                code: "MissingParameterValue",
+                locator: Some("BBOX".to_owned()),
+                message: "WCS 1.0 GetCoverage requires BBOX or TIME".to_owned(),
+            });
+        }
+        if legacy && context.parameters.values("CRS").is_empty() {
+            return Err(OgcException {
+                code: "MissingParameterValue",
+                locator: Some("CRS".to_owned()),
+                message: "WCS 1.0 GetCoverage requires CRS".to_owned(),
+            });
+        }
+        if legacy && context.parameters.values("FORMAT").is_empty() {
+            return Err(OgcException {
+                code: "MissingParameterValue",
+                locator: Some("FORMAT".to_owned()),
+                message: "WCS 1.0 GetCoverage requires FORMAT".to_owned(),
+            });
+        }
+        let identifier_parameter = if legacy { "COVERAGE" } else { "COVERAGEID" };
+        let exception_locator = if legacy { "coverage" } else { "coverageId" };
+        let [identifier] = context.parameters.values(identifier_parameter) else {
             return Err(OgcException {
                 code: "emptyCoverageIdList",
-                locator: Some("coverageId".to_owned()),
-                message: "Required parameter coverageId missing".to_owned(),
+                locator: Some(exception_locator.to_owned()),
+                message: format!("Required parameter {identifier_parameter} missing"),
             });
         };
         let output_format = match context.parameters.values("FORMAT") {
@@ -5260,14 +5390,14 @@ impl WcsOwsHandler {
         };
         let schema = self.schemas.get(identifier).ok_or_else(|| OgcException {
             code: "NoSuchCoverage",
-            locator: Some("COVERAGEID".to_owned()),
-            message: "WCS coverage identifier is invalid".to_owned(),
+            locator: Some(exception_locator.to_owned()),
+            message: "Requested coverage is missing".to_owned(),
         })?;
         let selected_bands = wcs_selected_bands(context, schema)?;
         if !wcs_geotiff_supported(schema, &selected_bands) {
             return Err(OgcException {
                 code: "OperationNotSupported",
-                locator: Some("COVERAGEID".to_owned()),
+                locator: Some(identifier_parameter.to_owned()),
                 message: "WCS coverage encoding is not implemented".to_owned(),
             });
         }
@@ -5389,6 +5519,36 @@ impl WcsOwsHandler {
     }
 }
 
+fn wcs_get_capabilities_uses_legacy_version(version: Option<ogc_common::Version>) -> bool {
+    version.is_some_and(|version| version.major <= 1)
+}
+
+fn validate_wcs_legacy_update_sequence(
+    context: &RequestContext,
+    current: u64,
+) -> Result<(), OgcException> {
+    let requested = match context.parameters.values("UPDATESEQUENCE") {
+        [] => return Ok(()),
+        [value] => value
+            .parse::<i128>()
+            .map_err(|_| wcs_parameter_exception("UPDATESEQUENCE"))?,
+        _ => return Err(wcs_parameter_exception("UPDATESEQUENCE")),
+    };
+    match requested.cmp(&i128::from(current)) {
+        std::cmp::Ordering::Less => Ok(()),
+        std::cmp::Ordering::Equal => Err(OgcException {
+            code: "CurrentUpdateSequence",
+            locator: Some("UPDATESEQUENCE".to_owned()),
+            message: "The requested update sequence is current".to_owned(),
+        }),
+        std::cmp::Ordering::Greater => Err(OgcException {
+            code: "InvalidUpdateSequence",
+            locator: Some("UPDATESEQUENCE".to_owned()),
+            message: "The requested update sequence is newer than the service metadata".to_owned(),
+        }),
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum WcsOutputFormat {
     GeoTiff,
@@ -5398,7 +5558,7 @@ enum WcsOutputFormat {
 
 impl WcsOutputFormat {
     fn parse(value: &str) -> Option<Self> {
-        if wcs_geotiff_format(value) {
+        if value.eq_ignore_ascii_case("GeoTIFF") || wcs_geotiff_format(value) {
             Some(Self::GeoTiff)
         } else if value.eq_ignore_ascii_case("application/gml+xml") {
             Some(Self::Gml)
@@ -5468,6 +5628,22 @@ fn wcs_output_crs(
     context: &RequestContext,
     schema: &datastore_api::CoverageSchema,
 ) -> Result<crs::CrsId, OgcException> {
+    if wcs_is_legacy_request(context) {
+        wcs_subsetting_crs(context, schema)?;
+        return match context.parameters.values("RESPONSE_CRS") {
+            [] => Ok(schema.crs),
+            [value] => {
+                let output = value
+                    .parse::<crs::CrsId>()
+                    .map_err(|_| wcs_parameter_exception("RESPONSE_CRS"))?;
+                if output != schema.crs {
+                    return Err(wcs_parameter_exception("RESPONSE_CRS"));
+                }
+                Ok(output)
+            }
+            _ => Err(wcs_parameter_exception("RESPONSE_CRS")),
+        };
+    }
     wcs_subsetting_crs(context, schema)?;
     match context.parameters.values("OUTPUTCRS") {
         [] => Ok(schema.crs),
@@ -5489,6 +5665,20 @@ fn wcs_subsetting_crs(
     context: &RequestContext,
     schema: &datastore_api::CoverageSchema,
 ) -> Result<crs::CrsId, OgcException> {
+    if wcs_is_legacy_request(context) {
+        return match context.parameters.values("CRS") {
+            [value] => {
+                let requested = value
+                    .parse::<crs::CrsId>()
+                    .map_err(|_| wcs_parameter_exception("CRS"))?;
+                if requested != schema.crs {
+                    return Err(wcs_parameter_exception("CRS"));
+                }
+                Ok(requested)
+            }
+            _ => Err(wcs_parameter_exception("CRS")),
+        };
+    }
     let subsetting = match context.parameters.values("SUBSETTINGCRS") {
         [] => schema.crs,
         [value] => value
@@ -5501,6 +5691,15 @@ fn wcs_subsetting_crs(
     }
     transform_wcs_envelope(schema.envelope, schema.crs, subsetting, "SUBSETTINGCRS")?;
     Ok(subsetting)
+}
+
+fn wcs_is_legacy_request(context: &RequestContext) -> bool {
+    context.version
+        == Some(ogc_common::Version {
+            major: 1,
+            minor: 0,
+            patch: 0,
+        })
 }
 
 fn transform_wcs_envelope(
@@ -5644,6 +5843,9 @@ fn wcs_raster_query(
     bands: Vec<usize>,
     max_pixels: u64,
 ) -> Result<datastore_api::RasterQuery, OgcException> {
+    if wcs_is_legacy_request(context) {
+        return wcs_legacy_raster_query(context, schema, bands, max_pixels);
+    }
     let subsetting_crs = wcs_subsetting_crs(context, schema)?;
     let full_subsetting_envelope =
         transform_wcs_envelope(schema.envelope, schema.crs, subsetting_crs, "SUBSETTINGCRS")?;
@@ -5812,6 +6014,103 @@ fn wcs_raster_query(
     })
 }
 
+fn wcs_legacy_raster_query(
+    context: &RequestContext,
+    schema: &datastore_api::CoverageSchema,
+    bands: Vec<usize>,
+    max_pixels: u64,
+) -> Result<datastore_api::RasterQuery, OgcException> {
+    wcs_subsetting_crs(context, schema)?;
+    let envelope = match context.parameters.values("BBOX") {
+        [] if !context.parameters.values("TIME").is_empty() => schema.envelope,
+        [value] => {
+            let coordinates = value
+                .split(',')
+                .map(str::trim)
+                .map(str::parse::<f64>)
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(|_| wcs_parameter_exception("BBOX"))?;
+            let [min_x, min_y, max_x, max_y] = coordinates.as_slice() else {
+                return Err(wcs_parameter_exception("BBOX"));
+            };
+            if ![min_x, min_y, max_x, max_y]
+                .iter()
+                .all(|coordinate| coordinate.is_finite())
+                || min_x >= max_x
+                || min_y >= max_y
+            {
+                return Err(wcs_parameter_exception("BBOX"));
+            }
+            let requested = geometry::Envelope::new(*min_x, *min_y, *max_x, *max_y);
+            if !requested.intersects(schema.envelope) {
+                return Err(wcs_parameter_exception("BBOX"));
+            }
+            let clipped = geometry::Envelope::new(
+                requested.min_x.max(schema.envelope.min_x),
+                requested.min_y.max(schema.envelope.min_y),
+                requested.max_x.min(schema.envelope.max_x),
+                requested.max_y.min(schema.envelope.max_y),
+            );
+            if clipped.min_x >= clipped.max_x || clipped.min_y >= clipped.max_y {
+                return Err(wcs_parameter_exception("BBOX"));
+            }
+            clipped
+        }
+        _ => return Err(wcs_parameter_exception("BBOX")),
+    };
+    let dimension = |name: &'static str| match context.parameters.values(name) {
+        [value] => value
+            .parse::<u32>()
+            .ok()
+            .filter(|value| *value > 0)
+            .ok_or_else(|| wcs_parameter_exception(name)),
+        _ => Err(wcs_parameter_exception(name)),
+    };
+    let resolution_dimension = |name: &'static str, span: f64| {
+        let [value] = context.parameters.values(name) else {
+            return Err(wcs_parameter_exception(name));
+        };
+        let resolution = value
+            .parse::<f64>()
+            .ok()
+            .filter(|value| value.is_finite() && *value > 0.0)
+            .ok_or_else(|| wcs_parameter_exception(name))?;
+        let size = (span / resolution).ceil();
+        if size < 1.0 || size > f64::from(u32::MAX) {
+            return Err(wcs_parameter_exception(name));
+        }
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        Ok(size as u32)
+    };
+    let has_size = !context.parameters.values("WIDTH").is_empty()
+        || !context.parameters.values("HEIGHT").is_empty();
+    let has_resolution = !context.parameters.values("RESX").is_empty()
+        || !context.parameters.values("RESY").is_empty();
+    let (width, height) = match (has_size, has_resolution) {
+        (true, false) => (dimension("WIDTH")?, dimension("HEIGHT")?),
+        (false, true) => (
+            resolution_dimension("RESX", envelope.max_x - envelope.min_x)?,
+            resolution_dimension("RESY", envelope.max_y - envelope.min_y)?,
+        ),
+        _ => return Err(wcs_parameter_exception("WIDTH")),
+    };
+    if u64::from(width)
+        .checked_mul(u64::from(height))
+        .is_none_or(|pixels| pixels > max_pixels)
+    {
+        return Err(wcs_execution_exception());
+    }
+    Ok(datastore_api::RasterQuery {
+        coverage_name: schema.name.clone(),
+        envelope,
+        crs: schema.crs,
+        width,
+        height,
+        bands,
+        resampling: wcs_resampling(context, schema)?,
+    })
+}
+
 fn wcs_resampling(
     context: &RequestContext,
     schema: &datastore_api::CoverageSchema,
@@ -5837,6 +6136,9 @@ fn parse_wcs_interpolation(
 ) -> Result<datastore_api::ResamplingMethod, OgcException> {
     const PREFIX: &str = "http://www.opengis.net/def/interpolation/OGC/1/";
     let method = |value: &str| match value {
+        "nearest neighbor" => Some(datastore_api::ResamplingMethod::NearestGrid),
+        "bilinear" => Some(datastore_api::ResamplingMethod::Bilinear),
+        "bicubic" => Some(datastore_api::ResamplingMethod::Cubic),
         "http://www.opengis.net/def/interpolation/OGC/1/nearest-neighbor" => {
             Some(datastore_api::ResamplingMethod::NearestGrid)
         }
@@ -8528,6 +8830,7 @@ async fn build_catalog_ows_handler(
             .get(&schema.name)
             .ok_or(datastore_api::StoreError::TypeNotFound)?;
         let metadata = catalog.resource_metadata.get(&schema.name);
+        let schema = project_declared_feature_schema(schema, metadata)?;
         let wgs84_bounds = metadata
             .and_then(|metadata| metadata.geographic_bounds.as_ref())
             .and_then(|bounds| {
@@ -8651,6 +8954,42 @@ fn service_endpoint(online_resource: &str, service: &str) -> String {
         || online_resource.to_owned(),
         |base| format!("{base}/{service}"),
     )
+}
+
+fn project_declared_feature_schema(
+    mut schema: datastore_api::FeatureType,
+    metadata: Option<&catalog::ResourceMetadata>,
+) -> Result<datastore_api::FeatureType, datastore_api::StoreError> {
+    let Some(metadata) = metadata.filter(|metadata| !metadata.declared_attributes.is_empty())
+    else {
+        return Ok(schema);
+    };
+    let native = schema
+        .attributes
+        .iter()
+        .map(|attribute| (attribute.name.as_str(), attribute))
+        .collect::<std::collections::BTreeMap<_, _>>();
+    let mut projected = Vec::with_capacity(metadata.declared_attributes.len());
+    for declared in &metadata.declared_attributes {
+        let mut attribute = (*native
+            .get(declared.name.as_str())
+            .ok_or(datastore_api::StoreError::InvalidSchema)?)
+        .clone();
+        attribute.nullable = declared.min_occurs == 0;
+        projected.push(attribute);
+    }
+    if projected.is_empty()
+        || schema.geometry_attribute.as_ref().is_some_and(|geometry| {
+            !projected
+                .iter()
+                .any(|attribute| attribute.name == *geometry)
+        })
+    {
+        return Err(datastore_api::StoreError::InvalidSchema);
+    }
+    schema.attributes = projected;
+    schema.validate()?;
+    Ok(schema)
 }
 
 fn source_wfs_namespace_imports(catalog: &catalog::Catalog) -> Vec<wfs::NamespaceImport> {
@@ -8959,7 +9298,7 @@ async fn build_raster_service_handlers(
                 .map(|metadata| metadata.keywords.clone())
                 .unwrap_or_default(),
             online_resource: online_resource.to_owned(),
-            update_sequence: 1,
+            update_sequence: 0,
             provider: coverage_metadata
                 .and_then(|metadata| metadata.provider.as_ref())
                 .map(service_provider),
@@ -9840,6 +10179,7 @@ pub fn router(state: AppState) -> Router {
         .route("/health/live", get(live))
         .route("/health/ready", get(ready))
         .route("/metrics", get(metrics))
+        .route("/schemas/{*path}", get(schema_document))
         .route("/ows", get(ows).post(ows))
         .route("/wms", get(wms).post(wms))
         .route("/wfs", get(wfs).post(wfs))
@@ -10348,6 +10688,31 @@ async fn run_with_permit(
 
 async fn live() -> impl IntoResponse {
     (StatusCode::OK, "live")
+}
+
+async fn schema_document(AxumPath(path): AxumPath<String>) -> Response {
+    let Some(schema) = embedded_schemas::get(&path) else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    (
+        StatusCode::OK,
+        [
+            (
+                http::header::CONTENT_TYPE,
+                HeaderValue::from_static("application/xml"),
+            ),
+            (
+                http::header::CACHE_CONTROL,
+                HeaderValue::from_static("public, max-age=86400, immutable"),
+            ),
+            (
+                http::header::X_CONTENT_TYPE_OPTIONS,
+                HeaderValue::from_static("nosniff"),
+            ),
+        ],
+        schema,
+    )
+        .into_response()
 }
 
 async fn ready(State(state): State<AppState>) -> impl IntoResponse {
@@ -18584,6 +18949,62 @@ async fn wcs_endpoint(
     .await
 }
 
+fn xml_body_service_hint(input: &[u8], maximum_bytes: usize) -> Option<ogc_common::Service> {
+    if input.is_empty() || input.len() > maximum_bytes {
+        return None;
+    }
+    let mut reader = Reader::from_reader(input);
+    reader.config_mut().trim_text(true);
+    loop {
+        match reader.read_event().ok()? {
+            Event::Start(element) | Event::Empty(element) => {
+                let element_name = element.name();
+                let raw_name = std::str::from_utf8(element_name.as_ref()).ok()?;
+                let prefix = raw_name.split_once(':').map_or("", |(prefix, _)| prefix);
+                let namespace_key = if prefix.is_empty() {
+                    "xmlns".to_owned()
+                } else {
+                    format!("xmlns:{prefix}")
+                };
+                let mut namespace = None;
+                for attribute in element.attributes() {
+                    let attribute = attribute.ok()?;
+                    let key = std::str::from_utf8(attribute.key.as_ref()).ok()?;
+                    if key == namespace_key {
+                        namespace = Some(
+                            attribute
+                                .decoded_and_normalized_value(
+                                    quick_xml::XmlVersion::Implicit1_0,
+                                    reader.decoder(),
+                                )
+                                .ok()?
+                                .into_owned(),
+                        );
+                    }
+                }
+                return match namespace.as_deref()? {
+                    "http://www.opengis.net/wfs" | "http://www.opengis.net/wfs/2.0" => {
+                        Some(ogc_common::Service::Wfs)
+                    }
+                    "http://www.opengis.net/wcs"
+                    | "http://www.opengis.net/wcs/1.1"
+                    | "http://www.opengis.net/wcs/2.0" => Some(ogc_common::Service::Wcs),
+                    _ => None,
+                };
+            }
+            Event::Decl(_) | Event::Comment(_) => {}
+            Event::Text(text) if text.decode().ok()?.trim().is_empty() => {}
+            Event::Eof
+            | Event::Text(_)
+            | Event::CData(_)
+            | Event::PI(_)
+            | Event::DocType(_)
+            | Event::GeneralRef(_)
+            | Event::End(_) => return None,
+        }
+    }
+}
+
 #[allow(clippy::too_many_lines)]
 async fn dispatch_ows(
     state: AppState,
@@ -18600,48 +19021,61 @@ async fn dispatch_ows(
         .and_then(|value| value.to_str().ok())
         .unwrap_or("unavailable");
     let query = query.unwrap_or_default();
-    let context = if query.is_empty() && !body.is_empty() {
-        let is_xml = headers
-            .get("content-type")
-            .and_then(|value| value.to_str().ok())
-            .is_some_and(|value| {
-                value.split(';').next().is_some_and(|media_type| {
-                    matches!(media_type.trim(), "application/xml" | "text/xml")
-                })
-            });
-        match (service_hint, is_xml) {
-            (Some(ogc_common::Service::Wfs), true) => wfs::request_context_from_xml(
-                request_id.to_owned(),
-                &body,
-                state.limits.max_body_bytes,
-            )
-            .map_err(|error| wfs_exception(&error)),
-            (Some(ogc_common::Service::Wfs), false) => {
-                Err(wfs_exception(&wfs::WfsError::InvalidQuery))
-            }
-            (Some(ogc_common::Service::Wcs), true) => wcs::request_context_from_xml(
-                request_id.to_owned(),
-                &body,
-                state.limits.max_body_bytes,
-            )
-            .map_err(wcs_xml_exception),
-            (Some(ogc_common::Service::Wcs), false) => {
-                Err(wcs_xml_exception(wcs::XmlRequestError::InvalidQuery))
-            }
-            _ => RequestContext::from_query_with_service_hint(
-                request_id.to_owned(),
-                query.as_bytes(),
-                service_hint,
-            )
-            .map_err(|error| OgcException::from_parse_error(&error)),
-        }
-    } else {
+    let context = if body.is_empty() {
         RequestContext::from_query_with_service_hint(
             request_id.to_owned(),
             query.as_bytes(),
             service_hint,
         )
         .map_err(|error| OgcException::from_parse_error(&error))
+    } else {
+        let media_type = headers
+            .get("content-type")
+            .and_then(|value| value.to_str().ok())
+            .and_then(|value| value.split(';').next())
+            .map(str::trim);
+        if media_type
+            .is_some_and(|value| value.eq_ignore_ascii_case("application/x-www-form-urlencoded"))
+        {
+            RequestContext::from_query_with_service_hint(request_id.to_owned(), &body, service_hint)
+                .map_err(|error| OgcException::from_parse_error(&error))
+        } else {
+            let is_xml = media_type.is_some_and(|value| {
+                value.eq_ignore_ascii_case("application/xml")
+                    || value.eq_ignore_ascii_case("text/xml")
+            });
+            let effective_service_hint = service_hint.or_else(|| {
+                is_xml
+                    .then(|| xml_body_service_hint(&body, state.limits.max_body_bytes))
+                    .flatten()
+            });
+            match (effective_service_hint, is_xml) {
+                (Some(ogc_common::Service::Wfs), true) => wfs::request_context_from_xml(
+                    request_id.to_owned(),
+                    &body,
+                    state.limits.max_body_bytes,
+                )
+                .map_err(|error| wfs_exception(&error)),
+                (Some(ogc_common::Service::Wfs), false) => {
+                    Err(wfs_exception(&wfs::WfsError::InvalidQuery))
+                }
+                (Some(ogc_common::Service::Wcs), true) => wcs::request_context_from_xml(
+                    request_id.to_owned(),
+                    &body,
+                    state.limits.max_body_bytes,
+                )
+                .map_err(wcs_xml_exception),
+                (Some(ogc_common::Service::Wcs), false) => {
+                    Err(wcs_xml_exception(wcs::XmlRequestError::InvalidQuery))
+                }
+                _ => RequestContext::from_query_with_service_hint(
+                    request_id.to_owned(),
+                    query.as_bytes(),
+                    service_hint,
+                )
+                .map_err(|error| OgcException::from_parse_error(&error)),
+            }
+        }
     };
     match context {
         Ok(context) => {
@@ -18686,11 +19120,10 @@ async fn dispatch_ows(
                 {
                     Ok(names) => names,
                     Err(exception) => {
-                        let response = bounded_xml(
-                            service_exception_http_status(context.service, &exception),
-                            exception.to_xml(),
+                        let response = ows_exception_response(
+                            &context,
+                            &exception,
                             state.limits.max_output_bytes,
-                            exception_content_type(Some(context.service)),
                         );
                         return observed_response(&state, &context, started, client_ip, response);
                     }
@@ -18776,15 +19209,9 @@ async fn dispatch_ows(
                         "service response exceeded configured limits",
                     )
                         .into_response(),
-                    Err(exception) if context.service == ogc_common::Service::Wms => {
-                        wms_exception_response(&context, &exception, state.limits.max_output_bytes)
+                    Err(exception) => {
+                        ows_exception_response(&context, &exception, state.limits.max_output_bytes)
                     }
-                    Err(exception) => bounded_xml(
-                        service_exception_http_status(context.service, &exception),
-                        exception.to_xml(),
-                        state.limits.max_output_bytes,
-                        exception_content_type(Some(context.service)),
-                    ),
                 };
                 return observed_response(&state, &context, started, client_ip, response);
             }
@@ -18798,17 +19225,235 @@ async fn dispatch_ows(
             observed_response(&state, &context, started, client_ip, response)
         }
         Err(exception) => {
-            let exception = exception.to_xml();
-            let response = bounded_xml(
-                exception_http_status(service_hint),
-                exception,
-                state.limits.max_output_bytes,
-                "application/xml",
-            );
+            let response = if raw_kvp_is_wcs_100(service_hint, &query, &body) {
+                bounded_xml(
+                    exception_http_status(service_hint),
+                    exception.to_wcs_100_xml(),
+                    state.limits.max_output_bytes,
+                    "application/vnd.ogc.se_xml",
+                )
+            } else if raw_request_is_wmts_100(service_hint, &query, &body) {
+                let exception = wmts_exception_contract(exception);
+                bounded_xml(
+                    exception_http_status(service_hint),
+                    exception.to_ows_11_xml("1.0.0"),
+                    state.limits.max_output_bytes,
+                    "text/xml; charset=utf-8",
+                )
+            } else if raw_request_is_wfs_200(
+                service_hint,
+                &query,
+                &body,
+                headers
+                    .get("content-type")
+                    .and_then(|value| value.to_str().ok()),
+                state.limits.max_body_bytes,
+            ) {
+                bounded_xml(
+                    exception_http_status(service_hint),
+                    exception.to_ows_11_xml("2.0.0"),
+                    state.limits.max_output_bytes,
+                    "application/xml",
+                )
+            } else {
+                let exception = common_ows_exception_contract(exception);
+                bounded_xml(
+                    exception_http_status(service_hint),
+                    exception.to_xml(),
+                    state.limits.max_output_bytes,
+                    "application/xml",
+                )
+            };
             state
                 .metrics
                 .record(ServiceLabel::Unknown, outcome_label(response.status()));
             response
+        }
+    }
+}
+
+fn raw_kvp_has_wcs_100_version(query: &str, body: &[u8]) -> bool {
+    let raw = if query.is_empty() {
+        body
+    } else {
+        query.as_bytes()
+    };
+    form_urlencoded::parse(raw)
+        .any(|(name, value)| name.eq_ignore_ascii_case("VERSION") && value.as_ref() == "1.0.0")
+}
+
+fn raw_kvp_is_wcs_100(service_hint: Option<ogc_common::Service>, query: &str, body: &[u8]) -> bool {
+    let raw = if query.is_empty() {
+        body
+    } else {
+        query.as_bytes()
+    };
+    let mut service = None;
+    for (name, value) in form_urlencoded::parse(raw) {
+        if name.eq_ignore_ascii_case("SERVICE") {
+            service = Some(value.eq_ignore_ascii_case("WCS"));
+        }
+    }
+    raw_kvp_has_wcs_100_version(query, body)
+        && (service_hint == Some(ogc_common::Service::Wcs) || service == Some(true))
+}
+
+fn raw_request_is_wmts_100(
+    service_hint: Option<ogc_common::Service>,
+    query: &str,
+    body: &[u8],
+) -> bool {
+    if service_hint == Some(ogc_common::Service::Wmts) {
+        return true;
+    }
+    let raw = if query.is_empty() {
+        body
+    } else {
+        query.as_bytes()
+    };
+    let upper = String::from_utf8_lossy(raw).to_ascii_uppercase();
+    if upper.contains("SERVICE=WMTS") {
+        return true;
+    }
+    let mut get_capabilities = false;
+    let mut accepts_100 = false;
+    for (name, value) in form_urlencoded::parse(raw) {
+        if name.eq_ignore_ascii_case("REQUEST") && value.eq_ignore_ascii_case("GetCapabilities") {
+            get_capabilities = true;
+        }
+        if name.eq_ignore_ascii_case("ACCEPTVERSIONS")
+            && value.split(',').map(str::trim).any(|item| item == "1.0.0")
+        {
+            accepts_100 = true;
+        }
+    }
+    get_capabilities && accepts_100
+}
+
+fn raw_request_is_wfs_200(
+    service_hint: Option<ogc_common::Service>,
+    query: &str,
+    body: &[u8],
+    media_type: Option<&str>,
+    maximum_body_bytes: usize,
+) -> bool {
+    if !body.is_empty()
+        && media_type.is_some_and(|value| {
+            value.split(';').next().is_some_and(|value| {
+                let value = value.trim();
+                value.eq_ignore_ascii_case("application/xml")
+                    || value.eq_ignore_ascii_case("text/xml")
+            })
+        })
+    {
+        return raw_xml_is_wfs_200(service_hint, body, maximum_body_bytes);
+    }
+
+    let raw = if body.is_empty() {
+        query.as_bytes()
+    } else {
+        body
+    };
+    let mut service_is_wfs = service_hint == Some(ogc_common::Service::Wfs);
+    let mut version = None;
+    let mut accept_versions = None;
+    for (name, value) in form_urlencoded::parse(raw) {
+        if name.eq_ignore_ascii_case("SERVICE") {
+            service_is_wfs |= value.eq_ignore_ascii_case("WFS");
+        } else if name.eq_ignore_ascii_case("VERSION") {
+            version = Some(value.into_owned());
+        } else if name.eq_ignore_ascii_case("ACCEPTVERSIONS") {
+            accept_versions = Some(value.into_owned());
+        }
+    }
+    if !service_is_wfs {
+        return false;
+    }
+    if let Some(version) = version {
+        if version == "1.0.0" || version == "1.1.0" {
+            return false;
+        }
+        if version == "2.0.0" {
+            return true;
+        }
+    }
+    if let Some(versions) = accept_versions {
+        let mut has_wfs_200 = false;
+        let mut has_only_legacy = true;
+        for version in versions
+            .split(',')
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+        {
+            has_wfs_200 |= version == "2.0.0";
+            has_only_legacy &= version == "1.0.0" || version == "1.1.0";
+        }
+        if has_wfs_200 {
+            return true;
+        }
+        if has_only_legacy && !versions.trim().is_empty() {
+            return false;
+        }
+    }
+    true
+}
+
+fn raw_xml_is_wfs_200(
+    service_hint: Option<ogc_common::Service>,
+    body: &[u8],
+    maximum_body_bytes: usize,
+) -> bool {
+    if body.len() > maximum_body_bytes {
+        return service_hint == Some(ogc_common::Service::Wfs);
+    }
+    let mut reader = Reader::from_reader(body);
+    reader.config_mut().trim_text(true);
+    loop {
+        match reader.read_event() {
+            Ok(Event::Start(element) | Event::Empty(element)) => {
+                let element_name = element.name();
+                let raw_name = std::str::from_utf8(element_name.as_ref()).unwrap_or_default();
+                let prefix = raw_name.split_once(':').map_or("", |(prefix, _)| prefix);
+                let namespace_key = if prefix.is_empty() {
+                    "xmlns".to_owned()
+                } else {
+                    format!("xmlns:{prefix}")
+                };
+                let mut service_is_wfs = service_hint == Some(ogc_common::Service::Wfs);
+                let mut version = None;
+                let mut namespace = None;
+                for attribute in element.attributes().flatten() {
+                    let Ok(key) = std::str::from_utf8(attribute.key.as_ref()) else {
+                        continue;
+                    };
+                    let Ok(value) = attribute.decoded_and_normalized_value(
+                        quick_xml::XmlVersion::Implicit1_0,
+                        reader.decoder(),
+                    ) else {
+                        continue;
+                    };
+                    if key.eq_ignore_ascii_case("service") {
+                        service_is_wfs |= value.eq_ignore_ascii_case("WFS");
+                    } else if key.eq_ignore_ascii_case("version") {
+                        version = Some(value.into_owned());
+                    } else if key == namespace_key {
+                        namespace = Some(value.into_owned());
+                    }
+                }
+                if !service_is_wfs && namespace.as_deref() != Some("http://www.opengis.net/wfs/2.0")
+                {
+                    return false;
+                }
+                if version.as_deref() == Some("1.0.0") || version.as_deref() == Some("1.1.0") {
+                    return false;
+                }
+                return version.as_deref() == Some("2.0.0")
+                    || namespace.as_deref() == Some("http://www.opengis.net/wfs/2.0")
+                    || service_hint == Some(ogc_common::Service::Wfs);
+            }
+            Ok(Event::Decl(_) | Event::Comment(_)) => {}
+            Ok(Event::Text(text)) if text.decode().is_ok_and(|value| value.trim().is_empty()) => {}
+            Ok(_) | Err(_) => return service_hint == Some(ogc_common::Service::Wfs),
         }
     }
 }
@@ -18935,16 +19580,114 @@ fn wms_exception_response(
         )
             .into_response();
     }
+    let version = context
+        .version
+        .map_or_else(|| "1.3.0".to_owned(), |version| version.to_string());
     bounded_xml(
         StatusCode::OK,
-        exception.to_wms_xml(
-            &context
-                .version
-                .map_or_else(|| "1.3.0".to_owned(), |version| version.to_string()),
-        ),
+        exception.to_wms_xml(&version),
         max_output_bytes,
-        exception_content_type(Some(ogc_common::Service::Wms)),
+        if version == "1.1.1" {
+            "application/vnd.ogc.se_xml"
+        } else {
+            exception_content_type(Some(ogc_common::Service::Wms))
+        },
     )
+}
+
+fn ows_exception_response(
+    context: &RequestContext,
+    exception: &OgcException,
+    max_output_bytes: usize,
+) -> Response {
+    if context.service == ogc_common::Service::Wms {
+        return wms_exception_response(context, exception, max_output_bytes);
+    }
+    let wmts_exception;
+    let exception = if context.service == ogc_common::Service::Wmts {
+        wmts_exception = wmts_exception_contract(exception.clone());
+        &wmts_exception
+    } else {
+        exception
+    };
+    if context.service == ogc_common::Service::Wmts {
+        return bounded_xml(
+            service_exception_http_status(context.service, exception),
+            exception.to_ows_11_xml("1.0.0"),
+            max_output_bytes,
+            exception_content_type(Some(context.service)),
+        );
+    }
+    if wfs_context_uses_ows_11_exception(context) {
+        return bounded_xml(
+            service_exception_http_status(context.service, exception),
+            exception.to_ows_11_xml("2.0.0"),
+            max_output_bytes,
+            "application/xml",
+        );
+    }
+    if context.service == ogc_common::Service::Wfs
+        && context.version
+            == Some(ogc_common::Version {
+                major: 1,
+                minor: 0,
+                patch: 0,
+            })
+    {
+        return bounded_xml(
+            StatusCode::OK,
+            exception.to_wfs_100_xml(),
+            max_output_bytes,
+            "application/vnd.ogc.se_xml",
+        );
+    }
+    if context.service == ogc_common::Service::Wcs
+        && (context.version
+            == Some(ogc_common::Version {
+                major: 1,
+                minor: 0,
+                patch: 0,
+            })
+            || (!context.operation.eq_ignore_ascii_case("GetCapabilities")
+                && !context.parameters.values("COVERAGE").is_empty()))
+    {
+        return bounded_xml(
+            service_exception_http_status(context.service, exception),
+            exception.to_wcs_100_xml(),
+            max_output_bytes,
+            "application/vnd.ogc.se_xml",
+        );
+    }
+    bounded_xml(
+        service_exception_http_status(context.service, exception),
+        exception.to_xml(),
+        max_output_bytes,
+        exception_content_type(Some(context.service)),
+    )
+}
+
+fn wfs_context_uses_ows_11_exception(context: &RequestContext) -> bool {
+    if context.service != ogc_common::Service::Wfs {
+        return false;
+    }
+    match context.version {
+        Some(ogc_common::Version {
+            major: 2,
+            minor: 0,
+            patch: 0,
+        }) => true,
+        None if context.operation.eq_ignore_ascii_case("GetCapabilities") => {
+            let accepted = context.parameters.values("ACCEPTVERSIONS");
+            accepted.is_empty()
+                || accepted.iter().any(|values| {
+                    values
+                        .split(',')
+                        .map(str::trim)
+                        .any(|version| version == "2.0.0")
+                })
+        }
+        Some(_) | None => false,
+    }
 }
 
 const fn exception_http_status(service: Option<ogc_common::Service>) -> StatusCode {
@@ -19356,12 +20099,53 @@ pub async fn serve(
     app: Router,
     shutdown: impl Future<Output = ()> + Send + 'static,
 ) -> std::io::Result<()> {
-    axum::serve(
-        listener,
-        app.into_make_service_with_connect_info::<SocketAddr>(),
-    )
-    .with_graceful_shutdown(shutdown)
-    .await
+    use axum::Extension;
+    use axum::extract::ConnectInfo;
+    use hyper::server::conn::http1;
+    use hyper_util::rt::TokioIo;
+    use hyper_util::service::TowerToHyperService;
+
+    let (shutdown_sender, shutdown_receiver) = tokio::sync::watch::channel(false);
+    let mut connections = tokio::task::JoinSet::new();
+    tokio::pin!(shutdown);
+    loop {
+        tokio::select! {
+            () = &mut shutdown => {
+                let _ = shutdown_sender.send(true);
+                break;
+            }
+            accepted = listener.accept() => {
+                let (stream, peer) = accepted?;
+                let service = app
+                    .clone()
+                    .layer(Extension(ConnectInfo(peer)));
+                let mut shutdown = shutdown_receiver.clone();
+                connections.spawn(async move {
+                    let mut builder = http1::Builder::new();
+                    // Header field names are case-insensitive, but title case preserves
+                    // interoperability with legacy OGC clients that compare the spelling.
+                    builder.title_case_headers(true);
+                    let connection = builder.serve_connection(
+                        TokioIo::new(stream),
+                        TowerToHyperService::new(service),
+                    );
+                    tokio::pin!(connection);
+                    tokio::select! {
+                        _ = &mut connection => {}
+                        changed = shutdown.changed() => {
+                            if changed.is_ok() {
+                                connection.as_mut().graceful_shutdown();
+                                let _ = connection.await;
+                            }
+                        }
+                    }
+                });
+            }
+        }
+    }
+    drop(shutdown_sender);
+    while connections.join_next().await.is_some() {}
+    Ok(())
 }
 
 #[cfg(test)]
@@ -19389,6 +20173,45 @@ mod tests {
     ) -> DurableRestStateStore {
         DurableRestStateStore::new(state_dir.join("rest-state.json"), source_dir, max_bytes)
             .unwrap()
+    }
+
+    #[tokio::test]
+    async fn local_gml_schema_routes_publish_schema_documents_without_redirects() {
+        for response in [
+            schema_document(AxumPath("gml/3.2.1/gml.xsd".to_owned())).await,
+            schema_document(AxumPath("gml/3.1.1/base/gml.xsd".to_owned())).await,
+            schema_document(AxumPath("gml/2.1.2/feature.xsd".to_owned())).await,
+        ] {
+            assert_eq!(response.status(), StatusCode::OK);
+            assert_eq!(
+                response.headers()[http::header::CONTENT_TYPE],
+                "application/xml"
+            );
+            assert!(!response.headers().contains_key(http::header::LOCATION));
+            let body = to_bytes(response.into_body(), 1 << 20).await.unwrap();
+            let schema = std::str::from_utf8(&body).unwrap();
+            assert!(schema.contains("<schema "));
+            assert!(schema.contains("targetNamespace=\"http://www.opengis.net/gml"));
+        }
+
+        for path in [
+            "gml/2.1.2/geometry.xsd",
+            "gml/3.1.1/base/feature.xsd",
+            "gml/3.1.1/smil/smil20.xsd",
+            "gml/3.2.1/feature.xsd",
+            "xlink/1.0.0/xlinks.xsd",
+        ] {
+            assert_eq!(
+                schema_document(AxumPath(path.to_owned())).await.status(),
+                StatusCode::OK
+            );
+        }
+        assert_eq!(
+            schema_document(AxumPath("gml/2.1.2/../feature.xsd".to_owned()))
+                .await
+                .status(),
+            StatusCode::NOT_FOUND
+        );
     }
 
     #[test]
@@ -21785,6 +22608,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn dispatches_form_encoded_post_kvp_on_service_specific_path() {
+        let (state, _) = test_app();
+        let app = router(state.with_ows_handler(Arc::new(TestOwsHandler)));
+        let response = app
+            .oneshot(
+                Request::post("/wms")
+                    .header(
+                        http::header::CONTENT_TYPE,
+                        "application/x-www-form-urlencoded; charset=UTF-8",
+                    )
+                    .body(Body::from("REQUEST=GetCapabilities"))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            response.headers().get("content-type").unwrap(),
+            "application/xml"
+        );
+        let body = to_bytes(response.into_body(), 4096).await.unwrap();
+        assert_eq!(
+            body.as_ref(),
+            b"<handled service=\"WMS\" operation=\"GetCapabilities\"/>"
+        );
+    }
+
+    #[tokio::test]
     async fn wfs_adapter_serves_capabilities_through_http_dispatch() {
         let state = AppState::new(RequestLimits {
             max_body_bytes: 1024,
@@ -21815,7 +22666,7 @@ mod tests {
         let response = app
             .clone()
             .oneshot(
-                Request::get("/wfs?REQUEST=GetCapabilities&VERSION=2.0.0")
+                Request::get("/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -21830,7 +22681,7 @@ mod tests {
         let response = app
             .clone()
             .oneshot(
-                Request::get("/wfs?REQUEST=GetCapabilities&VERSION=1.1.0")
+                Request::get("/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=1.1.0")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -21850,7 +22701,7 @@ mod tests {
 
         let response = app
             .oneshot(
-                Request::get("/wfs?REQUEST=GetCapabilities&VERSION=1.0.0")
+                Request::get("/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=1.0.0")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -24169,7 +25020,7 @@ mod tests {
         let response = app
             .clone()
             .oneshot(
-                Request::get("/wfs?REQUEST=GetCapabilities&VERSION=2.0.0")
+                Request::get("/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -24274,11 +25125,126 @@ mod tests {
         assert_eq!(response.status(), StatusCode::OK);
         let body = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
         let xml = String::from_utf8(body.to_vec()).unwrap();
-        assert!(xml.contains("version=\"2.0.1\""));
-        assert!(xml.contains("demo__elevation"));
-        assert!(xml.contains("name=\"DescribeCoverage\""));
-        assert!(xml.contains("name=\"GetCoverage\""));
-        assert_eq!(xml.matches("<wcs:formatSupported>").count(), 4);
+        assert!(xml.contains("<wcs:WCS_Capabilities"));
+        assert!(xml.contains("version=\"1.0.0\""));
+        assert!(xml.contains("<wcs:name>demo__elevation</wcs:name>"));
+        assert!(xml.contains("<wcs:DescribeCoverage>"));
+        assert!(xml.contains("<wcs:GetCoverage>"));
+
+        for requested_version in ["1.0.2", "0.8.0"] {
+            let response = app
+                .clone()
+                .oneshot(
+                    Request::get(format!(
+                        "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION={requested_version}"
+                    ))
+                    .body(Body::empty())
+                    .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(response.status(), StatusCode::OK);
+            let body = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
+            let xml = String::from_utf8(body.to_vec()).unwrap();
+            assert!(xml.contains("<wcs:WCS_Capabilities"));
+            assert!(xml.contains("version=\"1.0.0\""));
+        }
+
+        for (update_sequence, expected_code) in [
+            ("0", "CurrentUpdateSequence"),
+            ("1", "InvalidUpdateSequence"),
+        ] {
+            let response = app
+                .clone()
+                .oneshot(
+                    Request::get(format!(
+                        "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=1.0.0&UPDATESEQUENCE={update_sequence}"
+                    ))
+                    .body(Body::empty())
+                    .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(
+                response.headers()[http::header::CONTENT_TYPE],
+                "application/vnd.ogc.se_xml"
+            );
+            let body = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
+            let xml = String::from_utf8(body.to_vec()).unwrap();
+            assert!(xml.contains("<ServiceExceptionReport"));
+            assert!(xml.contains(&format!("code=\"{expected_code}\"")));
+        }
+
+        let response = app
+            .clone()
+            .oneshot(
+                Request::get("/wcs?SERVICE=WCS&ReQuEssT=DescribeCoverage&VERSION=1.0.0")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            response.headers()[http::header::CONTENT_TYPE],
+            "application/vnd.ogc.se_xml"
+        );
+        let body = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
+        let xml = String::from_utf8(body.to_vec()).unwrap();
+        assert!(xml.contains("<ServiceExceptionReport"));
+        assert!(!xml.contains("ows:ExceptionReport"));
+
+        let response = app
+            .clone()
+            .oneshot(
+                Request::get("/wcs?SERVICE=WCS&REQUEST=DescribeCoverage&VERSION=1.0.0&COVERAGE=demo__elevation")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
+        let xml = String::from_utf8(body.to_vec()).unwrap();
+        assert!(xml.contains("<wcs:CoverageDescription"));
+        assert!(xml.contains("version=\"1.0.0\""));
+        assert!(xml.contains("<wcs:CoverageOffering>"));
+        assert!(xml.contains("<wcs:name>demo__elevation</wcs:name>"));
+
+        let response = app
+            .clone()
+            .oneshot(
+                Request::get("/wcs?SERVICE=WCS&REQUEST=GetCoverage&VERSION=1.0.0&COVERAGE=demo__elevation&FORMAT=GeoTIFF")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            response.headers()[http::header::CONTENT_TYPE],
+            "application/vnd.ogc.se_xml"
+        );
+        let body = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
+        let xml = String::from_utf8(body.to_vec()).unwrap();
+        assert!(xml.contains("<ServiceExceptionReport"));
+
+        let response = app
+            .clone()
+            .oneshot(
+                Request::get("/wcs?SERVICE=WCS&REQUEST=GetCoverage&VERSION=1.0.0&COVERAGE=demo__elevation&FORMAT=GeoTIFF&TIME=2026-01-01&CRS=EPSG%3A3857&WIDTH=2&HEIGHT=2")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            response.headers()[http::header::CONTENT_TYPE],
+            "image/tiff; application=geotiff"
+        );
+        let body = to_bytes(response.into_body(), 4 * 1024 * 1024)
+            .await
+            .unwrap();
+        assert!(body.starts_with(b"II*") || body.starts_with(b"MM\0*"));
 
         let response = app
             .clone()
@@ -24706,6 +25672,92 @@ mod tests {
 
     #[tokio::test]
     #[ignore = "requires GEOSERVER_DATA_DIR and configured backend access"]
+    async fn external_poly_landmarks_wfs_preserves_structurally_safe_legacy_geometry() {
+        let root = std::env::var_os("GEOSERVER_DATA_DIR").expect("GEOSERVER_DATA_DIR missing");
+        let bootstrap = bootstrap_ows_from_data_dir(
+            std::path::Path::new(&root),
+            "https://example.invalid/ows".into(),
+            8 * 1024 * 1024,
+            OwsBootstrapLimits::default(),
+        )
+        .await
+        .expect("bootstrap failed");
+        let (authenticator, policy) = anonymous_read_security();
+        let state = AppState::new(RequestLimits::default())
+            .with_security(authenticator, policy)
+            .with_ows_handler(bootstrap.handler);
+        state.set_ready(true);
+        let app = router(state);
+        let post = r#"<?xml version="1.0" encoding="UTF-8"?>
+<wfs:GetFeature service="WFS" version="2.0.0"
+ xmlns:wfs="http://www.opengis.net/wfs/2.0"
+ xmlns:tiger="http://www.census.gov">
+ <wfs:Query typeNames="tiger:poly_landmarks"/>
+</wfs:GetFeature>"#;
+        for request in [
+            Request::get("/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=tiger%3Apoly_landmarks")
+                .body(Body::empty())
+                .unwrap(),
+            Request::post("/ows")
+                .header("content-type", "application/xml")
+                .body(Body::from(post))
+                .unwrap(),
+        ] {
+            let response = app.clone().oneshot(request).await.unwrap();
+            assert_eq!(response.status(), StatusCode::OK);
+            let body = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
+            let body = String::from_utf8(body.to_vec()).unwrap();
+            assert!(body.contains("FeatureCollection"));
+            assert!(body.contains("poly_landmarks"));
+        }
+    }
+
+    #[tokio::test]
+    #[ignore = "requires GEOSERVER_DATA_DIR and configured backend access"]
+    async fn external_wmts_advertised_vector_tiles_are_decodable_images() {
+        let root = std::env::var_os("GEOSERVER_DATA_DIR").expect("GEOSERVER_DATA_DIR missing");
+        let bootstrap = bootstrap_ows_from_data_dir(
+            std::path::Path::new(&root),
+            "https://example.invalid/ows".into(),
+            8 * 1024 * 1024,
+            OwsBootstrapLimits::default(),
+        )
+        .await
+        .expect("bootstrap failed");
+        assert!(bootstrap.catalog.layers.contains_key("sf:streams"));
+        let (authenticator, policy) = anonymous_read_security();
+        let state = AppState::new(RequestLimits::default())
+            .with_security(authenticator, policy)
+            .with_ows_handler(bootstrap.handler);
+        state.set_ready(true);
+        let app = router(state);
+        for request_uri in [
+            "/ows?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=sf%3Astreams&STYLE=line&FORMAT=image%2Fpng&TILEMATRIXSET=EPSG%3A900913&TILEMATRIX=EPSG%3A900913%3A0&TILEROW=0&TILECOL=0",
+            "/ows?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ne%3Aworld&STYLE=default&FORMAT=image%2Fpng&TILEMATRIXSET=EPSG%3A900913&TILEMATRIX=EPSG%3A900913%3A15&TILEROW=32767&TILECOL=0",
+            "/ows?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=tiger%3Agiant_polygon&STYLE=giant_polygon&FORMAT=image%2Fpng&TILEMATRIXSET=EPSG%3A900913&TILEMATRIX=EPSG%3A900913%3A15&TILEROW=0&TILECOL=0",
+        ] {
+            let response = app
+                .clone()
+                .oneshot(Request::get(request_uri).body(Body::empty()).unwrap())
+                .await
+                .unwrap();
+            let status = response.status();
+            let content_type = response
+                .headers()
+                .get("content-type")
+                .and_then(|value| value.to_str().ok())
+                .unwrap_or("invalid")
+                .to_owned();
+            let body = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
+            assert_eq!(status, StatusCode::OK, "WMTS tile request failed");
+            assert_eq!(content_type, "image/png");
+            assert!(body.starts_with(b"\x89PNG\r\n\x1a\n"));
+        }
+    }
+
+    #[tokio::test]
+    #[ignore = "requires GEOSERVER_DATA_DIR and configured backend access"]
+    #[allow(clippy::too_many_lines)]
     async fn integration_bootstraps_existing_data_dir_composite_capabilities() {
         let root =
             std::env::var_os("GEOSERVER_DATA_DIR").expect("GEOSERVER_DATA_DIR must be present");
@@ -24736,6 +25788,238 @@ mod tests {
                 .unwrap();
         let assembly = assemble_vector_stores(&imported.catalog).await.unwrap();
         let active = active_catalog(&imported.catalog, &assembly).unwrap();
+        let mut referenced_styles = std::collections::BTreeSet::new();
+        for (layer_name, layer) in &active.layers {
+            if let Some(style) = &layer.default_style {
+                referenced_styles.insert(style.clone());
+            }
+            referenced_styles.extend(
+                active
+                    .layer_styles
+                    .get(layer_name)
+                    .into_iter()
+                    .flatten()
+                    .cloned(),
+            );
+        }
+        let invalid_styles = referenced_styles
+            .into_iter()
+            .filter_map(|style_name| {
+                let error = active.styles.get(&style_name).map_or_else(
+                    || Some("missing".to_owned()),
+                    |style_source| {
+                        style::parse_sld(
+                            style_source.source.as_bytes(),
+                            style::ParseLimits::default(),
+                        )
+                        .err()
+                        .map(|error| format!("{error:?}"))
+                    },
+                );
+                error.map(|error| format!("{style_name}:{error}"))
+            })
+            .collect::<Vec<_>>();
+        assert!(
+            invalid_styles.is_empty(),
+            "active WMS styles must parse: {}",
+            invalid_styles.join(",")
+        );
+        let states_layer = &active.layers["topp:states"];
+        let states_resource = &active.resources[&states_layer.resource];
+        let states_store = &assembly.vector_stores[&states_resource.store];
+        let states_context = datastore_api::QueryContext::new("style-filter-diagnostic", 10_000);
+        let states_schema = states_store
+            .schema(&states_context, &states_resource.name)
+            .await
+            .unwrap();
+        let states_features = states_store
+            .query(
+                &states_context,
+                datastore_api::Query {
+                    type_name: states_resource.name.clone(),
+                    properties: None,
+                    predicate: None,
+                    bbox: Some((
+                        geometry::Envelope::new(-130.0, 20.0, -60.0, 55.0),
+                        crs::CrsId::Epsg(4326),
+                    )),
+                    sort: Vec::new(),
+                    offset: 0,
+                    limit: Some(10_000),
+                },
+            )
+            .await
+            .unwrap()
+            .try_collect::<Vec<_>>()
+            .await
+            .unwrap();
+        let population_style = style::parse_sld(
+            active.styles["population"].source.as_bytes(),
+            style::ParseLimits::default(),
+        )
+        .unwrap();
+        let geometry_attribute = states_schema.geometry_attribute.as_ref().unwrap();
+        let simplify_limits = OwsBootstrapLimits::default().map_execution.simplify;
+        let render_features = states_features
+            .iter()
+            .enumerate()
+            .map(|(index, feature)| {
+                let datastore_api::Value::Geometry(geometry) = &feature.values[geometry_attribute]
+                else {
+                    panic!("states geometry attribute is not geometric")
+                };
+                let projected = render::reproject_geometry(
+                    geometry,
+                    states_schema.crs.unwrap(),
+                    crs::CrsId::Epsg(4326),
+                    simplify_limits.max_coordinates,
+                )
+                .unwrap_or_else(|error| {
+                    panic!("population feature {index} reprojection failed: {error:?}")
+                });
+                let simplified = render::simplify_geometry(&projected, 0.175, simplify_limits)
+                    .unwrap_or_else(|error| {
+                        panic!("population feature {index} simplification failed: {error:?}")
+                    });
+                render::RenderFeature {
+                    feature: feature.clone(),
+                    geometry: simplified,
+                }
+            })
+            .collect::<Vec<_>>();
+        let population_plan = render::build_plan(
+            &population_style,
+            &states_schema,
+            render_features,
+            render::Viewport {
+                width: 100,
+                height: 100,
+                scale_denominator: 1_000_000.0,
+            },
+            OwsBootstrapLimits::default().map_execution.render,
+        )
+        .unwrap_or_else(|error| panic!("population render plan failed: {error:?}"));
+        render::rasterize(
+            &population_plan,
+            geometry::Envelope::new(-130.0, 20.0, -60.0, 55.0),
+            [255, 255, 255, 255],
+            OwsBootstrapLimits::default().map_execution.raster,
+        )
+        .unwrap_or_else(|error| panic!("population rasterization failed: {error:?}"));
+        let giant_layer = &active.layers["tiger:giant_polygon"];
+        let giant_resource = &active.resources[&giant_layer.resource];
+        let giant_store = &assembly.vector_stores[&giant_resource.store];
+        let giant_context = datastore_api::QueryContext::new("giant-polygon-diagnostic", 10_000);
+        let giant_schema = giant_store
+            .schema(&giant_context, &giant_resource.name)
+            .await
+            .unwrap_or_else(|error| panic!("giant polygon schema failed: {error:?}"));
+        giant_store
+            .query(
+                &giant_context,
+                datastore_api::Query {
+                    type_name: giant_resource.name.clone(),
+                    properties: None,
+                    predicate: None,
+                    bbox: Some((
+                        geometry::Envelope::new(-0.0025, -0.0025, 0.0025, 0.0025),
+                        giant_schema.crs.unwrap(),
+                    )),
+                    sort: Vec::new(),
+                    offset: 0,
+                    limit: Some(10_000),
+                },
+            )
+            .await
+            .unwrap_or_else(|error| panic!("giant polygon query failed: {error:?}"))
+            .try_collect::<Vec<_>>()
+            .await
+            .unwrap_or_else(|error| panic!("giant polygon stream failed: {error:?}"));
+        for member_name in &active.layer_groups["tiger-ny"].layers {
+            let member_layer = &active.layers[member_name];
+            let member_resource = &active.resources[&member_layer.resource];
+            if member_resource.kind != catalog::ResourceKind::Feature {
+                continue;
+            }
+            let member_store = &assembly.vector_stores[&member_resource.store];
+            let member_context =
+                datastore_api::QueryContext::new("tiger-group-feature-diagnostic", 10_000);
+            let member_schema = member_store
+                .schema(&member_context, &member_resource.name)
+                .await
+                .unwrap_or_else(|error| panic!("{member_name} schema failed: {error:?}"));
+            let member_features = member_store
+                .query(
+                    &member_context,
+                    datastore_api::Query {
+                        type_name: member_resource.name.clone(),
+                        properties: None,
+                        predicate: None,
+                        bbox: None,
+                        sort: Vec::new(),
+                        offset: 0,
+                        limit: Some(10_000),
+                    },
+                )
+                .await
+                .unwrap_or_else(|error| panic!("{member_name} query failed: {error:?}"))
+                .try_collect::<Vec<_>>()
+                .await
+                .unwrap_or_else(|error| panic!("{member_name} stream failed: {error:?}"));
+            for feature in member_features {
+                feature
+                    .validate_structure(
+                        &member_schema,
+                        geometry::GeometryLimits {
+                            max_coordinates: OwsBootstrapLimits::default()
+                                .map_execution
+                                .simplify
+                                .max_coordinates,
+                            ..geometry::GeometryLimits::default()
+                        },
+                    )
+                    .unwrap_or_else(|error| {
+                        panic!("{member_name} feature structure validation failed: {error:?}")
+                    });
+            }
+        }
+        for (request_id, query) in [
+            (
+                "actual-shapefile-map",
+                b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=sf%3Aarchsites&STYLES=&CRS=CRS%3A84&BBOX=-103.8725637911543,44.37740330855979,-103.63794182141925,44.48804280772808&WIDTH=100&HEIGHT=100&FORMAT=image%2Fpng".as_slice(),
+            ),
+            (
+                "actual-postgis-style-map",
+                b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=topp%3Astates&STYLES=population&CRS=EPSG%3A4326&BBOX=20,-130,55,-60&WIDTH=100&HEIGHT=100&FORMAT=image%2Fpng".as_slice(),
+            ),
+            (
+                "actual-geometry-only-shapefile-map",
+                b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=tiger%3Agiant_polygon&STYLES=giant_polygon&CRS=CRS%3A84&BBOX=-0.0025,-0.0025,0.0025,0.0025&WIDTH=100&HEIGHT=100&FORMAT=image%2Fpng".as_slice(),
+            ),
+            (
+                "actual-named-group-map",
+                b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=tiger-ny&STYLES=default-style-tiger-ny&CRS=CRS%3A84&BBOX=-0.0025,-0.0025,0.0025,0.0025&WIDTH=100&HEIGHT=100&FORMAT=image%2Fpng".as_slice(),
+            ),
+            (
+                "actual-named-group-world-map",
+                b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=tiger-ny&STYLES=&CRS=CRS%3A84&BBOX=-180,-90,180,90&WIDTH=200&HEIGHT=200&FORMAT=image%2Fpng".as_slice(),
+            ),
+        ] {
+            let context = RequestContext::from_query(request_id.into(), query).unwrap();
+            let plan =
+                wms::plan_get_map(&context, &active, OwsBootstrapLimits::default().map).unwrap();
+            let map = wms::execute_get_map_from_store_registries(
+                &plan,
+                &active,
+                &assembly.vector_stores,
+                &assembly.raster_stores,
+                &datastore_api::QueryContext::new(request_id, 10_000),
+                OwsBootstrapLimits::default().map_execution,
+            )
+            .await
+            .unwrap_or_else(|error| panic!("{request_id} failed: {error:?}"));
+            assert_eq!(map.content_type, "image/png");
+        }
         let map_context = RequestContext::from_query(
             "actual-raster-map".into(),
             b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=nurc%3AImg_Sample&STYLES=raster&CRS=EPSG%3A3857&BBOX=-20037508.342789244,-20037508.342789244,20037508.342789244,20037508.342789244&WIDTH=256&HEIGHT=256&FORMAT=image%2Fpng&TRANSPARENT=TRUE",
@@ -24754,6 +26038,133 @@ mod tests {
         .await
         .unwrap();
         assert_eq!(map.content_type, "image/png");
+        let raster_layer = &active.layers["nurc:Img_Sample"];
+        let raster_resource = &active.resources[&raster_layer.resource];
+        let raster_store = &assembly.raster_stores[&raster_resource.store];
+        let raster_query_context =
+            datastore_api::QueryContext::new("actual-raster-feature-info", 10_000)
+                .with_max_pixels(10_000);
+        let raster_schema = raster_store
+            .coverage_schema(&raster_query_context, &raster_resource.name)
+            .await
+            .unwrap();
+        let raster_feature_info = wms::execute_raster_feature_info_batch_from_store(
+            &wms::FeatureInfoPlan {
+                map: wms::GetMapPlan {
+                    version: ogc_common::Version {
+                        major: 1,
+                        minor: 3,
+                        patch: 0,
+                    },
+                    layers: vec![wms::MapLayer {
+                        name: "nurc:Img_Sample".into(),
+                        style: String::new(),
+                    }],
+                    crs: raster_schema.crs,
+                    bbox: raster_schema.envelope,
+                    width: 100,
+                    height: 100,
+                    format: wms::MapFormat::Png,
+                    transparent: true,
+                    background: [255, 255, 255],
+                    dpi: 90,
+                },
+                query_layers: vec!["nurc:Img_Sample".into()],
+                format: wms::InfoFormat::Text,
+                pixel_x: 50,
+                pixel_y: 50,
+                feature_count: 1,
+                buffer: 0,
+                property_names: Vec::new(),
+            },
+            std::slice::from_ref(&raster_resource.name),
+            raster_store.as_ref(),
+            &raster_query_context,
+            OwsBootstrapLimits::default().feature_info.max_output_bytes,
+        )
+        .await
+        .unwrap();
+        assert_eq!(raster_feature_info.content_type, "text/plain");
+        assert!(!raster_feature_info.body.is_empty());
+
+        let group_context = RequestContext::from_query(
+            "actual-mixed-group-feature-info".into(),
+            b"SERVICE=WMS&REQUEST=GetFeatureInfo&VERSION=1.3.0&LAYERS=tiger-ny&STYLES=&QUERY_LAYERS=tiger-ny&CRS=CRS%3A84&BBOX=-180,-90,180,90&WIDTH=100&HEIGHT=100&FORMAT=image%2Fpng&INFO_FORMAT=text%2Fplain&I=50&J=50",
+        )
+        .unwrap();
+        let feature_info_limits = OwsBootstrapLimits::default().feature_info;
+        let group_plan =
+            wms::plan_feature_info(&group_context, &active, feature_info_limits).unwrap();
+        let group_feature_info = wms::execute_mixed_feature_info_from_store_registries(
+            &group_plan,
+            &active,
+            &assembly.vector_stores,
+            &assembly.raster_stores,
+            &datastore_api::QueryContext::new("actual-mixed-group-feature-info", 10_000)
+                .with_max_pixels(10_000),
+            feature_info_limits,
+        )
+        .await
+        .unwrap();
+        assert_eq!(group_feature_info.content_type, "text/plain");
+        for (layer_name, style_name) in [
+            ("nurc:Arc_Sample", "rain"),
+            ("sf:sfdem", "dem"),
+            ("ne:world", "default-style-ne:world"),
+            ("ne:populated_places", "ne:populated_places"),
+            ("spearfish", "default-style-spearfish"),
+        ] {
+            let query = format!(
+                "SERVICE=WMS&REQUEST=GetLegendGraphic&VERSION=1.0.0&FORMAT=image%2Fpng&WIDTH=20&HEIGHT=20&LAYER={}&STYLE={}",
+                url::form_urlencoded::byte_serialize(layer_name.as_bytes()).collect::<String>(),
+                url::form_urlencoded::byte_serialize(style_name.as_bytes()).collect::<String>()
+            );
+            let context =
+                RequestContext::from_query(format!("actual-legend-{layer_name}"), query.as_bytes())
+                    .unwrap();
+            let plan = wms::plan_legend(&context, &active, OwsBootstrapLimits::default().legend)
+                .unwrap_or_else(|error| panic!("{layer_name} legend plan failed: {error:?}"));
+            let mut parsed = style::Style {
+                name: Some(plan.style.clone()),
+                rules: Vec::new(),
+            };
+            for source_style in &plan.source_styles {
+                let source = &active.styles[source_style];
+                let source =
+                    style::parse_sld(source.source.as_bytes(), style::ParseLimits::default())
+                        .unwrap_or_else(|error| {
+                            panic!("{layer_name} legend style failed: {error:?}")
+                        });
+                parsed.rules.extend(source.rules);
+            }
+            let legend = wms::execute_legend(&plan, &parsed, OwsBootstrapLimits::default().legend)
+                .unwrap_or_else(|error| {
+                    let symbolizers = parsed
+                        .rules
+                        .iter()
+                        .flat_map(|rule| &rule.symbolizers)
+                        .map(|symbolizer| format!("{:?}", symbolizer.kind))
+                        .collect::<std::collections::BTreeSet<_>>();
+                    let marks = parsed
+                        .rules
+                        .iter()
+                        .flat_map(|rule| &rule.symbolizers)
+                        .flat_map(|symbolizer| &symbolizer.parameters)
+                        .filter_map(|parameter| match parameter {
+                            style::StyleParameter::WellKnownName(value) => Some(value.clone()),
+                            _ => None,
+                        })
+                        .collect::<std::collections::BTreeSet<_>>();
+                    panic!(
+                        "{layer_name} legend render failed: {error:?}; rules={}; kinds={symbolizers:?}; marks={marks:?}",
+                        parsed.rules.len()
+                    )
+                });
+            assert_eq!(legend.content_type, "image/png");
+            let decoder = png::Decoder::new(legend.body.as_slice());
+            let reader = decoder.read_info().unwrap();
+            assert_eq!((reader.info().width, reader.info().height), (20, 20));
+        }
         for query in [
             b"SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0".as_slice(),
             b"SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0".as_slice(),
@@ -24774,6 +26185,471 @@ mod tests {
             );
             assert!(!response.body.is_empty());
         }
+    }
+
+    #[tokio::test]
+    #[ignore = "requires an isolated WFS 1.0 CITE data directory and PostGIS fixture"]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one isolated fixture lifecycle validates catalog, schema, and streamed GML together"
+    )]
+    async fn integration_bootstraps_exact_wfs10_cite_catalog() {
+        let root = std::env::var_os("TASTEGEO_WFS10_CITE_DATA_DIR")
+            .expect("TASTEGEO_WFS10_CITE_DATA_DIR must be present");
+        let bootstrap = bootstrap_ows_from_data_dir(
+            std::path::Path::new(&root),
+            "https://example.invalid/ows".into(),
+            8 * 1024 * 1024,
+            OwsBootstrapLimits::default(),
+        )
+        .await
+        .unwrap();
+        let issue_codes = bootstrap
+            .store_issues
+            .iter()
+            .map(|issue| issue.code)
+            .collect::<std::collections::BTreeSet<_>>();
+        assert!(
+            bootstrap.store_issues.is_empty(),
+            "store issue codes: {issue_codes:?}"
+        );
+        for resource in [
+            "cdf:Fifteen",
+            "cdf:Nulls",
+            "cdf:Other",
+            "cdf:Seven",
+            "cgf:Lines",
+            "cgf:MLines",
+            "cgf:MPoints",
+            "cgf:MPolygons",
+            "cgf:Points",
+            "cgf:Polygons",
+        ] {
+            assert!(bootstrap.catalog.resources.contains_key(resource));
+            assert!(bootstrap.catalog.layers.contains_key(resource));
+        }
+        let capabilities_context = RequestContext::from_query(
+            "cite-capabilities".into(),
+            b"SERVICE=WFS&REQUEST=GetCapabilities&VERSION=1.0.0",
+        )
+        .unwrap();
+        let capabilities = bootstrap
+            .handler
+            .handle(&capabilities_context, &[], None)
+            .await
+            .unwrap();
+        assert_eq!(capabilities.status, StatusCode::OK);
+        let capabilities = String::from_utf8(capabilities.body).unwrap();
+        assert_eq!(capabilities.matches("<wfs:FeatureType>").count(), 14);
+
+        let map_context = RequestContext::from_query(
+            "cite-wms-map".into(),
+            b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=cdf%3AOther&STYLES=dotty&SRS=EPSG%3A4326&BBOX=0,-0.0020,0.0040,0&WIDTH=100&HEIGHT=100&FORMAT=image%2Fpng",
+        )
+        .unwrap();
+        let map = bootstrap
+            .handler
+            .handle(&map_context, &[], None)
+            .await
+            .unwrap();
+        assert_eq!(map.status, StatusCode::OK);
+        assert_eq!(map.content_type, "image/png");
+        assert!(!map.body.is_empty());
+
+        let feature_info_context = RequestContext::from_query(
+            "cite-wms-feature-info".into(),
+            b"SERVICE=WMS&REQUEST=GetFeatureInfo&VERSION=1.3.0&LAYERS=cgf%3APoints&QUERY_LAYERS=cgf%3APoints&STYLES=&CRS=CRS%3A84&BBOX=-93.0,4.5235,-92.999,4.5245&WIDTH=100&HEIGHT=100&I=50&J=50&FORMAT=image%2Fpng&INFO_FORMAT=text%2Fplain",
+        )
+        .unwrap();
+        let feature_info = bootstrap
+            .handler
+            .handle(&feature_info_context, &[], None)
+            .await
+            .unwrap();
+        assert_eq!(feature_info.status, StatusCode::OK);
+        assert_eq!(feature_info.content_type, "text/plain");
+
+        let blank_tile_context = RequestContext::from_query(
+            "cite-wmts-blank-edge-tile".into(),
+            b"SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=cdf%3ANulls&STYLE=dotty&FORMAT=image%2Fpng&TILEMATRIXSET=EPSG%3A900913&TILEMATRIX=EPSG%3A900913%3A15&TILEROW=0&TILECOL=0",
+        )
+        .unwrap();
+        let blank_tile = bootstrap
+            .handler
+            .handle(&blank_tile_context, &[], None)
+            .await
+            .unwrap();
+        assert_eq!(
+            blank_tile.status,
+            StatusCode::OK,
+            "unexpected blank edge tile response: {}",
+            String::from_utf8_lossy(&blank_tile.body)
+        );
+        assert_eq!(blank_tile.content_type, "image/png");
+
+        let describe_context = RequestContext::from_query(
+            "cite-describe".into(),
+            b"SERVICE=WFS&REQUEST=DescribeFeatureType&VERSION=1.0.0&TYPENAME=cdf:Other",
+        )
+        .unwrap();
+        let describe = bootstrap
+            .handler
+            .handle(&describe_context, &[], None)
+            .await
+            .unwrap();
+        assert_eq!(describe.status, StatusCode::OK);
+        let describe = String::from_utf8(describe.body).unwrap();
+        assert!(describe.contains("<xsd:element ref=\"gml:pointProperty\" minOccurs=\"0\"/>"));
+        assert!(describe.contains("name=\"integers\" type=\"xsd:integer\" minOccurs=\"0\"/>"));
+        for hidden in ["description", "boundedBy", "pkey"] {
+            assert!(!describe.contains(&format!("name=\"{hidden}\"")));
+        }
+
+        let feature_context = RequestContext::from_query(
+            "cite-get-feature".into(),
+            b"SERVICE=WFS&REQUEST=GetFeature&VERSION=1.0.0&OUTPUTFORMAT=GML2&TYPENAME=cdf:Other",
+        )
+        .unwrap();
+        let mut feature = bootstrap
+            .handler
+            .handle(&feature_context, &[], None)
+            .await
+            .unwrap();
+        assert_eq!(feature.status, StatusCode::OK);
+        let mut feature_body = std::mem::take(&mut feature.body);
+        if let Some(mut stream) = feature.stream.take() {
+            while let Some(chunk) = stream.next().await {
+                feature_body.extend_from_slice(&chunk.unwrap());
+            }
+        }
+        let feature = String::from_utf8(feature_body).unwrap();
+        assert!(feature.contains("<wfs:FeatureCollection"));
+        assert!(feature.contains("<gml:boundedBy><gml:Box"));
+        let description = feature.find("<gml:description>").unwrap();
+        let required_property = feature.find("<cdf:string1>").unwrap();
+        assert!(description < required_property);
+        assert!(
+            feature.contains(
+                "http://www.opengis.net/cite/data https://example.invalid/wfs?service=WFS&amp;version=1.0.0&amp;request=DescribeFeatureType&amp;typeName=cdf%3AOther"
+            ),
+            "unexpected feature collection envelope: {}",
+            feature
+                .split_once("<wfs:FeatureCollection")
+                .and_then(|(_, tail)| tail.split('>').next())
+                .unwrap_or_default()
+        );
+        for hidden in ["description", "boundedBy", "pkey"] {
+            assert!(
+                !feature.contains(&format!("<cdf:{hidden}>")),
+                "unexpected public property: {hidden}"
+            );
+        }
+
+        let date_filter_context = RequestContext::from_query(
+            "cite-date-filter".into(),
+            b"SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&OUTPUTFORMAT=GML2&TYPENAME=cdf%3AOther&FILTER=%3Cogc%3AFilter%20xmlns%3Aogc%3D%22http%3A%2F%2Fwww.opengis.net%2Fogc%22%20xmlns%3Acdf%3D%22http%3A%2F%2Fwww.opengis.net%2Fcite%2Fdata%22%3E%3Cogc%3APropertyIsEqualTo%3E%3Cogc%3APropertyName%3Ecdf%3Adates%3C%2Fogc%3APropertyName%3E%3Cogc%3ALiteral%3E2002-12-02%3C%2Fogc%3ALiteral%3E%3C%2Fogc%3APropertyIsEqualTo%3E%3C%2Fogc%3AFilter%3E",
+        )
+        .unwrap();
+        let date_filter = bootstrap
+            .handler
+            .handle(&date_filter_context, &[], None)
+            .await
+            .unwrap();
+        assert_eq!(
+            date_filter.status,
+            StatusCode::OK,
+            "unexpected date-filter response: {}",
+            String::from_utf8_lossy(&date_filter.body)
+        );
+
+        let gml_property_context = RequestContext::from_query(
+            "cite-gml-property-filter".into(),
+            b"SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&OUTPUTFORMAT=GML2&TYPENAME=cdf%3ANulls&FILTER=%3Cogc%3AFilter%20xmlns%3Aogc%3D%22http%3A%2F%2Fwww.opengis.net%2Fogc%22%20xmlns%3Agml%3D%22http%3A%2F%2Fwww.opengis.net%2Fgml%22%3E%3Cogc%3APropertyIsNull%3E%3Cogc%3APropertyName%3Egml%3ApointProperty%3C%2Fogc%3APropertyName%3E%3C%2Fogc%3APropertyIsNull%3E%3C%2Fogc%3AFilter%3E",
+        )
+        .unwrap();
+        let gml_property = bootstrap
+            .handler
+            .handle(&gml_property_context, &[], None)
+            .await
+            .unwrap();
+        assert_eq!(gml_property.status, StatusCode::OK);
+
+        let wfs20_description_request = br#"<wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs/2.0" count="10" service="WFS" version="2.0.0"><wfs:Query xmlns:cdf="http://www.opengis.net/cite/data" typeNames="cdf:Nulls"><Filter xmlns="http://www.opengis.net/fes/2.0"><PropertyIsLike escapeChar="\" singleChar="?" wildCard="*"><ValueReference xmlns:gml="http://www.opengis.net/gml/3.2">gml:description</ValueReference><Literal>*llFeature</Literal></PropertyIsLike></Filter></wfs:Query></wfs:GetFeature>"#;
+        let wfs20_description_context = wfs::request_context_from_xml(
+            "cite-wfs20-description".into(),
+            wfs20_description_request,
+            8 * 1024 * 1024,
+        )
+        .unwrap();
+        let wfs20_description = bootstrap
+            .handler
+            .handle(&wfs20_description_context, wfs20_description_request, None)
+            .await
+            .unwrap();
+        assert_eq!(wfs20_description.status, StatusCode::OK);
+
+        let wfs20_null_name_request = br#"<wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs/2.0" count="10" service="WFS" version="2.0.0"><wfs:Query xmlns:cdf="http://www.opengis.net/cite/data" typeNames="cdf:Other"><Filter xmlns="http://www.opengis.net/fes/2.0"><PropertyIsNull><ValueReference xmlns:gml="http://www.opengis.net/gml/3.2">gml:name</ValueReference></PropertyIsNull></Filter></wfs:Query></wfs:GetFeature>"#;
+        let wfs20_null_name_context = wfs::request_context_from_xml(
+            "cite-wfs20-null-name".into(),
+            wfs20_null_name_request,
+            8 * 1024 * 1024,
+        )
+        .unwrap();
+        let mut wfs20_null_name = bootstrap
+            .handler
+            .handle(&wfs20_null_name_context, wfs20_null_name_request, None)
+            .await
+            .unwrap();
+        assert_eq!(wfs20_null_name.status, StatusCode::OK);
+        let mut wfs20_null_name_body = std::mem::take(&mut wfs20_null_name.body);
+        if let Some(mut stream) = wfs20_null_name.stream.take() {
+            while let Some(chunk) = stream.next().await {
+                wfs20_null_name_body.extend_from_slice(&chunk.unwrap());
+            }
+        }
+        assert!(
+            !String::from_utf8(wfs20_null_name_body)
+                .unwrap()
+                .contains("<gml:name>")
+        );
+
+        let bbox_filter = r#"<ogc:Filter xmlns:ogc="http://www.opengis.net/ogc" xmlns:gml="http://www.opengis.net/gml"><ogc:BBOX><ogc:PropertyName>gml:pointProperty</ogc:PropertyName><gml:Box srsName="EPSG:32615"><gml:coordinates>400000,4500000 600000,5000000</gml:coordinates></gml:Box></ogc:BBOX></ogc:Filter>"#;
+        let bbox_query = url::form_urlencoded::Serializer::new(String::new())
+            .append_pair("SERVICE", "WFS")
+            .append_pair("VERSION", "1.0.0")
+            .append_pair("REQUEST", "GetFeature")
+            .append_pair("OUTPUTFORMAT", "GML2")
+            .append_pair("TYPENAME", "cgf:Points")
+            .append_pair("FILTER", bbox_filter)
+            .finish();
+        let bbox_context =
+            RequestContext::from_query("cite-gml2-bbox-filter".into(), bbox_query.as_bytes())
+                .unwrap();
+        let bbox = bootstrap
+            .handler
+            .handle(&bbox_context, &[], None)
+            .await
+            .unwrap();
+        assert_eq!(
+            bbox.status,
+            StatusCode::OK,
+            "unexpected GML2 BBOX response: {}",
+            String::from_utf8_lossy(&bbox.body)
+        );
+
+        let bbox_post_request = br#"<?xml version="1.0" encoding="UTF-8"?><wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs" xmlns:gen="java:com.occamlab.te.Generator" xmlns:ogc="http://www.opengis.net/ogc" xmlns:xi="http://www.w3.org/2001/XInclude" xmlns:saxon="http://saxon.sf.net/" xmlns="http://www.occamlab.com/ctl" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:gml="http://www.opengis.net/gml" xmlns:cdf="http://www.opengis.net/cite/data" xmlns:cgf="http://www.opengis.net/cite/geometry" xmlns:ctl="http://www.occamlab.com/ctl" xmlns:ccf="http://www.opengis.net/cite/complex" xmlns:tec="java:com.occamlab.te.TECore" xmlns:citef="http://www.opengis.net/cite/functions" xmlns:tems="java:com.occamlab.te.web.MonitorServlet" xmlns:parsers="http://www.occamlab.com/te/parsers" xmlns:te="http://www.occamlab.com/te" outputFormat="GML2" version="1.0.0" service="WFS"><wfs:Query typeName="cgf:Points"><ogc:Filter><ogc:BBOX><ogc:PropertyName>gml:pointProperty</ogc:PropertyName><gml:Box xmlns="http://www.opengis.net/cite/spatialTestSuite" srsName="EPSG:32615"><gml:coordinates>500000,500000 500100,500100</gml:coordinates></gml:Box></ogc:BBOX></ogc:Filter></wfs:Query></wfs:GetFeature>"#;
+        let bbox_post_context = wfs::request_context_from_xml(
+            "cite-gml2-bbox-post-filter".into(),
+            bbox_post_request,
+            8 * 1024 * 1024,
+        )
+        .unwrap();
+        let mut bbox_post = bootstrap
+            .handler
+            .handle(&bbox_post_context, bbox_post_request, None)
+            .await
+            .unwrap();
+        assert_eq!(
+            bbox_post.status,
+            StatusCode::OK,
+            "unexpected GML2 BBOX POST response: {}",
+            String::from_utf8_lossy(&bbox_post.body)
+        );
+        let mut bbox_post_body = std::mem::take(&mut bbox_post.body);
+        if let Some(mut stream) = bbox_post.stream.take() {
+            while let Some(chunk) = stream.next().await {
+                bbox_post_body.extend_from_slice(&chunk.unwrap());
+            }
+        }
+        let bbox_post_response = String::from_utf8(bbox_post_body).unwrap();
+        assert!(
+            bbox_post_response.contains("<cgf:id>t0000</cgf:id>"),
+            "expected spatial fixture identity was not returned"
+        );
+        assert!(
+            bbox_post_response.find("<cgf:id>t0000</cgf:id>").unwrap()
+                < bbox_post_response.find("<gml:pointProperty>").unwrap(),
+            "declared application-schema order was not preserved"
+        );
+
+        let distance_post_request = br##"<?xml version="1.0" encoding="UTF-8"?><wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs" xmlns:ogc="http://www.opengis.net/ogc" xmlns:gml="http://www.opengis.net/gml" xmlns:cgf="http://www.opengis.net/cite/geometry" outputFormat="GML2" version="1.0.0" service="WFS"><wfs:Query typeName="cgf:Points"><ogc:Filter><ogc:DWithin><ogc:PropertyName>gml:pointProperty</ogc:PropertyName><gml:Point xmlns="http://www.opengis.net/cite/spatialTestSuite" srsName="EPSG:32615"><gml:coordinates>500050,500050</gml:coordinates></gml:Point><ogc:Distance units="#metre">10</ogc:Distance></ogc:DWithin></ogc:Filter></wfs:Query></wfs:GetFeature>"##;
+        let distance_post_context = wfs::request_context_from_xml(
+            "cite-distance-post".into(),
+            distance_post_request,
+            8 * 1024 * 1024,
+        )
+        .unwrap();
+        let mut distance_post = bootstrap
+            .handler
+            .handle(&distance_post_context, distance_post_request, None)
+            .await
+            .unwrap();
+        assert_eq!(
+            distance_post.status,
+            StatusCode::OK,
+            "unexpected GML2 distance POST response: {}",
+            String::from_utf8_lossy(&distance_post.body)
+        );
+        let mut distance_post_body = std::mem::take(&mut distance_post.body);
+        if let Some(mut stream) = distance_post.stream.take() {
+            while let Some(chunk) = stream.next().await {
+                distance_post_body.extend_from_slice(&chunk.unwrap());
+            }
+        }
+        assert!(
+            String::from_utf8(distance_post_body)
+                .unwrap()
+                .contains("<cgf:id>t0000</cgf:id>"),
+            "expected distance fixture identity was not returned"
+        );
+
+        let invalid_polygon_request = br#"<?xml version="1.0" encoding="UTF-8"?><wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs" xmlns:ogc="http://www.opengis.net/ogc" xmlns:gml="http://www.opengis.net/gml" xmlns:cgf="http://www.opengis.net/cite/geometry" outputFormat="GML2" version="1.0.0" service="WFS"><wfs:Query typeName="cgf:Polygons"><ogc:Filter><ogc:Contains><ogc:PropertyName>gml:polygonProperty</ogc:PropertyName><gml:Polygon xmlns="http://www.opengis.net/cite/spatialTestSuite" srsName="EPSG:32615"><gml:outerBoundaryIs><gml:LinearRing><gml:coordinates>500325,500125 500325,500275 500475,500250 500475,500325 500325,500125</gml:coordinates></gml:LinearRing></gml:outerBoundaryIs></gml:Polygon></ogc:Contains></ogc:Filter></wfs:Query></wfs:GetFeature>"#;
+        let invalid_polygon_context = wfs::request_context_from_xml(
+            "cite-invalid-polygon-post".into(),
+            invalid_polygon_request,
+            8 * 1024 * 1024,
+        )
+        .unwrap();
+        let mut invalid_polygon = bootstrap
+            .handler
+            .handle(&invalid_polygon_context, invalid_polygon_request, None)
+            .await
+            .unwrap();
+        assert_eq!(
+            invalid_polygon.status,
+            StatusCode::OK,
+            "unexpected invalid-polygon response: {}",
+            String::from_utf8_lossy(&invalid_polygon.body)
+        );
+        let mut invalid_polygon_body = std::mem::take(&mut invalid_polygon.body);
+        if let Some(mut stream) = invalid_polygon.stream.take() {
+            while let Some(chunk) = stream.next().await {
+                invalid_polygon_body.extend_from_slice(&chunk.unwrap());
+            }
+        }
+        assert!(
+            !String::from_utf8(invalid_polygon_body)
+                .unwrap()
+                .contains("<cgf:id>t0002</cgf:id>"),
+            "invalid comparison polygon must not be contained by t0002"
+        );
+
+        let disjoint_polygon_request = String::from_utf8(invalid_polygon_request.to_vec())
+            .unwrap()
+            .replace("Contains", "Disjoint");
+        let disjoint_polygon_context = wfs::request_context_from_xml(
+            "cite-invalid-disjoint-polygon-post".into(),
+            disjoint_polygon_request.as_bytes(),
+            8 * 1024 * 1024,
+        )
+        .unwrap();
+        let mut disjoint_polygon = bootstrap
+            .handler
+            .handle(
+                &disjoint_polygon_context,
+                disjoint_polygon_request.as_bytes(),
+                None,
+            )
+            .await
+            .unwrap();
+        assert_eq!(disjoint_polygon.status, StatusCode::OK);
+        let mut disjoint_polygon_body = std::mem::take(&mut disjoint_polygon.body);
+        if let Some(mut stream) = disjoint_polygon.stream.take() {
+            while let Some(chunk) = stream.next().await {
+                disjoint_polygon_body.extend_from_slice(&chunk.unwrap());
+            }
+        }
+        assert!(
+            String::from_utf8(disjoint_polygon_body)
+                .unwrap()
+                .contains("<cgf:id>t0002</cgf:id>"),
+            "t0002 must be disjoint from the repaired comparison polygon"
+        );
+
+        let (authenticator, policy) = anonymous_read_security();
+        let state = AppState::new(RequestLimits {
+            max_body_bytes: 8 * 1024 * 1024,
+            max_output_bytes: 64 * 1024 * 1024,
+            timeout: Duration::from_secs(30),
+            max_concurrency: 2,
+        })
+        .with_security(authenticator, policy)
+        .with_ows_handler(Arc::clone(&bootstrap.handler));
+        let response = router(state)
+            .oneshot(
+                Request::post("/ows")
+                    .header("content-type", "text/xml")
+                    .body(Body::from(bbox_post_request.to_vec()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let response = axum::body::to_bytes(response.into_body(), 64 * 1024 * 1024)
+            .await
+            .unwrap();
+        let response = String::from_utf8(response.to_vec()).unwrap();
+        assert!(response.contains("<cgf:id>t0000</cgf:id>"));
+        assert!(
+            response.find("<cgf:id>t0000</cgf:id>").unwrap()
+                < response.find("<gml:pointProperty>").unwrap(),
+            "declared application-schema order was not preserved through the HTTP router"
+        );
+    }
+
+    #[test]
+    fn declared_feature_schema_projects_order_cardinality_and_gml_intrinsics() {
+        let descriptor = |name: &str, data_type, nullable| datastore_api::AttributeDescriptor {
+            name: name.into(),
+            data_type,
+            nullable,
+            write_mode: datastore_api::AttributeWriteMode::Required,
+        };
+        let schema = datastore_api::FeatureType {
+            name: "Other".into(),
+            attributes: vec![
+                descriptor("description", datastore_api::DataType::String, true),
+                descriptor("name", datastore_api::DataType::String, true),
+                descriptor("boundedBy", datastore_api::DataType::Geometry, true),
+                descriptor("pointProperty", datastore_api::DataType::Geometry, true),
+                descriptor("string1", datastore_api::DataType::String, false),
+                descriptor("pkey", datastore_api::DataType::Int32, false),
+            ],
+            geometry_attribute: Some("pointProperty".into()),
+            crs: Some(crs::CrsId::Epsg(4326)),
+        };
+        let declared = |name: &str, min_occurs| catalog::ResourceAttributeMetadata {
+            name: name.into(),
+            min_occurs,
+            max_occurs: 1,
+            nillable: false,
+        };
+        let metadata = catalog::ResourceMetadata {
+            title: "Other".into(),
+            declared_attributes: vec![
+                declared("description", 0),
+                declared("name", 0),
+                declared("boundedBy", 0),
+                declared("pointProperty", 0),
+                declared("string1", 1),
+            ],
+            ..catalog::ResourceMetadata::default()
+        };
+        let projected = project_declared_feature_schema(schema, Some(&metadata)).unwrap();
+        assert_eq!(
+            projected
+                .attributes
+                .iter()
+                .map(|attribute| (attribute.name.as_str(), attribute.nullable))
+                .collect::<Vec<_>>(),
+            [
+                ("description", true),
+                ("name", true),
+                ("boundedBy", true),
+                ("pointProperty", true),
+                ("string1", false),
+            ]
+        );
     }
 
     #[tokio::test]
@@ -25253,7 +27129,10 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(legacy.status(), StatusCode::OK);
-        assert_eq!(legacy.headers()["content-type"], "text/xml");
+        assert_eq!(
+            legacy.headers()["content-type"],
+            "text/xml; subtype=gml/3.1.1"
+        );
         let legacy = String::from_utf8(
             to_bytes(legacy.into_body(), 64 * 1024)
                 .await
@@ -25269,7 +27148,7 @@ mod tests {
         let response = app
             .clone()
             .oneshot(
-                Request::post("/wfs")
+                Request::post("/ows?REQUEST=GetCapabilities")
                     .header("content-type", "application/xml")
                     .body(Body::from(xml))
                     .unwrap(),
@@ -26640,6 +28519,225 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn wfs_100_errors_use_legacy_service_exception_envelope() {
+        let context = RequestContext::from_query_with_service_hint(
+            "wfs-100-error".to_owned(),
+            b"SERVICE=WFS&REQUEST=DescribeFeatureType&VERSION=1.0.0&OUTPUTFORMAT=DUMMYFORMAT",
+            Some(ogc_common::Service::Wfs),
+        )
+        .unwrap();
+        let exception = wfs_exception(&wfs::WfsError::InvalidParameter("OUTPUTFORMAT"));
+        let response = ows_exception_response(&context, &exception, 4096);
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            response.headers()["content-type"],
+            "application/vnd.ogc.se_xml"
+        );
+        let xml = String::from_utf8(to_bytes(response.into_body(), 4096).await.unwrap().to_vec())
+            .unwrap();
+        assert!(xml.contains("<ogc:ServiceExceptionReport"));
+        assert!(xml.contains("<ogc:ServiceException code=\"InvalidParameterValue\""));
+        assert!(xml.contains("locator=\"OUTPUTFORMAT\""));
+        assert!(!xml.contains("ows:ExceptionReport"));
+    }
+
+    #[tokio::test]
+    async fn wfs_200_errors_use_ows_11_exception_envelope() {
+        let context = RequestContext::from_query_with_service_hint(
+            "wfs-200-error".to_owned(),
+            b"SERVICE=WFS&REQUEST=DescribeFeatureType&VERSION=2.0.0&OUTPUTFORMAT=DUMMYFORMAT",
+            Some(ogc_common::Service::Wfs),
+        )
+        .unwrap();
+        let exception = wfs_exception(&wfs::WfsError::InvalidParameter("OUTPUTFORMAT"));
+        let response = ows_exception_response(&context, &exception, 4096);
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+        assert_eq!(response.headers()["content-type"], "application/xml");
+        let xml = String::from_utf8(to_bytes(response.into_body(), 4096).await.unwrap().to_vec())
+            .unwrap();
+        assert!(xml.contains("<ows:ExceptionReport"));
+        assert!(xml.contains("xmlns:ows=\"http://www.opengis.net/ows/1.1\""));
+        assert!(xml.contains("version=\"2.0.0\""));
+        assert!(xml.contains("exceptionCode=\"InvalidParameterValue\""));
+        assert!(xml.contains("locator=\"OUTPUTFORMAT\""));
+    }
+
+    #[tokio::test]
+    async fn wfs_200_get_capabilities_without_version_uses_ows_11_exception_envelope() {
+        let context = RequestContext::from_query_with_service_hint(
+            "wfs-200-missing-service".to_owned(),
+            b"REQUEST=GetCapabilities&ACCEPTVERSIONS=2.0.0",
+            Some(ogc_common::Service::Wfs),
+        )
+        .unwrap();
+        let exception = wfs_exception(&wfs::WfsError::MissingParameter("SERVICE"));
+        let response = ows_exception_response(&context, &exception, 4096);
+        let xml = String::from_utf8(to_bytes(response.into_body(), 4096).await.unwrap().to_vec())
+            .unwrap();
+        assert!(xml.contains("xmlns:ows=\"http://www.opengis.net/ows/1.1\""));
+        assert!(xml.contains("version=\"2.0.0\""));
+        assert!(xml.contains("exceptionCode=\"MissingParameterValue\""));
+    }
+
+    #[tokio::test]
+    async fn malformed_wfs_200_xml_uses_ows_11_before_request_context_exists() {
+        let state = AppState::new(RequestLimits {
+            max_body_bytes: 4096,
+            max_output_bytes: 4096,
+            timeout: Duration::from_secs(1),
+            max_concurrency: 2,
+        });
+        let body = r#"<wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0"><"#;
+        let (status, xml) = post_wfs_xml(&router(state), body).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        assert!(xml.contains("<ows:ExceptionReport"));
+        assert!(xml.contains("xmlns:ows=\"http://www.opengis.net/ows/1.1\""));
+        assert!(xml.contains("version=\"2.0.0\""));
+    }
+
+    #[test]
+    fn raw_wfs_exception_contract_honors_body_authority_and_legacy_versions() {
+        assert!(raw_request_is_wfs_200(
+            Some(ogc_common::Service::Wfs),
+            "VERSION=1.1.0",
+            b"SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature",
+            Some("application/x-www-form-urlencoded"),
+            4096,
+        ));
+        assert!(!raw_request_is_wfs_200(
+            Some(ogc_common::Service::Wfs),
+            "SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature",
+            &[],
+            None,
+            4096,
+        ));
+        assert!(!raw_request_is_wfs_200(
+            Some(ogc_common::Service::Wfs),
+            "",
+            br#"<wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs" service="WFS" version="1.1.0"><"#,
+            Some("text/xml; charset=UTF-8"),
+            4096,
+        ));
+        assert!(raw_request_is_wfs_200(
+            None,
+            "SERVICE=WFS&REQUEST=GetCapabilities&ACCEPTVERSIONS=2.0.0,1.1.0",
+            &[],
+            None,
+            4096,
+        ));
+    }
+
+    #[tokio::test]
+    async fn wcs_100_incomplete_requests_use_legacy_service_exception_envelope() {
+        let context = RequestContext::from_query_with_service_hint(
+            "wcs-100-error".to_owned(),
+            b"SERVICE=WCS&REQUEST=DescribeCoverage&COVERAGE=demo",
+            Some(ogc_common::Service::Wcs),
+        )
+        .unwrap();
+        let exception = OgcException {
+            code: "InvalidParameterValue",
+            locator: Some("VERSION".to_owned()),
+            message: "WCS version is required".to_owned(),
+        };
+        let response = ows_exception_response(&context, &exception, 4096);
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+        assert_eq!(
+            response.headers()["content-type"],
+            "application/vnd.ogc.se_xml"
+        );
+        let xml = String::from_utf8(to_bytes(response.into_body(), 4096).await.unwrap().to_vec())
+            .unwrap();
+        assert!(xml.contains("<ServiceExceptionReport version=\"1.2.0\">"));
+        assert!(xml.contains("<ServiceException code=\"InvalidParameterValue\""));
+        assert!(xml.contains("locator=\"VERSION\""));
+        assert!(!xml.contains("ows:ExceptionReport"));
+    }
+
+    #[test]
+    fn wcs_100_get_capabilities_negotiates_versions_and_update_sequence() {
+        assert!(wcs_get_capabilities_uses_legacy_version(Some(
+            "1.0.2".parse().unwrap()
+        )));
+        assert!(wcs_get_capabilities_uses_legacy_version(Some(
+            "0.8.0".parse().unwrap()
+        )));
+        assert!(!wcs_get_capabilities_uses_legacy_version(Some(
+            "2.0.1".parse().unwrap()
+        )));
+        assert!(!wcs_get_capabilities_uses_legacy_version(None));
+
+        let context = |value: &str| {
+            RequestContext::from_query_with_service_hint(
+                "wcs-update-sequence".to_owned(),
+                format!("SERVICE=WCS&REQUEST=GetCapabilities&VERSION=1.0.0&UPDATESEQUENCE={value}")
+                    .as_bytes(),
+                Some(ogc_common::Service::Wcs),
+            )
+            .unwrap()
+        };
+        assert!(validate_wcs_legacy_update_sequence(&context("6"), 7).is_ok());
+        assert_eq!(
+            validate_wcs_legacy_update_sequence(&context("7"), 7)
+                .unwrap_err()
+                .code,
+            "CurrentUpdateSequence"
+        );
+        assert_eq!(
+            validate_wcs_legacy_update_sequence(&context("8"), 7)
+                .unwrap_err()
+                .code,
+            "InvalidUpdateSequence"
+        );
+    }
+
+    #[test]
+    fn malformed_wcs_100_kvp_can_select_the_legacy_exception_contract() {
+        assert!(raw_kvp_has_wcs_100_version(
+            "SERVICE=WCS&ReQuEssT=DescribeCoverage&version=1.0.0",
+            &[]
+        ));
+        assert!(raw_kvp_is_wcs_100(
+            None,
+            "SERVICE=WCS&ReQuEssT=DescribeCoverage&version=1.0.0",
+            &[]
+        ));
+        assert!(raw_kvp_has_wcs_100_version(
+            "",
+            b"SERVICE=WCS&ReQuEssT=DescribeCoverage&version=1.0.0"
+        ));
+        assert!(!raw_kvp_has_wcs_100_version(
+            "SERVICE=WCS&ReQuEssT=DescribeCoverage&version=2.0.1",
+            &[]
+        ));
+    }
+
+    #[test]
+    fn wcs_100_raster_query_supports_resolution_and_clips_partial_bbox() {
+        let schema = datastore_api::CoverageSchema {
+            name: "demo__elevation".to_owned(),
+            crs: crs::CrsId::Epsg(3857),
+            envelope: geometry::Envelope::new(0.0, 0.0, 10.0, 10.0),
+            width: 10,
+            height: 10,
+            bands: vec![datastore_api::RasterBand {
+                name: "elevation".to_owned(),
+                data_type: datastore_api::RasterDataType::UInt8,
+                no_data: None,
+            }],
+        };
+        let context = RequestContext::from_query_with_service_hint(
+            "legacy-resolution".to_owned(),
+            b"SERVICE=WCS&REQUEST=GetCoverage&VERSION=1.0.0&COVERAGE=demo__elevation&FORMAT=GeoTIFF&CRS=EPSG%3A3857&BBOX=-2,-2,9,9&RESX=1&RESY=1",
+            Some(ogc_common::Service::Wcs),
+        )
+        .unwrap();
+        let query = wcs_raster_query(&context, &schema, vec![0], 1024).unwrap();
+        assert_eq!(query.envelope, geometry::Envelope::new(0.0, 0.0, 9.0, 9.0));
+        assert_eq!((query.width, query.height), (9, 9));
+    }
+
+    #[tokio::test]
     async fn get_feature_with_lock_xml_stored_query_matches_reference_rejection() {
         let (state, locks, _) = lock_feature_test_state();
         let state = state.with_security(
@@ -27005,6 +29103,14 @@ mod tests {
         assert_eq!(response.headers()["content-type"], "image/png");
         let body = to_bytes(response.into_body(), 4096).await.unwrap();
         assert_eq!(&body[..8], b"\x89PNG\r\n\x1a\n");
+        let decoder = png::Decoder::new(body.as_ref());
+        let mut reader = decoder.read_info().unwrap();
+        let mut pixels = vec![0; reader.output_buffer_size()];
+        let info = reader.next_frame(&mut pixels).unwrap();
+        assert_eq!(
+            &pixels[..info.buffer_size()],
+            &[0x12, 0x34, 0x56, 255, 0x12, 0x34, 0x56, 255]
+        );
 
         let response = app
             .clone()
@@ -27573,6 +29679,25 @@ mod tests {
         );
     }
 
+    #[test]
+    fn wmts_exception_contract_uses_normative_locator_spelling() {
+        let layer = wmts_plan_exception(wmts::GetTileError::MissingParameter("LAYER"));
+        assert_eq!(layer.locator.as_deref(), Some("LAYER"));
+        let missing = wmts_plan_exception(wmts::GetTileError::MissingParameter("TILEROW"));
+        assert_eq!(missing.locator.as_deref(), Some("TileRow"));
+        let invalid = wmts_plan_exception(wmts::GetTileError::InvalidParameter("FORMAT"));
+        assert_eq!(invalid.locator.as_deref(), Some("format"));
+        let out_of_range = wmts_plan_exception(wmts::GetTileError::TileOutOfRange("TILEROW"));
+        assert_eq!(out_of_range.locator.as_deref(), Some("TILEROW"));
+        assert_eq!(out_of_range.message, "TILEROW exceeds matrix bounds");
+        let common = common_ows_exception_contract(OgcException {
+            code: "MissingParameterValue",
+            locator: Some("SERVICE".to_owned()),
+            message: "missing".to_owned(),
+        });
+        assert_eq!(common.locator.as_deref(), Some("service"));
+    }
+
     #[tokio::test]
     async fn wms_specific_parse_exception_uses_reference_http_success_semantics() {
         let response = router(AppState::new(RequestLimits::default()))
@@ -27622,11 +29747,29 @@ mod tests {
         .unwrap();
         assert_eq!(
             wfs::validate_get_feature_filter(&malformed),
+            Err(wfs::WfsError::InvalidCql)
+        );
+        assert_eq!(
+            wfs_exception(&wfs::WfsError::InvalidCql).code,
+            "NoApplicableCode"
+        );
+        assert_eq!(
+            wfs_exception(&wfs::WfsError::InvalidCql).message,
+            "CQL parsing failed"
+        );
+
+        let invalid_fes = RequestContext::from_query(
+            "wfs-fes-error".into(),
+            b"SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=demo%3Alines&FILTER=%3CFilter%20xmlns%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3CPropertyIsLessThan%3E%3CLiteral%3E%3Cgml%3AEnvelope%20xmlns%3Agml%3D%22http%3A%2F%2Fwww.opengis.net%2Fgml%2F3.2%22%2F%3E%3C%2FLiteral%3E%3CValueReference%3Egml%3AboundedBy%3C%2FValueReference%3E%3C%2FPropertyIsLessThan%3E%3C%2FFilter%3E",
+        )
+        .unwrap();
+        assert_eq!(
+            wfs::validate_get_feature_filter(&invalid_fes),
             Err(wfs::WfsError::InvalidFilter)
         );
         assert_eq!(
             wfs_exception(&wfs::WfsError::InvalidFilter).code,
-            "NoApplicableCode"
+            "OperationProcessingFailed"
         );
 
         let unknown = RequestContext::from_query(
@@ -32204,7 +34347,9 @@ mod tests {
             .await
             .unwrap()
             .unwrap();
-        assert!(String::from_utf8(response).unwrap().contains("200 OK"));
+        let response = String::from_utf8(response).unwrap();
+        assert!(response.contains("200 OK"));
+        assert!(response.contains("\r\nContent-Type: text/plain"));
         let result = tokio::time::timeout(Duration::from_secs(1), task)
             .await
             .unwrap()

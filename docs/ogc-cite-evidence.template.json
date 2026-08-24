@@ -1,13 +1,30 @@
 {
-  "schema_version": 1,
+  "schema_version": 3,
   "source_commit": "0000000000000000000000000000000000000000",
   "candidate_image_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
-  "teamengine_version": "REPLACE_WITH_PINNED_VERSION",
+  "suite_policy_sha256": "sha256:9ac8172eeaf67aaa57a296ca95d2adcff8be482b4123090ad055b95561c88de8",
+  "teamengine_version": "6.0.0",
+  "teamengine_commit": "6be5dcb84d9fadf2e43254cecc9eca01b8630593",
   "runner_environment_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  "runner_attestation": {
+    "statement_path": "execution-statement.json",
+    "statement_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "statement_bytes": 0,
+    "signature_path": "execution-statement.sigstore.json",
+    "signature_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "signature_bytes": 0,
+    "signature_verification": "not_verified",
+    "runner_identity_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "verifier_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "trust_root_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  },
   "reports": [
-    { "case_id": "CITE-001", "service": "WMS", "version": "1.1.1/1.3.0", "suite_id": "REPLACE_WITH_SUITE_ID", "suite_version": "REPLACE_WITH_SUITE_VERSION", "format": "testng-xml", "path": "CITE-001.xml", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "bytes": 0 },
-    { "case_id": "CITE-002", "service": "WFS", "version": "1.0.0/1.1.0/2.0.0", "suite_id": "REPLACE_WITH_SUITE_ID", "suite_version": "REPLACE_WITH_SUITE_VERSION", "format": "testng-xml", "path": "CITE-002.xml", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "bytes": 0 },
-    { "case_id": "CITE-003", "service": "WMTS", "version": "1.0.0", "suite_id": "REPLACE_WITH_SUITE_ID", "suite_version": "REPLACE_WITH_SUITE_VERSION", "format": "testng-xml", "path": "CITE-003.xml", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "bytes": 0 },
-    { "case_id": "CITE-004", "service": "WCS", "version": "1.0.0", "suite_id": "REPLACE_WITH_SUITE_ID", "suite_version": "REPLACE_WITH_SUITE_VERSION", "format": "testng-xml", "path": "CITE-004.xml", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "bytes": 0 }
+    { "report_id": "CITE-001-WMS11", "case_id": "CITE-001", "service": "WMS", "version": "1.1.1", "suite_id": "ets-wms11", "suite_version": "1.23", "suite_commit": "5b6a09d5d287783006be2a5d43ef8ce0b306bb5a", "format": "earl-rdfxml", "path": "CITE-001-WMS11.rdf", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "bytes": 0 },
+    { "report_id": "CITE-001-WMS13", "case_id": "CITE-001", "service": "WMS", "version": "1.3.0", "suite_id": "ets-wms13", "suite_version": "1.34", "suite_commit": "f1736544d110568f85af30b3eb4509a3c7205a0f", "format": "earl-rdfxml", "path": "CITE-001-WMS13.rdf", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "bytes": 0 },
+    { "report_id": "CITE-002-WFS10", "case_id": "CITE-002", "service": "WFS", "version": "1.0.0", "suite_id": "ets-wfs10", "suite_version": "1.14", "suite_commit": "5629f2285977ac1fc027078ba34128e35029117e", "format": "earl-rdfxml", "path": "CITE-002-WFS10.rdf", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "bytes": 0 },
+    { "report_id": "CITE-002-WFS11", "case_id": "CITE-002", "service": "WFS", "version": "1.1.0", "suite_id": "ets-wfs11", "suite_version": "1.38", "suite_commit": "0e9f808d05ad13dce8f57764840194b73ef4151d", "format": "earl-rdfxml", "path": "CITE-002-WFS11.rdf", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "bytes": 0 },
+    { "report_id": "CITE-002-WFS20", "case_id": "CITE-002", "service": "WFS", "version": "2.0.0", "suite_id": "ets-wfs20", "suite_version": "1.43", "suite_commit": "843c9f358d32cd5ef92c0dd5bbb6ff6c08f6092a", "format": "earl-rdfxml", "path": "CITE-002-WFS20.rdf", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "bytes": 0 },
+    { "report_id": "CITE-003-WMTS10", "case_id": "CITE-003", "service": "WMTS", "version": "1.0.0", "suite_id": "ets-wmts10", "suite_version": "1.11", "suite_commit": "81c4d65743ad5e6128527b2340a39c456d83b785", "format": "earl-rdfxml", "path": "CITE-003-WMTS10.rdf", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "bytes": 0 },
+    { "report_id": "CITE-004-WCS10", "case_id": "CITE-004", "service": "WCS", "version": "1.0.0", "suite_id": "ets-wcs10", "suite_version": "1.20", "suite_commit": "7d8b41959da82d802379cc09d330277d78e214c3", "format": "earl-rdfxml", "path": "CITE-004-WCS10.rdf", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "bytes": 0 }
   ]
 }

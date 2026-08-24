@@ -3,12 +3,7 @@ param(
     [string]$ExpectedSourceCommit,
     [ValidatePattern('^sha256:[0-9a-f]{64}$')]
     [string]$CandidateImageDigest,
-    [ValidatePattern('^sha256:[0-9a-f]{64}$')]
-    [string]$ReferenceEnvironmentDigest,
-    [ValidatePattern('^sha256:[0-9a-f]{64}$')]
-    [string]$PostgisFixtureDigest,
-    [ValidatePattern('^sha256:[0-9a-f]{64}$')]
-    [string]$RunnerEnvironmentDigest,
+    [string]$EnvironmentIdentityManifestPath,
     [string]$CandidateBinaryPath,
     [ValidatePattern('^sha256:[0-9a-f]{64}$')]
     [string]$ExpectedCandidateBinaryDigest,
@@ -39,6 +34,77 @@ function Assert-SnapshotUnchanged($Snapshot, [long]$MaximumBytes, [string]$Label
     if ($current.Bytes -ne $Snapshot.Bytes -or $current.Digest -cne $Snapshot.Digest) {
         throw "$Label changed during differential component assembly"
     }
+}
+
+function Assert-HostCompatibleCandidateBinary([string]$Path) {
+    $stream = [IO.File]::Open(
+        $Path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
+    try {
+        $header = [byte[]]::new(64)
+        $read = 0
+        while ($read -lt $header.Length) {
+            $count = $stream.Read($header, $read, $header.Length - $read)
+            if ($count -eq 0) { break }
+            $read += $count
+        }
+        if ($IsWindows) {
+            if ($read -lt 64 -or $header[0] -ne 0x4d -or $header[1] -ne 0x5a) {
+                throw 'candidate binary is not a Windows PE executable'
+            }
+            $peOffset = [uint32]$header[60] -bor ([uint32]$header[61] -shl 8) -bor `
+                ([uint32]$header[62] -shl 16) -bor ([uint32]$header[63] -shl 24)
+            if ($peOffset -gt 1MB -or [long]$peOffset + 4 -gt $stream.Length) {
+                throw 'candidate binary has an invalid Windows PE header offset'
+            }
+            $stream.Position = $peOffset
+            $signature = [byte[]]::new(4)
+            if ($stream.Read($signature, 0, 4) -ne 4 -or
+                $signature[0] -ne 0x50 -or $signature[1] -ne 0x45 -or
+                $signature[2] -ne 0 -or $signature[3] -ne 0) {
+                throw 'candidate binary has an invalid Windows PE signature'
+            }
+        } elseif ($IsLinux) {
+            if ($read -lt 4 -or $header[0] -ne 0x7f -or $header[1] -ne 0x45 -or
+                $header[2] -ne 0x4c -or $header[3] -ne 0x46) {
+                throw 'candidate binary is not a Linux ELF executable'
+            }
+        } else {
+            throw 'differential component evidence does not support this verifier host'
+        }
+    } finally {
+        $stream.Dispose()
+    }
+}
+
+function Assert-DifferentialEnvironmentIdentity($Document, [string]$RawText, [string]$SourceCommit) {
+    $expectedProperties = @(
+        'schema_version', 'source_revision', 'reference_environment_digest',
+        'postgis_fixture_digest', 'runner_environment_digest', 'reference_probe_count',
+        'postgis_probe_count', 'runner_probe_count', 'secret_values_materialized',
+        'endpoint_values_materialized'
+    )
+    $actualProperties = @($Document.PSObject.Properties.Name | Sort-Object)
+    if (($actualProperties -join ',') -cne (($expectedProperties | Sort-Object) -join ',') -or
+        [int]$Document.schema_version -ne 1 -or
+        [string]$Document.source_revision -cne $SourceCommit -or
+        [string]$Document.reference_environment_digest -notmatch '^sha256:[0-9a-f]{64}$' -or
+        [string]$Document.postgis_fixture_digest -notmatch '^sha256:[0-9a-f]{64}$' -or
+        [string]$Document.runner_environment_digest -notmatch '^sha256:[0-9a-f]{64}$' -or
+        [int]$Document.reference_probe_count -ne 4 -or
+        [int]$Document.postgis_probe_count -ne 2 -or
+        [int]$Document.runner_probe_count -lt 4 -or
+        $Document.secret_values_materialized -isnot [bool] -or
+        [bool]$Document.secret_values_materialized -or
+        $Document.endpoint_values_materialized -isnot [bool] -or
+        [bool]$Document.endpoint_values_materialized) {
+        throw 'differential environment identity manifest is invalid'
+    }
+    foreach ($name in $expectedProperties) {
+        if ([regex]::Matches($RawText, '"' + [regex]::Escape($name) + '"\s*:').Count -ne 1) {
+            throw 'differential environment identity manifest contains duplicate or missing keys'
+        }
+    }
+    return $Document
 }
 
 function Write-CanonicalJson($Value, [string]$Path) {
@@ -145,7 +211,8 @@ function Write-OutputSet {
         $Cancellation,
         $KnownDifferences,
         $MatrixDocument,
-        $KnownDocument
+        $KnownDocument,
+        $EnvironmentIdentity
     )
     $authenticated = Get-AuthenticatedContract $MatrixDocument $Execution
     $postgisResults = Get-PostgisObservation $Postgis
@@ -164,6 +231,7 @@ function Write-OutputSet {
             postgis_fixture_digest = $FixtureDigest; runner_environment_digest = $RunnerDigest
             candidate_binary_digest = $BinaryDigest
             matrix_digest = $MatrixDigest; known_differences_digest = $KnownDifferencesDigest
+            environment_identity = $EnvironmentIdentity
             case_id = 'DIFF-015'; request_count = [int]$authenticated.Case.request_count
             structural_comparison_count = [int]$authenticated.Case.structural_comparison_count
             case_contract = $authenticated.Case
@@ -176,6 +244,7 @@ function Write-OutputSet {
             candidate_binary_digest = $BinaryDigest
             reference_environment_digest = $ReferenceDigest
             postgis_fixture_digest = $FixtureDigest
+            environment_identity = $EnvironmentIdentity
             feature_type_count = [int]$Postgis.feature_type_count
             status_exact = [int]$Postgis.status_exact
             content_type_exact = [int]$Postgis.content_type_exact
@@ -259,7 +328,15 @@ function Invoke-ComponentGate([string]$Directory) {
 }
 
 function Assert-DifferentialDetailBinding {
-    param([string]$Directory, $Execution, $Postgis, $Cancellation, $MatrixDocument, $KnownDocument)
+    param(
+        [string]$Directory,
+        $Execution,
+        $Postgis,
+        $Cancellation,
+        $MatrixDocument,
+        $KnownDocument,
+        $EnvironmentIdentity
+    )
     $authenticated = Get-AuthenticatedContract $MatrixDocument $Execution
     $sameIdentity = Get-Content -Raw -LiteralPath `
         (Join-Path $Directory 'artifacts\same-identity.json') | ConvertFrom-Json -Depth 20
@@ -297,6 +374,11 @@ function Assert-DifferentialDetailBinding {
         resolved = @($KnownDocument.resolved)
     } | ConvertTo-Json -Depth 20 -Compress
     $actualKnown = $known.policy_records | ConvertTo-Json -Depth 20 -Compress
+    $expectedEnvironment = $EnvironmentIdentity | ConvertTo-Json -Depth 20 -Compress
+    $actualIdentityEnvironment = $sameIdentity.environment_identity |
+        ConvertTo-Json -Depth 20 -Compress
+    $actualPostgisEnvironment = $postgisArtifact.environment_identity |
+        ConvertTo-Json -Depth 20 -Compress
     if ($actualCases -cne $expectedCases -or $actualExecution -cne $expectedExecution -or
         $actualIdentity -cne $expectedIdentity -or
         $actualIdentityExecution -cne $expectedIdentityExecution -or
@@ -304,7 +386,9 @@ function Assert-DifferentialDetailBinding {
             [int]$authenticated.Case.structural_comparison_count -or
         $actualPostgis -cne $expectedPostgis -or
         $actualCancellationObservation -cne $expectedCancellationObservation -or
-        $actualCancellation -cne $expectedCancellation -or $actualKnown -cne $expectedKnown) {
+        $actualCancellation -cne $expectedCancellation -or $actualKnown -cne $expectedKnown -or
+        $actualIdentityEnvironment -cne $expectedEnvironment -or
+        $actualPostgisEnvironment -cne $expectedEnvironment) {
         throw 'differential component case-detail binding differs from accepted inputs'
     }
 }
@@ -365,6 +449,38 @@ if ($SelfTest) {
         $known = [pscustomobject]@{
             approved_count = 0; pending_count = 0; resolved_ids = @('DIFF-009', 'DIFF-016')
         }
+        $environmentIdentity = [pscustomobject]@{
+            schema_version = 1; source_revision = ('a' * 40)
+            reference_environment_digest = 'sha256:' + ('c' * 64)
+            postgis_fixture_digest = 'sha256:' + ('d' * 64)
+            runner_environment_digest = 'sha256:' + ('e' * 64)
+            reference_probe_count = 4; postgis_probe_count = 2; runner_probe_count = 4
+            secret_values_materialized = $false; endpoint_values_materialized = $false
+        }
+        $environmentIdentityText = $environmentIdentity | ConvertTo-Json -Depth 8 -Compress
+        Assert-DifferentialEnvironmentIdentity $environmentIdentity $environmentIdentityText `
+            ('a' * 40) | Out-Null
+        $identityMutationRejected = $false
+        $mutatedIdentity = $environmentIdentityText | ConvertFrom-Json -Depth 8
+        $mutatedIdentity.endpoint_values_materialized = $true
+        try {
+            Assert-DifferentialEnvironmentIdentity $mutatedIdentity `
+                ($mutatedIdentity | ConvertTo-Json -Depth 8 -Compress) ('a' * 40) | Out-Null
+        } catch { $identityMutationRejected = $true }
+        if (-not $identityMutationRejected) {
+            throw 'differential component self-test accepted endpoint-bearing identity evidence'
+        }
+        $duplicateIdentityRejected = $false
+        $duplicateIdentityText = $environmentIdentityText -replace `
+            '"schema_version":1', '"schema_version":1,"schema_version":1'
+        try {
+            Assert-DifferentialEnvironmentIdentity `
+                ($duplicateIdentityText | ConvertFrom-Json -Depth 8) $duplicateIdentityText `
+                ('a' * 40) | Out-Null
+        } catch { $duplicateIdentityRejected = $true }
+        if (-not $duplicateIdentityRejected) {
+            throw 'differential component self-test accepted duplicate identity keys'
+        }
         $invalidMatrix = Get-Content -Raw -LiteralPath `
             (Join-Path $rust 'docs\differential-compatibility-matrix.json') | ConvertFrom-Json -Depth 20
         @($invalidMatrix.cases | Where-Object id -eq 'DIFF-015')[0].structural_comparison_count = 7
@@ -376,7 +492,7 @@ if ($SelfTest) {
                 ('sha256:' + ('0' * 64)) `
                 ('sha256:' + ('1' * 64)) ('sha256:' + ('2' * 64)) $execution $postgis `
                 $cancellationObservation $known `
-                $invalidMatrix $knownDocument
+                $invalidMatrix $knownDocument $environmentIdentity
         } catch { $invalidDetailsRejected = $true }
         if (-not $invalidDetailsRejected -or (Test-Path -LiteralPath $invalidRoot)) {
             throw 'differential component self-test accepted invalid authenticated request details'
@@ -397,7 +513,7 @@ if ($SelfTest) {
                 ('sha256:' + ('c' * 64)) ('sha256:' + ('d' * 64)) ('sha256:' + ('e' * 64)) `
                 ('sha256:' + ('0' * 64)) `
                 ('sha256:' + ('1' * 64)) ('sha256:' + ('2' * 64)) $execution $invalidPostgis `
-                $cancellationObservation $known $matrixDocument $knownDocument
+                $cancellationObservation $known $matrixDocument $knownDocument $environmentIdentity
         } catch { $invalidPostgisRejected = $true }
         if (-not $invalidPostgisRejected -or (Test-Path -LiteralPath $invalidPostgisRoot)) {
             throw 'differential component self-test accepted an inexact PostGIS result'
@@ -417,7 +533,7 @@ if ($SelfTest) {
                 ('sha256:' + ('c' * 64)) ('sha256:' + ('d' * 64)) ('sha256:' + ('e' * 64)) `
                 ('sha256:' + ('0' * 64)) `
                 ('sha256:' + ('1' * 64)) ('sha256:' + ('2' * 64)) $execution $postgis `
-                $invalidCancellation $known $matrixDocument $knownDocument
+                $invalidCancellation $known $matrixDocument $knownDocument $environmentIdentity
         } catch { $invalidCancellationRejected = $true }
         if (-not $invalidCancellationRejected -or
             (Test-Path -LiteralPath $invalidCancellationRoot)) {
@@ -428,10 +544,10 @@ if ($SelfTest) {
             ('sha256:' + ('0' * 64)) `
             ('sha256:' + ('1' * 64)) ('sha256:' + ('2' * 64)) $execution $postgis `
             $cancellationObservation $known `
-            $matrixDocument $knownDocument
+            $matrixDocument $knownDocument $environmentIdentity
         Invoke-ComponentGate $root
         Assert-DifferentialDetailBinding $root $execution $postgis $cancellationObservation `
-            $matrixDocument $knownDocument
+            $matrixDocument $knownDocument $environmentIdentity
         $verification = (& (Join-Path $PSScriptRoot 'verify-sigstore-component.ps1') -SelfTest `
                 -SelfTestComponentId differential-compatibility `
                 -SelfTestEvidencePath (Join-Path $root 'differential-compatibility-report.json') `
@@ -451,7 +567,7 @@ if ($SelfTest) {
                 ('sha256:' + ('0' * 64)) `
                 ('sha256:' + ('1' * 64)) ('sha256:' + ('2' * 64)) $execution $postgis `
                 $cancellationObservation $known `
-                $matrixDocument $knownDocument
+                $matrixDocument $knownDocument $environmentIdentity
         } catch { $overwriteRejected = $true }
         if (-not $overwriteRejected) { throw 'differential component self-test accepted overwrite' }
         $previousSelfTestBinary = [Environment]::GetEnvironmentVariable(
@@ -475,6 +591,20 @@ if ($SelfTest) {
         if (-not $binaryMismatchRejected -or (Test-Path -LiteralPath $binaryOutput)) {
             throw 'differential component self-test accepted a mismatched candidate binary'
         }
+        Assert-HostCompatibleCandidateBinary ([Environment]::ProcessPath)
+        $incompatibleBinary = Join-Path $root 'incompatible-candidate.bin'
+        if ($IsWindows) {
+            [IO.File]::WriteAllBytes($incompatibleBinary, [byte[]](0x7f, 0x45, 0x4c, 0x46, 0, 0, 0, 0))
+        } else {
+            [IO.File]::WriteAllBytes($incompatibleBinary, [byte[]](0x4d, 0x5a, 0, 0, 0, 0, 0, 0))
+        }
+        $incompatibleBinaryRejected = $false
+        try {
+            Assert-HostCompatibleCandidateBinary $incompatibleBinary
+        } catch { $incompatibleBinaryRejected = $true }
+        if (-not $incompatibleBinaryRejected) {
+            throw 'differential component self-test accepted a foreign-host candidate binary'
+        }
     } finally {
         if ([IO.Directory]::Exists($root)) { [IO.Directory]::Delete($root, $true) }
     }
@@ -483,8 +613,8 @@ if ($SelfTest) {
 }
 
 $requiredArguments = @(
-    $ExpectedSourceCommit, $CandidateImageDigest, $ReferenceEnvironmentDigest,
-    $PostgisFixtureDigest, $RunnerEnvironmentDigest, $CandidateBinaryPath,
+    $ExpectedSourceCommit, $CandidateImageDigest, $EnvironmentIdentityManifestPath,
+    $CandidateBinaryPath,
     $ExpectedCandidateBinaryDigest, $OutputDirectory
 )
 if (@($requiredArguments | Where-Object { [string]::IsNullOrWhiteSpace($_) }).Count -ne 0) {
@@ -508,10 +638,18 @@ $matrix = Get-RegularSnapshot (Join-Path $rust 'docs\differential-compatibility-
     1MB 'differential matrix'
 $knownPolicy = Get-RegularSnapshot (Join-Path $rust 'docs\known-differences-policy.json') `
     1MB 'known-differences policy'
+$environmentIdentitySnapshot = Get-RegularSnapshot $EnvironmentIdentityManifestPath `
+    1MB 'differential environment identity'
+$environmentIdentityText = Get-Content -LiteralPath $environmentIdentitySnapshot.Path `
+    -Raw -Encoding UTF8
+$environmentIdentity = Assert-DifferentialEnvironmentIdentity `
+    ($environmentIdentityText | ConvertFrom-Json -Depth 8) $environmentIdentityText `
+    $ExpectedSourceCommit
 $candidateBinary = Get-RegularSnapshot $CandidateBinaryPath 256MB 'candidate binary'
 if ($candidateBinary.Digest -cne $ExpectedCandidateBinaryDigest) {
     throw 'candidate binary digest differs from the requested differential binding'
 }
+Assert-HostCompatibleCandidateBinary $candidateBinary.Path
 $previousBinaryPath = [Environment]::GetEnvironmentVariable(
     'TASTEGEO_DIFF_CANDIDATE_BINARY', 'Process')
 $previousBinaryDigest = [Environment]::GetEnvironmentVariable(
@@ -641,6 +779,8 @@ try {
         })
     Assert-SnapshotUnchanged $matrix 1MB 'differential matrix'
     Assert-SnapshotUnchanged $knownPolicy 1MB 'known-differences policy'
+    Assert-SnapshotUnchanged $environmentIdentitySnapshot 1MB `
+        'differential environment identity changed during differential component assembly'
     Assert-SnapshotUnchanged $candidateBinary 256MB 'candidate binary'
     $postStatus = (& git -C $rust status --porcelain=v1 --untracked-files=all 2>$null | Out-String).Trim()
     if ($LASTEXITCODE -ne 0 -or -not [string]::IsNullOrWhiteSpace($postStatus)) {
@@ -669,13 +809,15 @@ try {
         resolved_ids = @($knownDocument.resolved | ForEach-Object { [string]$_.id } | Sort-Object)
     }
     Write-OutputSet $staging $ExpectedSourceCommit $CandidateImageDigest `
-        $ReferenceEnvironmentDigest $PostgisFixtureDigest $RunnerEnvironmentDigest `
+        ([string]$environmentIdentity.reference_environment_digest) `
+        ([string]$environmentIdentity.postgis_fixture_digest) `
+        ([string]$environmentIdentity.runner_environment_digest) `
         $candidateBinary.Digest `
         $matrix.Digest $knownPolicy.Digest $execution $postgis $cancellationObservation $known `
-        $matrixDocument $knownDocument
+        $matrixDocument $knownDocument $environmentIdentity
     Invoke-ComponentGate $staging
     Assert-DifferentialDetailBinding $staging $execution $postgis $cancellationObservation `
-        $matrixDocument $knownDocument
+        $matrixDocument $knownDocument $environmentIdentity
     Move-Item -LiteralPath $staging -Destination $output
     Write-Output 'DIFFERENTIAL_COMPONENT_CHECK_COUNT=5'
     Write-Output 'DIFFERENTIAL_COMPONENT_EVIDENCE_GATE=PASS'

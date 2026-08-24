@@ -410,6 +410,7 @@ impl Capabilities {
         validate_capabilities(self)?;
         let endpoint = xml(&kvp_endpoint(&self.service.online_resource));
         let rest_endpoint = rest_endpoint(&self.service.online_resource);
+        let legend_endpoint = wms_endpoint(&self.service.online_resource);
         let mut output = format!(
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Capabilities xmlns=\"http://www.opengis.net/wmts/1.0\" xmlns:ows=\"http://www.opengis.net/ows/1.1\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:gml=\"http://www.opengis.net/gml\" xsi:schemaLocation=\"http://www.opengis.net/wmts/1.0 http://schemas.opengis.net/wmts/1.0/wmtsGetCapabilities_response.xsd\" version=\"1.0.0\"><ows:ServiceIdentification><ows:Title>{}</ows:Title><ows:Abstract>{}</ows:Abstract><ows:ServiceType>OGC WMTS</ows:ServiceType><ows:ServiceTypeVersion>1.0.0</ows:ServiceTypeVersion><ows:Fees>NONE</ows:Fees><ows:AccessConstraints>NONE</ows:AccessConstraints></ows:ServiceIdentification><ows:OperationsMetadata><ows:Operation name=\"GetCapabilities\"><ows:DCP><ows:HTTP><ows:Get xlink:href=\"{endpoint}\"><ows:Constraint name=\"GetEncoding\"><ows:AllowedValues><ows:Value>KVP</ows:Value></ows:AllowedValues></ows:Constraint></ows:Get></ows:HTTP></ows:DCP></ows:Operation></ows:OperationsMetadata><Contents>",
             xml(&self.service.title),
@@ -444,6 +445,7 @@ impl Capabilities {
             tile_profile,
             self.get_feature_info,
             &rest_endpoint,
+            &legend_endpoint,
         )?;
         if tile_profile {
             output.push_str("<TileMatrixSet><ows:Identifier>EPSG:900913</ows:Identifier><ows:SupportedCRS>urn:ogc:def:crs:EPSG::3857</ows:SupportedCRS>");
@@ -534,6 +536,7 @@ fn write_layers(
     tile_profile: bool,
     get_feature_info: bool,
     rest_endpoint: &str,
+    legend_endpoint: &str,
 ) -> Result<(), CapabilitiesError> {
     for layer in layers {
         let matrix_link = matrix_set_link(layer.web_mercator_bounds, tile_profile)?;
@@ -572,6 +575,7 @@ fn write_layers(
                 &layer.identifier,
                 style,
                 style == layer.default_style.as_str(),
+                legend_endpoint,
             );
         }
         let resource_urls = resource_urls(layer, tile_profile, get_feature_info, rest_endpoint);
@@ -636,7 +640,13 @@ fn geoserver_style_order(layer: &LayerSummary) -> Vec<&str> {
     styles
 }
 
-fn write_style(output: &mut String, layer: &str, style: &str, is_default: bool) {
+fn write_style(
+    output: &mut String,
+    layer: &str,
+    style: &str,
+    is_default: bool,
+    legend_endpoint: &str,
+) {
     let mut query = form_urlencoded::Serializer::new(String::new());
     query
         .append_pair("service", "WMS")
@@ -649,7 +659,11 @@ fn write_style(output: &mut String, layer: &str, style: &str, is_default: bool) 
     if !is_default {
         query.append_pair("style", style);
     }
-    let href = format!("../wms?{}", query.finish());
+    let href = format!(
+        "{}?{}",
+        legend_endpoint.trim_end_matches('?'),
+        query.finish()
+    );
     if is_default {
         output.push_str("<Style isDefault=\"true\">");
     } else {
@@ -707,19 +721,20 @@ fn validate_provider(provider: &ServiceProvider) -> Result<(), CapabilitiesError
 }
 
 fn write_service_provider(output: &mut String, provider: Option<&ServiceProvider>, endpoint: &str) {
-    let Some(provider) = provider else {
-        return;
+    let provider_xml = if let Some(provider) = provider {
+        format!(
+            "<ows:ServiceProvider><ows:ProviderName>{}</ows:ProviderName><ows:ProviderSite xlink:href=\"{}\"/><ows:ServiceContact><ows:IndividualName>{}</ows:IndividualName><ows:PositionName>{}</ows:PositionName><ows:ContactInfo><ows:Address><ows:City>{}</ows:City><ows:Country>{}</ows:Country><ows:ElectronicMailAddress>{}</ows:ElectronicMailAddress></ows:Address></ows:ContactInfo></ows:ServiceContact></ows:ServiceProvider>",
+            xml(&provider.name),
+            endpoint,
+            xml(&provider.individual_name),
+            xml(&provider.position_name),
+            xml(&provider.city),
+            xml(&provider.country),
+            xml(&provider.email),
+        )
+    } else {
+        "<ows:ServiceProvider><ows:ProviderName>TasteGeo</ows:ProviderName><ows:ServiceContact/></ows:ServiceProvider>".to_owned()
     };
-    let provider_xml = format!(
-        "<ows:ServiceProvider><ows:ProviderName>{}</ows:ProviderName><ows:ProviderSite xlink:href=\"{}\"/><ows:ServiceContact><ows:IndividualName>{}</ows:IndividualName><ows:PositionName>{}</ows:PositionName><ows:ContactInfo><ows:Address><ows:City>{}</ows:City><ows:Country>{}</ows:Country><ows:ElectronicMailAddress>{}</ows:ElectronicMailAddress></ows:Address></ows:ContactInfo></ows:ServiceContact></ows:ServiceProvider>",
-        xml(&provider.name),
-        endpoint,
-        xml(&provider.individual_name),
-        xml(&provider.position_name),
-        xml(&provider.city),
-        xml(&provider.country),
-        xml(&provider.email),
-    );
     output.insert_str(
         output
             .find("<ows:OperationsMetadata>")
@@ -749,6 +764,17 @@ fn rest_endpoint(base: &str) -> String {
         return format!("{root}/gwc/service/wmts/rest");
     }
     format!("{}/rest", base.trim_end_matches('/'))
+}
+
+fn wms_endpoint(base: &str) -> String {
+    let base = base.split_once('?').map_or(base, |(path, _)| path);
+    if let Some(root) = base.strip_suffix("/ows") {
+        return format!("{root}/wms");
+    }
+    if let Some(root) = base.strip_suffix("/gwc/service/wmts") {
+        return format!("{root}/wms");
+    }
+    format!("{}/wms", base.trim_end_matches('/'))
 }
 
 fn validate_text(value: &str) -> Result<(), CapabilitiesError> {
@@ -852,6 +878,10 @@ mod tests {
             kvp_endpoint("https://example.invalid/wmts?a=1"),
             "https://example.invalid/wmts?a=1&"
         );
+        assert_eq!(
+            wms_endpoint("https://example.invalid/geoserver/ows?"),
+            "https://example.invalid/geoserver/wms"
+        );
         assert!(document.contains("Tiles &amp; maps"));
         assert!(document.contains("Roads &amp; paths"));
         assert!(document.contains("<ows:Keyword>tiles &amp; maps</ows:Keyword>"));
@@ -907,6 +937,9 @@ mod tests {
                 "<Style isDefault=\"true\"><ows:Identifier>demo:default</ows:Identifier>"
             )
         );
+        assert!(document.contains(
+            "<ows:ServiceProvider><ows:ProviderName>TasteGeo</ows:ProviderName><ows:ServiceContact/></ows:ServiceProvider>"
+        ));
     }
 
     #[test]

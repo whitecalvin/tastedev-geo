@@ -11,6 +11,14 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $rust = Split-Path -Parent $PSScriptRoot
+$suitePolicyPath = Join-Path $rust 'docs\ogc-cite-suite-policy.json'
+$suitePolicy = Get-Content -Raw -LiteralPath $suitePolicyPath | ConvertFrom-Json -Depth 16
+$suitePolicyDigest = 'sha256:' + (
+    Get-FileHash -LiteralPath $suitePolicyPath -Algorithm SHA256).Hash.ToLowerInvariant()
+$suitePolicyByReport = @{}
+foreach ($report in @($suitePolicy.reports)) {
+    $suitePolicyByReport[[string]$report.report_id] = $report
+}
 $requiredChecks = @('ows-common', 'wms', 'wfs', 'wmts', 'wcs')
 $caseMap = [ordered]@{
     'ows-common' = [ordered]@{ internal = @('OWS-001'); external = $null }
@@ -93,14 +101,23 @@ function Write-OutputSet {
         [string]$MatrixDigest,
         [string]$ManifestDigest,
         $Manifest,
-        $Matrix
+        $Matrix,
+        $RunnerStatement,
+        [string]$RunnerSignatureBase64
     )
     if (Test-Path -LiteralPath $Directory) { throw 'OGC component output directory already exists' }
     [IO.Directory]::CreateDirectory($Directory) | Out-Null
     $artifacts = Join-Path $Directory 'artifacts'
     [IO.Directory]::CreateDirectory($artifacts) | Out-Null
     $reportsByCase = @{}
-    foreach ($report in @($Manifest.reports)) { $reportsByCase[[string]$report.case_id] = $report }
+    foreach ($report in @($Manifest.reports)) {
+        $caseId = [string]$report.case_id
+        if ($reportsByCase.ContainsKey($caseId)) {
+            $reportsByCase[$caseId] = @($reportsByCase[$caseId]) + $report
+        } else {
+            $reportsByCase[$caseId] = @($report)
+        }
+    }
     $matrixByCase = @{}
     foreach ($case in @($Matrix.cases)) { $matrixByCase[[string]$case.id] = $case }
     $checks = @()
@@ -125,19 +142,20 @@ function Write-OutputSet {
             internal_decision = 'pass'
         }
         if ($null -ne $mapping.external) {
-            $external = $reportsByCase[$mapping.external]
-            if ($null -eq $external) { throw 'OGC component external case mapping is incomplete' }
-            $payload.external_case = [string]$external.case_id
+            $external = @($reportsByCase[$mapping.external] | Sort-Object report_id)
+            if ($external.Count -eq 0) { throw 'OGC component external case mapping is incomplete' }
+            $payload.external_case = [string]$mapping.external
             $payload.external_decision = 'pass'
-            $payload.external_report_sha256 = 'sha256:' + [string]$external.sha256
-            $payload.external_report_bytes = [uint64]$external.bytes
-            $payload.external_format = [string]$external.format
-            $payload.suite_id = [string]$external.suite_id
-            $payload.suite_version = [string]$external.suite_version
+            $payload.external_report_count = [uint16]$external.Count
+            $payload.suite_policy_sha256 = [string]$Manifest.suite_policy_sha256
             $payload.teamengine_version = [string]$Manifest.teamengine_version
+            $payload.teamengine_commit = [string]$Manifest.teamengine_commit
             $payload.runner_environment_digest = [string]$Manifest.runner_environment_digest
             $payload.external_manifest_sha256 = $ManifestDigest
-            $payload.external_report = $external
+            $payload.external_reports = $external
+            $payload.runner_attestation = $Manifest.runner_attestation
+            $payload.runner_execution_statement = $RunnerStatement
+            $payload.runner_signature_base64 = $RunnerSignatureBase64
         }
         $relative = "$checkId.json"
         $path = Join-Path $artifacts $relative
@@ -177,11 +195,24 @@ function Invoke-ComponentGate([string]$Directory) {
 }
 
 function Assert-ConformanceDetailBinding {
-    param([string]$Directory, $Manifest, $Matrix)
+    param(
+        [string]$Directory,
+        $Manifest,
+        $Matrix,
+        $RunnerStatement,
+        [string]$RunnerSignatureBase64
+    )
     $matrixByCase = @{}
     foreach ($case in @($Matrix.cases)) { $matrixByCase[[string]$case.id] = $case }
     $reportsByCase = @{}
-    foreach ($report in @($Manifest.reports)) { $reportsByCase[[string]$report.case_id] = $report }
+    foreach ($report in @($Manifest.reports)) {
+        $caseId = [string]$report.case_id
+        if ($reportsByCase.ContainsKey($caseId)) {
+            $reportsByCase[$caseId] = @($reportsByCase[$caseId]) + $report
+        } else {
+            $reportsByCase[$caseId] = @($report)
+        }
+    }
     foreach ($checkId in $requiredChecks) {
         $mapping = $caseMap[$checkId]
         $artifact = Get-Content -Raw -LiteralPath (Join-Path $Directory "artifacts\$checkId.json") |
@@ -196,10 +227,24 @@ function Assert-ConformanceDetailBinding {
             throw 'OGC component conformance-detail binding differs from accepted inputs'
         }
         if ($null -ne $mapping.external) {
-            $expectedExternal = $reportsByCase[$mapping.external] | ConvertTo-Json -Depth 20 -Compress
-            $actualExternal = $artifact.external_report | ConvertTo-Json -Depth 20 -Compress
-            if ($actualExternal -cne $expectedExternal) {
-                throw 'OGC component conformance-detail binding differs from accepted inputs'
+            $expectedExternal = @($reportsByCase[$mapping.external] | Sort-Object report_id) |
+                ConvertTo-Json -Depth 20 -Compress
+            $actualExternal = @($artifact.external_reports) | ConvertTo-Json -Depth 20 -Compress
+            $expectedAttestation = $Manifest.runner_attestation | ConvertTo-Json -Depth 20 -Compress
+            $actualAttestation = $artifact.runner_attestation | ConvertTo-Json -Depth 20 -Compress
+            $expectedStatement = $RunnerStatement | ConvertTo-Json -Depth 20 -Compress
+            $actualStatement = $artifact.runner_execution_statement | ConvertTo-Json -Depth 20 -Compress
+            if ($actualExternal -cne $expectedExternal -or
+                [int]$artifact.external_report_count -ne @($reportsByCase[$mapping.external]).Count -or
+                [string]$artifact.suite_policy_sha256 -cne [string]$Manifest.suite_policy_sha256 -or
+                [string]$artifact.teamengine_version -cne [string]$Manifest.teamengine_version -or
+                [string]$artifact.teamengine_commit -cne [string]$Manifest.teamengine_commit -or
+                [string]$artifact.runner_environment_digest -cne
+                    [string]$Manifest.runner_environment_digest -or
+                $actualAttestation -cne $expectedAttestation -or
+                $actualStatement -cne $expectedStatement -or
+                [string]$artifact.runner_signature_base64 -cne $RunnerSignatureBase64) {
+                throw "OGC component conformance-detail binding differs from accepted inputs: $checkId"
             }
         }
     }
@@ -210,29 +255,60 @@ if ($SelfTest) {
     try {
         $reports = @()
         $definitions = @(
-            @('CITE-001', 'WMS', '1.1.1/1.3.0'),
-            @('CITE-002', 'WFS', '1.0.0/1.1.0/2.0.0'),
-            @('CITE-003', 'WMTS', '1.0.0'),
-            @('CITE-004', 'WCS', '1.0.0')
+            @('CITE-001-WMS11', 'CITE-001', 'WMS', '1.1.1', 'ets-wms11'),
+            @('CITE-001-WMS13', 'CITE-001', 'WMS', '1.3.0', 'ets-wms13'),
+            @('CITE-002-WFS10', 'CITE-002', 'WFS', '1.0.0', 'ets-wfs10'),
+            @('CITE-002-WFS11', 'CITE-002', 'WFS', '1.1.0', 'ets-wfs11'),
+            @('CITE-002-WFS20', 'CITE-002', 'WFS', '2.0.0', 'ets-wfs20'),
+            @('CITE-003-WMTS10', 'CITE-003', 'WMTS', '1.0.0', 'ets-wmts10'),
+            @('CITE-004-WCS10', 'CITE-004', 'WCS', '1.0.0', 'ets-wcs10')
         )
         for ($index = 0; $index -lt $definitions.Count; $index++) {
+            $suitePin = $suitePolicyByReport[[string]$definitions[$index][0]]
+            if ($null -eq $suitePin) { throw 'OGC component self-test suite policy is incomplete' }
             $reports += [pscustomobject]@{
-                case_id = $definitions[$index][0]; service = $definitions[$index][1]
-                version = $definitions[$index][2]; suite_id = "suite-$index"; suite_version = '1.0.0'
-                format = 'testng-xml'; path = "CITE-00$($index + 1).xml"
+                report_id = $definitions[$index][0]; case_id = $definitions[$index][1]
+                service = $definitions[$index][2]; version = $definitions[$index][3]
+                suite_id = $definitions[$index][4]
+                suite_version = [string]$suitePin.suite_version
+                suite_commit = [string]$suitePin.suite_commit; format = 'earl-rdfxml'
+                path = "$($definitions[$index][0]).rdf"
                 sha256 = ([string]($index + 1)) * 64; bytes = 128
             }
         }
+        $runnerStatement = [pscustomobject]@{
+            schema_version = 2; source_commit = 'a' * 40
+            candidate_image_digest = 'sha256:' + ('b' * 64)
+            suite_policy_sha256 = $suitePolicyDigest
+            teamengine_version = [string]$suitePolicy.teamengine.version
+            teamengine_commit = [string]$suitePolicy.teamengine.commit
+            runner_environment_digest = 'sha256:' + ('d' * 64)
+            runner_identity_digest = 'sha256:' + ('6' * 64); reports = $reports
+        }
         $manifest = [pscustomobject]@{
-            teamengine_version = '6.0.0'; runner_environment_digest = 'sha256:' + ('d' * 64)
+            schema_version = 3; source_commit = 'a' * 40
+            candidate_image_digest = 'sha256:' + ('b' * 64)
+            suite_policy_sha256 = $suitePolicyDigest
+            teamengine_version = [string]$suitePolicy.teamengine.version
+            teamengine_commit = [string]$suitePolicy.teamengine.commit
+            runner_environment_digest = 'sha256:' + ('d' * 64)
+            runner_attestation = [pscustomobject]@{
+                statement_path = 'execution-statement.json'; statement_sha256 = '1' * 64
+                statement_bytes = 128; signature_path = 'execution-statement.sig'
+                signature_sha256 = '2' * 64; signature_bytes = 32
+                signature_verification = 'verified'; runner_identity_digest = 'sha256:' + ('6' * 64)
+                verifier_digest = 'sha256:' + ('7' * 64); trust_root_digest = 'sha256:' + ('8' * 64)
+            }
             reports = $reports
         }
         $matrix = Get-Content -Raw -LiteralPath (Join-Path $rust 'docs\ogc-conformance-matrix.json') |
             ConvertFrom-Json -Depth 20
         Write-OutputSet $temporaryRoot ('a' * 40) ('sha256:' + ('b' * 64)) `
-            ('sha256:' + ('c' * 64)) ('sha256:' + ('e' * 64)) $manifest $matrix
+            ('sha256:' + ('c' * 64)) ('sha256:' + ('e' * 64)) $manifest $matrix `
+            $runnerStatement 'c2VsZi10ZXN0LXNpZ25hdHVyZQ=='
         Invoke-ComponentGate $temporaryRoot
-        Assert-ConformanceDetailBinding $temporaryRoot $manifest $matrix
+        Assert-ConformanceDetailBinding $temporaryRoot $manifest $matrix $runnerStatement `
+            'c2VsZi10ZXN0LXNpZ25hdHVyZQ=='
         $signatureInputOutput = (& (Join-Path $PSScriptRoot 'verify-sigstore-component.ps1') `
                 -SelfTest -SelfTestEvidencePath `
                 (Join-Path $temporaryRoot 'ogc-conformance-report.json') 2>&1 | Out-String)
@@ -243,6 +319,19 @@ if ($SelfTest) {
         }
         if (@(Get-ChildItem -LiteralPath (Join-Path $temporaryRoot 'artifacts') -File).Count -ne 5) {
             throw 'OGC component self-test artifact cardinality is invalid'
+        }
+        $wmsArtifactPath = Join-Path $temporaryRoot 'artifacts\wms.json'
+        $wmsArtifact = Get-Content -Raw -LiteralPath $wmsArtifactPath |
+            ConvertFrom-Json -Depth 20
+        $wmsArtifact.runner_execution_statement.reports[0].suite_id = 'suite-relabelled'
+        Write-CanonicalJson $wmsArtifact $wmsArtifactPath
+        $attestationDriftRejected = $false
+        try {
+            Assert-ConformanceDetailBinding $temporaryRoot $manifest $matrix $runnerStatement `
+                'c2VsZi10ZXN0LXNpZ25hdHVyZQ=='
+        } catch { $attestationDriftRejected = $true }
+        if (-not $attestationDriftRejected) {
+            throw 'OGC component self-test accepted runner statement drift'
         }
         $overwriteRejected = $false
         try {
@@ -283,6 +372,40 @@ $manifestSnapshot = Get-RegularSnapshot $ExternalEvidenceManifest 1MB 'OGC CITE 
 $matrixSnapshot = Get-RegularSnapshot (Join-Path $rust 'docs\ogc-conformance-matrix.json') 1MB 'OGC conformance matrix'
 $manifest = Read-StrictJsonSnapshot $manifestSnapshot
 $matrix = Read-StrictJsonSnapshot $matrixSnapshot
+$evidenceRoot = [IO.Path]::GetFullPath($ExternalEvidenceRoot).TrimEnd(
+    [IO.Path]::DirectorySeparatorChar)
+$evidencePrefix = $evidenceRoot + [IO.Path]::DirectorySeparatorChar
+$statementPath = [IO.Path]::GetFullPath((Join-Path $evidenceRoot (
+            [string]$manifest.runner_attestation.statement_path).Replace(
+            '/', [IO.Path]::DirectorySeparatorChar)))
+$signaturePath = [IO.Path]::GetFullPath((Join-Path $evidenceRoot (
+            [string]$manifest.runner_attestation.signature_path).Replace(
+            '/', [IO.Path]::DirectorySeparatorChar)))
+if (-not $statementPath.StartsWith($evidencePrefix, [StringComparison]::OrdinalIgnoreCase) -or
+    -not $signaturePath.StartsWith($evidencePrefix, [StringComparison]::OrdinalIgnoreCase)) {
+    throw 'OGC runner attestation escapes the evidence root'
+}
+$statementSnapshot = Get-RegularSnapshot $statementPath 1MB 'OGC runner execution statement'
+$signatureSnapshot = Get-RegularSnapshot $signaturePath 1MB 'OGC runner signature'
+if ($statementSnapshot.Bytes -ne [uint64]$manifest.runner_attestation.statement_bytes -or
+    $statementSnapshot.Sha256 -cne [string]$manifest.runner_attestation.statement_sha256 -or
+    $signatureSnapshot.Bytes -ne [uint64]$manifest.runner_attestation.signature_bytes -or
+    $signatureSnapshot.Sha256 -cne [string]$manifest.runner_attestation.signature_sha256) {
+    throw 'OGC runner attestation differs from the manifest'
+}
+$runnerStatement = Read-StrictJsonSnapshot $statementSnapshot
+$signatureBytes = [IO.File]::ReadAllBytes($signatureSnapshot.Path)
+try {
+    $signatureDigest = [Convert]::ToHexString(
+        [Security.Cryptography.SHA256]::HashData($signatureBytes)).ToLowerInvariant()
+    if ($signatureBytes.Length -ne $signatureSnapshot.Bytes -or
+        $signatureDigest -cne $signatureSnapshot.Sha256) {
+        throw 'OGC runner signature changed before component assembly'
+    }
+    $runnerSignatureBase64 = [Convert]::ToBase64String($signatureBytes)
+} finally {
+    [Array]::Clear($signatureBytes, 0, $signatureBytes.Length)
+}
 try {
     $matrixOutput = (& (Join-Path $PSScriptRoot 'test-ogc-conformance-matrix.ps1') `
             -RequireReleaseEvidence -ExternalEvidenceManifest $manifestSnapshot.Path `
@@ -295,6 +418,8 @@ try {
     }
     Assert-SnapshotUnchanged $manifestSnapshot 1MB 'OGC CITE manifest'
     Assert-SnapshotUnchanged $matrixSnapshot 1MB 'OGC conformance matrix'
+    Assert-SnapshotUnchanged $statementSnapshot 1MB 'OGC runner execution statement'
+    Assert-SnapshotUnchanged $signatureSnapshot 1MB 'OGC runner signature'
     foreach ($report in @($manifest.reports)) {
         $relative = ([string]$report.path).Replace('/', [IO.Path]::DirectorySeparatorChar)
         $path = Join-Path ([IO.Path]::GetFullPath($ExternalEvidenceRoot)) $relative
@@ -305,9 +430,12 @@ try {
         }
     }
     Write-OutputSet $staging $ExpectedSourceCommit $CandidateImageDigest `
-        ('sha256:' + $matrixSnapshot.Sha256) ('sha256:' + $manifestSnapshot.Sha256) $manifest $matrix
+        ('sha256:' + $matrixSnapshot.Sha256) ('sha256:' + $manifestSnapshot.Sha256) `
+        $manifest $matrix $runnerStatement $runnerSignatureBase64
     Invoke-ComponentGate $staging
-    Assert-ConformanceDetailBinding $staging $manifest $matrix
+    Assert-ConformanceDetailBinding $staging $manifest $matrix $runnerStatement $runnerSignatureBase64
+    Assert-SnapshotUnchanged $statementSnapshot 1MB 'OGC runner execution statement'
+    Assert-SnapshotUnchanged $signatureSnapshot 1MB 'OGC runner signature'
     Move-Item -LiteralPath $staging -Destination $output
     Write-Output 'OGC_CONFORMANCE_COMPONENT_CHECK_COUNT=5'
     Write-Output 'OGC_CONFORMANCE_COMPONENT_EVIDENCE_GATE=PASS'

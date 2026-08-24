@@ -5,8 +5,17 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $rust = Split-Path -Parent $PSScriptRoot
+$suitePolicyPath = Join-Path $rust 'docs\ogc-cite-suite-policy.json'
+$suitePolicy = Get-Content -Raw -LiteralPath $suitePolicyPath | ConvertFrom-Json -Depth 16
+$suitePolicyDigest = 'sha256:' + (
+    Get-FileHash -LiteralPath $suitePolicyPath -Algorithm SHA256).Hash.ToLowerInvariant()
+$suitePolicyByReport = @{}
+foreach ($report in @($suitePolicy.reports)) {
+    $suitePolicyByReport[[string]$report.report_id] = $report
+}
 $expectedFiles = [ordered]@{
     'ogc-cite' = 'ogc-cite-evidence.json'
+    'ogc-cite-runner-statement' = 'ogc-cite-execution-statement.json'
     'production-distributed' = 'production-distributed-input.json'
     'production-oci' = 'oci-runtime-input.json'
     'production-rollout' = 'production-rollout-input.json'
@@ -127,7 +136,7 @@ if (-not $directory.PSIsContainer -or $null -ne $directory.LinkType) {
     throw 'production handoff root is not a regular directory'
 }
 $children = @(Get-ChildItem -LiteralPath $directory.FullName -Force)
-if ($children.Count -ne 6 -or @($children | Where-Object PSIsContainer).Count -ne 0) {
+if ($children.Count -ne 7 -or @($children | Where-Object PSIsContainer).Count -ne 0) {
     throw 'production handoff inventory is invalid'
 }
 
@@ -170,11 +179,44 @@ foreach ($record in $records) {
 $ogc = Read-StrictJson (Get-RegularSnapshot `
         (Join-Path $directory.FullName $expectedFiles['ogc-cite']) 'OGC handoff input') `
     'OGC handoff input'
-if (@($ogc.reports).Count -ne 4 -or
+if (@($ogc.reports).Count -ne 7 -or
     @($ogc.reports | Where-Object {
             [uint64]$_.bytes -ne 0 -or [string]$_.sha256 -cne ('0' * 64)
         }).Count -ne 0) {
     throw 'OGC handoff report placeholders are not HOLD-safe'
+}
+if ([string]$ogc.suite_policy_sha256 -cne $suitePolicyDigest -or
+    [string]$ogc.teamengine_version -cne [string]$suitePolicy.teamengine.version -or
+    [string]$ogc.teamengine_commit -cne [string]$suitePolicy.teamengine.commit) {
+    throw 'OGC handoff does not bind the checked-in suite policy'
+}
+foreach ($report in @($ogc.reports)) {
+    $pin = $suitePolicyByReport[[string]$report.report_id]
+    if ($null -eq $pin -or
+        [string]$report.case_id -cne [string]$pin.case_id -or
+        [string]$report.service -cne [string]$pin.service -or
+        [string]$report.version -cne [string]$pin.protocol_version -or
+        [string]$report.suite_id -cne [string]$pin.suite_id -or
+        [string]$report.suite_version -cne [string]$pin.suite_version -or
+        [string]$report.suite_commit -cne [string]$pin.suite_commit) {
+        throw 'OGC handoff suite report differs from the checked-in policy'
+    }
+}
+$ogcStatement = Read-StrictJson (Get-RegularSnapshot `
+        (Join-Path $directory.FullName $expectedFiles['ogc-cite-runner-statement']) `
+        'OGC handoff runner statement') 'OGC handoff runner statement'
+$ogcReports = @($ogc.reports) | ConvertTo-Json -Depth 16 -Compress
+$statementReports = @($ogcStatement.reports) | ConvertTo-Json -Depth 16 -Compress
+if ($ogc.schema_version -ne 3 -or $ogcStatement.schema_version -ne 2 -or
+    [string]$ogcStatement.suite_policy_sha256 -cne $suitePolicyDigest -or
+    [string]$ogcStatement.suite_policy_sha256 -cne [string]$ogc.suite_policy_sha256 -or
+    [string]$ogcStatement.teamengine_version -cne [string]$ogc.teamengine_version -or
+    [string]$ogcStatement.teamengine_commit -cne [string]$ogc.teamengine_commit -or
+    [string]$ogcStatement.runner_environment_digest -cne [string]$ogc.runner_environment_digest -or
+    [string]$ogcStatement.runner_identity_digest -cne
+        [string]$ogc.runner_attestation.runner_identity_digest -or
+    $statementReports -cne $ogcReports) {
+    throw 'OGC handoff runner statement differs from its manifest'
 }
 
 Invoke-HoldGate 'production-distributed-gate' `
@@ -197,9 +239,9 @@ $finalManifest = Get-RegularSnapshot (Join-Path $directory.FullName 'handoff-man
     'production handoff manifest'
 if ($finalManifest.Digest -cne $manifestSnapshot.Digest -or
     $finalManifest.Bytes -ne $manifestSnapshot.Bytes -or
-    @(Get-ChildItem -LiteralPath $directory.FullName -Force).Count -ne 6) {
+    @(Get-ChildItem -LiteralPath $directory.FullName -Force).Count -ne 7) {
     throw 'production handoff inventory changed during verification'
 }
-Write-Output 'PRODUCTION_RELEASE_HANDOFF_FILE_COUNT=6'
+Write-Output 'PRODUCTION_RELEASE_HANDOFF_FILE_COUNT=7'
 Write-Output 'PRODUCTION_RELEASE_HANDOFF_INTEGRITY_GATE=HOLD'
 exit 0

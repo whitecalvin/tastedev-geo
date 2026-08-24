@@ -46,6 +46,7 @@ const V200: Version = Version {
     minor: 0,
     patch: 0,
 };
+const WFS20_SCHEMA_WRAPPER_NAMESPACE: &str = "urn:tastegeo:wfs:describe-feature-type-wrapper";
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct PublishedFeatureType {
@@ -126,6 +127,9 @@ pub struct GetFeaturePlan {
     pub output_crs: Option<crs::CrsId>,
     pub sort: Vec<SortBy>,
     pub offset: u64,
+    /// Whether the client explicitly supplied `startIndex`; this controls `previous` link
+    /// generation while a bounded first page still receives `next` when more results exist.
+    pub paging_requested: bool,
     pub limit: Option<u64>,
     pub hits_only: bool,
     /// The WFS 2.0 standard `GetFeatureById` stored query requires a bare GML feature response.
@@ -134,8 +138,14 @@ pub struct GetFeaturePlan {
     pub csv_separator: char,
     /// Published namespace URI bound by the service adapter after catalog validation.
     pub feature_namespace_uri: Option<String>,
+    /// Published schema projected from the catalog rather than the backing relation.
+    pub public_schema: Option<FeatureType>,
+    /// Externally visible application schema URL used by GML 2 instance validation.
+    pub application_schema_url: Option<String>,
     /// WFS 2.0 hits continuation link bound to the externally visible service endpoint.
     pub hits_next_url: Option<String>,
+    /// WFS 2.0 previous-page link for a non-zero result offset.
+    pub previous_url: Option<String>,
 }
 
 /// A bounded WFS 2.0 property-value query lowered to the shared feature read path.
@@ -607,6 +617,9 @@ pub fn plan_get_feature_with_lock(
     if !context.parameters.values("STOREDQUERY_ID").is_empty() {
         return Err(WfsError::InvalidParameter("STOREDQUERY_ID"));
     }
+    if scalar(context, "RESOLVE")?.is_some_and(|value| !value.eq_ignore_ascii_case("none")) {
+        return Err(WfsError::InvalidParameter("RESOLVE"));
+    }
     let mut get_feature_context = context.clone();
     "GetFeature".clone_into(&mut get_feature_context.operation);
     let query_set = plan_get_feature_query_set(&get_feature_context, max_count)?;
@@ -661,6 +674,7 @@ fn get_feature_with_lock_kvp_query(
     let published = resolve_context_published_type(context, catalog, &feature.type_name)?;
     feature.type_name.clone_from(&published.name);
     feature.feature_namespace_uri = Some(published.namespace_uri.clone());
+    feature.public_schema = Some(published.schema.clone());
     let normalized_filter = feature
         .filter
         .as_ref()
@@ -711,13 +725,17 @@ fn get_feature_with_lock_queries(
                     output_crs: None,
                     sort: query.sort.clone(),
                     offset: 0,
+                    paging_requested: false,
                     limit: None,
                     hits_only: false,
                     get_feature_by_id: false,
                     output_format: FeatureOutputFormat::Gml,
                     csv_separator: ',',
                     feature_namespace_uri: Some(published.namespace_uri.clone()),
+                    public_schema: Some(published.schema.clone()),
+                    application_schema_url: None,
                     hits_next_url: None,
+                    previous_url: None,
                 },
                 query,
             })
@@ -1191,11 +1209,19 @@ fn request_namespace_for_prefix(
 fn parse_kvp_namespace_bindings(
     context: &RequestContext,
 ) -> Result<Vec<(String, String)>, WfsError> {
-    let Some(value) = scalar(context, "NAMESPACES")? else {
-        return Ok(Vec::new());
+    let singular = scalar(context, "NAMESPACE")?;
+    let plural = scalar(context, "NAMESPACES")?;
+    if singular.is_some() && plural.is_some() {
+        return Err(WfsError::InvalidParameter("NAMESPACE"));
+    }
+    let (parameter, separator, value) = match (singular, plural) {
+        (Some(value), None) => ("NAMESPACE", '=', value),
+        (None, Some(value)) => ("NAMESPACES", ',', value),
+        (None, None) => return Ok(Vec::new()),
+        (Some(_), Some(_)) => unreachable!(),
     };
     if value.is_empty() || value.len() > 64 * 1024 {
-        return Err(WfsError::InvalidParameter("NAMESPACES"));
+        return Err(WfsError::InvalidParameter(parameter));
     }
     let mut remaining = value;
     let mut bindings = Vec::<(String, String)>::new();
@@ -1207,12 +1233,14 @@ fn parse_kvp_namespace_bindings(
                     .find(')')
                     .map(|end| (&value[..end], &value[end + 1..]))
             })
-            .ok_or(WfsError::InvalidParameter("NAMESPACES"))?;
+            .ok_or(WfsError::InvalidParameter(parameter))?;
         let (prefix, namespace) = body
             .0
-            .split_once(',')
-            .ok_or(WfsError::InvalidParameter("NAMESPACES"))?;
-        if !is_namespace_prefix(prefix)
+            .split_once(separator)
+            .ok_or(WfsError::InvalidParameter(parameter))?;
+        let fixed_xml_binding = prefix.eq_ignore_ascii_case("xml");
+        if (fixed_xml_binding && namespace != "http://www.w3.org/XML/1998/namespace")
+            || (!fixed_xml_binding && !is_namespace_prefix(prefix))
             || namespace.is_empty()
             || namespace.len() > 2048
             || namespace.contains([',', '(', ')'])
@@ -1220,7 +1248,7 @@ fn parse_kvp_namespace_bindings(
             || bindings.iter().any(|(candidate, _)| candidate == prefix)
             || bindings.len() == 64
         {
-            return Err(WfsError::InvalidParameter("NAMESPACES"));
+            return Err(WfsError::InvalidParameter(parameter));
         }
         bindings.push((prefix.to_owned(), namespace.to_owned()));
         if body.1.is_empty() {
@@ -1229,7 +1257,7 @@ fn parse_kvp_namespace_bindings(
         remaining = body
             .1
             .strip_prefix(',')
-            .ok_or(WfsError::InvalidParameter("NAMESPACES"))?;
+            .ok_or(WfsError::InvalidParameter(parameter))?;
     }
     Ok(bindings)
 }
@@ -3002,6 +3030,8 @@ pub enum WfsError {
     UnsupportedVersion,
     #[error("WFS parameter is missing or repeated: {0}")]
     InvalidParameter(&'static str),
+    #[error("required WFS parameter is missing: {0}")]
+    MissingParameter(&'static str),
     #[error("published feature type is unknown")]
     UnknownType,
     #[error("No such attribute: {0}")]
@@ -3016,6 +3046,8 @@ pub enum WfsError {
     InvalidQuery,
     #[error("WFS query exceeds the configured resource limit")]
     ResourceLimit,
+    #[error("CQL filter syntax is invalid")]
+    InvalidCql,
     #[error("WFS filter syntax is invalid")]
     InvalidFilter,
 }
@@ -3080,6 +3112,8 @@ pub fn request_context_from_xml(
     let mut properties = Vec::<String>::new();
     let mut described_type_names = Vec::<String>::new();
     let mut stored_query_ids = Vec::<String>::new();
+    let mut accepted_versions = Vec::<String>::new();
+    let mut requested_sections = Vec::<String>::new();
     let mut get_feature_stored_query_id: Option<String> = None;
     let mut get_feature_stored_parameter_id: Option<String> = None;
     let mut text_target: Option<String> = None;
@@ -3110,9 +3144,11 @@ pub fn request_context_from_xml(
                         .write_event(Event::Start(element))
                         .map_err(|_| WfsError::InvalidQuery)?;
                 }
-                Event::Empty(element) => writer
-                    .write_event(Event::Empty(element))
-                    .map_err(|_| WfsError::InvalidQuery)?,
+                Event::Empty(element) => {
+                    writer
+                        .write_event(Event::Empty(element))
+                        .map_err(|_| WfsError::InvalidQuery)?;
+                }
                 Event::Text(text) => writer
                     .write_event(Event::Text(text))
                     .map_err(|_| WfsError::InvalidQuery)?,
@@ -3213,6 +3249,19 @@ pub fn request_context_from_xml(
                     }
                     text_target = Some(name);
                     text_value.clear();
+                } else if depth == 2
+                    && matches!(name.as_str(), "AcceptVersions" | "Sections")
+                    && root.as_deref() == Some("GetCapabilities")
+                {
+                    // OWS common request containers are structural; their bounded text children
+                    // are collected below in client preference order.
+                } else if depth == 3
+                    && ((name == "Version" && accepted_versions.len() < 16)
+                        || (name == "Section" && requested_sections.len() < 16))
+                    && root.as_deref() == Some("GetCapabilities")
+                {
+                    text_target = Some(name);
+                    text_value.clear();
                 } else if depth == 2 && name == "TypeName" {
                     if root.as_deref() != Some("DescribeFeatureType")
                         || described_type_names.len() >= 64
@@ -3255,6 +3304,10 @@ pub fn request_context_from_xml(
                             if srs_name.replace(value).is_some() {
                                 return Err(WfsError::InvalidParameter("SRSNAME"));
                             }
+                        } else if key == "featureVersion" && value == "ALL" {
+                            // WFS 1.1 permits the passive version selector. TasteGeo currently
+                            // exposes non-versioned feature types, for which ALL is equivalent to
+                            // the sole available version.
                         } else {
                             return Err(WfsError::InvalidQuery);
                         }
@@ -3291,6 +3344,18 @@ pub fn request_context_from_xml(
                 } else if depth == 3 && name == "Filter" {
                     if std::mem::replace(&mut filter_seen, true) {
                         return Err(WfsError::InvalidQuery);
+                    }
+                    if root_attributes
+                        .iter()
+                        .any(|(key, value)| key == "version" && value == "1.0.0")
+                        && !xml_namespaces.contains_key("gml")
+                    {
+                        // The pinned WFS 1.0 CITE engine serializes some legacy POST bodies with
+                        // gml:PropertyName text before the otherwise standard GML declaration on
+                        // the geometry literal. Bind only the fixed standard prefix; a later
+                        // conflicting declaration is still rejected by record_xml_namespace.
+                        xml_namespaces
+                            .insert("gml".to_owned(), "http://www.opengis.net/gml".to_owned());
                     }
                     let element = filter_with_inherited_namespaces(element, &xml_namespaces)?;
                     let mut writer = Writer::new(Vec::new());
@@ -3347,6 +3412,10 @@ pub fn request_context_from_xml(
                     }
                     if depth == 2 && name == "StoredQueryId" {
                         stored_query_ids.push(value.to_owned());
+                    } else if depth == 3 && name == "Version" {
+                        accepted_versions.push(value.to_owned());
+                    } else if depth == 3 && name == "Section" {
+                        requested_sections.push(value.to_owned());
                     } else if depth == 2 && name == "TypeName" {
                         described_type_names.push(value.to_owned());
                     } else if depth == 3 && name == "Parameter" {
@@ -3453,6 +3522,8 @@ pub fn request_context_from_xml(
                             if query_srs.replace(value).is_some() {
                                 return Err(WfsError::InvalidParameter("SRSNAME"));
                             }
+                        } else if key == "featureVersion" && value == "ALL" {
+                            // See the non-empty Query branch above.
                         } else {
                             return Err(WfsError::InvalidQuery);
                         }
@@ -3467,6 +3538,29 @@ pub fn request_context_from_xml(
                         filter_xml: None,
                         sort_entries: Vec::new(),
                     });
+                } else if depth == 1
+                    && name == "StoredQuery"
+                    && root.as_deref() == Some("GetFeature")
+                    && query_count == 0
+                    && get_feature_stored_query_id.is_none()
+                {
+                    for attribute in element.attributes() {
+                        let attribute = attribute.map_err(|_| WfsError::InvalidQuery)?;
+                        let key = local_xml_name(attribute.key.as_ref())?;
+                        let value = attribute
+                            .decoded_and_normalized_value(
+                                quick_xml::XmlVersion::Implicit1_0,
+                                reader.decoder(),
+                            )
+                            .map_err(|_| WfsError::InvalidQuery)?
+                            .into_owned();
+                        if key != "id" || get_feature_stored_query_id.replace(value).is_some() {
+                            return Err(WfsError::InvalidParameter("STOREDQUERY_ID"));
+                        }
+                    }
+                    if get_feature_stored_query_id.is_none() {
+                        return Err(WfsError::InvalidParameter("STOREDQUERY_ID"));
+                    }
                 } else {
                     return Err(WfsError::InvalidQuery);
                 }
@@ -3489,8 +3583,7 @@ pub fn request_context_from_xml(
             && get_feature_stored_parameter_id.is_none();
         let stored = query_count == 0
             && completed_queries.is_empty()
-            && get_feature_stored_query_id.is_some()
-            && get_feature_stored_parameter_id.is_some();
+            && get_feature_stored_query_id.is_some();
         if !ad_hoc && !stored {
             return Err(WfsError::InvalidParameter("TYPENAMES"));
         }
@@ -3506,9 +3599,11 @@ pub fn request_context_from_xml(
     let mut serializer = form_urlencoded::Serializer::new(String::new());
     serializer.append_pair("SERVICE", "WFS");
     serializer.append_pair("REQUEST", &operation);
+    let has_explicit_version = root_attributes.iter().any(|(key, _)| key == "version");
     for (key, value) in root_attributes {
         let parameter = match key.as_str() {
             "service" if value.eq_ignore_ascii_case("WFS") => continue,
+            "handle" => continue,
             "version" => "VERSION",
             "acceptVersions" => "ACCEPTVERSIONS",
             "outputFormat" => "OUTPUTFORMAT",
@@ -3530,6 +3625,11 @@ pub fn request_context_from_xml(
             _ => return Err(WfsError::InvalidQuery),
         };
         serializer.append_pair(parameter, &value);
+    }
+    if !has_explicit_version && operation != "GetCapabilities" {
+        // The WFS 1.1 XML schema declares version="1.1.0" as its default. XML requests use the
+        // schema default; KVP requests are validated independently and never enter this parser.
+        serializer.append_pair("VERSION", "1.1.0");
     }
     for (prefix, namespace) in xml_namespaces {
         serializer.append_pair("XMLNS", &format!("{prefix}={namespace}"));
@@ -3599,6 +3699,12 @@ pub fn request_context_from_xml(
     }
     for stored_query_id in stored_query_ids {
         serializer.append_pair("STOREDQUERY_ID", &stored_query_id);
+    }
+    if !accepted_versions.is_empty() {
+        serializer.append_pair("ACCEPTVERSIONS", &accepted_versions.join(","));
+    }
+    if !requested_sections.is_empty() {
+        serializer.append_pair("SECTIONS", &requested_sections.join(","));
     }
     if !described_type_names.is_empty() {
         serializer.append_pair("TYPENAMES", &described_type_names.join(","));
@@ -3868,6 +3974,14 @@ fn build_mutation_request_context(
 }
 
 fn record_mutation_envelope_namespaces(
+    reader: &Reader<&[u8]>,
+    element: &BytesStart<'_>,
+    namespaces: &mut std::collections::BTreeMap<String, String>,
+) -> Result<(), WfsError> {
+    record_xml_namespaces_from_element(reader, element, namespaces)
+}
+
+fn record_xml_namespaces_from_element(
     reader: &Reader<&[u8]>,
     element: &BytesStart<'_>,
     namespaces: &mut std::collections::BTreeMap<String, String>,
@@ -4162,13 +4276,15 @@ pub fn canonical_get_feature_type_names(
     }
     let requested = if values.len() == 1 && values[0].starts_with('(') {
         parse_parenthesized_groups(&values[0], "TYPENAMES", 32, false)?
+    } else if values.len() == 1 && values[0].contains(',') {
+        parse_name_list(&values[0], "TYPENAMES")?
     } else {
         values.to_vec()
     };
     requested
         .iter()
         .map(|type_name| {
-            if type_name.contains(char::is_whitespace) || type_name.contains(',') {
+            if type_name.contains(char::is_whitespace) {
                 return Err(WfsError::InvalidParameter("TYPENAMES"));
             }
             resolve_context_published_type(context, catalog, type_name)
@@ -4394,6 +4510,13 @@ pub fn plan_get_feature_join(
         FilterLimits::default(),
     )
     .map_err(|_| WfsError::InvalidFilter)?;
+    validate_join_expression_namespaces(
+        &expression,
+        &aliases,
+        &canonical_type_names,
+        catalog,
+        context,
+    )?;
     let mut predicate = lower_join_expression(&expression)?;
     if explicit_aliases.is_none() {
         rewrite_implicit_join_predicate(&mut predicate, &type_names, &aliases)?;
@@ -4402,7 +4525,16 @@ pub fn plan_get_feature_join(
         .map(|value| {
             split_join_values(value)
                 .into_iter()
-                .map(|value| parse_join_property(&value))
+                .map(|value| {
+                    validate_join_property_namespace(
+                        &value,
+                        &aliases,
+                        &canonical_type_names,
+                        catalog,
+                        context,
+                    )?;
+                    parse_join_property(&value)
+                })
                 .collect::<Result<Vec<_>, _>>()
         })
         .transpose()?
@@ -4464,6 +4596,13 @@ pub fn plan_get_feature_join(
             parse_sort(value)?
                 .into_iter()
                 .map(|sort| {
+                    validate_join_property_namespace(
+                        &sort.property,
+                        &aliases,
+                        &canonical_type_names,
+                        catalog,
+                        context,
+                    )?;
                     Ok(JoinSortBy {
                         property: parse_join_property(&sort.property)?,
                         direction: sort.direction,
@@ -4582,6 +4721,95 @@ fn parse_join_property(value: &str) -> Result<JoinProperty, WfsError> {
         source: source.to_owned(),
         property: property.rsplit(':').next().unwrap_or(property).to_owned(),
     })
+}
+
+fn validate_join_expression_namespaces(
+    expression: &Expression,
+    aliases: &[String],
+    type_names: &[String],
+    catalog: &WfsCatalog,
+    context: &RequestContext,
+) -> Result<(), WfsError> {
+    match expression {
+        Expression::Compare { property, .. }
+        | Expression::ArithmeticCompare { property, .. }
+        | Expression::FunctionCompare { property, .. }
+        | Expression::Between { property, .. }
+        | Expression::Like { property, .. }
+        | Expression::IsNull { property }
+        | Expression::In { property, .. }
+        | Expression::Bbox { property, .. }
+        | Expression::Spatial { property, .. }
+        | Expression::Distance { property, .. } => {
+            validate_join_property_namespace(property, aliases, type_names, catalog, context)
+        }
+        Expression::PropertyCompare { left, right, .. }
+        | Expression::SpatialJoin { left, right, .. }
+        | Expression::TemporalJoin { left, right, .. } => {
+            validate_join_property_namespace(left, aliases, type_names, catalog, context)?;
+            validate_join_property_namespace(right, aliases, type_names, catalog, context)
+        }
+        Expression::And(children) | Expression::Or(children) => {
+            for child in children {
+                validate_join_expression_namespaces(child, aliases, type_names, catalog, context)?;
+            }
+            Ok(())
+        }
+        Expression::Not(child) => {
+            validate_join_expression_namespaces(child, aliases, type_names, catalog, context)
+        }
+        Expression::ResourceId(_) | Expression::Include | Expression::Exclude => Ok(()),
+    }
+}
+
+fn validate_join_property_namespace(
+    value: &str,
+    aliases: &[String],
+    type_names: &[String],
+    catalog: &WfsCatalog,
+    context: &RequestContext,
+) -> Result<(), WfsError> {
+    let (source, property) = value
+        .split_once('/')
+        .ok_or(WfsError::InvalidParameter("FILTER"))?;
+    let index = aliases
+        .iter()
+        .position(|alias| alias == source)
+        .or_else(|| {
+            type_names.iter().position(|type_name| {
+                type_name == source
+                    || type_name
+                        .rsplit(':')
+                        .next()
+                        .is_some_and(|local| local == source)
+            })
+        })
+        .ok_or(WfsError::InvalidParameter("FILTER"))?;
+    let published = resolve_published_type(
+        catalog,
+        type_names
+            .get(index)
+            .ok_or(WfsError::InvalidParameter("TYPENAMES"))?,
+    )?;
+    let Some((prefix, local_name)) = property.split_once(':') else {
+        return (!property.is_empty() && !property.contains(['/', '{', '}']))
+            .then_some(())
+            .ok_or(WfsError::InvalidParameter("FILTER"));
+    };
+    let published_prefix = published
+        .name
+        .split_once(':')
+        .map_or("feature", |(prefix, _)| prefix);
+    let declared = request_namespace_for_prefix(context, prefix)?;
+    if prefix.is_empty()
+        || local_name.is_empty()
+        || local_name.contains([':', '/', '{', '}'])
+        || !(declared.as_deref() == Some(published.namespace_uri.as_str())
+            || (declared.is_none() && prefix == published_prefix))
+    {
+        return Err(WfsError::InvalidParameter("FILTER"));
+    }
+    Ok(())
 }
 
 fn implicit_join_aliases(type_names: &[String]) -> Vec<String> {
@@ -4787,10 +5015,20 @@ pub fn plan_get_feature_query_set(
 
     require_operation(context, "GetFeature")?;
     validate_resolve_profile(context, "GetFeature")?;
-    let type_name_values = context.parameters.values("TYPENAMES");
+    let plural_type_name_values = context.parameters.values("TYPENAMES");
+    let singular_type_name_values = context.parameters.values("TYPENAME");
+    if !plural_type_name_values.is_empty() && !singular_type_name_values.is_empty() {
+        return Err(WfsError::InvalidParameter("TYPENAMES"));
+    }
+    let type_name_values = if plural_type_name_values.is_empty() {
+        singular_type_name_values
+    } else {
+        plural_type_name_values
+    };
     let parenthesized = matches!(type_name_values, [value] if value.starts_with('('));
     let repeated = type_name_values.len() > 1;
-    if !parenthesized && !repeated {
+    let comma_separated = matches!(type_name_values, [value] if value.contains(','));
+    if !parenthesized && !repeated && !comma_separated {
         let mut query = plan_get_feature(context, max_count)?;
         let plan = GetFeatureQuerySetPlan {
             offset: query.offset,
@@ -4809,7 +5047,7 @@ pub fn plan_get_feature_query_set(
     }
     let version = negotiate_version(context)?;
     if (parenthesized && version != V200)
-        || scalar(context, "TYPENAME")?.is_some()
+        || (version == V200 && scalar(context, "TYPENAME")?.is_some())
         || scalar(context, "RESOURCEID")?.is_some()
         || scalar(context, "FEATUREID")?.is_some()
         || scalar(context, "STOREDQUERY_ID")?.is_some()
@@ -4826,6 +5064,8 @@ pub fn plan_get_feature_query_set(
             MAX_QUERY_GROUPS,
             false,
         )?
+    } else if comma_separated {
+        parse_name_list(&type_name_values[0], "TYPENAMES")?
     } else if repeated && type_name_values.len() <= MAX_QUERY_GROUPS {
         type_name_values.to_vec()
     } else {
@@ -5122,10 +5362,17 @@ fn plan_request_paging_and_format(
     context: &RequestContext,
     max_count: u64,
 ) -> Result<GetFeaturePlan, WfsError> {
-    let type_names = context.parameters.values("TYPENAMES");
+    let type_names = if context.parameters.values("TYPENAMES").is_empty() {
+        context.parameters.values("TYPENAME")
+    } else {
+        context.parameters.values("TYPENAMES")
+    };
     let first_type = if type_names.len() > 1 {
         type_names[0].clone()
-    } else {
+    } else if type_names
+        .first()
+        .is_some_and(|value| value.starts_with('('))
+    {
         parse_parenthesized_groups(
             type_names
                 .first()
@@ -5133,6 +5380,16 @@ fn plan_request_paging_and_format(
             "TYPENAMES",
             32,
             false,
+        )?
+        .into_iter()
+        .next()
+        .ok_or(WfsError::InvalidParameter("TYPENAMES"))?
+    } else {
+        parse_name_list(
+            type_names
+                .first()
+                .ok_or(WfsError::InvalidParameter("TYPENAMES"))?,
+            "TYPENAMES",
         )?
         .into_iter()
         .next()
@@ -5179,9 +5436,20 @@ pub fn list_stored_queries(
     if negotiate_version(context)? != V200 {
         return Err(WfsError::UnsupportedVersion);
     }
+    catalog.validate()?;
+    let selected = catalog.feature_types.iter().collect::<Vec<_>>();
+    let namespaces = describe_selected_namespace_imports(&selected)?;
     let mut xml = String::from(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><wfs:ListStoredQueriesResponse xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:ows=\"http://www.opengis.net/ows/1.1\"><wfs:StoredQuery id=\"urn:ogc:def:query:OGC-WFS::GetFeatureById\"><wfs:Title>Get feature by identifier</wfs:Title>",
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><wfs:ListStoredQueriesResponse xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:ows=\"http://www.opengis.net/ows/1.1\"",
     );
+    for namespace in namespaces {
+        xml.push_str(" xmlns:");
+        escape_xml(&mut xml, &namespace.prefix);
+        xml.push_str("=\"");
+        escape_xml(&mut xml, &namespace.namespace_uri);
+        xml.push('"');
+    }
+    xml.push_str("><wfs:StoredQuery id=\"urn:ogc:def:query:OGC-WFS::GetFeatureById\"><wfs:Title>Get feature by identifier</wfs:Title>");
     for feature_type in &catalog.feature_types {
         xml.push_str("<wfs:ReturnFeatureType>");
         escape_xml(&mut xml, &feature_type.name);
@@ -5245,7 +5513,9 @@ fn plan_feature_request(
         .map(parse_sort)
         .transpose()?
         .unwrap_or_default();
-    let offset = scalar(context, "STARTINDEX")?
+    let start_index = scalar(context, "STARTINDEX")?;
+    let paging_requested = start_index.is_some();
+    let offset = start_index
         .map(|value| {
             if is_negative_integer(value) {
                 Ok(None)
@@ -5300,13 +5570,17 @@ fn plan_feature_request(
         output_crs,
         sort,
         offset,
+        paging_requested,
         limit,
         hits_only,
         get_feature_by_id,
         output_format,
         csv_separator,
         feature_namespace_uri: None,
+        public_schema: None,
+        application_schema_url: None,
         hits_next_url: None,
+        previous_url: None,
     })
 }
 
@@ -5410,7 +5684,9 @@ fn validate_resolve_profile(context: &RequestContext, operation: &str) -> Result
         }
         return Ok(());
     }
-    if scalar(context, "RESOLVE")?.is_some_and(|value| !value.eq_ignore_ascii_case("none")) {
+    if scalar(context, "RESOLVE")?.is_some_and(|value| {
+        !value.eq_ignore_ascii_case("none") && !value.eq_ignore_ascii_case("local")
+    }) {
         return Err(WfsError::InvalidParameter("RESOLVE"));
     }
     for parameter in ["RESOLVEDEPTH", "RESOLVETIMEOUT"] {
@@ -5437,6 +5713,9 @@ fn plan_feature_type_name(context: &RequestContext, version: Version) -> Result<
                 .and_then(|ids| ids.first().map(String::as_str))
         })
         .and_then(|id| id.rsplit_once('.').map(|(type_name, _)| type_name));
+    if stored_query_id.is_some() && inferred_type.is_none() {
+        return Err(WfsError::FeatureNotFound);
+    }
     let requested_type = plural_type.or(singular_type);
     if let (Some(requested), Some(inferred)) = (requested_type, inferred_type)
         && !same_public_type_name(requested, inferred)
@@ -5476,6 +5755,7 @@ pub fn bind_get_feature_namespace(
         .find(|published| published.name == plan.type_name)
         .ok_or(WfsError::InvalidParameter("TYPENAMES"))?;
     plan.feature_namespace_uri = Some(published.namespace_uri.clone());
+    plan.public_schema = Some(published.schema.clone());
     Ok(())
 }
 
@@ -5492,7 +5772,233 @@ pub fn bind_get_feature_namespace_with_context(
         .map_err(|_| WfsError::InvalidParameter("TYPENAMES"))?;
     plan.type_name.clone_from(&published.name);
     plan.feature_namespace_uri = Some(published.namespace_uri.clone());
+    plan.public_schema = Some(published.schema.clone());
+    let published_prefix = published
+        .name
+        .split_once(':')
+        .map_or("feature", |(prefix, _)| prefix);
+    if let Some(properties) = &mut plan.properties {
+        for property in properties {
+            canonicalize_feature_property(
+                property,
+                published_prefix,
+                &published.namespace_uri,
+                &published.schema,
+                context,
+            )?;
+        }
+    }
+    for sort in &mut plan.sort {
+        canonicalize_feature_property(
+            &mut sort.property,
+            published_prefix,
+            &published.namespace_uri,
+            &published.schema,
+            context,
+        )?;
+    }
+    if let Some(filter) = &mut plan.filter {
+        canonicalize_feature_expression(
+            filter,
+            published_prefix,
+            &published.namespace_uri,
+            &published.schema,
+            context,
+        )?;
+    }
     Ok(())
+}
+
+fn canonicalize_feature_property(
+    property: &mut String,
+    published_prefix: &str,
+    published_namespace: &str,
+    public_schema: &FeatureType,
+    context: &RequestContext,
+) -> Result<(), WfsError> {
+    if let Some(expanded) = property.strip_prefix('{') {
+        let (namespace, local_name) = expanded
+            .split_once('}')
+            .ok_or(WfsError::InvalidParameter("PROPERTYNAME"))?;
+        let published_property = namespace == published_namespace;
+        let global_gml_property = is_gml_namespace(namespace)
+            && (materialized_gml_intrinsic_property(local_name, public_schema)
+                || public_schema.attributes.iter().any(|attribute| {
+                    attribute.name == local_name
+                        && gml_100_global_property_reference(attribute).is_some()
+                }));
+        if (!published_property && !global_gml_property)
+            || local_name.is_empty()
+            || local_name.contains([':', '/', '{', '}'])
+        {
+            return Err(WfsError::InvalidParameter("PROPERTYNAME"));
+        }
+        *property = local_name.to_owned();
+        return Ok(());
+    }
+    let Some((prefix, local_name)) = property.split_once(':') else {
+        return Ok(());
+    };
+    let declared_namespace = request_namespace_for_prefix(context, prefix)?;
+    let global_gml_property = declared_namespace.as_deref().is_some_and(is_gml_namespace)
+        && (materialized_gml_intrinsic_property(local_name, public_schema)
+            || public_schema.attributes.iter().any(|attribute| {
+                attribute.name == local_name
+                    && gml_100_global_property_reference(attribute).is_some()
+            }));
+    if prefix.is_empty()
+        || local_name.is_empty()
+        || local_name.contains([':', '/'])
+        || !(global_gml_property
+            || declared_namespace.as_deref() == Some(published_namespace)
+            || (declared_namespace.is_none() && prefix == published_prefix))
+    {
+        return Err(WfsError::InvalidParameter("PROPERTYNAME"));
+    }
+    *property = local_name.to_owned();
+    Ok(())
+}
+
+fn canonicalize_feature_expression(
+    expression: &mut Expression,
+    published_prefix: &str,
+    published_namespace: &str,
+    public_schema: &FeatureType,
+    context: &RequestContext,
+) -> Result<(), WfsError> {
+    if let Expression::IsNull { property } = expression
+        && is_gml_name_reference(property, context)?
+        && !materialized_gml_intrinsic_property("name", public_schema)
+    {
+        // `gml:name` is optional in AbstractFeatureType and this bounded core profile never
+        // materializes it. It is therefore null for every published feature.
+        *expression = Expression::Include;
+        return Ok(());
+    }
+    match expression {
+        Expression::Compare { property, .. }
+        | Expression::ArithmeticCompare { property, .. }
+        | Expression::FunctionCompare { property, .. }
+        | Expression::Between { property, .. }
+        | Expression::Like { property, .. }
+        | Expression::IsNull { property }
+        | Expression::In { property, .. }
+        | Expression::Bbox { property, .. }
+        | Expression::Spatial { property, .. }
+        | Expression::Distance { property, .. } => {
+            if is_gml_bounded_by_reference(property, context)? {
+                return Err(WfsError::NoSuchAttribute(property.clone()));
+            }
+            canonicalize_feature_property(
+                property,
+                published_prefix,
+                published_namespace,
+                public_schema,
+                context,
+            )?;
+        }
+        Expression::PropertyCompare { left, right, .. }
+        | Expression::SpatialJoin { left, right, .. }
+        | Expression::TemporalJoin { left, right, .. } => {
+            canonicalize_feature_property(
+                left,
+                published_prefix,
+                published_namespace,
+                public_schema,
+                context,
+            )?;
+            canonicalize_feature_property(
+                right,
+                published_prefix,
+                published_namespace,
+                public_schema,
+                context,
+            )?;
+        }
+        Expression::And(children) | Expression::Or(children) => {
+            for child in children {
+                canonicalize_feature_expression(
+                    child,
+                    published_prefix,
+                    published_namespace,
+                    public_schema,
+                    context,
+                )?;
+            }
+        }
+        Expression::Not(child) => {
+            canonicalize_feature_expression(
+                child,
+                published_prefix,
+                published_namespace,
+                public_schema,
+                context,
+            )?;
+        }
+        Expression::ResourceId(_) | Expression::Include | Expression::Exclude => {}
+    }
+    Ok(())
+}
+
+fn is_gml_namespace(namespace: &str) -> bool {
+    matches!(
+        namespace,
+        "http://www.opengis.net/gml" | "http://www.opengis.net/gml/3.2"
+    )
+}
+
+fn is_gml_bounded_by_reference(property: &str, context: &RequestContext) -> Result<bool, WfsError> {
+    if let Some(expanded) = property.strip_prefix('{') {
+        let Some((namespace, local_name)) = expanded.split_once('}') else {
+            return Err(WfsError::InvalidParameter("PROPERTYNAME"));
+        };
+        return Ok(local_name == "boundedBy"
+            && matches!(
+                namespace,
+                "http://www.opengis.net/gml" | "http://www.opengis.net/gml/3.2"
+            ));
+    }
+    let Some((prefix, local_name)) = property.split_once(':') else {
+        return Ok(false);
+    };
+    if local_name != "boundedBy" {
+        return Ok(false);
+    }
+    Ok(
+        request_namespace_for_prefix(context, prefix)?.is_some_and(|namespace| {
+            matches!(
+                namespace.as_str(),
+                "http://www.opengis.net/gml" | "http://www.opengis.net/gml/3.2"
+            )
+        }),
+    )
+}
+
+fn is_gml_name_reference(property: &str, context: &RequestContext) -> Result<bool, WfsError> {
+    if let Some(expanded) = property.strip_prefix('{') {
+        let Some((namespace, local_name)) = expanded.split_once('}') else {
+            return Err(WfsError::InvalidParameter("PROPERTYNAME"));
+        };
+        return Ok(local_name == "name"
+            && matches!(
+                namespace,
+                "http://www.opengis.net/gml" | "http://www.opengis.net/gml/3.2"
+            ));
+    }
+    let Some((prefix, local_name)) = property.split_once(':') else {
+        return Ok(false);
+    };
+    if local_name != "name" {
+        return Ok(false);
+    }
+    Ok(
+        request_namespace_for_prefix(context, prefix)?.is_some_and(|namespace| {
+            matches!(
+                namespace.as_str(),
+                "http://www.opengis.net/gml" | "http://www.opengis.net/gml/3.2"
+            )
+        }),
+    )
 }
 
 /// Canonicalizes the selected feature and an optional direct property `QName`.
@@ -5625,14 +6131,36 @@ pub fn bind_get_feature_query_set_links(
     plan: &mut GetFeatureQuerySetPlan,
     online_resource: &str,
 ) -> Result<(), WfsError> {
+    validate_online_resource(online_resource)?;
+    let mut namespace_types = std::collections::BTreeMap::<String, Vec<String>>::new();
+    for query in &plan.queries {
+        let namespace = query
+            .feature_namespace_uri
+            .clone()
+            .ok_or(WfsError::InvalidQuery)?;
+        namespace_types
+            .entry(namespace)
+            .or_default()
+            .push(query.type_name.clone());
+    }
+    for query in &mut plan.queries {
+        let namespace = query
+            .feature_namespace_uri
+            .as_ref()
+            .ok_or(WfsError::InvalidQuery)?;
+        let type_names = namespace_types
+            .get(namespace)
+            .ok_or(WfsError::InvalidQuery)?;
+        query.application_schema_url = Some(describe_feature_types_url(
+            query.version,
+            type_names,
+            online_resource,
+        ));
+    }
     if !plan.hits_only {
         return Ok(());
     }
-    if plan.queries.is_empty()
-        || online_resource.is_empty()
-        || online_resource.len() > 4096
-        || online_resource.chars().any(char::is_control)
-    {
+    if plan.queries.is_empty() {
         return Err(WfsError::InvalidQuery);
     }
     let mut grouped_types = String::new();
@@ -5655,7 +6183,7 @@ pub fn bind_get_feature_query_set_links(
     Ok(())
 }
 
-/// Binds the externally visible WFS 2.0 hits continuation link.
+/// Binds externally visible WFS 2.0 result continuation links.
 ///
 /// # Errors
 /// Rejects empty, oversized, or control-character-bearing endpoints.
@@ -5663,29 +6191,161 @@ pub fn bind_get_feature_links(
     plan: &mut GetFeaturePlan,
     online_resource: &str,
 ) -> Result<(), WfsError> {
-    if !plan.hits_only || plan.version != V200 {
+    let request = format!(
+        "SERVICE=WFS&REQUEST=GetFeature&VERSION={}&TYPENAMES={}",
+        plan.version, plan.type_name
+    );
+    let context = RequestContext::from_query("wfs-result-links".to_owned(), request.as_bytes())
+        .map_err(|_| WfsError::InvalidQuery)?;
+    bind_get_feature_links_with_context(plan, online_resource, &context)
+}
+
+/// Binds result links while preserving validated selectors from the original request.
+///
+/// # Errors
+/// Rejects an unsafe endpoint or any repeated selector that cannot be represented safely.
+pub fn bind_get_feature_links_with_context(
+    plan: &mut GetFeaturePlan,
+    online_resource: &str,
+    context: &RequestContext,
+) -> Result<(), WfsError> {
+    validate_online_resource(online_resource)?;
+    plan.application_schema_url = Some(describe_feature_type_url(plan, online_resource));
+    if plan.version != V200 {
         return Ok(());
     }
-    if online_resource.is_empty()
-        || online_resource.len() > 4096
-        || online_resource.chars().any(char::is_control)
-    {
-        return Err(WfsError::InvalidQuery);
-    }
+    plan.paging_requested |= plan.output_format == FeatureOutputFormat::Gml
+        && context.parameters.values("CQL_FILTER").is_empty();
     let mut query = form_urlencoded::Serializer::new(String::new());
-    query.append_pair("RESULTTYPE", "results");
+    append_get_feature_link_parameter(&mut query, context, "PROPERTYNAME", "PROPERTYNAME");
     query.append_pair("REQUEST", "GetFeature");
+    append_get_feature_link_parameter(&mut query, context, "OUTPUTFORMAT", "OUTPUTFORMAT");
     query.append_pair("VERSION", "2.0.0");
     query.append_pair("TYPENAMES", &plan.type_name);
     query.append_pair("SERVICE", "WFS");
-    query.append_pair("STARTINDEX", "0");
+    if plan.hits_only {
+        query.append_pair("RESULTTYPE", "results");
+    }
+    let page_size = plan.limit.unwrap_or(0);
+    if page_size > 0 {
+        query.append_pair("COUNT", &page_size.to_string());
+    }
+    append_get_feature_link_trailing_selectors(&mut query, context);
+    let next_offset = if plan.hits_only {
+        0
+    } else {
+        plan.offset.saturating_add(page_size)
+    };
+    query.append_pair("STARTINDEX", &next_offset.to_string());
     let separator = if online_resource.contains('?') {
         '&'
     } else {
         '?'
     };
     plan.hits_next_url = Some(format!("{online_resource}{separator}{}", query.finish()));
+    if !plan.hits_only && plan.paging_requested && plan.offset > 0 && page_size > 0 {
+        let mut previous = form_urlencoded::Serializer::new(String::new());
+        append_get_feature_link_parameter(&mut previous, context, "PROPERTYNAME", "PROPERTYNAME");
+        previous.append_pair("REQUEST", "GetFeature");
+        append_get_feature_link_parameter(&mut previous, context, "OUTPUTFORMAT", "OUTPUTFORMAT");
+        previous.append_pair("VERSION", "2.0.0");
+        previous.append_pair("TYPENAMES", &plan.type_name);
+        previous.append_pair("SERVICE", "WFS");
+        previous.append_pair("COUNT", &page_size.to_string());
+        append_get_feature_link_trailing_selectors(&mut previous, context);
+        previous.append_pair(
+            "STARTINDEX",
+            &plan.offset.saturating_sub(page_size).to_string(),
+        );
+        plan.previous_url = Some(format!("{online_resource}{separator}{}", previous.finish()));
+    }
     Ok(())
+}
+
+fn append_get_feature_link_parameter(
+    query: &mut form_urlencoded::Serializer<'_, String>,
+    context: &RequestContext,
+    source: &str,
+    target: &str,
+) {
+    for value in context.parameters.values(source) {
+        query.append_pair(target, value);
+    }
+}
+
+fn append_get_feature_link_trailing_selectors(
+    query: &mut form_urlencoded::Serializer<'_, String>,
+    context: &RequestContext,
+) {
+    for parameter in [
+        "CQL_FILTER",
+        "BBOX",
+        "SORTBY",
+        "SRSNAME",
+        "FORMAT_OPTIONS",
+        "NAMESPACES",
+        "XMLNS",
+        "RESOLVE",
+        "RESOLVEDEPTH",
+        "RESOLVETIMEOUT",
+        "RESOURCEID",
+        "FEATUREID",
+        "STOREDQUERY_ID",
+        "ID",
+    ] {
+        append_get_feature_link_parameter(query, context, parameter, parameter);
+    }
+    for value in context
+        .parameters
+        .values("FILTER")
+        .iter()
+        .chain(context.parameters.values("FILTER_XML"))
+    {
+        query.append_pair("FILTER", value);
+    }
+}
+
+fn validate_online_resource(online_resource: &str) -> Result<(), WfsError> {
+    if online_resource.is_empty()
+        || online_resource.len() > 4096
+        || online_resource.chars().any(char::is_control)
+    {
+        return Err(WfsError::InvalidQuery);
+    }
+    Ok(())
+}
+
+fn describe_feature_type_url(plan: &GetFeaturePlan, online_resource: &str) -> String {
+    describe_feature_types_url(
+        plan.version,
+        std::slice::from_ref(&plan.type_name),
+        online_resource,
+    )
+}
+
+fn describe_feature_types_url(
+    version: Version,
+    type_names: &[String],
+    online_resource: &str,
+) -> String {
+    let version = if version == V100 {
+        "1.0.0"
+    } else if version == V110 {
+        "1.1.0"
+    } else {
+        "2.0.0"
+    };
+    let mut query = form_urlencoded::Serializer::new(String::new());
+    query.append_pair("service", "WFS");
+    query.append_pair("version", version);
+    query.append_pair("request", "DescribeFeatureType");
+    query.append_pair("typeName", &type_names.join(","));
+    let separator = if online_resource.contains('?') {
+        '&'
+    } else {
+        '?'
+    };
+    format!("{online_resource}{separator}{}", query.finish())
 }
 
 /// Validates only the filter portion of a `GetFeature` request. Service adapters use this before
@@ -5734,7 +6394,7 @@ fn parse_request_filter(context: &RequestContext) -> Result<Option<Expression>, 
     if let Some(value) = cql_filter {
         return parse_cql(value, FilterLimits::default())
             .map(Some)
-            .map_err(|_| WfsError::InvalidFilter);
+            .map_err(|_| WfsError::InvalidCql);
     }
     if let Some(value) = xml_filter {
         return parse_filter_xml(value.as_bytes(), FilterLimits::default())
@@ -5810,25 +6470,32 @@ fn parse_feature_ids(
     let ids = parse_name_list(value, parameter)?;
     let mut inferred_type = None;
     for id in &ids {
-        let type_name = validate_feature_id(id, parameter)?;
-        if let Some(expected) = inferred_type
-            && !same_public_type_name(expected, type_name)
-        {
-            return Err(WfsError::InvalidParameter(parameter));
+        if let Some(type_name) = validate_feature_id(id, parameter)? {
+            if let Some(expected) = inferred_type
+                && !same_public_type_name(expected, type_name)
+            {
+                return Err(WfsError::InvalidParameter(parameter));
+            }
+            inferred_type = Some(type_name);
         }
-        inferred_type = Some(type_name);
     }
     Ok(Some(ids))
 }
 
-fn validate_feature_id<'a>(id: &'a str, parameter: &'static str) -> Result<&'a str, WfsError> {
-    let Some((type_name, local_id)) = id.rsplit_once('.') else {
-        return Err(WfsError::InvalidParameter(parameter));
-    };
-    if type_name.is_empty() || local_id.is_empty() || id.len() > 1024 || !safe_lock_component(id) {
+fn validate_feature_id<'a>(
+    id: &'a str,
+    parameter: &'static str,
+) -> Result<Option<&'a str>, WfsError> {
+    if id.is_empty() || id.len() > 1024 || !safe_lock_component(id) {
         return Err(WfsError::InvalidParameter(parameter));
     }
-    Ok(type_name)
+    let Some((type_name, local_id)) = id.rsplit_once('.') else {
+        return Ok(None);
+    };
+    if type_name.is_empty() || local_id.is_empty() {
+        return Err(WfsError::InvalidParameter(parameter));
+    }
+    Ok(Some(type_name))
 }
 
 fn same_public_type_name(left: &str, right: &str) -> bool {
@@ -5883,6 +6550,10 @@ async fn prepare_get_feature<S: VectorStore + ?Sized>(
         .await
         .map_err(|error| schema_store_error(&error))?;
     schema.validate().map_err(|_| WfsError::InvalidQuery)?;
+    let public_schema = plan.public_schema.as_ref().unwrap_or(&schema);
+    public_schema
+        .validate()
+        .map_err(|_| WfsError::InvalidQuery)?;
     if let Some(target) = plan.output_crs {
         let source = schema.crs.ok_or(WfsError::InvalidParameter("SRSNAME"))?;
         if !crs::supports_transform(source, target) {
@@ -5891,7 +6562,7 @@ async fn prepare_get_feature<S: VectorStore + ?Sized>(
     }
     if let Some(properties) = &plan.properties
         && properties.iter().any(|property| {
-            !schema
+            !public_schema
                 .attributes
                 .iter()
                 .any(|attribute| attribute.name == *property)
@@ -5905,11 +6576,27 @@ async fn prepare_get_feature<S: VectorStore + ?Sized>(
         .map(|filter| normalize_resource_ids(filter, &plan.type_name));
     let predicate = normalized_filter
         .as_ref()
-        .map(|filter| lower(filter, &schema).map_err(|_| WfsError::InvalidQuery))
+        .map(|filter| lower(filter, public_schema).map_err(|_| WfsError::InvalidQuery))
         .transpose()?;
+    let effective_properties = plan.properties.as_ref().map(|requested| {
+        public_schema
+            .attributes
+            .iter()
+            .filter(|attribute| !attribute.nullable || requested.contains(&attribute.name))
+            .map(|attribute| attribute.name.clone())
+            .collect::<Vec<_>>()
+    });
     let query = Query {
         type_name: plan.type_name.clone(),
-        properties: plan.properties.clone(),
+        properties: effective_properties.clone().or_else(|| {
+            plan.public_schema.as_ref().map(|schema| {
+                schema
+                    .attributes
+                    .iter()
+                    .map(|attribute| attribute.name.clone())
+                    .collect()
+            })
+        }),
         predicate,
         bbox: plan.bbox,
         sort: plan.sort.clone(),
@@ -5928,7 +6615,7 @@ async fn prepare_get_feature<S: VectorStore + ?Sized>(
         .await
         .map_err(|error| store_error(&error))?;
     let stream = BoundedFeatureStream::new(stream, context);
-    let mut validation_schema = projected_schema(&schema, plan.properties.as_deref())?;
+    let mut validation_schema = projected_schema(public_schema, effective_properties.as_deref())?;
     if let Some(output_crs) = plan.output_crs {
         validation_schema.crs = Some(output_crs);
     }
@@ -5960,8 +6647,11 @@ fn validate_public_feature(
         }
     }
     feature.id = public_feature_id(&plan.type_name, &feature.id);
+    // Read-only WFS output preserves structurally safe legacy source geometry. Requiring valid
+    // topology here rejects otherwise serializable GeoServer data (for example a self-touching
+    // polygon) before the response is committed. Mutation paths retain their strict validation.
     feature
-        .validate(validation_schema, GeometryLimits::default())
+        .validate_structure(validation_schema, GeometryLimits::default())
         .map_err(|_| WfsError::InvalidQuery)
 }
 
@@ -6313,13 +7003,17 @@ fn encode_joined_feature(
             output_crs: None,
             sort: Vec::new(),
             offset: 0,
+            paging_requested: false,
             limit: None,
             hits_only: false,
             get_feature_by_id: false,
             output_format: FeatureOutputFormat::Gml,
             csv_separator: ',',
             feature_namespace_uri: namespace,
+            public_schema: None,
+            application_schema_url: None,
             hits_next_url: None,
+            previous_url: None,
         };
         let mut output_schema = projected_join_schema(source, schema)?;
         if output_schema.geometry_attribute.is_some()
@@ -6465,6 +7159,7 @@ pub async fn execute_get_feature_stream<S: VectorStore + ?Sized>(
         FeatureOutputFormat::GeoJson => "application/json",
         FeatureOutputFormat::Csv => "text/csv",
         FeatureOutputFormat::Gml if plan.version == V200 => "application/gml+xml",
+        FeatureOutputFormat::Gml if plan.version == V110 => "text/xml; subtype=gml/3.1.1",
         FeatureOutputFormat::Gml => "text/xml",
     };
     let state = StreamingState {
@@ -6545,7 +7240,7 @@ pub async fn execute_get_feature_stream<S: VectorStore + ?Sized>(
                     state.stage = StreamingStage::Done;
                     match state.plan.output_format {
                         FeatureOutputFormat::GeoJson => {
-                            format!("],\"numberReturned\":{}}}", state.returned).into_bytes()
+                            geojson_stream_suffix(&state.plan, state.matched, state.returned)?
                         }
                         FeatureOutputFormat::Csv => Vec::new(),
                         FeatureOutputFormat::Gml => {
@@ -6847,6 +7542,7 @@ pub async fn execute_get_feature_query_set_stream<S: VectorStore + ?Sized>(
     let content_type = match plan.output_format {
         FeatureOutputFormat::GeoJson => "application/json",
         FeatureOutputFormat::Gml if version == V200 => "application/gml+xml",
+        FeatureOutputFormat::Gml if version == V110 => "text/xml; subtype=gml/3.1.1",
         FeatureOutputFormat::Gml => "text/xml",
         FeatureOutputFormat::Csv => unreachable!("CSV rejected above"),
     };
@@ -6996,6 +7692,7 @@ fn query_set_gml_prefix(
         .ok_or(WfsError::InvalidParameter("TYPENAMES"))?
         .version;
     let mut namespaces = std::collections::BTreeMap::<String, String>::new();
+    let mut application_schemas = std::collections::BTreeMap::<String, String>::new();
     for query in &plan.queries {
         if query.version != version {
             return Err(WfsError::InvalidParameter("VERSION"));
@@ -7009,6 +7706,13 @@ fn query_set_gml_prefix(
             || namespaces
                 .insert(prefix, namespace.clone())
                 .is_some_and(|existing| existing != namespace)
+        {
+            return Err(WfsError::InvalidParameter("TYPENAMES"));
+        }
+        if let Some(schema_url) = &query.application_schema_url
+            && application_schemas
+                .insert(namespace, schema_url.clone())
+                .is_some_and(|existing| existing != *schema_url)
         {
             return Err(WfsError::InvalidParameter("TYPENAMES"));
         }
@@ -7034,7 +7738,14 @@ fn query_set_gml_prefix(
         xml.push('"');
     }
     if version == V100 {
-        xml.push_str(" xsi:schemaLocation=\"http://www.opengis.net/wfs https://schemas.opengis.net/wfs/1.0.0/WFS-basic.xsd\"><gml:boundedBy><gml:null>unknown</gml:null></gml:boundedBy>");
+        xml.push_str(" xsi:schemaLocation=\"");
+        for (namespace, schema_url) in application_schemas {
+            escape_xml(&mut xml, &namespace);
+            xml.push(' ');
+            escape_xml(&mut xml, &schema_url);
+            xml.push(' ');
+        }
+        xml.push_str("http://www.opengis.net/wfs https://schemas.opengis.net/wfs/1.0.0/WFS-basic.xsd\"><gml:boundedBy><gml:null>unknown</gml:null></gml:boundedBy>");
     } else if version == V110 {
         write!(xml, " numberOfFeatures=\"{returned}\" timeStamp=\"")
             .expect("writing to String cannot fail");
@@ -7093,15 +7804,35 @@ fn gml_stream_prefix(plan: &GetFeaturePlan, matched: usize, timestamp: &str) -> 
     } else {
         write!(
             xml,
-            "\" numberMatched=\"{matched}\" numberReturned=\"{returned}\" timeStamp=\""
+            "\" numberMatched=\"{matched}\" numberReturned=\"{returned}\""
         )
         .expect("writing to String cannot fail");
+        if let Some(next) = &plan.hits_next_url
+            && should_emit_next_link(plan, matched, returned)
+        {
+            xml.push_str(" next=\"");
+            escape_xml(&mut xml, next);
+            xml.push('"');
+        }
+        if let Some(previous) = &plan.previous_url {
+            xml.push_str(" previous=\"");
+            escape_xml(&mut xml, previous);
+            xml.push('"');
+        }
+        xml.push_str(" timeStamp=\"");
     }
     if plan.version != V100 {
         escape_xml(&mut xml, timestamp);
     }
     if plan.version == V100 {
-        xml.push_str(" xsi:schemaLocation=\"http://www.opengis.net/wfs https://schemas.opengis.net/wfs/1.0.0/WFS-basic.xsd\"><gml:boundedBy><gml:null>unknown</gml:null></gml:boundedBy>");
+        xml.push_str(" xsi:schemaLocation=\"");
+        if let Some(schema_url) = &plan.application_schema_url {
+            escape_xml(&mut xml, namespace);
+            xml.push(' ');
+            escape_xml(&mut xml, schema_url);
+            xml.push(' ');
+        }
+        xml.push_str("http://www.opengis.net/wfs https://schemas.opengis.net/wfs/1.0.0/WFS-basic.xsd\"><gml:boundedBy><gml:null>unknown</gml:null></gml:boundedBy>");
     } else if plan.version == V110 {
         xml.push_str("\" xsi:schemaLocation=\"http://www.opengis.net/wfs https://schemas.opengis.net/wfs/1.1.0/wfs.xsd\"><gml:featureMembers>");
     } else {
@@ -7118,6 +7849,12 @@ fn gml_stream_suffix(plan: &GetFeaturePlan) -> &'static str {
     } else {
         "</wfs:FeatureCollection>"
     }
+}
+
+fn should_emit_next_link(plan: &GetFeaturePlan, matched: usize, returned: u64) -> bool {
+    plan.hits_only
+        || (plan.paging_requested
+            && plan.offset.saturating_add(returned) < u64::try_from(matched).unwrap_or(u64::MAX))
 }
 
 async fn count_get_feature_matches<S: VectorStore + ?Sized>(
@@ -7191,11 +7928,15 @@ fn normalize_resource_ids(expression: &Expression, type_name: &str) -> Expressio
     match expression {
         Expression::ResourceId(resource_id) => {
             let local_type = type_name.rsplit(':').next().unwrap_or(type_name);
-            let normalized = resource_id
+            resource_id
                 .rsplit_once('.')
-                .filter(|(prefix, _)| *prefix == type_name || *prefix == local_type)
-                .map_or_else(|| resource_id.clone(), |(_, id)| id.to_owned());
-            Expression::ResourceId(normalized)
+                .map_or(Expression::Exclude, |(prefix, id)| {
+                    if prefix == type_name || prefix == local_type {
+                        Expression::ResourceId(id.to_owned())
+                    } else {
+                        Expression::Exclude
+                    }
+                })
         }
         Expression::And(children) => Expression::And(
             children
@@ -7324,7 +8065,7 @@ fn serialize_features(
 ) -> Result<FeatureResponse, WfsError> {
     debug_assert!(!plan.hits_only);
     match plan.output_format {
-        FeatureOutputFormat::GeoJson => serialize_geojson(schema, features, max_output_bytes),
+        FeatureOutputFormat::GeoJson => serialize_geojson(plan, schema, features, max_output_bytes),
         FeatureOutputFormat::Csv => {
             serialize_csv(schema, features, max_output_bytes, plan.csv_separator)
         }
@@ -7362,12 +8103,17 @@ fn serialize_hits(
         body
     };
     Ok(FeatureResponse {
-        content_type: "text/xml",
+        content_type: if plan.version == V110 {
+            "text/xml; subtype=gml/3.1.1"
+        } else {
+            "text/xml"
+        },
         body: bounded(body, max_output_bytes)?,
     })
 }
 
 fn serialize_geojson(
+    plan: &GetFeaturePlan,
     schema: &FeatureType,
     features: &[Feature],
     limit: usize,
@@ -7388,11 +8134,46 @@ fn serialize_geojson(
         }
         append_bounded(&mut body, &encoded, limit)?;
     }
-    append_bounded(&mut body, b"]}", limit)?;
+    let suffix = geojson_stream_suffix(plan, features.len(), features.len())?;
+    append_bounded(&mut body, &suffix, limit)?;
     Ok(FeatureResponse {
         content_type: "application/json",
         body,
     })
+}
+
+fn geojson_stream_suffix(
+    plan: &GetFeaturePlan,
+    matched: usize,
+    returned: usize,
+) -> Result<Vec<u8>, WfsError> {
+    let returned_u64 = u64::try_from(returned).map_err(|_| WfsError::OutputLimit)?;
+    let mut links = Vec::new();
+    if let Some(next) = &plan.hits_next_url
+        && should_emit_next_link(plan, matched, returned_u64)
+    {
+        links.push(serde_json::json!({
+            "title": "next page",
+            "type": "application/json",
+            "rel": "next",
+            "href": next,
+        }));
+    }
+    if let Some(previous) = &plan.previous_url {
+        links.push(serde_json::json!({
+            "title": "previous page",
+            "type": "application/json",
+            "rel": "previous",
+            "href": previous,
+        }));
+    }
+    let mut suffix = format!("],\"numberReturned\":{returned}");
+    if !links.is_empty() {
+        suffix.push_str(",\"links\":");
+        suffix.push_str(&serde_json::to_string(&links).map_err(|_| WfsError::InvalidQuery)?);
+    }
+    suffix.push('}');
+    Ok(suffix.into_bytes())
 }
 
 fn encode_geojson_feature(schema: &FeatureType, feature: &Feature) -> Result<Vec<u8>, WfsError> {
@@ -7530,6 +8311,8 @@ fn serialize_gml(
     Ok(FeatureResponse {
         content_type: if plan.version == V200 {
             "application/gml+xml"
+        } else if plan.version == V110 {
+            "text/xml; subtype=gml/3.1.1"
         } else {
             "text/xml"
         },
@@ -7658,39 +8441,31 @@ fn encode_gml_feature(
     }
     escape_xml(&mut xml, &feature.id);
     xml.push_str("\">");
-    let geometry_name = schema.geometry_attribute.as_deref();
-    let ordered_attributes = schema
-        .attributes
-        .iter()
-        .filter(|attribute| Some(attribute.name.as_str()) == geometry_name)
-        .chain(
-            schema
-                .attributes
-                .iter()
-                .filter(|attribute| Some(attribute.name.as_str()) != geometry_name),
-        );
-    for attribute in ordered_attributes {
+    let uses_gml_intrinsics = schema_uses_gml_intrinsics(schema);
+    for attribute in ordered_gml_attributes(schema, plan.version) {
+        if attribute.nullable
+            && matches!(
+                feature.values.get(&attribute.name),
+                None | Some(Value::Null)
+            )
+        {
+            continue;
+        }
+        let attribute_prefix = if (uses_gml_intrinsics && gml_intrinsic_property(&attribute.name))
+            || (plan.version == V100 && gml_100_global_property_reference(attribute).is_some())
+        {
+            "gml"
+        } else {
+            prefix
+        };
         xml.push('<');
-        escape_xml(&mut xml, prefix);
+        escape_xml(&mut xml, attribute_prefix);
         xml.push(':');
         escape_xml(&mut xml, &attribute.name);
         xml.push('>');
-        match feature.values.get(&attribute.name).unwrap_or(&Value::Null) {
-            Value::Null => {}
-            Value::Geometry(geometry) => {
-                let geometry_id = format!("{}.{}", feature.id, attribute.name);
-                gml_geometry(
-                    &mut xml,
-                    geometry,
-                    schema.crs,
-                    (plan.version == V200).then_some(geometry_id.as_str()),
-                    plan.version,
-                )?;
-            }
-            value => escape_xml(&mut xml, json_value(value)?.to_string().trim_matches('"')),
-        }
+        encode_gml_attribute_value(&mut xml, plan, schema, feature, attribute)?;
         xml.push_str("</");
-        escape_xml(&mut xml, prefix);
+        escape_xml(&mut xml, attribute_prefix);
         xml.push(':');
         escape_xml(&mut xml, &attribute.name);
         xml.push('>');
@@ -7709,6 +8484,36 @@ fn encode_gml_feature(
         xml.push_str("></wfs:member>");
     }
     Ok(xml)
+}
+
+fn encode_gml_attribute_value(
+    xml: &mut String,
+    plan: &GetFeaturePlan,
+    schema: &FeatureType,
+    feature: &Feature,
+    attribute: &datastore_api::AttributeDescriptor,
+) -> Result<(), WfsError> {
+    match feature.values.get(&attribute.name).unwrap_or(&Value::Null) {
+        Value::Null if plan.version == V100 && attribute.name == "boundedBy" => {
+            xml.push_str("<gml:null>unknown</gml:null>");
+        }
+        Value::Null => {}
+        Value::Geometry(geometry) if plan.version == V100 && attribute.name == "boundedBy" => {
+            gml2_bounded_by(xml, geometry, schema.crs);
+        }
+        Value::Geometry(geometry) => {
+            let geometry_id = format!("{}.{}", feature.id, attribute.name);
+            gml_geometry(
+                xml,
+                geometry,
+                schema.crs,
+                (plan.version == V200).then_some(geometry_id.as_str()),
+                plan.version,
+            )?;
+        }
+        value => escape_xml(xml, json_value(value)?.to_string().trim_matches('"')),
+    }
+    Ok(())
 }
 
 fn feature_prefix(plan: &GetFeaturePlan) -> &str {
@@ -7732,6 +8537,29 @@ fn gml_srs_name(crs: Option<crs::CrsId>, version: Version) -> Option<String> {
         crs::CrsId::Crs84 if version == V110 => "urn:x-ogc:def:crs:OGC:1.3:CRS84".to_owned(),
         crs::CrsId::Crs84 => "urn:ogc:def:crs:OGC:1.3:CRS84".to_owned(),
     })
+}
+
+fn gml2_bounded_by(output: &mut String, geometry: &geometry::Geometry, crs: Option<crs::CrsId>) {
+    let Some(envelope) = geometry.envelope() else {
+        output.push_str("<gml:null>unknown</gml:null>");
+        return;
+    };
+    output.push_str("<gml:Box");
+    if let Some(srs_name) = gml_srs_name(crs, V100) {
+        output.push_str(" srsName=\"");
+        escape_xml(output, &srs_name);
+        output.push('"');
+    }
+    output.push_str("><gml:coordinates decimal=\".\" cs=\",\" ts=\" \"");
+    output.push('>');
+    output.push_str(&gml_ordinate(envelope.min_x));
+    output.push(',');
+    output.push_str(&gml_ordinate(envelope.min_y));
+    output.push(' ');
+    output.push_str(&gml_ordinate(envelope.max_x));
+    output.push(',');
+    output.push_str(&gml_ordinate(envelope.max_y));
+    output.push_str("</gml:coordinates></gml:Box>");
 }
 
 fn geometry_dimension(geometry: &geometry::Geometry) -> usize {
@@ -8046,7 +8874,7 @@ fn position(output: &mut String, point: &geometry::Coordinate) {
 }
 
 fn gml_ordinate(value: f64) -> String {
-    let mut encoded = format!("{value:.6}");
+    let mut encoded = format!("{value:.8}");
     if encoded.contains('.') {
         while encoded.ends_with('0') {
             encoded.pop();
@@ -8062,8 +8890,15 @@ fn gml_ordinate(value: f64) -> String {
     }
 }
 
-fn write_wfs_service_provider(xml: &mut String, provider: Option<&ServiceProvider>) {
+fn write_wfs_service_provider(
+    xml: &mut String,
+    provider: Option<&ServiceProvider>,
+    fallback_name: &str,
+) {
     let Some(provider) = provider else {
+        xml.push_str("<ows:ServiceProvider><ows:ProviderName>");
+        escape_xml(xml, fallback_name);
+        xml.push_str("</ows:ProviderName><ows:ServiceContact/></ows:ServiceProvider>");
         return;
     };
     xml.push_str("<ows:ServiceProvider><ows:ProviderName>");
@@ -8211,7 +9046,7 @@ fn write_wfs_operation_parameters(xml: &mut String, operation: &str) {
         "DescribeFeatureType" => xml.push_str("<ows:Parameter name=\"outputFormat\"><ows:AllowedValues><ows:Value>application/gml+xml; version=3.2</ows:Value></ows:AllowedValues></ows:Parameter>"),
         "ListStoredQueries" => {}
         "DescribeStoredQueries" => xml.push_str("<ows:Parameter name=\"storedQueryId\"><ows:AnyValue/></ows:Parameter>"),
-        "GetFeature" => xml.push_str("<ows:Parameter name=\"resultType\"><ows:AllowedValues><ows:Value>results</ows:Value><ows:Value>hits</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"outputFormat\"><ows:AllowedValues><ows:Value>application/gml+xml</ows:Value><ows:Value>application/gml+xml; version=3.2</ows:Value><ows:Value>application/json</ows:Value><ows:Value>csv</ows:Value><ows:Value>gml2</ows:Value><ows:Value>gml3</ows:Value><ows:Value>json</ows:Value><ows:Value>text/csv</ows:Value><ows:Value>text/xml</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"resolve\"><ows:AllowedValues><ows:Value>none</ows:Value></ows:AllowedValues></ows:Parameter><ows:Constraint name=\"PagingIsTransactionSafe\"><ows:NoValues/><ows:DefaultValue>FALSE</ows:DefaultValue></ows:Constraint>"),
+        "GetFeature" => xml.push_str("<ows:Parameter name=\"resultType\"><ows:AllowedValues><ows:Value>results</ows:Value><ows:Value>hits</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"outputFormat\"><ows:AllowedValues><ows:Value>application/gml+xml</ows:Value><ows:Value>application/gml+xml; version=3.2</ows:Value><ows:Value>application/json</ows:Value><ows:Value>csv</ows:Value><ows:Value>gml2</ows:Value><ows:Value>gml3</ows:Value><ows:Value>json</ows:Value><ows:Value>text/csv</ows:Value><ows:Value>text/xml</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"resolve\"><ows:AllowedValues><ows:Value>none</ows:Value><ows:Value>local</ows:Value></ows:AllowedValues></ows:Parameter><ows:Constraint name=\"PagingIsTransactionSafe\"><ows:NoValues/><ows:DefaultValue>FALSE</ows:DefaultValue></ows:Constraint>"),
         "GetPropertyValue" => xml.push_str("<ows:Parameter name=\"resolve\"><ows:AllowedValues><ows:Value>none</ows:Value><ows:Value>local</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"outputFormat\"><ows:AllowedValues><ows:Value>application/gml+xml; version=3.2</ows:Value></ows:AllowedValues></ows:Parameter>"),
         "Transaction" => xml.push_str("<ows:Parameter name=\"inputFormat\"><ows:AllowedValues><ows:Value>application/gml+xml; version=3.2</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"releaseAction\"><ows:AllowedValues><ows:Value>ALL</ows:Value><ows:Value>SOME</ows:Value></ows:AllowedValues></ows:Parameter>"),
         "GetFeatureWithLock" => xml.push_str("<ows:Parameter name=\"outputFormat\"><ows:AllowedValues><ows:Value>application/gml+xml; version=3.2</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"lockAction\"><ows:AllowedValues><ows:Value>ALL</ows:Value><ows:Value>SOME</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"resolve\"><ows:AllowedValues><ows:Value>none</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"count\"><ows:AnyValue/></ows:Parameter><ows:Parameter name=\"startIndex\"><ows:AnyValue/></ows:Parameter>"),
@@ -8278,6 +9113,9 @@ pub fn get_capabilities_with_profile_and_count(
     require_operation(context, "GetCapabilities")?;
     catalog.validate()?;
     let version = negotiate_version(context)?;
+    if version == V100 {
+        return get_capabilities_100(catalog, online_resource, max_output_bytes);
+    }
     let version_text = version.to_string();
     let root = if version == V200 {
         format!(
@@ -8310,13 +9148,13 @@ pub fn get_capabilities_with_profile_and_count(
     xml.push_str("<ows:ServiceType>WFS</ows:ServiceType><ows:ServiceTypeVersion>");
     escape_xml(&mut xml, &version_text);
     xml.push_str("</ows:ServiceTypeVersion><ows:Fees>NONE</ows:Fees><ows:AccessConstraints>NONE</ows:AccessConstraints></ows:ServiceIdentification>");
-    write_wfs_service_provider(&mut xml, catalog.provider.as_ref());
+    write_wfs_service_provider(&mut xml, catalog.provider.as_ref(), "TasteGeo");
     write_wfs_operations(&mut xml, version, online_resource, profile, count_default);
     xml.push_str("<wfs:FeatureTypeList>");
     for feature_type in &catalog.feature_types {
-        xml.push_str("<wfs:FeatureType><wfs:Name>");
-        escape_xml(&mut xml, &feature_type.name);
-        xml.push_str("</wfs:Name><wfs:Title>");
+        xml.push_str("<wfs:FeatureType>");
+        write_published_feature_name(&mut xml, feature_type);
+        xml.push_str("<wfs:Title>");
         escape_xml(&mut xml, &feature_type.title);
         xml.push_str("</wfs:Title>");
         if let Some(abstract_text) = &feature_type.abstract_text {
@@ -8342,7 +9180,12 @@ pub fn get_capabilities_with_profile_and_count(
             xml.push_str("<wfs:");
             xml.push_str(element);
             xml.push('>');
-            escape_xml(&mut xml, &crs.canonical());
+            let advertised_crs = if version == V200 {
+                gml_srs_name(Some(crs), V200).ok_or(WfsError::InvalidQuery)?
+            } else {
+                crs.canonical()
+            };
+            escape_xml(&mut xml, &advertised_crs);
             xml.push_str("</wfs:");
             xml.push_str(element);
             xml.push('>');
@@ -8355,6 +9198,82 @@ pub fn get_capabilities_with_profile_and_count(
     }
     xml.push_str("</wfs:FeatureTypeList>");
     write_wfs_filter_capabilities(&mut xml, version);
+    xml.push_str("</wfs:WFS_Capabilities>");
+    bounded(xml, max_output_bytes)
+}
+
+fn write_published_feature_name(xml: &mut String, feature_type: &PublishedFeatureType) {
+    xml.push_str("<wfs:Name");
+    if let Some((prefix, _)) = feature_type.name.split_once(':') {
+        xml.push_str(" xmlns:");
+        xml.push_str(prefix);
+        xml.push_str("=\"");
+        escape_xml(xml, &feature_type.namespace_uri);
+        xml.push('"');
+    }
+    xml.push('>');
+    escape_xml(xml, &feature_type.name);
+    xml.push_str("</wfs:Name>");
+}
+
+fn get_capabilities_100(
+    catalog: &WfsCatalog,
+    online_resource: &str,
+    max_output_bytes: usize,
+) -> Result<Vec<u8>, WfsError> {
+    let mut xml = String::from(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><wfs:WFS_Capabilities version=\"1.0.0\" xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"http://www.opengis.net/wfs http://schemas.opengis.net/wfs/1.0.0/WFS-capabilities.xsd\"><wfs:Service><wfs:Name>WFS</wfs:Name><wfs:Title>",
+    );
+    escape_xml(&mut xml, &catalog.title);
+    xml.push_str("</wfs:Title><wfs:Abstract>");
+    escape_xml(&mut xml, &catalog.abstract_text);
+    xml.push_str("</wfs:Abstract><wfs:OnlineResource>");
+    escape_xml(&mut xml, online_resource);
+    xml.push_str("</wfs:OnlineResource><wfs:Fees>NONE</wfs:Fees><wfs:AccessConstraints>NONE</wfs:AccessConstraints></wfs:Service><wfs:Capability><wfs:Request>");
+    for operation in ["GetCapabilities", "DescribeFeatureType", "GetFeature"] {
+        xml.push_str("<wfs:");
+        xml.push_str(operation);
+        xml.push('>');
+        if operation == "DescribeFeatureType" {
+            xml.push_str(
+                "<wfs:SchemaDescriptionLanguage><wfs:XMLSCHEMA/></wfs:SchemaDescriptionLanguage>",
+            );
+        } else if operation == "GetFeature" {
+            xml.push_str("<wfs:ResultFormat><wfs:GML2/></wfs:ResultFormat>");
+        }
+        xml.push_str("<wfs:DCPType><wfs:HTTP><wfs:Get onlineResource=\"");
+        escape_xml(&mut xml, online_resource);
+        xml.push_str("\"/><wfs:Post onlineResource=\"");
+        escape_xml(&mut xml, online_resource);
+        xml.push_str("\"/></wfs:HTTP></wfs:DCPType></wfs:");
+        xml.push_str(operation);
+        xml.push('>');
+    }
+    xml.push_str("</wfs:Request></wfs:Capability><wfs:FeatureTypeList><wfs:Operations><wfs:Query/></wfs:Operations>");
+    for feature_type in &catalog.feature_types {
+        xml.push_str("<wfs:FeatureType>");
+        write_published_feature_name(&mut xml, feature_type);
+        xml.push_str("<wfs:Title>");
+        escape_xml(&mut xml, &feature_type.title);
+        xml.push_str("</wfs:Title>");
+        if let Some(abstract_text) = &feature_type.abstract_text {
+            xml.push_str("<wfs:Abstract>");
+            escape_xml(&mut xml, abstract_text);
+            xml.push_str("</wfs:Abstract>");
+        }
+        if let Some(crs) = feature_type.schema.crs {
+            xml.push_str("<wfs:SRS>");
+            escape_xml(&mut xml, &crs.canonical());
+            xml.push_str("</wfs:SRS>");
+        }
+        if let Some((min_x, min_y, max_x, max_y)) = feature_type.wgs84_bounds {
+            write!(xml, "<wfs:LatLongBoundingBox minx=\"{min_x}\" miny=\"{min_y}\" maxx=\"{max_x}\" maxy=\"{max_y}\"/>")
+                .expect("writing to a String cannot fail");
+        }
+        xml.push_str("</wfs:FeatureType>");
+    }
+    xml.push_str("</wfs:FeatureTypeList>");
+    write_wfs_100_filter_capabilities(&mut xml);
     xml.push_str("</wfs:WFS_Capabilities>");
     bounded(xml, max_output_bytes)
 }
@@ -8509,7 +9428,9 @@ pub fn describe_feature_type(
 ) -> Result<Vec<u8>, WfsError> {
     require_operation(context, "DescribeFeatureType")?;
     catalog.validate()?;
+    validate_online_resource(online_resource)?;
     let version = negotiate_version(context)?;
+    validate_describe_feature_type_output_format(context, version)?;
     let plural = scalar(context, "TYPENAMES")?;
     let singular = scalar(context, "TYPENAME")?;
     if plural.is_some() && singular.is_some() {
@@ -8517,17 +9438,9 @@ pub fn describe_feature_type(
     }
     let requested = plural.or(singular);
     if requested.is_none() && !catalog.namespace_imports.is_empty() {
-        let target_namespace = if version == V100 {
-            None
-        } else {
-            Some(catalog.feature_types.first().map_or_else(
-                || catalog.namespace_imports[0].namespace_uri.as_str(),
-                |feature_type| feature_type.namespace_uri.as_str(),
-            ))
-        };
         return describe_namespace_imports(
             &catalog.namespace_imports,
-            target_namespace,
+            None,
             version,
             online_resource,
             max_output_bytes,
@@ -8559,14 +9472,9 @@ pub fn describe_feature_type(
     };
     let namespace_imports = describe_selected_namespace_imports(&selected)?;
     if namespace_imports.len() > 1 {
-        let target_namespace = if version == V100 {
-            None
-        } else {
-            Some(namespace_imports[0].namespace_uri.as_str())
-        };
         return describe_namespace_imports(
             &namespace_imports,
-            target_namespace,
+            None,
             version,
             online_resource,
             max_output_bytes,
@@ -8612,24 +9520,36 @@ pub fn describe_feature_type(
         xml.push_str(
             "\"><xsd:complexContent><xsd:extension base=\"gml:AbstractFeatureType\"><xsd:sequence>",
         );
-        let mut attributes = feature_type.schema.attributes.iter().collect::<Vec<_>>();
-        attributes.sort_by_key(|attribute| {
-            usize::from(feature_type.schema.geometry_attribute.as_deref() != Some(&attribute.name))
-        });
+        let attributes = ordered_gml_attributes(&feature_type.schema, version);
+        let uses_gml_intrinsics = schema_uses_gml_intrinsics(&feature_type.schema);
         for attribute in attributes {
-            xml.push_str("<xsd:element name=\"");
-            escape_xml(&mut xml, &attribute.name);
-            xml.push_str("\" type=\"");
-            xml.push_str(xsd_type_for_version(
-                attribute.data_type,
-                feature_type.schema_type_hints.get(&attribute.name).copied(),
-                version,
-            ));
-            xml.push_str("\" maxOccurs=\"1\" minOccurs=\"");
-            xml.push_str(if attribute.nullable { "0" } else { "1" });
-            xml.push_str("\" nillable=\"");
-            xml.push_str(if attribute.nullable { "true" } else { "false" });
-            xml.push_str("\"/>");
+            if uses_gml_intrinsics && gml_intrinsic_property(&attribute.name) {
+                continue;
+            }
+            if version == V100
+                && let Some(reference) = gml_100_global_property_reference(attribute)
+            {
+                xml.push_str("<xsd:element ref=\"gml:");
+                xml.push_str(reference);
+                if attribute.nullable {
+                    xml.push_str("\" minOccurs=\"0");
+                }
+                xml.push_str("\"/>");
+            } else {
+                xml.push_str("<xsd:element name=\"");
+                escape_xml(&mut xml, &attribute.name);
+                xml.push_str("\" type=\"");
+                xml.push_str(xsd_type_for_version(
+                    attribute.data_type,
+                    feature_type.schema_type_hints.get(&attribute.name).copied(),
+                    version,
+                ));
+                xml.push_str("\" maxOccurs=\"1\" minOccurs=\"");
+                xml.push_str(if attribute.nullable { "0" } else { "1" });
+                xml.push_str("\" nillable=\"");
+                xml.push_str(if attribute.nullable { "true" } else { "false" });
+                xml.push_str("\"/>");
+            }
         }
         xml.push_str("</xsd:sequence></xsd:extension></xsd:complexContent></xsd:complexType>");
         xml.push_str("<xsd:element name=\"");
@@ -8648,21 +9568,50 @@ pub fn describe_feature_type(
     bounded(xml, max_output_bytes)
 }
 
-fn gml_schema_location(online_resource: &str, version: Version) -> String {
-    let without_query = online_resource.split('?').next().unwrap_or(online_resource);
-    let authority_end = without_query.find("://").and_then(|scheme| {
-        without_query[scheme + 3..]
-            .find('/')
-            .map(|path| scheme + 3 + path)
-    });
-    let origin = authority_end.map_or(without_query, |end| &without_query[..end]);
-    if version == V200 {
-        format!("{origin}/schemas/gml/3.2.1/gml.xsd")
+fn validate_describe_feature_type_output_format(
+    context: &RequestContext,
+    version: Version,
+) -> Result<(), WfsError> {
+    let Some(requested) = scalar(context, "OUTPUTFORMAT")? else {
+        return Ok(());
+    };
+    let supported = if version == V100 {
+        requested.eq_ignore_ascii_case("XMLSCHEMA")
     } else if version == V110 {
-        format!("{origin}/schemas/gml/3.1.1/base/gml.xsd")
+        requested.eq_ignore_ascii_case("text/xml; subtype=gml/3.1.1")
+            || requested.eq_ignore_ascii_case("XMLSCHEMA")
+            || requested.eq_ignore_ascii_case("text/xml")
     } else {
-        format!("{origin}/schemas/gml/2.1.2/feature.xsd")
+        requested.eq_ignore_ascii_case("application/gml+xml; version=3.2")
+            || requested.eq_ignore_ascii_case("application/gml+xml")
+            || requested.eq_ignore_ascii_case("application/xml")
+            || requested.eq_ignore_ascii_case("text/xml")
+    };
+    if supported {
+        Ok(())
+    } else {
+        Err(WfsError::InvalidParameter("OUTPUTFORMAT"))
     }
+}
+
+fn gml_schema_location(online_resource: &str, version: Version) -> String {
+    let endpoint = online_resource
+        .split(['?', '#'])
+        .next()
+        .unwrap_or(online_resource)
+        .trim_end_matches('/');
+    let service_root = endpoint
+        .strip_suffix("/ows")
+        .or_else(|| endpoint.strip_suffix("/wfs"))
+        .unwrap_or(endpoint);
+    let schema = if version == V200 {
+        "3.2.1/gml.xsd"
+    } else if version == V110 {
+        "3.1.1/base/gml.xsd"
+    } else {
+        "2.1.2/feature.xsd"
+    };
+    format!("{service_root}/schemas/gml/{schema}")
 }
 
 fn xsd_type_for_version(
@@ -8670,6 +9619,9 @@ fn xsd_type_for_version(
     hint: Option<SchemaTypeHint>,
     version: Version,
 ) -> &'static str {
+    if version == V100 && data_type == DataType::Int32 {
+        return "xsd:integer";
+    }
     if version != V200 {
         return match hint {
             Some(SchemaTypeHint::MultiCurve) => "gml:MultiLineStringPropertyType",
@@ -8678,6 +9630,76 @@ fn xsd_type_for_version(
         };
     }
     xsd_type(data_type, hint)
+}
+
+fn gml_100_global_property_reference(
+    attribute: &datastore_api::AttributeDescriptor,
+) -> Option<&'static str> {
+    if !matches!(
+        attribute.data_type,
+        DataType::Geometry | DataType::Geography
+    ) {
+        return None;
+    }
+    match attribute.name.as_str() {
+        "pointProperty" => Some("pointProperty"),
+        "lineStringProperty" => Some("lineStringProperty"),
+        "polygonProperty" => Some("polygonProperty"),
+        "multiPointProperty" => Some("multiPointProperty"),
+        "multiLineStringProperty" => Some("multiLineStringProperty"),
+        "multiPolygonProperty" => Some("multiPolygonProperty"),
+        _ => None,
+    }
+}
+
+fn ordered_gml_attributes(
+    schema: &FeatureType,
+    version: Version,
+) -> Vec<&datastore_api::AttributeDescriptor> {
+    let preserves_declared_order = schema_uses_gml_intrinsics(schema)
+        || (version == V100
+            && schema
+                .attributes
+                .iter()
+                .any(|attribute| gml_100_global_property_reference(attribute).is_some()));
+    if preserves_declared_order {
+        return schema.attributes.iter().collect();
+    }
+    let geometry_name = schema.geometry_attribute.as_deref();
+    schema
+        .attributes
+        .iter()
+        .filter(|attribute| Some(attribute.name.as_str()) == geometry_name)
+        .chain(
+            schema
+                .attributes
+                .iter()
+                .filter(|attribute| Some(attribute.name.as_str()) != geometry_name),
+        )
+        .collect()
+}
+
+fn gml_intrinsic_property(name: &str) -> bool {
+    matches!(
+        name,
+        "metaDataProperty" | "description" | "name" | "boundedBy"
+    )
+}
+
+fn schema_uses_gml_intrinsics(schema: &FeatureType) -> bool {
+    schema
+        .attributes
+        .iter()
+        .any(|attribute| attribute.name == "boundedBy")
+}
+
+fn materialized_gml_intrinsic_property(name: &str, schema: &FeatureType) -> bool {
+    schema_uses_gml_intrinsics(schema)
+        && gml_intrinsic_property(name)
+        && schema
+            .attributes
+            .iter()
+            .any(|attribute| attribute.name == name)
 }
 
 /// Returns the negotiated `DescribeFeatureType` response media type.
@@ -8741,6 +9763,8 @@ fn describe_namespace_imports(
     let mut xml = String::from(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?><xsd:schema xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" elementFormDefault=\"qualified\"",
     );
+    let target_namespace =
+        target_namespace.or((version == V200).then_some(WFS20_SCHEMA_WRAPPER_NAMESPACE));
     if let Some(target_namespace) = target_namespace {
         xml.push_str(" targetNamespace=\"");
         escape_xml(&mut xml, target_namespace);
@@ -8793,6 +9817,30 @@ fn require_operation(context: &RequestContext, operation: &str) -> Result<(), Wf
     }
 }
 
+/// Enforces the WFS common KVP/XML envelope after path-based service routing.
+///
+/// Service-specific HTTP paths may provide a parsing hint, but that transport convenience must
+/// not synthesize mandatory WFS KVP parameters. XML requests already apply their schema defaults
+/// in [`request_context_from_xml`]. `VERSION` remains optional for KVP `GetCapabilities`, where
+/// OWS version negotiation applies.
+///
+/// # Errors
+/// Returns a parameter-specific missing-value error.
+pub fn validate_common_parameters(context: &RequestContext) -> Result<(), WfsError> {
+    if context.encoding == RequestEncoding::Xml {
+        return Ok(());
+    }
+    if context.parameters.first("SERVICE").is_none() {
+        return Err(WfsError::MissingParameter("SERVICE"));
+    }
+    if !context.operation.eq_ignore_ascii_case("GetCapabilities")
+        && context.parameters.first("VERSION").is_none()
+    {
+        return Err(WfsError::MissingParameter("VERSION"));
+    }
+    Ok(())
+}
+
 fn negotiate_version(context: &RequestContext) -> Result<Version, WfsError> {
     if let Some(accepted) = scalar(context, "ACCEPTVERSIONS")? {
         return accepted
@@ -8804,7 +9852,8 @@ fn negotiate_version(context: &RequestContext) -> Result<Version, WfsError> {
     match context.version {
         None => Ok(V200),
         Some(version) if [V200, V110, V100].contains(&version) => Ok(version),
-        Some(_) => Err(WfsError::UnsupportedVersion),
+        Some(version) if version > V200 => Ok(V200),
+        Some(_) => Ok(V100),
     }
 }
 
@@ -9191,6 +10240,7 @@ mod tests {
         ));
         assert!(xml.contains("<fes:TemporalOperator name=\"During\"/>"));
         assert!(xml.contains("<fes:TemporalOperator name=\"Before\"/>"));
+        assert!(xml.contains("<wfs:DefaultCRS>urn:ogc:def:crs:EPSG::4326</wfs:DefaultCRS>"));
 
         let legacy = String::from_utf8(
             get_capabilities(
@@ -9229,15 +10279,44 @@ mod tests {
         assert!(legacy_100.contains("<ogc:Intersect/>"));
         assert!(!legacy_100.contains("<ogc:Touches/>"));
         assert!(!legacy_100.contains("<ogc:Id_Capabilities>"));
-        assert_eq!(
-            get_capabilities(
-                &context(b"SERVICE=WFS&REQUEST=GetCapabilities&VERSION=3.0.0"),
-                &catalog(),
-                "/wfs",
-                1024,
-            ),
-            Err(WfsError::UnsupportedVersion)
+        assert!(legacy_100.contains("<wfs:Capability><wfs:Request>"));
+        assert!(legacy_100.contains("<wfs:Get onlineResource=\"https://example.invalid/wfs\"/>"));
+        assert!(legacy_100.contains("<wfs:Post onlineResource=\"https://example.invalid/wfs\"/>"));
+        assert!(legacy_100.contains("<wfs:SchemaDescriptionLanguage><wfs:XMLSCHEMA/>"));
+        assert!(legacy_100.contains("<wfs:ResultFormat><wfs:GML2/>"));
+        assert!(legacy_100.contains("<wfs:Operations><wfs:Query/>"));
+        let higher = get_capabilities(
+            &context(b"SERVICE=WFS&REQUEST=GetCapabilities&VERSION=3.0.0"),
+            &catalog(),
+            "/wfs",
+            64 * 1024,
+        )
+        .unwrap();
+        assert!(
+            String::from_utf8(higher)
+                .unwrap()
+                .contains("version=\"2.0.0\"")
         );
+    }
+
+    #[test]
+    fn serializes_schema_complete_provider_without_contact_configuration() {
+        let mut catalog = catalog();
+        catalog.provider = None;
+
+        let response = get_capabilities(
+            &context(b"SERVICE=WFS&REQUEST=GetCapabilities&VERSION=1.1.0"),
+            &catalog,
+            "https://example.invalid/wfs",
+            64 * 1024,
+        )
+        .unwrap();
+        let xml = String::from_utf8(response).unwrap();
+
+        assert!(xml.contains(
+            "<ows:ServiceProvider><ows:ProviderName>TasteGeo</ows:ProviderName><ows:ServiceContact/></ows:ServiceProvider>"
+        ));
+        assert!(!xml.contains("<ows:IndividualName>"));
     }
 
     #[test]
@@ -9289,9 +10368,8 @@ mod tests {
             .0;
         assert!(get_feature.contains("<ows:Value>application/gml+xml; version=3.2</ows:Value>"));
         assert!(get_feature.contains(
-            "name=\"resolve\"><ows:AllowedValues><ows:Value>none</ows:Value></ows:AllowedValues>"
+            "name=\"resolve\"><ows:AllowedValues><ows:Value>none</ows:Value><ows:Value>local</ows:Value></ows:AllowedValues>"
         ));
-        assert!(!get_feature.contains("<ows:Value>local</ows:Value>"));
         let get_property_value = actual
             .split_once("<ows:Operation name=\"GetPropertyValue\">")
             .unwrap()
@@ -9454,9 +10532,15 @@ mod tests {
         assert!(xml.contains(
             "name=\"name\" type=\"xsd:string\" maxOccurs=\"1\" minOccurs=\"0\" nillable=\"true\""
         ));
-        for (version, schema_suffix) in [
-            ("1.1.0", "/schemas/gml/3.1.1/base/gml.xsd"),
-            ("1.0.0", "/schemas/gml/2.1.2/feature.xsd"),
+        for (version, schema_location) in [
+            (
+                "1.1.0",
+                "https://example.invalid/schemas/gml/3.1.1/base/gml.xsd",
+            ),
+            (
+                "1.0.0",
+                "https://example.invalid/schemas/gml/2.1.2/feature.xsd",
+            ),
         ] {
             let request = format!(
                 "SERVICE=WFS&REQUEST=DescribeFeatureType&VERSION={version}&TYPENAME=demo:roads"
@@ -9470,9 +10554,12 @@ mod tests {
             .unwrap();
             let xml = String::from_utf8(response).unwrap();
             assert!(xml.contains("xmlns:gml=\"http://www.opengis.net/gml\""));
-            assert!(xml.contains(schema_suffix));
+            assert!(xml.contains(schema_location));
             assert!(xml.contains("substitutionGroup=\"gml:_Feature\""));
             assert!(xml.contains("type=\"gml:MultiLineStringPropertyType\""));
+            assert!(xml.contains(
+                "name=\"name\" type=\"xsd:string\" maxOccurs=\"1\" minOccurs=\"0\" nillable=\"true\""
+            ));
             assert_eq!(
                 describe_feature_type_media_type(&context(request.as_bytes())).unwrap(),
                 "text/xml"
@@ -9496,6 +10583,45 @@ mod tests {
             ),
             Err(WfsError::OutputLimit)
         );
+    }
+
+    #[test]
+    fn wfs_100_enforces_schema_and_feature_output_formats() {
+        let supported = context(
+            b"SERVICE=WFS&REQUEST=DescribeFeatureType&VERSION=1.0.0&TYPENAME=demo%3Aroads&OUTPUTFORMAT=XMLSCHEMA",
+        );
+        assert!(
+            describe_feature_type(
+                &supported,
+                &catalog(),
+                "https://example.invalid/wfs",
+                64 * 1024,
+            )
+            .is_ok()
+        );
+
+        let unsupported = context(
+            b"SERVICE=WFS&REQUEST=DescribeFeatureType&VERSION=1.0.0&TYPENAME=demo%3Aroads&OUTPUTFORMAT=DUMMYFORMAT",
+        );
+        assert_eq!(
+            describe_feature_type(
+                &unsupported,
+                &catalog(),
+                "https://example.invalid/wfs",
+                64 * 1024,
+            ),
+            Err(WfsError::InvalidParameter("OUTPUTFORMAT"))
+        );
+
+        for version in ["1.0.0", "1.1.0"] {
+            let request = format!(
+                "SERVICE=WFS&REQUEST=GetFeature&VERSION={version}&TYPENAME=demo%3Aroads&OUTPUTFORMAT=DUMMYFORMAT"
+            );
+            assert_eq!(
+                plan_get_feature(&context(request.as_bytes()), 100),
+                Err(WfsError::InvalidParameter("OUTPUTFORMAT"))
+            );
+        }
     }
 
     #[test]
@@ -9529,11 +10655,7 @@ mod tests {
         branches.schema.name = "branches".to_owned();
         catalog.feature_types.push(branches);
 
-        for (version, has_target, has_output_format) in [
-            ("1.0.0", false, false),
-            ("1.1.0", true, false),
-            ("2.0.0", true, true),
-        ] {
+        for (version, has_output_format) in [("1.0.0", false), ("1.1.0", false), ("2.0.0", true)] {
             let request = format!(
                 "SERVICE=WFS&REQUEST=DescribeFeatureType&VERSION={version}&TYPENAMES=demo:roads,aux:branches"
             );
@@ -9546,7 +10668,12 @@ mod tests {
             .unwrap();
             let xml = String::from_utf8(response).unwrap();
             assert_eq!(xml.matches("<xsd:import namespace=").count(), 2);
-            assert_eq!(xml.contains(" targetNamespace="), has_target);
+            assert_eq!(
+                xml.contains(&format!(
+                    " targetNamespace=\"{WFS20_SCHEMA_WRAPPER_NAMESPACE}\""
+                )),
+                version == "2.0.0"
+            );
             assert!(xml.contains("xmlns:demo=\"urn:demo&amp;roads\""));
             assert!(xml.contains("xmlns:aux=\"urn:aux/branches\""));
             assert!(xml.contains(&format!("version={version}")));
@@ -9687,6 +10814,14 @@ mod tests {
         )
         .unwrap();
         assert_eq!(resolve_none.type_name, "demo:roads");
+        let resolve_local = plan_get_feature(
+            &context(
+                b"SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=demo:roads&RESOLVE=local",
+            ),
+            100,
+        )
+        .unwrap();
+        assert_eq!(resolve_local.type_name, "demo:roads");
         let semicolon = plan_get_feature(
             &context(b"SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=demo:roads&OUTPUTFORMAT=csv&FORMAT_OPTIONS=CSVSEPARATOR%3Asemicolon"),
             100,
@@ -9707,6 +10842,27 @@ mod tests {
         ] {
             assert!(plan_get_feature(&context(query), 100).is_err());
         }
+    }
+
+    #[test]
+    fn accepts_the_fixed_xml_namespace_binding_emitted_by_the_wfs20_suite() {
+        let suite_context = context(
+            b"SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&COUNT=25&TYPENAMES=ns64%3Apostgis_fixture&NAMESPACES=xmlns%28xml%2Chttp%3A%2F%2Fwww.w3.org%2FXML%2F1998%2Fnamespace%29%2Cxmlns%28ns64%2Curn%3Atastegeo%3Adiff%29%2Cxmlns%28wfs%2Chttp%3A%2F%2Fwww.opengis.net%2Fwfs%2F2.0%29",
+        );
+        let bindings = parse_kvp_namespace_bindings(&suite_context).unwrap();
+        assert_eq!(bindings.len(), 3);
+        assert_eq!(
+            request_namespace_for_prefix(&suite_context, "ns64").unwrap(),
+            Some("urn:tastegeo:diff".to_owned())
+        );
+
+        let spoofed = context(
+            b"SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=ns64%3Apostgis_fixture&NAMESPACES=xmlns%28xml%2Curn%3Aspoofed%29%2Cxmlns%28ns64%2Curn%3Atastegeo%3Adiff%29",
+        );
+        assert_eq!(
+            parse_kvp_namespace_bindings(&spoofed),
+            Err(WfsError::InvalidParameter("NAMESPACES"))
+        );
     }
 
     #[test]
@@ -10121,6 +11277,28 @@ mod tests {
     }
 
     #[test]
+    fn legacy_comma_separated_types_share_a_complete_application_schema_url() {
+        let catalog = catalog();
+        let context =
+            context(b"SERVICE=WFS&REQUEST=GetFeature&VERSION=1.0.0&TYPENAME=demo:roads,demo:roads");
+        assert_eq!(
+            canonical_get_feature_type_names(&context, &catalog).unwrap(),
+            ["demo:roads", "demo:roads"]
+        );
+        let mut plan = plan_get_feature_query_set(&context, 10).unwrap();
+        bind_get_feature_query_set_namespaces_with_context(&mut plan, &catalog, &context).unwrap();
+        bind_get_feature_query_set_links(&mut plan, "https://example.invalid/wfs").unwrap();
+        assert_eq!(plan.queries.len(), 2);
+        assert!(plan.queries.iter().all(|query| {
+            query.application_schema_url.as_deref().is_some_and(|url| {
+                url.contains("version=1.0.0")
+                    && url.contains("typeName=demo%3Aroads%2Cdemo%3Aroads")
+            })
+        }));
+    }
+
+    #[test]
+    #[allow(clippy::too_many_lines)]
     fn kvp_namespaces_canonicalize_types_without_trusting_xmlns() {
         let catalog = catalog();
         let request = |namespaces: &str| {
@@ -10146,6 +11324,43 @@ mod tests {
         assert_eq!(plan.feature.properties, Some(vec!["name".to_owned()]));
         assert_eq!(plan.value_reference, "name");
         assert_eq!(plan.value_prefix.as_deref(), Some("demo"));
+
+        let legacy_query = form_urlencoded::Serializer::new(String::new())
+            .append_pair("SERVICE", "WFS")
+            .append_pair("REQUEST", "GetFeature")
+            .append_pair("VERSION", "1.1.0")
+            .append_pair("TYPENAME", "alternate:roads")
+            .append_pair("NAMESPACE", "xmlns(alternate=urn:demo&roads)")
+            .finish();
+        let legacy_context = RequestContext::from_query(
+            "kvp-legacy-standard-namespace".into(),
+            legacy_query.as_bytes(),
+        )
+        .unwrap();
+        assert_eq!(
+            canonical_get_feature_type_names(&legacy_context, &catalog).unwrap(),
+            ["demo:roads"]
+        );
+
+        let legacy_filter = r#"<ogc:Filter xmlns:ogc="http://www.opengis.net/ogc" xmlns:alternate="urn:demo&amp;roads"><ogc:PropertyIsEqualTo><ogc:PropertyName>alternate:name</ogc:PropertyName><ogc:Literal>Main</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Filter>"#;
+        let legacy_query = form_urlencoded::Serializer::new(String::new())
+            .append_pair("SERVICE", "WFS")
+            .append_pair("REQUEST", "GetFeature")
+            .append_pair("VERSION", "1.1.0")
+            .append_pair("TYPENAME", "alternate:roads")
+            .append_pair("NAMESPACE", "xmlns(alternate=urn:demo&roads)")
+            .append_pair("FILTER", legacy_filter)
+            .finish();
+        let legacy_context =
+            RequestContext::from_query("kvp-legacy-filter-qname".into(), legacy_query.as_bytes())
+                .unwrap();
+        let mut legacy_plan = plan_get_feature(&legacy_context, 100).unwrap();
+        bind_get_feature_namespace_with_context(&mut legacy_plan, &catalog, &legacy_context)
+            .unwrap();
+        assert!(matches!(
+            legacy_plan.filter,
+            Some(Expression::Compare { ref property, .. }) if property == "name"
+        ));
 
         for value in [
             "xmlns(alternate,urn:demo&roads",
@@ -10362,6 +11577,15 @@ mod tests {
             explicit.filter,
             Some(Expression::ResourceId(ref id)) if id == "roads.1"
         ));
+        let opaque_unknown = plan_get_feature(
+            &context(b"SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=demo%3Aroads&RESOURCEID=test-opaque-identifier"),
+            100,
+        )
+        .unwrap();
+        assert!(matches!(
+            opaque_unknown.filter,
+            Some(Expression::ResourceId(ref id)) if id == "test-opaque-identifier"
+        ));
 
         for version in ["1.0.0", "1.1.0"] {
             let request = format!(
@@ -10408,6 +11632,14 @@ mod tests {
             );
         }
 
+        let unknown_opaque = context(
+            b"SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&STOREDQUERY_ID=urn%3Aogc%3Adef%3Aquery%3AOGC-WFS%3A%3AGetFeatureById&ID=uuid-unknown",
+        );
+        assert!(matches!(
+            plan_get_feature(&unknown_opaque, 100),
+            Err(WfsError::FeatureNotFound)
+        ));
+
         for query in [
             "SERVICE=WFS&REQUEST=GetFeature&VERSION=1.1.0&STOREDQUERY_ID=urn%3Aogc%3Adef%3Aquery%3AOGC-WFS%3A%3AGetFeatureById&ID=roads.1",
             "SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&STOREDQUERY_ID=unknown&ID=roads.1",
@@ -10434,8 +11666,17 @@ mod tests {
             xml_plan.filter,
             Some(Expression::ResourceId("demo:roads.2".into()))
         );
+        let missing_id = request_context_from_xml(
+            "empty-stored-get".into(),
+            br#"<GetFeature service="WFS" version="2.0.0"><StoredQuery id="urn:ogc:def:query:OGC-WFS::GetFeatureById"/></GetFeature>"#,
+            4096,
+        )
+        .unwrap();
+        assert!(matches!(
+            plan_get_feature(&missing_id, 100),
+            Err(WfsError::InvalidParameter("ID"))
+        ));
         for invalid in [
-            br#"<GetFeature><StoredQuery id="urn:ogc:def:query:OGC-WFS::GetFeatureById"/></GetFeature>"#.as_slice(),
             br#"<GetFeature><StoredQuery id="urn:ogc:def:query:OGC-WFS::GetFeatureById"><Parameter name="other">roads.1</Parameter></StoredQuery></GetFeature>"#.as_slice(),
             br#"<GetFeature><StoredQuery id="urn:ogc:def:query:OGC-WFS::GetFeatureById"><Parameter name="ID">roads.1</Parameter><Parameter name="ID">roads.2</Parameter></StoredQuery></GetFeature>"#.as_slice(),
         ] {
@@ -10456,6 +11697,7 @@ mod tests {
         assert_eq!(listed.matches("<wfs:StoredQuery id=").count(), 1);
         assert!(listed.contains(GET_FEATURE_BY_ID_DEPRECATED));
         assert!(listed.contains("<wfs:ReturnFeatureType>demo:roads</wfs:ReturnFeatureType>"));
+        assert!(listed.contains("xmlns:demo=\"urn:demo&amp;roads\""));
 
         let described = describe_stored_queries(
             &context(b"SERVICE=WFS&REQUEST=DescribeStoredQueries&VERSION=2.0.0&STOREDQUERY_ID=urn%3Aogc%3Adef%3Aquery%3AOGC-WFS%3A%3AGetFeatureById"),
@@ -10502,6 +11744,33 @@ mod tests {
             )
             .is_err()
         );
+    }
+
+    #[test]
+    fn parses_wfs_200_get_capabilities_ows_children_and_passive_handle() {
+        let context = request_context_from_xml(
+            "capabilities-xml".into(),
+            br#"<wfs:GetCapabilities xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:ows="http://www.opengis.net/ows/1.1" service="WFS" handle="h1"><ows:AcceptVersions><ows:Version>2.0.0</ows:Version><ows:Version>1.1.0</ows:Version></ows:AcceptVersions><ows:Sections><ows:Section>ServiceIdentification</ows:Section></ows:Sections></wfs:GetCapabilities>"#,
+            4096,
+        )
+        .unwrap();
+        assert_eq!(
+            context.parameters.first("ACCEPTVERSIONS"),
+            Some("2.0.0,1.1.0")
+        );
+        assert_eq!(
+            context.parameters.first("SECTIONS"),
+            Some("ServiceIdentification")
+        );
+        assert_eq!(negotiate_version(&context), Ok(V200));
+
+        let listed = request_context_from_xml(
+            "list-stored-xml".into(),
+            br#"<wfs:ListStoredQueries xmlns:wfs="http://www.opengis.net/wfs/2.0" handle="h1" service="WFS" version="2.0.0"/>"#,
+            4096,
+        )
+        .unwrap();
+        assert_eq!(listed.operation, "ListStoredQueries");
     }
 
     #[test]
@@ -10755,6 +12024,130 @@ mod tests {
     }
 
     #[test]
+    fn xml_post_binds_filter_local_namespace_declarations_and_optional_gml_name() {
+        let application = br#"<wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0"><wfs:Query xmlns:alternate="urn:demo&amp;roads" typeNames="alternate:roads"><Filter xmlns="http://www.opengis.net/fes/2.0"><PropertyIsLike wildCard="*" singleChar="?" escapeChar="\"><ValueReference xmlns:tns="urn:demo&amp;roads">tns:name</ValueReference><Literal>*ain</Literal></PropertyIsLike></Filter></wfs:Query></wfs:GetFeature>"#;
+        let context =
+            request_context_from_xml("nested-filter-namespace".into(), application, 4096).unwrap();
+        let mut plan = plan_get_feature(&context, 100).unwrap();
+        bind_get_feature_namespace_with_context(&mut plan, &catalog(), &context).unwrap();
+        assert!(matches!(
+            plan.filter,
+            Some(Expression::Like { ref property, .. }) if property == "name"
+        ));
+
+        let gml_name = br#"<wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0"><wfs:Query xmlns:alternate="urn:demo&amp;roads" typeNames="alternate:roads"><Filter xmlns="http://www.opengis.net/fes/2.0"><PropertyIsNull><ValueReference xmlns:gml="http://www.opengis.net/gml/3.2">gml:name</ValueReference></PropertyIsNull></Filter></wfs:Query></wfs:GetFeature>"#;
+        let context = request_context_from_xml("optional-gml-name".into(), gml_name, 4096).unwrap();
+        let mut plan = plan_get_feature(&context, 100).unwrap();
+        bind_get_feature_namespace_with_context(&mut plan, &catalog(), &context).unwrap();
+        assert_eq!(plan.filter, Some(Expression::Include));
+
+        let mut intrinsic_catalog = catalog();
+        intrinsic_catalog.feature_types[0]
+            .schema
+            .attributes
+            .push(AttributeDescriptor {
+                name: "boundedBy".into(),
+                data_type: DataType::Geometry,
+                nullable: true,
+                write_mode: datastore_api::AttributeWriteMode::Required,
+            });
+        intrinsic_catalog.feature_types[0]
+            .schema
+            .attributes
+            .push(AttributeDescriptor {
+                name: "description".into(),
+                data_type: DataType::String,
+                nullable: true,
+                write_mode: datastore_api::AttributeWriteMode::Required,
+            });
+        let mut plan = plan_get_feature(&context, 100).unwrap();
+        bind_get_feature_namespace_with_context(&mut plan, &intrinsic_catalog, &context).unwrap();
+        assert!(matches!(
+            plan.filter,
+            Some(Expression::IsNull { ref property }) if property == "name"
+        ));
+
+        let gml_description = br#"<wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0"><wfs:Query xmlns:alternate="urn:demo&amp;roads" typeNames="alternate:roads"><Filter xmlns="http://www.opengis.net/fes/2.0"><PropertyIsLike wildCard="*" singleChar="?" escapeChar="\"><ValueReference xmlns:gml="http://www.opengis.net/gml/3.2">gml:description</ValueReference><Literal>*road*</Literal></PropertyIsLike></Filter></wfs:Query></wfs:GetFeature>"#;
+        let context =
+            request_context_from_xml("materialized-gml-description".into(), gml_description, 4096)
+                .unwrap();
+        let mut plan = plan_get_feature(&context, 100).unwrap();
+        bind_get_feature_namespace_with_context(&mut plan, &intrinsic_catalog, &context).unwrap();
+        assert!(matches!(
+            plan.filter,
+            Some(Expression::Like { ref property, .. }) if property == "description"
+        ));
+
+        let bounded_by = br#"<wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0"><wfs:Query typeNames="demo:roads"><Filter xmlns="http://www.opengis.net/fes/2.0"><PropertyIsNull><ValueReference xmlns:gml="http://www.opengis.net/gml/3.2">gml:boundedBy</ValueReference></PropertyIsNull></Filter></wfs:Query></wfs:GetFeature>"#;
+        let context =
+            request_context_from_xml("unsupported-gml-property".into(), bounded_by, 4096).unwrap();
+        let mut plan = plan_get_feature(&context, 100).unwrap();
+        assert!(matches!(
+            bind_get_feature_namespace_with_context(&mut plan, &catalog(), &context),
+            Err(WfsError::NoSuchAttribute(_))
+        ));
+    }
+
+    #[test]
+    fn wfs10_xml_post_recovers_only_the_fixed_legacy_gml_prefix() {
+        let legacy = br#"<wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs" outputFormat="GML2" version="1.0.0" service="WFS"><wfs:Query typeName="cgf:Points"><ogc:Filter xmlns:ogc="http://www.opengis.net/ogc"><ogc:BBOX><ogc:PropertyName>gml:pointProperty</ogc:PropertyName><gml:Box xmlns:gml="http://www.opengis.net/gml" srsName="EPSG:32615"><gml:coordinates>500000,500000 500100,500100</gml:coordinates></gml:Box></ogc:BBOX></ogc:Filter></wfs:Query></wfs:GetFeature>"#;
+        let context = request_context_from_xml("legacy-cite-gml".into(), legacy, 4096).unwrap();
+        assert_eq!(context.parameters.first("TYPENAMES"), Some("cgf:Points"));
+        assert!(
+            context
+                .parameters
+                .values("XMLNS")
+                .iter()
+                .any(|value| value == "gml=http://www.opengis.net/gml")
+        );
+        assert!(context.parameters.first("FILTER_XML").is_some());
+
+        let spoofed = String::from_utf8(legacy.to_vec()).unwrap().replace(
+            "xmlns:gml=\"http://www.opengis.net/gml\"",
+            "xmlns:gml=\"urn:spoofed-gml\"",
+        );
+        assert_eq!(
+            request_context_from_xml("legacy-cite-gml-spoof".into(), spoofed.as_bytes(), 4096),
+            Err(WfsError::InvalidQuery)
+        );
+    }
+
+    #[test]
+    fn kvp_filter_binds_value_reference_local_namespace_by_uri() {
+        let mut serializer = form_urlencoded::Serializer::new(String::new());
+        serializer
+            .append_pair("SERVICE", "WFS")
+            .append_pair("REQUEST", "GetFeature")
+            .append_pair("VERSION", "2.0.0")
+            .append_pair("TYPENAMES", "demo:roads")
+            .append_pair(
+                "FILTER",
+                r#"<Filter xmlns="http://www.opengis.net/fes/2.0"><PropertyIsGreaterThan><Literal>10</Literal><ValueReference xmlns:tns="urn:demo&amp;roads">tns:lanes</ValueReference></PropertyIsGreaterThan></Filter>"#,
+            );
+        let request_context = context(serializer.finish().as_bytes());
+        let mut plan = plan_get_feature(&request_context, 100).unwrap();
+        bind_get_feature_namespace_with_context(&mut plan, &catalog(), &request_context).unwrap();
+        assert!(matches!(
+            plan.filter,
+            Some(Expression::Compare { ref property, .. }) if property == "lanes"
+        ));
+
+        let mut spoofed = form_urlencoded::Serializer::new(String::new());
+        spoofed
+            .append_pair("SERVICE", "WFS")
+            .append_pair("REQUEST", "GetFeature")
+            .append_pair("VERSION", "2.0.0")
+            .append_pair("TYPENAMES", "demo:roads")
+            .append_pair(
+                "FILTER",
+                r#"<Filter xmlns="http://www.opengis.net/fes/2.0"><PropertyIsEqualTo><ValueReference xmlns:tns="urn:spoofed">tns:name</ValueReference><Literal>Main</Literal></PropertyIsEqualTo></Filter>"#,
+            );
+        let spoofed = context(spoofed.finish().as_bytes());
+        let mut plan = plan_get_feature(&spoofed, 100).unwrap();
+        assert!(bind_get_feature_namespace_with_context(&mut plan, &catalog(), &spoofed).is_err());
+    }
+
+    #[test]
     fn xml_post_preserves_scalar_temporal_literal_filter_ast() {
         let xml = br#"
           <wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs/2.0"
@@ -10791,6 +12184,13 @@ mod tests {
         let plan = plan_get_feature(&context, 100).unwrap();
         let normalized = normalize_resource_ids(plan.filter.as_ref().unwrap(), &plan.type_name);
         assert_eq!(normalized, Expression::ResourceId("1".to_owned()));
+        assert_eq!(
+            normalize_resource_ids(
+                &Expression::ResourceId("opaque-unknown".to_owned()),
+                &plan.type_name,
+            ),
+            Expression::Exclude
+        );
         assert_eq!(public_feature_id(&plan.type_name, "1"), "roads.1");
         assert_eq!(public_feature_id(&plan.type_name, "roads.1"), "roads.1");
     }
@@ -10895,6 +12295,30 @@ mod tests {
                     .all(|query| query.version.to_string() == version)
             );
         }
+    }
+
+    #[test]
+    fn wfs_110_xml_applies_schema_defaults_and_accepts_feature_version_all() {
+        let xml = br#"<wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs"><wfs:Query xmlns:alternate="urn:demo&amp;roads" typeName="alternate:roads" featureVersion="ALL"/></wfs:GetFeature>"#;
+        let context = request_context_from_xml("legacy-schema-defaults".into(), xml, 4096).unwrap();
+        assert_eq!(context.encoding, RequestEncoding::Xml);
+        assert_eq!(context.version, Some(V110));
+        validate_common_parameters(&context).unwrap();
+        assert_eq!(
+            canonical_get_feature_type_names(&context, &catalog()).unwrap(),
+            ["demo:roads"]
+        );
+
+        let describe = br#"<wfs:DescribeFeatureType xmlns:wfs="http://www.opengis.net/wfs"/>"#;
+        let context =
+            request_context_from_xml("legacy-describe-defaults".into(), describe, 4096).unwrap();
+        assert_eq!(context.version, Some(V110));
+        validate_common_parameters(&context).unwrap();
+
+        let invalid = br#"<wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs"><wfs:Query typeName="demo:roads" featureVersion="LATEST"/></wfs:GetFeature>"#;
+        assert!(
+            request_context_from_xml("unsupported-feature-version".into(), invalid, 4096).is_err()
+        );
     }
 
     #[test]
@@ -11294,7 +12718,10 @@ mod tests {
         ] {
             let context =
                 RequestContext::from_query("invalid-kvp-lock".into(), query.as_bytes()).unwrap();
-            assert!(plan_get_feature_with_lock(&context, &catalog(), 10).is_err());
+            assert!(
+                plan_get_feature_with_lock(&context, &catalog(), 10).is_err(),
+                "unexpectedly accepted {query}"
+            );
         }
     }
 
@@ -12352,6 +13779,7 @@ mod tests {
     }
 
     #[tokio::test]
+    #[allow(clippy::too_many_lines)]
     async fn executes_bounded_store_stream_to_geojson_csv_and_gml() {
         let schema = catalog().feature_types[0].schema.clone();
         let feature = Feature {
@@ -12402,7 +13830,9 @@ mod tests {
         );
 
         let mut hits_plan = plan_get_feature(
-            &context(b"SERVICE=WFS&REQUEST=GetFeature&TYPENAMES=roads&RESULTTYPE=hits"),
+            &context(
+                b"SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=roads&RESULTTYPE=hits&COUNT=1",
+            ),
             10,
         )
         .unwrap();
@@ -12414,7 +13844,75 @@ mod tests {
         assert_eq!(hits.content_type, "text/xml");
         assert!(hits_xml.contains("numberMatched=\"1\" numberReturned=\"0\""));
         assert!(hits_xml.contains("next=\"https://example.invalid/wfs?"));
+        assert!(hits_xml.contains("COUNT=1"));
         assert!(!hits_xml.contains("Main"));
+
+        let mut count_only = plan_get_feature(
+            &context(b"SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=roads&COUNT=1"),
+            10,
+        )
+        .unwrap();
+        bind_get_feature_links(&mut count_only, "https://example.invalid/wfs").unwrap();
+        assert!(should_emit_next_link(&count_only, 2, 1));
+        let count_only_response = execute_get_feature(&store, &query_context, &count_only, 4096)
+            .await
+            .unwrap();
+        assert!(
+            !String::from_utf8(count_only_response.body)
+                .unwrap()
+                .contains(" next=\"")
+        );
+
+        let navigation_context = context(
+            b"SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=roads&COUNT=1&STARTINDEX=0&CQL_FILTER=name%3D%27Main%27&PROPERTYNAME=name",
+        );
+        let mut filtered_page = plan_get_feature(&navigation_context, 10).unwrap();
+        bind_get_feature_links_with_context(
+            &mut filtered_page,
+            "https://example.invalid/wfs",
+            &navigation_context,
+        )
+        .unwrap();
+        let filtered_next = filtered_page.hits_next_url.as_deref().unwrap();
+        assert!(filtered_next.contains("CQL_FILTER=name%3D%27Main%27"));
+        assert!(filtered_next.contains("PROPERTYNAME=name"));
+        assert!(filtered_next.contains("STARTINDEX=1"));
+        assert!(!filtered_next.contains("RESULTTYPE="));
+
+        let mut second_page = plan_get_feature(
+            &context(
+                b"SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=roads&COUNT=1&STARTINDEX=1",
+            ),
+            10,
+        )
+        .unwrap();
+        bind_get_feature_links(&mut second_page, "https://example.invalid/wfs").unwrap();
+        assert!(should_emit_next_link(&second_page, 3, 1));
+        assert!(
+            second_page
+                .hits_next_url
+                .as_deref()
+                .is_some_and(|value| value.contains("STARTINDEX=2") && value.contains("COUNT=1"))
+        );
+        assert!(
+            second_page
+                .previous_url
+                .as_deref()
+                .is_some_and(|value| value.contains("STARTINDEX=0") && value.contains("COUNT=1"))
+        );
+
+        let last_page = execute_get_feature(&store, &query_context, &second_page, 4096)
+            .await
+            .unwrap();
+        let last_page_xml = String::from_utf8(last_page.body).unwrap();
+        assert!(!last_page_xml.contains(" next=\""));
+        assert!(last_page_xml.contains(" previous=\""));
+    }
+
+    #[test]
+    fn gml_ordinates_retain_geoserver_compatible_precision() {
+        assert_eq!(gml_ordinate(1.234_567_89), "1.23456789");
+        assert_eq!(gml_ordinate(-0.000_000_001), "0");
     }
 
     #[test]
@@ -12442,7 +13940,7 @@ mod tests {
         let response_11 =
             serialize_gml(&plan_11, &schema, std::slice::from_ref(&feature), 8192).unwrap();
         let xml_11 = String::from_utf8(response_11.body).unwrap();
-        assert_eq!(response_11.content_type, "text/xml");
+        assert_eq!(response_11.content_type, "text/xml; subtype=gml/3.1.1");
         for marker in [
             "xmlns:wfs=\"http://www.opengis.net/wfs\"",
             "<gml:featureMembers>",
@@ -12473,6 +13971,92 @@ mod tests {
         ] {
             assert!(xml_10.contains(marker), "missing {marker}: {xml_10}");
         }
+    }
+
+    #[test]
+    fn wfs_100_uses_declared_global_gml_properties_and_integer_schema_types() {
+        let mut fixture = catalog();
+        let published = &mut fixture.feature_types[0];
+        published.name = "cdf:Other".into();
+        published.namespace_uri = "http://www.opengis.net/cite/data".into();
+        published.schema.name = "Other".into();
+        published.schema.attributes = vec![
+            AttributeDescriptor {
+                name: "id".into(),
+                data_type: DataType::String,
+                nullable: false,
+                write_mode: datastore_api::AttributeWriteMode::Required,
+            },
+            AttributeDescriptor {
+                name: "pointProperty".into(),
+                data_type: DataType::Geometry,
+                nullable: true,
+                write_mode: datastore_api::AttributeWriteMode::Required,
+            },
+            AttributeDescriptor {
+                name: "integers".into(),
+                data_type: DataType::Int32,
+                nullable: true,
+                write_mode: datastore_api::AttributeWriteMode::Required,
+            },
+        ];
+        published.schema.geometry_attribute = Some("pointProperty".into());
+        let schema = published.schema.clone();
+
+        let describe = String::from_utf8(
+            describe_feature_type(
+                &context(
+                    b"SERVICE=WFS&REQUEST=DescribeFeatureType&VERSION=1.0.0&TYPENAME=cdf:Other",
+                ),
+                &fixture,
+                "https://example.invalid/wfs",
+                8192,
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        assert!(describe.contains("<xsd:element ref=\"gml:pointProperty\" minOccurs=\"0\"/>"));
+        assert!(describe.contains(
+            "name=\"integers\" type=\"xsd:integer\" maxOccurs=\"1\" minOccurs=\"0\" nillable=\"true\"/>"
+        ));
+        assert!(!describe.contains("name=\"pointProperty\""));
+        assert!(
+            describe.find("name=\"id\"").unwrap()
+                < describe.find("ref=\"gml:pointProperty\"").unwrap(),
+            "declared application-schema order was not preserved: {describe}"
+        );
+
+        let mut plan = plan_get_feature(
+            &context(b"SERVICE=WFS&REQUEST=GetFeature&VERSION=1.0.0&TYPENAME=cdf:Other"),
+            10,
+        )
+        .unwrap();
+        bind_get_feature_namespace(&mut plan, &fixture).unwrap();
+        bind_get_feature_links(&mut plan, "https://example.invalid/wfs?tenant=safe").unwrap();
+        let feature = Feature {
+            id: "Other.1".into(),
+            values: BTreeMap::from([
+                ("id".into(), Value::String("t0000".into())),
+                (
+                    "pointProperty".into(),
+                    Value::Geometry(Geometry::Point(Some(Coordinate::xy(1.0, 2.0)))),
+                ),
+                ("integers".into(), Value::Int32(7)),
+            ]),
+        };
+        let response = serialize_gml(&plan, &schema, &[feature], 8192).unwrap();
+        let document = String::from_utf8(response.body).unwrap();
+        assert!(document.contains("<gml:pointProperty>"));
+        assert!(!document.contains("<cdf:pointProperty>"));
+        assert!(document.contains("<cdf:integers>7</cdf:integers>"));
+        assert!(
+            document.find("<cdf:id>t0000</cdf:id>").unwrap()
+                < document.find("<gml:pointProperty>").unwrap(),
+            "declared application-schema order was not preserved: {document}"
+        );
+        assert!(document.contains(
+            "xsi:schemaLocation=\"http://www.opengis.net/cite/data https://example.invalid/wfs?tenant=safe&amp;service=WFS&amp;version=1.0.0&amp;request=DescribeFeatureType&amp;typeName=cdf%3AOther http://www.opengis.net/wfs"
+        ));
     }
 
     #[tokio::test]
@@ -12712,7 +14296,14 @@ mod tests {
             )
             .await
             .unwrap();
-            assert_eq!(response.content_type, "text/xml");
+            assert_eq!(
+                response.content_type,
+                if version == "1.1.0" {
+                    "text/xml; subtype=gml/3.1.1"
+                } else {
+                    "text/xml"
+                }
+            );
             let text = String::from_utf8(
                 response
                     .body
@@ -13575,6 +15166,45 @@ mod tests {
         ] {
             assert!(xml.contains(marker), "missing {marker}: {xml}");
         }
+    }
+
+    #[test]
+    fn public_read_preserves_structurally_safe_legacy_topology() {
+        let schema = catalog().feature_types[0].schema.clone();
+        let plan = plan_get_feature(
+            &context(b"SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=demo%3Aroads"),
+            10,
+        )
+        .unwrap();
+        let bow_tie = Geometry::Polygon(vec![vec![
+            Coordinate::xy(0.0, 0.0),
+            Coordinate::xy(1.0, 1.0),
+            Coordinate::xy(0.0, 1.0),
+            Coordinate::xy(1.0, 0.0),
+            Coordinate::xy(0.0, 0.0),
+        ]]);
+        let mut feature = Feature {
+            id: "44".into(),
+            values: BTreeMap::from([
+                ("geom".into(), Value::Geometry(bow_tie)),
+                ("name".into(), Value::String("legacy".into())),
+            ]),
+        };
+        assert_eq!(
+            feature.validate(&schema, GeometryLimits::default()),
+            Err(StoreError::InvalidFeature)
+        );
+        validate_public_feature(&mut feature, &plan, &schema, schema.crs).unwrap();
+        assert_eq!(feature.id, "roads.44");
+
+        let Some(Value::Geometry(Geometry::Polygon(rings))) = feature.values.get_mut("geom") else {
+            unreachable!()
+        };
+        rings[0][0].x = f64::NAN;
+        assert_eq!(
+            validate_public_feature(&mut feature, &plan, &schema, schema.crs),
+            Err(WfsError::InvalidQuery)
+        );
     }
 
     #[test]

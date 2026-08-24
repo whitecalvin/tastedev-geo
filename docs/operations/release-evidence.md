@@ -1,6 +1,6 @@
 # Performance, endurance, and fault evidence
 
-## Local current-worktree OCI diagnostic
+## Local exact-source OCI diagnostic
 
 `tools/test-local-oci-runtime.ps1` performs a real digest-pinned, locked, network-isolated release
 build and runs the runtime-only image as non-root with a read-only root filesystem, no network,
@@ -8,9 +8,20 @@ all capabilities dropped, `no-new-privileges`, a bounded tmpfs, and a read-only 
 It requires health success, direct health execution, graceful SIGTERM exit zero, an archive digest,
 and owned-container cleanup. Output must be a new directory below `target`.
 
-The resulting `evidence.json` deliberately sets `release_eligible` to `false`: a dirty or otherwise
-uncommitted local worktree cannot replace clean exact-commit hosted OCI, provenance, signature, and
-independent verification evidence.
+Run it only from the exact clean source revision:
+
+```powershell
+tools/test-local-oci-runtime.ps1 `
+  -ExpectedSourceCommit <40-lowercase-hex> `
+  -OutputDirectory <new-directory-below-target>
+```
+
+Schema-2 `evidence.json` binds that revision to the exercised immutable Docker image ID and saved
+archive digest without recording endpoints or credentials.
+
+The resulting `evidence.json` deliberately sets `release_eligible` to `false`: even a clean local
+exact-commit run cannot replace hosted OCI provenance, signature, and independent verification
+evidence.
 
 `tools/test-local-oci-production-mounts.ps1` accepts an already built runtime image and starts two
 fresh restricted containers. It binds data read-only and cache/state as dedicated writable mounts,
@@ -517,10 +528,27 @@ an authorized exact-main run.
 ## External OGC CITE evidence
 
 Copy `docs/ogc-cite-evidence.template.json` to a new operator-owned evidence directory. Run the
-declared WMS, WFS, WMTS, and WCS core profiles against one immutable candidate image and retain the
-raw TEAM Engine XML responses. Accepted formats are TestNG XML (`testng-results`), CTL XML
+seven declared official suites—`ets-wms11`, `ets-wms13`, `ets-wfs10`, `ets-wfs11`, `ets-wfs20`,
+`ets-wmts10`, and `ets-wcs10`—against one immutable candidate image and retain every raw TEAM Engine
+XML response. Accepted formats are TestNG XML (`testng-results`), CTL XML
 (`execution`), and EARL RDF/XML with one `cite:TestRun`. Do not place credentials, authorization
 headers, or connection strings in the manifest.
+
+`docs/ogc-cite-suite-policy.json` is the authoritative source pin set. Do not substitute a newer
+TEAM Engine or ETS tag during evidence collection. The manifest and execution statement must retain
+the SHA-256 of those exact policy bytes, and their TEAM Engine plus all seven suite versions and
+commits must match the policy. A policy update is a source change and requires new external reports;
+reports from the previous pin set cannot be spliced into the new source revision.
+
+Schema 3 additionally requires the schema-2 `execution-statement.json`. The runner statement repeats
+the exact source commit, candidate image digest, TEAM Engine version and source commit,
+runner-environment digest, opaque runner identity digest, and all seven complete manifest report
+records. Each record binds one service-level CITE case to one protocol version, exact official suite
+ID, suite version and source commit. Sign those exact statement bytes,
+preserve the detached signature, verify it independently under the approved runner trust root, and
+record the statement/signature byte lengths and SHA-256 values plus `signature_verification`, opaque
+verifier identity, and trust-root digest in `runner_attestation`. Runner and verifier identities must
+be distinct. Older manifest/statement schemas and `not_verified` evidence are rejected.
 
 Replace every placeholder, record each raw report's relative path, byte length, and SHA-256, then run:
 
@@ -551,9 +579,11 @@ tools/write-ogc-conformance-component-evidence.ps1 `
 
 The writer refuses a source mismatch or existing output and revalidates all internal and external
 evidence. Each service artifact materializes the complete mapped internal matrix records and complete
-external manifest report record, together with matrix schema/profile/release marker and immutable
-matrix/manifest digests. The writer compares those nested records exactly to the accepted snapshots
-before publication. Its self-test sends the generated five-check report through the independent
+sorted external manifest report array, together with matrix schema/profile/release marker and immutable
+matrix/manifest digests. It also snapshots and embeds the full runner execution statement,
+attestation record, and detached signature bytes in every external service artifact. The writer
+compares those nested records exactly to the accepted snapshots before publication. Its self-test
+sends the generated five-check report through the independent
 component verifier's exact identity/check-set policy and proves a missing check is rejected. This is only an
 offline interface regression: it does not create a signature, cryptographically verify a bundle, or
 turn synthetic CITE data into release evidence. The actual report is not final evidence until it is
@@ -578,22 +608,31 @@ For a new clean immutable release revision, and only when no endurance or compet
 qualification is active, run the complete differential component writer once:
 
 ```powershell
+tools/write-differential-environment-identity.ps1 `
+  -ExpectedSourceCommit <40-lowercase-hex> `
+  -SourceRoot <exact-clean-source-root> `
+  -OutputPath <new-environment-identity-manifest>
+
 tools/write-differential-compatibility-component-evidence.ps1 `
   -ExpectedSourceCommit <40-lowercase-hex> `
   -CandidateImageDigest <sha256:64-lowercase-hex> `
-  -ReferenceEnvironmentDigest <sha256:64-lowercase-hex> `
-  -PostgisFixtureDigest <sha256:64-lowercase-hex> `
-  -RunnerEnvironmentDigest <sha256:64-lowercase-hex> `
+  -EnvironmentIdentityManifestPath <new-environment-identity-manifest> `
   -CandidateBinaryPath <prebuilt-candidate-binary> `
   -ExpectedCandidateBinaryDigest <sha256:64-lowercase-hex> `
   -OutputDirectory <new-component-directory>
 ```
 
-The environment and fixture digests are opaque identities generated by the operator's approved
-environment inventory; never put URLs, hosts, credentials, tokens, or connection strings in these
-artifacts. The writer refuses a dirty or mismatched source and a missing, changed, linked, oversized,
+The environment identity producer makes four bounded authenticated capabilities observations, two
+bounded PostGIS schema/hits observations, and at least four runner/toolchain observations. It emits
+only their aggregate digests, cardinalities, exact source binding, and explicit false
+secret/endpoint-materialization flags; URLs, hosts, credentials, tokens, and connection strings are
+never written. The component writer strictly reparses and materializes that manifest instead of
+accepting caller-invented opaque digests. It refuses a dirty or mismatched source and a missing,
+changed, linked, oversized,
 or digest-mismatched prebuilt candidate binary. It forces every nested capture to execute those same
-verified bytes instead of rebuilding a debug binary, executes all 17 matrix cases and 72 requests,
+verified bytes instead of rebuilding a debug binary. Before any live environment is set, it requires
+a complete Windows PE header on Windows or ELF magic on Linux and rejects unsupported verifier hosts.
+It then executes all 17 matrix cases and 76 requests,
 separately requires at least one reference-backed PostGIS feature type with exact
 status/media/result counts, and materializes exactly five fixed checks. The core artifact includes
 the complete sorted matrix case contracts and per-case observed request cardinality; the cancellation
@@ -664,14 +703,20 @@ tools/prepare-production-release-inputs.ps1 `
   -OutputDirectory <new-external-handoff-directory>
 ```
 
-The preparer binds the same source and image identities into the OGC CITE, production distributed,
-OCI runtime, production rollout, and migration/recovery templates. It rejects a dirty or mismatched
-source, output inside the source tree, and overwrite of an existing handoff. Before publication it
+The preparer binds the same source and image identities into the OGC CITE manifest and runner
+statement, production distributed, OCI runtime, production rollout, and migration/recovery
+templates. It rejects a dirty or mismatched source, output inside the source tree, and overwrite of
+an existing handoff. Before publication it
 runs the four typed gates and requires each template to remain HOLD without creating a report; it
-also requires all four OGC report placeholders to remain empty. The sixth file is a deterministic
-manifest of the five input digests with `release_evidence=false` and every input state fixed to
-`hold`. This handoff is an operator checklist, not PASS evidence, a signature result, an Action
-dispatch, or an endurance-test trigger.
+also requires all seven OGC suite-report placeholders to remain empty and the unsigned runner-statement
+template to match them exactly. The seventh file is a deterministic manifest of the six input and
+supporting-file digests with `release_evidence=false` and every record state fixed to `hold`. This
+handoff is an operator checklist, not PASS evidence, a signature result, an Action dispatch, or an
+endurance-test trigger.
+
+The final output path is checked before staging starts and must not name any existing file,
+directory, or linked entry. Always select a different new path for another handoff; never retry by
+pointing the command at a preserved handoff directory.
 
 The preparer also invokes the independent integrity verifier before atomically publishing the
 directory. To recheck a transferred handoff without exposing its bound identities, run:
@@ -681,9 +726,10 @@ tools/test-production-release-handoff-integrity.ps1 `
   -HandoffDirectory <preserved-handoff-directory>
 ```
 
-It requires strict duplicate-free UTF-8 JSON, the exact six-file inventory, every recorded byte
+It requires strict duplicate-free UTF-8 JSON, the exact seven-file inventory, every recorded byte
 digest and common release identity, HOLD/no-report typed-gate outcomes, empty OGC placeholders, and
-unchanged bytes across verification. Preserve this directory unchanged. Copy the five input files
+exact manifest-to-runner-statement report binding, and unchanged bytes across verification. Preserve
+this directory unchanged. Copy the six input/supporting files
 to a separate observation workspace before recording actual measurements; editing the preserved
 handoff correctly invalidates its manifest and is rejected. Completed observation inputs and raw OGC
 reports must still pass their typed gates and component writers and are not promoted by this HOLD

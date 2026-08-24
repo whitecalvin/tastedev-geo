@@ -163,15 +163,22 @@ impl ShapefileStore {
         let prj = sidecar(&path, "prj")?;
         sidecar(&path, "shx")?;
         let encoding = cpg_encoding(&path)?.unwrap_or(fallback_encoding);
+        let schema_type_hints = read_schema_type_hints(&path, &dbf)?;
         let dbase = encoded_dbase_reader(&dbf, encoding)?;
         let mut attributes = dbase
             .fields()
             .iter()
             .map(|field| {
                 portable_name(field.name())?;
+                let data_type =
+                    if schema_type_hints.get(field.name()) == Some(&SchemaTypeHint::Integer64) {
+                        DataType::Int64
+                    } else {
+                        field_type(field.field_type())
+                    };
                 Ok(AttributeDescriptor {
                     name: field.name().to_owned(),
-                    data_type: field_type(field.field_type()),
+                    data_type,
                     nullable: true,
                     write_mode: datastore_api::AttributeWriteMode::Required,
                 })
@@ -197,7 +204,6 @@ impl ShapefileStore {
             crs: Some(crs),
         };
         schema.validate()?;
-        let schema_type_hints = read_schema_type_hints(&path, &dbf)?;
         encoded_reader(&path, encoding)?;
         let spatial_index = Arc::new(build_spatial_index(&path)?);
         Ok(Self {
@@ -493,7 +499,13 @@ impl VectorStore for ShapefileStore {
             .bbox
             .map(|value| value.0)
             .or_else(|| query.predicate.as_ref().and_then(predicate_envelope));
-        let candidates = if let Some(envelope) = pruning_envelope {
+        let candidates = if let Some(resource_ids) = query
+            .predicate
+            .as_ref()
+            .and_then(resource_id_record_candidates)
+        {
+            Some(resource_ids)
+        } else if let Some(envelope) = pruning_envelope {
             let query = AABB::from_corners(
                 [envelope.min_x, envelope.min_y],
                 [envelope.max_x, envelope.max_y],
@@ -562,6 +574,41 @@ impl VectorStore for ShapefileStore {
     }
 }
 
+fn resource_id_record_candidates(predicate: &Predicate) -> Option<Vec<u64>> {
+    match predicate {
+        Predicate::Exclude => Some(Vec::new()),
+        Predicate::ResourceId(resource_id) => Some(
+            resource_id
+                .parse::<u64>()
+                .ok()
+                .and_then(|value| value.checked_sub(1))
+                .into_iter()
+                .collect(),
+        ),
+        Predicate::Or(children)
+            if !children.is_empty()
+                && children
+                    .iter()
+                    .all(|child| matches!(child, Predicate::ResourceId(_))) =>
+        {
+            let mut records = children
+                .iter()
+                .filter_map(|child| match child {
+                    Predicate::ResourceId(resource_id) => resource_id
+                        .parse::<u64>()
+                        .ok()
+                        .and_then(|value| value.checked_sub(1)),
+                    _ => None,
+                })
+                .collect::<Vec<_>>();
+            records.sort_unstable();
+            records.dedup();
+            Some(records)
+        }
+        _ => None,
+    }
+}
+
 fn bounded_sorted_candidates(
     records: impl Iterator<Item = u64>,
     max_scan_features: u64,
@@ -618,7 +665,7 @@ fn predicate_envelope(predicate: &Predicate) -> Option<geometry::Envelope> {
     }
 }
 
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
 fn stream_file(
     path: &Path,
     projected: &[String],
@@ -633,14 +680,31 @@ fn stream_file(
     cancellation: &tokio_util::sync::CancellationToken,
     sender: &tokio::sync::mpsc::Sender<Result<Feature, StoreError>>,
 ) -> Result<(), StoreError> {
-    let mut reader = encoded_reader(path, encoding)?;
+    let geometry_only = schema
+        .attributes
+        .iter()
+        .all(|descriptor| descriptor.name == GEOMETRY_COLUMN);
+    let mut shape_reader = geometry_only
+        .then(|| shapefile::ShapeReader::from_path(path).map_err(|_| StoreError::Backend))
+        .transpose()?;
+    let mut reader = (!geometry_only)
+        .then(|| encoded_reader(path, encoding))
+        .transpose()?;
     let mut matched = 0_u64;
     let mut emitted = 0_u64;
-    let records: Box<dyn Iterator<Item = u64> + '_> = if let Some(values) = candidates {
-        Box::new(values.iter().copied())
+    let count = if let Some(reader) = &mut shape_reader {
+        reader.shape_count().map_err(|_| StoreError::Backend)?
     } else {
-        let count = u64::try_from(reader.shape_count().map_err(|_| StoreError::Backend)?)
-            .map_err(|_| StoreError::Backend)?;
+        reader
+            .as_mut()
+            .ok_or(StoreError::Backend)?
+            .shape_count()
+            .map_err(|_| StoreError::Backend)?
+    };
+    let count = u64::try_from(count).map_err(|_| StoreError::Backend)?;
+    let records: Box<dyn Iterator<Item = u64> + '_> = if let Some(values) = candidates {
+        Box::new(values.iter().copied().filter(|record| *record < count))
+    } else {
         Box::new(0..count)
     };
     let max_scan_features = usize::try_from(max_scan_features).unwrap_or(usize::MAX);
@@ -654,20 +718,39 @@ fn stream_file(
         if scanned >= max_scan_features {
             return Err(StoreError::ScanLimitExceeded);
         }
-        reader
-            .seek(usize::try_from(index).map_err(|_| StoreError::Backend)?)
-            .map_err(|_| StoreError::Backend)?;
-        let (shape, record) = reader
-            .iter_shapes_and_records()
-            .next()
-            .ok_or(StoreError::Backend)?
-            .map_err(|_| StoreError::Backend)?;
+        let index = usize::try_from(index).map_err(|_| StoreError::Backend)?;
+        let (shape, record) = if let Some(reader) = &mut shape_reader {
+            reader.seek(index).map_err(|_| StoreError::Backend)?;
+            (
+                reader
+                    .iter_shapes()
+                    .next()
+                    .ok_or(StoreError::Backend)?
+                    .map_err(|_| StoreError::Backend)?,
+                None,
+            )
+        } else {
+            let reader = reader.as_mut().ok_or(StoreError::Backend)?;
+            reader.seek(index).map_err(|_| StoreError::Backend)?;
+            let (shape, record) = reader
+                .iter_shapes_and_records()
+                .next()
+                .ok_or(StoreError::Backend)?
+                .map_err(|_| StoreError::Backend)?;
+            (shape, Some(record))
+        };
         let mut all_values = BTreeMap::new();
         for descriptor in &schema.attributes {
             let value = if descriptor.name == GEOMETRY_COLUMN {
                 shape_value(&shape)?
             } else {
-                field_value(record.get(&descriptor.name).ok_or(StoreError::Backend)?)
+                field_value(
+                    record
+                        .as_ref()
+                        .and_then(|record| record.get(&descriptor.name))
+                        .ok_or(StoreError::Backend)?,
+                    descriptor.data_type,
+                )?
             };
             all_values.insert(descriptor.name.clone(), value);
         }
@@ -817,9 +900,13 @@ fn polygon_geometry_with<T>(
     Ok(Geometry::MultiPolygon(polygons))
 }
 
-fn field_value(value: &FieldValue) -> Value {
-    match value {
+fn field_value(value: &FieldValue, data_type: DataType) -> Result<Value, StoreError> {
+    let value = match value {
         FieldValue::Character(value) => value.clone().map_or(Value::Null, Value::String),
+        FieldValue::Numeric(value) if data_type == DataType::Int64 => value.map_or_else(
+            || Ok(Value::Null),
+            |value| exact_dbf_int64(value).map(Value::Int64),
+        )?,
         FieldValue::Numeric(value) => value.map_or(Value::Null, Value::Float64),
         FieldValue::Logical(value) => value.map_or(Value::Null, Value::Boolean),
         FieldValue::Date(value) => value
@@ -832,7 +919,17 @@ fn field_value(value: &FieldValue) -> Value {
         FieldValue::Currency(value) | FieldValue::Double(value) => Value::Float64(*value),
         FieldValue::DateTime(value) => Value::DateTime(format!("{value:?}")),
         FieldValue::Memo(value) => Value::String(value.clone()),
+    };
+    Ok(value)
+}
+
+fn exact_dbf_int64(value: f64) -> Result<i64, StoreError> {
+    if !value.is_finite() || value.fract() != 0.0 {
+        return Err(StoreError::InvalidFeature);
     }
+    format!("{value:.0}")
+        .parse::<i64>()
+        .map_err(|_| StoreError::InvalidFeature)
 }
 
 fn cancelled(context: &QueryContext) -> Result<(), StoreError> {
@@ -955,6 +1052,84 @@ mod tests {
         let hints = store.schema_type_hints(&context, "typed").await.unwrap();
         assert_eq!(hints.get(GEOMETRY_COLUMN), Some(&SchemaTypeHint::Point));
         assert_eq!(hints.get("whole"), Some(&SchemaTypeHint::Integer64));
+        let schema = store.schema(&context, "typed").await.unwrap();
+        assert_eq!(schema.attributes[0].data_type, DataType::Int64);
+        let features = store
+            .query(
+                &context,
+                Query {
+                    type_name: "typed".to_owned(),
+                    properties: Some(vec!["whole".to_owned()]),
+                    predicate: Some(Predicate::Compare {
+                        property: "whole".to_owned(),
+                        operator: datastore_api::Comparison::Equal,
+                        literal: Literal::Int64(7),
+                    }),
+                    bbox: None,
+                    sort: Vec::new(),
+                    offset: 0,
+                    limit: Some(1),
+                },
+            )
+            .await
+            .unwrap()
+            .try_collect::<Vec<_>>()
+            .await
+            .unwrap();
+        assert!(matches!(
+            features[0].values.get("whole"),
+            Some(Value::Int64(7))
+        ));
+    }
+
+    #[tokio::test]
+    async fn streams_geometry_only_shapes_without_requiring_dbf_records() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("geometry_only.shp");
+        let mut writer =
+            shapefile::Writer::from_path(&path, shapefile::dbase::TableWriterBuilder::new())
+                .unwrap();
+        writer
+            .write_shape_and_record(
+                &shapefile::Point::new(1.0, 2.0),
+                &shapefile::dbase::Record::default(),
+            )
+            .unwrap();
+        drop(writer);
+        let (_fixture_directory, fixture_path) = fixture();
+        std::fs::copy(
+            fixture_path.with_extension("prj"),
+            path.with_extension("prj"),
+        )
+        .unwrap();
+        let store = ShapefileStore::open_within(directory.path(), &path).unwrap();
+        let context = QueryContext::new("geometry-only", 10);
+        let features = store
+            .query(
+                &context,
+                Query {
+                    type_name: "geometry_only".into(),
+                    properties: None,
+                    predicate: None,
+                    bbox: Some((
+                        geometry::Envelope::new(0.0, 0.0, 3.0, 3.0),
+                        CrsId::Epsg(4326),
+                    )),
+                    sort: Vec::new(),
+                    offset: 0,
+                    limit: Some(10),
+                },
+            )
+            .await
+            .unwrap()
+            .try_collect::<Vec<_>>()
+            .await
+            .unwrap();
+        assert_eq!(features.len(), 1);
+        assert!(matches!(
+            features[0].values.get(GEOMETRY_COLUMN),
+            Some(Value::Geometry(Geometry::Point(Some(_))))
+        ));
     }
 
     fn common_query() -> Query {
@@ -1155,7 +1330,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn predicate_scan_budget_finds_later_record_or_fails_closed() {
+    async fn resource_id_uses_direct_record_candidates_without_scan_amplification() {
         let (_fixture_directory, fixture_path) = fixture();
         let path = fixture_path.canonicalize().unwrap();
         let store = ShapefileStore::open_within(path.parent().unwrap(), &path).unwrap();
@@ -1182,16 +1357,32 @@ mod tests {
         assert_eq!(feature.len(), 1);
         assert_eq!(feature[0].id, "2");
 
-        let limited = store
+        let direct = store
             .query(
                 &QueryContext::new("shape-scan-limit", 1).with_max_scan_features(1),
-                query,
+                query.clone(),
             )
             .await
             .unwrap()
             .try_collect::<Vec<_>>()
-            .await;
-        assert_eq!(limited, Err(StoreError::ScanLimitExceeded));
+            .await
+            .unwrap();
+        assert_eq!(direct.len(), 1);
+        assert_eq!(direct[0].id, "2");
+
+        let mut unknown = query;
+        unknown.predicate = Some(Predicate::ResourceId("opaque-unknown".to_owned()));
+        let unknown = store
+            .query(
+                &QueryContext::new("shape-unknown-id", 1).with_max_scan_features(1),
+                unknown,
+            )
+            .await
+            .unwrap()
+            .try_collect::<Vec<_>>()
+            .await
+            .unwrap();
+        assert!(unknown.is_empty());
     }
 
     #[tokio::test]

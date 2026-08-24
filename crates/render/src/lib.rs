@@ -155,7 +155,8 @@ pub fn build_plan(
 /// # Errors
 ///
 /// Returns [`RenderError::Reprojection`] for unsupported/domain-invalid transforms, excessive
-/// coordinate counts, or a transformed geometry that no longer validates.
+/// coordinate counts, or a transformed geometry that is not structurally safe. Source topology
+/// validity is deliberately preserved as data rather than promoted to a whole-map failure.
 pub fn reproject_geometry(
     geometry: &Geometry,
     source: crs::CrsId,
@@ -167,12 +168,79 @@ pub fn reproject_geometry(
     }
     let output = reproject_inner(geometry, source, target, max_coordinates)?;
     output
-        .validate(GeometryLimits {
+        .validate_structure(GeometryLimits {
             max_coordinates,
             ..GeometryLimits::default()
         })
         .map_err(|_| RenderError::Reprojection)?;
     Ok(output)
+}
+
+/// Reprojects geometry for map visualization, clamping geographic latitude to
+/// the finite Web Mercator domain while retaining strict longitude checks.
+///
+/// This map-only policy lets polar source features be clipped by the viewport
+/// after projection. General CRS conversion remains strict through
+/// [`reproject_geometry`].
+///
+/// # Errors
+///
+/// Returns [`RenderError::Reprojection`] for unsupported transforms, invalid
+/// longitudes or non-finite coordinates, excessive coordinate counts, or an
+/// unsafe transformed geometry.
+pub fn reproject_geometry_for_map(
+    geometry: &Geometry,
+    source: crs::CrsId,
+    target: crs::CrsId,
+    max_coordinates: usize,
+) -> Result<Geometry, RenderError> {
+    if matches!(source, crs::CrsId::Epsg(4326) | crs::CrsId::Crs84)
+        && target == crs::CrsId::Epsg(3857)
+    {
+        const WEB_MERCATOR_LATITUDE_LIMIT: f64 = 85.051_128_779_806_6;
+        let clamped = map_geometry_coordinates(geometry, &mut |coordinate| Coordinate {
+            y: coordinate
+                .y
+                .clamp(-WEB_MERCATOR_LATITUDE_LIMIT, WEB_MERCATOR_LATITUDE_LIMIT),
+            ..coordinate
+        });
+        return reproject_geometry(&clamped, source, target, max_coordinates);
+    }
+    reproject_geometry(geometry, source, target, max_coordinates)
+}
+
+fn map_geometry_coordinates(
+    geometry: &Geometry,
+    map: &mut impl FnMut(Coordinate) -> Coordinate,
+) -> Geometry {
+    let point = |value: &Option<Coordinate>, map: &mut _| value.map(map);
+    let coordinates =
+        |values: &[Coordinate], map: &mut _| values.iter().copied().map(map).collect::<Vec<_>>();
+    match geometry {
+        Geometry::Point(value) => Geometry::Point(point(value, map)),
+        Geometry::LineString(values) => Geometry::LineString(coordinates(values, map)),
+        Geometry::Polygon(rings) => {
+            Geometry::Polygon(rings.iter().map(|ring| coordinates(ring, map)).collect())
+        }
+        Geometry::MultiPoint(values) => {
+            Geometry::MultiPoint(values.iter().map(|value| point(value, map)).collect())
+        }
+        Geometry::MultiLineString(lines) => {
+            Geometry::MultiLineString(lines.iter().map(|line| coordinates(line, map)).collect())
+        }
+        Geometry::MultiPolygon(polygons) => Geometry::MultiPolygon(
+            polygons
+                .iter()
+                .map(|polygon| polygon.iter().map(|ring| coordinates(ring, map)).collect())
+                .collect(),
+        ),
+        Geometry::GeometryCollection(items) => Geometry::GeometryCollection(
+            items
+                .iter()
+                .map(|item| map_geometry_coordinates(item, map))
+                .collect(),
+        ),
+    }
 }
 
 fn reproject_inner(
@@ -247,13 +315,15 @@ pub struct SimplifyLimits {
     pub max_operations: u64,
 }
 
-/// Simplifies XY vertices with deterministic Ramer-Douglas-Peucker selection and validates the
-/// resulting topology before it reaches the raster backend.
+/// Simplifies XY vertices with deterministic Ramer-Douglas-Peucker selection. Valid input topology
+/// is preserved; a structurally safe source geometry with invalid topology remains renderable and
+/// is replaced only by a structurally safe result. If simplification invalidates a safe result,
+/// the bounded original geometry is retained.
 ///
 /// # Errors
 ///
 /// Returns [`RenderError::Simplification`] for invalid tolerance, coordinate/work limits, or an
-/// invalid simplified topology.
+/// unsafe input/output structure.
 pub fn simplify_geometry(
     geometry: &Geometry,
     tolerance: f64,
@@ -265,9 +335,17 @@ pub fn simplify_geometry(
     {
         return Err(RenderError::Simplification);
     }
+    let geometry_limits = GeometryLimits {
+        max_coordinates: limits.max_coordinates,
+        ..GeometryLimits::default()
+    };
+    geometry
+        .validate_structure(geometry_limits)
+        .map_err(|_| RenderError::Simplification)?;
     if tolerance == 0.0 {
         return Ok(geometry.clone());
     }
+    let input_topology_valid = geometry.validate(geometry_limits).is_ok();
     let mut operations = 0_u64;
     let output = simplify_inner(
         geometry,
@@ -275,13 +353,15 @@ pub fn simplify_geometry(
         limits.max_operations,
         &mut operations,
     )?;
-    output
-        .validate(GeometryLimits {
-            max_coordinates: limits.max_coordinates,
-            ..GeometryLimits::default()
-        })
-        .map_err(|_| RenderError::Simplification)?;
-    Ok(output)
+    let output_safe = if input_topology_valid {
+        output.validate(geometry_limits).is_ok()
+    } else {
+        output.validate_structure(geometry_limits).is_ok()
+    };
+    if output_safe {
+        return Ok(output);
+    }
+    Ok(geometry.clone())
 }
 
 fn simplify_inner(
@@ -1324,8 +1404,17 @@ fn draw_points(
             StyleParameter::WellKnownName(value) => Some(value.as_str()),
             _ => None,
         })
-        .unwrap_or("circle");
-    if !matches!(mark.to_ascii_lowercase().as_str(), "circle" | "square") {
+        .unwrap_or("circle")
+        .to_ascii_lowercase();
+    let mark = if mark.starts_with("${") {
+        "circle"
+    } else {
+        mark.as_str()
+    };
+    if !matches!(
+        mark,
+        "circle" | "square" | "star" | "triangle" | "cross" | "x"
+    ) {
         return Err(RenderError::InvalidMark);
     }
     let mut result = Ok(());
@@ -1334,9 +1423,18 @@ fn draw_points(
             let radius = i32::try_from(size / 2).unwrap_or(i32::MAX);
             for offset_y in -radius..=radius {
                 for offset_x in -radius..=radius {
-                    if mark.eq_ignore_ascii_case("circle")
-                        && offset_x * offset_x + offset_y * offset_y > radius * radius
-                    {
+                    let inside = match mark {
+                        "circle" => offset_x * offset_x + offset_y * offset_y <= radius * radius,
+                        "square" => true,
+                        "triangle" => offset_x.abs() <= (offset_y + radius).max(0) / 2,
+                        "cross" => offset_x == 0 || offset_y == 0,
+                        "x" => offset_x.abs() == offset_y.abs(),
+                        "star" => {
+                            offset_x == 0 || offset_y == 0 || offset_x.abs() == offset_y.abs()
+                        }
+                        _ => false,
+                    };
+                    if !inside {
                         continue;
                     }
                     *operations += 1;
@@ -2013,7 +2111,7 @@ mod tests {
     }
 
     #[test]
-    fn applies_bounded_square_point_size_and_rejects_unknown_mark() {
+    fn applies_bounded_well_known_point_marks_and_rejects_unknown_mark() {
         let command = |mark: &str, size: f64| DrawCommand {
             feature_id: "point".into(),
             geometry: Geometry::Point(Some(Coordinate::xy(1.0, 1.0))),
@@ -2046,7 +2144,24 @@ mod tests {
                 .count(),
             9
         );
-        plan.commands[0] = command("triangle", 3.0);
+        for mark in [
+            "triangle",
+            "star",
+            "cross",
+            "x",
+            "${if_then_else(true,'star','circle')}",
+        ] {
+            plan.commands[0] = command(mark, 3.0);
+            let marked = rasterize(
+                &plan,
+                geometry::Envelope::new(0.0, 0.0, 2.0, 2.0),
+                [0; 4],
+                RasterLimits::default(),
+            )
+            .unwrap();
+            assert!(marked.rgba.chunks_exact(4).any(|pixel| pixel[3] != 0));
+        }
+        plan.commands[0] = command("unknown", 3.0);
         assert_eq!(
             rasterize(
                 &plan,
@@ -2161,6 +2276,30 @@ mod tests {
     }
 
     #[test]
+    fn map_reprojection_clamps_polar_latitude_but_rejects_invalid_longitude() {
+        let polar = Geometry::LineString(vec![
+            Coordinate::xy(-10.0, -90.0),
+            Coordinate::xy(10.0, -80.0),
+        ]);
+        let projected =
+            reproject_geometry_for_map(&polar, crs::CrsId::Epsg(4326), crs::CrsId::Epsg(3857), 2)
+                .unwrap();
+        let Geometry::LineString(projected) = projected else {
+            panic!("line expected");
+        };
+        assert!((projected[0].y + 20_037_508.342_789_244).abs() < 1.0e-6);
+        assert_eq!(
+            reproject_geometry_for_map(
+                &Geometry::Point(Some(Coordinate::xy(181.0, 90.0))),
+                crs::CrsId::Epsg(4326),
+                crs::CrsId::Epsg(3857),
+                1,
+            ),
+            Err(RenderError::Reprojection)
+        );
+    }
+
+    #[test]
     fn simplifies_lines_and_closed_rings_with_bounded_work() {
         let line = Geometry::LineString(vec![
             Coordinate::xy(0.0, 0.0),
@@ -2204,6 +2343,54 @@ mod tests {
             ),
             Err(RenderError::Simplification)
         );
+    }
+
+    #[test]
+    fn retains_valid_original_when_simplification_invalidates_topology() {
+        let polygon = Geometry::Polygon(vec![
+            vec![
+                Coordinate::xy(0.0, 0.0),
+                Coordinate::xy(10.0, 0.0),
+                Coordinate::xy(10.0, 10.0),
+                Coordinate::xy(20.0, 10.0),
+                Coordinate::xy(20.0, 20.0),
+                Coordinate::xy(10.0, 20.0),
+                Coordinate::xy(10.0, 30.0),
+                Coordinate::xy(0.0, 30.0),
+                Coordinate::xy(0.0, 0.0),
+            ],
+            vec![
+                Coordinate::xy(12.0, 12.0),
+                Coordinate::xy(18.0, 12.0),
+                Coordinate::xy(18.0, 18.0),
+                Coordinate::xy(12.0, 18.0),
+                Coordinate::xy(12.0, 12.0),
+            ],
+        ]);
+        let limits = SimplifyLimits {
+            max_coordinates: 100,
+            max_operations: 10_000,
+        };
+        polygon.validate(GeometryLimits::default()).unwrap();
+
+        assert_eq!(simplify_geometry(&polygon, 15.0, limits), Ok(polygon));
+
+        let invalid_topology = Geometry::Polygon(vec![vec![
+            Coordinate::xy(0.0, 0.0),
+            Coordinate::xy(10.0, 10.0),
+            Coordinate::xy(0.0, 10.0),
+            Coordinate::xy(10.0, 0.0),
+            Coordinate::xy(0.0, 0.0),
+        ]]);
+        assert!(
+            invalid_topology
+                .validate(GeometryLimits::default())
+                .is_err()
+        );
+        simplify_geometry(&invalid_topology, 1.0, limits)
+            .unwrap()
+            .validate_structure(GeometryLimits::default())
+            .unwrap();
     }
 
     #[test]

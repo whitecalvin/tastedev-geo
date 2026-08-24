@@ -287,29 +287,44 @@ async fn discover_schema(client: &Client, relation: &Relation) -> Result<Feature
     if rows.is_empty() {
         return Err(StoreError::TypeNotFound);
     }
-    let geometry_row = client
-        .query_opt(
-            "SELECT spatial_column, srid, is_geography FROM (SELECT f_geometry_column AS spatial_column, srid, false AS is_geography FROM public.geometry_columns WHERE f_table_schema = $1 AND f_table_name = $2 UNION ALL SELECT f_geography_column AS spatial_column, srid, true AS is_geography FROM public.geography_columns WHERE f_table_schema = $1 AND f_table_name = $2) spatial_columns ORDER BY is_geography, spatial_column LIMIT 1",
+    let geometry_rows = client
+        .query(
+            "SELECT spatial_column, srid, is_geography FROM (SELECT f_geometry_column AS spatial_column, srid, false AS is_geography FROM public.geometry_columns WHERE f_table_schema = $1 AND f_table_name = $2 UNION ALL SELECT f_geography_column AS spatial_column, srid, true AS is_geography FROM public.geography_columns WHERE f_table_schema = $1 AND f_table_name = $2) spatial_columns ORDER BY is_geography, spatial_column",
             &[&relation.schema, &relation.table],
         )
         .await
         .map_err(|_| StoreError::Backend)?;
-    let geometry_attribute = geometry_row
+    let mut spatial_columns = BTreeMap::new();
+    for row in geometry_rows {
+        let name = row
+            .try_get::<_, String>(0)
+            .map_err(|_| StoreError::Backend)?;
+        validate_identifier(&name)?;
+        let srid = row.try_get::<_, i32>(1).map_err(|_| StoreError::Backend)?;
+        let crs = u32::try_from(srid)
+            .ok()
+            .filter(|srid| *srid > 0)
+            .map(CrsId::Epsg);
+        let geography = row.try_get::<_, bool>(2).map_err(|_| StoreError::Backend)?;
+        if spatial_columns.insert(name, (crs, geography)).is_some() {
+            return Err(StoreError::InvalidSchema);
+        }
+    }
+    let geometry_attribute = spatial_columns
+        .keys()
+        .find(|name| !name.eq_ignore_ascii_case("boundedBy"))
+        .or_else(|| spatial_columns.keys().next())
+        .cloned();
+    let crs = geometry_attribute
         .as_ref()
-        .map(|row| row.try_get::<_, String>(0).map_err(|_| StoreError::Backend))
-        .transpose()?;
-    let crs = geometry_row
-        .as_ref()
-        .map(|row| row.try_get::<_, i32>(1).map_err(|_| StoreError::Backend))
-        .transpose()?
-        .and_then(|srid| u32::try_from(srid).ok())
-        .filter(|srid| *srid > 0)
-        .map(CrsId::Epsg);
-    let geography = geometry_row
-        .as_ref()
-        .map(|row| row.try_get::<_, bool>(2).map_err(|_| StoreError::Backend))
-        .transpose()?
-        .unwrap_or(false);
+        .and_then(|name| spatial_columns.get(name))
+        .and_then(|(crs, _)| *crs);
+    if spatial_columns
+        .values()
+        .any(|(candidate, _)| *candidate != crs)
+    {
+        return Err(StoreError::InvalidSchema);
+    }
     let mut attributes = Vec::with_capacity(rows.len());
     for row in rows {
         let name: String = row.try_get(0).map_err(|_| StoreError::Backend)?;
@@ -322,11 +337,11 @@ async fn discover_schema(client: &Client, relation: &Relation) -> Result<Feature
         let identity_generation: Option<String> =
             row.try_get(6).map_err(|_| StoreError::Backend)?;
         let is_generated: String = row.try_get(7).map_err(|_| StoreError::Backend)?;
-        let spatial = geometry_attribute.as_deref() == Some(&name);
-        let data_type = if spatial && geography {
+        let spatial = spatial_columns.get(&name);
+        let data_type = if spatial.is_some_and(|(_, geography)| *geography) {
             DataType::Geography
         } else {
-            postgres_type(&data_type, &udt_name, spatial)?
+            postgres_type(&data_type, &udt_name, spatial.is_some())?
         };
         attributes.push(AttributeDescriptor {
             name,
@@ -678,7 +693,7 @@ fn join_spatial_literal_sql(
     if geography && srid != 4326 {
         return Err(StoreError::InvalidQuery);
     }
-    let bytes = geometry::to_wkb(
+    let bytes = geometry::to_wkb_structural(
         geometry,
         geometry::WkbOptions::default(),
         GeometryLimits::default(),
@@ -690,11 +705,11 @@ fn join_spatial_literal_sql(
         i32::try_from(srid).map_err(|_| StoreError::InvalidQuery)?,
     ));
     let srid_parameter = parameters.len();
+    let literal = valid_spatial_literal_sql(geometry_parameter, srid_parameter, geography);
     Ok(format!(
-        "{}({}, ST_SetSRID(ST_GeomFromWKB(${geometry_parameter}), ${srid_parameter}){})",
+        "{}({}, {literal})",
         spatial_sql(relation),
         join_property_sql(property, sources, relations, false)?,
-        if geography { "::geography" } else { "" }
     ))
 }
 
@@ -1238,7 +1253,7 @@ fn predicate_sql(
             let CrsId::Epsg(srid) = crs else {
                 return Err(StoreError::InvalidQuery);
             };
-            let bytes = geometry::to_wkb(
+            let bytes = geometry::to_wkb_structural(
                 geometry,
                 geometry::WkbOptions::default(),
                 GeometryLimits::default(),
@@ -1254,11 +1269,11 @@ fn predicate_sql(
             if geography && *srid != 4326 {
                 return Err(StoreError::InvalidQuery);
             }
+            let literal = valid_spatial_literal_sql(geometry_parameter, srid_parameter, geography);
             Ok(format!(
-                "{}({}, ST_SetSRID(ST_GeomFromWKB(${geometry_parameter}), ${srid_parameter}){})",
+                "{}({}, {literal})",
                 spatial_sql(*relation),
                 quote(property),
-                if geography { "::geography" } else { "" }
             ))
         }
         Predicate::Distance {
@@ -1275,7 +1290,7 @@ fn predicate_sql(
             let data_type = property_data_type(property, schema)?;
             let threshold =
                 datastore_api::distance_in_native_units(*distance, *unit, *crs, data_type)?;
-            let bytes = geometry::to_wkb(
+            let bytes = geometry::to_wkb_structural(
                 geometry,
                 geometry::WkbOptions::default(),
                 GeometryLimits::default(),
@@ -1293,11 +1308,11 @@ fn predicate_sql(
             if geography && *srid != 4326 {
                 return Err(StoreError::InvalidQuery);
             }
+            let literal = valid_spatial_literal_sql(geometry_parameter, srid_parameter, geography);
             Ok(format!(
-                "{}ST_DWithin({}, ST_SetSRID(ST_GeomFromWKB(${geometry_parameter}), ${srid_parameter}){}, ${distance_parameter})",
+                "{}ST_DWithin({}, {literal}, ${distance_parameter})",
                 if *within { "" } else { "NOT " },
                 quote(property),
-                if geography { "::geography" } else { "" }
             ))
         }
         Predicate::Between {
@@ -1377,6 +1392,17 @@ const fn spatial_sql(value: SpatialRelation) -> &'static str {
     }
 }
 
+fn valid_spatial_literal_sql(
+    geometry_parameter: usize,
+    srid_parameter: usize,
+    geography: bool,
+) -> String {
+    format!(
+        "ST_MakeValid(ST_SetSRID(ST_GeomFromWKB(${geometry_parameter}), ${srid_parameter})){}",
+        if geography { "::geography" } else { "" }
+    )
+}
+
 const fn comparison_sql(value: Comparison) -> &'static str {
     match value {
         Comparison::Equal => "=",
@@ -1416,8 +1442,8 @@ fn property_data_type(property: &str, schema: &FeatureType) -> Result<DataType, 
 
 const fn temporal_parameter_cast(data_type: DataType) -> &'static str {
     match data_type {
-        DataType::Date => "::date",
-        DataType::DateTime => "::timestamptz",
+        DataType::Date => "::text::date",
+        DataType::DateTime => "::text::timestamptz",
         _ => "",
     }
 }
@@ -2584,10 +2610,9 @@ mod tests {
         );
         assert!(plan.sql().contains("\"r\".\"name\"::text = $1"));
         assert!(!plan.sql().contains("OR TRUE"));
-        assert!(
-            plan.sql()
-                .contains("ST_Within(\"l\".\"geom\", ST_SetSRID(ST_GeomFromWKB($2), $3))")
-        );
+        assert!(plan.sql().contains(
+            "ST_Within(\"l\".\"geom\", ST_MakeValid(ST_SetSRID(ST_GeomFromWKB($2), $3)))"
+        ));
         assert!(
             plan.sql()
                 .contains("ORDER BY \"r\".\"name\"::text DESC LIMIT $4 OFFSET $5")
@@ -2716,7 +2741,7 @@ mod tests {
                 Predicate::Compare {
                     property: "opened".to_owned(),
                     operator: Comparison::GreaterOrEqual,
-                    literal: Literal::String("2024-02-29".to_owned()),
+                    literal: Literal::String("2024-02-29+09:00".to_owned()),
                 },
                 Predicate::Between {
                     property: "observed_at".to_owned(),
@@ -2735,12 +2760,10 @@ mod tests {
             &query,
         )
         .unwrap();
-        assert!(plan.sql().contains("\"opened\"::date >= $1::date"));
-        assert!(
-            plan.sql().contains(
-                "\"observed_at\"::timestamptz BETWEEN $2::timestamptz AND $3::timestamptz"
-            )
-        );
+        assert!(plan.sql().contains("\"opened\"::date >= $1::text::date"));
+        assert!(plan.sql().contains(
+            "\"observed_at\"::timestamptz BETWEEN $2::text::timestamptz AND $3::text::timestamptz"
+        ));
         assert!(!plan.sql().contains("2024-"));
         assert_eq!(plan.parameter_count(), 3);
     }
@@ -2768,8 +2791,9 @@ mod tests {
         )
         .unwrap();
         assert!(
-            plan.sql()
-                .contains("ST_Intersects(\"geom\", ST_SetSRID(ST_GeomFromWKB($1), $2))")
+            plan.sql().contains(
+                "ST_Intersects(\"geom\", ST_MakeValid(ST_SetSRID(ST_GeomFromWKB($1), $2)))"
+            )
         );
         assert!(!plan.sql().contains("POINT"));
         assert_eq!(plan.parameter_count(), 2);
@@ -2798,7 +2822,10 @@ mod tests {
         )
         .unwrap();
         assert!(plan.sql().contains("ST_AsEWKB(\"geom\"::geometry)"));
-        assert!(plan.sql().contains("ST_GeomFromWKB($1), $2)::geography"));
+        assert!(
+            plan.sql()
+                .contains("ST_MakeValid(ST_SetSRID(ST_GeomFromWKB($1), $2))::geography")
+        );
         assert!(
             plan.sql()
                 .contains("ST_MakeEnvelope($3, $4, $5, $6, $7)::geography")
@@ -2830,11 +2857,9 @@ mod tests {
             &query,
         )
         .unwrap();
-        assert!(
-            plan.sql().contains(
-                "ST_DWithin(\"geom\", ST_SetSRID(ST_GeomFromWKB($1), $2)::geography, $3)"
-            )
-        );
+        assert!(plan.sql().contains(
+            "ST_DWithin(\"geom\", ST_MakeValid(ST_SetSRID(ST_GeomFromWKB($1), $2))::geography, $3)"
+        ));
         assert!(!plan.sql().contains("1.5"));
         assert!(!plan.sql().contains("1500"));
         assert_eq!(plan.parameter_count(), 3);
@@ -3150,12 +3175,16 @@ mod tests {
                 }],
                 offset: 0,
                 limit: Some(2),
+                paging_requested: false,
                 hits_only: false,
                 get_feature_by_id: false,
                 output_format,
                 csv_separator: ',',
                 feature_namespace_uri: None,
+                public_schema: None,
+                application_schema_url: None,
                 hits_next_url: None,
+                previous_url: None,
             };
             let body = if output_format == wfs::FeatureOutputFormat::Gml {
                 let response = wfs::execute_get_feature(&store, &context, &plan, 64 * 1024)

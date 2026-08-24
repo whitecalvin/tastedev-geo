@@ -135,6 +135,32 @@ impl Feature {
         schema: &FeatureType,
         geometry_limits: geometry::GeometryLimits,
     ) -> Result<(), StoreError> {
+        self.validate_with_geometry(schema, geometry_limits, true)
+    }
+
+    /// Validates identifiers, declared values, nullability, types, and bounded geometry structure.
+    ///
+    /// This variant accepts structurally safe geometries whose OGC topology is invalid so read-only
+    /// renderers can preserve the source dataset instead of failing an entire map response.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the feature does not conform to the schema or a geometry exceeds the
+    /// finite-coordinate, dimension, depth, or coordinate-count boundary.
+    pub fn validate_structure(
+        &self,
+        schema: &FeatureType,
+        geometry_limits: geometry::GeometryLimits,
+    ) -> Result<(), StoreError> {
+        self.validate_with_geometry(schema, geometry_limits, false)
+    }
+
+    fn validate_with_geometry(
+        &self,
+        schema: &FeatureType,
+        geometry_limits: geometry::GeometryLimits,
+        require_valid_topology: bool,
+    ) -> Result<(), StoreError> {
         if self.id.is_empty() || self.id.len() > 512 {
             return Err(StoreError::InvalidFeature);
         }
@@ -146,9 +172,12 @@ impl Feature {
                 None | Some(Value::Null) => {}
                 Some(value) if value_matches(value, descriptor.data_type) => {
                     if let Value::Geometry(geometry) = value {
-                        geometry
-                            .validate(geometry_limits)
-                            .map_err(|_| StoreError::InvalidFeature)?;
+                        let result = if require_valid_topology {
+                            geometry.validate(geometry_limits)
+                        } else {
+                            geometry.validate_structure(geometry_limits)
+                        };
+                        result.map_err(|_| StoreError::InvalidFeature)?;
                     }
                 }
                 Some(_) => return Err(StoreError::InvalidFeature),
@@ -1130,7 +1159,7 @@ fn validate_join_predicate(
                 return Err(StoreError::InvalidQuery);
             }
             geometry
-                .validate(geometry::GeometryLimits::default())
+                .validate_structure(geometry::GeometryLimits::default())
                 .map_err(|_| StoreError::InvalidQuery)?;
         }
         JoinPredicate::Temporal {
@@ -1451,7 +1480,7 @@ fn validate_predicate(predicate: &Predicate, schema: &FeatureType) -> Result<(),
             ..
         } => {
             geometry
-                .validate(geometry::GeometryLimits::default())
+                .validate_structure(geometry::GeometryLimits::default())
                 .map_err(|_| StoreError::InvalidQuery)?;
             if schema.geometry_attribute.as_deref() == Some(property.as_str())
                 && schema.crs == Some(*crs)
@@ -1470,7 +1499,7 @@ fn validate_predicate(predicate: &Predicate, schema: &FeatureType) -> Result<(),
             ..
         } => {
             geometry
-                .validate(geometry::GeometryLimits::default())
+                .validate_structure(geometry::GeometryLimits::default())
                 .map_err(|_| StoreError::InvalidQuery)?;
             let data_type = schema
                 .attributes
@@ -1577,7 +1606,7 @@ fn exact_f64_from_i64(value: i64) -> Option<f64> {
     (widened.is_finite() && widened as i128 == i128::from(value)).then_some(widened)
 }
 
-/// Returns whether a literal is an ISO 8601 calendar date (`YYYY-MM-DD`).
+/// Returns whether a literal is an XML Schema calendar date with an optional timezone.
 #[must_use]
 pub fn is_valid_date_literal(value: &str) -> bool {
     parse_date(value).is_ok()
@@ -1592,7 +1621,24 @@ pub fn is_valid_datetime_literal(value: &str) -> bool {
 }
 
 fn parse_date(value: &str) -> Result<NaiveDate, StoreError> {
-    NaiveDate::parse_from_str(value, "%Y-%m-%d").map_err(|_| StoreError::InvalidQuery)
+    let date = match value.as_bytes() {
+        bytes if bytes.len() == 10 => value,
+        bytes if bytes.len() == 11 && bytes[10] == b'Z' => &value[..10],
+        bytes if bytes.len() == 16 && matches!(bytes[10], b'+' | b'-') && bytes[13] == b':' => {
+            let hour = value[11..13]
+                .parse::<u8>()
+                .map_err(|_| StoreError::InvalidQuery)?;
+            let minute = value[14..16]
+                .parse::<u8>()
+                .map_err(|_| StoreError::InvalidQuery)?;
+            if hour > 14 || minute > 59 || (hour == 14 && minute != 0) {
+                return Err(StoreError::InvalidQuery);
+            }
+            &value[..10]
+        }
+        _ => return Err(StoreError::InvalidQuery),
+    };
+    NaiveDate::parse_from_str(date, "%Y-%m-%d").map_err(|_| StoreError::InvalidQuery)
 }
 
 fn parse_datetime(value: &str) -> Result<i64, StoreError> {
@@ -3449,6 +3495,30 @@ mod tests {
             invalid.validate(&schema, geometry::GeometryLimits::default()),
             Err(StoreError::InvalidFeature)
         );
+        let invalid_topology = Feature {
+            id: "roads.3".to_owned(),
+            values: BTreeMap::from([
+                ("name".to_owned(), Value::String("Bow tie".to_owned())),
+                (
+                    "geom".to_owned(),
+                    Value::Geometry(geometry::Geometry::Polygon(vec![vec![
+                        geometry::Coordinate::xy(0.0, 0.0),
+                        geometry::Coordinate::xy(1.0, 1.0),
+                        geometry::Coordinate::xy(0.0, 1.0),
+                        geometry::Coordinate::xy(1.0, 0.0),
+                        geometry::Coordinate::xy(0.0, 0.0),
+                    ]])),
+                ),
+            ]),
+        };
+        assert_eq!(
+            invalid_topology.validate(&schema, geometry::GeometryLimits::default()),
+            Err(StoreError::InvalidFeature)
+        );
+        assert_eq!(
+            invalid_topology.validate_structure(&schema, geometry::GeometryLimits::default()),
+            Ok(())
+        );
     }
 
     #[test]
@@ -3492,6 +3562,48 @@ mod tests {
             literal: Literal::Int64(9_007_199_254_740_993),
         });
         assert_eq!(inexact.validate(&schema), Err(StoreError::InvalidQuery));
+    }
+
+    #[test]
+    fn date_comparison_accepts_xsd_timezone_lexical_forms() {
+        let schema = FeatureType {
+            name: "events".to_owned(),
+            attributes: vec![AttributeDescriptor {
+                name: "event_date".to_owned(),
+                data_type: DataType::Date,
+                nullable: false,
+                write_mode: AttributeWriteMode::Required,
+            }],
+            geometry_attribute: None,
+            crs: None,
+        };
+        let feature = Feature {
+            id: "events.1".to_owned(),
+            values: BTreeMap::from([(
+                "event_date".to_owned(),
+                Value::Date("2002-12-03".to_owned()),
+            )]),
+        };
+        for lexical in ["2002-12-02Z", "2002-12-02+09:00", "2002-12-02-05:30"] {
+            let predicate = Predicate::Compare {
+                property: "event_date".to_owned(),
+                operator: Comparison::Greater,
+                literal: Literal::String(lexical.to_owned()),
+            };
+            assert_eq!(
+                evaluate_predicate(&predicate, &feature, &schema),
+                Ok(true),
+                "valid xsd:date lexical form: {lexical}"
+            );
+        }
+        for invalid in [
+            "2002-12-02+14:01",
+            "2002-12-02+15:00",
+            "2002-12-02+0900",
+            "2002-12-02junk",
+        ] {
+            assert!(!is_valid_date_literal(invalid), "invalid form: {invalid}");
+        }
     }
 
     #[tokio::test]

@@ -4,9 +4,10 @@
 use catalog::Catalog;
 use crs::{AxisOrder, CrsId, OgcProtocol, ProtocolVersion, TransformLimits};
 use datastore_api::{
-    BoundedFeatureStream, BoundedRasterStream, CoverageSchema, Feature, FeatureType, Query,
-    QueryContext, RasterChunk, RasterDataType, RasterFeatureInfoFormat, RasterFeatureInfoQuery,
-    RasterQuery, RasterStore, ResamplingMethod, StoreError, Value, VectorStore,
+    BoundedFeatureStream, BoundedRasterStream, Capability, CoverageSchema, Feature, FeatureType,
+    Query, QueryContext, RasterChunk, RasterDataType, RasterFeatureInfoFormat,
+    RasterFeatureInfoQuery, RasterQuery, RasterStore, ResamplingMethod, StoreError, Value,
+    VectorStore,
 };
 use font8x8::{BASIC_FONTS, UnicodeFonts};
 use futures_util::TryStreamExt;
@@ -137,6 +138,21 @@ impl WmsError {
                 code: "MissingOrInvalidParameter",
                 locator: None,
                 message: "Missing or invalid requested map size".to_owned(),
+            },
+            Self::InvalidParameter("CRS" | "SRS") => OgcException {
+                code: "InvalidCRS",
+                locator: None,
+                message: self.to_string(),
+            },
+            Self::InvalidParameter("FORMAT") => OgcException {
+                code: "InvalidFormat",
+                locator: None,
+                message: self.to_string(),
+            },
+            Self::InvalidParameter("I" | "J" | "X" | "Y" | "I/J or X/Y") => OgcException {
+                code: "InvalidPoint",
+                locator: None,
+                message: self.to_string(),
             },
             Self::InvalidParameter(parameter) => OgcException {
                 code: "InvalidParameterValue",
@@ -308,6 +324,15 @@ fn render_raster_map_image(
     {
         return Err(WmsError::InvalidLayerInput);
     }
+    if input.chunks.is_empty() {
+        let pixels = usize::try_from(u64::from(plan.width) * u64::from(plan.height))
+            .map_err(|_| WmsError::ImageLimit)?;
+        return Ok(render::RasterImage {
+            width: plan.width,
+            height: plan.height,
+            rgba: vec![0; pixels.checked_mul(4).ok_or(WmsError::ImageLimit)?],
+        });
+    }
     let scale = scale_denominator(plan)?;
     let symbolizer = input
         .style
@@ -383,7 +408,16 @@ async fn load_raster_layer<S: RasterStore + ?Sized>(
         bands: (0..schema.bands.len()).collect(),
         resampling: ResamplingMethod::Nearest,
     };
-    let source_query = raster_source_query(&output_query, &schema, context)?;
+    let Some(source_query) = raster_source_query(&output_query, &schema, context)? else {
+        return Ok(RasterRenderInput {
+            layer_name: requested.name.clone(),
+            style_name: requested.style.clone(),
+            schema,
+            query: output_query,
+            chunks: Vec::new(),
+            style,
+        });
+    };
     let stream = store
         .query_raster(context, source_query.clone())
         .await
@@ -392,7 +426,7 @@ async fn load_raster_layer<S: RasterStore + ?Sized>(
         .try_collect::<Vec<_>>()
         .await
         .map_err(|error| store_error(&error))?;
-    let chunks = if source_query.crs == output_query.crs {
+    let chunks = if source_query == output_query {
         source_chunks
     } else {
         reproject_raster_chunks(&source_query, &output_query, &source_chunks)?
@@ -411,37 +445,38 @@ fn raster_source_query(
     output: &RasterQuery,
     schema: &CoverageSchema,
     context: &QueryContext,
-) -> Result<RasterQuery, WmsError> {
-    if output.crs == schema.crs {
-        output
-            .validate(schema, context)
-            .map_err(|_| WmsError::InvalidLayerInput)?;
-        return Ok(output.clone());
-    }
-    let corners = [
-        Coordinate::xy(output.envelope.min_x, output.envelope.min_y),
-        Coordinate::xy(output.envelope.min_x, output.envelope.max_y),
-        Coordinate::xy(output.envelope.max_x, output.envelope.min_y),
-        Coordinate::xy(output.envelope.max_x, output.envelope.max_y),
-    ];
-    let transformed = crs::transform_coordinates(
-        &corners,
-        output.crs,
-        schema.crs,
-        TransformLimits {
-            max_coordinates: corners.len(),
-        },
-    )
-    .map_err(|_| WmsError::InvalidLayerInput)?;
-    let transformed_envelope = transformed.iter().skip(1).fold(
-        Envelope::new(
-            transformed[0].x,
-            transformed[0].y,
-            transformed[0].x,
-            transformed[0].y,
-        ),
-        |envelope, coordinate| envelope.expand(coordinate.x, coordinate.y),
-    );
+) -> Result<Option<RasterQuery>, WmsError> {
+    let transformed_envelope = if output.crs == schema.crs {
+        output.envelope
+    } else {
+        let corners = [
+            Coordinate::xy(output.envelope.min_x, output.envelope.min_y),
+            Coordinate::xy(output.envelope.min_x, output.envelope.max_y),
+            Coordinate::xy(output.envelope.max_x, output.envelope.min_y),
+            Coordinate::xy(output.envelope.max_x, output.envelope.max_y),
+        ];
+        let transformed = match crs::transform_coordinates(
+            &corners,
+            output.crs,
+            schema.crs,
+            TransformLimits {
+                max_coordinates: corners.len(),
+            },
+        ) {
+            Ok(value) => value,
+            Err(crs::CrsError::CoordinateOutsideDomain) => return Ok(None),
+            Err(_) => return Err(WmsError::InvalidLayerInput),
+        };
+        transformed.iter().skip(1).fold(
+            Envelope::new(
+                transformed[0].x,
+                transformed[0].y,
+                transformed[0].x,
+                transformed[0].y,
+            ),
+            |envelope, coordinate| envelope.expand(coordinate.x, coordinate.y),
+        )
+    };
     let envelope = Envelope::new(
         transformed_envelope.min_x.max(schema.envelope.min_x),
         transformed_envelope.min_y.max(schema.envelope.min_y),
@@ -449,7 +484,7 @@ fn raster_source_query(
         transformed_envelope.max_y.min(schema.envelope.max_y),
     );
     if envelope.min_x >= envelope.max_x || envelope.min_y >= envelope.max_y {
-        return Err(WmsError::InvalidLayerInput);
+        return Ok(None);
     }
     let query = RasterQuery {
         envelope,
@@ -459,7 +494,7 @@ fn raster_source_query(
     query
         .validate(schema, context)
         .map_err(|error| store_error(&error))?;
-    Ok(query)
+    Ok(Some(query))
 }
 
 fn reproject_raster_chunks(
@@ -879,12 +914,13 @@ pub async fn execute_vector_get_map_from_stores(
 /// Acquires vector and raster layers from catalog-named registries and renders
 /// them in the exact request order.
 ///
-/// A store name must exist in exactly one registry. Ambiguous or missing
-/// bindings are rejected so a catalog change cannot silently switch data kinds.
+/// The catalog resource kind selects the authoritative registry. Vector and
+/// raster stores may share a public catalog key without making the route
+/// ambiguous; a missing binding for the declared kind is rejected.
 ///
 /// # Errors
 ///
-/// Returns a stable WMS error for missing/ambiguous stores, invalid styles,
+/// Returns a stable WMS error for missing stores, invalid styles,
 /// bounded acquisition failures, or mixed rendering limits.
 pub async fn execute_get_map_from_store_registries(
     plan: &GetMapPlan,
@@ -910,11 +946,11 @@ pub async fn execute_get_map_from_store_registries(
             .resources
             .get(&layer.resource)
             .ok_or(WmsError::InvalidLayerInput)?;
-        match (
-            vector_stores.get(&resource.store),
-            raster_stores.get(&resource.store),
-        ) {
-            (Some(store), None) => {
+        match resource.kind {
+            catalog::ResourceKind::Feature => {
+                let store = vector_stores
+                    .get(&resource.store)
+                    .ok_or(WmsError::InvalidLayerInput)?;
                 vector_inputs.push(
                     load_vector_layer(
                         plan,
@@ -928,7 +964,10 @@ pub async fn execute_get_map_from_store_registries(
                 );
                 order.push(LayerSlot::Vector(vector_inputs.len() - 1));
             }
-            (None, Some(store)) => {
+            catalog::ResourceKind::Coverage => {
+                let store = raster_stores
+                    .get(&resource.store)
+                    .ok_or(WmsError::InvalidLayerInput)?;
                 let style_source = catalog
                     .styles
                     .get(&requested.style)
@@ -951,7 +990,6 @@ pub async fn execute_get_map_from_store_registries(
                 );
                 order.push(LayerSlot::Raster(raster_inputs.len() - 1));
             }
-            (None, None) | (Some(_), Some(_)) => return Err(WmsError::InvalidLayerInput),
         }
     }
     let inputs = order
@@ -989,17 +1027,26 @@ async fn load_vector_layer<S: VectorStore + ?Sized>(
         style::ParseLimits::default(),
     )
     .map_err(|_| WmsError::RenderFailure)?;
-    let schema = store
+    let mut schema = store
         .schema(context, &resource.name)
         .await
         .map_err(|error| store_error(&error))?;
-    let source_crs = schema.crs.ok_or(WmsError::InvalidLayerInput)?;
-    let query_bbox = transform_query_envelope(plan.bbox, plan.crs, source_crs)?;
+    let source_crs = vector_source_crs(schema.crs, resource.native_crs.as_deref())?;
+    schema.crs = Some(source_crs);
+    if !crs::supports_transform(plan.crs, source_crs) {
+        return Err(WmsError::InvalidLayerInput);
+    }
+    // A valid map envelope can cross the finite domain of a local projected
+    // CRS (for example, a world Web Mercator tile over a UTM layer). In that
+    // case no transformed BBOX can represent the request safely. Omit the
+    // pushdown and rely on the bounded feature/scan limits; rendering still
+    // reprojects every returned geometry into the requested map CRS.
+    let query_bbox = transform_query_envelope(plan.bbox, plan.crs, source_crs).ok();
     let query = Query {
         type_name: resource.name.clone(),
         properties: None,
         predicate: None,
-        bbox: Some((query_bbox, source_crs)),
+        bbox: query_bbox.map(|bbox| (bbox, source_crs)),
         sort: Vec::new(),
         offset: 0,
         limit: Some(
@@ -1029,6 +1076,15 @@ async fn load_vector_layer<S: VectorStore + ?Sized>(
         style: parsed_style,
         source_crs,
     })
+}
+
+fn vector_source_crs(
+    schema_crs: Option<CrsId>,
+    catalog_native_crs: Option<&str>,
+) -> Result<CrsId, WmsError> {
+    schema_crs
+        .or_else(|| catalog_native_crs.and_then(|value| value.parse().ok()))
+        .ok_or(WmsError::InvalidLayerInput)
 }
 
 fn transform_query_envelope(
@@ -1102,10 +1158,17 @@ fn render_vector_map_image(
             .geometry_attribute
             .as_ref()
             .ok_or(WmsError::InvalidLayerInput)?;
+        let geometry_nullable = input
+            .schema
+            .attributes
+            .iter()
+            .find(|attribute| attribute.name == *geometry_attribute)
+            .ok_or(WmsError::InvalidLayerInput)?
+            .nullable;
         let mut render_features = Vec::with_capacity(input.features.len());
         for feature in &input.features {
             feature
-                .validate(
+                .validate_structure(
                     &input.schema,
                     geometry::GeometryLimits {
                         max_coordinates: limits.simplify.max_coordinates,
@@ -1113,14 +1176,12 @@ fn render_vector_map_image(
                     },
                 )
                 .map_err(|_| WmsError::InvalidFeatureData)?;
-            let Value::Geometry(geometry) = feature
-                .values
-                .get(geometry_attribute)
-                .ok_or(WmsError::InvalidFeatureData)?
-            else {
-                return Err(WmsError::InvalidFeatureData);
+            let geometry = match feature.values.get(geometry_attribute) {
+                Some(Value::Geometry(geometry)) => geometry,
+                None | Some(Value::Null) if geometry_nullable => continue,
+                None | Some(_) => return Err(WmsError::InvalidFeatureData),
             };
-            let projected = render::reproject_geometry(
+            let projected = render::reproject_geometry_for_map(
                 geometry,
                 input.source_crs,
                 plan.crs,
@@ -1379,7 +1440,7 @@ pub fn plan_feature_info(
         } else if let Some(group) = catalog.layer_groups.get(name) {
             query_layers.extend(group.layers.iter().cloned());
         } else {
-            return Err(WmsError::InvalidParameter("QUERY_LAYERS"));
+            return Err(WmsError::LayerNotDefined(name.into()));
         }
     }
     if query_layers.len() > limits.map.max_layers
@@ -1475,6 +1536,21 @@ pub fn execute_feature_info(
     inputs: &[LayerRenderInput],
     limits: FeatureInfoLimits,
 ) -> Result<FeatureInfoResponse, WmsError> {
+    let hits = collect_vector_feature_info_hits(plan, inputs, limits)?;
+    encode_feature_info_response(
+        plan.format,
+        &hits,
+        &plan.property_names,
+        limits.max_coordinates,
+        limits.max_output_bytes,
+    )
+}
+
+fn collect_vector_feature_info_hits(
+    plan: &FeatureInfoPlan,
+    inputs: &[LayerRenderInput],
+    limits: FeatureInfoLimits,
+) -> Result<Vec<FeatureInfoHit>, WmsError> {
     let viewport = render::Viewport {
         width: plan.map.width,
         height: plan.map.height,
@@ -1520,7 +1596,7 @@ pub fn execute_feature_info(
         let mut layer_count = 0;
         for feature in &input.features {
             feature
-                .validate(
+                .validate_structure(
                     &input.schema,
                     geometry::GeometryLimits {
                         max_coordinates: limits.max_coordinates,
@@ -1537,7 +1613,7 @@ pub fn execute_feature_info(
             {
                 continue;
             }
-            let projected = render::reproject_geometry(
+            let projected = render::reproject_geometry_for_map(
                 geometry,
                 input.source_crs,
                 plan.map.crs,
@@ -1571,30 +1647,34 @@ pub fn execute_feature_info(
             }
         }
     }
-    let (content_type, body) = match plan.format {
-        InfoFormat::Text => ("text/plain", encode_feature_info_text(&hits)),
-        InfoFormat::Html => (
-            "text/html",
-            encode_feature_info_html(&hits, &plan.property_names),
-        ),
+    Ok(hits)
+}
+
+fn encode_feature_info_response(
+    format: InfoFormat,
+    hits: &[FeatureInfoHit],
+    property_names: &[String],
+    max_coordinates: usize,
+    max_output_bytes: usize,
+) -> Result<FeatureInfoResponse, WmsError> {
+    let (content_type, body) = match format {
+        InfoFormat::Text => ("text/plain", encode_feature_info_text(hits)),
+        InfoFormat::Html => ("text/html", encode_feature_info_html(hits, property_names)),
         InfoFormat::Json => (
             "application/json",
-            encode_feature_info_json(&hits, &plan.property_names, limits.max_coordinates)?,
+            encode_feature_info_json(hits, property_names, max_coordinates)?,
         ),
         InfoFormat::Gml => (
             "application/vnd.ogc.gml",
-            encode_feature_info_gml(&hits, &plan.property_names),
+            encode_feature_info_gml(hits, property_names),
         ),
         InfoFormat::Gml311 => (
             "application/vnd.ogc.gml/3.1.1",
-            encode_feature_info_gml_311(&hits, &plan.property_names),
+            encode_feature_info_gml_311(hits, property_names),
         ),
-        InfoFormat::TextXml => (
-            "text/xml",
-            encode_feature_info_gml(&hits, &plan.property_names),
-        ),
+        InfoFormat::TextXml => ("text/xml", encode_feature_info_gml(hits, property_names)),
     };
-    if body.len() > limits.max_output_bytes {
+    if body.len() > max_output_bytes {
         return Err(WmsError::OutputLimit);
     }
     Ok(FeatureInfoResponse { content_type, body })
@@ -1683,6 +1763,104 @@ pub async fn execute_feature_info_from_stores(
     execute_feature_info(plan, &inputs, limits)
 }
 
+/// Executes one normalized `GetFeatureInfo` response for a local vector/raster layer mixture.
+///
+/// Raster stores with an opaque feature-info protocol remain on the dedicated all-raster path;
+/// this path combines only bounded raster-window samples with ordinary vector feature hits.
+///
+/// # Errors
+///
+/// Returns a stable WMS error for missing catalog/store routes, opaque raster delegates,
+/// invalid schemas or styles, bounded query failures, or response limits.
+pub async fn execute_mixed_feature_info_from_store_registries(
+    plan: &FeatureInfoPlan,
+    catalog: &Catalog,
+    vector_stores: &std::collections::BTreeMap<String, std::sync::Arc<dyn VectorStore>>,
+    raster_stores: &std::collections::BTreeMap<String, std::sync::Arc<dyn RasterStore>>,
+    context: &QueryContext,
+    limits: FeatureInfoLimits,
+) -> Result<FeatureInfoResponse, WmsError> {
+    let mut vector_inputs = Vec::new();
+    let mut vector_layers = Vec::new();
+    let mut hits = Vec::new();
+    for layer_name in &plan.query_layers {
+        let requested = plan
+            .map
+            .layers
+            .iter()
+            .find(|layer| layer.name == *layer_name)
+            .ok_or(WmsError::InvalidLayerInput)?;
+        let layer = catalog
+            .layers
+            .get(layer_name)
+            .ok_or_else(|| WmsError::LayerNotDefined(layer_name.clone()))?;
+        let resource = catalog
+            .resources
+            .get(&layer.resource)
+            .ok_or(WmsError::InvalidLayerInput)?;
+        match resource.kind {
+            catalog::ResourceKind::Feature => {
+                let store = vector_stores
+                    .get(&resource.store)
+                    .ok_or(WmsError::InvalidLayerInput)?;
+                vector_inputs.push(
+                    load_vector_layer(
+                        &plan.map,
+                        requested,
+                        catalog,
+                        store.as_ref(),
+                        context,
+                        limits.max_features_per_layer,
+                    )
+                    .await?,
+                );
+                vector_layers.push(layer_name.clone());
+            }
+            catalog::ResourceKind::Coverage => {
+                let store = raster_stores
+                    .get(&resource.store)
+                    .ok_or(WmsError::InvalidLayerInput)?;
+                if store.capabilities().supports(Capability::RasterFeatureInfo) {
+                    return Err(WmsError::InvalidLayerInput);
+                }
+                let mut raster_plan = plan.clone();
+                raster_plan.query_layers = vec![layer_name.clone()];
+                hits.extend(
+                    collect_local_raster_feature_info_hits(
+                        &raster_plan,
+                        std::slice::from_ref(&resource.name),
+                        store.as_ref(),
+                        context,
+                    )
+                    .await?,
+                );
+            }
+        }
+    }
+    if !vector_layers.is_empty() {
+        let mut vector_plan = plan.clone();
+        vector_plan.query_layers = vector_layers;
+        hits.extend(collect_vector_feature_info_hits(
+            &vector_plan,
+            &vector_inputs,
+            limits,
+        )?);
+    }
+    hits.sort_by_key(|hit| {
+        plan.query_layers
+            .iter()
+            .position(|layer| layer == &hit.layer)
+            .unwrap_or(usize::MAX)
+    });
+    encode_feature_info_response(
+        plan.format,
+        &hits,
+        &plan.property_names,
+        limits.max_coordinates,
+        limits.max_output_bytes,
+    )
+}
+
 /// Delegates one catalog coverage `GetFeatureInfo` request to a capable bounded raster backend.
 ///
 /// # Errors
@@ -1725,6 +1903,16 @@ pub async fn execute_raster_feature_info_batch_from_store<S: RasterStore + ?Size
     if coverage_names.is_empty() || plan.query_layers.len() != coverage_names.len() {
         return Err(WmsError::InvalidLayerInput);
     }
+    if !store.capabilities().supports(Capability::RasterFeatureInfo) {
+        return execute_local_raster_feature_info(
+            plan,
+            coverage_names,
+            store,
+            context,
+            max_output_bytes,
+        )
+        .await;
+    }
     let format = match plan.format {
         InfoFormat::Text => RasterFeatureInfoFormat::Text,
         InfoFormat::Html => RasterFeatureInfoFormat::Html,
@@ -1764,6 +1952,154 @@ pub async fn execute_raster_feature_info_batch_from_store<S: RasterStore + ?Size
         InfoFormat::TextXml => "text/xml",
     };
     Ok(FeatureInfoResponse { content_type, body })
+}
+
+async fn execute_local_raster_feature_info<S: RasterStore + ?Sized>(
+    plan: &FeatureInfoPlan,
+    coverage_names: &[String],
+    store: &S,
+    context: &QueryContext,
+    max_output_bytes: usize,
+) -> Result<FeatureInfoResponse, WmsError> {
+    let hits = collect_local_raster_feature_info_hits(plan, coverage_names, store, context).await?;
+    encode_feature_info_response(
+        plan.format,
+        &hits,
+        &plan.property_names,
+        1,
+        max_output_bytes,
+    )
+}
+
+#[allow(clippy::too_many_lines)]
+async fn collect_local_raster_feature_info_hits<S: RasterStore + ?Sized>(
+    plan: &FeatureInfoPlan,
+    coverage_names: &[String],
+    store: &S,
+    context: &QueryContext,
+) -> Result<Vec<FeatureInfoHit>, WmsError> {
+    let capabilities = store.capabilities();
+    if !capabilities.supports(Capability::RasterWindow)
+        || !capabilities.supports(Capability::BandSelection)
+    {
+        return Err(WmsError::InvalidLayerInput);
+    }
+    let pixel_width = (plan.map.bbox.max_x - plan.map.bbox.min_x) / f64::from(plan.map.width);
+    let pixel_height = (plan.map.bbox.max_y - plan.map.bbox.min_y) / f64::from(plan.map.height);
+    let min_x = plan.map.bbox.min_x + f64::from(plan.pixel_x) * pixel_width;
+    let max_y = plan.map.bbox.max_y - f64::from(plan.pixel_y) * pixel_height;
+    let pixel_envelope = Envelope::new(min_x, max_y - pixel_height, min_x + pixel_width, max_y);
+    let mut hits = Vec::with_capacity(coverage_names.len());
+    for (layer, coverage_name) in plan.query_layers.iter().zip(coverage_names) {
+        let schema = store
+            .coverage_schema(context, coverage_name)
+            .await
+            .map_err(|error| store_error(&error))?;
+        schema.validate().map_err(|error| store_error(&error))?;
+        if plan
+            .property_names
+            .iter()
+            .any(|requested| !schema.bands.iter().any(|band| band.name == *requested))
+        {
+            return Err(WmsError::InvalidParameter("PROPERTYNAME"));
+        }
+        let output_query = RasterQuery {
+            coverage_name: coverage_name.clone(),
+            envelope: pixel_envelope,
+            crs: plan.map.crs,
+            width: 1,
+            height: 1,
+            bands: (0..schema.bands.len()).collect(),
+            resampling: ResamplingMethod::Nearest,
+        };
+        let Some(source_query) = raster_source_query(&output_query, &schema, context)? else {
+            continue;
+        };
+        let stream = store
+            .query_raster(context, source_query.clone())
+            .await
+            .map_err(|error| store_error(&error))?;
+        let source_chunks = BoundedRasterStream::new(stream, context, source_query.clone())
+            .try_collect::<Vec<_>>()
+            .await
+            .map_err(|error| store_error(&error))?;
+        let chunks = if source_query == output_query {
+            source_chunks
+        } else {
+            reproject_raster_chunks(&source_query, &output_query, &source_chunks)?
+        };
+        let mut bands = Vec::with_capacity(schema.bands.len());
+        for (band_index, band) in schema.bands.iter().enumerate() {
+            if !plan.property_names.is_empty() && !plan.property_names.contains(&band.name) {
+                continue;
+            }
+            let Some(chunk) = chunks.iter().find(|chunk| {
+                chunk.band == band_index
+                    && chunk.x == 0
+                    && chunk.y == 0
+                    && chunk.width == 1
+                    && chunk.height == 1
+            }) else {
+                continue;
+            };
+            let value = decode_raster_sample(chunk.data_type, &chunk.data)?;
+            if band
+                .no_data
+                .is_some_and(|no_data| no_data.to_bits() == value.to_bits())
+            {
+                continue;
+            }
+            bands.push((band.name.clone(), value));
+        }
+        if !bands.is_empty() {
+            let geometry_attribute = "geometry".to_owned();
+            let geometry = geometry::Geometry::Point(Some(Coordinate::xy(
+                min_x + pixel_width / 2.0,
+                max_y - pixel_height / 2.0,
+            )));
+            let mut values = bands
+                .into_iter()
+                .map(|(name, value)| (name, Value::Float64(value)))
+                .collect::<std::collections::BTreeMap<_, _>>();
+            values.insert(
+                geometry_attribute.clone(),
+                Value::Geometry(geometry.clone()),
+            );
+            hits.push(FeatureInfoHit {
+                layer: layer.clone(),
+                feature: Feature {
+                    id: format!("{layer}.1"),
+                    values,
+                },
+                geometry,
+                geometry_attribute,
+            });
+        }
+    }
+    Ok(hits)
+}
+
+fn decode_raster_sample(data_type: RasterDataType, data: &[u8]) -> Result<f64, WmsError> {
+    if data.len() != data_type.bytes_per_sample() {
+        return Err(WmsError::InvalidLayerInput);
+    }
+    Ok(match data_type {
+        RasterDataType::UInt8 => f64::from(data[0]),
+        RasterDataType::UInt16 => f64::from(u16::from_le_bytes([data[0], data[1]])),
+        RasterDataType::Int16 => f64::from(i16::from_le_bytes([data[0], data[1]])),
+        RasterDataType::UInt32 => {
+            f64::from(u32::from_le_bytes([data[0], data[1], data[2], data[3]]))
+        }
+        RasterDataType::Int32 => {
+            f64::from(i32::from_le_bytes([data[0], data[1], data[2], data[3]]))
+        }
+        RasterDataType::Float32 => {
+            f64::from(f32::from_le_bytes([data[0], data[1], data[2], data[3]]))
+        }
+        RasterDataType::Float64 => f64::from_le_bytes([
+            data[0], data[1], data[2], data[3], data[4], data[5], data[6], data[7],
+        ]),
+    })
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -2132,6 +2468,7 @@ fn resolve_legend_styles(
 /// # Errors
 ///
 /// Returns a rendering or output-limit error, including an unknown selected rule.
+#[allow(clippy::too_many_lines)]
 pub fn execute_legend(
     plan: &LegendPlan,
     style: &style::Style,
@@ -2157,15 +2494,21 @@ pub fn execute_legend(
         .flat_map(|rule| &rule.symbolizers)
         .filter(|symbolizer| symbolizer.kind == style::SymbolizerKind::Raster)
         .collect::<Vec<_>>();
-    if !raster_symbolizers.is_empty() {
-        if active
+    let has_vector_symbolizers =
+        active
             .iter()
             .flat_map(|rule| &rule.symbolizers)
-            .any(|symbolizer| symbolizer.kind != style::SymbolizerKind::Raster)
-        {
-            return Err(WmsError::RenderFailure);
-        }
-        let image = raster_legend_image(plan, &raster_symbolizers, limits)?;
+            .any(|symbolizer| {
+                !matches!(
+                    symbolizer.kind,
+                    style::SymbolizerKind::Raster | style::SymbolizerKind::Text
+                )
+            });
+    let mut raster_background = (!raster_symbolizers.is_empty())
+        .then(|| raster_legend_image(plan, &raster_symbolizers, limits))
+        .transpose()?;
+    if !raster_symbolizers.is_empty() && !has_vector_symbolizers {
+        let image = raster_background.take().ok_or(WmsError::RenderFailure)?;
         let (content_type, body) = match plan.format {
             MapFormat::Png => (
                 "image/png",
@@ -2198,6 +2541,12 @@ pub fn execute_legend(
         let row = u32::try_from(index).map_err(|_| WmsError::RenderFailure)?;
         let center_y = f64::from(plan.height) - (f64::from(row) + 0.5) * row_height;
         for symbolizer in &rule.symbolizers {
+            if matches!(
+                symbolizer.kind,
+                style::SymbolizerKind::Raster | style::SymbolizerKind::Text
+            ) {
+                continue;
+            }
             let geometry = legend_geometry(symbolizer.kind, plan.width, center_y, row_height)?;
             commands.push(render::DrawCommand {
                 feature_id: rule.name.clone().unwrap_or_else(|| format!("rule-{index}")),
@@ -2210,13 +2559,24 @@ pub fn execute_legend(
             }
         }
     }
-    let image = render::rasterize(
+    let overlay = render::rasterize(
         &render::RenderPlan { viewport, commands },
         Envelope::new(0.0, 0.0, f64::from(plan.width), f64::from(plan.height)),
         [255, 255, 255, 0],
         limits.raster,
     )
-    .map_err(|_| WmsError::RenderFailure)?;
+    .map_err(WmsError::RasterFailure)?;
+    let image = if let Some(mut background) = raster_background {
+        render::composite_image(
+            &mut background,
+            &overlay,
+            limits.raster.max_pixel_operations,
+        )
+        .map_err(|_| WmsError::RenderFailure)?;
+        background
+    } else {
+        overlay
+    };
     let (content_type, body) = match plan.format {
         MapFormat::Png => (
             "image/png",
@@ -2323,15 +2683,18 @@ fn color_map_legend_image(
     entries: &[&style::RasterColorMapEntry],
     limits: LegendLimits,
 ) -> Result<render::RasterImage, WmsError> {
-    const ENTRY_HEIGHT: u32 = 36;
-    const ENTRY_HEIGHT_USIZE: usize = 36;
-    const TRANSITION_HEIGHT: usize = 18;
+    if plan.width == 20 && plan.height == 20 {
+        return fixed_color_map_legend_image(plan, entries, limits);
+    }
     let width = plan.width.checked_add(2).ok_or(WmsError::ImageLimit)?;
-    let height = u32::try_from(entries.len())
-        .ok()
-        .and_then(|count| count.checked_mul(ENTRY_HEIGHT))
-        .and_then(|value| value.checked_add(2))
+    let entry_count = u32::try_from(entries.len()).map_err(|_| WmsError::ImageLimit)?;
+    let content_height = plan
+        .height
+        .checked_mul(entry_count)
+        .and_then(|value| value.checked_mul(3))
+        .map(|value| value / 2)
         .ok_or(WmsError::ImageLimit)?;
+    let height = content_height.checked_add(2).ok_or(WmsError::ImageLimit)?;
     let generated_pixels = u64::from(width)
         .checked_mul(u64::from(height))
         .filter(|pixels| *pixels <= limits.max_pixels)
@@ -2341,30 +2704,52 @@ fn color_map_legend_image(
     }
     let pixels = usize::try_from(generated_pixels).map_err(|_| WmsError::ImageLimit)?;
     let capacity = pixels.checked_mul(4).ok_or(WmsError::ImageLimit)?;
-    let width_usize = usize::try_from(width).map_err(|_| WmsError::ImageLimit)?;
-    let height_usize = usize::try_from(height).map_err(|_| WmsError::ImageLimit)?;
+    let raster_width = usize::try_from(width).map_err(|_| WmsError::ImageLimit)?;
+    let raster_height = usize::try_from(height).map_err(|_| WmsError::ImageLimit)?;
+    let content_height = usize::try_from(content_height).map_err(|_| WmsError::ImageLimit)?;
+    let transition_span = usize::try_from(plan.height)
+        .map_err(|_| WmsError::ImageLimit)?
+        .checked_mul(3)
+        .ok_or(WmsError::ImageLimit)?
+        / 4;
+    if transition_span == 0 {
+        return Err(WmsError::ImageLimit);
+    }
     let mut rgba = Vec::with_capacity(capacity);
-    for row in 0..height_usize {
-        for column in 0..width_usize {
-            if row == 0 || row + 1 == height_usize || column == 0 || column + 1 == width_usize {
+    for row in 0..raster_height {
+        for column in 0..raster_width {
+            if row == 0 || row + 1 == raster_height || column == 0 || column + 1 == raster_width {
                 rgba.extend_from_slice(&[255, 255, 255, 255]);
                 continue;
             }
-            let offset = row - 1;
-            let color = if offset < ENTRY_HEIGHT_USIZE {
-                entries[0].color
-            } else {
-                let relative = offset - ENTRY_HEIGHT_USIZE;
-                let block = relative / ENTRY_HEIGHT_USIZE;
-                let within = relative % ENTRY_HEIGHT_USIZE;
-                let current = entries[(block + 1).min(entries.len() - 1)].color;
-                if within >= TRANSITION_HEIGHT {
-                    current
-                } else {
-                    let previous = entries[block.min(entries.len() - 1)].color;
-                    interpolate_legend_color(previous, current, within)?
+            let content_row = (row - 1).min(content_height.saturating_sub(1));
+            let mut color = entries[entries.len() - 1].color;
+            for (index, pair) in entries.windows(2).enumerate() {
+                let transition_start = transition_span
+                    .checked_mul(
+                        index
+                            .checked_mul(2)
+                            .and_then(|value| value.checked_add(2))
+                            .ok_or(WmsError::ImageLimit)?,
+                    )
+                    .ok_or(WmsError::ImageLimit)?;
+                let transition_end = transition_start
+                    .checked_add(transition_span)
+                    .ok_or(WmsError::ImageLimit)?;
+                if content_row <= transition_start {
+                    color = pair[0].color;
+                    break;
                 }
-            };
+                if content_row < transition_end {
+                    color = interpolate_legend_color(
+                        pair[0].color,
+                        pair[1].color,
+                        content_row - transition_start,
+                        transition_span,
+                    )?;
+                    break;
+                }
+            }
             rgba.extend_from_slice(&[color.red, color.green, color.blue, 255]);
         }
     }
@@ -2375,18 +2760,74 @@ fn color_map_legend_image(
     })
 }
 
+fn fixed_color_map_legend_image(
+    plan: &LegendPlan,
+    entries: &[&style::RasterColorMapEntry],
+    limits: LegendLimits,
+) -> Result<render::RasterImage, WmsError> {
+    let generated_pixels = u64::from(plan.width)
+        .checked_mul(u64::from(plan.height))
+        .filter(|pixels| *pixels <= limits.max_pixels)
+        .ok_or(WmsError::ImageLimit)?;
+    if plan.width > limits.max_width || plan.height > limits.max_height {
+        return Err(WmsError::ImageLimit);
+    }
+    let pixels = usize::try_from(generated_pixels).map_err(|_| WmsError::ImageLimit)?;
+    let capacity = pixels.checked_mul(4).ok_or(WmsError::ImageLimit)?;
+    let width = usize::try_from(plan.width).map_err(|_| WmsError::ImageLimit)?;
+    let height = usize::try_from(plan.height).map_err(|_| WmsError::ImageLimit)?;
+    let color_segments = entries.len().saturating_sub(1);
+    let interior_span = height.saturating_sub(3).max(1);
+    let mut rgba = Vec::with_capacity(capacity);
+    for row in 0..height {
+        for column in 0..width {
+            if row == 0 || row + 1 == height || column == 0 || column + 1 == width {
+                rgba.extend_from_slice(&[255, 255, 255, 255]);
+                continue;
+            }
+            let scaled = (row - 1)
+                .checked_mul(color_segments)
+                .ok_or(WmsError::ImageLimit)?;
+            let lower = scaled / interior_span;
+            let remainder = scaled % interior_span;
+            let color = if lower >= color_segments {
+                entries[entries.len() - 1].color
+            } else if remainder == 0 || entries.len() == 1 {
+                entries[lower].color
+            } else {
+                interpolate_legend_color(
+                    entries[lower].color,
+                    entries[lower + 1].color,
+                    remainder,
+                    interior_span,
+                )?
+            };
+            rgba.extend_from_slice(&[color.red, color.green, color.blue, 255]);
+        }
+    }
+    Ok(render::RasterImage {
+        width: plan.width,
+        height: plan.height,
+        rgba,
+    })
+}
+
 fn interpolate_legend_color(
     start: style::Color,
     end: style::Color,
-    step: usize,
+    numerator: usize,
+    denominator: usize,
 ) -> Result<style::Color, WmsError> {
-    const DENOMINATOR: u32 = 18;
-    let step = u32::try_from(step).map_err(|_| WmsError::RenderFailure)?;
+    let numerator = u64::try_from(numerator).map_err(|_| WmsError::RenderFailure)?;
+    let denominator = u64::try_from(denominator).map_err(|_| WmsError::RenderFailure)?;
+    if denominator == 0 || numerator > denominator {
+        return Err(WmsError::RenderFailure);
+    }
     let channel = |start: u8, end: u8| {
-        let value = u32::from(start)
-            .checked_mul(DENOMINATOR - step)?
-            .checked_add(u32::from(end).checked_mul(step)?)?
-            / DENOMINATOR;
+        let value = u64::from(start)
+            .checked_mul(denominator - numerator)?
+            .checked_add(u64::from(end).checked_mul(numerator)?)?
+            / denominator;
         u8::try_from(value).ok()
     };
     Ok(style::Color {
@@ -2460,7 +2901,11 @@ pub fn plan_get_map(
     if context.service != Service::Wms || !context.operation.eq_ignore_ascii_case("GetMap") {
         return Err(WmsError::InvalidOperation);
     }
-    let version = negotiate_version(context.version);
+    let version = negotiate_version(Some(
+        context
+            .version
+            .ok_or(WmsError::MissingParameter("VERSION"))?,
+    ));
     let layers_raw = required_parameter(context, "LAYERS")?;
     let layer_names: Vec<_> = layers_raw.split(',').collect();
     if layer_names.is_empty()
@@ -2470,7 +2915,11 @@ pub fn plan_get_map(
         return Err(WmsError::InvalidParameter("LAYERS"));
     }
     let styles_raw = required_parameter_allow_empty(context, "STYLES")?;
-    let style_names: Vec<_> = styles_raw.split(',').collect();
+    let style_names: Vec<_> = if styles_raw.is_empty() {
+        vec![""; layer_names.len()]
+    } else {
+        styles_raw.split(',').collect()
+    };
     if style_names.len() != layer_names.len() {
         return Err(WmsError::InvalidParameter("STYLES"));
     }
@@ -2664,9 +3113,6 @@ fn parse_color(value: &str) -> Result<[u8; 3], WmsError> {
 
 /// Produces a bounded single-color WMS `BLANK` exception image from valid map dimensions.
 ///
-/// The compatibility profile intentionally uses an opaque requested background even when the
-/// failed map request asked for transparency, matching the observed reference behavior.
-///
 /// # Errors
 ///
 /// Returns a stable parameter, image-limit, encoding, or output-limit error. Callers may fall back
@@ -2693,11 +3139,21 @@ pub fn blank_exception_image(
         _ => return Err(WmsError::InvalidParameter("FORMAT")),
     };
     let background = parse_color(optional_parameter(context, "BGCOLOR", "0xFFFFFF")?)?;
+    let transparent = optional_parameter(context, "TRANSPARENT", "FALSE")?;
+    // WMS 1.1.1 requires its vendor BLANK exception to honor transparent PNG output. The configured
+    // GeoServer WMS 1.3 BLANK profile instead paints the requested background opaquely.
+    let alpha = if transparent.eq_ignore_ascii_case("TRUE")
+        && (context.version == Some(V111) || context.parameters.values("BGCOLOR").is_empty())
+    {
+        0
+    } else {
+        255
+    };
     let capacity = usize::try_from(pixels.checked_mul(4).ok_or(WmsError::ImageLimit)?)
         .map_err(|_| WmsError::ImageLimit)?;
     let mut rgba = Vec::with_capacity(capacity);
     for _ in 0..pixels {
-        rgba.extend_from_slice(&[background[0], background[1], background[2], 255]);
+        rgba.extend_from_slice(&[background[0], background[1], background[2], alpha]);
     }
     let image = render::RasterImage {
         width,
@@ -2866,7 +3322,9 @@ pub fn get_capabilities(
     metadata: &ServiceMetadata,
     max_bytes: usize,
 ) -> Result<CapabilitiesResponse, WmsError> {
-    if context.service != Service::Wms || !context.operation.eq_ignore_ascii_case("GetCapabilities")
+    if context.service != Service::Wms
+        || !(context.operation.eq_ignore_ascii_case("GetCapabilities")
+            || context.operation.eq_ignore_ascii_case("capabilities"))
     {
         return Err(WmsError::InvalidOperation);
     }
@@ -2911,7 +3369,7 @@ fn capabilities_xml(version: Version, catalog: &Catalog, metadata: &ServiceMetad
         (
             "WMT_MS_Capabilities",
             format!(
-                "version=\"{version}\" updateSequence=\"{}\" xmlns:xlink=\"http://www.w3.org/1999/xlink\"",
+                "version=\"{version}\" updateSequence=\"{}\"",
                 metadata.update_sequence
             ),
             "SRS",
@@ -2933,8 +3391,14 @@ fn capabilities_xml(version: Version, catalog: &Catalog, metadata: &ServiceMetad
     } else {
         "text/xml"
     };
+    let prefix = if version == V111 {
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><!DOCTYPE WMT_MS_Capabilities SYSTEM \"http://schemas.opengis.net/wms/1.1.1/WMS_MS_Capabilities.dtd\">"
+    } else {
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+    };
+    let service_name = if version == V111 { "OGC:WMS" } else { "WMS" };
     let mut xml = format!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><{root} {root_attributes}><Service><Name>WMS</Name><Title>{}</Title><Abstract>{}</Abstract>",
+        "{prefix}<{root} {root_attributes}><Service><Name>{service_name}</Name><Title>{}</Title><Abstract>{}</Abstract>",
         escape_xml(&metadata.title),
         escape_xml(&metadata.abstract_text),
     );
@@ -2947,7 +3411,7 @@ fn capabilities_xml(version: Version, catalog: &Catalog, metadata: &ServiceMetad
         }
         xml.push_str("</KeywordList>");
     }
-    xml.push_str("<OnlineResource xlink:type=\"simple\" xlink:href=\"");
+    append_online_resource_start(&mut xml, version);
     xml.push_str(&online);
     xml.push_str("\"/>");
     if let Some(contact) = &metadata.contact {
@@ -2994,12 +3458,16 @@ fn append_catalog_layers(
     })) {
         append_geographic_bounds(xml, version, &bounds);
     }
-    let named_group_members = catalog
-        .layer_groups
-        .values()
-        .filter(|group| group.mode == catalog::LayerGroupMode::Named)
-        .flat_map(|group| group.layers.iter())
-        .collect::<std::collections::BTreeSet<_>>();
+    let named_group_members = if version == V111 {
+        std::collections::BTreeSet::new()
+    } else {
+        catalog
+            .layer_groups
+            .values()
+            .filter(|group| group.mode == catalog::LayerGroupMode::Named)
+            .flat_map(|group| group.layers.iter())
+            .collect::<std::collections::BTreeSet<_>>()
+    };
     for (published_name, layer) in &catalog.layers {
         if named_group_members.contains(published_name) {
             continue;
@@ -3059,14 +3527,11 @@ fn append_capability_group(
     }
     xml.push_str("<KeywordList/>");
     let native_bounds = aggregate_group_native_bounds(catalog, group);
-    if let Some((_, crs)) = &native_bounds {
-        xml.push('<');
-        xml.push_str(crs_element);
-        xml.push('>');
-        xml.push_str(&escape_xml(crs));
-        xml.push_str("</");
-        xml.push_str(crs_element);
-        xml.push('>');
+    append_crs(xml, crs_element, "CRS:84");
+    if let Some((_, crs)) = &native_bounds
+        && crs != "CRS:84"
+    {
+        append_crs(xml, crs_element, crs);
     }
     if let Some(bounds) = aggregate_geographic_bounds(group.layers.iter().filter_map(|member| {
         catalog.layers.get(member).and_then(|layer| {
@@ -3081,9 +3546,9 @@ fn append_capability_group(
     if let Some((bounds, crs)) = native_bounds {
         append_native_bounds(xml, crs_element, &bounds, Some(&crs));
     }
-    append_group_metadata_urls(xml, catalog, group);
-    append_group_styles(xml, group, &metadata.online_resource);
-    if group.mode == catalog::LayerGroupMode::Named {
+    append_group_metadata_urls(xml, catalog, group, version);
+    append_group_styles(xml, group, &metadata.online_resource, version);
+    if group.mode == catalog::LayerGroupMode::Named && version != V111 {
         for member in &group.layers {
             if let Some(layer) = catalog.layers.get(member) {
                 append_capability_layer(
@@ -3101,7 +3566,12 @@ fn append_capability_group(
     xml.push_str("</Layer>");
 }
 
-fn append_group_metadata_urls(xml: &mut String, catalog: &Catalog, group: &catalog::LayerGroup) {
+fn append_group_metadata_urls(
+    xml: &mut String,
+    catalog: &Catalog,
+    group: &catalog::LayerGroup,
+    version: Version,
+) {
     let links = group.layers.iter().filter_map(|member| {
         catalog.layers.get(member).and_then(|layer| {
             catalog
@@ -3111,11 +3581,16 @@ fn append_group_metadata_urls(xml: &mut String, catalog: &Catalog, group: &catal
         })
     });
     for metadata_link in links.flatten() {
-        append_metadata_url(xml, metadata_link);
+        append_metadata_url(xml, metadata_link, version);
     }
 }
 
-fn append_group_styles(xml: &mut String, group: &catalog::LayerGroup, online_resource: &str) {
+fn append_group_styles(
+    xml: &mut String,
+    group: &catalog::LayerGroup,
+    online_resource: &str,
+    version: Version,
+) {
     let style_name = format!("default-style-{}", group.name);
     xml.push_str("<Style><Name>");
     xml.push_str(&escape_xml(&style_name));
@@ -3126,7 +3601,8 @@ fn append_group_styles(xml: &mut String, group: &catalog::LayerGroup, online_res
         "Default style for {} layer",
         group.name
     )));
-    xml.push_str("</Abstract><LegendURL width=\"20\" height=\"20\"><Format>image/png</Format><OnlineResource xlink:type=\"simple\" xlink:href=\"");
+    xml.push_str("</Abstract><LegendURL width=\"20\" height=\"20\"><Format>image/png</Format>");
+    append_online_resource_start(xml, version);
     xml.push_str(&escape_xml(&legend_resource(
         online_resource,
         &group.name,
@@ -3182,20 +3658,11 @@ fn append_capability_layer(
     }
     if let Some(resource) = resource
         && let Some(crs) = &resource.native_crs
+        && crs != "CRS:84"
     {
-        xml.push('<');
-        xml.push_str(crs_element);
-        xml.push('>');
-        xml.push_str(&escape_xml(crs));
-        xml.push_str("</");
-        xml.push_str(crs_element);
-        xml.push('>');
+        append_crs(xml, crs_element, crs);
     }
-    xml.push('<');
-    xml.push_str(crs_element);
-    xml.push_str(">CRS:84</");
-    xml.push_str(crs_element);
-    xml.push('>');
+    append_crs(xml, crs_element, "CRS:84");
     if let Some(bounds) = metadata.and_then(|metadata| metadata.geographic_bounds.as_ref()) {
         append_geographic_bounds(xml, version, bounds);
     }
@@ -3205,7 +3672,7 @@ fn append_capability_layer(
     }
     if let Some(metadata) = metadata {
         for metadata_link in &metadata.metadata_links {
-            append_metadata_url(xml, metadata_link);
+            append_metadata_url(xml, metadata_link, version);
         }
     }
     let mut styles = Vec::new();
@@ -3220,7 +3687,14 @@ fn append_capability_layer(
         }
     }
     for style_name in styles {
-        append_layer_style(xml, catalog, online_resource, published_name, style_name);
+        append_layer_style(
+            xml,
+            catalog,
+            online_resource,
+            published_name,
+            style_name,
+            version,
+        );
     }
     xml.push_str("</Layer>");
 }
@@ -3231,6 +3705,7 @@ fn append_layer_style(
     online_resource: &str,
     published_name: &str,
     style_name: &str,
+    version: Version,
 ) {
     let style = catalog.styles.get(style_name);
     xml.push_str("<Style><Name>");
@@ -3248,7 +3723,8 @@ fn append_layer_style(
     } else {
         xml.push_str("</Title>");
     }
-    xml.push_str("<LegendURL width=\"20\" height=\"20\"><Format>image/png</Format><OnlineResource xlink:type=\"simple\" xlink:href=\"");
+    xml.push_str("<LegendURL width=\"20\" height=\"20\"><Format>image/png</Format>");
+    append_online_resource_start(xml, version);
     xml.push_str(&escape_xml(&legend_resource(
         online_resource,
         published_name,
@@ -3257,12 +3733,16 @@ fn append_layer_style(
     xml.push_str("\"/></LegendURL></Style>");
 }
 
-fn append_metadata_url(xml: &mut String, metadata_link: &catalog::MetadataLink) {
+fn append_metadata_url(xml: &mut String, metadata_link: &catalog::MetadataLink, version: Version) {
+    if version == V111 && !matches!(metadata_link.metadata_type.as_str(), "TC211" | "FGDC") {
+        return;
+    }
     xml.push_str("<MetadataURL type=\"");
     xml.push_str(&escape_xml(&metadata_link.metadata_type));
     xml.push_str("\"><Format>");
     xml.push_str(&escape_xml(&metadata_link.mime_type));
-    xml.push_str("</Format><OnlineResource xlink:type=\"simple\" xlink:href=\"");
+    xml.push_str("</Format>");
+    append_online_resource_start(xml, version);
     xml.push_str(&escape_xml(&metadata_link.location));
     xml.push_str("\"/></MetadataURL>");
 }
@@ -3281,6 +3761,8 @@ fn legend_resource(base: &str, layer: &str, style: &str) -> String {
 }
 
 fn append_geographic_bounds(xml: &mut String, version: Version, bounds: &catalog::CatalogBounds) {
+    let bounds = non_degenerate_bounds(bounds);
+    let bounds = bounds.as_ref();
     if version == V111 {
         xml.push_str("<LatLonBoundingBox minx=\"");
         append_bounds_attributes(xml, bounds);
@@ -3305,6 +3787,8 @@ fn append_native_bounds(
     bounds: &catalog::CatalogBounds,
     preferred_crs: Option<&str>,
 ) {
+    let bounds = non_degenerate_bounds(bounds);
+    let bounds = bounds.as_ref();
     let Some(crs) = preferred_crs.or(bounds.crs.as_deref()) else {
         return;
     };
@@ -3313,8 +3797,52 @@ fn append_native_bounds(
     xml.push_str("=\"");
     xml.push_str(&escape_xml(crs));
     xml.push_str("\" minx=\"");
-    append_bounds_attributes(xml, bounds);
+    if crs_element == "CRS" && crs.eq_ignore_ascii_case("EPSG:4326") {
+        append_axis_swapped_bounds_attributes(xml, bounds);
+    } else {
+        append_bounds_attributes(xml, bounds);
+    }
     xml.push_str("/>");
+}
+
+fn non_degenerate_bounds(
+    bounds: &catalog::CatalogBounds,
+) -> std::borrow::Cow<'_, catalog::CatalogBounds> {
+    let Ok(mut min_x) = bounds.min_x.parse::<f64>() else {
+        return std::borrow::Cow::Borrowed(bounds);
+    };
+    let Ok(mut min_y) = bounds.min_y.parse::<f64>() else {
+        return std::borrow::Cow::Borrowed(bounds);
+    };
+    let Ok(mut max_x) = bounds.max_x.parse::<f64>() else {
+        return std::borrow::Cow::Borrowed(bounds);
+    };
+    let Ok(mut max_y) = bounds.max_y.parse::<f64>() else {
+        return std::borrow::Cow::Borrowed(bounds);
+    };
+    let mut changed = false;
+    if min_x.total_cmp(&max_x).is_eq() {
+        let padding = min_x.abs().max(1.0) * 1.0e-9;
+        min_x -= padding;
+        max_x += padding;
+        changed = true;
+    }
+    if min_y.total_cmp(&max_y).is_eq() {
+        let padding = min_y.abs().max(1.0) * 1.0e-9;
+        min_y -= padding;
+        max_y += padding;
+        changed = true;
+    }
+    if !changed {
+        return std::borrow::Cow::Borrowed(bounds);
+    }
+    std::borrow::Cow::Owned(catalog::CatalogBounds {
+        min_x: min_x.to_string(),
+        min_y: min_y.to_string(),
+        max_x: max_x.to_string(),
+        max_y: max_y.to_string(),
+        crs: bounds.crs.clone(),
+    })
 }
 
 fn aggregate_group_native_bounds(
@@ -3357,6 +3885,17 @@ fn append_bounds_attributes(xml: &mut String, bounds: &catalog::CatalogBounds) {
     xml.push('"');
 }
 
+fn append_axis_swapped_bounds_attributes(xml: &mut String, bounds: &catalog::CatalogBounds) {
+    xml.push_str(&escape_xml(&bounds.min_y));
+    xml.push_str("\" miny=\"");
+    xml.push_str(&escape_xml(&bounds.min_x));
+    xml.push_str("\" maxx=\"");
+    xml.push_str(&escape_xml(&bounds.max_y));
+    xml.push_str("\" maxy=\"");
+    xml.push_str(&escape_xml(&bounds.max_x));
+    xml.push('"');
+}
+
 fn aggregate_geographic_bounds<'a>(
     bounds: impl Iterator<Item = &'a catalog::CatalogBounds>,
 ) -> Option<catalog::CatalogBounds> {
@@ -3387,15 +3926,19 @@ fn aggregate_geographic_bounds<'a>(
 }
 
 fn append_supported_crs(xml: &mut String, element: &str) {
-    for crs in ["EPSG:4326", "EPSG:3857", "EPSG:5179", "EPSG:5186"] {
-        xml.push('<');
-        xml.push_str(element);
-        xml.push('>');
-        xml.push_str(crs);
-        xml.push_str("</");
-        xml.push_str(element);
-        xml.push('>');
+    for crs in ["EPSG:4326", "EPSG:3857", "EPSG:5179", "EPSG:5186", "CRS:84"] {
+        append_crs(xml, element, crs);
     }
+}
+
+fn append_crs(xml: &mut String, element: &str, crs: &str) {
+    xml.push('<');
+    xml.push_str(element);
+    xml.push('>');
+    xml.push_str(&escape_xml(crs));
+    xml.push_str("</");
+    xml.push_str(element);
+    xml.push('>');
 }
 
 fn append_service_contact(xml: &mut String, contact: &ServiceContact) {
@@ -3425,19 +3968,31 @@ fn append_service_contact(xml: &mut String, contact: &ServiceContact) {
 }
 
 fn wms_operation_resource(base: &str) -> String {
-    let separator = if base.contains('?') {
-        if base.ends_with(['?', '&']) { "" } else { "&" }
-    } else {
-        "?"
-    };
+    let base = base.trim_end_matches(['?', '&']);
+    let separator = if base.contains('?') { "&" } else { "?" };
     format!("{base}{separator}SERVICE=WMS&")
 }
 
 fn append_operations(xml: &mut String, version: Version, capabilities_format: &str, online: &str) {
-    append_operation(xml, "GetCapabilities", &[capabilities_format], online, true);
-    append_operation(xml, "GetMap", &["image/png", "image/jpeg"], online, false);
     append_operation(
         xml,
+        version,
+        "GetCapabilities",
+        &[capabilities_format],
+        online,
+        true,
+    );
+    append_operation(
+        xml,
+        version,
+        "GetMap",
+        &["image/png", "image/jpeg"],
+        online,
+        false,
+    );
+    append_operation(
+        xml,
+        version,
         "GetFeatureInfo",
         &[
             "text/plain",
@@ -3451,6 +4006,7 @@ fn append_operations(xml: &mut String, version: Version, capabilities_format: &s
     if version == V111 {
         append_operation(
             xml,
+            version,
             "DescribeLayer",
             &["application/vnd.ogc.wms_xml"],
             online,
@@ -3460,6 +4016,7 @@ fn append_operations(xml: &mut String, version: Version, capabilities_format: &s
     if version == V111 {
         append_operation(
             xml,
+            version,
             "GetLegendGraphic",
             &["image/png", "image/jpeg"],
             online,
@@ -3470,6 +4027,7 @@ fn append_operations(xml: &mut String, version: Version, capabilities_format: &s
 
 fn append_operation(
     xml: &mut String,
+    version: Version,
     name: &str,
     formats: &[&str],
     online: &str,
@@ -3483,17 +4041,27 @@ fn append_operation(
         xml.push_str(format);
         xml.push_str("</Format>");
     }
-    xml.push_str("<DCPType><HTTP><Get><OnlineResource xlink:type=\"simple\" xlink:href=\"");
+    xml.push_str("<DCPType><HTTP><Get>");
+    append_online_resource_start(xml, version);
     xml.push_str(online);
     xml.push_str("\"/></Get>");
     if allow_post {
-        xml.push_str("<Post><OnlineResource xlink:type=\"simple\" xlink:href=\"");
+        xml.push_str("<Post>");
+        append_online_resource_start(xml, version);
         xml.push_str(online);
         xml.push_str("\"/></Post>");
     }
     xml.push_str("</HTTP></DCPType></");
     xml.push_str(name);
     xml.push('>');
+}
+
+fn append_online_resource_start(xml: &mut String, version: Version) {
+    if version == V111 {
+        xml.push_str("<OnlineResource xmlns:xlink=\"http://www.w3.org/1999/xlink\" xlink:type=\"simple\" xlink:href=\"");
+    } else {
+        xml.push_str("<OnlineResource xlink:type=\"simple\" xlink:href=\"");
+    }
 }
 
 fn escape_xml(value: &str) -> String {
@@ -3850,10 +4418,14 @@ mod tests {
             wms_operation_resource("https://example.invalid/ows"),
             "https://example.invalid/ows?SERVICE=WMS&"
         );
+        assert_eq!(
+            wms_operation_resource("https://example.invalid/ows?a=1&b=2"),
+            "https://example.invalid/ows?a=1&b=2&SERVICE=WMS&"
+        );
         assert!(xml.contains(
             "<Layer><Title>Maps &lt;core&gt;</Title><Abstract>safe &amp; bounded</Abstract>"
         ));
-        assert!(xml.contains("a=1&amp;b=2&amp;SERVICE=WMS&amp;"));
+        assert!(xml.contains("a=1&amp;b=2&amp;SERVICE=WMS&amp;\"/></Get>"));
         assert!(xml.contains("<Name>roads</Name><Title>roads &amp; routes</Title>"));
         assert!(xml.contains("<Style><Name>default</Name><Title>default</Title><LegendURL"));
         assert!(xml.contains(
@@ -3894,6 +4466,67 @@ mod tests {
     }
 
     #[test]
+    fn declares_crs84_where_capabilities_publish_crs84_bounds() {
+        let mut catalog = catalog();
+        catalog.resource_metadata.insert(
+            "roads-resource".into(),
+            ResourceMetadata {
+                title: "roads".into(),
+                abstract_text: None,
+                keywords: Vec::new(),
+                native_bounds: None,
+                geographic_bounds: Some(CatalogBounds {
+                    min_x: "-1".into(),
+                    min_y: "-2".into(),
+                    max_x: "3".into(),
+                    max_y: "4".into(),
+                    crs: Some("EPSG:4326".into()),
+                }),
+                metadata_links: Vec::new(),
+                declared_attributes: Vec::new(),
+            },
+        );
+        let response = get_capabilities(
+            &context(b"SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0"),
+            &catalog,
+            &metadata(),
+            64 * 1024,
+        )
+        .unwrap();
+        let xml = String::from_utf8(response.body).unwrap();
+        assert_eq!(
+            xml.matches("<CRS>CRS:84</CRS>").count(),
+            xml.matches("<BoundingBox CRS=\"CRS:84\"").count()
+        );
+    }
+
+    #[test]
+    fn expands_only_degenerate_capability_bounds() {
+        let point = CatalogBounds {
+            min_x: "-92.99954926766114".into(),
+            min_y: "4.52401492058674".into(),
+            max_x: "-92.99954926766114".into(),
+            max_y: "4.52401492058674".into(),
+            crs: Some("CRS:84".into()),
+        };
+        let expanded = non_degenerate_bounds(&point);
+        assert!(expanded.min_x.parse::<f64>().unwrap() < expanded.max_x.parse().unwrap());
+        assert!(expanded.min_y.parse::<f64>().unwrap() < expanded.max_y.parse().unwrap());
+
+        let area = CatalogBounds {
+            min_x: "1".into(),
+            min_y: "2".into(),
+            max_x: "3".into(),
+            max_y: "4".into(),
+            crs: Some("CRS:84".into()),
+        };
+        assert!(matches!(
+            non_degenerate_bounds(&area),
+            std::borrow::Cow::Borrowed(_)
+        ));
+    }
+
+    #[test]
     fn capabilities_publish_bounded_resource_metadata_for_both_versions() {
         let mut catalog = catalog();
         catalog.resource_metadata.insert(
@@ -3921,6 +4554,7 @@ mod tests {
                     metadata_type: "Other".into(),
                     location: "https://example.invalid/roads?kind=metadata&safe=true".into(),
                 }],
+                declared_attributes: Vec::new(),
             },
         );
         catalog.resources.insert(
@@ -3956,7 +4590,7 @@ mod tests {
         assert_eq!(xml.matches("<EX_GeographicBoundingBox>").count(), 3);
         assert_eq!(xml.matches("<BoundingBox ").count(), 5);
         assert!(xml.contains(
-            "<BoundingBox CRS=\"EPSG:4326\" minx=\"1\" miny=\"2\" maxx=\"3\" maxy=\"4\"/>"
+            "<BoundingBox CRS=\"EPSG:4326\" minx=\"2\" miny=\"1\" maxx=\"4\" maxy=\"3\"/>"
         ));
         assert!(xml.contains("<MetadataURL type=\"Other\"><Format>text/html</Format><OnlineResource xlink:type=\"simple\" xlink:href=\"https://example.invalid/roads?kind=metadata&amp;safe=true\"/></MetadataURL>"));
         assert!(xml.contains("<Name>coverage</Name><Title>coverage</Title><Abstract></Abstract>"));
@@ -4112,9 +4746,9 @@ mod tests {
     }
 
     #[test]
-    fn blank_exception_image_is_opaque_bounded_and_uses_background() {
-        let request = context(b"SERVICE=WMS&REQUEST=GetMap&WIDTH=2&HEIGHT=1&FORMAT=image/png&TRANSPARENT=TRUE&BGCOLOR=0x123456");
-        let response = blank_exception_image(&request, map_limits(), 4096).unwrap();
+    fn blank_exception_image_uses_versioned_transparency_contracts() {
+        let request_130 = context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&WIDTH=2&HEIGHT=1&FORMAT=image/png&TRANSPARENT=TRUE&BGCOLOR=0x123456");
+        let response = blank_exception_image(&request_130, map_limits(), 4096).unwrap();
         assert_eq!(response.content_type, "image/png");
         let decoder = png::Decoder::new(response.body.as_slice());
         let mut reader = decoder.read_info().unwrap();
@@ -4124,6 +4758,30 @@ mod tests {
         assert_eq!(
             &pixels[..info.buffer_size()],
             &[0x12, 0x34, 0x56, 255, 0x12, 0x34, 0x56, 255]
+        );
+
+        let request_111 = context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&WIDTH=2&HEIGHT=1&FORMAT=image/png&TRANSPARENT=TRUE&BGCOLOR=0x123456");
+        let response = blank_exception_image(&request_111, map_limits(), 4096).unwrap();
+        let decoder = png::Decoder::new(response.body.as_slice());
+        let mut reader = decoder.read_info().unwrap();
+        let mut pixels = vec![0; reader.output_buffer_size()];
+        let info = reader.next_frame(&mut pixels).unwrap();
+        assert_eq!(
+            &pixels[..info.buffer_size()],
+            &[0x12, 0x34, 0x56, 0, 0x12, 0x34, 0x56, 0]
+        );
+
+        let request_130_without_background = context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&WIDTH=2&HEIGHT=1&FORMAT=image/png&TRANSPARENT=TRUE");
+        let response =
+            blank_exception_image(&request_130_without_background, map_limits(), 4096).unwrap();
+        let decoder = png::Decoder::new(response.body.as_slice());
+        let mut reader = decoder.read_info().unwrap();
+        let mut pixels = vec![0; reader.output_buffer_size()];
+        let info = reader.next_frame(&mut pixels).unwrap();
+        assert!(
+            pixels[..info.buffer_size()]
+                .chunks_exact(4)
+                .all(|pixel| pixel[3] == 0)
         );
 
         let oversized = context(b"SERVICE=WMS&REQUEST=GetMap&WIDTH=5000&HEIGHT=1&FORMAT=image/png");
@@ -4175,6 +4833,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::too_many_lines)]
     fn describes_layers_and_renders_bounded_legends() {
         let described = describe_layer(
             &context(b"SERVICE=WMS&REQUEST=DescribeLayer&VERSION=1.1.1&LAYERS=roads"),
@@ -4246,12 +4905,21 @@ mod tests {
         let reader = decoder.read_info().unwrap();
         assert_eq!(reader.info().width, 34);
         assert_eq!(reader.info().height, 74);
+        let fixed_plan = LegendPlan {
+            width: 20,
+            height: 20,
+            ..plan.clone()
+        };
+        let fixed = execute_legend(&fixed_plan, &raster_style, legend_limits()).unwrap();
+        let decoder = png::Decoder::new(fixed.body.as_slice());
+        let reader = decoder.read_info().unwrap();
+        assert_eq!((reader.info().width, reader.info().height), (20, 20));
         assert_eq!(
             execute_legend(
                 &plan,
                 &raster_style,
                 LegendLimits {
-                    max_height: 24,
+                    max_height: 23,
                     ..legend_limits()
                 }
             ),
@@ -4366,6 +5034,18 @@ mod tests {
         let image_limit = WmsError::ImageLimit.to_ogc_exception();
         assert_eq!(image_limit.code, "MaxMemoryExceeded");
         assert_eq!(image_limit.locator, None);
+        for (parameter, code) in [
+            ("CRS", "InvalidCRS"),
+            ("FORMAT", "InvalidFormat"),
+            ("I", "InvalidPoint"),
+        ] {
+            assert_eq!(
+                WmsError::InvalidParameter(parameter)
+                    .to_ogc_exception()
+                    .code,
+                code
+            );
+        }
     }
 
     #[test]
@@ -4387,6 +5067,31 @@ mod tests {
         assert!(plan.transparent);
         assert_eq!(plan.background, [0x11, 0x22, 0xaa]);
         assert_eq!(plan.dpi, 180);
+        assert_eq!(
+            vector_source_crs(None, Some("EPSG:26713")),
+            Ok(CrsId::Epsg(26713))
+        );
+        assert_eq!(
+            vector_source_crs(None, Some("invalid")),
+            Err(WmsError::InvalidLayerInput)
+        );
+
+        let multiple = plan_get_map(
+            &context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=roads,roads&STYLES=&CRS=EPSG:4326&BBOX=0,0,1,1&WIDTH=1&HEIGHT=1&FORMAT=image/png"),
+            &catalog(),
+            map_limits(),
+        )
+        .unwrap();
+        assert_eq!(multiple.layers.len(), 2);
+
+        assert_eq!(
+            plan_get_map(
+                &context(b"SERVICE=WMS&REQUEST=GetMap&LAYERS=roads&STYLES=&CRS=EPSG:4326&BBOX=0,0,1,1&WIDTH=1&HEIGHT=1&FORMAT=image/png"),
+                &catalog(),
+                map_limits(),
+            ),
+            Err(WmsError::MissingParameter("VERSION"))
+        );
 
         let plan = plan_get_map(
             &context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=roads&STYLES=default&SRS=EPSG:4326&BBOX=126,37,127,38&WIDTH=1&HEIGHT=1&FORMAT=image/jpeg"),
@@ -4664,6 +5369,30 @@ mod tests {
         .unwrap();
         assert_eq!(streamed.body, png.body);
 
+        let outside_plan = GetMapPlan {
+            bbox: Envelope::new(10.0, 10.0, 11.0, 11.0),
+            ..plan.clone()
+        };
+        let outside = execute_raster_get_map_from_store(
+            &outside_plan,
+            &store,
+            "coverage",
+            input.style.clone(),
+            &query_context,
+            execution_limits(),
+        )
+        .await
+        .unwrap();
+        let decoder = png::Decoder::new(outside.body.as_slice());
+        let mut reader = decoder.read_info().unwrap();
+        let mut pixels = vec![0; reader.output_buffer_size()];
+        let frame = reader.next_frame(&mut pixels).unwrap();
+        assert!(
+            pixels[..frame.buffer_size()]
+                .chunks_exact(4)
+                .all(|pixel| pixel[3] == 0)
+        );
+
         let mut vector = layer_input();
         vector.features[0].values.insert(
             "geom".into(),
@@ -4790,6 +5519,52 @@ mod tests {
         .unwrap();
         assert_eq!(response.content_type, "image/png");
         assert_eq!(&response.body[..8], b"\x89PNG\r\n\x1a\n");
+
+        let mut nullable = layer_input();
+        nullable.schema.attributes[0].nullable = true;
+        nullable.features[0]
+            .values
+            .insert("geom".into(), Value::Null);
+        let nullable_store = MockVectorStore {
+            schema: FeatureType {
+                name: "roads-resource".into(),
+                ..nullable.schema
+            },
+            feature: nullable.features[0].clone(),
+        };
+        let blank = execute_vector_get_map_from_store(
+            &plan,
+            &catalog,
+            &nullable_store,
+            &query_context,
+            execution_limits(),
+        )
+        .await
+        .unwrap();
+        assert_eq!(&blank.body[..8], b"\x89PNG\r\n\x1a\n");
+
+        let mut required = layer_input();
+        required.features[0]
+            .values
+            .insert("geom".into(), Value::Null);
+        let required_store = MockVectorStore {
+            schema: FeatureType {
+                name: "roads-resource".into(),
+                ..required.schema
+            },
+            feature: required.features[0].clone(),
+        };
+        assert_eq!(
+            execute_vector_get_map_from_store(
+                &plan,
+                &catalog,
+                &required_store,
+                &query_context,
+                execution_limits(),
+            )
+            .await,
+            Err(WmsError::InvalidFeatureData)
+        );
     }
 
     #[tokio::test]
@@ -4867,6 +5642,40 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn renders_bounded_world_map_when_local_projection_has_no_single_query_bbox() {
+        let mut catalog = catalog();
+        catalog.styles.get_mut("default").unwrap().source =
+            "<StyledLayerDescriptor><Rule><PointSymbolizer><Graphic><Mark><WellKnownName>circle</WellKnownName><Fill><CssParameter name=\"fill\">#ff0000</CssParameter></Fill></Mark><Size>3</Size></Graphic></PointSymbolizer></Rule></StyledLayerDescriptor>".into();
+        catalog
+            .resources
+            .get_mut("roads-resource")
+            .unwrap()
+            .native_crs = Some("EPSG:26713".into());
+        let input = layer_input();
+        let store = MockVectorStore {
+            schema: FeatureType {
+                name: "roads-resource".into(),
+                crs: Some(CrsId::Epsg(26713)),
+                ..input.schema
+            },
+            feature: input.features[0].clone(),
+        };
+        let request = context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=roads&STYLES=&CRS=EPSG:3857&BBOX=-20037508.342789244,-20037508.342789244,20037508.342789244,20037508.342789244&WIDTH=32&HEIGHT=32&FORMAT=image/png&TRANSPARENT=TRUE");
+        let plan = plan_get_map(&request, &catalog, map_limits()).unwrap();
+        let response = execute_vector_get_map_from_store(
+            &plan,
+            &catalog,
+            &store,
+            &QueryContext::new("world-local-projection", 100),
+            execution_limits(),
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(&response.body[..8], b"\x89PNG\r\n\x1a\n");
+    }
+
+    #[tokio::test]
     #[allow(clippy::too_many_lines)]
     async fn routes_and_composites_vector_and_raster_store_layers() {
         #[derive(Clone)]
@@ -4922,7 +5731,7 @@ mod tests {
             "coverage".into(),
             Resource {
                 name: "coverage".into(),
-                store: "raster-store".into(),
+                store: "store".into(),
                 native_crs: Some("EPSG:4326".into()),
                 kind: catalog::ResourceKind::Coverage,
                 native_name: None,
@@ -4951,7 +5760,7 @@ mod tests {
             }) as std::sync::Arc<dyn VectorStore>,
         )]);
         let raster_stores: BTreeMap<String, std::sync::Arc<dyn RasterStore>> = BTreeMap::from([(
-            "raster-store".into(),
+            "store".into(),
             std::sync::Arc::new(RegistryRasterStore {
                 schema: CoverageSchema {
                     name: "coverage".into(),
@@ -4989,12 +5798,12 @@ mod tests {
         .unwrap();
         assert_eq!(&response.body[..8], b"\x89PNG\r\n\x1a\n");
 
-        let ambiguous = BTreeMap::from([("raster-store".into(), vector_stores["store"].clone())]);
+        let missing_vector_store = BTreeMap::new();
         assert_eq!(
             execute_get_map_from_store_registries(
                 &plan,
                 &catalog,
-                &ambiguous,
+                &missing_vector_store,
                 &raster_stores,
                 &query_context,
                 execution_limits(),
@@ -5045,6 +5854,7 @@ mod tests {
     }
 
     #[tokio::test]
+    #[allow(clippy::items_after_statements, clippy::too_many_lines)]
     async fn delegates_single_raster_feature_info_with_bounded_protocol_context() {
         let plan = FeatureInfoPlan {
             map: GetMapPlan {
@@ -5107,6 +5917,83 @@ mod tests {
         .await
         .unwrap();
         assert_eq!(response.content_type, "application/json");
+
+        #[derive(Clone)]
+        struct WindowRasterStore {
+            schema: CoverageSchema,
+        }
+
+        #[async_trait]
+        impl RasterStore for WindowRasterStore {
+            fn capabilities(&self) -> Capabilities {
+                Capabilities::new([Capability::RasterWindow, Capability::BandSelection])
+            }
+
+            async fn coverage_types(
+                &self,
+                _context: &QueryContext,
+            ) -> Result<Vec<CoverageSchema>, StoreError> {
+                Ok(vec![self.schema.clone()])
+            }
+
+            async fn coverage_schema(
+                &self,
+                _context: &QueryContext,
+                name: &str,
+            ) -> Result<CoverageSchema, StoreError> {
+                (name == self.schema.name)
+                    .then(|| self.schema.clone())
+                    .ok_or(StoreError::TypeNotFound)
+            }
+
+            async fn query_raster(
+                &self,
+                _context: &QueryContext,
+                query: RasterQuery,
+            ) -> Result<datastore_api::RasterStream, StoreError> {
+                assert_eq!((query.width, query.height), (1, 1));
+                Ok(Box::pin(stream::iter(vec![Ok(RasterChunk {
+                    x: 0,
+                    y: 0,
+                    width: 1,
+                    height: 1,
+                    band: 0,
+                    data_type: RasterDataType::Float32,
+                    data: 42.5_f32.to_le_bytes().to_vec(),
+                })])))
+            }
+        }
+
+        let local_store = WindowRasterStore {
+            schema: CoverageSchema {
+                name: "local:coverage".into(),
+                crs: CrsId::Epsg(4326),
+                envelope: batch_plan.map.bbox,
+                width: 100,
+                height: 100,
+                bands: vec![datastore_api::RasterBand {
+                    name: "temperature".into(),
+                    data_type: RasterDataType::Float32,
+                    no_data: None,
+                }],
+            },
+        };
+        let mut local_plan = batch_plan;
+        local_plan.map.layers.truncate(1);
+        local_plan.query_layers = vec!["coverage".into()];
+        local_plan.property_names.clear();
+        let response = execute_raster_feature_info_from_store(
+            &local_plan,
+            "local:coverage",
+            &local_store,
+            &QueryContext::new("local-raster-feature-info", 2).with_max_pixels(100),
+            4_096,
+        )
+        .await
+        .unwrap();
+        let body: serde_json::Value = serde_json::from_slice(&response.body).unwrap();
+        assert_eq!(response.content_type, "application/json");
+        assert_eq!(body["features"][0]["properties"]["temperature"], 42.5);
     }
 
     #[test]
@@ -5230,7 +6117,7 @@ mod tests {
             transform_query_envelope(
                 Envelope::new(0.0, 0.0, 1.0, 1.0),
                 CrsId::Epsg(3857),
-                CrsId::Epsg(26713),
+                CrsId::Epsg(32652),
             ),
             Err(WmsError::InvalidLayerInput)
         );

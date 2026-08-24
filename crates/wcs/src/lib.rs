@@ -994,33 +994,54 @@ fn contains_xml_hazard(input: &[u8]) -> bool {
 }
 
 impl Capabilities {
+    /// Serializes the implemented WCS 1.0.0 capabilities profile.
+    ///
+    /// # Errors
+    /// Returns an error for invalid bounds, duplicate identifiers, or unsafe catalog text.
+    pub fn to_xml_100(&self) -> Result<String, CapabilitiesError> {
+        self.validate()?;
+        let endpoint = xml(&kvp_endpoint(&self.service.online_resource));
+        let mut output = format!(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><wcs:WCS_Capabilities xmlns:wcs=\"http://www.opengis.net/wcs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:ows=\"http://www.opengis.net/ows/1.1\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"http://www.opengis.net/wcs http://schemas.opengis.net/wcs/1.0.0/wcsCapabilities.xsd\" version=\"1.0.0\" updateSequence=\"{}\"><wcs:Service><wcs:description>{}</wcs:description><wcs:name>WCS</wcs:name><wcs:label>{}</wcs:label>",
+            self.service.update_sequence,
+            xml(&self.service.abstract_text),
+            xml(&self.service.title),
+        );
+        if !self.service.keywords.is_empty() {
+            output.push_str("<wcs:keywords>");
+            for keyword in &self.service.keywords {
+                write!(output, "<wcs:keyword>{}</wcs:keyword>", xml(keyword))
+                    .expect("writing to a String cannot fail");
+            }
+            output.push_str("</wcs:keywords>");
+        }
+        write_wcs_100_contact(&mut output, self.service.provider.as_ref(), &endpoint);
+        output.push_str(
+            "<wcs:fees>NONE</wcs:fees><wcs:accessConstraints>NONE</wcs:accessConstraints></wcs:Service><wcs:Capability><wcs:Request>",
+        );
+        write_wcs_100_operation(&mut output, "GetCapabilities", &endpoint);
+        if !self.coverages.is_empty() {
+            write_wcs_100_operation(&mut output, "DescribeCoverage", &endpoint);
+        }
+        if self.get_coverage {
+            write_wcs_100_operation(&mut output, "GetCoverage", &endpoint);
+        }
+        output.push_str(
+            "</wcs:Request><wcs:Exception><wcs:Format>application/vnd.ogc.se_xml</wcs:Format></wcs:Exception></wcs:Capability><wcs:ContentMetadata>",
+        );
+        for coverage in &self.coverages {
+            write_wcs_100_coverage_summary(&mut output, coverage);
+        }
+        output.push_str("</wcs:ContentMetadata></wcs:WCS_Capabilities>");
+        Ok(output)
+    }
+
     /// Serializes the implemented WCS 2.0.1 capabilities profile.
     ///
     /// # Errors
     /// Returns an error for invalid bounds, duplicate identifiers, or unsafe catalog text.
     pub fn to_xml(&self) -> Result<String, CapabilitiesError> {
-        validate_text(&self.service.title)?;
-        validate_text(&self.service.abstract_text)?;
-        if self.service.keywords.len() > 64 {
-            return Err(CapabilitiesError);
-        }
-        for keyword in &self.service.keywords {
-            validate_text(keyword)?;
-        }
-        validate_text(&self.service.online_resource)?;
-        if let Some(provider) = &self.service.provider {
-            validate_provider(provider)?;
-        }
-        if self.coverages.len() > MAX_COVERAGES {
-            return Err(CapabilitiesError);
-        }
-        let mut identifiers = std::collections::BTreeSet::new();
-        for coverage in &self.coverages {
-            validate_coverage(coverage)?;
-            if !identifiers.insert(coverage.identifier.as_str()) {
-                return Err(CapabilitiesError);
-            }
-        }
+        self.validate()?;
         let endpoint = xml(&kvp_endpoint(&self.service.online_resource));
         let mut output = format!(
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?><wcs:Capabilities xmlns:wcs=\"http://www.opengis.net/wcs/2.0\" xmlns:ows=\"http://www.opengis.net/ows/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:gmlcov=\"http://www.opengis.net/gmlcov/1.0\" xmlns:int=\"https://www.opengis.net/wcs/interpolation/1.0\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"http://www.opengis.net/wcs/2.0 http://schemas.opengis.net/wcs/2.0/wcsGetCapabilities.xsd\" version=\"2.0.1\" updateSequence=\"{}\"><ows:ServiceIdentification><ows:Title>{}</ows:Title><ows:Abstract>{}</ows:Abstract><ows:ServiceType>urn:ogc:service:wcs</ows:ServiceType><ows:ServiceTypeVersion>2.0.1</ows:ServiceTypeVersion><ows:Profile>http://www.opengis.net/spec/WCS/2.0/conf/core</ows:Profile><ows:Profile>http://www.opengis.net/spec/WCS_protocol-binding_get-kvp/1.0.1</ows:Profile><ows:Profile>http://www.opengis.net/spec/WCS_protocol-binding_post-xml/1.0</ows:Profile><ows:Profile>http://www.opengis.net/spec/WCS_service-extension_scaling/1.0/conf/scaling</ows:Profile><ows:Profile>http://www.opengis.net/spec/WCS_service-extension_crs/1.0/conf/crs</ows:Profile><ows:Profile>http://www.opengis.net/spec/WCS_service-extension_range-subsetting/1.0/conf/record-subsetting</ows:Profile><ows:Profile>http://www.opengis.net/spec/WCS_service-extension_interpolation/1.0/conf/interpolation</ows:Profile><ows:Profile>http://www.opengis.net/spec/WCS_service-extension_interpolation/1.0/conf/nearest-neighbor</ows:Profile><ows:Profile>http://www.opengis.net/spec/WCS_service-extension_interpolation/1.0/conf/linear</ows:Profile><ows:Profile>http://www.opengis.net/spec/WCS_service-extension_interpolation/1.0/conf/cubic</ows:Profile><ows:Profile>http://www.opengis.net/spec/WCS_geotiff-coverages/1.0/conf/geotiff-coverage</ows:Profile><ows:Fees>NONE</ows:Fees><ows:AccessConstraints>NONE</ows:AccessConstraints></ows:ServiceIdentification><ows:OperationsMetadata><ows:Operation name=\"GetCapabilities\">{}</ows:Operation></ows:OperationsMetadata><wcs:ServiceMetadata><wcs:formatSupported>application/gml+xml</wcs:formatSupported><wcs:formatSupported>image/tiff</wcs:formatSupported><wcs:formatSupported>image/tiff;application=geotiff</wcs:formatSupported><wcs:formatSupported>text/plain</wcs:formatSupported><wcs:Extension><int:InterpolationMetadata><int:InterpolationSupported>http://www.opengis.net/def/interpolation/OGC/1/nearest-neighbor</int:InterpolationSupported><int:InterpolationSupported>http://www.opengis.net/def/interpolation/OGC/1/linear</int:InterpolationSupported><int:InterpolationSupported>http://www.opengis.net/def/interpolation/OGC/1/cubic</int:InterpolationSupported></int:InterpolationMetadata></wcs:Extension></wcs:ServiceMetadata><wcs:Contents>",
@@ -1082,6 +1103,32 @@ impl Capabilities {
         }
         output.push_str("</wcs:Contents></wcs:Capabilities>");
         Ok(output)
+    }
+
+    fn validate(&self) -> Result<(), CapabilitiesError> {
+        validate_text(&self.service.title)?;
+        validate_text(&self.service.abstract_text)?;
+        if self.service.keywords.len() > 64 {
+            return Err(CapabilitiesError);
+        }
+        for keyword in &self.service.keywords {
+            validate_text(keyword)?;
+        }
+        validate_text(&self.service.online_resource)?;
+        if let Some(provider) = &self.service.provider {
+            validate_provider(provider)?;
+        }
+        if self.coverages.len() > MAX_COVERAGES {
+            return Err(CapabilitiesError);
+        }
+        let mut identifiers = std::collections::BTreeSet::new();
+        for coverage in &self.coverages {
+            validate_coverage(coverage)?;
+            if !identifiers.insert(coverage.identifier.as_str()) {
+                return Err(CapabilitiesError);
+            }
+        }
+        Ok(())
     }
 
     /// Serializes one bounded WCS 2.0 coverage description from published metadata.
@@ -1188,6 +1235,200 @@ impl Capabilities {
             range_type,
         ))
     }
+
+    /// Serializes a bounded WCS 1.0.0 coverage description for the requested coverages.
+    ///
+    /// # Errors
+    /// Returns a stable error for an empty, duplicate, invalid, unknown, or oversized identifier
+    /// list, or for invalid published metadata.
+    pub fn describe_coverage_100(
+        &self,
+        identifiers: &[String],
+    ) -> Result<String, DescribeCoverageError> {
+        if identifiers.is_empty() || identifiers.len() > MAX_COVERAGES {
+            return Err(DescribeCoverageError::InvalidIdentifier);
+        }
+        let mut requested = std::collections::BTreeSet::new();
+        let mut coverages = Vec::with_capacity(identifiers.len());
+        for identifier in identifiers {
+            validate_text(identifier).map_err(|_| DescribeCoverageError::InvalidIdentifier)?;
+            if identifier.is_empty() || !requested.insert(identifier.as_str()) {
+                return Err(DescribeCoverageError::InvalidIdentifier);
+            }
+            let coverage = self
+                .coverages
+                .iter()
+                .find(|coverage| coverage.identifier == *identifier)
+                .ok_or(DescribeCoverageError::NotDefined)?;
+            validate_coverage(coverage).map_err(|_| DescribeCoverageError::InvalidMetadata)?;
+            coverages.push(coverage);
+        }
+        let mut output = String::from(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><wcs:CoverageDescription xmlns:wcs=\"http://www.opengis.net/wcs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"http://www.opengis.net/wcs http://schemas.opengis.net/wcs/1.0.0/describeCoverage.xsd\" version=\"1.0.0\">",
+        );
+        for coverage in coverages {
+            write_wcs_100_coverage_description(&mut output, coverage);
+        }
+        output.push_str("</wcs:CoverageDescription>");
+        Ok(output)
+    }
+}
+
+fn write_wcs_100_coverage_description(output: &mut String, coverage: &CoverageSummary) {
+    let crs = xml(&legacy_crs_name(&coverage.crs_uri));
+    let offset_x = (coverage.upper.0 - coverage.lower.0) / f64::from(coverage.width);
+    let offset_y = (coverage.upper.1 - coverage.lower.1) / f64::from(coverage.height);
+    let origin_x = coverage.lower.0 + offset_x / 2.0;
+    let origin_y = coverage.upper.1 - offset_y / 2.0;
+    let wgs84_lower = coverage.wgs84_lower.unwrap_or(coverage.lower);
+    let wgs84_upper = coverage.wgs84_upper.unwrap_or(coverage.upper);
+    write!(
+        output,
+        "<wcs:CoverageOffering><wcs:description>{}</wcs:description><wcs:name>{}</wcs:name><wcs:label>{}</wcs:label><wcs:lonLatEnvelope srsName=\"urn:ogc:def:crs:OGC:1.3:CRS84\"><gml:pos>{} {}</gml:pos><gml:pos>{} {}</gml:pos></wcs:lonLatEnvelope>",
+        xml(coverage.abstract_text.as_deref().unwrap_or(&coverage.title)),
+        xml(&coverage.identifier),
+        xml(&coverage.title),
+        wcs_number(wgs84_lower.0),
+        wcs_number(wgs84_lower.1),
+        wcs_number(wgs84_upper.0),
+        wcs_number(wgs84_upper.1),
+    )
+    .expect("writing to a String cannot fail");
+    if !coverage.keywords.is_empty() {
+        output.push_str("<wcs:keywords>");
+        for keyword in &coverage.keywords {
+            write!(output, "<wcs:keyword>{}</wcs:keyword>", xml(keyword))
+                .expect("writing to a String cannot fail");
+        }
+        output.push_str("</wcs:keywords>");
+    }
+    write!(
+        output,
+        "<wcs:domainSet><wcs:spatialDomain><gml:Envelope srsName=\"{crs}\"><gml:pos>{} {}</gml:pos><gml:pos>{} {}</gml:pos></gml:Envelope><gml:RectifiedGrid dimension=\"2\" srsName=\"{crs}\"><gml:limits><gml:GridEnvelope><gml:low>0 0</gml:low><gml:high>{} {}</gml:high></gml:GridEnvelope></gml:limits><gml:axisName>x</gml:axisName><gml:axisName>y</gml:axisName><gml:origin><gml:pos>{} {}</gml:pos></gml:origin><gml:offsetVector>{} 0</gml:offsetVector><gml:offsetVector>0 {}</gml:offsetVector></gml:RectifiedGrid></wcs:spatialDomain></wcs:domainSet><wcs:rangeSet><wcs:RangeSet><wcs:name>{}</wcs:name><wcs:label>{}</wcs:label><wcs:axisDescription><wcs:AxisDescription><wcs:name>Band</wcs:name><wcs:label>Band</wcs:label><wcs:values>",
+        wcs_number(coverage.lower.0),
+        wcs_number(coverage.lower.1),
+        wcs_number(coverage.upper.0),
+        wcs_number(coverage.upper.1),
+        coverage.width - 1,
+        coverage.height - 1,
+        wcs_number(origin_x),
+        wcs_number(origin_y),
+        wcs_number(offset_x),
+        wcs_number(-offset_y),
+        xml(&coverage.identifier),
+        xml(&coverage.title),
+    )
+    .expect("writing to a String cannot fail");
+    if coverage.bands.len() > 1 {
+        write!(
+            output,
+            "<wcs:interval><wcs:min>1</wcs:min><wcs:max>{}</wcs:max></wcs:interval>",
+            coverage.bands.len()
+        )
+        .expect("writing to a String cannot fail");
+    } else {
+        output.push_str("<wcs:singleValue>1</wcs:singleValue>");
+    }
+    write!(
+        output,
+        "</wcs:values></wcs:AxisDescription></wcs:axisDescription></wcs:RangeSet></wcs:rangeSet><wcs:supportedCRSs><wcs:requestResponseCRSs>{crs}</wcs:requestResponseCRSs></wcs:supportedCRSs><wcs:supportedFormats nativeFormat=\"GeoTIFF\"><wcs:formats>GeoTIFF</wcs:formats></wcs:supportedFormats><wcs:supportedInterpolations default=\"nearest neighbor\"><wcs:interpolationMethod>nearest neighbor</wcs:interpolationMethod></wcs:supportedInterpolations></wcs:CoverageOffering>"
+    )
+    .expect("writing to a String cannot fail");
+}
+
+fn legacy_crs_name(crs_uri: &str) -> String {
+    crs_uri
+        .strip_prefix("http://www.opengis.net/def/crs/EPSG/0/")
+        .map_or_else(|| crs_uri.to_owned(), |code| format!("EPSG:{code}"))
+}
+
+fn write_wcs_100_operation(output: &mut String, operation: &str, endpoint: &str) {
+    write!(
+        output,
+        "<wcs:{operation}><wcs:DCPType><wcs:HTTP><wcs:Get><wcs:OnlineResource xlink:href=\"{endpoint}\"/></wcs:Get></wcs:HTTP></wcs:DCPType><wcs:DCPType><wcs:HTTP><wcs:Post><wcs:OnlineResource xlink:href=\"{endpoint}\"/></wcs:Post></wcs:HTTP></wcs:DCPType></wcs:{operation}>"
+    )
+    .expect("writing to a String cannot fail");
+}
+
+fn write_wcs_100_contact(output: &mut String, provider: Option<&ServiceProvider>, endpoint: &str) {
+    let Some(provider) = provider else {
+        return;
+    };
+    write!(
+        output,
+        "<wcs:responsibleParty><wcs:individualName>{}</wcs:individualName><wcs:organisationName>{}</wcs:organisationName><wcs:positionName>{}</wcs:positionName><wcs:contactInfo><wcs:phone>",
+        xml(&provider.individual_name),
+        xml(&provider.name),
+        xml(&provider.position_name),
+    )
+    .expect("writing to a String cannot fail");
+    if !provider.voice.is_empty() {
+        write!(output, "<wcs:voice>{}</wcs:voice>", xml(&provider.voice))
+            .expect("writing to a String cannot fail");
+    }
+    if !provider.facsimile.is_empty() {
+        write!(
+            output,
+            "<wcs:facsimile>{}</wcs:facsimile>",
+            xml(&provider.facsimile)
+        )
+        .expect("writing to a String cannot fail");
+    }
+    output.push_str("</wcs:phone><wcs:address>");
+    for (element, value) in [
+        ("deliveryPoint", provider.delivery_point.as_str()),
+        ("city", provider.city.as_str()),
+        ("administrativeArea", provider.administrative_area.as_str()),
+        ("postalCode", provider.postal_code.as_str()),
+        ("country", provider.country.as_str()),
+        ("electronicMailAddress", provider.email.as_str()),
+    ] {
+        if !value.is_empty() {
+            write!(output, "<wcs:{element}>{}</wcs:{element}>", xml(value))
+                .expect("writing to a String cannot fail");
+        }
+    }
+    write!(
+        output,
+        "</wcs:address><wcs:onlineResource xlink:href=\"{endpoint}\"/></wcs:contactInfo></wcs:responsibleParty>"
+    )
+    .expect("writing to a String cannot fail");
+}
+
+fn write_wcs_100_coverage_summary(output: &mut String, coverage: &CoverageSummary) {
+    output.push_str("<wcs:CoverageOfferingBrief>");
+    if let Some(abstract_text) = &coverage.abstract_text {
+        write!(
+            output,
+            "<wcs:description>{}</wcs:description>",
+            xml(abstract_text)
+        )
+        .expect("writing to a String cannot fail");
+    }
+    write!(
+        output,
+        "<wcs:name>{}</wcs:name><wcs:label>{}</wcs:label>",
+        xml(&coverage.identifier),
+        xml(&coverage.title),
+    )
+    .expect("writing to a String cannot fail");
+    if let (Some(lower), Some(upper)) = (coverage.wgs84_lower, coverage.wgs84_upper) {
+        write!(
+            output,
+            "<wcs:lonLatEnvelope srsName=\"urn:ogc:def:crs:OGC:1.3:CRS84\"><gml:pos>{} {}</gml:pos><gml:pos>{} {}</gml:pos></wcs:lonLatEnvelope>",
+            lower.0, lower.1, upper.0, upper.1,
+        )
+        .expect("writing to a String cannot fail");
+    }
+    if !coverage.keywords.is_empty() {
+        output.push_str("<wcs:keywords>");
+        for keyword in &coverage.keywords {
+            write!(output, "<wcs:keyword>{}</wcs:keyword>", xml(keyword))
+                .expect("writing to a String cannot fail");
+        }
+        output.push_str("</wcs:keywords>");
+    }
+    output.push_str("</wcs:CoverageOfferingBrief>");
 }
 
 fn write_coverage_summary(output: &mut String, coverage: &CoverageSummary) {
@@ -1502,6 +1743,66 @@ mod tests {
     }
 
     #[test]
+    fn wcs_100_capabilities_use_legacy_root_bindings_and_coverage_inventory() {
+        let coverage = |identifier: &str| CoverageSummary {
+            identifier: identifier.to_owned(),
+            title: format!("{identifier} title"),
+            abstract_text: Some(format!("{identifier} abstract")),
+            keywords: vec!["raster".to_owned()],
+            crs_uri: "http://www.opengis.net/def/crs/EPSG/0/4326".to_owned(),
+            lower: (0.0, 1.0),
+            upper: (2.0, 3.0),
+            wgs84_lower: Some((0.0, 1.0)),
+            wgs84_upper: Some((2.0, 3.0)),
+            width: 2,
+            height: 1,
+            bands: vec![range_field("value")],
+        };
+        let document = Capabilities {
+            service: ServiceMetadata {
+                title: "Legacy raster service".to_owned(),
+                abstract_text: "Legacy coverage access".to_owned(),
+                keywords: vec!["WCS".to_owned()],
+                online_resource: "https://example.invalid/wcs".to_owned(),
+                update_sequence: 9,
+                provider: Some(provider()),
+            },
+            coverages: vec![coverage("demo__one"), coverage("demo__two")],
+            get_coverage: true,
+        }
+        .to_xml_100()
+        .unwrap();
+
+        assert!(
+            document.starts_with("<?xml version=\"1.0\" encoding=\"UTF-8\"?><wcs:WCS_Capabilities")
+        );
+        assert!(document.contains("xmlns:wcs=\"http://www.opengis.net/wcs\""));
+        assert!(document.contains("version=\"1.0.0\" updateSequence=\"9\""));
+        assert!(document.contains("<wcs:Service><wcs:description>Legacy coverage access</wcs:description><wcs:name>WCS</wcs:name>"));
+        assert_eq!(document.matches("<wcs:CoverageOfferingBrief>").count(), 2);
+        assert!(document.contains("<wcs:name>demo__one</wcs:name>"));
+        assert!(document.contains("<wcs:name>demo__two</wcs:name>"));
+        assert_eq!(document.matches("<wcs:GetCapabilities>").count(), 1);
+        assert_eq!(document.matches("<wcs:DescribeCoverage>").count(), 1);
+        assert_eq!(document.matches("<wcs:GetCoverage>").count(), 1);
+        assert_eq!(document.matches("<wcs:DCPType>").count(), 6);
+        assert_eq!(document.matches("<wcs:OnlineResource ").count(), 6);
+        assert!(
+            document.contains("<wcs:Exception><wcs:Format>application/vnd.ogc.se_xml</wcs:Format>")
+        );
+        assert!(
+            document.contains("<wcs:lonLatEnvelope srsName=\"urn:ogc:def:crs:OGC:1.3:CRS84\">")
+        );
+        let mut reader = quick_xml::Reader::from_str(&document);
+        reader.config_mut().check_end_names = true;
+        loop {
+            if matches!(reader.read_event().unwrap(), quick_xml::events::Event::Eof) {
+                break;
+            }
+        }
+    }
+
+    #[test]
     fn parses_bounded_wcs_xml_post_core_profile() {
         let context = request_context_from_xml(
             "xml-wcs".to_owned(),
@@ -1720,12 +2021,34 @@ mod tests {
         assert!(document.contains("<swe:interval>0 65535</swe:interval>"));
         assert!(document.contains(">65535</swe:nilValue>"));
         assert!(document.contains("<wcs:nativeFormat>image/tiff</wcs:nativeFormat>"));
+        let legacy = capabilities
+            .describe_coverage_100(&["demo__elevation".to_owned()])
+            .unwrap();
+        assert!(legacy.contains("<wcs:CoverageDescription"));
+        assert!(legacy.contains("version=\"1.0.0\""));
+        assert!(legacy.contains("<wcs:CoverageOffering>"));
+        assert!(legacy.contains("<wcs:name>demo__elevation</wcs:name>"));
+        assert!(legacy.contains("<gml:Envelope srsName=\"EPSG:3857\">"));
+        assert!(legacy.contains("<gml:high>1 2</gml:high>"));
+        assert!(legacy.contains("<wcs:requestResponseCRSs>EPSG:3857"));
+        assert!(legacy.contains("<wcs:formats>GeoTIFF</wcs:formats>"));
+        assert!(legacy.contains("<wcs:interpolationMethod>nearest neighbor"));
+        quick_xml::Reader::from_str(&legacy)
+            .read_event()
+            .expect("legacy description must parse");
         assert_eq!(
             capabilities.describe_coverage("missing"),
             Err(DescribeCoverageError::NotDefined)
         );
         assert_eq!(
             capabilities.describe_coverage("bad\u{1}"),
+            Err(DescribeCoverageError::InvalidIdentifier)
+        );
+        assert_eq!(
+            capabilities.describe_coverage_100(&[
+                "demo__elevation".to_owned(),
+                "demo__elevation".to_owned(),
+            ]),
             Err(DescribeCoverageError::InvalidIdentifier)
         );
     }

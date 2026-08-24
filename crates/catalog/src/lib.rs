@@ -114,6 +114,16 @@ pub struct ResourceMetadata {
     pub geographic_bounds: Option<CatalogBounds>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub metadata_links: Vec<MetadataLink>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub declared_attributes: Vec<ResourceAttributeMetadata>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ResourceAttributeMetadata {
+    pub name: String,
+    pub min_occurs: u8,
+    pub max_occurs: u8,
+    pub nillable: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -520,6 +530,20 @@ fn validate_resource_metadata(metadata: &ResourceMetadata) -> Result<(), Catalog
                 || link.metadata_type != "Other"
                 || !valid_metadata_location(&link.location)
         })
+        || metadata.declared_attributes.len() > 256
+        || metadata.declared_attributes.iter().any(|attribute| {
+            !valid_native_identifier(&attribute.name)
+                || attribute.min_occurs > 1
+                || attribute.max_occurs != 1
+                || attribute.min_occurs > attribute.max_occurs
+        })
+        || metadata
+            .declared_attributes
+            .iter()
+            .map(|attribute| &attribute.name)
+            .collect::<std::collections::BTreeSet<_>>()
+            .len()
+            != metadata.declared_attributes.len()
     {
         return Err(CatalogError::InvalidResourceMetadata);
     }
@@ -1588,17 +1612,19 @@ fn import_stores(
             issues.push(issue(entry, "invalid-store-name"));
             continue;
         };
-        let kind = values
-            .get("type")
-            .map(|value| value.to_ascii_lowercase())
-            .unwrap_or_default();
+        let document = root.join(&entry.relative_path);
+        let kind = if let Some(value) = values.get("type") {
+            value.clone()
+        } else {
+            xml_allowlisted_entry(&document, max_bytes, "dbtype")?.unwrap_or_default()
+        }
+        .to_ascii_lowercase();
         let endpoint = if kind.contains("postgis") {
             StoreEndpoint::Database {
                 connection: SecretReference::environment("POSTGIS_URL")
                     .map_err(|_| CatalogImportError::SecretReference)?,
             }
         } else if kind.contains("shape") || kind.contains("geopackage") {
-            let document = root.join(&entry.relative_path);
             let mut source = xml_allowlisted_entry(&document, max_bytes, "url")?;
             if source.is_none() && kind.contains("geopackage") {
                 source = xml_allowlisted_entry(&document, max_bytes, "database")?;
@@ -1628,7 +1654,7 @@ fn import_stores(
                 issues.push(issue(entry, "invalid-native-store-schema"));
                 continue;
             }
-            value
+            Some(value.unwrap_or_else(|| "public".to_owned()))
         } else {
             None
         };
@@ -2070,6 +2096,10 @@ enum ResourceMetadataField {
     MetadataLinkType,
     MetadataType,
     MetadataContent,
+    AttributeName,
+    AttributeMinOccurs,
+    AttributeMaxOccurs,
+    AttributeNillable,
 }
 
 #[derive(Default)]
@@ -2081,6 +2111,8 @@ struct ParsedResourceMetadata {
     geographic: [Option<String>; 5],
     metadata_links: Vec<MetadataLink>,
     pending_metadata_link: PendingMetadataLink,
+    declared_attributes: Vec<ResourceAttributeMetadata>,
+    pending_attribute: PendingResourceAttribute,
 }
 
 #[derive(Default)]
@@ -2088,6 +2120,14 @@ struct PendingMetadataLink {
     mime_type: Option<String>,
     metadata_type: Option<String>,
     location: Option<String>,
+}
+
+#[derive(Default)]
+struct PendingResourceAttribute {
+    name: Option<String>,
+    min_occurs: Option<u8>,
+    max_occurs: Option<u8>,
+    nillable: Option<bool>,
 }
 
 fn parse_resource_metadata(
@@ -2160,20 +2200,14 @@ fn parse_resource_metadata(
                 if stack.last().is_some_and(|name| name == "metadataLink") {
                     finish_metadata_link(&mut parsed)?;
                 }
+                if stack.last().is_some_and(|name| name == "attribute") {
+                    finish_resource_attribute(&mut parsed)?;
+                }
                 stack.pop().ok_or(CatalogImportError::MalformedXml)?;
             }
             Event::Empty(element) => {
                 let name = local_name(element.name().as_ref())?;
-                if name == "abstract"
-                    && stack
-                        .last()
-                        .is_some_and(|parent| parent == "featureType" || parent == "coverage")
-                {
-                    if parsed.abstract_text.is_some() {
-                        return Err(CatalogImportError::MalformedXml);
-                    }
-                    parsed.abstract_text = Some(String::new());
-                }
+                record_empty_resource_metadata_element(&mut parsed, &stack, &name)?;
             }
             Event::Decl(_) | Event::Comment(_) => {}
             Event::Eof => break,
@@ -2192,9 +2226,28 @@ fn parse_resource_metadata(
         native_bounds: parsed_bounds(parsed.native)?,
         geographic_bounds: parsed_bounds(parsed.geographic)?,
         metadata_links: parsed.metadata_links,
+        declared_attributes: parsed.declared_attributes,
     };
     validate_resource_metadata(&metadata).map_err(CatalogImportError::Catalog)?;
     Ok(metadata)
+}
+
+fn record_empty_resource_metadata_element(
+    parsed: &mut ParsedResourceMetadata,
+    stack: &[String],
+    name: &str,
+) -> Result<(), CatalogImportError> {
+    if name == "abstract"
+        && stack
+            .last()
+            .is_some_and(|parent| parent == "featureType" || parent == "coverage")
+    {
+        if parsed.abstract_text.is_some() {
+            return Err(CatalogImportError::MalformedXml);
+        }
+        parsed.abstract_text = Some(String::new());
+    }
+    Ok(())
 }
 
 fn resource_metadata_field(stack: &[String]) -> Option<ResourceMetadataField> {
@@ -2218,6 +2271,10 @@ fn resource_metadata_field(stack: &[String]) -> Option<ResourceMetadataField> {
         ("metadataLink", "type") => Some(ResourceMetadataField::MetadataLinkType),
         ("metadataLink", "metadataType") => Some(ResourceMetadataField::MetadataType),
         ("metadataLink", "content") => Some(ResourceMetadataField::MetadataContent),
+        ("attribute", "name") => Some(ResourceMetadataField::AttributeName),
+        ("attribute", "minOccurs") => Some(ResourceMetadataField::AttributeMinOccurs),
+        ("attribute", "maxOccurs") => Some(ResourceMetadataField::AttributeMaxOccurs),
+        ("attribute", "nillable") => Some(ResourceMetadataField::AttributeNillable),
         _ => None,
     }
 }
@@ -2268,7 +2325,67 @@ fn store_resource_metadata_field(
         ResourceMetadataField::MetadataContent => {
             parsed.pending_metadata_link.location = Some(value.to_owned());
         }
+        ResourceMetadataField::AttributeName => {
+            parsed.pending_attribute.name = Some(value.to_owned());
+        }
+        ResourceMetadataField::AttributeMinOccurs => {
+            parsed.pending_attribute.min_occurs = Some(
+                value
+                    .parse::<u8>()
+                    .map_err(|_| CatalogImportError::MalformedXml)?,
+            );
+        }
+        ResourceMetadataField::AttributeMaxOccurs => {
+            parsed.pending_attribute.max_occurs = Some(
+                value
+                    .parse::<u8>()
+                    .map_err(|_| CatalogImportError::MalformedXml)?,
+            );
+        }
+        ResourceMetadataField::AttributeNillable => {
+            parsed.pending_attribute.nillable = Some(
+                value
+                    .parse::<bool>()
+                    .map_err(|_| CatalogImportError::MalformedXml)?,
+            );
+        }
     }
+    Ok(())
+}
+
+fn finish_resource_attribute(
+    parsed: &mut ParsedResourceMetadata,
+) -> Result<(), CatalogImportError> {
+    let pending = std::mem::take(&mut parsed.pending_attribute);
+    let (Some(name), Some(min_occurs), Some(max_occurs), Some(nillable)) = (
+        pending.name,
+        pending.min_occurs,
+        pending.max_occurs,
+        pending.nillable,
+    ) else {
+        return Err(CatalogImportError::MalformedXml);
+    };
+    if parsed.declared_attributes.len() >= 256 {
+        return Err(CatalogImportError::LimitExceeded);
+    }
+    let attribute = ResourceAttributeMetadata {
+        name,
+        min_occurs,
+        max_occurs,
+        nillable,
+    };
+    if !valid_native_identifier(&attribute.name)
+        || attribute.min_occurs > 1
+        || attribute.max_occurs != 1
+        || attribute.min_occurs > attribute.max_occurs
+        || parsed
+            .declared_attributes
+            .iter()
+            .any(|existing| existing.name == attribute.name)
+    {
+        return Err(CatalogImportError::MalformedXml);
+    }
+    parsed.declared_attributes.push(attribute);
     Ok(())
 }
 
@@ -3253,7 +3370,7 @@ mod tests {
         .unwrap();
         fs::write(
             workspace.join("pg/datastore.xml"),
-            b"<dataStore><name>pg</name><type>PostGIS</type><connectionParameters><entry key=\"schema\">public</entry><entry key=\"passwd\">discard-me</entry></connectionParameters></dataStore>",
+            b"<dataStore><name>pg</name><connectionParameters><entry key=\"dbtype\">postgisng</entry><entry key=\"schema\">public</entry><entry key=\"passwd\">discard-me</entry></connectionParameters></dataStore>",
         )
         .unwrap();
         fs::write(
@@ -3464,7 +3581,7 @@ mod tests {
         let path = directory.path().join("featuretype.xml");
         fs::write(
             &path,
-            b"<featureType><title>Roads &amp; paths</title><abstract>Public roads</abstract><keywords><string>roads</string><string>transport</string></keywords><nativeBoundingBox><minx>1</minx><miny>2</miny><maxx>3</maxx><maxy>4</maxy><crs>EPSG:4326</crs></nativeBoundingBox><latLonBoundingBox><minx>-1</minx><miny>-2</miny><maxx>5</maxx><maxy>6</maxy><crs>EPSG:4326</crs></latLonBoundingBox><metadataLinks><metadataLink><type>text/html</type><metadataType>other</metadataType><content>https://example.invalid/roads?view=full&amp;safe=true</content><about>ignored</about></metadataLink><metadataLink><type>undef</type><metadataType>other</metadataType><about>ignored</about></metadataLink></metadataLinks></featureType>",
+            b"<featureType><title>Roads &amp; paths</title><abstract>Public roads</abstract><keywords><string>roads</string><string>transport</string></keywords><nativeBoundingBox><minx>1</minx><miny>2</miny><maxx>3</maxx><maxy>4</maxy><crs>EPSG:4326</crs></nativeBoundingBox><latLonBoundingBox><minx>-1</minx><miny>-2</miny><maxx>5</maxx><maxy>6</maxy><crs>EPSG:4326</crs></latLonBoundingBox><attributes><attribute><name>geom</name><minOccurs>0</minOccurs><maxOccurs>1</maxOccurs><nillable>false</nillable></attribute><attribute><name>label</name><minOccurs>1</minOccurs><maxOccurs>1</maxOccurs><nillable>false</nillable></attribute></attributes><metadataLinks><metadataLink><type>text/html</type><metadataType>other</metadataType><content>https://example.invalid/roads?view=full&amp;safe=true</content><about>ignored</about></metadataLink><metadataLink><type>undef</type><metadataType>other</metadataType><about>ignored</about></metadataLink></metadataLinks></featureType>",
         )
         .unwrap();
         let metadata = parse_resource_metadata(&path, 4096, "fallback").unwrap();
@@ -3480,6 +3597,23 @@ mod tests {
         );
         assert_eq!(metadata.native_bounds.unwrap().max_y, "4");
         assert_eq!(metadata.geographic_bounds.unwrap().min_x, "-1");
+        assert_eq!(
+            metadata.declared_attributes,
+            [
+                ResourceAttributeMetadata {
+                    name: "geom".into(),
+                    min_occurs: 0,
+                    max_occurs: 1,
+                    nillable: false,
+                },
+                ResourceAttributeMetadata {
+                    name: "label".into(),
+                    min_occurs: 1,
+                    max_occurs: 1,
+                    nillable: false,
+                },
+            ]
+        );
 
         fs::write(
             &path,
@@ -3500,6 +3634,16 @@ mod tests {
         fs::write(
             &path,
             b"<featureType><title>Roads</title><nativeBoundingBox><minx>1</minx></nativeBoundingBox></featureType>",
+        )
+        .unwrap();
+        assert!(matches!(
+            parse_resource_metadata(&path, 4096, "fallback"),
+            Err(CatalogImportError::MalformedXml)
+        ));
+
+        fs::write(
+            &path,
+            b"<featureType><title>Roads</title><attributes><attribute><name>geom</name><minOccurs>0</minOccurs><maxOccurs>1</maxOccurs><nillable>false</nillable></attribute><attribute><name>geom</name><minOccurs>0</minOccurs><maxOccurs>1</maxOccurs><nillable>false</nillable></attribute></attributes></featureType>",
         )
         .unwrap();
         assert!(matches!(
@@ -3677,6 +3821,57 @@ mod tests {
         }
         config::rollback_data_dir_migration(&migrated).unwrap();
         assert!(!migrated.exists());
+    }
+
+    #[test]
+    #[ignore = "requires an isolated authoritative WFS 1.0 CITE data directory"]
+    fn integration_imports_exact_wfs10_cite_catalog() {
+        let source = std::env::var_os("TASTEGEO_WFS10_CITE_DATA_DIR")
+            .expect("TASTEGEO_WFS10_CITE_DATA_DIR is required");
+        let imported = import_geoserver_data_dir(Path::new(&source), 8 * 1024 * 1024).unwrap();
+        let expected_stores = ["cdf:cdf", "cgf:cgf"];
+        let expected_resources = [
+            "cdf:Fifteen",
+            "cdf:Nulls",
+            "cdf:Other",
+            "cdf:Seven",
+            "cgf:Lines",
+            "cgf:MLines",
+            "cgf:MPoints",
+            "cgf:MPolygons",
+            "cgf:Points",
+            "cgf:Polygons",
+        ];
+        let actual_stores = imported
+            .catalog
+            .stores
+            .keys()
+            .map(String::as_str)
+            .collect::<Vec<_>>();
+        let actual_resources = imported
+            .catalog
+            .resources
+            .keys()
+            .filter(|name| expected_resources.contains(&name.as_str()))
+            .map(String::as_str)
+            .collect::<Vec<_>>();
+        let issue_codes = imported
+            .issues
+            .iter()
+            .map(|issue| issue.code.as_str())
+            .collect::<std::collections::BTreeSet<_>>();
+        assert_eq!(
+            actual_stores, expected_stores,
+            "issue codes: {issue_codes:?}"
+        );
+        assert_eq!(actual_resources, expected_resources);
+        for store in expected_stores {
+            assert_eq!(
+                imported.catalog.stores[store].native_schema.as_deref(),
+                Some("public")
+            );
+        }
+        imported.catalog.validate().unwrap();
     }
 
     #[test]
