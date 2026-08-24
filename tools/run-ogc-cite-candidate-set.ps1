@@ -24,6 +24,15 @@ $requiredSuites = @(
     'ets-wms11', 'ets-wms13', 'ets-wfs10', 'ets-wfs11',
     'ets-wfs20', 'ets-wmts10', 'ets-wcs10'
 )
+$expectedSuiteResults = @{
+    'ets-wms11' = [pscustomobject]@{ total = 88; passed = 88; skipped = 0 }
+    'ets-wms13' = [pscustomobject]@{ total = 222; passed = 222; skipped = 0 }
+    'ets-wfs10' = [pscustomobject]@{ total = 290; passed = 290; skipped = 0 }
+    'ets-wfs11' = [pscustomobject]@{ total = 99; passed = 99; skipped = 0 }
+    'ets-wfs20' = [pscustomobject]@{ total = 812; passed = 290; skipped = 522 }
+    'ets-wmts10' = [pscustomobject]@{ total = 62; passed = 45; skipped = 17 }
+    'ets-wcs10' = [pscustomobject]@{ total = 80; passed = 80; skipped = 0 }
+}
 
 function Get-RegularSnapshot {
     param(
@@ -126,7 +135,8 @@ function Assert-TrackedSourceState {
 }
 
 function Assert-ExecutionManifest {
-    param([string]$SuiteDirectory, [string]$SuiteId, $ExecutionContract, $SuitePin)
+    param([string]$SuiteDirectory, [string]$SuiteId, $ExecutionContract, $SuitePin,
+        $ExpectedResult)
 
     $expectedFiles = @('ctl-summary.xml', 'earl-results.rdf', 'execution-manifest.json', 'runner.log.sanitized.txt')
     $actualFiles = @(Get-ChildItem -LiteralPath $SuiteDirectory -Force -File |
@@ -139,6 +149,12 @@ function Assert-ExecutionManifest {
     $manifestRecord = Read-StrictJson -Path (Join-Path $SuiteDirectory 'execution-manifest.json') `
         -MaximumBytes 1MB -Label "OGC CITE $SuiteId execution manifest"
     $manifest = $manifestRecord.Value
+    if ($null -eq $ExpectedResult -or
+        [long]$manifest.total -ne [long]$ExpectedResult.total -or
+        [long]$manifest.passed -ne [long]$ExpectedResult.passed -or
+        [long]$manifest.skipped -ne [long]$ExpectedResult.skipped) {
+        throw "OGC CITE $SuiteId execution cardinality differs from the fixed combined profile"
+    }
     $zeroFields = @('failed', 'inherited_failure', 'not_tested', 'warning', 'best_practice', 'earl_failed')
     foreach ($field in $zeroFields) {
         if ([long]$manifest.$field -ne 0) { throw "OGC CITE $SuiteId has a nonzero $field count" }
@@ -356,10 +372,33 @@ function Invoke-SelfTest {
             -Body ((($selfManifest | ConvertTo-Json -Depth 8) -replace "`r", '') + "`n")
         $record = Assert-ExecutionManifest -SuiteDirectory $suiteDirectory `
             -SuiteId $requiredSuites[0] -ExecutionContract ([pscustomobject]@{ report_id = 'CITE-SELF' }) `
-            -SuitePin ([pscustomobject]@{ suite_version = '1.0'; suite_commit = ('b' * 40) })
+            -SuitePin ([pscustomobject]@{ suite_version = '1.0'; suite_commit = ('b' * 40) }) `
+            -ExpectedResult ([pscustomobject]@{ total = 3; passed = 2; skipped = 1 })
         if ([string]$record.verdict -cne 'pass' -or [long]$record.total -ne 3) {
             throw 'candidate-set self-test did not accept an exact applicable PASS manifest'
         }
+        $selfManifest.total = 2
+        $selfManifest.passed = 1
+        $selfManifest.earl_total = 1
+        $selfManifest.earl_passed = 0
+        [IO.File]::WriteAllText($selfManifestPath,
+            ((($selfManifest | ConvertTo-Json -Depth 8) -replace "`r", '') + "`n"),
+            [Text.UTF8Encoding]::new($false))
+        $underCardinalityRejected = $false
+        try {
+            Assert-ExecutionManifest -SuiteDirectory $suiteDirectory `
+                -SuiteId $requiredSuites[0] `
+                -ExecutionContract ([pscustomobject]@{ report_id = 'CITE-SELF' }) `
+                -SuitePin ([pscustomobject]@{ suite_version = '1.0'; suite_commit = ('b' * 40) }) `
+                -ExpectedResult ([pscustomobject]@{ total = 3; passed = 2; skipped = 1 }) | Out-Null
+        } catch { $underCardinalityRejected = $true }
+        if (-not $underCardinalityRejected) {
+            throw 'candidate-set self-test accepted a zero-error under-cardinality suite manifest'
+        }
+        $selfManifest.total = 3
+        $selfManifest.passed = 2
+        $selfManifest.earl_total = 2
+        $selfManifest.earl_passed = 1
         $selfManifest.failed = 1
         [IO.File]::WriteAllText($selfManifestPath,
             ((($selfManifest | ConvertTo-Json -Depth 8) -replace "`r", '') + "`n"),
@@ -368,7 +407,8 @@ function Invoke-SelfTest {
         try {
             Assert-ExecutionManifest -SuiteDirectory $suiteDirectory `
                 -SuiteId $requiredSuites[0] -ExecutionContract ([pscustomobject]@{ report_id = 'CITE-SELF' }) `
-                -SuitePin ([pscustomobject]@{ suite_version = '1.0'; suite_commit = ('b' * 40) }) | Out-Null
+                -SuitePin ([pscustomobject]@{ suite_version = '1.0'; suite_commit = ('b' * 40) }) `
+                -ExpectedResult ([pscustomobject]@{ total = 3; passed = 2; skipped = 1 }) | Out-Null
         } catch { $manifestRejected = $true }
         if (-not $manifestRejected) { throw 'candidate-set self-test accepted a failing suite manifest' }
         Write-Output 'OGC_CITE_CANDIDATE_SET_MANIFEST_SELF_TEST=PASS'
@@ -533,7 +573,8 @@ try {
                 throw 'suite policy cardinality is invalid'
             }
             $record = Assert-ExecutionManifest -SuiteDirectory $suiteOutput -SuiteId $suiteId `
-                -ExecutionContract $executionContract[0] -SuitePin $suitePin[0]
+                -ExecutionContract $executionContract[0] -SuitePin $suitePin[0] `
+                -ExpectedResult $expectedSuiteResults[$suiteId]
         } catch {
             Publish-FailureCheckpoint -StagingDirectory $staging -FinalDirectory $output `
                 -FailedSuiteId $suiteId -CompletedSuites @($completed) `
