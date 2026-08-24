@@ -44,6 +44,12 @@ of every `custom-build` entry source and its reviewed process/network/include le
 resolved, package-confined static Rust module closure are separately hashed. Entry `#[path]`
 overrides and direct network primitives across the entry/module closure are denied. An isolated
 self-test requires a mutated module hash to fail.
+The workspace `server` build target is also inventoried. It validates the fixed
+66-file embedded GML/XLink schema tree, concatenates the bounded bytes into one
+`OUT_DIR` blob and emits a deterministic path-to-offset table; the server source
+contains the only static `include_bytes!` for that blob. The reviewed build
+entry has no process, network, or executable include surface, and any entry-byte
+change requires an explicit inventory digest update and review.
 The tool requires every workspace crate/binary/fuzz root to compile with
 `forbid(unsafe_code)`, and rejects direct unsafe blocks, unsafe functions/traits/implementations, or
 native extern declarations in workspace crate and fuzz-target sources. The security matrix runs

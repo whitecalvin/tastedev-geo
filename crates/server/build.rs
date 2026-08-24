@@ -36,6 +36,18 @@ fn collect_schema_paths(root: &Path, directory: &Path, paths: &mut Vec<String>) 
     }
 }
 
+fn rust_usize_literal(value: usize) -> String {
+    let digits = value.to_string();
+    let mut literal = String::with_capacity(digits.len() + digits.len() / 3);
+    for (index, digit) in digits.chars().enumerate() {
+        if index > 0 && (digits.len() - index).is_multiple_of(3) {
+            literal.push('_');
+        }
+        literal.push(digit);
+    }
+    literal
+}
+
 fn main() {
     let manifest = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").expect("manifest directory"));
     let schema_root = manifest.join("schemas");
@@ -50,8 +62,10 @@ fn main() {
         "embedded schema inventory must contain exactly 66 files"
     );
     let mut total_bytes = 0_u64;
-    for path in &paths {
-        let bytes = fs::read(schema_root.join(path))
+    let mut blob = Vec::new();
+    let mut records = Vec::with_capacity(paths.len());
+    for path in paths {
+        let bytes = fs::read(schema_root.join(&path))
             .unwrap_or_else(|error| panic!("failed to read embedded schema {path}: {error}"));
         assert!(
             !bytes.is_empty() && bytes.len() <= 256 * 1024,
@@ -62,7 +76,12 @@ fn main() {
             !text.contains("<!doctype") && !text.contains("<!entity"),
             "embedded schema {path} contains a prohibited declaration"
         );
-        total_bytes += u64::try_from(bytes.len()).expect("schema size must fit u64");
+        total_bytes = total_bytes
+            .checked_add(u64::try_from(bytes.len()).expect("schema size must fit u64"))
+            .expect("embedded schema byte count overflow");
+        let start = blob.len();
+        blob.extend_from_slice(&bytes);
+        records.push((path, start, blob.len()));
     }
     assert!(
         total_bytes <= 2 * 1024 * 1024,
@@ -72,16 +91,20 @@ fn main() {
     let mut generated = String::from(
         "pub(crate) fn get(path: &str) -> Option<&'static [u8]> {\n    match path {\n",
     );
-    for path in paths {
+    for (path, start, end) in records {
+        let start = rust_usize_literal(start);
+        let end = rust_usize_literal(end);
         writeln!(
             generated,
-            "        {path:?} => Some(&include_bytes!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/schemas/{path}\"))[..]),"
+            "        {path:?} => Some(&BYTES[{start}..{end}]),"
         )
         .expect("write generated schema arm");
     }
     generated.push_str("        _ => None,\n    }\n}\n");
 
-    let output = PathBuf::from(env::var_os("OUT_DIR").expect("build output directory"))
-        .join("embedded_schemas.rs");
-    fs::write(output, generated).expect("write embedded schema inventory");
+    let output_directory = PathBuf::from(env::var_os("OUT_DIR").expect("build output directory"));
+    fs::write(output_directory.join("embedded_schemas.bin"), blob)
+        .expect("write embedded schema bytes");
+    fs::write(output_directory.join("embedded_schemas.rs"), generated)
+        .expect("write embedded schema inventory");
 }

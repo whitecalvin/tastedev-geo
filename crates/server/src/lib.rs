@@ -41,6 +41,7 @@ use tokio::sync::{Mutex, OwnedSemaphorePermit, Semaphore};
 use tokio_util::sync::CancellationToken;
 
 mod embedded_schemas {
+    static BYTES: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/embedded_schemas.bin"));
     include!(concat!(env!("OUT_DIR"), "/embedded_schemas.rs"));
 }
 
