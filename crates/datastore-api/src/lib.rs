@@ -1606,7 +1606,7 @@ fn exact_f64_from_i64(value: i64) -> Option<f64> {
     (widened.is_finite() && widened as i128 == i128::from(value)).then_some(widened)
 }
 
-/// Returns whether a literal is an ISO 8601 calendar date (`YYYY-MM-DD`).
+/// Returns whether a literal is an XML Schema calendar date with an optional timezone.
 #[must_use]
 pub fn is_valid_date_literal(value: &str) -> bool {
     parse_date(value).is_ok()
@@ -1621,7 +1621,24 @@ pub fn is_valid_datetime_literal(value: &str) -> bool {
 }
 
 fn parse_date(value: &str) -> Result<NaiveDate, StoreError> {
-    NaiveDate::parse_from_str(value, "%Y-%m-%d").map_err(|_| StoreError::InvalidQuery)
+    let date = match value.as_bytes() {
+        bytes if bytes.len() == 10 => value,
+        bytes if bytes.len() == 11 && bytes[10] == b'Z' => &value[..10],
+        bytes if bytes.len() == 16 && matches!(bytes[10], b'+' | b'-') && bytes[13] == b':' => {
+            let hour = value[11..13]
+                .parse::<u8>()
+                .map_err(|_| StoreError::InvalidQuery)?;
+            let minute = value[14..16]
+                .parse::<u8>()
+                .map_err(|_| StoreError::InvalidQuery)?;
+            if hour > 14 || minute > 59 || (hour == 14 && minute != 0) {
+                return Err(StoreError::InvalidQuery);
+            }
+            &value[..10]
+        }
+        _ => return Err(StoreError::InvalidQuery),
+    };
+    NaiveDate::parse_from_str(date, "%Y-%m-%d").map_err(|_| StoreError::InvalidQuery)
 }
 
 fn parse_datetime(value: &str) -> Result<i64, StoreError> {
@@ -3545,6 +3562,48 @@ mod tests {
             literal: Literal::Int64(9_007_199_254_740_993),
         });
         assert_eq!(inexact.validate(&schema), Err(StoreError::InvalidQuery));
+    }
+
+    #[test]
+    fn date_comparison_accepts_xsd_timezone_lexical_forms() {
+        let schema = FeatureType {
+            name: "events".to_owned(),
+            attributes: vec![AttributeDescriptor {
+                name: "event_date".to_owned(),
+                data_type: DataType::Date,
+                nullable: false,
+                write_mode: AttributeWriteMode::Required,
+            }],
+            geometry_attribute: None,
+            crs: None,
+        };
+        let feature = Feature {
+            id: "events.1".to_owned(),
+            values: BTreeMap::from([(
+                "event_date".to_owned(),
+                Value::Date("2002-12-03".to_owned()),
+            )]),
+        };
+        for lexical in ["2002-12-02Z", "2002-12-02+09:00", "2002-12-02-05:30"] {
+            let predicate = Predicate::Compare {
+                property: "event_date".to_owned(),
+                operator: Comparison::Greater,
+                literal: Literal::String(lexical.to_owned()),
+            };
+            assert_eq!(
+                evaluate_predicate(&predicate, &feature, &schema),
+                Ok(true),
+                "valid xsd:date lexical form: {lexical}"
+            );
+        }
+        for invalid in [
+            "2002-12-02+14:01",
+            "2002-12-02+15:00",
+            "2002-12-02+0900",
+            "2002-12-02junk",
+        ] {
+            assert!(!is_valid_date_literal(invalid), "invalid form: {invalid}");
+        }
     }
 
     #[tokio::test]

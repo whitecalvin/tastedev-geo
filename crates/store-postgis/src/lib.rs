@@ -2741,7 +2741,7 @@ mod tests {
                 Predicate::Compare {
                     property: "opened".to_owned(),
                     operator: Comparison::GreaterOrEqual,
-                    literal: Literal::String("2024-02-29".to_owned()),
+                    literal: Literal::String("2024-02-29+09:00".to_owned()),
                 },
                 Predicate::Between {
                     property: "observed_at".to_owned(),

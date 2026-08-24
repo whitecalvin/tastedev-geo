@@ -127,8 +127,8 @@ pub struct GetFeaturePlan {
     pub output_crs: Option<crs::CrsId>,
     pub sort: Vec<SortBy>,
     pub offset: u64,
-    /// Whether the client explicitly supplied `startIndex`; `GeoServer` emits result-page links only
-    /// for that paging profile (hits remains independently linkable).
+    /// Whether the client explicitly supplied `startIndex`; this controls `previous` link
+    /// generation while a bounded first page still receives `next` when more results exist.
     pub paging_requested: bool,
     pub limit: Option<u64>,
     pub hits_only: bool,
@@ -3046,6 +3046,8 @@ pub enum WfsError {
     InvalidQuery,
     #[error("WFS query exceeds the configured resource limit")]
     ResourceLimit,
+    #[error("CQL filter syntax is invalid")]
+    InvalidCql,
     #[error("WFS filter syntax is invalid")]
     InvalidFilter,
 }
@@ -6189,21 +6191,46 @@ pub fn bind_get_feature_links(
     plan: &mut GetFeaturePlan,
     online_resource: &str,
 ) -> Result<(), WfsError> {
+    let request = format!(
+        "SERVICE=WFS&REQUEST=GetFeature&VERSION={}&TYPENAMES={}",
+        plan.version, plan.type_name
+    );
+    let context = RequestContext::from_query("wfs-result-links".to_owned(), request.as_bytes())
+        .map_err(|_| WfsError::InvalidQuery)?;
+    bind_get_feature_links_with_context(plan, online_resource, &context)
+}
+
+/// Binds result links while preserving validated selectors from the original request.
+///
+/// # Errors
+/// Rejects an unsafe endpoint or any repeated selector that cannot be represented safely.
+pub fn bind_get_feature_links_with_context(
+    plan: &mut GetFeaturePlan,
+    online_resource: &str,
+    context: &RequestContext,
+) -> Result<(), WfsError> {
     validate_online_resource(online_resource)?;
     plan.application_schema_url = Some(describe_feature_type_url(plan, online_resource));
     if plan.version != V200 {
         return Ok(());
     }
+    plan.paging_requested |= plan.output_format == FeatureOutputFormat::Gml
+        && context.parameters.values("CQL_FILTER").is_empty();
     let mut query = form_urlencoded::Serializer::new(String::new());
-    query.append_pair("RESULTTYPE", "results");
+    append_get_feature_link_parameter(&mut query, context, "PROPERTYNAME", "PROPERTYNAME");
     query.append_pair("REQUEST", "GetFeature");
+    append_get_feature_link_parameter(&mut query, context, "OUTPUTFORMAT", "OUTPUTFORMAT");
     query.append_pair("VERSION", "2.0.0");
     query.append_pair("TYPENAMES", &plan.type_name);
     query.append_pair("SERVICE", "WFS");
+    if plan.hits_only {
+        query.append_pair("RESULTTYPE", "results");
+    }
     let page_size = plan.limit.unwrap_or(0);
     if page_size > 0 {
         query.append_pair("COUNT", &page_size.to_string());
     }
+    append_get_feature_link_trailing_selectors(&mut query, context);
     let next_offset = if plan.hits_only {
         0
     } else {
@@ -6218,12 +6245,14 @@ pub fn bind_get_feature_links(
     plan.hits_next_url = Some(format!("{online_resource}{separator}{}", query.finish()));
     if !plan.hits_only && plan.paging_requested && plan.offset > 0 && page_size > 0 {
         let mut previous = form_urlencoded::Serializer::new(String::new());
-        previous.append_pair("RESULTTYPE", "results");
+        append_get_feature_link_parameter(&mut previous, context, "PROPERTYNAME", "PROPERTYNAME");
         previous.append_pair("REQUEST", "GetFeature");
+        append_get_feature_link_parameter(&mut previous, context, "OUTPUTFORMAT", "OUTPUTFORMAT");
         previous.append_pair("VERSION", "2.0.0");
         previous.append_pair("TYPENAMES", &plan.type_name);
         previous.append_pair("SERVICE", "WFS");
         previous.append_pair("COUNT", &page_size.to_string());
+        append_get_feature_link_trailing_selectors(&mut previous, context);
         previous.append_pair(
             "STARTINDEX",
             &plan.offset.saturating_sub(page_size).to_string(),
@@ -6231,6 +6260,49 @@ pub fn bind_get_feature_links(
         plan.previous_url = Some(format!("{online_resource}{separator}{}", previous.finish()));
     }
     Ok(())
+}
+
+fn append_get_feature_link_parameter(
+    query: &mut form_urlencoded::Serializer<'_, String>,
+    context: &RequestContext,
+    source: &str,
+    target: &str,
+) {
+    for value in context.parameters.values(source) {
+        query.append_pair(target, value);
+    }
+}
+
+fn append_get_feature_link_trailing_selectors(
+    query: &mut form_urlencoded::Serializer<'_, String>,
+    context: &RequestContext,
+) {
+    for parameter in [
+        "CQL_FILTER",
+        "BBOX",
+        "SORTBY",
+        "SRSNAME",
+        "FORMAT_OPTIONS",
+        "NAMESPACES",
+        "XMLNS",
+        "RESOLVE",
+        "RESOLVEDEPTH",
+        "RESOLVETIMEOUT",
+        "RESOURCEID",
+        "FEATUREID",
+        "STOREDQUERY_ID",
+        "ID",
+    ] {
+        append_get_feature_link_parameter(query, context, parameter, parameter);
+    }
+    for value in context
+        .parameters
+        .values("FILTER")
+        .iter()
+        .chain(context.parameters.values("FILTER_XML"))
+    {
+        query.append_pair("FILTER", value);
+    }
 }
 
 fn validate_online_resource(online_resource: &str) -> Result<(), WfsError> {
@@ -6322,7 +6394,7 @@ fn parse_request_filter(context: &RequestContext) -> Result<Option<Expression>, 
     if let Some(value) = cql_filter {
         return parse_cql(value, FilterLimits::default())
             .map(Some)
-            .map_err(|_| WfsError::InvalidFilter);
+            .map_err(|_| WfsError::InvalidCql);
     }
     if let Some(value) = xml_filter {
         return parse_filter_xml(value.as_bytes(), FilterLimits::default())
@@ -7168,7 +7240,7 @@ pub async fn execute_get_feature_stream<S: VectorStore + ?Sized>(
                     state.stage = StreamingStage::Done;
                     match state.plan.output_format {
                         FeatureOutputFormat::GeoJson => {
-                            format!("],\"numberReturned\":{}}}", state.returned).into_bytes()
+                            geojson_stream_suffix(&state.plan, state.matched, state.returned)?
                         }
                         FeatureOutputFormat::Csv => Vec::new(),
                         FeatureOutputFormat::Gml => {
@@ -7993,7 +8065,7 @@ fn serialize_features(
 ) -> Result<FeatureResponse, WfsError> {
     debug_assert!(!plan.hits_only);
     match plan.output_format {
-        FeatureOutputFormat::GeoJson => serialize_geojson(schema, features, max_output_bytes),
+        FeatureOutputFormat::GeoJson => serialize_geojson(plan, schema, features, max_output_bytes),
         FeatureOutputFormat::Csv => {
             serialize_csv(schema, features, max_output_bytes, plan.csv_separator)
         }
@@ -8041,6 +8113,7 @@ fn serialize_hits(
 }
 
 fn serialize_geojson(
+    plan: &GetFeaturePlan,
     schema: &FeatureType,
     features: &[Feature],
     limit: usize,
@@ -8061,11 +8134,46 @@ fn serialize_geojson(
         }
         append_bounded(&mut body, &encoded, limit)?;
     }
-    append_bounded(&mut body, b"]}", limit)?;
+    let suffix = geojson_stream_suffix(plan, features.len(), features.len())?;
+    append_bounded(&mut body, &suffix, limit)?;
     Ok(FeatureResponse {
         content_type: "application/json",
         body,
     })
+}
+
+fn geojson_stream_suffix(
+    plan: &GetFeaturePlan,
+    matched: usize,
+    returned: usize,
+) -> Result<Vec<u8>, WfsError> {
+    let returned_u64 = u64::try_from(returned).map_err(|_| WfsError::OutputLimit)?;
+    let mut links = Vec::new();
+    if let Some(next) = &plan.hits_next_url
+        && should_emit_next_link(plan, matched, returned_u64)
+    {
+        links.push(serde_json::json!({
+            "title": "next page",
+            "type": "application/json",
+            "rel": "next",
+            "href": next,
+        }));
+    }
+    if let Some(previous) = &plan.previous_url {
+        links.push(serde_json::json!({
+            "title": "previous page",
+            "type": "application/json",
+            "rel": "previous",
+            "href": previous,
+        }));
+    }
+    let mut suffix = format!("],\"numberReturned\":{returned}");
+    if !links.is_empty() {
+        suffix.push_str(",\"links\":");
+        suffix.push_str(&serde_json::to_string(&links).map_err(|_| WfsError::InvalidQuery)?);
+    }
+    suffix.push('}');
+    Ok(suffix.into_bytes())
 }
 
 fn encode_geojson_feature(schema: &FeatureType, feature: &Feature) -> Result<Vec<u8>, WfsError> {
@@ -13745,7 +13853,7 @@ mod tests {
         )
         .unwrap();
         bind_get_feature_links(&mut count_only, "https://example.invalid/wfs").unwrap();
-        assert!(!should_emit_next_link(&count_only, 2, 1));
+        assert!(should_emit_next_link(&count_only, 2, 1));
         let count_only_response = execute_get_feature(&store, &query_context, &count_only, 4096)
             .await
             .unwrap();
@@ -13754,6 +13862,22 @@ mod tests {
                 .unwrap()
                 .contains(" next=\"")
         );
+
+        let navigation_context = context(
+            b"SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=roads&COUNT=1&STARTINDEX=0&CQL_FILTER=name%3D%27Main%27&PROPERTYNAME=name",
+        );
+        let mut filtered_page = plan_get_feature(&navigation_context, 10).unwrap();
+        bind_get_feature_links_with_context(
+            &mut filtered_page,
+            "https://example.invalid/wfs",
+            &navigation_context,
+        )
+        .unwrap();
+        let filtered_next = filtered_page.hits_next_url.as_deref().unwrap();
+        assert!(filtered_next.contains("CQL_FILTER=name%3D%27Main%27"));
+        assert!(filtered_next.contains("PROPERTYNAME=name"));
+        assert!(filtered_next.contains("STARTINDEX=1"));
+        assert!(!filtered_next.contains("RESULTTYPE="));
 
         let mut second_page = plan_get_feature(
             &context(

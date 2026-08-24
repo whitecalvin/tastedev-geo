@@ -19,7 +19,7 @@ use axum::Router;
 use axum::extract::{ConnectInfo, Extension, OriginalUri, Path as AxumPath, RawQuery, State};
 use axum::http::{HeaderMap, HeaderName, HeaderValue, Method, StatusCode};
 use axum::middleware::{Next, from_fn_with_state};
-use axum::response::{IntoResponse, Redirect, Response};
+use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use datastore_api::RasterStore as _;
 use futures_util::{Stream, TryStreamExt as _};
@@ -39,6 +39,10 @@ use tokio::io::AsyncReadExt as _;
 use tokio::net::TcpListener;
 use tokio::sync::{Mutex, OwnedSemaphorePermit, Semaphore};
 use tokio_util::sync::CancellationToken;
+
+mod embedded_schemas {
+    include!(concat!(env!("OUT_DIR"), "/embedded_schemas.rs"));
+}
 
 #[cfg(test)]
 use std::io::Cursor;
@@ -4167,7 +4171,7 @@ impl OwsHandler for WfsOwsHandler {
                 .map_err(|error| wfs_exception(&error))?;
             wfs::bind_get_feature_namespace_with_context(&mut plan, &catalog, context)
                 .map_err(|error| wfs_exception(&error))?;
-            wfs::bind_get_feature_links(&mut plan, &self.online_resource)
+            wfs::bind_get_feature_links_with_context(&mut plan, &self.online_resource, context)
                 .map_err(|error| wfs_exception(&error))?;
             let store = self
                 .store
@@ -4422,14 +4426,15 @@ fn wfs_exception(error: &wfs::WfsError) -> OgcException {
         wfs::WfsError::OutputLimit
         | wfs::WfsError::ResourceLimit
         | wfs::WfsError::InvalidCatalog
-        | wfs::WfsError::InvalidQuery => ("OperationProcessingFailed", None),
-        wfs::WfsError::InvalidFilter => ("NoApplicableCode", None),
+        | wfs::WfsError::InvalidQuery
+        | wfs::WfsError::InvalidFilter => ("OperationProcessingFailed", None),
+        wfs::WfsError::InvalidCql => ("NoApplicableCode", None),
         wfs::WfsError::InvalidOperation => ("OperationNotSupported", Some("REQUEST")),
     };
     OgcException {
         code,
         locator: locator.map(str::to_owned),
-        message: if matches!(error, wfs::WfsError::InvalidFilter) {
+        message: if matches!(error, wfs::WfsError::InvalidCql) {
             "CQL parsing failed".to_owned()
         } else {
             error.to_string()
@@ -10173,9 +10178,7 @@ pub fn router(state: AppState) -> Router {
         .route("/health/live", get(live))
         .route("/health/ready", get(ready))
         .route("/metrics", get(metrics))
-        .route("/schemas/gml/3.2.1/gml.xsd", get(gml_321_schema))
-        .route("/schemas/gml/3.1.1/base/gml.xsd", get(gml_311_schema))
-        .route("/schemas/gml/2.1.2/feature.xsd", get(gml_212_schema))
+        .route("/schemas/{*path}", get(schema_document))
         .route("/ows", get(ows).post(ows))
         .route("/wms", get(wms).post(wms))
         .route("/wfs", get(wfs).post(wfs))
@@ -10686,16 +10689,29 @@ async fn live() -> impl IntoResponse {
     (StatusCode::OK, "live")
 }
 
-async fn gml_321_schema() -> Redirect {
-    Redirect::temporary("https://schemas.opengis.net/gml/3.2.1/gml.xsd")
-}
-
-async fn gml_311_schema() -> Redirect {
-    Redirect::temporary("https://schemas.opengis.net/gml/3.1.1/base/gml.xsd")
-}
-
-async fn gml_212_schema() -> Redirect {
-    Redirect::temporary("https://schemas.opengis.net/gml/2.1.2/feature.xsd")
+async fn schema_document(AxumPath(path): AxumPath<String>) -> Response {
+    let Some(schema) = embedded_schemas::get(&path) else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    (
+        StatusCode::OK,
+        [
+            (
+                http::header::CONTENT_TYPE,
+                HeaderValue::from_static("application/xml"),
+            ),
+            (
+                http::header::CACHE_CONTROL,
+                HeaderValue::from_static("public, max-age=86400, immutable"),
+            ),
+            (
+                http::header::X_CONTENT_TYPE_OPTIONS,
+                HeaderValue::from_static("nosniff"),
+            ),
+        ],
+        schema,
+    )
+        .into_response()
 }
 
 async fn ready(State(state): State<AppState>) -> impl IntoResponse {
@@ -20159,24 +20175,42 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn local_gml_schema_routes_redirect_to_pinned_public_locations() {
-        for (response, expected) in [
-            (
-                gml_321_schema().await.into_response(),
-                "https://schemas.opengis.net/gml/3.2.1/gml.xsd",
-            ),
-            (
-                gml_311_schema().await.into_response(),
-                "https://schemas.opengis.net/gml/3.1.1/base/gml.xsd",
-            ),
-            (
-                gml_212_schema().await.into_response(),
-                "https://schemas.opengis.net/gml/2.1.2/feature.xsd",
-            ),
+    async fn local_gml_schema_routes_publish_schema_documents_without_redirects() {
+        for response in [
+            schema_document(AxumPath("gml/3.2.1/gml.xsd".to_owned())).await,
+            schema_document(AxumPath("gml/3.1.1/base/gml.xsd".to_owned())).await,
+            schema_document(AxumPath("gml/2.1.2/feature.xsd".to_owned())).await,
         ] {
-            assert_eq!(response.status(), StatusCode::TEMPORARY_REDIRECT);
-            assert_eq!(response.headers()[http::header::LOCATION], expected);
+            assert_eq!(response.status(), StatusCode::OK);
+            assert_eq!(
+                response.headers()[http::header::CONTENT_TYPE],
+                "application/xml"
+            );
+            assert!(!response.headers().contains_key(http::header::LOCATION));
+            let body = to_bytes(response.into_body(), 1 << 20).await.unwrap();
+            let schema = std::str::from_utf8(&body).unwrap();
+            assert!(schema.contains("<schema "));
+            assert!(schema.contains("targetNamespace=\"http://www.opengis.net/gml"));
         }
+
+        for path in [
+            "gml/2.1.2/geometry.xsd",
+            "gml/3.1.1/base/feature.xsd",
+            "gml/3.1.1/smil/smil20.xsd",
+            "gml/3.2.1/feature.xsd",
+            "xlink/1.0.0/xlinks.xsd",
+        ] {
+            assert_eq!(
+                schema_document(AxumPath(path.to_owned())).await.status(),
+                StatusCode::OK
+            );
+        }
+        assert_eq!(
+            schema_document(AxumPath("gml/2.1.2/../feature.xsd".to_owned()))
+                .await
+                .status(),
+            StatusCode::NOT_FOUND
+        );
     }
 
     #[test]
@@ -29712,15 +29746,29 @@ mod tests {
         .unwrap();
         assert_eq!(
             wfs::validate_get_feature_filter(&malformed),
+            Err(wfs::WfsError::InvalidCql)
+        );
+        assert_eq!(
+            wfs_exception(&wfs::WfsError::InvalidCql).code,
+            "NoApplicableCode"
+        );
+        assert_eq!(
+            wfs_exception(&wfs::WfsError::InvalidCql).message,
+            "CQL parsing failed"
+        );
+
+        let invalid_fes = RequestContext::from_query(
+            "wfs-fes-error".into(),
+            b"SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=demo%3Alines&FILTER=%3CFilter%20xmlns%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3CPropertyIsLessThan%3E%3CLiteral%3E%3Cgml%3AEnvelope%20xmlns%3Agml%3D%22http%3A%2F%2Fwww.opengis.net%2Fgml%2F3.2%22%2F%3E%3C%2FLiteral%3E%3CValueReference%3Egml%3AboundedBy%3C%2FValueReference%3E%3C%2FPropertyIsLessThan%3E%3C%2FFilter%3E",
+        )
+        .unwrap();
+        assert_eq!(
+            wfs::validate_get_feature_filter(&invalid_fes),
             Err(wfs::WfsError::InvalidFilter)
         );
         assert_eq!(
             wfs_exception(&wfs::WfsError::InvalidFilter).code,
-            "NoApplicableCode"
-        );
-        assert_eq!(
-            wfs_exception(&wfs::WfsError::InvalidFilter).message,
-            "CQL parsing failed"
+            "OperationProcessingFailed"
         );
 
         let unknown = RequestContext::from_query(
