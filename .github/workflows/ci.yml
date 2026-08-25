@@ -46,6 +46,9 @@ jobs:
       - name: Verify secret-safe release environment preflight policy
         shell: pwsh
         run: ./tools/test-release-environment-preflight-policy.ps1
+      - name: Verify canonical feature inventory
+        shell: pwsh
+        run: ./tools/test-feature-inventory.ps1
 
   scheduled-security:
     if: github.event_name == 'schedule'

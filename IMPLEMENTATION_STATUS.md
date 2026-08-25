@@ -23,6 +23,9 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   and component verifier profiles. Its policy self-test passes locally and is wired into the bounded
   fast job. PostGIS credentials are conveyed to `psql` through temporary process environment state,
   not a command-line argument, and are restored after the probe.
+- The canonical core feature inventory contains 17 feature groups, owns all 28 workspace crates
+  exactly once, and links all 17 differential compatibility cases. Every release state remains HOLD;
+  the inventory proves source coverage, not external conformance or release completion.
 
 ## HOLD state
 
@@ -47,9 +50,7 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   source binding, but a failed host-memory requirement. It is incomplete, has no summary, and has
   `release_evidence=false`.
 - No current-source immutable final artifact bundle or final acceptance report is proven.
-- The repository has a 17-case differential compatibility matrix but no separate canonical feature
-  inventory artifact. Creating and source-binding that inventory remains HOLD; this tooling-only
-  increment does not change an advertised OGC capability or compatibility case.
+- This tooling-only increment does not change an advertised OGC capability or compatibility case.
 
 ## Completion statement
 

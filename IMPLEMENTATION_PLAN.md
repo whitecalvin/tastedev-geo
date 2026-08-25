@@ -13,6 +13,9 @@ Re-audited on 2026-08-25 against source revision
 - Keep credentials, authorization values, endpoints, hosts, and connection strings out of logs,
   documents, fixtures, and artifacts.
 - Trusted Access For Cyber is outside the project scope.
+- Keep `docs/feature-inventory.json` exhaustive over workspace crates and linked to every current
+  differential compatibility case. Source presence is not release completion; promote a feature's
+  release state only with source-bound external evidence.
 
 ## Dependency-ordered work
 

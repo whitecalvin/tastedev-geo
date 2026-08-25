@@ -26,3 +26,7 @@ statement and approved trust root exist. Revision 4 must remain stopped until it
 is corrected and the complete zero-state preflight passes.
 
 `FINAL_ACCEPTANCE_REPORT.md` must not be created in the current state.
+
+The canonical feature inventory passes structural coverage for 17 feature groups, 28 workspace
+crates, and all 17 compatibility cases. All feature release states remain HOLD, so this source
+inventory does not promote any of the ten release gates.
