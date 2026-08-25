@@ -16,10 +16,9 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
 $rust = Split-Path -Parent $PSScriptRoot
-$project = Split-Path -Parent $rust
 $policyPath = Join-Path $rust 'docs\ogc-cite-console-execution-policy.json'
 $suitePolicyPath = Join-Path $rust 'docs\ogc-cite-suite-policy.json'
-$ownedEnvironmentPath = Join-Path $project 'tools\owned-candidate-environment.ps1'
+$ownedEnvironmentPath = Join-Path $PSScriptRoot 'owned-candidate-environment.ps1'
 . $ownedEnvironmentPath
 
 function Get-StrictJson([string]$Path, [string]$Kind) {

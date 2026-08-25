@@ -4,6 +4,7 @@ Set-StrictMode -Version Latest
 $rust = Split-Path -Parent $PSScriptRoot
 $policyPath = Join-Path $rust 'docs\ogc-cite-console-execution-policy.json'
 $runnerPath = Join-Path $PSScriptRoot 'run-ogc-cite-console.ps1'
+$ownedEnvironmentPath = Join-Path $PSScriptRoot 'owned-candidate-environment.ps1'
 $evidenceTemplatePath = Join-Path $rust 'docs\ogc-cite-evidence.template.json'
 $statementTemplatePath = Join-Path $rust 'docs\ogc-cite-execution-statement.template.json'
 $verifierPath = Join-Path $PSScriptRoot 'test-ogc-cite-evidence.ps1'
@@ -14,7 +15,9 @@ if (-not (Test-Path -LiteralPath $policyPath -PathType Leaf)) {
 if (-not (Test-Path -LiteralPath $runnerPath -PathType Leaf)) {
     throw 'OGC CITE console runner is missing'
 }
-foreach ($path in @($evidenceTemplatePath, $statementTemplatePath, $verifierPath)) {
+foreach ($path in @(
+        $ownedEnvironmentPath, $evidenceTemplatePath, $statementTemplatePath, $verifierPath
+    )) {
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
         throw 'OGC CITE console release contract input is missing'
     }
@@ -70,6 +73,8 @@ foreach ($suite in $policy.suites) {
 
 $runner = Get-Content -LiteralPath $runnerPath -Raw -Encoding UTF8
 foreach ($required in @(
+        "Join-Path `$PSScriptRoot 'owned-candidate-environment.ps1'",
+        '. $ownedEnvironmentPath',
         'teamengine-console-6.0.0-bin.zip',
         'teamengine-console-6.0.0-base.zip',
         'teamengine-common-libs.zip',
@@ -98,6 +103,16 @@ foreach ($required in @(
 }
 if ($runner -match 'Invoke-Expression|Start-Process|cmd\.exe|test\.bat|Expand-Archive') {
     throw 'OGC CITE console runner uses an unapproved shell or archive path'
+}
+
+. $ownedEnvironmentPath
+$probe = [Diagnostics.ProcessStartInfo]::new()
+$probe.Environment['GEOSERVER_RS_POLICY_PROBE'] = 'remove-me'
+$probe.Environment['TASTEGEO_POLICY_PROBE'] = 'preserve-me'
+Reset-OwnedCandidateEnvironment $probe
+if ($probe.Environment.ContainsKey('GEOSERVER_RS_POLICY_PROBE') -or
+    [string]$probe.Environment['TASTEGEO_POLICY_PROBE'] -cne 'preserve-me') {
+    throw 'owned candidate environment reset is not prefix-confined'
 }
 
 foreach ($templatePath in @($evidenceTemplatePath, $statementTemplatePath)) {
