@@ -12,8 +12,22 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $rust = Split-Path -Parent $PSScriptRoot
-$projectRoot = Split-Path -Parent $rust
 $manifestPath = Join-Path $rust 'docs/security-attack-matrix.json'
+$requiredRepositoryTools = @(
+    'test-wfs10-cite-compose-preflight-policy.ps1',
+    'test-wfs10-cite-isolated-start-policy.ps1',
+    'test-wfs10-cite-isolated-live-readiness-policy.ps1',
+    'test-wfs10-cite-failed-volume-cleanup-policy.ps1',
+    'test-wfs10-cite-compose-preflight.ps1',
+    'start-wfs10-cite-isolated.ps1',
+    'test-wfs10-cite-isolated-live-readiness.ps1',
+    'remove-wfs10-cite-failed-volumes.ps1'
+)
+foreach ($tool in $requiredRepositoryTools) {
+    if (-not (Test-Path -LiteralPath (Join-Path $PSScriptRoot $tool) -PathType Leaf)) {
+        throw "security matrix repository tool is missing: $tool"
+    }
+}
 $requiredCategories = @(
     'authentication-authorization', 'credential-protection', 'csrf-cors',
     'rate-resource-exhaustion', 'xxe-xml', 'path-traversal', 'ssrf', 'sql-injection',
@@ -202,7 +216,7 @@ try {
                 throw "security OGC CITE candidate-set policy failed: $($case.id)"
             }
         } elseif ($case.runner -eq 'wfs10-cite-compose-preflight-policy') {
-            $policy = Join-Path $projectRoot 'tools/test-wfs10-cite-compose-preflight-policy.ps1'
+            $policy = Join-Path $PSScriptRoot 'test-wfs10-cite-compose-preflight-policy.ps1'
             $output = (& pwsh -NoProfile -File $policy 2>&1 | Out-String)
             if ($LASTEXITCODE -ne 0 -or
                 $output -notmatch 'WFS10_CITE_COMPOSE_READ_ONLY_POLICY=PASS' -or
@@ -210,7 +224,7 @@ try {
                 throw "security WFS 1.0 CITE Compose preflight policy failed: $($case.id)"
             }
         } elseif ($case.runner -eq 'wfs10-cite-isolated-start-policy') {
-            $policy = Join-Path $projectRoot 'tools/test-wfs10-cite-isolated-start-policy.ps1'
+            $policy = Join-Path $PSScriptRoot 'test-wfs10-cite-isolated-start-policy.ps1'
             $output = (& pwsh -NoProfile -File $policy 2>&1 | Out-String)
             if ($LASTEXITCODE -ne 0 -or
                 $output -notmatch 'WFS10_CITE_ISOLATED_START_STATIC_POLICY=PASS' -or
@@ -218,8 +232,8 @@ try {
                 throw "security WFS 1.0 CITE isolated start policy failed: $($case.id)"
             }
         } elseif ($case.runner -eq 'wfs10-cite-isolated-live-readiness-policy') {
-            $policy = Join-Path $projectRoot `
-                'tools/test-wfs10-cite-isolated-live-readiness-policy.ps1'
+            $policy = Join-Path $PSScriptRoot `
+                'test-wfs10-cite-isolated-live-readiness-policy.ps1'
             $output = (& pwsh -NoProfile -File $policy 2>&1 | Out-String)
             if ($LASTEXITCODE -ne 0 -or
                 $output -notmatch 'WFS10_CITE_ISOLATED_LIVE_READ_ONLY_POLICY=PASS' -or
@@ -227,8 +241,8 @@ try {
                 throw "security WFS 1.0 CITE isolated live readiness policy failed: $($case.id)"
             }
         } elseif ($case.runner -eq 'wfs10-cite-failed-volume-cleanup-policy') {
-            $policy = Join-Path $projectRoot `
-                'tools/test-wfs10-cite-failed-volume-cleanup-policy.ps1'
+            $policy = Join-Path $PSScriptRoot `
+                'test-wfs10-cite-failed-volume-cleanup-policy.ps1'
             $output = (& pwsh -NoProfile -File $policy 2>&1 | Out-String)
             if ($LASTEXITCODE -ne 0 -or
                 $output -notmatch 'WFS10_CITE_FAILED_VOLUME_CLEANUP_STATIC_POLICY=PASS' -or
