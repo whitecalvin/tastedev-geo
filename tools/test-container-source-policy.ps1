@@ -7,6 +7,7 @@ $localRuntimeGate = Join-Path $rust 'tools\test-local-oci-runtime.ps1'
 $localProductionMountGate = Join-Path $rust 'tools\test-local-oci-production-mounts.ps1'
 $productionMountProbe = Join-Path $rust 'tools\hosted-production-mount-probe.sh'
 $localRollbackGate = Join-Path $rust 'tools\test-local-oci-image-state-rollback.ps1'
+$localRolloutGate = Join-Path $rust 'tools\test-shadow-canary-rollback.ps1'
 $expected = @(
     'FROM rust:1.88.0-bookworm@sha256:af306cfa71d987911a781c37b59d7d67d934f49684058f96cf72079c3626bfe0 AS builder',
     'FROM debian:bookworm-slim@sha256:abd67ffcfa541b485a3dff59865ab629aa048a6c613e639d36e7456b0b229241 AS runtime'
@@ -28,6 +29,9 @@ if (-not (Test-Path -LiteralPath $localProductionMountGate -PathType Leaf) -or
     -not (Test-Path -LiteralPath $productionMountProbe -PathType Leaf) -or
     -not (Test-Path -LiteralPath $localRollbackGate -PathType Leaf)) {
     throw 'production-mount OCI gate is missing'
+}
+if (-not (Test-Path -LiteralPath $localRolloutGate -PathType Leaf)) {
+    throw 'local shadow/canary rollback gate is missing'
 }
 $content = Get-Content -LiteralPath $dockerfile -Raw
 $fromLines = @(Get-Content -LiteralPath $dockerfile | Where-Object { $_ -match '^FROM\s+' })
@@ -173,4 +177,28 @@ foreach ($pattern in $rollbackPatterns) {
     }
 }
 Write-Output 'LOCAL_OCI_IMAGE_STATE_ROLLBACK_POLICY_GATE=PASS'
+$rolloutGate = Get-Content -LiteralPath $localRolloutGate -Raw
+$rolloutPatterns = @(
+    "profile = 'local-shadow-canary-rollback'",
+    'release_evidence = \$false',
+    "'SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0'",
+    "'SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0'",
+    "'SERVICE=WMTS&REQUEST=GetCapabilities&VERSION=1.0.0'",
+    "'SERVICE=WCS&REQUEST=GetCapabilities&VERSION=2.0.1'",
+    "stage = 'shadow'",
+    "stage = 'canary'",
+    "action -cne 'advance'",
+    "action -cne 'rollback'",
+    'active_target = ''stable''',
+    'post_rollback_safe_reads_equal = \$true',
+    "Write-Output 'LOCAL_SHADOW_CANARY_ROLLBACK_GATE=PASS'",
+    "Write-Output 'LOCAL_SHADOW_CANARY_ROLLBACK_RELEASE_EVIDENCE=false'",
+    '\$global:LASTEXITCODE = 0'
+)
+foreach ($pattern in $rolloutPatterns) {
+    if ($rolloutGate -notmatch $pattern) {
+        throw 'local shadow/canary rollback policy drift detected'
+    }
+}
+Write-Output 'LOCAL_SHADOW_CANARY_ROLLBACK_POLICY_GATE=PASS'
 Write-Output 'CONTAINER_SOURCE_POLICY_GATE=PASS'
