@@ -634,6 +634,10 @@ For a new clean immutable release revision, and only when no endurance or compet
 qualification is active, run the complete differential component writer once:
 
 ```powershell
+tools/test-release-environment-preflight.ps1 `
+  -Profile differential `
+  -CheckConnectivity
+
 tools/write-differential-environment-identity.ps1 `
   -ExpectedSourceCommit <40-lowercase-hex> `
   -SourceRoot <exact-clean-source-root> `
@@ -647,6 +651,12 @@ tools/write-differential-compatibility-component-evidence.ps1 `
   -ExpectedCandidateBinaryDigest <sha256:64-lowercase-hex> `
   -OutputDirectory <new-component-directory>
 ```
+
+The preflight must PASS in the same operator environment before the identity producer starts. It
+reports missing or invalid inputs by variable name only, verifies the data directory, performs
+bounded reference and direct PostGIS connectivity probes, and keeps the database connection string
+out of child-process arguments. A preflight PASS is only a qualification prerequisite and is not
+differential evidence.
 
 The environment identity producer makes four bounded authenticated capabilities observations, two
 bounded PostGIS schema/hits observations, and at least four runner/toolchain observations. It emits

@@ -25,6 +25,7 @@ reported only as PASS, FAIL, or TOOL_MISSING.
 Add `tools/test-release-environment-preflight-policy.ps1` to exercise synthetic values and reject
 source changes that could expose a setting or place the database URL in process arguments. Run this
 policy test in the ordinary bounded pull-request fast job; do not run external connectivity in CI.
+Make the live preflight the first executable step in the differential release-evidence runbook.
 
 ## Consequences
 
