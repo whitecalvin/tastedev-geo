@@ -245,6 +245,13 @@ try {
                 $output -notmatch 'OGC_CITE_SIGNED_EVIDENCE_FINALIZER_POLICY_GATE=PASS') {
                 throw "security OGC CITE signed-evidence finalizer policy failed: $($case.id)"
             }
+        } elseif ($case.runner -eq 'ogc-cite-runner-policy-preparer') {
+            $output = (& (Join-Path $PSScriptRoot `
+                        'test-ogc-cite-runner-verification-policy-preparer.ps1') 2>&1 | Out-String)
+            if ($LASTEXITCODE -ne 0 -or
+                $output -notmatch 'OGC_CITE_RUNNER_POLICY_PREPARER_GATE=PASS') {
+                throw "security OGC CITE runner policy preparer failed: $($case.id)"
+            }
         } elseif ($case.runner -eq 'wfs10-cite-compose-preflight-policy') {
             $policy = Join-Path $PSScriptRoot 'test-wfs10-cite-compose-preflight-policy.ps1'
             $output = (& pwsh -NoProfile -File $policy 2>&1 | Out-String)

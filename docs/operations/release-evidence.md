@@ -614,6 +614,19 @@ four digest fields. Set `TASTEGEO_OGC_CITE_CERTIFICATE_IDENTITY` and
 `TASTEGEO_OGC_CITE_OIDC_ISSUER` only in the verifier process environment; do not write their raw
 values into evidence or logs. The checked-in placeholder policy is intentionally invalid.
 
+Generate the policy without exposing or manually hashing those values:
+
+```powershell
+tools/prepare-ogc-cite-runner-verification-policy.ps1 `
+  -VerifierBinaryPath <pinned-cosign-3.0.6> `
+  -TrustRootPath <approved-sigstore-trusted-root.json> `
+  -OutputDirectory <new-verification-policy-directory>
+```
+
+The command reads the two raw identity values only from its process environment and writes only
+their SHA-256 digests. It also binds the exact Cosign and trusted-root bytes, refuses an existing
+destination and checks that persisted JSON contains neither raw identity string.
+
 After the independent signer returns a Sigstore bundle for the exact preserved statement, finalize
 one new schema-3 evidence directory with no manual manifest editing:
 
