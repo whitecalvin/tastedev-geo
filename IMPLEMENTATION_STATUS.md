@@ -17,14 +17,21 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
 - The known-differences policy has zero pending entries and two resolved entries.
 - No GitHub workflow, endurance process, OGC CITE process, or matching container was active during the
   audit.
+- PR #9's bounded fast gate passed for the readiness rebaseline. The PR remains open and Draft; no
+  merge, manual release, signer, or revision-4 workflow was triggered.
+- A secret-safe release environment preflight now covers the differential, independent OGC verifier,
+  and component verifier profiles. Its policy self-test passes locally and is wired into the bounded
+  fast job. PostGIS credentials are conveyed to `psql` through temporary process environment state,
+  not a command-line argument, and are restored after the probe.
 
 ## HOLD state
 
 - The required project control files `AGENTS.md`, `PROJECT_GOALS.md`,
   `MASTER_IMPLEMENTATION_PROMPT.md`, and `CODEX_PROMPTS.md` are absent from the current source,
   repository history, and inspected workspace. They were not reconstructed from assumptions.
-- No `.env` file was present in the inspected project/workspace locations. `GEOSERVER_DATA_DIR` was
-  available and accessible, but the following required names were missing:
+- No `.env` file was present in the inspected project/workspace locations. The environment preflight
+  confirmed that `GEOSERVER_DATA_DIR` was available and accessible, but the following required names
+  were missing:
   `TARGET_VERSION`, `REFERENCE_URL`, `REFERENCE_READER_AUTHORIZATION`,
   `REFERENCE_ADMIN_AUTHORIZATION`, `POSTGIS_URL`, `TASTEGEO_DIFF_READER_TOKEN`,
   `TASTEGEO_DIFF_ADMIN_TOKEN`, `TASTEGEO_OGC_CITE_CERTIFICATE_IDENTITY`,
@@ -40,6 +47,9 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   source binding, but a failed host-memory requirement. It is incomplete, has no summary, and has
   `release_evidence=false`.
 - No current-source immutable final artifact bundle or final acceptance report is proven.
+- The repository has a 17-case differential compatibility matrix but no separate canonical feature
+  inventory artifact. Creating and source-binding that inventory remains HOLD; this tooling-only
+  increment does not change an advertised OGC capability or compatibility case.
 
 ## Completion statement
 

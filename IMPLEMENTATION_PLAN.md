@@ -42,5 +42,10 @@ Re-audited on 2026-08-25 against source revision
 ## Next executable gate
 
 The next live gate is the reference identity and PostGIS differential observation. It remains HOLD
-until the required environment is restored. While that external input is unavailable, continue
-safe verifier, policy, CI, and documentation work without inventing PASS evidence.
+until the required environment is restored. Run
+`tools/test-release-environment-preflight.ps1 -Profile differential -CheckConnectivity` before any
+live differential command. The preflight accepts process, user, machine, or one unambiguous bounded
+environment file; emits names rather than values for missing or invalid inputs; performs bounded
+GeoServer and PostGIS probes; and never places the PostGIS connection string in a child-process
+argument. While that external input is unavailable, continue safe verifier, policy, CI, and
+documentation work without inventing PASS evidence.

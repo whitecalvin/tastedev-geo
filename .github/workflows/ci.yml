@@ -43,6 +43,9 @@ jobs:
       - name: Verify release readiness rebaseline
         shell: pwsh
         run: ./tools/test-release-readiness-rebaseline.ps1
+      - name: Verify secret-safe release environment preflight policy
+        shell: pwsh
+        run: ./tools/test-release-environment-preflight-policy.ps1
 
   scheduled-security:
     if: github.event_name == 'schedule'
