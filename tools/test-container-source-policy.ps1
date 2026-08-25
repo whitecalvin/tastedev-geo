@@ -201,4 +201,11 @@ foreach ($pattern in $rolloutPatterns) {
     }
 }
 Write-Output 'LOCAL_SHADOW_CANARY_ROLLBACK_POLICY_GATE=PASS'
+$runbookClosure = @(& (Join-Path $PSScriptRoot 'test-release-runbook-source-closure.ps1'))
+if (@($runbookClosure | Where-Object {
+            $_ -ceq 'RELEASE_RUNBOOK_SOURCE_CLOSURE_GATE=PASS'
+        }).Count -ne 1) {
+    throw 'release runbook source closure policy failed'
+}
+Write-Output 'RELEASE_RUNBOOK_SOURCE_CLOSURE_POLICY_GATE=PASS'
 Write-Output 'CONTAINER_SOURCE_POLICY_GATE=PASS'

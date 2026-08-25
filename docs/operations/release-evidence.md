@@ -1,5 +1,10 @@
 # Performance, endurance, and fault evidence
 
+Every executable `tools/` reference in this runbook is carried in the independent Rust repository.
+`tools/test-release-runbook-source-closure.ps1` derives and verifies that inventory, its required
+helpers, and the repository-root path contract. Source closure makes the procedures executable from
+a standalone checkout; it does not create or promote any release evidence.
+
 ## Local exact-source OCI diagnostic
 
 `tools/test-local-oci-runtime.ps1` performs a real digest-pinned, locked, network-isolated release
