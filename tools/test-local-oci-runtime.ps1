@@ -43,7 +43,8 @@ $gatePassed = $false
 
 New-Item -ItemType Directory -Path $vendor, $buildTarget, $context, $emptyData | Out-Null
 try {
-    & cargo vendor --locked --versioned-dirs $vendor *> $null
+    & cargo vendor --manifest-path (Join-Path $rust 'Cargo.toml') `
+        --locked --versioned-dirs $vendor *> $null
     if ($LASTEXITCODE -ne 0) { throw 'locked dependency vendoring failed' }
     & docker pull $builderImage *> $null
     if ($LASTEXITCODE -ne 0) { throw 'pinned builder image pull failed' }
