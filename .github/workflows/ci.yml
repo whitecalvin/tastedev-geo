@@ -34,6 +34,9 @@ jobs:
       - name: Verify internal OGC profile matrix
         shell: pwsh
         run: ./tools/test-ogc-conformance-matrix.ps1
+      - name: Verify release runbook source closure
+        shell: pwsh
+        run: ./tools/test-release-runbook-source-closure.ps1
 
   scheduled-security:
     if: github.event_name == 'schedule'

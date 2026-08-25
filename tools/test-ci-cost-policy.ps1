@@ -18,6 +18,15 @@ function Test-CiCostPolicy([string]$Workflow) {
 
     Assert-Match $Workflow '(?ms)^  test:\r?\n    if: github\.event_name != ''schedule''\r?\n    runs-on: ubuntu-latest\r?\n    timeout-minutes: 20\r?$' `
         'fast test job must run outside the weekly schedule with a bounded timeout'
+    $fastTest = [regex]::Match(
+        $Workflow,
+        '(?ms)^  test:\r?\n(?<job>.*?)(?=^  [a-zA-Z0-9_-]+:\r?$)'
+    )
+    if (-not $fastTest.Success -or
+        $fastTest.Groups['job'].Value -notmatch
+            '(?m)^      - name: Verify release runbook source closure\r?\n        shell: pwsh\r?\n        run: \./tools/test-release-runbook-source-closure\.ps1\r?$') {
+        throw 'fast test job must enforce release runbook source closure'
+    }
     Assert-Match $Workflow '(?ms)^  scheduled-security:\r?\n    if: github\.event_name == ''schedule''\r?\n    runs-on: ubuntu-latest\r?\n    timeout-minutes: 25\r?\n    permissions:\r?\n      contents: read\r?$' `
         'weekly security job must be read-only with a bounded timeout'
     $scheduledSecurity = [regex]::Match(
@@ -52,7 +61,8 @@ if ($SelfTest) {
         @('branches: [main]', 'branches: [costly-branch]'),
         @("if: github.event_name == 'workflow_dispatch'", "if: github.event_name == 'push'"),
         @('cancel-in-progress: ${{ github.event_name == ''pull_request'' }}', 'cancel-in-progress: false'),
-        @("if: github.event_name == 'schedule'", "if: github.event_name != 'pull_request'")
+        @("if: github.event_name == 'schedule'", "if: github.event_name != 'pull_request'"),
+        @('./tools/test-release-runbook-source-closure.ps1', 'Write-Output closure-skipped')
     )
     foreach ($mutation in $mutations) {
         $mutated = $workflow.Replace($mutation[0], $mutation[1])

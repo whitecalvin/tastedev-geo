@@ -20,7 +20,9 @@ qualification-binding, cleanup, and no-secret-output contract.
 Add `tools/test-release-runbook-source-closure.ps1`. It derives the executable inventory from the
 runbook, requires every reference and helper to be a local regular file, and rejects reintroduction
 of the sibling-Rust assumption. The existing container/source policy invokes this gate so the
-standalone closure remains part of the automated security policy graph.
+standalone closure remains part of the automated security policy graph. The pull-request fast job
+also invokes it directly after the internal OGC matrix; the CI cost policy and its mutation
+self-test require that exact bounded step without enabling any release-only job.
 
 ## Consequences
 
