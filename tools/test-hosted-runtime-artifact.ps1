@@ -566,7 +566,8 @@ function Test-RuntimeArtifact {
     }
     # Docker may encode CMD [] as either an absent property, null, or an empty
     # array. All three mean that no inherited default arguments can execute.
-    if ($null -ne $runtimeConfig.Cmd -and @($runtimeConfig.Cmd).Count -ne 0) {
+    $runtimeCommand = if ($runtimeConfigKeys -contains 'Cmd') { $runtimeConfig.Cmd } else { $null }
+    if ($null -ne $runtimeCommand -and @($runtimeCommand).Count -ne 0) {
         throw 'runtime image execution command is invalid'
     }
     if ($runtimeConfig.WorkingDir -isnot [string] -or $runtimeConfig.WorkingDir -ne '/') {
@@ -998,6 +999,25 @@ if ($SelfTest) {
         if ($result.EntryCount -ne 6 -or $result.LayerCount -ne 1) {
             throw 'runtime image artifact self-test cardinality mismatch'
         }
+
+        $absentCommandDocument = [Text.Encoding]::UTF8.GetString($configBytes) |
+            ConvertFrom-Json -Depth 16
+        [void]$absentCommandDocument.config.PSObject.Properties.Remove('Cmd')
+        $absentCommandBytes = [Text.Encoding]::UTF8.GetBytes(
+            ($absentCommandDocument | ConvertTo-Json -Compress -Depth 16))
+        $absentCommandSha256 = New-TestRuntimeArchive -Path $archive `
+            -ConfigBytes $absentCommandBytes -LayerBytes $layerBytes
+        Write-TestEvidence -Directory $evidence -Archive $archive `
+            -ImageConfigSha256 $absentCommandSha256 -BinarySha256 $binarySha256
+        $absentResult = Test-RuntimeArtifact -Archive $archive -Evidence $evidence `
+            -ExpectedCommit '0123456789abcdef0123456789abcdef01234567'
+        if ($absentResult.EntryCount -ne 6 -or $absentResult.LayerCount -ne 1) {
+            throw 'runtime image absent-command self-test cardinality mismatch'
+        }
+        $configSha256 = New-TestRuntimeArchive -Path $archive `
+            -ConfigBytes $configBytes -LayerBytes $layerBytes
+        Write-TestEvidence -Directory $evidence -Archive $archive `
+            -ImageConfigSha256 $configSha256 -BinarySha256 $binarySha256
 
         $script:runtimeArchiveMutationOpened = $false
         $script:runtimeEvidenceMutationOpened = $false

@@ -48,6 +48,9 @@ runtime-verifier and create-new output preflight without starting or loading a c
 Failure-first policy checks rejected the missing OCI runner and missing external runtime identity.
 Self-tests now reject remote PostGIS rewriting and writable-root synthetic container identity. The
 console, candidate-set and OCI wrapper policies pass with PowerShell parse errors zero.
+The first real validate-only call exposed a strict-mode verifier bug for Docker configs that omit
+`Cmd`, even though absent, null and empty are all valid no-command encodings. A property-existence
+guard and a real absent-`Cmd` archive self-test now pass both strict nested and standalone validation.
 
 ## Consequences
 
