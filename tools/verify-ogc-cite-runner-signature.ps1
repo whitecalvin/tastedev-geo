@@ -62,6 +62,10 @@ function Read-StrictJson($Snapshot, [string]$Label) {
     $memory = [IO.MemoryStream]::new($bytes, $false)
     $document = $null
     try {
+        if ($bytes.Length -ne $Snapshot.Bytes -or
+            ('sha256:' + [Convert]::ToHexString(
+                [Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()) -cne
+                $Snapshot.Digest) { throw "$Label changed before parsing" }
         $options = [System.Text.Json.JsonDocumentOptions]::new()
         $options.MaxDepth = 16
         $document = [System.Text.Json.JsonDocument]::Parse($memory, $options)

@@ -614,6 +614,24 @@ four digest fields. Set `TASTEGEO_OGC_CITE_CERTIFICATE_IDENTITY` and
 `TASTEGEO_OGC_CITE_OIDC_ISSUER` only in the verifier process environment; do not write their raw
 values into evidence or logs. The checked-in placeholder policy is intentionally invalid.
 
+After the independent signer returns a Sigstore bundle for the exact preserved statement, finalize
+one new schema-3 evidence directory with no manual manifest editing:
+
+```powershell
+tools/finalize-ogc-cite-signed-evidence.ps1 `
+  -SigningRequestDirectory <preserved-signing-request-directory> `
+  -SignatureBundlePath <independent-statement.sigstore.json> `
+  -VerifierBinaryPath <pinned-cosign-3.0.6> `
+  -VerificationPolicyPath <approved-runner-verification-policy.json> `
+  -TrustRootPath <approved-sigstore-trusted-root.json> `
+  -OutputDirectory <new-schema-3-evidence-directory>
+```
+
+The destination must not exist. The finalizer accepts only the original `awaiting_signature`,
+non-release-eligible request, directly verifies the signature, rehashes all seven raw reports,
+runs the strict schema-3 intake and atomically publishes the new directory. It never signs data,
+overwrites a prior result, or turns an unsigned request into evidence.
+
 Replace every placeholder, record each raw report's relative path, byte length, and SHA-256, then run:
 
 ```powershell
