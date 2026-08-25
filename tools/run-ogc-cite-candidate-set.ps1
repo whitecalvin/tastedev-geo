@@ -4,6 +4,13 @@ param(
     [string]$CandidateBinary,
     [ValidatePattern('^sha256:[0-9a-f]{64}$')]
     [string]$ExpectedCandidateBinaryDigest,
+    [string]$CandidateBaseUri,
+    [ValidatePattern('^[0-9a-f]{64}$')]
+    [string]$CandidateContainerId,
+    [ValidatePattern('^sha256:[0-9a-f]{64}$')]
+    [string]$ExpectedCandidateImageDigest,
+    [ValidatePattern('^sha256:[0-9a-f]{64}$')]
+    [string]$ExpectedRuntimeArchiveDigest,
     [string]$SourcePreparationDirectory,
     [string]$OutputDirectory,
     [string]$EnvFile,
@@ -50,6 +57,121 @@ function Get-RegularSnapshot {
         Path = $item.FullName
         Bytes = [long]$item.Length
         Digest = 'sha256:' + (Get-FileHash -LiteralPath $item.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+    }
+}
+
+function Get-Sha256Text([string]$Text) {
+    $bytes = [Text.Encoding]::UTF8.GetBytes($Text)
+    try {
+        return 'sha256:' + [Convert]::ToHexString(
+            [Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
+    } finally { [Array]::Clear($bytes, 0, $bytes.Length) }
+}
+
+function Get-StrictLoopbackBaseUri([string]$Value) {
+    $uri = $null
+    $address = $null
+    if ([string]::IsNullOrWhiteSpace($Value) -or
+        -not [Uri]::TryCreate($Value, [UriKind]::Absolute, [ref]$uri) -or
+        [string]$uri.Scheme -cne 'http' -or
+        -not [string]::IsNullOrEmpty($uri.UserInfo) -or
+        -not [string]::IsNullOrEmpty($uri.Query) -or
+        -not [string]::IsNullOrEmpty($uri.Fragment) -or
+        [string]$uri.AbsolutePath -cne '/' -or
+        -not [Net.IPAddress]::TryParse($uri.Host, [ref]$address) -or
+        -not [Net.IPAddress]::IsLoopback($address)) {
+        throw 'external candidate URI is not a strict loopback HTTP authority'
+    }
+    return $uri
+}
+
+function Get-ExternalContainerIdentityFromDocument {
+    param(
+        $Document,
+        [string]$ContainerId,
+        [string]$ImageDigest,
+        [string]$RuntimeArchiveDigest,
+        [string]$BaseUri
+    )
+    $uri = Get-StrictLoopbackBaseUri $BaseUri
+    $bindings = @($Document.NetworkSettings.Ports.'8081/tcp')
+    $hostAddress = $null
+    $mounts = @($Document.Mounts | Where-Object { [string]$_.Destination -ceq '/data' })
+    $capDrop = @($Document.HostConfig.CapDrop | ForEach-Object { ([string]$_).ToUpperInvariant() })
+    $security = @($Document.HostConfig.SecurityOpt | ForEach-Object { [string]$_ })
+    $tmpfs = [string]$Document.HostConfig.Tmpfs.'/tmp'
+    if ([string]$Document.Id -cne $ContainerId -or
+        [string]$Document.Image -cne $ImageDigest -or
+        -not [bool]$Document.State.Running -or
+        [string]$Document.Config.User -cne '10001:10001' -or
+        -not [bool]$Document.HostConfig.ReadonlyRootfs -or
+        $capDrop.Count -ne 1 -or $capDrop[0] -cne 'ALL' -or
+        @($security | Where-Object { $_ -match '^no-new-privileges(?::true)?$' }).Count -ne 1 -or
+        $tmpfs -notmatch '(^|,)rw(,|$)' -or $tmpfs -notmatch '(^|,)nosuid(,|$)' -or
+        $tmpfs -notmatch '(^|,)nodev(,|$)' -or
+        $mounts.Count -ne 1 -or [bool]$mounts[0].RW -or
+        $bindings.Count -ne 1 -or
+        -not [Net.IPAddress]::TryParse([string]$bindings[0].HostIp, [ref]$hostAddress) -or
+        -not [Net.IPAddress]::IsLoopback($hostAddress) -or
+        [int]$bindings[0].HostPort -ne [int]$uri.Port -or
+        [string]$Document.HostConfig.RestartPolicy.Name -notin @('', 'no')) {
+        throw 'external candidate container does not satisfy the restricted runtime contract'
+    }
+    $record = [ordered]@{
+        schema_version = 1
+        execution_mode = 'external-loopback'
+        candidate_image_digest = $ImageDigest
+        runtime_archive_digest = $RuntimeArchiveDigest
+        container_id_digest = Get-Sha256Text $ContainerId
+        container_port = 8081
+        non_root = $true
+        read_only_root = $true
+        cap_drop_all = $true
+        no_new_privileges = $true
+        data_dir_read_only = $true
+        loopback_published = $true
+        secret_values_materialized = $false
+        endpoint_values_materialized = $false
+    }
+    $json = ($record | ConvertTo-Json -Depth 8 -Compress) -replace "`r", ''
+    [pscustomobject]@{
+        Mode = 'external-loopback'
+        Bytes = [long]0
+        Digest = $ImageDigest
+        RuntimeArchiveDigest = $RuntimeArchiveDigest
+        IdentityDigest = Get-Sha256Text $json
+        Record = [pscustomobject]$record
+        ContainerId = $ContainerId
+        BaseUri = $uri.GetLeftPart([UriPartial]::Authority)
+    }
+}
+
+function Get-ExternalContainerIdentity {
+    param(
+        [string]$ContainerId,
+        [string]$ImageDigest,
+        [string]$RuntimeArchiveDigest,
+        [string]$BaseUri
+    )
+    $raw = (& docker container inspect $ContainerId 2>$null | Out-String)
+    if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($raw)) {
+        throw 'external candidate container inspection failed'
+    }
+    $documents = @($raw | ConvertFrom-Json -Depth 32)
+    if ($documents.Count -ne 1) { throw 'external candidate container identity is ambiguous' }
+    Get-ExternalContainerIdentityFromDocument $documents[0] $ContainerId $ImageDigest `
+        $RuntimeArchiveDigest $BaseUri
+}
+
+function Assert-CandidateUnchanged($Identity) {
+    if ([string]$Identity.Mode -ceq 'owned-binary') {
+        Assert-SnapshotUnchanged -Snapshot $Identity -MaximumBytes 1GB -Label 'candidate binary'
+        return
+    }
+    $current = Get-ExternalContainerIdentity $Identity.ContainerId $Identity.Digest `
+        $Identity.RuntimeArchiveDigest $Identity.BaseUri
+    if ([string]$current.IdentityDigest -cne [string]$Identity.IdentityDigest) {
+        throw 'external candidate runtime identity changed during the OGC CITE candidate set'
     }
 }
 
@@ -136,7 +258,7 @@ function Assert-TrackedSourceState {
 
 function Assert-ExecutionManifest {
     param([string]$SuiteDirectory, [string]$SuiteId, $ExecutionContract, $SuitePin,
-        $ExpectedResult)
+        $ExpectedResult, [string]$ExpectedExecutionMode)
 
     $expectedFiles = @('ctl-summary.xml', 'earl-results.rdf', 'execution-manifest.json', 'runner.log.sanitized.txt')
     $actualFiles = @(Get-ChildItem -LiteralPath $SuiteDirectory -Force -File |
@@ -171,6 +293,7 @@ function Assert-ExecutionManifest {
         [string]$manifest.suite_version -cne [string]$SuitePin.suite_version -or
         [string]$manifest.suite_commit -cne [string]$SuitePin.suite_commit -or
         [string]$manifest.target -cne 'candidate' -or
+        [string]$manifest.candidate_execution_mode -cne $ExpectedExecutionMode -or
         [string]$manifest.authentication_identity -cne 'anonymous-read-only' -or
         [bool]$manifest.target_url_materialized -or [bool]$manifest.release_eligible -or
         -not [bool]$manifest.official_suite_passed -or [int]$manifest.exit_code -ne 0 -or
@@ -231,11 +354,17 @@ function Invoke-ConsoleSuite {
             '-NoProfile', '-File', $consoleRunner,
             '-SuiteId', $SuiteId,
             '-Target', 'candidate',
-            '-CandidateBinary', $CandidateBinary,
             '-SourcePreparationDirectory', $SourcePreparationDirectory,
             '-OutputDirectory', $consoleOutput,
             '-StartupTimeoutSeconds', [string]$StartupTimeoutSeconds
         )) { [void]$start.ArgumentList.Add($argument) }
+    if ($externalCandidate) {
+        [void]$start.ArgumentList.Add('-CandidateBaseUri')
+        [void]$start.ArgumentList.Add($candidateIdentity.BaseUri)
+    } else {
+        [void]$start.ArgumentList.Add('-CandidateBinary')
+        [void]$start.ArgumentList.Add($CandidateBinary)
+    }
     if (-not [string]::IsNullOrWhiteSpace($EnvFile)) {
         [void]$start.ArgumentList.Add('-EnvFile')
         [void]$start.ArgumentList.Add($EnvFile)
@@ -304,18 +433,26 @@ function Publish-FailureCheckpoint {
         throw 'OGC CITE candidate-set completed-suite prefix is invalid'
     }
     $checkpoint = [ordered]@{
-        schema_version = 1
+        schema_version = if ([string]$CandidateSnapshot.Mode -ceq 'external-loopback') { 2 } else { 1 }
         status = 'failed'
         release_eligible = $false
         source_commit = $SourceCommit
-        candidate_binary_bytes = $CandidateSnapshot.Bytes
-        candidate_binary_sha256 = $CandidateSnapshot.Digest
+        candidate_execution_mode = [string]$CandidateSnapshot.Mode
+        candidate_runtime_identity_digest = [string]$CandidateSnapshot.IdentityDigest
         required_suite_count = $requiredSuites.Count
         completed_suite_count = $CompletedSuites.Count
         completed_suite_ids = @($CompletedSuites)
         failed_suite_id = $FailedSuiteId
         reason = $Reason
         resumable = $false
+    }
+    if ([string]$CandidateSnapshot.Mode -ceq 'external-loopback') {
+        $checkpoint.candidate_image_digest = [string]$CandidateSnapshot.Digest
+        $checkpoint.runtime_archive_digest = [string]$CandidateSnapshot.RuntimeArchiveDigest
+        $checkpoint.runtime_identity = $CandidateSnapshot.Record
+    } else {
+        $checkpoint.candidate_binary_bytes = $CandidateSnapshot.Bytes
+        $checkpoint.candidate_binary_sha256 = $CandidateSnapshot.Digest
     }
     Write-CreateNewUtf8 -Path (Join-Path $StagingDirectory 'candidate-set-failure.json') `
         -Body ((($checkpoint | ConvertTo-Json -Depth 8) -replace "`r", '') + "`n")
@@ -337,6 +474,8 @@ function Invoke-SelfTest {
         $candidatePath = Join-Path $temporaryRoot 'candidate.bin'
         [IO.File]::WriteAllBytes($candidatePath, [byte[]](1, 2, 3, 4))
         $candidate = Get-RegularSnapshot -Path $candidatePath -MaximumBytes 1MB -Label 'self-test candidate'
+        $candidate | Add-Member -NotePropertyName Mode -NotePropertyValue 'owned-binary'
+        $candidate | Add-Member -NotePropertyName IdentityDigest -NotePropertyValue $candidate.Digest
         [IO.File]::WriteAllBytes($candidatePath, [byte[]](4, 3, 2, 1))
         $mutationRejected = $false
         try { Assert-SnapshotUnchanged -Snapshot $candidate -MaximumBytes 1MB -Label 'self-test candidate' } catch {
@@ -344,6 +483,44 @@ function Invoke-SelfTest {
         }
         if (-not $mutationRejected) { throw 'candidate-set self-test accepted same-length candidate mutation' }
         Write-Output 'OGC_CITE_CANDIDATE_SET_MUTATION_SELF_TEST=PASS'
+
+        $containerId = 'c' * 64
+        $imageDigest = 'sha256:' + ('d' * 64)
+        $archiveDigest = 'sha256:' + ('e' * 64)
+        $containerDocument = [pscustomobject]@{
+            Id = $containerId; Image = $imageDigest
+            State = [pscustomobject]@{ Running = $true }
+            Config = [pscustomobject]@{ User = '10001:10001' }
+            HostConfig = [pscustomobject]@{
+                ReadonlyRootfs = $true; CapDrop = @('ALL')
+                SecurityOpt = @('no-new-privileges:true')
+                Tmpfs = [pscustomobject]@{ '/tmp' = 'rw,nosuid,nodev,size=64m' }
+                RestartPolicy = [pscustomobject]@{ Name = 'no' }
+            }
+            NetworkSettings = [pscustomobject]@{
+                Ports = [pscustomobject]@{
+                    '8081/tcp' = @([pscustomobject]@{ HostIp = '127.0.0.1'; HostPort = '49123' })
+                }
+            }
+            Mounts = @([pscustomobject]@{ Destination = '/data'; RW = $false })
+        }
+        $externalIdentity = Get-ExternalContainerIdentityFromDocument $containerDocument `
+            $containerId $imageDigest $archiveDigest 'http://127.0.0.1:49123/'
+        if ([string]$externalIdentity.Mode -cne 'external-loopback' -or
+            [string]$externalIdentity.Digest -cne $imageDigest -or
+            [string]$externalIdentity.IdentityDigest -notmatch '^sha256:[0-9a-f]{64}$') {
+            throw 'candidate-set external identity self-test did not bind the runtime'
+        }
+        $containerDocument.HostConfig.ReadonlyRootfs = $false
+        $externalRejected = $false
+        try {
+            Get-ExternalContainerIdentityFromDocument $containerDocument $containerId `
+                $imageDigest $archiveDigest 'http://127.0.0.1:49123/' | Out-Null
+        } catch { $externalRejected = $true }
+        if (-not $externalRejected) {
+            throw 'candidate-set external identity self-test accepted a writable root'
+        }
+        Write-Output 'OGC_CITE_CANDIDATE_SET_EXTERNAL_IDENTITY_SELF_TEST=PASS'
 
         $suiteDirectory = Join-Path $temporaryRoot 'suite-output'
         [IO.Directory]::CreateDirectory($suiteDirectory) | Out-Null
@@ -359,6 +536,7 @@ function Invoke-SelfTest {
         $selfManifest = [ordered]@{
             schema_version = 1; suite_id = $requiredSuites[0]; report_id = 'CITE-SELF'
             suite_version = '1.0'; suite_commit = ('b' * 40); target = 'candidate'
+            candidate_execution_mode = 'owned-binary'
             authentication_identity = 'anonymous-read-only'; target_url_materialized = $false
             exit_code = 0; official_suite_passed = $true; total = 3; passed = 2
             failed = 0; inherited_failure = 0; not_tested = 0; skipped = 1
@@ -373,7 +551,8 @@ function Invoke-SelfTest {
         $record = Assert-ExecutionManifest -SuiteDirectory $suiteDirectory `
             -SuiteId $requiredSuites[0] -ExecutionContract ([pscustomobject]@{ report_id = 'CITE-SELF' }) `
             -SuitePin ([pscustomobject]@{ suite_version = '1.0'; suite_commit = ('b' * 40) }) `
-            -ExpectedResult ([pscustomobject]@{ total = 3; passed = 2; skipped = 1 })
+            -ExpectedResult ([pscustomobject]@{ total = 3; passed = 2; skipped = 1 }) `
+            -ExpectedExecutionMode 'owned-binary'
         if ([string]$record.verdict -cne 'pass' -or [long]$record.total -ne 3) {
             throw 'candidate-set self-test did not accept an exact applicable PASS manifest'
         }
@@ -390,7 +569,8 @@ function Invoke-SelfTest {
                 -SuiteId $requiredSuites[0] `
                 -ExecutionContract ([pscustomobject]@{ report_id = 'CITE-SELF' }) `
                 -SuitePin ([pscustomobject]@{ suite_version = '1.0'; suite_commit = ('b' * 40) }) `
-                -ExpectedResult ([pscustomobject]@{ total = 3; passed = 2; skipped = 1 }) | Out-Null
+                -ExpectedResult ([pscustomobject]@{ total = 3; passed = 2; skipped = 1 }) `
+                -ExpectedExecutionMode 'owned-binary' | Out-Null
         } catch { $underCardinalityRejected = $true }
         if (-not $underCardinalityRejected) {
             throw 'candidate-set self-test accepted a zero-error under-cardinality suite manifest'
@@ -408,13 +588,16 @@ function Invoke-SelfTest {
             Assert-ExecutionManifest -SuiteDirectory $suiteDirectory `
                 -SuiteId $requiredSuites[0] -ExecutionContract ([pscustomobject]@{ report_id = 'CITE-SELF' }) `
                 -SuitePin ([pscustomobject]@{ suite_version = '1.0'; suite_commit = ('b' * 40) }) `
-                -ExpectedResult ([pscustomobject]@{ total = 3; passed = 2; skipped = 1 }) | Out-Null
+                -ExpectedResult ([pscustomobject]@{ total = 3; passed = 2; skipped = 1 }) `
+                -ExpectedExecutionMode 'owned-binary' | Out-Null
         } catch { $manifestRejected = $true }
         if (-not $manifestRejected) { throw 'candidate-set self-test accepted a failing suite manifest' }
         Write-Output 'OGC_CITE_CANDIDATE_SET_MANIFEST_SELF_TEST=PASS'
 
         [IO.File]::WriteAllBytes($candidatePath, [byte[]](1, 2, 3, 4))
         $candidate = Get-RegularSnapshot -Path $candidatePath -MaximumBytes 1MB -Label 'self-test candidate'
+        $candidate | Add-Member -NotePropertyName Mode -NotePropertyValue 'owned-binary'
+        $candidate | Add-Member -NotePropertyName IdentityDigest -NotePropertyValue $candidate.Digest
         $staging = Join-Path $temporaryRoot 'staging'
         $output = Join-Path $temporaryRoot 'failure-output'
         [IO.Directory]::CreateDirectory((Join-Path $staging $requiredSuites[0])) | Out-Null
@@ -455,13 +638,27 @@ if ($SelfTest) {
     exit 0
 }
 
-foreach ($value in @(
-        $ExpectedSourceCommit, $CandidateBinary, $ExpectedCandidateBinaryDigest,
-        $SourcePreparationDirectory, $OutputDirectory
-    )) {
+$externalValues = @(
+    $CandidateBaseUri, $CandidateContainerId, $ExpectedCandidateImageDigest,
+    $ExpectedRuntimeArchiveDigest
+)
+$externalCandidate = @($externalValues | Where-Object {
+        -not [string]::IsNullOrWhiteSpace($_)
+    }).Count -gt 0
+foreach ($value in @($ExpectedSourceCommit, $SourcePreparationDirectory, $OutputDirectory)) {
     if ([string]::IsNullOrWhiteSpace($value)) {
-        throw 'source, candidate, source preparation, and output parameters are required'
+        throw 'source, source preparation, and output parameters are required'
     }
+}
+if ($externalCandidate) {
+    if (@($externalValues | Where-Object { [string]::IsNullOrWhiteSpace($_) }).Count -ne 0 -or
+        -not [string]::IsNullOrWhiteSpace($CandidateBinary) -or
+        -not [string]::IsNullOrWhiteSpace($ExpectedCandidateBinaryDigest)) {
+        throw 'external candidate identity arguments are incomplete or conflict with an owned binary'
+    }
+} elseif ([string]::IsNullOrWhiteSpace($CandidateBinary) -or
+    [string]::IsNullOrWhiteSpace($ExpectedCandidateBinaryDigest)) {
+    throw 'owned candidate binary arguments are incomplete'
 }
 if (-not (Test-Path -LiteralPath $consoleRunner -PathType Leaf)) {
     throw 'OGC CITE console runner is missing'
@@ -469,11 +666,20 @@ if (-not (Test-Path -LiteralPath $consoleRunner -PathType Leaf)) {
 if ([string]::IsNullOrWhiteSpace($EnvFile)) { $EnvFile = Join-Path $project '.env' }
 if (-not (Test-Path -LiteralPath $EnvFile -PathType Leaf)) { throw 'OGC CITE environment file is missing' }
 
-$candidateSnapshot = Get-RegularSnapshot -Path $CandidateBinary -MaximumBytes 1GB -Label 'candidate binary'
-if ($candidateSnapshot.Digest -cne $ExpectedCandidateBinaryDigest) {
-    throw 'candidate binary digest differs from the expected digest'
+$candidateSnapshot = if ($externalCandidate) {
+    Get-ExternalContainerIdentity $CandidateContainerId $ExpectedCandidateImageDigest `
+        $ExpectedRuntimeArchiveDigest $CandidateBaseUri
+} else {
+    $snapshot = Get-RegularSnapshot -Path $CandidateBinary -MaximumBytes 1GB -Label 'candidate binary'
+    if ($snapshot.Digest -cne $ExpectedCandidateBinaryDigest) {
+        throw 'candidate binary digest differs from the expected digest'
+    }
+    $snapshot | Add-Member -NotePropertyName Mode -NotePropertyValue 'owned-binary'
+    $snapshot | Add-Member -NotePropertyName IdentityDigest -NotePropertyValue $snapshot.Digest
+    $CandidateBinary = $snapshot.Path
+    $snapshot
 }
-$CandidateBinary = $candidateSnapshot.Path
+$candidateIdentity = $candidateSnapshot
 $SourcePreparationDirectory = [IO.Path]::GetFullPath($SourcePreparationDirectory)
 $sourceManifestPath = Join-Path $SourcePreparationDirectory `
     'ogc-cite-runner-source-manifest.json'
@@ -497,7 +703,7 @@ $output = [IO.Path]::GetFullPath($OutputDirectory)
 if (Test-Path -LiteralPath $output) { throw 'OGC CITE candidate-set output already exists' }
 
 if ($ValidateOnly) {
-    Assert-SnapshotUnchanged -Snapshot $candidateSnapshot -MaximumBytes 1GB -Label 'candidate binary'
+    Assert-CandidateUnchanged $candidateSnapshot
     Assert-SnapshotUnchanged -Snapshot $sourceManifestSnapshot -MaximumBytes 1MB `
         -Label 'OGC CITE source preparation manifest'
     Assert-SnapshotUnchanged -Snapshot $environmentSnapshot -MaximumBytes 1MB `
@@ -539,7 +745,7 @@ try {
             throw "OGC CITE $suiteId failed; a non-resumable checkpoint was preserved"
         }
         try {
-            Assert-SnapshotUnchanged -Snapshot $candidateSnapshot -MaximumBytes 1GB -Label 'candidate binary'
+            Assert-CandidateUnchanged $candidateSnapshot
         } catch {
             Publish-FailureCheckpoint -StagingDirectory $staging -FinalDirectory $output `
                 -FailedSuiteId $suiteId -CompletedSuites @($completed) `
@@ -574,7 +780,8 @@ try {
             }
             $record = Assert-ExecutionManifest -SuiteDirectory $suiteOutput -SuiteId $suiteId `
                 -ExecutionContract $executionContract[0] -SuitePin $suitePin[0] `
-                -ExpectedResult $expectedSuiteResults[$suiteId]
+                -ExpectedResult $expectedSuiteResults[$suiteId] `
+                -ExpectedExecutionMode ([string]$candidateSnapshot.Mode)
         } catch {
             Publish-FailureCheckpoint -StagingDirectory $staging -FinalDirectory $output `
                 -FailedSuiteId $suiteId -CompletedSuites @($completed) `
@@ -589,7 +796,7 @@ try {
 
     try {
         Assert-SuiteSequence -Actual @($completed) -Label 'completed candidate suite set'
-        Assert-SnapshotUnchanged -Snapshot $candidateSnapshot -MaximumBytes 1GB -Label 'candidate binary'
+        Assert-CandidateUnchanged $candidateSnapshot
         Assert-SnapshotUnchanged -Snapshot $sourceManifestSnapshot -MaximumBytes 1MB `
             -Label 'OGC CITE source preparation manifest'
         Assert-SnapshotUnchanged -Snapshot $executionPolicyRecord.Snapshot -MaximumBytes 1MB `
@@ -601,12 +808,12 @@ try {
         Assert-TrackedSourceState -ExpectedCommit $ExpectedSourceCommit
 
         $manifest = [ordered]@{
-            schema_version = 1
+            schema_version = if ($externalCandidate) { 2 } else { 1 }
             status = 'pass'
             release_eligible = $false
             source_commit = $ExpectedSourceCommit
-            candidate_binary_bytes = $candidateSnapshot.Bytes
-            candidate_binary_sha256 = $candidateSnapshot.Digest
+            candidate_execution_mode = [string]$candidateSnapshot.Mode
+            candidate_runtime_identity_digest = [string]$candidateSnapshot.IdentityDigest
             source_preparation_manifest_sha256 = $sourceManifestSnapshot.Digest
             console_execution_policy_sha256 = $executionPolicyRecord.Snapshot.Digest
             suite_policy_sha256 = $suitePolicyRecord.Snapshot.Digest
@@ -615,6 +822,14 @@ try {
             completed_suite_count = $completed.Count
             suite_ids = @($completed)
             reports = @($reports)
+        }
+        if ($externalCandidate) {
+            $manifest.candidate_image_digest = [string]$candidateSnapshot.Digest
+            $manifest.runtime_archive_digest = [string]$candidateSnapshot.RuntimeArchiveDigest
+            $manifest.runtime_identity = $candidateSnapshot.Record
+        } else {
+            $manifest.candidate_binary_bytes = $candidateSnapshot.Bytes
+            $manifest.candidate_binary_sha256 = $candidateSnapshot.Digest
         }
         Write-CreateNewUtf8 -Path (Join-Path $staging 'candidate-set-manifest.json') `
             -Body ((($manifest | ConvertTo-Json -Depth 12) -replace "`r", '') + "`n")

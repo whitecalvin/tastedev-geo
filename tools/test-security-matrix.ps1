@@ -21,7 +21,9 @@ $requiredRepositoryTools = @(
     'test-wfs10-cite-compose-preflight.ps1',
     'start-wfs10-cite-isolated.ps1',
     'test-wfs10-cite-isolated-live-readiness.ps1',
-    'remove-wfs10-cite-failed-volumes.ps1'
+    'remove-wfs10-cite-failed-volumes.ps1',
+    'test-ogc-cite-oci-candidate-set.ps1',
+    'run-ogc-cite-oci-candidate-set.ps1'
 )
 foreach ($tool in $requiredRepositoryTools) {
     if (-not (Test-Path -LiteralPath (Join-Path $PSScriptRoot $tool) -PathType Leaf)) {
@@ -214,6 +216,13 @@ try {
             if ($LASTEXITCODE -ne 0 -or
                 $output -notmatch 'OGC_CITE_CANDIDATE_SET_POLICY_GATE=PASS') {
                 throw "security OGC CITE candidate-set policy failed: $($case.id)"
+            }
+        } elseif ($case.runner -eq 'ogc-cite-oci-candidate-set-policy') {
+            $output = (& (Join-Path $PSScriptRoot `
+                        'test-ogc-cite-oci-candidate-set.ps1') 2>&1 | Out-String)
+            if ($LASTEXITCODE -ne 0 -or
+                $output -notmatch 'OGC_CITE_OCI_CANDIDATE_SET_POLICY_GATE=PASS') {
+                throw "security OGC CITE OCI candidate-set policy failed: $($case.id)"
             }
         } elseif ($case.runner -eq 'wfs10-cite-compose-preflight-policy') {
             $policy = Join-Path $PSScriptRoot 'test-wfs10-cite-compose-preflight-policy.ps1'

@@ -541,6 +541,29 @@ Use it only through an OCI-owned orchestrator that independently verifies the re
 exact image identity, restricted container configuration and cleanup. Never relabel reference-mode
 output or a caller-provided URL as immutable-image evidence.
 
+Run the owned OCI orchestration first without `-Apply`. It repeats the hosted runtime verifier and
+checks exact source/image/archive binding, environment-file bounds and a create-new output path. When
+that preflight passes and the isolated PostGIS fixture is available, invoke the same command once with
+`-Apply`:
+
+```powershell
+tools/run-ogc-cite-oci-candidate-set.ps1 `
+  -ExpectedSourceCommit <40-lowercase-hex> `
+  -ExpectedCandidateImageDigest <sha256:64-lowercase-hex> `
+  -RuntimeArchivePath <verified-runtime-archive.tar> `
+  -HostedBuildEvidenceDirectory <verified-network-build-evidence> `
+  -SourcePreparationDirectory <pinned-teamengine-and-ets-source-root> `
+  -OutputDirectory <new-rust-runtime-child> `
+  -EnvFile <operator-environment-file> `
+  -Apply
+```
+
+The runner owns exactly one restricted container and removes it in all terminal paths. It passes the
+connection string only as a non-shell process argument, publishes only a numeric loopback port, and
+requires live container identity to remain unchanged across all seven suites. The resulting schema-2
+candidate-set remains local unsigned evidence and must not be used as schema-3 external evidence
+until its exact execution statement receives the required independent runner signature.
+
 Copy `docs/ogc-cite-evidence.template.json` to a new operator-owned evidence directory. Run the
 seven declared official suites—`ets-wms11`, `ets-wms13`, `ets-wfs10`, `ets-wfs11`, `ets-wfs20`,
 `ets-wmts10`, and `ets-wcs10`—against one immutable candidate image and retain every raw TEAM Engine

@@ -19,8 +19,17 @@ foreach ($requiredFragment in @(
         "'ets-wmts10' = [pscustomobject]@{ total = 62; passed = 45; skipped = 17 }",
         "'ets-wcs10' = [pscustomobject]@{ total = 80; passed = 80; skipped = 0 }",
         '-ExpectedResult $expectedSuiteResults[$suiteId]',
+        '[string]$CandidateBaseUri',
+        '[string]$CandidateContainerId',
+        '[string]$ExpectedCandidateImageDigest',
+        '[string]$ExpectedRuntimeArchiveDigest',
+        'function Get-ExternalContainerIdentity',
+        "'-CandidateBaseUri'",
+        'candidate_execution_mode',
+        'candidate_runtime_identity_digest',
         'accepted a zero-error under-cardinality suite manifest',
-        'OGC_CITE_CANDIDATE_SET_ZERO_PREFIX_SELF_TEST=PASS'
+        'OGC_CITE_CANDIDATE_SET_ZERO_PREFIX_SELF_TEST=PASS',
+        'OGC_CITE_CANDIDATE_SET_EXTERNAL_IDENTITY_SELF_TEST=PASS'
     )) {
     if (-not $source.Contains($requiredFragment, [StringComparison]::Ordinal)) {
         throw 'OGC CITE candidate-set direct-child staging policy is incomplete'
@@ -33,6 +42,7 @@ if ($LASTEXITCODE -ne 0 -or
     $result -notmatch 'OGC_CITE_CANDIDATE_SET_MUTATION_SELF_TEST=PASS' -or
     $result -notmatch 'OGC_CITE_CANDIDATE_SET_MANIFEST_SELF_TEST=PASS' -or
     $result -notmatch 'OGC_CITE_CANDIDATE_SET_ZERO_PREFIX_SELF_TEST=PASS' -or
+    $result -notmatch 'OGC_CITE_CANDIDATE_SET_EXTERNAL_IDENTITY_SELF_TEST=PASS' -or
     $result -notmatch 'OGC_CITE_CANDIDATE_SET_FAILURE_PRESERVATION_SELF_TEST=PASS' -or
     $result -notmatch 'OGC_CITE_CANDIDATE_SET_SELF_TEST=PASS') {
     throw 'OGC CITE candidate-set runner self-test failed'
