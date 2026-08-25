@@ -34,6 +34,9 @@ jobs:
       - name: Verify internal OGC profile matrix
         shell: pwsh
         run: ./tools/test-ogc-conformance-matrix.ps1
+      - name: Verify manual independent OGC signer policy
+        shell: pwsh
+        run: ./tools/test-ogc-cite-independent-signer-policy.ps1
       - name: Verify release runbook source closure
         shell: pwsh
         run: ./tools/test-release-runbook-source-closure.ps1
