@@ -555,6 +555,27 @@ record the statement/signature byte lengths and SHA-256 values plus `signature_v
 verifier identity, and trust-root digest in `runner_attestation`. Runner and verifier identities must
 be distinct. Older manifest/statement schemas and `not_verified` evidence are rejected.
 
+The repository provides `.github/workflows/ogc-cite-independent-signer.yml` as a manual-only
+GitHub OIDC signer. It never runs on push, pull request, or schedule. Place the completed, secret-free
+statement at `external-evidence/ogc-cite/execution-statement.json` on a dedicated evidence branch and
+push that branch without opening a pull request. Record its full lowercase commit ID and the exact
+lowercase SHA-256 of the statement. In GitHub Actions, select **OGC CITE independent signer**, choose
+the `main` workflow ref, enter those two values and the exact approval phrase
+`SIGN-OGC-CITE-STATEMENT`, and dispatch it once. The protected `ogc-cite-independent-signer`
+environment should require a reviewer who did not produce the runner statement.
+
+The workflow validates the exact commit, digest, statement schema, complete seven-suite mapping,
+suite-policy binding, bounded artifact records, and absence of HOLD placeholders before signing. Its
+`ogc-cite-independent-signature` artifact contains the unchanged `execution-statement.json`, the
+Cosign 3.0.6 `execution-statement.sigstore.json` bundle, and `verification-policy.json`. The policy
+file supplies the exact certificate identity and OIDC issuer values for the two local
+`TASTEGEO_OGC_CITE_*` environment variables without printing them to the workflow log. Download the
+artifact to a new isolated directory and independently run pinned Cosign 3.0.6 plus the repository
+verifier. The workflow's immediate verification is a producer-side integrity check and does not
+replace that independent verification. Never dispatch it for a template, a HOLD statement, changed
+bytes, or a statement containing credentials, authorization headers, endpoints, or connection
+strings.
+
 Replace every placeholder, record each raw report's relative path, byte length, and SHA-256, then run:
 
 ```powershell

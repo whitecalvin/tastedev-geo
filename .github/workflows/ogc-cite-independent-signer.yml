@@ -1,0 +1,139 @@
+name: OGC CITE independent signer
+
+on:
+  workflow_dispatch:
+    inputs:
+      statement_commit:
+        description: Commit containing external-evidence/ogc-cite/execution-statement.json
+        required: true
+        type: string
+      statement_sha256:
+        description: Exact lowercase SHA-256 of execution-statement.json, without a prefix
+        required: true
+        type: string
+      approval:
+        description: Enter SIGN-OGC-CITE-STATEMENT to authorize exactly one signing run
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: ogc-cite-independent-signer-${{ inputs.statement_sha256 }}
+  cancel-in-progress: false
+
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: ogc-cite-independent-signer
+    steps:
+      - name: Require an exact-main manual dispatch
+        shell: pwsh
+        env:
+          APPROVAL: ${{ inputs.approval }}
+        run: |
+          if ($env:GITHUB_REF -cne 'refs/heads/main') {
+            throw 'The independent signer must be dispatched from main'
+          }
+          if ($env:APPROVAL -cne 'SIGN-OGC-CITE-STATEMENT') {
+            throw 'The independent signer approval phrase is invalid'
+          }
+
+      - name: Check out the trusted signer policy
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          path: policy-source
+          persist-credentials: false
+
+      - name: Check out the digest-pinned runner statement
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.statement_commit }}
+          path: statement-source
+          persist-credentials: false
+          sparse-checkout: external-evidence/ogc-cite/execution-statement.json
+          sparse-checkout-cone-mode: false
+
+      - name: Validate and stage the exact statement bytes
+        shell: pwsh
+        env:
+          EXPECTED_COMMIT: ${{ inputs.statement_commit }}
+          EXPECTED_SHA256: ${{ inputs.statement_sha256 }}
+        run: |
+          if ($env:EXPECTED_COMMIT -cnotmatch '^[0-9a-f]{40}$') {
+            throw 'statement_commit must be a full lowercase commit ID'
+          }
+          if ($env:EXPECTED_SHA256 -cnotmatch '^[0-9a-f]{64}$') {
+            throw 'statement_sha256 must be a lowercase SHA-256 value'
+          }
+          $actualCommit = (git -C statement-source rev-parse HEAD).Trim()
+          if ($LASTEXITCODE -ne 0 -or $actualCommit -cne $env:EXPECTED_COMMIT) {
+            throw 'The checked-out statement commit does not match the approved commit'
+          }
+          $statement = 'statement-source/external-evidence/ogc-cite/execution-statement.json'
+          ./policy-source/tools/test-ogc-cite-signing-input.ps1 `
+            -StatementPath $statement `
+            -ExpectedSha256 $env:EXPECTED_SHA256 `
+            -PolicyRoot ./policy-source
+          New-Item -ItemType Directory -Path target/ogc-cite-independent-signer | Out-Null
+          [IO.File]::Copy(
+            (Resolve-Path -LiteralPath $statement).Path,
+            (Join-Path $env:GITHUB_WORKSPACE 'target/ogc-cite-independent-signer/execution-statement.json'),
+            $false
+          )
+
+      - name: Install pinned Cosign
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+        with:
+          cosign-release: v3.0.6
+
+      - name: Sign, verify, and describe the bundle
+        shell: pwsh
+        env:
+          EXPECTED_SHA256: ${{ inputs.statement_sha256 }}
+          INPUT_COMMIT: ${{ inputs.statement_commit }}
+        run: |
+          $output = Join-Path $env:GITHUB_WORKSPACE 'target/ogc-cite-independent-signer'
+          $statement = Join-Path $output 'execution-statement.json'
+          $bundle = Join-Path $output 'execution-statement.sigstore.json'
+          $identity = "https://github.com/$env:GITHUB_REPOSITORY/.github/workflows/ogc-cite-independent-signer.yml@$env:GITHUB_REF"
+          $issuer = 'https://token.actions.githubusercontent.com'
+
+          & cosign sign-blob --yes --bundle $bundle $statement *> $null
+          if ($LASTEXITCODE -ne 0) { throw 'Cosign signing failed' }
+          & cosign verify-blob $statement --bundle $bundle `
+            --certificate-identity $identity `
+            --certificate-oidc-issuer $issuer *> $null
+          if ($LASTEXITCODE -ne 0) { throw 'Immediate independent-signature verification failed' }
+
+          $policy = [ordered]@{
+            schema_version = 1
+            decision = 'pass'
+            statement_sha256 = $env:EXPECTED_SHA256
+            bundle_sha256 = (Get-FileHash -LiteralPath $bundle -Algorithm SHA256).Hash.ToLowerInvariant()
+            certificate_identity = $identity
+            certificate_oidc_issuer = $issuer
+            input_commit = $env:INPUT_COMMIT
+            workflow_repository = $env:GITHUB_REPOSITORY
+            workflow_ref = $env:GITHUB_REF
+            workflow_sha = $env:GITHUB_SHA
+            workflow_run_id = $env:GITHUB_RUN_ID
+            workflow_run_attempt = [int]$env:GITHUB_RUN_ATTEMPT
+            cosign_version = '3.0.6'
+          }
+          $policy | ConvertTo-Json -Depth 4 | Set-Content `
+            -LiteralPath (Join-Path $output 'verification-policy.json') `
+            -Encoding utf8NoBOM
+
+      - name: Preserve the independently signed statement
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ogc-cite-independent-signature
+          path: target/ogc-cite-independent-signer
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
