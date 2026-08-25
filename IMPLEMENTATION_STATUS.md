@@ -1,0 +1,47 @@
+# TasteGeo implementation status
+
+Status date: 2026-08-25
+Source revision: `c3d88ef78a0765e41436061f584eb4ec90f5fa1e`
+Product: TasteGeo
+License: GPL-2.0-or-later
+Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
+
+## Verified current state
+
+- The automatic `main` fast gate passed for the exact source revision, including format, all-feature
+  clippy with warnings denied, workspace tests, doc tests, the internal OGC matrix, independent signer
+  policy, and release runbook source closure.
+- The manual-only OGC CITE independent signer is present on `main`, pinned to Cosign 3.0.6, restricted
+  to the `main` environment, and has never been dispatched.
+- The release component policy declares nine components.
+- The known-differences policy has zero pending entries and two resolved entries.
+- No GitHub workflow, endurance process, OGC CITE process, or matching container was active during the
+  audit.
+
+## HOLD state
+
+- The required project control files `AGENTS.md`, `PROJECT_GOALS.md`,
+  `MASTER_IMPLEMENTATION_PROMPT.md`, and `CODEX_PROMPTS.md` are absent from the current source,
+  repository history, and inspected workspace. They were not reconstructed from assumptions.
+- No `.env` file was present in the inspected project/workspace locations. `GEOSERVER_DATA_DIR` was
+  available and accessible, but the following required names were missing:
+  `TARGET_VERSION`, `REFERENCE_URL`, `REFERENCE_READER_AUTHORIZATION`,
+  `REFERENCE_ADMIN_AUTHORIZATION`, `POSTGIS_URL`, `TASTEGEO_DIFF_READER_TOKEN`,
+  `TASTEGEO_DIFF_ADMIN_TOKEN`, `TASTEGEO_OGC_CITE_CERTIFICATE_IDENTITY`,
+  `TASTEGEO_OGC_CITE_OIDC_ISSUER`, `TASTEGEO_COMPONENT_CERTIFICATE_IDENTITY`, and
+  `TASTEGEO_COMPONENT_OIDC_ISSUER`.
+- Reference GeoServer and PostGIS connectivity were not run because their required settings were
+  absent. This is missing evidence, not a failed or passed connection test.
+- External OGC CITE evidence remains `not_verified`; the checked-in manifest is a template and not
+  release evidence.
+- Security cases `FUZZ-002`, `DIST-001`, and `FFI-001` remain pending.
+- The revision 4 scheduled task is not running and has no next run. Its preserved checkpoint records
+  17,880 of 86,400 seconds, zero reference errors, zero candidate errors, preserved readiness and
+  source binding, but a failed host-memory requirement. It is incomplete, has no summary, and has
+  `release_evidence=false`.
+- No current-source immutable final artifact bundle or final acceptance report is proven.
+
+## Completion statement
+
+The project is not complete. No blocker/high item is waived, and no missing external observation is
+represented as PASS.

@@ -40,6 +40,9 @@ jobs:
       - name: Verify release runbook source closure
         shell: pwsh
         run: ./tools/test-release-runbook-source-closure.ps1
+      - name: Verify release readiness rebaseline
+        shell: pwsh
+        run: ./tools/test-release-readiness-rebaseline.ps1
 
   scheduled-security:
     if: github.event_name == 'schedule'

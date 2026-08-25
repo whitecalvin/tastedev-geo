@@ -1,0 +1,46 @@
+# TasteGeo implementation plan
+
+Re-audited on 2026-08-25 against source revision
+`c3d88ef78a0765e41436061f584eb4ec90f5fa1e`.
+
+## Execution rules
+
+- Preserve completed, source-bound evidence and do not repeat it.
+- Treat missing or indirect evidence as HOLD, never as completion.
+- Never resume or splice a failed endurance checkpoint into release evidence.
+- Do not dispatch a manual GitHub workflow or start revision 4 while another equivalent run is
+  active.
+- Keep credentials, authorization values, endpoints, hosts, and connection strings out of logs,
+  documents, fixtures, and artifacts.
+- Trusted Access For Cyber is outside the project scope.
+
+## Dependency-ordered work
+
+1. Restore the operator-owned environment file or equivalent process environment and validate the
+   required variable names without materializing their values.
+2. Run the four bounded reference capability probes with the same reader identity, then execute the
+   reference-backed PostGIS schema, hits, feature, cancellation, and timeout observations.
+3. Complete all seven official OGC CITE reports, create the schema-2 execution statement, and use the
+   manual independent signer on exact `main`. Independently verify its bundle and approved trust
+   root.
+4. Dispatch the exact-main hosted release workflow only with explicit approval. Verify the hosted
+   build, OCI archive, SBOM, provenance, and signatures after downloading them into a new isolated
+   directory.
+5. Complete non-root, read-only, network-isolated OCI runtime evidence and the remaining hosted fuzz
+   campaign.
+6. Complete production `DIST-001` on at least two independent nodes and the independent `FFI-001`
+   audit.
+7. Fix the revision 4 memory preflight/runtime budget, preserve the failed checkpoint, and start one
+   new zero-state 86,400-second run only after all qualification preconditions pass.
+8. Generate and independently verify all nine signed component reports, then assemble one immutable
+   artifact bundle bound to the same source and candidate identities.
+9. Rehearse shadow, canary, automatic rollback, migration, backup, restore, and recovery against the
+   same immutable candidate.
+10. Run clean final acceptance only when blocker/high counts are zero. Create
+    `FINAL_ACCEPTANCE_REPORT.md` only after that gate passes.
+
+## Next executable gate
+
+The next live gate is the reference identity and PostGIS differential observation. It remains HOLD
+until the required environment is restored. While that external input is unavailable, continue
+safe verifier, policy, CI, and documentation work without inventing PASS evidence.
