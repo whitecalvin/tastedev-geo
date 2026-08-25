@@ -655,8 +655,10 @@ tools/write-differential-compatibility-component-evidence.ps1 `
 The preflight must PASS in the same operator environment before the identity producer starts. It
 reports missing or invalid inputs by variable name only, verifies the data directory, performs
 bounded reference and direct PostGIS connectivity probes, and keeps the database connection string
-out of child-process arguments. A preflight PASS is only a qualification prerequisite and is not
-differential evidence.
+out of child-process arguments. With `-CheckConnectivity`, both probes must return PASS. Reference
+FAIL, PostGIS FAIL, and PostGIS TOOL_MISSING produce `RELEASE_ENVIRONMENT_PREFLIGHT=FAIL` and exit 4;
+an input-only result cannot be mistaken for live connectivity. A preflight PASS is only a
+qualification prerequisite and is not differential evidence.
 
 The environment identity producer makes four bounded authenticated capabilities observations, two
 bounded PostGIS schema/hits observations, and at least four runner/toolchain observations. It emits

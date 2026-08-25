@@ -11,7 +11,7 @@ foreach ($token in @(
         'TASTEGEO_OGC_CITE_CERTIFICATE_IDENTITY', 'TASTEGEO_COMPONENT_CERTIFICATE_IDENTITY',
         'AllowAutoRedirect = $false', 'ResponseHeadersRead', 'RedirectStandardError = $true',
         'ConvertFrom-PostgisUrl', 'PGPASSWORD', 'ProcessStartInfo',
-        'WaitForExit(15000)', 'Kill($true)',
+        'WaitForExit(15000)', 'Kill($true)', 'Test-ConnectivityDecision', 'exit 4',
         'RELEASE_ENVIRONMENT_PREFLIGHT=PASS')) {
     if (-not $source.Contains($token, [StringComparison]::Ordinal)) {
         throw "release environment preflight omits contract: $token"
@@ -32,6 +32,9 @@ if ($source.Contains('[Environment]::SetEnvironmentVariable', [StringComparison]
 $output = (& $preflight -SelfTest 2>&1 | Out-String)
 if ($output -notmatch 'RELEASE_ENVIRONMENT_PREFLIGHT_SELF_TEST=PASS') {
     throw 'release environment preflight self-test failed'
+}
+if ($output -notmatch 'RELEASE_ENVIRONMENT_CONNECTIVITY_DECISION_SELF_TEST=PASS') {
+    throw 'release environment preflight connectivity decision self-test failed'
 }
 if ($output.Contains('never-print-this-secret-value', [StringComparison]::Ordinal)) {
     throw 'release environment preflight self-test disclosed its synthetic secret'

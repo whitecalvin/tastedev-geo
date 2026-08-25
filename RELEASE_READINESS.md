@@ -5,8 +5,8 @@ Re-audited on 2026-08-25 for
 
 | Gate | State | Current evidence | Required next evidence |
 |---|---|---|---|
-| Same-identity reference differential | HOLD | Secret-safe preflight and fail-closed identity producer implemented; required environment inputs absent | Preflight connectivity PASS, four authenticated bounded reference probes, and full differential PASS |
-| Reference-backed PostGIS parity | HOLD | Secret-safe `psql` probe implemented; live connection not run | Preflight connectivity PASS plus schema, hits, feature parity, cancellation, timeout, and recovery observations |
+| Same-identity reference differential | HOLD | All 12 input names/path checks and bounded reference connectivity PASS; aggregate preflight held by PostGIS SQL probe availability | Complete connectivity preflight PASS, four authenticated bounded reference probes, and full differential PASS |
+| Reference-backed PostGIS parity | HOLD | Secret-safe SQL probe implemented; no supported probe executable is available, so TOOL_MISSING fails closed | Direct PostGIS connectivity PASS plus schema, hits, feature parity, cancellation, timeout, and recovery observations |
 | Hosted build and signed artifacts | PARTIAL | Fast gate PASS; earlier release artifacts are not current-source proof | Exact-main manual hosted run and isolated download verification |
 | OCI runtime | HOLD | Policy and verifier exist | Actual non-root, read-only, network-isolated runtime PASS |
 | Hosted fuzz and security | HOLD | Automated matrix exists; `FUZZ-002`, `DIST-001`, `FFI-001` pending | Signed hosted fuzz plus production distributed and independent FFI reports |
@@ -18,11 +18,11 @@ Re-audited on 2026-08-25 for
 
 ## Blocking inputs
 
-The immediate live blocker is restoration of the missing environment variable names listed in
-`IMPLEMENTATION_STATUS.md`. Their readiness is checked by
-`tools/test-release-environment-preflight.ps1`; a missing or invalid setting is reported by name
-only. `docs/release.env.example` is the value-free canonical name template and is not environment
-evidence. The independent OGC signer must remain undispatched until a completed, secret-free execution
+The immediate live blocker is a supported direct PostGIS SQL probe executable. Environment readiness
+is checked by `tools/test-release-environment-preflight.ps1`; a missing or invalid setting is reported
+by name only. Connectivity mode fails unless both reference and PostGIS probes return PASS, including
+when the database tool is missing. `docs/release.env.example` is the value-free canonical name
+template and is not environment evidence. The independent OGC signer must remain undispatched until a completed, secret-free execution
 statement and approved trust root exist. Revision 4 must remain stopped until its memory requirement
 is corrected and the complete zero-state preflight passes.
 
@@ -32,5 +32,6 @@ The canonical feature inventory passes structural coverage for 17 feature groups
 crates, and all 17 compatibility cases. All feature release states remain HOLD, so this source
 inventory does not promote any of the ten release gates.
 
-Reference identity intake is now structurally fail-closed for bounded source/version/authentication
-inputs, but no live setting is present and no external observation has been promoted.
+Reference identity intake is structurally fail-closed for bounded source/version/authentication
+inputs. The reference connectivity observation passes, but PostGIS and full differential external
+observations have not been promoted.

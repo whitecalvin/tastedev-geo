@@ -230,6 +230,10 @@ function Invoke-PostgisProbe([string]$Connection) {
     }
 }
 
+function Test-ConnectivityDecision([string]$ReferenceResult, [string]$PostgisResult) {
+    return $ReferenceResult -ceq 'PASS' -and $PostgisResult -ceq 'PASS'
+}
+
 function Invoke-SelfTest {
     $temporary = Join-Path ([IO.Path]::GetTempPath()) `
         ("tastegeo-release-env-{0}-{1}" -f $PID, [guid]::NewGuid().ToString('N'))
@@ -267,6 +271,12 @@ function Invoke-SelfTest {
         if (Test-Setting 'REFERENCE_URL' 'https://example.invalid/path?query=value') {
             throw 'self-test accepted a queried reference base URL'
         }
+        if (-not (Test-ConnectivityDecision 'PASS' 'PASS') -or
+            (Test-ConnectivityDecision 'FAIL' 'PASS') -or
+            (Test-ConnectivityDecision 'PASS' 'FAIL') -or
+            (Test-ConnectivityDecision 'PASS' 'TOOL_MISSING')) {
+            throw 'self-test accepted incomplete connectivity'
+        }
         $missing = @{} + $settings
         $missing.Remove('POSTGIS_URL')
         if ($missing.ContainsKey('POSTGIS_URL')) { throw 'self-test removal failed' }
@@ -276,6 +286,7 @@ function Invoke-SelfTest {
             throw 'self-test missing path accepted'
         }
         Write-Output 'RELEASE_ENVIRONMENT_PREFLIGHT_SELF_TEST=PASS'
+        Write-Output 'RELEASE_ENVIRONMENT_CONNECTIVITY_DECISION_SELF_TEST=PASS'
     } finally {
         if (Test-Path -LiteralPath $temporary) { [IO.Directory]::Delete($temporary, $true) }
     }
@@ -312,7 +323,13 @@ Write-Output "RELEASE_ENVIRONMENT_PROFILE=$Profile"
 Write-Output "RELEASE_ENVIRONMENT_REQUIRED_COUNT=$($required.Count)"
 Write-Output "RELEASE_ENVIRONMENT_FILE_PRESENT=$(-not [string]::IsNullOrWhiteSpace($resolvedFile))"
 if ($CheckConnectivity -and $Profile -in @('differential', 'all')) {
-    Write-Output "REFERENCE_CONNECTIVITY=$(if (Invoke-ReferenceProbe $settings) { 'PASS' } else { 'FAIL' })"
-    Write-Output "POSTGIS_CONNECTIVITY=$(Invoke-PostgisProbe ([string]$settings.POSTGIS_URL))"
+    $referenceResult = if (Invoke-ReferenceProbe $settings) { 'PASS' } else { 'FAIL' }
+    $postgisResult = Invoke-PostgisProbe ([string]$settings.POSTGIS_URL)
+    Write-Output "REFERENCE_CONNECTIVITY=$referenceResult"
+    Write-Output "POSTGIS_CONNECTIVITY=$postgisResult"
+    if (-not (Test-ConnectivityDecision $referenceResult $postgisResult)) {
+        Write-Output 'RELEASE_ENVIRONMENT_PREFLIGHT=FAIL'
+        exit 4
+    }
 }
 Write-Output 'RELEASE_ENVIRONMENT_PREFLIGHT=PASS'

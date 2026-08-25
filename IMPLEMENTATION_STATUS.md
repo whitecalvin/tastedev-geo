@@ -36,22 +36,21 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
 - Both the preflight and identity producer reject reference base URLs containing embedded user
   information, queries, or fragments. The producer also validates bounded target-version and reader
   authorization formats before opening its HTTP client; invalid inputs are reported by name only.
+- The operator-owned release environment now contains all 12 required names and passes value-shape
+  and required-path validation without disclosing values. The bounded reference GeoServer probe
+  passes. Connectivity mode now requires both reference and direct PostGIS results to be PASS and
+  exits 4 for FAIL or TOOL_MISSING; its decision self-test and live fail-closed assertion pass.
 
 ## HOLD state
 
 - The required project control files `AGENTS.md`, `PROJECT_GOALS.md`,
   `MASTER_IMPLEMENTATION_PROMPT.md`, and `CODEX_PROMPTS.md` are absent from the current source,
   repository history, and inspected workspace. They were not reconstructed from assumptions.
-- No `.env` file was present in the inspected project/workspace locations. The environment preflight
-  confirmed that `GEOSERVER_DATA_DIR` was available and accessible, but the following required names
-  were missing:
-  `TARGET_VERSION`, `REFERENCE_URL`, `REFERENCE_READER_AUTHORIZATION`,
-  `REFERENCE_ADMIN_AUTHORIZATION`, `POSTGIS_URL`, `TASTEGEO_DIFF_READER_TOKEN`,
-  `TASTEGEO_DIFF_ADMIN_TOKEN`, `TASTEGEO_OGC_CITE_CERTIFICATE_IDENTITY`,
-  `TASTEGEO_OGC_CITE_OIDC_ISSUER`, `TASTEGEO_COMPONENT_CERTIFICATE_IDENTITY`, and
-  `TASTEGEO_COMPONENT_OIDC_ISSUER`.
-- Reference GeoServer and PostGIS connectivity were not run because their required settings were
-  absent. This is missing evidence, not a failed or passed connection test.
+- The operator-owned environment file is outside the repository. Its 12 required assignments are
+  present and structurally valid; their values are neither tracked nor recorded here.
+- Reference GeoServer connectivity passes. PostGIS connectivity reports TOOL_MISSING because no
+  supported SQL probe executable is currently available, so the aggregate preflight correctly
+  fails and no database connectivity PASS is claimed.
 - External OGC CITE evidence remains `not_verified`; the checked-in manifest is a template and not
   release evidence.
 - Security cases `FUZZ-002`, `DIST-001`, and `FFI-001` remain pending.

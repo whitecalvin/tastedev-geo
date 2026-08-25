@@ -19,10 +19,10 @@ Re-audited on 2026-08-25 against source revision
 
 ## Dependency-ordered work
 
-1. Restore the operator-owned environment file or equivalent process environment and validate the
-   required variable names without materializing their values. Start from
-   `docs/release.env.example` if needed; populate only an operator-owned copy, never the tracked
-   value-free template.
+1. Preserve the validated operator-owned environment file and re-run the fail-closed connectivity
+   preflight without materializing its values. All 12 profile inputs and required paths currently
+   pass structural validation; basic PostGIS connectivity remains unverified until an approved SQL
+   probe executable is available.
 2. Run the four bounded reference capability probes with the same reader identity, then execute the
    reference-backed PostGIS schema, hits, feature, cancellation, and timeout observations. The
    identity producer must consume only a bounded regular environment file or process/user/machine
@@ -50,10 +50,11 @@ Re-audited on 2026-08-25 against source revision
 ## Next executable gate
 
 The next live gate is the reference identity and PostGIS differential observation. It remains HOLD
-until the required environment is restored. Run
+until direct PostGIS SQL connectivity is verified. Run
 `tools/test-release-environment-preflight.ps1 -Profile differential -CheckConnectivity` before any
 live differential command. The preflight accepts process, user, machine, or one unambiguous bounded
 environment file; emits names rather than values for missing or invalid inputs; performs bounded
 GeoServer and PostGIS probes; and never places the PostGIS connection string in a child-process
-argument. While that external input is unavailable, continue safe verifier, policy, CI, and
-documentation work without inventing PASS evidence.
+argument. Connectivity mode succeeds only when both probes report PASS; FAIL and TOOL_MISSING are
+hard failures with exit code 4. While a PostGIS SQL probe is unavailable, continue safe verifier,
+policy, CI, and documentation work without inventing PASS evidence.

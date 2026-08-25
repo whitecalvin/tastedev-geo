@@ -168,7 +168,8 @@
         "tools/write-differential-environment-identity.ps1",
         "tools/test-differential-environment-identity-policy.ps1"
       ],
-      "environment_identity_validation": "strict-no-userinfo-query-fragment"
+      "environment_identity_validation": "strict-no-userinfo-query-fragment",
+      "connectivity_decision": "both-reference-and-postgis-pass"
     }
   ]
 }

@@ -4,6 +4,7 @@
   "release_evidence": false,
   "feature_inventory": "docs/feature-inventory.json",
   "environment_preflight": "tools/test-release-environment-preflight.ps1",
+  "environment_connectivity_decision": "both-reference-and-postgis-pass",
   "environment_template": "docs/release.env.example",
   "environment_identity_producer": "tools/write-differential-environment-identity.ps1",
   "environment_identity_validation": "strict-no-userinfo-query-fragment",
