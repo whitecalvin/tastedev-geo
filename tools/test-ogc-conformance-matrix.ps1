@@ -5,7 +5,10 @@ param(
     [ValidatePattern('^[0-9a-f]{40}$')]
     [string]$ExpectedSourceCommit,
     [ValidatePattern('^sha256:[0-9a-f]{64}$')]
-    [string]$ExpectedImageDigest
+    [string]$ExpectedImageDigest,
+    [string]$RunnerVerifierBinaryPath,
+    [string]$RunnerVerificationPolicyPath,
+    [string]$RunnerTrustRootPath
 )
 
 $ErrorActionPreference = 'Stop'
@@ -81,7 +84,8 @@ try {
 }
 
 $externalArguments = @(
-    $ExternalEvidenceManifest, $ExternalEvidenceRoot, $ExpectedSourceCommit, $ExpectedImageDigest
+    $ExternalEvidenceManifest, $ExternalEvidenceRoot, $ExpectedSourceCommit, $ExpectedImageDigest,
+    $RunnerVerifierBinaryPath, $RunnerVerificationPolicyPath, $RunnerTrustRootPath
 )
 $providedExternalArguments = @($externalArguments | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }).Count
 if ($providedExternalArguments -ne 0 -and $providedExternalArguments -ne $externalArguments.Count) {
@@ -92,7 +96,10 @@ $externalPassed = 0
 if ($providedExternalArguments -eq $externalArguments.Count) {
     $verifier = Join-Path $PSScriptRoot 'test-ogc-cite-evidence.ps1'
     $externalOutput = (& $verifier -ManifestPath $ExternalEvidenceManifest -EvidenceRoot $ExternalEvidenceRoot `
-            -ExpectedSourceCommit $ExpectedSourceCommit -ExpectedImageDigest $ExpectedImageDigest 2>&1 | Out-String)
+            -ExpectedSourceCommit $ExpectedSourceCommit -ExpectedImageDigest $ExpectedImageDigest `
+            -RunnerVerifierBinaryPath $RunnerVerifierBinaryPath `
+            -RunnerVerificationPolicyPath $RunnerVerificationPolicyPath `
+            -RunnerTrustRootPath $RunnerTrustRootPath 2>&1 | Out-String)
     if ($LASTEXITCODE -ne 0 -or
         $externalOutput -notmatch 'OGC_CITE_EXTERNAL_REPORT_PASS=7' -or
         $externalOutput -notmatch 'OGC_CITE_EXTERNAL_PASS=4' -or

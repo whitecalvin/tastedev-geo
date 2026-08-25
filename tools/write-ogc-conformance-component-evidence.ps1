@@ -5,6 +5,9 @@ param(
     [string]$CandidateImageDigest,
     [string]$ExternalEvidenceManifest,
     [string]$ExternalEvidenceRoot,
+    [string]$RunnerVerifierBinaryPath,
+    [string]$RunnerVerificationPolicyPath,
+    [string]$RunnerTrustRootPath,
     [string]$OutputDirectory,
     [switch]$SelfTest
 )
@@ -348,7 +351,8 @@ if ($SelfTest) {
 
 $requiredArguments = @(
     $ExpectedSourceCommit, $CandidateImageDigest, $ExternalEvidenceManifest,
-    $ExternalEvidenceRoot, $OutputDirectory
+    $ExternalEvidenceRoot, $RunnerVerifierBinaryPath, $RunnerVerificationPolicyPath,
+    $RunnerTrustRootPath, $OutputDirectory
 )
 if (@($requiredArguments | Where-Object { [string]::IsNullOrWhiteSpace($_) }).Count -ne 0) {
     throw 'OGC conformance component evidence arguments are incomplete'
@@ -410,7 +414,10 @@ try {
     $matrixOutput = (& (Join-Path $PSScriptRoot 'test-ogc-conformance-matrix.ps1') `
             -RequireReleaseEvidence -ExternalEvidenceManifest $manifestSnapshot.Path `
             -ExternalEvidenceRoot $ExternalEvidenceRoot -ExpectedSourceCommit $ExpectedSourceCommit `
-            -ExpectedImageDigest $CandidateImageDigest 2>&1 | Out-String)
+            -ExpectedImageDigest $CandidateImageDigest `
+            -RunnerVerifierBinaryPath $RunnerVerifierBinaryPath `
+            -RunnerVerificationPolicyPath $RunnerVerificationPolicyPath `
+            -RunnerTrustRootPath $RunnerTrustRootPath 2>&1 | Out-String)
     if ($LASTEXITCODE -ne 0 -or $matrixOutput -notmatch 'OGC_AUTOMATED_PASS=10' -or
         $matrixOutput -notmatch 'OGC_EXTERNAL_PASS=4' -or
         $matrixOutput -notmatch 'OGC_CONFORMANCE_GATE=PASS') {

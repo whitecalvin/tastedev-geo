@@ -607,6 +607,13 @@ record the statement/signature byte lengths and SHA-256 values plus `signature_v
 verifier identity, and trust-root digest in `runner_attestation`. Runner and verifier identities must
 be distinct. Older manifest/statement schemas and `not_verified` evidence are rejected.
 
+Create the approved verification policy from
+`docs/ogc-cite-runner-verification-policy.template.json`. Hash the exact pinned Cosign 3.0.6
+executable, approved trusted-root bytes, certificate identity text, and OIDC issuer text into its
+four digest fields. Set `TASTEGEO_OGC_CITE_CERTIFICATE_IDENTITY` and
+`TASTEGEO_OGC_CITE_OIDC_ISSUER` only in the verifier process environment; do not write their raw
+values into evidence or logs. The checked-in placeholder policy is intentionally invalid.
+
 Replace every placeholder, record each raw report's relative path, byte length, and SHA-256, then run:
 
 ```powershell
@@ -614,7 +621,10 @@ tools/test-ogc-cite-evidence.ps1 `
   -ManifestPath <manifest.json> `
   -EvidenceRoot <evidence-directory> `
   -ExpectedSourceCommit <40-lowercase-hex> `
-  -ExpectedImageDigest <sha256:64-lowercase-hex>
+  -ExpectedImageDigest <sha256:64-lowercase-hex> `
+  -RunnerVerifierBinaryPath <pinned-cosign-3.0.6> `
+  -RunnerVerificationPolicyPath <approved-runner-verification-policy.json> `
+  -RunnerTrustRootPath <approved-sigstore-trusted-root.json>
 ```
 
 For the combined internal/external release gate, pass the same four arguments to
@@ -631,6 +641,9 @@ tools/write-ogc-conformance-component-evidence.ps1 `
   -CandidateImageDigest <sha256:64-lowercase-hex> `
   -ExternalEvidenceManifest <manifest.json> `
   -ExternalEvidenceRoot <evidence-directory> `
+  -RunnerVerifierBinaryPath <pinned-cosign-3.0.6> `
+  -RunnerVerificationPolicyPath <approved-runner-verification-policy.json> `
+  -RunnerTrustRootPath <approved-sigstore-trusted-root.json> `
   -OutputDirectory <new-component-directory>
 ```
 

@@ -5,6 +5,9 @@ param(
     [string]$ExpectedSourceCommit,
     [ValidatePattern('^sha256:[0-9a-f]{64}$')]
     [string]$ExpectedImageDigest,
+    [string]$RunnerVerifierBinaryPath,
+    [string]$RunnerVerificationPolicyPath,
+    [string]$RunnerTrustRootPath,
     [switch]$SelfTest
 )
 
@@ -421,6 +424,31 @@ function Test-CiteEvidence {
         [string]$statement.runner_identity_digest -cne [string]$attestation.runner_identity_digest) {
         throw 'OGC CITE execution statement identity binding is invalid'
     }
+    if (-not $SelfTest) {
+        $verifierItem = Get-Item -LiteralPath $RunnerVerifierBinaryPath -Force -ErrorAction Stop
+        $trustItem = Get-Item -LiteralPath $RunnerTrustRootPath -Force -ErrorAction Stop
+        if ($verifierItem.PSIsContainer -or $null -ne $verifierItem.LinkType -or
+            $trustItem.PSIsContainer -or $null -ne $trustItem.LinkType -or
+            ('sha256:' + (Get-FileHash -LiteralPath $verifierItem.FullName -Algorithm SHA256).Hash.ToLowerInvariant()) -cne
+                [string]$attestation.verifier_digest -or
+            ('sha256:' + (Get-FileHash -LiteralPath $trustItem.FullName -Algorithm SHA256).Hash.ToLowerInvariant()) -cne
+                [string]$attestation.trust_root_digest) {
+            throw 'OGC CITE runner verifier or trust-root binding is invalid'
+        }
+        $verificationOutput = (& (Join-Path $PSScriptRoot 'verify-ogc-cite-runner-signature.ps1') `
+                -StatementPath $statementItem.FullName -SignatureBundlePath $signatureItem.FullName `
+                -VerifierBinaryPath $RunnerVerifierBinaryPath `
+                -VerificationPolicyPath $RunnerVerificationPolicyPath `
+                -TrustRootPath $RunnerTrustRootPath -ExpectedSourceCommit $SourceCommit `
+                -ExpectedCandidateImageDigest $ImageDigest `
+                -ExpectedRunnerIdentityDigest ([string]$attestation.runner_identity_digest) `
+                2>&1 | Out-String)
+        if ($LASTEXITCODE -ne 0 -or
+            $verificationOutput -notmatch 'OGC_CITE_RUNNER_SIGNATURE_VERIFIED=1' -or
+            $verificationOutput -notmatch 'OGC_CITE_RUNNER_SIGNATURE_GATE=PASS') {
+            throw 'OGC CITE runner signature did not pass independent cryptographic verification'
+        }
+    }
     $reports = @($evidence.reports)
     if ($reports.Count -ne $requiredReports.Count) { throw 'OGC CITE report count is invalid' }
     $seen = @{}
@@ -680,9 +708,10 @@ if ($SelfTest) {
     exit 0
 }
 
-if ([string]::IsNullOrWhiteSpace($ManifestPath) -or [string]::IsNullOrWhiteSpace($EvidenceRoot) -or
-    [string]::IsNullOrWhiteSpace($ExpectedSourceCommit) -or [string]::IsNullOrWhiteSpace($ExpectedImageDigest)) {
-    throw 'OGC CITE manifest, root, expected source commit, and expected image digest are required'
+if (@($ManifestPath, $EvidenceRoot, $ExpectedSourceCommit, $ExpectedImageDigest,
+        $RunnerVerifierBinaryPath, $RunnerVerificationPolicyPath, $RunnerTrustRootPath |
+        Where-Object { [string]::IsNullOrWhiteSpace($_) }).Count -ne 0) {
+    throw 'OGC CITE evidence and pinned runner-verification arguments are required'
 }
 $count = Test-CiteEvidence ([IO.Path]::GetFullPath($ManifestPath)) ([IO.Path]::GetFullPath($EvidenceRoot)) `
     $ExpectedSourceCommit $ExpectedImageDigest

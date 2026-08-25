@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "verifier_id": "cosign-v3.0.6",
+  "verifier_binary_digest": "sha256:REPLACE_WITH_PINNED_COSIGN_3_0_6_SHA256",
+  "trust_root_digest": "sha256:REPLACE_WITH_APPROVED_TRUST_ROOT_SHA256",
+  "certificate_identity_digest": "sha256:REPLACE_WITH_CERTIFICATE_IDENTITY_TEXT_SHA256",
+  "certificate_oidc_issuer_digest": "sha256:REPLACE_WITH_OIDC_ISSUER_TEXT_SHA256"
+}
