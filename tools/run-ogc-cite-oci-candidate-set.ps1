@@ -117,6 +117,81 @@ function Invoke-DockerProcess([string[]]$Arguments) {
     } finally { $process.Dispose() }
 }
 
+function Get-ArchiveRuntimeImageIdentity(
+    [string]$ArchivePath,
+    [string]$ExpectedConfigDigest
+) {
+    $runtimeRoot = [IO.Path]::GetFullPath((Join-Path $rust '.runtime'))
+    [IO.Directory]::CreateDirectory($runtimeRoot) | Out-Null
+    $temporary = Join-Path $runtimeRoot (
+        'ogc-cite-archive-identity-' + [guid]::NewGuid().ToString('N'))
+    [IO.Directory]::CreateDirectory($temporary) | Out-Null
+    try {
+        $tar = (Get-Command tar -ErrorAction Stop).Source
+        & $tar -xf $ArchivePath -C $temporary index.json 2>$null
+        if ($LASTEXITCODE -ne 0) { throw 'runtime archive OCI index extraction failed' }
+        $indexSnapshot = Get-RegularSnapshot (Join-Path $temporary 'index.json') 1MB `
+            'runtime archive OCI index'
+        $index = Get-Content -LiteralPath $indexSnapshot.Path -Raw -Encoding UTF8 |
+            ConvertFrom-Json -Depth 16
+        $descriptors = @($index.manifests)
+        if ([int]$index.schemaVersion -ne 2 -or $descriptors.Count -ne 1 -or
+            [string]$descriptors[0].digest -notmatch '^sha256:[0-9a-f]{64}$' -or
+            [string]$descriptors[0].mediaType -notin @(
+                'application/vnd.oci.image.manifest.v1+json',
+                'application/vnd.docker.distribution.manifest.v2+json'
+            )) {
+            throw 'runtime archive OCI descriptor is invalid or ambiguous'
+        }
+        $runtimeDigest = [string]$descriptors[0].digest
+        $manifestEntry = 'blobs/sha256/' + $runtimeDigest.Substring(7)
+        & $tar -xf $ArchivePath -C $temporary $manifestEntry 2>$null
+        if ($LASTEXITCODE -ne 0) { throw 'runtime archive OCI manifest extraction failed' }
+        $manifestSnapshot = Get-RegularSnapshot (Join-Path $temporary $manifestEntry) 16MB `
+            'runtime archive OCI manifest'
+        if ($manifestSnapshot.Digest -cne $runtimeDigest) {
+            throw 'runtime archive OCI manifest digest differs from its descriptor'
+        }
+        $manifest = Get-Content -LiteralPath $manifestSnapshot.Path -Raw -Encoding UTF8 |
+            ConvertFrom-Json -Depth 16
+        if ([int]$manifest.schemaVersion -ne 2 -or
+            [string]$manifest.config.digest -cne $ExpectedConfigDigest -or
+            [string]$manifest.config.mediaType -notin @(
+                'application/vnd.oci.image.config.v1+json',
+                'application/vnd.docker.container.image.v1+json'
+            )) {
+            throw 'runtime archive OCI manifest does not bind the expected image config'
+        }
+        [pscustomobject]@{
+            ConfigDigest = $ExpectedConfigDigest
+            RuntimeDigest = $runtimeDigest
+            IndexDigest = $indexSnapshot.Digest
+            ManifestBytes = $manifestSnapshot.Bytes
+        }
+    } finally {
+        $resolved = [IO.Path]::GetFullPath($temporary)
+        if (-not [IO.Path]::GetDirectoryName($resolved).Equals(
+                $runtimeRoot, [StringComparison]::OrdinalIgnoreCase)) {
+            throw 'runtime archive identity cleanup target escaped Rust .runtime'
+        }
+        if (Test-Path -LiteralPath $resolved) {
+            Remove-Item -LiteralPath $resolved -Recurse -Force
+        }
+    }
+}
+
+function Assert-InspectedRuntimeImage($Inspection, [string]$RuntimeDigest) {
+    if ($Inspection.ExitCode -ne 0 -or [string]::IsNullOrWhiteSpace($Inspection.Stdout)) {
+        throw 'OGC CITE OCI exact runtime image is unavailable'
+    }
+    $documents = @($Inspection.Stdout | ConvertFrom-Json -Depth 32)
+    if ($documents.Count -ne 1 -or [string]$documents[0].Id -cne $RuntimeDigest -or
+        $null -eq $documents[0].Descriptor -or
+        [string]$documents[0].Descriptor.digest -cne $RuntimeDigest) {
+        throw 'OGC CITE OCI loaded image differs from the archive manifest descriptor'
+    }
+}
+
 function Assert-TrackedSource([string]$Commit) {
     $head = (& git -C $rust rev-parse HEAD 2>$null | Out-String).Trim()
     if ($LASTEXITCODE -ne 0 -or $head -cne $Commit) {
@@ -147,7 +222,27 @@ function Invoke-SelfTest {
         Get-ContainerPostgisUri $remoteBuilder.Uri.AbsoluteUri | Out-Null
     } catch { $remoteRejected = $true }
     if (-not $remoteRejected) { throw 'OGC CITE OCI PostGIS rewrite accepted a remote host' }
+    $runtimeDigest = 'sha256:' + ('d' * 64)
+    $inspectionDocument = [pscustomobject]@{
+        Id = $runtimeDigest
+        Descriptor = [pscustomobject]@{ digest = $runtimeDigest }
+    }
+    $inspection = [pscustomobject]@{
+        ExitCode = 0
+        Stdout = ConvertTo-Json -InputObject @($inspectionDocument) -Depth 8 -Compress
+    }
+    Assert-InspectedRuntimeImage $inspection $runtimeDigest
+    $inspectionDocument.Descriptor.digest = 'sha256:' + ('e' * 64)
+    $inspection.Stdout = ConvertTo-Json -InputObject @($inspectionDocument) -Depth 8 -Compress
+    $descriptorMismatchRejected = $false
+    try { Assert-InspectedRuntimeImage $inspection $runtimeDigest } catch {
+        $descriptorMismatchRejected = $true
+    }
+    if (-not $descriptorMismatchRejected) {
+        throw 'OGC CITE OCI image inspection accepted a mismatched manifest descriptor'
+    }
     Write-Output 'OGC_CITE_OCI_POSTGIS_REWRITE_SELF_TEST=PASS'
+    Write-Output 'OGC_CITE_OCI_RUNTIME_DESCRIPTOR_SELF_TEST=PASS'
     Write-Output 'OGC_CITE_OCI_CANDIDATE_SET_SELF_TEST=PASS'
 }
 
@@ -194,6 +289,7 @@ if ($LASTEXITCODE -ne 0 -or
     $verifierOutput -notmatch '(?m)^HOSTED_RUNTIME_ARTIFACT_GATE=PASS\r?$') {
     throw 'OGC CITE OCI hosted runtime verification failed'
 }
+$runtimeIdentity = Get-ArchiveRuntimeImageIdentity $archive.Path $ExpectedCandidateImageDigest
 
 $runtimeRoot = [IO.Path]::GetFullPath((Join-Path $rust '.runtime'))
 $output = [IO.Path]::GetFullPath($OutputDirectory)
@@ -213,13 +309,13 @@ if (-not $Apply) {
     exit 0
 }
 
-$imageInspect = Invoke-DockerProcess @('image', 'inspect', $ExpectedCandidateImageDigest)
+$imageInspect = Invoke-DockerProcess @('image', 'inspect', $runtimeIdentity.RuntimeDigest)
 if ($imageInspect.ExitCode -ne 0) {
     $load = Invoke-DockerProcess @('image', 'load', '--input', $archive.Path)
     if ($load.ExitCode -ne 0) { throw 'OGC CITE OCI runtime archive load failed' }
-    $imageInspect = Invoke-DockerProcess @('image', 'inspect', $ExpectedCandidateImageDigest)
+    $imageInspect = Invoke-DockerProcess @('image', 'inspect', $runtimeIdentity.RuntimeDigest)
 }
-if ($imageInspect.ExitCode -ne 0) { throw 'OGC CITE OCI exact image is unavailable' }
+Assert-InspectedRuntimeImage $imageInspect $runtimeIdentity.RuntimeDigest
 
 $port = Get-FreeLoopbackPort
 $baseUri = "http://127.0.0.1:$port"
@@ -239,7 +335,7 @@ try {
         '--env', 'GEOSERVER_DATA_DIR=/data',
         '--env', "POSTGIS_URL=$containerPostgis",
         '--env', "GEOSERVER_RS_ONLINE_RESOURCE=$baseUri/ows",
-        $ExpectedCandidateImageDigest
+        $runtimeIdentity.RuntimeDigest
     )
     $run = Invoke-DockerProcess $arguments
     if ($run.ExitCode -ne 0) { throw 'OGC CITE OCI restricted container start failed' }
@@ -264,6 +360,7 @@ try {
         -ExpectedRunnerSourceCommit $ExpectedRunnerSourceCommit `
         -CandidateBaseUri "$baseUri/" -CandidateContainerId $containerId `
         -ExpectedCandidateImageDigest $ExpectedCandidateImageDigest `
+        -ExpectedCandidateRuntimeImageDigest $runtimeIdentity.RuntimeDigest `
         -ExpectedRuntimeArchiveDigest $archive.Digest `
         -SourcePreparationDirectory $SourcePreparationDirectory `
         -OutputDirectory $output -EnvFile $EnvFile `
@@ -278,6 +375,7 @@ try {
         [string]$manifest.runner_source_commit -cne $ExpectedRunnerSourceCommit -or
         [string]$manifest.candidate_execution_mode -cne 'external-loopback' -or
         [string]$manifest.candidate_image_digest -cne $ExpectedCandidateImageDigest -or
+        [string]$manifest.candidate_runtime_image_digest -cne $runtimeIdentity.RuntimeDigest -or
         [string]$manifest.runtime_archive_digest -cne $archive.Digest -or
         [int]$manifest.required_suite_count -ne 7 -or
         [int]$manifest.completed_suite_count -ne 7) {

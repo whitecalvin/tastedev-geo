@@ -18,8 +18,12 @@ foreach ($required in @(
         "'--security-opt'", "'no-new-privileges'", "'--restart'", "'no'",
         "'--tmpfs'", "'/tmp:rw,nosuid,nodev,size=64m'",
         '-CandidateBaseUri', '-CandidateContainerId',
-        '-ExpectedCandidateImageDigest', '-ExpectedRuntimeArchiveDigest',
+        '-ExpectedCandidateImageDigest', '-ExpectedCandidateRuntimeImageDigest',
+        '-ExpectedRuntimeArchiveDigest',
         '-ExpectedRunnerSourceCommit',
+        'Get-ArchiveRuntimeImageIdentity',
+        'runtime archive OCI manifest does not bind the expected image config',
+        'candidate_runtime_image_digest',
         'runner_source_commit',
         'docker container rm --force',
         'release_eligible',
@@ -36,6 +40,7 @@ if ($source -match 'Invoke-Expression|Start-Process|cmd\.exe|--privileged|--netw
 $result = (& $runner -SelfTest 2>&1 | Out-String)
 if ($LASTEXITCODE -ne 0 -or
     $result -notmatch 'OGC_CITE_OCI_POSTGIS_REWRITE_SELF_TEST=PASS' -or
+    $result -notmatch 'OGC_CITE_OCI_RUNTIME_DESCRIPTOR_SELF_TEST=PASS' -or
     $result -notmatch 'OGC_CITE_OCI_CANDIDATE_SET_SELF_TEST=PASS') {
     throw 'OGC CITE OCI candidate-set runner self-test failed'
 }

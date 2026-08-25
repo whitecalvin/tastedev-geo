@@ -12,6 +12,8 @@ param(
     [ValidatePattern('^sha256:[0-9a-f]{64}$')]
     [string]$ExpectedCandidateImageDigest,
     [ValidatePattern('^sha256:[0-9a-f]{64}$')]
+    [string]$ExpectedCandidateRuntimeImageDigest,
+    [ValidatePattern('^sha256:[0-9a-f]{64}$')]
     [string]$ExpectedRuntimeArchiveDigest,
     [string]$SourcePreparationDirectory,
     [string]$OutputDirectory,
@@ -91,7 +93,8 @@ function Get-ExternalContainerIdentityFromDocument {
     param(
         $Document,
         [string]$ContainerId,
-        [string]$ImageDigest,
+        [string]$ImageConfigDigest,
+        [string]$RuntimeImageDigest,
         [string]$RuntimeArchiveDigest,
         [string]$BaseUri
     )
@@ -103,7 +106,7 @@ function Get-ExternalContainerIdentityFromDocument {
     $security = @($Document.HostConfig.SecurityOpt | ForEach-Object { [string]$_ })
     $tmpfs = [string]$Document.HostConfig.Tmpfs.'/tmp'
     if ([string]$Document.Id -cne $ContainerId -or
-        [string]$Document.Image -cne $ImageDigest -or
+        [string]$Document.Image -cne $RuntimeImageDigest -or
         -not [bool]$Document.State.Running -or
         [string]$Document.Config.User -cne '10001:10001' -or
         -not [bool]$Document.HostConfig.ReadonlyRootfs -or
@@ -122,7 +125,8 @@ function Get-ExternalContainerIdentityFromDocument {
     $record = [ordered]@{
         schema_version = 1
         execution_mode = 'external-loopback'
-        candidate_image_digest = $ImageDigest
+        candidate_image_digest = $ImageConfigDigest
+        candidate_runtime_image_digest = $RuntimeImageDigest
         runtime_archive_digest = $RuntimeArchiveDigest
         container_id_digest = Get-Sha256Text $ContainerId
         container_port = 8081
@@ -139,7 +143,8 @@ function Get-ExternalContainerIdentityFromDocument {
     [pscustomobject]@{
         Mode = 'external-loopback'
         Bytes = [long]0
-        Digest = $ImageDigest
+        Digest = $ImageConfigDigest
+        RuntimeImageDigest = $RuntimeImageDigest
         RuntimeArchiveDigest = $RuntimeArchiveDigest
         IdentityDigest = Get-Sha256Text $json
         Record = [pscustomobject]$record
@@ -151,7 +156,8 @@ function Get-ExternalContainerIdentityFromDocument {
 function Get-ExternalContainerIdentity {
     param(
         [string]$ContainerId,
-        [string]$ImageDigest,
+        [string]$ImageConfigDigest,
+        [string]$RuntimeImageDigest,
         [string]$RuntimeArchiveDigest,
         [string]$BaseUri
     )
@@ -161,8 +167,8 @@ function Get-ExternalContainerIdentity {
     }
     $documents = @($raw | ConvertFrom-Json -Depth 32)
     if ($documents.Count -ne 1) { throw 'external candidate container identity is ambiguous' }
-    Get-ExternalContainerIdentityFromDocument $documents[0] $ContainerId $ImageDigest `
-        $RuntimeArchiveDigest $BaseUri
+    Get-ExternalContainerIdentityFromDocument $documents[0] $ContainerId $ImageConfigDigest `
+        $RuntimeImageDigest $RuntimeArchiveDigest $BaseUri
 }
 
 function Assert-CandidateUnchanged($Identity) {
@@ -171,7 +177,7 @@ function Assert-CandidateUnchanged($Identity) {
         return
     }
     $current = Get-ExternalContainerIdentity $Identity.ContainerId $Identity.Digest `
-        $Identity.RuntimeArchiveDigest $Identity.BaseUri
+        $Identity.RuntimeImageDigest $Identity.RuntimeArchiveDigest $Identity.BaseUri
     if ([string]$current.IdentityDigest -cne [string]$Identity.IdentityDigest) {
         throw 'external candidate runtime identity changed during the OGC CITE candidate set'
     }
@@ -451,6 +457,7 @@ function Publish-FailureCheckpoint {
     }
     if ([string]$CandidateSnapshot.Mode -ceq 'external-loopback') {
         $checkpoint.candidate_image_digest = [string]$CandidateSnapshot.Digest
+        $checkpoint.candidate_runtime_image_digest = [string]$CandidateSnapshot.RuntimeImageDigest
         $checkpoint.runtime_archive_digest = [string]$CandidateSnapshot.RuntimeArchiveDigest
         $checkpoint.runtime_identity = $CandidateSnapshot.Record
     } else {
@@ -489,9 +496,10 @@ function Invoke-SelfTest {
 
         $containerId = 'c' * 64
         $imageDigest = 'sha256:' + ('d' * 64)
+        $runtimeImageDigest = 'sha256:' + ('f' * 64)
         $archiveDigest = 'sha256:' + ('e' * 64)
         $containerDocument = [pscustomobject]@{
-            Id = $containerId; Image = $imageDigest
+            Id = $containerId; Image = $runtimeImageDigest
             State = [pscustomobject]@{ Running = $true }
             Config = [pscustomobject]@{ User = '10001:10001' }
             HostConfig = [pscustomobject]@{
@@ -508,9 +516,11 @@ function Invoke-SelfTest {
             Mounts = @([pscustomobject]@{ Destination = '/data'; RW = $false })
         }
         $externalIdentity = Get-ExternalContainerIdentityFromDocument $containerDocument `
-            $containerId $imageDigest $archiveDigest 'http://127.0.0.1:49123/'
+            $containerId $imageDigest $runtimeImageDigest $archiveDigest `
+            'http://127.0.0.1:49123/'
         if ([string]$externalIdentity.Mode -cne 'external-loopback' -or
             [string]$externalIdentity.Digest -cne $imageDigest -or
+            [string]$externalIdentity.RuntimeImageDigest -cne $runtimeImageDigest -or
             [string]$externalIdentity.IdentityDigest -notmatch '^sha256:[0-9a-f]{64}$') {
             throw 'candidate-set external identity self-test did not bind the runtime'
         }
@@ -518,7 +528,8 @@ function Invoke-SelfTest {
         $externalRejected = $false
         try {
             Get-ExternalContainerIdentityFromDocument $containerDocument $containerId `
-                $imageDigest $archiveDigest 'http://127.0.0.1:49123/' | Out-Null
+                $imageDigest $runtimeImageDigest $archiveDigest `
+                'http://127.0.0.1:49123/' | Out-Null
         } catch { $externalRejected = $true }
         if (-not $externalRejected) {
             throw 'candidate-set external identity self-test accepted a writable root'
@@ -647,7 +658,7 @@ if ([string]::IsNullOrWhiteSpace($ExpectedRunnerSourceCommit)) {
 
 $externalValues = @(
     $CandidateBaseUri, $CandidateContainerId, $ExpectedCandidateImageDigest,
-    $ExpectedRuntimeArchiveDigest
+    $ExpectedCandidateRuntimeImageDigest, $ExpectedRuntimeArchiveDigest
 )
 $externalCandidate = @($externalValues | Where-Object {
         -not [string]::IsNullOrWhiteSpace($_)
@@ -675,7 +686,7 @@ if (-not (Test-Path -LiteralPath $EnvFile -PathType Leaf)) { throw 'OGC CITE env
 
 $candidateSnapshot = if ($externalCandidate) {
     Get-ExternalContainerIdentity $CandidateContainerId $ExpectedCandidateImageDigest `
-        $ExpectedRuntimeArchiveDigest $CandidateBaseUri
+        $ExpectedCandidateRuntimeImageDigest $ExpectedRuntimeArchiveDigest $CandidateBaseUri
 } else {
     $snapshot = Get-RegularSnapshot -Path $CandidateBinary -MaximumBytes 1GB -Label 'candidate binary'
     if ($snapshot.Digest -cne $ExpectedCandidateBinaryDigest) {
@@ -833,6 +844,7 @@ try {
         }
         if ($externalCandidate) {
             $manifest.candidate_image_digest = [string]$candidateSnapshot.Digest
+            $manifest.candidate_runtime_image_digest = [string]$candidateSnapshot.RuntimeImageDigest
             $manifest.runtime_archive_digest = [string]$candidateSnapshot.RuntimeArchiveDigest
             $manifest.runtime_identity = $candidateSnapshot.Record
         } else {

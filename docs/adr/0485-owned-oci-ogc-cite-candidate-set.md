@@ -19,7 +19,9 @@ PostGIS connection string while adapting a host fixture endpoint for a container
 1. verify the exact clean tracked source, bounded runtime archive, hosted network-build evidence,
    archive digest, source revision and image ID;
 2. repeat the repository hosted-runtime artifact verifier before Docker mutation;
-3. load the retained archive only when the exact image ID is unavailable;
+3. resolve and hash-check the archive's single OCI index descriptor and manifest, require that the
+   manifest config digest equals hosted evidence, and load the retained archive only when that exact
+   manifest descriptor is unavailable;
 4. start one uniquely named container as user `10001:10001`, read-only root, `ALL` capabilities
    dropped, no-new-privileges, no restart, bounded `/tmp`, read-only `/data`, and one numeric-loopback
    published port;
@@ -31,7 +33,8 @@ PostGIS connection string while adapting a host fixture endpoint for a container
 8. remove the owned container in `finally` on success or failure.
 
 The candidate-set runner independently inspects the live container before validation, after every
-suite and before publication. It requires exact image ID, running state, fixed user, read-only root,
+suite and before publication. It requires the exact runtime manifest descriptor while separately
+recording the hosted-evidence config digest, running state, fixed user, read-only root,
 capability drop, no-new-privileges, bounded tmpfs, read-only data mount, no restart and an exact
 loopback `8081/tcp` binding. Only SHA-256 of the container ID is materialized.
 
@@ -51,6 +54,14 @@ console, candidate-set and OCI wrapper policies pass with PowerShell parse error
 The first real validate-only call exposed a strict-mode verifier bug for Docker configs that omit
 `Cmd`, even though absent, null and empty are all valid no-command encodings. A property-existence
 guard and a real absent-`Cmd` archive self-test now pass both strict nested and standalone validation.
+
+The first apply call then failed before candidate creation because Docker Desktop's containerd image
+store exposes the OCI manifest descriptor as `docker image inspect .Id`, while hosted evidence binds
+the image config digest referenced by that manifest. Treating those distinct digests as one made an
+otherwise valid retained archive unreachable. The replacement contract does not trust a mutable tag:
+it hashes the descriptor blob from the retained archive, verifies that its config points to hosted
+evidence, addresses Docker by the descriptor digest, and requires the live container's image identity
+to remain that descriptor throughout all suites. Synthetic tests reject a descriptor mismatch.
 
 ## Consequences
 
