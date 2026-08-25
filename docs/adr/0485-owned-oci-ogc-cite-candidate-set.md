@@ -35,6 +35,11 @@ suite and before publication. It requires exact image ID, running state, fixed u
 capability drop, no-new-privileges, bounded tmpfs, read-only data mount, no restart and an exact
 loopback `8081/tcp` binding. Only SHA-256 of the container ID is materialized.
 
+Candidate source and runner source are separate explicit 40-hex identities. Hosted build evidence
+binds the former; the clean tracked verification worktree binds the latter. Both are materialized in
+success and failure checkpoints, preventing a newer independent verifier from being relabeled as the
+Candidate build or an older Candidate image from being relabeled as the runner source.
+
 Apply mode is explicit. Without `-Apply`, the runner performs source, archive, evidence, environment,
 runtime-verifier and create-new output preflight without starting or loading a container.
 

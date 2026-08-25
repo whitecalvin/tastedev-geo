@@ -11,6 +11,7 @@ if (-not (Test-Path -LiteralPath $runner -PathType Leaf)) {
 $source = Get-Content -LiteralPath $runner -Raw -Encoding UTF8
 foreach ($required in @(
         '[switch]$Apply',
+        '[string]$ExpectedRunnerSourceCommit',
         'test-hosted-runtime-artifact.ps1',
         'run-ogc-cite-candidate-set.ps1',
         "'--read-only'", "'--init'", "'--cap-drop'", "'ALL'",
@@ -18,6 +19,8 @@ foreach ($required in @(
         "'--tmpfs'", "'/tmp:rw,nosuid,nodev,size=64m'",
         '-CandidateBaseUri', '-CandidateContainerId',
         '-ExpectedCandidateImageDigest', '-ExpectedRuntimeArchiveDigest',
+        '-ExpectedRunnerSourceCommit',
+        'runner_source_commit',
         'docker container rm --force',
         'release_eligible',
         'OGC_CITE_OCI_CANDIDATE_SET_SELF_TEST=PASS'

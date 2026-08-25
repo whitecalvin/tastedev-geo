@@ -1,6 +1,8 @@
 param(
     [ValidatePattern('^[0-9a-f]{40}$')]
     [string]$ExpectedSourceCommit,
+    [ValidatePattern('^[0-9a-f]{40}$')]
+    [string]$ExpectedRunnerSourceCommit,
     [string]$CandidateBinary,
     [ValidatePattern('^sha256:[0-9a-f]{64}$')]
     [string]$ExpectedCandidateBinaryDigest,
@@ -437,6 +439,7 @@ function Publish-FailureCheckpoint {
         status = 'failed'
         release_eligible = $false
         source_commit = $SourceCommit
+        runner_source_commit = $ExpectedRunnerSourceCommit
         candidate_execution_mode = [string]$CandidateSnapshot.Mode
         candidate_runtime_identity_digest = [string]$CandidateSnapshot.IdentityDigest
         required_suite_count = $requiredSuites.Count
@@ -638,6 +641,10 @@ if ($SelfTest) {
     exit 0
 }
 
+if ([string]::IsNullOrWhiteSpace($ExpectedRunnerSourceCommit)) {
+    $ExpectedRunnerSourceCommit = $ExpectedSourceCommit
+}
+
 $externalValues = @(
     $CandidateBaseUri, $CandidateContainerId, $ExpectedCandidateImageDigest,
     $ExpectedRuntimeArchiveDigest
@@ -697,7 +704,7 @@ Assert-SuiteSequence -Actual @($executionPolicy.suites | ForEach-Object { $_.sui
     -Label 'console execution policy'
 Assert-SuiteSequence -Actual @($suitePolicy.reports | ForEach-Object { $_.suite_id }) `
     -Label 'suite pin policy'
-Assert-TrackedSourceState -ExpectedCommit $ExpectedSourceCommit
+Assert-TrackedSourceState -ExpectedCommit $ExpectedRunnerSourceCommit
 
 $output = [IO.Path]::GetFullPath($OutputDirectory)
 if (Test-Path -LiteralPath $output) { throw 'OGC CITE candidate-set output already exists' }
@@ -708,7 +715,7 @@ if ($ValidateOnly) {
         -Label 'OGC CITE source preparation manifest'
     Assert-SnapshotUnchanged -Snapshot $environmentSnapshot -MaximumBytes 1MB `
         -Label 'OGC CITE environment file'
-    Assert-TrackedSourceState -ExpectedCommit $ExpectedSourceCommit
+    Assert-TrackedSourceState -ExpectedCommit $ExpectedRunnerSourceCommit
     Write-Output 'OGC_CITE_CANDIDATE_SET_VALIDATE_ONLY=PASS'
     exit 0
 }
@@ -755,7 +762,7 @@ try {
             throw
         }
         try {
-            Assert-TrackedSourceState -ExpectedCommit $ExpectedSourceCommit
+            Assert-TrackedSourceState -ExpectedCommit $ExpectedRunnerSourceCommit
             Assert-SnapshotUnchanged -Snapshot $sourceManifestSnapshot -MaximumBytes 1MB `
                 -Label 'OGC CITE source preparation manifest'
             Assert-SnapshotUnchanged -Snapshot $executionPolicyRecord.Snapshot -MaximumBytes 1MB `
@@ -805,13 +812,14 @@ try {
             -Label 'OGC CITE suite policy'
         Assert-SnapshotUnchanged -Snapshot $environmentSnapshot -MaximumBytes 1MB `
             -Label 'OGC CITE environment file'
-        Assert-TrackedSourceState -ExpectedCommit $ExpectedSourceCommit
+        Assert-TrackedSourceState -ExpectedCommit $ExpectedRunnerSourceCommit
 
         $manifest = [ordered]@{
             schema_version = if ($externalCandidate) { 2 } else { 1 }
             status = 'pass'
             release_eligible = $false
             source_commit = $ExpectedSourceCommit
+            runner_source_commit = $ExpectedRunnerSourceCommit
             candidate_execution_mode = [string]$candidateSnapshot.Mode
             candidate_runtime_identity_digest = [string]$candidateSnapshot.IdentityDigest
             source_preparation_manifest_sha256 = $sourceManifestSnapshot.Digest

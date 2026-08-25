@@ -1,6 +1,8 @@
 param(
     [ValidatePattern('^[0-9a-f]{40}$')]
     [string]$ExpectedSourceCommit,
+    [ValidatePattern('^[0-9a-f]{40}$')]
+    [string]$ExpectedRunnerSourceCommit,
     [ValidatePattern('^sha256:[0-9a-f]{64}$')]
     [string]$ExpectedCandidateImageDigest,
     [string]$RuntimeArchivePath,
@@ -152,7 +154,8 @@ function Invoke-SelfTest {
 if ($SelfTest) { Invoke-SelfTest; exit 0 }
 
 foreach ($value in @(
-        $ExpectedSourceCommit, $ExpectedCandidateImageDigest, $RuntimeArchivePath,
+        $ExpectedSourceCommit, $ExpectedRunnerSourceCommit,
+        $ExpectedCandidateImageDigest, $RuntimeArchivePath,
         $HostedBuildEvidenceDirectory, $SourcePreparationDirectory, $OutputDirectory
     )) {
     if ([string]::IsNullOrWhiteSpace($value)) {
@@ -165,7 +168,7 @@ if (-not (Test-Path -LiteralPath $candidateSetRunner -PathType Leaf) -or
 }
 if ([string]::IsNullOrWhiteSpace($EnvFile)) { $EnvFile = Join-Path $project '.env' }
 
-Assert-TrackedSource $ExpectedSourceCommit
+Assert-TrackedSource $ExpectedRunnerSourceCommit
 $archive = Get-RegularSnapshot $RuntimeArchivePath 1GB 'hosted runtime archive'
 $environment = Get-ExplicitEnvironment $EnvFile
 $dataDirectory = [IO.Path]::GetFullPath([string]$environment.Values.GEOSERVER_DATA_DIR)
@@ -205,7 +208,7 @@ if (-not $Apply) {
     Assert-SnapshotUnchanged $archive 1GB 'hosted runtime archive'
     Assert-SnapshotUnchanged $evidence 16MB 'hosted network build evidence'
     Assert-SnapshotUnchanged $environment.Snapshot 1MB 'OGC CITE OCI environment file'
-    Assert-TrackedSource $ExpectedSourceCommit
+    Assert-TrackedSource $ExpectedRunnerSourceCommit
     Write-Output 'OGC_CITE_OCI_CANDIDATE_SET_VALIDATE_ONLY=PASS'
     exit 0
 }
@@ -258,6 +261,7 @@ try {
     if (-not $ready) { throw 'OGC CITE OCI Candidate readiness timeout' }
 
     & $candidateSetRunner -ExpectedSourceCommit $ExpectedSourceCommit `
+        -ExpectedRunnerSourceCommit $ExpectedRunnerSourceCommit `
         -CandidateBaseUri "$baseUri/" -CandidateContainerId $containerId `
         -ExpectedCandidateImageDigest $ExpectedCandidateImageDigest `
         -ExpectedRuntimeArchiveDigest $archive.Digest `
@@ -271,6 +275,7 @@ try {
     if ([int]$manifest.schema_version -ne 2 -or [string]$manifest.status -cne 'pass' -or
         [bool]$manifest.release_eligible -or
         [string]$manifest.source_commit -cne $ExpectedSourceCommit -or
+        [string]$manifest.runner_source_commit -cne $ExpectedRunnerSourceCommit -or
         [string]$manifest.candidate_execution_mode -cne 'external-loopback' -or
         [string]$manifest.candidate_image_digest -cne $ExpectedCandidateImageDigest -or
         [string]$manifest.runtime_archive_digest -cne $archive.Digest -or
@@ -281,7 +286,7 @@ try {
     Assert-SnapshotUnchanged $archive 1GB 'hosted runtime archive'
     Assert-SnapshotUnchanged $evidence 16MB 'hosted network build evidence'
     Assert-SnapshotUnchanged $environment.Snapshot 1MB 'OGC CITE OCI environment file'
-    Assert-TrackedSource $ExpectedSourceCommit
+    Assert-TrackedSource $ExpectedRunnerSourceCommit
     Write-Output 'OGC_CITE_OCI_CANDIDATE_SET_SUITE_COUNT=7'
     Write-Output 'OGC_CITE_OCI_CANDIDATE_SET_GATE=PASS'
 } finally {

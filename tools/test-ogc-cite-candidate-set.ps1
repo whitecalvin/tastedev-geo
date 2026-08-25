@@ -23,10 +23,12 @@ foreach ($requiredFragment in @(
         '[string]$CandidateContainerId',
         '[string]$ExpectedCandidateImageDigest',
         '[string]$ExpectedRuntimeArchiveDigest',
+        '[string]$ExpectedRunnerSourceCommit',
         'function Get-ExternalContainerIdentity',
         "'-CandidateBaseUri'",
         'candidate_execution_mode',
         'candidate_runtime_identity_digest',
+        'runner_source_commit',
         'accepted a zero-error under-cardinality suite manifest',
         'OGC_CITE_CANDIDATE_SET_ZERO_PREFIX_SELF_TEST=PASS',
         'OGC_CITE_CANDIDATE_SET_EXTERNAL_IDENTITY_SELF_TEST=PASS'

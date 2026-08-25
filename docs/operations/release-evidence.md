@@ -549,6 +549,7 @@ that preflight passes and the isolated PostGIS fixture is available, invoke the 
 ```powershell
 tools/run-ogc-cite-oci-candidate-set.ps1 `
   -ExpectedSourceCommit <40-lowercase-hex> `
+  -ExpectedRunnerSourceCommit <40-lowercase-hex> `
   -ExpectedCandidateImageDigest <sha256:64-lowercase-hex> `
   -RuntimeArchivePath <verified-runtime-archive.tar> `
   -HostedBuildEvidenceDirectory <verified-network-build-evidence> `
@@ -563,6 +564,8 @@ connection string only as a non-shell process argument, publishes only a numeric
 requires live container identity to remain unchanged across all seven suites. The resulting schema-2
 candidate-set remains local unsigned evidence and must not be used as schema-3 external evidence
 until its exact execution statement receives the required independent runner signature.
+`source_commit` identifies the Candidate image source; `runner_source_commit` independently binds the
+clean tracked verifier source. Neither identity may be inferred from the other.
 
 Copy `docs/ogc-cite-evidence.template.json` to a new operator-owned evidence directory. Run the
 seven declared official suites—`ets-wms11`, `ets-wms13`, `ets-wfs10`, `ets-wfs11`, `ets-wfs20`,
