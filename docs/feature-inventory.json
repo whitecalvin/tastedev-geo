@@ -163,7 +163,8 @@
       "compatibility_case_ids": [],
       "verification_tools": [
         "tools/test-release-environment-preflight.ps1",
-        "tools/test-release-environment-preflight-policy.ps1"
+        "tools/test-release-environment-preflight-policy.ps1",
+        "tools/test-release-environment-template.ps1"
       ]
     }
   ]

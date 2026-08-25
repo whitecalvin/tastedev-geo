@@ -20,7 +20,9 @@ Re-audited on 2026-08-25 against source revision
 ## Dependency-ordered work
 
 1. Restore the operator-owned environment file or equivalent process environment and validate the
-   required variable names without materializing their values.
+   required variable names without materializing their values. Start from
+   `docs/release.env.example` if needed; populate only an operator-owned copy, never the tracked
+   value-free template.
 2. Run the four bounded reference capability probes with the same reader identity, then execute the
    reference-backed PostGIS schema, hits, feature, cancellation, and timeout observations.
 3. Complete all seven official OGC CITE reports, create the schema-2 execution statement, and use the

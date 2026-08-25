@@ -21,7 +21,8 @@ Re-audited on 2026-08-25 for
 The immediate live blocker is restoration of the missing environment variable names listed in
 `IMPLEMENTATION_STATUS.md`. Their readiness is checked by
 `tools/test-release-environment-preflight.ps1`; a missing or invalid setting is reported by name
-only. The independent OGC signer must remain undispatched until a completed, secret-free execution
+only. `docs/release.env.example` is the value-free canonical name template and is not environment
+evidence. The independent OGC signer must remain undispatched until a completed, secret-free execution
 statement and approved trust root exist. Revision 4 must remain stopped until its memory requirement
 is corrected and the complete zero-state preflight passes.
 

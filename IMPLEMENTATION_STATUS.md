@@ -26,6 +26,9 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
 - The canonical core feature inventory contains 17 feature groups, owns all 28 workspace crates
   exactly once, and links all 17 differential compatibility cases. Every release state remains HOLD;
   the inventory proves source coverage, not external conformance or release completion.
+- `docs/release.env.example` now provides the exact 12-name release input set with every value blank.
+  Its CI policy rejects populated, malformed, missing, or duplicate assignments; it is preparation
+  material only and does not satisfy the currently missing environment inputs.
 
 ## HOLD state
 

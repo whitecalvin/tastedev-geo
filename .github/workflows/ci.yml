@@ -49,6 +49,9 @@ jobs:
       - name: Verify canonical feature inventory
         shell: pwsh
         run: ./tools/test-feature-inventory.ps1
+      - name: Verify value-free release environment template
+        shell: pwsh
+        run: ./tools/test-release-environment-template.ps1
 
   scheduled-security:
     if: github.event_name == 'schedule'
