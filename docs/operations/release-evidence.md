@@ -532,6 +532,15 @@ an authorized exact-main run.
 
 ## External OGC CITE evidence
 
+The console runner can exercise either one owned host binary or a caller-owned external Candidate.
+External Candidate mode accepts only an absolute numeric loopback HTTP authority with root path and
+rejects credentials, hostnames, remote addresses, TLS, query, and fragment input. It records
+`candidate_execution_mode=external-loopback` while preserving target and environment
+non-materialization. This transport option does not attest the process or image behind the endpoint.
+Use it only through an OCI-owned orchestrator that independently verifies the retained archive,
+exact image identity, restricted container configuration and cleanup. Never relabel reference-mode
+output or a caller-provided URL as immutable-image evidence.
+
 Copy `docs/ogc-cite-evidence.template.json` to a new operator-owned evidence directory. Run the
 seven declared official suites—`ets-wms11`, `ets-wms13`, `ets-wfs10`, `ets-wfs11`, `ets-wfs20`,
 `ets-wmts10`, and `ets-wcs10`—against one immutable candidate image and retain every raw TEAM Engine

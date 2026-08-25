@@ -5,6 +5,7 @@ param(
     [ValidateSet('reference', 'candidate')]
     [string]$Target,
     [string]$CandidateBinary,
+    [string]$CandidateBaseUri,
     [string]$SourcePreparationDirectory,
     [string]$OutputDirectory,
     [string]$EnvFile,
@@ -476,6 +477,23 @@ function Get-FreeLoopbackPort {
     try { ([Net.IPEndPoint]$listener.LocalEndpoint).Port } finally { $listener.Stop() }
 }
 
+function Get-ExternalCandidateBaseUri([string]$Value) {
+    $uri = $null
+    $address = $null
+    if ([string]::IsNullOrWhiteSpace($Value) -or
+        -not [Uri]::TryCreate($Value, [UriKind]::Absolute, [ref]$uri) -or
+        [string]$uri.Scheme -cne 'http' -or
+        -not [string]::IsNullOrEmpty($uri.UserInfo) -or
+        -not [string]::IsNullOrEmpty($uri.Query) -or
+        -not [string]::IsNullOrEmpty($uri.Fragment) -or
+        [string]$uri.AbsolutePath -cne '/' -or
+        -not [Net.IPAddress]::TryParse($uri.Host, [ref]$address) -or
+        -not [Net.IPAddress]::IsLoopback($address)) {
+        throw 'candidate base URI must be an absolute loopback HTTP endpoint'
+    }
+    return $uri.GetLeftPart([UriPartial]::Authority)
+}
+
 function Get-RequiredEnvironmentValues(
     [string]$Path,
     [bool]$ExplicitFile,
@@ -687,6 +705,22 @@ function Invoke-SelfTest {
             }
         }
         Write-Output 'OGC_CITE_CONSOLE_EXPLICIT_ENV_PRECEDENCE_SELF_TEST=PASS'
+
+        $external = Get-ExternalCandidateBaseUri 'http://127.0.0.1:49123/'
+        if ($external -cne 'http://127.0.0.1:49123') {
+            throw 'OGC CITE external candidate canonicalization self-test failed'
+        }
+        foreach ($invalid in @(
+                'https://127.0.0.1:49123/', 'http://localhost:49123/',
+                'http://192.0.2.1:49123/', 'http://user@127.0.0.1:49123/',
+                'http://127.0.0.1:49123/path', 'http://127.0.0.1:49123/?query=1',
+                'http://127.0.0.1:49123/#fragment'
+            )) {
+            $accepted = $true
+            try { Get-ExternalCandidateBaseUri $invalid | Out-Null } catch { $accepted = $false }
+            if ($accepted) { throw 'OGC CITE external candidate boundary self-test failed' }
+        }
+        Write-Output 'OGC_CITE_CONSOLE_EXTERNAL_CANDIDATE_SELF_TEST=PASS'
     } finally {
         if ([IO.Directory]::Exists($temporary)) { [IO.Directory]::Delete($temporary, $true) }
     }
@@ -697,8 +731,17 @@ if ($SelfTest) { Invoke-SelfTest; exit 0 }
 foreach ($value in @($SuiteId, $Target, $SourcePreparationDirectory, $OutputDirectory)) {
     if ([string]::IsNullOrWhiteSpace($value)) { throw 'OGC CITE console required input is missing' }
 }
-if ($Target -eq 'candidate' -and [string]::IsNullOrWhiteSpace($CandidateBinary)) {
-    throw 'OGC CITE candidate binary is required'
+if ($Target -eq 'reference' -and -not [string]::IsNullOrWhiteSpace($CandidateBaseUri)) {
+    throw 'candidate base URI is valid only for the candidate target'
+}
+$externalCandidate = $Target -eq 'candidate' -and
+    -not [string]::IsNullOrWhiteSpace($CandidateBaseUri)
+$candidateExecutionMode = if ($Target -eq 'reference') { 'reference' } elseif ($externalCandidate) {
+    'external-loopback'
+} else { 'owned-binary' }
+if ($Target -eq 'candidate' -and
+    ($externalCandidate -eq (-not [string]::IsNullOrWhiteSpace($CandidateBinary)))) {
+    throw 'OGC CITE candidate requires exactly one owned binary or external base URI'
 }
 $explicitEnvFile = -not [string]::IsNullOrWhiteSpace($EnvFile)
 if (-not $explicitEnvFile) { $EnvFile = Join-Path $project '.env' }
@@ -783,7 +826,7 @@ $targetUrl = ''
 $base = ''
 $exitCode = -1
 try {
-    if ($Target -eq 'candidate') {
+    if ($Target -eq 'candidate' -and -not $externalCandidate) {
         $binary = [IO.Path]::GetFullPath($CandidateBinary)
         $binaryItem = Get-Item -LiteralPath $binary -Force
         if ($binaryItem.LinkType -or $binaryItem.Length -le 0 -or $binaryItem.Length -gt 256MB) {
@@ -808,10 +851,17 @@ try {
         if (-not $candidate.Start()) { throw 'OGC CITE candidate process start failed' }
         $candidateOut = $candidate.StandardOutput.ReadToEndAsync()
         $candidateErr = $candidate.StandardError.ReadToEndAsync()
+    } elseif ($externalCandidate) {
+        $base = Get-ExternalCandidateBaseUri $CandidateBaseUri
+    } else { $base = ([string]$values.REFERENCE_URL).TrimEnd('/') }
+
+    if ($Target -eq 'candidate') {
         $deadline = [DateTime]::UtcNow.AddSeconds($StartupTimeoutSeconds)
         $ready = $false
         while ([DateTime]::UtcNow -lt $deadline) {
-            if ($candidate.HasExited) { throw 'OGC CITE candidate exited during startup' }
+            if ($candidate -and $candidate.HasExited) {
+                throw 'OGC CITE candidate exited during startup'
+            }
             try {
                 $probe = Invoke-WebRequest -Uri "$base/health/ready" -TimeoutSec 2 `
                     -SkipHttpErrorCheck
@@ -820,7 +870,7 @@ try {
             Start-Sleep -Milliseconds 200
         }
         if (-not $ready) { throw 'OGC CITE candidate readiness timeout' }
-    } else { $base = ([string]$values.REFERENCE_URL).TrimEnd('/') }
+    }
 
     $targetUrl = $base.TrimEnd('/') + [string]$contract.capabilities_path +
         '?SERVICE=' + [string]$contract.service + '&REQUEST=GetCapabilities&VERSION=' +
@@ -1023,6 +1073,7 @@ try {
         teamengine_commit = [string]$suitePolicy.teamengine.commit
         source_tree_sha1 = [string]$suiteRecord[0].tree_sha1
         target = $Target
+        candidate_execution_mode = $candidateExecutionMode
         authentication_identity = 'anonymous-read-only'
         target_url_materialized = $false
         exit_code = $exitCode
@@ -1112,6 +1163,7 @@ try {
             Write-CreateNewUtf8 (Join-Path $publication 'runner.log.sanitized.txt') $safe
             $diagnostic = [ordered]@{
                 schema_version = 1; suite_id = $SuiteId; target = $Target
+                candidate_execution_mode = $candidateExecutionMode
                 authentication_identity = 'anonymous-read-only'
                 target_url_materialized = $false; status = 'runner-error'
                 exit_code = $exitCode; release_eligible = $false
