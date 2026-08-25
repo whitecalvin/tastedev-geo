@@ -88,6 +88,7 @@
     { "id": "SUPPLY-052", "category": "supply-chain", "status": "automated", "runner": "wfs10-cite-isolated-live-readiness-policy" },
     { "id": "SUPPLY-053", "category": "supply-chain", "status": "automated", "runner": "wfs10-cite-failed-volume-cleanup-policy" },
     { "id": "SUPPLY-054", "category": "supply-chain", "status": "automated", "runner": "ogc-cite-oci-candidate-set-policy" },
+    { "id": "SUPPLY-055", "category": "supply-chain", "status": "automated", "runner": "ogc-cite-runner-signing-request-policy" },
     { "id": "DIST-002", "category": "distributed-runtime-controls", "status": "automated", "runner": "hosted-distributed-evidence-self-test" },
     { "id": "DIST-003", "category": "distributed-runtime-controls", "status": "automated", "runner": "cargo-test", "crate": "compat-tests", "test": "production_distributed::tests::production_distributed_gate_contract_is_fail_closed" },
     { "id": "FFI-002", "category": "unsafe-ffi-audit", "status": "automated", "runner": "unsafe-ffi-inventory" },

@@ -567,6 +567,23 @@ until its exact execution statement receives the required independent runner sig
 `source_commit` identifies the Candidate image source; `runner_source_commit` independently binds the
 clean tracked verifier source. Neither identity may be inferred from the other.
 
+Before handing bytes to the independent runner signer, prepare one create-new request from the
+complete schema-2 Candidate set:
+
+```powershell
+tools/prepare-ogc-cite-runner-signing-request.ps1 `
+  -CandidateSetDirectory <complete-schema-2-candidate-set> `
+  -OutputDirectory <new-signing-request-directory> `
+  -ExpectedCandidateSourceCommit <40-lowercase-hex> `
+  -ExpectedRunnerSourceCommit <40-lowercase-hex> `
+  -ExpectedCandidateImageDigest <sha256:64-lowercase-hex>
+```
+
+The preparer rehashes all seven execution manifests and raw EARL reports and emits the exact
+`execution-statement.json` bytes. Its request remains `awaiting_signature`, requires a signature and
+is never release eligible. Do not edit or regenerate those bytes after signing; do not treat the
+request itself as schema-3 evidence.
+
 Copy `docs/ogc-cite-evidence.template.json` to a new operator-owned evidence directory. Run the
 seven declared official suites—`ets-wms11`, `ets-wms13`, `ets-wfs10`, `ets-wfs11`, `ets-wfs20`,
 `ets-wmts10`, and `ets-wcs10`—against one immutable candidate image and retain every raw TEAM Engine

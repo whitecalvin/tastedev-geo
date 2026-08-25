@@ -224,6 +224,13 @@ try {
                 $output -notmatch 'OGC_CITE_OCI_CANDIDATE_SET_POLICY_GATE=PASS') {
                 throw "security OGC CITE OCI candidate-set policy failed: $($case.id)"
             }
+        } elseif ($case.runner -eq 'ogc-cite-runner-signing-request-policy') {
+            $output = (& (Join-Path $PSScriptRoot `
+                        'test-ogc-cite-runner-signing-request.ps1') 2>&1 | Out-String)
+            if ($LASTEXITCODE -ne 0 -or
+                $output -notmatch 'OGC_CITE_RUNNER_SIGNING_REQUEST_POLICY_GATE=PASS') {
+                throw "security OGC CITE signing-request policy failed: $($case.id)"
+            }
         } elseif ($case.runner -eq 'wfs10-cite-compose-preflight-policy') {
             $policy = Join-Path $PSScriptRoot 'test-wfs10-cite-compose-preflight-policy.ps1'
             $output = (& pwsh -NoProfile -File $policy 2>&1 | Out-String)
