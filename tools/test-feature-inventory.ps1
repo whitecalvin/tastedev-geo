@@ -46,7 +46,9 @@ $matrix = Get-Content -LiteralPath (Join-Path $rust 'docs\differential-compatibi
 if ([string]$matrix.feature_inventory -cne 'docs/feature-inventory.json' -or
     [string]$matrix.environment_preflight -cne
         'tools/test-release-environment-preflight.ps1' -or
-    [string]$matrix.environment_template -cne 'docs/release.env.example') {
+    [string]$matrix.environment_template -cne 'docs/release.env.example' -or
+    [string]$matrix.environment_identity_producer -cne
+        'tools/write-differential-environment-identity.ps1') {
     throw 'compatibility matrix is not bound to its inventory and environment preflight'
 }
 $compat = @($features | Where-Object id -CEQ 'COMPAT-001')
@@ -54,7 +56,9 @@ if ($compat.Count -ne 1 -or
     @($compat[0].verification_tools) -cnotcontains
         'tools/test-release-environment-preflight-policy.ps1' -or
     @($compat[0].verification_tools) -cnotcontains
-        'tools/test-release-environment-template.ps1') {
+        'tools/test-release-environment-template.ps1' -or
+    @($compat[0].verification_tools) -cnotcontains
+        'tools/test-differential-environment-identity-policy.ps1') {
     throw 'compatibility feature omits the release environment preflight contract'
 }
 $matrixIds = @($matrix.cases | ForEach-Object id | Sort-Object)

@@ -5,7 +5,7 @@ Re-audited on 2026-08-25 for
 
 | Gate | State | Current evidence | Required next evidence |
 |---|---|---|---|
-| Same-identity reference differential | HOLD | Secret-safe preflight implemented; required environment inputs absent | Preflight connectivity PASS, four authenticated bounded reference probes, and full differential PASS |
+| Same-identity reference differential | HOLD | Secret-safe preflight and fail-closed identity producer implemented; required environment inputs absent | Preflight connectivity PASS, four authenticated bounded reference probes, and full differential PASS |
 | Reference-backed PostGIS parity | HOLD | Secret-safe `psql` probe implemented; live connection not run | Preflight connectivity PASS plus schema, hits, feature parity, cancellation, timeout, and recovery observations |
 | Hosted build and signed artifacts | PARTIAL | Fast gate PASS; earlier release artifacts are not current-source proof | Exact-main manual hosted run and isolated download verification |
 | OCI runtime | HOLD | Policy and verifier exist | Actual non-root, read-only, network-isolated runtime PASS |

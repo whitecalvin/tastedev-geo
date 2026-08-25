@@ -24,7 +24,9 @@ Re-audited on 2026-08-25 against source revision
    `docs/release.env.example` if needed; populate only an operator-owned copy, never the tracked
    value-free template.
 2. Run the four bounded reference capability probes with the same reader identity, then execute the
-   reference-backed PostGIS schema, hits, feature, cancellation, and timeout observations.
+   reference-backed PostGIS schema, hits, feature, cancellation, and timeout observations. The
+   identity producer must consume only a bounded regular environment file or process/user/machine
+   settings and reject duplicate names before making the first request.
 3. Complete all seven official OGC CITE reports, create the schema-2 execution statement, and use the
    manual independent signer on exact `main`. Independently verify its bundle and approved trust
    root.

@@ -662,7 +662,9 @@ The environment identity producer makes four bounded authenticated capabilities 
 bounded PostGIS schema/hits observations, and at least four runner/toolchain observations. It emits
 only their aggregate digests, cardinalities, exact source binding, and explicit false
 secret/endpoint-materialization flags; URLs, hosts, credentials, tokens, and connection strings are
-never written. The component writer strictly reparses and materializes that manifest instead of
+never written. Before a request it accepts process, user, or machine settings and at most one bounded
+regular environment file; a duplicate assignment fails by variable name. The component writer
+strictly reparses and materializes that manifest instead of
 accepting caller-invented opaque digests. It refuses a dirty or mismatched source and a missing,
 changed, linked, oversized,
 or digest-mismatched prebuilt candidate binary. It forces every nested capture to execute those same

@@ -8,6 +8,35 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$environmentFileValues = @{}
+
+function Read-BoundedEnvironmentFile([string]$Path) {
+    $values = @{}
+    if ([string]::IsNullOrWhiteSpace($Path) -or
+        -not (Test-Path -LiteralPath $Path -PathType Leaf)) {
+        return $values
+    }
+    $item = Get-Item -LiteralPath $Path -Force
+    if ($item.PSIsContainer -or $item.LinkType -or
+        ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0 -or
+        $item.Length -le 0 -or $item.Length -gt 1MB) {
+        throw 'ENV_FILE_INVALID'
+    }
+    foreach ($line in Get-Content -LiteralPath $item.FullName -Encoding UTF8) {
+        if ($line -match '^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$') {
+            $name = $Matches[1]
+            if ($values.ContainsKey($name)) { throw "DUPLICATE_ENV=$name" }
+            $value = $Matches[2].Trim()
+            if ($value.Length -ge 2 -and
+                (($value[0] -eq '"' -and $value[-1] -eq '"') -or
+                 ($value[0] -eq "'" -and $value[-1] -eq "'"))) {
+                $value = $value.Substring(1, $value.Length - 2)
+            }
+            $values[$name] = $value
+        }
+    }
+    return $values
+}
 
 function Get-Sha256([byte[]]$Bytes) {
     try {
@@ -75,18 +104,12 @@ function New-IdentityDocument(
 }
 
 function Get-Setting([string]$Name) {
-    $current = [Environment]::GetEnvironmentVariable($Name, 'Process')
-    if (-not [string]::IsNullOrWhiteSpace($current)) { return $current }
-    foreach ($line in Get-Content -LiteralPath $EnvFile -Encoding UTF8) {
-        if ($line -match ('^\s*(?:export\s+)?' + [regex]::Escape($Name) + '\s*=\s*(.*)$')) {
-            $value = $Matches[1].Trim()
-            if ($value.Length -ge 2 -and
-                (($value[0] -eq '"' -and $value[-1] -eq '"') -or
-                 ($value[0] -eq "'" -and $value[-1] -eq "'"))) {
-                $value = $value.Substring(1, $value.Length - 2)
-            }
-            return $value
-        }
+    foreach ($scope in @('Process', 'User', 'Machine')) {
+        $current = [Environment]::GetEnvironmentVariable($Name, $scope)
+        if (-not [string]::IsNullOrWhiteSpace($current)) { return $current }
+    }
+    if ($environmentFileValues.ContainsKey($Name)) {
+        return [string]$environmentFileValues[$Name]
     }
     return $null
 }
@@ -150,8 +173,28 @@ if ($SelfTest) {
     $root = Join-Path ([IO.Path]::GetTempPath()) (
         'tastegeo-differential-identity-{0}-{1}' -f $PID, [guid]::NewGuid().ToString('N'))
     $path = Join-Path $root 'identity.json'
+    $environmentPath = Join-Path $root 'release.env'
     try {
         [IO.Directory]::CreateDirectory($root) | Out-Null
+        [IO.File]::WriteAllText(
+            $environmentPath,
+            "TARGET_VERSION=sentinel-environment-secret`nREFERENCE_URL=https://example.invalid/`n",
+            [Text.UTF8Encoding]::new($false))
+        $environment = Read-BoundedEnvironmentFile $environmentPath
+        if ([string]$environment.TARGET_VERSION -cne 'sentinel-environment-secret') {
+            throw 'differential environment identity self-test failed to load a bounded environment'
+        }
+        [IO.File]::AppendAllText(
+            $environmentPath,
+            "TARGET_VERSION=duplicate`n",
+            [Text.UTF8Encoding]::new($false))
+        $duplicateRejected = $false
+        try { $null = Read-BoundedEnvironmentFile $environmentPath } catch {
+            $duplicateRejected = $_.Exception.Message -ceq 'DUPLICATE_ENV=TARGET_VERSION'
+        }
+        if (-not $duplicateRejected) {
+            throw 'differential environment identity self-test accepted a duplicate environment name'
+        }
         $reference = 1..4 | ForEach-Object {
             [ordered]@{ id = "reference-$_"; status = 200; media_type = 'application/xml'
                 body_bytes = $_; body_digest = 'sha256:' + ([string]$_ * 64) }
@@ -207,6 +250,7 @@ $parent = Split-Path -Parent $output
 if (-not (Test-Path -LiteralPath $parent -PathType Container)) {
     throw 'differential environment identity output parent is unavailable'
 }
+$environmentFileValues = Read-BoundedEnvironmentFile $EnvFile
 $required = @('TARGET_VERSION', 'REFERENCE_URL', 'REFERENCE_READER_AUTHORIZATION')
 $settings = @{}
 foreach ($name in $required) {

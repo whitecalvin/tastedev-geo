@@ -29,6 +29,10 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
 - `docs/release.env.example` now provides the exact 12-name release input set with every value blank.
   Its CI policy rejects populated, malformed, missing, or duplicate assignments; it is preparation
   material only and does not satisfy the currently missing environment inputs.
+- The differential environment identity producer now uses the same process/user/machine lookup
+  scopes as the release preflight and reads only a bounded regular environment file. Duplicate
+  assignments fail by variable name before any reference request; its no-disclosure self-test and
+  direct fast-job policy gate pass locally.
 
 ## HOLD state
 
