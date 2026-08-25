@@ -114,6 +114,30 @@ function Get-Setting([string]$Name) {
     return $null
 }
 
+function Test-IdentitySetting([string]$Name, [string]$Value) {
+    if ([string]::IsNullOrWhiteSpace($Value) -or $Value.Length -gt 8192 -or
+        $Value.Contains("`r") -or $Value.Contains("`n")) {
+        return $false
+    }
+    switch ($Name) {
+        'TARGET_VERSION' {
+            return $Value -match '^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$'
+        }
+        'REFERENCE_URL' {
+            $uri = $null
+            return [Uri]::TryCreate($Value, [UriKind]::Absolute, [ref]$uri) -and
+                $uri.Scheme -in @('http', 'https') -and
+                [string]::IsNullOrEmpty($uri.UserInfo) -and
+                [string]::IsNullOrEmpty($uri.Query) -and
+                [string]::IsNullOrEmpty($uri.Fragment)
+        }
+        'REFERENCE_READER_AUTHORIZATION' {
+            return $Value -match '^(?:Basic|Bearer)\s+\S+$'
+        }
+        default { return $false }
+    }
+}
+
 function Invoke-BoundedProbe(
     [Net.Http.HttpClient]$Client,
     [Uri]$BaseUri,
@@ -195,6 +219,12 @@ if ($SelfTest) {
         if (-not $duplicateRejected) {
             throw 'differential environment identity self-test accepted a duplicate environment name'
         }
+        if ((Test-IdentitySetting 'REFERENCE_URL' 'https://identity@example.invalid/path') -or
+            (Test-IdentitySetting 'REFERENCE_URL' 'https://example.invalid/path?query=value') -or
+            (Test-IdentitySetting 'REFERENCE_READER_AUTHORIZATION' "Bearer bad`nvalue") -or
+            (Test-IdentitySetting 'TARGET_VERSION' '../invalid')) {
+            throw 'differential environment identity self-test accepted an invalid live setting'
+        }
         $reference = 1..4 | ForEach-Object {
             [ordered]@{ id = "reference-$_"; status = 200; media_type = 'application/xml'
                 body_bytes = $_; body_digest = 'sha256:' + ([string]$_ * 64) }
@@ -258,11 +288,17 @@ foreach ($name in $required) {
     if ([string]::IsNullOrWhiteSpace($settings[$name])) {
         throw "$name is missing"
     }
+    if (-not (Test-IdentitySetting $name ([string]$settings[$name]))) {
+        throw "$name is invalid"
+    }
 }
 $baseText = [string]$settings['REFERENCE_URL']
 if (-not $baseText.EndsWith('/')) { $baseText += '/' }
 $baseUri = [Uri]$baseText
-if (-not $baseUri.IsAbsoluteUri -or $baseUri.Scheme -notin @('http', 'https')) {
+if (-not $baseUri.IsAbsoluteUri -or $baseUri.Scheme -notin @('http', 'https') -or
+    -not [string]::IsNullOrEmpty($baseUri.UserInfo) -or
+    -not [string]::IsNullOrEmpty($baseUri.Query) -or
+    -not [string]::IsNullOrEmpty($baseUri.Fragment)) {
     throw 'reference endpoint is invalid'
 }
 $handler = [Net.Http.SocketsHttpHandler]::new()

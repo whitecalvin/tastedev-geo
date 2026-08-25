@@ -31,3 +31,6 @@ is corrected and the complete zero-state preflight passes.
 The canonical feature inventory passes structural coverage for 17 feature groups, 28 workspace
 crates, and all 17 compatibility cases. All feature release states remain HOLD, so this source
 inventory does not promote any of the ten release gates.
+
+Reference identity intake is now structurally fail-closed for bounded source/version/authentication
+inputs, but no live setting is present and no external observation has been promoted.

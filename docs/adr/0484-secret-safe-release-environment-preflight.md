@@ -13,8 +13,8 @@ URL directly to `psql` would additionally expose credentials through the child p
 Add `tools/test-release-environment-preflight.ps1` with `differential`, `ogc-verification`,
 `component-verification`, and `all` profiles. It reads process, user, and machine environments plus at
 most one bounded, regular environment file. It rejects ambiguous files, duplicate names, malformed
-values, inaccessible data directories, embedded user information in the reference URL, redirects,
-unbounded response reads, and unsupported PostGIS URL query parameters.
+values, inaccessible data directories, embedded user information, queries, or fragments in the
+reference URL, redirects, unbounded response reads, and unsupported PostGIS URL query parameters.
 
 Missing and invalid inputs are emitted only as variable names. Optional connectivity uses a bounded
 WMS capabilities request with the reader identity and a bounded `SELECT 1` PostGIS probe. The

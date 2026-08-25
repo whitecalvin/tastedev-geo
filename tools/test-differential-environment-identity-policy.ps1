@@ -20,6 +20,8 @@ $producerPatterns = @(
     "Read-BoundedEnvironmentFile",
     "DUPLICATE_ENV=",
     'GetEnvironmentVariable\(\$Name, \$scope\)',
+    "Test-IdentitySetting",
+    'throw "\$name is invalid"',
     "DIFFERENTIAL_ENVIRONMENT_IDENTITY_SELF_TEST=PASS"
 )
 foreach ($pattern in $producerPatterns) {

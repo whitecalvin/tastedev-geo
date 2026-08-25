@@ -33,6 +33,9 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   scopes as the release preflight and reads only a bounded regular environment file. Duplicate
   assignments fail by variable name before any reference request; its no-disclosure self-test and
   direct fast-job policy gate pass locally.
+- Both the preflight and identity producer reject reference base URLs containing embedded user
+  information, queries, or fragments. The producer also validates bounded target-version and reader
+  authorization formats before opening its HTTP client; invalid inputs are reported by name only.
 
 ## HOLD state
 

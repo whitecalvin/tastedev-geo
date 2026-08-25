@@ -12,8 +12,10 @@ runbook preflight weakened the live evidence boundary.
 
 Make the producer read a regular, non-linked environment file no larger than one MiB and reject
 duplicate assignments by name. Search process, user, and machine settings before the accepted file,
-matching the preflight's lookup scopes. Complete this intake only after exact clean-source and
-create-new output checks and before making any reference request.
+matching the preflight's lookup scopes. Reject malformed or multiline target versions and reader
+authorization, and reject reference base URLs containing embedded user information, a query, or a
+fragment. Complete this intake only after exact clean-source and create-new output checks and before
+making any reference request.
 
 Extend the producer self-test with a synthetic bounded file, duplicate-name rejection, and an output
 disclosure assertion. Strengthen `tools/test-differential-environment-identity-policy.ps1`, run it

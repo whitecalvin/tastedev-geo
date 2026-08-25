@@ -167,7 +167,8 @@
         "tools/test-release-environment-template.ps1",
         "tools/write-differential-environment-identity.ps1",
         "tools/test-differential-environment-identity-policy.ps1"
-      ]
+      ],
+      "environment_identity_validation": "strict-no-userinfo-query-fragment"
     }
   ]
 }

@@ -95,6 +95,7 @@ function Test-Setting([string]$Name, [string]$Value) {
             $uri = $null
             return [Uri]::TryCreate($Value, [UriKind]::Absolute, [ref]$uri) -and
                 $uri.Scheme -in @('http', 'https') -and [string]::IsNullOrEmpty($uri.UserInfo) -and
+                [string]::IsNullOrEmpty($uri.Query) -and
                 [string]::IsNullOrEmpty($uri.Fragment)
         }
         'POSTGIS_URL' {
@@ -262,6 +263,9 @@ function Invoke-SelfTest {
         }
         if (Test-Setting 'POSTGIS_URL' ($settings.POSTGIS_URL + '?connect_timeout=999')) {
             throw 'self-test accepted a caller-controlled PostGIS timeout'
+        }
+        if (Test-Setting 'REFERENCE_URL' 'https://example.invalid/path?query=value') {
+            throw 'self-test accepted a queried reference base URL'
         }
         $missing = @{} + $settings
         $missing.Remove('POSTGIS_URL')
