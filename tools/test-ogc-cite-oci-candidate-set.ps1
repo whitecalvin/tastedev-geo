@@ -17,6 +17,7 @@ foreach ($required in @(
         "'--read-only'", "'--init'", "'--cap-drop'", "'ALL'",
         "'--security-opt'", "'no-new-privileges'", "'--restart'", "'no'",
         "'--tmpfs'", "'/tmp:rw,nosuid,nodev,size=64m'",
+        "'GEOSERVER_RS_ALLOW_ANONYMOUS_READ=true'",
         '-CandidateBaseUri', '-CandidateContainerId',
         '-ExpectedCandidateImageDigest', '-ExpectedCandidateRuntimeImageDigest',
         '-ExpectedRuntimeArchiveDigest',

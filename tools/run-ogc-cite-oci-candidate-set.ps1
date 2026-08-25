@@ -333,6 +333,7 @@ try {
         '--publish', "127.0.0.1:$port`:8081",
         '--volume', "${dataDirectory}:/data:ro",
         '--env', 'GEOSERVER_DATA_DIR=/data',
+        '--env', 'GEOSERVER_RS_ALLOW_ANONYMOUS_READ=true',
         '--env', "POSTGIS_URL=$containerPostgis",
         '--env', "GEOSERVER_RS_ONLINE_RESOURCE=$baseUri/ows",
         $runtimeIdentity.RuntimeDigest

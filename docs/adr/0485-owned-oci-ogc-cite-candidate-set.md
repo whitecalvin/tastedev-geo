@@ -24,7 +24,8 @@ PostGIS connection string while adapting a host fixture endpoint for a container
    manifest descriptor is unavailable;
 4. start one uniquely named container as user `10001:10001`, read-only root, `ALL` capabilities
    dropped, no-new-privileges, no restart, bounded `/tmp`, read-only `/data`, and one numeric-loopback
-   published port;
+   published port, with anonymous read explicitly enabled only for the isolated qualification
+   lifecycle;
 5. pass the PostGIS value only through a non-shell process argument after replacing an original local
    fixture host with `host.docker.internal`;
 6. require health readiness and invoke the exact ordered candidate-set runner in external mode;
@@ -62,6 +63,12 @@ otherwise valid retained archive unreachable. The replacement contract does not 
 it hashes the descriptor blob from the retained archive, verifies that its config points to hosted
 evidence, addresses Docker by the descriptor digest, and requires the live container's image identity
 to remain that descriptor throughout all suites. Synthetic tests reject a descriptor mismatch.
+
+The first descriptor-correct retry reached WMS 1.1 but preserved a zero-prefix failure checkpoint:
+the immutable server retained its default-deny policy because the OCI wrapper omitted the anonymous
+read setting that the owned-binary CITE launcher already applies. A no-suite diagnostic reproduced a
+denied Capabilities request. The OCI lifecycle now passes the same explicit anonymous-read setting;
+it does not add bearer credentials to suite artifacts or weaken the shared server.
 
 ## Consequences
 
