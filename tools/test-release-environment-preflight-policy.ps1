@@ -9,8 +9,9 @@ foreach ($token in @(
         "'differential'", "'ogc-verification'", "'component-verification'", "'all'",
         'REFERENCE_READER_AUTHORIZATION', 'REFERENCE_ADMIN_AUTHORIZATION', 'POSTGIS_URL',
         'TASTEGEO_OGC_CITE_CERTIFICATE_IDENTITY', 'TASTEGEO_COMPONENT_CERTIFICATE_IDENTITY',
-        'AllowAutoRedirect = $false', 'ResponseHeadersRead', '2>$null',
-        'ConvertFrom-PostgisUrl', 'PGPASSWORD',
+        'AllowAutoRedirect = $false', 'ResponseHeadersRead', 'RedirectStandardError = $true',
+        'ConvertFrom-PostgisUrl', 'PGPASSWORD', 'ProcessStartInfo',
+        'WaitForExit(15000)', 'Kill($true)',
         'RELEASE_ENVIRONMENT_PREFLIGHT=PASS')) {
     if (-not $source.Contains($token, [StringComparison]::Ordinal)) {
         throw "release environment preflight omits contract: $token"
@@ -23,6 +24,9 @@ foreach ($forbidden in @('Write-Output $value', 'Write-Host $value', 'throw $_')
 }
 if ($source -match '&\s+\$psql\.Source\s+\$Connection') {
     throw 'release environment preflight exposes POSTGIS_URL in the psql process arguments'
+}
+if ($source.Contains('[Environment]::SetEnvironmentVariable', [StringComparison]::Ordinal)) {
+    throw 'release environment preflight mutates the parent process environment for psql'
 }
 
 $output = (& $preflight -SelfTest 2>&1 | Out-String)

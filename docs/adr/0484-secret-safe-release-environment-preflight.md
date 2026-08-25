@@ -18,9 +18,11 @@ unbounded response reads, and unsupported PostGIS URL query parameters.
 
 Missing and invalid inputs are emitted only as variable names. Optional connectivity uses a bounded
 WMS capabilities request with the reader identity and a bounded `SELECT 1` PostGIS probe. The
-PostGIS URL is decomposed into temporary libpq process environment variables, never supplied as a
-`psql` argument, and every prior process value is restored in a `finally` block. Probe failures are
-reported only as PASS, FAIL, or TOOL_MISSING.
+PostGIS URL is decomposed into child-only libpq environment variables and never supplied as a
+`psql` argument or written into the parent environment. The connection timeout is fixed at five
+seconds, caller attempts to override it through URL query parameters are rejected, and the complete
+child process is killed after 15 seconds. Probe failures are reported only as PASS, FAIL, or
+TOOL_MISSING.
 
 Add `tools/test-release-environment-preflight-policy.ps1` to exercise synthetic values and reject
 source changes that could expose a setting or place the database URL in process arguments. Run this

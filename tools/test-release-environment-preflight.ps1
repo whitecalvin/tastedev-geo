@@ -141,7 +141,6 @@ function ConvertFrom-PostgisUrl([string]$Connection) {
 
     $queryMap = @{
         application_name = 'PGAPPNAME'
-        connect_timeout = 'PGCONNECT_TIMEOUT'
         options = 'PGOPTIONS'
         sslcert = 'PGSSLCERT'
         sslkey = 'PGSSLKEY'
@@ -192,26 +191,41 @@ function Invoke-ReferenceProbe([hashtable]$Settings) {
 function Invoke-PostgisProbe([string]$Connection) {
     $psql = Get-Command psql -ErrorAction SilentlyContinue
     if (-not $psql) { return 'TOOL_MISSING' }
-    $settings = $null
+    $process = $null
     try {
         $settings = ConvertFrom-PostgisUrl $Connection
-        $previous = @{}
-        foreach ($name in $settings.Keys) {
-            $previous[$name] = [Environment]::GetEnvironmentVariable($name, 'Process')
-            [Environment]::SetEnvironmentVariable($name, [string]$settings[$name], 'Process')
+        $start = [Diagnostics.ProcessStartInfo]::new()
+        $start.FileName = $psql.Source
+        $start.UseShellExecute = $false
+        $start.CreateNoWindow = $true
+        $start.RedirectStandardOutput = $true
+        $start.RedirectStandardError = $true
+        foreach ($argument in @('-X', '-A', '-t', '-q', '-c', 'SELECT 1')) {
+            $start.ArgumentList.Add($argument)
         }
-        $result = (& $psql.Source -X -A -t -q -c 'SELECT 1' 2>$null |
-            Out-String).Trim()
-        if ($LASTEXITCODE -eq 0 -and $result -ceq '1') { return 'PASS' }
+        foreach ($name in $settings.Keys) {
+            $start.Environment[$name] = [string]$settings[$name]
+        }
+        $process = [Diagnostics.Process]::new()
+        $process.StartInfo = $start
+        if (-not $process.Start()) { return 'FAIL' }
+        $stdout = $process.StandardOutput.ReadToEndAsync()
+        $stderr = $process.StandardError.ReadToEndAsync()
+        if (-not $process.WaitForExit(15000)) {
+            $process.Kill($true)
+            $process.WaitForExit()
+            $null = $stdout.GetAwaiter().GetResult()
+            $null = $stderr.GetAwaiter().GetResult()
+            return 'FAIL'
+        }
+        $result = $stdout.GetAwaiter().GetResult().Trim()
+        $null = $stderr.GetAwaiter().GetResult()
+        if ($process.ExitCode -eq 0 -and $result -ceq '1') { return 'PASS' }
         return 'FAIL'
     } catch {
         return 'FAIL'
     } finally {
-        if ($null -ne $settings) {
-            foreach ($name in $settings.Keys) {
-                [Environment]::SetEnvironmentVariable($name, $previous[$name], 'Process')
-            }
-        }
+        if ($null -ne $process) { $process.Dispose() }
     }
 }
 
@@ -245,6 +259,9 @@ function Invoke-SelfTest {
         if ($postgresEnvironment.PGPASSWORD -cne $secret -or
             $postgresEnvironment.PGDATABASE -cne 'database') {
             throw 'self-test PostGIS environment conversion failed'
+        }
+        if (Test-Setting 'POSTGIS_URL' ($settings.POSTGIS_URL + '?connect_timeout=999')) {
+            throw 'self-test accepted a caller-controlled PostGIS timeout'
         }
         $missing = @{} + $settings
         $missing.Remove('POSTGIS_URL')

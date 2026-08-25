@@ -160,7 +160,11 @@
       "source_state": "present",
       "release_state": "hold",
       "crates": ["compat-tests"],
-      "compatibility_case_ids": []
+      "compatibility_case_ids": [],
+      "verification_tools": [
+        "tools/test-release-environment-preflight.ps1",
+        "tools/test-release-environment-preflight-policy.ps1"
+      ]
     }
   ]
 }

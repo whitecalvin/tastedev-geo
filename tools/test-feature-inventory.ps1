@@ -43,6 +43,17 @@ if (($workspaceCrates -join "`n") -cne ($ownedCrates -join "`n")) {
 
 $matrix = Get-Content -LiteralPath (Join-Path $rust 'docs\differential-compatibility-matrix.json') `
     -Raw -Encoding UTF8 | ConvertFrom-Json -Depth 100
+if ([string]$matrix.feature_inventory -cne 'docs/feature-inventory.json' -or
+    [string]$matrix.environment_preflight -cne
+        'tools/test-release-environment-preflight.ps1') {
+    throw 'compatibility matrix is not bound to its inventory and environment preflight'
+}
+$compat = @($features | Where-Object id -CEQ 'COMPAT-001')
+if ($compat.Count -ne 1 -or
+    @($compat[0].verification_tools) -cnotcontains
+        'tools/test-release-environment-preflight-policy.ps1') {
+    throw 'compatibility feature omits the release environment preflight contract'
+}
 $matrixIds = @($matrix.cases | ForEach-Object id | Sort-Object)
 $inventoryMatrixIds = @($features | ForEach-Object compatibility_case_ids |
     Sort-Object -Unique)

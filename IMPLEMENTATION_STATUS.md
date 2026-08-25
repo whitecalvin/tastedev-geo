@@ -21,8 +21,8 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   merge, manual release, signer, or revision-4 workflow was triggered.
 - A secret-safe release environment preflight now covers the differential, independent OGC verifier,
   and component verifier profiles. Its policy self-test passes locally and is wired into the bounded
-  fast job. PostGIS credentials are conveyed to `psql` through temporary process environment state,
-  not a command-line argument, and are restored after the probe.
+  fast job. PostGIS credentials are conveyed only through the child `psql` environment, never a
+  command-line argument or parent-process mutation. The probe is forcibly terminated after 15 seconds.
 - The canonical core feature inventory contains 17 feature groups, owns all 28 workspace crates
   exactly once, and links all 17 differential compatibility cases. Every release state remains HOLD;
   the inventory proves source coverage, not external conformance or release completion.
