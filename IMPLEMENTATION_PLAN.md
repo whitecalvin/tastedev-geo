@@ -1,7 +1,7 @@
 # TasteGeo implementation plan
 
 Re-audited on 2026-08-27 against verified source revision
-`9ea7fc4d8db9172182ec52e6e6bcb5f5da76d10e`.
+`e8b8d5853c92d852b21dee497f4dbb1c2dbd51f8`.
 
 ## Execution rules
 
@@ -48,13 +48,14 @@ Re-audited on 2026-08-27 against verified source revision
 
 ## Next executable gate
 
-All 17 standalone differential cases now pass clean source/digest-bound live replay. The next live
-gate is one complete 76-request matrix orchestration from one admitted candidate, followed by
-cardinality and component-evidence verification. Run
+All 17 standalone differential cases and one complete 76-request orchestration now pass from a
+clean source/digest-bound candidate with exact 17-case and 76-request cardinality. The next
+differential gate is environment-identity-bound component-evidence assembly and independent
+signature verification. Run
 `tools/test-release-environment-preflight.ps1 -Profile differential -CheckConnectivity` before any
 live differential command. The preflight accepts process, user, machine, or one unambiguous bounded
 environment file; emits names rather than values for missing or invalid inputs; performs bounded
 GeoServer and PostGIS probes; and never places the PostGIS connection string in a child-process
 argument. Connectivity mode succeeds only when both probes report PASS; FAIL and TOOL_MISSING are
-hard failures with exit code 4. Execute the complete matrix only once from the clean candidate; do
-not treat the independent per-case replays as aggregate matrix evidence.
+hard failures with exit code 4. Preserve the passing aggregate matrix observation; do not repeat it
+unless candidate source, binary, reference identity, or fixture identity changes.

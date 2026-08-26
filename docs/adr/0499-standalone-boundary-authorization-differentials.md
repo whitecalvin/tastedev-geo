@@ -24,8 +24,11 @@ binary digest.
 Clean source revision `435e07ff5e7f71ba6ee00dbb6caa47095eba055b` passed DIFF-007 9/9,
 DIFF-008 5/5, and DIFF-010 7/7 against the current reference with digest admission enabled.
 
+The follow-up aggregate run at clean source revision
+`e8b8d5853c92d852b21dee497f4dbb1c2dbd51f8` passed all 17 cases and all 76 requests with zero
+pending cases after correcting DIFF-005's missing aggregate cardinality marker.
+
 ## Consequences
 
-All declared cases now have standalone live implementations. This does not itself prove the
-aggregate 76-request matrix or create signed differential component evidence; both remain separate
-release gates.
+All declared cases now have standalone live implementations and aggregate cardinality is proven.
+This does not create signed differential component evidence, which remains a separate release gate.

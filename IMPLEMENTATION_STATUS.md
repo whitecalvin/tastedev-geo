@@ -124,9 +124,11 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   repository history, and inspected workspace. They were not reconstructed from assumptions.
 - The operator-owned environment file is outside the repository. Its 12 required assignments are
   present and structurally valid; their values are neither tracked nor recorded here.
-- Every declared compatibility case now has a standalone live runner and has passed its clean
-  source/digest-bound replay. The complete 76-request matrix remains HOLD until all 17 runners pass
-  in one orchestration from one admitted candidate and the resulting cardinality is verified.
+- Every declared compatibility case has a standalone live runner and has passed its clean
+  source/digest-bound replay. Clean source revision
+  `e8b8d5853c92d852b21dee497f4dbb1c2dbd51f8` also passes one aggregate orchestration with 17/17
+  cases, 76/76 requests, and zero pending cases. Signed, environment-identity-bound differential
+  component evidence remains HOLD and is not implied by the unsigned local aggregate result.
 - External OGC CITE evidence remains `not_verified`; the checked-in manifest is a template and not
   release evidence.
 - Security cases `FUZZ-002`, `DIST-001`, and `FFI-001` remain pending.
