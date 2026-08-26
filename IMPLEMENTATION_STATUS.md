@@ -71,7 +71,9 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   semantic body comparison for all 13 requests. Comparator diagnostics found that the only schema
   difference was the deployment context before the identical `/schemas/...` import path; the XML
   comparator now normalizes that base only and retains a regression rejecting changed schema files.
-  Clean source/digest-bound replay remains required before DIFF-001 evidence promotion.
+  The 13-request result was replayed from clean source revision
+  `6967fd51e9d88f186e06803a9f39b510614681e4` with candidate binary digest admission enabled; all
+  39 status/media/body dimensions pass.
 
 ## HOLD state
 
@@ -81,9 +83,9 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
 - The operator-owned environment file is outside the repository. Its 12 required assignments are
   present and structurally valid; their values are neither tracked nor recorded here.
 - Fourteen non-DIFF-001/DIFF-015/DIFF-016 compatibility case entrypoints currently fail closed with
-  an implementation-required result. DIFF-001 diagnostic parity passes but its clean replay is
-  pending; DIFF-015 and DIFF-016 clean live parity pass. Therefore the complete 76-request matrix
-  remains HOLD until every declared runner passes from one admitted candidate.
+  an implementation-required result. DIFF-001, DIFF-015, and DIFF-016 clean live parity pass.
+  Therefore the complete 76-request matrix remains HOLD until every declared runner passes from one
+  admitted candidate.
 - External OGC CITE evidence remains `not_verified`; the checked-in manifest is a template and not
   release evidence.
 - Security cases `FUZZ-002`, `DIST-001`, and `FFI-001` remain pending.

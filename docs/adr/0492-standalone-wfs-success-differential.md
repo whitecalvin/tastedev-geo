@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted on 2026-08-27; standalone runner implemented and diagnostic parity verified.
+Accepted on 2026-08-27; standalone runner and clean digest-bound parity verified.
 
 ## Context
 
@@ -32,11 +32,12 @@ Source closure first rejected the generic wrapper. The WFS decision self-test co
 cardinality and a body mismatch. A new comparator regression failed before implementation, then
 passed after the narrow XSD import normalization. Live diagnostic execution produced 13 results;
 all status, media, and semantic body dimensions passed. No response body, endpoint, or credential was
-persisted outside the runner-owned temporary directory.
+persisted outside the runner-owned temporary directory. The same 13 requests were replayed from
+clean source revision `6967fd51e9d88f186e06803a9f39b510614681e4` with candidate binary digest
+admission enabled; all 39 detailed dimensions passed again.
 
 ## Consequences
 
-DIFF-001 is independently executable and its comparison foundation can be reused by the remaining
-WFS, WMS, WCS, WMTS, and common-boundary cases. It remains non-promoted until a clean
-source/digest-bound replay passes. Aggregate differential evidence remains HOLD until all 17 matrix
-cases pass with exact cardinality.
+DIFF-001 is independently verified and its comparison foundation can be reused by the remaining WFS,
+WMS, WCS, WMTS, and common-boundary cases. Aggregate differential evidence remains HOLD until all 17
+matrix cases pass with exact cardinality.
