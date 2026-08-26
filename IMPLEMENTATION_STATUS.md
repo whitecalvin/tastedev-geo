@@ -1,7 +1,7 @@
 # TasteGeo implementation status
 
 Status date: 2026-08-27
-Source baseline: `5ef7b0e44984c0d211a72ad979be8b11d1b926fd`
+Verified source revision: `9ea7fc4d8db9172182ec52e6e6bcb5f5da76d10e`
 Product: TasteGeo
 License: GPL-2.0-or-later
 Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
@@ -62,8 +62,9 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   and decision self-tests pass. Initial diagnostics omitted the extension's explicit probe opt-in
   header and correctly failed; source diagnosis restored that contract. The corrected live diagnostic
   observes lock wait, disconnect cancellation, and follow-up recovery on both reference and candidate
-  with exact early-result classification. Clean source/digest-bound replay remains required before
-  component evidence promotion.
+  with exact early-result classification. The result was replayed from clean source revision
+  `9ea7fc4d8db9172182ec52e6e6bcb5f5da76d10e` with an explicitly verified candidate binary digest;
+  all six observations and all three early-result fields match across four requests.
 
 ## HOLD state
 
@@ -73,10 +74,9 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
 - The operator-owned environment file is outside the repository. Its 12 required assignments are
   present and structurally valid; their values are neither tracked nor recorded here.
 - Fifteen non-DIFF-015/DIFF-016 compatibility case entrypoints currently fail closed with an
-  implementation-required result. DIFF-016 is implemented and its corrected live diagnostic passes,
-  but clean source/digest-bound replay is still pending. Therefore the complete 76-request matrix
-  remains HOLD; the PostGIS feature parity observation is implemented but remains unsigned component
-  input.
+  implementation-required result. DIFF-016 is implemented and clean source/digest-bound live parity
+  passes. Therefore the complete 76-request matrix remains HOLD; the passing PostGIS feature and
+  cancellation observations remain unsigned component inputs until the remaining matrix cases pass.
 - External OGC CITE evidence remains `not_verified`; the checked-in manifest is a template and not
   release evidence.
 - Security cases `FUZZ-002`, `DIST-001`, and `FFI-001` remain pending.

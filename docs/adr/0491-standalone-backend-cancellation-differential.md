@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted on 2026-08-27; runner implemented and diagnostic parity verified, clean replay pending.
+Accepted on 2026-08-27; runner implemented and clean digest-bound live parity verified.
 
 ## Context
 
@@ -42,11 +42,14 @@ transport path was never armed. That failure was retained as diagnostic evidence
 misclassified as a reference implementation defect. After restoring the header, the same bounded
 probe observed lock wait, disconnect cancellation, and follow-up recovery on both servers with exact
 early status, failure, and category parity, producing four request results and a diagnostic PASS.
+The result was then repeated from clean source revision
+`9ea7fc4d8db9172182ec52e6e6bcb5f5da76d10e` with candidate binary digest admission enabled; all
+cardinalities and detailed markers passed again.
 
 ## Consequences
 
 DIFF-016 is now executable and distinguishes client-side cancellation, backend cancellation, and
 post-failure recovery. No extension rebuild or restart is required because the deployed extension
-behaved correctly once explicitly armed. Its current release state remains HOLD until the same
-bounded runner passes from clean digest-bound source. The contract and observation timeout are not
-weakened to manufacture parity.
+behaved correctly once explicitly armed. The individual DIFF-016 clean digest-bound gate is
+verified; the aggregate component remains HOLD for the separately tracked matrix cases and
+signature. The contract and observation timeout were not weakened to manufacture parity.

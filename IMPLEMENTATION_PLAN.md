@@ -1,7 +1,7 @@
 # TasteGeo implementation plan
 
-Re-audited on 2026-08-27 against source baseline
-`5ef7b0e44984c0d211a72ad979be8b11d1b926fd`.
+Re-audited on 2026-08-27 against verified source revision
+`9ea7fc4d8db9172182ec52e6e6bcb5f5da76d10e`.
 
 ## Execution rules
 
@@ -48,17 +48,16 @@ Re-audited on 2026-08-27 against source baseline
 
 ## Next executable gate
 
-The next live gate is a clean source/digest-bound replay of corrected DIFF-016, followed by the
-remaining reference differential implementations. DIFF-015 and the bounded PostGIS feature parity
-runner pass live. The standalone DIFF-016 diagnostic now proves lock-wait cancellation and follow-up
-recovery on both reference and candidate after restoring the reference extension's explicit probe
-header contract. The other reconstructed case entrypoints remain fail-closed until their comparison
-implementations are restored. Run
+The next live gate is the remaining reference differential implementations. DIFF-015, bounded
+PostGIS feature parity, and clean source/digest-bound DIFF-016 now pass live. The standalone DIFF-016
+runner proves lock-wait cancellation and follow-up recovery on both reference and candidate after
+restoring the reference extension's explicit probe-header contract. The other reconstructed case
+entrypoints remain fail-closed until their comparison implementations are restored. Run
 `tools/test-release-environment-preflight.ps1 -Profile differential -CheckConnectivity` before any
 live differential command. The preflight accepts process, user, machine, or one unambiguous bounded
 environment file; emits names rather than values for missing or invalid inputs; performs bounded
 GeoServer and PostGIS probes; and never places the PostGIS connection string in a child-process
 argument. Connectivity mode succeeds only when both probes report PASS; FAIL and TOOL_MISSING are
 hard failures with exit code 4. Implement and verify each remaining case without inventing PASS
-markers, replay DIFF-016 with clean-source and candidate-digest admission, then execute the complete
-76-request matrix from one clean source-bound candidate.
+markers, then execute the complete 76-request matrix from one clean source-bound candidate without
+repeating the preserved DIFF-015, PostGIS feature, or DIFF-016 observations unnecessarily.
