@@ -32,6 +32,23 @@ foreach ($token in @(
     }
 }
 
+$backendRunner = Get-Content -LiteralPath `
+    (Join-Path $root 'tools\test-backend-cancellation-differential.ps1') -Raw -Encoding UTF8
+foreach ($token in @(
+        'REFERENCE_BACKEND_LOCK_WAIT_OBSERVED=',
+        'REFERENCE_BACKEND_DISCONNECT_CANCELLATION=',
+        'REFERENCE_BACKEND_FOLLOWUP_RECOVERED=',
+        'CANDIDATE_BACKEND_LOCK_WAIT_OBSERVED=',
+        'CANDIDATE_BACKEND_DISCONNECT_CANCELLATION=',
+        'CANDIDATE_BACKEND_FOLLOWUP_RECOVERED=',
+        'TcpClient', 'pg_locks', 'pg_terminate_backend', 'LingerOption',
+        'BACKEND_CANCELLATION_DIFFERENTIAL_REQUESTS=4',
+        'BACKEND_CANCELLATION_DIFFERENTIAL_GATE=PASS')) {
+    if (-not $backendRunner.Contains($token, [StringComparison]::Ordinal)) {
+        throw "backend cancellation runner omits contract: $token"
+    }
+}
+
 if ($SelfTest) {
     $output = (& (Join-Path $root 'tools\test-authenticated-role-differential.ps1') `
             -SelfTest 2>&1 | Out-String)
@@ -51,6 +68,12 @@ if ($SelfTest) {
     if ($LASTEXITCODE -ne 0 -or
         $postgisOutput -notmatch 'POSTGIS_REFERENCE_DIFFERENTIAL_SELF_TEST=PASS') {
         throw 'PostGIS reference differential self-test failed'
+    }
+    $backendOutput = (& (Join-Path $root 'tools\test-backend-cancellation-differential.ps1') `
+            -SelfTest 2>&1 | Out-String)
+    if ($LASTEXITCODE -ne 0 -or
+        $backendOutput -notmatch 'BACKEND_CANCELLATION_DIFFERENTIAL_SELF_TEST=PASS') {
+        throw 'backend cancellation differential self-test failed'
     }
     $postgisSource = Get-Content -LiteralPath `
         (Join-Path $root 'tools\test-postgis-reference-differential.ps1') -Raw -Encoding UTF8

@@ -1,7 +1,7 @@
 # TasteGeo implementation status
 
-Status date: 2026-08-26
-Source revision: `c3d88ef78a0765e41436061f584eb4ec90f5fa1e`
+Status date: 2026-08-27
+Source baseline: `5ef7b0e44984c0d211a72ad979be8b11d1b926fd`
 Product: TasteGeo
 License: GPL-2.0-or-later
 Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
@@ -54,6 +54,15 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   matched cardinality; all three dimensions pass without persisting bodies or connection material.
   The result was replayed from clean source revision
   `6de2ba74299268cba62d4283b33879482a1afc7d` with the candidate digest verified.
+- DIFF-016 now has a standalone, fail-closed backend cancellation runner. It takes an ephemeral
+  access-exclusive fixture lock, observes the real WFS relation waiter, aborts the client socket,
+  requires waiter removal before releasing the holder, then requires a successful follow-up on both
+  servers. The holder is identified by a bounded application name and forcibly terminated through a
+  separate observer connection so every probe rolls back without fixture mutation. Source-closure
+  and decision self-tests pass. The current live candidate removes its waiter and recovers; the
+  current reference recovers only after holder rollback but does not remove its waiter after either
+  normal or abortive disconnect, so DIFF-016 correctly emits FAIL and no compatibility evidence was
+  created.
 
 ## HOLD state
 
@@ -62,9 +71,10 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   repository history, and inspected workspace. They were not reconstructed from assumptions.
 - The operator-owned environment file is outside the repository. Its 12 required assignments are
   present and structurally valid; their values are neither tracked nor recorded here.
-- Sixteen non-DIFF-015 compatibility case entrypoints currently fail closed with an implementation-
-  required result. Therefore the complete 76-request matrix and cancellation/timeout/recovery remain
-  HOLD; the PostGIS feature parity observation is implemented but remains unsigned component input.
+- Fifteen non-DIFF-015/DIFF-016 compatibility case entrypoints currently fail closed with an
+  implementation-required result. DIFF-016 is implemented but its live reference cancellation
+  observation fails. Therefore the complete 76-request matrix remains HOLD; the PostGIS feature
+  parity observation is implemented but remains unsigned component input.
 - External OGC CITE evidence remains `not_verified`; the checked-in manifest is a template and not
   release evidence.
 - Security cases `FUZZ-002`, `DIST-001`, and `FFI-001` remain pending.

@@ -171,6 +171,7 @@
         ,"tools/test-differential-matrix.ps1"
         ,"tools/test-authenticated-role-differential.ps1"
         ,"tools/test-postgis-reference-differential.ps1"
+        ,"tools/test-backend-cancellation-differential.ps1"
       ],
       "environment_identity_validation": "strict-no-userinfo-query-fragment",
       "connectivity_decision": "both-reference-and-postgis-pass"

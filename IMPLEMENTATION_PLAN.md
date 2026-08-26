@@ -1,7 +1,7 @@
 # TasteGeo implementation plan
 
-Re-audited on 2026-08-25 against source revision
-`c3d88ef78a0765e41436061f584eb4ec90f5fa1e`.
+Re-audited on 2026-08-27 against source baseline
+`5ef7b0e44984c0d211a72ad979be8b11d1b926fd`.
 
 ## Execution rules
 
@@ -48,14 +48,17 @@ Re-audited on 2026-08-25 against source revision
 
 ## Next executable gate
 
-The next live gate is the remaining reference differential and backend cancellation observation.
-DIFF-015 and the bounded PostGIS feature parity runner now pass live, but the other reconstructed case
-entrypoints remain fail-closed until their comparison implementations are restored. Run
+The next live gate is correction of the reference DIFF-016 disconnect instrumentation, followed by
+the remaining reference differential implementations. DIFF-015 and the bounded PostGIS feature
+parity runner pass live. The standalone DIFF-016 runner also proves candidate lock-wait cancellation
+and follow-up recovery, but the current reference retains its waiter after an abortive client close;
+the runner therefore emits FAIL and creates no evidence. The other reconstructed case entrypoints
+remain fail-closed until their comparison implementations are restored. Run
 `tools/test-release-environment-preflight.ps1 -Profile differential -CheckConnectivity` before any
 live differential command. The preflight accepts process, user, machine, or one unambiguous bounded
 environment file; emits names rather than values for missing or invalid inputs; performs bounded
 GeoServer and PostGIS probes; and never places the PostGIS connection string in a child-process
 argument. Connectivity mode succeeds only when both probes report PASS; FAIL and TOOL_MISSING are
 hard failures with exit code 4. Implement and verify each remaining case without inventing PASS
-markers, then execute the complete 76-request matrix and cancellation/timeout/recovery observation
-from one clean source-bound candidate.
+markers, repair and restart the reference verification extension, then execute DIFF-016 and the
+complete 76-request matrix from one clean source-bound candidate.
