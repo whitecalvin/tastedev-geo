@@ -76,8 +76,9 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   39 status/media/body dimensions pass.
 - DIFF-005 now has a standalone six-request WFS error-boundary runner covering unknown types,
   zero count, negative start index, unsupported output format, and malformed Unicode CQL. Its live
-  diagnostic passes exact status, base media type, and OGC exception semantics for all six requests;
-  clean source/digest-bound replay remains pending.
+  diagnostic passes exact status, base media type, and OGC exception semantics for all six requests.
+  Clean source revision `b81d7926a0ecb9a00f02e0969e1dde02072a63af` with candidate binary digest
+  admission repeats all 18 detailed dimensions successfully.
 
 ## HOLD state
 

@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted on 2026-08-27; standalone runner implemented and diagnostic parity verified.
+Accepted on 2026-08-27; standalone runner and clean digest-bound parity verified.
 
 ## Decision
 
@@ -15,5 +15,6 @@ query fixed in source and all response bodies bounded and temporary.
 ## Verification and consequences
 
 The decision self-test rejects one changed dimension. Live diagnostic execution passes all 18
-status/media/body dimensions across six requests. DIFF-005 remains non-promoted until clean
-source/digest-bound replay; the aggregate matrix remains HOLD for separately tracked cases.
+status/media/body dimensions across six requests. Clean source/digest-bound replay also passed from
+revision `b81d7926a0ecb9a00f02e0969e1dde02072a63af` with candidate digest admission enabled.
+DIFF-005 is individually verified; the aggregate matrix remains HOLD for separately tracked cases.
