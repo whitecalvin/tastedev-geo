@@ -48,7 +48,7 @@ Re-audited on 2026-08-27 against verified source revision
 
 ## Next executable gate
 
-The next live gate is DIFF-005 WFS error-boundary implementation followed by the remaining reference
+The next live gate is clean DIFF-005 WFS error-boundary replay followed by the remaining reference
 differentials. Clean source/digest-bound DIFF-001, DIFF-015, bounded PostGIS feature parity, and
 DIFF-016 pass live. The shared runner foundation now supplies bounded
 environment intake, isolated candidate startup, HTTP capture, comparator execution, and clean/digest

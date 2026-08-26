@@ -67,6 +67,16 @@ foreach ($token in @(
     }
 }
 
+$wfsBoundaryRunner = Get-Content -LiteralPath `
+    (Join-Path $root 'tools\test-wfs-boundary.ps1') -Raw -Encoding UTF8
+foreach ($token in @(
+        'WFS_BOUNDARY_RESULT INDEX=', 'WFS_BOUNDARY_REQUEST_COUNT=6',
+        'WFS_BOUNDARY_SEMANTIC_DIFFERENTIAL=PASS')) {
+    if (-not $wfsBoundaryRunner.Contains($token, [StringComparison]::Ordinal)) {
+        throw "WFS boundary runner omits contract: $token"
+    }
+}
+
 if ($SelfTest) {
     $output = (& (Join-Path $root 'tools\test-authenticated-role-differential.ps1') `
             -SelfTest 2>&1 | Out-String)
@@ -98,6 +108,12 @@ if ($SelfTest) {
     if ($LASTEXITCODE -ne 0 -or
         $wfsSuccessOutput -notmatch 'WFS_SUCCESS_DIFFERENTIAL_SELF_TEST=PASS') {
         throw 'WFS success differential self-test failed'
+    }
+    $wfsBoundaryOutput = (& (Join-Path $root 'tools\test-wfs-boundary.ps1') `
+            -SelfTest 2>&1 | Out-String)
+    if ($LASTEXITCODE -ne 0 -or
+        $wfsBoundaryOutput -notmatch 'WFS_BOUNDARY_DIFFERENTIAL_SELF_TEST=PASS') {
+        throw 'WFS boundary differential self-test failed'
     }
     $postgisSource = Get-Content -LiteralPath `
         (Join-Path $root 'tools\test-postgis-reference-differential.ps1') -Raw -Encoding UTF8

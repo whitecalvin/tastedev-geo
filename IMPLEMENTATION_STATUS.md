@@ -74,6 +74,10 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   The 13-request result was replayed from clean source revision
   `6967fd51e9d88f186e06803a9f39b510614681e4` with candidate binary digest admission enabled; all
   39 status/media/body dimensions pass.
+- DIFF-005 now has a standalone six-request WFS error-boundary runner covering unknown types,
+  zero count, negative start index, unsupported output format, and malformed Unicode CQL. Its live
+  diagnostic passes exact status, base media type, and OGC exception semantics for all six requests;
+  clean source/digest-bound replay remains pending.
 
 ## HOLD state
 
@@ -82,7 +86,7 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   repository history, and inspected workspace. They were not reconstructed from assumptions.
 - The operator-owned environment file is outside the repository. Its 12 required assignments are
   present and structurally valid; their values are neither tracked nor recorded here.
-- Fourteen non-DIFF-001/DIFF-015/DIFF-016 compatibility case entrypoints currently fail closed with
+- Thirteen non-DIFF-001/DIFF-005/DIFF-015/DIFF-016 compatibility case entrypoints currently fail closed with
   an implementation-required result. DIFF-001, DIFF-015, and DIFF-016 clean live parity pass.
   Therefore the complete 76-request matrix remains HOLD until every declared runner passes from one
   admitted candidate.
