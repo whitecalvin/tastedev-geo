@@ -93,6 +93,7 @@ try {
             $bodyExact.ToString().ToLowerInvariant())
     }
     Write-Output 'WFS_BOUNDARY_REQUEST_COUNT=6'
+    Write-Output 'CAPTURE_COUNT=6'
     if (-not (Test-WfsBoundaryDecision @($results))) {
         Write-Output 'WFS_BOUNDARY_DIFFERENTIAL_GATE=FAIL'
         exit 5

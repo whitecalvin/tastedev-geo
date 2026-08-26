@@ -70,7 +70,7 @@ foreach ($token in @(
 $wfsBoundaryRunner = Get-Content -LiteralPath `
     (Join-Path $root 'tools\test-wfs-boundary.ps1') -Raw -Encoding UTF8
 foreach ($token in @(
-        'WFS_BOUNDARY_RESULT INDEX=', 'WFS_BOUNDARY_REQUEST_COUNT=6',
+        'WFS_BOUNDARY_RESULT INDEX=', 'WFS_BOUNDARY_REQUEST_COUNT=6', 'CAPTURE_COUNT=6',
         'WFS_BOUNDARY_SEMANTIC_DIFFERENTIAL=PASS')) {
     if (-not $wfsBoundaryRunner.Contains($token, [StringComparison]::Ordinal)) {
         throw "WFS boundary runner omits contract: $token"
