@@ -107,7 +107,9 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   GeoTIFF variants pass status, media, structural metadata, and `1e-9` numeric comparison. Two WMTS
   KVP tiles and two REST tiles pass the fixed PNG image policy. The matrix-level 25 request passes
   exact HTTP 400, preserved `text/xml` media semantics, and OGC exception comparison. The prior
-  reference WCS HTTP 500 did not recur in any of the six current requests.
+  reference WCS HTTP 500 did not recur in any of the six current requests. Clean source revision
+  `b7a260e320fb95f2d7bfe32078d68d27d75081e5` repeats all 11/11 requests with candidate binary digest
+  admission enabled.
 
 ## HOLD state
 
@@ -118,8 +120,8 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   present and structurally valid; their values are neither tracked nor recorded here.
 - Three non-DIFF-001/DIFF-002/DIFF-003/DIFF-004/DIFF-005/DIFF-006/DIFF-009/DIFF-011/DIFF-012/DIFF-013/DIFF-014/DIFF-015/DIFF-016/DIFF-017 compatibility case entrypoints currently
   fail closed with an implementation-required result. DIFF-001, DIFF-005, DIFF-009, DIFF-015, and
-  DIFF-016 pass clean source/digest-bound live parity, as do DIFF-013 and all four WMS cases. The
-  WCS/WMTS cases await clean replay from this implementation commit.
+  DIFF-016 pass clean source/digest-bound live parity, as do DIFF-013, all four WMS cases, and all
+  four WCS/WMTS cases.
   Therefore the complete 76-request matrix remains HOLD until every declared runner passes from one
   admitted candidate.
 - External OGC CITE evidence remains `not_verified`; the checked-in manifest is a template and not

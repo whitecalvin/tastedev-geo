@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted on 2026-08-27; four standalone runners and live diagnostic parity verified.
+Accepted on 2026-08-27; four standalone runners and clean digest-bound parity verified.
 
 ## Decision
 
@@ -24,4 +24,6 @@ comparison, and are deleted afterward. Failures emit fixed categories without en
 Self-tests enforce exact cardinality and reject a changed comparison dimension. Source closure binds
 all request identities, numeric/image comparators, detail markers, counts, and PASS markers. Live
 diagnostics pass DIFF-002 6/6, DIFF-003 2/2, DIFF-014 1/1, and DIFF-017 2/2. These cases are
-individually verified; the aggregate matrix remains HOLD for the separately tracked cases.
+individually verified; the aggregate matrix remains HOLD for the separately tracked cases. Clean
+source/digest-bound replay also passed all 11/11 requests from revision
+`b7a260e320fb95f2d7bfe32078d68d27d75081e5` with candidate digest admission enabled.

@@ -5,7 +5,7 @@ Re-audited on 2026-08-27 for verified source revision
 
 | Gate | State | Current evidence | Required next evidence |
 |---|---|---|---|
-| Same-identity reference differential | HOLD | Connectivity PASS; clean WFS/WMS cases PASS; WCS/WMTS diagnostics pass 11/11 | All remaining matrix cases PASS |
+| Same-identity reference differential | HOLD | Connectivity PASS; clean WFS/WMS cases PASS; clean WCS/WMTS cases pass 11/11 | All remaining matrix cases PASS |
 | Reference-backed PostGIS parity | PARTIAL | Direct connectivity, schema/hits, clean digest-bound feature parity PASS; clean digest-bound DIFF-016 exact parity PASS | Remaining matrix cases and signed component evidence |
 | Hosted build and signed artifacts | PARTIAL | Fast gate PASS; earlier release artifacts are not current-source proof | Exact-main manual hosted run and isolated download verification |
 | OCI runtime | HOLD | Policy and verifier exist | Actual non-root, read-only, network-isolated runtime PASS |
@@ -19,8 +19,7 @@ Re-audited on 2026-08-27 for verified source revision
 ## Blocking inputs
 
 The immediate implementation blocker is restoration of the remaining three live differential case
-executors. WFS and WMS implemented cases pass clean; WCS/WMTS diagnostics pass 11/11 and await clean
-replay.
+executors. WFS, WMS, WCS, and WMTS implemented cases pass clean source/digest-bound parity.
 The DIFF-016 executor is standalone and
 bounded; its corrected diagnostic passes for
 both reference and candidate after restoring the deployed extension's explicit probe-header contract.
