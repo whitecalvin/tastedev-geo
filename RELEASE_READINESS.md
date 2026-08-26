@@ -6,7 +6,7 @@ Re-audited on 2026-08-27 for source baseline
 | Gate | State | Current evidence | Required next evidence |
 |---|---|---|---|
 | Same-identity reference differential | HOLD | Complete connectivity preflight PASS; clean source-bound DIFF-015 10/10 and structural 8/8 PASS | All remaining cases in the 76-request matrix PASS |
-| Reference-backed PostGIS parity | PARTIAL | Direct connectivity, schema/hits, clean digest-bound feature parity PASS; DIFF-016 candidate cancellation/recovery PASS | Reference disconnect cancellation and exact DIFF-016 parity PASS |
+| Reference-backed PostGIS parity | PARTIAL | Direct connectivity, schema/hits, clean digest-bound feature parity PASS; corrected DIFF-016 diagnostic exact parity PASS | Clean source/digest-bound DIFF-016 replay and signed component evidence |
 | Hosted build and signed artifacts | PARTIAL | Fast gate PASS; earlier release artifacts are not current-source proof | Exact-main manual hosted run and isolated download verification |
 | OCI runtime | HOLD | Policy and verifier exist | Actual non-root, read-only, network-isolated runtime PASS |
 | Hosted fuzz and security | HOLD | Automated matrix exists; `FUZZ-002`, `DIST-001`, `FFI-001` pending | Signed hosted fuzz plus production distributed and independent FFI reports |
@@ -19,10 +19,10 @@ Re-audited on 2026-08-27 for source baseline
 ## Blocking inputs
 
 The immediate implementation blocker is restoration of the remaining 15 live differential case
-executors and correction of the reference DIFF-016 instrumentation. The DIFF-016 executor is now
-standalone and bounded: the candidate cancellation/recovery observation passes, while the current
-reference keeps its relation waiter after an abortive socket close and therefore fails closed.
-Environment readiness is checked by
+executors. The DIFF-016 executor is now standalone and bounded; its corrected diagnostic passes for
+both reference and candidate after restoring the deployed extension's explicit probe-header contract.
+Clean source/digest-bound replay remains required before evidence promotion. Environment readiness is
+checked by
 `tools/test-release-environment-preflight.ps1`; both connectivity probes now PASS. A missing or
 invalid setting remains reported by name only. `docs/release.env.example` is the value-free canonical name
 template and is not environment evidence. The independent OGC signer must remain undispatched until a completed, secret-free execution

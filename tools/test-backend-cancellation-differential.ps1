@@ -246,6 +246,7 @@ function Start-RawAuthorizedRequest([Uri]$BaseUri, [string]$Authorization) {
         } else { "$($requestUri.Host):$($requestUri.Port)" }
         $wire = "GET $($requestUri.PathAndQuery) HTTP/1.1`r`n" +
             "Host: $hostHeader`r`nAuthorization: $Authorization`r`n" +
+            "X-TasteGeo-Cancellation-Probe: disconnect`r`n" +
             "Connection: close`r`nAccept: application/xml`r`n`r`n"
         $bytes = [Text.Encoding]::ASCII.GetBytes($wire)
         $stream.Write($bytes, 0, $bytes.Length)

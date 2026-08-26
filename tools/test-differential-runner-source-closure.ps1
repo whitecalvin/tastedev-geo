@@ -42,6 +42,7 @@ foreach ($token in @(
         'CANDIDATE_BACKEND_DISCONNECT_CANCELLATION=',
         'CANDIDATE_BACKEND_FOLLOWUP_RECOVERED=',
         'TcpClient', 'pg_locks', 'pg_terminate_backend', 'LingerOption',
+        'X-TasteGeo-Cancellation-Probe: disconnect',
         'BACKEND_CANCELLATION_DIFFERENTIAL_REQUESTS=4',
         'BACKEND_CANCELLATION_DIFFERENTIAL_GATE=PASS')) {
     if (-not $backendRunner.Contains($token, [StringComparison]::Ordinal)) {

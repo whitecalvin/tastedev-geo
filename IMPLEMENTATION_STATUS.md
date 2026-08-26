@@ -59,10 +59,11 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   requires waiter removal before releasing the holder, then requires a successful follow-up on both
   servers. The holder is identified by a bounded application name and forcibly terminated through a
   separate observer connection so every probe rolls back without fixture mutation. Source-closure
-  and decision self-tests pass. The current live candidate removes its waiter and recovers; the
-  current reference recovers only after holder rollback but does not remove its waiter after either
-  normal or abortive disconnect, so DIFF-016 correctly emits FAIL and no compatibility evidence was
-  created.
+  and decision self-tests pass. Initial diagnostics omitted the extension's explicit probe opt-in
+  header and correctly failed; source diagnosis restored that contract. The corrected live diagnostic
+  observes lock wait, disconnect cancellation, and follow-up recovery on both reference and candidate
+  with exact early-result classification. Clean source/digest-bound replay remains required before
+  component evidence promotion.
 
 ## HOLD state
 
@@ -72,9 +73,10 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
 - The operator-owned environment file is outside the repository. Its 12 required assignments are
   present and structurally valid; their values are neither tracked nor recorded here.
 - Fifteen non-DIFF-015/DIFF-016 compatibility case entrypoints currently fail closed with an
-  implementation-required result. DIFF-016 is implemented but its live reference cancellation
-  observation fails. Therefore the complete 76-request matrix remains HOLD; the PostGIS feature
-  parity observation is implemented but remains unsigned component input.
+  implementation-required result. DIFF-016 is implemented and its corrected live diagnostic passes,
+  but clean source/digest-bound replay is still pending. Therefore the complete 76-request matrix
+  remains HOLD; the PostGIS feature parity observation is implemented but remains unsigned component
+  input.
 - External OGC CITE evidence remains `not_verified`; the checked-in manifest is a template and not
   release evidence.
 - Security cases `FUZZ-002`, `DIST-001`, and `FFI-001` remain pending.
