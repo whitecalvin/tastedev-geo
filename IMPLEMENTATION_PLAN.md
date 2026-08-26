@@ -48,20 +48,13 @@ Re-audited on 2026-08-27 against verified source revision
 
 ## Next executable gate
 
-The next live gates are the shared authorization/resource boundary cases DIFF-007, DIFF-008, and
-DIFF-010. Clean source/digest-bound DIFF-001, DIFF-002, DIFF-003, DIFF-004, DIFF-005, DIFF-006,
-DIFF-009, DIFF-011, DIFF-012,
-DIFF-013, DIFF-015, bounded
-PostGIS feature parity, and
-DIFF-016 pass live. The shared runner foundation now supplies bounded
-environment intake, isolated candidate startup, HTTP capture, comparator execution, and clean/digest
-admission for subsequent cases. The other reconstructed case entrypoints remain fail-closed until
-their comparison implementations are restored. Run
+All 17 standalone differential cases now pass clean source/digest-bound live replay. The next live
+gate is one complete 76-request matrix orchestration from one admitted candidate, followed by
+cardinality and component-evidence verification. Run
 `tools/test-release-environment-preflight.ps1 -Profile differential -CheckConnectivity` before any
 live differential command. The preflight accepts process, user, machine, or one unambiguous bounded
 environment file; emits names rather than values for missing or invalid inputs; performs bounded
 GeoServer and PostGIS probes; and never places the PostGIS connection string in a child-process
 argument. Connectivity mode succeeds only when both probes report PASS; FAIL and TOOL_MISSING are
-hard failures with exit code 4. Implement and verify each remaining case without inventing PASS
-markers, then execute the complete 76-request matrix from one clean source-bound candidate without
-repeating the preserved DIFF-015, PostGIS feature, or DIFF-016 observations unnecessarily.
+hard failures with exit code 4. Execute the complete matrix only once from the clean candidate; do
+not treat the independent per-case replays as aggregate matrix evidence.
