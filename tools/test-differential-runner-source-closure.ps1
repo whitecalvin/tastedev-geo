@@ -52,6 +52,18 @@ if ($SelfTest) {
         $postgisOutput -notmatch 'POSTGIS_REFERENCE_DIFFERENTIAL_SELF_TEST=PASS') {
         throw 'PostGIS reference differential self-test failed'
     }
+    $postgisSource = Get-Content -LiteralPath `
+        (Join-Path $root 'tools\test-postgis-reference-differential.ps1') -Raw -Encoding UTF8
+    foreach ($token in @(
+            'ResponseHeadersRead', 'RESULTTYPE=hits', 'REFERENCE_READER_AUTHORIZATION',
+            'TASTEGEO_DIFF_READER_TOKEN', 'POSTGIS_REFERENCE_RESULT INDEX=',
+            'POSTGIS_REFERENCE_FEATURE_TYPE_COUNT=', 'POSTGIS_REFERENCE_STATUS_EXACT=',
+            'POSTGIS_REFERENCE_CONTENT_TYPE_EXACT=', 'POSTGIS_REFERENCE_MATCHED_EXACT=',
+            'POSTGIS_REFERENCE_DIFFERENTIAL_GATE=PASS')) {
+        if (-not $postgisSource.Contains($token, [StringComparison]::Ordinal)) {
+            throw "PostGIS reference runner omits contract: $token"
+        }
+    }
     $matrixOutput = (& (Join-Path $root 'tools\test-differential-matrix.ps1') `
             -SelfTest 2>&1 | Out-String)
     if ($LASTEXITCODE -ne 0 -or

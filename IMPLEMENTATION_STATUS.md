@@ -48,6 +48,10 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   structural comparisons against the reference. The result was replayed from clean source revision
   `310b036f30ce69a0d17549849c4b08aa58a9b35a` with an explicitly verified candidate binary digest.
   It remains component-level HOLD until the other matrix cases and final component signature pass.
+- The PostGIS reference parity runner now owns an isolated authenticated candidate, bounded
+  response reads, strict clean-source/digest admission, and WFS 2.0/1.0 matched-count parsing. Its
+  live diagnostic compares the published fixture with exact HTTP status, base media type, and
+  matched cardinality; all three dimensions pass without persisting bodies or connection material.
 
 ## HOLD state
 
@@ -57,8 +61,8 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
 - The operator-owned environment file is outside the repository. Its 12 required assignments are
   present and structurally valid; their values are neither tracked nor recorded here.
 - Sixteen non-DIFF-015 compatibility case entrypoints currently fail closed with an implementation-
-  required result, and the separate PostGIS parity runner does the same. Therefore the complete
-  76-request matrix, cancellation/timeout/recovery, and PostGIS parity remain HOLD.
+  required result. Therefore the complete 76-request matrix and cancellation/timeout/recovery remain
+  HOLD; the PostGIS feature parity observation is implemented but remains unsigned component input.
 - External OGC CITE evidence remains `not_verified`; the checked-in manifest is a template and not
   release evidence.
 - Security cases `FUZZ-002`, `DIST-001`, and `FFI-001` remain pending.

@@ -48,13 +48,14 @@ Re-audited on 2026-08-25 against source revision
 
 ## Next executable gate
 
-The next live gate is the remaining reference differential and PostGIS parity observation. DIFF-015
-now has a bounded 10-case runner and diagnostic live PASS, but the other reconstructed case entrypoints
-remain fail-closed until their comparison implementations are restored. Run
+The next live gate is the remaining reference differential and backend cancellation observation.
+DIFF-015 and the bounded PostGIS feature parity runner now pass live, but the other reconstructed case
+entrypoints remain fail-closed until their comparison implementations are restored. Run
 `tools/test-release-environment-preflight.ps1 -Profile differential -CheckConnectivity` before any
 live differential command. The preflight accepts process, user, machine, or one unambiguous bounded
 environment file; emits names rather than values for missing or invalid inputs; performs bounded
 GeoServer and PostGIS probes; and never places the PostGIS connection string in a child-process
 argument. Connectivity mode succeeds only when both probes report PASS; FAIL and TOOL_MISSING are
 hard failures with exit code 4. Implement and verify each remaining case without inventing PASS
-markers, then execute the complete 76-request matrix from one clean source-bound candidate.
+markers, then execute the complete 76-request matrix and cancellation/timeout/recovery observation
+from one clean source-bound candidate.

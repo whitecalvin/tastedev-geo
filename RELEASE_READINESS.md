@@ -6,7 +6,7 @@ Re-audited on 2026-08-26 for
 | Gate | State | Current evidence | Required next evidence |
 |---|---|---|---|
 | Same-identity reference differential | HOLD | Complete connectivity preflight PASS; clean source-bound DIFF-015 10/10 and structural 8/8 PASS | All remaining cases in the 76-request matrix PASS |
-| Reference-backed PostGIS parity | HOLD | Direct PostGIS connectivity and bounded schema/hits observations PASS; parity runner remains fail-closed pending implementation | Feature parity, cancellation, timeout, and recovery observations PASS |
+| Reference-backed PostGIS parity | PARTIAL | Direct connectivity, schema/hits, and live feature status/media/matched parity PASS | Clean digest-bound replay plus cancellation, timeout, and recovery observations PASS |
 | Hosted build and signed artifacts | PARTIAL | Fast gate PASS; earlier release artifacts are not current-source proof | Exact-main manual hosted run and isolated download verification |
 | OCI runtime | HOLD | Policy and verifier exist | Actual non-root, read-only, network-isolated runtime PASS |
 | Hosted fuzz and security | HOLD | Automated matrix exists; `FUZZ-002`, `DIST-001`, `FFI-001` pending | Signed hosted fuzz plus production distributed and independent FFI reports |
@@ -19,7 +19,7 @@ Re-audited on 2026-08-26 for
 ## Blocking inputs
 
 The immediate implementation blocker is restoration of the remaining 16 live differential case
-executors and the separate PostGIS parity executor. Environment readiness is checked by
+executors and the cancellation/timeout/recovery executor. Environment readiness is checked by
 `tools/test-release-environment-preflight.ps1`; both connectivity probes now PASS. A missing or
 invalid setting remains reported by name only. `docs/release.env.example` is the value-free canonical name
 template and is not environment evidence. The independent OGC signer must remain undispatched until a completed, secret-free execution
