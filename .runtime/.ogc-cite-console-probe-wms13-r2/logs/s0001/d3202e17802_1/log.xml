@@ -1,0 +1,46 @@
+<log mode="0">
+<starttest local-name="data-independent" prefix="main" namespace-uri="https://cite.opengeospatial.org/wms-1.3.0/src/ctl/main.xml" type="Mandatory" defaultResult="1" path="s0001/d3202e17802_1" file="D:\works\projects\GXSOFT\GEOSERVER\sources\v1.0\geoserver-rust\rust\.runtime\.ogc-cite-console-probe-wms13-r2\te-base\work\.runtime_.ogc-cite-console-probe-wms13-r2_te-base_scripts_wms13_1.3.0_ctl_\main\main$data-independent.test">
+<assertion>Dataset independent request behaves properly.</assertion>
+<params xmlns:gen="java:com.occamlab.te.Generator"
+        xmlns:xi="http://www.w3.org/2001/XInclude"
+        xmlns:dims="https://cite.opengeospatial.org/wms-1.3.0/src/ctl/dimensions.xml"
+        xmlns:ccf="http://www.opengis.net/cite/complex"
+        xmlns:ogc="http://www.opengis.net/ogc"
+        xmlns:main="https://cite.opengeospatial.org/wms-1.3.0/src/ctl/main.xml"
+        xmlns:queryable="https://cite.opengeospatial.org/wms-1.3.0/src/ctl/queryable.xml"
+        xmlns:getfeatureinfo="https://cite.opengeospatial.org/wms-1.3.0/src/ctl/getfeatureinfo.xml"
+        xmlns:basic="https://cite.opengeospatial.org/wms-1.3.0/src/ctl/basic.xml"
+        xmlns:saxon="http://saxon.sf.net/"
+        xmlns:cdf="http://www.opengis.net/cite/data"
+        xmlns:wms="http://www.opengis.net/wms"
+        xmlns:recommendations="https://cite.opengeospatial.org/wms-1.3.0/src/ctl/recommendations.xml"
+        xmlns:xs="http://www.w3.org/2001/XMLSchema"
+        xmlns:raster_elevation="https://cite.opengeospatial.org/wms-1.3.0/src/ctl/raster_elevation.xml"
+        xmlns:getmap="https://cite.opengeospatial.org/wms-1.3.0/src/ctl/getmap.xml"
+        xmlns:cgf="http://www.opengis.net/cite/geometry"
+        xmlns:xlink="http://www.w3.org/1999/xlink"
+        xmlns:vector_elevation="https://cite.opengeospatial.org/wms-1.3.0/src/ctl/vector_elevation.xml"
+        xmlns:interactive="https://cite.opengeospatial.org/wms-1.3.0/src/ctl/interactive.xml"
+        xmlns:ctl="http://www.occamlab.com/ctl"
+        xmlns:citef="http://www.opengis.net/cite/functions"
+        xmlns:parsers="http://www.occamlab.com/te/parsers"
+        xmlns:tec="java:com.occamlab.te.TECore"
+        xmlns:time="https://cite.opengeospatial.org/wms-1.3.0/src/ctl/time.xml"
+        xmlns:basic_elements="https://cite.opengeospatial.org/wms-1.3.0/src/ctl/basic_elements.xml"
+        xmlns:tems="java:com.occamlab.te.web.MonitorServlet"
+        xmlns:gml="http://www.opengis.net/gml"
+        xmlns:wms-1.3.0="https://cite.opengeospatial.org/wms-1.3.0/src/ctl"
+        xmlns:te="http://www.occamlab.com/te"
+        xmlns:getcapabilities="https://cite.opengeospatial.org/wms-1.3.0/src/ctl/getcapabilities.xml"
+        xmlns:functions="https://cite.opengeospatial.org/wms-1.3.0/src/ctl/functions.xml">
+   <param local-name="high-updatesequence" namespace-uri="" prefix=""
+          type="document-node()">
+      <value>320</value>
+   </param>
+   <param local-name="low-updatesequence" namespace-uri="" prefix=""
+          type="document-node()">
+      <value>318</value>
+   </param>
+</params>
+<context label=""><value>WMS_Capabilities element</value></context>
+</starttest>
