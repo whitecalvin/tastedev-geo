@@ -8,6 +8,7 @@
   "environment_template": "docs/release.env.example",
   "environment_identity_producer": "tools/write-differential-environment-identity.ps1",
   "environment_identity_validation": "strict-no-userinfo-query-fragment",
+  "request_count_total": 76,
   "cases": [
     { "id": "DIFF-001", "service": "WFS", "dimension": "success", "status": "automated-live", "runner": "tools/test-wfs-success.ps1", "pass_marker": "WFS_VERSIONED_DESCRIBE_SCHEMA_PARITY=PASS", "count_marker": "CAPTURE_COUNT=13", "request_count": 13 },
     { "id": "DIFF-002", "service": "WCS", "dimension": "success", "status": "automated-live", "runner": "tools/test-wcs-coverages.ps1", "pass_marker": "WCS_COVERAGE_GATE=PASS", "count_marker": "CAPTURE_COUNT=6", "request_count": 6 },

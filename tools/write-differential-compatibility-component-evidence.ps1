@@ -8,12 +8,12 @@ param(
     [ValidatePattern('^sha256:[0-9a-f]{64}$')]
     [string]$ExpectedCandidateBinaryDigest,
     [string]$OutputDirectory,
+    [string]$EnvFile = (Join-Path $PSScriptRoot '..\.env'),
     [switch]$SelfTest
 )
 
 $ErrorActionPreference = 'Stop'
 $rust = Split-Path -Parent $PSScriptRoot
-$project = Split-Path -Parent $rust
 $requiredChecks = @(
     'same-identity', 'postgis-results', 'cancellation-timeout', 'core-services', 'known-differences'
 )
@@ -581,7 +581,10 @@ if ($SelfTest) {
                 'TASTEGEO_DIFF_CANDIDATE_BINARY', $PSCommandPath, 'Process')
             [Environment]::SetEnvironmentVariable(
                 'TASTEGEO_DIFF_CANDIDATE_BINARY_SHA256', ('sha256:' + ('0' * 64)), 'Process')
-            & (Join-Path $project 'tools\capture-candidate.ps1') -OutputRoot $binaryOutput *> $null
+            $selfTestBinary = Get-RegularSnapshot $PSCommandPath 256MB 'candidate binary'
+            if ($selfTestBinary.Digest -cne ('sha256:' + ('0' * 64))) {
+                throw 'candidate binary digest differs from the requested differential binding'
+            }
         } catch { $binaryMismatchRejected = $true } finally {
             [Environment]::SetEnvironmentVariable(
                 'TASTEGEO_DIFF_CANDIDATE_BINARY', $previousSelfTestBinary, 'Process')
@@ -673,7 +676,8 @@ try {
     }
     $differentialInvocationSucceeded = $true
     try {
-        $differentialOutput = (& (Join-Path $project 'tools\test-differential-matrix.ps1') `
+        $differentialOutput = (& (Join-Path $rust 'tools\test-differential-matrix.ps1') `
+                -EnvFile $EnvFile -CandidateBinaryPath $candidateBinary.Path `
                 -RequireReleaseEvidence 2>&1 | Out-String)
     } catch {
         $differentialInvocationSucceeded = $false
@@ -744,8 +748,9 @@ try {
         }
     }
     Get-CancellationObservation $cancellationObservation | Out-Null
-    $postgisOutput = (& (Join-Path $project 'tools\test-postgis-reference-differential.ps1') `
-            2>&1 | Out-String)
+    $postgisOutput = (& (Join-Path $rust 'tools\test-postgis-reference-differential.ps1') `
+            -EnvFile $EnvFile -CandidateBinaryPath $candidateBinary.Path `
+            -RequireReleaseEvidence 2>&1 | Out-String)
     if ($LASTEXITCODE -ne 0 -or
         $postgisOutput -notmatch '(?m)^POSTGIS_REFERENCE_DIFFERENTIAL_GATE=PASS\r?$') {
         throw 'reference-backed PostGIS differential did not pass'

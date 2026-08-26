@@ -1,12 +1,12 @@
 # TasteGeo release readiness
 
-Re-audited on 2026-08-25 for
+Re-audited on 2026-08-26 for
 `c3d88ef78a0765e41436061f584eb4ec90f5fa1e`.
 
 | Gate | State | Current evidence | Required next evidence |
 |---|---|---|---|
-| Same-identity reference differential | HOLD | All 12 input names/path checks and bounded reference connectivity PASS; aggregate preflight held by PostGIS SQL probe availability | Complete connectivity preflight PASS, four authenticated bounded reference probes, and full differential PASS |
-| Reference-backed PostGIS parity | HOLD | Secret-safe SQL probe implemented; no supported probe executable is available, so TOOL_MISSING fails closed | Direct PostGIS connectivity PASS plus schema, hits, feature parity, cancellation, timeout, and recovery observations |
+| Same-identity reference differential | HOLD | Complete connectivity preflight PASS; DIFF-015 diagnostic 10/10 and structural 8/8 PASS | Clean source-bound DIFF-015 replay and all remaining cases in the 76-request matrix PASS |
+| Reference-backed PostGIS parity | HOLD | Direct PostGIS connectivity and bounded schema/hits observations PASS; parity runner remains fail-closed pending implementation | Feature parity, cancellation, timeout, and recovery observations PASS |
 | Hosted build and signed artifacts | PARTIAL | Fast gate PASS; earlier release artifacts are not current-source proof | Exact-main manual hosted run and isolated download verification |
 | OCI runtime | HOLD | Policy and verifier exist | Actual non-root, read-only, network-isolated runtime PASS |
 | Hosted fuzz and security | HOLD | Automated matrix exists; `FUZZ-002`, `DIST-001`, `FFI-001` pending | Signed hosted fuzz plus production distributed and independent FFI reports |
@@ -18,10 +18,10 @@ Re-audited on 2026-08-25 for
 
 ## Blocking inputs
 
-The immediate live blocker is a supported direct PostGIS SQL probe executable. Environment readiness
-is checked by `tools/test-release-environment-preflight.ps1`; a missing or invalid setting is reported
-by name only. Connectivity mode fails unless both reference and PostGIS probes return PASS, including
-when the database tool is missing. `docs/release.env.example` is the value-free canonical name
+The immediate implementation blocker is restoration of the remaining 16 live differential case
+executors and the separate PostGIS parity executor. Environment readiness is checked by
+`tools/test-release-environment-preflight.ps1`; both connectivity probes now PASS. A missing or
+invalid setting remains reported by name only. `docs/release.env.example` is the value-free canonical name
 template and is not environment evidence. The independent OGC signer must remain undispatched until a completed, secret-free execution
 statement and approved trust root exist. Revision 4 must remain stopped until its memory requirement
 is corrected and the complete zero-state preflight passes.

@@ -1,6 +1,6 @@
 # TasteGeo implementation status
 
-Status date: 2026-08-25
+Status date: 2026-08-26
 Source revision: `c3d88ef78a0765e41436061f584eb4ec90f5fa1e`
 Product: TasteGeo
 License: GPL-2.0-or-later
@@ -40,6 +40,13 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   and required-path validation without disclosing values. The bounded reference GeoServer probe
   passes. Connectivity mode now requires both reference and direct PostGIS results to be PASS and
   exits 4 for FAIL or TOOL_MISSING; its decision self-test and live fail-closed assertion pass.
+- PostgreSQL client discovery is available and the complete environment connectivity preflight now
+  passes for both the reference GeoServer and PostGIS without disclosing either endpoint.
+- The missing differential matrix entrypoint and all 17 declared runner paths are source-closed in
+  the independent repository and guarded by a bounded CI self-test. DIFF-015 is fully implemented:
+  one isolated candidate passed all 10 reader/administrator cases and all eight OGC capabilities
+  structural comparisons against the reference. This diagnostic ran before the tooling commit and
+  is not yet promoted to clean source-bound release evidence.
 
 ## HOLD state
 
@@ -48,9 +55,9 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   repository history, and inspected workspace. They were not reconstructed from assumptions.
 - The operator-owned environment file is outside the repository. Its 12 required assignments are
   present and structurally valid; their values are neither tracked nor recorded here.
-- Reference GeoServer connectivity passes. PostGIS connectivity reports TOOL_MISSING because no
-  supported SQL probe executable is currently available, so the aggregate preflight correctly
-  fails and no database connectivity PASS is claimed.
+- Sixteen non-DIFF-015 compatibility case entrypoints currently fail closed with an implementation-
+  required result, and the separate PostGIS parity runner does the same. Therefore the complete
+  76-request matrix, cancellation/timeout/recovery, and PostGIS parity remain HOLD.
 - External OGC CITE evidence remains `not_verified`; the checked-in manifest is a template and not
   release evidence.
 - Security cases `FUZZ-002`, `DIST-001`, and `FFI-001` remain pending.

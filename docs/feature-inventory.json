@@ -167,6 +167,9 @@
         "tools/test-release-environment-template.ps1",
         "tools/write-differential-environment-identity.ps1",
         "tools/test-differential-environment-identity-policy.ps1"
+        ,"tools/test-differential-runner-source-closure.ps1"
+        ,"tools/test-differential-matrix.ps1"
+        ,"tools/test-authenticated-role-differential.ps1"
       ],
       "environment_identity_validation": "strict-no-userinfo-query-fragment",
       "connectivity_decision": "both-reference-and-postgis-pass"

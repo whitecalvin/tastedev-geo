@@ -49,6 +49,9 @@ jobs:
       - name: Verify differential environment identity policy
         shell: pwsh
         run: ./tools/test-differential-environment-identity-policy.ps1
+      - name: Verify differential runner source closure
+        shell: pwsh
+        run: ./tools/test-differential-runner-source-closure.ps1 -SelfTest
       - name: Verify canonical feature inventory
         shell: pwsh
         run: ./tools/test-feature-inventory.ps1
