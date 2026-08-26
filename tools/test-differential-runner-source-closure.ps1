@@ -101,6 +101,34 @@ foreach ($token in @(
     }
 }
 
+$wmsImageCommonPath = Join-Path $root 'tools\wms-image-differential-common.ps1'
+if (-not (Test-Path -LiteralPath $wmsImageCommonPath -PathType Leaf)) {
+    throw 'WMS_IMAGE_DIFFERENTIAL_COMMON_SOURCE_MISSING'
+}
+$wmsImageCommon = Get-Content -LiteralPath $wmsImageCommonPath -Raw -Encoding UTF8
+foreach ($token in @(
+        'ResponseHeadersRead', 'Invoke-DifferentialImageComparison',
+        'max_changed_fraction', 'max_mean_absolute_error', 'min_ssim',
+        'wms-getmap-invalid-layer-blank-png', 'wms-getmap-img-sample-world-png',
+        'wms-getmap-arc-sample-world-png', 'wms-legend-arc-sample-rain-png',
+        'wms-legend-img-sample-raster-png')) {
+    if (-not $wmsImageCommon.Contains($token, [StringComparison]::Ordinal)) {
+        throw "WMS image differential common omits contract: $token"
+    }
+}
+foreach ($entry in @(
+        @('tools\test-wms-exception-images.ps1','WMS_EXCEPTION_IMAGE_GATE=PASS','CAPTURE_COUNT=1'),
+        @('tools\test-wms-images.ps1','WMS_IMAGE_GATE=PASS','CAPTURE_COUNT=2'),
+        @('tools\test-wms-colormap-legend.ps1','WMS_COLORMAP_LEGEND_GATE=PASS','CAPTURE_COUNT=1'),
+        @('tools\test-wms-rgb-legend.ps1','WMS_RGB_LEGEND_GATE=PASS','CAPTURE_COUNT=1'))) {
+    $source = Get-Content -LiteralPath (Join-Path $root $entry[0]) -Raw -Encoding UTF8
+    foreach ($token in @('WMS_IMAGE_RESULT INDEX=', $entry[1], $entry[2])) {
+        if (-not $source.Contains($token, [StringComparison]::Ordinal)) {
+            throw "WMS image runner omits contract: $($entry[0]): $token"
+        }
+    }
+}
+
 if ($SelfTest) {
     $output = (& (Join-Path $root 'tools\test-authenticated-role-differential.ps1') `
             -SelfTest 2>&1 | Out-String)
@@ -152,6 +180,14 @@ if ($SelfTest) {
     if ($LASTEXITCODE -ne 0 -or
         $wfsSlowReaderOutput -notmatch 'SLOW_CLIENT_HTTP_RECOVERY_SELF_TEST=PASS') {
         throw 'WFS slow-reader recovery self-test failed'
+    }
+    foreach ($entrypoint in @(
+            'test-wms-exception-images.ps1', 'test-wms-images.ps1',
+            'test-wms-colormap-legend.ps1', 'test-wms-rgb-legend.ps1')) {
+        $wmsImageOutput = (& (Join-Path $root "tools\$entrypoint") -SelfTest 2>&1 | Out-String)
+        if ($LASTEXITCODE -ne 0 -or $wmsImageOutput -notmatch 'WMS_IMAGE_SELF_TEST=PASS') {
+            throw "WMS image differential self-test failed: $entrypoint"
+        }
     }
     $postgisSource = Get-Content -LiteralPath `
         (Join-Path $root 'tools\test-postgis-reference-differential.ps1') -Raw -Encoding UTF8

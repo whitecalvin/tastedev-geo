@@ -5,7 +5,7 @@ Re-audited on 2026-08-27 for verified source revision
 
 | Gate | State | Current evidence | Required next evidence |
 |---|---|---|---|
-| Same-identity reference differential | HOLD | Connectivity PASS; clean DIFF-001 13/13, DIFF-005 6/6, DIFF-009 2/2, DIFF-013 4/4, DIFF-015 10/10 and structural 8/8 PASS | All remaining matrix cases PASS |
+| Same-identity reference differential | HOLD | Connectivity PASS; clean WFS cases PASS; WMS image diagnostics DIFF-004/006/011/012 pass 5/5 | All remaining matrix cases PASS |
 | Reference-backed PostGIS parity | PARTIAL | Direct connectivity, schema/hits, clean digest-bound feature parity PASS; clean digest-bound DIFF-016 exact parity PASS | Remaining matrix cases and signed component evidence |
 | Hosted build and signed artifacts | PARTIAL | Fast gate PASS; earlier release artifacts are not current-source proof | Exact-main manual hosted run and isolated download verification |
 | OCI runtime | HOLD | Policy and verifier exist | Actual non-root, read-only, network-isolated runtime PASS |
@@ -18,8 +18,9 @@ Re-audited on 2026-08-27 for verified source revision
 
 ## Blocking inputs
 
-The immediate implementation blocker is restoration of the remaining 11 live differential case
-executors. DIFF-001, DIFF-005, DIFF-009, and DIFF-013 clean parity pass.
+The immediate implementation blocker is restoration of the remaining seven live differential case
+executors. DIFF-001, DIFF-005, DIFF-009, and DIFF-013 clean parity pass; four WMS image diagnostics
+pass 5/5 and await clean replay.
 The DIFF-016 executor is standalone and
 bounded; its corrected diagnostic passes for
 both reference and candidate after restoring the deployed extension's explicit probe-header contract.

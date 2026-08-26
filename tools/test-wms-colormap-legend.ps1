@@ -1,8 +1,17 @@
-param([string]$EnvFile,[string]$CandidateBinaryPath,[switch]$RequireReleaseEvidence,[switch]$SelfTest)
-$arguments = @('-NoProfile','-File',(Join-Path $PSScriptRoot 'test-differential-case.ps1'),'-CaseId','DIFF-011')
-if ($EnvFile) { $arguments += @('-EnvFile',$EnvFile) }
-if ($CandidateBinaryPath) { $arguments += @('-CandidateBinaryPath',$CandidateBinaryPath) }
-if ($RequireReleaseEvidence) { $arguments += '-RequireReleaseEvidence' }
-if ($SelfTest) { $arguments += '-SelfTest' }
-& pwsh @arguments
-exit $LASTEXITCODE
+param(
+    [string]$EnvFile = (Join-Path $PSScriptRoot '..\.env'),
+    [string]$CandidateBinaryPath,
+    [ValidateRange(5, 120)][int]$StartupTimeoutSeconds = 45,
+    [switch]$RequireReleaseEvidence,
+    [switch]$SelfTest
+)
+
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'wms-image-differential-common.ps1')
+
+if ($SelfTest) { Invoke-WmsImageDifferentialSelfTest 'DIFF-011'; exit 0 }
+$resultMarker = 'WMS_IMAGE_RESULT INDEX='
+$countMarker = 'CAPTURE_COUNT=1'
+$passMarker = 'WMS_COLORMAP_LEGEND_GATE=PASS'
+Invoke-WmsImageDifferential 'DIFF-011' $EnvFile $CandidateBinaryPath `
+    $StartupTimeoutSeconds ([bool]$RequireReleaseEvidence) $resultMarker $countMarker $passMarker

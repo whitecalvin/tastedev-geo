@@ -374,3 +374,38 @@ function Invoke-DifferentialSemanticComparison(
         if (Test-Path -LiteralPath $candidatePath) { [IO.File]::Delete($candidatePath) }
     }
 }
+
+function Invoke-DifferentialImageComparison(
+    [byte[]]$ReferenceBody,
+    [byte[]]$CandidateBody,
+    [string]$TemporaryDirectory,
+    [double]$MaxChangedFraction,
+    [double]$MaxMeanAbsoluteError,
+    [double]$MinSsim
+) {
+    if ($MaxChangedFraction -lt 0 -or $MaxChangedFraction -gt 1 -or
+        $MaxMeanAbsoluteError -lt 0 -or $MaxMeanAbsoluteError -gt 255 -or
+        $MinSsim -lt 0 -or $MinSsim -gt 1) {
+        throw 'DIFFERENTIAL_IMAGE_TOLERANCE_INVALID'
+    }
+    $referencePath = Join-Path $TemporaryDirectory `
+        ("reference-{0}.image" -f [guid]::NewGuid().ToString('N'))
+    $candidatePath = Join-Path $TemporaryDirectory `
+        ("candidate-{0}.image" -f [guid]::NewGuid().ToString('N'))
+    try {
+        [IO.File]::WriteAllBytes($referencePath, $ReferenceBody)
+        [IO.File]::WriteAllBytes($candidatePath, $CandidateBody)
+        $executable = Join-Path $script:DifferentialRunnerRoot 'target\debug\compat-tests.exe'
+        if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
+            & cargo build --locked --quiet -p compat-tests --bin compat-tests
+            if ($LASTEXITCODE -ne 0) { throw 'DIFFERENTIAL_COMPARATOR_BUILD_FAILED' }
+        }
+        & $executable --kind image --reference $referencePath --candidate $candidatePath `
+            --max-changed-fraction $MaxChangedFraction `
+            --max-mean-absolute-error $MaxMeanAbsoluteError --min-ssim $MinSsim *> $null
+        return $LASTEXITCODE -eq 0
+    } finally {
+        if (Test-Path -LiteralPath $referencePath) { [IO.File]::Delete($referencePath) }
+        if (Test-Path -LiteralPath $candidatePath) { [IO.File]::Delete($candidatePath) }
+    }
+}

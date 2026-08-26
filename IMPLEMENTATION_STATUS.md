@@ -95,6 +95,12 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   and both recovery observations without claiming backend cancellation timing. Clean source revision
   `3db8f4d6b5bc6ce6801ad6f0c37c298344411edb` repeats the 4/4 result with candidate binary digest
   admission enabled.
+- DIFF-004, DIFF-006, DIFF-011, and DIFF-012 now use standalone live WMS image runners. They compare
+  one exact BLANK exception image, two raster GetMap images, one ColorMap legend, and one RGB legend
+  against the current authenticated reference. All five requests pass expected status, PNG media
+  type, exact media parity, decoding, and their fixed pixel/MAE/SSIM policies. The shared helper
+  bounds and deletes temporary bodies, and fixed failure propagation prevents PowerShell output from
+  being mistaken for an exit code.
 
 ## HOLD state
 
@@ -103,9 +109,10 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   repository history, and inspected workspace. They were not reconstructed from assumptions.
 - The operator-owned environment file is outside the repository. Its 12 required assignments are
   present and structurally valid; their values are neither tracked nor recorded here.
-- Eleven non-DIFF-001/DIFF-005/DIFF-009/DIFF-013/DIFF-015/DIFF-016 compatibility case entrypoints currently
+- Seven non-DIFF-001/DIFF-004/DIFF-005/DIFF-006/DIFF-009/DIFF-011/DIFF-012/DIFF-013/DIFF-015/DIFF-016 compatibility case entrypoints currently
   fail closed with an implementation-required result. DIFF-001, DIFF-005, DIFF-009, DIFF-015, and
-  DIFF-016 pass clean source/digest-bound live parity, as does DIFF-013.
+  DIFF-016 pass clean source/digest-bound live parity, as does DIFF-013; the four WMS cases await
+  clean replay from this implementation commit.
   Therefore the complete 76-request matrix remains HOLD until every declared runner passes from one
   admitted candidate.
 - External OGC CITE evidence remains `not_verified`; the checked-in manifest is a template and not
