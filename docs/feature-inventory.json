@@ -175,6 +175,7 @@
         ,"tools/differential-runner-common.ps1"
         ,"tools/test-wfs-success.ps1"
         ,"tools/test-wfs-boundary.ps1"
+        ,"tools/test-get-feature-with-lock-stored-query-differential.ps1"
       ],
       "environment_identity_validation": "strict-no-userinfo-query-fragment",
       "connectivity_decision": "both-reference-and-postgis-pass"

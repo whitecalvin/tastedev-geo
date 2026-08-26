@@ -79,6 +79,13 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   diagnostic passes exact status, base media type, and OGC exception semantics for all six requests.
   Clean source revision `b81d7926a0ecb9a00f02e0969e1dde02072a63af` with candidate binary digest
   admission repeats all 18 detailed dimensions successfully.
+- DIFF-009 now has a standalone two-request WFS stored-query lock runner. It reads one bounded
+  fixture identifier with the reference reader identity, creates a uniquely named probe-owned lock
+  schema, and compares administrator KVP GET and XML POST rejection semantics. The live diagnostic
+  passes the required 400 `ExceptionReport` / `InvalidParameterValue` / `STOREDQUERY_ID` contract,
+  absence of a lock identifier, exact base media type, and semantic exception comparison for both
+  requests. The temporary schema is validated before creation and deletion and is removed after the
+  candidate stops; no shared fixture row is changed.
 
 ## HOLD state
 
@@ -87,8 +94,9 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   repository history, and inspected workspace. They were not reconstructed from assumptions.
 - The operator-owned environment file is outside the repository. Its 12 required assignments are
   present and structurally valid; their values are neither tracked nor recorded here.
-- Thirteen non-DIFF-001/DIFF-005/DIFF-015/DIFF-016 compatibility case entrypoints currently fail closed with
-  an implementation-required result. DIFF-001, DIFF-015, and DIFF-016 clean live parity pass.
+- Twelve non-DIFF-001/DIFF-005/DIFF-009/DIFF-015/DIFF-016 compatibility case entrypoints currently
+  fail closed with an implementation-required result. DIFF-001, DIFF-005, DIFF-009, DIFF-015, and
+  DIFF-016 pass live; DIFF-009 clean digest-bound replay is pending this implementation commit.
   Therefore the complete 76-request matrix remains HOLD until every declared runner passes from one
   admitted candidate.
 - External OGC CITE evidence remains `not_verified`; the checked-in manifest is a template and not

@@ -111,7 +111,8 @@ function Get-DifferentialCandidateFailureCategory([string]$ErrorText) {
 function Start-DifferentialCandidate(
     [string]$CandidateBinaryPath,
     [hashtable]$Settings,
-    [int]$StartupTimeoutSeconds = 45
+    [int]$StartupTimeoutSeconds = 45,
+    [hashtable]$ExtraEnvironment = @{}
 ) {
     $port = Get-DifferentialFreePort
     $uri = [Uri]"http://127.0.0.1:$port/"
@@ -138,7 +139,18 @@ function Start-DifferentialCandidate(
         $start.Environment['GEOSERVER_RS_ONLINE_RESOURCE'] = "http://127.0.0.1:$port/ows"
         $start.Environment['GEOSERVER_RS_BEARER_TOKEN'] = `
             [string]$Settings.TASTEGEO_DIFF_READER_TOKEN
+        if ($Settings.ContainsKey('TASTEGEO_DIFF_ADMIN_TOKEN')) {
+            $start.Environment['GEOSERVER_RS_ADMIN_BEARER_TOKEN'] = `
+                [string]$Settings.TASTEGEO_DIFF_ADMIN_TOKEN
+        }
         $start.Environment['GEOSERVER_RS_TILE_CACHE_DIR'] = $cacheDirectory
+        foreach ($name in $ExtraEnvironment.Keys) {
+            if ($name -notin @('GEOSERVER_RS_LOCK_SCHEMA', 'GEOSERVER_RS_LOCK_PREFIX') -or
+                [string]$ExtraEnvironment[$name] -notmatch '^[a-z][a-z0-9_]{0,62}$') {
+                throw 'CANDIDATE_EXTRA_ENVIRONMENT_INVALID'
+            }
+            $start.Environment[$name] = [string]$ExtraEnvironment[$name]
+        }
         $process = [Diagnostics.Process]::new()
         $process.StartInfo = $start
         if (-not $process.Start()) { throw 'CANDIDATE_START_FAILED' }
@@ -221,13 +233,23 @@ function Invoke-DifferentialRequest(
     [Net.Http.HttpClient]$Client,
     [Uri]$BaseUri,
     [string]$PathAndQuery,
-    [string]$Authorization
+    [string]$Authorization,
+    [ValidateSet('GET', 'POST')][string]$Method = 'GET',
+    [string]$Body = '',
+    [string]$ContentType = 'text/xml'
 ) {
+    if ($Method -eq 'POST' -and [Text.Encoding]::UTF8.GetByteCount($Body) -gt 64KB) {
+        throw 'DIFFERENTIAL_REQUEST_BODY_LIMIT_EXCEEDED'
+    }
     $request = [Net.Http.HttpRequestMessage]::new(
-        [Net.Http.HttpMethod]::Get, [Uri]::new($BaseUri, $PathAndQuery))
+        [Net.Http.HttpMethod]::new($Method), [Uri]::new($BaseUri, $PathAndQuery))
     try {
         if (-not $request.Headers.TryAddWithoutValidation('Authorization', $Authorization)) {
             throw 'AUTHORIZATION_HEADER_INVALID'
+        }
+        if ($Method -eq 'POST') {
+            $request.Content = [Net.Http.StringContent]::new(
+                $Body, [Text.Encoding]::UTF8, $ContentType)
         }
         $response = $Client.Send(
             $request, [Net.Http.HttpCompletionOption]::ResponseHeadersRead)
@@ -256,6 +278,74 @@ function ConvertTo-DifferentialQuery([hashtable]$Query) {
                 '{0}={1}' -f [Uri]::EscapeDataString([string]$_),
                 [Uri]::EscapeDataString([string]$Query[$_])
             }) -join '&')
+}
+
+function ConvertFrom-DifferentialPostgisUrl([string]$Connection) {
+    $uri = [Uri]$Connection
+    if (-not $uri.IsAbsoluteUri -or $uri.Scheme -notin @('postgres', 'postgresql') -or
+        [string]::IsNullOrWhiteSpace($uri.Host) -or
+        [string]::IsNullOrWhiteSpace($uri.AbsolutePath.TrimStart('/'))) {
+        throw 'POSTGIS_URL_INVALID'
+    }
+    $result = @{
+        PGHOST=$uri.Host; PGDATABASE=[Uri]::UnescapeDataString($uri.AbsolutePath.TrimStart('/'))
+        PGCONNECT_TIMEOUT='5'; PGAPPNAME='tastegeo-differential-fixture'
+    }
+    if (-not $uri.IsDefaultPort) { $result.PGPORT = [string]$uri.Port }
+    if ($uri.UserInfo) {
+        $parts = $uri.UserInfo.Split(':', 2)
+        $result.PGUSER = [Uri]::UnescapeDataString($parts[0])
+        if ($parts.Count -eq 2) { $result.PGPASSWORD = [Uri]::UnescapeDataString($parts[1]) }
+    }
+    $queryMap = @{ application_name='PGAPPNAME'; options='PGOPTIONS'; sslcert='PGSSLCERT';
+        sslkey='PGSSLKEY'; sslmode='PGSSLMODE'; sslrootcert='PGSSLROOTCERT' }
+    foreach ($part in $uri.Query.TrimStart('?').Split('&', [StringSplitOptions]::RemoveEmptyEntries)) {
+        $pair = $part.Split('=', 2)
+        $key = [Uri]::UnescapeDataString($pair[0]).ToLowerInvariant()
+        if ($pair.Count -ne 2 -or -not $queryMap.ContainsKey($key)) {
+            throw 'POSTGIS_URL_QUERY_UNSUPPORTED'
+        }
+        $result[$queryMap[$key]] = [Uri]::UnescapeDataString($pair[1])
+    }
+    return $result
+}
+
+function Get-DifferentialPsqlPath {
+    $command = Get-Command psql -ErrorAction SilentlyContinue
+    if ($command) { return $command.Source }
+    $candidates = @(Get-ChildItem -LiteralPath "$env:ProgramFiles\PostgreSQL" -Filter psql.exe `
+            -File -Recurse -ErrorAction SilentlyContinue | Sort-Object FullName -Descending)
+    if ($candidates.Count -eq 0) { throw 'PSQL_TOOL_MISSING' }
+    return $candidates[0].FullName
+}
+
+function Invoke-DifferentialPsql(
+    [string]$PsqlPath,
+    [hashtable]$PostgresEnvironment,
+    [string]$Sql
+) {
+    $start = [Diagnostics.ProcessStartInfo]::new()
+    $start.FileName = $PsqlPath; $start.UseShellExecute = $false; $start.CreateNoWindow = $true
+    $start.RedirectStandardOutput = $true; $start.RedirectStandardError = $true
+    foreach ($argument in @('-X','-A','-t','-q','-v','ON_ERROR_STOP=1','-c',$Sql)) {
+        $start.ArgumentList.Add($argument)
+    }
+    foreach ($name in $PostgresEnvironment.Keys) {
+        $start.Environment[$name] = [string]$PostgresEnvironment[$name]
+    }
+    $process = [Diagnostics.Process]::new()
+    try {
+        $process.StartInfo = $start
+        if (-not $process.Start()) { throw 'PSQL_COMMAND_START_FAILED' }
+        $stdout = $process.StandardOutput.ReadToEndAsync(); $stderr = $process.StandardError.ReadToEndAsync()
+        if (-not $process.WaitForExit(15000)) {
+            $process.Kill($true); $process.WaitForExit()
+            $null=$stdout.GetAwaiter().GetResult(); $null=$stderr.GetAwaiter().GetResult()
+            throw 'PSQL_COMMAND_TIMEOUT'
+        }
+        $null=$stdout.GetAwaiter().GetResult(); $null=$stderr.GetAwaiter().GetResult()
+        if ($process.ExitCode -ne 0) { throw 'PSQL_COMMAND_FAILED' }
+    } finally { $process.Dispose() }
 }
 
 function Invoke-DifferentialSemanticComparison(

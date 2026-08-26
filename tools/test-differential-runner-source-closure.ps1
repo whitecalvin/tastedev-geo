@@ -77,6 +77,19 @@ foreach ($token in @(
     }
 }
 
+$wfsStoredQueryLockRunner = Get-Content -LiteralPath `
+    (Join-Path $root 'tools\test-get-feature-with-lock-stored-query-differential.ps1') `
+    -Raw -Encoding UTF8
+foreach ($token in @(
+        'GET_FEATURE_WITH_LOCK_STORED_QUERY_RESULT INDEX=',
+        'GET_FEATURE_WITH_LOCK_STORED_QUERY_CASES=2',
+        'GET_FEATURE_WITH_LOCK_STORED_QUERY_DIFFERENTIAL_GATE=PASS',
+        'STOREDQUERY_ID', 'InvalidParameterValue', 'ExceptionReport')) {
+    if (-not $wfsStoredQueryLockRunner.Contains($token, [StringComparison]::Ordinal)) {
+        throw "WFS stored-query lock runner omits contract: $token"
+    }
+}
+
 if ($SelfTest) {
     $output = (& (Join-Path $root 'tools\test-authenticated-role-differential.ps1') `
             -SelfTest 2>&1 | Out-String)
@@ -114,6 +127,14 @@ if ($SelfTest) {
     if ($LASTEXITCODE -ne 0 -or
         $wfsBoundaryOutput -notmatch 'WFS_BOUNDARY_DIFFERENTIAL_SELF_TEST=PASS') {
         throw 'WFS boundary differential self-test failed'
+    }
+    $wfsStoredQueryLockOutput = (& (Join-Path $root `
+            'tools\test-get-feature-with-lock-stored-query-differential.ps1') `
+            -SelfTest 2>&1 | Out-String)
+    if ($LASTEXITCODE -ne 0 -or
+        $wfsStoredQueryLockOutput -notmatch `
+            'GET_FEATURE_WITH_LOCK_STORED_QUERY_DIFFERENTIAL_SELF_TEST=PASS') {
+        throw 'WFS stored-query lock differential self-test failed'
     }
     $postgisSource = Get-Content -LiteralPath `
         (Join-Path $root 'tools\test-postgis-reference-differential.ps1') -Raw -Encoding UTF8
