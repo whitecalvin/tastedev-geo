@@ -20,7 +20,7 @@ database connection string are never materialized in evidence.
 
 ## Consequences
 
-The live diagnostic for the published fixture passes all three parity dimensions. This supplies the
-feature-parity input expected by the differential component writer, but does not satisfy backend
+The live diagnostic and clean digest-bound replay for the published fixture pass all three parity
+dimensions. This supplies the feature-parity input expected by the differential component writer, but does not satisfy backend
 cancellation, timeout, recovery, the remaining matrix cases, signature verification, or final
 release acceptance.

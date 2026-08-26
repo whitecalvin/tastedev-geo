@@ -52,6 +52,8 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   response reads, strict clean-source/digest admission, and WFS 2.0/1.0 matched-count parsing. Its
   live diagnostic compares the published fixture with exact HTTP status, base media type, and
   matched cardinality; all three dimensions pass without persisting bodies or connection material.
+  The result was replayed from clean source revision
+  `6de2ba74299268cba62d4283b33879482a1afc7d` with the candidate digest verified.
 
 ## HOLD state
 

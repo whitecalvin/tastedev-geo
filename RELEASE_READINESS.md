@@ -6,7 +6,7 @@ Re-audited on 2026-08-26 for
 | Gate | State | Current evidence | Required next evidence |
 |---|---|---|---|
 | Same-identity reference differential | HOLD | Complete connectivity preflight PASS; clean source-bound DIFF-015 10/10 and structural 8/8 PASS | All remaining cases in the 76-request matrix PASS |
-| Reference-backed PostGIS parity | PARTIAL | Direct connectivity, schema/hits, and live feature status/media/matched parity PASS | Clean digest-bound replay plus cancellation, timeout, and recovery observations PASS |
+| Reference-backed PostGIS parity | PARTIAL | Direct connectivity, schema/hits, and clean digest-bound feature status/media/matched parity PASS | Cancellation, timeout, and recovery observations PASS |
 | Hosted build and signed artifacts | PARTIAL | Fast gate PASS; earlier release artifacts are not current-source proof | Exact-main manual hosted run and isolated download verification |
 | OCI runtime | HOLD | Policy and verifier exist | Actual non-root, read-only, network-isolated runtime PASS |
 | Hosted fuzz and security | HOLD | Automated matrix exists; `FUZZ-002`, `DIST-001`, `FFI-001` pending | Signed hosted fuzz plus production distributed and independent FFI reports |
