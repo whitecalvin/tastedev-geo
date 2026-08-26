@@ -157,6 +157,38 @@ foreach ($entry in @(
     }
 }
 
+$boundaryAuthCommonPath = Join-Path $root 'tools\boundary-authorization-differential-common.ps1'
+if (-not (Test-Path -LiteralPath $boundaryAuthCommonPath -PathType Leaf)) {
+    throw 'BOUNDARY_AUTHORIZATION_DIFFERENTIAL_COMMON_SOURCE_MISSING'
+}
+$boundaryAuthCommon = Get-Content -LiteralPath $boundaryAuthCommonPath -Raw -Encoding UTF8
+$boundaryAuthSurface = $boundaryAuthCommon + (Get-Content -LiteralPath `
+    (Join-Path $root 'tools\differential-runner-common.ps1') -Raw -Encoding UTF8)
+foreach ($token in @(
+        'Invoke-DifferentialSemanticComparison', 'ResponseHeadersRead',
+        'GEOSERVER_RS_ALLOW_ANONYMOUS_READ',
+        'boundary-wms-invalid-operation', 'boundary-wcs-getcoverage-missing-coverage',
+        'auth-anonymous-wms-read', 'auth-anonymous-rest-denied',
+        'limit-wms-zero-width', 'limit-wcs-duplicate-subset-axis')) {
+    if (-not $boundaryAuthSurface.Contains($token, [StringComparison]::Ordinal)) {
+        throw "boundary/authorization differential common omits contract: $token"
+    }
+}
+foreach ($entry in @(
+        @('tools\test-cross-service-boundary.ps1',
+            'CROSS_SERVICE_BOUNDARY_SEMANTIC_DIFFERENTIAL=PASS','CAPTURE_COUNT=9'),
+        @('tools\test-authorization-anonymous.ps1',
+            'AUTHORIZATION_ANONYMOUS_GATE=PASS','CAPTURE_COUNT=5'),
+        @('tools\test-resource-boundaries.ps1',
+            'RESOURCE_BOUNDARY_SEMANTIC_DIFFERENTIAL=PASS','CAPTURE_COUNT=7'))) {
+    $source = Get-Content -LiteralPath (Join-Path $root $entry[0]) -Raw -Encoding UTF8
+    foreach ($token in @('BOUNDARY_AUTH_RESULT INDEX=', $entry[1], $entry[2])) {
+        if (-not $source.Contains($token, [StringComparison]::Ordinal)) {
+            throw "boundary/authorization runner omits contract: $($entry[0]): $token"
+        }
+    }
+}
+
 if ($SelfTest) {
     $output = (& (Join-Path $root 'tools\test-authenticated-role-differential.ps1') `
             -SelfTest 2>&1 | Out-String)
@@ -225,6 +257,16 @@ if ($SelfTest) {
         if ($LASTEXITCODE -ne 0 -or
             $coverageTileOutput -notmatch 'COVERAGE_TILE_SELF_TEST=PASS') {
             throw "coverage/tile differential self-test failed: $entrypoint"
+        }
+    }
+    foreach ($entrypoint in @(
+            'test-cross-service-boundary.ps1', 'test-authorization-anonymous.ps1',
+            'test-resource-boundaries.ps1')) {
+        $boundaryAuthOutput = (& (Join-Path $root "tools\$entrypoint") `
+                -SelfTest 2>&1 | Out-String)
+        if ($LASTEXITCODE -ne 0 -or
+            $boundaryAuthOutput -notmatch 'BOUNDARY_AUTH_SELF_TEST=PASS') {
+            throw "boundary/authorization differential self-test failed: $entrypoint"
         }
     }
     $postgisSource = Get-Content -LiteralPath `

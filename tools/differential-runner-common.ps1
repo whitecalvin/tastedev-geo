@@ -145,11 +145,19 @@ function Start-DifferentialCandidate(
         }
         $start.Environment['GEOSERVER_RS_TILE_CACHE_DIR'] = $cacheDirectory
         foreach ($name in $ExtraEnvironment.Keys) {
-            if ($name -notin @('GEOSERVER_RS_LOCK_SCHEMA', 'GEOSERVER_RS_LOCK_PREFIX') -or
-                [string]$ExtraEnvironment[$name] -notmatch '^[a-z][a-z0-9_]{0,62}$') {
+            $value = [string]$ExtraEnvironment[$name]
+            $identifier = $name -in @('GEOSERVER_RS_LOCK_SCHEMA', 'GEOSERVER_RS_LOCK_PREFIX')
+            $anonymous = $name -ceq 'GEOSERVER_RS_ALLOW_ANONYMOUS_READ'
+            if (($identifier -and $value -notmatch '^[a-z][a-z0-9_]{0,62}$') -or
+                ($anonymous -and $value -cnotin @('true', 'false')) -or
+                (-not $identifier -and -not $anonymous)) {
                 throw 'CANDIDATE_EXTRA_ENVIRONMENT_INVALID'
             }
-            $start.Environment[$name] = [string]$ExtraEnvironment[$name]
+            if ($anonymous -and $value -ceq 'true') {
+                $start.Environment.Remove('GEOSERVER_RS_BEARER_TOKEN') | Out-Null
+                $start.Environment.Remove('GEOSERVER_RS_ADMIN_BEARER_TOKEN') | Out-Null
+            }
+            $start.Environment[$name] = $value
         }
         $process = [Diagnostics.Process]::new()
         $process.StartInfo = $start
@@ -244,8 +252,11 @@ function Invoke-DifferentialRequest(
     $request = [Net.Http.HttpRequestMessage]::new(
         [Net.Http.HttpMethod]::new($Method), [Uri]::new($BaseUri, $PathAndQuery))
     try {
-        if (-not $request.Headers.TryAddWithoutValidation('Authorization', $Authorization)) {
-            throw 'AUTHORIZATION_HEADER_INVALID'
+        if (-not [string]::IsNullOrEmpty($Authorization)) {
+            if ([string]::IsNullOrWhiteSpace($Authorization) -or
+                -not $request.Headers.TryAddWithoutValidation('Authorization', $Authorization)) {
+                throw 'AUTHORIZATION_HEADER_INVALID'
+            }
         }
         if ($Method -eq 'POST') {
             $request.Content = [Net.Http.StringContent]::new(
