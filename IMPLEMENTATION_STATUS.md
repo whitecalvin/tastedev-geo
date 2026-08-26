@@ -92,7 +92,9 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   candidate return HTTP 200, `application/json`, and a first body byte in all four scenarios before
   the runner pauses and disposes each unfinished HTTP/1.1 transfer. Both unchanged HTTP clients then
   accept a successful GetCapabilities follow-up. The live diagnostic passes all 24 stream dimensions
-  and both recovery observations without claiming backend cancellation timing.
+  and both recovery observations without claiming backend cancellation timing. Clean source revision
+  `3db8f4d6b5bc6ce6801ad6f0c37c298344411edb` repeats the 4/4 result with candidate binary digest
+  admission enabled.
 
 ## HOLD state
 
@@ -103,7 +105,7 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   present and structurally valid; their values are neither tracked nor recorded here.
 - Eleven non-DIFF-001/DIFF-005/DIFF-009/DIFF-013/DIFF-015/DIFF-016 compatibility case entrypoints currently
   fail closed with an implementation-required result. DIFF-001, DIFF-005, DIFF-009, DIFF-015, and
-  DIFF-016 pass clean source/digest-bound live parity; DIFF-013 clean replay awaits this implementation commit.
+  DIFF-016 pass clean source/digest-bound live parity, as does DIFF-013.
   Therefore the complete 76-request matrix remains HOLD until every declared runner passes from one
   admitted candidate.
 - External OGC CITE evidence remains `not_verified`; the checked-in manifest is a template and not

@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted on 2026-08-27; standalone runner and live diagnostic parity verified.
+Accepted on 2026-08-27; standalone runner and clean digest-bound parity verified.
 
 ## Decision
 
@@ -24,4 +24,5 @@ The decision self-test rejects a changed stream dimension and either failed reco
 requires the four-result cardinality, response-header streaming, both recovery observations, and
 PASS marker. Live diagnostic execution passes every status, media, body-start, and follow-up
 recovery observation. DIFF-013 is individually verified; the aggregate matrix remains HOLD for the
-separately tracked cases.
+separately tracked cases. Clean source/digest-bound replay also passed from revision
+`3db8f4d6b5bc6ce6801ad6f0c37c298344411edb` with candidate digest admission enabled.
