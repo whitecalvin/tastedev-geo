@@ -1,5 +1,11 @@
 /target/
 /target-msvc-isolated/
+
+# Local test and verification runtime artifacts
+/.runtime/
+/.codex-hosted-verify-*
+derby.log
+
 *.cdx.json
 *.profraw
 /fuzz/artifacts/
