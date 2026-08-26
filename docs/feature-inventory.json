@@ -182,6 +182,11 @@
         ,"tools/test-wms-images.ps1"
         ,"tools/test-wms-colormap-legend.ps1"
         ,"tools/test-wms-rgb-legend.ps1"
+        ,"tools/coverage-tile-differential-common.ps1"
+        ,"tools/test-wcs-coverages.ps1"
+        ,"tools/test-wmts-images.ps1"
+        ,"tools/test-wmts-matrix-boundary.ps1"
+        ,"tools/test-wmts-rest-images.ps1"
       ],
       "environment_identity_validation": "strict-no-userinfo-query-fragment",
       "connectivity_decision": "both-reference-and-postgis-pass"

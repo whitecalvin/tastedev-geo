@@ -409,3 +409,34 @@ function Invoke-DifferentialImageComparison(
         if (Test-Path -LiteralPath $candidatePath) { [IO.File]::Delete($candidatePath) }
     }
 }
+
+function Invoke-DifferentialGeotiffComparison(
+    [byte[]]$ReferenceBody,
+    [byte[]]$CandidateBody,
+    [string]$TemporaryDirectory,
+    [double]$NumericTolerance
+) {
+    if (-not [double]::IsFinite($NumericTolerance) -or
+        $NumericTolerance -lt 0 -or $NumericTolerance -gt 1) {
+        throw 'DIFFERENTIAL_GEOTIFF_TOLERANCE_INVALID'
+    }
+    $referencePath = Join-Path $TemporaryDirectory `
+        ("reference-{0}.tiff" -f [guid]::NewGuid().ToString('N'))
+    $candidatePath = Join-Path $TemporaryDirectory `
+        ("candidate-{0}.tiff" -f [guid]::NewGuid().ToString('N'))
+    try {
+        [IO.File]::WriteAllBytes($referencePath, $ReferenceBody)
+        [IO.File]::WriteAllBytes($candidatePath, $CandidateBody)
+        $executable = Join-Path $script:DifferentialRunnerRoot 'target\debug\compat-tests.exe'
+        if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
+            & cargo build --locked --quiet -p compat-tests --bin compat-tests
+            if ($LASTEXITCODE -ne 0) { throw 'DIFFERENTIAL_COMPARATOR_BUILD_FAILED' }
+        }
+        & $executable --kind geotiff --reference $referencePath --candidate $candidatePath `
+            --numeric-tolerance $NumericTolerance *> $null
+        return $LASTEXITCODE -eq 0
+    } finally {
+        if (Test-Path -LiteralPath $referencePath) { [IO.File]::Delete($referencePath) }
+        if (Test-Path -LiteralPath $candidatePath) { [IO.File]::Delete($candidatePath) }
+    }
+}

@@ -129,6 +129,34 @@ foreach ($entry in @(
     }
 }
 
+$coverageTileCommonPath = Join-Path $root 'tools\coverage-tile-differential-common.ps1'
+if (-not (Test-Path -LiteralPath $coverageTileCommonPath -PathType Leaf)) {
+    throw 'COVERAGE_TILE_DIFFERENTIAL_COMMON_SOURCE_MISSING'
+}
+$coverageTileCommon = Get-Content -LiteralPath $coverageTileCommonPath -Raw -Encoding UTF8
+foreach ($token in @(
+        'Invoke-DifferentialGeotiffComparison', 'Invoke-DifferentialImageComparison',
+        'Invoke-DifferentialSemanticComparison', 'numeric_tolerance',
+        'wcs-getcoverage-raster-geotiff', 'wcs-getcoverage-red-range-subset-geotiff',
+        'wmts-gettile-raster-world-png', 'limit-wmts-matrix-level',
+        'wmts-rest-gettile-raster-world-png', 'wmts-rest-gettile-arc-world-png')) {
+    if (-not $coverageTileCommon.Contains($token, [StringComparison]::Ordinal)) {
+        throw "coverage/tile differential common omits contract: $token"
+    }
+}
+foreach ($entry in @(
+        @('tools\test-wcs-coverages.ps1','WCS_COVERAGE_GATE=PASS','CAPTURE_COUNT=6'),
+        @('tools\test-wmts-images.ps1','WMTS_IMAGE_GATE=PASS','CAPTURE_COUNT=2'),
+        @('tools\test-wmts-matrix-boundary.ps1','WMTS_MATRIX_BOUNDARY_SEMANTIC_DIFFERENTIAL=PASS','CAPTURE_COUNT=1'),
+        @('tools\test-wmts-rest-images.ps1','WMTS_REST_IMAGE_GATE=PASS','CAPTURE_COUNT=2'))) {
+    $source = Get-Content -LiteralPath (Join-Path $root $entry[0]) -Raw -Encoding UTF8
+    foreach ($token in @('COVERAGE_TILE_RESULT INDEX=', $entry[1], $entry[2])) {
+        if (-not $source.Contains($token, [StringComparison]::Ordinal)) {
+            throw "coverage/tile runner omits contract: $($entry[0]): $token"
+        }
+    }
+}
+
 if ($SelfTest) {
     $output = (& (Join-Path $root 'tools\test-authenticated-role-differential.ps1') `
             -SelfTest 2>&1 | Out-String)
@@ -187,6 +215,16 @@ if ($SelfTest) {
         $wmsImageOutput = (& (Join-Path $root "tools\$entrypoint") -SelfTest 2>&1 | Out-String)
         if ($LASTEXITCODE -ne 0 -or $wmsImageOutput -notmatch 'WMS_IMAGE_SELF_TEST=PASS') {
             throw "WMS image differential self-test failed: $entrypoint"
+        }
+    }
+    foreach ($entrypoint in @(
+            'test-wcs-coverages.ps1', 'test-wmts-images.ps1',
+            'test-wmts-matrix-boundary.ps1', 'test-wmts-rest-images.ps1')) {
+        $coverageTileOutput = (& (Join-Path $root "tools\$entrypoint") `
+                -SelfTest 2>&1 | Out-String)
+        if ($LASTEXITCODE -ne 0 -or
+            $coverageTileOutput -notmatch 'COVERAGE_TILE_SELF_TEST=PASS') {
+            throw "coverage/tile differential self-test failed: $entrypoint"
         }
     }
     $postgisSource = Get-Content -LiteralPath `
