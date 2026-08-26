@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted on 2026-08-27; four standalone runners and live diagnostic parity verified.
+Accepted on 2026-08-27; four standalone runners and clean digest-bound parity verified.
 
 ## Decision
 
@@ -24,4 +24,5 @@ Self-tests enforce each exact request cardinality and reject a changed image dim
 closure requires all five request identities, thresholds, response-header streaming, detail markers,
 counts, and PASS markers. Live diagnostics pass DIFF-004 1/1, DIFF-006 2/2, DIFF-011 1/1, and
 DIFF-012 1/1. These cases are individually verified; the aggregate matrix remains HOLD for the
-separately tracked cases.
+separately tracked cases. Clean source/digest-bound replay also passed all 5/5 requests from revision
+`9ef659747aca7db7e9b9d32b7e316d41d88abf74` with candidate digest admission enabled.

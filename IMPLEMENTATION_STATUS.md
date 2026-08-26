@@ -100,7 +100,9 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   against the current authenticated reference. All five requests pass expected status, PNG media
   type, exact media parity, decoding, and their fixed pixel/MAE/SSIM policies. The shared helper
   bounds and deletes temporary bodies, and fixed failure propagation prevents PowerShell output from
-  being mistaken for an exit code.
+  being mistaken for an exit code. Clean source revision
+  `9ef659747aca7db7e9b9d32b7e316d41d88abf74` repeats all 5/5 requests with candidate binary digest
+  admission enabled.
 
 ## HOLD state
 
@@ -111,8 +113,7 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   present and structurally valid; their values are neither tracked nor recorded here.
 - Seven non-DIFF-001/DIFF-004/DIFF-005/DIFF-006/DIFF-009/DIFF-011/DIFF-012/DIFF-013/DIFF-015/DIFF-016 compatibility case entrypoints currently
   fail closed with an implementation-required result. DIFF-001, DIFF-005, DIFF-009, DIFF-015, and
-  DIFF-016 pass clean source/digest-bound live parity, as does DIFF-013; the four WMS cases await
-  clean replay from this implementation commit.
+  DIFF-016 pass clean source/digest-bound live parity, as do DIFF-013 and all four WMS cases.
   Therefore the complete 76-request matrix remains HOLD until every declared runner passes from one
   admitted candidate.
 - External OGC CITE evidence remains `not_verified`; the checked-in manifest is a template and not

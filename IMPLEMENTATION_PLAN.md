@@ -49,8 +49,8 @@ Re-audited on 2026-08-27 against verified source revision
 ## Next executable gate
 
 The next live gates are WCS and WMTS followed by the shared authorization/resource boundary cases.
-The four WMS image diagnostics pass 5/5 and await clean source/digest-bound replay. Clean
-source/digest-bound DIFF-001, DIFF-005, DIFF-009, DIFF-013, DIFF-015, bounded
+Clean source/digest-bound DIFF-001, DIFF-004, DIFF-005, DIFF-006, DIFF-009, DIFF-011, DIFF-012,
+DIFF-013, DIFF-015, bounded
 PostGIS feature parity, and
 DIFF-016 pass live. The shared runner foundation now supplies bounded
 environment intake, isolated candidate startup, HTTP capture, comparator execution, and clean/digest
