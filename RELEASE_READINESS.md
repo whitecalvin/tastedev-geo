@@ -5,7 +5,7 @@ Re-audited on 2026-08-27 for verified source revision
 
 | Gate | State | Current evidence | Required next evidence |
 |---|---|---|---|
-| Same-identity reference differential | HOLD | Complete connectivity preflight PASS; clean source-bound DIFF-015 10/10 and structural 8/8 PASS | All remaining cases in the 76-request matrix PASS |
+| Same-identity reference differential | HOLD | Connectivity PASS; DIFF-001 diagnostic 13/13, clean DIFF-015 10/10 and structural 8/8 PASS | Clean DIFF-001 replay and all remaining cases in the 76-request matrix PASS |
 | Reference-backed PostGIS parity | PARTIAL | Direct connectivity, schema/hits, clean digest-bound feature parity PASS; clean digest-bound DIFF-016 exact parity PASS | Remaining matrix cases and signed component evidence |
 | Hosted build and signed artifacts | PARTIAL | Fast gate PASS; earlier release artifacts are not current-source proof | Exact-main manual hosted run and isolated download verification |
 | OCI runtime | HOLD | Policy and verifier exist | Actual non-root, read-only, network-isolated runtime PASS |
@@ -18,8 +18,9 @@ Re-audited on 2026-08-27 for verified source revision
 
 ## Blocking inputs
 
-The immediate implementation blocker is restoration of the remaining 15 live differential case
-executors. The DIFF-016 executor is now standalone and bounded; its corrected diagnostic passes for
+The immediate implementation blocker is restoration of the remaining 14 live differential case
+executors plus clean replay of the newly implemented DIFF-001 runner. The DIFF-016 executor is
+standalone and bounded; its corrected diagnostic passes for
 both reference and candidate after restoring the deployed extension's explicit probe-header contract.
 Its clean source/digest-bound four-request replay also passes. Environment readiness is checked by
 `tools/test-release-environment-preflight.ps1`; both connectivity probes now PASS. A missing or

@@ -48,11 +48,12 @@ Re-audited on 2026-08-27 against verified source revision
 
 ## Next executable gate
 
-The next live gate is the remaining reference differential implementations. DIFF-015, bounded
-PostGIS feature parity, and clean source/digest-bound DIFF-016 now pass live. The standalone DIFF-016
-runner proves lock-wait cancellation and follow-up recovery on both reference and candidate after
-restoring the reference extension's explicit probe-header contract. The other reconstructed case
-entrypoints remain fail-closed until their comparison implementations are restored. Run
+The next live gate is clean source/digest-bound DIFF-001 replay followed by the remaining reference
+differential implementations. DIFF-001 diagnostic parity, DIFF-015, bounded PostGIS feature parity,
+and clean source/digest-bound DIFF-016 pass live. The shared runner foundation now supplies bounded
+environment intake, isolated candidate startup, HTTP capture, comparator execution, and clean/digest
+admission for subsequent cases. The other reconstructed case entrypoints remain fail-closed until
+their comparison implementations are restored. Run
 `tools/test-release-environment-preflight.ps1 -Profile differential -CheckConnectivity` before any
 live differential command. The preflight accepts process, user, machine, or one unambiguous bounded
 environment file; emits names rather than values for missing or invalid inputs; performs bounded

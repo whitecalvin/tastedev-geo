@@ -8,6 +8,7 @@ $matrix = Get-Content -LiteralPath $matrixPath -Raw -Encoding UTF8 | ConvertFrom
 $required = @(
     'tools/test-differential-matrix.ps1',
     'tools/test-differential-case.ps1',
+    'tools/differential-runner-common.ps1',
     'tools/test-postgis-reference-differential.ps1'
 ) + @(
     $matrix.cases | ForEach-Object { [string]$_.runner } | Sort-Object -Unique
@@ -50,6 +51,22 @@ foreach ($token in @(
     }
 }
 
+$wfsSuccessRunner = Get-Content -LiteralPath `
+    (Join-Path $root 'tools\test-wfs-success.ps1') -Raw -Encoding UTF8
+foreach ($token in @(
+        'WFS_SUCCESS_RESULT INDEX=', 'CAPTURE_COUNT=13',
+        'WFS_GEOJSON_SEMANTIC_DIFFERENTIAL=PASS',
+        'WFS_GML_SEMANTIC_DIFFERENTIAL=PASS',
+        'WFS_FILTERED_PROJECTED_GML_DIFFERENTIAL=PASS',
+        'WFS11_GML_SEMANTIC_DIFFERENTIAL=PASS',
+        'WFS10_GML_SEMANTIC_DIFFERENTIAL=PASS',
+        'WFS_VERSIONED_HITS_SEMANTIC_DIFFERENTIAL=PASS',
+        'WFS_VERSIONED_DESCRIBE_SCHEMA_PARITY=PASS')) {
+    if (-not $wfsSuccessRunner.Contains($token, [StringComparison]::Ordinal)) {
+        throw "WFS success runner omits contract: $token"
+    }
+}
+
 if ($SelfTest) {
     $output = (& (Join-Path $root 'tools\test-authenticated-role-differential.ps1') `
             -SelfTest 2>&1 | Out-String)
@@ -75,6 +92,12 @@ if ($SelfTest) {
     if ($LASTEXITCODE -ne 0 -or
         $backendOutput -notmatch 'BACKEND_CANCELLATION_DIFFERENTIAL_SELF_TEST=PASS') {
         throw 'backend cancellation differential self-test failed'
+    }
+    $wfsSuccessOutput = (& (Join-Path $root 'tools\test-wfs-success.ps1') `
+            -SelfTest 2>&1 | Out-String)
+    if ($LASTEXITCODE -ne 0 -or
+        $wfsSuccessOutput -notmatch 'WFS_SUCCESS_DIFFERENTIAL_SELF_TEST=PASS') {
+        throw 'WFS success differential self-test failed'
     }
     $postgisSource = Get-Content -LiteralPath `
         (Join-Path $root 'tools\test-postgis-reference-differential.ps1') -Raw -Encoding UTF8

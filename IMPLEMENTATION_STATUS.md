@@ -65,6 +65,13 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   with exact early-result classification. The result was replayed from clean source revision
   `9ea7fc4d8db9172182ec52e6e6bcb5f5da76d10e` with an explicitly verified candidate binary digest;
   all six observations and all three early-result fields match across four requests.
+- DIFF-001 now has a standalone 13-request WFS success runner using a shared secret-safe runner
+  foundation. It covers versioned DescribeFeatureType, GeoJSON, default/projected/filtered GML,
+  WFS 1.0/1.1 GML, and versioned hits. The live diagnostic passes exact status, base media type, and
+  semantic body comparison for all 13 requests. Comparator diagnostics found that the only schema
+  difference was the deployment context before the identical `/schemas/...` import path; the XML
+  comparator now normalizes that base only and retains a regression rejecting changed schema files.
+  Clean source/digest-bound replay remains required before DIFF-001 evidence promotion.
 
 ## HOLD state
 
@@ -73,10 +80,10 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   repository history, and inspected workspace. They were not reconstructed from assumptions.
 - The operator-owned environment file is outside the repository. Its 12 required assignments are
   present and structurally valid; their values are neither tracked nor recorded here.
-- Fifteen non-DIFF-015/DIFF-016 compatibility case entrypoints currently fail closed with an
-  implementation-required result. DIFF-016 is implemented and clean source/digest-bound live parity
-  passes. Therefore the complete 76-request matrix remains HOLD; the passing PostGIS feature and
-  cancellation observations remain unsigned component inputs until the remaining matrix cases pass.
+- Fourteen non-DIFF-001/DIFF-015/DIFF-016 compatibility case entrypoints currently fail closed with
+  an implementation-required result. DIFF-001 diagnostic parity passes but its clean replay is
+  pending; DIFF-015 and DIFF-016 clean live parity pass. Therefore the complete 76-request matrix
+  remains HOLD until every declared runner passes from one admitted candidate.
 - External OGC CITE evidence remains `not_verified`; the checked-in manifest is a template and not
   release evidence.
 - Security cases `FUZZ-002`, `DIST-001`, and `FFI-001` remain pending.
