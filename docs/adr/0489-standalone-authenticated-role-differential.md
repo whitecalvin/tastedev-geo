@@ -20,7 +20,8 @@ requires a clean Git source and an explicitly bound candidate binary digest.
 
 ## Consequences
 
-The live diagnostic passes all 10 role cases and all eight structural comparisons. The remaining 16
+The live diagnostic and clean digest-bound replay pass all 10 role cases and all eight structural
+comparisons. The remaining 16
 matrix case entrypoints and separate PostGIS parity entrypoint intentionally fail closed until their
 implementations are restored; their source presence is not represented as live or release PASS.
 The complete matrix cardinality is 76 requests, reflecting the current 10-case DIFF-015 contract.

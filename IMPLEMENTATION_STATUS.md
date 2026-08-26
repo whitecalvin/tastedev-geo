@@ -45,8 +45,9 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
 - The missing differential matrix entrypoint and all 17 declared runner paths are source-closed in
   the independent repository and guarded by a bounded CI self-test. DIFF-015 is fully implemented:
   one isolated candidate passed all 10 reader/administrator cases and all eight OGC capabilities
-  structural comparisons against the reference. This diagnostic ran before the tooling commit and
-  is not yet promoted to clean source-bound release evidence.
+  structural comparisons against the reference. The result was replayed from clean source revision
+  `310b036f30ce69a0d17549849c4b08aa58a9b35a` with an explicitly verified candidate binary digest.
+  It remains component-level HOLD until the other matrix cases and final component signature pass.
 
 ## HOLD state
 

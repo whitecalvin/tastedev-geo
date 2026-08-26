@@ -5,7 +5,7 @@ Re-audited on 2026-08-26 for
 
 | Gate | State | Current evidence | Required next evidence |
 |---|---|---|---|
-| Same-identity reference differential | HOLD | Complete connectivity preflight PASS; DIFF-015 diagnostic 10/10 and structural 8/8 PASS | Clean source-bound DIFF-015 replay and all remaining cases in the 76-request matrix PASS |
+| Same-identity reference differential | HOLD | Complete connectivity preflight PASS; clean source-bound DIFF-015 10/10 and structural 8/8 PASS | All remaining cases in the 76-request matrix PASS |
 | Reference-backed PostGIS parity | HOLD | Direct PostGIS connectivity and bounded schema/hits observations PASS; parity runner remains fail-closed pending implementation | Feature parity, cancellation, timeout, and recovery observations PASS |
 | Hosted build and signed artifacts | PARTIAL | Fast gate PASS; earlier release artifacts are not current-source proof | Exact-main manual hosted run and isolated download verification |
 | OCI runtime | HOLD | Policy and verifier exist | Actual non-root, read-only, network-isolated runtime PASS |
