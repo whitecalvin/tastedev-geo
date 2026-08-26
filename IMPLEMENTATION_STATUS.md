@@ -88,6 +88,11 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   candidate stops; no shared fixture row is changed. Clean source revision
   `f43bedc2a7731666a3a3a315a5f9b04f575da889` repeats the 2/2 result with candidate binary digest
   admission enabled.
+- DIFF-013 now has a standalone four-scenario WFS slow-reader recovery runner. Both reference and
+  candidate return HTTP 200, `application/json`, and a first body byte in all four scenarios before
+  the runner pauses and disposes each unfinished HTTP/1.1 transfer. Both unchanged HTTP clients then
+  accept a successful GetCapabilities follow-up. The live diagnostic passes all 24 stream dimensions
+  and both recovery observations without claiming backend cancellation timing.
 
 ## HOLD state
 
@@ -96,9 +101,9 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   repository history, and inspected workspace. They were not reconstructed from assumptions.
 - The operator-owned environment file is outside the repository. Its 12 required assignments are
   present and structurally valid; their values are neither tracked nor recorded here.
-- Twelve non-DIFF-001/DIFF-005/DIFF-009/DIFF-015/DIFF-016 compatibility case entrypoints currently
+- Eleven non-DIFF-001/DIFF-005/DIFF-009/DIFF-013/DIFF-015/DIFF-016 compatibility case entrypoints currently
   fail closed with an implementation-required result. DIFF-001, DIFF-005, DIFF-009, DIFF-015, and
-  DIFF-016 pass clean source/digest-bound live parity.
+  DIFF-016 pass clean source/digest-bound live parity; DIFF-013 clean replay awaits this implementation commit.
   Therefore the complete 76-request matrix remains HOLD until every declared runner passes from one
   admitted candidate.
 - External OGC CITE evidence remains `not_verified`; the checked-in manifest is a template and not

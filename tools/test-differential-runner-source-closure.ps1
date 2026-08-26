@@ -90,6 +90,17 @@ foreach ($token in @(
     }
 }
 
+$wfsSlowReaderRunner = Get-Content -LiteralPath `
+    (Join-Path $root 'tools\test-slow-client-recovery.ps1') -Raw -Encoding UTF8
+foreach ($token in @(
+        'SLOW_CLIENT_RESULT INDEX=', 'ResponseHeadersRead',
+        'REFERENCE_FOLLOWUP_RECOVERED=', 'CANDIDATE_FOLLOWUP_RECOVERED=',
+        'CAPTURE_COUNT=4', 'SLOW_CLIENT_HTTP_RECOVERY_GATE=PASS')) {
+    if (-not $wfsSlowReaderRunner.Contains($token, [StringComparison]::Ordinal)) {
+        throw "WFS slow-reader runner omits contract: $token"
+    }
+}
+
 if ($SelfTest) {
     $output = (& (Join-Path $root 'tools\test-authenticated-role-differential.ps1') `
             -SelfTest 2>&1 | Out-String)
@@ -135,6 +146,12 @@ if ($SelfTest) {
         $wfsStoredQueryLockOutput -notmatch `
             'GET_FEATURE_WITH_LOCK_STORED_QUERY_DIFFERENTIAL_SELF_TEST=PASS') {
         throw 'WFS stored-query lock differential self-test failed'
+    }
+    $wfsSlowReaderOutput = (& (Join-Path $root 'tools\test-slow-client-recovery.ps1') `
+            -SelfTest 2>&1 | Out-String)
+    if ($LASTEXITCODE -ne 0 -or
+        $wfsSlowReaderOutput -notmatch 'SLOW_CLIENT_HTTP_RECOVERY_SELF_TEST=PASS') {
+        throw 'WFS slow-reader recovery self-test failed'
     }
     $postgisSource = Get-Content -LiteralPath `
         (Join-Path $root 'tools\test-postgis-reference-differential.ps1') -Raw -Encoding UTF8
