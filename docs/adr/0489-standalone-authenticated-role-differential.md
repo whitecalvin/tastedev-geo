@@ -15,7 +15,8 @@ reader and administrator identities, bounded response reads, redirects disabled,
 and the repository capabilities comparator. Compare exact status and base media type for all 10
 requests and structural capabilities semantics for the eight OGC requests. Never persist or print
 authorization values, tokens, endpoints, or response bodies. Resolve component writer runners from
-the Rust repository and pass the bounded environment file explicitly.
+the Rust repository and pass the bounded environment file explicitly. Release-evidence mode also
+requires a clean Git source and an explicitly bound candidate binary digest.
 
 ## Consequences
 

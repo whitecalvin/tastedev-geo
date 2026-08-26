@@ -114,10 +114,13 @@ function Invoke-BoundedRequest(
     } finally { $request.Dispose() }
 }
 
-function Test-BinaryDigest([string]$Path) {
+function Test-BinaryDigest([string]$Path, [bool]$Required) {
     $expected = [Environment]::GetEnvironmentVariable(
         'TASTEGEO_DIFF_CANDIDATE_BINARY_SHA256', 'Process')
-    if ([string]::IsNullOrWhiteSpace($expected)) { return }
+    if ([string]::IsNullOrWhiteSpace($expected)) {
+        if ($Required) { throw 'CANDIDATE_BINARY_DIGEST_REQUIRED' }
+        return
+    }
     $actual = 'sha256:' + (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
     if ($actual -cne $expected) { throw 'CANDIDATE_BINARY_DIGEST_MISMATCH' }
 }
@@ -173,7 +176,15 @@ if ([string]::IsNullOrWhiteSpace($CandidateBinaryPath) -or
     throw 'CANDIDATE_BINARY_UNAVAILABLE'
 }
 $candidateBinary = (Resolve-Path -LiteralPath $CandidateBinaryPath).Path
-Test-BinaryDigest $candidateBinary
+if ($RequireReleaseEvidence) {
+    $head = (& git -C $root rev-parse HEAD 2>$null | Out-String).Trim()
+    $status = (& git -C $root status --porcelain=v1 --untracked-files=all 2>$null | Out-String).Trim()
+    if ($LASTEXITCODE -ne 0 -or $head -notmatch '^[0-9a-f]{40}$' -or
+        -not [string]::IsNullOrWhiteSpace($status)) {
+        throw 'DIFFERENTIAL_RELEASE_EVIDENCE_REQUIRES_CLEAN_SOURCE'
+    }
+}
+Test-BinaryDigest $candidateBinary ([bool]$RequireReleaseEvidence)
 
 $referenceText = ([string]$settings.REFERENCE_URL).TrimEnd('/') + '/'
 $referenceUri = [Uri]$referenceText
