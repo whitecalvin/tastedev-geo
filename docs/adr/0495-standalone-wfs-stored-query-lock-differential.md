@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted on 2026-08-27; standalone runner and live diagnostic parity verified.
+Accepted on 2026-08-27; standalone runner and clean digest-bound parity verified.
 
 ## Decision
 
@@ -23,5 +23,6 @@ document limit; never persist bodies or connection material.
 The decision self-test rejects a changed locator and a changed comparison dimension. Source closure
 requires the two case markers and expected exception identity. Live diagnostic execution passes all
 reference expectations, candidate expectations, media comparisons, and semantic body comparisons
-for both requests. DIFF-009 is individually verified; the aggregate matrix remains HOLD for the
-separately tracked cases.
+for both requests. Clean source/digest-bound replay also passed from revision
+`f43bedc2a7731666a3a3a315a5f9b04f575da889` with candidate digest admission enabled. DIFF-009 is
+individually verified; the aggregate matrix remains HOLD for the separately tracked cases.

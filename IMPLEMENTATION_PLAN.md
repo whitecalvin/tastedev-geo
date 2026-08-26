@@ -49,8 +49,8 @@ Re-audited on 2026-08-27 against verified source revision
 ## Next executable gate
 
 The next live gate is DIFF-013 WFS slow-reader disconnect recovery followed by the remaining
-reference differentials. DIFF-009 WFS lock/stored-query diagnostic parity passes 2/2 and awaits its
-clean source/digest-bound replay. Clean source/digest-bound DIFF-001, DIFF-005, DIFF-015, bounded PostGIS feature parity, and
+reference differentials. Clean source/digest-bound DIFF-001, DIFF-005, DIFF-009, DIFF-015, bounded
+PostGIS feature parity, and
 DIFF-016 pass live. The shared runner foundation now supplies bounded
 environment intake, isolated candidate startup, HTTP capture, comparator execution, and clean/digest
 admission for subsequent cases. The other reconstructed case entrypoints remain fail-closed until

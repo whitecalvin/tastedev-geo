@@ -85,7 +85,9 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   passes the required 400 `ExceptionReport` / `InvalidParameterValue` / `STOREDQUERY_ID` contract,
   absence of a lock identifier, exact base media type, and semantic exception comparison for both
   requests. The temporary schema is validated before creation and deletion and is removed after the
-  candidate stops; no shared fixture row is changed.
+  candidate stops; no shared fixture row is changed. Clean source revision
+  `f43bedc2a7731666a3a3a315a5f9b04f575da889` repeats the 2/2 result with candidate binary digest
+  admission enabled.
 
 ## HOLD state
 
@@ -96,7 +98,7 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   present and structurally valid; their values are neither tracked nor recorded here.
 - Twelve non-DIFF-001/DIFF-005/DIFF-009/DIFF-015/DIFF-016 compatibility case entrypoints currently
   fail closed with an implementation-required result. DIFF-001, DIFF-005, DIFF-009, DIFF-015, and
-  DIFF-016 pass live; DIFF-009 clean digest-bound replay is pending this implementation commit.
+  DIFF-016 pass clean source/digest-bound live parity.
   Therefore the complete 76-request matrix remains HOLD until every declared runner passes from one
   admitted candidate.
 - External OGC CITE evidence remains `not_verified`; the checked-in manifest is a template and not
