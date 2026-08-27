@@ -1,0 +1,195 @@
+{
+  "schema_version": 1,
+  "profile": "core-required",
+  "release_evidence": false,
+  "sources": [
+    "Cargo.toml",
+    "crates/*/Cargo.toml",
+    "docs/differential-compatibility-matrix.json",
+    "RELEASE_READINESS.md"
+  ],
+  "features": [
+    {
+      "id": "FOUNDATION-001",
+      "category": "foundation",
+      "name": "HTTP server and common OGC request model",
+      "source_state": "present",
+      "release_state": "hold",
+      "crates": ["ogc-common", "server"],
+      "compatibility_case_ids": ["DIFF-007", "DIFF-010"]
+    },
+    {
+      "id": "CONFIG-001",
+      "category": "foundation",
+      "name": "Validated configuration and catalog snapshots",
+      "source_state": "present",
+      "release_state": "hold",
+      "crates": ["catalog", "config"],
+      "compatibility_case_ids": []
+    },
+    {
+      "id": "OBSERVABILITY-001",
+      "category": "foundation",
+      "name": "Bounded observability",
+      "source_state": "present",
+      "release_state": "hold",
+      "crates": ["observability"],
+      "compatibility_case_ids": []
+    },
+    {
+      "id": "SECURITY-001",
+      "category": "security",
+      "name": "Authentication and authorization policy",
+      "source_state": "present",
+      "release_state": "hold",
+      "crates": ["security"],
+      "compatibility_case_ids": ["DIFF-008", "DIFF-015"]
+    },
+    {
+      "id": "SPATIAL-001",
+      "category": "spatial-core",
+      "name": "Geometry, CRS, and filter semantics",
+      "source_state": "present",
+      "release_state": "hold",
+      "crates": ["crs", "filter", "geometry"],
+      "compatibility_case_ids": []
+    },
+    {
+      "id": "DATASTORE-001",
+      "category": "datastore",
+      "name": "Datastore capabilities and PostGIS transport",
+      "source_state": "present",
+      "release_state": "hold",
+      "crates": ["datastore-api", "postgis-transport"],
+      "compatibility_case_ids": ["DIFF-016"]
+    },
+    {
+      "id": "VECTORSTORE-001",
+      "category": "datastore",
+      "name": "PostGIS, GeoPackage, and Shapefile vector stores",
+      "source_state": "present",
+      "release_state": "hold",
+      "crates": ["store-geopackage", "store-postgis", "store-shapefile"],
+      "compatibility_case_ids": []
+    },
+    {
+      "id": "RASTERSTORE-001",
+      "category": "datastore",
+      "name": "GeoTIFF and COG raster store",
+      "source_state": "present",
+      "release_state": "hold",
+      "crates": ["store-geotiff"],
+      "compatibility_case_ids": []
+    },
+    {
+      "id": "STYLE-001",
+      "category": "rendering",
+      "name": "SLD style evaluation and rendering",
+      "source_state": "present",
+      "release_state": "hold",
+      "crates": ["render", "style"],
+      "compatibility_case_ids": []
+    },
+    {
+      "id": "WMS-001",
+      "category": "ogc-service",
+      "name": "Web Map Service core profile",
+      "source_state": "present",
+      "release_state": "hold",
+      "crates": ["wms"],
+      "compatibility_case_ids": ["DIFF-004", "DIFF-006", "DIFF-011", "DIFF-012"]
+    },
+    {
+      "id": "WFS-001",
+      "category": "ogc-service",
+      "name": "Web Feature Service and PostGIS locking",
+      "source_state": "present",
+      "release_state": "hold",
+      "crates": ["lock-postgis", "wfs"],
+      "compatibility_case_ids": ["DIFF-001", "DIFF-005", "DIFF-009", "DIFF-013"]
+    },
+    {
+      "id": "WMTS-001",
+      "category": "ogc-service",
+      "name": "Web Map Tile Service and bounded tile cache",
+      "source_state": "present",
+      "release_state": "hold",
+      "crates": ["tile-cache", "wmts"],
+      "compatibility_case_ids": ["DIFF-003", "DIFF-014", "DIFF-017"]
+    },
+    {
+      "id": "WCS-001",
+      "category": "ogc-service",
+      "name": "Web Coverage Service core profile",
+      "source_state": "present",
+      "release_state": "hold",
+      "crates": ["wcs"],
+      "compatibility_case_ids": ["DIFF-002"]
+    },
+    {
+      "id": "REST-001",
+      "category": "management",
+      "name": "Core REST management API",
+      "source_state": "present",
+      "release_state": "hold",
+      "crates": ["rest-api"],
+      "compatibility_case_ids": []
+    },
+    {
+      "id": "EXTERNAL-001",
+      "category": "integration",
+      "name": "Policy-bound external services and outbound HTTP",
+      "source_state": "present",
+      "release_state": "hold",
+      "crates": ["external-services", "outbound-http"],
+      "compatibility_case_ids": []
+    },
+    {
+      "id": "PLUGIN-001",
+      "category": "integration",
+      "name": "Versioned plugin API",
+      "source_state": "present",
+      "release_state": "hold",
+      "crates": ["plugin-api"],
+      "compatibility_case_ids": []
+    },
+    {
+      "id": "COMPAT-001",
+      "category": "verification",
+      "name": "Compatibility fixture and differential test support",
+      "source_state": "present",
+      "release_state": "hold",
+      "crates": ["compat-tests"],
+      "compatibility_case_ids": [],
+      "verification_tools": [
+        "tools/test-release-environment-preflight.ps1",
+        "tools/test-release-environment-preflight-policy.ps1",
+        "tools/test-release-environment-template.ps1",
+        "tools/write-differential-environment-identity.ps1",
+        "tools/test-differential-environment-identity-policy.ps1"
+        ,"tools/test-differential-runner-source-closure.ps1"
+        ,"tools/test-differential-matrix.ps1"
+        ,"tools/test-authenticated-role-differential.ps1"
+        ,"tools/test-postgis-reference-differential.ps1"
+        ,"tools/test-backend-cancellation-differential.ps1"
+        ,"tools/differential-runner-common.ps1"
+        ,"tools/test-wfs-success.ps1"
+        ,"tools/test-wfs-boundary.ps1"
+        ,"tools/test-get-feature-with-lock-stored-query-differential.ps1"
+        ,"tools/test-slow-client-recovery.ps1"
+        ,"tools/wms-image-differential-common.ps1"
+        ,"tools/test-wms-exception-images.ps1"
+        ,"tools/test-wms-images.ps1"
+        ,"tools/test-wms-colormap-legend.ps1"
+        ,"tools/test-wms-rgb-legend.ps1"
+        ,"tools/coverage-tile-differential-common.ps1"
+        ,"tools/test-wcs-coverages.ps1"
+        ,"tools/test-wmts-images.ps1"
+        ,"tools/test-wmts-matrix-boundary.ps1"
+        ,"tools/test-wmts-rest-images.ps1"
+      ],
+      "environment_identity_validation": "strict-no-userinfo-query-fragment",
+      "connectivity_decision": "both-reference-and-postgis-pass"
+    }
+  ]
+}

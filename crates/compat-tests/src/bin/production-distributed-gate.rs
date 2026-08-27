@@ -95,9 +95,10 @@ mod tests {
 
     #[test]
     fn checked_in_operator_template_is_hold_and_creates_no_report() {
-        let template = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../docs/production-distributed-input.template.json");
-        let input: Input = serde_json::from_slice(&fs::read(template).unwrap()).unwrap();
+        let input: Input = serde_json::from_slice(include_bytes!(
+            "../../../../docs/production-distributed-input.template.json"
+        ))
+        .unwrap();
         assert_eq!(input.schema_version, 2);
         let report = evaluate_production_distributed(&input.policy, &input.evidence).unwrap();
         assert_eq!(report.decision, ReleaseGateDecision::Hold);

@@ -2037,21 +2037,10 @@ fn canonical_node_with_options(node: Node<'_, '_>, mask_gml_coordinates: bool) -
             .filter(|attribute| attribute.namespace() != Some("http://www.w3.org/2000/xmlns/"))
             .filter(|attribute| !(sort_schema_imports && attribute.name() == "targetNamespace"))
             .map(|attribute| {
-                let value = match attribute.name() {
-                    "timeStamp" => "${TIMESTAMP}".to_owned(),
-                    "next" => normalize_xml_link(attribute.value()),
-                    "schemaLocation"
-                        if attribute.namespace()
-                            == Some("http://www.w3.org/2001/XMLSchema-instance") =>
-                    {
-                        "${SCHEMA_LOCATION}".to_owned()
-                    }
-                    _ => attribute.value().to_owned(),
-                };
                 (
                     attribute.namespace().unwrap_or("").to_owned(),
                     attribute.name().to_owned(),
-                    value,
+                    canonical_xml_attribute_value(node, attribute),
                 )
             })
             .collect::<Vec<_>>();
@@ -2116,6 +2105,28 @@ fn canonical_node_with_options(node: Node<'_, '_>, mask_gml_coordinates: bool) -
     output
 }
 
+fn canonical_xml_attribute_value(
+    node: Node<'_, '_>,
+    attribute: roxmltree::Attribute<'_, '_>,
+) -> String {
+    match attribute.name() {
+        "timeStamp" => "${TIMESTAMP}".to_owned(),
+        "next" => normalize_xml_link(attribute.value()),
+        "schemaLocation"
+            if attribute.namespace() == Some("http://www.w3.org/2001/XMLSchema-instance") =>
+        {
+            "${SCHEMA_LOCATION}".to_owned()
+        }
+        "schemaLocation"
+            if node.tag_name().namespace() == Some("http://www.w3.org/2001/XMLSchema")
+                && node.tag_name().name() == "import" =>
+        {
+            normalize_xsd_import_location(attribute.value())
+        }
+        _ => attribute.value().to_owned(),
+    }
+}
+
 fn is_gml_coordinate_element(node: Node<'_, '_>) -> bool {
     matches!(
         node.tag_name().namespace(),
@@ -2158,6 +2169,24 @@ fn normalize_xml_link(value: &str) -> String {
         .collect::<Vec<_>>();
     pairs.sort_unstable();
     format!("{endpoint}?{pairs:?}")
+}
+
+fn normalize_xsd_import_location(value: &str) -> String {
+    let parsed = reqwest::Url::parse(value)
+        .or_else(|_| reqwest::Url::parse("https://differential.invalid/")?.join(value));
+    let Ok(parsed) = parsed else {
+        return value.to_owned();
+    };
+    let path = parsed.path();
+    let Some(schema_offset) = path.find("/schemas/") else {
+        return value.to_owned();
+    };
+    let mut normalized = path[schema_offset..].to_owned();
+    if let Some(query) = parsed.query() {
+        normalized.push('?');
+        normalized.push_str(query);
+    }
+    normalized
 }
 
 fn normalize_xml_token(token: &str) -> String {
@@ -2844,6 +2873,16 @@ mod tests {
         let missing =
             r#"<wfs:FeatureCollection xmlns:wfs="urn:wfs" timeStamp="2027-02-02T00:00:00Z"/>"#;
         assert!(!compare_xml(a, missing).unwrap().equal);
+    }
+
+    #[test]
+    fn xml_normalizes_xsd_import_deployment_base_only() {
+        let reference = r#"<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema"><xsd:import namespace="http://www.opengis.net/gml/3.2" schemaLocation="https://reference.invalid/geoserver/schemas/gml/3.2.1/gml.xsd"/></xsd:schema>"#;
+        let candidate = r#"<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema"><xsd:import namespace="http://www.opengis.net/gml/3.2" schemaLocation="http://candidate.invalid/schemas/gml/3.2.1/gml.xsd"/></xsd:schema>"#;
+        assert!(compare_xml(reference, candidate).unwrap().equal);
+
+        let changed = candidate.replace("gml.xsd", "feature.xsd");
+        assert!(!compare_xml(reference, &changed).unwrap().equal);
     }
 
     #[test]

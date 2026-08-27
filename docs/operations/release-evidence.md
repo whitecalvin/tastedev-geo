@@ -634,6 +634,10 @@ For a new clean immutable release revision, and only when no endurance or compet
 qualification is active, run the complete differential component writer once:
 
 ```powershell
+tools/test-release-environment-preflight.ps1 `
+  -Profile differential `
+  -CheckConnectivity
+
 tools/write-differential-environment-identity.ps1 `
   -ExpectedSourceCommit <40-lowercase-hex> `
   -SourceRoot <exact-clean-source-root> `
@@ -648,11 +652,21 @@ tools/write-differential-compatibility-component-evidence.ps1 `
   -OutputDirectory <new-component-directory>
 ```
 
+The preflight must PASS in the same operator environment before the identity producer starts. It
+reports missing or invalid inputs by variable name only, verifies the data directory, performs
+bounded reference and direct PostGIS connectivity probes, and keeps the database connection string
+out of child-process arguments. With `-CheckConnectivity`, both probes must return PASS. Reference
+FAIL, PostGIS FAIL, and PostGIS TOOL_MISSING produce `RELEASE_ENVIRONMENT_PREFLIGHT=FAIL` and exit 4;
+an input-only result cannot be mistaken for live connectivity. A preflight PASS is only a
+qualification prerequisite and is not differential evidence.
+
 The environment identity producer makes four bounded authenticated capabilities observations, two
 bounded PostGIS schema/hits observations, and at least four runner/toolchain observations. It emits
 only their aggregate digests, cardinalities, exact source binding, and explicit false
 secret/endpoint-materialization flags; URLs, hosts, credentials, tokens, and connection strings are
-never written. The component writer strictly reparses and materializes that manifest instead of
+never written. Before a request it accepts process, user, or machine settings and at most one bounded
+regular environment file; a duplicate assignment fails by variable name. The component writer
+strictly reparses and materializes that manifest instead of
 accepting caller-invented opaque digests. It refuses a dirty or mismatched source and a missing,
 changed, linked, oversized,
 or digest-mismatched prebuilt candidate binary. It forces every nested capture to execute those same

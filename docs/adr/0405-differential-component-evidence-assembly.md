@@ -6,7 +6,7 @@ Accepted. A new clean immutable source execution and cryptographic signature rem
 
 ## Context
 
-The live differential matrix executes 17 runners and 72 requests, and a separate PostGIS runner
+The current live differential matrix contract executes 17 cases and 76 requests, and a separate PostGIS runner
 checks status, media type, and result cardinality against the reference server. Those PASS markers
 were useful diagnostics but did not produce the five fixed `differential-compatibility` component
 checks or bind them to one source revision, candidate image, reference environment, PostGIS fixture,

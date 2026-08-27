@@ -40,6 +40,24 @@ jobs:
       - name: Verify release runbook source closure
         shell: pwsh
         run: ./tools/test-release-runbook-source-closure.ps1
+      - name: Verify release readiness rebaseline
+        shell: pwsh
+        run: ./tools/test-release-readiness-rebaseline.ps1
+      - name: Verify secret-safe release environment preflight policy
+        shell: pwsh
+        run: ./tools/test-release-environment-preflight-policy.ps1
+      - name: Verify differential environment identity policy
+        shell: pwsh
+        run: ./tools/test-differential-environment-identity-policy.ps1
+      - name: Verify differential runner source closure
+        shell: pwsh
+        run: ./tools/test-differential-runner-source-closure.ps1 -SelfTest
+      - name: Verify canonical feature inventory
+        shell: pwsh
+        run: ./tools/test-feature-inventory.ps1
+      - name: Verify value-free release environment template
+        shell: pwsh
+        run: ./tools/test-release-environment-template.ps1
 
   scheduled-security:
     if: github.event_name == 'schedule'

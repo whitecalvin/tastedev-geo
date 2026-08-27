@@ -17,6 +17,11 @@ $producerPatterns = @(
     'secret_values_materialized\s*=\s*\$false',
     'endpoint_values_materialized\s*=\s*\$false',
     "differential environment identity output already exists",
+    "Read-BoundedEnvironmentFile",
+    "DUPLICATE_ENV=",
+    'GetEnvironmentVariable\(\$Name, \$scope\)',
+    "Test-IdentitySetting",
+    'throw "\$name is invalid"',
     "DIFFERENTIAL_ENVIRONMENT_IDENTITY_SELF_TEST=PASS"
 )
 foreach ($pattern in $producerPatterns) {
@@ -44,6 +49,9 @@ $output = (& $producerPath -SelfTest 2>&1 | Out-String)
 if ($LASTEXITCODE -ne 0 -or
     $output -notmatch 'DIFFERENTIAL_ENVIRONMENT_IDENTITY_SELF_TEST=PASS') {
     throw 'differential environment identity producer self-test failed'
+}
+if ($output.Contains('sentinel-environment-secret', [StringComparison]::Ordinal)) {
+    throw 'differential environment identity producer disclosed its synthetic environment value'
 }
 
 Write-Output 'DIFFERENTIAL_ENVIRONMENT_IDENTITY_POLICY_GATE=PASS'
