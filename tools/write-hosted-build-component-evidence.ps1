@@ -23,6 +23,25 @@ $maximumJsonBytes = 1024L * 1024L
 $maximumBundleBytes = 8L * 1024L * 1024L
 $maximumRuntimeBytes = 1024L * 1024L * 1024L
 $requiredChecks = @('clean-build', 'workspace-tests', 'sbom-provenance', 'reproducibility')
+$sigstoreVerificationMaximumAttempts = 3
+$sigstoreVerificationRetryDelaySeconds = 5
+
+function Invoke-SigstoreVerificationWithRetry {
+    param(
+        [Parameter(Mandatory)] [scriptblock]$Verifier,
+        [scriptblock]$Delay = { param([int]$Seconds) Start-Sleep -Seconds $Seconds },
+        [ValidateRange(1, 3)] [int]$MaximumAttempts = $sigstoreVerificationMaximumAttempts,
+        [ValidateRange(0, 30)] [int]$RetryDelaySeconds = $sigstoreVerificationRetryDelaySeconds
+    )
+    for ($attempt = 1; $attempt -le $MaximumAttempts; $attempt++) {
+        $exitCode = & $Verifier
+        if ([int]$exitCode -eq 0) { return }
+        if ($attempt -lt $MaximumAttempts) {
+            & $Delay $RetryDelaySeconds
+        }
+    }
+    throw 'SBOM signature verification failed'
+}
 
 function Get-RegularFileSnapshot {
     param(
@@ -270,6 +289,48 @@ if ($SelfTest) {
             throw 'hosted-build strict JSON self-test accepted a duplicate key'
         }
         [IO.File]::Delete($strictPath)
+
+        $retryState = [pscustomobject]@{ Attempts = 0; Delays = 0 }
+        Invoke-SigstoreVerificationWithRetry -Verifier {
+            $retryState.Attempts++
+            if ($retryState.Attempts -lt 3) { return 1 }
+            return 0
+        } -Delay {
+            param([int]$Seconds)
+            if ($Seconds -ne $sigstoreVerificationRetryDelaySeconds) {
+                throw 'Sigstore retry delay differs from the fixed contract'
+            }
+            $retryState.Delays++
+        }
+        if ($retryState.Attempts -ne 3 -or $retryState.Delays -ne 2) {
+            throw 'Sigstore transient-failure retry count is invalid'
+        }
+
+        $failureState = [pscustomobject]@{ Attempts = 0; Delays = 0 }
+        $persistentFailureRejected = $false
+        try {
+            Invoke-SigstoreVerificationWithRetry -Verifier {
+                $failureState.Attempts++
+                return 1
+            } -Delay {
+                param([int]$Seconds)
+                if ($Seconds -ne $sigstoreVerificationRetryDelaySeconds) {
+                    throw 'Sigstore retry delay differs from the fixed contract'
+                }
+                $failureState.Delays++
+            }
+        } catch {
+            if ($_.Exception.Message -eq 'SBOM signature verification failed') {
+                $persistentFailureRejected = $true
+            } else {
+                throw
+            }
+        }
+        if (-not $persistentFailureRejected -or
+            $failureState.Attempts -ne 3 -or $failureState.Delays -ne 2) {
+            throw 'Sigstore persistent-failure retry boundary is invalid'
+        }
+        Write-Output 'HOSTED_BUILD_SIGSTORE_RETRY_SELF_TEST=PASS'
     } finally {
         if ($null -ne $strictPath -and (Test-Path -LiteralPath $strictPath)) {
             [IO.File]::Delete($strictPath)
@@ -360,9 +421,11 @@ foreach ($subject in $subjects) {
 
 $cosign = Get-Command cosign -ErrorAction Stop
 $identity = "https://github.com/$($manifestDocument.workflow_ref)"
-& $cosign.Source verify-blob --bundle $bundle.Path --certificate-identity $identity `
-    --certificate-oidc-issuer 'https://token.actions.githubusercontent.com' $manifest.Path *> $null
-if ($LASTEXITCODE -ne 0) { throw 'SBOM signature verification failed' }
+Invoke-SigstoreVerificationWithRetry -Verifier {
+    & $cosign.Source verify-blob --bundle $bundle.Path --certificate-identity $identity `
+        --certificate-oidc-issuer 'https://token.actions.githubusercontent.com' $manifest.Path *> $null
+    return $LASTEXITCODE
+}
 
 Assert-SnapshotUnchanged $build 'network build evidence'
 Assert-SnapshotUnchanged $runtime 'runtime archive'

@@ -530,6 +530,12 @@ the producer self-test additionally runs the actual generic component gate and i
 signature-input verifier over its four generated artifacts. It remains synthetic and does not replace
 an authorized exact-main run.
 
+Immediate verification of the newly issued SBOM bundle is bounded to three attempts separated by a
+fixed five-second delay. Every attempt uses the same pinned Cosign executable, immutable manifest and
+bundle bytes, certificate identity, issuer, and subject; the snapshots are rechecked afterward. Three
+nonzero results fail closed. The retry neither regenerates a signature nor converts a failed historical
+run into release evidence.
+
 ## External OGC CITE evidence
 
 Copy `docs/ogc-cite-evidence.template.json` to a new operator-owned evidence directory. Run the
