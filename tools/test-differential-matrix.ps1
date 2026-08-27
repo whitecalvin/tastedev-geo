@@ -10,6 +10,33 @@ $root = Split-Path -Parent $PSScriptRoot
 $matrixPath = Join-Path $root 'docs\differential-compatibility-matrix.json'
 $matrix = Get-Content -LiteralPath $matrixPath -Raw -Encoding UTF8 | ConvertFrom-Json -Depth 20
 $cases = @($matrix.cases | Sort-Object id)
+$cancellationObservationMarkers = [ordered]@{
+    REFERENCE_BACKEND_LOCK_WAIT_OBSERVED = 'True|False'
+    REFERENCE_BACKEND_DISCONNECT_CANCELLATION = 'True|False'
+    REFERENCE_BACKEND_FOLLOWUP_RECOVERED = 'True|False'
+    REFERENCE_BACKEND_REQUEST_EARLY_STATUS = 'none|[1-5][0-9]{2}'
+    REFERENCE_BACKEND_REQUEST_EARLY_FAILURE = 'none|timeout|cancelled|transport|other'
+    REFERENCE_BACKEND_REQUEST_EARLY_CATEGORY = '[A-Za-z0-9_.-]{1,80}'
+    CANDIDATE_BACKEND_LOCK_WAIT_OBSERVED = 'True|False'
+    CANDIDATE_BACKEND_DISCONNECT_CANCELLATION = 'True|False'
+    CANDIDATE_BACKEND_FOLLOWUP_RECOVERED = 'True|False'
+    CANDIDATE_BACKEND_REQUEST_EARLY_STATUS = 'none|[1-5][0-9]{2}'
+    CANDIDATE_BACKEND_REQUEST_EARLY_FAILURE = 'none|timeout|cancelled|transport|other'
+    CANDIDATE_BACKEND_REQUEST_EARLY_CATEGORY = '[A-Za-z0-9_.-]{1,80}'
+}
+
+function Get-CancellationObservationMarkers([string]$Text) {
+    foreach ($entry in $cancellationObservationMarkers.GetEnumerator()) {
+        $name = [string]$entry.Key
+        $pattern = [string]$entry.Value
+        $matches = [regex]::Matches(
+            $Text, "(?m)^$([regex]::Escape($name))=($pattern)\r?$")
+        if ($matches.Count -ne 1) {
+            throw "DIFFERENTIAL_CANCELLATION_OBSERVATION_INVALID=$name"
+        }
+        Write-Output "$name=$($matches[0].Groups[1].Value)"
+    }
+}
 
 function Assert-MatrixContract {
     if ($matrix.schema_version -ne 1 -or [int]$matrix.request_count_total -ne 76 -or
@@ -31,6 +58,34 @@ function Assert-MatrixContract {
 
 Assert-MatrixContract
 if ($SelfTest) {
+    $syntheticCancellation = @'
+REFERENCE_BACKEND_LOCK_WAIT_OBSERVED=True
+REFERENCE_BACKEND_DISCONNECT_CANCELLATION=True
+REFERENCE_BACKEND_FOLLOWUP_RECOVERED=True
+REFERENCE_BACKEND_REQUEST_EARLY_STATUS=none
+REFERENCE_BACKEND_REQUEST_EARLY_FAILURE=cancelled
+REFERENCE_BACKEND_REQUEST_EARLY_CATEGORY=client-disconnect
+CANDIDATE_BACKEND_LOCK_WAIT_OBSERVED=True
+CANDIDATE_BACKEND_DISCONNECT_CANCELLATION=True
+CANDIDATE_BACKEND_FOLLOWUP_RECOVERED=True
+CANDIDATE_BACKEND_REQUEST_EARLY_STATUS=none
+CANDIDATE_BACKEND_REQUEST_EARLY_FAILURE=cancelled
+CANDIDATE_BACKEND_REQUEST_EARLY_CATEGORY=client-disconnect
+'@
+    $forwarded = @(Get-CancellationObservationMarkers $syntheticCancellation)
+    if ($forwarded.Count -ne 12 -or
+        $forwarded[0] -cne 'REFERENCE_BACKEND_LOCK_WAIT_OBSERVED=True' -or
+        $forwarded[-1] -cne 'CANDIDATE_BACKEND_REQUEST_EARLY_CATEGORY=client-disconnect') {
+        throw 'differential cancellation observation forwarding self-test failed'
+    }
+    $missingRejected = $false
+    try {
+        Get-CancellationObservationMarkers ($syntheticCancellation -replace
+            '(?m)^CANDIDATE_BACKEND_REQUEST_EARLY_CATEGORY=.*\r?$', '') | Out-Null
+    } catch { $missingRejected = $true }
+    if (-not $missingRejected) {
+        throw 'differential cancellation observation forwarding accepted a missing marker'
+    }
     Write-Output 'DIFFERENTIAL_MATRIX_CASES=17'
     Write-Output 'DIFFERENTIAL_MATRIX_REQUESTS=76'
     Write-Output 'DIFFERENTIAL_MATRIX_SELF_TEST=PASS'
@@ -68,6 +123,9 @@ foreach ($case in $cases) {
     $passed++
     $requestTotal += [int]$case.request_count
     Write-Output "DIFFERENTIAL_CASE $($case.id) PASS REQUESTS=$($case.request_count)"
+    if ([string]$case.id -ceq 'DIFF-016') {
+        Get-CancellationObservationMarkers $output
+    }
 }
 
 if ($passed -ne 17 -or $requestTotal -ne 76) {
