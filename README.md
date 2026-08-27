@@ -2,6 +2,11 @@
 
 TasteGeo is a Rust implementation of the OGC spatial-service compatibility profile defined by the parent workspace documents.
 
+The active first-release deployment profile is a container-free Windows x86_64 native binary.
+Linux x86_64 and macOS Intel/Apple Silicon remain preview until actual-OS evidence is available;
+Docker/OCI and Kubernetes production qualification are deferred deployment profiles. Existing
+container evidence remains preserved under its original immutable identity.
+
 The project is developed phase by phase. A feature is not considered complete until its required unit, integration, differential, security, and conformance evidence exists.
 
 ## Verification
@@ -61,6 +66,9 @@ On startup, a present state document is size-bounded and fully validated before 
 
 ## Operations
 
+- [Native deployment profile](docs/operations/native-deployment.md)
+- The Windows package writer produces a source-bound executable, dependency inventory, and
+  CycloneDX SBOM without promoting an unsigned or unqualified candidate.
 - [Authentication and security boundary](docs/operations/security.md)
 - [Durable state backup and recovery](docs/operations/durable-state.md)
 - [Shadow, canary, and rollback](docs/operations/shadow-canary-rollback.md)

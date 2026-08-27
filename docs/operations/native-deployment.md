@@ -1,0 +1,87 @@
+# Native deployment profile
+
+This runbook covers a container-free TasteGeo installation. It defines the intended contract before
+platform-specific evidence is collected; it does not claim that an unobserved platform passed.
+
+## Shared directory contract
+
+Use absolute paths and keep the process independent of its current working directory.
+
+| Purpose | Access |
+| --- | --- |
+| executable and packaged resources | read-only |
+| configuration and imported `data_dir` | read-only |
+| cache | read-write, bounded and recoverable |
+| durable state | read-write, backed up |
+| logs | read-write with rotation |
+| temporary files | read-write, bounded and separately removable |
+
+Secrets remain outside configuration snapshots and evidence. Logs, health responses, fixtures, and
+service-manager output must not materialize credentials or connection strings.
+
+## Windows x86_64
+
+Run the release binary directly for diagnostic work and through a Windows Service for qualification.
+The service uses a dedicated non-administrator account, explicit absolute configuration/data/cache/
+state/log/temp paths, automatic restart with a bounded retry policy, and a graceful shutdown timeout.
+
+Qualification must observe all of the following on Windows rather than infer them from a manifest:
+
+- the process token is non-administrator;
+- executable, resources, configuration, and data are read-only to the service identity;
+- cache, state, log, and temporary roots are writable only where intended;
+- startup, readiness, liveness, normal traffic, stop, graceful shutdown, restart, and removal work;
+- a forced process failure triggers the configured service recovery without corrupting durable state;
+- source commit, `Cargo.lock`, release binary digest, dependency inventory, and SBOM share one
+  acceptance binding.
+
+Authenticode is optional until a publisher certificate is provisioned. Artifact and evidence
+signature verification remains required independently of Authenticode.
+
+Create a detached package only from the exact current Git commit:
+
+```powershell
+pwsh -NoProfile -File tools/write-windows-native-package.ps1 `
+  -OutputDirectory <new-empty-parent>\tastegeo-windows-x86_64
+```
+
+The writer exports the selected commit to an isolated directory, performs a locked all-feature
+release build, and binds the executable, `Cargo.lock`, dependency inventory, CycloneDX SBOM,
+configuration example, runbook, and service tools in `native-package-manifest.json`. The local
+manifest intentionally remains release-ineligible until an independent signature and the actual
+Windows Service qualification are attached to the same immutable package digest.
+
+## Linux x86_64 preview
+
+The Linux package provides a systemd unit using a dedicated user, an explicit working directory,
+read-only application/configuration/data paths, and read-write cache/state/log paths. Apply
+`NoNewPrivileges`, a private temporary directory, and systemd filesystem protection appropriate to
+the installed paths. Promotion from preview requires a clean build and these checks on an actual
+Linux host; Windows cross-compilation or an OCI rehearsal is not a substitute.
+
+## macOS preview
+
+The macOS packages use launchd with absolute paths and separate read-only configuration/data plus
+read-write cache/state/log roots. Intel and Apple Silicon are separate targets. Promotion requires
+actual macOS build, runtime, graceful shutdown, restart, PostGIS, OGC smoke, linkage, and packaging
+evidence for the target architecture. Code signing and notarization are packaging gates when a
+public macOS installer is distributed.
+
+## Native rollout and recovery
+
+Use a native reverse proxy or load balancer to mirror safe reads for shadow comparison, move a
+bounded fraction to a canary service instance, and automatically restore the previously bound binary
+when health or compatibility policy fails. Record the trigger, previous and candidate binary digests,
+traffic cardinality, readiness, recovery duration, and state digests. A manual binary replacement is
+useful rehearsal evidence but does not satisfy the automatic rollback check.
+
+Migration runs against an isolated target. A backup is incomplete until a restore to a separate
+target succeeds and schema, cardinality, and state integrity are verified. Record RTO and RPO without
+recording endpoints or credentials.
+
+## Terminal endurance gate
+
+After every preceding native gate passes, freeze source, release binary, configuration, fixture, and
+acceptance-binding digests. Recheck that no revision 4 process or scheduled instance is active. Only
+then, under explicit authorization, start one new zero-state 86,400-second revision 4 run. Preserve a
+failure checkpoint and never splice or automatically retry it.

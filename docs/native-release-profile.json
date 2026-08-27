@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "profile_id": "native-windows-v1",
+  "status": "active",
+  "product": "TasteGeo",
+  "container_runtime_required": false,
+  "preserve_existing_evidence": true,
+  "platforms": [
+    {
+      "id": "windows-x86_64",
+      "rust_target": "x86_64-pc-windows-msvc",
+      "support": "required",
+      "promotion_requires_actual_os_evidence": true
+    },
+    {
+      "id": "linux-x86_64",
+      "rust_target": "x86_64-unknown-linux-gnu",
+      "support": "preview",
+      "promotion_requires_actual_os_evidence": true
+    },
+    {
+      "id": "macos-x86_64",
+      "rust_target": "x86_64-apple-darwin",
+      "support": "preview",
+      "promotion_requires_actual_os_evidence": true
+    },
+    {
+      "id": "macos-aarch64",
+      "rust_target": "aarch64-apple-darwin",
+      "support": "preview",
+      "promotion_requires_actual_os_evidence": true
+    }
+  ],
+  "required_gates": [
+    {
+      "id": "NATIVE-BUILD",
+      "order": 10,
+      "status": "pending",
+      "requires": ["clean-source", "release-binary", "workspace-quality"]
+    },
+    {
+      "id": "OGC-CONFORMANCE",
+      "order": 20,
+      "status": "pending",
+      "requires": ["seven-suite-evidence", "source-binary-binding"]
+    },
+    {
+      "id": "DIFFERENTIAL-COMPATIBILITY",
+      "order": 30,
+      "status": "pending",
+      "requires": ["same-identity", "postgis-parity", "cancellation-timeout-recovery"]
+    },
+    {
+      "id": "NATIVE-SECURITY",
+      "order": 40,
+      "status": "pending",
+      "requires": ["attack-matrix", "native-linkage", "independent-ffi-audit"]
+    },
+    {
+      "id": "WINDOWS-NATIVE-RUNTIME",
+      "order": 50,
+      "status": "pending",
+      "requires": ["non-administrator", "read-only-data", "writable-cache-state", "health", "graceful-shutdown", "service-recovery"]
+    },
+    {
+      "id": "NATIVE-ROLLOUT",
+      "order": 60,
+      "status": "pending",
+      "requires": ["shadow", "canary", "automatic-rollback", "state-integrity"]
+    },
+    {
+      "id": "MIGRATION-BACKUP-RESTORE",
+      "order": 70,
+      "status": "pending",
+      "requires": ["isolated-migration", "backup", "restore", "application-rollback", "rto-rpo"]
+    },
+    {
+      "id": "NATIVE-SUPPLY-CHAIN",
+      "order": 80,
+      "status": "pending",
+      "requires": ["cargo-lock", "sbom", "dependency-inventory", "source-binary-binding", "artifact-signature-verification"]
+    },
+    {
+      "id": "REVISION-4-ENDURANCE",
+      "order": 90,
+      "status": "pending",
+      "duration_seconds": 86400,
+      "explicit_authorization_required": true,
+      "requires": ["frozen-source", "frozen-binary", "zero-state", "zero-error", "cardinality", "readiness", "memory-stability"]
+    },
+    {
+      "id": "FINAL-ACCEPTANCE",
+      "order": 100,
+      "status": "pending",
+      "requires": ["all-native-required-gates-pass", "blocker-high-zero", "immutable-evidence-bundle"]
+    }
+  ],
+  "deferred_gates": [
+    {
+      "id": "PRODUCTION-OCI-RUNTIME",
+      "status": "deferred",
+      "profile": "container-deployment-v1"
+    },
+    {
+      "id": "KUBERNETES-MULTI-ZONE",
+      "status": "deferred",
+      "profile": "kubernetes-production-v1"
+    },
+    {
+      "id": "DIST-001",
+      "status": "deferred",
+      "profile": "kubernetes-production-v1"
+    },
+    {
+      "id": "KUBERNETES-NETWORK-PARTITION",
+      "status": "deferred",
+      "profile": "kubernetes-production-v1"
+    },
+    {
+      "id": "KUBERNETES-CANARY",
+      "status": "deferred",
+      "profile": "kubernetes-production-v1"
+    },
+    {
+      "id": "KUBERNETES-AUTOMATIC-ROLLBACK",
+      "status": "deferred",
+      "profile": "kubernetes-production-v1"
+    }
+  ]
+}

@@ -1,5 +1,11 @@
 # Performance, endurance, and fault evidence
 
+The active first-release selector is `docs/native-release-profile.json`. Its Windows native gates
+are required; production OCI and Kubernetes-specific gates are deferred to later deployment
+profiles. The OCI procedures below remain valid for their original evidence identities but do not
+block the native-first release. Native rollout, recovery, independent FFI review, and terminal
+revision 4 remain required as described in `docs/operations/native-deployment.md`.
+
 Every executable `tools/` reference in this runbook is carried in the independent Rust repository.
 `tools/test-release-runbook-source-closure.ps1` derives and verifies that inventory, its required
 helpers, and the repository-root path contract. Source closure makes the procedures executable from

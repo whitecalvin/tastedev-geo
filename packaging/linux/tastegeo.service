@@ -1,0 +1,34 @@
+[Unit]
+Description=TasteGeo native spatial service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=tastegeo
+Group=tastegeo
+WorkingDirectory=/var/empty
+Environment=GEOSERVER_RS_CONFIG_FILE=/etc/tastegeo/native.json
+ExecStart=/opt/tastegeo/bin/tastegeo-server
+ExecStartPost=/opt/tastegeo/bin/tastegeo-server --health-check
+Restart=on-failure
+RestartSec=5s
+TimeoutStartSec=120s
+TimeoutStopSec=30s
+KillSignal=SIGTERM
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+ReadOnlyPaths=/opt/tastegeo /etc/tastegeo /srv/tastegeo/data
+ReadWritePaths=/var/cache/tastegeo /var/lib/tastegeo /var/log/tastegeo
+
+[Install]
+WantedBy=multi-user.target

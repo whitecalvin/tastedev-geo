@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "release_profile": "native-windows-v1",
+  "release_evidence": false,
+  "platforms": [
+    {
+      "id": "windows-x86_64",
+      "status": "verification-required",
+      "distribution": ["zip", "windows-service"],
+      "evidence_required": ["actual-os-build", "runtime-acl", "service-lifecycle", "recovery", "source-binary-binding"]
+    },
+    {
+      "id": "linux-x86_64",
+      "status": "preview",
+      "distribution": ["tar.gz", "systemd"],
+      "evidence_required": ["actual-os-build", "runtime-permissions", "service-lifecycle", "linkage", "source-binary-binding"]
+    },
+    {
+      "id": "macos-x86_64",
+      "status": "preview",
+      "distribution": ["tar.gz", "launchd"],
+      "evidence_required": ["actual-os-build", "runtime-permissions", "service-lifecycle", "linkage", "source-binary-binding"]
+    },
+    {
+      "id": "macos-aarch64",
+      "status": "preview",
+      "distribution": ["tar.gz", "launchd"],
+      "evidence_required": ["actual-os-build", "runtime-permissions", "service-lifecycle", "linkage", "source-binary-binding"]
+    },
+    {
+      "id": "container-oci",
+      "status": "deferred",
+      "distribution": ["oci-image"],
+      "evidence_required": ["production-runtime-profile"]
+    },
+    {
+      "id": "kubernetes",
+      "status": "deferred",
+      "distribution": ["helm-or-manifests"],
+      "evidence_required": ["multi-zone", "dist-001", "network-partition", "canary", "automatic-rollback"]
+    }
+  ]
+}

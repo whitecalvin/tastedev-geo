@@ -1,5 +1,7 @@
 #![forbid(unsafe_code)]
 
+mod native_config;
+
 use std::collections::BTreeSet;
 use std::ffi::OsStr;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
@@ -20,6 +22,8 @@ use server::{
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 
+use native_config::{NativeConfigSource, NativeRuntimeConfig};
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum StartupMode {
     Serve,
@@ -28,18 +32,26 @@ enum StartupMode {
 
 #[tokio::main]
 async fn main() -> std::io::Result<()> {
+    let native_source = NativeConfigSource::from_process()?;
     if startup_mode()? == StartupMode::HealthCheck {
-        return readiness_probe(probe_address(listener_address()?)).await;
+        return readiness_probe(probe_address(parse_listener_address(
+            native_source.listener_address(),
+        )?))
+        .await;
     }
-    let data_dir = std::env::var_os("GEOSERVER_DATA_DIR")
-        .ok_or_else(|| std::io::Error::other("GEOSERVER_DATA_DIR is required"))?;
-    let online_resource = std::env::var("GEOSERVER_RS_ONLINE_RESOURCE")
-        .unwrap_or_else(|_| "http://127.0.0.1:8081/ows".to_owned());
+    run_server(native_source.resolve()?).await
+}
+
+async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
+    let data_dir = native.data_dir;
+    let online_resource = native
+        .online_resource
+        .unwrap_or_else(|| "http://127.0.0.1:8081/ows".to_owned());
     let bootstrap_limits = ows_bootstrap_limits_from_environment()?;
     let feature_locks = durable_feature_locks(&bootstrap_limits).await?;
-    let tile_cache = file_tile_cache(Path::new(&data_dir))?;
+    let tile_cache = file_tile_cache(&data_dir, native.tile_cache_dir.as_deref())?;
     let imported = bootstrap_ows_from_data_dir_with_runtime_backends(
-        Path::new(&data_dir),
+        &data_dir,
         online_resource.clone(),
         8 * 1024 * 1024,
         &bootstrap_limits,
@@ -49,8 +61,8 @@ async fn main() -> std::io::Result<()> {
     .await
     .map_err(|_| std::io::Error::other("OWS bootstrap failed"))?;
     let (bootstrap, durable_store) = recover_durable_runtime(
-        Path::new(&data_dir),
-        std::env::var_os("GEOSERVER_RS_STATE_PATH"),
+        &data_dir,
+        native.state_path,
         imported,
         online_resource.clone(),
         &bootstrap_limits,
@@ -76,11 +88,11 @@ async fn main() -> std::io::Result<()> {
         .with_ows_handler(reloadable.clone())
         .with_rest_catalog(reloadable.clone())
         .with_catalog_rebuilder(catalog_rebuilder)
-        .with_data_dir_root(Path::new(&data_dir))?;
+        .with_data_dir_root(&data_dir)?;
     let reload_trigger = (!durable_mode).then(|| {
         let mut trigger = DataDirReloadTrigger::new(
             reloadable,
-            data_dir.clone().into(),
+            data_dir.clone(),
             online_resource,
             8 * 1024 * 1024,
             bootstrap_limits,
@@ -98,8 +110,9 @@ async fn main() -> std::io::Result<()> {
     }
     state = configure_security(state)?;
     state.set_ready(true);
-    let listener = TcpListener::bind(listener_address()?).await?;
-    let watch_enabled = watch_enabled()?;
+    let listener =
+        TcpListener::bind(parse_listener_address(native.listen_address.as_deref())?).await?;
+    let watch_enabled = native.watch_data_dir;
     if watch_enabled && durable_mode {
         return Err(std::io::Error::other(
             "data directory watch conflicts with durable runtime state",
@@ -109,7 +122,7 @@ async fn main() -> std::io::Result<()> {
     let watcher = watch_enabled.then(|| {
         let trigger = reload_trigger.expect("watch requires a source reload trigger");
         tokio::spawn(watch_data_dir_changes(
-            data_dir.into(),
+            data_dir,
             trigger,
             std::time::Duration::from_secs(2),
             std::time::Duration::from_secs(2),
@@ -144,17 +157,6 @@ fn catalog_rebuilder(
         rebuilder = rebuilder.with_tile_cache(cache.clone());
     }
     Arc::new(rebuilder)
-}
-
-fn watch_enabled() -> std::io::Result<bool> {
-    match std::env::var("GEOSERVER_RS_WATCH_DATA_DIR") {
-        Ok(value) if value.eq_ignore_ascii_case("true") => Ok(true),
-        Ok(value) if value.eq_ignore_ascii_case("false") => Ok(false),
-        Ok(_) | Err(std::env::VarError::NotUnicode(_)) => {
-            Err(std::io::Error::other("invalid watch configuration"))
-        }
-        Err(std::env::VarError::NotPresent) => Ok(false),
-    }
 }
 
 fn configure_security(mut state: AppState) -> std::io::Result<AppState> {
@@ -282,11 +284,14 @@ async fn recover_durable_runtime(
     Ok((recovered, Some(store)))
 }
 
-fn file_tile_cache(data_dir: &Path) -> std::io::Result<Option<Arc<tile_cache::FileTileCache>>> {
-    let Some(root) = std::env::var_os("GEOSERVER_RS_TILE_CACHE_DIR") else {
+fn file_tile_cache(
+    data_dir: &Path,
+    root: Option<&Path>,
+) -> std::io::Result<Option<Arc<tile_cache::FileTileCache>>> {
+    let Some(root) = root else {
         return Ok(None);
     };
-    let root = validate_tile_cache_root(data_dir, Path::new(&root))?;
+    let root = validate_tile_cache_root(data_dir, root)?;
     let max_tile = optional_environment("GEOSERVER_RS_TILE_CACHE_MAX_TILE_BYTES")?;
     let max_total = optional_environment("GEOSERVER_RS_TILE_CACHE_MAX_TOTAL_BYTES")?;
     let (max_tile, max_total) = parse_tile_cache_limits(max_tile.as_deref(), max_total.as_deref())?;
@@ -294,6 +299,14 @@ fn file_tile_cache(data_dir: &Path) -> std::io::Result<Option<Arc<tile_cache::Fi
         .map(Arc::new)
         .map(Some)
         .map_err(|_| std::io::Error::other("tile cache bootstrap failed"))
+}
+
+fn validate_native_data_dir(root: &Path) -> std::io::Result<PathBuf> {
+    if !root.is_absolute() || !root.is_dir() {
+        return Err(std::io::Error::other("data directory unavailable"));
+    }
+    root.canonicalize()
+        .map_err(|_| std::io::Error::other("data directory unavailable"))
 }
 
 fn optional_environment(name: &str) -> std::io::Result<Option<String>> {
@@ -386,10 +399,6 @@ fn validate_tile_cache_root(data_dir: &Path, root: &Path) -> std::io::Result<Pat
         return Err(std::io::Error::other("invalid tile cache directory"));
     }
     Ok(root)
-}
-
-fn listener_address() -> std::io::Result<SocketAddr> {
-    parse_listener_address(std::env::var("GEOSERVER_RS_LISTEN_ADDRESS").ok().as_deref())
 }
 
 fn parse_listener_address(value: Option<&str>) -> std::io::Result<SocketAddr> {
@@ -545,7 +554,8 @@ mod tests {
     use super::{
         StartupMode, parse_explicit_boolean, parse_feature_scan_limit, parse_listener_address,
         parse_local_roles, parse_startup_mode, parse_tile_cache_limits, probe_address,
-        readiness_probe, recover_durable_runtime, validate_tile_cache_root,
+        readiness_probe, recover_durable_runtime, validate_native_data_dir,
+        validate_tile_cache_root,
     };
 
     async fn empty_bootstrap() -> server::OwsBootstrap {
@@ -652,6 +662,17 @@ mod tests {
         assert!(validate_tile_cache_root(&data_dir, Path::new("relative-cache")).is_err());
         assert!(validate_tile_cache_root(&data_dir, &data_dir.join("nested-cache")).is_err());
         assert!(validate_tile_cache_root(&data_dir, &data_parent.path().join("missing")).is_err());
+    }
+
+    #[test]
+    fn native_data_dir_requires_an_existing_absolute_directory() {
+        let directory = tempfile::tempdir().unwrap();
+        assert_eq!(
+            validate_native_data_dir(directory.path()).unwrap(),
+            directory.path().canonicalize().unwrap()
+        );
+        assert!(validate_native_data_dir(Path::new("relative-data")).is_err());
+        assert!(validate_native_data_dir(&directory.path().join("missing")).is_err());
     }
 
     #[test]
