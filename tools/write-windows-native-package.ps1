@@ -155,7 +155,8 @@ try {
         -Destination (Join-Path $configDirectory 'native-config.example.json')
     Copy-Item -LiteralPath (Join-Path $source 'docs\operations\native-deployment.md') `
         -Destination (Join-Path $docsDirectory 'native-deployment.md')
-    foreach ($tool in @('install-windows-native-service.ps1', 'remove-windows-native-service.ps1')) {
+    foreach ($tool in @('install-windows-native-service.ps1', 'remove-windows-native-service.ps1',
+            'verify-windows-native-package.ps1')) {
         Copy-Item -LiteralPath (Join-Path $source "tools\$tool") -Destination (Join-Path $toolsDirectory $tool)
     }
     Write-CreateNewUtf8Json (Join-Path $staging 'dependency-inventory.json') $inventory
@@ -168,6 +169,7 @@ try {
         Get-RelativeSha256 $staging (Join-Path $docsDirectory 'native-deployment.md')
         Get-RelativeSha256 $staging (Join-Path $toolsDirectory 'install-windows-native-service.ps1')
         Get-RelativeSha256 $staging (Join-Path $toolsDirectory 'remove-windows-native-service.ps1')
+        Get-RelativeSha256 $staging (Join-Path $toolsDirectory 'verify-windows-native-package.ps1')
         Get-RelativeSha256 $staging (Join-Path $staging 'dependency-inventory.json')
         Get-RelativeSha256 $staging (Join-Path $staging 'sbom.cdx.json')
     ) | Sort-Object path

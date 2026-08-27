@@ -51,6 +51,14 @@ configuration example, runbook, and service tools in `native-package-manifest.js
 manifest intentionally remains release-ineligible until an independent signature and the actual
 Windows Service qualification are attached to the same immutable package digest.
 
+Recheck every manifest entry, the PE marker, the SBOM, dependency cardinality, and source binding
+without starting the binary:
+
+```powershell
+pwsh -NoProfile -File tools/verify-windows-native-package.ps1 `
+  -PackageDirectory <package> -ExpectedSourceRevision <full-or-prefix-commit>
+```
+
 ## Linux x86_64 preview
 
 The Linux package provides a systemd unit using a dedicated user, an explicit working directory,

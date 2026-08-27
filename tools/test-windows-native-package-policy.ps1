@@ -12,6 +12,7 @@ foreach ($required in @(
         'CycloneDX',
         'dependency-inventory.json',
         'sbom.cdx.json',
+        'verify-windows-native-package.ps1',
         'native-package-manifest.json',
         'source_archive_sha256',
         'release_eligible = $false',
