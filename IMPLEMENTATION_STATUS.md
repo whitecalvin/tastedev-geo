@@ -1,7 +1,7 @@
 # TasteGeo implementation status
 
 Status date: 2026-08-27
-Verified source revision: `9ea7fc4d8db9172182ec52e6e6bcb5f5da76d10e`
+Verified base source revision: `bbe83483ec510a65b6e17637287ec523e1bf8abf`
 Product: TasteGeo
 License: GPL-2.0-or-later
 Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
@@ -116,6 +116,13 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   including GeoServer-compatible ignored negative WFS paging values compared as normal XML.
   Clean source revision `435e07ff5e7f71ba6ee00dbb6caa47095eba055b` repeats all 21/21 requests with candidate binary
   digest admission enabled and no Authorization header on anonymous observations.
+- A differential-component independent signer is implemented locally as a manual-only, protected
+  GitHub workflow. Its signing-input validator requires the exact fixed seven-file package, approved
+  report digest, source revision, candidate image digest, current release-component policy, five
+  unique PASS checks, and exact artifact digest bindings. Local policy tests pass the valid package
+  and reject digest drift, HOLD reports, missing artifacts, and duplicate JSON properties. The
+  workflow is pinned to Cosign 3.0.6 and cannot run from push, pull-request, or schedule triggers.
+  It has not been pushed, merged, or dispatched and therefore creates no release evidence yet.
 
 ## HOLD state
 
@@ -129,6 +136,9 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   `e8b8d5853c92d852b21dee497f4dbb1c2dbd51f8` also passes one aggregate orchestration with 17/17
   cases, 76/76 requests, and zero pending cases. Signed, environment-identity-bound differential
   component evidence remains HOLD and is not implied by the unsigned local aggregate result.
+- The independent differential signer source is present only in the local working branch. No fixed
+  differential component package has been generated for `bbe8348`, committed at the signer input
+  path, or signed by the protected workflow.
 - External OGC CITE evidence remains `not_verified`; the checked-in manifest is a template and not
   release evidence.
 - Security cases `FUZZ-002`, `DIST-001`, and `FFI-001` remain pending.

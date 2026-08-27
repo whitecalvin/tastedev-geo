@@ -1,0 +1,172 @@
+name: Differential component independent signer
+
+on:
+  workflow_dispatch:
+    inputs:
+      report_commit:
+        description: Commit containing the fixed differential component package
+        required: true
+        type: string
+      report_sha256:
+        description: Exact lowercase SHA-256 of differential-compatibility-report.json
+        required: true
+        type: string
+      source_revision:
+        description: Exact source revision bound by the component report
+        required: true
+        type: string
+      candidate_image_digest:
+        description: Exact sha256 candidate image digest bound by the component report
+        required: true
+        type: string
+      approval:
+        description: Enter SIGN-DIFFERENTIAL-COMPONENT to authorize exactly one signing run
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: differential-component-independent-signer-${{ inputs.report_sha256 }}
+  cancel-in-progress: false
+
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: differential-component-independent-signer
+    steps:
+      - name: Require an exact-main manual dispatch
+        shell: pwsh
+        env:
+          APPROVAL: ${{ inputs.approval }}
+        run: |
+          if ($env:GITHUB_REF -cne 'refs/heads/main') {
+            throw 'The independent signer must be dispatched from main'
+          }
+          if ($env:APPROVAL -cne 'SIGN-DIFFERENTIAL-COMPONENT') {
+            throw 'The independent signer approval phrase is invalid'
+          }
+
+      - name: Check out the trusted signer policy
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          path: policy-source
+          persist-credentials: false
+
+      - name: Check out the digest-pinned differential component package
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.report_commit }}
+          path: evidence-source
+          persist-credentials: false
+          sparse-checkout: external-evidence/differential-compatibility
+          sparse-checkout-cone-mode: false
+
+      - name: Validate and stage the exact differential component package
+        shell: pwsh
+        env:
+          EXPECTED_REPORT_COMMIT: ${{ inputs.report_commit }}
+          EXPECTED_REPORT_SHA256: ${{ inputs.report_sha256 }}
+          EXPECTED_SOURCE_REVISION: ${{ inputs.source_revision }}
+          EXPECTED_CANDIDATE_IMAGE_DIGEST: ${{ inputs.candidate_image_digest }}
+        run: |
+          if ($env:EXPECTED_REPORT_COMMIT -cnotmatch '^[0-9a-f]{40}$') {
+            throw 'report_commit must be a full lowercase commit ID'
+          }
+          $actualCommit = (git -C evidence-source rev-parse HEAD).Trim()
+          if ($LASTEXITCODE -ne 0 -or $actualCommit -cne $env:EXPECTED_REPORT_COMMIT) {
+            throw 'The checked-out evidence commit does not match the approved commit'
+          }
+          $component = 'evidence-source/external-evidence/differential-compatibility'
+          ./policy-source/tools/test-differential-component-signing-input.ps1 `
+            -ComponentDirectory $component `
+            -ExpectedReportSha256 $env:EXPECTED_REPORT_SHA256 `
+            -ExpectedSourceRevision $env:EXPECTED_SOURCE_REVISION `
+            -ExpectedCandidateImageDigest $env:EXPECTED_CANDIDATE_IMAGE_DIGEST `
+            -PolicyRoot ./policy-source
+
+          $output = Join-Path $env:GITHUB_WORKSPACE 'target/differential-component-independent-signer'
+          $artifacts = Join-Path $output 'artifacts'
+          [IO.Directory]::CreateDirectory($artifacts) | Out-Null
+          foreach ($name in @(
+              'differential-compatibility-input.json',
+              'differential-compatibility-report.json'
+            )) {
+            [IO.File]::Copy(
+              (Resolve-Path -LiteralPath (Join-Path $component $name)).Path,
+              (Join-Path $output $name),
+              $false
+            )
+          }
+          foreach ($id in @(
+              'same-identity', 'postgis-results', 'cancellation-timeout', 'core-services',
+              'known-differences'
+            )) {
+            [IO.File]::Copy(
+              (Resolve-Path -LiteralPath (Join-Path $component "artifacts/$id.json")).Path,
+              (Join-Path $artifacts "$id.json"),
+              $false
+            )
+          }
+          [IO.File]::Copy(
+            (Resolve-Path -LiteralPath 'policy-source/docs/release-component-policy.json').Path,
+            (Join-Path $output 'release-component-policy.json'),
+            $false
+          )
+
+      - name: Install pinned Cosign
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+        with:
+          cosign-release: v3.0.6
+
+      - name: Sign, verify, and describe the differential component bundle
+        shell: pwsh
+        run: |
+          $output = Join-Path $env:GITHUB_WORKSPACE 'target/differential-component-independent-signer'
+          $report = Join-Path $output 'differential-compatibility-report.json'
+          $bundle = Join-Path $output 'differential-compatibility-report.sigstore.json'
+          $identity = "https://github.com/$env:GITHUB_REPOSITORY/.github/workflows/differential-component-independent-signer.yml@$env:GITHUB_REF"
+          $issuer = 'https://token.actions.githubusercontent.com'
+
+          & cosign sign-blob --yes --bundle $bundle $report *> $null
+          if ($LASTEXITCODE -ne 0) { throw 'Cosign signing failed' }
+          & cosign verify-blob $report --bundle $bundle `
+            --certificate-identity $identity `
+            --certificate-oidc-issuer $issuer *> $null
+          if ($LASTEXITCODE -ne 0) { throw 'Immediate independent-signature verification failed' }
+
+          function Get-Sha256Text([string]$Text) {
+            $bytes = [Text.Encoding]::UTF8.GetBytes($Text)
+            try {
+              return 'sha256:' + [Convert]::ToHexString(
+                [Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
+            } finally {
+              [Array]::Clear($bytes, 0, $bytes.Length)
+            }
+          }
+          $verificationPolicy = [ordered]@{
+            schema_version = 1
+            component_id = 'differential-compatibility'
+            verifier_id = 'sigstore-cosign-v3'
+            certificate_identity_digest = Get-Sha256Text $identity
+            certificate_oidc_issuer_digest = Get-Sha256Text $issuer
+          }
+          $json = ($verificationPolicy | ConvertTo-Json -Depth 4) -replace "`r", ''
+          [IO.File]::WriteAllText(
+            (Join-Path $output 'verification-policy.json'),
+            $json + "`n",
+            [Text.UTF8Encoding]::new($false)
+          )
+
+      - name: Preserve the independently signed differential component
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: differential-component-independent-signature
+          path: target/differential-component-independent-signer
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0

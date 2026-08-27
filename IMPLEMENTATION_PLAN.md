@@ -1,7 +1,7 @@
 # TasteGeo implementation plan
 
-Re-audited on 2026-08-27 against verified source revision
-`e8b8d5853c92d852b21dee497f4dbb1c2dbd51f8`.
+Re-audited on 2026-08-27 against verified base source revision
+`bbe83483ec510a65b6e17637287ec523e1bf8abf`.
 
 ## Execution rules
 
@@ -51,7 +51,8 @@ Re-audited on 2026-08-27 against verified source revision
 All 17 standalone differential cases and one complete 76-request orchestration now pass from a
 clean source/digest-bound candidate with exact 17-case and 76-request cardinality. The next
 differential gate is environment-identity-bound component-evidence assembly and independent
-signature verification. Run
+signature verification. The manual-only signer and its fail-closed package validator are implemented
+locally but have not been pushed, merged, or dispatched. Run
 `tools/test-release-environment-preflight.ps1 -Profile differential -CheckConnectivity` before any
 live differential command. The preflight accepts process, user, machine, or one unambiguous bounded
 environment file; emits names rather than values for missing or invalid inputs; performs bounded
