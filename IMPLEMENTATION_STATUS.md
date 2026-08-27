@@ -1,12 +1,37 @@
 # TasteGeo implementation status
 
 Status date: 2026-08-27
-Verified base source revision: `bbe83483ec510a65b6e17637287ec523e1bf8abf`
+Verified exact-main source revision: `ea329f1045ccfdb33e5d70805f09533dcaf28877`
 Product: TasteGeo
 License: GPL-2.0-or-later
 Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
 
 ## Verified current state
+
+- Exact-main manual release run `33069783877` completed once with all nine executable jobs passing;
+  the schedule-only job was skipped by design. The retained run produced 12 artifacts covering the
+  network-isolated build, runtime OCI archive and signature, CycloneDX SBOM and signature, hosted
+  fuzz, two signed distributed precursor nodes and aggregate, hosted-build component, and
+  license-review component.
+- All 12 artifacts were downloaded once into a new isolated local area. Pinned Cosign 3.0.6 with a
+  freshly materialized approved trust root independently verified all eight detached bundles.
+  Repository verifiers passed for the hosted build, runtime archive, hosted fuzz, both distributed
+  nodes and aggregate, hosted-build component, license component, and exact corresponding-source
+  archive. The downloaded original set contained 64 regular files and no links; the sensitive-data
+  scan found zero configured-value or credentialed-URI matches.
+- The earlier exact-main run `33065346541` remains preserved and was not rerun. Its hosted-build
+  component failed only during immediate SBOM signature verification; the unchanged downloaded
+  manifest and bundle verified locally. ADR 0501 added a bounded three-attempt, fixed-delay retry
+  around only the immutable Sigstore verification operation. PR #13 merged as
+  `ea329f1045ccfdb33e5d70805f09533dcaf28877`; its PR and automatic main fast gates passed, and the
+  subsequent exact-main manual run confirmed the corrected path.
+- The release-mode security matrix now records 90 automated PASS cases and external `FUZZ-002` PASS.
+  Production distributed controls `DIST-001` and an independent semantic native/FFI audit
+  `FFI-001` remain HOLD; the hosted two-node precursor cannot replace either by policy.
+- A seven-file, HOLD-safe production observation handoff was created outside the Rust source tree
+  for this exact source and candidate image. Its manifest and all typed inputs pass strict identity,
+  inventory, digest, duplicate-key, and HOLD-gate verification. No placeholder counter or
+  observation has been promoted to PASS.
 
 - The automatic `main` fast gate passed for the exact source revision, including format, all-feature
   clippy with warnings denied, workspace tests, doc tests, the internal OGC matrix, independent signer
@@ -116,13 +141,13 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   including GeoServer-compatible ignored negative WFS paging values compared as normal XML.
   Clean source revision `435e07ff5e7f71ba6ee00dbb6caa47095eba055b` repeats all 21/21 requests with candidate binary
   digest admission enabled and no Authorization header on anonymous observations.
-- A differential-component independent signer is implemented locally as a manual-only, protected
-  GitHub workflow. Its signing-input validator requires the exact fixed seven-file package, approved
-  report digest, source revision, candidate image digest, current release-component policy, five
-  unique PASS checks, and exact artifact digest bindings. Local policy tests pass the valid package
-  and reject digest drift, HOLD reports, missing artifacts, and duplicate JSON properties. The
-  workflow is pinned to Cosign 3.0.6 and cannot run from push, pull-request, or schedule triggers.
-  It has not been pushed, merged, or dispatched and therefore creates no release evidence yet.
+- The differential-component independent signer is merged as a manual-only, protected GitHub
+  workflow. Its signing-input validator requires the exact fixed seven-file package, approved report
+  digest, source revision, candidate image digest, current release-component policy, five unique
+  PASS checks, and exact artifact digest bindings. The protected workflow produced a signature for
+  the earlier exact source, and its bundle passed independent cryptographic verification. Because
+  the common final acceptance binding does not yet exist and exact-main has advanced, that result is
+  preserved evidence but is not a current final component fragment.
 
 ## HOLD state
 
@@ -136,17 +161,23 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   `e8b8d5853c92d852b21dee497f4dbb1c2dbd51f8` also passes one aggregate orchestration with 17/17
   cases, 76/76 requests, and zero pending cases. Signed, environment-identity-bound differential
   component evidence remains HOLD and is not implied by the unsigned local aggregate result.
-- The independent differential signer source is present only in the local working branch. No fixed
-  differential component package has been generated for `bbe8348`, committed at the signer input
-  path, or signed by the protected workflow.
+- The independently signed differential package predates current exact-main. It must be regenerated
+  only if the final differential component requires current exact-main source/image identity; it
+  cannot be rebound by editing its manifest or structured result.
 - External OGC CITE evidence remains `not_verified`; the checked-in manifest is a template and not
   release evidence.
-- Security cases `FUZZ-002`, `DIST-001`, and `FFI-001` remain pending.
+- Security cases `DIST-001` and `FFI-001` remain pending. `FUZZ-002` is resolved by the signed
+  exact-main hosted campaign and independent verification.
+- Official OGC CITE, production OCI runtime, production rollout/automatic rollback,
+  migration/backup/restore, production distributed controls, and independent FFI audit reports are
+  not yet complete for the exact-main candidate. Consequently the common acceptance binding and all
+  nine final signed component fragments cannot yet be created.
 - The revision 4 scheduled task is not running and has no next run. Its preserved checkpoint records
   17,880 of 86,400 seconds, zero reference errors, zero candidate errors, preserved readiness and
   source binding, but a failed host-memory requirement. It is incomplete, has no summary, and has
   `release_evidence=false`.
-- No current-source immutable final artifact bundle or final acceptance report is proven.
+- No current-source common acceptance binding, immutable final artifact bundle, or final acceptance
+  report is proven. Revision 4 has not been restarted.
 - This tooling-only increment does not change an advertised OGC capability or compatibility case.
 
 ## Completion statement

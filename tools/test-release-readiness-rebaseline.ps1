@@ -27,15 +27,18 @@ foreach ($token in @('same reader identity', 'PostGIS', '86,400-second', 'nine s
     }
 }
 foreach ($token in @('not_verified', 'FUZZ-002', 'DIST-001', 'FFI-001',
-        '17,880', 'release_evidence=false')) {
+        '33069783877', '17,880', 'release_evidence=false')) {
     if (-not $status.Contains($token, [StringComparison]::Ordinal)) {
         throw "implementation status omits inspected HOLD evidence: $token"
     }
 }
 $gateRows = @([regex]::Matches($readiness, '(?m)^\| [^|]+ \| (?:HOLD|PARTIAL|FAIL/HOLD) \|'))
-if ($gateRows.Count -ne 10 -or
+$passRows = @([regex]::Matches($readiness, '(?m)^\| [^|]+ \| PASS \|'))
+if ($gateRows.Count -ne 9 -or $passRows.Count -ne 1 -or
+    -not $readiness.Contains('| Hosted build and signed artifacts | PASS |',
+        [StringComparison]::Ordinal) -or
     -not $readiness.Contains('FINAL_ACCEPTANCE_REPORT.md', [StringComparison]::Ordinal)) {
-    throw 'release readiness does not preserve all ten HOLD gates'
+    throw 'release readiness gate-state cardinality is invalid'
 }
 
 $security = Get-Content -LiteralPath (Join-Path $rust 'docs\security-attack-matrix.json') `
@@ -44,7 +47,7 @@ $pending = @($security.cases | Where-Object status -Match 'pending|hold|blocked'
     ForEach-Object id | Sort-Object)
 if ($pending.Count -ne 3 -or
     ($pending -join ',') -cne 'DIST-001,FFI-001,FUZZ-002') {
-    throw 'release readiness security HOLD set changed without a status update'
+    throw 'release readiness checked-in security baseline changed without a status update'
 }
 $ogc = Get-Content -LiteralPath (Join-Path $rust 'docs\ogc-cite-evidence.template.json') `
     -Raw | ConvertFrom-Json -Depth 50

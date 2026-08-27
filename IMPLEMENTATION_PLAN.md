@@ -1,7 +1,7 @@
 # TasteGeo implementation plan
 
-Re-audited on 2026-08-27 against verified base source revision
-`bbe83483ec510a65b6e17637287ec523e1bf8abf`.
+Re-audited on 2026-08-27 against verified exact-main source revision
+`ea329f1045ccfdb33e5d70805f09533dcaf28877`.
 
 ## Execution rules
 
@@ -27,36 +27,36 @@ Re-audited on 2026-08-27 against verified base source revision
    identity producer must consume only a bounded regular environment file or process/user/machine
    settings, reject duplicate names, and validate the target version, reference base URL, and reader
    authorization before making the first request.
-3. Complete all seven official OGC CITE reports, create the schema-2 execution statement, and use the
+3. Preserve exact-main manual run `33069783877`. Its hosted build, OCI archive, SBOM, provenance,
+   hosted fuzz, two-node precursor, hosted-build component, and license-review component passed;
+   all 12 artifacts were downloaded once and independently verified with pinned Cosign 3.0.6 and
+   repository verifiers. Do not repeat the run unless its immutable identity changes.
+4. Complete all seven official OGC CITE reports, create the schema-2 execution statement, and use the
    manual independent signer on exact `main`. Independently verify its bundle and approved trust
    root.
-4. Dispatch the exact-main hosted release workflow only with explicit approval. Verify the hosted
-   build, OCI archive, SBOM, provenance, and signatures after downloading them into a new isolated
-   directory.
-5. Complete non-root, read-only, network-isolated OCI runtime evidence and the remaining hosted fuzz
-   campaign.
-6. Complete production `DIST-001` on at least two independent nodes and the independent `FFI-001`
-   audit.
-7. Fix the revision 4 memory preflight/runtime budget, preserve the failed checkpoint, and start one
-   new zero-state 86,400-second run only after all qualification preconditions pass.
-8. Generate and independently verify all nine signed component reports, then assemble one immutable
-   artifact bundle bound to the same source and candidate identities.
-9. Rehearse shadow, canary, automatic rollback, migration, backup, restore, and recovery against the
-   same immutable candidate.
+5. Complete production OCI runtime observations using the exact hosted archive, then complete
+   production `DIST-001`, rollout, migration/backup/restore, and the independent `FFI-001` audit.
+   Use the exact-main HOLD-safe handoff set; never promote placeholder observations.
+6. Generate and independently verify all nine signed component reports, then create the common
+   acceptance binding and assemble one immutable artifact bundle bound to the same source and
+   candidate identities.
+7. Freeze the exact source, candidate image, reference fixture, environment policy, and artifact
+   inventory. Any identity-changing correction returns to the affected gate and invalidates the
+   later freeze.
+8. Run the complete revision 4 preflight only after the freeze and all prerequisite component gates
+   pass. Preserve the failed checkpoint but do not resume or splice it.
+9. Start exactly one new zero-state 86,400-second run. Accept it only with zero errors, exact request
+   cardinality, continuous readiness, memory-policy compliance, and unchanged source/binary binding.
 10. Run clean final acceptance only when blocker/high counts are zero. Create
     `FINAL_ACCEPTANCE_REPORT.md` only after that gate passes.
 
 ## Next executable gate
 
-All 17 standalone differential cases and one complete 76-request orchestration now pass from a
-clean source/digest-bound candidate with exact 17-case and 76-request cardinality. The next
-differential gate is environment-identity-bound component-evidence assembly and independent
-signature verification. The manual-only signer and its fail-closed package validator are implemented
-locally but have not been pushed, merged, or dispatched. Run
-`tools/test-release-environment-preflight.ps1 -Profile differential -CheckConnectivity` before any
-live differential command. The preflight accepts process, user, machine, or one unambiguous bounded
-environment file; emits names rather than values for missing or invalid inputs; performs bounded
-GeoServer and PostGIS probes; and never places the PostGIS connection string in a child-process
-argument. Connectivity mode succeeds only when both probes report PASS; FAIL and TOOL_MISSING are
-hard failures with exit code 4. Preserve the passing aggregate matrix observation; do not repeat it
-unless candidate source, binary, reference identity, or fixture identity changes.
+The exact-main hosted run and its independent artifact verification are complete. Hosted fuzz now
+closes `FUZZ-002`; the release security matrix has 90 automated PASS cases, one external PASS case,
+and two external HOLD cases. The next executable work is actual production observation and external
+audit intake for `DIST-001` and `FFI-001`, together with the production OCI, rollout,
+migration/recovery, and official OGC CITE inputs bound by the generated seven-file handoff manifest.
+These are external observations rather than locally synthesizable tests. After their PASS-only
+reports are independently verified, produce and sign the remaining components, create the common
+acceptance binding, freeze, and only then run revision 4 once from zero state.
