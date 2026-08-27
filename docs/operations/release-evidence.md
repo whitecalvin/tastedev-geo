@@ -685,6 +685,43 @@ Sign the resulting PASS report and independently verify it under the same common
 Do not treat an earlier console PASS, a validate-only matrix run, or the self-test report as release
 evidence.
 
+Before signing, copy the complete generated package without changing its bytes to the fixed evidence
+path below in a dedicated evidence commit:
+
+```text
+external-evidence/differential-compatibility/
+  differential-compatibility-input.json
+  differential-compatibility-report.json
+  artifacts/
+    same-identity.json
+    postgis-results.json
+    cancellation-timeout.json
+    core-services.json
+    known-differences.json
+```
+
+Validate the committed package locally with the exact report digest, source revision, and candidate
+image digest before requesting a signing run:
+
+```powershell
+tools/test-differential-component-signing-input.ps1 `
+  -ComponentDirectory external-evidence/differential-compatibility `
+  -ExpectedReportSha256 <64-lowercase-hex-without-prefix> `
+  -ExpectedSourceRevision <40-lowercase-hex> `
+  -ExpectedCandidateImageDigest <sha256:64-lowercase-hex>
+```
+
+After a separate operator approval, dispatch **Differential component independent signer** from
+`main` with the full evidence commit, the same three identities, and the exact approval phrase
+`SIGN-DIFFERENTIAL-COMPONENT`. The workflow reads only the fixed evidence path, uses a dedicated
+protected environment, signs with pinned Cosign 3.0.6, and publishes
+`differential-component-independent-signature`. Do not dispatch it more than once for the same report
+digest. Download the result into a new isolated directory and cryptographically verify the report,
+bundle, signer identity, issuer, copied component artifacts, and verification policy. The signer has
+its own workflow identity; use the identity and issuer approved for that downloaded bundle when
+running `tools/verify-sigstore-component.ps1`. The final structured verification result cannot be
+created until the common acceptance-binding, release-policy, and release-evidence digests exist.
+
 ## Security component evidence
 
 `DIST-001` and `FFI-001` are resolved only from the PASS-only reports emitted by
