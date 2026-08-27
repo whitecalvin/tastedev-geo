@@ -1,0 +1,103 @@
+{
+  "schema_version": 2,
+  "source_commit": "ea329f1045ccfdb33e5d70805f09533dcaf28877",
+  "candidate_image_digest": "sha256:169d90b2b8a0ec130f3c8ba66a4d9dea26da5f883321f51dddccbedb24bea2d4",
+  "suite_policy_sha256": "sha256:9ac8172eeaf67aaa57a296ca95d2adcff8be482b4123090ad055b95561c88de8",
+  "teamengine_version": "6.0.0",
+  "teamengine_commit": "6be5dcb84d9fadf2e43254cecc9eca01b8630593",
+  "runner_environment_digest": "sha256:4fe5f4ca2962311c967f257717f414ffd5aa446d373f40838d3fa6b2971161e9",
+  "runner_identity_digest": "sha256:03b9e07d43ce21299c846423cc99d12d30aab7991f0583a73dbcbad4700eecf1",
+  "reports": [
+    {
+      "report_id": "CITE-001-WMS11",
+      "case_id": "CITE-001",
+      "service": "WMS",
+      "version": "1.1.1",
+      "suite_id": "ets-wms11",
+      "suite_version": "1.23",
+      "suite_commit": "5b6a09d5d287783006be2a5d43ef8ce0b306bb5a",
+      "format": "earl-rdfxml",
+      "path": "CITE-001-WMS11.rdf",
+      "sha256": "b15581a0806d3a008181170b06f0d204413a1307f0090f975ce1bb4c76493243",
+      "bytes": 166635
+    },
+    {
+      "report_id": "CITE-001-WMS13",
+      "case_id": "CITE-001",
+      "service": "WMS",
+      "version": "1.3.0",
+      "suite_id": "ets-wms13",
+      "suite_version": "1.34",
+      "suite_commit": "f1736544d110568f85af30b3eb4509a3c7205a0f",
+      "format": "earl-rdfxml",
+      "path": "CITE-001-WMS13.rdf",
+      "sha256": "cf1056788b0580bd70e96f4293bf0c3c1ec9781772662e49285683636d65a518",
+      "bytes": 729075
+    },
+    {
+      "report_id": "CITE-002-WFS10",
+      "case_id": "CITE-002",
+      "service": "WFS",
+      "version": "1.0.0",
+      "suite_id": "ets-wfs10",
+      "suite_version": "1.14",
+      "suite_commit": "5629f2285977ac1fc027078ba34128e35029117e",
+      "format": "earl-rdfxml",
+      "path": "CITE-002-WFS10.rdf",
+      "sha256": "7697bc6eb230e25219d4c7724fea5ccd2f90c7e2b844fc7d7f84918fcdeac46b",
+      "bytes": 365078
+    },
+    {
+      "report_id": "CITE-002-WFS11",
+      "case_id": "CITE-002",
+      "service": "WFS",
+      "version": "1.1.0",
+      "suite_id": "ets-wfs11",
+      "suite_version": "1.38",
+      "suite_commit": "0e9f808d05ad13dce8f57764840194b73ef4151d",
+      "format": "earl-rdfxml",
+      "path": "CITE-002-WFS11.rdf",
+      "sha256": "c7f1997eaaacc3bb484f588db3082c72b9ad47cd02a6c2ae432d3af93adbd2b2",
+      "bytes": 121104
+    },
+    {
+      "report_id": "CITE-002-WFS20",
+      "case_id": "CITE-002",
+      "service": "WFS",
+      "version": "2.0.0",
+      "suite_id": "ets-wfs20",
+      "suite_version": "1.43",
+      "suite_commit": "843c9f358d32cd5ef92c0dd5bbb6ff6c08f6092a",
+      "format": "earl-rdfxml",
+      "path": "CITE-002-WFS20.rdf",
+      "sha256": "8ad8c6f651473515b91c5f5a7a460ec886cba4730ab42f6aa55ace09a43c65a0",
+      "bytes": 697130
+    },
+    {
+      "report_id": "CITE-003-WMTS10",
+      "case_id": "CITE-003",
+      "service": "WMTS",
+      "version": "1.0.0",
+      "suite_id": "ets-wmts10",
+      "suite_version": "1.11",
+      "suite_commit": "81c4d65743ad5e6128527b2340a39c456d83b785",
+      "format": "earl-rdfxml",
+      "path": "CITE-003-WMTS10.rdf",
+      "sha256": "83bfafa2639befb2d70590354d379aae606815de560e78413aee2d2485683787",
+      "bytes": 4767721
+    },
+    {
+      "report_id": "CITE-004-WCS10",
+      "case_id": "CITE-004",
+      "service": "WCS",
+      "version": "1.0.0",
+      "suite_id": "ets-wcs10",
+      "suite_version": "1.20",
+      "suite_commit": "7d8b41959da82d802379cc09d330277d78e214c3",
+      "format": "earl-rdfxml",
+      "path": "CITE-004-WCS10.rdf",
+      "sha256": "d5bc24f5810f3f413da6c369dd6af5028d5ebc62f25f5e6394b46a25eacfe0d4",
+      "bytes": 449818
+    }
+  ]
+}
