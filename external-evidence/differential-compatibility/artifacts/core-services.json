@@ -1,0 +1,318 @@
+{
+  "schema_version": 1,
+  "check_id": "core-services",
+  "decision": "pass",
+  "source_revision": "1732222f57d45dfd18cfb3b616692d98b49a5285",
+  "candidate_image_digest": "sha256:ea3f3f78984d1a93d987542bd8dd6ef2349b1206dee17340511f7e7fd26b8e65",
+  "candidate_binary_digest": "sha256:1dfd18b9b289c3ee5e477a047a5d0d4585cbfee111283972513a88d138473799",
+  "case_count": 17,
+  "request_count": 76,
+  "case_ids": [
+    "DIFF-001",
+    "DIFF-002",
+    "DIFF-003",
+    "DIFF-004",
+    "DIFF-005",
+    "DIFF-006",
+    "DIFF-007",
+    "DIFF-008",
+    "DIFF-009",
+    "DIFF-010",
+    "DIFF-011",
+    "DIFF-012",
+    "DIFF-013",
+    "DIFF-014",
+    "DIFF-015",
+    "DIFF-016",
+    "DIFF-017"
+  ],
+  "matrix_schema_version": 1,
+  "matrix_profile": "core-required",
+  "matrix_release_evidence": false,
+  "matrix_cases": [
+    {
+      "id": "DIFF-001",
+      "service": "WFS",
+      "dimension": "success",
+      "status": "automated-live",
+      "runner": "tools/test-wfs-success.ps1",
+      "pass_marker": "WFS_VERSIONED_DESCRIBE_SCHEMA_PARITY=PASS",
+      "count_marker": "CAPTURE_COUNT=13",
+      "request_count": 13
+    },
+    {
+      "id": "DIFF-002",
+      "service": "WCS",
+      "dimension": "success",
+      "status": "automated-live",
+      "runner": "tools/test-wcs-coverages.ps1",
+      "pass_marker": "WCS_COVERAGE_GATE=PASS",
+      "count_marker": "CAPTURE_COUNT=6",
+      "request_count": 6
+    },
+    {
+      "id": "DIFF-003",
+      "service": "WMTS",
+      "dimension": "success",
+      "status": "automated-live",
+      "runner": "tools/test-wmts-images.ps1",
+      "pass_marker": "WMTS_IMAGE_GATE=PASS",
+      "count_marker": "CAPTURE_COUNT=2",
+      "request_count": 2
+    },
+    {
+      "id": "DIFF-004",
+      "service": "WMS",
+      "dimension": "error",
+      "status": "automated-live",
+      "runner": "tools/test-wms-exception-images.ps1",
+      "pass_marker": "WMS_EXCEPTION_IMAGE_GATE=PASS",
+      "count_marker": "CAPTURE_COUNT=1",
+      "request_count": 1
+    },
+    {
+      "id": "DIFF-005",
+      "service": "WFS",
+      "dimension": "error-boundary",
+      "status": "automated-live",
+      "runner": "tools/test-wfs-boundary.ps1",
+      "pass_marker": "WFS_BOUNDARY_SEMANTIC_DIFFERENTIAL=PASS",
+      "count_marker": "CAPTURE_COUNT=6",
+      "request_count": 6
+    },
+    {
+      "id": "DIFF-006",
+      "service": "WMS",
+      "dimension": "success",
+      "status": "automated-live",
+      "runner": "tools/test-wms-images.ps1",
+      "pass_marker": "WMS_IMAGE_GATE=PASS",
+      "count_marker": "CAPTURE_COUNT=2",
+      "request_count": 2
+    },
+    {
+      "id": "DIFF-007",
+      "service": "OWS/WMS/WMTS/WCS",
+      "dimension": "cross-service-error-boundary",
+      "status": "automated-live",
+      "runner": "tools/test-cross-service-boundary.ps1",
+      "pass_marker": "CROSS_SERVICE_BOUNDARY_SEMANTIC_DIFFERENTIAL=PASS",
+      "count_marker": "CAPTURE_COUNT=9",
+      "request_count": 9
+    },
+    {
+      "id": "DIFF-008",
+      "service": "OWS/WMS/WFS/WMTS/WCS/REST",
+      "dimension": "authorization",
+      "status": "automated-live",
+      "runner": "tools/test-authorization-anonymous.ps1",
+      "pass_marker": "AUTHORIZATION_ANONYMOUS_GATE=PASS",
+      "count_marker": "CAPTURE_COUNT=5",
+      "request_count": 5
+    },
+    {
+      "id": "DIFF-009",
+      "service": "WFS",
+      "dimension": "known-difference-approval",
+      "status": "automated-live",
+      "runner": "tools/test-get-feature-with-lock-stored-query-differential.ps1",
+      "pass_marker": "GET_FEATURE_WITH_LOCK_STORED_QUERY_DIFFERENTIAL_GATE=PASS",
+      "count_marker": "GET_FEATURE_WITH_LOCK_STORED_QUERY_CASES=2",
+      "request_count": 2
+    },
+    {
+      "id": "DIFF-010",
+      "service": "WMS/WFS/WMTS/WCS",
+      "dimension": "resource-boundary",
+      "status": "automated-live",
+      "runner": "tools/test-resource-boundaries.ps1",
+      "pass_marker": "RESOURCE_BOUNDARY_SEMANTIC_DIFFERENTIAL=PASS",
+      "count_marker": "CAPTURE_COUNT=7",
+      "request_count": 7
+    },
+    {
+      "id": "DIFF-011",
+      "service": "WMS",
+      "dimension": "colormap-legend-visual",
+      "status": "automated-live",
+      "runner": "tools/test-wms-colormap-legend.ps1",
+      "pass_marker": "WMS_COLORMAP_LEGEND_GATE=PASS",
+      "count_marker": "CAPTURE_COUNT=1",
+      "request_count": 1
+    },
+    {
+      "id": "DIFF-012",
+      "service": "WMS",
+      "dimension": "rgb-raster-legend-visual",
+      "status": "automated-live",
+      "runner": "tools/test-wms-rgb-legend.ps1",
+      "pass_marker": "WMS_RGB_LEGEND_GATE=PASS",
+      "count_marker": "CAPTURE_COUNT=1",
+      "request_count": 1
+    },
+    {
+      "id": "DIFF-013",
+      "service": "WFS",
+      "dimension": "slow-reader-disconnect-http-recovery",
+      "status": "automated-live",
+      "runner": "tools/test-slow-client-recovery.ps1",
+      "pass_marker": "SLOW_CLIENT_HTTP_RECOVERY_GATE=PASS",
+      "count_marker": "CAPTURE_COUNT=4",
+      "request_count": 4
+    },
+    {
+      "id": "DIFF-014",
+      "service": "WMTS",
+      "dimension": "layer-matrix-upper-bound",
+      "status": "automated-live",
+      "runner": "tools/test-wmts-matrix-boundary.ps1",
+      "pass_marker": "WMTS_MATRIX_BOUNDARY_SEMANTIC_DIFFERENTIAL=PASS",
+      "count_marker": "CAPTURE_COUNT=1",
+      "request_count": 1
+    },
+    {
+      "id": "DIFF-015",
+      "service": "OWS/WMS/WFS/WMTS/WCS/REST",
+      "dimension": "authenticated-role-policy-matrix",
+      "status": "automated-live",
+      "runner": "tools/test-authenticated-role-differential.ps1",
+      "pass_marker": "AUTHENTICATED_ROLE_DIFFERENTIAL_GATE=PASS",
+      "count_marker": "AUTHENTICATED_ROLE_DIFFERENTIAL_CASES=10",
+      "request_count": 10,
+      "identities": [
+        "reader",
+        "administrator"
+      ],
+      "structural_comparison_count": 8,
+      "request_contract": [
+        {
+          "id": "auth-reader-wms-capabilities",
+          "service": "WMS",
+          "operation": "GetCapabilities",
+          "version": "1.3.0",
+          "structural": true
+        },
+        {
+          "id": "auth-reader-wfs-capabilities",
+          "service": "WFS",
+          "operation": "GetCapabilities",
+          "version": "2.0.0",
+          "structural": true
+        },
+        {
+          "id": "auth-reader-wmts-capabilities",
+          "service": "WMTS",
+          "operation": "GetCapabilities",
+          "version": "1.0.0",
+          "structural": true
+        },
+        {
+          "id": "auth-reader-wcs-capabilities",
+          "service": "WCS",
+          "operation": "GetCapabilities",
+          "version": "2.0.1",
+          "structural": true
+        },
+        {
+          "id": "auth-reader-rest-workspaces",
+          "service": "REST",
+          "operation": "ListWorkspaces",
+          "version": null,
+          "structural": false
+        }
+      ]
+    },
+    {
+      "id": "DIFF-016",
+      "service": "OWS/WMS/WFS/WMTS/WCS",
+      "dimension": "backend-cancellation-timeout-parity",
+      "status": "automated-live",
+      "runner": "tools/test-backend-cancellation-differential.ps1",
+      "pass_marker": "BACKEND_CANCELLATION_DIFFERENTIAL_GATE=PASS",
+      "count_marker": "BACKEND_CANCELLATION_DIFFERENTIAL_REQUESTS=4",
+      "request_count": 4
+    },
+    {
+      "id": "DIFF-017",
+      "service": "WMTS",
+      "dimension": "restful-gettile-image",
+      "status": "automated-live",
+      "runner": "tools/test-wmts-rest-images.ps1",
+      "pass_marker": "WMTS_REST_IMAGE_GATE=PASS",
+      "count_marker": "CAPTURE_COUNT=2",
+      "request_count": 2
+    }
+  ],
+  "execution_cases": [
+    {
+      "id": "DIFF-001",
+      "request_count": 13
+    },
+    {
+      "id": "DIFF-002",
+      "request_count": 6
+    },
+    {
+      "id": "DIFF-003",
+      "request_count": 2
+    },
+    {
+      "id": "DIFF-004",
+      "request_count": 1
+    },
+    {
+      "id": "DIFF-005",
+      "request_count": 6
+    },
+    {
+      "id": "DIFF-006",
+      "request_count": 2
+    },
+    {
+      "id": "DIFF-007",
+      "request_count": 9
+    },
+    {
+      "id": "DIFF-008",
+      "request_count": 5
+    },
+    {
+      "id": "DIFF-009",
+      "request_count": 2
+    },
+    {
+      "id": "DIFF-010",
+      "request_count": 7
+    },
+    {
+      "id": "DIFF-011",
+      "request_count": 1
+    },
+    {
+      "id": "DIFF-012",
+      "request_count": 1
+    },
+    {
+      "id": "DIFF-013",
+      "request_count": 4
+    },
+    {
+      "id": "DIFF-014",
+      "request_count": 1
+    },
+    {
+      "id": "DIFF-015",
+      "request_count": 10
+    },
+    {
+      "id": "DIFF-016",
+      "request_count": 4
+    },
+    {
+      "id": "DIFF-017",
+      "request_count": 2
+    }
+  ],
+  "matrix_digest": "sha256:1adcd13304d7200119deae47c3892bf71307a91026ccce8b5cb612224a6f18e3",
+  "matrix_execution_digest": "sha256:586e6f30d77a791f80009f3c8b4a132237974fce48268cb36a9e5af75f0733c8"
+}

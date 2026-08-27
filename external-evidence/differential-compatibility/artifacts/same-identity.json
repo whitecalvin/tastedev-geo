@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "check_id": "same-identity",
+  "decision": "pass",
+  "source_revision": "1732222f57d45dfd18cfb3b616692d98b49a5285",
+  "candidate_image_digest": "sha256:ea3f3f78984d1a93d987542bd8dd6ef2349b1206dee17340511f7e7fd26b8e65",
+  "reference_environment_digest": "sha256:7e6ea2574d6064a6ae70d906fc01658821159ee0f17a36d07c5f57109a9f377e",
+  "postgis_fixture_digest": "sha256:34ca3bd1c4f05ea7503db0d79b5fa806a069bde86bd6a6bbe5ae1950ffd53119",
+  "runner_environment_digest": "sha256:34a6ccb2dfc46d9c1f58b4c6d80de45c692df67b59fef697247af4bc13d57be1",
+  "candidate_binary_digest": "sha256:1dfd18b9b289c3ee5e477a047a5d0d4585cbfee111283972513a88d138473799",
+  "matrix_digest": "sha256:1adcd13304d7200119deae47c3892bf71307a91026ccce8b5cb612224a6f18e3",
+  "known_differences_digest": "sha256:c56cf75d69e986b8b4aa6cdc91b8de214bd9b906f40c41ea1ef85fcf75cb446d",
+  "environment_identity": {
+    "schema_version": 1,
+    "source_revision": "1732222f57d45dfd18cfb3b616692d98b49a5285",
+    "reference_environment_digest": "sha256:7e6ea2574d6064a6ae70d906fc01658821159ee0f17a36d07c5f57109a9f377e",
+    "postgis_fixture_digest": "sha256:34ca3bd1c4f05ea7503db0d79b5fa806a069bde86bd6a6bbe5ae1950ffd53119",
+    "runner_environment_digest": "sha256:34a6ccb2dfc46d9c1f58b4c6d80de45c692df67b59fef697247af4bc13d57be1",
+    "reference_probe_count": 4,
+    "postgis_probe_count": 2,
+    "runner_probe_count": 4,
+    "secret_values_materialized": false,
+    "endpoint_values_materialized": false
+  },
+  "case_id": "DIFF-015",
+  "request_count": 10,
+  "structural_comparison_count": 8,
+  "case_contract": {
+    "id": "DIFF-015",
+    "service": "OWS/WMS/WFS/WMTS/WCS/REST",
+    "dimension": "authenticated-role-policy-matrix",
+    "status": "automated-live",
+    "runner": "tools/test-authenticated-role-differential.ps1",
+    "pass_marker": "AUTHENTICATED_ROLE_DIFFERENTIAL_GATE=PASS",
+    "count_marker": "AUTHENTICATED_ROLE_DIFFERENTIAL_CASES=10",
+    "request_count": 10,
+    "identities": [
+      "reader",
+      "administrator"
+    ],
+    "structural_comparison_count": 8,
+    "request_contract": [
+      {
+        "id": "auth-reader-wms-capabilities",
+        "service": "WMS",
+        "operation": "GetCapabilities",
+        "version": "1.3.0",
+        "structural": true
+      },
+      {
+        "id": "auth-reader-wfs-capabilities",
+        "service": "WFS",
+        "operation": "GetCapabilities",
+        "version": "2.0.0",
+        "structural": true
+      },
+      {
+        "id": "auth-reader-wmts-capabilities",
+        "service": "WMTS",
+        "operation": "GetCapabilities",
+        "version": "1.0.0",
+        "structural": true
+      },
+      {
+        "id": "auth-reader-wcs-capabilities",
+        "service": "WCS",
+        "operation": "GetCapabilities",
+        "version": "2.0.1",
+        "structural": true
+      },
+      {
+        "id": "auth-reader-rest-workspaces",
+        "service": "REST",
+        "operation": "ListWorkspaces",
+        "version": null,
+        "structural": false
+      }
+    ]
+  },
+  "execution_case": {
+    "id": "DIFF-015",
+    "request_count": 10
+  },
+  "matrix_execution_digest": "sha256:586e6f30d77a791f80009f3c8b4a132237974fce48268cb36a9e5af75f0733c8"
+}

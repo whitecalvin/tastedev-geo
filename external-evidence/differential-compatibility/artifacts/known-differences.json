@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "check_id": "known-differences",
+  "decision": "pass",
+  "source_revision": "1732222f57d45dfd18cfb3b616692d98b49a5285",
+  "candidate_image_digest": "sha256:ea3f3f78984d1a93d987542bd8dd6ef2349b1206dee17340511f7e7fd26b8e65",
+  "candidate_binary_digest": "sha256:1dfd18b9b289c3ee5e477a047a5d0d4585cbfee111283972513a88d138473799",
+  "policy_digest": "sha256:c56cf75d69e986b8b4aa6cdc91b8de214bd9b906f40c41ea1ef85fcf75cb446d",
+  "approved_count": 0,
+  "pending_count": 0,
+  "resolved_ids": [
+    "DIFF-009",
+    "DIFF-016"
+  ],
+  "policy_records": {
+    "schema_version": 1,
+    "profile": "core-required",
+    "approved": [],
+    "pending": [],
+    "resolved": [
+      {
+        "id": "DIFF-009",
+        "evidence_case": "DIFF-009"
+      },
+      {
+        "id": "DIFF-016",
+        "evidence_case": "DIFF-016"
+      }
+    ]
+  }
+}

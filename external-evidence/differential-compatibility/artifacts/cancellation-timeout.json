@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "check_id": "cancellation-timeout",
+  "decision": "pass",
+  "source_revision": "1732222f57d45dfd18cfb3b616692d98b49a5285",
+  "candidate_image_digest": "sha256:ea3f3f78984d1a93d987542bd8dd6ef2349b1206dee17340511f7e7fd26b8e65",
+  "candidate_binary_digest": "sha256:1dfd18b9b289c3ee5e477a047a5d0d4585cbfee111283972513a88d138473799",
+  "reference_environment_digest": "sha256:7e6ea2574d6064a6ae70d906fc01658821159ee0f17a36d07c5f57109a9f377e",
+  "case_id": "DIFF-016",
+  "request_count": 4,
+  "case_contract": {
+    "id": "DIFF-016",
+    "service": "OWS/WMS/WFS/WMTS/WCS",
+    "dimension": "backend-cancellation-timeout-parity",
+    "status": "automated-live",
+    "runner": "tools/test-backend-cancellation-differential.ps1",
+    "pass_marker": "BACKEND_CANCELLATION_DIFFERENTIAL_GATE=PASS",
+    "count_marker": "BACKEND_CANCELLATION_DIFFERENTIAL_REQUESTS=4",
+    "request_count": 4
+  },
+  "execution_case": {
+    "id": "DIFF-016",
+    "request_count": 4
+  },
+  "matrix_execution_digest": "sha256:586e6f30d77a791f80009f3c8b4a132237974fce48268cb36a9e5af75f0733c8",
+  "observation": {
+    "reference": {
+      "lock_wait_observed": true,
+      "disconnect_cancellation": true,
+      "followup_recovered": true,
+      "early_status": "none",
+      "early_failure": "cancelled",
+      "early_category": "client-disconnect"
+    },
+    "candidate": {
+      "lock_wait_observed": true,
+      "disconnect_cancellation": true,
+      "followup_recovered": true,
+      "early_status": "none",
+      "early_failure": "cancelled",
+      "early_category": "client-disconnect"
+    }
+  }
+}

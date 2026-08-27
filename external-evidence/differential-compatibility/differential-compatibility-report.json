@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "component_id": "differential-compatibility",
+  "decision": "pass",
+  "source_revision": "1732222f57d45dfd18cfb3b616692d98b49a5285",
+  "candidate_image_digest": "sha256:ea3f3f78984d1a93d987542bd8dd6ef2349b1206dee17340511f7e7fd26b8e65",
+  "policy_revision": "core-release-components-v1",
+  "policy_digest": "sha256:643df2450a6800c2fa23b311e461c791c14d574fc35a7122a34b56ab6530f0cc",
+  "check_count": 5,
+  "checks": [
+    {
+      "id": "same-identity",
+      "evidence_digest": "sha256:dcbf62499b85f3ddf06d0712f5858ac422cb0e8d015dadfa36d25386adbdfab3"
+    },
+    {
+      "id": "postgis-results",
+      "evidence_digest": "sha256:bfcfad0e064d8d21e157a5d615b41d2efa4f6da7193995f602244e736962f33b"
+    },
+    {
+      "id": "cancellation-timeout",
+      "evidence_digest": "sha256:829fa738e9b9d7f86a8eb7b307c783c3c856ada559ee92a54ebed8a7242d4e66"
+    },
+    {
+      "id": "core-services",
+      "evidence_digest": "sha256:2979304553e292f5e995f688bb6fc10ed6d154703d5f0ebcd03ea6b4ecd7f12c"
+    },
+    {
+      "id": "known-differences",
+      "evidence_digest": "sha256:2b13fd5c5d7e73c06bf2c96501b1ab0a6f1c4a6627975ce244275f06337e84f9"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "check_id": "postgis-results",
+  "decision": "pass",
+  "source_revision": "1732222f57d45dfd18cfb3b616692d98b49a5285",
+  "candidate_image_digest": "sha256:ea3f3f78984d1a93d987542bd8dd6ef2349b1206dee17340511f7e7fd26b8e65",
+  "candidate_binary_digest": "sha256:1dfd18b9b289c3ee5e477a047a5d0d4585cbfee111283972513a88d138473799",
+  "reference_environment_digest": "sha256:7e6ea2574d6064a6ae70d906fc01658821159ee0f17a36d07c5f57109a9f377e",
+  "postgis_fixture_digest": "sha256:34ca3bd1c4f05ea7503db0d79b5fa806a069bde86bd6a6bbe5ae1950ffd53119",
+  "environment_identity": {
+    "schema_version": 1,
+    "source_revision": "1732222f57d45dfd18cfb3b616692d98b49a5285",
+    "reference_environment_digest": "sha256:7e6ea2574d6064a6ae70d906fc01658821159ee0f17a36d07c5f57109a9f377e",
+    "postgis_fixture_digest": "sha256:34ca3bd1c4f05ea7503db0d79b5fa806a069bde86bd6a6bbe5ae1950ffd53119",
+    "runner_environment_digest": "sha256:34a6ccb2dfc46d9c1f58b4c6d80de45c692df67b59fef697247af4bc13d57be1",
+    "reference_probe_count": 4,
+    "postgis_probe_count": 2,
+    "runner_probe_count": 4,
+    "secret_values_materialized": false,
+    "endpoint_values_materialized": false
+  },
+  "feature_type_count": 1,
+  "status_exact": 1,
+  "content_type_exact": 1,
+  "matched_exact": 1,
+  "results": [
+    {
+      "index": 1,
+      "status_exact": true,
+      "content_type_exact": true,
+      "matched_exact": true,
+      "reference_status": 200,
+      "candidate_status": 200,
+      "reference_media": "text/xml",
+      "candidate_media": "text/xml",
+      "reference_matched": "3",
+      "candidate_matched": "3"
+    }
+  ]
+}
