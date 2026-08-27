@@ -35,6 +35,9 @@ $selfTest = (& $writerPath -SelfTest 2>&1 | Out-String)
 if ($selfTest -notmatch 'HOSTED_BUILD_COMPONENT_EVIDENCE_SELF_TEST=PASS') {
     throw 'hosted-build component evidence writer self-test failed'
 }
+if ($selfTest -notmatch 'HOSTED_BUILD_SIGSTORE_RETRY_SELF_TEST=PASS') {
+    throw 'hosted-build Sigstore retry contract self-test failed'
+}
 
 $signerSelfTest = (& $signerPath -SelfTest 2>&1 | Out-String)
 if ($signerSelfTest -notmatch 'HOSTED_BUILD_COMPONENT_SIGNATURE_SELF_TEST=PASS') {
