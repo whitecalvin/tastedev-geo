@@ -121,6 +121,11 @@ and an operator-observed recovery environment.
 
 ## Terminal endurance gate
 
+Before the terminal endurance gate, differential compatibility must be materialized with the exact
+packaged executable as the sole `candidate_binary_digest`. Use the native-binary mode documented in
+`docs/operations/release-evidence.md`; do not substitute a retained OCI image identity. The dedicated
+manual native signer remains subject to separate dispatch approval and independent verification.
+
 After every preceding native gate passes, freeze source, release binary, configuration, fixture, and
 acceptance-binding digests. Recheck that no revision 4 process or scheduled instance is active. Only
 then, under explicit authorization, start one new zero-state 86,400-second revision 4 run. Preserve a

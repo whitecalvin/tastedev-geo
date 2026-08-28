@@ -43,7 +43,10 @@ struct ComponentEvidenceGateInput {
     schema_version: u8,
     component_id: String,
     source_revision: String,
-    candidate_image_digest: String,
+    #[serde(default)]
+    candidate_image_digest: Option<String>,
+    #[serde(default)]
+    candidate_binary_digest: Option<String>,
     checks: Vec<ComponentCheckArtifact>,
 }
 
@@ -158,6 +161,7 @@ fn validate_check_bindings(
         component_id: input.component_id,
         source_revision: input.source_revision,
         candidate_image_digest: input.candidate_image_digest,
+        candidate_binary_digest: input.candidate_binary_digest,
         checks,
     };
     Ok((evidence, ArtifactInventory { files, directories }))
@@ -401,7 +405,8 @@ mod tests {
             component_id: "license-review".to_owned(),
             decision: ReleaseGateDecision::Hold,
             source_revision: "a".repeat(40),
-            candidate_image_digest: format!("sha256:{}", "b".repeat(64)),
+            candidate_image_digest: Some(format!("sha256:{}", "b".repeat(64))),
+            candidate_binary_digest: None,
             policy_revision: COMPONENT_POLICY_REVISION.to_owned(),
             policy_digest: format!("sha256:{}", "c".repeat(64)),
             check_count: 0,

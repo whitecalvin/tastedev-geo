@@ -109,7 +109,10 @@ pub struct ComponentEvidenceInput {
     pub schema_version: u8,
     pub component_id: String,
     pub source_revision: String,
-    pub candidate_image_digest: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub candidate_image_digest: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub candidate_binary_digest: Option<String>,
     pub checks: Vec<ComponentCheckEvidence>,
 }
 
@@ -128,7 +131,10 @@ pub struct ComponentEvidenceReport {
     pub component_id: String,
     pub decision: ReleaseGateDecision,
     pub source_revision: String,
-    pub candidate_image_digest: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub candidate_image_digest: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub candidate_binary_digest: Option<String>,
     pub policy_revision: String,
     pub policy_digest: String,
     pub check_count: usize,
@@ -199,6 +205,7 @@ pub fn evaluate_component_evidence(
         decision,
         source_revision: input.source_revision.clone(),
         candidate_image_digest: input.candidate_image_digest.clone(),
+        candidate_binary_digest: input.candidate_binary_digest.clone(),
         policy_revision: policy.policy_revision.clone(),
         policy_digest: policy_digest.to_owned(),
         check_count: checks.len(),
@@ -274,7 +281,10 @@ pub fn validate_component_evidence_report(
             .source_revision
             .bytes()
             .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
-        || !is_sha256(&report.candidate_image_digest)
+        || !has_exactly_one_candidate_digest(
+            report.candidate_image_digest.as_deref(),
+            report.candidate_binary_digest.as_deref(),
+        )
     {
         bail!("component evidence report identity is invalid");
     }
@@ -313,12 +323,22 @@ fn validate_input_identity(input: &ComponentEvidenceInput, policy_digest: &str) 
             .source_revision
             .bytes()
             .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
-        || !is_sha256(&input.candidate_image_digest)
+        || !has_exactly_one_candidate_digest(
+            input.candidate_image_digest.as_deref(),
+            input.candidate_binary_digest.as_deref(),
+        )
         || !is_sha256(policy_digest)
     {
         bail!("component evidence input identity is invalid");
     }
     Ok(())
+}
+
+fn has_exactly_one_candidate_digest(image: Option<&str>, binary: Option<&str>) -> bool {
+    match (image, binary) {
+        (Some(digest), None) | (None, Some(digest)) => is_sha256(digest),
+        (Some(_), Some(_)) | (None, None) => false,
+    }
 }
 
 fn valid_id(value: &str) -> bool {
@@ -380,9 +400,46 @@ mod tests {
             schema_version: 1,
             component_id: REQUIRED_COMPONENT_CHECKS[0].0.to_owned(),
             source_revision: "a".repeat(40),
-            candidate_image_digest: format!("sha256:{}", "b".repeat(64)),
+            candidate_image_digest: Some(format!("sha256:{}", "b".repeat(64))),
+            candidate_binary_digest: None,
             checks,
         }
+    }
+
+    #[test]
+    fn accepts_one_native_binary_identity_and_rejects_ambiguous_identity() {
+        let mut native = input();
+        native.candidate_binary_digest = native.candidate_image_digest.take();
+        let report =
+            evaluate_component_evidence(&policy(), &format!("sha256:{}", "c".repeat(64)), &native)
+                .unwrap();
+        assert!(report.candidate_image_digest.is_none());
+        assert_eq!(
+            report.candidate_binary_digest,
+            native.candidate_binary_digest
+        );
+
+        let mut ambiguous = input();
+        ambiguous.candidate_binary_digest = Some(format!("sha256:{}", "d".repeat(64)));
+        assert!(
+            evaluate_component_evidence(
+                &policy(),
+                &format!("sha256:{}", "c".repeat(64)),
+                &ambiguous,
+            )
+            .is_err()
+        );
+
+        let mut missing = input();
+        missing.candidate_image_digest = None;
+        assert!(
+            evaluate_component_evidence(
+                &policy(),
+                &format!("sha256:{}", "c".repeat(64)),
+                &missing,
+            )
+            .is_err()
+        );
     }
 
     #[test]

@@ -20,6 +20,7 @@ $requiredRepositoryTools = @(
     'test-wfs10-cite-failed-volume-cleanup-policy.ps1',
     'test-wfs10-cite-compose-preflight.ps1',
     'test-wfs10-cite-standard-fixture.ps1',
+    'test-native-differential-component-independent-signer-policy.ps1',
     'start-wfs10-cite-isolated.ps1',
     'test-wfs10-cite-isolated-live-readiness.ps1',
     'remove-wfs10-cite-failed-volumes.ps1'
@@ -164,7 +165,13 @@ try {
         } elseif ($case.runner -eq 'component-signature-result-self-test') {
             $output = (& (Join-Path $PSScriptRoot 'verify-sigstore-component.ps1') `
                     -SelfTest 2>&1 | Out-String)
-            if ($output -notmatch 'COMPONENT_SIGNATURE_RESULT_SELF_TEST=PASS') {
+            $nativeSignerPolicy = (& (Join-Path $PSScriptRoot `
+                        'test-native-differential-component-independent-signer-policy.ps1') `
+                    2>&1 | Out-String)
+            if ($LASTEXITCODE -ne 0 -or
+                $output -notmatch 'COMPONENT_SIGNATURE_RESULT_SELF_TEST=PASS' -or
+                $nativeSignerPolicy -notmatch `
+                    'NATIVE_DIFFERENTIAL_COMPONENT_INDEPENDENT_SIGNER_POLICY_GATE=PASS') {
                 throw "security component signature-result binding failed: $($case.id)"
             }
         } elseif ($case.runner -eq 'production-release-input-preparer-policy') {

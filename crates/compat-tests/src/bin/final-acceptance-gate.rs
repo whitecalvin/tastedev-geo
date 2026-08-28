@@ -425,7 +425,8 @@ fn verify_component_evidence_reports(
         if report.component_id != component.id
             || report.decision != component.decision
             || report.source_revision != component.source_revision
-            || report.candidate_image_digest != component.candidate_image_digest
+            || report.candidate_image_digest.as_deref() != Some(&component.candidate_image_digest)
+            || report.candidate_binary_digest.is_some()
         {
             bail!("final acceptance component evidence report differs from the component");
         }
@@ -992,7 +993,8 @@ mod tests {
             component_id: component.id.clone(),
             decision: component.decision,
             source_revision: component.source_revision.clone(),
-            candidate_image_digest: component.candidate_image_digest.clone(),
+            candidate_image_digest: Some(component.candidate_image_digest.clone()),
+            candidate_binary_digest: None,
             policy_revision: COMPONENT_POLICY_REVISION.to_owned(),
             policy_digest: policy_digest.clone(),
             check_count: checks.len(),

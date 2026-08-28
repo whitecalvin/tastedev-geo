@@ -9,6 +9,7 @@ param(
     [string]$ExpectedCandidateBinaryDigest,
     [string]$OutputDirectory,
     [string]$EnvFile = (Join-Path $PSScriptRoot '..\.env'),
+    [switch]$NativeBinaryProfile,
     [switch]$SelfTest
 )
 
@@ -294,6 +295,11 @@ function Write-OutputSet {
             }
         }
     }
+    if ([string]::IsNullOrWhiteSpace($ImageDigest)) {
+        foreach ($payload in $payloads.Values) {
+            [void]$payload.Remove('candidate_image_digest')
+        }
+    }
     $checks = @()
     foreach ($checkId in $requiredChecks) {
         $path = Join-Path $artifacts "$checkId.json"
@@ -304,10 +310,18 @@ function Write-OutputSet {
             relative_path = "$checkId.json"
         }
     }
-    Write-CanonicalJson ([ordered]@{
-            schema_version = 1; component_id = 'differential-compatibility'
-            source_revision = $SourceCommit; candidate_image_digest = $ImageDigest; checks = $checks
-        }) (Join-Path $Directory 'differential-compatibility-input.json')
+    $componentInput = [ordered]@{
+        schema_version = 1; component_id = 'differential-compatibility'
+        source_revision = $SourceCommit
+    }
+    if ([string]::IsNullOrWhiteSpace($ImageDigest)) {
+        $componentInput.candidate_binary_digest = $BinaryDigest
+    } else {
+        $componentInput.candidate_image_digest = $ImageDigest
+    }
+    $componentInput.checks = $checks
+    Write-CanonicalJson $componentInput `
+        (Join-Path $Directory 'differential-compatibility-input.json')
 }
 
 function Invoke-ComponentGate([string]$Directory) {
@@ -409,6 +423,7 @@ function Get-MarkerText([string]$Text, [string]$Name, [string]$Pattern) {
 if ($SelfTest) {
     $root = Join-Path ([IO.Path]::GetTempPath()) `
         ("tastegeo-differential-component-{0}-{1}" -f $PID, [guid]::NewGuid().ToString('N'))
+    $nativeRoot = $null
     try {
         $matrixDocument = Get-Content -Raw -LiteralPath `
             (Join-Path $rust 'docs\differential-compatibility-matrix.json') | ConvertFrom-Json -Depth 20
@@ -541,7 +556,7 @@ if ($SelfTest) {
         }
         Write-OutputSet $root ('a' * 40) ('sha256:' + ('b' * 64)) `
             ('sha256:' + ('c' * 64)) ('sha256:' + ('d' * 64)) ('sha256:' + ('e' * 64)) `
-            ('sha256:' + ('0' * 64)) `
+            ('sha256:' + ('9' * 64)) `
             ('sha256:' + ('1' * 64)) ('sha256:' + ('2' * 64)) $execution $postgis `
             $cancellationObservation $known `
             $matrixDocument $knownDocument $environmentIdentity
@@ -559,6 +574,39 @@ if ($SelfTest) {
         }
         if (@(Get-ChildItem -LiteralPath (Join-Path $root 'artifacts') -File).Count -ne 5) {
             throw 'differential component artifact cardinality is invalid'
+        }
+        $nativeRoot = "$root-native"
+        Write-OutputSet $nativeRoot ('a' * 40) '' `
+            ('sha256:' + ('c' * 64)) ('sha256:' + ('d' * 64)) ('sha256:' + ('e' * 64)) `
+            ('sha256:' + ('9' * 64)) `
+            ('sha256:' + ('1' * 64)) ('sha256:' + ('2' * 64)) $execution $postgis `
+            $cancellationObservation $known `
+            $matrixDocument $knownDocument $environmentIdentity
+        Invoke-ComponentGate $nativeRoot
+        $nativeInput = Get-Content -Raw -LiteralPath `
+            (Join-Path $nativeRoot 'differential-compatibility-input.json') |
+            ConvertFrom-Json -Depth 16
+        $nativeReport = Get-Content -Raw -LiteralPath `
+            (Join-Path $nativeRoot 'differential-compatibility-report.json') |
+            ConvertFrom-Json -Depth 16
+        if ($null -ne $nativeInput.candidate_image_digest -or
+            [string]$nativeInput.candidate_binary_digest -cne ('sha256:' + ('9' * 64)) -or
+            $null -ne $nativeReport.candidate_image_digest -or
+            [string]$nativeReport.candidate_binary_digest -cne ('sha256:' + ('9' * 64))) {
+            throw 'differential component native binary identity is invalid'
+        }
+        $nativeReportDigest = (Get-FileHash -LiteralPath `
+                (Join-Path $nativeRoot 'differential-compatibility-report.json') `
+                -Algorithm SHA256).Hash.ToLowerInvariant()
+        $nativeValidation = (& (Join-Path $PSScriptRoot `
+                    'test-differential-component-signing-input.ps1') `
+                -ComponentDirectory $nativeRoot -ExpectedReportSha256 $nativeReportDigest `
+                -ExpectedSourceRevision ('a' * 40) `
+                -ExpectedCandidateBinaryDigest ('sha256:' + ('9' * 64)) `
+                -PolicyRoot $rust 2>&1 | Out-String)
+        if ($LASTEXITCODE -ne 0 -or
+            $nativeValidation -notmatch 'DIFFERENTIAL_COMPONENT_SIGNING_INPUT_GATE=PASS') {
+            throw 'differential native component is incompatible with signing-input validation'
         }
         $overwriteRejected = $false
         try {
@@ -610,18 +658,24 @@ if ($SelfTest) {
         }
     } finally {
         if ([IO.Directory]::Exists($root)) { [IO.Directory]::Delete($root, $true) }
+        if ($null -ne $nativeRoot -and [IO.Directory]::Exists($nativeRoot)) {
+            [IO.Directory]::Delete($nativeRoot, $true)
+        }
     }
     Write-Output 'DIFFERENTIAL_COMPONENT_EVIDENCE_SELF_TEST=PASS'
     exit 0
 }
 
 $requiredArguments = @(
-    $ExpectedSourceCommit, $CandidateImageDigest, $EnvironmentIdentityManifestPath,
-    $CandidateBinaryPath,
+    $ExpectedSourceCommit, $EnvironmentIdentityManifestPath, $CandidateBinaryPath,
     $ExpectedCandidateBinaryDigest, $OutputDirectory
 )
 if (@($requiredArguments | Where-Object { [string]::IsNullOrWhiteSpace($_) }).Count -ne 0) {
     throw 'differential component evidence arguments are incomplete'
+}
+if (($NativeBinaryProfile -and -not [string]::IsNullOrWhiteSpace($CandidateImageDigest)) -or
+    (-not $NativeBinaryProfile -and [string]::IsNullOrWhiteSpace($CandidateImageDigest))) {
+    throw 'differential component candidate identity mode is invalid'
 }
 $head = (& git -C $rust rev-parse HEAD 2>$null | Out-String).Trim()
 $status = (& git -C $rust status --porcelain=v1 --untracked-files=all 2>$null | Out-String).Trim()

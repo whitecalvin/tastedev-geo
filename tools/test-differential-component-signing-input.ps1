@@ -2,7 +2,8 @@ param(
     [Parameter(Mandatory)] [string]$ComponentDirectory,
     [Parameter(Mandatory)] [string]$ExpectedReportSha256,
     [Parameter(Mandatory)] [string]$ExpectedSourceRevision,
-    [Parameter(Mandatory)] [string]$ExpectedCandidateImageDigest,
+    [string]$ExpectedCandidateImageDigest,
+    [string]$ExpectedCandidateBinaryDigest,
     [string]$PolicyRoot = (Split-Path -Parent $PSScriptRoot)
 )
 
@@ -140,9 +141,24 @@ if ($ExpectedSourceRevision -cnotmatch '^[0-9a-f]{40}$' -or
     $ExpectedSourceRevision -ceq $zero40) {
     throw 'ExpectedSourceRevision must be a non-placeholder lowercase commit ID'
 }
-if ($ExpectedCandidateImageDigest -cnotmatch '^sha256:[0-9a-f]{64}$' -or
-    $ExpectedCandidateImageDigest -ceq "sha256:$zero64") {
-    throw 'ExpectedCandidateImageDigest must be a non-placeholder SHA-256 digest'
+$imageBindingPresent = -not [string]::IsNullOrWhiteSpace($ExpectedCandidateImageDigest)
+$binaryBindingPresent = -not [string]::IsNullOrWhiteSpace($ExpectedCandidateBinaryDigest)
+if ($imageBindingPresent -eq $binaryBindingPresent) {
+    throw 'exactly one non-placeholder candidate SHA-256 digest is required'
+}
+$candidateField = if ([string]::IsNullOrWhiteSpace($ExpectedCandidateBinaryDigest)) {
+    'candidate_image_digest'
+} else {
+    'candidate_binary_digest'
+}
+$expectedCandidateDigest = if ($imageBindingPresent) {
+    $ExpectedCandidateImageDigest
+} else {
+    $ExpectedCandidateBinaryDigest
+}
+if ($expectedCandidateDigest -cnotmatch '^sha256:[0-9a-f]{64}$' -or
+    $expectedCandidateDigest -ceq "sha256:$zero64") {
+    throw 'exactly one non-placeholder candidate SHA-256 digest is required'
 }
 
 $component = Get-Item -LiteralPath $ComponentDirectory -Force
@@ -236,15 +252,15 @@ try {
     $inputRoot = $inputDocument.RootElement
     Assert-NoDuplicateProperties $inputRoot 'input'
     Assert-ExactProperties $inputRoot @(
-        'schema_version', 'component_id', 'source_revision', 'candidate_image_digest', 'checks'
+        'schema_version', 'component_id', 'source_revision', $candidateField, 'checks'
     ) 'input'
     if ((Get-RequiredInt $inputRoot 'schema_version' 'input') -ne 1 -or
         (Get-RequiredString $inputRoot 'component_id' '^differential-compatibility$' 'input') `
             -cne 'differential-compatibility' -or
         (Get-RequiredString $inputRoot 'source_revision' '^[0-9a-f]{40}$' 'input') `
             -cne $ExpectedSourceRevision -or
-        (Get-RequiredString $inputRoot 'candidate_image_digest' '^sha256:[0-9a-f]{64}$' 'input') `
-            -cne $ExpectedCandidateImageDigest) {
+        (Get-RequiredString $inputRoot $candidateField '^sha256:[0-9a-f]{64}$' 'input') `
+            -cne $expectedCandidateDigest) {
         throw 'The differential component input identity is invalid'
     }
 
@@ -252,7 +268,7 @@ try {
     Assert-NoDuplicateProperties $reportRoot 'report'
     Assert-ExactProperties $reportRoot @(
         'schema_version', 'component_id', 'decision', 'source_revision',
-        'candidate_image_digest', 'policy_revision', 'policy_digest', 'check_count', 'checks'
+        $candidateField, 'policy_revision', 'policy_digest', 'check_count', 'checks'
     ) 'report'
     if ((Get-RequiredInt $reportRoot 'schema_version' 'report') -ne 1 -or
         (Get-RequiredString $reportRoot 'component_id' '^differential-compatibility$' 'report') `
@@ -260,8 +276,8 @@ try {
         (Get-RequiredString $reportRoot 'decision' '^pass$' 'report') -cne 'pass' -or
         (Get-RequiredString $reportRoot 'source_revision' '^[0-9a-f]{40}$' 'report') `
             -cne $ExpectedSourceRevision -or
-        (Get-RequiredString $reportRoot 'candidate_image_digest' '^sha256:[0-9a-f]{64}$' `
-            'report') -cne $ExpectedCandidateImageDigest -or
+        (Get-RequiredString $reportRoot $candidateField '^sha256:[0-9a-f]{64}$' `
+            'report') -cne $expectedCandidateDigest -or
         (Get-RequiredString $reportRoot 'policy_revision' '^core-release-components-v1$' `
             'report') -cne 'core-release-components-v1' -or
         (Get-RequiredString $reportRoot 'policy_digest' '^sha256:[0-9a-f]{64}$' 'report') `
@@ -317,8 +333,8 @@ try {
             (Get-RequiredString $artifactRoot 'decision' '^pass$' "artifact.$checkId") -cne 'pass' -or
             (Get-RequiredString $artifactRoot 'source_revision' '^[0-9a-f]{40}$' `
                 "artifact.$checkId") -cne $ExpectedSourceRevision -or
-            (Get-RequiredString $artifactRoot 'candidate_image_digest' '^sha256:[0-9a-f]{64}$' `
-                "artifact.$checkId") -cne $ExpectedCandidateImageDigest) {
+            (Get-RequiredString $artifactRoot $candidateField '^sha256:[0-9a-f]{64}$' `
+                "artifact.$checkId") -cne $expectedCandidateDigest) {
             throw 'The differential component artifact identity is invalid'
         }
     }

@@ -6,6 +6,8 @@ param(
     [string]$ExpectedSourceRevision,
     [ValidatePattern('^sha256:[a-f0-9]{64}$')]
     [string]$ExpectedCandidateImageDigest,
+    [ValidatePattern('^sha256:[a-f0-9]{64}$')]
+    [string]$ExpectedCandidateBinaryDigest,
     [string]$EvidencePath,
     [string]$SignatureBundlePath,
     [ValidatePattern('^[a-z0-9][a-z0-9._-]{0,63}$')]
@@ -148,20 +150,21 @@ function Assert-EvidenceIdentity {
         [Parameter(Mandatory)] $ComponentPolicy,
         [Parameter(Mandatory)] [string]$Id,
         [Parameter(Mandatory)] [string]$SourceRevision,
-        [Parameter(Mandatory)] [string]$CandidateImageDigest
+        [Parameter(Mandatory)] [string]$CandidateField,
+        [Parameter(Mandatory)] [string]$CandidateDigest
     )
     $document = Get-Content -LiteralPath $Evidence.Path -Raw | ConvertFrom-Json -Depth 64
     $properties = @($document.PSObject.Properties.Name | Sort-Object)
     $expected = @(@(
             'schema_version', 'component_id', 'decision', 'source_revision',
-            'candidate_image_digest', 'policy_revision', 'policy_digest', 'check_count', 'checks'
+            $CandidateField, 'policy_revision', 'policy_digest', 'check_count', 'checks'
         ) | Sort-Object)
     $checks = @($document.checks)
     if (@(Compare-Object $properties $expected -SyncWindow 0).Count -ne 0 -or
         $document.schema_version -ne 1 -or [string]$document.component_id -cne $Id -or
         [string]$document.decision -cne 'pass' -or
         [string]$document.source_revision -cne $SourceRevision -or
-        [string]$document.candidate_image_digest -cne $CandidateImageDigest -or
+        [string]$document.$CandidateField -cne $CandidateDigest -or
         [string]$document.policy_revision -cne 'core-release-components-v1' -or
         [string]$document.policy_digest -cne $ComponentPolicy.Digest -or
         ($document.check_count -isnot [long] -and $document.check_count -isnot [int]) -or
@@ -194,7 +197,8 @@ function New-ComponentOutputs {
     param(
         [Parameter(Mandatory)] [string]$Id,
         [Parameter(Mandatory)] [string]$SourceRevision,
-        [Parameter(Mandatory)] [string]$CandidateImageDigest,
+        [Parameter(Mandatory)] [string]$CandidateField,
+        [Parameter(Mandatory)] [string]$CandidateDigest,
         [Parameter(Mandatory)] $Evidence,
         [Parameter(Mandatory)] $Signature,
         [Parameter(Mandatory)] [string]$BoundVerifierId,
@@ -217,7 +221,6 @@ function New-ComponentOutputs {
             verified = $true
             decision = 'pass'
             source_revision = $SourceRevision
-            candidate_image_digest = $CandidateImageDigest
             evidence_digest = $Evidence.Digest
             signature_digest = $Signature.Digest
             acceptance_binding_digest = $BindingDigest
@@ -228,13 +231,13 @@ function New-ComponentOutputs {
             verification_policy_digest = $Policy.Digest
             trust_root_digest = $TrustRoot.Digest
         }
+        $result.Insert(5, $CandidateField, $CandidateDigest)
         Write-CanonicalJson -Value $result -Path $resultPath
         $resultDigest = 'sha256:' + (Get-FileHash -LiteralPath $resultPath -Algorithm SHA256).Hash.ToLowerInvariant()
         $fragment = [ordered]@{
             id = $Id
             decision = 'pass'
             source_revision = $SourceRevision
-            candidate_image_digest = $CandidateImageDigest
             evidence_digest = $Evidence.Digest
             signature_digest = $Signature.Digest
             signature_verification_digest = $resultDigest
@@ -243,6 +246,7 @@ function New-ComponentOutputs {
             verification_policy_digest = $Policy.Digest
             trust_root_digest = $TrustRoot.Digest
         }
+        $fragment.Insert(3, $CandidateField, $CandidateDigest)
         Write-CanonicalJson -Value $fragment -Path (Join-Path $output 'component-fragment.json')
     } catch {
         if ([IO.Directory]::Exists($output)) { [IO.Directory]::Delete($output, $true) }
@@ -273,7 +277,7 @@ function Invoke-SelfTest {
             $externalEvidence = Get-RegularFileSnapshot `
                 $ExternalEvidencePath $maximumEvidenceBytes 'external self-test component evidence'
             Assert-EvidenceIdentity $externalEvidence $componentPolicy $ExternalComponentId `
-                ('a' * 40) ('sha256:' + ('b' * 64))
+                ('a' * 40) 'candidate_image_digest' ('sha256:' + ('b' * 64))
             $externalWeakenedPath = Join-Path $root 'weakened-external-evidence.json'
             $externalWeakened = Get-Content -LiteralPath $externalEvidence.Path -Raw |
                 ConvertFrom-Json -Depth 64
@@ -285,7 +289,8 @@ function Invoke-SelfTest {
             $externalWeakenedRejected = $false
             try {
                 Assert-EvidenceIdentity $externalWeakenedSnapshot $componentPolicy `
-                    $ExternalComponentId ('a' * 40) ('sha256:' + ('b' * 64))
+                    $ExternalComponentId ('a' * 40) 'candidate_image_digest' `
+                    ('sha256:' + ('b' * 64))
             } catch { $externalWeakenedRejected = $true }
             if (-not $externalWeakenedRejected) {
                 throw 'component verification self-test accepted weakened external evidence'
@@ -340,7 +345,20 @@ function Invoke-SelfTest {
         $verifier = Get-RegularFileSnapshot $paths['verifier.bin'] $maximumVerifierBytes 'verifier'
         $policy = Get-RegularFileSnapshot $paths['policy.json'] $maximumPolicyBytes 'policy'
         $trust = Get-RegularFileSnapshot $paths['trust-root.json'] $maximumPolicyBytes 'trust root'
-        Assert-EvidenceIdentity $evidence $componentPolicy 'distributed-runtime' $source $image
+        Assert-EvidenceIdentity $evidence $componentPolicy 'distributed-runtime' $source `
+            'candidate_image_digest' $image
+        $nativeEvidencePath = Join-Path $root 'native-evidence.json'
+        $nativeEvidenceDocument = Get-Content -LiteralPath $evidence.Path -Raw |
+            ConvertFrom-Json -Depth 64
+        $nativeEvidenceDocument.PSObject.Properties.Remove('candidate_image_digest')
+        $nativeDigest = 'sha256:' + ('9' * 64)
+        $nativeEvidenceDocument | Add-Member -NotePropertyName candidate_binary_digest `
+            -NotePropertyValue $nativeDigest
+        Write-CanonicalJson $nativeEvidenceDocument $nativeEvidencePath
+        $nativeEvidence = Get-RegularFileSnapshot $nativeEvidencePath $maximumEvidenceBytes `
+            'native evidence'
+        Assert-EvidenceIdentity $nativeEvidence $componentPolicy 'distributed-runtime' $source `
+            'candidate_binary_digest' $nativeDigest
         $weakenedEvidencePath = Join-Path $root 'weakened-evidence.json'
         $weakened = Get-Content -LiteralPath $paths['evidence.json'] -Raw | ConvertFrom-Json -Depth 64
         $weakened.checks = @($weakened.checks | Select-Object -Skip 1)
@@ -348,7 +366,10 @@ function Invoke-SelfTest {
         $weakened | ConvertTo-Json -Depth 64 | Set-Content -LiteralPath $weakenedEvidencePath -Encoding utf8NoBOM
         $weakenedSnapshot = Get-RegularFileSnapshot $weakenedEvidencePath $maximumEvidenceBytes 'weakened evidence'
         $weakenedRejected = $false
-        try { Assert-EvidenceIdentity $weakenedSnapshot $componentPolicy 'distributed-runtime' $source $image } catch { $weakenedRejected = $true }
+        try {
+            Assert-EvidenceIdentity $weakenedSnapshot $componentPolicy 'distributed-runtime' `
+                $source 'candidate_image_digest' $image
+        } catch { $weakenedRejected = $true }
         if (-not $weakenedRejected) { throw 'component verification self-test accepted a weakened check set' }
         Assert-VerificationPolicy $policy 'distributed-runtime' 'sigstore-cosign-v3' $testIdentity $testIssuer
         $policyRejected = $false
@@ -359,7 +380,8 @@ function Invoke-SelfTest {
         if (-not $policyRejected) { throw 'component verification self-test accepted policy identity drift' }
         $output = Join-Path $root 'output'
         $digest = 'sha256:' + ('3' * 64)
-        New-ComponentOutputs 'distributed-runtime' $source $image $evidence $signature `
+        New-ComponentOutputs 'distributed-runtime' $source 'candidate_image_digest' $image `
+            $evidence $signature `
             'sigstore-cosign-v3' $verifier $policy $trust $digest $digest $digest $output
         $result = Get-Content -LiteralPath (Join-Path $output 'signature-verification-result.json') -Raw | ConvertFrom-Json
         $fragment = Get-Content -LiteralPath (Join-Path $output 'component-fragment.json') -Raw | ConvertFrom-Json
@@ -369,6 +391,17 @@ function Invoke-SelfTest {
             $fragment.signature_verification_digest -cne
             ('sha256:' + (Get-FileHash -LiteralPath (Join-Path $output 'signature-verification-result.json') -Algorithm SHA256).Hash.ToLowerInvariant())) {
             throw 'component verification self-test output binding failed'
+        }
+        $nativeOutput = Join-Path $root 'native-output'
+        New-ComponentOutputs 'distributed-runtime' $source 'candidate_binary_digest' `
+            $nativeDigest $nativeEvidence $signature 'sigstore-cosign-v3' $verifier $policy `
+            $trust $digest $digest $digest $nativeOutput
+        $nativeResult = Get-Content -LiteralPath `
+            (Join-Path $nativeOutput 'signature-verification-result.json') -Raw |
+            ConvertFrom-Json
+        if ($null -ne $nativeResult.candidate_image_digest -or
+            [string]$nativeResult.candidate_binary_digest -cne $nativeDigest) {
+            throw 'component verification self-test native output binding failed'
         }
         Add-Content -LiteralPath $paths['evidence.json'] -Value 'tamper' -Encoding utf8NoBOM
         $rejected = $false
@@ -391,7 +424,7 @@ if (-not [string]::IsNullOrWhiteSpace($SelfTestEvidencePath)) {
 
 $requiredText = @{
     ComponentId = $ComponentId; ExpectedSourceRevision = $ExpectedSourceRevision
-    ExpectedCandidateImageDigest = $ExpectedCandidateImageDigest; EvidencePath = $EvidencePath
+    EvidencePath = $EvidencePath
     SignatureBundlePath = $SignatureBundlePath; VerifierId = $VerifierId
     VerifierBinaryPath = $VerifierBinaryPath; VerificationPolicyPath = $VerificationPolicyPath
     TrustRootPath = $TrustRootPath; AcceptanceBindingDigest = $AcceptanceBindingDigest
@@ -400,6 +433,21 @@ $requiredText = @{
 }
 if (@($requiredText.GetEnumerator() | Where-Object { [string]::IsNullOrWhiteSpace([string]$_.Value) }).Count -ne 0) {
     throw 'component signature verification arguments are incomplete'
+}
+$imageBindingPresent = -not [string]::IsNullOrWhiteSpace($ExpectedCandidateImageDigest)
+$binaryBindingPresent = -not [string]::IsNullOrWhiteSpace($ExpectedCandidateBinaryDigest)
+if ($imageBindingPresent -eq $binaryBindingPresent) {
+    throw 'exactly one candidate signature identity is required'
+}
+$candidateField = if ($imageBindingPresent) {
+    'candidate_image_digest'
+} else {
+    'candidate_binary_digest'
+}
+$candidateDigest = if ($imageBindingPresent) {
+    $ExpectedCandidateImageDigest
+} else {
+    $ExpectedCandidateBinaryDigest
 }
 $identity = [Environment]::GetEnvironmentVariable('TASTEGEO_COMPONENT_CERTIFICATE_IDENTITY', 'Process')
 $issuer = [Environment]::GetEnvironmentVariable('TASTEGEO_COMPONENT_OIDC_ISSUER', 'Process')
@@ -415,7 +463,8 @@ $verifier = Get-RegularFileSnapshot $VerifierBinaryPath $maximumVerifierBytes 'c
 $policy = Get-RegularFileSnapshot $VerificationPolicyPath $maximumPolicyBytes 'verification policy'
 $trust = Get-RegularFileSnapshot $TrustRootPath $maximumPolicyBytes 'trust root'
 Assert-ComponentEvidencePolicy $componentPolicy
-Assert-EvidenceIdentity $evidence $componentPolicy $ComponentId $ExpectedSourceRevision $ExpectedCandidateImageDigest
+Assert-EvidenceIdentity $evidence $componentPolicy $ComponentId $ExpectedSourceRevision `
+    $candidateField $candidateDigest
 Assert-VerificationPolicy $policy $ComponentId $VerifierId $identity $issuer
 
 & $verifier.Path verify-blob --bundle $signature.Path --trusted-root $trust.Path `
@@ -427,7 +476,7 @@ Assert-SnapshotUnchanged $signature 'component signature'
 Assert-SnapshotUnchanged $verifier 'component verifier'
 Assert-SnapshotUnchanged $policy 'verification policy'
 Assert-SnapshotUnchanged $trust 'trust root'
-New-ComponentOutputs $ComponentId $ExpectedSourceRevision $ExpectedCandidateImageDigest `
+New-ComponentOutputs $ComponentId $ExpectedSourceRevision $candidateField $candidateDigest `
     $evidence $signature $VerifierId $verifier $policy $trust $AcceptanceBindingDigest `
     $ReleasePolicyDigest $ReleaseEvidenceDigest $OutputDirectory
 Write-Output 'COMPONENT_SIGNATURE_RESULT_COUNT=1'

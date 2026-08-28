@@ -338,7 +338,8 @@ fn validate_component_report_binding(
     if report.component_id != component.id
         || report.decision != component.decision
         || report.source_revision != component.source_revision
-        || report.candidate_image_digest != component.candidate_image_digest
+        || report.candidate_image_digest.as_deref() != Some(&component.candidate_image_digest)
+        || report.candidate_binary_digest.is_some()
     {
         bail!("component evidence report differs from its final fragment");
     }
@@ -1305,7 +1306,8 @@ mod tests {
             component_id: id.to_owned(),
             decision: ReleaseGateDecision::Pass,
             source_revision: "a".repeat(40),
-            candidate_image_digest: format!("sha256:{}", "b".repeat(64)),
+            candidate_image_digest: Some(format!("sha256:{}", "b".repeat(64))),
+            candidate_binary_digest: None,
             policy_revision: COMPONENT_POLICY_REVISION.to_owned(),
             policy_digest: common.component_policy.clone(),
             check_count: required_checks.len(),

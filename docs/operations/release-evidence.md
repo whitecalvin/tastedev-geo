@@ -664,6 +664,10 @@ tools/write-differential-compatibility-component-evidence.ps1 `
   -OutputDirectory <new-component-directory>
 ```
 
+For the native Windows release, omit `-CandidateImageDigest` and add
+`-NativeBinaryProfile`. The writer then uses `candidate_binary_digest` as the sole top-level
+component identity. Supplying both identities, or selecting neither identity mode, fails closed.
+
 For the ordered local seven-suite candidate set, pass the preserved isolated combined fixture with
 `-CandidateDataDirectory`. This non-secret override applies only to the owned candidate process and
 does not rewrite or duplicate the private environment file. Omitting it uses the configured
@@ -729,6 +733,12 @@ tools/test-differential-component-signing-input.ps1 `
   -ExpectedCandidateImageDigest <sha256:64-lowercase-hex>
 ```
 
+For a native component, replace the last argument with
+`-ExpectedCandidateBinaryDigest <sha256:64-lowercase-hex>`. After separate approval, dispatch
+**Native differential component independent signer** from exact `main` with the binary digest and
+approval phrase `SIGN-NATIVE-DIFFERENTIAL-COMPONENT`. It is manual-only and distinct from the OCI
+signer; do not dispatch both for the same native report.
+
 After a separate operator approval, dispatch **Differential component independent signer** from
 `main` with the full evidence commit, the same three identities, and the exact approval phrase
 `SIGN-DIFFERENTIAL-COMPONENT`. The workflow reads only the fixed evidence path, uses a dedicated
@@ -739,6 +749,8 @@ bundle, signer identity, issuer, copied component artifacts, and verification po
 its own workflow identity; use the identity and issuer approved for that downloaded bundle when
 running `tools/verify-sigstore-component.ps1`. The final structured verification result cannot be
 created until the common acceptance-binding, release-policy, and release-evidence digests exist.
+For native verification, pass `-ExpectedCandidateBinaryDigest` instead of
+`-ExpectedCandidateImageDigest` to `tools/verify-sigstore-component.ps1`.
 
 ## Security component evidence
 
