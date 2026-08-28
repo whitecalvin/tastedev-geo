@@ -372,9 +372,13 @@ function Invoke-DifferentialSemanticComparison(
     try {
         [IO.File]::WriteAllBytes($referencePath, $ReferenceBody)
         [IO.File]::WriteAllBytes($candidatePath, $CandidateBody)
-        $executable = Join-Path $script:DifferentialRunnerRoot 'target\debug\compat-tests.exe'
+        $targetDirectory = Join-Path $script:DifferentialRunnerRoot 'target'
+        $binaryName = if ($IsWindows) { 'compat-tests.exe' } else { 'compat-tests' }
+        $executable = Join-Path $targetDirectory "debug\$binaryName"
         if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
-            & cargo build --locked --quiet -p compat-tests --bin compat-tests
+            & cargo build --locked --quiet `
+                --manifest-path (Join-Path $script:DifferentialRunnerRoot 'Cargo.toml') `
+                --target-dir $targetDirectory -p compat-tests --bin compat-tests
             if ($LASTEXITCODE -ne 0) { throw 'DIFFERENTIAL_COMPARATOR_BUILD_FAILED' }
         }
         & $executable --kind $Kind --reference $referencePath --candidate $candidatePath `

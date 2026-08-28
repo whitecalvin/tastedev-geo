@@ -2,6 +2,8 @@ $ErrorActionPreference = 'Stop'
 
 $writerPath = Join-Path $PSScriptRoot 'write-differential-compatibility-component-evidence.ps1'
 $writer = Get-Content -LiteralPath $writerPath -Raw -Encoding UTF8
+$commonPath = Join-Path $PSScriptRoot 'differential-runner-common.ps1'
+$common = Get-Content -LiteralPath $commonPath -Raw -Encoding UTF8
 $required = @(
     'function Assert-HostCompatibleCandidateBinary',
     'candidate binary is not a Windows PE executable',
@@ -14,6 +16,15 @@ $required = @(
 foreach ($pattern in $required) {
     if (-not $writer.Contains($pattern, [StringComparison]::Ordinal)) {
         throw "differential candidate host-format policy omits required contract: $pattern"
+    }
+}
+foreach ($pattern in @(
+        '--manifest-path (Join-Path $script:DifferentialRunnerRoot ''Cargo.toml'')',
+        '--target-dir $targetDirectory',
+        "if (`$IsWindows) { 'compat-tests.exe' } else { 'compat-tests' }"
+    )) {
+    if (-not $common.Contains($pattern, [StringComparison]::Ordinal)) {
+        throw "differential comparator CWD/host policy omits required contract: $pattern"
     }
 }
 
