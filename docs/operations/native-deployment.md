@@ -87,6 +87,23 @@ Migration runs against an isolated target. A backup is incomplete until a restor
 target succeeds and schema, cardinality, and state integrity are verified. Record RTO and RPO without
 recording endpoints or credentials.
 
+Run the bounded local native rehearsal with the source-bound package binary. It copies only into an
+isolated temporary root, verifies the original tree before and after, restores to two different roots,
+and requires readiness and a safe WMS read from both the restore and rollback trees:
+
+```powershell
+pwsh -NoProfile -File tools/test-native-migration-backup-restore.ps1 `
+  -CandidateBinary <package>\bin\tastegeo-server.exe `
+  -EnvFile <private-env-file> -OutputDirectory <repository>\target\<new-output>
+```
+
+The migration snapshot excludes the top-level `logs`, `cache`, `temp`, and `tmp` runtime roots;
+those are separately writable, bounded, and recreated rather than migrated. Shared reads permit an
+active reference process but the before/after source snapshot must remain identical. The summary
+contains only counts, durations, hashes, and booleans and remains
+`release_evidence=false`. A release PASS still requires approved storage, retention, RTO/RPO policy,
+and an operator-observed recovery environment.
+
 ## Terminal endurance gate
 
 After every preceding native gate passes, freeze source, release binary, configuration, fixture, and
