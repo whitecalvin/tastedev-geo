@@ -2,8 +2,19 @@ param()
 
 $ErrorActionPreference = 'Stop'
 $preflight = Join-Path $PSScriptRoot 'test-wfs10-cite-compose-preflight.ps1'
+$fixtureValidator = Join-Path $PSScriptRoot 'test-wfs10-cite-standard-fixture.ps1'
 if (-not (Test-Path -LiteralPath $preflight -PathType Leaf)) {
     throw 'WFS 1.0 CITE Compose preflight is missing'
+}
+if (-not (Test-Path -LiteralPath $fixtureValidator -PathType Leaf)) {
+    throw 'WFS 1.0 CITE standard fixture validator is missing'
+}
+$validatorResult = (& pwsh -NoProfile -File $fixtureValidator -SelfTest 2>&1 | Out-String)
+if ($LASTEXITCODE -ne 0 -or
+    $validatorResult -notmatch 'WFS10_CITE_STANDARD_FIXTURE_EXACT_TYPES_SELF_TEST=PASS' -or
+    $validatorResult -notmatch 'WFS10_CITE_STANDARD_FIXTURE_XML_SELF_TEST=PASS' -or
+    $validatorResult -notmatch 'WFS10_CITE_STANDARD_FIXTURE_SELF_TEST=PASS') {
+    throw 'WFS 1.0 CITE standard fixture validator self-test failed'
 }
 $result = (& pwsh -NoProfile -File $preflight -SelfTest 2>&1 | Out-String)
 $selfTestExit = $LASTEXITCODE

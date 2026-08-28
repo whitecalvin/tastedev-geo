@@ -19,6 +19,7 @@ $requiredRepositoryTools = @(
     'test-wfs10-cite-isolated-live-readiness-policy.ps1',
     'test-wfs10-cite-failed-volume-cleanup-policy.ps1',
     'test-wfs10-cite-compose-preflight.ps1',
+    'test-wfs10-cite-standard-fixture.ps1',
     'start-wfs10-cite-isolated.ps1',
     'test-wfs10-cite-isolated-live-readiness.ps1',
     'remove-wfs10-cite-failed-volumes.ps1'
