@@ -4,6 +4,7 @@ pub mod bounded_evidence_file;
 pub mod component_evidence;
 pub mod migration_recovery;
 pub mod native_ffi_audit;
+pub mod native_release;
 pub mod oci_runtime;
 pub mod production_distributed;
 pub mod production_rollout;

@@ -125,3 +125,14 @@ After every preceding native gate passes, freeze source, release binary, configu
 acceptance-binding digests. Recheck that no revision 4 process or scheduled instance is active. Only
 then, under explicit authorization, start one new zero-state 86,400-second revision 4 run. Preserve a
 failure checkpoint and never splice or automatically retry it.
+
+After revision 4, copy `docs/native-final-acceptance-input.template.json` outside the source tree and
+replace every placeholder with independently verified exact-candidate evidence. Evaluate it with:
+
+```text
+cargo run -p compat-tests --bin native-final-acceptance-gate -- \
+  --input <native-final-input.json> --output <new-pass-report.json>
+```
+
+Exit 0 is PASS, 2 is FAIL, and 3 is HOLD. This native schema never treats an OCI image digest as the
+Windows binary identity and writes an output only for PASS.
