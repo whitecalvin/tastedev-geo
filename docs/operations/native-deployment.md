@@ -38,6 +38,21 @@ Qualification must observe all of the following on Windows rather than infer the
 Authenticode is optional until a publisher certificate is provisioned. Artifact and evidence
 signature verification remains required independently of Authenticode.
 
+An elevated operator can execute one isolated NSSM lifecycle rehearsal after preparing a loopback
+configuration whose data/config paths are readable and cache/state roots writable by LocalService:
+
+```powershell
+pwsh -NoProfile -File tools/qualify-windows-native-service.ps1 `
+  -ServiceName TasteGeoQualification -BinaryPath <candidate.exe> `
+  -ConfigPath <native.json> -OutputDirectory <repository>\target\<new-output> -Apply
+```
+
+It installs only a previously absent service, observes readiness, kills the owned child once,
+requires NSSM to replace it and restore readiness, stops the service, then removes it only when the
+registered application still matches the expected binary. The rehearsal remains non-release
+evidence because service stop alone does not prove an application exit code and it does not impersonate
+LocalService to prove explicit write denial on configuration/data paths.
+
 Create a detached package only from the exact current Git commit:
 
 ```powershell

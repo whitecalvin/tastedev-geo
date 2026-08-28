@@ -4,9 +4,10 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $install = Join-Path $PSScriptRoot 'install-windows-native-service.ps1'
 $remove = Join-Path $PSScriptRoot 'remove-windows-native-service.ps1'
+$qualify = Join-Path $PSScriptRoot 'qualify-windows-native-service.ps1'
 $config = Join-Path $root 'docs\native-config.example.json'
 
-foreach ($path in @($install, $remove, $config)) {
+foreach ($path in @($install, $remove, $qualify, $config)) {
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
         throw "Windows native service asset missing: $([IO.Path]::GetFileName($path))"
     }
@@ -14,6 +15,7 @@ foreach ($path in @($install, $remove, $config)) {
 
 $installText = Get-Content -LiteralPath $install -Raw -Encoding UTF8
 $removeText = Get-Content -LiteralPath $remove -Raw -Encoding UTF8
+$qualifyText = Get-Content -LiteralPath $qualify -Raw -Encoding UTF8
 foreach ($token in @(
         '[switch]$Apply', 'IsInRole', 'LocalService', 'GEOSERVER_RS_CONFIG_FILE',
         'AppDirectory', 'AppExit', 'Restart', 'Test-Path', 'Get-Service')) {
@@ -29,6 +31,13 @@ foreach ($token in @('[switch]$Apply', 'IsInRole', 'ImagePath', 'remove', 'Get-S
 if ($installText -match '(?im)^\s*(?:sc(?:\.exe)?|nssm)\s+(?:create|install)\b' -or
     $removeText -match '(?im)^\s*(?:sc(?:\.exe)?|nssm)\s+(?:delete|remove)\b') {
     throw 'Windows service mutation is not guarded by an explicit invocation boundary'
+}
+foreach ($token in @('[switch]$Apply', 'Wait-NewProcess', 'Stop-Process', 'Wait-Ready',
+        'release_evidence = $false', 'acl_write_denial_observed = $false',
+        'application_graceful_exit_code_observed = $false')) {
+    if (-not $qualifyText.Contains($token, [StringComparison]::OrdinalIgnoreCase)) {
+        throw "Windows service qualification token missing: $token"
+    }
 }
 
 $document = Get-Content -LiteralPath $config -Raw -Encoding UTF8 | ConvertFrom-Json -Depth 10
