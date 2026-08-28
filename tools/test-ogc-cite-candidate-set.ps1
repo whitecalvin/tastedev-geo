@@ -10,6 +10,8 @@ $source = Get-Content -LiteralPath $runner -Raw
 foreach ($requiredFragment in @(
         "'ogc-cite-candidate-suite-' + [guid]::NewGuid().ToString('N')",
         "'-OutputDirectory', `$consoleOutput",
+        "'-CandidateDataDirectory'",
+        'candidate data directory override is invalid',
         '[IO.Directory]::Move($consoleOutput, $SuiteOutput)',
         "'ets-wms11' = [pscustomobject]@{ total = 88; passed = 88; skipped = 0 }",
         "'ets-wms13' = [pscustomobject]@{ total = 222; passed = 222; skipped = 0 }",

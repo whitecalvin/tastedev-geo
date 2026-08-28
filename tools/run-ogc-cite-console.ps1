@@ -8,6 +8,7 @@ param(
     [string]$SourcePreparationDirectory,
     [string]$OutputDirectory,
     [string]$EnvFile,
+    [string]$CandidateDataDirectory,
     [ValidateRange(5, 120)] [int]$StartupTimeoutSeconds = 30,
     [switch]$SelfTest
 )
@@ -704,6 +705,19 @@ $explicitEnvFile = -not [string]::IsNullOrWhiteSpace($EnvFile)
 if (-not $explicitEnvFile) { $EnvFile = Join-Path $project '.env' }
 $values = Get-RequiredEnvironmentValues $EnvFile $explicitEnvFile `
     @('REFERENCE_URL', 'GEOSERVER_DATA_DIR', 'POSTGIS_URL')
+if (-not [string]::IsNullOrWhiteSpace($CandidateDataDirectory)) {
+    if ($Target -ne 'candidate' -or
+        -not [IO.Path]::IsPathFullyQualified($CandidateDataDirectory) -or
+        -not (Test-Path -LiteralPath $CandidateDataDirectory -PathType Container)) {
+        throw 'candidate data directory override is invalid'
+    }
+    $candidateData = Get-Item -LiteralPath $CandidateDataDirectory -Force
+    if ($candidateData.LinkType -or
+        ($candidateData.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
+        throw 'candidate data directory override is invalid'
+    }
+    $values.GEOSERVER_DATA_DIR = $candidateData.FullName
+}
 
 $policy = Get-StrictJson $policyPath 'OGC CITE console execution policy'
 $suitePolicy = Get-StrictJson $suitePolicyPath 'OGC CITE suite policy'

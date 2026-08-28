@@ -664,6 +664,12 @@ tools/write-differential-compatibility-component-evidence.ps1 `
   -OutputDirectory <new-component-directory>
 ```
 
+For the ordered local seven-suite candidate set, pass the preserved isolated combined fixture with
+`-CandidateDataDirectory`. This non-secret override applies only to the owned candidate process and
+does not rewrite or duplicate the private environment file. Omitting it uses the configured
+`GEOSERVER_DATA_DIR`; a changed shared catalog can legitimately change conditional CITE cardinality
+and must not be accepted by relaxing the fixed profile totals.
+
 The preflight must PASS in the same operator environment before the identity producer starts. It
 reports missing or invalid inputs by variable name only, verifies the data directory, performs
 bounded reference and direct PostGIS connectivity probes, and keeps the database connection string

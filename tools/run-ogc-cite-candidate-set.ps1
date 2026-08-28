@@ -7,6 +7,7 @@ param(
     [string]$SourcePreparationDirectory,
     [string]$OutputDirectory,
     [string]$EnvFile,
+    [string]$CandidateDataDirectory,
     [ValidateRange(5, 120)] [int]$StartupTimeoutSeconds = 30,
     [switch]$ValidateOnly,
     [switch]$SelfTest
@@ -240,6 +241,10 @@ function Invoke-ConsoleSuite {
         [void]$start.ArgumentList.Add('-EnvFile')
         [void]$start.ArgumentList.Add($EnvFile)
     }
+    if (-not [string]::IsNullOrWhiteSpace($CandidateDataDirectory)) {
+        [void]$start.ArgumentList.Add('-CandidateDataDirectory')
+        [void]$start.ArgumentList.Add($CandidateDataDirectory)
+    }
     $process = [Diagnostics.Process]::new()
     $process.StartInfo = $start
     try {
@@ -468,6 +473,18 @@ if (-not (Test-Path -LiteralPath $consoleRunner -PathType Leaf)) {
 }
 if ([string]::IsNullOrWhiteSpace($EnvFile)) { $EnvFile = Join-Path $project '.env' }
 if (-not (Test-Path -LiteralPath $EnvFile -PathType Leaf)) { throw 'OGC CITE environment file is missing' }
+if (-not [string]::IsNullOrWhiteSpace($CandidateDataDirectory)) {
+    if (-not [IO.Path]::IsPathFullyQualified($CandidateDataDirectory) -or
+        -not (Test-Path -LiteralPath $CandidateDataDirectory -PathType Container)) {
+        throw 'candidate data directory override is invalid'
+    }
+    $candidateData = Get-Item -LiteralPath $CandidateDataDirectory -Force
+    if ($candidateData.LinkType -or
+        ($candidateData.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
+        throw 'candidate data directory override is invalid'
+    }
+    $CandidateDataDirectory = $candidateData.FullName
+}
 
 $candidateSnapshot = Get-RegularSnapshot -Path $CandidateBinary -MaximumBytes 1GB -Label 'candidate binary'
 if ($candidateSnapshot.Digest -cne $ExpectedCandidateBinaryDigest) {
