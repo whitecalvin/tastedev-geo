@@ -13,10 +13,11 @@ use datastore_api::{
     AttributeDescriptor, AttributeWriteMode, Capabilities, Capability, Comparison, DataType,
     Feature, FeatureStream, FeatureType, JoinPredicate, JoinProperty, JoinQuery, JoinSource,
     JoinStream, JoinedFeature, JoinedFeatureMember, Literal, Predicate, Query, QueryContext,
-    SortDirection, SpatialRelation, StoreError, TemporalRelation, Transaction, TransactionMode,
-    Value, VectorStore,
+    SchemaTypeHint, SchemaTypeHints, SortDirection, SpatialRelation, StoreError, TemporalRelation,
+    Transaction, TransactionMode, Value, VectorStore,
 };
 use futures_core::Stream;
+use futures_util::StreamExt;
 use geometry::{GeometryLimits, from_wkb};
 use postgis_transport::TransportPolicy;
 use tokio_postgres::error::SqlState;
@@ -87,6 +88,7 @@ pub struct PostgisStore {
     client: Arc<Client>,
     connection_url: Arc<Zeroizing<String>>,
     transport_policy: TransportPolicy,
+    dedicated_read_connections: bool,
     relation: Relation,
     schema: FeatureType,
 }
@@ -107,6 +109,7 @@ impl PostgisStore {
             client,
             connection_url: Arc::new(Zeroizing::new(connection_url.to_owned())),
             transport_policy,
+            dedicated_read_connections: true,
             relation,
             schema,
         })
@@ -133,6 +136,7 @@ impl PostgisStore {
             client,
             connection_url: Arc::new(Zeroizing::new(connection_url.to_owned())),
             transport_policy,
+            dedicated_read_connections: true,
             relation,
             schema: discovered,
         })
@@ -180,6 +184,7 @@ impl PostgisStore {
                 client,
                 connection_url: Arc::new(Zeroizing::new(connection_url.to_owned())),
                 transport_policy,
+                dedicated_read_connections: true,
                 relation,
                 schema: discovered,
             });
@@ -372,6 +377,47 @@ async fn discover_schema(client: &Client, relation: &Relation) -> Result<Feature
     };
     schema.validate()?;
     Ok(schema)
+}
+
+async fn discover_schema_type_hints(
+    client: &Client,
+    relation: &Relation,
+) -> Result<SchemaTypeHints, StoreError> {
+    let rows = client
+        .query(
+            "SELECT spatial_column, spatial_type FROM (SELECT f_geometry_column AS spatial_column, type AS spatial_type FROM public.geometry_columns WHERE f_table_schema = $1 AND f_table_name = $2 UNION ALL SELECT f_geography_column AS spatial_column, type AS spatial_type FROM public.geography_columns WHERE f_table_schema = $1 AND f_table_name = $2) spatial_columns ORDER BY spatial_column",
+            &[&relation.schema, &relation.table],
+        )
+        .await
+        .map_err(|_| StoreError::Backend)?;
+    let mut hints = SchemaTypeHints::new();
+    for row in rows {
+        let name = row
+            .try_get::<_, String>(0)
+            .map_err(|_| StoreError::Backend)?;
+        validate_identifier(&name)?;
+        let geometry_type = row
+            .try_get::<_, String>(1)
+            .map_err(|_| StoreError::Backend)?;
+        if let Some(hint) = postgis_geometry_type_hint(&geometry_type)
+            && hints.insert(name, hint).is_some()
+        {
+            return Err(StoreError::InvalidSchema);
+        }
+    }
+    Ok(hints)
+}
+
+fn postgis_geometry_type_hint(value: &str) -> Option<SchemaTypeHint> {
+    match value.to_ascii_uppercase().as_str() {
+        "POINT" => Some(SchemaTypeHint::Point),
+        "MULTIPOINT" => Some(SchemaTypeHint::MultiPoint),
+        "LINESTRING" | "CIRCULARSTRING" | "COMPOUNDCURVE" | "CURVE" => Some(SchemaTypeHint::Curve),
+        "MULTILINESTRING" | "MULTICURVE" => Some(SchemaTypeHint::MultiCurve),
+        "POLYGON" | "CURVEPOLYGON" | "SURFACE" => Some(SchemaTypeHint::Surface),
+        "MULTIPOLYGON" | "MULTISURFACE" => Some(SchemaTypeHint::MultiSurface),
+        _ => None,
+    }
 }
 
 fn postgres_type(data_type: &str, udt_name: &str, geometry: bool) -> Result<DataType, StoreError> {
@@ -809,6 +855,29 @@ pub fn plan_insert(
     schema: &FeatureType,
     feature: &Feature,
 ) -> Result<MutationPlan, StoreError> {
+    let mut materialized = None;
+    let id_descriptor = schema
+        .attributes
+        .iter()
+        .find(|descriptor| descriptor.name == relation.id_column);
+    let feature = if !feature.values.contains_key(&relation.id_column)
+        && id_descriptor.is_some_and(|descriptor| {
+            descriptor.data_type == DataType::String
+                && descriptor.write_mode == AttributeWriteMode::Required
+        }) {
+        let mut with_native_id = feature.clone();
+        let native_id = feature
+            .id
+            .strip_prefix(&format!("{}.", schema.name))
+            .unwrap_or(&feature.id)
+            .to_owned();
+        with_native_id
+            .values
+            .insert(relation.id_column.clone(), Value::String(native_id));
+        materialized.insert(with_native_id)
+    } else {
+        feature
+    };
     feature.validate_insert(schema, GeometryLimits::default())?;
     let mut parameters = Vec::new();
     let mut columns = Vec::new();
@@ -910,14 +979,14 @@ fn mutation_value_sql(
                 return Err(StoreError::InvalidFeature);
             }
             parameters.push(SqlParameter::String(value.clone()));
-            format!("${}::date", parameters.len())
+            format!("${}::text::date", parameters.len())
         }
         (Value::DateTime(value), DataType::DateTime) => {
             if !datastore_api::is_valid_datetime_literal(value) {
                 return Err(StoreError::InvalidFeature);
             }
             parameters.push(SqlParameter::String(value.clone()));
-            format!("${}::timestamptz", parameters.len())
+            format!("${}::text::timestamptz", parameters.len())
         }
         (Value::Binary(value), DataType::Binary) => {
             parameters.push(SqlParameter::Binary(value.clone()));
@@ -1536,20 +1605,46 @@ impl VectorStore for PostgisStore {
         }
     }
 
+    async fn schema_type_hints(
+        &self,
+        context: &QueryContext,
+        type_name: &str,
+    ) -> Result<SchemaTypeHints, StoreError> {
+        check_cancelled(context)?;
+        if type_name != self.schema.name {
+            return Err(StoreError::TypeNotFound);
+        }
+        discover_schema_type_hints(&self.client, &self.relation).await
+    }
+
     async fn query(
         &self,
         context: &QueryContext,
         query: Query,
     ) -> Result<FeatureStream, StoreError> {
-        execute_query(
-            &self.client,
-            self.transport_policy,
-            &self.relation,
-            &self.schema,
-            context,
-            query,
-        )
-        .await
+        if self.dedicated_read_connections {
+            let (client, transport_policy) =
+                connect_stream_client(self.connection_url.as_str(), self.transport_policy).await?;
+            execute_query(
+                &client,
+                transport_policy,
+                &self.relation,
+                &self.schema,
+                context,
+                query,
+            )
+            .await
+        } else {
+            execute_query(
+                &self.client,
+                self.transport_policy,
+                &self.relation,
+                &self.schema,
+                context,
+                query,
+            )
+            .await
+        }
     }
 
     async fn begin(
@@ -1611,6 +1706,19 @@ impl VectorStore for PostgisCatalogStore {
             .ok_or(StoreError::TypeNotFound)
     }
 
+    async fn schema_type_hints(
+        &self,
+        context: &QueryContext,
+        type_name: &str,
+    ) -> Result<SchemaTypeHints, StoreError> {
+        check_cancelled(context)?;
+        let (relation, _) = self
+            .relations
+            .get(type_name)
+            .ok_or(StoreError::TypeNotFound)?;
+        discover_schema_type_hints(&self.client, relation).await
+    }
+
     async fn query(
         &self,
         context: &QueryContext,
@@ -1620,15 +1728,9 @@ impl VectorStore for PostgisCatalogStore {
             .relations
             .get(&query.type_name)
             .ok_or(StoreError::TypeNotFound)?;
-        execute_query(
-            &self.client,
-            self.transport_policy,
-            relation,
-            schema,
-            context,
-            query,
-        )
-        .await
+        let (client, transport_policy) =
+            connect_stream_client(self.connection_url.as_str(), self.transport_policy).await?;
+        execute_query(&client, transport_policy, relation, schema, context, query).await
     }
 
     async fn join(
@@ -1636,14 +1738,9 @@ impl VectorStore for PostgisCatalogStore {
         context: &QueryContext,
         query: JoinQuery,
     ) -> Result<JoinStream, StoreError> {
-        execute_join_query(
-            &self.client,
-            self.transport_policy,
-            &self.relations,
-            context,
-            query,
-        )
-        .await
+        let (client, transport_policy) =
+            connect_stream_client(self.connection_url.as_str(), self.transport_policy).await?;
+        execute_join_query(&client, transport_policy, &self.relations, context, query).await
     }
 
     async fn begin(
@@ -1692,6 +1789,23 @@ async fn connect_transaction_client(
     Ok((client, transport_policy))
 }
 
+async fn connect_stream_client(
+    connection_url: &str,
+    expected_policy: TransportPolicy,
+) -> Result<(Client, TransportPolicy), StoreError> {
+    let (client, transport_policy) = postgis_transport::connect(connection_url)
+        .await
+        .map_err(|_| StoreError::Backend)?;
+    if transport_policy != expected_policy {
+        return Err(StoreError::Backend);
+    }
+    client
+        .batch_execute(&format!("SET statement_timeout = {STATEMENT_TIMEOUT_MS}"))
+        .await
+        .map_err(|_| StoreError::Backend)?;
+    Ok((client, transport_policy))
+}
+
 #[cfg(test)]
 async fn connect_cleartext_test_client(
     connection_url: &str,
@@ -1733,11 +1847,14 @@ async fn execute_query(
         }
         () = context.cancellation.cancelled() => {
             pending_cancellation.cancel().await;
+            if let Ok(rows) = query_rows.await {
+                drain_row_stream(rows).await;
+            }
             return Err(StoreError::Cancelled);
         }
     };
     Ok(Box::pin(PostgisFeatureStream {
-        rows: Box::pin(rows),
+        rows: Some(Box::pin(rows)),
         projected: plan.projected,
         cancellation: context.cancellation.clone(),
         cancel: client.cancel_token(),
@@ -1774,11 +1891,14 @@ async fn execute_join_query(
         }
         () = context.cancellation.cancelled() => {
             pending_cancellation.cancel().await;
+            if let Ok(rows) = query_rows.await {
+                drain_row_stream(rows).await;
+            }
             return Err(StoreError::Cancelled);
         }
     };
     Ok(Box::pin(PostgisJoinStream {
-        rows: Box::pin(rows),
+        rows: Some(Box::pin(rows)),
         projections: plan.projections,
         cancellation: context.cancellation.clone(),
         cancel: client.cancel_token(),
@@ -1801,6 +1921,11 @@ struct PostgisTransaction {
 struct PendingQueryCancellation {
     cancel: Option<tokio_postgres::CancelToken>,
     transport_policy: TransportPolicy,
+}
+
+async fn drain_row_stream(rows: RowStream) {
+    let mut rows = Box::pin(rows);
+    while rows.next().await.is_some() {}
 }
 
 impl PendingQueryCancellation {
@@ -2077,7 +2202,7 @@ fn classify_transaction_code(code: Option<&SqlState>) -> StoreError {
 }
 
 struct PostgisFeatureStream {
-    rows: Pin<Box<RowStream>>,
+    rows: Option<Pin<Box<RowStream>>>,
     projected: Vec<AttributeDescriptor>,
     cancellation: tokio_util::sync::CancellationToken,
     cancel: tokio_postgres::CancelToken,
@@ -2096,14 +2221,32 @@ impl Stream for PostgisFeatureStream {
             return Poll::Ready(None);
         }
         if let Some(future) = &mut self.cancel_future {
-            return match future.as_mut().poll(context) {
+            match future.as_mut().poll(context) {
                 Poll::Ready(()) => {
                     self.cancel_future = None;
-                    self.terminal = true;
-                    Poll::Ready(self.pending_error.take().map(Err))
                 }
-                Poll::Pending => Poll::Pending,
-            };
+                Poll::Pending => return Poll::Pending,
+            }
+        }
+        if self.pending_error.is_some() {
+            for _ in 0..64 {
+                match self
+                    .rows
+                    .as_mut()
+                    .expect("a live stream retains its rows")
+                    .as_mut()
+                    .poll_next(context)
+                {
+                    Poll::Ready(Some(_)) => {}
+                    Poll::Ready(None) => {
+                        self.terminal = true;
+                        return Poll::Ready(self.pending_error.take().map(Err));
+                    }
+                    Poll::Pending => return Poll::Pending,
+                }
+            }
+            context.waker().wake_by_ref();
+            return Poll::Pending;
         }
         if self.cancellation.is_cancelled() {
             let cancel = self.cancel.clone();
@@ -2115,7 +2258,13 @@ impl Stream for PostgisFeatureStream {
             context.waker().wake_by_ref();
             return Poll::Pending;
         }
-        match self.rows.as_mut().poll_next(context) {
+        match self
+            .rows
+            .as_mut()
+            .expect("a live stream retains its rows")
+            .as_mut()
+            .poll_next(context)
+        {
             Poll::Ready(Some(Ok(_))) if self.remaining == 0 => {
                 let cancel = self.cancel.clone();
                 let transport_policy = self.transport_policy;
@@ -2145,21 +2294,30 @@ impl Stream for PostgisFeatureStream {
 
 impl Drop for PostgisFeatureStream {
     fn drop(&mut self) {
-        if self.terminal || self.cancel_future.is_some() {
+        if self.terminal {
             return;
         }
+        let Some(mut rows) = self.rows.take() else {
+            return;
+        };
+        let cancel_future = self.cancel_future.take();
         let cancel = self.cancel.clone();
         let transport_policy = self.transport_policy;
         if let Ok(runtime) = tokio::runtime::Handle::try_current() {
             drop(runtime.spawn(async move {
-                let _ = postgis_transport::cancel(cancel, transport_policy).await;
+                if let Some(future) = cancel_future {
+                    future.await;
+                } else {
+                    let _ = postgis_transport::cancel(cancel, transport_policy).await;
+                }
+                while rows.next().await.is_some() {}
             }));
         }
     }
 }
 
 struct PostgisJoinStream {
-    rows: Pin<Box<RowStream>>,
+    rows: Option<Pin<Box<RowStream>>>,
     projections: Vec<JoinProjection>,
     cancellation: tokio_util::sync::CancellationToken,
     cancel: tokio_postgres::CancelToken,
@@ -2178,14 +2336,32 @@ impl Stream for PostgisJoinStream {
             return Poll::Ready(None);
         }
         if let Some(future) = &mut self.cancel_future {
-            return match future.as_mut().poll(context) {
+            match future.as_mut().poll(context) {
                 Poll::Ready(()) => {
                     self.cancel_future = None;
-                    self.terminal = true;
-                    Poll::Ready(self.pending_error.take().map(Err))
                 }
-                Poll::Pending => Poll::Pending,
-            };
+                Poll::Pending => return Poll::Pending,
+            }
+        }
+        if self.pending_error.is_some() {
+            for _ in 0..64 {
+                match self
+                    .rows
+                    .as_mut()
+                    .expect("a live stream retains its rows")
+                    .as_mut()
+                    .poll_next(context)
+                {
+                    Poll::Ready(Some(_)) => {}
+                    Poll::Ready(None) => {
+                        self.terminal = true;
+                        return Poll::Ready(self.pending_error.take().map(Err));
+                    }
+                    Poll::Pending => return Poll::Pending,
+                }
+            }
+            context.waker().wake_by_ref();
+            return Poll::Pending;
         }
         if self.cancellation.is_cancelled() {
             let cancel = self.cancel.clone();
@@ -2197,7 +2373,13 @@ impl Stream for PostgisJoinStream {
             context.waker().wake_by_ref();
             return Poll::Pending;
         }
-        match self.rows.as_mut().poll_next(context) {
+        match self
+            .rows
+            .as_mut()
+            .expect("a live stream retains its rows")
+            .as_mut()
+            .poll_next(context)
+        {
             Poll::Ready(Some(Ok(_))) if self.remaining == 0 => {
                 let cancel = self.cancel.clone();
                 let transport_policy = self.transport_policy;
@@ -2227,14 +2409,23 @@ impl Stream for PostgisJoinStream {
 
 impl Drop for PostgisJoinStream {
     fn drop(&mut self) {
-        if self.terminal || self.cancel_future.is_some() {
+        if self.terminal {
             return;
         }
+        let Some(mut rows) = self.rows.take() else {
+            return;
+        };
+        let cancel_future = self.cancel_future.take();
         let cancel = self.cancel.clone();
         let transport_policy = self.transport_policy;
         if let Ok(runtime) = tokio::runtime::Handle::try_current() {
             drop(runtime.spawn(async move {
-                let _ = postgis_transport::cancel(cancel, transport_policy).await;
+                if let Some(future) = cancel_future {
+                    future.await;
+                } else {
+                    let _ = postgis_transport::cancel(cancel, transport_policy).await;
+                }
+                while rows.next().await.is_some() {}
             }));
         }
     }
@@ -2339,6 +2530,23 @@ mod tests {
     use datastore_api::{Arithmetic, DistanceUnit, Predicate, SortBy, StringFunction};
     use futures_util::TryStreamExt;
     use geometry::{Coordinate, Envelope, Geometry};
+
+    #[test]
+    fn maps_postgis_geometry_types_to_precise_gml_schema_hints() {
+        for (name, expected) in [
+            ("POINT", Some(SchemaTypeHint::Point)),
+            ("MULTIPOINT", Some(SchemaTypeHint::MultiPoint)),
+            ("LINESTRING", Some(SchemaTypeHint::Curve)),
+            ("COMPOUNDCURVE", Some(SchemaTypeHint::Curve)),
+            ("MULTILINESTRING", Some(SchemaTypeHint::MultiCurve)),
+            ("POLYGON", Some(SchemaTypeHint::Surface)),
+            ("CURVEPOLYGON", Some(SchemaTypeHint::Surface)),
+            ("MULTIPOLYGON", Some(SchemaTypeHint::MultiSurface)),
+            ("GEOMETRY", None),
+        ] {
+            assert_eq!(postgis_geometry_type_hint(name), expected, "{name}");
+        }
+    }
 
     fn schema() -> FeatureType {
         FeatureType {
@@ -2455,6 +2663,32 @@ mod tests {
     }
 
     #[test]
+    fn mutation_plans_bind_temporal_text_before_database_casts() {
+        let relation = Relation::new("public", "roads", "id").unwrap();
+        let query = Query {
+            type_name: "roads".into(),
+            properties: None,
+            predicate: Some(Predicate::ResourceId("1".into())),
+            bbox: None,
+            sort: Vec::new(),
+            offset: 0,
+            limit: None,
+        };
+        let values = BTreeMap::from([
+            ("opened".into(), Value::Date("2026-08-29".into())),
+            (
+                "observed_at".into(),
+                Value::DateTime("2026-08-29T01:02:03Z".into()),
+            ),
+        ]);
+
+        let plan = plan_update(&relation, &schema(), &query, &values).unwrap();
+        assert!(plan.sql().contains("$1::text::timestamptz"));
+        assert!(plan.sql().contains("$2::text::date"));
+        assert_eq!(plan.parameter_count(), 3);
+    }
+
+    #[test]
     fn insert_plan_omits_generated_and_defaulted_columns_and_returns_native_id() {
         let relation = Relation::new("public", "roads", "id").unwrap();
         let mut schema = schema();
@@ -2487,6 +2721,28 @@ mod tests {
             plan_insert(&relation, &schema, &invalid),
             Err(StoreError::InvalidFeature)
         ));
+    }
+
+    #[test]
+    fn insert_plan_materializes_required_string_primary_key_from_public_feature_id() {
+        let relation = Relation::new("public", "roads", "id").unwrap();
+        let mut schema = schema();
+        schema.attributes[0].data_type = DataType::String;
+        let feature = Feature {
+            id: "roads.client-1".to_owned(),
+            values: BTreeMap::from([
+                ("name".to_owned(), Value::String("First".to_owned())),
+                (
+                    "geom".to_owned(),
+                    Value::Geometry(Geometry::Point(Some(Coordinate::xy(1.0, 2.0)))),
+                ),
+            ]),
+        };
+
+        let plan = plan_insert(&relation, &schema, &feature).unwrap();
+        assert!(plan.sql().contains("(\"id\", \"name\", \"geom\")"));
+        assert_eq!(plan.parameter_count(), 4);
+        assert!(!plan.sql().contains("client-1"));
     }
 
     #[test]
@@ -2624,6 +2880,66 @@ mod tests {
         assert!(matches!(
             plan_join_query(&relations, &unsafe_query),
             Err(StoreError::InvalidQuery)
+        ));
+    }
+
+    #[test]
+    fn spatial_self_join_uses_distinct_safe_aliases_for_one_relation() {
+        let mut primitive = schema();
+        primitive.name = "PrimitiveGeoFeature".into();
+        primitive.attributes.extend([
+            AttributeDescriptor {
+                name: "surfaceProperty".into(),
+                data_type: DataType::Geometry,
+                nullable: true,
+                write_mode: datastore_api::AttributeWriteMode::Required,
+            },
+            AttributeDescriptor {
+                name: "curveProperty".into(),
+                data_type: DataType::Geometry,
+                nullable: true,
+                write_mode: datastore_api::AttributeWriteMode::Required,
+            },
+        ]);
+        let relations = BTreeMap::from([(
+            "PrimitiveGeoFeature".into(),
+            (
+                Relation::new("public", "PrimitiveGeoFeature", "id").unwrap(),
+                primitive,
+            ),
+        )]);
+        let property = |source: &str, property: &str| JoinProperty {
+            source: source.into(),
+            property: property.into(),
+        };
+        let query = JoinQuery {
+            sources: vec![
+                JoinSource {
+                    type_name: "PrimitiveGeoFeature".into(),
+                    alias: "_join0".into(),
+                    properties: None,
+                },
+                JoinSource {
+                    type_name: "PrimitiveGeoFeature".into(),
+                    alias: "_join1".into(),
+                    properties: None,
+                },
+            ],
+            predicate: JoinPredicate::Spatial {
+                left: property("_join0", "surfaceProperty"),
+                relation: SpatialRelation::Intersects,
+                right: property("_join1", "curveProperty"),
+            },
+            sort: Vec::new(),
+            offset: 0,
+            limit: None,
+        };
+        let plan = plan_join_query(&relations, &query).unwrap();
+        assert!(plan.sql().contains(
+            "FROM \"public\".\"PrimitiveGeoFeature\" AS \"_join0\" CROSS JOIN \"public\".\"PrimitiveGeoFeature\" AS \"_join1\""
+        ));
+        assert!(plan.sql().contains(
+            "ST_Intersects(\"_join0\".\"surfaceProperty\", \"_join1\".\"curveProperty\")"
         ));
     }
 
@@ -2984,16 +3300,32 @@ mod tests {
             .unwrap();
         assert!(features.len() <= 1);
 
-        let cancelled_context = QueryContext::new("postgis-cancel", 1);
-        let mut cancelled_stream = store
-            .query(&cancelled_context, base_query.clone())
+        for attempt in 0..4 {
+            let cancelled_context = QueryContext::new(format!("postgis-cancel-{attempt}"), 1);
+            let mut cancelled_stream = store
+                .query(&cancelled_context, base_query.clone())
+                .await
+                .unwrap();
+            cancelled_context.cancellation.cancel();
+            assert_eq!(
+                tokio::time::timeout(
+                    std::time::Duration::from_secs(5),
+                    cancelled_stream.try_next(),
+                )
+                .await
+                .expect("stream cancellation must complete"),
+                Err(StoreError::Cancelled)
+            );
+            let probe: i32 = tokio::time::timeout(
+                std::time::Duration::from_secs(5),
+                store.client.query_one("SELECT 1::int4", &[]),
+            )
             .await
-            .unwrap();
-        cancelled_context.cancellation.cancel();
-        assert_eq!(
-            cancelled_stream.try_next().await,
-            Err(StoreError::Cancelled)
-        );
+            .expect("the connection must remain responsive after cancellation")
+            .expect("the connection must return to ReadyForQuery")
+            .get(0);
+            assert_eq!(probe, 1);
+        }
 
         let id_type = schema
             .attributes
@@ -3145,6 +3477,7 @@ mod tests {
             client: Arc::new(client),
             connection_url: Arc::new(Zeroizing::new(url)),
             transport_policy,
+            dedicated_read_connections: false,
             relation,
             schema,
         };

@@ -20,6 +20,7 @@ $requiredRepositoryTools = @(
     'test-wfs10-cite-failed-volume-cleanup-policy.ps1',
     'test-wfs10-cite-compose-preflight.ps1',
     'test-wfs10-cite-standard-fixture.ps1',
+    'test-ogc-cite-applicability-policy.ps1',
     'test-native-differential-component-independent-signer-policy.ps1',
     'start-wfs10-cite-isolated.ps1',
     'test-wfs10-cite-isolated-live-readiness.ps1',
@@ -222,6 +223,13 @@ try {
             if ($LASTEXITCODE -ne 0 -or
                 $output -notmatch 'OGC_CITE_CANDIDATE_SET_POLICY_GATE=PASS') {
                 throw "security OGC CITE candidate-set policy failed: $($case.id)"
+            }
+        } elseif ($case.runner -eq 'ogc-cite-applicability-policy') {
+            $output = (& (Join-Path $PSScriptRoot `
+                        'test-ogc-cite-applicability-policy.ps1') 2>&1 | Out-String)
+            if ($LASTEXITCODE -ne 0 -or
+                $output -notmatch 'OGC_CITE_APPLICABILITY_POLICY_GATE=PASS') {
+                throw "security OGC CITE applicability policy failed: $($case.id)"
             }
         } elseif ($case.runner -eq 'wfs10-cite-compose-preflight-policy') {
             $policy = Join-Path $PSScriptRoot 'test-wfs10-cite-compose-preflight-policy.ps1'

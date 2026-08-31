@@ -1,0 +1,12 @@
+diff --git a/src/main/java/org/opengis/cite/iso19142/locking/LockFeatureTests.java b/src/main/java/org/opengis/cite/iso19142/locking/LockFeatureTests.java
+--- a/src/main/java/org/opengis/cite/iso19142/locking/LockFeatureTests.java
++++ b/src/main/java/org/opengis/cite/iso19142/locking/LockFeatureTests.java
+@@ -198,7 +198,7 @@ public class LockFeatureTests extends LockingFixture {
+ 		this.rspEntity = rsp.readEntity(Document.class);
+ 		Assert.assertEquals(rsp.getStatus(), Status.OK.getStatusCode(),
+ 				ErrorMessage.get(ErrorMessageKeys.UNEXPECTED_STATUS));
+-		Element featureColl = (Element) this.rspEntity.getElementsByTagNameNS(Namespaces.WFS, WFS2.FEATURE_COLLECTION)
++		Element featureColl = (Element) this.rspEntity.getElementsByTagNameNS(Namespaces.WFS, WFS2.LOCK_FEATURE_RSP)
+ 			.item(0);
+ 		String lockId = featureColl.getAttribute("lockId");
+ 		Assert.assertFalse(lockId.isEmpty(), ErrorMessage.format(ErrorMessageKeys.MISSING_INFOSET_ITEM, "@lockId"));

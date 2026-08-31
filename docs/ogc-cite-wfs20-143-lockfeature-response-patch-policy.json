@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "policy_id": "wfs20-1.43-rfc3339-dom-lock-response-v3",
+  "suite": "ets-wfs20",
+  "suite_version": "1.43",
+  "original_revision": "843c9f358d32cd5ef92c0dd5bbb6ff6c08f6092a",
+  "original_tree": "d91e4d58c3ae92407eb09e00bc275446ba51c513",
+  "original_archive_sha256": "a39cd854c084981eedc9938b8fbe9a03c246a0d5d86c460e6e05dcb6ecea51bd",
+  "original_source_tree_sha256": "2ab71aac7c967823f1fe1fc3534edeffef4d023515bcddb0349022e68d1d9741",
+  "base_patch_path": "tools/ogc-cite-patches/wfs20-1.43/timeutils-rfc3339-z-dom-import.patch",
+  "base_patch_sha256": "7860eaad48ff82db5f4057710e2ce2f20e07a80bc04dde9c271f2f37667924ed",
+  "patch_path": "tools/ogc-cite-patches/wfs20-1.43/lockfeature-response-node.patch",
+  "patch_sha256": "4378234757da3b1b4b737942b6600604afcd4b2ac1da2d4c4e069d3f31958e31",
+  "allowed_paths": [
+    "src/main/java/org/opengis/cite/iso19142/locking/LockFeatureTests.java"
+  ],
+  "required_tests": [
+    "wholeSecondPeriodSubtractsOneDay",
+    "wholeSecondPeriodAddsOneDay",
+    "fractionalSecondPeriodSubtractsOneDay",
+    "fractionalSecondPeriodAddsOneDay",
+    "insertGMLIdentifier_featureWithoutChildren"
+  ],
+  "required_artifact_entries": [
+    "org/opengis/cite/iso19142/locking/LockFeatureTests.class",
+    "org/opengis/cite/iso19142/util/TimeUtils.class",
+    "org/opengis/cite/iso19142/util/WFSMessage.class"
+  ],
+  "artifact_path": "target/ets-wfs20-1.43-aio.jar",
+  "maven_version": "3.9.11",
+  "minimum_java_major": 17,
+  "release_eligible": false,
+  "attempt_18_executed": false
+}

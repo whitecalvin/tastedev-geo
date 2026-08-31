@@ -1467,7 +1467,13 @@ fn validate_predicate(predicate: &Predicate, schema: &FeatureType) -> Result<(),
             property, envelope, ..
         } => {
             validate_envelope(*envelope)?;
-            if schema.geometry_attribute.as_deref() == Some(property.as_str()) {
+            if schema.attributes.iter().any(|attribute| {
+                attribute.name == *property
+                    && matches!(
+                        attribute.data_type,
+                        DataType::Geometry | DataType::Geography
+                    )
+            }) {
                 Ok(())
             } else {
                 Err(StoreError::InvalidQuery)
@@ -1482,8 +1488,14 @@ fn validate_predicate(predicate: &Predicate, schema: &FeatureType) -> Result<(),
             geometry
                 .validate_structure(geometry::GeometryLimits::default())
                 .map_err(|_| StoreError::InvalidQuery)?;
-            if schema.geometry_attribute.as_deref() == Some(property.as_str())
-                && schema.crs == Some(*crs)
+            if schema.crs == Some(*crs)
+                && schema.attributes.iter().any(|attribute| {
+                    attribute.name == *property
+                        && matches!(
+                            attribute.data_type,
+                            DataType::Geometry | DataType::Geography
+                        )
+                })
             {
                 Ok(())
             } else {
@@ -1508,8 +1520,8 @@ fn validate_predicate(predicate: &Predicate, schema: &FeatureType) -> Result<(),
                 .map(|attribute| attribute.data_type)
                 .ok_or(StoreError::InvalidQuery)?;
             distance_in_native_units(*distance, *unit, *crs, data_type)?;
-            if schema.geometry_attribute.as_deref() == Some(property.as_str())
-                && schema.crs == Some(*crs)
+            if schema.crs == Some(*crs)
+                && matches!(data_type, DataType::Geometry | DataType::Geography)
             {
                 Ok(())
             } else {
@@ -2134,7 +2146,9 @@ pub enum SchemaTypeHint {
     Integer64,
     Point,
     MultiPoint,
+    Curve,
     MultiCurve,
+    Surface,
     MultiSurface,
 }
 

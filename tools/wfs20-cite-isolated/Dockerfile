@@ -1,0 +1,42 @@
+ARG JAVA_VERSION=17
+FROM tomcat:11.0-jdk${JAVA_VERSION}-temurin-jammy
+
+ENV EXTRA_JAVA_OPTS="-Xms256m -Xmx1g"
+ENV GEOSERVER_DATA_DIR=/opt/geoserver_data
+ENV GEOWEBCACHE_CACHE_DIR=/opt/geowebcache_data
+ENV CATALINA_OPTS="$EXTRA_JAVA_OPTS \
+    --add-exports=java.desktop/sun.awt.image=ALL-UNNAMED \
+    --add-opens=java.base/java.lang=ALL-UNNAMED \
+    --add-opens=java.base/java.util=ALL-UNNAMED \
+    --add-opens=java.base/java.lang.reflect=ALL-UNNAMED \
+    --add-opens=java.base/java.text=ALL-UNNAMED \
+    --add-opens=java.desktop/java.awt.font=ALL-UNNAMED \
+    --add-opens=java.desktop/sun.awt.image=ALL-UNNAMED \
+    --add-opens=java.naming/com.sun.jndi.ldap=ALL-UNNAMED \
+    --add-opens=java.desktop/sun.java2d.pipe=ALL-UNNAMED \
+    -Djava.awt.headless=true -server -Dfile.encoding=UTF-8"
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl unzip \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN groupadd -r tomcat && useradd -r -g tomcat -d /usr/local/tomcat -s /sbin/nologin tomcat
+
+ARG SOURCE_FILE
+ARG GEOSERVER_DATA_DIR_SRC
+ADD ${SOURCE_FILE} "$CATALINA_HOME/webapps/"
+RUN cd "$CATALINA_HOME/webapps/" \
+    && if [ "${SOURCE_FILE##*.}" = "zip" ]; then \
+        set -- ./*.zip; [ "$#" -eq 1 ] && [ -f "$1" ]; unzip "$1"; rm -f "$1"; \
+    fi
+ADD ${GEOSERVER_DATA_DIR_SRC} ${GEOSERVER_DATA_DIR}
+
+RUN chown -R tomcat:tomcat /usr/local/tomcat \
+    && mkdir -p "$GEOSERVER_DATA_DIR" "$GEOWEBCACHE_CACHE_DIR" \
+    && chown -R tomcat:tomcat "$GEOSERVER_DATA_DIR" "$GEOWEBCACHE_CACHE_DIR"
+
+USER tomcat
+WORKDIR "$CATALINA_HOME"
+HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
+  CMD curl -f http://localhost:8080/geoserver/web/wicket/resource/org.geoserver.web.GeoServerBasePage/img/logo.png || exit 1
+CMD ["catalina.sh", "run"]

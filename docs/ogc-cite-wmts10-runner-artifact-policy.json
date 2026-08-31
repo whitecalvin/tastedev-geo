@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "suite_id": "ets-wmts10",
+  "suite_commit": "81c4d65743ad5e6128527b2340a39c456d83b785",
+  "teamengine_commit": "6be5dcb84d9fadf2e43254cecc9eca01b8630593",
+  "artifacts": [
+    {
+      "relative_path": "sources/ets-wmts10/target/ets-wmts10-1.11-ctl.zip",
+      "sha256": "0e415088da148b85fae9c6d07e1af505925411a10b3f9ff7c98dffeac59a3016"
+    },
+    {
+      "relative_path": "sources/ets-wmts10/target/ets-wmts10-1.11-deps.zip",
+      "sha256": "2998f39139f86da68f5d6782a0e90b650815b904009af3a7b35a50cf88aa6b23"
+    },
+    {
+      "relative_path": "sources/teamengine/teamengine-console/target/teamengine-console-6.0.0-bin.zip",
+      "sha256": "8dc74e13781515b5a37318a0cfcc30375cdf46909ab650b6ec960e945a972d09"
+    },
+    {
+      "relative_path": "sources/teamengine/teamengine-console/target/teamengine-console-6.0.0-base.zip",
+      "sha256": "c37655c9b8fad216fc37475f525445f702779f499874e5e4f61c46c27c72d858"
+    },
+    {
+      "relative_path": "sources/teamengine/teamengine-web/target/teamengine-common-libs.zip",
+      "sha256": "f614b4abaf05097151a2e4000a9aad726104bbb590593184ea9dcadba997e546"
+    }
+  ]
+}

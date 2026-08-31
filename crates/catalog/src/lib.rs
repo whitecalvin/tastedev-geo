@@ -134,6 +134,16 @@ pub struct MetadataLink {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WmtsSampleDimension {
+    pub identifier: String,
+    pub values: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default: Option<String>,
+    #[serde(default)]
+    pub current: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Style {
     pub name: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -296,6 +306,8 @@ pub struct Catalog {
     pub layers: BTreeMap<String, Layer>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub layer_styles: BTreeMap<String, Vec<String>>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub wmts_sample_dimensions: BTreeMap<String, Vec<WmtsSampleDimension>>,
     pub layer_groups: BTreeMap<String, LayerGroup>,
     #[serde(default)]
     pub url_checks: UrlChecksConfiguration,
@@ -387,6 +399,7 @@ impl Catalog {
                 }
             }
         }
+        validate_wmts_dimension_catalog(self)?;
         for (key, group) in &self.layer_groups {
             validate_entry(key, &group.name, "layer group")?;
             validate_layer_group_metadata(group)?;
@@ -550,6 +563,49 @@ fn validate_resource_metadata(metadata: &ResourceMetadata) -> Result<(), Catalog
     Ok(())
 }
 
+fn validate_wmts_sample_dimensions(dimensions: &[WmtsSampleDimension]) -> Result<(), CatalogError> {
+    if dimensions.is_empty() || dimensions.len() > 64 {
+        return Err(CatalogError::InvalidWmtsSampleDimensions);
+    }
+    let mut identifiers = BTreeSet::new();
+    for dimension in dimensions {
+        let identifier = dimension.identifier.as_str();
+        let mut characters = identifier.chars();
+        if identifier.len() > 128
+            || !characters
+                .next()
+                .is_some_and(|value| value.is_ascii_alphabetic() || value == '_')
+            || !characters.all(|value| value.is_ascii_alphanumeric() || matches!(value, '_' | '-'))
+            || !identifiers.insert(identifier)
+            || dimension.values.is_empty()
+            || dimension.values.len() > 10_000
+        {
+            return Err(CatalogError::InvalidWmtsSampleDimensions);
+        }
+        let values = dimension.values.iter().collect::<BTreeSet<_>>();
+        if values.len() != dimension.values.len()
+            || dimension.values.iter().any(|value| {
+                value.is_empty() || value.len() > 256 || value.chars().any(char::is_control)
+            })
+            || dimension
+                .default
+                .as_ref()
+                .is_some_and(|value| !values.contains(value))
+        {
+            return Err(CatalogError::InvalidWmtsSampleDimensions);
+        }
+    }
+    Ok(())
+}
+
+fn validate_wmts_dimension_catalog(catalog: &Catalog) -> Result<(), CatalogError> {
+    for (layer, dimensions) in &catalog.wmts_sample_dimensions {
+        require(&catalog.layers, layer, "WMTS sample dimension layer")?;
+        validate_wmts_sample_dimensions(dimensions)?;
+    }
+    Ok(())
+}
+
 fn valid_metadata_location(location: &str) -> bool {
     if location.is_empty() || location.len() > 2_048 {
         return false;
@@ -693,6 +749,13 @@ pub struct CatalogImport {
     pub service_metadata: BTreeMap<String, ImportedServiceMetadata>,
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct WmtsDimensionFixture {
+    schema_version: u8,
+    layers: BTreeMap<String, Vec<WmtsSampleDimension>>,
+}
+
 /// Imports the bounded core of a migrated `GeoServer` data directory.
 ///
 /// The importer reads workspace, namespace, core datastore, feature type, layer,
@@ -755,6 +818,7 @@ pub fn import_geoserver_data_dir(
         &mut catalog,
         &mut issues,
     )?;
+    import_wmts_sample_dimensions(&root, max_xml_bytes, &mut catalog)?;
     issues.sort_by(|left, right| {
         left.relative_path
             .cmp(&right.relative_path)
@@ -766,6 +830,25 @@ pub fn import_geoserver_data_dir(
         issues,
         service_metadata,
     })
+}
+
+fn import_wmts_sample_dimensions(
+    root: &Path,
+    max_bytes: usize,
+    catalog: &mut Catalog,
+) -> Result<(), CatalogImportError> {
+    let path = root.join("tastegeo-wmts-dimensions.json");
+    if !path.exists() {
+        return Ok(());
+    }
+    let bytes = read_bounded(&path, max_bytes)?;
+    let fixture: WmtsDimensionFixture =
+        serde_json::from_slice(&bytes).map_err(|_| CatalogImportError::MalformedConfiguration)?;
+    if fixture.schema_version != 1 || fixture.layers.is_empty() {
+        return Err(CatalogImportError::MalformedConfiguration);
+    }
+    catalog.wmts_sample_dimensions = fixture.layers;
+    Ok(())
 }
 
 #[derive(Default)]
@@ -1759,11 +1842,15 @@ fn import_feature_types(
         let (default_style, alternate_styles) = if layer_path.is_file() {
             let layer_values = xml_leaf_values(&layer_path, max_bytes)?;
             (
-                resolve_layer_default_style(&layer_values, workspace, catalog, style_ids),
+                resolve_layer_default_style(&layer_values, workspace, catalog, style_ids)
+                    .or_else(|| resolve_implicit_default_style(workspace, catalog, "generic")),
                 resolve_layer_styles(&layer_path, max_bytes, style_ids)?,
             )
         } else {
-            (None, Vec::new())
+            (
+                resolve_implicit_default_style(workspace, catalog, "generic"),
+                Vec::new(),
+            )
         };
         catalog.layers.insert(
             name.clone(),
@@ -2018,6 +2105,21 @@ fn resolve_layer_default_style(
         .get("defaultStyleId")
         .and_then(|id| style_ids.get(id))
         .cloned()
+}
+
+fn resolve_implicit_default_style(
+    workspace: &str,
+    catalog: &Catalog,
+    fallback: &str,
+) -> Option<String> {
+    let qualified = qualify_name(workspace, fallback).ok()?;
+    if catalog.styles.contains_key(&qualified) {
+        Some(qualified)
+    } else if catalog.styles.contains_key(fallback) {
+        Some(fallback.to_owned())
+    } else {
+        None
+    }
 }
 
 fn resolve_layer_styles(
@@ -3077,6 +3179,8 @@ pub enum CatalogImportError {
     ReadFailed,
     #[error("catalog import XML is malformed or unsafe")]
     MalformedXml,
+    #[error("catalog import configuration is malformed or unsafe")]
+    MalformedConfiguration,
     #[error("catalog import name is invalid")]
     InvalidName,
     #[error("catalog import secret reference could not be created")]
@@ -3163,6 +3267,8 @@ pub enum CatalogError {
     InvalidLayerGroupMetadata,
     #[error("layer style set is invalid")]
     InvalidLayerStyles,
+    #[error("WMTS sample dimension configuration is invalid")]
+    InvalidWmtsSampleDimensions,
     #[error("URL check count exceeds the configured limit")]
     UrlCheckLimit,
     #[error("URL check name is invalid")]
@@ -3253,6 +3359,40 @@ mod tests {
             )]),
             ..Catalog::default()
         }
+    }
+
+    #[test]
+    fn imports_bounded_wmts_sample_dimension_fixture() {
+        let directory = tempfile::tempdir().unwrap();
+        let mut catalog = valid_catalog("dimension");
+        let layer = catalog.layers.keys().next().unwrap().clone();
+        let document = serde_json::json!({
+            "schema_version": 1,
+            "layers": {
+                (layer.clone()): [{
+                    "identifier": "TIME",
+                    "values": ["2026-01-01", "2026-01-02"],
+                    "default": "2026-01-01",
+                    "current": true
+                }]
+            }
+        });
+        std::fs::write(
+            directory.path().join("tastegeo-wmts-dimensions.json"),
+            serde_json::to_vec(&document).unwrap(),
+        )
+        .unwrap();
+
+        import_wmts_sample_dimensions(directory.path(), 4096, &mut catalog).unwrap();
+        catalog.validate().unwrap();
+        assert_eq!(catalog.wmts_sample_dimensions[&layer][0].identifier, "TIME");
+
+        let dimensions = catalog.wmts_sample_dimensions.get_mut(&layer).unwrap();
+        dimensions[0].default = Some("missing".to_owned());
+        assert_eq!(
+            catalog.validate(),
+            Err(CatalogError::InvalidWmtsSampleDimensions)
+        );
     }
 
     #[test]
@@ -3348,6 +3488,37 @@ mod tests {
     #[test]
     fn validates_complete_reference_graph() {
         assert!(valid_catalog("one").validate().is_ok());
+    }
+
+    #[test]
+    fn implicit_vector_default_style_prefers_workspace_then_global_generic() {
+        let mut catalog = Catalog::default();
+        catalog.styles.insert(
+            "generic".into(),
+            Style {
+                name: "generic".into(),
+                title: None,
+                abstract_text: None,
+                source: "<StyledLayerDescriptor/>".into(),
+            },
+        );
+        assert_eq!(
+            resolve_implicit_default_style("demo", &catalog, "generic").as_deref(),
+            Some("generic")
+        );
+        catalog.styles.insert(
+            "demo:generic".into(),
+            Style {
+                name: "demo:generic".into(),
+                title: None,
+                abstract_text: None,
+                source: "<StyledLayerDescriptor/>".into(),
+            },
+        );
+        assert_eq!(
+            resolve_implicit_default_style("demo", &catalog, "generic").as_deref(),
+            Some("demo:generic")
+        );
     }
 
     #[test]
@@ -3872,6 +4043,21 @@ mod tests {
             );
         }
         imported.catalog.validate().unwrap();
+    }
+
+    #[test]
+    #[ignore = "requires an isolated authoritative WFS 2.0 CITE data directory"]
+    fn integration_imports_wfs20_cite_implicit_generic_styles() {
+        let source = std::env::var_os("TASTEGEO_WFS20_CITE_DATA_DIR")
+            .expect("TASTEGEO_WFS20_CITE_DATA_DIR is required");
+        let imported = import_geoserver_data_dir(Path::new(&source), 8 * 1024 * 1024).unwrap();
+        for layer in ["sf:PrimitiveGeoFeature", "sf:AggregateGeoFeature"] {
+            assert_eq!(
+                imported.catalog.layers[layer].default_style.as_deref(),
+                Some("generic"),
+                "missing implicit generic style for {layer}"
+            );
+        }
     }
 
     #[test]

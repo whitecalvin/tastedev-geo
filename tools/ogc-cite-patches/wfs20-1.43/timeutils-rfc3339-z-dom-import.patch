@@ -1,0 +1,128 @@
+diff --git a/src/main/java/org/opengis/cite/iso19142/util/TimeUtils.java b/src/main/java/org/opengis/cite/iso19142/util/TimeUtils.java
+index c2fc9cf..4da2105 100644
+--- a/src/main/java/org/opengis/cite/iso19142/util/TimeUtils.java
++++ b/src/main/java/org/opengis/cite/iso19142/util/TimeUtils.java
+@@ -96,7 +96,7 @@ public class TimeUtils {
+ 	 * from beginning and end, see https://github.com/opengeospatial/ets-wfs20/issues/199.
+ 	 */
+ 	public static Document periodAsGMLSubtractOneDay(Period period) {
+-		DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSXX");
++		DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ISO_OFFSET_DATE_TIME;
+ 		String startOfPeriod = period.getBeginning().getDate().toInstant().toString();
+ 		ZonedDateTime startDateTime = ZonedDateTime.parse(startOfPeriod, dateTimeFormatter);
+ 		startDateTime = startDateTime.minus(1, ChronoUnit.DAYS);
+@@ -114,7 +114,7 @@ public class TimeUtils {
+ 	 */
+ 
+ 	public static Document periodAsGMLAddOneDay(Period period) {
+-		DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSXX");
++		DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ISO_OFFSET_DATE_TIME;
+ 		String startOfPeriod = period.getBeginning().getDate().toInstant().toString();
+ 		ZonedDateTime startDateTime = ZonedDateTime.parse(startOfPeriod, dateTimeFormatter);
+ 		startDateTime = startDateTime.plus(1, ChronoUnit.DAYS);
+diff --git a/src/main/java/org/opengis/cite/iso19142/util/WFSMessage.java b/src/main/java/org/opengis/cite/iso19142/util/WFSMessage.java
+index 57c8f0f..0eedb74 100644
+--- a/src/main/java/org/opengis/cite/iso19142/util/WFSMessage.java
++++ b/src/main/java/org/opengis/cite/iso19142/util/WFSMessage.java
+@@ -241,6 +241,6 @@ public class WFSMessage {
+ 		if (existing.getLength() > 0) {
+ 			Node oldProp = existing.item(0);
+ 			gmlProperty.setPrefix(oldProp.getPrefix());
+-			feature.replaceChild(doc.adoptNode(gmlProperty), oldProp);
++			feature.replaceChild(doc.importNode(gmlProperty, true), oldProp);
+ 			return;
+ 		}
+@@ -267,11 +267,11 @@ public class WFSMessage {
+ 				break;
+ 			}
+ 		}
+-		if (nextSibling.getNamespaceURI().equals(Namespaces.GML)) {
++		if (null != nextSibling && nextSibling.getNamespaceURI().equals(Namespaces.GML)) {
+ 			gmlProperty.setPrefix(nextSibling.getPrefix());
+ 		}
+ 		else {
+ 			gmlProperty.setPrefix("gml");
+ 		}
+-		feature.insertBefore(doc.adoptNode(gmlProperty), nextSibling);
++		feature.insertBefore(doc.importNode(gmlProperty, true), nextSibling);
+ 	}
+diff --git a/src/test/java/org/opengis/cite/iso19142/util/VerifyTimeUtils.java b/src/test/java/org/opengis/cite/iso19142/util/VerifyTimeUtils.java
+index 3a87cce..ae165f2 100644
+--- a/src/test/java/org/opengis/cite/iso19142/util/VerifyTimeUtils.java
++++ b/src/test/java/org/opengis/cite/iso19142/util/VerifyTimeUtils.java
+@@ -83,6 +83,47 @@ public class VerifyTimeUtils {
+ 		assertEquals("Unexpected date-time", timePosition.getTextContent().trim(), "2016-04-03T00:00:00Z");
+ 	}
+ 
++	@Test
++	public void wholeSecondPeriodSubtractsOneDay() {
++		Period period = period("2016-05-03T10:15:30Z", "2016-06-03T10:15:30Z");
++		Document doc = TimeUtils.periodAsGMLSubtractOneDay(period);
++		assertPeriod(doc, "2016-05-02T10:15:30Z", "2016-06-02T10:15:30Z");
++	}
++
++	@Test
++	public void wholeSecondPeriodAddsOneDay() {
++		Period period = period("2016-05-03T10:15:30Z", "2016-06-03T10:15:30Z");
++		Document doc = TimeUtils.periodAsGMLAddOneDay(period);
++		assertPeriod(doc, "2016-05-04T10:15:30Z", "2016-06-04T10:15:30Z");
++	}
++
++	@Test
++	public void fractionalSecondPeriodSubtractsOneDay() {
++		Period period = period("2016-05-03T10:15:30.123Z", "2016-06-03T10:15:30.987Z");
++		Document doc = TimeUtils.periodAsGMLSubtractOneDay(period);
++		assertPeriod(doc, "2016-05-02T10:15:30.123Z", "2016-06-02T10:15:30.987Z");
++	}
++
++	@Test
++	public void fractionalSecondPeriodAddsOneDay() {
++		Period period = period("2016-05-03T10:15:30.123Z", "2016-06-03T10:15:30.987Z");
++		Document doc = TimeUtils.periodAsGMLAddOneDay(period);
++		assertPeriod(doc, "2016-05-04T10:15:30.123Z", "2016-06-04T10:15:30.987Z");
++	}
++
++	private Period period(String start, String end) {
++		Instant startPeriod = tmFactory.createInstant(Date.from(java.time.Instant.parse(start)));
++		Instant endPeriod = tmFactory.createInstant(Date.from(java.time.Instant.parse(end)));
++		return tmFactory.createPeriod(startPeriod, endPeriod);
++	}
++
++	private void assertPeriod(Document doc, String expectedStart, String expectedEnd) {
++		Node beginPosition = doc.getElementsByTagNameNS(Namespaces.GML, "beginPosition").item(0);
++		Node endPosition = doc.getElementsByTagNameNS(Namespaces.GML, "endPosition").item(0);
++		assertEquals("Unexpected start date-time", expectedStart, beginPosition.getTextContent().trim());
++		assertEquals("Unexpected end date-time", expectedEnd, endPosition.getTextContent().trim());
++	}
++
+ 	@Test
+ 	public void intervalAsGML() {
+ 		ZonedDateTime t1 = ZonedDateTime.of(2016, 05, 3, 10, 20, 30, 0, ZoneId.of("Z"));
+diff --git a/src/test/java/org/opengis/cite/iso19142/util/VerifyWFSMessage.java b/src/test/java/org/opengis/cite/iso19142/util/VerifyWFSMessage.java
+index a4f6e84..9f030df 100644
+--- a/src/test/java/org/opengis/cite/iso19142/util/VerifyWFSMessage.java
++++ b/src/test/java/org/opengis/cite/iso19142/util/VerifyWFSMessage.java
+@@ -161,6 +161,23 @@ public class VerifyWFSMessage {
+ 		assertEquals("Unexpected gml:identifier value.", uuid, gmlIdentifier.getTextContent());
+ 	}
+ 
++	@Test
++	public void insertGMLIdentifier_featureWithoutChildren() {
++		Document doc = docBuilder.newDocument();
++		Element feature = doc.createElementNS(NS1, "ns1:Feature");
++		doc.appendChild(feature);
++		Element identifier = XMLUtils.createElement(new QName(Namespaces.GML, "identifier"));
++		identifier.setTextContent("identifier-without-child");
++
++		WFSMessage.insertGMLProperty(feature, identifier);
++
++		Element inserted = (Element) doc.getElementsByTagNameNS(Namespaces.GML, "identifier").item(0);
++		assertNotNull("Expected an imported gml:identifier.", inserted);
++		assertEquals("gml", inserted.getPrefix());
++		assertEquals("identifier-without-child", inserted.getTextContent());
++		assertSame("Inserted node must be owned by the feature document.", doc, inserted.getOwnerDocument());
++	}
++
+ 	@Test
+ 	public void insertGMLIdentifier_featureWithGMLProps() throws SAXException, IOException {
+ 		Document doc = docBuilder.parse(this.getClass().getResourceAsStream("/Alpha-1.xml"));

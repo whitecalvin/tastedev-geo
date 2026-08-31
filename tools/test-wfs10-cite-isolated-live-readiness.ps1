@@ -8,7 +8,7 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $projectRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
-$normalEnvFile = Join-Path $projectRoot '.env'
+$normalEnvFile = [IO.Path]::GetFullPath((Join-Path $projectRoot '..\.env'))
 
 function Get-FileSetting([string]$Path, [string]$Name) {
     foreach ($line in Get-Content -LiteralPath $Path -Encoding UTF8) {

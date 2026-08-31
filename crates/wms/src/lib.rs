@@ -1022,11 +1022,21 @@ async fn load_vector_layer<S: VectorStore + ?Sized>(
         .styles
         .get(&requested.style)
         .ok_or_else(|| WmsError::StyleNotDefined(requested.style.clone()))?;
-    let parsed_style = style::parse_sld(
+    let mut parsed_style = style::parse_sld(
         style_source.source.as_bytes(),
         style::ParseLimits::default(),
     )
     .map_err(|_| WmsError::RenderFailure)?;
+    // GeoServer's global `generic` style deliberately contains both raster
+    // and vector rules. A vector request must not turn the raster branch into
+    // an unsupported draw command merely because the SLD parser preserves it.
+    for rule in &mut parsed_style.rules {
+        rule.symbolizers
+            .retain(|symbolizer| symbolizer.kind != style::SymbolizerKind::Raster);
+    }
+    parsed_style
+        .rules
+        .retain(|rule| !rule.symbolizers.is_empty());
     let mut schema = store
         .schema(context, &resource.name)
         .await
@@ -2504,7 +2514,10 @@ pub fn execute_legend(
                     style::SymbolizerKind::Raster | style::SymbolizerKind::Text
                 )
             });
-    let mut raster_background = (!raster_symbolizers.is_empty())
+    // A mixed generic SLD is a dispatch style, not a request to composite a
+    // raster legend behind vector swatches. Raster-only styles retain their
+    // established color-map/checker rendering contract.
+    let mut raster_background = (!raster_symbolizers.is_empty() && !has_vector_symbolizers)
         .then(|| raster_legend_image(plan, &raster_symbolizers, limits))
         .transpose()?;
     if !raster_symbolizers.is_empty() && !has_vector_symbolizers {
@@ -4353,6 +4366,8 @@ mod tests {
                 min_scale: None,
                 max_scale: None,
                 filter: None,
+                geometry_dimension: None,
+                else_filter: false,
                 symbolizers: vec![style::Symbolizer {
                     kind: style::SymbolizerKind::Point,
                     parameters: vec![
@@ -4859,6 +4874,22 @@ mod tests {
         let png = execute_legend(&plan, &style, legend_limits()).unwrap();
         assert_eq!(png.content_type, "image/png");
         assert_eq!(&png.body[..8], b"\x89PNG\r\n\x1a\n");
+
+        let mut generic_style = style.clone();
+        generic_style.rules.insert(
+            0,
+            style::Rule {
+                name: Some("raster-dispatch".into()),
+                symbolizers: vec![style::Symbolizer {
+                    kind: style::SymbolizerKind::Raster,
+                    parameters: Vec::new(),
+                }],
+                ..style::Rule::default()
+            },
+        );
+        let generic = execute_legend(&plan, &generic_style, legend_limits()).unwrap();
+        assert_eq!(generic.content_type, "image/png");
+        assert_eq!(&generic.body[..8], b"\x89PNG\r\n\x1a\n");
 
         let group_context = context(b"SERVICE=WMS&REQUEST=GetLegendGraphic&VERSION=1.1.1&LAYER=transport&STYLE=default-style-transport&FORMAT=image/png");
         let group = plan_legend(&group_context, &catalog(), legend_limits()).unwrap();
@@ -5642,10 +5673,10 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn renders_bounded_world_map_when_local_projection_has_no_single_query_bbox() {
+    async fn renders_mixed_generic_vector_style_for_world_map_without_query_bbox() {
         let mut catalog = catalog();
         catalog.styles.get_mut("default").unwrap().source =
-            "<StyledLayerDescriptor><Rule><PointSymbolizer><Graphic><Mark><WellKnownName>circle</WellKnownName><Fill><CssParameter name=\"fill\">#ff0000</CssParameter></Fill></Mark><Size>3</Size></Graphic></PointSymbolizer></Rule></StyledLayerDescriptor>".into();
+            "<StyledLayerDescriptor><Rule><RasterSymbolizer/></Rule><Rule><PointSymbolizer><Graphic><Mark><WellKnownName>circle</WellKnownName><Fill><CssParameter name=\"fill\">#ff0000</CssParameter></Fill></Mark><Size>3</Size></Graphic></PointSymbolizer></Rule></StyledLayerDescriptor>".into();
         catalog
             .resources
             .get_mut("roads-resource")

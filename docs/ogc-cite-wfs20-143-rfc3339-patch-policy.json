@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "policy_id": "wfs20-1.43-rfc3339-z-v1",
+  "suite": "ets-wfs20",
+  "suite_version": "1.43",
+  "original_revision": "843c9f358d32cd5ef92c0dd5bbb6ff6c08f6092a",
+  "original_tree": "d91e4d58c3ae92407eb09e00bc275446ba51c513",
+  "original_archive_sha256": "a39cd854c084981eedc9938b8fbe9a03c246a0d5d86c460e6e05dcb6ecea51bd",
+  "original_source_tree_sha256": "2ab71aac7c967823f1fe1fc3534edeffef4d023515bcddb0349022e68d1d9741",
+  "patch_path": "tools/ogc-cite-patches/wfs20-1.43/timeutils-rfc3339-z.patch",
+  "patch_sha256": "9d84fc822f79aabccf84d4983364edcf563da0bef0648fac6fb8117cc9220e5f",
+  "allowed_paths": [
+    "src/main/java/org/opengis/cite/iso19142/util/TimeUtils.java",
+    "src/test/java/org/opengis/cite/iso19142/util/VerifyTimeUtils.java"
+  ],
+  "required_tests": [
+    "wholeSecondPeriodSubtractsOneDay",
+    "wholeSecondPeriodAddsOneDay",
+    "fractionalSecondPeriodSubtractsOneDay",
+    "fractionalSecondPeriodAddsOneDay"
+  ],
+  "artifact_path": "target/ets-wfs20-1.43-aio.jar",
+  "maven_version": "3.9.11",
+  "minimum_java_major": 17,
+  "release_eligible": false
+}

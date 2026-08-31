@@ -1,0 +1,4 @@
+services:
+  geoserver:
+    build:
+      dockerfile: ${TASTEGEO_WFS10_ISOLATED_DOCKERFILE:?isolated Dockerfile path is required}

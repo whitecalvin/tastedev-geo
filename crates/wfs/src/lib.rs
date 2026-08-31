@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 
 use std::fmt::Write as _;
+use std::io::{Read as _, Write as _};
 use std::pin::Pin;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -46,7 +47,16 @@ const V200: Version = Version {
     minor: 0,
     patch: 0,
 };
+const V202: Version = Version {
+    major: 2,
+    minor: 0,
+    patch: 2,
+};
 const WFS20_SCHEMA_WRAPPER_NAMESPACE: &str = "urn:tastegeo:wfs:describe-feature-type-wrapper";
+
+const fn is_wfs20(version: Version) -> bool {
+    version.major == 2 && version.minor == 0 && matches!(version.patch, 0 | 2)
+}
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct PublishedFeatureType {
@@ -71,11 +81,19 @@ pub struct WfsCatalog {
 }
 
 /// Runtime operations that may be truthfully advertised by this service instance.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "independent OGC conformance classes are truthfully advertised as orthogonal capabilities"
+)]
 pub struct WfsOperationProfile {
+    pub corrigendum_202: bool,
     pub transactional: bool,
     pub locking: bool,
     pub joins: WfsJoinProfile,
+    pub filters: WfsFilterProfile,
+    pub manage_stored_queries: bool,
+    pub feature_versioning: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -83,6 +101,31 @@ pub struct WfsJoinProfile {
     pub standard: bool,
     pub spatial: bool,
     pub temporal: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct WfsFilterProfile {
+    pub spatial: bool,
+    pub temporal: bool,
+    pub version_navigation: bool,
+}
+
+impl Default for WfsOperationProfile {
+    fn default() -> Self {
+        Self {
+            corrigendum_202: false,
+            transactional: false,
+            locking: false,
+            joins: WfsJoinProfile::default(),
+            filters: WfsFilterProfile {
+                spatial: false,
+                temporal: true,
+                version_navigation: false,
+            },
+            manage_stored_queries: false,
+            feature_versioning: false,
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -173,6 +216,7 @@ pub struct GetFeatureQuerySetPlan {
 /// WFS 2.0 native join plan producing `wfs:Tuple` members.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GetFeatureJoinPlan {
+    pub version: Version,
     pub query: JoinQuery,
     pub schemas: Vec<FeatureType>,
     pub namespaces: Vec<(String, String)>,
@@ -186,6 +230,107 @@ pub struct GetFeatureJoinPlan {
 pub struct FeatureResponse {
     pub content_type: &'static str,
     pub body: Vec<u8>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FeatureVersionRequest {
+    pub rid: String,
+    pub navigation: FeatureVersionNavigation,
+    /// True when the selector came from an explicit `fes:ResourceId` filter.
+    ///
+    /// A fixed `GetFeatureById` stored query addresses the live feature and must
+    /// not resurrect a deleted root identifier from version history. An
+    /// explicit resource-id filter is the WFS 2.0 history-selection surface.
+    pub resource_id_filter: bool,
+}
+
+/// Extracts one bounded WFS 2.0 `ResourceId` version selector from the canonical request context.
+///
+/// # Errors
+/// Returns a stable query error for multiple identifiers, malformed XML, or unsupported selectors.
+pub fn feature_version_request(
+    context: &RequestContext,
+) -> Result<Option<FeatureVersionRequest>, WfsError> {
+    if let Some(rid) = parse_get_feature_by_id(context, negotiate_version(context)?)? {
+        return Ok(Some(FeatureVersionRequest {
+            rid,
+            navigation: FeatureVersionNavigation::Exact,
+            resource_id_filter: false,
+        }));
+    }
+    let filters = context
+        .parameters
+        .values("FILTER")
+        .iter()
+        .chain(context.parameters.values("FILTER_XML").iter())
+        .collect::<Vec<_>>();
+    if filters.is_empty() {
+        return Ok(None);
+    }
+    if filters.len() != 1 {
+        return Err(WfsError::InvalidQuery);
+    }
+    let root = parse_transaction_xml_tree(
+        filters[0].as_bytes(),
+        TransactionXmlLimits {
+            max_input_bytes: 64 * 1024,
+            max_depth: 16,
+            max_nodes: 128,
+            ..TransactionXmlLimits::default()
+        },
+    )?;
+    let mut resource_ids = Vec::new();
+    collect_resource_id_nodes(&root, &mut resource_ids);
+    if resource_ids.len() != 1 {
+        return Ok(None);
+    }
+    let node = resource_ids[0];
+    if node.attributes.keys().any(|name| {
+        !matches!(
+            name.as_str(),
+            "rid" | "version" | "previousRid" | "startDate" | "endDate"
+        )
+    }) {
+        return Err(WfsError::InvalidQuery);
+    }
+    let rid = node
+        .attributes
+        .get("rid")
+        .filter(|value| !value.is_empty() && value.len() <= 512)
+        .cloned()
+        .ok_or(WfsError::InvalidQuery)?;
+    let navigation = match node.attributes.get("version").map(String::as_str) {
+        None => FeatureVersionNavigation::Exact,
+        Some("FIRST") => FeatureVersionNavigation::First,
+        Some("LAST") => FeatureVersionNavigation::Last,
+        Some("PREVIOUS") => FeatureVersionNavigation::Previous,
+        Some("NEXT") => FeatureVersionNavigation::Next,
+        Some("ALL") => FeatureVersionNavigation::All,
+        Some(value) => {
+            let version = value.parse::<u64>().map_err(|_| WfsError::InvalidQuery)?;
+            if version == 0 {
+                return Err(WfsError::InvalidQuery);
+            }
+            FeatureVersionNavigation::Number(version)
+        }
+    };
+    Ok(Some(FeatureVersionRequest {
+        rid,
+        navigation,
+        resource_id_filter: true,
+    }))
+}
+
+fn collect_resource_id_nodes<'a>(
+    node: &'a TransactionXmlNode,
+    output: &mut Vec<&'a TransactionXmlNode>,
+) {
+    if node.name == "ResourceId" {
+        output.push(node);
+    }
+    for child in &node.children {
+        collect_resource_id_nodes(child, output);
+    }
 }
 
 pub type FeatureByteStream =
@@ -209,6 +354,557 @@ pub enum TransactionOperation {
     Delete {
         query: Query,
     },
+    Replace {
+        query: Query,
+        type_name: String,
+        feature: Feature,
+        gml_identifier: Option<String>,
+    },
+}
+
+const HISTORY_GML_IDENTIFIER: &str = "__tastegeo_gml_identifier";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum FeatureVersionState {
+    Valid,
+    Superseded,
+    Retired,
+}
+
+impl FeatureVersionState {
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Valid => "valid",
+            Self::Superseded => "superseded",
+            Self::Retired => "retired",
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct FeatureVersionRecord {
+    pub type_name: String,
+    pub rid: String,
+    pub previous_rid: Option<String>,
+    pub physical_id: String,
+    pub version: u64,
+    pub state: FeatureVersionState,
+    pub feature: Feature,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FeatureVersionNavigation {
+    Exact,
+    Number(u64),
+    First,
+    Last,
+    Previous,
+    Next,
+    All,
+}
+
+#[derive(Clone, Default)]
+struct FeatureVersionHistory {
+    chains: std::collections::BTreeMap<(String, String), Vec<FeatureVersionRecord>>,
+    rid_index: std::collections::BTreeMap<(String, String), (String, usize)>,
+    physical_index: std::collections::BTreeMap<(String, String), String>,
+}
+
+/// Bounded, process-local WFS feature history. It stores complete immutable feature snapshots;
+/// callers must only publish versioning conformance while this manager is attached.
+pub struct FeatureVersionManager {
+    history: std::sync::Mutex<FeatureVersionHistory>,
+    max_features: usize,
+    max_versions_per_feature: usize,
+    persistence: Option<FeatureVersionPersistence>,
+}
+
+struct FeatureVersionPersistence {
+    path: std::path::PathBuf,
+    max_bytes: usize,
+}
+
+#[derive(serde::Serialize, serde::Deserialize)]
+struct PersistedFeatureVersionHistory {
+    schema_version: u32,
+    chains: Vec<PersistedFeatureVersionChain>,
+}
+
+#[derive(serde::Serialize, serde::Deserialize)]
+struct PersistedFeatureVersionChain {
+    type_name: String,
+    root_physical_id: String,
+    records: Vec<FeatureVersionRecord>,
+}
+
+impl FeatureVersionManager {
+    #[must_use]
+    pub fn new(max_features: usize, max_versions_per_feature: usize) -> Self {
+        Self {
+            history: std::sync::Mutex::new(FeatureVersionHistory::default()),
+            max_features: max_features.max(1),
+            max_versions_per_feature: max_versions_per_feature.max(2),
+            persistence: None,
+        }
+    }
+
+    /// Opens or creates one bounded restart-durable feature-history document.
+    ///
+    /// # Errors
+    /// Returns a stable error for an unsafe path, oversized or malformed state, invalid chains, or
+    /// an unavailable parent directory.
+    pub fn open_file(
+        path: std::path::PathBuf,
+        max_features: usize,
+        max_versions_per_feature: usize,
+        max_bytes: usize,
+    ) -> Result<Self, WfsError> {
+        if !path.is_absolute()
+            || max_bytes == 0
+            || path.parent().is_none_or(|parent| !parent.is_dir())
+            || !safe_feature_history_target(&path)?
+        {
+            return Err(WfsError::InvalidQuery);
+        }
+        let max_features = max_features.max(1);
+        let max_versions_per_feature = max_versions_per_feature.max(2);
+        let persistence = FeatureVersionPersistence { path, max_bytes };
+        let history =
+            load_feature_version_history(&persistence, max_features, max_versions_per_feature)?;
+        Ok(Self {
+            history: std::sync::Mutex::new(history),
+            max_features,
+            max_versions_per_feature,
+            persistence: Some(persistence),
+        })
+    }
+
+    #[must_use]
+    pub fn resolve(
+        &self,
+        type_name: &str,
+        rid: &str,
+        navigation: FeatureVersionNavigation,
+    ) -> Vec<FeatureVersionRecord> {
+        let history = self
+            .history
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let Some((physical_id, index)) = history
+            .rid_index
+            .get(&(type_name.to_owned(), rid.to_owned()))
+        else {
+            return Vec::new();
+        };
+        let Some(chain) = history
+            .chains
+            .get(&(type_name.to_owned(), physical_id.clone()))
+        else {
+            return Vec::new();
+        };
+        match navigation {
+            FeatureVersionNavigation::Exact => chain.get(*index).cloned().into_iter().collect(),
+            FeatureVersionNavigation::Number(version) => chain
+                .iter()
+                .find(|record| record.version == version)
+                .cloned()
+                .into_iter()
+                .collect(),
+            FeatureVersionNavigation::First => chain.first().cloned().into_iter().collect(),
+            FeatureVersionNavigation::Last => chain.last().cloned().into_iter().collect(),
+            FeatureVersionNavigation::Previous => index
+                .checked_sub(1)
+                .and_then(|value| chain.get(value))
+                .cloned()
+                .into_iter()
+                .collect(),
+            FeatureVersionNavigation::Next => chain
+                .get(index.saturating_add(1))
+                .cloned()
+                .into_iter()
+                .collect(),
+            FeatureVersionNavigation::All => chain.clone(),
+        }
+    }
+
+    /// Returns whether `rid` names an immutable revision rather than the mutable root identity.
+    /// Exact root lookups must continue to the live datastore so retired features cannot be
+    /// resurrected by the history layer.
+    #[must_use]
+    pub fn contains_immutable_rid(&self, type_name: &str, rid: &str) -> bool {
+        let history = self
+            .history
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        history
+            .rid_index
+            .get(&(type_name.to_owned(), rid.to_owned()))
+            .is_some_and(|(_, index)| *index > 0)
+    }
+
+    fn retired_snapshot_for_explicit_mutation(&self, query: &Query) -> Option<Feature> {
+        let datastore_api::Predicate::ResourceId(id) = query.predicate.as_ref()? else {
+            return None;
+        };
+        let public = public_feature_id(&query.type_name, id);
+        let record = self
+            .resolve(&query.type_name, &public, FeatureVersionNavigation::Last)
+            .pop()?;
+        if record.state != FeatureVersionState::Retired {
+            return None;
+        }
+        let mut feature = record.feature;
+        feature.id = record.physical_id;
+        Some(feature)
+    }
+
+    fn apply(&self, mutations: Vec<PendingVersionMutation>) -> Result<(), WfsError> {
+        let mut history = self
+            .history
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut staged = history.clone();
+        for mutation in mutations {
+            apply_version_mutation(
+                &mut staged,
+                mutation,
+                self.max_features,
+                self.max_versions_per_feature,
+            )?;
+        }
+        if let Some(persistence) = &self.persistence {
+            persist_feature_version_history(persistence, &staged)?;
+        }
+        *history = staged;
+        Ok(())
+    }
+}
+
+fn safe_feature_history_target(path: &std::path::Path) -> Result<bool, WfsError> {
+    match std::fs::symlink_metadata(path) {
+        Ok(metadata) => Ok(metadata.is_file() && !metadata.file_type().is_symlink()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(true),
+        Err(_) => Err(WfsError::InvalidQuery),
+    }
+}
+
+fn load_feature_version_history(
+    persistence: &FeatureVersionPersistence,
+    max_features: usize,
+    max_versions_per_feature: usize,
+) -> Result<FeatureVersionHistory, WfsError> {
+    let mut file = match std::fs::File::open(&persistence.path) {
+        Ok(file) => file,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            return Ok(FeatureVersionHistory::default());
+        }
+        Err(_) => return Err(WfsError::InvalidQuery),
+    };
+    let limit = u64::try_from(persistence.max_bytes).map_err(|_| WfsError::OutputLimit)?;
+    let mut bytes = Vec::new();
+    std::io::Read::by_ref(&mut file)
+        .take(limit.saturating_add(1))
+        .read_to_end(&mut bytes)
+        .map_err(|_| WfsError::InvalidQuery)?;
+    if bytes.is_empty() || bytes.len() > persistence.max_bytes {
+        return Err(WfsError::OutputLimit);
+    }
+    let persisted = serde_json::from_slice::<PersistedFeatureVersionHistory>(&bytes)
+        .map_err(|_| WfsError::InvalidQuery)?;
+    restore_feature_version_history(persisted, max_features, max_versions_per_feature)
+}
+
+fn restore_feature_version_history(
+    persisted: PersistedFeatureVersionHistory,
+    max_features: usize,
+    max_versions_per_feature: usize,
+) -> Result<FeatureVersionHistory, WfsError> {
+    if persisted.schema_version != 1
+        || persisted.chains.len() > max_features
+        || persisted.chains.iter().any(|chain| {
+            chain.type_name.is_empty()
+                || chain.type_name.len() > 256
+                || chain.root_physical_id.is_empty()
+                || chain.root_physical_id.len() > 512
+                || chain.records.is_empty()
+                || chain.records.len() > max_versions_per_feature
+        })
+    {
+        return Err(WfsError::InvalidQuery);
+    }
+    let mut history = FeatureVersionHistory::default();
+    for persisted_chain in persisted.chains {
+        let key = (
+            persisted_chain.type_name.clone(),
+            persisted_chain.root_physical_id.clone(),
+        );
+        if history.chains.contains_key(&key) {
+            return Err(WfsError::InvalidQuery);
+        }
+        for (index, record) in persisted_chain.records.iter().enumerate() {
+            let version = u64::try_from(index)
+                .map_err(|_| WfsError::InvalidQuery)?
+                .saturating_add(1);
+            let expected_previous = index
+                .checked_sub(1)
+                .and_then(|previous| persisted_chain.records.get(previous))
+                .map(|previous| previous.rid.as_str());
+            if record.type_name != persisted_chain.type_name
+                || record.version != version
+                || record.rid.is_empty()
+                || record.rid.len() > 512
+                || record.physical_id.is_empty()
+                || record.physical_id.len() > 512
+                || record.feature.id != record.rid
+                || record.previous_rid.as_deref() != expected_previous
+                || history
+                    .rid_index
+                    .insert(
+                        (record.type_name.clone(), record.rid.clone()),
+                        (persisted_chain.root_physical_id.clone(), index),
+                    )
+                    .is_some()
+            {
+                return Err(WfsError::InvalidQuery);
+            }
+            let physical_key = (record.type_name.clone(), record.physical_id.clone());
+            if history
+                .physical_index
+                .insert(physical_key, persisted_chain.root_physical_id.clone())
+                .is_some_and(|existing| existing != persisted_chain.root_physical_id)
+            {
+                return Err(WfsError::InvalidQuery);
+            }
+        }
+        history.chains.insert(key, persisted_chain.records);
+    }
+    Ok(history)
+}
+
+fn persist_feature_version_history(
+    persistence: &FeatureVersionPersistence,
+    history: &FeatureVersionHistory,
+) -> Result<(), WfsError> {
+    let document = PersistedFeatureVersionHistory {
+        schema_version: 1,
+        chains: history
+            .chains
+            .iter()
+            .map(
+                |((type_name, root_physical_id), records)| PersistedFeatureVersionChain {
+                    type_name: type_name.clone(),
+                    root_physical_id: root_physical_id.clone(),
+                    records: records.clone(),
+                },
+            )
+            .collect(),
+    };
+    let bytes = serde_json::to_vec_pretty(&document).map_err(|_| WfsError::InvalidQuery)?;
+    if bytes.len() > persistence.max_bytes {
+        return Err(WfsError::OutputLimit);
+    }
+    let parent = persistence.path.parent().ok_or(WfsError::InvalidQuery)?;
+    let mut temporary =
+        tempfile::NamedTempFile::new_in(parent).map_err(|_| WfsError::InvalidQuery)?;
+    temporary
+        .write_all(&bytes)
+        .and_then(|()| temporary.flush())
+        .and_then(|()| temporary.as_file().sync_all())
+        .map_err(|_| WfsError::InvalidQuery)?;
+    temporary
+        .persist(&persistence.path)
+        .map_err(|_| WfsError::InvalidQuery)?;
+    sync_feature_version_directory(parent)
+}
+
+#[cfg(unix)]
+fn sync_feature_version_directory(path: &std::path::Path) -> Result<(), WfsError> {
+    std::fs::File::open(path)
+        .and_then(|directory| directory.sync_all())
+        .map_err(|_| WfsError::InvalidQuery)
+}
+
+#[cfg(not(unix))]
+#[allow(clippy::unnecessary_wraps)]
+fn sync_feature_version_directory(_path: &std::path::Path) -> Result<(), WfsError> {
+    Ok(())
+}
+
+#[allow(
+    clippy::too_many_lines,
+    reason = "the bounded state transition is kept together so history invariants are auditable"
+)]
+fn apply_version_mutation(
+    history: &mut FeatureVersionHistory,
+    mutation: PendingVersionMutation,
+    max_features: usize,
+    max_versions_per_feature: usize,
+) -> Result<(), WfsError> {
+    let (type_name, before, after, terminal) = match mutation {
+        PendingVersionMutation::Insert { type_name, feature } => {
+            (type_name, None, Some(feature), None)
+        }
+        PendingVersionMutation::Update {
+            type_name,
+            before,
+            after,
+        }
+        | PendingVersionMutation::Replace {
+            type_name,
+            before,
+            after,
+        } => (
+            type_name,
+            Some(before),
+            Some(after),
+            Some(FeatureVersionState::Superseded),
+        ),
+        PendingVersionMutation::Delete { type_name, before } => (
+            type_name,
+            Some(before),
+            None,
+            Some(FeatureVersionState::Retired),
+        ),
+    };
+    let physical = before
+        .as_ref()
+        .map(|feature| feature.id.clone())
+        .or_else(|| after.as_ref().map(|feature| feature.id.clone()))
+        .ok_or(WfsError::InvalidQuery)?;
+    let root = history
+        .physical_index
+        .get(&(type_name.clone(), physical.clone()))
+        .cloned()
+        .unwrap_or_else(|| physical.clone());
+    if !history
+        .chains
+        .contains_key(&(type_name.clone(), root.clone()))
+        && history.chains.len() >= max_features
+    {
+        return Err(WfsError::OutputLimit);
+    }
+    let had_chain = history
+        .chains
+        .get(&(type_name.clone(), root.clone()))
+        .is_some_and(|chain| !chain.is_empty());
+    let chain = history
+        .chains
+        .entry((type_name.clone(), root.clone()))
+        .or_default();
+    if chain.is_empty() {
+        let seed = before
+            .as_ref()
+            .or(after.as_ref())
+            .ok_or(WfsError::InvalidQuery)?;
+        let rid = public_feature_id(&type_name, &seed.id);
+        let mut feature = seed.clone();
+        feature.id.clone_from(&rid);
+        chain.push(FeatureVersionRecord {
+            type_name: type_name.clone(),
+            rid: rid.clone(),
+            previous_rid: None,
+            physical_id: seed.id.clone(),
+            version: 1,
+            state: terminal.unwrap_or(FeatureVersionState::Valid),
+            feature,
+        });
+        history
+            .rid_index
+            .insert((type_name.clone(), rid), (root.clone(), 0));
+    } else if let Some(state) = terminal
+        && let Some(last) = chain.last_mut()
+    {
+        last.state = state;
+    }
+    if let Some(after) = after {
+        if before.is_some() || had_chain {
+            if chain.len() >= max_versions_per_feature {
+                return Err(WfsError::OutputLimit);
+            }
+            let previous_rid = chain.last().map(|record| record.rid.clone());
+            let version = u64::try_from(chain.len())
+                .unwrap_or(u64::MAX)
+                .saturating_add(1);
+            let base = public_feature_id(&type_name, &root);
+            let rid = format!("{base}-v{version}");
+            let mut feature = after.clone();
+            feature.id.clone_from(&rid);
+            chain.push(FeatureVersionRecord {
+                type_name: type_name.clone(),
+                rid: rid.clone(),
+                previous_rid,
+                physical_id: after.id.clone(),
+                version,
+                state: FeatureVersionState::Valid,
+                feature,
+            });
+            history.rid_index.insert(
+                (type_name.clone(), rid),
+                (root.clone(), chain.len().saturating_sub(1)),
+            );
+        }
+        history
+            .physical_index
+            .insert((type_name.clone(), after.id), root.clone());
+    }
+    history.physical_index.insert((type_name, physical), root);
+    Ok(())
+}
+
+fn append_version_results(
+    versions: &FeatureVersionManager,
+    plan: &TransactionPlan,
+    inserted_targets: &[(String, Vec<String>)],
+    summary: &mut TransactionSummary,
+) {
+    for (type_name, identifiers) in inserted_targets {
+        for id in identifiers {
+            let public = public_feature_id(type_name, id);
+            if let Some(record) = versions
+                .resolve(type_name, &public, FeatureVersionNavigation::Last)
+                .pop()
+            {
+                summary.inserted_versions.push(version_result(&record));
+            }
+        }
+    }
+    for operation in &plan.operations {
+        match operation {
+            TransactionOperation::Update { query, .. } => {
+                append_latest_for_query(versions, query, &mut summary.updated_versions);
+            }
+            TransactionOperation::Replace { query, .. } => {
+                append_latest_for_query(versions, query, &mut summary.replaced_versions);
+            }
+            TransactionOperation::Insert { .. } | TransactionOperation::Delete { .. } => {}
+        }
+    }
+}
+
+fn append_latest_for_query(
+    versions: &FeatureVersionManager,
+    query: &Query,
+    results: &mut Vec<TransactionVersionResult>,
+) {
+    let Some(datastore_api::Predicate::ResourceId(id)) = query.predicate.as_ref() else {
+        return;
+    };
+    let public = public_feature_id(&query.type_name, id);
+    if let Some(record) = versions
+        .resolve(&query.type_name, &public, FeatureVersionNavigation::Last)
+        .pop()
+    {
+        results.push(version_result(&record));
+    }
+}
+
+fn version_result(record: &FeatureVersionRecord) -> TransactionVersionResult {
+    TransactionVersionResult {
+        rid: record.rid.clone(),
+        previous_rid: record.previous_rid.clone(),
+        version: record.version,
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -350,20 +1046,39 @@ pub fn parse_transaction_xml_with_context(
         })
         .transpose()?
         .unwrap_or(V200);
-    if version != V200 || root.children.is_empty() || root.children.len() > limits.max_operations {
+    if !is_wfs20(version)
+        || root.children.len() > limits.max_operations
+        || (root.children.is_empty() && lock_id.is_none())
+    {
         return Err(WfsError::InvalidQuery);
     }
     let mut operations = Vec::with_capacity(root.children.len());
     let mut generated_id = 0_u64;
     for operation in &root.children {
-        operations.push(match operation.name.as_str() {
+        let parsed = match operation.name.as_str() {
             "Insert" => {
                 parse_transaction_insert(operation, catalog, context, limits, &mut generated_id)?
             }
-            "Update" => parse_transaction_update(operation, catalog, context, limits)?,
-            "Delete" => parse_transaction_delete(operation, catalog, context, limits)?,
+            "Update" => vec![parse_transaction_update(
+                operation, catalog, context, limits,
+            )?],
+            "Delete" => vec![parse_transaction_delete(
+                operation, catalog, context, limits,
+            )?],
+            "Replace" => vec![parse_transaction_replace(
+                operation, catalog, context, limits,
+            )?],
             _ => return Err(WfsError::InvalidQuery),
-        });
+        };
+        if parsed.is_empty()
+            || operations
+                .len()
+                .checked_add(parsed.len())
+                .is_none_or(|count| count > limits.max_operations)
+        {
+            return Err(WfsError::InvalidQuery);
+        }
+        operations.extend(parsed);
     }
     Ok(TransactionPlan {
         version,
@@ -420,10 +1135,16 @@ pub fn parse_lock_feature_xml_with_context(
         if lock_id.is_empty()
             || lock_id.len() > 512
             || !safe_lock_component(lock_id)
-            || !root.children.is_empty()
             || root.attributes.contains_key("lockAction")
         {
             return Err(WfsError::InvalidParameter("LOCKID"));
+        }
+        if !root.children.is_empty() {
+            return Err(if version == V202 {
+                WfsError::OperationParsingFailed
+            } else {
+                WfsError::InvalidParameter("LOCKID")
+            });
         }
         return Ok(LockFeaturePlan {
             version,
@@ -436,15 +1157,7 @@ pub fn parse_lock_feature_xml_with_context(
     if root.children.is_empty() || root.children.len() > limits.max_operations {
         return Err(WfsError::InvalidQuery);
     }
-    let seconds = root
-        .attributes
-        .get("expiry")
-        .ok_or(WfsError::InvalidParameter("EXPIRY"))?
-        .parse::<u64>()
-        .map_err(|_| WfsError::InvalidParameter("EXPIRY"))?;
-    if seconds == 0 {
-        return Err(WfsError::InvalidParameter("EXPIRY"));
-    }
+    let duration = lock_duration(root.attributes.get("expiry").map(String::as_str))?;
     let action = lock_action(&root)?;
     let queries = root
         .children
@@ -455,8 +1168,32 @@ pub fn parse_lock_feature_xml_with_context(
         version,
         queries,
         lock_id: None,
-        duration: Duration::from_secs(seconds),
+        duration,
         action,
+    })
+}
+
+/// Plans the WFS 2.0 KVP encoding of `LockFeature` through the same bounded
+/// query contract used by `GetFeatureWithLock`.
+///
+/// # Errors
+/// Returns a stable parameter, catalog, filter, or resource-limit error for
+/// unsupported KVP shapes.
+pub fn plan_lock_feature(
+    context: &RequestContext,
+    catalog: &WfsCatalog,
+    max_count: u64,
+) -> Result<LockFeaturePlan, WfsError> {
+    require_operation(context, "LockFeature")?;
+    let mut compatible = context.clone();
+    "GetFeatureWithLock".clone_into(&mut compatible.operation);
+    let plan = plan_get_feature_with_lock(&compatible, catalog, max_count)?;
+    Ok(LockFeaturePlan {
+        queries: plan.queries.into_iter().map(|query| query.query).collect(),
+        lock_id: None,
+        duration: plan.duration,
+        action: plan.action,
+        version: negotiate_version(context)?,
     })
 }
 
@@ -514,6 +1251,7 @@ pub fn parse_get_feature_with_lock_xml_with_context(
                 | "resolve"
                 | "resolveDepth"
                 | "resolveTimeout"
+                | "resultType"
         )
     }) || root
         .attributes
@@ -527,6 +1265,13 @@ pub fn parse_get_feature_with_lock_xml_with_context(
     }
     let version = lock_feature_version(&root)?;
     let action = lock_action(&root)?;
+    if root
+        .attributes
+        .get("resultType")
+        .is_some_and(|value| !value.eq_ignore_ascii_case("results"))
+    {
+        return Err(WfsError::InvalidParameter("RESULTTYPE"));
+    }
     if root.attributes.get("outputFormat").is_some_and(|value| {
         !matches!(
             value.to_ascii_lowercase().as_str(),
@@ -535,11 +1280,9 @@ pub fn parse_get_feature_with_lock_xml_with_context(
     }) {
         return Err(WfsError::InvalidParameter("OUTPUTFORMAT"));
     }
-    if root
-        .attributes
-        .get("resolve")
-        .is_some_and(|value| !value.eq_ignore_ascii_case("none"))
-    {
+    if root.attributes.get("resolve").is_some_and(|value| {
+        !value.eq_ignore_ascii_case("none") && !value.eq_ignore_ascii_case("local")
+    }) {
         return Err(WfsError::InvalidParameter("RESOLVE"));
     }
     for parameter in ["resolveDepth", "resolveTimeout"] {
@@ -550,15 +1293,7 @@ pub fn parse_get_feature_with_lock_xml_with_context(
             }));
         }
     }
-    let seconds = root
-        .attributes
-        .get("expiry")
-        .ok_or(WfsError::InvalidParameter("EXPIRY"))?
-        .parse::<u64>()
-        .map_err(|_| WfsError::InvalidParameter("EXPIRY"))?;
-    if seconds == 0 {
-        return Err(WfsError::InvalidParameter("EXPIRY"));
-    }
+    let duration = lock_duration(root.attributes.get("expiry").map(String::as_str))?;
     let requested_count = root
         .attributes
         .get("count")
@@ -588,7 +1323,7 @@ pub fn parse_get_feature_with_lock_xml_with_context(
         queries,
         offset: start_index,
         limit: requested_count,
-        duration: Duration::from_secs(seconds),
+        duration,
         action,
     })
 }
@@ -597,8 +1332,8 @@ pub fn parse_get_feature_with_lock_xml_with_context(
 ///
 /// The response remains GML 3.2 so the acquired lock identifier has a
 /// standards-defined transport. Nested one-type query groups use the same `GeoServer` alignment
-/// contract as `GetFeature`. Passive `resolve=none` is accepted; stored queries, joins, active
-/// resolve parameters, and non-GML lock-token encodings are rejected.
+/// contract as `GetFeature`. Flat-feature `resolve=none|local` is accepted; stored queries, joins,
+/// depth/timeout resolve parameters, and non-GML lock-token encodings are rejected.
 ///
 /// # Errors
 /// Returns a stable error for unsupported versions or encodings, missing or
@@ -617,7 +1352,9 @@ pub fn plan_get_feature_with_lock(
     if !context.parameters.values("STOREDQUERY_ID").is_empty() {
         return Err(WfsError::InvalidParameter("STOREDQUERY_ID"));
     }
-    if scalar(context, "RESOLVE")?.is_some_and(|value| !value.eq_ignore_ascii_case("none")) {
+    if scalar(context, "RESOLVE")?.is_some_and(|value| {
+        !value.eq_ignore_ascii_case("none") && !value.eq_ignore_ascii_case("local")
+    }) {
         return Err(WfsError::InvalidParameter("RESOLVE"));
     }
     let mut get_feature_context = context.clone();
@@ -628,17 +1365,11 @@ pub fn plan_get_feature_with_lock(
         || query_set
             .queries
             .iter()
-            .any(|feature| feature.version != V200)
+            .any(|feature| !is_wfs20(feature.version))
     {
         return Err(WfsError::InvalidParameter("OUTPUTFORMAT"));
     }
-    let seconds = scalar(context, "EXPIRY")?
-        .ok_or(WfsError::InvalidParameter("EXPIRY"))?
-        .parse::<u64>()
-        .map_err(|_| WfsError::InvalidParameter("EXPIRY"))?;
-    if seconds == 0 {
-        return Err(WfsError::InvalidParameter("EXPIRY"));
-    }
+    let duration = lock_duration(scalar(context, "EXPIRY")?)?;
     let action = match scalar(context, "LOCKACTION")?.unwrap_or("ALL") {
         value if value.eq_ignore_ascii_case("ALL") => LockAction::All,
         value if value.eq_ignore_ascii_case("SOME") => LockAction::Some,
@@ -661,7 +1392,7 @@ pub fn plan_get_feature_with_lock(
         queries,
         offset,
         limit,
-        duration: Duration::from_secs(seconds),
+        duration,
         action,
     })
 }
@@ -749,6 +1480,9 @@ fn parse_lock_query(
     context: Option<&RequestContext>,
     limits: TransactionXmlLimits,
 ) -> Result<Query, WfsError> {
+    if query_node.name == "StoredQuery" {
+        return parse_lock_stored_query(query_node, catalog, context);
+    }
     if query_node.name != "Query"
         || query_node
             .attributes
@@ -795,6 +1529,48 @@ fn parse_lock_query(
         })
         .transpose()?;
     Ok(transaction_query(&published.name, predicate))
+}
+
+fn parse_lock_stored_query(
+    query_node: &TransactionXmlNode,
+    catalog: &WfsCatalog,
+    context: Option<&RequestContext>,
+) -> Result<Query, WfsError> {
+    if query_node.attributes.keys().any(|name| name != "id")
+        || !query_node.text.is_empty()
+        || query_node.children.len() != 1
+        || !query_node.attributes.get("id").is_some_and(|id| {
+            id.eq_ignore_ascii_case(GET_FEATURE_BY_ID) || id == GET_FEATURE_BY_ID_DEPRECATED
+        })
+    {
+        return Err(WfsError::InvalidParameter("STOREDQUERY_ID"));
+    }
+    let parameter = &query_node.children[0];
+    if parameter.name != "Parameter"
+        || parameter.attributes.len() != 1
+        || !parameter
+            .attributes
+            .get("name")
+            .is_some_and(|name| name.eq_ignore_ascii_case("ID"))
+        || !parameter.children.is_empty()
+        || parameter.text.is_empty()
+        || parameter.text.len() > 1024
+    {
+        return Err(WfsError::InvalidParameter("ID"));
+    }
+    let feature_id = parameter.text.trim();
+    let type_name =
+        validate_feature_id(feature_id, "ID")?.ok_or(WfsError::InvalidParameter("ID"))?;
+    let published = context.map_or_else(
+        || resolve_published_type(catalog, type_name),
+        |context| resolve_context_published_type(context, catalog, type_name),
+    )?;
+    let normalized = normalize_resource_ids(
+        &Expression::ResourceId(feature_id.to_owned()),
+        &published.name,
+    );
+    let predicate = lower(&normalized, &published.schema).map_err(|_| WfsError::InvalidQuery)?;
+    Ok(transaction_query(&published.name, Some(predicate)))
 }
 
 fn parse_get_feature_with_lock_query(
@@ -955,7 +1731,7 @@ fn lock_feature_version(root: &TransactionXmlNode) -> Result<Version, WfsError> 
         })
         .transpose()?
         .unwrap_or(V200);
-    (version == V200)
+    is_wfs20(version)
         .then_some(version)
         .ok_or(WfsError::UnsupportedVersion)
 }
@@ -968,13 +1744,24 @@ fn lock_action(root: &TransactionXmlNode) -> Result<LockAction, WfsError> {
     }
 }
 
+fn lock_duration(value: Option<&str>) -> Result<Duration, WfsError> {
+    let seconds = value
+        .map(str::parse::<u64>)
+        .transpose()
+        .map_err(|_| WfsError::InvalidParameter("EXPIRY"))?
+        .unwrap_or(300);
+    (seconds > 0)
+        .then(|| Duration::from_secs(seconds))
+        .ok_or(WfsError::InvalidParameter("EXPIRY"))
+}
+
 fn parse_transaction_insert(
     node: &TransactionXmlNode,
     catalog: &WfsCatalog,
     context: Option<&RequestContext>,
     limits: TransactionXmlLimits,
     generated_id: &mut u64,
-) -> Result<TransactionOperation, WfsError> {
+) -> Result<Vec<TransactionOperation>, WfsError> {
     if node.attributes.keys().any(|name| name != "handle")
         || node.children.is_empty()
         || node.children.len() > limits.max_features_per_insert
@@ -982,15 +1769,11 @@ fn parse_transaction_insert(
     {
         return Err(WfsError::InvalidQuery);
     }
-    let published =
-        resolve_transaction_published_type(context, catalog, &node.children[0].raw_name)?;
-    let mut features = Vec::with_capacity(node.children.len());
+    let mut operations = Vec::<TransactionOperation>::new();
+    let mut operation_by_type = std::collections::BTreeMap::<String, usize>::new();
     for feature_node in &node.children {
-        if resolve_transaction_published_type(context, catalog, &feature_node.raw_name)?.name
-            != published.name
-        {
-            return Err(WfsError::InvalidQuery);
-        }
+        let published =
+            resolve_transaction_published_type(context, catalog, &feature_node.raw_name)?;
         *generated_id = generated_id.checked_add(1).ok_or(WfsError::InvalidQuery)?;
         let id = feature_node
             .attributes
@@ -1005,6 +1788,11 @@ fn parse_transaction_insert(
         }
         let mut values = std::collections::BTreeMap::new();
         for value_node in &feature_node.children {
+            if transaction_gml_metadata_node(context, value_node)?
+                && !transaction_materializes_gml_intrinsic(&published.schema, value_node)
+            {
+                continue;
+            }
             if values.contains_key(&value_node.name) {
                 return Err(WfsError::InvalidQuery);
             }
@@ -1024,16 +1812,27 @@ fn parse_transaction_insert(
                 )?,
             );
         }
-        let feature = Feature { id, values };
+        let mut feature = Feature { id, values };
+        materialize_transaction_feature_id(&mut feature, &published.schema);
         feature
             .validate_insert(&published.schema, GeometryLimits::default())
             .map_err(|_| WfsError::InvalidQuery)?;
-        features.push(feature);
+        if let Some(index) = operation_by_type.get(&published.name).copied() {
+            let Some(TransactionOperation::Insert { features, .. }) = operations.get_mut(index)
+            else {
+                return Err(WfsError::InvalidQuery);
+            };
+            features.push(feature);
+        } else {
+            let index = operations.len();
+            operation_by_type.insert(published.name.clone(), index);
+            operations.push(TransactionOperation::Insert {
+                type_name: published.name.clone(),
+                features: vec![feature],
+            });
+        }
     }
-    Ok(TransactionOperation::Insert {
-        type_name: published.name.clone(),
-        features,
-    })
+    Ok(operations)
 }
 
 fn parse_transaction_update(
@@ -1061,15 +1860,27 @@ fn parse_transaction_update(
                 .iter()
                 .find(|node| node.name == "Value")
                 .ok_or(WfsError::InvalidQuery)?;
-            if child.children.len() != 2 || values.contains_key(reference.text.trim()) {
+            if child.children.len() != 2 {
                 return Err(WfsError::InvalidQuery);
             }
+            let requested_property = reference.text.trim();
+            let requested_property = requested_property
+                .strip_suffix("[1]")
+                .unwrap_or(requested_property);
+            let local_property = requested_property
+                .rsplit_once(':')
+                .map_or(requested_property, |(_, local)| local);
             let descriptor = published
                 .schema
                 .attributes
                 .iter()
-                .find(|attribute| attribute.name == reference.text.trim())
+                .find(|attribute| {
+                    attribute.name == requested_property || attribute.name == local_property
+                })
                 .ok_or(WfsError::InvalidQuery)?;
+            if values.contains_key(&descriptor.name) {
+                return Err(WfsError::InvalidQuery);
+            }
             values.insert(
                 descriptor.name.clone(),
                 transaction_value(value, descriptor.data_type, published.schema.crs, limits)?,
@@ -1116,6 +1927,111 @@ fn parse_transaction_delete(
     })
 }
 
+fn parse_transaction_replace(
+    node: &TransactionXmlNode,
+    catalog: &WfsCatalog,
+    context: Option<&RequestContext>,
+    limits: TransactionXmlLimits,
+) -> Result<TransactionOperation, WfsError> {
+    if node.attributes.keys().any(|name| name != "handle")
+        || node.children.len() != 2
+        || !node.text.is_empty()
+    {
+        return Err(WfsError::InvalidQuery);
+    }
+    let feature_node = &node.children[0];
+    let filter_node = &node.children[1];
+    if filter_node.name != "Filter" {
+        return Err(WfsError::InvalidQuery);
+    }
+    let published = resolve_transaction_published_type(context, catalog, &feature_node.raw_name)?;
+    let id = feature_node
+        .attributes
+        .get("id")
+        .cloned()
+        .ok_or(WfsError::InvalidQuery)?;
+    if feature_node.attributes.keys().any(|name| name != "id") || id.is_empty() || id.len() > 512 {
+        return Err(WfsError::InvalidQuery);
+    }
+    let mut values = std::collections::BTreeMap::new();
+    let mut gml_identifier = None;
+    for value_node in &feature_node.children {
+        if transaction_gml_metadata_node(context, value_node)? {
+            if value_node.name == "identifier" {
+                if gml_identifier.is_some()
+                    || !value_node.children.is_empty()
+                    || value_node.text.is_empty()
+                    || value_node.text.len() > limits.max_value_bytes
+                {
+                    return Err(WfsError::InvalidQuery);
+                }
+                gml_identifier = Some(value_node.text.clone());
+                continue;
+            }
+            if !transaction_materializes_gml_intrinsic(&published.schema, value_node) {
+                continue;
+            }
+        }
+        if values.contains_key(&value_node.name) {
+            return Err(WfsError::InvalidQuery);
+        }
+        let descriptor = published
+            .schema
+            .attributes
+            .iter()
+            .find(|attribute| attribute.name == value_node.name)
+            .ok_or(WfsError::InvalidQuery)?;
+        values.insert(
+            descriptor.name.clone(),
+            transaction_value(
+                value_node,
+                descriptor.data_type,
+                published.schema.crs,
+                limits,
+            )?,
+        );
+    }
+    if gml_identifier.is_some()
+        && published
+            .schema
+            .attributes
+            .iter()
+            .any(|attribute| attribute.name == HISTORY_GML_IDENTIFIER)
+    {
+        return Err(WfsError::InvalidQuery);
+    }
+    let mut feature = Feature { id, values };
+    materialize_transaction_feature_id(&mut feature, &published.schema);
+    feature
+        .validate_insert(&published.schema, GeometryLimits::default())
+        .map_err(|_| WfsError::InvalidQuery)?;
+    let filter = transaction_filter(filter_node, &published.schema, &published.name, limits)?;
+    Ok(TransactionOperation::Replace {
+        query: transaction_query(&published.name, Some(filter)),
+        type_name: published.name.clone(),
+        feature,
+        gml_identifier,
+    })
+}
+
+fn materialize_transaction_feature_id(feature: &mut Feature, schema: &FeatureType) {
+    let requires_string_id = schema.attributes.iter().any(|descriptor| {
+        descriptor.name == "id"
+            && descriptor.data_type == DataType::String
+            && descriptor.write_mode == datastore_api::AttributeWriteMode::Required
+    });
+    if requires_string_id && !feature.values.contains_key("id") {
+        let native_id = feature
+            .id
+            .strip_prefix(&format!("{}.", schema.name))
+            .unwrap_or(&feature.id)
+            .to_owned();
+        feature
+            .values
+            .insert("id".to_owned(), Value::String(native_id));
+    }
+}
+
 fn transaction_type_name(node: &TransactionXmlNode) -> Result<&str, WfsError> {
     if node
         .attributes
@@ -1128,6 +2044,32 @@ fn transaction_type_name(node: &TransactionXmlNode) -> Result<&str, WfsError> {
         .get("typeName")
         .map(String::as_str)
         .ok_or(WfsError::InvalidQuery)
+}
+
+fn transaction_gml_metadata_node(
+    context: Option<&RequestContext>,
+    node: &TransactionXmlNode,
+) -> Result<bool, WfsError> {
+    if !matches!(
+        node.name.as_str(),
+        "metaDataProperty" | "description" | "identifier" | "name" | "boundedBy"
+    ) {
+        return Ok(false);
+    }
+    let Some((prefix, _)) = node.raw_name.split_once(':') else {
+        return Ok(false);
+    };
+    let Some(context) = context else {
+        return Ok(false);
+    };
+    Ok(request_namespace_for_prefix(context, prefix)?
+        .as_deref()
+        .is_some_and(is_gml_namespace))
+}
+
+fn transaction_materializes_gml_intrinsic(schema: &FeatureType, node: &TransactionXmlNode) -> bool {
+    matches!(node.name.as_str(), "description" | "name")
+        && materialized_gml_intrinsic_property(&node.name, schema)
 }
 
 fn resolve_published_type<'a>(
@@ -1327,7 +2269,11 @@ fn transaction_value(
         }
         return Ok(Value::Null);
     }
-    if node.attributes.keys().any(|name| name != "nil") || node.text.len() > limits.max_value_bytes
+    if node
+        .attributes
+        .keys()
+        .any(|name| !matches!(name.as_str(), "nil" | "codeSpace"))
+        || node.text.len() > limits.max_value_bytes
     {
         return Err(WfsError::InvalidQuery);
     }
@@ -1380,12 +2326,34 @@ fn transaction_value(
         DataType::Date if datastore_api::is_valid_date_literal(value) => {
             Ok(Value::Date(value.to_owned()))
         }
-        DataType::DateTime if datastore_api::is_valid_datetime_literal(value) => {
-            Ok(Value::DateTime(value.to_owned()))
-        }
-        DataType::Binary | DataType::Date | DataType::DateTime => Err(WfsError::InvalidQuery),
+        DataType::DateTime => normalize_transaction_datetime(value)
+            .map(Value::DateTime)
+            .ok_or(WfsError::InvalidQuery),
+        DataType::Binary | DataType::Date => Err(WfsError::InvalidQuery),
         DataType::Geometry | DataType::Geography => unreachable!(),
     }
+}
+
+fn normalize_transaction_datetime(value: &str) -> Option<String> {
+    if datastore_api::is_valid_datetime_literal(value) {
+        return Some(value.to_owned());
+    }
+    let bytes = value.as_bytes();
+    if bytes.len() < 13 || bytes.get(10) != Some(&b' ') {
+        return None;
+    }
+    let mut normalized = value.to_owned();
+    normalized.replace_range(10..11, "T");
+    let normalized_bytes = normalized.as_bytes();
+    if normalized_bytes.len() >= 3
+        && matches!(normalized_bytes[normalized_bytes.len() - 3], b'+' | b'-')
+        && normalized_bytes[normalized_bytes.len() - 2..]
+            .iter()
+            .all(u8::is_ascii_digit)
+    {
+        normalized.push_str(":00");
+    }
+    datastore_api::is_valid_datetime_literal(&normalized).then_some(normalized)
 }
 
 fn parse_transaction_xml_tree(
@@ -1403,6 +2371,7 @@ fn parse_transaction_xml_tree(
     let mut stack = Vec::<TransactionXmlNode>::new();
     let mut root = None;
     let mut nodes = 0_usize;
+    let mut declaration_seen = false;
     loop {
         match reader.read_event().map_err(|_| WfsError::InvalidQuery)? {
             Event::Start(element) => {
@@ -1447,6 +2416,9 @@ fn parse_transaction_xml_tree(
                 node.text.push_str(&value);
             }
             Event::Comment(_) => {}
+            Event::Decl(_) if !declaration_seen && stack.is_empty() && root.is_none() => {
+                declaration_seen = true;
+            }
             Event::Decl(_) | Event::PI(_) | Event::DocType(_) | Event::GeneralRef(_) => {
                 return Err(WfsError::InvalidQuery);
             }
@@ -1530,8 +2502,12 @@ fn write_transaction_node(output: &mut String, node: &TransactionXmlNode) {
 pub struct TransactionSummary {
     pub inserted: u64,
     pub updated: u64,
+    pub replaced: u64,
     pub deleted: u64,
     pub inserted_ids: Vec<String>,
+    pub inserted_versions: Vec<TransactionVersionResult>,
+    pub updated_versions: Vec<TransactionVersionResult>,
+    pub replaced_versions: Vec<TransactionVersionResult>,
     /// The datastore commit succeeded, but immediate `releaseAction=ALL`
     /// could not be confirmed. The bounded durable lease remains fail-closed
     /// until expiry; this must not turn the committed mutation into a client
@@ -1543,6 +2519,13 @@ pub struct TransactionSummary {
     pub mutation_permit_release_deferred: bool,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TransactionVersionResult {
+    pub rid: String,
+    pub previous_rid: Option<String>,
+    pub version: u64,
+}
+
 /// Serializes the bounded WFS 2.0 transaction result after a successful commit.
 ///
 /// # Errors
@@ -1551,24 +2534,70 @@ pub fn transaction_response(
     summary: &TransactionSummary,
     max_output_bytes: usize,
 ) -> Result<FeatureResponse, WfsError> {
+    transaction_response_for_version(summary, V200, max_output_bytes)
+}
+
+/// Serializes a transaction result using the negotiated WFS 2.0 corrigendum version.
+///
+/// # Errors
+/// Returns an unsupported-version or output-limit error before returning partial XML.
+pub fn transaction_response_for_version(
+    summary: &TransactionSummary,
+    version: Version,
+    max_output_bytes: usize,
+) -> Result<FeatureResponse, WfsError> {
+    if !is_wfs20(version) {
+        return Err(WfsError::UnsupportedVersion);
+    }
     let mut xml = format!(
-        r#"<?xml version="1.0" encoding="UTF-8"?><wfs:TransactionResponse xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" version="2.0.0"><wfs:TransactionSummary><wfs:totalInserted>{}</wfs:totalInserted><wfs:totalUpdated>{}</wfs:totalUpdated><wfs:totalDeleted>{}</wfs:totalDeleted></wfs:TransactionSummary>"#,
-        summary.inserted, summary.updated, summary.deleted
+        r#"<?xml version="1.0" encoding="UTF-8"?><wfs:TransactionResponse xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" version="{version}"><wfs:TransactionSummary><wfs:totalInserted>{}</wfs:totalInserted><wfs:totalUpdated>{}</wfs:totalUpdated><wfs:totalReplaced>{}</wfs:totalReplaced><wfs:totalDeleted>{}</wfs:totalDeleted></wfs:TransactionSummary>"#,
+        summary.inserted, summary.updated, summary.replaced, summary.deleted,
     );
-    if !summary.inserted_ids.is_empty() {
+    if !summary.inserted_versions.is_empty() || !summary.inserted_ids.is_empty() {
         xml.push_str("<wfs:InsertResults>");
-        for id in &summary.inserted_ids {
-            xml.push_str("<wfs:Feature><fes:ResourceId rid=\"");
-            escape_xml(&mut xml, id);
-            xml.push_str("\"/></wfs:Feature>");
+        for result in &summary.inserted_versions {
+            write_transaction_version_result(&mut xml, result);
+        }
+        if summary.inserted_versions.is_empty() {
+            for id in &summary.inserted_ids {
+                xml.push_str("<wfs:Feature><fes:ResourceId rid=\"");
+                escape_xml(&mut xml, id);
+                xml.push_str("\"/></wfs:Feature>");
+            }
         }
         xml.push_str("</wfs:InsertResults>");
+    }
+    if !summary.updated_versions.is_empty() {
+        xml.push_str("<wfs:UpdateResults>");
+        for result in &summary.updated_versions {
+            write_transaction_version_result(&mut xml, result);
+        }
+        xml.push_str("</wfs:UpdateResults>");
+    }
+    if !summary.replaced_versions.is_empty() {
+        xml.push_str("<wfs:ReplaceResults>");
+        for result in &summary.replaced_versions {
+            write_transaction_version_result(&mut xml, result);
+        }
+        xml.push_str("</wfs:ReplaceResults>");
     }
     xml.push_str("</wfs:TransactionResponse>");
     Ok(FeatureResponse {
         content_type: "application/xml",
         body: bounded(xml, max_output_bytes)?,
     })
+}
+
+fn write_transaction_version_result(xml: &mut String, result: &TransactionVersionResult) {
+    xml.push_str("<wfs:Feature><fes:ResourceId rid=\"");
+    escape_xml(xml, &result.rid);
+    xml.push_str("\" version=\"");
+    write!(xml, "{}", result.version).expect("writing to String cannot fail");
+    if let Some(previous_rid) = &result.previous_rid {
+        xml.push_str("\" previousRid=\"");
+        escape_xml(xml, previous_rid);
+    }
+    xml.push_str("\"/></wfs:Feature>");
 }
 
 #[derive(Clone, Debug)]
@@ -1830,7 +2859,6 @@ impl FeatureLockManager {
     ) -> Result<LockLeaseAcquisition, WfsError> {
         if owner.is_empty()
             || owner.len() > 256
-            || features.is_empty()
             || features.len() > self.max_features_per_lock
             || duration.is_zero()
             || duration > self.max_duration
@@ -1873,7 +2901,7 @@ impl FeatureLockManager {
             && (state.leases.len().saturating_add(features.len()) > self.max_active_features
                 || !conflicts.is_empty())
         {
-            return Err(WfsError::InvalidQuery);
+            return Err(WfsError::CannotLockAllFeatures);
         }
         let sequence = self
             .next_token
@@ -1881,7 +2909,7 @@ impl FeatureLockManager {
                 value.checked_add(1)
             })
             .map_err(|_| WfsError::InvalidQuery)?;
-        let token = format!("lock-{sequence:016x}");
+        let token = format!("urn:uuid:00000000-0000-0000-0000-{sequence:012x}");
         let mut locked_features = Vec::new();
         let mut not_locked_features = Vec::new();
         for feature in features {
@@ -2180,25 +3208,27 @@ impl FeatureLockBackend for FeatureLockManager {
         }
         let mut state = self.state.lock().map_err(|_| WfsError::InvalidQuery)?;
         purge_expired_locks(&mut state, Instant::now());
-        let authorized = match token {
-            Some(token) => {
-                !owner.is_empty()
-                    && state
-                        .tokens
-                        .get(token)
-                        .is_some_and(|lease| lease.owner == owner)
-                    && features.iter().all(|feature| {
-                        state
-                            .leases
-                            .get(&(feature.type_name.clone(), feature.feature_id.clone()))
-                            .is_some_and(|lease| lease.token == token && lease.owner == owner)
-                    })
-            }
-            None => features.iter().all(|feature| {
-                !state
+        let authorized = if let Some(token) = token {
+            !owner.is_empty()
+                && state
+                    .tokens
+                    .get(token)
+                    .is_some_and(|lease| lease.owner == owner)
+                && features.iter().all(|feature| {
+                    state
+                        .leases
+                        .get(&(feature.type_name.clone(), feature.feature_id.clone()))
+                        .is_some_and(|lease| lease.token == token && lease.owner == owner)
+                })
+        } else {
+            if features.iter().any(|feature| {
+                state
                     .leases
                     .contains_key(&(feature.type_name.clone(), feature.feature_id.clone()))
-            }),
+            }) {
+                return Err(WfsError::MissingParameter("LOCKID"));
+            }
+            true
         };
         if !authorized
             || features.iter().any(|feature| {
@@ -2279,7 +3309,7 @@ pub async fn execute_lock_feature<S: VectorStore + ?Sized, L: FeatureLockBackend
     }
     if let Some(lock_id) = &plan.lock_id {
         if !plan.queries.is_empty() || !manager.refresh_token(lock_id, owner).await {
-            return Err(WfsError::InvalidQuery);
+            return Err(WfsError::LockHasExpired);
         }
         return Ok(LockFeatureResult {
             lock_id: lock_id.clone(),
@@ -2437,14 +3467,11 @@ pub async fn execute_get_feature_with_lock<
         || plan
             .queries
             .iter()
-            .any(|query| query.feature.version != V200 || query.feature.hits_only)
+            .any(|query| !is_wfs20(query.feature.version) || query.feature.hits_only)
     {
         return Err(WfsError::InvalidQuery);
     }
     let candidate = read_get_feature_with_lock_snapshot(store, context, plan).await?;
-    if candidate.keys.is_empty() {
-        return Err(WfsError::InvalidQuery);
-    }
     let acquisition = manager
         .acquire_feature_keys(owner, &candidate.keys, plan.duration, plan.action)
         .await?;
@@ -2471,7 +3498,6 @@ pub async fn execute_get_feature_with_lock<
             .cloned()
             .collect::<std::collections::BTreeSet<_>>()
             == candidate_set
-        && !locked_set.is_empty()
         && (plan.action == LockAction::Some || not_locked_set.is_empty());
     if !acquisition_is_complete {
         let _ = release_token_bounded(manager, &acquisition.token, owner).await;
@@ -2559,15 +3585,29 @@ async fn read_get_feature_with_lock_snapshot<S: VectorStore + ?Sized>(
             .await
             .map_err(|error| schema_store_error(&error))?;
         schema.validate().map_err(|_| WfsError::InvalidQuery)?;
+        let public_schema = planned.feature.public_schema.as_ref().unwrap_or(&schema);
+        public_schema
+            .validate()
+            .map_err(|_| WfsError::InvalidQuery)?;
+        let validation_schema =
+            projected_schema(public_schema, planned.feature.properties.as_deref())?;
         let mut execution_query = planned.query.clone();
         execution_query.limit = Some(skip.saturating_add(remaining));
+        if execution_query.properties.is_none() {
+            execution_query.properties = Some(
+                validation_schema
+                    .attributes
+                    .iter()
+                    .map(|attribute| attribute.name.clone())
+                    .collect(),
+            );
+        }
         execution_query
             .validate(&schema)
             .map_err(|_| WfsError::InvalidQuery)?;
         execution_query
             .negotiate(&store.capabilities())
             .map_err(|_| WfsError::InvalidQuery)?;
-        let validation_schema = projected_schema(&schema, planned.feature.properties.as_deref())?;
         let stream = store
             .query(context, execution_query)
             .await
@@ -2691,7 +3731,20 @@ pub async fn execute_transaction<S: VectorStore + ?Sized>(
     context: &QueryContext,
     plan: &TransactionPlan,
 ) -> Result<TransactionSummary, WfsError> {
-    execute_transaction_internal(store, context, plan, None).await
+    execute_transaction_internal(store, context, plan, None, None).await
+}
+
+/// Executes a WFS transaction and records immutable feature snapshots after the datastore commit.
+///
+/// # Errors
+/// Returns a stable query error when mutation, history bounds, or commit processing fails.
+pub async fn execute_transaction_versioned<S: VectorStore + ?Sized>(
+    store: &S,
+    versions: &FeatureVersionManager,
+    context: &QueryContext,
+    plan: &TransactionPlan,
+) -> Result<TransactionSummary, WfsError> {
+    execute_transaction_internal(store, context, plan, None, Some(versions)).await
 }
 
 /// Executes a transaction while enforcing active owner-bound feature leases.
@@ -2716,17 +3769,72 @@ pub async fn execute_transaction_with_locks<S: VectorStore + ?Sized>(
     if owner.is_empty() || !safe_lock_component(owner) {
         return Err(WfsError::InvalidQuery);
     }
-    execute_transaction_internal(store, context, plan, Some((locks, owner))).await
+    execute_transaction_internal(store, context, plan, Some((locks, owner)), None).await
 }
 
+/// Executes a versioned transaction while enforcing owner-bound locks.
+///
+/// # Errors
+/// Returns a stable error for lease, mutation, history, rollback, or commit failures.
+pub async fn execute_transaction_versioned_with_locks<S: VectorStore + ?Sized>(
+    store: &S,
+    locks: &dyn FeatureLockBackend,
+    versions: &FeatureVersionManager,
+    context: &QueryContext,
+    owner: &str,
+    plan: &TransactionPlan,
+) -> Result<TransactionSummary, WfsError> {
+    if owner.is_empty() || !safe_lock_component(owner) {
+        return Err(WfsError::InvalidQuery);
+    }
+    execute_transaction_internal(store, context, plan, Some((locks, owner)), Some(versions)).await
+}
+
+#[derive(Clone, Debug)]
+enum PendingVersionMutation {
+    Insert {
+        type_name: String,
+        feature: Feature,
+    },
+    Update {
+        type_name: String,
+        before: Feature,
+        after: Feature,
+    },
+    Replace {
+        type_name: String,
+        before: Feature,
+        after: Feature,
+    },
+    Delete {
+        type_name: String,
+        before: Feature,
+    },
+}
+
+#[allow(
+    clippy::too_many_lines,
+    reason = "one transaction loop preserves the explicit rollback and post-commit boundaries"
+)]
 async fn execute_transaction_internal<S: VectorStore + ?Sized>(
     store: &S,
     context: &QueryContext,
     plan: &TransactionPlan,
     lock_authorization: Option<(&dyn FeatureLockBackend, &str)>,
+    versions: Option<&FeatureVersionManager>,
 ) -> Result<TransactionSummary, WfsError> {
     if plan.operations.is_empty() {
-        return Err(WfsError::InvalidQuery);
+        let (Some((locks, owner)), Some(lock_id)) = (lock_authorization, plan.lock_id.as_deref())
+        else {
+            return Err(WfsError::InvalidQuery);
+        };
+        if plan.release_action != LockAction::All {
+            return Err(WfsError::InvalidQuery);
+        }
+        return match release_token_bounded(locks, lock_id, owner).await {
+            Ok(true) => Ok(TransactionSummary::default()),
+            Ok(false) | Err(_) => Err(WfsError::LockHasExpired),
+        };
     }
     if plan.lock_id.is_some() && lock_authorization.is_none() {
         return Err(WfsError::InvalidQuery);
@@ -2737,6 +3845,10 @@ async fn execute_transaction_internal<S: VectorStore + ?Sized>(
             TransactionOperation::Insert { .. } => !capabilities.supports(Capability::Insert),
             TransactionOperation::Update { .. } => !capabilities.supports(Capability::Update),
             TransactionOperation::Delete { .. } => !capabilities.supports(Capability::Delete),
+            TransactionOperation::Replace { .. } => {
+                !capabilities.supports(Capability::Delete)
+                    || !capabilities.supports(Capability::Insert)
+            }
         })
     {
         return Err(WfsError::InvalidQuery);
@@ -2763,8 +3875,10 @@ async fn execute_transaction_internal<S: VectorStore + ?Sized>(
         }
     };
     let mut summary = TransactionSummary::default();
+    let mut version_mutations = Vec::new();
+    let mut inserted_version_targets = Vec::<(String, Vec<String>)>::new();
     for operation in &plan.operations {
-        let result = match operation {
+        let result: Result<(), WfsError> = match operation {
             TransactionOperation::Insert {
                 type_name,
                 features,
@@ -2775,16 +3889,179 @@ async fn execute_transaction_internal<S: VectorStore + ?Sized>(
                     summary.inserted = summary
                         .inserted
                         .saturating_add(u64::try_from(ids.len()).unwrap_or(u64::MAX));
-                    summary.inserted_ids.extend(ids);
-                }),
-            TransactionOperation::Update { query, values } => transaction
-                .update(context, query.clone(), values.clone())
-                .await
-                .map(|count| summary.updated = summary.updated.saturating_add(count)),
-            TransactionOperation::Delete { query } => transaction
-                .delete(context, query.clone())
-                .await
-                .map(|count| summary.deleted = summary.deleted.saturating_add(count)),
+                    summary.inserted_ids.extend(ids.iter().cloned());
+                    if versions.is_some() {
+                        inserted_version_targets.push((type_name.clone(), ids.clone()));
+                        for (index, id) in ids.into_iter().enumerate() {
+                            let mut feature =
+                                features.get(index).cloned().unwrap_or_else(|| Feature {
+                                    id: id.clone(),
+                                    values: std::collections::BTreeMap::default(),
+                                });
+                            feature.id = id;
+                            version_mutations.push(PendingVersionMutation::Insert {
+                                type_name: type_name.clone(),
+                                feature,
+                            });
+                        }
+                    }
+                })
+                .map_err(|_| WfsError::InvalidQuery),
+            TransactionOperation::Update { query, values } => {
+                let before = if versions.is_some() {
+                    transaction_features(transaction.as_mut(), context, query).await
+                } else {
+                    Ok(Vec::new())
+                };
+                match before {
+                    Err(error) => Err(error),
+                    Ok(before) if before.is_empty() => {
+                        let retired = versions.and_then(|manager| {
+                            manager.retired_snapshot_for_explicit_mutation(query)
+                        });
+                        if let Some(original) = retired {
+                            let mut after = original.clone();
+                            after.values.extend(values.clone());
+                            transaction
+                                .insert(context, &query.type_name, vec![after.clone()])
+                                .await
+                                .map_err(|_| WfsError::InvalidQuery)
+                                .and_then(|ids| {
+                                    if ids.len() != 1 {
+                                        return Err(WfsError::InvalidQuery);
+                                    }
+                                    after.id.clone_from(&ids[0]);
+                                    summary.updated = summary.updated.saturating_add(1);
+                                    version_mutations.push(PendingVersionMutation::Update {
+                                        type_name: query.type_name.clone(),
+                                        before: original,
+                                        after,
+                                    });
+                                    Ok(())
+                                })
+                        } else {
+                            transaction
+                                .update(context, query.clone(), values.clone())
+                                .await
+                                .map(|count| {
+                                    summary.updated = summary.updated.saturating_add(count);
+                                })
+                                .map_err(|_| WfsError::InvalidQuery)
+                        }
+                    }
+                    Ok(before) => transaction
+                        .update(context, query.clone(), values.clone())
+                        .await
+                        .map_err(|_| WfsError::InvalidQuery)
+                        .and_then(|count| {
+                            if usize::try_from(count).ok() != Some(before.len()) {
+                                return Err(WfsError::InvalidQuery);
+                            }
+                            summary.updated = summary.updated.saturating_add(count);
+                            for mut after in before {
+                                let original = after.clone();
+                                after.values.extend(values.clone());
+                                version_mutations.push(PendingVersionMutation::Update {
+                                    type_name: query.type_name.clone(),
+                                    before: original,
+                                    after,
+                                });
+                            }
+                            Ok(())
+                        }),
+                }
+            }
+            TransactionOperation::Delete { query } => {
+                let before = if versions.is_some() {
+                    transaction_features(transaction.as_mut(), context, query).await
+                } else {
+                    Ok(Vec::new())
+                };
+                match before {
+                    Err(error) => Err(error),
+                    Ok(before) => transaction
+                        .delete(context, query.clone())
+                        .await
+                        .map(|count| {
+                            summary.deleted = summary.deleted.saturating_add(count);
+                            version_mutations.extend(before.into_iter().map(|before| {
+                                PendingVersionMutation::Delete {
+                                    type_name: query.type_name.clone(),
+                                    before,
+                                }
+                            }));
+                        })
+                        .map_err(|_| WfsError::InvalidQuery),
+                }
+            }
+            TransactionOperation::Replace {
+                query,
+                type_name,
+                feature,
+                gml_identifier,
+            } => match transaction_features(transaction.as_mut(), context, query).await {
+                Err(error) => Err(error),
+                Ok(before) if before.is_empty() => {
+                    let retired = versions
+                        .and_then(|manager| manager.retired_snapshot_for_explicit_mutation(query));
+                    if let Some(original) = retired {
+                        transaction
+                            .insert(context, type_name, vec![feature.clone()])
+                            .await
+                            .map_err(|_| WfsError::InvalidQuery)
+                            .and_then(|ids| {
+                                if ids.len() != 1 {
+                                    return Err(WfsError::InvalidQuery);
+                                }
+                                let mut after = feature.clone();
+                                after.id.clone_from(&ids[0]);
+                                if let Some(identifier) = gml_identifier {
+                                    after.values.insert(
+                                        HISTORY_GML_IDENTIFIER.to_owned(),
+                                        Value::String(identifier.clone()),
+                                    );
+                                }
+                                summary.replaced = summary.replaced.saturating_add(1);
+                                version_mutations.push(PendingVersionMutation::Replace {
+                                    type_name: type_name.clone(),
+                                    before: original,
+                                    after,
+                                });
+                                Ok(())
+                            })
+                    } else {
+                        Err(WfsError::InvalidQuery)
+                    }
+                }
+                Ok(before) if before.len() != 1 => Err(WfsError::InvalidQuery),
+                Ok(before) => match transaction.delete(context, query.clone()).await {
+                    Ok(1) => transaction
+                        .insert(context, type_name, vec![feature.clone()])
+                        .await
+                        .map_err(|_| WfsError::InvalidQuery)
+                        .and_then(|ids| {
+                            if ids.len() != 1 {
+                                return Err(WfsError::InvalidQuery);
+                            }
+                            let mut after = feature.clone();
+                            after.id.clone_from(&ids[0]);
+                            if let Some(identifier) = gml_identifier {
+                                after.values.insert(
+                                    HISTORY_GML_IDENTIFIER.to_owned(),
+                                    Value::String(identifier.clone()),
+                                );
+                            }
+                            summary.replaced = summary.replaced.saturating_add(1);
+                            version_mutations.push(PendingVersionMutation::Replace {
+                                type_name: type_name.clone(),
+                                before: before[0].clone(),
+                                after,
+                            });
+                            Ok(())
+                        }),
+                    Ok(_) | Err(_) => Err(WfsError::InvalidQuery),
+                },
+            },
         };
         if result.is_err() {
             let rollback_result = transaction.rollback().await;
@@ -2804,6 +4081,10 @@ async fn execute_transaction_internal<S: VectorStore + ?Sized>(
         }
         return Err(WfsError::InvalidQuery);
     }
+    if let Some(versions) = versions {
+        versions.apply(version_mutations)?;
+        append_version_results(versions, plan, &inserted_version_targets, &mut summary);
+    }
     if let (Some((locks, _)), Some(guard)) = (lock_authorization, mutation_permit.as_ref())
         && end_mutation_bounded(locks, &guard.permit).await.is_err()
     {
@@ -2817,6 +4098,27 @@ async fn execute_transaction_internal<S: VectorStore + ?Sized>(
     )
     .await;
     Ok(summary)
+}
+
+async fn transaction_features(
+    transaction: &mut dyn datastore_api::Transaction,
+    context: &QueryContext,
+    query: &Query,
+) -> Result<Vec<Feature>, WfsError> {
+    let stream = transaction
+        .query(context, query.clone())
+        .await
+        .map_err(|_| WfsError::InvalidQuery)?;
+    let mut stream = BoundedFeatureStream::new(stream, context);
+    let mut features = Vec::new();
+    while let Some(feature) = stream
+        .try_next()
+        .await
+        .map_err(|_| WfsError::InvalidQuery)?
+    {
+        features.push(feature);
+    }
+    Ok(features)
 }
 
 async fn release_transaction_locks(
@@ -2869,9 +4171,9 @@ async fn transaction_mutation_keys(
     let mut keys = std::collections::BTreeSet::new();
     for operation in &plan.operations {
         let query = match operation {
-            TransactionOperation::Update { query, .. } | TransactionOperation::Delete { query } => {
-                query
-            }
+            TransactionOperation::Update { query, .. }
+            | TransactionOperation::Delete { query }
+            | TransactionOperation::Replace { query, .. } => query,
             TransactionOperation::Insert { .. } => continue,
         };
         let stream = transaction
@@ -3030,6 +4332,8 @@ pub enum WfsError {
     UnsupportedVersion,
     #[error("WFS parameter is missing or repeated: {0}")]
     InvalidParameter(&'static str),
+    #[error("stored query identifier already exists: {0}")]
+    DuplicateStoredQueryId(String),
     #[error("required WFS parameter is missing: {0}")]
     MissingParameter(&'static str),
     #[error("published feature type is unknown")]
@@ -3050,6 +4354,12 @@ pub enum WfsError {
     InvalidCql,
     #[error("WFS filter syntax is invalid")]
     InvalidFilter,
+    #[error("not every requested feature could be locked")]
+    CannotLockAllFeatures,
+    #[error("the requested lock is missing, foreign, or expired")]
+    LockHasExpired,
+    #[error("the WFS 2.0.2 operation combines mutually exclusive request members")]
+    OperationParsingFailed,
 }
 
 fn store_error(error: &StoreError) -> WfsError {
@@ -3115,7 +4425,8 @@ pub fn request_context_from_xml(
     let mut accepted_versions = Vec::<String>::new();
     let mut requested_sections = Vec::<String>::new();
     let mut get_feature_stored_query_id: Option<String> = None;
-    let mut get_feature_stored_parameter_id: Option<String> = None;
+    let mut get_feature_stored_parameter_name: Option<String> = None;
+    let mut get_feature_stored_parameters = std::collections::BTreeMap::<String, String>::new();
     let mut text_target: Option<String> = None;
     let mut text_value = String::new();
     let mut filter_writer: Option<Writer<Vec<u8>>> = None;
@@ -3314,9 +4625,9 @@ pub fn request_context_from_xml(
                     }
                 } else if depth == 3 && name == "Parameter" {
                     if get_feature_stored_query_id.is_none()
-                        || get_feature_stored_parameter_id.is_some()
+                        || get_feature_stored_parameter_name.is_some()
                     {
-                        return Err(WfsError::InvalidParameter("ID"));
+                        return Err(WfsError::InvalidParameter("STOREDQUERY_ID"));
                     }
                     let mut parameter_name = None;
                     for attribute in element.attributes() {
@@ -3330,12 +4641,19 @@ pub fn request_context_from_xml(
                             .map_err(|_| WfsError::InvalidQuery)?
                             .into_owned();
                         if key != "name" || parameter_name.replace(value).is_some() {
-                            return Err(WfsError::InvalidParameter("ID"));
+                            return Err(WfsError::InvalidParameter("STOREDQUERY_ID"));
                         }
                     }
-                    if !parameter_name.is_some_and(|name| name.eq_ignore_ascii_case("ID")) {
-                        return Err(WfsError::InvalidParameter("ID"));
+                    let parameter_name = parameter_name
+                        .filter(|name| safe_stored_query_parameter(name))
+                        .ok_or(WfsError::InvalidParameter("STOREDQUERY_ID"))?;
+                    if get_feature_stored_parameters
+                        .keys()
+                        .any(|known| known.eq_ignore_ascii_case(&parameter_name))
+                    {
+                        return Err(WfsError::InvalidParameter("STOREDQUERY_ID"));
                     }
+                    get_feature_stored_parameter_name = Some(parameter_name);
                     text_target = Some(name);
                     text_value.clear();
                 } else if depth == 3 && matches!(name.as_str(), "PropertyName" | "ValueReference") {
@@ -3387,8 +4705,7 @@ pub fn request_context_from_xml(
                     let value = text.decode().map_err(|_| WfsError::InvalidQuery)?;
                     if text_value.len().saturating_add(value.len()) > 1024 {
                         return Err(WfsError::InvalidParameter(match text_target.as_deref() {
-                            Some("StoredQueryId") => "STOREDQUERY_ID",
-                            Some("Parameter") => "ID",
+                            Some("StoredQueryId" | "Parameter") => "STOREDQUERY_ID",
                             Some("TypeName") => "TYPENAMES",
                             _ => "PROPERTYNAME",
                         }));
@@ -3419,7 +4736,10 @@ pub fn request_context_from_xml(
                     } else if depth == 2 && name == "TypeName" {
                         described_type_names.push(value.to_owned());
                     } else if depth == 3 && name == "Parameter" {
-                        get_feature_stored_parameter_id = Some(value.to_owned());
+                        let parameter_name = get_feature_stored_parameter_name
+                            .take()
+                            .ok_or(WfsError::InvalidParameter("STOREDQUERY_ID"))?;
+                        get_feature_stored_parameters.insert(parameter_name, value.to_owned());
                     } else if depth == 3 {
                         properties.push(value.to_owned());
                     } else if name == "SortOrder" {
@@ -3580,7 +4900,7 @@ pub fn request_context_from_xml(
         let ad_hoc = query_count > 0
             && completed_queries.len() == query_count
             && get_feature_stored_query_id.is_none()
-            && get_feature_stored_parameter_id.is_none();
+            && get_feature_stored_parameters.is_empty();
         let stored = query_count == 0
             && completed_queries.is_empty()
             && get_feature_stored_query_id.is_some();
@@ -3712,13 +5032,21 @@ pub fn request_context_from_xml(
     if let Some(stored_query_id) = get_feature_stored_query_id {
         serializer.append_pair("STOREDQUERY_ID", &stored_query_id);
     }
-    if let Some(parameter_id) = get_feature_stored_parameter_id {
-        serializer.append_pair("ID", &parameter_id);
+    for (name, value) in get_feature_stored_parameters {
+        serializer.append_pair(&name.to_ascii_uppercase(), &value);
     }
     let mut context = RequestContext::from_query(request_id, serializer.finish().as_bytes())
         .map_err(|_| WfsError::InvalidQuery)?;
     context.encoding = RequestEncoding::Xml;
     Ok(context)
+}
+
+fn safe_stored_query_parameter(value: &str) -> bool {
+    !value.is_empty()
+        && value.len() <= 128
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-' | b'.'))
 }
 
 /// Extracts only the bounded request envelope for mutation operations.
@@ -3886,12 +5214,18 @@ fn record_mutation_child_identity(
             "Update" | "Delete" => {
                 record_transaction_envelope_type(reader, element, &mut identities.type_names)?;
             }
-            "Insert" if starts_scope => {
+            "Insert" | "Replace" if starts_scope => {
                 identities.direct_transaction_operation = Some(local_name.clone());
             }
             _ => {}
         }
-    } else if depth == 2 && identities.direct_transaction_operation.as_deref() == Some("Insert") {
+    } else if depth == 2
+        && matches!(
+            identities.direct_transaction_operation.as_deref(),
+            Some("Insert" | "Replace")
+        )
+        && local_name != "Filter"
+    {
         record_mutation_envelope_namespaces(reader, element, &mut identities.xml_namespaces)?;
         push_mutation_type_name(
             &mut identities.type_names,
@@ -4045,7 +5379,11 @@ fn mutation_envelope_root(
     let name = local_xml_name(element.name().as_ref())?;
     if !matches!(
         name.as_str(),
-        "Transaction" | "LockFeature" | "GetFeatureWithLock"
+        "Transaction"
+            | "LockFeature"
+            | "GetFeatureWithLock"
+            | "CreateStoredQuery"
+            | "DropStoredQuery"
     ) {
         return Ok(None);
     }
@@ -4076,7 +5414,8 @@ fn mutation_envelope_root(
                     return Err(WfsError::InvalidParameter("RELEASEACTION"));
                 }
             }
-            "handle" | "expiry" | "lockAction" | "outputFormat" | "count" | "startIndex" => {}
+            "handle" | "expiry" | "lockAction" | "outputFormat" | "count" | "startIndex"
+            | "resultType" | "resolve" | "resolveDepth" | "resolveTimeout" | "id" | "language" => {}
             _ => return Err(WfsError::InvalidQuery),
         }
     }
@@ -4224,7 +5563,8 @@ pub fn canonical_get_feature_join_type_names(
 ) -> Result<Vec<String>, WfsError> {
     require_operation(context, "GetFeature")?;
     catalog.validate()?;
-    if negotiate_version(context)? != V200 {
+    let version = negotiate_version(context)?;
+    if !is_wfs20(version) {
         return Err(WfsError::UnsupportedVersion);
     }
     let requested = split_join_values(
@@ -4304,7 +5644,7 @@ pub fn canonical_get_property_value_type_names(
 ) -> Result<Vec<String>, WfsError> {
     require_operation(context, "GetPropertyValue")?;
     catalog.validate()?;
-    if negotiate_version(context)? != V200 {
+    if !is_wfs20(negotiate_version(context)?) {
         return Err(WfsError::UnsupportedVersion);
     }
     let values = if context.parameters.values("TYPENAMES").is_empty() {
@@ -4339,7 +5679,7 @@ pub fn canonical_get_feature_with_lock_type_names(
 ) -> Result<Vec<String>, WfsError> {
     require_operation(context, "GetFeatureWithLock")?;
     catalog.validate()?;
-    if negotiate_version(context)? != V200 {
+    if !is_wfs20(negotiate_version(context)?) {
         return Err(WfsError::UnsupportedVersion);
     }
     let values = if context.parameters.values("TYPENAMES").is_empty() {
@@ -4352,7 +5692,7 @@ pub fn canonical_get_feature_with_lock_type_names(
             return Err(WfsError::InvalidParameter("STOREDQUERY_ID"));
         }
         if !context.parameters.values("RESOURCEID").is_empty() {
-            let requested = plan_feature_type_name(context, V200)?;
+            let requested = plan_feature_type_name(context, negotiate_version(context)?)?;
             let published = resolve_context_published_type(context, catalog, &requested)
                 .map_err(|_| WfsError::InvalidParameter("TYPENAMES"))?;
             return Ok(vec![published.name.clone()]);
@@ -4394,7 +5734,7 @@ pub fn canonical_lock_feature_type_names(
 ) -> Result<Vec<String>, WfsError> {
     require_operation(context, "LockFeature")?;
     catalog.validate()?;
-    if negotiate_version(context)? != V200 {
+    if !is_wfs20(negotiate_version(context)?) {
         return Err(WfsError::UnsupportedVersion);
     }
     let values = if context.parameters.values("TYPENAMES").is_empty() {
@@ -4432,11 +5772,17 @@ pub fn canonical_transaction_type_names(
 ) -> Result<Vec<String>, WfsError> {
     require_operation(context, "Transaction")?;
     catalog.validate()?;
-    if negotiate_version(context)? != V200 {
+    if !is_wfs20(negotiate_version(context)?) {
         return Err(WfsError::UnsupportedVersion);
     }
     let values = context.parameters.values("TYPENAMES");
-    if values.is_empty() || values.len() > TransactionXmlLimits::default().max_operations {
+    if values.is_empty() {
+        return match context.parameters.values("LOCKID") {
+            [lock_id] if !lock_id.is_empty() && lock_id.len() <= 256 => Ok(Vec::new()),
+            _ => Err(WfsError::InvalidParameter("TYPENAMES")),
+        };
+    }
+    if values.len() > TransactionXmlLimits::default().max_operations {
         return Err(WfsError::InvalidParameter("TYPENAMES"));
     }
     values
@@ -4472,7 +5818,8 @@ pub fn plan_get_feature_join(
     require_operation(context, "GetFeature")?;
     validate_resolve_profile(context, "GetFeature")?;
     catalog.validate()?;
-    if negotiate_version(context)? != V200 {
+    let version = negotiate_version(context)?;
+    if !is_wfs20(version) {
         return Err(WfsError::UnsupportedVersion);
     }
     let type_names = split_join_values(
@@ -4485,7 +5832,7 @@ pub fn plan_get_feature_join(
     let explicit_aliases = scalar(context, "ALIASES")?.map(split_join_values);
     let aliases = explicit_aliases
         .clone()
-        .unwrap_or_else(|| implicit_join_aliases(&type_names));
+        .unwrap_or_else(|| implicit_join_aliases(&canonical_type_names));
     if aliases.len() != type_names.len() {
         return Err(WfsError::InvalidParameter("ALIASES"));
     }
@@ -4519,7 +5866,7 @@ pub fn plan_get_feature_join(
     )?;
     let mut predicate = lower_join_expression(&expression)?;
     if explicit_aliases.is_none() {
-        rewrite_implicit_join_predicate(&mut predicate, &type_names, &aliases)?;
+        rewrite_implicit_join_predicate(&mut predicate, &canonical_type_names, &aliases)?;
     }
     let mut requested_properties = scalar(context, "PROPERTYNAME")?
         .map(|value| {
@@ -4540,7 +5887,11 @@ pub fn plan_get_feature_join(
         .transpose()?
         .unwrap_or_default();
     if explicit_aliases.is_none() {
-        rewrite_implicit_property_sequence(&mut requested_properties, &type_names, &aliases)?;
+        rewrite_implicit_property_sequence(
+            &mut requested_properties,
+            &canonical_type_names,
+            &aliases,
+        )?;
     }
     if requested_properties.len() > 1024 {
         return Err(WfsError::InvalidParameter("PROPERTYNAME"));
@@ -4617,7 +5968,7 @@ pub fn plan_get_feature_join(
             .iter()
             .map(|item| item.property.clone())
             .collect::<Vec<_>>();
-        rewrite_implicit_property_sequence(&mut properties, &type_names, &aliases)?;
+        rewrite_implicit_property_sequence(&mut properties, &canonical_type_names, &aliases)?;
         for (item, property) in sort.iter_mut().zip(properties) {
             item.property = property;
         }
@@ -4691,6 +6042,7 @@ pub fn plan_get_feature_join(
         .validate(&schemas)
         .map_err(|_| WfsError::InvalidQuery)?;
     Ok(GetFeatureJoinPlan {
+        version,
         query,
         schemas,
         namespaces,
@@ -4782,6 +6134,22 @@ fn validate_join_property_namespace(
                         .rsplit(':')
                         .next()
                         .is_some_and(|local| local == source)
+            })
+        })
+        .or_else(|| {
+            let (prefix, local_name) = source.split_once(':')?;
+            let namespace = request_namespace_for_prefix(context, prefix)
+                .ok()
+                .flatten()?;
+            type_names.iter().position(|type_name| {
+                resolve_published_type(catalog, type_name).is_ok_and(|published| {
+                    published.namespace_uri == namespace
+                        && published
+                            .name
+                            .rsplit(':')
+                            .next()
+                            .is_some_and(|local| local == local_name)
+                })
             })
         })
         .ok_or(WfsError::InvalidParameter("FILTER"))?;
@@ -4881,6 +6249,7 @@ fn implicit_join_alias(
     type_names: &[String],
     aliases: &[String],
 ) -> Result<String, WfsError> {
+    let source_local = source.rsplit(':').next().unwrap_or(source);
     let candidates = type_names
         .iter()
         .enumerate()
@@ -4889,7 +6258,7 @@ fn implicit_join_alias(
                 || type_name
                     .rsplit(':')
                     .next()
-                    .is_some_and(|local| source == local)
+                    .is_some_and(|local| source_local == local)
         })
         .map(|(index, _)| index)
         .collect::<Vec<_>>();
@@ -4916,7 +6285,9 @@ fn lower_join_expression(expression: &Expression) -> Result<JoinPredicate, WfsEr
                 LiteralValue::Boolean(value) => Literal::Boolean(*value),
                 LiteralValue::Int64(value) => Literal::Int64(*value),
                 LiteralValue::Float64(value) => Literal::Float64(*value),
-                LiteralValue::String(value) => Literal::String(value.clone()),
+                LiteralValue::String(value) | LiteralValue::Temporal(value) => {
+                    Literal::String(value.clone())
+                }
             },
         },
         Expression::PropertyCompare {
@@ -5046,8 +6417,8 @@ pub fn plan_get_feature_query_set(
         });
     }
     let version = negotiate_version(context)?;
-    if (parenthesized && version != V200)
-        || (version == V200 && scalar(context, "TYPENAME")?.is_some())
+    if (parenthesized && !is_wfs20(version))
+        || (is_wfs20(version) && scalar(context, "TYPENAME")?.is_some())
         || scalar(context, "RESOURCEID")?.is_some()
         || scalar(context, "FEATUREID")?.is_some()
         || scalar(context, "STOREDQUERY_ID")?.is_some()
@@ -5402,7 +6773,7 @@ fn plan_request_paging_and_format(
     serializer.append_pair("REQUEST", "GetFeature");
     serializer.append_pair("VERSION", &version.to_string());
     serializer.append_pair("TYPENAMES", &first_type);
-    let count_name = if version == V200 {
+    let count_name = if is_wfs20(version) {
         "COUNT"
     } else {
         "MAXFEATURES"
@@ -5432,8 +6803,21 @@ pub fn list_stored_queries(
     catalog: &WfsCatalog,
     max_output_bytes: usize,
 ) -> Result<Vec<u8>, WfsError> {
+    list_stored_queries_with_managed(context, catalog, &[], max_output_bytes)
+}
+
+/// Serializes the fixed and bounded managed WFS 2.0 stored-query inventory.
+///
+/// # Errors
+/// Returns a stable operation/version/catalog/size error for invalid requests.
+pub fn list_stored_queries_with_managed(
+    context: &RequestContext,
+    catalog: &WfsCatalog,
+    managed: &[ManagedStoredQueryDefinition],
+    max_output_bytes: usize,
+) -> Result<Vec<u8>, WfsError> {
     require_operation(context, "ListStoredQueries")?;
-    if negotiate_version(context)? != V200 {
+    if !is_wfs20(negotiate_version(context)?) {
         return Err(WfsError::UnsupportedVersion);
     }
     catalog.validate()?;
@@ -5449,13 +6833,29 @@ pub fn list_stored_queries(
         escape_xml(&mut xml, &namespace.namespace_uri);
         xml.push('"');
     }
-    xml.push_str("><wfs:StoredQuery id=\"urn:ogc:def:query:OGC-WFS::GetFeatureById\"><wfs:Title>Get feature by identifier</wfs:Title>");
+    xml.push_str("><wfs:StoredQuery id=\"");
+    xml.push_str(GET_FEATURE_BY_ID);
+    xml.push_str("\"><wfs:Title>Get feature by identifier</wfs:Title>");
     for feature_type in &catalog.feature_types {
         xml.push_str("<wfs:ReturnFeatureType>");
         escape_xml(&mut xml, &feature_type.name);
         xml.push_str("</wfs:ReturnFeatureType>");
     }
-    xml.push_str("</wfs:StoredQuery></wfs:ListStoredQueriesResponse>");
+    xml.push_str("</wfs:StoredQuery>");
+    for definition in managed {
+        xml.push_str("<wfs:StoredQuery id=\"");
+        escape_xml(&mut xml, &definition.id);
+        xml.push_str("\"><wfs:Title>");
+        escape_xml(&mut xml, &definition.title);
+        xml.push_str("</wfs:Title>");
+        if let ManagedStoredQueryKind::FeatureByPropertyLike { type_name, .. } = &definition.kind {
+            xml.push_str("<wfs:ReturnFeatureType>");
+            escape_xml(&mut xml, type_name);
+            xml.push_str("</wfs:ReturnFeatureType>");
+        }
+        xml.push_str("</wfs:StoredQuery>");
+    }
+    xml.push_str("</wfs:ListStoredQueriesResponse>");
     bounded(xml, max_output_bytes)
 }
 
@@ -5467,22 +6867,421 @@ pub fn describe_stored_queries(
     context: &RequestContext,
     max_output_bytes: usize,
 ) -> Result<Vec<u8>, WfsError> {
+    describe_stored_queries_with_managed(context, &[], max_output_bytes)
+}
+
+/// Describes the fixed query and any selected bounded managed query definitions.
+///
+/// # Errors
+/// Returns a stable identifier/version/size error for invalid requests.
+pub fn describe_stored_queries_with_managed(
+    context: &RequestContext,
+    managed: &[ManagedStoredQueryDefinition],
+    max_output_bytes: usize,
+) -> Result<Vec<u8>, WfsError> {
     require_operation(context, "DescribeStoredQueries")?;
-    if negotiate_version(context)? != V200 {
+    if !is_wfs20(negotiate_version(context)?) {
         return Err(WfsError::UnsupportedVersion);
     }
-    if let Some(id) = scalar(context, "STOREDQUERY_ID")?
-        && !id.eq_ignore_ascii_case(GET_FEATURE_BY_ID)
-        && id != GET_FEATURE_BY_ID_DEPRECATED
-    {
+    let selected_id = scalar(context, "STOREDQUERY_ID")?;
+    let include_fixed = selected_id.is_none_or(|id| {
+        id.eq_ignore_ascii_case(GET_FEATURE_BY_ID) || id == GET_FEATURE_BY_ID_DEPRECATED
+    });
+    let selected_managed = managed
+        .iter()
+        .filter(|definition| selected_id.is_none_or(|id| id == definition.id))
+        .collect::<Vec<_>>();
+    if !include_fixed && selected_managed.is_empty() {
         return Err(WfsError::InvalidParameter("STOREDQUERY_ID"));
     }
+    let mut xml = String::from(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><wfs:DescribeStoredQueriesResponse xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\">",
+    );
+    if include_fixed {
+        xml.push_str("<wfs:StoredQueryDescription id=\"");
+        xml.push_str(GET_FEATURE_BY_ID);
+        xml.push_str("\"><wfs:Title>Get feature by identifier</wfs:Title><wfs:Parameter name=\"ID\" type=\"xsd:string\"/><wfs:QueryExpressionText returnFeatureTypes=\"\" language=\"urn:ogc:def:queryLanguage:OGC-WFS::WFSQueryExpression\" isPrivate=\"true\"/></wfs:StoredQueryDescription>");
+    }
+    for definition in selected_managed {
+        write_managed_stored_query_description(&mut xml, definition);
+    }
+    xml.push_str("</wfs:DescribeStoredQueriesResponse>");
+    bounded(xml, max_output_bytes)
+}
+
+fn write_managed_stored_query_description(
+    xml: &mut String,
+    definition: &ManagedStoredQueryDefinition,
+) {
+    xml.push_str("<wfs:StoredQueryDescription id=\"");
+    escape_xml(xml, &definition.id);
+    xml.push_str("\"><wfs:Title>");
+    escape_xml(xml, &definition.title);
+    xml.push_str("</wfs:Title><wfs:Parameter name=\"");
+    escape_xml(xml, &definition.parameter);
+    let parameter_type = if matches!(definition.kind, ManagedStoredQueryKind::FeatureByTypeName) {
+        "xsd:QName"
+    } else {
+        "xsd:string"
+    };
+    xml.push_str("\" type=\"");
+    xml.push_str(parameter_type);
+    xml.push_str("\"/><wfs:QueryExpressionText returnFeatureTypes=\"");
+    if let ManagedStoredQueryKind::FeatureByPropertyLike { type_name, .. } = &definition.kind {
+        escape_xml(xml, type_name);
+    }
+    xml.push_str("\" language=\"");
+    xml.push_str(WFS_QUERY_EXPRESSION_LANGUAGE);
+    xml.push_str("\" isPrivate=\"false\"/></wfs:StoredQueryDescription>");
+}
+
+pub const WFS_QUERY_EXPRESSION_LANGUAGE: &str =
+    "urn:ogc:def:queryLanguage:OGC-WFS::WFSQueryExpression";
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ManagedStoredQueryDefinition {
+    pub id: String,
+    pub title: String,
+    pub parameter: String,
+    pub kind: ManagedStoredQueryKind,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ManagedStoredQueryKind {
+    FeatureByTypeName,
+    FeatureByPropertyLike {
+        type_name: String,
+        property: String,
+        literal_template: String,
+    },
+}
+
+/// Parses the bounded WFS query-expression subset used by managed stored queries.
+///
+/// The accepted templates are a parameterized feature type query and a parameterized
+/// `PropertyIsLike` query. Arbitrary executable languages and expression extensions fail closed.
+///
+/// # Errors
+/// Returns a stable query or language error for unsafe XML, unsupported templates, invalid
+/// identifiers, or resource-limit violations.
+pub fn parse_create_stored_query(
+    input: &[u8],
+    limits: TransactionXmlLimits,
+) -> Result<ManagedStoredQueryDefinition, WfsError> {
+    let root = parse_transaction_xml_tree(input, limits)?;
+    if root.name != "CreateStoredQuery"
+        || root.children.len() != 1
+        || root
+            .attributes
+            .get("service")
+            .is_some_and(|service| !service.eq_ignore_ascii_case("WFS"))
+        || !stored_query_management_version(&root)
+    {
+        return Err(WfsError::InvalidQuery);
+    }
+    let definition = &root.children[0];
+    if definition.name != "StoredQueryDefinition"
+        || definition
+            .attributes
+            .keys()
+            .any(|attribute| attribute != "id")
+    {
+        return Err(WfsError::InvalidQuery);
+    }
+    let id = definition
+        .attributes
+        .get("id")
+        .filter(|id| safe_stored_query_id(id))
+        .cloned()
+        .ok_or(WfsError::InvalidParameter("id"))?;
+    if id.eq_ignore_ascii_case(GET_FEATURE_BY_ID) || id == GET_FEATURE_BY_ID_DEPRECATED {
+        return Err(WfsError::InvalidParameter("id"));
+    }
+    let title = definition
+        .children
+        .iter()
+        .find(|child| child.name == "Title")
+        .map(|child| child.text.trim())
+        .filter(|title| !title.is_empty() && title.len() <= 1024)
+        .ok_or(WfsError::InvalidQuery)?
+        .to_owned();
+    let parameters = definition
+        .children
+        .iter()
+        .filter(|child| child.name == "Parameter")
+        .collect::<Vec<_>>();
+    if parameters.len() != 1 {
+        return Err(WfsError::InvalidQuery);
+    }
+    let parameter = parameters[0]
+        .attributes
+        .get("name")
+        .filter(|name| safe_stored_query_parameter(name))
+        .cloned()
+        .ok_or(WfsError::InvalidParameter("id"))?;
+    let expression = definition
+        .children
+        .iter()
+        .filter(|child| child.name == "QueryExpressionText")
+        .collect::<Vec<_>>();
+    if expression.len() != 1
+        || expression[0].attributes.get("language").map(String::as_str)
+            != Some(WFS_QUERY_EXPRESSION_LANGUAGE)
+        || expression[0].children.len() != 1
+    {
+        return Err(WfsError::InvalidParameter("language"));
+    }
+    let query = &expression[0].children[0];
+    if query.name != "Query" {
+        return Err(WfsError::InvalidQuery);
+    }
+    let type_names = query
+        .attributes
+        .get("typeNames")
+        .or_else(|| query.attributes.get("typeName"))
+        .ok_or(WfsError::InvalidQuery)?;
+    let placeholder = format!("${{{parameter}}}");
+    let kind = if type_names == &placeholder && query.children.is_empty() {
+        ManagedStoredQueryKind::FeatureByTypeName
+    } else {
+        parse_managed_property_like(query, type_names, &placeholder)?
+    };
+    Ok(ManagedStoredQueryDefinition {
+        id,
+        title,
+        parameter,
+        kind,
+    })
+}
+
+fn parse_managed_property_like(
+    query: &TransactionXmlNode,
+    type_name: &str,
+    placeholder: &str,
+) -> Result<ManagedStoredQueryKind, WfsError> {
+    if type_name.len() > 512 || !valid_public_qname(type_name) || query.children.len() != 1 {
+        return Err(WfsError::InvalidQuery);
+    }
+    let filter = &query.children[0];
+    if filter.name != "Filter" || filter.children.len() != 1 {
+        return Err(WfsError::InvalidQuery);
+    }
+    let comparison = &filter.children[0];
+    if comparison.name != "PropertyIsLike"
+        || comparison.attributes.get("wildCard").map(String::as_str) != Some("*")
+        || comparison.attributes.get("singleChar").map(String::as_str) != Some("?")
+        || comparison.attributes.get("escapeChar").map(String::as_str) != Some("\\")
+        || comparison.children.len() != 2
+    {
+        return Err(WfsError::InvalidQuery);
+    }
+    let property = comparison.children[0].text.trim();
+    let literal = comparison.children[1].text.trim();
+    if comparison.children[0].name != "ValueReference"
+        || comparison.children[1].name != "Literal"
+        || property.is_empty()
+        || property.len() > 512
+        || literal.is_empty()
+        || literal.len() > 4096
+        || (!literal.contains(placeholder) && !bounded_stored_query_literal(literal))
+    {
+        return Err(WfsError::InvalidQuery);
+    }
+    Ok(ManagedStoredQueryKind::FeatureByPropertyLike {
+        type_name: type_name.to_owned(),
+        property: property.to_owned(),
+        literal_template: literal.to_owned(),
+    })
+}
+
+fn bounded_stored_query_literal(value: &str) -> bool {
+    value.starts_with('*')
+        && value.ends_with('*')
+        && value.len() > 2
+        && !value.chars().any(char::is_control)
+}
+
+fn safe_stored_query_id(value: &str) -> bool {
+    !value.is_empty()
+        && value.len() <= 1024
+        && !value.chars().any(char::is_control)
+        && !value.chars().any(char::is_whitespace)
+}
+
+/// Serializes the empty WFS 2.0 management success envelope.
+///
+/// # Errors
+/// Returns an output-limit error when the fixed response exceeds the configured bound.
+pub fn stored_query_management_response(
+    operation: &str,
+    max_output_bytes: usize,
+) -> Result<Vec<u8>, WfsError> {
+    let element = match operation {
+        "CreateStoredQuery" => "CreateStoredQueryResponse",
+        "DropStoredQuery" => "DropStoredQueryResponse",
+        _ => return Err(WfsError::InvalidOperation),
+    };
     bounded(
-        String::from(
-            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><wfs:DescribeStoredQueriesResponse xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\"><wfs:StoredQueryDescription id=\"urn:ogc:def:query:OGC-WFS::GetFeatureById\"><wfs:Title>Get feature by identifier</wfs:Title><wfs:Parameter name=\"ID\" type=\"xsd:string\"/><wfs:QueryExpressionText returnFeatureTypes=\"\" language=\"urn:ogc:def:queryLanguage:OGC-WFS::WFSQueryExpression\" isPrivate=\"true\"/></wfs:StoredQueryDescription></wfs:DescribeStoredQueriesResponse>",
+        format!(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><wfs:{element} xmlns:wfs=\"http://www.opengis.net/wfs/2.0\"/>"
         ),
         max_output_bytes,
     )
+}
+
+/// Parses a bounded WFS 2.0 `DropStoredQuery` request and returns its identifier.
+///
+/// # Errors
+/// Returns a stable query or identifier error for malformed requests and protected queries.
+pub fn parse_drop_stored_query(
+    input: &[u8],
+    limits: TransactionXmlLimits,
+) -> Result<String, WfsError> {
+    let root = parse_transaction_xml_tree(input, limits)?;
+    if root.name != "DropStoredQuery"
+        || !root.children.is_empty()
+        || root
+            .attributes
+            .get("service")
+            .is_some_and(|service| !service.eq_ignore_ascii_case("WFS"))
+        || !stored_query_management_version(&root)
+        || root
+            .attributes
+            .keys()
+            .any(|name| !matches!(name.as_str(), "service" | "version" | "id"))
+    {
+        return Err(WfsError::InvalidQuery);
+    }
+    let id = root
+        .attributes
+        .get("id")
+        .filter(|id| safe_stored_query_id(id))
+        .cloned()
+        .ok_or(WfsError::InvalidParameter("id"))?;
+    if is_fixed_stored_query_id(&id) {
+        return Err(WfsError::InvalidParameter("id"));
+    }
+    Ok(id)
+}
+
+/// Returns whether an identifier names the immutable standard `GetFeatureById` query.
+#[must_use]
+pub fn is_fixed_stored_query_id(id: &str) -> bool {
+    id.eq_ignore_ascii_case(GET_FEATURE_BY_ID) || id == GET_FEATURE_BY_ID_DEPRECATED
+}
+
+fn stored_query_management_version(root: &TransactionXmlNode) -> bool {
+    root.attributes
+        .get("version")
+        .and_then(|version| version.parse::<Version>().ok())
+        .is_some_and(is_wfs20)
+}
+
+/// Expands one bounded managed stored-query invocation into the ordinary `GetFeature` path.
+///
+/// # Errors
+/// Returns a stable parameter error for missing, repeated, unsafe, or conflicting inputs.
+pub fn expand_managed_stored_query(
+    context: &RequestContext,
+    definition: &ManagedStoredQueryDefinition,
+) -> Result<RequestContext, WfsError> {
+    require_operation(context, "GetFeature")?;
+    let version = negotiate_version(context)?;
+    if !is_wfs20(version) || scalar(context, "STOREDQUERY_ID")? != Some(definition.id.as_str()) {
+        return Err(WfsError::InvalidParameter("STOREDQUERY_ID"));
+    }
+    for name in [
+        "TYPENAMES",
+        "TYPENAME",
+        "RESOURCEID",
+        "FEATUREID",
+        "CQL_FILTER",
+        "FILTER",
+        "FILTER_XML",
+        "BBOX",
+        "PROPERTYNAME",
+        "SORTBY",
+    ] {
+        if !name.eq_ignore_ascii_case(&definition.parameter)
+            && !context.parameters.values(name).is_empty()
+        {
+            return Err(WfsError::InvalidParameter("STOREDQUERY_ID"));
+        }
+    }
+    let parameter_values = context.parameters.values(&definition.parameter);
+    let value = (parameter_values.len() == 1)
+        .then(|| parameter_values[0].as_str())
+        .filter(|value| !value.is_empty() && value.len() <= 4096)
+        .ok_or(WfsError::InvalidParameter("id"))?;
+    if value.chars().any(char::is_control) {
+        return Err(WfsError::InvalidParameter("id"));
+    }
+
+    let mut serializer = form_urlencoded::Serializer::new(String::new());
+    serializer.append_pair("SERVICE", "WFS");
+    serializer.append_pair("REQUEST", "GetFeature");
+    serializer.append_pair("VERSION", &version.to_string());
+    match &definition.kind {
+        ManagedStoredQueryKind::FeatureByTypeName => {
+            let names = parse_name_list(value, "TYPENAMES")?;
+            if names.len() != 1 || !valid_public_qname(&names[0]) {
+                return Err(WfsError::InvalidParameter("id"));
+            }
+            serializer.append_pair("TYPENAMES", &names[0]);
+        }
+        ManagedStoredQueryKind::FeatureByPropertyLike {
+            type_name,
+            property,
+            literal_template,
+        } => {
+            serializer.append_pair("TYPENAMES", type_name);
+            let expanded_literal =
+                if literal_template.contains(&format!("${{{}}}", definition.parameter)) {
+                    literal_template.replace(&format!("${{{}}}", definition.parameter), value)
+                } else {
+                    literal_template.clone()
+                };
+            let mut pattern = String::new();
+            for character in expanded_literal.chars() {
+                match character {
+                    '*' => pattern.push('%'),
+                    '?' => pattern.push('_'),
+                    '%' | '_' | '\\' => {
+                        pattern.push('\\');
+                        pattern.push(character);
+                    }
+                    '\'' => pattern.push_str("''"),
+                    _ => pattern.push(character),
+                }
+            }
+            serializer.append_pair("CQL_FILTER", &format!("{property} ILIKE '{pattern}'"));
+        }
+    }
+    for name in [
+        "COUNT",
+        "STARTINDEX",
+        "OUTPUTFORMAT",
+        "RESULTTYPE",
+        "FORMAT_OPTIONS",
+        "SRSNAME",
+        "RESOLVE",
+        "RESOLVEDEPTH",
+        "RESOLVETIMEOUT",
+    ] {
+        if let Some(value) = scalar(context, name)? {
+            serializer.append_pair(name, value);
+        }
+    }
+    for name in ["NAMESPACE", "NAMESPACES", "XMLNS"] {
+        for value in context.parameters.values(name) {
+            serializer.append_pair(name, value);
+        }
+    }
+    let mut expanded =
+        RequestContext::from_query(context.request_id.clone(), serializer.finish().as_bytes())
+            .map_err(|_| WfsError::InvalidQuery)?;
+    expanded.encoding = context.encoding;
+    Ok(expanded)
 }
 
 fn plan_feature_request(
@@ -5493,7 +7292,7 @@ fn plan_feature_request(
     require_operation(context, operation)?;
     validate_resolve_profile(context, operation)?;
     let version = negotiate_version(context)?;
-    if operation == "GetPropertyValue" && version != V200 {
+    if operation == "GetPropertyValue" && !is_wfs20(version) {
         return Err(WfsError::UnsupportedVersion);
     }
     let type_name = plan_feature_type_name(context, version)?;
@@ -5529,7 +7328,7 @@ fn plan_feature_request(
         .transpose()?
         .flatten()
         .unwrap_or(0);
-    let count_name = if version == V200 {
+    let count_name = if is_wfs20(version) {
         "COUNT"
     } else {
         "MAXFEATURES"
@@ -5630,7 +7429,7 @@ fn request_output_format(
         // and always emits its GML ValueCollection, even for unknown aliases.
         return Ok(FeatureOutputFormat::Gml);
     }
-    let requested = requested.unwrap_or(if version == V200 {
+    let requested = requested.unwrap_or(if is_wfs20(version) {
         "application/gml+xml"
     } else {
         "text/xml"
@@ -5722,7 +7521,7 @@ fn plan_feature_type_name(context: &RequestContext, version: Version) -> Result<
     {
         return Err(WfsError::InvalidParameter(if stored_query_id.is_some() {
             "ID"
-        } else if version == V200 {
+        } else if is_wfs20(version) {
             "RESOURCEID"
         } else {
             "FEATUREID"
@@ -5883,7 +7682,6 @@ fn canonicalize_feature_expression(
         | Expression::Like { property, .. }
         | Expression::IsNull { property }
         | Expression::In { property, .. }
-        | Expression::Bbox { property, .. }
         | Expression::Spatial { property, .. }
         | Expression::Distance { property, .. } => {
             if is_gml_bounded_by_reference(property, context)? {
@@ -5896,6 +7694,27 @@ fn canonicalize_feature_expression(
                 public_schema,
                 context,
             )?;
+        }
+        Expression::Bbox { property, .. } => {
+            if !property.is_empty() {
+                canonicalize_feature_property(
+                    property,
+                    published_prefix,
+                    published_namespace,
+                    public_schema,
+                    context,
+                )?;
+                let geometry_operand = public_schema.attributes.iter().any(|attribute| {
+                    attribute.name == *property
+                        && matches!(
+                            attribute.data_type,
+                            DataType::Geometry | DataType::Geography
+                        )
+                });
+                if !geometry_operand {
+                    return Err(WfsError::InvalidParameter("FILTER"));
+                }
+            }
         }
         Expression::PropertyCompare { left, right, .. }
         | Expression::SpatialJoin { left, right, .. }
@@ -6211,7 +8030,7 @@ pub fn bind_get_feature_links_with_context(
 ) -> Result<(), WfsError> {
     validate_online_resource(online_resource)?;
     plan.application_schema_url = Some(describe_feature_type_url(plan, online_resource));
-    if plan.version != V200 {
+    if !is_wfs20(plan.version) {
         return Ok(());
     }
     plan.paging_requested |= plan.output_format == FeatureOutputFormat::Gml
@@ -6420,7 +8239,7 @@ fn parse_get_feature_by_id(
             Ok(None)
         };
     };
-    if version != V200 {
+    if !is_wfs20(version) {
         return Err(WfsError::InvalidParameter("STOREDQUERY_ID"));
     }
     if !stored_query.eq_ignore_ascii_case(GET_FEATURE_BY_ID)
@@ -6460,8 +8279,8 @@ fn parse_feature_ids(
         return Err(WfsError::InvalidParameter("FILTER"));
     }
     let (parameter, value) = match (version, resource_ids, legacy_ids) {
-        (V200, Some(value), None) => ("RESOURCEID", value),
-        (V200, None, Some(_)) => return Err(WfsError::InvalidParameter("FEATUREID")),
+        (V200 | V202, Some(value), None) => ("RESOURCEID", value),
+        (V200 | V202, None, Some(_)) => return Err(WfsError::InvalidParameter("FEATUREID")),
         (_, Some(_), None) => return Err(WfsError::InvalidParameter("RESOURCEID")),
         (_, None, Some(value)) => ("FEATUREID", value),
         (_, None, None) => return Ok(None),
@@ -6873,7 +8692,7 @@ async fn prepare_get_feature_join<S: VectorStore + ?Sized>(
             .await
             .map_err(|error| schema_store_error(&error))?;
         schema.name.clone_from(&source.type_name);
-        if &schema != published_schema {
+        if !join_store_schema_satisfies_public_contract(&schema, published_schema) {
             return Err(WfsError::InvalidQuery);
         }
         store_schemas.push(schema);
@@ -6881,6 +8700,21 @@ async fn prepare_get_feature_join<S: VectorStore + ?Sized>(
     plan.query
         .validate(&store_schemas)
         .map_err(|_| WfsError::InvalidQuery)
+}
+
+fn join_store_schema_satisfies_public_contract(
+    store_schema: &FeatureType,
+    public_schema: &FeatureType,
+) -> bool {
+    store_schema.name == public_schema.name
+        && store_schema.crs == public_schema.crs
+        && store_schema.geometry_attribute == public_schema.geometry_attribute
+        && public_schema.attributes.iter().all(|public_attribute| {
+            store_schema.attributes.iter().any(|store_attribute| {
+                store_attribute.name == public_attribute.name
+                    && store_attribute.data_type == public_attribute.data_type
+            })
+        })
 }
 
 fn validate_public_joined_feature(
@@ -6995,7 +8829,7 @@ fn encode_joined_feature(
             .find(|(prefix, _)| source.type_name.starts_with(&format!("{prefix}:")))
             .map(|(_, namespace)| namespace.clone());
         let member_plan = GetFeaturePlan {
-            version: V200,
+            version: plan.version,
             type_name: source.type_name.clone(),
             properties: source.properties.clone(),
             filter: None,
@@ -7158,7 +8992,7 @@ pub async fn execute_get_feature_stream<S: VectorStore + ?Sized>(
     let content_type = match plan.output_format {
         FeatureOutputFormat::GeoJson => "application/json",
         FeatureOutputFormat::Csv => "text/csv",
-        FeatureOutputFormat::Gml if plan.version == V200 => "application/gml+xml",
+        FeatureOutputFormat::Gml if is_wfs20(plan.version) => "application/gml+xml",
         FeatureOutputFormat::Gml if plan.version == V110 => "text/xml; subtype=gml/3.1.1",
         FeatureOutputFormat::Gml => "text/xml",
     };
@@ -7281,7 +9115,7 @@ pub async fn execute_get_property_value_stream<S: VectorStore + ?Sized>(
     plan: &GetPropertyValuePlan,
     max_output_bytes: usize,
 ) -> Result<StreamingFeatureResponse, WfsError> {
-    if plan.feature.version != V200
+    if !is_wfs20(plan.feature.version)
         || plan.feature.hits_only
         || plan.feature.output_format != FeatureOutputFormat::Gml
     {
@@ -7416,13 +9250,20 @@ fn encode_property_value_member(
         Value::Int32(value) => write!(xml, "{value}").expect("writing to String cannot fail"),
         Value::Int64(value) => write!(xml, "{value}").expect("writing to String cannot fail"),
         Value::Float64(value) => write!(xml, "{value}").expect("writing to String cannot fail"),
-        Value::String(value) | Value::Date(value) | Value::DateTime(value) => {
+        Value::String(value) => {
             escape_xml(&mut xml, value);
         }
+        Value::Date(value) => write_xml_date(&mut xml, value),
+        Value::DateTime(value) => escape_xml(
+            &mut xml,
+            normalize_transaction_datetime(value)
+                .as_deref()
+                .unwrap_or(value),
+        ),
         Value::Binary(value) => xml.push_str(&BASE64.encode(value)),
         Value::Geometry(geometry) => {
             let geometry_start = xml.len();
-            gml_geometry(&mut xml, geometry, schema.crs, None, V200)?;
+            gml_geometry(&mut xml, geometry, schema.crs, None, plan.feature.version)?;
             if let geometry::Geometry::MultiLineString(_) = geometry {
                 let dimension = geometry_dimension(geometry);
                 let encoded = xml[geometry_start..].replace(
@@ -7541,7 +9382,7 @@ pub async fn execute_get_feature_query_set_stream<S: VectorStore + ?Sized>(
 
     let content_type = match plan.output_format {
         FeatureOutputFormat::GeoJson => "application/json",
-        FeatureOutputFormat::Gml if version == V200 => "application/gml+xml",
+        FeatureOutputFormat::Gml if is_wfs20(version) => "application/gml+xml",
         FeatureOutputFormat::Gml if version == V110 => "text/xml; subtype=gml/3.1.1",
         FeatureOutputFormat::Gml => "text/xml",
         FeatureOutputFormat::Csv => unreachable!("CSV rejected above"),
@@ -7721,7 +9562,7 @@ fn query_set_gml_prefix(
         .unwrap_or(u64::MAX)
         .saturating_sub(plan.offset);
     let returned = plan.limit.map_or(available, |limit| limit.min(available));
-    let mut xml = if version == V200 {
+    let mut xml = if is_wfs20(version) {
         String::from(
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?><wfs:FeatureCollection xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"",
         )
@@ -7772,7 +9613,7 @@ fn query_set_gml_suffix(version: Version) -> &'static str {
 }
 
 fn gml_stream_prefix(plan: &GetFeaturePlan, matched: usize, timestamp: &str) -> String {
-    if plan.get_feature_by_id && plan.version == V200 {
+    if plan.get_feature_by_id && is_wfs20(plan.version) {
         return String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
     }
     let available = u64::try_from(matched)
@@ -7784,7 +9625,7 @@ fn gml_stream_prefix(plan: &GetFeaturePlan, matched: usize, timestamp: &str) -> 
         .feature_namespace_uri
         .as_deref()
         .unwrap_or("urn:geoserver-rs");
-    let mut xml = if plan.version == V200 {
+    let mut xml = if is_wfs20(plan.version) {
         String::from(
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?><wfs:FeatureCollection xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:",
         )
@@ -7842,7 +9683,7 @@ fn gml_stream_prefix(plan: &GetFeaturePlan, matched: usize, timestamp: &str) -> 
 }
 
 fn gml_stream_suffix(plan: &GetFeaturePlan) -> &'static str {
-    if plan.get_feature_by_id && plan.version == V200 {
+    if plan.get_feature_by_id && is_wfs20(plan.version) {
         ""
     } else if plan.version == V110 {
         "</gml:featureMembers></wfs:FeatureCollection>"
@@ -8079,7 +9920,7 @@ fn serialize_hits(
     max_output_bytes: usize,
 ) -> Result<FeatureResponse, WfsError> {
     let timestamp = chrono::Utc::now().to_rfc3339();
-    let body = if plan.version == V200 {
+    let body = if is_wfs20(plan.version) {
         let next = plan.hits_next_url.as_deref().unwrap_or("");
         let mut body = String::from(
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?><wfs:FeatureCollection xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" next=\"",
@@ -8309,13 +10150,46 @@ fn serialize_gml(
     }
     xml.push_str(gml_stream_suffix(plan));
     Ok(FeatureResponse {
-        content_type: if plan.version == V200 {
+        content_type: if is_wfs20(plan.version) {
             "application/gml+xml"
         } else if plan.version == V110 {
             "text/xml; subtype=gml/3.1.1"
         } else {
             "text/xml"
         },
+        body: bounded(xml, limit)?,
+    })
+}
+
+/// Serializes retained WFS 2.0 feature versions, including the normative member state.
+///
+/// # Errors
+/// Returns an output or schema error without exposing a partial document.
+pub fn serialize_feature_versions(
+    plan: &GetFeaturePlan,
+    schema: &FeatureType,
+    records: &[FeatureVersionRecord],
+    limit: usize,
+) -> Result<FeatureResponse, WfsError> {
+    if !is_wfs20(plan.version) || plan.output_format != FeatureOutputFormat::Gml {
+        return Err(WfsError::InvalidQuery);
+    }
+    let mut xml = gml_stream_prefix(plan, records.len(), &chrono::Utc::now().to_rfc3339());
+    for record in records {
+        let encoded = encode_gml_feature(plan, schema, &record.feature)?;
+        let member = encoded.replacen(
+            "<wfs:member>",
+            &format!("<wfs:member state=\"{}\">", record.state.as_str()),
+            1,
+        );
+        xml.push_str(&member);
+        if xml.len() > limit {
+            return Err(WfsError::OutputLimit);
+        }
+    }
+    xml.push_str(gml_stream_suffix(plan));
+    Ok(FeatureResponse {
+        content_type: "application/gml+xml",
         body: bounded(xml, limit)?,
     })
 }
@@ -8339,13 +10213,13 @@ fn serialize_gml_with_lock(
     lock_id: &str,
     limit: usize,
 ) -> Result<FeatureResponse, WfsError> {
-    if groups.is_empty() || lock_id.is_empty() || !safe_lock_component(lock_id) {
+    if lock_id.is_empty() || !safe_lock_component(lock_id) {
         return Err(WfsError::InvalidQuery);
     }
     let mut namespaces = std::collections::BTreeMap::<String, String>::new();
     let mut feature_count = 0_usize;
     for group in groups {
-        if group.feature.version != V200 || group.features.is_empty() {
+        if !is_wfs20(group.feature.version) || group.features.is_empty() {
             return Err(WfsError::InvalidQuery);
         }
         feature_count = feature_count
@@ -8410,7 +10284,7 @@ fn encode_gml_feature(
         .next()
         .ok_or(WfsError::InvalidQuery)?;
     let prefix = feature_prefix(plan);
-    let bare_feature = plan.get_feature_by_id && plan.version == V200;
+    let bare_feature = plan.get_feature_by_id && is_wfs20(plan.version);
     let mut xml = if bare_feature {
         String::from("<")
     } else if plan.version == V100 {
@@ -8423,6 +10297,12 @@ fn encode_gml_feature(
     escape_xml(&mut xml, prefix);
     xml.push(':');
     escape_xml(&mut xml, local);
+    if feature_has_nillable_null(schema, feature) {
+        // TEAM Engine detaches application features before validating them. Keep the
+        // namespace used by xsi:nil on the feature itself instead of relying on the
+        // surrounding FeatureCollection declaration.
+        xml.push_str(" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"");
+    }
     if bare_feature {
         xml.push_str(" xmlns:");
         escape_xml(&mut xml, prefix);
@@ -8441,6 +10321,16 @@ fn encode_gml_feature(
     }
     escape_xml(&mut xml, &feature.id);
     xml.push_str("\">");
+    if !schema
+        .attributes
+        .iter()
+        .any(|attribute| attribute.name == HISTORY_GML_IDENTIFIER)
+        && let Some(Value::String(identifier)) = feature.values.get(HISTORY_GML_IDENTIFIER)
+    {
+        xml.push_str("<gml:identifier>");
+        escape_xml(&mut xml, identifier);
+        xml.push_str("</gml:identifier>");
+    }
     let uses_gml_intrinsics = schema_uses_gml_intrinsics(schema);
     for attribute in ordered_gml_attributes(schema, plan.version) {
         if attribute.nullable
@@ -8449,6 +10339,7 @@ fn encode_gml_feature(
                 None | Some(Value::Null)
             )
         {
+            write_nillable_gml_attribute(&mut xml, prefix, uses_gml_intrinsics, attribute);
             continue;
         }
         let attribute_prefix = if (uses_gml_intrinsics && gml_intrinsic_property(&attribute.name))
@@ -8486,6 +10377,34 @@ fn encode_gml_feature(
     Ok(xml)
 }
 
+fn feature_has_nillable_null(schema: &FeatureType, feature: &Feature) -> bool {
+    schema.attributes.iter().any(|attribute| {
+        attribute.nullable
+            && matches!(
+                feature.values.get(&attribute.name),
+                None | Some(Value::Null)
+            )
+    })
+}
+
+fn write_nillable_gml_attribute(
+    xml: &mut String,
+    feature_prefix: &str,
+    uses_gml_intrinsics: bool,
+    attribute: &datastore_api::AttributeDescriptor,
+) {
+    let prefix = if uses_gml_intrinsics && gml_intrinsic_property(&attribute.name) {
+        "gml"
+    } else {
+        feature_prefix
+    };
+    xml.push('<');
+    escape_xml(xml, prefix);
+    xml.push(':');
+    escape_xml(xml, &attribute.name);
+    xml.push_str(" xsi:nil=\"true\"/>");
+}
+
 fn encode_gml_attribute_value(
     xml: &mut String,
     plan: &GetFeaturePlan,
@@ -8507,10 +10426,17 @@ fn encode_gml_attribute_value(
                 xml,
                 geometry,
                 schema.crs,
-                (plan.version == V200).then_some(geometry_id.as_str()),
+                is_wfs20(plan.version).then_some(geometry_id.as_str()),
                 plan.version,
             )?;
         }
+        Value::Date(value) => write_xml_date(xml, value),
+        Value::DateTime(value) => escape_xml(
+            xml,
+            normalize_transaction_datetime(value)
+                .as_deref()
+                .unwrap_or(value),
+        ),
         value => escape_xml(xml, json_value(value)?.to_string().trim_matches('"')),
     }
     Ok(())
@@ -8520,6 +10446,13 @@ fn feature_prefix(plan: &GetFeaturePlan) -> &str {
     plan.type_name
         .split_once(':')
         .map_or("feature", |(prefix, _)| prefix)
+}
+
+fn write_xml_date(output: &mut String, value: &str) {
+    escape_xml(output, value);
+    if value.len() == 10 && datastore_api::is_valid_date_literal(value) {
+        output.push('Z');
+    }
 }
 
 fn gml_srs_name(crs: Option<crs::CrsId>, version: Version) -> Option<String> {
@@ -8689,7 +10622,7 @@ fn gml_geometry(
         geometry::Geometry::MultiLineString(lines) => {
             open_gml_geometry(
                 output,
-                if version == V200 {
+                if is_wfs20(version) {
                     "MultiCurve"
                 } else {
                     "MultiLineString"
@@ -8699,7 +10632,7 @@ fn gml_geometry(
                 geometry_id,
             );
             for (index, line) in lines.iter().enumerate() {
-                if version == V200 {
+                if is_wfs20(version) {
                     output.push_str("<gml:curveMember>");
                 } else {
                     output.push_str("<gml:lineStringMember>");
@@ -8712,13 +10645,13 @@ fn gml_geometry(
                     member_id.as_deref(),
                     version,
                 )?;
-                if version == V200 {
+                if is_wfs20(version) {
                     output.push_str("</gml:curveMember>");
                 } else {
                     output.push_str("</gml:lineStringMember>");
                 }
             }
-            if version == V200 {
+            if is_wfs20(version) {
                 output.push_str("</gml:MultiCurve>");
             } else {
                 output.push_str("</gml:MultiLineString>");
@@ -8727,7 +10660,7 @@ fn gml_geometry(
         geometry::Geometry::MultiPolygon(polygons) => {
             open_gml_geometry(
                 output,
-                if version == V200 {
+                if is_wfs20(version) {
                     "MultiSurface"
                 } else {
                     "MultiPolygon"
@@ -8737,20 +10670,20 @@ fn gml_geometry(
                 geometry_id,
             );
             for (index, polygon) in polygons.iter().enumerate() {
-                if version == V200 {
+                if is_wfs20(version) {
                     output.push_str("<gml:surfaceMember>");
                 } else {
                     output.push_str("<gml:polygonMember>");
                 }
                 let member_id = geometry_id.map(|id| format!("{id}.{}", index + 1));
                 gml_polygon(output, polygon, None, None, member_id.as_deref(), version);
-                if version == V200 {
+                if is_wfs20(version) {
                     output.push_str("</gml:surfaceMember>");
                 } else {
                     output.push_str("</gml:polygonMember>");
                 }
             }
-            if version == V200 {
+            if is_wfs20(version) {
                 output.push_str("</gml:MultiSurface>");
             } else {
                 output.push_str("</gml:MultiPolygon>");
@@ -8935,15 +10868,19 @@ fn write_wfs_operations(
 ) {
     xml.push_str("<ows:OperationsMetadata>");
     let mut operations = vec!["GetCapabilities", "DescribeFeatureType", "GetFeature"];
-    if version == V200 {
+    if is_wfs20(version) {
         operations.push("GetPropertyValue");
         operations.push("ListStoredQueries");
         operations.push("DescribeStoredQueries");
+        if profile.manage_stored_queries {
+            operations.push("CreateStoredQuery");
+            operations.push("DropStoredQuery");
+        }
     }
-    if version == V200 && profile.transactional {
+    if is_wfs20(version) && profile.transactional {
         operations.push("Transaction");
     }
-    if version == V200 && profile.locking {
+    if is_wfs20(version) && profile.locking {
         operations.push("GetFeatureWithLock");
         operations.push("LockFeature");
     }
@@ -8951,10 +10888,7 @@ fn write_wfs_operations(
         xml.push_str("<ows:Operation name=\"");
         xml.push_str(operation);
         xml.push_str("\"><ows:DCP><ows:HTTP>");
-        if !matches!(
-            operation,
-            "Transaction" | "LockFeature" | "GetFeatureWithLock"
-        ) {
+        if operation != "Transaction" {
             xml.push_str("<ows:Get xlink:href=\"");
             escape_xml(xml, online_resource);
             xml.push_str("\"/>");
@@ -8962,8 +10896,8 @@ fn write_wfs_operations(
         xml.push_str("<ows:Post xlink:href=\"");
         escape_xml(xml, online_resource);
         xml.push_str("\"/></ows:HTTP></ows:DCP>");
-        if version == V200 {
-            write_wfs_operation_parameters(xml, operation);
+        if is_wfs20(version) {
+            write_wfs_operation_parameters(xml, operation, profile.corrigendum_202);
             if operation == "GetFeature"
                 && let Some(count_default) = count_default
             {
@@ -8976,7 +10910,7 @@ fn write_wfs_operations(
         }
         xml.push_str("</ows:Operation>");
     }
-    if version == V200 {
+    if is_wfs20(version) {
         write_wfs_global_constraints(xml, profile);
     }
     xml.push_str("</ows:OperationsMetadata>");
@@ -9027,8 +10961,22 @@ fn write_wfs_global_constraints(xml: &mut String, profile: WfsOperationProfile) 
                 "FALSE"
             },
         ),
-        ("ImplementsFeatureVersioning", "FALSE"),
-        ("ManageStoredQueries", "FALSE"),
+        (
+            "ImplementsFeatureVersioning",
+            if profile.feature_versioning {
+                "TRUE"
+            } else {
+                "FALSE"
+            },
+        ),
+        (
+            "ManageStoredQueries",
+            if profile.manage_stored_queries {
+                "TRUE"
+            } else {
+                "FALSE"
+            },
+        ),
         ("PagingIsTransactionSafe", "FALSE"),
     ] {
         xml.push_str("<ows:Constraint name=\"");
@@ -9040,17 +10988,24 @@ fn write_wfs_global_constraints(xml: &mut String, profile: WfsOperationProfile) 
     xml.push_str("<ows:Constraint name=\"QueryExpressions\"><ows:AllowedValues><ows:Value>wfs:Query</ows:Value><ows:Value>wfs:StoredQuery</ows:Value></ows:AllowedValues></ows:Constraint>");
 }
 
-fn write_wfs_operation_parameters(xml: &mut String, operation: &str) {
+fn write_wfs_operation_parameters(xml: &mut String, operation: &str, corrigendum_202: bool) {
     match operation {
-        "GetCapabilities" => xml.push_str("<ows:Parameter name=\"AcceptVersions\"><ows:AllowedValues><ows:Value>1.0.0</ows:Value><ows:Value>1.1.0</ows:Value><ows:Value>2.0.0</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"AcceptFormats\"><ows:AllowedValues><ows:Value>text/xml</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"Sections\"><ows:AllowedValues><ows:Value>ServiceIdentification</ows:Value><ows:Value>ServiceProvider</ows:Value><ows:Value>OperationsMetadata</ows:Value><ows:Value>FeatureTypeList</ows:Value><ows:Value>Filter_Capabilities</ows:Value></ows:AllowedValues></ows:Parameter>"),
+        "GetCapabilities" => {
+            xml.push_str("<ows:Parameter name=\"AcceptVersions\"><ows:AllowedValues><ows:Value>1.0.0</ows:Value><ows:Value>1.1.0</ows:Value><ows:Value>2.0.0</ows:Value>");
+            if corrigendum_202 {
+                xml.push_str("<ows:Value>2.0.2</ows:Value>");
+            }
+            xml.push_str("</ows:AllowedValues></ows:Parameter><ows:Parameter name=\"AcceptFormats\"><ows:AllowedValues><ows:Value>text/xml</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"Sections\"><ows:AllowedValues><ows:Value>ServiceIdentification</ows:Value><ows:Value>ServiceProvider</ows:Value><ows:Value>OperationsMetadata</ows:Value><ows:Value>FeatureTypeList</ows:Value><ows:Value>Filter_Capabilities</ows:Value></ows:AllowedValues></ows:Parameter>");
+        }
         "DescribeFeatureType" => xml.push_str("<ows:Parameter name=\"outputFormat\"><ows:AllowedValues><ows:Value>application/gml+xml; version=3.2</ows:Value></ows:AllowedValues></ows:Parameter>"),
-        "ListStoredQueries" => {}
+        "ListStoredQueries" | "DropStoredQuery" => {}
         "DescribeStoredQueries" => xml.push_str("<ows:Parameter name=\"storedQueryId\"><ows:AnyValue/></ows:Parameter>"),
         "GetFeature" => xml.push_str("<ows:Parameter name=\"resultType\"><ows:AllowedValues><ows:Value>results</ows:Value><ows:Value>hits</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"outputFormat\"><ows:AllowedValues><ows:Value>application/gml+xml</ows:Value><ows:Value>application/gml+xml; version=3.2</ows:Value><ows:Value>application/json</ows:Value><ows:Value>csv</ows:Value><ows:Value>gml2</ows:Value><ows:Value>gml3</ows:Value><ows:Value>json</ows:Value><ows:Value>text/csv</ows:Value><ows:Value>text/xml</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"resolve\"><ows:AllowedValues><ows:Value>none</ows:Value><ows:Value>local</ows:Value></ows:AllowedValues></ows:Parameter><ows:Constraint name=\"PagingIsTransactionSafe\"><ows:NoValues/><ows:DefaultValue>FALSE</ows:DefaultValue></ows:Constraint>"),
         "GetPropertyValue" => xml.push_str("<ows:Parameter name=\"resolve\"><ows:AllowedValues><ows:Value>none</ows:Value><ows:Value>local</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"outputFormat\"><ows:AllowedValues><ows:Value>application/gml+xml; version=3.2</ows:Value></ows:AllowedValues></ows:Parameter>"),
         "Transaction" => xml.push_str("<ows:Parameter name=\"inputFormat\"><ows:AllowedValues><ows:Value>application/gml+xml; version=3.2</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"releaseAction\"><ows:AllowedValues><ows:Value>ALL</ows:Value><ows:Value>SOME</ows:Value></ows:AllowedValues></ows:Parameter>"),
-        "GetFeatureWithLock" => xml.push_str("<ows:Parameter name=\"outputFormat\"><ows:AllowedValues><ows:Value>application/gml+xml; version=3.2</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"lockAction\"><ows:AllowedValues><ows:Value>ALL</ows:Value><ows:Value>SOME</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"resolve\"><ows:AllowedValues><ows:Value>none</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"count\"><ows:AnyValue/></ows:Parameter><ows:Parameter name=\"startIndex\"><ows:AnyValue/></ows:Parameter>"),
+        "GetFeatureWithLock" => xml.push_str("<ows:Parameter name=\"outputFormat\"><ows:AllowedValues><ows:Value>application/gml+xml; version=3.2</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"lockAction\"><ows:AllowedValues><ows:Value>ALL</ows:Value><ows:Value>SOME</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"resolve\"><ows:AllowedValues><ows:Value>none</ows:Value><ows:Value>local</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"count\"><ows:AnyValue/></ows:Parameter><ows:Parameter name=\"startIndex\"><ows:AnyValue/></ows:Parameter>"),
         "LockFeature" => xml.push_str("<ows:Parameter name=\"lockAction\"><ows:AllowedValues><ows:Value>ALL</ows:Value><ows:Value>SOME</ows:Value></ows:AllowedValues></ows:Parameter>"),
+        "CreateStoredQuery" => xml.push_str("<ows:Parameter name=\"language\"><ows:AllowedValues><ows:Value>urn:ogc:def:queryLanguage:OGC-WFS::WFSQueryExpression</ows:Value></ows:AllowedValues></ows:Parameter>"),
         _ => unreachable!("bounded WFS operation list"),
     }
 }
@@ -9112,12 +11067,12 @@ pub fn get_capabilities_with_profile_and_count(
 ) -> Result<Vec<u8>, WfsError> {
     require_operation(context, "GetCapabilities")?;
     catalog.validate()?;
-    let version = negotiate_version(context)?;
+    let version = negotiate_capabilities_version(context, profile.corrigendum_202)?;
     if version == V100 {
         return get_capabilities_100(catalog, online_resource, max_output_bytes);
     }
     let version_text = version.to_string();
-    let root = if version == V200 {
+    let root = if is_wfs20(version) {
         format!(
             "<wfs:WFS_Capabilities version=\"{version_text}\" xmlns=\"http://www.opengis.net/wfs/2.0\" xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:ows=\"http://www.opengis.net/ows/1.1\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"http://www.opengis.net/wfs/2.0 http://schemas.opengis.net/wfs/2.0/wfs.xsd\">"
         )
@@ -9171,24 +11126,8 @@ pub fn get_capabilities_with_profile_and_count(
             }
             xml.push_str("</ows:Keywords>");
         }
-        if let Some(crs) = feature_type.schema.crs {
-            let element = if version == V200 {
-                "DefaultCRS"
-            } else {
-                "DefaultSRS"
-            };
-            xml.push_str("<wfs:");
-            xml.push_str(element);
-            xml.push('>');
-            let advertised_crs = if version == V200 {
-                gml_srs_name(Some(crs), V200).ok_or(WfsError::InvalidQuery)?
-            } else {
-                crs.canonical()
-            };
-            escape_xml(&mut xml, &advertised_crs);
-            xml.push_str("</wfs:");
-            xml.push_str(element);
-            xml.push('>');
+        if let Some(native_crs) = feature_type.schema.crs {
+            write_feature_type_crs(&mut xml, native_crs, version)?;
         }
         if let Some((min_x, min_y, max_x, max_y)) = feature_type.wgs84_bounds {
             write!(xml, "<ows:WGS84BoundingBox><ows:LowerCorner>{min_x} {min_y}</ows:LowerCorner><ows:UpperCorner>{max_x} {max_y}</ows:UpperCorner></ows:WGS84BoundingBox>")
@@ -9197,9 +11136,52 @@ pub fn get_capabilities_with_profile_and_count(
         xml.push_str("</wfs:FeatureType>");
     }
     xml.push_str("</wfs:FeatureTypeList>");
-    write_wfs_filter_capabilities(&mut xml, version);
+    write_wfs_filter_capabilities(&mut xml, version, profile.filters);
     xml.push_str("</wfs:WFS_Capabilities>");
     bounded(xml, max_output_bytes)
+}
+
+fn write_feature_type_crs(
+    xml: &mut String,
+    native_crs: crs::CrsId,
+    version: Version,
+) -> Result<(), WfsError> {
+    let (default_element, other_element) = if is_wfs20(version) {
+        ("DefaultCRS", "OtherCRS")
+    } else {
+        ("DefaultSRS", "OtherSRS")
+    };
+    let advertised = if is_wfs20(version) {
+        gml_srs_name(Some(native_crs), version).ok_or(WfsError::InvalidQuery)?
+    } else {
+        native_crs.canonical()
+    };
+    write_wfs_crs_element(xml, default_element, &advertised);
+
+    let alternative = if native_crs == crs::CrsId::Epsg(3857) {
+        crs::CrsId::Epsg(4326)
+    } else {
+        crs::CrsId::Epsg(3857)
+    };
+    if crs::supports_transform(native_crs, alternative) {
+        let advertised = if is_wfs20(version) {
+            gml_srs_name(Some(alternative), version).ok_or(WfsError::InvalidQuery)?
+        } else {
+            alternative.canonical()
+        };
+        write_wfs_crs_element(xml, other_element, &advertised);
+    }
+    Ok(())
+}
+
+fn write_wfs_crs_element(xml: &mut String, element: &str, advertised: &str) {
+    xml.push_str("<wfs:");
+    xml.push_str(element);
+    xml.push('>');
+    escape_xml(xml, advertised);
+    xml.push_str("</wfs:");
+    xml.push_str(element);
+    xml.push('>');
 }
 
 fn write_published_feature_name(xml: &mut String, feature_type: &PublishedFeatureType) {
@@ -9278,8 +11260,8 @@ fn get_capabilities_100(
     bounded(xml, max_output_bytes)
 }
 
-fn write_wfs_filter_capabilities(xml: &mut String, version: Version) {
-    if version == V200 {
+fn write_wfs_filter_capabilities(xml: &mut String, version: Version, profile: WfsFilterProfile) {
+    if is_wfs20(version) {
         xml.push_str("<fes:Filter_Capabilities><fes:Conformance>");
         for (name, value) in [
             ("ImplementsQuery", "TRUE"),
@@ -9289,10 +11271,23 @@ fn write_wfs_filter_capabilities(xml: &mut String, version: Version) {
             ("ImplementsMinStandardFilter", "TRUE"),
             ("ImplementsStandardFilter", "TRUE"),
             ("ImplementsMinSpatialFilter", "TRUE"),
-            ("ImplementsSpatialFilter", "FALSE"),
+            (
+                "ImplementsSpatialFilter",
+                if profile.spatial { "TRUE" } else { "FALSE" },
+            ),
             ("ImplementsMinTemporalFilter", "TRUE"),
-            ("ImplementsTemporalFilter", "TRUE"),
-            ("ImplementsVersionNav", "FALSE"),
+            (
+                "ImplementsTemporalFilter",
+                if profile.temporal { "TRUE" } else { "FALSE" },
+            ),
+            (
+                "ImplementsVersionNav",
+                if profile.version_navigation {
+                    "TRUE"
+                } else {
+                    "FALSE"
+                },
+            ),
             ("ImplementsSorting", "TRUE"),
             ("ImplementsExtendedOperators", "FALSE"),
             ("ImplementsMinimumXPath", "TRUE"),
@@ -9319,7 +11314,7 @@ fn write_wfs_filter_capabilities(xml: &mut String, version: Version) {
             xml.push_str(operator);
             xml.push_str("\"/>");
         }
-        xml.push_str("</fes:ComparisonOperators></fes:Scalar_Capabilities><fes:Spatial_Capabilities><fes:GeometryOperands><fes:GeometryOperand name=\"gml:Envelope\"/><fes:GeometryOperand name=\"gml:Point\"/></fes:GeometryOperands><fes:SpatialOperators>");
+        xml.push_str("</fes:ComparisonOperators></fes:Scalar_Capabilities><fes:Spatial_Capabilities><fes:GeometryOperands><fes:GeometryOperand name=\"gml:Envelope\"/><fes:GeometryOperand name=\"gml:Point\"/><fes:GeometryOperand name=\"gml:LineString\"/><fes:GeometryOperand name=\"gml:Curve\"/><fes:GeometryOperand name=\"gml:Polygon\"/></fes:GeometryOperands><fes:SpatialOperators>");
         for operator in [
             "BBOX",
             "Intersects",
@@ -9487,7 +11482,7 @@ pub fn describe_feature_type(
         .first()
         .and_then(|feature_type| feature_type.name.split_once(':'))
         .map_or("feature", |(prefix, _)| prefix);
-    let gml_namespace = if version == V200 {
+    let gml_namespace = if is_wfs20(version) {
         "http://www.opengis.net/gml/3.2"
     } else {
         "http://www.opengis.net/gml"
@@ -9499,7 +11494,7 @@ pub fn describe_feature_type(
     escape_xml(&mut xml, prefix);
     xml.push_str("=\"");
     escape_xml(&mut xml, target_namespace);
-    if version == V200 {
+    if is_wfs20(version) {
         xml.push_str("\" xmlns:wfs=\"http://www.opengis.net/wfs/2.0");
     }
     xml.push_str("\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" elementFormDefault=\"qualified\" targetNamespace=\"");
@@ -9554,7 +11549,7 @@ pub fn describe_feature_type(
         xml.push_str("</xsd:sequence></xsd:extension></xsd:complexContent></xsd:complexType>");
         xml.push_str("<xsd:element name=\"");
         escape_xml(&mut xml, local);
-        xml.push_str(if version == V200 {
+        xml.push_str(if is_wfs20(version) {
             "\" substitutionGroup=\"gml:AbstractFeature\" type=\""
         } else {
             "\" substitutionGroup=\"gml:_Feature\" type=\""
@@ -9604,7 +11599,7 @@ fn gml_schema_location(online_resource: &str, version: Version) -> String {
         .strip_suffix("/ows")
         .or_else(|| endpoint.strip_suffix("/wfs"))
         .unwrap_or(endpoint);
-    let schema = if version == V200 {
+    let schema = if is_wfs20(version) {
         "3.2.1/gml.xsd"
     } else if version == V110 {
         "3.1.1/base/gml.xsd"
@@ -9622,7 +11617,7 @@ fn xsd_type_for_version(
     if version == V100 && data_type == DataType::Int32 {
         return "xsd:integer";
     }
-    if version != V200 {
+    if !is_wfs20(version) {
         return match hint {
             Some(SchemaTypeHint::MultiCurve) => "gml:MultiLineStringPropertyType",
             Some(SchemaTypeHint::MultiSurface) => "gml:MultiPolygonPropertyType",
@@ -9691,6 +11686,11 @@ fn schema_uses_gml_intrinsics(schema: &FeatureType) -> bool {
         .attributes
         .iter()
         .any(|attribute| attribute.name == "boundedBy")
+        || matches!(
+            schema.attributes.as_slice(),
+            [description, name, ..]
+                if description.name == "description" && name.name == "name"
+        )
 }
 
 fn materialized_gml_intrinsic_property(name: &str, schema: &FeatureType) -> bool {
@@ -9710,7 +11710,7 @@ pub fn describe_feature_type_media_type(
     context: &RequestContext,
 ) -> Result<&'static str, WfsError> {
     let version = negotiate_version(context)?;
-    Ok(if version == V200 {
+    Ok(if is_wfs20(version) {
         "application/gml+xml; version=3.2"
     } else {
         "text/xml"
@@ -9764,7 +11764,7 @@ fn describe_namespace_imports(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?><xsd:schema xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" elementFormDefault=\"qualified\"",
     );
     let target_namespace =
-        target_namespace.or((version == V200).then_some(WFS20_SCHEMA_WRAPPER_NAMESPACE));
+        target_namespace.or(is_wfs20(version).then_some(WFS20_SCHEMA_WRAPPER_NAMESPACE));
     if let Some(target_namespace) = target_namespace {
         xml.push_str(" targetNamespace=\"");
         escape_xml(&mut xml, target_namespace);
@@ -9784,7 +11784,7 @@ fn describe_namespace_imports(
             .append_pair("request", "DescribeFeatureType")
             .append_pair("version", &version.to_string())
             .append_pair("service", "WFS");
-        if version == V200 {
+        if is_wfs20(version) {
             serializer.append_pair("outputFormat", "application/gml+xml; version=3.2");
         }
         let query = serializer
@@ -9846,13 +11846,36 @@ fn negotiate_version(context: &RequestContext) -> Result<Version, WfsError> {
         return accepted
             .split(',')
             .filter_map(|value| value.parse::<Version>().ok())
-            .find(|version| [V200, V110, V100].contains(version))
+            .find(|version| [V202, V200, V110, V100].contains(version))
             .ok_or(WfsError::UnsupportedVersion);
     }
     match context.version {
         None => Ok(V200),
+        Some(version) if [V202, V200, V110, V100].contains(&version) => Ok(version),
+        Some(version) if version > V202 => Ok(V202),
+        Some(_) => Ok(V100),
+    }
+}
+
+fn negotiate_capabilities_version(
+    context: &RequestContext,
+    corrigendum_202: bool,
+) -> Result<Version, WfsError> {
+    let maximum = if corrigendum_202 { V202 } else { V200 };
+    if let Some(accepted) = scalar(context, "ACCEPTVERSIONS")? {
+        return accepted
+            .split(',')
+            .filter_map(|value| value.parse::<Version>().ok())
+            .find(|version| {
+                [V200, V110, V100].contains(version) || (corrigendum_202 && *version == V202)
+            })
+            .ok_or(WfsError::UnsupportedVersion);
+    }
+    match context.version {
+        None => Ok(maximum),
         Some(version) if [V200, V110, V100].contains(&version) => Ok(version),
-        Some(version) if version > V200 => Ok(V200),
+        Some(version) if corrigendum_202 && version == V202 => Ok(version),
+        Some(version) if version > maximum => Ok(maximum),
         Some(_) => Ok(V100),
     }
 }
@@ -9874,7 +11897,9 @@ const fn xsd_type(data_type: DataType, hint: Option<SchemaTypeHint>) -> &'static
         Some(SchemaTypeHint::Integer64) => return "xsd:long",
         Some(SchemaTypeHint::Point) => return "gml:PointPropertyType",
         Some(SchemaTypeHint::MultiPoint) => return "gml:MultiPointPropertyType",
+        Some(SchemaTypeHint::Curve) => return "gml:CurvePropertyType",
         Some(SchemaTypeHint::MultiCurve) => return "gml:MultiCurvePropertyType",
+        Some(SchemaTypeHint::Surface) => return "gml:SurfacePropertyType",
         Some(SchemaTypeHint::MultiSurface) => return "gml:MultiSurfacePropertyType",
         None => {}
     }
@@ -10241,6 +12266,10 @@ mod tests {
         assert!(xml.contains("<fes:TemporalOperator name=\"During\"/>"));
         assert!(xml.contains("<fes:TemporalOperator name=\"Before\"/>"));
         assert!(xml.contains("<wfs:DefaultCRS>urn:ogc:def:crs:EPSG::4326</wfs:DefaultCRS>"));
+        assert!(xml.contains("<wfs:OtherCRS>urn:ogc:def:crs:EPSG::3857</wfs:OtherCRS>"));
+        for operand in ["gml:LineString", "gml:Curve", "gml:Polygon"] {
+            assert!(xml.contains(&format!("<fes:GeometryOperand name=\"{operand}\"/>")));
+        }
 
         let legacy = String::from_utf8(
             get_capabilities(
@@ -10383,8 +12412,13 @@ mod tests {
     }
 
     #[test]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one capability document must prove all optional conformance switches together"
+    )]
     fn capabilities_advertise_only_runtime_enabled_wfs_200_write_operations() {
         let profile = WfsOperationProfile {
+            corrigendum_202: false,
             transactional: true,
             locking: true,
             joins: WfsJoinProfile {
@@ -10392,6 +12426,13 @@ mod tests {
                 spatial: true,
                 temporal: true,
             },
+            filters: WfsFilterProfile {
+                spatial: true,
+                temporal: true,
+                version_navigation: true,
+            },
+            manage_stored_queries: true,
+            feature_versioning: true,
         };
         let actual = String::from_utf8(
             get_capabilities_with_profile(
@@ -10407,6 +12448,21 @@ mod tests {
         assert!(actual.contains("<ows:Operation name=\"Transaction\">"));
         assert!(actual.contains("<ows:Operation name=\"GetFeatureWithLock\">"));
         assert!(actual.contains("<ows:Operation name=\"LockFeature\">"));
+        assert!(actual.contains("<ows:Operation name=\"CreateStoredQuery\">"));
+        assert!(actual.contains("<ows:Operation name=\"DropStoredQuery\">"));
+        assert!(actual.contains(
+            "name=\"ImplementsFeatureVersioning\"><ows:NoValues/><ows:DefaultValue>TRUE"
+        ));
+        assert!(
+            actual.contains("name=\"ManageStoredQueries\"><ows:NoValues/><ows:DefaultValue>TRUE")
+        );
+        assert!(
+            actual
+                .contains("name=\"ImplementsSpatialFilter\"><ows:NoValues/><ows:DefaultValue>TRUE")
+        );
+        assert!(
+            actual.contains("name=\"ImplementsVersionNav\"><ows:NoValues/><ows:DefaultValue>TRUE")
+        );
         let transaction = actual
             .split_once("<ows:Operation name=\"Transaction\">")
             .unwrap()
@@ -10427,13 +12483,13 @@ mod tests {
             .split_once("</ows:Operation>")
             .unwrap()
             .0;
-        assert!(!get_with_lock.contains("<ows:Get"));
+        assert!(get_with_lock.contains("<ows:Get"));
         assert!(get_with_lock.contains("<ows:Post"));
         assert!(get_with_lock.contains("application/gml+xml; version=3.2"));
         assert!(get_with_lock.contains("<ows:Value>ALL</ows:Value>"));
         assert!(get_with_lock.contains("<ows:Value>SOME</ows:Value>"));
         assert!(get_with_lock.contains(
-            "name=\"resolve\"><ows:AllowedValues><ows:Value>none</ows:Value></ows:AllowedValues>"
+            "name=\"resolve\"><ows:AllowedValues><ows:Value>none</ows:Value><ows:Value>local</ows:Value></ows:AllowedValues>"
         ));
         let locking = actual
             .split_once("<ows:Operation name=\"LockFeature\">")
@@ -10442,7 +12498,7 @@ mod tests {
             .split_once("</ows:Operation>")
             .unwrap()
             .0;
-        assert!(!locking.contains("<ows:Get"));
+        assert!(locking.contains("<ows:Get"));
         assert!(locking.contains("<ows:Post"));
         assert!(locking.contains("name=\"lockAction\""));
         assert!(locking.contains("<ows:Value>SOME</ows:Value>"));
@@ -10481,6 +12537,57 @@ mod tests {
         assert!(!legacy.contains("<ows:Operation name=\"Transaction\">"));
         assert!(!legacy.contains("<ows:Operation name=\"GetFeatureWithLock\">"));
         assert!(!legacy.contains("<ows:Operation name=\"LockFeature\">"));
+    }
+
+    #[test]
+    fn wfs_202_profile_is_opt_in_and_preserves_client_selected_200() {
+        let profile = WfsOperationProfile {
+            corrigendum_202: true,
+            ..WfsOperationProfile::default()
+        };
+        let defaulted = String::from_utf8(
+            get_capabilities_with_profile(
+                &context(b"SERVICE=WFS&REQUEST=GetCapabilities"),
+                &catalog(),
+                "https://example.invalid/wfs",
+                64 * 1024,
+                profile,
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        assert!(defaulted.contains("version=\"2.0.2\""));
+        assert!(defaulted.contains("<ows:ServiceTypeVersion>2.0.2</ows:ServiceTypeVersion>"));
+        assert!(defaulted.contains("<ows:Value>2.0.0</ows:Value>"));
+        assert!(defaulted.contains("<ows:Value>2.0.2</ows:Value>"));
+
+        let selected_200 = String::from_utf8(
+            get_capabilities_with_profile(
+                &context(
+                    b"SERVICE=WFS&REQUEST=GetCapabilities&ACCEPTVERSIONS=10.0.0%2C2.0.0%2C1.1.0",
+                ),
+                &catalog(),
+                "https://example.invalid/wfs",
+                64 * 1024,
+                profile,
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        assert!(selected_200.contains("version=\"2.0.0\""));
+
+        let legacy_profile = String::from_utf8(
+            get_capabilities(
+                &context(b"SERVICE=WFS&REQUEST=GetCapabilities"),
+                &catalog(),
+                "https://example.invalid/wfs",
+                64 * 1024,
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        assert!(legacy_profile.contains("version=\"2.0.0\""));
+        assert!(!legacy_profile.contains("<ows:Value>2.0.2</ows:Value>"));
     }
 
     #[test]
@@ -10582,6 +12689,18 @@ mod tests {
                 10,
             ),
             Err(WfsError::OutputLimit)
+        );
+    }
+
+    #[test]
+    fn describes_precise_curve_and_surface_property_hints() {
+        assert_eq!(
+            xsd_type(DataType::Geometry, Some(SchemaTypeHint::Curve)),
+            "gml:CurvePropertyType"
+        );
+        assert_eq!(
+            xsd_type(DataType::Geometry, Some(SchemaTypeHint::Surface)),
+            "gml:SurfacePropertyType"
         );
     }
 
@@ -11123,6 +13242,14 @@ mod tests {
                 if left.source == "_join0" && right.source == "_join1"
         ));
 
+        let qname_self_join = br#"<wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" service="WFS" version="2.0.2"><wfs:Query xmlns:alternate="urn:demo&amp;roads" typeNames="alternate:roads alternate:roads"><fes:Filter><fes:Intersects><fes:ValueReference>alternate:roads/alternate:geom</fes:ValueReference><fes:ValueReference>alternate:roads/alternate:geom</fes:ValueReference></fes:Intersects></fes:Filter></wfs:Query></wfs:GetFeature>"#;
+        let qname_self_join =
+            request_context_from_xml("xml-qname-self-join".into(), qname_self_join, 16 * 1024)
+                .unwrap();
+        let qname_self_plan = plan_get_feature_join(&qname_self_join, &join_catalog(), 10).unwrap();
+        assert_eq!(qname_self_plan.query.sources[0].alias, "_join0");
+        assert_eq!(qname_self_plan.query.sources[1].alias, "_join1");
+
         let mixed_name_filter = "<fes:Filter xmlns:fes=\"http://www.opengis.net/fes/2.0\"><fes:PropertyIsEqualTo><fes:ValueReference>r/demo:name</fes:ValueReference><fes:ValueReference>l/demo:name</fes:ValueReference></fes:PropertyIsEqualTo></fes:Filter>";
         let mixed_name_query = form_urlencoded::Serializer::new(String::new())
             .append_pair("SERVICE", "WFS")
@@ -11142,6 +13269,65 @@ mod tests {
                 .iter()
                 .all(|source| source.type_name == "demo:roads")
         );
+    }
+
+    #[test]
+    fn self_join_canonicalizes_namespace_equivalent_source_prefixes() {
+        let xml = br#"<wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:value="urn:demo&amp;roads" service="WFS" version="2.0.2"><wfs:Query xmlns:left="urn:demo&amp;roads" xmlns:right="urn:demo&amp;roads" typeNames="left:roads right:roads"><fes:Filter><fes:Intersects><fes:ValueReference>value:roads/value:surfaceProperty</fes:ValueReference><fes:ValueReference>value:roads/value:curveProperty</fes:ValueReference></fes:Intersects></fes:Filter></wfs:Query></wfs:GetFeature>"#;
+        let context =
+            request_context_from_xml("xml-alternate-prefix-self-join".into(), xml, 16 * 1024)
+                .unwrap();
+        let mut catalog = join_catalog();
+        catalog.feature_types[0].schema.attributes.extend([
+            AttributeDescriptor {
+                name: "surfaceProperty".into(),
+                data_type: DataType::Geometry,
+                nullable: true,
+                write_mode: datastore_api::AttributeWriteMode::Required,
+            },
+            AttributeDescriptor {
+                name: "curveProperty".into(),
+                data_type: DataType::Geometry,
+                nullable: true,
+                write_mode: datastore_api::AttributeWriteMode::Required,
+            },
+        ]);
+        let plan = plan_get_feature_join(&context, &catalog, 10).unwrap();
+        assert!(matches!(
+            plan.query.predicate,
+            JoinPredicate::Spatial { ref left, ref right, .. }
+                if left.source == "_join0"
+                    && left.property == "surfaceProperty"
+                    && right.source == "_join1"
+                    && right.property == "curveProperty"
+        ));
+    }
+
+    #[test]
+    fn join_public_schema_accepts_declared_projection_and_nullability_metadata() {
+        let mut store_schema = join_catalog().feature_types[0].schema.clone();
+        store_schema.name = "demo:roads".into();
+        store_schema.attributes.push(AttributeDescriptor {
+            name: "native_only".into(),
+            data_type: DataType::String,
+            nullable: true,
+            write_mode: datastore_api::AttributeWriteMode::Defaulted,
+        });
+        let mut public_schema = store_schema.clone();
+        public_schema
+            .attributes
+            .retain(|attribute| attribute.name != "native_only");
+        public_schema.attributes[0].nullable = !public_schema.attributes[0].nullable;
+        assert!(join_store_schema_satisfies_public_contract(
+            &store_schema,
+            &public_schema
+        ));
+
+        public_schema.attributes[0].data_type = DataType::Boolean;
+        assert!(!join_store_schema_satisfies_public_contract(
+            &store_schema,
+            &public_schema
+        ));
     }
 
     #[test]
@@ -11676,11 +13862,46 @@ mod tests {
             plan_get_feature(&missing_id, 100),
             Err(WfsError::InvalidParameter("ID"))
         ));
-        for invalid in [
-            br#"<GetFeature><StoredQuery id="urn:ogc:def:query:OGC-WFS::GetFeatureById"><Parameter name="other">roads.1</Parameter></StoredQuery></GetFeature>"#.as_slice(),
-            br#"<GetFeature><StoredQuery id="urn:ogc:def:query:OGC-WFS::GetFeatureById"><Parameter name="ID">roads.1</Parameter><Parameter name="ID">roads.2</Parameter></StoredQuery></GetFeature>"#.as_slice(),
-        ] {
-            assert!(request_context_from_xml("bad-stored-get".into(), invalid, 4096).is_err());
+        let wrong_fixed_parameter = request_context_from_xml(
+            "bad-fixed-parameter".into(),
+            br#"<GetFeature><StoredQuery id="urn:ogc:def:query:OGC-WFS::GetFeatureById"><Parameter name="other">roads.1</Parameter></StoredQuery></GetFeature>"#,
+            4096,
+        )
+        .unwrap();
+        assert!(plan_get_feature(&wrong_fixed_parameter, 100).is_err());
+        assert!(request_context_from_xml(
+            "duplicate-stored-parameter".into(),
+            br#"<GetFeature><StoredQuery id="urn:ogc:def:query:OGC-WFS::GetFeatureById"><Parameter name="ID">roads.1</Parameter><Parameter name="ID">roads.2</Parameter></StoredQuery></GetFeature>"#,
+            4096,
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn xml_stored_query_envelope_preserves_bounded_named_parameters() {
+        let parsed = request_context_from_xml(
+            "managed-parameter".to_owned(),
+            br#"<wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0"><wfs:StoredQuery id="urn:example:wfs2-query:GetFeatureByTypeName"><wfs:Parameter name="typeName">demo:roads</wfs:Parameter></wfs:StoredQuery></wfs:GetFeature>"#,
+            64 * 1024,
+        )
+        .unwrap();
+        assert_eq!(
+            parsed.parameters.first("STOREDQUERY_ID"),
+            Some("urn:example:wfs2-query:GetFeatureByTypeName")
+        );
+        assert_eq!(parsed.parameters.first("TYPENAME"), Some("demo:roads"));
+        for invalid in ["", "bad/name", "bad:name", "bad name"] {
+            let body = format!(
+                r#"<wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0"><wfs:StoredQuery id="custom"><wfs:Parameter name="{invalid}">value</wfs:Parameter></wfs:StoredQuery></wfs:GetFeature>"#
+            );
+            assert!(
+                request_context_from_xml(
+                    "invalid-parameter".to_owned(),
+                    body.as_bytes(),
+                    64 * 1024
+                )
+                .is_err()
+            );
         }
     }
 
@@ -11695,7 +13916,8 @@ mod tests {
         .unwrap();
         let listed = String::from_utf8(listed).unwrap();
         assert_eq!(listed.matches("<wfs:StoredQuery id=").count(), 1);
-        assert!(listed.contains(GET_FEATURE_BY_ID_DEPRECATED));
+        assert!(listed.contains(GET_FEATURE_BY_ID));
+        assert!(!listed.contains(GET_FEATURE_BY_ID_DEPRECATED));
         assert!(listed.contains("<wfs:ReturnFeatureType>demo:roads</wfs:ReturnFeatureType>"));
         assert!(listed.contains("xmlns:demo=\"urn:demo&amp;roads\""));
 
@@ -11744,6 +13966,127 @@ mod tests {
             )
             .is_err()
         );
+    }
+
+    #[test]
+    fn parses_bounded_managed_stored_query_templates_and_rejects_languages() {
+        let by_type = br#"<?xml version="1.0" encoding="UTF-8"?><CreateStoredQuery version="2.0.0" service="WFS" xmlns="http://www.opengis.net/wfs/2.0"><StoredQueryDefinition id="urn:example:GetFeatureByType" xmlns:xsd="http://www.w3.org/2001/XMLSchema"><Title>By type</Title><Abstract>Returns features by type.</Abstract><Parameter name="typeName" type="xsd:QName"><Abstract>Qualified type name.</Abstract></Parameter><QueryExpressionText returnFeatureTypes="" language="urn:ogc:def:queryLanguage:OGC-WFS::WFSQueryExpression" isPrivate="false"><Query typeNames="${typeName}"/></QueryExpressionText></StoredQueryDefinition></CreateStoredQuery>"#;
+        let parsed = parse_create_stored_query(by_type, TransactionXmlLimits::default()).unwrap();
+        assert_eq!(parsed.id, "urn:example:GetFeatureByType");
+        assert_eq!(parsed.parameter, "typeName");
+        assert_eq!(parsed.kind, ManagedStoredQueryKind::FeatureByTypeName);
+        let by_type_202 = String::from_utf8(by_type.to_vec())
+            .unwrap()
+            .replace("version=\"2.0.0\"", "version=\"2.0.2\"");
+        assert!(
+            parse_create_stored_query(by_type_202.as_bytes(), TransactionXmlLimits::default())
+                .is_ok()
+        );
+
+        let by_name = br#"<CreateStoredQuery version="2.0.0" service="WFS" xmlns="http://www.opengis.net/wfs/2.0"><StoredQueryDefinition id="urn:example:GetFeatureByName"><Title>By name</Title><Parameter name="name" type="xsd:string"/><QueryExpressionText returnFeatureTypes="demo:roads" language="urn:ogc:def:queryLanguage:OGC-WFS::WFSQueryExpression" isPrivate="false"><Query typeNames="demo:roads"><fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0"><fes:PropertyIsLike wildCard="*" singleChar="?" escapeChar="\"><fes:ValueReference>gml:name</fes:ValueReference><fes:Literal>*${name}*</fes:Literal></fes:PropertyIsLike></fes:Filter></Query></QueryExpressionText></StoredQueryDefinition></CreateStoredQuery>"#;
+        let parsed = parse_create_stored_query(by_name, TransactionXmlLimits::default()).unwrap();
+        assert_eq!(
+            parsed.kind,
+            ManagedStoredQueryKind::FeatureByPropertyLike {
+                type_name: "demo:roads".to_owned(),
+                property: "gml:name".to_owned(),
+                literal_template: "*${name}*".to_owned(),
+            }
+        );
+
+        let cite_fixed_literal = br#"<wfs:CreateStoredQuery xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:sf="http://cite.opengeospatial.org/gmlsf" service="WFS" version="2.0.0"><wfs:StoredQueryDefinition id="urn:example:CiteByName"><wfs:Title>CITE by name</wfs:Title><wfs:Abstract>bounded definition</wfs:Abstract><wfs:Parameter name="name" type="xsd:string"><wfs:Abstract>name value</wfs:Abstract></wfs:Parameter><wfs:QueryExpressionText returnFeatureTypes="sf:PrimitiveGeoFeature" language="urn:ogc:def:queryLanguage:OGC-WFS::WFSQueryExpression" isPrivate="false"><wfs:Query typeNames="sf:PrimitiveGeoFeature"><fes:Filter><fes:PropertyIsLike wildCard="*" singleChar="?" escapeChar="\"><fes:ValueReference>gml:name</fes:ValueReference><fes:Literal>*WFS 2.0 (ISO 19142:2010) Conformance Test Suite*</fes:Literal></fes:PropertyIsLike></fes:Filter></wfs:Query></wfs:QueryExpressionText></wfs:StoredQueryDefinition></wfs:CreateStoredQuery>"#;
+        let parsed =
+            parse_create_stored_query(cite_fixed_literal, TransactionXmlLimits::default()).unwrap();
+        assert!(matches!(
+            parsed.kind,
+            ManagedStoredQueryKind::FeatureByPropertyLike { ref literal_template, .. }
+                if literal_template == "*WFS 2.0 (ISO 19142:2010) Conformance Test Suite*"
+        ));
+
+        let unsupported = String::from_utf8(by_type.to_vec()).unwrap().replace(
+            WFS_QUERY_EXPRESSION_LANGUAGE,
+            "https://example.invalid/query",
+        );
+        assert_eq!(
+            parse_create_stored_query(unsupported.as_bytes(), TransactionXmlLimits::default()),
+            Err(WfsError::InvalidParameter("language"))
+        );
+        assert!(
+            String::from_utf8(stored_query_management_response("CreateStoredQuery", 4096).unwrap())
+                .unwrap()
+                .contains("CreateStoredQueryResponse")
+        );
+    }
+
+    #[test]
+    fn manages_and_expands_bounded_stored_query_definitions() {
+        let create = br#"<wfs:CreateStoredQuery xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0"><wfs:StoredQueryDefinition id="urn:example:GetFeatureByName"><wfs:Title>By name</wfs:Title><wfs:Parameter name="name" type="xsd:string"/><wfs:QueryExpressionText returnFeatureTypes="demo:roads" language="urn:ogc:def:queryLanguage:OGC-WFS::WFSQueryExpression" isPrivate="false"><wfs:Query typeNames="demo:roads"><fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0"><fes:PropertyIsLike wildCard="*" singleChar="?" escapeChar="\"><fes:ValueReference>name</fes:ValueReference><fes:Literal>*${name}*</fes:Literal></fes:PropertyIsLike></fes:Filter></wfs:Query></wfs:QueryExpressionText></wfs:StoredQueryDefinition></wfs:CreateStoredQuery>"#;
+        let definition =
+            parse_create_stored_query(create, TransactionXmlLimits::default()).unwrap();
+        let envelope = request_context_from_xml("create-managed".into(), create, 8192).unwrap();
+        assert_eq!(envelope.operation, "CreateStoredQuery");
+
+        let invocation = context(
+            b"SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&STOREDQUERY_ID=urn%3Aexample%3AGetFeatureByName&name=Main%20%26%20First&COUNT=5",
+        );
+        let expanded = expand_managed_stored_query(&invocation, &definition).unwrap();
+        assert_eq!(expanded.parameters.first("TYPENAMES"), Some("demo:roads"));
+        assert_eq!(expanded.parameters.first("COUNT"), Some("5"));
+        let filter = expanded.parameters.first("CQL_FILTER").unwrap();
+        assert!(filter.contains("Main & First"));
+        let plan = plan_get_feature(&expanded, 10).unwrap();
+        assert_eq!(plan.type_name, "demo:roads");
+        assert!(matches!(plan.filter, Some(Expression::Like { .. })));
+
+        let listed = String::from_utf8(
+            list_stored_queries_with_managed(
+                &context(b"SERVICE=WFS&REQUEST=ListStoredQueries&VERSION=2.0.0"),
+                &catalog(),
+                std::slice::from_ref(&definition),
+                16 * 1024,
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        assert!(listed.contains("urn:example:GetFeatureByName"));
+        let described = String::from_utf8(
+            describe_stored_queries_with_managed(
+                &context(b"SERVICE=WFS&REQUEST=DescribeStoredQueries&VERSION=2.0.0&STOREDQUERY_ID=urn%3Aexample%3AGetFeatureByName"),
+                std::slice::from_ref(&definition),
+                16 * 1024,
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        assert!(described.contains("<wfs:Parameter name=\"name\" type=\"xsd:string\"/>"));
+
+        let drop_request = br#"<wfs:DropStoredQuery xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0" id="urn:example:GetFeatureByName"/>"#;
+        assert_eq!(
+            parse_drop_stored_query(drop_request, TransactionXmlLimits::default()).unwrap(),
+            "urn:example:GetFeatureByName"
+        );
+        let drop_request_202 = String::from_utf8(drop_request.to_vec())
+            .unwrap()
+            .replace("version=\"2.0.0\"", "version=\"2.0.2\"");
+        assert_eq!(
+            parse_drop_stored_query(drop_request_202.as_bytes(), TransactionXmlLimits::default())
+                .unwrap(),
+            "urn:example:GetFeatureByName"
+        );
+
+        let invocation_202 = context(
+            b"SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.2&STOREDQUERY_ID=urn%3Aexample%3AGetFeatureByName&name=Main",
+        );
+        let expanded_202 = expand_managed_stored_query(&invocation_202, &definition).unwrap();
+        assert_eq!(expanded_202.version, Some(V202));
+        let drop_envelope =
+            request_context_from_xml("drop-managed".into(), drop_request, 4096).unwrap();
+        assert_eq!(drop_envelope.operation, "DropStoredQuery");
+        assert!(parse_drop_stored_query(
+            br#"<DropStoredQuery service="WFS" version="2.0.0" id="urn:ogc:def:query:OGC-WFS::GetFeatureById"/>"#,
+            TransactionXmlLimits::default()
+        )
+        .is_err());
     }
 
     #[test]
@@ -11942,6 +14285,15 @@ mod tests {
         assert_eq!(context.service, Service::Wfs);
         assert_eq!(context.version, Some(V200));
 
+        let lock = br#"<wfs:GetFeatureWithLock xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0" count="10" expiry="20" lockAction="ALL" resultType="results"><wfs:Query xmlns:demo="urn:demo" typeNames="demo:roads"/></wfs:GetFeatureWithLock>"#;
+        let context = request_context_from_xml("lock-envelope".into(), lock, 4096).unwrap();
+        assert_eq!(context.operation, "GetFeatureWithLock");
+        assert_eq!(context.parameters.first("TYPENAMES"), Some("demo:roads"));
+
+        let hits = br#"<wfs:GetFeatureWithLock xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0" resultType="hits"><wfs:Query xmlns:demo="urn:demo" typeNames="demo:roads"/></wfs:GetFeatureWithLock>"#;
+        let context = request_context_from_xml("lock-hits-envelope".into(), hits, 4096).unwrap();
+        assert_eq!(context.operation, "GetFeatureWithLock");
+
         let stored = br#"<wfs:GetFeatureWithLock xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0" expiry="5"><wfs:StoredQuery id="urn:ogc:def:query:OGC-WFS::GetFeatureById"><wfs:Parameter name="id">demo:roads.2</wfs:Parameter></wfs:StoredQuery></wfs:GetFeatureWithLock>"#;
         assert_eq!(
             request_context_from_xml("stored-lock-envelope".into(), stored, 4096),
@@ -11971,10 +14323,14 @@ mod tests {
         let summary = TransactionSummary {
             inserted: 1,
             updated: 2,
+            replaced: 4,
             deleted: 3,
             inserted_ids: vec!["roads.1&amp;unsafe".into()],
             lock_release_deferred: false,
             mutation_permit_release_deferred: false,
+            inserted_versions: Vec::new(),
+            updated_versions: Vec::new(),
+            replaced_versions: Vec::new(),
         };
         let response = transaction_response(&summary, 4096).unwrap();
         let xml = String::from_utf8(response.body.clone()).unwrap();
@@ -12086,6 +14442,31 @@ mod tests {
             bind_get_feature_namespace_with_context(&mut plan, &catalog(), &context),
             Err(WfsError::NoSuchAttribute(_))
         ));
+    }
+
+    #[test]
+    fn wfs20_bbox_preserves_fes_literal_order_and_rejects_scalar_operands() {
+        let bbox = br#"<wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0"><wfs:Query xmlns:alternate="urn:demo&amp;roads" typeNames="alternate:roads"><fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0"><fes:BBOX><fes:ValueReference xmlns:tns="urn:demo&amp;roads">tns:geom</fes:ValueReference><gml:Envelope xmlns:gml="http://www.opengis.net/gml/3.2" srsName="urn:ogc:def:crs:EPSG::4326"><gml:lowerCorner>29.84 68.86</gml:lowerCorner><gml:upperCorner>32.19 71.97</gml:upperCorner></gml:Envelope></fes:BBOX></fes:Filter></wfs:Query></wfs:GetFeature>"#;
+        let context = request_context_from_xml("wfs20-bbox-axis".into(), bbox, 8192).unwrap();
+        let mut plan = plan_get_feature(&context, 100).unwrap();
+        bind_get_feature_namespace_with_context(&mut plan, &catalog(), &context).unwrap();
+        assert!(matches!(
+            plan.filter,
+            Some(Expression::Bbox {
+                ref property,
+                envelope,
+                crs: Some(crs::CrsId::Epsg(4326)),
+            }) if property == "geom"
+                && envelope == Envelope::new(29.84, 68.86, 32.19, 71.97)
+        ));
+
+        let scalar = br#"<wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0"><wfs:Query xmlns:alternate="urn:demo&amp;roads" typeNames="alternate:roads"><fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0"><fes:BBOX><fes:ValueReference xmlns:tns="urn:demo&amp;roads">tns:name</fes:ValueReference><gml:Envelope xmlns:gml="http://www.opengis.net/gml/3.2" srsName="urn:ogc:def:crs:EPSG::4326"><gml:lowerCorner>-90.01 -180.01</gml:lowerCorner><gml:upperCorner>90.01 180.01</gml:upperCorner></gml:Envelope></fes:BBOX></fes:Filter></wfs:Query></wfs:GetFeature>"#;
+        let context = request_context_from_xml("wfs20-bbox-scalar".into(), scalar, 8192).unwrap();
+        let mut plan = plan_get_feature(&context, 100).unwrap();
+        assert_eq!(
+            bind_get_feature_namespace_with_context(&mut plan, &catalog(), &context),
+            Err(WfsError::InvalidParameter("FILTER"))
+        );
     }
 
     #[test]
@@ -12336,7 +14717,7 @@ mod tests {
 
     #[test]
     fn parses_schema_aware_bounded_wfs_transaction_xml() {
-        let xml = br#"<wfs:Transaction xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:demo="urn:demo" service="WFS" version="2.0.0"><wfs:Insert><demo:roads gml:id="roads.new"><demo:geom><gml:Point srsName="EPSG:4326"><gml:pos>127 37</gml:pos></gml:Point></demo:geom><demo:name>New road</demo:name></demo:roads></wfs:Insert><wfs:Update typeName="demo:roads"><wfs:Property><wfs:ValueReference>name</wfs:ValueReference><wfs:Value>Renamed</wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid="roads.1"/></fes:Filter></wfs:Update><wfs:Delete typeName="demo:roads"><fes:Filter><fes:ResourceId rid="roads.2"/></fes:Filter></wfs:Delete></wfs:Transaction>"#;
+        let xml = br#"<wfs:Transaction xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:demo="urn:demo" service="WFS" version="2.0.0"><wfs:Insert><demo:roads gml:id="roads.new"><demo:geom><gml:Point srsName="EPSG:4326"><gml:pos>127 37</gml:pos></gml:Point></demo:geom><demo:name codeSpace="http://cite.opengeospatial.org/">New road</demo:name></demo:roads></wfs:Insert><wfs:Update typeName="demo:roads"><wfs:Property><wfs:ValueReference>name</wfs:ValueReference><wfs:Value>Renamed</wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid="roads.1"/></fes:Filter></wfs:Update><wfs:Delete typeName="demo:roads"><fes:Filter><fes:ResourceId rid="roads.2"/></fes:Filter></wfs:Delete></wfs:Transaction>"#;
         let plan = parse_transaction_xml(xml, &catalog(), TransactionXmlLimits::default()).unwrap();
         assert_eq!(plan.version, V200);
         assert_eq!(plan.lock_id, None);
@@ -12358,6 +14739,18 @@ mod tests {
             features[0].values.get("geom"),
             Some(Value::Geometry(Geometry::Point(Some(_))))
         ));
+
+        let multi_curve = br#"<wfs:Transaction xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:demo="urn:demo" service="WFS" version="2.0.0"><wfs:Insert><demo:roads gml:id="roads.multi"><demo:geom><gml:MultiCurve srsName="EPSG:4326"><gml:curveMember><gml:LineString><gml:posList>127 37 128 38</gml:posList></gml:LineString></gml:curveMember></gml:MultiCurve></demo:geom><demo:name>Aggregate geometry</demo:name></demo:roads></wfs:Insert></wfs:Transaction>"#;
+        let multi_plan =
+            parse_transaction_xml(multi_curve, &catalog(), TransactionXmlLimits::default())
+                .unwrap();
+        let TransactionOperation::Insert { features, .. } = &multi_plan.operations[0] else {
+            panic!("insert expected");
+        };
+        assert!(matches!(
+            features[0].values.get("geom"),
+            Some(Value::Geometry(Geometry::MultiLineString(lines))) if lines.len() == 1
+        ));
         assert!(matches!(
             &plan.operations[1],
             TransactionOperation::Update { query, values }
@@ -12370,6 +14763,55 @@ mod tests {
             TransactionOperation::Delete { query }
                 if matches!(query.predicate, Some(datastore_api::Predicate::ResourceId(ref id)) if id == "2")
         ));
+    }
+
+    #[test]
+    fn parses_one_insert_containing_multiple_feature_types_as_atomic_groups() {
+        let mut mixed_catalog = catalog();
+        let mut lakes = mixed_catalog.feature_types[0].clone();
+        lakes.name = "demo:lakes".into();
+        lakes.schema.name = "lakes".into();
+        mixed_catalog.feature_types.push(lakes);
+        let xml = br#"<wfs:Transaction xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:demo="urn:demo&amp;roads" service="WFS" version="2.0.0"><wfs:Insert><demo:roads gml:id="roads.restored"><demo:geom><gml:Point srsName="EPSG:4326"><gml:pos>127 37</gml:pos></gml:Point></demo:geom><demo:name>Restored road</demo:name></demo:roads><demo:lakes gml:id="lakes.restored"><demo:geom><gml:Point srsName="EPSG:4326"><gml:pos>128 38</gml:pos></gml:Point></demo:geom><demo:name>Restored lake</demo:name></demo:lakes></wfs:Insert></wfs:Transaction>"#;
+        let context = request_context_from_xml("mixed-insert".into(), xml, 16_384).unwrap();
+        assert_eq!(
+            canonical_transaction_type_names(&context, &mixed_catalog).unwrap(),
+            ["demo:roads", "demo:lakes"]
+        );
+
+        let plan = parse_transaction_xml_with_context(
+            xml,
+            &mixed_catalog,
+            Some(&context),
+            TransactionXmlLimits::default(),
+        )
+        .unwrap();
+        assert_eq!(plan.operations.len(), 2);
+        assert!(matches!(
+            &plan.operations[0],
+            TransactionOperation::Insert { type_name, features }
+                if type_name == "demo:roads" && features.len() == 1
+                    && features[0].id == "roads.restored"
+        ));
+        assert!(matches!(
+            &plan.operations[1],
+            TransactionOperation::Insert { type_name, features }
+                if type_name == "demo:lakes" && features.len() == 1
+                    && features[0].id == "lakes.restored"
+        ));
+
+        assert_eq!(
+            parse_transaction_xml_with_context(
+                xml,
+                &mixed_catalog,
+                Some(&context),
+                TransactionXmlLimits {
+                    max_operations: 1,
+                    ..TransactionXmlLimits::default()
+                },
+            ),
+            Err(WfsError::InvalidQuery)
+        );
     }
 
     #[test]
@@ -12411,6 +14853,8 @@ mod tests {
     fn transaction_xml_rejects_unsafe_unbounded_or_mistyped_mutations() {
         for xml in [
             br#"<!DOCTYPE Transaction [<!ENTITY x SYSTEM "file:///secret">]><Transaction>&x;</Transaction>"#.as_slice(),
+            br#"<?xml version="1.0"?><?xml version="1.0"?><Transaction service="WFS" version="2.0.0"/>"#.as_slice(),
+            br#"<Transaction service="WFS" version="2.0.0"><?xml version="1.0"?></Transaction>"#.as_slice(),
             br#"<Transaction service="WFS" version="2.0.0"><Delete typeName="demo:roads"/></Transaction>"#.as_slice(),
             br#"<Transaction service="WFS" version="2.0.0"><Update typeName="demo:roads"><Property><ValueReference>missing</ValueReference><Value>x</Value></Property><Filter><ResourceId rid="roads.1"/></Filter></Update></Transaction>"#.as_slice(),
             br#"<Transaction service="WFS" version="2.0.0"><Insert><roads><geom><Point srsName="EPSG:3857"><pos>0 0</pos></Point></geom></roads></Insert></Transaction>"#.as_slice(),
@@ -12433,6 +14877,17 @@ mod tests {
         )
         .unwrap();
         assert_eq!(partial_release.release_action, LockAction::Some);
+        let empty_release = parse_transaction_xml(
+            br#"<Transaction service="WFS" version="2.0.0" lockId="lock-0000000000000001" releaseAction="ALL"/>"#,
+            &catalog(),
+            TransactionXmlLimits::default(),
+        )
+        .unwrap();
+        assert!(empty_release.operations.is_empty());
+        assert_eq!(
+            empty_release.lock_id.as_deref(),
+            Some("lock-0000000000000001")
+        );
         assert!(
             parse_transaction_xml(
                 b"<Transaction/>",
@@ -12448,9 +14903,23 @@ mod tests {
 
     #[test]
     fn parses_bounded_owner_neutral_lock_feature_plan() {
-        let xml = br#"<wfs:LockFeature xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" service="WFS" version="2.0.0" expiry="5" lockAction="ALL"><wfs:Query typeNames="demo:roads"><fes:Filter><fes:ResourceId rid="roads.1"/></fes:Filter></wfs:Query></wfs:LockFeature>"#;
-        let plan =
-            parse_lock_feature_xml(xml, &catalog(), TransactionXmlLimits::default()).unwrap();
+        let kvp = context(
+            b"SERVICE=WFS&REQUEST=LockFeature&VERSION=2.0.0&TYPENAMES=demo%3Aroads&EXPIRY=20&LOCKACTION=ALL",
+        );
+        let kvp_plan = plan_lock_feature(&kvp, &catalog(), 100).unwrap();
+        assert_eq!(kvp_plan.duration, Duration::from_secs(20));
+        assert_eq!(kvp_plan.action, LockAction::All);
+        assert_eq!(kvp_plan.queries[0].type_name, "demo:roads");
+
+        let xml = br#"<?xml version="1.0" encoding="UTF-8"?><wfs:LockFeature xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" service="WFS" version="2.0.0" expiry="5" lockAction="ALL"><wfs:Query xmlns:alternate="urn:demo&amp;roads" typeNames="alternate:roads"><fes:Filter><fes:ResourceId rid="roads.1"/></fes:Filter></wfs:Query></wfs:LockFeature>"#;
+        let request = request_context_from_xml("cite-lock".into(), xml, 16_384).unwrap();
+        let plan = parse_lock_feature_xml_with_context(
+            xml,
+            &catalog(),
+            Some(&request),
+            TransactionXmlLimits::default(),
+        )
+        .unwrap();
         assert_eq!(plan.version, V200);
         assert_eq!(plan.duration, Duration::from_secs(5));
         assert_eq!(plan.action, LockAction::All);
@@ -12489,6 +14958,35 @@ mod tests {
         assert!(refresh.queries.is_empty());
         assert_eq!(refresh.lock_id.as_deref(), Some("lock-0000000000000001"));
 
+        let defaulted = parse_lock_feature_xml(
+            br#"<LockFeature version="2.0.0"><Query typeNames="demo:roads"/></LockFeature>"#,
+            &catalog(),
+            TransactionXmlLimits::default(),
+        )
+        .unwrap();
+        assert_eq!(defaulted.duration, Duration::from_secs(300));
+        let stored = parse_lock_feature_xml(
+            br#"<LockFeature version="2.0.0"><StoredQuery id="urn:ogc:def:query:OGC-WFS::GetFeatureById"><Parameter name="id">demo:roads.2</Parameter></StoredQuery></LockFeature>"#,
+            &catalog(),
+            TransactionXmlLimits::default(),
+        )
+        .unwrap();
+        assert!(matches!(
+            stored.queries[0].predicate,
+            Some(datastore_api::Predicate::ResourceId(ref id)) if id == "2"
+        ));
+        let stored_202 = parse_lock_feature_xml(
+            br#"<wfs:LockFeature xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.2"><wfs:StoredQuery id="http://www.opengis.net/def/query/OGC-WFS/0/GetFeatureById"><wfs:Parameter name="id"> demo:roads.2 </wfs:Parameter></wfs:StoredQuery></wfs:LockFeature>"#,
+            &catalog(),
+            TransactionXmlLimits::default(),
+        )
+        .unwrap();
+        assert_eq!(stored_202.version, V202);
+        assert!(matches!(
+            stored_202.queries[0].predicate,
+            Some(datastore_api::Predicate::ResourceId(ref id)) if id == "2"
+        ));
+
         for invalid in [
             br#"<LockFeature version="2.0.0" expiry="0"><Query typeNames="demo:roads"/></LockFeature>"#.as_slice(),
             br#"<LockFeature version="2.0.0" expiry="5" lockAction="MAYBE"><Query typeNames="demo:roads"/></LockFeature>"#.as_slice(),
@@ -12506,6 +15004,30 @@ mod tests {
     }
 
     #[test]
+    fn wfs_202_lock_id_with_query_uses_operation_parsing_failed() {
+        let combined_202 = br#"<LockFeature service="WFS" version="2.0.2" lockId="lock-0000000000000001"><Query typeNames="demo:roads"/></LockFeature>"#;
+        assert_eq!(
+            parse_lock_feature_xml(combined_202, &catalog(), TransactionXmlLimits::default(),),
+            Err(WfsError::OperationParsingFailed),
+        );
+
+        let combined_200 = br#"<LockFeature service="WFS" version="2.0.0" lockId="lock-0000000000000001"><Query typeNames="demo:roads"/></LockFeature>"#;
+        assert_eq!(
+            parse_lock_feature_xml(combined_200, &catalog(), TransactionXmlLimits::default(),),
+            Err(WfsError::InvalidParameter("LOCKID")),
+        );
+
+        let query_202 = br#"<LockFeature service="WFS" version="2.0.2"><Query typeNames="demo:roads"/></LockFeature>"#;
+        let plan =
+            parse_lock_feature_xml(query_202, &catalog(), TransactionXmlLimits::default()).unwrap();
+        assert_eq!(plan.version, V202);
+    }
+
+    #[test]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one table-driven test keeps the complete XML lock contract together"
+    )]
     fn parses_bounded_get_feature_with_lock_all_gml_profile() {
         let plan = parse_get_feature_with_lock_xml(
             br#"<wfs:GetFeatureWithLock xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" service="WFS" version="2.0.0" expiry="5" lockAction="ALL" outputFormat="application/gml+xml; version=3.2"><wfs:Query typeNames="demo:roads"><fes:Filter><fes:ResourceId rid="roads.1"/></fes:Filter></wfs:Query></wfs:GetFeatureWithLock>"#,
@@ -12533,6 +15055,31 @@ mod tests {
         )
         .unwrap();
         assert_eq!(partial.action, LockAction::Some);
+        let local = parse_get_feature_with_lock_xml(
+            br#"<GetFeatureWithLock version="2.0.0" expiry="5" resolve="local"><Query typeNames="demo:roads"/></GetFeatureWithLock>"#,
+            &catalog(),
+            TransactionXmlLimits::default(),
+            10,
+        )
+        .unwrap();
+        assert_eq!(local.queries.len(), 1);
+        let defaulted = parse_get_feature_with_lock_xml(
+            br#"<GetFeatureWithLock version="2.0.0"><Query typeNames="demo:roads"/></GetFeatureWithLock>"#,
+            &catalog(),
+            TransactionXmlLimits::default(),
+            10,
+        )
+        .unwrap();
+        assert_eq!(defaulted.duration, Duration::from_secs(300));
+        assert_eq!(
+            parse_get_feature_with_lock_xml(
+                br#"<GetFeatureWithLock version="2.0.0" resultType="hits"><Query typeNames="demo:roads"/></GetFeatureWithLock>"#,
+                &catalog(),
+                TransactionXmlLimits::default(),
+                10,
+            ),
+            Err(WfsError::InvalidParameter("RESULTTYPE"))
+        );
         let shaped = parse_get_feature_with_lock_xml(
             br#"<GetFeatureWithLock version="2.0.0" expiry="5" count="7" startIndex="2"><Query typeNames="demo:roads"><ValueReference>name</ValueReference><SortBy><SortProperty><ValueReference>name</ValueReference><SortOrder>D</SortOrder></SortProperty></SortBy></Query></GetFeatureWithLock>"#,
             &catalog(),
@@ -12564,7 +15111,7 @@ mod tests {
             br#"<GetFeatureWithLock version="2.0.0" expiry="0"><Query typeNames="demo:roads"/></GetFeatureWithLock>"#.as_slice(),
             br#"<GetFeatureWithLock version="2.0.0" expiry="5" count="0"><Query typeNames="demo:roads"/></GetFeatureWithLock>"#.as_slice(),
             br#"<GetFeatureWithLock version="2.0.0" expiry="5" startIndex="-1"><Query typeNames="demo:roads"/></GetFeatureWithLock>"#.as_slice(),
-            br#"<GetFeatureWithLock version="2.0.0" expiry="5" resolve="local"><Query typeNames="demo:roads"/></GetFeatureWithLock>"#.as_slice(),
+            br#"<GetFeatureWithLock version="2.0.0" expiry="5" resolve="all"><Query typeNames="demo:roads"/></GetFeatureWithLock>"#.as_slice(),
             br#"<GetFeatureWithLock version="2.0.0" expiry="5" resolveDepth="1"><Query typeNames="demo:roads"/></GetFeatureWithLock>"#.as_slice(),
             br#"<GetFeatureWithLock version="2.0.0" expiry="5" resolveTimeout="30"><Query typeNames="demo:roads"/></GetFeatureWithLock>"#.as_slice(),
             br#"<GetFeatureWithLock version="2.0.0" expiry="5"><Query typeNames="demo:roads"><ValueReference>missing</ValueReference></Query></GetFeatureWithLock>"#.as_slice(),
@@ -12620,6 +15167,10 @@ mod tests {
     }
 
     #[test]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one table-driven test keeps the complete KVP lock contract together"
+    )]
     fn plans_bounded_get_feature_with_lock_kvp_gml_profile() {
         let context = RequestContext::from_query(
             "kvp-lock".into(),
@@ -12705,14 +15256,13 @@ mod tests {
 
         for query in [
             "SERVICE=WFS&REQUEST=GetFeatureWithLock&VERSION=1.1.0&TYPENAMES=demo%3Aroads&EXPIRY=5",
-            "SERVICE=WFS&REQUEST=GetFeatureWithLock&VERSION=2.0.0&TYPENAMES=demo%3Aroads",
             "SERVICE=WFS&REQUEST=GetFeatureWithLock&VERSION=2.0.0&TYPENAMES=demo%3Aroads&EXPIRY=0",
             "SERVICE=WFS&REQUEST=GetFeatureWithLock&VERSION=2.0.0&TYPENAMES=demo%3Aroads&EXPIRY=5&LOCKACTION=MAYBE",
             "SERVICE=WFS&REQUEST=GetFeatureWithLock&VERSION=2.0.0&TYPENAMES=demo%3Aroads&EXPIRY=5&COUNT=0",
             "SERVICE=WFS&REQUEST=GetFeatureWithLock&VERSION=2.0.0&TYPENAMES=demo%3Aroads&EXPIRY=5&OUTPUTFORMAT=application%2Fjson",
             "SERVICE=WFS&REQUEST=GetFeatureWithLock&VERSION=2.0.0&TYPENAMES=demo%3Aroads&EXPIRY=5&RESULTTYPE=hits",
             "SERVICE=WFS&REQUEST=GetFeatureWithLock&VERSION=2.0.0&TYPENAMES=demo%3Aroads&EXPIRY=5&EXPIRY=6",
-            "SERVICE=WFS&REQUEST=GetFeatureWithLock&VERSION=2.0.0&TYPENAMES=demo%3Aroads&EXPIRY=5&RESOLVE=local",
+            "SERVICE=WFS&REQUEST=GetFeatureWithLock&VERSION=2.0.0&TYPENAMES=demo%3Aroads&EXPIRY=5&RESOLVE=all",
             "SERVICE=WFS&REQUEST=GetFeatureWithLock&VERSION=2.0.0&TYPENAMES=demo%3Aroads&EXPIRY=5&RESOLVEDEPTH=1",
             "SERVICE=WFS&REQUEST=GetFeatureWithLock&VERSION=2.0.0&TYPENAMES=demo%3Aroads&EXPIRY=5&RESOLVETIMEOUT=30",
         ] {
@@ -12723,6 +15273,17 @@ mod tests {
                 "unexpectedly accepted {query}"
             );
         }
+        let defaulted = RequestContext::from_query(
+            "default-kvp-lock".into(),
+            b"SERVICE=WFS&REQUEST=GetFeatureWithLock&VERSION=2.0.0&TYPENAMES=demo%3Aroads",
+        )
+        .unwrap();
+        assert_eq!(
+            plan_get_feature_with_lock(&defaulted, &catalog(), 10)
+                .unwrap()
+                .duration,
+            Duration::from_secs(300)
+        );
     }
 
     #[test]
@@ -12733,6 +15294,12 @@ mod tests {
         )
         .unwrap();
         assert!(plan_get_feature_with_lock(&passive_resolve, &catalog(), 10).is_ok());
+        let local_resolve = RequestContext::from_query(
+            "kvp-lock-resolve-local".into(),
+            b"SERVICE=WFS&REQUEST=GetFeatureWithLock&VERSION=2.0.0&TYPENAMES=demo%3Aroads&EXPIRY=5&RESOLVE=local",
+        )
+        .unwrap();
+        assert!(plan_get_feature_with_lock(&local_resolve, &catalog(), 10).is_ok());
 
         let mut excessive = form_urlencoded::Serializer::new(String::new());
         excessive.append_pair("SERVICE", "WFS");
@@ -13264,7 +15831,7 @@ mod tests {
 
         let response = lock_feature_response(&result, 4096).unwrap();
         let xml = String::from_utf8(response.body).unwrap();
-        assert!(xml.contains("lockId=\"lock-"));
+        assert!(xml.contains("lockId=\"urn:uuid:"));
         assert_eq!(xml.matches("<fes:ResourceId").count(), 2);
         assert_eq!(
             lock_feature_response(&result, 32),
@@ -13579,6 +16146,45 @@ mod tests {
         assert!(!xml.contains("roads.1"));
         assert!(!xml.contains("roads.2"));
         assert!(manager.validates(token, "owner-a", "demo:roads", &["3".into()]));
+    }
+
+    #[tokio::test]
+    async fn get_feature_with_lock_returns_an_empty_locked_collection_for_no_matches() {
+        let mut schema = catalog().feature_types[0].schema.clone();
+        schema.name = "demo:roads".into();
+        let store = MockStore {
+            schema,
+            features: Vec::new(),
+        };
+        let plan = parse_get_feature_with_lock_xml(
+            br#"<wfs:GetFeatureWithLock xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" service="WFS" version="2.0.2" expiry="60" lockAction="ALL" count="10" resultType="results"><wfs:Query typeNames="demo:roads"><fes:Filter><fes:ResourceId rid="roads.missing"/></fes:Filter></wfs:Query></wfs:GetFeatureWithLock>"#,
+            &catalog(),
+            TransactionXmlLimits::default(),
+            10,
+        )
+        .unwrap();
+        let manager = FeatureLockManager::new(4, 8, Duration::from_secs(120));
+        let response = execute_get_feature_with_lock(
+            &store,
+            &manager,
+            &QueryContext::new("get-with-lock-empty", 10),
+            "owner-a",
+            &plan,
+            16 * 1024,
+        )
+        .await
+        .unwrap();
+        let xml = String::from_utf8(response.body).unwrap();
+        let token = xml
+            .split_once("lockId=\"")
+            .and_then(|(_, tail)| tail.split_once('"'))
+            .map(|(value, _)| value)
+            .unwrap();
+
+        assert!(xml.contains("numberMatched=\"0\""));
+        assert!(xml.contains("numberReturned=\"0\""));
+        assert!(!xml.contains("<wfs:member>"));
+        assert!(manager.release(token, "owner-a"));
     }
 
     #[tokio::test]
@@ -14196,6 +16802,48 @@ mod tests {
         assert!(xml.contains("<gml:identifier>roads.2</gml:identifier>"));
     }
 
+    #[test]
+    fn serializes_nillable_null_feature_properties_explicitly() {
+        let fixture = catalog();
+        let schema = fixture.feature_types[0].schema.clone();
+        let mut plan = plan_get_feature(
+            &context(b"SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=demo:roads"),
+            10,
+        )
+        .unwrap();
+        bind_get_feature_namespace(&mut plan, &fixture).unwrap();
+        let feature = Feature {
+            id: "roads.nil".into(),
+            values: BTreeMap::from([
+                (
+                    "geom".into(),
+                    Value::Geometry(Geometry::Point(Some(Coordinate::xy(127.0, 37.0)))),
+                ),
+                ("name".into(), Value::Null),
+            ]),
+        };
+
+        let response = serialize_gml(&plan, &schema, &[feature], 8192).unwrap();
+        let document = String::from_utf8(response.body).unwrap();
+        let feature_start = document
+            .find("<demo:roads ")
+            .expect("application feature start must be present");
+        let feature_end = document[feature_start..]
+            .find('>')
+            .map(|offset| feature_start + offset + 1)
+            .expect("application feature start tag must terminate");
+        let detached_feature_start = &document[feature_start..feature_end];
+        assert!(
+            detached_feature_start
+                .contains("xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\""),
+            "detached nullable feature must bind xsi locally: {detached_feature_start}"
+        );
+        assert!(
+            document.contains("<demo:name xsi:nil=\"true\"/>"),
+            "missing explicit nil property: {document}"
+        );
+    }
+
     #[tokio::test]
     #[allow(
         clippy::too_many_lines,
@@ -14666,9 +17314,57 @@ mod tests {
                 &unlocked_plan,
             )
             .await,
-            Err(WfsError::InvalidQuery)
+            Err(WfsError::MissingParameter("LOCKID"))
         );
         assert_eq!(*conflict_committed.lock().unwrap(), vec![initial]);
+    }
+
+    #[tokio::test]
+    async fn empty_transaction_releases_the_owner_bound_lock_without_opening_a_store_transaction() {
+        let manager = FeatureLockManager::new(10, 100, Duration::from_secs(60));
+        let token = manager
+            .acquire(
+                "owner-a",
+                "roads",
+                &["1".to_owned()],
+                Duration::from_secs(30),
+            )
+            .unwrap();
+        let plan = TransactionPlan {
+            version: V200,
+            operations: Vec::new(),
+            lock_id: Some(token.clone()),
+            release_action: LockAction::All,
+        };
+        let store = atomic_store(
+            catalog().feature_types[0].schema.clone(),
+            Arc::new(Mutex::new(Vec::new())),
+            false,
+            false,
+        );
+
+        let summary = execute_transaction_with_locks(
+            &store,
+            &manager,
+            &QueryContext::new("empty-lock-release", 10),
+            "owner-a",
+            &plan,
+        )
+        .await
+        .unwrap();
+        assert_eq!(summary, TransactionSummary::default());
+        assert!(!manager.release(&token, "owner-a"));
+        assert_eq!(
+            execute_transaction_with_locks(
+                &store,
+                &manager,
+                &QueryContext::new("empty-lock-release-repeat", 10),
+                "owner-a",
+                &plan,
+            )
+            .await,
+            Err(WfsError::LockHasExpired)
+        );
     }
 
     #[tokio::test]
@@ -14935,7 +17631,7 @@ mod tests {
                 Duration::from_secs(30),
                 now
             ),
-            Err(WfsError::InvalidQuery)
+            Err(WfsError::CannotLockAllFeatures)
         );
         assert!(!manager.validates_at(
             &token,
@@ -15121,16 +17817,25 @@ mod tests {
         );
 
         manager.end_mutation(&permit).await.unwrap();
-        assert!(
+        manager
+            .acquire_feature_keys(
+                "owner-b",
+                std::slice::from_ref(&feature),
+                Duration::from_secs(30),
+                LockAction::All,
+            )
+            .await
+            .unwrap();
+        assert_eq!(
             manager
-                .acquire_feature_keys(
-                    "owner-b",
-                    &[feature],
+                .begin_mutation(
+                    None,
+                    "writer-b",
+                    std::slice::from_ref(&feature),
                     Duration::from_secs(30),
-                    LockAction::All,
                 )
-                .await
-                .is_ok()
+                .await,
+            Err(WfsError::MissingParameter("LOCKID"))
         );
     }
 
@@ -15166,6 +17871,50 @@ mod tests {
         ] {
             assert!(xml.contains(marker), "missing {marker}: {xml}");
         }
+    }
+
+    #[test]
+    fn serializes_declared_abstract_feature_properties_in_the_gml_namespace() {
+        let attribute = |name: &str, data_type| datastore_api::AttributeDescriptor {
+            name: name.to_owned(),
+            data_type,
+            nullable: true,
+            write_mode: datastore_api::AttributeWriteMode::Required,
+        };
+        let schema = FeatureType {
+            name: "roads".to_owned(),
+            attributes: vec![
+                attribute("description", datastore_api::DataType::String),
+                attribute("name", datastore_api::DataType::String),
+                attribute("geom", datastore_api::DataType::Geometry),
+            ],
+            geometry_attribute: Some("geom".to_owned()),
+            crs: Some(crs::CrsId::Epsg(4326)),
+        };
+        let feature = Feature {
+            id: "roads.1".to_owned(),
+            values: BTreeMap::from([
+                (
+                    "description".to_owned(),
+                    Value::String("declared abstract feature".to_owned()),
+                ),
+                ("name".to_owned(), Value::String("renamed".to_owned())),
+                (
+                    "geom".to_owned(),
+                    Value::Geometry(Geometry::Point(Some(Coordinate::xy(1.0, 2.0)))),
+                ),
+            ]),
+        };
+        let mut plan = plan_get_feature(
+            &context(b"SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=demo%3Aroads"),
+            10,
+        )
+        .unwrap();
+        bind_get_feature_namespace(&mut plan, &catalog()).unwrap();
+        let xml = encode_gml_feature(&plan, &schema, &feature).unwrap();
+        assert!(xml.contains("<gml:description>declared abstract feature</gml:description>"));
+        assert!(xml.contains("<gml:name>renamed</gml:name>"));
+        assert!(!xml.contains("<demo:name>"));
     }
 
     #[test]
@@ -15228,5 +17977,543 @@ mod tests {
             schema_store_error(&StoreError::Backend),
             WfsError::InvalidQuery
         );
+    }
+
+    #[test]
+    fn feature_version_history_tracks_state_and_navigation() {
+        let manager = FeatureVersionManager::new(8, 8);
+        let feature = Feature {
+            id: "1".into(),
+            values: BTreeMap::from([("name".into(), Value::String("first".into()))]),
+        };
+        manager
+            .apply(vec![PendingVersionMutation::Insert {
+                type_name: "demo:roads".into(),
+                feature: feature.clone(),
+            }])
+            .unwrap();
+        let first = manager.resolve("demo:roads", "roads.1", FeatureVersionNavigation::Last);
+        assert_eq!(first.len(), 1);
+        assert_eq!(first[0].version, 1);
+        assert_eq!(first[0].state, FeatureVersionState::Valid);
+        assert_eq!(first[0].previous_rid, None);
+
+        let mut updated = feature.clone();
+        updated
+            .values
+            .insert("name".into(), Value::String("second".into()));
+        manager
+            .apply(vec![PendingVersionMutation::Update {
+                type_name: "demo:roads".into(),
+                before: feature.clone(),
+                after: updated.clone(),
+            }])
+            .unwrap();
+        let last = manager.resolve("demo:roads", "roads.1", FeatureVersionNavigation::Last);
+        assert_eq!(last[0].version, 2);
+        assert_eq!(last[0].previous_rid.as_deref(), Some("roads.1"));
+        assert_eq!(
+            manager.resolve("demo:roads", "roads.1", FeatureVersionNavigation::Number(2))[0].rid,
+            last[0].rid
+        );
+        assert_eq!(
+            manager.resolve("demo:roads", "roads.1", FeatureVersionNavigation::Exact)[0].state,
+            FeatureVersionState::Superseded
+        );
+        assert!(
+            manager
+                .resolve("demo:roads", &last[0].rid, FeatureVersionNavigation::Next)
+                .is_empty()
+        );
+        assert_eq!(
+            manager.resolve(
+                "demo:roads",
+                &last[0].rid,
+                FeatureVersionNavigation::Previous
+            )[0]
+            .rid,
+            "roads.1"
+        );
+
+        manager
+            .apply(vec![PendingVersionMutation::Delete {
+                type_name: "demo:roads".into(),
+                before: updated,
+            }])
+            .unwrap();
+        assert_eq!(
+            manager.resolve("demo:roads", "roads.1", FeatureVersionNavigation::Last)[0].state,
+            FeatureVersionState::Retired
+        );
+    }
+
+    #[test]
+    fn durable_feature_version_history_survives_reopen_and_rejects_corruption() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("feature-history.json");
+        let feature = Feature {
+            id: "7".into(),
+            values: BTreeMap::from([("name".into(), Value::String("before".into()))]),
+        };
+        let mut after = feature.clone();
+        after
+            .values
+            .insert("name".into(), Value::String("after".into()));
+        {
+            let manager = FeatureVersionManager::open_file(path.clone(), 8, 8, 64 * 1024).unwrap();
+            manager
+                .apply(vec![PendingVersionMutation::Update {
+                    type_name: "demo:roads".into(),
+                    before: feature,
+                    after,
+                }])
+                .unwrap();
+        }
+        let recovered = FeatureVersionManager::open_file(path.clone(), 8, 8, 64 * 1024).unwrap();
+        let records = recovered.resolve("demo:roads", "roads.7", FeatureVersionNavigation::All);
+        assert_eq!(records.len(), 2);
+        assert_eq!(records[0].state, FeatureVersionState::Superseded);
+        assert_eq!(records[1].state, FeatureVersionState::Valid);
+        assert_eq!(records[1].previous_rid.as_deref(), Some("roads.7"));
+        assert!(!recovered.contains_immutable_rid("demo:roads", "roads.7"));
+        assert!(recovered.contains_immutable_rid("demo:roads", "roads.7-v2"));
+
+        std::fs::write(&path, br#"{"schema_version":1,"chains":[]}"#).unwrap();
+        assert!(FeatureVersionManager::open_file(path, 8, 8, 8).is_err());
+    }
+
+    #[test]
+    fn durable_retired_feature_reactivation_survives_reopen() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("feature-history.json");
+        let feature = Feature {
+            id: "7".into(),
+            values: BTreeMap::from([("name".into(), Value::String("before".into()))]),
+        };
+        let query = transaction_query(
+            "demo:roads",
+            Some(datastore_api::Predicate::ResourceId("roads.7".into())),
+        );
+
+        {
+            let manager = FeatureVersionManager::open_file(path.clone(), 8, 8, 64 * 1024).unwrap();
+            manager
+                .apply(vec![PendingVersionMutation::Insert {
+                    type_name: "demo:roads".into(),
+                    feature: feature.clone(),
+                }])
+                .unwrap();
+            manager
+                .apply(vec![PendingVersionMutation::Delete {
+                    type_name: "demo:roads".into(),
+                    before: feature,
+                }])
+                .unwrap();
+
+            let restored = manager
+                .retired_snapshot_for_explicit_mutation(&query)
+                .expect("an explicit root ResourceId may reactivate its retired feature");
+            assert_eq!(restored.id, "7");
+            let mut updated = restored.clone();
+            updated
+                .values
+                .insert("name".into(), Value::String("after".into()));
+            manager
+                .apply(vec![PendingVersionMutation::Update {
+                    type_name: "demo:roads".into(),
+                    before: restored,
+                    after: updated,
+                }])
+                .unwrap();
+        }
+
+        let recovered = FeatureVersionManager::open_file(path, 8, 8, 64 * 1024).unwrap();
+        let records = recovered.resolve("demo:roads", "roads.7", FeatureVersionNavigation::All);
+        assert_eq!(records.len(), 2);
+        assert_eq!(records[0].rid, "roads.7");
+        assert_eq!(records[0].state, FeatureVersionState::Superseded);
+        assert_eq!(records[1].rid, "roads.7-v2");
+        assert_eq!(records[1].version, 2);
+        assert_eq!(records[1].state, FeatureVersionState::Valid);
+        assert_eq!(records[1].previous_rid.as_deref(), Some("roads.7"));
+        assert_eq!(
+            records[1].feature.values.get("name"),
+            Some(&Value::String("after".into()))
+        );
+    }
+
+    #[test]
+    fn mixed_insert_version_results_remain_bound_to_their_feature_type() {
+        let manager = FeatureVersionManager::new(8, 8);
+        for type_name in ["demo:roads", "demo:lakes"] {
+            manager
+                .apply(vec![PendingVersionMutation::Insert {
+                    type_name: type_name.into(),
+                    feature: Feature {
+                        id: "1".into(),
+                        values: BTreeMap::new(),
+                    },
+                }])
+                .unwrap();
+        }
+        let plan = TransactionPlan {
+            version: V200,
+            operations: vec![
+                TransactionOperation::Insert {
+                    type_name: "demo:roads".into(),
+                    features: Vec::new(),
+                },
+                TransactionOperation::Insert {
+                    type_name: "demo:lakes".into(),
+                    features: Vec::new(),
+                },
+            ],
+            lock_id: None,
+            release_action: LockAction::All,
+        };
+        let mut summary = TransactionSummary {
+            inserted: 2,
+            inserted_ids: vec!["1".into(), "1".into()],
+            ..TransactionSummary::default()
+        };
+        append_version_results(
+            &manager,
+            &plan,
+            &[
+                ("demo:roads".into(), vec!["1".into()]),
+                ("demo:lakes".into(), vec!["1".into()]),
+            ],
+            &mut summary,
+        );
+        assert_eq!(summary.inserted_versions.len(), 2);
+        assert_eq!(summary.inserted_versions[0].rid, "roads.1");
+        assert_eq!(summary.inserted_versions[1].rid, "lakes.1");
+    }
+
+    #[test]
+    fn version_selector_and_transaction_response_match_wfs20_contract() {
+        let xml = br#"<wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" service="WFS" version="2.0.0"><wfs:Query typeNames="demo:roads"><fes:Filter><fes:ResourceId rid="roads.2-v3" version="PREVIOUS"/></fes:Filter></wfs:Query></wfs:GetFeature>"#;
+        let request = request_context_from_xml("version-selector".into(), xml, 4096).unwrap();
+        assert_eq!(
+            feature_version_request(&request).unwrap(),
+            Some(FeatureVersionRequest {
+                rid: "roads.2-v3".into(),
+                navigation: FeatureVersionNavigation::Previous,
+                resource_id_filter: true,
+            })
+        );
+
+        let stored = context(
+            b"SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&STOREDQUERY_ID=urn%3Aogc%3Adef%3Aquery%3AOGC-WFS%3A%3AGetFeatureById&ID=roads.2-v3",
+        );
+        assert_eq!(
+            feature_version_request(&stored).unwrap(),
+            Some(FeatureVersionRequest {
+                rid: "roads.2-v3".into(),
+                navigation: FeatureVersionNavigation::Exact,
+                resource_id_filter: false,
+            })
+        );
+
+        let summary = TransactionSummary {
+            inserted: 1,
+            inserted_ids: vec!["2".into()],
+            inserted_versions: vec![TransactionVersionResult {
+                rid: "roads.2".into(),
+                previous_rid: None,
+                version: 1,
+            }],
+            updated: 1,
+            updated_versions: vec![TransactionVersionResult {
+                rid: "roads.2-v2".into(),
+                previous_rid: Some("roads.2".into()),
+                version: 2,
+            }],
+            ..TransactionSummary::default()
+        };
+        let response =
+            String::from_utf8(transaction_response(&summary, 4096).unwrap().body).unwrap();
+        assert_eq!(response.matches("<wfs:InsertResults>").count(), 1);
+        assert_eq!(response.matches("rid=\"roads.2\"").count(), 1);
+        assert!(response.contains("rid=\"roads.2-v2\" version=\"2\" previousRid=\"roads.2\""));
+    }
+
+    #[test]
+    fn parses_wfs20_replace_with_resource_filter() {
+        let xml = br#"<wfs:Transaction xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:demo="urn:demo&amp;roads" service="WFS" version="2.0.0"><wfs:Replace><demo:roads gml:id="roads.replacement"><demo:geom><gml:Point srsName="EPSG:4326"><gml:pos>127 37</gml:pos></gml:Point></demo:geom><demo:name>Replacement</demo:name></demo:roads><fes:Filter><fes:ResourceId rid="roads.1"/></fes:Filter></wfs:Replace></wfs:Transaction>"#;
+        let context = request_context_from_xml("replace".into(), xml, 16_384).unwrap();
+        assert_eq!(context.parameters.values("TYPENAMES"), vec!["demo:roads"]);
+        assert_eq!(
+            canonical_transaction_type_names(&context, &catalog()).unwrap(),
+            vec!["demo:roads"]
+        );
+        let plan = parse_transaction_xml_with_context(
+            xml,
+            &catalog(),
+            Some(&context),
+            TransactionXmlLimits::default(),
+        )
+        .unwrap();
+        assert!(matches!(
+            &plan.operations[0],
+            TransactionOperation::Replace { query, type_name, feature, .. }
+                if type_name == "demo:roads"
+                    && feature.id == "roads.replacement"
+                    && matches!(query.predicate, Some(datastore_api::Predicate::ResourceId(ref id)) if id == "1")
+        ));
+    }
+
+    #[test]
+    fn wfs20_replace_preserves_materialized_gml_description_and_name() {
+        let mut intrinsic_catalog = catalog();
+        intrinsic_catalog.feature_types[0].schema.attributes = vec![
+            AttributeDescriptor {
+                name: "description".into(),
+                data_type: DataType::String,
+                nullable: true,
+                write_mode: datastore_api::AttributeWriteMode::Required,
+            },
+            AttributeDescriptor {
+                name: "name".into(),
+                data_type: DataType::String,
+                nullable: true,
+                write_mode: datastore_api::AttributeWriteMode::Required,
+            },
+            AttributeDescriptor {
+                name: "identifier".into(),
+                data_type: DataType::String,
+                nullable: true,
+                write_mode: datastore_api::AttributeWriteMode::Defaulted,
+            },
+            AttributeDescriptor {
+                name: "geom".into(),
+                data_type: DataType::Geometry,
+                nullable: false,
+                write_mode: datastore_api::AttributeWriteMode::Required,
+            },
+        ];
+        let xml = br#"<wfs:Transaction xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:demo="urn:demo&amp;roads" service="WFS" version="2.0.0"><wfs:Replace><demo:roads gml:id="roads.replacement"><gml:description>Lorem ipsum dolor sit amet.</gml:description><gml:identifier>cite-replacement-identifier</gml:identifier><gml:name>Replacement name</gml:name><demo:identifier>application-identifier</demo:identifier><demo:geom><gml:Point srsName="EPSG:4326"><gml:pos>127 37</gml:pos></gml:Point></demo:geom></demo:roads><fes:Filter><fes:ResourceId rid="roads.1"/></fes:Filter></wfs:Replace></wfs:Transaction>"#;
+        let context =
+            request_context_from_xml("replace-gml-intrinsics".into(), xml, 16_384).unwrap();
+        let plan = parse_transaction_xml_with_context(
+            xml,
+            &intrinsic_catalog,
+            Some(&context),
+            TransactionXmlLimits::default(),
+        )
+        .unwrap();
+        let TransactionOperation::Replace {
+            feature,
+            gml_identifier,
+            ..
+        } = &plan.operations[0]
+        else {
+            panic!("replace expected");
+        };
+        assert_eq!(
+            gml_identifier.as_deref(),
+            Some("cite-replacement-identifier")
+        );
+        assert_eq!(
+            feature.values.get("description"),
+            Some(&Value::String("Lorem ipsum dolor sit amet.".into()))
+        );
+        assert_eq!(
+            feature.values.get("name"),
+            Some(&Value::String("Replacement name".into()))
+        );
+        assert_eq!(
+            feature.values.get("identifier"),
+            Some(&Value::String("application-identifier".into()))
+        );
+    }
+
+    #[test]
+    fn versioned_replace_serializes_gml_and_application_identifiers_separately() {
+        let mut response_catalog = catalog();
+        response_catalog.feature_types[0].schema.attributes.insert(
+            0,
+            AttributeDescriptor {
+                name: "identifier".into(),
+                data_type: DataType::String,
+                nullable: false,
+                write_mode: datastore_api::AttributeWriteMode::Required,
+            },
+        );
+        let published = &response_catalog.feature_types[0];
+        let request =
+            context(b"SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=demo%3Aroads");
+        let mut plan = plan_get_feature(&request, 10).unwrap();
+        bind_get_feature_namespace_with_context(&mut plan, &response_catalog, &request).unwrap();
+        let feature = Feature {
+            id: "roads.1-v2".into(),
+            values: BTreeMap::from([
+                (
+                    HISTORY_GML_IDENTIFIER.into(),
+                    Value::String("gml-identifier".into()),
+                ),
+                (
+                    "identifier".into(),
+                    Value::String("application-identifier".into()),
+                ),
+                (
+                    "geom".into(),
+                    Value::Geometry(Geometry::Point(Some(Coordinate::xy(127.0, 37.0)))),
+                ),
+            ]),
+        };
+
+        let xml = encode_gml_feature(&plan, &published.schema, &feature).unwrap();
+        assert!(xml.contains("<gml:identifier>gml-identifier</gml:identifier>"));
+        assert!(xml.contains("<demo:identifier>application-identifier</demo:identifier>"));
+    }
+
+    #[test]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "the exact CITE feature schema and payload remain together as one regression fixture"
+    )]
+    fn parses_cite_insert_without_confusing_gml_metadata_with_application_properties() {
+        let mut cite_catalog = catalog();
+        let published = &mut cite_catalog.feature_types[0];
+        published.name = "sf:PrimitiveGeoFeature".into();
+        published.namespace_uri = "http://cite.opengeospatial.org/gmlsf".into();
+        published.schema.name = "PrimitiveGeoFeature".into();
+        published.schema.attributes = vec![
+            AttributeDescriptor {
+                name: "description".into(),
+                data_type: DataType::String,
+                nullable: true,
+                write_mode: datastore_api::AttributeWriteMode::Required,
+            },
+            AttributeDescriptor {
+                name: "name".into(),
+                data_type: DataType::String,
+                nullable: true,
+                write_mode: datastore_api::AttributeWriteMode::Required,
+            },
+            AttributeDescriptor {
+                name: "pointProperty".into(),
+                data_type: DataType::Geometry,
+                nullable: true,
+                write_mode: datastore_api::AttributeWriteMode::Required,
+            },
+            AttributeDescriptor {
+                name: "intProperty".into(),
+                data_type: DataType::Int32,
+                nullable: false,
+                write_mode: datastore_api::AttributeWriteMode::Required,
+            },
+            AttributeDescriptor {
+                name: "uriProperty".into(),
+                data_type: DataType::String,
+                nullable: true,
+                write_mode: datastore_api::AttributeWriteMode::Required,
+            },
+            AttributeDescriptor {
+                name: "measurand".into(),
+                data_type: DataType::Float64,
+                nullable: false,
+                write_mode: datastore_api::AttributeWriteMode::Required,
+            },
+            AttributeDescriptor {
+                name: "dateProperty".into(),
+                data_type: DataType::DateTime,
+                nullable: true,
+                write_mode: datastore_api::AttributeWriteMode::Required,
+            },
+            AttributeDescriptor {
+                name: "decimalProperty".into(),
+                data_type: DataType::Float64,
+                nullable: false,
+                write_mode: datastore_api::AttributeWriteMode::Required,
+            },
+            AttributeDescriptor {
+                name: "identifier".into(),
+                data_type: DataType::String,
+                nullable: true,
+                write_mode: datastore_api::AttributeWriteMode::Required,
+            },
+            AttributeDescriptor {
+                name: "id".into(),
+                data_type: DataType::String,
+                nullable: false,
+                write_mode: datastore_api::AttributeWriteMode::Required,
+            },
+        ];
+        published.schema.geometry_attribute = Some("pointProperty".into());
+        let cite_schema = published.schema.clone();
+
+        let xml = br#"<?xml version="1.0" encoding="UTF-8"?><wfs:Transaction xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" service="WFS" version="2.0.0"><wfs:Insert><sf:PrimitiveGeoFeature xmlns:sf="http://cite.opengeospatial.org/gmlsf" gml:id="id-cite"><gml:identifier codeSpace="http://cite.opengeospatial.org/">metadata-only</gml:identifier><sf:description>description-f001</sf:description><sf:name>name-f001</sf:name><sf:pointProperty><gml:Point gml:id="point-cite" srsDimension="2" srsName="urn:ogc:def:crs:EPSG::4326"><gml:pos>2.00342 39.73245</gml:pos></gml:Point></sf:pointProperty><sf:intProperty>155</sf:intProperty><sf:uriProperty>http://www.opengeospatial.org/</sf:uriProperty><sf:measurand>12765.0</sf:measurand><sf:dateProperty>2006-10-25 00:00:00+00</sf:dateProperty><sf:decimalProperty>5.03</sf:decimalProperty><sf:identifier>PrimitiveGeoFeature.f001</sf:identifier></sf:PrimitiveGeoFeature></wfs:Insert></wfs:Transaction>"#;
+        let request = request_context_from_xml("cite-insert".into(), xml, 64 * 1024).unwrap();
+        let plan = parse_transaction_xml_with_context(
+            xml,
+            &cite_catalog,
+            Some(&request),
+            TransactionXmlLimits::default(),
+        )
+        .unwrap();
+        let TransactionOperation::Insert { features, .. } = &plan.operations[0] else {
+            panic!("insert expected");
+        };
+        assert_eq!(features.len(), 1);
+        assert_eq!(features[0].values.len(), 10);
+        assert_eq!(
+            features[0].values.get("id"),
+            Some(&Value::String("id-cite".into()))
+        );
+        assert_eq!(
+            features[0].values.get("identifier"),
+            Some(&Value::String("PrimitiveGeoFeature.f001".into()))
+        );
+        assert_eq!(
+            features[0].values.get("dateProperty"),
+            Some(&Value::DateTime("2006-10-25T00:00:00+00:00".into()))
+        );
+
+        let response_plan = GetFeaturePlan {
+            version: V200,
+            type_name: "sf:PrimitiveGeoFeature".into(),
+            properties: None,
+            filter: None,
+            bbox: None,
+            output_crs: None,
+            sort: Vec::new(),
+            offset: 0,
+            paging_requested: false,
+            limit: None,
+            hits_only: false,
+            get_feature_by_id: false,
+            output_format: FeatureOutputFormat::Gml,
+            csv_separator: ',',
+            feature_namespace_uri: Some("http://cite.opengeospatial.org/gmlsf".into()),
+            public_schema: None,
+            application_schema_url: None,
+            hits_next_url: None,
+            previous_url: None,
+        };
+        let mut postgis_feature = features[0].clone();
+        postgis_feature.values.insert(
+            "dateProperty".into(),
+            Value::DateTime("2006-10-25 00:00:00+00".into()),
+        );
+        let gml = encode_gml_feature(&response_plan, &cite_schema, &postgis_feature).unwrap();
+        assert!(gml.contains("<sf:dateProperty>2006-10-25T00:00:00+00:00</sf:dateProperty>"));
+        postgis_feature
+            .values
+            .insert("dateProperty".into(), Value::Date("2006-10-25".into()));
+        let gml = encode_gml_feature(&response_plan, &cite_schema, &postgis_feature).unwrap();
+        assert!(gml.contains("<sf:dateProperty>2006-10-25Z</sf:dateProperty>"));
+    }
+
+    #[test]
+    fn serializes_timezone_free_database_dates_with_explicit_utc_offset() {
+        let mut output = String::new();
+        write_xml_date(&mut output, "2006-10-25");
+        assert_eq!(output, "2006-10-25Z");
+
+        output.clear();
+        write_xml_date(&mut output, "2006-10-25+09:00");
+        assert_eq!(output, "2006-10-25+09:00");
     }
 }

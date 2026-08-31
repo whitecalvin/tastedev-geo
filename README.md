@@ -64,6 +64,18 @@ REST persistence is opt-in through `GEOSERVER_RS_STATE_PATH`. The value must nam
 
 On startup, a present state document is size-bounded and fully validated before its catalog is used to rediscover stores and construct the complete OWS handler graph. Each replacement preserves the previous validated primary as a sibling last-known-good backup. A damaged or missing primary is repaired only after that backup validates and its complete handler graph builds successfully; otherwise startup fails closed. Missing primary and backup falls back to the read-only data-directory import. `GEOSERVER_RS_WATCH_DATA_DIR=true` cannot be combined with durable state because the two inputs have different ownership semantics.
 
+WFS feature-version history is independently made restart-durable with
+`GEOSERVER_RS_FEATURE_HISTORY_PATH`. It must be an absolute file in an existing directory outside
+the source data directory. Writes use a bounded same-directory temporary file, file synchronization,
+atomic replacement, and directory synchronization where supported. Invalid or oversized history
+fails startup or the committing request closed without logging the configured path or content.
+
+WFS 2.0.2 corrigendum behavior is an opt-in qualification profile enabled with
+`GEOSERVER_RS_WFS_202=true`. The normal runtime remains WFS 2.0.0. When enabled, an unversioned
+GetCapabilities request negotiates 2.0.2 while explicit 2.0.0 and client-ordered AcceptVersions
+selection remain supported. See [ADR 0527](docs/adr/0527-wfs202-corrigendum-execution-profile.md)
+and the [machine-readable execution profile](docs/wfs202-execution-profile.json).
+
 ## Operations
 
 - [Native deployment profile](docs/operations/native-deployment.md)

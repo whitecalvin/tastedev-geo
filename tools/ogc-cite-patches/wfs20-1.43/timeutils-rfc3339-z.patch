@@ -1,0 +1,74 @@
+diff --git a/src/main/java/org/opengis/cite/iso19142/util/TimeUtils.java b/src/main/java/org/opengis/cite/iso19142/util/TimeUtils.java
+index c2fc9cf..4da2105 100644
+--- a/src/main/java/org/opengis/cite/iso19142/util/TimeUtils.java
++++ b/src/main/java/org/opengis/cite/iso19142/util/TimeUtils.java
+@@ -96,7 +96,7 @@ public class TimeUtils {
+ 	 * from beginning and end, see https://github.com/opengeospatial/ets-wfs20/issues/199.
+ 	 */
+ 	public static Document periodAsGMLSubtractOneDay(Period period) {
+-		DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSXX");
++		DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ISO_OFFSET_DATE_TIME;
+ 		String startOfPeriod = period.getBeginning().getDate().toInstant().toString();
+ 		ZonedDateTime startDateTime = ZonedDateTime.parse(startOfPeriod, dateTimeFormatter);
+ 		startDateTime = startDateTime.minus(1, ChronoUnit.DAYS);
+@@ -114,7 +114,7 @@ public class TimeUtils {
+ 	 */
+ 
+ 	public static Document periodAsGMLAddOneDay(Period period) {
+-		DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSXX");
++		DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ISO_OFFSET_DATE_TIME;
+ 		String startOfPeriod = period.getBeginning().getDate().toInstant().toString();
+ 		ZonedDateTime startDateTime = ZonedDateTime.parse(startOfPeriod, dateTimeFormatter);
+ 		startDateTime = startDateTime.plus(1, ChronoUnit.DAYS);
+diff --git a/src/test/java/org/opengis/cite/iso19142/util/VerifyTimeUtils.java b/src/test/java/org/opengis/cite/iso19142/util/VerifyTimeUtils.java
+index 3a87cce..ae165f2 100644
+--- a/src/test/java/org/opengis/cite/iso19142/util/VerifyTimeUtils.java
++++ b/src/test/java/org/opengis/cite/iso19142/util/VerifyTimeUtils.java
+@@ -83,6 +83,47 @@ public class VerifyTimeUtils {
+ 		assertEquals("Unexpected date-time", timePosition.getTextContent().trim(), "2016-04-03T00:00:00Z");
+ 	}
+ 
++	@Test
++	public void wholeSecondPeriodSubtractsOneDay() {
++		Period period = period("2016-05-03T10:15:30Z", "2016-06-03T10:15:30Z");
++		Document doc = TimeUtils.periodAsGMLSubtractOneDay(period);
++		assertPeriod(doc, "2016-05-02T10:15:30Z", "2016-06-02T10:15:30Z");
++	}
++
++	@Test
++	public void wholeSecondPeriodAddsOneDay() {
++		Period period = period("2016-05-03T10:15:30Z", "2016-06-03T10:15:30Z");
++		Document doc = TimeUtils.periodAsGMLAddOneDay(period);
++		assertPeriod(doc, "2016-05-04T10:15:30Z", "2016-06-04T10:15:30Z");
++	}
++
++	@Test
++	public void fractionalSecondPeriodSubtractsOneDay() {
++		Period period = period("2016-05-03T10:15:30.123Z", "2016-06-03T10:15:30.987Z");
++		Document doc = TimeUtils.periodAsGMLSubtractOneDay(period);
++		assertPeriod(doc, "2016-05-02T10:15:30.123Z", "2016-06-02T10:15:30.987Z");
++	}
++
++	@Test
++	public void fractionalSecondPeriodAddsOneDay() {
++		Period period = period("2016-05-03T10:15:30.123Z", "2016-06-03T10:15:30.987Z");
++		Document doc = TimeUtils.periodAsGMLAddOneDay(period);
++		assertPeriod(doc, "2016-05-04T10:15:30.123Z", "2016-06-04T10:15:30.987Z");
++	}
++
++	private Period period(String start, String end) {
++		Instant startPeriod = tmFactory.createInstant(Date.from(java.time.Instant.parse(start)));
++		Instant endPeriod = tmFactory.createInstant(Date.from(java.time.Instant.parse(end)));
++		return tmFactory.createPeriod(startPeriod, endPeriod);
++	}
++
++	private void assertPeriod(Document doc, String expectedStart, String expectedEnd) {
++		Node beginPosition = doc.getElementsByTagNameNS(Namespaces.GML, "beginPosition").item(0);
++		Node endPosition = doc.getElementsByTagNameNS(Namespaces.GML, "endPosition").item(0);
++		assertEquals("Unexpected start date-time", expectedStart, beginPosition.getTextContent().trim());
++		assertEquals("Unexpected end date-time", expectedEnd, endPosition.getTextContent().trim());
++	}
++
+ 	@Test
+ 	public void intervalAsGML() {
+ 		ZonedDateTime t1 = ZonedDateTime.of(2016, 05, 3, 10, 20, 30, 0, ZoneId.of("Z"));

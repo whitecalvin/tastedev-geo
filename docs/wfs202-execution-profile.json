@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "profile_id": "native-windows-wfs202-corrigendum-v1",
+  "activation": {
+    "environment_variable": "GEOSERVER_RS_WFS_202",
+    "required_value": "true",
+    "default_enabled": false
+  },
+  "versions": {
+    "default_get_capabilities": "2.0.2",
+    "supported": ["2.0.2", "2.0.0", "1.1.0", "1.0.0"],
+    "explicit_200_preserved": true,
+    "accept_versions_client_order_preserved": true
+  },
+  "lock_feature": {
+    "lock_id_with_query_version_202": {
+      "http_status": 400,
+      "exception_code": "OperationParsingFailed"
+    },
+    "lock_id_with_query_version_200": {
+      "exception_code": "InvalidParameterValue",
+      "locator": "LOCKID"
+    }
+  },
+  "runner": {
+    "suite_id": "ets-wfs20",
+    "target": "candidate",
+    "switch": "Wfs202ExecutionProfile",
+    "manifest_field": "wfs_202_execution_profile",
+    "base_contract_version": "2.0.0",
+    "effective_target_protocol_version": "2.0.2",
+    "target_url_binding": "fail-closed",
+    "exactly_once_attempt": 31,
+    "executed": true
+  },
+  "official_harness_precondition": {
+    "status": "patched-local-build-pass",
+    "test": "LockFeatureTests#lockFeatureWithLockIdAndQuery",
+    "reason": "ETS 1.43 reads a FeatureCollection lockId from a successful LockFeature response even though the protocol response is LockFeatureResponse",
+    "resolution": {
+      "policy_id": "wfs20-1.43-rfc3339-dom-lock-response-v3",
+      "policy": "docs/ogc-cite-wfs20-143-lockfeature-response-patch-policy.json",
+      "manifest": ".runtime/ogc-cite-harness-patches/wfs20-1.43-rfc3339-dom-lock-v3/wfs20-1.43-rfc3339-patch-manifest.json",
+      "artifact_sha256": "sha256:54d567ad59574dc4ef4031664e733d00a494f0076c34365b9e870ba0c4ac2b67",
+      "official_suite_observed": true,
+      "observation": {
+        "attempt": 31,
+        "total": 183,
+        "passed": 183,
+        "failed": 0,
+        "skipped": 0,
+        "verdict": "pass"
+      }
+    }
+  },
+  "evidence_policy": {
+    "applicability_update_before_observation": false,
+    "component_evidence_update_before_observation": false,
+    "required_total": 183,
+    "required_passed": 183,
+    "required_failed": 0,
+    "required_skipped": 0
+  }
+}

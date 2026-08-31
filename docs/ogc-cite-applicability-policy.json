@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "profile_id": "native-windows-v1",
+  "suites": [
+    {
+      "suite_id": "ets-wfs20",
+      "total": 812,
+      "passed": 290,
+      "skipped": 522,
+      "groups": [
+        { "name": "Preconditions", "passed": 3, "skipped": 0, "disposition": "applicable" },
+        { "name": "All GML application schemas", "passed": 7, "skipped": 0, "disposition": "applicable" },
+        { "name": "GML application schemas defining features", "passed": 2, "skipped": 0, "disposition": "applicable" },
+        { "name": "Simple WFS", "passed": 22, "skipped": 0, "disposition": "applicable" },
+        { "name": "Basic WFS", "passed": 254, "skipped": 163, "disposition": "conditional-profile" },
+        { "name": "Temporal filter", "passed": 0, "skipped": 130, "disposition": "deferred-optional-profile" },
+        { "name": "Spatial filter", "passed": 0, "skipped": 117, "disposition": "deferred-optional-profile" },
+        { "name": "Spatial joins", "passed": 0, "skipped": 1, "disposition": "deferred-optional-profile" },
+        { "name": "Transactional WFS", "passed": 0, "skipped": 68, "disposition": "deferred-optional-profile" },
+        { "name": "Locking WFS", "passed": 0, "skipped": 33, "disposition": "deferred-optional-profile" },
+        { "name": "Response paging", "passed": 2, "skipped": 0, "disposition": "applicable" },
+        { "name": "Manage stored queries", "passed": 0, "skipped": 6, "disposition": "deferred-optional-profile" },
+        { "name": "Feature versions", "passed": 0, "skipped": 4, "disposition": "deferred-optional-profile" }
+      ]
+    },
+    {
+      "suite_id": "ets-wmts10",
+      "total": 62,
+      "passed": 45,
+      "skipped": 17,
+      "skip_categories": [
+        { "name": "GetCapabilities conditional options", "count": 13, "disposition": "deferred-optional-profile" },
+        { "name": "GetTile sample dimensions", "count": 4, "disposition": "deferred-optional-profile" }
+      ]
+    }
+  ]
+}

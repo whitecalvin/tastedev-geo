@@ -8,7 +8,17 @@ param(
     [string]$SourcePreparationDirectory,
     [string]$OutputDirectory,
     [string]$EnvFile,
+    [string]$CandidateAttemptDirectory,
     [string]$CandidateDataDirectory,
+    [switch]$AuthenticatedForwarding,
+    [string]$CandidateHistoryPath,
+    [string]$CandidateTileCacheDirectory,
+    [string]$CandidateStatePath,
+    [ValidatePattern('^[A-Za-z_][A-Za-z0-9_]{0,62}$')]
+    [string]$CandidateLockSchema = 'tastegeo_wfs_lock',
+    [ValidatePattern('^[A-Za-z_][A-Za-z0-9_]{0,62}$')]
+    [string]$CandidateLockPrefix = 'wfs',
+    [switch]$Wfs202ExecutionProfile,
     [ValidateRange(5, 120)] [int]$StartupTimeoutSeconds = 30,
     [switch]$SelfTest
 )
@@ -16,10 +26,16 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
+if ($Wfs202ExecutionProfile -and ($SuiteId -ne 'ets-wfs20' -or $Target -ne 'candidate')) {
+    throw 'WFS 2.0.2 execution profile is restricted to the candidate WFS 2.0 suite'
+}
+
 $rust = Split-Path -Parent $PSScriptRoot
+$project = Split-Path -Parent $rust
 $policyPath = Join-Path $rust 'docs\ogc-cite-console-execution-policy.json'
 $suitePolicyPath = Join-Path $rust 'docs\ogc-cite-suite-policy.json'
 $ownedEnvironmentPath = Join-Path $PSScriptRoot 'owned-candidate-environment.ps1'
+$forwarderPath = Join-Path $PSScriptRoot 'invoke-ogc-cite-auth-forwarder.ps1'
 . $ownedEnvironmentPath
 
 function Get-StrictJson([string]$Path, [string]$Kind) {
@@ -30,6 +46,21 @@ function Get-StrictJson([string]$Path, [string]$Kind) {
     }
     Get-Content -LiteralPath $item.FullName -Raw -Encoding UTF8 |
         ConvertFrom-Json -Depth 16
+}
+
+function Get-EffectiveTargetVersion(
+    [object]$Contract,
+    [bool]$EnableWfs202,
+    [string]$ResolvedSuiteId,
+    [string]$ResolvedTarget
+) {
+    $contractVersion = [string]$Contract.version
+    if (-not $EnableWfs202) { return $contractVersion }
+    if ($ResolvedSuiteId -cne 'ets-wfs20' -or $ResolvedTarget -cne 'candidate' -or
+        $contractVersion -cne '2.0.0') {
+        throw 'WFS 2.0.2 target URL binding does not match the pinned WFS 2.0 candidate contract'
+    }
+    '2.0.2'
 }
 
 function Write-CreateNewUtf8([string]$Path, [string]$Text) {
@@ -477,6 +508,104 @@ function Get-FreeLoopbackPort {
     try { ([Net.IPEndPoint]$listener.LocalEndpoint).Port } finally { $listener.Stop() }
 }
 
+function Get-SafeCandidatePath(
+    [string]$Path,
+    [bool]$Leaf,
+    [bool]$MustExist,
+    [string]$Kind
+) {
+    if ([string]::IsNullOrWhiteSpace($Path) -or
+        -not [IO.Path]::IsPathFullyQualified($Path)) {
+        throw "$Kind is invalid"
+    }
+    $full = [IO.Path]::GetFullPath($Path)
+    $probe = if ($MustExist -or (Test-Path -LiteralPath $full)) {
+        Get-Item -LiteralPath $full -Force
+    } else {
+        Get-Item -LiteralPath ([IO.Path]::GetDirectoryName($full)) -Force
+    }
+    if ($probe.LinkType -or
+        ($probe.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0 -or
+        ($MustExist -and -not $Leaf -and -not $probe.PSIsContainer)) {
+        throw "$Kind is invalid"
+    }
+    if ($MustExist -and $Leaf -and $probe.PSIsContainer) { throw "$Kind is invalid" }
+    if ($MustExist -and $Leaf -and $probe.Length -le 0) { throw "$Kind is invalid" }
+    $full
+}
+
+function Test-PathWithinRoot([string]$Path, [string]$Root) {
+    $full = [IO.Path]::GetFullPath($Path)
+    $rootFull = [IO.Path]::GetFullPath($Root).TrimEnd(
+        [IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar)
+    $prefix = $rootFull + [IO.Path]::DirectorySeparatorChar
+    $full.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)
+}
+
+function Assert-AttemptLocalEnvironmentBinding(
+    [string]$AttemptDirectory,
+    [string]$CandidateBinaryPath,
+    [string]$EnvironmentFile,
+    [hashtable]$Values,
+    [string]$DataDirectory,
+    [string[]]$RuntimePaths
+) {
+    $attempt = Get-SafeCandidatePath $AttemptDirectory $false $true `
+        'candidate attempt directory'
+    $boundBinary = Get-SafeCandidatePath $CandidateBinaryPath $true $true `
+        'bound candidate binary'
+    if (-not (Test-PathWithinRoot $boundBinary $attempt) -or
+        -not (Test-PathWithinRoot $EnvironmentFile $attempt) -or
+        -not (Test-PathWithinRoot $DataDirectory $attempt) -or
+        @($RuntimePaths | Where-Object { -not (Test-PathWithinRoot $_ $attempt) }).Count -ne 0) {
+        throw 'authenticated candidate inputs are not bound to one attempt-local root'
+    }
+    $boundData = Get-SafeCandidatePath ([string]$Values.GEOSERVER_DATA_DIR) $false $true `
+        'bound candidate data directory'
+    if (-not $boundData.Equals([IO.Path]::GetFullPath($DataDirectory),
+            [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'authenticated candidate data directory does not match its environment binding'
+    }
+    $database = $null
+    if (-not [Uri]::TryCreate([string]$Values.POSTGIS_URL, [UriKind]::Absolute,
+            [ref]$database) -or $database.Scheme -cne 'postgresql' -or
+        $database.Port -lt 1 -or
+        $database.Host -notin @('127.0.0.1', 'localhost', '::1')) {
+        throw 'authenticated candidate PostGIS binding is not attempt-local loopback'
+    }
+    $metadataPath = Join-Path $attempt 'fixture\runtime-metadata.json'
+    $metadata = Get-StrictJson $metadataPath 'candidate attempt runtime metadata'
+    $expectedPort = 0
+    $metadataVersion = [int]$metadata.schema_version
+    $publicationBoundaryInvalid = $metadataVersion -in @(2, 3) -and (
+        [string]$metadata.requested_host_ip -cne '127.0.0.1' -or
+        -not [bool]$metadata.runtime_port_binding_verified -or
+        -not [bool]$metadata.host_tcp_verified -or
+        -not [bool]$metadata.database_readiness_verified
+    )
+    $finalReadinessInvalid = $metadataVersion -eq 3 -and (
+        -not [bool]$metadata.initialization_complete_verified -or
+        -not [bool]$metadata.final_database_readiness_verified -or
+        [int]$metadata.final_readiness_consecutive_probes -lt 3
+    )
+    if ($metadataVersion -notin @(1, 2, 3) -or [int]$metadata.attempt -lt 1 -or
+        -not [bool]$metadata.fresh_project -or -not [bool]$metadata.fresh_volume -or
+        [bool]$metadata.shared_postgis_used -or [bool]$metadata.shared_data_dir_used -or
+        $publicationBoundaryInvalid -or $finalReadinessInvalid -or
+        -not [int]::TryParse([string]$metadata.postgres_port, [ref]$expectedPort) -or
+        $expectedPort -lt 1 -or $database.Port -ne $expectedPort) {
+        throw 'authenticated candidate PostGIS binding does not match isolated runtime metadata'
+    }
+}
+
+function Get-Utf8Sha256([string]$Value) {
+    $bytes = [Text.Encoding]::UTF8.GetBytes($Value)
+    try {
+        [Convert]::ToHexString(
+            [Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
+    } finally { [Array]::Clear($bytes, 0, $bytes.Length) }
+}
+
 function Get-RequiredEnvironmentValues(
     [string]$Path,
     [bool]$ExplicitFile,
@@ -539,6 +668,22 @@ function Invoke-SelfTest {
         ('tastegeo-ogc-console-' + [Guid]::NewGuid().ToString('N'))
     [IO.Directory]::CreateDirectory($temporary) | Out-Null
     try {
+        $versionContract = [pscustomobject]@{ version = '2.0.0' }
+        if ((Get-EffectiveTargetVersion $versionContract $false 'ets-wfs20' 'candidate') `
+                -cne '2.0.0' -or
+            (Get-EffectiveTargetVersion $versionContract $true 'ets-wfs20' 'candidate') `
+                -cne '2.0.2') {
+            throw 'WFS 2.0.2 target URL version self-test failed'
+        }
+        $driftRejected = $false
+        try {
+            [void](Get-EffectiveTargetVersion `
+                    ([pscustomobject]@{ version = '1.1.0' }) $true `
+                    'ets-wfs20' 'candidate')
+        } catch { $driftRejected = $true }
+        if (-not $driftRejected) {
+            throw 'WFS 2.0.2 target URL version drift was accepted'
+        }
         $session = Join-Path $temporary 's0001\case'
         [IO.Directory]::CreateDirectory($session) | Out-Null
         Write-CreateNewUtf8 (Join-Path $session 'log.xml') `
@@ -688,6 +833,81 @@ function Invoke-SelfTest {
             }
         }
         Write-Output 'OGC_CITE_CONSOLE_EXPLICIT_ENV_PRECEDENCE_SELF_TEST=PASS'
+
+        $attemptRoot = Join-Path $temporary 'attempt'
+        $fixture = Join-Path $attemptRoot 'fixture'
+        $run = Join-Path $attemptRoot 'official-wmts10'
+        $candidateBinary = Join-Path $attemptRoot 'candidate\bin\server.exe'
+        $data = Join-Path $run 'data_dir'
+        $history = Join-Path $run 'history\feature-history.json'
+        $cache = Join-Path $run 'cache'
+        $state = Join-Path $run 'state\runtime-state.json'
+        foreach ($directory in @($fixture, (Split-Path -Parent $candidateBinary), $data,
+                (Split-Path -Parent $history), $cache,
+                (Split-Path -Parent $state))) {
+            [IO.Directory]::CreateDirectory($directory) | Out-Null
+        }
+        Write-CreateNewUtf8 $candidateBinary "candidate`n"
+        Write-CreateNewUtf8 $history "{}`n"
+        $attemptEnvironment = Join-Path $fixture 'attempt.env'
+        Write-CreateNewUtf8 (Join-Path $fixture 'runtime-metadata.json') `
+            '{"schema_version":3,"attempt":1,"postgres_port":15432,"requested_host_ip":"127.0.0.1","fresh_project":true,"fresh_volume":true,"shared_postgis_used":false,"shared_data_dir_used":false,"runtime_port_binding_verified":true,"host_tcp_verified":true,"database_readiness_verified":true,"initialization_complete_verified":true,"final_database_readiness_verified":true,"final_readiness_consecutive_probes":3}'
+        Write-CreateNewUtf8 $attemptEnvironment `
+            "REFERENCE_URL=http://127.0.0.1/`nGEOSERVER_DATA_DIR=$data`nPOSTGIS_URL=postgresql://local:local@127.0.0.1:15432/local`n"
+        $attemptValues = Get-RequiredEnvironmentValues $attemptEnvironment $true `
+            $requiredEnvironment
+        Assert-AttemptLocalEnvironmentBinding $attemptRoot $candidateBinary $attemptEnvironment `
+            $attemptValues $data @($history, $cache, $state)
+        $metadataPath = Join-Path $fixture 'runtime-metadata.json'
+        $metadata = Get-StrictJson $metadataPath 'self-test runtime metadata'
+        $metadata.final_readiness_consecutive_probes = 2
+        [IO.File]::WriteAllText(
+            $metadataPath, (($metadata | ConvertTo-Json -Compress) + "`n"),
+            [Text.UTF8Encoding]::new($false)
+        )
+        $unstableFinalReadinessRejected = $false
+        try {
+            Assert-AttemptLocalEnvironmentBinding $attemptRoot $candidateBinary `
+                $attemptEnvironment $attemptValues $data @($history, $cache, $state)
+        } catch { $unstableFinalReadinessRejected = $true }
+        if (-not $unstableFinalReadinessRejected) {
+            throw 'unstable final database readiness escaped attempt-local binding self-test'
+        }
+        $metadata.final_readiness_consecutive_probes = 3
+        [IO.File]::WriteAllText(
+            $metadataPath, (($metadata | ConvertTo-Json -Compress) + "`n"),
+            [Text.UTF8Encoding]::new($false)
+        )
+        $outsideEnvironment = Join-Path $temporary 'shared.env'
+        Write-CreateNewUtf8 $outsideEnvironment `
+            "REFERENCE_URL=http://127.0.0.1/`nGEOSERVER_DATA_DIR=$data`nPOSTGIS_URL=postgresql://local:local@127.0.0.1:15432/local`n"
+        $outsideRejected = $false
+        try {
+            Assert-AttemptLocalEnvironmentBinding $attemptRoot $candidateBinary $outsideEnvironment `
+                $attemptValues $data @($history, $cache, $state)
+        } catch { $outsideRejected = $true }
+        if (-not $outsideRejected) {
+            throw 'shared environment escaped attempt-local binding self-test'
+        }
+        $profileRootRejected = $false
+        try {
+            Assert-AttemptLocalEnvironmentBinding $run $candidateBinary $attemptEnvironment `
+                $attemptValues $data @($history, $cache, $state)
+        } catch { $profileRootRejected = $true }
+        if (-not $profileRootRejected) {
+            throw 'profile directory was accepted as the common candidate attempt root'
+        }
+        $outsideBinary = Join-Path $temporary 'shared-server.exe'
+        Write-CreateNewUtf8 $outsideBinary "candidate`n"
+        $outsideBinaryRejected = $false
+        try {
+            Assert-AttemptLocalEnvironmentBinding $attemptRoot $outsideBinary `
+                $attemptEnvironment $attemptValues $data @($history, $cache, $state)
+        } catch { $outsideBinaryRejected = $true }
+        if (-not $outsideBinaryRejected) {
+            throw 'candidate binary escaped attempt-local binding self-test'
+        }
+        Write-Output 'OGC_CITE_CONSOLE_ATTEMPT_LOCAL_BINDING_SELF_TEST=PASS'
     } finally {
         if ([IO.Directory]::Exists($temporary)) { [IO.Directory]::Delete($temporary, $true) }
     }
@@ -716,7 +936,45 @@ if (-not [string]::IsNullOrWhiteSpace($CandidateDataDirectory)) {
         ($candidateData.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
         throw 'candidate data directory override is invalid'
     }
-    $values.GEOSERVER_DATA_DIR = $candidateData.FullName
+    if (-not $AuthenticatedForwarding) {
+        $values.GEOSERVER_DATA_DIR = $candidateData.FullName
+    }
+}
+if ($AuthenticatedForwarding) {
+    if ($Target -cne 'candidate' -or $SuiteId -notin @('ets-wfs20', 'ets-wmts10')) {
+        throw 'authenticated forwarding is restricted to candidate WFS 2.0 and WMTS'
+    }
+    if (-not (Test-Path -LiteralPath $forwarderPath -PathType Leaf)) {
+        throw 'OGC CITE authenticated forwarder is missing'
+    }
+    $CandidateHistoryPath = Get-SafeCandidatePath $CandidateHistoryPath $true $true `
+        'candidate feature history path'
+    $CandidateTileCacheDirectory = Get-SafeCandidatePath `
+        $CandidateTileCacheDirectory $false $true 'candidate tile cache directory'
+    $CandidateStatePath = Get-SafeCandidatePath $CandidateStatePath $true $false `
+        'candidate state path'
+    if (-not $explicitEnvFile -or [string]::IsNullOrWhiteSpace($CandidateAttemptDirectory) -or
+        [string]::IsNullOrWhiteSpace($CandidateDataDirectory)) {
+        throw 'authenticated candidate requires an explicit attempt-local environment binding'
+    }
+    Assert-AttemptLocalEnvironmentBinding $CandidateAttemptDirectory $CandidateBinary $EnvFile $values `
+        $CandidateDataDirectory @($CandidateHistoryPath, $CandidateTileCacheDirectory,
+            $CandidateStatePath)
+    if ($SuiteId -ceq 'ets-wmts10') {
+        $attemptEvidence = Join-Path ([IO.Path]::GetFullPath($CandidateAttemptDirectory)) `
+            'candidate/evidence'
+        foreach ($marker in @(
+                'wmts10-data-admission.pass.marker',
+                'optimized-build-invoked.marker',
+                'wmts10-authenticated-preflight.pass.marker'
+            )) {
+            if (-not (Test-Path -LiteralPath (
+                    Join-Path $attemptEvidence $marker
+                ) -PathType Leaf)) {
+                throw 'WMTS official execution admission marker is missing'
+            }
+        }
+    }
 }
 
 $policy = Get-StrictJson $policyPath 'OGC CITE console execution policy'
@@ -728,6 +986,8 @@ if ($contract.Count -ne 1 -or $pin.Count -ne 1 -or -not [bool]$contract[0].read_
     throw 'OGC CITE console suite contract is invalid'
 }
 $contract = $contract[0]
+$targetProtocolVersion = Get-EffectiveTargetVersion $contract `
+    ([bool]$Wfs202ExecutionProfile) $SuiteId $Target
 $pin = $pin[0]
 
 $sourceRoot = [IO.Path]::GetFullPath($SourcePreparationDirectory)
@@ -790,6 +1050,15 @@ $publication = Join-Path $staging 'publication'
 $candidate = $null
 $candidateOut = $null
 $candidateErr = $null
+$forwarder = $null
+$forwarderOut = $null
+$forwarderErr = $null
+$readerToken = ''
+$adminToken = ''
+$authenticationIdentity = 'anonymous-read-only'
+$candidateBinarySha256 = ''
+$historySha256Before = ''
+$postgisBindingSha256 = ''
 $runner = $null
 $stdout = ''
 $stderr = ''
@@ -803,8 +1072,15 @@ try {
         if ($binaryItem.LinkType -or $binaryItem.Length -le 0 -or $binaryItem.Length -gt 256MB) {
             throw 'OGC CITE candidate binary is invalid'
         }
-        $port = Get-FreeLoopbackPort
-        $base = "http://127.0.0.1:$port"
+        $candidateBinarySha256 = (Get-FileHash -LiteralPath $binary `
+                -Algorithm SHA256).Hash.ToLowerInvariant()
+        $backendPort = Get-FreeLoopbackPort
+        $publicPort = if ($AuthenticatedForwarding) { Get-FreeLoopbackPort } else { $backendPort }
+        while ($publicPort -eq $backendPort -and $AuthenticatedForwarding) {
+            $publicPort = Get-FreeLoopbackPort
+        }
+        $backendBase = "http://127.0.0.1:$backendPort"
+        $base = "http://127.0.0.1:$publicPort"
         $start = [Diagnostics.ProcessStartInfo]::new()
         Reset-OwnedCandidateEnvironment $start
         $start.FileName = $binary
@@ -812,11 +1088,34 @@ try {
         $start.CreateNoWindow = $true
         $start.RedirectStandardOutput = $true
         $start.RedirectStandardError = $true
-        $start.Environment['GEOSERVER_RS_LISTEN_ADDRESS'] = "127.0.0.1:$port"
+        $start.Environment['GEOSERVER_RS_LISTEN_ADDRESS'] = "127.0.0.1:$backendPort"
         $start.Environment['GEOSERVER_RS_ONLINE_RESOURCE'] = "$base/ows"
-        $start.Environment['GEOSERVER_RS_ALLOW_ANONYMOUS_READ'] = 'true'
+        if ($Wfs202ExecutionProfile) {
+            $start.Environment['GEOSERVER_RS_WFS_202'] = 'true'
+        }
         $start.Environment['GEOSERVER_DATA_DIR'] = [string]$values.GEOSERVER_DATA_DIR
         $start.Environment['POSTGIS_URL'] = [string]$values.POSTGIS_URL
+        if ($AuthenticatedForwarding) {
+            $authenticationIdentity = 'isolated-operation-scoped-forwarder'
+            $readerToken = [Convert]::ToBase64String(
+                [Security.Cryptography.RandomNumberGenerator]::GetBytes(32)
+            ).TrimEnd('=').Replace('+', '-').Replace('/', '_')
+            $adminToken = [Convert]::ToBase64String(
+                [Security.Cryptography.RandomNumberGenerator]::GetBytes(32)
+            ).TrimEnd('=').Replace('+', '-').Replace('/', '_')
+            $historySha256Before = (Get-FileHash -LiteralPath $CandidateHistoryPath `
+                    -Algorithm SHA256).Hash.ToLowerInvariant()
+            $postgisBindingSha256 = Get-Utf8Sha256 ([string]$values.POSTGIS_URL)
+            $start.Environment['GEOSERVER_RS_BEARER_TOKEN'] = $readerToken
+            $start.Environment['GEOSERVER_RS_ADMIN_BEARER_TOKEN'] = $adminToken
+            $start.Environment['GEOSERVER_RS_FEATURE_HISTORY_PATH'] = $CandidateHistoryPath
+            $start.Environment['GEOSERVER_RS_TILE_CACHE_DIR'] = $CandidateTileCacheDirectory
+            $start.Environment['GEOSERVER_RS_STATE_PATH'] = $CandidateStatePath
+            $start.Environment['GEOSERVER_RS_LOCK_SCHEMA'] = $CandidateLockSchema
+            $start.Environment['GEOSERVER_RS_LOCK_PREFIX'] = $CandidateLockPrefix
+        } else {
+            $start.Environment['GEOSERVER_RS_ALLOW_ANONYMOUS_READ'] = 'true'
+        }
         $candidate = [Diagnostics.Process]::new()
         $candidate.StartInfo = $start
         if (-not $candidate.Start()) { throw 'OGC CITE candidate process start failed' }
@@ -827,18 +1126,55 @@ try {
         while ([DateTime]::UtcNow -lt $deadline) {
             if ($candidate.HasExited) { throw 'OGC CITE candidate exited during startup' }
             try {
-                $probe = Invoke-WebRequest -Uri "$base/health/ready" -TimeoutSec 2 `
+                $probe = Invoke-WebRequest -Uri "$backendBase/health/ready" -TimeoutSec 2 `
                     -SkipHttpErrorCheck
                 if ([int]$probe.StatusCode -eq 200) { $ready = $true; break }
             } catch { }
             Start-Sleep -Milliseconds 200
         }
         if (-not $ready) { throw 'OGC CITE candidate readiness timeout' }
+        if ($AuthenticatedForwarding) {
+            $proxyStart = [Diagnostics.ProcessStartInfo]::new()
+            $proxyStart.FileName = (Get-Command pwsh -ErrorAction Stop).Source
+            $proxyStart.UseShellExecute = $false
+            $proxyStart.CreateNoWindow = $true
+            $proxyStart.RedirectStandardOutput = $true
+            $proxyStart.RedirectStandardError = $true
+            $proxyStart.Environment['TASTEGEO_CITE_FORWARD_AUTHORIZATION'] =
+                "Bearer $readerToken"
+            $proxyStart.Environment['TASTEGEO_CITE_FORWARD_ADMIN_AUTHORIZATION'] =
+                "Bearer $adminToken"
+            foreach ($argument in @('-NoProfile', '-File', $forwarderPath, '-ListenPort',
+                    [string]$publicPort, '-UpstreamBase', $backendBase)) {
+                [void]$proxyStart.ArgumentList.Add($argument)
+            }
+            $forwarder = [Diagnostics.Process]::new()
+            $forwarder.StartInfo = $proxyStart
+            if (-not $forwarder.Start()) {
+                throw 'OGC CITE authenticated forwarder failed to start'
+            }
+            $forwarderOut = $forwarder.StandardOutput.ReadToEndAsync()
+            $forwarderErr = $forwarder.StandardError.ReadToEndAsync()
+            $deadline = [DateTime]::UtcNow.AddSeconds($StartupTimeoutSeconds)
+            $proxyReady = $false
+            while ([DateTime]::UtcNow -lt $deadline) {
+                if ($forwarder.HasExited) {
+                    throw 'OGC CITE authenticated forwarder exited during startup'
+                }
+                try {
+                    $probe = Invoke-WebRequest -Uri "$base/health/ready" -TimeoutSec 2 `
+                        -SkipHttpErrorCheck
+                    if ([int]$probe.StatusCode -eq 200) { $proxyReady = $true; break }
+                } catch { }
+                Start-Sleep -Milliseconds 200
+            }
+            if (-not $proxyReady) { throw 'OGC CITE authenticated forwarder readiness timeout' }
+        }
     } else { $base = ([string]$values.REFERENCE_URL).TrimEnd('/') }
 
     $targetUrl = $base.TrimEnd('/') + [string]$contract.capabilities_path +
         '?SERVICE=' + [string]$contract.service + '&REQUEST=GetCapabilities&VERSION=' +
-        [string]$contract.version
+        $targetProtocolVersion
 
     $teHome = Join-Path $work 'te-home'
     $teBase = Join-Path $work 'te-base'
@@ -1003,10 +1339,35 @@ try {
     $verdict = Get-CiteExecutionVerdict $exitCode $counts $earlCounts `
         $officialSuitePassed
 
+    $historySha256After = ''
+    if ($Target -ceq 'candidate') {
+        $candidateBinarySha256After = (Get-FileHash -LiteralPath $binary `
+                -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($candidateBinarySha256After -cne $candidateBinarySha256) {
+            throw 'OGC CITE candidate binary changed during execution'
+        }
+        if ($AuthenticatedForwarding) {
+            $historySha256After = (Get-FileHash -LiteralPath $CandidateHistoryPath `
+                    -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($SuiteId -ceq 'ets-wmts10' -and
+                $historySha256After -cne $historySha256Before) {
+                throw 'WMTS execution unexpectedly changed WFS feature history'
+            }
+        }
+    }
+
     $replacements = [Collections.Generic.List[object]]::new()
     $replacements.Add([pscustomobject]@{ Value = $targetUrl; Placeholder = '${CITE_TARGET_URL}' })
     $replacements.Add([pscustomobject]@{ Value = $base; Placeholder = '${CITE_TARGET_BASE}' })
     $replacements.Add([pscustomobject]@{ Value = $staging; Placeholder = '${CITE_STAGING}' })
+    foreach ($secretValue in @($readerToken, $adminToken, "Bearer $readerToken",
+            "Bearer $adminToken")) {
+        if (-not [string]::IsNullOrWhiteSpace($secretValue)) {
+            $replacements.Add([pscustomobject]@{
+                    Value = $secretValue; Placeholder = '${CITE_AUTHORIZATION}'
+                })
+        }
+    }
     foreach ($name in @($values.Keys | Where-Object {
                 $_ -notin @('TARGET_VERSION', 'RUST_LOG') -and
                 ([string]$values[$_]).Length -ge 8
@@ -1037,7 +1398,9 @@ try {
         teamengine_commit = [string]$suitePolicy.teamengine.commit
         source_tree_sha1 = [string]$suiteRecord[0].tree_sha1
         target = $Target
-        authentication_identity = 'anonymous-read-only'
+        wfs_202_execution_profile = [bool]$Wfs202ExecutionProfile
+        target_protocol_version = $targetProtocolVersion
+        authentication_identity = $authenticationIdentity
         target_url_materialized = $false
         exit_code = $exitCode
         official_suite_passed = $officialSuitePassed
@@ -1067,9 +1430,28 @@ try {
         summary_sha256 = (Get-FileHash -LiteralPath $reportPath -Algorithm SHA256).Hash.ToLowerInvariant()
         summary_bytes = (Get-Item -LiteralPath $reportPath).Length
     }
+    if ($Target -ceq 'candidate') {
+        $manifest.candidate_binary_sha256 = $candidateBinarySha256
+    }
+    if ($AuthenticatedForwarding) {
+        $manifest.authenticated_forwarding = $true
+        $manifest.feature_history_sha256_before = $historySha256Before
+        $manifest.feature_history_sha256_after = $historySha256After
+        $manifest.postgis_binding_sha256 = $postgisBindingSha256
+        $manifest.lock_schema = $CandidateLockSchema
+        $manifest.lock_prefix = $CandidateLockPrefix
+    }
     Write-CreateNewUtf8 (Join-Path $publication 'execution-manifest.json') `
         ((($manifest | ConvertTo-Json -Depth 8) -replace "`r", '') + "`n")
 
+    if ($forwarder) {
+        if (-not $forwarder.HasExited) { $forwarder.Kill($true) }
+        $forwarder.WaitForExit(5000) | Out-Null
+        $forwarderOut.GetAwaiter().GetResult() | Out-Null
+        $forwarderErr.GetAwaiter().GetResult() | Out-Null
+        $forwarder.Dispose()
+        $forwarder = $null
+    }
     if ($candidate) {
         if (-not $candidate.HasExited) { $candidate.Kill($true) }
         $candidate.WaitForExit(5000) | Out-Null
@@ -1102,6 +1484,13 @@ try {
             $candidate.Dispose()
         } catch { }
     }
+    if ($forwarder) {
+        try {
+            if (-not $forwarder.HasExited) { $forwarder.Kill($true) }
+            $forwarder.WaitForExit(5000) | Out-Null
+            $forwarder.Dispose()
+        } catch { }
+    }
     if ($null -ne $staging -and [IO.Directory]::Exists($staging)) {
         try {
             $replacements = [Collections.Generic.List[object]]::new()
@@ -1110,6 +1499,14 @@ try {
                     [pscustomobject]@{ Value = $base; Placeholder = '${CITE_TARGET_BASE}' },
                     [pscustomobject]@{ Value = $staging; Placeholder = '${CITE_STAGING}' }
                 )) { $replacements.Add($replacement) }
+            foreach ($secretValue in @($readerToken, $adminToken, "Bearer $readerToken",
+                    "Bearer $adminToken")) {
+                if (-not [string]::IsNullOrWhiteSpace($secretValue)) {
+                    $replacements.Add([pscustomobject]@{
+                            Value = $secretValue; Placeholder = '${CITE_AUTHORIZATION}'
+                        })
+                }
+            }
             foreach ($name in @($values.Keys | Where-Object {
                         ([string]$values[$_]).Length -ge 8
                     } | Sort-Object { ([string]$values[$_]).Length } -Descending)) {
@@ -1126,7 +1523,7 @@ try {
             Write-CreateNewUtf8 (Join-Path $publication 'runner.log.sanitized.txt') $safe
             $diagnostic = [ordered]@{
                 schema_version = 1; suite_id = $SuiteId; target = $Target
-                authentication_identity = 'anonymous-read-only'
+                authentication_identity = $authenticationIdentity
                 target_url_materialized = $false; status = 'runner-error'
                 exit_code = $exitCode; release_eligible = $false
             }

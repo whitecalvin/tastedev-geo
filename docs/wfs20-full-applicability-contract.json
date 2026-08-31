@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "profile_id": "native-windows-wfs20-full-applicability-v1",
+  "protocol_version": "2.0.0",
+  "temporal_fixture": {
+    "calendar_date_storage": "postgres-date",
+    "calendar_date_timezone": "UTC",
+    "calendar_date_xml_suffix": "Z",
+    "date_time_storage": "postgres-timestamptz"
+  },
+  "baseline": {
+    "attempt": 17,
+    "total": 183,
+    "passed": 158,
+    "failed": 0,
+    "skipped": 25
+  },
+  "fixture_closable": {
+    "count": 24,
+    "groups": [
+      { "id": "other-crs", "count": 1 },
+      { "id": "nillable-properties", "count": 4 },
+      { "id": "intersects-curve", "count": 4 },
+      { "id": "intersects-polygon", "count": 4 },
+      { "id": "temporal-instant-period", "count": 10 },
+      { "id": "spatial-join", "count": 1 }
+    ]
+  },
+  "version_gated": {
+    "count": 1,
+    "test": "LockFeatureTests#lockFeatureWithLockIdAndQuery",
+    "required_protocol_version": "2.0.2",
+    "disposition": "not-executable-under-fixed-2.0.0-profile"
+  },
+  "next_observation": {
+    "attempt": 18,
+    "maximum_passed_under_fixed_profile": 182,
+    "expected_failed": 0,
+    "expected_skipped": 1,
+    "policy_update_allowed_before_observation": false
+  }
+}

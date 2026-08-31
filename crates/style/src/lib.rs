@@ -41,6 +41,12 @@ pub struct Rule {
     pub min_scale: Option<f64>,
     pub max_scale: Option<f64>,
     pub filter: Option<Expression>,
+    /// `GeoServer`'s bounded `generic` style dispatch condition.
+    ///
+    /// This is intentionally narrower than arbitrary function execution: only
+    /// `dimension(geometry()) = 0|1|2` is admitted by the parser.
+    pub geometry_dimension: Option<u8>,
+    pub else_filter: bool,
     pub symbolizers: Vec<Symbolizer>,
 }
 
@@ -296,6 +302,7 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                     | "PropertyName"
                     | "Literal"
                     | "Function"
+                    | "ElseFilter"
                     | "Priority"
                     | "Sub"
                     | "VendorOption" => {}
@@ -358,6 +365,14 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                         RasterContrastEnhancement::Normalize,
                         reader.buffer_position(),
                     )?,
+                    "ElseFilter" => {
+                        rule.as_mut()
+                            .ok_or_else(|| StyleError::Unsupported {
+                                element: "ElseFilter outside Rule".into(),
+                                position: reader.buffer_position(),
+                            })?
+                            .else_filter = true;
+                    }
                     "Stroke"
                     | "Fill"
                     | "Graphic"
@@ -433,14 +448,22 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                         let end = usize::try_from(reader.buffer_position())
                             .map_err(|_| StyleError::StructuralLimit)?;
                         let filter = self_contained_filter(&input[start..end], &namespaces)?;
-                        let expression = parse_filter_xml(&filter, FilterLimits::default())
-                            .map_err(|error| StyleError::InvalidFilter(error.to_string()))?;
-                        rule.as_mut()
-                            .ok_or_else(|| StyleError::Unsupported {
-                                element: "Filter outside Rule".into(),
-                                position: reader.buffer_position(),
-                            })?
-                            .filter = Some(expression);
+                        let target_rule = rule.as_mut().ok_or_else(|| StyleError::Unsupported {
+                            element: "Filter outside Rule".into(),
+                            position: reader.buffer_position(),
+                        })?;
+                        match parse_filter_xml(&filter, FilterLimits::default()) {
+                            Ok(expression) => target_rule.filter = Some(expression),
+                            Err(error) => match parse_geoserver_dispatch_filter(&filter) {
+                                Some(GeoServerDispatchFilter::GeometryDimension(dimension)) => {
+                                    target_rule.geometry_dimension = Some(dimension);
+                                }
+                                Some(GeoServerDispatchFilter::Coverage) => {}
+                                None => {
+                                    return Err(StyleError::InvalidFilter(error.to_string()));
+                                }
+                            },
+                        }
                         filter_region = None;
                     }
                     depth = depth.saturating_sub(1);
@@ -499,6 +522,69 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
         return Err(StyleError::InvalidScaleRange);
     }
     Ok(style)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum GeoServerDispatchFilter {
+    GeometryDimension(u8),
+    Coverage,
+}
+
+fn parse_geoserver_dispatch_filter(input: &[u8]) -> Option<GeoServerDispatchFilter> {
+    let mut reader = Reader::from_reader(input);
+    reader.config_mut().trim_text(true);
+    let mut comparison_count = 0_u8;
+    let mut functions = Vec::new();
+    let mut literal = String::new();
+    let mut in_literal = false;
+    loop {
+        match reader.read_event().ok()? {
+            Event::Start(event) | Event::Empty(event) => {
+                let name = local_name(event.name().as_ref());
+                if !matches!(
+                    name.as_str(),
+                    "Filter" | "PropertyIsEqualTo" | "Function" | "Literal"
+                ) {
+                    return None;
+                }
+                if name == "PropertyIsEqualTo" {
+                    comparison_count = comparison_count.checked_add(1)?;
+                } else if name == "Function" {
+                    let function = event.attributes().flatten().find_map(|attribute| {
+                        (local_name(attribute.key.as_ref()) == "name")
+                            .then(|| String::from_utf8_lossy(attribute.value.as_ref()).into_owned())
+                    })?;
+                    functions.push(function);
+                } else if name == "Literal" {
+                    in_literal = !event.is_empty();
+                }
+            }
+            Event::Text(text) if in_literal => {
+                literal.push_str(text.decode().ok()?.as_ref());
+            }
+            Event::End(event) => {
+                if local_name(event.name().as_ref()) == "Literal" {
+                    in_literal = false;
+                }
+            }
+            Event::Eof => break,
+            Event::Text(_) | Event::Decl(_) => {}
+            _ => return None,
+        }
+    }
+    if comparison_count != 1 {
+        return None;
+    }
+    match functions.as_slice() {
+        [dimension, geometry] if dimension == "dimension" && geometry == "geometry" => {
+            let dimension = literal.trim().parse::<u8>().ok()?;
+            (dimension <= 2).then_some(GeoServerDispatchFilter::GeometryDimension(dimension))
+        }
+        [coverage] if coverage == "isCoverage" && literal.trim().eq_ignore_ascii_case("true") => {
+            Some(GeoServerDispatchFilter::Coverage)
+        }
+        _ => None,
+    }
 }
 
 fn record_style_namespaces(
@@ -1062,6 +1148,24 @@ mod tests {
         let foreign = br#"<StyledLayerDescriptor xmlns:x="urn:foreign"><Rule><x:Filter><x:Include/></x:Filter><LineSymbolizer/></Rule></StyledLayerDescriptor>"#;
         assert!(matches!(
             parse_sld(foreign, ParseLimits::default()),
+            Err(StyleError::InvalidFilter(_))
+        ));
+    }
+
+    #[test]
+    fn parses_only_bounded_geoserver_generic_dispatch_filters() {
+        let xml = br#"<StyledLayerDescriptor xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><UserStyle><FeatureTypeStyle>
+          <Rule><ogc:Filter><ogc:PropertyIsEqualTo><ogc:Function name="isCoverage"/><ogc:Literal>true</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Filter><RasterSymbolizer/></Rule>
+          <Rule><ogc:Filter><ogc:PropertyIsEqualTo><ogc:Function name="dimension"><ogc:Function name="geometry"/></ogc:Function><ogc:Literal>2</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Filter><PolygonSymbolizer/></Rule>
+        </FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>"#;
+        let parsed = parse_sld(xml, ParseLimits::default()).unwrap();
+        assert_eq!(parsed.rules.len(), 2);
+        assert_eq!(parsed.rules[0].geometry_dimension, None);
+        assert_eq!(parsed.rules[1].geometry_dimension, Some(2));
+
+        let unbounded = br#"<StyledLayerDescriptor xmlns:ogc="http://www.opengis.net/ogc"><Rule><ogc:Filter><ogc:PropertyIsEqualTo><ogc:Function name="env"/><ogc:Literal>true</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Filter><PointSymbolizer/></Rule></StyledLayerDescriptor>"#;
+        assert!(matches!(
+            parse_sld(unbounded, ParseLimits::default()),
             Err(StyleError::InvalidFilter(_))
         ));
     }

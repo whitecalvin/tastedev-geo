@@ -2,10 +2,66 @@
   "schema_version": 1,
   "profile": "core-required",
   "release_evidence": false,
+  "functional_assessment": {
+    "status": "complete",
+    "profile": "core-required-functional",
+    "assessed_at": "2026-08-31",
+    "workspace_verification": "pass",
+    "automated_ogc_cases": {
+      "passed": 10,
+      "failed": 0
+    },
+    "automated_security_cases": {
+      "passed": 91,
+      "failed": 0
+    },
+    "service_states": {
+      "WMS-001": "locally-verified-core",
+      "WFS-001": "officially-locally-verified-full-applicability",
+      "WMTS-001": "locally-remediated-official-full-rerun-pending",
+      "WCS-001": "locally-verified-core",
+      "REST-001": "locally-verified-core-partial-geoserver-vocabulary",
+      "DATASTORE-001": "locally-and-live-postgis-verified",
+      "VECTORSTORE-001": "live-postgis-geopackage-and-real-shapefile-verified",
+      "RASTERSTORE-001": "locally-verified-core"
+    },
+    "known_blocker_high_product_defects": 0,
+    "unresolved_functional_observations": [
+      "WMTS 1.0 Attempt 36 materialized and verified five pinned archives, built and bound one candidate, passed zero-state authenticated preflight and ran the official suite exactly once: 62 total, 53 pass, 1 direct failure, 4 inherited failures and 4 skips. All observed root causes are locally remediated and regression-tested, but a separately approved zero-state Attempt 37 is required before claiming 62/62"
+    ],
+    "official_functional_observations": {
+      "WFS-001": {
+        "attempt": 31,
+        "profile": "WFS 2.0.2 full applicability",
+        "total": 183,
+        "passed": 183,
+        "failed": 0,
+        "skipped": 0,
+        "release_eligible": false,
+        "evidence": ".runtime/wfs20-cite-attempt-31/candidate/evidence/official-attempt31-observation.json"
+      }
+    },
+    "differential_observation": {
+      "cases": 17,
+      "requests": 76,
+      "failed": 0,
+      "pending": 0,
+      "status": "pass"
+    },
+    "deferred_release_only_gates": [
+      "FUZZ-002",
+      "DIST-001",
+      "FFI-001",
+      "signing",
+      "deployment",
+      "revision-4"
+    ]
+  },
   "sources": [
     "Cargo.toml",
     "crates/*/Cargo.toml",
     "docs/differential-compatibility-matrix.json",
+    "docs/core-functional-verification.json",
     "RELEASE_READINESS.md"
   ],
   "features": [

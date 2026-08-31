@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "product": "TasteGeo",
+  "profile": "core-required-functional",
+  "assessed_at": "2026-08-31",
+  "status": "pass",
+  "release_eligible": false,
+  "report": "FINAL_FUNCTIONAL_COMPLETION_REPORT.md",
+  "wfs_202": {
+    "attempt": 31,
+    "total": 183,
+    "passed": 183,
+    "failed": 0,
+    "skipped": 0,
+    "source_binary_harness_binding": "pass"
+  },
+  "workspace": {
+    "fmt": "pass",
+    "clippy_all_targets_all_features_warnings_denied": "pass",
+    "tests_all_features": "pass",
+    "doc_tests": "pass"
+  },
+  "differential": {
+    "cases": 17,
+    "requests": 76,
+    "failed": 0,
+    "pending": 0,
+    "status": "pass"
+  },
+  "security": {
+    "automated_passed": 91,
+    "automated_failed": 0,
+    "deferred_release_cases": ["FUZZ-002", "DIST-001", "FFI-001"]
+  },
+  "external_integrations": {
+    "existing_data_dir_import_analysis_migration_rollback": "pass",
+    "postgis_integration_cases": 6,
+    "postgis_integration_status": "pass",
+    "geopackage_read_only_existing_fixture": "pass",
+    "real_shapefile_fixture": "pass",
+    "legacy_wfs_geometry": "pass",
+    "admitted_wmts_legend_tile_rendering": "pass"
+  },
+  "known_blocker_high_product_defects": 0,
+  "unresolved_functional_observations": [
+    "WMTS 1.0 Attempt 36 ran officially once after five-archive admission and reported 53 pass, 1 direct failure, 4 inherited failures and 4 skips out of 62; every observed root cause is locally remediated, but Attempt 37 remains required for official 62/62 proof"
+  ],
+  "deferred_release_gates": [
+    "official-independent-attestation",
+    "signing",
+    "hosted-fuzz",
+    "production-runtime",
+    "distributed-validation",
+    "independent-ffi-audit",
+    "production-rollout-and-recovery",
+    "revision-4-endurance"
+  ]
+}

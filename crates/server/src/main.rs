@@ -30,6 +30,13 @@ enum StartupMode {
     HealthCheck,
 }
 
+#[derive(Clone, Default)]
+struct NativeRuntimeBackends {
+    feature_locks: Option<Arc<dyn wfs::FeatureLockBackend>>,
+    feature_versions: Option<Arc<wfs::FeatureVersionManager>>,
+    tile_cache: Option<Arc<tile_cache::FileTileCache>>,
+}
+
 #[tokio::main]
 async fn main() -> std::io::Result<()> {
     let native_source = NativeConfigSource::from_process()?;
@@ -42,21 +49,27 @@ async fn main() -> std::io::Result<()> {
     run_server(native_source.resolve()?).await
 }
 
+#[allow(clippy::too_many_lines)]
 async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
     let data_dir = native.data_dir;
     let online_resource = native
         .online_resource
         .unwrap_or_else(|| "http://127.0.0.1:8081/ows".to_owned());
     let bootstrap_limits = ows_bootstrap_limits_from_environment()?;
-    let feature_locks = durable_feature_locks(&bootstrap_limits).await?;
-    let tile_cache = file_tile_cache(&data_dir, native.tile_cache_dir.as_deref())?;
+    let backends = native_runtime_backends(
+        &data_dir,
+        native.tile_cache_dir.as_deref(),
+        &bootstrap_limits,
+    )
+    .await?;
     let imported = bootstrap_ows_from_data_dir_with_runtime_backends(
         &data_dir,
         online_resource.clone(),
         8 * 1024 * 1024,
         &bootstrap_limits,
-        feature_locks.clone(),
-        tile_cache.clone(),
+        backends.feature_locks.clone(),
+        backends.feature_versions.clone(),
+        backends.tile_cache.clone(),
     )
     .await
     .map_err(|_| std::io::Error::other("OWS bootstrap failed"))?;
@@ -66,8 +79,7 @@ async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
         imported,
         online_resource.clone(),
         &bootstrap_limits,
-        feature_locks.clone(),
-        tile_cache.clone(),
+        &backends,
     )
     .await?;
     let durable_mode = durable_store.is_some();
@@ -77,14 +89,10 @@ async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
         reloadable = reloadable.with_durable_store(store);
     }
     let reloadable = std::sync::Arc::new(reloadable);
-    let catalog_rebuilder = catalog_rebuilder(
-        online_resource.clone(),
-        &bootstrap_limits,
-        feature_locks.as_ref(),
-        tile_cache.as_ref(),
-    );
+    let catalog_rebuilder =
+        catalog_rebuilder(online_resource.clone(), &bootstrap_limits, &backends);
     let mut state = AppState::new(RequestLimits::default())
-        .with_tile_cache_metrics(tile_cache.clone())
+        .with_tile_cache_metrics(backends.tile_cache.clone())
         .with_ows_handler(reloadable.clone())
         .with_rest_catalog(reloadable.clone())
         .with_catalog_rebuilder(catalog_rebuilder)
@@ -97,10 +105,13 @@ async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
             8 * 1024 * 1024,
             bootstrap_limits,
         );
-        if let Some(feature_locks) = feature_locks {
+        if let Some(feature_locks) = backends.feature_locks.clone() {
             trigger = trigger.with_feature_lock_backend(feature_locks);
         }
-        if let Some(tile_cache) = tile_cache {
+        if let Some(feature_versions) = backends.feature_versions.clone() {
+            trigger = trigger.with_feature_version_manager(feature_versions);
+        }
+        if let Some(tile_cache) = backends.tile_cache.clone() {
             trigger = trigger.with_tile_cache(tile_cache);
         }
         Arc::new(trigger)
@@ -143,17 +154,31 @@ async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
     result
 }
 
+async fn native_runtime_backends(
+    data_dir: &Path,
+    tile_cache_dir: Option<&Path>,
+    limits: &OwsBootstrapLimits,
+) -> std::io::Result<NativeRuntimeBackends> {
+    Ok(NativeRuntimeBackends {
+        feature_locks: durable_feature_locks(limits).await?,
+        feature_versions: durable_feature_versions(data_dir, limits)?,
+        tile_cache: file_tile_cache(data_dir, tile_cache_dir)?,
+    })
+}
+
 fn catalog_rebuilder(
     online_resource: String,
     limits: &OwsBootstrapLimits,
-    feature_locks: Option<&Arc<dyn wfs::FeatureLockBackend>>,
-    tile_cache: Option<&Arc<tile_cache::FileTileCache>>,
+    backends: &NativeRuntimeBackends,
 ) -> Arc<CatalogRebuilder> {
     let mut rebuilder = CatalogRebuilder::new(online_resource, *limits);
-    if let Some(backend) = feature_locks {
+    if let Some(backend) = &backends.feature_locks {
         rebuilder = rebuilder.with_feature_lock_backend(backend.clone());
     }
-    if let Some(cache) = tile_cache {
+    if let Some(manager) = &backends.feature_versions {
+        rebuilder = rebuilder.with_feature_version_manager(manager.clone());
+    }
+    if let Some(cache) = &backends.tile_cache {
         rebuilder = rebuilder.with_tile_cache(cache.clone());
     }
     Arc::new(rebuilder)
@@ -239,8 +264,7 @@ async fn recover_durable_runtime(
     imported: OwsBootstrap,
     online_resource: String,
     limits: &OwsBootstrapLimits,
-    feature_locks: Option<Arc<dyn wfs::FeatureLockBackend>>,
-    tile_cache: Option<Arc<tile_cache::FileTileCache>>,
+    backends: &NativeRuntimeBackends,
 ) -> std::io::Result<(OwsBootstrap, Option<DurableRestStateStore>)> {
     let Some(path) = state_path else {
         return Ok((imported, None));
@@ -257,8 +281,9 @@ async fn recover_durable_runtime(
         state.catalog.clone(),
         online_resource,
         limits,
-        feature_locks,
-        tile_cache,
+        backends.feature_locks.clone(),
+        backends.feature_versions.clone(),
+        backends.tile_cache.clone(),
     )
     .await
     .map_err(|_| std::io::Error::other("runtime state catalog activation failed"))?;
@@ -321,6 +346,7 @@ fn optional_environment(name: &str) -> std::io::Result<Option<String>> {
 
 fn ows_bootstrap_limits_from_environment() -> std::io::Result<OwsBootstrapLimits> {
     let mut limits = OwsBootstrapLimits::default();
+    limits.wfs_202 = explicit_boolean_environment("GEOSERVER_RS_WFS_202")?;
     limits.max_scan_features = parse_feature_scan_limit(
         optional_environment("GEOSERVER_RS_MAX_SCAN_FEATURES")?.as_deref(),
         limits.max_features,
@@ -542,6 +568,40 @@ async fn durable_feature_locks(
     Ok(Some(Arc::new(backend)))
 }
 
+fn durable_feature_versions(
+    data_dir: &Path,
+    limits: &OwsBootstrapLimits,
+) -> std::io::Result<Option<Arc<wfs::FeatureVersionManager>>> {
+    let Some(raw_path) = std::env::var_os("GEOSERVER_RS_FEATURE_HISTORY_PATH") else {
+        return Ok(None);
+    };
+    let path = std::path::PathBuf::from(raw_path);
+    if !path.is_absolute() {
+        return Err(std::io::Error::other(
+            "feature history path must be absolute",
+        ));
+    }
+    let parent = path
+        .parent()
+        .ok_or_else(|| std::io::Error::other("feature history path is invalid"))?;
+    let canonical_parent = parent
+        .canonicalize()
+        .map_err(|_| std::io::Error::other("feature history parent is unavailable"))?;
+    let canonical_data_dir = data_dir
+        .canonicalize()
+        .map_err(|_| std::io::Error::other("data directory is unavailable"))?;
+    if canonical_parent.starts_with(canonical_data_dir) {
+        return Err(std::io::Error::other(
+            "feature history must be outside the source data directory",
+        ));
+    }
+    let max_features =
+        usize::try_from(limits.max_features.saturating_mul(10)).unwrap_or(usize::MAX);
+    let manager = wfs::FeatureVersionManager::open_file(path, max_features, 64, 64 * 1024 * 1024)
+        .map_err(|_| std::io::Error::other("feature history bootstrap failed"))?;
+    Ok(Some(Arc::new(manager)))
+}
+
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeSet;
@@ -552,9 +612,9 @@ mod tests {
     use tokio::net::TcpListener;
 
     use super::{
-        StartupMode, parse_explicit_boolean, parse_feature_scan_limit, parse_listener_address,
-        parse_local_roles, parse_startup_mode, parse_tile_cache_limits, probe_address,
-        readiness_probe, recover_durable_runtime, validate_native_data_dir,
+        NativeRuntimeBackends, StartupMode, parse_explicit_boolean, parse_feature_scan_limit,
+        parse_listener_address, parse_local_roles, parse_startup_mode, parse_tile_cache_limits,
+        probe_address, readiness_probe, recover_durable_runtime, validate_native_data_dir,
         validate_tile_cache_root,
     };
 
@@ -565,9 +625,26 @@ mod tests {
             &server::OwsBootstrapLimits::default(),
             None,
             None,
+            None,
         )
         .await
         .unwrap()
+    }
+
+    async fn recover_for_test(
+        data_dir: &Path,
+        state_path: std::ffi::OsString,
+        imported: server::OwsBootstrap,
+    ) -> std::io::Result<(server::OwsBootstrap, Option<server::DurableRestStateStore>)> {
+        recover_durable_runtime(
+            data_dir,
+            Some(state_path),
+            imported,
+            "http://localhost/ows".to_owned(),
+            &server::OwsBootstrapLimits::default(),
+            &NativeRuntimeBackends::default(),
+        )
+        .await
     }
 
     #[test]
@@ -748,14 +825,10 @@ mod tests {
         });
         store.save(&state).unwrap();
         let imported = empty_bootstrap().await;
-        let (recovered, durable) = recover_durable_runtime(
+        let (recovered, durable) = recover_for_test(
             data_dir.path(),
-            Some(state_path.clone().into_os_string()),
+            state_path.clone().into_os_string(),
             imported,
-            "http://localhost/ows".to_owned(),
-            &server::OwsBootstrapLimits::default(),
-            None,
-            None,
         )
         .await
         .unwrap();
@@ -775,14 +848,10 @@ mod tests {
         store.save(&newer).unwrap();
         std::fs::write(&state_path, b"{").unwrap();
         let imported = empty_bootstrap().await;
-        let (fallback, _) = recover_durable_runtime(
+        let (fallback, _) = recover_for_test(
             data_dir.path(),
-            Some(state_path.clone().into_os_string()),
+            state_path.clone().into_os_string(),
             imported,
-            "http://localhost/ows".to_owned(),
-            &server::OwsBootstrapLimits::default(),
-            None,
-            None,
         )
         .await
         .unwrap();
@@ -802,17 +871,9 @@ mod tests {
         std::fs::write(std::path::PathBuf::from(backup_path), b"{").unwrap();
         let imported = empty_bootstrap().await;
         assert!(
-            recover_durable_runtime(
-                data_dir.path(),
-                Some(state_path.into_os_string()),
-                imported,
-                "http://localhost/ows".to_owned(),
-                &server::OwsBootstrapLimits::default(),
-                None,
-                None,
-            )
-            .await
-            .is_err()
+            recover_for_test(data_dir.path(), state_path.into_os_string(), imported,)
+                .await
+                .is_err()
         );
     }
 

@@ -1,6 +1,7 @@
 #![doc = "Bounded WMTS 1.0 protocol models and capabilities serialization."]
 #![forbid(unsafe_code)]
 
+use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
 use ogc_common::{RequestContext, Service, ServiceProvider, Version};
@@ -30,6 +31,15 @@ pub struct LayerSummary {
     pub queryable: bool,
     pub geographic_bounds: Option<TileBounds>,
     pub web_mercator_bounds: Option<TileBounds>,
+    pub dimensions: Vec<SampleDimension>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SampleDimension {
+    pub identifier: String,
+    pub values: Vec<String>,
+    pub default: Option<String>,
+    pub current: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -51,6 +61,37 @@ pub struct Capabilities {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CapabilitiesError;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum CapabilitiesSection {
+    ServiceIdentification,
+    ServiceProvider,
+    OperationsMetadata,
+    Contents,
+    Themes,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GetCapabilitiesPlan {
+    pub sections: Option<BTreeSet<CapabilitiesSection>>,
+    pub response_format: &'static str,
+    pub update_sequence: UpdateSequenceDisposition,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UpdateSequenceDisposition {
+    Full,
+    Current,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GetCapabilitiesError {
+    InvalidRequest,
+    VersionNegotiationFailed,
+    MissingParameter(&'static str),
+    InvalidParameter(&'static str),
+    InvalidUpdateSequence,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct GetTilePlan {
     pub layer: String,
@@ -62,15 +103,142 @@ pub struct GetTilePlan {
     pub column: u32,
     pub format: String,
     pub bbox: (f64, f64, f64, f64),
+    pub dimensions: std::collections::BTreeMap<String, String>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum GetTileError {
     InvalidRequest,
     MissingParameter(&'static str),
     InvalidParameter(&'static str),
+    MissingDimension(String),
+    InvalidDimension(String),
     LayerNotDefined,
     TileOutOfRange(&'static str),
+}
+
+/// Plans the optional OWS Common parameters of a WMTS 1.0 `GetCapabilities` request.
+///
+/// A current update sequence produces an empty capabilities element, while an older
+/// sequence produces the current document and a newer sequence is rejected.
+///
+/// # Errors
+/// Returns a stable protocol error for unsupported versions, formats, sections, or
+/// update-sequence values.
+pub fn plan_get_capabilities(
+    context: &RequestContext,
+    current_update_sequence: u64,
+) -> Result<GetCapabilitiesPlan, GetCapabilitiesError> {
+    const WMTS_100: Version = Version {
+        major: 1,
+        minor: 0,
+        patch: 0,
+    };
+    if context.service != Service::Wmts
+        || !context.operation.eq_ignore_ascii_case("GetCapabilities")
+        || context.version.is_some_and(|version| version != WMTS_100)
+    {
+        return Err(GetCapabilitiesError::InvalidRequest);
+    }
+
+    if let Some(accepted) = context.parameters.first("ACCEPTVERSIONS")
+        && !accepted
+            .split(',')
+            .map(str::trim)
+            .any(|version| version == "1.0.0")
+    {
+        return Err(GetCapabilitiesError::VersionNegotiationFailed);
+    }
+
+    let response_format = match context.parameters.first("ACCEPTFORMATS") {
+        None => "text/xml; charset=utf-8",
+        Some(formats)
+            if formats
+                .split(',')
+                .map(str::trim)
+                .any(|format| format.eq_ignore_ascii_case("application/xml")) =>
+        {
+            "application/xml"
+        }
+        Some(formats)
+            if formats
+                .split(',')
+                .map(str::trim)
+                .any(|format| format.eq_ignore_ascii_case("text/xml")) =>
+        {
+            "text/xml; charset=utf-8"
+        }
+        Some(_) => return Err(GetCapabilitiesError::InvalidParameter("ACCEPTFORMATS")),
+    };
+
+    let sections = context
+        .parameters
+        .first("SECTIONS")
+        .map(parse_capabilities_sections)
+        .transpose()?;
+
+    let update_sequence = match context.parameters.first("UPDATESEQUENCE") {
+        None => UpdateSequenceDisposition::Full,
+        Some(value) => {
+            let current = current_update_sequence.to_string();
+            if value == current {
+                UpdateSequenceDisposition::Current
+            } else if update_sequence_is_older(value, &current) {
+                UpdateSequenceDisposition::Full
+            } else {
+                return Err(GetCapabilitiesError::InvalidUpdateSequence);
+            }
+        }
+    };
+    Ok(GetCapabilitiesPlan {
+        sections,
+        response_format,
+        update_sequence,
+    })
+}
+
+fn update_sequence_is_older(requested: &str, current: &str) -> bool {
+    match (requested.parse::<u64>(), current.parse::<u64>()) {
+        (Ok(requested), Ok(current)) => requested < current,
+        _ => requested < current,
+    }
+}
+
+fn parse_capabilities_sections(
+    value: &str,
+) -> Result<BTreeSet<CapabilitiesSection>, GetCapabilitiesError> {
+    let mut sections = BTreeSet::new();
+    let values = value.split(',').map(str::trim).collect::<Vec<_>>();
+    if value.is_empty() {
+        return Err(GetCapabilitiesError::MissingParameter("SECTIONS"));
+    }
+    if values.is_empty() || values.iter().any(|value| value.is_empty()) {
+        return Err(GetCapabilitiesError::InvalidParameter("SECTIONS"));
+    }
+    if values.iter().any(|value| value.eq_ignore_ascii_case("All")) {
+        if values.len() != 1 {
+            return Err(GetCapabilitiesError::InvalidParameter("SECTIONS"));
+        }
+        return Ok(BTreeSet::from([
+            CapabilitiesSection::ServiceIdentification,
+            CapabilitiesSection::ServiceProvider,
+            CapabilitiesSection::OperationsMetadata,
+            CapabilitiesSection::Contents,
+            CapabilitiesSection::Themes,
+        ]));
+    }
+    for value in values {
+        let section = match value {
+            "ServiceIdentification" => CapabilitiesSection::ServiceIdentification,
+            "ServiceProvider" => CapabilitiesSection::ServiceProvider,
+            "OperationsMetadata" => CapabilitiesSection::OperationsMetadata,
+            "Contents" => CapabilitiesSection::Contents,
+            "Themes" => CapabilitiesSection::Themes,
+            _ => return Err(GetCapabilitiesError::InvalidParameter("SECTIONS")),
+        };
+        sections.insert(section);
+    }
+    Ok(sections)
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -120,6 +288,7 @@ fn plan_tile(
         .iter()
         .find(|candidate| candidate.identifier == layer)
         .ok_or(GetTileError::LayerNotDefined)?;
+    let dimensions = plan_dimensions(context, &selected_layer.dimensions)?;
     let requested_style = one(context, "STYLE")?;
     let style = if requested_style.is_empty()
         || style_matches(requested_style, &selected_layer.default_style)
@@ -190,7 +359,48 @@ fn plan_tile(
         column,
         format: format.to_owned(),
         bbox: (min_x, min_y, max_x, max_y),
+        dimensions,
     })
+}
+
+fn plan_dimensions(
+    context: &RequestContext,
+    dimensions: &[SampleDimension],
+) -> Result<std::collections::BTreeMap<String, String>, GetTileError> {
+    let mut selected = std::collections::BTreeMap::new();
+    for dimension in dimensions {
+        let values = context.parameters.values(&dimension.identifier);
+        let value = match values {
+            [value] if value.eq_ignore_ascii_case("default") => dimension
+                .default
+                .as_deref()
+                .ok_or_else(|| GetTileError::InvalidDimension(dimension.identifier.clone()))?,
+            [value] if value.eq_ignore_ascii_case("current") => dimension
+                .current
+                .then(|| dimension.values.last())
+                .flatten()
+                .map(String::as_str)
+                .ok_or_else(|| GetTileError::InvalidDimension(dimension.identifier.clone()))?,
+            [value] => value.as_str(),
+            [] => dimension
+                .default
+                .as_deref()
+                .or_else(|| {
+                    dimension
+                        .current
+                        .then(|| dimension.values.last())
+                        .flatten()
+                        .map(String::as_str)
+                })
+                .ok_or_else(|| GetTileError::MissingDimension(dimension.identifier.clone()))?,
+            _ => return Err(GetTileError::InvalidDimension(dimension.identifier.clone())),
+        };
+        if !dimension.values.iter().any(|candidate| candidate == value) {
+            return Err(GetTileError::InvalidDimension(dimension.identifier.clone()));
+        }
+        selected.insert(dimension.identifier.clone(), value.to_owned());
+    }
+    Ok(selected)
 }
 
 fn style_matches(requested: &str, canonical: &str) -> bool {
@@ -319,12 +529,13 @@ impl GetTilePlan {
     /// Builds the internal WMS `GetMap` query without concatenating untrusted values.
     #[must_use]
     pub fn wms_query(&self) -> String {
-        form_urlencoded::Serializer::new(String::new())
+        let mut serializer = form_urlencoded::Serializer::new(String::new());
+        serializer
             .append_pair("SERVICE", "WMS")
             .append_pair("REQUEST", "GetMap")
             .append_pair("VERSION", "1.3.0")
             .append_pair("LAYERS", &self.layer)
-            .append_pair("STYLES", "")
+            .append_pair("STYLES", wms_style_identifier(&self.style))
             .append_pair("CRS", "EPSG:3857")
             .append_pair(
                 "BBOX",
@@ -343,8 +554,8 @@ impl GetTilePlan {
                 } else {
                     "false"
                 },
-            )
-            .finish()
+            );
+        serializer.finish()
     }
 }
 
@@ -358,7 +569,7 @@ impl GetFeatureInfoPlan {
             .append_pair("REQUEST", "GetFeatureInfo")
             .append_pair("VERSION", "1.3.0")
             .append_pair("LAYERS", &self.tile.layer)
-            .append_pair("STYLES", "")
+            .append_pair("STYLES", wms_style_identifier(&self.tile.style))
             .append_pair("QUERY_LAYERS", &self.tile.layer)
             .append_pair("CRS", "EPSG:3857")
             .append_pair(
@@ -384,6 +595,14 @@ impl GetFeatureInfoPlan {
     }
 }
 
+fn wms_style_identifier(style: &str) -> &str {
+    if style.eq_ignore_ascii_case("default") {
+        ""
+    } else {
+        style
+    }
+}
+
 fn one<'a>(context: &'a RequestContext, name: &'static str) -> Result<&'a str, GetTileError> {
     match context.parameters.values(name) {
         [value] => Ok(value),
@@ -402,17 +621,37 @@ fn parse_u32(value: &str, locator: &'static str) -> Result<u32, GetTileError> {
 }
 
 impl Capabilities {
+    #[must_use]
+    pub fn empty_xml(update_sequence: u64) -> String {
+        format!(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Capabilities xmlns=\"http://www.opengis.net/wmts/1.0\" xmlns:ows=\"http://www.opengis.net/ows/1.1\" version=\"1.0.0\" updateSequence=\"{update_sequence}\"/>"
+        )
+    }
+
     /// Serializes the implemented WMTS 1.0 capabilities profile.
     ///
     /// # Errors
     /// Returns an error for empty, oversized, duplicate, or XML-invalid catalog text.
     pub fn to_xml(&self) -> Result<String, CapabilitiesError> {
+        self.to_xml_with_sections(0, None)
+    }
+
+    /// Serializes a current WMTS capabilities document with optional top-level sections.
+    ///
+    /// # Errors
+    /// Returns an error when catalog content is invalid or a requested section cannot be
+    /// constructed from the validated document.
+    pub fn to_xml_with_sections(
+        &self,
+        update_sequence: u64,
+        sections: Option<&BTreeSet<CapabilitiesSection>>,
+    ) -> Result<String, CapabilitiesError> {
         validate_capabilities(self)?;
         let endpoint = xml(&kvp_endpoint(&self.service.online_resource));
         let rest_endpoint = rest_endpoint(&self.service.online_resource);
         let legend_endpoint = wms_endpoint(&self.service.online_resource);
         let mut output = format!(
-            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Capabilities xmlns=\"http://www.opengis.net/wmts/1.0\" xmlns:ows=\"http://www.opengis.net/ows/1.1\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:gml=\"http://www.opengis.net/gml\" xsi:schemaLocation=\"http://www.opengis.net/wmts/1.0 http://schemas.opengis.net/wmts/1.0/wmtsGetCapabilities_response.xsd\" version=\"1.0.0\"><ows:ServiceIdentification><ows:Title>{}</ows:Title><ows:Abstract>{}</ows:Abstract><ows:ServiceType>OGC WMTS</ows:ServiceType><ows:ServiceTypeVersion>1.0.0</ows:ServiceTypeVersion><ows:Fees>NONE</ows:Fees><ows:AccessConstraints>NONE</ows:AccessConstraints></ows:ServiceIdentification><ows:OperationsMetadata><ows:Operation name=\"GetCapabilities\"><ows:DCP><ows:HTTP><ows:Get xlink:href=\"{endpoint}\"><ows:Constraint name=\"GetEncoding\"><ows:AllowedValues><ows:Value>KVP</ows:Value></ows:AllowedValues></ows:Constraint></ows:Get></ows:HTTP></ows:DCP></ows:Operation></ows:OperationsMetadata><Contents>",
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Capabilities xmlns=\"http://www.opengis.net/wmts/1.0\" xmlns:ows=\"http://www.opengis.net/ows/1.1\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:gml=\"http://www.opengis.net/gml\" xsi:schemaLocation=\"http://www.opengis.net/wmts/1.0 http://schemas.opengis.net/wmts/1.0/wmtsGetCapabilities_response.xsd\" version=\"1.0.0\" updateSequence=\"{update_sequence}\"><ows:ServiceIdentification><ows:Title>{}</ows:Title><ows:Abstract>{}</ows:Abstract><ows:ServiceType>OGC WMTS</ows:ServiceType><ows:ServiceTypeVersion>1.0.0</ows:ServiceTypeVersion><ows:Fees>NONE</ows:Fees><ows:AccessConstraints>NONE</ows:AccessConstraints></ows:ServiceIdentification><ows:OperationsMetadata><ows:Operation name=\"GetCapabilities\"><ows:DCP><ows:HTTP><ows:Get xlink:href=\"{endpoint}\"><ows:Constraint name=\"GetEncoding\"><ows:AllowedValues><ows:Value>KVP</ows:Value></ows:AllowedValues></ows:Constraint></ows:Get></ows:HTTP></ows:DCP><ows:Parameter name=\"AcceptVersions\"><ows:AllowedValues><ows:Value>1.0.0</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"AcceptFormats\"><ows:AllowedValues><ows:Value>application/xml</ows:Value><ows:Value>text/xml</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"Sections\"><ows:AllowedValues><ows:Value>ServiceIdentification</ows:Value><ows:Value>ServiceProvider</ows:Value><ows:Value>OperationsMetadata</ows:Value><ows:Value>Contents</ows:Value><ows:Value>Themes</ows:Value><ows:Value>All</ows:Value></ows:AllowedValues></ows:Parameter></ows:Operation></ows:OperationsMetadata><Contents>",
             xml(&self.service.title),
             xml(&self.service.abstract_text),
         );
@@ -448,7 +687,7 @@ impl Capabilities {
             &legend_endpoint,
         )?;
         if tile_profile {
-            output.push_str("<TileMatrixSet><ows:Identifier>EPSG:900913</ows:Identifier><ows:SupportedCRS>urn:ogc:def:crs:EPSG::3857</ows:SupportedCRS>");
+            output.push_str("<TileMatrixSet><ows:Identifier>EPSG:900913</ows:Identifier><ows:SupportedCRS>urn:ogc:def:crs:EPSG:6.18:3:3857</ows:SupportedCRS><WellKnownScaleSet>urn:ogc:def:wkss:OGC:1.0:GoogleMapsCompatible</WellKnownScaleSet>");
             for level in 0_u8..=30 {
                 let width = 1_u32 << level;
                 let scale = 559_082_264.028_717_8_f64 / f64::from(width);
@@ -456,9 +695,62 @@ impl Capabilities {
             }
             output.push_str("</TileMatrixSet>");
         }
-        output.push_str("</Contents></Capabilities>");
-        Ok(output)
+        output.push_str("</Contents>");
+        if !self.layers.is_empty() {
+            output.push_str("<Themes><Theme><ows:Title>TasteGeo layers</ows:Title><ows:Identifier>tastegeo</ows:Identifier>");
+            for layer in &self.layers {
+                write!(output, "<LayerRef>{}</LayerRef>", xml(&layer.identifier))
+                    .expect("writing to a String cannot fail");
+            }
+            output.push_str("</Theme></Themes>");
+        }
+        output.push_str("</Capabilities>");
+        select_capabilities_sections(output, sections)
     }
+}
+
+fn select_capabilities_sections(
+    document: String,
+    sections: Option<&BTreeSet<CapabilitiesSection>>,
+) -> Result<String, CapabilitiesError> {
+    let Some(sections) = sections else {
+        return Ok(document);
+    };
+    let root_start = document.find("<Capabilities ").ok_or(CapabilitiesError)?;
+    let root_open_end = document[root_start..]
+        .find('>')
+        .map(|offset| root_start + offset + 1)
+        .ok_or(CapabilitiesError)?;
+    let mut selected = document[..root_open_end].to_owned();
+    for (section, tag) in [
+        (
+            CapabilitiesSection::ServiceIdentification,
+            "ows:ServiceIdentification",
+        ),
+        (CapabilitiesSection::ServiceProvider, "ows:ServiceProvider"),
+        (
+            CapabilitiesSection::OperationsMetadata,
+            "ows:OperationsMetadata",
+        ),
+        (CapabilitiesSection::Contents, "Contents"),
+        (CapabilitiesSection::Themes, "Themes"),
+    ] {
+        if sections.contains(&section)
+            && let Some(fragment) = top_level_element(&document, tag)
+        {
+            selected.push_str(fragment);
+        }
+    }
+    selected.push_str("</Capabilities>");
+    Ok(selected)
+}
+
+fn top_level_element<'a>(document: &'a str, tag: &str) -> Option<&'a str> {
+    let opening = format!("<{tag}");
+    let closing = format!("</{tag}>");
+    let start = document.find(&opening)?;
+    let end = document[start..].find(&closing)? + start + closing.len();
+    Some(&document[start..end])
 }
 
 fn validate_capabilities(capabilities: &Capabilities) -> Result<(), CapabilitiesError> {
@@ -505,6 +797,31 @@ fn validate_capabilities(capabilities: &Capabilities) -> Result<(), Capabilities
             || layer
                 .geographic_bounds
                 .is_some_and(|bounds| !valid_bounds(bounds))
+        {
+            return Err(CapabilitiesError);
+        }
+        validate_dimensions(&layer.dimensions)?;
+    }
+    Ok(())
+}
+
+fn validate_dimensions(dimensions: &[SampleDimension]) -> Result<(), CapabilitiesError> {
+    let mut identifiers = BTreeSet::new();
+    for dimension in dimensions {
+        validate_text(&dimension.identifier)?;
+        if !identifiers.insert(dimension.identifier.as_str())
+            || dimension.values.is_empty()
+            || dimension.values.len() > 10_000
+        {
+            return Err(CapabilitiesError);
+        }
+        for value in &dimension.values {
+            validate_text(value)?;
+        }
+        if dimension
+            .default
+            .as_ref()
+            .is_some_and(|default| !dimension.values.iter().any(|value| value == default))
         {
             return Err(CapabilitiesError);
         }
@@ -563,6 +880,24 @@ fn write_layers(
         } else {
             ""
         };
+        let mut dimensions = String::new();
+        for dimension in &layer.dimensions {
+            dimensions.push_str("<Dimension><ows:Identifier>");
+            dimensions.push_str(&xml(&dimension.identifier));
+            dimensions.push_str("</ows:Identifier>");
+            if let Some(default) = &dimension.default {
+                write!(dimensions, "<Default>{}</Default>", xml(default))
+                    .expect("writing to a String cannot fail");
+            }
+            if dimension.current {
+                dimensions.push_str("<Current>true</Current>");
+            }
+            for value in &dimension.values {
+                write!(dimensions, "<Value>{}</Value>", xml(value))
+                    .expect("writing to a String cannot fail");
+            }
+            dimensions.push_str("</Dimension>");
+        }
         write!(
             output,
             "<ows:Identifier>{}</ows:Identifier>",
@@ -579,7 +914,7 @@ fn write_layers(
             );
         }
         let resource_urls = resource_urls(layer, tile_profile, get_feature_info, rest_endpoint);
-        write!(output, "<Format>image/png</Format><Format>image/jpeg</Format>{info_formats}{matrix_link}{resource_urls}</Layer>")
+        write!(output, "<Format>image/png</Format><Format>image/jpeg</Format>{info_formats}{dimensions}{matrix_link}{resource_urls}</Layer>")
             .expect("writing to a String cannot fail");
     }
     Ok(())
@@ -656,9 +991,7 @@ fn write_style(
         .append_pair("width", "20")
         .append_pair("height", "20")
         .append_pair("layer", layer);
-    if !is_default {
-        query.append_pair("style", style);
-    }
+    query.append_pair("style", wms_style_identifier(style));
     let href = format!(
         "{}?{}",
         legend_endpoint.trim_end_matches('?'),
@@ -812,6 +1145,192 @@ mod tests {
         .unwrap()
     }
 
+    #[test]
+    fn capabilities_request_negotiates_sections_formats_and_update_sequence() {
+        let context = tile_context(
+            "SERVICE=WMTS&REQUEST=GetCapabilities&ACCEPTVERSIONS=9.9.9,1.0.0&ACCEPTFORMATS=application/xml&SECTIONS=ServiceIdentification,Contents&UPDATESEQUENCE=6",
+        );
+        let plan = plan_get_capabilities(&context, 7).unwrap();
+        assert_eq!(plan.response_format, "application/xml");
+        assert_eq!(plan.update_sequence, UpdateSequenceDisposition::Full);
+        assert_eq!(
+            plan.sections,
+            Some(BTreeSet::from([
+                CapabilitiesSection::ServiceIdentification,
+                CapabilitiesSection::Contents,
+            ]))
+        );
+
+        let current =
+            tile_context("SERVICE=WMTS&REQUEST=GetCapabilities&VERSION=1.0.0&UPDATESEQUENCE=7");
+        assert_eq!(
+            plan_get_capabilities(&current, 7).unwrap().update_sequence,
+            UpdateSequenceDisposition::Current
+        );
+        let newer =
+            tile_context("SERVICE=WMTS&REQUEST=GetCapabilities&VERSION=1.0.0&UPDATESEQUENCE=8");
+        assert_eq!(
+            plan_get_capabilities(&newer, 7),
+            Err(GetCapabilitiesError::InvalidUpdateSequence)
+        );
+        let opaque_older =
+            tile_context("SERVICE=WMTS&REQUEST=GetCapabilities&VERSION=1.0.0&UPDATESEQUENCE=%2F");
+        assert_eq!(
+            plan_get_capabilities(&opaque_older, 7)
+                .unwrap()
+                .update_sequence,
+            UpdateSequenceDisposition::Full
+        );
+        let zero =
+            tile_context("SERVICE=WMTS&REQUEST=GetCapabilities&VERSION=1.0.0&UPDATESEQUENCE=0");
+        assert_eq!(
+            plan_get_capabilities(&zero, 1).unwrap().update_sequence,
+            UpdateSequenceDisposition::Full
+        );
+    }
+
+    #[test]
+    fn capabilities_request_rejects_unknown_versions_formats_and_sections() {
+        for (query, expected) in [
+            (
+                "SERVICE=WMTS&REQUEST=GetCapabilities&ACCEPTVERSIONS=9.9.9",
+                GetCapabilitiesError::VersionNegotiationFailed,
+            ),
+            (
+                "SERVICE=WMTS&REQUEST=GetCapabilities&ACCEPTFORMATS=image/png",
+                GetCapabilitiesError::InvalidParameter("ACCEPTFORMATS"),
+            ),
+            (
+                "SERVICE=WMTS&REQUEST=GetCapabilities&SECTIONS=Unknown",
+                GetCapabilitiesError::InvalidParameter("SECTIONS"),
+            ),
+            (
+                "SERVICE=WMTS&REQUEST=GetCapabilities&SECTIONS=All,Contents",
+                GetCapabilitiesError::InvalidParameter("SECTIONS"),
+            ),
+            (
+                "SERVICE=WMTS&REQUEST=GetCapabilities&SECTIONS=",
+                GetCapabilitiesError::MissingParameter("SECTIONS"),
+            ),
+        ] {
+            assert_eq!(
+                plan_get_capabilities(&tile_context(query), 0),
+                Err(expected)
+            );
+        }
+    }
+
+    #[test]
+    fn capabilities_sections_preserve_schema_order_and_advertise_optional_contracts() {
+        let capabilities = Capabilities {
+            service: ServiceMetadata {
+                title: "Tiles".to_owned(),
+                abstract_text: "WMTS".to_owned(),
+                keywords: Vec::new(),
+                online_resource: "https://example.invalid/wmts".to_owned(),
+                provider: None,
+            },
+            layers: vec![layer()],
+            get_tile: true,
+            get_feature_info: false,
+        };
+        let sections = BTreeSet::from([
+            CapabilitiesSection::ServiceIdentification,
+            CapabilitiesSection::Contents,
+            CapabilitiesSection::Themes,
+        ]);
+        let document = capabilities
+            .to_xml_with_sections(42, Some(&sections))
+            .unwrap();
+        assert!(document.contains("updateSequence=\"42\""));
+        assert!(document.contains("<ows:ServiceIdentification>"));
+        assert!(!document.contains("<ows:ServiceProvider>"));
+        assert!(!document.contains("<ows:OperationsMetadata>"));
+        assert!(document.contains("<Contents>"));
+        assert!(document.contains("<Themes>"));
+        assert!(document.contains("<LayerRef>demo:roads</LayerRef>"));
+        assert!(document.contains("GoogleMapsCompatible"));
+        let matrix_set = document.split_once("<TileMatrixSet>").unwrap().1;
+        assert!(
+            matrix_set.find("<WellKnownScaleSet>").unwrap()
+                < matrix_set.find("<TileMatrix>").unwrap()
+        );
+        assert!(document.contains("urn:ogc:def:crs:EPSG:6.18:3:3857"));
+
+        let complete = capabilities.to_xml().unwrap();
+        assert!(complete.contains("name=\"AcceptVersions\""));
+        assert!(complete.contains("name=\"AcceptFormats\""));
+        assert!(complete.contains("name=\"Sections\""));
+        assert!(Capabilities::empty_xml(42).ends_with("updateSequence=\"42\"/>"));
+    }
+
+    #[test]
+    fn sample_dimensions_are_advertised_validated_and_kept_out_of_wms_lowering() {
+        let mut dimensioned = layer();
+        dimensioned.dimensions = vec![
+            SampleDimension {
+                identifier: "TIME".to_owned(),
+                values: vec!["2026-01-01".to_owned(), "2026-01-02".to_owned()],
+                default: Some("2026-01-01".to_owned()),
+                current: true,
+            },
+            SampleDimension {
+                identifier: "ELEVATION".to_owned(),
+                values: vec!["0".to_owned(), "100".to_owned()],
+                default: Some("0".to_owned()),
+                current: false,
+            },
+        ];
+        let capabilities = Capabilities {
+            service: ServiceMetadata {
+                title: "Tiles".to_owned(),
+                abstract_text: "WMTS".to_owned(),
+                keywords: Vec::new(),
+                online_resource: "https://example.invalid/wmts".to_owned(),
+                provider: None,
+            },
+            layers: vec![dimensioned.clone()],
+            get_tile: true,
+            get_feature_info: true,
+        };
+        let document = capabilities.to_xml().unwrap();
+        assert!(document.contains("<ows:Identifier>TIME</ows:Identifier>"));
+        assert!(document.contains("<Default>2026-01-01</Default>"));
+        assert!(document.contains("<Current>true</Current>"));
+
+        let defaulted = plan_get_tile(
+            &tile_context("SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=demo%3Aroads&STYLE=default&FORMAT=image%2Fpng&TILEMATRIXSET=EPSG%3A900913&TILEMATRIX=EPSG%3A900913%3A0&TILEROW=0&TILECOL=0"),
+            std::slice::from_ref(&dimensioned),
+        )
+        .unwrap();
+        assert_eq!(defaulted.dimensions["TIME"], "2026-01-01");
+        assert_eq!(defaulted.dimensions["ELEVATION"], "0");
+        assert!(!defaulted.wms_query().contains("TIME="));
+        assert!(defaulted.wms_query().contains("STYLES="));
+        assert!(!defaulted.wms_query().contains("STYLES=default"));
+
+        let selected = plan_get_tile(
+            &tile_context("SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=demo%3Aroads&STYLE=default&FORMAT=image%2Fpng&TILEMATRIXSET=EPSG%3A900913&TILEMATRIX=EPSG%3A900913%3A0&TILEROW=0&TILECOL=0&TIME=2026-01-02&ELEVATION=100"),
+            std::slice::from_ref(&dimensioned),
+        )
+        .unwrap();
+        assert_eq!(selected.dimensions["TIME"], "2026-01-02");
+        let aliases = plan_get_tile(
+            &tile_context("SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=demo%3Aroads&STYLE=default&FORMAT=image%2Fpng&TILEMATRIXSET=EPSG%3A900913&TILEMATRIX=EPSG%3A900913%3A0&TILEROW=0&TILECOL=0&TIME=current&ELEVATION=default"),
+            std::slice::from_ref(&dimensioned),
+        )
+        .unwrap();
+        assert_eq!(aliases.dimensions["TIME"], "2026-01-02");
+        assert_eq!(aliases.dimensions["ELEVATION"], "0");
+        let invalid = tile_context(
+            "SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=demo%3Aroads&STYLE=default&FORMAT=image%2Fpng&TILEMATRIXSET=EPSG%3A900913&TILEMATRIX=EPSG%3A900913%3A0&TILEROW=0&TILECOL=0&TIME=invalid&ELEVATION=0",
+        );
+        assert_eq!(
+            plan_get_tile(&invalid, &[dimensioned]),
+            Err(GetTileError::InvalidDimension("TIME".to_owned()))
+        );
+    }
+
     fn layer() -> LayerSummary {
         LayerSummary {
             identifier: "demo:roads".to_owned(),
@@ -822,6 +1341,7 @@ mod tests {
             queryable: true,
             geographic_bounds: None,
             web_mercator_bounds: None,
+            dimensions: Vec::new(),
         }
     }
 
@@ -865,6 +1385,7 @@ mod tests {
                     max_y: 4.0,
                 }),
                 web_mercator_bounds: None,
+                dimensions: Vec::new(),
             }],
             get_tile: false,
             get_feature_info: false,
@@ -894,6 +1415,7 @@ mod tests {
         );
         assert!(document.contains("<Style><ows:Identifier>alternate</ows:Identifier>"));
         assert!(document.contains("&amp;style=alternate"));
+        assert!(document.contains("&amp;style="));
         assert!(document.contains("<ows:ProviderName>OSGeo &amp; Friends</ows:ProviderName>"));
         assert!(document.contains("<ows:IndividualName>Map &lt;Operator&gt;</ows:IndividualName>"));
         assert!(
@@ -957,6 +1479,7 @@ mod tests {
             queryable: false,
             geographic_bounds: None,
             web_mercator_bounds: None,
+            dimensions: Vec::new(),
         };
         assert_eq!(
             geoserver_style_order(&layer),
@@ -982,6 +1505,7 @@ mod tests {
             queryable: true,
             geographic_bounds: None,
             web_mercator_bounds: None,
+            dimensions: Vec::new(),
         };
         assert!(
             Capabilities {
@@ -1104,6 +1628,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(render.parameters.first("LAYERS"), Some("demo:roads"));
+        assert_eq!(render.parameters.first("STYLES"), Some(""));
         assert_eq!(render.parameters.first("WIDTH"), Some("256"));
         assert_eq!(render.parameters.first("CRS"), Some("EPSG:3857"));
 
@@ -1232,6 +1757,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(lowered.parameters.first("QUERY_LAYERS"), Some("demo:roads"));
+        assert_eq!(lowered.parameters.first("STYLES"), Some(""));
         assert_eq!(
             lowered.parameters.first("INFO_FORMAT"),
             Some("application/json")

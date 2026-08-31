@@ -7,8 +7,8 @@ use std::str::FromStr;
 use chrono::{DateTime, NaiveDate, NaiveDateTime};
 use crs::CrsId;
 use datastore_api::{
-    Arithmetic, Comparison, DistanceUnit, Feature, FeatureType, Literal, Predicate, Query, SortBy,
-    SpatialRelation, StoreError, StringFunction,
+    Arithmetic, Comparison, DataType, DistanceUnit, Feature, FeatureType, Literal, Predicate,
+    Query, SortBy, SpatialRelation, StoreError, StringFunction,
 };
 use geometry::{Envelope, Geometry, GeometryLimits};
 use quick_xml::events::Event;
@@ -92,6 +92,8 @@ pub enum LiteralValue {
     Int64(i64),
     Float64(f64),
     String(String),
+    /// A validated GML temporal position whose target scalar type is resolved during lowering.
+    Temporal(String),
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -508,6 +510,8 @@ fn validate_filter_node_namespace(
             | "MultiPoint"
             | "MultiLineString"
             | "MultiPolygon"
+            | "MultiCurve"
+            | "MultiSurface"
             | "pos"
             | "posList"
             | "coordinates"
@@ -519,6 +523,8 @@ fn validate_filter_node_namespace(
             | "pointMember"
             | "lineStringMember"
             | "polygonMember"
+            | "curveMember"
+            | "surfaceMember"
             | "TimeInstant"
             | "TimePeriod"
             | "timePosition"
@@ -634,7 +640,7 @@ fn xml_expression(
         | "PropertyIsGreaterThanOrEqualTo" => xml_comparison(node),
         "PropertyIsBetween" => xml_between(node),
         "PropertyIsLike" => xml_like(node),
-        "PropertyIsNull" => Ok(Expression::IsNull {
+        "PropertyIsNull" | "PropertyIsNil" => Ok(Expression::IsNull {
             property: xml_property(only_child(node)?)?,
         }),
         "BBOX" => xml_bbox(node),
@@ -677,7 +683,7 @@ fn xml_temporal(node: &XmlNode) -> Result<Expression, FilterError> {
             Ok(Expression::Compare {
                 property,
                 operator,
-                literal: LiteralValue::String(instant),
+                literal: LiteralValue::Temporal(instant),
             })
         }
         "TimePeriod" if node.name == "During" => {
@@ -686,12 +692,12 @@ fn xml_temporal(node: &XmlNode) -> Result<Expression, FilterError> {
                 Expression::Compare {
                     property: property.clone(),
                     operator: ComparisonOperator::Greater,
-                    literal: LiteralValue::String(begin),
+                    literal: LiteralValue::Temporal(begin),
                 },
                 Expression::Compare {
                     property,
                     operator: ComparisonOperator::Less,
-                    literal: LiteralValue::String(end),
+                    literal: LiteralValue::Temporal(end),
                 },
             ]))
         }
@@ -705,7 +711,7 @@ fn xml_temporal(node: &XmlNode) -> Result<Expression, FilterError> {
             Ok(Expression::Compare {
                 property,
                 operator,
-                literal: LiteralValue::String(literal),
+                literal: LiteralValue::Temporal(literal),
             })
         }
         _ => Err(FilterError::Unsupported),
@@ -714,7 +720,10 @@ fn xml_temporal(node: &XmlNode) -> Result<Expression, FilterError> {
 
 fn xml_time_instant(node: &XmlNode) -> Result<String, FilterError> {
     if node.name != "TimeInstant"
-        || node.attributes.keys().any(|key| key != "id")
+        || node
+            .attributes
+            .keys()
+            .any(|key| !matches!(key.as_str(), "id" | "frame"))
         || !node.text.is_empty()
         || node.children.len() != 1
     {
@@ -736,16 +745,17 @@ fn xml_time_instant(node: &XmlNode) -> Result<String, FilterError> {
 
 fn xml_time_period(node: &XmlNode) -> Result<(String, String), FilterError> {
     if node.name != "TimePeriod"
-        || node.attributes.keys().any(|key| key != "id")
+        || node
+            .attributes
+            .keys()
+            .any(|key| !matches!(key.as_str(), "id" | "frame"))
         || !node.text.is_empty()
         || node.children.len() != 2
-        || node.children[0].name != "begin"
-        || node.children[1].name != "end"
     {
         return Err(FilterError::Syntax);
     }
-    let begin = xml_time_boundary(&node.children[0])?;
-    let end = xml_time_boundary(&node.children[1])?;
+    let begin = xml_time_period_boundary(&node.children[0], "begin", "beginPosition")?;
+    let end = xml_time_period_boundary(&node.children[1], "end", "endPosition")?;
     let ordered = match (
         parse_temporal_position(&begin),
         parse_temporal_position(&end),
@@ -760,6 +770,27 @@ fn xml_time_period(node: &XmlNode) -> Result<(String, String), FilterError> {
         return Err(FilterError::Type);
     }
     Ok((begin, end))
+}
+
+fn xml_time_period_boundary(
+    node: &XmlNode,
+    wrapped_name: &str,
+    position_name: &str,
+) -> Result<String, FilterError> {
+    if node.name == wrapped_name {
+        return xml_time_boundary(node);
+    }
+    if node.name != position_name
+        || node.attributes.keys().any(|key| key != "frame")
+        || !node.children.is_empty()
+    {
+        return Err(FilterError::Syntax);
+    }
+    let value = node.text.trim();
+    if value.is_empty() || parse_temporal_position(value).is_none() {
+        return Err(FilterError::Type);
+    }
+    Ok(value.to_owned())
 }
 
 fn xml_time_boundary(node: &XmlNode) -> Result<String, FilterError> {
@@ -1049,8 +1080,26 @@ fn xml_geometry(node: &XmlNode) -> Result<Geometry, FilterError> {
                 })
                 .collect::<Result<Vec<_>, _>>()?,
         )),
+        "MultiCurve" => Ok(Geometry::MultiLineString(
+            xml_geometry_members(node, "curveMember", "LineString")?
+                .into_iter()
+                .map(|geometry| match geometry {
+                    Geometry::LineString(line) => Ok(line),
+                    _ => Err(FilterError::Syntax),
+                })
+                .collect::<Result<Vec<_>, _>>()?,
+        )),
         "MultiPolygon" => Ok(Geometry::MultiPolygon(
             xml_geometry_members(node, "polygonMember", "Polygon")?
+                .into_iter()
+                .map(|geometry| match geometry {
+                    Geometry::Polygon(polygon) => Ok(polygon),
+                    _ => Err(FilterError::Syntax),
+                })
+                .collect::<Result<Vec<_>, _>>()?,
+        )),
+        "MultiSurface" => Ok(Geometry::MultiPolygon(
+            xml_geometry_members(node, "surfaceMember", "Polygon")?
                 .into_iter()
                 .map(|geometry| match geometry {
                     Geometry::Polygon(polygon) => Ok(polygon),
@@ -1356,11 +1405,14 @@ fn normalize_like_pattern(
 }
 
 fn xml_bbox(node: &XmlNode) -> Result<Expression, FilterError> {
-    if node.children.len() != 2 {
+    if !matches!(node.children.len(), 1 | 2) {
         return Err(FilterError::Syntax);
     }
-    let property = xml_property(&node.children[0])?;
-    let envelope = &node.children[1];
+    let (property, envelope) = if node.children.len() == 1 {
+        (String::new(), &node.children[0])
+    } else {
+        (xml_property(&node.children[0])?, &node.children[1])
+    };
     let (lower, upper) = match envelope.name.as_str() {
         "Envelope" if envelope.children.len() == 2 => (
             xml_corner(&envelope.children[0], "lowerCorner")?,
@@ -1515,7 +1567,7 @@ fn lower_inner(expression: &Expression, schema: &FeatureType) -> Result<Predicat
                 ComparisonOperator::Greater => Comparison::Greater,
                 ComparisonOperator::GreaterOrEqual => Comparison::GreaterOrEqual,
             },
-            literal: lower_literal(literal),
+            literal: lower_comparison_literal(property, literal, schema)?,
         },
         Expression::PropertyCompare { .. }
         | Expression::SpatialJoin { .. }
@@ -1590,11 +1642,46 @@ fn lower_inner(expression: &Expression, schema: &FeatureType) -> Result<Predicat
             property,
             envelope,
             crs,
-        } => Predicate::Bbox {
-            property: property.clone(),
-            envelope: *envelope,
-            crs: crs.or(schema.crs).ok_or(FilterError::Type)?,
-        },
+        } => {
+            let crs = crs.or(schema.crs).ok_or(FilterError::Type)?;
+            if property.is_empty() {
+                let geometry_properties = schema
+                    .attributes
+                    .iter()
+                    .filter(|attribute| {
+                        matches!(
+                            attribute.data_type,
+                            DataType::Geometry | DataType::Geography
+                        )
+                    })
+                    .map(|attribute| attribute.name.clone())
+                    .collect::<Vec<_>>();
+                match geometry_properties.as_slice() {
+                    [] => return Err(FilterError::Type),
+                    [property] => Predicate::Bbox {
+                        property: property.clone(),
+                        envelope: *envelope,
+                        crs,
+                    },
+                    _ => Predicate::Or(
+                        geometry_properties
+                            .into_iter()
+                            .map(|property| Predicate::Bbox {
+                                property,
+                                envelope: *envelope,
+                                crs,
+                            })
+                            .collect(),
+                    ),
+                }
+            } else {
+                Predicate::Bbox {
+                    property: property.clone(),
+                    envelope: *envelope,
+                    crs,
+                }
+            }
+        }
         Expression::Spatial {
             property,
             operator,
@@ -1649,8 +1736,45 @@ fn lower_literal(literal: &LiteralValue) -> Literal {
         LiteralValue::Boolean(value) => Literal::Boolean(*value),
         LiteralValue::Int64(value) => Literal::Int64(*value),
         LiteralValue::Float64(value) => Literal::Float64(*value),
-        LiteralValue::String(value) => Literal::String(value.clone()),
+        LiteralValue::String(value) | LiteralValue::Temporal(value) => {
+            Literal::String(value.clone())
+        }
     }
+}
+
+fn lower_comparison_literal(
+    property: &str,
+    literal: &LiteralValue,
+    schema: &FeatureType,
+) -> Result<Literal, FilterError> {
+    let LiteralValue::Temporal(value) = literal else {
+        return Ok(lower_literal(literal));
+    };
+    let data_type = schema
+        .attributes
+        .iter()
+        .find(|attribute| attribute.name == property)
+        .map(|attribute| attribute.data_type)
+        .ok_or(FilterError::Type)?;
+    let normalized = match (data_type, parse_temporal_position(value)) {
+        (DataType::Date, Some(TemporalPosition::Date(value))) => value.to_string(),
+        (DataType::Date, Some(TemporalPosition::DateTime(value))) => {
+            DateTime::from_timestamp_micros(value)
+                .ok_or(FilterError::Type)?
+                .date_naive()
+                .to_string()
+        }
+        (DataType::DateTime, Some(TemporalPosition::Date(value))) => {
+            format!("{value}T00:00:00Z")
+        }
+        (DataType::DateTime, Some(TemporalPosition::DateTime(value))) => {
+            DateTime::from_timestamp_micros(value)
+                .ok_or(FilterError::Type)?
+                .to_rfc3339_opts(chrono::SecondsFormat::AutoSi, true)
+        }
+        _ => return Err(FilterError::Type),
+    };
+    Ok(Literal::String(normalized))
 }
 
 const fn lower_comparison(operator: ComparisonOperator) -> Comparison {
@@ -2391,6 +2515,17 @@ mod tests {
     }
 
     #[test]
+    fn parses_fes_property_is_nil_as_nullable_property_predicate() {
+        let xml = br#"<fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0"><fes:PropertyIsNil><fes:ValueReference>identifier</fes:ValueReference></fes:PropertyIsNil></fes:Filter>"#;
+        assert_eq!(
+            parse_filter_xml(xml, FilterLimits::default()).unwrap(),
+            Expression::IsNull {
+                property: "identifier".to_owned(),
+            }
+        );
+    }
+
+    #[test]
     fn parses_namespaced_ogc_filter_xml_and_lowers_shared_ast() {
         let xml = br#"<fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2"><fes:And><fes:PropertyIsLike wildCard="*" singleChar="?" escapeChar="!" matchCase="false"><fes:ValueReference>name</fes:ValueReference><fes:Literal>Main*</fes:Literal></fes:PropertyIsLike><fes:BBOX><fes:ValueReference>geom</fes:ValueReference><gml:Envelope srsName="EPSG:4326"><gml:lowerCorner>0 1</gml:lowerCorner><gml:upperCorner>2 3</gml:upperCorner></gml:Envelope></fes:BBOX></fes:And></fes:Filter>"#;
         let expression = parse_filter_xml(xml, FilterLimits::default()).unwrap();
@@ -2407,6 +2542,36 @@ mod tests {
                 ..
             } if pattern == "Main%"
         ));
+
+        let nonspecific = br#"<fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2"><fes:BBOX><gml:Envelope srsName="EPSG:4326"><gml:lowerCorner>0 1</gml:lowerCorner><gml:upperCorner>2 3</gml:upperCorner></gml:Envelope></fes:BBOX></fes:Filter>"#;
+        assert!(matches!(
+            lower(
+                &parse_filter_xml(nonspecific, FilterLimits::default()).unwrap(),
+                &schema()
+            )
+            .unwrap(),
+            Predicate::Bbox { property, .. } if property == "geom"
+        ));
+
+        let mut aggregate_schema = schema();
+        aggregate_schema.attributes.push(AttributeDescriptor {
+            name: "secondary_geom".to_owned(),
+            data_type: DataType::Geometry,
+            nullable: true,
+            write_mode: datastore_api::AttributeWriteMode::Required,
+        });
+        let Predicate::Or(predicates) = lower(
+            &parse_filter_xml(nonspecific, FilterLimits::default()).unwrap(),
+            &aggregate_schema,
+        )
+        .unwrap() else {
+            panic!("a non-specific BBOX must test every spatial property");
+        };
+        assert_eq!(predicates.len(), 2);
+        assert!(matches!(&predicates[0], Predicate::Bbox { property, .. } if property == "geom"));
+        assert!(
+            matches!(&predicates[1], Predicate::Bbox { property, .. } if property == "secondary_geom")
+        );
     }
 
     #[test]
@@ -2580,7 +2745,15 @@ mod tests {
                 "MultiLineString",
             ),
             (
+                "<gml:MultiCurve><gml:curveMember><gml:LineString><gml:posList>0 0 1 1</gml:posList></gml:LineString></gml:curveMember></gml:MultiCurve>",
+                "MultiLineString",
+            ),
+            (
                 "<gml:MultiPolygon><gml:polygonMember><gml:Polygon><gml:outerBoundaryIs><gml:LinearRing><gml:coordinates>0,0 2,0 2,2 0,0</gml:coordinates></gml:LinearRing></gml:outerBoundaryIs></gml:Polygon></gml:polygonMember></gml:MultiPolygon>",
+                "MultiPolygon",
+            ),
+            (
+                "<gml:MultiSurface><gml:surfaceMember><gml:Polygon><gml:exterior><gml:LinearRing><gml:posList>0 0 2 0 2 2 0 0</gml:posList></gml:LinearRing></gml:exterior></gml:Polygon></gml:surfaceMember></gml:MultiSurface>",
                 "MultiPolygon",
             ),
         ];
@@ -2906,6 +3079,14 @@ mod tests {
                 true,
             ),
             (
+                br#"<Filter xmlns:gml="http://www.opengis.net/gml/3.2"><After><ValueReference>opened</ValueReference><gml:TimeInstant gml:id="T01" frame="http://www.iso.org/iso/iso8601"><gml:timePosition>2024-02-28</gml:timePosition></gml:TimeInstant></After></Filter>"#.as_slice(),
+                true,
+            ),
+            (
+                br#"<Filter xmlns:gml="http://www.opengis.net/gml/3.2"><During><ValueReference>opened</ValueReference><gml:TimePeriod gml:id="TP01" frame="http://www.iso.org/iso/iso8601"><gml:beginPosition>2024-02-28</gml:beginPosition><gml:endPosition>2024-03-01</gml:endPosition></gml:TimePeriod></During></Filter>"#.as_slice(),
+                true,
+            ),
+            (
                 br"<Filter><During><ValueReference>opened</ValueReference><TimePeriod><begin><TimeInstant><timePosition>2024-02-29</timePosition></TimeInstant></begin><end><TimeInstant><timePosition>2024-03-01</timePosition></TimeInstant></end></TimePeriod></During></Filter>".as_slice(),
                 false,
             ),
@@ -2958,6 +3139,44 @@ mod tests {
         assert_eq!(plan.parameter_count(), 2);
         assert!(!plan.sql().contains("2024-02-28"));
         assert!(!plan.sql().contains("2024-03-01"));
+    }
+
+    #[test]
+    fn fes_temporal_datetime_literals_use_utc_calendar_semantics_for_date_properties() {
+        let feature = Feature {
+            id: "road.temporal-date".to_owned(),
+            values: BTreeMap::from([
+                ("name".to_owned(), Value::String("Main".to_owned())),
+                ("lanes".to_owned(), Value::Int32(2)),
+                ("opened".to_owned(), Value::Date("2024-02-29".to_owned())),
+                (
+                    "observed_at".to_owned(),
+                    Value::DateTime("2024-02-29T00:00:00Z".to_owned()),
+                ),
+                (
+                    "geom".to_owned(),
+                    Value::Geometry(geometry::Geometry::Point(None)),
+                ),
+            ]),
+        };
+        let offset_instant = br"<Filter><After><ValueReference>opened</ValueReference><TimeInstant><timePosition>2024-02-29T09:00:00+09:00</timePosition></TimeInstant></After></Filter>";
+        let expression = parse_filter_xml(offset_instant, FilterLimits::default()).unwrap();
+        assert_eq!(evaluate(&expression, &feature, &schema()), Ok(false));
+        assert!(matches!(
+            lower(&expression, &schema()),
+            Ok(Predicate::Compare {
+                literal: Literal::String(ref value),
+                ..
+            }) if value == "2024-02-29"
+        ));
+
+        let period = br"<Filter><During><ValueReference>opened</ValueReference><TimePeriod><begin><TimeInstant><timePosition>2024-02-27T23:00:00-01:00</timePosition></TimeInstant></begin><end><TimeInstant><timePosition>2024-03-01T09:00:00+09:00</timePosition></TimeInstant></end></TimePeriod></During></Filter>";
+        let expression = parse_filter_xml(period, FilterLimits::default()).unwrap();
+        assert_eq!(evaluate(&expression, &feature, &schema()), Ok(true));
+
+        let datetime_property = br"<Filter><TEquals><ValueReference>observed_at</ValueReference><TimeInstant><timePosition>2024-02-29</timePosition></TimeInstant></TEquals></Filter>";
+        let expression = parse_filter_xml(datetime_property, FilterLimits::default()).unwrap();
+        assert_eq!(evaluate(&expression, &feature, &schema()), Ok(true));
     }
 
     #[test]

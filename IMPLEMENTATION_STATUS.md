@@ -1,12 +1,47 @@
 # TasteGeo implementation status
 
-Status date: 2026-08-27
+Status date: 2026-08-31
 Verified base source revision: `bbe83483ec510a65b6e17637287ec523e1bf8abf`
 Product: TasteGeo
 License: GPL-2.0-or-later
 Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
 
 ## Verified current state
+
+- Optional-profile expansion is locally implemented for WMTS capability negotiation, Sections,
+  UpdateSequence and explicit sample dimensions, plus WFS capability-derived filter claims and
+  bounded managed stored-query lifecycle/invocation and feature-version navigation. Managed
+  Create/Drop is a write authorization boundary and custom invocation is resolved before resource
+  authorization. Transactional WFS handlers retain complete bounded feature snapshots across
+  Insert, Update, Replace and Delete, emit version/previousRid transaction results, expose
+  valid/superseded/retired member states, and execute FIRST/LAST/PREVIOUS/NEXT/ALL navigation.
+  The CITE-active insert, update, replacement and retirement lifecycle passes through the real HTTP
+  handler. The affected WFS, WMTS and server suites, formatting and warnings-as-errors checks pass.
+  An opt-in bounded atomic file backend now retains WFS history across process recreation and every
+  server rebuild path. WMTS dimensions now import from a validated isolated data-dir fixture and
+  support literal `default`/`current` selection with the configured identifier as an error locator.
+  WFS has fresh source-bound official proof. WMTS Attempt 36 produced a preserved official failure;
+  its locally verified remediation still requires a new zero-state official run. No historical
+  skip has been relabeled as pass.
+- A bounded native source snapshot based on local HEAD `d2e352c103efda38defe8567ca7deeafce70dd75`
+  passed format, all-feature Clippy with warnings denied, workspace tests and explicit doc tests.
+  Its source tree, dependency lock and one optimized build are bound to immutable SHA-256 digests in
+  the attempt-local source/binary manifest. The same binary passed authenticated WFS 2.0 capability,
+  transaction `previousRid`, durable-history write, planned restart readiness and post-restart NEXT
+  navigation against a separate copied data directory and attempt-local PostGIS. Three earlier
+  native runtime checkpoints are retained: runner pre-start syntax, missing operator-created lock
+  tables, and missing explicit cleartext transport policy; none was reused or deleted.
+- The isolated WFS 2.0 Dockerfile and attempt overlay resolve statically with exactly `geoserver`,
+  `postgres`, and `teamengine`. Local attempt 3 has a project-scoped PostGIS volume, copied
+  bind-mounted reference data directory, separate native candidate data/history/cache/state/log/
+  result paths, and preflighted ports. A loopback-only authenticated forwarding boundary now keeps
+  generated credentials in child environments, replaces inbound Authorization, binds the candidate
+  to isolated lock/history/cache/state/PostGIS inputs, and records only digests. Both WFS 2.0 and
+  WMTS preflights pass without binary/history mutation or materialized credentials. The same native
+  binary then ran each official suite exactly once. WFS 2.0 observed 183 total / 114 pass / 34 fail /
+  35 skip. WMTS observed 62 total / 30 pass / 15 fail / 9 inherited fail / 8 skip. Both verdicts are
+  FAIL; reports are preserved, no automatic retry occurred, and historical applicability policy and
+  component evidence remain unchanged.
 
 - The automatic `main` fast gate passed for the exact source revision, including format, all-feature
   clippy with warnings denied, workspace tests, doc tests, the internal OGC matrix, independent signer
@@ -140,7 +175,8 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   differential component package has been generated for `bbe8348`, committed at the signer input
   path, or signed by the protected workflow.
 - External OGC CITE evidence remains `not_verified`; the checked-in manifest is a template and not
-  release evidence.
+  release evidence. The first local authenticated WFS 2.0 and WMTS official-suite observations are
+  preserved as failed diagnostics and are explicitly `release_eligible=false`.
 - Security cases `FUZZ-002`, `DIST-001`, and `FFI-001` remain pending.
 - The revision 4 scheduled task is not running and has no next run. Its preserved checkpoint records
   17,880 of 86,400 seconds, zero reference errors, zero candidate errors, preserved readiness and
@@ -153,3 +189,1401 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
 
 The project is not complete. No blocker/high item is waived, and no missing external observation is
 represented as PASS.
+## 2026-08-29 — WFS 2.0 / WMTS official-failure remediation (official rerun pending)
+
+- Preserved the failed attempt-3 WFS 2.0 and WMTS observations; no official suite was rerun and
+  no applicability/component evidence was promoted.
+- Implemented non-specific BBOX geometry binding, `GetFeatureWithLock resolve=local`, GML
+  `codeSpace` mutation parsing, `totalReplaced`, transaction `InvalidValue`, and absolute
+  `urn:uuid:` lock identifiers.
+- Implemented operation-scoped reader/admin forwarding without logging credentials and retained
+  explicit PostGIS lock, durable history, cache, and state bindings.
+- Corrected WMTS matrix-set schema order, Web Mercator CRS identifier, update-sequence/version
+  exception locators, and WMTS exception media type.
+- Local evidence: filter, WFS, server, WMTS, and lock-postgis unit suites plus the CITE forwarder
+  and console runner self-tests pass. The fresh optimized candidate build, zero-state preflight,
+  and exactly-once official WFS 2.0/WMTS executions require a separate approval.
+
+## 2026-08-29 — isolated attempt 4 observation (failed; no retry)
+
+- Created a new `tastegeo-wfs20-attempt4` Compose project with a fresh PostGIS volume, copied
+  attempt-local data directories, separate WFS/WMTS history, cache, state, logs and results, and a
+  new lock schema. Attempts 1–3 and their failed evidence were preserved.
+- Snapshotted the bounded 187-file native source surface and invoked the optimized locked offline
+  server build exactly once. The build passed, the source tree was unchanged, and the resulting
+  binary remains bound to the source-tree and dependency-lock digests in
+  `.runtime/wfs20-cite-attempt-4/candidate/evidence/source-binary-binding.json`.
+- Both authenticated preflights passed anonymous rejection, reader/admin forwarding, PostGIS hits,
+  three lock tables, zero-state durable history and the WMTS sample dimension without changing the
+  binary or either history document.
+- The WFS 2.0 launcher was invoked once but failed before TEAM Engine started because the explicitly
+  supplied shared environment file took precedence over the intended process-local PostGIS value.
+  Its runner-error manifest is preserved at
+  `.runtime/ogc-cite-observation-wfs20-a4-r1`; it was not retried.
+- WMTS was executed exactly once with a dedicated attempt-local environment file. It observed 62
+  total / 41 pass / 7 fail / 8 inherited failure / 6 skip and remains FAIL. Direct failures remain
+  in UpdateSequence handling, LegendURL resource behavior, and GetTile image/optional-dimension
+  behavior; prerequisite failures account for the inherited results.
+- The candidate binary and both history documents remained unchanged. The sanitized WFS/WMTS
+  publications contain zero exact matches for the bounded sensitive inputs checked. Applicability,
+  component evidence and signing remain unchanged; no GitHub workflow or revision 4 was started.
+
+## 2026-08-29 — attempt 5 admission and WMTS remediation (execution not authorized)
+
+- Added fail-closed attempt-local binding to the authenticated CITE runner. An explicit attempt
+  root and environment file are now required; environment, data, history, cache and state paths
+  must remain below one root, the environment data path must match the candidate data path, and
+  the loopback PostGIS port must match fresh isolated runtime metadata. The runner self-test proves
+  both the valid isolated case and rejection of a shared environment file.
+- Corrected the four direct attempt-4 WMTS causes: opaque UpdateSequence ordering, empty Sections
+  exception semantics, default LegendURL style binding, and propagation of the selected WMTS style
+  into internal WMS GetMap/GetFeatureInfo requests. The GetTile correction also covers the observed
+  format, transparency and sample-dimension failures that inherited from the failed render request.
+- Local verification passes: `cargo fmt --all -- --check`, full workspace/all-target/all-feature
+  Clippy with warnings denied, workspace/all-feature tests and doc tests, WMTS unit tests (14/14),
+  server WMTS tests (4 pass, one environment-dependent test ignored), and the CITE console runner
+  self-test. Environment-dependent integration tests remain explicitly ignored by their existing
+  contracts and are not represented as live evidence.
+- Attempt 4, its Compose project, database volume, logs and results remain preserved. No optimized
+  candidate, attempt 5 fixture, TEAM Engine suite, applicability/component evidence, signing,
+  GitHub workflow or revision 4 execution occurred. Those actions still require separate approval.
+
+## 2026-08-29 — isolated attempt 5 observation (failed; no retry)
+
+- Created a fresh `tastegeo-wfs20-attempt5` Compose project and PostGIS volume without deleting or
+  changing attempts 1–4. Two independent copied data directories, history/cache/state/log paths,
+  an attempt-local lock schema and WMTS dimension fixture passed WFS 2.0 and WMTS authenticated
+  preflight.
+- Snapshotted the current bounded 187-file Rust source surface and invoked
+  `cargo build --release --locked --offline --bin server` exactly once. Build count is 1 and the
+  optimized candidate remains bound to source-tree and dependency-lock digests in
+  `.runtime/wfs20-cite-attempt-5/candidate/evidence/source-binary-binding.json`.
+- WFS 2.0 executed exactly once: 183 total / 104 pass / 44 fail / 0 inherited failure / 35 skip.
+  Observable root failures cover stored-query drop authorization, lock-all/lock-some and lock-hits
+  semantics, non-specific BBOX handling and invalid-feature insert authorization. The publication
+  remains FAIL and was not rerun.
+- WMTS executed exactly once: 62 total / 42 pass / 6 direct fail / 8 inherited failure / 6 skip.
+  UpdateSequence is no longer a direct failure. Five GetTile image/sample-dimension assertions and
+  the LegendURL resource assertion remain direct failures. The publication remains FAIL and was
+  not rerun.
+- Final read-only verification confirms exact cardinality accounting, unchanged source snapshot
+  and candidate binary, unchanged zero-state history documents, and zero materialized matches for
+  the bounded credential/connection inputs. The structured local observation is at
+  `.runtime/wfs20-cite-attempt-5/candidate/evidence/official-attempt5-observation.json` and is
+  explicitly `release_eligible=false`.
+- Applicability policy and component evidence were not updated. No signing, GitHub workflow or
+  revision 4 action was started. The official zero-error CITE gate therefore remains closed.
+
+## 2026-08-29 — isolated attempt 6 observation (failed; no retry)
+
+- Created fresh `tastegeo-wfs20-attempt6` attempt-local PostGIS, WFS/WMTS data, history, cache,
+  state and result roots while preserving shared services and every earlier attempt.
+- Fixed and validated the bounded source, then snapshotted 187 files and invoked the locked offline
+  optimized server build exactly once. The source, lock and binary bindings are recorded under
+  `.runtime/wfs20-cite-attempt-6/candidate/evidence`; build count is exactly one and the bound
+  candidate binary remained unchanged.
+- WFS 2.0 was invoked exactly once but did not reach readiness or TEAM Engine because the fresh
+  fixture omitted the operator-created durable lock tables required by the fail-closed backend.
+  The runner-error manifest and sanitized log are preserved; no cardinality is claimed and no
+  retry occurred.
+- Applied and verified the attempt-local lock migration before the independent WMTS execution.
+  WMTS then ran exactly once and reported 62 total / 42 pass / 6 direct fail / 8 inherited failure /
+  6 skip. Candidate readiness and source/binary binding passed; the suite remained FAIL and was not
+  retried.
+- The six direct WMTS failures are one LegendURL resource assertion plus five GetTile image/format/
+  sample-dimension/transparency assertions. A bounded diagnostic proved that all return the same
+  HTTP 400 `STYLES` exception because the CITE layer files omit `defaultStyle` and the importer did
+  not apply GeoServer's existing global `generic` default. The next source now imports that implicit
+  vector default only when the workspace or global style exists. Formatting, warnings-denied
+  catalog/WMTS Clippy, 19 catalog tests and 14 WMTS tests pass.
+- Structured evidence is preserved at
+  `.runtime/wfs20-cite-attempt-6/candidate/evidence/official-attempt6-observation.json` with
+  `release_eligible=false`. Applicability/component evidence, signing, GitHub workflows and
+  revision 4 were not executed or changed. A fresh candidate and any official rerun require a new
+  attempt and separate approval.
+
+## 2026-08-29 — isolated attempt 7 observation (failed; no retry)
+
+- Added fail-closed zero-state lock migration admission. The apply path creates and verifies the
+  three durable lock tables transactionally; subsequent preflights verify the binding without
+  recreating it. Empty feature-history fixtures must now contain an array-valued `chains` member.
+- Created the fresh `tastegeo-wfs20-attempt7` Compose project, PostGIS volume, copied WFS/WMTS data
+  directories and separate history/cache/state/result roots while preserving shared services and
+  all earlier attempts. Both authenticated preflights passed after the malformed empty history
+  fixture was corrected; the lock migration was not applied twice.
+- Snapshotted 187 bounded source files and invoked the locked offline optimized server build exactly
+  once. The candidate remains bound to source-tree, dependency-lock and binary digests under
+  `.runtime/wfs20-cite-attempt-7/candidate/evidence`.
+- WFS 2.0 ran exactly once: 183 total / 118 pass / 30 fail / 0 inherited failure / 35 skip. The
+  failures are 12 transactional, 9 locking, 5 managed stored-query and 4 feature-version tests.
+  The failed publication was preserved and not rerun.
+- WMTS ran exactly once: 62 total / 42 pass / 6 direct fail / 8 inherited failure / 6 skip. A bounded
+  diagnostic tied all six direct failures to HTTP 400 `Style` rejection: the public WMTS `default`
+  pseudo-style was incorrectly coupled to the imported WMS `generic` catalog default.
+- The next source separates the public WMTS default from the WMS catalog default and keeps the
+  latter as an alias. Formatting, workspace/all-target/all-feature Clippy with warnings denied,
+  workspace/all-feature tests and doc tests pass, but this post-run correction is not part of the
+  attempt 7 candidate and is not official evidence.
+- Structured evidence is preserved at
+  `.runtime/wfs20-cite-attempt-7/candidate/evidence/official-attempt7-observation.json` with
+  `release_eligible=false`. Applicability/component evidence, signing, GitHub workflows and
+  revision 4 were not executed or changed. A fresh candidate and official rerun require separate
+  approval.
+
+## 2026-08-29 — isolated attempt 8 observation (failed; no retry)
+
+- Closed the local WFS attempt-7 transaction cascade: GML metadata is separated from application
+  properties, the CITE timestamp lexical form is normalized, required string primary keys are
+  materialized from public feature identifiers, and temporal mutation parameters cross the SQL
+  boundary as text before their database casts. Duplicate managed stored-query identifiers now
+  return `DuplicateStoredQueryIdValue` with the query identifier as locator. Exact CITE-shaped
+  insert, update, replace, lock and managed-query diagnostics pass against an isolated database
+  clone while invalid inserts remain `InvalidValue`.
+- `cargo fmt --all -- --check`, workspace/all-feature/all-target Clippy with warnings denied,
+  workspace/all-feature tests and explicit workspace/all-feature doc tests passed. The 187-file
+  bounded source snapshot was then built once with the locked offline optimized profile. Source,
+  dependency-lock and candidate binary binding is recorded under
+  `.runtime/wfs20-cite-attempt-8/candidate/evidence`.
+- Created the fresh `tastegeo-wfs20-attempt8` Compose project and volume, two separately copied
+  data directories, separate history/cache/state/log/result roots and a new lock schema. The WFS
+  preflight applied the three-table lock migration exactly once; WFS and WMTS authenticated
+  fail-closed preflights then passed.
+- The single WFS 2.0 runner invocation failed admission before candidate or TEAM Engine suite
+  startup because `CandidateAttemptDirectory` named the WFS profile directory instead of the
+  common attempt root. The invocation marker and structured failure are preserved. It was not
+  retried, so no attempt-8 WFS cardinality exists and the WFS fixes remain without official CITE
+  proof.
+- WMTS ran exactly once: 62 total / 42 pass / 6 direct fail / 8 inherited failure / 6 skip. The six
+  direct failures remain LegendURL/GetTile image-response failures. A separate same-binary
+  diagnostic observed a WMS legend exception representation and a WMTS `NoApplicableCode`
+  response; no suite retry was performed.
+- Structured evidence is preserved at
+  `.runtime/wfs20-cite-attempt-8/candidate/evidence/official-attempt8-observation.json` with
+  `release_eligible=false`. Applicability/component evidence was not updated. GitHub workflows,
+  signing and revision 4 were not executed.
+
+## 2026-08-29 — WMTS generic rendering and attempt-root regression closure
+
+- Diagnosed the preserved attempt-8 Legend/GetTile failures to GeoServer's mixed global `generic`
+  SLD. Added fail-closed support for its exact `isCoverage()` and `dimension(geometry())` dispatch
+  filters plus `ElseFilter`; arbitrary unsupported filter functions remain rejected.
+- Vector map acquisition now excludes raster-only symbolizers, geometry-dimension rules are applied
+  per feature, and mixed generic legends render only their vector swatches. Existing raster-only
+  legend rendering remains covered.
+- Strengthened the authenticated CITE runner so the candidate binary must share the same common
+  attempt root as its explicit environment, data, history, cache and state. The self-test rejects
+  both the attempt profile directory and an external binary as invalid roots/bindings.
+- Local regression evidence passes for the bounded style parser, mixed Legend, mixed generic vector
+  map and runner self-test. A live ignored integration test using the preserved attempt-8 isolated
+  data directory and PostGIS confirms the real `sf:AggregateGeoFeature` Legend and WMTS tile decode
+  as PNG. Formatting, workspace/all-target/all-feature Clippy with warnings denied,
+  workspace/all-feature tests and explicit workspace/all-feature doc tests also pass.
+- No attempt-9 optimized candidate or official suite was started. Applicability/component evidence,
+  signing, GitHub workflows and revision 4 remain unchanged and require their existing approvals.
+
+## 2026-08-29 — isolated attempt 9 official observation (WFS failed; no retry)
+
+- Created a fresh 187-file bounded source snapshot at revision `d2e352c`, then built the locked,
+  offline optimized native candidate exactly once. Source, dependency-lock and binary digests were
+  bound and all three remained unchanged after both official executions.
+- Created the new `tastegeo-wfs20-attempt9` Compose project and PostGIS volume with separate copied
+  WFS/WMTS data directories and independent history, cache, state, log and result roots. Shared
+  GeoServer, PostGIS and data directories were not changed.
+- WFS authenticated forwarding and lock/history/PostGIS preflight passed, with the lock migration
+  applied exactly once. The first WMTS preflight rejected a drifted sample-dimension fixture before
+  suite startup; the failure was preserved and the previously validated fixture was copied. The
+  corrected preflight passed without consuming the exactly-once suite execution.
+- WFS 2.0 ran exactly once: 183 total / 108 pass / 40 fail / 0 inherited failure / 35 skip. EARL
+  identifies two failing functional groups: stored-query deletion and invalid-feature insertion.
+  Logs and fixture were preserved and the suite was not rerun.
+- WMTS ran exactly once and passed: 62 total / 58 pass / 0 fail / 0 inherited failure / 4 skip. The
+  skips are the optional request, UpdateSequence request and two TileMatrixSetLimits boundary cases.
+- Structured evidence is preserved at
+  `.runtime/wfs20-cite-attempt-9/candidate/evidence/official-attempt9-observation.json`. Sanitized
+  evidence contains no configured secret or connection-string value. Applicability/component
+  evidence was not updated because WFS did not reach zero-error. GitHub workflows, signing and
+  revision 4 were not executed.
+
+## 2026-08-29 — attempt 9 WFS failure root cause closed locally (attempt 10 not executed)
+
+- Diagnosed both direct attempt-9 WFS failures and the 38 dependent failures to one authenticated
+  forwarding defect. TEAM Engine retained the initial GetCapabilities query on later XML POSTs;
+  query-first operation selection therefore sent reader authorization for Transaction and
+  DropStoredQuery and produced HTTP 403 before either WFS contract could execute.
+- Changed the bounded forwarder classifier so a safely parsed XML entity is authoritative and KVP
+  is only the fallback. Regression tests cover stale-read-query/write-body and
+  stale-write-query/read-body conflicts without logging either credential.
+- Strengthened the authenticated candidate preflight with the exact CITE conflict shape. Against
+  the preserved isolated candidate, an invalid feature now reaches the WFS handler and returns HTTP
+  400 `InvalidValue`; a managed stored query is created and dropped with HTTP 200. The lifecycle
+  leaves managed-query state empty and does not mutate PostGIS, durable history or the binary.
+- PowerShell parsing, forwarder and console-runner self-tests, `cargo fmt --all -- --check`,
+  workspace/all-target/all-feature Clippy with warnings denied, workspace/all-feature tests and doc
+  tests pass.
+- No attempt-10 source snapshot, optimized candidate, zero-state fixture or official suite was
+  created or executed. Attempt 9 remains preserved failed evidence. Applicability/component
+  evidence, GitHub workflows, signing and revision 4 remain unchanged.
+
+## 2026-08-29 — isolated attempt 10 WFS observation (failed; no retry)
+
+- Fixed and bound the authenticated forwarder/preflight/runner tools alongside the existing
+  187-file Rust source snapshot, then built one locked, offline optimized candidate exactly once.
+  The resulting native binary is recorded in the attempt-local source/binary manifest.
+- Created the fresh `tastegeo-wfs20-attempt10` Compose project and PostGIS volume with copied WFS
+  data, empty durable history and independent cache, state, log and result roots. Shared GeoServer,
+  PostGIS and data directories were not changed.
+- The strengthened preflight passed the exact stale-GetCapabilities-query/XML-write contract:
+  invalid feature returned HTTP 400 `InvalidValue`, stored query create/drop returned HTTP 200,
+  and the attempt-local lock migration was applied exactly once.
+- WFS 2.0 ran exactly once: 183 total / 112 pass / 36 fail / 0 inherited failure / 35 skip. It was
+  not rerun. The attempt-9 403 authorization failures are removed, but HTTP-400 write/lock/query
+  cascades, temporal lexical handling, lock response URI, exception identity, transaction response
+  counts, updated properties and version-navigation assertions remain.
+- Source, Cargo lock, candidate binary, bound execution tools and durable history remained
+  unchanged. Sanitized published evidence contains no configured secret or connection-string
+  value. The fixture and logs are preserved at
+  `.runtime/wfs20-cite-attempt-10` and `.runtime/ogc-cite-observation-wfs20-a10-r1`.
+- Attempt 10 remains `release_eligible=false`; applicability/component evidence was not updated.
+  GitHub workflows, signing and revision 4 were not executed.
+
+## 2026-08-29 — attempt 10 remaining-failure source closure (attempt 11 not executed)
+
+- Classified the 36 nonpassing assertions as a small set of direct boundary defects plus
+  transaction, lock, stored-query and feature-version cascades.
+- Fixed the shared XML mutation parser to accept exactly one safe leading XML declaration. Exact
+  official-shaped Transaction, LockFeature and CreateStoredQuery regression fixtures now pass;
+  DTD/entity/PI and misplaced/duplicate declaration rejection remains fail closed.
+- Added WFS 2.0 KVP `LockFeature` planning and routed empty-body KVP requests into the same bounded,
+  authenticated owner-bound lease execution used by XML locking.
+- Materialized the exact required string `id` field from validated `gml:id` for CITE Insert and
+  Replace before schema validation. Added regression coverage using the actual required-key and
+  date-time shapes.
+- Normalized PostGIS date-time text at GML feature/property serialization, preventing the CITE
+  comparison consumer from receiving the non-XSD date-time lexical form observed in attempt 10.
+- Extended the bounded managed stored-query subset to cover the official Abstract-bearing template
+  and bounded fixed PropertyIsLike literals. Exact HTTP lifecycle tests verify create, invoke,
+  duplicate, unsupported-language, drop and nonexistent-drop response contracts.
+- Verification passed: `git diff --check`, `cargo fmt --all -- --check`, workspace/all-target/
+  all-feature Clippy with `-D warnings`, workspace all-feature tests and doc tests.
+- No attempt-11 snapshot, optimized candidate, zero-state fixture or official suite was built or
+  executed. Attempt 10 evidence remains preserved and failed. Applicability/component evidence,
+  GitHub workflow, signing and revision 4 were not executed. Attempt 11 still requires separate
+  exactly-once approval.
+
+## 2026-08-29 — isolated attempt 11 WFS observation (failed; no retry)
+
+- Created a fresh 187-file bounded source snapshot at revision `d2e352c` and built the locked,
+  offline optimized native candidate exactly once. The snapshot digest, Cargo lock digest and
+  candidate binary digest are bound under
+  `.runtime/wfs20-cite-attempt-11/candidate/evidence`; all three invocation markers have
+  cardinality one.
+- Created the new `tastegeo-wfs20-attempt11` Compose project and PostGIS volume with a separately
+  copied data directory, empty durable history and independent cache, state, log and result roots.
+  The attempt-local PostGIS container remains running so the failed fixture can be diagnosed.
+- The fail-closed preflight ran once and passed authenticated forwarding, PostGIS feature binding
+  and the zero-state three-table lock migration in schema `tastegeo_wfs_lock_a11`. The preflight
+  did not change the candidate binary or initial history.
+- WFS 2.0 then ran exactly once: 183 total / 133 pass / 25 fail / 0 inherited failure / 25 skip.
+  It was not rerun. Compared with attempt 10, eleven failures and ten skips were removed, but the
+  suite remains nonconformant.
+- The remaining direct groups are temporal filter (10 failures), transactional WFS (5), locking
+  WFS (6) and feature versions (4). Diagnostics identify RFC3339 `Z`/period parsing and HTTP 400
+  temporal requests; insert/replace/update response and mutation semantics; LockFeature/
+  GetFeatureWithLock HTTP 400 plus non-absolute lock URIs; and version-transition prerequisites
+  that leave predecessor/successor assertions without the expected result nodes.
+- Durable history changed during the mutation suite as expected and is preserved with the
+  attempt-local database. The bound binary still matches both the source/binary manifest and the
+  official execution manifest. Sanitized reports are preserved at
+  `.runtime/ogc-cite-observation-wfs20-a11-r1` and the structured observation at
+  `.runtime/wfs20-cite-attempt-11/candidate/evidence/official-attempt11-observation.json`.
+- Attempt 11 is `release_eligible=false`; applicability/component evidence was not updated.
+  GitHub workflows, signing and revision 4 were not executed. A new official run requires source
+  remediation, a fresh zero-state attempt and separate exactly-once approval.
+
+## 2026-08-29 — attempt 11 remaining-failure source remediation (attempt 12 not executed)
+
+- Accepted the exact bounded GML 3.2 temporal shapes used by CITE: temporal-object `frame`, direct
+  period positions, RFC 3339 `Z` and offset lexical values. Reversed/mixed temporal types and
+  unsupported attributes remain rejected.
+- Added bounded GML 3.2 `MultiCurve` and `MultiSurface` transaction decoding through the existing
+  validated multi-line and multi-polygon models, covering the observed Insert/Replace payloads.
+- Restored inherited `gml:description` and `gml:name` output for declared AbstractFeature schemas
+  that omit `boundedBy`, including the observed post-update property contract.
+- Published absolute GET and POST bindings for the implemented LockFeature/GetFeatureWithLock KVP
+  and XML paths; Transaction remains POST-only. Locked reads now validate against the published
+  schema while retaining backing-schema CRS and datastore execution.
+- Isolated four period failures to the pinned TEAM Engine implementation: it emits a valid
+  whole-second `Z` instant internally and immediately reparses it with a fractional-seconds-
+  mandatory formatter before issuing HTTP. Server data was not modified to conceal this harness
+  defect. A corrected official suite revision or separately approved digest-bound harness patch
+  is required. Upstream `master` (`1.44-SNAPSHOT`) still contained the same formatter when checked
+  on 2026-08-29.
+- Verification passed: `git diff --check`, `cargo fmt --all -- --check`, workspace/all-target/
+  all-feature Clippy with `-D warnings`, workspace all-feature tests and doc tests.
+- Attempt 12 was not built or executed. Attempt 11 fixture and logs remain preserved; no
+  applicability/component evidence, GitHub workflow, signing or revision 4 action was performed.
+
+## 2026-08-29 — digest-bound WFS 2.0 ETS 1.43 RFC3339 harness patch
+
+- Bound the unmodified ETS source to revision `843c9f358d32cd5ef92c0dd5bbb6ff6c08f6092a`, Git tree
+  `d91e4d58c3ae92407eb09e00bc275446ba51c513`, a deterministic source archive digest and a canonical
+  tracked-source digest. The original checkout remains clean and unchanged.
+- Added the two-file allowlisted patch
+  `tools/ogc-cite-patches/wfs20-1.43/timeutils-rfc3339-z.patch`. Its fixed SHA-256 is recorded in
+  `docs/ogc-cite-wfs20-143-rfc3339-patch-policy.json`; any revision, tree, path or patch-byte drift
+  fails before the build.
+- Replaced only the mandatory fractional-second formatter in the add/subtract-one-day harness paths
+  with `ISO_OFFSET_DATE_TIME`. Four direct tests prove whole-second and fractional-second `Z` values
+  retain the same instant and exactly the existing plus/minus-one-day meaning.
+- The isolated policy-bound Maven 3.9.11 build passed all 10 `VerifyTimeUtils` tests with zero
+  failures, errors or skips. The AIO JAR byte length and SHA-256, original source identities, exact
+  patch diff/digest and patched-source digest are recorded in
+  `.runtime/ogc-cite-harness-patches/wfs20-1.43-rfc3339-v1/wfs20-1.43-rfc3339-patch-manifest.json`.
+- Four pre-artifact staging failures are preserved separately: a nested-worktree patch-application
+  boundary rejected before Maven, a missing offline clean plugin, a missing offline Surefire
+  provider and an incomplete Windows long-path checkout. None produced or promoted an artifact.
+  The successful builder now uses an isolated long-path-enabled ETS clone and verifies a clean exact
+  checkout before patching.
+- Static policy/source/patch verification and independent archive, patch, artifact byte and class
+  checks pass. The evidence remains `release_eligible=false`; attempt 12, applicability/component
+  evidence, GitHub workflows, signing and revision 4 were not executed.
+
+## 2026-08-30 — isolated WFS 2.0 attempt 12 with digest-bound ETS patch (failed; no retry)
+
+- Confirmed no pre-existing attempt-12 root, output, container or volume, then created one bounded
+  187-file source snapshot and built the optimized native candidate exactly once. Source,
+  Cargo.lock, binary and harness patch identities are bound under
+  `.runtime/wfs20-cite-attempt-12/candidate/evidence`.
+- Created fresh `tastegeo-wfs20-attempt12` PostGIS, a separate 64-file data-directory copy, empty
+  durable history, cache/state/log/result roots and lock schema `tastegeo_wfs_lock_a12`. Shared
+  GeoServer, PostGIS and data directories were not changed.
+- Replaced exactly one attempt-local ETS dependency entry with the approved digest-bound WFS 2.0
+  ETS 1.43 AIO artifact. The entry bytes equal the approved artifact and the original dependency,
+  patch manifest, artifact and patched dependency ZIP digests are recorded in
+  `wfs20-harness-runtime-binding.json`.
+- Authenticated forwarding plus lock/history/PostGIS preflight ran exactly once and passed. The
+  official WFS 2.0 suite then ran exactly once: 183 total / 136 pass / 22 fail / 0 inherited
+  failure / 25 skip. The FAIL result was preserved and not rerun.
+- Temporal filter now reports 10 pass / 0 fail / 10 skip, proving the whole-second RFC3339 `Z`
+  harness defect is closed. Remaining failures are spatial filter 10, transactional WFS 2,
+  locking WFS 6 and feature versions 4. Spatial assertions became applicable under the current
+  advertised capability and are not converted to skips.
+- Source, binary and patched runner dependency remained bound after execution. Sanitized evidence
+  contains zero configured secret or credentialed-URI occurrences. Structured evidence is at
+  `.runtime/wfs20-cite-attempt-12/candidate/evidence/official-attempt12-observation.json`; the
+  fixture and running attempt-local PostGIS are retained for diagnosis.
+- Attempt 12 is `release_eligible=false`; applicability/component evidence was not updated.
+  GitHub workflows, signing and revision 4 were not executed.
+
+## 2026-08-30 — attempt 12 remaining 22-failure source remediation (attempt 13 not executed)
+
+- Correlated all 22 preserved failures to three shared implementation boundaries: WFS 2.0
+  EPSG:4326 BBOX axis/scalar validation, owner-bound empty Transaction lock cleanup and immutable
+  version RID lookup through the standard GetFeatureById stored query.
+- WFS 2.0 spatial filters now canonicalize a BBOX ValueReference against the published schema,
+  reject scalar operands as `InvalidParameterValue`, and decode authority-axis envelopes into the
+  internal x/y order before datastore lowering.
+- A zero-operation Transaction is accepted only with one safe lock identifier and `ALL` release.
+  Authorization derives the complete resource scope from that owner-bound token, then bounded
+  lease cleanup executes without opening a datastore mutation transaction. Invalid, expired and
+  foreign tokens remain fail closed.
+- Standard GetFeatureById requests for immutable Update/Replace version identifiers now resolve
+  against durable feature history before physical datastore fallback. HTTP regressions prove the
+  version snapshot is returned and the official-shaped empty Transaction releases its lock.
+- Verification passed: `git diff --check`, `cargo fmt --all -- --check`, workspace/all-target/
+  all-feature Clippy with warnings denied, workspace all-feature tests and workspace doc tests. The
+  WFS crate passed 92 tests; the server suite passed 166 tests with five explicit external-fixture
+  ignores.
+- Attempt 13 source snapshot, optimized candidate, zero-state fixture and official suite were not
+  created or executed. Attempt 12 evidence remains preserved and failed; its 22 official failures
+  are not marked passed until a separately approved exactly-once attempt 13 succeeds. No
+  applicability/component evidence, GitHub workflow, signing or revision 4 action was performed.
+
+## 2026-08-30 — isolated attempt 13 stopped at fixture readiness (no retry)
+
+- Zero-state admission confirmed that the attempt-13 root, output, Compose resources, container and
+  volume were absent. A bounded 187-file source snapshot was created and the locked offline
+  optimized native candidate was built exactly once. Source, Cargo.lock and binary identities were
+  recorded and remained unchanged.
+- A fresh `tastegeo-wfs20-attempt13` Compose project and PostGIS volume were requested exactly once
+  with a separate 64-file data directory, empty history and independent cache/state/log/result
+  roots. Shared GeoServer, PostGIS and data directories were not used.
+- The new PostGIS container exited during initialization because the attempt-local initializer
+  requested a nonexistent `template_postgis` database template. The verified clean-volume contract
+  creates the CITE database normally and installs the PostGIS extension in a second bootstrap step.
+- The failed container, volume, initializer and logs are preserved. The attempt was not restarted,
+  the non-zero volume was not reused, and no automatic retry occurred.
+- Cardinality is candidate build 1, fixture Compose startup 1, authenticated preflight 0 and
+  official WFS suite 0. Therefore attempt 13 produced no conformance cardinality and attempt 12
+  remains the latest official failed observation.
+- Sanitized structured evidence is stored under
+  `.runtime/wfs20-cite-attempt-13/candidate/evidence`. No applicability/component evidence, GitHub
+  workflow, signing or revision 4 action was performed. A new zero-state official execution
+  requires a separately approved next attempt after correcting the initializer contract.
+
+## 2026-08-30 — isolated WFS 2.0 attempt 14 (failed; preserved; no retry)
+
+- Added a tracked, bounded PostGIS initializer template that creates the CITE database before
+  reconnecting to install the PostGIS extension. Static validation passed for ordering, one-time
+  secret materialization, UTF-8/LF encoding, authenticated-preflight parser compatibility and
+  rejection of the unavailable `template_postgis` path.
+- Zero-state admission confirmed no attempt-14 root, output, container or volume. A bounded
+  187-file source snapshot was created and the locked offline optimized native candidate was built
+  exactly once. Source, Cargo.lock and binary identities remained bound after the build and suite.
+- Created fresh `tastegeo-wfs20-attempt14` PostGIS resources, a separate 64-file data-directory
+  copy, durable history, cache/state/log/result roots and lock schema `tastegeo_wfs_lock_a14`.
+  Fixture readiness passed. Shared GeoServer, PostGIS and data directories were not changed.
+- Authenticated forwarding preflight ran exactly once and passed; the attempt-local lock migration
+  was applied and lock/history/PostGIS binding passed. The official digest-bound WFS 2.0 suite then
+  ran exactly once and was not retried.
+- Official result: 183 total / 141 pass / 17 fail / 0 inherited failure / 25 skip. Failed groups are
+  spatial filter 8, transactional WFS 4, locking WFS 3 and feature versions 2. The result remains
+  FAIL and no applicability threshold was relaxed.
+- The attempt-14 container, volume, fixture, sanitized log, EARL report and summary are preserved.
+  Structured evidence is at
+  `.runtime/wfs20-cite-attempt-14/candidate/evidence/official-attempt14-observation.json` and the
+  decision is recorded in ADR 0520.
+- Attempt 14 is `release_eligible=false`. No applicability/component evidence, GitHub workflow,
+  signing or revision 4 action was performed. The next official run requires remediation of the
+  17 remaining failures and a new explicit exactly-once approval.
+
+## 2026-08-30 — attempt 14 remaining 17-failure source remediation (attempt 15 not executed)
+
+- Correlated the 17 preserved failures to multi-geometry BBOX lowering/validation, materialized
+  GML replacement properties, mutable-root/history lookup separation and lock-token exception
+  semantics. The remediation contract is recorded in ADR 0521.
+- A BBOX without `ValueReference` now evaluates every declared spatial property with OR semantics;
+  BBOX, spatial and distance validation accepts any declared Geometry/Geography attribute instead
+  of only the preferred geometry.
+- WFS-T Insert/Replace preserves materialized `gml:description` and `gml:name`. Explicit
+  `fes:ResourceId` filters remain the durable-history surface, while a fixed `GetFeatureById`
+  stored query for a mutable root RID uses the live datastore. This prevents retained history from
+  making a deleted feature appear available without breaking exact historical ResourceId reads;
+  immutable `-vN` and explicit version navigation remain durable.
+- In-memory and PostGIS lock backends now return `MissingParameter("LOCKID")` when an active lease
+  protects a mutation target and the transaction omits its lock identifier; the OWS mapping emits
+  the official `MissingParameterValue` contract.
+- Focused filter (24), datastore-api (16), WFS (93) and WFS HTTP lifecycle tests pass. Full
+  validation passes: `git diff --check`, `cargo fmt --all -- --check`, workspace/all-target/
+  all-feature Clippy with warnings denied, workspace all-feature tests and all workspace doc tests.
+  The server library passed 166 tests with five explicit external-fixture ignores.
+- Attempt 15 source snapshot, optimized candidate, fixture, preflight and official suite were not
+  created or executed. Attempt 14 remains the latest official failed result. Applicability and
+  component evidence, GitHub workflows, signing and revision 4 were not changed or run.
+
+## 2026-08-30 — isolated WFS 2.0 attempt 15 (failed; preserved; no retry)
+
+- Zero-state admission confirmed that the attempt root, official output, Compose container and
+  volume were absent. A bounded 187-file native source snapshot was created and the locked offline
+  optimized candidate was built exactly once. Source, Cargo.lock and binary identities remained
+  bound after the suite.
+- A fresh `tastegeo-wfs20-attempt15` PostGIS volume, separate 64-file data directory, empty durable
+  history and independent cache/state/log/result roots were created. Fixture readiness,
+  authenticated forwarding, zero-state lock migration and lock/history/PostGIS binding passed.
+- The digest-bound ETS 1.43 WFS 2.0 suite ran exactly once. Official result: 183 total / 144 pass /
+  14 fail / 0 inherited failure / 25 skip. Failed groups are spatial filter 8, transactional WFS
+  2, locking WFS 2 and feature versions 2.
+- Attempt 14 to 15 closed three assertions: transactional WFS improved from 9/4 to 11/2 and
+  locking WFS from 7/3 to 8/2. Spatial BBOX and feature-version boundary groups did not improve.
+- The remaining symptoms are empty secondary-geometry BBOX results, replaced features missing the
+  supplied `gml:identifier`, HTTP 400 for two GetFeatureWithLock shapes and null-child failures for
+  predecessor/successor boundary cases. No failure was reclassified or hidden.
+- Candidate, container, volume, fixture, sanitized log, EARL report and summary are preserved.
+  Structured evidence is at
+  `.runtime/wfs20-cite-attempt-15/candidate/evidence/official-attempt15-observation.json`; ADR 0522
+  records the decision. Configured-value scanning found zero occurrences in sanitized evidence.
+- Attempt 15 is `release_eligible=false` and was not retried. Applicability/component evidence,
+  GitHub workflows, signing and revision 4 were not changed or executed. A later official run
+  requires source remediation and a new explicit exactly-once approval.
+
+## 2026-08-30 — attempt 15 remaining 14-failure remediation (attempt 16 not executed)
+
+- Mapped the preserved 14 failures to spatial-filter literal axis inversion (8), separated GML
+  versus application identifiers during Replace (2), unprojected internal datastore columns in
+  GetFeatureWithLock snapshots (2), and an ETS DOM request-construction defect before HTTP (2).
+  ADR 0523 records the bounded decisions.
+- FES/GML BBOX literals now retain their declared coordinate order. Replace persists the
+  application identifier through the datastore while retaining `gml:identifier` only in the
+  immutable version snapshot. GetFeatureWithLock now applies the public schema projection before
+  validating and leasing the aggregate snapshot.
+- Added a separate combined ETS 1.43 v2 patch, policy and static verifier for the two pre-request
+  versioning failures. It replaces nullable DOM `adoptNode` use with deep `importNode`, guards the
+  missing-sibling case, preserves the approved RFC3339 correction, changes only four allowlisted
+  upstream files and binds five regression tests. The original v1 patch and attempt 12–15 evidence
+  remain unchanged.
+- Full validation passes: `git diff --check`, formatting, workspace/all-target/all-feature Clippy
+  with warnings denied, workspace all-feature tests and workspace doc tests. Focused WFS parser,
+  BBOX and identifier tests pass. The attempt-local PostGIS lock backend and exact CITE
+  GetFeatureWithLock ALL/SOME regression also pass with the complete candidate environment bound.
+- The v2 harness patch static verifier passes with `build_executed=false` and
+  `attempt_16_executed=false`. No attempt-16 candidate, harness artifact, fixture, container,
+  volume or official suite was created or run. The 14 official failures therefore remain open
+  until a separately approved exactly-once attempt 16 succeeds.
+- Applicability/component evidence, GitHub workflows, signing and revision 4 were not changed or
+  executed.
+
+## 2026-08-30 — WFS 2.0 attempt 16 stopped at runner admission (preserved; no retry)
+
+- Extended the digest-bound ETS builder to accept the fixed v1 and v2 policy identities while
+  preserving path confinement, source revision, allowlist and create-new output controls. The v2
+  build ran exactly once; both upstream regression classes passed and all five required tests were
+  present. Its artifact and manifest digests were recorded.
+- Snapshotted 187 native files and built the locked offline optimized candidate exactly once.
+  Source, Cargo.lock, v2 harness artifact and native binary bindings passed. A fresh attempt-16
+  PostGIS container and volume started exactly once with isolated data, history, cache, state,
+  logs and results.
+- Authenticated forwarding, zero-state lock migration and lock/history/PostGIS binding preflight
+  passed. A separate runner-source copy replaced exactly one WFS dependency entry with the v2
+  artifact and bound the resulting archive digest.
+- The official runner process was invoked exactly once but rejected a repository-relative
+  `CandidateDataDirectory`; its contract requires a fully qualified path. This happened before
+  candidate/TEAM Engine startup, official output creation or any official WFS assertion.
+- Final cardinality is ETS artifact build 1, native candidate build 1, fixture startup 1,
+  authenticated preflight 1, official runner process 1 and official WFS 2.0 suite 0. Candidate and
+  harness bytes remained unchanged.
+- Attempt 16 was not retried. Its container, volume, fixture, invocation marker and logs are
+  preserved. Structured evidence is under
+  `.runtime/wfs20-cite-attempt-16/candidate/evidence/official-attempt16-admission-failure.json`;
+  ADR 0524 records the failure.
+- The previous 14 official failures remain open. Applicability/component evidence, GitHub
+  workflows, signing and revision 4 were not changed or executed. A corrected new zero-state
+  attempt requires separate approval.
+
+## 2026-08-30 — WFS 2.0 attempt 17 passed with absolute runner inputs
+
+- Added a fail-closed WFS 2.0 official invocation wrapper that materializes all ten filesystem
+  inputs as absolute paths, confines them to the attempt/runtime roots, rejects relative or linked
+  inputs, and uses create-new invocation evidence. Its static regression self-test passed without
+  starting the runner.
+- Reused the existing digest-bound ETS 1.43 v2 artifact without rebuilding it. An attempt-local
+  runner source copied and replaced exactly one dependency entry; artifact and patched archive
+  digests were bound and remained unchanged.
+- Snapshotted 187 native files and built the locked offline optimized candidate exactly once.
+  Source, Cargo.lock, execution tools and binary remained bound after execution.
+- Started the fresh `tastegeo-wfs20-attempt17` fixture exactly once. PostGIS readiness,
+  authenticated forwarding, lock migration and lock/history/PostGIS binding preflight passed.
+- Ran the official WFS 2.0 suite exactly once: 183 total / 158 pass / 0 fail / 0 inherited failure /
+  25 applicability skips. EARL independently has the same 183/158/0/25 cardinality; the skip set is
+  basic 23, joins 1 and locking 1.
+- Configured-value scanning found zero occurrences in sanitized official evidence. The fixture,
+  container, volume, reports and logs are preserved. Structured evidence is at
+  `.runtime/wfs20-cite-attempt-17/candidate/evidence/official-attempt17-observation.json`; ADR 0525
+  records the result.
+- Applicability/component evidence was not updated. No automatic rerun, GitHub workflow, signing
+  or revision 4 action was performed.
+
+## 2026-08-30 — WFS 2.0 full-applicability fixture implementation (attempt 18 not executed)
+
+- Decomposed attempt 17's 25 skips into 24 fixture-closable assertions and one ETS version-gated
+  assertion. The fixed release profile remains WFS 2.0.0; the remaining LockFeature assertion is
+  hard-gated by ETS 1.43 to WFS 2.0.2, so the maximum valid fixed-profile result is 182 pass / zero
+  fail / one skip rather than a mislabeled 183/183.
+- WFS capabilities now advertise a transform-supported alternate CRS plus LineString, Curve and
+  Polygon operands. PostGIS discovery publishes precise Point, Curve, Surface and multi-geometry
+  schema hints for DescribeFeatureType and spatial-join selection.
+- Nullable null feature properties now serialize as explicit `xsi:nil="true"`. Added deterministic
+  attempt-local date/dateTime columns and nil rows for AggregateGeoFeature and EntitéGénérique.
+- Added a confined, link-rejecting and one-shot data_dir preparer, required read-only initializer
+  mount, execution-tool binding and machine-readable 24+1 accounting contract. Existing shared
+  GeoServer, PostGIS and data_dir are untouched.
+- PowerShell parser/self-test, `git diff --check`, formatting, workspace/all-target/all-feature
+  Clippy with warnings denied, workspace all-feature tests and doc tests pass. ADR 0526 records the
+  protocol boundary. Applicability/component evidence was not updated, and attempt 18, GitHub
+  workflows, signing and revision 4 were not executed.
+
+## 2026-08-30 — opt-in WFS 2.0.2 contract and execution profile (attempt 18 not executed)
+
+- Added a disabled-by-default `GEOSERVER_RS_WFS_202=true` profile. It negotiates unversioned
+  GetCapabilities to 2.0.2, advertises both 2.0.2 and 2.0.0, preserves client-ordered
+  AcceptVersions and explicit 2.0.0, and rejects explicit 2.0.2 at the server boundary when the
+  profile is disabled.
+- Generalized WFS 2.0 parsing, GML 3.2 serialization, joins, property streaming, schema output and
+  versioned transaction responses to retain either negotiated 2.0.0 or 2.0.2 without changing the
+  WFS 2.0.0 default.
+- Added the 2.0.2 LockFeature `lockId` plus query error contract: HTTP 400 and
+  `OperationParsingFailed`; the 2.0.0 compatibility path remains `InvalidParameterValue` at
+  `LOCKID`.
+- Added a candidate/WFS-suite-confined runner switch that injects the profile only into the
+  isolated native process and records it in the execution manifest. A machine-readable execution
+  profile and fail-closed static verifier bind the 183/183 target while forbidding evidence updates
+  before observation.
+- Source review identified an ETS 1.43 LockFeature response-node mismatch on the newly selected
+  assertion. No harness patch was made. A corrected upstream artifact or separately approved,
+  digest-bound minimum patch is required before attempt 18.
+- Focused WFS tests (98 passed), profile/runner self-test, formatting, workspace all-target/all-
+  feature Clippy with warnings denied, workspace all-feature tests, standalone workspace doc tests
+  and `git diff --check` pass. Official suites, attempt 18, GitHub workflows, signing and revision 4
+  were not run.
+
+## 2026-08-30 — ETS 1.43 LockFeature response-node patch (attempt 18 not executed)
+
+- Bound the minimum correction to ETS 1.43 revision
+  `843c9f358d32cd5ef92c0dd5bbb6ff6c08f6092a`, its Git tree, original archive SHA-256 and
+  normalized source-tree SHA-256. The previously approved RFC3339/DOM v2 patch is retained as a
+  separately digest-bound base.
+- The new patch changes exactly one Java source line in
+  `LockFeatureTests#lockFeatureWithLockIdAndQuery`: the successful response lookup now selects
+  `LockFeatureResponse` rather than `FeatureCollection`. Request construction, HTTP status and
+  `OperationParsingFailed` assertions remain unchanged.
+- The pinned Maven 3.9.11/Java 21 offline artifact build executed exactly once. All 29 selected
+  tests passed with zero failure/error/skip. The AIO artifact is 47,894,288 bytes with SHA-256
+  `54d567ad59574dc4ef4031664e733d00a494f0076c34365b9e870ba0c4ac2b67`.
+- Independent static verification confirms the original bindings, one-line diff, base and new
+  patch digests, manifest, artifact bytes/digest and required class entries. The WFS 2.0.2 profile
+  verifier and `git diff --check` also pass.
+- Patch evidence remains `release_eligible=false`; applicability/component evidence was not
+  updated. Attempt 18, official suites, GitHub workflows, signing and revision 4 were not run.
+
+## 2026-08-30 — WFS 2.0.2 official attempt 18 failed and preserved
+
+- Built the source-bound optimized candidate exactly once and started the fresh attempt-local
+  PostGIS fixture exactly once. Authenticated forwarding, WFS 2.0.2 readiness, lock migration and
+  lock/history/PostGIS binding passed.
+- Injected the digest-bound ETS 1.43 v3 artifact exactly once. Artifact entry, patched dependency
+  archive, source snapshot and candidate binary remained bound and unchanged.
+- Ran the official WFS 2.0 suite exactly once: 183 total / 164 passed / 18 failed / one skipped.
+  EARL independently reports the same cardinality. The failed groups are simple 2, basic 4,
+  spatial join 1, transactional 8, locking 1 and feature versions 2.
+- The primary observed defect is detached application-feature XML that contains `xsi:nil` without
+  a feature-local `xmlns:xsi` declaration, causing sampler parse failures and cascading HTTP 400 or
+  mutation-count failures. The remaining LockFeature test skipped because the runner input URL was
+  still fixed to `VERSION=2.0.0`, despite candidate-side WFS 2.0.2 readiness.
+- No retry was performed. Attempt 18 fixture, container, volume, official results and logs are
+  preserved. Applicability/component evidence, GitHub workflows, signing and revision 4 were not
+  changed or executed. ADR 0529 and the structured observation record the failure.
+
+## 2026-08-30 — attempt 18 root-cause remediation (attempt 19 not executed)
+
+- Nullable application features now carry a feature-local XML Schema Instance namespace whenever
+  they emit an explicit nillable null property. The regression first reproduced the detached
+  feature failure, then passed with the local `xmlns:xsi` binding.
+- The opt-in WFS 2.0.2 official runner now derives one effective target protocol version and
+  materializes `VERSION=2.0.2` in the runner input URL. It rejects suite, target or pinned base
+  contract drift and records the effective version in the sanitized execution manifest.
+- The WFS 2.0.2 machine-readable profile now binds the 2.0.0 base contract to the 2.0.2 target URL
+  with a fail-closed policy. Runner self-test also proves normal 2.0.0 preservation, 2.0.2
+  selection and drift rejection.
+- Focused Rust regression, runner contract/self/static checks, PowerShell parsing, formatting,
+  `git diff --check`, workspace all-target/all-feature Clippy with warnings denied, workspace
+  all-feature tests and standalone doc tests pass. ADR 0530 records the decision.
+- Attempt 19 candidate, fixture and official suite were not built, created or executed. GitHub
+  workflows, signing and revision 4 were not run; the next official run remains a separate
+  exactly-once approval boundary.
+
+## 2026-08-30 — WFS 2.0.2 official attempt 19 failed and preserved
+
+- Confirmed zero-state admission, verified the existing digest-bound ETS 1.43 v3 artifact without
+  rebuilding it, fixed a 187-file native source snapshot and built the source-bound optimized
+  candidate exactly once.
+- Started the fresh attempt-local PostGIS fixture exactly once. Authenticated forwarding, WFS
+  2.0.2 readiness, zero-state lock migration and lock/history/PostGIS binding all passed. The
+  official execution manifest confirms target protocol version 2.0.2.
+- Ran the official WFS 2.0 suite exactly once: 183 total / 149 passed / 24 failed / 10 skipped.
+  EARL independently reports the same cardinality. Failure groups are query management 5, locking
+  5, basic filters 7, versioning 1, basic requests 2, spatial join 1 and simple stored queries 3.
+  All ten skips are temporal assertions rejected because the selected date fixture lacks timezone
+  support in ETS.
+- Attempt 18's detached-feature `xsi` namespace parsing defect did not recur. The remaining results
+  expose separate WFS 2.0.2 exception, stored-query, locking, nil-filter, join and versioning
+  semantics.
+- Source, Cargo.lock, binary, execution-tool, v3 artifact-entry, patched dependency, EARL and CTL
+  bindings passed after execution. Structured evidence is at
+  `.runtime/wfs20-cite-attempt-19/candidate/evidence/official-attempt19-observation.json`; ADR 0531
+  records the failure.
+- No retry was performed. The fixture, container, volume, logs and official results remain
+  preserved. Applicability/component evidence, GitHub workflows, signing and revision 4 were not
+  changed or executed.
+
+## 2026-08-30 — attempt 19 failure remediation (attempt 20 not executed)
+
+- Corrected the WFS 2.0.2 OWS 1.1 exception boundary, including raw request classification and
+  AcceptVersions handling. This addresses the shared namespace mismatch across locking, invalid
+  filters, resource errors and unsupported parameters.
+- Corrected WFS 2.0.2 Create/DropStoredQuery admission and managed-query version retention. Fixed
+  stored-query descriptions now emit the canonical OGC HTTP identifier while deprecated URN input
+  remains accepted.
+- Added FES PropertyIsNil support, QName-aware duplicate self-join validation and whitespace-safe
+  fixed stored-query LockFeature parsing, with focused regressions for the attempt 19 request
+  shapes.
+- Bound PostgreSQL date fixture values to UTC and emit `YYYY-MM-DDZ` in GML while preserving
+  explicit offsets and timestamptz behavior. The fixture contract now records this timezone
+  policy.
+- Focused regressions, fixture/profile static checks, formatting, workspace all-target/all-feature
+  Clippy with warnings denied, workspace all-feature tests, standalone doc tests and
+  `git diff --check` pass.
+- ADR 0532 records the remediation and evidence boundary. Attempt 20 candidate, zero-state
+  fixture and official suite were not created or executed; applicability/component evidence,
+  GitHub workflows, signing and revision 4 remain unchanged.
+
+## 2026-08-30 — WFS 2.0.2 attempt 20 authenticated admission failure
+
+- Confirmed zero-state admission and the existing digest-bound ETS 1.43 v3 artifact without
+  rebuilding it. Fixed a 187-file native source snapshot and built the source-bound optimized
+  candidate exactly once; source and binary binding passed.
+- Started the fresh attempt-local PostGIS fixture exactly once. The new Compose project, volume
+  and database readiness passed, and shared PostGIS and the shared data directory were not used.
+- Invoked authenticated preflight exactly once. The candidate exited before readiness, so the
+  admission gate failed and the official WFS 2.0 suite was not started. No official cardinality is
+  claimed for attempt 20.
+- The current preflight failure path did not persist candidate child stdout/stderr, so the exact
+  startup error cannot be established from preserved evidence. Before a future official attempt,
+  the diagnostic boundary must persist redacted child output and exit code fail-closed.
+- The attempt directory, candidate, PostGIS container, volume, zero-state history, marker and logs
+  remain preserved. Structured evidence is at
+  `.runtime/wfs20-cite-attempt-20/candidate/evidence/official-attempt20-admission-failure.json`;
+  ADR 0533 records the boundary.
+- No automatic retry, harness injection, official suite, GitHub workflow, signing or revision 4
+  action occurred.
+
+## 2026-08-30 — authenticated preflight diagnostic boundary remediation
+
+- Added a fail-closed candidate process diagnostic boundary for authenticated CITE preflight.
+  Candidate stdout and stderr are collected only after process termination, redacted in memory and
+  persisted with create-new semantics beside exit metadata.
+- Exact supplied secrets and database URI userinfo, Authorization, Bearer and password-shaped
+  fallback patterns are removed before persistence. The metadata records only termination reason,
+  exit code, byte counts and content digests.
+- Failure and success termination metadata, secret-pattern redaction, overwrite rejection and
+  capture-before-dispose integration regressions pass. Relevant PowerShell parsing, WFS 2.0.2
+  absolute-path runner self-test and `git diff --check` pass.
+- ADR 0534 records the decision. Attempt 20 was not retried, and attempt 21 candidate, fixture,
+  harness injection and official suite were not created or executed. GitHub workflows, signing and
+  revision 4 remain unchanged.
+
+## 2026-08-30 — WFS 2.0.2 official attempt 21 failed and preserved
+
+- Confirmed zero-state admission and verified the existing digest-bound ETS 1.43 v3 artifact without
+  rebuilding it. Fixed a 187-file native source snapshot and built the source-bound optimized
+  candidate exactly once; source/binary and diagnostic execution-tool binding passed.
+- Started the fresh attempt-local PostGIS fixture exactly once. Authenticated forwarding, WFS 2.0.2
+  readiness, zero-state lock migration and lock/history/PostGIS binding passed. The new diagnostic
+  boundary recorded redacted successful-preflight output without retaining fixture credentials.
+- Injected the ETS v3 artifact once and ran the official WFS 2.0 suite exactly once: 183 total / 172
+  passed / 11 failed / zero skipped. EARL independently records the same cardinality.
+- Ten failures are temporal filter HTTP 400 responses: two each for After instant, After instant with
+  offset, After period, Before period and During period. The remaining HTTP 400 is
+  `SpatialJoinTests#joinWithIntersects`. Attempt 20's readiness failure did not recur.
+- Source, Cargo.lock, binary, execution-tool, v3 artifact, patched dependency, execution-manifest,
+  EARL, CTL and sanitized-log bindings pass. Structured evidence is at
+  `.runtime/wfs20-cite-attempt-21/candidate/evidence/official-attempt21-observation.json`; ADR 0535
+  records the failure.
+- No retry or acceptance-policy relaxation occurred. Candidate, fixture, container, volume, logs and
+  official output remain preserved. GitHub workflows, signing and revision 4 were not executed.
+
+## 2026-08-30 — attempt 21 temporal and spatial-join remediation (attempt 22 not executed)
+
+- Added a schema-aware temporal literal boundary. Validated GML date-time operands targeting a
+  datastore date use the UTC calendar date, date operands targeting date-time use UTC midnight,
+  and ordinary string/CQL comparisons retain their existing strict type rules.
+- Canonicalized implicit WFS join identities after namespace validation. Namespace-equivalent
+  QName prefixes now resolve to one published feature type before duplicate alias allocation, and
+  the CITE `surfaceProperty`/`curveProperty` self-join uses `_join0` and `_join1` safely.
+- Added filter evaluation/lowering regressions for UTC and offset instants and periods, a WFS
+  request regression using three namespace-equivalent prefixes, and a PostGIS SQL regression for
+  two aliases of one `PrimitiveGeoFeature` relation.
+- Formatting, workspace all-target/all-feature Clippy with warnings denied, workspace all-feature
+  tests, standalone workspace doc tests, `git diff --check`, WFS applicability/profile static
+  checks, ETS patch checks, PostGIS initializer check and preflight diagnostic redaction checks
+  pass. The profile check's attempt 18 FAIL is the expected preserved historical observation.
+- ADR 0536 records the semantics and evidence boundary. Attempt 22 path, output and Docker resource
+  count remain zero; no candidate, fixture or official suite was created or run. GitHub workflows,
+  signing and revision 4 were not executed.
+
+## 2026-08-30 — WFS 2.0.2 attempt 22 authenticated admission failure
+
+- Reverified zero-state admission and the existing digest-bound ETS 1.43 v3 artifact without
+  rebuilding it. Fixed a 187-file bounded native source snapshot and built the source-bound
+  optimized candidate exactly once; source/binary binding and source immutability passed.
+- Prepared a fresh attempt-local data directory, empty durable history, cache/state directories and
+  runner source, then started the new Compose project and PostGIS volume exactly once. Internal
+  PostgreSQL readiness passed; shared PostGIS and the shared data directory were not used.
+- Invoked authenticated preflight exactly once. The candidate exited before readiness with the
+  redacted stable error `feature-lock backend bootstrap failed`, so the official WFS 2.0 suite was
+  not started and no attempt 22 cardinality is claimed.
+- Read-only diagnosis found the requested PostGIS host binding in Docker `HostConfig`, but the
+  running container exposed no corresponding runtime port binding and the loopback TCP probe
+  failed. The attempt-local lock schema and tables existed inside PostgreSQL, localizing the failure
+  to Docker host-port publication rather than the remediated temporal or spatial-join behavior.
+- Candidate, fixture, container, volume, runner harness and redacted logs remain preserved. The
+  structured failure evidence is at
+  `.runtime/wfs20-cite-attempt-22/candidate/evidence/official-attempt22-admission-failure.json`;
+  ADR 0537 records the fail-closed boundary.
+- No automatic retry, official suite, GitHub workflow, signing action or revision 4 test occurred.
+
+## 2026-08-30 — WFS 2.0 attempt host-port publication remediation
+
+- Confirmed the attempt 22 failure boundary: Compose retained a requested PostGIS binding in
+  container configuration while the running container had no runtime binding. Internal database
+  objects were healthy, but the host TCP endpoint was unreachable.
+- Added a tracked, fail-closed attempt-local PostGIS launcher. It reserves bindable ports from
+  `20000-39999`, publishes all three CITE services only on `127.0.0.1`, rejects existing attempt
+  resources and records fresh-project/fresh-volume metadata without exposing credentials.
+- Fixture admission now requires all three independent signals: an exact Docker runtime port
+  binding, a successful host TCP connection and internal PostgreSQL readiness. Compose success
+  alone can no longer advance to authenticated preflight.
+- Launcher parsing, mutation-free self-test, missing-binding rejection, explicit-loopback Compose
+  contract, existing full-applicability self-test and `git diff --check` pass. A separate
+  volume-free Docker/PostGIS probe also passed runtime publication and host TCP checks and was
+  removed automatically.
+- ADR 0538 records the boundary. Attempt 23 path remains absent; no candidate, fixture, official
+  suite, GitHub workflow, signing action or revision 4 test was created or executed.
+
+## 2026-08-30 — WFS 2.0.2 attempt 23 runner admission failure
+
+- Verified zero-state admission and reused the digest-bound ETS 1.43 v3 artifact without rebuilding
+  it. Fixed a 187-file bounded source snapshot and built the source-bound optimized candidate
+  exactly once; source/binary binding and source immutability passed.
+- Started the new attempt-local fixture exactly once. Explicit loopback Docker runtime publication,
+  host TCP, internal PostgreSQL readiness, fresh project/volume and non-shared data bindings all
+  passed.
+- Authenticated preflight ran exactly once and passed forwarding, WFS 2.0.2 readiness, zero-state
+  lock migration and durable lock/history/PostGIS binding.
+- Invoked the official runner exactly once. It rejected the launcher's runtime metadata schema
+  version 2 before TEAM Engine startup because the runner still admitted only version 1. The
+  official output directory was not created, ETS execution count is zero and no official attempt
+  23 cardinality is claimed.
+- Updated the runner contract to accept version 2 only when loopback host identity, Docker runtime
+  publication, host TCP and database readiness are all proven. Runner self-test, publication
+  contract regression and `git diff --check` pass.
+- Candidate, fixture, container, volume, runner harness and redacted logs remain preserved.
+  Structured evidence is at
+  `.runtime/wfs20-cite-attempt-23/candidate/evidence/official-attempt23-runner-admission-failure.json`;
+  ADR 0539 records the boundary.
+- No automatic retry, GitHub workflow, signing action or revision 4 test occurred.
+
+## 2026-08-31 — WFS 2.0.2 official attempt 24 failed and preserved
+
+- Confirmed a clean attempt 24 boundary, verified the digest-bound ETS 1.43 v3 artifact without
+  rebuilding it and passed the corrected runner metadata-v2 self-test. Fixed a 187-file bounded
+  Rust source snapshot and built the optimized candidate exactly once; source/binary binding and
+  source immutability passed.
+- Started the fresh attempt-local fixture exactly once. Docker runtime publication, host TCP,
+  PostgreSQL readiness, authenticated forwarding, WFS 2.0.2 readiness, lock migration and durable
+  lock/history/PostGIS binding all passed.
+- Ran the official WFS 2.0 suite exactly once: 183 total / 181 passed / 2 failed / 0 skipped. EARL
+  records the same cardinality, so no result is inherited or inferred.
+- `GetFeatureWithLockTests#lockSomeFeatures` returned HTTP 400 for the
+  `AggregateGeoFeature.f010` ResourceId lock query. `SpatialJoinTests#joinWithIntersects` returned
+  HTTP 400 for the duplicate `PrimitiveGeoFeature` surface/curve spatial join. Both are required
+  executed tests; applicability and acceptance policy remain unchanged.
+- Source, Cargo.lock, binary, execution-tool, harness, execution-manifest, EARL, CTL and sanitized
+  log bindings pass. Structured evidence is at
+  `.runtime/wfs20-cite-attempt-24/candidate/evidence/official-attempt24-observation.json`; ADR 0540
+  records the failed observation.
+- No automatic retry occurred. Candidate, fixture, container, volume, logs and official output
+  remain preserved. GitHub workflows, signing and revision 4 were not executed.
+
+## 2026-08-31 — attempt 24 two-HTTP-400 remediation (attempt 25 not executed)
+
+- Read-only diagnosis of the preserved attempt 24 fixture confirmed that the ETS sampler's
+  `AggregateGeoFeature.f010` identity had been retired and was absent from the current relation.
+  The server incorrectly converted a bounded zero-match `GetFeatureWithLock` selection into HTTP
+  400 instead of returning a valid empty locked collection.
+- Implemented owner-bound zero-feature lock tokens in the in-memory and PostGIS backends. Empty
+  lock responses now contain `numberMatched="0"`, `numberReturned="0"` and a releasable expiring
+  token without weakening owner, duration, uniqueness or capacity validation.
+- Reproduced the official `PrimitiveGeoFeature` spatial self-join against the preserved PostGIS
+  fixture. The HTTP 400 was caused by exact equality between the native schema and the catalog's
+  intentionally projected public schema. Join preflight now binds canonical identity, CRS,
+  geometry identity and every public attribute name/type while permitting native-only attributes
+  and declared nullability projection.
+- Focused Rust regressions, the PostGIS temporary-table lock lifecycle, and the exact official
+  spatial self-join integration pass. `cargo fmt --all --check`, all-target/all-feature workspace
+  Clippy with warnings denied, and workspace all-feature tests including doc tests pass.
+- WFS 2.0.2 runner/profile static verification and the Attempt 25 mutation-free launcher self-test
+  pass; the launcher reported `runner_executed=false`. ADR 0541 records the decision and evidence.
+- Attempt 25 candidate, fixture and official suite were not created or executed. Attempt 24
+  resources and evidence remain preserved. GitHub workflows, signing and revision 4 were not
+  executed.
+
+## 2026-08-31 — WFS 2.0.2 attempt 25 stopped before candidate build
+
+- Confirmed the zero-state Attempt 25 boundary: no attempt directory, running process, Docker
+  container or volume existed before preparation.
+- Created the attempt-local directory and bounded 187-file native source snapshot. Pristine WFS
+  data preparation then failed because the orchestration command passed a wildcard to PowerShell
+  `Copy-Item -LiteralPath`, which intentionally does not expand wildcards.
+- The failure occurred before the optimized-build marker. Candidate build, fixture startup,
+  authenticated preflight and official WFS suite invocation counts are all 0.
+- Preserved the partial Attempt 25 directory without repair or automatic retry. It contains no
+  copied data, candidate binary, harness injection state, Compose marker, container, volume or
+  official result. ADR 0542 records this evidence boundary.
+- GitHub workflows, signing and revision 4 were not executed. A corrected fresh attempt requires a
+  new explicit exactly-once authorization.
+
+## 2026-08-31 — WFS 2.0 zero-state data copy regression closed
+
+- Added a fail-closed WFS data-directory initializer that enumerates concrete source children and
+  copies each concrete path with `Copy-Item -LiteralPath`; it does not combine wildcards with
+  literal-path semantics.
+- The destination must be empty, non-linked and confined to the repository runtime root. Linked
+  source entries are rejected and source/destination file cardinality plus canonical SHA-256 tree
+  binding must match.
+- Added a live isolated self-test covering a nested tree, a literal bracketed filename, digest
+  equality and repeated-copy rejection. ADR 0543 records the corrected boundary.
+- Attempt 25 remains preserved. Attempt 26 candidate, fixture, preflight and official suite were not
+  created or executed. GitHub workflows, signing and revision 4 were not executed.
+
+## 2026-08-31 — WFS 2.0.2 official attempt 26 failed and preserved
+
+- Confirmed a clean Attempt 26 boundary and passed the corrected pristine data-copy regression.
+  Created the bounded 187-file source snapshot, injected the already-built digest-bound ETS 1.43 v3
+  artifact and built the locked offline optimized candidate exactly once.
+- Started the fresh fixture exactly once. Docker runtime binding, host TCP, PostgreSQL readiness,
+  authenticated forwarding, WFS 2.0.2 readiness, lock migration and durable history/PostGIS binding
+  all passed.
+- Ran the official WFS 2.0 suite exactly once: 183 total / 182 passed / 1 failed / 0 skipped. The
+  execution manifest, EARL and CTL cardinalities agree.
+- The sole failure is
+  `VersioningTests#updatedVersionHasSupersededPredecessor`. Its update targeted
+  `PrimitiveGeoFeature.f003`; the response reported zero updated records but exposed version 1,
+  while durable history held only a retired version 1 record and therefore no `previousRid`.
+- Source and binary remained unchanged. Structured evidence is at
+  `.runtime/wfs20-cite-attempt-26/candidate/evidence/official-attempt26-observation.json`; ADR 0544
+  records the failed observation.
+- No automatic retry occurred. Candidate, fixture, container, volume and sanitized logs remain
+  preserved. GitHub workflows, signing and revision 4 were not executed.
+
+## 2026-08-31 — retired feature update/version lifecycle remediated
+
+- Reproduced the sole Attempt 26 failure with an HTTP regression: deleting a feature followed by an
+  explicit root-`ResourceId` update previously returned `totalUpdated=0`, version 1 and no
+  `previousRid`.
+- Explicit updates now reactivate a matching retired snapshot inside the datastore transaction,
+  require exactly one restored identity, transition the retired predecessor to `Superseded` and
+  append the updated feature as the next `Valid` version with `previousRid`.
+- The recovery boundary is fail closed: only a single explicit `ResourceId` may use retired
+  history, and ordinary live updates must mutate exactly the pre-versioning snapshot cardinality.
+- Added HTTP lifecycle and durable reopen regressions. The focused server regression, all 103 WFS
+  tests, formatting and diff checks pass. Workspace all-feature tests, documentation tests and
+  warnings-denied Clippy also pass for the implementation.
+- ADR 0545 records the lifecycle and persistence contract. Attempt 27 candidate, fixture and
+  official suite were not created, built or executed. Attempt 26 evidence remains preserved;
+  GitHub workflows, signing and revision 4 were not executed.
+
+## 2026-08-31 — WFS 2.0.2 official attempt 27 failed and preserved
+
+- Confirmed a zero-state Attempt 27 boundary, fixed a bounded 187-file source snapshot, copied the
+  pristine WFS data directory with canonical tree verification, applied the full-applicability
+  profile and injected the already-built digest-bound ETS 1.43 v3 artifact.
+- Built the locked offline optimized candidate exactly once. Started one fresh PostGIS fixture;
+  Docker runtime binding, host TCP, PostgreSQL readiness, authenticated forwarding, WFS 2.0.2
+  readiness, lock migration and durable lock/history/PostGIS binding all passed.
+- Ran the official WFS 2.0 suite exactly once: 183 total / 180 passed / 3 failed / 0 skipped. EARL,
+  CTL and the execution manifest agree, and no failure was inherited.
+- The failures were `VersioningTests#deletedFeatureIsRetired` (`totalDeleted=0` for an already
+  retired `PrimitiveGeoFeature.f015`), `VersioningTests#replacementVersionHasNoSuccessor` (HTTP
+  400 replacing that retired root), and `LockFeatureTests#lockFeatureAndAttemptDelete` (empty
+  stored-query lock result after `AggregateGeoFeature.f005` ended Retired).
+- Source, binary and harness bindings pass after execution. Structured evidence is at
+  `.runtime/wfs20-cite-attempt-27/candidate/evidence/official-attempt27-observation.json`; ADR 0546
+  records the failed observation.
+- No automatic retry occurred. Attempt directory, candidate, container, volume, fixture and
+  sanitized logs remain preserved. GitHub workflows, signing and revision 4 were not executed.
+
+## 2026-08-31 — retired fixture reuse lifecycle remediated
+
+- Traced all three Attempt 27 failures to one cleanup boundary: the official ETS restores deleted
+  fixtures of multiple published types in a single `wfs:Insert`, while the parser previously
+  rejected mixed feature types and left later Delete, Replace and stored-query Lock fixtures
+  retired.
+- Mixed-type Insert now canonicalizes and groups features by published type while retaining one
+  atomic datastore transaction. Expanded groups count against the bounded operation limit.
+- Insert version results are now bound to the exact type and IDs returned for each group, preventing
+  cross-type version-result contamination.
+- Explicit single-root Replace can reactivate a durable Retired snapshot transactionally and emits
+  the predecessor relationship. Stored-query Lock remains live-datastore-only and succeeds only
+  after the cleanup Insert restores the fixture.
+- Added parser, type/ID version isolation and complete HTTP Delete → Replace → Delete → cleanup
+  Insert → stored-query Lock lifecycle regressions. All 105 WFS tests pass, and workspace
+  formatting, warnings-denied all-feature Clippy, all-feature tests and documentation tests pass.
+- ADR 0547 records the contract. Attempt 28 candidate, fixture and official suite were not created,
+  built or executed. Attempt 27 evidence remains preserved; GitHub workflows, signing and revision
+  4 were not executed.
+
+## 2026-08-31 — WFS 2.0.2 Attempt 28 stopped at optimized-build admission
+
+- Confirmed a zero-state Attempt 28 boundary with no directory, process, Docker container or
+  volume. Fixed a bounded 187-file source snapshot, copied the pristine 64-file WFS data directory,
+  applied the full-applicability profile and injected the digest-bound ETS 1.43 v3 artifact once.
+- Invoked the locked offline optimized build exactly once. The Windows execution host exhausted
+  virtual memory while Rust mapped compiler inputs (`os error 1455`), so no candidate binary was
+  produced. This is classified as a fixture/execution-environment admission failure; it is not an
+  observed TasteGeo product defect.
+- Preserved the source snapshot, harness state and build diagnostics. The source binding is
+  unchanged. Invocation counts are build 1, fixture 0, authenticated preflight 0 and official WFS
+  suite 0; no container or volume was created.
+- ADR 0548 and the structured admission-failure evidence record the boundary. Attempt 27 remains
+  the latest completed official WFS observation. No automatic retry occurred, and GitHub
+  workflows, signing and revision 4 were not executed.
+
+## 2026-08-31 — core functional audit and yanked dependency remediation
+
+- Reclassified feature readiness independently from release evidence. The canonical inventory
+  still retains release HOLD states but now records local functional verification separately for
+  WMS, WFS, WMTS, WCS, REST, datastore and vector/raster stores.
+- The feature inventory gate passes 17 feature groups, 28 workspace crates and all 17 differential
+  compatibility references. All ten automated OGC cases pass; the four external CITE rows remain
+  release evidence rather than local product failures.
+- The security audit reproduced one real supply-chain defect: `SUPPLY-001` rejected yanked
+  transitive `chacha20` 0.10.1 through the PostGIS dependency closure. Updated only the lock-file
+  patch release to non-yanked 0.10.2 without weakening `cargo-deny` policy or adding an exception.
+- `cargo deny check` passes after the correction. The complete security matrix passes 91 automated
+  cases; `FUZZ-002`, `DIST-001` and `FFI-001` remain hosted/external release observations.
+- Workspace formatting, all-target/all-feature Clippy with warnings denied, all-feature tests,
+  documentation tests and diff checks pass. The audit found no remaining known blocker/high local
+  product defect, while WFS Attempt 28 official execution and environment-owned integration
+  fixtures remain explicitly unverified rather than reported complete.
+
+## 2026-08-31 — WFS 2.0.2 Attempt 29 stopped at fixture admission
+
+- Confirmed a zero-state Attempt 29 boundary, copied the pristine WFS data directory, applied the
+  full-applicability profile and injected the existing digest-bound ETS 1.43 v3 harness once.
+- Fixed a bounded 187-file source snapshot and invoked the locked offline optimized build exactly
+  once with `CARGO_BUILD_JOBS=1`. The build passed, produced a source-bound candidate and left the
+  snapshot unchanged.
+- Invoked the fresh fixture launcher exactly once. Its fail-closed directory validation stopped
+  before Docker resource creation because the manually prepared runtime omitted the required
+  attempt-local `official-wfs20/history` directory. A root-level history file existed, but it does
+  not satisfy the launcher's separate history-directory contract.
+- Preserved the candidate and evidence. Invocation counts are build 1, fixture start 1,
+  authenticated preflight 0 and official WFS suite 0; Docker container and volume counts are 0.
+- ADR 0549 records this orchestration preparation failure. No automatic retry, GitHub workflow,
+  signing, deployment or revision 4 execution occurred.
+
+## 2026-08-31 — WFS 2.0 attempt runtime initialization made fail closed
+
+- Added a single zero-state runtime initializer that rejects an existing attempt and creates the
+  candidate, fixture and official runtime boundaries together.
+- The initializer creates all six required runtime directories and places the empty durable
+  history only at `official-wfs20/history/feature-history.json`. It records a preparation state
+  bound to the attempt number and reports that no fixture has started.
+- The PostGIS launcher now validates the preparation state, exact required directory set and empty
+  history before allocating ports, generating attempt credentials or creating Docker resources.
+- New initializer, host-port publication and pristine data-copy regressions all pass. They create
+  no durable attempt or Docker resources. ADR 0550 records the contract.
+- Attempt 30 candidate, fixture, authenticated preflight and official suite were not created or
+  executed. GitHub workflows, signing, deployment and revision 4 were not executed.
+
+## 2026-08-31 — WFS 2.0.2 Attempt 30 stopped at final database readiness
+
+- Initialized a complete zero-state runtime, copied the pristine data directory, applied the full
+  applicability profile and injected ETS 1.43 v3 once.
+- Built the optimized candidate exactly once with `CARGO_BUILD_JOBS=1`; source/binary binding
+  passed and the bounded source remained unchanged.
+- Started one fresh PostGIS fixture. Published-port and host-TCP checks passed, but the launcher
+  admitted the image entrypoint's temporary initialization server as ready.
+- The one authenticated preflight reached PostgreSQL during the entrypoint's expected controlled
+  shutdown and failed before candidate readiness. The container completed its final startup and is
+  healthy afterward, confirming a fixture final-readiness race rather than a product failure.
+- Preserved the candidate, fixture, container, volume and sanitized logs. Invocation counts are
+  build 1, fixture 1, authenticated preflight 1 and official suite 0. ADR 0551 records the failure.
+- No automatic retry, GitHub workflow, signing, deployment or revision 4 execution occurred.
+
+## 2026-08-31 — PostGIS final-generation readiness made fail closed
+
+- The attempt launcher now distinguishes the image entrypoint's temporary initialization server
+  from the final PostgreSQL generation. It requires the exact initialization-complete marker and
+  three consecutive successful readiness plus query probes against `cite_wfs20`.
+- Runtime metadata schema 3 binds initialization completion, final database readiness and the
+  consecutive probe count. The official runner rejects schema 3 metadata when any field is absent,
+  false or below three probes.
+- Added positive initialization-marker and negative temporary-readiness tests, plus a runner
+  regression that rejects two-probe metadata. Host-port, runner, runtime-initializer and diff
+  checks pass.
+- Attempt 30 was not retried. Attempt 31 was not created or executed. GitHub workflows, signing,
+  deployment and revision 4 were not executed.
+
+## 2026-08-31 — WFS 2.0.2 Attempt 31 passed 183/183
+
+- Confirmed a zero-state Attempt 31 boundary and used the fail-closed runtime initializer. Copied
+  pristine data, applied full applicability and injected the digest-bound ETS 1.43 v3 harness once.
+- Built the bounded 187-file optimized candidate exactly once with `CARGO_BUILD_JOBS=1`; source and
+  binary binding passed and remained unchanged.
+- Started one fresh PostGIS fixture. Loopback publication, host TCP, entrypoint initialization
+  completion and three consecutive final-generation readiness probes passed.
+- One authenticated preflight passed forwarding, WFS 2.0.2 readiness, lock migration and durable
+  lock/history/PostGIS binding.
+- Ran the official WFS 2.0 suite exactly once: 183 total / 183 passed / 0 failed / 0 skipped. The
+  execution manifest, EARL and CTL evidence agree, and candidate/source/harness binding passes.
+- ADR 0552 records the accepted local functional result. The observation remains
+  `release_eligible=false`; no GitHub workflow, signing, deployment or revision 4 execution occurred.
+- ADR 0549 records the dependency correction. GitHub workflows, signing, deployment and revision 4
+  were not executed.
+
+## 2026-08-31 — WMTS exception media parity closed
+
+- Reproduced DIFF-014 against the live reference GeoServer: status and exception body semantics
+  matched, but TasteGeo returned `application/xml` instead of the reference `text/xml`.
+- Added an HTTP regression for an out-of-range tile matrix and changed both early parse and
+  operation-level WMTS exception responses to the GeoServer/GWC-compatible media type.
+- The regression failed before the implementation change and both focused server tests pass after
+  it. A current-source local candidate now passes DIFF-014 with exact status, media and body
+  semantics (`CAPTURE_COUNT=1`).
+- `cargo fmt --check`, workspace/all-target/all-feature Clippy with warnings denied, workspace
+  all-feature tests and workspace doc tests pass after the correction.
+- ADR 0553 records the compatibility contract. No official WMTS CITE suite, GitHub workflow,
+  signing, deployment or revision 4 was executed.
+
+## 2026-08-31 — External core fixture integration audit
+
+- Confirmed that `GEOSERVER_DATA_DIR`, PostGIS and reference bindings are present without exposing
+  their values. `GEOPACKAGE_FIXTURE` was not explicitly configured, but exactly one GeoPackage was
+  admitted from the configured data_dir without exposing its path.
+- Existing data-dir catalog import, read-only analysis, isolated migration and rollback all pass.
+- All six ignored PostGIS integration tests pass, covering discovery, streaming, Unicode
+  functions, generated-id rollback, transactional rollback, deadlock classification and statement
+  cancellation.
+- Named-relation PostGIS assembly, composite data-dir capabilities and legacy WFS geometry pass.
+- The general data_dir lacks the CITE-only `sf:AggregateGeoFeature` publication, so its WMTS test
+  was correctly classified as a fixture admission mismatch. The same test passes against the
+  preserved Attempt 31 isolated data_dir and PostGIS binding.
+- The admitted GeoPackage passes container header, integrity, core tables, required SRS, contents,
+  extension metadata, attribute/tile/CRS/RTree/schema checks and a bounded read-only feature query.
+- ADR 0554 records this classification. No new blocker/high product defect was found; GitHub
+  workflows, signing, deployment and revision 4 were not executed.
+
+## 2026-08-31 — Core-required functional profile completed
+
+- The existing GeoPackage discovered under the configured data_dir passes the full read-only
+  external integration, closing the final fixture observation gap without exposing its path.
+- The first aggregate differential invocation stopped at DIFF-001 due to a transient orchestration
+  failure. DIFF-001 then passed standalone with all 13 requests exact. Without repeating it,
+  DIFF-002 through DIFF-017 passed in sequence: 17/17 cases, 76/76 requests, pending 0.
+- The automated security matrix passes 91/91. `FUZZ-002`, `DIST-001` and `FFI-001` remain explicit
+  hosted/external release gates rather than product failures.
+- Combined with Attempt 31 WFS 183/183, full workspace Rust verification, core OGC tests and live
+  storage/data-dir integrations, the core-required functional profile now has zero known
+  blocker/high product defects and zero unresolved functional observations.
+- ADR 0555 and `docs/core-functional-verification.json` record the completion boundary. Full REST
+  GeoServer vocabulary and community/extension modules remain outside the first core profile.
+- This is not release acceptance: signing, GitHub release workflows, deployment, production
+  runtime/distributed/rollout evidence, independent FFI audit and revision 4 remain deferred and
+  were not executed.
+- `FINAL_FUNCTIONAL_COMPLETION_REPORT.md` consolidates the final functional verdict, verification
+  results, product-defect corrections, fixture/environment classifications and deferred release
+  gates. It explicitly records that the current worktree is not yet a frozen release revision.
+
+## 2026-08-31 — WMTS 1.0 Attempt 32 stopped at Docker network admission
+
+- Confirmed a fresh Attempt 32 boundary with no directory, matching container, volume or official
+  output. Stopped five preserved old TasteGeo PostGIS containers without deleting their volumes or
+  evidence to reduce build memory pressure; unrelated containers and user applications were not
+  changed.
+- Fixed one bounded 187-file source snapshot matching the current verified build inputs, prepared
+  eight pinned OGC/TEAM Engine source repositories and built the locked offline optimized candidate
+  exactly once with `CARGO_BUILD_JOBS=1`. Source/binary/harness binding passes.
+- Invoked the new zero-state fixture start exactly once. Docker created one volume but rejected its
+  network because all predefined address pools were already subnetted. No container was created,
+  readiness and authenticated preflight were not reached, and the official WMTS suite was not run.
+- Preserved the candidate, volume, fixture inputs and sanitized logs. Build count is 1,
+  fixture-start count 1, authenticated-preflight count 0 and official-suite count 0. No automatic
+  retry occurred.
+- ADR 0556 records this execution-environment failure. The latest official WMTS observation remains
+  Attempt 9 at 62 total / 58 pass / 0 fail / 4 skip; a fresh Attempt 33 requires Docker network-pool
+  remediation and separate exactly-once approval.
+- GitHub workflows, signing, deployment and revision 4 were not executed.
+
+## 2026-08-31 — WMTS 1.0 Attempt 33 stopped when the Docker engine disappeared
+
+- Removed only the 29 verified dangling local bridge networks after separate approval. Attempt 32
+  evidence and its volume remained preserved, and Attempt 33 did not exist before admission.
+- Fixed a new 187-file current-source snapshot, copied the validated 65-file WMTS fixture, prepared
+  eight pinned OGC/TEAM Engine repositories and built the locked offline optimized candidate
+  exactly once with `CARGO_BUILD_JOBS=1`. Source/binary/harness binding passes.
+- Invoked the Attempt 33 zero-state fixture exactly once. Docker Desktop's Linux-engine named pipe
+  disappeared during Compose startup, so the fixture never reached readiness. Authenticated
+  preflight and the official WMTS suite were not invoked.
+- Docker was restarted by the operator. Read-only inspection then confirmed zero Attempt 33
+  containers, volumes and networks. The bounded source, candidate, runner manifest, fixture inputs
+  and non-secret logs remain preserved; no automatic retry occurred.
+- ADR 0557 records this execution-environment failure. The latest completed official WMTS result
+  remains Attempt 9 at 62 total / 58 pass / 0 fail / 4 skip. A new zero-state attempt requires a
+  separate exactly-once approval.
+- GitHub workflows, signing, deployment and revision 4 were not executed.
+
+## 2026-08-31 — WMTS 1.0 Attempt 34 stopped at authenticated-preflight input binding
+
+- Docker Desktop passed six consecutive stability probes, and Attempt 34 began with no runtime,
+  container, volume, network or independent process.
+- Fixed a new 187-file source snapshot and 65-file WMTS fixture, prepared eight pinned runner
+  repositories and built the locked offline optimized candidate exactly once with
+  `CARGO_BUILD_JOBS=1`. Source/binary/harness binding passes.
+- Started the zero-state PostGIS fixture exactly once. Runtime port publication, host TCP and
+  final-generation readiness passed with one isolated container, volume and network.
+- Invoked authenticated preflight exactly once. It failed before candidate startup because the
+  generated runtime metadata omitted the non-secret database name required by the caller. The
+  official WMTS suite was not invoked and no automatic retry occurred.
+- Runtime metadata now publishes `database_name = cite_wfs20`, and its static regression passes.
+  Attempt 34 and all isolated resources remain preserved and must not be reused.
+- ADR 0558 records this orchestration failure. The latest completed official WMTS result remains
+  Attempt 9 at 62 total / 58 pass / 0 fail / 4 skip. A new zero-state attempt requires separate
+  exactly-once approval.
+- GitHub workflows, signing, deployment and revision 4 were not executed.
+
+## 2026-08-31 — WMTS 1.0 Attempt 35 stopped at runner archive admission
+
+- The corrected database metadata contract and six consecutive Docker probes passed. Attempt 35
+  began with no runtime, container, volume, network or independent process.
+- Fixed a new 187-file Rust snapshot, 65-file WMTS fixture, eight pinned runner repositories and
+  four local harness files. The locked offline optimized candidate was built exactly once with
+  `CARGO_BUILD_JOBS=1`; source/binary/harness binding passes.
+- Started the isolated PostGIS fixture exactly once. Runtime publication, host TCP and
+  final-generation readiness passed. Authenticated preflight ran exactly once and passed forwarding,
+  lock migration, history/PostGIS binding and WMTS sample dimension readiness.
+- Invoked the official console runner exactly once. Archive admission failed before TEAM Engine
+  started because the newly pinned source checkout did not contain the five built runner ZIPs.
+  Therefore TEAM Engine suite count and official result count are both zero; no retry occurred.
+- Added a source-identity- and SHA-256-bound five-artifact policy, fail-closed materializer and
+  static regression. Attempt 35's container, volume, network and evidence remain preserved.
+- ADR 0559 records the harness admission failure. Attempt 9 remains the latest completed official
+  result at 62 total / 58 pass / 0 fail / 4 skip. A new zero-state attempt requires separate
+  exactly-once approval and must materialize the verified archives before runner invocation.
+- GitHub workflows, signing, deployment and revision 4 were not executed.
+
+## 2026-08-31 — PostGIS cancellation recovery isolated from subsequent reads
+
+- Reproduced the preserved Attempt 27 live PostGIS failure boundary: a cancelled feature stream
+  could be followed by a successful equality query and then a stable `Backend` failure on bbox.
+  The same bbox SQL succeeded independently, excluding the planner and spatial predicate.
+- Root cause is PostgreSQL's backend-scoped, inherently racy `CancelRequest`. A late request can
+  target a later query when ordinary reads reuse one backend; draining the cancelled stream alone
+  does not make shared-backend reuse safe.
+- Ordinary PostGIS reads and joins now use policy-bound per-request connections, while cancelled or
+  feature-limited feature/join streams drain to terminal state before exposing their stable error.
+  Pending-query cancellation and early stream drop use the same termination boundary.
+- Strengthened the live regression to require four consecutive cancel/recovery cycles followed by
+  equality, bbox and spatial queries. All six `store-postgis` integration tests, the `lock-postgis`
+  integration test, and three server PostGIS/WFS integration tests pass against the preserved
+  Attempt 27 fixture.
+- Workspace formatting, all-target/all-feature Clippy with warnings denied, all-feature tests,
+  documentation tests and diff checks pass. The feature inventory gate passes 17 groups and 28
+  crates, all ten automated OGC cases pass, and all 91 automated security cases pass.
+- WFS 2.0-specific data-dir import passes against Attempt 27. The general composite bootstrap test
+  was first rejected by that WFS-only fixture because it does not contain the required demo raster
+  layers, then passed against the configured authoritative read-only GeoServer data directory. This
+  is classified as fixture applicability, not a TasteGeo defect.
+- ADR 0550 records the contract. Attempt 28 was not retried; no new candidate, fixture or official
+  suite was created. GitHub workflows, signing, deployment and revision 4 were not executed.
+
+## 2026-08-31 — Attempt 29 read-only pre-admission snapshot
+
+- Confirmed that Attempt 29 remains zero-state: no attempt directory, process, Docker container or
+  volume exists. The earlier process count was the inspection command matching its own search text;
+  an exclusion check found no independent Attempt 29 process.
+- The host currently reports approximately 10.8 GiB available physical memory, a 44.5 GiB allocated
+  pagefile and approximately 15 GiB of commit headroom. This is materially different from Attempt
+  28's `os error 1455` failure boundary but is not proof that a concurrent optimized build will fit.
+- Attempt 28 compiled several optimized crates concurrently when virtual-memory allocation failed.
+  A future approved build must set `CARGO_BUILD_JOBS=1` before invocation and record that setting in
+  its non-secret build evidence; the official run remains forbidden without a new exactly-once
+  approval.
+- No candidate, fixture, suite, GitHub workflow, signing, deployment or revision 4 action was
+  started by this read-only admission check.
+
+## 2026-08-31 — WMTS 1.0 Attempt 36 official failure preserved and remediated locally
+
+- Verified the pinned WMTS 1.0 and TEAM Engine source identities, then invoked the fail-closed
+  materializer exactly once. All five archives passed count, SHA-256 and manifest validation.
+- Built the locked offline optimized candidate exactly once with `CARGO_BUILD_JOBS=1`, started one
+  zero-state fixture, and passed runtime binding, PostgreSQL readiness and authenticated preflight.
+  Source, dependency lock, binary, harness and archive-manifest digests are bound in attempt-local
+  evidence.
+- Invoked the official TEAM Engine suite exactly once. It reported 62 total / 53 pass / 1 direct
+  fail / 4 inherited fail / 4 skip. No automatic retry occurred. Attempt 36's container, volume,
+  network, logs and results remain preserved.
+- The direct failure is unsupported `AcceptFormats` returning `text/xml` rather than required
+  `application/xml`. The four skips resolve to update sequence `0`, a single-dimension fixture and
+  missing limits applicability on the dimensioned feature layer.
+- Locally remediated all four boundaries: contextual exception media, initial update sequence `1`,
+  two-dimension TIME/ELEVATION fixture, dimensioned-feature Web Mercator limits and fail-closed
+  preflight assertions. Targeted Rust tests and PowerShell syntax validation pass.
+- ADR 0560 and the attempt-local structured result record the evidence. Official 62/62 remains HOLD
+  until a separately approved zero-state Attempt 37. GitHub workflows, signing, deployment and
+  revision 4 were not executed.
+
+## 2026-09-01 — WMTS Attempt 37 preflight path failure preserved and normalized
+
+- Built the bounded optimized candidate exactly once and started one zero-state Attempt 37 fixture.
+  Source, dependency lock, binary, harness, five materialized runner archives and the 65-file
+  attempt-local data directory were digest-bound and remained unchanged.
+- Authenticated preflight was invoked exactly once but rejected the attempt parent directory before
+  candidate startup because the complete runtime is nested at `official-wfs20`. The official TEAM
+  Engine suite was not invoked, no automatic retry occurred, and the container, volume, network and
+  18 evidence files remain preserved. Secret-pattern inspection reported zero hits.
+- Added a fail-closed runtime resolver that normalizes either the prepared attempt root or the direct
+  runtime path to the same complete runtime. Incomplete, linked and ambiguous layouts are rejected.
+- Runtime normalization/rejection regressions, preflight diagnostic tests, runtime initializer
+  self-test, runner archive policy, WMTS image/matrix/REST self-tests and PowerShell parsing pass.
+  Server WMTS tests report 7 passed, 0 failed and 1 environment-dependent ignored test.
+- ADR 0561 records the contract. The latest completed official result remains 62 total / 58 pass /
+  0 fail / 4 applicability skip until a new zero-state attempt is separately approved. GitHub
+  workflows, signing, deployment and revision 4 were not executed.
+
+## 2026-09-01 — WMTS Attempt 38 dimension fixture admission failure preserved
+
+- Created a new zero-state Attempt 38, materialized the five pinned runner archives, fixed a
+  187-file Rust snapshot and 65-file data directory, built one optimized candidate with
+  `CARGO_BUILD_JOBS=1`, and started one isolated fixture. Source, lock, binary, harness, runner and
+  data digests were recorded.
+- The corrected runtime resolver accepted the attempt root and selected `official-wfs20`, proving
+  that Attempt 37's path failure is resolved. Candidate readiness then failed closed at OWS
+  bootstrap because the copied WMTS dimension JSON omitted `schema_version` and used an unsupported
+  nested object instead of the catalog's layer-to-dimension-array contract.
+- Authenticated preflight ran once, the official TEAM Engine suite ran zero times, and no automatic
+  retry occurred. Attempt 38's container, volume, network and evidence remain preserved; secret
+  pattern inspection reported zero hits.
+- Added a prepared-attempt-only materializer that derives the fixture from the validated repository
+  example, binds it to `sf:PrimitiveGeoFeature`, requires TIME and ELEVATION with values/defaults,
+  and writes create-new invocation and digest evidence. Its self-test and parser validation pass.
+- ADR 0562 records the contract. Attempt 9 remains the latest completed official result at 62 total
+  / 58 pass / 0 fail / 4 applicability skip. GitHub workflows, signing, deployment and revision 4
+  were not executed.
+
+## 2026-09-01 — WMTS CITE fixture supply chain made atomic
+
+- Root cause is the separation of data-dir copy, optional WMTS metadata materialization, catalog
+  import and optimized build. This allowed malformed or one-dimension metadata to survive until
+  candidate startup and caused repeated late attempt failures.
+- The data initializer now has an attempt-bound WMTS profile that invokes the validated TIME and
+  ELEVATION materializer. A new Rust admission binary imports the completed data directory with the
+  production catalog importer and requires the published `sf:PrimitiveGeoFeature` binding before
+  writing a pass marker.
+- The optimized build guard now rejects an attempt without both data admission and source binding.
+  The official console runner rejects WMTS execution without data-admission, build and authenticated-
+  preflight markers. All cargo execution is locked, offline and current-working-directory independent.
+- A corrected local 65-file data-dir copy passes catalog import, published-layer binding and exact
+  two-dimension admission. The preserved malformed Attempt 38 file is rejected by the same binary,
+  proving that the former failure is caught before optimized compilation.
+- Integration/static tests, console self-test, formatting, catalog Clippy with warnings denied and
+  catalog tests pass (19 passed, 0 failed, 3 environment-dependent ignored). ADR 0563 records the
+  contract. No official suite, GitHub workflow, signing, deployment or revision 4 was executed.
+
+## 2026-09-01 — WMTS Attempt 39 atomic prebuild admission passed
+
+- Confirmed zero Attempt 39 filesystem and Docker state, then initialized one attempt-local runtime.
+- The atomic preparation pipeline copied the 65-file data directory, materialized the validated
+  TIME/ELEVATION profile and passed the current Rust catalog importer for the published
+  `sf:PrimitiveGeoFeature` layer on its first invocation.
+- Workspace formatting, all-target/all-feature Clippy with warnings denied, workspace tests and
+  documentation tests pass. No optimized candidate build, Docker fixture start or official suite
+  execution occurred.
+- Prepared eight pinned runner repositories, materialized and verified five archives exactly once,
+  and fixed a bounded 188-file source snapshot. Source, lock, admitted data, materialization,
+  runner-source, runner-artifact and ten-file harness digests are recorded in prebuild evidence.
+- Attempt 39 is paused at the explicit exactly-once boundary. GitHub workflows, signing, deployment
+  and revision 4 were not executed.
+
+## 2026-09-01 — WMTS Attempt 39 official zero-skip qualification passed
+
+- Used the verified prebuild binding and guarded build path to compile the optimized candidate
+  exactly once with one cargo job. Started one isolated fixture and passed authenticated forwarding,
+  PostGIS/lock/history binding, two-dimension readiness and `TileMatrixSetLimits` readiness.
+- Invoked the pinned official WMTS 1.0 TEAM Engine suite exactly once. It reports 62 total / 62 pass
+  / 0 fail / 0 inherited failure / 0 not tested / 0 skip. EARL reports 60 total / 60 pass / 0 fail /
+  0 skip. No automatic retry occurred.
+- Source, admitted 65-file data directory, optimized binary, ten-file harness, runner source manifest
+  and five-artifact manifest remained unchanged. Persisted evidence has zero secret-pattern hits.
+- ADR 0564 accepts this result as superseding the former 58-pass/4-skip official observation for the
+  current source-bound candidate. GitHub workflows, signing, deployment and revision 4 were not
+  executed.

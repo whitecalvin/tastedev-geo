@@ -127,13 +127,24 @@ pub fn build_plan(
         .collect();
     let mut commands = Vec::new();
     for feature in features {
+        let mut previous_rule_matched = false;
         for rule in &active {
+            if rule.else_filter && previous_rule_matched {
+                continue;
+            }
+            if rule
+                .geometry_dimension
+                .is_some_and(|expected| geometry_dimension(&feature.geometry) != Some(expected))
+            {
+                continue;
+            }
             if let Some(expression) = &rule.filter
                 && !evaluate(expression, &feature.feature, schema)
                     .map_err(|_| RenderError::Filter)?
             {
                 continue;
             }
+            previous_rule_matched = true;
             for symbolizer in &rule.symbolizers {
                 if commands.len() == limits.max_commands {
                     return Err(RenderError::CommandLimit);
@@ -148,6 +159,15 @@ pub fn build_plan(
         }
     }
     Ok(RenderPlan { viewport, commands })
+}
+
+fn geometry_dimension(geometry: &Geometry) -> Option<u8> {
+    match geometry {
+        Geometry::Point(_) | Geometry::MultiPoint(_) => Some(0),
+        Geometry::LineString(_) | Geometry::MultiLineString(_) => Some(1),
+        Geometry::Polygon(_) | Geometry::MultiPolygon(_) => Some(2),
+        Geometry::GeometryCollection(items) => items.iter().filter_map(geometry_dimension).max(),
+    }
 }
 
 /// Reprojects a geometry through the bounded core CRS registry before clipping and rasterization.
@@ -1803,6 +1823,8 @@ mod tests {
                 min_scale: Some(10.0),
                 max_scale: Some(100.0),
                 filter: None,
+                geometry_dimension: None,
+                else_filter: false,
                 symbolizers: vec![
                     Symbolizer {
                         kind: SymbolizerKind::Polygon,
@@ -1850,6 +1872,8 @@ mod tests {
                 min_scale: None,
                 max_scale: Some(10.0),
                 filter: None,
+                geometry_dimension: None,
+                else_filter: false,
                 symbolizers: vec![Symbolizer {
                     kind: SymbolizerKind::Point,
                     parameters: vec![],
@@ -1915,6 +1939,8 @@ mod tests {
                     operator: filter::ComparisonOperator::Equal,
                     literal: filter::LiteralValue::String("a".into()),
                 }),
+                geometry_dimension: None,
+                else_filter: false,
                 symbolizers: vec![Symbolizer {
                     kind: SymbolizerKind::Line,
                     parameters: vec![],

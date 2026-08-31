@@ -3735,13 +3735,18 @@ pub struct WfsOwsHandler {
     max_output_bytes: usize,
     max_scan_features: u64,
     locks: Arc<dyn wfs::FeatureLockBackend>,
+    versions: Option<Arc<wfs::FeatureVersionManager>>,
     transactional: bool,
     locking: bool,
+    corrigendum_202: bool,
+    managed_stored_queries:
+        std::sync::RwLock<std::collections::BTreeMap<String, wfs::ManagedStoredQueryDefinition>>,
     deferred_lock_releases: AtomicU64,
     deferred_mutation_permit_releases: AtomicU64,
 }
 
 const MAX_OWS_AUTHORIZATION_RESOURCES: usize = 256;
+const MAX_MANAGED_STORED_QUERIES: usize = 256;
 
 struct WfsRuntimeState {
     catalog: wfs::WfsCatalog,
@@ -3750,6 +3755,20 @@ struct WfsRuntimeState {
 }
 
 impl WfsOwsHandler {
+    fn validate_wfs_202_profile(&self, context: &RequestContext) -> Result<(), OgcException> {
+        if !self.corrigendum_202
+            && context.version
+                == Some(ogc_common::Version {
+                    major: 2,
+                    minor: 0,
+                    patch: 2,
+                })
+        {
+            return Err(wfs_exception(&wfs::WfsError::UnsupportedVersion));
+        }
+        Ok(())
+    }
+
     #[must_use]
     pub fn new(
         catalog: wfs::WfsCatalog,
@@ -3785,8 +3804,16 @@ impl WfsOwsHandler {
                 usize::try_from(max_features.saturating_mul(10)).unwrap_or(usize::MAX),
                 Duration::from_secs(60 * 60),
             )),
+            versions: transactional.then(|| {
+                Arc::new(wfs::FeatureVersionManager::new(
+                    usize::try_from(max_features.saturating_mul(10)).unwrap_or(usize::MAX),
+                    64,
+                ))
+            }),
             transactional,
             locking: false,
+            corrigendum_202: false,
+            managed_stored_queries: std::sync::RwLock::new(std::collections::BTreeMap::new()),
             deferred_lock_releases: AtomicU64::new(0),
             deferred_mutation_permit_releases: AtomicU64::new(0),
         }
@@ -3799,10 +3826,57 @@ impl WfsOwsHandler {
     }
 
     #[must_use]
+    pub const fn with_wfs_202(mut self, enabled: bool) -> Self {
+        self.corrigendum_202 = enabled;
+        self
+    }
+
+    #[must_use]
     pub fn with_lock_backend(mut self, backend: Arc<dyn wfs::FeatureLockBackend>) -> Self {
         self.locks = backend;
         self.locking = self.store.is_some();
         self
+    }
+
+    #[must_use]
+    pub fn with_version_manager(mut self, manager: Arc<wfs::FeatureVersionManager>) -> Self {
+        if self.transactional {
+            self.versions = Some(manager);
+        }
+        self
+    }
+
+    fn managed_stored_query_snapshot(&self) -> Vec<wfs::ManagedStoredQueryDefinition> {
+        self.managed_stored_queries
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .values()
+            .cloned()
+            .collect()
+    }
+
+    fn expand_managed_get_feature(
+        &self,
+        context: &RequestContext,
+    ) -> Result<Option<RequestContext>, wfs::WfsError> {
+        let ids = context.parameters.values("STOREDQUERY_ID");
+        if ids.is_empty() {
+            return Ok(None);
+        }
+        if ids.len() != 1 || ids[0].is_empty() {
+            return Err(wfs::WfsError::InvalidParameter("STOREDQUERY_ID"));
+        }
+        if wfs::is_fixed_stored_query_id(&ids[0]) {
+            return Ok(None);
+        }
+        let definition = self
+            .managed_stored_queries
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get(&ids[0])
+            .cloned()
+            .ok_or(wfs::WfsError::InvalidParameter("id"))?;
+        wfs::expand_managed_stored_query(context, &definition).map(Some)
     }
 
     /// Returns the bounded, low-cardinality count of committed WFS
@@ -3923,6 +3997,7 @@ impl OwsHandler for WfsOwsHandler {
         context: &RequestContext,
         principal: Option<&Principal>,
     ) -> Result<Option<Vec<String>>, OgcException> {
+        self.validate_wfs_202_profile(context)?;
         if context.service != ogc_common::Service::Wfs {
             return Ok(None);
         }
@@ -3932,8 +4007,15 @@ impl OwsHandler for WfsOwsHandler {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .catalog
             .clone();
+        let expanded_context = if context.operation.eq_ignore_ascii_case("GetFeature") {
+            self.expand_managed_get_feature(context)
+                .map_err(|error| wfs_exception(&error))?
+        } else {
+            None
+        };
+        let effective_context = expanded_context.as_ref().unwrap_or(context);
         let names = if context.operation.eq_ignore_ascii_case("GetFeature") {
-            wfs::canonical_get_feature_type_names(context, &catalog)
+            wfs::canonical_get_feature_type_names(effective_context, &catalog)
         } else if context.operation.eq_ignore_ascii_case("GetPropertyValue") {
             wfs::canonical_get_property_value_type_names(context, &catalog)
         } else if context.operation.eq_ignore_ascii_case("GetFeatureWithLock") {
@@ -3955,6 +4037,9 @@ impl OwsHandler for WfsOwsHandler {
         };
         let names = names.map_err(|error| wfs_exception(&error))?;
         if context.operation.eq_ignore_ascii_case("LockFeature") && names.is_empty() {
+            if context.parameters.values("LOCKID").is_empty() {
+                return Ok(None);
+            }
             return self
                 .lock_token_resource_names(context, principal, &catalog)
                 .await
@@ -3989,6 +4074,14 @@ impl OwsHandler for WfsOwsHandler {
             });
         }
         wfs::validate_common_parameters(context).map_err(|error| wfs_exception(&error))?;
+        self.validate_wfs_202_profile(context)?;
+        let expanded_context = if context.operation.eq_ignore_ascii_case("GetFeature") {
+            self.expand_managed_get_feature(context)
+                .map_err(|error| wfs_exception(&error))?
+        } else {
+            None
+        };
+        let context = expanded_context.as_ref().unwrap_or(context);
         let response = if context.operation.eq_ignore_ascii_case("GetCapabilities") {
             let capabilities = self.store.as_ref().map(|store| store.capabilities());
             wfs::get_capabilities_with_profile_and_count(
@@ -3997,6 +4090,7 @@ impl OwsHandler for WfsOwsHandler {
                 &self.online_resource,
                 self.max_output_bytes,
                 wfs::WfsOperationProfile {
+                    corrigendum_202: self.corrigendum_202,
                     transactional: self.transactional,
                     locking: self.locking,
                     joins: wfs::WfsJoinProfile {
@@ -4012,6 +4106,18 @@ impl OwsHandler for WfsOwsHandler {
                                 && capabilities.supports(datastore_api::Capability::TemporalJoins)
                         }),
                     },
+                    filters: wfs::WfsFilterProfile {
+                        spatial: capabilities.as_ref().is_some_and(|capabilities| {
+                            capabilities.supports(datastore_api::Capability::Filter)
+                                && capabilities.supports(datastore_api::Capability::Bbox)
+                        }),
+                        temporal: capabilities.as_ref().is_some_and(|capabilities| {
+                            capabilities.supports(datastore_api::Capability::Filter)
+                        }),
+                        version_navigation: self.versions.is_some(),
+                    },
+                    manage_stored_queries: self.store.is_some(),
+                    feature_versioning: self.versions.is_some(),
                 },
                 Some(max_features),
             )
@@ -4022,13 +4128,60 @@ impl OwsHandler for WfsOwsHandler {
         {
             self.describe_feature_type(context, &catalog)
         } else if context.operation.eq_ignore_ascii_case("ListStoredQueries") {
-            wfs::list_stored_queries(context, &catalog, self.max_output_bytes)
-                .map(|body| ("application/xml", body))
+            let managed = self.managed_stored_query_snapshot();
+            wfs::list_stored_queries_with_managed(
+                context,
+                &catalog,
+                &managed,
+                self.max_output_bytes,
+            )
+            .map(|body| ("application/xml", body))
         } else if context
             .operation
             .eq_ignore_ascii_case("DescribeStoredQueries")
         {
-            wfs::describe_stored_queries(context, self.max_output_bytes)
+            let managed = self.managed_stored_query_snapshot();
+            wfs::describe_stored_queries_with_managed(context, &managed, self.max_output_bytes)
+                .map(|body| ("application/xml", body))
+        } else if context.operation.eq_ignore_ascii_case("CreateStoredQuery") {
+            if self.store.is_none() {
+                return Err(wfs_exception(&wfs::WfsError::InvalidOperation));
+            }
+            let definition =
+                wfs::parse_create_stored_query(body, wfs::TransactionXmlLimits::default())
+                    .map_err(|error| wfs_exception(&error))?;
+            let mut managed = self
+                .managed_stored_queries
+                .write()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            if managed.contains_key(&definition.id) {
+                return Err(wfs_exception(&wfs::WfsError::DuplicateStoredQueryId(
+                    definition.id,
+                )));
+            }
+            if managed.len() >= MAX_MANAGED_STORED_QUERIES {
+                return Err(wfs_exception(&wfs::WfsError::InvalidParameter("id")));
+            }
+            managed.insert(definition.id.clone(), definition);
+            drop(managed);
+            wfs::stored_query_management_response("CreateStoredQuery", self.max_output_bytes)
+                .map(|body| ("application/xml", body))
+        } else if context.operation.eq_ignore_ascii_case("DropStoredQuery") {
+            if self.store.is_none() {
+                return Err(wfs_exception(&wfs::WfsError::InvalidOperation));
+            }
+            let id = wfs::parse_drop_stored_query(body, wfs::TransactionXmlLimits::default())
+                .map_err(|error| wfs_exception(&error))?;
+            let removed = self
+                .managed_stored_queries
+                .write()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .remove(&id)
+                .is_some();
+            if !removed {
+                return Err(wfs_exception(&wfs::WfsError::InvalidParameter("id")));
+            }
+            wfs::stored_query_management_response("DropStoredQuery", self.max_output_bytes)
                 .map(|body| ("application/xml", body))
         } else if context.operation.eq_ignore_ascii_case("GetPropertyValue") {
             let mut plan = wfs::plan_get_property_value(context, max_features)
@@ -4174,6 +4327,41 @@ impl OwsHandler for WfsOwsHandler {
                 .map_err(|error| wfs_exception(&error))?;
             wfs::bind_get_feature_links_with_context(&mut plan, &self.online_resource, context)
                 .map_err(|error| wfs_exception(&error))?;
+            if let (Some(versions), Some(version_request)) = (
+                self.versions.as_ref(),
+                wfs::feature_version_request(context).map_err(|error| wfs_exception(&error))?,
+            ) {
+                let published = catalog
+                    .feature_types
+                    .iter()
+                    .find(|published| published.name == plan.type_name)
+                    .ok_or_else(|| wfs_exception(&wfs::WfsError::UnknownType))?;
+                let records = versions.resolve(
+                    &plan.type_name,
+                    &version_request.rid,
+                    version_request.navigation,
+                );
+                let explicit_history_lookup = version_request.navigation
+                    != wfs::FeatureVersionNavigation::Exact
+                    || version_request.resource_id_filter
+                    || versions.contains_immutable_rid(&plan.type_name, &version_request.rid);
+                if explicit_history_lookup {
+                    return wfs::serialize_feature_versions(
+                        &plan,
+                        &published.schema,
+                        &records,
+                        self.max_output_bytes,
+                    )
+                    .map(|response| OwsServiceResponse {
+                        status: StatusCode::OK,
+                        content_type: response.content_type,
+                        body: response.body,
+                        stream: None,
+                        cancellation: None,
+                    })
+                    .map_err(|error| wfs_exception(&error));
+                }
+            }
             let store = self
                 .store
                 .as_ref()
@@ -4257,7 +4445,7 @@ impl OwsHandler for WfsOwsHandler {
                 Some(context),
                 wfs::TransactionXmlLimits::default(),
             )
-            .map_err(|error| wfs_exception(&error))?;
+            .map_err(|error| wfs_transaction_exception(&error))?;
             let store = self
                 .store
                 .as_ref()
@@ -4270,25 +4458,40 @@ impl OwsHandler for WfsOwsHandler {
                     .map(|principal| principal.subject.as_str())
                     .filter(|owner| !owner.is_empty())
                     .ok_or_else(|| wfs_exception(&wfs::WfsError::InvalidQuery))?;
-                wfs::execute_transaction_with_locks(
-                    store.as_ref(),
-                    self.locks.as_ref(),
-                    &query_context,
-                    owner,
-                    &plan,
-                )
-                .await
+                if let Some(versions) = &self.versions {
+                    wfs::execute_transaction_versioned_with_locks(
+                        store.as_ref(),
+                        self.locks.as_ref(),
+                        versions,
+                        &query_context,
+                        owner,
+                        &plan,
+                    )
+                    .await
+                } else {
+                    wfs::execute_transaction_with_locks(
+                        store.as_ref(),
+                        self.locks.as_ref(),
+                        &query_context,
+                        owner,
+                        &plan,
+                    )
+                    .await
+                }
+            } else if let Some(versions) = &self.versions {
+                wfs::execute_transaction_versioned(store.as_ref(), versions, &query_context, &plan)
+                    .await
             } else {
                 wfs::execute_transaction(store.as_ref(), &query_context, &plan).await
             }
-            .map_err(|error| wfs_exception(&error))?;
+            .map_err(|error| wfs_transaction_exception(&error))?;
             if summary.lock_release_deferred {
                 increment_saturating(&self.deferred_lock_releases);
             }
             if summary.mutation_permit_release_deferred {
                 increment_saturating(&self.deferred_mutation_permit_releases);
             }
-            wfs::transaction_response(&summary, self.max_output_bytes)
+            wfs::transaction_response_for_version(&summary, plan.version, self.max_output_bytes)
                 .map(|response| (response.content_type, response.body))
         } else if context.operation.eq_ignore_ascii_case("LockFeature") {
             if !self.locking {
@@ -4298,12 +4501,16 @@ impl OwsHandler for WfsOwsHandler {
                 .map(|principal| principal.subject.as_str())
                 .filter(|owner| !owner.is_empty())
                 .ok_or_else(|| wfs_exception(&wfs::WfsError::InvalidQuery))?;
-            let plan = wfs::parse_lock_feature_xml_with_context(
-                body,
-                &catalog,
-                Some(context),
-                wfs::TransactionXmlLimits::default(),
-            )
+            let plan = if body.is_empty() {
+                wfs::plan_lock_feature(context, &catalog, max_features)
+            } else {
+                wfs::parse_lock_feature_xml_with_context(
+                    body,
+                    &catalog,
+                    Some(context),
+                    wfs::TransactionXmlLimits::default(),
+                )
+            }
             .map_err(|error| wfs_exception(&error))?;
             let store = self
                 .store
@@ -4416,30 +4623,56 @@ impl OwsHandler for WfsOwsHandler {
 
 fn wfs_exception(error: &wfs::WfsError) -> OgcException {
     let (code, locator) = match error {
-        wfs::WfsError::UnsupportedVersion => ("VersionNegotiationFailed", Some("VERSION")),
-        wfs::WfsError::InvalidParameter(parameter) => ("InvalidParameterValue", Some(*parameter)),
-        wfs::WfsError::MissingParameter(parameter) => ("MissingParameterValue", Some(*parameter)),
-        wfs::WfsError::UnknownType => ("InvalidParameterValue", Some("TYPENAMES")),
-        wfs::WfsError::NoSuchAttribute(_) => {
-            ("OperationProcessingFailed", Some("GetPropertyValue"))
+        wfs::WfsError::UnsupportedVersion => {
+            ("VersionNegotiationFailed", Some("VERSION".to_owned()))
         }
+        wfs::WfsError::InvalidParameter(parameter) => {
+            ("InvalidParameterValue", Some((*parameter).to_owned()))
+        }
+        wfs::WfsError::DuplicateStoredQueryId(id) => {
+            ("DuplicateStoredQueryIdValue", Some(id.clone()))
+        }
+        wfs::WfsError::MissingParameter(parameter) => {
+            ("MissingParameterValue", Some((*parameter).to_owned()))
+        }
+        wfs::WfsError::UnknownType => ("InvalidParameterValue", Some("TYPENAMES".to_owned())),
+        wfs::WfsError::NoSuchAttribute(_) => (
+            "OperationProcessingFailed",
+            Some("GetPropertyValue".to_owned()),
+        ),
         wfs::WfsError::FeatureNotFound => ("NotFound", None),
+        wfs::WfsError::CannotLockAllFeatures => ("CannotLockAllFeatures", None),
+        wfs::WfsError::LockHasExpired => ("LockHasExpired", Some("LOCKID".to_owned())),
+        wfs::WfsError::OperationParsingFailed => ("OperationParsingFailed", None),
         wfs::WfsError::OutputLimit
         | wfs::WfsError::ResourceLimit
         | wfs::WfsError::InvalidCatalog
         | wfs::WfsError::InvalidQuery
         | wfs::WfsError::InvalidFilter => ("OperationProcessingFailed", None),
         wfs::WfsError::InvalidCql => ("NoApplicableCode", None),
-        wfs::WfsError::InvalidOperation => ("OperationNotSupported", Some("REQUEST")),
+        wfs::WfsError::InvalidOperation => ("OperationNotSupported", Some("REQUEST".to_owned())),
     };
     OgcException {
         code,
-        locator: locator.map(str::to_owned),
+        locator,
         message: if matches!(error, wfs::WfsError::InvalidCql) {
             "CQL parsing failed".to_owned()
         } else {
             error.to_string()
         },
+    }
+}
+
+fn wfs_transaction_exception(error: &wfs::WfsError) -> OgcException {
+    match error {
+        wfs::WfsError::UnknownType | wfs::WfsError::InvalidQuery | wfs::WfsError::InvalidFilter => {
+            OgcException {
+                code: "InvalidValue",
+                locator: None,
+                message: error.to_string(),
+            }
+        }
+        _ => wfs_exception(error),
     }
 }
 
@@ -4852,6 +5085,7 @@ pub struct WmtsOwsHandler {
 struct WmtsRuntimeState {
     service: wmts::ServiceMetadata,
     enabled: bool,
+    update_sequence: u64,
 }
 
 #[derive(Default)]
@@ -4894,12 +5128,16 @@ impl OwsHandler for WmtsOwsHandler {
         _body: &[u8],
         _principal: Option<&Principal>,
     ) -> Result<OwsServiceResponse, OgcException> {
-        let (enabled, service) = {
+        let (enabled, service, update_sequence) = {
             let settings = self
                 .settings
                 .read()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
-            (settings.enabled, settings.service.clone())
+            (
+                settings.enabled,
+                settings.service.clone(),
+                settings.update_sequence,
+            )
         };
         if !enabled {
             return Err(OgcException {
@@ -4926,14 +5164,22 @@ impl OwsHandler for WmtsOwsHandler {
         }
         let mut capabilities = self.capabilities.clone();
         capabilities.service = service;
-        let body = capabilities.to_xml().map_err(|_| OgcException {
-            code: "NoApplicableCode",
-            locator: None,
-            message: "WMTS capabilities serialization failed".to_owned(),
-        })?;
+        let plan = wmts::plan_get_capabilities(context, update_sequence)
+            .map_err(wmts_capabilities_exception)?;
+        let body = if plan.update_sequence == wmts::UpdateSequenceDisposition::Current {
+            wmts::Capabilities::empty_xml(update_sequence)
+        } else {
+            capabilities
+                .to_xml_with_sections(update_sequence, plan.sections.as_ref())
+                .map_err(|_| OgcException {
+                    code: "NoApplicableCode",
+                    locator: None,
+                    message: "WMTS capabilities serialization failed".to_owned(),
+                })?
+        };
         Ok(OwsServiceResponse {
             status: StatusCode::OK,
-            content_type: "text/xml; charset=utf-8",
+            content_type: plan.response_format,
             body: body.into_bytes(),
             stream: None,
             cancellation: None,
@@ -4978,6 +5224,7 @@ impl OwsHandler for WmtsOwsHandler {
         current.service.title = settings.title;
         current.service.abstract_text = settings.abstract_text;
         current.enabled = settings.enabled;
+        current.update_sequence = current.update_sequence.saturating_add(1);
         Ok(())
     }
 }
@@ -4990,7 +5237,7 @@ impl WmtsOwsHandler {
     ) -> Result<OwsServiceResponse, OgcException> {
         let renderer = self.renderer.as_ref().ok_or_else(wmts_not_implemented)?;
         let plan = wmts::plan_get_feature_info(context, &self.capabilities.layers)
-            .map_err(wmts_plan_exception)?;
+            .map_err(|error| wmts_plan_exception(&error))?;
         let feature_context = RequestContext::from_query_with_service_hint(
             context.request_id.clone(),
             plan.wms_query().as_bytes(),
@@ -5006,8 +5253,8 @@ impl WmtsOwsHandler {
         principal: Option<&Principal>,
     ) -> Result<OwsServiceResponse, OgcException> {
         let renderer = self.renderer.as_ref().ok_or_else(wmts_not_implemented)?;
-        let plan =
-            wmts::plan_get_tile(context, &self.capabilities.layers).map_err(wmts_plan_exception)?;
+        let plan = wmts::plan_get_tile(context, &self.capabilities.layers)
+            .map_err(|error| wmts_plan_exception(&error))?;
         let Some(cache) = self.cache.as_ref() else {
             return render_wmts_tile(renderer, &plan, context, principal).await;
         };
@@ -5015,6 +5262,11 @@ impl WmtsOwsHandler {
             .cache_revisions
             .get(&plan.layer)
             .ok_or_else(wmts_cache_exception)?;
+        let mut dimensions = plan.dimensions.clone();
+        dimensions.insert(
+            tile_cache::REVISION_DIMENSION.to_owned(),
+            cache_revision.clone(),
+        );
         let key = tile_cache::TileKey {
             layer: plan.layer.clone(),
             style: plan.style.clone(),
@@ -5023,10 +5275,7 @@ impl WmtsOwsHandler {
             row: plan.row,
             column: plan.column,
             format: plan.format.clone(),
-            dimensions: std::collections::BTreeMap::from([(
-                tile_cache::REVISION_DIMENSION.to_owned(),
-                cache_revision.clone(),
-            )]),
+            dimensions,
         };
         if let Some(body) = read_cached_tile(cache, &key).await? {
             return Ok(OwsServiceResponse {
@@ -5114,17 +5363,23 @@ fn wmts_cache_exception() -> OgcException {
     }
 }
 
-fn wmts_plan_exception(error: wmts::GetTileError) -> OgcException {
+fn wmts_plan_exception(error: &wmts::GetTileError) -> OgcException {
     let (code, locator) = match error {
-        wmts::GetTileError::MissingParameter(locator) => ("MissingParameterValue", locator),
-        wmts::GetTileError::LayerNotDefined => ("InvalidParameterValue", "LAYER"),
-        wmts::GetTileError::TileOutOfRange(locator) => ("TileOutOfRange", locator),
-        wmts::GetTileError::InvalidParameter(locator) => ("InvalidParameterValue", locator),
-        wmts::GetTileError::InvalidRequest => ("OperationNotSupported", "REQUEST"),
+        wmts::GetTileError::MissingParameter(locator) => {
+            ("MissingParameterValue", (*locator).to_owned())
+        }
+        wmts::GetTileError::MissingDimension(locator) => ("MissingParameterValue", locator.clone()),
+        wmts::GetTileError::LayerNotDefined => ("InvalidParameterValue", "LAYER".to_owned()),
+        wmts::GetTileError::TileOutOfRange(locator) => ("TileOutOfRange", (*locator).to_owned()),
+        wmts::GetTileError::InvalidParameter(locator) => {
+            ("InvalidParameterValue", (*locator).to_owned())
+        }
+        wmts::GetTileError::InvalidDimension(locator) => ("InvalidParameterValue", locator.clone()),
+        wmts::GetTileError::InvalidRequest => ("OperationNotSupported", "REQUEST".to_owned()),
     };
     wmts_exception_contract(OgcException {
         code,
-        locator: Some(locator.to_owned()),
+        locator: Some(locator),
         message: match error {
             wmts::GetTileError::MissingParameter(locator) => {
                 format!("Missing {locator} parameter")
@@ -5135,6 +5390,41 @@ fn wmts_plan_exception(error: wmts::GetTileError) -> OgcException {
             }
             _ => "WMTS tile request is invalid".to_owned(),
         },
+    })
+}
+
+fn wmts_capabilities_exception(error: wmts::GetCapabilitiesError) -> OgcException {
+    let (code, locator, message) = match error {
+        wmts::GetCapabilitiesError::InvalidRequest => (
+            "InvalidParameterValue",
+            Some("version"),
+            "WMTS GetCapabilities request is invalid",
+        ),
+        wmts::GetCapabilitiesError::VersionNegotiationFailed => (
+            "VersionNegotiationFailed",
+            None,
+            "No requested WMTS version is supported",
+        ),
+        wmts::GetCapabilitiesError::MissingParameter(locator) => (
+            "MissingParameterValue",
+            Some(locator),
+            "WMTS GetCapabilities parameter is missing",
+        ),
+        wmts::GetCapabilitiesError::InvalidParameter(locator) => (
+            "InvalidParameterValue",
+            Some(locator),
+            "WMTS GetCapabilities parameter is invalid",
+        ),
+        wmts::GetCapabilitiesError::InvalidUpdateSequence => (
+            "InvalidUpdateSequence",
+            None,
+            "Requested WMTS update sequence is newer than the current document",
+        ),
+    };
+    wmts_exception_contract(OgcException {
+        code,
+        locator: locator.map(str::to_owned),
+        message: message.to_owned(),
     })
 }
 
@@ -7961,6 +8251,7 @@ impl OwsHandler for CatalogOwsHandler {
 
 #[derive(Clone, Copy)]
 pub struct OwsBootstrapLimits {
+    pub wfs_202: bool,
     pub max_features: u64,
     pub max_scan_features: u64,
     pub max_output_bytes: usize,
@@ -7980,6 +8271,7 @@ impl Default for OwsBootstrapLimits {
             max_dpi: 600,
         };
         Self {
+            wfs_202: false,
             max_features: 10_000,
             max_scan_features: 1_000_000,
             max_output_bytes: 64 * 1024 * 1024,
@@ -8087,6 +8379,7 @@ pub struct DataDirReloadTrigger {
     max_xml_bytes: usize,
     limits: OwsBootstrapLimits,
     feature_locks: Option<Arc<dyn wfs::FeatureLockBackend>>,
+    feature_versions: Option<Arc<wfs::FeatureVersionManager>>,
     tile_cache: Option<Arc<tile_cache::FileTileCache>>,
     gate: Mutex<()>,
     attempts: AtomicU64,
@@ -8110,6 +8403,7 @@ impl DataDirReloadTrigger {
             max_xml_bytes,
             limits,
             feature_locks: None,
+            feature_versions: None,
             tile_cache: None,
             gate: Mutex::new(()),
             attempts: AtomicU64::new(0),
@@ -8121,6 +8415,15 @@ impl DataDirReloadTrigger {
     #[must_use]
     pub fn with_feature_lock_backend(mut self, backend: Arc<dyn wfs::FeatureLockBackend>) -> Self {
         self.feature_locks = Some(backend);
+        self
+    }
+
+    #[must_use]
+    pub fn with_feature_version_manager(
+        mut self,
+        manager: Arc<wfs::FeatureVersionManager>,
+    ) -> Self {
+        self.feature_versions = Some(manager);
         self
     }
 
@@ -8142,8 +8445,11 @@ impl ReloadTrigger for DataDirReloadTrigger {
             self.online_resource.clone(),
             self.max_xml_bytes,
             &self.limits,
-            self.feature_locks.clone(),
-            self.tile_cache.clone(),
+            RuntimeBackends {
+                feature_locks: self.feature_locks.clone(),
+                feature_versions: self.feature_versions.clone(),
+                tile_cache: self.tile_cache.clone(),
+            },
         )
         .await
         .map(|report| report.generation)
@@ -8260,6 +8566,7 @@ pub struct CatalogRebuilder {
     online_resource: String,
     limits: OwsBootstrapLimits,
     feature_locks: Option<Arc<dyn wfs::FeatureLockBackend>>,
+    feature_versions: Option<Arc<wfs::FeatureVersionManager>>,
     tile_cache: Option<Arc<tile_cache::FileTileCache>>,
 }
 
@@ -8270,6 +8577,7 @@ impl CatalogRebuilder {
             online_resource,
             limits,
             feature_locks: None,
+            feature_versions: None,
             tile_cache: None,
         }
     }
@@ -8277,6 +8585,15 @@ impl CatalogRebuilder {
     #[must_use]
     pub fn with_feature_lock_backend(mut self, backend: Arc<dyn wfs::FeatureLockBackend>) -> Self {
         self.feature_locks = Some(backend);
+        self
+    }
+
+    #[must_use]
+    pub fn with_feature_version_manager(
+        mut self,
+        manager: Arc<wfs::FeatureVersionManager>,
+    ) -> Self {
+        self.feature_versions = Some(manager);
         self
     }
 
@@ -8295,6 +8612,7 @@ impl CatalogRebuilder {
             self.online_resource.clone(),
             &self.limits,
             self.feature_locks.clone(),
+            self.feature_versions.clone(),
             self.tile_cache.clone(),
         )
         .await?;
@@ -8360,6 +8678,7 @@ pub async fn bootstrap_ows_from_data_dir_with_lock_backend(
         limits,
         feature_locks,
         None,
+        None,
     )
     .await
 }
@@ -8375,6 +8694,7 @@ pub async fn bootstrap_ows_from_data_dir_with_runtime_backends(
     max_xml_bytes: usize,
     limits: &OwsBootstrapLimits,
     feature_locks: Option<Arc<dyn wfs::FeatureLockBackend>>,
+    feature_versions: Option<Arc<wfs::FeatureVersionManager>>,
     tile_cache: Option<Arc<tile_cache::FileTileCache>>,
 ) -> Result<OwsBootstrap, BootstrapError> {
     let imported = catalog::import_geoserver_data_dir(root, max_xml_bytes)?;
@@ -8392,6 +8712,7 @@ pub async fn bootstrap_ows_from_data_dir_with_runtime_backends(
         limits,
         RuntimeBackends {
             feature_locks,
+            feature_versions,
             tile_cache,
         },
     )
@@ -8421,6 +8742,7 @@ pub async fn bootstrap_ows_from_catalog_with_runtime_backends(
     online_resource: String,
     limits: &OwsBootstrapLimits,
     feature_locks: Option<Arc<dyn wfs::FeatureLockBackend>>,
+    feature_versions: Option<Arc<wfs::FeatureVersionManager>>,
     tile_cache: Option<Arc<tile_cache::FileTileCache>>,
 ) -> Result<OwsBootstrap, BootstrapError> {
     source.validate()?;
@@ -8438,6 +8760,7 @@ pub async fn bootstrap_ows_from_catalog_with_runtime_backends(
         limits,
         RuntimeBackends {
             feature_locks,
+            feature_versions,
             tile_cache,
         },
     )
@@ -8486,8 +8809,11 @@ pub async fn reload_ows_from_data_dir(
         online_resource,
         max_xml_bytes,
         &limits,
-        None,
-        None,
+        RuntimeBackends {
+            feature_locks: None,
+            feature_versions: None,
+            tile_cache: None,
+        },
     )
     .await
 }
@@ -8498,17 +8824,18 @@ async fn reload_ows_from_data_dir_with_lock_backend(
     online_resource: String,
     max_xml_bytes: usize,
     limits: &OwsBootstrapLimits,
-    feature_locks: Option<Arc<dyn wfs::FeatureLockBackend>>,
-    tile_cache: Option<Arc<tile_cache::FileTileCache>>,
+    backends: RuntimeBackends,
 ) -> Result<OwsReloadReport, BootstrapError> {
     let previous_catalog = target.catalog_snapshot().map(|(_, catalog)| catalog);
+    let tile_cache = backends.tile_cache.clone();
     let bootstrap = bootstrap_ows_from_data_dir_with_runtime_backends(
         root,
         online_resource,
         max_xml_bytes,
         limits,
-        feature_locks,
-        tile_cache.clone(),
+        backends.feature_locks,
+        backends.feature_versions,
+        backends.tile_cache,
     )
     .await?;
     if let (Some(cache), Some(previous)) = (tile_cache, previous_catalog) {
@@ -8774,6 +9101,7 @@ fn active_catalog(
 
 struct RuntimeBackends {
     feature_locks: Option<Arc<dyn wfs::FeatureLockBackend>>,
+    feature_versions: Option<Arc<wfs::FeatureVersionManager>>,
     tile_cache: Option<Arc<tile_cache::FileTileCache>>,
 }
 
@@ -8891,9 +9219,13 @@ async fn build_catalog_ows_handler(
         limits.max_features,
         limits.max_output_bytes,
     )
-    .with_max_scan_features(limits.max_scan_features);
+    .with_max_scan_features(limits.max_scan_features)
+    .with_wfs_202(limits.wfs_202);
     if let Some(feature_locks) = backends.feature_locks {
         feature_handler = feature_handler.with_lock_backend(feature_locks);
+    }
+    if let Some(feature_versions) = backends.feature_versions {
+        feature_handler = feature_handler.with_version_manager(feature_versions);
     }
     let map_service = service_metadata.get("WMS");
     let map_handler = Arc::new(
@@ -9023,14 +9355,18 @@ fn wmts_style_order(
     public_name: &str,
     layer: &catalog::Layer,
 ) -> Vec<String> {
-    let default_style = layer.default_style.as_deref().unwrap_or("default");
     let mut styles = catalog
         .layer_styles
         .get(public_name)
         .cloned()
         .unwrap_or_default();
-    if !styles.iter().any(|style| style == default_style) {
-        styles.push(default_style.to_owned());
+    if let Some(style) = &layer.default_style
+        && !styles.iter().any(|candidate| candidate == style)
+    {
+        styles.push(style.clone());
+    }
+    if !styles.iter().any(|style| style == "default") {
+        styles.push("default".to_owned());
     }
     styles
 }
@@ -9116,6 +9452,59 @@ fn wmts_group_summary(
         queryable,
         geographic_bounds,
         web_mercator_bounds,
+        dimensions: Vec::new(),
+    })
+}
+
+fn wmts_sample_dimensions(catalog: &catalog::Catalog, layer: &str) -> Vec<wmts::SampleDimension> {
+    catalog
+        .wmts_sample_dimensions
+        .get(layer)
+        .into_iter()
+        .flatten()
+        .map(|dimension| wmts::SampleDimension {
+            identifier: dimension.identifier.clone(),
+            values: dimension.values.clone(),
+            default: dimension.default.clone(),
+            current: dimension.current,
+        })
+        .collect()
+}
+
+fn wmts_dimensioned_feature_bounds(
+    geographic_bounds: Option<wmts::TileBounds>,
+    dimensions: &[wmts::SampleDimension],
+) -> Option<wmts::TileBounds> {
+    const WEB_MERCATOR_LATITUDE_LIMIT: f64 = 85.051_128_779_806_6;
+    if dimensions.is_empty() {
+        return None;
+    }
+    let bounds = geographic_bounds?;
+    let envelope = geometry::Envelope::new(
+        bounds.min_x.clamp(-180.0, 180.0),
+        bounds
+            .min_y
+            .clamp(-WEB_MERCATOR_LATITUDE_LIMIT, WEB_MERCATOR_LATITUDE_LIMIT),
+        bounds.max_x.clamp(-180.0, 180.0),
+        bounds
+            .max_y
+            .clamp(-WEB_MERCATOR_LATITUDE_LIMIT, WEB_MERCATOR_LATITUDE_LIMIT),
+    );
+    if envelope.min_x > envelope.max_x || envelope.min_y > envelope.max_y {
+        return None;
+    }
+    let envelope = transform_wcs_envelope(
+        envelope,
+        crs::CrsId::Crs84,
+        crs::CrsId::Epsg(3857),
+        "TILEMATRIXSET",
+    )
+    .ok()?;
+    Some(wmts::TileBounds {
+        min_x: envelope.min_x,
+        min_y: envelope.min_y,
+        max_x: envelope.max_x,
+        max_y: envelope.max_y,
     })
 }
 
@@ -9198,15 +9587,18 @@ async fn build_raster_service_handlers(
         .iter()
         .map(|(public_name, layer)| {
             let metadata = catalog.resource_metadata.get(&layer.resource);
+            let geographic_bounds = wmts_geographic_bounds(catalog, layer);
+            let dimensions = wmts_sample_dimensions(catalog, public_name);
+            let web_mercator_bounds = coverage_bounds
+                .get(&layer.resource)
+                .copied()
+                .or_else(|| wmts_dimensioned_feature_bounds(geographic_bounds, &dimensions));
             wmts::LayerSummary {
                 identifier: public_name.clone(),
                 title: metadata
                     .map_or_else(|| layer.name.clone(), |metadata| metadata.title.clone()),
                 abstract_text: metadata.and_then(|metadata| metadata.abstract_text.clone()),
-                default_style: layer
-                    .default_style
-                    .clone()
-                    .unwrap_or_else(|| "default".to_owned()),
+                default_style: "default".to_owned(),
                 styles: wmts_style_order(catalog, public_name, layer),
                 queryable: wmts_layer_queryable(
                     catalog,
@@ -9215,8 +9607,9 @@ async fn build_raster_service_handlers(
                     &feature_info_features,
                     &feature_info_coverages,
                 ),
-                geographic_bounds: wmts_geographic_bounds(catalog, layer),
-                web_mercator_bounds: coverage_bounds.get(&layer.resource).copied(),
+                geographic_bounds,
+                web_mercator_bounds,
+                dimensions,
             }
         })
         .collect();
@@ -9311,6 +9704,7 @@ async fn build_raster_service_handlers(
             settings: std::sync::RwLock::new(WmtsRuntimeState {
                 service: tile_capabilities.service.clone(),
                 enabled: true,
+                update_sequence: 1,
             }),
             capabilities: tile_capabilities,
             renderer: None,
@@ -19238,7 +19632,7 @@ async fn dispatch_ows(
                     exception_http_status(service_hint),
                     exception.to_ows_11_xml("1.0.0"),
                     state.limits.max_output_bytes,
-                    "text/xml; charset=utf-8",
+                    exception_content_type(Some(ogc_common::Service::Wmts)),
                 )
             } else if raw_request_is_wfs_200(
                 service_hint,
@@ -19373,7 +19767,7 @@ fn raw_request_is_wfs_200(
         if version == "1.0.0" || version == "1.1.0" {
             return false;
         }
-        if version == "2.0.0" {
+        if version == "2.0.0" || version == "2.0.2" {
             return true;
         }
     }
@@ -19385,7 +19779,7 @@ fn raw_request_is_wfs_200(
             .map(str::trim)
             .filter(|value| !value.is_empty())
         {
-            has_wfs_200 |= version == "2.0.0";
+            has_wfs_200 |= version == "2.0.0" || version == "2.0.2";
             has_only_legacy &= version == "1.0.0" || version == "1.1.0";
         }
         if has_wfs_200 {
@@ -19447,7 +19841,7 @@ fn raw_xml_is_wfs_200(
                 if version.as_deref() == Some("1.0.0") || version.as_deref() == Some("1.1.0") {
                     return false;
                 }
-                return version.as_deref() == Some("2.0.0")
+                return matches!(version.as_deref(), Some("2.0.0" | "2.0.2"))
                     || namespace.as_deref() == Some("http://www.opengis.net/wfs/2.0")
                     || service_hint == Some(ogc_common::Service::Wfs);
             }
@@ -19615,7 +20009,7 @@ fn ows_exception_response(
             service_exception_http_status(context.service, exception),
             exception.to_ows_11_xml("1.0.0"),
             max_output_bytes,
-            exception_content_type(Some(context.service)),
+            wmts_exception_content_type(context, exception),
         );
     }
     if wfs_context_uses_ows_11_exception(context) {
@@ -19666,6 +20060,20 @@ fn ows_exception_response(
     )
 }
 
+fn wmts_exception_content_type(context: &RequestContext, exception: &OgcException) -> &'static str {
+    if context.operation.eq_ignore_ascii_case("GetCapabilities")
+        && exception.code == "InvalidParameterValue"
+        && exception
+            .locator
+            .as_deref()
+            .is_some_and(|locator| locator.eq_ignore_ascii_case("ACCEPTFORMATS"))
+    {
+        "application/xml"
+    } else {
+        exception_content_type(Some(ogc_common::Service::Wmts))
+    }
+}
+
 fn wfs_context_uses_ows_11_exception(context: &RequestContext) -> bool {
     if context.service != ogc_common::Service::Wfs {
         return false;
@@ -19674,7 +20082,7 @@ fn wfs_context_uses_ows_11_exception(context: &RequestContext) -> bool {
         Some(ogc_common::Version {
             major: 2,
             minor: 0,
-            patch: 0,
+            patch: 0 | 2,
         }) => true,
         None if context.operation.eq_ignore_ascii_case("GetCapabilities") => {
             let accepted = context.parameters.values("ACCEPTVERSIONS");
@@ -19683,7 +20091,7 @@ fn wfs_context_uses_ows_11_exception(context: &RequestContext) -> bool {
                     values
                         .split(',')
                         .map(str::trim)
-                        .any(|version| version == "2.0.0")
+                        .any(|version| version == "2.0.0" || version == "2.0.2")
                 })
         }
         Some(_) | None => false,
@@ -19714,18 +20122,16 @@ fn service_exception_http_status(
         {
             StatusCode::INTERNAL_SERVER_ERROR
         }
+        (ogc_common::Service::Wfs, "LockHasExpired") => StatusCode::FORBIDDEN,
         _ => StatusCode::BAD_REQUEST,
     }
 }
 
 const fn exception_content_type(service: Option<ogc_common::Service>) -> &'static str {
-    if matches!(
-        service,
-        Some(ogc_common::Service::Wms | ogc_common::Service::Wmts)
-    ) {
-        "text/xml; charset=utf-8"
-    } else {
-        "application/xml"
+    match service {
+        Some(ogc_common::Service::Wms) => "text/xml; charset=utf-8",
+        Some(ogc_common::Service::Wmts) => "text/xml",
+        _ => "application/xml",
     }
 }
 
@@ -19871,6 +20277,8 @@ fn operation_action(operation: &str) -> Action {
         "LOCKFEATURE",
         "GETFEATUREWITHLOCK",
         "RELEASELOCK",
+        "CREATESTOREDQUERY",
+        "DROPSTOREDQUERY",
     ]
     .contains(&operation.to_ascii_uppercase().as_str())
     {
@@ -20215,6 +20623,24 @@ mod tests {
     }
 
     #[test]
+    fn wmts_public_default_style_is_independent_from_wms_catalog_default() {
+        let mut catalog = catalog::Catalog::default();
+        catalog
+            .layer_styles
+            .insert("sf:PrimitiveGeoFeature".into(), vec!["sf:alternate".into()]);
+        let layer = catalog::Layer {
+            name: "sf:PrimitiveGeoFeature".into(),
+            resource: "sf:PrimitiveGeoFeature".into(),
+            default_style: Some("generic".into()),
+            queryable: true,
+        };
+        assert_eq!(
+            wmts_style_order(&catalog, "sf:PrimitiveGeoFeature", &layer),
+            ["sf:alternate", "generic", "default"]
+        );
+    }
+
+    #[test]
     fn wmts_rest_paths_lower_to_the_bounded_kvp_planners() {
         let layer = wmts::LayerSummary {
             identifier: "demo:roads".into(),
@@ -20225,6 +20651,7 @@ mod tests {
             queryable: true,
             geographic_bounds: None,
             web_mercator_bounds: None,
+            dimensions: Vec::new(),
         };
         let path = [
             "demo:roads",
@@ -20778,6 +21205,7 @@ mod tests {
             &OwsBootstrapLimits::default(),
             None,
             None,
+            None,
         )
         .await
         .unwrap();
@@ -20825,6 +21253,7 @@ mod tests {
             catalog::Catalog::default(),
             "http://localhost/ows".to_owned(),
             &OwsBootstrapLimits::default(),
+            None,
             None,
             None,
         )
@@ -20914,6 +21343,7 @@ mod tests {
             catalog::Catalog::default(),
             "http://localhost/ows".to_owned(),
             &OwsBootstrapLimits::default(),
+            None,
             None,
             None,
         )
@@ -22666,7 +23096,7 @@ mod tests {
         let response = app
             .clone()
             .oneshot(
-                Request::get("/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0")
+                Request::get("/wfs?SERVICE=WFS&REQUEST=GetCapabilities&ACCEPTVERSIONS=2.0.0")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -23293,6 +23723,7 @@ mod tests {
             &OwsBootstrapLimits::default(),
             RuntimeBackends {
                 feature_locks: None,
+                feature_versions: None,
                 tile_cache: None,
             },
         )
@@ -23591,6 +24022,7 @@ mod tests {
             catalog,
             "https://example.invalid/ows".into(),
             &OwsBootstrapLimits::default(),
+            None,
             None,
             None,
         )
@@ -24959,6 +25391,7 @@ mod tests {
             64 * 1024,
             &OwsBootstrapLimits::default(),
             None,
+            None,
             Some(tile_cache.clone()),
         )
         .await
@@ -24973,8 +25406,11 @@ mod tests {
             "https://example.invalid/ows".into(),
             64 * 1024,
             &limits,
-            None,
-            Some(tile_cache.clone()),
+            RuntimeBackends {
+                feature_locks: None,
+                feature_versions: None,
+                tile_cache: Some(tile_cache.clone()),
+            },
         )
         .await
         .unwrap();
@@ -25076,6 +25512,27 @@ mod tests {
         assert_eq!(second.status(), StatusCode::OK);
         let second = to_bytes(second.into_body(), 4 * 1024 * 1024).await.unwrap();
         assert_eq!(first, second);
+        let out_of_range_tile_uri = "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=demo%3Aelevation&STYLE=elevation&FORMAT=image%2Fpng&TILEMATRIXSET=EPSG%3A900913&TILEMATRIX=EPSG%3A900913%3A99&TILEROW=0&TILECOL=0";
+        let out_of_range = app
+            .clone()
+            .oneshot(
+                Request::get(out_of_range_tile_uri)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(out_of_range.status(), StatusCode::BAD_REQUEST);
+        assert_eq!(
+            out_of_range.headers()[http::header::CONTENT_TYPE],
+            "text/xml"
+        );
+        let out_of_range = to_bytes(out_of_range.into_body(), 1024 * 1024)
+            .await
+            .unwrap();
+        let out_of_range = String::from_utf8_lossy(&out_of_range);
+        assert!(out_of_range.contains("ExceptionReport"));
+        assert!(out_of_range.contains("TileMatrix"));
         let rest_tile_uri = "/gwc/service/wmts/rest/demo%3Aelevation/elevation/EPSG%3A900913/EPSG%3A900913%3A0/0/0?format=image%2Fpng";
         let rest_tile = app
             .clone()
@@ -25626,6 +26083,7 @@ mod tests {
             &OwsBootstrapLimits::default(),
             None,
             None,
+            None,
         )
         .await
         .unwrap();
@@ -25714,7 +26172,7 @@ mod tests {
 
     #[tokio::test]
     #[ignore = "requires GEOSERVER_DATA_DIR and configured backend access"]
-    async fn external_wmts_advertised_vector_tiles_are_decodable_images() {
+    async fn external_wmts_advertised_vector_tiles_and_generic_legend_are_decodable_images() {
         let root = std::env::var_os("GEOSERVER_DATA_DIR").expect("GEOSERVER_DATA_DIR missing");
         let bootstrap = bootstrap_ows_from_data_dir(
             std::path::Path::new(&root),
@@ -25724,7 +26182,15 @@ mod tests {
         )
         .await
         .expect("bootstrap failed");
-        assert!(bootstrap.catalog.layers.contains_key("sf:streams"));
+        assert!(
+            bootstrap
+                .catalog
+                .layers
+                .contains_key("sf:AggregateGeoFeature")
+        );
+        let generic = &bootstrap.catalog.styles["generic"];
+        style::parse_sld(generic.source.as_bytes(), style::ParseLimits::default())
+            .unwrap_or_else(|error| panic!("generic style parse failed: {error:?}"));
         let (authenticator, policy) = anonymous_read_security();
         let state = AppState::new(RequestLimits::default())
             .with_security(authenticator, policy)
@@ -25732,9 +26198,8 @@ mod tests {
         state.set_ready(true);
         let app = router(state);
         for request_uri in [
-            "/ows?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=sf%3Astreams&STYLE=line&FORMAT=image%2Fpng&TILEMATRIXSET=EPSG%3A900913&TILEMATRIX=EPSG%3A900913%3A0&TILEROW=0&TILECOL=0",
-            "/ows?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ne%3Aworld&STYLE=default&FORMAT=image%2Fpng&TILEMATRIXSET=EPSG%3A900913&TILEMATRIX=EPSG%3A900913%3A15&TILEROW=32767&TILECOL=0",
-            "/ows?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=tiger%3Agiant_polygon&STYLE=giant_polygon&FORMAT=image%2Fpng&TILEMATRIXSET=EPSG%3A900913&TILEMATRIX=EPSG%3A900913%3A15&TILEROW=0&TILECOL=0",
+            "/ows?SERVICE=WMS&REQUEST=GetLegendGraphic&VERSION=1.1.1&LAYER=sf%3AAggregateGeoFeature&STYLE=generic&FORMAT=image%2Fpng&WIDTH=20&HEIGHT=20",
+            "/ows?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=sf%3AAggregateGeoFeature&STYLE=generic&FORMAT=image%2Fpng&TILEMATRIXSET=EPSG%3A900913&TILEMATRIX=EPSG%3A900913%3A0&TILEROW=0&TILECOL=0",
         ] {
             let response = app
                 .clone()
@@ -26185,6 +26650,137 @@ mod tests {
             );
             assert!(!response.body.is_empty());
         }
+    }
+
+    #[tokio::test]
+    #[ignore = "requires an isolated WFS 2.0 CITE data directory and PostGIS fixture"]
+    async fn integration_cite_get_feature_with_lock_returns_aggregate_snapshot() {
+        let root =
+            std::env::var_os("GEOSERVER_DATA_DIR").expect("GEOSERVER_DATA_DIR must be present");
+        let locks = Arc::new(wfs::FeatureLockManager::new(
+            32,
+            256,
+            Duration::from_secs(3600),
+        ));
+        let mut imported =
+            catalog::import_geoserver_data_dir(std::path::Path::new(&root), 8 * 1024 * 1024)
+                .unwrap()
+                .catalog;
+        let store = imported.stores.get_mut("sf:sf").unwrap();
+        store.endpoint = catalog::StoreEndpoint::Database {
+            connection: catalog::SecretReference::environment("POSTGIS_URL").unwrap(),
+        };
+        let bootstrap = bootstrap_ows_from_catalog_with_runtime_backends(
+            imported,
+            "https://example.invalid/ows".into(),
+            &OwsBootstrapLimits::default(),
+            Some(locks.clone()),
+            None,
+            None,
+        )
+        .await
+        .unwrap();
+        let capabilities_context = RequestContext::from_query(
+            "cite-lock-capabilities".into(),
+            b"SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0",
+        )
+        .unwrap();
+        let capabilities = bootstrap
+            .handler
+            .handle(&capabilities_context, &[], None)
+            .await
+            .unwrap();
+        let capabilities_xml = String::from_utf8(capabilities.body).unwrap();
+        assert!(
+            capabilities_xml.contains("GetFeatureWithLock"),
+            "locking capability missing; resources={:?}; store_issues={:?}",
+            bootstrap.catalog.resources.keys().collect::<Vec<_>>(),
+            bootstrap.store_issues
+        );
+        let body = br#"<wfs:GetFeatureWithLock xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:sf="http://cite.opengeospatial.org/gmlsf" service="WFS" version="2.0.0" expiry="20" lockAction="ALL" count="10" resultType="results"><wfs:Query typeNames="sf:AggregateGeoFeature"/></wfs:GetFeatureWithLock>"#;
+        let context =
+            wfs::request_context_from_xml("cite-lock-integration".into(), body, 64 * 1024).unwrap();
+        let principal =
+            Principal::authenticated("cite-reader", BTreeSet::from(["reader".to_owned()]));
+        let response = bootstrap
+            .handler
+            .handle(&context, body, Some(&principal))
+            .await
+            .unwrap();
+
+        assert_eq!(response.status, StatusCode::OK);
+        let xml = String::from_utf8(response.body).unwrap();
+        assert!(xml.contains("lockId=\""));
+        assert!(xml.contains("numberReturned=\"3\""));
+        assert_eq!(xml.matches("<wfs:member>").count(), 3);
+        let lock_id = xml
+            .split_once("lockId=\"")
+            .and_then(|(_, tail)| tail.split_once('"'))
+            .map(|(value, _)| value)
+            .unwrap();
+        assert!(
+            wfs::FeatureLockBackend::release_token(locks.as_ref(), lock_id, "cite-reader").await
+        );
+
+        let some_body = br#"<wfs:GetFeatureWithLock xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:sf="http://cite.opengeospatial.org/gmlsf" service="WFS" version="2.0.0" expiry="60" lockAction="SOME" count="10" resultType="results"><wfs:Query typeNames="sf:AggregateGeoFeature"><fes:Filter><fes:ResourceId rid="AggregateGeoFeature.f010"/></fes:Filter></wfs:Query></wfs:GetFeatureWithLock>"#;
+        let some_context = wfs::request_context_from_xml(
+            "cite-lock-some-integration".into(),
+            some_body,
+            64 * 1024,
+        )
+        .unwrap();
+        let some_response = bootstrap
+            .handler
+            .handle(&some_context, some_body, Some(&principal))
+            .await
+            .unwrap();
+        assert_eq!(some_response.status, StatusCode::OK);
+        let some_xml = String::from_utf8(some_response.body).unwrap();
+        assert!(some_xml.contains("numberReturned=\"1\""));
+        assert!(some_xml.contains("gml:id=\"AggregateGeoFeature.f010\""));
+    }
+
+    #[tokio::test]
+    #[ignore = "requires an isolated WFS 2.0 CITE data directory and PostGIS fixture"]
+    async fn integration_cite_spatial_self_join_accepts_the_official_request_shape() {
+        let root =
+            std::env::var_os("GEOSERVER_DATA_DIR").expect("GEOSERVER_DATA_DIR must be present");
+        let mut imported =
+            catalog::import_geoserver_data_dir(std::path::Path::new(&root), 8 * 1024 * 1024)
+                .unwrap()
+                .catalog;
+        let store = imported.stores.get_mut("sf:sf").unwrap();
+        store.endpoint = catalog::StoreEndpoint::Database {
+            connection: catalog::SecretReference::environment("POSTGIS_URL").unwrap(),
+        };
+        let limits = OwsBootstrapLimits {
+            wfs_202: true,
+            ..OwsBootstrapLimits::default()
+        };
+        let bootstrap = bootstrap_ows_from_catalog_with_runtime_backends(
+            imported,
+            "https://example.invalid/ows".into(),
+            &limits,
+            None,
+            None,
+            None,
+        )
+        .await
+        .unwrap();
+        let body = br#"<wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:sf="http://cite.opengeospatial.org/gmlsf" service="WFS" version="2.0.2" count="10"><wfs:Query typeNames="sf:PrimitiveGeoFeature sf:PrimitiveGeoFeature"><fes:Filter><fes:Intersects><fes:ValueReference>sf:PrimitiveGeoFeature/sf:surfaceProperty</fes:ValueReference><fes:ValueReference>sf:PrimitiveGeoFeature/sf:curveProperty</fes:ValueReference></fes:Intersects></fes:Filter></wfs:Query></wfs:GetFeature>"#;
+        let context =
+            wfs::request_context_from_xml("cite-spatial-self-join".into(), body, 64 * 1024)
+                .unwrap();
+        let principal =
+            Principal::authenticated("cite-reader", BTreeSet::from(["reader".to_owned()]));
+        let response = bootstrap
+            .handler
+            .handle(&context, body, Some(&principal))
+            .await
+            .unwrap();
+
+        assert_eq!(response.status, StatusCode::OK);
+        assert!(response.stream.is_some());
     }
 
     #[tokio::test]
@@ -27724,7 +28320,7 @@ mod tests {
         let committed = Arc::new(Mutex::new(vec![feature, second_feature]));
         let state = AppState::new(RequestLimits {
             max_body_bytes: 4096,
-            max_output_bytes: 4096,
+            max_output_bytes: 64 * 1024,
             timeout: Duration::from_secs(1),
             max_concurrency: 2,
         })
@@ -27760,11 +28356,195 @@ mod tests {
                     committed: Arc::clone(&committed),
                 })),
                 10,
-                4096,
+                64 * 1024,
             )
             .with_lock_backend(locks.clone()),
         ));
         (state, locks, committed)
+    }
+
+    #[tokio::test]
+    async fn wfs20_feature_versioning_http_lifecycle_matches_cite_semantics() {
+        let (state, _, _) = lock_feature_test_state();
+        let app = router(state);
+        let capabilities = app
+            .clone()
+            .oneshot(
+                Request::get("/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(capabilities.status(), StatusCode::OK);
+        let capabilities = String::from_utf8(
+            to_bytes(capabilities.into_body(), 64 * 1024)
+                .await
+                .unwrap()
+                .to_vec(),
+        )
+        .unwrap();
+        assert!(capabilities.contains(
+            "name=\"ImplementsFeatureVersioning\"><ows:NoValues/><ows:DefaultValue>TRUE"
+        ));
+        assert!(
+            capabilities
+                .contains("name=\"ImplementsVersionNav\"><ows:NoValues/><ows:DefaultValue>TRUE")
+        );
+        let transaction = |operation: &str| {
+            format!(
+                r#"<wfs:Transaction xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:feature="urn:test" service="WFS" version="2.0.0">{operation}</wfs:Transaction>"#
+            )
+        };
+        let get_version = |rid: &str, version: Option<&str>| {
+            let version = version.map_or_else(String::new, |value| format!(" version=\"{value}\""));
+            format!(
+                r#"<wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" service="WFS" version="2.0.0"><wfs:Query typeNames="roads"><fes:Filter><fes:ResourceId rid="{rid}"{version}/></fes:Filter></wfs:Query></wfs:GetFeature>"#
+            )
+        };
+
+        let insert = transaction(
+            r#"<wfs:Insert><feature:roads gml:id="roads.3"><feature:name>Third Road</feature:name></feature:roads></wfs:Insert>"#,
+        );
+        let (status, insert_response) = post_wfs_xml(&app, insert).await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(insert_response.contains("rid=\"roads.3\" version=\"1\""));
+        assert!(!insert_response.contains("previousRid="));
+        let (status, inserted) = post_wfs_xml(&app, get_version("roads.3", Some("LAST"))).await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(inserted.contains("<wfs:member state=\"valid\">"));
+
+        let update = transaction(
+            r#"<wfs:Update typeName="roads"><wfs:Property><wfs:ValueReference>name</wfs:ValueReference><wfs:Value>Renamed Road</wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid="roads.1"/></fes:Filter></wfs:Update>"#,
+        );
+        let (status, update_response) = post_wfs_xml(&app, update).await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(update_response.contains("previousRid=\"roads.1\""));
+        let updated_rid = update_response
+            .split_once("<wfs:UpdateResults>")
+            .and_then(|(_, value)| value.split_once("rid=\""))
+            .and_then(|(_, value)| value.split_once('"'))
+            .map(|(value, _)| value)
+            .unwrap();
+        let (status, previous) = post_wfs_xml(&app, get_version("roads.1", None)).await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(previous.contains("<wfs:member state=\"superseded\">"));
+        let (status, no_successor) =
+            post_wfs_xml(&app, get_version(updated_rid, Some("NEXT"))).await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(no_successor.contains("numberMatched=\"0\""));
+        let stored_version = format!(
+            r#"<wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0"><wfs:StoredQuery id="urn:ogc:def:query:OGC-WFS::GetFeatureById"><wfs:Parameter name="ID">{updated_rid}</wfs:Parameter></wfs:StoredQuery></wfs:GetFeature>"#
+        );
+        let (status, stored_version) = post_wfs_xml(&app, stored_version).await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(stored_version.contains(&format!("gml:id=\"{updated_rid}\"")));
+
+        let delete = transaction(
+            r#"<wfs:Delete typeName="roads"><fes:Filter><fes:ResourceId rid="roads.2"/></fes:Filter></wfs:Delete>"#,
+        );
+        assert_eq!(post_wfs_xml(&app, delete).await.0, StatusCode::OK);
+        let (status, retired) = post_wfs_xml(&app, get_version("roads.2", Some("LAST"))).await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(retired.contains("<wfs:member state=\"retired\">"));
+        let deleted_live_lookup = r#"<wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0"><wfs:StoredQuery id="urn:ogc:def:query:OGC-WFS::GetFeatureById"><wfs:Parameter name="ID">roads.2</wfs:Parameter></wfs:StoredQuery></wfs:GetFeature>"#;
+        let (status, deleted_live_lookup) =
+            post_wfs_xml(&app, deleted_live_lookup.to_owned()).await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+        assert!(!deleted_live_lookup.contains("gml:id=\"roads.2\""));
+
+        let replace = transaction(
+            r#"<wfs:Replace><feature:roads gml:id="roads.replacement"><feature:name>Replacement Road</feature:name></feature:roads><fes:Filter><fes:ResourceId rid="roads.1"/></fes:Filter></wfs:Replace>"#,
+        );
+        let (status, replace_response) = post_wfs_xml(&app, replace).await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(replace_response.contains("<wfs:ReplaceResults>"));
+        assert!(replace_response.contains("previousRid="));
+    }
+
+    #[tokio::test]
+    async fn wfs20_explicit_update_reactivates_retired_feature_with_previous_rid() {
+        let (state, _, _) = lock_feature_test_state();
+        let app = router(state);
+        let transaction = |operation: &str| {
+            format!(
+                r#"<wfs:Transaction xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" service="WFS" version="2.0.0">{operation}</wfs:Transaction>"#
+            )
+        };
+
+        let retire = transaction(
+            r#"<wfs:Delete typeName="roads"><fes:Filter><fes:ResourceId rid="roads.2"/></fes:Filter></wfs:Delete>"#,
+        );
+        let (status, response) = post_wfs_xml(&app, retire).await;
+        assert_eq!(status, StatusCode::OK, "{response}");
+        assert!(response.contains("<wfs:totalDeleted>1</wfs:totalDeleted>"));
+
+        let reactivate = transaction(
+            r#"<wfs:Update typeName="roads"><wfs:Property><wfs:ValueReference>name</wfs:ValueReference><wfs:Value>Reactivated Road</wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid="roads.2"/></fes:Filter></wfs:Update>"#,
+        );
+        let (status, response) = post_wfs_xml(&app, reactivate).await;
+        assert_eq!(status, StatusCode::OK, "{response}");
+        assert!(
+            response.contains("<wfs:totalUpdated>1</wfs:totalUpdated>"),
+            "{response}"
+        );
+        assert!(response.contains("rid=\"roads.2-v2\""), "{response}");
+        assert!(response.contains("previousRid=\"roads.2\""), "{response}");
+
+        let get_last = r#"<wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" service="WFS" version="2.0.0"><wfs:Query typeNames="roads"><fes:Filter><fes:ResourceId rid="roads.2" version="LAST"/></fes:Filter></wfs:Query></wfs:GetFeature>"#;
+        let (status, response) = post_wfs_xml(&app, get_last.to_owned()).await;
+        assert_eq!(status, StatusCode::OK, "{response}");
+        assert!(
+            response.contains("<wfs:member state=\"valid\">"),
+            "{response}"
+        );
+        assert!(response.contains("gml:id=\"roads.2-v2\""), "{response}");
+        assert!(response.contains("<feature:name>Reactivated Road</feature:name>"));
+    }
+
+    #[tokio::test]
+    async fn wfs20_retired_fixture_replace_restore_and_stored_query_lock_lifecycle() {
+        let (state, _, _) = lock_feature_test_state();
+        let app = router(state);
+        let transaction = |operation: &str| {
+            format!(
+                r#"<wfs:Transaction xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:feature="urn:test" service="WFS" version="2.0.0">{operation}</wfs:Transaction>"#
+            )
+        };
+        let delete = || {
+            transaction(
+                r#"<wfs:Delete typeName="roads"><fes:Filter><fes:ResourceId rid="roads.2"/></fes:Filter></wfs:Delete>"#,
+            )
+        };
+
+        let (status, response) = post_wfs_xml(&app, delete()).await;
+        assert_eq!(status, StatusCode::OK, "{response}");
+        assert!(response.contains("<wfs:totalDeleted>1</wfs:totalDeleted>"));
+
+        let replace = transaction(
+            r#"<wfs:Replace><feature:roads gml:id="2"><feature:name>Replacement after retirement</feature:name></feature:roads><fes:Filter><fes:ResourceId rid="roads.2"/></fes:Filter></wfs:Replace>"#,
+        );
+        let (status, response) = post_wfs_xml(&app, replace).await;
+        assert_eq!(status, StatusCode::OK, "{response}");
+        assert!(response.contains("<wfs:totalReplaced>1</wfs:totalReplaced>"));
+        assert!(response.contains("previousRid="), "{response}");
+
+        let (status, response) = post_wfs_xml(&app, delete()).await;
+        assert_eq!(status, StatusCode::OK, "{response}");
+        assert!(response.contains("<wfs:totalDeleted>1</wfs:totalDeleted>"));
+
+        let restore = transaction(
+            r#"<wfs:Insert><feature:roads gml:id="2"><feature:name>Restored fixture</feature:name></feature:roads></wfs:Insert>"#,
+        );
+        let (status, response) = post_wfs_xml(&app, restore).await;
+        assert_eq!(status, StatusCode::OK, "{response}");
+        assert!(response.contains("<wfs:totalInserted>1</wfs:totalInserted>"));
+
+        let lock = r#"<wfs:LockFeature xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0" expiry="60"><wfs:StoredQuery id="http://www.opengis.net/def/query/OGC-WFS/0/GetFeatureById"><wfs:Parameter name="id">roads.2</wfs:Parameter></wfs:StoredQuery></wfs:LockFeature>"#;
+        let (status, response) = post_wfs_xml(&app, lock.to_owned()).await;
+        assert_eq!(status, StatusCode::OK, "{response}");
+        assert!(response.contains("<wfs:FeaturesLocked>"), "{response}");
+        assert!(response.contains("rid=\"roads.2\""), "{response}");
     }
 
     #[tokio::test]
@@ -27838,6 +28618,55 @@ mod tests {
             .unwrap();
         assert_eq!(released.status(), StatusCode::OK);
         assert_eq!(post_wfs_xml(&app, body).await.0, StatusCode::OK);
+    }
+
+    #[tokio::test]
+    async fn authorized_empty_transaction_releases_the_owner_bound_lock() {
+        let (state, _, _) = lock_feature_test_state();
+        let app = router(state);
+        let lock = r#"<wfs:LockFeature xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0" expiry="5"><wfs:Query typeNames="roads"/></wfs:LockFeature>"#;
+        let (status, xml) = post_wfs_xml(&app, lock).await;
+        assert_eq!(status, StatusCode::OK, "{xml}");
+        let lock_id = xml
+            .split_once("lockId=\"")
+            .and_then(|(_, tail)| tail.split_once('"'))
+            .map(|(value, _)| value)
+            .unwrap();
+        let release = format!(
+            r#"<wfs:Transaction xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0" lockId="{lock_id}" releaseAction="ALL"/>"#
+        );
+        let (status, response) = post_wfs_xml(&app, release).await;
+        assert_eq!(status, StatusCode::OK, "{response}");
+        assert!(response.contains("<wfs:totalInserted>0</wfs:totalInserted>"));
+        assert_eq!(post_wfs_xml(&app, lock).await.0, StatusCode::OK);
+    }
+
+    #[tokio::test]
+    async fn authorized_wfs_lock_feature_kvp_uses_the_same_owner_bound_path() {
+        let (state, locks, _committed) = lock_feature_test_state();
+        let app = router(state);
+        let response = app
+            .clone()
+            .oneshot(
+                Request::get(
+                    "/wfs?SERVICE=WFS&VERSION=2.0.0&REQUEST=LockFeature&TYPENAMES=roads&EXPIRY=5&LOCKACTION=ALL",
+                )
+                .body(Body::empty())
+                .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let xml = String::from_utf8(to_bytes(response.into_body(), 4096).await.unwrap().to_vec())
+            .unwrap();
+        assert!(xml.contains("<wfs:LockFeatureResponse"));
+        assert!(xml.contains("rid=\"roads.1\""));
+        let lock_id = xml
+            .split_once("lockId=\"")
+            .and_then(|(_, tail)| tail.split_once('"'))
+            .map(|(value, _)| value)
+            .unwrap();
+        assert!(wfs::FeatureLockBackend::release_token(locks.as_ref(), lock_id, "test-user").await);
     }
 
     #[tokio::test]
@@ -28625,6 +29454,20 @@ mod tests {
             None,
             4096,
         ));
+        assert!(raw_request_is_wfs_200(
+            Some(ogc_common::Service::Wfs),
+            "SERVICE=WFS&VERSION=2.0.2&REQUEST=GetFeature",
+            &[],
+            None,
+            4096,
+        ));
+        let corrigendum = RequestContext::from_query_with_service_hint(
+            "wfs-202-error".to_owned(),
+            b"SERVICE=WFS&VERSION=2.0.2&REQUEST=GetFeature",
+            Some(ogc_common::Service::Wfs),
+        )
+        .unwrap();
+        assert!(wfs_context_uses_ows_11_exception(&corrigendum));
     }
 
     #[tokio::test]
@@ -28811,6 +29654,70 @@ mod tests {
         )
         .unwrap();
         assert!(xml.contains("<wfs:Parameter name=\"ID\" type=\"xsd:string\"/>"));
+    }
+
+    #[tokio::test]
+    async fn authorized_managed_stored_query_lifecycle_is_http_reachable() {
+        let (state, _, _) = lock_feature_test_state();
+        let app = router(state);
+        let create = r#"<?xml version="1.0" encoding="UTF-8"?><CreateStoredQuery version="2.0.0" service="WFS" xmlns="http://www.opengis.net/wfs/2.0"><StoredQueryDefinition id="urn:example:GetFeatureByType" xmlns:xsd="http://www.w3.org/2001/XMLSchema"><Title>By type</Title><Abstract>Returns features by type.</Abstract><Parameter name="typeName" type="xsd:QName"><Abstract>Qualified type name.</Abstract></Parameter><QueryExpressionText returnFeatureTypes="" language="urn:ogc:def:queryLanguage:OGC-WFS::WFSQueryExpression" isPrivate="false"><Query typeNames="${typeName}"/></QueryExpressionText></StoredQueryDefinition></CreateStoredQuery>"#;
+        let (status, xml) = post_wfs_xml(&app, create).await;
+        assert_eq!(status, StatusCode::OK, "{xml}");
+        assert!(xml.contains("CreateStoredQueryResponse"));
+
+        let (status, xml) = post_wfs_xml(&app, create).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{xml}");
+        assert!(xml.contains("exceptionCode=\"DuplicateStoredQueryIdValue\""));
+        assert!(xml.contains("locator=\"urn:example:GetFeatureByType\""));
+
+        let invoke = r#"<wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0"><wfs:StoredQuery id="urn:example:GetFeatureByType"><wfs:Parameter name="typeName">roads</wfs:Parameter></wfs:StoredQuery></wfs:GetFeature>"#;
+        let (status, xml) = post_wfs_xml(&app, invoke).await;
+        assert_eq!(status, StatusCode::OK, "{xml}");
+        assert!(xml.contains("gml:id=\"roads.1\""));
+
+        let listed = app
+            .clone()
+            .oneshot(
+                Request::get("/wfs?SERVICE=WFS&REQUEST=ListStoredQueries&VERSION=2.0.0")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let xml =
+            String::from_utf8(to_bytes(listed.into_body(), 8192).await.unwrap().to_vec()).unwrap();
+        assert!(xml.contains("urn:example:GetFeatureByType"));
+
+        let drop_request = r#"<wfs:DropStoredQuery xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0" id="urn:example:GetFeatureByType"/>"#;
+        let (status, xml) = post_wfs_xml(&app, drop_request).await;
+        assert_eq!(status, StatusCode::OK, "{xml}");
+        assert!(xml.contains("DropStoredQueryResponse"));
+        let (status, xml) = post_wfs_xml(&app, invoke).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{xml}");
+        assert!(xml.contains("locator=\"id\""));
+
+        let unsupported = create.replace(
+            "urn:ogc:def:queryLanguage:OGC-WFS::WFSQueryExpression",
+            "http://qry.example.org",
+        );
+        let (status, xml) = post_wfs_xml(&app, unsupported).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{xml}");
+        assert!(xml.contains("exceptionCode=\"InvalidParameterValue\""));
+        assert!(xml.contains("locator=\"language\""));
+
+        let nonexistent = r#"<wfs:DropStoredQuery xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0" id="urn:example:missing"/>"#;
+        let (status, xml) = post_wfs_xml(&app, nonexistent).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{xml}");
+        assert!(xml.contains("exceptionCode=\"InvalidParameterValue\""));
+        assert!(xml.contains("locator=\"id\""));
+    }
+
+    #[test]
+    fn stored_query_management_is_a_write_authorization_boundary() {
+        assert_eq!(operation_action("CreateStoredQuery"), Action::Write);
+        assert_eq!(operation_action("DropStoredQuery"), Action::Write);
+        assert_eq!(operation_action("ListStoredQueries"), Action::Read);
+        assert_eq!(operation_action("DescribeStoredQueries"), Action::Read);
     }
 
     #[tokio::test]
@@ -29593,6 +30500,7 @@ mod tests {
                     provider: None,
                 },
                 enabled: true,
+                update_sequence: 0,
             }),
             capabilities: wmts::Capabilities {
                 service: wmts::ServiceMetadata {
@@ -29611,6 +30519,7 @@ mod tests {
                     queryable: true,
                     geographic_bounds: None,
                     web_mercator_bounds: None,
+                    dimensions: Vec::new(),
                 }],
                 get_tile: true,
                 get_feature_info: true,
@@ -29681,21 +30590,71 @@ mod tests {
 
     #[test]
     fn wmts_exception_contract_uses_normative_locator_spelling() {
-        let layer = wmts_plan_exception(wmts::GetTileError::MissingParameter("LAYER"));
+        let layer = wmts_plan_exception(&wmts::GetTileError::MissingParameter("LAYER"));
         assert_eq!(layer.locator.as_deref(), Some("LAYER"));
-        let missing = wmts_plan_exception(wmts::GetTileError::MissingParameter("TILEROW"));
+        let missing = wmts_plan_exception(&wmts::GetTileError::MissingParameter("TILEROW"));
         assert_eq!(missing.locator.as_deref(), Some("TileRow"));
-        let invalid = wmts_plan_exception(wmts::GetTileError::InvalidParameter("FORMAT"));
+        let invalid = wmts_plan_exception(&wmts::GetTileError::InvalidParameter("FORMAT"));
         assert_eq!(invalid.locator.as_deref(), Some("format"));
-        let out_of_range = wmts_plan_exception(wmts::GetTileError::TileOutOfRange("TILEROW"));
+        let dimension =
+            wmts_plan_exception(&wmts::GetTileError::InvalidDimension("TIME".to_owned()));
+        assert_eq!(dimension.locator.as_deref(), Some("TIME"));
+        let out_of_range = wmts_plan_exception(&wmts::GetTileError::TileOutOfRange("TILEROW"));
         assert_eq!(out_of_range.locator.as_deref(), Some("TILEROW"));
         assert_eq!(out_of_range.message, "TILEROW exceeds matrix bounds");
+        let version =
+            wmts_capabilities_exception(wmts::GetCapabilitiesError::VersionNegotiationFailed);
+        assert_eq!(version.code, "VersionNegotiationFailed");
+        assert_eq!(version.locator, None);
+        let update = wmts_capabilities_exception(wmts::GetCapabilitiesError::InvalidUpdateSequence);
+        assert_eq!(update.code, "InvalidUpdateSequence");
+        assert_eq!(update.locator, None);
         let common = common_ows_exception_contract(OgcException {
             code: "MissingParameterValue",
             locator: Some("SERVICE".to_owned()),
             message: "missing".to_owned(),
         });
         assert_eq!(common.locator.as_deref(), Some("service"));
+    }
+
+    #[test]
+    fn wmts_unsupported_accept_formats_exception_uses_application_xml() {
+        let context = RequestContext::from_query_with_service_hint(
+            "wmts-accept-formats".to_owned(),
+            b"SERVICE=WMTS&REQUEST=GetCapabilities&VERSION=1.0.0&ACCEPTFORMATS=bogus%2Fxml",
+            Some(ogc_common::Service::Wmts),
+        )
+        .unwrap();
+        let exception = wmts_capabilities_exception(wmts::GetCapabilitiesError::InvalidParameter(
+            "ACCEPTFORMATS",
+        ));
+        assert_eq!(
+            wmts_exception_content_type(&context, &exception),
+            "application/xml"
+        );
+        let other = wmts_capabilities_exception(wmts::GetCapabilitiesError::InvalidUpdateSequence);
+        assert_eq!(wmts_exception_content_type(&context, &other), "text/xml");
+    }
+
+    #[test]
+    fn wmts_dimensioned_feature_bounds_activate_matrix_limits_only_for_dimensioned_layers() {
+        let geographic = wmts::TileBounds {
+            min_x: -180.0,
+            min_y: -90.0,
+            max_x: 180.0,
+            max_y: 90.0,
+        };
+        assert!(wmts_dimensioned_feature_bounds(Some(geographic), &[]).is_none());
+        let dimensions = vec![wmts::SampleDimension {
+            identifier: "TIME".to_owned(),
+            values: vec!["2026-01-01T00:00:00Z".to_owned()],
+            default: Some("2026-01-01T00:00:00Z".to_owned()),
+            current: true,
+        }];
+        let projected = wmts_dimensioned_feature_bounds(Some(geographic), &dimensions).unwrap();
+        assert!(projected.min_x < 0.0 && projected.max_x > 0.0);
+        assert!(projected.min_y < 0.0 && projected.max_y > 0.0);
+        assert!(projected.min_x.is_finite() && projected.max_y.is_finite());
     }
 
     #[tokio::test]
@@ -29734,7 +30693,7 @@ mod tests {
         );
         assert_eq!(
             exception_content_type(Some(ogc_common::Service::Wmts)),
-            "text/xml; charset=utf-8"
+            "text/xml"
         );
     }
 
@@ -31872,6 +32831,7 @@ mod tests {
             settings: std::sync::RwLock::new(WmtsRuntimeState {
                 service: capabilities.service.clone(),
                 enabled: true,
+                update_sequence: 0,
             }),
             capabilities,
             renderer: None,

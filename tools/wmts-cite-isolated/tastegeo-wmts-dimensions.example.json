@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "layers": {
+    "cite:dimensioned": [
+      {
+        "identifier": "TIME",
+        "values": [
+          "2026-01-01T00:00:00Z",
+          "2026-01-02T00:00:00Z"
+        ],
+        "default": "2026-01-01T00:00:00Z",
+        "current": true
+      },
+      {
+        "identifier": "ELEVATION",
+        "values": [
+          "0",
+          "100"
+        ],
+        "default": "0",
+        "current": false
+      }
+    ]
+  }
+}

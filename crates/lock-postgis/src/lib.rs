@@ -165,7 +165,7 @@ impl FeatureLockBackend for PostgisFeatureLockBackend {
             i64::try_from(duration.as_secs()).map_err(|_| WfsError::InvalidQuery)?;
         #[allow(clippy::cast_precision_loss)]
         let duration_seconds_f64 = duration_seconds as f64;
-        let token = format!("lock-{}", Uuid::new_v4().simple());
+        let token = format!("urn:uuid:{}", Uuid::new_v4().hyphenated());
         let tokens = self.tables.tokens();
         let features = self.tables.features();
         let mutations = self.tables.mutations();
@@ -222,7 +222,7 @@ impl FeatureLockBackend for PostgisFeatureLockBackend {
                 }
             }
             if action == LockAction::All && !not_locked_features.is_empty() {
-                return Err(WfsError::InvalidQuery);
+                return Err(WfsError::CannotLockAllFeatures);
             }
             Ok(LockLeaseAcquisition {
                 token,
@@ -441,6 +441,7 @@ impl FeatureLockBackend for PostgisFeatureLockBackend {
                     .map_err(db_error)?;
                 match (token, lease) {
                     (None, None) => {}
+                    (None, Some(_)) => return Err(WfsError::MissingParameter("LOCKID")),
                     (Some(expected_token), Some(row)) => {
                         let actual_token: String =
                             row.try_get(0).map_err(|_| WfsError::InvalidQuery)?;
@@ -450,7 +451,7 @@ impl FeatureLockBackend for PostgisFeatureLockBackend {
                             return Err(WfsError::InvalidQuery);
                         }
                     }
-                    _ => return Err(WfsError::InvalidQuery),
+                    (Some(_), None) => return Err(WfsError::InvalidQuery),
                 }
                 let inserted = client
                     .execute(
@@ -770,7 +771,6 @@ fn validate_request(
     max_duration: Duration,
 ) -> Result<(), WfsError> {
     if !safe_component(owner, 256)
-        || features.is_empty()
         || features.len() > max_features_per_lock
         || duration.is_zero()
         || duration > max_duration
@@ -860,6 +860,16 @@ mod tests {
         assert!(
             validate_request(
                 "owner@example.test",
+                &[],
+                Duration::from_secs(30),
+                2,
+                Duration::from_secs(60),
+            )
+            .is_ok()
+        );
+        assert!(
+            validate_request(
+                "owner@example.test",
                 &[
                     FeatureLockKey {
                         type_name: "demo:roads".to_owned(),
@@ -933,6 +943,13 @@ mod tests {
             8,
             Duration::from_secs(60),
         );
+        let empty = backend
+            .acquire_feature_keys("owner-empty", &[], Duration::from_secs(30), LockAction::All)
+            .await
+            .unwrap();
+        assert!(empty.locked_features.is_empty());
+        assert!(empty.not_locked_features.is_empty());
+        assert!(backend.release_token(&empty.token, "owner-empty").await);
         let first = backend
             .acquire_features(
                 "owner-a",
@@ -971,6 +988,17 @@ mod tests {
             !backend
                 .authorizes_features(None, "owner-b", &first.locked_features)
                 .await
+        );
+        assert_eq!(
+            backend
+                .begin_mutation(
+                    None,
+                    "owner-b",
+                    &first.locked_features,
+                    Duration::from_secs(30),
+                )
+                .await,
+            Err(WfsError::MissingParameter("LOCKID"))
         );
         assert!(
             backend

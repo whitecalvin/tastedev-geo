@@ -7,12 +7,18 @@ read-only source configuration; durable REST state is single-writer candidate-ow
 primary and its `.bak` sibling are opaque documents and must be copied together without editing.
 Database backup and rollback are separate operator procedures.
 
+`GEOSERVER_RS_FEATURE_HISTORY_PATH` is a second absolute file with the same outside-data-directory
+boundary. It retains bounded WFS version snapshots across process restart and is reused by catalog
+reload, REST rebuild, and durable-state recovery. Back up and restore it together with the catalog
+state at the same drained write boundary. A history file must never be combined with a catalog or
+database snapshot from a different checkpoint.
+
 ## Backup
 
 1. Stop administrative writes or drain the candidate instance.
 2. Run `catalog-diagnostics` against the configured state path. Continue only when it reports a
    valid primary or validated backup without revealing paths or contents.
-3. Copy primary and backup to access-controlled storage and record independent checksums.
+3. Copy primary, backup, and the WFS history file to access-controlled storage and record independent checksums.
 4. Resume traffic only after the copy and checksum verification complete.
 
 ## Isolated restore rehearsal

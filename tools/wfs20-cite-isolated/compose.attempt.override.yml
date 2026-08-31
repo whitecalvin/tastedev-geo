@@ -1,0 +1,26 @@
+services:
+  geoserver:
+    ports: !override
+      - "127.0.0.1:${TASTEGEO_WFS20_GEOSERVER_PORT:?GeoServer port is required}:8080"
+    volumes: !override
+      - ${TASTEGEO_WFS20_DATA_DIR:?Attempt-local data_dir is required}:/opt/geoserver_data:rw
+      - ${TASTEGEO_WFS20_LOG_DIR:?Attempt-local log directory is required}:/opt/geoserver_data/logs:rw
+      - ${TASTEGEO_WFS20_CACHE_DIR:?Attempt-local cache directory is required}:/opt/geowebcache_data:rw
+
+  teamengine:
+    ports: !override
+      - "127.0.0.1:${TASTEGEO_WFS20_TEAMENGINE_PORT:?TEAM Engine port is required}:8080"
+    volumes: !override
+      - ${TASTEGEO_WFS20_RESULT_DIR:?Attempt-local result directory is required}:/logs:rw
+      - ${TASTEGEO_WFS20_RESULT_DIR:?Attempt-local result directory is required}:/home/teamengine/te_base/users/teamengine:rw
+      - ${TASTEGEO_WFS20_RESULT_DIR:?Attempt-local result directory is required}:/usr/local/tomcat/te_base/users/ogctest/rest:rw
+      - ./run-test.sh:/run-test.sh:ro
+
+  postgres:
+    ports: !override
+      - "127.0.0.1:${TASTEGEO_WFS20_POSTGIS_PORT:?PostGIS port is required}:5432"
+    volumes: !override
+      - pg_data:/var/lib/postgresql/data:rw
+      - ${TASTEGEO_WFS20_INIT_SCRIPT:?LF init script is required}:/docker-entrypoint-initdb.d/01-init-user.sh:ro
+      - ./wfs20/citewfs-2.0/dataset-sf0-postgis2.sql:/docker-entrypoint-initdb.d/02-init-db.sql:ro
+      - ${TASTEGEO_WFS20_APPLICABILITY_SCRIPT:?Full applicability SQL is required}:/docker-entrypoint-initdb.d/03-full-applicability.sql:ro

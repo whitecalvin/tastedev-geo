@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+
+DB_NAME="cite_wfs20"
+psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-EOSQL
+    CREATE USER cite PASSWORD '${TASTEGEO_POSTGIS_PASSWORD}';
+    CREATE DATABASE cite_wfs20 OWNER cite;
+    GRANT ALL PRIVILEGES ON DATABASE cite_wfs20 TO cite;
+EOSQL
+
+psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$DB_NAME" <<-EOSQL
+    CREATE EXTENSION IF NOT EXISTS postgis;
+    GRANT ALL ON SCHEMA public TO cite;
+EOSQL

@@ -674,6 +674,14 @@ does not rewrite or duplicate the private environment file. Omitting it uses the
 `GEOSERVER_DATA_DIR`; a changed shared catalog can legitimately change conditional CITE cardinality
 and must not be accepted by relaxing the fixed profile totals.
 
+Authenticated WFS 2.0 or WMTS candidate runs additionally require an explicit
+`-CandidateAttemptDirectory` and an explicit environment file stored below that directory. The
+data directory named by the file must exactly match `-CandidateDataDirectory`; history, cache and
+state paths must be below the same attempt root, and the loopback PostGIS port must match the
+attempt's bounded fresh-project/fresh-volume runtime metadata. This admission check happens before
+any candidate or TEAM Engine process starts and intentionally rejects a shared project `.env` even
+when a process-level database override is present.
+
 The preflight must PASS in the same operator environment before the identity producer starts. It
 reports missing or invalid inputs by variable name only, verifies the data directory, performs
 bounded reference and direct PostGIS connectivity probes, and keeps the database connection string
