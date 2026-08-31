@@ -2136,7 +2136,9 @@ dependencies = [
  "geometry",
  "ogc-common",
  "quick-xml",
+ "serde",
  "serde_json",
+ "tempfile",
  "thiserror",
 ]
 
