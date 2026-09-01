@@ -32,7 +32,11 @@ if ($installText -match '(?im)^\s*(?:sc(?:\.exe)?|nssm)\s+(?:create|install)\b' 
     $removeText -match '(?im)^\s*(?:sc(?:\.exe)?|nssm)\s+(?:delete|remove)\b') {
     throw 'Windows service mutation is not guarded by an explicit invocation boundary'
 }
-foreach ($token in @('[switch]$Apply', 'Wait-NewProcess', 'Stop-Process', 'Wait-Ready',
+foreach ($token in @('[switch]$Apply', 'Wait-OwnedApplicationProcess', 'ParentProcessId',
+        'ExecutablePath', 'OrdinalIgnoreCase', 'Queue[uint32]', 'HashSet[uint32]',
+        'visited.Count -lt 64', 'Get-ExactCandidateProcessIds',
+        'qualification candidate is already running', 'serviceHostProcessId', 'Stop-Process', 'Wait-Ready',
+        'qualification requires clean source', 'qualification_runner_sha256',
         'release_evidence = $false', 'acl_write_denial_observed = $false',
         'application_graceful_exit_code_observed = $false')) {
     if (-not $qualifyText.Contains($token, [StringComparison]::OrdinalIgnoreCase)) {

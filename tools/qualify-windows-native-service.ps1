@@ -16,6 +16,13 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $rust = [IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot))
+$sourceCommit = (& git -C $rust rev-parse HEAD 2>$null | Out-String).Trim()
+$trackedStatus = (& git -C $rust status --porcelain=v1 --untracked-files=no 2>$null | Out-String).Trim()
+if ($sourceCommit -notmatch '^[0-9a-f]{40}$' -or -not [string]::IsNullOrWhiteSpace($trackedStatus)) {
+    throw 'qualification requires clean source'
+}
+$qualificationRunnerDigest =
+    (Get-FileHash -LiteralPath $PSCommandPath -Algorithm SHA256).Hash.ToLowerInvariant()
 
 function Test-Administrator {
     $principal = [Security.Principal.WindowsPrincipal]::new(
@@ -66,17 +73,50 @@ function Wait-Ready([int]$Port) {
     throw 'service readiness timed out'
 }
 
-function Wait-NewProcess([uint32]$Previous) {
+function Wait-OwnedApplicationProcess([uint32]$ServiceHost, [uint32]$Previous) {
     $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
     do {
         $record = Get-ServiceRecord
-        if ($record.State -eq 'Running' -and [uint32]$record.ProcessId -ne 0 -and
-            [uint32]$record.ProcessId -ne $Previous) {
-            return [uint32]$record.ProcessId
+        if ($record.State -eq 'Running' -and [uint32]$record.ProcessId -eq $ServiceHost) {
+            $pending = [Collections.Generic.Queue[uint32]]::new()
+            $visited = [Collections.Generic.HashSet[uint32]]::new()
+            $pending.Enqueue($ServiceHost)
+            while ($pending.Count -gt 0 -and $visited.Count -lt 64) {
+                $parent = $pending.Dequeue()
+                if (-not $visited.Add($parent)) { continue }
+                $children = Get-CimInstance Win32_Process `
+                    -Filter "ParentProcessId = $parent" -ErrorAction Stop
+                foreach ($child in $children) {
+                    $childId = [uint32]$child.ProcessId
+                    $executable = [string]$child.ExecutablePath
+                    if ($childId -ne $Previous -and
+                        -not [string]::IsNullOrWhiteSpace($executable) -and
+                        [IO.Path]::GetFullPath($executable).Equals(
+                            $binary.FullName, [StringComparison]::OrdinalIgnoreCase)) {
+                        return $childId
+                    }
+                    if (-not $visited.Contains($childId)) { $pending.Enqueue($childId) }
+                }
+            }
         }
         Start-Sleep -Milliseconds 250
     } while ([DateTime]::UtcNow -lt $deadline)
-    throw 'service recovery did not create a new process'
+    throw 'service host did not expose the expected owned application process'
+}
+
+function Get-ExactCandidateProcessIds {
+    $matches = [Collections.Generic.List[uint32]]::new()
+    $escapedName = $binary.Name.Replace("'", "''")
+    foreach ($process in Get-CimInstance Win32_Process `
+            -Filter "Name = '$escapedName'" -ErrorAction Stop) {
+        $executable = [string]$process.ExecutablePath
+        if (-not [string]::IsNullOrWhiteSpace($executable) -and
+            [IO.Path]::GetFullPath($executable).Equals(
+                $binary.FullName, [StringComparison]::OrdinalIgnoreCase)) {
+            $matches.Add([uint32]$process.ProcessId)
+        }
+    }
+    return @($matches)
 }
 
 if (-not $IsWindows) { throw 'Windows native service qualification requires Windows' }
@@ -100,6 +140,9 @@ if (-not $output.StartsWith($target + [IO.Path]::DirectorySeparatorChar,
 }
 if (Get-Service -Name $ServiceName -ErrorAction SilentlyContinue) {
     throw 'qualification service already exists'
+}
+if (@(Get-ExactCandidateProcessIds).Count -ne 0) {
+    throw 'qualification candidate is already running'
 }
 
 Write-Output 'WINDOWS_NATIVE_SERVICE_QUALIFICATION_PREFLIGHT=PASS'
@@ -128,12 +171,13 @@ try {
     Wait-ServiceState 'Running'
     Wait-Ready $port
     $first = Get-ServiceRecord
-    $firstProcessId = [uint32]$first.ProcessId
-    if ($firstProcessId -eq 0) { throw 'service process identity is unavailable' }
+    $serviceHostProcessId = [uint32]$first.ProcessId
+    if ($serviceHostProcessId -eq 0) { throw 'service host process identity is unavailable' }
+    $firstProcessId = Wait-OwnedApplicationProcess $serviceHostProcessId 0
 
     $recoveryWatch = [Diagnostics.Stopwatch]::StartNew()
     Stop-Process -Id $firstProcessId -Force -ErrorAction Stop
-    $secondProcessId = Wait-NewProcess $firstProcessId
+    $secondProcessId = Wait-OwnedApplicationProcess $serviceHostProcessId $firstProcessId
     Wait-Ready $port
     $recoveryWatch.Stop()
 
@@ -156,7 +200,8 @@ try {
         profile = 'windows-native-service-rehearsal'
         decision = 'pass'
         release_evidence = $false
-        source_commit = (& git -C $rust rev-parse HEAD 2>$null | Out-String).Trim()
+        source_commit = $sourceCommit
+        qualification_runner_sha256 = $qualificationRunnerDigest
         candidate_binary_sha256 = (Get-FileHash -LiteralPath $binary.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
         config_sha256 = (Get-FileHash -LiteralPath $config.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
         non_administrator_service_identity = $true
@@ -183,6 +228,11 @@ try {
 } finally {
     if ($installed -and (Get-Service -Name $ServiceName -ErrorAction SilentlyContinue)) {
         try {
+            $service = Get-Service -Name $ServiceName -ErrorAction Stop
+            if ([string]$service.Status -ne 'Stopped') {
+                Stop-Service -Name $ServiceName -Force -ErrorAction Stop
+                Wait-ServiceState 'Stopped'
+            }
             $removeArguments = @{
                 ServiceName = $ServiceName
                 ExpectedBinaryPath = $binary.FullName
@@ -193,6 +243,9 @@ try {
             }
             & (Join-Path $PSScriptRoot 'remove-windows-native-service.ps1') @removeArguments *> $null
         } catch { }
+    }
+    foreach ($ownedProcessId in @(Get-ExactCandidateProcessIds)) {
+        Stop-Process -Id $ownedProcessId -Force -ErrorAction SilentlyContinue
     }
     if (Test-Path -LiteralPath $staging) { Remove-Item -LiteralPath $staging -Recurse -Force }
 }
