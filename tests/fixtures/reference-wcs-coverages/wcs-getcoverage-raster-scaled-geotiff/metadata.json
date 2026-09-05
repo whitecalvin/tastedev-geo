@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "request_id": "wcs-getcoverage-raster-scaled-geotiff",
+  "feature_id": "WCS-001",
+  "expected_kind": "success",
+  "method": "GET",
+  "path": "/wcs",
+  "query": {
+    "SERVICE": "WCS",
+    "REQUEST": "GetCoverage",
+    "VERSION": "2.0.1",
+    "COVERAGEID": "nurc__Img_Sample",
+    "FORMAT": "image/tiff;application=geotiff",
+    "SCALEFACTOR": "0.5"
+  },
+  "status": 200,
+  "content_type": "image/tiff; application=geotiff",
+  "body_kind": "binary",
+  "body_sha256": "71538732db5c556010ebb2251c28171d057e2d6b84d02aef0da7d48bb20210ed",
+  "variable_metrics": {
+    "elapsed_ms": 109
+  },
+  "removed_headers": [
+    "Authorization",
+    "Cookie",
+    "Set-Cookie",
+    "Date",
+    "Server",
+    "Content-Length",
+    "Transfer-Encoding"
+  ]
+}

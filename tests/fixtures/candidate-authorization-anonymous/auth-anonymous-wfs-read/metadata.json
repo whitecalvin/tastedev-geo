@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "request_id": "auth-anonymous-wfs-read",
+  "feature_id": "SEC-001",
+  "expected_kind": "success",
+  "method": "GET",
+  "path": "/wfs",
+  "query": {
+    "SERVICE": "WFS",
+    "REQUEST": "GetCapabilities",
+    "VERSION": "2.0.0"
+  },
+  "status": 200,
+  "content_type": "application/xml",
+  "body_kind": "xml",
+  "body_sha256": "97a79f5754a983429e92ad2aea6786451eb7b4f4cb49b869789cc01f1e43b13e",
+  "variable_metrics": {
+    "elapsed_ms": 6
+  },
+  "removed_headers": [
+    "Authorization",
+    "Cookie",
+    "Set-Cookie",
+    "Date",
+    "Server",
+    "Content-Length",
+    "Transfer-Encoding"
+  ]
+}

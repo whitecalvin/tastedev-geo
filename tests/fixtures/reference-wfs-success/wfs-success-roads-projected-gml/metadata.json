@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "request_id": "wfs-success-roads-projected-gml",
+  "feature_id": "WFS-003",
+  "expected_kind": "success",
+  "method": "GET",
+  "path": "/wfs",
+  "query": {
+    "SERVICE": "WFS",
+    "REQUEST": "GetFeature",
+    "VERSION": "2.0.0",
+    "TYPENAMES": "sf:roads",
+    "PROPERTYNAME": "the_geom,label",
+    "COUNT": "1",
+    "STARTINDEX": "0"
+  },
+  "request_body": null,
+  "request_content_type": null,
+  "status": 200,
+  "content_type": "application/gml+xml; version=3.2",
+  "body_kind": "xml",
+  "body_sha256": "67e6f8b9584a60aa5a991e297707a70428a6af5abf67c60087b2f74e491c69b2",
+  "variable_metrics": {
+    "elapsed_ms": 29
+  },
+  "removed_headers": [
+    "Authorization",
+    "Cookie",
+    "Set-Cookie",
+    "Date",
+    "Server",
+    "Content-Length",
+    "Transfer-Encoding"
+  ]
+}

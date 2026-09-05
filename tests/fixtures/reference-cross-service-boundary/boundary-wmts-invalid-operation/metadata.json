@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "request_id": "boundary-wmts-invalid-operation",
+  "feature_id": "WMTS-001",
+  "expected_kind": "error",
+  "method": "GET",
+  "path": "/gwc/service/wmts",
+  "query": {
+    "SERVICE": "WMTS",
+    "REQUEST": "NotAnOperation",
+    "VERSION": "1.0.0"
+  },
+  "status": 400,
+  "content_type": "text/xml; charset=utf-8",
+  "body_kind": "xml",
+  "body_sha256": "bd7e12dbb2b7bbef9d263f27f860440c700cedd33877ed7d2ba874ad8ce2b5fc",
+  "variable_metrics": {
+    "elapsed_ms": 14
+  },
+  "removed_headers": [
+    "Authorization",
+    "Cookie",
+    "Set-Cookie",
+    "Date",
+    "Server",
+    "Content-Length",
+    "Transfer-Encoding"
+  ]
+}

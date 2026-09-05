@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "requests": [
+    {
+      "id": "wmts-rest-gettile-raster-world-png",
+      "feature_id": "WMTS-001",
+      "method": "GET",
+      "path": "/gwc/service/wmts/rest/nurc:Img_Sample/raster/EPSG:900913/EPSG:900913:0/0/0",
+      "query": {
+        "format": "image/png"
+      },
+      "expected_kind": "success",
+      "body_kind": "image"
+    },
+    {
+      "id": "wmts-rest-gettile-arc-world-png",
+      "feature_id": "WMTS-001",
+      "method": "GET",
+      "path": "/gwc/service/wmts/rest/nurc:Arc_Sample/rain/EPSG:900913/EPSG:900913:0/0/0",
+      "query": {
+        "format": "image/png"
+      },
+      "expected_kind": "success",
+      "body_kind": "image"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "request_id": "wcs-100-capabilities",
+  "feature_id": "WCS-001",
+  "expected_kind": "success",
+  "method": "GET",
+  "path": "/wcs",
+  "query": {
+    "SERVICE": "WCS",
+    "REQUEST": "GetCapabilities",
+    "VERSION": "1.0.0"
+  },
+  "request_body": null,
+  "request_content_type": null,
+  "status": 200,
+  "content_type": "application/xml",
+  "body_kind": "xml",
+  "body_sha256": "9e4aa863103657f12c447a55c501986aede744f0d12c2f949d150b8362ed1c61",
+  "variable_metrics": {
+    "elapsed_ms": 52
+  },
+  "removed_headers": [
+    "Authorization",
+    "Cookie",
+    "Set-Cookie",
+    "Date",
+    "Server",
+    "Content-Length",
+    "Transfer-Encoding"
+  ]
+}

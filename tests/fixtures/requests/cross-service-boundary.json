@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "requests": [
+    {
+      "id": "boundary-wms-invalid-operation",
+      "feature_id": "OWS-002",
+      "method": "GET",
+      "path": "/wms",
+      "query": { "SERVICE": "WMS", "REQUEST": "NotAnOperation", "VERSION": "1.3.0" },
+      "expected_kind": "error",
+      "body_kind": "xml"
+    },
+    {
+      "id": "boundary-wms-getmap-missing-parameters",
+      "feature_id": "WMS-002",
+      "method": "GET",
+      "path": "/wms",
+      "query": { "SERVICE": "WMS", "REQUEST": "GetMap", "VERSION": "1.3.0" },
+      "expected_kind": "error",
+      "body_kind": "xml"
+    },
+    {
+      "id": "boundary-wms-featureinfo-missing-context",
+      "feature_id": "WMS-003",
+      "method": "GET",
+      "path": "/wms",
+      "query": { "SERVICE": "WMS", "REQUEST": "GetFeatureInfo", "VERSION": "1.3.0" },
+      "expected_kind": "error",
+      "body_kind": "xml"
+    },
+    {
+      "id": "boundary-wmts-gettile-missing-layer",
+      "feature_id": "WMTS-001",
+      "method": "GET",
+      "path": "/gwc/service/wmts",
+      "query": { "SERVICE": "WMTS", "REQUEST": "GetTile", "VERSION": "1.0.0" },
+      "expected_kind": "error",
+      "body_kind": "xml"
+    },
+    {
+      "id": "boundary-wmts-unknown-layer",
+      "feature_id": "WMTS-001",
+      "method": "GET",
+      "path": "/gwc/service/wmts",
+      "query": { "SERVICE": "WMTS", "REQUEST": "GetTile", "VERSION": "1.0.0", "LAYER": "missing:unknown", "STYLE": "", "FORMAT": "image/png", "TILEMATRIXSET": "EPSG:3857", "TILEMATRIX": "EPSG:3857:0", "TILEROW": "0", "TILECOL": "0" },
+      "expected_kind": "error",
+      "body_kind": "xml"
+    },
+    {
+      "id": "boundary-wmts-invalid-operation",
+      "feature_id": "WMTS-001",
+      "method": "GET",
+      "path": "/gwc/service/wmts",
+      "query": { "SERVICE": "WMTS", "REQUEST": "NotAnOperation", "VERSION": "1.0.0" },
+      "expected_kind": "error",
+      "body_kind": "xml"
+    },
+    {
+      "id": "boundary-wcs-describe-missing-coverage",
+      "feature_id": "WCS-001",
+      "method": "GET",
+      "path": "/wcs",
+      "query": { "SERVICE": "WCS", "REQUEST": "DescribeCoverage", "VERSION": "2.0.1" },
+      "expected_kind": "error",
+      "body_kind": "xml"
+    },
+    {
+      "id": "boundary-wcs-describe-unknown-coverage",
+      "feature_id": "WCS-001",
+      "method": "GET",
+      "path": "/wcs",
+      "query": { "SERVICE": "WCS", "REQUEST": "DescribeCoverage", "VERSION": "2.0.1", "COVERAGEID": "missing__unknown" },
+      "expected_kind": "error",
+      "body_kind": "xml"
+    },
+    {
+      "id": "boundary-wcs-getcoverage-missing-coverage",
+      "feature_id": "WCS-001",
+      "method": "GET",
+      "path": "/wcs",
+      "query": { "SERVICE": "WCS", "REQUEST": "GetCoverage", "VERSION": "2.0.1" },
+      "expected_kind": "error",
+      "body_kind": "xml"
+    }
+  ]
+}

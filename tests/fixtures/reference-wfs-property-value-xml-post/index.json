@@ -1,0 +1,30 @@
+[
+  {
+    "request_id": "wfs-property-value-xml-post-direct",
+    "feature_id": "WFS-003",
+    "status": 200,
+    "content_type": "text/xml",
+    "body_sha256": "2de595c11f5b43342bb470b498dc7fe61490b221beae4059a8bad2cff998b46a"
+  },
+  {
+    "request_id": "wfs-property-value-xml-post-passive-hints",
+    "feature_id": "WFS-003",
+    "status": 200,
+    "content_type": "text/xml",
+    "body_sha256": "2de595c11f5b43342bb470b498dc7fe61490b221beae4059a8bad2cff998b46a"
+  },
+  {
+    "request_id": "wfs-property-value-xml-post-nested",
+    "feature_id": "WFS-003",
+    "status": 500,
+    "content_type": "application/xml",
+    "body_sha256": "6d653747d68b7d334b7bdc058718b2d7a00a68a565b55a469c37a7c6b551bab7"
+  },
+  {
+    "request_id": "wfs-property-value-xml-post-unknown",
+    "feature_id": "WFS-003",
+    "status": 500,
+    "content_type": "application/xml",
+    "body_sha256": "d9f56381d21fcb1b0bbaf58317faf452066fcbff3684acecb6f793d72941f2de"
+  }
+]

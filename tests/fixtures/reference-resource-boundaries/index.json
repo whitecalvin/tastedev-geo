@@ -1,0 +1,58 @@
+[
+  {
+    "request_id": "limit-wms-zero-width",
+    "feature_id": "WMS-002",
+    "status": 200,
+    "content_type": "text/xml; charset=utf-8",
+    "body_sha256": "a9f24dc69d31033851997ad8c4fe7a07a716178e2a80717b5bbd44b78402a14d"
+  },
+  {
+    "request_id": "limit-wms-excessive-pixels",
+    "feature_id": "WMS-002",
+    "status": 200,
+    "content_type": "text/xml; charset=utf-8",
+    "body_sha256": "b01265f39c3c4858b6fde7f9504021fa5a3519a68ed3ee5fb685e1f6e03ef164"
+  },
+  {
+    "request_id": "limit-wfs-negative-count",
+    "feature_id": "WFS-003",
+    "status": 200,
+    "content_type": "application/gml+xml; version=3.2",
+    "body_sha256": "1b2c54aa28fb69ca1e0bb91399f32f33db4d440bb90912e38dc77d874e97ff38"
+  },
+  {
+    "request_id": "limit-wfs-negative-start-index",
+    "feature_id": "WFS-003",
+    "status": 200,
+    "content_type": "application/gml+xml; version=3.2",
+    "body_sha256": "f5b3be94c94470b36ab9253d6c0abf5dbc3ef054f281518f6bb3e4ca419efc88"
+  },
+  {
+    "request_id": "limit-wmts-row-out-of-range",
+    "feature_id": "WMTS-001",
+    "status": 400,
+    "content_type": "text/xml; charset=utf-8",
+    "body_sha256": "9c34c22e8a01f2cf0cd3daaaccc9576b3bdd1b065e0e99496ae5e6ec38a85f01"
+  },
+  {
+    "request_id": "limit-wmts-matrix-level",
+    "feature_id": "WMTS-001",
+    "status": 400,
+    "content_type": "text/xml; charset=utf-8",
+    "body_sha256": "dd6789e75ecbafb6b52009536a1d9aa0daed65562f3e673af23c09536bed23c3"
+  },
+  {
+    "request_id": "limit-wcs-zero-scale",
+    "feature_id": "WCS-001",
+    "status": 404,
+    "content_type": "application/xml",
+    "body_sha256": "47ec4adc99c3251c24bc836e9487dd231d6816ed33c819866f1a5d0c2c9f5393"
+  },
+  {
+    "request_id": "limit-wcs-duplicate-subset-axis",
+    "feature_id": "WCS-001",
+    "status": 404,
+    "content_type": "application/xml",
+    "body_sha256": "2fd758b3c3fcc4dc6e7b26033ac7afb03fcb5d6c5266723689cc755dd148a417"
+  }
+]

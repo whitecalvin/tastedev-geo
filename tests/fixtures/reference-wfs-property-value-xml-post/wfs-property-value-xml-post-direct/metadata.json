@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "request_id": "wfs-property-value-xml-post-direct",
+  "feature_id": "WFS-003",
+  "expected_kind": "success",
+  "method": "POST",
+  "path": "/wfs",
+  "query": {},
+  "request_body": "${BODY_IN_MANIFEST}",
+  "request_content_type": "application/xml",
+  "status": 200,
+  "content_type": "text/xml",
+  "body_kind": "xml",
+  "body_sha256": "2de595c11f5b43342bb470b498dc7fe61490b221beae4059a8bad2cff998b46a",
+  "variable_metrics": {
+    "elapsed_ms": 222
+  },
+  "removed_headers": [
+    "Authorization",
+    "Cookie",
+    "Set-Cookie",
+    "Date",
+    "Server",
+    "Content-Length",
+    "Transfer-Encoding"
+  ]
+}

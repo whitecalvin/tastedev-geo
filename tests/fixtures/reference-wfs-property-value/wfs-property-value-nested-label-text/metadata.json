@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "request_id": "wfs-property-value-nested-label-text",
+  "feature_id": "WFS-003",
+  "expected_kind": "error",
+  "method": "GET",
+  "path": "/wfs",
+  "query": {
+    "SERVICE": "WFS",
+    "REQUEST": "GetPropertyValue",
+    "VERSION": "2.0.0",
+    "TYPENAMES": "sf:roads",
+    "VALUEREFERENCE": "label/text()",
+    "COUNT": "2"
+  },
+  "status": 500,
+  "content_type": "application/xml",
+  "body_kind": "xml",
+  "body_sha256": "64ce2b43edc4aa5d1746ba1be83ad861e8ae121b3dfac3f76f9a147014e4a63c",
+  "variable_metrics": {
+    "elapsed_ms": 24
+  },
+  "removed_headers": [
+    "Authorization",
+    "Cookie",
+    "Set-Cookie",
+    "Date",
+    "Server",
+    "Content-Length",
+    "Transfer-Encoding"
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "request_id": "wms-legend-world-jpeg",
+  "feature_id": "WMS-004",
+  "expected_kind": "success",
+  "method": "GET",
+  "path": "/wms",
+  "query": {
+    "SERVICE": "WMS",
+    "REQUEST": "GetLegendGraphic",
+    "VERSION": "1.1.1",
+    "LAYER": "ne:world",
+    "FORMAT": "image/jpeg",
+    "WIDTH": "32",
+    "HEIGHT": "24"
+  },
+  "status": 200,
+  "content_type": "image/jpeg",
+  "body_kind": "image",
+  "body_sha256": "73d870c897c337ea2c008a912ea66abdd3bb69071471c4f9448291408fbbb9c9",
+  "variable_metrics": {
+    "elapsed_ms": 127
+  },
+  "removed_headers": [
+    "Authorization",
+    "Cookie",
+    "Set-Cookie",
+    "Date",
+    "Server",
+    "Content-Length",
+    "Transfer-Encoding"
+  ]
+}

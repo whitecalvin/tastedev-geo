@@ -1587,3 +1587,25 @@ represented as PASS.
 - ADR 0564 accepts this result as superseding the former 58-pass/4-skip official observation for the
   current source-bound candidate. GitHub workflows, signing, deployment and revision 4 were not
   executed.
+
+## 2026-09-05 — Composite project root integrated into `tastegeo-server`
+
+- Preserved the current Git/Rust root and imported the missing project instructions, scope,
+  value-free environment template, license support, reference contracts, fixtures and root-level
+  qualification utilities from the former composite workspace without overwriting newer files.
+- Retained the former large plan, status and readiness documents under
+  `docs/project-history/geoserver-rust-root/`; current root documents remain authoritative.
+- Copied the reference GeoServer checkout and the two qualification evidence trees into ignored
+  local-only paths. Read-only `robocopy /MIR /L` comparisons returned zero differences for all three
+  trees. The original composite workspace remains untouched.
+- Rebound only the local `RUST_PROJECT` and workspace-relative `GEOSERVER_SOURCE` paths to the new
+  root. Required environment names and all three configured filesystem paths are present and
+  accessible; no environment value, credential or connection string was emitted.
+- Rebased imported PowerShell tools from the old `rust/` child topology to the repository root.
+  Project-root integration, capture policy, environment-role policy, environment-import policy and
+  13 contract checks pass; all imported PowerShell files parse successfully and `git diff --check`
+  passes.
+- Exact sensitive environment values occur in zero newly imported tracked files. Generic literal
+  scans found only documented/test-fixture patterns and binary false positives; no secret value was
+  disclosed. Release readiness is unchanged, and no GitHub workflow, signing, deployment or
+  revision 4 operation was executed.

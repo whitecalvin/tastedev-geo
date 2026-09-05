@@ -1,0 +1,287 @@
+{
+  "schema_version": 1,
+  "requests": [
+    {
+      "id": "wfs-property-value-label",
+      "feature_id": "WFS-003",
+      "method": "GET",
+      "path": "/wfs",
+      "query": {
+        "SERVICE": "WFS",
+        "REQUEST": "GetPropertyValue",
+        "VERSION": "2.0.0",
+        "TYPENAMES": "sf:roads",
+        "VALUEREFERENCE": "label",
+        "COUNT": "2"
+      },
+      "expected_kind": "success",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wfs-property-value-geometry",
+      "feature_id": "WFS-003",
+      "method": "GET",
+      "path": "/wfs",
+      "query": {
+        "SERVICE": "WFS",
+        "REQUEST": "GetPropertyValue",
+        "VERSION": "2.0.0",
+        "TYPENAMES": "sf:roads",
+        "VALUEREFERENCE": "the_geom",
+        "COUNT": "1"
+      },
+      "expected_kind": "success",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wfs-property-value-gml-id",
+      "feature_id": "WFS-003",
+      "method": "GET",
+      "path": "/wfs",
+      "query": {
+        "SERVICE": "WFS",
+        "REQUEST": "GetPropertyValue",
+        "VERSION": "2.0.0",
+        "TYPENAMES": "sf:roads",
+        "VALUEREFERENCE": "@gml:id",
+        "COUNT": "2"
+      },
+      "expected_kind": "success",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wfs-property-value-alternate-namespace",
+      "feature_id": "WFS-003",
+      "method": "GET",
+      "path": "/wfs",
+      "query": {
+        "SERVICE": "WFS",
+        "REQUEST": "GetPropertyValue",
+        "VERSION": "2.0.0",
+        "TYPENAMES": "abcd:roads",
+        "NAMESPACES": "xmlns(abcd,http://www.openplans.org/spearfish)",
+        "VALUEREFERENCE": "label",
+        "COUNT": "2"
+      },
+      "expected_kind": "success",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wfs-property-value-stored-query",
+      "feature_id": "WFS-003",
+      "method": "GET",
+      "path": "/wfs",
+      "query": {
+        "SERVICE": "WFS",
+        "REQUEST": "GetPropertyValue",
+        "VERSION": "2.0.0",
+        "STOREDQUERY_ID": "http://www.opengis.net/def/query/OGC-WFS/0/GetFeatureById",
+        "ID": "roads.1",
+        "VALUEREFERENCE": "label"
+      },
+      "expected_kind": "error",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wfs-property-value-qualified-property",
+      "feature_id": "WFS-003",
+      "method": "GET",
+      "path": "/wfs",
+      "query": {
+        "SERVICE": "WFS",
+        "REQUEST": "GetPropertyValue",
+        "VERSION": "2.0.0",
+        "TYPENAMES": "sf:roads",
+        "VALUEREFERENCE": "sf:label",
+        "COUNT": "2"
+      },
+      "expected_kind": "success",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wfs-property-value-text-xml",
+      "feature_id": "WFS-003",
+      "method": "GET",
+      "path": "/wfs",
+      "query": {
+        "SERVICE": "WFS",
+        "REQUEST": "GetPropertyValue",
+        "VERSION": "2.0.0",
+        "TYPENAMES": "sf:roads",
+        "VALUEREFERENCE": "label",
+        "COUNT": "2",
+        "OUTPUTFORMAT": "text/xml"
+      },
+      "expected_kind": "success",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wfs-property-value-resolve-local",
+      "feature_id": "WFS-003",
+      "method": "GET",
+      "path": "/wfs",
+      "query": {
+        "SERVICE": "WFS",
+        "REQUEST": "GetPropertyValue",
+        "VERSION": "2.0.0",
+        "TYPENAMES": "sf:roads",
+        "VALUEREFERENCE": "label",
+        "COUNT": "2",
+        "RESOLVE": "local"
+      },
+      "expected_kind": "success",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wfs-property-value-resolve-all",
+      "feature_id": "WFS-003",
+      "method": "GET",
+      "path": "/wfs",
+      "query": {
+        "SERVICE": "WFS",
+        "REQUEST": "GetPropertyValue",
+        "VERSION": "2.0.0",
+        "TYPENAMES": "sf:roads",
+        "VALUEREFERENCE": "label",
+        "COUNT": "2",
+        "RESOLVE": "all"
+      },
+      "expected_kind": "success",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wfs-property-value-resolve-depth",
+      "feature_id": "WFS-003",
+      "method": "GET",
+      "path": "/wfs",
+      "query": {
+        "SERVICE": "WFS",
+        "REQUEST": "GetPropertyValue",
+        "VERSION": "2.0.0",
+        "TYPENAMES": "sf:roads",
+        "VALUEREFERENCE": "label",
+        "COUNT": "2",
+        "RESOLVE": "local",
+        "RESOLVEDEPTH": "1",
+        "RESOLVETIMEOUT": "30"
+      },
+      "expected_kind": "success",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wfs-property-value-resolve-invalid",
+      "feature_id": "WFS-003",
+      "method": "GET",
+      "path": "/wfs",
+      "query": {
+        "SERVICE": "WFS",
+        "REQUEST": "GetPropertyValue",
+        "VERSION": "2.0.0",
+        "TYPENAMES": "sf:roads",
+        "VALUEREFERENCE": "label",
+        "RESOLVE": "remote"
+      },
+      "expected_kind": "success",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wfs-property-value-resolve-depth-invalid",
+      "feature_id": "WFS-003",
+      "method": "GET",
+      "path": "/wfs",
+      "query": {
+        "SERVICE": "WFS",
+        "REQUEST": "GetPropertyValue",
+        "VERSION": "2.0.0",
+        "TYPENAMES": "sf:roads",
+        "VALUEREFERENCE": "label",
+        "RESOLVE": "local",
+        "RESOLVEDEPTH": "-1"
+      },
+      "expected_kind": "success",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wfs-property-value-resolve-timeout-invalid",
+      "feature_id": "WFS-003",
+      "method": "GET",
+      "path": "/wfs",
+      "query": {
+        "SERVICE": "WFS",
+        "REQUEST": "GetPropertyValue",
+        "VERSION": "2.0.0",
+        "TYPENAMES": "sf:roads",
+        "VALUEREFERENCE": "label",
+        "RESOLVE": "local",
+        "RESOLVETIMEOUT": "-1"
+      },
+      "expected_kind": "success",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wfs-property-value-nested-label-child",
+      "feature_id": "WFS-003",
+      "method": "GET",
+      "path": "/wfs",
+      "query": {
+        "SERVICE": "WFS",
+        "REQUEST": "GetPropertyValue",
+        "VERSION": "2.0.0",
+        "TYPENAMES": "sf:roads",
+        "VALUEREFERENCE": "label/value",
+        "COUNT": "2"
+      },
+      "expected_kind": "error",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wfs-property-value-nested-label-text",
+      "feature_id": "WFS-003",
+      "method": "GET",
+      "path": "/wfs",
+      "query": {
+        "SERVICE": "WFS",
+        "REQUEST": "GetPropertyValue",
+        "VERSION": "2.0.0",
+        "TYPENAMES": "sf:roads",
+        "VALUEREFERENCE": "label/text()",
+        "COUNT": "2"
+      },
+      "expected_kind": "error",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wfs-property-value-nested-geometry-child",
+      "feature_id": "WFS-003",
+      "method": "GET",
+      "path": "/wfs",
+      "query": {
+        "SERVICE": "WFS",
+        "REQUEST": "GetPropertyValue",
+        "VERSION": "2.0.0",
+        "TYPENAMES": "sf:roads",
+        "VALUEREFERENCE": "the_geom/gml:Point",
+        "NAMESPACES": "xmlns(gml,http://www.opengis.net/gml/3.2)",
+        "COUNT": "1"
+      },
+      "expected_kind": "error",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wfs-property-value-unknown-direct",
+      "feature_id": "WFS-003",
+      "method": "GET",
+      "path": "/wfs",
+      "query": {
+        "SERVICE": "WFS",
+        "REQUEST": "GetPropertyValue",
+        "VERSION": "2.0.0",
+        "TYPENAMES": "sf:roads",
+        "VALUEREFERENCE": "missing_property",
+        "COUNT": "1"
+      },
+      "expected_kind": "error",
+      "body_kind": "xml"
+    }
+  ]
+}

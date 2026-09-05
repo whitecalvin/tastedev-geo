@@ -1,0 +1,184 @@
+{
+  "schema_version": 1,
+  "requests": [
+    {
+      "id": "ows-wms-default-negotiation",
+      "feature_id": "OWS-001",
+      "method": "GET",
+      "path": "/wms",
+      "query": {
+        "SERVICE": "WMS",
+        "REQUEST": "GetCapabilities"
+      },
+      "expected_kind": "success",
+      "body_kind": "xml"
+    },
+    {
+      "id": "ows-empty-service-observation",
+      "feature_id": "OWS-001",
+      "method": "GET",
+      "path": "/wms",
+      "raw_query": "SERVICE=&REQUEST=GetCapabilities",
+      "expected_kind": "observation",
+      "body_kind": "xml"
+    },
+    {
+      "id": "ows-duplicate-service-observation",
+      "feature_id": "OWS-001",
+      "method": "GET",
+      "path": "/wms",
+      "raw_query": "SERVICE=WMS&SERVICE=WFS&REQUEST=GetCapabilities",
+      "expected_kind": "observation",
+      "body_kind": "xml"
+    },
+    {
+      "id": "ows-percent-decoding",
+      "feature_id": "OWS-001",
+      "method": "GET",
+      "path": "/wms",
+      "raw_query": "SERVICE=WMS&REQUEST=Get%43apabilities",
+      "expected_kind": "success",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wms-130-capabilities",
+      "feature_id": "WMS-001",
+      "method": "GET",
+      "path": "/wms",
+      "query": {
+        "SERVICE": "WMS",
+        "REQUEST": "GetCapabilities",
+        "VERSION": "1.3.0"
+      },
+      "expected_kind": "success",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wms-invalid-operation",
+      "feature_id": "OWS-002",
+      "method": "GET",
+      "path": "/wms",
+      "query": {
+        "SERVICE": "WMS",
+        "REQUEST": "NotAnOperation",
+        "VERSION": "1.3.0"
+      },
+      "expected_kind": "error",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wms-invalid-operation-json",
+      "feature_id": "OWS-002",
+      "method": "GET",
+      "path": "/wms",
+      "query": {
+        "SERVICE": "WMS",
+        "REQUEST": "NotAnOperation",
+        "VERSION": "1.3.0",
+        "EXCEPTIONS": "JSON"
+      },
+      "expected_kind": "error",
+      "body_kind": "json"
+    },
+    {
+      "id": "wms-getmap-missing-parameters",
+      "feature_id": "WMS-002",
+      "method": "GET",
+      "path": "/wms",
+      "query": {
+        "SERVICE": "WMS",
+        "REQUEST": "GetMap",
+        "VERSION": "1.3.0"
+      },
+      "expected_kind": "error",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wms-featureinfo-missing-context",
+      "feature_id": "WMS-003",
+      "method": "GET",
+      "path": "/wms",
+      "query": {
+        "SERVICE": "WMS",
+        "REQUEST": "GetFeatureInfo",
+        "VERSION": "1.3.0"
+      },
+      "expected_kind": "error",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wfs-200-capabilities",
+      "feature_id": "WFS-001",
+      "method": "GET",
+      "path": "/wfs",
+      "query": {
+        "SERVICE": "WFS",
+        "REQUEST": "GetCapabilities",
+        "VERSION": "2.0.0"
+      },
+      "expected_kind": "success",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wfs-missing-typename",
+      "feature_id": "WFS-003",
+      "method": "GET",
+      "path": "/wfs",
+      "query": {
+        "SERVICE": "WFS",
+        "REQUEST": "GetFeature",
+        "VERSION": "2.0.0"
+      },
+      "expected_kind": "error",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wfs-describe-default-types",
+      "feature_id": "WFS-002",
+      "method": "GET",
+      "path": "/wfs",
+      "query": {
+        "SERVICE": "WFS",
+        "REQUEST": "DescribeFeatureType",
+        "VERSION": "2.0.0"
+      },
+      "expected_kind": "success",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wmts-100-capabilities",
+      "feature_id": "WMTS-001",
+      "method": "GET",
+      "path": "/gwc/service/wmts",
+      "query": {
+        "SERVICE": "WMTS",
+        "REQUEST": "GetCapabilities",
+        "VERSION": "1.0.0"
+      },
+      "expected_kind": "success",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wcs-100-capabilities",
+      "feature_id": "WCS-001",
+      "method": "GET",
+      "path": "/wcs",
+      "query": {
+        "SERVICE": "WCS",
+        "REQUEST": "GetCapabilities",
+        "VERSION": "1.0.0"
+      },
+      "expected_kind": "success",
+      "body_kind": "xml"
+    },
+    {
+      "id": "rest-workspaces-list",
+      "feature_id": "REST-001",
+      "method": "GET",
+      "path": "/rest/workspaces.json",
+      "query": {},
+      "expected_kind": "success-or-auth-error",
+      "body_kind": "any"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "request_id": "wcs-getcoverage-scalar-geotiff",
+  "feature_id": "WCS-001",
+  "expected_kind": "success",
+  "method": "GET",
+  "path": "/wcs",
+  "query": {
+    "SERVICE": "WCS",
+    "REQUEST": "GetCoverage",
+    "VERSION": "2.0.1",
+    "COVERAGEID": "nurc__Arc_Sample",
+    "FORMAT": "image/tiff;application=geotiff"
+  },
+  "status": 200,
+  "content_type": "image/tiff; application=geotiff",
+  "body_kind": "binary",
+  "body_sha256": "4cda74ea31a1ac503377b8a800c08c9a47298334a0eba51c3489d390cbabf2c6",
+  "variable_metrics": {
+    "elapsed_ms": 195
+  },
+  "removed_headers": [
+    "Authorization",
+    "Cookie",
+    "Set-Cookie",
+    "Date",
+    "Server",
+    "Content-Length",
+    "Transfer-Encoding"
+  ]
+}

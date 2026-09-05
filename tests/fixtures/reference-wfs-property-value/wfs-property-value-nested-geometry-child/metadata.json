@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "request_id": "wfs-property-value-nested-geometry-child",
+  "feature_id": "WFS-003",
+  "expected_kind": "error",
+  "method": "GET",
+  "path": "/wfs",
+  "query": {
+    "SERVICE": "WFS",
+    "REQUEST": "GetPropertyValue",
+    "VERSION": "2.0.0",
+    "TYPENAMES": "sf:roads",
+    "VALUEREFERENCE": "the_geom/gml:Point",
+    "NAMESPACES": "xmlns(gml,http://www.opengis.net/gml/3.2)",
+    "COUNT": "1"
+  },
+  "status": 500,
+  "content_type": "application/xml",
+  "body_kind": "xml",
+  "body_sha256": "65fd0e8b20999d5d5c50ffa06e33e5aedeaa7df15f5a4bf806c3e2e663be8812",
+  "variable_metrics": {
+    "elapsed_ms": 23
+  },
+  "removed_headers": [
+    "Authorization",
+    "Cookie",
+    "Set-Cookie",
+    "Date",
+    "Server",
+    "Content-Length",
+    "Transfer-Encoding"
+  ]
+}

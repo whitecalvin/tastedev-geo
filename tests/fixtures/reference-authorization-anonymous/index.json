@@ -1,0 +1,37 @@
+[
+  {
+    "request_id": "auth-anonymous-wms-read",
+    "feature_id": "SEC-001",
+    "status": 200,
+    "content_type": "text/xml; charset=utf-8",
+    "body_sha256": "fbedc0e03d33248053c52060cff205f2f9a11c887c849181a9e775cf4e803ae1"
+  },
+  {
+    "request_id": "auth-anonymous-wfs-read",
+    "feature_id": "SEC-001",
+    "status": 200,
+    "content_type": "application/xml",
+    "body_sha256": "5b61731aaa2a828ee07f21fa08e7ffc5d9977ab360eb19a138054c74195c63d5"
+  },
+  {
+    "request_id": "auth-anonymous-wmts-read",
+    "feature_id": "SEC-001",
+    "status": 200,
+    "content_type": "text/xml; charset=utf-8",
+    "body_sha256": "9b3fdbc783add5185f5f01ae3517b90dd9fe36a48ee0f4ee64ff1d60e4e48373"
+  },
+  {
+    "request_id": "auth-anonymous-wcs-read",
+    "feature_id": "SEC-001",
+    "status": 200,
+    "content_type": "application/xml",
+    "body_sha256": "d92a5da2ab3332a9ca1af7c7c8532808701b3403b50dc3708c07574fb2233f6b"
+  },
+  {
+    "request_id": "auth-anonymous-rest-denied",
+    "feature_id": "SEC-001",
+    "status": 401,
+    "content_type": "text/html; charset=iso-8859-1",
+    "body_sha256": "15a4ab5ac5457a8aef1cfba183eb2180c47d5636ae5ee0ae31a324b46aad0a34"
+  }
+]

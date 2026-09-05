@@ -1,0 +1,16 @@
+[
+  {
+    "request_id": "wms-getmap-world-png",
+    "feature_id": "WMS-002",
+    "status": 200,
+    "content_type": "image/png",
+    "body_sha256": "ab402a2f2119cd49fb05d8409706000a548177398991af0349d5bb17895b4f63"
+  },
+  {
+    "request_id": "wms-legend-world-jpeg",
+    "feature_id": "WMS-004",
+    "status": 200,
+    "content_type": "image/jpeg",
+    "body_sha256": "73d870c897c337ea2c008a912ea66abdd3bb69071471c4f9448291408fbbb9c9"
+  }
+]

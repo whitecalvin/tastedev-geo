@@ -1,0 +1,93 @@
+[
+  {
+    "request_id": "wfs-success-describe-roads",
+    "feature_id": "WFS-002",
+    "status": 200,
+    "content_type": "application/gml+xml; version=3.2",
+    "body_sha256": "514978147591961d94eb1748aebbf2f35fb7fabf19b75dc046c57f09f8a80378"
+  },
+  {
+    "request_id": "wfs-success-describe-roads-wfs11",
+    "feature_id": "WFS-002",
+    "status": 200,
+    "content_type": "text/xml; subtype=gml/3.1.1",
+    "body_sha256": "6f082eb0989a8c5571ae15609c386f9908929c628e388b82bbc7230ddf14f616"
+  },
+  {
+    "request_id": "wfs-success-describe-roads-wfs10",
+    "feature_id": "WFS-002",
+    "status": 200,
+    "content_type": "text/xml; charset=utf-8",
+    "body_sha256": "dbc4bdf766fc461e00ec706cf237c60fef1ca1af0ae7aaacb33f22b6c30f0628"
+  },
+  {
+    "request_id": "wfs-success-roads-geojson",
+    "feature_id": "WFS-003",
+    "status": 200,
+    "content_type": "application/json; charset=utf-8",
+    "body_sha256": "ef26256141911bac048029187d23a02421f8b74e49440895a5e009cab1cd8417"
+  },
+  {
+    "request_id": "wfs-success-roads-gml",
+    "feature_id": "WFS-003",
+    "status": 200,
+    "content_type": "application/gml+xml; version=3.2",
+    "body_sha256": "273c570cf80c62b3182774f2b2ea8d93d9aa282e47c271840b54faf704e4ecde"
+  },
+  {
+    "request_id": "wfs-success-roads-filtered-projected-gml",
+    "feature_id": "WFS-003",
+    "status": 200,
+    "content_type": "application/gml+xml; version=3.2",
+    "body_sha256": "95021135cc9b8e50c865d1ba5f288cd4ee4844095de12189dd8fb0f84e3c5e11"
+  },
+  {
+    "request_id": "wfs-success-roads-projected-gml",
+    "feature_id": "WFS-003",
+    "status": 200,
+    "content_type": "application/gml+xml; version=3.2",
+    "body_sha256": "9a0a0aac4ad67ca76d6374d0638136a2d6fb57f77c63c9169353b5e4f647af67"
+  },
+  {
+    "request_id": "wfs-success-roads-filtered-gml",
+    "feature_id": "WFS-003",
+    "status": 200,
+    "content_type": "application/gml+xml; version=3.2",
+    "body_sha256": "e2d5c6f8e6f26b38b97bfb18449358e68f658d0a26e63f57907262f7eea44b41"
+  },
+  {
+    "request_id": "wfs-success-roads-wfs11-gml",
+    "feature_id": "WFS-003",
+    "status": 200,
+    "content_type": "text/xml; subtype=gml/3.1.1",
+    "body_sha256": "3849ba8f06815fb8a0892d796d63b57bb1c55447a5aaf5eeedff90e63fa99604"
+  },
+  {
+    "request_id": "wfs-success-roads-wfs10-gml",
+    "feature_id": "WFS-003",
+    "status": 200,
+    "content_type": "text/xml; subtype=gml/2.1.2",
+    "body_sha256": "3feaf09fbf4e112b4f71e71e92365fa491ee702e0157b01c816b1bdc5a83c106"
+  },
+  {
+    "request_id": "wfs-success-roads-wfs20-hits",
+    "feature_id": "WFS-003",
+    "status": 200,
+    "content_type": "text/xml; charset=utf-8",
+    "body_sha256": "e1dcfb84bb4f62968ddc40996635053d28da20b2cd758375150fe2d43cd7a78a"
+  },
+  {
+    "request_id": "wfs-success-roads-wfs11-hits",
+    "feature_id": "WFS-003",
+    "status": 200,
+    "content_type": "text/xml; subtype=gml/3.1.1",
+    "body_sha256": "0174ae89d5ad4988262bdf87bf99e7266bc844b8013b072cd48875ba99f0574d"
+  },
+  {
+    "request_id": "wfs-success-roads-wfs10-hits",
+    "feature_id": "WFS-003",
+    "status": 200,
+    "content_type": "text/xml; charset=utf-8",
+    "body_sha256": "1a84f039a835d324d9e4f01f3126a5e923d31e255f217dea4f89f604039dc552"
+  }
+]

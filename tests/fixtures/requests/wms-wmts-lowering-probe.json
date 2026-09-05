@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "requests": [
+    {
+      "id": "wms-topp-states-native-map",
+      "feature_id": "WMS-002",
+      "method": "GET",
+      "path": "/ows",
+      "query": { "SERVICE": "WMS", "REQUEST": "GetMap", "VERSION": "1.3.0", "LAYERS": "topp:states", "STYLES": "", "CRS": "EPSG:4326", "BBOX": "20,-130,55,-60", "WIDTH": "256", "HEIGHT": "256", "FORMAT": "image/png", "TRANSPARENT": "true" },
+      "expected_kind": "success",
+      "body_kind": "image"
+    },
+    {
+      "id": "wms-topp-states-web-mercator-map",
+      "feature_id": "WMS-002",
+      "method": "GET",
+      "path": "/ows",
+      "query": { "SERVICE": "WMS", "REQUEST": "GetMap", "VERSION": "1.3.0", "LAYERS": "topp:states", "STYLES": "", "CRS": "EPSG:3857", "BBOX": "-14471533,2273031,-6679169,7361866", "WIDTH": "256", "HEIGHT": "256", "FORMAT": "image/png", "TRANSPARENT": "true" },
+      "expected_kind": "success",
+      "body_kind": "image"
+    },
+    {
+      "id": "wms-topp-states-native-feature-info",
+      "feature_id": "WMS-003",
+      "method": "GET",
+      "path": "/ows",
+      "query": { "SERVICE": "WMS", "REQUEST": "GetFeatureInfo", "VERSION": "1.3.0", "LAYERS": "topp:states", "QUERY_LAYERS": "topp:states", "STYLES": "", "CRS": "EPSG:4326", "BBOX": "20,-130,55,-60", "WIDTH": "256", "HEIGHT": "256", "FORMAT": "image/png", "I": "110", "J": "128", "INFO_FORMAT": "application/json", "FEATURE_COUNT": "1" },
+      "expected_kind": "success",
+      "body_kind": "json"
+    },
+    {
+      "id": "wms-topp-states-global-feature-info",
+      "feature_id": "WMS-003",
+      "method": "GET",
+      "path": "/ows",
+      "query": { "SERVICE": "WMS", "REQUEST": "GetFeatureInfo", "VERSION": "1.3.0", "LAYERS": "topp:states", "QUERY_LAYERS": "topp:states", "STYLES": "", "CRS": "EPSG:3857", "BBOX": "-20037508.342789244,-20037508.342789244,20037508.342789244,20037508.342789244", "WIDTH": "256", "HEIGHT": "256", "FORMAT": "image/png", "I": "128", "J": "128", "INFO_FORMAT": "application/json", "FEATURE_COUNT": "1" },
+      "expected_kind": "success",
+      "body_kind": "json"
+    }
+  ]
+}

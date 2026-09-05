@@ -1,0 +1,7 @@
+{
+  "request_id": "wms-getmap-invalid-layer-blank-png",
+  "feature_id": "OWS-002",
+  "status": 200,
+  "content_type": "image/png",
+  "body_sha256": "d49c9943f352a802697d1db1b2270928576b8bf84dfa724a43f97f41dea09046"
+}

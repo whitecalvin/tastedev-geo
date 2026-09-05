@@ -9,3 +9,12 @@
 .env.local
 .env.*.local
 /.runtime/
+/.qualification/
+/.qualification-evidence/
+/.tools-cache/
+/geoserver/
+/tools/**/target/
+*.log
+hs_err_pid*.log
+/.cache-archive/
+/.codex-hosted-verify-*/

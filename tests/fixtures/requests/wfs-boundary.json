@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "requests": [
+    {
+      "id": "wfs-boundary-unknown-describe-type",
+      "feature_id": "WFS-002",
+      "method": "GET",
+      "path": "/wfs",
+      "query": {
+        "SERVICE": "WFS",
+        "REQUEST": "DescribeFeatureType",
+        "VERSION": "2.0.0",
+        "TYPENAMES": "missing:unknown"
+      },
+      "expected_kind": "error",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wfs-boundary-unknown-getfeature-type",
+      "feature_id": "WFS-003",
+      "method": "GET",
+      "path": "/wfs",
+      "query": {
+        "SERVICE": "WFS",
+        "REQUEST": "GetFeature",
+        "VERSION": "2.0.0",
+        "TYPENAMES": "missing:unknown"
+      },
+      "expected_kind": "error",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wfs-boundary-zero-count",
+      "feature_id": "WFS-003",
+      "method": "GET",
+      "path": "/wfs",
+      "query": {
+        "SERVICE": "WFS",
+        "REQUEST": "GetFeature",
+        "VERSION": "2.0.0",
+        "TYPENAMES": "missing:unknown",
+        "COUNT": "0"
+      },
+      "expected_kind": "error",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wfs-boundary-negative-startindex",
+      "feature_id": "WFS-003",
+      "method": "GET",
+      "path": "/wfs",
+      "query": {
+        "SERVICE": "WFS",
+        "REQUEST": "GetFeature",
+        "VERSION": "2.0.0",
+        "TYPENAMES": "missing:unknown",
+        "STARTINDEX": "-1"
+      },
+      "expected_kind": "error",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wfs-boundary-unsupported-outputformat",
+      "feature_id": "WFS-003",
+      "method": "GET",
+      "path": "/wfs",
+      "query": {
+        "SERVICE": "WFS",
+        "REQUEST": "GetFeature",
+        "VERSION": "2.0.0",
+        "TYPENAMES": "missing:unknown",
+        "OUTPUTFORMAT": "application/not-supported"
+      },
+      "expected_kind": "error",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wfs-boundary-malformed-cql-unicode",
+      "feature_id": "WFS-003",
+      "method": "GET",
+      "path": "/wfs",
+      "raw_query": "SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=missing%3Aunknown&CQL_FILTER=name%20LIKE%20%27%ED%95%9C%EA%B8%80",
+      "expected_kind": "error",
+      "body_kind": "xml"
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "requests": [
+    {
+      "id": "wfs-property-value-format-application-json",
+      "feature_id": "WFS-003",
+      "method": "GET",
+      "path": "/wfs",
+      "query": { "SERVICE": "WFS", "REQUEST": "GetPropertyValue", "VERSION": "2.0.0", "TYPENAMES": "sf:roads", "VALUEREFERENCE": "label", "COUNT": "2", "OUTPUTFORMAT": "application/json" },
+      "expected_kind": "success",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wfs-property-value-format-json",
+      "feature_id": "WFS-003",
+      "method": "GET",
+      "path": "/wfs",
+      "query": { "SERVICE": "WFS", "REQUEST": "GetPropertyValue", "VERSION": "2.0.0", "TYPENAMES": "sf:roads", "VALUEREFERENCE": "label", "COUNT": "2", "OUTPUTFORMAT": "json" },
+      "expected_kind": "success",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wfs-property-value-format-csv",
+      "feature_id": "WFS-003",
+      "method": "GET",
+      "path": "/wfs",
+      "query": { "SERVICE": "WFS", "REQUEST": "GetPropertyValue", "VERSION": "2.0.0", "TYPENAMES": "sf:roads", "VALUEREFERENCE": "label", "COUNT": "2", "OUTPUTFORMAT": "csv" },
+      "expected_kind": "success",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wfs-property-value-format-text-csv",
+      "feature_id": "WFS-003",
+      "method": "GET",
+      "path": "/wfs",
+      "query": { "SERVICE": "WFS", "REQUEST": "GetPropertyValue", "VERSION": "2.0.0", "TYPENAMES": "sf:roads", "VALUEREFERENCE": "label", "COUNT": "2", "OUTPUTFORMAT": "text/csv" },
+      "expected_kind": "success",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wfs-property-value-format-gml3",
+      "feature_id": "WFS-003",
+      "method": "GET",
+      "path": "/wfs",
+      "query": { "SERVICE": "WFS", "REQUEST": "GetPropertyValue", "VERSION": "2.0.0", "TYPENAMES": "sf:roads", "VALUEREFERENCE": "label", "COUNT": "2", "OUTPUTFORMAT": "gml3" },
+      "expected_kind": "success",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wfs-property-value-format-unknown",
+      "feature_id": "WFS-003",
+      "method": "GET",
+      "path": "/wfs",
+      "query": { "SERVICE": "WFS", "REQUEST": "GetPropertyValue", "VERSION": "2.0.0", "TYPENAMES": "sf:roads", "VALUEREFERENCE": "label", "COUNT": "2", "OUTPUTFORMAT": "application/x-unsupported" },
+      "expected_kind": "success",
+      "body_kind": "xml"
+    }
+  ]
+}

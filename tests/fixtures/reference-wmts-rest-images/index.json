@@ -1,0 +1,16 @@
+[
+  {
+    "request_id": "wmts-rest-gettile-raster-world-png",
+    "feature_id": "WMTS-001",
+    "status": 200,
+    "content_type": "image/png",
+    "body_sha256": "711f85ea80d9a309cce68ad7c4753fdd5e120fc90bddca1af608bbc87cac02a1"
+  },
+  {
+    "request_id": "wmts-rest-gettile-arc-world-png",
+    "feature_id": "WMTS-001",
+    "status": 200,
+    "content_type": "image/png",
+    "body_sha256": "b4f0f33d741f4164c9c6c37d51a40e662587ef9dd67288e121568354151aaf30"
+  }
+]

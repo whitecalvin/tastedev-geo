@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "request_id": "limit-wfs-negative-count",
+  "feature_id": "WFS-003",
+  "expected_kind": "success",
+  "method": "GET",
+  "path": "/wfs",
+  "query": {
+    "SERVICE": "WFS",
+    "REQUEST": "GetFeature",
+    "VERSION": "2.0.0",
+    "TYPENAMES": "sf:roads",
+    "COUNT": "-1"
+  },
+  "status": 200,
+  "content_type": "application/gml+xml; version=3.2",
+  "body_kind": "xml",
+  "body_sha256": "1b2c54aa28fb69ca1e0bb91399f32f33db4d440bb90912e38dc77d874e97ff38",
+  "variable_metrics": {
+    "elapsed_ms": 164
+  },
+  "removed_headers": [
+    "Authorization",
+    "Cookie",
+    "Set-Cookie",
+    "Date",
+    "Server",
+    "Content-Length",
+    "Transfer-Encoding"
+  ]
+}

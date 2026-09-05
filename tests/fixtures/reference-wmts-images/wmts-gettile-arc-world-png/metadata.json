@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "request_id": "wmts-gettile-arc-world-png",
+  "feature_id": "WMTS-001",
+  "expected_kind": "success",
+  "method": "GET",
+  "path": "/gwc/service/wmts",
+  "query": {
+    "SERVICE": "WMTS",
+    "REQUEST": "GetTile",
+    "VERSION": "1.0.0",
+    "LAYER": "nurc:Arc_Sample",
+    "STYLE": "rain",
+    "FORMAT": "image/png",
+    "TILEMATRIXSET": "EPSG:900913",
+    "TILEMATRIX": "EPSG:900913:0",
+    "TILEROW": "0",
+    "TILECOL": "0"
+  },
+  "status": 200,
+  "content_type": "image/png",
+  "body_kind": "image",
+  "body_sha256": "b4f0f33d741f4164c9c6c37d51a40e662587ef9dd67288e121568354151aaf30",
+  "variable_metrics": {
+    "elapsed_ms": 23
+  },
+  "removed_headers": [
+    "Authorization",
+    "Cookie",
+    "Set-Cookie",
+    "Date",
+    "Server",
+    "Content-Length",
+    "Transfer-Encoding"
+  ]
+}

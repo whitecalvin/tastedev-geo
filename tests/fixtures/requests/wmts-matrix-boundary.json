@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "requests": [
+    {
+      "id": "limit-wmts-matrix-level",
+      "feature_id": "WMTS-001",
+      "method": "GET",
+      "path": "/gwc/service/wmts",
+      "query": {
+        "SERVICE": "WMTS",
+        "REQUEST": "GetTile",
+        "VERSION": "1.0.0",
+        "LAYER": "nurc:Img_Sample",
+        "STYLE": "raster",
+        "FORMAT": "image/png",
+        "TILEMATRIXSET": "EPSG:900913",
+        "TILEMATRIX": "EPSG:900913:25",
+        "TILEROW": "0",
+        "TILECOL": "0"
+      },
+      "expected_kind": "error",
+      "body_kind": "xml"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "request_id": "auth-anonymous-rest-denied",
+  "feature_id": "SEC-001",
+  "expected_kind": "success-or-auth-error",
+  "method": "GET",
+  "path": "/rest/workspaces.json",
+  "query": {},
+  "status": 401,
+  "content_type": "text/html; charset=iso-8859-1",
+  "body_kind": "any",
+  "body_sha256": "15a4ab5ac5457a8aef1cfba183eb2180c47d5636ae5ee0ae31a324b46aad0a34",
+  "variable_metrics": {
+    "elapsed_ms": 7
+  },
+  "removed_headers": [
+    "Authorization",
+    "Cookie",
+    "Set-Cookie",
+    "Date",
+    "Server",
+    "Content-Length",
+    "Transfer-Encoding"
+  ]
+}

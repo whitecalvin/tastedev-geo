@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "requests": [
+    {
+      "id": "wmts-feature-info-json",
+      "feature_id": "WMTS-002",
+      "method": "GET",
+      "path": "/gwc/service/wmts",
+      "query": { "SERVICE": "WMTS", "REQUEST": "GetFeatureInfo", "VERSION": "1.0.0", "LAYER": "topp:states", "STYLE": "", "FORMAT": "image/png", "TILEMATRIXSET": "EPSG:900913", "TILEMATRIX": "EPSG:900913:0", "TILEROW": "0", "TILECOL": "0", "I": "128", "J": "128", "INFOFORMAT": "application/json" },
+      "expected_kind": "success",
+      "body_kind": "geojson"
+    },
+    {
+      "id": "wmts-feature-info-gml",
+      "feature_id": "WMTS-002",
+      "method": "GET",
+      "path": "/gwc/service/wmts",
+      "query": { "SERVICE": "WMTS", "REQUEST": "GetFeatureInfo", "VERSION": "1.0.0", "LAYER": "topp:states", "STYLE": "", "FORMAT": "image/png", "TILEMATRIXSET": "EPSG:900913", "TILEMATRIX": "EPSG:900913:0", "TILEROW": "0", "TILECOL": "0", "I": "128", "J": "128", "INFOFORMAT": "application/vnd.ogc.gml" },
+      "expected_kind": "success",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wmts-feature-info-gml-311",
+      "feature_id": "WMTS-002",
+      "method": "GET",
+      "path": "/gwc/service/wmts",
+      "query": { "SERVICE": "WMTS", "REQUEST": "GetFeatureInfo", "VERSION": "1.0.0", "LAYER": "topp:states", "STYLE": "", "FORMAT": "image/png", "TILEMATRIXSET": "EPSG:900913", "TILEMATRIX": "EPSG:900913:0", "TILEROW": "0", "TILECOL": "0", "I": "128", "J": "128", "INFOFORMAT": "application/vnd.ogc.gml/3.1.1" },
+      "expected_kind": "success",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wmts-feature-info-text-xml",
+      "feature_id": "WMTS-002",
+      "method": "GET",
+      "path": "/gwc/service/wmts",
+      "query": { "SERVICE": "WMTS", "REQUEST": "GetFeatureInfo", "VERSION": "1.0.0", "LAYER": "topp:states", "STYLE": "", "FORMAT": "image/png", "TILEMATRIXSET": "EPSG:900913", "TILEMATRIX": "EPSG:900913:0", "TILEROW": "0", "TILECOL": "0", "I": "128", "J": "128", "INFOFORMAT": "text/xml" },
+      "expected_kind": "success",
+      "body_kind": "xml"
+    }
+  ]
+}

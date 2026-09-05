@@ -1,0 +1,121 @@
+[
+  {
+    "request_id": "wfs-property-value-label",
+    "feature_id": "WFS-003",
+    "status": 200,
+    "content_type": "text/xml",
+    "body_sha256": "2de595c11f5b43342bb470b498dc7fe61490b221beae4059a8bad2cff998b46a"
+  },
+  {
+    "request_id": "wfs-property-value-geometry",
+    "feature_id": "WFS-003",
+    "status": 200,
+    "content_type": "text/xml",
+    "body_sha256": "2d9d5af5733488690790a5c9d8af41c5c3d6d8ecfef44905be5fdbf6105e6c9f"
+  },
+  {
+    "request_id": "wfs-property-value-gml-id",
+    "feature_id": "WFS-003",
+    "status": 200,
+    "content_type": "text/xml",
+    "body_sha256": "11abe8e9f3d1b1ef47502f154ce077dcc8b5d2cd4772c967023e515bdc1cba92"
+  },
+  {
+    "request_id": "wfs-property-value-alternate-namespace",
+    "feature_id": "WFS-003",
+    "status": 200,
+    "content_type": "text/xml",
+    "body_sha256": "2de595c11f5b43342bb470b498dc7fe61490b221beae4059a8bad2cff998b46a"
+  },
+  {
+    "request_id": "wfs-property-value-stored-query",
+    "feature_id": "WFS-003",
+    "status": 400,
+    "content_type": "application/xml",
+    "body_sha256": "e07b867cbc1c94613aff5f059d2fcc42f89990f4e0bd9d11f003bec47f13fac2"
+  },
+  {
+    "request_id": "wfs-property-value-qualified-property",
+    "feature_id": "WFS-003",
+    "status": 200,
+    "content_type": "text/xml",
+    "body_sha256": "2de595c11f5b43342bb470b498dc7fe61490b221beae4059a8bad2cff998b46a"
+  },
+  {
+    "request_id": "wfs-property-value-text-xml",
+    "feature_id": "WFS-003",
+    "status": 200,
+    "content_type": "text/xml",
+    "body_sha256": "2de595c11f5b43342bb470b498dc7fe61490b221beae4059a8bad2cff998b46a"
+  },
+  {
+    "request_id": "wfs-property-value-resolve-local",
+    "feature_id": "WFS-003",
+    "status": 200,
+    "content_type": "text/xml",
+    "body_sha256": "2de595c11f5b43342bb470b498dc7fe61490b221beae4059a8bad2cff998b46a"
+  },
+  {
+    "request_id": "wfs-property-value-resolve-all",
+    "feature_id": "WFS-003",
+    "status": 200,
+    "content_type": "text/xml",
+    "body_sha256": "2de595c11f5b43342bb470b498dc7fe61490b221beae4059a8bad2cff998b46a"
+  },
+  {
+    "request_id": "wfs-property-value-resolve-depth",
+    "feature_id": "WFS-003",
+    "status": 200,
+    "content_type": "text/xml",
+    "body_sha256": "2de595c11f5b43342bb470b498dc7fe61490b221beae4059a8bad2cff998b46a"
+  },
+  {
+    "request_id": "wfs-property-value-resolve-invalid",
+    "feature_id": "WFS-003",
+    "status": 200,
+    "content_type": "text/xml",
+    "body_sha256": "c3fe3d11ec3a2075025adb1dedd853d759f8477e1add6ca576d904f6bc60fd7e"
+  },
+  {
+    "request_id": "wfs-property-value-resolve-depth-invalid",
+    "feature_id": "WFS-003",
+    "status": 200,
+    "content_type": "text/xml",
+    "body_sha256": "c3fe3d11ec3a2075025adb1dedd853d759f8477e1add6ca576d904f6bc60fd7e"
+  },
+  {
+    "request_id": "wfs-property-value-resolve-timeout-invalid",
+    "feature_id": "WFS-003",
+    "status": 200,
+    "content_type": "text/xml",
+    "body_sha256": "c3fe3d11ec3a2075025adb1dedd853d759f8477e1add6ca576d904f6bc60fd7e"
+  },
+  {
+    "request_id": "wfs-property-value-nested-label-child",
+    "feature_id": "WFS-003",
+    "status": 500,
+    "content_type": "application/xml",
+    "body_sha256": "6d653747d68b7d334b7bdc058718b2d7a00a68a565b55a469c37a7c6b551bab7"
+  },
+  {
+    "request_id": "wfs-property-value-nested-label-text",
+    "feature_id": "WFS-003",
+    "status": 500,
+    "content_type": "application/xml",
+    "body_sha256": "64ce2b43edc4aa5d1746ba1be83ad861e8ae121b3dfac3f76f9a147014e4a63c"
+  },
+  {
+    "request_id": "wfs-property-value-nested-geometry-child",
+    "feature_id": "WFS-003",
+    "status": 500,
+    "content_type": "application/xml",
+    "body_sha256": "65fd0e8b20999d5d5c50ffa06e33e5aedeaa7df15f5a4bf806c3e2e663be8812"
+  },
+  {
+    "request_id": "wfs-property-value-unknown-direct",
+    "feature_id": "WFS-003",
+    "status": 500,
+    "content_type": "application/xml",
+    "body_sha256": "d9f56381d21fcb1b0bbaf58317faf452066fcbff3684acecb6f793d72941f2de"
+  }
+]

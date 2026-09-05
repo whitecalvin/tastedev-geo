@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "requests": [
+    { "id": "wcs-scale-default", "feature_id": "WCS-001", "method": "GET", "path": "/wcs", "raw_query": "SERVICE=WCS&REQUEST=GetCoverage&VERSION=2.0.1&COVERAGEID=nurc__Img_Sample&FORMAT=text%2Fplain&SCALESIZE=i%288%29%2Cj%288%29", "expected_kind": "success", "body_kind": "text" },
+    { "id": "wcs-scale-nearest", "feature_id": "WCS-001", "method": "GET", "path": "/wcs", "raw_query": "SERVICE=WCS&REQUEST=GetCoverage&VERSION=2.0.1&COVERAGEID=nurc__Img_Sample&FORMAT=text%2Fplain&SCALESIZE=i%288%29%2Cj%288%29&INTERPOLATION=http%3A%2F%2Fwww.opengis.net%2Fdef%2Finterpolation%2FOGC%2F1%2Fnearest-neighbor", "expected_kind": "success", "body_kind": "text" },
+    { "id": "wcs-scale-linear", "feature_id": "WCS-001", "method": "GET", "path": "/wcs", "raw_query": "SERVICE=WCS&REQUEST=GetCoverage&VERSION=2.0.1&COVERAGEID=nurc__Img_Sample&FORMAT=text%2Fplain&SCALESIZE=i%288%29%2Cj%288%29&INTERPOLATION=http%3A%2F%2Fwww.opengis.net%2Fdef%2Finterpolation%2FOGC%2F1%2Flinear", "expected_kind": "success", "body_kind": "text" },
+    { "id": "wcs-scale-cubic", "feature_id": "WCS-001", "method": "GET", "path": "/wcs", "raw_query": "SERVICE=WCS&REQUEST=GetCoverage&VERSION=2.0.1&COVERAGEID=nurc__Img_Sample&FORMAT=text%2Fplain&SCALESIZE=i%288%29%2Cj%288%29&INTERPOLATION=http%3A%2F%2Fwww.opengis.net%2Fdef%2Finterpolation%2FOGC%2F1%2Fcubic", "expected_kind": "success", "body_kind": "text" }
+  ]
+}

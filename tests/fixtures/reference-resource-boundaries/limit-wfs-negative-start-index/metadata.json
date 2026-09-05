@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "request_id": "limit-wfs-negative-start-index",
+  "feature_id": "WFS-003",
+  "expected_kind": "success",
+  "method": "GET",
+  "path": "/wfs",
+  "query": {
+    "SERVICE": "WFS",
+    "REQUEST": "GetFeature",
+    "VERSION": "2.0.0",
+    "TYPENAMES": "sf:roads",
+    "STARTINDEX": "-1"
+  },
+  "status": 200,
+  "content_type": "application/gml+xml; version=3.2",
+  "body_kind": "xml",
+  "body_sha256": "f5b3be94c94470b36ab9253d6c0abf5dbc3ef054f281518f6bb3e4ca419efc88",
+  "variable_metrics": {
+    "elapsed_ms": 79
+  },
+  "removed_headers": [
+    "Authorization",
+    "Cookie",
+    "Set-Cookie",
+    "Date",
+    "Server",
+    "Content-Length",
+    "Transfer-Encoding"
+  ]
+}

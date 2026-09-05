@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "request_id": "boundary-wcs-describe-unknown-coverage",
+  "feature_id": "WCS-001",
+  "expected_kind": "error",
+  "method": "GET",
+  "path": "/wcs",
+  "query": {
+    "SERVICE": "WCS",
+    "REQUEST": "DescribeCoverage",
+    "VERSION": "2.0.1",
+    "COVERAGEID": "missing__unknown"
+  },
+  "status": 404,
+  "content_type": "application/xml",
+  "body_kind": "xml",
+  "body_sha256": "6fc2c3b2838da0b79b77289662d8c5063826e81cb851793e13f3ecf5ce68eed7",
+  "variable_metrics": {
+    "elapsed_ms": 21
+  },
+  "removed_headers": [
+    "Authorization",
+    "Cookie",
+    "Set-Cookie",
+    "Date",
+    "Server",
+    "Content-Length",
+    "Transfer-Encoding"
+  ]
+}

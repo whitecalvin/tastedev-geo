@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "requests": [
+    {
+      "id": "wfs-property-value-xml-post-direct",
+      "feature_id": "WFS-003",
+      "method": "POST",
+      "path": "/wfs",
+      "query": {},
+      "request_content_type": "application/xml",
+      "request_body": "<wfs:GetPropertyValue xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:sf=\"http://www.openplans.org/spearfish\" service=\"WFS\" version=\"2.0.0\" valueReference=\"sf:label\" count=\"2\"><wfs:Query typeNames=\"sf:roads\"/></wfs:GetPropertyValue>",
+      "expected_kind": "success",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wfs-property-value-xml-post-passive-hints",
+      "feature_id": "WFS-003",
+      "method": "POST",
+      "path": "/wfs",
+      "query": {},
+      "request_content_type": "text/xml",
+      "request_body": "<wfs:GetPropertyValue xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:sf=\"http://www.openplans.org/spearfish\" service=\"WFS\" version=\"2.0.0\" valueReference=\"label\" count=\"2\" outputFormat=\"application/json\" resolve=\"all\" resolveDepth=\"1\" resolveTimeout=\"30\"><wfs:Query typeNames=\"sf:roads\"/></wfs:GetPropertyValue>",
+      "expected_kind": "success",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wfs-property-value-xml-post-nested",
+      "feature_id": "WFS-003",
+      "method": "POST",
+      "path": "/wfs",
+      "query": {},
+      "request_content_type": "application/xml",
+      "request_body": "<wfs:GetPropertyValue xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:sf=\"http://www.openplans.org/spearfish\" service=\"WFS\" version=\"2.0.0\" valueReference=\"label/value\"><wfs:Query typeNames=\"sf:roads\"/></wfs:GetPropertyValue>",
+      "expected_kind": "error",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wfs-property-value-xml-post-unknown",
+      "feature_id": "WFS-003",
+      "method": "POST",
+      "path": "/wfs",
+      "query": {},
+      "request_content_type": "application/xml",
+      "request_body": "<wfs:GetPropertyValue xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:sf=\"http://www.openplans.org/spearfish\" service=\"WFS\" version=\"2.0.0\" valueReference=\"missing_property\"><wfs:Query typeNames=\"sf:roads\"/></wfs:GetPropertyValue>",
+      "expected_kind": "error",
+      "body_kind": "xml"
+    }
+  ]
+}

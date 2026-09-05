@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "request_id": "wfs-describe-default-types",
+  "feature_id": "WFS-002",
+  "expected_kind": "success",
+  "method": "GET",
+  "path": "/wfs",
+  "query": {
+    "SERVICE": "WFS",
+    "REQUEST": "DescribeFeatureType",
+    "VERSION": "2.0.0"
+  },
+  "request_body": null,
+  "request_content_type": null,
+  "status": 200,
+  "content_type": "application/gml+xml; version=3.2",
+  "body_kind": "xml",
+  "body_sha256": "c3a822f15c2a87becea2c182c8d92b2cb546e6934e0486f081e915953a3a3e62",
+  "variable_metrics": {
+    "elapsed_ms": 9
+  },
+  "removed_headers": [
+    "Authorization",
+    "Cookie",
+    "Set-Cookie",
+    "Date",
+    "Server",
+    "Content-Length",
+    "Transfer-Encoding"
+  ]
+}

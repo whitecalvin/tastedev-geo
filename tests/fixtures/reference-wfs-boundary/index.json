@@ -1,0 +1,44 @@
+[
+  {
+    "request_id": "wfs-boundary-unknown-describe-type",
+    "feature_id": "WFS-002",
+    "status": 400,
+    "content_type": "application/xml",
+    "body_sha256": "02844962eefabeb0283828c2c2d4309e10a90c91fbac8771ed9f61f51a744a79"
+  },
+  {
+    "request_id": "wfs-boundary-unknown-getfeature-type",
+    "feature_id": "WFS-003",
+    "status": 400,
+    "content_type": "application/xml",
+    "body_sha256": "a4ba67aed6f2f849a75cb1b98e3ba9300297d6c8f4eb0526b6c4b2ccc278e768"
+  },
+  {
+    "request_id": "wfs-boundary-zero-count",
+    "feature_id": "WFS-003",
+    "status": 400,
+    "content_type": "application/xml",
+    "body_sha256": "a4ba67aed6f2f849a75cb1b98e3ba9300297d6c8f4eb0526b6c4b2ccc278e768"
+  },
+  {
+    "request_id": "wfs-boundary-negative-startindex",
+    "feature_id": "WFS-003",
+    "status": 400,
+    "content_type": "application/xml",
+    "body_sha256": "a4ba67aed6f2f849a75cb1b98e3ba9300297d6c8f4eb0526b6c4b2ccc278e768"
+  },
+  {
+    "request_id": "wfs-boundary-unsupported-outputformat",
+    "feature_id": "WFS-003",
+    "status": 400,
+    "content_type": "application/xml",
+    "body_sha256": "a4ba67aed6f2f849a75cb1b98e3ba9300297d6c8f4eb0526b6c4b2ccc278e768"
+  },
+  {
+    "request_id": "wfs-boundary-malformed-cql-unicode",
+    "feature_id": "WFS-003",
+    "status": 400,
+    "content_type": "application/xml",
+    "body_sha256": "6f2198b55ba9464025c80848c8272295b68c516e4f8e4350748d4c9752accaf5"
+  }
+]

@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "request_id": "wfs-boundary-unknown-getfeature-type",
+  "feature_id": "WFS-003",
+  "expected_kind": "error",
+  "method": "GET",
+  "path": "/wfs",
+  "query": {
+    "SERVICE": "WFS",
+    "REQUEST": "GetFeature",
+    "VERSION": "2.0.0",
+    "TYPENAMES": "missing:unknown"
+  },
+  "status": 400,
+  "content_type": "application/xml",
+  "body_kind": "xml",
+  "body_sha256": "a4ba67aed6f2f849a75cb1b98e3ba9300297d6c8f4eb0526b6c4b2ccc278e768",
+  "variable_metrics": {
+    "elapsed_ms": 14
+  },
+  "removed_headers": [
+    "Authorization",
+    "Cookie",
+    "Set-Cookie",
+    "Date",
+    "Server",
+    "Content-Length",
+    "Transfer-Encoding"
+  ]
+}

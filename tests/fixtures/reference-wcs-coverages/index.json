@@ -1,0 +1,44 @@
+[
+  {
+    "request_id": "wcs-getcoverage-raster-geotiff",
+    "feature_id": "WCS-001",
+    "status": 200,
+    "content_type": "image/tiff; application=geotiff",
+    "body_sha256": "87a2e923560490b798db05743e9158c81f4f3320cd0a18e3fc3750e88aa8ae1b"
+  },
+  {
+    "request_id": "wcs-getcoverage-raster-subset-geotiff",
+    "feature_id": "WCS-001",
+    "status": 200,
+    "content_type": "image/tiff; application=geotiff",
+    "body_sha256": "327f9f5fe3692582e02d9357965991163e65b981b636b9adb08fdb1af66a8862"
+  },
+  {
+    "request_id": "wcs-getcoverage-raster-scaled-geotiff",
+    "feature_id": "WCS-001",
+    "status": 200,
+    "content_type": "image/tiff; application=geotiff",
+    "body_sha256": "71538732db5c556010ebb2251c28171d057e2d6b84d02aef0da7d48bb20210ed"
+  },
+  {
+    "request_id": "wcs-getcoverage-raster-output-3857-geotiff",
+    "feature_id": "WCS-001",
+    "status": 200,
+    "content_type": "image/tiff; application=geotiff",
+    "body_sha256": "5aadadfd983bf11b0eec96f81350de5f1c6f6cc2f996cf08f0230f72a100eb81"
+  },
+  {
+    "request_id": "wcs-getcoverage-scalar-geotiff",
+    "feature_id": "WCS-001",
+    "status": 200,
+    "content_type": "image/tiff; application=geotiff",
+    "body_sha256": "4cda74ea31a1ac503377b8a800c08c9a47298334a0eba51c3489d390cbabf2c6"
+  },
+  {
+    "request_id": "wcs-getcoverage-red-range-subset-geotiff",
+    "feature_id": "WCS-001",
+    "status": 200,
+    "content_type": "image/tiff; application=geotiff",
+    "body_sha256": "fbce2de71429b6ab062a01bf1bcaf7fd275953ffcde795d823129c8804f9f23d"
+  }
+]

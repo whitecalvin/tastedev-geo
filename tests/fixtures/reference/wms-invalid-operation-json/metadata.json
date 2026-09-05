@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "request_id": "wms-invalid-operation-json",
+  "feature_id": "OWS-002",
+  "expected_kind": "error",
+  "method": "GET",
+  "path": "/wms",
+  "query": {
+    "SERVICE": "WMS",
+    "REQUEST": "NotAnOperation",
+    "VERSION": "1.3.0",
+    "EXCEPTIONS": "JSON"
+  },
+  "request_body": null,
+  "request_content_type": null,
+  "status": 200,
+  "content_type": "application/json",
+  "body_kind": "json",
+  "body_sha256": "6b44c78538007442e18f14663c87bca805b6ba02550d97131003147822d8dfe8",
+  "variable_metrics": {
+    "elapsed_ms": 4
+  },
+  "removed_headers": [
+    "Authorization",
+    "Cookie",
+    "Set-Cookie",
+    "Date",
+    "Server",
+    "Content-Length",
+    "Transfer-Encoding"
+  ]
+}

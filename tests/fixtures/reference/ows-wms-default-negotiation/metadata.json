@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "request_id": "ows-wms-default-negotiation",
+  "feature_id": "OWS-001",
+  "expected_kind": "success",
+  "method": "GET",
+  "path": "/wms",
+  "query": {
+    "SERVICE": "WMS",
+    "REQUEST": "GetCapabilities"
+  },
+  "request_body": null,
+  "request_content_type": null,
+  "status": 200,
+  "content_type": "text/xml; charset=utf-8",
+  "body_kind": "xml",
+  "body_sha256": "51fcd3cbc66a2d4c233c577428f339429f78413e11d0b4b0da2d42d27c0bc60d",
+  "variable_metrics": {
+    "elapsed_ms": 130
+  },
+  "removed_headers": [
+    "Authorization",
+    "Cookie",
+    "Set-Cookie",
+    "Date",
+    "Server",
+    "Content-Length",
+    "Transfer-Encoding"
+  ]
+}

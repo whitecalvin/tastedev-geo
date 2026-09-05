@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "request_id": "wfs-200-capabilities",
+  "feature_id": "WFS-001",
+  "expected_kind": "success",
+  "method": "GET",
+  "path": "/wfs",
+  "query": {
+    "SERVICE": "WFS",
+    "REQUEST": "GetCapabilities",
+    "VERSION": "2.0.0"
+  },
+  "request_body": null,
+  "request_content_type": null,
+  "status": 200,
+  "content_type": "application/xml",
+  "body_kind": "xml",
+  "body_sha256": "421d290107f3c62685da2c91e9ef5b1beec579c0f7907fdbd0363c050f4b1a8d",
+  "variable_metrics": {
+    "elapsed_ms": 19
+  },
+  "removed_headers": [
+    "Authorization",
+    "Cookie",
+    "Set-Cookie",
+    "Date",
+    "Server",
+    "Content-Length",
+    "Transfer-Encoding"
+  ]
+}

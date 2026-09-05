@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "requests": [
+    {
+      "id": "wcs-rgb-describe",
+      "feature_id": "WCS-001",
+      "method": "GET",
+      "path": "/wcs",
+      "query": { "SERVICE": "WCS", "REQUEST": "DescribeCoverage", "VERSION": "2.0.1", "COVERAGEID": "nurc__Img_Sample" },
+      "expected_kind": "success",
+      "body_kind": "xml"
+    },
+    {
+      "id": "wcs-scalar-describe",
+      "feature_id": "WCS-001",
+      "method": "GET",
+      "path": "/wcs",
+      "query": { "SERVICE": "WCS", "REQUEST": "DescribeCoverage", "VERSION": "2.0.1", "COVERAGEID": "nurc__Arc_Sample" },
+      "expected_kind": "success",
+      "body_kind": "xml"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "request_id": "wfs-property-value-stored-query",
+  "feature_id": "WFS-003",
+  "expected_kind": "error",
+  "method": "GET",
+  "path": "/wfs",
+  "query": {
+    "SERVICE": "WFS",
+    "REQUEST": "GetPropertyValue",
+    "VERSION": "2.0.0",
+    "STOREDQUERY_ID": "http://www.opengis.net/def/query/OGC-WFS/0/GetFeatureById",
+    "ID": "roads.1",
+    "VALUEREFERENCE": "label"
+  },
+  "status": 400,
+  "content_type": "application/xml",
+  "body_kind": "xml",
+  "body_sha256": "e07b867cbc1c94613aff5f059d2fcc42f89990f4e0bd9d11f003bec47f13fac2",
+  "variable_metrics": {
+    "elapsed_ms": 18
+  },
+  "removed_headers": [
+    "Authorization",
+    "Cookie",
+    "Set-Cookie",
+    "Date",
+    "Server",
+    "Content-Length",
+    "Transfer-Encoding"
+  ]
+}

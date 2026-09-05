@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "request_id": "wfs-property-value-geometry",
+  "feature_id": "WFS-003",
+  "expected_kind": "success",
+  "method": "GET",
+  "path": "/wfs",
+  "query": {
+    "SERVICE": "WFS",
+    "REQUEST": "GetPropertyValue",
+    "VERSION": "2.0.0",
+    "TYPENAMES": "sf:roads",
+    "VALUEREFERENCE": "the_geom",
+    "COUNT": "1"
+  },
+  "status": 200,
+  "content_type": "text/xml",
+  "body_kind": "xml",
+  "body_sha256": "2d9d5af5733488690790a5c9d8af41c5c3d6d8ecfef44905be5fdbf6105e6c9f",
+  "variable_metrics": {
+    "elapsed_ms": 28
+  },
+  "removed_headers": [
+    "Authorization",
+    "Cookie",
+    "Set-Cookie",
+    "Date",
+    "Server",
+    "Content-Length",
+    "Transfer-Encoding"
+  ]
+}

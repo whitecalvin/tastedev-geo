@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "request_id": "limit-wcs-reversed-subset",
+  "feature_id": "WCS-001",
+  "expected_kind": "error",
+  "method": "GET",
+  "path": "/wcs",
+  "query": {
+    "SERVICE": "WCS",
+    "REQUEST": "GetCoverage",
+    "VERSION": "2.0.1",
+    "COVERAGEID": "nurc__Img_Sample",
+    "FORMAT": "image/tiff;application=geotiff",
+    "SUBSET": "Long(-90,-120)"
+  },
+  "status": 200,
+  "content_type": "image/tiff; application=geotiff",
+  "body_kind": "xml",
+  "body_sha256": "29755266dd2b9bfd9b70e1d649e304e16e98ca00b17f42d75b9393cb9d422030",
+  "variable_metrics": {
+    "elapsed_ms": 900
+  },
+  "removed_headers": [
+    "Authorization",
+    "Cookie",
+    "Set-Cookie",
+    "Date",
+    "Server",
+    "Content-Length",
+    "Transfer-Encoding"
+  ]
+}

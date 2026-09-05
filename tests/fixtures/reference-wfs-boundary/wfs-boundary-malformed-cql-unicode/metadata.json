@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "request_id": "wfs-boundary-malformed-cql-unicode",
+  "feature_id": "WFS-003",
+  "expected_kind": "error",
+  "method": "GET",
+  "path": "/wfs",
+  "query": "${RAW_QUERY_IN_MANIFEST}",
+  "status": 400,
+  "content_type": "application/xml",
+  "body_kind": "xml",
+  "body_sha256": "6f2198b55ba9464025c80848c8272295b68c516e4f8e4350748d4c9752accaf5",
+  "variable_metrics": {
+    "elapsed_ms": 16
+  },
+  "removed_headers": [
+    "Authorization",
+    "Cookie",
+    "Set-Cookie",
+    "Date",
+    "Server",
+    "Content-Length",
+    "Transfer-Encoding"
+  ]
+}

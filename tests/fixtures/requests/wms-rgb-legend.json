@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "requests": [
+    {
+      "id": "wms-legend-img-sample-raster-png",
+      "feature_id": "WMS-004",
+      "method": "GET",
+      "path": "/wms",
+      "query": { "SERVICE": "WMS", "REQUEST": "GetLegendGraphic", "VERSION": "1.1.1", "LAYER": "nurc:Img_Sample", "STYLE": "raster", "FORMAT": "image/png", "WIDTH": "32", "HEIGHT": "24" },
+      "expected_kind": "success",
+      "body_kind": "image"
+    }
+  ]
+}

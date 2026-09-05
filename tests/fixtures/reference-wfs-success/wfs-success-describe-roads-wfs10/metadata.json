@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "request_id": "wfs-success-describe-roads-wfs10",
+  "feature_id": "WFS-002",
+  "expected_kind": "success",
+  "method": "GET",
+  "path": "/wfs",
+  "query": {
+    "SERVICE": "WFS",
+    "REQUEST": "DescribeFeatureType",
+    "VERSION": "1.0.0",
+    "TYPENAME": "sf:roads"
+  },
+  "status": 200,
+  "content_type": "text/xml; charset=utf-8",
+  "body_kind": "xml",
+  "body_sha256": "dbc4bdf766fc461e00ec706cf237c60fef1ca1af0ae7aaacb33f22b6c30f0628",
+  "variable_metrics": {
+    "elapsed_ms": 9
+  },
+  "removed_headers": [
+    "Authorization",
+    "Cookie",
+    "Set-Cookie",
+    "Date",
+    "Server",
+    "Content-Length",
+    "Transfer-Encoding"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "requests": [
+    {
+      "id": "wms-legend-arc-sample-rain-png",
+      "feature_id": "WMS-004",
+      "method": "GET",
+      "path": "/wms",
+      "query": { "SERVICE": "WMS", "REQUEST": "GetLegendGraphic", "VERSION": "1.1.1", "LAYER": "nurc:Arc_Sample", "STYLE": "rain", "FORMAT": "image/png", "WIDTH": "32", "HEIGHT": "24" },
+      "expected_kind": "success",
+      "body_kind": "image"
+    }
+  ]
+}

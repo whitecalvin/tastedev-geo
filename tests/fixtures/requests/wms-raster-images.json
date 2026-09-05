@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "requests": [
+    {
+      "id": "wms-getmap-img-sample-world-png",
+      "feature_id": "WMS-002",
+      "method": "GET",
+      "path": "/wms",
+      "query": {
+        "SERVICE": "WMS",
+        "REQUEST": "GetMap",
+        "VERSION": "1.3.0",
+        "LAYERS": "nurc:Img_Sample",
+        "STYLES": "raster",
+        "CRS": "EPSG:3857",
+        "BBOX": "-20037508.342789244,-20037508.342789244,20037508.342789244,20037508.342789244",
+        "WIDTH": "256",
+        "HEIGHT": "256",
+        "FORMAT": "image/png",
+        "TRANSPARENT": "TRUE"
+      },
+      "expected_kind": "success",
+      "body_kind": "image"
+    },
+    {
+      "id": "wms-getmap-arc-sample-world-png",
+      "feature_id": "WMS-002",
+      "method": "GET",
+      "path": "/wms",
+      "query": {
+        "SERVICE": "WMS",
+        "REQUEST": "GetMap",
+        "VERSION": "1.3.0",
+        "LAYERS": "nurc:Arc_Sample",
+        "STYLES": "rain",
+        "CRS": "EPSG:3857",
+        "BBOX": "-20037508.342789244,-20037508.342789244,20037508.342789244,20037508.342789244",
+        "WIDTH": "256",
+        "HEIGHT": "256",
+        "FORMAT": "image/png",
+        "TRANSPARENT": "TRUE"
+      },
+      "expected_kind": "success",
+      "body_kind": "image"
+    }
+  ]
+}

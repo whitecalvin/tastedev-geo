@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "request_id": "limit-wcs-zero-scale",
+  "feature_id": "WCS-001",
+  "expected_kind": "error",
+  "method": "GET",
+  "path": "/wcs",
+  "query": {
+    "SERVICE": "WCS",
+    "REQUEST": "GetCoverage",
+    "VERSION": "2.0.1",
+    "COVERAGEID": "nurc__Img_Sample",
+    "FORMAT": "image/tiff;application=geotiff",
+    "SCALEFACTOR": "0"
+  },
+  "status": 404,
+  "content_type": "application/xml",
+  "body_kind": "xml",
+  "body_sha256": "47ec4adc99c3251c24bc836e9487dd231d6816ed33c819866f1a5d0c2c9f5393",
+  "variable_metrics": {
+    "elapsed_ms": 22
+  },
+  "removed_headers": [
+    "Authorization",
+    "Cookie",
+    "Set-Cookie",
+    "Date",
+    "Server",
+    "Content-Length",
+    "Transfer-Encoding"
+  ]
+}

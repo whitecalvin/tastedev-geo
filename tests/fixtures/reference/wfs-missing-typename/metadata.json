@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "request_id": "wfs-missing-typename",
+  "feature_id": "WFS-003",
+  "expected_kind": "error",
+  "method": "GET",
+  "path": "/wfs",
+  "query": {
+    "SERVICE": "WFS",
+    "REQUEST": "GetFeature",
+    "VERSION": "2.0.0"
+  },
+  "request_body": null,
+  "request_content_type": null,
+  "status": 400,
+  "content_type": "application/xml",
+  "body_kind": "xml",
+  "body_sha256": "3ec7b735e6194124b6556e1ae811ae72da3f4a02b2fee86809a7f1dcd379d004",
+  "variable_metrics": {
+    "elapsed_ms": 14
+  },
+  "removed_headers": [
+    "Authorization",
+    "Cookie",
+    "Set-Cookie",
+    "Date",
+    "Server",
+    "Content-Length",
+    "Transfer-Encoding"
+  ]
+}

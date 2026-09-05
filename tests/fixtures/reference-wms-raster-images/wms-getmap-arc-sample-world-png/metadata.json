@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "request_id": "wms-getmap-arc-sample-world-png",
+  "feature_id": "WMS-002",
+  "expected_kind": "success",
+  "method": "GET",
+  "path": "/wms",
+  "query": {
+    "SERVICE": "WMS",
+    "REQUEST": "GetMap",
+    "VERSION": "1.3.0",
+    "LAYERS": "nurc:Arc_Sample",
+    "STYLES": "rain",
+    "CRS": "EPSG:3857",
+    "BBOX": "-20037508.342789244,-20037508.342789244,20037508.342789244,20037508.342789244",
+    "WIDTH": "256",
+    "HEIGHT": "256",
+    "FORMAT": "image/png",
+    "TRANSPARENT": "TRUE"
+  },
+  "status": 200,
+  "content_type": "image/png",
+  "body_kind": "image",
+  "body_sha256": "b4f0f33d741f4164c9c6c37d51a40e662587ef9dd67288e121568354151aaf30",
+  "variable_metrics": {
+    "elapsed_ms": 83
+  },
+  "removed_headers": [
+    "Authorization",
+    "Cookie",
+    "Set-Cookie",
+    "Date",
+    "Server",
+    "Content-Length",
+    "Transfer-Encoding"
+  ]
+}

@@ -1,0 +1,65 @@
+[
+  {
+    "request_id": "boundary-wms-invalid-operation",
+    "feature_id": "OWS-002",
+    "status": 200,
+    "content_type": "text/xml; charset=utf-8",
+    "body_sha256": "05d0bb2bd99b0d3b81545302fb5ad568b74e4ef8150a4cefd6f75333fa335e6b"
+  },
+  {
+    "request_id": "boundary-wms-getmap-missing-parameters",
+    "feature_id": "WMS-002",
+    "status": 200,
+    "content_type": "text/xml; charset=utf-8",
+    "body_sha256": "1cb30b591c008d5097c6eab60ab78d5bd7a48c004dc82629bd13bbff0090e99e"
+  },
+  {
+    "request_id": "boundary-wms-featureinfo-missing-context",
+    "feature_id": "WMS-003",
+    "status": 200,
+    "content_type": "text/xml; charset=utf-8",
+    "body_sha256": "8bafafd474ac6315aa8dd0d4eb73b39da6f110c2dacb7df7c1c37ded1ac05255"
+  },
+  {
+    "request_id": "boundary-wmts-gettile-missing-layer",
+    "feature_id": "WMTS-001",
+    "status": 400,
+    "content_type": "text/xml; charset=utf-8",
+    "body_sha256": "f988008e492391ed503ae78f49e7531faa6b4ee9db1648bab282b34b279a765e"
+  },
+  {
+    "request_id": "boundary-wmts-unknown-layer",
+    "feature_id": "WMTS-001",
+    "status": 400,
+    "content_type": "text/xml; charset=utf-8",
+    "body_sha256": "bbc8768cb2b5b40d12c894408b4368403c0dc2e283c6bdb68a36da5eb3bece69"
+  },
+  {
+    "request_id": "boundary-wmts-invalid-operation",
+    "feature_id": "WMTS-001",
+    "status": 400,
+    "content_type": "text/xml; charset=utf-8",
+    "body_sha256": "bd7e12dbb2b7bbef9d263f27f860440c700cedd33877ed7d2ba874ad8ce2b5fc"
+  },
+  {
+    "request_id": "boundary-wcs-describe-missing-coverage",
+    "feature_id": "WCS-001",
+    "status": 404,
+    "content_type": "application/xml",
+    "body_sha256": "1a38e02badb467b7e9b1d00d1e8bf2d97d12a8f4cc34f2b86b23c2ebec33a0be"
+  },
+  {
+    "request_id": "boundary-wcs-describe-unknown-coverage",
+    "feature_id": "WCS-001",
+    "status": 404,
+    "content_type": "application/xml",
+    "body_sha256": "6fc2c3b2838da0b79b77289662d8c5063826e81cb851793e13f3ecf5ce68eed7"
+  },
+  {
+    "request_id": "boundary-wcs-getcoverage-missing-coverage",
+    "feature_id": "WCS-001",
+    "status": 404,
+    "content_type": "application/xml",
+    "body_sha256": "1a38e02badb467b7e9b1d00d1e8bf2d97d12a8f4cc34f2b86b23c2ebec33a0be"
+  }
+]

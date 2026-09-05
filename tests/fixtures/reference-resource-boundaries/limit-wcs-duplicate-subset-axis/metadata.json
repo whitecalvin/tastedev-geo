@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "request_id": "limit-wcs-duplicate-subset-axis",
+  "feature_id": "WCS-001",
+  "expected_kind": "error",
+  "method": "GET",
+  "path": "/wcs",
+  "query": "${RAW_QUERY_IN_MANIFEST}",
+  "status": 404,
+  "content_type": "application/xml",
+  "body_kind": "xml",
+  "body_sha256": "2fd758b3c3fcc4dc6e7b26033ac7afb03fcb5d6c5266723689cc755dd148a417",
+  "variable_metrics": {
+    "elapsed_ms": 14
+  },
+  "removed_headers": [
+    "Authorization",
+    "Cookie",
+    "Set-Cookie",
+    "Date",
+    "Server",
+    "Content-Length",
+    "Transfer-Encoding"
+  ]
+}

@@ -1,0 +1,107 @@
+[
+  {
+    "request_id": "ows-wms-default-negotiation",
+    "feature_id": "OWS-001",
+    "status": 200,
+    "content_type": "text/xml; charset=utf-8",
+    "body_sha256": "51fcd3cbc66a2d4c233c577428f339429f78413e11d0b4b0da2d42d27c0bc60d"
+  },
+  {
+    "request_id": "ows-empty-service-observation",
+    "feature_id": "OWS-001",
+    "status": 200,
+    "content_type": "text/xml; charset=utf-8",
+    "body_sha256": "51fcd3cbc66a2d4c233c577428f339429f78413e11d0b4b0da2d42d27c0bc60d"
+  },
+  {
+    "request_id": "ows-duplicate-service-observation",
+    "feature_id": "OWS-001",
+    "status": 200,
+    "content_type": "application/xml",
+    "body_sha256": "1d6654d514d2a783a9abf1994d3427c8553d80d6b92343e67bce0ad6cfa30507"
+  },
+  {
+    "request_id": "ows-percent-decoding",
+    "feature_id": "OWS-001",
+    "status": 200,
+    "content_type": "text/xml; charset=utf-8",
+    "body_sha256": "51fcd3cbc66a2d4c233c577428f339429f78413e11d0b4b0da2d42d27c0bc60d"
+  },
+  {
+    "request_id": "wms-130-capabilities",
+    "feature_id": "WMS-001",
+    "status": 200,
+    "content_type": "text/xml; charset=utf-8",
+    "body_sha256": "51fcd3cbc66a2d4c233c577428f339429f78413e11d0b4b0da2d42d27c0bc60d"
+  },
+  {
+    "request_id": "wms-invalid-operation",
+    "feature_id": "OWS-002",
+    "status": 200,
+    "content_type": "text/xml; charset=utf-8",
+    "body_sha256": "05d0bb2bd99b0d3b81545302fb5ad568b74e4ef8150a4cefd6f75333fa335e6b"
+  },
+  {
+    "request_id": "wms-invalid-operation-json",
+    "feature_id": "OWS-002",
+    "status": 200,
+    "content_type": "application/json",
+    "body_sha256": "6b44c78538007442e18f14663c87bca805b6ba02550d97131003147822d8dfe8"
+  },
+  {
+    "request_id": "wms-getmap-missing-parameters",
+    "feature_id": "WMS-002",
+    "status": 200,
+    "content_type": "text/xml; charset=utf-8",
+    "body_sha256": "1cb30b591c008d5097c6eab60ab78d5bd7a48c004dc82629bd13bbff0090e99e"
+  },
+  {
+    "request_id": "wms-featureinfo-missing-context",
+    "feature_id": "WMS-003",
+    "status": 200,
+    "content_type": "text/xml; charset=utf-8",
+    "body_sha256": "8bafafd474ac6315aa8dd0d4eb73b39da6f110c2dacb7df7c1c37ded1ac05255"
+  },
+  {
+    "request_id": "wfs-200-capabilities",
+    "feature_id": "WFS-001",
+    "status": 200,
+    "content_type": "application/xml",
+    "body_sha256": "421d290107f3c62685da2c91e9ef5b1beec579c0f7907fdbd0363c050f4b1a8d"
+  },
+  {
+    "request_id": "wfs-missing-typename",
+    "feature_id": "WFS-003",
+    "status": 400,
+    "content_type": "application/xml",
+    "body_sha256": "3ec7b735e6194124b6556e1ae811ae72da3f4a02b2fee86809a7f1dcd379d004"
+  },
+  {
+    "request_id": "wfs-describe-default-types",
+    "feature_id": "WFS-002",
+    "status": 200,
+    "content_type": "application/gml+xml; version=3.2",
+    "body_sha256": "c3a822f15c2a87becea2c182c8d92b2cb546e6934e0486f081e915953a3a3e62"
+  },
+  {
+    "request_id": "wmts-100-capabilities",
+    "feature_id": "WMTS-001",
+    "status": 200,
+    "content_type": "text/xml; charset=utf-8",
+    "body_sha256": "9979b6c301cf98e8a03935fa7379e5cbf14b2cb2f80bf686e8504d425f644a56"
+  },
+  {
+    "request_id": "wcs-100-capabilities",
+    "feature_id": "WCS-001",
+    "status": 200,
+    "content_type": "application/xml",
+    "body_sha256": "9e4aa863103657f12c447a55c501986aede744f0d12c2f949d150b8362ed1c61"
+  },
+  {
+    "request_id": "rest-workspaces-list",
+    "feature_id": "REST-001",
+    "status": 401,
+    "content_type": "text/html; charset=iso-8859-1",
+    "body_sha256": "15a4ab5ac5457a8aef1cfba183eb2180c47d5636ae5ee0ae31a324b46aad0a34"
+  }
+]

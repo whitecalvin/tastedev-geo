@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "request_id": "wcs-getcoverage-raster-subset-geotiff",
+  "feature_id": "WCS-001",
+  "expected_kind": "success",
+  "method": "GET",
+  "path": "/wcs",
+  "query": "${RAW_QUERY_IN_MANIFEST}",
+  "status": 200,
+  "content_type": "image/tiff; application=geotiff",
+  "body_kind": "binary",
+  "body_sha256": "327f9f5fe3692582e02d9357965991163e65b981b636b9adb08fdb1af66a8862",
+  "variable_metrics": {
+    "elapsed_ms": 64
+  },
+  "removed_headers": [
+    "Authorization",
+    "Cookie",
+    "Set-Cookie",
+    "Date",
+    "Server",
+    "Content-Length",
+    "Transfer-Encoding"
+  ]
+}

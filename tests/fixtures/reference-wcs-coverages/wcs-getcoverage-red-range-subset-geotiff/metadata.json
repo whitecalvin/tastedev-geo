@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "request_id": "wcs-getcoverage-red-range-subset-geotiff",
+  "feature_id": "WCS-001",
+  "expected_kind": "success",
+  "method": "GET",
+  "path": "/wcs",
+  "query": {
+    "SERVICE": "WCS",
+    "REQUEST": "GetCoverage",
+    "VERSION": "2.0.1",
+    "COVERAGEID": "nurc__Img_Sample",
+    "FORMAT": "image/tiff;application=geotiff",
+    "RANGESUBSET": "Red band"
+  },
+  "status": 200,
+  "content_type": "image/tiff; application=geotiff",
+  "body_kind": "binary",
+  "body_sha256": "fbce2de71429b6ab062a01bf1bcaf7fd275953ffcde795d823129c8804f9f23d",
+  "variable_metrics": {
+    "elapsed_ms": 86
+  },
+  "removed_headers": [
+    "Authorization",
+    "Cookie",
+    "Set-Cookie",
+    "Date",
+    "Server",
+    "Content-Length",
+    "Transfer-Encoding"
+  ]
+}

@@ -1,0 +1,44 @@
+[
+  {
+    "request_id": "wfs-property-value-format-application-json",
+    "feature_id": "WFS-003",
+    "status": 200,
+    "content_type": "text/xml",
+    "body_sha256": "2de595c11f5b43342bb470b498dc7fe61490b221beae4059a8bad2cff998b46a"
+  },
+  {
+    "request_id": "wfs-property-value-format-json",
+    "feature_id": "WFS-003",
+    "status": 200,
+    "content_type": "text/xml",
+    "body_sha256": "2de595c11f5b43342bb470b498dc7fe61490b221beae4059a8bad2cff998b46a"
+  },
+  {
+    "request_id": "wfs-property-value-format-csv",
+    "feature_id": "WFS-003",
+    "status": 200,
+    "content_type": "text/xml",
+    "body_sha256": "2de595c11f5b43342bb470b498dc7fe61490b221beae4059a8bad2cff998b46a"
+  },
+  {
+    "request_id": "wfs-property-value-format-text-csv",
+    "feature_id": "WFS-003",
+    "status": 200,
+    "content_type": "text/xml",
+    "body_sha256": "2de595c11f5b43342bb470b498dc7fe61490b221beae4059a8bad2cff998b46a"
+  },
+  {
+    "request_id": "wfs-property-value-format-gml3",
+    "feature_id": "WFS-003",
+    "status": 200,
+    "content_type": "text/xml",
+    "body_sha256": "2de595c11f5b43342bb470b498dc7fe61490b221beae4059a8bad2cff998b46a"
+  },
+  {
+    "request_id": "wfs-property-value-format-unknown",
+    "feature_id": "WFS-003",
+    "status": 200,
+    "content_type": "text/xml",
+    "body_sha256": "2de595c11f5b43342bb470b498dc7fe61490b221beae4059a8bad2cff998b46a"
+  }
+]

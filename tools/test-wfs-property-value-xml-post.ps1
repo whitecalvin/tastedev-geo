@@ -1,0 +1,33 @@
+param(
+    [string]$EnvFile = (Join-Path $PSScriptRoot '..\.env'),
+    [ValidateRange(1024, 65535)][int]$Port = 18096
+)
+
+$ErrorActionPreference = 'Stop'
+$root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$manifest = Join-Path $root 'tests\fixtures\requests\wfs-property-value-xml-post.json'
+$reference = Join-Path $root 'tests\fixtures\reference-wfs-property-value-xml-post'
+$candidate = Join-Path $root ("target\live-differential\wfs-property-value-xml-post-candidate-{0}" -f $PID)
+$report = Join-Path $root ("target\live-differential\wfs-property-value-xml-post-report-{0}.json" -f $PID)
+
+& (Join-Path $PSScriptRoot 'test-reference-fixtures.ps1') `
+    -RequestManifest $manifest -FixtureRoot $reference -EnvFile $EnvFile
+if ($LASTEXITCODE -ne 0) { throw 'WFS property-value XML POST fixture validation failed' }
+
+& (Join-Path $PSScriptRoot 'capture-candidate.ps1') `
+    -RequestManifest $manifest -OutputRoot $candidate -EnvFile $EnvFile -Port $Port
+if ($LASTEXITCODE -ne 0) { throw 'WFS property-value XML POST candidate capture failed' }
+
+& (Join-Path $PSScriptRoot 'compare-live-captures.ps1') `
+    -RequestManifest $manifest -ReferenceRoot $reference -CandidateRoot $candidate -ReportPath $report -RequireExact
+if ($LASTEXITCODE -ne 0) { throw 'WFS property-value XML POST differential failed' }
+
+$result = Get-Content -LiteralPath $report -Raw -Encoding UTF8 | ConvertFrom-Json -Depth 16
+$rows = @($result.rows)
+if ($rows.Count -ne 4) { throw 'WFS property-value XML POST report is incomplete' }
+foreach ($row in $rows) {
+    if (-not $row.status_equal -or -not $row.content_type_equal -or -not $row.body_equal) {
+        throw "WFS property-value XML POST differential failed: $($row.request_id)"
+    }
+}
+Write-Output 'WFS_PROPERTY_VALUE_XML_POST_DIFFERENTIAL=PASS'

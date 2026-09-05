@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "requests": [
+    {
+      "id": "wms-getmap-invalid-layer-blank-png",
+      "feature_id": "OWS-002",
+      "method": "GET",
+      "path": "/wms",
+      "query": {
+        "SERVICE": "WMS",
+        "VERSION": "1.3.0",
+        "REQUEST": "GetMap",
+        "LAYERS": "missing",
+        "STYLES": "",
+        "CRS": "EPSG:4326",
+        "BBOX": "-10,-10,10,10",
+        "WIDTH": "32",
+        "HEIGHT": "24",
+        "FORMAT": "image/png",
+        "TRANSPARENT": "TRUE",
+        "BGCOLOR": "0x123456",
+        "EXCEPTIONS": "BLANK"
+      },
+      "expected_kind": "error",
+      "body_kind": "image"
+    }
+  ]
+}

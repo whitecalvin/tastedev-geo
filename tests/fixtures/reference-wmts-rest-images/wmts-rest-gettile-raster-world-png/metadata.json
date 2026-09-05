@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "request_id": "wmts-rest-gettile-raster-world-png",
+  "feature_id": "WMTS-001",
+  "expected_kind": "success",
+  "method": "GET",
+  "path": "/gwc/service/wmts/rest/nurc:Img_Sample/raster/EPSG:900913/EPSG:900913:0/0/0",
+  "query": {
+    "format": "image/png"
+  },
+  "request_body": null,
+  "request_content_type": null,
+  "status": 200,
+  "content_type": "image/png",
+  "body_kind": "image",
+  "body_sha256": "711f85ea80d9a309cce68ad7c4753fdd5e120fc90bddca1af608bbc87cac02a1",
+  "variable_metrics": {
+    "elapsed_ms": 26
+  },
+  "removed_headers": [
+    "Authorization",
+    "Cookie",
+    "Set-Cookie",
+    "Date",
+    "Server",
+    "Content-Length",
+    "Transfer-Encoding"
+  ]
+}

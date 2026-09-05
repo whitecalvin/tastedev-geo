@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "request_id": "ows-duplicate-service-observation",
+  "feature_id": "OWS-001",
+  "expected_kind": "observation",
+  "method": "GET",
+  "path": "/wms",
+  "query": "${RAW_QUERY_IN_MANIFEST}",
+  "request_body": null,
+  "request_content_type": null,
+  "status": 200,
+  "content_type": "application/xml",
+  "body_kind": "xml",
+  "body_sha256": "1d6654d514d2a783a9abf1994d3427c8553d80d6b92343e67bce0ad6cfa30507",
+  "variable_metrics": {
+    "elapsed_ms": 54
+  },
+  "removed_headers": [
+    "Authorization",
+    "Cookie",
+    "Set-Cookie",
+    "Date",
+    "Server",
+    "Content-Length",
+    "Transfer-Encoding"
+  ]
+}

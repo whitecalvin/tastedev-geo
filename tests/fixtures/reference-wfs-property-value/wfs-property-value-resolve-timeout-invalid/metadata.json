@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "request_id": "wfs-property-value-resolve-timeout-invalid",
+  "feature_id": "WFS-003",
+  "expected_kind": "success",
+  "method": "GET",
+  "path": "/wfs",
+  "query": {
+    "SERVICE": "WFS",
+    "REQUEST": "GetPropertyValue",
+    "VERSION": "2.0.0",
+    "TYPENAMES": "sf:roads",
+    "VALUEREFERENCE": "label",
+    "RESOLVE": "local",
+    "RESOLVETIMEOUT": "-1"
+  },
+  "status": 200,
+  "content_type": "text/xml",
+  "body_kind": "xml",
+  "body_sha256": "c3fe3d11ec3a2075025adb1dedd853d759f8477e1add6ca576d904f6bc60fd7e",
+  "variable_metrics": {
+    "elapsed_ms": 128
+  },
+  "removed_headers": [
+    "Authorization",
+    "Cookie",
+    "Set-Cookie",
+    "Date",
+    "Server",
+    "Content-Length",
+    "Transfer-Encoding"
+  ]
+}

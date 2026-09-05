@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "requests": [
+    {
+      "id": "wcs-rgb-png",
+      "feature_id": "WCS-001",
+      "method": "GET",
+      "path": "/wcs",
+      "raw_query": "SERVICE=WCS&REQUEST=GetCoverage&VERSION=2.0.1&COVERAGEID=nurc__Img_Sample&FORMAT=image%2Fpng&SCALESIZE=i%288%29%2Cj%288%29",
+      "expected_kind": "error",
+      "body_kind": "binary"
+    },
+    {
+      "id": "wcs-rgb-jpeg",
+      "feature_id": "WCS-001",
+      "method": "GET",
+      "path": "/wcs",
+      "raw_query": "SERVICE=WCS&REQUEST=GetCoverage&VERSION=2.0.1&COVERAGEID=nurc__Img_Sample&FORMAT=image%2Fjpeg&SCALESIZE=i%288%29%2Cj%288%29",
+      "expected_kind": "error",
+      "body_kind": "binary"
+    },
+    {
+      "id": "wcs-rgb-gml",
+      "feature_id": "WCS-001",
+      "method": "GET",
+      "path": "/wcs",
+      "raw_query": "SERVICE=WCS&REQUEST=GetCoverage&VERSION=2.0.1&COVERAGEID=nurc__Img_Sample&FORMAT=application%2Fgml%2Bxml&SCALESIZE=i%288%29%2Cj%288%29",
+      "expected_kind": "success",
+      "body_kind": "binary"
+    },
+    {
+      "id": "wcs-rgb-text",
+      "feature_id": "WCS-001",
+      "method": "GET",
+      "path": "/wcs",
+      "raw_query": "SERVICE=WCS&REQUEST=GetCoverage&VERSION=2.0.1&COVERAGEID=nurc__Img_Sample&FORMAT=text%2Fplain&SCALESIZE=i%288%29%2Cj%288%29",
+      "expected_kind": "success",
+      "body_kind": "text"
+    },
+    {
+      "id": "wcs-scalar-png",
+      "feature_id": "WCS-001",
+      "method": "GET",
+      "path": "/wcs",
+      "raw_query": "SERVICE=WCS&REQUEST=GetCoverage&VERSION=2.0.1&COVERAGEID=nurc__Arc_Sample&FORMAT=image%2Fpng&SCALESIZE=i%288%29%2Cj%288%29",
+      "expected_kind": "error",
+      "body_kind": "binary"
+    },
+    {
+      "id": "wcs-scalar-jpeg",
+      "feature_id": "WCS-001",
+      "method": "GET",
+      "path": "/wcs",
+      "raw_query": "SERVICE=WCS&REQUEST=GetCoverage&VERSION=2.0.1&COVERAGEID=nurc__Arc_Sample&FORMAT=image%2Fjpeg&SCALESIZE=i%288%29%2Cj%288%29",
+      "expected_kind": "error",
+      "body_kind": "binary"
+    },
+    {
+      "id": "wcs-scalar-gml",
+      "feature_id": "WCS-001",
+      "method": "GET",
+      "path": "/wcs",
+      "raw_query": "SERVICE=WCS&REQUEST=GetCoverage&VERSION=2.0.1&COVERAGEID=nurc__Arc_Sample&FORMAT=application%2Fgml%2Bxml&SCALESIZE=i%288%29%2Cj%288%29",
+      "expected_kind": "success",
+      "body_kind": "binary"
+    },
+    {
+      "id": "wcs-scalar-text",
+      "feature_id": "WCS-001",
+      "method": "GET",
+      "path": "/wcs",
+      "raw_query": "SERVICE=WCS&REQUEST=GetCoverage&VERSION=2.0.1&COVERAGEID=nurc__Arc_Sample&FORMAT=text%2Fplain&SCALESIZE=i%288%29%2Cj%288%29",
+      "expected_kind": "success",
+      "body_kind": "text"
+    }
+  ]
+}

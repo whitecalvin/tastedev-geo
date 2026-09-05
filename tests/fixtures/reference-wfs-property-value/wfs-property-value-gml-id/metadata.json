@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "request_id": "wfs-property-value-gml-id",
+  "feature_id": "WFS-003",
+  "expected_kind": "success",
+  "method": "GET",
+  "path": "/wfs",
+  "query": {
+    "SERVICE": "WFS",
+    "REQUEST": "GetPropertyValue",
+    "VERSION": "2.0.0",
+    "TYPENAMES": "sf:roads",
+    "VALUEREFERENCE": "@gml:id",
+    "COUNT": "2"
+  },
+  "status": 200,
+  "content_type": "text/xml",
+  "body_kind": "xml",
+  "body_sha256": "11abe8e9f3d1b1ef47502f154ce077dcc8b5d2cd4772c967023e515bdc1cba92",
+  "variable_metrics": {
+    "elapsed_ms": 26
+  },
+  "removed_headers": [
+    "Authorization",
+    "Cookie",
+    "Set-Cookie",
+    "Date",
+    "Server",
+    "Content-Length",
+    "Transfer-Encoding"
+  ]
+}
