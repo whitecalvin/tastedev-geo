@@ -1,6 +1,6 @@
 # TasteGeo 핵심 기능 최종 완료 보고서
 
-문서 기준일: 2026-09-01 (Asia/Seoul)  
+문서 기준일: 2026-09-08 (Asia/Seoul)
 제품명: TasteGeo  
 라이선스: GPL-2.0-or-later  
 저작권: Copyright (c) 2026 GXSOFT Co., Ltd.
@@ -17,8 +17,9 @@ TasteGeo의 `core-required-functional` 프로파일은 **완료(PASS)**로 판�
 - 자동 보안 검증: **91/91 PASS**
 - 전체 Rust 품질 게이트: **PASS**
 
-이 판정은 핵심 기능 정확성과 로컬 제품 검증에 한정된다. 서명, 배포, production 검증,
-외부 감사와 24시간 내구시험이 완료되지 않았으므로 **최종 출시 승인은 HOLD**다.
+이 판정은 핵심 기능 정확성과 제품 검증에 한정된다. Linux preview Revision 4 내구시험은
+86,400초를 완료했지만 `release_evidence=false`다. 서명, production 검증과 외부 감사가
+완료되지 않았으므로 **최종 출시 승인은 HOLD**다.
 
 WMTS 전체 62-test는 Attempt 39의 새 zero-state 격리 fixture에서 공식 TEAM Engine
 suite를 정확히 1회 실행해 **62 total / 62 pass / 0 fail / 0 skip**으로 확인했다.
@@ -190,11 +191,11 @@ cardinality, applicability 또는 허용 기준은 완화하지 않았다.
 
 ## 8. 소스 및 증거 상태
 
-- 보고서 작성 시 Git 기준 HEAD: `d2e352c`
-- 현재 기능 수정은 아직 동결·커밋되지 않은 작업 트리에 포함되어 있다.
-- 보고서 작성 시 작업 트리 관측: tracked 변경 24개, untracked entry 105개
-- 따라서 현재 HEAD만으로 완료 결과를 재현한다고 주장하지 않는다.
-- clean source snapshot, binary 및 harness binding은 Attempt 31 증거에 별도로 보존되어 있다.
+- 기능 및 Revision 4 기준 Git HEAD: `bcc16f250544236ac8d7a84e46e843674f7e8fad`
+- 해당 revision은 Revision 4 시작과 종료 시 clean source였고 `origin/main`과 일치했다.
+- WFS Attempt 31, WMTS Attempt 39 및 Revision 4는 각 실행의 source/binary/harness 또는
+  qualification binding에 별도로 고정되어 있다.
+- 이 보고서와 상태 문서 갱신은 증거 수집 이후의 문서 변경이며 Candidate bytes를 변경하지 않는다.
 
 주요 증거:
 
@@ -218,6 +219,7 @@ cardinality, applicability 또는 허용 기준은 완화하지 않았다.
 - `.runtime/ogc-cite-observation-wmts10-a39-r1/execution-manifest.json`
 - `.runtime/ogc-cite-observation-wmts10-a39-r1/earl-results.rdf`
 - `.runtime/ogc-cite-observation-wfs20-a31-r1/execution-manifest.json`
+- `docs/evidence/revision4-linux-preview-bcc16f2-attempt2.json`
 - `docs/adr/0552-wfs202-cite-attempt31.md`
 - `docs/adr/0553-wmts-exception-media-parity.md`
 - `docs/adr/0554-external-core-fixture-integration-audit.md`
@@ -225,6 +227,20 @@ cardinality, applicability 또는 허용 기준은 완화하지 않았다.
 - `docs/adr/0560-wmts-attempt36-official-failure-remediation.md`
 - `docs/adr/0563-wmts-cite-atomic-data-admission.md`
 - `docs/adr/0564-wmts10-attempt39-zero-skip-conformance.md`
+- `docs/adr/0565-revision4-linux-preview-endurance.md`
+
+### Revision 4 Linux preview 내구시험
+
+- zero-state Attempt 2: 정확히 1회 실행, 자동 재실행·resume·checkpoint 결합 없음
+- 실행 시간: **86,400/86,400초**
+- 요청: **306,396 pairs**, reference/candidate 각각 306,396 requests
+- workload: WMS, WFS, WMTS, WCS 각각 **76,599 pairs**
+- 오류: reference **0**, candidate **0**
+- Candidate 시작: **1회**, readiness 보존: **PASS**
+- 가용 메모리: 시작 13,736 MiB, 최소 11,317 MiB, 종료 11,327 MiB; 요구조건 보존
+- source, candidate binary, bounded qualification, boot identity와 최종 summary/checkpoint binding: **PASS**
+- 원격 verifier와 재다운로드한 19파일 immutable bundle 독립 검증: **PASS**
+- 증거 상태: Linux x86_64 preview, `release_evidence=false`
 
 ## 9. 연기된 release gate
 
@@ -237,7 +253,7 @@ cardinality, applicability 또는 허용 기준은 완화하지 않았다.
 - 다중 노드·failure domain·partition·자동 rollback (`DIST-001`)
 - 독립 FFI 감사 (`FFI-001`)
 - production shadow/canary/rollout 및 migration·backup·restore
-- revision 4 zero-state 86,400초 내구시험
+- Revision 4 결과의 독립 attestation과 release-profile 승인
 - immutable artifact bundle과 최종 release acceptance binding
 
 위 항목은 이번 기능 완료 작업에서 실행하지 않았다.
@@ -247,11 +263,12 @@ cardinality, applicability 또는 허용 기준은 완화하지 않았다.
 TasteGeo의 첫 `core-required-functional` 프로파일은 검증된 범위에서 기능 완료다.
 알려진 blocker/high 제품 결함과 미해결 기능 관측은 없다.
 
-다만 현재 작업 트리는 아직 clean release revision으로 동결되지 않았으며 독립 서명,
-production 검증과 revision 4가 남아 있다. 따라서 판정은 다음과 같다.
+다만 독립 서명, production 검증과 외부 감사가 남아 있다. Revision 4 Linux preview 실행은
+완료됐지만 서명된 release evidence로 승격되지 않았다. 따라서 판정은 다음과 같다.
 
 - **핵심 기능 구현:** PASS / 완료
 - **제품 버그 제거 목표:** PASS / 완료
 - **WFS 전체 183-test 공식 검증:** PASS / 183 pass, 0 fail, 0 skip
 - **WMTS 전체 62-test 공식 검증:** PASS / 62 pass, 0 fail, 0 skip
+- **Revision 4 86,400초 기능 내구시험:** PASS / Linux preview, release evidence 아님
 - **최종 출시 승인:** HOLD / 후속 release gate 필요

@@ -1,7 +1,7 @@
 # TasteGeo implementation plan
 
-Re-audited on 2026-08-27 against verified base source revision
-`bbe83483ec510a65b6e17637287ec523e1bf8abf`.
+Re-audited on 2026-09-08 against verified base source revision
+`bcc16f250544236ac8d7a84e46e843674f7e8fad`.
 
 ## Execution rules
 
@@ -37,8 +37,9 @@ Re-audited on 2026-08-27 against verified base source revision
    campaign.
 6. Complete production `DIST-001` on at least two independent nodes and the independent `FFI-001`
    audit.
-7. Fix the revision 4 memory preflight/runtime budget, preserve the failed checkpoint, and start one
-   new zero-state 86,400-second run only after all qualification preconditions pass.
+7. Revision 4 Linux preview Attempt 2 completed 86,400 seconds with zero errors and preserved
+   readiness/memory/source/binary/qualification binding. Preserve it without retry or resume; only
+   independent attestation or a separately approved release-profile execution remains.
 8. Generate and independently verify all nine signed component reports, then assemble one immutable
    artifact bundle bound to the same source and candidate identities.
 9. Rehearse shadow, canary, automatic rollback, migration, backup, restore, and recovery against the
@@ -48,15 +49,8 @@ Re-audited on 2026-08-27 against verified base source revision
 
 ## Next executable gate
 
-All 17 standalone differential cases and one complete 76-request orchestration now pass from a
-clean source/digest-bound candidate with exact 17-case and 76-request cardinality. The next
-differential gate is environment-identity-bound component-evidence assembly and independent
-signature verification. The manual-only signer and its fail-closed package validator are implemented
-locally but have not been pushed, merged, or dispatched. Run
-`tools/test-release-environment-preflight.ps1 -Profile differential -CheckConnectivity` before any
-live differential command. The preflight accepts process, user, machine, or one unambiguous bounded
-environment file; emits names rather than values for missing or invalid inputs; performs bounded
-GeoServer and PostGIS probes; and never places the PostGIS connection string in a child-process
-argument. Connectivity mode succeeds only when both probes report PASS; FAIL and TOOL_MISSING are
-hard failures with exit code 4. Preserve the passing aggregate matrix observation; do not repeat it
-unless candidate source, binary, reference identity, or fixture identity changes.
+The core functional profile, WFS 183/183, WMTS 62/62, the 17-case/76-request differential matrix and
+Revision 4 Linux preview 86,400-second endurance observation pass for the bound source candidate.
+Do not repeat these unchanged gates. The next executable work is evidence assembly that does not
+require an external signer, followed by the explicitly deferred independent signing and production
+runtime/distributed/rollout/FFI gates when their external inputs and approvals are available.

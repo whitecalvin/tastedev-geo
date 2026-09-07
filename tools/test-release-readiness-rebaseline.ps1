@@ -21,7 +21,7 @@ foreach ($relative in $required) {
 $plan = Get-Content -LiteralPath (Join-Path $rust 'IMPLEMENTATION_PLAN.md') -Raw
 $status = Get-Content -LiteralPath (Join-Path $rust 'IMPLEMENTATION_STATUS.md') -Raw
 $readiness = Get-Content -LiteralPath (Join-Path $rust 'RELEASE_READINESS.md') -Raw
-foreach ($token in @('same reader identity', 'PostGIS', '86,400-second', 'nine signed component')) {
+foreach ($token in @('evidence assembly', 'PostGIS', '86,400-second', 'nine signed component')) {
     if (-not $plan.Contains($token, [StringComparison]::OrdinalIgnoreCase)) {
         throw "implementation plan omits a release dependency: $token"
     }
@@ -32,10 +32,13 @@ foreach ($token in @('not_verified', 'FUZZ-002', 'DIST-001', 'FFI-001',
         throw "implementation status omits inspected HOLD evidence: $token"
     }
 }
-$gateRows = @([regex]::Matches($readiness, '(?m)^\| [^|]+ \| (?:HOLD|PARTIAL|FAIL/HOLD) \|'))
-if ($gateRows.Count -ne 10 -or
+$releaseHoldRows = @([regex]::Matches($readiness, '(?m)^\| [^|]+ \| (?:HOLD|PARTIAL) \|'))
+$previewEndurance = '| Revision 4 endurance | PASS (Linux preview) |'
+if ($releaseHoldRows.Count -ne 9 -or
+    -not $readiness.Contains($previewEndurance, [StringComparison]::Ordinal) -or
+    -not $readiness.Contains('release_evidence=false', [StringComparison]::Ordinal) -or
     -not $readiness.Contains('FINAL_ACCEPTANCE_REPORT.md', [StringComparison]::Ordinal)) {
-    throw 'release readiness does not preserve all ten HOLD gates'
+    throw 'release readiness does not preserve nine release HOLD gates and one preview endurance PASS'
 }
 
 $security = Get-Content -LiteralPath (Join-Path $rust 'docs\security-attack-matrix.json') `

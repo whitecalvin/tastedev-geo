@@ -2,7 +2,7 @@
   "schema_version": 1,
   "product": "TasteGeo",
   "profile": "core-required-functional",
-  "assessed_at": "2026-08-31",
+  "assessed_at": "2026-09-08",
   "status": "pass",
   "release_eligible": false,
   "report": "FINAL_FUNCTIONAL_COMPLETION_REPORT.md",
@@ -41,10 +41,20 @@
     "legacy_wfs_geometry": "pass",
     "admitted_wmts_legend_tile_rendering": "pass"
   },
+  "revision4_linux_preview": {
+    "attempt": 2,
+    "duration_seconds": 86400,
+    "pair_count": 306396,
+    "reference_errors": 0,
+    "candidate_errors": 0,
+    "readiness_preserved": true,
+    "memory_requirement_preserved": true,
+    "source_binary_qualification_binding": "pass",
+    "status": "pass",
+    "release_evidence": false
+  },
   "known_blocker_high_product_defects": 0,
-  "unresolved_functional_observations": [
-    "WMTS 1.0 Attempt 36 ran officially once after five-archive admission and reported 53 pass, 1 direct failure, 4 inherited failures and 4 skips out of 62; every observed root cause is locally remediated, but Attempt 37 remains required for official 62/62 proof"
-  ],
+  "unresolved_functional_observations": [],
   "deferred_release_gates": [
     "official-independent-attestation",
     "signing",
@@ -53,6 +63,6 @@
     "distributed-validation",
     "independent-ffi-audit",
     "production-rollout-and-recovery",
-    "revision-4-endurance"
+    "revision-4-independent-attestation"
   ]
 }

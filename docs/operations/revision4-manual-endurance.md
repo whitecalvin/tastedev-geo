@@ -3,14 +3,20 @@
 ## 목적과 현재 상태
 
 이 절차는 운영자가 revision 4 zero-state 시험을 직접 실행하고 결과를 판정하기 위한 runbook이다.
-Codex 또는 다른 자동화는 이 작업을 시작하거나 실패 뒤 재실행하지 않는다. `86,400`초 완료 summary가
-생성되기 전까지 endurance release gate는 `MANUAL/HOLD`다.
+Codex 또는 다른 자동화는 이 작업을 시작하거나 실패 뒤 재실행하지 않는다.
+
+2026-09-08 현재 source `bcc16f250544236ac8d7a84e46e843674f7e8fad`의 Ubuntu x86_64
+preview Attempt 2가 정확히 한 번 실행되어 86,400초 summary와 306,396 pairs, 양쪽 오류 0,
+readiness/memory 보존을 충족했다. 완료된 Attempt 2는 다시 시작·resume·복제하지 않는다. 결과는
+`docs/evidence/revision4-linux-preview-bcc16f2-attempt2.json`과 ADR 0565에 고정했으며
+`release_evidence=false`다. 아래 절차는 새 release profile에 대해 별도 실행이 명시적으로 필요한
+경우에만 사용하는 일반 운영 절차다.
 
 기존 실패 checkpoint와 분류 파일은 진단 증거다. 서로 다른 실행을 이어 붙이거나 합치지 않으며,
 `ResumeFromCheckpoint`를 사용하지 않는다. 메모리 하한, 오류 예산 또는 응답 판정을 낮춘 실행은 최종
 릴리스 증거가 아니다.
 
-현재 merge 기준 source는 exact-main `aefdd5f`다. 다른 source의 Candidate, hosted artifact 또는
+현재 검증 기준 source는 exact-main `bcc16f250544236ac8d7a84e46e843674f7e8fad`다. 다른 source의 Candidate, hosted artifact 또는
 qualification manifest로 새 실행을 시작하지 않는다. 실행 호스트에서 full 40-character HEAD가 exact-main과
 일치하고, Candidate binary와 newest qualification manifest가 그 HEAD에 결합됐는지 release-binding
 preflight로 검증한다. HEAD가 이후 변경되면 이 문서의 짧은 식별자를 신뢰하지 말고 새 exact-main과

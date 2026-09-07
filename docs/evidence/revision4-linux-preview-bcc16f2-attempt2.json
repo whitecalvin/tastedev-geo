@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "product": "TasteGeo",
+  "evidence_kind": "revision4-linux-preview-endurance",
+  "assessed_at": "2026-09-08",
+  "environment": "linux-x86_64-preview",
+  "release_evidence": false,
+  "status": "pass",
+  "attempt": 2,
+  "workload_revision": 4,
+  "source_commit": "bcc16f250544236ac8d7a84e46e843674f7e8fad",
+  "candidate_sha256": "e9fc846bde53b5d5401bd07c786d23c1aa26b48c3f50950238f53f3df3ca6c6d",
+  "started_at": "2026-09-06T17:31:24Z",
+  "finished_at": "2026-09-07T17:31:51Z",
+  "requested_duration_seconds": 86400,
+  "completed_duration_seconds": 86400,
+  "candidate_process_starts": 1,
+  "pair_count": 306396,
+  "reference_request_count": 306396,
+  "reference_error_count": 0,
+  "candidate_request_count": 306396,
+  "candidate_error_count": 0,
+  "readiness_preserved": true,
+  "host_memory": {
+    "free_memory_at_start_mib": 13736,
+    "free_memory_minimum_mib": 11317,
+    "free_memory_at_finish_mib": 11327,
+    "requirement_preserved": true
+  },
+  "workloads": [
+    {
+      "id": "WMS-GetMap",
+      "pair_count": 76599,
+      "reference_error_count": 0,
+      "candidate_error_count": 0
+    },
+    {
+      "id": "WFS-GetFeature",
+      "pair_count": 76599,
+      "reference_error_count": 0,
+      "candidate_error_count": 0
+    },
+    {
+      "id": "WMTS-GetTile",
+      "pair_count": 76599,
+      "reference_error_count": 0,
+      "candidate_error_count": 0
+    },
+    {
+      "id": "WCS-GetCoverage",
+      "pair_count": 76599,
+      "reference_error_count": 0,
+      "candidate_error_count": 0
+    }
+  ],
+  "bindings": {
+    "source": "pass",
+    "candidate": "pass",
+    "bounded_qualification": "pass",
+    "boot_identity": "pass",
+    "summary_checkpoint": "pass",
+    "bounded_qualification_sha256": "cbab93c5c8bab3863e6cc3fa742067826c4db25868d9c4432f01c1cf5a92499a",
+    "summary_sha256": "23b609745d2f303a3bba73ac90dad7a1099fd0ae8295d59213d5091842b9c7c2"
+  },
+  "transfer_bundle": {
+    "relative_directory": ".qualification-evidence/revision4-linux-preview-bcc16f2-attempt2-final",
+    "file_count": 19,
+    "manifest_sha256": "699ad14681bfb2b64d99b45200b982fcc9c48772239b828da15611a67397ba91",
+    "archive_sha256": "adfe3cc6e86e9e99ec09efad24c3dd4331de12560247f8a810dba62f786479d7",
+    "archive_reverification": "pass",
+    "secret_value_hits": 0,
+    "credentialed_uri_hits": 0
+  }
+}

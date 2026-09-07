@@ -1,7 +1,7 @@
 # TasteGeo release readiness
 
-Re-audited on 2026-08-27 for verified source revision
-`e8b8d5853c92d852b21dee497f4dbb1c2dbd51f8`.
+Re-audited on 2026-09-08 for verified source revision
+`bcc16f250544236ac8d7a84e46e843674f7e8fad`.
 
 | Gate | State | Current evidence | Required next evidence |
 |---|---|---|---|
@@ -11,7 +11,7 @@ Re-audited on 2026-08-27 for verified source revision
 | OCI runtime | HOLD | Policy and verifier exist | Actual non-root, read-only, network-isolated runtime PASS |
 | Hosted fuzz and security | HOLD | Automated matrix exists; `FUZZ-002`, `DIST-001`, `FFI-001` pending | Signed hosted fuzz plus production distributed and independent FFI reports |
 | Distributed runtime | HOLD | Hosted precursor contracts exist | At least two independent nodes with signed aggregate evidence |
-| Revision 4 endurance | FAIL/HOLD | Preserved 17,880-second checkpoint; memory requirement failed; no summary | Root-cause fix and one new zero-state 86,400-second PASS |
+| Revision 4 endurance | PASS (Linux preview) | Attempt 2: 86,400/86,400 seconds, 306,396 pairs, zero errors, readiness/memory preserved, source/binary/qualification binding PASS | Independent attestation is still required before using this preview result as release evidence |
 | Nine signed components | HOLD | Component policy exists | Nine source/image-bound PASS reports with independent signature verification |
 | Shadow/canary/rollback/recovery | HOLD | Rehearsal tooling exists | Same-candidate production observation and automatic rollback evidence |
 | Final acceptance | HOLD | Preconditions incomplete | Zero blocker/high and clean immutable final bundle |
@@ -28,8 +28,9 @@ Its clean source/digest-bound four-request replay also passes. Environment readi
 `tools/test-release-environment-preflight.ps1`; both connectivity probes now PASS. A missing or
 invalid setting remains reported by name only. `docs/release.env.example` is the value-free canonical name
 template and is not environment evidence. The independent OGC signer must remain undispatched until a completed, secret-free execution
-statement and approved trust root exist. Revision 4 must remain stopped until its memory requirement
-is corrected and the complete zero-state preflight passes.
+statement and approved trust root exist. Revision 4 Attempt 2 is complete and must not be restarted,
+resumed or duplicated. Its Linux preview result remains `release_evidence=false` and therefore does
+not close independent attestation or production release gates.
 
 `FINAL_ACCEPTANCE_REPORT.md` must not be created in the current state.
 

@@ -1,28 +1,19 @@
 # TasteGeo implementation status
 
-Status date: 2026-08-31
-Verified base source revision: `bbe83483ec510a65b6e17637287ec523e1bf8abf`
+Status date: 2026-09-08
+Verified base source revision: `bcc16f250544236ac8d7a84e46e843674f7e8fad`
 Product: TasteGeo
 License: GPL-2.0-or-later
 Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
 
 ## Verified current state
 
-- Optional-profile expansion is locally implemented for WMTS capability negotiation, Sections,
-  UpdateSequence and explicit sample dimensions, plus WFS capability-derived filter claims and
-  bounded managed stored-query lifecycle/invocation and feature-version navigation. Managed
-  Create/Drop is a write authorization boundary and custom invocation is resolved before resource
-  authorization. Transactional WFS handlers retain complete bounded feature snapshots across
-  Insert, Update, Replace and Delete, emit version/previousRid transaction results, expose
-  valid/superseded/retired member states, and execute FIRST/LAST/PREVIOUS/NEXT/ALL navigation.
-  The CITE-active insert, update, replacement and retirement lifecycle passes through the real HTTP
-  handler. The affected WFS, WMTS and server suites, formatting and warnings-as-errors checks pass.
-  An opt-in bounded atomic file backend now retains WFS history across process recreation and every
-  server rebuild path. WMTS dimensions now import from a validated isolated data-dir fixture and
-  support literal `default`/`current` selection with the configured identifier as an error locator.
-  WFS has fresh source-bound official proof. WMTS Attempt 36 produced a preserved official failure;
-  its locally verified remediation still requires a new zero-state official run. No historical
-  skip has been relabeled as pass.
+- The core-required functional profile passes with WFS 2.0.2 at 183/183, WMTS 1.0 at 62/62, the
+  complete 17-case/76-request differential matrix, 91 automated security cases and zero known
+  blocker/high product defects. Historical failures remain preserved and are not relabeled.
+- Revision 4 Linux preview Attempt 2 completed 86,400 seconds with 306,396 pairs, zero reference or
+  Candidate errors, one Candidate start and preserved readiness/memory/source/binary/qualification
+  binding. It remains `release_evidence=false`; signing and production gates are separate.
 - A bounded native source snapshot based on local HEAD `d2e352c103efda38defe8567ca7deeafce70dd75`
   passed format, all-feature Clippy with warnings denied, workspace tests and explicit doc tests.
   Its source tree, dependency lock and one optimized build are bound to immutable SHA-256 digests in
@@ -161,9 +152,8 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
 
 ## HOLD state
 
-- The required project control files `AGENTS.md`, `PROJECT_GOALS.md`,
-  `MASTER_IMPLEMENTATION_PROMPT.md`, and `CODEX_PROMPTS.md` are absent from the current source,
-  repository history, and inspected workspace. They were not reconstructed from assumptions.
+- Required project control files are present at the integrated repository root and were read in the
+  mandated order before the current evidence update.
 - The operator-owned environment file is outside the repository. Its 12 required assignments are
   present and structurally valid; their values are neither tracked nor recorded here.
 - Every declared compatibility case has a standalone live runner and has passed its clean
@@ -178,10 +168,10 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   release evidence. The first local authenticated WFS 2.0 and WMTS official-suite observations are
   preserved as failed diagnostics and are explicitly `release_eligible=false`.
 - Security cases `FUZZ-002`, `DIST-001`, and `FFI-001` remain pending.
-- The revision 4 scheduled task is not running and has no next run. Its preserved checkpoint records
-  17,880 of 86,400 seconds, zero reference errors, zero candidate errors, preserved readiness and
-  source binding, but a failed host-memory requirement. It is incomplete, has no summary, and has
-  `release_evidence=false`.
+- The earlier Windows Revision 4 checkpoint remains an incomplete 17,880-second historical failure.
+  A separate Linux preview Attempt 2 completed 86,400 seconds and passes all functional endurance
+  checks. The completed preview evidence remains `release_evidence=false` and is not a substitute
+  for independent attestation or production acceptance.
 - No current-source immutable final artifact bundle or final acceptance report is proven.
 - This tooling-only increment does not change an advertised OGC capability or compatibility case.
 
@@ -1609,3 +1599,32 @@ represented as PASS.
   scans found only documented/test-fixture patterns and binary false positives; no secret value was
   disclosed. Release readiness is unchanged, and no GitHub workflow, signing, deployment or
   revision 4 operation was executed.
+
+## 2026-09-08 — Revision 4 Linux preview endurance completed and independently recaptured
+
+- Revalidated source revision `bcc16f250544236ac8d7a84e46e843674f7e8fad` against `origin/main`.
+  The remote run records the same clean source identity and one unchanged optimized Candidate.
+- Read-only inspection confirmed that Ubuntu x86_64 preview Attempt 2 is complete and no runner,
+  Candidate listener or duplicate endurance process remains. The reference service was not changed.
+- The one zero-state Revision 4 execution completed exactly 86,400/86,400 seconds with 306,396
+  paired requests. WMS, WFS, WMTS and WCS each completed 76,599 pairs; reference and Candidate
+  each served 306,396 requests with zero errors.
+- Candidate process starts equal one, readiness remained true, and the host-memory requirement was
+  preserved. Free memory was 13,736 MiB at start, 11,317 MiB at its minimum and 11,327 MiB at
+  completion.
+- Source, Candidate binary, bounded ImageN qualification, boot identity and final
+  checkpoint/summary bindings pass. The remote fail-closed verifier reports PASS.
+- Downloaded 19 allowlisted evidence files, including the exact Candidate bytes and bounded
+  qualification binding, into a new ignored transfer directory. Its manifest, per-file SHA-256,
+  ZIP sidecar and archive-stream reverification all pass. Configured secret-value and credentialed
+  URI scans report zero matches, and bundle files are read-only.
+- `docs/evidence/revision4-linux-preview-bcc16f2-attempt2.json`, ADR 0565, release readiness, the
+  functional report and manual runbook now record the result. The earlier 17,880-second Windows
+  checkpoint remains failed historical evidence and was not resumed or relabeled.
+- JSON parsing, transfer-manifest SHA-256 verification, archive-stream reverification,
+  `git diff --check` and the updated release-readiness rebaseline gate all pass. No Rust build or
+  test was repeated because this work changed only documentation, structured evidence and its
+  readiness-policy assertion.
+- The functional/endurance gate is PASS for the Linux preview profile, but the observation remains
+  `release_evidence=false`. No signing, GitHub workflow, production deployment, distributed test,
+  external FFI audit, rollout promotion or additional Revision 4 execution was performed.
