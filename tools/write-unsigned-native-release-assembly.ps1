@@ -57,7 +57,8 @@ try {
         -CompressionLevel Optimal
     & tar -cf $linuxArchive -C $linux .
     if ($LASTEXITCODE -ne 0) { throw 'Linux package archive creation failed' }
-    & git -C $root archive --format=tar --output=(Join-Path $staging 'artifacts\tastegeo-source.tar') $revision
+    $sourceArchive = Join-Path $staging 'artifacts\tastegeo-source.tar'
+    & git -C $root archive --format=tar --output=$sourceArchive $revision
     if ($LASTEXITCODE -ne 0) { throw 'source archive creation failed' }
 
     Copy-Item -LiteralPath (Join-Path $windows 'native-package-manifest.json') `
