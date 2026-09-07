@@ -1701,5 +1701,4 @@ represented as PASS.
   Configured sensitive values were found in zero of 58 scanned text metadata/package files.
 - The structured record is `docs/evidence/unsigned-native-release-56dc178-attempt1.json`. This is
   `pass_unsigned` and `release_evidence=false`; signing, production qualification, distributed
-  runtime, independent FFI audit and final acceptance remain pending. GitHub Actions, signing,
-  deployment and Revision 4 were not executed.
+  runtime, independent FFI audit and final acceptance remain pending.
