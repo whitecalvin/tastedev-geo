@@ -61,8 +61,9 @@ pwsh -NoProfile -File tools/write-windows-native-package.ps1 `
 ```
 
 The writer exports the selected commit to an isolated directory, performs a locked all-feature
-release build, and binds the executable, `Cargo.lock`, dependency inventory, CycloneDX SBOM,
-configuration example, runbook, and service tools in `native-package-manifest.json`. The local
+release build, and binds the executable, its required LLVM `libunwind.dll`, runtime dependency
+metadata, `Cargo.lock`, license notices, dependency inventory, CycloneDX SBOM, configuration
+example, runbook, and service tools in `native-package-manifest.json`. The local
 manifest intentionally remains release-ineligible until an independent signature and the actual
 Windows Service qualification are attached to the same immutable package digest.
 
@@ -81,6 +82,43 @@ read-only application/configuration/data paths, and read-write cache/state/log p
 `NoNewPrivileges`, a private temporary directory, and systemd filesystem protection appropriate to
 the installed paths. Promotion from preview requires a clean build and these checks on an actual
 Linux host; Windows cross-compilation or an OCI rehearsal is not a substitute.
+
+Create a Linux package from an already verified ELF and its immutable provenance without rebuilding
+unchanged source:
+
+```powershell
+pwsh -NoProfile -File tools/write-linux-native-package.ps1 `
+  -OutputDirectory <new-parent>\tastegeo-linux-x86_64 `
+  -BinaryPath <verified-linux-server> `
+  -BinaryProvenancePath <verified-preview-binding.json>
+```
+
+The writer rejects a digest mismatch and any Cargo/application input change between the binary's
+recorded source revision and current HEAD.
+
+## Unsigned Windows/Linux assembly
+
+After both platform package verifiers pass, assemble the manual unsigned transfer set:
+
+```powershell
+pwsh -NoProfile -File tools/write-unsigned-native-release-assembly.ps1 `
+  -WindowsPackageDirectory <windows-package> `
+  -LinuxPackageDirectory <linux-package> `
+  -OutputDirectory <new-parent>\tastegeo-unsigned-native-release
+```
+
+Verify every SHA-256 record and extract both platform archives into an independent, previously
+absent directory:
+
+```powershell
+pwsh -NoProfile -File tools/verify-unsigned-native-release-assembly.ps1 `
+  -AssemblyDirectory <assembly> `
+  -ExtractionDirectory <new-parent>\independent-extraction `
+  -ExpectedSourceRevision <commit>
+```
+
+This assembly intentionally remains unsigned and release-ineligible. It does not replace final
+signature, production rollout, distributed-runtime or independent FFI evidence.
 
 ## macOS preview
 

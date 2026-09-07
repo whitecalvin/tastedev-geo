@@ -150,7 +150,32 @@ try {
     }
     Copy-Item -LiteralPath (Join-Path $build 'release\server.exe') `
         -Destination (Join-Path $binDirectory 'tastegeo-server.exe')
+    $clang = Get-Command clang.exe -ErrorAction Stop
+    $llvmDirectory = Split-Path -Parent $clang.Source
+    $importReader = Join-Path $llvmDirectory 'llvm-readobj.exe'
+    $libunwind = Join-Path $llvmDirectory 'libunwind.dll'
+    if (-not (Test-Path -LiteralPath $importReader -PathType Leaf) -or
+        -not (Test-Path -LiteralPath $libunwind -PathType Leaf)) {
+        throw 'the LLVM runtime used by the Windows build is incomplete'
+    }
+    $imports = (& $importReader --coff-imports (Join-Path $binDirectory 'tastegeo-server.exe') |
+        Out-String)
+    if ($LASTEXITCODE -ne 0 -or $imports -notmatch '(?im)^\s*Name:\s*libunwind\.dll\s*$') {
+        throw 'the Windows binary runtime dependency contract changed'
+    }
+    Copy-Item -LiteralPath $libunwind -Destination (Join-Path $binDirectory 'libunwind.dll')
+    $runtimeDependencies = [ordered]@{
+        schema_version = 1
+        rust_target = 'x86_64-pc-windows-msvc'
+        dependencies = @([ordered]@{
+            name = 'libunwind.dll'
+            provider = 'LLVM toolchain adjacent to clang.exe used for the build'
+            sha256 = (Get-FileHash -LiteralPath $libunwind -Algorithm SHA256).Hash.ToLowerInvariant()
+        })
+    }
     Copy-Item -LiteralPath (Join-Path $source 'Cargo.lock') -Destination (Join-Path $staging 'Cargo.lock')
+    Copy-Item -LiteralPath (Join-Path $source 'LICENSE.md') -Destination $staging
+    Copy-Item -LiteralPath (Join-Path $source 'THIRD_PARTY_NOTICES.md') -Destination $staging
     Copy-Item -LiteralPath (Join-Path $source 'docs\native-config.example.json') `
         -Destination (Join-Path $configDirectory 'native-config.example.json')
     Copy-Item -LiteralPath (Join-Path $source 'docs\operations\native-deployment.md') `
@@ -160,17 +185,22 @@ try {
         Copy-Item -LiteralPath (Join-Path $source "tools\$tool") -Destination (Join-Path $toolsDirectory $tool)
     }
     Write-CreateNewUtf8Json (Join-Path $staging 'dependency-inventory.json') $inventory
+    Write-CreateNewUtf8Json (Join-Path $staging 'runtime-dependencies.json') $runtimeDependencies
     Write-CreateNewUtf8Json (Join-Path $staging 'sbom.cdx.json') $sbom 100
 
     $payload = @(
         Get-RelativeSha256 $staging (Join-Path $binDirectory 'tastegeo-server.exe')
+        Get-RelativeSha256 $staging (Join-Path $binDirectory 'libunwind.dll')
         Get-RelativeSha256 $staging (Join-Path $staging 'Cargo.lock')
+        Get-RelativeSha256 $staging (Join-Path $staging 'LICENSE.md')
+        Get-RelativeSha256 $staging (Join-Path $staging 'THIRD_PARTY_NOTICES.md')
         Get-RelativeSha256 $staging (Join-Path $configDirectory 'native-config.example.json')
         Get-RelativeSha256 $staging (Join-Path $docsDirectory 'native-deployment.md')
         Get-RelativeSha256 $staging (Join-Path $toolsDirectory 'install-windows-native-service.ps1')
         Get-RelativeSha256 $staging (Join-Path $toolsDirectory 'remove-windows-native-service.ps1')
         Get-RelativeSha256 $staging (Join-Path $toolsDirectory 'verify-windows-native-package.ps1')
         Get-RelativeSha256 $staging (Join-Path $staging 'dependency-inventory.json')
+        Get-RelativeSha256 $staging (Join-Path $staging 'runtime-dependencies.json')
         Get-RelativeSha256 $staging (Join-Path $staging 'sbom.cdx.json')
     ) | Sort-Object path
     $manifest = [ordered]@{

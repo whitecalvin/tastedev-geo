@@ -55,7 +55,8 @@ Re-audited on 2026-09-08 against functional source revision
 
 The core functional profile, WFS 183/183, WMTS 62/62, the 17-case/76-request differential matrix,
 manual Ubuntu hosted fuzz and Revision 4 Linux preview 86,400-second endurance observation pass for
-the bound source candidate. Do not repeat these unchanged gates. The next executable work is manual
-native package and unsigned supply-chain evidence assembly. Reference differential evidence remains
-HOLD until the local GeoServer listener is restored. Independent signing and external FFI audit stay
-deferred to their final approved stages.
+the bound source candidate. Do not repeat these unchanged gates. Manual Windows/Linux package and
+unsigned supply-chain assembly tooling is implemented; execute it once from a clean bound revision,
+then preserve the independently re-extracted verification result. Reference differential evidence
+remains HOLD until the local GeoServer listener is restored. Independent signing and external FFI
+audit stay deferred to their final approved stages.

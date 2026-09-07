@@ -42,10 +42,14 @@ if (-not [string]::IsNullOrWhiteSpace($ExpectedSourceRevision) -and
 
 $expectedPaths = @(
     'Cargo.lock',
+    'LICENSE.md',
+    'THIRD_PARTY_NOTICES.md',
+    'bin/libunwind.dll',
     'bin/tastegeo-server.exe',
     'config/native-config.example.json',
     'dependency-inventory.json',
     'docs/native-deployment.md',
+    'runtime-dependencies.json',
     'sbom.cdx.json',
     'tools/install-windows-native-service.ps1',
     'tools/remove-windows-native-service.ps1',
@@ -78,6 +82,16 @@ $binary = Get-BoundedRegularFile (Join-Path $root 'bin\tastegeo-server.exe') 1GB
 $magic = Get-Content -LiteralPath $binary.FullName -AsByteStream -TotalCount 2
 if ($magic.Count -ne 2 -or $magic[0] -ne 0x4d -or $magic[1] -ne 0x5a) {
     throw 'binary is not a Windows PE file'
+}
+$runtime = Get-Content -LiteralPath (Join-Path $root 'runtime-dependencies.json') -Raw -Encoding UTF8 |
+    ConvertFrom-Json -Depth 20
+$runtimeRecords = @($runtime.dependencies)
+if ($runtime.schema_version -ne 1 -or $runtime.rust_target -cne $manifest.rust_target -or
+    $runtimeRecords.Count -ne 1 -or $runtimeRecords[0].name -cne 'libunwind.dll' -or
+    [string]$runtimeRecords[0].sha256 -notmatch '^[0-9a-f]{64}$' -or
+    (Get-FileHash -LiteralPath (Join-Path $root 'bin\libunwind.dll') -Algorithm SHA256).Hash.ToLowerInvariant() -cne
+        [string]$runtimeRecords[0].sha256) {
+    throw 'Windows runtime dependency binding is invalid'
 }
 $sbom = Get-Content -LiteralPath (Join-Path $root 'sbom.cdx.json') -Raw -Encoding UTF8 |
     ConvertFrom-Json -Depth 100
