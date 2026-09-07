@@ -22,13 +22,26 @@ if (-not [string]::IsNullOrWhiteSpace((& git -C $root status --porcelain --untra
 
 $windows = [IO.Path]::GetFullPath($WindowsPackageDirectory)
 $linux = [IO.Path]::GetFullPath($LinuxPackageDirectory)
+$windowsManifest = Get-Content -LiteralPath (Join-Path $windows 'native-package-manifest.json') -Raw |
+    ConvertFrom-Json -Depth 100
+$linuxManifest = Get-Content -LiteralPath (Join-Path $linux 'native-package-manifest.json') -Raw |
+    ConvertFrom-Json -Depth 100
+$applicationPaths = @('Cargo.toml','Cargo.lock','crates','assets','packaging')
+foreach ($packageRevision in @([string]$windowsManifest.source_commit,[string]$linuxManifest.source_commit)) {
+    if ($packageRevision -notmatch '^[0-9a-f]{40}$') { throw 'platform package source revision is invalid' }
+    & git -C $root cat-file -e "$packageRevision`^{commit}"
+    if ($LASTEXITCODE -ne 0) { throw 'platform package source revision is unavailable' }
+    if (@(& git -C $root diff --name-only $packageRevision $revision -- @applicationPaths).Count -ne 0) {
+        throw 'application build inputs differ between a platform package and assembly source'
+    }
+}
 $windowsVerification = @(& (Join-Path $PSScriptRoot 'verify-windows-native-package.ps1') `
-    -PackageDirectory $windows -ExpectedSourceRevision $revision)
+    -PackageDirectory $windows -ExpectedSourceRevision $windowsManifest.source_commit)
 if ('WINDOWS_NATIVE_PACKAGE_VERIFICATION=PASS' -notin $windowsVerification) {
     throw 'Windows native package verification failed'
 }
 $linuxVerification = @(& (Join-Path $PSScriptRoot 'verify-linux-native-package.ps1') `
-    -PackageDirectory $linux -ExpectedSourceRevision $revision)
+    -PackageDirectory $linux -ExpectedSourceRevision $linuxManifest.source_commit)
 if ('LINUX_NATIVE_PACKAGE_VERIFICATION=PASS' -notin $linuxVerification) {
     throw 'Linux native package verification failed'
 }
@@ -62,18 +75,16 @@ try {
         Copy-Item -LiteralPath (Join-Path $root "tools\$tool") -Destination (Join-Path $staging 'tools')
     }
 
-    $windowsManifest = Get-Content -LiteralPath (Join-Path $windows 'native-package-manifest.json') -Raw |
-        ConvertFrom-Json -Depth 100
-    $linuxManifest = Get-Content -LiteralPath (Join-Path $linux 'native-package-manifest.json') -Raw |
-        ConvertFrom-Json -Depth 100
     $provenance = [ordered]@{
         schema_version=1; product='TasteGeo'; source_commit=$revision; signed=$false
         release_eligible=$false
         release_ineligible_reason='independent signatures and production qualifications are pending'
         packages=@(
             [ordered]@{profile=$windowsManifest.profile;source_commit=$windowsManifest.source_commit;
+                application_input_equivalence=$true;
                 binary_sha256=(@($windowsManifest.files | Where-Object path -eq 'bin/tastegeo-server.exe')[0].sha256)},
             [ordered]@{profile=$linuxManifest.profile;source_commit=$linuxManifest.source_commit;
+                application_input_equivalence=$true;
                 binary_source_commit=$linuxManifest.binary_source_commit;
                 binary_sha256=(@($linuxManifest.files | Where-Object path -eq 'bin/tastegeo-server')[0].sha256)}
         )

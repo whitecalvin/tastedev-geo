@@ -26,6 +26,9 @@ package is not independently runnable.
 - Mark every package and the combined assembly `signed=false` and `release_eligible=false`.
 - Verify the combined assembly by extracting its Windows ZIP and Linux TAR into a previously absent
   directory and rerunning the platform verifiers on the extracted bytes.
+- Permit reuse of a platform package from an earlier tooling-only commit only when Git proves that
+  `Cargo.toml`, `Cargo.lock`, `crates/`, `assets/` and `packaging/` are unchanged; record that
+  application-input equivalence explicitly in combined provenance.
 - Do not rebuild unchanged Linux source, invoke GitHub Actions, sign, deploy, or rerun Revision 4.
 
 ## Consequences

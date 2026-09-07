@@ -71,12 +71,12 @@ Expand-Archive -LiteralPath (Join-Path $assembly 'artifacts\tastegeo-windows-x86
 & tar -xf (Join-Path $assembly 'artifacts\tastegeo-linux-x86_64.tar') -C $linuxExtract
 if ($LASTEXITCODE -ne 0) { throw 'Linux package extraction failed' }
 $windowsVerification = @(& (Join-Path $assembly 'tools\verify-windows-native-package.ps1') `
-    -PackageDirectory $windowsExtract -ExpectedSourceRevision $manifest.source_commit)
+    -PackageDirectory $windowsExtract)
 if ('WINDOWS_NATIVE_PACKAGE_VERIFICATION=PASS' -notin $windowsVerification) {
     throw 'extracted Windows package verification failed'
 }
 $linuxVerification = @(& (Join-Path $assembly 'tools\verify-linux-native-package.ps1') `
-    -PackageDirectory $linuxExtract -ExpectedSourceRevision $manifest.source_commit)
+    -PackageDirectory $linuxExtract)
 if ('LINUX_NATIVE_PACKAGE_VERIFICATION=PASS' -notin $linuxVerification) {
     throw 'extracted Linux package verification failed'
 }

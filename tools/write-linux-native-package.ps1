@@ -68,8 +68,8 @@ if ([string]$provenance.source_commit -notmatch '^[0-9a-f]{40}$' -or
 $binarySourceRevision = [string]$provenance.source_commit
 & git -C $root cat-file -e "$binarySourceRevision`^{commit}"
 if ($LASTEXITCODE -ne 0) { throw 'Linux binary source revision is unavailable' }
-$applicationChanges = @(& git -C $root diff --name-only $binarySourceRevision $revision --
-    Cargo.toml Cargo.lock crates assets packaging)
+$applicationPaths = @('Cargo.toml','Cargo.lock','crates','assets','packaging')
+$applicationChanges = @(& git -C $root diff --name-only $binarySourceRevision $revision -- @applicationPaths)
 if ($applicationChanges.Count -ne 0) {
     throw 'application build inputs changed after the Linux binary source revision'
 }
