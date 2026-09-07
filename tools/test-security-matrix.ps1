@@ -21,7 +21,7 @@ $requiredRepositoryTools = @(
     'test-wfs10-cite-compose-preflight.ps1',
     'test-wfs10-cite-standard-fixture.ps1',
     'test-ogc-cite-applicability-policy.ps1',
-    'test-native-differential-component-independent-signer-policy.ps1',
+    'test-github-actions-disabled.ps1',
     'start-wfs10-cite-isolated.ps1',
     'test-wfs10-cite-isolated-live-readiness.ps1',
     'remove-wfs10-cite-failed-volumes.ps1'
@@ -148,13 +148,13 @@ try {
                 $output -notmatch 'HOSTED_BUILD_COMPONENT_EVIDENCE_POLICY_GATE=PASS') {
                 throw "security hosted-build component evidence policy failed: $($case.id)"
             }
-        } elseif ($case.runner -eq 'ci-cost-policy-self-test') {
-            $output = (& (Join-Path $PSScriptRoot 'test-ci-cost-policy.ps1') `
-                    -SelfTest 2>&1 | Out-String)
+        } elseif ($case.runner -eq 'github-actions-disabled-policy') {
+            $output = (& (Join-Path $PSScriptRoot 'test-github-actions-disabled.ps1') `
+                    2>&1 | Out-String)
             if ($LASTEXITCODE -ne 0 -or
-                $output -notmatch 'CI_COST_POLICY_SELF_TEST=PASS' -or
-                $output -notmatch 'CI_COST_POLICY_GATE=PASS') {
-                throw "security CI cost/release isolation policy failed: $($case.id)"
+                $output -notmatch 'GITHUB_ACTIONS_WORKFLOW_COUNT=0' -or
+                $output -notmatch 'GITHUB_ACTIONS_DISABLED_POLICY_GATE=PASS') {
+                throw "security GitHub Actions disabled policy failed: $($case.id)"
             }
         } elseif ($case.runner -eq 'hosted-distributed-evidence-self-test') {
             $output = (& (Join-Path $PSScriptRoot 'test-hosted-distributed-evidence.ps1') `
@@ -167,13 +167,8 @@ try {
         } elseif ($case.runner -eq 'component-signature-result-self-test') {
             $output = (& (Join-Path $PSScriptRoot 'verify-sigstore-component.ps1') `
                     -SelfTest 2>&1 | Out-String)
-            $nativeSignerPolicy = (& (Join-Path $PSScriptRoot `
-                        'test-native-differential-component-independent-signer-policy.ps1') `
-                    2>&1 | Out-String)
             if ($LASTEXITCODE -ne 0 -or
-                $output -notmatch 'COMPONENT_SIGNATURE_RESULT_SELF_TEST=PASS' -or
-                $nativeSignerPolicy -notmatch `
-                    'NATIVE_DIFFERENTIAL_COMPONENT_INDEPENDENT_SIGNER_POLICY_GATE=PASS') {
+                $output -notmatch 'COMPONENT_SIGNATURE_RESULT_SELF_TEST=PASS') {
                 throw "security component signature-result binding failed: $($case.id)"
             }
         } elseif ($case.runner -eq 'production-release-input-preparer-policy') {

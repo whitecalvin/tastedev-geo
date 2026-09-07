@@ -2,7 +2,6 @@ $ErrorActionPreference = 'Stop'
 $rust = Split-Path -Parent $PSScriptRoot
 $dockerfile = Join-Path $rust 'Dockerfile'
 $runtimeDockerfile = Join-Path $rust 'Dockerfile.runtime'
-$workflow = Join-Path $rust '.github\workflows\ci.yml'
 $localRuntimeGate = Join-Path $rust 'tools\test-local-oci-runtime.ps1'
 $localProductionMountGate = Join-Path $rust 'tools\test-local-oci-production-mounts.ps1'
 $productionMountProbe = Join-Path $rust 'tools\hosted-production-mount-probe.sh'
@@ -18,9 +17,6 @@ if (-not (Test-Path -LiteralPath $dockerfile -PathType Leaf)) {
 }
 if (-not (Test-Path -LiteralPath $runtimeDockerfile -PathType Leaf)) {
     throw 'runtime-only Dockerfile is missing'
-}
-if (-not (Test-Path -LiteralPath $workflow -PathType Leaf)) {
-    throw 'CI workflow is missing'
 }
 if (-not (Test-Path -LiteralPath $localRuntimeGate -PathType Leaf)) {
     throw 'local OCI runtime gate is missing'
@@ -70,35 +66,11 @@ if ($runtimeOnly -notmatch ('(?m)^FROM debian:bookworm-slim@' +
     throw 'runtime-only container source policy drift detected'
 }
 Write-Output 'CONTAINER_RUNTIME_ONLY_POLICY_GATE=PASS'
-$workflowContent = Get-Content -LiteralPath $workflow -Raw
-$jobMatch = [regex]::Match(
-    $workflowContent,
-    '(?ms)^  network-isolated-build:\r?\n(?<job>.*?)(?=^  [a-zA-Z0-9_-]+:\r?$)')
-if (-not $jobMatch.Success) {
-    throw 'network-isolated build job is missing'
+$actionsGuard = & (Join-Path $PSScriptRoot 'test-github-actions-disabled.ps1') 2>&1 | Out-String
+if ($actionsGuard -notmatch 'GITHUB_ACTIONS_DISABLED_POLICY_GATE=PASS') {
+    throw 'container verification must not depend on GitHub Actions'
 }
-$job = $jobMatch.Groups['job'].Value
-$runtimePatterns = @(
-    '(?m)^          mkdir -p target/oci-context target/oci-empty-data\r?$',
-    '(?m)^          docker build --network none --pull=false -f "\$PWD/Dockerfile\.runtime" -t geoserver-rs:ci target/oci-context ',
-    '(?m)^          test "\$\(docker image inspect --format ''\{\{\.Config\.User\}\}'' geoserver-rs:ci\)" = ''10001:10001''\r?$',
-    '(?m)^          runtime=\$\(docker run -d --network none --read-only --tmpfs /tmp:rw,nosuid,nodev,size=64m --cap-drop ALL --security-opt no-new-privileges -v "\$PWD/target/oci-empty-data:/data:ro" -e GEOSERVER_DATA_DIR=/data geoserver-rs:ci\)\r?$',
-    '(?m)^          docker exec "\$runtime" /usr/local/bin/geoserver-rs --health-check\r?$',
-    '(?m)^          docker stop --time 10 "\$runtime" > /dev/null\r?$',
-    '(?m)^          test "\$\(docker inspect --format ''\{\{\.State\.ExitCode\}\}'' "\$runtime"\)" = ''0''\r?$',
-    '(?m)^          docker image save --output target/oci-context/geoserver-rs-runtime\.tar geoserver-rs:ci\r?$',
-    '(?m)^          test -s target/oci-context/geoserver-rs-runtime\.tar\r?$',
-    '(?m)^          echo ''network_disabled=true'' >> "\$GITHUB_OUTPUT"\r?$'
-)
-foreach ($pattern in $runtimePatterns) {
-    if ($job -notmatch $pattern) {
-        throw 'hosted runtime rehearsal policy drift detected'
-    }
-}
-if (@([regex]::Matches($job, '(?m)^          runtime=\$\(docker run ')).Count -ne 1) {
-    throw 'hosted runtime container cardinality changed'
-}
-Write-Output 'CONTAINER_RUNTIME_REHEARSAL_POLICY_GATE=PASS'
+Write-Output 'CONTAINER_MANUAL_RUNTIME_POLICY_GATE=PASS'
 $localGate = Get-Content -LiteralPath $localRuntimeGate -Raw
 $localPatterns = @(
     "\`$builderImage = 'rust@sha256:af306cfa71d987911a781c37b59d7d67d934f49684058f96cf72079c3626bfe0'",

@@ -247,7 +247,7 @@ cardinality, applicability 또는 허용 기준은 완화하지 않았다.
 다음 항목은 기능 완료 이후의 별도 출시·운영 작업이다.
 
 - 공식 독립 attestation 및 서명
-- GitHub manual/release workflow
+- independently hosted manual release assembly; GitHub Actions is disabled
 - hosted coverage fuzz (`FUZZ-002`) independent signature; the manual Ubuntu 3-target campaign passed
 - production runtime/OCI 검증
 - 다중 노드·failure domain·partition·자동 rollback (`DIST-001`)

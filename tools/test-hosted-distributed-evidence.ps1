@@ -1,28 +1,8 @@
 $ErrorActionPreference = 'Stop'
 $rust = Split-Path -Parent $PSScriptRoot
-$workflowPath = Join-Path $rust '.github\workflows\ci.yml'
-$workflow = Get-Content -LiteralPath $workflowPath -Raw
-$required = @(
-    '(?m)^  distributed-runtime-node:\r?$',
-    '(?m)^    if: github\.event_name == ''workflow_dispatch''\r?$',
-    '(?m)^      matrix:\r?\n        node_id: \[node-a, node-b\]\r?$',
-    '(?m)^        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4\r?$',
-    '(?m)^          runtime=\$\(docker run -d --network none --read-only ',
-    '(?m)^            --cap-drop ALL --security-opt no-new-privileges ',
-    '(?m)^            bash /workspace/tools/hosted-distributed-probe\.sh\r?$',
-    '(?m)^        run: \./tools/write-hosted-distributed-node-evidence\.ps1 ',
-    '(?m)^        run: \./tools/create-and-verify-sigstore-bundle\.ps1 .*node-evidence\.json\r?$',
-    '(?m)^  distributed-runtime-aggregate:\r?$',
-    '(?m)^    needs: distributed-runtime-node\r?$',
-    '(?m)^        run: \./tools/verify-hosted-distributed-signatures\.ps1 ',
-    '(?m)^        run: \./tools/assemble-hosted-distributed-evidence\.ps1 ',
-    '(?m)^          name: distributed-runtime-evidence\r?$'
-)
-foreach ($pattern in $required) {
-    if ($workflow -notmatch $pattern) { throw 'hosted distributed workflow policy drift detected' }
-}
-if (@([regex]::Matches($workflow, '(?m)^        node_id: \[node-a, node-b\]\r?$')).Count -ne 1) {
-    throw 'hosted distributed node matrix cardinality changed'
+$guardOutput = & (Join-Path $PSScriptRoot 'test-github-actions-disabled.ps1') 2>&1 | Out-String
+if ($guardOutput -notmatch 'GITHUB_ACTIONS_DISABLED_POLICY_GATE=PASS') {
+    throw 'hosted distributed evidence must use independent manual runners'
 }
 
 $temporaryRoot = Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid().ToString('N'))

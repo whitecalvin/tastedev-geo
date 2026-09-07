@@ -7,7 +7,7 @@ Re-audited on 2026-09-08 for verified source revision
 |---|---|---|---|
 | Same-identity reference differential | HOLD | Connectivity PASS; clean aggregate matrix PASS: 17/17 cases, 76/76 requests, pending 0 | Environment-identity-bound signed component evidence |
 | Reference-backed PostGIS parity | PARTIAL | Direct connectivity, schema/hits, clean digest-bound feature parity PASS; clean digest-bound DIFF-016 exact parity PASS | Remaining matrix cases and signed component evidence |
-| Hosted build and signed artifacts | PARTIAL | Fast gate PASS; earlier release artifacts are not current-source proof | Exact-main manual hosted run and isolated download verification |
+| Manual hosted build and signed artifacts | PARTIAL | Historical hosted evidence is preserved; GitHub Actions workflows are removed | Independently hosted source-bound build, isolated download verification and final-stage signature |
 | OCI runtime | HOLD | Policy and verifier exist | Actual non-root, read-only, network-isolated runtime PASS |
 | Hosted fuzz and security | HOLD | `FUZZ-002` manual Ubuntu campaign PASS: 3/3 targets, zero crashes, source/lock/bundle binding verified; `DIST-001` and `FFI-001` pending | Independent fuzz signature plus production distributed and independent FFI reports |
 | Distributed runtime | HOLD | Hosted precursor contracts exist | At least two independent nodes with signed aggregate evidence |

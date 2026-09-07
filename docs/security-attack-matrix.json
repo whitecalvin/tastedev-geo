@@ -45,7 +45,7 @@
     { "id": "SUPPLY-009", "category": "supply-chain", "status": "automated", "runner": "cargo-test", "crate": "compat-tests", "test": "component_evidence::tests::rejects_policy_downgrade_and_reused_evidence" },
     { "id": "SUPPLY-010", "category": "supply-chain", "status": "automated", "runner": "cargo-test", "crate": "compat-tests", "test": "tests::binds_component_report_to_the_materialized_fixed_policy" },
     { "id": "SUPPLY-011", "category": "supply-chain", "status": "automated", "runner": "hosted-build-component-evidence-self-test" },
-    { "id": "SUPPLY-012", "category": "supply-chain", "status": "automated", "runner": "ci-cost-policy-self-test" },
+    { "id": "SUPPLY-012", "category": "supply-chain", "status": "automated", "runner": "github-actions-disabled-policy" },
     { "id": "SUPPLY-013", "category": "supply-chain", "status": "automated", "runner": "production-release-input-preparer-policy" },
     { "id": "SUPPLY-014", "category": "supply-chain", "status": "automated", "runner": "cargo-test", "crate": "compat-tests", "test": "tests::release_evidence_gate_persists_only_a_passing_report_without_overwrite" },
     { "id": "SUPPLY-015", "category": "supply-chain", "status": "automated", "runner": "cargo-test", "crate": "compat-tests", "test": "tests::release_evidence_gate_rejects_empty_oversized_and_non_regular_inputs" },

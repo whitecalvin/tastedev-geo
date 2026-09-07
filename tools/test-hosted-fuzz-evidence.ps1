@@ -14,16 +14,18 @@ $requiredKeys = @(
 $requiredTargets = @('geometry_parsers', 'geotiff_open', 'service_parsers')
 
 function Test-HostedFuzzWorkflowPolicy {
-    $workflowPath = Join-Path (Split-Path -Parent $PSScriptRoot) '.github\workflows\ci.yml'
-    if (-not (Test-Path -LiteralPath $workflowPath -PathType Leaf)) {
-        throw 'hosted fuzz workflow is missing'
+    $guard = Join-Path $PSScriptRoot 'test-github-actions-disabled.ps1'
+    $guardOutput = (& $guard 2>&1 | Out-String)
+    if ($guardOutput -notmatch 'GITHUB_ACTIONS_DISABLED_POLICY_GATE=PASS') {
+        throw 'hosted fuzz must use a non-GitHub manual runner'
     }
-    $workflow = Get-Content -LiteralPath $workflowPath -Raw
-    if ($workflow -notmatch '(?m)^          rustup toolchain install nightly-2026-08-01 --profile minimal\r?$' -or
-        $workflow -notmatch '(?m)^          cargo \+nightly-2026-08-01 install --locked cargo-fuzz --version 0\.13\.2\r?$' -or
-        $workflow -notmatch '(?m)^        run: cargo \+nightly-2026-08-01 metadata --manifest-path fuzz/Cargo\.toml --locked --no-deps --format-version 1 >/dev/null\r?$' -or
-        $workflow -notmatch '(?m)^          git diff --exit-code -- fuzz/Cargo\.lock\r?$') {
-        throw 'hosted fuzz toolchain policy drift detected'
+    $readme = Get-Content -LiteralPath (Join-Path (Split-Path -Parent $PSScriptRoot) `
+            'fuzz\README.md') -Raw -Encoding UTF8
+    foreach ($required in @('nightly-2026-08-01', 'cargo-fuzz --version 0.13.2',
+            '--locked', '-max_total_time=120', '-rss_limit_mb=2048')) {
+        if (-not $readme.Contains($required, [StringComparison]::Ordinal)) {
+            throw 'manual hosted fuzz toolchain policy drift detected'
+        }
     }
 }
 

@@ -1649,3 +1649,19 @@ represented as PASS.
   The state is `pass_unsigned` and `release_evidence=false`; the independent signature remains for
   the final signing stage. GitHub Actions, other workflows, deployment, signing and Revision 4 were
   not executed.
+
+## 2026-09-08 — GitHub Actions disabled
+
+- Removed all four files from `.github/workflows`: the CI/release workflow and the three independent
+  signer workflows. Repository pushes, pull requests, schedules and manual dispatches therefore
+  have no GitHub Actions execution path.
+- Added `.github/README.md` and `tools/test-github-actions-disabled.ps1`; the guard requires the
+  workflow YAML count to remain zero.
+- Rebased active fuzz, container, binary provenance, hosted build trace, component writer and
+  distributed evidence policy tests onto local or independently hosted execution. Removed the three
+  obsolete tests whose only subject was a deleted signer workflow.
+- Historical workflow evidence and ADRs remain unchanged as audit records. GitHub-dependent signer
+  utilities are dormant and are not accepted as the future final signing path.
+- Disabled the repository-level GitHub Actions permission through the GitHub API and verified the
+  resulting `enabled=false` state before publication. No workflow, signing, deployment or Revision 4
+  operation was executed. Application source and runtime behavior are unchanged.
