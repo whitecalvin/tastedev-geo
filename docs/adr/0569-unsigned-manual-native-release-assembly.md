@@ -15,9 +15,10 @@ package is not independently runnable.
 
 ## Decision
 
-- Build the Windows x86_64 executable once from an isolated archive of the exact clean HEAD using
-  locked dependencies and all features. Package the LLVM `libunwind.dll` adjacent to the compiler
-  used by the build and bind its digest in `runtime-dependencies.json`.
+- Build the Windows x86_64 executable from an isolated archive of the exact clean HEAD using locked
+  dependencies and all features. Inspect the resulting PE import table; when it imports LLVM
+  `libunwind.dll`, package the copy adjacent to the compiler used by the build and bind its digest in
+  `runtime-dependencies.json`. Record an empty dependency set when the import is absent.
 - Reuse the verified Linux x86_64 Revision 4 executable only after its recorded provenance digest,
   ELF marker and source revision pass, and Git proves that Cargo/application inputs did not change.
 - Emit a CycloneDX 1.6 SBOM and dependency inventory for each platform, plus license notices,
@@ -31,5 +32,5 @@ package is not independently runnable.
 
 The output is suitable for manual transfer and independent byte verification, but it is not final
 release evidence. Independent signatures, external FFI review and production qualification remain
-separate gates. A future Windows toolchain change that removes or alters `libunwind.dll` will fail
-closed and requires a reviewed package-contract update.
+separate gates. A future Windows toolchain change remains explicit because the PE import table and
+runtime dependency set are evaluated during package creation.

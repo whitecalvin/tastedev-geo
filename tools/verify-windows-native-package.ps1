@@ -40,11 +40,17 @@ if (-not [string]::IsNullOrWhiteSpace($ExpectedSourceRevision) -and
     throw 'manifest source revision does not match the expected revision'
 }
 
+$runtimePath = Join-Path $root 'runtime-dependencies.json'
+$runtime = Get-Content -LiteralPath $runtimePath -Raw -Encoding UTF8 | ConvertFrom-Json -Depth 20
+$runtimeRecords = @($runtime.dependencies)
+if ($runtime.schema_version -ne 1 -or $runtime.rust_target -cne $manifest.rust_target -or
+    $runtimeRecords.Count -gt 1) {
+    throw 'Windows runtime dependency contract is invalid'
+}
 $expectedPaths = @(
     'Cargo.lock',
     'LICENSE.md',
     'THIRD_PARTY_NOTICES.md',
-    'bin/libunwind.dll',
     'bin/tastegeo-server.exe',
     'config/native-config.example.json',
     'dependency-inventory.json',
@@ -55,6 +61,13 @@ $expectedPaths = @(
     'tools/remove-windows-native-service.ps1',
     'tools/verify-windows-native-package.ps1'
 )
+if ($runtimeRecords.Count -eq 1) {
+    if ($runtimeRecords[0].name -cne 'libunwind.dll' -or
+        [string]$runtimeRecords[0].sha256 -notmatch '^[0-9a-f]{64}$') {
+        throw 'Windows runtime dependency record is invalid'
+    }
+    $expectedPaths += 'bin/libunwind.dll'
+}
 $records = @($manifest.files)
 if ($records.Count -ne $expectedPaths.Count) { throw 'manifest file cardinality is invalid' }
 $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
@@ -83,12 +96,7 @@ $magic = Get-Content -LiteralPath $binary.FullName -AsByteStream -TotalCount 2
 if ($magic.Count -ne 2 -or $magic[0] -ne 0x4d -or $magic[1] -ne 0x5a) {
     throw 'binary is not a Windows PE file'
 }
-$runtime = Get-Content -LiteralPath (Join-Path $root 'runtime-dependencies.json') -Raw -Encoding UTF8 |
-    ConvertFrom-Json -Depth 20
-$runtimeRecords = @($runtime.dependencies)
-if ($runtime.schema_version -ne 1 -or $runtime.rust_target -cne $manifest.rust_target -or
-    $runtimeRecords.Count -ne 1 -or $runtimeRecords[0].name -cne 'libunwind.dll' -or
-    [string]$runtimeRecords[0].sha256 -notmatch '^[0-9a-f]{64}$' -or
+if ($runtimeRecords.Count -eq 1 -and
     (Get-FileHash -LiteralPath (Join-Path $root 'bin\libunwind.dll') -Algorithm SHA256).Hash.ToLowerInvariant() -cne
         [string]$runtimeRecords[0].sha256) {
     throw 'Windows runtime dependency binding is invalid'

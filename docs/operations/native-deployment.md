@@ -61,7 +61,7 @@ pwsh -NoProfile -File tools/write-windows-native-package.ps1 `
 ```
 
 The writer exports the selected commit to an isolated directory, performs a locked all-feature
-release build, and binds the executable, its required LLVM `libunwind.dll`, runtime dependency
+release build, and binds the executable, any imported LLVM `libunwind.dll`, runtime dependency
 metadata, `Cargo.lock`, license notices, dependency inventory, CycloneDX SBOM, configuration
 example, runbook, and service tools in `native-package-manifest.json`. The local
 manifest intentionally remains release-ineligible until an independent signature and the actual

@@ -154,24 +154,31 @@ try {
     $llvmDirectory = Split-Path -Parent $clang.Source
     $importReader = Join-Path $llvmDirectory 'llvm-readobj.exe'
     $libunwind = Join-Path $llvmDirectory 'libunwind.dll'
-    if (-not (Test-Path -LiteralPath $importReader -PathType Leaf) -or
-        -not (Test-Path -LiteralPath $libunwind -PathType Leaf)) {
-        throw 'the LLVM runtime used by the Windows build is incomplete'
+    if (-not (Test-Path -LiteralPath $importReader -PathType Leaf)) {
+        throw 'the LLVM import reader used by the Windows build is unavailable'
     }
     $imports = (& $importReader --coff-imports (Join-Path $binDirectory 'tastegeo-server.exe') |
         Out-String)
-    if ($LASTEXITCODE -ne 0 -or $imports -notmatch '(?im)^\s*Name:\s*libunwind\.dll\s*$') {
-        throw 'the Windows binary runtime dependency contract changed'
+    if ($LASTEXITCODE -ne 0) {
+        throw 'the Windows binary import table is unreadable'
     }
-    Copy-Item -LiteralPath $libunwind -Destination (Join-Path $binDirectory 'libunwind.dll')
-    $runtimeDependencies = [ordered]@{
-        schema_version = 1
-        rust_target = 'x86_64-pc-windows-msvc'
-        dependencies = @([ordered]@{
+    $requiresLibunwind = $imports -match '(?im)^\s*Name:\s*libunwind\.dll\s*$'
+    $runtimeDependencyRecords = @()
+    if ($requiresLibunwind) {
+        if (-not (Test-Path -LiteralPath $libunwind -PathType Leaf)) {
+            throw 'the imported LLVM runtime is unavailable'
+        }
+        Copy-Item -LiteralPath $libunwind -Destination (Join-Path $binDirectory 'libunwind.dll')
+        $runtimeDependencyRecords = @([ordered]@{
             name = 'libunwind.dll'
             provider = 'LLVM toolchain adjacent to clang.exe used for the build'
             sha256 = (Get-FileHash -LiteralPath $libunwind -Algorithm SHA256).Hash.ToLowerInvariant()
         })
+    }
+    $runtimeDependencies = [ordered]@{
+        schema_version = 1
+        rust_target = 'x86_64-pc-windows-msvc'
+        dependencies = $runtimeDependencyRecords
     }
     Copy-Item -LiteralPath (Join-Path $source 'Cargo.lock') -Destination (Join-Path $staging 'Cargo.lock')
     Copy-Item -LiteralPath (Join-Path $source 'LICENSE.md') -Destination $staging
@@ -190,7 +197,6 @@ try {
 
     $payload = @(
         Get-RelativeSha256 $staging (Join-Path $binDirectory 'tastegeo-server.exe')
-        Get-RelativeSha256 $staging (Join-Path $binDirectory 'libunwind.dll')
         Get-RelativeSha256 $staging (Join-Path $staging 'Cargo.lock')
         Get-RelativeSha256 $staging (Join-Path $staging 'LICENSE.md')
         Get-RelativeSha256 $staging (Join-Path $staging 'THIRD_PARTY_NOTICES.md')
@@ -202,7 +208,11 @@ try {
         Get-RelativeSha256 $staging (Join-Path $staging 'dependency-inventory.json')
         Get-RelativeSha256 $staging (Join-Path $staging 'runtime-dependencies.json')
         Get-RelativeSha256 $staging (Join-Path $staging 'sbom.cdx.json')
-    ) | Sort-Object path
+    )
+    if ($requiresLibunwind) {
+        $payload += Get-RelativeSha256 $staging (Join-Path $binDirectory 'libunwind.dll')
+    }
+    $payload = @($payload | Sort-Object path)
     $manifest = [ordered]@{
         schema_version = 1
         product = 'TasteGeo'
