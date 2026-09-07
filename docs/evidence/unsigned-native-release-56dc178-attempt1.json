@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "profile": "unsigned-native-windows-linux-v1",
+  "assembly_source_revision": "56dc178fcb709f1677d602107431c6f3f256a2de",
+  "windows_package": {
+    "source_revision": "1fbb702832e5e458fd3aa8744ab0703ca2a4cec4",
+    "binary_sha256": "b8d344a0adca5367e08217281572be5f70355c719d590cf1fd75e52605b75a81",
+    "payload_file_count": 12,
+    "cargo_package_count": 385,
+    "runtime_dependency_count": 0,
+    "locked_all_features_release_build": "pass",
+    "verification": "pass"
+  },
+  "linux_package": {
+    "package_source_revision": "84f1a0916c3c836f128a8340ea93b0733f48b209",
+    "binary_source_revision": "bcc16f250544236ac8d7a84e46e843674f7e8fad",
+    "binary_sha256": "e9fc846bde53b5d5401bd07c786d23c1aa26b48c3f50950238f53f3df3ca6c6d",
+    "payload_file_count": 11,
+    "application_input_equivalence": true,
+    "build_reused": true,
+    "verification": "pass"
+  },
+  "artifacts": [
+    {
+      "name": "tastegeo-windows-x86_64.zip",
+      "size_bytes": 11471044,
+      "sha256": "3cd00e4e9e1e9e5deb8fab16ae8feff2a64c8b6ad6889e41b12973adb5494814"
+    },
+    {
+      "name": "tastegeo-linux-x86_64.tar",
+      "size_bytes": 28632064,
+      "sha256": "eaa833c9f13ae88630858f05cfc91fac1b699ffdb58d233317f4d66cdb3cdee6"
+    },
+    {
+      "name": "tastegeo-source.tar",
+      "size_bytes": 99829760,
+      "sha256": "bf0c573c79b317f3b4514de1dc420cf7095454f85170d4a98acfc7648e3b38a4"
+    }
+  ],
+  "assembly": {
+    "payload_file_count": 13,
+    "sha256_record_count": 14,
+    "manifest_sha256": "6f25f966f6c69a3faaee8d95f48e3681c65a5db8ab966637acab48c9795edaa4",
+    "sha256sums_sha256": "aefebe42dfdf78e63184bb2f51e39d24ceaf2d7da0aba643b46f9f8933b1b526",
+    "independent_reextraction_verification": "pass",
+    "configured_sensitive_value_hits": 0
+  },
+  "decision": "pass_unsigned",
+  "signed": false,
+  "release_evidence": false
+}

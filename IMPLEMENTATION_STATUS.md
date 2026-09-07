@@ -1680,3 +1680,26 @@ represented as PASS.
   Attempt 2 at 86,400 seconds with zero errors by exact evidence digest. The machine-readable bridge
   is `docs/release-main-binding.json`; all three results retain their existing functional scope and
   `release_evidence=false` status.
+
+## 2026-09-08 — Unsigned manual Windows/Linux release assembly passed
+
+- Implemented fail-closed Windows and Linux native package writers/verifiers plus a combined unsigned
+  assembly writer and independent re-extraction verifier. ADR 0569 and the native deployment runbook
+  define the reuse and release-ineligibility boundaries.
+- Built one clean, locked, all-feature optimized Windows x86_64 package from source revision
+  `1fbb702832e5e458fd3aa8744ab0703ca2a4cec4`. The verifier passed 12 payload files and 385 Cargo
+  packages. PE import inspection found no external `libunwind.dll` requirement for this build and
+  bound an empty runtime dependency set.
+- Reused the verified Revision 4 Linux x86_64 ELF from source revision
+  `bcc16f250544236ac8d7a84e46e843674f7e8fad` without recompilation. Git verified no Cargo,
+  crate, asset or packaging input change; its 11-file package verifier passed.
+- Assembled Windows ZIP, Linux TAR, exact source TAR, two CycloneDX 1.6 SBOMs, license and third-party
+  notices, unsigned provenance, platform manifests and `SHA256SUMS.txt` at assembly revision
+  `56dc178fcb709f1677d602107431c6f3f256a2de`.
+- Verified all 13 manifest payloads and 14 checksum records, re-extracted both native archives into a
+  previously absent independent directory, and reran both platform verifiers successfully.
+  Configured sensitive values were found in zero of 58 scanned text metadata/package files.
+- The structured record is `docs/evidence/unsigned-native-release-56dc178-attempt1.json`. This is
+  `pass_unsigned` and `release_evidence=false`; signing, production qualification, distributed
+  runtime, independent FFI audit and final acceptance remain pending. GitHub Actions, signing,
+  deployment and Revision 4 were not executed.
