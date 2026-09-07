@@ -193,6 +193,8 @@ cardinality, applicability 또는 허용 기준은 완화하지 않았다.
 
 - 기능 및 Revision 4 기준 Git HEAD: `bcc16f250544236ac8d7a84e46e843674f7e8fad`
 - 해당 revision은 Revision 4 시작과 종료 시 clean source였고 `origin/main`과 일치했다.
+- main-only 통합 기준: `c4a04da72347fed4a23107f5f5b2396888cdac27`; 요청 revision `3660a13`과
+  tree digest가 동일하며 기능 빌드 입력 변경은 없다.
 - WFS Attempt 31, WMTS Attempt 39 및 Revision 4는 각 실행의 source/binary/harness 또는
   qualification binding에 별도로 고정되어 있다.
 - 이 보고서와 상태 문서 갱신은 증거 수집 이후의 문서 변경이며 Candidate bytes를 변경하지 않는다.

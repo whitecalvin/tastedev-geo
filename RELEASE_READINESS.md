@@ -1,7 +1,9 @@
 # TasteGeo release readiness
 
-Re-audited on 2026-09-08 for verified source revision
-`bcc16f250544236ac8d7a84e46e843674f7e8fad`.
+Re-audited on 2026-09-08 for functional source revision
+`bcc16f250544236ac8d7a84e46e843674f7e8fad` and main consolidation binding base
+`c4a04da72347fed4a23107f5f5b2396888cdac27`. The consolidation tree is byte-identical to requested
+main revision `3660a139f07672b653c36688deca9742b1c330b0`; application build inputs did not change.
 
 | Gate | State | Current evidence | Required next evidence |
 |---|---|---|---|

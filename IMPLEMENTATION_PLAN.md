@@ -1,7 +1,8 @@
 # TasteGeo implementation plan
 
-Re-audited on 2026-09-08 against verified base source revision
-`bcc16f250544236ac8d7a84e46e843674f7e8fad`.
+Re-audited on 2026-09-08 against functional source revision
+`bcc16f250544236ac8d7a84e46e843674f7e8fad` and the main-only consolidation binding base
+`c4a04da72347fed4a23107f5f5b2396888cdac27`.
 
 ## Execution rules
 

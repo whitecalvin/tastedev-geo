@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "product": "TasteGeo",
+  "assessed_at": "2026-09-08",
+  "repository": "whitecalvin/tastegeo-server",
+  "branch_policy": {
+    "development_branch": "main",
+    "local_branch_count": 1,
+    "remote_branch_count": 1
+  },
+  "binding": {
+    "functional_source_revision": "bcc16f250544236ac8d7a84e46e843674f7e8fad",
+    "requested_main_revision": "3660a139f07672b653c36688deca9742b1c330b0",
+    "consolidation_revision": "c4a04da72347fed4a23107f5f5b2396888cdac27",
+    "requested_and_consolidated_tree_sha1": "8dd752fcf99e64e2acb7ada71ccee5edfe835494",
+    "application_build_inputs_changed": false,
+    "rebuild_required": false
+  },
+  "functional_evidence": [
+    {
+      "id": "WFS-2.0.2-ATTEMPT-31",
+      "path": ".runtime/wfs20-cite-attempt-31/candidate/evidence/official-attempt31-observation.json",
+      "storage": "local-preserved",
+      "sha256": "255d3ec4369d045ddae00aacc52a8b54c6af3a02bc810bba98af0094a17775c5",
+      "total": 183,
+      "passed": 183,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "id": "WMTS-1.0-ATTEMPT-39",
+      "path": ".runtime/wfs20-cite-attempt-39/candidate/evidence/official-attempt39-result.json",
+      "storage": "local-preserved",
+      "sha256": "b9775a81d2d19b4feb935eb0977a06d5f8ecb60febb64f302d694bec17dfb491",
+      "total": 62,
+      "passed": 62,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "id": "REVISION-4-LINUX-PREVIEW-ATTEMPT-2",
+      "path": "docs/evidence/revision4-linux-preview-bcc16f2-attempt2.json",
+      "storage": "repository",
+      "sha256": "40baad4bedd97e1293a911f016f89ba1b53519fdb5873681e6338d640696b8a6",
+      "duration_seconds": 86400,
+      "error_count": 0,
+      "release_evidence": false
+    }
+  ],
+  "release_evidence": false
+}

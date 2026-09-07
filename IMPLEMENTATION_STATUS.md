@@ -1665,3 +1665,18 @@ represented as PASS.
 - Disabled the repository-level GitHub Actions permission through the GitHub API and verified the
   resulting `enabled=false` state before publication. No workflow, signing, deployment or Revision 4
   operation was executed. Application source and runtime behavior are unchanged.
+
+## 2026-09-08 — Main-only branch consolidation and release binding
+
+- Integrated every outstanding local and remote branch tip into `main` history at consolidation
+  revision `c4a04da72347fed4a23107f5f5b2396888cdac27` without importing obsolete branch trees. Its tree
+  digest exactly matches requested main revision `3660a139f07672b653c36688deca9742b1c330b0`.
+- Deleted all other local and remote branch refs. Subsequent work uses `main`; preserved historical
+  worktree files were not deleted.
+- Verified that no application build input changed from functional source revision
+  `bcc16f250544236ac8d7a84e46e843674f7e8fad` to requested main revision `3660a13`, so no application
+  rebuild was required.
+- Revalidated the preserved WFS Attempt 31 result at 183/183, WMTS Attempt 39 at 62/62, and Revision 4
+  Attempt 2 at 86,400 seconds with zero errors by exact evidence digest. The machine-readable bridge
+  is `docs/release-main-binding.json`; all three results retain their existing functional scope and
+  `release_evidence=false` status.
