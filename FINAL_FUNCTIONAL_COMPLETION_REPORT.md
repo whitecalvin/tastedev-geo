@@ -248,7 +248,7 @@ cardinality, applicability 또는 허용 기준은 완화하지 않았다.
 
 - 공식 독립 attestation 및 서명
 - GitHub manual/release workflow
-- hosted coverage fuzz (`FUZZ-002`)
+- hosted coverage fuzz (`FUZZ-002`) independent signature; the manual Ubuntu 3-target campaign passed
 - production runtime/OCI 검증
 - 다중 노드·failure domain·partition·자동 rollback (`DIST-001`)
 - 독립 FFI 감사 (`FFI-001`)

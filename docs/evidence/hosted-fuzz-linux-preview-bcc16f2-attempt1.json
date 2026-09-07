@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "profile": "linux-x86_64-manual-hosted-fuzz-preview",
+  "source_revision": "bcc16f250544236ac8d7a84e46e843674f7e8fad",
+  "source_archive_sha256": "31c2e6596b252ea0dd09d89d92e38638bcc2b009f1aa8c4c7db0aa667dd6e33e",
+  "fuzz_lock_sha256": "fab80173462b273fa32e65ff6c705bde9ace5a05042fef841ddacb7453e42be7",
+  "toolchain": {
+    "rust": "nightly-2026-08-01",
+    "rustc": "1.99.0-nightly",
+    "cargo_fuzz": "0.13.2",
+    "clang": "21.1.8"
+  },
+  "campaign": {
+    "duration_limit_seconds_per_target": 120,
+    "rss_limit_mb_per_target": 2048,
+    "target_count": 3,
+    "crash_artifact_count": 0,
+    "targets": [
+      {
+        "target": "geometry_parsers",
+        "exit_code": 0,
+        "coverage_edges": 1837,
+        "executed_units": 11453688
+      },
+      {
+        "target": "geotiff_open",
+        "exit_code": 0,
+        "coverage_edges": 1108,
+        "executed_units": 768931
+      },
+      {
+        "target": "service_parsers",
+        "exit_code": 0,
+        "coverage_edges": 4147,
+        "executed_units": 1726735
+      }
+    ]
+  },
+  "transfer_bundle": {
+    "sha256": "630b2538dc6610159087b9d18419292e7bb6b828fa25669152e2dbea0e06bc76",
+    "size_bytes": 401155,
+    "archive_entry_count": 14,
+    "internal_file_count": 11,
+    "internal_sha256_verification": "pass",
+    "independent_local_verifier": "pass",
+    "configured_sensitive_value_hits": 0,
+    "credentialed_uri_file_hits": 0
+  },
+  "decision": "pass_unsigned",
+  "signed": false,
+  "release_evidence": false
+}

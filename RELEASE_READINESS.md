@@ -9,7 +9,7 @@ Re-audited on 2026-09-08 for verified source revision
 | Reference-backed PostGIS parity | PARTIAL | Direct connectivity, schema/hits, clean digest-bound feature parity PASS; clean digest-bound DIFF-016 exact parity PASS | Remaining matrix cases and signed component evidence |
 | Hosted build and signed artifacts | PARTIAL | Fast gate PASS; earlier release artifacts are not current-source proof | Exact-main manual hosted run and isolated download verification |
 | OCI runtime | HOLD | Policy and verifier exist | Actual non-root, read-only, network-isolated runtime PASS |
-| Hosted fuzz and security | HOLD | Automated matrix exists; `FUZZ-002`, `DIST-001`, `FFI-001` pending | Signed hosted fuzz plus production distributed and independent FFI reports |
+| Hosted fuzz and security | HOLD | `FUZZ-002` manual Ubuntu campaign PASS: 3/3 targets, zero crashes, source/lock/bundle binding verified; `DIST-001` and `FFI-001` pending | Independent fuzz signature plus production distributed and independent FFI reports |
 | Distributed runtime | HOLD | Hosted precursor contracts exist | At least two independent nodes with signed aggregate evidence |
 | Revision 4 endurance | PASS (Linux preview) | Attempt 2: 86,400/86,400 seconds, 306,396 pairs, zero errors, readiness/memory preserved, source/binary/qualification binding PASS | Independent attestation is still required before using this preview result as release evidence |
 | Nine signed components | HOLD | Component policy exists | Nine source/image-bound PASS reports with independent signature verification |
@@ -21,6 +21,10 @@ Re-audited on 2026-09-08 for verified source revision
 The aggregate differential matrix passes from one clean source/digest-bound candidate. The immediate
 differential gate is assembly and independent verification of environment-identity-bound signed
 component evidence.
+The unsigned `FUZZ-002` execution portion passes on the isolated Ubuntu host for the functional
+release revision. Its downloaded immutable bundle passes local member-digest and repository verifier
+checks, but remains `release_evidence=false` until the final independent signing stage. GitHub Actions
+was not used.
 The DIFF-016 executor is standalone and
 bounded; its corrected diagnostic passes for
 both reference and candidate after restoring the deployed extension's explicit probe-header contract.

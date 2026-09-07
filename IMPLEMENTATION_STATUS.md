@@ -1628,3 +1628,24 @@ represented as PASS.
 - The functional/endurance gate is PASS for the Linux preview profile, but the observation remains
   `release_evidence=false`. No signing, GitHub workflow, production deployment, distributed test,
   external FFI audit, rollout promotion or additional Revision 4 execution was performed.
+
+## 2026-09-08 — Manual Ubuntu hosted fuzz campaign passed without GitHub Actions
+
+- Confirmed that the functional release revision
+  `bcc16f250544236ac8d7a84e46e843674f7e8fad` and current HEAD differ only in documentation and
+  evidence files; workspace and fuzz build inputs are unchanged.
+- Prepared a new isolated Ubuntu x86_64 attempt, verified zero prior attempt/process state, installed
+  the missing native compiler utilities, and pinned `nightly-2026-08-01` with `cargo-fuzz 0.13.2`.
+- SHA-256 verified the source archive and runner before extraction, required the committed
+  `fuzz/Cargo.lock`, prefetched the locked dependency graph once, and ran each of the three fuzz
+  targets once with a 120-second duration and 2,048 MiB RSS bound.
+- `geometry_parsers`, `geotiff_open`, and `service_parsers` all exited zero with positive coverage
+  and execution counts. The campaign produced three summaries and zero crash artifacts; the fuzz
+  lock and source archive remained unchanged.
+- Downloaded the bounded evidence archive and independently verified its archive digest, all 11
+  internal file digests, three-summary cardinality, exits, coverage and execution counts. Configured
+  sensitive-value and credentialed-URI scans reported zero matches.
+- `docs/evidence/hosted-fuzz-linux-preview-bcc16f2-attempt1.json` and ADR 0566 record the result.
+  The state is `pass_unsigned` and `release_evidence=false`; the independent signature remains for
+  the final signing stage. GitHub Actions, other workflows, deployment, signing and Revision 4 were
+  not executed.

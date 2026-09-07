@@ -58,7 +58,8 @@ foreach ($case in $cases) {
         throw "duplicate security matrix case: $($case.id)"
     }
     $ids[$case.id] = $true
-    if ($case.status -notin @('automated', 'hosted-pending', 'external-pending')) {
+    if ($case.status -notin @(
+            'automated', 'hosted-pending', 'hosted-pass-signature-pending', 'external-pending')) {
         throw "invalid security matrix status: $($case.id)"
     }
 }
