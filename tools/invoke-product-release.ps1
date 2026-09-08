@@ -138,6 +138,12 @@ if (-not $Resume -and -not $Force -and -not $changeState.HasChanges) {
     Write-Output '릴리스할 수정된 내용이 없습니다.'
     exit 0
 }
+$windowsCheckpointPath = Join-Path $root "artifacts\reports\windows-release-$version.json"
+$resumeWindows = $Resume -and (Test-Path -LiteralPath $windowsCheckpointPath -PathType Leaf)
+if ($Resume -and -not $resumeWindows) {
+    Write-Output 'Windows checkpoint is absent; resume will continue from the Windows preparation gate.'
+}
+
 if (-not $Resume) {
     Write-Output "Latest published Release: $(if ([string]::IsNullOrWhiteSpace($changeState.LatestTag)) { '(none)' } else { $changeState.LatestTag })"
     Write-Output "Changed content: $(if ($changeState.HasChanges) { 'yes' } else { 'no; Force requested' })"
@@ -185,7 +191,7 @@ if ([string]::IsNullOrWhiteSpace($gitSigningKey) -or
     throw 'TasteGeo Git SSH signing public key is not configured or is unavailable.'
 }
 
-if (-not $Resume) {
+if (-not $Resume -or -not $resumeWindows) {
     Invoke-Checked git.exe @('-C', $root, 'add', '--all') | Out-Null
     Invoke-Checked git.exe @('-C', $root, 'diff', '--cached', '--check') | Out-Null
     $stagedFiles = Invoke-Checked git.exe @('-C', $root, 'diff', '--cached', '--name-only')
@@ -208,9 +214,11 @@ if (-not $Resume) {
     }
 }
 
-$windowsArguments = @('-Config', (Join-Path $root 'release.windows.json'))
-if ($Resume) { $windowsArguments += '-Resume' }
-& (Join-Path $shared 'Prepare-WindowsProductRelease.ps1') @windowsArguments
+$windowsParameters = @{
+    Config = Join-Path $root 'release.windows.json'
+    Resume = [bool]$resumeWindows
+}
+& (Join-Path $shared 'Prepare-WindowsProductRelease.ps1') @windowsParameters
 if ($LASTEXITCODE -ne 0) { throw 'TasteGeo Windows build/sign/package failed.' }
 & (Join-Path $PSScriptRoot 'prepare-linux-release.ps1') -Resume:$Resume
 if ($LASTEXITCODE -ne 0) { throw 'TasteGeo Linux build/sign/package failed.' }
@@ -231,16 +239,22 @@ $checksumInputs | ForEach-Object {
     "{0}  {1}" -f (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant(), $_.Replace('\', '/')
 } | Set-Content -LiteralPath $checksumPath -Encoding ascii
 
-$releaseArguments = @('-Config', $productConfigPath)
-if ($Publish) { $releaseArguments += '-Publish' }
-if ($Resume) { $releaseArguments += '-Resume' }
-if ($Force) { $releaseArguments += '-Force' }
-if ($Yes) { $releaseArguments += '-Yes' }
+$sourceTag = [string]$product.github.sourceTag
+& git.exe -C $root rev-parse --verify --quiet "refs/tags/$sourceTag" *> $null
+$resumePublication = $Resume -and $LASTEXITCODE -eq 0
+$global:LASTEXITCODE = 0
+$releaseParameters = @{
+    Config = $productConfigPath
+    Publish = [bool]$Publish
+    Resume = [bool]$resumePublication
+    Force = [bool]$Force
+    Yes = [bool]($Yes -or $Resume)
+}
 Initialize-TasteGeoDistributionRepository
-& (Join-Path $shared 'Publish-ProductRelease.ps1') @releaseArguments
+& (Join-Path $shared 'Publish-ProductRelease.ps1') @releaseParameters
 if ($LASTEXITCODE -ne 0) { throw 'TasteGeo GitHub release publication failed.' }
 if ($Publish) {
-    & (Join-Path $PSScriptRoot 'promote-website-release.ps1') -Resume:$Resume
+    & (Join-Path $PSScriptRoot 'promote-website-release.ps1') -Resume:$resumePublication
     if ($LASTEXITCODE -ne 0) {
         throw 'TasteGeo GitHub releases are published, but tastegeo-web promotion failed. Resume the same release after correcting only the website promotion input.'
     }
