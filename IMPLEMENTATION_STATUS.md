@@ -1703,6 +1703,26 @@ represented as PASS.
   `pass_unsigned` and `release_evidence=false`; signing, production qualification, distributed
   runtime, independent FFI audit and final acceptance remain pending.
 
+## 2026-09-09 — Public Windows/Linux package runtime qualification
+
+- Downloaded public TasteGeo 0.1.0 Windows and Linux packages through the release URLs exposed by
+  `https://tastegeo.com/download/`. Both byte counts and published archive SHA-256 values matched.
+- The Windows Authenticode signature is valid. The extracted public executable passed readiness,
+  WMS capabilities, isolated-CWD execution, process termination and configured-value non-disclosure.
+  The same binary passed migration, backup, independent restore and rollback readiness with 542
+  byte-bound items, RPO 0, 2,161 ms restore and 1,715 ms rollback.
+- The Linux package verifier passed before transfer. On the Ubuntu x86_64 qualification host its
+  binary had no unresolved linkage, passed initial readiness and WMS, exited zero on SIGTERM in 5 ms,
+  restarted with readiness, recovered a durable REST workspace, preserved the exact state digest,
+  passed a second WMS read and exited zero on the second SIGTERM in 5 ms. Residual process/listener
+  counts are both zero and configured sensitive-value hits are zero.
+- The first Linux fixture was intentionally fail-closed by a conflicting anonymous-plus-bearer test
+  input. It was preserved and not retried. A corrected new zero-state Attempt 2 disabled anonymous
+  reads and forwarded the generated reader identity; Attempt 2 passed.
+- `docs/evidence/public-native-runtime-v0.1.0-20260909.json` binds both archive and binary digests to
+  the runtime results. The diagnostic remains `release_evidence=false`; Windows graceful service
+  shutdown was not observed because the current session is non-administrator.
+
 ## 2026-09-08 — Shared release-toolkit registration
 
 - Added repository-local npm entry points for the shared GXSOFT Rust toolchain, cache and release

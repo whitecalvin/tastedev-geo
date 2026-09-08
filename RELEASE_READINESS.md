@@ -9,7 +9,7 @@ main revision `3660a139f07672b653c36688deca9742b1c330b0`; application build inpu
 |---|---|---|---|
 | Same-identity reference differential | HOLD | Connectivity PASS; clean aggregate matrix PASS: 17/17 cases, 76/76 requests, pending 0 | Environment-identity-bound signed component evidence |
 | Reference-backed PostGIS parity | PARTIAL | Direct connectivity, schema/hits, clean digest-bound feature parity PASS; clean digest-bound DIFF-016 exact parity PASS | Remaining matrix cases and signed component evidence |
-| Manual hosted build and signed artifacts | PARTIAL | Unsigned Windows/Linux native assembly PASS: locked Windows build, verified reused Linux ELF, SBOM/license/provenance/SHA-256 and independent re-extraction; GitHub Actions workflows are removed | Independent final-stage signatures and production qualification |
+| Manual hosted build and signed artifacts | PARTIAL | Unsigned assembly PASS; public 0.1.0 archive checksums, Windows Authenticode, Windows/Linux readiness, restart/recovery and Linux graceful SIGTERM PASS | Windows graceful service shutdown, independent final-stage signatures and production qualification |
 | OCI runtime | HOLD | Policy and verifier exist | Actual non-root, read-only, network-isolated runtime PASS |
 | Hosted fuzz and security | HOLD | `FUZZ-002` manual Ubuntu campaign PASS: 3/3 targets, zero crashes, source/lock/bundle binding verified; `DIST-001` and `FFI-001` pending | Independent fuzz signature plus production distributed and independent FFI reports |
 | Distributed runtime | HOLD | Hosted precursor contracts exist | At least two independent nodes with signed aggregate evidence |

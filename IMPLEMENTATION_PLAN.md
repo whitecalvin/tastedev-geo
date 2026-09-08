@@ -56,8 +56,10 @@ Re-audited on 2026-09-08 against functional source revision
 The core functional profile, WFS 183/183, WMTS 62/62, the 17-case/76-request differential matrix,
 manual Ubuntu hosted fuzz and Revision 4 Linux preview 86,400-second endurance observation pass for
 the bound source candidate. Do not repeat these unchanged gates. Manual Windows/Linux package and
-unsigned supply-chain assembly passed with independently re-extracted Windows/Linux packages,
+unsigned supply-chain evidence assembly passed with independently re-extracted Windows/Linux packages,
 CycloneDX SBOMs, license notices, unsigned provenance and SHA-256 binding. Preserve it without
-rebuilding unchanged inputs. Reference differential evidence remains HOLD until the local GeoServer
+rebuilding unchanged inputs. Public 0.1.0 Windows/Linux package runtime diagnostics now also pass
+readiness, restart and state recovery; Linux graceful SIGTERM passes while Windows graceful service
+shutdown remains unobserved. Reference differential evidence remains HOLD until the local GeoServer
 listener is restored. Independent signing, production qualification, distributed runtime and
 external FFI audit stay deferred to their final approved stages.
