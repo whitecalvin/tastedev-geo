@@ -19,6 +19,38 @@ $output = [IO.Path]::GetFullPath((Join-Path $root $config.outputDirectory))
 $packagePath = Join-Path $output $packageName
 $signaturePath = "$packagePath.sig"
 $sbomPath = Join-Path $output 'tastegeo-linux-sbom.cdx.json'
+$entryPath = Join-Path $output 'release-entry-linux-x86_64.json'
+
+function Test-SshSignature {
+    param([string]$Payload, [string]$Signature, [string]$PublicKey)
+    if (-not (Test-Path -LiteralPath $Payload -PathType Leaf) -or
+        -not (Test-Path -LiteralPath $Signature -PathType Leaf)) { return $false }
+    $allowedSigners = Join-Path ([IO.Path]::GetTempPath()) ('tastegeo-signers-' + [guid]::NewGuid().ToString('N'))
+    try {
+        "$($config.signing.principal) $((Get-Content -LiteralPath $PublicKey -Raw).Trim())" |
+            Set-Content -LiteralPath $allowedSigners -Encoding utf8NoBOM
+        $startInfo = [Diagnostics.ProcessStartInfo]::new()
+        $startInfo.FileName = 'ssh-keygen.exe'
+        foreach ($argument in @('-Y','verify','-f',$allowedSigners,'-I',[string]$config.signing.principal,'-n','file','-s',$Signature)) {
+            $startInfo.ArgumentList.Add($argument)
+        }
+        $startInfo.UseShellExecute = $false
+        $startInfo.RedirectStandardInput = $true
+        $startInfo.RedirectStandardOutput = $true
+        $startInfo.RedirectStandardError = $true
+        $process = [Diagnostics.Process]::Start($startInfo)
+        $bytes = [IO.File]::ReadAllBytes($Payload)
+        try {
+            $process.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length)
+            $process.StandardInput.Close()
+            $process.WaitForExit()
+        }
+        finally { [Array]::Clear($bytes, 0, $bytes.Length) }
+        return $process.ExitCode -eq 0
+    }
+    catch { return $false }
+    finally { Remove-Item -LiteralPath $allowedSigners -Force -ErrorAction SilentlyContinue }
+}
 
 Write-Output "TasteGeo Linux x86_64 release $version"
 Write-Output "Build host: $($config.user)@$($config.host)"
@@ -38,6 +70,21 @@ $head = (& git -C $root rev-parse HEAD).Trim()
 if ($LASTEXITCODE -ne 0 -or $head -notmatch '^[0-9a-f]{40}$') { throw 'Git HEAD is unavailable.' }
 if (-not [string]::IsNullOrWhiteSpace((& git -C $root status --porcelain --untracked-files=all | Out-String).Trim())) {
     throw 'TasteGeo Linux release requires a clean working tree.'
+}
+
+if ($Resume -and (Test-Path -LiteralPath $entryPath -PathType Leaf)) {
+    $entry = Get-Content -LiteralPath $entryPath -Raw | ConvertFrom-Json -Depth 20
+    $downloadsValid = $entry.version -ceq $version
+    foreach ($download in @($entry.downloads)) {
+        $path = Join-Path $output ([string]$download.file)
+        $downloadsValid = $downloadsValid -and (Test-Path -LiteralPath $path -PathType Leaf) -and
+            (Get-Item -LiteralPath $path).Length -eq [long]$download.size -and
+            (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant() -ceq [string]$download.sha256
+    }
+    if ($downloadsValid -and (Test-SshSignature -Payload $packagePath -Signature $signaturePath -PublicKey $publicKey)) {
+        Write-Output "Reusing verified Linux signed package: $packagePath"
+        exit 0
+    }
 }
 
 [IO.Directory]::CreateDirectory($output) | Out-Null
@@ -77,7 +124,8 @@ mkdir -p "$release_dir"
 '@
     $remoteScript = $remoteScript.Replace('__REMOTE__', $remoteDirectory).Replace('__MODE__', $prepareMode)
     $remoteScript = $remoteScript.Replace("`r`n", "`n") + "`n"
-    $remoteScript | & ssh.exe @sshOptions $target 'bash -s'
+    $remoteScriptBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($remoteScript))
+    & ssh.exe @sshOptions $target "printf '%s' '$remoteScriptBase64' | base64 -d | bash"
     if ($LASTEXITCODE -ne 0) { throw 'TasteGeo remote release directory preparation failed.' }
 
     & scp.exe -q @sshOptions $sourceArchive $sourceHashPath "${target}:$remoteDirectory/"
@@ -105,7 +153,8 @@ printf '{"schema_version":1,"source_commit":"__HEAD__","candidate_sha256":"%s"}\
         Replace('__CARGO__', [string]$config.cargoPath).
         Replace('__HEAD__', $head).
         Replace("`r`n", "`n") + "`n"
-    $buildScript | & ssh.exe @sshOptions $target 'bash -s'
+    $buildScriptBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($buildScript))
+    & ssh.exe @sshOptions $target "printf '%s' '$buildScriptBase64' | base64 -d | bash"
     if ($LASTEXITCODE -ne 0) { throw 'TasteGeo Linux release build failed.' }
     & scp.exe -q @sshOptions "${target}:$remoteDirectory/tastegeo-server" $binary
     if ($LASTEXITCODE -ne 0) { throw 'TasteGeo Linux binary download failed.' }
@@ -122,6 +171,10 @@ printf '{"schema_version":1,"source_commit":"__HEAD__","candidate_sha256":"%s"}\
     }
     Copy-Item -LiteralPath (Join-Path $packageDirectory 'sbom.cdx.json') -Destination $sbomPath -Force
 
+    if ($Resume -and (Test-Path -LiteralPath $signaturePath -PathType Leaf) -and
+        -not (Test-SshSignature -Payload $packagePath -Signature $signaturePath -PublicKey $publicKey)) {
+        Remove-Item -LiteralPath $signaturePath -Force
+    }
     & (Join-Path $root '..\tools\cross-platform-release\New-SshDetachedSignature.ps1') `
         -InputPath $packagePath -PrivateKeyPath $identity -PublicKeyPath $publicKey `
         -SignaturePath $signaturePath `
@@ -145,7 +198,7 @@ printf '{"schema_version":1,"source_commit":"__HEAD__","candidate_sha256":"%s"}\
             signaturePublisher=[string]$config.signing.signaturePublisher
         }
     } | ConvertTo-Json -Depth 20 |
-        Set-Content -LiteralPath (Join-Path $output 'release-entry-linux-x86_64.json') -Encoding utf8NoBOM
+        Set-Content -LiteralPath $entryPath -Encoding utf8NoBOM
 }
 finally {
     if (Test-Path -LiteralPath $staging) { Remove-Item -LiteralPath $staging -Recurse -Force }

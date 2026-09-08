@@ -17,4 +17,5 @@
 *.log
 hs_err_pid*.log
 /.cache-archive/
+/artifacts/
 /.codex-hosted-verify-*/

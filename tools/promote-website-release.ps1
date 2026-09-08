@@ -59,9 +59,15 @@ foreach ($command in @('git.exe', 'gh.exe', 'npm.cmd')) {
 if (-not (Test-Path -LiteralPath (Join-Path $website '.git') -PathType Container)) {
     throw "TasteGeo Web checkout is unavailable: $website"
 }
-$expectedRemote = [regex]::Escape([string]$config.github.websiteRepository)
 $remote = [string](Invoke-Checked git.exe @('-C', $website, 'remote', 'get-url', 'origin') | Select-Object -First 1)
-if ($remote -notmatch "(?:github\.com[/:])${expectedRemote}(?:\.git)?$") {
+$expectedRepository = [string](Invoke-Checked gh.exe @(
+    'repo', 'view', [string]$config.github.websiteRepository,
+    '--json', 'nameWithOwner', '--jq', '.nameWithOwner'
+) | Select-Object -First 1)
+$remoteRepository = [string](Invoke-Checked gh.exe @(
+    'repo', 'view', $remote, '--json', 'nameWithOwner', '--jq', '.nameWithOwner'
+) | Select-Object -First 1)
+if ($remoteRepository -cne $expectedRepository) {
     throw "TasteGeo Web origin does not match $($config.github.websiteRepository)."
 }
 $branch = [string](Invoke-Checked git.exe @('-C', $website, 'branch', '--show-current') | Select-Object -First 1)
