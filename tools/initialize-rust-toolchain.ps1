@@ -16,8 +16,8 @@ $rustc = (& rustup which --toolchain $channel rustc).Trim()
 $rustdoc = (& rustup which --toolchain $channel rustdoc).Trim()
 $cargo = (& rustup which --toolchain $channel cargo).Trim()
 $clippyDriver = (& rustup which --toolchain $channel clippy-driver).Trim()
-foreach ($executable in @($rustc, $rustdoc, $cargo, $clippyDriver)) {
-    if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
+foreach ($toolExecutable in @($rustc, $rustdoc, $cargo, $clippyDriver)) {
+    if (-not (Test-Path -LiteralPath $toolExecutable -PathType Leaf)) {
         throw 'Pinned Rust toolchain component is unavailable'
     }
 }

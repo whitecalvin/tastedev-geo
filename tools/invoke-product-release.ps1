@@ -139,7 +139,11 @@ if (-not $Resume -and -not $Force -and -not $changeState.HasChanges) {
     exit 0
 }
 $windowsCheckpointPath = Join-Path $root "artifacts\reports\windows-release-$version.json"
-$resumeWindows = $Resume -and (Test-Path -LiteralPath $windowsCheckpointPath -PathType Leaf)
+$unsignedWindowsArtifact = Join-Path $root 'artifacts\release\windows-x86_64\tastegeo-server.exe'
+$resumeWindows = $Resume -and (
+    (Test-Path -LiteralPath $windowsCheckpointPath -PathType Leaf) -or
+    (Test-Path -LiteralPath $unsignedWindowsArtifact -PathType Leaf)
+)
 if ($Resume -and -not $resumeWindows) {
     Write-Output 'Windows checkpoint is absent; resume will continue from the Windows preparation gate.'
 }
