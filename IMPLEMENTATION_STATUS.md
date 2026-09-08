@@ -1702,3 +1702,142 @@ represented as PASS.
 - The structured record is `docs/evidence/unsigned-native-release-56dc178-attempt1.json`. This is
   `pass_unsigned` and `release_evidence=false`; signing, production qualification, distributed
   runtime, independent FFI audit and final acceptance remain pending.
+
+## 2026-09-08 — Shared release-toolkit registration
+
+- Added repository-local npm entry points for the shared GXSOFT Rust toolchain, cache and release
+  orchestration tools. The external shared-tool path is explicit and contains no credential or
+  environment value.
+- Added `release.pipeline.json` and `release.readiness.json`. The readiness adapter validates the
+  current version source and existing Windows/Linux package evidence in plan mode.
+- The adapter deliberately blocks draft, publish, resume and force modes before mutation while
+  final signing, production qualification and an approved manual publication path remain pending.
+  It does not promote the retained unsigned assembly or Linux preview evidence.
+- `npm run release:product:check` passes and reports `Publish ready: False` with all retained
+  partial/HOLD boundaries. `npm run rust:toolchain:check` passed for the pinned Rust 1.88.0 MSVC
+  toolchain, and `npm run clean:rust-cache -- --WhatIf` passed without deleting the existing cache.
+- JSON parsing, schema-backed plan validation and PowerShell parsing passed. No Rust build, test,
+  signing, GitHub operation, deployment, production qualification or Revision 4 execution was
+  performed because this change affects only release-tool registration and readiness metadata.
+
+## 2026-09-08 — Shared release-tool duplication audit
+
+- Compared the repository's internal Rust and release scripts with the shared GXSOFT toolkit.
+  No functionally equivalent internal cache cleaner, toolchain checker or release orchestrator was
+  found, so no TasteGeo script was deleted.
+- Retained `tools/initialize-rust-toolchain.ps1` because it mutates the caller's Rust environment and
+  is sourced directly by `tools/test-phase0.ps1` and `tools/test-rust-workspace.ps1`; the shared
+  toolchain command only verifies the selected toolchain.
+- Retained native package, signature, evidence and deployment scripts because they are product
+  adapters and policy gates rather than shared orchestration duplicates. No Rust build, test,
+  signing, publication, deployment, production qualification or Revision 4 execution was performed.
+
+## 2026-09-08 — Component-aware shared release model
+
+- Migrated `release.pipeline.json` to the shared component-aware schema. The active `server`
+  component is included in the current product release; the future `admin-web` service is explicitly
+  planned and deferred.
+- The shared orchestrator now validates and displays the same component lifecycle and release-policy
+  contract used by TASTEMAIL and the executable-package products. The deferred administrator web
+  service is not represented as implemented and does not promote current partial release evidence.
+- This change only affects release orchestration metadata and documentation. No Rust build, test,
+  signing, publication, deployment, production qualification or Revision 4 execution was performed.
+
+## 2026-09-08 — Deployment package component registration
+
+- Added the active `application` executable-package component to the shared release pipeline. The
+  product model now distinguishes the deployment package, active server service and deferred future
+  administrator web service.
+- This declaration does not promote the existing unsigned assembly to a signed public release.
+  Signing, production qualification and publication HOLD boundaries remain unchanged.
+- No Rust build, test, signing, publication, deployment, production qualification or Revision 4
+  execution was performed because only release metadata and status documentation changed.
+
+## 2026-09-08 — Project-local shared release commands
+
+- Replaced the repository-local legacy toolkit-prefixed npm aliases with the common
+  `release:product:check`, `draft`, `publish`, `resume` and `force` command family. Every command
+  invokes the shared GXSOFT release tool and the repository's component-aware pipeline config.
+- `npm run release:product:check` passed from the TasteGeo repository root and preserved all current
+  PARTIAL/BLOCKED readiness results. No product-local release implementation was duplicated.
+- No Rust build, test, signing, publication, deployment, production qualification or Revision 4
+  execution was performed because this was an orchestration-command migration and read-only plan.
+
+## 2026-09-08 — GitHub Actions OIDC removal from the active release path
+
+- Removed the three unreferenced GitHub Actions OIDC/Cosign keyless signer scripts and replaced the
+  active component signature verifier with an OpenSSH Ed25519 verifier. The replacement binds the
+  exact evidence bytes, detached signature, signer principal, namespace, public-key fingerprint,
+  verifier binary, verification policy and public-key digest.
+- Replaced the active release environment contract with SSH public-key paths and signer principals.
+  The hosted-build component writer no longer reads GitHub workflow identity variables or invokes
+  Cosign OIDC verification; it verifies an SSH detached signature from an operator-controlled runner.
+- Added reusable shared `New-SshDetachedSignature.ps1` and its real key-generation/sign/verify
+  self-test under the GXSOFT cross-platform release toolkit. The signer refuses fingerprint drift and
+  existing signature output instead of overwriting it.
+- PowerShell parsing passed for every changed active script. The shared SSH signer self-test,
+  component verifier self-test, environment template/preflight policy, hosted-build component policy,
+  full detached-signature component integration test, GitHub Actions-disabled policy and
+  `npm run release:product:check` all passed.
+- No Rust application build, signing of product artifacts, GitHub publication, deployment,
+  production qualification or Revision 4 execution was performed. Final signed artifacts and the
+  independent/native operational evidence remain pending and were not promoted.
+
+## 2026-09-08 — TASTEGEO-local shared build-tool location
+
+- Established the TasteGeo-family shared tool root at
+  `D:\works\projects\GXSOFT\TASTEGEO\sources\v1.0\tools` with the current generic Rust and
+  cross-platform release tools. The TASTEDEV tool copy was preserved for its own product family.
+- Rewired `package.json`, `release.pipeline.json`, `release.readiness.json`, and the SSH component
+  integration test to use only the sibling `../tools` location. The TasteGeo tool catalog registers
+  only `tastegeo`; TASTEDEV product adoption status was not copied into the independent tool root.
+- This is a tool-location and orchestration-path change only. It does not rebuild the Rust
+  application, sign an artifact, publish a release, deploy a service, or rerun Revision 4.
+
+## 2026-09-08 — TASTEMAIL-equivalent local signed release pipeline
+
+- Replaced the readiness-only TasteGeo release adapter with the same local release stages used by
+  TASTEMAIL: Windows x64 build and Azure Authenticode signing, Linux x86_64 build and local SSH
+  Ed25519 detached signing, signed Git tag, source Release, public deployment Release, and local
+  website promotion.
+- Bound the repository roles to `whitecalvin/tastegeo-server`,
+  `whitecalvin/tastegeo-deploys`, and `whitecalvin/tastegeo-web`. The source and website
+  repositories exist; the deployment repository is currently absent and is reported before any
+  expensive build or signing begins.
+- Added schema-backed Windows preparation through the shared Azure signer, an SSH-key-only Linux
+  build/package/sign adapter for the same operator key used by TASTEMAIL, release metadata/SBOM/
+  checksum contracts, and a local `tastegeo-web` promotion adapter for its existing R2 manifest and
+  Jenkins push path.
+- Configured this repository's Git tag signing format and public signing-key path to use SSH. No
+  private key bytes, credentials, or environment values were written to tracked files or output.
+- Public publication remains fail-closed while production qualification is BLOCKED. Draft artifact
+  preparation may be used only after the required deployment repository exists; it does not promote
+  the retained unsigned native assembly or the Linux preview result.
+- PowerShell parsing, JSON/schema validation, the component-aware release plan and `git diff
+  --check` pass. No Rust build/test, Azure signing, Linux SSH build, artifact signature, Git tag,
+  GitHub Release, R2 upload, website push, Jenkins deployment, production qualification, or
+  Revision 4 execution occurred in this tooling-only increment.
+
+## 2026-09-08 — TASTEMAIL-equivalent TasteGeo Web local-push promotion
+
+- Replaced the incomplete TasteGeo R2 staging adapter with the same local-push release-information
+  sequence used by TASTEMAIL: verify the published source and deployment Releases, bind the exact
+  public package assets and SHA-256 values into a bounded payload, run the website promoter, permit
+  only one product manifest change, verify it, commit it, and push `tastegeo-web/main` for the
+  existing webhook/Jenkins path.
+- Added the single website catalog `data/releases/tastegeo.json`, the fail-closed
+  `whitecalvin/tastegeo-deploys` release payload validator, public GitHub Release verifier, and
+  direct-download allowlist. The download page consumes this product catalog; the legacy staged/R2
+  files remain preserved but are not part of the active local-push promotion.
+- Extended the shared release schema with an explicit `local-push` website contract. The generic
+  publisher no longer emits a redundant `repository_dispatch` for this delivery mode; the product
+  adapter owns the local website push. Standalone `website:publish` and
+  `website:publish:check` commands provide the same safe recovery boundary as TASTEMAIL.
+- Release-contract tests pass 3/3, ESLint passes, TypeScript passes, the remaining Vitest suite
+  passes 166/166, and the Next.js production build passes with 208 generated pages. PowerShell
+  parsing, JSON schema validation, and the read-only website promotion plan pass.
+- No Rust build/test, Windows or Linux product build, signing, Git tag, GitHub Release, website
+  manifest publication, Git push, R2 upload, Jenkins deployment, production qualification, or
+  Revision 4 execution occurred. `whitecalvin/tastegeo-deploys` now exists as a public empty
+  repository; actual publication remains blocked by the existing production-qualification HOLD
+  gates and the absence of current signed release artifacts.

@@ -309,7 +309,7 @@ if ($SelfTest) {
         Invoke-ComponentGate $temporaryRoot
         Assert-ConformanceDetailBinding $temporaryRoot $manifest $matrix $runnerStatement `
             'c2VsZi10ZXN0LXNpZ25hdHVyZQ=='
-        $signatureInputOutput = (& (Join-Path $PSScriptRoot 'verify-sigstore-component.ps1') `
+        $signatureInputOutput = (& (Join-Path $PSScriptRoot 'verify-ssh-component-signature.ps1') `
                 -SelfTest -SelfTestEvidencePath `
                 (Join-Path $temporaryRoot 'ogc-conformance-report.json') 2>&1 | Out-String)
         if ($LASTEXITCODE -ne 0 -or

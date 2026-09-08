@@ -18,12 +18,12 @@ function Get-RequiredNames([string]$SelectedProfile) {
             'TASTEGEO_DIFF_READER_TOKEN', 'TASTEGEO_DIFF_ADMIN_TOKEN'
         )
         'ogc-verification' = @(
-            'TASTEGEO_OGC_CITE_CERTIFICATE_IDENTITY',
-            'TASTEGEO_OGC_CITE_OIDC_ISSUER'
+            'TASTEGEO_OGC_CITE_SSH_PUBLIC_KEY_PATH',
+            'TASTEGEO_OGC_CITE_SSH_PRINCIPAL'
         )
         'component-verification' = @(
-            'TASTEGEO_COMPONENT_CERTIFICATE_IDENTITY',
-            'TASTEGEO_COMPONENT_OIDC_ISSUER'
+            'TASTEGEO_COMPONENT_SSH_PUBLIC_KEY_PATH',
+            'TASTEGEO_COMPONENT_SSH_PRINCIPAL'
         )
     }
     if ($SelectedProfile -eq 'all') {
@@ -116,12 +116,8 @@ function Test-Setting([string]$Name, [string]$Value) {
         }
         'GEOSERVER_DATA_DIR' { return Test-Path -LiteralPath $Value -PathType Container }
         { $_ -match '_AUTHORIZATION$' } { return $Value -match '^(?:Basic|Bearer)\s+\S+$' }
-        { $_ -match '_OIDC_ISSUER$' } {
-            $uri = $null
-            return [Uri]::TryCreate($Value, [UriKind]::Absolute, [ref]$uri) -and
-                $uri.Scheme -eq 'https' -and [string]::IsNullOrEmpty($uri.UserInfo)
-        }
-        { $_ -match '_CERTIFICATE_IDENTITY$' } { return $Value.Length -le 2048 }
+        { $_ -match '_SSH_PUBLIC_KEY_PATH$' } { return Test-Path -LiteralPath $Value -PathType Leaf }
+        { $_ -match '_SSH_PRINCIPAL$' } { return $Value -match '^[A-Za-z0-9@._+-]{1,255}$' }
         default { return $Value.Length -ge 8 }
     }
 }
@@ -240,6 +236,9 @@ function Invoke-SelfTest {
     try {
         $data = Join-Path $temporary 'data'
         [IO.Directory]::CreateDirectory($data) | Out-Null
+        $publicKey = Join-Path $temporary 'release-key.pub'
+        [IO.File]::WriteAllText($publicKey, 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAITestKeyOnly release-test',
+            [Text.UTF8Encoding]::new($false))
         $secret = 'never-print-this-secret-value'
         $settings = @{
             TARGET_VERSION = '1.0.0'
@@ -250,10 +249,10 @@ function Invoke-SelfTest {
             GEOSERVER_DATA_DIR = $data
             TASTEGEO_DIFF_READER_TOKEN = $secret
             TASTEGEO_DIFF_ADMIN_TOKEN = $secret
-            TASTEGEO_OGC_CITE_CERTIFICATE_IDENTITY = 'https://example.invalid/workflow'
-            TASTEGEO_OGC_CITE_OIDC_ISSUER = 'https://example.invalid'
-            TASTEGEO_COMPONENT_CERTIFICATE_IDENTITY = 'https://example.invalid/component'
-            TASTEGEO_COMPONENT_OIDC_ISSUER = 'https://example.invalid'
+            TASTEGEO_OGC_CITE_SSH_PUBLIC_KEY_PATH = $publicKey
+            TASTEGEO_OGC_CITE_SSH_PRINCIPAL = 'ogc-release@test'
+            TASTEGEO_COMPONENT_SSH_PUBLIC_KEY_PATH = $publicKey
+            TASTEGEO_COMPONENT_SSH_PRINCIPAL = 'component-release@test'
         }
         foreach ($name in Get-RequiredNames 'all') {
             if (-not (Test-Setting $name ([string]$settings[$name]))) {

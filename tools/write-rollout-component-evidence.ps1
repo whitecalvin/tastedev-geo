@@ -134,7 +134,7 @@ if($SelfTest){
         $overwriteRejected=$false
         try{OutputSet $component $source $image $inputDigest $reportDigest $report $typedInput}catch{$overwriteRejected=$true}
         if(-not$overwriteRejected){throw 'rollout component overwrote existing output'}
-        $signature=(& (Join-Path $PSScriptRoot 'verify-sigstore-component.ps1') -SelfTest -SelfTestEvidencePath (Join-Path $component 'rollout-report.json') -SelfTestComponentId rollout 2>&1|Out-String)
+        $signature=(& (Join-Path $PSScriptRoot 'verify-ssh-component-signature.ps1') -SelfTest -SelfTestEvidencePath (Join-Path $component 'rollout-report.json') -SelfTestComponentId rollout 2>&1|Out-String)
         if($LASTEXITCODE-ne0-or$signature-notmatch'EXTERNAL_COMPONENT_SIGNATURE_INPUT_SELF_TEST=PASS'){
             throw 'rollout component is incompatible with independent verification'
         }

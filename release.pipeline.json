@@ -1,0 +1,37 @@
+{
+  "$schema": "../tools/cross-platform-release/release-pipeline.schema.json",
+  "schemaVersion": 2,
+  "product": { "id": "tastegeo", "name": "TasteGeo" },
+  "components": [
+    {
+      "id": "application",
+      "name": "TasteGeo deployment package",
+      "type": "executable-package",
+      "lifecycle": "active",
+      "releasePolicy": "included"
+    },
+    {
+      "id": "server",
+      "name": "TasteGeo server service",
+      "type": "server-service",
+      "lifecycle": "active",
+      "releasePolicy": "included"
+    },
+    {
+      "id": "admin-web",
+      "name": "TasteGeo administrator web service",
+      "type": "admin-web-service",
+      "lifecycle": "planned",
+      "releasePolicy": "deferred"
+    }
+  ],
+  "adapter": {
+    "contract": "release-switches-v1",
+    "executable": "pwsh.exe",
+    "arguments": [
+      "-NoProfile", "-NoLogo", "-File",
+      "tools/invoke-product-release.ps1"
+    ],
+    "workingDirectory": "."
+  }
+}

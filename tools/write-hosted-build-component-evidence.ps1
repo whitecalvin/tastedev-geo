@@ -7,7 +7,10 @@ param(
     [string]$RuntimeArchivePath,
     [string]$SbomRoot,
     [string]$SbomManifestPath,
-    [string]$SbomBundlePath,
+    [string]$SbomSignaturePath,
+    [string]$SbomPublicKeyPath,
+    [string]$SignerPrincipal,
+    [string]$SignerNamespace = 'file',
     [ValidateSet('success')]
     [string]$TestJobResult,
     [ValidateSet('success')]
@@ -23,26 +26,6 @@ $maximumJsonBytes = 1024L * 1024L
 $maximumBundleBytes = 8L * 1024L * 1024L
 $maximumRuntimeBytes = 1024L * 1024L * 1024L
 $requiredChecks = @('clean-build', 'workspace-tests', 'sbom-provenance', 'reproducibility')
-$sigstoreVerificationMaximumAttempts = 3
-$sigstoreVerificationRetryDelaySeconds = 5
-
-function Invoke-SigstoreVerificationWithRetry {
-    param(
-        [Parameter(Mandatory)] [scriptblock]$Verifier,
-        [scriptblock]$Delay = { param([int]$Seconds) Start-Sleep -Seconds $Seconds },
-        [ValidateRange(1, 3)] [int]$MaximumAttempts = $sigstoreVerificationMaximumAttempts,
-        [ValidateRange(0, 30)] [int]$RetryDelaySeconds = $sigstoreVerificationRetryDelaySeconds
-    )
-    for ($attempt = 1; $attempt -le $MaximumAttempts; $attempt++) {
-        $exitCode = & $Verifier
-        if ([int]$exitCode -eq 0) { return }
-        if ($attempt -lt $MaximumAttempts) {
-            & $Delay $RetryDelaySeconds
-        }
-    }
-    throw 'SBOM signature verification failed'
-}
-
 function Get-RegularFileSnapshot {
     param(
         [Parameter(Mandatory)] [string]$Path,
@@ -248,7 +231,7 @@ if ($SelfTest) {
                 -PathType Leaf)) {
             throw 'hosted-build writer self-test did not materialize a component PASS report'
         }
-        $verification = (& (Join-Path $PSScriptRoot 'verify-sigstore-component.ps1') -SelfTest `
+        $verification = (& (Join-Path $PSScriptRoot 'verify-ssh-component-signature.ps1') -SelfTest `
                 -SelfTestComponentId hosted-build `
                 -SelfTestEvidencePath (Join-Path $temporaryRoot 'hosted-build-report.json') `
                 2>&1 | Out-String)
@@ -290,47 +273,7 @@ if ($SelfTest) {
         }
         [IO.File]::Delete($strictPath)
 
-        $retryState = [pscustomobject]@{ Attempts = 0; Delays = 0 }
-        Invoke-SigstoreVerificationWithRetry -Verifier {
-            $retryState.Attempts++
-            if ($retryState.Attempts -lt 3) { return 1 }
-            return 0
-        } -Delay {
-            param([int]$Seconds)
-            if ($Seconds -ne $sigstoreVerificationRetryDelaySeconds) {
-                throw 'Sigstore retry delay differs from the fixed contract'
-            }
-            $retryState.Delays++
-        }
-        if ($retryState.Attempts -ne 3 -or $retryState.Delays -ne 2) {
-            throw 'Sigstore transient-failure retry count is invalid'
-        }
-
-        $failureState = [pscustomobject]@{ Attempts = 0; Delays = 0 }
-        $persistentFailureRejected = $false
-        try {
-            Invoke-SigstoreVerificationWithRetry -Verifier {
-                $failureState.Attempts++
-                return 1
-            } -Delay {
-                param([int]$Seconds)
-                if ($Seconds -ne $sigstoreVerificationRetryDelaySeconds) {
-                    throw 'Sigstore retry delay differs from the fixed contract'
-                }
-                $failureState.Delays++
-            }
-        } catch {
-            if ($_.Exception.Message -eq 'SBOM signature verification failed') {
-                $persistentFailureRejected = $true
-            } else {
-                throw
-            }
-        }
-        if (-not $persistentFailureRejected -or
-            $failureState.Attempts -ne 3 -or $failureState.Delays -ne 2) {
-            throw 'Sigstore persistent-failure retry boundary is invalid'
-        }
-        Write-Output 'HOSTED_BUILD_SIGSTORE_RETRY_SELF_TEST=PASS'
+        Write-Output 'HOSTED_BUILD_LOCAL_SIGNATURE_SELF_TEST=PASS'
     } finally {
         if ($null -ne $strictPath -and (Test-Path -LiteralPath $strictPath)) {
             [IO.File]::Delete($strictPath)
@@ -345,27 +288,17 @@ if ($SelfTest) {
 
 $requiredValues = @(
     $ExpectedSourceCommit, $Repository, $BuildEvidencePath, $RuntimeArchivePath, $SbomRoot,
-    $SbomManifestPath, $SbomBundlePath, $TestJobResult, $SupplyChainJobResult,
-    $NetworkJobResult, $OutputDirectory
+    $SbomManifestPath, $SbomSignaturePath, $SbomPublicKeyPath, $SignerPrincipal,
+    $TestJobResult, $SupplyChainJobResult, $NetworkJobResult, $OutputDirectory
 )
 if (@($requiredValues | Where-Object { [string]::IsNullOrWhiteSpace($_) }).Count -ne 0) {
     throw 'hosted-build component evidence arguments are incomplete'
 }
-if ([Environment]::GetEnvironmentVariable('GITHUB_EVENT_NAME', 'Process') -cne 'workflow_dispatch' -or
-    [Environment]::GetEnvironmentVariable('GITHUB_REF', 'Process') -cne 'refs/heads/main' -or
-    [Environment]::GetEnvironmentVariable('GITHUB_SHA', 'Process') -cne $ExpectedSourceCommit -or
-    [Environment]::GetEnvironmentVariable('GITHUB_REPOSITORY', 'Process') -cne $Repository -or
-    [Environment]::GetEnvironmentVariable('GITHUB_WORKFLOW_REF', 'Process') -cne
-        "$Repository/.github/workflows/ci.yml@refs/heads/main") {
-    throw 'hosted-build component workflow identity is invalid'
-}
-
 $build = Get-RegularFileSnapshot $BuildEvidencePath $maximumJsonBytes 'network build evidence'
 $runtime = Get-RegularFileSnapshot $RuntimeArchivePath $maximumRuntimeBytes 'runtime archive'
 $manifest = Get-RegularFileSnapshot $SbomManifestPath $maximumJsonBytes 'SBOM manifest'
-$bundle = Get-RegularFileSnapshot $SbomBundlePath $maximumBundleBytes 'SBOM signature bundle'
-$workflow = Get-RegularFileSnapshot (Join-Path (Split-Path -Parent $PSScriptRoot) '.github\workflows\ci.yml') `
-    $maximumJsonBytes 'workflow policy'
+$bundle = Get-RegularFileSnapshot $SbomSignaturePath $maximumBundleBytes 'SBOM SSH signature'
+$workflow = Get-RegularFileSnapshot $SbomPublicKeyPath $maximumJsonBytes 'SBOM SSH public key'
 
 $networkOutput = (& (Join-Path $PSScriptRoot 'test-hosted-network-build-evidence.ps1') `
         -EvidenceDirectory (Split-Path -Parent $build.Path) `
@@ -394,7 +327,6 @@ $subjects = @($manifestDocument.subjects)
 if ($manifestDocument.schema_version -ne 1 -or
     $manifestDocument.source_commit -cne $ExpectedSourceCommit -or
     $manifestDocument.repository -cne $Repository -or
-    $manifestDocument.workflow_ref -cne "$Repository/.github/workflows/ci.yml@refs/heads/main" -or
     $subjects.Count -ne 28) {
     throw 'SBOM manifest identity is invalid'
 }
@@ -419,12 +351,35 @@ foreach ($subject in $subjects) {
     }
 }
 
-$cosign = Get-Command cosign -ErrorAction Stop
-$identity = "https://github.com/$($manifestDocument.workflow_ref)"
-Invoke-SigstoreVerificationWithRetry -Verifier {
-    & $cosign.Source verify-blob --bundle $bundle.Path --certificate-identity $identity `
-        --certificate-oidc-issuer 'https://token.actions.githubusercontent.com' $manifest.Path *> $null
-    return $LASTEXITCODE
+$sshKeygen = (Get-Command ssh-keygen.exe, ssh-keygen -CommandType Application -ErrorAction Stop |
+    Select-Object -First 1).Source
+$allowedSigners = Join-Path ([IO.Path]::GetTempPath()) `
+    ('tastegeo-sbom-allowed-signers-' + [Guid]::NewGuid().ToString('N'))
+try {
+    "$SignerPrincipal $((Get-Content -LiteralPath $workflow.Path -Raw).Trim())" |
+        Set-Content -LiteralPath $allowedSigners -Encoding utf8NoBOM
+    $startInfo = [Diagnostics.ProcessStartInfo]::new()
+    $startInfo.FileName = $sshKeygen
+    foreach ($argument in @(
+            '-Y', 'verify', '-f', $allowedSigners, '-I', $SignerPrincipal,
+            '-n', $SignerNamespace, '-s', $bundle.Path
+        )) { $startInfo.ArgumentList.Add($argument) }
+    $startInfo.UseShellExecute = $false
+    $startInfo.RedirectStandardInput = $true
+    $startInfo.RedirectStandardOutput = $true
+    $startInfo.RedirectStandardError = $true
+    $process = [Diagnostics.Process]::Start($startInfo)
+    $bytes = [IO.File]::ReadAllBytes($manifest.Path)
+    try {
+        $process.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length)
+        $process.StandardInput.Close()
+        $process.WaitForExit()
+    }
+    finally { [Array]::Clear($bytes, 0, $bytes.Length) }
+    if ($process.ExitCode -ne 0) { throw 'SBOM SSH signature verification failed' }
+}
+finally {
+    Remove-Item -LiteralPath $allowedSigners -Force -ErrorAction SilentlyContinue
 }
 
 Assert-SnapshotUnchanged $build 'network build evidence'

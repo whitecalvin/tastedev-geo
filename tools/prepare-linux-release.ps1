@@ -1,0 +1,153 @@
+[CmdletBinding()]
+param([switch]$Plan, [switch]$Resume)
+
+$ErrorActionPreference = 'Stop'
+$root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
+$configPath = Join-Path $root 'release.linux.json'
+$config = Get-Content -LiteralPath $configPath -Raw | ConvertFrom-Json -Depth 20
+if ($config.schemaVersion -ne 1 -or $config.product.id -cne 'tastegeo') {
+    throw 'release.linux.json contract is invalid.'
+}
+$versionMatch = [regex]::Match(
+    (Get-Content -LiteralPath (Join-Path $root $config.versionSource) -Raw),
+    '(?m)^version\s*=\s*"(\d+\.\d+\.\d+)"'
+)
+if (-not $versionMatch.Success) { throw 'TasteGeo server version is unavailable.' }
+$version = $versionMatch.Groups[1].Value
+$packageName = ([string]$config.packageNamePattern).Replace('{version}', $version)
+$output = [IO.Path]::GetFullPath((Join-Path $root $config.outputDirectory))
+$packagePath = Join-Path $output $packageName
+$signaturePath = "$packagePath.sig"
+$sbomPath = Join-Path $output 'tastegeo-linux-sbom.cdx.json'
+
+Write-Output "TasteGeo Linux x86_64 release $version"
+Write-Output "Build host: $($config.user)@$($config.host)"
+Write-Output 'Artifact signature: local SSH Ed25519 detached signature'
+Write-Output "Package: $packageName"
+if ($Plan) {
+    Write-Output 'Plan only: no SSH, build, package, signing, or remote state was changed.'
+    exit 0
+}
+
+$identity = [IO.Path]::GetFullPath((Join-Path ([Environment]::GetFolderPath('UserProfile')) $config.identityFileFromUserProfile))
+$publicKey = [IO.Path]::GetFullPath((Join-Path ([Environment]::GetFolderPath('UserProfile')) $config.signing.publicKeyFromUserProfile))
+foreach ($path in @($identity, $publicKey)) {
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "SSH release key is missing: $path" }
+}
+$head = (& git -C $root rev-parse HEAD).Trim()
+if ($LASTEXITCODE -ne 0 -or $head -notmatch '^[0-9a-f]{40}$') { throw 'Git HEAD is unavailable.' }
+if (-not [string]::IsNullOrWhiteSpace((& git -C $root status --porcelain --untracked-files=all | Out-String).Trim())) {
+    throw 'TasteGeo Linux release requires a clean working tree.'
+}
+
+[IO.Directory]::CreateDirectory($output) | Out-Null
+$stagingParent = Join-Path $root 'artifacts\staging'
+[IO.Directory]::CreateDirectory($stagingParent) | Out-Null
+$staging = Join-Path $stagingParent ("tastegeo-linux-$PID-" + [guid]::NewGuid().ToString('N'))
+[IO.Directory]::CreateDirectory($staging) | Out-Null
+$sourceArchive = Join-Path $staging 'source.tar'
+$sourceHashPath = "$sourceArchive.sha256"
+$binary = Join-Path $staging 'tastegeo-server'
+$provenance = Join-Path $staging 'binary-provenance.json'
+$packageDirectory = Join-Path $staging "tastegeo_${version}_linux_x86_64"
+$remoteDirectory = "$($config.releaseSourceRoot)/v${version}-$($head.Substring(0,12))"
+$target = "$($config.user)@$($config.host)"
+$sshOptions = @(
+    '-o', 'BatchMode=yes', '-o', 'IdentitiesOnly=yes',
+    '-o', 'PreferredAuthentications=publickey', '-o', 'PasswordAuthentication=no',
+    '-o', 'KbdInteractiveAuthentication=no', '-o', 'ConnectTimeout=10', '-i', $identity
+)
+
+try {
+    & git -C $root archive --format=tar --output=$sourceArchive $head
+    if ($LASTEXITCODE -ne 0) { throw 'TasteGeo source archive creation failed.' }
+    $sourceHash = (Get-FileHash -LiteralPath $sourceArchive -Algorithm SHA256).Hash.ToLowerInvariant()
+    Set-Content -LiteralPath $sourceHashPath -Value "$sourceHash  source.tar" -Encoding ascii
+
+    $prepareMode = if ($Resume) { 'resume' } else { 'new' }
+    $remoteScript = @'
+set -Eeuo pipefail
+release_dir='__REMOTE__'
+mode='__MODE__'
+if [[ "$mode" == "new" && -e "$release_dir" ]]; then
+  echo "remote release source already exists; use resume" >&2
+  exit 1
+fi
+mkdir -p "$release_dir"
+'@
+    $remoteScript = $remoteScript.Replace('__REMOTE__', $remoteDirectory).Replace('__MODE__', $prepareMode)
+    $remoteScript = $remoteScript.Replace("`r`n", "`n") + "`n"
+    $remoteScript | & ssh.exe @sshOptions $target 'bash -s'
+    if ($LASTEXITCODE -ne 0) { throw 'TasteGeo remote release directory preparation failed.' }
+
+    & scp.exe -q @sshOptions $sourceArchive $sourceHashPath "${target}:$remoteDirectory/"
+    if ($LASTEXITCODE -ne 0) { throw 'TasteGeo source upload failed.' }
+    $buildScript = @'
+set -Eeuo pipefail
+release_dir='__REMOTE__'
+cargo='__CARGO__'
+cd "$release_dir"
+sha256sum -c source.tar.sha256
+if [[ ! -d source ]]; then
+  mkdir source
+  tar -xf source.tar -C source
+fi
+cd source
+export CARGO_TARGET_DIR="$release_dir/target"
+"$cargo" build --locked --release --all-features -p server --bin server
+binary="$CARGO_TARGET_DIR/release/server"
+test -s "$binary"
+digest="$(sha256sum "$binary" | awk '{print $1}')"
+cp "$binary" "$release_dir/tastegeo-server"
+printf '{"schema_version":1,"source_commit":"__HEAD__","candidate_sha256":"%s"}\n' "$digest" > "$release_dir/binary-provenance.json"
+'@
+    $buildScript = $buildScript.Replace('__REMOTE__', $remoteDirectory).
+        Replace('__CARGO__', [string]$config.cargoPath).
+        Replace('__HEAD__', $head).
+        Replace("`r`n", "`n") + "`n"
+    $buildScript | & ssh.exe @sshOptions $target 'bash -s'
+    if ($LASTEXITCODE -ne 0) { throw 'TasteGeo Linux release build failed.' }
+    & scp.exe -q @sshOptions "${target}:$remoteDirectory/tastegeo-server" $binary
+    if ($LASTEXITCODE -ne 0) { throw 'TasteGeo Linux binary download failed.' }
+    & scp.exe -q @sshOptions "${target}:$remoteDirectory/binary-provenance.json" $provenance
+    if ($LASTEXITCODE -ne 0) { throw 'TasteGeo Linux provenance download failed.' }
+
+    & (Join-Path $PSScriptRoot 'write-linux-native-package.ps1') `
+        -OutputDirectory $packageDirectory -BinaryPath $binary `
+        -BinaryProvenancePath $provenance -SourceRevision $head
+    if ($LASTEXITCODE -ne 0) { throw 'TasteGeo Linux package staging failed.' }
+    & tar.exe -czf $packagePath -C $staging (Split-Path -Leaf $packageDirectory)
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $packagePath -PathType Leaf)) {
+        throw 'TasteGeo Linux tar.gz creation failed.'
+    }
+    Copy-Item -LiteralPath (Join-Path $packageDirectory 'sbom.cdx.json') -Destination $sbomPath -Force
+
+    & (Join-Path $root '..\tools\cross-platform-release\New-SshDetachedSignature.ps1') `
+        -InputPath $packagePath -PrivateKeyPath $identity -PublicKeyPath $publicKey `
+        -SignaturePath $signaturePath `
+        -ExpectedFingerprint ([string]$config.signing.expectedFingerprint) `
+        -Principal ([string]$config.signing.principal) -Namespace file
+    if ($LASTEXITCODE -ne 0) { throw 'TasteGeo Linux artifact signing failed.' }
+
+    $records = foreach ($path in @($packagePath, $signaturePath, $sbomPath)) {
+        $item = Get-Item -LiteralPath $path
+        [ordered]@{ file=$item.Name; size=[long]$item.Length; sha256=(Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant() }
+    }
+    $records | Sort-Object file | ForEach-Object { "$($_.sha256)  $($_.file)" } |
+        Set-Content -LiteralPath (Join-Path $output 'SHA256SUMS-linux-x86_64.txt') -Encoding ascii
+    [ordered]@{
+        schemaVersion=1; product='TasteGeo'; version=$version; tag="v$version"
+        platform='linux'; architecture='x64'; serviceName=[string]$config.serviceName
+        downloads=@($records)
+        signing=[ordered]@{
+            type='ssh-ed25519'; namespace='file'; principal=[string]$config.signing.principal
+            publicKeyFingerprint=[string]$config.signing.expectedFingerprint
+            signaturePublisher=[string]$config.signing.signaturePublisher
+        }
+    } | ConvertTo-Json -Depth 20 |
+        Set-Content -LiteralPath (Join-Path $output 'release-entry-linux-x86_64.json') -Encoding utf8NoBOM
+}
+finally {
+    if (Test-Path -LiteralPath $staging) { Remove-Item -LiteralPath $staging -Recurse -Force }
+}
+Write-Output "TasteGeo Linux package prepared and signed: $packagePath"

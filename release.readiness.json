@@ -1,0 +1,41 @@
+{
+  "$schema": "../tools/cross-platform-release/release-readiness.schema.json",
+  "schemaVersion": 1,
+  "product": { "id": "tastegeo", "name": "TasteGeo" },
+  "versionSource": {
+    "path": "crates/server/Cargo.toml",
+    "pattern": "(?m)^version\\s*=\\s*\"([^\"]+)\""
+  },
+  "gates": [
+    {
+      "id": "windows-native-package",
+      "state": "partial",
+      "description": "The Windows native package writer and verifier exist; the retained result is unsigned.",
+      "evidence": ["tools/write-windows-native-package.ps1", "tools/verify-windows-native-package.ps1", "docs/evidence/unsigned-native-release-56dc178-attempt1.json"]
+    },
+    {
+      "id": "linux-preview-package",
+      "state": "partial",
+      "description": "The Linux preview package writer and verifier exist; production promotion is not qualified.",
+      "evidence": ["tools/write-linux-native-package.ps1", "tools/verify-linux-native-package.ps1", "docs/native-release-profile.json"]
+    },
+    {
+      "id": "final-signing",
+      "state": "partial",
+      "description": "The TASTEMAIL-equivalent local Azure Authenticode and SSH Ed25519 signing adapters are connected; final signed Windows and Linux artifacts are pending.",
+      "evidence": ["release.windows.json", "release.linux.json", "tools/verify-ssh-component-signature.ps1", "RELEASE_READINESS.md"]
+    },
+    {
+      "id": "production-qualification",
+      "state": "blocked",
+      "description": "Independent FFI audit, native runtime, rollout, migration/recovery, and final acceptance remain HOLD. DIST-001 is deferred by the active native profile.",
+      "evidence": ["IMPLEMENTATION_PLAN.md", "RELEASE_READINESS.md"]
+    },
+    {
+      "id": "github-publication",
+      "state": "partial",
+      "description": "The source, public tastegeo-deploys, and tastegeo-web adapters now use the TASTEMAIL local-push contract: verified public Release payload, one product manifest, a main-branch push, and the existing Jenkins webhook path. Signed artifacts, production qualification, and final publication are still pending.",
+      "evidence": [".github/README.md", "release.pipeline.json", "release.product.json", "tools/invoke-product-release.ps1", "tools/promote-website-release.ps1", "RELEASE_READINESS.md"]
+    }
+  ]
+}

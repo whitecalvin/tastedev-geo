@@ -244,7 +244,7 @@ if ($SelfTest) {
         Invoke-ComponentGate $temporaryRoot
         Assert-SecurityDetailBinding $temporaryRoot $matrixDocument $fuzzEvidenceFiles `
             $fuzzAttestationFiles $distributedReport $nativeReport
-        $signatureOutput = (& (Join-Path $PSScriptRoot 'verify-sigstore-component.ps1') `
+        $signatureOutput = (& (Join-Path $PSScriptRoot 'verify-ssh-component-signature.ps1') `
                 -SelfTest -SelfTestEvidencePath (Join-Path $temporaryRoot 'security-report.json') `
                 -SelfTestComponentId security 2>&1 | Out-String)
         if ($LASTEXITCODE -ne 0 -or

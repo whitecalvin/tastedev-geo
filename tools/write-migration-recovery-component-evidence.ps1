@@ -229,7 +229,7 @@ if ($SelfTest) {
             $report $typedInput
         Invoke-ComponentGate $component
         Assert-OperationDetailBinding $component $typedInput
-        $signature = (& (Join-Path $PSScriptRoot 'verify-sigstore-component.ps1') -SelfTest `
+        $signature = (& (Join-Path $PSScriptRoot 'verify-ssh-component-signature.ps1') -SelfTest `
                 -SelfTestEvidencePath (Join-Path $component 'migration-backup-restore-report.json') `
                 -SelfTestComponentId migration-backup-restore 2>&1 | Out-String)
         if ($LASTEXITCODE -ne 0 -or $signature -notmatch 'EXTERNAL_COMPONENT_SIGNATURE_INPUT_SELF_TEST=PASS') {

@@ -8,7 +8,8 @@ $source = Get-Content -LiteralPath $preflight -Raw -Encoding UTF8
 foreach ($token in @(
         "'differential'", "'ogc-verification'", "'component-verification'", "'all'",
         'REFERENCE_READER_AUTHORIZATION', 'REFERENCE_ADMIN_AUTHORIZATION', 'POSTGIS_URL',
-        'TASTEGEO_OGC_CITE_CERTIFICATE_IDENTITY', 'TASTEGEO_COMPONENT_CERTIFICATE_IDENTITY',
+        'TASTEGEO_OGC_CITE_SSH_PUBLIC_KEY_PATH', 'TASTEGEO_COMPONENT_SSH_PUBLIC_KEY_PATH',
+        'TASTEGEO_OGC_CITE_SSH_PRINCIPAL', 'TASTEGEO_COMPONENT_SSH_PRINCIPAL',
         'AllowAutoRedirect = $false', 'ResponseHeadersRead', 'RedirectStandardError = $true',
         'ConvertFrom-PostgisUrl', 'PGPASSWORD', 'ProcessStartInfo',
         'WaitForExit(15000)', 'Kill($true)', 'Test-ConnectivityDecision', 'exit 4',

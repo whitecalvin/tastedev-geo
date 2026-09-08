@@ -9,12 +9,14 @@ param(
     [ValidatePattern('^sha256:[a-f0-9]{64}$')]
     [string]$ExpectedCandidateBinaryDigest,
     [string]$EvidencePath,
-    [string]$SignatureBundlePath,
+    [string]$SignaturePath,
     [ValidatePattern('^[a-z0-9][a-z0-9._-]{0,63}$')]
     [string]$VerifierId,
-    [string]$VerifierBinaryPath,
+    [string]$SshKeygenPath = '',
     [string]$VerificationPolicyPath,
-    [string]$TrustRootPath,
+    [string]$PublicKeyPath,
+    [string]$SignerPrincipal,
+    [string]$SignerNamespace = 'file',
     [ValidatePattern('^sha256:[a-f0-9]{64}$')]
     [string]$AcceptanceBindingDigest,
     [ValidatePattern('^sha256:[a-f0-9]{64}$')]
@@ -95,20 +97,22 @@ function Assert-VerificationPolicy {
         [Parameter(Mandatory)] $Policy,
         [Parameter(Mandatory)] [string]$Id,
         [Parameter(Mandatory)] [string]$BoundVerifierId,
-        [Parameter(Mandatory)] [string]$CertificateIdentity,
-        [Parameter(Mandatory)] [string]$CertificateIssuer
+        [Parameter(Mandatory)] [string]$Principal,
+        [Parameter(Mandatory)] [string]$Namespace,
+        [Parameter(Mandatory)] [string]$PublicKeyFingerprint
     )
     $document = Get-Content -LiteralPath $Policy.Path -Raw | ConvertFrom-Json -Depth 8
     $properties = @($document.PSObject.Properties.Name | Sort-Object)
     $expected = @(@(
             'schema_version', 'component_id', 'verifier_id',
-            'certificate_identity_digest', 'certificate_oidc_issuer_digest'
+            'signer_principal', 'signer_namespace', 'public_key_fingerprint'
         ) | Sort-Object)
     if (@(Compare-Object $properties $expected -SyncWindow 0).Count -ne 0 -or
         $document.schema_version -ne 1 -or [string]$document.component_id -cne $Id -or
         [string]$document.verifier_id -cne $BoundVerifierId -or
-        [string]$document.certificate_identity_digest -cne (Get-Sha256Text $CertificateIdentity) -or
-        [string]$document.certificate_oidc_issuer_digest -cne (Get-Sha256Text $CertificateIssuer)) {
+        [string]$document.signer_principal -cne $Principal -or
+        [string]$document.signer_namespace -cne $Namespace -or
+        [string]$document.public_key_fingerprint -cne $PublicKeyFingerprint) {
         throw 'component verification policy is invalid'
     }
 }
@@ -330,14 +334,13 @@ function Invoke-SelfTest {
         } | ConvertTo-Json | Set-Content -LiteralPath $paths['evidence.json'] -Encoding utf8NoBOM
         'signature' | Set-Content -LiteralPath $paths['signature.json'] -Encoding utf8NoBOM
         'verifier' | Set-Content -LiteralPath $paths['verifier.bin'] -Encoding utf8NoBOM
-        $testIdentity = 'test-component-identity'
-        $testIssuer = 'test-component-issuer'
         [ordered]@{
             schema_version = 1
             component_id = 'distributed-runtime'
-            verifier_id = 'sigstore-cosign-v3'
-            certificate_identity_digest = Get-Sha256Text $testIdentity
-            certificate_oidc_issuer_digest = Get-Sha256Text $testIssuer
+            verifier_id = 'openssh-ssh-keygen-v1'
+            signer_principal = 'test-component-signer'
+            signer_namespace = 'file'
+            public_key_fingerprint = 'SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'
         } | ConvertTo-Json | Set-Content -LiteralPath $paths['policy.json'] -Encoding utf8NoBOM
         'trust-root' | Set-Content -LiteralPath $paths['trust-root.json'] -Encoding utf8NoBOM
         $evidence = Get-RegularFileSnapshot $paths['evidence.json'] $maximumEvidenceBytes 'evidence'
@@ -371,18 +374,19 @@ function Invoke-SelfTest {
                 $source 'candidate_image_digest' $image
         } catch { $weakenedRejected = $true }
         if (-not $weakenedRejected) { throw 'component verification self-test accepted a weakened check set' }
-        Assert-VerificationPolicy $policy 'distributed-runtime' 'sigstore-cosign-v3' $testIdentity $testIssuer
+        Assert-VerificationPolicy $policy 'distributed-runtime' 'openssh-ssh-keygen-v1' `
+            'test-component-signer' 'file' 'SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'
         $policyRejected = $false
         try {
-            Assert-VerificationPolicy $policy 'distributed-runtime' 'sigstore-cosign-v3' `
-                'different-identity' $testIssuer
+            Assert-VerificationPolicy $policy 'distributed-runtime' 'openssh-ssh-keygen-v1' `
+                'different-principal' 'file' 'SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'
         } catch { $policyRejected = $true }
         if (-not $policyRejected) { throw 'component verification self-test accepted policy identity drift' }
         $output = Join-Path $root 'output'
         $digest = 'sha256:' + ('3' * 64)
         New-ComponentOutputs 'distributed-runtime' $source 'candidate_image_digest' $image `
             $evidence $signature `
-            'sigstore-cosign-v3' $verifier $policy $trust $digest $digest $digest $output
+            'openssh-ssh-keygen-v1' $verifier $policy $trust $digest $digest $digest $output
         $result = Get-Content -LiteralPath (Join-Path $output 'signature-verification-result.json') -Raw | ConvertFrom-Json
         $fragment = Get-Content -LiteralPath (Join-Path $output 'component-fragment.json') -Raw | ConvertFrom-Json
         if ($result.verified -ne $true -or $result.component_id -cne 'distributed-runtime' -or
@@ -394,7 +398,7 @@ function Invoke-SelfTest {
         }
         $nativeOutput = Join-Path $root 'native-output'
         New-ComponentOutputs 'distributed-runtime' $source 'candidate_binary_digest' `
-            $nativeDigest $nativeEvidence $signature 'sigstore-cosign-v3' $verifier $policy `
+            $nativeDigest $nativeEvidence $signature 'openssh-ssh-keygen-v1' $verifier $policy `
             $trust $digest $digest $digest $nativeOutput
         $nativeResult = Get-Content -LiteralPath `
             (Join-Path $nativeOutput 'signature-verification-result.json') -Raw |
@@ -425,9 +429,10 @@ if (-not [string]::IsNullOrWhiteSpace($SelfTestEvidencePath)) {
 $requiredText = @{
     ComponentId = $ComponentId; ExpectedSourceRevision = $ExpectedSourceRevision
     EvidencePath = $EvidencePath
-    SignatureBundlePath = $SignatureBundlePath; VerifierId = $VerifierId
-    VerifierBinaryPath = $VerifierBinaryPath; VerificationPolicyPath = $VerificationPolicyPath
-    TrustRootPath = $TrustRootPath; AcceptanceBindingDigest = $AcceptanceBindingDigest
+    SignaturePath = $SignaturePath; VerifierId = $VerifierId
+    VerificationPolicyPath = $VerificationPolicyPath; PublicKeyPath = $PublicKeyPath
+    SignerPrincipal = $SignerPrincipal; SignerNamespace = $SignerNamespace
+    AcceptanceBindingDigest = $AcceptanceBindingDigest
     ReleasePolicyDigest = $ReleasePolicyDigest; ReleaseEvidenceDigest = $ReleaseEvidenceDigest
     OutputDirectory = $OutputDirectory
 }
@@ -449,27 +454,57 @@ $candidateDigest = if ($imageBindingPresent) {
 } else {
     $ExpectedCandidateBinaryDigest
 }
-$identity = [Environment]::GetEnvironmentVariable('TASTEGEO_COMPONENT_CERTIFICATE_IDENTITY', 'Process')
-$issuer = [Environment]::GetEnvironmentVariable('TASTEGEO_COMPONENT_OIDC_ISSUER', 'Process')
-if ([string]::IsNullOrWhiteSpace($identity)) { throw 'missing environment variable: TASTEGEO_COMPONENT_CERTIFICATE_IDENTITY' }
-if ([string]::IsNullOrWhiteSpace($issuer)) { throw 'missing environment variable: TASTEGEO_COMPONENT_OIDC_ISSUER' }
-
 $evidence = Get-RegularFileSnapshot $EvidencePath $maximumEvidenceBytes 'component evidence'
 $componentPolicy = Get-RegularFileSnapshot `
     (Join-Path $PSScriptRoot '..\docs\release-component-policy.json') $maximumPolicyBytes `
     'component evidence policy'
-$signature = Get-RegularFileSnapshot $SignatureBundlePath $maximumSignatureBytes 'component signature'
-$verifier = Get-RegularFileSnapshot $VerifierBinaryPath $maximumVerifierBytes 'component verifier'
+$signature = Get-RegularFileSnapshot $SignaturePath $maximumSignatureBytes 'component signature'
+if ([string]::IsNullOrWhiteSpace($SshKeygenPath)) {
+    $sshCommand = Get-Command ssh-keygen.exe, ssh-keygen -CommandType Application -ErrorAction Stop |
+        Select-Object -First 1
+    $SshKeygenPath = $sshCommand.Source
+}
+$verifier = Get-RegularFileSnapshot $SshKeygenPath $maximumVerifierBytes 'OpenSSH verifier'
 $policy = Get-RegularFileSnapshot $VerificationPolicyPath $maximumPolicyBytes 'verification policy'
-$trust = Get-RegularFileSnapshot $TrustRootPath $maximumPolicyBytes 'trust root'
+$trust = Get-RegularFileSnapshot $PublicKeyPath $maximumPolicyBytes 'SSH public key'
 Assert-ComponentEvidencePolicy $componentPolicy
 Assert-EvidenceIdentity $evidence $componentPolicy $ComponentId $ExpectedSourceRevision `
     $candidateField $candidateDigest
-Assert-VerificationPolicy $policy $ComponentId $VerifierId $identity $issuer
+$fingerprintText = (& $verifier.Path -lf $trust.Path -E sha256 2>&1 | Out-String).Trim()
+if ($LASTEXITCODE -ne 0 -or $fingerprintText -notmatch 'SHA256:[A-Za-z0-9+/]+') {
+    throw 'component SSH public-key fingerprint could not be determined'
+}
+$fingerprint = $Matches[0]
+Assert-VerificationPolicy $policy $ComponentId $VerifierId $SignerPrincipal $SignerNamespace $fingerprint
 
-& $verifier.Path verify-blob --bundle $signature.Path --trusted-root $trust.Path `
-    --certificate-identity $identity --certificate-oidc-issuer $issuer $evidence.Path *> $null
-if ($LASTEXITCODE -ne 0) { throw 'component cryptographic signature verification failed' }
+$allowedSigners = Join-Path ([IO.Path]::GetTempPath()) `
+    ('tastegeo-component-allowed-signers-' + [Guid]::NewGuid().ToString('N'))
+try {
+    "$SignerPrincipal $((Get-Content -LiteralPath $trust.Path -Raw).Trim())" |
+        Set-Content -LiteralPath $allowedSigners -Encoding utf8NoBOM
+    $startInfo = [Diagnostics.ProcessStartInfo]::new()
+    $startInfo.FileName = $verifier.Path
+    foreach ($argument in @(
+            '-Y', 'verify', '-f', $allowedSigners, '-I', $SignerPrincipal,
+            '-n', $SignerNamespace, '-s', $signature.Path
+        )) { $startInfo.ArgumentList.Add($argument) }
+    $startInfo.UseShellExecute = $false
+    $startInfo.RedirectStandardInput = $true
+    $startInfo.RedirectStandardOutput = $true
+    $startInfo.RedirectStandardError = $true
+    $process = [Diagnostics.Process]::Start($startInfo)
+    $bytes = [IO.File]::ReadAllBytes($evidence.Path)
+    try {
+        $process.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length)
+        $process.StandardInput.Close()
+        $process.WaitForExit()
+    }
+    finally { [Array]::Clear($bytes, 0, $bytes.Length) }
+    if ($process.ExitCode -ne 0) { throw 'component SSH signature verification failed' }
+}
+finally {
+    Remove-Item -LiteralPath $allowedSigners -Force -ErrorAction SilentlyContinue
+}
 Assert-SnapshotUnchanged $evidence 'component evidence'
 Assert-SnapshotUnchanged $componentPolicy 'component evidence policy'
 Assert-SnapshotUnchanged $signature 'component signature'

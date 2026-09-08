@@ -563,7 +563,7 @@ if ($SelfTest) {
         Invoke-ComponentGate $root
         Assert-DifferentialDetailBinding $root $execution $postgis $cancellationObservation `
             $matrixDocument $knownDocument $environmentIdentity
-        $verification = (& (Join-Path $PSScriptRoot 'verify-sigstore-component.ps1') -SelfTest `
+        $verification = (& (Join-Path $PSScriptRoot 'verify-ssh-component-signature.ps1') -SelfTest `
                 -SelfTestComponentId differential-compatibility `
                 -SelfTestEvidencePath (Join-Path $root 'differential-compatibility-report.json') `
                 2>&1 | Out-String)

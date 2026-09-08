@@ -165,7 +165,7 @@ try {
                 throw "security hosted distributed evidence policy failed: $($case.id)"
             }
         } elseif ($case.runner -eq 'component-signature-result-self-test') {
-            $output = (& (Join-Path $PSScriptRoot 'verify-sigstore-component.ps1') `
+            $output = (& (Join-Path $PSScriptRoot 'verify-ssh-component-signature.ps1') `
                     -SelfTest 2>&1 | Out-String)
             if ($LASTEXITCODE -ne 0 -or
                 $output -notmatch 'COMPONENT_SIGNATURE_RESULT_SELF_TEST=PASS') {

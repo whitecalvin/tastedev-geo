@@ -1,0 +1,98 @@
+{
+  "$schema": "../tools/cross-platform-release/windows-release.schema.json",
+  "schemaVersion": 1,
+  "product": {
+    "id": "tastegeo",
+    "name": "TasteGeo"
+  },
+  "git": {
+    "requireCleanWorkingTree": true
+  },
+  "versionSource": {
+    "path": "crates/server/Cargo.toml",
+    "pattern": "(?m)^version\\s*=\\s*\"(\\d+\\.\\d+\\.\\d+)\""
+  },
+  "environment": {},
+  "output": {
+    "directory": "artifacts/release/windows-x86_64",
+    "expectedFiles": [
+      "artifacts/release/windows-x86_64/RELEASE_NOTES.md",
+      "artifacts/release/windows-x86_64/SHA256SUMS.txt",
+      "artifacts/release/windows-x86_64/release-entry-windows-x86_64.json",
+      "artifacts/release/windows-x86_64/tastegeo-server.exe",
+      "artifacts/release/windows-x86_64/tastegeo-windows-sbom.cdx.json",
+      "artifacts/release/windows-x86_64/tastegeo_{version}_windows_x64.zip"
+    ]
+  },
+  "commands": {
+    "prepare": [
+      {
+        "executable": "pwsh.exe",
+        "arguments": [
+          "-NoProfile", "-NoLogo", "-File",
+          "tools/build-windows-release.ps1",
+          "-PrepareExecutableOnly"
+        ]
+      }
+    ],
+    "sign": {
+      "executable": "pwsh.exe",
+      "arguments": [
+        "-NoProfile", "-NoLogo", "-File",
+        "../tools/cross-platform-release/Invoke-AzureAuthenticodeSigning.ps1",
+        "-ArtifactPath", "{artifact}",
+        "-Endpoint", "https://eus.codesigning.azure.net/",
+        "-SubscriptionId", "be541831-c82a-48eb-896c-905d83d4bf47",
+        "-ResourceGroup", "gxsoft",
+        "-AccountName", "whitecalvin",
+        "-CertificateProfileName", "gxsoft-public",
+        "-ModuleVersion", "0.1.4",
+        "-Description", "TasteGeo",
+        "-ExpectedSubjectContains", "O=지엑스소프트"
+      ]
+    },
+    "finalize": [
+      {
+        "executable": "pwsh.exe",
+        "arguments": [
+          "-NoProfile", "-NoLogo", "-File",
+          "tools/build-windows-release.ps1",
+          "-UsePreparedExecutable", "-SkipQuality"
+        ]
+      },
+      {
+        "executable": "pwsh.exe",
+        "arguments": [
+          "-NoProfile", "-NoLogo", "-File",
+          "tools/write-windows-release-metadata.ps1",
+          "-RequireCodeSigning"
+        ]
+      }
+    ]
+  },
+  "signing": {
+    "artifacts": [
+      "artifacts/release/windows-x86_64/tastegeo-server.exe"
+    ],
+    "expectedSubjectContains": "O=지엑스소프트",
+    "requireTimestamp": true
+  },
+  "archives": [
+    {
+      "path": "artifacts/release/windows-x86_64/tastegeo_{version}_windows_x64.zip",
+      "members": [
+        {
+          "sourcePath": "artifacts/release/windows-x86_64/tastegeo-server.exe",
+          "memberPath": "tastegeo_{version}_windows_x64/tastegeo-server.exe"
+        }
+      ]
+    }
+  ],
+  "copies": [
+    {
+      "sourcePath": "docs/releases/v{version}.md",
+      "destinationPath": "artifacts/release/windows-x86_64/RELEASE_NOTES.md"
+    }
+  ],
+  "checkpointPath": "artifacts/reports/windows-release-{version}.json"
+}

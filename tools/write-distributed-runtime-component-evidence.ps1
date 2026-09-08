@@ -313,7 +313,7 @@ if ($SelfTest) {
                 -TypedInput $typedInput
         } catch { $overwriteRejected = $true }
         if (-not $overwriteRejected) { throw 'distributed component overwrote existing output' }
-        $signature = & (Join-Path $PSScriptRoot 'verify-sigstore-component.ps1') `
+        $signature = & (Join-Path $PSScriptRoot 'verify-ssh-component-signature.ps1') `
             -SelfTest -SelfTestEvidencePath (Join-Path $component 'distributed-runtime-report.json') `
             -SelfTestComponentId 'distributed-runtime' 2>&1 | Out-String
         if ($LASTEXITCODE -ne 0 -or $signature -notmatch 'EXTERNAL_COMPONENT_SIGNATURE_INPUT_SELF_TEST=PASS') {

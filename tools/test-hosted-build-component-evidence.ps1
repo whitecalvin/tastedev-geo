@@ -15,8 +15,8 @@ $selfTest = (& $writerPath -SelfTest 2>&1 | Out-String)
 if ($selfTest -notmatch 'HOSTED_BUILD_COMPONENT_EVIDENCE_SELF_TEST=PASS') {
     throw 'hosted-build component evidence writer self-test failed'
 }
-if ($selfTest -notmatch 'HOSTED_BUILD_SIGSTORE_RETRY_SELF_TEST=PASS') {
-    throw 'hosted-build Sigstore retry contract self-test failed'
+if ($selfTest -notmatch 'HOSTED_BUILD_LOCAL_SIGNATURE_SELF_TEST=PASS') {
+    throw 'hosted-build local signature contract self-test failed'
 }
 
 Write-Output 'HOSTED_BUILD_COMPONENT_EVIDENCE_POLICY_GATE=PASS'

@@ -358,19 +358,20 @@ to `--output`. The exact component/check sets are fixed in the executable and ch
 editing the JSON cannot weaken them. A component-specific producer report, including the production
 distributed report above, is one check artifact and must be wrapped by this gate before signing.
 
-After the resulting component `PASS` report has been signed as a blob, verify it and generate the
-exact final component bindings with `tools/verify-sigstore-component.ps1`. The verifier independently
-requires the fixed policy revision, checked-in policy byte digest, and exact check set before
-cryptographic verification. Supply the certificate identity and
-issuer only through `TASTEGEO_COMPONENT_CERTIFICATE_IDENTITY` and
-`TASTEGEO_COMPONENT_OIDC_ISSUER`. The command requires the expected source/image and the current
-acceptance-binding, release-policy, and release-evidence digests plus explicit evidence, bundle,
-verifier, policy, and trust-root paths. It emits no identity or digest values and creates:
+After the resulting component `PASS` report has been signed as a blob with the operator-controlled
+SSH Ed25519 release key, verify it and generate the exact final component bindings with
+`tools/verify-ssh-component-signature.ps1`. The verifier independently requires the fixed policy
+revision, checked-in policy byte digest, exact check set, signer principal, namespace, and public-key
+fingerprint before cryptographic verification. Supply the public-key path and principal through
+`TASTEGEO_COMPONENT_SSH_PUBLIC_KEY_PATH` and `TASTEGEO_COMPONENT_SSH_PRINCIPAL`. The command requires
+the expected source/image and the current acceptance-binding, release-policy, and release-evidence
+digests plus explicit evidence, detached signature, verification-policy, and public-key paths. It
+emits no key material and creates:
 
 - `signature-verification-result.json`
 - `component-fragment.json`
 
-Both files, the original report, signature bundle, verifier executable, policy, and trust root must
+Both files, the original report, detached signature, verifier executable, policy, and public key must
 be copied unchanged into the immutable artifact root and bound under their final logical IDs. Add
 the exact `docs/release-component-policy.json` bytes once under the common
 `component-evidence-policy` logical ID.
@@ -619,10 +620,9 @@ sends the generated five-check report through the independent
 component verifier's exact identity/check-set policy and proves a missing check is rejected. This is only an
 offline interface regression: it does not create a signature, cryptographically verify a bundle, or
 turn synthetic CITE data into release evidence. The actual report is not final evidence until it is
-signed with `tools/create-and-verify-component-signature.ps1` in an authorized exact-main manual
-workflow and then independently verified with `tools/verify-sigstore-component.ps1` under the common
-acceptance binding. A future signing workflow run requires separate operator approval; do not reuse
-or repeat an earlier exact-main run for a newly generated OGC report.
+signed with the shared local `New-SshDetachedSignature.ps1` release tool and then independently
+verified with `tools/verify-ssh-component-signature.ps1` under the common acceptance binding. Do not
+reuse an earlier detached signature for a newly generated OGC report.
 
 ## Differential compatibility component evidence
 
@@ -741,18 +741,14 @@ For a native component, replace the last argument with
 approval phrase `SIGN-NATIVE-DIFFERENTIAL-COMPONENT`. It is manual-only and distinct from the OCI
 signer; do not dispatch both for the same native report.
 
-After a separate operator approval, dispatch **Differential component independent signer** from
-`main` with the full evidence commit, the same three identities, and the exact approval phrase
-`SIGN-DIFFERENTIAL-COMPONENT`. The workflow reads only the fixed evidence path, uses a dedicated
-protected environment, signs with pinned Cosign 3.0.6, and publishes
-`differential-component-independent-signature`. Do not dispatch it more than once for the same report
-digest. Download the result into a new isolated directory and cryptographically verify the report,
-bundle, signer identity, issuer, copied component artifacts, and verification policy. The signer has
-its own workflow identity; use the identity and issuer approved for that downloaded bundle when
-running `tools/verify-sigstore-component.ps1`. The final structured verification result cannot be
+After separate operator approval, sign the exact differential component report with the
+operator-controlled SSH Ed25519 release key. Do not sign it more than once for the same report digest.
+In a new isolated directory, cryptographically verify the report, detached signature, public-key
+fingerprint, signer principal, namespace, copied component artifacts, and verification policy with
+`tools/verify-ssh-component-signature.ps1`. The final structured verification result cannot be
 created until the common acceptance-binding, release-policy, and release-evidence digests exist.
 For native verification, pass `-ExpectedCandidateBinaryDigest` instead of
-`-ExpectedCandidateImageDigest` to `tools/verify-sigstore-component.ps1`.
+`-ExpectedCandidateImageDigest` to `tools/verify-ssh-component-signature.ps1`.
 
 ## Security component evidence
 
