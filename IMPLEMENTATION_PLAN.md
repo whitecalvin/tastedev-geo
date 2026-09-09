@@ -59,7 +59,9 @@ the bound source candidate. Do not repeat these unchanged gates. Manual Windows/
 unsigned supply-chain evidence assembly passed with independently re-extracted Windows/Linux packages,
 CycloneDX SBOMs, license notices, unsigned provenance and SHA-256 binding. Preserve it without
 rebuilding unchanged inputs. Public 0.1.0 Windows/Linux package runtime diagnostics now also pass
-readiness, restart and state recovery; Linux graceful SIGTERM passes while Windows graceful service
-shutdown remains unobserved. Reference differential evidence remains HOLD until the local GeoServer
+readiness, restart and state recovery. Linux graceful SIGTERM passes; the same public Windows binary
+now also passes an administrator-run LocalService/NSSM lifecycle rehearsal with initial readiness,
+forced-process recovery, restored readiness, bounded service stop and complete cleanup. The Windows
+application exit code remains independently unobserved. Reference differential evidence remains HOLD until the local GeoServer
 listener is restored. Independent signing, production qualification, distributed runtime and
 external FFI audit stay deferred to their final approved stages.

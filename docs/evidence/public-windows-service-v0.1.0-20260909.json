@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "profile": "public-download-windows-service-qualification",
+  "observed_at": "2026-09-09",
+  "version": "0.1.0",
+  "release_evidence": false,
+  "source_revision": "a15c911df8626d8ab41227bf070c558457a3eb9b",
+  "archive_sha256": "137d78154cd6c718a96e43413d58eee039a274741e9a04fc5481b205a068eeca",
+  "candidate_binary_sha256": "6dfdf34ecd50b4026664b7f576669aef2cfc77f249b0cf68e42f9b831b54d85e",
+  "qualification_runner_sha256": "3163a0dafe32a9c090fef250635e903be183af631b424461ab57cefd554a8d70",
+  "nssm_sha256": "eee9c44c29c2be011f1f1e43bb8c3fca888cb81053022ec5a0060035de16d848",
+  "config_sha256": "d861e1eeff78139b33d4cda1b0d2bddf5b075c3e325e6e1c6d4270489069dd52",
+  "service_identity": "LocalService",
+  "initial_readiness": true,
+  "forced_process_failure_observed": true,
+  "replacement_process_observed": true,
+  "recovery_readiness": true,
+  "recovery_milliseconds": 7651,
+  "service_stop_observed": true,
+  "configured_console_stop_timeout_milliseconds": 15000,
+  "service_stop_milliseconds": 266,
+  "application_exit_code_observed": false,
+  "service_removed": true,
+  "residual_process_count": 0,
+  "residual_listener_count": 0,
+  "local_evidence_directory": ".qualification-evidence/public-windows-service-v0.1.0-attempts",
+  "attempt_1": {
+    "decision": "fail",
+    "failed_gate": "service_start",
+    "cause": "service identity could not traverse the user-profile NSSM path",
+    "cleanup_verified": true,
+    "log_sha256": "b75fe1c49863999bc00d0581db7816ca60327ce951908979653633815fa41a2b"
+  },
+  "attempt_2": {
+    "decision": "pass",
+    "changed_input": "the same NSSM bytes were copied to the isolated service-readable input root",
+    "runner_summary_sha256": "3b0a40b0bbbbac806e567a31042a7f5b064eedb49319417fb3e76a74c83248f4",
+    "log_sha256": "5c99f942232d8ebc4d0b63c0b24f4d6ab83a8fca95e578ef395d6f2543651275"
+  },
+  "decision": "pass_with_application_exit_code_unobserved"
+}

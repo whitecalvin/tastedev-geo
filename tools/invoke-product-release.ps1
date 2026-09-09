@@ -43,6 +43,56 @@ function Invoke-Checked {
     return ($output -join [Environment]::NewLine).Trim()
 }
 
+function Set-TasteGeoReleaseVersion {
+    param(
+        [Parameter(Mandatory = $true)][string]$OldVersion,
+        [Parameter(Mandatory = $true)][string]$NewVersion,
+        [string]$PreviousTag = ''
+    )
+    if ($OldVersion -ceq $NewVersion) { return }
+
+    $manifestPath = Join-Path $root 'crates\server\Cargo.toml'
+    $manifest = Get-Content -LiteralPath $manifestPath -Raw
+    $versionPattern = [regex]::new(
+        ('(?m)(^version\s*=\s*")' + [regex]::Escape($OldVersion) + '("\s*$)')
+    )
+    $updatedManifest = $versionPattern.Replace(
+        $manifest, ('${1}' + $NewVersion + '${2}'), 1
+    )
+    if ($updatedManifest -ceq $manifest) { throw 'TasteGeo server version was not updated.' }
+    [IO.File]::WriteAllText($manifestPath, $updatedManifest, [Text.UTF8Encoding]::new($false))
+
+    $releaseText = Get-Content -LiteralPath $productConfigPath -Raw
+    $updatedReleaseText = $releaseText.Replace($OldVersion, $NewVersion)
+    if ($updatedReleaseText -ceq $releaseText) { throw 'TasteGeo release metadata version was not updated.' }
+    [IO.File]::WriteAllText($productConfigPath, $updatedReleaseText, [Text.UTF8Encoding]::new($false))
+
+    $notesPath = Join-Path $root "docs\releases\v$NewVersion.md"
+    if (-not (Test-Path -LiteralPath $notesPath -PathType Leaf)) {
+        [IO.Directory]::CreateDirectory((Split-Path -Parent $notesPath)) | Out-Null
+        $commitQueryFailed = $false
+        $commits = if ([string]::IsNullOrWhiteSpace($PreviousTag)) {
+            @('- 최초 공개 릴리스 준비')
+        }
+        else {
+            $result = @(git.exe -C $root log "$PreviousTag..HEAD" --pretty=format:'- %s' --no-merges)
+            $commitQueryFailed = $LASTEXITCODE -ne 0
+            $global:LASTEXITCODE = 0
+            $result
+        }
+        if ($commitQueryFailed -or $commits.Count -eq 0) {
+            $commits = @('- 사용자 소스 변경 반영')
+        }
+        $lines = @("# TasteGeo $NewVersion", '', '## 변경 사항', '') + $commits
+        $notesText = ($lines -join "`n") + "`n"
+        [IO.File]::WriteAllText($notesPath, $notesText, [Text.UTF8Encoding]::new($false))
+    }
+
+    Push-Location $root
+    try { Invoke-Checked cargo.exe @('metadata', '--format-version', '1') | Out-Null }
+    finally { Pop-Location }
+}
+
 function Get-TasteGeoReleaseChangeState {
     $workingChanges = Invoke-Checked git.exe @(
         '-C', $root, 'status', '--porcelain', '--untracked-files=all'
@@ -51,15 +101,27 @@ function Get-TasteGeoReleaseChangeState {
         'release', 'list', '--repo', [string]$product.github.sourceRepository,
         '--limit', '100', '--json', 'tagName,isDraft,isPrerelease,publishedAt'
     )
-    $latest = @($releaseJson | ConvertFrom-Json -Depth 20) |
-        Where-Object { -not $_.isDraft -and -not $_.isPrerelease } |
-        Sort-Object { [DateTimeOffset]$_.publishedAt } -Descending |
+    $semanticReleases = @($releaseJson | ConvertFrom-Json -Depth 20) |
+        Where-Object {
+            -not $_.isDraft -and -not $_.isPrerelease -and
+            [string]$_.tagName -match '^v\d+\.\d+\.\d+$'
+        } |
+        ForEach-Object {
+            [pscustomobject]@{
+                Release = $_
+                Version = [Version]([string]$_.tagName).Substring(1)
+            }
+        }
+    $latestSemanticRelease = $semanticReleases |
+        Sort-Object Version -Descending |
         Select-Object -First 1
+    $latest = if ($null -eq $latestSemanticRelease) { $null } else { $latestSemanticRelease.Release }
     if ($null -eq $latest) {
         return [pscustomobject]@{
             HasChanges = $true
             WorkingTreeChanged = -not [string]::IsNullOrWhiteSpace($workingChanges)
             LatestTag = ''
+            LatestVersion = $null
             HeadChanged = $true
         }
     }
@@ -83,6 +145,7 @@ function Get-TasteGeoReleaseChangeState {
         HasChanges = $workingTreeChanged -or $headChanged
         WorkingTreeChanged = $workingTreeChanged
         LatestTag = $latestTag
+        LatestVersion = $latestSemanticRelease.Version
         HeadChanged = $headChanged
     }
 }
@@ -120,13 +183,6 @@ This public repository hosts verified TasteGeo release downloads. Release binari
     Write-Output "Initialized empty TasteGeo deployment repository: $repository ($branch)"
 }
 
-Write-Output "TasteGeo local signed release: v$version"
-Write-Output "Source repository: $($product.github.sourceRepository)"
-Write-Output "Deployment repository: $($product.github.distributionRepository)"
-Write-Output "Website promotion: $($product.github.websiteRepository)"
-Write-Output 'Windows signing: local Azure Authenticode'
-Write-Output 'Linux signing: local SSH Ed25519 detached signature'
-
 foreach ($command in @('git.exe', 'gh.exe')) {
     if ($null -eq (Get-Command $command -CommandType Application -ErrorAction SilentlyContinue)) {
         throw "Required command is unavailable: $command"
@@ -138,6 +194,30 @@ if (-not $Resume -and -not $Force -and -not $changeState.HasChanges) {
     Write-Output '릴리스할 수정된 내용이 없습니다.'
     exit 0
 }
+$candidateVersion = [Version]$version
+if (-not $Resume -and $null -ne $changeState.LatestVersion -and
+    $candidateVersion -le $changeState.LatestVersion) {
+    $candidateVersion = [Version]::new(
+        $changeState.LatestVersion.Major,
+        $changeState.LatestVersion.Minor,
+        $changeState.LatestVersion.Build + 1
+    )
+}
+$candidateVersionText = $candidateVersion.ToString(3)
+if (-not $Plan -and -not $Resume -and $candidateVersionText -cne $version) {
+    Set-TasteGeoReleaseVersion `
+        -OldVersion $version -NewVersion $candidateVersionText -PreviousTag $changeState.LatestTag
+    $version = $candidateVersionText
+    $productText = Get-Content -LiteralPath $productConfigPath -Raw
+    $product = $productText | ConvertFrom-Json -Depth 30
+}
+
+Write-Output "TasteGeo local signed release: v$candidateVersionText"
+Write-Output "Source repository: $($product.github.sourceRepository)"
+Write-Output "Deployment repository: $($product.github.distributionRepository)"
+Write-Output "Website promotion: $($product.github.websiteRepository)"
+Write-Output 'Windows signing: local Azure Authenticode'
+Write-Output 'Linux signing: local SSH Ed25519 detached signature'
 $windowsCheckpointPath = Join-Path $root "artifacts\reports\windows-release-$version.json"
 $unsignedWindowsArtifact = Join-Path $root 'artifacts\release\windows-x86_64\tastegeo-server.exe'
 $resumeWindows = $Resume -and (
@@ -150,10 +230,22 @@ if ($Resume -and -not $resumeWindows) {
 
 if (-not $Resume) {
     Write-Output "Latest published Release: $(if ([string]::IsNullOrWhiteSpace($changeState.LatestTag)) { '(none)' } else { $changeState.LatestTag })"
+    Write-Output "Release candidate tag: v$candidateVersionText"
     Write-Output "Changed content: $(if ($changeState.HasChanges) { 'yes' } else { 'no; Force requested' })"
+    if ($Plan -and $candidateVersionText -cne $version) {
+        Write-Output "Plan would update project versions: $version -> $candidateVersionText"
+    }
 }
 
 if ($Plan) {
+    if ($candidateVersionText -cne $version) {
+        Write-Output "Planned Windows package: artifacts/release/windows-x86_64/tastegeo_${candidateVersionText}_windows_x64.zip"
+        Write-Output "Planned Linux package: artifacts/release/linux-x86_64/tastegeo_${candidateVersionText}_linux_x86_64.tar.gz"
+        Write-Output "Planned source tag: v$candidateVersionText"
+        Write-Output "Planned distribution tag: tastegeo-v$candidateVersionText"
+        Write-Output 'Plan only: project files must remain unchanged, so version-bound child plans were not run with stale metadata.'
+        exit 0
+    }
     & (Join-Path $shared 'Prepare-WindowsProductRelease.ps1') `
         -Config (Join-Path $root 'release.windows.json') -Plan
     if ($LASTEXITCODE -ne 0) { throw 'TasteGeo Windows release plan failed.' }

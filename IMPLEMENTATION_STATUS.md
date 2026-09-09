@@ -1720,8 +1720,16 @@ represented as PASS.
   input. It was preserved and not retried. A corrected new zero-state Attempt 2 disabled anonymous
   reads and forwarded the generated reader identity; Attempt 2 passed.
 - `docs/evidence/public-native-runtime-v0.1.0-20260909.json` binds both archive and binary digests to
-  the runtime results. The diagnostic remains `release_evidence=false`; Windows graceful service
-  shutdown was not observed because the current session is non-administrator.
+  the runtime results. The diagnostic remains `release_evidence=false`.
+- An administrator-elevated NSSM rehearsal then installed the same public executable as an isolated
+  `LocalService` Windows Service. Attempt 1 was preserved after SCM denied access to the NSSM binary
+  under the user profile. Attempt 2 reused the same NSSM bytes from a service-readable isolated path
+  and passed initial readiness, one owned-process failure, replacement-process observation, readiness
+  recovery in 7,651 ms, service stop in 266 ms, service removal, and zero residual process/listener.
+  `docs/evidence/public-windows-service-v0.1.0-20260909.json` binds the public archive, executable,
+  NSSM, configuration, runner, failure log, PASS summary and cleanup results. The configured NSSM
+  console-stop path completed inside its 15-second bound, but the application exit code was not
+  independently observed; the evidence therefore remains `release_evidence=false`.
 
 ## 2026-09-08 — Shared release-toolkit registration
 
@@ -1861,3 +1869,25 @@ represented as PASS.
   Revision 4 execution occurred. `whitecalvin/tastegeo-deploys` now exists as a public empty
   repository; actual publication remains blocked by the existing production-qualification HOLD
   gates and the absence of current signed release artifacts.
+
+## 2026-09-09 — Versioned Windows Server and WebAdmin service contract
+
+- Confirmed that `tastegeo-admin` is the product WebAdmin, while `tastegeo-web` remains the
+  marketing and download site. The Admin build now emits Vinext standalone output and starts from
+  `dist/standalone/server.js` on Node.js 22.13 or newer.
+- Added fail-closed Windows product installation and removal tools for versioned
+  `tastegeo_server_<version>` and `tastegeo_admin_<version>` services. Admin depends on Server;
+  both default to LocalService, automatic start, bounded console stop and restart-on-failure.
+- Environment files are validated without emitting their contents. Admin credentials stay in its
+  protected environment file; Server environment entries are written to the NSSM service registry
+  boundary without being logged. Server data, state and cache ACLs remain an explicit operator
+  prerequisite.
+- Admin lint, typecheck, 14 unit tests and standalone production build passed. The new unauthenticated
+  health boundary distinguishes Admin liveness from Server-backed readiness without returning
+  credentials or upstream error details. Runtime smoke returned live HTTP 200 and fail-closed ready
+  HTTP 503 while the test upstream was intentionally unavailable.
+  Both service scripts passed PowerShell parser and static contract checks. A value-free local
+  fixture also passed the full non-Apply product installer preflight with the generated standalone
+  Admin runtime, the existing Windows server binary, Node.js and NSSM.
+- Actual simultaneous Server+Admin Windows service qualification has not been run, so the
+  `admin-web` release component remains planned/deferred and no release readiness state is promoted.
