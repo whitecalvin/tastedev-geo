@@ -109,7 +109,12 @@ try {
     $installerOutput = Join-Path $stage 'installers'
     [IO.Directory]::CreateDirectory($installerOutput) | Out-Null
     $packagerConfigPath = Join-Path $stage 'packager.windows.json'
-    [ordered]@{
+    [string[]]$packagerFormats = if ($InstallerFormat -eq 'all') {
+        @('wix', 'nsis')
+    } else {
+        @($InstallerFormat)
+    }
+    $packagerConfig = [ordered]@{
         name='tastegeo'; productName='TasteGeo'; version=$version
         identifier='com.gxsoft.tastegeo'; publisher='GXSOFT'
         description='TasteGeo native geospatial server'
@@ -117,7 +122,7 @@ try {
         binaries=@([ordered]@{ path='tastegeo-server'; main=$true })
         binariesDir=$output
         outDir=$installerOutput
-        formats=if ($InstallerFormat -eq 'all') { @('wix','nsis') } else { @($InstallerFormat) }
+        formats=$packagerFormats
         resources=@(
             [ordered]@{src=(Join-Path $root 'docs\native-config.example.json');target='native-config.example.json'},
             [ordered]@{src=(Join-Path $root 'tools\install-windows-native-service.ps1');target='install-windows-native-service.ps1'},
@@ -128,7 +133,14 @@ try {
         )
         windows=[ordered]@{ allowDowngrades=$false }
         nsis=[ordered]@{ installMode='perMachine'; languages=@('English','Korean') }
-    } | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $packagerConfigPath -Encoding utf8NoBOM
+    }
+    $packagerJson = $packagerConfig | ConvertTo-Json -Depth 20
+    $serializedPackagerConfig = $packagerJson | ConvertFrom-Json -Depth 20
+    if ($serializedPackagerConfig.formats -isnot [array] -or
+        @($serializedPackagerConfig.formats).Count -ne $packagerFormats.Count) {
+        throw 'TasteGeo installer formats must serialize as a JSON array.'
+    }
+    Set-Content -LiteralPath $packagerConfigPath -Value $packagerJson -Encoding utf8NoBOM
     $packagerCache = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) '.cargo-packager'
     $packagerToolPaths = @(
         (Join-Path $packagerCache 'WixTools'),

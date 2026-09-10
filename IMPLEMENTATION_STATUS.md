@@ -1933,3 +1933,8 @@ represented as PASS.
 - The initial unsigned preparation satisfies the shared checkpoint contract; after the executable
   is signed, MSI and NSIS are rebuilt one at a time without recompiling Rust, preserving safe resume
   recovery for each installer signing gate.
+- Fixed single-format PowerShell JSON serialization so `wix` or `nsis` remains a one-element JSON
+  array, and added a round-trip type/count assertion before invoking `cargo-packager`.
+- A same-version publish retry now reuses a verified signed Windows executable checkpoint when the
+  only changes are the allowlisted release-orchestration repair files. The adapter validates every
+  checkpoint hash and the Authenticode publisher/timestamp before rebinding it to the repair commit.

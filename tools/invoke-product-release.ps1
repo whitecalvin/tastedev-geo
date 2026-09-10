@@ -229,6 +229,59 @@ $resumeWindows = $Resume -and (
     (Test-Path -LiteralPath $windowsCheckpointPath -PathType Leaf) -or
     (Test-Path -LiteralPath $unsignedWindowsArtifact -PathType Leaf)
 )
+$windowsCheckpointToAdvance = $null
+if (-not $Plan -and -not $Resume -and
+    $candidateVersionText -ceq $version -and
+    (Test-Path -LiteralPath $windowsCheckpointPath -PathType Leaf)) {
+    $checkpointCandidate = Get-Content -LiteralPath $windowsCheckpointPath -Raw |
+        ConvertFrom-Json -Depth 30
+    $changedPaths = @((Invoke-Checked git.exe @(
+        '-C', $root, 'status', '--porcelain', '--untracked-files=all'
+    )) -split "`r?`n" | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } |
+        ForEach-Object { $_.Substring(3).Trim().Replace('\', '/') } | Sort-Object -Unique)
+    $safeResumePaths = @(
+        'IMPLEMENTATION_STATUS.md',
+        'tools/build-windows-release.ps1',
+        'tools/invoke-product-release.ps1'
+    )
+    $currentHead = Invoke-Checked git.exe @('-C', $root, 'rev-parse', 'HEAD')
+    $windowsConfigHash = (Get-FileHash -LiteralPath (Join-Path $root 'release.windows.json') `
+        -Algorithm SHA256).Hash.ToLowerInvariant()
+    $checkpointFilesMatch = $true
+    foreach ($property in $checkpointCandidate.fileHashes.PSObject.Properties) {
+        $checkpointFile = Join-Path $root $property.Name
+        if (-not (Test-Path -LiteralPath $checkpointFile -PathType Leaf) -or
+            (Get-FileHash -LiteralPath $checkpointFile -Algorithm SHA256).Hash.ToLowerInvariant() -cne
+                [string]$property.Value) {
+            $checkpointFilesMatch = $false
+            break
+        }
+    }
+    $signature = if (Test-Path -LiteralPath $unsignedWindowsArtifact -PathType Leaf) {
+        Get-AuthenticodeSignature -LiteralPath $unsignedWindowsArtifact
+    } else { $null }
+    $signedExecutableIsReusable =
+        'artifacts/release/windows-x86_64/tastegeo-server.exe' -in
+            @($checkpointCandidate.signedArtifacts) -and
+        $null -ne $signature -and
+        $signature.Status -eq [System.Management.Automation.SignatureStatus]::Valid -and
+        $null -ne $signature.SignerCertificate -and
+        $signature.SignerCertificate.Subject.Contains(
+            'O=지엑스소프트', [StringComparison]::OrdinalIgnoreCase
+        ) -and $null -ne $signature.TimeStamperCertificate
+    if ($changedPaths.Count -gt 0 -and
+        @($changedPaths | Where-Object { $_ -notin $safeResumePaths }).Count -eq 0 -and
+        $checkpointCandidate.productId -ceq 'tastegeo' -and
+        $checkpointCandidate.version -ceq $version -and
+        $checkpointCandidate.sourceCommit -ceq $currentHead -and
+        $checkpointCandidate.configSha256 -ceq $windowsConfigHash -and
+        $checkpointCandidate.status -in @('signing', 'signed') -and
+        $checkpointFilesMatch -and $signedExecutableIsReusable) {
+        $resumeWindows = $true
+        $windowsCheckpointToAdvance = $checkpointCandidate
+        Write-Output 'Windows application inputs are unchanged; the verified signed executable checkpoint will be reused after committing the release-script repair.'
+    }
+}
 if ($Resume -and -not $resumeWindows) {
     Write-Output 'Windows checkpoint is absent; resume will continue from the Windows preparation gate.'
 }
@@ -326,6 +379,13 @@ if (-not $Resume -or -not $resumeWindows) {
     $remoteHead = Invoke-Checked git.exe @('-C', $root, 'rev-parse', "origin/$($product.git.releaseBranch)")
     if ($localHead -cne $remoteHead) {
         Invoke-Checked git.exe @('-C', $root, 'push', 'origin', [string]$product.git.releaseBranch) | Out-Null
+    }
+    if ($null -ne $windowsCheckpointToAdvance) {
+        $windowsCheckpointToAdvance.sourceCommit = $localHead
+        $windowsCheckpointToAdvance.updatedAt = [DateTimeOffset]::UtcNow.ToString('o')
+        $windowsCheckpointToAdvance | ConvertTo-Json -Depth 30 |
+            Set-Content -LiteralPath $windowsCheckpointPath -Encoding utf8NoBOM
+        Write-Output "Advanced the verified Windows checkpoint to orchestration-only commit $localHead."
     }
 }
 
