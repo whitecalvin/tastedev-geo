@@ -18,6 +18,10 @@ $packageName = ([string]$config.packageNamePattern).Replace('{version}', $versio
 $output = [IO.Path]::GetFullPath((Join-Path $root $config.outputDirectory))
 $packagePath = Join-Path $output $packageName
 $signaturePath = "$packagePath.sig"
+$debName = "tastegeo_${version}_linux_x86_64.deb"
+$appImageName = "tastegeo_${version}_linux_x86_64.AppImage"
+$debPath = Join-Path $output $debName
+$appImagePath = Join-Path $output $appImageName
 $sbomPath = Join-Path $output 'tastegeo-linux-sbom.cdx.json'
 $entryPath = Join-Path $output 'release-entry-linux-x86_64.json'
 
@@ -56,6 +60,8 @@ Write-Output "TasteGeo Linux x86_64 release $version"
 Write-Output "Build host: $($config.user)@$($config.host)"
 Write-Output 'Artifact signature: local SSH Ed25519 detached signature'
 Write-Output "Package: $packageName"
+Write-Output "DEB: $debName"
+Write-Output "AppImage: $appImageName"
 if ($Plan) {
     Write-Output 'Plan only: no SSH, build, package, signing, or remote state was changed.'
     exit 0
@@ -75,6 +81,13 @@ if (-not [string]::IsNullOrWhiteSpace((& git -C $root status --porcelain --untra
 if ($Resume -and (Test-Path -LiteralPath $entryPath -PathType Leaf)) {
     $entry = Get-Content -LiteralPath $entryPath -Raw | ConvertFrom-Json -Depth 20
     $downloadsValid = $entry.version -ceq $version
+    $expectedDownloads = @(
+        $packageName, "$packageName.sig", $debName, "$debName.sig",
+        $appImageName, "$appImageName.sig", 'tastegeo-linux-sbom.cdx.json'
+    )
+    $actualDownloads = @($entry.downloads.file | Sort-Object)
+    $downloadsValid = $downloadsValid -and
+        (($actualDownloads -join "`n") -ceq (($expectedDownloads | Sort-Object) -join "`n"))
     foreach ($download in @($entry.downloads)) {
         $path = Join-Path $output ([string]$download.file)
         $downloadsValid = $downloadsValid -and (Test-Path -LiteralPath $path -PathType Leaf) -and
@@ -147,11 +160,29 @@ binary="$CARGO_TARGET_DIR/release/server"
 test -s "$binary"
 digest="$(sha256sum "$binary" | awk '{print $1}')"
 cp "$binary" "$release_dir/tastegeo-server"
+packager='/home/whitecalvin/.cargo/bin/cargo-packager'
+if [[ ! -x "$packager" ]]; then
+  '/home/whitecalvin/.cargo/bin/cargo' install cargo-packager --locked --version 0.11.8
+fi
+rm -rf "$release_dir/installers"
+mkdir -p "$release_dir/installers"
+cat > "$release_dir/packager.linux.json" <<'JSON'
+{"name":"tastegeo","productName":"TasteGeo","version":"__VERSION__","identifier":"com.gxsoft.tastegeo","publisher":"GXSOFT","description":"TasteGeo native geospatial server","authors":["GXSOFT"],"icons":["__REMOTE__/source/assets/pwa/pwa-icon-512.png"],"binaries":[{"path":"tastegeo-server","main":true}],"binariesDir":"__REMOTE__","outDir":"__REMOTE__/installers","formats":["deb","appimage"],"resources":[{"src":"__REMOTE__/source/packaging/linux/tastegeo.service","target":"packaging/tastegeo.service"},{"src":"__REMOTE__/source/packaging/linux/install-daemon.sh","target":"packaging/install-daemon.sh"},{"src":"__REMOTE__/source/packaging/linux/remove-daemon.sh","target":"packaging/remove-daemon.sh"},{"src":"__REMOTE__/source/docs/native-config.example.json","target":"config/native-config.example.json"}],"linux":{"generateDesktopEntry":true},"deb":{"packageName":"tastegeo","section":"utils","priority":"optional"}}
+JSON
+"$packager" --config "$release_dir/packager.linux.json"
+deb_count="$(find "$release_dir/installers" -maxdepth 1 -type f -name '*.deb' | wc -l)"
+appimage_count="$(find "$release_dir/installers" -maxdepth 1 -type f -name '*.AppImage' | wc -l)"
+[[ "$deb_count" == 1 && "$appimage_count" == 1 ]]
+cp "$(find "$release_dir/installers" -maxdepth 1 -type f -name '*.deb')" "$release_dir/__DEB__"
+cp "$(find "$release_dir/installers" -maxdepth 1 -type f -name '*.AppImage')" "$release_dir/__APPIMAGE__"
 printf '{"schema_version":1,"source_commit":"__HEAD__","candidate_sha256":"%s"}\n' "$digest" > "$release_dir/binary-provenance.json"
 '@
     $buildScript = $buildScript.Replace('__REMOTE__', $remoteDirectory).
         Replace('__CARGO__', [string]$config.cargoPath).
         Replace('__HEAD__', $head).
+        Replace('__VERSION__', $version).
+        Replace('__DEB__', $debName).
+        Replace('__APPIMAGE__', $appImageName).
         Replace("`r`n", "`n") + "`n"
     $buildScriptBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($buildScript))
     & ssh.exe @sshOptions $target "printf '%s' '$buildScriptBase64' | base64 -d | bash"
@@ -160,6 +191,10 @@ printf '{"schema_version":1,"source_commit":"__HEAD__","candidate_sha256":"%s"}\
     if ($LASTEXITCODE -ne 0) { throw 'TasteGeo Linux binary download failed.' }
     & scp.exe -q @sshOptions "${target}:$remoteDirectory/binary-provenance.json" $provenance
     if ($LASTEXITCODE -ne 0) { throw 'TasteGeo Linux provenance download failed.' }
+    & scp.exe -q @sshOptions "${target}:$remoteDirectory/$debName" $debPath
+    if ($LASTEXITCODE -ne 0) { throw 'TasteGeo DEB download failed.' }
+    & scp.exe -q @sshOptions "${target}:$remoteDirectory/$appImageName" $appImagePath
+    if ($LASTEXITCODE -ne 0) { throw 'TasteGeo AppImage download failed.' }
 
     & (Join-Path $PSScriptRoot 'write-linux-native-package.ps1') `
         -OutputDirectory $packageDirectory -BinaryPath $binary `
@@ -182,7 +217,23 @@ printf '{"schema_version":1,"source_commit":"__HEAD__","candidate_sha256":"%s"}\
         -Principal ([string]$config.signing.principal) -Namespace file
     if ($LASTEXITCODE -ne 0) { throw 'TasteGeo Linux artifact signing failed.' }
 
-    $records = foreach ($path in @($packagePath, $signaturePath, $sbomPath)) {
+    foreach ($additionalPackage in @($debPath, $appImagePath)) {
+        $additionalSignature = "$additionalPackage.sig"
+        if (Test-Path -LiteralPath $additionalSignature -PathType Leaf) {
+            Remove-Item -LiteralPath $additionalSignature -Force
+        }
+        & (Join-Path $root '..\tools\cross-platform-release\New-SshDetachedSignature.ps1') `
+            -InputPath $additionalPackage -PrivateKeyPath $identity -PublicKeyPath $publicKey `
+            -SignaturePath $additionalSignature `
+            -ExpectedFingerprint ([string]$config.signing.expectedFingerprint) `
+            -Principal ([string]$config.signing.principal) -Namespace file
+        if ($LASTEXITCODE -ne 0) { throw "TasteGeo Linux package signing failed: $additionalPackage" }
+    }
+
+    $records = foreach ($path in @(
+        $packagePath, $signaturePath, $debPath, "$debPath.sig",
+        $appImagePath, "$appImagePath.sig", $sbomPath
+    )) {
         $item = Get-Item -LiteralPath $path
         [ordered]@{ file=$item.Name; size=[long]$item.Length; sha256=(Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant() }
     }

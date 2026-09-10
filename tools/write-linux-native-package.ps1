@@ -131,6 +131,8 @@ try {
     Copy-Item -LiteralPath (Join-Path $source 'docs\native-config.example.json') -Destination (Join-Path $staging 'config')
     Copy-Item -LiteralPath (Join-Path $source 'docs\operations\native-deployment.md') -Destination (Join-Path $staging 'docs')
     Copy-Item -LiteralPath (Join-Path $source 'packaging\linux\tastegeo.service') -Destination (Join-Path $staging 'packaging')
+    Copy-Item -LiteralPath (Join-Path $source 'packaging\linux\install-daemon.sh') -Destination (Join-Path $staging 'packaging')
+    Copy-Item -LiteralPath (Join-Path $source 'packaging\linux\remove-daemon.sh') -Destination (Join-Path $staging 'packaging')
     Copy-Item -LiteralPath $provenanceItem.FullName -Destination (Join-Path $staging 'provenance\binary-provenance.json')
     Copy-Item -LiteralPath (Join-Path $source 'tools\verify-linux-native-package.ps1') -Destination (Join-Path $staging 'tools')
     Write-NewJson (Join-Path $staging 'dependency-inventory.json') $inventory 100

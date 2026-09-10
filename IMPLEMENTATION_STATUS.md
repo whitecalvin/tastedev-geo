@@ -1891,3 +1891,33 @@ represented as PASS.
   Admin runtime, the existing Windows server binary, Node.js and NSSM.
 - Actual simultaneous Server+Admin Windows service qualification has not been run, so the
   `admin-web` release component remains planned/deferred and no release readiness state is promoted.
+# 2026-09-10 — Six-format deployment package pipeline
+
+- Added Windows x64 ZIP, MSI and NSIS installer generation from the same Authenticode-signed
+  `tastegeo-server.exe`. MSI and NSIS outputs are registered for Azure Authenticode signing.
+- Added Linux x86_64 tar.gz, DEB and AppImage generation from the same remote release binary. DEB,
+  AppImage and tar.gz receive separate SSH Ed25519 detached signatures.
+- Registered all six deployment packages, Linux detached signatures, SBOMs and aggregate checksums
+  as release inputs. The release plan selects `v0.1.2` because `v0.1.1` is already public.
+- Packaging-only verification passed for Windows MSI/NSIS and for Linux DEB/AppImage using the
+  retained `v0.1.1` binaries. Final `v0.1.2` build, installer signatures, install/uninstall runtime
+  qualification and publication have not been run.
+# 2026-09-10 — Deployment package service and daemon lifecycle
+
+- Windows ZIP, MSI and NSIS payloads now include the pinned package-local NSSM executable plus
+  `register-service.ps1` and `unregister-service.ps1`. Registration creates a default ProgramData
+  configuration when absent; removal unregisters the owned service while preserving runtime data.
+- Linux tar.gz, DEB and AppImage payloads now include `tastegeo.service`, `install-daemon.sh` and
+  `remove-daemon.sh`. Registration installs the binary/unit, creates a dedicated account and bounded
+  state directories, enables the unit without starting it, and preserves configuration/data on removal.
+- Package-content verification passed for all three Windows formats and for DEB/AppImage. Actual
+  elevated Windows Service and systemd registration/removal remain unrun and are not claimed.
+# 2026-09-10 — Exact release-tag confirmation before mutation
+
+- Added the TASTEDEV-equivalent exact tag confirmation to the TasteGeo product adapter.
+- A normal draft/publish/force attempt now requires the operator to type the computed tag exactly
+  before any version file, commit, build, signing or publication mutation begins.
+- `release:product:check` remains non-interactive, `release:product:resume` preserves the existing
+  attempt without asking again, and explicit `-Yes` remains the automation bypass.
+- PowerShell parsing, confirmation-before-version-mutation ordering, diff whitespace and the live
+  `v0.1.2` release plan passed. No release was built or published by this verification.

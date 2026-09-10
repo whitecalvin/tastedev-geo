@@ -43,6 +43,18 @@ function Invoke-Checked {
     return ($output -join [Environment]::NewLine).Trim()
 }
 
+function Confirm-ReleaseTag {
+    param([Parameter(Mandatory = $true)][string]$ExpectedTag)
+
+    while ($true) {
+        $confirmation = Read-Host "Continue with ${ExpectedTag}? Type the tag exactly"
+        if ($confirmation -ceq $ExpectedTag) { return }
+
+        Write-Output "잘못된 태그를 입력했습니다: '$confirmation'"
+        Write-Output "릴리스 후보 태그 '$ExpectedTag'를 정확히 다시 입력하세요."
+    }
+}
+
 function Set-TasteGeoReleaseVersion {
     param(
         [Parameter(Mandatory = $true)][string]$OldVersion,
@@ -204,13 +216,6 @@ if (-not $Resume -and $null -ne $changeState.LatestVersion -and
     )
 }
 $candidateVersionText = $candidateVersion.ToString(3)
-if (-not $Plan -and -not $Resume -and $candidateVersionText -cne $version) {
-    Set-TasteGeoReleaseVersion `
-        -OldVersion $version -NewVersion $candidateVersionText -PreviousTag $changeState.LatestTag
-    $version = $candidateVersionText
-    $productText = Get-Content -LiteralPath $productConfigPath -Raw
-    $product = $productText | ConvertFrom-Json -Depth 30
-}
 
 Write-Output "TasteGeo local signed release: v$candidateVersionText"
 Write-Output "Source repository: $($product.github.sourceRepository)"
@@ -240,7 +245,11 @@ if (-not $Resume) {
 if ($Plan) {
     if ($candidateVersionText -cne $version) {
         Write-Output "Planned Windows package: artifacts/release/windows-x86_64/tastegeo_${candidateVersionText}_windows_x64.zip"
+        Write-Output "Planned Windows MSI: artifacts/release/windows-x86_64/tastegeo_${candidateVersionText}_windows_x64.msi"
+        Write-Output "Planned Windows NSIS: artifacts/release/windows-x86_64/tastegeo_${candidateVersionText}_windows_x64-setup.exe"
         Write-Output "Planned Linux package: artifacts/release/linux-x86_64/tastegeo_${candidateVersionText}_linux_x86_64.tar.gz"
+        Write-Output "Planned Linux DEB: artifacts/release/linux-x86_64/tastegeo_${candidateVersionText}_linux_x86_64.deb"
+        Write-Output "Planned Linux AppImage: artifacts/release/linux-x86_64/tastegeo_${candidateVersionText}_linux_x86_64.AppImage"
         Write-Output "Planned source tag: v$candidateVersionText"
         Write-Output "Planned distribution tag: tastegeo-v$candidateVersionText"
         Write-Output 'Plan only: project files must remain unchanged, so version-bound child plans were not run with stale metadata.'
@@ -286,6 +295,16 @@ if ([string]::IsNullOrWhiteSpace($gitSigningKey) -or
     -not (Test-Path -LiteralPath $gitSigningKey -PathType Leaf)) {
     throw 'TasteGeo Git SSH signing public key is not configured or is unavailable.'
 }
+if (-not $Resume -and -not $Yes) {
+    Confirm-ReleaseTag -ExpectedTag "v$candidateVersionText"
+}
+if (-not $Resume -and $candidateVersionText -cne $version) {
+    Set-TasteGeoReleaseVersion `
+        -OldVersion $version -NewVersion $candidateVersionText -PreviousTag $changeState.LatestTag
+    $version = $candidateVersionText
+    $productText = Get-Content -LiteralPath $productConfigPath -Raw
+    $product = $productText | ConvertFrom-Json -Depth 30
+}
 
 if (-not $Resume -or -not $resumeWindows) {
     Invoke-Checked git.exe @('-C', $root, 'add', '--all') | Out-Null
@@ -324,9 +343,15 @@ $checksumPath = Join-Path $releaseRoot 'SHA256SUMS.txt'
 $checksumInputs = @(
     'windows-x86_64\tastegeo-server.exe',
     "windows-x86_64\tastegeo_${version}_windows_x64.zip",
+    "windows-x86_64\tastegeo_${version}_windows_x64.msi",
+    "windows-x86_64\tastegeo_${version}_windows_x64-setup.exe",
     'windows-x86_64\tastegeo-windows-sbom.cdx.json',
     "linux-x86_64\tastegeo_${version}_linux_x86_64.tar.gz",
     "linux-x86_64\tastegeo_${version}_linux_x86_64.tar.gz.sig",
+    "linux-x86_64\tastegeo_${version}_linux_x86_64.deb",
+    "linux-x86_64\tastegeo_${version}_linux_x86_64.deb.sig",
+    "linux-x86_64\tastegeo_${version}_linux_x86_64.AppImage",
+    "linux-x86_64\tastegeo_${version}_linux_x86_64.AppImage.sig",
     'linux-x86_64\tastegeo-linux-sbom.cdx.json'
 )
 $checksumInputs | ForEach-Object {

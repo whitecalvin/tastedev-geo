@@ -19,6 +19,8 @@ $output = Join-Path $root 'artifacts\release\windows-x86_64'
 $executable = Join-Path $output 'tastegeo-server.exe'
 $packageName = "tastegeo_${version}_windows_x64.zip"
 $packagePath = Join-Path $output $packageName
+$msiPath = Join-Path $output "tastegeo_${version}_windows_x64.msi"
+$nsisPath = Join-Path $output "tastegeo_${version}_windows_x64-setup.exe"
 
 if ($PrepareExecutableOnly -and $UsePreparedExecutable) {
     throw 'PrepareExecutableOnly and UsePreparedExecutable cannot be combined.'
@@ -26,6 +28,8 @@ if ($PrepareExecutableOnly -and $UsePreparedExecutable) {
 Write-Output "TasteGeo Windows x64 release $version"
 Write-Output 'Authenticode: local Azure Artifact Signing'
 Write-Output "Package: $packageName"
+Write-Output "MSI: $([IO.Path]::GetFileName($msiPath))"
+Write-Output "NSIS: $([IO.Path]::GetFileName($nsisPath))"
 if ($Plan) {
     Write-Output 'Plan only: no Rust gate, build, signing, or package output was changed.'
     exit 0
@@ -33,6 +37,9 @@ if ($Plan) {
 if (-not $IsWindows -or -not [Environment]::Is64BitOperatingSystem) {
     throw 'TasteGeo Windows release requires a 64-bit Windows host.'
 }
+$nssmCommand = Get-Command nssm.exe -CommandType Application -ErrorAction SilentlyContinue
+if ($null -eq $nssmCommand) { throw 'NSSM is required as a bundled Windows service manager.' }
+$nssmPath = $nssmCommand.Source
 
 [IO.Directory]::CreateDirectory($output) | Out-Null
 if (-not $UsePreparedExecutable) {
@@ -81,6 +88,9 @@ try {
         @{ Source = (Join-Path $root 'docs\operations\native-deployment.md'); Name = 'native-deployment.md' },
         @{ Source = (Join-Path $root 'tools\install-windows-native-service.ps1'); Name = 'install-windows-native-service.ps1' },
         @{ Source = (Join-Path $root 'tools\remove-windows-native-service.ps1'); Name = 'remove-windows-native-service.ps1' },
+        @{ Source = (Join-Path $root 'packaging\windows\register-service.ps1'); Name = 'register-service.ps1' },
+        @{ Source = (Join-Path $root 'packaging\windows\unregister-service.ps1'); Name = 'unregister-service.ps1' },
+        @{ Source = $nssmPath; Name = 'nssm.exe' },
         @{ Source = (Join-Path $root 'LICENSE.md'); Name = 'LICENSE.md' },
         @{ Source = (Join-Path $root 'THIRD_PARTY_NOTICES.md'); Name = 'THIRD_PARTY_NOTICES.md' }
     )) {
@@ -92,6 +102,48 @@ try {
     Set-Content -LiteralPath (Join-Path $packageRoot 'release-version.txt') -Value $version -Encoding ascii
     if (Test-Path -LiteralPath $packagePath) { Remove-Item -LiteralPath $packagePath -Force }
     Compress-Archive -LiteralPath $packageRoot -DestinationPath $packagePath -CompressionLevel Optimal
+
+    $packager = Get-Command cargo-packager.exe -CommandType Application -ErrorAction SilentlyContinue
+    if ($null -eq $packager) { throw 'cargo-packager 0.11.8 or newer is required for MSI and NSIS packaging.' }
+    $installerOutput = Join-Path $stage 'installers'
+    [IO.Directory]::CreateDirectory($installerOutput) | Out-Null
+    $packagerConfigPath = Join-Path $stage 'packager.windows.json'
+    [ordered]@{
+        name='tastegeo'; productName='TasteGeo'; version=$version
+        identifier='com.gxsoft.tastegeo'; publisher='GXSOFT'
+        description='TasteGeo native geospatial server'
+        authors=@('GXSOFT'); licenseFile=(Join-Path $root 'LICENSE.md')
+        binaries=@([ordered]@{ path='tastegeo-server'; main=$true })
+        binariesDir=$output; outDir=$installerOutput; formats=@('wix','nsis')
+        resources=@(
+            [ordered]@{src=(Join-Path $root 'docs\native-config.example.json');target='native-config.example.json'},
+            [ordered]@{src=(Join-Path $root 'tools\install-windows-native-service.ps1');target='install-windows-native-service.ps1'},
+            [ordered]@{src=(Join-Path $root 'tools\remove-windows-native-service.ps1');target='remove-windows-native-service.ps1'},
+            [ordered]@{src=(Join-Path $root 'packaging\windows\register-service.ps1');target='register-service.ps1'},
+            [ordered]@{src=(Join-Path $root 'packaging\windows\unregister-service.ps1');target='unregister-service.ps1'},
+            [ordered]@{src=$nssmPath;target='nssm.exe'}
+        )
+        windows=[ordered]@{ allowDowngrades=$false }
+        nsis=[ordered]@{ installMode='perMachine'; languages=@('English','Korean') }
+    } | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $packagerConfigPath -Encoding utf8NoBOM
+    $packagerCache = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) '.cargo-packager'
+    $packagerToolPaths = @(
+        (Join-Path $packagerCache 'WixTools'),
+        (Join-Path $packagerCache 'NSIS'),
+        (Join-Path $packagerCache 'NSIS\Bin')
+    ) | Where-Object { Test-Path -LiteralPath $_ -PathType Container }
+    $previousPath = $env:PATH
+    try {
+        $env:PATH = (@($packagerToolPaths) + @($previousPath)) -join [IO.Path]::PathSeparator
+        & $packager.Source --config $packagerConfigPath
+        if ($LASTEXITCODE -ne 0) { throw 'TasteGeo MSI/NSIS packaging failed.' }
+    }
+    finally { $env:PATH = $previousPath }
+    $msi = @(Get-ChildItem -LiteralPath $installerOutput -Filter '*.msi' -File)
+    $nsis = @(Get-ChildItem -LiteralPath $installerOutput -Filter '*.exe' -File)
+    if ($msi.Count -ne 1 -or $nsis.Count -ne 1) { throw 'TasteGeo MSI/NSIS output cardinality is invalid.' }
+    Copy-Item -LiteralPath $msi[0].FullName -Destination $msiPath -Force
+    Copy-Item -LiteralPath $nsis[0].FullName -Destination $nsisPath -Force
 }
 finally {
     if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
