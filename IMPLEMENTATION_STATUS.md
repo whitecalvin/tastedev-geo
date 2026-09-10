@@ -1921,3 +1921,15 @@ represented as PASS.
   attempt without asking again, and explicit `-Yes` remains the automation bypass.
 - PowerShell parsing, confirmation-before-version-mutation ordering, diff whitespace and the live
   `v0.1.2` release plan passed. No release was built or published by this verification.
+
+# 2026-09-10 — Windows installer signing order repair
+
+- Corrected the Windows release order to build the executable first, sign it, package ZIP/MSI/NSIS
+  from that signed executable, and then sign the MSI and NSIS installer artifacts.
+- Added an idempotent project signing adapter that creates installers only when the first missing
+  installer reaches its signing gate; it does not rebuild the Rust executable.
+- Windows release metadata now verifies and records the executable, MSI and NSIS signatures and
+  includes all three Windows package formats in checksums and release downloads.
+- The initial unsigned preparation satisfies the shared checkpoint contract; after the executable
+  is signed, MSI and NSIS are rebuilt one at a time without recompiling Rust, preserving safe resume
+  recovery for each installer signing gate.

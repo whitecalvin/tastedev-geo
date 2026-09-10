@@ -12,15 +12,20 @@ $version = $versionMatch.Groups[1].Value
 $output = Join-Path $root 'artifacts\release\windows-x86_64'
 $executable = Join-Path $output 'tastegeo-server.exe'
 $package = Join-Path $output "tastegeo_${version}_windows_x64.zip"
-foreach ($path in @($executable, $package)) {
+$msi = Join-Path $output "tastegeo_${version}_windows_x64.msi"
+$nsis = Join-Path $output "tastegeo_${version}_windows_x64-setup.exe"
+$signedArtifacts = @($executable, $msi, $nsis)
+foreach ($path in @($package) + $signedArtifacts) {
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Release artifact is missing: $path" }
 }
 
-$signature = Get-AuthenticodeSignature -LiteralPath $executable
-$publisherMatches = $signature.Status -eq [System.Management.Automation.SignatureStatus]::Valid -and
-    $null -ne $signature.SignerCertificate -and
-    $signature.SignerCertificate.Subject.Contains('O=지엑스소프트', [StringComparison]::OrdinalIgnoreCase)
-$timestamped = $null -ne $signature.TimeStamperCertificate
+$signatures = @($signedArtifacts | ForEach-Object { Get-AuthenticodeSignature -LiteralPath $_ })
+$publisherMatches = @($signatures | Where-Object {
+    $_.Status -ne [System.Management.Automation.SignatureStatus]::Valid -or
+    $null -eq $_.SignerCertificate -or
+    -not $_.SignerCertificate.Subject.Contains('O=지엑스소프트', [StringComparison]::OrdinalIgnoreCase)
+}).Count -eq 0
+$timestamped = @($signatures | Where-Object { $null -eq $_.TimeStamperCertificate }).Count -eq 0
 if ($RequireCodeSigning -and (-not $publisherMatches -or -not $timestamped)) {
     throw 'TasteGeo Authenticode publisher or RFC 3161 timestamp is invalid.'
 }
@@ -44,7 +49,7 @@ $sbom = [ordered]@{
 $sbomPath = Join-Path $output 'tastegeo-windows-sbom.cdx.json'
 $sbom | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $sbomPath -Encoding utf8NoBOM
 
-$records = foreach ($path in @($package, $executable, $sbomPath)) {
+$records = foreach ($path in @($package, $executable, $msi, $nsis, $sbomPath)) {
     $item = Get-Item -LiteralPath $path
     [ordered]@{
         file = $item.Name

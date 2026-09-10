@@ -3,6 +3,7 @@ param(
     [switch]$SkipQuality,
     [switch]$PrepareExecutableOnly,
     [switch]$UsePreparedExecutable,
+    [ValidateSet('all', 'wix', 'nsis')][string]$InstallerFormat = 'all',
     [switch]$Plan
 )
 
@@ -114,7 +115,9 @@ try {
         description='TasteGeo native geospatial server'
         authors=@('GXSOFT'); licenseFile=(Join-Path $root 'LICENSE.md')
         binaries=@([ordered]@{ path='tastegeo-server'; main=$true })
-        binariesDir=$output; outDir=$installerOutput; formats=@('wix','nsis')
+        binariesDir=$output
+        outDir=$installerOutput
+        formats=if ($InstallerFormat -eq 'all') { @('wix','nsis') } else { @($InstallerFormat) }
         resources=@(
             [ordered]@{src=(Join-Path $root 'docs\native-config.example.json');target='native-config.example.json'},
             [ordered]@{src=(Join-Path $root 'tools\install-windows-native-service.ps1');target='install-windows-native-service.ps1'},
@@ -139,11 +142,16 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'TasteGeo MSI/NSIS packaging failed.' }
     }
     finally { $env:PATH = $previousPath }
-    $msi = @(Get-ChildItem -LiteralPath $installerOutput -Filter '*.msi' -File)
-    $nsis = @(Get-ChildItem -LiteralPath $installerOutput -Filter '*.exe' -File)
-    if ($msi.Count -ne 1 -or $nsis.Count -ne 1) { throw 'TasteGeo MSI/NSIS output cardinality is invalid.' }
-    Copy-Item -LiteralPath $msi[0].FullName -Destination $msiPath -Force
-    Copy-Item -LiteralPath $nsis[0].FullName -Destination $nsisPath -Force
+    if ($InstallerFormat -in @('all', 'wix')) {
+        $msi = @(Get-ChildItem -LiteralPath $installerOutput -Filter '*.msi' -File)
+        if ($msi.Count -ne 1) { throw 'TasteGeo MSI output cardinality is invalid.' }
+        Copy-Item -LiteralPath $msi[0].FullName -Destination $msiPath -Force
+    }
+    if ($InstallerFormat -in @('all', 'nsis')) {
+        $nsis = @(Get-ChildItem -LiteralPath $installerOutput -Filter '*.exe' -File)
+        if ($nsis.Count -ne 1) { throw 'TasteGeo NSIS output cardinality is invalid.' }
+        Copy-Item -LiteralPath $nsis[0].FullName -Destination $nsisPath -Force
+    }
 }
 finally {
     if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
