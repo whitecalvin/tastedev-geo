@@ -35,7 +35,12 @@ foreach ($feature in $features) {
 
 $workspaceCrates = @(Get-ChildItem -LiteralPath (Join-Path $rust 'crates') -Directory |
     Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'Cargo.toml') -PathType Leaf } |
-    ForEach-Object Name | Sort-Object)
+    ForEach-Object {
+        if ($_.Name -cnotmatch '^tastegeo-(?<logical>[a-z0-9]+(?:-[a-z0-9]+)*)$') {
+            throw "workspace crate directory does not follow tastegeo-<logical-name>: $($_.Name)"
+        }
+        $_.Name
+    } | Sort-Object)
 $ownedCrates = @($features | ForEach-Object crates | Sort-Object)
 if (($workspaceCrates -join "`n") -cne ($ownedCrates -join "`n")) {
     throw 'canonical feature inventory does not own every workspace crate exactly once'

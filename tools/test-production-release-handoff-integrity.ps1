@@ -124,7 +124,7 @@ function Assert-BoundIdentity($Value, [string]$SourceCommit, [string]$ImageDiges
 function Invoke-HoldGate([string]$Binary, [string]$InputPath, [string]$Directory) {
     $report = Join-Path $Directory "$Binary-unexpected-report.json"
     $null = (& cargo run --quiet --manifest-path (Join-Path $rust 'Cargo.toml') `
-            -p compat-tests --bin $Binary -- --input $InputPath --output $report 2>&1 |
+            -p tastegeo-compat-tests --bin $Binary -- --input $InputPath --output $report 2>&1 |
         Out-String)
     if ($LASTEXITCODE -ne 3 -or (Test-Path -LiteralPath $report)) {
         throw 'production handoff typed input is not HOLD-safe'

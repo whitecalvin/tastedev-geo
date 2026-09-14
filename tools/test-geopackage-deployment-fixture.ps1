@@ -45,7 +45,7 @@ $fixtureHash = (Get-FileHash -LiteralPath $resolvedFixture -Algorithm SHA256).Ha
 $previous = [Environment]::GetEnvironmentVariable('GEOPACKAGE_FIXTURE', 'Process')
 try {
     [Environment]::SetEnvironmentVariable('GEOPACKAGE_FIXTURE', $resolvedFixture, 'Process')
-    $output = (& cargo test --manifest-path (Join-Path $rust 'Cargo.toml') -q -p store-geopackage `
+    $output = (& cargo test --manifest-path (Join-Path $rust 'Cargo.toml') -q -p tastegeo-store-geopackage `
         --all-features tests::integration_reads_existing_geopackage_without_writes `
         -- --ignored --exact 2>&1 | Out-String)
     if ($LASTEXITCODE -ne 0 -or $output -notmatch 'test result: ok\. 1 passed; 0 failed;') {

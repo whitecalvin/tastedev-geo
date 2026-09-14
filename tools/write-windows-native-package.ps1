@@ -79,7 +79,7 @@ try {
     try {
         [Environment]::SetEnvironmentVariable('CARGO_TARGET_DIR', $build, 'Process')
         & cargo build --manifest-path (Join-Path $source 'Cargo.toml') `
-            --locked --release --all-features -p server --bin server
+            --locked --release --all-features -p tastegeo-server --bin tastegeo-server
         if ($LASTEXITCODE -ne 0) { throw 'native release build failed' }
         $metadataText = (& cargo metadata --manifest-path (Join-Path $source 'Cargo.toml') `
                 --locked --offline --format-version 1 | Out-String)

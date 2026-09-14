@@ -60,7 +60,7 @@ $isolatedCases = @(
 )
 
 try {
-    & cargo run --manifest-path (Join-Path $rust 'Cargo.toml') -q -p store-postgis --bin postgis-fixture -- create $fixtureSchema $fixtureTable
+    & cargo run --manifest-path (Join-Path $rust 'Cargo.toml') -q -p tastegeo-store-postgis --bin postgis-fixture -- create $fixtureSchema $fixtureTable
     if ($LASTEXITCODE -ne 0) { throw 'PostGIS fixture creation failed' }
     $fixtureCreated = $true
 
@@ -95,7 +95,7 @@ try {
 } finally {
     try {
         if ($fixtureCreated) {
-            & cargo run --manifest-path (Join-Path $rust 'Cargo.toml') -q -p store-postgis --bin postgis-fixture -- drop $fixtureSchema $fixtureTable
+            & cargo run --manifest-path (Join-Path $rust 'Cargo.toml') -q -p tastegeo-store-postgis --bin postgis-fixture -- drop $fixtureSchema $fixtureTable
             if ($LASTEXITCODE -ne 0) { throw 'PostGIS fixture cleanup failed' }
         }
     } finally {

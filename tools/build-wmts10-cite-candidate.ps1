@@ -48,7 +48,7 @@ try {
     [Environment]::SetEnvironmentVariable('CARGO_TARGET_DIR', $target, 'Process')
     Push-Location -LiteralPath $source
     try {
-        & cargo build --locked --offline --release -p server --bin server `
+        & cargo build --locked --offline --release -p tastegeo-server --bin tastegeo-server `
             1> $stdout 2> $stderr
         $exitCode = $LASTEXITCODE
     } finally {

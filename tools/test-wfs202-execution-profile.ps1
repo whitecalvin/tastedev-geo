@@ -30,11 +30,11 @@ if ([int]$contract.schema_version -ne 1 -or
     throw 'WFS 2.0.2 execution profile contract is invalid'
 }
 
-$wfs = Get-Content -LiteralPath (Join-Path $rust 'crates\wfs\src\lib.rs') `
+$wfs = Get-Content -LiteralPath (Join-Path $rust 'crates\tastegeo-wfs\src\lib.rs') `
     -Raw -Encoding UTF8
-$server = Get-Content -LiteralPath (Join-Path $rust 'crates\server\src\lib.rs') `
+$server = Get-Content -LiteralPath (Join-Path $rust 'crates\tastegeo-server\src\lib.rs') `
     -Raw -Encoding UTF8
-$main = Get-Content -LiteralPath (Join-Path $rust 'crates\server\src\main.rs') `
+$main = Get-Content -LiteralPath (Join-Path $rust 'crates\tastegeo-server\src\main.rs') `
     -Raw -Encoding UTF8
 $runner = Get-Content -LiteralPath (Join-Path $rust 'tools\run-ogc-cite-console.ps1') `
     -Raw -Encoding UTF8

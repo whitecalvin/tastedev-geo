@@ -23,7 +23,7 @@ if ([string]::IsNullOrWhiteSpace($QualificationManifest)) {
 
 $result = New-Revision4RemoteHostBundle -OutputDirectory $OutputDirectory `
     -QualificationManifest $QualificationManifest `
-    -CandidateBinary (Join-Path $rustRoot 'target/debug/server.exe') `
+    -CandidateBinary (Join-Path $rustRoot 'target/debug/tastegeo-server.exe') `
     -CurrentSourceCommit $sourceCommit
 
 Write-Output 'REVISION4_REMOTE_BUNDLE_PREPARE=PASS'

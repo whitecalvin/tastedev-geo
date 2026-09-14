@@ -36,7 +36,7 @@ function Write-CanonicalJson($Value, [string]$Path) {
 
 function Invoke-MigrationGate([string]$InputPath, [string]$ReportPath) {
     $output = (& cargo run --quiet --manifest-path (Join-Path $rust 'Cargo.toml') `
-            -p compat-tests --bin migration-recovery-gate -- `
+            -p tastegeo-compat-tests --bin migration-recovery-gate -- `
             --input $InputPath --output $ReportPath 2>&1 | Out-String)
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $ReportPath -PathType Leaf)) {
         throw 'migration/recovery production evidence did not pass'
@@ -147,7 +147,7 @@ function Write-OutputSet([string]$Directory, [string]$Source, [string]$Image,
 function Invoke-ComponentGate([string]$Directory) {
     $report = Join-Path $Directory 'migration-backup-restore-report.json'
     $output = (& cargo run --quiet --manifest-path (Join-Path $rust 'Cargo.toml') `
-            -p compat-tests --bin component-evidence-gate -- `
+            -p tastegeo-compat-tests --bin component-evidence-gate -- `
             --input (Join-Path $Directory 'migration-backup-restore-input.json') `
             --policy (Join-Path $rust 'docs\release-component-policy.json') `
             --artifact-root (Join-Path $Directory 'artifacts') --output $report 2>&1 | Out-String)
@@ -240,7 +240,7 @@ if ($SelfTest) {
         $weakened.checks = @($weakened.checks | Where-Object id -ne 'rto-rpo')
         Write-CanonicalJson $weakened $componentInput
         $missingOutput = (& cargo run --quiet --manifest-path (Join-Path $rust 'Cargo.toml') `
-                -p compat-tests --bin component-evidence-gate -- --input $componentInput `
+                -p tastegeo-compat-tests --bin component-evidence-gate -- --input $componentInput `
                 --policy (Join-Path $rust 'docs\release-component-policy.json') `
                 --artifact-root (Join-Path $component 'artifacts') 2>&1 | Out-String)
         if ($LASTEXITCODE -eq 0) { throw 'migration component self-test accepted a missing check' }

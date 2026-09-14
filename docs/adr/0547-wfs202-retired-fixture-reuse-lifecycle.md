@@ -40,7 +40,7 @@ stored-query Lock tests then observed the missing live fixtures.
 - The HTTP lifecycle regression performs Delete, retired-root Replace, Delete, cleanup Insert and
   stored-query Lock, and verifies the expected mutation cardinalities, predecessor linkage and
   restored lock result.
-- `cargo test -p wfs --all-features` passes 105 tests.
+- `cargo test -p tastegeo-wfs --all-features` passes 105 tests.
 - Workspace formatting, all-target/all-feature Clippy with warnings denied, workspace all-feature
   tests and documentation tests pass.
 

@@ -80,7 +80,7 @@ not-yet-verified signature is HOLD and a failed verification is FAIL. Run it onl
 external audit package:
 
 ```text
-cargo run -p compat-tests --bin native-ffi-audit-gate -- --input <audit-input.json> --output <pass-report.json>
+cargo run -p tastegeo-compat-tests --bin native-ffi-audit-gate -- --input <audit-input.json> --output <pass-report.json>
 ```
 
 Exit 0 is PASS, 2 is a security regression, and 3 is incomplete evidence. The output path is created

@@ -1,0 +1,2707 @@
+#![doc = "Bounded map rendering, label placement, compositing, and image encoding."]
+#![forbid(unsafe_code)]
+
+use font8x8::{BASIC_FONTS, UnicodeFonts};
+use std::io::{self, Write};
+use tastegeo_datastore_api::{
+    CoverageSchema, Feature, FeatureType, RasterChunk, RasterDataType, RasterQuery,
+};
+use tastegeo_filter::evaluate;
+use tastegeo_geometry::{Coordinate, Envelope, Geometry, GeometryLimits};
+use tastegeo_style::{Color, Style, StyleParameter, SymbolizerKind};
+use thiserror::Error;
+
+pub const COMPONENT: &str = "render";
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Viewport {
+    pub width: u32,
+    pub height: u32,
+    pub scale_denominator: f64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RenderLimits {
+    pub max_pixels: u64,
+    pub max_commands: usize,
+}
+
+impl Default for RenderLimits {
+    fn default() -> Self {
+        Self {
+            max_pixels: 16_777_216,
+            max_commands: 1_000_000,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct RenderFeature {
+    pub feature: Feature,
+    pub geometry: Geometry,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct DrawCommand {
+    pub feature_id: String,
+    pub geometry: Geometry,
+    pub symbolizer: SymbolizerKind,
+    pub parameters: Vec<StyleParameter>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct RenderPlan {
+    pub viewport: Viewport,
+    pub commands: Vec<DrawCommand>,
+}
+
+#[derive(Debug, Error, PartialEq, Eq)]
+pub enum RenderError {
+    #[error("render viewport is invalid")]
+    InvalidViewport,
+    #[error("render viewport exceeds the pixel limit")]
+    PixelLimit,
+    #[error("render plan exceeds the command limit")]
+    CommandLimit,
+    #[error("style filter cannot be evaluated for the feature schema")]
+    Filter,
+    #[error("render world bounds are invalid")]
+    InvalidBounds,
+    #[error("symbolizer is not supported by the raster backend")]
+    UnsupportedSymbolizer,
+    #[error("encoded image exceeds its output byte limit")]
+    OutputLimit,
+    #[error("image encoding failed")]
+    Encoding,
+    #[error("raster operation limit exceeded")]
+    WorkLimit,
+    #[error("point symbol size or mark is unsupported")]
+    InvalidMark,
+    #[error("text label or deterministic metrics are invalid")]
+    InvalidLabel,
+    #[error("JPEG quality or dimensions are invalid")]
+    InvalidJpeg,
+    #[error("geometry reprojection failed or exceeded its coordinate limit")]
+    Reprojection,
+    #[error("geometry simplification failed or exceeded its work limit")]
+    Simplification,
+    #[error("raster coverage data is invalid or incomplete")]
+    InvalidRaster,
+}
+
+/// Builds a deterministic, bounded render plan without coupling XML parsing to drawing.
+///
+/// # Errors
+///
+/// Returns [`RenderError`] when the viewport or generated command count exceeds its limits.
+pub fn build_plan(
+    style: &Style,
+    schema: &FeatureType,
+    features: impl IntoIterator<Item = RenderFeature>,
+    viewport: Viewport,
+    limits: RenderLimits,
+) -> Result<RenderPlan, RenderError> {
+    if viewport.width == 0
+        || viewport.height == 0
+        || !viewport.scale_denominator.is_finite()
+        || viewport.scale_denominator < 0.0
+    {
+        return Err(RenderError::InvalidViewport);
+    }
+    let pixels = u64::from(viewport.width)
+        .checked_mul(u64::from(viewport.height))
+        .ok_or(RenderError::PixelLimit)?;
+    if pixels > limits.max_pixels {
+        return Err(RenderError::PixelLimit);
+    }
+    let active: Vec<_> = style
+        .rules
+        .iter()
+        .filter(|rule| {
+            rule.min_scale
+                .is_none_or(|minimum| viewport.scale_denominator >= minimum)
+                && rule
+                    .max_scale
+                    .is_none_or(|maximum| viewport.scale_denominator < maximum)
+        })
+        .collect();
+    let mut commands = Vec::new();
+    for feature in features {
+        let mut previous_rule_matched = false;
+        for rule in &active {
+            if rule.else_filter && previous_rule_matched {
+                continue;
+            }
+            if rule
+                .geometry_dimension
+                .is_some_and(|expected| geometry_dimension(&feature.geometry) != Some(expected))
+            {
+                continue;
+            }
+            if let Some(expression) = &rule.filter
+                && !evaluate(expression, &feature.feature, schema)
+                    .map_err(|_| RenderError::Filter)?
+            {
+                continue;
+            }
+            previous_rule_matched = true;
+            for symbolizer in &rule.symbolizers {
+                if commands.len() == limits.max_commands {
+                    return Err(RenderError::CommandLimit);
+                }
+                commands.push(DrawCommand {
+                    feature_id: feature.feature.id.clone(),
+                    geometry: feature.geometry.clone(),
+                    symbolizer: symbolizer.kind,
+                    parameters: symbolizer.parameters.clone(),
+                });
+            }
+        }
+    }
+    Ok(RenderPlan { viewport, commands })
+}
+
+fn geometry_dimension(geometry: &Geometry) -> Option<u8> {
+    match geometry {
+        Geometry::Point(_) | Geometry::MultiPoint(_) => Some(0),
+        Geometry::LineString(_) | Geometry::MultiLineString(_) => Some(1),
+        Geometry::Polygon(_) | Geometry::MultiPolygon(_) => Some(2),
+        Geometry::GeometryCollection(items) => items.iter().filter_map(geometry_dimension).max(),
+    }
+}
+
+/// Reprojects a geometry through the bounded core CRS registry before clipping and rasterization.
+///
+/// # Errors
+///
+/// Returns [`RenderError::Reprojection`] for unsupported/domain-invalid transforms, excessive
+/// coordinate counts, or a transformed geometry that is not structurally safe. Source topology
+/// validity is deliberately preserved as data rather than promoted to a whole-map failure.
+pub fn reproject_geometry(
+    geometry: &Geometry,
+    source: tastegeo_crs::CrsId,
+    target: tastegeo_crs::CrsId,
+    max_coordinates: usize,
+) -> Result<Geometry, RenderError> {
+    if geometry.coordinate_count() > max_coordinates {
+        return Err(RenderError::Reprojection);
+    }
+    let output = reproject_inner(geometry, source, target, max_coordinates)?;
+    output
+        .validate_structure(GeometryLimits {
+            max_coordinates,
+            ..GeometryLimits::default()
+        })
+        .map_err(|_| RenderError::Reprojection)?;
+    Ok(output)
+}
+
+/// Reprojects geometry for map visualization, clamping geographic latitude to
+/// the finite Web Mercator domain while retaining strict longitude checks.
+///
+/// This map-only policy lets polar source features be clipped by the viewport
+/// after projection. General CRS conversion remains strict through
+/// [`reproject_geometry`].
+///
+/// # Errors
+///
+/// Returns [`RenderError::Reprojection`] for unsupported transforms, invalid
+/// longitudes or non-finite coordinates, excessive coordinate counts, or an
+/// unsafe transformed geometry.
+pub fn reproject_geometry_for_map(
+    geometry: &Geometry,
+    source: tastegeo_crs::CrsId,
+    target: tastegeo_crs::CrsId,
+    max_coordinates: usize,
+) -> Result<Geometry, RenderError> {
+    if matches!(
+        source,
+        tastegeo_crs::CrsId::Epsg(4326) | tastegeo_crs::CrsId::Crs84
+    ) && target == tastegeo_crs::CrsId::Epsg(3857)
+    {
+        const WEB_MERCATOR_LATITUDE_LIMIT: f64 = 85.051_128_779_806_6;
+        let clamped = map_geometry_coordinates(geometry, &mut |coordinate| Coordinate {
+            y: coordinate
+                .y
+                .clamp(-WEB_MERCATOR_LATITUDE_LIMIT, WEB_MERCATOR_LATITUDE_LIMIT),
+            ..coordinate
+        });
+        return reproject_geometry(&clamped, source, target, max_coordinates);
+    }
+    reproject_geometry(geometry, source, target, max_coordinates)
+}
+
+fn map_geometry_coordinates(
+    geometry: &Geometry,
+    map: &mut impl FnMut(Coordinate) -> Coordinate,
+) -> Geometry {
+    let point = |value: &Option<Coordinate>, map: &mut _| value.map(map);
+    let coordinates =
+        |values: &[Coordinate], map: &mut _| values.iter().copied().map(map).collect::<Vec<_>>();
+    match geometry {
+        Geometry::Point(value) => Geometry::Point(point(value, map)),
+        Geometry::LineString(values) => Geometry::LineString(coordinates(values, map)),
+        Geometry::Polygon(rings) => {
+            Geometry::Polygon(rings.iter().map(|ring| coordinates(ring, map)).collect())
+        }
+        Geometry::MultiPoint(values) => {
+            Geometry::MultiPoint(values.iter().map(|value| point(value, map)).collect())
+        }
+        Geometry::MultiLineString(lines) => {
+            Geometry::MultiLineString(lines.iter().map(|line| coordinates(line, map)).collect())
+        }
+        Geometry::MultiPolygon(polygons) => Geometry::MultiPolygon(
+            polygons
+                .iter()
+                .map(|polygon| polygon.iter().map(|ring| coordinates(ring, map)).collect())
+                .collect(),
+        ),
+        Geometry::GeometryCollection(items) => Geometry::GeometryCollection(
+            items
+                .iter()
+                .map(|item| map_geometry_coordinates(item, map))
+                .collect(),
+        ),
+    }
+}
+
+fn reproject_inner(
+    geometry: &Geometry,
+    source: tastegeo_crs::CrsId,
+    target: tastegeo_crs::CrsId,
+    maximum: usize,
+) -> Result<Geometry, RenderError> {
+    let transform = |coordinates: &[Coordinate]| {
+        tastegeo_crs::transform_coordinates(
+            coordinates,
+            source,
+            target,
+            tastegeo_crs::TransformLimits {
+                max_coordinates: maximum,
+            },
+        )
+        .map_err(|_| RenderError::Reprojection)
+    };
+    Ok(match geometry {
+        Geometry::Point(point) => Geometry::Point(
+            point
+                .map(|value| transform(&[value]).map(|values| values[0]))
+                .transpose()?,
+        ),
+        Geometry::LineString(line) => Geometry::LineString(transform(line)?),
+        Geometry::Polygon(rings) => Geometry::Polygon(
+            rings
+                .iter()
+                .map(|ring| transform(ring))
+                .collect::<Result<_, _>>()?,
+        ),
+        Geometry::MultiPoint(points) => Geometry::MultiPoint(
+            points
+                .iter()
+                .map(|point| {
+                    point
+                        .map(|value| transform(&[value]).map(|values| values[0]))
+                        .transpose()
+                })
+                .collect::<Result<_, _>>()?,
+        ),
+        Geometry::MultiLineString(lines) => Geometry::MultiLineString(
+            lines
+                .iter()
+                .map(|line| transform(line))
+                .collect::<Result<_, _>>()?,
+        ),
+        Geometry::MultiPolygon(polygons) => Geometry::MultiPolygon(
+            polygons
+                .iter()
+                .map(|polygon| {
+                    polygon
+                        .iter()
+                        .map(|ring| transform(ring))
+                        .collect::<Result<_, _>>()
+                })
+                .collect::<Result<_, _>>()?,
+        ),
+        Geometry::GeometryCollection(items) => Geometry::GeometryCollection(
+            items
+                .iter()
+                .map(|item| reproject_inner(item, source, target, maximum))
+                .collect::<Result<_, _>>()?,
+        ),
+    })
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SimplifyLimits {
+    pub max_coordinates: usize,
+    pub max_operations: u64,
+}
+
+/// Simplifies XY vertices with deterministic Ramer-Douglas-Peucker selection. Valid input topology
+/// is preserved; a structurally safe source geometry with invalid topology remains renderable and
+/// is replaced only by a structurally safe result. If simplification invalidates a safe result,
+/// the bounded original geometry is retained.
+///
+/// # Errors
+///
+/// Returns [`RenderError::Simplification`] for invalid tolerance, coordinate/work limits, or an
+/// unsafe input/output structure.
+pub fn simplify_geometry(
+    geometry: &Geometry,
+    tolerance: f64,
+    limits: SimplifyLimits,
+) -> Result<Geometry, RenderError> {
+    if !tolerance.is_finite()
+        || tolerance < 0.0
+        || geometry.coordinate_count() > limits.max_coordinates
+    {
+        return Err(RenderError::Simplification);
+    }
+    let geometry_limits = GeometryLimits {
+        max_coordinates: limits.max_coordinates,
+        ..GeometryLimits::default()
+    };
+    geometry
+        .validate_structure(geometry_limits)
+        .map_err(|_| RenderError::Simplification)?;
+    if tolerance == 0.0 {
+        return Ok(geometry.clone());
+    }
+    let input_topology_valid = geometry.validate(geometry_limits).is_ok();
+    let mut operations = 0_u64;
+    let output = simplify_inner(
+        geometry,
+        tolerance * tolerance,
+        limits.max_operations,
+        &mut operations,
+    )?;
+    let output_safe = if input_topology_valid {
+        output.validate(geometry_limits).is_ok()
+    } else {
+        output.validate_structure(geometry_limits).is_ok()
+    };
+    if output_safe {
+        return Ok(output);
+    }
+    Ok(geometry.clone())
+}
+
+fn simplify_inner(
+    geometry: &Geometry,
+    tolerance_squared: f64,
+    maximum_operations: u64,
+    operations: &mut u64,
+) -> Result<Geometry, RenderError> {
+    Ok(match geometry {
+        Geometry::Point(point) => Geometry::Point(*point),
+        Geometry::LineString(line) => Geometry::LineString(simplify_line(
+            line,
+            tolerance_squared,
+            maximum_operations,
+            operations,
+        )?),
+        Geometry::Polygon(rings) => Geometry::Polygon(
+            rings
+                .iter()
+                .map(|ring| simplify_ring(ring, tolerance_squared, maximum_operations, operations))
+                .collect::<Result<_, _>>()?,
+        ),
+        Geometry::MultiPoint(points) => Geometry::MultiPoint(points.clone()),
+        Geometry::MultiLineString(lines) => Geometry::MultiLineString(
+            lines
+                .iter()
+                .map(|line| simplify_line(line, tolerance_squared, maximum_operations, operations))
+                .collect::<Result<_, _>>()?,
+        ),
+        Geometry::MultiPolygon(polygons) => Geometry::MultiPolygon(
+            polygons
+                .iter()
+                .map(|polygon| {
+                    polygon
+                        .iter()
+                        .map(|ring| {
+                            simplify_ring(ring, tolerance_squared, maximum_operations, operations)
+                        })
+                        .collect::<Result<_, _>>()
+                })
+                .collect::<Result<_, _>>()?,
+        ),
+        Geometry::GeometryCollection(items) => Geometry::GeometryCollection(
+            items
+                .iter()
+                .map(|item| simplify_inner(item, tolerance_squared, maximum_operations, operations))
+                .collect::<Result<_, _>>()?,
+        ),
+    })
+}
+
+fn simplify_line(
+    line: &[Coordinate],
+    tolerance_squared: f64,
+    maximum_operations: u64,
+    operations: &mut u64,
+) -> Result<Vec<Coordinate>, RenderError> {
+    if line.len() <= 2 {
+        return Ok(line.to_vec());
+    }
+    let mut keep = vec![false; line.len()];
+    keep[0] = true;
+    keep[line.len() - 1] = true;
+    let mut stack = vec![(0_usize, line.len() - 1)];
+    while let Some((start, end)) = stack.pop() {
+        let mut farthest = None;
+        let mut farthest_distance = tolerance_squared;
+        for index in start + 1..end {
+            *operations += 1;
+            if *operations > maximum_operations {
+                return Err(RenderError::Simplification);
+            }
+            let distance = segment_distance_squared(line[index], line[start], line[end]);
+            if distance > farthest_distance {
+                farthest_distance = distance;
+                farthest = Some(index);
+            }
+        }
+        if let Some(index) = farthest {
+            keep[index] = true;
+            stack.push((start, index));
+            stack.push((index, end));
+        }
+    }
+    Ok(line
+        .iter()
+        .zip(keep)
+        .filter_map(|(coordinate, keep)| keep.then_some(*coordinate))
+        .collect())
+}
+
+fn simplify_ring(
+    ring: &[Coordinate],
+    tolerance_squared: f64,
+    maximum_operations: u64,
+    operations: &mut u64,
+) -> Result<Vec<Coordinate>, RenderError> {
+    if ring.len() < 5 || ring.first() != ring.last() {
+        return Ok(ring.to_vec());
+    }
+    let first = ring[0];
+    let mut pivot = 1;
+    let mut distance = 0.0;
+    for (index, coordinate) in ring.iter().enumerate().take(ring.len() - 1).skip(1) {
+        *operations += 1;
+        if *operations > maximum_operations {
+            return Err(RenderError::Simplification);
+        }
+        let candidate = (coordinate.x - first.x).mul_add(
+            coordinate.x - first.x,
+            (coordinate.y - first.y) * (coordinate.y - first.y),
+        );
+        if candidate > distance {
+            distance = candidate;
+            pivot = index;
+        }
+    }
+    let mut output = simplify_line(
+        &ring[..=pivot],
+        tolerance_squared,
+        maximum_operations,
+        operations,
+    )?;
+    output.extend(
+        simplify_line(
+            &ring[pivot..],
+            tolerance_squared,
+            maximum_operations,
+            operations,
+        )?
+        .into_iter()
+        .skip(1),
+    );
+    if output.len() < 4 {
+        Ok(ring.to_vec())
+    } else {
+        Ok(output)
+    }
+}
+
+fn segment_distance_squared(point: Coordinate, start: Coordinate, end: Coordinate) -> f64 {
+    let (dx, dy) = (end.x - start.x, end.y - start.y);
+    if dx == 0.0 && dy == 0.0 {
+        return (point.x - start.x)
+            .mul_add(point.x - start.x, (point.y - start.y) * (point.y - start.y));
+    }
+    let ratio = (((point.x - start.x) * dx + (point.y - start.y) * dy) / dx.mul_add(dx, dy))
+        .clamp(0.0, 1.0);
+    let projected_x = dx.mul_add(ratio, start.x);
+    let projected_y = dy.mul_add(ratio, start.y);
+    (point.x - projected_x).mul_add(
+        point.x - projected_x,
+        (point.y - projected_y) * (point.y - projected_y),
+    )
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RasterImage {
+    pub width: u32,
+    pub height: u32,
+    pub rgba: Vec<u8>,
+}
+
+/// Alpha-composites `overlay` over `canvas` using deterministic integer source-over math.
+///
+/// # Errors
+///
+/// Returns an error for inconsistent image buffers, dimension mismatch, or a pixel work limit.
+pub fn composite_image(
+    canvas: &mut RasterImage,
+    overlay: &RasterImage,
+    max_pixel_operations: u64,
+) -> Result<(), RenderError> {
+    if canvas.width != overlay.width
+        || canvas.height != overlay.height
+        || canvas.rgba.len() != overlay.rgba.len()
+        || !canvas.rgba.len().is_multiple_of(4)
+    {
+        return Err(RenderError::InvalidRaster);
+    }
+    let pixels = u64::from(canvas.width)
+        .checked_mul(u64::from(canvas.height))
+        .filter(|pixels| *pixels <= max_pixel_operations)
+        .ok_or(RenderError::WorkLimit)?;
+    if usize::try_from(pixels)
+        .ok()
+        .and_then(|pixels| pixels.checked_mul(4))
+        != Some(canvas.rgba.len())
+    {
+        return Err(RenderError::InvalidRaster);
+    }
+    for (destination, source) in canvas
+        .rgba
+        .chunks_exact_mut(4)
+        .zip(overlay.rgba.chunks_exact(4))
+    {
+        let source_alpha = u32::from(source[3]);
+        let destination_alpha = u32::from(destination[3]);
+        let inverse = 255 - source_alpha;
+        let alpha_numerator = source_alpha * 255 + destination_alpha * inverse;
+        if alpha_numerator == 0 {
+            destination.copy_from_slice(&[0, 0, 0, 0]);
+            continue;
+        }
+        for channel in 0..3 {
+            let numerator = u32::from(source[channel]) * source_alpha * 255
+                + u32::from(destination[channel]) * destination_alpha * inverse;
+            destination[channel] =
+                u8::try_from((numerator + alpha_numerator / 2) / alpha_numerator)
+                    .map_err(|_| RenderError::InvalidRaster)?;
+        }
+        destination[3] =
+            u8::try_from((alpha_numerator + 127) / 255).map_err(|_| RenderError::InvalidRaster)?;
+    }
+    Ok(())
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ColorMapEntry {
+    pub quantity: f64,
+    pub color: Color,
+    pub opacity: f64,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum RasterColorModel {
+    Gray {
+        band: usize,
+        minimum: f64,
+        maximum: f64,
+    },
+    Rgb {
+        red: usize,
+        green: usize,
+        blue: usize,
+    },
+    ColorMap {
+        band: usize,
+        entries: Vec<ColorMapEntry>,
+    },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum RasterContrastEnhancement {
+    Normalize,
+    Gamma(f64),
+}
+
+/// Converts validated raster chunks into a bounded RGBA image using core channel and color-map
+/// symbolization. Multi-byte samples use the little-endian internal chunk contract.
+///
+/// # Errors
+///
+/// Returns an error for inconsistent chunks, missing bands, invalid ranges, non-finite samples,
+/// opacity outside `[0,1]`, or work beyond `max_sample_operations`.
+pub fn render_raster_chunks(
+    schema: &CoverageSchema,
+    query: &RasterQuery,
+    chunks: &[RasterChunk],
+    model: &RasterColorModel,
+    opacity: f64,
+    max_sample_operations: u64,
+) -> Result<RasterImage, RenderError> {
+    render_raster_chunks_with_contrast(
+        schema,
+        query,
+        chunks,
+        model,
+        opacity,
+        None,
+        max_sample_operations,
+    )
+}
+
+/// Renders raster chunks with an optional bounded contrast enhancement.
+///
+/// # Errors
+///
+/// Returns an error when the enhancement is invalid or incompatible with the color model.
+pub fn render_raster_chunks_with_contrast(
+    schema: &CoverageSchema,
+    query: &RasterQuery,
+    chunks: &[RasterChunk],
+    model: &RasterColorModel,
+    opacity: f64,
+    contrast: Option<RasterContrastEnhancement>,
+    max_sample_operations: u64,
+) -> Result<RasterImage, RenderError> {
+    if !opacity.is_finite() || !(0.0..=1.0).contains(&opacity) {
+        return Err(RenderError::InvalidRaster);
+    }
+    if matches!(contrast, Some(RasterContrastEnhancement::Normalize))
+        && !matches!(model, RasterColorModel::Gray { .. })
+        || matches!(contrast, Some(RasterContrastEnhancement::Gamma(value)) if !value.is_finite() || value <= 0.0)
+    {
+        return Err(RenderError::InvalidRaster);
+    }
+    schema.validate().map_err(|_| RenderError::InvalidRaster)?;
+    let pixels_u64 = u64::from(query.width)
+        .checked_mul(u64::from(query.height))
+        .ok_or(RenderError::PixelLimit)?;
+    let pixels = usize::try_from(pixels_u64).map_err(|_| RenderError::PixelLimit)?;
+    let required = raster_model_bands(model)?;
+    if required
+        .iter()
+        .any(|band| *band >= schema.bands.len() || !query.bands.contains(band))
+    {
+        return Err(RenderError::InvalidRaster);
+    }
+    let work_bands = required
+        .len()
+        .checked_add(usize::from(matches!(
+            contrast,
+            Some(RasterContrastEnhancement::Normalize)
+        )))
+        .ok_or(RenderError::WorkLimit)?;
+    let work = pixels_u64
+        .checked_mul(u64::try_from(work_bands).map_err(|_| RenderError::WorkLimit)?)
+        .filter(|work| *work <= max_sample_operations)
+        .ok_or(RenderError::WorkLimit)?;
+    let _ = work;
+    let mut samples = required
+        .iter()
+        .map(|band| (*band, vec![None; pixels]))
+        .collect::<std::collections::BTreeMap<_, _>>();
+    for chunk in chunks {
+        chunk
+            .validate(query)
+            .map_err(|_| RenderError::InvalidRaster)?;
+        let Some(target) = samples.get_mut(&chunk.band) else {
+            continue;
+        };
+        let width = usize::try_from(chunk.width).map_err(|_| RenderError::InvalidRaster)?;
+        let height = usize::try_from(chunk.height).map_err(|_| RenderError::InvalidRaster)?;
+        let origin_x = usize::try_from(chunk.x).map_err(|_| RenderError::InvalidRaster)?;
+        let origin_y = usize::try_from(chunk.y).map_err(|_| RenderError::InvalidRaster)?;
+        let query_width = usize::try_from(query.width).map_err(|_| RenderError::InvalidRaster)?;
+        let stride = chunk.data_type.bytes_per_sample();
+        for row in 0..height {
+            for column in 0..width {
+                let local = row
+                    .checked_mul(width)
+                    .and_then(|value| value.checked_add(column))
+                    .ok_or(RenderError::InvalidRaster)?;
+                let offset = local
+                    .checked_mul(stride)
+                    .ok_or(RenderError::InvalidRaster)?;
+                let value = decode_raster_sample(
+                    chunk.data_type,
+                    chunk
+                        .data
+                        .get(offset..offset + stride)
+                        .ok_or(RenderError::InvalidRaster)?,
+                )?;
+                let index = (origin_y + row)
+                    .checked_mul(query_width)
+                    .and_then(|value| value.checked_add(origin_x + column))
+                    .ok_or(RenderError::InvalidRaster)?;
+                if target[index].replace(value).is_some() {
+                    return Err(RenderError::InvalidRaster);
+                }
+            }
+        }
+    }
+    let effective_model = normalized_raster_model(schema, &samples, model, contrast)?;
+    let mut rgba = Vec::with_capacity(pixels.checked_mul(4).ok_or(RenderError::PixelLimit)?);
+    for pixel in 0..pixels {
+        let color = raster_pixel(schema, &samples, &effective_model, pixel)?;
+        match color {
+            Some((color, alpha)) => {
+                let color = apply_raster_contrast(color, contrast)?;
+                rgba.extend_from_slice(&[
+                    color.red,
+                    color.green,
+                    color.blue,
+                    unit_to_byte(alpha * opacity)?,
+                ]);
+            }
+            None => rgba.extend_from_slice(&[0, 0, 0, 0]),
+        }
+    }
+    Ok(RasterImage {
+        width: query.width,
+        height: query.height,
+        rgba,
+    })
+}
+
+fn normalized_raster_model(
+    schema: &CoverageSchema,
+    samples: &std::collections::BTreeMap<usize, Vec<Option<f64>>>,
+    model: &RasterColorModel,
+    contrast: Option<RasterContrastEnhancement>,
+) -> Result<RasterColorModel, RenderError> {
+    if !matches!(contrast, Some(RasterContrastEnhancement::Normalize)) {
+        return Ok(model.clone());
+    }
+    let RasterColorModel::Gray { band, .. } = model else {
+        return Err(RenderError::InvalidRaster);
+    };
+    let values = samples.get(band).ok_or(RenderError::InvalidRaster)?;
+    let mut minimum = f64::INFINITY;
+    let mut maximum = f64::NEG_INFINITY;
+    for value in values.iter().flatten().copied() {
+        if !value.is_finite() {
+            return Err(RenderError::InvalidRaster);
+        }
+        if schema.bands[*band].no_data != Some(value) {
+            minimum = minimum.min(value);
+            maximum = maximum.max(value);
+        }
+    }
+    if !minimum.is_finite() || !maximum.is_finite() || minimum >= maximum {
+        return Err(RenderError::InvalidRaster);
+    }
+    Ok(RasterColorModel::Gray {
+        band: *band,
+        minimum,
+        maximum,
+    })
+}
+
+fn apply_raster_contrast(
+    color: Color,
+    contrast: Option<RasterContrastEnhancement>,
+) -> Result<Color, RenderError> {
+    let Some(RasterContrastEnhancement::Gamma(gamma)) = contrast else {
+        return Ok(color);
+    };
+    let channel = |value: u8| unit_to_byte((f64::from(value) / 255.0).powf(1.0 / gamma));
+    Ok(Color {
+        red: channel(color.red)?,
+        green: channel(color.green)?,
+        blue: channel(color.blue)?,
+    })
+}
+
+fn raster_model_bands(model: &RasterColorModel) -> Result<Vec<usize>, RenderError> {
+    let mut bands = match model {
+        RasterColorModel::Gray {
+            band,
+            minimum,
+            maximum,
+        } => {
+            if !minimum.is_finite() || !maximum.is_finite() || minimum >= maximum {
+                return Err(RenderError::InvalidRaster);
+            }
+            vec![*band]
+        }
+        RasterColorModel::Rgb { red, green, blue } => vec![*red, *green, *blue],
+        RasterColorModel::ColorMap { band, entries } => {
+            if entries.is_empty()
+                || entries.iter().any(|entry| {
+                    !entry.quantity.is_finite()
+                        || !entry.opacity.is_finite()
+                        || !(0.0..=1.0).contains(&entry.opacity)
+                })
+                || entries
+                    .windows(2)
+                    .any(|pair| pair[0].quantity >= pair[1].quantity)
+            {
+                return Err(RenderError::InvalidRaster);
+            }
+            vec![*band]
+        }
+    };
+    bands.sort_unstable();
+    bands.dedup();
+    Ok(bands)
+}
+
+fn raster_pixel(
+    schema: &CoverageSchema,
+    samples: &std::collections::BTreeMap<usize, Vec<Option<f64>>>,
+    model: &RasterColorModel,
+    pixel: usize,
+) -> Result<Option<(Color, f64)>, RenderError> {
+    let sample = |band: usize| -> Result<Option<f64>, RenderError> {
+        let Some(value) = samples
+            .get(&band)
+            .and_then(|values| values.get(pixel))
+            .copied()
+            .flatten()
+        else {
+            return Ok(None);
+        };
+        if !value.is_finite() {
+            return Err(RenderError::InvalidRaster);
+        }
+        Ok((schema.bands[band].no_data != Some(value)).then_some(value))
+    };
+    match model {
+        RasterColorModel::Gray {
+            band,
+            minimum,
+            maximum,
+        } => {
+            let Some(value) = sample(*band)? else {
+                return Ok(None);
+            };
+            let gray = unit_to_byte(((value - minimum) / (maximum - minimum)).clamp(0.0, 1.0))?;
+            Ok(Some((
+                Color {
+                    red: gray,
+                    green: gray,
+                    blue: gray,
+                },
+                1.0,
+            )))
+        }
+        RasterColorModel::Rgb { red, green, blue } => {
+            let (Some(red), Some(green), Some(blue)) =
+                (sample(*red)?, sample(*green)?, sample(*blue)?)
+            else {
+                return Ok(None);
+            };
+            Ok(Some((
+                Color {
+                    red: sample_to_byte(red)?,
+                    green: sample_to_byte(green)?,
+                    blue: sample_to_byte(blue)?,
+                },
+                1.0,
+            )))
+        }
+        RasterColorModel::ColorMap { band, entries } => {
+            let Some(value) = sample(*band)? else {
+                return Ok(None);
+            };
+            Ok(Some(interpolate_color_map(entries, value)?))
+        }
+    }
+}
+
+fn interpolate_color_map(
+    entries: &[ColorMapEntry],
+    value: f64,
+) -> Result<(Color, f64), RenderError> {
+    let first = entries.first().ok_or(RenderError::InvalidRaster)?;
+    if value <= first.quantity {
+        return Ok((first.color, first.opacity));
+    }
+    let last = entries.last().ok_or(RenderError::InvalidRaster)?;
+    if value >= last.quantity {
+        return Ok((last.color, last.opacity));
+    }
+    let [lower, upper] = entries
+        .windows(2)
+        .find(|pair| value <= pair[1].quantity)
+        .ok_or(RenderError::InvalidRaster)?
+    else {
+        return Err(RenderError::InvalidRaster);
+    };
+    let fraction = (value - lower.quantity) / (upper.quantity - lower.quantity);
+    let channel = |lower: u8, upper: u8| {
+        sample_to_byte(f64::from(lower) + (f64::from(upper) - f64::from(lower)) * fraction)
+    };
+    Ok((
+        Color {
+            red: channel(lower.color.red, upper.color.red)?,
+            green: channel(lower.color.green, upper.color.green)?,
+            blue: channel(lower.color.blue, upper.color.blue)?,
+        },
+        lower.opacity + (upper.opacity - lower.opacity) * fraction,
+    ))
+}
+
+fn decode_raster_sample(data_type: RasterDataType, bytes: &[u8]) -> Result<f64, RenderError> {
+    let value = match data_type {
+        RasterDataType::UInt8 => f64::from(bytes[0]),
+        RasterDataType::UInt16 => f64::from(u16::from_le_bytes([bytes[0], bytes[1]])),
+        RasterDataType::Int16 => f64::from(i16::from_le_bytes([bytes[0], bytes[1]])),
+        RasterDataType::UInt32 => f64::from(u32::from_le_bytes(
+            bytes.try_into().map_err(|_| RenderError::InvalidRaster)?,
+        )),
+        RasterDataType::Int32 => f64::from(i32::from_le_bytes(
+            bytes.try_into().map_err(|_| RenderError::InvalidRaster)?,
+        )),
+        RasterDataType::Float32 => f64::from(f32::from_le_bytes(
+            bytes.try_into().map_err(|_| RenderError::InvalidRaster)?,
+        )),
+        RasterDataType::Float64 => {
+            f64::from_le_bytes(bytes.try_into().map_err(|_| RenderError::InvalidRaster)?)
+        }
+    };
+    value
+        .is_finite()
+        .then_some(value)
+        .ok_or(RenderError::InvalidRaster)
+}
+
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+fn sample_to_byte(value: f64) -> Result<u8, RenderError> {
+    if !value.is_finite() || !(0.0..=255.0).contains(&value) {
+        return Err(RenderError::InvalidRaster);
+    }
+    Ok(value.round() as u8)
+}
+
+fn unit_to_byte(value: f64) -> Result<u8, RenderError> {
+    sample_to_byte(value.clamp(0.0, 1.0) * 255.0)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RasterLimits {
+    pub max_pixel_operations: u64,
+    pub max_symbol_size: u32,
+    pub max_labels: usize,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LabelMetrics {
+    pub glyph_width: u32,
+    pub glyph_height: u32,
+    pub max_labels: usize,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PlacedLabel {
+    pub feature_id: String,
+    pub text: String,
+    pub bounds: [i32; 4],
+}
+
+impl Default for RasterLimits {
+    fn default() -> Self {
+        Self {
+            max_pixel_operations: 100_000_000,
+            max_symbol_size: 1024,
+            max_labels: 100_000,
+        }
+    }
+}
+
+/// Places literal text labels in command order using deterministic fixed metrics and collision rejection.
+///
+/// # Errors
+///
+/// Returns a limit or invalid-label error for unsafe metrics, text, or output cardinality.
+pub fn place_labels(
+    plan: &RenderPlan,
+    world: Envelope,
+    metrics: LabelMetrics,
+) -> Result<Vec<PlacedLabel>, RenderError> {
+    place_labels_avoiding(plan, world, metrics, &[])
+}
+
+fn place_labels_avoiding(
+    plan: &RenderPlan,
+    world: Envelope,
+    metrics: LabelMetrics,
+    occupied: &[[i32; 4]],
+) -> Result<Vec<PlacedLabel>, RenderError> {
+    if metrics.glyph_width == 0 || metrics.glyph_height == 0 {
+        return Err(RenderError::InvalidLabel);
+    }
+    let mut placed = Vec::<PlacedLabel>::new();
+    for command in &plan.commands {
+        if command.symbolizer != SymbolizerKind::Text {
+            continue;
+        }
+        let text = command
+            .parameters
+            .iter()
+            .find_map(|parameter| match parameter {
+                StyleParameter::Label(value) => Some(value.clone()),
+                _ => None,
+            })
+            .ok_or(RenderError::InvalidLabel)?;
+        if text.is_empty() || text.chars().count() > 1024 || text.chars().any(char::is_control) {
+            return Err(RenderError::InvalidLabel);
+        }
+        let envelope = command
+            .geometry
+            .envelope()
+            .ok_or(RenderError::InvalidLabel)?;
+        let anchor = Coordinate::xy(
+            f64::midpoint(envelope.min_x, envelope.max_x),
+            f64::midpoint(envelope.min_y, envelope.max_y),
+        );
+        let Some((x, y)) = project(&anchor, plan.viewport, world) else {
+            continue;
+        };
+        let characters =
+            u32::try_from(text.chars().count()).map_err(|_| RenderError::InvalidLabel)?;
+        let width = metrics
+            .glyph_width
+            .checked_mul(characters)
+            .ok_or(RenderError::InvalidLabel)?;
+        let half_width = i32::try_from(width / 2).map_err(|_| RenderError::InvalidLabel)?;
+        let half_height =
+            i32::try_from(metrics.glyph_height / 2).map_err(|_| RenderError::InvalidLabel)?;
+        let bounds = [
+            x - half_width,
+            y - half_height,
+            x + half_width,
+            y + half_height,
+        ];
+        if occupied
+            .iter()
+            .any(|existing| rectangles_intersect(*existing, bounds))
+            || placed
+                .iter()
+                .any(|label| rectangles_intersect(label.bounds, bounds))
+        {
+            continue;
+        }
+        if placed.len() == metrics.max_labels {
+            return Err(RenderError::WorkLimit);
+        }
+        placed.push(PlacedLabel {
+            feature_id: command.feature_id.clone(),
+            text,
+            bounds,
+        });
+    }
+    Ok(placed)
+}
+
+fn rectangles_intersect(left: [i32; 4], right: [i32; 4]) -> bool {
+    left[0] < right[2] && left[2] > right[0] && left[1] < right[3] && left[3] > right[1]
+}
+
+/// Executes point, line, and polygon-outline commands on a deterministic RGBA canvas.
+///
+/// # Errors
+///
+/// Returns an error for invalid world bounds or a symbolizer not yet implemented by this backend.
+pub fn rasterize(
+    plan: &RenderPlan,
+    world: Envelope,
+    background: [u8; 4],
+    limits: RasterLimits,
+) -> Result<RasterImage, RenderError> {
+    rasterize_with_label_obstacles(plan, world, background, limits, &mut Vec::new())
+}
+
+/// Rasterizes a plan while preserving label collision bounds from earlier layer stages.
+///
+/// # Errors
+///
+/// Returns an error for invalid bounds, resource limits, invalid labels, or unsupported symbols.
+pub fn rasterize_with_label_obstacles(
+    plan: &RenderPlan,
+    world: Envelope,
+    background: [u8; 4],
+    limits: RasterLimits,
+    occupied_labels: &mut Vec<[i32; 4]>,
+) -> Result<RasterImage, RenderError> {
+    if ![world.min_x, world.min_y, world.max_x, world.max_y]
+        .iter()
+        .all(|value| value.is_finite())
+        || world.min_x >= world.max_x
+        || world.min_y >= world.max_y
+    {
+        return Err(RenderError::InvalidBounds);
+    }
+    let pixel_count =
+        usize::try_from(u64::from(plan.viewport.width) * u64::from(plan.viewport.height))
+            .map_err(|_| RenderError::PixelLimit)?;
+    let mut rgba = Vec::with_capacity(pixel_count.checked_mul(4).ok_or(RenderError::PixelLimit)?);
+    for _ in 0..pixel_count {
+        rgba.extend_from_slice(&background);
+    }
+    let mut operations = 0_u64;
+    for command in &plan.commands {
+        match command.symbolizer {
+            SymbolizerKind::Point => draw_points(
+                &mut rgba,
+                plan.viewport,
+                world,
+                command,
+                limits,
+                &mut operations,
+            )?,
+            SymbolizerKind::Line => draw_lines(
+                &mut rgba,
+                plan.viewport,
+                world,
+                &command.geometry,
+                paint(command, true),
+                limits,
+                &mut operations,
+            )?,
+            SymbolizerKind::Polygon => {
+                fill_polygons(
+                    &mut rgba,
+                    plan.viewport,
+                    world,
+                    &command.geometry,
+                    paint(command, false),
+                    limits,
+                    &mut operations,
+                )?;
+                draw_lines(
+                    &mut rgba,
+                    plan.viewport,
+                    world,
+                    &command.geometry,
+                    paint(command, true),
+                    limits,
+                    &mut operations,
+                )?;
+            }
+            SymbolizerKind::Text => {}
+            SymbolizerKind::Raster => {
+                return Err(RenderError::UnsupportedSymbolizer);
+            }
+        }
+    }
+    draw_labels(
+        &mut rgba,
+        plan,
+        world,
+        limits,
+        &mut operations,
+        occupied_labels,
+    )?;
+    Ok(RasterImage {
+        width: plan.viewport.width,
+        height: plan.viewport.height,
+        rgba,
+    })
+}
+
+fn draw_labels(
+    buffer: &mut [u8],
+    plan: &RenderPlan,
+    world: Envelope,
+    limits: RasterLimits,
+    operations: &mut u64,
+    occupied_labels: &mut Vec<[i32; 4]>,
+) -> Result<(), RenderError> {
+    if occupied_labels.len() > limits.max_labels {
+        return Err(RenderError::WorkLimit);
+    }
+    let labels = place_labels_avoiding(
+        plan,
+        world,
+        LabelMetrics {
+            glyph_width: 8,
+            glyph_height: 8,
+            max_labels: limits.max_labels - occupied_labels.len(),
+        },
+        occupied_labels,
+    )?;
+    for label in &labels {
+        let command = plan.commands.iter().find(|command| {
+            command.symbolizer == SymbolizerKind::Text && command.feature_id == label.feature_id
+                && command.parameters.iter().any(|parameter| matches!(parameter, StyleParameter::Label(text) if *text == label.text))
+        }).ok_or(RenderError::InvalidLabel)?;
+        let ink = paint(command, false);
+        let mut cursor_x = label.bounds[0];
+        for character in label.text.chars() {
+            let glyph = BASIC_FONTS
+                .get(character)
+                .ok_or(RenderError::InvalidLabel)?;
+            for (row, bits) in glyph.iter().enumerate() {
+                for column in 0_u8..8 {
+                    if bits & (1 << column) == 0 {
+                        continue;
+                    }
+                    *operations += 1;
+                    if *operations > limits.max_pixel_operations {
+                        return Err(RenderError::WorkLimit);
+                    }
+                    blend(
+                        buffer,
+                        plan.viewport.width,
+                        cursor_x + i32::from(column),
+                        label.bounds[1] + i32::try_from(row).unwrap_or(0),
+                        ink,
+                    );
+                }
+            }
+            cursor_x += 8;
+        }
+    }
+    occupied_labels.extend(labels.iter().map(|label| label.bounds));
+    Ok(())
+}
+
+/// Encodes an RGBA canvas as a deterministic PNG stream bounded by `max_bytes`.
+///
+/// # Errors
+///
+/// Returns an encoding or output-limit error.
+pub fn encode_png(image: &RasterImage, max_bytes: usize) -> Result<Vec<u8>, RenderError> {
+    let expected = usize::try_from(u64::from(image.width) * u64::from(image.height) * 4)
+        .map_err(|_| RenderError::PixelLimit)?;
+    if image.rgba.len() != expected {
+        return Err(RenderError::Encoding);
+    }
+    let mut output = LimitedWriter::new(max_bytes);
+    let result = (|| {
+        let mut encoder = png::Encoder::new(&mut output, image.width, image.height);
+        encoder.set_color(png::ColorType::Rgba);
+        encoder.set_depth(png::BitDepth::Eight);
+        encoder.set_compression(png::Compression::Fast);
+        encoder.set_filter(png::FilterType::NoFilter);
+        let mut writer = encoder.write_header().map_err(|_| RenderError::Encoding)?;
+        writer
+            .write_image_data(&image.rgba)
+            .map_err(|_| RenderError::Encoding)
+    })();
+    if output.exceeded {
+        return Err(RenderError::OutputLimit);
+    }
+    result?;
+    Ok(output.data)
+}
+
+/// Flattens RGBA over an explicit background and encodes bounded deterministic baseline JPEG.
+///
+/// # Errors
+///
+/// Returns an error for invalid quality/dimensions, malformed RGBA, encoding failure, or output limit.
+pub fn encode_jpeg(
+    image: &RasterImage,
+    quality: u8,
+    background: [u8; 3],
+    max_bytes: usize,
+) -> Result<Vec<u8>, RenderError> {
+    if !(1..=100).contains(&quality) {
+        return Err(RenderError::InvalidJpeg);
+    }
+    let width = u16::try_from(image.width).map_err(|_| RenderError::InvalidJpeg)?;
+    let height = u16::try_from(image.height).map_err(|_| RenderError::InvalidJpeg)?;
+    let expected = usize::try_from(u64::from(image.width) * u64::from(image.height) * 4)
+        .map_err(|_| RenderError::PixelLimit)?;
+    if image.rgba.len() != expected {
+        return Err(RenderError::Encoding);
+    }
+    let mut rgb = Vec::with_capacity(expected / 4 * 3);
+    for pixel in image.rgba.chunks_exact(4) {
+        let alpha = u16::from(pixel[3]);
+        let inverse = 255 - alpha;
+        for (&source, &target) in pixel[..3].iter().zip(&background) {
+            rgb.push(
+                u8::try_from((u16::from(source) * alpha + u16::from(target) * inverse + 127) / 255)
+                    .unwrap_or(255),
+            );
+        }
+    }
+    let mut output = LimitedWriter::new(max_bytes);
+    let result = jpeg_encoder::Encoder::new(&mut output, quality)
+        .encode(&rgb, width, height, jpeg_encoder::ColorType::Rgb)
+        .map_err(|_| RenderError::Encoding);
+    if output.exceeded {
+        return Err(RenderError::OutputLimit);
+    }
+    result?;
+    Ok(output.data)
+}
+
+struct LimitedWriter {
+    data: Vec<u8>,
+    limit: usize,
+    exceeded: bool,
+}
+
+impl LimitedWriter {
+    fn new(limit: usize) -> Self {
+        Self {
+            data: Vec::with_capacity(limit.min(64 * 1024)),
+            limit,
+            exceeded: false,
+        }
+    }
+}
+
+impl Write for LimitedWriter {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        if bytes.len() > self.limit.saturating_sub(self.data.len()) {
+            self.exceeded = true;
+            return Err(io::Error::new(
+                io::ErrorKind::FileTooLarge,
+                "image output limit",
+            ));
+        }
+        self.data.extend_from_slice(bytes);
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+fn paint(command: &DrawCommand, stroke: bool) -> ([u8; 3], u8) {
+    let mut color = Color {
+        red: 0,
+        green: 0,
+        blue: 0,
+    };
+    let mut opacity = 1.0;
+    for parameter in &command.parameters {
+        match parameter {
+            StyleParameter::StrokeColor(value) if stroke => color = *value,
+            StyleParameter::FillColor(value) if !stroke => color = *value,
+            StyleParameter::StrokeOpacity(value) if stroke => opacity = *value,
+            StyleParameter::FillOpacity(value) | StyleParameter::SymbolOpacity(value)
+                if !stroke =>
+            {
+                opacity = *value;
+            }
+            _ => {}
+        }
+    }
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let alpha = (opacity * 255.0).round() as u8;
+    ([color.red, color.green, color.blue], alpha)
+}
+
+fn draw_points(
+    buffer: &mut [u8],
+    viewport: Viewport,
+    world: Envelope,
+    command: &DrawCommand,
+    limits: RasterLimits,
+    operations: &mut u64,
+) -> Result<(), RenderError> {
+    let size = command
+        .parameters
+        .iter()
+        .find_map(|parameter| match parameter {
+            StyleParameter::Size(value) => Some(*value),
+            _ => None,
+        })
+        .unwrap_or(1.0);
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let size = size.round() as u32;
+    if size == 0 || size > limits.max_symbol_size {
+        return Err(RenderError::InvalidMark);
+    }
+    let mark = command
+        .parameters
+        .iter()
+        .find_map(|parameter| match parameter {
+            StyleParameter::WellKnownName(value) => Some(value.as_str()),
+            _ => None,
+        })
+        .unwrap_or("circle")
+        .to_ascii_lowercase();
+    let mark = if mark.starts_with("${") {
+        "circle"
+    } else {
+        mark.as_str()
+    };
+    if !matches!(
+        mark,
+        "circle" | "square" | "star" | "triangle" | "cross" | "x"
+    ) {
+        return Err(RenderError::InvalidMark);
+    }
+    let mut result = Ok(());
+    visit_geometry_points(&command.geometry, &mut |coordinate| {
+        if let Some((x, y)) = project(coordinate, viewport, world) {
+            let radius = i32::try_from(size / 2).unwrap_or(i32::MAX);
+            for offset_y in -radius..=radius {
+                for offset_x in -radius..=radius {
+                    let inside = match mark {
+                        "circle" => offset_x * offset_x + offset_y * offset_y <= radius * radius,
+                        "square" => true,
+                        "triangle" => offset_x.abs() <= (offset_y + radius).max(0) / 2,
+                        "cross" => offset_x == 0 || offset_y == 0,
+                        "x" => offset_x.abs() == offset_y.abs(),
+                        "star" => {
+                            offset_x == 0 || offset_y == 0 || offset_x.abs() == offset_y.abs()
+                        }
+                        _ => false,
+                    };
+                    if !inside {
+                        continue;
+                    }
+                    *operations += 1;
+                    if *operations > limits.max_pixel_operations {
+                        result = Err(RenderError::WorkLimit);
+                        return;
+                    }
+                    blend(
+                        buffer,
+                        viewport.width,
+                        x + offset_x,
+                        y + offset_y,
+                        paint(command, false),
+                    );
+                }
+            }
+        }
+    });
+    result
+}
+
+fn fill_polygons(
+    buffer: &mut [u8],
+    viewport: Viewport,
+    world: Envelope,
+    geometry: &Geometry,
+    paint: ([u8; 3], u8),
+    limits: RasterLimits,
+    operations: &mut u64,
+) -> Result<(), RenderError> {
+    let mut result = Ok(());
+    visit_polygons(geometry, &mut |polygon| {
+        if result.is_err() || polygon.is_empty() {
+            return;
+        }
+        let rings: Vec<Vec<(i32, i32)>> = polygon
+            .iter()
+            .map(|ring| {
+                ring.iter()
+                    .map(|point| project_unclipped(point, viewport, world))
+                    .collect()
+            })
+            .collect();
+        let Some((minimum_y, maximum_y)) = rings
+            .iter()
+            .flatten()
+            .map(|point| point.1)
+            .min()
+            .zip(rings.iter().flatten().map(|point| point.1).max())
+        else {
+            return;
+        };
+        let start_y = minimum_y.max(0);
+        let end_y = maximum_y.min(i32::try_from(viewport.height).unwrap_or(i32::MAX) - 1);
+        for y in start_y..=end_y {
+            for x in 0..i32::try_from(viewport.width).unwrap_or(i32::MAX) {
+                *operations += 1;
+                if *operations > limits.max_pixel_operations {
+                    result = Err(RenderError::WorkLimit);
+                    return;
+                }
+                if rings
+                    .iter()
+                    .filter(|ring| point_in_ring(x, y, ring))
+                    .count()
+                    % 2
+                    == 1
+                {
+                    blend(buffer, viewport.width, x, y, paint);
+                }
+            }
+        }
+    });
+    result
+}
+
+#[allow(clippy::cast_precision_loss)]
+fn point_in_ring(x: i32, y: i32, ring: &[(i32, i32)]) -> bool {
+    let (x, y) = (f64::from(x) + 0.5, f64::from(y) + 0.5);
+    let mut inside = false;
+    for pair in ring.windows(2) {
+        let ((x1, y1), (x2, y2)) = (pair[0], pair[1]);
+        let (x1, y1, x2, y2) = (f64::from(x1), f64::from(y1), f64::from(x2), f64::from(y2));
+        if (y1 > y) != (y2 > y) && x < (x2 - x1) * (y - y1) / (y2 - y1) + x1 {
+            inside = !inside;
+        }
+    }
+    inside
+}
+
+fn draw_lines(
+    buffer: &mut [u8],
+    viewport: Viewport,
+    world: Envelope,
+    geometry: &Geometry,
+    paint: ([u8; 3], u8),
+    limits: RasterLimits,
+    operations: &mut u64,
+) -> Result<(), RenderError> {
+    let mut result = Ok(());
+    visit_geometry_lines(geometry, &mut |line| {
+        if result.is_err() {
+            return;
+        }
+        for pair in line.windows(2) {
+            let segment = clip_segment(
+                project_unclipped(&pair[0], viewport, world),
+                project_unclipped(&pair[1], viewport, world),
+                viewport,
+            );
+            if let Some((start, end)) = segment {
+                result = bresenham(
+                    buffer,
+                    viewport.width,
+                    start,
+                    end,
+                    paint,
+                    limits,
+                    operations,
+                );
+                if result.is_err() {
+                    return;
+                }
+            }
+        }
+    });
+    result
+}
+
+#[allow(clippy::cast_possible_truncation)]
+fn clip_segment(
+    start: (i32, i32),
+    end: (i32, i32),
+    viewport: Viewport,
+) -> Option<((i32, i32), (i32, i32))> {
+    let (x0, y0, x1, y1) = (
+        f64::from(start.0),
+        f64::from(start.1),
+        f64::from(end.0),
+        f64::from(end.1),
+    );
+    let (dx, dy) = (x1 - x0, y1 - y0);
+    let mut lower = 0.0_f64;
+    let mut upper = 1.0_f64;
+    let maximum_x = f64::from(viewport.width - 1);
+    let maximum_y = f64::from(viewport.height - 1);
+    for (p, q) in [
+        (-dx, x0),
+        (dx, maximum_x - x0),
+        (-dy, y0),
+        (dy, maximum_y - y0),
+    ] {
+        if p == 0.0 {
+            if q < 0.0 {
+                return None;
+            }
+            continue;
+        }
+        let ratio = q / p;
+        if p < 0.0 {
+            lower = lower.max(ratio);
+        } else {
+            upper = upper.min(ratio);
+        }
+        if lower > upper {
+            return None;
+        }
+    }
+    Some((
+        (
+            (x0 + lower * dx).round() as i32,
+            (y0 + lower * dy).round() as i32,
+        ),
+        (
+            (x0 + upper * dx).round() as i32,
+            (y0 + upper * dy).round() as i32,
+        ),
+    ))
+}
+
+#[allow(clippy::cast_possible_truncation)]
+fn project(coordinate: &Coordinate, viewport: Viewport, world: Envelope) -> Option<(i32, i32)> {
+    if coordinate.x < world.min_x
+        || coordinate.x > world.max_x
+        || coordinate.y < world.min_y
+        || coordinate.y > world.max_y
+    {
+        return None;
+    }
+    Some(project_unclipped(coordinate, viewport, world))
+}
+
+#[allow(clippy::cast_possible_truncation)]
+fn project_unclipped(coordinate: &Coordinate, viewport: Viewport, world: Envelope) -> (i32, i32) {
+    let x = ((coordinate.x - world.min_x) / (world.max_x - world.min_x)
+        * f64::from(viewport.width - 1))
+    .round() as i32;
+    let y = ((world.max_y - coordinate.y) / (world.max_y - world.min_y)
+        * f64::from(viewport.height - 1))
+    .round() as i32;
+    (x, y)
+}
+
+fn bresenham(
+    buffer: &mut [u8],
+    width: u32,
+    start: (i32, i32),
+    end: (i32, i32),
+    paint: ([u8; 3], u8),
+    limits: RasterLimits,
+    operations: &mut u64,
+) -> Result<(), RenderError> {
+    let (mut x, mut y) = start;
+    let dx = (end.0 - x).abs();
+    let sx = if x < end.0 { 1 } else { -1 };
+    let dy = -(end.1 - y).abs();
+    let sy = if y < end.1 { 1 } else { -1 };
+    let mut error = dx + dy;
+    loop {
+        *operations += 1;
+        if *operations > limits.max_pixel_operations {
+            return Err(RenderError::WorkLimit);
+        }
+        blend(buffer, width, x, y, paint);
+        if (x, y) == end {
+            break;
+        }
+        let twice = 2 * error;
+        if twice >= dy {
+            error += dy;
+            x += sx;
+        }
+        if twice <= dx {
+            error += dx;
+            y += sy;
+        }
+    }
+    Ok(())
+}
+
+fn blend(buffer: &mut [u8], width: u32, x: i32, y: i32, paint: ([u8; 3], u8)) {
+    let (Ok(x), Ok(y)) = (u32::try_from(x), u32::try_from(y)) else {
+        return;
+    };
+    let Some(index) = usize::try_from((u64::from(y) * u64::from(width) + u64::from(x)) * 4).ok()
+    else {
+        return;
+    };
+    if index + 3 >= buffer.len() {
+        return;
+    }
+    let alpha = u16::from(paint.1);
+    let inverse = 255 - alpha;
+    for (target, source) in buffer[index..index + 3].iter_mut().zip(paint.0) {
+        *target =
+            u8::try_from((u16::from(source) * alpha + u16::from(*target) * inverse + 127) / 255)
+                .unwrap_or(255);
+    }
+    buffer[index + 3] =
+        u8::try_from(alpha + (u16::from(buffer[index + 3]) * inverse + 127) / 255).unwrap_or(255);
+}
+
+fn visit_geometry_points(geometry: &Geometry, visitor: &mut impl FnMut(&Coordinate)) {
+    match geometry {
+        Geometry::Point(Some(point)) => visitor(point),
+        Geometry::MultiPoint(points) => points.iter().flatten().for_each(visitor),
+        Geometry::GeometryCollection(items) => items
+            .iter()
+            .for_each(|item| visit_geometry_points(item, visitor)),
+        _ => {}
+    }
+}
+
+fn visit_geometry_lines<'a>(geometry: &'a Geometry, visitor: &mut impl FnMut(&'a [Coordinate])) {
+    match geometry {
+        Geometry::LineString(line) => visitor(line),
+        Geometry::Polygon(rings) => rings.iter().for_each(|line| visitor(line)),
+        Geometry::MultiLineString(lines) => lines.iter().for_each(|line| visitor(line)),
+        Geometry::MultiPolygon(polygons) => {
+            polygons.iter().flatten().for_each(|line| visitor(line));
+        }
+        Geometry::GeometryCollection(items) => items
+            .iter()
+            .for_each(|item| visit_geometry_lines(item, visitor)),
+        _ => {}
+    }
+}
+
+fn visit_polygons<'a>(geometry: &'a Geometry, visitor: &mut impl FnMut(&'a [Vec<Coordinate>])) {
+    match geometry {
+        Geometry::Polygon(polygon) => visitor(polygon),
+        Geometry::MultiPolygon(polygons) => polygons.iter().for_each(|polygon| visitor(polygon)),
+        Geometry::GeometryCollection(items) => {
+            for item in items {
+                visit_polygons(item, visitor);
+            }
+        }
+        _ => {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::BTreeMap;
+    use tastegeo_datastore_api::{AttributeDescriptor, DataType, Value};
+    use tastegeo_geometry::{Coordinate, Geometry};
+    use tastegeo_style::{Rule, Symbolizer};
+
+    #[test]
+    fn component_identifier_is_stable() {
+        assert_eq!(COMPONENT, "render");
+    }
+
+    #[test]
+    fn applies_deterministic_gamma_contrast() {
+        let source = Color {
+            red: 128,
+            green: 64,
+            blue: 255,
+        };
+        assert_eq!(
+            apply_raster_contrast(source, Some(RasterContrastEnhancement::Gamma(0.5))).unwrap(),
+            Color {
+                red: 64,
+                green: 16,
+                blue: 255,
+            }
+        );
+        assert_eq!(
+            apply_raster_contrast(source, Some(RasterContrastEnhancement::Normalize)).unwrap(),
+            source
+        );
+    }
+
+    fn feature(id: &str) -> RenderFeature {
+        RenderFeature {
+            feature: Feature {
+                id: id.into(),
+                values: BTreeMap::from([("class".into(), Value::String(id.into()))]),
+            },
+            geometry: Geometry::Point(Some(Coordinate::xy(1.0, 2.0))),
+        }
+    }
+
+    fn schema() -> FeatureType {
+        FeatureType {
+            name: "items".into(),
+            attributes: vec![AttributeDescriptor {
+                name: "class".into(),
+                data_type: DataType::String,
+                nullable: false,
+                write_mode: tastegeo_datastore_api::AttributeWriteMode::Required,
+            }],
+            geometry_attribute: None,
+            crs: None,
+        }
+    }
+
+    #[test]
+    fn creates_feature_major_deterministic_commands_for_active_rules() {
+        let style = Style {
+            name: None,
+            rules: vec![Rule {
+                name: None,
+                min_scale: Some(10.0),
+                max_scale: Some(100.0),
+                filter: None,
+                geometry_dimension: None,
+                else_filter: false,
+                symbolizers: vec![
+                    Symbolizer {
+                        kind: SymbolizerKind::Polygon,
+                        parameters: vec![],
+                    },
+                    Symbolizer {
+                        kind: SymbolizerKind::Text,
+                        parameters: vec![],
+                    },
+                ],
+            }],
+        };
+        let plan = build_plan(
+            &style,
+            &schema(),
+            [feature("a"), feature("b")],
+            Viewport {
+                width: 256,
+                height: 256,
+                scale_denominator: 50.0,
+            },
+            RenderLimits::default(),
+        )
+        .unwrap();
+        assert_eq!(
+            plan.commands
+                .iter()
+                .map(|command| (command.feature_id.as_str(), command.symbolizer))
+                .collect::<Vec<_>>(),
+            vec![
+                ("a", SymbolizerKind::Polygon),
+                ("a", SymbolizerKind::Text),
+                ("b", SymbolizerKind::Polygon),
+                ("b", SymbolizerKind::Text)
+            ]
+        );
+    }
+
+    #[test]
+    fn enforces_scale_pixel_and_command_boundaries() {
+        let style = Style {
+            name: None,
+            rules: vec![Rule {
+                name: None,
+                min_scale: None,
+                max_scale: Some(10.0),
+                filter: None,
+                geometry_dimension: None,
+                else_filter: false,
+                symbolizers: vec![Symbolizer {
+                    kind: SymbolizerKind::Point,
+                    parameters: vec![],
+                }],
+            }],
+        };
+        let inactive = build_plan(
+            &style,
+            &schema(),
+            [feature("a")],
+            Viewport {
+                width: 1,
+                height: 1,
+                scale_denominator: 10.0,
+            },
+            RenderLimits::default(),
+        )
+        .unwrap();
+        assert!(inactive.commands.is_empty());
+        assert_eq!(
+            build_plan(
+                &style,
+                &schema(),
+                [],
+                Viewport {
+                    width: u32::MAX,
+                    height: u32::MAX,
+                    scale_denominator: 1.0
+                },
+                RenderLimits::default()
+            ),
+            Err(RenderError::PixelLimit)
+        );
+        assert_eq!(
+            build_plan(
+                &style,
+                &schema(),
+                [feature("a"), feature("b")],
+                Viewport {
+                    width: 1,
+                    height: 1,
+                    scale_denominator: 1.0
+                },
+                RenderLimits {
+                    max_pixels: 1,
+                    max_commands: 1
+                }
+            ),
+            Err(RenderError::CommandLimit)
+        );
+    }
+
+    #[test]
+    fn evaluates_rule_filter_before_emitting_commands() {
+        let style = Style {
+            name: None,
+            rules: vec![Rule {
+                name: None,
+                min_scale: None,
+                max_scale: None,
+                filter: Some(tastegeo_filter::Expression::Compare {
+                    property: "class".into(),
+                    operator: tastegeo_filter::ComparisonOperator::Equal,
+                    literal: tastegeo_filter::LiteralValue::String("a".into()),
+                }),
+                geometry_dimension: None,
+                else_filter: false,
+                symbolizers: vec![Symbolizer {
+                    kind: SymbolizerKind::Line,
+                    parameters: vec![],
+                }],
+            }],
+        };
+        let plan = build_plan(
+            &style,
+            &schema(),
+            [feature("a"), feature("b")],
+            Viewport {
+                width: 1,
+                height: 1,
+                scale_denominator: 1.0,
+            },
+            RenderLimits::default(),
+        )
+        .unwrap();
+        assert_eq!(plan.commands.len(), 1);
+        assert_eq!(plan.commands[0].feature_id, "a");
+    }
+
+    #[test]
+    fn rasterizes_with_alpha_and_encodes_deterministic_png() {
+        let plan = RenderPlan {
+            viewport: Viewport {
+                width: 3,
+                height: 3,
+                scale_denominator: 1.0,
+            },
+            commands: vec![DrawCommand {
+                feature_id: "p".into(),
+                geometry: Geometry::Point(Some(Coordinate::xy(5.0, 5.0))),
+                symbolizer: SymbolizerKind::Point,
+                parameters: vec![
+                    StyleParameter::FillColor(Color {
+                        red: 255,
+                        green: 0,
+                        blue: 0,
+                    }),
+                    StyleParameter::FillOpacity(0.5),
+                ],
+            }],
+        };
+        let image = rasterize(
+            &plan,
+            tastegeo_geometry::Envelope::new(0.0, 0.0, 10.0, 10.0),
+            [0, 0, 255, 255],
+            RasterLimits::default(),
+        )
+        .unwrap();
+        assert_eq!(&image.rgba[16..20], &[128, 0, 127, 255]);
+        let first = encode_png(&image, 4096).unwrap();
+        let second = encode_png(&image, 4096).unwrap();
+        assert_eq!(first, second);
+        assert_eq!(&first[..8], b"\x89PNG\r\n\x1a\n");
+        assert_eq!(encode_png(&image, 8), Err(RenderError::OutputLimit));
+
+        let jpeg_first = encode_jpeg(&image, 90, [255, 255, 255], 4096).unwrap();
+        let jpeg_second = encode_jpeg(&image, 90, [255, 255, 255], 4096).unwrap();
+        assert_eq!(jpeg_first, jpeg_second);
+        assert_eq!(&jpeg_first[..2], &[0xff, 0xd8]);
+        assert_eq!(&jpeg_first[jpeg_first.len() - 2..], &[0xff, 0xd9]);
+        assert_eq!(
+            encode_jpeg(&image, 0, [255; 3], 4096),
+            Err(RenderError::InvalidJpeg)
+        );
+        assert_eq!(
+            encode_jpeg(&image, 90, [255; 3], 8),
+            Err(RenderError::OutputLimit)
+        );
+    }
+
+    #[test]
+    fn raster_backend_rejects_invalid_bounds_and_pending_raster_symbolizer() {
+        let plan = RenderPlan {
+            viewport: Viewport {
+                width: 1,
+                height: 1,
+                scale_denominator: 1.0,
+            },
+            commands: vec![DrawCommand {
+                feature_id: "x".into(),
+                geometry: Geometry::Point(None),
+                symbolizer: SymbolizerKind::Raster,
+                parameters: vec![],
+            }],
+        };
+        assert_eq!(
+            rasterize(
+                &plan,
+                tastegeo_geometry::Envelope::new(0.0, 0.0, 0.0, 1.0),
+                [0; 4],
+                RasterLimits::default()
+            ),
+            Err(RenderError::InvalidBounds)
+        );
+        assert_eq!(
+            rasterize(
+                &plan,
+                tastegeo_geometry::Envelope::new(0.0, 0.0, 1.0, 1.0),
+                [0; 4],
+                RasterLimits::default()
+            ),
+            Err(RenderError::UnsupportedSymbolizer)
+        );
+    }
+
+    #[test]
+    fn fills_polygon_with_hole_and_enforces_work_limit() {
+        let ring =
+            |points: &[(f64, f64)]| points.iter().map(|&(x, y)| Coordinate::xy(x, y)).collect();
+        let plan = RenderPlan {
+            viewport: Viewport {
+                width: 5,
+                height: 5,
+                scale_denominator: 1.0,
+            },
+            commands: vec![DrawCommand {
+                feature_id: "polygon".into(),
+                geometry: Geometry::Polygon(vec![
+                    ring(&[(0.0, 0.0), (4.0, 0.0), (4.0, 4.0), (0.0, 4.0), (0.0, 0.0)]),
+                    ring(&[(1.0, 1.0), (3.0, 1.0), (3.0, 3.0), (1.0, 3.0), (1.0, 1.0)]),
+                ]),
+                symbolizer: SymbolizerKind::Polygon,
+                parameters: vec![StyleParameter::FillColor(Color {
+                    red: 255,
+                    green: 0,
+                    blue: 0,
+                })],
+            }],
+        };
+        let world = tastegeo_geometry::Envelope::new(0.0, 0.0, 4.0, 4.0);
+        let image = rasterize(&plan, world, [255; 4], RasterLimits::default()).unwrap();
+        assert_eq!(
+            &image.rgba[(2 * 5 + 2) * 4..(2 * 5 + 2) * 4 + 4],
+            &[255, 255, 255, 255]
+        );
+        assert_eq!(
+            rasterize(
+                &plan,
+                world,
+                [255; 4],
+                RasterLimits {
+                    max_pixel_operations: 1,
+                    max_symbol_size: 10,
+                    max_labels: 10,
+                }
+            ),
+            Err(RenderError::WorkLimit)
+        );
+    }
+
+    #[test]
+    fn clips_crossing_line_and_counts_line_pixel_work() {
+        let plan = RenderPlan {
+            viewport: Viewport {
+                width: 5,
+                height: 1,
+                scale_denominator: 1.0,
+            },
+            commands: vec![DrawCommand {
+                feature_id: "line".into(),
+                geometry: Geometry::LineString(vec![
+                    Coordinate::xy(-1.0, 0.5),
+                    Coordinate::xy(5.0, 0.5),
+                ]),
+                symbolizer: SymbolizerKind::Line,
+                parameters: vec![],
+            }],
+        };
+        let world = tastegeo_geometry::Envelope::new(0.0, 0.0, 4.0, 1.0);
+        let image = rasterize(&plan, world, [255; 4], RasterLimits::default()).unwrap();
+        assert_eq!(
+            image
+                .rgba
+                .chunks_exact(4)
+                .filter(|pixel| *pixel == [0, 0, 0, 255])
+                .count(),
+            5
+        );
+        assert_eq!(
+            rasterize(
+                &plan,
+                world,
+                [255; 4],
+                RasterLimits {
+                    max_pixel_operations: 4,
+                    ..RasterLimits::default()
+                }
+            ),
+            Err(RenderError::WorkLimit)
+        );
+    }
+
+    #[test]
+    fn applies_bounded_well_known_point_marks_and_rejects_unknown_mark() {
+        let command = |mark: &str, size: f64| DrawCommand {
+            feature_id: "point".into(),
+            geometry: Geometry::Point(Some(Coordinate::xy(1.0, 1.0))),
+            symbolizer: SymbolizerKind::Point,
+            parameters: vec![
+                StyleParameter::WellKnownName(mark.into()),
+                StyleParameter::Size(size),
+            ],
+        };
+        let mut plan = RenderPlan {
+            viewport: Viewport {
+                width: 3,
+                height: 3,
+                scale_denominator: 1.0,
+            },
+            commands: vec![command("square", 3.0)],
+        };
+        let image = rasterize(
+            &plan,
+            tastegeo_geometry::Envelope::new(0.0, 0.0, 2.0, 2.0),
+            [255; 4],
+            RasterLimits::default(),
+        )
+        .unwrap();
+        assert_eq!(
+            image
+                .rgba
+                .chunks_exact(4)
+                .filter(|pixel| *pixel == [0, 0, 0, 255])
+                .count(),
+            9
+        );
+        for mark in [
+            "triangle",
+            "star",
+            "cross",
+            "x",
+            "${if_then_else(true,'star','circle')}",
+        ] {
+            plan.commands[0] = command(mark, 3.0);
+            let marked = rasterize(
+                &plan,
+                tastegeo_geometry::Envelope::new(0.0, 0.0, 2.0, 2.0),
+                [0; 4],
+                RasterLimits::default(),
+            )
+            .unwrap();
+            assert!(marked.rgba.chunks_exact(4).any(|pixel| pixel[3] != 0));
+        }
+        plan.commands[0] = command("unknown", 3.0);
+        assert_eq!(
+            rasterize(
+                &plan,
+                tastegeo_geometry::Envelope::new(0.0, 0.0, 2.0, 2.0),
+                [0; 4],
+                RasterLimits::default()
+            ),
+            Err(RenderError::InvalidMark)
+        );
+    }
+
+    #[test]
+    fn places_labels_deterministically_and_rejects_collisions() {
+        let label = |id: &str, x: f64, text: &str| DrawCommand {
+            feature_id: id.into(),
+            geometry: Geometry::Point(Some(Coordinate::xy(x, 5.0))),
+            symbolizer: SymbolizerKind::Text,
+            parameters: vec![StyleParameter::Label(text.into())],
+        };
+        let plan = RenderPlan {
+            viewport: Viewport {
+                width: 101,
+                height: 101,
+                scale_denominator: 1.0,
+            },
+            commands: vec![
+                label("first", 5.0, "road"),
+                label("collision", 5.1, "road"),
+                label("second", 9.0, "B"),
+            ],
+        };
+        let metrics = LabelMetrics {
+            glyph_width: 6,
+            glyph_height: 10,
+            max_labels: 10,
+        };
+        let placed = place_labels(
+            &plan,
+            tastegeo_geometry::Envelope::new(0.0, 0.0, 10.0, 10.0),
+            metrics,
+        )
+        .unwrap();
+        assert_eq!(
+            placed
+                .iter()
+                .map(|label| label.feature_id.as_str())
+                .collect::<Vec<_>>(),
+            vec!["first", "second"]
+        );
+        let image = rasterize(
+            &plan,
+            tastegeo_geometry::Envelope::new(0.0, 0.0, 10.0, 10.0),
+            [255; 4],
+            RasterLimits::default(),
+        )
+        .unwrap();
+        assert!(
+            image
+                .rgba
+                .chunks_exact(4)
+                .any(|pixel| pixel == [0, 0, 0, 255])
+        );
+        assert_eq!(
+            place_labels(
+                &plan,
+                tastegeo_geometry::Envelope::new(0.0, 0.0, 10.0, 10.0),
+                LabelMetrics {
+                    max_labels: 1,
+                    ..metrics
+                }
+            ),
+            Err(RenderError::WorkLimit)
+        );
+        let unsupported = RenderPlan {
+            viewport: plan.viewport,
+            commands: vec![label("unicode", 5.0, "한")],
+        };
+        assert_eq!(
+            rasterize(
+                &unsupported,
+                tastegeo_geometry::Envelope::new(0.0, 0.0, 10.0, 10.0),
+                [255; 4],
+                RasterLimits::default(),
+            ),
+            Err(RenderError::InvalidLabel)
+        );
+    }
+
+    #[test]
+    fn reprojects_geometry_with_global_coordinate_and_domain_limits() {
+        let source = Geometry::Point(Some(Coordinate::xy(127.0, 37.0)));
+        let projected = reproject_geometry(
+            &source,
+            tastegeo_crs::CrsId::Epsg(4326),
+            tastegeo_crs::CrsId::Epsg(3857),
+            1,
+        )
+        .unwrap();
+        let Geometry::Point(Some(point)) = projected else {
+            panic!("point expected");
+        };
+        assert!((point.x - 14_137_575.0).abs() < 2.0);
+        assert!((point.y - 4_439_107.0).abs() < 2.0);
+        assert_eq!(
+            reproject_geometry(
+                &source,
+                tastegeo_crs::CrsId::Epsg(4326),
+                tastegeo_crs::CrsId::Epsg(3857),
+                0
+            ),
+            Err(RenderError::Reprojection)
+        );
+        assert_eq!(
+            reproject_geometry(
+                &Geometry::Point(Some(Coordinate::xy(181.0, 0.0))),
+                tastegeo_crs::CrsId::Epsg(4326),
+                tastegeo_crs::CrsId::Epsg(3857),
+                1
+            ),
+            Err(RenderError::Reprojection)
+        );
+    }
+
+    #[test]
+    fn map_reprojection_clamps_polar_latitude_but_rejects_invalid_longitude() {
+        let polar = Geometry::LineString(vec![
+            Coordinate::xy(-10.0, -90.0),
+            Coordinate::xy(10.0, -80.0),
+        ]);
+        let projected = reproject_geometry_for_map(
+            &polar,
+            tastegeo_crs::CrsId::Epsg(4326),
+            tastegeo_crs::CrsId::Epsg(3857),
+            2,
+        )
+        .unwrap();
+        let Geometry::LineString(projected) = projected else {
+            panic!("line expected");
+        };
+        assert!((projected[0].y + 20_037_508.342_789_244).abs() < 1.0e-6);
+        assert_eq!(
+            reproject_geometry_for_map(
+                &Geometry::Point(Some(Coordinate::xy(181.0, 90.0))),
+                tastegeo_crs::CrsId::Epsg(4326),
+                tastegeo_crs::CrsId::Epsg(3857),
+                1,
+            ),
+            Err(RenderError::Reprojection)
+        );
+    }
+
+    #[test]
+    fn simplifies_lines_and_closed_rings_with_bounded_work() {
+        let line = Geometry::LineString(vec![
+            Coordinate::xy(0.0, 0.0),
+            Coordinate::xy(1.0, 0.01),
+            Coordinate::xy(2.0, -0.01),
+            Coordinate::xy(3.0, 0.0),
+        ]);
+        let limits = SimplifyLimits {
+            max_coordinates: 100,
+            max_operations: 1000,
+        };
+        let simplified = simplify_geometry(&line, 0.1, limits).unwrap();
+        assert_eq!(simplified.coordinate_count(), 2);
+
+        let polygon = Geometry::Polygon(vec![vec![
+            Coordinate::xy(0.0, 0.0),
+            Coordinate::xy(1.0, 0.0),
+            Coordinate::xy(2.0, 0.0),
+            Coordinate::xy(2.0, 2.0),
+            Coordinate::xy(0.0, 2.0),
+            Coordinate::xy(0.0, 0.0),
+        ]]);
+        let simplified = simplify_geometry(&polygon, 0.1, limits).unwrap();
+        let Geometry::Polygon(rings) = simplified else {
+            panic!("polygon expected");
+        };
+        assert_eq!(rings[0].first(), rings[0].last());
+        assert_eq!(rings[0].len(), 5);
+        assert_eq!(
+            simplify_geometry(&line, f64::NAN, limits),
+            Err(RenderError::Simplification)
+        );
+        assert_eq!(
+            simplify_geometry(
+                &line,
+                0.1,
+                SimplifyLimits {
+                    max_operations: 0,
+                    ..limits
+                }
+            ),
+            Err(RenderError::Simplification)
+        );
+    }
+
+    #[test]
+    fn retains_valid_original_when_simplification_invalidates_topology() {
+        let polygon = Geometry::Polygon(vec![
+            vec![
+                Coordinate::xy(0.0, 0.0),
+                Coordinate::xy(10.0, 0.0),
+                Coordinate::xy(10.0, 10.0),
+                Coordinate::xy(20.0, 10.0),
+                Coordinate::xy(20.0, 20.0),
+                Coordinate::xy(10.0, 20.0),
+                Coordinate::xy(10.0, 30.0),
+                Coordinate::xy(0.0, 30.0),
+                Coordinate::xy(0.0, 0.0),
+            ],
+            vec![
+                Coordinate::xy(12.0, 12.0),
+                Coordinate::xy(18.0, 12.0),
+                Coordinate::xy(18.0, 18.0),
+                Coordinate::xy(12.0, 18.0),
+                Coordinate::xy(12.0, 12.0),
+            ],
+        ]);
+        let limits = SimplifyLimits {
+            max_coordinates: 100,
+            max_operations: 10_000,
+        };
+        polygon.validate(GeometryLimits::default()).unwrap();
+
+        assert_eq!(simplify_geometry(&polygon, 15.0, limits), Ok(polygon));
+
+        let invalid_topology = Geometry::Polygon(vec![vec![
+            Coordinate::xy(0.0, 0.0),
+            Coordinate::xy(10.0, 10.0),
+            Coordinate::xy(0.0, 10.0),
+            Coordinate::xy(10.0, 0.0),
+            Coordinate::xy(0.0, 0.0),
+        ]]);
+        assert!(
+            invalid_topology
+                .validate(GeometryLimits::default())
+                .is_err()
+        );
+        simplify_geometry(&invalid_topology, 1.0, limits)
+            .unwrap()
+            .validate_structure(GeometryLimits::default())
+            .unwrap();
+    }
+
+    #[test]
+    #[allow(clippy::too_many_lines)]
+    fn renders_bounded_raster_gray_rgb_colormap_and_nodata() {
+        use tastegeo_datastore_api::{RasterBand, ResamplingMethod};
+
+        let schema = CoverageSchema {
+            name: "coverage".into(),
+            crs: tastegeo_crs::CrsId::Epsg(4326),
+            envelope: Envelope::new(0.0, 0.0, 2.0, 1.0),
+            width: 2,
+            height: 1,
+            bands: vec![
+                RasterBand {
+                    name: "red".into(),
+                    data_type: RasterDataType::UInt8,
+                    no_data: Some(255.0),
+                },
+                RasterBand {
+                    name: "green".into(),
+                    data_type: RasterDataType::UInt8,
+                    no_data: None,
+                },
+                RasterBand {
+                    name: "blue".into(),
+                    data_type: RasterDataType::UInt8,
+                    no_data: None,
+                },
+            ],
+        };
+        let query = RasterQuery {
+            coverage_name: "coverage".into(),
+            envelope: schema.envelope,
+            crs: schema.crs,
+            width: 2,
+            height: 1,
+            bands: vec![0, 1, 2],
+            resampling: ResamplingMethod::Nearest,
+        };
+        let chunks = [
+            RasterChunk {
+                x: 0,
+                y: 0,
+                width: 2,
+                height: 1,
+                band: 0,
+                data_type: RasterDataType::UInt8,
+                data: vec![0, 255],
+            },
+            RasterChunk {
+                x: 0,
+                y: 0,
+                width: 2,
+                height: 1,
+                band: 1,
+                data_type: RasterDataType::UInt8,
+                data: vec![64, 64],
+            },
+            RasterChunk {
+                x: 0,
+                y: 0,
+                width: 2,
+                height: 1,
+                band: 2,
+                data_type: RasterDataType::UInt8,
+                data: vec![128, 128],
+            },
+        ];
+        let rgb = render_raster_chunks(
+            &schema,
+            &query,
+            &chunks,
+            &RasterColorModel::Rgb {
+                red: 0,
+                green: 1,
+                blue: 2,
+            },
+            0.5,
+            6,
+        )
+        .unwrap();
+        assert_eq!(&rgb.rgba[..4], &[0, 64, 128, 128]);
+        assert_eq!(&rgb.rgba[4..], &[0, 0, 0, 0]);
+
+        let gray = render_raster_chunks(
+            &schema,
+            &query,
+            &chunks[..1],
+            &RasterColorModel::Gray {
+                band: 0,
+                minimum: 0.0,
+                maximum: 255.0,
+            },
+            1.0,
+            2,
+        )
+        .unwrap();
+        assert_eq!(&gray.rgba[..4], &[0, 0, 0, 255]);
+        assert_eq!(&gray.rgba[4..], &[0, 0, 0, 0]);
+
+        let sparse = render_raster_chunks(
+            &schema,
+            &query,
+            &[RasterChunk {
+                x: 0,
+                y: 0,
+                width: 1,
+                height: 1,
+                band: 0,
+                data_type: RasterDataType::UInt8,
+                data: vec![64],
+            }],
+            &RasterColorModel::Gray {
+                band: 0,
+                minimum: 0.0,
+                maximum: 255.0,
+            },
+            1.0,
+            2,
+        )
+        .unwrap();
+        assert_eq!(&sparse.rgba[..4], &[64, 64, 64, 255]);
+        assert_eq!(&sparse.rgba[4..], &[0, 0, 0, 0]);
+
+        let normalized_chunk = RasterChunk {
+            data: vec![64, 192],
+            ..chunks[1].clone()
+        };
+        let normalized = render_raster_chunks_with_contrast(
+            &schema,
+            &query,
+            &[normalized_chunk],
+            &RasterColorModel::Gray {
+                band: 1,
+                minimum: 0.0,
+                maximum: 255.0,
+            },
+            1.0,
+            Some(RasterContrastEnhancement::Normalize),
+            4,
+        )
+        .unwrap();
+        assert_eq!(normalized.rgba, vec![0, 0, 0, 255, 255, 255, 255, 255]);
+        assert_eq!(
+            render_raster_chunks_with_contrast(
+                &schema,
+                &query,
+                &[chunks[1].clone()],
+                &RasterColorModel::Gray {
+                    band: 1,
+                    minimum: 0.0,
+                    maximum: 255.0,
+                },
+                1.0,
+                Some(RasterContrastEnhancement::Normalize),
+                4,
+            ),
+            Err(RenderError::InvalidRaster)
+        );
+
+        let mapped = render_raster_chunks(
+            &schema,
+            &query,
+            &chunks[..1],
+            &RasterColorModel::ColorMap {
+                band: 0,
+                entries: vec![
+                    ColorMapEntry {
+                        quantity: 0.0,
+                        color: Color {
+                            red: 1,
+                            green: 2,
+                            blue: 3,
+                        },
+                        opacity: 1.0,
+                    },
+                    ColorMapEntry {
+                        quantity: 100.0,
+                        color: Color {
+                            red: 4,
+                            green: 5,
+                            blue: 6,
+                        },
+                        opacity: 0.5,
+                    },
+                ],
+            },
+            1.0,
+            2,
+        )
+        .unwrap();
+        assert_eq!(&mapped.rgba[..4], &[1, 2, 3, 255]);
+        assert_eq!(
+            interpolate_color_map(
+                &[
+                    ColorMapEntry {
+                        quantity: 0.0,
+                        color: Color {
+                            red: 0,
+                            green: 10,
+                            blue: 20,
+                        },
+                        opacity: 0.0,
+                    },
+                    ColorMapEntry {
+                        quantity: 100.0,
+                        color: Color {
+                            red: 100,
+                            green: 110,
+                            blue: 120,
+                        },
+                        opacity: 1.0,
+                    },
+                ],
+                25.0,
+            ),
+            Ok((
+                Color {
+                    red: 25,
+                    green: 35,
+                    blue: 45,
+                },
+                0.25,
+            ))
+        );
+        assert_eq!(
+            render_raster_chunks(
+                &schema,
+                &query,
+                &chunks,
+                &RasterColorModel::Rgb {
+                    red: 0,
+                    green: 1,
+                    blue: 2
+                },
+                1.0,
+                5,
+            ),
+            Err(RenderError::WorkLimit)
+        );
+    }
+
+    #[test]
+    fn composites_rgba_layers_in_order_with_bounded_work() {
+        let mut canvas = RasterImage {
+            width: 2,
+            height: 1,
+            rgba: vec![0, 0, 255, 255, 0, 0, 0, 0],
+        };
+        let overlay = RasterImage {
+            width: 2,
+            height: 1,
+            rgba: vec![255, 0, 0, 128, 0, 255, 0, 255],
+        };
+        composite_image(&mut canvas, &overlay, 2).unwrap();
+        assert_eq!(canvas.rgba, vec![128, 0, 127, 255, 0, 255, 0, 255]);
+        assert_eq!(
+            composite_image(&mut canvas, &overlay, 1),
+            Err(RenderError::WorkLimit)
+        );
+        let mismatched = RasterImage {
+            width: 1,
+            height: 1,
+            rgba: vec![0; 4],
+        };
+        assert_eq!(
+            composite_image(&mut canvas, &mismatched, 2),
+            Err(RenderError::InvalidRaster)
+        );
+    }
+}

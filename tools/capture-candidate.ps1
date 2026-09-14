@@ -69,9 +69,9 @@ $boundBinaryDigest = [Environment]::GetEnvironmentVariable(
     'TASTEGEO_DIFF_CANDIDATE_BINARY_SHA256', 'Process')
 if ([string]::IsNullOrWhiteSpace($boundBinary) -and
     [string]::IsNullOrWhiteSpace($boundBinaryDigest)) {
-    & cargo build --manifest-path (Join-Path $rust 'Cargo.toml') -p server --quiet
+    & cargo build --manifest-path (Join-Path $rust 'Cargo.toml') -p tastegeo-server --quiet
     if ($LASTEXITCODE -ne 0) { throw 'candidate build failed' }
-    $binary = Join-Path $rust 'target\debug\server.exe'
+    $binary = Join-Path $rust 'target\debug\tastegeo-server.exe'
 } else {
     if ([string]::IsNullOrWhiteSpace($boundBinary) -or
         $boundBinaryDigest -notmatch '^sha256:[0-9a-f]{64}$') {

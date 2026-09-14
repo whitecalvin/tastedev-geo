@@ -897,6 +897,9 @@ foreach ($group in $moduleGroups) {
         if ($group.Name -eq 'core' -and $module -eq 'extension') { $profile = 'extension' }
         if ($group.Name -eq 'core' -and $module -in @('theme', 'web')) { $profile = 'future' }
         $rustCrate = if ($moduleRustCrates.ContainsKey($module)) { $moduleRustCrates[$module] } else { 'unassigned' }
+        if ($rustCrate -cne 'unassigned') {
+            $rustCrate = (($rustCrate -split ';') | ForEach-Object { "tastegeo-$_" }) -join ';'
+        }
         $feature = New-Feature $id "$($group.Name) module: $module" 'Module' $evidence 'internal/module' 'module configuration' 'module capabilities' 'GeoServer platform' $group.Priority $rustCrate 'inventory,build; analyzed as an aggregate module boundary and mapped to explicit feature contracts; module discovery does not imply full compatibility' $profile
         $feature.status = 'analyzed'
         $feature.compatibility = 'partial'

@@ -1938,3 +1938,66 @@ represented as PASS.
 - A same-version publish retry now reuses a verified signed Windows executable checkpoint when the
   only changes are the allowlisted release-orchestration repair files. The adapter validates every
   checkpoint hash and the Authenticode publisher/timestamp before rebinding it to the repair commit.
+# 2026-09-12 — Shared resumable release-orchestration contract
+
+- Synchronized the TASTEDEV and TASTEGEO shared PowerShell, shell and JSON Schema execution files
+  byte-for-byte and added a versioned SHA-256 manifest plus a pre-execution drift gate.
+- Replaced the TasteGeo-specific website promotion path with the shared product-neutral gate.
+  Publication records `published-local-push-ready`; `website:publish` resumes only the website gate
+  and advances the same checkpoint to `published-and-promoted` after a verified main push.
+- The shared website gate requires a clean checkout, fast-forward-only synchronization, exactly one
+  configured manifest change and exact-path staging; it never uses `git add --all`.
+- Windows finalization now checkpoints package construction, MSI signing, NSIS signing and metadata
+  generation independently. Each completed output is hash-bound, installer signatures are rechecked,
+  and an interrupted installer signing attempt restores its verified unsigned input. A resume after
+  an NSIS signing failure therefore reuses the signed executable, package stage and signed MSI and
+  continues at NSIS signing without recompiling or recreating a Release.
+- Removed the remaining Azure account and certificate constants from the shared auxiliary Rust
+  Windows package builder. Those values now come from each product's JSON configuration.
+- Static parsing, schema, ordering, integrity and read-only Plan checks pass. The existing v0.1.2
+  Release, tags, artifacts and web state were not modified or republished. No build, signature,
+  Release publication, website commit or push was executed.
+- GitHub publication remains PARTIAL until a future authorized candidate completes the new contract
+  end to end. Production qualification and final acceptance remain HOLD independently.
+
+# 2026-09-13 — v0.1.3 release-input whitespace preflight repair
+
+- Preserved the in-progress `v0.1.3` version and tags after publication stopped before commit, build,
+  signing or publication. No replacement version or tag was created.
+- Removed one mixed `CR`-only blank line from each of 23 renamed crate manifests. The defect was in
+  the staged release inputs and was not produced by the version increment itself.
+- Added a pre-confirmation whitespace gate covering unstaged, staged and untracked release inputs so
+  the same class of error is reported before exact-tag confirmation or version mutation.
+- PowerShell parsing, the package/release orchestration contract, mixed-line-ending scan,
+  `git diff --cached --check` and the no-mutation product Plan pass. The Plan retains candidate
+  `v0.1.3`; no build, signing, commit, push, tag or GitHub Release operation was executed by this fix.
+
+# 2026-09-13 — TasteGeo crate directory naming
+
+- Renamed all 28 direct workspace directories from `crates/<logical-name>` to
+  `crates/tastegeo-<logical-name>` and updated Cargo path dependencies, fuzz manifests,
+  release metadata and active tooling references.
+- Renamed Cargo packages and workspace dependency keys to `tastegeo-<logical-name>`,
+  Rust crate imports to `tastegeo_<logical_name>`, and the default server binary to
+  `tastegeo-server`; this is an intentional crate API rename.
+- Recorded the naming rule in `PROJECT_GOALS.md` and ADR 0073. New direct children of
+  `crates/` must use the `tastegeo-` prefix.
+- The initial physical-directory-only verification was superseded when the naming rule
+  was expanded to Cargo package names and Rust imports. Final workspace verification is
+  recorded against the complete rename after its gates pass.
+- The canonical feature-inventory gate passed for 17 features, 28 logical crates and
+  17 compatibility cases. Eight affected PowerShell files and three release JSON files
+  passed parser validation; the scaffold and inventory gate now enforce the physical
+  and package prefix in crate ownership names.
+- Final verification passed with 28/28 `tastegeo-*` workspace packages and the
+  `target/release/tastegeo-server.exe` binary. `cargo metadata --locked --offline`,
+  `cargo fmt --all -- --check`, all-target/all-feature Clippy with warnings denied,
+  the all-feature Debug workspace and doc tests, and the all-feature Release workspace
+  build passed with one build job.
+- The feature-inventory, WFS 2.0 full-applicability and WFS 2.0.2 execution-profile
+  contracts passed. All 211 PowerShell tool files parsed successfully, and the affected
+  release and inventory JSON documents parsed successfully.
+- Final naming scan found zero active legacy directory, Cargo selector, binary or Rust
+  import references. Every package name matches its prefixed directory, `Cargo.lock` was
+  regenerated for the renamed package graph, and `git diff --check` passed.
+- No external qualification, publication, signing or deployment gate is promoted by this change.

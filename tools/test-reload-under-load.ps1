@@ -40,7 +40,7 @@ foreach ($name in 'GEOSERVER_DATA_DIR','POSTGIS_URL') {
     [Environment]::SetEnvironmentVariable($name, $value, 'Process')
 }
 
-& cargo build --manifest-path (Join-Path $rust 'Cargo.toml') -p server --quiet
+& cargo build --manifest-path (Join-Path $rust 'Cargo.toml') -p tastegeo-server --quiet
 if ($LASTEXITCODE -ne 0) { throw 'reload-under-load build failed' }
 
 $candidateBase = "http://127.0.0.1:$Port"
@@ -48,7 +48,7 @@ $readerCredential = [Guid]::NewGuid().ToString('N') + [Guid]::NewGuid().ToString
 $adminCredential = [Guid]::NewGuid().ToString('N') + [Guid]::NewGuid().ToString('N')
 $start = [Diagnostics.ProcessStartInfo]::new()
 Reset-OwnedCandidateEnvironment $start
-$start.FileName = Join-Path $rust 'target\debug\server.exe'
+$start.FileName = Join-Path $rust 'target\debug\tastegeo-server.exe'
 $start.UseShellExecute = $false
 $start.CreateNoWindow = $true
 $start.RedirectStandardOutput = $true

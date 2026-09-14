@@ -1,0 +1,1040 @@
+#![doc = "Authentication, default-deny authorization, secret handling, and audit decisions."]
+#![forbid(unsafe_code)]
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt;
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
+
+use argon2::{
+    Algorithm, Argon2, Params, Version,
+    password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString, rand_core::OsRng},
+};
+use serde::{Deserialize, Serialize};
+use tastegeo_config::SecretReference;
+use thiserror::Error;
+use zeroize::Zeroize;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Principal {
+    pub subject: String,
+    pub roles: BTreeSet<String>,
+}
+
+impl Principal {
+    #[must_use]
+    pub fn authenticated(subject: impl Into<String>, roles: BTreeSet<String>) -> Self {
+        Self {
+            subject: subject.into(),
+            roles,
+        }
+    }
+}
+
+const MAX_LOCAL_USERS: usize = 10_000;
+const MAX_SUBJECT_BYTES: usize = 256;
+const MAX_PASSWORD_BYTES: usize = 4096;
+const MAX_ROLES_PER_USER: usize = 64;
+const MAX_ROLE_BYTES: usize = 128;
+
+pub struct LocalUserStore {
+    users: BTreeMap<String, LocalUser>,
+    dummy_password_hash: String,
+}
+
+#[derive(Debug)]
+struct LocalUser {
+    password_hash: String,
+    roles: BTreeSet<String>,
+}
+
+impl LocalUserStore {
+    /// Creates an empty store with a randomly salted Argon2id timing equalizer.
+    ///
+    /// # Panics
+    /// Panics only if the compile-time Argon2 parameters reject the fixed valid dummy input.
+    #[must_use]
+    pub fn new() -> Self {
+        let salt = SaltString::generate(&mut OsRng);
+        let dummy_password_hash = local_argon2()
+            .hash_password(b"non-credential timing equalizer", &salt)
+            .expect("static dummy password is valid")
+            .to_string();
+        Self {
+            users: BTreeMap::new(),
+            dummy_password_hash,
+        }
+    }
+
+    /// Hashes and inserts a bounded local credential using Argon2id.
+    ///
+    /// The plaintext password is held only by [`SecretValue`] and is never stored or formatted.
+    ///
+    /// # Errors
+    /// Returns a non-secret validation, capacity, duplicate-user, or hashing error.
+    pub fn insert(
+        &mut self,
+        subject: impl Into<String>,
+        password: &SecretValue,
+        roles: BTreeSet<String>,
+    ) -> Result<(), LocalUserError> {
+        let subject = subject.into();
+        validate_local_identity(&subject, password.expose(), &roles)?;
+        if self.users.len() >= MAX_LOCAL_USERS {
+            return Err(LocalUserError::CapacityExceeded);
+        }
+        if self.users.contains_key(&subject) {
+            return Err(LocalUserError::DuplicateUser);
+        }
+        let salt = SaltString::generate(&mut OsRng);
+        let password_hash = local_argon2()
+            .hash_password(password.expose().as_bytes(), &salt)
+            .map_err(|_| LocalUserError::HashingFailed)?
+            .to_string();
+        self.users.insert(
+            subject,
+            LocalUser {
+                password_hash,
+                roles,
+            },
+        );
+        Ok(())
+    }
+
+    /// Inserts an existing bounded Argon2id PHC hash without accepting plaintext storage.
+    ///
+    /// # Errors
+    /// Returns an error for weak/malformed hashes or invalid, duplicate, or excessive identities.
+    pub fn insert_password_hash(
+        &mut self,
+        subject: impl Into<String>,
+        password_hash: &SecretValue,
+        roles: BTreeSet<String>,
+    ) -> Result<(), LocalUserError> {
+        let subject = subject.into();
+        if !valid_local_subject_and_roles(&subject, &roles) {
+            return Err(LocalUserError::InvalidCredential);
+        }
+        validate_argon2id_hash(password_hash.expose())?;
+        if self.users.len() >= MAX_LOCAL_USERS {
+            return Err(LocalUserError::CapacityExceeded);
+        }
+        if self.users.contains_key(&subject) {
+            return Err(LocalUserError::DuplicateUser);
+        }
+        self.users.insert(
+            subject,
+            LocalUser {
+                password_hash: password_hash.expose().to_owned(),
+                roles,
+            },
+        );
+        Ok(())
+    }
+
+    /// Verifies one local password and returns its current roles.
+    ///
+    /// Missing users, malformed stored hashes, and wrong passwords share one non-disclosing error.
+    ///
+    /// # Errors
+    /// Returns [`LocalUserError::AuthenticationFailed`] for every authentication failure.
+    pub fn authenticate(
+        &self,
+        subject: &str,
+        password: &SecretValue,
+    ) -> Result<Principal, LocalUserError> {
+        if subject.is_empty()
+            || subject.len() > MAX_SUBJECT_BYTES
+            || password.expose().is_empty()
+            || password.expose().len() > MAX_PASSWORD_BYTES
+        {
+            return Err(LocalUserError::AuthenticationFailed);
+        }
+        let user = self.users.get(subject);
+        let password_hash = user.map_or(self.dummy_password_hash.as_str(), |user| {
+            user.password_hash.as_str()
+        });
+        let hash =
+            PasswordHash::new(password_hash).map_err(|_| LocalUserError::AuthenticationFailed)?;
+        local_argon2()
+            .verify_password(password.expose().as_bytes(), &hash)
+            .map_err(|_| LocalUserError::AuthenticationFailed)?;
+        let user = user.ok_or(LocalUserError::AuthenticationFailed)?;
+        Ok(Principal::authenticated(subject, user.roles.clone()))
+    }
+
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.users.len()
+    }
+
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.users.is_empty()
+    }
+
+    /// Returns the sorted union of configured role names without credential material.
+    #[must_use]
+    pub fn role_names(&self) -> BTreeSet<String> {
+        self.users
+            .values()
+            .flat_map(|user| user.roles.iter().cloned())
+            .collect()
+    }
+
+    /// Returns one configured user's current roles without exposing its password hash.
+    #[must_use]
+    pub fn roles_for_user(&self, subject: &str) -> Option<BTreeSet<String>> {
+        self.users.get(subject).map(|user| user.roles.clone())
+    }
+
+    /// Returns configured subject names without credential material.
+    #[must_use]
+    pub fn user_names(&self) -> BTreeSet<String> {
+        self.users.keys().cloned().collect()
+    }
+}
+
+impl Default for LocalUserStore {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl fmt::Debug for LocalUserStore {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("LocalUserStore")
+            .field("user_count", &self.users.len())
+            .finish_non_exhaustive()
+    }
+}
+
+fn local_argon2() -> Argon2<'static> {
+    let parameters = Params::new(19_456, 2, 1, Some(32)).expect("static Argon2 parameters");
+    Argon2::new(Algorithm::Argon2id, Version::V0x13, parameters)
+}
+
+fn validate_local_identity(
+    subject: &str,
+    password: &str,
+    roles: &BTreeSet<String>,
+) -> Result<(), LocalUserError> {
+    if !valid_local_subject_and_roles(subject, roles)
+        || password.is_empty()
+        || password.len() > MAX_PASSWORD_BYTES
+    {
+        return Err(LocalUserError::InvalidCredential);
+    }
+    Ok(())
+}
+
+fn valid_local_subject_and_roles(subject: &str, roles: &BTreeSet<String>) -> bool {
+    let valid_text = |value: &str, maximum: usize| {
+        !value.is_empty()
+            && value.len() <= maximum
+            && value
+                .chars()
+                .all(|character| !character.is_control() && !character.is_whitespace())
+    };
+    valid_text(subject, MAX_SUBJECT_BYTES)
+        && !roles.is_empty()
+        && roles.len() <= MAX_ROLES_PER_USER
+        && roles.iter().all(|role| valid_text(role, MAX_ROLE_BYTES))
+}
+
+fn validate_argon2id_hash(value: &str) -> Result<(), LocalUserError> {
+    let hash = PasswordHash::new(value).map_err(|_| LocalUserError::InvalidCredential)?;
+    let strong = hash.algorithm.as_str() == "argon2id"
+        && hash.version == Some(19)
+        && hash
+            .params
+            .get_decimal("m")
+            .is_some_and(|value| value >= 19_456)
+        && hash.params.get_decimal("t").is_some_and(|value| value >= 2)
+        && hash.params.get_decimal("p").is_some_and(|value| value >= 1)
+        && hash.hash.is_some_and(|output| output.len() >= 32);
+    if strong {
+        Ok(())
+    } else {
+        Err(LocalUserError::InvalidCredential)
+    }
+}
+
+#[derive(Debug, Clone, Copy, Error, PartialEq, Eq)]
+pub enum LocalUserError {
+    #[error("local credential is invalid")]
+    InvalidCredential,
+    #[error("local user already exists")]
+    DuplicateUser,
+    #[error("local user capacity is exceeded")]
+    CapacityExceeded,
+    #[error("local password hashing failed")]
+    HashingFailed,
+    #[error("local authentication failed")]
+    AuthenticationFailed,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Action {
+    Read,
+    Write,
+    Administer,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct Resource {
+    pub service: String,
+    pub workspace: Option<String>,
+    pub layer: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Grant {
+    pub role: String,
+    pub action: Action,
+    pub resource: Resource,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct Policy {
+    grants: Vec<Grant>,
+}
+
+impl Policy {
+    #[must_use]
+    pub fn new(grants: Vec<Grant>) -> Self {
+        Self { grants }
+    }
+
+    /// Evaluates a request with default-deny semantics.
+    #[must_use]
+    pub fn authorize(
+        &self,
+        principal: Option<&Principal>,
+        action: Action,
+        resource: &Resource,
+    ) -> Decision {
+        let Some(principal) = principal else {
+            return Decision::Deny(DenyReason::Unauthenticated);
+        };
+        if self.grants.iter().any(|grant| {
+            principal.roles.contains(&grant.role)
+                && grant.action == action
+                && scope_matches(&grant.resource, resource)
+        }) {
+            Decision::Allow
+        } else {
+            Decision::Deny(DenyReason::NoMatchingGrant)
+        }
+    }
+}
+
+fn scope_matches(grant: &Resource, requested: &Resource) -> bool {
+    grant.service.eq_ignore_ascii_case(&requested.service)
+        && optional_scope_matches(grant.workspace.as_deref(), requested.workspace.as_deref())
+        && optional_scope_matches(grant.layer.as_deref(), requested.layer.as_deref())
+}
+
+fn optional_scope_matches(grant: Option<&str>, requested: Option<&str>) -> bool {
+    match grant {
+        None | Some("*") => true,
+        Some(expected) => requested.is_some_and(|actual| expected == actual),
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Decision {
+    Allow,
+    Deny(DenyReason),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DenyReason {
+    Unauthenticated,
+    NoMatchingGrant,
+}
+
+pub trait Environment: Send + Sync {
+    fn read(&self, name: &str) -> Option<String>;
+}
+
+#[derive(Debug, Default)]
+pub struct ProcessEnvironment;
+
+impl Environment for ProcessEnvironment {
+    fn read(&self, name: &str) -> Option<String> {
+        std::env::var(name).ok()
+    }
+}
+
+pub struct SecretResolver<E> {
+    environment: E,
+}
+
+impl<E: Environment> SecretResolver<E> {
+    #[must_use]
+    pub fn new(environment: E) -> Self {
+        Self { environment }
+    }
+
+    /// Resolves an already validated environment reference without including its value in errors.
+    ///
+    /// # Errors
+    ///
+    /// Returns `Unavailable` when the referenced variable is absent or empty.
+    pub fn resolve(&self, reference: &SecretReference) -> Result<SecretValue, SecretError> {
+        let value = self
+            .environment
+            .read(
+                reference
+                    .variable_name()
+                    .ok_or(SecretError::InvalidReference)?,
+            )
+            .filter(|value| !value.is_empty())
+            .ok_or(SecretError::Unavailable)?;
+        SecretValue::from_owned(value)
+    }
+}
+
+pub struct SecretValue(String);
+
+impl SecretValue {
+    /// Wraps an owned non-empty secret and zeroizes it on drop.
+    ///
+    /// # Errors
+    ///
+    /// Returns `Unavailable` for an empty value without exposing it.
+    pub fn from_owned(value: String) -> Result<Self, SecretError> {
+        if value.is_empty() {
+            Err(SecretError::Unavailable)
+        } else {
+            Ok(Self(value))
+        }
+    }
+
+    #[must_use]
+    pub fn expose(&self) -> &str {
+        &self.0
+    }
+}
+
+impl fmt::Debug for SecretValue {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("SecretValue([REDACTED])")
+    }
+}
+
+impl Drop for SecretValue {
+    fn drop(&mut self) {
+        self.0.zeroize();
+    }
+}
+
+#[derive(Debug, Clone, Copy, Error, PartialEq, Eq)]
+pub enum SecretError {
+    #[error("secret reference is invalid")]
+    InvalidReference,
+    #[error("referenced secret is unavailable")]
+    Unavailable,
+}
+
+const MAX_OUTBOUND_HOSTS: usize = 256;
+const MAX_OUTBOUND_PORTS: usize = 64;
+const MAX_RESOLVED_ADDRESSES: usize = 16;
+const MAX_OUTBOUND_URL_BYTES: usize = 8_192;
+const MAX_OUTBOUND_REDIRECTS: u8 = 5;
+
+/// Closed outbound HTTP target policy used before DNS resolution and every redirect.
+pub struct OutboundEndpointPolicy {
+    allowed_hosts: BTreeSet<String>,
+    allowed_ports: BTreeSet<u16>,
+    allow_http: bool,
+    max_url_bytes: usize,
+    max_redirects: u8,
+}
+
+/// A syntactically validated target. Deliberately omits `Debug` to avoid accidental URL logging.
+#[derive(Clone)]
+pub struct ValidatedOutboundEndpoint {
+    url: url::Url,
+    redirect_depth: u8,
+}
+
+impl ValidatedOutboundEndpoint {
+    #[must_use]
+    pub fn as_url(&self) -> &url::Url {
+        &self.url
+    }
+
+    #[must_use]
+    pub const fn redirect_depth(&self) -> u8 {
+        self.redirect_depth
+    }
+}
+
+impl OutboundEndpointPolicy {
+    /// Constructs a closed host/port policy.
+    ///
+    /// # Errors
+    /// Returns a stable error for empty, excessive, non-canonical, or unsafe configuration.
+    pub fn new(
+        allowed_hosts: BTreeSet<String>,
+        allowed_ports: BTreeSet<u16>,
+        allow_http: bool,
+    ) -> Result<Self, OutboundEndpointError> {
+        if allowed_hosts.is_empty()
+            || allowed_hosts.len() > MAX_OUTBOUND_HOSTS
+            || allowed_ports.is_empty()
+            || allowed_ports.len() > MAX_OUTBOUND_PORTS
+            || allowed_ports.contains(&0)
+        {
+            return Err(OutboundEndpointError::InvalidPolicy);
+        }
+        let mut normalized_hosts = BTreeSet::new();
+        for host in allowed_hosts {
+            if host.is_empty()
+                || host.len() > 253
+                || host.ends_with('.')
+                || host.chars().any(char::is_control)
+            {
+                return Err(OutboundEndpointError::InvalidPolicy);
+            }
+            let parsed =
+                url::Host::parse(&host).map_err(|_| OutboundEndpointError::InvalidPolicy)?;
+            let normalized = parsed.to_string().to_ascii_lowercase();
+            if normalized != host.to_ascii_lowercase() || !normalized_hosts.insert(normalized) {
+                return Err(OutboundEndpointError::InvalidPolicy);
+            }
+        }
+        Ok(Self {
+            allowed_hosts: normalized_hosts,
+            allowed_ports,
+            allow_http,
+            max_url_bytes: MAX_OUTBOUND_URL_BYTES,
+            max_redirects: MAX_OUTBOUND_REDIRECTS,
+        })
+    }
+
+    /// Validates an initial URL against syntax, canonical allowlist, and URL-check policy.
+    ///
+    /// The callback is applied to both the supplied and canonical URL forms. This prevents a
+    /// percent-encoding or normalization change from widening a regex allowlist.
+    ///
+    /// # Errors
+    /// Returns a stable non-disclosing classification for every rejected target.
+    pub fn validate<F>(
+        &self,
+        location: &str,
+        mut url_check: F,
+    ) -> Result<ValidatedOutboundEndpoint, OutboundEndpointError>
+    where
+        F: FnMut(&str) -> bool,
+    {
+        let endpoint = self.parse(location, 0)?;
+        if !url_check(location) || !url_check(endpoint.url.as_str()) {
+            return Err(OutboundEndpointError::UrlCheckDenied);
+        }
+        Ok(endpoint)
+    }
+
+    /// Resolves and validates one redirect relative to the current canonical URL.
+    ///
+    /// # Errors
+    /// Rejects excessive redirects, HTTPS downgrade, disallowed targets, and URL-check mismatch.
+    pub fn redirect<F>(
+        &self,
+        current: &ValidatedOutboundEndpoint,
+        location: &str,
+        mut url_check: F,
+    ) -> Result<ValidatedOutboundEndpoint, OutboundEndpointError>
+    where
+        F: FnMut(&str) -> bool,
+    {
+        let depth = current
+            .redirect_depth
+            .checked_add(1)
+            .filter(|depth| *depth <= self.max_redirects)
+            .ok_or(OutboundEndpointError::RedirectLimit)?;
+        if location.is_empty() || location.len() > self.max_url_bytes {
+            return Err(OutboundEndpointError::InvalidUrl);
+        }
+        let joined = current
+            .url
+            .join(location)
+            .map_err(|_| OutboundEndpointError::InvalidUrl)?;
+        if current.url.scheme() == "https" && joined.scheme() != "https" {
+            return Err(OutboundEndpointError::Downgrade);
+        }
+        let endpoint = self.parse(joined.as_str(), depth)?;
+        if !url_check(endpoint.url.as_str()) {
+            return Err(OutboundEndpointError::UrlCheckDenied);
+        }
+        Ok(endpoint)
+    }
+
+    /// Validates all DNS answers and returns bounded socket addresses for client pinning.
+    ///
+    /// # Errors
+    /// Empty, excessive, duplicate, or non-public answer sets fail closed. Re-run this validation
+    /// after every redirect and pin the HTTP client to one of the returned addresses.
+    pub fn validate_resolved(
+        &self,
+        endpoint: &ValidatedOutboundEndpoint,
+        addresses: impl IntoIterator<Item = IpAddr>,
+    ) -> Result<Vec<SocketAddr>, OutboundEndpointError> {
+        let port = endpoint
+            .url
+            .port_or_known_default()
+            .ok_or(OutboundEndpointError::InvalidUrl)?;
+        let mut unique = BTreeSet::new();
+        for address in addresses {
+            if unique.len() >= MAX_RESOLVED_ADDRESSES
+                || !is_public_outbound_ip(address)
+                || !unique.insert(address)
+            {
+                return Err(OutboundEndpointError::ForbiddenAddress);
+            }
+        }
+        if unique.is_empty() {
+            return Err(OutboundEndpointError::ForbiddenAddress);
+        }
+        Ok(unique
+            .into_iter()
+            .map(|address| SocketAddr::new(address, port))
+            .collect())
+    }
+
+    fn parse(
+        &self,
+        location: &str,
+        redirect_depth: u8,
+    ) -> Result<ValidatedOutboundEndpoint, OutboundEndpointError> {
+        if location.is_empty() || location.len() > self.max_url_bytes {
+            return Err(OutboundEndpointError::InvalidUrl);
+        }
+        let url = url::Url::parse(location).map_err(|_| OutboundEndpointError::InvalidUrl)?;
+        if !matches!(url.scheme(), "http" | "https")
+            || (!self.allow_http && url.scheme() != "https")
+            || !url.username().is_empty()
+            || url.password().is_some()
+            || url.fragment().is_some()
+        {
+            return Err(OutboundEndpointError::InvalidUrl);
+        }
+        let host = url
+            .host_str()
+            .ok_or(OutboundEndpointError::InvalidUrl)?
+            .to_ascii_lowercase();
+        if host.ends_with('.') || !self.allowed_hosts.contains(&host) {
+            return Err(OutboundEndpointError::HostDenied);
+        }
+        let port = url
+            .port_or_known_default()
+            .ok_or(OutboundEndpointError::InvalidUrl)?;
+        if !self.allowed_ports.contains(&port) {
+            return Err(OutboundEndpointError::PortDenied);
+        }
+        Ok(ValidatedOutboundEndpoint {
+            url,
+            redirect_depth,
+        })
+    }
+}
+
+/// Conservative globally routable IP classification for SSRF boundaries.
+#[must_use]
+pub fn is_public_outbound_ip(address: IpAddr) -> bool {
+    match address {
+        IpAddr::V4(address) => public_ipv4(address),
+        IpAddr::V6(address) => public_ipv6(address),
+    }
+}
+
+fn public_ipv4(address: Ipv4Addr) -> bool {
+    let value = u32::from(address);
+    let in_prefix = |base: [u8; 4], bits: u32| {
+        let mask = u32::MAX.checked_shl(32 - bits).unwrap_or(0);
+        value & mask == u32::from(Ipv4Addr::from(base)) & mask
+    };
+    !(in_prefix([0, 0, 0, 0], 8)
+        || in_prefix([10, 0, 0, 0], 8)
+        || in_prefix([100, 64, 0, 0], 10)
+        || in_prefix([127, 0, 0, 0], 8)
+        || in_prefix([169, 254, 0, 0], 16)
+        || in_prefix([172, 16, 0, 0], 12)
+        || in_prefix([192, 0, 0, 0], 24)
+        || in_prefix([192, 0, 2, 0], 24)
+        || in_prefix([192, 88, 99, 0], 24)
+        || in_prefix([192, 168, 0, 0], 16)
+        || in_prefix([198, 18, 0, 0], 15)
+        || in_prefix([198, 51, 100, 0], 24)
+        || in_prefix([203, 0, 113, 0], 24)
+        || in_prefix([224, 0, 0, 0], 4))
+}
+
+fn public_ipv6(address: Ipv6Addr) -> bool {
+    let value = u128::from(address);
+    let in_prefix = |base: [u16; 8], bits: u32| {
+        let mask = u128::MAX.checked_shl(128 - bits).unwrap_or(0);
+        value & mask == u128::from(Ipv6Addr::from(base)) & mask
+    };
+    in_prefix([0x2000, 0, 0, 0, 0, 0, 0, 0], 3)
+        && !in_prefix([0x2001, 0, 0, 0, 0, 0, 0, 0], 23)
+        && !in_prefix([0x2001, 0x0db8, 0, 0, 0, 0, 0, 0], 32)
+        && !in_prefix([0x2002, 0, 0, 0, 0, 0, 0, 0], 16)
+}
+
+#[derive(Debug, Clone, Copy, Error, PartialEq, Eq)]
+pub enum OutboundEndpointError {
+    #[error("outbound endpoint policy is invalid")]
+    InvalidPolicy,
+    #[error("outbound URL is invalid")]
+    InvalidUrl,
+    #[error("outbound URL check denied the target")]
+    UrlCheckDenied,
+    #[error("outbound host is denied")]
+    HostDenied,
+    #[error("outbound port is denied")]
+    PortDenied,
+    #[error("outbound address is forbidden")]
+    ForbiddenAddress,
+    #[error("outbound redirect limit exceeded")]
+    RedirectLimit,
+    #[error("outbound redirect protocol downgrade is denied")]
+    Downgrade,
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+
+    use super::*;
+
+    #[derive(Default)]
+    struct TestEnvironment(BTreeMap<String, String>);
+
+    impl Environment for TestEnvironment {
+        fn read(&self, name: &str) -> Option<String> {
+            self.0.get(name).cloned()
+        }
+    }
+
+    fn resource(workspace: &str, layer: &str) -> Resource {
+        Resource {
+            service: "WMS".to_owned(),
+            workspace: Some(workspace.to_owned()),
+            layer: Some(layer.to_owned()),
+        }
+    }
+
+    #[test]
+    fn denies_anonymous_and_unmatched_requests() {
+        let policy = Policy::default();
+        let requested = resource("public", "roads");
+        assert_eq!(
+            policy.authorize(None, Action::Read, &requested),
+            Decision::Deny(DenyReason::Unauthenticated)
+        );
+        let principal = Principal::authenticated("alice", BTreeSet::from(["reader".to_owned()]));
+        assert_eq!(
+            policy.authorize(Some(&principal), Action::Read, &requested),
+            Decision::Deny(DenyReason::NoMatchingGrant)
+        );
+    }
+
+    #[test]
+    fn grant_is_limited_by_action_and_resource_scope() {
+        let policy = Policy::new(vec![Grant {
+            role: "reader".to_owned(),
+            action: Action::Read,
+            resource: resource("public", "roads"),
+        }]);
+        let principal = Principal::authenticated("alice", BTreeSet::from(["reader".to_owned()]));
+        assert_eq!(
+            policy.authorize(Some(&principal), Action::Read, &resource("public", "roads")),
+            Decision::Allow
+        );
+        assert!(matches!(
+            policy.authorize(
+                Some(&principal),
+                Action::Write,
+                &resource("public", "roads")
+            ),
+            Decision::Deny(_)
+        ));
+        assert!(matches!(
+            policy.authorize(
+                Some(&principal),
+                Action::Read,
+                &resource("private", "roads")
+            ),
+            Decision::Deny(_)
+        ));
+    }
+
+    #[test]
+    fn wildcard_scope_does_not_cross_service_boundary() {
+        let policy = Policy::new(vec![Grant {
+            role: "reader".to_owned(),
+            action: Action::Read,
+            resource: Resource {
+                service: "WMS".to_owned(),
+                workspace: None,
+                layer: Some("*".to_owned()),
+            },
+        }]);
+        let principal = Principal::authenticated("alice", BTreeSet::from(["reader".to_owned()]));
+        let mut requested = resource("any", "roads");
+        assert_eq!(
+            policy.authorize(Some(&principal), Action::Read, &requested),
+            Decision::Allow
+        );
+        requested.service = "WFS".to_owned();
+        assert!(matches!(
+            policy.authorize(Some(&principal), Action::Read, &requested),
+            Decision::Deny(_)
+        ));
+    }
+
+    #[test]
+    fn secret_debug_and_errors_never_disclose_values() {
+        let reference = SecretReference::environment("DATABASE_PASSWORD").unwrap();
+        let resolver = SecretResolver::new(TestEnvironment(BTreeMap::from([(
+            "DATABASE_PASSWORD".to_owned(),
+            "highly-sensitive".to_owned(),
+        )])));
+        let secret = resolver.resolve(&reference).unwrap();
+        assert_eq!(secret.expose(), "highly-sensitive");
+        assert_eq!(format!("{secret:?}"), "SecretValue([REDACTED])");
+
+        let missing = SecretResolver::new(TestEnvironment::default());
+        let error = missing.resolve(&reference).unwrap_err();
+        assert_eq!(error.to_string(), "referenced secret is unavailable");
+    }
+
+    #[test]
+    fn local_users_use_argon2id_and_return_current_roles() {
+        let password = SecretValue::from_owned("correct horse battery staple".into()).unwrap();
+        let mut store = LocalUserStore::new();
+        store
+            .insert(
+                "alice",
+                &password,
+                BTreeSet::from(["reader".to_owned(), "editor".to_owned()]),
+            )
+            .unwrap();
+        assert_eq!(store.len(), 1);
+        let stored = store.users.get("alice").unwrap();
+        assert!(stored.password_hash.starts_with("$argon2id$v=19$"));
+        assert!(!stored.password_hash.contains(password.expose()));
+        let debug = format!("{store:?}");
+        assert!(debug.contains("user_count: 1"));
+        assert!(!debug.contains("alice"));
+        assert!(!debug.contains("argon2"));
+        assert!(!debug.contains(password.expose()));
+        let encoded = SecretValue::from_owned(stored.password_hash.clone()).unwrap();
+        let principal = store.authenticate("alice", &password).unwrap();
+        assert_eq!(principal.subject, "alice");
+        assert_eq!(
+            principal.roles,
+            BTreeSet::from(["editor".into(), "reader".into()])
+        );
+        assert_eq!(
+            store.role_names(),
+            BTreeSet::from(["editor".into(), "reader".into()])
+        );
+        assert_eq!(store.roles_for_user("alice"), Some(principal.roles));
+        assert_eq!(store.roles_for_user("missing"), None);
+        assert_eq!(store.user_names(), BTreeSet::from(["alice".to_owned()]));
+        let mut imported = LocalUserStore::new();
+        imported
+            .insert_password_hash("alice", &encoded, BTreeSet::from(["reader".into()]))
+            .unwrap();
+        assert_eq!(
+            imported.authenticate("alice", &password).unwrap().subject,
+            "alice"
+        );
+        let weak =
+            SecretValue::from_owned(encoded.expose().replace("m=19456,t=2", "m=8,t=1")).unwrap();
+        assert_eq!(
+            LocalUserStore::new()
+                .insert_password_hash("weak", &weak, BTreeSet::from(["reader".into()]))
+                .unwrap_err(),
+            LocalUserError::InvalidCredential
+        );
+    }
+
+    #[test]
+    fn local_authentication_is_non_disclosing_and_validates_identity() {
+        let password = SecretValue::from_owned("valid-password".into()).unwrap();
+        let wrong = SecretValue::from_owned("wrong-password".into()).unwrap();
+        let mut store = LocalUserStore::new();
+        store
+            .insert("alice", &password, BTreeSet::from(["reader".into()]))
+            .unwrap();
+        assert_eq!(
+            store.authenticate("alice", &wrong).unwrap_err(),
+            LocalUserError::AuthenticationFailed
+        );
+        assert_eq!(
+            store.authenticate("missing", &wrong).unwrap_err(),
+            LocalUserError::AuthenticationFailed
+        );
+        assert_eq!(
+            store
+                .insert("alice", &password, BTreeSet::from(["reader".into()]))
+                .unwrap_err(),
+            LocalUserError::DuplicateUser
+        );
+        assert_eq!(
+            store
+                .insert("bad subject", &password, BTreeSet::from(["reader".into()]))
+                .unwrap_err(),
+            LocalUserError::InvalidCredential
+        );
+    }
+
+    #[test]
+    fn outbound_endpoint_policy_requires_canonical_allowlisted_https() {
+        let policy = OutboundEndpointPolicy::new(
+            BTreeSet::from(["example.com".to_owned()]),
+            BTreeSet::from([443]),
+            false,
+        )
+        .unwrap();
+        let endpoint = policy
+            .validate("https://example.com/wms?SERVICE=WMS", |value| {
+                value.starts_with("https://example.com/")
+            })
+            .unwrap();
+        assert_eq!(endpoint.as_url().host_str(), Some("example.com"));
+        assert_eq!(endpoint.redirect_depth(), 0);
+
+        for invalid in [
+            "http://example.com/wms",
+            "https://user@example.com/wms",
+            "https://example.com/wms#fragment",
+            "https://example.com:8443/wms",
+            "https://other.example/wms",
+            "file:///data/map.tif",
+        ] {
+            assert!(policy.validate(invalid, |_| true).is_err());
+        }
+        assert!(matches!(
+            policy.validate("https://example.com/blocked", |_| false),
+            Err(OutboundEndpointError::UrlCheckDenied)
+        ));
+        assert!(
+            OutboundEndpointPolicy::new(
+                BTreeSet::from(["example.com.".to_owned()]),
+                BTreeSet::from([443]),
+                false,
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn outbound_resolution_denies_every_non_public_or_ambiguous_answer() {
+        let policy = OutboundEndpointPolicy::new(
+            BTreeSet::from(["example.com".to_owned()]),
+            BTreeSet::from([443]),
+            false,
+        )
+        .unwrap();
+        let endpoint = policy
+            .validate("https://example.com/wms", |_| true)
+            .unwrap();
+        let addresses = policy
+            .validate_resolved(
+                &endpoint,
+                [
+                    "1.1.1.1".parse().unwrap(),
+                    "2606:4700:4700::1111".parse().unwrap(),
+                ],
+            )
+            .unwrap();
+        assert_eq!(addresses.len(), 2);
+        assert!(addresses.iter().all(|address| address.port() == 443));
+
+        for forbidden in [
+            "0.0.0.0",
+            "10.0.0.1",
+            "100.64.0.1",
+            "127.0.0.1",
+            "169.254.169.254",
+            "172.16.0.1",
+            "192.0.2.1",
+            "192.168.0.1",
+            "198.18.0.1",
+            "198.51.100.1",
+            "203.0.113.1",
+            "224.0.0.1",
+            "::1",
+            "fc00::1",
+            "fe80::1",
+            "ff02::1",
+            "2001:db8::1",
+            "2002:0a00:0001::1",
+        ] {
+            assert_eq!(
+                policy.validate_resolved(&endpoint, [forbidden.parse().unwrap()]),
+                Err(OutboundEndpointError::ForbiddenAddress)
+            );
+        }
+        assert_eq!(
+            policy.validate_resolved(&endpoint, std::iter::empty()),
+            Err(OutboundEndpointError::ForbiddenAddress)
+        );
+        assert_eq!(
+            policy.validate_resolved(
+                &endpoint,
+                ["1.1.1.1".parse().unwrap(), "1.1.1.1".parse().unwrap()]
+            ),
+            Err(OutboundEndpointError::ForbiddenAddress)
+        );
+    }
+
+    #[test]
+    fn outbound_redirects_reapply_policy_and_deny_downgrade() {
+        let policy = OutboundEndpointPolicy::new(
+            BTreeSet::from(["example.com".to_owned(), "cdn.example.com".to_owned()]),
+            BTreeSet::from([80, 443]),
+            true,
+        )
+        .unwrap();
+        let initial = policy
+            .validate("https://example.com/services/wms", |_| true)
+            .unwrap();
+        let relative = policy
+            .redirect(&initial, "../capabilities", |_| true)
+            .unwrap();
+        assert_eq!(
+            relative.as_url().as_str(),
+            "https://example.com/capabilities"
+        );
+        let cross_host = policy
+            .redirect(&relative, "https://cdn.example.com/wms", |value| {
+                value.starts_with("https://cdn.example.com/")
+            })
+            .unwrap();
+        assert_eq!(cross_host.redirect_depth(), 2);
+        assert!(matches!(
+            policy.redirect(&cross_host, "http://cdn.example.com/wms", |_| true),
+            Err(OutboundEndpointError::Downgrade)
+        ));
+        assert!(matches!(
+            policy.redirect(&cross_host, "https://other.example/wms", |_| true),
+            Err(OutboundEndpointError::HostDenied)
+        ));
+        let mut current = cross_host;
+        while current.redirect_depth() < MAX_OUTBOUND_REDIRECTS {
+            current = policy.redirect(&current, "/wms", |_| true).unwrap();
+        }
+        assert!(matches!(
+            policy.redirect(&current, "/wms", |_| true),
+            Err(OutboundEndpointError::RedirectLimit)
+        ));
+    }
+}

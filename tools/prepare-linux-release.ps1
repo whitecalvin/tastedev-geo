@@ -155,7 +155,7 @@ if [[ ! -d source ]]; then
 fi
 cd source
 export CARGO_TARGET_DIR="$release_dir/target"
-"$cargo" build --locked --release --all-features -p server --bin server
+"$cargo" build --locked --release --all-features -p tastegeo-server --bin tastegeo-server
 binary="$CARGO_TARGET_DIR/release/server"
 test -s "$binary"
 digest="$(sha256sum "$binary" | awk '{print $1}')"

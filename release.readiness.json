@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "product": { "id": "tastegeo", "name": "TasteGeo" },
   "versionSource": {
-    "path": "crates/server/Cargo.toml",
+    "path": "crates/tastegeo-server/Cargo.toml",
     "pattern": "(?m)^version\\s*=\\s*\"([^\"]+)\""
   },
   "gates": [
@@ -34,8 +34,8 @@
     {
       "id": "github-publication",
       "state": "partial",
-      "description": "The source, public tastegeo-deploys, and tastegeo-web adapters now use the TASTEMAIL local-push contract: verified public Release payload, one product manifest, a main-branch push, and the existing Jenkins webhook path. Signed artifacts, production qualification, and final publication are still pending.",
-      "evidence": [".github/README.md", "release.pipeline.json", "release.product.json", "tools/invoke-product-release.ps1", "tools/promote-website-release.ps1", "RELEASE_READINESS.md"]
+      "description": "The product-neutral local-push website gate and website-only resume contract pass static and Plan verification. No new TasteGeo release, signature, publication, web commit, or push was executed, so end-to-end publication remains unverified for the next candidate.",
+      "evidence": [".github/README.md", "release.pipeline.json", "release.product.json", "tools/invoke-product-release.ps1", "RELEASE_READINESS.md"]
     }
   ]
 }

@@ -24,7 +24,7 @@ CQL/ECQL and OGC Filter are untrusted request languages. They require determinis
 
 ## Verification
 
-- `cargo clippy -p filter -p datastore-api -p store-postgis --all-targets --all-features -- -D warnings`
-- `cargo test -p filter -p datastore-api -p store-postgis`
+- `cargo clippy -p tastegeo-filter -p tastegeo-datastore-api -p tastegeo-store-postgis --all-targets --all-features -- -D warnings`
+- `cargo test -p tastegeo-filter -p tastegeo-datastore-api -p tastegeo-store-postgis`
 - PostGIS integration test with `POSTGIS_URL` loaded only into the test process and never printed
 - Workspace format, clippy, test, and Phase 0 regression gates

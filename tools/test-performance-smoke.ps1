@@ -74,7 +74,7 @@ foreach ($name in 'REFERENCE_URL','GEOSERVER_DATA_DIR','POSTGIS_URL') {
     [Environment]::SetEnvironmentVariable($name, $value, 'Process')
 }
 
-& cargo build --manifest-path (Join-Path $rust 'Cargo.toml') -p server -p compat-tests --quiet
+& cargo build --manifest-path (Join-Path $rust 'Cargo.toml') -p tastegeo-server -p tastegeo-compat-tests --quiet
 if ($LASTEXITCODE -ne 0) { throw 'performance smoke build failed' }
 
 $candidateBase = "http://127.0.0.1:$Port"
@@ -89,7 +89,7 @@ if (-not $cacheRoot.StartsWith("$temporaryBase$separator", [StringComparison]::O
 New-Item -ItemType Directory -Path $cacheRoot | Out-Null
 $start = [Diagnostics.ProcessStartInfo]::new()
 Reset-OwnedCandidateEnvironment $start
-$start.FileName = Join-Path $rust 'target\debug\server.exe'
+$start.FileName = Join-Path $rust 'target\debug\tastegeo-server.exe'
 $start.UseShellExecute = $false
 $start.CreateNoWindow = $true
 $start.RedirectStandardOutput = $true

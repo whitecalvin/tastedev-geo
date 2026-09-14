@@ -9,7 +9,7 @@
     "requireCleanWorkingTree": true
   },
   "versionSource": {
-    "path": "crates/server/Cargo.toml",
+    "path": "crates/tastegeo-server/Cargo.toml",
     "pattern": "(?m)^version\\s*=\\s*\"(\\d+\\.\\d+\\.\\d+)\""
   },
   "environment": {},
@@ -32,7 +32,8 @@
         "executable": "pwsh.exe",
         "arguments": [
           "-NoProfile", "-NoLogo", "-File",
-          "tools/build-windows-release.ps1"
+          "tools/build-windows-release.ps1",
+          "-PrepareExecutableOnly"
         ]
       }
     ],
@@ -54,20 +55,98 @@
     },
     "finalize": [
       {
+        "checkpointId": "package-installers",
+        "executable": "pwsh.exe",
+        "arguments": [
+          "-NoProfile", "-NoLogo", "-File",
+          "tools/build-windows-release.ps1",
+          "-UsePreparedExecutable", "-SkipQuality"
+        ],
+        "outputs": [
+          "artifacts/release/windows-x86_64/tastegeo_{version}_windows_x64.zip"
+        ],
+        "requiredPaths": [
+          "artifacts/release/windows-x86_64/tastegeo_{version}_windows_x64.msi",
+          "artifacts/release/windows-x86_64/tastegeo_{version}_windows_x64-setup.exe"
+        ]
+      },
+      {
+        "checkpointId": "sign-msi",
+        "executable": "pwsh.exe",
+        "arguments": [
+          "-NoProfile", "-NoLogo", "-File",
+          "tools/sign-windows-release-artifact.ps1",
+          "-ArtifactPath", "artifacts/release/windows-x86_64/tastegeo_{version}_windows_x64.msi",
+          "-Endpoint", "https://eus.codesigning.azure.net/",
+          "-SubscriptionId", "be541831-c82a-48eb-896c-905d83d4bf47",
+          "-ResourceGroup", "gxsoft",
+          "-AccountName", "whitecalvin",
+          "-CertificateProfileName", "gxsoft-public",
+          "-ModuleVersion", "0.1.4",
+          "-Description", "TasteGeo",
+          "-ExpectedSubjectContains", "O=지엑스소프트"
+        ],
+        "requiredPaths": [
+          "artifacts/release/windows-x86_64/tastegeo_{version}_windows_x64.msi"
+        ],
+        "recoverableInputs": [
+          "artifacts/release/windows-x86_64/tastegeo_{version}_windows_x64.msi"
+        ],
+        "outputs": [
+          "artifacts/release/windows-x86_64/tastegeo_{version}_windows_x64.msi"
+        ],
+        "authenticodeOutputs": [
+          "artifacts/release/windows-x86_64/tastegeo_{version}_windows_x64.msi"
+        ]
+      },
+      {
+        "checkpointId": "sign-nsis",
+        "executable": "pwsh.exe",
+        "arguments": [
+          "-NoProfile", "-NoLogo", "-File",
+          "tools/sign-windows-release-artifact.ps1",
+          "-ArtifactPath", "artifacts/release/windows-x86_64/tastegeo_{version}_windows_x64-setup.exe",
+          "-Endpoint", "https://eus.codesigning.azure.net/",
+          "-SubscriptionId", "be541831-c82a-48eb-896c-905d83d4bf47",
+          "-ResourceGroup", "gxsoft",
+          "-AccountName", "whitecalvin",
+          "-CertificateProfileName", "gxsoft-public",
+          "-ModuleVersion", "0.1.4",
+          "-Description", "TasteGeo",
+          "-ExpectedSubjectContains", "O=지엑스소프트"
+        ],
+        "requiredPaths": [
+          "artifacts/release/windows-x86_64/tastegeo_{version}_windows_x64-setup.exe"
+        ],
+        "recoverableInputs": [
+          "artifacts/release/windows-x86_64/tastegeo_{version}_windows_x64-setup.exe"
+        ],
+        "outputs": [
+          "artifacts/release/windows-x86_64/tastegeo_{version}_windows_x64-setup.exe"
+        ],
+        "authenticodeOutputs": [
+          "artifacts/release/windows-x86_64/tastegeo_{version}_windows_x64-setup.exe"
+        ]
+      },
+      {
+        "checkpointId": "write-metadata",
         "executable": "pwsh.exe",
         "arguments": [
           "-NoProfile", "-NoLogo", "-File",
           "tools/write-windows-release-metadata.ps1",
           "-RequireCodeSigning"
+        ],
+        "outputs": [
+          "artifacts/release/windows-x86_64/SHA256SUMS.txt",
+          "artifacts/release/windows-x86_64/release-entry-windows-x86_64.json",
+          "artifacts/release/windows-x86_64/tastegeo-windows-sbom.cdx.json"
         ]
       }
     ]
   },
   "signing": {
     "artifacts": [
-      "artifacts/release/windows-x86_64/tastegeo-server.exe",
-      "artifacts/release/windows-x86_64/tastegeo_{version}_windows_x64.msi",
-      "artifacts/release/windows-x86_64/tastegeo_{version}_windows_x64-setup.exe"
+      "artifacts/release/windows-x86_64/tastegeo-server.exe"
     ],
     "expectedSubjectContains": "O=지엑스소프트",
     "requireTimestamp": true

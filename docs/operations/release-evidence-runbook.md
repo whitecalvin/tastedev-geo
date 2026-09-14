@@ -20,7 +20,7 @@ control의 실제 독립성은 별도 증거로 연결한다. schema 2는 누락
 단일 safe-read endpoint의 순차 latency baseline은 다음 sampler로 수집할 수 있다. 실제 endpoint 값이 shell history 또는 CI command log에 남지 않도록 승인된 secret/file injection을 사용하며 stdout을 evidence store로 직접 전달한다.
 
 ```text
-cargo run -p compat-tests --bin http-load-sampler -- --endpoint <safe-read-url> --requests <count>
+cargo run -p tastegeo-compat-tests --bin http-load-sampler -- --endpoint <safe-read-url> --requests <count>
 ```
 
 sampler는 redirect를 따르지 않고 response body를 저장하지 않는다. 동시 부하, RSS와 fault evidence는 별도 승인된 측정기에서 수집한다.
@@ -79,7 +79,7 @@ cache corruption, durable-state corruption 등 실제 필수 ID를 모두 열거
 수 없고 각 required ID가 없으면 HOLD다. 로컬 smoke에 ID만 붙여 release evidence로 승격하지 않는다.
 
 ```text
-cargo run -p compat-tests --bin release-evidence-gate -- --input <evidence.json> --output <report.json>
+cargo run -p tastegeo-compat-tests --bin release-evidence-gate -- --input <evidence.json> --output <report.json>
 ```
 
 exit 0은 해당 evidence의 통과, 2는 회귀 실패, 3은 최소 증거 미달 hold다. invalid schema/policy/evidence는 판정 없이 command failure다. 실패 시 임계치를 완화하지 않고 구현 결함, 환경 차이 또는 승인 필요 차이로 분류한다.

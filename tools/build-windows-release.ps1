@@ -9,7 +9,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
-$manifestPath = Join-Path $root 'crates\server\Cargo.toml'
+$manifestPath = Join-Path $root 'crates\tastegeo-server\Cargo.toml'
 $versionMatch = [regex]::Match(
     (Get-Content -LiteralPath $manifestPath -Raw),
     '(?m)^version\s*=\s*"(\d+\.\d+\.\d+)"'
@@ -55,9 +55,9 @@ if (-not $UsePreparedExecutable) {
         & $env:CARGO test --workspace --all-features --locked --release
         if ($LASTEXITCODE -ne 0) { throw 'Rust Release test gate failed.' }
     }
-    & $env:CARGO build --locked --release --all-features -p server --bin server
+    & $env:CARGO build --locked --release --all-features -p tastegeo-server --bin tastegeo-server
     if ($LASTEXITCODE -ne 0) { throw 'TasteGeo Windows release build failed.' }
-    $built = Join-Path $root 'target\release\server.exe'
+    $built = Join-Path $root 'target\release\tastegeo-server.exe'
     if (-not (Test-Path -LiteralPath $built -PathType Leaf)) {
         throw "Built TasteGeo executable is missing: $built"
     }

@@ -66,7 +66,7 @@ revision 4는 기준 GeoServer와 같은 PC에서 실행할 필요가 없다. �
   문자열은 파일 밖으로 출력하지 않는다.
 - `GEOSERVER_DATA_DIR`은 시험 동안 변경되지 않는 동일 snapshot을 가리키며, 기준 GeoServer와 PostGIS는
   다른 PC에서 24시간 동안 안정적으로 접근 가능해야 한다.
-- `SkipBuild`로 실행할 `rust/target/debug/server.exe`와 newest
+- `SkipBuild`로 실행할 `rust/target/debug/tastegeo-server.exe`와 newest
   `target/reference-raster-cache-qualification/final-*` 디렉터리는 같은 exact source에서 만들어진 bytes를
   함께 이전한다. qualification 디렉터리의 manifest와 다섯 artifact를 부분 복사하지 않는다.
 - Candidate binary를 다른 PC에서 다시 build했다면 이전 manifest를 재사용하지 않는다. WMS 10,000,
@@ -130,7 +130,7 @@ qualification host에는 다음 파일이 먼저 존재해야 한다.
 - 같은 bytes의 재현 build artifact
 - `tileThreads=7`인 동결된 기준 data_dir
 - 보존된 `revision4-seq249` 및 `revision4-wcs-serialized-seq53` 실패 checkpoint
-- exact-main에서 build한 `rust/target/debug/server.exe`
+- exact-main에서 build한 `rust/target/debug/tastegeo-server.exe`
 
 기존 실패 checkpoint는 수정하거나 다음 실행에 resume하지 않는다. 새 PC에 전체 orchestration root를
 처음부터 복사할 때는 `target/endurance`를 제외하되, 위 두
@@ -141,7 +141,7 @@ qualification host의 관리자 PowerShell에서 다음 순서로 실행한다. 
 
 ```powershell
 pwsh -NoProfile -File tools/check-environment.ps1
-cargo build --manifest-path rust/Cargo.toml -p server
+cargo build --manifest-path rust/Cargo.toml -p tastegeo-server
 pwsh -NoProfile -File tools/test-reference-wcs-qualification.ps1 -Mode WmsOnly -Iterations 10000
 pwsh -NoProfile -File tools/test-reference-wcs-qualification.ps1 -Mode WcsOnly -Iterations 10000
 pwsh -NoProfile -File tools/test-reference-wcs-qualification.ps1 -Mode Mixed -Iterations 1000
@@ -176,7 +176,7 @@ pwsh -NoProfile -File tools/prepare-revision4-remote-host-bundle.ps1 -OutputDire
 생성기는 다음 항목을 하나의 묶음으로 복사하고 `transfer-manifest.json`에 source commit, 상대 경로,
 크기와 SHA-256을 결합한다.
 
-- exact `rust/target/debug/server.exe`
+- exact `rust/target/debug/tastegeo-server.exe`
 - 방금 생성한 complete `target/reference-raster-cache-qualification/final-*` 디렉터리
 - exact-main checkout 식별자와 파일별 SHA-256만 포함한 비민감 전달 manifest
 
@@ -189,7 +189,7 @@ pwsh -NoProfile -File tools/verify-revision4-remote-host-bundle.ps1 -BundleDirec
 
 검증기는 정확히 8개 파일만 허용하고 파일·디렉터리 link, 예상 밖/누락 파일, 크기·digest 변조,
 source/binary/qualification 불일치를 거부한다. PASS 후 전달한 `server.exe`와 `qualification` 디렉터리의
-내용을 각각 `rust/target/debug/server.exe`와 새
+내용을 각각 `rust/target/debug/tastegeo-server.exe`와 새
 `target/reference-raster-cache-qualification/final-*`에 배치한다. 이어 release-binding preflight를 다시
 PASS시킨다. source, binary 또는 artifact digest가 다르면 전송 오류를 고치거나 qualification을 처음부터
 다시 수행하며 어느 manifest도 편집하지 않는다.

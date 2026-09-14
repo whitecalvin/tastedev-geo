@@ -181,7 +181,7 @@ try {
     }
     $requiredArchiveEntries = @(
         'Cargo.toml', 'Cargo.lock', 'LICENSE.md', 'NOTICE.md', 'Dockerfile',
-        'Dockerfile.runtime', 'crates/server/Cargo.toml'
+        'Dockerfile.runtime', 'crates/tastegeo-server/Cargo.toml'
     )
     $missingArchiveEntries = @($requiredArchiveEntries | Where-Object {
             $_ -notin $archiveEntries
@@ -248,7 +248,7 @@ try {
             checks = $checks
         }) $inputPath
     $reportPath = Join-Path $staging 'license-review-report.json'
-    $gateOutput = & cargo run --quiet --manifest-path $cargoToml.FullName -p compat-tests `
+    $gateOutput = & cargo run --quiet --manifest-path $cargoToml.FullName -p tastegeo-compat-tests `
         --bin component-evidence-gate -- --input $inputPath `
         --policy (Join-Path $rust 'docs\release-component-policy.json') `
         --artifact-root $artifacts --output $reportPath 2>&1 | Out-String

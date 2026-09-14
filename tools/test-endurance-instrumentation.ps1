@@ -27,9 +27,9 @@ foreach ($requiredMemoryContract in
 }
 . (Join-Path $PSScriptRoot 'owned-candidate-environment.ps1')
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$server = Join-Path $root 'target\debug\server.exe'
+$server = Join-Path $root 'target\debug\tastegeo-server.exe'
 
-& cargo build --manifest-path (Join-Path $root 'Cargo.toml') -p server --quiet
+& cargo build --manifest-path (Join-Path $root 'Cargo.toml') -p tastegeo-server --quiet
 if ($LASTEXITCODE -ne 0) { throw 'instrumentation build failed' }
 
 function Get-Setting([string]$Name) {

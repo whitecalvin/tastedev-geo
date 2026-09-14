@@ -327,7 +327,7 @@ function Write-OutputSet {
 function Invoke-ComponentGate([string]$Directory) {
     $report = Join-Path $Directory 'differential-compatibility-report.json'
     $output = (& cargo run --quiet --manifest-path (Join-Path $rust 'Cargo.toml') `
-            -p compat-tests --bin component-evidence-gate -- `
+            -p tastegeo-compat-tests --bin component-evidence-gate -- `
             --input (Join-Path $Directory 'differential-compatibility-input.json') `
             --policy (Join-Path $rust 'docs\release-component-policy.json') `
             --artifact-root (Join-Path $Directory 'artifacts') --output $report 2>&1 | Out-String)

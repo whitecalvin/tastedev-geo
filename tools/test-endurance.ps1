@@ -83,13 +83,13 @@ foreach ($name in 'REFERENCE_URL','GEOSERVER_DATA_DIR','POSTGIS_URL') {
     [Environment]::SetEnvironmentVariable($name, $value, 'Process')
 }
 
-$serverBinary = Join-Path $rust 'target\debug\server.exe'
+$serverBinary = Join-Path $rust 'target\debug\tastegeo-server.exe'
 if ($SkipBuild) {
     if (-not (Test-Path -LiteralPath $serverBinary -PathType Leaf)) {
         throw 'prebuilt endurance server is unavailable'
     }
 } else {
-    & cargo build --manifest-path (Join-Path $rust 'Cargo.toml') -p server --quiet
+    & cargo build --manifest-path (Join-Path $rust 'Cargo.toml') -p tastegeo-server --quiet
     if ($LASTEXITCODE -ne 0) { throw 'endurance build failed' }
 }
 

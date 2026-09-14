@@ -25,8 +25,8 @@ The core profile needs portable file-backed vector sources without allowing requ
 
 ## Verification
 
-- `cargo clippy -p store-geopackage -p store-shapefile --all-targets --all-features -- -D warnings`
-- `cargo test -p store-geopackage -p store-shapefile`
+- `cargo clippy -p tastegeo-store-geopackage -p tastegeo-store-shapefile --all-targets --all-features -- -D warnings`
+- `cargo test -p tastegeo-store-geopackage -p tastegeo-store-shapefile`
 - Existing GeoPackage integration with its path supplied only through the test process and never printed
 - Existing GeoServer `states` Shapefile fixture read without modification
 - Workspace format, clippy, test, and Phase 0 regression gates

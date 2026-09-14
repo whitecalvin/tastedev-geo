@@ -168,7 +168,7 @@ function Write-OutputSet {
 function Invoke-ComponentGate([string]$Directory) {
     $report = Join-Path $Directory 'security-report.json'
     $output = (& cargo run --quiet --manifest-path (Join-Path $rust 'Cargo.toml') `
-            -p compat-tests --bin component-evidence-gate -- `
+            -p tastegeo-compat-tests --bin component-evidence-gate -- `
             --input (Join-Path $Directory 'security-input.json') `
             --policy (Join-Path $rust 'docs\release-component-policy.json') `
             --artifact-root (Join-Path $Directory 'artifacts') --output $report 2>&1 | Out-String)
@@ -257,7 +257,7 @@ if ($SelfTest) {
         $inputDocument.checks = @($inputDocument.checks | Where-Object id -ne 'distributed-controls')
         Write-CanonicalJson $inputDocument $inputPath
         $missingOutput = (& cargo run --quiet --manifest-path (Join-Path $rust 'Cargo.toml') `
-                -p compat-tests --bin component-evidence-gate -- --input $inputPath `
+                -p tastegeo-compat-tests --bin component-evidence-gate -- --input $inputPath `
                 --policy (Join-Path $rust 'docs\release-component-policy.json') `
                 --artifact-root (Join-Path $temporaryRoot 'artifacts') 2>&1 | Out-String)
         if ($LASTEXITCODE -eq 0) { throw 'security component self-test accepted a missing check' }

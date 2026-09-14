@@ -8,15 +8,15 @@ publish = false
 cargo-fuzz = true
 
 [dependencies]
-filter = { path = "../crates/filter" }
-geometry = { path = "../crates/geometry" }
+tastegeo-filter = { path = "../crates/tastegeo-filter" }
+tastegeo-geometry = { path = "../crates/tastegeo-geometry" }
 libfuzzer-sys = "0.4"
-ogc-common = { path = "../crates/ogc-common" }
-store-geotiff = { path = "../crates/store-geotiff" }
-style = { path = "../crates/style" }
+tastegeo-ogc-common = { path = "../crates/tastegeo-ogc-common" }
+tastegeo-store-geotiff = { path = "../crates/tastegeo-store-geotiff" }
+tastegeo-style = { path = "../crates/tastegeo-style" }
 tempfile = "3"
-wcs = { path = "../crates/wcs" }
-wfs = { path = "../crates/wfs" }
+tastegeo-wcs = { path = "../crates/tastegeo-wcs" }
+tastegeo-wfs = { path = "../crates/tastegeo-wfs" }
 
 [[bin]]
 name = "geometry_parsers"

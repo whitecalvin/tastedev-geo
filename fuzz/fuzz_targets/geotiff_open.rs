@@ -16,5 +16,5 @@ fuzz_target!(|data: &[u8]| {
     if file.write_all(data).is_err() || file.flush().is_err() {
         return;
     }
-    let _ = store_geotiff::GeoTiffStore::open(file.path(), "fuzz", MAX_BYTES);
+    let _ = tastegeo_store_geotiff::GeoTiffStore::open(file.path(), "fuzz", MAX_BYTES);
 });

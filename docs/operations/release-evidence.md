@@ -298,7 +298,7 @@ Collect production-equivalent edge, identity-provider, shared-state, failure-dom
 and automatic rollback observations into the schema accepted by the dedicated gate, then run:
 
 ```text
-cargo run --locked -p compat-tests --bin production-distributed-gate -- \
+cargo run --locked -p tastegeo-compat-tests --bin production-distributed-gate -- \
   --input <production-distributed.json> \
   --output <new-production-distributed-report.json>
 ```
@@ -318,7 +318,7 @@ with successful values, reduce policy minima, join partial runs, or reuse a repo
 The following preflight is expected to return exit 3 and leave no report:
 
 ```text
-cargo run --locked -p compat-tests --bin production-distributed-gate -- \
+cargo run --locked -p tastegeo-compat-tests --bin production-distributed-gate -- \
   --input docs/production-distributed-input.template.json \
   --output <new-hold-probe-path.json>
 ```
@@ -344,7 +344,7 @@ Before signing any final component, collect every required check artifact beneat
 artifact root and run the fixed component policy gate:
 
 ```text
-cargo run -p compat-tests --bin component-evidence-gate -- \
+cargo run -p tastegeo-compat-tests --bin component-evidence-gate -- \
   --input <component-input.json> \
   --policy docs/release-component-policy.json \
   --artifact-root <component-check-artifacts> \
@@ -379,7 +379,7 @@ the exact `docs/release-component-policy.json` bytes once under the common
 After all nine component fragments exist, prepare the exact immutable package with:
 
 ```text
-cargo run -p compat-tests --bin assemble-final-acceptance-bundle -- \
+cargo run -p tastegeo-compat-tests --bin assemble-final-acceptance-bundle -- \
   --manifest <assembly-manifest.json> \
   --source-root <bounded-staging-root> \
   --output <new-bundle-directory>
@@ -420,7 +420,7 @@ After external signature verification has produced the bounded manifest identiti
 source/image/node binding with:
 
 ```text
-cargo run -p compat-tests --bin acceptance-binding-gate -- --input <binding.json> --output <report.json>
+cargo run -p tastegeo-compat-tests --bin acceptance-binding-gate -- --input <binding.json> --output <report.json>
 ```
 
 The input uses schema 1 and embeds the schema 3 provenance plus hosted, measurement, and distributed
@@ -436,7 +436,7 @@ compatibility, security, migration/backup/restore, OCI runtime, rollout, hosted 
 distributed runtime. Run:
 
 ```text
-cargo run -p compat-tests --bin final-acceptance-gate -- --input <final-bundle.json> --artifact-root <immutable-artifacts> --output <final-report.json>
+cargo run -p tastegeo-compat-tests --bin final-acceptance-gate -- --input <final-bundle.json> --artifact-root <immutable-artifacts> --output <final-report.json>
 ```
 
 The schema 4 input embeds the schema 3 release policy/evidence, the acceptance binding, the exact
@@ -849,7 +849,7 @@ placeholders only with measurements from the intended release environment. Bind 
 identities rather than paths, endpoints, credentials, tokens, or connection strings. Run:
 
 ```text
-cargo run -p compat-tests --bin migration-recovery-gate -- --input <input.json> --output <new-pass-report.json>
+cargo run -p tastegeo-compat-tests --bin migration-recovery-gate -- --input <input.json> --output <new-pass-report.json>
 ```
 
 All four operations must cover the same positive item count with zero errors and preserved
@@ -908,7 +908,7 @@ opaque SHA-256 identities for the deployment environment, traffic policy, trigge
 state inventory; do not record endpoints, credentials, tokens, or connection strings. First run:
 
 ```text
-cargo run -p compat-tests --bin production-rollout-gate -- --input <input.json> --output <new-pass-report.json>
+cargo run -p tastegeo-compat-tests --bin production-rollout-gate -- --input <input.json> --output <new-pass-report.json>
 ```
 
 Exit 0/2/3 means PASS/FAIL/HOLD. Only PASS creates a report. Both shadow and canary must meet their

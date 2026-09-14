@@ -3,14 +3,14 @@
 `compat-tests`는 기준 fixture와 Rust 구현 결과를 의미 비교하는 Phase 0 도구다.
 
 ```text
-cargo run -p compat-tests -- --kind xml --reference <reference> --candidate <candidate>
-cargo run -p compat-tests -- --kind capabilities --reference <reference> --candidate <candidate>
-cargo run -p compat-tests -- --kind json --reference <reference> --candidate <candidate> --numeric-tolerance 0.000001
-cargo run -p compat-tests -- --kind geojson --reference <reference> --candidate <candidate> --numeric-tolerance 0.000001
-cargo run -p compat-tests -- --kind image --reference <reference> --candidate <candidate>
-cargo run -p compat-tests -- --kind image --reference <reference> --candidate <candidate> --max-changed-fraction 0.001 --max-mean-absolute-error 0.5 --min-ssim 0.995
-cargo run -p compat-tests -- --kind metadata --reference <reference> --candidate <candidate>
-cargo run -p compat-tests -- --kind ogc-exception --reference <reference> --candidate <candidate> --markdown-report <report.md>
+cargo run -p tastegeo-compat-tests -- --kind xml --reference <reference> --candidate <candidate>
+cargo run -p tastegeo-compat-tests -- --kind capabilities --reference <reference> --candidate <candidate>
+cargo run -p tastegeo-compat-tests -- --kind json --reference <reference> --candidate <candidate> --numeric-tolerance 0.000001
+cargo run -p tastegeo-compat-tests -- --kind geojson --reference <reference> --candidate <candidate> --numeric-tolerance 0.000001
+cargo run -p tastegeo-compat-tests -- --kind image --reference <reference> --candidate <candidate>
+cargo run -p tastegeo-compat-tests -- --kind image --reference <reference> --candidate <candidate> --max-changed-fraction 0.001 --max-mean-absolute-error 0.5 --min-ssim 0.995
+cargo run -p tastegeo-compat-tests -- --kind metadata --reference <reference> --candidate <candidate>
+cargo run -p tastegeo-compat-tests -- --kind ogc-exception --reference <reference> --candidate <candidate> --markdown-report <report.md>
 ```
 
 현재 비교 정책은 다음과 같다.

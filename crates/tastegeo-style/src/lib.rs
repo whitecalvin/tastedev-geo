@@ -1,0 +1,1342 @@
+#![doc = "`SLD` and `SE` parsing, validation, and internal style representation."]
+#![forbid(unsafe_code)]
+
+use quick_xml::{
+    Reader, Writer,
+    events::{BytesStart, Event},
+};
+use tastegeo_filter::{Expression, FilterLimits, parse_filter_xml};
+use thiserror::Error;
+
+pub const COMPONENT: &str = "style";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ParseLimits {
+    pub max_document_bytes: usize,
+    pub max_depth: usize,
+    pub max_elements: usize,
+    pub max_text_bytes: usize,
+}
+
+impl Default for ParseLimits {
+    fn default() -> Self {
+        Self {
+            max_document_bytes: 1_048_576,
+            max_depth: 64,
+            max_elements: 10_000,
+            max_text_bytes: 65_536,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Style {
+    pub name: Option<String>,
+    pub rules: Vec<Rule>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Rule {
+    pub name: Option<String>,
+    pub min_scale: Option<f64>,
+    pub max_scale: Option<f64>,
+    pub filter: Option<Expression>,
+    /// `GeoServer`'s bounded `generic` style dispatch condition.
+    ///
+    /// This is intentionally narrower than arbitrary function execution: only
+    /// `dimension(geometry()) = 0|1|2` is admitted by the parser.
+    pub geometry_dimension: Option<u8>,
+    pub else_filter: bool,
+    pub symbolizers: Vec<Symbolizer>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SymbolizerKind {
+    Point,
+    Line,
+    Polygon,
+    Text,
+    Raster,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Symbolizer {
+    pub kind: SymbolizerKind,
+    pub parameters: Vec<StyleParameter>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Color {
+    pub red: u8,
+    pub green: u8,
+    pub blue: u8,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StrokeLineCap {
+    Butt,
+    Round,
+    Square,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct RasterColorMapEntry {
+    pub quantity: f64,
+    pub color: Color,
+    pub opacity: f64,
+    pub label: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RasterChannel {
+    Red,
+    Green,
+    Blue,
+    Gray,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum RasterContrastEnhancement {
+    Normalize,
+    Gamma(f64),
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum StyleParameter {
+    StrokeColor(Color),
+    FillColor(Color),
+    StrokeWidth(f64),
+    StrokeLineCap(StrokeLineCap),
+    StrokeDashArray(Vec<f64>),
+    StrokeOpacity(f64),
+    FillOpacity(f64),
+    SymbolOpacity(f64),
+    Size(f64),
+    WellKnownName(String),
+    Label(String),
+    ColorMapEntry(RasterColorMapEntry),
+    RasterChannel { channel: RasterChannel, band: usize },
+    RasterContrastEnhancement(RasterContrastEnhancement),
+}
+
+#[derive(Debug, Error, PartialEq)]
+pub enum StyleError {
+    #[error("style document exceeds the configured byte limit")]
+    DocumentLimit,
+    #[error("style XML contains a forbidden declaration or entity")]
+    ForbiddenXml,
+    #[error("style XML exceeds a structural limit")]
+    StructuralLimit,
+    #[error("invalid style XML: {0}")]
+    InvalidXml(String),
+    #[error("unsupported style element at byte {position}: {element}")]
+    Unsupported { element: String, position: u64 },
+    #[error("invalid numeric style value for {element}")]
+    InvalidNumber { element: String },
+    #[error("invalid color style value for {element}")]
+    InvalidColor { element: String },
+    #[error("style contains no Rule")]
+    MissingRule,
+    #[error("style rule minimum scale exceeds maximum scale")]
+    InvalidScaleRange,
+    #[error("invalid rule filter: {0}")]
+    InvalidFilter(String),
+}
+
+/// Parses a bounded SLD/SE document into the stable style IR.
+///
+/// # Errors
+///
+/// Returns [`StyleError`] for malformed, forbidden, unsupported, or over-limit input.
+#[allow(clippy::too_many_lines)]
+pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError> {
+    if input.len() > limits.max_document_bytes {
+        return Err(StyleError::DocumentLimit);
+    }
+    let lower = String::from_utf8_lossy(input).to_ascii_lowercase();
+    if lower.contains("<!doctype") || lower.contains("<!entity") {
+        return Err(StyleError::ForbiddenXml);
+    }
+
+    let mut reader = Reader::from_reader(input);
+    reader.config_mut().trim_text(true);
+    let mut depth = 0usize;
+    let mut elements = 0usize;
+    let mut style = Style {
+        name: None,
+        rules: Vec::new(),
+    };
+    let mut rule: Option<Rule> = None;
+    let mut capture: Option<String> = None;
+    let mut capture_text = String::new();
+    let mut containers = Vec::<String>::new();
+    let mut filter_region: Option<(usize, usize)> = None;
+    let mut namespaces = std::collections::BTreeMap::<String, String>::new();
+
+    loop {
+        match reader.read_event() {
+            Ok(Event::Start(event)) => {
+                depth += 1;
+                elements += 1;
+                if depth > limits.max_depth || elements > limits.max_elements {
+                    return Err(StyleError::StructuralLimit);
+                }
+                let name = local_name(event.name().as_ref());
+                if let Some((_, nested)) = filter_region.as_mut() {
+                    *nested += 1;
+                    continue;
+                }
+                record_style_namespaces(&reader, &event, &mut namespaces)?;
+                if name == "Literal"
+                    && matches!(
+                        capture.as_deref(),
+                        Some("fill" | "stroke" | "size" | "Size" | "font-size")
+                    )
+                {
+                    capture_text.push('\u{1f}');
+                }
+                if name == "Filter" {
+                    let end = usize::try_from(reader.buffer_position())
+                        .map_err(|_| StyleError::StructuralLimit)?;
+                    let start = end
+                        .checked_sub(event.as_ref().len() + 2)
+                        .ok_or_else(|| StyleError::InvalidXml("invalid filter position".into()))?;
+                    filter_region = Some((start, 1));
+                    continue;
+                }
+                containers.push(name.clone());
+                match name.as_str() {
+                    "Rule" => rule = Some(Rule::default()),
+                    "Name"
+                    | "MinScaleDenominator"
+                    | "MaxScaleDenominator"
+                    | "WellKnownName"
+                    | "Size"
+                    | "Opacity"
+                    | "Label"
+                    | "SourceChannelName"
+                    | "GammaValue" => {
+                        capture = Some(name);
+                        capture_text.clear();
+                    }
+                    "CssParameter" | "SvgParameter" => {
+                        let parameter = event.attributes().flatten().find_map(|attribute| {
+                            (local_name(attribute.key.as_ref()) == "name").then(|| {
+                                String::from_utf8_lossy(attribute.value.as_ref()).into_owned()
+                            })
+                        });
+                        capture = parameter;
+                        capture_text.clear();
+                    }
+                    "PointSymbolizer" => {
+                        push_symbolizer(
+                            &mut rule,
+                            SymbolizerKind::Point,
+                            reader.buffer_position(),
+                        )?;
+                    }
+                    "LineSymbolizer" => {
+                        push_symbolizer(&mut rule, SymbolizerKind::Line, reader.buffer_position())?;
+                    }
+                    "PolygonSymbolizer" => {
+                        push_symbolizer(
+                            &mut rule,
+                            SymbolizerKind::Polygon,
+                            reader.buffer_position(),
+                        )?;
+                    }
+                    "TextSymbolizer" => {
+                        push_symbolizer(&mut rule, SymbolizerKind::Text, reader.buffer_position())?;
+                    }
+                    "RasterSymbolizer" => {
+                        push_symbolizer(
+                            &mut rule,
+                            SymbolizerKind::Raster,
+                            reader.buffer_position(),
+                        )?;
+                    }
+                    // Symbolizer internals are retained for the next IR increment.
+                    "StyledLayerDescriptor"
+                    | "NamedLayer"
+                    | "UserLayer"
+                    | "UserStyle"
+                    | "FeatureTypeStyle"
+                    | "FeatureTypeName"
+                    | "LayerFeatureConstraints"
+                    | "FeatureTypeConstraint"
+                    | "RemoteOWS"
+                    | "Service"
+                    | "Graphic"
+                    | "GraphicFill"
+                    | "ExternalGraphic"
+                    | "OnlineResource"
+                    | "Format"
+                    | "Mark"
+                    | "Fill"
+                    | "Stroke"
+                    | "Font"
+                    | "LabelPlacement"
+                    | "PointPlacement"
+                    | "LinePlacement"
+                    | "AnchorPoint"
+                    | "AnchorPointX"
+                    | "AnchorPointY"
+                    | "Displacement"
+                    | "DisplacementX"
+                    | "DisplacementY"
+                    | "PerpendicularOffset"
+                    | "Rotation"
+                    | "Halo"
+                    | "Radius"
+                    | "ColorMap"
+                    | "ChannelSelection"
+                    | "RedChannel"
+                    | "GreenChannel"
+                    | "BlueChannel"
+                    | "GrayChannel"
+                    | "ContrastEnhancement"
+                    | "ColorMapEntry"
+                    | "Title"
+                    | "Abstract"
+                    | "Geometry"
+                    | "PropertyName"
+                    | "Literal"
+                    | "Function"
+                    | "ElseFilter"
+                    | "Priority"
+                    | "Sub"
+                    | "VendorOption" => {}
+                    "Normalize" => push_raster_contrast(
+                        &mut rule,
+                        RasterContrastEnhancement::Normalize,
+                        reader.buffer_position(),
+                    )?,
+                    other => {
+                        return Err(StyleError::Unsupported {
+                            element: other.to_owned(),
+                            position: reader.buffer_position(),
+                        });
+                    }
+                }
+            }
+            Ok(Event::Empty(event)) => {
+                elements += 1;
+                if elements > limits.max_elements {
+                    return Err(StyleError::StructuralLimit);
+                }
+                if filter_region.is_some() {
+                    continue;
+                }
+                let name = local_name(event.name().as_ref());
+                match name.as_str() {
+                    "Rule" => style.rules.push(Rule::default()),
+                    "PointSymbolizer" => {
+                        push_symbolizer(
+                            &mut rule,
+                            SymbolizerKind::Point,
+                            reader.buffer_position(),
+                        )?;
+                    }
+                    "LineSymbolizer" => {
+                        push_symbolizer(&mut rule, SymbolizerKind::Line, reader.buffer_position())?;
+                    }
+                    "PolygonSymbolizer" => {
+                        push_symbolizer(
+                            &mut rule,
+                            SymbolizerKind::Polygon,
+                            reader.buffer_position(),
+                        )?;
+                    }
+                    "TextSymbolizer" => {
+                        push_symbolizer(&mut rule, SymbolizerKind::Text, reader.buffer_position())?;
+                    }
+                    "RasterSymbolizer" => {
+                        push_symbolizer(
+                            &mut rule,
+                            SymbolizerKind::Raster,
+                            reader.buffer_position(),
+                        )?;
+                    }
+                    "ColorMapEntry" => {
+                        push_color_map_entry(&mut rule, &event, reader.buffer_position())?;
+                    }
+                    "Normalize" => push_raster_contrast(
+                        &mut rule,
+                        RasterContrastEnhancement::Normalize,
+                        reader.buffer_position(),
+                    )?,
+                    "ElseFilter" => {
+                        rule.as_mut()
+                            .ok_or_else(|| StyleError::Unsupported {
+                                element: "ElseFilter outside Rule".into(),
+                                position: reader.buffer_position(),
+                            })?
+                            .else_filter = true;
+                    }
+                    "Stroke"
+                    | "Fill"
+                    | "Graphic"
+                    | "GraphicFill"
+                    | "ExternalGraphic"
+                    | "OnlineResource"
+                    | "Format"
+                    | "Mark"
+                    | "Label"
+                    | "Halo"
+                    | "Font"
+                    | "LabelPlacement"
+                    | "PointPlacement"
+                    | "LinePlacement"
+                    | "AnchorPoint"
+                    | "AnchorPointX"
+                    | "AnchorPointY"
+                    | "Displacement"
+                    | "DisplacementX"
+                    | "DisplacementY"
+                    | "PerpendicularOffset"
+                    | "Rotation"
+                    | "ColorMap"
+                    | "ChannelSelection"
+                    | "ContrastEnhancement"
+                    | "Title"
+                    | "Abstract"
+                    | "Geometry"
+                    | "PropertyName"
+                    | "FeatureTypeName"
+                    | "LayerFeatureConstraints"
+                    | "FeatureTypeConstraint"
+                    | "RemoteOWS"
+                    | "Service"
+                    | "Literal"
+                    | "Function"
+                    | "Priority"
+                    | "Sub"
+                    | "VendorOption"
+                    | "Filter" => {}
+                    other => {
+                        return Err(StyleError::Unsupported {
+                            element: other.to_owned(),
+                            position: reader.buffer_position(),
+                        });
+                    }
+                }
+            }
+            Ok(Event::Text(text)) => {
+                if text.len() > limits.max_text_bytes {
+                    return Err(StyleError::StructuralLimit);
+                }
+                if filter_region.is_some() {
+                    continue;
+                }
+                if capture.is_some() {
+                    let value = text
+                        .decode()
+                        .map_err(|e| StyleError::InvalidXml(e.to_string()))?
+                        .into_owned();
+                    if capture_text.len().saturating_add(value.len()) > limits.max_text_bytes {
+                        return Err(StyleError::StructuralLimit);
+                    }
+                    capture_text.push_str(&value);
+                }
+            }
+            Ok(Event::End(event)) => {
+                let name = local_name(event.name().as_ref());
+                if let Some((start, nested)) = filter_region.as_mut() {
+                    *nested = nested.saturating_sub(1);
+                    if *nested == 0 {
+                        let start = *start;
+                        let end = usize::try_from(reader.buffer_position())
+                            .map_err(|_| StyleError::StructuralLimit)?;
+                        let filter = self_contained_filter(&input[start..end], &namespaces)?;
+                        let target_rule = rule.as_mut().ok_or_else(|| StyleError::Unsupported {
+                            element: "Filter outside Rule".into(),
+                            position: reader.buffer_position(),
+                        })?;
+                        match parse_filter_xml(&filter, FilterLimits::default()) {
+                            Ok(expression) => target_rule.filter = Some(expression),
+                            Err(error) => match parse_geoserver_dispatch_filter(&filter) {
+                                Some(GeoServerDispatchFilter::GeometryDimension(dimension)) => {
+                                    target_rule.geometry_dimension = Some(dimension);
+                                }
+                                Some(GeoServerDispatchFilter::Coverage) => {}
+                                None => {
+                                    return Err(StyleError::InvalidFilter(error.to_string()));
+                                }
+                            },
+                        }
+                        filter_region = None;
+                    }
+                    depth = depth.saturating_sub(1);
+                    continue;
+                }
+                if name == "Rule"
+                    && let Some(value) = rule.take()
+                {
+                    style.rules.push(value);
+                }
+                let closes_capture = capture.as_deref() == Some(name.as_str())
+                    || matches!(name.as_str(), "CssParameter" | "SvgParameter");
+                if closes_capture && let Some(field) = capture.take() {
+                    assign_text(
+                        &mut style,
+                        rule.as_mut(),
+                        &field,
+                        std::mem::take(&mut capture_text),
+                        &containers,
+                    )?;
+                }
+                containers.pop();
+                depth = depth.saturating_sub(1);
+            }
+            Ok(Event::DocType(_)) => return Err(StyleError::ForbiddenXml),
+            Ok(Event::GeneralRef(reference)) => {
+                let reference = reference
+                    .decode()
+                    .map_err(|error| StyleError::InvalidXml(error.to_string()))?;
+                let value = match reference.as_ref() {
+                    "amp" => "&",
+                    "lt" => "<",
+                    "gt" => ">",
+                    "apos" => "'",
+                    "quot" => "\"",
+                    _ => return Err(StyleError::ForbiddenXml),
+                };
+                if capture.is_some() {
+                    if capture_text.len().saturating_add(value.len()) > limits.max_text_bytes {
+                        return Err(StyleError::StructuralLimit);
+                    }
+                    capture_text.push_str(value);
+                }
+            }
+            Ok(Event::Eof) => break,
+            Ok(_) => {}
+            Err(error) => return Err(StyleError::InvalidXml(error.to_string())),
+        }
+    }
+    if style.rules.is_empty() {
+        return Err(StyleError::MissingRule);
+    }
+    if style.rules.iter().any(|rule| {
+        matches!((rule.min_scale, rule.max_scale), (Some(minimum), Some(maximum)) if minimum > maximum)
+    }) {
+        return Err(StyleError::InvalidScaleRange);
+    }
+    Ok(style)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum GeoServerDispatchFilter {
+    GeometryDimension(u8),
+    Coverage,
+}
+
+fn parse_geoserver_dispatch_filter(input: &[u8]) -> Option<GeoServerDispatchFilter> {
+    let mut reader = Reader::from_reader(input);
+    reader.config_mut().trim_text(true);
+    let mut comparison_count = 0_u8;
+    let mut functions = Vec::new();
+    let mut literal = String::new();
+    let mut in_literal = false;
+    loop {
+        match reader.read_event().ok()? {
+            Event::Start(event) | Event::Empty(event) => {
+                let name = local_name(event.name().as_ref());
+                if !matches!(
+                    name.as_str(),
+                    "Filter" | "PropertyIsEqualTo" | "Function" | "Literal"
+                ) {
+                    return None;
+                }
+                if name == "PropertyIsEqualTo" {
+                    comparison_count = comparison_count.checked_add(1)?;
+                } else if name == "Function" {
+                    let function = event.attributes().flatten().find_map(|attribute| {
+                        (local_name(attribute.key.as_ref()) == "name")
+                            .then(|| String::from_utf8_lossy(attribute.value.as_ref()).into_owned())
+                    })?;
+                    functions.push(function);
+                } else if name == "Literal" {
+                    in_literal = !event.is_empty();
+                }
+            }
+            Event::Text(text) if in_literal => {
+                literal.push_str(text.decode().ok()?.as_ref());
+            }
+            Event::End(event) => {
+                if local_name(event.name().as_ref()) == "Literal" {
+                    in_literal = false;
+                }
+            }
+            Event::Eof => break,
+            Event::Text(_) | Event::Decl(_) => {}
+            _ => return None,
+        }
+    }
+    if comparison_count != 1 {
+        return None;
+    }
+    match functions.as_slice() {
+        [dimension, geometry] if dimension == "dimension" && geometry == "geometry" => {
+            let dimension = literal.trim().parse::<u8>().ok()?;
+            (dimension <= 2).then_some(GeoServerDispatchFilter::GeometryDimension(dimension))
+        }
+        [coverage] if coverage == "isCoverage" && literal.trim().eq_ignore_ascii_case("true") => {
+            Some(GeoServerDispatchFilter::Coverage)
+        }
+        _ => None,
+    }
+}
+
+fn record_style_namespaces(
+    reader: &Reader<&[u8]>,
+    element: &BytesStart<'_>,
+    namespaces: &mut std::collections::BTreeMap<String, String>,
+) -> Result<(), StyleError> {
+    for attribute in element.attributes() {
+        let attribute = attribute.map_err(|error| StyleError::InvalidXml(error.to_string()))?;
+        let key = std::str::from_utf8(attribute.key.as_ref())
+            .map_err(|error| StyleError::InvalidXml(error.to_string()))?;
+        let prefix = if key == "xmlns" {
+            ""
+        } else if let Some(prefix) = key.strip_prefix("xmlns:") {
+            prefix
+        } else {
+            continue;
+        };
+        let value = attribute
+            .decoded_and_normalized_value(quick_xml::XmlVersion::Implicit1_0, reader.decoder())
+            .map_err(|error| StyleError::InvalidXml(error.to_string()))?
+            .into_owned();
+        if namespaces
+            .insert(prefix.to_owned(), value.clone())
+            .is_some_and(|existing| existing != value)
+        {
+            return Err(StyleError::InvalidXml(
+                "conflicting namespace declaration".into(),
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn self_contained_filter(
+    input: &[u8],
+    namespaces: &std::collections::BTreeMap<String, String>,
+) -> Result<Vec<u8>, StyleError> {
+    let mut reader = Reader::from_reader(input);
+    let mut writer = Writer::new(Vec::new());
+    let mut first = true;
+    loop {
+        let event = reader
+            .read_event()
+            .map_err(|error| StyleError::InvalidXml(error.to_string()))?
+            .into_owned();
+        match event {
+            Event::Start(mut element) if first => {
+                first = false;
+                let declared = element
+                    .attributes()
+                    .map(|attribute| {
+                        let attribute =
+                            attribute.map_err(|error| StyleError::InvalidXml(error.to_string()))?;
+                        std::str::from_utf8(attribute.key.as_ref())
+                            .map(str::to_owned)
+                            .map_err(|error| StyleError::InvalidXml(error.to_string()))
+                    })
+                    .collect::<Result<std::collections::BTreeSet<_>, _>>()?;
+                for (prefix, namespace) in namespaces {
+                    let key = if prefix.is_empty() {
+                        "xmlns".to_owned()
+                    } else {
+                        format!("xmlns:{prefix}")
+                    };
+                    if !declared.contains(&key) {
+                        element.push_attribute((key.as_str(), namespace.as_str()));
+                    }
+                }
+                writer
+                    .write_event(Event::Start(element))
+                    .map_err(|error| StyleError::InvalidXml(error.to_string()))?;
+            }
+            Event::Eof => break,
+            event => writer
+                .write_event(event)
+                .map_err(|error| StyleError::InvalidXml(error.to_string()))?,
+        }
+    }
+    Ok(writer.into_inner())
+}
+
+fn local_name(name: &[u8]) -> String {
+    let value = String::from_utf8_lossy(name);
+    let local = value.rsplit(':').next().unwrap_or(&value);
+    // GeoServer's long-standing CITE fixture contains these five SLD element
+    // names in lower case. XML remains case-sensitive for every other name;
+    // this is an explicit compatibility boundary rather than a general
+    // case-insensitive parser.
+    match local {
+        "title" => "Title".to_owned(),
+        "abstract" => "Abstract".to_owned(),
+        "size" => "Size".to_owned(),
+        "mark" => "Mark".to_owned(),
+        "wellknownname" => "WellKnownName".to_owned(),
+        _ => local.to_owned(),
+    }
+}
+
+fn push_symbolizer(
+    rule: &mut Option<Rule>,
+    value: SymbolizerKind,
+    position: u64,
+) -> Result<(), StyleError> {
+    rule.as_mut()
+        .ok_or_else(|| StyleError::Unsupported {
+            element: "symbolizer outside Rule".into(),
+            position,
+        })?
+        .symbolizers
+        .push(Symbolizer {
+            kind: value,
+            parameters: Vec::new(),
+        });
+    Ok(())
+}
+
+fn push_color_map_entry(
+    rule: &mut Option<Rule>,
+    event: &quick_xml::events::BytesStart<'_>,
+    position: u64,
+) -> Result<(), StyleError> {
+    let symbolizer = rule
+        .as_mut()
+        .and_then(|rule| rule.symbolizers.last_mut())
+        .filter(|symbolizer| symbolizer.kind == SymbolizerKind::Raster)
+        .ok_or_else(|| StyleError::Unsupported {
+            element: "ColorMapEntry outside RasterSymbolizer".into(),
+            position,
+        })?;
+    let mut quantity = None;
+    let mut color = None;
+    let mut opacity = 1.0;
+    let mut label = None;
+    for attribute in event.attributes() {
+        let attribute = attribute.map_err(|error| StyleError::InvalidXml(error.to_string()))?;
+        let name = local_name(attribute.key.as_ref());
+        let value = String::from_utf8_lossy(attribute.value.as_ref()).into_owned();
+        match name.as_str() {
+            "quantity" => quantity = Some(parse_number("quantity", &value)?),
+            "color" => color = Some(parse_color("color", &value)?),
+            "opacity" => opacity = parse_unit("opacity", &value)?,
+            "label" => label = Some(value),
+            other => {
+                return Err(StyleError::Unsupported {
+                    element: format!("ColorMapEntry attribute {other}"),
+                    position,
+                });
+            }
+        }
+    }
+    symbolizer
+        .parameters
+        .push(StyleParameter::ColorMapEntry(RasterColorMapEntry {
+            quantity: quantity.ok_or_else(|| StyleError::InvalidNumber {
+                element: "quantity".into(),
+            })?,
+            color: color.ok_or_else(|| StyleError::InvalidColor {
+                element: "color".into(),
+            })?,
+            opacity,
+            label,
+        }));
+    Ok(())
+}
+
+fn push_raster_contrast(
+    rule: &mut Option<Rule>,
+    enhancement: RasterContrastEnhancement,
+    position: u64,
+) -> Result<(), StyleError> {
+    let symbolizer = rule
+        .as_mut()
+        .and_then(|rule| rule.symbolizers.last_mut())
+        .filter(|symbolizer| symbolizer.kind == SymbolizerKind::Raster)
+        .ok_or_else(|| StyleError::Unsupported {
+            element: "ContrastEnhancement outside RasterSymbolizer".into(),
+            position,
+        })?;
+    if symbolizer
+        .parameters
+        .iter()
+        .any(|parameter| matches!(parameter, StyleParameter::RasterContrastEnhancement(_)))
+    {
+        return Err(StyleError::Unsupported {
+            element: "duplicate ContrastEnhancement".into(),
+            position,
+        });
+    }
+    symbolizer
+        .parameters
+        .push(StyleParameter::RasterContrastEnhancement(enhancement));
+    Ok(())
+}
+
+fn assign_text(
+    style: &mut Style,
+    rule: Option<&mut Rule>,
+    field: &str,
+    value: String,
+    containers: &[String],
+) -> Result<(), StyleError> {
+    match (field, rule) {
+        ("Name", Some(rule)) => rule.name = Some(value),
+        ("Name", None) if style.name.is_none() => style.name = Some(value),
+        ("MinScaleDenominator", Some(rule)) => rule.min_scale = Some(parse_number(field, &value)?),
+        ("MaxScaleDenominator", Some(rule)) => rule.max_scale = Some(parse_number(field, &value)?),
+        (field, Some(rule)) => assign_parameter(rule, field, &value, containers)?,
+        _ => {}
+    }
+    Ok(())
+}
+
+#[allow(clippy::too_many_lines)]
+fn assign_parameter(
+    rule: &mut Rule,
+    field: &str,
+    value: &str,
+    containers: &[String],
+) -> Result<(), StyleError> {
+    let symbolizer = rule
+        .symbolizers
+        .last_mut()
+        .ok_or_else(|| StyleError::Unsupported {
+            element: format!("{field} outside symbolizer"),
+            position: 0,
+        })?;
+    let in_stroke = containers.iter().any(|value| value == "Stroke");
+    let in_fill = containers.iter().any(|value| value == "Fill");
+    let in_font = containers.iter().any(|value| value == "Font");
+    let parameter = match field.to_ascii_lowercase().as_str() {
+        "stroke" => StyleParameter::StrokeColor(parse_color_or_expression_fallback(field, value)?),
+        "fill" => StyleParameter::FillColor(parse_color_or_expression_fallback(field, value)?),
+        "stroke-width" => StyleParameter::StrokeWidth(parse_number(field, value)?),
+        "stroke-linecap" => {
+            StyleParameter::StrokeLineCap(match value.trim().to_ascii_lowercase().as_str() {
+                "butt" => StrokeLineCap::Butt,
+                "round" => StrokeLineCap::Round,
+                "square" => StrokeLineCap::Square,
+                _ => {
+                    return Err(StyleError::Unsupported {
+                        element: "style parameter stroke-linecap".into(),
+                        position: 0,
+                    });
+                }
+            })
+        }
+        "stroke-linejoin" => match value.trim().to_ascii_lowercase().as_str() {
+            "miter" | "round" | "bevel" => return Ok(()),
+            _ => {
+                return Err(StyleError::Unsupported {
+                    element: "style parameter stroke-linejoin".into(),
+                    position: 0,
+                });
+            }
+        },
+        "stroke-dasharray" => StyleParameter::StrokeDashArray(parse_dash_array(field, value)?),
+        "stroke-dashoffset" => {
+            parse_number(field, value)?;
+            return Ok(());
+        }
+        "stroke-opacity" => StyleParameter::StrokeOpacity(parse_unit(field, value)?),
+        "fill-opacity" => StyleParameter::FillOpacity(parse_unit(field, value)?),
+        "opacity" if in_stroke => StyleParameter::StrokeOpacity(parse_unit(field, value)?),
+        "opacity" if in_fill => StyleParameter::FillOpacity(parse_unit(field, value)?),
+        "opacity" => StyleParameter::SymbolOpacity(parse_unit(field, value)?),
+        "size" => StyleParameter::Size(parse_number_or_expression_fallback(field, value)?),
+        "font-size" if in_font => {
+            StyleParameter::Size(parse_number_or_expression_fallback(field, value)?)
+        }
+        "font-family" | "font-style" | "font-weight" if in_font => return Ok(()),
+        "wellknownname" => StyleParameter::WellKnownName(value.to_owned()),
+        "label" => StyleParameter::Label(value.to_owned()),
+        "sourcechannelname" => {
+            let channel = containers
+                .iter()
+                .rev()
+                .find_map(|container| match container.as_str() {
+                    "RedChannel" => Some(RasterChannel::Red),
+                    "GreenChannel" => Some(RasterChannel::Green),
+                    "BlueChannel" => Some(RasterChannel::Blue),
+                    "GrayChannel" => Some(RasterChannel::Gray),
+                    _ => None,
+                })
+                .ok_or_else(|| StyleError::Unsupported {
+                    element: "SourceChannelName outside channel".into(),
+                    position: 0,
+                })?;
+            let band = value
+                .parse::<usize>()
+                .ok()
+                .filter(|band| *band > 0)
+                .ok_or_else(|| StyleError::InvalidNumber {
+                    element: "SourceChannelName".into(),
+                })?;
+            StyleParameter::RasterChannel { channel, band }
+        }
+        "gammavalue" => {
+            let gamma = parse_number(field, value)?;
+            if gamma <= 0.0 {
+                return Err(StyleError::InvalidNumber {
+                    element: field.to_owned(),
+                });
+            }
+            StyleParameter::RasterContrastEnhancement(RasterContrastEnhancement::Gamma(gamma))
+        }
+        other => {
+            return Err(StyleError::Unsupported {
+                element: format!("style parameter {other}"),
+                position: 0,
+            });
+        }
+    };
+    if matches!(parameter, StyleParameter::RasterContrastEnhancement(_))
+        && symbolizer
+            .parameters
+            .iter()
+            .any(|existing| matches!(existing, StyleParameter::RasterContrastEnhancement(_)))
+    {
+        return Err(StyleError::Unsupported {
+            element: "duplicate ContrastEnhancement".into(),
+            position: 0,
+        });
+    }
+    symbolizer.parameters.push(parameter);
+    Ok(())
+}
+
+fn parse_unit(element: &str, value: &str) -> Result<f64, StyleError> {
+    parse_number(element, value).and_then(|number| {
+        (number <= 1.0)
+            .then_some(number)
+            .ok_or_else(|| StyleError::InvalidNumber {
+                element: element.to_owned(),
+            })
+    })
+}
+
+fn parse_dash_array(element: &str, value: &str) -> Result<Vec<f64>, StyleError> {
+    let values = value
+        .split(|character: char| character.is_ascii_whitespace() || character == ',')
+        .filter(|part| !part.is_empty())
+        .map(|part| parse_number(element, part))
+        .collect::<Result<Vec<_>, _>>()?;
+    if values.is_empty() || values.len() > 32 || values.iter().all(|value| *value == 0.0) {
+        return Err(StyleError::InvalidNumber {
+            element: element.to_owned(),
+        });
+    }
+    Ok(values)
+}
+
+fn parse_color(element: &str, value: &str) -> Result<Color, StyleError> {
+    let hex = value
+        .strip_prefix('#')
+        .or_else(|| value.strip_prefix("0x"))
+        .or_else(|| value.strip_prefix("0X"))
+        .ok_or_else(|| StyleError::InvalidColor {
+            element: element.to_owned(),
+        })?;
+    if hex.len() != 6 || !hex.is_ascii() {
+        return Err(StyleError::InvalidColor {
+            element: element.to_owned(),
+        });
+    }
+    let component = |range: std::ops::Range<usize>| {
+        u8::from_str_radix(&hex[range], 16).map_err(|_| StyleError::InvalidColor {
+            element: element.to_owned(),
+        })
+    };
+    Ok(Color {
+        red: component(0..2)?,
+        green: component(2..4)?,
+        blue: component(4..6)?,
+    })
+}
+
+fn parse_color_or_expression_fallback(element: &str, value: &str) -> Result<Color, StyleError> {
+    parse_color(element, value.trim()).or_else(|_| {
+        value
+            .split('\u{1f}')
+            .skip(1)
+            .find_map(|literal| parse_color(element, literal.trim()).ok())
+            .ok_or_else(|| StyleError::InvalidColor {
+                element: element.to_owned(),
+            })
+    })
+}
+
+fn parse_number(element: &str, value: &str) -> Result<f64, StyleError> {
+    value
+        .parse::<f64>()
+        .ok()
+        .filter(|value| value.is_finite() && *value >= 0.0)
+        .ok_or_else(|| StyleError::InvalidNumber {
+            element: element.to_owned(),
+        })
+}
+
+fn parse_number_or_expression_fallback(element: &str, value: &str) -> Result<f64, StyleError> {
+    parse_number(element, value.trim()).or_else(|_| {
+        value
+            .split('\u{1f}')
+            .skip(1)
+            .filter_map(|literal| parse_number(element, literal.trim()).ok())
+            .last()
+            .ok_or_else(|| StyleError::InvalidNumber {
+                element: element.to_owned(),
+            })
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn component_identifier_is_stable() {
+        assert_eq!(COMPONENT, "style");
+    }
+
+    #[test]
+    fn parses_bounded_raster_contrast_enhancement() {
+        let normalized = parse_sld(
+            br"<StyledLayerDescriptor><Rule><RasterSymbolizer><ContrastEnhancement><Normalize/></ContrastEnhancement></RasterSymbolizer></Rule></StyledLayerDescriptor>",
+            ParseLimits::default(),
+        )
+        .unwrap();
+        assert_eq!(
+            normalized.rules[0].symbolizers[0].parameters,
+            vec![StyleParameter::RasterContrastEnhancement(
+                RasterContrastEnhancement::Normalize
+            )]
+        );
+
+        let gamma = parse_sld(
+            br"<StyledLayerDescriptor><Rule><RasterSymbolizer><ContrastEnhancement><GammaValue>0.5</GammaValue></ContrastEnhancement></RasterSymbolizer></Rule></StyledLayerDescriptor>",
+            ParseLimits::default(),
+        )
+        .unwrap();
+        assert_eq!(
+            gamma.rules[0].symbolizers[0].parameters,
+            vec![StyleParameter::RasterContrastEnhancement(
+                RasterContrastEnhancement::Gamma(0.5)
+            )]
+        );
+
+        for invalid in [
+            br"<StyledLayerDescriptor><Rule><RasterSymbolizer><ContrastEnhancement><GammaValue>0</GammaValue></ContrastEnhancement></RasterSymbolizer></Rule></StyledLayerDescriptor>".as_slice(),
+            br"<StyledLayerDescriptor><Rule><RasterSymbolizer><ContrastEnhancement><Normalize/><GammaValue>2</GammaValue></ContrastEnhancement></RasterSymbolizer></Rule></StyledLayerDescriptor>".as_slice(),
+        ] {
+            assert!(parse_sld(invalid, ParseLimits::default()).is_err());
+        }
+    }
+
+    #[test]
+    fn parses_namespaced_rules_scales_and_core_symbolizers() {
+        let xml = br#"<sld:StyledLayerDescriptor xmlns:sld="http://www.opengis.net/sld"><sld:NamedLayer><sld:Name>roads</sld:Name><sld:UserStyle><sld:FeatureTypeStyle><sld:Rule><sld:Name>primary</sld:Name><sld:MinScaleDenominator>1000</sld:MinScaleDenominator><sld:LineSymbolizer><sld:Stroke/></sld:LineSymbolizer><sld:TextSymbolizer><sld:Label/></sld:TextSymbolizer></sld:Rule></sld:FeatureTypeStyle></sld:UserStyle></sld:NamedLayer></sld:StyledLayerDescriptor>"#;
+        let style = parse_sld(xml, ParseLimits::default()).unwrap();
+        assert_eq!(style.name.as_deref(), Some("roads"));
+        assert_eq!(style.rules[0].name.as_deref(), Some("primary"));
+        assert_eq!(style.rules[0].min_scale, Some(1000.0));
+        assert_eq!(
+            style.rules[0].symbolizers,
+            vec![
+                Symbolizer {
+                    kind: SymbolizerKind::Line,
+                    parameters: vec![]
+                },
+                Symbolizer {
+                    kind: SymbolizerKind::Text,
+                    parameters: vec![]
+                }
+            ]
+        );
+    }
+
+    #[test]
+    fn parses_typed_paint_and_symbol_parameters() {
+        let xml = br#"<StyledLayerDescriptor><NamedLayer><UserStyle><FeatureTypeStyle><Rule><PolygonSymbolizer><Fill><CssParameter name="fill">#12aBef</CssParameter><CssParameter name="fill-opacity">0.5</CssParameter></Fill><Stroke><SvgParameter name="stroke">#000000</SvgParameter><SvgParameter name="stroke-width">2.5</SvgParameter></Stroke></PolygonSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>"#;
+        let style = parse_sld(xml, ParseLimits::default()).unwrap();
+        assert_eq!(
+            style.rules[0].symbolizers[0].parameters,
+            vec![
+                StyleParameter::FillColor(Color {
+                    red: 0x12,
+                    green: 0xab,
+                    blue: 0xef
+                }),
+                StyleParameter::FillOpacity(0.5),
+                StyleParameter::StrokeColor(Color {
+                    red: 0,
+                    green: 0,
+                    blue: 0
+                }),
+                StyleParameter::StrokeWidth(2.5)
+            ]
+        );
+    }
+
+    #[test]
+    fn accepts_explicit_legacy_lowercase_cite_elements() {
+        let xml = br#"<StyledLayerDescriptor><NamedLayer><title>fixture</title><abstract>legacy</abstract><UserStyle><FeatureTypeStyle><Rule><PolygonSymbolizer><Fill><GraphicFill><Graphic><size>10</size><mark><wellknownname>circle</wellknownname><Fill><CssParameter name="fill">#FFFF00</CssParameter></Fill></mark></Graphic></GraphicFill></Fill></PolygonSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>"#;
+        let style = parse_sld(xml, ParseLimits::default()).unwrap();
+        assert_eq!(style.rules.len(), 1);
+        assert_eq!(style.rules[0].symbolizers.len(), 1);
+        assert!(
+            style.rules[0].symbolizers[0]
+                .parameters
+                .contains(&StyleParameter::Size(10.0))
+        );
+        assert!(
+            style.rules[0].symbolizers[0]
+                .parameters
+                .contains(&StyleParameter::WellKnownName("circle".into()))
+        );
+    }
+
+    #[test]
+    fn accepts_catalog_expression_fallbacks_and_line_join() {
+        let xml = br#"<StyledLayerDescriptor xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><UserStyle><FeatureTypeStyle><Rule><PolygonSymbolizer><Fill><CssParameter name="fill"><ogc:Function name="Recode"><ogc:PropertyName>class</ogc:PropertyName><ogc:Literal>1</ogc:Literal><ogc:Literal>#8dd3c7</ogc:Literal><ogc:Literal>2</ogc:Literal><ogc:Literal>#ffffb3</ogc:Literal></ogc:Function></CssParameter></Fill><Stroke><CssParameter name="stroke">0xAAAAAA</CssParameter><CssParameter name="stroke-linejoin">round</CssParameter></Stroke></PolygonSymbolizer><PointSymbolizer><Graphic><Size><ogc:Function name="if_then_else"><ogc:Literal>condition</ogc:Literal><ogc:Literal>8</ogc:Literal><ogc:Literal>6</ogc:Literal></ogc:Function></Size></Graphic></PointSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>"#;
+        let style = parse_sld(xml, ParseLimits::default()).unwrap();
+        assert!(
+            style.rules[0].symbolizers[0]
+                .parameters
+                .contains(&StyleParameter::FillColor(Color {
+                    red: 0x8d,
+                    green: 0xd3,
+                    blue: 0xc7,
+                }))
+        );
+        assert!(
+            style.rules[0].symbolizers[0]
+                .parameters
+                .contains(&StyleParameter::StrokeColor(Color {
+                    red: 0xaa,
+                    green: 0xaa,
+                    blue: 0xaa,
+                }))
+        );
+        assert!(
+            style.rules[0].symbolizers[1]
+                .parameters
+                .contains(&StyleParameter::Size(6.0))
+        );
+    }
+
+    #[test]
+    fn parses_rule_filter_into_shared_bounded_ast() {
+        let xml = br#"<StyledLayerDescriptor xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><UserStyle><FeatureTypeStyle><Rule><ogc:Filter><ogc:PropertyIsEqualTo><ogc:PropertyName>class</ogc:PropertyName><ogc:Literal>primary</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Filter><LineSymbolizer/></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>"#;
+        let style = parse_sld(xml, ParseLimits::default()).unwrap();
+        assert_eq!(
+            style.rules[0].filter,
+            Some(Expression::Compare {
+                property: "class".into(),
+                operator: tastegeo_filter::ComparisonOperator::Equal,
+                literal: tastegeo_filter::LiteralValue::String("primary".into()),
+            })
+        );
+
+        let foreign = br#"<StyledLayerDescriptor xmlns:x="urn:foreign"><Rule><x:Filter><x:Include/></x:Filter><LineSymbolizer/></Rule></StyledLayerDescriptor>"#;
+        assert!(matches!(
+            parse_sld(foreign, ParseLimits::default()),
+            Err(StyleError::InvalidFilter(_))
+        ));
+    }
+
+    #[test]
+    fn parses_only_bounded_geoserver_generic_dispatch_filters() {
+        let xml = br#"<StyledLayerDescriptor xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><UserStyle><FeatureTypeStyle>
+          <Rule><ogc:Filter><ogc:PropertyIsEqualTo><ogc:Function name="isCoverage"/><ogc:Literal>true</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Filter><RasterSymbolizer/></Rule>
+          <Rule><ogc:Filter><ogc:PropertyIsEqualTo><ogc:Function name="dimension"><ogc:Function name="geometry"/></ogc:Function><ogc:Literal>2</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Filter><PolygonSymbolizer/></Rule>
+        </FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>"#;
+        let parsed = parse_sld(xml, ParseLimits::default()).unwrap();
+        assert_eq!(parsed.rules.len(), 2);
+        assert_eq!(parsed.rules[0].geometry_dimension, None);
+        assert_eq!(parsed.rules[1].geometry_dimension, Some(2));
+
+        let unbounded = br#"<StyledLayerDescriptor xmlns:ogc="http://www.opengis.net/ogc"><Rule><ogc:Filter><ogc:PropertyIsEqualTo><ogc:Function name="env"/><ogc:Literal>true</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Filter><PointSymbolizer/></Rule></StyledLayerDescriptor>"#;
+        assert!(matches!(
+            parse_sld(unbounded, ParseLimits::default()),
+            Err(StyleError::InvalidFilter(_))
+        ));
+    }
+
+    #[test]
+    fn accepts_standard_text_label_placement_containers() {
+        let xml = br#"<StyledLayerDescriptor xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><UserStyle><FeatureTypeStyle><Rule><Title>&lt; 4M &amp; active</Title><ogc:Filter><ogc:PropertyIsBetween><ogc:PropertyName>PERSONS</ogc:PropertyName><ogc:LowerBoundary><ogc:Literal>2000000</ogc:Literal></ogc:LowerBoundary><ogc:UpperBoundary><ogc:Literal>4000000</ogc:Literal></ogc:UpperBoundary></ogc:PropertyIsBetween></ogc:Filter><PolygonSymbolizer><Fill><CssParameter name="fill">#FF4D4D</CssParameter></Fill></PolygonSymbolizer></Rule><Rule><TextSymbolizer><Label><ogc:PropertyName>STATE_ABBR</ogc:PropertyName></Label><Font><CssParameter name="font-family">Times New Roman</CssParameter><CssParameter name="font-style">Normal</CssParameter><CssParameter name="font-size">14</CssParameter></Font><LabelPlacement><PointPlacement><AnchorPoint><AnchorPointX>0.5</AnchorPointX><AnchorPointY>0.5</AnchorPointY></AnchorPoint><Displacement><DisplacementX>0</DisplacementX><DisplacementY>0</DisplacementY></Displacement><Rotation>0</Rotation></PointPlacement></LabelPlacement></TextSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>"#;
+        let style = parse_sld(xml, ParseLimits::default()).unwrap();
+        assert_eq!(style.rules.len(), 2);
+        assert!(style.rules[0].filter.is_some());
+        assert_eq!(style.rules[1].symbolizers[0].kind, SymbolizerKind::Text);
+        assert!(
+            style.rules[1].symbolizers[0]
+                .parameters
+                .contains(&StyleParameter::Size(14.0))
+        );
+    }
+
+    #[test]
+    fn accepts_feature_type_name_and_bounded_vendor_options_from_catalog_styles() {
+        let xml = br#"<StyledLayerDescriptor xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><UserStyle><FeatureTypeStyle><FeatureTypeName>tiger:poly_landmarks</FeatureTypeName><Rule><PolygonSymbolizer><Fill><CssParameter name="fill"><ogc:Literal>#808080</ogc:Literal></CssParameter></Fill></PolygonSymbolizer><TextSymbolizer><Label><ogc:PropertyName>LANDMARK</ogc:PropertyName></Label><VendorOption name="spaceAround">-1</VendorOption><VendorOption name="autoWrap">60</VendorOption></TextSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>"#;
+        let style = parse_sld(xml, ParseLimits::default()).unwrap();
+        assert_eq!(style.rules.len(), 1);
+        assert_eq!(style.rules[0].symbolizers.len(), 2);
+        assert_eq!(style.rules[0].symbolizers[1].kind, SymbolizerKind::Text);
+    }
+
+    #[test]
+    fn parses_standard_line_paint_and_safe_external_style_containers() {
+        let xml = br#"<StyledLayerDescriptor xmlns:xlink="http://www.w3.org/1999/xlink"><UserLayer><RemoteOWS><Service>WMS</Service><OnlineResource xlink:href="urn:test"/></RemoteOWS><UserStyle><FeatureTypeStyle><Rule><LineSymbolizer><Stroke><CssParameter name="stroke">#010203</CssParameter><CssParameter name="stroke-width">3</CssParameter><CssParameter name="stroke-linecap">round</CssParameter><CssParameter name="stroke-dasharray">4 2</CssParameter><CssParameter name="stroke-dashoffset">1</CssParameter><GraphicFill><Graphic><ExternalGraphic><OnlineResource xlink:href="urn:test"/><Format>image/png</Format></ExternalGraphic></Graphic></GraphicFill></Stroke></LineSymbolizer><TextSymbolizer><Label><Function name="strConcat"><Literal>A</Literal><Literal>B</Literal></Function></Label><Priority><Literal>1</Literal></Priority></TextSymbolizer></Rule></FeatureTypeStyle></UserStyle></UserLayer></StyledLayerDescriptor>"#;
+        let style = parse_sld(xml, ParseLimits::default()).unwrap();
+        let parameters = &style.rules[0].symbolizers[0].parameters;
+        assert!(parameters.contains(&StyleParameter::StrokeWidth(3.0)));
+        assert!(parameters.contains(&StyleParameter::StrokeLineCap(StrokeLineCap::Round)));
+        assert!(parameters.contains(&StyleParameter::StrokeDashArray(vec![4.0, 2.0])));
+    }
+
+    #[test]
+    fn parses_raster_opacity_and_typed_color_map_entries() {
+        let xml = br##"<StyledLayerDescriptor><Rule><RasterSymbolizer><Opacity>0.75</Opacity><ColorMap><ColorMapEntry quantity="0" color="#001122" opacity="0" label="no data"/><ColorMapEntry quantity="10.5" color="#aabbcc"/></ColorMap></RasterSymbolizer></Rule></StyledLayerDescriptor>"##;
+        let style = parse_sld(xml, ParseLimits::default()).unwrap();
+        assert_eq!(
+            style.rules[0].symbolizers[0].parameters,
+            vec![
+                StyleParameter::SymbolOpacity(0.75),
+                StyleParameter::ColorMapEntry(RasterColorMapEntry {
+                    quantity: 0.0,
+                    color: Color {
+                        red: 0x00,
+                        green: 0x11,
+                        blue: 0x22,
+                    },
+                    opacity: 0.0,
+                    label: Some("no data".into()),
+                }),
+                StyleParameter::ColorMapEntry(RasterColorMapEntry {
+                    quantity: 10.5,
+                    color: Color {
+                        red: 0xaa,
+                        green: 0xbb,
+                        blue: 0xcc,
+                    },
+                    opacity: 1.0,
+                    label: None,
+                }),
+            ]
+        );
+    }
+
+    #[test]
+    fn accepts_standard_sld_titles_and_abstracts_without_treating_them_as_parameters() {
+        let xml = br"<StyledLayerDescriptor><NamedLayer><Name>raster</Name><UserStyle><Title>Opaque Raster</Title><Abstract>Coverage presentation metadata</Abstract><FeatureTypeStyle><Rule><Name>rule1</Name><Title>Raster rule</Title><Abstract>Rule metadata</Abstract><RasterSymbolizer><Opacity>1</Opacity></RasterSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>";
+        let style = parse_sld(xml, ParseLimits::default()).unwrap();
+        assert_eq!(style.name.as_deref(), Some("raster"));
+        assert_eq!(style.rules.len(), 1);
+        assert_eq!(style.rules[0].name.as_deref(), Some("rule1"));
+        assert_eq!(style.rules[0].symbolizers[0].kind, SymbolizerKind::Raster);
+        assert_eq!(
+            style.rules[0].symbolizers[0].parameters,
+            vec![StyleParameter::SymbolOpacity(1.0)]
+        );
+    }
+
+    #[test]
+    fn parses_one_based_raster_channel_selection() {
+        let xml = br"<StyledLayerDescriptor><Rule><RasterSymbolizer><ChannelSelection><RedChannel><SourceChannelName>3</SourceChannelName></RedChannel><GreenChannel><SourceChannelName>2</SourceChannelName></GreenChannel><BlueChannel><SourceChannelName>1</SourceChannelName></BlueChannel></ChannelSelection></RasterSymbolizer></Rule></StyledLayerDescriptor>";
+        let style = parse_sld(xml, ParseLimits::default()).unwrap();
+        assert_eq!(
+            style.rules[0].symbolizers[0].parameters,
+            vec![
+                StyleParameter::RasterChannel {
+                    channel: RasterChannel::Red,
+                    band: 3,
+                },
+                StyleParameter::RasterChannel {
+                    channel: RasterChannel::Green,
+                    band: 2,
+                },
+                StyleParameter::RasterChannel {
+                    channel: RasterChannel::Blue,
+                    band: 1,
+                },
+            ]
+        );
+        let invalid = br"<StyledLayerDescriptor><Rule><RasterSymbolizer><ChannelSelection><GrayChannel><SourceChannelName>0</SourceChannelName></GrayChannel></ChannelSelection></RasterSymbolizer></Rule></StyledLayerDescriptor>";
+        assert!(matches!(
+            parse_sld(invalid, ParseLimits::default()),
+            Err(StyleError::InvalidNumber { .. })
+        ));
+    }
+
+    #[test]
+    fn rejects_entities_unknown_elements_and_limits() {
+        assert_eq!(
+            parse_sld(
+                b"<!DOCTYPE x [<!ENTITY e SYSTEM 'file:///x'>]><Rule/>",
+                ParseLimits::default()
+            ),
+            Err(StyleError::ForbiddenXml)
+        );
+        assert!(matches!(
+            parse_sld(
+                b"<StyledLayerDescriptor><Unknown/></StyledLayerDescriptor>",
+                ParseLimits::default()
+            ),
+            Err(StyleError::Unsupported { .. })
+        ));
+        assert_eq!(
+            parse_sld(
+                b"<Rule/>",
+                ParseLimits {
+                    max_document_bytes: 2,
+                    ..ParseLimits::default()
+                }
+            ),
+            Err(StyleError::DocumentLimit)
+        );
+    }
+
+    #[test]
+    fn arbitrary_sld_corpus_never_panics_or_bypasses_limits() {
+        let limits = ParseLimits {
+            max_document_bytes: 256,
+            max_depth: 16,
+            max_elements: 64,
+            max_text_bytes: 64,
+        };
+        let mut state = 0x51d0_5eed_u64;
+        for length in 0..4096 {
+            let mut input = Vec::with_capacity(length % 300);
+            for _ in 0..(length % 300) {
+                state ^= state << 13;
+                state ^= state >> 7;
+                state ^= state << 17;
+                input.push(state.to_le_bytes()[0]);
+            }
+            let _ = parse_sld(&input, limits);
+        }
+    }
+
+    #[test]
+    fn validates_scale_and_typed_parameter_domains() {
+        let bad_scale = b"<StyledLayerDescriptor><Rule><MinScaleDenominator>2</MinScaleDenominator><MaxScaleDenominator>1</MaxScaleDenominator></Rule></StyledLayerDescriptor>";
+        assert_eq!(
+            parse_sld(bad_scale, ParseLimits::default()),
+            Err(StyleError::InvalidScaleRange)
+        );
+        let bad_opacity = b"<StyledLayerDescriptor><Rule><RasterSymbolizer><Opacity>1.1</Opacity></RasterSymbolizer></Rule></StyledLayerDescriptor>";
+        assert!(matches!(
+            parse_sld(bad_opacity, ParseLimits::default()),
+            Err(StyleError::InvalidNumber { .. })
+        ));
+    }
+}

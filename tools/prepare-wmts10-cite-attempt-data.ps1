@@ -36,7 +36,7 @@ try {
     [Environment]::SetEnvironmentVariable('GEOSERVER_DATA_DIR', $null, 'Process')
     Push-Location -LiteralPath $repositoryRoot
     try {
-        & cargo run --locked --offline --quiet -p catalog --bin wmts-cite-admission -- `
+        & cargo run --locked --offline --quiet -p tastegeo-catalog --bin wmts-cite-admission -- `
             $dataDirectory 1>> $stdout 2>> $stderr
         if ($LASTEXITCODE -ne 0) { throw 'WMTS catalog import admission failed' }
     } finally {

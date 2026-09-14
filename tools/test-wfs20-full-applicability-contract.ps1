@@ -41,9 +41,9 @@ $sql = Get-Content -LiteralPath (
 $compose = Get-Content -LiteralPath (
     Join-Path $PSScriptRoot 'wfs20-cite-isolated\compose.attempt.override.yml'
 ) -Raw -Encoding UTF8
-$wfs = Get-Content -LiteralPath (Join-Path $rust 'crates\wfs\src\lib.rs') -Raw -Encoding UTF8
+$wfs = Get-Content -LiteralPath (Join-Path $rust 'crates\tastegeo-wfs\src\lib.rs') -Raw -Encoding UTF8
 $postgis = Get-Content -LiteralPath (
-    Join-Path $rust 'crates\store-postgis\src\lib.rs'
+    Join-Path $rust 'crates\tastegeo-store-postgis\src\lib.rs'
 ) -Raw -Encoding UTF8
 
 foreach ($required in @(

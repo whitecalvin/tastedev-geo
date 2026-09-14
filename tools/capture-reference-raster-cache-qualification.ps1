@@ -12,7 +12,7 @@ $evidenceRoot = Join-Path $root 'target\reference-raster-cache-qualification'
 $deployedJar = Join-Path $LibraryDirectory 'concurrent-tile-cache-0.9.2.jar'
 $builtJar = Join-Path $root 'target\reference-imagen-cache-patch\concurrent-tile-cache-0.9.2.jar'
 $globalConfiguration = Join-Path $DataDirectory 'global.xml'
-$candidateBinary = Join-Path $rust 'target\debug\server.exe'
+$candidateBinary = Join-Path $rust 'target\debug\tastegeo-server.exe'
 
 function Get-Digest([string]$Path) {
     'sha256:' + (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()

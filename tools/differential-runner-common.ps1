@@ -378,7 +378,7 @@ function Invoke-DifferentialSemanticComparison(
         if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
             & cargo build --locked --quiet `
                 --manifest-path (Join-Path $script:DifferentialRunnerRoot 'Cargo.toml') `
-                --target-dir $targetDirectory -p compat-tests --bin compat-tests
+                --target-dir $targetDirectory -p tastegeo-compat-tests --bin tastegeo-compat-tests
             if ($LASTEXITCODE -ne 0) { throw 'DIFFERENTIAL_COMPARATOR_BUILD_FAILED' }
         }
         & $executable --kind $Kind --reference $referencePath --candidate $candidatePath `
@@ -412,7 +412,7 @@ function Invoke-DifferentialImageComparison(
         [IO.File]::WriteAllBytes($candidatePath, $CandidateBody)
         $executable = Join-Path $script:DifferentialRunnerRoot 'target\debug\compat-tests.exe'
         if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
-            & cargo build --locked --quiet -p compat-tests --bin compat-tests
+            & cargo build --locked --quiet -p tastegeo-compat-tests --bin tastegeo-compat-tests
             if ($LASTEXITCODE -ne 0) { throw 'DIFFERENTIAL_COMPARATOR_BUILD_FAILED' }
         }
         & $executable --kind image --reference $referencePath --candidate $candidatePath `
@@ -444,7 +444,7 @@ function Invoke-DifferentialGeotiffComparison(
         [IO.File]::WriteAllBytes($candidatePath, $CandidateBody)
         $executable = Join-Path $script:DifferentialRunnerRoot 'target\debug\compat-tests.exe'
         if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
-            & cargo build --locked --quiet -p compat-tests --bin compat-tests
+            & cargo build --locked --quiet -p tastegeo-compat-tests --bin tastegeo-compat-tests
             if ($LASTEXITCODE -ne 0) { throw 'DIFFERENTIAL_COMPARATOR_BUILD_FAILED' }
         }
         & $executable --kind geotiff --reference $referencePath --candidate $candidatePath `

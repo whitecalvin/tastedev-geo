@@ -175,7 +175,7 @@ function Invoke-HostedBuildComponentGate {
     param([string]$Directory)
     $reportPath = Join-Path $Directory 'hosted-build-report.json'
     $gateOutput = (& cargo run --quiet --manifest-path (Join-Path $PSScriptRoot '..\Cargo.toml') `
-            -p compat-tests --bin component-evidence-gate -- `
+            -p tastegeo-compat-tests --bin component-evidence-gate -- `
             --input (Join-Path $Directory 'hosted-build-input.json') `
             --policy (Join-Path $PSScriptRoot '..\docs\release-component-policy.json') `
             --artifact-root (Join-Path $Directory 'artifacts') --output $reportPath 2>&1 | Out-String)

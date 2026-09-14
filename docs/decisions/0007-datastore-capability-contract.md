@@ -25,7 +25,7 @@ PostGIS and file-backed stores differ in projection, filtering, sorting, paging,
 
 ## Verification
 
-- `cargo clippy -p datastore-api --all-targets --all-features -- -D warnings`
-- `cargo test -p datastore-api`
+- `cargo clippy -p tastegeo-datastore-api --all-targets --all-features -- -D warnings`
+- `cargo test -p tastegeo-datastore-api`
 
 Tests cover schema and feature validation, query property validation, capability negotiation, bounded streaming, cancellation, same-backend raster batch routing, cross-backend rejection, read-only write rejection, staged transaction visibility, rollback isolation, and atomic commit publication.

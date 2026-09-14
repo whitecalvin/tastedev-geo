@@ -741,12 +741,12 @@ if ($VerifyReleaseBinary) {
     if (-not $IsWindows) { throw 'release binary import verification requires Windows' }
     Push-Location $rust
     try {
-        & cargo build --release --locked --offline --bin server *> $null
+        & cargo build --release --locked --offline --bin tastegeo-server *> $null
         if ($LASTEXITCODE -ne 0) { throw 'locked offline release server build failed' }
     } finally {
         Pop-Location
     }
-    $binary = Join-Path $rust 'target\release\server.exe'
+    $binary = Join-Path $rust 'target\release\tastegeo-server.exe'
     if (-not (Test-Path -LiteralPath $binary -PathType Leaf)) {
         throw 'release server binary is missing'
     }

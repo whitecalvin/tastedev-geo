@@ -40,7 +40,7 @@ function Write-CanonicalJson {
 function Invoke-DistributedGate {
     param([string]$InputPath, [string]$OutputPath)
     $null = & cargo run --quiet --manifest-path (Join-Path $rustRoot 'Cargo.toml') `
-        -p compat-tests --bin production-distributed-gate -- `
+        -p tastegeo-compat-tests --bin production-distributed-gate -- `
         --input $InputPath --output $OutputPath 2>&1
     $exitCode = $LASTEXITCODE
     $outputExists = Test-Path -LiteralPath $OutputPath -PathType Leaf
@@ -200,7 +200,7 @@ function Invoke-ComponentGate {
     param([string]$Directory)
     $reportPath = Join-Path $Directory 'distributed-runtime-report.json'
     $null = & cargo run --quiet --manifest-path (Join-Path $rustRoot 'Cargo.toml') `
-        -p compat-tests --bin component-evidence-gate -- `
+        -p tastegeo-compat-tests --bin component-evidence-gate -- `
         --input (Join-Path $Directory 'distributed-runtime-input.json') `
         --policy (Join-Path $rustRoot 'docs\release-component-policy.json') `
         --artifact-root (Join-Path $Directory 'artifacts') --output $reportPath 2>&1
@@ -323,7 +323,7 @@ if ($SelfTest) {
         $weak.checks = @($weak.checks | Where-Object id -ne 'automatic-rollback')
         Write-CanonicalJson -Value $weak -Path (Join-Path $component 'distributed-runtime-input.json')
         $null = & cargo run --quiet --manifest-path (Join-Path $rustRoot 'Cargo.toml') `
-            -p compat-tests --bin component-evidence-gate -- `
+            -p tastegeo-compat-tests --bin component-evidence-gate -- `
             --input (Join-Path $component 'distributed-runtime-input.json') `
             --policy (Join-Path $rustRoot 'docs\release-component-policy.json') `
             --artifact-root (Join-Path $component 'artifacts') 2>&1

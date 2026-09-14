@@ -94,7 +94,7 @@ function Assert-NewOutputTarget([string]$Path, [string]$RustRoot) {
 function Invoke-HoldGate([string]$Binary, [string]$InputPath, [string]$Directory) {
     $reportPath = Join-Path $Directory "$Binary-unexpected-report.json"
     $output = (& cargo run --quiet --manifest-path (Join-Path $rust 'Cargo.toml') `
-            -p compat-tests --bin $Binary -- --input $InputPath --output $reportPath 2>&1 | Out-String)
+            -p tastegeo-compat-tests --bin $Binary -- --input $InputPath --output $reportPath 2>&1 | Out-String)
     if ($LASTEXITCODE -ne 3 -or (Test-Path -LiteralPath $reportPath)) {
         throw 'HOLD-safe production template was accepted as release evidence'
     }

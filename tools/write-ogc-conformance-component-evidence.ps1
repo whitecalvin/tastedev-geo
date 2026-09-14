@@ -180,7 +180,7 @@ function Invoke-ComponentGate([string]$Directory) {
     $input = Join-Path $Directory 'ogc-conformance-input.json'
     $artifacts = Join-Path $Directory 'artifacts'
     $report = Join-Path $Directory 'ogc-conformance-report.json'
-    $output = (& cargo run --quiet --manifest-path (Join-Path $rust 'Cargo.toml') -p compat-tests `
+    $output = (& cargo run --quiet --manifest-path (Join-Path $rust 'Cargo.toml') -p tastegeo-compat-tests `
             --bin component-evidence-gate -- --input $input `
             --policy (Join-Path $rust 'docs\release-component-policy.json') `
             --artifact-root $artifacts --output $report 2>&1 | Out-String)

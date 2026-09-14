@@ -173,7 +173,7 @@ After revision 4, copy `docs/native-final-acceptance-input.template.json` outsid
 replace every placeholder with independently verified exact-candidate evidence. Evaluate it with:
 
 ```text
-cargo run -p compat-tests --bin native-final-acceptance-gate -- \
+cargo run -p tastegeo-compat-tests --bin native-final-acceptance-gate -- \
   --input <native-final-input.json> --output <new-pass-report.json>
 ```
 

@@ -24,7 +24,7 @@ Geometry input is untrusted and may be deeply nested, truncated, non-finite, or 
 
 ## Verification
 
-- `cargo clippy -p geometry -p crs --all-targets --all-features -- -D warnings`
-- `cargo test -p geometry -p crs`
+- `cargo clippy -p tastegeo-geometry -p tastegeo-crs --all-targets --all-features -- -D warnings`
+- `cargo test -p tastegeo-geometry -p tastegeo-crs`
 
 Tests cover structural invariants, resource limits, empty geometry, all collection families, GeoJSON, both WKB byte orders, ISO/EWKB Z and SRID, WKT/EWKT, axis policy, identifier aliases, transform domain errors, and 4326/3857 round trips.

@@ -26,7 +26,7 @@ $descriptions = [ordered]@{
 }
 
 foreach ($entry in $descriptions.GetEnumerator()) {
-    $crate = Join-Path $root "crates\$($entry.Key)"
+    $crate = Join-Path $root "crates\tastegeo-$($entry.Key)"
     if (-not (Test-Path -LiteralPath $crate)) { & cargo new --lib $crate --vcs none | Out-Null }
     $sourcePath = Join-Path $crate 'src\lib.rs'
     if ((Test-Path -LiteralPath $sourcePath) -and (Get-Content -LiteralPath $sourcePath -Raw -Encoding UTF8) -notmatch 'pub fn add') { continue }
@@ -62,11 +62,11 @@ fn main() {
 mod tests {
     #[test]
     fn binary_scaffold_builds() {
-        assert_eq!(env!("CARGO_PKG_NAME"), "server");
+        assert_eq!(env!("CARGO_PKG_NAME"), "tastegeo-server");
     }
 }
 '@
-$serverPath = Join-Path $root 'crates\server\src\main.rs'
+$serverPath = Join-Path $root 'crates\tastegeo-server\src\main.rs'
 if (-not (Test-Path -LiteralPath $serverPath) -or (Get-Content -LiteralPath $serverPath -Raw -Encoding UTF8) -match 'server scaffold') {
     [IO.File]::WriteAllText($serverPath, $serverSource, (New-Object Text.UTF8Encoding($false)))
 }

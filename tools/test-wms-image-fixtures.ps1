@@ -10,7 +10,7 @@ $manifest = Join-Path $root 'tests\fixtures\requests\wms-images.json'
 $fixtures = @('wms-getmap-world-png', 'wms-legend-world-jpeg')
 foreach ($fixture in $fixtures) {
     $directory = Join-Path $FixtureRoot $fixture
-    & cargo run -q -p compat-tests --bin compat-tests --manifest-path (Join-Path $root 'Cargo.toml') -- `
+    & cargo run -q -p tastegeo-compat-tests --bin tastegeo-compat-tests --manifest-path (Join-Path $root 'Cargo.toml') -- `
         --kind image `
         --reference (Join-Path $directory 'body.normalized') `
         --candidate (Join-Path $directory 'body.raw') | Out-Null

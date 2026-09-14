@@ -25,7 +25,7 @@ Requests must never observe a partially reloaded configuration or a catalog with
 
 ## Verification
 
-- `cargo test -p config -p catalog`
-- `cargo clippy -p config -p catalog --all-targets --all-features -- -D warnings`
+- `cargo test -p tastegeo-config -p tastegeo-catalog`
+- `cargo clippy -p tastegeo-config -p tastegeo-catalog --all-targets --all-features -- -D warnings`
 
 The tests cover invalid initial documents, failed reload preservation, atomic overwrite and round-trip, broken references, deserialized literal secrets, and concurrent readers during repeated catalog reloads.

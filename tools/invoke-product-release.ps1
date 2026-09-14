@@ -23,7 +23,7 @@ if (-not ($productText | Test-Json -SchemaFile (Join-Path $shared 'release-produ
 }
 $product = $productText | ConvertFrom-Json -Depth 30
 $versionMatch = [regex]::Match(
-    (Get-Content -LiteralPath (Join-Path $root 'crates\server\Cargo.toml') -Raw),
+    (Get-Content -LiteralPath (Join-Path $root 'crates\tastegeo-server\Cargo.toml') -Raw),
     '(?m)^version\s*=\s*"(\d+\.\d+\.\d+)"'
 )
 if (-not $versionMatch.Success -or $versionMatch.Groups[1].Value -cne [string]$product.product.version) {
@@ -55,6 +55,44 @@ function Confirm-ReleaseTag {
     }
 }
 
+function Assert-ReleaseWhitespace {
+    $errors = @()
+    foreach ($arguments in @(
+        @('-C', $root, 'diff', '--check'),
+        @('-C', $root, 'diff', '--cached', '--check')
+    )) {
+        $output = @(& git.exe @arguments 2>&1)
+        $exitCode = $LASTEXITCODE
+        $global:LASTEXITCODE = 0
+        if ($exitCode -ne 0) { $errors += $output }
+    }
+
+    $untracked = @(& git.exe -C $root ls-files --others --exclude-standard 2>&1)
+    if ($LASTEXITCODE -ne 0) {
+        throw "Could not enumerate untracked release inputs: $($untracked -join [Environment]::NewLine)"
+    }
+    $global:LASTEXITCODE = 0
+    $emptyFile = [IO.Path]::GetTempFileName()
+    try {
+        foreach ($relativePath in $untracked) {
+            $path = Join-Path $root ([string]$relativePath)
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { continue }
+            $output = @(& git.exe diff --no-index --check -- $emptyFile $path 2>&1)
+            $global:LASTEXITCODE = 0
+            $whitespaceErrors = @($output | Where-Object {
+                $_ -match 'trailing whitespace|space before tab|new blank line at EOF'
+            })
+            if ($whitespaceErrors.Count -gt 0) { $errors += $whitespaceErrors }
+        }
+    }
+    finally {
+        Remove-Item -LiteralPath $emptyFile -Force -ErrorAction SilentlyContinue
+    }
+    if ($errors.Count -gt 0) {
+        throw "Release input whitespace validation failed before tag confirmation:`n$($errors -join [Environment]::NewLine)"
+    }
+}
+
 function Set-TasteGeoReleaseVersion {
     param(
         [Parameter(Mandatory = $true)][string]$OldVersion,
@@ -63,7 +101,7 @@ function Set-TasteGeoReleaseVersion {
     )
     if ($OldVersion -ceq $NewVersion) { return }
 
-    $manifestPath = Join-Path $root 'crates\server\Cargo.toml'
+    $manifestPath = Join-Path $root 'crates\tastegeo-server\Cargo.toml'
     $manifest = Get-Content -LiteralPath $manifestPath -Raw
     $versionPattern = [regex]::new(
         ('(?m)(^version\s*=\s*")' + [regex]::Escape($OldVersion) + '("\s*$)')
@@ -313,7 +351,8 @@ if ($Plan) {
     if ($LASTEXITCODE -ne 0) { throw 'TasteGeo Windows release plan failed.' }
     & (Join-Path $PSScriptRoot 'prepare-linux-release.ps1') -Plan
     if ($LASTEXITCODE -ne 0) { throw 'TasteGeo Linux release plan failed.' }
-    & (Join-Path $PSScriptRoot 'promote-website-release.ps1') -Plan
+    & (Join-Path $shared 'Publish-ProductWebsitePromotion.ps1') `
+        -Config (Join-Path $root 'release.product.json') -Plan
     if ($LASTEXITCODE -ne 0) { throw 'TasteGeo website promotion plan failed.' }
     & (Join-Path $shared 'Test-ProductReleaseReadiness.ps1') `
         -Config (Join-Path $root 'release.readiness.json') -Plan
@@ -348,8 +387,11 @@ if ([string]::IsNullOrWhiteSpace($gitSigningKey) -or
     -not (Test-Path -LiteralPath $gitSigningKey -PathType Leaf)) {
     throw 'TasteGeo Git SSH signing public key is not configured or is unavailable.'
 }
-if (-not $Resume -and -not $Yes) {
-    Confirm-ReleaseTag -ExpectedTag "v$candidateVersionText"
+if (-not $Resume) {
+    Assert-ReleaseWhitespace
+    if (-not $Yes) {
+        Confirm-ReleaseTag -ExpectedTag "v$candidateVersionText"
+    }
 }
 if (-not $Resume -and $candidateVersionText -cne $version) {
     Set-TasteGeoReleaseVersion `
@@ -434,9 +476,3 @@ $releaseParameters = @{
 Initialize-TasteGeoDistributionRepository
 & (Join-Path $shared 'Publish-ProductRelease.ps1') @releaseParameters
 if ($LASTEXITCODE -ne 0) { throw 'TasteGeo GitHub release publication failed.' }
-if ($Publish) {
-    & (Join-Path $PSScriptRoot 'promote-website-release.ps1') -Resume:$resumePublication
-    if ($LASTEXITCODE -ne 0) {
-        throw 'TasteGeo GitHub releases are published, but tastegeo-web promotion failed. Resume the same release after correcting only the website promotion input.'
-    }
-}

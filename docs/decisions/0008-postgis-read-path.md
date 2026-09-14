@@ -27,8 +27,8 @@ The first datastore vertical slice must discover spatial schemas, push supported
 
 ## Verification
 
-- `cargo clippy -p datastore-api -p store-postgis --all-targets --all-features -- -D warnings`
-- `cargo test -p datastore-api -p store-postgis`
-- `cargo test -p store-postgis tests::integration_discovers_and_streams_postgis_without_writes -- --ignored --exact`
+- `cargo clippy -p tastegeo-datastore-api -p tastegeo-store-postgis --all-targets --all-features -- -D warnings`
+- `cargo test -p tastegeo-datastore-api -p tastegeo-store-postgis`
+- `cargo test -p tastegeo-store-postgis tests::integration_discovers_and_streams_postgis_without_writes -- --ignored --exact`
 
 The external integration test loads `POSTGIS_URL` without printing it and performs only reads. It verifies schema discovery, typed streaming, ID sorting, paging, parameterized equality, BBOX execution, and cancellation against the configured PostGIS instance without creating or changing data.

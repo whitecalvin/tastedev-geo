@@ -26,7 +26,7 @@ OGC requests cross authentication, resource authorization, proxy metadata, loggi
 
 ## Verification
 
-- `cargo test -p security -p observability -p server`
-- `cargo clippy -p security -p observability -p server --all-targets --all-features -- -D warnings`
+- `cargo test -p tastegeo-security -p tastegeo-observability -p tastegeo-server`
+- `cargo clippy -p tastegeo-security -p tastegeo-observability -p tastegeo-server --all-targets --all-features -- -D warnings`
 
 Tests cover anonymous and unmatched denial, resource and action isolation, service-boundary wildcards, secret redaction, bounded metric labels, HTTP allow/deny behavior, trusted proxy address resolution, audit emission, and credential/query non-disclosure.

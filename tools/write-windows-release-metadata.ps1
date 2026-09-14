@@ -4,7 +4,7 @@ param([switch]$RequireCodeSigning)
 $ErrorActionPreference = 'Stop'
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $versionMatch = [regex]::Match(
-    (Get-Content -LiteralPath (Join-Path $root 'crates\server\Cargo.toml') -Raw),
+    (Get-Content -LiteralPath (Join-Path $root 'crates\tastegeo-server\Cargo.toml') -Raw),
     '(?m)^version\s*=\s*"(\d+\.\d+\.\d+)"'
 )
 if (-not $versionMatch.Success) { throw 'TasteGeo server version is unavailable.' }

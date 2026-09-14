@@ -12,7 +12,7 @@
     "release:product:publish": "pwsh.exe -NoProfile -NoLogo -File ../tools/cross-platform-release/Invoke-ProductRelease.ps1 -Config release.pipeline.json -Publish",
     "release:product:resume": "pwsh.exe -NoProfile -NoLogo -File ../tools/cross-platform-release/Invoke-ProductRelease.ps1 -Config release.pipeline.json -Publish -Resume",
     "release:product:force": "pwsh.exe -NoProfile -NoLogo -File ../tools/cross-platform-release/Invoke-ProductRelease.ps1 -Config release.pipeline.json -Publish -Force",
-    "website:publish": "pwsh.exe -NoProfile -NoLogo -File tools/promote-website-release.ps1",
-    "website:publish:check": "pwsh.exe -NoProfile -NoLogo -File tools/promote-website-release.ps1 -Plan"
+    "website:publish": "pwsh.exe -NoProfile -NoLogo -File ../tools/cross-platform-release/Publish-ProductWebsitePromotion.ps1 -Config release.product.json",
+    "website:publish:check": "pwsh.exe -NoProfile -NoLogo -File ../tools/cross-platform-release/Publish-ProductWebsitePromotion.ps1 -Config release.product.json -Plan"
   }
 }

@@ -93,23 +93,27 @@ Java 기반 GeoServer의 주요 기능과 외부 호환성을 Rust로 재구현�
 
 Rust 워크스페이스를 기능 경계별 crate로 분리한다.
 
-- `server`: HTTP, TLS, 압축, 스트리밍, 요청 제한
-- `ogc-common`: OWS 공통 파라미터, 버전 협상, 예외 모델
-- `wms`, `wfs`, `wmts`, `wcs`: 서비스별 프로토콜과 실행 계획
-- `catalog`: 워크스페이스·스토어·레이어·스타일 메타모델
-- `config`: 설정 로딩, 스키마 검증, 버전 마이그레이션
-- `datastore-api`: 벡터/래스터 저장소 공통 trait
-- `store-postgis`, `store-geopackage`, `store-shapefile`, `store-geotiff`
-- `filter`: OGC Filter/CQL 파서, AST, 타입 검사, SQL 푸시다운
-- `crs`: CRS 식별, 축 순서, 좌표 변환, 정밀도 정책
-- `render`: 심볼라이저, 라벨 배치, 합성, 이미지 인코딩
-- `style`: SLD/SE 파싱, 검증, 내부 스타일 표현
-- `tile-cache`: 키 생성, 메타타일, 저장·무효화 정책
-- `security`: 인증, 역할, 리소스 접근 정책, 비밀정보 처리
-- `rest-api`: 관리 API와 비동기 작업
-- `plugin-api`: 버전이 명시된 확장 ABI/API와 capability 모델
-- `observability`: 구조화 로그, 메트릭, 추적, 감사 이벤트
-- `compat-tests`: 기준 GeoServer와 Rust 구현의 차등 시험 도구
+`crates/` 바로 아래의 물리 디렉터리, Cargo package 및 dependency 이름은 모두
+`tastegeo-<논리 crate 이름>` 형식을 사용하며 Rust import에서는 하이픈을 밑줄로 바꾼
+`tastegeo_<논리_crate_이름>`을 사용한다.
+
+- `tastegeo-server`: HTTP, TLS, 압축, 스트리밍, 요청 제한
+- `tastegeo-ogc-common`: OWS 공통 파라미터, 버전 협상, 예외 모델
+- `tastegeo-wms`, `tastegeo-wfs`, `tastegeo-wmts`, `tastegeo-wcs`: 서비스별 프로토콜과 실행 계획
+- `tastegeo-catalog`: 워크스페이스·스토어·레이어·스타일 메타모델
+- `tastegeo-config`: 설정 로딩, 스키마 검증, 버전 마이그레이션
+- `tastegeo-datastore-api`: 벡터/래스터 저장소 공통 trait
+- `tastegeo-store-postgis`, `tastegeo-store-geopackage`, `tastegeo-store-shapefile`, `tastegeo-store-geotiff`
+- `tastegeo-filter`: OGC Filter/CQL 파서, AST, 타입 검사, SQL 푸시다운
+- `tastegeo-crs`: CRS 식별, 축 순서, 좌표 변환, 정밀도 정책
+- `tastegeo-render`: 심볼라이저, 라벨 배치, 합성, 이미지 인코딩
+- `tastegeo-style`: SLD/SE 파싱, 검증, 내부 스타일 표현
+- `tastegeo-tile-cache`: 키 생성, 메타타일, 저장·무효화 정책
+- `tastegeo-security`: 인증, 역할, 리소스 접근 정책, 비밀정보 처리
+- `tastegeo-rest-api`: 관리 API와 비동기 작업
+- `tastegeo-plugin-api`: 버전이 명시된 확장 ABI/API와 capability 모델
+- `tastegeo-observability`: 구조화 로그, 메트릭, 추적, 감사 이벤트
+- `tastegeo-compat-tests`: 기준 GeoServer와 Rust 구현의 차등 시험 도구
 
 핵심 원칙은 프로토콜 파싱, 도메인 모델, 실행 계획, 데이터 접근, 렌더링을 분리하는 것이다. 특정 저장소나 웹 프레임워크가 OGC 서비스 로직을 지배하지 않도록 한다.
 

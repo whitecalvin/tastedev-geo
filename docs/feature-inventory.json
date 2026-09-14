@@ -71,7 +71,7 @@
       "name": "HTTP server and common OGC request model",
       "source_state": "present",
       "release_state": "hold",
-      "crates": ["ogc-common", "server"],
+      "crates": ["tastegeo-ogc-common", "tastegeo-server"],
       "compatibility_case_ids": ["DIFF-007", "DIFF-010"]
     },
     {
@@ -80,7 +80,7 @@
       "name": "Validated configuration and catalog snapshots",
       "source_state": "present",
       "release_state": "hold",
-      "crates": ["catalog", "config"],
+      "crates": ["tastegeo-catalog", "tastegeo-config"],
       "compatibility_case_ids": []
     },
     {
@@ -89,7 +89,7 @@
       "name": "Bounded observability",
       "source_state": "present",
       "release_state": "hold",
-      "crates": ["observability"],
+      "crates": ["tastegeo-observability"],
       "compatibility_case_ids": []
     },
     {
@@ -98,7 +98,7 @@
       "name": "Authentication and authorization policy",
       "source_state": "present",
       "release_state": "hold",
-      "crates": ["security"],
+      "crates": ["tastegeo-security"],
       "compatibility_case_ids": ["DIFF-008", "DIFF-015"]
     },
     {
@@ -107,7 +107,7 @@
       "name": "Geometry, CRS, and filter semantics",
       "source_state": "present",
       "release_state": "hold",
-      "crates": ["crs", "filter", "geometry"],
+      "crates": ["tastegeo-crs", "tastegeo-filter", "tastegeo-geometry"],
       "compatibility_case_ids": []
     },
     {
@@ -116,7 +116,7 @@
       "name": "Datastore capabilities and PostGIS transport",
       "source_state": "present",
       "release_state": "hold",
-      "crates": ["datastore-api", "postgis-transport"],
+      "crates": ["tastegeo-datastore-api", "tastegeo-postgis-transport"],
       "compatibility_case_ids": ["DIFF-016"]
     },
     {
@@ -125,7 +125,7 @@
       "name": "PostGIS, GeoPackage, and Shapefile vector stores",
       "source_state": "present",
       "release_state": "hold",
-      "crates": ["store-geopackage", "store-postgis", "store-shapefile"],
+      "crates": ["tastegeo-store-geopackage", "tastegeo-store-postgis", "tastegeo-store-shapefile"],
       "compatibility_case_ids": []
     },
     {
@@ -134,7 +134,7 @@
       "name": "GeoTIFF and COG raster store",
       "source_state": "present",
       "release_state": "hold",
-      "crates": ["store-geotiff"],
+      "crates": ["tastegeo-store-geotiff"],
       "compatibility_case_ids": []
     },
     {
@@ -143,7 +143,7 @@
       "name": "SLD style evaluation and rendering",
       "source_state": "present",
       "release_state": "hold",
-      "crates": ["render", "style"],
+      "crates": ["tastegeo-render", "tastegeo-style"],
       "compatibility_case_ids": []
     },
     {
@@ -152,7 +152,7 @@
       "name": "Web Map Service core profile",
       "source_state": "present",
       "release_state": "hold",
-      "crates": ["wms"],
+      "crates": ["tastegeo-wms"],
       "compatibility_case_ids": ["DIFF-004", "DIFF-006", "DIFF-011", "DIFF-012"]
     },
     {
@@ -161,7 +161,7 @@
       "name": "Web Feature Service and PostGIS locking",
       "source_state": "present",
       "release_state": "hold",
-      "crates": ["lock-postgis", "wfs"],
+      "crates": ["tastegeo-lock-postgis", "tastegeo-wfs"],
       "compatibility_case_ids": ["DIFF-001", "DIFF-005", "DIFF-009", "DIFF-013"]
     },
     {
@@ -170,7 +170,7 @@
       "name": "Web Map Tile Service and bounded tile cache",
       "source_state": "present",
       "release_state": "hold",
-      "crates": ["tile-cache", "wmts"],
+      "crates": ["tastegeo-tile-cache", "tastegeo-wmts"],
       "compatibility_case_ids": ["DIFF-003", "DIFF-014", "DIFF-017"]
     },
     {
@@ -179,7 +179,7 @@
       "name": "Web Coverage Service core profile",
       "source_state": "present",
       "release_state": "hold",
-      "crates": ["wcs"],
+      "crates": ["tastegeo-wcs"],
       "compatibility_case_ids": ["DIFF-002"]
     },
     {
@@ -188,7 +188,7 @@
       "name": "Core REST management API",
       "source_state": "present",
       "release_state": "hold",
-      "crates": ["rest-api"],
+      "crates": ["tastegeo-rest-api"],
       "compatibility_case_ids": []
     },
     {
@@ -197,7 +197,7 @@
       "name": "Policy-bound external services and outbound HTTP",
       "source_state": "present",
       "release_state": "hold",
-      "crates": ["external-services", "outbound-http"],
+      "crates": ["tastegeo-external-services", "tastegeo-outbound-http"],
       "compatibility_case_ids": []
     },
     {
@@ -206,7 +206,7 @@
       "name": "Versioned plugin API",
       "source_state": "present",
       "release_state": "hold",
-      "crates": ["plugin-api"],
+      "crates": ["tastegeo-plugin-api"],
       "compatibility_case_ids": []
     },
     {
@@ -215,7 +215,7 @@
       "name": "Compatibility fixture and differential test support",
       "source_state": "present",
       "release_state": "hold",
-      "crates": ["compat-tests"],
+      "crates": ["tastegeo-compat-tests"],
       "compatibility_case_ids": [],
       "verification_tools": [
         "tools/test-release-environment-preflight.ps1",

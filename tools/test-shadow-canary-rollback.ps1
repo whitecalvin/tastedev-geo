@@ -36,7 +36,7 @@ $gateName = if ($IsWindows) { 'rollout-gate.exe' } else { 'rollout-gate' }
 $gate = Join-Path $rust "target/release/$gateName"
 if (-not (Test-Path -LiteralPath $gate -PathType Leaf)) {
     & cargo build --quiet --locked --release --manifest-path (Join-Path $rust 'Cargo.toml') `
-        -p compat-tests --bin rollout-gate
+        -p tastegeo-compat-tests --bin rollout-gate
     if ($LASTEXITCODE -ne 0) { throw 'local rollout decision gate build failed' }
 }
 $gateItem = Get-Item -LiteralPath $gate -Force

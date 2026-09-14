@@ -11,7 +11,7 @@ Create a schema-version 1 JSON document containing `stage`, `policy`, and `obser
 Run the deterministic gate:
 
 ```text
-cargo run --locked -p compat-tests --bin rollout-gate -- --input <observation-file> --output <decision-file>
+cargo run --locked -p tastegeo-compat-tests --bin rollout-gate -- --input <observation-file> --output <decision-file>
 ```
 
 Exit code 0 means `advance`, 2 means `rollback`, and 3 means `hold`. Invalid schemas or policies fail without a rollout decision. The report contains only counts, a stable reason code, stage, and action.

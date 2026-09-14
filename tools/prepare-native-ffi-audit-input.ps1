@@ -114,7 +114,7 @@ function Assert-HoldInput {
     $report = "$Path.report-should-not-exist"
     if (Test-Path -LiteralPath $report) { throw 'native FFI HOLD probe output already exists' }
     $null = & cargo run --quiet --manifest-path (Join-Path $rustRoot 'Cargo.toml') `
-        -p compat-tests --bin native-ffi-audit-gate -- --input $Path --output $report 2>&1
+        -p tastegeo-compat-tests --bin native-ffi-audit-gate -- --input $Path --output $report 2>&1
     if ($LASTEXITCODE -ne 3 -or (Test-Path -LiteralPath $report)) {
         throw 'prepared native FFI input is not HOLD-safe'
     }
