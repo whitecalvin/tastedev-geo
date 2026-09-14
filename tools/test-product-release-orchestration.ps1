@@ -18,6 +18,11 @@ foreach ($stage in $windows.commands.finalize) {
         throw 'Every TasteGeo Windows finalize stage must be independently checkpointed with hashed outputs.'
     }
 }
+$packageStage = $windows.commands.finalize | Where-Object checkpointId -CEQ 'package-installers' | Select-Object -First 1
+if ($null -ne $packageStage.PSObject.Properties['requiredPaths'] -and
+    @($packageStage.requiredPaths).Count -ne 0) {
+    throw 'The package-installers stage must not require MSI or NSIS outputs before it runs.'
+}
 foreach ($stageId in @('sign-msi','sign-nsis')) {
     $stage = $windows.commands.finalize | Where-Object checkpointId -CEQ $stageId | Select-Object -First 1
     if (@($stage.recoverableInputs).Count -ne 1 -or @($stage.authenticodeOutputs).Count -ne 1) {
@@ -79,6 +84,15 @@ if ($whitespaceGate -lt 0 -or $tagConfirmation -lt 0 -or $versionMutation -lt 0 
 foreach ($token in @("'diff', '--check'", "'diff', '--cached', '--check'", "ls-files --others --exclude-standard")) {
     if (-not $adapter.Contains($token, [StringComparison]::Ordinal)) {
         throw "Release whitespace validation does not cover all Git input states: $token"
+    }
+}
+foreach ($token in @(
+    "'release.windows.json'",
+    '$configMatchesOrHasSafeFinalizeRepair',
+    '$windowsCheckpointToAdvance.configSha256 = $windowsConfigHash'
+)) {
+    if (-not $adapter.Contains($token, [StringComparison]::Ordinal)) {
+        throw "Windows finalize-config repair cannot preserve and advance the signed executable checkpoint: $token"
     }
 }
 if ($adapter.Contains('promote-website-release.ps1', [StringComparison]::Ordinal)) {

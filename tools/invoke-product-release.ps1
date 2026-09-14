@@ -268,7 +268,7 @@ $resumeWindows = $Resume -and (
     (Test-Path -LiteralPath $unsignedWindowsArtifact -PathType Leaf)
 )
 $windowsCheckpointToAdvance = $null
-if (-not $Plan -and -not $Resume -and
+if (-not $Plan -and
     $candidateVersionText -ceq $version -and
     (Test-Path -LiteralPath $windowsCheckpointPath -PathType Leaf)) {
     $checkpointCandidate = Get-Content -LiteralPath $windowsCheckpointPath -Raw |
@@ -279,8 +279,10 @@ if (-not $Plan -and -not $Resume -and
         ForEach-Object { $_.Substring(3).Trim().Replace('\', '/') } | Sort-Object -Unique)
     $safeResumePaths = @(
         'IMPLEMENTATION_STATUS.md',
+        'release.windows.json',
         'tools/build-windows-release.ps1',
-        'tools/invoke-product-release.ps1'
+        'tools/invoke-product-release.ps1',
+        'tools/test-product-release-orchestration.ps1'
     )
     $currentHead = Invoke-Checked git.exe @('-C', $root, 'rev-parse', 'HEAD')
     $windowsConfigHash = (Get-FileHash -LiteralPath (Join-Path $root 'release.windows.json') `
@@ -307,17 +309,21 @@ if (-not $Plan -and -not $Resume -and
         $signature.SignerCertificate.Subject.Contains(
             'O=지엑스소프트', [StringComparison]::OrdinalIgnoreCase
         ) -and $null -ne $signature.TimeStamperCertificate
+    $finalizeConfigRepair = $checkpointCandidate.configSha256 -cne $windowsConfigHash -and
+        $changedPaths -contains 'release.windows.json'
+    $configMatchesOrHasSafeFinalizeRepair =
+        $checkpointCandidate.configSha256 -ceq $windowsConfigHash -or $finalizeConfigRepair
     if ($changedPaths.Count -gt 0 -and
         @($changedPaths | Where-Object { $_ -notin $safeResumePaths }).Count -eq 0 -and
         $checkpointCandidate.productId -ceq 'tastegeo' -and
         $checkpointCandidate.version -ceq $version -and
         $checkpointCandidate.sourceCommit -ceq $currentHead -and
-        $checkpointCandidate.configSha256 -ceq $windowsConfigHash -and
+        $configMatchesOrHasSafeFinalizeRepair -and
         $checkpointCandidate.status -in @('signing', 'signed') -and
         $checkpointFilesMatch -and $signedExecutableIsReusable) {
         $resumeWindows = $true
         $windowsCheckpointToAdvance = $checkpointCandidate
-        Write-Output 'Windows application inputs are unchanged; the verified signed executable checkpoint will be reused after committing the release-script repair.'
+        Write-Output 'Windows application inputs are unchanged; the verified signed executable checkpoint will be reused after committing the release-orchestration repair.'
     }
 }
 if ($Resume -and -not $resumeWindows) {
@@ -401,7 +407,7 @@ if (-not $Resume -and $candidateVersionText -cne $version) {
     $product = $productText | ConvertFrom-Json -Depth 30
 }
 
-if (-not $Resume -or -not $resumeWindows) {
+if (-not $Resume -or -not $resumeWindows -or $null -ne $windowsCheckpointToAdvance) {
     Invoke-Checked git.exe @('-C', $root, 'add', '--all') | Out-Null
     Invoke-Checked git.exe @('-C', $root, 'diff', '--cached', '--check') | Out-Null
     $stagedFiles = Invoke-Checked git.exe @('-C', $root, 'diff', '--cached', '--name-only')
@@ -424,6 +430,7 @@ if (-not $Resume -or -not $resumeWindows) {
     }
     if ($null -ne $windowsCheckpointToAdvance) {
         $windowsCheckpointToAdvance.sourceCommit = $localHead
+        $windowsCheckpointToAdvance.configSha256 = $windowsConfigHash
         $windowsCheckpointToAdvance.updatedAt = [DateTimeOffset]::UtcNow.ToString('o')
         $windowsCheckpointToAdvance | ConvertTo-Json -Depth 30 |
             Set-Content -LiteralPath $windowsCheckpointPath -Encoding utf8NoBOM

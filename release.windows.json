@@ -64,10 +64,6 @@
         ],
         "outputs": [
           "artifacts/release/windows-x86_64/tastegeo_{version}_windows_x64.zip"
-        ],
-        "requiredPaths": [
-          "artifacts/release/windows-x86_64/tastegeo_{version}_windows_x64.msi",
-          "artifacts/release/windows-x86_64/tastegeo_{version}_windows_x64-setup.exe"
         ]
       },
       {
