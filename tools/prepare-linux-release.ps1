@@ -156,8 +156,11 @@ fi
 cd source
 export CARGO_TARGET_DIR="$release_dir/target"
 "$cargo" build --locked --release --all-features -p tastegeo-server --bin tastegeo-server
-binary="$CARGO_TARGET_DIR/release/server"
-test -s "$binary"
+  binary="$CARGO_TARGET_DIR/release/tastegeo-server"
+  if [[ ! -s "$binary" ]]; then
+    echo "TasteGeo release binary is missing or empty: $binary" >&2
+    exit 1
+  fi
 digest="$(sha256sum "$binary" | awk '{print $1}')"
 cp "$binary" "$release_dir/tastegeo-server"
 packager='/home/whitecalvin/.cargo/bin/cargo-packager'

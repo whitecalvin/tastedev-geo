@@ -56,6 +56,8 @@ foreach ($token in @(
 }
 $linuxBuilder = Get-Content -LiteralPath (Join-Path $root 'tools/prepare-linux-release.ps1') -Raw
 foreach ($token in @(
+    '$CARGO_TARGET_DIR/release/tastegeo-server',
+    'TasteGeo release binary is missing or empty',
     'tastegeo.service',
     'install-daemon.sh',
     'remove-daemon.sh',
@@ -88,6 +90,8 @@ foreach ($token in @("'diff', '--check'", "'diff', '--cached', '--check'", "ls-f
 }
 foreach ($token in @(
     "'release.windows.json'",
+    "'tools/prepare-linux-release.ps1'",
+    "@('signing', 'signed', 'prepared')",
     '$configMatchesOrHasSafeFinalizeRepair',
     '$windowsCheckpointToAdvance.configSha256 = $windowsConfigHash'
 )) {

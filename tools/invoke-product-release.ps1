@@ -282,6 +282,7 @@ if (-not $Plan -and
         'release.windows.json',
         'tools/build-windows-release.ps1',
         'tools/invoke-product-release.ps1',
+        'tools/prepare-linux-release.ps1',
         'tools/test-product-release-orchestration.ps1'
     )
     $currentHead = Invoke-Checked git.exe @('-C', $root, 'rev-parse', 'HEAD')
@@ -319,7 +320,7 @@ if (-not $Plan -and
         $checkpointCandidate.version -ceq $version -and
         $checkpointCandidate.sourceCommit -ceq $currentHead -and
         $configMatchesOrHasSafeFinalizeRepair -and
-        $checkpointCandidate.status -in @('signing', 'signed') -and
+        $checkpointCandidate.status -in @('signing', 'signed', 'prepared') -and
         $checkpointFilesMatch -and $signedExecutableIsReusable) {
         $resumeWindows = $true
         $windowsCheckpointToAdvance = $checkpointCandidate
