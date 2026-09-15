@@ -1,5 +1,9 @@
 [CmdletBinding()]
-param([switch]$Plan, [switch]$Resume)
+param(
+    [switch]$Plan,
+    [switch]$Resume,
+    [string]$BinarySourceRevision
+)
 
 $ErrorActionPreference = 'Stop'
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
@@ -77,6 +81,21 @@ if ($LASTEXITCODE -ne 0 -or $head -notmatch '^[0-9a-f]{40}$') { throw 'Git HEAD 
 if (-not [string]::IsNullOrWhiteSpace((& git -C $root status --porcelain --untracked-files=all | Out-String).Trim())) {
     throw 'TasteGeo Linux release requires a clean working tree.'
 }
+$linuxBuildRevision = $head
+if ($Resume -and -not [string]::IsNullOrWhiteSpace($BinarySourceRevision)) {
+    if ($BinarySourceRevision -notmatch '^[0-9a-f]{40}$') {
+        throw 'The reusable Linux binary source revision is invalid.'
+    }
+    & git -C $root cat-file -e "$BinarySourceRevision`^{commit}"
+    if ($LASTEXITCODE -ne 0) { throw 'The reusable Linux binary source revision is unavailable.' }
+    $applicationPaths = @('Cargo.toml', 'Cargo.lock', 'crates', 'assets', 'packaging')
+    $applicationChanges = @(& git -C $root diff --name-only $BinarySourceRevision $head -- @applicationPaths)
+    if ($LASTEXITCODE -ne 0 -or $applicationChanges.Count -ne 0) {
+        throw 'Application build inputs changed after the reusable Linux binary source revision.'
+    }
+    $linuxBuildRevision = $BinarySourceRevision
+    Write-Output "Reusing unchanged Linux application build inputs from $linuxBuildRevision"
+}
 
 if ($Resume -and (Test-Path -LiteralPath $entryPath -PathType Leaf)) {
     $entry = Get-Content -LiteralPath $entryPath -Raw | ConvertFrom-Json -Depth 20
@@ -110,7 +129,7 @@ $sourceHashPath = "$sourceArchive.sha256"
 $binary = Join-Path $staging 'tastegeo-server'
 $provenance = Join-Path $staging 'binary-provenance.json'
 $packageDirectory = Join-Path $staging "tastegeo_${version}_linux_x86_64"
-$remoteDirectory = "$($config.releaseSourceRoot)/v${version}-$($head.Substring(0,12))"
+$remoteDirectory = "$($config.releaseSourceRoot)/v${version}-$($linuxBuildRevision.Substring(0,12))"
 $target = "$($config.user)@$($config.host)"
 $sshOptions = @(
     '-o', 'BatchMode=yes', '-o', 'IdentitiesOnly=yes',
@@ -182,7 +201,7 @@ printf '{"schema_version":1,"source_commit":"__HEAD__","candidate_sha256":"%s"}\
 '@
     $buildScript = $buildScript.Replace('__REMOTE__', $remoteDirectory).
         Replace('__CARGO__', [string]$config.cargoPath).
-        Replace('__HEAD__', $head).
+        Replace('__HEAD__', $linuxBuildRevision).
         Replace('__VERSION__', $version).
         Replace('__DEB__', $debName).
         Replace('__APPIMAGE__', $appImageName).

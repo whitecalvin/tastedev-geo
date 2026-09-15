@@ -106,8 +106,8 @@ try {
             dependsOn = @($_.dependencies | ForEach-Object { [string]$_ } | Sort-Object)
         }
     })
-    $serverPackage = $metadata.packages | Where-Object name -eq 'server' | Select-Object -First 1
-    if ($null -eq $serverPackage) { throw 'server package is absent from Cargo metadata' }
+    $serverPackage = $metadata.packages | Where-Object name -eq 'tastegeo-server' | Select-Object -First 1
+    if ($null -eq $serverPackage) { throw 'tastegeo-server package is absent from Cargo metadata' }
     $sbom = [ordered]@{
         bomFormat = 'CycloneDX'
         specVersion = '1.6'

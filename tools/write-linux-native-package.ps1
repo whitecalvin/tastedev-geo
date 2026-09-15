@@ -92,8 +92,8 @@ try {
         throw 'bounded Cargo metadata generation failed'
     }
     $metadata = $metadataText | ConvertFrom-Json -Depth 100
-    $serverPackage = $metadata.packages | Where-Object name -eq 'server' | Select-Object -First 1
-    if ($null -eq $serverPackage) { throw 'server package is absent from Cargo metadata' }
+    $serverPackage = $metadata.packages | Where-Object name -eq 'tastegeo-server' | Select-Object -First 1
+    if ($null -eq $serverPackage) { throw 'tastegeo-server package is absent from Cargo metadata' }
     $components = @($metadata.packages | Sort-Object name, version | ForEach-Object {
         [ordered]@{ type='library'; 'bom-ref'=[string]$_.id; name=[string]$_.name; version=[string]$_.version;
             purl="pkg:cargo/$([uri]::EscapeDataString([string]$_.name))@$([uri]::EscapeDataString([string]$_.version))" }

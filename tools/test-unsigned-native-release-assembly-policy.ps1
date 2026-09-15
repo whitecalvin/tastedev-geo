@@ -21,7 +21,11 @@ foreach ($token in @('tastegeo-windows-x86_64.zip','tastegeo-linux-x86_64.tar','
 }
 $linux=Get-Content -LiteralPath (Join-Path $root 'tools\write-linux-native-package.ps1') -Raw
 foreach ($token in @('x86_64-unknown-linux-gnu','application_input_equivalence=$true','candidate_sha256',
-        'CycloneDX','binary-provenance.json')) {
+        'CycloneDX','binary-provenance.json',"Where-Object name -eq 'tastegeo-server'")) {
     if (-not $linux.Contains($token,[StringComparison]::Ordinal)) { throw "Linux package marker missing: $token" }
+}
+$windows=Get-Content -LiteralPath (Join-Path $root 'tools\write-windows-native-package.ps1') -Raw
+if (-not $windows.Contains("Where-Object name -eq 'tastegeo-server'",[StringComparison]::Ordinal)) {
+    throw 'Windows package writer does not select the tastegeo-server Cargo package.'
 }
 Write-Output 'UNSIGNED_NATIVE_RELEASE_ASSEMBLY_POLICY=PASS'

@@ -64,7 +64,9 @@ foreach ($token in @(
     'tar.gz',
     '.deb',
     '.AppImage',
-    'ssh-keygen'
+    'ssh-keygen',
+    '$linuxBuildRevision = $BinarySourceRevision',
+    'Application build inputs changed after the reusable Linux binary source revision.'
 )) {
     if (-not $linuxBuilder.Contains($token, [StringComparison]::OrdinalIgnoreCase)) { throw "Linux package contract is missing: $token" }
 }
@@ -91,9 +93,12 @@ foreach ($token in @("'diff', '--check'", "'diff', '--cached', '--check'", "ls-f
 foreach ($token in @(
     "'release.windows.json'",
     "'tools/prepare-linux-release.ps1'",
+    "'tools/write-linux-native-package.ps1'",
+    "'tools/write-windows-native-package.ps1'",
     "@('signing', 'signed', 'prepared')",
     '$configMatchesOrHasSafeFinalizeRepair',
-    '$windowsCheckpointToAdvance.configSha256 = $windowsConfigHash'
+    '$windowsCheckpointToAdvance.configSha256 = $windowsConfigHash',
+    '$linuxParameters.BinarySourceRevision = $resumeApplicationSourceCommit'
 )) {
     if (-not $adapter.Contains($token, [StringComparison]::Ordinal)) {
         throw "Windows finalize-config repair cannot preserve and advance the signed executable checkpoint: $token"

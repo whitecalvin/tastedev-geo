@@ -268,6 +268,7 @@ $resumeWindows = $Resume -and (
     (Test-Path -LiteralPath $unsignedWindowsArtifact -PathType Leaf)
 )
 $windowsCheckpointToAdvance = $null
+$resumeApplicationSourceCommit = $null
 if (-not $Plan -and
     $candidateVersionText -ceq $version -and
     (Test-Path -LiteralPath $windowsCheckpointPath -PathType Leaf)) {
@@ -283,7 +284,10 @@ if (-not $Plan -and
         'tools/build-windows-release.ps1',
         'tools/invoke-product-release.ps1',
         'tools/prepare-linux-release.ps1',
-        'tools/test-product-release-orchestration.ps1'
+        'tools/test-product-release-orchestration.ps1',
+        'tools/test-unsigned-native-release-assembly-policy.ps1',
+        'tools/write-linux-native-package.ps1',
+        'tools/write-windows-native-package.ps1'
     )
     $currentHead = Invoke-Checked git.exe @('-C', $root, 'rev-parse', 'HEAD')
     $windowsConfigHash = (Get-FileHash -LiteralPath (Join-Path $root 'release.windows.json') `
@@ -324,6 +328,7 @@ if (-not $Plan -and
         $checkpointFilesMatch -and $signedExecutableIsReusable) {
         $resumeWindows = $true
         $windowsCheckpointToAdvance = $checkpointCandidate
+        $resumeApplicationSourceCommit = [string]$checkpointCandidate.sourceCommit
         Write-Output 'Windows application inputs are unchanged; the verified signed executable checkpoint will be reused after committing the release-orchestration repair.'
     }
 }
@@ -445,7 +450,11 @@ $windowsParameters = @{
 }
 & (Join-Path $shared 'Prepare-WindowsProductRelease.ps1') @windowsParameters
 if ($LASTEXITCODE -ne 0) { throw 'TasteGeo Windows build/sign/package failed.' }
-& (Join-Path $PSScriptRoot 'prepare-linux-release.ps1') -Resume:$Resume
+$linuxParameters = @{ Resume = [bool]$Resume }
+if (-not [string]::IsNullOrWhiteSpace($resumeApplicationSourceCommit)) {
+    $linuxParameters.BinarySourceRevision = $resumeApplicationSourceCommit
+}
+& (Join-Path $PSScriptRoot 'prepare-linux-release.ps1') @linuxParameters
 if ($LASTEXITCODE -ne 0) { throw 'TasteGeo Linux build/sign/package failed.' }
 
 $releaseRoot = Join-Path $root 'artifacts\release'
