@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted locally after exact-v0.1.3 OGC Attempt 43.
+Superseded by ADR 0575 after the backend fixture binding was inspected.
 
 ## Context
 
@@ -29,3 +29,11 @@ one SRS iteration.
 
 This decision distinguishes protocol correctness for the advertised subset from release acceptance
 for the project's fixed mandatory profile. It does not weaken applicability or cardinality policy.
+
+## Superseding diagnosis
+
+The imported data directory did contain the fixed `cdf/cgf` publications. They were removed from
+the active runtime catalog because the attempt-local database contained only the WFS 2.0 `sf`
+relations. ADR 0575 corrects that fixture/backend mismatch. Because no Rust compilation input
+changed, the exact-v0.1.3 binary remains reusable after its digest is reverified; only a new
+zero-state fixture and execution may establish conformance.

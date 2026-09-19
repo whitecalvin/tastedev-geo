@@ -2387,3 +2387,21 @@ represented as PASS.
   evidence; secret-pattern matches are zero.
 - Exact-v0.1.3 is rejected for the complete OGC profile. Do not create Attempt 44 for the same binary.
   The next gate requires a new source-bound candidate with the full fixed-profile inventory.
+
+# 2026-09-20 — Attempt 43 combined PostGIS inventory root-cause correction
+
+- Confirmed that the immutable combined data directory already contains the `cdf` and `cgf`
+  workspaces, datastores and feature publications. The exact-v0.1.3 Rust source also already imports
+  this catalog structure.
+- Identified the actual removal boundary: the attempt-local PostGIS initialization loaded only the
+  WFS 2.0 `sf` dataset. Because imported PostGIS stores intentionally share the secret-referenced
+  `POSTGIS_URL`, schema discovery removed all `cdf/cgf` resources whose relations were unavailable.
+- Added a fail-closed materializer for the pinned official WFS 1.0 SQL. It verifies the original
+  digest, exact fourteen-table inventory and single database connection directive, creates an
+  LF-normalized attempt-local copy targeting the combined database, and records source/materialized
+  digests without an absolute source path or credential.
+- Added the read-only Compose mount and final database inventory verification. Static self-tests and
+  the actual pinned-source materialization pass without starting Docker or an official suite.
+- ADR 0575 supersedes the earlier binary-inventory diagnosis in ADR 0574. No Rust compilation input
+  changed, so the exact-v0.1.3 binary must be digest-reverified and reused rather than rebuilt. A new
+  zero-state execution remains a separate approval boundary.

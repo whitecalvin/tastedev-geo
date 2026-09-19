@@ -5,11 +5,18 @@ Set-StrictMode -Version Latest
 
 $templatePath = Join-Path $PSScriptRoot 'wfs20-cite-isolated\01-init-user.sh.template'
 $starterPath = Join-Path $PSScriptRoot 'start-wfs20-cite-attempt-postgis.ps1'
+$materializerPath = Join-Path $PSScriptRoot 'materialize-wfs10-cite-postgis-profile.ps1'
+$overridePath = Join-Path $PSScriptRoot 'wfs20-cite-isolated\compose.attempt.override.yml'
 if (-not (Test-Path -LiteralPath $templatePath -PathType Leaf)) {
     throw 'WFS 2.0 PostGIS initializer template is missing'
 }
 if (-not (Test-Path -LiteralPath $starterPath -PathType Leaf)) {
     throw 'WFS 2.0 PostGIS attempt starter is missing'
+}
+foreach ($path in @($materializerPath, $overridePath)) {
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+        throw 'combined OGC PostGIS profile input is missing'
+    }
 }
 $item = Get-Item -LiteralPath $templatePath -Force
 if ($item.LinkType -or $item.Length -le 0 -or $item.Length -gt 16KB) {
@@ -61,6 +68,26 @@ if (-not $starter.Contains("Join-Path `$repositoryRoot '.env'", [StringCompariso
     $starter.Contains("Join-Path `$repositoryRoot '..\.env'", [StringComparison]::Ordinal)) {
     throw 'WFS 2.0 PostGIS launcher does not bind .env to the repository root'
 }
+foreach ($required in @(
+        'materialize-wfs10-cite-postgis-profile.ps1',
+        'd0bb39e8162b7f59fbda106c6c27d9be95712e0de97d314304763a750069b9f8',
+        'TASTEGEO_WFS10_PROFILE_SCRIPT',
+        'wfs10_profile_inventory_verified',
+        'ATTEMPT${AttemptNumber}_WFS10_PROFILE_INVENTORY=PASS'
+    )) {
+    if (-not $starter.Contains($required, [StringComparison]::Ordinal)) {
+        throw "combined OGC PostGIS profile contract is incomplete: $required"
+    }
+}
+$override = Get-Content -LiteralPath $overridePath -Raw -Encoding UTF8
+if (-not $override.Contains(
+        '${TASTEGEO_WFS10_PROFILE_SCRIPT:?WFS 1.0 profile SQL is required}:/docker-entrypoint-initdb.d/04-wfs10-profile.sql:ro',
+        [StringComparison]::Ordinal)) {
+    throw 'combined OGC PostGIS profile Compose mount is missing'
+}
+& pwsh -NoProfile -File $materializerPath -SourceSql 'unused' -DestinationSql 'unused' `
+    -ExpectedSourceSha256 ('0' * 64) -SelfTest
+if ($LASTEXITCODE -ne 0) { throw 'WFS 1.0 profile materializer self-test failed' }
 
 $temporary = Join-Path ([IO.Path]::GetTempPath()) `
     ('tastegeo-wfs20-init-' + [guid]::NewGuid().ToString('N'))

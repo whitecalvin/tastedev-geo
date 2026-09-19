@@ -93,7 +93,8 @@ $overrideText = Get-Content -LiteralPath $override -Raw -Encoding UTF8
 foreach ($binding in @(
         '127.0.0.1:${TASTEGEO_WFS20_GEOSERVER_PORT',
         '127.0.0.1:${TASTEGEO_WFS20_TEAMENGINE_PORT',
-        '127.0.0.1:${TASTEGEO_WFS20_POSTGIS_PORT'
+        '127.0.0.1:${TASTEGEO_WFS20_POSTGIS_PORT',
+        '${TASTEGEO_WFS10_PROFILE_SCRIPT:?WFS 1.0 profile SQL is required}'
     )) {
     if (-not $overrideText.Contains($binding, [StringComparison]::Ordinal)) {
         throw 'attempt Compose loopback binding contract is incomplete'
@@ -228,6 +229,8 @@ $metadata = [ordered]@{
     initialization_complete_verified = $false
     final_database_readiness_verified = $false
     final_readiness_consecutive_probes = 0
+    wfs10_profile_table_count = 0
+    wfs10_profile_inventory_verified = $false
 }
 Write-NewUtf8 (Join-Path $fixture 'runtime-metadata.json') `
     ((($metadata | ConvertTo-Json) -replace "`r", '') + "`n")
@@ -243,6 +246,16 @@ $geoserverSource = $sourceLine.Substring($sourceLine.IndexOf('=') + 1).Trim().Tr
 $base = Join-Path $geoserverSource 'build\cite\compose.yml'
 $wfs = Join-Path $geoserverSource 'build\cite\wfs20\compose.override.yml'
 $applicabilitySql = Join-Path $PSScriptRoot 'wfs20-cite-isolated\03-full-applicability.sql'
+$wfs10SourceSql = Join-Path $geoserverSource `
+    'build\cite\wfs10\citewfs-1.0\cite_data_postgis2.sql'
+$wfs10ProfileSql = Join-Path $fixture '04-wfs10-profile.sql'
+& pwsh -NoProfile -File (Join-Path $PSScriptRoot `
+    'materialize-wfs10-cite-postgis-profile.ps1') `
+    -SourceSql $wfs10SourceSql `
+    -DestinationSql $wfs10ProfileSql `
+    -ExpectedSourceSha256 'd0bb39e8162b7f59fbda106c6c27d9be95712e0de97d314304763a750069b9f8' `
+    -Apply
+if ($LASTEXITCODE -ne 0) { throw 'WFS 1.0 PostGIS profile materialization failed' }
 
 $env:TASTEGEO_WFS20_DATA_DIR = $data
 $env:TASTEGEO_WFS20_LOG_DIR = Join-Path $runtime 'logs'
@@ -250,6 +263,7 @@ $env:TASTEGEO_WFS20_CACHE_DIR = $cache
 $env:TASTEGEO_WFS20_RESULT_DIR = Join-Path $runtime 'results'
 $env:TASTEGEO_WFS20_INIT_SCRIPT = $init
 $env:TASTEGEO_WFS20_APPLICABILITY_SCRIPT = $applicabilitySql
+$env:TASTEGEO_WFS10_PROFILE_SCRIPT = $wfs10ProfileSql
 $env:TASTEGEO_WFS20_GEOSERVER_PORT = [string]$geoserverPort
 $env:TASTEGEO_WFS20_TEAMENGINE_PORT = [string]$teamenginePort
 $env:TASTEGEO_WFS20_POSTGIS_PORT = [string]$postgresPort
@@ -269,6 +283,7 @@ try {
             'TASTEGEO_WFS20_DATA_DIR', 'TASTEGEO_WFS20_LOG_DIR',
             'TASTEGEO_WFS20_CACHE_DIR', 'TASTEGEO_WFS20_RESULT_DIR',
             'TASTEGEO_WFS20_INIT_SCRIPT', 'TASTEGEO_WFS20_APPLICABILITY_SCRIPT',
+            'TASTEGEO_WFS10_PROFILE_SCRIPT',
             'TASTEGEO_WFS20_GEOSERVER_PORT', 'TASTEGEO_WFS20_TEAMENGINE_PORT',
             'TASTEGEO_WFS20_POSTGIS_PORT'
         )) {
@@ -332,6 +347,26 @@ if (-not $tcpReady) { throw 'attempt PostGIS host TCP endpoint is unavailable' }
 if (-not $initializationComplete) { throw 'attempt PostGIS initialization did not complete' }
 if (-not $databaseReady) { throw 'attempt PostGIS readiness timed out' }
 
+$expectedWfs10Tables = @(
+    'Deletes', 'Fifteen', 'Inserts', 'Lines', 'Locks', 'MLines', 'MPoints',
+    'MPolygons', 'Nulls', 'Other', 'Points', 'Polygons', 'Seven', 'Updates'
+) | Sort-Object
+$tableList = $expectedWfs10Tables | ForEach-Object { "'$($_.Replace("'", "''"))'" }
+$tableQuery = "SELECT table_name FROM information_schema.tables WHERE table_schema='public' " +
+    "AND table_name IN ($($tableList -join ',')) ORDER BY table_name"
+$actualWfs10Tables = @(& docker exec $container psql -U cite -d cite_wfs20 -Atqc $tableQuery)
+if ($LASTEXITCODE -ne 0 -or
+    ($actualWfs10Tables -join "`n") -cne ($expectedWfs10Tables -join "`n")) {
+    throw 'attempt PostGIS WFS 1.0 profile inventory is incomplete'
+}
+$metadata.wfs10_profile_table_count = $actualWfs10Tables.Count
+$metadata.wfs10_profile_inventory_verified = $true
+[IO.File]::WriteAllText(
+    (Join-Path $fixture 'runtime-metadata.json'),
+    ((($metadata | ConvertTo-Json) -replace "`r", '') + "`n"),
+    [Text.UTF8Encoding]::new($false)
+)
+
 $preparation.fixture_started = $true
 [IO.File]::WriteAllText(
     $preparationPath,
@@ -343,3 +378,4 @@ Write-Output "ATTEMPT${AttemptNumber}_FIXTURE_START=PASS"
 Write-Output "ATTEMPT${AttemptNumber}_RUNTIME_PORT_BINDING=PASS"
 Write-Output "ATTEMPT${AttemptNumber}_HOST_TCP=PASS"
 Write-Output "ATTEMPT${AttemptNumber}_FINAL_DATABASE_READINESS=PASS"
+Write-Output "ATTEMPT${AttemptNumber}_WFS10_PROFILE_INVENTORY=PASS"

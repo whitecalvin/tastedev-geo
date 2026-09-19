@@ -85,11 +85,13 @@ repository-root contract. Preserve Attempts 40 through 42. The path resolver and
 corrected; the next official action is a separately authorized zero-state Attempt 43.
 
 Attempt 43 reached the pinned official WMS 1.1 suite. The suite passed every advertised test at
-63/63 with zero failures and zero skips, but the exact-v0.1.3 candidate advertised only 7 of the 19
-fixed-profile layers. The 12 missing `cdf/cgf` layers, their style iterations and one SRS iteration
-explain the full 25-test cardinality deficit from 88. Do not lower the contract or create Attempt 44
-for the same binary. The next implementation action is a new source-bound candidate containing the
-complete fixed-profile inventory, followed by a separately authorized fresh seven-suite execution.
+63/63 with zero failures and zero skips, while the runtime exposed only 7 of the 19 fixed-profile
+layers. Deeper diagnosis confirmed that the data directory already contained `cdf/cgf`, but the
+combined attempt database omitted their fourteen WFS 1.0 relations. The fixture now pins and
+materializes those relations into the same attempt-local database and verifies their exact inventory
+before candidate admission. Rust compilation inputs did not change, so reuse the digest-verified
+exact-v0.1.3 binary rather than rebuilding it. A separately authorized new zero-state seven-suite
+execution is still required; do not lower the 88-test contract or resume Attempt 43.
 
 The first exact-`v0.1.3` differential matrix stopped at `DIFF-001`; none of the remaining 16 cases
 ran. Preserve that attempt and its first diagnostic, which exposed the stale pre-rename comparator

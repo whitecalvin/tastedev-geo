@@ -24,3 +24,4 @@ services:
       - ${TASTEGEO_WFS20_INIT_SCRIPT:?LF init script is required}:/docker-entrypoint-initdb.d/01-init-user.sh:ro
       - ./wfs20/citewfs-2.0/dataset-sf0-postgis2.sql:/docker-entrypoint-initdb.d/02-init-db.sql:ro
       - ${TASTEGEO_WFS20_APPLICABILITY_SCRIPT:?Full applicability SQL is required}:/docker-entrypoint-initdb.d/03-full-applicability.sql:ro
+      - ${TASTEGEO_WFS10_PROFILE_SCRIPT:?WFS 1.0 profile SQL is required}:/docker-entrypoint-initdb.d/04-wfs10-profile.sql:ro
