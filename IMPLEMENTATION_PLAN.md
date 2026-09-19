@@ -64,5 +64,7 @@ passing DIFF-001 diagnostic. The next admissible live action is one separately a
 DIFF-009 diagnostic; fix its root cause before considering another full-matrix attempt. The first
 approved DIFF-009 diagnostic stopped before requests because the managed sandbox denied PostGIS TCP,
 while the identical read-only probe passed outside the sandbox. Preserve that inconclusive attempt.
-The next admissible action is one newly approved DIFF-009 execution outside the managed sandbox; do
-not rerun the full matrix.
+The newly approved outside-sandbox DIFF-009 execution passes both KVP GET and XML POST comparisons
+with zero residual candidate processes and schemas. Preserve DIFF-001 through DIFF-009 without
+rerunning them. Resume the matrix at DIFF-010 and execute only DIFF-010 through DIFF-017 under a
+separate approval, then aggregate the unchanged-input case results into the 17-case/76-request gate.

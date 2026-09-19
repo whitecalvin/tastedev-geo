@@ -2247,3 +2247,17 @@ represented as PASS.
   `docs/evidence/differential-v0.1.3-diff009-diagnostic1.json`. There are zero residual candidate
   processes and no automatic rerun. A new DIFF-009 execution must be separately approved and must
   run outside the managed sandbox; the differential gate remains HOLD.
+
+# 2026-09-20 — exact-v0.1.3 DIFF-009 diagnostic 2
+
+- Executed only the newly approved DIFF-009 runner outside the managed sandbox exactly once from
+  clean qualification revision `8162b09`; the full matrix was not rerun.
+- Both GetFeatureWithLock stored-query cases passed. The reference and candidate each produced the
+  required InvalidParameterValue/STOREDQUERY_ID decision without a lock identifier, and both base
+  media type and semantic OGC exception body matched for KVP GET and XML POST.
+- Post-run read-only verification found zero residual candidate processes and zero attempt-local lock
+  schemas. Recorded the source/candidate binding and 2/2 result in
+  `docs/evidence/differential-v0.1.3-diff009-diagnostic2.json` with no endpoint, credential or
+  connection string. This case-level run used release-evidence enforcement and passes; the overall
+  differential gate remains HOLD until execution resumes at DIFF-010 and completes DIFF-010 through
+  DIFF-017 without rerunning already valid cases.
