@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "profile": "windows-native-service-qualification-preflight",
+  "assessed_at": "2026-09-19",
+  "decision": "hold",
+  "release_evidence": false,
+  "source_revision": "0fed47ab71a924cd43fa3e6509f0f9bcfd810401",
+  "candidate_binary_sha256": "a983967c435d2b47de0ddd580f8062f92dc3a2863c05295ca91367f9a0e897e7",
+  "package_zip_sha256": "0e5c2799b49e69b059659e93a66d8c97663b6e27b7ecfc0a3211496bf1e6a46c",
+  "clean_detached_worktree": true,
+  "attempt_local_data_file_count": 553,
+  "dry_run_preflight": "pass",
+  "apply_state": "not_started",
+  "hold_reason": "administrator token required before service registration",
+  "service_created": false,
+  "candidate_process_count": 0,
+  "evidence_output_created": false
+}

@@ -246,7 +246,12 @@ try {
     } while (-not $ready -and [DateTime]::UtcNow -lt $deadline)
     if (-not $ready) { throw 'CANDIDATE_READINESS_TIMEOUT' }
 
-    $compat = Join-Path $root 'target\debug\compat-tests.exe'
+    $compatBinaryName = if ($IsWindows) {
+        'tastegeo-compat-tests.exe'
+    } else {
+        'tastegeo-compat-tests'
+    }
+    $compat = Join-Path $root "target\debug\$compatBinaryName"
     if (-not (Test-Path -LiteralPath $compat -PathType Leaf)) {
         throw 'COMPATIBILITY_COMPARATOR_UNAVAILABLE'
     }

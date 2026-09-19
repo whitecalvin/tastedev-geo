@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "profile": "exact-v0.1.3-diff001-request-diagnostic",
+  "assessed_at": "2026-09-20",
+  "decision": "inconclusive",
+  "release_evidence": false,
+  "source_revision": "0fed47ab71a924cd43fa3e6509f0f9bcfd810401",
+  "candidate_binary_sha256": "a983967c435d2b47de0ddd580f8062f92dc3a2863c05295ca91367f9a0e897e7",
+  "authorized_execution_count": 1,
+  "actual_execution_count": 1,
+  "full_matrix_rerun": false,
+  "request_contract_count": 13,
+  "request_comparison_count": 0,
+  "stopped_gate": "differential-comparator-launch",
+  "failure_category": "runner-crate-rename-path",
+  "observed_stale_executable": "compat-tests.exe",
+  "required_executable": "tastegeo-compat-tests.exe",
+  "candidate_behavior_observed": false,
+  "automatic_rerun": false,
+  "secret_value_count_recorded": 0,
+  "resume_rule": "repair and statically verify the runner; obtain a new explicit approval before another DIFF-001 execution"
+}

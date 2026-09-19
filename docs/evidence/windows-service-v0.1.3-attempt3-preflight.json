@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "profile": "windows-native-readonly-service-qualification-preflight",
+  "assessed_at": "2026-09-19",
+  "decision": "hold",
+  "release_evidence": false,
+  "source_revision": "0fed47ab71a924cd43fa3e6509f0f9bcfd810401",
+  "candidate_binary_sha256": "a983967c435d2b47de0ddd580f8062f92dc3a2863c05295ca91367f9a0e897e7",
+  "nssm_sha256": "eee9c44c29c2be011f1f1e43bb8c3fca888cb81053022ec5a0060035de16d848",
+  "config_sha256": "02ad53eb109f260968e16bc74507c5e3a443374a00ba679a94a29834be6bddf3",
+  "preflight_binding_sha256": "85526343a222aa75cf6c1851f1e5decf912d5615ddbb7a27fa77f7ec1a3bf182",
+  "launcher_sha256": "354a01b9e056e824948aa52d1356dd8cd40fcfc3e123cb1003e3e8549923ed43",
+  "data_tree_sha256": "2939aadde3cb2ec86ba5e7e71ddd731d3c723355e07d0748080b7b672af205b5",
+  "data_file_count": 553,
+  "clean_detached_worktree": true,
+  "zero_state_cache_file_count": 0,
+  "zero_state_state_file_count": 0,
+  "dry_run_preflight": "pass",
+  "acl_probe_contract": {
+    "host": "Windows PowerShell",
+    "write_success_exit_code": 0,
+    "write_denied_exit_code": 73,
+    "unexpected_failure_exit_code": 74,
+    "strict_denial_decision": true,
+    "legacy_cmd_errorlevel_removed": true
+  },
+  "apply_state": "not_started",
+  "probe_service_created": false,
+  "server_service_created": false,
+  "evidence_output_created": false,
+  "hold_reason": "administrator execution required for the new attempt 3 service observation"
+}

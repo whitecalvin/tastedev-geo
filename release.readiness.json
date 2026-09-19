@@ -9,33 +9,39 @@
   "gates": [
     {
       "id": "windows-native-package",
-      "state": "partial",
-      "description": "The Windows native package writer and verifier exist; the retained result is unsigned.",
-      "evidence": ["tools/write-windows-native-package.ps1", "tools/verify-windows-native-package.ps1", "docs/evidence/unsigned-native-release-56dc178-attempt1.json"]
+      "state": "ready",
+      "description": "The local v0.1.3 executable, ZIP, MSI and NSIS outputs are checksum-bound; the executable, MSI and NSIS Authenticode signatures and timestamps verify.",
+      "evidence": ["artifacts/reports/windows-release-0.1.3.json", "artifacts/release/windows-x86_64/release-entry-windows-x86_64.json", "artifacts/release/SHA256SUMS.txt"]
     },
     {
       "id": "linux-preview-package",
-      "state": "partial",
-      "description": "The Linux preview package writer and verifier exist; production promotion is not qualified.",
-      "evidence": ["tools/write-linux-native-package.ps1", "tools/verify-linux-native-package.ps1", "docs/native-release-profile.json"]
+      "state": "ready",
+      "description": "The local v0.1.3 tar.gz, DEB and AppImage are checksum-bound and all three configured SSH Ed25519 detached signatures verify; Linux remains a preview platform.",
+      "evidence": ["artifacts/release/linux-x86_64/release-entry-linux-x86_64.json", "artifacts/release/SHA256SUMS.txt", "docs/native-release-profile.json"]
     },
     {
       "id": "final-signing",
+      "state": "ready",
+      "description": "Product artifact signing is complete and locally verified for v0.1.3; independent qualification-component attestation remains a separate gate.",
+      "evidence": ["release.windows.json", "release.linux.json", "artifacts/reports/product-release-tastegeo-0.1.3.json", "RELEASE_READINESS.md"]
+    },
+    {
+      "id": "independent-attestation",
       "state": "partial",
-      "description": "The TASTEMAIL-equivalent local Azure Authenticode and SSH Ed25519 signing adapters are connected; final signed Windows and Linux artifacts are pending.",
-      "evidence": ["release.windows.json", "release.linux.json", "tools/verify-ssh-component-signature.ps1", "RELEASE_READINESS.md"]
+      "description": "Functional, differential, fuzz and Revision 4 observations exist for earlier bound candidates, but exact-v0.1.3 component attestations and the immutable acceptance binding are not complete.",
+      "evidence": ["FINAL_FUNCTIONAL_COMPLETION_REPORT.md", "docs/evidence/native-release-v0.1.3-local-audit.json", "RELEASE_READINESS.md"]
     },
     {
       "id": "production-qualification",
       "state": "blocked",
-      "description": "Independent FFI audit, native runtime, rollout, migration/recovery, and final acceptance remain HOLD. DIST-001 is deferred by the active native profile.",
-      "evidence": ["IMPLEMENTATION_PLAN.md", "RELEASE_READINESS.md"]
+      "description": "Exact-v0.1.3 local Windows Service, rollout and migration/recovery observations pass; production controller/storage evidence, independent attestation, FFI audit, endurance binding and final acceptance remain HOLD. DIST-001 is deferred by the active native profile.",
+      "evidence": ["IMPLEMENTATION_PLAN.md", "docs/evidence/native-release-v0.1.3-local-audit.json", "docs/evidence/windows-service-v0.1.3-attempt3.json", "docs/evidence/native-rollout-v0.1.3-local-attempt1.json", "docs/evidence/native-migration-v0.1.3-local-attempt1.json", "RELEASE_READINESS.md"]
     },
     {
       "id": "github-publication",
       "state": "partial",
-      "description": "The product-neutral local-push website gate and website-only resume contract pass static and Plan verification. No new TasteGeo release, signature, publication, web commit, or push was executed, so end-to-end publication remains unverified for the next candidate.",
-      "evidence": [".github/README.md", "release.pipeline.json", "release.product.json", "tools/invoke-product-release.ps1", "RELEASE_READINESS.md"]
+      "description": "The local v0.1.3 checkpoint records published-and-promoted, but remote source, distribution and website state was not reverified on 2026-09-19 because GitHub CLI authentication was deferred.",
+      "evidence": ["artifacts/reports/product-release-tastegeo-0.1.3.json", "release.pipeline.json", "release.product.json", "RELEASE_READINESS.md"]
     }
   ]
 }

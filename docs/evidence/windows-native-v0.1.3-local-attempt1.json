@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "profile": "windows-native-diagnostic",
+  "assessed_at": "2026-09-19",
+  "decision": "pass",
+  "release_evidence": false,
+  "source_revision": "0fed47ab71a924cd43fa3e6509f0f9bcfd810401",
+  "source_clean": false,
+  "binary_sha256": "a983967c435d2b47de0ddd580f8062f92dc3a2863c05295ca91367f9a0e897e7",
+  "current_working_directory_independent": true,
+  "cache_state_writable": true,
+  "health_ready": true,
+  "wms_capabilities": true,
+  "forced_stop_observed": true,
+  "graceful_shutdown_observed": false,
+  "configured_sensitive_value_materialized": false,
+  "classification": "local diagnostic only; Windows Service qualification remains required"
+}

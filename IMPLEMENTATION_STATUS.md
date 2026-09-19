@@ -1,7 +1,8 @@
 # TasteGeo implementation status
 
-Status date: 2026-09-08
-Verified base source revision: `bcc16f250544236ac8d7a84e46e843674f7e8fad`
+Status date: 2026-09-19
+Verified functional source revision: `bcc16f250544236ac8d7a84e46e843674f7e8fad`
+Current release revision: `0fed47ab71a924cd43fa3e6509f0f9bcfd810401` (`v0.1.3`)
 Product: TasteGeo
 License: GPL-2.0-or-later
 Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
@@ -2001,3 +2002,219 @@ represented as PASS.
   import references. Every package name matches its prefixed directory, `Cargo.lock` was
   regenerated for the renamed package graph, and `git diff --check` passed.
 - No external qualification, publication, signing or deployment gate is promoted by this change.
+
+# 2026-09-19 — Shared release-tool integrity restored
+
+- Diagnosed the active TasteGeo shared release-tool root as a mixed state: its version 1.0.29
+  manifest was combined with local edits that removed the serialized website-promotion mutex and
+  disabled fail-closed integrity rejection.
+- Replaced only the four files that differ from the independently verified shared-tool set and the
+  corresponding manifest with the canonical TasteGeo-family shared-tool version 1.0.31 copies.
+  The updated contract adds visible Linux remote build/package/download progress while restoring
+  website-promotion serialization and fail-closed integrity enforcement.
+- `Test-ReleaseToolIntegrity.ps1` passes for all 34 manifest members and
+  `Test-ReleaseOrchestrationContract.ps1` passes. All five copied files are byte-identical to the
+  canonical shared-tool copies.
+- This is a release-orchestration-only repair. No Rust source input, application binary, package,
+  signature, publication, deployment, production qualification, OGC qualification, fuzz campaign
+  or Revision 4 evidence was rebuilt or rerun.
+
+# 2026-09-19 — Local v0.1.3 release evidence rebaseline
+
+- Reused the existing `v0.1.3` outputs without rebuilding or republishing them. The aggregate
+  release manifest verifies all 12 listed files, and the package entry documents match the current
+  release files.
+- Windows Authenticode validation passes for `tastegeo-server.exe`, the MSI and the NSIS setup
+  executable; all three signatures have the expected GXSOFT publisher and a timestamp. Linux SSH
+  Ed25519 verification passes independently for the tar.gz, DEB and AppImage using the configured
+  principal, namespace, public key and fingerprint.
+- The local release checkpoint is `published-and-promoted` and is bound to release revision
+  `0fed47ab71a924cd43fa3e6509f0f9bcfd810401`. GitHub source, distribution and website state was not
+  reverified because the operator explicitly chose to continue local work without GitHub CLI
+  authentication.
+- Updated the implementation plan, release-readiness report and structured readiness adapter to
+  distinguish completed local package signing from the still-pending independent component
+  attestations, production qualification and final acceptance. No functional or endurance gate was
+  rerun.
+
+# 2026-09-19 — Exact-candidate native release evidence audit
+
+- Added a fail-closed local audit for the active `native-windows-v1` profile. It binds the existing
+  `v0.1.3` Windows binary, release entry, Windows/Linux SBOMs, Cargo lockfile, release configuration
+  and aggregate checksum manifest to their current SHA-256 values without rebuilding packages.
+- The audit records `NATIVE-BUILD` as the only locally complete exact-candidate gate. The other eight
+  final native gates remain HOLD: WFS/WMTS and Revision 4 are bound to functional revision
+  `bcc16f2`, differential evidence is bound to `4b1ce96`, the preserved Windows service evidence is
+  for `v0.1.0`, staging rollout/recovery is non-release evidence, and independent FFI/component
+  attestations are absent.
+- This prevents the signed `v0.1.3` packages from being combined with evidence from another source
+  or binary identity. The audit itself is `release_evidence=false`; it does not create or imply final
+  acceptance.
+
+# 2026-09-19 — v0.1.3 local Windows runtime diagnostic
+
+- Ran the existing bounded Windows native diagnostic exactly once against the signed `v0.1.3`
+  `tastegeo-server.exe`. A random loopback port, isolated cache/state paths and an unrelated working
+  directory were used; the configured data directory was read without exposing its path or private
+  environment values.
+- Readiness and WMS Capabilities passed, the executable digest matched the release entry, and no
+  configured sensitive value appeared in captured process output. The diagnostic ended with the
+  runner's documented forced-stop path and left no claimed graceful-shutdown result.
+- The result is intentionally `release_evidence=false`. `WINDOWS-NATIVE-RUNTIME` remains HOLD until
+  the exact package passes administrator-authorized Windows Service graceful stop, failure recovery,
+  restart and state-integrity qualification.
+
+# 2026-09-19 — FFI inventory crate-identity repair
+
+- The local unsafe/FFI inventory gate failed at its custom-build package identity comparison. The
+  complete Cargo metadata difference was one stale entry: the pre-rename `server 0.1.0` identity
+  remained in two inventories while the active workspace package is `tastegeo-server 0.1.3`.
+- Updated only that package identity in `unsafe-ffi-inventory.json` and
+  `custom-build-source-inventory.json`. The corresponding `build.rs` SHA-256 is unchanged, so native
+  source bytes and the previously inventoried build surface were not regenerated or relaxed.
+- Resumed from the failed inventory gate after the identity change. The gate passes with 0 workspace
+  unsafe occurrences, 55 custom-build packages, 7 linked native packages and 2,053 native source
+  files. This is local audit preparation, not the independent `FFI-001` review or signature.
+
+# 2026-09-19 — v0.1.3 Windows Service qualification preflight
+
+- Created a detached clean worktree at exact release revision `0fed47a`, extracted the existing
+  `v0.1.3` ZIP, verified its package and binary digests, and copied 553 data files into an isolated
+  attempt-local data directory. Shared data, cache and state were not used for service mutation.
+- The fixed LocalService qualification dry-run passes with the package-local NSSM and a numeric
+  loopback configuration. The Apply invocation stopped before service registration because the
+  current process does not hold an administrator token.
+- Verified after the stop that no qualification service, candidate process or evidence output
+  exists. A syntax-validated administrator launcher is preserved in the isolated attempt directory;
+  `WINDOWS-NATIVE-RUNTIME` remains HOLD until that single Apply completes and its output is verified.
+
+# 2026-09-19 — v0.1.3 Windows Service qualification Attempt 1
+
+- The administrator launcher completed exactly once against the signed `v0.1.3` binary. LocalService
+  initial readiness passed, a forced child-process failure was observed, NSSM started a distinct
+  replacement process, and readiness recovered in 7,728 ms.
+- Service stop completed in 262 ms, service removal passed, and the post-run inventory contains zero
+  qualification services and zero candidate processes. The original summary digest is preserved in
+  the checked-in redacted evidence record.
+- The runner summary deliberately leaves ACL write denial and application exit code unobserved.
+  Service recovery passes, while those two controls require separately bound observations. The
+  result remains `release_evidence=false` and `WINDOWS-NATIVE-RUNTIME` remains HOLD.
+- Post-run Windows Application log inspection binds the forced failure to NSSM event 1023 with its
+  nonzero exit and Restart policy, and binds the later service stop to a distinct event 1023 with
+  candidate exit code 0. Graceful application exit is therefore observed without rerunning the
+  service. Only read-only-data ACL enforcement remains open for this local runtime gate.
+
+# 2026-09-19 — v0.1.3 read-only Windows Service qualification Attempt 2
+
+- Preserved Attempt 2 after its first and only administrator execution stopped at the ACL probe
+  classification gate. The server qualification never started, neither server evidence nor combined
+  evidence was created, and both temporary services are absent.
+- The protected ACL grants LocalService only `ReadAndExecute, Synchronize` on data and grants
+  `Modify, Synchronize` on cache and state. The attempted data probe file is absent, while NSSM event
+  1023 reports exit code 0 for the batch probe. This disproves the runner assumption that a failed
+  `cmd.exe` output redirection reliably survives as `%errorlevel%`; it does not prove a data write.
+- Recorded the immutable failure observation in
+  `docs/evidence/windows-service-v0.1.3-attempt2-failure.json`. Attempt 2 must not be rerun. The next
+  admissible attempt uses an explicit PowerShell probe with a dedicated denial exit code before the
+  unchanged service qualification may proceed. `WINDOWS-NATIVE-RUNTIME` remains HOLD.
+
+# 2026-09-19 — v0.1.3 read-only Windows Service qualification Attempt 3 preflight
+
+- Created a new zero-state Attempt 3 from the unchanged signed package and the 553-file Attempt 1
+  data snapshot. Cache and state are empty, the detached source worktree remains clean at `0fed47a`,
+  and the binary, NSSM and configuration digests match the preserved binding.
+- Replaced the ambiguous batch redirection probe with a Windows PowerShell probe whose contract is
+  explicit: write success exits 0, access denial exits 73 and an unrelated failure exits 74. The
+  launcher accepts only exit 73 together with an absent target file. Static policy checks confirm
+  that the old `%errorlevel%` and `cmd.exe` probe paths are absent.
+- Launcher parsing, source and artifact binding, zero-state checks and the existing service runner's
+  non-mutating dry-run all pass. No service, candidate process or evidence output was created. The
+  administrator Apply remains unrun and is the only next step for this attempt.
+
+# 2026-09-19 — v0.1.3 read-only Windows Service qualification Attempt 3
+
+- The administrator launcher completed its first and only Apply. The explicit LocalService ACL probe
+  exited with the required denial code 73 and created no target file, while cache and state retained
+  their intended writable ACLs.
+- The unchanged signed `v0.1.3` binary passed initial readiness, forced child failure, distinct
+  replacement and readiness recovery in 7,694 ms. Final service stop completed in 266 ms, NSSM
+  recorded application exit code 0, removal passed, and the post-run inventory contains zero service
+  and candidate-process residuals.
+- Bound the original summaries and NSSM event records in
+  `docs/evidence/windows-service-v0.1.3-attempt3.json` and its event companion. The local
+  `WINDOWS-NATIVE-RUNTIME` gate is now PASS. All records remain `release_evidence=false`; independent
+  attestation and the other exact-candidate gates remain HOLD.
+
+# 2026-09-19 — exact-v0.1.3 local rollout and recovery qualification
+
+- Reused the unchanged signed `v0.1.3` binary. Only the previously absent release-mode rollout
+  decision helper was built; the application was not rebuilt.
+- A new local shadow/canary attempt advanced four safe request classes through shadow and canary,
+  injected four candidate errors, selected rollback, restored the stable target and verified equal
+  post-rollback reads. Both owned processes stopped and no exact candidate process remained.
+- A new migration attempt copied 542 bounded source items into isolated migration, backup, restore
+  and rollback trees. All tree digests match, source data remained unchanged, restore readiness
+  passed in 3,262 ms, rollback readiness passed in 3,861 ms and observed RPO is zero.
+- Bound both results to the exact release binary in tracked redacted evidence. `NATIVE-ROLLOUT` and
+  `MIGRATION-BACKUP-RESTORE` now pass locally, while production controller/storage observations and
+  independent attestations remain open. The reference GeoServer service is currently stopped, so
+  exact-candidate differential execution is correctly blocked before its matrix starts.
+
+# 2026-09-19 — exact-v0.1.3 external gate preflight
+
+- Differential environment structure passes with all eight required names and PostGIS connectivity
+  passes. Reference connectivity fails because the registered local GeoServer service is stopped;
+  the current non-administrator process cannot start it. No matrix case was executed.
+- Docker CLI is installed, but Docker Desktop did not retain a process and the engine API never
+  became ready. No OGC fixture, image, candidate or official suite was started.
+- The Ubuntu runner SSH check timed out before remote inventory or duplicate-process inspection. No
+  new Revision 4 execution was started. Independent FFI auditor identity and independent component
+  attestation are also unavailable in the current environment.
+- Preserved the value-free result in
+  `docs/evidence/exact-v0.1.3-external-preflight-20260919.json`. These are external readiness HOLDs,
+  not application failures, and they do not invalidate the four completed exact-candidate local
+  gates.
+
+# 2026-09-20 — exact-v0.1.3 differential matrix Attempt 1
+
+- After the operator started the reference GeoServer, the eight-setting environment preflight,
+  reference connectivity and PostGIS connectivity all passed.
+- Started the matrix once from the clean detached `0fed47a` worktree with the signed `v0.1.3`
+  candidate digest required. `DIFF-001` failed before the wrapper emitted its PASS/count markers;
+  the remaining 16 cases were not executed and the full matrix was not retried.
+- The current matrix wrapper discards child output on failure, so it did not preserve which of the 13
+  WFS success requests differed in status, media type or semantic body. A proposed one-case
+  diagnostic rerun was rejected at the approval boundary and was not executed.
+- Recorded the failure in `docs/evidence/differential-v0.1.3-attempt1-failure.json`. The next action
+  requires explicit approval for one `DIFF-001` diagnostic execution; after diagnosis, fix the root
+  cause before any new full-matrix attempt.
+
+# 2026-09-20 — exact-v0.1.3 DIFF-001 request diagnostic 1
+
+- Executed the separately approved `DIFF-001` diagnostic exactly once. The full 17-case matrix was
+  not rerun and no later differential case was started.
+- The diagnostic stopped before all 13 request comparisons because the runner built the renamed
+  `tastegeo-compat-tests` package but attempted to launch the stale pre-rename
+  `target/debug/compat-tests.exe` path. No candidate HTTP behavior was compared, so this is a runner
+  tooling failure and not evidence of a TasteGeo response defect or parity.
+- Centralized Windows/Linux comparator path resolution on the renamed binary and applied the same
+  contract to semantic, image, GeoTIFF, authenticated-role and stored-capture comparison paths.
+  Recorded the value-free observation in
+  `docs/evidence/differential-v0.1.3-diff001-diagnostic1.json`. PowerShell parsing, the comparator
+  path policy, host-format policy, runtime resolver, 21-source closure and `git diff --check` pass.
+  A new DIFF-001 execution still requires separate approval; the differential release gate remains
+  HOLD.
+
+# 2026-09-20 — exact-v0.1.3 DIFF-001 request diagnostic 2
+
+- Executed only the newly approved DIFF-001 runner exactly once with the corrected comparator
+  resolver and the unchanged signed v0.1.3 candidate. The full matrix and its remaining 16 cases
+  were not executed.
+- All 13 WFS success contracts passed exact HTTP status, base media type and semantic body
+  comparison: DescribeFeatureType 2.0/1.1/1.0, GeoJSON 2.0, GML 2.0 filtered/projected paths, GML
+  1.1/1.0 and hits 2.0/1.1/1.0. The runner emitted `CAPTURE_COUNT=13` and its aggregate PASS marker.
+- Bound the candidate, runner, common resolver and comparator digests in
+  `docs/evidence/differential-v0.1.3-diff001-diagnostic2.json`; no configured value or connection
+  string is stored. The owned candidate stopped with zero residual processes. Because the runner
+  repair remains an uncommitted tooling change and the other 16 matrix cases were not run, this is
+  diagnostic evidence (`release_evidence=false`) and the overall differential gate remains HOLD.

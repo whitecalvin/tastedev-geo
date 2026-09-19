@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "profile": "windows-native-readonly-service-event-observation",
+  "assessed_at": "2026-09-19",
+  "decision": "pass",
+  "release_evidence": false,
+  "acl_probe": {
+    "provider": "nssm",
+    "event_id": 1023,
+    "record_id": 13791761,
+    "exit_code": 73,
+    "expected_access_denied_exit_code": 73,
+    "target_file_created": false
+  },
+  "forced_failure": {
+    "provider": "nssm",
+    "event_id": 1023,
+    "record_id": 13791768,
+    "observed_at": "2026-09-19T14:33:07.4358715Z",
+    "exit_code": 4294967295,
+    "replacement_process_and_readiness_observed": true
+  },
+  "service_stop": {
+    "provider": "nssm",
+    "event_id": 1023,
+    "record_id": 13791775,
+    "observed_at": "2026-09-19T14:33:15.1438506Z",
+    "exit_code": 0,
+    "application_graceful_exit_code_observed": true
+  }
+}

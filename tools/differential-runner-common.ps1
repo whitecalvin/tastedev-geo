@@ -2,6 +2,28 @@ $script:DifferentialRunnerRoot = Split-Path -Parent $PSScriptRoot
 $script:DifferentialMaximumEnvironmentBytes = 1MB
 $script:DifferentialMaximumResponseBytes = 8MB
 
+function Get-DifferentialComparatorPath {
+    $targetDirectory = Join-Path $script:DifferentialRunnerRoot 'target'
+    $binaryName = if ($IsWindows) {
+        'tastegeo-compat-tests.exe'
+    } else {
+        'tastegeo-compat-tests'
+    }
+    return Join-Path $targetDirectory "debug\$binaryName"
+}
+
+function Initialize-DifferentialComparator {
+    $executable = Get-DifferentialComparatorPath
+    if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
+        $targetDirectory = Join-Path $script:DifferentialRunnerRoot 'target'
+        & cargo build --locked --quiet `
+            --manifest-path (Join-Path $script:DifferentialRunnerRoot 'Cargo.toml') `
+            --target-dir $targetDirectory -p tastegeo-compat-tests --bin tastegeo-compat-tests
+        if ($LASTEXITCODE -ne 0) { throw 'DIFFERENTIAL_COMPARATOR_BUILD_FAILED' }
+    }
+    return $executable
+}
+
 function Read-DifferentialEnvironmentFile([string]$Path) {
     $values = @{}
     if ([string]::IsNullOrWhiteSpace($Path) -or
@@ -372,15 +394,7 @@ function Invoke-DifferentialSemanticComparison(
     try {
         [IO.File]::WriteAllBytes($referencePath, $ReferenceBody)
         [IO.File]::WriteAllBytes($candidatePath, $CandidateBody)
-        $targetDirectory = Join-Path $script:DifferentialRunnerRoot 'target'
-        $binaryName = if ($IsWindows) { 'compat-tests.exe' } else { 'compat-tests' }
-        $executable = Join-Path $targetDirectory "debug\$binaryName"
-        if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
-            & cargo build --locked --quiet `
-                --manifest-path (Join-Path $script:DifferentialRunnerRoot 'Cargo.toml') `
-                --target-dir $targetDirectory -p tastegeo-compat-tests --bin tastegeo-compat-tests
-            if ($LASTEXITCODE -ne 0) { throw 'DIFFERENTIAL_COMPARATOR_BUILD_FAILED' }
-        }
+        $executable = Initialize-DifferentialComparator
         & $executable --kind $Kind --reference $referencePath --candidate $candidatePath `
             *> $null
         return $LASTEXITCODE -eq 0
@@ -410,11 +424,7 @@ function Invoke-DifferentialImageComparison(
     try {
         [IO.File]::WriteAllBytes($referencePath, $ReferenceBody)
         [IO.File]::WriteAllBytes($candidatePath, $CandidateBody)
-        $executable = Join-Path $script:DifferentialRunnerRoot 'target\debug\compat-tests.exe'
-        if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
-            & cargo build --locked --quiet -p tastegeo-compat-tests --bin tastegeo-compat-tests
-            if ($LASTEXITCODE -ne 0) { throw 'DIFFERENTIAL_COMPARATOR_BUILD_FAILED' }
-        }
+        $executable = Initialize-DifferentialComparator
         & $executable --kind image --reference $referencePath --candidate $candidatePath `
             --max-changed-fraction $MaxChangedFraction `
             --max-mean-absolute-error $MaxMeanAbsoluteError --min-ssim $MinSsim *> $null
@@ -442,11 +452,7 @@ function Invoke-DifferentialGeotiffComparison(
     try {
         [IO.File]::WriteAllBytes($referencePath, $ReferenceBody)
         [IO.File]::WriteAllBytes($candidatePath, $CandidateBody)
-        $executable = Join-Path $script:DifferentialRunnerRoot 'target\debug\compat-tests.exe'
-        if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
-            & cargo build --locked --quiet -p tastegeo-compat-tests --bin tastegeo-compat-tests
-            if ($LASTEXITCODE -ne 0) { throw 'DIFFERENTIAL_COMPARATOR_BUILD_FAILED' }
-        }
+        $executable = Initialize-DifferentialComparator
         & $executable --kind geotiff --reference $referencePath --candidate $candidatePath `
             --numeric-tolerance $NumericTolerance *> $null
         return $LASTEXITCODE -eq 0

@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "profile": "exact-v0.1.3-differential-matrix",
+  "assessed_at": "2026-09-20",
+  "decision": "fail",
+  "release_evidence": false,
+  "source_revision": "0fed47ab71a924cd43fa3e6509f0f9bcfd810401",
+  "candidate_binary_sha256": "a983967c435d2b47de0ddd580f8062f92dc3a2863c05295ca91367f9a0e897e7",
+  "clean_detached_source": true,
+  "candidate_digest_required": true,
+  "environment_preflight": {
+    "required_setting_count": 8,
+    "reference_connectivity": "pass",
+    "postgis_connectivity": "pass"
+  },
+  "matrix_contract": {
+    "case_count": 17,
+    "request_count": 76
+  },
+  "failed_case": {
+    "id": "DIFF-001",
+    "request_count": 13,
+    "runner": "tools/test-wfs-success.ps1",
+    "failure": "case runner returned without both required PASS markers",
+    "request_level_results_preserved": false
+  },
+  "later_case_count_executed": 0,
+  "automatic_rerun": false,
+  "diagnostic_rerun_authorized": false,
+  "secret_value_count_recorded": 0,
+  "resume_rule": "preserve attempt 1; obtain explicit approval before one DIFF-001 diagnostic execution"
+}

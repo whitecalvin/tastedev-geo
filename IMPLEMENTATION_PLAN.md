@@ -1,8 +1,8 @@
 # TasteGeo implementation plan
 
-Re-audited on 2026-09-08 against functional source revision
-`bcc16f250544236ac8d7a84e46e843674f7e8fad` and the main-only consolidation binding base
-`c4a04da72347fed4a23107f5f5b2396888cdac27`.
+Re-audited on 2026-09-19 against functional source revision
+`bcc16f250544236ac8d7a84e46e843674f7e8fad` and current release revision
+`0fed47ab71a924cd43fa3e6509f0f9bcfd810401` (`v0.1.3`).
 
 ## Execution rules
 
@@ -21,47 +21,41 @@ Re-audited on 2026-09-08 against functional source revision
 
 ## Dependency-ordered work
 
-1. Preserve the validated operator-owned environment file and run the fail-closed connectivity
-   preflight without materializing its values. All required differential names and paths are
-   present and direct PostGIS connectivity passes, but the current local reference GeoServer has no
-   listener and therefore the reference connectivity gate is HOLD.
-2. Run the four bounded reference capability probes with the same reader identity, then execute the
-   reference-backed PostGIS schema, hits, feature, cancellation, and timeout observations. The
-   identity producer must consume only a bounded regular environment file or process/user/machine
-   settings, reject duplicate names, and validate the target version, reference base URL, and reader
-   authorization before making the first request.
-3. Complete all seven official OGC CITE reports, create the schema-2 execution statement, and use the
-   manual independent signer on exact `main`. Independently verify its bundle and approved trust
-   root.
-4. Replace the prohibited GitHub hosted-release path with a manually hosted, source-bound build and
-   artifact transfer. Verify package, SBOM and provenance locally; defer signatures to the final
-   signing stage.
-5. The manual Ubuntu `FUZZ-002` campaign passes for all three targets with zero crash artifacts and
-   verified source/lock/bundle binding. Preserve the result without rerunning it. Production OCI is
-   deferred by the native-first profile.
-6. Complete production `DIST-001` on at least two independent nodes and the independent `FFI-001`
-   audit.
-7. Revision 4 Linux preview Attempt 2 completed 86,400 seconds with zero errors and preserved
-   readiness/memory/source/binary/qualification binding. Preserve it without retry or resume; only
-   independent attestation or a separately approved release-profile execution remains.
-8. Generate and independently verify all nine signed component reports, then assemble one immutable
-   artifact bundle bound to the same source and candidate identities.
-9. Rehearse shadow, canary, automatic rollback, migration, backup, restore, and recovery against the
-   same immutable candidate.
-10. Run clean final acceptance only when blocker/high counts are zero. Create
-    `FINAL_ACCEPTANCE_REPORT.md` only after that gate passes.
+1. Preserve the completed core functional qualification: WFS 183/183, WMTS 62/62, the 17-case and
+   76-request differential matrix including reference-backed PostGIS parity, the manual Ubuntu
+   three-target fuzz campaign, and the 86,400-second Revision 4 Linux preview Attempt 2. Do not
+   rebuild or rerun these unchanged gates.
+2. Preserve the local `v0.1.3` release checkpoint and signed Windows/Linux artifacts. Their aggregate
+   SHA-256 manifest passes 12/12, Windows Authenticode and timestamps pass 3/3, and Linux SSH
+   detached signatures pass 3/3. Do not republish or rebuild them solely to refresh documentation.
+3. Re-authenticate GitHub only when remote verification is resumed, then compare the existing source,
+   distribution and website state with the local `published-and-promoted` checkpoint. Remote state
+   was intentionally not reverified during the 2026-09-19 local-only continuation.
+4. Generate and independently verify the remaining nine signed component attestations, including
+   the differential, fuzz and Revision 4 evidence, then assemble one immutable acceptance bundle
+   bound to the exact source and package identities.
+5. Complete the independent `FFI-001` audit and same-candidate production shadow, canary, automatic
+   rollback, migration, backup, restore and recovery observations. Independently observe the Windows
+   application exit code and qualify installation/removal for the published package formats.
+6. Keep production OCI/Kubernetes and multi-node `DIST-001` deferred under the active native-first
+   profile unless that profile is explicitly expanded.
+7. Run clean final acceptance only when blocker/high counts are zero. Create
+   `FINAL_ACCEPTANCE_REPORT.md` only after that gate passes.
 
 ## Next executable gate
 
-The core functional profile, WFS 183/183, WMTS 62/62, the 17-case/76-request differential matrix,
-manual Ubuntu hosted fuzz and Revision 4 Linux preview 86,400-second endurance observation pass for
-the bound source candidate. Do not repeat these unchanged gates. Manual Windows/Linux package and
-unsigned supply-chain evidence assembly passed with independently re-extracted Windows/Linux packages,
-CycloneDX SBOMs, license notices, unsigned provenance and SHA-256 binding. Preserve it without
-rebuilding unchanged inputs. Public 0.1.0 Windows/Linux package runtime diagnostics now also pass
-readiness, restart and state recovery. Linux graceful SIGTERM passes; the same public Windows binary
-now also passes an administrator-run LocalService/NSSM lifecycle rehearsal with initial readiness,
-forced-process recovery, restored readiness, bounded service stop and complete cleanup. The Windows
-application exit code remains independently unobserved. Reference differential evidence remains HOLD until the local GeoServer
-listener is restored. Independent signing, production qualification, distributed runtime and
-external FFI audit stay deferred to their final approved stages.
+The next executable gates are exact-`v0.1.3` differential and OGC qualification after their external
+services become ready. The unchanged signed package now passes the local Windows Service, rollout
+and migration/recovery gates. Differential is admitted only after the registered reference
+GeoServer service is running; OGC is admitted only after the Docker engine is ready. A new exact
+Revision 4 run is admitted only after the Ubuntu runner is reachable and a separate one-run approval
+is recorded. After those candidate-bound results pass, perform exact evidence assembly without
+rerunning unchanged gates. Application compilation is not invalidated. Independent component attestation and the
+external FFI audit remain separate human/authority gates; remote GitHub state remains deferred.
+
+The first exact-`v0.1.3` differential matrix stopped at `DIFF-001`; none of the remaining 16 cases
+ran. Preserve that attempt and its first diagnostic, which exposed the stale pre-rename comparator
+path before requests began. The separately approved corrected DIFF-001 diagnostic now passes all
+13/13 status, media-type and semantic-body comparisons with zero residual candidate processes.
+Preserve this result without rerunning it. A new full-matrix attempt remains a separate approval
+gate and must start from a clean source binding that includes the runner repair.

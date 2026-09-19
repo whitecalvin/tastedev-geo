@@ -46,7 +46,7 @@ foreach ($request in $manifest.requests) {
             'xml'
         }
         $arguments = @(
-            'run','--manifest-path',(Join-Path $root 'Cargo.toml'),'--quiet','-p','compat-tests','--bin','compat-tests','--',
+            'run','--manifest-path',(Join-Path $root 'Cargo.toml'),'--quiet','-p','tastegeo-compat-tests','--bin','tastegeo-compat-tests','--',
             '--kind',$comparator,
             '--reference',(Join-Path $referenceDirectory 'body.normalized'),
             '--candidate',(Join-Path $candidateDirectory 'body.normalized')

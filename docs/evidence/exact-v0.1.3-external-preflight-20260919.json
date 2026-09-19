@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "profile": "exact-v0.1.3-external-gate-preflight",
+  "assessed_at": "2026-09-19",
+  "decision": "hold",
+  "release_evidence": false,
+  "source_revision": "0fed47ab71a924cd43fa3e6509f0f9bcfd810401",
+  "candidate_binary_sha256": "a983967c435d2b47de0ddd580f8062f92dc3a2863c05295ca91367f9a0e897e7",
+  "differential": {
+    "required_setting_count": 8,
+    "required_settings_present": true,
+    "postgis_connectivity": "pass",
+    "reference_connectivity": "fail",
+    "reference_is_loopback": true,
+    "reference_service_registered": true,
+    "reference_service_state": "stopped",
+    "reference_service_start_authorized": false,
+    "matrix_started": false
+  },
+  "ogc_conformance": {
+    "docker_cli_present": true,
+    "docker_engine_ready": false,
+    "docker_desktop_process_persisted": false,
+    "suite_started": false
+  },
+  "revision4": {
+    "remote_runner_ssh": "timeout",
+    "duplicate_process_check_completed": false,
+    "endurance_started": false
+  },
+  "independent_gates": {
+    "ffi_auditor_identity_available": false,
+    "independent_component_attestation_available": false
+  },
+  "secret_value_count_recorded": 0
+}

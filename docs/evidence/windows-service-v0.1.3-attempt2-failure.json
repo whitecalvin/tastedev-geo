@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "profile": "windows-native-readonly-service-qualification",
+  "assessed_at": "2026-09-19",
+  "decision": "fail",
+  "release_evidence": false,
+  "source_revision": "0fed47ab71a924cd43fa3e6509f0f9bcfd810401",
+  "candidate_binary_sha256": "a983967c435d2b47de0ddd580f8062f92dc3a2863c05295ca91367f9a0e897e7",
+  "preflight_binding_sha256": "0cd7e2a30205d3f7ae976bd0ce0d4e02c8fe4ab7d8663b261fb9d85861dab55d",
+  "launcher_sha256": "21ea30b4bb460abb871406d1606c4aa1d7ff4f6078a0956f73b9a3348890ec25",
+  "acl_probe": {
+    "event_provider": "nssm",
+    "event_id": 1023,
+    "event_record_id": 13791737,
+    "reported_exit_code": 0,
+    "target_file_created": false,
+    "stdout_file_created": true,
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderr_file_created": true,
+    "stderr_bytes": 26,
+    "stderr_sha256": "1a655954cbf1c184a2058adc92f8a6a3800fe938a3b7eae617bcb112121e0dce",
+    "secret_pattern_count": 0
+  },
+  "acl_observation": {
+    "data_acl_protected": true,
+    "local_service_data_rights": "ReadAndExecute, Synchronize",
+    "local_service_data_rule_inherited": false,
+    "data_acl_sha256": "98f3e8fb61bf98b6aea634574309fcb0cf5be7d0b9f12e1af12fa93c51ddbdaa",
+    "local_service_cache_rights": "Modify, Synchronize",
+    "cache_acl_sha256": "c8a9e52aa2c47e18fa193316ff2f4cb381978b1e913a9e79106a86ee5b3a49a9",
+    "local_service_state_rights": "Modify, Synchronize",
+    "state_acl_sha256": "c8a9e52aa2c47e18fa193316ff2f4cb381978b1e913a9e79106a86ee5b3a49a9"
+  },
+  "server_qualification_started": false,
+  "combined_evidence_created": false,
+  "probe_service_removed": true,
+  "server_service_created": false,
+  "failure_gate": "acl-probe-result-classification",
+  "failure_reason": "the cmd.exe probe reported exit code zero even though the target file was not created",
+  "invalidated_assumption": "cmd.exe redirection denial reliably propagates through percent-errorlevel",
+  "resume_rule": "do not rerun attempt 2; use a new attempt with an explicit PowerShell probe exit contract"
+}

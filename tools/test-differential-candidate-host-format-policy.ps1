@@ -21,7 +21,8 @@ foreach ($pattern in $required) {
 foreach ($pattern in @(
         '--manifest-path (Join-Path $script:DifferentialRunnerRoot ''Cargo.toml'')',
         '--target-dir $targetDirectory',
-        "if (`$IsWindows) { 'compat-tests.exe' } else { 'compat-tests' }"
+        "'tastegeo-compat-tests.exe'",
+        "'tastegeo-compat-tests'"
     )) {
     if (-not $common.Contains($pattern, [StringComparison]::Ordinal)) {
         throw "differential comparator CWD/host policy omits required contract: $pattern"
