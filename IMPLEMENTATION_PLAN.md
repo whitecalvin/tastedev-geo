@@ -61,4 +61,8 @@ The runner repair was committed into clean qualification revision `9688757`. The
 approved full-matrix Attempt 2 passed DIFF-001 through DIFF-008 (44 contracted requests) and stopped
 at DIFF-009; later cases were not run and the matrix was not retried. Preserve both attempts and the
 passing DIFF-001 diagnostic. The next admissible live action is one separately approved isolated
-DIFF-009 diagnostic; fix its root cause before considering another full-matrix attempt.
+DIFF-009 diagnostic; fix its root cause before considering another full-matrix attempt. The first
+approved DIFF-009 diagnostic stopped before requests because the managed sandbox denied PostGIS TCP,
+while the identical read-only probe passed outside the sandbox. Preserve that inconclusive attempt.
+The next admissible action is one newly approved DIFF-009 execution outside the managed sandbox; do
+not rerun the full matrix.

@@ -2233,3 +2233,17 @@ represented as PASS.
   with zero residual candidate processes. Recorded the failure in
   `docs/evidence/differential-v0.1.3-matrix-attempt2-failure.json`. A single isolated DIFF-009
   diagnostic requires separate approval; the overall differential release gate remains HOLD.
+
+# 2026-09-20 — exact-v0.1.3 DIFF-009 diagnostic 1
+
+- Executed only the approved DIFF-009 runner exactly once; the full matrix was not rerun. The runner
+  stopped while creating its attempt-local PostGIS lock schema with `PSQL_COMMAND_FAILED`, before
+  starting the candidate or issuing either of the two GetFeatureWithLock requests.
+- A value-free connectivity classification showed the configured database name resolves but TCP is
+  denied inside the managed sandbox. The identical read-only `SELECT 1` probe passes outside the
+  sandbox with the same environment binding, proving this attempt failed at the execution boundary,
+  not because of database credentials, fixture SQL or TasteGeo behavior.
+- Recorded the observation in
+  `docs/evidence/differential-v0.1.3-diff009-diagnostic1.json`. There are zero residual candidate
+  processes and no automatic rerun. A new DIFF-009 execution must be separately approved and must
+  run outside the managed sandbox; the differential gate remains HOLD.
