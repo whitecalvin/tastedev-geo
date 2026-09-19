@@ -60,9 +60,11 @@ The exact-v0.1.3 seven-suite runner is now statically ready: it separates releas
 qualification-tooling revisions, enforces the authenticated full-applicability WFS/WMTS profile,
 requires one attempt-local runtime root, and binds every child result to the exact candidate and
 runner archive digests. Reuse the already verified pinned runner-source preparation; do not rebuild
-unchanged TEAM Engine or ETS archives. The next mutation remains one separately authorized
-zero-state fixture and ordered seven-suite execution. Docker Engine must be ready at that preflight;
-it was unavailable during the read-only admission audit.
+unchanged TEAM Engine or ETS archives. The operator has now authorized exactly one zero-state fixture
+and one ordered seven-suite execution. Use the prebuilt-release admission mode so the signed binary is
+copied byte-for-byte into the attempt root without recompilation; never create an optimized-build
+marker for it. Docker Engine readiness now passes outside the managed sandbox. Preserve every
+resource and stop without retry if any preparation, preflight or official suite fails.
 
 The first exact-`v0.1.3` differential matrix stopped at `DIFF-001`; none of the remaining 16 cases
 ran. Preserve that attempt and its first diagnostic, which exposed the stale pre-rename comparator

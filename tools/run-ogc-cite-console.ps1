@@ -19,6 +19,7 @@ param(
     [ValidatePattern('^[A-Za-z_][A-Za-z0-9_]{0,62}$')]
     [string]$CandidateLockPrefix = 'wfs',
     [switch]$Wfs202ExecutionProfile,
+    [switch]$PrebuiltCandidate,
     [ValidateRange(5, 120)] [int]$StartupTimeoutSeconds = 30,
     [switch]$SelfTest
 )
@@ -28,6 +29,9 @@ Set-StrictMode -Version Latest
 
 if ($Wfs202ExecutionProfile -and ($SuiteId -ne 'ets-wfs20' -or $Target -ne 'candidate')) {
     throw 'WFS 2.0.2 execution profile is restricted to the candidate WFS 2.0 suite'
+}
+if ($PrebuiltCandidate -and $Target -ne 'candidate') {
+    throw 'prebuilt candidate mode is restricted to candidate execution'
 }
 
 $rust = Split-Path -Parent $PSScriptRoot
@@ -963,9 +967,14 @@ if ($AuthenticatedForwarding) {
     if ($SuiteId -ceq 'ets-wmts10') {
         $attemptEvidence = Join-Path ([IO.Path]::GetFullPath($CandidateAttemptDirectory)) `
             'candidate/evidence'
+        $candidateAdmissionMarker = if ($PrebuiltCandidate) {
+            'prebuilt-candidate-admitted.marker'
+        } else {
+            'optimized-build-invoked.marker'
+        }
         foreach ($marker in @(
                 'wmts10-data-admission.pass.marker',
-                'optimized-build-invoked.marker',
+                $candidateAdmissionMarker,
                 'wmts10-authenticated-preflight.pass.marker'
             )) {
             if (-not (Test-Path -LiteralPath (
@@ -1399,6 +1408,7 @@ try {
         source_tree_sha1 = [string]$suiteRecord[0].tree_sha1
         target = $Target
         wfs_202_execution_profile = [bool]$Wfs202ExecutionProfile
+        candidate_execution_mode = if ($PrebuiltCandidate) { 'prebuilt-release' } else { 'built-attempt' }
         target_protocol_version = $targetProtocolVersion
         authentication_identity = $authenticationIdentity
         target_url_materialized = $false

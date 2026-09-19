@@ -19,6 +19,7 @@ param(
     [ValidatePattern('^[A-Za-z_][A-Za-z0-9_]{0,62}$')]
     [string]$CandidateLockPrefix = 'wfs',
     [switch]$FullApplicability,
+    [switch]$PrebuiltCandidate,
     [ValidateRange(5, 120)] [int]$StartupTimeoutSeconds = 30,
     [switch]$ValidateOnly,
     [switch]$SelfTest
@@ -191,6 +192,7 @@ function Assert-ExecutionManifest {
         [string]$manifest.suite_version -cne [string]$SuitePin.suite_version -or
         [string]$manifest.suite_commit -cne [string]$SuitePin.suite_commit -or
         [string]$manifest.target -cne 'candidate' -or
+        [string]$manifest.candidate_execution_mode -cne 'prebuilt-release' -or
         [string]$manifest.candidate_binary_sha256 -cne $ExpectedCandidateBinarySha256 -or
         $archiveDigestInvalid -or
         [string]$manifest.authentication_identity -cne $ExpectedAuthenticationIdentity -or
@@ -264,6 +266,9 @@ function Invoke-ConsoleSuite {
             '-OutputDirectory', $consoleOutput,
             '-StartupTimeoutSeconds', [string]$StartupTimeoutSeconds
         )) { [void]$start.ArgumentList.Add($argument) }
+    if ($PrebuiltCandidate) {
+        [void]$start.ArgumentList.Add('-PrebuiltCandidate')
+    }
     if (-not [string]::IsNullOrWhiteSpace($EnvFile)) {
         [void]$start.ArgumentList.Add('-EnvFile')
         [void]$start.ArgumentList.Add($EnvFile)
@@ -407,6 +412,7 @@ function Invoke-SelfTest {
         $selfManifest = [ordered]@{
             schema_version = 1; suite_id = $requiredSuites[0]; report_id = 'CITE-SELF'
             suite_version = '1.0'; suite_commit = ('b' * 40); target = 'candidate'
+            candidate_execution_mode = 'prebuilt-release'
             authentication_identity = 'anonymous-read-only'; target_url_materialized = $false
             exit_code = 0; official_suite_passed = $true; total = 3; passed = 2
             failed = 0; inherited_failure = 0; not_tested = 0; skipped = 1
@@ -577,6 +583,9 @@ if (-not [string]::IsNullOrWhiteSpace($CandidateDataDirectory)) {
 }
 if (-not $FullApplicability) {
     throw 'exact OGC candidate set requires the full-applicability profile'
+}
+if (-not $PrebuiltCandidate) {
+    throw 'exact OGC candidate set requires the prebuilt release candidate profile'
 }
 $attemptLocalInputs = @(
     $CandidateAttemptDirectory,

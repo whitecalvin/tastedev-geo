@@ -9,6 +9,7 @@ param(
     [Parameter(Mandatory)] [string]$PostgisInitScript,
     [ValidateRange(1024, 65535)] [int]$PostgisPort,
     [ValidateSet('wfs20', 'wmts10')] [string]$Profile,
+    [ValidatePattern('^[a-z0-9][a-z0-9._-]{0,63}$')] [string]$DiagnosticLabel,
     [switch]$ApplyLockMigration,
     [switch]$Wfs202ExecutionProfile
 )
@@ -63,6 +64,14 @@ $dataDirectory = Join-Path $runtime.FullName 'data_dir'
 $historyPath = Join-Path $runtime.FullName 'history\feature-history.json'
 $cacheDirectory = Join-Path $runtime.FullName 'cache'
 $statePath = Join-Path $runtime.FullName 'state\runtime-state.json'
+$diagnosticDirectory = Join-Path $runtime.FullName 'logs'
+if (-not [string]::IsNullOrWhiteSpace($DiagnosticLabel)) {
+    $diagnosticDirectory = Join-Path $diagnosticDirectory $DiagnosticLabel
+    if (Test-Path -LiteralPath $diagnosticDirectory) {
+        throw 'preflight diagnostic directory already exists'
+    }
+    [IO.Directory]::CreateDirectory($diagnosticDirectory) | Out-Null
+}
 foreach ($path in @($dataDirectory, $cacheDirectory)) {
     if (-not (Test-Path -LiteralPath $path -PathType Container)) {
         throw 'preflight runtime directory is incomplete'
@@ -295,7 +304,7 @@ try {
                 $capturedOut = $candidateOut.GetAwaiter().GetResult()
                 $capturedErr = $candidateErr.GetAwaiter().GetResult()
                 Write-OgcCiteProcessDiagnostics `
-                    -OutputDirectory (Join-Path $runtime.FullName 'logs') `
+                    -OutputDirectory $diagnosticDirectory `
                     -StandardOutput $capturedOut -StandardError $capturedErr `
                     -ExitCode $exitCode `
                     -TerminationReason $(if ($preflightCompleted) {

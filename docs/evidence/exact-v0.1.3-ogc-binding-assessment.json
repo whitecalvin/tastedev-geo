@@ -70,16 +70,24 @@
   "preparation_state": {
     "candidate_binary_present": true,
     "runner_path": "tools/run-ogc-cite-candidate-set.ps1",
-    "runner_sha256": "5d97059a83bd52e8edb3557ee2151ce7ff091b0b75a75e78ce7c29dddcfca903",
+    "runner_sha256": "706fa89d33b88b2e5f60bcfcc657ad8d3e0932fd20baec7e801128238a18fbe0",
     "runner_contract_test_path": "tools/test-ogc-cite-candidate-set.ps1",
-    "runner_contract_test_sha256": "9347a523af439f7eee45b46717db9f7d48f38e7e4d4acb77a5a7611223e72c68",
+    "runner_contract_test_sha256": "6a5981504ad6c58f142a6184600cc3b326d724014ac9f3d721d5ba4f1ea2115d",
+    "console_runner_path": "tools/run-ogc-cite-console.ps1",
+    "console_runner_sha256": "de61d89972133a52e9cf6f891a8d8e85e9e9dfa8bea11400aa63259144f762ec",
+    "execution_orchestrator_path": "tools/invoke-exact-v013-ogc-candidate-set.ps1",
+    "execution_orchestrator_sha256": "9380c984bdd9ac18efd6134a875943ec1f963ecf8144e6459551de772028674d",
+    "prebuilt_admission_path": "tools/prepare-exact-v013-ogc-prebuilt-candidate.ps1",
+    "prebuilt_admission_sha256": "9e1a5256faa71b1ce19ef0b8ba9c5241feaa8f0e28cd63c46d098a952ced4a2e",
+    "execution_contract_test_path": "tools/test-exact-v013-ogc-execution.ps1",
+    "execution_contract_test_sha256": "b888700102560d41f2020803a9318ea63df333b2c158d697a4343e41e2bc3f8b",
     "source_preparation_path": ".runtime/ogc-cite-runner-sources-5014b21-r4",
     "source_manifest_path": ".runtime/ogc-cite-runner-sources-5014b21-r4/ogc-cite-runner-source-manifest.json",
     "source_manifest_sha256": "91f59c402b3ad11f6601e9b4f88bd2302be4356edee335b4dddd561ea5121b8b",
     "source_repository_count": 8,
     "suite_archive_pair_count": 7,
     "teamengine_archive_count": 3,
-    "docker_engine_ready": false,
+    "docker_engine_ready": true,
     "attempt_directory_exists": false,
     "matching_container_count": 0,
     "matching_volume_count": 0
@@ -88,6 +96,7 @@
     "preflight_started": false,
     "fixture_started": false,
     "official_suite_invocations": 0,
-    "separate_authorization_required": true
+    "separate_authorization_required": true,
+    "separate_authorization_received": true
   }
 }

@@ -91,6 +91,8 @@ foreach ($required in @(
         'GetRelativePath($sessionRoot',
         'earl-results.rdf',
         'target_url_materialized = $false',
+        "candidate_execution_mode = if (`$PrebuiltCandidate) { 'prebuilt-release' } else { 'built-attempt' }",
+        "'prebuilt-candidate-admitted.marker'",
         'release_eligible = $false',
         'OGC_CITE_CONSOLE_ARCHIVE_REJECTION_SELF_TEST=PASS',
         'OGC_CITE_CONSOLE_APPLICABLE_SKIP_SELF_TEST=PASS',

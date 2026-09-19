@@ -2311,10 +2311,17 @@ represented as PASS.
 - Revalidated the reusable pinned runner preparation without rebuilding it: all eight source
   repositories match the current suite policy, all seven CTL/dependency archive pairs and the three
   TEAM Engine archives exist, and the source manifest digest is unchanged. The exact signed binary
-  remains present as a regular file with the expected digest. Docker Engine is currently unavailable,
-  and no exact-v0.1.3 OGC attempt directory, container or volume exists.
+  remains present as a regular file with the expected digest. Docker Engine readiness passes outside
+  the managed sandbox, and no exact-v0.1.3 OGC attempt directory, container or volume exists.
+- Received authorization for one exact-v0.1.3 zero-state seven-suite execution. Added a bounded
+  `prebuilt-release` admission path and a one-shot orchestrator: it rejects an existing marker,
+  attempt, output, container or volume; copies and rehashes the signed binary without rebuilding;
+  creates the combined WMTS/WFS applicability fixture; applies WFS lock migration once; runs distinct
+  WFS 2.0.2 and WMTS authenticated preflights; and only then invokes the ordered seven-suite runner.
+  No retry or cleanup path exists. Static prebuilt/orchestrator, candidate-set and console policy
+  tests pass. The attempt itself has not yet been created at this checkpoint.
 - `npm run release:product:check` was not retried after its read-only planning stage could not resolve
   the GitHub source repository. Remote GitHub access is prohibited for this goal and the failure did
   not mutate release state or invalidate the local OGC contract checks.
-- No preflight, fixture, candidate build or official suite was started. The exact-candidate OGC gate
-  remains HOLD pending a separate exactly-once authorization for one isolated seven-suite run.
+- No preflight, fixture, candidate build or official suite was started at this checkpoint. The
+  exact-candidate OGC gate remains HOLD until the authorized one-shot execution completes.

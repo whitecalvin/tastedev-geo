@@ -41,6 +41,14 @@ Assert-BoundFile ([string]$assessment.preparation_state.runner_path) `
     ([string]$assessment.preparation_state.runner_sha256)
 Assert-BoundFile ([string]$assessment.preparation_state.runner_contract_test_path) `
     ([string]$assessment.preparation_state.runner_contract_test_sha256)
+Assert-BoundFile ([string]$assessment.preparation_state.console_runner_path) `
+    ([string]$assessment.preparation_state.console_runner_sha256)
+Assert-BoundFile ([string]$assessment.preparation_state.execution_orchestrator_path) `
+    ([string]$assessment.preparation_state.execution_orchestrator_sha256)
+Assert-BoundFile ([string]$assessment.preparation_state.prebuilt_admission_path) `
+    ([string]$assessment.preparation_state.prebuilt_admission_sha256)
+Assert-BoundFile ([string]$assessment.preparation_state.execution_contract_test_path) `
+    ([string]$assessment.preparation_state.execution_contract_test_sha256)
 Assert-BoundFile ([string]$assessment.preparation_state.source_manifest_path) `
     ([string]$assessment.preparation_state.source_manifest_sha256)
 
@@ -78,7 +86,8 @@ if ($priorBinaryDigests -contains $exactBinary -or
     [bool]$assessment.execution_state.preflight_started -or
     [bool]$assessment.execution_state.fixture_started -or
     [int]$assessment.execution_state.official_suite_invocations -ne 0 -or
-    [bool]$assessment.execution_state.separate_authorization_required -ne $true) {
+    [bool]$assessment.execution_state.separate_authorization_required -ne $true -or
+    [bool]$assessment.execution_state.separate_authorization_received -ne $true) {
     throw 'OGC_BINDING_RERUN_BOUNDARY_INVALID'
 }
 
@@ -86,7 +95,7 @@ if (-not [bool]$assessment.preparation_state.candidate_binary_present -or
     [int]$assessment.preparation_state.source_repository_count -ne 8 -or
     [int]$assessment.preparation_state.suite_archive_pair_count -ne 7 -or
     [int]$assessment.preparation_state.teamengine_archive_count -ne 3 -or
-    [bool]$assessment.preparation_state.docker_engine_ready -or
+    -not [bool]$assessment.preparation_state.docker_engine_ready -or
     [bool]$assessment.preparation_state.attempt_directory_exists -or
     [int]$assessment.preparation_state.matching_container_count -ne 0 -or
     [int]$assessment.preparation_state.matching_volume_count -ne 0) {
