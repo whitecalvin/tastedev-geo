@@ -57,5 +57,8 @@ The first exact-`v0.1.3` differential matrix stopped at `DIFF-001`; none of the 
 ran. Preserve that attempt and its first diagnostic, which exposed the stale pre-rename comparator
 path before requests began. The separately approved corrected DIFF-001 diagnostic now passes all
 13/13 status, media-type and semantic-body comparisons with zero residual candidate processes.
-Preserve this result without rerunning it. A new full-matrix attempt remains a separate approval
-gate and must start from a clean source binding that includes the runner repair.
+The runner repair was committed into clean qualification revision `9688757`. The subsequently
+approved full-matrix Attempt 2 passed DIFF-001 through DIFF-008 (44 contracted requests) and stopped
+at DIFF-009; later cases were not run and the matrix was not retried. Preserve both attempts and the
+passing DIFF-001 diagnostic. The next admissible live action is one separately approved isolated
+DIFF-009 diagnostic; fix its root cause before considering another full-matrix attempt.

@@ -2218,3 +2218,18 @@ represented as PASS.
   string is stored. The owned candidate stopped with zero residual processes. Because the runner
   repair remains an uncommitted tooling change and the other 16 matrix cases were not run, this is
   diagnostic evidence (`release_evidence=false`) and the overall differential gate remains HOLD.
+
+# 2026-09-20 — exact-v0.1.3 differential matrix Attempt 2
+
+- Committed the runner repair and accumulated redacted qualification records on `main` as
+  qualification revision `9688757`. The worktree was clean, no application build input differed
+  from candidate source revision `0fed47a`, and the exact candidate digest binding preflight passed.
+- Executed the newly approved 17-case/76-request matrix exactly once with release-evidence source
+  cleanliness enforcement. DIFF-001 through DIFF-008 passed, covering 8 cases and 44 contracted
+  requests. DIFF-009 then failed its required pass/count marker contract; DIFF-010 through DIFF-017
+  were not executed and the matrix was not retried.
+- The matrix wrapper again retained no child output on failure, so the two GetFeatureWithLock
+  stored-query request outcomes cannot be classified from this attempt. The case cleanup completed
+  with zero residual candidate processes. Recorded the failure in
+  `docs/evidence/differential-v0.1.3-matrix-attempt2-failure.json`. A single isolated DIFF-009
+  diagnostic requires separate approval; the overall differential release gate remains HOLD.
