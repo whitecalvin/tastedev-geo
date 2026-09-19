@@ -7,6 +7,9 @@ $initializer = Get-Content -LiteralPath (
 $preparer = Get-Content -LiteralPath (
     Join-Path $PSScriptRoot 'prepare-wmts10-cite-attempt-data.ps1'
 ) -Raw
+$sfProfileMaterializer = Get-Content -LiteralPath (
+    Join-Path $PSScriptRoot 'materialize-ogc-cite-sf-profile.ps1'
+) -Raw
 $builder = Get-Content -LiteralPath (
     Join-Path $PSScriptRoot 'build-wmts10-cite-candidate.ps1'
 ) -Raw
@@ -20,6 +23,24 @@ foreach ($required in @(
     )) {
     if (-not $initializer.Contains($required, [StringComparison]::Ordinal)) {
         throw "WMTS data initializer omits: $required"
+    }
+}
+foreach ($required in @(
+        'SfProfileDirectory',
+        'OGC_CITE_SF_PROFILE_MATERIALIZATION=PASS',
+        'OGC_CITE_SF_PROFILE_FILE_COUNT=9'
+    )) {
+    if (-not $preparer.Contains($required, [StringComparison]::Ordinal)) {
+        throw "combined OGC data admission omits: $required"
+    }
+}
+foreach ($required in @(
+        "profile = 'ogc-cite-sf-postgis-v1'",
+        'sf:PrimitiveGeoFeature',
+        'OGC CITE sf datastore destination is not zero-state'
+    )) {
+    if (-not $sfProfileMaterializer.Contains($required, [StringComparison]::Ordinal)) {
+        throw "OGC CITE sf profile materializer omits: $required"
     }
 }
 foreach ($required in @(
@@ -61,3 +82,4 @@ if ($LASTEXITCODE -ne 0) { throw 'WMTS dimension materializer self-test failed' 
 Write-Output 'WMTS10_CITE_DATA_INITIALIZER_INTEGRATION=PASS'
 Write-Output 'WMTS10_CITE_CATALOG_ADMISSION_INTEGRATION=PASS'
 Write-Output 'WMTS10_CITE_BUILD_GUARD_MARKER=PASS'
+Write-Output 'OGC_CITE_SF_PROFILE_ADMISSION_INTEGRATION=PASS'

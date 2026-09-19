@@ -5,7 +5,8 @@ $prebuilt = Join-Path $PSScriptRoot 'prepare-exact-v013-ogc-prebuilt-candidate.p
 $orchestrator = Join-Path $PSScriptRoot 'invoke-exact-v013-ogc-candidate-set.ps1'
 $console = Join-Path $PSScriptRoot 'run-ogc-cite-console.ps1'
 $candidateSet = Join-Path $PSScriptRoot 'run-ogc-cite-candidate-set.ps1'
-foreach ($path in @($prebuilt, $orchestrator, $console, $candidateSet)) {
+$sfProfileMaterializer = Join-Path $PSScriptRoot 'materialize-ogc-cite-sf-profile.ps1'
+foreach ($path in @($prebuilt, $orchestrator, $console, $candidateSet, $sfProfileMaterializer)) {
     $tokens = $null
     $errors = $null
     [void][Management.Automation.Language.Parser]::ParseFile(
@@ -31,6 +32,8 @@ $orchestratorText = Get-Content -LiteralPath $orchestrator -Raw -Encoding UTF8
 foreach ($required in @(
         'exact-v013-ogc-attempt$AttemptNumber-invoked.marker',
         "'prepare-wmts10-cite-attempt-data.ps1'",
+        "'tests\fixtures\ogc-cite-sf-postgis-profile'",
+        "'-SfProfileDirectory'",
         "'prepare-wfs20-full-applicability-data-dir.ps1'",
         "'prepare-wfs20-cite-runner-harness.ps1'",
         "'prepare-exact-v013-ogc-prebuilt-candidate.ps1'",
@@ -44,6 +47,16 @@ foreach ($required in @(
     if (-not $orchestratorText.Contains($required, [StringComparison]::Ordinal)) {
         throw "exact OGC orchestrator contract is missing: $required"
     }
+}
+
+$sfProfile = Join-Path (Split-Path -Parent $PSScriptRoot) `
+    'tests\fixtures\ogc-cite-sf-postgis-profile'
+$sfProfileSelfTest = (& pwsh -NoProfile -File $sfProfileMaterializer `
+        -DataDirectory 'self-test' -ProfileDirectory $sfProfile `
+        -EvidencePath 'self-test' -SelfTest 2>&1 | Out-String)
+if ($LASTEXITCODE -ne 0 -or $sfProfileSelfTest -notmatch '"profile_file_count": 9' -or
+    $sfProfileSelfTest -notmatch '"data_directory_modified": false') {
+    throw 'OGC CITE sf profile self-test failed'
 }
 if ($orchestratorText -match '(?i)retry|Remove-Item|docker\s+(?:rm|volume\s+rm|compose.+down)') {
     throw 'exact OGC orchestrator contains retry or destructive cleanup behavior'
@@ -66,3 +79,4 @@ if ($LASTEXITCODE -ne 0 -or $orchestratorSelfTest -notmatch '"fixed_suite_count"
 
 Write-Output 'EXACT_V013_OGC_PREBUILT_CONTRACT=PASS'
 Write-Output 'EXACT_V013_OGC_ORCHESTRATOR_CONTRACT=PASS'
+Write-Output 'EXACT_V013_OGC_SF_PROFILE_CONTRACT=PASS'

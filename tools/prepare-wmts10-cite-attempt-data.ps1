@@ -2,6 +2,7 @@
 param(
     [ValidateRange(1, 99)] [int]$AttemptNumber,
     [Parameter(Mandatory)] [string]$SourceDirectory,
+    [string]$SfProfileDirectory,
     [switch]$Apply
 )
 
@@ -31,6 +32,15 @@ foreach ($path in @($passMarker, $stdout, $stderr)) {
     1> $stdout 2> $stderr
 if ($LASTEXITCODE -ne 0) { throw 'WMTS attempt data preparation failed' }
 
+if ($SfProfileDirectory) {
+    & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'materialize-ogc-cite-sf-profile.ps1') `
+        -DataDirectory $dataDirectory `
+        -ProfileDirectory ([IO.Path]::GetFullPath($SfProfileDirectory)) `
+        -EvidencePath (Join-Path $evidenceDirectory 'ogc-cite-sf-profile.json') -Apply `
+        1>> $stdout 2>> $stderr
+    if ($LASTEXITCODE -ne 0) { throw 'OGC CITE sf profile materialization failed' }
+}
+
 $previousDataDir = [Environment]::GetEnvironmentVariable('GEOSERVER_DATA_DIR', 'Process')
 try {
     [Environment]::SetEnvironmentVariable('GEOSERVER_DATA_DIR', $null, 'Process')
@@ -52,6 +62,12 @@ $required = @(
     'WMTS10_CITE_PUBLISHED_LAYER=PASS',
     'WMTS10_CITE_DIMENSION_COUNT=2'
 )
+if ($SfProfileDirectory) {
+    $required += @(
+        'OGC_CITE_SF_PROFILE_MATERIALIZATION=PASS',
+        'OGC_CITE_SF_PROFILE_FILE_COUNT=9'
+    )
+}
 $output = Get-Content -LiteralPath $stdout -Raw -Encoding UTF8
 foreach ($marker in $required) {
     if (-not $output.Contains($marker, [StringComparison]::Ordinal)) {

@@ -1,0 +1,21 @@
+<featureType>
+  <id>tastegeo-ogc-cite-generic-feature</id>
+  <name>EntitéGénérique</name>
+  <nativeName>EntitéGénérique</nativeName>
+  <title>EntitéGénériqueType</title>
+  <nativeCRS>EPSG:4326</nativeCRS>
+  <srs>EPSG:4326</srs>
+  <latLonBoundingBox><minx>-180</minx><maxx>180</maxx><miny>-90</miny><maxy>90</maxy><crs>EPSG:4326</crs></latLonBoundingBox>
+  <projectionPolicy>FORCE_DECLARED</projectionPolicy>
+  <enabled>true</enabled>
+  <store class="dataStore"><id>tastegeo-ogc-cite-sf-datastore</id></store>
+  <attributes>
+    <attribute><name>description</name><minOccurs>0</minOccurs><maxOccurs>1</maxOccurs><nillable>false</nillable></attribute>
+    <attribute><name>name</name><minOccurs>0</minOccurs><maxOccurs>1</maxOccurs><nillable>false</nillable></attribute>
+    <attribute><name>attribut.Géométrie</name><minOccurs>1</minOccurs><maxOccurs>1</maxOccurs><nillable>false</nillable></attribute>
+    <attribute><name>boolProperty</name><minOccurs>1</minOccurs><maxOccurs>1</maxOccurs><nillable>false</nillable></attribute>
+    <attribute><name>str4Property</name><minOccurs>1</minOccurs><maxOccurs>1</maxOccurs><nillable>false</nillable></attribute>
+    <attribute><name>featureRef</name><minOccurs>0</minOccurs><maxOccurs>1</maxOccurs><nillable>false</nillable></attribute>
+    <attribute><name>identifier</name><minOccurs>0</minOccurs><maxOccurs>1</maxOccurs><nillable>true</nillable></attribute>
+  </attributes>
+</featureType>

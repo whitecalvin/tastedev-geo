@@ -22,6 +22,7 @@ $candidateSource = '0fed47ab71a924cd43fa3e6509f0f9bcfd810401'
 $candidateDigest = 'a983967c435d2b47de0ddd580f8062f92dc3a2863c05295ca91367f9a0e897e7'
 $candidateArtifact = Join-Path $root 'artifacts\release\windows-x86_64\tastegeo-server.exe'
 $combinedData = Join-Path $runtimeRoot 'ogc-cite-combined-data-8eacea7-r2'
+$sfProfile = Join-Path $root 'tests\fixtures\ogc-cite-sf-postgis-profile'
 $harness = Join-Path $runtimeRoot `
     'ogc-cite-harness-patches\wfs20-1.43-rfc3339-dom-lock-v3'
 
@@ -44,6 +45,7 @@ function Write-NewMarker([string]$Path) {
 
 $requiredScripts = @(
     'initialize-wfs20-cite-attempt-runtime.ps1',
+    'materialize-ogc-cite-sf-profile.ps1',
     'prepare-wmts10-cite-attempt-data.ps1',
     'prepare-wfs20-full-applicability-data-dir.ps1',
     'prepare-wfs20-cite-runner-harness.ps1',
@@ -57,7 +59,7 @@ foreach ($script in $requiredScripts) {
         throw "exact OGC required script is missing: $script"
     }
 }
-foreach ($directory in @($combinedData, $harness)) {
+foreach ($directory in @($combinedData, $harness, $sfProfile)) {
     if (-not (Test-Path -LiteralPath $directory -PathType Container)) {
         throw 'exact OGC immutable preparation input is missing'
     }
@@ -104,6 +106,7 @@ Invoke-Step 'initialize-wfs20-cite-attempt-runtime.ps1' @(
 Invoke-Step 'prepare-wmts10-cite-attempt-data.ps1' @(
     '-AttemptNumber', [string]$AttemptNumber,
     '-SourceDirectory', $combinedData,
+    '-SfProfileDirectory', $sfProfile,
     '-Apply'
 )
 $dataDirectory = Join-Path $attempt 'official-wfs20\data_dir'

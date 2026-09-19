@@ -73,6 +73,12 @@ named manifest and byte-identical preservation of every copied source file. The 
 action is a new zero-state Attempt 41 and requires a new exactly-once authorization; do not resume or
 reuse Attempt 40.
 
+Attempt 41 consumed that authorization and stopped at the production catalog-import admission before
+PostGIS, authenticated preflight or official suite execution. Preserve Attempts 40 and 41. The
+combined source omitted the CITE `sf` PostGIS publication profile; this is now source-closed and
+validated by the real catalog importer. The next official action is a separately authorized
+zero-state Attempt 42. Do not resume or reuse either failed attempt.
+
 The first exact-`v0.1.3` differential matrix stopped at `DIFF-001`; none of the remaining 16 cases
 ran. Preserve that attempt and its first diagnostic, which exposed the stale pre-rename comparator
 path before requests began. The separately approved corrected DIFF-001 diagnostic now passes all

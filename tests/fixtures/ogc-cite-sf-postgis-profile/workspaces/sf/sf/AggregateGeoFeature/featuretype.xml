@@ -1,0 +1,24 @@
+<featureType>
+  <id>tastegeo-ogc-cite-aggregate-feature</id>
+  <name>AggregateGeoFeature</name>
+  <nativeName>AggregateGeoFeature</nativeName>
+  <title>AggregateGeoFeatureType</title>
+  <nativeCRS>EPSG:4326</nativeCRS>
+  <srs>EPSG:4326</srs>
+  <latLonBoundingBox><minx>-180</minx><maxx>180</maxx><miny>-90</miny><maxy>90</maxy><crs>EPSG:4326</crs></latLonBoundingBox>
+  <projectionPolicy>FORCE_DECLARED</projectionPolicy>
+  <enabled>true</enabled>
+  <store class="dataStore"><id>tastegeo-ogc-cite-sf-datastore</id></store>
+  <attributes>
+    <attribute><name>description</name><minOccurs>0</minOccurs><maxOccurs>1</maxOccurs><nillable>false</nillable></attribute>
+    <attribute><name>name</name><minOccurs>0</minOccurs><maxOccurs>1</maxOccurs><nillable>false</nillable></attribute>
+    <attribute><name>multiPointProperty</name><minOccurs>0</minOccurs><maxOccurs>1</maxOccurs><nillable>false</nillable></attribute>
+    <attribute><name>multiCurveProperty</name><minOccurs>0</minOccurs><maxOccurs>1</maxOccurs><nillable>false</nillable></attribute>
+    <attribute><name>multiSurfaceProperty</name><minOccurs>0</minOccurs><maxOccurs>1</maxOccurs><nillable>false</nillable></attribute>
+    <attribute><name>doubleProperty</name><minOccurs>1</minOccurs><maxOccurs>1</maxOccurs><nillable>false</nillable></attribute>
+    <attribute><name>intRangeProperty</name><minOccurs>0</minOccurs><maxOccurs>1</maxOccurs><nillable>false</nillable></attribute>
+    <attribute><name>strProperty</name><minOccurs>1</minOccurs><maxOccurs>1</maxOccurs><nillable>false</nillable></attribute>
+    <attribute><name>featureCode</name><minOccurs>1</minOccurs><maxOccurs>1</maxOccurs><nillable>false</nillable></attribute>
+    <attribute><name>identifier</name><minOccurs>0</minOccurs><maxOccurs>1</maxOccurs><nillable>true</nillable></attribute>
+  </attributes>
+</featureType>

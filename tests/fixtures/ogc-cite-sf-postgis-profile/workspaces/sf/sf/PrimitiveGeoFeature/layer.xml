@@ -1,0 +1,7 @@
+<layer>
+  <name>PrimitiveGeoFeature</name>
+  <id>tastegeo-ogc-cite-primitive-layer</id>
+  <type>VECTOR</type>
+  <resource class="featureType"><id>tastegeo-ogc-cite-primitive-feature</id></resource>
+  <enabled>true</enabled>
+</layer>

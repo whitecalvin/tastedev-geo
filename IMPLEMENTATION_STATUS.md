@@ -2341,3 +2341,19 @@ represented as PASS.
   candidate-set, console, prebuilt execution and failure-evidence checks pass.
 - Attempt 40 is non-resumable. Exact OGC remains HOLD, and a new zero-state Attempt 41 requires a new
   exactly-once authorization.
+
+# 2026-09-20 — exact-v0.1.3 OGC Attempt 41 catalog-admission failure
+
+- Started zero-state Attempt 41 exactly once from clean qualification revision
+  `68ff6c82bacdd606cff5f2cbe709ada70d2e57f8`; Attempt 40 was not reused or rerun.
+- Runtime initialization and the bounded 227-to-228-file WMTS dimension materialization passed.
+  Production catalog admission then failed because the combined source did not contain the CITE
+  `sf` PostGIS datastore or `sf:PrimitiveGeoFeature` publication referenced by the dimension profile.
+- The failure occurred before PostGIS container/volume creation, authenticated preflight and all
+  seven official suites. Official suite invocation count is zero and no automatic retry occurred.
+- Added a tracked, secret-free nine-file `sf` publication profile and a fail-closed materializer that
+  binds its source and copied bytes. A separate combined-fixture diagnostic passes the real Rust
+  catalog importer, published-layer check and exact two-dimension contract; sensitive-pattern matches
+  are zero.
+- Attempt 41, its invocation marker and bounded logs remain preserved. Exact OGC remains HOLD; the
+  next official boundary is a separately authorized zero-state Attempt 42.

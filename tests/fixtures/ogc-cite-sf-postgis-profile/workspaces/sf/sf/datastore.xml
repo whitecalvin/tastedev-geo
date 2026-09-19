@@ -1,0 +1,11 @@
+<dataStore>
+  <id>tastegeo-ogc-cite-sf-datastore</id>
+  <name>sf</name>
+  <enabled>true</enabled>
+  <workspace><id>tastegeo-ogc-cite-sf-workspace</id></workspace>
+  <connectionParameters>
+    <entry key="namespace">http://cite.opengeospatial.org/gmlsf</entry>
+    <entry key="schema">public</entry>
+    <entry key="dbtype">postgisng</entry>
+  </connectionParameters>
+</dataStore>

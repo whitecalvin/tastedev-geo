@@ -1,0 +1,7 @@
+<layer>
+  <name>EntitéGénérique</name>
+  <id>tastegeo-ogc-cite-generic-layer</id>
+  <type>VECTOR</type>
+  <resource class="featureType"><id>tastegeo-ogc-cite-generic-feature</id></resource>
+  <enabled>true</enabled>
+</layer>

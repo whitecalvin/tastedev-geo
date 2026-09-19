@@ -1,0 +1,5 @@
+<namespace>
+  <id>tastegeo-ogc-cite-sf-namespace</id>
+  <prefix>sf</prefix>
+  <uri>http://cite.opengeospatial.org/gmlsf</uri>
+</namespace>

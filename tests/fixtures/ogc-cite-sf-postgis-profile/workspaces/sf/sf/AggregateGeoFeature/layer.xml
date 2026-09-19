@@ -1,0 +1,7 @@
+<layer>
+  <name>AggregateGeoFeature</name>
+  <id>tastegeo-ogc-cite-aggregate-layer</id>
+  <type>VECTOR</type>
+  <resource class="featureType"><id>tastegeo-ogc-cite-aggregate-feature</id></resource>
+  <enabled>true</enabled>
+</layer>

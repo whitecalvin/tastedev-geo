@@ -1,0 +1,26 @@
+<featureType>
+  <id>tastegeo-ogc-cite-primitive-feature</id>
+  <name>PrimitiveGeoFeature</name>
+  <nativeName>PrimitiveGeoFeature</nativeName>
+  <title>PrimitiveGeoFeatureType</title>
+  <nativeCRS>EPSG:4326</nativeCRS>
+  <srs>EPSG:4326</srs>
+  <latLonBoundingBox><minx>-180</minx><maxx>180</maxx><miny>-90</miny><maxy>90</maxy><crs>EPSG:4326</crs></latLonBoundingBox>
+  <projectionPolicy>FORCE_DECLARED</projectionPolicy>
+  <enabled>true</enabled>
+  <store class="dataStore"><id>tastegeo-ogc-cite-sf-datastore</id></store>
+  <attributes>
+    <attribute><name>description</name><minOccurs>0</minOccurs><maxOccurs>1</maxOccurs><nillable>false</nillable></attribute>
+    <attribute><name>name</name><minOccurs>0</minOccurs><maxOccurs>1</maxOccurs><nillable>false</nillable></attribute>
+    <attribute><name>surfaceProperty</name><minOccurs>0</minOccurs><maxOccurs>1</maxOccurs><nillable>false</nillable></attribute>
+    <attribute><name>pointProperty</name><minOccurs>0</minOccurs><maxOccurs>1</maxOccurs><nillable>false</nillable></attribute>
+    <attribute><name>curveProperty</name><minOccurs>0</minOccurs><maxOccurs>1</maxOccurs><nillable>false</nillable></attribute>
+    <attribute><name>intProperty</name><minOccurs>1</minOccurs><maxOccurs>1</maxOccurs><nillable>false</nillable></attribute>
+    <attribute><name>uriProperty</name><minOccurs>0</minOccurs><maxOccurs>1</maxOccurs><nillable>false</nillable></attribute>
+    <attribute><name>measurand</name><minOccurs>1</minOccurs><maxOccurs>1</maxOccurs><nillable>false</nillable></attribute>
+    <attribute><name>dateTimeProperty</name><minOccurs>0</minOccurs><maxOccurs>1</maxOccurs><nillable>false</nillable></attribute>
+    <attribute><name>dateProperty</name><minOccurs>0</minOccurs><maxOccurs>1</maxOccurs><nillable>false</nillable></attribute>
+    <attribute><name>decimalProperty</name><minOccurs>1</minOccurs><maxOccurs>1</maxOccurs><nillable>false</nillable></attribute>
+    <attribute><name>identifier</name><minOccurs>0</minOccurs><maxOccurs>1</maxOccurs><nillable>true</nillable></attribute>
+  </attributes>
+</featureType>
