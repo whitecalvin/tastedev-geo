@@ -24,8 +24,8 @@ $expected = @(
 )
 $actual = @($audit.gates | ForEach-Object { [string]$_.id })
 if (($actual -join ',') -cne ($expected -join ',') -or
-    @($audit.gates | Where-Object { [string]$_.local_state -ceq 'pass' }).Count -ne 4 -or
-    @($audit.gates | Where-Object { [string]$_.local_state -ceq 'hold' }).Count -ne 5) {
+    @($audit.gates | Where-Object { [string]$_.local_state -ceq 'pass' }).Count -ne 5 -or
+    @($audit.gates | Where-Object { [string]$_.local_state -ceq 'hold' }).Count -ne 4) {
     throw 'native release local audit gate state is invalid'
 }
 
@@ -62,6 +62,6 @@ foreach ($binding in $bindings) {
 }
 
 Write-Output 'NATIVE_RELEASE_LOCAL_AUDIT_BOUND_FILE_COUNT=21'
-Write-Output 'NATIVE_RELEASE_LOCAL_AUDIT_PASS_GATE_COUNT=4'
-Write-Output 'NATIVE_RELEASE_LOCAL_AUDIT_HOLD_GATE_COUNT=5'
+Write-Output 'NATIVE_RELEASE_LOCAL_AUDIT_PASS_GATE_COUNT=5'
+Write-Output 'NATIVE_RELEASE_LOCAL_AUDIT_HOLD_GATE_COUNT=4'
 Write-Output 'NATIVE_RELEASE_LOCAL_AUDIT_GATE=HOLD'

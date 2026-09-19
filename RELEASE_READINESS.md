@@ -7,7 +7,7 @@ Re-audited on 2026-09-19 for functional source revision
 | Gate | State | Current evidence | Required next evidence |
 |---|---|---|---|
 | NATIVE-BUILD | PASS (local) | Signed `v0.1.3` package checkpoint is bound to `0fed47a`; aggregate SHA-256 12/12, Windows Authenticode/timestamps 3/3 and Linux SSH signatures 3/3 PASS | Preserve the current package bytes |
-| OGC-CONFORMANCE | HOLD | WFS 183/183 and WMTS 62/62 PASS for functional revision `bcc16f2` | Exact-`v0.1.3` candidate binding and independent component attestation |
+| OGC-CONFORMANCE | HOLD | Preserved seven-suite, WFS 183/183 and WMTS 62/62 results pass locally, but the fail-closed assessment proves all three candidate binaries and the WFS/WMTS lock differ from exact v0.1.3 | One separately approved isolated seven-suite run against the unchanged signed v0.1.3 binary, then independent component attestation |
 | DIFFERENTIAL-COMPATIBILITY | PASS (local) | Exact `v0.1.3` candidate passes 17/17 cases and 76/76 requests across clean unchanged-input checkpoints; runner, matrix, lockfile and comparator Git objects are identical | Independent differential component attestation |
 | NATIVE-SECURITY | HOLD | Local attack/fuzz evidence and current unsafe/native-source inventory PASS; workspace unsafe count 0 | Exact-candidate independent `FFI-001` audit and component attestation |
 | WINDOWS-NATIVE-RUNTIME | PASS (local) | Exact `v0.1.3` LocalService data write denial, writable cache/state, readiness, forced-failure recovery in 7,694 ms, graceful exit code 0, stop and removal PASS; no residual service/process | Independent attestation for final release evidence |
@@ -15,14 +15,18 @@ Re-audited on 2026-09-19 for functional source revision
 | MIGRATION-BACKUP-RESTORE | PASS (local) | Exact `v0.1.3` migration, backup, separate restore and rollback PASS for 542 items; RPO 0 | Approved production-storage observation and independent attestation |
 | NATIVE-SUPPLY-CHAIN | HOLD | Current SBOMs, Cargo.lock and product signatures pass locally | Complete dependency/final binding plus independent component attestation |
 | REVISION-4-ENDURANCE | HOLD | Functional revision `bcc16f2` preview PASS: 86,400/86,400 seconds, 306,396 pairs, zero errors | Exact-`v0.1.3` binding and independent attestation, or an explicitly approved evidence-rebinding policy |
-| FINAL-ACCEPTANCE | HOLD | Exact-candidate audit records 4 local PASS and 5 HOLD gates | All nine predecessor gates PASS, blocker/high zero and immutable bundle |
+| FINAL-ACCEPTANCE | HOLD | Exact-candidate audit records 5 local PASS and 4 HOLD predecessor gates | All nine predecessor gates PASS, blocker/high zero and immutable bundle |
 | OCI/Kubernetes/DIST profile | DEFERRED | Native-first profile is active | Explicit profile expansion before container or distributed qualification |
 
 ## Blocking inputs
 
-The aggregate differential matrix passes from one clean source/digest-bound candidate. The immediate
-differential gate is assembly and independent verification of environment-identity-bound signed
-component evidence.
+The aggregate differential matrix passes from one clean source/digest-bound candidate. Independent
+verification of its component evidence remains a later signing-stage boundary.
+The exact OGC binding assessment rehashes the preserved seven-suite, WFS zero-skip and WMTS zero-skip
+evidence and rejects all three for exact-candidate rebinding: their binary identities differ from the
+signed v0.1.3 binary, and the WFS/WMTS dependency lock differs as well. The next local OGC action is
+therefore one separately approved isolated execution of the seven pinned suites against the unchanged
+signed binary; no suite or fixture was started by the assessment.
 The `FUZZ-002` execution portion passes on the isolated Ubuntu host for the functional
 release revision. Its downloaded immutable bundle passes local member-digest and repository verifier
 checks, but remains `release_evidence=false` until the final independent signing stage. GitHub Actions

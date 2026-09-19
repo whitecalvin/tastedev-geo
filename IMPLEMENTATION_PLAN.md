@@ -44,14 +44,25 @@ Re-audited on 2026-09-19 against functional source revision
 
 ## Next executable gate
 
-The next executable gates are exact-`v0.1.3` differential and OGC qualification after their external
-services become ready. The unchanged signed package now passes the local Windows Service, rollout
-and migration/recovery gates. Differential is admitted only after the registered reference
-GeoServer service is running; OGC is admitted only after the Docker engine is ready. A new exact
-Revision 4 run is admitted only after the Ubuntu runner is reachable and a separate one-run approval
-is recorded. After those candidate-bound results pass, perform exact evidence assembly without
-rerunning unchanged gates. Application compilation is not invalidated. Independent component attestation and the
-external FFI audit remain separate human/authority gates; remote GitHub state remains deferred.
+The next executable gate is exact-`v0.1.3` OGC qualification. The exact differential matrix and the
+unchanged signed package's local Windows Service, rollout and migration/recovery gates pass. A
+fail-closed binding assessment proves that the preserved seven-suite, WFS 183/183 and WMTS 62/62
+results use three binaries different from the signed v0.1.3 binary and a different dependency lock;
+none can be relabelled as exact-candidate evidence. After separate exactly-once authorization, admit
+one isolated fixture only when Docker, source, package, data, runner and authenticated preflight
+bindings pass, then execute the seven pinned suites once against the one signed binary. A new exact
+Revision 4 run remains prohibited until a separate one-run approval is recorded. After the OGC
+candidate-bound result passes, continue exact security/fuzz and unsigned evidence assembly without
+rerunning unchanged gates. Independent component attestation and the external FFI audit remain
+separate human/authority gates; remote GitHub state remains deferred.
+
+The exact-v0.1.3 seven-suite runner is now statically ready: it separates release-source and
+qualification-tooling revisions, enforces the authenticated full-applicability WFS/WMTS profile,
+requires one attempt-local runtime root, and binds every child result to the exact candidate and
+runner archive digests. Reuse the already verified pinned runner-source preparation; do not rebuild
+unchanged TEAM Engine or ETS archives. The next mutation remains one separately authorized
+zero-state fixture and ordered seven-suite execution. Docker Engine must be ready at that preflight;
+it was unavailable during the read-only admission audit.
 
 The first exact-`v0.1.3` differential matrix stopped at `DIFF-001`; none of the remaining 16 cases
 ran. Preserve that attempt and its first diagnostic, which exposed the stale pre-rename comparator

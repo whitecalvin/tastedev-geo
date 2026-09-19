@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "product": "TasteGeo",
+  "profile_id": "native-windows-v1",
+  "assessed_at": "2026-09-20",
+  "qualification_revision": "6c02ee13c8ec4fd6af6aefed3307f82112b4adcf",
+  "release_revision": "0fed47ab71a924cd43fa3e6509f0f9bcfd810401",
+  "decision": "rerun-required",
+  "release_evidence": false,
+  "reason": "No passing official OGC evidence is bound to the exact release binary and dependency lock.",
+  "exact_candidate": {
+    "binary_path": "artifacts/release/windows-x86_64/tastegeo-server.exe",
+    "binary_sha256": "a983967c435d2b47de0ddd580f8062f92dc3a2863c05295ca91367f9a0e897e7",
+    "cargo_lock_path": "Cargo.lock",
+    "cargo_lock_sha256": "0d105b76f86b3861951a0ac32a1a01418f79b0041e33e4a26d02ebe3bf50d413"
+  },
+  "suite_policy": {
+    "path": "docs/ogc-cite-suite-policy.json",
+    "sha256": "9ac8172eeaf67aaa57a296ca95d2adcff8be482b4123090ad055b95561c88de8",
+    "required_suite_count": 7
+  },
+  "prior_evidence": [
+    {
+      "id": "seven-suite-candidate-set",
+      "source_revision": "8eacea7e3ba0f16f1bafc719fd8b839a4aec08ae",
+      "binary_sha256": "a975761dd0cb7cb07846cf23de404464b76c4baecf818e69fbc1c9964ac78690",
+      "manifest_path": ".runtime/ogc-cite-candidate-set-8eacea7-r2/candidate-set-manifest.json",
+      "manifest_sha256": "ef8d09d9bfe6f1d7eb6922acbfcfca7fb3eefc743822745fd787dcb9347ff6c6",
+      "reusable_for_exact_candidate": false,
+      "invalidated_inputs": ["source_revision", "binary_sha256"]
+    },
+    {
+      "id": "wfs20-attempt31",
+      "source_revision": "d2e352c103efda38defe8567ca7deeafce70dd75",
+      "binary_sha256": "5d8b45e4ccb8360032e687448efcecc4068a1488701971f9685ae43fe0242715",
+      "cargo_lock_sha256": "ead1d3b45223767b75e30348d1c9d455100665506b709ff9d55d4af4bed14fc1",
+      "result_path": ".runtime/wfs20-cite-attempt-31/candidate/evidence/official-attempt31-observation.json",
+      "result_sha256": "255d3ec4369d045ddae00aacc52a8b54c6af3a02bc810bba98af0094a17775c5",
+      "binding_path": ".runtime/wfs20-cite-attempt-31/candidate/evidence/source-binary-binding.json",
+      "binding_sha256": "e3d7d56889677f0caa2eaaf0dbf885096a2a77c7469aa36173d0545d35f767b1",
+      "reusable_for_exact_candidate": false,
+      "invalidated_inputs": ["source_revision", "cargo_lock_sha256", "binary_sha256"]
+    },
+    {
+      "id": "wmts10-attempt39",
+      "source_revision": "d2e352c103efda38defe8567ca7deeafce70dd75",
+      "binary_sha256": "096f33c9279989a552a27d8f327f14d1bbb1e153fc2ec0baa04dd3bec0caa65b",
+      "cargo_lock_sha256": "ead1d3b45223767b75e30348d1c9d455100665506b709ff9d55d4af4bed14fc1",
+      "result_path": ".runtime/wfs20-cite-attempt-39/candidate/evidence/official-attempt39-result.json",
+      "result_sha256": "b9775a81d2d19b4feb935eb0977a06d5f8ecb60febb64f302d694bec17dfb491",
+      "binding_path": ".runtime/wfs20-cite-attempt-39/candidate/evidence/source-binary-harness-artifact-binding.json",
+      "binding_sha256": "4bf4a6ba8fca8b3ce0b7cc635bb12a584a1417e10a0380fb420c411caeb0c0c9",
+      "reusable_for_exact_candidate": false,
+      "invalidated_inputs": ["source_revision", "cargo_lock_sha256", "binary_sha256"]
+    }
+  ],
+  "required_execution": {
+    "single_exact_candidate": true,
+    "automatic_retry": false,
+    "suites": [
+      { "id": "ets-wms11", "expected_total": 88, "expected_passed": 88, "expected_failed": 0, "expected_skipped": 0 },
+      { "id": "ets-wms13", "expected_total": 222, "expected_passed": 222, "expected_failed": 0, "expected_skipped": 0 },
+      { "id": "ets-wfs10", "expected_total": 290, "expected_passed": 290, "expected_failed": 0, "expected_skipped": 0 },
+      { "id": "ets-wfs11", "expected_total": 99, "expected_passed": 99, "expected_failed": 0, "expected_skipped": 0 },
+      { "id": "ets-wfs20", "expected_total": 183, "expected_passed": 183, "expected_failed": 0, "expected_skipped": 0 },
+      { "id": "ets-wmts10", "expected_total": 62, "expected_passed": 62, "expected_failed": 0, "expected_skipped": 0 },
+      { "id": "ets-wcs10", "expected_total": 80, "expected_passed": 80, "expected_failed": 0, "expected_skipped": 0 }
+    ]
+  },
+  "preparation_state": {
+    "candidate_binary_present": true,
+    "runner_path": "tools/run-ogc-cite-candidate-set.ps1",
+    "runner_sha256": "5d97059a83bd52e8edb3557ee2151ce7ff091b0b75a75e78ce7c29dddcfca903",
+    "runner_contract_test_path": "tools/test-ogc-cite-candidate-set.ps1",
+    "runner_contract_test_sha256": "9347a523af439f7eee45b46717db9f7d48f38e7e4d4acb77a5a7611223e72c68",
+    "source_preparation_path": ".runtime/ogc-cite-runner-sources-5014b21-r4",
+    "source_manifest_path": ".runtime/ogc-cite-runner-sources-5014b21-r4/ogc-cite-runner-source-manifest.json",
+    "source_manifest_sha256": "91f59c402b3ad11f6601e9b4f88bd2302be4356edee335b4dddd561ea5121b8b",
+    "source_repository_count": 8,
+    "suite_archive_pair_count": 7,
+    "teamengine_archive_count": 3,
+    "docker_engine_ready": false,
+    "attempt_directory_exists": false,
+    "matching_container_count": 0,
+    "matching_volume_count": 0
+  },
+  "execution_state": {
+    "preflight_started": false,
+    "fixture_started": false,
+    "official_suite_invocations": 0,
+    "separate_authorization_required": true
+  }
+}

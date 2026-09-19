@@ -2279,3 +2279,42 @@ represented as PASS.
   `docs/evidence/differential-v0.1.3-resume-010-017-pass.json` and
   `docs/evidence/differential-v0.1.3-matrix-aggregate-pass.json`. The exact-candidate differential
   gate is now PASS locally; independent differential component attestation remains HOLD.
+
+# 2026-09-20 — exact-v0.1.3 OGC evidence-binding admission
+
+- Read all seven required project-control documents in the mandated order. The worktree started
+  clean on `main` at qualification revision `6c02ee1`, five commits ahead of the untouched remote.
+- The project environment file is readable. All six core settings and eight previously configured
+  authentication/signing names are present, and the source, Rust and data-directory paths are
+  readable; the Rust path is writable. The active SSH attestation contract is not configured under
+  the four new SSH variable names, which is a later signing-stage HOLD rather than a local OGC
+  admission failure. No value, endpoint, credential or connection string was persisted.
+- Rehashed the preserved seven-suite manifest, WFS Attempt 31 result/binding, WMTS Attempt 39
+  result/binding, exact v0.1.3 binary, Cargo.lock and pinned suite policy. Every file matches its
+  recorded digest.
+- Evidence rebinding is rejected fail closed. The prior candidate binary digests are distinct from
+  each other and from the signed v0.1.3 digest. WFS/WMTS also use a different dependency-lock digest,
+  and all three prior source identities differ from the release revision.
+- Added `docs/evidence/exact-v0.1.3-ogc-binding-assessment.json`, ADR 0570 and a bounded verifier.
+  The verifier reports three preserved prior evidence sets, seven required suites, zero rebindable
+  sets and `RERUN_REQUIRED`; `git diff --check` passes.
+- Hardened the ordered seven-suite runner before any official execution. Candidate application source
+  and qualification-tooling revisions are now mandatory independent inputs; WFS 2.0.2 and WMTS use
+  the full-applicability authenticated-forwarding contract; all attempt-local paths are mandatory;
+  the fixed results are 183/183 and 62/62 with zero skips. Every child manifest must now match the
+  exact candidate binary digest and expose bounded SHA-256 identities for TEAM Engine, common libs,
+  CTL and dependency archives. The aggregate success/failure records preserve both source revisions.
+- The candidate-set self-test, console execution policy, WFS 2.0.2 execution profile, WFS full-
+  applicability contract, exact binding verifier, native-release local audit, readiness rebaseline,
+  PowerShell parsing and `git diff --check` pass. The authenticated candidate preflight was not run:
+  it correctly requires the not-yet-authorized attempt-local candidate and PostGIS fixture inputs.
+- Revalidated the reusable pinned runner preparation without rebuilding it: all eight source
+  repositories match the current suite policy, all seven CTL/dependency archive pairs and the three
+  TEAM Engine archives exist, and the source manifest digest is unchanged. The exact signed binary
+  remains present as a regular file with the expected digest. Docker Engine is currently unavailable,
+  and no exact-v0.1.3 OGC attempt directory, container or volume exists.
+- `npm run release:product:check` was not retried after its read-only planning stage could not resolve
+  the GitHub source repository. Remote GitHub access is prohibited for this goal and the failure did
+  not mutate release state or invalidate the local OGC contract checks.
+- No preflight, fixture, candidate build or official suite was started. The exact-candidate OGC gate
+  remains HOLD pending a separate exactly-once authorization for one isolated seven-suite run.

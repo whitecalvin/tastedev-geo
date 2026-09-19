@@ -1,6 +1,8 @@
 param(
     [ValidatePattern('^[0-9a-f]{40}$')]
     [string]$ExpectedSourceCommit,
+    [ValidatePattern('^[0-9a-f]{40}$')]
+    [string]$ExpectedQualificationCommit,
     [string]$CandidateBinary,
     [ValidatePattern('^sha256:[0-9a-f]{64}$')]
     [string]$ExpectedCandidateBinaryDigest,
@@ -8,6 +10,15 @@ param(
     [string]$OutputDirectory,
     [string]$EnvFile,
     [string]$CandidateDataDirectory,
+    [string]$CandidateAttemptDirectory,
+    [string]$CandidateHistoryPath,
+    [string]$CandidateTileCacheDirectory,
+    [string]$CandidateStatePath,
+    [ValidatePattern('^[A-Za-z_][A-Za-z0-9_]{0,62}$')]
+    [string]$CandidateLockSchema = 'tastegeo_wfs_lock',
+    [ValidatePattern('^[A-Za-z_][A-Za-z0-9_]{0,62}$')]
+    [string]$CandidateLockPrefix = 'wfs',
+    [switch]$FullApplicability,
     [ValidateRange(5, 120)] [int]$StartupTimeoutSeconds = 30,
     [switch]$ValidateOnly,
     [switch]$SelfTest
@@ -30,8 +41,8 @@ $expectedSuiteResults = @{
     'ets-wms13' = [pscustomobject]@{ total = 222; passed = 222; skipped = 0 }
     'ets-wfs10' = [pscustomobject]@{ total = 290; passed = 290; skipped = 0 }
     'ets-wfs11' = [pscustomobject]@{ total = 99; passed = 99; skipped = 0 }
-    'ets-wfs20' = [pscustomobject]@{ total = 812; passed = 290; skipped = 522 }
-    'ets-wmts10' = [pscustomobject]@{ total = 62; passed = 45; skipped = 17 }
+    'ets-wfs20' = [pscustomobject]@{ total = 183; passed = 183; skipped = 0 }
+    'ets-wmts10' = [pscustomobject]@{ total = 62; passed = 62; skipped = 0 }
     'ets-wcs10' = [pscustomobject]@{ total = 80; passed = 80; skipped = 0 }
 }
 
@@ -137,7 +148,8 @@ function Assert-TrackedSourceState {
 
 function Assert-ExecutionManifest {
     param([string]$SuiteDirectory, [string]$SuiteId, $ExecutionContract, $SuitePin,
-        $ExpectedResult)
+        $ExpectedResult, [string]$ExpectedCandidateBinarySha256,
+        [string]$ExpectedAuthenticationIdentity = 'anonymous-read-only')
 
     $expectedFiles = @('ctl-summary.xml', 'earl-results.rdf', 'execution-manifest.json', 'runner.log.sanitized.txt')
     $actualFiles = @(Get-ChildItem -LiteralPath $SuiteDirectory -Force -File |
@@ -166,13 +178,22 @@ function Assert-ExecutionManifest {
         [long]$manifest.skipped + [long]$manifest.warning + [long]$manifest.best_practice
     $earlAccounted = [long]$manifest.earl_passed + [long]$manifest.earl_failed +
         [long]$manifest.earl_skipped
+    $archiveDigestFields = @(
+        'console_bin_sha256', 'console_base_sha256', 'teamengine_common_libs_sha256',
+        'ctl_zip_sha256', 'deps_zip_sha256'
+    )
+    $archiveDigestInvalid = @($archiveDigestFields | Where-Object {
+            [string]$manifest.$_ -notmatch '^[0-9a-f]{64}$'
+        }).Count -ne 0
     if ([int]$manifest.schema_version -ne 1 -or
         [string]$manifest.suite_id -cne $SuiteId -or
         [string]$manifest.report_id -cne [string]$ExecutionContract.report_id -or
         [string]$manifest.suite_version -cne [string]$SuitePin.suite_version -or
         [string]$manifest.suite_commit -cne [string]$SuitePin.suite_commit -or
         [string]$manifest.target -cne 'candidate' -or
-        [string]$manifest.authentication_identity -cne 'anonymous-read-only' -or
+        [string]$manifest.candidate_binary_sha256 -cne $ExpectedCandidateBinarySha256 -or
+        $archiveDigestInvalid -or
+        [string]$manifest.authentication_identity -cne $ExpectedAuthenticationIdentity -or
         [bool]$manifest.target_url_materialized -or [bool]$manifest.release_eligible -or
         -not [bool]$manifest.official_suite_passed -or [int]$manifest.exit_code -ne 0 -or
         [string]$manifest.verdict -cne 'pass' -or [long]$manifest.passed -le 0 -or
@@ -199,6 +220,12 @@ function Assert-ExecutionManifest {
         suite_id = $SuiteId
         report_id = [string]$manifest.report_id
         suite_version = [string]$manifest.suite_version
+        candidate_binary_sha256 = [string]$manifest.candidate_binary_sha256
+        console_bin_sha256 = [string]$manifest.console_bin_sha256
+        console_base_sha256 = [string]$manifest.console_base_sha256
+        teamengine_common_libs_sha256 = [string]$manifest.teamengine_common_libs_sha256
+        ctl_zip_sha256 = [string]$manifest.ctl_zip_sha256
+        deps_zip_sha256 = [string]$manifest.deps_zip_sha256
         execution_manifest_path = "$SuiteId/execution-manifest.json"
         execution_manifest_bytes = $manifestRecord.Snapshot.Bytes
         execution_manifest_sha256 = $manifestRecord.Snapshot.Digest
@@ -245,6 +272,20 @@ function Invoke-ConsoleSuite {
         [void]$start.ArgumentList.Add('-CandidateDataDirectory')
         [void]$start.ArgumentList.Add($CandidateDataDirectory)
     }
+    if ($FullApplicability -and $SuiteId -in @('ets-wfs20', 'ets-wmts10')) {
+        foreach ($argument in @(
+                '-AuthenticatedForwarding',
+                '-CandidateAttemptDirectory', $CandidateAttemptDirectory,
+                '-CandidateHistoryPath', $CandidateHistoryPath,
+                '-CandidateTileCacheDirectory', $CandidateTileCacheDirectory,
+                '-CandidateStatePath', $CandidateStatePath,
+                '-CandidateLockSchema', $CandidateLockSchema,
+                '-CandidateLockPrefix', $CandidateLockPrefix
+            )) { [void]$start.ArgumentList.Add($argument) }
+        if ($SuiteId -ceq 'ets-wfs20') {
+            [void]$start.ArgumentList.Add('-Wfs202ExecutionProfile')
+        }
+    }
     $process = [Diagnostics.Process]::new()
     $process.StartInfo = $start
     try {
@@ -283,6 +324,7 @@ function Publish-FailureCheckpoint {
         [string[]]$CompletedSuites,
         $CandidateSnapshot,
         [string]$SourceCommit,
+        [string]$QualificationCommit,
         [string]$Reason
     )
     $allowedReasons = @(
@@ -313,6 +355,7 @@ function Publish-FailureCheckpoint {
         status = 'failed'
         release_eligible = $false
         source_commit = $SourceCommit
+        qualification_commit = $QualificationCommit
         candidate_binary_bytes = $CandidateSnapshot.Bytes
         candidate_binary_sha256 = $CandidateSnapshot.Digest
         required_suite_count = $requiredSuites.Count
@@ -371,6 +414,10 @@ function Invoke-SelfTest {
             earl_failed = 0; earl_skipped = 1; verdict = 'pass'; release_eligible = $false
             report_sha256 = $selfReport.Digest.Substring(7); report_bytes = $selfReport.Bytes
             summary_sha256 = $selfSummary.Digest.Substring(7); summary_bytes = $selfSummary.Bytes
+            candidate_binary_sha256 = ('c' * 64)
+            console_bin_sha256 = ('d' * 64); console_base_sha256 = ('e' * 64)
+            teamengine_common_libs_sha256 = ('f' * 64); ctl_zip_sha256 = ('1' * 64)
+            deps_zip_sha256 = ('2' * 64)
         }
         $selfManifestPath = Join-Path $suiteDirectory 'execution-manifest.json'
         Write-CreateNewUtf8 -Path $selfManifestPath `
@@ -378,10 +425,48 @@ function Invoke-SelfTest {
         $record = Assert-ExecutionManifest -SuiteDirectory $suiteDirectory `
             -SuiteId $requiredSuites[0] -ExecutionContract ([pscustomobject]@{ report_id = 'CITE-SELF' }) `
             -SuitePin ([pscustomobject]@{ suite_version = '1.0'; suite_commit = ('b' * 40) }) `
-            -ExpectedResult ([pscustomobject]@{ total = 3; passed = 2; skipped = 1 })
+            -ExpectedResult ([pscustomobject]@{ total = 3; passed = 2; skipped = 1 }) `
+            -ExpectedCandidateBinarySha256 ('c' * 64)
         if ([string]$record.verdict -cne 'pass' -or [long]$record.total -ne 3) {
             throw 'candidate-set self-test did not accept an exact applicable PASS manifest'
         }
+        $candidateMismatchRejected = $false
+        try {
+            Assert-ExecutionManifest -SuiteDirectory $suiteDirectory `
+                -SuiteId $requiredSuites[0] `
+                -ExecutionContract ([pscustomobject]@{ report_id = 'CITE-SELF' }) `
+                -SuitePin ([pscustomobject]@{ suite_version = '1.0'; suite_commit = ('b' * 40) }) `
+                -ExpectedResult ([pscustomobject]@{ total = 3; passed = 2; skipped = 1 }) `
+                -ExpectedCandidateBinarySha256 ('9' * 64) | Out-Null
+        } catch { $candidateMismatchRejected = $true }
+        if (-not $candidateMismatchRejected) {
+            throw 'candidate-set self-test accepted the wrong candidate binary identity'
+        }
+        $authenticationMismatchRejected = $false
+        try {
+            Assert-ExecutionManifest -SuiteDirectory $suiteDirectory `
+                -SuiteId $requiredSuites[0] `
+                -ExecutionContract ([pscustomobject]@{ report_id = 'CITE-SELF' }) `
+                -SuitePin ([pscustomobject]@{ suite_version = '1.0'; suite_commit = ('b' * 40) }) `
+                -ExpectedResult ([pscustomobject]@{ total = 3; passed = 2; skipped = 1 }) `
+                -ExpectedCandidateBinarySha256 ('c' * 64) `
+                -ExpectedAuthenticationIdentity 'isolated-operation-scoped-forwarder' | Out-Null
+        } catch { $authenticationMismatchRejected = $true }
+        if (-not $authenticationMismatchRejected) {
+            throw 'candidate-set self-test accepted the wrong authentication identity'
+        }
+        $selfManifest.authentication_identity = 'isolated-operation-scoped-forwarder'
+        [IO.File]::WriteAllText($selfManifestPath,
+            ((($selfManifest | ConvertTo-Json -Depth 8) -replace "`r", '') + "`n"),
+            [Text.UTF8Encoding]::new($false))
+        Assert-ExecutionManifest -SuiteDirectory $suiteDirectory `
+            -SuiteId $requiredSuites[0] `
+            -ExecutionContract ([pscustomobject]@{ report_id = 'CITE-SELF' }) `
+            -SuitePin ([pscustomobject]@{ suite_version = '1.0'; suite_commit = ('b' * 40) }) `
+            -ExpectedResult ([pscustomobject]@{ total = 3; passed = 2; skipped = 1 }) `
+            -ExpectedCandidateBinarySha256 ('c' * 64) `
+            -ExpectedAuthenticationIdentity 'isolated-operation-scoped-forwarder' | Out-Null
+        $selfManifest.authentication_identity = 'anonymous-read-only'
         $selfManifest.total = 2
         $selfManifest.passed = 1
         $selfManifest.earl_total = 1
@@ -395,7 +480,8 @@ function Invoke-SelfTest {
                 -SuiteId $requiredSuites[0] `
                 -ExecutionContract ([pscustomobject]@{ report_id = 'CITE-SELF' }) `
                 -SuitePin ([pscustomobject]@{ suite_version = '1.0'; suite_commit = ('b' * 40) }) `
-                -ExpectedResult ([pscustomobject]@{ total = 3; passed = 2; skipped = 1 }) | Out-Null
+                -ExpectedResult ([pscustomobject]@{ total = 3; passed = 2; skipped = 1 }) `
+                -ExpectedCandidateBinarySha256 ('c' * 64) | Out-Null
         } catch { $underCardinalityRejected = $true }
         if (-not $underCardinalityRejected) {
             throw 'candidate-set self-test accepted a zero-error under-cardinality suite manifest'
@@ -413,7 +499,8 @@ function Invoke-SelfTest {
             Assert-ExecutionManifest -SuiteDirectory $suiteDirectory `
                 -SuiteId $requiredSuites[0] -ExecutionContract ([pscustomobject]@{ report_id = 'CITE-SELF' }) `
                 -SuitePin ([pscustomobject]@{ suite_version = '1.0'; suite_commit = ('b' * 40) }) `
-                -ExpectedResult ([pscustomobject]@{ total = 3; passed = 2; skipped = 1 }) | Out-Null
+                -ExpectedResult ([pscustomobject]@{ total = 3; passed = 2; skipped = 1 }) `
+                -ExpectedCandidateBinarySha256 ('c' * 64) | Out-Null
         } catch { $manifestRejected = $true }
         if (-not $manifestRejected) { throw 'candidate-set self-test accepted a failing suite manifest' }
         Write-Output 'OGC_CITE_CANDIDATE_SET_MANIFEST_SELF_TEST=PASS'
@@ -426,7 +513,8 @@ function Invoke-SelfTest {
         Write-CreateNewUtf8 -Path (Join-Path $staging $requiredSuites[0] 'preserved.txt') -Body "preserved`n"
         Publish-FailureCheckpoint -StagingDirectory $staging -FinalDirectory $output `
             -FailedSuiteId $requiredSuites[1] -CompletedSuites @($requiredSuites[0]) `
-            -CandidateSnapshot $candidate -SourceCommit ('a' * 40) -Reason 'runner-failed'
+            -CandidateSnapshot $candidate -SourceCommit ('a' * 40) `
+            -QualificationCommit ('c' * 40) -Reason 'runner-failed'
         $failure = Read-StrictJson -Path (Join-Path $output 'candidate-set-failure.json') `
             -MaximumBytes 1MB -Label 'self-test failure checkpoint'
         if ([string]$failure.Value.status -cne 'failed' -or [bool]$failure.Value.release_eligible -or
@@ -439,7 +527,8 @@ function Invoke-SelfTest {
         [IO.Directory]::CreateDirectory($zeroStaging) | Out-Null
         Publish-FailureCheckpoint -StagingDirectory $zeroStaging -FinalDirectory $zeroOutput `
             -FailedSuiteId $requiredSuites[0] -CompletedSuites @() `
-            -CandidateSnapshot $candidate -SourceCommit ('a' * 40) -Reason 'runner-failed'
+            -CandidateSnapshot $candidate -SourceCommit ('a' * 40) `
+            -QualificationCommit ('c' * 40) -Reason 'runner-failed'
         $zeroFailure = Read-StrictJson -Path (Join-Path $zeroOutput 'candidate-set-failure.json') `
             -MaximumBytes 1MB -Label 'self-test zero-prefix failure checkpoint'
         if ([int]$zeroFailure.Value.completed_suite_count -ne 0 -or
@@ -461,7 +550,8 @@ if ($SelfTest) {
 }
 
 foreach ($value in @(
-        $ExpectedSourceCommit, $CandidateBinary, $ExpectedCandidateBinaryDigest,
+        $ExpectedSourceCommit, $ExpectedQualificationCommit,
+        $CandidateBinary, $ExpectedCandidateBinaryDigest,
         $SourcePreparationDirectory, $OutputDirectory
     )) {
     if ([string]::IsNullOrWhiteSpace($value)) {
@@ -485,6 +575,40 @@ if (-not [string]::IsNullOrWhiteSpace($CandidateDataDirectory)) {
     }
     $CandidateDataDirectory = $candidateData.FullName
 }
+if (-not $FullApplicability) {
+    throw 'exact OGC candidate set requires the full-applicability profile'
+}
+$attemptLocalInputs = @(
+    $CandidateAttemptDirectory,
+    $CandidateHistoryPath,
+    $CandidateTileCacheDirectory,
+    $CandidateStatePath
+)
+if (@($attemptLocalInputs | Where-Object { [string]::IsNullOrWhiteSpace([string]$_) }).Count -ne 0) {
+    throw 'exact OGC candidate set requires every attempt-local runtime input'
+}
+$candidateStateParent = Split-Path -Parent $CandidateStatePath
+foreach ($input in @(
+        [pscustomobject]@{ Path = $CandidateAttemptDirectory; Type = 'Container'; Label = 'candidate attempt' },
+        [pscustomobject]@{ Path = $CandidateHistoryPath; Type = 'Leaf'; Label = 'candidate history' },
+        [pscustomobject]@{ Path = $CandidateTileCacheDirectory; Type = 'Container'; Label = 'candidate tile cache' },
+        [pscustomobject]@{ Path = $candidateStateParent; Type = 'Container'; Label = 'candidate state parent' }
+    )) {
+    if ([string]::IsNullOrWhiteSpace([string]$input.Path) -or
+        -not [IO.Path]::IsPathFullyQualified([string]$input.Path) -or
+        -not (Test-Path -LiteralPath ([string]$input.Path) -PathType ([string]$input.Type))) {
+        throw "$($input.Label) input is invalid"
+    }
+    $item = Get-Item -LiteralPath ([string]$input.Path) -Force
+    if ($item.LinkType -or
+        ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
+        throw "$($input.Label) input is linked"
+    }
+}
+$CandidateAttemptDirectory = [IO.Path]::GetFullPath($CandidateAttemptDirectory)
+$CandidateHistoryPath = [IO.Path]::GetFullPath($CandidateHistoryPath)
+$CandidateTileCacheDirectory = [IO.Path]::GetFullPath($CandidateTileCacheDirectory)
+$CandidateStatePath = [IO.Path]::GetFullPath($CandidateStatePath)
 
 $candidateSnapshot = Get-RegularSnapshot -Path $CandidateBinary -MaximumBytes 1GB -Label 'candidate binary'
 if ($candidateSnapshot.Digest -cne $ExpectedCandidateBinaryDigest) {
@@ -508,7 +632,7 @@ Assert-SuiteSequence -Actual @($executionPolicy.suites | ForEach-Object { $_.sui
     -Label 'console execution policy'
 Assert-SuiteSequence -Actual @($suitePolicy.reports | ForEach-Object { $_.suite_id }) `
     -Label 'suite pin policy'
-Assert-TrackedSourceState -ExpectedCommit $ExpectedSourceCommit
+Assert-TrackedSourceState -ExpectedCommit $ExpectedQualificationCommit
 
 $output = [IO.Path]::GetFullPath($OutputDirectory)
 if (Test-Path -LiteralPath $output) { throw 'OGC CITE candidate-set output already exists' }
@@ -519,7 +643,7 @@ if ($ValidateOnly) {
         -Label 'OGC CITE source preparation manifest'
     Assert-SnapshotUnchanged -Snapshot $environmentSnapshot -MaximumBytes 1MB `
         -Label 'OGC CITE environment file'
-    Assert-TrackedSourceState -ExpectedCommit $ExpectedSourceCommit
+    Assert-TrackedSourceState -ExpectedCommit $ExpectedQualificationCommit
     Write-Output 'OGC_CITE_CANDIDATE_SET_VALIDATE_ONLY=PASS'
     exit 0
 }
@@ -543,6 +667,7 @@ try {
             Publish-FailureCheckpoint -StagingDirectory $staging -FinalDirectory $output `
                 -FailedSuiteId $suiteId -CompletedSuites @($completed) `
                 -CandidateSnapshot $candidateSnapshot -SourceCommit $ExpectedSourceCommit `
+                -QualificationCommit $ExpectedQualificationCommit `
                 -Reason 'runner-failed'
             $staging = $null
             throw "OGC CITE $suiteId runner failed to start or complete; a non-resumable checkpoint was preserved"
@@ -551,6 +676,7 @@ try {
             Publish-FailureCheckpoint -StagingDirectory $staging -FinalDirectory $output `
                 -FailedSuiteId $suiteId -CompletedSuites @($completed) `
                 -CandidateSnapshot $candidateSnapshot -SourceCommit $ExpectedSourceCommit `
+                -QualificationCommit $ExpectedQualificationCommit `
                 -Reason 'runner-failed'
             $staging = $null
             throw "OGC CITE $suiteId failed; a non-resumable checkpoint was preserved"
@@ -561,12 +687,13 @@ try {
             Publish-FailureCheckpoint -StagingDirectory $staging -FinalDirectory $output `
                 -FailedSuiteId $suiteId -CompletedSuites @($completed) `
                 -CandidateSnapshot $candidateSnapshot -SourceCommit $ExpectedSourceCommit `
+                -QualificationCommit $ExpectedQualificationCommit `
                 -Reason 'candidate-mutated'
             $staging = $null
             throw
         }
         try {
-            Assert-TrackedSourceState -ExpectedCommit $ExpectedSourceCommit
+            Assert-TrackedSourceState -ExpectedCommit $ExpectedQualificationCommit
             Assert-SnapshotUnchanged -Snapshot $sourceManifestSnapshot -MaximumBytes 1MB `
                 -Label 'OGC CITE source preparation manifest'
             Assert-SnapshotUnchanged -Snapshot $executionPolicyRecord.Snapshot -MaximumBytes 1MB `
@@ -579,6 +706,7 @@ try {
             Publish-FailureCheckpoint -StagingDirectory $staging -FinalDirectory $output `
                 -FailedSuiteId $suiteId -CompletedSuites @($completed) `
                 -CandidateSnapshot $candidateSnapshot -SourceCommit $ExpectedSourceCommit `
+                -QualificationCommit $ExpectedQualificationCommit `
                 -Reason 'source-mutated'
             $staging = $null
             throw
@@ -591,11 +719,16 @@ try {
             }
             $record = Assert-ExecutionManifest -SuiteDirectory $suiteOutput -SuiteId $suiteId `
                 -ExecutionContract $executionContract[0] -SuitePin $suitePin[0] `
-                -ExpectedResult $expectedSuiteResults[$suiteId]
+                -ExpectedResult $expectedSuiteResults[$suiteId] `
+                -ExpectedCandidateBinarySha256 $candidateSnapshot.Digest.Substring(7) `
+                -ExpectedAuthenticationIdentity $(if ($suiteId -in @('ets-wfs20', 'ets-wmts10')) {
+                        'isolated-operation-scoped-forwarder'
+                    } else { 'anonymous-read-only' })
         } catch {
             Publish-FailureCheckpoint -StagingDirectory $staging -FinalDirectory $output `
                 -FailedSuiteId $suiteId -CompletedSuites @($completed) `
                 -CandidateSnapshot $candidateSnapshot -SourceCommit $ExpectedSourceCommit `
+                -QualificationCommit $ExpectedQualificationCommit `
                 -Reason 'invalid-suite-output'
             $staging = $null
             throw
@@ -615,13 +748,14 @@ try {
             -Label 'OGC CITE suite policy'
         Assert-SnapshotUnchanged -Snapshot $environmentSnapshot -MaximumBytes 1MB `
             -Label 'OGC CITE environment file'
-        Assert-TrackedSourceState -ExpectedCommit $ExpectedSourceCommit
+        Assert-TrackedSourceState -ExpectedCommit $ExpectedQualificationCommit
 
         $manifest = [ordered]@{
             schema_version = 1
             status = 'pass'
             release_eligible = $false
             source_commit = $ExpectedSourceCommit
+            qualification_commit = $ExpectedQualificationCommit
             candidate_binary_bytes = $candidateSnapshot.Bytes
             candidate_binary_sha256 = $candidateSnapshot.Digest
             source_preparation_manifest_sha256 = $sourceManifestSnapshot.Digest
@@ -647,6 +781,7 @@ try {
             Publish-FailureCheckpoint -StagingDirectory $staging -FinalDirectory $output `
                 -FailedSuiteId 'candidate-set-finalization' -CompletedSuites @($completed) `
                 -CandidateSnapshot $candidateSnapshot -SourceCommit $ExpectedSourceCommit `
+                -QualificationCommit $ExpectedQualificationCommit `
                 -Reason 'finalization-failed'
             $staging = $null
         }
