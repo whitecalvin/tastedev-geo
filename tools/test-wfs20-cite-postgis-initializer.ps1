@@ -57,6 +57,10 @@ $starter = Get-Content -LiteralPath $starterPath -Raw -Encoding UTF8
 if (-not $starter.Contains("database_name = 'cite_wfs20'", [StringComparison]::Ordinal)) {
     throw 'WFS 2.0 PostGIS runtime metadata omits the preflight database binding'
 }
+if (-not $starter.Contains("Join-Path `$repositoryRoot '.env'", [StringComparison]::Ordinal) -or
+    $starter.Contains("Join-Path `$repositoryRoot '..\.env'", [StringComparison]::Ordinal)) {
+    throw 'WFS 2.0 PostGIS launcher does not bind .env to the repository root'
+}
 
 $temporary = Join-Path ([IO.Path]::GetTempPath()) `
     ('tastegeo-wfs20-init-' + [guid]::NewGuid().ToString('N'))

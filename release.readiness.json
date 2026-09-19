@@ -28,7 +28,7 @@
     {
       "id": "independent-attestation",
       "state": "partial",
-      "description": "Exact-v0.1.3 differential qualification passes locally at 17/17 cases and 76/76 requests. Exact OGC rebinding remains HOLD because all preserved passing binaries differ from v0.1.3. Attempt 41 stopped before PostGIS, authenticated preflight and official suites because the combined source omitted the CITE sf publication profile; that profile is now tracked and passes real catalog admission. A separately authorized zero-state Attempt 42, fuzz/Revision 4 component attestations and immutable acceptance binding remain incomplete.",
+      "description": "Exact-v0.1.3 differential qualification passes locally at 17/17 cases and 76/76 requests. Exact OGC rebinding remains HOLD because all preserved passing binaries differ from v0.1.3. Attempt 42 passed catalog, applicability, harness and prebuilt candidate admission, then stopped before Compose because the launcher used an obsolete parent-directory .env path. The repository-root resolver is corrected. A separately authorized zero-state Attempt 43, fuzz/Revision 4 component attestations and immutable acceptance binding remain incomplete.",
       "evidence": ["FINAL_FUNCTIONAL_COMPLETION_REPORT.md", "docs/evidence/native-release-v0.1.3-local-audit.json", "docs/evidence/differential-v0.1.3-matrix-aggregate-pass.json", "docs/evidence/exact-v0.1.3-ogc-binding-assessment.json", "docs/evidence/exact-v0.1.3-ogc-attempt40-failure.json", "RELEASE_READINESS.md"]
     },
     {

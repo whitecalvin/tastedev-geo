@@ -2357,3 +2357,16 @@ represented as PASS.
   are zero.
 - Attempt 41, its invocation marker and bounded logs remain preserved. Exact OGC remains HOLD; the
   next official boundary is a separately authorized zero-state Attempt 42.
+
+# 2026-09-20 — exact-v0.1.3 OGC Attempt 42 environment-path failure
+
+- Started zero-state Attempt 42 exactly once from clean qualification revision
+  `c037e071a844db5463a22d3928c8f59b8510742e`; Attempts 40 and 41 were not reused or rerun.
+- Runtime initialization, WMTS catalog admission, full WFS applicability preparation, harness policy
+  and byte-identical prebuilt candidate admission all passed without rebuilding the application.
+- The PostGIS launcher stopped before Docker Compose because it looked for `.env` in the repository
+  parent. The active repository-root `.env` exists while the parent file does not.
+- Docker confirms zero Attempt 42 containers and zero volumes. Authenticated preflight and all seven
+  official suites remained unstarted; no automatic retry occurred.
+- Corrected the resolver to the repository root and added a regression that rejects the former parent
+  expression. Attempt 42 remains preserved and non-resumable; Attempt 43 requires separate approval.

@@ -7,7 +7,7 @@ Re-audited on 2026-09-19 for functional source revision
 | Gate | State | Current evidence | Required next evidence |
 |---|---|---|---|
 | NATIVE-BUILD | PASS (local) | Signed `v0.1.3` package checkpoint is bound to `0fed47a`; aggregate SHA-256 12/12, Windows Authenticode/timestamps 3/3 and Linux SSH signatures 3/3 PASS | Preserve the current package bytes |
-| OGC-CONFORMANCE | HOLD | Preserved seven-suite, WFS 183/183 and WMTS 62/62 results pass locally, but their binaries differ from exact v0.1.3. Attempt 41 stopped before PostGIS/preflight/suites because the combined source omitted the CITE `sf` publication profile; the profile is now source-closed and catalog-validated | One separately approved zero-state Attempt 42 against the unchanged exact v0.1.3 binary, then independent component attestation |
+| OGC-CONFORMANCE | HOLD | Preserved seven-suite, WFS 183/183 and WMTS 62/62 results pass locally, but their binaries differ from exact v0.1.3. Attempt 42 passed catalog/harness/candidate admission and stopped before Compose because the launcher used the obsolete parent `.env` path; the repository-root resolver is now corrected | One separately approved zero-state Attempt 43 against the unchanged exact v0.1.3 binary, then independent component attestation |
 | DIFFERENTIAL-COMPATIBILITY | PASS (local) | Exact `v0.1.3` candidate passes 17/17 cases and 76/76 requests across clean unchanged-input checkpoints; runner, matrix, lockfile and comparator Git objects are identical | Independent differential component attestation |
 | NATIVE-SECURITY | HOLD | Local attack/fuzz evidence and current unsafe/native-source inventory PASS; workspace unsafe count 0 | Exact-candidate independent `FFI-001` audit and component attestation |
 | WINDOWS-NATIVE-RUNTIME | PASS (local) | Exact `v0.1.3` LocalService data write denial, writable cache/state, readiness, forced-failure recovery in 7,694 ms, graceful exit code 0, stop and removal PASS; no residual service/process | Independent attestation for final release evidence |
@@ -35,6 +35,12 @@ the corrected contract requires separate authorization for zero-state Attempt 41
 Attempt 41 then consumed its single authorization and stopped at catalog admission. No official suite
 ran. The missing CITE `sf` publication profile is now tracked, digest-bound and verified against the
 real catalog importer. Attempts 40 and 41 remain immutable; Attempt 42 requires separate approval.
+
+Attempt 42 consumed that approval and advanced through catalog, applicability, harness and prebuilt
+candidate admission. It stopped before Docker Compose on an obsolete parent-directory `.env` lookup.
+No container, volume, authenticated preflight or official suite was created or run. The launcher now
+uses the repository-root contract; Attempts 40 through 42 remain immutable and Attempt 43 requires
+separate approval.
 
 The `FUZZ-002` execution portion passes on the isolated Ubuntu host for the functional
 release revision. Its downloaded immutable bundle passes local member-digest and repository verifier

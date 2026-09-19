@@ -79,6 +79,11 @@ combined source omitted the CITE `sf` PostGIS publication profile; this is now s
 validated by the real catalog importer. The next official action is a separately authorized
 zero-state Attempt 42. Do not resume or reuse either failed attempt.
 
+Attempt 42 consumed its authorization after the combined catalog fix passed. It stopped before Docker
+Compose because the PostGIS launcher resolved `.env` from the repository parent instead of the active
+repository-root contract. Preserve Attempts 40 through 42. The path resolver and regression are now
+corrected; the next official action is a separately authorized zero-state Attempt 43.
+
 The first exact-`v0.1.3` differential matrix stopped at `DIFF-001`; none of the remaining 16 cases
 ran. Preserve that attempt and its first diagnostic, which exposed the stale pre-rename comparator
 path before requests began. The separately approved corrected DIFF-001 diagnostic now passes all

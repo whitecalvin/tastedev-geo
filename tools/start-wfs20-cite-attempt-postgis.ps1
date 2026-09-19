@@ -234,7 +234,7 @@ Write-NewUtf8 (Join-Path $fixture 'runtime-metadata.json') `
 Write-NewUtf8 (Join-Path $fixture 'compose-up-invoked.marker') `
     ([DateTime]::UtcNow.ToString('O') + "`n")
 
-$projectEnv = [IO.Path]::GetFullPath((Join-Path $repositoryRoot '..\.env'))
+$projectEnv = [IO.Path]::GetFullPath((Join-Path $repositoryRoot '.env'))
 $sourceLine = Get-Content -LiteralPath $projectEnv | Where-Object {
     $_ -match '^GEOSERVER_SOURCE='
 } | Select-Object -First 1
