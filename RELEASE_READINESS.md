@@ -7,7 +7,7 @@ Re-audited on 2026-09-19 for functional source revision
 | Gate | State | Current evidence | Required next evidence |
 |---|---|---|---|
 | NATIVE-BUILD | PASS (local) | Signed `v0.1.3` package checkpoint is bound to `0fed47a`; aggregate SHA-256 12/12, Windows Authenticode/timestamps 3/3 and Linux SSH signatures 3/3 PASS | Preserve the current package bytes |
-| OGC-CONFORMANCE | HOLD | Preserved seven-suite, WFS 183/183 and WMTS 62/62 results pass locally, but their binaries differ from exact v0.1.3. Attempt 42 passed catalog/harness/candidate admission and stopped before Compose because the launcher used the obsolete parent `.env` path; the repository-root resolver is now corrected | One separately approved zero-state Attempt 43 against the unchanged exact v0.1.3 binary, then independent component attestation |
+| OGC-CONFORMANCE | HOLD | Attempt 43 reached the official WMS 1.1 suite and passed all advertised tests at 63/63, but exact-v0.1.3 advertised only 7 of 19 fixed-profile layers and failed the required 88-test cardinality. The remaining six suites were not run | Build a new source-bound candidate with the complete fixed-profile capability inventory, then authorize one fresh seven-suite execution and independent component attestation |
 | DIFFERENTIAL-COMPATIBILITY | PASS (local) | Exact `v0.1.3` candidate passes 17/17 cases and 76/76 requests across clean unchanged-input checkpoints; runner, matrix, lockfile and comparator Git objects are identical | Independent differential component attestation |
 | NATIVE-SECURITY | HOLD | Local attack/fuzz evidence and current unsafe/native-source inventory PASS; workspace unsafe count 0 | Exact-candidate independent `FFI-001` audit and component attestation |
 | WINDOWS-NATIVE-RUNTIME | PASS (local) | Exact `v0.1.3` LocalService data write denial, writable cache/state, readiness, forced-failure recovery in 7,694 ms, graceful exit code 0, stop and removal PASS; no residual service/process | Independent attestation for final release evidence |
@@ -41,6 +41,11 @@ candidate admission. It stopped before Docker Compose on an obsolete parent-dire
 No container, volume, authenticated preflight or official suite was created or run. The launcher now
 uses the repository-root contract; Attempts 40 through 42 remain immutable and Attempt 43 requires
 separate approval.
+
+Attempt 43 passed fixture, PostGIS and authenticated preflight and completed WMS 1.1 at 63/63 with
+zero failures/skips. It is nevertheless rejected because 12 fixed `cdf/cgf` layers and one SRS
+iteration were absent, producing a deterministic 25-test deficit from the required 88. Repeating the
+same exact-v0.1.3 binary cannot close this gate; a new source-bound candidate is required.
 
 The `FUZZ-002` execution portion passes on the isolated Ubuntu host for the functional
 release revision. Its downloaded immutable bundle passes local member-digest and repository verifier

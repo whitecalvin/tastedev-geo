@@ -84,6 +84,13 @@ Compose because the PostGIS launcher resolved `.env` from the repository parent 
 repository-root contract. Preserve Attempts 40 through 42. The path resolver and regression are now
 corrected; the next official action is a separately authorized zero-state Attempt 43.
 
+Attempt 43 reached the pinned official WMS 1.1 suite. The suite passed every advertised test at
+63/63 with zero failures and zero skips, but the exact-v0.1.3 candidate advertised only 7 of the 19
+fixed-profile layers. The 12 missing `cdf/cgf` layers, their style iterations and one SRS iteration
+explain the full 25-test cardinality deficit from 88. Do not lower the contract or create Attempt 44
+for the same binary. The next implementation action is a new source-bound candidate containing the
+complete fixed-profile inventory, followed by a separately authorized fresh seven-suite execution.
+
 The first exact-`v0.1.3` differential matrix stopped at `DIFF-001`; none of the remaining 16 cases
 ran. Preserve that attempt and its first diagnostic, which exposed the stale pre-rename comparator
 path before requests began. The separately approved corrected DIFF-001 diagnostic now passes all

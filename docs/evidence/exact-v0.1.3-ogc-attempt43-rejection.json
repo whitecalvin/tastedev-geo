@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "profile": "exact-v0.1.3-ogc-seven-suite",
+  "attempt": 43,
+  "qualification_revision": "ff6df21ed554bb79bafcbbf389b5fa7475a771c1",
+  "candidate_source_revision": "0fed47ab71a924cd43fa3e6509f0f9bcfd810401",
+  "candidate_binary_sha256": "a983967c435d2b47de0ddd580f8062f92dc3a2863c05295ca91367f9a0e897e7",
+  "status": "rejected",
+  "release_evidence": false,
+  "invocation_count": 1,
+  "failed_stage": "official-wms11-fixed-profile-cardinality",
+  "failure_class": "candidate-capability-inventory-drift",
+  "fixture_start": "PASS",
+  "runtime_port_binding": "PASS",
+  "host_tcp": "PASS",
+  "database_readiness": "PASS",
+  "authenticated_preflight": "PASS",
+  "wfs_202_readiness": "PASS",
+  "lock_migration": "PASS",
+  "official_suite_invocations": 1,
+  "executed_suites": ["ets-wms11"],
+  "unexecuted_suites": [
+    "ets-wms13",
+    "ets-wfs10",
+    "ets-wfs11",
+    "ets-wfs20",
+    "ets-wmts10",
+    "ets-wcs10"
+  ],
+  "wms11": {
+    "official_verdict": "pass",
+    "actual_total": 63,
+    "actual_passed": 63,
+    "actual_failed": 0,
+    "actual_skipped": 0,
+    "earl_total": 61,
+    "earl_passed": 61,
+    "earl_failed": 0,
+    "earl_skipped": 0,
+    "fixed_expected_total": 88,
+    "fixed_expected_passed": 88,
+    "advertised_layer_count": 7,
+    "fixed_profile_layer_count": 19,
+    "advertised_style_count": 8,
+    "fixed_profile_style_count": 20,
+    "advertised_srs_iteration_count": 7,
+    "fixed_profile_srs_iteration_count": 8,
+    "cardinality_delta": -25,
+    "missing_fixed_profile_layer_groups": ["cdf", "cgf"]
+  },
+  "automatic_retry": false,
+  "resources_preserved": true,
+  "postgis_container_count": 1,
+  "postgis_running_container_count": 1,
+  "postgis_volume_count": 1,
+  "candidate_process_count_after_failure": 0,
+  "sensitive_pattern_file_count": 0,
+  "same_candidate_retry_allowed": false,
+  "next_action": "build-and-qualify-a-new-source-bound-candidate",
+  "evidence": [
+    {
+      "path": ".runtime/exact-v013-ogc-attempt43-invoked.marker",
+      "sha256": "2c1b5d34dbfdc8eadbf83633d1a17596fdedd97231fbe3dcd937a769502627a6",
+      "bytes": 29
+    },
+    {
+      "path": ".runtime/wfs20-cite-attempt-43/runtime-preparation-state.json",
+      "sha256": "e0164d08abd414aed5440ee582741f58a34fa1a1f32fd14616622c65aa87c62c",
+      "bytes": 289
+    },
+    {
+      "path": ".runtime/wfs20-cite-attempt-43/candidate/evidence/prebuilt-candidate-binding.json",
+      "sha256": "2d2d1dd408aa5f9e3bb4950853b4a0a8425826ea26ca85d2723f4e6bdbd93c85",
+      "bytes": 472
+    },
+    {
+      "path": ".runtime/wfs20-cite-attempt-43/fixture/runtime-metadata.json",
+      "sha256": "eeb57b7d4bf45621a1d4c255fc3560e21d88e9d5c36ebdb95b81d1e0d8e4c7b6",
+      "bytes": 719
+    },
+    {
+      "path": ".runtime/ogc-cite-exact-v013-attempt43-results/candidate-set-failure.json",
+      "sha256": "0f339c629d9203af70caec840869ef4f562ed58c85c9e7c352c629c2bf04821f",
+      "bytes": 532
+    },
+    {
+      "path": ".runtime/ogc-cite-exact-v013-attempt43-results/ets-wms11/execution-manifest.json",
+      "sha256": "f0c9d13ae367946946a0d3ea2de20ed02901952dbdc23740bd7f8d214c6a4932",
+      "bytes": 1757
+    },
+    {
+      "path": ".runtime/ogc-cite-exact-v013-attempt43-results/ets-wms11/ctl-summary.xml",
+      "sha256": "6f6323dd1bd737d69d332bf9d19ce0d80a392743c7b3cf64c49b50e8d5aacf54",
+      "bytes": 222
+    },
+    {
+      "path": ".runtime/ogc-cite-exact-v013-attempt43-results/ets-wms11/earl-results.rdf",
+      "sha256": "0325b8941b93c21bc87800f3638ccbe5a0c4b804bddb44fbe9bf384e02044413",
+      "bytes": 104677
+    },
+    {
+      "path": ".runtime/ogc-cite-exact-v013-attempt43-results/ets-wms11/runner.log.sanitized.txt",
+      "sha256": "5dc3416130b2e46f3c36bf07a9aefb9335aaf73f57d15343fe9370415f2c3656",
+      "bytes": 34559
+    }
+  ]
+}

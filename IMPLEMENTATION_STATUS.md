@@ -2370,3 +2370,20 @@ represented as PASS.
   official suites remained unstarted; no automatic retry occurred.
 - Corrected the resolver to the repository root and added a regression that rejects the former parent
   expression. Attempt 42 remains preserved and non-resumable; Attempt 43 requires separate approval.
+
+# 2026-09-20 — exact-v0.1.3 OGC Attempt 43 candidate rejection
+
+- Started Attempt 43 exactly once from clean qualification revision
+  `ff6df21ed554bb79bafcbbf389b5fa7475a771c1`. Zero-state fixture startup, runtime binding, database
+  readiness, authenticated forwarding, WFS 2.0.2 readiness and lock/history/PostGIS binding passed.
+- The pinned official WMS 1.1 suite executed exactly once and itself passed 63/63 with zero failures
+  and zero skips. The candidate-set gate rejected it because the fixed combined profile requires
+  88/88.
+- The difference is capability inventory, not a harness error: the exact-v0.1.3 candidate advertised
+  7 layers, 8 styles and 7 SRS iterations instead of the fixed 19/20/8. Missing `cdf/cgf` layers
+  account for 24 tests and the missing SRS iteration accounts for the final test.
+- The remaining six suites did not run, no retry occurred and no candidate process remains. One
+  attempt-local PostGIS container and volume remain running/preserved with the fixture and sanitized
+  evidence; secret-pattern matches are zero.
+- Exact-v0.1.3 is rejected for the complete OGC profile. Do not create Attempt 44 for the same binary.
+  The next gate requires a new source-bound candidate with the full fixed-profile inventory.
