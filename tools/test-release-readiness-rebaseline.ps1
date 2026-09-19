@@ -36,14 +36,14 @@ $releaseHoldRows = @([regex]::Matches($readiness, '(?m)^\| [^|]+ \| (?:HOLD|PART
 $localPassRows = @([regex]::Matches($readiness, '(?m)^\| [^|]+ \| PASS \(local\) \|'))
 $deferredRows = @([regex]::Matches($readiness, '(?m)^\| [^|]+ \| DEFERRED \|'))
 $previewEndurance = '| REVISION-4-ENDURANCE | HOLD |'
-if ($releaseHoldRows.Count -ne 6 -or $localPassRows.Count -ne 4 -or
+if ($releaseHoldRows.Count -ne 5 -or $localPassRows.Count -ne 5 -or
     $deferredRows.Count -ne 1 -or
     -not $readiness.Contains('| WINDOWS-NATIVE-RUNTIME | PASS (local) |',
         [StringComparison]::Ordinal) -or
     -not $readiness.Contains($previewEndurance, [StringComparison]::Ordinal) -or
     -not $readiness.Contains('release_evidence=false', [StringComparison]::Ordinal) -or
     -not $readiness.Contains('FINAL_ACCEPTANCE_REPORT.md', [StringComparison]::Ordinal)) {
-    throw 'release readiness does not preserve four local PASS, six HOLD and one deferred profile'
+    throw 'release readiness does not preserve five local PASS, five HOLD and one deferred profile'
 }
 
 $security = Get-Content -LiteralPath (Join-Path $rust 'docs\security-attack-matrix.json') `

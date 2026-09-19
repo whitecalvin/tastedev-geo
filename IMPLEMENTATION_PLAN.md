@@ -66,5 +66,7 @@ approved DIFF-009 diagnostic stopped before requests because the managed sandbox
 while the identical read-only probe passed outside the sandbox. Preserve that inconclusive attempt.
 The newly approved outside-sandbox DIFF-009 execution passes both KVP GET and XML POST comparisons
 with zero residual candidate processes and schemas. Preserve DIFF-001 through DIFF-009 without
-rerunning them. Resume the matrix at DIFF-010 and execute only DIFF-010 through DIFF-017 under a
-separate approval, then aggregate the unchanged-input case results into the 17-case/76-request gate.
+rerunning them. The separately approved DIFF-010 through DIFF-017 resume passes all eight cases and
+30 requests. Git object equality across the three clean checkpoints permits a fail-closed aggregate
+of 17/17 cases and 76/76 requests without repeating completed work. Preserve the local PASS and move
+next to independent differential component attestation; do not rerun the matrix.

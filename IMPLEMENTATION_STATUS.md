@@ -2261,3 +2261,21 @@ represented as PASS.
   connection string. This case-level run used release-evidence enforcement and passes; the overall
   differential gate remains HOLD until execution resumes at DIFF-010 and completes DIFF-010 through
   DIFF-017 without rerunning already valid cases.
+
+# 2026-09-20 — exact-v0.1.3 differential resume DIFF-010 through DIFF-017
+
+- Reused the valid DIFF-001 through DIFF-009 results and executed only DIFF-010 through DIFF-017
+  outside the managed sandbox. All eight resumed cases and all 30 contracted requests passed;
+  no completed case or full matrix was rerun.
+- Resource boundaries passed 7/7, WMS legends 2/2, slow-client recovery 4/4, WMTS matrix boundary
+  1/1, authenticated reader/admin roles 10/10, backend disconnect cancellation and recovery 4/4,
+  and WMTS REST images 2/2. Reference and candidate both observed backend lock wait, disconnect
+  cancellation and successful follow-up recovery.
+- Git object verification proves the three clean execution checkpoints use one identical tools tree,
+  matrix blob, Cargo.lock blob and comparator crate tree. The unchanged exact candidate therefore
+  aggregates to 17/17 cases and 76/76 requests without splicing changed inputs. Post-run candidate
+  and attempt-schema counts are zero.
+- Recorded the resume and aggregate results in
+  `docs/evidence/differential-v0.1.3-resume-010-017-pass.json` and
+  `docs/evidence/differential-v0.1.3-matrix-aggregate-pass.json`. The exact-candidate differential
+  gate is now PASS locally; independent differential component attestation remains HOLD.
