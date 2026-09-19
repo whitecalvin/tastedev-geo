@@ -51,6 +51,10 @@ Assert-BoundFile ([string]$assessment.preparation_state.execution_contract_test_
     ([string]$assessment.preparation_state.execution_contract_test_sha256)
 Assert-BoundFile ([string]$assessment.preparation_state.source_manifest_path) `
     ([string]$assessment.preparation_state.source_manifest_sha256)
+if (-not (Test-Path -LiteralPath (Join-Path $root `
+        ([string]$assessment.execution_state.last_attempt_evidence)) -PathType Leaf)) {
+    throw 'OGC_BINDING_LAST_ATTEMPT_EVIDENCE_MISSING'
+}
 
 $expectedSuites = @('ets-wms11', 'ets-wms13', 'ets-wfs10', 'ets-wfs11',
     'ets-wfs20', 'ets-wmts10', 'ets-wcs10')
@@ -84,6 +88,9 @@ if ($priorBinaryDigests -contains $exactBinary -or
     [bool]$assessment.required_execution.single_exact_candidate -ne $true -or
     [bool]$assessment.required_execution.automatic_retry -or
     [bool]$assessment.execution_state.preflight_started -or
+    [int]$assessment.execution_state.preparation_attempts -ne 1 -or
+    [int]$assessment.execution_state.last_attempt -ne 40 -or
+    [string]$assessment.execution_state.last_attempt_status -cne 'failed-before-fixture' -or
     [bool]$assessment.execution_state.fixture_started -or
     [int]$assessment.execution_state.official_suite_invocations -ne 0 -or
     [bool]$assessment.execution_state.separate_authorization_required -ne $true -or
@@ -96,10 +103,14 @@ if (-not [bool]$assessment.preparation_state.candidate_binary_present -or
     [int]$assessment.preparation_state.suite_archive_pair_count -ne 7 -or
     [int]$assessment.preparation_state.teamengine_archive_count -ne 3 -or
     -not [bool]$assessment.preparation_state.docker_engine_ready -or
-    [bool]$assessment.preparation_state.attempt_directory_exists -or
+    -not [bool]$assessment.preparation_state.attempt_directory_exists -or
     [int]$assessment.preparation_state.matching_container_count -ne 0 -or
     [int]$assessment.preparation_state.matching_volume_count -ne 0) {
     throw 'OGC_BINDING_PREPARATION_STATE_INVALID'
+}
+if ([int]$assessment.execution_state.next_attempt -ne 41 -or
+    [bool]$assessment.execution_state.next_attempt_authorized) {
+    throw 'OGC_BINDING_NEXT_ATTEMPT_BOUNDARY_INVALID'
 }
 
 Write-Output 'EXACT_V013_OGC_PRIOR_EVIDENCE_COUNT=3'

@@ -27,8 +27,13 @@ function Get-BoundedDirectory([string]$Path, [string]$Label) {
     $item
 }
 
-function Get-TreeDigest([string]$Root) {
+function Get-TreeDigest([string]$Root, [string]$ExcludedRelativePath = '') {
     $files = @(Get-ChildItem -LiteralPath $Root -Recurse -File -Force |
+        Where-Object {
+            $relative = $_.FullName.Substring($Root.Length + 1).Replace('\', '/')
+            [string]::IsNullOrWhiteSpace($ExcludedRelativePath) -or
+                $relative -cne $ExcludedRelativePath
+        } |
         Sort-Object { $_.FullName.Substring($Root.Length + 1).Replace('\', '/') })
     $lines = foreach ($file in $files) {
         $relative = $file.FullName.Substring($Root.Length + 1).Replace('\', '/')
@@ -155,7 +160,12 @@ if ($Wmts10Profile) {
         throw 'WMTS dimension materialization failed'
     }
     $profileBinding = Get-TreeDigest $expected
-    if ($profileBinding.FileCount -ne $result.FileCount) {
+    $dimensionRelativePath = 'tastegeo-wmts-dimensions.json'
+    $copiedTreeAfterMaterialization = Get-TreeDigest $expected $dimensionRelativePath
+    if ($profileBinding.FileCount -ne ($result.FileCount + 1) -or
+        $copiedTreeAfterMaterialization.FileCount -ne $result.FileCount -or
+        $copiedTreeAfterMaterialization.Digest -cne $result.Digest -or
+        -not (Test-Path -LiteralPath (Join-Path $expected $dimensionRelativePath) -PathType Leaf)) {
         throw 'WMTS profile changed the bounded data file cardinality'
     }
 }

@@ -66,6 +66,13 @@ copied byte-for-byte into the attempt root without recompilation; never create a
 marker for it. Docker Engine readiness now passes outside the managed sandbox. Preserve every
 resource and stop without retry if any preparation, preflight or official suite fails.
 
+Attempt 40 consumed that authorization and stopped before fixture startup because the WMTS profile
+correctly added one bounded dimension manifest while the data initializer incorrectly required an
+unchanged file count. Preserve Attempt 40 permanently. The corrected contract now requires the one
+named manifest and byte-identical preservation of every copied source file. The next executable OGC
+action is a new zero-state Attempt 41 and requires a new exactly-once authorization; do not resume or
+reuse Attempt 40.
+
 The first exact-`v0.1.3` differential matrix stopped at `DIFF-001`; none of the remaining 16 cases
 ran. Preserve that attempt and its first diagnostic, which exposed the stale pre-rename comparator
 path before requests began. The separately approved corrected DIFF-001 diagnostic now passes all

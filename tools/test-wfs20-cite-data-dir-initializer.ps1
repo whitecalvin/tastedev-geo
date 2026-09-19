@@ -8,7 +8,10 @@ foreach ($required in @(
         'Copy-Item -LiteralPath $child.FullName',
         'DestinationDirectory must be empty',
         'Copied WFS data directory does not match its source',
-        'DestinationDirectory must be confined to the repository runtime root'
+        'DestinationDirectory must be confined to the repository runtime root',
+        "`$profileBinding.FileCount -ne (`$result.FileCount + 1)",
+        "Get-TreeDigest `$expected `$dimensionRelativePath",
+        "`$copiedTreeAfterMaterialization.Digest -cne `$result.Digest"
     )) {
     if (-not $text.Contains($required, [StringComparison]::Ordinal)) {
         throw 'WFS data initializer contract is incomplete'

@@ -28,8 +28,8 @@
     {
       "id": "independent-attestation",
       "state": "partial",
-      "description": "Exact-v0.1.3 differential qualification now passes locally at 17/17 cases and 76/76 requests. Exact OGC rebinding is rejected because all preserved passing binaries differ from v0.1.3; the separately approved seven-suite run, fuzz/Revision 4 component attestations and immutable acceptance binding remain incomplete.",
-      "evidence": ["FINAL_FUNCTIONAL_COMPLETION_REPORT.md", "docs/evidence/native-release-v0.1.3-local-audit.json", "docs/evidence/differential-v0.1.3-matrix-aggregate-pass.json", "docs/evidence/exact-v0.1.3-ogc-binding-assessment.json", "RELEASE_READINESS.md"]
+      "description": "Exact-v0.1.3 differential qualification passes locally at 17/17 cases and 76/76 requests. Exact OGC rebinding is rejected because all preserved passing binaries differ from v0.1.3. Attempt 40 stopped before fixture startup on a corrected WMTS manifest-count contract and ran zero official suites; Attempt 41, fuzz/Revision 4 component attestations and immutable acceptance binding remain incomplete.",
+      "evidence": ["FINAL_FUNCTIONAL_COMPLETION_REPORT.md", "docs/evidence/native-release-v0.1.3-local-audit.json", "docs/evidence/differential-v0.1.3-matrix-aggregate-pass.json", "docs/evidence/exact-v0.1.3-ogc-binding-assessment.json", "docs/evidence/exact-v0.1.3-ogc-attempt40-failure.json", "RELEASE_READINESS.md"]
     },
     {
       "id": "production-qualification",

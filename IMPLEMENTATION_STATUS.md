@@ -2325,3 +2325,19 @@ represented as PASS.
   not mutate release state or invalidate the local OGC contract checks.
 - No preflight, fixture, candidate build or official suite was started at this checkpoint. The
   exact-candidate OGC gate remains HOLD until the authorized one-shot execution completes.
+
+# 2026-09-20 — exact-v0.1.3 OGC Attempt 40 preparation failure
+
+- Invoked the authorized one-shot wrapper exactly once from clean qualification revision `de8298c`.
+  Runtime initialization passed, then WMTS data preparation stopped before PostGIS startup.
+- The preserved combined source contained 227 files. Dimension materialization correctly created the
+  two-dimension manifest as the sole new file, yielding 228 files, but the initializer incorrectly
+  required the file cardinality to remain 227. The candidate binary, PostGIS fixture, authenticated
+  preflight and every official suite remained unstarted.
+- Preserved the invocation marker, Attempt 40 tree and bounded stdout/stderr/dimension evidence.
+  Docker confirms zero Attempt 40 containers and zero volumes; no cleanup or automatic retry ran.
+- Corrected the contract to require exactly the named WMTS manifest as one additional file and to
+  rehash the remaining destination tree against the pristine copy. The focused initializer,
+  candidate-set, console, prebuilt execution and failure-evidence checks pass.
+- Attempt 40 is non-resumable. Exact OGC remains HOLD, and a new zero-state Attempt 41 requires a new
+  exactly-once authorization.
