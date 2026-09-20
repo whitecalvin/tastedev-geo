@@ -24,9 +24,17 @@ $bindingPath = Join-Path $evidence 'prebuilt-candidate-binding.json'
 $markerPath = Join-Path $evidence 'prebuilt-candidate-admitted.marker'
 $assessmentPath = Join-Path $root 'docs\evidence\exact-v0.1.3-ogc-binding-assessment.json'
 
-function Get-RegularFile([string]$Path, [long]$MaximumBytes, [string]$Label) {
+function Get-RegularFile(
+    [string]$Path,
+    [long]$MaximumBytes,
+    [string]$Label,
+    [bool]$AllowHardLink = $false
+) {
     $item = Get-Item -LiteralPath ([IO.Path]::GetFullPath($Path)) -Force
-    if ($item.PSIsContainer -or $item.LinkType -or
+    $invalidLink = $item.LinkType -and -not (
+        $AllowHardLink -and [string]$item.LinkType -ceq 'HardLink'
+    )
+    if ($item.PSIsContainer -or $invalidLink -or
         ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0 -or
         $item.Length -le 0 -or $item.Length -gt $MaximumBytes) {
         throw "$Label is not a bounded regular file"
@@ -102,7 +110,8 @@ foreach ($path in @($destination, $bindingPath, $markerPath)) {
     if (Test-Path -LiteralPath $path) { throw 'prebuilt candidate admission is not zero-state' }
 }
 
-$source = Get-RegularFile $CandidateBinary 1GB 'exact candidate binary'
+$source = Get-RegularFile $CandidateBinary 1GB 'exact candidate binary' `
+    (-not [string]::IsNullOrWhiteSpace($SourceBoundBuildBinding))
 $sourceDigest = (Get-FileHash -LiteralPath $source.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
 if ($sourceDigest -cne $ExpectedCandidateSha256) {
     throw 'exact candidate binary digest differs from the expected digest'

@@ -20,6 +20,8 @@ foreach ($required in @(
         "'exact-v0.1.3-ogc-prebuilt-release'",
         "'exact-v0.1.3-ogc-source-bound-prebuilt-execution'",
         "'source-bound candidate build binding does not match the requested binary'",
+        "[string]`$item.LinkType -ceq 'HardLink'",
+        '(-not [string]::IsNullOrWhiteSpace($SourceBoundBuildBinding))',
         "execution_mode = 'prebuilt-release'",
         'application_rebuilt = $false',
         "[IO.FileMode]::CreateNew",

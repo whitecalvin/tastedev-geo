@@ -2441,3 +2441,19 @@ represented as PASS.
   absent Cargo environment variable instead of assigning an empty value, verify the preserved build
   binding and reuse this exact candidate without rebuilding it. A new zero-state official execution
   remains a separate exactly-once approval boundary.
+
+# 2026-09-20 — exact-v0.1.3 OGC Attempt 46 source-bound admission failure
+
+- Reused the verified `4817fc7` candidate without rebuilding it and created zero-state Attempt 46
+  exactly once from clean qualification revision `8d9a460a73073ffbd266c48f40c7e60c170475bf`.
+- Catalog admission and harness preparation passed. Candidate admission then stopped before Docker
+  fixture startup, authenticated preflight and all official suites; suite invocation count is zero,
+  no container or volume was created and no retry occurred.
+- The candidate digest remained unchanged. Cargo had materialized the Windows executable as a hard
+  link to its build graph output, while the admission helper rejected every `LinkType` before making
+  its already-required attempt-local byte copy.
+- Candidate admission now permits a Windows hard-link source only when a matching source-bound build
+  binding is supplied. Reparse points and every other link type remain rejected, and the attempt-local
+  destination must still be a detached regular file with identical size and SHA-256.
+- Attempt 46 is preserved and non-resumable. The same candidate remains valid and must not be rebuilt;
+  a corrected zero-state Attempt 47 official execution requires separate exactly-once approval.

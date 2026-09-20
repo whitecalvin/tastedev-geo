@@ -7,7 +7,7 @@ Re-audited on 2026-09-19 for functional source revision
 | Gate | State | Current evidence | Required next evidence |
 |---|---|---|---|
 | NATIVE-BUILD | PASS (local) | Signed `v0.1.3` package checkpoint is bound to `0fed47a`; aggregate SHA-256 12/12, Windows Authenticode/timestamps 3/3 and Linux SSH signatures 3/3 PASS | Preserve the current package bytes |
-| OGC-CONFORMANCE | HOLD | Attempt 45 built the corrected source-bound candidate exactly once, then stopped before fixture startup and every official suite because the one-shot orchestrator restored an absent `CARGO_TARGET_DIR` as an empty value | Reuse the verified Attempt 45 candidate without rebuilding it and run a separately authorized zero-state Attempt 46 after fixing the environment restoration boundary, then obtain independent component attestation |
+| OGC-CONFORMANCE | HOLD | Attempt 46 reused the corrected source-bound candidate without rebuilding and passed catalog/harness preparation, then stopped before fixture startup because Cargo's Windows hard-link output was rejected by the candidate admission boundary | Reuse the same verified candidate without rebuilding and run a separately authorized zero-state Attempt 47 with the bounded hard-link-to-regular-file admission correction, then obtain independent component attestation |
 | DIFFERENTIAL-COMPATIBILITY | PASS (local) | Exact `v0.1.3` candidate passes 17/17 cases and 76/76 requests across clean unchanged-input checkpoints; runner, matrix, lockfile and comparator Git objects are identical | Independent differential component attestation |
 | NATIVE-SECURITY | HOLD | Local attack/fuzz evidence and current unsafe/native-source inventory PASS; workspace unsafe count 0 | Exact-candidate independent `FFI-001` audit and component attestation |
 | WINDOWS-NATIVE-RUNTIME | PASS (local) | Exact `v0.1.3` LocalService data write denial, writable cache/state, readiness, forced-failure recovery in 7,694 ms, graceful exit code 0, stop and removal PASS; no residual service/process | Independent attestation for final release evidence |
@@ -58,6 +58,13 @@ orchestrator restored an absent `CARGO_TARGET_DIR` as an empty process value. No
 preflight or official suite ran. The preserved candidate build remains valid; application recompilation
 is not required. Attempt 45 is non-resumable, and a corrected zero-state Attempt 46 requires separate
 authorization.
+
+Attempt 46 reused that candidate without rebuilding and passed catalog/harness preparation, but the
+admission helper rejected Cargo's Windows hard-link executable before copying it into the attempt.
+The source-bound binding and binary digest remained valid; no fixture or official suite ran. The
+admission correction permits only this digest-bound hard-link source and still requires a detached,
+byte-identical regular-file destination. Attempt 46 remains non-resumable and Attempt 47 requires
+separate authorization.
 
 The `FUZZ-002` execution portion passes on the isolated Ubuntu host for the functional
 release revision. Its downloaded immutable bundle passes local member-digest and repository verifier
