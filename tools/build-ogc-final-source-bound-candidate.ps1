@@ -7,6 +7,7 @@ param(
     [string]$ExpectedQualificationCommit,
     [switch]$Apply,
     [switch]$ResumePackaging,
+    [switch]$RepairBinding,
     [switch]$SelfTest
 )
 
@@ -23,6 +24,7 @@ $marker = Join-Path $evidence 'optimized-build-invoked.marker'
 $stdout = Join-Path $evidence 'cargo-build.stdout.log'
 $stderr = Join-Path $evidence 'cargo-build.stderr.log'
 $bindingPath = Join-Path $evidence 'source-bound-candidate-binding.json'
+$rejectedBindingPath = Join-Path $evidence 'source-bound-candidate-binding.rejected.json'
 
 function Write-NewUtf8([string]$Path, [string]$Text) {
     $bytes = [Text.UTF8Encoding]::new($false).GetBytes($Text)
@@ -79,8 +81,11 @@ if ($SelfTest) {
     exit 0
 }
 if (-not $Apply) { throw 'Explicitly authorize the optimized candidate build with -Apply' }
+if ($ResumePackaging -and $RepairBinding) {
+    throw 'packaging resume and binding repair are mutually exclusive'
+}
 $headBefore = Get-CleanHead
-if ($ResumePackaging) {
+if ($ResumePackaging -or $RepairBinding) {
     if ([string]::IsNullOrWhiteSpace($ExpectedQualificationCommit) -or
         $headBefore -cne $ExpectedQualificationCommit) {
         throw 'qualification revision differs from the expected commit'
@@ -106,9 +111,34 @@ if ($ResumePackaging) {
             throw 'packaging-resume evidence is incomplete'
         }
     }
-    foreach ($forbidden in @($binary, $bindingPath)) {
-        if (Test-Path -LiteralPath $forbidden) {
-            throw 'packaging-resume output is not zero-state'
+    if ($RepairBinding) {
+        foreach ($required in @($binary, $bindingPath)) {
+            if (-not (Test-Path -LiteralPath $required -PathType Leaf)) {
+                throw 'binding-repair input is missing'
+            }
+        }
+        if (Test-Path -LiteralPath $rejectedBindingPath) {
+            throw 'binding-repair preservation output already exists'
+        }
+        $faultyBinding = Get-Content -LiteralPath $bindingPath -Raw -Encoding UTF8 |
+            ConvertFrom-Json -Depth 16
+        $boundCandidate = Get-RegularFile $binary 1GB 'source-bound candidate binary'
+        $boundDigest = (Get-FileHash -LiteralPath $boundCandidate.FullName -Algorithm SHA256).
+            Hash.ToLowerInvariant()
+        if ([int]$faultyBinding.schema_version -ne 1 -or
+            [string]$faultyBinding.profile -cne 'exact-v0.1.3-ogc-source-bound' -or
+            [string]$faultyBinding.source_commit -cne $ExpectedQualificationCommit -or
+            [string]$faultyBinding.candidate_binary_sha256 -cne $boundDigest -or
+            [int]$faultyBinding.build_count -ne 1 -or
+            [int]$faultyBinding.official_suite_invocations -ne 0) {
+            throw 'binding-repair input does not match the known qualification-only defect'
+        }
+        Move-Item -LiteralPath $bindingPath -Destination $rejectedBindingPath
+    } else {
+        foreach ($forbidden in @($binary, $bindingPath)) {
+            if (Test-Path -LiteralPath $forbidden) {
+                throw 'packaging-resume output is not zero-state'
+            }
         }
     }
 } else {
@@ -133,7 +163,7 @@ $cargoLock = Get-RegularFile (Join-Path $root 'Cargo.lock') 10MB 'Cargo.lock'
 $cargoLockDigest = (Get-FileHash -LiteralPath $cargoLock.FullName -Algorithm SHA256).
     Hash.ToLowerInvariant()
 
-if (-not $ResumePackaging) {
+if (-not $ResumePackaging -and -not $RepairBinding) {
     [void][IO.Directory]::CreateDirectory($target)
     [void][IO.Directory]::CreateDirectory($binDirectory)
     [void][IO.Directory]::CreateDirectory($evidence)
@@ -159,13 +189,48 @@ if (-not $ResumePackaging) {
     if ($exitCode -ne 0) { throw 'optimized candidate build failed' }
 }
 
-$builtName = if ($IsWindows) { 'tastegeo-server.exe' } else { 'tastegeo-server' }
-$built = Get-RegularFile (Join-Path $target "release\$builtName") 1GB `
-    'optimized candidate build output' $true
-Copy-Item -LiteralPath $built.FullName -Destination $binary
+if (-not $RepairBinding) {
+    $builtName = if ($IsWindows) { 'tastegeo-server.exe' } else { 'tastegeo-server' }
+    $built = Get-RegularFile (Join-Path $target "release\$builtName") 1GB `
+        'optimized candidate build output' $true
+    Copy-Item -LiteralPath $built.FullName -Destination $binary
+}
 $candidate = Get-RegularFile $binary 1GB 'source-bound candidate binary'
 $candidateDigest = (Get-FileHash -LiteralPath $candidate.FullName -Algorithm SHA256).
     Hash.ToLowerInvariant()
+
+$redactedVariableNames = [Collections.Generic.HashSet[string]]::new(
+    [StringComparer]::Ordinal
+)
+$environmentFile = Join-Path $root '.env'
+if (Test-Path -LiteralPath $environmentFile -PathType Leaf) {
+    foreach ($line in Get-Content -LiteralPath $environmentFile -Encoding UTF8) {
+        if ($line -match '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$') {
+            $variableName = $Matches[1]
+            $variableValue = $Matches[2].Trim().Trim('"').Trim("'")
+            if ($variableValue.Length -ge 8) {
+                foreach ($logPath in @($stdout, $stderr)) {
+                    $logText = [IO.File]::ReadAllText($logPath, [Text.Encoding]::UTF8)
+                    if ($logText.Contains($variableValue, [StringComparison]::Ordinal)) {
+                        $logText = $logText.Replace(
+                            $variableValue,
+                            "[REDACTED:$variableName]",
+                            [StringComparison]::Ordinal
+                        )
+                        [IO.File]::WriteAllText(
+                            $logPath,
+                            $logText,
+                            [Text.UTF8Encoding]::new($false)
+                        )
+                        [void]$redactedVariableNames.Add($variableName)
+                    }
+                }
+            }
+        }
+    }
+}
+$stdoutDigest = (Get-FileHash -LiteralPath $stdout -Algorithm SHA256).Hash.ToLowerInvariant()
+$stderrDigest = (Get-FileHash -LiteralPath $stderr -Algorithm SHA256).Hash.ToLowerInvariant()
 
 $headAfter = Get-CleanHead
 $sourceTreeAfter = (& git -C $root rev-parse "$ExpectedSourceCommit`^{tree}" 2>$null |
@@ -178,16 +243,20 @@ if ($LASTEXITCODE -ne 0 -or $headAfter -cne $headBefore -or
 $binding = [ordered]@{
     schema_version = 1
     profile = 'exact-v0.1.3-ogc-source-bound'
-    source_commit = $headBefore
+    source_commit = $ExpectedSourceCommit
     source_tree_git_oid = $sourceTree
     cargo_lock_sha256 = $cargoLockDigest
     candidate_binary_sha256 = $candidateDigest
     candidate_binary_bytes = [long]$candidate.Length
+    cargo_build_stdout_sha256 = $stdoutDigest
+    cargo_build_stderr_sha256 = $stderrDigest
+    redacted_environment_variable_names = @($redactedVariableNames | Sort-Object)
     build_configuration = 'release-locked-offline'
     cargo_build_jobs = 1
     build_count = 1
     source_unchanged_after_build = $true
-    packaging_resumed_after_output_name_fix = [bool]$ResumePackaging
+    packaging_resumed_after_output_name_fix = [bool]($ResumePackaging -or $RepairBinding)
+    binding_repaired_after_source_commit_field_fix = [bool]$RepairBinding
     official_suite_invocations = 0
     release_evidence = $false
 }
