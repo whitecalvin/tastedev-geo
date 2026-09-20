@@ -15,6 +15,8 @@ foreach ($required in @(
         "throw 'final source-bound candidate output is not zero-state'",
         "throw 'packaging-resume qualification revision changes build inputs'",
         "throw 'packaging-resume output is not zero-state'",
+        "[string]`$item.LinkType -ceq 'HardLink'",
+        "'optimized candidate build output' `$true",
         'status --porcelain=v1 --untracked-files=all',
         '"$ExpectedSourceCommit`^{tree}"',
         "'CARGO_BUILD_JOBS', '1', 'Process'",

@@ -49,9 +49,17 @@ function Get-CleanHead {
     $head
 }
 
-function Get-RegularFile([string]$Path, [long]$MaximumBytes, [string]$Label) {
+function Get-RegularFile(
+    [string]$Path,
+    [long]$MaximumBytes,
+    [string]$Label,
+    [bool]$AllowHardLink = $false
+) {
     $item = Get-Item -LiteralPath ([IO.Path]::GetFullPath($Path)) -Force
-    if ($item.PSIsContainer -or $item.LinkType -or
+    $invalidLink = $item.LinkType -and -not (
+        $AllowHardLink -and [string]$item.LinkType -ceq 'HardLink'
+    )
+    if ($item.PSIsContainer -or $invalidLink -or
         ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0 -or
         $item.Length -le 0 -or $item.Length -gt $MaximumBytes) {
         throw "$Label is not a bounded regular file"
@@ -153,7 +161,7 @@ if (-not $ResumePackaging) {
 
 $builtName = if ($IsWindows) { 'tastegeo-server.exe' } else { 'tastegeo-server' }
 $built = Get-RegularFile (Join-Path $target "release\$builtName") 1GB `
-    'optimized candidate build output'
+    'optimized candidate build output' $true
 Copy-Item -LiteralPath $built.FullName -Destination $binary
 $candidate = Get-RegularFile $binary 1GB 'source-bound candidate binary'
 $candidateDigest = (Get-FileHash -LiteralPath $candidate.FullName -Algorithm SHA256).
