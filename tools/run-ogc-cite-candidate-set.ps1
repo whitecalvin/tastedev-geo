@@ -38,8 +38,8 @@ $requiredSuites = @(
     'ets-wfs20', 'ets-wmts10', 'ets-wcs10'
 )
 $expectedSuiteResults = @{
-    'ets-wms11' = [pscustomobject]@{ total = 88; passed = 88; skipped = 0 }
-    'ets-wms13' = [pscustomobject]@{ total = 222; passed = 222; skipped = 0 }
+    'ets-wms11' = [pscustomobject]@{ total = 92; passed = 92; skipped = 0 }
+    'ets-wms13' = [pscustomobject]@{ total = 231; passed = 231; skipped = 0 }
     'ets-wfs10' = [pscustomobject]@{ total = 290; passed = 290; skipped = 0 }
     'ets-wfs11' = [pscustomobject]@{ total = 99; passed = 99; skipped = 0 }
     'ets-wfs20' = [pscustomobject]@{ total = 183; passed = 183; skipped = 0 }

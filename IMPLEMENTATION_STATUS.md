@@ -2475,3 +2475,26 @@ represented as PASS.
 - Attempt 47's PostGIS container, volume, fixture and sanitized diagnostics remain preserved. The
   Rust fix invalidates the previous candidate, so Attempt 48 requires a new source-bound optimized
   build and separate exactly-once authorization.
+
+# 2026-09-20 — exact-v0.1.3 OGC Attempt 48 cardinality-contract rejection
+
+- Built clean source revision `327251f1eb55836c492f00be48b71b03c4c3547a` exactly once as an
+  optimized, offline, locked candidate with `CARGO_BUILD_JOBS=1`. The candidate SHA-256 is
+  `bda28492a86ebbd4e8b8a1f8823125199aa49b542cf58def3ddc335bb7029ec7`; its source tree, lockfile,
+  binary size and single-build count remain bound in the preserved runtime evidence.
+- Started zero-state Attempt 48 exactly once. Catalog preparation, source-bound candidate admission,
+  attempt-local PostGIS, the fourteen-table WFS 1.0 inventory, authenticated WFS 2.0.2 readiness,
+  lock/history/PostGIS binding and WMTS preflight all passed.
+- The pinned official WMS 1.1 suite executed exactly once and itself passed 92/92 with zero failures
+  and zero skips. The candidate-set wrapper rejected it against the stale fixed value 88, stopped,
+  and did not invoke the remaining six suites. No automatic retry occurred.
+- The mismatch is a qualification-contract defect, not an application failure. The former 19-layer
+  fixture produced 88 tests. The current full-applicability fixture intentionally adds
+  `sf:AggregateGeoFeature` and `sf:PrimitiveGeoFeature`, producing 21 advertised layers, 22 style
+  occurrences and eight SRS iterations: `41 + 22 + 21 + 8 = 92`.
+- Added a machine-readable inventory/cardinality policy. The corresponding WMS 1.3 fixed total is
+  `131 + (2 * 22) + 6 + (2 * 21) + 8 = 231`. The runner continues to require exact totals and zero
+  skips; no range or lower-bound acceptance was introduced.
+- Attempt 48's container, volume, fixture and sanitized official result remain preserved and its
+  sensitive-pattern count is zero. Rust compilation inputs did not change, so the verified candidate
+  must be reused without rebuilding. Attempt 49 remains a separate exactly-once approval boundary.

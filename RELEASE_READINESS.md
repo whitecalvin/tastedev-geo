@@ -7,7 +7,7 @@ Re-audited on 2026-09-19 for functional source revision
 | Gate | State | Current evidence | Required next evidence |
 |---|---|---|---|
 | NATIVE-BUILD | PASS (local) | Signed `v0.1.3` package checkpoint is bound to `0fed47a`; aggregate SHA-256 12/12, Windows Authenticode/timestamps 3/3 and Linux SSH signatures 3/3 PASS | Preserve the current package bytes |
-| OGC-CONFORMANCE | HOLD | Attempt 46 reused the corrected source-bound candidate without rebuilding and passed catalog/harness preparation, then stopped before fixture startup because Cargo's Windows hard-link output was rejected by the candidate admission boundary | Reuse the same verified candidate without rebuilding and run a separately authorized zero-state Attempt 47 with the bounded hard-link-to-regular-file admission correction, then obtain independent component attestation |
+| OGC-CONFORMANCE | HOLD | Attempt 48 passed all preflights and official WMS 1.1 at 92/92, then the wrapper rejected the result against the stale 19-layer total of 88; the remaining six suites did not run | Reuse the verified `327251f` candidate without rebuilding and run a separately authorized zero-state Attempt 49 under the 21-layer full-applicability cardinality contract, then obtain independent component attestation |
 | DIFFERENTIAL-COMPATIBILITY | PASS (local) | Exact `v0.1.3` candidate passes 17/17 cases and 76/76 requests across clean unchanged-input checkpoints; runner, matrix, lockfile and comparator Git objects are identical | Independent differential component attestation |
 | NATIVE-SECURITY | HOLD | Local attack/fuzz evidence and current unsafe/native-source inventory PASS; workspace unsafe count 0 | Exact-candidate independent `FFI-001` audit and component attestation |
 | WINDOWS-NATIVE-RUNTIME | PASS (local) | Exact `v0.1.3` LocalService data write denial, writable cache/state, readiness, forced-failure recovery in 7,694 ms, graceful exit code 0, stop and removal PASS; no residual service/process | Independent attestation for final release evidence |
@@ -75,6 +75,16 @@ authorization delegation and an exact bootstrapped HTTP regression now pass all 
 doc and Clippy gates. This Rust change invalidates the preserved candidate. Attempt 47 remains
 non-resumable; a new source-bound optimized candidate and zero-state Attempt 48 require separate
 exactly-once authorization.
+
+Attempt 48 built that candidate exactly once and passed the complete authenticated preflight. The
+pinned official WMS 1.1 suite itself passed 92/92 with zero failures and zero skips, but the wrapper
+still required the 88 tests from the former 19-layer fixture and therefore stopped without running
+the remaining six suites. The current full-applicability catalog intentionally advertises 21 layers,
+22 style occurrences, six unique styles and eight SRS values. Formula-bound fixed totals are now 92
+for WMS 1.1 and 231 for WMS 1.3, with exact equality and zero-skip enforcement retained. This is a
+qualification-policy-only correction, so the source-bound `327251f` candidate must be reverified and
+reused rather than rebuilt. Attempt 48 is non-resumable; Attempt 49 requires separate exactly-once
+authorization.
 
 The `FUZZ-002` execution portion passes on the isolated Ubuntu host for the functional
 release revision. Its downloaded immutable bundle passes local member-digest and repository verifier
