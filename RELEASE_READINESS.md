@@ -7,7 +7,7 @@ Re-audited on 2026-09-19 for functional source revision
 | Gate | State | Current evidence | Required next evidence |
 |---|---|---|---|
 | NATIVE-BUILD | PASS (local) | Signed `v0.1.3` package checkpoint is bound to `0fed47a`; aggregate SHA-256 12/12, Windows Authenticode/timestamps 3/3 and Linux SSH signatures 3/3 PASS | Preserve the current package bytes |
-| OGC-CONFORMANCE | HOLD | Attempt 48 passed all preflights and official WMS 1.1 at 92/92, then the wrapper rejected the result against the stale 19-layer total of 88; the remaining six suites did not run | Reuse the verified `327251f` candidate without rebuilding and run a separately authorized zero-state Attempt 49 under the 21-layer full-applicability cardinality contract, then obtain independent component attestation |
+| OGC-CONFORMANCE | HOLD | Final static and live seven-service capability preflight PASS with official-suite invocation count 0; shared-PostGIS transaction advertisement root cause is fixed, all Rust gates pass, and a fail-closed non-numbered single-use builder is verified | Commit one clean local qualification revision, build one source-bound candidate, repeat the final preflight against that exact binary, then separately authorize one final ordered seven-suite confirmation and independent component attestation |
 | DIFFERENTIAL-COMPATIBILITY | PASS (local) | Exact `v0.1.3` candidate passes 17/17 cases and 76/76 requests across clean unchanged-input checkpoints; runner, matrix, lockfile and comparator Git objects are identical | Independent differential component attestation |
 | NATIVE-SECURITY | HOLD | Local attack/fuzz evidence and current unsafe/native-source inventory PASS; workspace unsafe count 0 | Exact-candidate independent `FFI-001` audit and component attestation |
 | WINDOWS-NATIVE-RUNTIME | PASS (local) | Exact `v0.1.3` LocalService data write denial, writable cache/state, readiness, forced-failure recovery in 7,694 ms, graceful exit code 0, stop and removal PASS; no residual service/process | Independent attestation for final release evidence |
@@ -76,20 +76,29 @@ doc and Clippy gates. This Rust change invalidates the preserved candidate. Atte
 non-resumable; a new source-bound optimized candidate and zero-state Attempt 48 require separate
 exactly-once authorization.
 
-Attempt 48 built that candidate exactly once and passed the complete authenticated preflight. The
+Attempt 48 built that candidate exactly once and passed its then-current authenticated preflight. The
 pinned official WMS 1.1 suite itself passed 92/92 with zero failures and zero skips, but the wrapper
 still required the 88 tests from the former 19-layer fixture and therefore stopped without running
 the remaining six suites. The current full-applicability catalog intentionally advertises 21 layers,
 22 style occurrences, six unique styles and eight SRS values. Formula-bound fixed totals are now 92
 for WMS 1.1 and 231 for WMS 1.3, with exact equality and zero-skip enforcement retained. This is a
-qualification-policy-only correction, so the source-bound `327251f` candidate must be reverified and
-reused rather than rebuilt. Attempt 48 is non-resumable; Attempt 49 requires separate exactly-once
-authorization.
+qualification-policy-only correction initially left the source-bound `327251f` candidate reusable.
+Later complete live capability admission found a separate application defect before any official
+suite was invoked: multiple catalog stores sharing one actual PostGIS database were represented by
+different backend pointers, so the combined router withheld WFS 2.0.2 `Transaction`. The assembly
+fix shares a backend only when both the secret reference and native schema are identical and leaves
+all other combinations fail-closed. That Rust change invalidates the Attempt 48 candidate.
 
-The repeated late discovery boundary is also closed: authenticated preflight now compares live WMS
+The repeated late discovery boundary is now closed: authenticated preflight compares live WMS
 1.1 and 1.3 capabilities with the exact catalog inventory before TEAM Engine is invoked. The runner
 uses that same policy as its only WMS cardinality source and binds the policy digest into a successful
-candidate-set manifest. A profile mismatch therefore stops before consuming an official execution.
+candidate-set manifest. It additionally requires WFS 1.0/1.1/2.0.2 operation and feature
+inventories, WFS transaction/locking/stored-query operations, WMTS dimensions and limits, and all
+five WCS 1.0 coverage identifiers. The current-source live diagnostic passes seven capability
+observations, authenticated forwarding and lock/history/PostGIS binding with official-suite
+invocation count zero. No new numbered attempt is created for diagnosis. The next official execution
+is one final confirmation only after a clean revision, one source-bound candidate and a repeat PASS
+from that exact binary.
 
 The `FUZZ-002` execution portion passes on the isolated Ubuntu host for the functional
 release revision. Its downloaded immutable bundle passes local member-digest and repository verifier

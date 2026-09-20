@@ -164,25 +164,15 @@ Invoke-Step 'test-ogc-cite-authenticated-candidate-preflight.ps1' @(
     '-LockSchema', "tastegeo_wfs_lock_a$AttemptNumber",
     '-PostgisInitScript', $init,
     '-PostgisPort', [string]$port,
-    '-Profile', 'wfs20',
-    '-DiagnosticLabel', 'wfs20-preflight',
+    '-Profile', 'final7',
+    '-DiagnosticLabel', 'final-seven-suite-preflight',
+    '-ResultPath', (Join-Path $evidence 'final-seven-suite-preflight.json'),
     '-ApplyLockMigration',
     '-Wfs202ExecutionProfile'
 )
 Write-NewMarker (Join-Path $evidence 'wfs20-authenticated-preflight.pass.marker')
-
-Invoke-Step 'test-ogc-cite-authenticated-candidate-preflight.ps1' @(
-    '-CandidateBinary', $candidate,
-    '-RuntimeDirectory', $runtime,
-    '-PostgisContainer', $container,
-    '-DatabaseName', 'cite_wfs20',
-    '-LockSchema', "tastegeo_wfs_lock_a$AttemptNumber",
-    '-PostgisInitScript', $init,
-    '-PostgisPort', [string]$port,
-    '-Profile', 'wmts10',
-    '-DiagnosticLabel', 'wmts10-preflight'
-)
 Write-NewMarker (Join-Path $evidence 'wmts10-authenticated-preflight.pass.marker')
+Write-NewMarker (Join-Path $evidence 'final-seven-suite-preflight.pass.marker')
 
 $environment = Join-Path $fixture 'wfs20-candidate.env'
 $runnerSources = Join-Path $attempt 'runner-sources'

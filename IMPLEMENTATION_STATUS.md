@@ -2502,5 +2502,41 @@ represented as PASS.
   official suite can start. A synthetic regression accepts the complete profile and rejects one
   missing layer.
 - Attempt 48's container, volume, fixture and sanitized official result remain preserved and its
-  sensitive-pattern count is zero. Rust compilation inputs did not change, so the verified candidate
-  must be reused without rebuilding. Attempt 49 remains a separate exactly-once approval boundary.
+  sensitive-pattern count is zero. At this checkpoint Rust compilation inputs had not changed; the
+  subsequent final-preflight section records the later application defect and supersedes candidate
+  reuse without altering this historical result.
+
+# 2026-09-20 — final seven-suite preflight and shared PostGIS transaction closure
+
+- Replaced the numbered-attempt debugging loop with a fail-closed final admission boundary. The next
+  official OGC action is one complete seven-suite confirmation only; any failure returns to offline
+  diagnosis and does not create an automatic successor attempt.
+- Added namespace-safe static/live inventory checks for WMS 1.1/1.3, WFS 1.0/1.1/2.0.2, WMTS 1.0
+  and WCS 1.0. The final profile also verifies authenticated forwarding, anonymous denial, PostGIS
+  feature hits, WFS transaction/lock/stored-query advertisement, WMTS dimensions/limits and durable
+  lock/history binding before TEAM Engine can start.
+- The first complete live admission stopped outside official execution because WFS 2.0.2 omitted
+  `Transaction`. Root cause was application assembly, not TEAM Engine: catalog stores using the same
+  PostGIS secret reference and native schema had distinct backend pointers, so the combined router
+  could not prove one atomic transaction boundary.
+- The server now groups only identical PostGIS secret-reference/schema stores over one shared backend
+  and preserves fail-closed behavior for different databases, schemas, files and external stores.
+  A focused unit regression and the explicitly selected integration test against the isolated
+  PostGIS fixture both pass, including shared-pointer equality and a real transaction begin/rollback.
+- A later preflight failure identified a qualification-only WCS identifier mismatch: WCS publishes
+  the established `workspace__coverage` identifiers, while the new checker expected catalog QNames.
+  The checker and its failure-first regression now use the existing WCS wire contract.
+- Final current-source live preflight passes all seven capability observations, authenticated
+  forwarding, WFS 2.0.2 readiness and lock/history/PostGIS binding. The diagnostic binary and
+  zero-state history remained immutable and the recorded official-suite invocation count is zero.
+- `cargo fmt --all -- --check`, workspace all-target/all-feature Clippy with warnings denied, full
+  workspace all-feature Debug tests and doc tests, the directly related Release-mode regression and
+  the full workspace all-feature Release build pass. PowerShell capability/cardinality/orchestrator
+  contract tests pass.
+- This Rust change invalidates the preserved Attempt 48 candidate. No official suite, GitHub action,
+  signing, deployment or Revision 4 execution ran. The next boundary is a clean local revision and
+  one new source-bound candidate; the official seven-suite confirmation still requires separate
+  authorization.
+- Added a non-numbered single-use optimized-candidate builder. It requires an exact clean commit,
+  uses a dedicated target with locked/offline resolution and one Cargo job, verifies the source tree
+  before and after the build, records one invocation and cannot invoke an official suite.

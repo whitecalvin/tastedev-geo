@@ -8,8 +8,9 @@ param(
     [ValidatePattern('^[a-z][a-z0-9_]{2,62}$')] [string]$LockSchema,
     [Parameter(Mandatory)] [string]$PostgisInitScript,
     [ValidateRange(1024, 65535)] [int]$PostgisPort,
-    [ValidateSet('wfs20', 'wmts10')] [string]$Profile,
+    [ValidateSet('wfs20', 'wmts10', 'final7')] [string]$Profile,
     [ValidatePattern('^[a-z0-9][a-z0-9._-]{0,63}$')] [string]$DiagnosticLabel,
+    [string]$ResultPath,
     [switch]$ApplyLockMigration,
     [switch]$Wfs202ExecutionProfile
 )
@@ -23,6 +24,7 @@ $ownedEnvironmentPath = Join-Path $PSScriptRoot 'owned-candidate-environment.ps1
 . (Join-Path $PSScriptRoot 'ogc-cite-preflight-diagnostics.ps1')
 . (Join-Path $PSScriptRoot 'ogc-cite-attempt-runtime.ps1')
 . (Join-Path $PSScriptRoot 'ogc-cite-capability-inventory.ps1')
+. (Join-Path $PSScriptRoot 'ogc-cite-final-capability-inventory.ps1')
 $cardinalityPolicyPath = Join-Path (Split-Path -Parent $PSScriptRoot) `
     'docs\ogc-cite-exact-v013-cardinality-policy.json'
 $cardinalityPolicy = Get-Content -LiteralPath $cardinalityPolicyPath -Raw -Encoding UTF8 |
@@ -38,6 +40,33 @@ function New-Token {
     [Convert]::ToBase64String(
         [Security.Cryptography.RandomNumberGenerator]::GetBytes(32)
     ).TrimEnd('=').Replace('+', '-').Replace('/', '_')
+}
+
+function Get-Utf8Sha256([string]$Content) {
+    $bytes = [Text.UTF8Encoding]::new($false).GetBytes($Content)
+    try {
+        ([Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes))).ToLowerInvariant()
+    } finally { [Array]::Clear($bytes, 0, $bytes.Length) }
+}
+
+function Get-OgcResponseText([object]$Content) {
+    if ($Content -is [byte[]]) { return [Text.Encoding]::UTF8.GetString($Content) }
+    if ($Content -is [string]) { return $Content }
+    if ($Content -is [Array]) {
+        $bytes = [byte[]]@($Content)
+        return [Text.Encoding]::UTF8.GetString($bytes)
+    }
+    throw 'OGC capability response content type is unsupported'
+}
+
+function Write-CreateNewUtf8([string]$Path, [string]$Content) {
+    $bytes = [Text.UTF8Encoding]::new($false).GetBytes($Content + "`n")
+    try {
+        $stream = [IO.File]::Open($Path, [IO.FileMode]::CreateNew,
+            [IO.FileAccess]::Write, [IO.FileShare]::None)
+        try { $stream.Write($bytes, 0, $bytes.Length); $stream.Flush($true) }
+        finally { $stream.Dispose() }
+    } finally { [Array]::Clear($bytes, 0, $bytes.Length) }
 }
 
 function Wait-Ready([Diagnostics.Process]$Process, [string]$Url) {
@@ -156,6 +185,7 @@ $forwarder = $null
 $candidateOut = $null
 $candidateErr = $null
 $preflightCompleted = $false
+$capabilityObservations = [Collections.Generic.List[object]]::new()
 try {
     $start = [Diagnostics.ProcessStartInfo]::new()
     Reset-OwnedCandidateEnvironment $start
@@ -176,8 +206,8 @@ try {
     $start.Environment['GEOSERVER_RS_BEARER_TOKEN'] = $readerToken
     $start.Environment['GEOSERVER_RS_ADMIN_BEARER_TOKEN'] = $adminToken
     if ($Wfs202ExecutionProfile) {
-        if ($Profile -cne 'wfs20') {
-            throw 'WFS 2.0.2 profile is restricted to WFS 2.0 preflight'
+        if ($Profile -notin @('wfs20', 'final7')) {
+            throw 'WFS 2.0.2 profile is restricted to WFS/final preflight'
         }
         $start.Environment['GEOSERVER_RS_WFS_202'] = 'true'
     }
@@ -214,30 +244,43 @@ try {
     $forwarderErr = $forwarder.StandardError.ReadToEndAsync()
     Wait-Ready $forwarder "$publicBase/health/ready"
 
+    if ($Profile -ceq 'final7' -and -not $Wfs202ExecutionProfile) {
+        throw 'final seven-suite preflight requires WFS 2.0.2 execution profile'
+    }
     $profileVersion = if ($Wfs202ExecutionProfile) { '2.0.2' } else { '2.0.0' }
     $wfs = Invoke-WebRequest -Uri `
         "$publicBase/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=$profileVersion" `
         -TimeoutSec 20 -SkipHttpErrorCheck
-    if ([int]$wfs.StatusCode -ne 200 -or $wfs.Content -notmatch 'WFS_Capabilities' -or
-        $wfs.Content -notmatch ('version="' + [regex]::Escape($profileVersion) + '"')) {
+    $wfsContent = Get-OgcResponseText $wfs.Content
+    if ([int]$wfs.StatusCode -ne 200 -or $wfsContent -notmatch 'WFS_Capabilities' -or
+        $wfsContent -notmatch ('version="' + [regex]::Escape($profileVersion) + '"')) {
         throw 'preflight authenticated WFS forwarding failed'
     }
+    $capabilityObservations.Add([pscustomobject]@{
+            service = 'WFS'; version = $profileVersion; status = [int]$wfs.StatusCode
+            response_sha256 = Get-Utf8Sha256 $wfsContent
+        })
     $hits = Invoke-WebRequest -Uri `
         "$publicBase/wfs?SERVICE=WFS&VERSION=$profileVersion&REQUEST=GetFeature&TYPENAMES=sf%3APrimitiveGeoFeature&RESULTTYPE=hits" `
         -TimeoutSec 20 -SkipHttpErrorCheck
     if ([int]$hits.StatusCode -ne 200 -or $hits.Content -notmatch 'numberMatched') {
         throw 'preflight authenticated PostGIS feature binding failed'
     }
-    if ($Profile -ceq 'wfs20') {
+    if ($Profile -in @('wfs20', 'final7')) {
         foreach ($wmsVersion in @('1.1.1', '1.3.0')) {
             $wms = Invoke-WebRequest -Uri `
                 "$publicBase/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=$wmsVersion" `
                 -TimeoutSec 20 -SkipHttpErrorCheck
+            $wmsContent = Get-OgcResponseText $wms.Content
             if ([int]$wms.StatusCode -ne 200) {
                 throw "preflight WMS $wmsVersion capability request failed"
             }
-            Assert-OgcWmsCapabilityInventory -Content $wms.Content `
+            Assert-OgcWmsCapabilityInventory -Content $wmsContent `
                 -Version $wmsVersion -Policy $cardinalityPolicy | Out-Null
+            $capabilityObservations.Add([pscustomobject]@{
+                    service = 'WMS'; version = $wmsVersion; status = [int]$wms.StatusCode
+                    response_sha256 = Get-Utf8Sha256 $wmsContent
+                })
         }
         # TEAM Engine keeps the original GetCapabilities query on XML POSTs. These requests prove
         # that the body operation, not that stale query, selects the administrator credential.
@@ -288,17 +331,54 @@ try {
             throw 'preflight CITE stored-query drop forwarding failed'
         }
     }
-    if ($Profile -ceq 'wmts10') {
+    if ($Profile -in @('wmts10', 'final7')) {
         $wmts = Invoke-WebRequest -Uri `
             "$publicBase/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&VERSION=1.0.0" `
             -TimeoutSec 20 -SkipHttpErrorCheck
-        if ([int]$wmts.StatusCode -ne 200 -or
-            [regex]::Matches($wmts.Content, '<Dimension>').Count -lt 2) {
-            throw 'preflight WMTS two-dimension binding failed'
+        $wmtsContent = Get-OgcResponseText $wmts.Content
+        if ([int]$wmts.StatusCode -ne 200) { throw 'preflight WMTS capability request failed' }
+        Assert-OgcWmtsCapabilityInventory -Content $wmtsContent `
+            -DimensionedLayer 'sf:PrimitiveGeoFeature' | Out-Null
+        $capabilityObservations.Add([pscustomobject]@{
+                service = 'WMTS'; version = '1.0.0'; status = [int]$wmts.StatusCode
+                response_sha256 = Get-Utf8Sha256 $wmtsContent
+            })
+    }
+    if ($Profile -ceq 'final7') {
+        $legacyTypes = @(
+            'cdf:Deletes', 'cdf:Fifteen', 'cdf:Inserts', 'cdf:Locks', 'cdf:Nulls',
+            'cdf:Other', 'cdf:Seven', 'cdf:Updates', 'cgf:Lines', 'cgf:MLines',
+            'cgf:MPoints', 'cgf:MPolygons', 'cgf:Points', 'cgf:Polygons'
+        )
+        foreach ($wfsVersion in @('1.0.0', '1.1.0')) {
+            $legacy = Invoke-WebRequest -Uri `
+                "$publicBase/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=$wfsVersion" `
+                -TimeoutSec 20 -SkipHttpErrorCheck
+            $legacyContent = Get-OgcResponseText $legacy.Content
+            if ([int]$legacy.StatusCode -ne 200) {
+                throw "preflight WFS $wfsVersion capability request failed"
+            }
+            Assert-OgcWfsCapabilityInventory -Content $legacyContent -Version $wfsVersion `
+                -RequiredFeatureTypes $legacyTypes | Out-Null
+            $capabilityObservations.Add([pscustomobject]@{
+                    service = 'WFS'; version = $wfsVersion; status = [int]$legacy.StatusCode
+                    response_sha256 = Get-Utf8Sha256 $legacyContent
+                })
         }
-        if ($wmts.Content -notmatch '<TileMatrixSetLimits>') {
-            throw 'preflight WMTS tile-matrix-set limits binding failed'
-        }
+        Assert-OgcWfsCapabilityInventory -Content $wfsContent -Version '2.0.2' `
+            -RequiredFeatureTypes @('sf:AggregateGeoFeature', 'sf:PrimitiveGeoFeature') | Out-Null
+        $wcs = Invoke-WebRequest -Uri `
+            "$publicBase/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=1.0.0" `
+            -TimeoutSec 20 -SkipHttpErrorCheck
+        $wcsContent = Get-OgcResponseText $wcs.Content
+        if ([int]$wcs.StatusCode -ne 200) { throw 'preflight WCS 1.0 capability request failed' }
+        Assert-OgcWcs10CapabilityInventory -Content $wcsContent -RequiredCoverages @(
+            'nurc__Arc_Sample', 'nurc__Img_Sample', 'nurc__Pk50095', 'nurc__mosaic', 'sf__sfdem'
+        ) | Out-Null
+        $capabilityObservations.Add([pscustomobject]@{
+                service = 'WCS'; version = '1.0.0'; status = [int]$wcs.StatusCode
+                response_sha256 = Get-Utf8Sha256 $wcsContent
+            })
     }
     $preflightCompleted = $true
 } finally {
@@ -347,6 +427,31 @@ try {
 if ((Get-FileHash -LiteralPath $binary.FullName -Algorithm SHA256).Hash -cne $binaryBefore -or
     (Get-FileHash -LiteralPath $historyPath -Algorithm SHA256).Hash -cne $historyBefore) {
     throw 'preflight changed immutable binary or zero-state feature history'
+}
+if ($Profile -ceq 'final7') {
+    if ([string]::IsNullOrWhiteSpace($ResultPath)) {
+        throw 'final seven-suite preflight requires a result path'
+    }
+    $result = [ordered]@{
+        schema_version = 1
+        profile = 'exact-v0.1.3-ogc-final-seven-suite-preflight'
+        status = 'PASS'
+        candidate_binary_sha256 = $binaryBefore.ToLowerInvariant()
+        candidate_binary_bytes = $binary.Length
+        capability_policy_sha256 = (Get-FileHash -LiteralPath $cardinalityPolicyPath `
+            -Algorithm SHA256).Hash.ToLowerInvariant()
+        capability_observation_count = $capabilityObservations.Count
+        capability_observations = @($capabilityObservations)
+        authenticated_forwarding = 'PASS'
+        lock_history_postgis_binding = 'PASS'
+        immutable_binary = $true
+        immutable_zero_state_history = $true
+        official_suite_invocations = 0
+        release_evidence = $false
+    }
+    Write-CreateNewUtf8 -Path ([IO.Path]::GetFullPath($ResultPath)) `
+        -Content ($result | ConvertTo-Json -Depth 16)
+    Write-Output 'OGC_CITE_FINAL_SEVEN_SUITE_PREFLIGHT=PASS'
 }
 Write-Output 'OGC_CITE_AUTHENTICATED_FORWARDING_PREFLIGHT=PASS'
 if ($Wfs202ExecutionProfile) { Write-Output 'OGC_CITE_WFS202_READINESS=PASS' }

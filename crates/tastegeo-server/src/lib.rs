@@ -3089,6 +3089,44 @@ pub struct StoreAssembly {
     pub outbound_metrics: Vec<tastegeo_outbound_http::OutboundHttpMetricsHandle>,
 }
 
+fn shared_postgis_store_groups(
+    catalog: &tastegeo_catalog::Catalog,
+) -> std::collections::BTreeMap<(String, String), Vec<String>> {
+    let mut groups = std::collections::BTreeMap::<(String, String), Vec<String>>::new();
+    for (store_name, store) in &catalog.stores {
+        if store.kind != tastegeo_catalog::StoreKind::Vector {
+            continue;
+        }
+        let tastegeo_catalog::StoreEndpoint::Database { connection } = &store.endpoint else {
+            continue;
+        };
+        let (Some(variable), Some(native_schema)) =
+            (connection.variable_name(), store.native_schema.as_deref())
+        else {
+            continue;
+        };
+        let resources = catalog.resources.values().filter(|resource| {
+            resource.store == *store_name
+                && resource.kind == tastegeo_catalog::ResourceKind::Feature
+        });
+        let mut resource_count = 0_usize;
+        let mut complete = true;
+        for resource in resources {
+            resource_count += 1;
+            complete &= resource.native_name.is_some();
+        }
+        if resource_count == 0 || !complete {
+            continue;
+        }
+        groups
+            .entry((variable.to_owned(), native_schema.to_owned()))
+            .or_default()
+            .push(store_name.clone());
+    }
+    groups.retain(|_, stores| stores.len() > 1);
+    groups
+}
+
 /// Constructs read-only vector store registries from an imported catalog.
 ///
 /// Database secrets are resolved into zeroizing values and never included in
@@ -3108,8 +3146,104 @@ pub async fn assemble_vector_stores(
     let resolver = tastegeo_security::SecretResolver::new(tastegeo_security::ProcessEnvironment);
     let context = tastegeo_datastore_api::QueryContext::new("store-assembly", 1);
     let mut assembly = StoreAssembly::default();
+    let mut grouped_postgis_stores = std::collections::BTreeSet::new();
+    for ((_secret_variable, native_schema), store_names) in shared_postgis_store_groups(catalog) {
+        grouped_postgis_stores.extend(store_names.iter().cloned());
+        let reference = store_names
+            .first()
+            .and_then(|store_name| catalog.stores.get(store_name))
+            .and_then(|store| match &store.endpoint {
+                tastegeo_catalog::StoreEndpoint::Database { connection } => Some(connection),
+                _ => None,
+            });
+        let Some(reference) = reference else {
+            for store_name in store_names {
+                assembly.issues.push(StoreAssemblyIssue {
+                    store: store_name,
+                    code: "postgis-relation-unavailable",
+                });
+            }
+            continue;
+        };
+        let Ok(secret) = resolver.resolve(reference) else {
+            for store_name in store_names {
+                assembly.issues.push(StoreAssemblyIssue {
+                    store: store_name,
+                    code: "database-secret-unavailable",
+                });
+            }
+            continue;
+        };
+        let resources = catalog
+            .resources
+            .values()
+            .filter(|resource| {
+                store_names.contains(&resource.store)
+                    && resource.kind == tastegeo_catalog::ResourceKind::Feature
+            })
+            .collect::<Vec<_>>();
+        let native_names = resources
+            .iter()
+            .filter_map(|resource| resource.native_name.clone())
+            .collect::<std::collections::BTreeSet<_>>()
+            .into_iter()
+            .collect::<Vec<_>>();
+        let Ok(backend) = tastegeo_store_postgis::PostgisCatalogStore::connect_named_relations(
+            secret.expose(),
+            &native_schema,
+            &native_names,
+        )
+        .await
+        else {
+            for store_name in store_names {
+                assembly.issues.push(StoreAssemblyIssue {
+                    store: store_name,
+                    code: "postgis-relation-unavailable",
+                });
+            }
+            continue;
+        };
+        let backend: Arc<dyn tastegeo_datastore_api::VectorStore> = Arc::new(backend);
+        let mut routed = tastegeo_datastore_api::RoutedVectorStore::new();
+        let mut failed = false;
+        for resource in resources {
+            let Some(native_name) = resource.native_name.as_ref() else {
+                failed = true;
+                break;
+            };
+            if routed
+                .add_route(
+                    resource.name.clone(),
+                    native_name.clone(),
+                    Arc::clone(&backend),
+                )
+                .is_err()
+            {
+                failed = true;
+                break;
+            }
+        }
+        if failed || !routed.try_enable_shared_backend_transactions() {
+            for store_name in store_names {
+                assembly.issues.push(StoreAssemblyIssue {
+                    store: store_name,
+                    code: "postgis-relation-unavailable",
+                });
+            }
+            continue;
+        }
+        let routed: Arc<dyn tastegeo_datastore_api::VectorStore> = Arc::new(routed);
+        for store_name in store_names {
+            assembly
+                .vector_stores
+                .insert(store_name, Arc::clone(&routed));
+        }
+    }
     for (store_name, store) in &catalog.stores {
         if store.kind != tastegeo_catalog::StoreKind::Vector {
+            continue;
+        }
+        if grouped_postgis_stores.contains(store_name) {
             continue;
         }
         let resources = catalog
@@ -24653,9 +24787,63 @@ mod tests {
         assert_eq!(assembly.issues[0].code, "postgis-native-schema-required");
     }
 
+    #[test]
+    fn postgis_stores_share_a_transaction_backend_only_for_the_same_secret_and_schema() {
+        let mut catalog = tastegeo_catalog::Catalog::default();
+        let mut add_store =
+            |store_name: &str, variable: &str, schema: Option<&str>, native_name: Option<&str>| {
+                catalog.stores.insert(
+                    store_name.into(),
+                    tastegeo_catalog::Store {
+                        name: store_name.into(),
+                        workspace: "demo".into(),
+                        endpoint: tastegeo_catalog::StoreEndpoint::Database {
+                            connection: tastegeo_catalog::SecretReference::environment(variable)
+                                .unwrap(),
+                        },
+                        kind: tastegeo_catalog::StoreKind::Vector,
+                        native_schema: schema.map(str::to_owned),
+                    },
+                );
+                catalog.resources.insert(
+                    format!("{store_name}:feature"),
+                    tastegeo_catalog::Resource {
+                        name: format!("{store_name}:feature"),
+                        store: store_name.into(),
+                        native_crs: None,
+                        kind: tastegeo_catalog::ResourceKind::Feature,
+                        native_name: native_name.map(str::to_owned),
+                    },
+                );
+            };
+        add_store("demo:first", "POSTGIS_URL", Some("public"), Some("first"));
+        add_store("demo:second", "POSTGIS_URL", Some("public"), Some("second"));
+        add_store(
+            "demo:other-schema",
+            "POSTGIS_URL",
+            Some("archive"),
+            Some("third"),
+        );
+        add_store(
+            "demo:other-secret",
+            "POSTGIS_ADMIN_URL",
+            Some("public"),
+            Some("fourth"),
+        );
+        add_store("demo:incomplete", "POSTGIS_URL", Some("public"), None);
+
+        let groups = shared_postgis_store_groups(&catalog);
+
+        assert_eq!(groups.len(), 1);
+        assert_eq!(
+            groups.get(&("POSTGIS_URL".into(), "public".into())),
+            Some(&vec!["demo:first".into(), "demo:second".into()])
+        );
+    }
+
     #[tokio::test]
     #[ignore = "requires POSTGIS_URL and a readable compatible spatial relation"]
-    async fn integration_assembles_two_public_routes_for_named_postgis_relation() {
+    async fn integration_assembles_shared_transaction_backend_across_postgis_catalog_stores() {
         let url = std::env::var("POSTGIS_URL").expect("POSTGIS_URL must be present");
         let discovered = tastegeo_store_postgis::PostgisStore::connect_first_compatible(&url)
             .await
@@ -24670,25 +24858,28 @@ mod tests {
                 name: "demo".into(),
             },
         );
-        catalog.stores.insert(
-            "demo:pg".into(),
-            tastegeo_catalog::Store {
-                name: "demo:pg".into(),
-                workspace: "demo".into(),
-                endpoint: tastegeo_catalog::StoreEndpoint::Database {
-                    connection: tastegeo_catalog::SecretReference::environment("POSTGIS_URL")
-                        .unwrap(),
+        for (store_name, public_name) in [
+            ("demo:pg-first", "demo:first"),
+            ("demo:pg-second", "demo:second"),
+        ] {
+            catalog.stores.insert(
+                store_name.into(),
+                tastegeo_catalog::Store {
+                    name: store_name.into(),
+                    workspace: "demo".into(),
+                    endpoint: tastegeo_catalog::StoreEndpoint::Database {
+                        connection: tastegeo_catalog::SecretReference::environment("POSTGIS_URL")
+                            .unwrap(),
+                    },
+                    kind: tastegeo_catalog::StoreKind::Vector,
+                    native_schema: Some(native_schema.clone()),
                 },
-                kind: tastegeo_catalog::StoreKind::Vector,
-                native_schema: Some(native_schema),
-            },
-        );
-        for public_name in ["demo:first", "demo:second"] {
+            );
             catalog.resources.insert(
                 public_name.into(),
                 tastegeo_catalog::Resource {
                     name: public_name.into(),
-                    store: "demo:pg".into(),
+                    store: store_name.into(),
                     native_crs: None,
                     kind: tastegeo_catalog::ResourceKind::Feature,
                     native_name: Some(native_name.clone()),
@@ -24697,18 +24888,20 @@ mod tests {
         }
         let assembly = assemble_vector_stores(&catalog).await.unwrap();
         assert!(assembly.issues.is_empty());
-        let store = assembly.vector_stores.get("demo:pg").unwrap();
+        let first = assembly.vector_stores.get("demo:pg-first").unwrap();
+        let second = assembly.vector_stores.get("demo:pg-second").unwrap();
+        assert!(Arc::ptr_eq(first, second));
         let context = tastegeo_datastore_api::QueryContext::new("assembly-test", 1);
-        let schemas = store.feature_types(&context).await.unwrap();
+        let schemas = first.feature_types(&context).await.unwrap();
         assert_eq!(schemas.len(), 2);
         assert_eq!(schemas[0].name, "demo:first");
         assert_eq!(schemas[1].name, "demo:second");
         assert!(
-            store
+            first
                 .capabilities()
                 .supports(tastegeo_datastore_api::Capability::Transactions)
         );
-        let transaction = store
+        let transaction = first
             .begin(&context, tastegeo_datastore_api::TransactionMode::ReadOnly)
             .await
             .unwrap();
