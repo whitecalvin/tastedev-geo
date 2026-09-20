@@ -24,6 +24,12 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   No suite ran and no retry occurred. The WMS assertion is now limited to the combined `final7`
   profile while focused WFS authentication, mutation, lock and history checks remain enabled; the
   profile-scope regression test passes.
+- The repeated-execution root cause is also closed in the candidate-set runner. It can now import
+  only an exact, non-resumable completed-suite prefix whose source commit, candidate digest,
+  cardinality, authentication identity and EARL/summary digests all validate. Attempt 50's four
+  successful suites pass that admission; the pending suffix is exactly WFS 2.0, WMTS 1.0 and WCS
+  1.0. The original evidence is not modified, a new aggregate records the reused checkpoint digest,
+  and no application build or official suite ran while implementing this boundary.
 - The core-required functional profile passes with WFS 2.0.2 at 183/183, WMTS 1.0 at 62/62, the
   complete 17-case/76-request differential matrix, 91 automated security cases and zero known
   blocker/high product defects. Historical failures remain preserved and are not relabeled.
@@ -2598,3 +2604,22 @@ represented as PASS.
   was built and no official suite, GitHub operation, signing, deployment or Revision 4 execution was
   repeated. A later official confirmation requires a clean committed revision, a new candidate and
   separate exactly-once approval.
+
+# 2026-09-20 — Attempts 50/51 root-cause closure and bounded continuation
+
+- Attempt 50 built candidate source `b7ee4f716657e377f19c4648353cde2d631a0173` once. Candidate
+  SHA-256 `53d40dfd7745f71e4e92313e6437a2a6ee09036d64b1a82c65a2f52c4d2396e8`
+  passed WMS 1.1 92/92, WMS 1.3 231/231, WFS 1.0 290/290 and WFS 1.1 99/99.
+- The following WFS 2.0 observation was invalidated because the orchestrator supplied the combined
+  service catalog to the fixed 183-test WFS 2.0 profile, expanding it to 926 tests. This was a
+  suite-input ownership defect, not 38 independent product regressions.
+- Attempt 51 proved the focused/combined runtime split through database readiness without rebuilding
+  the candidate. It stopped before every official suite because focused WFS preflight still inherited
+  a WMS assertion. Qualification revision `91d283021d794f29d81548ef43e633cc8607111f`
+  now enforces explicit `wfs20`, `wmts10` and `final7` service ownership.
+- The candidate-set runner now admits Attempt 50's immutable four-suite PASS prefix only after exact
+  checkpoint, source, binary, cardinality, authentication and artifact-digest validation. A new
+  aggregate will execute only WFS 2.0, WMTS 1.0 and WCS 1.0 and records the reused checkpoint digest.
+- PowerShell parsing, candidate-set policy self-test, reusable-prefix evidence test, profile-scope
+  test, JSON parsing and diff checks pass. No candidate build, official suite, GitHub operation,
+  signing, deployment or Revision 4 execution occurred.

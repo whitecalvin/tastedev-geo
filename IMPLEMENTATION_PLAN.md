@@ -1,8 +1,24 @@
 # TasteGeo implementation plan
 
-Re-audited on 2026-09-19 against functional source revision
-`bcc16f250544236ac8d7a84e46e843674f7e8fad` and current release revision
+Re-audited on 2026-09-20 against candidate source revision
+`b7ee4f716657e377f19c4648353cde2d631a0173`, qualification revision
+`91d283021d794f29d81548ef43e633cc8607111f` and current release revision
 `0fed47ab71a924cd43fa3e6509f0f9bcfd810401` (`v0.1.3`).
+
+## Current execution checkpoint
+
+- Preserve Attempt 50's exact-candidate PASS prefix: WMS 1.1 92/92, WMS 1.3 231/231,
+  WFS 1.0 290/290 and WFS 1.1 99/99. These suites must not be executed again while candidate
+  SHA-256 `53d40dfd7745f71e4e92313e6437a2a6ee09036d64b1a82c65a2f52c4d2396e8`
+  and their report bindings remain unchanged.
+- Attempt 50's WFS 2.0 result is invalid qualification input, not product evidence: the combined
+  catalog expanded the fixed 183-test graph to 926 tests. Attempt 51 proved the separated fixture
+  reaches database readiness, then exposed a second cross-service preflight leak before any suite.
+- Qualification revision `91d2830` separates service ownership in preflight. The continuation
+  runner now imports and revalidates the immutable four-suite prefix, then executes only the pending
+  suffix `ets-wfs20`, `ets-wmts10`, `ets-wcs10` in a new zero-state environment.
+- No candidate rebuild is permitted for these qualification-only changes. The next official action,
+  if separately approved, is exactly three suite invocations. It is not another seven-suite retry.
 
 ## Execution rules
 
@@ -44,11 +60,13 @@ Re-audited on 2026-09-19 against functional source revision
 
 ## Next executable gate
 
-The next executable gate is one final exact-`v0.1.3` OGC seven-suite confirmation, not another
-debugging attempt. Attempts 40 through 48 remain immutable diagnostics and are never resumed or
-spliced. Before the final execution, every static and live capability check must pass against the
-same clean source-bound candidate that will receive the official requests. A failure stops the gate;
-it does not authorize another numbered execution.
+The next executable gate is one exact-`v0.1.3` OGC suffix confirmation containing only WFS 2.0,
+WMTS 1.0 and WCS 1.0. Attempts 40 through 51 remain immutable diagnostics and are never resumed.
+Attempt 50's four successful suite directories are imported as immutable evidence only after their
+checkpoint, candidate digest, fixed cardinality and report digests pass current-policy validation.
+Before the three pending suites execute, the service-scoped static and live preflights must pass
+against the same clean source-bound candidate. A failure stops the gate and does not authorize a
+successor attempt.
 
 The final preflight now validates the complete WMS 1.1/1.3 catalog, WFS 1.0/1.1/2.0.2 feature and
 operation inventories, WFS write/lock/stored-query enablement, WMTS dimensions/limits/operations,
@@ -56,7 +74,7 @@ WCS 1.0 coverages/operations, authenticated forwarding, anonymous denial, PostGI
 lock/history binding. Its current-source diagnostic passes all seven capability observations with
 official-suite invocation count zero.
 
-That diagnostic exposed and closed one application defect before any official execution: separate
+Historical context: that diagnostic exposed and closed one application defect before any official execution: separate
 catalog stores backed by the same PostGIS secret reference and native schema were assembled as
 different `Arc` objects, so the combined router correctly withheld atomic `Transaction` capability.
 Assembly now creates one shared backend only for an identical secret-reference/schema group; all
@@ -64,14 +82,14 @@ other cross-store combinations remain fail-closed. Because Rust compilation inpu
 Attempt 48 candidate is invalid and must not be reused. After these changes are committed into one
 clean local qualification revision, use the non-numbered single-use builder to create one new
 source-bound optimized candidate, rerun the final
-preflight against that exact binary, and request separate authorization for one ordered official
-seven-suite confirmation. GitHub, signing, deployment and Revision 4 remain prohibited.
+preflight against that exact binary. That work was completed before Attempt 50; it is not a current
+instruction to rebuild or execute seven suites. GitHub, signing, deployment and Revision 4 remain prohibited.
 
 The clean source-bound candidate and its final live preflight now pass with one build, one live
 preflight, seven capability observations and zero official-suite invocations. Preserve that binary
-and its runtime binding. The next executable OGC action is the separately authorized final ordered
-seven-suite confirmation; do not rebuild or repeat this preflight while its bound inputs remain
-unchanged.
+and its runtime binding. Attempt 50 subsequently supplied the four reusable PASS results. The current
+executable OGC action is therefore only the separately authorized three-suite suffix described above;
+do not rebuild or repeat the four completed suites while their bound inputs remain unchanged.
 After that local OGC gate, continue exact security/fuzz binding and unsigned evidence assembly
 without repeating unchanged functional qualification.
 

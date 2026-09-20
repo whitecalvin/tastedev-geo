@@ -18,6 +18,8 @@ param(
     [string]$CandidateWfs20HistoryPath,
     [string]$CandidateWfs20TileCacheDirectory,
     [string]$CandidateWfs20StatePath,
+    [string]$ReusablePrefixDirectory,
+    [ValidateRange(0, 6)] [int]$ExpectedReusableSuiteCount = 0,
     [ValidatePattern('^[A-Za-z_][A-Za-z0-9_]{0,62}$')]
     [string]$CandidateLockSchema = 'tastegeo_wfs_lock',
     [ValidatePattern('^[A-Za-z_][A-Za-z0-9_]{0,62}$')]
@@ -167,6 +169,11 @@ function Assert-ExecutionManifest {
         $ExpectedResult, [string]$ExpectedCandidateBinarySha256,
         [string]$ExpectedAuthenticationIdentity = 'anonymous-read-only')
 
+    $suiteItem = Get-Item -LiteralPath $SuiteDirectory -Force -ErrorAction Stop
+    if (-not $suiteItem.PSIsContainer -or $suiteItem.LinkType -or
+        ($suiteItem.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
+        throw "OGC CITE $SuiteId output is not a regular directory"
+    }
     $expectedFiles = @('ctl-summary.xml', 'earl-results.rdf', 'execution-manifest.json', 'runner.log.sanitized.txt')
     $actualFiles = @(Get-ChildItem -LiteralPath $SuiteDirectory -Force -File |
         ForEach-Object { $_.Name } | Sort-Object)
@@ -226,6 +233,8 @@ function Assert-ExecutionManifest {
         -MaximumBytes 64MB -Label "OGC CITE $SuiteId EARL report"
     $summary = Get-RegularSnapshot -Path (Join-Path $SuiteDirectory 'ctl-summary.xml') `
         -MaximumBytes 1MB -Label "OGC CITE $SuiteId CTL summary"
+    $sanitizedLog = Get-RegularSnapshot -Path (Join-Path $SuiteDirectory 'runner.log.sanitized.txt') `
+        -MaximumBytes 64MB -Label "OGC CITE $SuiteId sanitized log"
     if ($report.Bytes -ne [long]$manifest.report_bytes -or
         $report.Digest -cne ('sha256:' + [string]$manifest.report_sha256) -or
         $summary.Bytes -ne [long]$manifest.summary_bytes -or
@@ -252,10 +261,96 @@ function Assert-ExecutionManifest {
         summary_path = "$SuiteId/ctl-summary.xml"
         summary_bytes = $summary.Bytes
         summary_sha256 = $summary.Digest
+        sanitized_log_path = "$SuiteId/runner.log.sanitized.txt"
+        sanitized_log_bytes = $sanitizedLog.Bytes
+        sanitized_log_sha256 = $sanitizedLog.Digest
         total = [long]$manifest.total
         passed = [long]$manifest.passed
         skipped = [long]$manifest.skipped
         verdict = 'pass'
+    }
+}
+
+function Import-ReusablePrefix {
+    param(
+        [Parameter(Mandatory)] [string]$SourceDirectory,
+        [Parameter(Mandatory)] [string]$StagingDirectory,
+        [Parameter(Mandatory)] $CandidateSnapshot,
+        [Parameter(Mandatory)] [string]$ExpectedSourceCommit,
+        [Parameter(Mandatory)] $ExecutionPolicy,
+        [Parameter(Mandatory)] $SuitePolicy
+    )
+
+    if (-not [IO.Path]::IsPathFullyQualified($SourceDirectory)) {
+        throw 'reusable OGC CITE prefix must be an absolute path'
+    }
+    $source = [IO.Path]::GetFullPath($SourceDirectory)
+    $sourceItem = Get-Item -LiteralPath $source -Force -ErrorAction Stop
+    if (-not $sourceItem.PSIsContainer -or $sourceItem.LinkType -or
+        ($sourceItem.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
+        throw 'reusable OGC CITE prefix is not a regular directory'
+    }
+
+    $checkpointRecord = Read-StrictJson -Path (Join-Path $source 'candidate-set-failure.json') `
+        -MaximumBytes 1MB -Label 'reusable OGC CITE failure checkpoint'
+    $checkpoint = $checkpointRecord.Value
+    $completedIds = @($checkpoint.completed_suite_ids | ForEach-Object { [string]$_ })
+    if ([int]$checkpoint.schema_version -ne 1 -or [string]$checkpoint.status -cne 'failed' -or
+        [bool]$checkpoint.release_eligible -or [bool]$checkpoint.resumable -or
+        [string]$checkpoint.source_commit -cne $ExpectedSourceCommit -or
+        [string]$checkpoint.candidate_binary_sha256 -cne $CandidateSnapshot.Digest -or
+        [int]$checkpoint.required_suite_count -ne $requiredSuites.Count -or
+        [int]$checkpoint.completed_suite_count -ne $completedIds.Count -or
+        $completedIds.Count -le 0 -or $completedIds.Count -ge $requiredSuites.Count -or
+        [string]$checkpoint.failed_suite_id -cne $requiredSuites[$completedIds.Count]) {
+        throw 'reusable OGC CITE failure checkpoint binding is invalid'
+    }
+    for ($index = 0; $index -lt $completedIds.Count; $index++) {
+        if ($completedIds[$index] -cne $requiredSuites[$index]) {
+            throw 'reusable OGC CITE suites are not an exact completed prefix'
+        }
+    }
+
+    $records = [Collections.Generic.List[object]]::new()
+    foreach ($suiteId in $completedIds) {
+        $executionContract = @($ExecutionPolicy.suites | Where-Object suite_id -CEQ $suiteId)
+        $suitePin = @($SuitePolicy.reports | Where-Object suite_id -CEQ $suiteId)
+        if ($executionContract.Count -ne 1 -or $suitePin.Count -ne 1) {
+            throw 'reusable OGC CITE suite policy cardinality is invalid'
+        }
+        $sourceSuite = Join-Path $source $suiteId
+        $record = Assert-ExecutionManifest -SuiteDirectory $sourceSuite -SuiteId $suiteId `
+            -ExecutionContract $executionContract[0] -SuitePin $suitePin[0] `
+            -ExpectedResult $expectedSuiteResults[$suiteId] `
+            -ExpectedCandidateBinarySha256 $CandidateSnapshot.Digest.Substring(7) `
+            -ExpectedAuthenticationIdentity $(if ($suiteId -in @('ets-wfs20', 'ets-wmts10')) {
+                    'isolated-operation-scoped-forwarder'
+                } else { 'anonymous-read-only' })
+        $destinationSuite = Join-Path $StagingDirectory $suiteId
+        Copy-Item -LiteralPath $sourceSuite -Destination $destinationSuite -Recurse
+        $copiedRecord = Assert-ExecutionManifest -SuiteDirectory $destinationSuite -SuiteId $suiteId `
+            -ExecutionContract $executionContract[0] -SuitePin $suitePin[0] `
+            -ExpectedResult $expectedSuiteResults[$suiteId] `
+            -ExpectedCandidateBinarySha256 $CandidateSnapshot.Digest.Substring(7) `
+            -ExpectedAuthenticationIdentity $(if ($suiteId -in @('ets-wfs20', 'ets-wmts10')) {
+                    'isolated-operation-scoped-forwarder'
+                } else { 'anonymous-read-only' })
+        if ($record.execution_manifest_sha256 -cne $copiedRecord.execution_manifest_sha256 -or
+            $record.report_sha256 -cne $copiedRecord.report_sha256 -or
+            $record.summary_sha256 -cne $copiedRecord.summary_sha256 -or
+            $record.sanitized_log_sha256 -cne $copiedRecord.sanitized_log_sha256) {
+            throw "reusable OGC CITE $suiteId changed while being imported"
+        }
+        $records.Add($copiedRecord)
+    }
+
+    [pscustomobject]@{
+        CompletedSuiteIds = $completedIds
+        Reports = @($records)
+        CheckpointBytes = $checkpointRecord.Snapshot.Bytes
+        CheckpointDigest = $checkpointRecord.Snapshot.Digest
+        QualificationCommit = [string]$checkpoint.qualification_commit
+        FailedSuiteId = [string]$checkpoint.failed_suite_id
     }
 }
 
@@ -689,6 +784,10 @@ $cardinalityPolicyRecord = Read-StrictJson -Path $cardinalityPolicyPath -Maximum
     -Label 'OGC CITE full-applicability cardinality policy'
 $executionPolicy = $executionPolicyRecord.Value
 $suitePolicy = $suitePolicyRecord.Value
+if ([string]::IsNullOrWhiteSpace($ReusablePrefixDirectory) -and
+    $ExpectedReusableSuiteCount -ne 0) {
+    throw 'expected reusable OGC CITE suite count requires a prefix directory'
+}
 Assert-SuiteSequence -Actual @($executionPolicy.suites | ForEach-Object { $_.suite_id }) `
     -Label 'console execution policy'
 Assert-SuiteSequence -Actual @($suitePolicy.reports | ForEach-Object { $_.suite_id }) `
@@ -704,6 +803,27 @@ if ($ValidateOnly) {
         -Label 'OGC CITE source preparation manifest'
     Assert-SnapshotUnchanged -Snapshot $environmentSnapshot -MaximumBytes 1MB `
         -Label 'OGC CITE environment file'
+    if (-not [string]::IsNullOrWhiteSpace($ReusablePrefixDirectory)) {
+        $validationStaging = Join-Path ([IO.Path]::GetTempPath()) `
+            ('tastegeo-ogc-prefix-validation-' + [guid]::NewGuid().ToString('N'))
+        [IO.Directory]::CreateDirectory($validationStaging) | Out-Null
+        try {
+            $prefix = Import-ReusablePrefix -SourceDirectory $ReusablePrefixDirectory `
+                -StagingDirectory $validationStaging -CandidateSnapshot $candidateSnapshot `
+                -ExpectedSourceCommit $ExpectedSourceCommit -ExecutionPolicy $executionPolicy `
+                -SuitePolicy $suitePolicy
+            if ($prefix.CompletedSuiteIds.Count -le 0) {
+                throw 'reusable OGC CITE prefix is empty'
+            }
+            if ($prefix.CompletedSuiteIds.Count -ne $ExpectedReusableSuiteCount) {
+                throw 'reusable OGC CITE prefix count differs from the expected count'
+            }
+        } finally {
+            if (Test-Path -LiteralPath $validationStaging) {
+                Remove-Item -LiteralPath $validationStaging -Recurse -Force
+            }
+        }
+    }
     Assert-TrackedSourceState -ExpectedCommit $ExpectedQualificationCommit
     Write-Output 'OGC_CITE_CANDIDATE_SET_VALIDATE_ONLY=PASS'
     exit 0
@@ -716,9 +836,22 @@ $staging = Join-Path $parent ('.ogc-cite-candidate-set-' + [guid]::NewGuid().ToS
 
 $completed = [Collections.Generic.List[string]]::new()
 $reports = [Collections.Generic.List[object]]::new()
+$reusedPrefix = $null
 $failedSuite = $null
 try {
-    for ($index = 0; $index -lt $requiredSuites.Count; $index++) {
+    if (-not [string]::IsNullOrWhiteSpace($ReusablePrefixDirectory)) {
+        $reusedPrefix = Import-ReusablePrefix -SourceDirectory $ReusablePrefixDirectory `
+            -StagingDirectory $staging -CandidateSnapshot $candidateSnapshot `
+            -ExpectedSourceCommit $ExpectedSourceCommit -ExecutionPolicy $executionPolicy `
+            -SuitePolicy $suitePolicy
+        if ($reusedPrefix.CompletedSuiteIds.Count -ne $ExpectedReusableSuiteCount) {
+            throw 'reusable OGC CITE prefix count differs from the expected count'
+        }
+        foreach ($suiteId in $reusedPrefix.CompletedSuiteIds) { $completed.Add($suiteId) }
+        foreach ($record in $reusedPrefix.Reports) { $reports.Add($record) }
+    }
+    $firstPendingIndex = $completed.Count
+    for ($index = $firstPendingIndex; $index -lt $requiredSuites.Count; $index++) {
         $suiteId = $requiredSuites[$index]
         $failedSuite = $suiteId
         $suiteOutput = Join-Path $staging $suiteId
@@ -828,6 +961,19 @@ try {
             suite_policy_sha256 = $suitePolicyRecord.Snapshot.Digest
             cardinality_policy_sha256 = $cardinalityPolicyRecord.Snapshot.Digest
             environment_file_materialized = $false
+            reused_suite_count = $(if ($null -eq $reusedPrefix) { 0 } else {
+                    $reusedPrefix.CompletedSuiteIds.Count
+                })
+            reused_failure_checkpoint_sha256 = $(if ($null -eq $reusedPrefix) { $null } else {
+                    $reusedPrefix.CheckpointDigest
+                })
+            reused_qualification_commit = $(if ($null -eq $reusedPrefix) { $null } else {
+                    $reusedPrefix.QualificationCommit
+                })
+            first_executed_suite_id = $(if ($firstPendingIndex -lt $requiredSuites.Count) {
+                    $requiredSuites[$firstPendingIndex]
+                } else { $null })
+            executed_suite_count = $requiredSuites.Count - $firstPendingIndex
             required_suite_count = $requiredSuites.Count
             completed_suite_count = $completed.Count
             suite_ids = @($completed)
@@ -853,6 +999,8 @@ try {
         }
         throw
     }
+    Write-Output "OGC_CITE_CANDIDATE_SET_REUSED_SUITE_COUNT=$firstPendingIndex"
+    Write-Output "OGC_CITE_CANDIDATE_SET_EXECUTED_SUITE_COUNT=$($requiredSuites.Count - $firstPendingIndex)"
     Write-Output 'OGC_CITE_CANDIDATE_SET_SUITE_COUNT=7'
     Write-Output 'OGC_CITE_CANDIDATE_SET_GATE=PASS'
 } finally {

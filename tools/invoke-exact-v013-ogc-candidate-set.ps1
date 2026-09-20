@@ -9,6 +9,7 @@ param(
     [string]$ExpectedCandidateSha256 = 'a983967c435d2b47de0ddd580f8062f92dc3a2863c05295ca91367f9a0e897e7',
     [string]$CandidateArtifact,
     [string]$SourceBoundBuildBinding,
+    [string]$ReusablePrefixDirectory,
     [switch]$Apply,
     [switch]$SelfTest
 )
@@ -249,7 +250,7 @@ $wfs20History = Join-Path $runtime 'history\feature-history.json'
 $wfs20Cache = Join-Path $runtime 'cache'
 $wfs20State = Join-Path $runtime 'state\runtime-state.json'
 
-Invoke-Step 'run-ogc-cite-candidate-set.ps1' @(
+$candidateSetArguments = @(
     '-ExpectedSourceCommit', $CandidateSourceCommit,
     '-ExpectedQualificationCommit', $ExpectedQualificationCommit,
     '-CandidateBinary', $candidate,
@@ -272,7 +273,22 @@ Invoke-Step 'run-ogc-cite-candidate-set.ps1' @(
     '-PrebuiltCandidate',
     '-StartupTimeoutSeconds', '60'
 )
+if (-not [string]::IsNullOrWhiteSpace($ReusablePrefixDirectory)) {
+    if (-not [IO.Path]::IsPathFullyQualified($ReusablePrefixDirectory)) {
+        throw 'reusable OGC CITE prefix must be an absolute path'
+    }
+    $candidateSetArguments += @(
+        '-ReusablePrefixDirectory', [IO.Path]::GetFullPath($ReusablePrefixDirectory),
+        '-ExpectedReusableSuiteCount', '4'
+    )
+}
+Invoke-Step 'run-ogc-cite-candidate-set.ps1' $candidateSetArguments
 
 Write-Output 'EXACT_V013_OGC_ZERO_STATE_FIXTURE_COUNT=1'
-Write-Output 'EXACT_V013_OGC_OFFICIAL_SUITE_COUNT=7'
+Write-Output $(if ([string]::IsNullOrWhiteSpace($ReusablePrefixDirectory)) {
+        'EXACT_V013_OGC_OFFICIAL_SUITE_COUNT=7'
+    } else {
+        'EXACT_V013_OGC_REUSED_SUITE_COUNT=4'
+        'EXACT_V013_OGC_OFFICIAL_SUITE_COUNT=3'
+    })
 Write-Output 'EXACT_V013_OGC_CANDIDATE_SET=PASS'

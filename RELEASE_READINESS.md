@@ -7,7 +7,7 @@ Re-audited on 2026-09-20 for functional source revision
 | Gate | State | Current evidence | Required next evidence |
 |---|---|---|---|
 | NATIVE-BUILD | PASS (local) | Signed `v0.1.3` package checkpoint is bound to `0fed47a`; aggregate SHA-256 12/12, Windows Authenticode/timestamps 3/3 and Linux SSH signatures 3/3 PASS | Preserve the current package bytes |
-| OGC-CONFORMANCE | HOLD | Attempt 50 used one source-bound candidate: live preflight, WMS 92/92 and 231/231, WFS 1.0 290/290 and WFS 1.1 99/99 PASS. WFS 2.0 was invalidated by a combined-catalog orchestration defect and stopped the run; WMTS/WCS were not invoked. Suite-scoped catalog/runtime routing is now locally verified | Commit the qualification-only correction, verify the unchanged candidate binding, then separately authorize one final ordered seven-suite confirmation and independent attestation |
+| OGC-CONFORMANCE | HOLD | Attempt 50's exact-candidate prefix passes WMS 92/92 and 231/231, WFS 1.0 290/290 and WFS 1.1 99/99. Its WFS 2.0 input was invalidated by combined-catalog routing. Service-scoped preflight and immutable prefix reuse now pass locally | Separately authorize only the pending WFS 2.0, WMTS 1.0 and WCS 1.0 suffix; aggregate with the revalidated four-suite prefix, then independently attest |
 | DIFFERENTIAL-COMPATIBILITY | PASS (local) | Exact `v0.1.3` candidate passes 17/17 cases and 76/76 requests across clean unchanged-input checkpoints; runner, matrix, lockfile and comparator Git objects are identical | Independent differential component attestation |
 | NATIVE-SECURITY | HOLD | Local attack/fuzz evidence and current unsafe/native-source inventory PASS; workspace unsafe count 0 | Exact-candidate independent `FFI-001` audit and component attestation |
 | WINDOWS-NATIVE-RUNTIME | PASS (local) | Exact `v0.1.3` LocalService data write denial, writable cache/state, readiness, forced-failure recovery in 7,694 ms, graceful exit code 0, stop and removal PASS; no residual service/process | Independent attestation for final release evidence |
@@ -33,13 +33,20 @@ combined WMS cardinality assertion. No official suite was invoked. The assertion
 to `final7`, with a regression test that retains the focused WFS transaction checks. Attempt 51 is
 preserved and non-resumable.
 
+The former seven-suite-only runner was the remaining repetition mechanism. It now accepts a reusable
+prefix only when the preserved failure checkpoint is non-resumable, the completed IDs are an exact
+ordered prefix, source and candidate identities match, and every manifest/cardinality/report digest
+passes the current policy. Attempt 50's four-suite prefix passes this check. A future authorized
+zero-state run executes exactly three suites (`ets-wfs20`, `ets-wmts10`, `ets-wcs10`) and emits a new
+aggregate binding the reused checkpoint digest; it never mutates or resumes Attempt 50.
+
 The aggregate differential matrix passes from one clean source/digest-bound candidate. Independent
 verification of its component evidence remains a later signing-stage boundary.
-The exact OGC binding assessment rehashes the preserved seven-suite, WFS zero-skip and WMTS zero-skip
+Historical binding context: the exact OGC binding assessment rehashed the preserved seven-suite, WFS zero-skip and WMTS zero-skip
 evidence and rejects all three for exact-candidate rebinding: their binary identities differ from the
 signed v0.1.3 binary, and the WFS/WMTS dependency lock differs as well. The next local OGC action is
-therefore one separately approved isolated execution of the seven pinned suites against the unchanged
-signed binary; no suite or fixture was started by the assessment.
+therefore required a new exact-candidate execution. Attempt 50 later completed four of those suites;
+the current action is only the three-suite suffix recorded above.
 The authorized Attempt 40 subsequently stopped during data preparation: the correct two-dimension
 manifest was the sole 228th file, but the initializer expected the pristine 227-file count. PostGIS,
 authenticated preflight and official suites did not start. Attempt 40 is preserved and non-resumable;

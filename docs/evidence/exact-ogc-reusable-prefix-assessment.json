@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "status": "pass",
+  "release_evidence": false,
+  "candidate_source_commit": "b7ee4f716657e377f19c4648353cde2d631a0173",
+  "candidate_binary_sha256": "53d40dfd7745f71e4e92313e6437a2a6ee09036d64b1a82c65a2f52c4d2396e8",
+  "source_attempt": 50,
+  "source_checkpoint": ".runtime/ogc-cite-exact-v013-attempt50-results/candidate-set-failure.json",
+  "reused_suite_count": 4,
+  "reused_suite_ids": [
+    "ets-wms11",
+    "ets-wms13",
+    "ets-wfs10",
+    "ets-wfs11"
+  ],
+  "pending_suite_count": 3,
+  "pending_suite_ids": [
+    "ets-wfs20",
+    "ets-wmts10",
+    "ets-wcs10"
+  ],
+  "application_build_invocations": 0,
+  "official_suite_invocations": 0,
+  "automatic_retry": false
+}
