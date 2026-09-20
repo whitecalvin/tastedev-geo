@@ -2615,8 +2615,9 @@ represented as PASS.
   suite-input ownership defect, not 38 independent product regressions.
 - Attempt 51 proved the focused/combined runtime split through database readiness without rebuilding
   the candidate. It stopped before every official suite because focused WFS preflight still inherited
-  a WMS assertion. Qualification revision `91d283021d794f29d81548ef43e633cc8607111f`
-  now enforces explicit `wfs20`, `wmts10` and `final7` service ownership.
+  a WMS assertion. Qualification revisions `91d283021d794f29d81548ef43e633cc8607111f`
+  and `61d12fb29577407863f0aae4061ba864f5225d74` now enforce explicit `wfs20`,
+  `wmts10` and `final7` service ownership plus immutable completed-prefix reuse.
 - The candidate-set runner now admits Attempt 50's immutable four-suite PASS prefix only after exact
   checkpoint, source, binary, cardinality, authentication and artifact-digest validation. A new
   aggregate will execute only WFS 2.0, WMTS 1.0 and WCS 1.0 and records the reused checkpoint digest.

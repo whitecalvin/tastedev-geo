@@ -1,8 +1,8 @@
 # TasteGeo implementation plan
 
 Re-audited on 2026-09-20 against candidate source revision
-`b7ee4f716657e377f19c4648353cde2d631a0173`, qualification revision
-`91d283021d794f29d81548ef43e633cc8607111f` and current release revision
+`b7ee4f716657e377f19c4648353cde2d631a0173`, qualification implementation revision
+`61d12fb29577407863f0aae4061ba864f5225d74` and current release revision
 `0fed47ab71a924cd43fa3e6509f0f9bcfd810401` (`v0.1.3`).
 
 ## Current execution checkpoint
@@ -14,7 +14,8 @@ Re-audited on 2026-09-20 against candidate source revision
 - Attempt 50's WFS 2.0 result is invalid qualification input, not product evidence: the combined
   catalog expanded the fixed 183-test graph to 926 tests. Attempt 51 proved the separated fixture
   reaches database readiness, then exposed a second cross-service preflight leak before any suite.
-- Qualification revision `91d2830` separates service ownership in preflight. The continuation
+- Qualification revisions `91d2830` and `61d12fb` separate service ownership in preflight and
+  add immutable prefix reuse. The continuation
   runner now imports and revalidates the immutable four-suite prefix, then executes only the pending
   suffix `ets-wfs20`, `ets-wmts10`, `ets-wcs10` in a new zero-state environment.
 - No candidate rebuild is permitted for these qualification-only changes. The next official action,
