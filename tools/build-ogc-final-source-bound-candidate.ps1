@@ -122,12 +122,30 @@ if ($ResumePackaging -or $RepairBinding) {
         }
         $faultyBinding = Get-Content -LiteralPath $bindingPath -Raw -Encoding UTF8 |
             ConvertFrom-Json -Depth 16
+        $faultyQualificationCommit = [string]$faultyBinding.source_commit
+        $faultyQualificationObject = (& git -C $root cat-file -t `
+                $faultyQualificationCommit 2>$null | Out-String).Trim()
+        & git -C $root merge-base --is-ancestor `
+            $ExpectedSourceCommit $faultyQualificationCommit
+        $sourcePrecedesFaultyQualification = $LASTEXITCODE -eq 0
+        & git -C $root merge-base --is-ancestor `
+            $faultyQualificationCommit $ExpectedQualificationCommit
+        $faultyQualificationPrecedesRepair = $LASTEXITCODE -eq 0
+        $faultyQualificationChanges = @(& git -C $root diff --name-only `
+                $ExpectedSourceCommit $faultyQualificationCommit --)
+        $faultyQualificationChangesAreAllowed = $LASTEXITCODE -eq 0 -and
+            @($faultyQualificationChanges | Where-Object {
+                    $_ -notin $allowedQualificationChanges
+                }).Count -eq 0
         $boundCandidate = Get-RegularFile $binary 1GB 'source-bound candidate binary'
         $boundDigest = (Get-FileHash -LiteralPath $boundCandidate.FullName -Algorithm SHA256).
             Hash.ToLowerInvariant()
         if ([int]$faultyBinding.schema_version -ne 1 -or
             [string]$faultyBinding.profile -cne 'exact-v0.1.3-ogc-source-bound' -or
-            [string]$faultyBinding.source_commit -cne $ExpectedQualificationCommit -or
+            $faultyQualificationObject -cne 'commit' -or
+            -not $sourcePrecedesFaultyQualification -or
+            -not $faultyQualificationPrecedesRepair -or
+            -not $faultyQualificationChangesAreAllowed -or
             [string]$faultyBinding.candidate_binary_sha256 -cne $boundDigest -or
             [int]$faultyBinding.build_count -ne 1 -or
             [int]$faultyBinding.official_suite_invocations -ne 0) {
