@@ -3,7 +3,10 @@ param(
     [Parameter(Mandatory)]
     [ValidatePattern('^[0-9a-f]{40}$')]
     [string]$ExpectedSourceCommit,
+    [ValidatePattern('^[0-9a-f]{40}$')]
+    [string]$ExpectedQualificationCommit,
     [switch]$Apply,
+    [switch]$ResumePackaging,
     [switch]$SelfTest
 )
 
@@ -68,47 +71,87 @@ if ($SelfTest) {
     exit 0
 }
 if (-not $Apply) { throw 'Explicitly authorize the optimized candidate build with -Apply' }
-if (Test-Path -LiteralPath $candidateRoot) {
-    throw 'final source-bound candidate output is not zero-state'
-}
-
 $headBefore = Get-CleanHead
-if ($headBefore -cne $ExpectedSourceCommit) {
-    throw 'source revision differs from the expected commit'
+if ($ResumePackaging) {
+    if ([string]::IsNullOrWhiteSpace($ExpectedQualificationCommit) -or
+        $headBefore -cne $ExpectedQualificationCommit) {
+        throw 'qualification revision differs from the expected commit'
+    }
+    $sourceObject = (& git -C $root cat-file -t $ExpectedSourceCommit 2>$null |
+            Out-String).Trim()
+    if ($LASTEXITCODE -ne 0 -or $sourceObject -cne 'commit') {
+        throw 'source revision is unavailable'
+    }
+    $allowedQualificationChanges = @(
+        'tools/build-ogc-final-source-bound-candidate.ps1',
+        'tools/test-ogc-final-source-bound-candidate.ps1'
+    )
+    $qualificationChanges = @(& git -C $root diff --name-only `
+            $ExpectedSourceCommit $ExpectedQualificationCommit --)
+    if ($LASTEXITCODE -ne 0 -or
+        @($qualificationChanges | Where-Object { $_ -notin $allowedQualificationChanges }).Count -ne 0) {
+        throw 'packaging-resume qualification revision changes build inputs'
+    }
+    foreach ($required in @($candidateRoot, $target, $binDirectory, $evidence,
+            $marker, $stdout, $stderr)) {
+        if (-not (Test-Path -LiteralPath $required)) {
+            throw 'packaging-resume evidence is incomplete'
+        }
+    }
+    foreach ($forbidden in @($binary, $bindingPath)) {
+        if (Test-Path -LiteralPath $forbidden) {
+            throw 'packaging-resume output is not zero-state'
+        }
+    }
+} else {
+    if (-not [string]::IsNullOrWhiteSpace($ExpectedQualificationCommit)) {
+        throw 'qualification revision is only valid for packaging resume'
+    }
+    if ($headBefore -cne $ExpectedSourceCommit) {
+        throw 'source revision differs from the expected commit'
+    }
+    if (Test-Path -LiteralPath $candidateRoot) {
+        throw 'final source-bound candidate output is not zero-state'
+    }
 }
-$sourceTree = (& git -C $root rev-parse 'HEAD^{tree}' 2>$null | Out-String).Trim()
+$sourceTree = (& git -C $root rev-parse "$ExpectedSourceCommit`^{tree}" 2>$null |
+        Out-String).Trim()
 if ($LASTEXITCODE -ne 0 -or $sourceTree -notmatch '^[0-9a-f]{40,64}$') {
     throw 'source tree identity is unavailable'
 }
+& git -C $root diff --quiet $ExpectedSourceCommit $headBefore -- Cargo.lock
+if ($LASTEXITCODE -ne 0) { throw 'Cargo.lock changed after the source build' }
 $cargoLock = Get-RegularFile (Join-Path $root 'Cargo.lock') 10MB 'Cargo.lock'
 $cargoLockDigest = (Get-FileHash -LiteralPath $cargoLock.FullName -Algorithm SHA256).
     Hash.ToLowerInvariant()
 
-[void][IO.Directory]::CreateDirectory($target)
-[void][IO.Directory]::CreateDirectory($binDirectory)
-[void][IO.Directory]::CreateDirectory($evidence)
-Write-NewUtf8 $marker (([DateTime]::UtcNow.ToString('O')) + "`n")
+if (-not $ResumePackaging) {
+    [void][IO.Directory]::CreateDirectory($target)
+    [void][IO.Directory]::CreateDirectory($binDirectory)
+    [void][IO.Directory]::CreateDirectory($evidence)
+    Write-NewUtf8 $marker (([DateTime]::UtcNow.ToString('O')) + "`n")
 
-$previousJobs = [Environment]::GetEnvironmentVariable('CARGO_BUILD_JOBS', 'Process')
-$previousTarget = [Environment]::GetEnvironmentVariable('CARGO_TARGET_DIR', 'Process')
-try {
-    [Environment]::SetEnvironmentVariable('CARGO_BUILD_JOBS', '1', 'Process')
-    [Environment]::SetEnvironmentVariable('CARGO_TARGET_DIR', $target, 'Process')
-    Push-Location -LiteralPath $root
+    $previousJobs = [Environment]::GetEnvironmentVariable('CARGO_BUILD_JOBS', 'Process')
+    $previousTarget = [Environment]::GetEnvironmentVariable('CARGO_TARGET_DIR', 'Process')
     try {
-        & cargo build --locked --offline --release -p tastegeo-server --bin tastegeo-server `
-            1> $stdout 2> $stderr
-        $exitCode = $LASTEXITCODE
+        [Environment]::SetEnvironmentVariable('CARGO_BUILD_JOBS', '1', 'Process')
+        [Environment]::SetEnvironmentVariable('CARGO_TARGET_DIR', $target, 'Process')
+        Push-Location -LiteralPath $root
+        try {
+            & cargo build --locked --offline --release -p tastegeo-server --bin tastegeo-server `
+                1> $stdout 2> $stderr
+            $exitCode = $LASTEXITCODE
+        } finally {
+            Pop-Location
+        }
     } finally {
-        Pop-Location
+        [Environment]::SetEnvironmentVariable('CARGO_BUILD_JOBS', $previousJobs, 'Process')
+        [Environment]::SetEnvironmentVariable('CARGO_TARGET_DIR', $previousTarget, 'Process')
     }
-} finally {
-    [Environment]::SetEnvironmentVariable('CARGO_BUILD_JOBS', $previousJobs, 'Process')
-    [Environment]::SetEnvironmentVariable('CARGO_TARGET_DIR', $previousTarget, 'Process')
+    if ($exitCode -ne 0) { throw 'optimized candidate build failed' }
 }
-if ($exitCode -ne 0) { throw 'optimized candidate build failed' }
 
-$builtName = if ($IsWindows) { 'server.exe' } else { 'server' }
+$builtName = if ($IsWindows) { 'tastegeo-server.exe' } else { 'tastegeo-server' }
 $built = Get-RegularFile (Join-Path $target "release\$builtName") 1GB `
     'optimized candidate build output'
 Copy-Item -LiteralPath $built.FullName -Destination $binary
@@ -117,7 +160,8 @@ $candidateDigest = (Get-FileHash -LiteralPath $candidate.FullName -Algorithm SHA
     Hash.ToLowerInvariant()
 
 $headAfter = Get-CleanHead
-$sourceTreeAfter = (& git -C $root rev-parse 'HEAD^{tree}' 2>$null | Out-String).Trim()
+$sourceTreeAfter = (& git -C $root rev-parse "$ExpectedSourceCommit`^{tree}" 2>$null |
+        Out-String).Trim()
 if ($LASTEXITCODE -ne 0 -or $headAfter -cne $headBefore -or
     $sourceTreeAfter -cne $sourceTree) {
     throw 'source changed during optimized candidate build'
@@ -135,6 +179,7 @@ $binding = [ordered]@{
     cargo_build_jobs = 1
     build_count = 1
     source_unchanged_after_build = $true
+    packaging_resumed_after_output_name_fix = [bool]$ResumePackaging
     official_suite_invocations = 0
     release_evidence = $false
 }

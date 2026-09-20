@@ -13,8 +13,10 @@ $text = Get-Content -LiteralPath $script -Raw -Encoding UTF8
 foreach ($required in @(
         "'.runtime\ogc-final-seven-candidate'",
         "throw 'final source-bound candidate output is not zero-state'",
+        "throw 'packaging-resume qualification revision changes build inputs'",
+        "throw 'packaging-resume output is not zero-state'",
         'status --porcelain=v1 --untracked-files=all',
-        "'HEAD^{tree}'",
+        '"$ExpectedSourceCommit`^{tree}"',
         "'CARGO_BUILD_JOBS', '1', 'Process'",
         "'CARGO_TARGET_DIR', `$target, 'Process'",
         'cargo build --locked --offline --release -p tastegeo-server --bin tastegeo-server',
