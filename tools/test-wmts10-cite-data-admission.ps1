@@ -18,6 +18,7 @@ $officialRunner = Get-Content -LiteralPath (
 ) -Raw
 foreach ($required in @(
         'Wmts10Profile',
+        'official-combined/data_dir',
         'materialize-wmts10-cite-dimensions.ps1',
         'WMTS10_CITE_DATA_MATERIALIZATION=PASS'
     )) {

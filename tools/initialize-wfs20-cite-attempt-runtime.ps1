@@ -50,10 +50,15 @@ function Initialize-AttemptRuntime([string]$AttemptPath, [int]$Number) {
         (Join-Path $attempt 'candidate/bin'),
         (Join-Path $attempt 'candidate/evidence'),
         (Join-Path $attempt 'fixture'),
+        (Join-Path $attempt 'official-combined'),
         (Join-Path $attempt 'official-wfs20')
     )
     $runtime = Join-Path $attempt 'official-wfs20'
+    $combinedRuntime = Join-Path $attempt 'official-combined'
     $directories += @($requiredRuntimeDirectories | ForEach-Object { Join-Path $runtime $_ })
+    $directories += @($requiredRuntimeDirectories | ForEach-Object {
+            Join-Path $combinedRuntime $_
+        })
 
     foreach ($directory in $directories) {
         [IO.Directory]::CreateDirectory($directory) | Out-Null
@@ -61,6 +66,8 @@ function Initialize-AttemptRuntime([string]$AttemptPath, [int]$Number) {
 
     $history = Join-Path $runtime 'history/feature-history.json'
     Write-NewUtf8 $history "{`n  `"schema_version`": 1,`n  `"chains`": []`n}`n"
+    Write-NewUtf8 (Join-Path $combinedRuntime 'history/feature-history.json') `
+        "{`n  `"schema_version`": 1,`n  `"chains`": []`n}`n"
 
     $state = [ordered]@{
         schema_version = 1
@@ -106,6 +113,11 @@ function Invoke-SelfTest {
             )) {
             throw 'legacy root-level feature history was created'
         }
+        if (-not (Test-Path -LiteralPath (
+                Join-Path $result.Attempt 'official-combined/data_dir'
+            ) -PathType Container)) {
+            throw 'suite-scoped combined data directory was not created'
+        }
         $repeatRejected = $false
         try { Initialize-AttemptRuntime $testRoot 99 | Out-Null }
         catch { $repeatRejected = $true }
@@ -116,6 +128,7 @@ function Invoke-SelfTest {
             required_runtime_directory_count = $requiredRuntimeDirectories.Count
             history_location = 'PASS'
             history_zero_state = 'PASS'
+            suite_scoped_data_directories = 'PASS'
             repeat_initialization_rejected = $true
             fixture_started = $false
         } | ConvertTo-Json

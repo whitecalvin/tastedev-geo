@@ -1,13 +1,13 @@
 # TasteGeo release readiness
 
-Re-audited on 2026-09-19 for functional source revision
-`bcc16f250544236ac8d7a84e46e843674f7e8fad` and current `v0.1.3` release revision
+Re-audited on 2026-09-20 for functional source revision
+`b7ee4f716657e377f19c4648353cde2d631a0173` and current `v0.1.3` release revision
 `0fed47ab71a924cd43fa3e6509f0f9bcfd810401`.
 
 | Gate | State | Current evidence | Required next evidence |
 |---|---|---|---|
 | NATIVE-BUILD | PASS (local) | Signed `v0.1.3` package checkpoint is bound to `0fed47a`; aggregate SHA-256 12/12, Windows Authenticode/timestamps 3/3 and Linux SSH signatures 3/3 PASS | Preserve the current package bytes |
-| OGC-CONFORMANCE | HOLD | Attempt 49: WMS 1.1 92/92 PASS, WMS 1.3 231/231 PASS; WFS 1.0 stopped at 273/290 with 14 direct and 3 inherited failures; remaining four suites not invoked. Both root causes are fixed and locally verified, but the prior binary is invalidated | Commit the fix, build one new source-bound candidate, pass live admission, then separately authorize one final ordered seven-suite confirmation and independent attestation |
+| OGC-CONFORMANCE | HOLD | Attempt 50 used one source-bound candidate: live preflight, WMS 92/92 and 231/231, WFS 1.0 290/290 and WFS 1.1 99/99 PASS. WFS 2.0 was invalidated by a combined-catalog orchestration defect and stopped the run; WMTS/WCS were not invoked. Suite-scoped catalog/runtime routing is now locally verified | Commit the qualification-only correction, verify the unchanged candidate binding, then separately authorize one final ordered seven-suite confirmation and independent attestation |
 | DIFFERENTIAL-COMPATIBILITY | PASS (local) | Exact `v0.1.3` candidate passes 17/17 cases and 76/76 requests across clean unchanged-input checkpoints; runner, matrix, lockfile and comparator Git objects are identical | Independent differential component attestation |
 | NATIVE-SECURITY | HOLD | Local attack/fuzz evidence and current unsafe/native-source inventory PASS; workspace unsafe count 0 | Exact-candidate independent `FFI-001` audit and component attestation |
 | WINDOWS-NATIVE-RUNTIME | PASS (local) | Exact `v0.1.3` LocalService data write denial, writable cache/state, readiness, forced-failure recovery in 7,694 ms, graceful exit code 0, stop and removal PASS; no residual service/process | Independent attestation for final release evidence |
@@ -19,6 +19,13 @@ Re-audited on 2026-09-19 for functional source revision
 | OCI/Kubernetes/DIST profile | DEFERRED | Native-first profile is active | Explicit profile expansion before container or distributed qualification |
 
 ## Blocking inputs
+
+Attempt 50 is preserved and must not be resumed. Its WFS 2.0 cardinality expanded from the contracted
+183 tests to 926 because the exact-seven orchestrator supplied the combined service catalog to the
+WFS 2.0 ETS. The injected ETS JAR was byte-identical to the earlier 183/183 execution. ADR 0581 now
+pins the focused 64-file catalog and separates WFS 2.0 data/history/cache/state from the combined
+runtime. The correction is qualification-only, so it does not invalidate the already-built candidate;
+no new official run has been performed.
 
 The aggregate differential matrix passes from one clean source/digest-bound candidate. Independent
 verification of its component evidence remains a later signing-stage boundary.

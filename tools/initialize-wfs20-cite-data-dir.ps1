@@ -148,7 +148,7 @@ if ($Wmts10Profile) {
         throw 'AttemptNumber is required for the WMTS 1.0 profile'
     }
     $expected = [IO.Path]::GetFullPath((Join-Path $runtimeRoot (
-                "wfs20-cite-attempt-$AttemptNumber/official-wfs20/data_dir"
+                "wfs20-cite-attempt-$AttemptNumber/official-combined/data_dir"
             )))
     if ([IO.Path]::GetFullPath($DestinationDirectory) -cne $expected) {
         throw 'WMTS data destination is not bound to the requested attempt'

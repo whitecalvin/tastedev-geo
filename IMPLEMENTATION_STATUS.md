@@ -1,7 +1,7 @@
 # TasteGeo implementation status
 
-Status date: 2026-09-19
-Verified functional source revision: `bcc16f250544236ac8d7a84e46e843674f7e8fad`
+Status date: 2026-09-20
+Verified functional source revision: `b7ee4f716657e377f19c4648353cde2d631a0173`
 Current release revision: `0fed47ab71a924cd43fa3e6509f0f9bcfd810401` (`v0.1.3`)
 Product: TasteGeo
 License: GPL-2.0-or-later
@@ -9,6 +9,15 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
 
 ## Verified current state
 
+- Attempt 50 built revision `b7ee4f716657e377f19c4648353cde2d631a0173` exactly once. The optimized
+  candidate SHA-256 is `53d40dfd7745f71e4e92313e6437a2a6ee09036d64b1a82c65a2f52c4d2396e8`.
+  Complete live preflight passed. The same binary passed WMS 1.1 at 92/92, WMS 1.3 at 231/231,
+  WFS 1.0 at 290/290 and WFS 1.1 at 99/99. WFS 2.0 stopped the ordered run at 926 total / 568 pass /
+  36 explicit fail / 2 indeterminate / 320 skip; WMTS and WCS were not invoked and no suite was
+  retried. Offline diagnosis proved a qualification fixture error: the 183-test focused WFS 2.0
+  catalog had been replaced with the combined service catalog even though the same ETS JAR was used.
+  Qualification tooling now pins and routes distinct WFS 2.0 and combined catalogs and runtime state;
+  its scoped PowerShell tests pass. This correction has not executed another build or official suite.
 - The core-required functional profile passes with WFS 2.0.2 at 183/183, WMTS 1.0 at 62/62, the
   complete 17-case/76-request differential matrix, 91 automated security cases and zero known
   blocker/high product defects. Historical failures remain preserved and are not relabeled.

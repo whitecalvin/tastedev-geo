@@ -31,6 +31,8 @@ $combinedData = Join-Path $runtimeRoot 'ogc-cite-combined-data-8eacea7-r2'
 $sfProfile = Join-Path $root 'tests\fixtures\ogc-cite-sf-postgis-profile'
 $harness = Join-Path $runtimeRoot `
     'ogc-cite-harness-patches\wfs20-1.43-rfc3339-dom-lock-v3'
+$expectedWfs20SourceFileCount = 64
+$expectedWfs20SourceDigest = '7256164d3b574e08beb54076e327fd6ae997996621a4668952ad0979f44338e0'
 
 function Invoke-Step([string]$Script, [string[]]$Arguments) {
     & pwsh -NoProfile -File (Join-Path $PSScriptRoot $Script) @Arguments
@@ -46,6 +48,38 @@ function Write-NewMarker([string]$Path) {
             [IO.FileAccess]::Write, [IO.FileShare]::None)
         try { $stream.Write($bytes, 0, $bytes.Length); $stream.Flush($true) }
         finally { $stream.Dispose() }
+    } finally { [Array]::Clear($bytes, 0, $bytes.Length) }
+}
+
+function Get-EnvironmentSetting([string]$Name) {
+    $lines = @(Get-Content -LiteralPath (Join-Path $root '.env') -Encoding UTF8 |
+        Where-Object { $_ -match ('^\s*' + [regex]::Escape($Name) + '\s*=') })
+    if ($lines.Count -ne 1) { throw "$Name must occur exactly once" }
+    $value = $lines[0].Substring($lines[0].IndexOf('=') + 1).Trim().Trim('"').Trim("'")
+    if ([string]::IsNullOrWhiteSpace($value)) { throw "$Name is empty" }
+    $value
+}
+
+function Get-TreeBinding([string]$Directory) {
+    $rootPath = [IO.Path]::GetFullPath($Directory)
+    if (-not (Test-Path -LiteralPath $rootPath -PathType Container)) {
+        throw 'suite-scoped fixture source is missing'
+    }
+    $files = @(Get-ChildItem -LiteralPath $rootPath -Recurse -File -Force |
+        Sort-Object { $_.FullName.Substring($rootPath.Length + 1).Replace('\', '/') })
+    $lines = foreach ($file in $files) {
+        $relative = $file.FullName.Substring($rootPath.Length + 1).Replace('\', '/')
+        $digest = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+        "$relative`t$($file.Length)`t$digest"
+    }
+    $bytes = [Text.UTF8Encoding]::new($false).GetBytes(($lines -join "`n") + "`n")
+    try {
+        [pscustomobject]@{
+            FileCount = $files.Count
+            Digest = [Convert]::ToHexString(
+                [Security.Cryptography.SHA256]::HashData($bytes)
+            ).ToLowerInvariant()
+        }
     } finally { [Array]::Clear($bytes, 0, $bytes.Length) }
 }
 
@@ -110,16 +144,33 @@ Write-NewMarker $invocationMarker
 Invoke-Step 'initialize-wfs20-cite-attempt-runtime.ps1' @(
     '-AttemptNumber', [string]$AttemptNumber, '-Apply'
 )
+$geoserverSource = Get-EnvironmentSetting 'GEOSERVER_SOURCE'
+if (-not [IO.Path]::IsPathFullyQualified($geoserverSource)) {
+    $geoserverSource = Join-Path $root $geoserverSource
+}
+$geoserverSource = [IO.Path]::GetFullPath($geoserverSource)
+$wfs20SourceData = Join-Path $geoserverSource 'build\cite\wfs20\citewfs-2.0'
+$wfs20SourceBinding = Get-TreeBinding $wfs20SourceData
+if ($wfs20SourceBinding.FileCount -ne $expectedWfs20SourceFileCount -or
+    $wfs20SourceBinding.Digest -cne $expectedWfs20SourceDigest) {
+    throw 'focused WFS 2.0 fixture source differs from the pinned contract'
+}
+$wfs20DataDirectory = Join-Path $attempt 'official-wfs20\data_dir'
+Invoke-Step 'initialize-wfs20-cite-data-dir.ps1' @(
+    '-SourceDirectory', $wfs20SourceData,
+    '-DestinationDirectory', $wfs20DataDirectory,
+    '-Apply'
+)
+Invoke-Step 'prepare-wfs20-full-applicability-data-dir.ps1' @(
+    '-DataDirectory', $wfs20DataDirectory, '-Apply'
+)
 Invoke-Step 'prepare-wmts10-cite-attempt-data.ps1' @(
     '-AttemptNumber', [string]$AttemptNumber,
     '-SourceDirectory', $combinedData,
     '-SfProfileDirectory', $sfProfile,
     '-Apply'
 )
-$dataDirectory = Join-Path $attempt 'official-wfs20\data_dir'
-Invoke-Step 'prepare-wfs20-full-applicability-data-dir.ps1' @(
-    '-DataDirectory', $dataDirectory, '-Apply'
-)
+$dataDirectory = Join-Path $attempt 'official-combined\data_dir'
 Invoke-Step 'prepare-wfs20-cite-runner-harness.ps1' @(
     '-AttemptNumber', [string]$AttemptNumber,
     '-HarnessRoot', $harness,
@@ -164,21 +215,39 @@ Invoke-Step 'test-ogc-cite-authenticated-candidate-preflight.ps1' @(
     '-LockSchema', "tastegeo_wfs_lock_a$AttemptNumber",
     '-PostgisInitScript', $init,
     '-PostgisPort', [string]$port,
-    '-Profile', 'final7',
-    '-DiagnosticLabel', 'final-seven-suite-preflight',
-    '-ResultPath', (Join-Path $evidence 'final-seven-suite-preflight.json'),
+    '-Profile', 'wfs20',
+    '-DiagnosticLabel', 'wfs20-suite-preflight',
+    '-ResultPath', (Join-Path $evidence 'wfs20-suite-preflight.json'),
     '-ApplyLockMigration',
     '-Wfs202ExecutionProfile'
 )
 Write-NewMarker (Join-Path $evidence 'wfs20-authenticated-preflight.pass.marker')
+
+$combinedRuntime = Join-Path $attempt 'official-combined'
+Invoke-Step 'test-ogc-cite-authenticated-candidate-preflight.ps1' @(
+    '-CandidateBinary', $candidate,
+    '-RuntimeDirectory', $combinedRuntime,
+    '-PostgisContainer', $container,
+    '-DatabaseName', 'cite_wfs20',
+    '-LockSchema', "tastegeo_wfs_lock_a$AttemptNumber",
+    '-PostgisInitScript', $init,
+    '-PostgisPort', [string]$port,
+    '-Profile', 'final7',
+    '-DiagnosticLabel', 'combined-suite-preflight',
+    '-ResultPath', (Join-Path $evidence 'combined-suite-preflight.json'),
+    '-Wfs202ExecutionProfile'
+)
 Write-NewMarker (Join-Path $evidence 'wmts10-authenticated-preflight.pass.marker')
 Write-NewMarker (Join-Path $evidence 'final-seven-suite-preflight.pass.marker')
 
 $environment = Join-Path $fixture 'wfs20-candidate.env'
 $runnerSources = Join-Path $attempt 'runner-sources'
-$history = Join-Path $runtime 'history\feature-history.json'
-$cache = Join-Path $runtime 'cache'
-$state = Join-Path $runtime 'state\runtime-state.json'
+$history = Join-Path $combinedRuntime 'history\feature-history.json'
+$cache = Join-Path $combinedRuntime 'cache'
+$state = Join-Path $combinedRuntime 'state\runtime-state.json'
+$wfs20History = Join-Path $runtime 'history\feature-history.json'
+$wfs20Cache = Join-Path $runtime 'cache'
+$wfs20State = Join-Path $runtime 'state\runtime-state.json'
 
 Invoke-Step 'run-ogc-cite-candidate-set.ps1' @(
     '-ExpectedSourceCommit', $CandidateSourceCommit,
@@ -189,10 +258,14 @@ Invoke-Step 'run-ogc-cite-candidate-set.ps1' @(
     '-OutputDirectory', $output,
     '-EnvFile', $environment,
     '-CandidateDataDirectory', $dataDirectory,
+    '-CandidateWfs20DataDirectory', $wfs20DataDirectory,
     '-CandidateAttemptDirectory', $attempt,
     '-CandidateHistoryPath', $history,
     '-CandidateTileCacheDirectory', $cache,
     '-CandidateStatePath', $state,
+    '-CandidateWfs20HistoryPath', $wfs20History,
+    '-CandidateWfs20TileCacheDirectory', $wfs20Cache,
+    '-CandidateWfs20StatePath', $wfs20State,
     '-CandidateLockSchema', "tastegeo_wfs_lock_a$AttemptNumber",
     '-CandidateLockPrefix', 'wfs',
     '-FullApplicability',

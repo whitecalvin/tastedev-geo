@@ -13,7 +13,7 @@ $repositoryRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $attempt = [IO.Path]::GetFullPath((Join-Path $repositoryRoot (
             ".runtime/wfs20-cite-attempt-$AttemptNumber"
         )))
-$dataDirectory = Join-Path $attempt 'official-wfs20/data_dir'
+$dataDirectory = Join-Path $attempt 'official-combined/data_dir'
 $evidenceDirectory = Join-Path $attempt 'candidate/evidence'
 $passMarker = Join-Path $evidenceDirectory 'wmts10-data-admission.pass.marker'
 $stdout = Join-Path $evidenceDirectory 'wmts10-data-admission.stdout.log'

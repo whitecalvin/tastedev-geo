@@ -10,10 +10,14 @@ param(
     [string]$OutputDirectory,
     [string]$EnvFile,
     [string]$CandidateDataDirectory,
+    [string]$CandidateWfs20DataDirectory,
     [string]$CandidateAttemptDirectory,
     [string]$CandidateHistoryPath,
     [string]$CandidateTileCacheDirectory,
     [string]$CandidateStatePath,
+    [string]$CandidateWfs20HistoryPath,
+    [string]$CandidateWfs20TileCacheDirectory,
+    [string]$CandidateWfs20StatePath,
     [ValidatePattern('^[A-Za-z_][A-Za-z0-9_]{0,62}$')]
     [string]$CandidateLockSchema = 'tastegeo_wfs_lock',
     [ValidatePattern('^[A-Za-z_][A-Za-z0-9_]{0,62}$')]
@@ -257,6 +261,20 @@ function Assert-ExecutionManifest {
 
 function Invoke-ConsoleSuite {
     param([string]$SuiteId, [string]$SuiteOutput)
+    $suiteDataDirectory = if ($SuiteId -ceq 'ets-wfs20') {
+        $CandidateWfs20DataDirectory
+    } else {
+        $CandidateDataDirectory
+    }
+    $suiteHistoryPath = if ($SuiteId -ceq 'ets-wfs20') {
+        $CandidateWfs20HistoryPath
+    } else { $CandidateHistoryPath }
+    $suiteTileCacheDirectory = if ($SuiteId -ceq 'ets-wfs20') {
+        $CandidateWfs20TileCacheDirectory
+    } else { $CandidateTileCacheDirectory }
+    $suiteStatePath = if ($SuiteId -ceq 'ets-wfs20') {
+        $CandidateWfs20StatePath
+    } else { $CandidateStatePath }
     $runtimeRoot = [IO.Path]::GetFullPath((Join-Path $rust '.runtime'))
     $consoleOutput = Join-Path $runtimeRoot `
         ('ogc-cite-candidate-suite-' + [guid]::NewGuid().ToString('N'))
@@ -284,17 +302,17 @@ function Invoke-ConsoleSuite {
         [void]$start.ArgumentList.Add('-EnvFile')
         [void]$start.ArgumentList.Add($EnvFile)
     }
-    if (-not [string]::IsNullOrWhiteSpace($CandidateDataDirectory)) {
+    if (-not [string]::IsNullOrWhiteSpace($suiteDataDirectory)) {
         [void]$start.ArgumentList.Add('-CandidateDataDirectory')
-        [void]$start.ArgumentList.Add($CandidateDataDirectory)
+        [void]$start.ArgumentList.Add($suiteDataDirectory)
     }
     if ($FullApplicability -and $SuiteId -in @('ets-wfs20', 'ets-wmts10')) {
         foreach ($argument in @(
                 '-AuthenticatedForwarding',
                 '-CandidateAttemptDirectory', $CandidateAttemptDirectory,
-                '-CandidateHistoryPath', $CandidateHistoryPath,
-                '-CandidateTileCacheDirectory', $CandidateTileCacheDirectory,
-                '-CandidateStatePath', $CandidateStatePath,
+                '-CandidateHistoryPath', $suiteHistoryPath,
+                '-CandidateTileCacheDirectory', $suiteTileCacheDirectory,
+                '-CandidateStatePath', $suiteStatePath,
                 '-CandidateLockSchema', $CandidateLockSchema,
                 '-CandidateLockPrefix', $CandidateLockPrefix
             )) { [void]$start.ArgumentList.Add($argument) }
@@ -580,17 +598,28 @@ if (-not (Test-Path -LiteralPath $consoleRunner -PathType Leaf)) {
 }
 if ([string]::IsNullOrWhiteSpace($EnvFile)) { $EnvFile = Join-Path $project '.env' }
 if (-not (Test-Path -LiteralPath $EnvFile -PathType Leaf)) { throw 'OGC CITE environment file is missing' }
-if (-not [string]::IsNullOrWhiteSpace($CandidateDataDirectory)) {
-    if (-not [IO.Path]::IsPathFullyQualified($CandidateDataDirectory) -or
-        -not (Test-Path -LiteralPath $CandidateDataDirectory -PathType Container)) {
-        throw 'candidate data directory override is invalid'
+foreach ($dataInput in @(
+        [pscustomobject]@{ Value = $CandidateDataDirectory; Label = 'combined candidate data directory' },
+        [pscustomobject]@{ Value = $CandidateWfs20DataDirectory; Label = 'WFS 2.0 candidate data directory' }
+    )) {
+    if ([string]::IsNullOrWhiteSpace([string]$dataInput.Value) -or
+        -not [IO.Path]::IsPathFullyQualified([string]$dataInput.Value) -or
+        -not (Test-Path -LiteralPath ([string]$dataInput.Value) -PathType Container)) {
+        throw "$($dataInput.Label) override is invalid"
     }
-    $candidateData = Get-Item -LiteralPath $CandidateDataDirectory -Force
+    $candidateData = Get-Item -LiteralPath ([string]$dataInput.Value) -Force
     if ($candidateData.LinkType -or
         ($candidateData.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
-        throw 'candidate data directory override is invalid'
+        throw "$($dataInput.Label) override is invalid"
     }
-    $CandidateDataDirectory = $candidateData.FullName
+    if ($dataInput.Label -ceq 'combined candidate data directory') {
+        $CandidateDataDirectory = $candidateData.FullName
+    } else {
+        $CandidateWfs20DataDirectory = $candidateData.FullName
+    }
+}
+if ($CandidateDataDirectory -ceq $CandidateWfs20DataDirectory) {
+    throw 'combined and WFS 2.0 candidate data directories must be distinct'
 }
 if (-not $FullApplicability) {
     throw 'exact OGC candidate set requires the full-applicability profile'
@@ -600,19 +629,26 @@ if (-not $PrebuiltCandidate) {
 }
 $attemptLocalInputs = @(
     $CandidateAttemptDirectory,
-    $CandidateHistoryPath,
-    $CandidateTileCacheDirectory,
-    $CandidateStatePath
+        $CandidateHistoryPath,
+        $CandidateTileCacheDirectory,
+        $CandidateStatePath,
+        $CandidateWfs20HistoryPath,
+        $CandidateWfs20TileCacheDirectory,
+        $CandidateWfs20StatePath
 )
 if (@($attemptLocalInputs | Where-Object { [string]::IsNullOrWhiteSpace([string]$_) }).Count -ne 0) {
     throw 'exact OGC candidate set requires every attempt-local runtime input'
 }
 $candidateStateParent = Split-Path -Parent $CandidateStatePath
+$candidateWfs20StateParent = Split-Path -Parent $CandidateWfs20StatePath
 foreach ($input in @(
         [pscustomobject]@{ Path = $CandidateAttemptDirectory; Type = 'Container'; Label = 'candidate attempt' },
         [pscustomobject]@{ Path = $CandidateHistoryPath; Type = 'Leaf'; Label = 'candidate history' },
         [pscustomobject]@{ Path = $CandidateTileCacheDirectory; Type = 'Container'; Label = 'candidate tile cache' },
-        [pscustomobject]@{ Path = $candidateStateParent; Type = 'Container'; Label = 'candidate state parent' }
+        [pscustomobject]@{ Path = $candidateStateParent; Type = 'Container'; Label = 'candidate state parent' },
+        [pscustomobject]@{ Path = $CandidateWfs20HistoryPath; Type = 'Leaf'; Label = 'WFS 2.0 candidate history' },
+        [pscustomobject]@{ Path = $CandidateWfs20TileCacheDirectory; Type = 'Container'; Label = 'WFS 2.0 candidate tile cache' },
+        [pscustomobject]@{ Path = $candidateWfs20StateParent; Type = 'Container'; Label = 'WFS 2.0 candidate state parent' }
     )) {
     if ([string]::IsNullOrWhiteSpace([string]$input.Path) -or
         -not [IO.Path]::IsPathFullyQualified([string]$input.Path) -or
@@ -629,6 +665,9 @@ $CandidateAttemptDirectory = [IO.Path]::GetFullPath($CandidateAttemptDirectory)
 $CandidateHistoryPath = [IO.Path]::GetFullPath($CandidateHistoryPath)
 $CandidateTileCacheDirectory = [IO.Path]::GetFullPath($CandidateTileCacheDirectory)
 $CandidateStatePath = [IO.Path]::GetFullPath($CandidateStatePath)
+$CandidateWfs20HistoryPath = [IO.Path]::GetFullPath($CandidateWfs20HistoryPath)
+$CandidateWfs20TileCacheDirectory = [IO.Path]::GetFullPath($CandidateWfs20TileCacheDirectory)
+$CandidateWfs20StatePath = [IO.Path]::GetFullPath($CandidateWfs20StatePath)
 
 $candidateSnapshot = Get-RegularSnapshot -Path $CandidateBinary -MaximumBytes 1GB -Label 'candidate binary'
 if ($candidateSnapshot.Digest -cne $ExpectedCandidateBinaryDigest) {

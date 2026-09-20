@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "status": "hold",
+  "release_evidence": false,
+  "attempt": 50,
+  "source_commit": "b7ee4f716657e377f19c4648353cde2d631a0173",
+  "qualification_commit": "b7ee4f716657e377f19c4648353cde2d631a0173",
+  "candidate_binary_sha256": "53d40dfd7745f71e4e92313e6437a2a6ee09036d64b1a82c65a2f52c4d2396e8",
+  "build_invocations": 1,
+  "live_preflight": "pass",
+  "completed_suites": [
+    { "id": "ets-wms11", "total": 92, "passed": 92, "failed": 0, "skipped": 0 },
+    { "id": "ets-wms13", "total": 231, "passed": 231, "failed": 0, "skipped": 0 },
+    { "id": "ets-wfs10", "total": 290, "passed": 290, "failed": 0, "skipped": 0 },
+    { "id": "ets-wfs11", "total": 99, "passed": 99, "failed": 0, "skipped": 0 }
+  ],
+  "stopped_suite": {
+    "id": "ets-wfs20",
+    "expected_total": 183,
+    "observed_total": 926,
+    "passed": 568,
+    "failed_or_indeterminate": 38,
+    "skipped": 320,
+    "verdict": "invalidated-by-fixture-scope"
+  },
+  "not_invoked_suites": ["ets-wmts10", "ets-wcs10"],
+  "automatic_retry": false,
+  "resumable": false,
+  "offline_diagnosis": {
+    "attempt31_and_attempt50_injected_ets_jar_sha256": "54d567ad59574dc4ef4031664e733d00a494f0076c34365b9e870ba0c4ac2b67",
+    "focused_fixture_file_count": 64,
+    "focused_fixture_tree_sha256": "7256164d3b574e08beb54076e327fd6ae997996621a4668952ad0979f44338e0",
+    "root_cause": "the combined multi-service catalog was supplied to the fixed 183-test WFS 2.0.2 profile",
+    "application_regression_claimed": false
+  },
+  "preserved_runtime_evidence": {
+    "failure_checkpoint": ".runtime/ogc-cite-exact-v013-attempt50-results/candidate-set-failure.json",
+    "wfs20_execution_manifest": ".runtime/ogc-cite-exact-v013-attempt50-results/ets-wfs20/execution-manifest.json",
+    "wfs20_ctl_summary_sha256": "bd69aa0fb547de944fb838bba4e258c40a2dcdc954e574904d822f1a6f084494",
+    "wfs20_earl_sha256": "bfe57699e7157ee42095e5b61e7330bf9c869c61fc491c8a66f524e95a7ffdc8",
+    "wfs20_execution_manifest_sha256": "3cafe531f6010a6bb9a46dda1193ff34e6717f9eb2015bcb9e0e9cb142330ded",
+    "wfs20_sanitized_log_sha256": "467337507c1c40ecdaef09a518c2adff4da58781f768856eff40989744a3b5c4"
+  }
+}

@@ -64,7 +64,7 @@ function Materialize-WmtsDimensions(
             ) -PathType Leaf)) {
         throw 'WMTS dimension target is not a prepared attempt'
     }
-    $dataDirectory = Join-Path $attempt 'official-wfs20/data_dir'
+    $dataDirectory = Join-Path $attempt 'official-combined/data_dir'
     $evidenceDirectory = Join-Path $attempt 'candidate/evidence'
     foreach ($directory in @($dataDirectory, $evidenceDirectory)) {
         $item = Get-Item -LiteralPath $directory -Force
@@ -122,7 +122,7 @@ if ($SelfTest) {
     )
     try {
         foreach ($relative in @(
-                'official-wfs20/data_dir',
+                'official-combined/data_dir',
                 'candidate/evidence'
             )) {
             [IO.Directory]::CreateDirectory((Join-Path $testAttempt $relative)) | Out-Null
@@ -131,7 +131,7 @@ if ($SelfTest) {
             "{`"schema_version`":1}`n"
         Materialize-WmtsDimensions $testAttempt 'sf:PrimitiveGeoFeature' $false | Out-Null
         $result = Get-Content -LiteralPath (
-            Join-Path $testAttempt 'official-wfs20/data_dir/tastegeo-wmts-dimensions.json'
+            Join-Path $testAttempt 'official-combined/data_dir/tastegeo-wmts-dimensions.json'
         ) -Raw -Encoding UTF8 | ConvertFrom-Json -Depth 16
         Assert-WmtsDimensionContract $result 'sf:PrimitiveGeoFeature'
         Write-Output 'WMTS10_CITE_DIMENSION_MATERIALIZER=PASS'
