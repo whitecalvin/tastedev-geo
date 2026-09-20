@@ -2693,3 +2693,29 @@ represented as PASS.
 - No official OGC suite, GitHub operation, signing, deployment or Revision 4 execution ran. The OGC
   gate remains HOLD pending a separately approved zero-state live admission and complete seven-suite
   confirmation for this exact candidate.
+
+# 2026-09-21 — final exact-candidate OGC run and WMTS binding closure
+
+- Consumed the final-run authorization exactly once with candidate source revision
+  `80611105ed20de31a9fb45d413dab787aaaace5b`, qualification revision
+  `8f30fe172dc59e794498757aa47e4866e69dceb9` and candidate SHA-256
+  `98bb7c455ada8cd42bfe2a9eb69c7e28f40ca2a6e6107e8a041f39f01ef5f6f5`. The application was not
+  rebuilt and no automatic retry occurred.
+- WMS 1.1 passed 92/92, WMS 1.3 passed 231/231, WFS 1.0 passed 290/290, WFS 1.1 passed
+  99/99 and WFS 2.0 passed 183/183, all with zero failures and zero skips. The ordered run then
+  stopped at WMTS before TEAM Engine execution; WCS was not invoked. The non-resumable failure
+  checkpoint and all five immutable PASS directories remain preserved.
+- Offline diagnosis found an orchestration-only binding defect. The attempt environment was focused
+  on `official-wfs20/data_dir`, while authenticated WMTS supplied `official-combined/data_dir`.
+  The console runner ignored explicit data-directory overrides only for authenticated execution, so
+  its fail-closed attempt-local equality check rejected the valid suite-scoped input.
+- ADR 0586 makes the explicit validated suite directory authoritative for anonymous and authenticated
+  execution. A failure-first regression reproduced the disabled override, and console/candidate-set
+  self-tests, WMTS admission integration and exact OGC orchestration contracts now pass.
+- Reusable-prefix admission now requires an explicit validated count instead of assuming four suites.
+  The exact five-suite prefix passes the candidate-set validate-only gate against the unchanged binary
+  and current policy with zero builds and zero official invocations. A later separately authorized
+  continuation can execute only WMTS 1.0 and WCS 1.0. The unchanged candidate must not be rebuilt and
+  the first five official suites must not be repeated.
+- No GitHub operation, signing, deployment or Revision 4 execution ran. The exact OGC gate remains
+  HOLD until the two remaining suites pass and a seven-suite aggregate is verified.

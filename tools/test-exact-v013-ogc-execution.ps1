@@ -63,9 +63,10 @@ foreach ($required in @(
         'CandidateSourceCommit',
         'ExpectedCandidateSha256',
         'ReusablePrefixDirectory',
-        "'-ExpectedReusableSuiteCount', '4'",
-        'EXACT_V013_OGC_REUSED_SUITE_COUNT=4',
-        'EXACT_V013_OGC_OFFICIAL_SUITE_COUNT=3',
+        'ExpectedReusableSuiteCount',
+        "'-ExpectedReusableSuiteCount', [string]`$ExpectedReusableSuiteCount",
+        'EXACT_V013_OGC_REUSED_SUITE_COUNT=$ExpectedReusableSuiteCount',
+        'EXACT_V013_OGC_OFFICIAL_SUITE_COUNT=$($fixedSuiteCount - $ExpectedReusableSuiteCount)',
         'EXACT_V013_OGC_OFFICIAL_SUITE_COUNT=7'
     )) {
     if (-not $orchestratorText.Contains($required, [StringComparison]::Ordinal)) {

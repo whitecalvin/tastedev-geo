@@ -10,6 +10,7 @@ param(
     [string]$CandidateArtifact,
     [string]$SourceBoundBuildBinding,
     [string]$ReusablePrefixDirectory,
+    [ValidateRange(0, 6)] [int]$ExpectedReusableSuiteCount = 0,
     [switch]$Apply,
     [switch]$SelfTest
 )
@@ -34,6 +35,7 @@ $harness = Join-Path $runtimeRoot `
     'ogc-cite-harness-patches\wfs20-1.43-rfc3339-dom-lock-v3'
 $expectedWfs20SourceFileCount = 64
 $expectedWfs20SourceDigest = '7256164d3b574e08beb54076e327fd6ae997996621a4668952ad0979f44338e0'
+$fixedSuiteCount = 7
 
 function Invoke-Step([string]$Script, [string[]]$Arguments) {
     & pwsh -NoProfile -File (Join-Path $PSScriptRoot $Script) @Arguments
@@ -111,7 +113,7 @@ if ($SelfTest) {
     [pscustomobject]@{
         schema_version = 1
         required_script_count = $requiredScripts.Count
-        fixed_suite_count = 7
+        fixed_suite_count = $fixedSuiteCount
         zero_state_attempt_required = $true
         application_build_invocations = 0
         official_runner_invocations = 0
@@ -274,13 +276,18 @@ $candidateSetArguments = @(
     '-StartupTimeoutSeconds', '60'
 )
 if (-not [string]::IsNullOrWhiteSpace($ReusablePrefixDirectory)) {
+    if ($ExpectedReusableSuiteCount -le 0) {
+        throw 'reusable OGC CITE prefix requires its exact completed-suite count'
+    }
     if (-not [IO.Path]::IsPathFullyQualified($ReusablePrefixDirectory)) {
         throw 'reusable OGC CITE prefix must be an absolute path'
     }
     $candidateSetArguments += @(
         '-ReusablePrefixDirectory', [IO.Path]::GetFullPath($ReusablePrefixDirectory),
-        '-ExpectedReusableSuiteCount', '4'
+        '-ExpectedReusableSuiteCount', [string]$ExpectedReusableSuiteCount
     )
+} elseif ($ExpectedReusableSuiteCount -ne 0) {
+    throw 'reusable OGC CITE suite count requires a prefix directory'
 }
 Invoke-Step 'run-ogc-cite-candidate-set.ps1' $candidateSetArguments
 
@@ -288,7 +295,7 @@ Write-Output 'EXACT_V013_OGC_ZERO_STATE_FIXTURE_COUNT=1'
 Write-Output $(if ([string]::IsNullOrWhiteSpace($ReusablePrefixDirectory)) {
         'EXACT_V013_OGC_OFFICIAL_SUITE_COUNT=7'
     } else {
-        'EXACT_V013_OGC_REUSED_SUITE_COUNT=4'
-        'EXACT_V013_OGC_OFFICIAL_SUITE_COUNT=3'
+        "EXACT_V013_OGC_REUSED_SUITE_COUNT=$ExpectedReusableSuiteCount"
+        "EXACT_V013_OGC_OFFICIAL_SUITE_COUNT=$($fixedSuiteCount - $ExpectedReusableSuiteCount)"
     })
 Write-Output 'EXACT_V013_OGC_CANDIDATE_SET=PASS'

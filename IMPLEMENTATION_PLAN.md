@@ -66,6 +66,14 @@ four-suite prefix cannot be rebound to this binary. The next executable gate is 
 zero-state live admission followed, only if every preflight passes, by one complete seven-suite
 confirmation for this exact candidate. The revision-scoped output keeps the preserved prior candidate
 untouched.
+
+The authorized exact-candidate run has now completed the first five suites with fixed zero-error,
+zero-skip cardinalities: WMS 1.1 92/92, WMS 1.3 231/231, WFS 1.0 290/290, WFS 1.1 99/99 and
+WFS 2.0 183/183. WMTS stopped before TEAM Engine because the authenticated console path retained the
+focused WFS data-directory binding instead of applying the explicit combined WMTS directory. ADR 0586
+closes that orchestration defect without changing application source or the candidate binary. The next
+executable gate must revalidate and import exactly those five immutable suites, then execute only WMTS
+1.0 and WCS 1.0 once. It must not rebuild the candidate or repeat the first five suites.
 Attempt 50's four successful suite directories remain immutable evidence for their original binary.
 They are not imported for a corrected candidate. Before any new official suite executes, the guarded
 build binding and service-scoped static/live preflights must pass against that same clean source-bound

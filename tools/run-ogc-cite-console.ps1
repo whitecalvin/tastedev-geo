@@ -940,9 +940,10 @@ if (-not [string]::IsNullOrWhiteSpace($CandidateDataDirectory)) {
         ($candidateData.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
         throw 'candidate data directory override is invalid'
     }
-    if (-not $AuthenticatedForwarding) {
-        $values.GEOSERVER_DATA_DIR = $candidateData.FullName
-    }
+    # The explicit suite-scoped directory is the authoritative runtime input.
+    # This must also override the attempt environment for authenticated WMTS,
+    # whose combined fixture intentionally differs from the WFS 2.0 fixture.
+    $values.GEOSERVER_DATA_DIR = $candidateData.FullName
 }
 if ($AuthenticatedForwarding) {
     if ($Target -cne 'candidate' -or $SuiteId -notin @('ets-wfs20', 'ets-wmts10')) {

@@ -201,6 +201,17 @@ The canonical feature inventory passes structural coverage for 17 feature groups
 crates, and all 17 compatibility cases. All feature release states remain HOLD, so this source
 inventory does not promote any of the ten release gates.
 
+The source-bound `8061110` candidate has now passed the first five suites of its exact ordered OGC
+run: WMS 1.1 92/92, WMS 1.3 231/231, WFS 1.0 290/290, WFS 1.1 99/99 and WFS 2.0 183/183, all
+with zero failures and zero skips. WMTS stopped before TEAM Engine because an authenticated runner
+binding retained the focused WFS data directory instead of the explicit combined WMTS directory;
+WCS was not invoked. ADR 0586 closes this orchestration-only defect, and the candidate binary remains
+valid. The OGC gate is still HOLD until the exact five-suite prefix is independently revalidated and
+the same binary passes WMTS 62/62 and WCS 80/80 in one separately authorized continuation. The
+five-suite prefix now passes the local fail-closed validate-only gate with no build or official
+execution. No
+automatic retry, GitHub operation, signing, deployment or Revision 4 execution followed the failure.
+
 Reference identity intake is structurally fail-closed for bounded source/version/authentication
 inputs. The reference connectivity observation passes, but PostGIS and full differential external
 observations have not been promoted.

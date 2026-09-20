@@ -48,11 +48,16 @@ foreach ($required in @(
         'wmts10-data-admission.pass.marker',
         'optimized-build-invoked.marker',
         'wmts10-authenticated-preflight.pass.marker',
+        '$values.GEOSERVER_DATA_DIR = $candidateData.FullName',
         'WMTS official execution admission marker is missing'
     )) {
     if (-not $officialRunner.Contains($required, [StringComparison]::Ordinal)) {
         throw "WMTS official runner admission omits: $required"
     }
+}
+if ($officialRunner -match
+    'if\s*\(\s*-not\s+\$AuthenticatedForwarding\s*\)\s*\{\s*\$values\.GEOSERVER_DATA_DIR') {
+    throw 'authenticated WMTS data directory override remains disabled'
 }
 foreach ($required in @(
         'wmts10-data-admission.pass.marker',

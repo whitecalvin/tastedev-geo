@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "status": "root-cause-closed-locally",
+  "release_eligible": false,
+  "candidate_source_revision": "80611105ed20de31a9fb45d413dab787aaaace5b",
+  "qualification_revision_at_execution": "8f30fe172dc59e794498757aa47e4866e69dceb9",
+  "candidate_binary_sha256": "98bb7c455ada8cd42bfe2a9eb69c7e28f40ca2a6e6107e8a041f39f01ef5f6f5",
+  "execution": {
+    "zero_state_fixture_count": 1,
+    "application_build_count": 0,
+    "automatic_retry_count": 0,
+    "required_suite_count": 7,
+    "completed_suite_count": 5,
+    "failed_suite_id": "ets-wmts10",
+    "failure_phase": "pre-teamengine-attempt-local-binding",
+    "wcs10_invocation_count": 0,
+    "failure_checkpoint_sha256": "58e181a304d9650c8391c21e165333ff7c598beda027502552787ddb91ef6bce"
+  },
+  "completed_suites": [
+    { "suite_id": "ets-wms11", "total": 92, "passed": 92, "failed": 0, "skipped": 0, "manifest_sha256": "bffb7603d710427471d6c46b4b2051759b456291f726d8b64a09cb5af299de82" },
+    { "suite_id": "ets-wms13", "total": 231, "passed": 231, "failed": 0, "skipped": 0, "manifest_sha256": "95f05413ddcb680cf7cde201fba7b1fa5a06e039da74c7e8fa6f4bd306feea88" },
+    { "suite_id": "ets-wfs10", "total": 290, "passed": 290, "failed": 0, "skipped": 0, "manifest_sha256": "59242477bb1808a054d912f1a3c70999f7f39b22ffbcc9e0eaf56df198623131" },
+    { "suite_id": "ets-wfs11", "total": 99, "passed": 99, "failed": 0, "skipped": 0, "manifest_sha256": "4c95b40ad6325e489cc602b8a2357c20a9532e21326816a7a4819d43ecb170d7" },
+    { "suite_id": "ets-wfs20", "total": 183, "passed": 183, "failed": 0, "skipped": 0, "manifest_sha256": "d2baa0ac47e55485a4217bbca0356cc1d3769c22d8358561e9c886b328fff9c5" }
+  ],
+  "root_cause": {
+    "kind": "orchestration-binding-defect",
+    "product_function_failure_observed": false,
+    "description": "Authenticated execution retained the focused WFS data-directory value instead of applying the explicit combined WMTS data-directory override, so the fail-closed binding check stopped before TEAM Engine execution."
+  },
+  "remediation": {
+    "application_source_changed": false,
+    "candidate_rebuild_required": false,
+    "explicit_suite_data_directory_is_authoritative": true,
+    "reusable_prefix_count_is_explicit": true,
+    "reusable_prefix_validate_only_count": 5,
+    "reusable_prefix_validate_only_verdict": "pass",
+    "scoped_verification": "pass",
+    "official_suite_rerun_count": 0
+  },
+  "remaining_gate": "Revalidate the immutable five-suite prefix, then run WMTS 1.0 and WCS 1.0 once in a separately authorized zero-state continuation."
+}
