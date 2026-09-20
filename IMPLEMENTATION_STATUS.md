@@ -2679,3 +2679,17 @@ represented as PASS.
   remain untouched.
 - This is an orchestration-only change. No Rust compilation, candidate build, official suite,
   GitHub operation, signing, deployment or Revision 4 execution occurred.
+
+# 2026-09-21 — source-bound candidate build for revision 8061110
+
+- Revalidated clean HEAD, commit-object existence and a zero-state revision-scoped output before
+  consuming the approved build exactly once. The preserved legacy candidate remained untouched.
+- The guarded locked/offline Release build ran with one Cargo job and produced one detached candidate
+  for source revision `80611105ed20de31a9fb45d413dab787aaaace5b`. Candidate SHA-256 is
+  `98bb7c455ada8cd42bfe2a9eb69c7e28f40ca2a6e6107e8a041f39f01ef5f6f5`.
+- Independent post-build rehashing confirms source commit/tree, Cargo.lock, binary, stdout/stderr and
+  binding digests. Source stayed unchanged, the worktree remained clean and the binding records build
+  count one and official-suite invocation count zero.
+- No official OGC suite, GitHub operation, signing, deployment or Revision 4 execution ran. The OGC
+  gate remains HOLD pending a separately approved zero-state live admission and complete seven-suite
+  confirmation for this exact candidate.

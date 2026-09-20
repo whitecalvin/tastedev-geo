@@ -7,7 +7,7 @@ Re-audited on 2026-09-20 for functional source revision
 | Gate | State | Current evidence | Required next evidence |
 |---|---|---|---|
 | NATIVE-BUILD | PASS (local) | Signed `v0.1.3` package checkpoint is bound to `0fed47a`; aggregate SHA-256 12/12, Windows Authenticode/timestamps 3/3 and Linux SSH signatures 3/3 PASS | Preserve the current package bytes |
-| OGC-CONFORMANCE | HOLD | Attempt 50's original candidate passes WMS 92/92 and 231/231, WFS 1.0 290/290 and WFS 1.1 99/99. Attempt 52 ran WFS 2.0 once at 182/183 with zero skips and exposed the corrected lock-expiry defect; WMTS/WCS were not invoked. The application source change invalidates cross-binary prefix reuse | Separately authorize one guarded corrected-candidate build. After binding and live preflight pass, separately authorize one complete seven-suite exact-candidate confirmation and independently attest it |
+| OGC-CONFORMANCE | HOLD | Attempt 50's original candidate passes WMS 92/92 and 231/231, WFS 1.0 290/290 and WFS 1.1 99/99. Attempt 52 ran WFS 2.0 once at 182/183 with zero skips and exposed the corrected lock-expiry defect. Corrected source revision `8061110` now has one guarded source-bound candidate build with independently rehashed binding and zero official-suite invocations | Separately authorize zero-state live admission and, only after it passes, one complete seven-suite exact-candidate confirmation; then independently attest it |
 | DIFFERENTIAL-COMPATIBILITY | PASS (local) | Exact `v0.1.3` candidate passes 17/17 cases and 76/76 requests across clean unchanged-input checkpoints; runner, matrix, lockfile and comparator Git objects are identical | Independent differential component attestation |
 | NATIVE-SECURITY | HOLD | Local attack/fuzz evidence and current unsafe/native-source inventory PASS; workspace unsafe count 0 | Exact-candidate independent `FFI-001` audit and component attestation |
 | WINDOWS-NATIVE-RUNTIME | PASS (local) | Exact `v0.1.3` LocalService data write denial, writable cache/state, readiness, forced-failure recovery in 7,694 ms, graceful exit code 0, stop and removal PASS; no residual service/process | Independent attestation for final release evidence |
@@ -57,8 +57,13 @@ official execution remains a later, separately approved complete seven-suite con
 
 The guarded builder's former fixed output path is also closed as an admission risk. ADR 0585 derives
 each candidate directory from the complete source revision and records that relative path in the
-binding. The preserved Attempt 50/52 candidate remains untouched; the next revision's output is
-zero-state. Static contract and self-tests pass, but no new candidate has been built.
+binding. Before the approved build, the preserved Attempt 50/52 candidate remained untouched and the
+new revision's output was confirmed zero-state. Static contract and self-tests passed.
+
+That guarded build has now run exactly once for source revision `8061110`. Binary, source tree,
+Cargo.lock and build-log digests independently match its source-bound binding, the source remained
+unchanged and the worktree stayed clean. The build did not invoke any official suite. OGC remains
+HOLD until the exact candidate passes zero-state live admission and all seven official suites once.
 
 The aggregate differential matrix passes from one clean source/digest-bound candidate. Independent
 verification of its component evidence remains a later signing-stage boundary.

@@ -59,13 +59,13 @@ Re-audited on 2026-09-20 against candidate source revision
 
 ## Next executable gate
 
-The next executable gate is one guarded exact-`v0.1.3` source-bound candidate build under separate
-approval, with zero official-suite invocations. Attempts 40 through 52 remain immutable diagnostics
-and are never resumed. Because the Attempt 52 remediation changed application source, Attempt 50's
-four-suite prefix cannot be rebound to the new binary. After the new build and live preflight pass,
-all seven official suites require a later separate exactly-once approval.
-The builder now uses a full-source-revision-scoped output directory, so the preserved prior candidate
-cannot block, contaminate or be overwritten by the new zero-state build.
+The guarded exact-`v0.1.3` candidate build is complete for source revision `8061110`, with build count
+one and official-suite invocation count zero. Attempts 40 through 52 remain immutable diagnostics and
+are never resumed. Because the Attempt 52 remediation changed application source, Attempt 50's
+four-suite prefix cannot be rebound to this binary. The next executable gate is a separately approved
+zero-state live admission followed, only if every preflight passes, by one complete seven-suite
+confirmation for this exact candidate. The revision-scoped output keeps the preserved prior candidate
+untouched.
 Attempt 50's four successful suite directories remain immutable evidence for their original binary.
 They are not imported for a corrected candidate. Before any new official suite executes, the guarded
 build binding and service-scoped static/live preflights must pass against that same clean source-bound
