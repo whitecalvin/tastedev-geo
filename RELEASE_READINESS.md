@@ -7,7 +7,7 @@ Re-audited on 2026-09-20 for functional source revision
 | Gate | State | Current evidence | Required next evidence |
 |---|---|---|---|
 | NATIVE-BUILD | PASS (local) | Signed `v0.1.3` package checkpoint is bound to `0fed47a`; aggregate SHA-256 12/12, Windows Authenticode/timestamps 3/3 and Linux SSH signatures 3/3 PASS | Preserve the current package bytes |
-| OGC-CONFORMANCE | HOLD | Attempt 50's exact-candidate prefix passes WMS 92/92 and 231/231, WFS 1.0 290/290 and WFS 1.1 99/99. Attempt 52 revalidated that prefix and ran WFS 2.0 once at 182/183 with zero skips; WMTS/WCS were not invoked. The sole lock-expiry HTTP semantic defect is corrected and covered locally | Commit the source correction, build a new source-bound candidate under separate approval, then run only WFS 2.0, WMTS 1.0 and WCS 1.0 once and independently attest the aggregate |
+| OGC-CONFORMANCE | HOLD | Attempt 50's original candidate passes WMS 92/92 and 231/231, WFS 1.0 290/290 and WFS 1.1 99/99. Attempt 52 ran WFS 2.0 once at 182/183 with zero skips and exposed the corrected lock-expiry defect; WMTS/WCS were not invoked. The application source change invalidates cross-binary prefix reuse | Separately authorize one guarded corrected-candidate build. After binding and live preflight pass, separately authorize one complete seven-suite exact-candidate confirmation and independently attest it |
 | DIFFERENTIAL-COMPATIBILITY | PASS (local) | Exact `v0.1.3` candidate passes 17/17 cases and 76/76 requests across clean unchanged-input checkpoints; runner, matrix, lockfile and comparator Git objects are identical | Independent differential component attestation |
 | NATIVE-SECURITY | HOLD | Local attack/fuzz evidence and current unsafe/native-source inventory PASS; workspace unsafe count 0 | Exact-candidate independent `FFI-001` audit and component attestation |
 | WINDOWS-NATIVE-RUNTIME | PASS (local) | Exact `v0.1.3` LocalService data write denial, writable cache/state, readiness, forced-failure recovery in 7,694 ms, graceful exit code 0, stop and removal PASS; no residual service/process | Independent attestation for final release evidence |
@@ -33,12 +33,12 @@ combined WMS cardinality assertion. No official suite was invoked. The assertion
 to `final7`, with a regression test that retains the focused WFS transaction checks. Attempt 51 is
 preserved and non-resumable.
 
-The former seven-suite-only runner was the remaining repetition mechanism. It now accepts a reusable
+The former seven-suite-only runner was the remaining repetition mechanism. It accepted a reusable
 prefix only when the preserved failure checkpoint is non-resumable, the completed IDs are an exact
 ordered prefix, source and candidate identities match, and every manifest/cardinality/report digest
-passes the current policy. Attempt 50's four-suite prefix passes this check. A future authorized
-zero-state run executes exactly three suites (`ets-wfs20`, `ets-wmts10`, `ets-wcs10`) and emits a new
-aggregate binding the reused checkpoint digest; it never mutates or resumes Attempt 50.
+passes the current policy. Attempt 50's four-suite prefix passed this check for Attempt 52, which
+executed WFS 2.0 and stopped. The subsequent application correction invalidates reuse for a new
+binary; the mechanism remains tested but is not the current execution path.
 
 Attempt 52 consumed the approved suffix execution once. It revalidated and imported the four-suite
 prefix, passed all zero-state and authenticated admission gates, then stopped at WFS 2.0 with
@@ -48,13 +48,21 @@ executor could return HTTP 403 `LockHasExpired`. ADR 0583 corrects that translat
 released/foreign-token regression passes in Debug and Release. Attempt 52 remains immutable and
 non-resumable. Because Rust source changed, its candidate cannot be reused for another official run.
 
+The post-remediation rebinding assessment confirms that `Cargo.lock` is unchanged but the application
+source tree and `tastegeo-server` source blob differ from the Attempt 50 candidate. Under the exact
+source/binary policy, dependency equality is insufficient: importing the old four-suite prefix into
+a new candidate aggregate would splice evidence across binaries. ADR 0584 therefore retains those
+four results only as historical evidence. The next authorized operation must be a guarded build only;
+official execution remains a later, separately approved complete seven-suite confirmation.
+
 The aggregate differential matrix passes from one clean source/digest-bound candidate. Independent
 verification of its component evidence remains a later signing-stage boundary.
 Historical binding context: the exact OGC binding assessment rehashed the preserved seven-suite, WFS zero-skip and WMTS zero-skip
 evidence and rejects all three for exact-candidate rebinding: their binary identities differ from the
-signed v0.1.3 binary, and the WFS/WMTS dependency lock differs as well. The next local OGC action is
-therefore required a new exact-candidate execution. Attempt 50 later completed four of those suites;
-the current action is only the three-suite suffix recorded above.
+signed v0.1.3 binary, and the WFS/WMTS dependency lock differs as well. Attempt 50 later completed
+four suites for its then-current binary. Attempt 52 consumed the three-suite continuation but exposed
+an application defect, so ADR 0584 now requires a new build followed by a later complete seven-suite
+confirmation.
 The authorized Attempt 40 subsequently stopped during data preparation: the correct two-dimension
 manifest was the sole 228th file, but the initializer expected the pristine 227-file count. PostGIS,
 authenticated preflight and official suites did not start. Attempt 40 is preserved and non-resumable;

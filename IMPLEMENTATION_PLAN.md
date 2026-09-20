@@ -14,12 +14,10 @@ Re-audited on 2026-09-20 against candidate source revision
 - Attempt 50's WFS 2.0 result is invalid qualification input, not product evidence: the combined
   catalog expanded the fixed 183-test graph to 926 tests. Attempt 51 proved the separated fixture
   reaches database readiness, then exposed a second cross-service preflight leak before any suite.
-- Qualification revisions `91d2830` and `61d12fb` separate service ownership in preflight and
-  add immutable prefix reuse. The continuation
-  runner now imports and revalidates the immutable four-suite prefix, then executes only the pending
-  suffix `ets-wfs20`, `ets-wmts10`, `ets-wcs10` in a new zero-state environment.
-- No candidate rebuild is permitted for these qualification-only changes. The next official action,
-  if separately approved, is exactly three suite invocations. It is not another seven-suite retry.
+- Qualification revisions `91d2830` and `61d12fb` separated service ownership in preflight and
+  added immutable prefix reuse. Attempt 52 consumed that qualification-only continuation once and
+  stopped at WFS 2.0. The later application remediation supersedes prefix eligibility for a new
+  candidate; ADR 0584 is the current binding rule.
 
 ## Execution rules
 
@@ -61,15 +59,15 @@ Re-audited on 2026-09-20 against candidate source revision
 
 ## Next executable gate
 
-The next executable gate is a new exact-`v0.1.3` OGC suffix confirmation containing only WFS 2.0,
-WMTS 1.0 and WCS 1.0 after the Attempt 52 lock-expiry correction is committed and a new source-bound
-candidate is built under separate approval. Attempts 40 through 52 remain immutable diagnostics and
-are never resumed.
-Attempt 50's four successful suite directories are imported as immutable evidence only after their
-checkpoint, candidate digest, fixed cardinality and report digests pass current-policy validation.
-Before the three pending suites execute, the service-scoped static and live preflights must pass
-against the same clean source-bound candidate. A failure stops the gate and does not authorize a
-successor attempt.
+The next executable gate is one guarded exact-`v0.1.3` source-bound candidate build under separate
+approval, with zero official-suite invocations. Attempts 40 through 52 remain immutable diagnostics
+and are never resumed. Because the Attempt 52 remediation changed application source, Attempt 50's
+four-suite prefix cannot be rebound to the new binary. After the new build and live preflight pass,
+all seven official suites require a later separate exactly-once approval.
+Attempt 50's four successful suite directories remain immutable evidence for their original binary.
+They are not imported for a corrected candidate. Before any new official suite executes, the guarded
+build binding and service-scoped static/live preflights must pass against that same clean source-bound
+candidate. A failure stops the gate and does not authorize a successor attempt.
 
 The final preflight now validates the complete WMS 1.1/1.3 catalog, WFS 1.0/1.1/2.0.2 feature and
 operation inventories, WFS write/lock/stored-query enablement, WMTS dimensions/limits/operations,
@@ -88,11 +86,12 @@ source-bound optimized candidate, rerun the final
 preflight against that exact binary. That work was completed before Attempt 50; it is not a current
 instruction to rebuild or execute seven suites. GitHub, signing, deployment and Revision 4 remain prohibited.
 
-Attempt 50 supplied the four reusable PASS results. Attempt 52 revalidated that prefix and executed
+Attempt 50 supplied four PASS results for its original candidate. Attempt 52 revalidated that prefix and executed
 WFS 2.0 once, producing 182/183 with zero skips; WMTS and WCS were not invoked. The sole failure was
 an application error translation at the lock authorization boundary, now covered by ADR 0583 and
-Debug/Release regressions. Because Rust source changed, the previous binary is no longer eligible for
-a future suffix confirmation. Do not repeat the four completed suites; do not resume Attempt 52.
+Debug/Release regressions. Because Rust source changed, the previous binary and its four-suite prefix
+are not eligible for a corrected-candidate aggregate. ADR 0584 forbids cross-binary splicing. Do not
+resume Attempt 52; build and official execution remain separate approval boundaries.
 After that local OGC gate, continue exact security/fuzz binding and unsigned evidence assembly
 without repeating unchanged functional qualification.
 

@@ -2648,3 +2648,20 @@ represented as PASS.
 - This Rust source change invalidates the Attempt 50/52 candidate for future official execution.
   Attempt 52 remains failed evidence and is not promoted. No candidate build, official retry,
   GitHub operation, signing, deployment or Revision 4 execution followed the remediation.
+
+# 2026-09-20 — post-Attempt 52 exact-candidate rebinding decision
+
+- Rehashed the preserved candidate binary and build binding and compared their source, source-tree,
+  server-source and dependency-lock identities with the remediated clean revision. The candidate and
+  binding remain byte-identical to their recorded values and `Cargo.lock` is unchanged.
+- The application source is not byte-identical: the WFS authorization correction changes the
+  `tastegeo-server` source blob and observable lock-expiry behavior. Therefore Attempt 50's four PASS
+  suites cannot be imported into an aggregate for a newly built candidate without violating the
+  exact source/binary policy.
+- ADR 0584 records the fail-closed decision. The four PASS results remain valid historical evidence
+  for their original candidate, while a corrected exact candidate requires a new guarded build and,
+  after separate execution approval, one complete seven-suite confirmation.
+- The environment contract contains every required variable and all three configured filesystem
+  paths exist with the required read/write access. The shared reference server and PostGIS endpoint
+  were unreachable during this read-only check; no value or endpoint was printed. This does not
+  authorize or start a candidate build or official suite.

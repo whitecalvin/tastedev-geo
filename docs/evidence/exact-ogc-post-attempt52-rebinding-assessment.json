@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "status": "not-rebindable",
+  "release_evidence": false,
+  "prior_candidate": {
+    "source_commit": "b7ee4f716657e377f19c4648353cde2d631a0173",
+    "source_tree_git_oid": "a5deca28e61c880a0aecf81e60979b8d3362a5f7",
+    "server_source_git_blob": "1c4582a2126466ddb2893bc30f5be6f9578ce36e",
+    "cargo_lock_git_blob": "ee4a36acbfa7a0076cd0d10fc92803faf184767a",
+    "binary_sha256": "53d40dfd7745f71e4e92313e6437a2a6ee09036d64b1a82c65a2f52c4d2396e8",
+    "binding_sha256": "b74bdb56529924f119d66d9e4b9d0e5c8353ab4c32fe025af4011b3da4e23312"
+  },
+  "remediated_source": {
+    "commit": "3e381a84cdba25f14ac15f35ce5cd528b3aa3336",
+    "source_tree_git_oid": "443b0bf89ec8e98771a32a89a769e4e234f87593",
+    "server_source_git_blob": "f09aff020dfa6615bb337f2a0386ce1701ba9ac9",
+    "cargo_lock_git_blob": "ee4a36acbfa7a0076cd0d10fc92803faf184767a"
+  },
+  "comparison": {
+    "application_source_byte_identical": false,
+    "dependency_lock_byte_identical": true,
+    "candidate_binary_for_remediated_source_exists": false,
+    "prior_prefix_eligible_for_new_candidate": false,
+    "reason": "application source differs and the exact-candidate policy forbids cross-binary evidence splicing"
+  },
+  "historical_pass_suite_ids": [
+    "ets-wms11",
+    "ets-wms13",
+    "ets-wfs10",
+    "ets-wfs11"
+  ],
+  "next_build_invocations_authorized": 0,
+  "next_official_suite_invocations_authorized": 0,
+  "automatic_retry": false
+}
