@@ -27844,6 +27844,49 @@ mod tests {
         );
     }
 
+    #[tokio::test]
+    #[ignore = "requires the isolated combined CITE data directory and PostGIS fixture"]
+    async fn integration_cite_wmts_mosaic_centre_tile_completes_offline() {
+        let root = std::env::var_os("TASTEGEO_WMTS_CITE_DATA_DIR")
+            .expect("TASTEGEO_WMTS_CITE_DATA_DIR must be present");
+        let bootstrap = bootstrap_ows_from_data_dir(
+            std::path::Path::new(&root),
+            "https://example.invalid/ows".into(),
+            8 * 1024 * 1024,
+            OwsBootstrapLimits::default(),
+        )
+        .await
+        .unwrap();
+        let context = RequestContext::from_query(
+            "cite-wmts-mosaic-centre-tile".into(),
+            b"SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=nurc%3Amosaic&STYLE=raster&FORMAT=image%2Fpng&TILEMATRIXSET=EPSG%3A900913&TILEMATRIX=EPSG%3A900913%3A15&TILEROW=12195&TILECOL=17620",
+        )
+        .unwrap();
+        let response = tokio::time::timeout(
+            Duration::from_secs(5),
+            bootstrap.handler.handle(&context, &[], None),
+        )
+        .await
+        .expect("CITE ImageMosaic centre tile exceeded the offline regression deadline")
+        .unwrap();
+        assert_eq!(response.status, StatusCode::OK);
+        assert_eq!(response.content_type, "image/png");
+        assert_eq!(
+            response.body.get(..8),
+            Some(b"\x89PNG\r\n\x1a\n".as_slice())
+        );
+        let decoder = png::Decoder::new(response.body.as_slice());
+        let mut reader = decoder.read_info().unwrap();
+        let mut frame_buffer = vec![0; reader.output_buffer_size()];
+        let frame = reader.next_frame(&mut frame_buffer).unwrap();
+        assert_eq!((frame.width, frame.height), (256, 256));
+        assert_eq!(response.body.len(), 262_488);
+        assert_eq!(
+            format!("{:x}", Sha256::digest(&response.body)),
+            "fcd1e723d13e163a136bbf910ba83da9712062c34267160ec43724464c573ea6"
+        );
+    }
+
     #[test]
     fn declared_feature_schema_projects_order_cardinality_and_gml_intrinsics() {
         let descriptor =

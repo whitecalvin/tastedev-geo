@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "status": "root-cause-closed-locally",
+  "release_eligible": false,
+  "candidate_source_revision": "80611105ed20de31a9fb45d413dab787aaaace5b",
+  "qualification_revision_at_execution": "9b79ed47fb1145c430d49ac091e76b166f231c61",
+  "candidate_binary_sha256": "98bb7c455ada8cd42bfe2a9eb69c7e28f40ca2a6e6107e8a041f39f01ef5f6f5",
+  "execution": {
+    "application_build_count": 0,
+    "automatic_retry_count": 0,
+    "reused_completed_suite_count": 5,
+    "failed_suite_id": "ets-wmts10",
+    "wmts_total": 62,
+    "wmts_passed": 55,
+    "wmts_direct_failed": 2,
+    "wmts_inherited_failed": 5,
+    "wmts_skipped": 0,
+    "wcs10_invocation_count": 0,
+    "failure_checkpoint_sha256": "a0fda16e4facc835334e54422e6eecc04e56a4db99cab8ea535069e7bed5d1f3",
+    "wmts_manifest_sha256": "02d3343609ba6fa9518d980683455663607738bd57264dc30b5e6f28c73549be",
+    "wmts_summary_sha256": "3f227958b8ba9592ac0168211cc55580565d97eb2408afb37b3794bb3d7086bc"
+  },
+  "root_cause": {
+    "kind": "authenticated-forwarder-response-framing",
+    "product_renderer_failure_observed": false,
+    "description": "The candidate completed and cached the exact ImageMosaic PNG, but the authenticated forwarder removed Content-Length without selecting explicit chunked framing. The client observed the close-delimited response as a connection reset."
+  },
+  "offline_reproduction": {
+    "exact_image_mosaic_request_completed": true,
+    "duration_seconds_less_than": 5,
+    "response_bytes": 262488,
+    "response_sha256": "fcd1e723d13e163a136bbf910ba83da9712062c34267160ec43724464c573ea6",
+    "png_width": 256,
+    "png_height": 256
+  },
+  "remediation": {
+    "application_runtime_source_changed": false,
+    "candidate_rebuild_required": false,
+    "content_length_preserved": true,
+    "unknown_length_uses_chunked_transfer": true,
+    "response_body_bounded": true,
+    "forwarder_sha256": "21abf3bf21c555a53ca8658f220dec7f823a36053b38ea94bc309cbf8c9d497a",
+    "forwarder_regression_sha256": "394e90ca52146446c9416460dd547371496804a31e90692e9792bb7cadecb21a",
+    "official_suite_rerun_count": 0
+  },
+  "verification": {
+    "offline_image_mosaic_regression": "pass",
+    "forwarder_response_self_test": "pass",
+    "forwarder_loopback_response_test": "pass",
+    "ogc_console_execution_policy": "pass",
+    "exact_v013_orchestration_contract": "pass",
+    "powershell_parse": "pass",
+    "cargo_fmt": "pass"
+  },
+  "remaining_gate": "After separate approval, use a new zero-state continuation with the unchanged candidate: validate the five-suite prefix, run WMTS once, and only after it passes run WCS once."
+}

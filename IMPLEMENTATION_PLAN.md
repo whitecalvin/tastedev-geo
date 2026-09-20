@@ -74,6 +74,14 @@ focused WFS data-directory binding instead of applying the explicit combined WMT
 closes that orchestration defect without changing application source or the candidate binary. The next
 executable gate must revalidate and import exactly those five immutable suites, then execute only WMTS
 1.0 and WCS 1.0 once. It must not rebuild the candidate or repeat the first five suites.
+
+Attempt 54 consumed that continuation once. It preserved the five-suite prefix, then WMTS reported
+55/62 with two direct and five inherited failures; WCS was not invoked. Offline reproduction shows
+the exact ImageMosaic tile renders and decodes successfully, while a response-framing regression
+reproduces and closes the authenticated forwarder's missing length/chunking contract. Do not resume
+Attempt 54. After a separate approval, the next executable gate is one new zero-state continuation
+that revalidates the five-suite prefix, runs WMTS once, and runs WCS once only after WMTS passes. The
+candidate is unchanged and must not be rebuilt.
 Attempt 50's four successful suite directories remain immutable evidence for their original binary.
 They are not imported for a corrected candidate. Before any new official suite executes, the guarded
 build binding and service-scoped static/live preflights must pass against that same clean source-bound

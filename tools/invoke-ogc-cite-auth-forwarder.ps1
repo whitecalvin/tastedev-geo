@@ -2,6 +2,7 @@ param(
     [ValidateRange(1024, 65535)] [int]$ListenPort,
     [string]$UpstreamBase,
     [ValidateRange(1MB, 256MB)] [long]$MaximumRequestBytes = 64MB,
+    [ValidateRange(1MB, 256MB)] [long]$MaximumResponseBytes = 64MB,
     [switch]$SelfTest
 )
 
@@ -12,7 +13,7 @@ $hopByHopHeaders = [Collections.Generic.HashSet[string]]::new(
     [StringComparer]::OrdinalIgnoreCase)
 foreach ($name in @('Authorization', 'Connection', 'Keep-Alive',
         'Proxy-Authenticate', 'Proxy-Authorization', 'TE', 'Trailer',
-        'Transfer-Encoding', 'Upgrade', 'Host', 'Content-Length')) {
+        'Transfer-Encoding', 'Upgrade', 'Host')) {
     [void]$hopByHopHeaders.Add($name)
 }
 
@@ -80,6 +81,27 @@ function Select-ForwardAuthorization(
     $ReaderAuthorization
 }
 
+function Copy-BoundedResponseStream(
+    [IO.Stream]$InputStream,
+    [IO.Stream]$OutputStream,
+    [long]$MaximumBytes
+) {
+    $buffer = [byte[]]::new(65536)
+    [long]$total = 0
+    try {
+        while (($read = $InputStream.Read($buffer, 0, $buffer.Length)) -gt 0) {
+            if ($total -gt ($MaximumBytes - $read)) {
+                throw 'OGC CITE forwarded response exceeds the body limit'
+            }
+            $OutputStream.Write($buffer, 0, $read)
+            $total += $read
+        }
+    } finally {
+        [Array]::Clear($buffer, 0, $buffer.Length)
+    }
+    $total
+}
+
 if ($SelfTest) {
     $safe = Get-SafeUpstreamUri 'http://127.0.0.1:18080' '/ows?SERVICE=WFS'
     $rejected = $false
@@ -112,7 +134,25 @@ if ($SelfTest) {
         (Select-ForwardAuthorization '/ows?SERVICE=WFS&REQUEST=LockFeature' @() $reader $admin) -cne $admin) {
         throw 'OGC CITE authenticated forwarder authorization boundary self-test failed'
     }
+    $largeBody = [byte[]]::new(262488)
+    for ($index = 0; $index -lt $largeBody.Length; $index++) {
+        $largeBody[$index] = [byte]($index % 251)
+    }
+    $input = [IO.MemoryStream]::new($largeBody, $false)
+    $output = [IO.MemoryStream]::new()
+    try {
+        $copied = Copy-BoundedResponseStream $input $output 1MB
+        if ($copied -ne $largeBody.Length -or
+            -not [Linq.Enumerable]::SequenceEqual[byte]($largeBody, $output.ToArray())) {
+            throw 'OGC CITE authenticated forwarder response self-test failed'
+        }
+    } finally {
+        $input.Dispose()
+        $output.Dispose()
+        [Array]::Clear($largeBody, 0, $largeBody.Length)
+    }
     Write-Output 'OGC_CITE_AUTH_FORWARDER_SELF_TEST=PASS'
+    Write-Output 'OGC_CITE_AUTH_FORWARDER_RESPONSE_SELF_TEST=PASS'
     exit 0
 }
 
@@ -200,12 +240,29 @@ try {
                         }
                     }
                     foreach ($header in $response.Content.Headers) {
-                        if (-not $hopByHopHeaders.Contains($header.Key)) {
+                        if (-not $hopByHopHeaders.Contains($header.Key) -and
+                            -not $header.Key.Equals('Content-Length',
+                                [StringComparison]::OrdinalIgnoreCase)) {
                             $context.Response.Headers[$header.Key] = $header.Value -join ', '
                         }
                     }
+                    $contentLength = $response.Content.Headers.ContentLength
+                    if ($null -ne $contentLength) {
+                        if ($contentLength -lt 0 -or $contentLength -gt $MaximumResponseBytes) {
+                            throw 'OGC CITE forwarded response exceeds the body limit'
+                        }
+                        $context.Response.ContentLength64 = $contentLength
+                    } else {
+                        $context.Response.SendChunked = $true
+                    }
                     $stream = $response.Content.ReadAsStream()
-                    try { $stream.CopyTo($context.Response.OutputStream) } finally {
+                    try {
+                        $copied = Copy-BoundedResponseStream $stream `
+                            $context.Response.OutputStream $MaximumResponseBytes
+                        if ($null -ne $contentLength -and $copied -ne $contentLength) {
+                            throw 'OGC CITE forwarded response length changed during transfer'
+                        }
+                    } finally {
                         $stream.Dispose()
                     }
                 } finally { $response.Dispose() }

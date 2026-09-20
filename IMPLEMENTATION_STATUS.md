@@ -1,7 +1,7 @@
 # TasteGeo implementation status
 
-Status date: 2026-09-20
-Verified functional source revision: `b7ee4f716657e377f19c4648353cde2d631a0173`
+Status date: 2026-09-21
+Verified functional source revision: `80611105ed20de31a9fb45d413dab787aaaace5b`
 Current release revision: `0fed47ab71a924cd43fa3e6509f0f9bcfd810401` (`v0.1.3`)
 Product: TasteGeo
 License: GPL-2.0-or-later
@@ -9,6 +9,14 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
 
 ## Verified current state
 
+- Attempt 54 revalidated the exact five-suite prefix and ran WMTS 1.0 once against the unchanged
+  source-bound candidate. WMTS reported 62 total / 55 pass / 2 direct fail / 5 inherited fail /
+  0 skip; WCS was not invoked and no automatic retry occurred. Offline reproduction proved that the
+  exact ImageMosaic request completes in under five seconds and returns the same valid 262,488-byte
+  256 by 256 PNG stored in the attempt cache. ADR 0587 fixes the actual post-candidate defect: the
+  authenticated forwarder removed `Content-Length` without selecting explicit chunked framing. A
+  real loopback regression now preserves status, length and every response byte. Official WMTS and
+  WCS remain HOLD; no candidate rebuild or official rerun followed the fix.
 - Attempt 50 built revision `b7ee4f716657e377f19c4648353cde2d631a0173` exactly once. The optimized
   candidate SHA-256 is `53d40dfd7745f71e4e92313e6437a2a6ee09036d64b1a82c65a2f52c4d2396e8`.
   Complete live preflight passed. The same binary passed WMS 1.1 at 92/92, WMS 1.3 at 231/231,
@@ -2719,3 +2727,31 @@ represented as PASS.
   the first five official suites must not be repeated.
 - No GitHub operation, signing, deployment or Revision 4 execution ran. The exact OGC gate remains
   HOLD until the two remaining suites pass and a seven-suite aggregate is verified.
+
+# 2026-09-21 — Attempt 54 WMTS ImageMosaic connection-reset root cause
+
+- Revalidated the immutable five-suite prefix and executed only WMTS 1.0 once with the unchanged
+  revision `8061110` candidate. The official result is preserved as 62 total / 55 pass / 2 direct
+  fail / 5 inherited fail / 0 skip. WCS did not run and Attempt 54 is non-resumable.
+- The exact failing ImageMosaic tile completes offline in under five seconds and returns a decodable
+  256 by 256 PNG. Its 262,488-byte body and SHA-256 match the preserved attempt cache, excluding the
+  renderer and raster reader as the stalled boundary.
+- The authenticated forwarder had removed the upstream `Content-Length` but set neither an explicit
+  downstream length nor chunked transfer encoding. It now preserves bounded known lengths, uses
+  explicit chunked transfer for unknown lengths, verifies copied byte count and enforces a separate
+  response-size limit.
+- The deterministic body self-test and a real loopback upstream/forwarder test pass, including exact
+  status, `Content-Length` and body equality. OGC console/exact-v0.1.3 contracts, PowerShell parsing
+  and Rust formatting also pass.
+- No application runtime source changed, so the candidate remains valid and was not rebuilt. No
+  official suite, GitHub operation, signing, deployment or Revision 4 execution followed the local
+  remediation. WMTS and WCS require a new separately authorized zero-state continuation.
+
+# 2026-09-21 — final functional completion report consolidation
+
+- Replaced the attempt-heavy historical report with one evidence-backed functional completion
+  report that separates completed product behavior from deferred release evidence.
+- Preserved WFS 183/183, WMTS 62/62, differential 17/17 and 76/76, security 91/91, Revision 4,
+  Windows Service, rollout and recovery results without rerunning any unchanged gate.
+- Classified exact-candidate signing, independent audit and production observation as release-stage
+  work. They do not reopen the completed core functional profile.

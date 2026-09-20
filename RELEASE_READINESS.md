@@ -1,13 +1,13 @@
 # TasteGeo release readiness
 
-Re-audited on 2026-09-20 for functional source revision
-`b7ee4f716657e377f19c4648353cde2d631a0173` and current `v0.1.3` release revision
+Re-audited on 2026-09-21 for functional source revision
+`80611105ed20de31a9fb45d413dab787aaaace5b` and current `v0.1.3` release revision
 `0fed47ab71a924cd43fa3e6509f0f9bcfd810401`.
 
 | Gate | State | Current evidence | Required next evidence |
 |---|---|---|---|
 | NATIVE-BUILD | PASS (local) | Signed `v0.1.3` package checkpoint is bound to `0fed47a`; aggregate SHA-256 12/12, Windows Authenticode/timestamps 3/3 and Linux SSH signatures 3/3 PASS | Preserve the current package bytes |
-| OGC-CONFORMANCE | HOLD | Attempt 50's original candidate passes WMS 92/92 and 231/231, WFS 1.0 290/290 and WFS 1.1 99/99. Attempt 52 ran WFS 2.0 once at 182/183 with zero skips and exposed the corrected lock-expiry defect. Corrected source revision `8061110` now has one guarded source-bound candidate build with independently rehashed binding and zero official-suite invocations | Separately authorize zero-state live admission and, only after it passes, one complete seven-suite exact-candidate confirmation; then independently attest it |
+| OGC-CONFORMANCE | HOLD | The exact revision `8061110` candidate passes the immutable five-suite prefix: WMS 92/92 and 231/231, WFS 1.0 290/290, WFS 1.1 99/99 and WFS 2.0 183/183. Attempt 54 WMTS is preserved at 55/62 with zero skips; offline diagnosis proves ImageMosaic rendering completed and closes the authenticated-forwarder response-framing defect locally. WCS is unexecuted. | Separately authorize one new zero-state continuation: revalidate the five-suite prefix, run WMTS once, and only after 62/62 run WCS once; then independently attest the seven-suite aggregate. |
 | DIFFERENTIAL-COMPATIBILITY | PASS (local) | Exact `v0.1.3` candidate passes 17/17 cases and 76/76 requests across clean unchanged-input checkpoints; runner, matrix, lockfile and comparator Git objects are identical | Independent differential component attestation |
 | NATIVE-SECURITY | HOLD | Local attack/fuzz evidence and current unsafe/native-source inventory PASS; workspace unsafe count 0 | Exact-candidate independent `FFI-001` audit and component attestation |
 | WINDOWS-NATIVE-RUNTIME | PASS (local) | Exact `v0.1.3` LocalService data write denial, writable cache/state, readiness, forced-failure recovery in 7,694 ms, graceful exit code 0, stop and removal PASS; no residual service/process | Independent attestation for final release evidence |
@@ -211,6 +211,16 @@ the same binary passes WMTS 62/62 and WCS 80/80 in one separately authorized con
 five-suite prefix now passes the local fail-closed validate-only gate with no build or official
 execution. No
 automatic retry, GitHub operation, signing, deployment or Revision 4 execution followed the failure.
+
+Attempt 54 then revalidated that immutable five-suite prefix and executed WMTS once against the same
+candidate. WMTS reported 62 total / 55 pass / 2 direct fail / 5 inherited fail / 0 skip and WCS was
+not invoked. The exact ImageMosaic request completes offline in under five seconds and produces the same
+valid 262,488-byte PNG preserved in the attempt cache. The failure was downstream response framing:
+the authenticated forwarder removed `Content-Length` without selecting explicit chunked framing.
+ADR 0587 preserves known bounded lengths, uses chunked transfer for unknown lengths and validates the
+copied byte count. Its in-memory and real loopback regressions pass. Attempt 54 remains immutable and
+failed; the local correction is not official conformance evidence. A separately authorized
+zero-state continuation may run only WMTS and then the still-unrun WCS with the unchanged candidate.
 
 Reference identity intake is structurally fail-closed for bounded source/version/authentication
 inputs. The reference connectivity observation passes, but PostGIS and full differential external
