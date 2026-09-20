@@ -2424,3 +2424,20 @@ represented as PASS.
   status, response size/digest and validated exception code without persisting response content.
 - This Rust change invalidates the prior candidate binary. Attempt 44 remains non-resumable; a new
   source-bound candidate and Attempt 45 require separate exactly-once authorization.
+
+# 2026-09-20 — exact-v0.1.3 OGC Attempt 45 orchestration admission failure
+
+- Built the clean `4817fc7c42eb9b9571cc5cfb392827d76a0c0b2d` source-bound optimized candidate
+  exactly once with a dedicated target and `CARGO_BUILD_JOBS=1`. Its SHA-256 is
+  `4a0719a25062d4bb31b350d95567394ae6edb6d66d37b2869cb1da216c0cbe88` and the
+  source tree, lockfile and build count are preserved in the immutable local build binding.
+- Created the zero-state Attempt 45 runtime exactly once. It stopped during WMTS catalog import
+  admission, before Docker fixture startup, authenticated preflight and every official suite.
+  Official suite invocation count is zero; no container or volume was created and no retry occurred.
+- Root cause is confined to the one-shot orchestration environment: the absent pre-build
+  `CARGO_TARGET_DIR` was restored as an empty process value, which Cargo rejected in the catalog
+  admission subprocess. The application candidate itself completed successfully and remains valid.
+- Attempt 45 and its logs are preserved and non-resumable. The next attempt must remove an originally
+  absent Cargo environment variable instead of assigning an empty value, verify the preserved build
+  binding and reuse this exact candidate without rebuilding it. A new zero-state official execution
+  remains a separate exactly-once approval boundary.

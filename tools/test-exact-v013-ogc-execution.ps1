@@ -17,7 +17,9 @@ foreach ($path in @($prebuilt, $orchestrator, $console, $candidateSet, $sfProfil
 
 $prebuiltText = Get-Content -LiteralPath $prebuilt -Raw -Encoding UTF8
 foreach ($required in @(
-        "profile = 'exact-v0.1.3-ogc-prebuilt-release'",
+        "'exact-v0.1.3-ogc-prebuilt-release'",
+        "'exact-v0.1.3-ogc-source-bound-prebuilt-execution'",
+        "'source-bound candidate build binding does not match the requested binary'",
         "execution_mode = 'prebuilt-release'",
         'application_rebuilt = $false',
         "[IO.FileMode]::CreateNew",
@@ -42,6 +44,9 @@ foreach ($required in @(
         "'-Wfs202ExecutionProfile'",
         "'-FullApplicability'",
         "'-PrebuiltCandidate'",
+        'SourceBoundBuildBinding',
+        'CandidateSourceCommit',
+        'ExpectedCandidateSha256',
         'EXACT_V013_OGC_OFFICIAL_SUITE_COUNT=7'
     )) {
     if (-not $orchestratorText.Contains($required, [StringComparison]::Ordinal)) {

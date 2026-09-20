@@ -3,6 +3,12 @@ param(
     [Parameter(Mandatory)] [ValidateRange(1, 99)] [int]$AttemptNumber,
     [Parameter(Mandatory)] [ValidatePattern('^[0-9a-f]{40}$')]
     [string]$ExpectedQualificationCommit,
+    [ValidatePattern('^[0-9a-f]{40}$')]
+    [string]$CandidateSourceCommit = '0fed47ab71a924cd43fa3e6509f0f9bcfd810401',
+    [ValidatePattern('^[0-9a-f]{64}$')]
+    [string]$ExpectedCandidateSha256 = 'a983967c435d2b47de0ddd580f8062f92dc3a2863c05295ca91367f9a0e897e7',
+    [string]$CandidateArtifact,
+    [string]$SourceBoundBuildBinding,
     [switch]$Apply,
     [switch]$SelfTest
 )
@@ -18,9 +24,9 @@ $container = "${project}-postgres-1"
 $volume = "${project}_pg_data"
 $output = Join-Path $runtimeRoot "ogc-cite-exact-v013-attempt$AttemptNumber-results"
 $invocationMarker = Join-Path $runtimeRoot "exact-v013-ogc-attempt$AttemptNumber-invoked.marker"
-$candidateSource = '0fed47ab71a924cd43fa3e6509f0f9bcfd810401'
-$candidateDigest = 'a983967c435d2b47de0ddd580f8062f92dc3a2863c05295ca91367f9a0e897e7'
-$candidateArtifact = Join-Path $root 'artifacts\release\windows-x86_64\tastegeo-server.exe'
+if ([string]::IsNullOrWhiteSpace($CandidateArtifact)) {
+    $CandidateArtifact = Join-Path $root 'artifacts\release\windows-x86_64\tastegeo-server.exe'
+}
 $combinedData = Join-Path $runtimeRoot 'ogc-cite-combined-data-8eacea7-r2'
 $sfProfile = Join-Path $root 'tests\fixtures\ogc-cite-sf-postgis-profile'
 $harness = Join-Path $runtimeRoot `
@@ -118,14 +124,18 @@ Invoke-Step 'prepare-wfs20-cite-runner-harness.ps1' @(
     '-HarnessRoot', $harness,
     '-Apply'
 )
-Invoke-Step 'prepare-exact-v013-ogc-prebuilt-candidate.ps1' @(
+$candidateAdmission = @(
     '-AttemptNumber', [string]$AttemptNumber,
-    '-CandidateBinary', $candidateArtifact,
-    '-ExpectedCandidateSha256', $candidateDigest,
-    '-ExpectedSourceCommit', $candidateSource,
+    '-CandidateBinary', $CandidateArtifact,
+    '-ExpectedCandidateSha256', $ExpectedCandidateSha256,
+    '-ExpectedSourceCommit', $CandidateSourceCommit,
     '-ExpectedQualificationCommit', $ExpectedQualificationCommit,
     '-Apply'
 )
+if (-not [string]::IsNullOrWhiteSpace($SourceBoundBuildBinding)) {
+    $candidateAdmission += @('-SourceBoundBuildBinding', $SourceBoundBuildBinding)
+}
+Invoke-Step 'prepare-exact-v013-ogc-prebuilt-candidate.ps1' $candidateAdmission
 Invoke-Step 'start-wfs20-cite-attempt-postgis.ps1' @(
     '-AttemptNumber', [string]$AttemptNumber, '-Apply'
 )
@@ -180,10 +190,10 @@ $cache = Join-Path $runtime 'cache'
 $state = Join-Path $runtime 'state\runtime-state.json'
 
 Invoke-Step 'run-ogc-cite-candidate-set.ps1' @(
-    '-ExpectedSourceCommit', $candidateSource,
+    '-ExpectedSourceCommit', $CandidateSourceCommit,
     '-ExpectedQualificationCommit', $ExpectedQualificationCommit,
     '-CandidateBinary', $candidate,
-    '-ExpectedCandidateBinaryDigest', "sha256:$candidateDigest",
+    '-ExpectedCandidateBinaryDigest', "sha256:$ExpectedCandidateSha256",
     '-SourcePreparationDirectory', $runnerSources,
     '-OutputDirectory', $output,
     '-EnvFile', $environment,

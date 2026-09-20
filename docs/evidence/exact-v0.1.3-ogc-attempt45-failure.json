@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "attempt": 45,
+  "qualification_revision": "4817fc7c42eb9b9571cc5cfb392827d76a0c0b2d",
+  "candidate_source_revision": "4817fc7c42eb9b9571cc5cfb392827d76a0c0b2d",
+  "candidate_source_tree": "4b8edf217532785213d2ba04627b17d6780d347f",
+  "candidate_binary_sha256": "4a0719a25062d4bb31b350d95567394ae6edb6d66d37b2869cb1da216c0cbe88",
+  "candidate_binary_bytes": 28487680,
+  "candidate_build_count": 1,
+  "zero_state_runtime_count": 1,
+  "fixture_started": false,
+  "authenticated_preflight_started": false,
+  "official_suite_invocation_count": 0,
+  "failed_gate": "wmts-catalog-import-admission",
+  "failure_class": "orchestration-environment-restoration",
+  "failure_reason": "CARGO_TARGET_DIR was restored as an empty process value after the source-bound build and was rejected by the catalog admission subprocess",
+  "automatic_retry": false,
+  "attempt_reusable": false,
+  "candidate_rebuild_required": false,
+  "preserved": {
+    "build_root": ".runtime/exact-v013-source-bound-4817fc7c42eb9b9571cc5cfb392827d76a0c0b2d",
+    "attempt_root": ".runtime/wfs20-cite-attempt-45",
+    "invocation_marker": ".runtime/exact-v013-ogc-attempt45-invoked.marker",
+    "admission_stdout": ".runtime/wfs20-cite-attempt-45/candidate/evidence/wmts10-data-admission.stdout.log",
+    "admission_stderr": ".runtime/wfs20-cite-attempt-45/candidate/evidence/wmts10-data-admission.stderr.log"
+  },
+  "docker_container_count": 0,
+  "docker_volume_count": 0,
+  "tracked_source_clean_after_failure": true,
+  "release_evidence": false
+}

@@ -8,6 +8,7 @@ param(
     [string]$ExpectedSourceCommit,
     [Parameter(Mandatory)] [ValidatePattern('^[0-9a-f]{40}$')]
     [string]$ExpectedQualificationCommit,
+    [string]$SourceBoundBuildBinding,
     [switch]$Apply,
     [switch]$SelfTest
 )
@@ -65,12 +66,28 @@ if ($LASTEXITCODE -ne 0 -or $candidateObject -cne 'commit') {
     throw 'candidate source commit is unavailable'
 }
 
-$assessment = Get-Content -LiteralPath $assessmentPath -Raw -Encoding UTF8 |
-    ConvertFrom-Json -Depth 32
-if ([string]$assessment.release_revision -cne $ExpectedSourceCommit -or
-    [string]$assessment.exact_candidate.binary_sha256 -cne $ExpectedCandidateSha256 -or
-    [string]$assessment.decision -cne 'rerun-required') {
-    throw 'exact candidate assessment does not match the requested binary'
+if ([string]::IsNullOrWhiteSpace($SourceBoundBuildBinding)) {
+    $assessment = Get-Content -LiteralPath $assessmentPath -Raw -Encoding UTF8 |
+        ConvertFrom-Json -Depth 32
+    if ([string]$assessment.release_revision -cne $ExpectedSourceCommit -or
+        [string]$assessment.exact_candidate.binary_sha256 -cne $ExpectedCandidateSha256 -or
+        [string]$assessment.decision -cne 'rerun-required') {
+        throw 'exact candidate assessment does not match the requested binary'
+    }
+} else {
+    $buildBindingItem = Get-RegularFile $SourceBoundBuildBinding 1MB `
+        'source-bound candidate build binding'
+    $buildBinding = Get-Content -LiteralPath $buildBindingItem.FullName -Raw -Encoding UTF8 |
+        ConvertFrom-Json -Depth 16
+    if ([int]$buildBinding.schema_version -ne 1 -or
+        [string]$buildBinding.profile -cne 'exact-v0.1.3-ogc-source-bound' -or
+        [string]$buildBinding.source_commit -cne $ExpectedSourceCommit -or
+        [string]$buildBinding.candidate_binary_sha256 -cne $ExpectedCandidateSha256 -or
+        [int]$buildBinding.build_count -ne 1 -or
+        -not [bool]$buildBinding.source_unchanged_after_build -or
+        [bool]$buildBinding.release_evidence) {
+        throw 'source-bound candidate build binding does not match the requested binary'
+    }
 }
 
 $attemptItem = Get-Item -LiteralPath $attempt -Force
@@ -99,7 +116,11 @@ if ($copiedDigest -cne $ExpectedCandidateSha256 -or $copied.Length -ne $source.L
 
 $binding = [ordered]@{
     schema_version = 1
-    profile = 'exact-v0.1.3-ogc-prebuilt-release'
+    profile = if ([string]::IsNullOrWhiteSpace($SourceBoundBuildBinding)) {
+        'exact-v0.1.3-ogc-prebuilt-release'
+    } else {
+        'exact-v0.1.3-ogc-source-bound-prebuilt-execution'
+    }
     attempt = $AttemptNumber
     candidate_source_commit = $ExpectedSourceCommit
     qualification_commit = $ExpectedQualificationCommit
