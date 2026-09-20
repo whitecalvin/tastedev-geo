@@ -18,6 +18,12 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   catalog had been replaced with the combined service catalog even though the same ETS JAR was used.
   Qualification tooling now pins and routes distinct WFS 2.0 and combined catalogs and runtime state;
   its scoped PowerShell tests pass. This correction has not executed another build or official suite.
+- Attempt 51 reused the same candidate without rebuilding and created one zero-state fixture. Runtime,
+  PostGIS, host TCP, final database readiness and WFS 1.0 table inventory passed. The focused WFS 2.0
+  preflight then stopped before any official suite because it still applied combined WMS cardinality.
+  No suite ran and no retry occurred. The WMS assertion is now limited to the combined `final7`
+  profile while focused WFS authentication, mutation, lock and history checks remain enabled; the
+  profile-scope regression test passes.
 - The core-required functional profile passes with WFS 2.0.2 at 183/183, WMTS 1.0 at 62/62, the
   complete 17-case/76-request differential matrix, 91 automated security cases and zero known
   blocker/high product defects. Historical failures remain preserved and are not relabeled.

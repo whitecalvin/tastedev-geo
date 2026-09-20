@@ -39,3 +39,8 @@ PowerShell parsing and the focused initializer, runtime initializer, WMTS data/d
 candidate-set policy and exact-v0.1.3 orchestration tests pass. No application build, official suite,
 GitHub workflow, signing, deployment or Revision 4 run was performed while applying this decision.
 
+Attempt 51 subsequently exercised the new boundary and stopped before every official suite. Fixture,
+PostGIS and database readiness passed, but the focused WFS preflight still applied the combined WMS
+cardinality assertion. The WMS assertion is now restricted to `final7`; the focused WFS profile keeps
+its authentication, PostGIS, transaction, stored-query, lock and history checks. A dedicated static
+regression test proves this scope. Attempt 51 remains preserved and was not retried.

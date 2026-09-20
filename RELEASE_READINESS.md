@@ -27,6 +27,12 @@ pins the focused 64-file catalog and separates WFS 2.0 data/history/cache/state 
 runtime. The correction is qualification-only, so it does not invalidate the already-built candidate;
 no new official run has been performed.
 
+Attempt 51 reused the unchanged candidate and validated the separated fixture construction through
+database readiness. It stopped in the focused WFS preflight because that profile still inherited the
+combined WMS cardinality assertion. No official suite was invoked. The assertion is now scoped only
+to `final7`, with a regression test that retains the focused WFS transaction checks. Attempt 51 is
+preserved and non-resumable.
+
 The aggregate differential matrix passes from one clean source/digest-bound candidate. Independent
 verification of its component evidence remains a later signing-stage boundary.
 The exact OGC binding assessment rehashes the preserved seven-suite, WFS zero-skip and WMTS zero-skip

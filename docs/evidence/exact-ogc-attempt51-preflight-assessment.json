@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "status": "hold",
+  "release_evidence": false,
+  "attempt": 51,
+  "candidate_source_commit": "b7ee4f716657e377f19c4648353cde2d631a0173",
+  "qualification_commit": "70bf964449e0d760365f8eba1663ad829f4baeb0",
+  "candidate_binary_sha256": "53d40dfd7745f71e4e92313e6437a2a6ee09036d64b1a82c65a2f52c4d2396e8",
+  "application_rebuilt": false,
+  "zero_state_fixture_invocations": 1,
+  "official_suite_invocations": 0,
+  "automatic_retry": false,
+  "passed_gates": [
+    "focused-fixture-copy",
+    "full-applicability-materialization",
+    "combined-fixture-admission",
+    "harness-policy",
+    "prebuilt-candidate-admission",
+    "fixture-start",
+    "runtime-port-binding",
+    "host-tcp",
+    "final-database-readiness",
+    "wfs10-profile-inventory"
+  ],
+  "failed_gate": "focused-wfs20-authenticated-preflight",
+  "root_cause": "focused WFS 2.0 preflight inherited the combined WMS capability cardinality assertion",
+  "remediation": "scope WMS cardinality checks to final7 while retaining focused WFS authentication and transaction checks",
+  "fixture_preserved": true,
+  "resumable": false
+}
