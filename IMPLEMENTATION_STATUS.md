@@ -2540,3 +2540,17 @@ represented as PASS.
 - Added a non-numbered single-use optimized-candidate builder. It requires an exact clean commit,
   uses a dedicated target with locked/offline resolution and one Cargo job, verifies the source tree
   before and after the build, records one invocation and cannot invoke an official suite.
+- Committed the application/tooling closure as candidate source revision `1cd66c4f75b6f424f881b473c1700d6baa3bd2a4`.
+  Its optimized candidate was built exactly once with SHA-256
+  `6c498188b5077aaf683052f351289aae0e1f5989f608860ffa90d9e1a123db9c`.
+- The Windows Cargo output-name and hard-link handling defects occurred after successful compilation.
+  The original build was reused without recompilation, the incorrect intermediate binding was
+  preserved, and qualification-only repairs were committed through
+  `2d062a4874e4bad2dfd45758d43e098cb7c950b3`.
+- Final live preflight against that exact detached binary passes once: seven capability observations,
+  authenticated forwarding, WFS 2.0.2 readiness and lock/history/PostGIS binding all pass. Binary
+  and zero-state history are immutable, residual candidate process count and secret-value match
+  count are zero, and official-suite invocation count remains zero.
+- The source/build/preflight relationship is recorded in
+  `.runtime/ogc-final-seven-candidate/evidence/final-live-preflight-binding.json`. The official
+  seven-suite confirmation was not started and still requires separate authorization.

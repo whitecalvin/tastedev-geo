@@ -66,6 +66,12 @@ clean local qualification revision, use the non-numbered single-use builder to c
 source-bound optimized candidate, rerun the final
 preflight against that exact binary, and request separate authorization for one ordered official
 seven-suite confirmation. GitHub, signing, deployment and Revision 4 remain prohibited.
+
+The clean source-bound candidate and its final live preflight now pass with one build, one live
+preflight, seven capability observations and zero official-suite invocations. Preserve that binary
+and its runtime binding. The next executable OGC action is the separately authorized final ordered
+seven-suite confirmation; do not rebuild or repeat this preflight while its bound inputs remain
+unchanged.
 After that local OGC gate, continue exact security/fuzz binding and unsigned evidence assembly
 without repeating unchanged functional qualification.
 
