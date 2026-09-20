@@ -2457,3 +2457,21 @@ represented as PASS.
   destination must still be a detached regular file with identical size and SHA-256.
 - Attempt 46 is preserved and non-resumable. The same candidate remains valid and must not be rebuilt;
   a corrected zero-state Attempt 47 official execution requires separate exactly-once approval.
+
+# 2026-09-20 — exact-v0.1.3 OGC Attempt 47 authenticated-preflight failure
+
+- Reused the verified `4817fc7` candidate without rebuilding it and created zero-state Attempt 47
+  exactly once from clean qualification revision `df02721d1f6ba916b31d1785dfaca8fea0531102`.
+- Catalog and harness preparation, source-bound candidate admission, fixture startup, runtime/host
+  connectivity, database readiness and the exact WFS 1.0 inventory all passed. The WFS 2.0
+  invalid-feature authenticated preflight returned HTTP 400 `OperationNotSupported` instead of
+  `InvalidValue`; no official suite was invoked and no automatic retry occurred.
+- Root cause was the production composite runtime: `CatalogOwsHandler` delegated execution but not
+  authorization resource resolution. The WFS transaction resolver and its corrected error contract
+  were therefore bypassed before execution.
+- The composite now delegates authorization resolution to its service child. A bootstrapped composite
+  HTTP regression covers the exact stale-query XML transaction request and passes together with the
+  full Debug workspace tests, doc tests and all-feature/all-target Clippy with warnings denied.
+- Attempt 47's PostGIS container, volume, fixture and sanitized diagnostics remain preserved. The
+  Rust fix invalidates the previous candidate, so Attempt 48 requires a new source-bound optimized
+  build and separate exactly-once authorization.

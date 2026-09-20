@@ -8445,6 +8445,35 @@ impl OwsHandler for CatalogOwsHandler {
         }
     }
 
+    async fn authorization_resource_names(
+        &self,
+        context: &RequestContext,
+        principal: Option<&Principal>,
+    ) -> Result<Option<Vec<String>>, OgcException> {
+        match context.service {
+            tastegeo_ogc_common::Service::Wms => {
+                self.wms
+                    .authorization_resource_names(context, principal)
+                    .await
+            }
+            tastegeo_ogc_common::Service::Wfs => {
+                self.wfs
+                    .authorization_resource_names(context, principal)
+                    .await
+            }
+            tastegeo_ogc_common::Service::Wmts => {
+                self.wmts
+                    .authorization_resource_names(context, principal)
+                    .await
+            }
+            tastegeo_ogc_common::Service::Wcs => {
+                self.wcs
+                    .authorization_resource_names(context, principal)
+                    .await
+            }
+        }
+    }
+
     fn service_settings(
         &self,
         service: tastegeo_ogc_common::Service,
@@ -28695,6 +28724,58 @@ mod tests {
     #[tokio::test]
     async fn wfs_transaction_unknown_insert_type_uses_invalid_value_contract() {
         let (state, _, _) = lock_feature_test_state();
+        let body = r#"<wfs:Transaction xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0"><wfs:Insert xmlns:gml="http://www.opengis.net/gml/3.2"><tns:Airport xmlns:tns="http://example.org" gml:id="YVR"><gml:identifier codeSpace="http://www.iata.org/">YVR</gml:identifier><gml:name>Vancouver International Airport</gml:name></tns:Airport></wfs:Insert></wfs:Transaction>"#;
+        let response = router(state)
+            .oneshot(
+                Request::post("/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0")
+                    .header("content-type", "application/xml")
+                    .body(Body::from(body))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+        let xml = String::from_utf8(to_bytes(response.into_body(), 4096).await.unwrap().to_vec())
+            .unwrap();
+        assert!(xml.contains("exceptionCode=\"InvalidValue\""));
+    }
+
+    #[tokio::test]
+    async fn catalog_runtime_delegates_transaction_authorization_contract() {
+        let directory = tempfile::tempdir().unwrap();
+        let bootstrap = bootstrap_ows_from_data_dir_with_runtime_backends(
+            directory.path(),
+            "https://example.invalid/ows".into(),
+            64 * 1024,
+            &OwsBootstrapLimits {
+                wfs_202: true,
+                ..OwsBootstrapLimits::default()
+            },
+            None,
+            None,
+            None,
+        )
+        .await
+        .unwrap();
+        let state = AppState::new(RequestLimits {
+            max_body_bytes: 4096,
+            max_output_bytes: 64 * 1024,
+            timeout: Duration::from_secs(1),
+            max_concurrency: 2,
+        })
+        .with_security(
+            Arc::new(TestAuthenticator),
+            Arc::new(Policy::new(vec![tastegeo_security::Grant {
+                role: "reader".into(),
+                action: Action::Write,
+                resource: SecuredResource {
+                    service: "WFS".into(),
+                    workspace: None,
+                    layer: None,
+                },
+            }])),
+        )
+        .with_ows_handler(bootstrap.handler);
         let body = r#"<wfs:Transaction xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0"><wfs:Insert xmlns:gml="http://www.opengis.net/gml/3.2"><tns:Airport xmlns:tns="http://example.org" gml:id="YVR"><gml:identifier codeSpace="http://www.iata.org/">YVR</gml:identifier><gml:name>Vancouver International Airport</gml:name></tns:Airport></wfs:Insert></wfs:Transaction>"#;
         let response = router(state)
             .oneshot(

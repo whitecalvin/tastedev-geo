@@ -66,6 +66,16 @@ admission correction permits only this digest-bound hard-link source and still r
 byte-identical regular-file destination. Attempt 46 remains non-resumable and Attempt 47 requires
 separate authorization.
 
+Attempt 47 consumed that authorization and reused the verified candidate without rebuilding. It
+passed candidate admission, fixture startup, connectivity, database readiness and combined inventory,
+then failed the first WFS 2.0 authenticated invalid-feature preflight with
+`OperationNotSupported`; no official suite ran. The production `CatalogOwsHandler` was bypassing its
+WFS child's authorization resource resolver even though it delegated execution. Composite
+authorization delegation and an exact bootstrapped HTTP regression now pass all local Rust Debug,
+doc and Clippy gates. This Rust change invalidates the preserved candidate. Attempt 47 remains
+non-resumable; a new source-bound optimized candidate and zero-state Attempt 48 require separate
+exactly-once authorization.
+
 The `FUZZ-002` execution portion passes on the isolated Ubuntu host for the functional
 release revision. Its downloaded immutable bundle passes local member-digest and repository verifier
 checks, but remains `release_evidence=false` until the final independent signing stage. GitHub Actions
