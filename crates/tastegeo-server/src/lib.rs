@@ -4158,7 +4158,7 @@ impl WfsOwsHandler {
             .locks
             .token_feature_keys(lock_id, owner)
             .await
-            .map_err(|_| wfs_exception(&tastegeo_wfs::WfsError::InvalidParameter("LOCKID")))?;
+            .map_err(|_| wfs_exception(&tastegeo_wfs::WfsError::LockHasExpired))?;
         let mut names = std::collections::BTreeSet::new();
         for key in keys {
             if !catalog
@@ -4166,13 +4166,14 @@ impl WfsOwsHandler {
                 .iter()
                 .any(|published| published.name == key.type_name)
             {
-                return Err(wfs_exception(&tastegeo_wfs::WfsError::InvalidParameter(
-                    "LOCKID",
-                )));
+                return Err(wfs_exception(&tastegeo_wfs::WfsError::LockHasExpired));
             }
             names.insert(key.type_name);
         }
-        if names.is_empty() || names.len() > MAX_OWS_AUTHORIZATION_RESOURCES {
+        if names.is_empty() {
+            return Err(wfs_exception(&tastegeo_wfs::WfsError::LockHasExpired));
+        }
+        if names.len() > MAX_OWS_AUTHORIZATION_RESOURCES {
             return Err(wfs_exception(&tastegeo_wfs::WfsError::InvalidParameter(
                 "LOCKID",
             )));
@@ -29486,7 +29487,7 @@ mod tests {
         let refresh = format!(
             r#"<wfs:LockFeature xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0" lockId="{lock_id}"/>"#
         );
-        assert_eq!(post_wfs_xml(&app, refresh).await.0, StatusCode::OK);
+        assert_eq!(post_wfs_xml(&app, refresh.clone()).await.0, StatusCode::OK);
 
         let release = app
             .clone()
@@ -29505,6 +29506,11 @@ mod tests {
                 .await
         );
 
+        let (status, body) = post_wfs_xml(&app, refresh).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{body}");
+        assert!(body.contains("exceptionCode=\"LockHasExpired\""));
+        assert!(body.contains("locator=\"LOCKID\""));
+
         let foreign = tastegeo_wfs::FeatureLockBackend::acquire_features(
             locks.as_ref(),
             "other-user",
@@ -29519,7 +29525,10 @@ mod tests {
             r#"<wfs:LockFeature xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0" lockId="{}"/>"#,
             foreign.token
         );
-        assert_eq!(post_wfs_xml(&app, refresh).await.0, StatusCode::BAD_REQUEST);
+        let (status, body) = post_wfs_xml(&app, refresh).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{body}");
+        assert!(body.contains("exceptionCode=\"LockHasExpired\""));
+        assert!(body.contains("locator=\"LOCKID\""));
         assert!(
             tastegeo_wfs::FeatureLockBackend::release_token(
                 locks.as_ref(),

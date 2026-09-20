@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "status": "remediated-locally",
+  "release_evidence": false,
+  "attempt": 52,
+  "candidate_source_commit": "b7ee4f716657e377f19c4648353cde2d631a0173",
+  "qualification_commit": "be4f53e2f0ed7463af95272511448475499ef398",
+  "candidate_binary_sha256": "53d40dfd7745f71e4e92313e6437a2a6ee09036d64b1a82c65a2f52c4d2396e8",
+  "failure_checkpoint_sha256": "160ef36d64c7ababcf80837341f856421a3c0403bf3586126c5c0e0b492980c6",
+  "reused_suite_count": 4,
+  "reused_suite_ids": [
+    "ets-wms11",
+    "ets-wms13",
+    "ets-wfs10",
+    "ets-wfs11"
+  ],
+  "executed_suite_count": 1,
+  "executed_suite_id": "ets-wfs20",
+  "wfs20": {
+    "total": 183,
+    "passed": 182,
+    "failed": 1,
+    "skipped": 0,
+    "failed_test": "LockFeatureTests#lockFeatureWithLockIdAndQuery",
+    "observed_http_status": 400,
+    "expected_http_status": 403,
+    "observed_exception_code": "InvalidParameterValue",
+    "expected_exception_code": "LockHasExpired",
+    "locator": "LOCKID"
+  },
+  "root_cause": {
+    "component": "tastegeo-server WFS authorization resource resolution",
+    "function": "WfsOwsHandler::lock_token_resource_names",
+    "classification": "valid expired lock token mapped to malformed parameter before execution"
+  },
+  "remediation": {
+    "state": "working-tree-verified",
+    "policy": "valid-shaped unavailable owner-bound tokens fail closed as LockHasExpired",
+    "debug_regression": "pass",
+    "release_regression": "pass",
+    "workspace_debug_tests": "pass",
+    "workspace_doc_tests": "pass",
+    "workspace_clippy_deny_warnings": "pass",
+    "workspace_release_build": "pass"
+  },
+  "not_invoked_suite_ids": [
+    "ets-wmts10",
+    "ets-wcs10"
+  ],
+  "automatic_retry": false
+}

@@ -7,7 +7,7 @@ Re-audited on 2026-09-20 for functional source revision
 | Gate | State | Current evidence | Required next evidence |
 |---|---|---|---|
 | NATIVE-BUILD | PASS (local) | Signed `v0.1.3` package checkpoint is bound to `0fed47a`; aggregate SHA-256 12/12, Windows Authenticode/timestamps 3/3 and Linux SSH signatures 3/3 PASS | Preserve the current package bytes |
-| OGC-CONFORMANCE | HOLD | Attempt 50's exact-candidate prefix passes WMS 92/92 and 231/231, WFS 1.0 290/290 and WFS 1.1 99/99. Its WFS 2.0 input was invalidated by combined-catalog routing. Service-scoped preflight and immutable prefix reuse now pass locally | Separately authorize only the pending WFS 2.0, WMTS 1.0 and WCS 1.0 suffix; aggregate with the revalidated four-suite prefix, then independently attest |
+| OGC-CONFORMANCE | HOLD | Attempt 50's exact-candidate prefix passes WMS 92/92 and 231/231, WFS 1.0 290/290 and WFS 1.1 99/99. Attempt 52 revalidated that prefix and ran WFS 2.0 once at 182/183 with zero skips; WMTS/WCS were not invoked. The sole lock-expiry HTTP semantic defect is corrected and covered locally | Commit the source correction, build a new source-bound candidate under separate approval, then run only WFS 2.0, WMTS 1.0 and WCS 1.0 once and independently attest the aggregate |
 | DIFFERENTIAL-COMPATIBILITY | PASS (local) | Exact `v0.1.3` candidate passes 17/17 cases and 76/76 requests across clean unchanged-input checkpoints; runner, matrix, lockfile and comparator Git objects are identical | Independent differential component attestation |
 | NATIVE-SECURITY | HOLD | Local attack/fuzz evidence and current unsafe/native-source inventory PASS; workspace unsafe count 0 | Exact-candidate independent `FFI-001` audit and component attestation |
 | WINDOWS-NATIVE-RUNTIME | PASS (local) | Exact `v0.1.3` LocalService data write denial, writable cache/state, readiness, forced-failure recovery in 7,694 ms, graceful exit code 0, stop and removal PASS; no residual service/process | Independent attestation for final release evidence |
@@ -39,6 +39,14 @@ ordered prefix, source and candidate identities match, and every manifest/cardin
 passes the current policy. Attempt 50's four-suite prefix passes this check. A future authorized
 zero-state run executes exactly three suites (`ets-wfs20`, `ets-wmts10`, `ets-wcs10`) and emits a new
 aggregate binding the reused checkpoint digest; it never mutates or resumes Attempt 50.
+
+Attempt 52 consumed the approved suffix execution once. It revalidated and imported the four-suite
+prefix, passed all zero-state and authenticated admission gates, then stopped at WFS 2.0 with
+182/183 and zero skips. WMTS and WCS did not run. The one failure was a product defect: authorization
+resource discovery translated a valid-shaped expired lock token into HTTP 400 before the WFS
+executor could return HTTP 403 `LockHasExpired`. ADR 0583 corrects that translation and the exact
+released/foreign-token regression passes in Debug and Release. Attempt 52 remains immutable and
+non-resumable. Because Rust source changed, its candidate cannot be reused for another official run.
 
 The aggregate differential matrix passes from one clean source/digest-bound candidate. Independent
 verification of its component evidence remains a later signing-stage boundary.

@@ -61,8 +61,10 @@ Re-audited on 2026-09-20 against candidate source revision
 
 ## Next executable gate
 
-The next executable gate is one exact-`v0.1.3` OGC suffix confirmation containing only WFS 2.0,
-WMTS 1.0 and WCS 1.0. Attempts 40 through 51 remain immutable diagnostics and are never resumed.
+The next executable gate is a new exact-`v0.1.3` OGC suffix confirmation containing only WFS 2.0,
+WMTS 1.0 and WCS 1.0 after the Attempt 52 lock-expiry correction is committed and a new source-bound
+candidate is built under separate approval. Attempts 40 through 52 remain immutable diagnostics and
+are never resumed.
 Attempt 50's four successful suite directories are imported as immutable evidence only after their
 checkpoint, candidate digest, fixed cardinality and report digests pass current-policy validation.
 Before the three pending suites execute, the service-scoped static and live preflights must pass
@@ -86,11 +88,11 @@ source-bound optimized candidate, rerun the final
 preflight against that exact binary. That work was completed before Attempt 50; it is not a current
 instruction to rebuild or execute seven suites. GitHub, signing, deployment and Revision 4 remain prohibited.
 
-The clean source-bound candidate and its final live preflight now pass with one build, one live
-preflight, seven capability observations and zero official-suite invocations. Preserve that binary
-and its runtime binding. Attempt 50 subsequently supplied the four reusable PASS results. The current
-executable OGC action is therefore only the separately authorized three-suite suffix described above;
-do not rebuild or repeat the four completed suites while their bound inputs remain unchanged.
+Attempt 50 supplied the four reusable PASS results. Attempt 52 revalidated that prefix and executed
+WFS 2.0 once, producing 182/183 with zero skips; WMTS and WCS were not invoked. The sole failure was
+an application error translation at the lock authorization boundary, now covered by ADR 0583 and
+Debug/Release regressions. Because Rust source changed, the previous binary is no longer eligible for
+a future suffix confirmation. Do not repeat the four completed suites; do not resume Attempt 52.
 After that local OGC gate, continue exact security/fuzz binding and unsigned evidence assembly
 without repeating unchanged functional qualification.
 

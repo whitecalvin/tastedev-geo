@@ -2624,3 +2624,27 @@ represented as PASS.
 - PowerShell parsing, candidate-set policy self-test, reusable-prefix evidence test, profile-scope
   test, JSON parsing and diff checks pass. No candidate build, official suite, GitHub operation,
   signing, deployment or Revision 4 execution occurred.
+
+# 2026-09-20 — Attempt 52 WFS lock-expiry failure and offline remediation
+
+- Started the approved suffix confirmation once. Attempt 50's WMS 1.1, WMS 1.3, WFS 1.0 and
+  WFS 1.1 PASS directories were revalidated and reused without rebuilding the candidate or repeating
+  those suites. Zero-state fixture admission, database readiness, authenticated forwarding,
+  WFS 2.0.2 readiness and lock/history/PostGIS binding passed.
+- WFS 2.0 ran exactly once and produced 183 total / 182 passed / 1 failed / 0 skipped. The ordered
+  suffix stopped immediately; WMTS 1.0 and WCS 1.0 were not invoked and no automatic retry occurred.
+  The non-resumable checkpoint, fixture, container, volume and sanitized evidence remain preserved.
+- The sole failure expected HTTP 403 after refreshing an expired valid-shaped lock token, but
+  authorization resource discovery returned HTTP 400 `InvalidParameterValue`. The parser had
+  correctly extracted `LOCKID`; `WfsOwsHandler::lock_token_resource_names` masked the backend's
+  missing/expired/foreign token result before the WFS executor could emit `LockHasExpired`.
+- ADR 0583 now fixes the public contract: malformed lock input remains HTTP 400, while a syntactically
+  valid unavailable owner-bound token fails closed as HTTP 403 `LockHasExpired` without disclosing
+  whether it was missing, expired, foreign or unpublished. A failure-first regression reproduced the
+  exact 400 response; the corrected regression passes in Debug and Release profiles.
+- `cargo fmt --all -- --check`, workspace all-target/all-feature Clippy with warnings denied, the
+  full workspace all-feature Debug and doc tests, the focused Release regression and the full
+  workspace all-feature Release build pass for the corrected source.
+- This Rust source change invalidates the Attempt 50/52 candidate for future official execution.
+  Attempt 52 remains failed evidence and is not promoted. No candidate build, official retry,
+  GitHub operation, signing, deployment or Revision 4 execution followed the remediation.
