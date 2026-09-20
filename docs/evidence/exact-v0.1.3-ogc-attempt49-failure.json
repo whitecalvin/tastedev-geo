@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "attempt": 49,
+  "qualification_revision": "d182e8722f10479d404229106200f0f913e151cb",
+  "candidate_source_revision": "1cd66c4f75b6f424f881b473c1700d6baa3bd2a4",
+  "candidate_binary_sha256": "6c498188b5077aaf683052f351289aae0e1f5989f608860ffa90d9e1a123db9c",
+  "candidate_binary_bytes": 28585984,
+  "candidate_build_count": 1,
+  "candidate_rebuilt_for_attempt": false,
+  "zero_state_runtime_count": 1,
+  "authenticated_preflight": "PASS",
+  "wfs10_profile_inventory": "PASS",
+  "wfs202_readiness": "PASS",
+  "lock_history_postgis_binding": "PASS",
+  "official_suite_completed_count": 2,
+  "completed_suites": {
+    "ets-wms11": { "total": 92, "passed": 92, "failed": 0, "skipped": 0 },
+    "ets-wms13": { "total": 231, "passed": 231, "failed": 0, "skipped": 0 }
+  },
+  "failed_suite": {
+    "id": "ets-wfs10",
+    "total": 290,
+    "passed": 273,
+    "direct_failures": 14,
+    "inherited_failures": 3,
+    "skipped": 0
+  },
+  "remaining_suites_not_invoked": ["ets-wfs11", "ets-wfs20", "ets-wmts10", "ets-wcs10"],
+  "root_causes": [
+    "WFS 1.0 default schema imports exposed GML 3-only Curve and Surface property types under GML 2.1.2.",
+    "Legacy optional non-nillable CDF properties were emitted with xsi:nil instead of being omitted."
+  ],
+  "local_remediation": {
+    "legacy_curve_surface_gml2_lowering": "PASS",
+    "legacy_optional_null_omission": "PASS",
+    "wfs20_nillable_null_non_regression": "PASS",
+    "workspace_debug_and_doc_tests": "PASS",
+    "workspace_clippy_all_targets_all_features_deny_warnings": "PASS",
+    "related_release_tests": "PASS",
+    "workspace_release_build": "PASS"
+  },
+  "application_compilation_inputs_changed": true,
+  "attempt49_candidate_invalidated": true,
+  "new_official_candidate_built": false,
+  "automatic_retry": false,
+  "attempt_reusable": false,
+  "preserved_result_file_count": 13,
+  "preserved_matching_container_count_at_final_audit": 0,
+  "preserved_matching_volume_count_at_final_audit": 0,
+  "candidate_set_failure_sha256": "43e828078b3ea9c9e59cc222c979be9966d298dddd3501f313bbda2ae68bf88f",
+  "wms11_execution_manifest_sha256": "556cf5ebd13aeba8ae6e342270431cde6caa921de04e3f14cbadfcbde9af443a",
+  "wms13_execution_manifest_sha256": "e1be7b143db7e5426cb1d9f9cd67307d48d8e2e9378d85af85b01a5080abe018",
+  "wfs10_execution_manifest_sha256": "1ddb0c19d18cb52923c3f420fef699fa9b61eb01b5efb1a6a5e672e351650d3a",
+  "wfs10_ctl_summary_sha256": "46cf4411c15827bbec9c2e217504f65ed329dc87dc85c1ca768d80bf1d50bfdd",
+  "wfs10_earl_results_sha256": "ea42608d6fddbd9ab01d89f781e4beae2dc84fdfa37788f0fd5738ebabc564f2",
+  "wfs10_sanitized_log_sha256": "17625b63d1c6a9ae1cf33b49a2f64d04caf66b92c24aa3889a033d75d29ef929",
+  "sanitized_sensitive_pattern_match_count": 0,
+  "release_evidence": false
+}

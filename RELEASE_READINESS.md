@@ -7,7 +7,7 @@ Re-audited on 2026-09-19 for functional source revision
 | Gate | State | Current evidence | Required next evidence |
 |---|---|---|---|
 | NATIVE-BUILD | PASS (local) | Signed `v0.1.3` package checkpoint is bound to `0fed47a`; aggregate SHA-256 12/12, Windows Authenticode/timestamps 3/3 and Linux SSH signatures 3/3 PASS | Preserve the current package bytes |
-| OGC-CONFORMANCE | HOLD | Clean source-bound candidate build 1/1 and final live preflight 1/1 PASS against the same binary; seven capability observations, authentication, WFS 2.0.2 readiness and lock/history/PostGIS binding pass with official-suite invocation count 0 | Separately authorize one final ordered seven-suite confirmation against the preserved binary, then complete independent component attestation |
+| OGC-CONFORMANCE | HOLD | Attempt 49: WMS 1.1 92/92 PASS, WMS 1.3 231/231 PASS; WFS 1.0 stopped at 273/290 with 14 direct and 3 inherited failures; remaining four suites not invoked. Both root causes are fixed and locally verified, but the prior binary is invalidated | Commit the fix, build one new source-bound candidate, pass live admission, then separately authorize one final ordered seven-suite confirmation and independent attestation |
 | DIFFERENTIAL-COMPATIBILITY | PASS (local) | Exact `v0.1.3` candidate passes 17/17 cases and 76/76 requests across clean unchanged-input checkpoints; runner, matrix, lockfile and comparator Git objects are identical | Independent differential component attestation |
 | NATIVE-SECURITY | HOLD | Local attack/fuzz evidence and current unsafe/native-source inventory PASS; workspace unsafe count 0 | Exact-candidate independent `FFI-001` audit and component attestation |
 | WINDOWS-NATIVE-RUNTIME | PASS (local) | Exact `v0.1.3` LocalService data write denial, writable cache/state, readiness, forced-failure recovery in 7,694 ms, graceful exit code 0, stop and removal PASS; no residual service/process | Independent attestation for final release evidence |
@@ -99,6 +99,19 @@ observations, authenticated forwarding and lock/history/PostGIS binding with off
 invocation count zero. No new numbered attempt is created for diagnosis. The next official execution
 is one final confirmation only after a clean revision, one source-bound candidate and a repeat PASS
 from that exact binary.
+
+The separately authorized final confirmation ran exactly once as Attempt 49. WMS 1.1 passed 92/92
+and WMS 1.3 passed 231/231. WFS 1.0 then stopped the ordered set at 273/290 (14 direct failures,
+three inherited failures, zero skips), so WFS 1.1, WFS 2.0, WMTS 1.0 and WCS 1.0 were not invoked.
+No retry occurred; its filesystem fixture, manifests and sanitized logs are preserved. A final
+Docker inventory found no matching container or volume, so runtime-resource preservation is not
+claimed. Offline diagnosis isolated legacy schema
+generation: WFS 1.0 exposed GML 3-only Curve/Surface property types through the default schema
+wrapper and emitted `xsi:nil` for optional properties whose CDF schema is not nillable. The current
+source maps those geometry hints to GML 2 property types and omits optional legacy nulls while
+retaining WFS 2.0 nillable output. Local Debug, Clippy and Release validation passes. This source
+change invalidates the Attempt 49 candidate; the OGC gate remains HOLD until a new clean candidate
+passes the full ordered set under a separate authorization.
 
 The `FUZZ-002` execution portion passes on the isolated Ubuntu host for the functional
 release revision. Its downloaded immutable bundle passes local member-digest and repository verifier

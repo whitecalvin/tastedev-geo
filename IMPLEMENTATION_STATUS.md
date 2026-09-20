@@ -2554,3 +2554,32 @@ represented as PASS.
 - The source/build/preflight relationship is recorded in
   `.runtime/ogc-final-seven-candidate/evidence/final-live-preflight-binding.json`. The official
   seven-suite confirmation was not started and still requires separate authorization.
+
+# 2026-09-20 — final OGC Attempt 49 WFS 1.0 failure and offline closure
+
+- Started the authorized zero-state Attempt 49 exactly once using qualification revision
+  `d182e8722f10479d404229106200f0f913e151cb`, candidate source revision
+  `1cd66c4f75b6f424f881b473c1700d6baa3bd2a4` and the previously verified candidate SHA-256
+  `6c498188b5077aaf683052f351289aae0e1f5989f608860ffa90d9e1a123db9c`.
+- Candidate admission, attempt-local PostGIS, authenticated preflight, WFS 2.0.2 readiness and
+  lock/history/PostGIS binding passed. WMS 1.1 passed 92/92 and WMS 1.3 passed 231/231, both with
+  zero failures and zero skips.
+- WFS 1.0 produced 290 total, 273 passed, 14 direct failures, three inherited failures and zero
+  skips. The ordered candidate set stopped there; WFS 1.1, WFS 2.0, WMTS 1.0 and WCS 1.0 were not
+  invoked. No automatic retry occurred. Attempt 49's filesystem fixture and sanitized evidence
+  remain preserved and the attempt is non-resumable. A final Docker inventory found no matching
+  Attempt 49 container or volume, so those runtime resources are not claimed as preserved.
+- Six direct failures came from default `DescribeFeatureType`: the all-namespace wrapper imported
+  SF Curve/Surface properties as GML 3-only `CurvePropertyType`/`SurfacePropertyType` while WFS 1.0
+  imports GML 2.1.2. Legacy schema generation now maps those hints to
+  `LineStringPropertyType`/`PolygonPropertyType`.
+- Eight direct failures came from CDF comparison/null fixtures. Their optional properties have
+  `minOccurs=0` but are not nillable, so WFS 1.0 must omit null properties rather than emit
+  `xsi:nil`. Explicit nillable output remains unchanged for WFS 2.0.
+- Two focused Debug regressions, the existing WFS 1.0 schema test, the existing WFS 2.0 nillable-null
+  test, full workspace all-feature Debug and doc tests, all-target/all-feature Clippy with warnings
+  denied, five directly related Release tests and a full workspace all-feature Release build pass.
+- The source correction invalidates the Attempt 49 binary. No new source-bound official candidate
+  was built and no official suite, GitHub operation, signing, deployment or Revision 4 execution was
+  repeated. A later official confirmation requires a clean committed revision, a new candidate and
+  separate exactly-once approval.

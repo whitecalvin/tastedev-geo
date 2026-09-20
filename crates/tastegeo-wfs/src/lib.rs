@@ -10299,7 +10299,7 @@ fn encode_gml_feature(
     escape_xml(&mut xml, prefix);
     xml.push(':');
     escape_xml(&mut xml, local);
-    if feature_has_nillable_null(schema, feature) {
+    if is_wfs20(plan.version) && feature_has_nillable_null(schema, feature) {
         // TEAM Engine detaches application features before validating them. Keep the
         // namespace used by xsi:nil on the feature itself instead of relying on the
         // surrounding FeatureCollection declaration.
@@ -10341,7 +10341,14 @@ fn encode_gml_feature(
                 None | Some(Value::Null)
             )
         {
-            write_nillable_gml_attribute(&mut xml, prefix, uses_gml_intrinsics, attribute);
+            // Legacy GML 2/3.1 application schemas commonly model nullable database
+            // columns as optional (`minOccurs=0`) without declaring `nillable=true`.
+            // Such values must be absent, not materialized as xsi:nil. WFS 2.0
+            // fixtures explicitly exercise nillable application properties, so keep
+            // their existing representation.
+            if is_wfs20(plan.version) {
+                write_nillable_gml_attribute(&mut xml, prefix, uses_gml_intrinsics, attribute);
+            }
             continue;
         }
         let attribute_prefix = if (uses_gml_intrinsics && gml_intrinsic_property(&attribute.name))
@@ -11631,7 +11638,9 @@ fn xsd_type_for_version(
     }
     if !is_wfs20(version) {
         return match hint {
+            Some(SchemaTypeHint::Curve) => "gml:LineStringPropertyType",
             Some(SchemaTypeHint::MultiCurve) => "gml:MultiLineStringPropertyType",
+            Some(SchemaTypeHint::Surface) => "gml:PolygonPropertyType",
             Some(SchemaTypeHint::MultiSurface) => "gml:MultiPolygonPropertyType",
             _ => xsd_type(data_type, hint),
         };
@@ -16684,6 +16693,116 @@ mod tests {
         assert!(document.contains(
             "xsi:schemaLocation=\"http://www.opengis.net/cite/data https://example.invalid/wfs?tenant=safe&amp;service=WFS&amp;version=1.0.0&amp;request=DescribeFeatureType&amp;typeName=cdf%3AOther http://www.opengis.net/wfs"
         ));
+    }
+
+    #[test]
+    fn wfs_100_downgrades_curve_and_surface_schema_hints_to_gml2_types() {
+        let mut fixture = catalog();
+        let published = &mut fixture.feature_types[0];
+        published.name = "sf:PrimitiveGeoFeature".into();
+        published.namespace_uri = "http://cite.opengeospatial.org/gmlsf".into();
+        published.schema.name = "PrimitiveGeoFeature".into();
+        published.schema.attributes = vec![
+            AttributeDescriptor {
+                name: "curveProperty".into(),
+                data_type: DataType::Geometry,
+                nullable: true,
+                write_mode: tastegeo_datastore_api::AttributeWriteMode::Required,
+            },
+            AttributeDescriptor {
+                name: "surfaceProperty".into(),
+                data_type: DataType::Geometry,
+                nullable: true,
+                write_mode: tastegeo_datastore_api::AttributeWriteMode::Required,
+            },
+        ];
+        published.schema.geometry_attribute = Some("curveProperty".into());
+        published
+            .schema_type_hints
+            .insert("curveProperty".into(), SchemaTypeHint::Curve);
+        published
+            .schema_type_hints
+            .insert("surfaceProperty".into(), SchemaTypeHint::Surface);
+
+        let describe = String::from_utf8(
+            describe_feature_type(
+                &context(
+                    b"SERVICE=WFS&REQUEST=DescribeFeatureType&VERSION=1.0.0&TYPENAME=sf:PrimitiveGeoFeature",
+                ),
+                &fixture,
+                "https://example.invalid/wfs",
+                8192,
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        assert!(describe.contains("type=\"gml:LineStringPropertyType\""));
+        assert!(describe.contains("type=\"gml:PolygonPropertyType\""));
+        assert!(!describe.contains("type=\"gml:CurvePropertyType\""));
+        assert!(!describe.contains("type=\"gml:SurfacePropertyType\""));
+    }
+
+    #[test]
+    fn wfs_100_omits_optional_null_properties_instead_of_emitting_xsi_nil() {
+        let mut fixture = catalog();
+        let published = &mut fixture.feature_types[0];
+        published.name = "cdf:Nulls".into();
+        published.namespace_uri = "http://www.opengis.net/cite/data".into();
+        published.schema.name = "Nulls".into();
+        published.schema.attributes = vec![
+            AttributeDescriptor {
+                name: "name".into(),
+                data_type: DataType::String,
+                nullable: true,
+                write_mode: tastegeo_datastore_api::AttributeWriteMode::Required,
+            },
+            AttributeDescriptor {
+                name: "integers".into(),
+                data_type: DataType::Int32,
+                nullable: true,
+                write_mode: tastegeo_datastore_api::AttributeWriteMode::Required,
+            },
+            AttributeDescriptor {
+                name: "dates".into(),
+                data_type: DataType::Date,
+                nullable: true,
+                write_mode: tastegeo_datastore_api::AttributeWriteMode::Required,
+            },
+            AttributeDescriptor {
+                name: "pointProperty".into(),
+                data_type: DataType::Geometry,
+                nullable: true,
+                write_mode: tastegeo_datastore_api::AttributeWriteMode::Required,
+            },
+        ];
+        published.schema.geometry_attribute = Some("pointProperty".into());
+        let schema = published.schema.clone();
+        let mut plan = plan_get_feature(
+            &context(b"SERVICE=WFS&REQUEST=GetFeature&VERSION=1.0.0&TYPENAME=cdf:Nulls"),
+            10,
+        )
+        .unwrap();
+        bind_get_feature_namespace(&mut plan, &fixture).unwrap();
+        let feature = Feature {
+            id: "Nulls.1".into(),
+            values: BTreeMap::from([
+                ("name".into(), Value::Null),
+                ("integers".into(), Value::Null),
+                ("dates".into(), Value::Null),
+                ("pointProperty".into(), Value::Null),
+            ]),
+        };
+
+        let response = serialize_gml(&plan, &schema, &[feature], 8192).unwrap();
+        let document = String::from_utf8(response.body).unwrap();
+        assert!(document.contains("<cdf:Nulls fid=\"Nulls.1\"></cdf:Nulls>"));
+        assert!(!document.contains("xsi:nil"));
+        for absent in ["gml:name", "cdf:integers", "cdf:dates", "gml:pointProperty"] {
+            assert!(
+                !document.contains(absent),
+                "unexpected {absent}: {document}"
+            );
+        }
     }
 
     #[tokio::test]

@@ -75,6 +75,16 @@ unchanged.
 After that local OGC gate, continue exact security/fuzz binding and unsigned evidence assembly
 without repeating unchanged functional qualification.
 
+The authorized final confirmation was started exactly once as zero-state Attempt 49. WMS 1.1 and
+WMS 1.3 passed 92/92 and 231/231 respectively. WFS 1.0 stopped the ordered set at 273/290, with 14
+direct failures and three inherited failures; the remaining four suites were not invoked and no
+automatic retry occurred. Offline diagnosis found two application defects: GML 3-only Curve/Surface
+schema property types leaked into the WFS 1.0 GML 2 schema, and optional non-nillable legacy
+properties were serialized with `xsi:nil` instead of being omitted. Both fixes and their WFS 2.0
+non-regression coverage now pass the local Debug, Clippy and Release gates. Attempt 49 remains
+immutable and non-resumable. A future official confirmation requires a new clean source revision,
+new source-bound candidate and separate exactly-once authorization; it is not part of this work unit.
+
 The first exact-`v0.1.3` differential matrix stopped at `DIFF-001`; none of the remaining 16 cases
 ran. Preserve that attempt and its first diagnostic, which exposed the stale pre-rename comparator
 path before requests began. The separately approved corrected DIFF-001 diagnostic now passes all
