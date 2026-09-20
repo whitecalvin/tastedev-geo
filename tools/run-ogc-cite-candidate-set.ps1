@@ -33,13 +33,24 @@ $project = Split-Path -Parent $rust
 $consoleRunner = Join-Path $PSScriptRoot 'run-ogc-cite-console.ps1'
 $executionPolicyPath = Join-Path $rust 'docs\ogc-cite-console-execution-policy.json'
 $suitePolicyPath = Join-Path $rust 'docs\ogc-cite-suite-policy.json'
+$cardinalityPolicyPath = Join-Path $rust 'docs\ogc-cite-exact-v013-cardinality-policy.json'
 $requiredSuites = @(
     'ets-wms11', 'ets-wms13', 'ets-wfs10', 'ets-wfs11',
     'ets-wfs20', 'ets-wmts10', 'ets-wcs10'
 )
+$cardinalityPolicy = Get-Content -LiteralPath $cardinalityPolicyPath -Raw -Encoding UTF8 |
+    ConvertFrom-Json -Depth 16
 $expectedSuiteResults = @{
-    'ets-wms11' = [pscustomobject]@{ total = 92; passed = 92; skipped = 0 }
-    'ets-wms13' = [pscustomobject]@{ total = 231; passed = 231; skipped = 0 }
+    'ets-wms11' = [pscustomobject]@{
+        total = [int]$cardinalityPolicy.wms11.expected_total
+        passed = [int]$cardinalityPolicy.wms11.expected_passed
+        skipped = [int]$cardinalityPolicy.wms11.expected_skipped
+    }
+    'ets-wms13' = [pscustomobject]@{
+        total = [int]$cardinalityPolicy.wms13.expected_total
+        passed = [int]$cardinalityPolicy.wms13.expected_passed
+        skipped = [int]$cardinalityPolicy.wms13.expected_skipped
+    }
     'ets-wfs10' = [pscustomobject]@{ total = 290; passed = 290; skipped = 0 }
     'ets-wfs11' = [pscustomobject]@{ total = 99; passed = 99; skipped = 0 }
     'ets-wfs20' = [pscustomobject]@{ total = 183; passed = 183; skipped = 0 }
@@ -635,6 +646,8 @@ $executionPolicyRecord = Read-StrictJson -Path $executionPolicyPath -MaximumByte
     -Label 'OGC CITE console execution policy'
 $suitePolicyRecord = Read-StrictJson -Path $suitePolicyPath -MaximumBytes 1MB `
     -Label 'OGC CITE suite policy'
+$cardinalityPolicyRecord = Read-StrictJson -Path $cardinalityPolicyPath -MaximumBytes 1MB `
+    -Label 'OGC CITE full-applicability cardinality policy'
 $executionPolicy = $executionPolicyRecord.Value
 $suitePolicy = $suitePolicyRecord.Value
 Assert-SuiteSequence -Actual @($executionPolicy.suites | ForEach-Object { $_.suite_id }) `
@@ -709,6 +722,8 @@ try {
                 -Label 'OGC CITE console execution policy'
             Assert-SnapshotUnchanged -Snapshot $suitePolicyRecord.Snapshot -MaximumBytes 1MB `
                 -Label 'OGC CITE suite policy'
+            Assert-SnapshotUnchanged -Snapshot $cardinalityPolicyRecord.Snapshot -MaximumBytes 1MB `
+                -Label 'OGC CITE full-applicability cardinality policy'
             Assert-SnapshotUnchanged -Snapshot $environmentSnapshot -MaximumBytes 1MB `
                 -Label 'OGC CITE environment file'
         } catch {
@@ -755,6 +770,8 @@ try {
             -Label 'OGC CITE console execution policy'
         Assert-SnapshotUnchanged -Snapshot $suitePolicyRecord.Snapshot -MaximumBytes 1MB `
             -Label 'OGC CITE suite policy'
+        Assert-SnapshotUnchanged -Snapshot $cardinalityPolicyRecord.Snapshot -MaximumBytes 1MB `
+            -Label 'OGC CITE full-applicability cardinality policy'
         Assert-SnapshotUnchanged -Snapshot $environmentSnapshot -MaximumBytes 1MB `
             -Label 'OGC CITE environment file'
         Assert-TrackedSourceState -ExpectedCommit $ExpectedQualificationCommit
@@ -770,6 +787,7 @@ try {
             source_preparation_manifest_sha256 = $sourceManifestSnapshot.Digest
             console_execution_policy_sha256 = $executionPolicyRecord.Snapshot.Digest
             suite_policy_sha256 = $suitePolicyRecord.Snapshot.Digest
+            cardinality_policy_sha256 = $cardinalityPolicyRecord.Snapshot.Digest
             environment_file_materialized = $false
             required_suite_count = $requiredSuites.Count
             completed_suite_count = $completed.Count

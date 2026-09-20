@@ -22,6 +22,11 @@ $ownedEnvironmentPath = Join-Path $PSScriptRoot 'owned-candidate-environment.ps1
 . $ownedEnvironmentPath
 . (Join-Path $PSScriptRoot 'ogc-cite-preflight-diagnostics.ps1')
 . (Join-Path $PSScriptRoot 'ogc-cite-attempt-runtime.ps1')
+. (Join-Path $PSScriptRoot 'ogc-cite-capability-inventory.ps1')
+$cardinalityPolicyPath = Join-Path (Split-Path -Parent $PSScriptRoot) `
+    'docs\ogc-cite-exact-v013-cardinality-policy.json'
+$cardinalityPolicy = Get-Content -LiteralPath $cardinalityPolicyPath -Raw -Encoding UTF8 |
+    ConvertFrom-Json -Depth 16
 
 function Get-FreeLoopbackPort {
     $listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
@@ -224,6 +229,16 @@ try {
         throw 'preflight authenticated PostGIS feature binding failed'
     }
     if ($Profile -ceq 'wfs20') {
+        foreach ($wmsVersion in @('1.1.1', '1.3.0')) {
+            $wms = Invoke-WebRequest -Uri `
+                "$publicBase/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=$wmsVersion" `
+                -TimeoutSec 20 -SkipHttpErrorCheck
+            if ([int]$wms.StatusCode -ne 200) {
+                throw "preflight WMS $wmsVersion capability request failed"
+            }
+            Assert-OgcWmsCapabilityInventory -Content $wms.Content `
+                -Version $wmsVersion -Policy $cardinalityPolicy | Out-Null
+        }
         # TEAM Engine keeps the original GetCapabilities query on XML POSTs. These requests prove
         # that the body operation, not that stale query, selects the administrator credential.
         $citeEndpoint = "$publicBase/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0"

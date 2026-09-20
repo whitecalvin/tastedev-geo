@@ -26,7 +26,13 @@ cardinality is `131 + (2 * 22) + 6 + (2 * 21) + 8 = 231`.
 - Keep exact cardinality equality and zero-skip enforcement. Change the WMS 1.1 and WMS 1.3 fixed
   totals to 92 and 231; do not introduce ranges or lower-bound acceptance.
 - Record the catalog inventory and both formulas in a checked-in machine-readable policy and verify
-  that the candidate-set runner matches it.
+  that the candidate-set runner reads it as its single cardinality source.
+- Before invoking TEAM Engine, fetch the candidate's live WMS 1.1 and WMS 1.3 capabilities through
+  the authenticated forwarding boundary. Require the exact layer names, layer/style pairs, unique
+  style names and CRS/SRS cardinality from the same policy. Inventory drift must stop with zero
+  official suite invocations.
+- Bind the cardinality-policy digest into the final candidate-set manifest and continuously verify
+  that the policy file remains unchanged during execution.
 - Reuse the Attempt 48 optimized candidate after rechecking its source/binary binding. This change
   affects only qualification policy and documentation, not Rust compilation inputs.
 - Require a separately authorized zero-state Attempt 49 for another seven-suite execution.
@@ -34,5 +40,7 @@ cardinality is `131 + (2 * 22) + 6 + (2 * 21) + 8 = 231`.
 ## Consequences
 
 The updated totals describe the current full-applicability fixture rather than weakening the older
-profile. Attempt 48 remains `release_evidence=false`; its container, volume, fixture and sanitized
-results are preserved. GitHub workflows, signing, deployment and Revision 4 are outside this work.
+profile. Cardinality can no longer drift independently between a policy document, preflight and the
+post-suite verifier. Attempt 48 remains `release_evidence=false`; its container, volume, fixture and
+sanitized results are preserved. GitHub workflows, signing, deployment and Revision 4 are outside
+this work.

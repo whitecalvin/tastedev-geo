@@ -27,6 +27,12 @@ if ([int]$policy.schema_version -ne 1 -or
     [int]$inventory.style_occurrence_count -ne 22 -or
     [int]$inventory.unique_style_count -ne 6 -or
     [int]$inventory.srs_count -ne 8 -or
+    @($inventory.advertised_layers).Count -ne 21 -or
+    @($inventory.style_occurrences).Count -ne 22 -or
+    @($inventory.unique_styles).Count -ne 6 -or
+    @($inventory.advertised_layers | Sort-Object -Unique).Count -ne 21 -or
+    @($inventory.style_occurrences | Sort-Object -Unique).Count -ne 22 -or
+    @($inventory.unique_styles | Sort-Object -Unique).Count -ne 6 -or
     $calculatedWms11 -ne 92 -or $calculatedWms13 -ne 231 -or
     [int]$wms11.expected_total -ne $calculatedWms11 -or
     [int]$wms11.expected_passed -ne $calculatedWms11 -or
@@ -38,8 +44,10 @@ if ([int]$policy.schema_version -ne 1 -or
 }
 
 foreach ($fragment in @(
-        "'ets-wms11' = [pscustomobject]@{ total = 92; passed = 92; skipped = 0 }",
-        "'ets-wms13' = [pscustomobject]@{ total = 231; passed = 231; skipped = 0 }"
+        "'docs\ogc-cite-exact-v013-cardinality-policy.json'",
+        'total = [int]$cardinalityPolicy.wms11.expected_total',
+        'total = [int]$cardinalityPolicy.wms13.expected_total',
+        'cardinality_policy_sha256 = $cardinalityPolicyRecord.Snapshot.Digest'
     )) {
     if (-not $runner.Contains($fragment, [StringComparison]::Ordinal)) {
         throw 'candidate-set runner differs from the fixed full-applicability cardinality policy'

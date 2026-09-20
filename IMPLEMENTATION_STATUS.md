@@ -2495,6 +2495,12 @@ represented as PASS.
 - Added a machine-readable inventory/cardinality policy. The corresponding WMS 1.3 fixed total is
   `131 + (2 * 22) + 6 + (2 * 21) + 8 = 231`. The runner continues to require exact totals and zero
   skips; no range or lower-bound acceptance was introduced.
+- Removed the duplicated WMS totals from the runner. It now reads the single policy, snapshots it,
+  verifies it remains immutable throughout execution and includes its digest in the final manifest.
+  Authenticated preflight now parses live WMS 1.1 and 1.3 capabilities and requires the exact 21
+  layer names, 22 layer/style pairs, six unique style names and eight CRS/SRS values before any
+  official suite can start. A synthetic regression accepts the complete profile and rejects one
+  missing layer.
 - Attempt 48's container, volume, fixture and sanitized official result remain preserved and its
   sensitive-pattern count is zero. Rust compilation inputs did not change, so the verified candidate
   must be reused without rebuilding. Attempt 49 remains a separate exactly-once approval boundary.

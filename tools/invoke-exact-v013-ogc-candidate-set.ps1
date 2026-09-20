@@ -58,6 +58,7 @@ $requiredScripts = @(
     'prepare-exact-v013-ogc-prebuilt-candidate.ps1',
     'start-wfs20-cite-attempt-postgis.ps1',
     'test-ogc-cite-authenticated-candidate-preflight.ps1',
+    'ogc-cite-capability-inventory.ps1',
     'run-ogc-cite-candidate-set.ps1'
 )
 foreach ($script in $requiredScripts) {

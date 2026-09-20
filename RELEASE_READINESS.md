@@ -86,6 +86,11 @@ qualification-policy-only correction, so the source-bound `327251f` candidate mu
 reused rather than rebuilt. Attempt 48 is non-resumable; Attempt 49 requires separate exactly-once
 authorization.
 
+The repeated late discovery boundary is also closed: authenticated preflight now compares live WMS
+1.1 and 1.3 capabilities with the exact catalog inventory before TEAM Engine is invoked. The runner
+uses that same policy as its only WMS cardinality source and binds the policy digest into a successful
+candidate-set manifest. A profile mismatch therefore stops before consuming an official execution.
+
 The `FUZZ-002` execution portion passes on the isolated Ubuntu host for the functional
 release revision. Its downloaded immutable bundle passes local member-digest and repository verifier
 checks, but remains `release_evidence=false` until the final independent signing stage. GitHub Actions
