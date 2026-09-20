@@ -64,6 +64,8 @@ approval, with zero official-suite invocations. Attempts 40 through 52 remain im
 and are never resumed. Because the Attempt 52 remediation changed application source, Attempt 50's
 four-suite prefix cannot be rebound to the new binary. After the new build and live preflight pass,
 all seven official suites require a later separate exactly-once approval.
+The builder now uses a full-source-revision-scoped output directory, so the preserved prior candidate
+cannot block, contaminate or be overwritten by the new zero-state build.
 Attempt 50's four successful suite directories remain immutable evidence for their original binary.
 They are not imported for a corrected candidate. Before any new official suite executes, the guarded
 build binding and service-scoped static/live preflights must pass against that same clean source-bound

@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "status": "pass",
+  "release_evidence": false,
+  "assessment_date": "2026-09-21",
+  "legacy_candidate_preserved": true,
+  "output_contract": {
+    "scope": "full source commit",
+    "zero_state_required": true,
+    "existing_output_rejected": true,
+    "build_count": 1,
+    "cargo_build_jobs": 1,
+    "official_suite_invocations": 0
+  },
+  "verification": {
+    "failure_first_regression": "pass",
+    "builder_contract_test": "pass",
+    "builder_self_test": "pass",
+    "application_build_executed": false,
+    "official_suite_executed": false
+  }
+}

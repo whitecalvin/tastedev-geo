@@ -2665,3 +2665,17 @@ represented as PASS.
   paths exist with the required read/write access. The shared reference server and PostGIS endpoint
   were unreachable during this read-only check; no value or endpoint was printed. This does not
   authorize or start a candidate build or official suite.
+
+# 2026-09-21 — revision-scoped guarded candidate admission
+
+- The build preflight found that the guarded builder's fixed output directory still contains the
+  preserved Attempt 50/52 candidate. Its zero-state check would correctly reject a new build, while
+  deleting or overwriting that directory would destroy historical evidence.
+- Added a failure-first orchestration regression and changed the builder to derive a distinct output
+  directory from the complete expected source commit. The relative output identity is included in
+  self-test output and the eventual source-bound binding.
+- The builder contract and self-test pass with zero-state true, build count one, one Cargo job and
+  official-suite invocation count zero. The legacy candidate, binary, binding and Attempt 52 evidence
+  remain untouched.
+- This is an orchestration-only change. No Rust compilation, candidate build, official suite,
+  GitHub operation, signing, deployment or Revision 4 execution occurred.

@@ -15,7 +15,8 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
-$candidateRoot = Join-Path $root '.runtime\ogc-final-seven-candidate'
+$candidateRootRelative = '.runtime\ogc-final-seven-candidate-' + $ExpectedSourceCommit
+$candidateRoot = Join-Path $root $candidateRootRelative
 $target = Join-Path $candidateRoot 'build-target'
 $binDirectory = Join-Path $candidateRoot 'bin'
 $evidence = Join-Path $candidateRoot 'evidence'
@@ -73,6 +74,7 @@ if ($SelfTest) {
     [ordered]@{
         schema_version = 1
         profile = 'exact-v0.1.3-ogc-source-bound'
+        candidate_root_relative = $candidateRootRelative.Replace('\', '/')
         output_is_zero_state = -not (Test-Path -LiteralPath $candidateRoot)
         build_count = 1
         cargo_build_jobs = 1
@@ -261,6 +263,7 @@ if ($LASTEXITCODE -ne 0 -or $headAfter -cne $headBefore -or
 $binding = [ordered]@{
     schema_version = 1
     profile = 'exact-v0.1.3-ogc-source-bound'
+    candidate_root_relative = $candidateRootRelative.Replace('\', '/')
     source_commit = $ExpectedSourceCommit
     source_tree_git_oid = $sourceTree
     cargo_lock_sha256 = $cargoLockDigest

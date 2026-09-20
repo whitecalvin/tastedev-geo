@@ -55,6 +55,11 @@ a new candidate aggregate would splice evidence across binaries. ADR 0584 theref
 four results only as historical evidence. The next authorized operation must be a guarded build only;
 official execution remains a later, separately approved complete seven-suite confirmation.
 
+The guarded builder's former fixed output path is also closed as an admission risk. ADR 0585 derives
+each candidate directory from the complete source revision and records that relative path in the
+binding. The preserved Attempt 50/52 candidate remains untouched; the next revision's output is
+zero-state. Static contract and self-tests pass, but no new candidate has been built.
+
 The aggregate differential matrix passes from one clean source/digest-bound candidate. Independent
 verification of its component evidence remains a later signing-stage boundary.
 Historical binding context: the exact OGC binding assessment rehashed the preserved seven-suite, WFS zero-skip and WMTS zero-skip

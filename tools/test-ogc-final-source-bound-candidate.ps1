@@ -11,7 +11,8 @@ if ($errors.Count -ne 0) { throw 'final source-bound candidate builder does not 
 
 $text = Get-Content -LiteralPath $script -Raw -Encoding UTF8
 foreach ($required in @(
-        "'.runtime\ogc-final-seven-candidate'",
+        "'.runtime\ogc-final-seven-candidate-' + `$ExpectedSourceCommit",
+        'candidate_root_relative = $candidateRootRelative',
         "throw 'final source-bound candidate output is not zero-state'",
         "throw 'packaging-resume qualification revision changes build inputs'",
         "throw 'packaging-resume output is not zero-state'",
@@ -44,7 +45,8 @@ if ($text -match '(?i)run-ogc-cite|TEAM Engine') {
 $selfTest = (& pwsh -NoProfile -File $script -ExpectedSourceCommit ('a' * 40) `
         -SelfTest 2>&1 | Out-String)
 if ($LASTEXITCODE -ne 0 -or $selfTest -notmatch '"build_count":\s+1' -or
-    $selfTest -notmatch '"official_suite_invocations":\s+0') {
+    $selfTest -notmatch '"official_suite_invocations":\s+0' -or
+    $selfTest -notmatch 'ogc-final-seven-candidate-a{40}') {
     throw 'final source-bound candidate builder self-test failed'
 }
 
