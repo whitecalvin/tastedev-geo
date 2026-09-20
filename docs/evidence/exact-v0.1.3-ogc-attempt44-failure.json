@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "profile": "exact-v0.1.3-ogc-seven-suite",
+  "attempt": 44,
+  "qualification_revision": "89dabdeffa27fa2071368f2d22ad15f7e1f2cf5c",
+  "candidate_source_revision": "0fed47ab71a924cd43fa3e6509f0f9bcfd810401",
+  "candidate_binary_sha256": "a983967c435d2b47de0ddd580f8062f92dc3a2863c05295ca91367f9a0e897e7",
+  "status": "failed",
+  "release_evidence": false,
+  "invocation_count": 1,
+  "failed_stage": "authenticated-wfs20-invalid-feature-preflight",
+  "failure_class": "transaction-authorization-exception-contract",
+  "runtime_initialization": "PASS",
+  "wmts_catalog_admission": "PASS",
+  "wfs_full_applicability_preparation": "PASS",
+  "harness_policy": "PASS",
+  "prebuilt_candidate_admission": "PASS",
+  "application_rebuilt": false,
+  "combined_wfs10_table_inventory": {
+    "status": "PASS",
+    "expected": 14,
+    "actual": 14
+  },
+  "fixture_start": "PASS",
+  "runtime_port_binding": "PASS",
+  "host_tcp": "PASS",
+  "database_readiness": "PASS",
+  "authenticated_preflight": "FAIL",
+  "official_suite_invocations": 0,
+  "executed_suites": [],
+  "unexecuted_suites": [
+    "ets-wms11",
+    "ets-wms13",
+    "ets-wfs10",
+    "ets-wfs11",
+    "ets-wfs20",
+    "ets-wmts10",
+    "ets-wcs10"
+  ],
+  "automatic_retry": false,
+  "resources_preserved": true,
+  "postgis_container_count": 1,
+  "postgis_running_container_count": 1,
+  "postgis_volume_count": 1,
+  "candidate_process_count_after_failure": 0,
+  "root_cause": "Transaction type-name validation ran in the authorization resource resolver and converted an unknown insert type to the generic InvalidParameterValue exception before the transaction handler could apply its required InvalidValue contract.",
+  "corrective_action": {
+    "transaction_authorization_uses_transaction_exception_contract": true,
+    "unknown_transaction_typenames_map_to_invalid_value": true,
+    "stale_getcapabilities_query_xml_post_regression": "PASS",
+    "sanitized_http_observation_added": true,
+    "response_body_persisted": false
+  },
+  "evidence": [
+    {
+      "path": ".runtime/exact-v013-ogc-attempt44-invoked.marker",
+      "sha256": "fbcdd18105c6f7f082cf416f432caa184440ba855b32bf66f39708312d6afa29",
+      "bytes": 29
+    },
+    {
+      "path": ".runtime/wfs20-cite-attempt-44/runtime-preparation-state.json",
+      "sha256": "5eefafa26a723e0771795f7531114d402796201bbff04944a370e84d187c11b0",
+      "bytes": 289
+    },
+    {
+      "path": ".runtime/wfs20-cite-attempt-44/candidate/evidence/prebuilt-candidate-binding.json",
+      "sha256": "9036783698dcdfd8beb246f7a269a609f00af429de8d8406b302c981159a780a",
+      "bytes": 472
+    },
+    {
+      "path": ".runtime/wfs20-cite-attempt-44/fixture/04-wfs10-profile.sql.binding.json",
+      "sha256": "a429ffd738b1fd7f0e15c22489a1cf522b06d7a52ef08b44b9081681364514d4",
+      "bytes": 567
+    },
+    {
+      "path": ".runtime/wfs20-cite-attempt-44/fixture/runtime-metadata.json",
+      "sha256": "286e76f73a8f4837d3c98cca97bae4992ff2935e75e3e0dcce6990d78a7ccd7e",
+      "bytes": 798
+    },
+    {
+      "path": ".runtime/wfs20-cite-attempt-44/official-wfs20/logs/wfs20-preflight/preflight-candidate-exit.json",
+      "sha256": "f5d2701ebf8d6f2f61b55aa0d7f3f1bb0bd5b896432153a18274a8f5053886d5",
+      "bytes": 371
+    }
+  ],
+  "next_attempt": 45,
+  "next_attempt_authorized": false
+}

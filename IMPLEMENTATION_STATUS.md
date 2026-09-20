@@ -2405,3 +2405,22 @@ represented as PASS.
 - ADR 0575 supersedes the earlier binary-inventory diagnosis in ADR 0574. No Rust compilation input
   changed, so the exact-v0.1.3 binary must be digest-reverified and reused rather than rebuilt. A new
   zero-state execution remains a separate approval boundary.
+
+# 2026-09-20 — exact-v0.1.3 OGC Attempt 44 authenticated-preflight failure
+
+- Started zero-state Attempt 44 exactly once from clean qualification revision
+  `89dabdeffa27fa2071368f2d22ad15f7e1f2cf5c`; Attempt 43 was not reused or rerun.
+- Runtime preparation, combined catalog admission, harness policy, byte-identical prebuilt candidate
+  admission, fixture startup, host TCP/database readiness and the exact fourteen-table WFS 1.0
+  PostGIS inventory all passed.
+- The first WFS 2.0 authenticated preflight stopped on the invalid-feature insert contract before any
+  official suite ran. The attempt-local PostGIS container, volume, fixture and sanitized diagnostics
+  remain preserved; the candidate process was terminated and no automatic retry occurred.
+- Root cause is an application contract error: transaction resource resolution used the generic WFS
+  exception mapper during authorization, turning an invalid transaction type name into
+  `InvalidParameterValue` instead of the required transaction `InvalidValue` response.
+- The resolver now uses the transaction exception contract, including invalid transaction
+  `TYPENAMES`; an exact stale-query XML POST regression passes. Future preflight failures also record
+  status, response size/digest and validated exception code without persisting response content.
+- This Rust change invalidates the prior candidate binary. Attempt 44 remains non-resumable; a new
+  source-bound candidate and Attempt 45 require separate exactly-once authorization.

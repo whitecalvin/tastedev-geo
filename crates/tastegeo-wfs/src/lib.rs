@@ -5799,7 +5799,6 @@ pub fn canonical_transaction_type_names(
             }
             resolve_context_published_type(context, catalog, type_name)
                 .map(|published| published.name.clone())
-                .map_err(|_| WfsError::InvalidParameter("TYPENAMES"))
         })
         .collect()
 }

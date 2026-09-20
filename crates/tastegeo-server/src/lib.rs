@@ -4053,7 +4053,7 @@ impl WfsOwsHandler {
         catalog: &tastegeo_wfs::WfsCatalog,
     ) -> Result<Vec<String>, OgcException> {
         let operation_names = tastegeo_wfs::canonical_transaction_type_names(context, catalog)
-            .map_err(|error| wfs_exception(&error))?;
+            .map_err(|error| wfs_transaction_exception(&error))?;
         if context.parameters.values("LOCKID").is_empty() {
             return Ok(operation_names);
         }
@@ -28692,6 +28692,25 @@ mod tests {
         assert_eq!(response.status(), StatusCode::FORBIDDEN);
     }
 
+    #[tokio::test]
+    async fn wfs_transaction_unknown_insert_type_uses_invalid_value_contract() {
+        let (state, _, _) = lock_feature_test_state();
+        let body = r#"<wfs:Transaction xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0"><wfs:Insert xmlns:gml="http://www.opengis.net/gml/3.2"><tns:Airport xmlns:tns="http://example.org" gml:id="YVR"><gml:identifier codeSpace="http://www.iata.org/">YVR</gml:identifier><gml:name>Vancouver International Airport</gml:name></tns:Airport></wfs:Insert></wfs:Transaction>"#;
+        let response = router(state)
+            .oneshot(
+                Request::post("/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0")
+                    .header("content-type", "application/xml")
+                    .body(Body::from(body))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+        let xml = String::from_utf8(to_bytes(response.into_body(), 4096).await.unwrap().to_vec())
+            .unwrap();
+        assert!(xml.contains("exceptionCode=\"InvalidValue\""));
+    }
+
     async fn post_wfs_xml(app: &Router, body: impl Into<Body>) -> (StatusCode, String) {
         let response = app
             .clone()
@@ -29468,7 +29487,7 @@ mod tests {
         let spoofed = valid.replace("urn:test", "urn:spoofed");
         let (status, body) = post_wfs_xml(&app, spoofed).await;
         assert_eq!(status, StatusCode::BAD_REQUEST);
-        assert!(body.contains("locator=\"TYPENAMES\""));
+        assert!(body.contains("exceptionCode=\"InvalidValue\""));
         assert!(!body.contains("urn:spoofed"));
 
         let forged_kvp = app

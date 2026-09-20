@@ -111,3 +111,76 @@ function Write-OgcCiteProcessDiagnostics {
         $stderr = $null
     }
 }
+
+function Write-OgcCiteHttpObservation {
+    param(
+        [Parameter(Mandatory)] [string]$OutputDirectory,
+        [Parameter(Mandatory)]
+        [ValidatePattern('^[a-z0-9][a-z0-9._-]{0,63}$')] [string]$Label,
+        [Parameter(Mandatory)] [int]$StatusCode,
+        [AllowEmptyString()] [string]$Content
+    )
+
+    $directory = Get-Item -LiteralPath ([IO.Path]::GetFullPath($OutputDirectory)) -Force
+    if (-not $directory.PSIsContainer -or $directory.LinkType -or
+        ($directory.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
+        throw 'preflight HTTP observation output boundary is invalid'
+    }
+    $utf8 = [Text.UTF8Encoding]::new($false)
+    $bodyBytes = $utf8.GetBytes($(if ($null -eq $Content) { '' } else { $Content }))
+    try {
+        $exceptionCode = $null
+        if ($bodyBytes.Length -le 1MB -and $bodyBytes.Length -gt 0) {
+            $settings = [Xml.XmlReaderSettings]::new()
+            $settings.DtdProcessing = [Xml.DtdProcessing]::Prohibit
+            $settings.XmlResolver = $null
+            $settings.MaxCharactersInDocument = 1MB
+            $stream = [IO.MemoryStream]::new($bodyBytes, $false)
+            $reader = $null
+            try {
+                $reader = [Xml.XmlReader]::Create($stream, $settings)
+                while ($reader.Read()) {
+                    if ($reader.NodeType -eq [Xml.XmlNodeType]::Element -and
+                        $reader.LocalName -eq 'Exception') {
+                        $candidate = $reader.GetAttribute('exceptionCode')
+                        if ($candidate -match '^[A-Za-z][A-Za-z0-9._-]{0,127}$') {
+                            $exceptionCode = $candidate
+                        }
+                        break
+                    }
+                }
+            } catch [Xml.XmlException] {
+                $exceptionCode = $null
+            } finally {
+                if ($null -ne $reader) { $reader.Dispose() }
+                $stream.Dispose()
+            }
+        }
+        $observation = [ordered]@{
+            schema_version = 1
+            label = $Label
+            status_code = $StatusCode
+            body_bytes = $bodyBytes.Length
+            body_sha256 = 'sha256:' + [Convert]::ToHexString(
+                [Security.Cryptography.SHA256]::HashData($bodyBytes)
+            ).ToLowerInvariant()
+            exception_code = $exceptionCode
+            body_persisted = $false
+        }
+        $payload = $utf8.GetBytes(
+            ((($observation | ConvertTo-Json -Depth 4) -replace "`r", '') + "`n")
+        )
+        try {
+            $path = Join-Path $directory.FullName "$Label-http-observation.json"
+            $file = [IO.File]::Open(
+                $path, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None
+            )
+            try { $file.Write($payload, 0, $payload.Length); $file.Flush($true) }
+            finally { $file.Dispose() }
+        } finally {
+            [Array]::Clear($payload, 0, $payload.Length)
+        }
+    } finally {
+        [Array]::Clear($bodyBytes, 0, $bodyBytes.Length)
+    }
+}

@@ -239,6 +239,9 @@ try {
 '@
         $invalid = Invoke-WebRequest -Uri $citeEndpoint -Method Post -ContentType 'application/xml' `
             -Body $invalidInsert -TimeoutSec 20 -SkipHttpErrorCheck
+        Write-OgcCiteHttpObservation -OutputDirectory $diagnosticDirectory `
+            -Label 'invalid-feature-insert' -StatusCode ([int]$invalid.StatusCode) `
+            -Content $invalid.Content
         if ([int]$invalid.StatusCode -ne 400 -or $invalid.Content -notmatch 'InvalidValue') {
             throw 'preflight CITE invalid-feature administrator forwarding failed'
         }

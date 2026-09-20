@@ -7,7 +7,7 @@ Re-audited on 2026-09-19 for functional source revision
 | Gate | State | Current evidence | Required next evidence |
 |---|---|---|---|
 | NATIVE-BUILD | PASS (local) | Signed `v0.1.3` package checkpoint is bound to `0fed47a`; aggregate SHA-256 12/12, Windows Authenticode/timestamps 3/3 and Linux SSH signatures 3/3 PASS | Preserve the current package bytes |
-| OGC-CONFORMANCE | HOLD | Attempt 43 passed advertised WMS 1.1 tests at 63/63 but failed the fixed 88-test cardinality. Root-cause analysis found that the combined attempt database omitted the fourteen pinned WFS 1.0 relations even though `cdf/cgf` publications were present. Fail-closed materialization and inventory verification are now implemented | Reverify and reuse the unchanged exact-v0.1.3 binary in one separately authorized new zero-state seven-suite execution, then obtain independent component attestation |
+| OGC-CONFORMANCE | HOLD | Attempt 44 verified the combined fourteen-table PostGIS inventory but stopped in authenticated preflight before every official suite. Transaction authorization returned the generic exception contract for an unknown insert type; the source fix and regression now pass locally | Build a new source-bound candidate and run one separately authorized zero-state Attempt 45, then obtain independent component attestation |
 | DIFFERENTIAL-COMPATIBILITY | PASS (local) | Exact `v0.1.3` candidate passes 17/17 cases and 76/76 requests across clean unchanged-input checkpoints; runner, matrix, lockfile and comparator Git objects are identical | Independent differential component attestation |
 | NATIVE-SECURITY | HOLD | Local attack/fuzz evidence and current unsafe/native-source inventory PASS; workspace unsafe count 0 | Exact-candidate independent `FFI-001` audit and component attestation |
 | WINDOWS-NATIVE-RUNTIME | PASS (local) | Exact `v0.1.3` LocalService data write denial, writable cache/state, readiness, forced-failure recovery in 7,694 ms, graceful exit code 0, stop and removal PASS; no residual service/process | Independent attestation for final release evidence |
@@ -46,9 +46,17 @@ Attempt 43 passed fixture, PostGIS and authenticated preflight and completed WMS
 zero failures/skips. The 25-test deficit came from a combined-fixture database mismatch: `cdf/cgf`
 were present in the data directory but their fourteen relations were absent from the only PostGIS
 connection TasteGeo is allowed to use. The pinned WFS 1.0 SQL is now digest-bound, materialized into
-the attempt-local combined database and verified before admission. Since Rust compilation inputs are
-unchanged, the existing exact-v0.1.3 binary is reusable after digest verification; a new zero-state
-execution is required, not an application rebuild.
+the attempt-local combined database and verified before admission. Since Rust compilation inputs were
+unchanged at that point, the existing exact-v0.1.3 binary was reused for Attempt 44 after digest
+verification.
+
+Attempt 44 then passed combined fixture creation, fourteen-table inventory verification and database
+readiness, but failed the invalid-feature authenticated preflight before any official suite ran. The
+transaction authorization resource resolver used the generic WFS exception mapper and returned
+`InvalidParameterValue` instead of the required transaction `InvalidValue` contract. The source fix,
+exact stale-query XML POST regression and non-content HTTP observation are locally verified. This
+Rust change invalidates the previous binary; Attempt 44 remains preserved and non-resumable, and a
+new source-bound candidate plus zero-state Attempt 45 require separate authorization.
 
 The `FUZZ-002` execution portion passes on the isolated Ubuntu host for the functional
 release revision. Its downloaded immutable bundle passes local member-digest and repository verifier
