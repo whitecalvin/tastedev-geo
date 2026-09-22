@@ -143,6 +143,37 @@ try {
     $sourceHash = (Get-FileHash -LiteralPath $sourceArchive -Algorithm SHA256).Hash.ToLowerInvariant()
     Set-Content -LiteralPath $sourceHashPath -Value "$sourceHash  source.tar" -Encoding ascii
 
+    # 릴리스마다 소스와 cargo target 이 통째로 남아 1 GB 넘게 쌓인다. 최근 3 개 버전만(버전마다 최신
+    # 폴더 하나씩) 남기고 지운다. 이번 릴리스가 쓸 폴더는 무슨 일이 있어도 남긴다.
+    $releaseSourceRoot = $config.releaseSourceRoot.TrimEnd('/')
+    $listing = @(& ssh.exe @sshOptions $target "ls -1dt '$releaseSourceRoot'/v* 2>/dev/null || true")
+    if ($LASTEXITCODE -ne 0) {
+        Write-Output '빌드 서버에 닿지 못해 옛 릴리스 폴더 정리를 건너뜁니다.'
+    }
+    else {
+        $entryPattern = "^$([regex]::Escape("$releaseSourceRoot/"))v(?<version>[0-9]+(\.[0-9]+)*)-[0-9a-f]{7,40}$"
+        $entries = @($listing | ForEach-Object { ([string]$_).Trim() } | Where-Object { $_ -match $entryPattern } |
+            ForEach-Object { [pscustomobject]@{ Path = $_; Version = [regex]::Match($_, $entryPattern).Groups['version'].Value } })
+        $versionKey = { param($text) (@($text -split '\.' | ForEach-Object { '{0:D9}' -f [int]$_ }) + @('000000000') * 4)[0..3] -join '.' }
+        $keepVersions = [Collections.Generic.HashSet[string]]::new([string[]]@($version))
+        foreach ($candidate in @($entries.Version | Sort-Object -Unique |
+                Sort-Object -Property @{ Expression = { & $versionKey $_ } } -Descending | Select-Object -First 3)) {
+            [void]$keepVersions.Add($candidate)
+        }
+        $seenVersions = [Collections.Generic.HashSet[string]]::new()
+        $staleReleases = @($entries | Where-Object {
+            if ($_.Path -eq $remoteDirectory) { return $false }
+            if (-not $keepVersions.Contains($_.Version)) { return $true }
+            return -not $seenVersions.Add($_.Version)
+        })
+        if ($staleReleases.Count -gt 0) {
+            foreach ($entry in $staleReleases) { Write-Output "옛 릴리스 폴더 지움: $($entry.Path)" }
+            $quotedReleases = @($staleReleases | ForEach-Object { "'$($_.Path)'" }) -join ' '
+            & ssh.exe @sshOptions $target "rm -rf -- $quotedReleases"
+            if ($LASTEXITCODE -ne 0) { Write-Output '옛 릴리스 폴더를 지우지 못했습니다(릴리스는 계속 진행합니다).' }
+        }
+    }
+
     $prepareMode = if ($Resume) { 'resume' } else { 'new' }
     $remoteScript = @'
 set -Eeuo pipefail
