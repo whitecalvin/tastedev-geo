@@ -116,7 +116,7 @@ try {
     }
     $packagerConfig = [ordered]@{
         name='tastegeo'; productName='TasteGeo'; version=$version
-        identifier='com.gxsoft.tastegeo'; publisher='GXSOFT'
+        identifier='com.gxsoft.tastedev.geo'; publisher='GXSOFT'
         description='TasteGeo native geospatial server'
         authors=@('GXSOFT'); licenseFile=(Join-Path $root 'LICENSE.md')
         binaries=@([ordered]@{ path='tastegeo-server'; main=$true })

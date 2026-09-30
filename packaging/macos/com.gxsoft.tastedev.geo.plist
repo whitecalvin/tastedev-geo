@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>com.gxsoft.tastegeo</string>
+  <string>com.gxsoft.tastedev.geo</string>
   <key>ProgramArguments</key>
   <array>
     <string>/usr/local/tastegeo/bin/tastegeo-server</string>

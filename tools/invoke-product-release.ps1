@@ -350,9 +350,9 @@ if ($Plan) {
         Write-Output "Planned Windows package: artifacts/release/windows-x86_64/tastegeo_${candidateVersionText}_windows_x64.zip"
         Write-Output "Planned Windows MSI: artifacts/release/windows-x86_64/tastegeo_${candidateVersionText}_windows_x64.msi"
         Write-Output "Planned Windows NSIS: artifacts/release/windows-x86_64/tastegeo_${candidateVersionText}_windows_x64-setup.exe"
-        Write-Output "Planned Linux package: artifacts/release/linux-x86_64/tastegeo_${candidateVersionText}_linux_x86_64.tar.gz"
-        Write-Output "Planned Linux DEB: artifacts/release/linux-x86_64/tastegeo_${candidateVersionText}_linux_x86_64.deb"
-        Write-Output "Planned Linux AppImage: artifacts/release/linux-x86_64/tastegeo_${candidateVersionText}_linux_x86_64.AppImage"
+        Write-Output "Planned Linux package: artifacts/release/linux-x86_64/tastedev-geo-${candidateVersionText}-linux-x86_64.tar.gz"
+        Write-Output "Planned Linux DEB: artifacts/release/linux-x86_64/tastedev-geo-${candidateVersionText}-linux-x86_64.deb"
+        Write-Output "Planned Linux AppImage: artifacts/release/linux-x86_64/tastedev-geo-${candidateVersionText}-linux-x86_64.AppImage"
         Write-Output "Planned source tag: v$candidateVersionText"
         Write-Output "Planned distribution tag: tastegeo-v$candidateVersionText"
         Write-Output 'Plan only: project files must remain unchanged, so version-bound child plans were not run with stale metadata.'
@@ -465,12 +465,12 @@ $checksumInputs = @(
     "windows-x86_64\tastegeo_${version}_windows_x64.msi",
     "windows-x86_64\tastegeo_${version}_windows_x64-setup.exe",
     'windows-x86_64\tastegeo-windows-sbom.cdx.json',
-    "linux-x86_64\tastegeo_${version}_linux_x86_64.tar.gz",
-    "linux-x86_64\tastegeo_${version}_linux_x86_64.tar.gz.sig",
-    "linux-x86_64\tastegeo_${version}_linux_x86_64.deb",
-    "linux-x86_64\tastegeo_${version}_linux_x86_64.deb.sig",
-    "linux-x86_64\tastegeo_${version}_linux_x86_64.AppImage",
-    "linux-x86_64\tastegeo_${version}_linux_x86_64.AppImage.sig",
+    "linux-x86_64\tastedev-geo-${version}-linux-x86_64.tar.gz",
+    "linux-x86_64\tastedev-geo-${version}-linux-x86_64.tar.gz.sig",
+    "linux-x86_64\tastedev-geo-${version}-linux-x86_64.deb",
+    "linux-x86_64\tastedev-geo-${version}-linux-x86_64.deb.sig",
+    "linux-x86_64\tastedev-geo-${version}-linux-x86_64.AppImage",
+    "linux-x86_64\tastedev-geo-${version}-linux-x86_64.AppImage.sig",
     'linux-x86_64\tastegeo-linux-sbom.cdx.json'
 )
 $checksumInputs | ForEach-Object {

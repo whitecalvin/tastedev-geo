@@ -22,8 +22,13 @@ $packageName = ([string]$config.packageNamePattern).Replace('{version}', $versio
 $output = [IO.Path]::GetFullPath((Join-Path $root $config.outputDirectory))
 $packagePath = Join-Path $output $packageName
 $signaturePath = "$packagePath.sig"
-$debName = "tastegeo_${version}_linux_x86_64.deb"
-$appImageName = "tastegeo_${version}_linux_x86_64.AppImage"
+# TASTEDEV 제품으로 편입(2026-10-01): 리눅스 설치 이름은 tastedev-geo, 파일은 tastedev-geo-<판>-linux-x86_64.*
+# (공용 출시 도구 1.0.98 과 같은 꼴). 옛 설치 이름 tastegeo 는 deb 의 Provides · Replaces · Conflicts 로 이어 준다.
+$linuxPackageName = 'tastedev-geo'
+$linuxLegacyPackageName = 'tastegeo'
+$linuxFileBase = "$linuxPackageName-$version-linux-x86_64"
+$debName = "$linuxFileBase.deb"
+$appImageName = "$linuxFileBase.AppImage"
 $debPath = Join-Path $output $debName
 $appImagePath = Join-Path $output $appImageName
 $sbomPath = Join-Path $output 'tastegeo-linux-sbom.cdx.json'
@@ -128,7 +133,7 @@ $sourceArchive = Join-Path $staging 'source.tar'
 $sourceHashPath = "$sourceArchive.sha256"
 $binary = Join-Path $staging 'tastegeo-server'
 $provenance = Join-Path $staging 'binary-provenance.json'
-$packageDirectory = Join-Path $staging "tastegeo_${version}_linux_x86_64"
+$packageDirectory = Join-Path $staging $linuxFileBase
 $remoteDirectory = "$($config.releaseSourceRoot)/v${version}-$($linuxBuildRevision.Substring(0,12))"
 $target = "$($config.user)@$($config.host)"
 $sshOptions = @(
@@ -220,7 +225,7 @@ fi
 rm -rf "$release_dir/installers"
 mkdir -p "$release_dir/installers"
 cat > "$release_dir/packager.linux.json" <<'JSON'
-{"name":"tastegeo","productName":"TasteGeo","version":"__VERSION__","identifier":"com.gxsoft.tastegeo","publisher":"GXSOFT","description":"TasteGeo native geospatial server","authors":["GXSOFT"],"icons":["__REMOTE__/source/assets/pwa/pwa-icon-512.png"],"binaries":[{"path":"tastegeo-server","main":true}],"binariesDir":"__REMOTE__","outDir":"__REMOTE__/installers","formats":["deb","appimage"],"resources":[{"src":"__REMOTE__/source/packaging/linux/tastegeo.service","target":"packaging/tastegeo.service"},{"src":"__REMOTE__/source/packaging/linux/install-daemon.sh","target":"packaging/install-daemon.sh"},{"src":"__REMOTE__/source/packaging/linux/remove-daemon.sh","target":"packaging/remove-daemon.sh"},{"src":"__REMOTE__/source/docs/native-config.example.json","target":"config/native-config.example.json"}],"linux":{"generateDesktopEntry":true},"deb":{"packageName":"tastegeo","section":"utils","priority":"optional"}}
+{"name":"tastegeo","productName":"TasteGeo","version":"__VERSION__","identifier":"com.gxsoft.tastedev.geo","publisher":"GXSOFT","description":"TasteGeo native geospatial server","authors":["GXSOFT"],"icons":["__REMOTE__/source/assets/pwa/pwa-icon-512.png"],"binaries":[{"path":"tastegeo-server","main":true}],"binariesDir":"__REMOTE__","outDir":"__REMOTE__/installers","formats":["deb","appimage"],"resources":[{"src":"__REMOTE__/source/packaging/linux/tastegeo.service","target":"packaging/tastegeo.service"},{"src":"__REMOTE__/source/packaging/linux/install-daemon.sh","target":"packaging/install-daemon.sh"},{"src":"__REMOTE__/source/packaging/linux/remove-daemon.sh","target":"packaging/remove-daemon.sh"},{"src":"__REMOTE__/source/docs/native-config.example.json","target":"config/native-config.example.json"}],"linux":{"generateDesktopEntry":true},"deb":{"packageName":"__PACKAGE_NAME__","section":"utils","priority":"optional"}}
 JSON
 "$packager" --config "$release_dir/packager.linux.json"
 deb_count="$(find "$release_dir/installers" -maxdepth 1 -type f -name '*.deb' | wc -l)"
@@ -228,6 +233,18 @@ appimage_count="$(find "$release_dir/installers" -maxdepth 1 -type f -name '*.Ap
 [[ "$deb_count" == 1 && "$appimage_count" == 1 ]]
 cp "$(find "$release_dir/installers" -maxdepth 1 -type f -name '*.deb')" "$release_dir/__DEB__"
 cp "$(find "$release_dir/installers" -maxdepth 1 -type f -name '*.AppImage')" "$release_dir/__APPIMAGE__"
+# 설치 이름을 확정하고 옛 이름(__LEGACY_NAME__)을 이어 준다(공용 Build-LinuxPackageSet.sh 의 set_deb_package_name 과 같다).
+deb_work="$release_dir/deb-rename"
+rm -rf "$deb_work"
+dpkg-deb --raw-extract "$release_dir/__DEB__" "$deb_work"
+control="$deb_work/DEBIAN/control"
+sed -i "s/^Package: .*/Package: __PACKAGE_NAME__/" "$control"
+sed -i '/^Provides:/d; /^Replaces:/d; /^Conflicts:/d' "$control"
+printf 'Provides: %s\nReplaces: %s\nConflicts: %s\n' '__LEGACY_NAME__' '__LEGACY_NAME__' '__LEGACY_NAME__' >>"$control"
+grep -Fxq 'Package: __PACKAGE_NAME__' "$control" || { echo 'DEB package name was not set.' >&2; exit 1; }
+dpkg-deb --root-owner-group --build "$deb_work" "$release_dir/__DEB__" >/dev/null
+rm -rf "$deb_work"
+[[ "$(dpkg-deb -f "$release_dir/__DEB__" Package)" == '__PACKAGE_NAME__' ]]
 printf '{"schema_version":1,"source_commit":"__HEAD__","candidate_sha256":"%s"}\n' "$digest" > "$release_dir/binary-provenance.json"
 '@
     $buildScript = $buildScript.Replace('__REMOTE__', $remoteDirectory).
@@ -236,6 +253,8 @@ printf '{"schema_version":1,"source_commit":"__HEAD__","candidate_sha256":"%s"}\
         Replace('__VERSION__', $version).
         Replace('__DEB__', $debName).
         Replace('__APPIMAGE__', $appImageName).
+        Replace('__PACKAGE_NAME__', $linuxPackageName).
+        Replace('__LEGACY_NAME__', $linuxLegacyPackageName).
         Replace("`r`n", "`n") + "`n"
     $buildScriptBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($buildScript))
     & ssh.exe @sshOptions $target "printf '%s' '$buildScriptBase64' | base64 -d | bash"

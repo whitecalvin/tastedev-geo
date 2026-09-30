@@ -66,7 +66,11 @@ foreach ($token in @(
     '.AppImage',
     'ssh-keygen',
     '$linuxBuildRevision = $BinarySourceRevision',
-    'Application build inputs changed after the reusable Linux binary source revision.'
+    'Application build inputs changed after the reusable Linux binary source revision.',
+    # TASTEDEV 편입(2026-10-01): 설치 이름 tastedev-geo, 옛 이름 tastegeo 는 Provides · Replaces · Conflicts
+    "`$linuxPackageName = 'tastedev-geo'",
+    '"identifier":"com.gxsoft.tastedev.geo"',
+    'Provides: %s\nReplaces: %s\nConflicts: %s\n'
 )) {
     if (-not $linuxBuilder.Contains($token, [StringComparison]::OrdinalIgnoreCase)) { throw "Linux package contract is missing: $token" }
 }
