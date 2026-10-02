@@ -1,14 +1,18 @@
 // 앱 안 공지 공통 모듈의 시험 사례 — 앱마다 제 시험 도구(node --test · vitest)로 돌립니다.
 //
-// 이 파일은 시험 도구를 모릅니다: `announcementCases(모듈)` 이 [이름, 함수] 목록을 돌려주고, 앱의 작은 시험 파일이
+// 이 파일은 시험 도구를 모릅니다: `announcementCases(순수 모듈, 화면 모듈)` 이 [이름, 함수] 목록을 돌려주고, 앱의 작은 시험 파일이
 // 그것을 `test(이름, 함수)` 로 등록합니다. 단언은 node:assert 입니다(두 도구 모두에서 돕니다).
 // 네트워크에 나가지 않습니다 — 가져오기는 가짜 fetch 로 봅니다.
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import type * as Module from "./announcements.ts";
+import type * as View from "./announcements-view.ts";
 
 type Case = { name: string; run: () => void | Promise<void> };
 
@@ -36,7 +40,7 @@ function fakeFetch(answer: { ok: boolean; text: string } | Error): typeof fetch 
   }) as unknown as typeof fetch;
 }
 
-export function announcementCases(m: typeof Module): Case[] {
+export function announcementCases(m: typeof Module, v: typeof View): Case[] {
   return [
     {
       name: "응답을 읽고 서버 순서를 지킨다",
@@ -205,7 +209,7 @@ export function announcementCases(m: typeof Module): Case[] {
       name: "띠: 긴급 먼저 · 닫기 없음 · 자세히 보기 링크 · 1/3",
       run: () => {
         const items = m.parseAnnouncements(FIXTURE);
-        const html = renderToStaticMarkup(createElement(m.AnnouncementBar, { items }));
+        const html = renderToStaticMarkup(createElement(v.AnnouncementBar, { items }));
         assert.ok(html.includes('data-announcement-level="urgent"'));
         assert.ok(html.includes('aria-label="긴급 공지: 서버 점검 안내"'));
         assert.ok(!html.includes('aria-label="공지 닫기"'), "긴급은 닫기가 없다");
@@ -221,19 +225,19 @@ export function announcementCases(m: typeof Module): Case[] {
       name: "띠: 닫은 업데이트는 빠지고 안내에는 닫기가 있다, 없으면 그리지 않는다",
       run: () => {
         const items = m.parseAnnouncements(FIXTURE).filter((x) => x.level !== "urgent");
-        const html = renderToStaticMarkup(createElement(m.AnnouncementBar, { items, initialSeen: ["p1"] }));
+        const html = renderToStaticMarkup(createElement(v.AnnouncementBar, { items, initialSeen: ["p1"] }));
         assert.ok(html.includes('data-announcement-level="info"'));
         assert.ok(html.includes('aria-label="공지 닫기"'));
         assert.ok(!html.includes("1/"), "한 건이면 넘기기가 없다");
-        assert.equal(renderToStaticMarkup(createElement(m.AnnouncementBar, { items, initialSeen: ["p1", "i1"] })), "");
-        assert.equal(renderToStaticMarkup(createElement(m.AnnouncementBar, { items: [] })), "");
+        assert.equal(renderToStaticMarkup(createElement(v.AnnouncementBar, { items, initialSeen: ["p1", "i1"] })), "");
+        assert.equal(renderToStaticMarkup(createElement(v.AnnouncementBar, { items: [] })), "");
       },
     },
     {
       name: "띠: 긴 본문은 더 보기, 문구는 앱이 넘긴다",
       run: () => {
         const items = m.parseAnnouncements({ announcements: [{ id: "l", level: "update", title: "긴 공지", body: "하나\n둘\n셋" }] });
-        const html = renderToStaticMarkup(createElement(m.AnnouncementBar, { items, texts: { ...m.KO_TEXTS, showMore: "More" } }));
+        const html = renderToStaticMarkup(createElement(v.AnnouncementBar, { items, texts: { ...m.KO_TEXTS, showMore: "More" } }));
         assert.ok(html.includes("More"));
         assert.ok(html.includes("white-space:pre-line"));
         assert.equal(m.likelyLong("짧음"), false);
@@ -386,10 +390,10 @@ export function announcementCases(m: typeof Module): Case[] {
       run: () => {
         const items = m.parseAnnouncements(FIXTURE);
         const store = { getItem: () => null, setItem: () => undefined };
-        const html = renderToStaticMarkup(createElement(m.AnnouncementBar, { items, session: { store, key: "k" } }));
+        const html = renderToStaticMarkup(createElement(v.AnnouncementBar, { items, session: { store, key: "k" } }));
         assert.ok(html.includes('data-announcement-level="urgent"'));
         assert.ok(html.includes('aria-label="공지 닫기"'), "긴급도 이번 실행에서 닫을 수 있다");
-        const old = renderToStaticMarkup(createElement(m.AnnouncementBar, { items }));
+        const old = renderToStaticMarkup(createElement(v.AnnouncementBar, { items }));
         assert.ok(!old.includes('aria-label="공지 닫기"'));
         assert.ok(!old.includes("<img"), "imageSrc 가 없으면 그림을 그리지 않는다");
       },
@@ -403,20 +407,37 @@ export function announcementCases(m: typeof Module): Case[] {
           ],
         });
         const src = (one: { id: string }) => `/api/announcements/image?id=${one.id}`;
-        const thumb = renderToStaticMarkup(createElement(m.AnnouncementBar, { items, imageSrc: src }));
+        const thumb = renderToStaticMarkup(createElement(v.AnnouncementBar, { items, imageSrc: src }));
         assert.ok(thumb.includes('src="/api/announcements/image?id=a"') && thumb.includes('alt=""') && thumb.includes('width="44"'));
         assert.ok(thumb.includes("새 판 그림") && thumb.includes("자세히 보기"));
         const only = m.parseAnnouncements({
           announcements: [{ id: "b", level: "info", title: "가을 행사", body: "본문", url: "https://tastedev.net/b", imageUrl: "https://tastedev.net/b.png", imageOnly: true }],
         });
-        const html = renderToStaticMarkup(createElement(m.AnnouncementBar, { items: only, imageSrc: src }));
+        const html = renderToStaticMarkup(createElement(v.AnnouncementBar, { items: only, imageSrc: src }));
         assert.ok(html.includes('alt="가을 행사"'));
         assert.ok(!html.includes("<strong"), "제목 글을 그리지 않는다");
         assert.ok(!html.includes("자세히 보기"), "링크는 그림 전체");
         assert.ok(/<a [^>]*href="https:\/\/tastedev.net\/b"[^>]*><img /.test(html));
         // 앱이 null 을 주면 글만.
-        const text = renderToStaticMarkup(createElement(m.AnnouncementBar, { items: only, imageSrc: () => null }));
+        const text = renderToStaticMarkup(createElement(v.AnnouncementBar, { items: only, imageSrc: () => null }));
         assert.ok(text.includes("가을 행사") && !text.includes("<img"));
+      },
+    },
+    {
+      name: "나눔: announcements.ts 는 React 없이 순수, announcements-view.ts 는 \"use client\" 로 시작",
+      run: () => {
+        // 시험 환경(jsdom)의 URL 과 섞이지 않게 경로 문자열로 읽는다.
+        const here = dirname(fileURLToPath(import.meta.url));
+        // 서버 모듈(route handler · *-server.ts)이 순수 파일만 끌어와도 Next(Turbopack) 빌드가 서도록 지킨다.
+        const pure = readFileSync(join(here, "announcements.ts"), "utf8");
+        const view = readFileSync(join(here, "announcements-view.ts"), "utf8");
+        assert.doesNotMatch(pure, /from\s+["'](react|react-dom)(\/[^"']*)?["']/, "announcements.ts 는 react 를 끌어오지 않는다");
+        assert.doesNotMatch(pure, /\buse(Effect|LayoutEffect|State|Memo|Ref|Callback)\s*\(/, "announcements.ts 에는 훅이 없다");
+        assert.doesNotMatch(pure, /^\s*["']use client["']/m, "순수 파일에는 \"use client\" 가 없다");
+        assert.ok(view.replace(/^\uFEFF/, "").startsWith('"use client";'), "announcements-view.ts 는 \"use client\" 로 시작한다");
+        assert.match(view, /from "\.\/announcements\.ts"/, "화면 파일은 순수 파일을 끌어온다");
+        assert.equal(typeof v.AnnouncementBar, "function");
+        assert.equal("AnnouncementBar" in m, false, "순수 파일은 띠를 내보내지 않는다");
       },
     },
   ];

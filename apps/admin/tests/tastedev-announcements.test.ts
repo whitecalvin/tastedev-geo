@@ -7,9 +7,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import * as announcements from '@/lib/tastedev-announcements/announcements';
+import * as announcementsView from '@/lib/tastedev-announcements/announcements-view';
 import { announcementCases } from '@/lib/tastedev-announcements/announcements.cases';
 
-for (const one of announcementCases(announcements)) test(one.name, one.run);
+for (const one of announcementCases(announcements, announcementsView)) test(one.name, one.run);
 
 // 공통 공지 원본이 바뀌면 서버 사본(lib/announcements-core.ts)도 갱신하도록 계약 불일치를 곧바로 드러낸다.
 test('React 없는 서버 공지 계약이 공통 원본과 같다', () => {

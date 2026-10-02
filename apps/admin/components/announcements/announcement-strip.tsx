@@ -11,7 +11,8 @@ import { useMemo, type MouseEvent } from "react";
 
 import { noteDismissed, openedMoreInfo, sessionStore, useAnnouncements } from "@/components/announcements/announcement-store";
 import { CLOSED_KEY, SEEN_KEY, announcementImageSrc } from "@/lib/announcement-memory";
-import { AnnouncementBar, routeAnnouncements, type BarColors } from "@/lib/tastedev-announcements/announcements";
+import { routeAnnouncements, type BarColors } from "@/lib/tastedev-announcements/announcements";
+import { AnnouncementBar } from "@/lib/tastedev-announcements/announcements-view";
 
 // 홈페이지 공지 색 대응(규격 2-13): 안내 accent · 업데이트 success · 긴급 danger, 옅은 바탕은 면에 10%, 테두리는 26%.
 const soft = (ink: string) => `color-mix(in srgb, ${ink} 10%, var(--bg))`;
