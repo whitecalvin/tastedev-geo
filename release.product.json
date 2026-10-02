@@ -24,10 +24,20 @@
   },
   "websitePromotion": {
     "delivery": "local-push",
-    "localRepositoryRelativePath": "../tastegeo-web",
+    "localRepositoryRelativePath": "../../../../TASTEGEO/sources/v1.0/tastegeo-web",
     "branch": "main",
     "manifestPath": "data/releases/tastegeo.json"
   },
+  "additionalWebsitePromotions": [
+    {
+      "delivery": "local-push",
+      "localRepositoryRelativePath": "../tastedev-web",
+      "branch": "main",
+      "manifestPath": "data/releases/tastegeo.json",
+      "websiteRepository": "whitecalvin/tastedev-web",
+      "productId": "geo"
+    }
+  ],
   "artifacts": [
     {
       "platform": "Windows",
