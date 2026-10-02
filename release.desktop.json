@@ -66,9 +66,10 @@
     "sourceRoot": "/home/whitecalvin/tastedev-release-sources",
     "icon": "packaging/linux/tastegeo.png",
     "desktopCategories": "Network;Science;Geography;",
-    "packageFormats": ["deb", "appimage"],
+    "packageFormats": ["deb", "appimage", "rpm"],
     "prepareScript": "scripts/build-admin-linux.sh",
-    "packageScript": "scripts/package-linux-release.sh"
+    "packageScript": "scripts/package-linux-release.sh",
+    "rpmLicense": "GPL-2.0-or-later"
   },
   "ssh": {
     "identityFileFromUserProfile": ".ssh/id_ed25519",

@@ -11,12 +11,13 @@ packager_script=""
 icon_path=""
 desktop_categories_base64=""
 formats="deb,appimage"
+rpm_license=""
 
 usage() {
   cat <<'EOF'
 Usage: ./scripts/package-linux-release.sh --payload-dir PATH --output-dir PATH \
   --package-name NAME --version X.Y.Z --packager-script PATH --icon PATH \
-  --desktop-categories-base64 BASE64 [--formats deb,appimage]
+  --desktop-categories-base64 BASE64 [--formats deb,appimage,rpm] [--rpm-license TEXT]
 
 Called by the shared release tool (release.desktop.json linux.packageScript)
 on the Linux build host after the Rust binary (payload dir) and the admin web
@@ -36,7 +37,7 @@ while (($#)); do
     --icon) icon_path="${2:?missing value for --icon}"; shift 2 ;;
     --desktop-categories-base64) desktop_categories_base64="${2:?missing value for --desktop-categories-base64}"; shift 2 ;;
     --formats) formats="${2?missing value for --formats}"; shift 2 ;;  # 빈 값 = 설치 패키지 없음
-    --rpm-license) shift 2 ;;  # RPM 은 만들지 않는다(release.desktop.json linux.packageFormats)
+    --rpm-license) rpm_license="${2:?missing value for --rpm-license}"; shift 2 ;;
     --help|-h) usage; exit 0 ;;
     *) echo "unknown argument: $1" >&2; usage >&2; exit 2 ;;
   esac
@@ -57,15 +58,29 @@ if [[ "$package_name" != "tastedev-geo-${version}-linux-x86_64" ]]; then
 fi
 build_deb=false
 build_appimage=false
+build_rpm=false
 packager_formats=()
 IFS=',' read -r -a requested_formats <<< "$formats"
 for format in "${requested_formats[@]}"; do
   case "$format" in
     deb) build_deb=true; packager_formats+=(deb) ;;
     appimage) build_appimage=true; packager_formats+=(appimage) ;;
+    rpm) build_rpm=true ;;  # DEB 파일 트리로 만든다(TASTEMAIL 과 같다), 공용 패키저에는 넘기지 않는다
     *) echo "unsupported TASTEGEO Linux package format: ${format}" >&2; exit 2 ;;
   esac
 done
+if [[ "$build_rpm" == true && "$build_deb" != true ]]; then
+  echo 'TASTEGEO RPM is built from the DEB file tree; request deb together with rpm' >&2
+  exit 2
+fi
+if [[ "$build_rpm" == true && ( -z "$rpm_license" || "$rpm_license" == *$'\n'* ) ]]; then
+  echo 'RPM packaging requires a single-line --rpm-license' >&2
+  exit 2
+fi
+if [[ "$build_rpm" == true ]] && ! command -v rpmbuild >/dev/null 2>&1; then
+  echo 'RPM packaging requires rpmbuild. On Ubuntu, install it first: sudo apt install rpm' >&2
+  exit 2
+fi
 desktop_categories="$(printf '%s' "$desktop_categories_base64" | base64 --decode)"
 binary_path="${payload_dir}/tastegeo-server"
 admin_root="${source_dir}/apps/admin"
@@ -284,5 +299,107 @@ rebuilt_deb="${output_dir}/.${package_base}.deb.new"
 SOURCE_DATE_EPOCH=0 dpkg-deb --root-owner-group --build "$deb_root" "$rebuilt_deb"
 mv -f -- "$rebuilt_deb" "$deb_path"
 
+if [[ "$build_rpm" == true ]]; then
+  # DEB 와 같은 파일 트리로 RPM 을 만든다(TASTEMAIL 의 package-linux-release.sh 와 같은 꼴). 달라지는 것은 두 가지다.
+  #  - systemd 유닛: Fedora · RHEL 은 /lib 가 /usr/lib 를 가리키는 링크라 /usr/lib/systemd/system 으로 옮긴다.
+  #  - 설치 스크립트: postinst · postrm 은 인자를 보지 않으므로 그대로 쓰고, prerm 만 RPM 인자 규칙(제거일 때 $1 = 0)으로 다시 쓴다.
+  rpm_top="${stage_dir}/rpmbuild"
+  rpm_root="${stage_dir}/rpm-root"
+  mkdir -p -- "$rpm_top"/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS} "$rpm_root"
+  cp -a -- "${deb_root}/." "${rpm_root}/"
+  rm -rf -- "${rpm_root}/DEBIAN"
+  install -d -m 0755 "${rpm_root}/usr/lib/systemd/system"
+  mv -- "${rpm_root}/lib/systemd/system/"* "${rpm_root}/usr/lib/systemd/system/"
+  rmdir -- "${rpm_root}/lib/systemd/system" "${rpm_root}/lib/systemd" "${rpm_root}/lib" 2>/dev/null || true
+  if [[ -e "${rpm_root}/lib" ]]; then
+    echo 'unexpected files remain under /lib in the RPM tree' >&2
+    exit 1
+  fi
+
+  # %files: 이 제품만 쓰는 폴더는 통째로 담고(관리자 웹 node_modules 의 파일 이름을 하나하나 이스케이프하지 않아도 된다),
+  # 다른 패키지와 함께 쓰는 폴더는 파일만 담는다. 목록에 빠진 파일이 있으면 멈춘다.
+  owned_dirs=(opt/tastegeo usr/lib/tastegeo usr/libexec/tastegeo usr/share/doc/tastegeo)
+  shared_dirs=(usr/bin usr/lib/systemd/system usr/share/applications usr/share/icons usr/share/pixmaps)
+  files_list="${rpm_top}/SOURCES/files.list"
+  : >"$files_list"
+  for dir in "${owned_dirs[@]}"; do
+    if [[ -e "${rpm_root}/${dir}" ]]; then printf '/%s\n' "$dir" >>"$files_list"; fi
+  done
+  (cd -- "$rpm_root" && find "${shared_dirs[@]}" \( -type f -o -type l \) -print 2>/dev/null | LC_ALL=C sort | sed 's|^|/|') >>"$files_list"
+  while IFS= read -r -d '' entry; do
+    relative="${entry#"$rpm_root"/}"
+    covered=false
+    for dir in "${owned_dirs[@]}"; do
+      if [[ "$relative" == "$dir" || "$relative" == "$dir"/* ]]; then covered=true; break; fi
+    done
+    if [[ "$covered" != true ]] && ! grep -Fxq "/${relative}" "$files_list"; then
+      echo "file is not covered by the RPM file list: /${relative}" >&2
+      exit 1
+    fi
+  done < <(find "$rpm_root" \( -type f -o -type l \) -print0)
+  if grep -q '[[:space:]%*?[]' "$files_list"; then
+    echo 'RPM file list contains characters that need escaping' >&2
+    exit 1
+  fi
+
+  # 스크립트 안의 % 는 RPM 매크로로 읽히지 않게 %% 로 둔다.
+  rpm_script() { sed 's/%/%%/g' -- "$1"; }
+  tar --sort=name --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeric-owner \
+    -C "$rpm_root" -czf "${rpm_top}/SOURCES/rootfs.tar.gz" .
+  {
+    cat <<EOF
+Name: tastedev-geo
+Provides: tastegeo = ${version}-1
+Obsoletes: tastegeo < ${version}-1
+Version: ${version}
+Release: 1
+Summary: TASTEGEO native geospatial server and admin console
+License: ${rpm_license}
+URL: https://tastegeo.com/docs
+BuildArch: x86_64
+# 관리자 웹 node_modules 안의 스크립트 머리줄 · 네이티브 모듈 때문에 엉뚱한 의존성이 붙지 않게 자동 탐지를 끈다.
+AutoReqProv: no
+Requires: systemd
+Source0: rootfs.tar.gz
+%global debug_package %{nil}
+%global __os_install_post %{nil}
+
+%description
+TASTEGEO native geospatial (OGC WMS/WFS/WMTS) server with the local admin console.
+
+%prep
+
+%build
+
+%install
+mkdir -p %{buildroot}
+tar -xzf %{SOURCE0} -C %{buildroot}
+EOF
+    printf '\n%%post\n'
+    rpm_script "${deb_root}/DEBIAN/postinst"
+    cat <<'EOF'
+
+%preun
+if [ "$1" -eq 0 ] && command -v systemctl >/dev/null 2>&1; then
+  systemctl disable --now tastegeo-admin.service tastegeo.service || true
+fi
+exit 0
+
+%postun
+EOF
+    rpm_script "${deb_root}/DEBIAN/postrm"
+    printf '\n%%files -f %s\n' "$files_list"
+  } >"${rpm_top}/SPECS/tastegeo.spec"
+  rpmbuild -bb --define "_topdir ${rpm_top}" --define '_build_id_links none' "${rpm_top}/SPECS/tastegeo.spec"
+  mapfile -t built_rpms < <(find "${rpm_top}/RPMS" -type f -name 'tastedev-geo-*.rpm' -print)
+  if [[ "${#built_rpms[@]}" != 1 ]]; then
+    echo "expected one TASTEGEO RPM; found ${#built_rpms[@]}" >&2
+    exit 1
+  fi
+  mv -f -- "${built_rpms[0]}" "${output_dir}/${package_base}.rpm"
+  echo "Linux RPM package: ${output_dir}/${package_base}.rpm"
+fi
+
 sha256sum "$package_path" "$deb_path"
 if [[ "$build_appimage" == true ]]; then sha256sum "${output_dir}/${package_base}.AppImage"; fi
+if [[ "$build_rpm" == true ]]; then sha256sum "${output_dir}/${package_base}.rpm"; fi
