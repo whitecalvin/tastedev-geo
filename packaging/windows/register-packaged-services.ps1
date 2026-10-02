@@ -40,6 +40,20 @@ function Read-ServiceName([string]$Path, [string]$Prefix) {
     return $name
 }
 
+function Set-LocalServiceAccount([string]$Name) {
+    # Windows PowerShell 5.1(MSI · NSIS 가 부름)은 빈 문자열 인자를 네이티브 명령에 넘기지 않는다. 그래서
+    # sc.exe config <이름> obj= ... password= '' 의 빈 비밀번호가 빠져 sc 가 사용법만 찍고 실패했다(2026-10-03).
+    # 서비스 계정은 WMI(Win32_Service.Change)로 바꾼다.
+    $service = Get-CimInstance -ClassName Win32_Service -Filter "Name='$Name'"
+    if ($null -eq $service) { throw "Service not found: $Name" }
+    $result = Invoke-CimMethod -InputObject $service -MethodName Change -Arguments @{
+        StartName = 'NT AUTHORITY\LocalService'; StartPassword = ''
+    }
+    if ($result.ReturnValue -ne 0) {
+        throw "Failed to run $Name as NT AUTHORITY\LocalService (Win32_Service.Change returned $($result.ReturnValue))."
+    }
+}
+
 function Invoke-Sc([string[]]$Arguments) {
     $output = @(& sc.exe @Arguments 2>&1)
     if ($LASTEXITCODE -ne 0) {
@@ -255,7 +269,7 @@ foreach ($definition in $definitions) {
         Invoke-Sc @('config', $definition.Name, 'binPath=', $definition.BinaryPath, 'start=', 'auto', 'DisplayName=', $definition.DisplayName)
         Invoke-Sc @('description', $definition.Name, $definition.Description)
     }
-    Invoke-Sc @('config', $definition.Name, 'obj=', 'NT AUTHORITY\LocalService', 'password=', '')
+    Set-LocalServiceAccount $definition.Name
     Invoke-Sc @('failure', $definition.Name, 'reset=', '86400', 'actions=', 'restart/60000/restart/60000/restart/60000')
     Invoke-Sc @('failureflag', $definition.Name, '1')
 }
