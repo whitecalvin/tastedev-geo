@@ -21,6 +21,10 @@ The first password is in an administrators-only file:
 
   Get-Content "$env:ProgramData\TASTEGEO\setup\initial-admin-password"
 
+Change it after the first sign-in: System > Admin account (시스템 › 관리자 계정).
+The changed password hash is kept in %ProgramData%\TASTEGEO\state\admin-credentials;
+delete that file to fall back to the first password.
+
 ZIP
 ---
 Extract the archive to a permanent folder (for example C:\Program Files\tastedev\geo),

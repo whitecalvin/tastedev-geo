@@ -3,6 +3,7 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getAdminAuthConfig } from './config';
+import { credentialTag, effectivePasswordHash } from './credentials';
 import { decryptSession, encryptSession, type AdminSessionPayload } from './crypto';
 import { loginPath } from './navigation';
 
@@ -17,6 +18,8 @@ export async function getAdminSession(): Promise<AdminUser | null> {
     const config = getAdminAuthConfig();
     const session = decryptSession(token, config.sessionSecret);
     if (!session) return null;
+    // 비밀번호를 바꾼 뒤에는 그 전에 받은 세션(다른 브라우저 포함)을 받지 않는다.
+    if (session.credential !== credentialTag(currentPasswordHash())) return null;
     return {
       userId: session.userId,
       username: session.username,
@@ -33,6 +36,12 @@ export async function requireAdminSession(returnTo: string): Promise<AdminUser> 
   redirect(loginPath(returnTo));
 }
 
+/** 지금 로그인에 쓰는 비밀번호 해시 — 화면에서 바꾼 것(TASTEGEO_ADMIN_CREDENTIALS_FILE)이 있으면 그것. */
+export function currentPasswordHash(): string {
+  const config = getAdminAuthConfig();
+  return effectivePasswordHash(config.passwordHash, config.credentialsFile);
+}
+
 export function createAdminSessionToken(now = Date.now()): { token: string; maxAge: number } {
   const config = getAdminAuthConfig();
   const expiresAt = now + config.sessionTtlSeconds * 1_000;
@@ -43,6 +52,7 @@ export function createAdminSessionToken(now = Date.now()): { token: string; maxA
       displayName: config.displayName,
       issuedAt: now,
       expiresAt,
+      credential: credentialTag(currentPasswordHash()),
     }, config.sessionSecret),
     maxAge: config.sessionTtlSeconds,
   };

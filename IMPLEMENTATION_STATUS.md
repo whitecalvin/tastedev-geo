@@ -9,6 +9,13 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
 
 ## Verified current state
 
+- 2026-10-03 Admin password change in the admin app (시스템 › 관리자 계정, `POST /api/auth/password`): verifies the
+  current password (same failure limit as sign-in), stores only the new PBKDF2 hash atomically in
+  `TASTEGEO_ADMIN_CREDENTIALS_FILE` (Windows `%ProgramData%\TASTEGEO\state\admin-credentials`, Linux
+  `/var/lib/tastegeo/admin/credentials`, admin unit `ReadWritePaths`), which takes precedence over the installer hash;
+  sessions carry a password tag so a change ends sessions elsewhere. Installers add the setting to existing
+  `admin.env` files. Typecheck, lint and 54 tests pass; change, old-password rejection and new-password sign-in were
+  checked in the browser.
 - 2026-10-02 In-app announcements (spec 2-13) ported from TASTEMAIL into the admin app: shared module copy
   `apps/admin/lib/tastedev-announcements` (identical to `tastedev-common/web-announcements`, checked by
   `check-shared.ps1`), app-server fetch of `tastedev.net/api/announcements?product=tastegeo&locale=ko` with a 5-minute

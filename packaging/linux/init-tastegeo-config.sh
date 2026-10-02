@@ -26,6 +26,8 @@ fi
 install -d -m 0750 -o root -g tastegeo /etc/tastegeo
 install -d -m 0750 -o tastegeo -g tastegeo /var/lib/tastegeo /var/cache/tastegeo /var/log/tastegeo
 install -d -m 0700 -o root -g root /var/lib/tastegeo/setup
+# 화면(시스템 › 관리자 계정)에서 바꾼 비밀번호의 해시를 관리자 웹(tastegeo)이 쓰는 곳.
+install -d -m 0700 -o tastegeo -g tastegeo /var/lib/tastegeo/admin
 install -d -m 0755 -o root -g root /srv/tastegeo
 install -d -m 0750 -o root -g tastegeo /srv/tastegeo/data
 
@@ -94,5 +96,9 @@ TASTEGEO_ADMIN_PASSWORD_HASH='${hash}'
 TASTEGEO_ADMIN_SESSION_SECRET=$(random_token 48)
 TASTEGEO_ADMIN_DISPLAY_NAME=TASTEGEO 운영자
 TASTEGEO_TRUST_PROXY=false
+TASTEGEO_ADMIN_CREDENTIALS_FILE=/var/lib/tastegeo/admin/credentials
 EOF
+elif ! grep -q '^TASTEGEO_ADMIN_CREDENTIALS_FILE=' /etc/tastegeo/admin.env; then
+  # 이 기능 전에 설치한 PC — 자리만 더한다(다른 값은 그대로).
+  echo 'TASTEGEO_ADMIN_CREDENTIALS_FILE=/var/lib/tastegeo/admin/credentials' >>/etc/tastegeo/admin.env
 fi

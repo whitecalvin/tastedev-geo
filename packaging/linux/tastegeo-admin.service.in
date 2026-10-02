@@ -29,6 +29,8 @@ ProtectControlGroups=true
 RestrictSUIDSGID=true
 LockPersonality=true
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+# 화면에서 바꾼 관리자 비밀번호 해시(TASTEGEO_ADMIN_CREDENTIALS_FILE)만 쓴다.
+ReadWritePaths=/var/lib/tastegeo/admin
 
 [Install]
 WantedBy=multi-user.target

@@ -1,0 +1,69 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getAdminAuthConfig } from '@/lib/auth/config';
+import { hashPassword, verifyPassword } from '@/lib/auth/crypto';
+import { newPasswordProblem, PASSWORD_MAX, writeStoredPasswordHash } from '@/lib/auth/credentials';
+import { clearLoginFailures, hasSameOrigin, isLoginRateLimited, loginAttemptKey, recordLoginFailure } from '@/lib/auth/request';
+import {
+  ADMIN_SESSION_COOKIE,
+  adminSessionCookieOptions,
+  createAdminSessionToken,
+  currentPasswordHash,
+  getAdminSession,
+} from '@/lib/auth/session';
+
+export const runtime = 'nodejs';
+
+// 관리자 비밀번호 바꾸기 — POST { currentPassword, newPassword, confirmPassword }(JSON).
+// 로그인한 관리자만, 같은 출처만, 지금 비밀번호가 맞아야 한다(틀린 횟수는 로그인과 같은 규칙으로 막는다).
+// 새 해시는 TASTEGEO_ADMIN_CREDENTIALS_FILE 에 쓰고(lib/auth/credentials.ts), 이 브라우저에는 새 세션을 준다.
+// 다른 곳의 세션은 비밀번호 표가 맞지 않아 끝난다.
+
+function problem(status: number, code: string, message: string) {
+  return Response.json({ status, code, message }, { status, headers: { 'cache-control': 'no-store' } });
+}
+
+export async function POST(request: NextRequest) {
+  if (!hasSameOrigin(request)) return problem(403, 'INVALID_ORIGIN', '허용되지 않은 요청입니다.');
+  if (!(await getAdminSession())) return problem(401, 'UNAUTHENTICATED', '다시 로그인하세요.');
+
+  const contentLength = Number(request.headers.get('content-length') ?? '0');
+  if (Number.isFinite(contentLength) && contentLength > 8_192) return problem(413, 'PAYLOAD_TOO_LARGE', '요청이 너무 큽니다.');
+
+  let body: { currentPassword?: unknown; newPassword?: unknown; confirmPassword?: unknown };
+  try {
+    body = await request.json();
+  } catch {
+    return problem(400, 'INVALID_JSON', '요청 형식이 올바르지 않습니다.');
+  }
+  const text = (value: unknown) => (typeof value === 'string' ? value.slice(0, PASSWORD_MAX + 1) : '');
+  const current = text(body.currentPassword);
+  const next = text(body.newPassword);
+  const confirm = text(body.confirmPassword);
+
+  const config = getAdminAuthConfig();
+  if (!config.credentialsFile) {
+    return problem(409, 'NOT_CONFIGURED', '이 설치는 화면에서 비밀번호를 바꿀 수 없습니다(TASTEGEO_ADMIN_CREDENTIALS_FILE 없음). 설치 스크립트를 다시 실행하세요.');
+  }
+
+  const attemptKey = `password:${loginAttemptKey(request)}`;
+  if (isLoginRateLimited(attemptKey)) return problem(429, 'RATE_LIMITED', '틀린 시도가 많습니다. 15분 뒤 다시 시도하세요.');
+  if (!(await verifyPassword(current, currentPasswordHash()))) {
+    recordLoginFailure(attemptKey);
+    return problem(400, 'WRONG_PASSWORD', '지금 비밀번호가 맞지 않습니다.');
+  }
+  clearLoginFailures(attemptKey);
+
+  const reason = newPasswordProblem(current, next, confirm);
+  if (reason) return problem(400, 'INVALID_PASSWORD', reason);
+
+  try {
+    writeStoredPasswordHash(config.credentialsFile, await hashPassword(next));
+  } catch {
+    return problem(500, 'WRITE_FAILED', '새 비밀번호를 저장하지 못했습니다. 서비스 계정이 자격 증명 파일에 쓸 수 있는지 확인하세요.');
+  }
+
+  const { token, maxAge } = createAdminSessionToken();
+  const response = NextResponse.json({ status: 200, message: '비밀번호를 바꿨습니다. 다른 곳의 로그인은 끝났습니다.' }, { headers: { 'cache-control': 'no-store' } });
+  response.cookies.set(ADMIN_SESSION_COOKIE, token, adminSessionCookieOptions(maxAge));
+  return response;
+}

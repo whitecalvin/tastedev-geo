@@ -140,7 +140,7 @@ export function AdminShell({ children, user }: Props) {
         <span className="grow" />
         <AnnouncementBell />
         <span className="chip"><span className={serverDots[server]} />{serverLabels[server]}</span>
-        <span className="truncate">{user.displayName}<span className="ml-1.5 text-xs text-muted">{user.username}</span></span>
+        <Link href="/admin/system/account" className="truncate text-[var(--ink-soft)] no-underline hover:text-ink" title="관리자 계정 · 비밀번호 바꾸기">{user.displayName}<span className="ml-1.5 text-xs text-muted">{user.username}</span></Link>
         <LogoutButton variant="top" />
       </header>
 

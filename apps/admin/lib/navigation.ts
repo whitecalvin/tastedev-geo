@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import {
   Activity, BookOpen, Boxes, CircleGauge, Database, FileCode2, FolderTree, Grid2x2, Layers3,
-  Map, Image as ImageIcon, ServerCog, Settings, ShieldCheck, ScrollText, Wrench, Globe,
+  Map, Image as ImageIcon, ServerCog, Settings, ShieldCheck, ScrollText, Wrench, Globe, KeyRound,
 } from 'lucide-react';
 
 // 관리 메뉴 — 레일의 묶음과 왼쪽 판의 화면 나무(tastedev-admin lib/navigation.ts 와 같은 꼴).
@@ -36,6 +36,7 @@ export const navGroups: NavGroup[] = [
     { href: '/admin/system/logging', label: '로깅', icon: ScrollText },
     { href: '/admin/system/security', label: '보안', icon: ShieldCheck },
     { href: '/admin/system/operations', label: '운영 작업', icon: Wrench },
+    { href: '/admin/system/account', label: '관리자 계정', icon: KeyRound },
   ] },
 ];
 

@@ -55,6 +55,7 @@ npm run dev
 - `TASTEGEO_ADMIN_DISPLAY_NAME`: 화면에 표시할 운영자 이름
 - `TASTEGEO_ADMIN_SESSION_TTL_SECONDS`: 세션 수명(기본 28,800초)
 - `TASTEGEO_TRUST_PROXY`: 신뢰된 reverse proxy의 client IP header 사용 여부
+- `TASTEGEO_ADMIN_CREDENTIALS_FILE`: 화면(시스템 › 관리자 계정)에서 바꾼 비밀번호 해시를 둘 파일(절대 경로, 서비스 계정이 쓸 수 있는 곳). 있으면 `TASTEGEO_ADMIN_PASSWORD_HASH` 보다 먼저 쓰고, 비밀번호를 바꾸면 다른 브라우저의 세션은 끝난다. 비우면 바꾸기 기능이 꺼진다.
 
 실제 credential은 브라우저 코드, API 응답, audit 메시지에 포함하지 않습니다.
 카탈로그를 재구성하는 mutation이 10초를 넘기는 데이터 디렉터리에서는

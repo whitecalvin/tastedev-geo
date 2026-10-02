@@ -21,6 +21,8 @@ export type AdminSessionPayload = {
   displayName: string;
   issuedAt: number;
   expiresAt: number;
+  /** 세션을 만들 때의 비밀번호 표(credentialTag). 비밀번호가 바뀌면 맞지 않아 그 세션은 끝난다. */
+  credential?: string;
 };
 
 export async function hashPassword(
@@ -103,6 +105,7 @@ export function decryptSession(
       typeof value.displayName !== 'string' ||
       typeof value.issuedAt !== 'number' ||
       typeof value.expiresAt !== 'number' ||
+      (value.credential !== undefined && typeof value.credential !== 'string') ||
       value.issuedAt > now ||
       value.expiresAt <= now
     ) {

@@ -13,6 +13,7 @@ import {
   ADMIN_SESSION_COOKIE,
   adminSessionCookieOptions,
   createAdminSessionToken,
+  currentPasswordHash,
 } from '@/lib/auth/session';
 
 export const runtime = 'nodejs';
@@ -50,7 +51,7 @@ export async function POST(request: NextRequest) {
   }
 
   const usernameMatches = secureStringEqual(username, config.username);
-  const passwordMatches = await verifyPassword(password, config.passwordHash);
+  const passwordMatches = await verifyPassword(password, currentPasswordHash());
   if (!usernameMatches || !passwordMatches) {
     recordLoginFailure(attemptKey);
     return redirectToLogin(request, returnTo, 'invalid');

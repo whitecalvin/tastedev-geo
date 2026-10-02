@@ -18,6 +18,10 @@ Open http://127.0.0.1:6740 and sign in as "admin". The first password is:
 
   sudo cat /var/lib/tastegeo/setup/initial-admin-password
 
+Change it after the first sign-in: System > Admin account (시스템 › 관리자 계정).
+The changed password hash is kept in /var/lib/tastegeo/admin/credentials;
+delete that file to fall back to the first password.
+
 tar.gz
 ------
 Requires Node.js 24 ("node" on PATH). Extract, then:

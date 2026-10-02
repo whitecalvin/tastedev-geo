@@ -1,0 +1,40 @@
+import type { Metadata } from 'next';
+import { getAdminAuthConfig } from '@/lib/auth/config';
+import { PASSWORD_MIN, readStoredPasswordHash } from '@/lib/auth/credentials';
+import { requireAdminSession } from '@/lib/auth/session';
+import { PageHeader } from '@/components/ui/page-header';
+import { Section } from '@/components/ui/section';
+import { Field, FieldGrid } from '@/components/ui/field-grid';
+import { Notice } from '@/components/ui/notice';
+import { PasswordForm } from '@/components/password-form';
+
+export const metadata: Metadata = { title: '관리자 계정' };
+export const dynamic = 'force-dynamic';
+
+export default async function AccountPage() {
+  const user = await requireAdminSession('/admin/system/account');
+  const config = getAdminAuthConfig();
+  const changed = readStoredPasswordHash(config.credentialsFile) !== null;
+
+  return (
+    <div className="flex flex-col gap-8">
+      <PageHeader eyebrow="시스템" title="관리자 계정" description="이 관리자 콘솔에 로그인하는 계정입니다. 비밀번호를 바꾸면 다른 브라우저의 로그인은 끝납니다." />
+      <Section title="계정">
+        <FieldGrid label="관리자 계정">
+          <Field label="아이디"><span className="font-mono">{user.username}</span></Field>
+          <Field label="표시 이름">{user.displayName}</Field>
+          <Field label="비밀번호">{changed ? '화면에서 바꾼 비밀번호' : '설치 때 만든 첫 비밀번호'}</Field>
+        </FieldGrid>
+      </Section>
+      <Section title="비밀번호 바꾸기">
+        {config.credentialsFile ? (
+          <PasswordForm minLength={PASSWORD_MIN} />
+        ) : (
+          <Notice tone="warning" title="이 설치에서는 화면에서 바꿀 수 없습니다">
+            TASTEGEO_ADMIN_CREDENTIALS_FILE 이 설정되지 않았습니다. 설치 스크립트를 다시 실행하면 admin.env 에 추가됩니다.
+          </Notice>
+        )}
+      </Section>
+    </div>
+  );
+}
