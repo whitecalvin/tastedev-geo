@@ -128,7 +128,7 @@ export function AdminShell({ children, user }: Props) {
           {/* eslint-disable-next-line @next/next/no-img-element -- 정적 브랜드 이미지, 테마마다 하나만 보인다(app/shell.css) */}
           <img src="/brand/mark-64-reverse.png" alt="" width={64} height={64} className="theme-dark-only" />
           {/* eslint-disable-next-line @next/next/no-img-element -- 정적 브랜드 이미지 */}
-          <img src="/brand/logo-horizontal.png" alt="" width={575} height={117} className="theme-light-only !h-[18px] !w-auto" />
+          <img src="/brand/logo-horizontal.png" alt="" width={1500} height={360} className="theme-light-only !h-[22px] !w-auto" />
           <span><span className="theme-dark-only">TASTEGEO </span><span className="font-normal text-muted">Admin</span></span>
         </Link>
         <button type="button" onClick={palette.open} className="flex h-[30px] w-[320px] items-center gap-2 rounded-md border border-line bg-surface px-2.5 text-left text-[12.5px] text-muted hover:border-muted">

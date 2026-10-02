@@ -1,10 +1,18 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
 
+const appRoot = path.dirname(fileURLToPath(import.meta.url));
+
 const nextConfig: NextConfig = {
-  // Emit a self-contained Node.js runtime for native Windows/Linux services.
-  // The service package can run this with `node .next/standalone/server.js`
-  // without carrying the development toolchain or the full source tree.
+  // 설치본은 Next standalone 을 쓴다 — node 로 server.js 하나를 띄운다(Windows 서비스 · systemd).
+  // scripts/prepare-windows-release-payload.ps1 · scripts/build-admin-linux.sh 가 .next/standalone 에
+  // .next/static 과 public 을 붙여 설치본의 admin/ 으로 옮긴다(TASTEMAIL 의 webmail 과 같은 꼴).
   output: 'standalone',
+  // 이 앱은 자기 node_modules 를 가진다(저장소 꼭대기는 npm 작업 공간이 아니다). 추적 · 묶음의 뿌리를 앱 폴더로 묶어
+  // standalone 의 server.js 가 .next/standalone 바로 아래에 오게 한다.
+  outputFileTracingRoot: appRoot,
+  turbopack: { root: appRoot },
 };
 
 export default nextConfig;

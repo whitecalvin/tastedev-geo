@@ -10,7 +10,9 @@
 | `brand/mark.svg` | 벡터 마크 |
 | `brand/mark-1024.png` · `brand/mark-1024-reverse.png` | 마크 래스터(밝은 · 어두운 바탕) |
 | `brand/app-icon-1024.png` | 흰 판 위 앱 아이콘 |
-| `brand/logo-horizontal.png` · `brand/logo-horizontal-reverse.png` | 가로 워드마크 `TASTEGEO`(밝은 · 어두운 바탕) |
+| `brand/logo-horizontal.png` · `brand/logo-horizontal-reverse.png` | 가로 로고 `tastedev` + `GEO`(밝은 · 어두운 바탕) |
+| `brand/logo-stacked.png` | 세로 로고 |
+| `brand/splash-logo@2x.png` · `brand/splash-logo-dark@2x.png` | 대문자 스플래시 로고 `TASTEGEO` |
 | `brand/BRAND_GUIDE.md` | 뜻 · 색 · 쓰임 |
 
 ## PWA exports
@@ -30,6 +32,7 @@
 | File | Use |
 | --- | --- |
 | `platform/windows/tastegeo.ico` | Windows 설치본 · 서비스 아이콘(16~256) |
+| `platform/macos/tastegeo.icns` | macOS 앱 아이콘(32~1024) |
 | `platform/linux/<size>/tastegeo.png` | Linux hicolor 아이콘(16~512) |
 
 The Rust server does not expose a web shell. 웹 관리자는 `apps/admin`(Next.js) 이고, 같은 상표를 자기 `public/` 에 두고 씁니다.

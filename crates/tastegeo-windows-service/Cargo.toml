@@ -1,0 +1,29 @@
+[package]
+name = "tastegeo-windows-service"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Windows SCM host that runs the TASTEGEO server and admin web processes as native services"
+
+# 설치본이 서버(tastegeo-server.exe)와 관리자 웹(node.exe admin\server.js)을 Windows 서비스로 돌릴 때 쓰는 작은 호스트.
+# TASTEMAIL 의 `tastemail.exe __windows-service <spec.json>` 과 같은 계약이다(packaging/windows/register-packaged-services.ps1).
+# windows-service 의 define_windows_service! 가 unsafe 블록을 펼치므로 워크스페이스의 unsafe_code = "forbid" 를
+# 이 크레이트에만 걸지 않는다. 이 크레이트의 소스에는 unsafe 를 쓰지 않는다.
+[[bin]]
+name = "tastegeo-service"
+path = "src/main.rs"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-service = "0.8.1"
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }

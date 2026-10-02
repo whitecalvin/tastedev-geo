@@ -1,0 +1,89 @@
+{
+  "$schema": "../tools/cross-platform-release/release-desktop.schema.json",
+  "schemaVersion": 1,
+  "product": {
+    "id": "geo",
+    "name": "TASTEGEO",
+    "identifier": "com.gxsoft.tastedev.geo"
+  },
+  "packagePrefix": "tastegeo",
+  "cargo": {
+    "allFeatures": false
+  },
+  "github": {
+    "sourceRepository": "whitecalvin/tastegeo-server",
+    "distributionRepository": "whitecalvin/tastedev-releases"
+  },
+  "binaries": [
+    {
+      "package": "tastegeo-server",
+      "bin": "tastegeo-server",
+      "name": "tastegeo-server"
+    },
+    {
+      "package": "tastegeo-windows-service",
+      "bin": "tastegeo-service",
+      "name": "tastegeo-service",
+      "platforms": ["windows"]
+    }
+  ],
+  "payloadFiles": [],
+  "versionFiles": [
+    {
+      "path": "apps/admin/package.json",
+      "pattern": "\\A\\s*\\{\\s*\"name\"\\s*:\\s*\"tastegeo-admin\"\\s*,\\s*\"version\"\\s*:\\s*\"(\\d+\\.\\d+\\.\\d+)\"",
+      "count": 1
+    },
+    {
+      "path": "apps/admin/package-lock.json",
+      "pattern": "\\A\\s*\\{\\s*\"name\"\\s*:\\s*\"tastegeo-admin\"\\s*,\\s*\"version\"\\s*:\\s*\"(\\d+\\.\\d+\\.\\d+)\"",
+      "count": 1
+    },
+    {
+      "path": "apps/admin/package-lock.json",
+      "pattern": "\"packages\"\\s*:\\s*\\{\\s*\"\"\\s*:\\s*\\{\\s*\"name\"\\s*:\\s*\"tastegeo-admin\"\\s*,\\s*\"version\"\\s*:\\s*\"(\\d+\\.\\d+\\.\\d+)\"",
+      "count": 1
+    }
+  ],
+  "windows": {
+    "icon": "packaging/windows/tastegeo.ico",
+    "prepareScript": "scripts/prepare-windows-release-payload.ps1",
+    "flatZip": true,
+    "packageFormats": ["zip", "msi", "nsis"],
+    "nsisTemplate": "packaging/windows/tastegeo-installer.nsi",
+    "wixFragment": {
+      "path": "packaging/windows/tastegeo-services.wxs",
+      "customActionRefs": [
+        "RegisterTasteGeoServices",
+        "UnregisterTasteGeoServices"
+      ]
+    }
+  },
+  "linux": {
+    "host": "192.168.0.102",
+    "user": "whitecalvin",
+    "cargoPath": "/home/whitecalvin/.cargo/bin/cargo",
+    "sourceRoot": "/home/whitecalvin/tastedev-release-sources",
+    "icon": "packaging/linux/tastegeo.png",
+    "desktopCategories": "Network;Science;Geography;",
+    "packageFormats": ["deb", "appimage"],
+    "prepareScript": "scripts/build-admin-linux.sh",
+    "packageScript": "scripts/package-linux-release.sh"
+  },
+  "ssh": {
+    "identityFileFromUserProfile": ".ssh/id_ed25519",
+    "principal": "release@tastedev.net",
+    "expectedFingerprint": "SHA256:DpGg4oWYas1GSPxa6bb0Xq3EtYbq5A2rxyfdv8O9G1k"
+  },
+  "signing": {
+    "windows": {
+      "endpoint": "https://eus.codesigning.azure.net/",
+      "subscriptionId": "be541831-c82a-48eb-896c-905d83d4bf47",
+      "resourceGroup": "gxsoft",
+      "accountName": "whitecalvin",
+      "certificateProfileName": "gxsoft-public",
+      "moduleVersion": "0.1.4",
+      "expectedSubjectContains": "O=지엑스소프트"
+    }
+  }
+}

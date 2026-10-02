@@ -13,7 +13,11 @@
 
 ## 워드마크
 
-`TASTE` + `GEO` 를 한 줄에 대문자로, Segoe UI Bold 로 씁니다. 제품군 스플래시 로고 v2 격자와 같습니다(680×160, 마크 칸 128, T 첫 열 x=184).
+두 가지를 씁니다.
+
+- **가로 · 세로 로고(기본)** — TASTEDEV 제품군 공통 둥근 `tastedev` 워드마크(남색 `#102A4C`) 아래에 스카이블루 `GEO`(Segoe UI Semibold).
+  다른 제품(FILES · MAIL …)의 소프트 타입 로고와 같은 배치 · 같은 규격입니다. 공유 카드에는 슬로건 "세상의 앱을, 더 좋은 취향으로 다시 개발하다."가 붙습니다.
+- **스플래시 로고** — `TASTE` + `GEO` 를 한 줄에 대문자로, Segoe UI Bold. 제품군 대문자 스플래시 v2 격자(680×160, 마크 칸 128, T 첫 열 x=184)와 같습니다.
 
 | 바탕 | TASTE | GEO | 마크 |
 | --- | --- | --- | --- |
@@ -37,9 +41,12 @@
 | `mark.svg` | 벡터 마크(그린 좌표 그대로) |
 | `mark-1024.png`, `mark-1024-reverse.png` | 마크 래스터(밝은 · 어두운 바탕) |
 | `app-icon-1024.png` | 흰 판 위 앱 아이콘 |
-| `logo-horizontal.png`, `logo-horizontal-reverse.png` | 가로 워드마크(밝은 · 어두운 바탕) |
+| `logo-horizontal.png`, `logo-horizontal-reverse.png` | 가로 로고 `tastedev` + `GEO`(밝은 · 어두운 바탕), 1500×360 |
+| `logo-stacked.png` | 세로 로고 1024×1024 |
+| `splash-logo@2x.png`, `splash-logo-dark@2x.png` | 대문자 스플래시 로고 `TASTEGEO` 680×160 |
 | `../pwa/*` | favicon · PWA 아이콘 · 공유 카드 |
-| `../platform/windows/tastegeo.ico`, `../platform/linux/<크기>/tastegeo.png` | 설치본 아이콘 |
+| `../platform/windows/tastegeo.ico`, `../platform/macos/tastegeo.icns`, `../platform/linux/<크기>/tastegeo.png` | 설치본 아이콘 |
 
-원본과 생성 스크립트는 TASTEDEV 작업 공간의 `resources/branding/tastedev-geo-soft-type-20261002/make-geo-brand.py` 입니다.
+원본과 생성 스크립트는 TASTEDEV 작업 공간의 `resources/branding/tastedev-geo-soft-type-20261002/` 입니다 —
+`make-geo-brand.py`(마크 · 대문자 워드마크 · 아이콘) 다음 `make-geo-family.py`(제품군 꼴 로고 · 인증 로고 · 공유 카드 · 히어로 · 브랜드 보드).
 웹 관리자(`apps/admin`)는 같은 파일을 `public/brand` · `public/icons` · `app/` 에 복사해 씁니다.

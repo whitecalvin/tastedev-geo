@@ -1,6 +1,6 @@
 [package]
 name = "tastegeo-server"
-version = "0.1.4"
+version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
