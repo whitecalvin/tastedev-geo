@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { dangerConfirmationSchema, validateResourceName, validateResourcePayload } from '@/lib/tastegeo/schemas';
+
+describe('mutation validation', () => {
+  it('accepts only the documented danger confirmations', () => {
+    assert.deepEqual(dangerConfirmationSchema.parse({ confirmation: 'RELOAD' }), { confirmation: 'RELOAD' });
+    assert.throws(() => dangerConfirmationSchema.parse({ confirmation: 'reload' }));
+  });
+
+  it('requires the exact resource wrapper', () => {
+    assert.deepEqual(validateResourcePayload('workspaces', { workspace: { name: 'demo' } }), { workspace: { name: 'demo' } });
+    assert.throws(() => validateResourcePayload('workspaces', { name: 'demo' }));
+  });
+
+  it('rejects non-SLD style text', () => {
+    assert.throws(() => validateResourcePayload('styles', '<xml>not a style document with enough text</xml>'));
+  });
+
+  it('rejects resource names that could alter an upstream path or query', () => {
+    assert.equal(validateResourceName('roads'), 'roads');
+    assert.throws(() => validateResourceName('../roads'));
+    assert.throws(() => validateResourceName('roads?recurse=true'));
+  });
+});

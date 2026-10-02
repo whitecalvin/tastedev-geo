@@ -1,0 +1,16 @@
+/**
+ * 항목|값 서식. 결재 문서의 기재란처럼 왼쪽에 항목 이름, 오른쪽에 값을 한 줄씩 괘선으로 나눈다.
+ * 좁은 화면에서는 항목 이름이 값 위로 올라간다.
+ */
+export function FieldGrid({ children, label }: { children: React.ReactNode; label?: string }) {
+  return <dl aria-label={label}>{children}</dl>;
+}
+
+export function Field({ label, children, wide = false }: { label: string; children: React.ReactNode; /** 긴 글(요약·메모)은 줄바꿈을 지킨다. */ wide?: boolean }) {
+  return (
+    <div className="grid gap-1 border-b border-line py-2 sm:grid-cols-[minmax(7rem,9.5rem)_minmax(0,1fr)] sm:gap-4">
+      <dt className="pt-px text-[13px] text-muted">{label}</dt>
+      <dd className={`min-w-0 text-sm break-words ${wide ? "whitespace-pre-wrap leading-relaxed" : ""}`}>{children === "—" || children === "" || children === null ? <span className="text-muted">—</span> : children}</dd>
+    </div>
+  );
+}

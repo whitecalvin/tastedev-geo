@@ -1,0 +1,52 @@
+{
+  "name": "tastegeo-admin",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build && node scripts/prepare-standalone.mjs",
+    "start": "next start",
+    "start:standalone": "node --env-file-if-exists=.env --env-file-if-exists=.env.production --env-file-if-exists=.env.local .next/standalone/server.js",
+    "lint": "eslint . --ignore-pattern .runtime --ignore-pattern .next",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "verify": "npm run lint && npm run typecheck && npm run test && npm run build",
+    "verify:integration": "node scripts/verify-integration.mjs",
+    "verify:auth:dev": "node scripts/verify-auth-smoke.mjs dev",
+    "verify:auth:start": "node scripts/verify-auth-smoke.mjs start",
+    "verify:auth:standalone": "node scripts/verify-auth-smoke.mjs standalone",
+    "password:hash": "node scripts/hash-admin-password.mjs"
+  },
+  "dependencies": {
+    "@heroui/react": "^3.2.4",
+    "clsx": "^2.1.1",
+    "lucide-react": "^0.468.0",
+    "next": "16.2.6",
+    "ol": "^10.10.0",
+    "react": "19.2.6",
+    "react-dom": "19.2.6",
+    "react-hook-form": "^7.86.0",
+    "server-only": "^0.0.1",
+    "tailwind-merge": "^3.6.0",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.2.1",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.2",
+    "@types/node": "22.19.19",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "eslint": "9.39.4",
+    "eslint-config-next": "16.2.6",
+    "jsdom": "^26.1.0",
+    "react-server-dom-webpack": "19.2.6",
+    "tailwindcss": "4.2.1",
+    "tsx": "^4.23.13",
+    "typescript": "5.9.3"
+  },
+  "type": "module"
+}

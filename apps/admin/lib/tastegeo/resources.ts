@@ -1,0 +1,85 @@
+import type { NamedResource } from './types';
+
+export type ResourceId =
+  | 'workspaces' | 'namespaces' | 'datastores' | 'feature-types' | 'layers'
+  | 'styles' | 'layer-groups' | 'coverage-stores' | 'coverages';
+
+export type ResourceScope = 'none' | 'workspace' | 'workspace-store';
+
+export type ResourceDefinition = {
+  id: ResourceId;
+  label: string;
+  singular: string;
+  scope: ResourceScope;
+  canCreate: boolean;
+  wrapperPath: string[];
+  itemPath: string[];
+  sample: (scope: { workspace?: string; store?: string }) => Record<string, unknown> | string;
+};
+
+export const resourceDefinitions: Record<ResourceId, ResourceDefinition> = {
+  workspaces: { id: 'workspaces', label: '워크스페이스', singular: '워크스페이스', scope: 'none', canCreate: true, wrapperPath: ['workspaces', 'workspace'], itemPath: ['workspace'], sample: () => ({ workspace: { name: 'sample' } }) },
+  namespaces: { id: 'namespaces', label: '네임스페이스', singular: '네임스페이스', scope: 'none', canCreate: true, wrapperPath: ['namespaces', 'namespace'], itemPath: ['namespace'], sample: () => ({ namespace: { prefix: 'sample', uri: 'https://example.com/sample' } }) },
+  datastores: { id: 'datastores', label: '데이터스토어', singular: '데이터스토어', scope: 'workspace', canCreate: true, wrapperPath: ['dataStores', 'dataStore'], itemPath: ['dataStore'], sample: ({ workspace }) => ({ dataStore: { name: 'postgis', workspace: { name: workspace ?? 'sample' }, type: 'PostGIS', connectionParameters: { secretReference: { string: 'env:POSTGIS_URL' } } } }) },
+  'feature-types': { id: 'feature-types', label: '피처 타입', singular: '피처 타입', scope: 'workspace-store', canCreate: true, wrapperPath: ['featureTypes', 'featureType'], itemPath: ['featureType'], sample: ({ store }) => ({ featureType: { name: 'roads', nativeName: 'roads', srs: 'EPSG:4326', store: { name: store ?? 'postgis' } } }) },
+  layers: { id: 'layers', label: '레이어', singular: '레이어', scope: 'workspace', canCreate: false, wrapperPath: ['layers', 'layer'], itemPath: ['layer'], sample: () => ({ layer: { queryable: true, defaultStyle: { name: 'default' } } }) },
+  styles: { id: 'styles', label: '스타일', singular: '스타일', scope: 'workspace', canCreate: true, wrapperPath: ['styles', 'style'], itemPath: ['style'], sample: () => '<?xml version="1.0" encoding="UTF-8"?>\n<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><Name>sample</Name><UserStyle><Title>Sample</Title><FeatureTypeStyle /></UserStyle></NamedLayer></StyledLayerDescriptor>' },
+  'layer-groups': { id: 'layer-groups', label: '레이어 그룹', singular: '레이어 그룹', scope: 'workspace', canCreate: true, wrapperPath: ['layerGroups', 'layerGroup'], itemPath: ['layerGroup'], sample: ({ workspace }) => ({ layerGroup: { name: 'transport', workspace: { name: workspace ?? 'sample' }, publishables: { published: [] }, styles: { style: [] } } }) },
+  'coverage-stores': { id: 'coverage-stores', label: '커버리지스토어', singular: '커버리지스토어', scope: 'workspace', canCreate: true, wrapperPath: ['coverageStores', 'coverageStore'], itemPath: ['coverageStore'], sample: ({ workspace }) => ({ coverageStore: { name: 'elevation', workspace: { name: workspace ?? 'sample' }, type: 'GeoTIFF', url: 'file:data/elevation.tif' } }) },
+  coverages: { id: 'coverages', label: '커버리지', singular: '커버리지', scope: 'workspace-store', canCreate: true, wrapperPath: ['coverages', 'coverage'], itemPath: ['coverage'], sample: ({ store }) => ({ coverage: { name: 'elevation', nativeName: 'elevation', srs: 'EPSG:4326', store: { name: store ?? 'elevation' } } }) },
+};
+
+export function isResourceId(value: string): value is ResourceId { return value in resourceDefinitions; }
+
+function segment(value: string, label: string): string {
+  if (!value || value.length > 160) throw new Error(`${label} 값이 필요합니다.`);
+  return encodeURIComponent(value);
+}
+
+export function resourcePath(
+  id: ResourceId,
+  scope: { workspace?: string; store?: string },
+  name?: string,
+  rawStyle = false,
+): string {
+  let base: string;
+  if (id === 'workspaces') base = '/rest/workspaces';
+  else if (id === 'namespaces') base = '/rest/namespaces';
+  else {
+    const workspace = segment(scope.workspace ?? '', '워크스페이스');
+    if (id === 'datastores') base = `/rest/workspaces/${workspace}/datastores`;
+    else if (id === 'feature-types') base = `/rest/workspaces/${workspace}/datastores/${segment(scope.store ?? '', '데이터스토어')}/featuretypes`;
+    else if (id === 'layers') base = `/rest/workspaces/${workspace}/layers`;
+    else if (id === 'styles') base = `/rest/workspaces/${workspace}/styles`;
+    else if (id === 'layer-groups') base = `/rest/workspaces/${workspace}/layergroups`;
+    else if (id === 'coverage-stores') base = `/rest/workspaces/${workspace}/coveragestores`;
+    else base = `/rest/workspaces/${workspace}/coveragestores/${segment(scope.store ?? '', '커버리지스토어')}/coverages`;
+  }
+  if (name) {
+    const suffix = id === 'styles' && rawStyle ? '.sld' : '.json';
+    return `${base}/${segment(name, '리소스 이름')}${suffix}`;
+  }
+  return id === 'styles' ? `${base}.json` : `${base}.json`;
+}
+
+export function createResourcePath(id: ResourceId, scope: { workspace?: string; store?: string }, name?: string): { path: string; query?: URLSearchParams } {
+  const path = resourcePath(id, scope).replace(/\.json$/, id === 'styles' ? '' : '.json');
+  if (id !== 'styles') return { path };
+  const query = new URLSearchParams();
+  if (name) query.set('name', name);
+  return { path, query };
+}
+
+export function extractAtPath(value: unknown, path: string[]): unknown {
+  let current = value;
+  for (const key of path) {
+    if (!current || typeof current !== 'object') return undefined;
+    current = (current as Record<string, unknown>)[key];
+  }
+  return current;
+}
+
+export function extractResourceList(id: ResourceId, payload: unknown): NamedResource[] {
+  const value = extractAtPath(payload, resourceDefinitions[id].wrapperPath);
+  return Array.isArray(value) ? value.filter((item): item is NamedResource => Boolean(item && typeof item === 'object' && typeof (item as NamedResource).name === 'string')) : [];
+}

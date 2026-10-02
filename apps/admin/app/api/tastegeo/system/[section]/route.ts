@@ -1,0 +1,34 @@
+import { requireApiUser, apiErrorResponse } from '@/lib/tastegeo/auth';
+import { tasteGeoRequest } from '@/lib/tastegeo/client';
+import { dangerConfirmationSchema } from '@/lib/tastegeo/schemas';
+
+export const dynamic = 'force-dynamic';
+
+const paths = {
+  status: '/rest/about/system-status.json',
+  settings: '/rest/settings.json',
+  logging: '/rest/logging.json',
+  security: '/rest/security/acl/catalog.json',
+  roles: '/rest/security/roles.json',
+} as const;
+
+export async function GET(_request: Request, context: { params: Promise<{ section: string }> }) {
+  const denied = await requireApiUser(); if (denied) return denied;
+  try {
+    const { section } = await context.params;
+    if (!(section in paths)) return Response.json({ status: 404, code: 'NOT_FOUND', message: '지원하지 않는 시스템 항목입니다.', details: [] }, { status: 404 });
+    const response = await tasteGeoRequest(paths[section as keyof typeof paths]);
+    return new Response(response.body, { status: response.status, headers: { 'content-type': response.headers.get('content-type') ?? 'application/json', 'cache-control': 'no-store' } });
+  } catch (error) { return apiErrorResponse(error); }
+}
+
+export async function POST(request: Request, context: { params: Promise<{ section: string }> }) {
+  const denied = await requireApiUser(); if (denied) return denied;
+  try {
+    const { section } = await context.params;
+    if (section !== 'operations') return Response.json({ status: 405, code: 'METHOD_NOT_ALLOWED', message: '지원하지 않는 작업입니다.', details: [] }, { status: 405 });
+    const { confirmation } = dangerConfirmationSchema.parse(await request.json());
+    const response = await tasteGeoRequest(`/rest/${confirmation.toLowerCase()}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    return new Response(response.body, { status: response.status, headers: { 'content-type': response.headers.get('content-type') ?? 'application/json' } });
+  } catch (error) { return apiErrorResponse(error); }
+}

@@ -1,0 +1,22 @@
+<service>
+  <id>TasteGeoAdmin</id>
+  <name>TasteGeo Admin</name>
+  <description>TasteGeo-Rust web administration console</description>
+  <executable>node</executable>
+  <arguments>--env-file-if-exists=.env --env-file-if-exists=.env.production --env-file-if-exists=.env.local .next\standalone\server.js</arguments>
+  <workingdirectory>%BASE%\..\..</workingdirectory>
+  <env name="NODE_ENV" value="production" />
+  <env name="HOSTNAME" value="127.0.0.1" />
+  <env name="PORT" value="3000" />
+  <startmode>Automatic</startmode>
+  <stoptimeout>60000</stoptimeout>
+  <onfailure action="restart" delay="10 sec" />
+  <resetfailure>1 hour</resetfailure>
+  <logpath>%BASE%\logs</logpath>
+  <log mode="roll-by-size-time">
+    <sizeThreshold>10240</sizeThreshold>
+    <pattern>yyyyMMdd</pattern>
+    <autoRollAtTime>00:00:00</autoRollAtTime>
+    <zipOlderThanNumDays>14</zipOlderThanNumDays>
+  </log>
+</service>

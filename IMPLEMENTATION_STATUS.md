@@ -9,6 +9,13 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
 
 ## Verified current state
 
+- 2026-10-02 WebAdmin moved into this repository as `apps/admin` (copied without history from the separate
+  `tastegeo-admin` repository, same layout as TASTEMAIL `apps/webmail`) and reskinned to the tastedev-admin IDE shell
+  (top bar, rail, screen tree, stage, status bar; dark default with light toggle; Pretendard). Product brand replaced by the
+  TASTEDEV soft-type mark and `TASTEGEO` wordmark (`assets/`, source `resources/branding/tastedev-geo-soft-type-20261002`).
+  Admin `typecheck`, `lint` and 19 unit tests pass; a flaky session-tamper test was made deterministic. The REST/OGC
+  contract, Rust server and qualification state are unchanged. Packaging the Admin with the server (TASTEMAIL style)
+  is not done yet; `release.pipeline.json` keeps `admin-web` planned/deferred.
 - Attempt 54 revalidated the exact five-suite prefix and ran WMTS 1.0 once against the unchanged
   source-bound candidate. WMTS reported 62 total / 55 pass / 2 direct fail / 5 inherited fail /
   0 skip; WCS was not invoked and no automatic retry occurred. Offline reproduction proved that the

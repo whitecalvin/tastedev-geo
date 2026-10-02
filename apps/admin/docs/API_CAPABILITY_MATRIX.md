@@ -1,0 +1,47 @@
+# TasteGeo-Rust API Capability Matrix
+
+정본: `rust/crates/server/src/lib.rs`의 Axum route와 `rust/crates/rest-api/src/lib.rs`의 JSON 계약. 2026-08-27 현재 소스 기준입니다.
+
+| 영역 | TasteGeo-Rust 경로 | Method | Admin 기능 | 상태 |
+| --- | --- | --- | --- | --- |
+| Health | `/health/live`, `/health/ready` | GET | Dashboard | 구현 |
+| Metrics | `/metrics` | GET | bounded Prometheus summary | 구현 |
+| About | `/rest/about/{status,version,system-status}.json` | GET | Dashboard/System | 구현 |
+| Workspace | `/rest/workspaces.json`, `/rest/workspaces/{name}` | GET/POST, GET/PUT/DELETE | CRUD | 구현 |
+| Namespace | `/rest/namespaces.json`, `/rest/namespaces/{prefix}` | GET/POST, GET/PUT/DELETE | CRUD | 구현 |
+| DataStore | `/rest/workspaces/{ws}/datastores*` | GET/POST/PUT/DELETE | scoped CRUD | 구현 |
+| FeatureType | `/rest/workspaces/{ws}/datastores/{store}/featuretypes*` | GET/POST/PUT/DELETE | scoped CRUD | 구현 |
+| Layer | `/rest/workspaces/{ws}/layers*` | GET, GET/PUT/DELETE | 조회·수정·삭제 | 구현; create 사용 불가 |
+| Style | `/rest/workspaces/{ws}/styles*` | GET/POST/PUT/DELETE | raw SLD CRUD | 구현 |
+| LayerGroup | `/rest/workspaces/{ws}/layergroups*` | GET/POST/PUT/DELETE | CRUD | 구현 |
+| CoverageStore | `/rest/workspaces/{ws}/coveragestores*` | GET/POST/PUT/DELETE | CRUD | 구현 |
+| Coverage | `/rest/workspaces/{ws}/coveragestores/{store}/coverages*` | GET/POST/PUT/DELETE | CRUD | 구현 |
+| Remote WMS | `/rest/workspaces/{ws}/wmsstores*`, `wmslayers*` | GET/POST/PUT/DELETE | API 확인 | UI 후속 |
+| Remote WFS | `/rest/workspaces/{ws}/wfsstores*` | GET/POST/PUT/DELETE | API 확인 | UI 후속 |
+| Service settings | `/rest/services/{service}/settings.json` | GET/PUT | WMS/WFS/WMTS/WCS | 구현 |
+| Capabilities | `/wms`, `/wfs`, `/gwc/service/wmts`, `/wcs` | GET/POST | XML 조회·다운로드 | GET 구현 |
+| WMS map | `/wms` | GET/POST | GetMap/GetFeatureInfo proxy | 구현 |
+| Global settings | `/rest/settings.json` | GET | read-only viewer | 구현; 수정 사용 불가 |
+| Logging | `/rest/logging.json` | GET | read-only viewer | 구현; 수정 사용 불가 |
+| Catalog ACL | `/rest/security/acl/catalog.json` | GET/PUT | read-only viewer | 조회 구현; 수정 후속 |
+| Roles | `/rest/security/roles.json` | GET | viewer | 구현 |
+| Reload/Reset | `/rest/reload`, `/rest/reset` | POST/PUT | protected operation | POST 구현 |
+
+## 응답 wrapper
+
+- Workspace: `workspaces.workspace[]`
+- Namespace: `namespaces.namespace[]`
+- DataStore: `dataStores.dataStore[]`
+- FeatureType: `featureTypes.featureType[]`
+- Layer: `layers.layer[]`
+- Style: `styles.style[]`
+- LayerGroup: `layerGroups.layerGroup[]`
+- CoverageStore: `coverageStores.coverageStore[]`
+- Coverage: `coverages.coverage[]`
+
+## 명시적 제한
+
+- Layer collection에는 POST route가 없어 UI 등록 버튼을 제공하지 않습니다.
+- global settings와 logging은 소스에서 GET만 확인되어 read-only입니다.
+- Security ACL PUT는 서버에 존재하지만 위험도를 고려해 MVP UI는 조회만 제공합니다.
+- remote WMS/WFS store API는 존재하지만 본 MVP의 핵심 9개 catalog 화면 밖이며 후속으로 표시합니다.

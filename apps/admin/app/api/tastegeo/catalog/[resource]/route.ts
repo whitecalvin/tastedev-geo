@@ -1,0 +1,36 @@
+import { requireApiUser, apiErrorResponse } from '@/lib/tastegeo/auth';
+import { createResourcePath, isResourceId, resourcePath, resourceDefinitions } from '@/lib/tastegeo/resources';
+import { scopeSchema, validateResourceName, validateResourcePayload } from '@/lib/tastegeo/schemas';
+import { tasteGeoRequest } from '@/lib/tastegeo/client';
+
+export const dynamic = 'force-dynamic';
+
+function scopeFrom(request: Request) {
+  const url = new URL(request.url);
+  return scopeSchema.parse({ workspace: url.searchParams.get('workspace') || undefined, store: url.searchParams.get('store') || undefined });
+}
+
+export async function GET(request: Request, context: { params: Promise<{ resource: string }> }) {
+  const denied = await requireApiUser(); if (denied) return denied;
+  try {
+    const { resource } = await context.params;
+    if (!isResourceId(resource)) return Response.json({ status: 404, code: 'NOT_FOUND', message: '지원하지 않는 리소스입니다.', details: [] }, { status: 404 });
+    const response = await tasteGeoRequest(resourcePath(resource, scopeFrom(request)));
+    return new Response(response.body, { status: response.status, headers: { 'content-type': response.headers.get('content-type') ?? 'application/json', 'cache-control': 'no-store' } });
+  } catch (error) { return apiErrorResponse(error); }
+}
+
+export async function POST(request: Request, context: { params: Promise<{ resource: string }> }) {
+  const denied = await requireApiUser(); if (denied) return denied;
+  try {
+    const { resource } = await context.params;
+    if (!isResourceId(resource) || !resourceDefinitions[resource].canCreate) return Response.json({ status: 405, code: 'METHOD_NOT_ALLOWED', message: '이 리소스는 등록할 수 없습니다.', details: [] }, { status: 405 });
+    const body = await request.json() as { name?: string; payload?: unknown };
+    const payload = validateResourcePayload(resource, body.payload);
+    const name = resource === 'styles' ? validateResourceName(body.name) : body.name;
+    const target = createResourcePath(resource, scopeFrom(request), name);
+    const isStyle = resource === 'styles';
+    const response = await tasteGeoRequest(target.path, { method: 'POST', headers: { 'content-type': isStyle ? 'application/vnd.ogc.sld+xml' : 'application/json' }, body: isStyle ? String(payload) : JSON.stringify(payload) }, target.query);
+    return new Response(response.body, { status: response.status, headers: { 'content-type': response.headers.get('content-type') ?? 'application/json' } });
+  } catch (error) { return apiErrorResponse(error); }
+}

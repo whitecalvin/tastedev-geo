@@ -1,0 +1,197 @@
+@import "tailwindcss";
+@import "ol/ol.css";
+
+/*
+ * 색 이름(ink, muted, line …)은 그대로 두고, 값은 IDE 셸의 빛깔(app/shell.css 의 --bg · --ink · --accent …)에서 가져온다
+ * — tastedev-admin(app/globals.css)과 같은 이름 · 같은 값(사용자 결정 2026-10-02 "웹 관리자를 tastedev-admin 처럼").
+ * 어두운 쪽이 기본이고 레일 맨 아래 단추로 밝은 쪽(data-theme="light")으로 바꾼다.
+ * 스카이블루(accent)는 선택 · 링크 · 진행에만, 인주(danger)는 되돌릴 수 없는 조치와 이상에만 쓴다.
+ */
+:root {
+  --paper-desk: var(--bg-deep);
+  --paper: var(--bg);
+  --paper-head: var(--bg-raised);
+  --ink-muted: var(--muted);
+  --rule: var(--line);
+  --rule-strong: var(--ink-soft);
+  --sky: var(--accent);
+  --sky-ink: var(--accent);
+  --sky-soft: var(--accent-deep);
+  --seal: var(--bad);
+  --seal-soft: color-mix(in srgb, var(--bad) 16%, var(--bg));
+  --amber: var(--warn);
+  --amber-soft: color-mix(in srgb, var(--warn) 16%, var(--bg));
+  --green: var(--good);
+  --green-soft: var(--good-deep);
+  /* 주 단추: 셸의 .primary 꼴(어두운 파랑 바탕 + 밝은 파랑 글씨). 밝은 덩어리로 눈을 끌지 않는다. */
+  --primary: var(--accent-deep);
+  --on-primary: var(--accent);
+  --on-seal: var(--bg-deep);
+  --rail: var(--bg-deep);
+  --rail-ink: var(--ink);
+  --rail-muted: var(--muted);
+  --rail-rule: var(--line);
+  --rail-hover: var(--bg-row);
+  --rail-active: var(--bg-chosen);
+  --hatch: color-mix(in srgb, var(--ink) 9%, transparent);
+}
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-muted: var(--ink-muted);
+  --color-line: var(--rule);
+  --color-line-strong: var(--rule-strong);
+  --color-canvas: var(--paper-desk);
+  --color-surface: var(--paper);
+  --color-head: var(--paper-head);
+  --color-accent: var(--sky);
+  --color-accent-ink: var(--sky-ink);
+  --color-accent-soft: var(--sky-soft);
+  --color-danger: var(--seal);
+  --color-danger-soft: var(--seal-soft);
+  --color-warning: var(--amber);
+  --color-warning-soft: var(--amber-soft);
+  --color-ok: var(--green);
+  --color-ok-soft: var(--green-soft);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-on-danger: var(--on-seal);
+  --color-rail: var(--rail);
+  --color-rail-ink: var(--rail-ink);
+  --color-rail-muted: var(--rail-muted);
+  --color-rail-rule: var(--rail-rule);
+  --color-rail-hover: var(--rail-hover);
+  --color-rail-active: var(--rail-active);
+  --font-sans: "Pretendard Variable", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "Cascadia Mono", Menlo, Consolas, monospace;
+}
+
+/* 서식의 모서리는 거의 직각이다. 알약 모양(rounded-full)은 점과 동그라미에만 남는다. */
+@theme {
+  --radius-sm: 2px;
+  --radius: 2px;
+  --radius-md: 2px;
+  --radius-lg: 3px;
+  --radius-xl: 3px;
+}
+
+/* 기본 요소 규칙은 base 층에 둔다. 그래야 유틸리티(outline-none, bg-transparent 등)가 필요할 때 덮어쓴다. */
+@layer base {
+  html {
+    background: var(--paper-desk);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--paper-desk);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* 표의 숫자는 자리가 맞아야 한다. */
+  table,
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  ::selection {
+    background: var(--sky-soft);
+    color: var(--ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--sky);
+    outline-offset: 2px;
+  }
+
+  input,
+  textarea,
+  select {
+    caret-color: var(--sky);
+    background-color: var(--paper);
+    color: var(--ink);
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--ink-muted);
+    opacity: 1;
+  }
+
+  a {
+    text-underline-offset: 3px;
+  }
+
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.92em;
+  }
+
+  /* 쓸 수 없는 단추는 흐리게만 두지 않고 사선으로 지운다. 이유는 단추 옆 글로 적는다. */
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+    background-image: repeating-linear-gradient(135deg, var(--hatch) 0 2px, transparent 2px 7px);
+  }
+
+  dialog::backdrop {
+    background: color-mix(in srgb, #000 55%, transparent);
+  }
+}
+
+/* 표 쌓기는 Td의 유틸리티(px-3, border-b)를 이겨야 하므로 층 밖에 둔다. */
+/* 좁은 화면의 표: 행마다 "항목 | 값" 묶음으로 쌓는다(머리칸은 화면 읽기 프로그램에만 남긴다). */
+@media (max-width: 639.98px) {
+  .table-stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .table-stack tbody tr {
+    display: block;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .table-stack tbody td {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    gap: 12px;
+    justify-items: start;
+    align-items: baseline;
+    padding: 5px 0;
+    border: 0;
+    text-align: left;
+  }
+  .table-stack tbody td::before {
+    content: attr(data-label);
+    color: var(--ink-muted);
+    font-size: 12px;
+    font-weight: 400;
+    font-family: var(--font-sans);
+  }
+  .table-stack tbody td:not([data-label])::before {
+    content: none;
+  }
+  .table-stack tbody td:not([data-label]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* OpenLayers 단추 · 축척 — 셸 빛깔로(지도 미리보기). */
+.ol-control { background: transparent; }
+.ol-control button { background: var(--bg-raised); color: var(--ink); border-radius: 2px; }
+.ol-control button:hover, .ol-control button:focus { background: var(--bg-chosen); color: var(--accent); outline: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}

@@ -1,0 +1,57 @@
+import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
+import { getAdminSession } from '@/lib/auth/session';
+import { safeReturnPath } from '@/lib/auth/navigation';
+
+export const metadata: Metadata = { title: '로그인' };
+export const dynamic = 'force-dynamic';
+
+const errorMessages: Record<string, string> = {
+  invalid: '아이디 또는 비밀번호가 올바르지 않습니다.',
+  'rate-limited': '로그인 시도가 너무 많습니다. 잠시 후 다시 시도하세요.',
+  configuration: '관리자 인증 환경이 구성되지 않았습니다. 운영자에게 문의하세요.',
+};
+
+type LoginPageProps = {
+  searchParams: Promise<{ error?: string; returnTo?: string }>;
+};
+
+/** 로그인 — tastedev-admin 로그인과 같은 꼴(셸 없이 가운데 한 장, 위 굵은 괘선). */
+export default async function LoginPage({ searchParams }: LoginPageProps) {
+  const session = await getAdminSession();
+  if (session) redirect('/admin/dashboard');
+
+  const parameters = await searchParams;
+  const returnTo = safeReturnPath(parameters.returnTo);
+  const errorMessage = parameters.error ? errorMessages[parameters.error] : undefined;
+
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <main className="flex flex-1 items-center justify-center px-4 py-12">
+        <div className="w-full max-w-[25rem] border-t-4 border-line-strong bg-surface px-6 pt-8 pb-7 sm:border-x sm:border-b sm:border-x-line sm:border-b-line sm:px-9 sm:pt-10 sm:pb-9">
+          {/* eslint-disable-next-line @next/next/no-img-element -- 정적 브랜드 이미지, 테마마다 하나만 보인다(app/shell.css) */}
+          <img src="/brand/logo-horizontal-reverse.png" alt="TASTEGEO" width={575} height={117} className="theme-dark-only h-8 w-auto" />
+          {/* eslint-disable-next-line @next/next/no-img-element -- 정적 브랜드 이미지 */}
+          <img src="/brand/logo-horizontal.png" alt="TASTEGEO" width={575} height={117} className="theme-light-only h-8 w-auto" />
+          <h1 className="mt-8 text-2xl font-bold tracking-[-0.02em]">TASTEGEO Admin</h1>
+          <p className="mt-2 border-b border-line pb-6 text-sm leading-relaxed text-muted">공간정보 서버 운영자 전용입니다. 서버에 등록된 관리자 계정으로 로그인하세요.</p>
+
+          <form action="/api/auth/login" method="post" className="mt-6 flex flex-col gap-4" aria-describedby={errorMessage ? 'login-error' : undefined}>
+            <input type="hidden" name="returnTo" value={returnTo} />
+            <label className="flex flex-col gap-1.5 text-[13px] font-semibold">
+              관리자 아이디
+              <input name="username" type="text" autoComplete="username" required maxLength={160} autoFocus className="h-12 rounded-md border border-line bg-surface px-3 text-base font-normal focus:border-accent" />
+            </label>
+            <label className="flex flex-col gap-1.5 text-[13px] font-semibold">
+              비밀번호
+              <input name="password" type="password" autoComplete="current-password" required maxLength={512} className="h-12 rounded-md border border-line bg-surface px-3 text-base font-normal focus:border-accent" />
+            </label>
+            {errorMessage ? <p id="login-error" role="alert" className="border border-danger/45 bg-danger-soft px-3 py-2 text-sm text-danger">{errorMessage}</p> : null}
+            <button type="submit" className="mt-1 h-12 rounded-md bg-primary font-semibold text-on-primary">로그인</button>
+          </form>
+          <p className="mt-6 text-xs leading-relaxed text-muted">서버 인증정보와 관리자 비밀번호는 브라우저에 저장하지 않습니다. 세션은 암호화된 HttpOnly 쿠키로만 유지합니다.</p>
+        </div>
+      </main>
+    </div>
+  );
+}

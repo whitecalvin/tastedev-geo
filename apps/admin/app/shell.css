@@ -1,0 +1,146 @@
+/*
+ * TASTEGEO 관리자 셸 — tastedev-admin(app/shell.css)을 그대로 옮긴 것. 원본은 tastedev-etl IDE 셸(@tastedev/shell, packages/shell/src/shell.css)의 빛깔과 틀 · 레일 · 왼쪽 판 ·
+ * 무대 · 상태 줄 규칙만 옮겼다(사용자 결정 2026-10-02 "IDE 셸 꼴로"). 원본의 짧은 전역 이름(.grid · .muted · .tile …)은
+ * Tailwind 유틸리티와 부딪치므로 가져오지 않고, 틀 규칙은 모두 `.shell` 아래에 둔다.
+ *
+ * 빛깔 이름(--bg · --ink · --accent …)은 원본과 같다. 어두운 쪽이 기본이고, `<html data-theme="light">` 이면 밝은 쪽.
+ * 넓은 화면(1024px~)에서만 셸 틀을 쓰고, 좁은 화면은 위 막대 + 아래 탭(예전 꼴)으로 남긴다.
+ */
+
+:root {
+  --bg: #161a1f;
+  --bg-deep: #0f1215;
+  --bg-panel: #12161a;
+  --bg-raised: #1b2027;
+  --bg-row: #202731;
+  --bg-chosen: #263243;
+  --line: #262c34;
+  --line-soft: #2c333c;
+  --ink: #e6e9ee;
+  --ink-soft: #b7bec8;
+  --muted: #8e98a5;
+  --accent: #7fb7ff;
+  --accent-deep: #1e2a3d;
+  --good: #3fb26f;
+  --good-deep: #163a27;
+  --warn: #e0a35c;
+  --bad: #f0665c;
+  --bad-soft: #f0a59f;
+  --shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  --shadow-deep: 0 12px 32px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --bg: #f6f7f9;
+  --bg-deep: #eceef2;
+  --bg-panel: #ffffff;
+  --bg-raised: #e9ecf1;
+  --bg-row: #e4e8ee;
+  --bg-chosen: #d9e6f7;
+  --line: #dde1e7;
+  --line-soft: #cfd5dd;
+  --ink: #1b1f26;
+  --ink-soft: #3d4551;
+  --muted: #6b7583;
+  --accent: #1f6fd0;
+  --accent-deep: #dbe8fb;
+  --good: #1e8a4c;
+  --good-deep: #d9f0e2;
+  --warn: #b26a12;
+  --bad: #c9342a;
+  --bad-soft: #b04a43;
+  --shadow: 0 4px 14px rgba(20, 30, 50, 0.12);
+  --shadow-deep: 0 10px 28px rgba(20, 30, 50, 0.18);
+  color-scheme: light;
+}
+
+/* 스크롤바 — 얇고 조용하게(원본과 같다). */
+* { scrollbar-width: thin; scrollbar-color: var(--line-soft) transparent; }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb { background: var(--line-soft); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+*::-webkit-scrollbar-thumb:hover { background: var(--muted); background-clip: padding-box; }
+
+/* ── 넓은 화면: 맨 위 줄 · (레일 · 왼쪽 판 · 무대) · 상태 줄 ── */
+@media (min-width: 1024px) {
+  .shell { height: 100dvh; display: grid; grid-template-rows: 44px minmax(0, 1fr) 26px; overflow: hidden; }
+  .shell > .middle { display: grid; grid-template-columns: 48px var(--side-width, 248px) minmax(0, 1fr); min-height: 0; position: relative; }
+  .shell .stage { overflow: auto; min-height: 0; }
+}
+
+/* ── 맨 위 줄 ── */
+.shell .topbar { display: flex; align-items: center; gap: 16px; padding: 0 14px; background: var(--bg-deep); border-bottom: 1px solid var(--line); min-width: 0; white-space: nowrap; overflow: hidden; color: var(--ink-soft); font-size: 13px; }
+.shell .topbar .brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; letter-spacing: 0.02em; color: var(--ink); text-decoration: none; }
+.shell .topbar .brand img { display: block; width: 22px; height: 22px; object-fit: contain; }
+.shell .topbar .grow { flex-grow: 1; }
+.shell .topbar .chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px; border: 1px solid var(--line-soft); border-radius: 6px; background: var(--bg); flex-shrink: 0; }
+.shell .topbar .chip.bad { border-color: var(--bad); color: var(--bad); }
+
+.shell .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
+.shell .dot.warn { background: var(--warn); }
+.shell .dot.bad { background: var(--bad); }
+
+/* ── 레일 ── */
+.shell .rail { background: var(--bg-deep); border-right: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; padding-top: 8px; gap: 6px; }
+.shell .rail button { position: relative; display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; }
+.shell .rail button.on { background: var(--bg-chosen); color: var(--accent); }
+.shell .rail button:hover { color: var(--ink); }
+.shell .rail .grow { flex-grow: 1; }
+.shell .rail .rail-count { position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--bad); }
+
+/* ── 왼쪽 판 — 화면 나무 ── */
+.shell .panel-side { background: var(--bg-panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; font-size: 13px; }
+.shell .panel-side .head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px 6px; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; }
+.shell .panel-side .tree { flex-grow: 1; overflow: auto; padding: 0 6px 12px; }
+.shell .panel-side .group { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 8px 3px; color: var(--ink-soft); font-weight: 600; text-decoration: none; border-radius: 4px; }
+.shell .panel-side .node { display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 8px 4px 34px; border-radius: 4px; color: var(--ink-soft); text-decoration: none; }
+.shell .panel-side .group:hover, .shell .panel-side .node:hover { background: var(--bg-row); color: var(--ink); }
+.shell .panel-side .group.chosen, .shell .panel-side .node.chosen { background: var(--bg-chosen); color: var(--ink); }
+.shell .panel-side .group.chosen { color: var(--accent); }
+.shell .panel-side .group svg { flex-shrink: 0; color: var(--muted); }
+.shell .panel-side .group.chosen svg { color: var(--accent); }
+.shell .panel-side .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shell .panel-side .aside { margin-left: auto; min-width: 18px; padding: 0 5px; border-radius: 8px; background: var(--bad); color: var(--bg-deep); font-size: 11px; font-weight: 700; text-align: center; }
+.shell .panel-side .foot { border-top: 1px solid var(--line); padding: 10px 14px; color: var(--muted); font-size: 12px; }
+
+/* 왼쪽 판과 무대 사이의 손잡이 — 끌면 판의 너비가 바뀐다(lib/shell/sizing.ts). */
+.shell .side-grip { position: absolute; top: 0; bottom: 0; width: 7px; cursor: col-resize; z-index: 5; touch-action: none; }
+.shell .side-grip::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 1px; background: transparent; transition: background 120ms; }
+.shell .side-grip:hover::after, .shell .side-grip.grabbing::after { background: var(--accent); }
+.shell .middle:has(.side-grip.grabbing) { user-select: none; cursor: col-resize; }
+
+/* ── 무대 ── */
+.shell .stage { background: var(--bg); }
+
+/* ── 상태 줄 ── */
+.shell .status { display: flex; align-items: center; gap: 18px; padding: 0 14px; background: var(--bg-deep); border-top: 1px solid var(--line); color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; }
+.shell .status .grow { flex-grow: 1; }
+.shell .status .bad { color: var(--bad); font-weight: 600; }
+
+/*
+ * 넓은 화면의 밀도 — IDE 셸처럼 촘촘하게. 화면 코드는 휴대폰 손가락 크기(44px: h-11 · min-h-11 · size-11)로 적혀 있어,
+ * 셸 안(1024px~)에서만 32px 로 줄인다. 좁은 화면은 그대로 44px 이다.
+ */
+@media (min-width: 1024px) {
+  .shell .stage { font-size: 13.5px; }
+  .shell .stage .h-11 { height: 2rem; }
+  .shell .stage .min-h-11 { min-height: 2rem; }
+  .shell .stage .size-11 { width: 2rem; height: 2rem; }
+  .shell .stage .text-base { font-size: 13.5px; line-height: 1.4; }
+  .shell .stage input:not([type="checkbox"]):not([type="radio"]),
+  .shell .stage textarea { font-size: 13.5px; }
+}
+
+/* 테마마다 하나만 보이는 그림(밝은 · 어두운 상표). */
+:root:not([data-theme="light"]) .theme-light-only { display: none !important; }
+:root[data-theme="light"] .theme-dark-only { display: none !important; }
+
+/* 좁은 화면에서는 셸 틀(맨 위 줄 · 레일 · 왼쪽 판 · 상태 줄)을 숨기고 위 막대 + 아래 탭을 쓴다. */
+@media (max-width: 1023.98px) {
+  .shell .topbar, .shell .rail, .shell .panel-side, .shell .side-grip, .shell .status { display: none; }
+}
+
+/* 주 단추(bg-primary)는 셸의 .primary 꼴 — 어두운 파랑 바탕에 밝은 파랑 글씨와 테두리(app/globals.css --primary). */
+.bg-primary.text-on-primary { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 70%, transparent); }
+.bg-primary.text-on-primary:hover { background-color: color-mix(in srgb, var(--accent) 22%, var(--bg)); }

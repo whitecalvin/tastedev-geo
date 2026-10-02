@@ -1,0 +1,12 @@
+.git
+.next
+.runtime
+node_modules
+coverage
+*.log
+.env*
+!.env.example
+Dockerfile*
+compose*.yaml
+docs
+tests

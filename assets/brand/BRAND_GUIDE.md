@@ -1,35 +1,45 @@
-# TasteGeo visual identity
+# TASTEGEO 상표
 
-TasteGeo presents spatial services as dependable infrastructure: precise terrain layers converge on a protected service core. The identity avoids familiar GIS shorthand such as globes, pins, and compass roses.
+2026-10-02 TASTEDEV 제품군 꼴(소프트 타입 · 남색과 파랑)로 새로 그렸습니다. 예전의 초록 · 주황 "T + 지형층" 상표는 걷어냈습니다.
 
-## Core idea
+## 마크
 
-- **T / service plane:** the white T identifies TasteGeo and reads as an infrastructure endpoint.
-- **Layered terrain:** three green planes represent vector, raster, and tile/coverage delivery without tying the product to one OGC service.
-- **Service core:** the restrained orange node is the Rust-powered execution point.
-- **Data stem:** the vertical connection expresses one consistent standards boundary across layers.
+지도 레이어 세 장을 쌓은 모양입니다. 맨 위는 파랑으로 채운 마름모 판(지금 보는 레이어)이고, 그 아래 남색 쉐브론 두 장이 데이터 · 서비스 층입니다.
+제품군 마크(FILES · FTP · MAIL · SSH · CAD · ZIP · ETL)와 같은 규칙을 따릅니다.
 
-## Palette
+- 획 두께는 1024 격자에서 100이고 끝과 꺾임은 둥글습니다.
+- 색은 남색과 파랑 두 가지, 파랑은 강조 하나에만 씁니다.
+- 지구본 · 핀 · 나침반은 쓰지 않습니다.
 
-| Token | Hex | Use |
+## 워드마크
+
+`TASTE` + `GEO` 를 한 줄에 대문자로, Segoe UI Bold 로 씁니다. 제품군 스플래시 로고 v2 격자와 같습니다(680×160, 마크 칸 128, T 첫 열 x=184).
+
+| 바탕 | TASTE | GEO | 마크 |
+| --- | --- | --- | --- |
+| 밝은 바탕 | 남색 `#102A4C` | 스카이블루 `#469BEA` | 원색 |
+| 어두운 바탕 | `#ECE8F6` | 스카이블루 그대로 | 남색 → `#ECE8F6` |
+
+## 색
+
+| 이름 | 값 | 쓰임 |
 | --- | --- | --- |
-| Deep charcoal | `#0B1110` | Primary canvas, app icon background |
-| Off white | `#F0F4EC` | Wordmark, primary symbol, high-emphasis text |
-| Terrain green | `#78C850` | Spatial layers, active status, `Geo` wordmark |
-| Mid terrain | `#4F9E38` | Secondary layer depth |
-| Deep terrain | `#2E6E2D` | Tertiary layer depth |
-| Rust orange | `#E86E3A` | Service core and rare operational emphasis |
+| 마크 남색 | `#0E2B51` | 쉐브론 |
+| 마크 파랑 | `#4099F0` | 맨 위 판 |
+| 글자 남색 | `#102A4C` | 밝은 바탕 워드마크 |
+| 스카이블루 | `#469BEA` | `GEO` |
+| 셸 바탕 | `#0F1215` | 관리자 셸 · 공유 카드 · PWA 테마색 |
 
-## Typography
+## 파일
 
-Use Inter or Pretendard for product and brand copy. Use JetBrains Mono for endpoints, service identifiers, CRS values, and operational metadata. The SVG wordmark includes a safe sans-serif fallback stack.
+| 파일 | 쓰임 |
+| --- | --- |
+| `mark.svg` | 벡터 마크(그린 좌표 그대로) |
+| `mark-1024.png`, `mark-1024-reverse.png` | 마크 래스터(밝은 · 어두운 바탕) |
+| `app-icon-1024.png` | 흰 판 위 앱 아이콘 |
+| `logo-horizontal.png`, `logo-horizontal-reverse.png` | 가로 워드마크(밝은 · 어두운 바탕) |
+| `../pwa/*` | favicon · PWA 아이콘 · 공유 카드 |
+| `../platform/windows/tastegeo.ico`, `../platform/linux/<크기>/tastegeo.png` | 설치본 아이콘 |
 
-## Usage
-
-- Keep clear space around the mark equal to the orange core diameter.
-- Use `logo-horizontal.svg` on charcoal or similarly dark surfaces.
-- Use the PNG PWA icons as supplied; do not crop inside their safe area.
-- Orange is a focal signal, not a general accent. Prefer green for normal active states.
-- Never recolor the three terrain layers as unrelated service colors.
-
-Tagline: **Spatial services. Built with certainty.**
+원본과 생성 스크립트는 TASTEDEV 작업 공간의 `resources/branding/tastedev-geo-soft-type-20261002/make-geo-brand.py` 입니다.
+웹 관리자(`apps/admin`)는 같은 파일을 `public/brand` · `public/icons` · `app/` 에 복사해 씁니다.

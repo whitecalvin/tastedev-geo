@@ -1,0 +1,54 @@
+import type { LucideIcon } from 'lucide-react';
+import {
+  Activity, BookOpen, Boxes, CircleGauge, Database, FileCode2, FolderTree, Grid2x2, Layers3,
+  Map, Image as ImageIcon, ServerCog, Settings, ShieldCheck, ScrollText, Wrench, Globe,
+} from 'lucide-react';
+
+// 관리 메뉴 — 레일의 묶음과 왼쪽 판의 화면 나무(tastedev-admin lib/navigation.ts 와 같은 꼴).
+export type NavItem = { href: string; label: string; icon: LucideIcon };
+export type NavGroup = { key: string; label: string; icon: LucideIcon; items: NavItem[] };
+
+export const navGroups: NavGroup[] = [
+  { key: 'overview', label: '운영', icon: CircleGauge, items: [
+    { href: '/admin/dashboard', label: '대시보드', icon: CircleGauge },
+    { href: '/admin/map-preview', label: '지도 미리보기', icon: Map },
+  ] },
+  { key: 'catalog', label: '카탈로그', icon: Layers3, items: [
+    { href: '/admin/catalog/workspaces', label: '워크스페이스', icon: Boxes },
+    { href: '/admin/catalog/namespaces', label: '네임스페이스', icon: BookOpen },
+    { href: '/admin/catalog/datastores', label: '데이터스토어', icon: Database },
+    { href: '/admin/catalog/feature-types', label: '피처 타입', icon: FolderTree },
+    { href: '/admin/catalog/layers', label: '레이어', icon: Layers3 },
+    { href: '/admin/catalog/styles', label: '스타일', icon: FileCode2 },
+    { href: '/admin/catalog/layer-groups', label: '레이어 그룹', icon: Grid2x2 },
+    { href: '/admin/catalog/coverage-stores', label: '커버리지스토어', icon: Database },
+    { href: '/admin/catalog/coverages', label: '커버리지', icon: ImageIcon },
+  ] },
+  { key: 'services', label: '서비스', icon: Globe, items: [
+    { href: '/admin/services/wms', label: 'WMS', icon: Activity },
+    { href: '/admin/services/wfs', label: 'WFS', icon: Activity },
+    { href: '/admin/services/wmts', label: 'WMTS', icon: Activity },
+    { href: '/admin/services/wcs', label: 'WCS', icon: Activity },
+  ] },
+  { key: 'system', label: '시스템', icon: ServerCog, items: [
+    { href: '/admin/system/status', label: '시스템 상태', icon: ServerCog },
+    { href: '/admin/system/settings', label: '전역 설정', icon: Settings },
+    { href: '/admin/system/logging', label: '로깅', icon: ScrollText },
+    { href: '/admin/system/security', label: '보안', icon: ShieldCheck },
+    { href: '/admin/system/operations', label: '운영 작업', icon: Wrench },
+  ] },
+];
+
+export const navItems = navGroups.flatMap((group) => group.items.map((item) => ({ ...item, group: group.label })));
+
+export function isActivePath(href: string, pathname: string) {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+export function groupOfPath(pathname: string) {
+  return navGroups.find((group) => group.items.some((item) => isActivePath(item.href, pathname)))?.key ?? navGroups[0].key;
+}
+
+export function itemOfPath(pathname: string) {
+  return navItems.find((item) => isActivePath(item.href, pathname));
+}

@@ -1,0 +1,120 @@
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHash,
+  pbkdf2 as pbkdf2Callback,
+  randomBytes,
+  timingSafeEqual,
+} from 'node:crypto';
+import { promisify } from 'node:util';
+
+const pbkdf2 = promisify(pbkdf2Callback);
+const PASSWORD_SCHEME = 'pbkdf2-sha256';
+const PASSWORD_ITERATIONS = 310_000;
+const PASSWORD_KEY_LENGTH = 32;
+const SESSION_VERSION = 'v1';
+const SESSION_ALGORITHM = 'aes-256-gcm';
+
+export type AdminSessionPayload = {
+  userId: string;
+  username: string;
+  displayName: string;
+  issuedAt: number;
+  expiresAt: number;
+};
+
+export async function hashPassword(
+  password: string,
+  iterations = PASSWORD_ITERATIONS,
+): Promise<string> {
+  if (password.length < 12 || password.length > 512) {
+    throw new Error('Password must contain between 12 and 512 characters.');
+  }
+  const salt = randomBytes(16);
+  const derived = await pbkdf2(password, salt, iterations, PASSWORD_KEY_LENGTH, 'sha256');
+  return [PASSWORD_SCHEME, iterations, salt.toString('base64url'), derived.toString('base64url')].join('$');
+}
+
+export async function verifyPassword(password: string, encoded: string): Promise<boolean> {
+  const [scheme, rawIterations, rawSalt, rawExpected, ...rest] = encoded.split('$');
+  const iterations = Number(rawIterations);
+  if (
+    scheme !== PASSWORD_SCHEME ||
+    rest.length > 0 ||
+    !Number.isInteger(iterations) ||
+    iterations < 100_000 ||
+    iterations > 1_000_000 ||
+    !rawSalt ||
+    !rawExpected
+  ) {
+    return false;
+  }
+
+  try {
+    const salt = Buffer.from(rawSalt, 'base64url');
+    const expected = Buffer.from(rawExpected, 'base64url');
+    if (salt.length < 16 || expected.length !== PASSWORD_KEY_LENGTH) return false;
+    const actual = await pbkdf2(password, salt, iterations, expected.length, 'sha256');
+    return timingSafeEqual(actual, expected);
+  } catch {
+    return false;
+  }
+}
+
+export function secureStringEqual(left: string, right: string): boolean {
+  const leftDigest = createHash('sha256').update(left, 'utf8').digest();
+  const rightDigest = createHash('sha256').update(right, 'utf8').digest();
+  return timingSafeEqual(leftDigest, rightDigest);
+}
+
+export function encryptSession(payload: AdminSessionPayload, secret: string): string {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv(SESSION_ALGORITHM, sessionKey(secret), iv);
+  const ciphertext = Buffer.concat([
+    cipher.update(JSON.stringify(payload), 'utf8'),
+    cipher.final(),
+  ]);
+  const tag = cipher.getAuthTag();
+  return [SESSION_VERSION, iv.toString('base64url'), ciphertext.toString('base64url'), tag.toString('base64url')].join('.');
+}
+
+export function decryptSession(
+  token: string,
+  secret: string,
+  now = Date.now(),
+): AdminSessionPayload | null {
+  const [version, rawIv, rawCiphertext, rawTag, ...rest] = token.split('.');
+  if (version !== SESSION_VERSION || rest.length > 0 || !rawIv || !rawCiphertext || !rawTag) {
+    return null;
+  }
+
+  try {
+    const iv = Buffer.from(rawIv, 'base64url');
+    const ciphertext = Buffer.from(rawCiphertext, 'base64url');
+    const tag = Buffer.from(rawTag, 'base64url');
+    if (iv.length !== 12 || tag.length !== 16 || ciphertext.length === 0) return null;
+    const decipher = createDecipheriv(SESSION_ALGORITHM, sessionKey(secret), iv);
+    decipher.setAuthTag(tag);
+    const plaintext = Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString('utf8');
+    const value = JSON.parse(plaintext) as Partial<AdminSessionPayload>;
+    if (
+      typeof value.userId !== 'string' ||
+      typeof value.username !== 'string' ||
+      typeof value.displayName !== 'string' ||
+      typeof value.issuedAt !== 'number' ||
+      typeof value.expiresAt !== 'number' ||
+      value.issuedAt > now ||
+      value.expiresAt <= now
+    ) {
+      return null;
+    }
+    return value as AdminSessionPayload;
+  } catch {
+    return null;
+  }
+}
+
+function sessionKey(secret: string): Buffer {
+  if (secret.length < 32) throw new Error('Session secret must contain at least 32 characters.');
+  return createHash('sha256').update(secret, 'utf8').digest();
+}

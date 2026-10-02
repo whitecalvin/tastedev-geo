@@ -1,0 +1,91 @@
+# TasteGeo Admin Implementation Status
+
+## 현재 상태
+
+- Phase 0: 완료 — 실제 Rust route와 REST DTO 조사, capability matrix 작성
+- Phase 1: 완료 — 프로젝트, 인증 경계, 공식 브랜드, server-only client
+- Phase 2: 완료 — offline-safe 운영 대시보드와 OGC probe
+- Phase 3: 완료 — 핵심 9개 catalog 관리 화면과 SLD editor
+- Phase 4: 완료 — OpenLayers WMS/GetFeatureInfo와 서비스 설정/Capabilities
+- Phase 5: 완료 — 시스템 화면, 위험 작업, 테스트·문서와 실서버 검증
+- 런타임 전환: 완료 — native Next.js 명령, standalone, 자체 HttpOnly 세션, Windows/Docker 배포 정의
+
+## 구현 파일 영역
+
+- `app/`: 페이지, 보호 레이아웃, allowlisted API
+- `components/`: dashboard/catalog/map/service/system UI
+- `lib/tastegeo/`: env/client/types/schema/capability/resource 계약
+- `tests/`: URL, wrapper, schema, metrics, secret redaction
+- `docs/`: 화면/API/아키텍처/보안
+
+## 완료 항목
+
+- 인증되지 않은 관리자 페이지 redirect와 API `401` 경계를 확인했다.
+- 실제 TasteGeo-Rust에서 live, ready, version, status, system-status, metrics를 조회했다.
+- 실제 catalog에서 워크스페이스 6개, 데이터스토어 5개, 레이어 24개, 스타일 6개를 조회했다.
+- 임시 워크스페이스로 create `201`, detail `200`, update `200`, delete `200`을 확인하고 잔여 데이터 0건을 확인했다.
+- 임시 SLD로 create `201`, raw SLD 조회 `200`, update `200`, 변경 내용 재조회, delete `200`을 확인하고 잔여 데이터 0건을 확인했다.
+- WMS/WFS/WMTS/WCS Capabilities를 실제 서버에서 모두 확인했다.
+- `sf:archsites`에 대해 관리자 WMS proxy가 유효한 PNG 6,082 bytes를 반환했고 GetFeatureInfo JSON도 `200`으로 확인했다.
+- 공식 `public.zip` 브랜드 자산과 제공된 `favicon.ico`를 적용했다.
+- `next dev`, `next build`, `next start`를 기본 명령으로 전환하고 `output: 'standalone'`을 유지했다.
+- 호스팅 전용 인증 대신 PBKDF2-SHA256 비밀번호 검증과 AES-256-GCM HttpOnly 세션을 구현했다.
+- Vinext, Vite, Cloudflare/Workers 호스팅 플러그인과 설정을 의존성 및 lockfile에서 제거했다.
+- WinSW Windows Service 정의와 non-root Docker/Linux 배포 파일을 추가했다.
+
+## 부분 구현 항목
+
+- 카탈로그 화면은 서버가 실제 제공하는 endpoint 범위만 mutation을 활성화한다.
+- 시스템 ACL은 조회를 제공하며, 별도 ACL 편집 화면은 후속 범위다.
+- Remote WMS/WFS store endpoint는 capability matrix에 기록했으며 전용 UI는 후속 범위다.
+
+## 미구현 항목
+
+- 서버 route가 없는 Layer create, global settings mutation, logging mutation은 의도적으로 제공하지 않는다.
+- 백업, 작업 큐, SaaS 결제·테넌트·초대와 범용 외부 URL proxy는 MVP 제외 범위다.
+
+## 현재 런타임 전환 검증 (2026-09-09)
+
+- `npm run lint`: PASS
+- `npm run typecheck`: PASS
+- `npm run test`: PASS — Node test runner, 19 tests
+- `npm run build`: PASS
+- standalone production build: PASS — `.next/standalone/server.js`, `public`, `.next/static` 생성
+- `next dev` 인증 smoke: PASS
+- `next start` 인증 smoke: PASS
+- standalone 인증 smoke: PASS
+- 각 smoke에서 health `200`, 비인증 redirect `307`, cross-origin 차단 `403`, 로그인 `303`, 인증 dashboard/API `200`, 로그아웃 `303` 확인
+- PowerShell 구문과 WinSW XML: PASS
+- Docker Compose schema: PASS
+- Vinext, Vite, Cloudflare/Workers 호스팅 패키지 lockfile 부재: PASS
+
+## 이전 실서버 기능 검증
+
+- health/about/catalog/CRUD/style/Capabilities/WMS GetMap/GetFeatureInfo 검증 결과는
+  2026-08-26 구현 시점의 기록이다.
+- 이번 런타임 전환에서는 기존 Rust 실행 파일이 Windows에서 `-1073741515`
+  (`0xC0000135`, native runtime dependency 누락)로 종료되어 실서버 통합을 다시
+  수행하지 않았다. Admin 자체 및 인증 smoke는 독립적으로 통과했다.
+
+## 확인된 제한
+
+- Rust 서버의 catalog mutation은 데이터 디렉터리 재구성 때문에 10초를 넘길 수 있다. 검증에서는 timeout을 60초로 설정했고 운영 환경도 데이터 규모에 맞게 조정해야 한다.
+- 배포 런타임이 사설 loopback TasteGeo 서버에 접근하려면 같은 네트워크 또는 터널이 필요하다.
+- 자체 로그인 rate limit은 단일 프로세스 메모리 기준이다. 다중 replica 또는
+  다중 사용자 환경은 사내 OIDC/SSO와 중앙 rate limit 저장소가 필요하다.
+- production secret은 Windows 서비스 계정의 제한된 환경 파일 또는 배포 secret
+  store에 별도 설정해야 한다.
+- Windows 서비스 등록 도구는 구현·정적 검증됐지만 WinSW 실행 파일을 배치한 실제
+  서비스 설치와 Server+Admin 동시 qualification은 아직 수행하지 않았다.
+- Docker CLI는 설치돼 있으나 Docker Desktop Linux daemon이 실행 중이 아니어서
+  image build와 container runtime 검증은 수행하지 않았다.
+
+## 다음 작업
+
+1. 관리자 PowerShell에서 versioned Server+Admin 서비스를 설치하고 dependency,
+   readiness, graceful stop, crash recovery와 재부팅 자동 시작을 qualification한다.
+2. Rust 실행 파일의 누락된 Windows native runtime dependency를 복구한 뒤 현재
+   Next.js Admin과 실서버 통합 smoke를 다시 수행한다.
+3. 운영 배포 위치에서 TasteGeo-Rust loopback 경로와 secret binding을 구성한다.
+4. 실제 운영 데이터 규모에 맞춰 timeout과 권한별 smoke test를 조정한다.
+5. 필요 시 ACL 편집과 Remote WMS/WFS store 전용 UI를 후속 구현한다.
