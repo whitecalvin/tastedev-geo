@@ -43,7 +43,9 @@ fn main() {
     }
     let result = arguments
         .next()
-        .ok_or_else(|| "Windows service mode requires an absolute service specification path".into())
+        .ok_or_else(|| {
+            "Windows service mode requires an absolute service specification path".into()
+        })
         .and_then(|path| {
             if arguments.next().is_some() {
                 return Err("Windows service mode accepts exactly one specification path".into());
@@ -120,7 +122,9 @@ fn parse_environment_file(text: &str) -> Result<Vec<(String, String)>, Box<dyn E
         let name = name.trim();
         if name.is_empty()
             || name.starts_with(|first: char| first.is_ascii_digit())
-            || !name.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
+            || !name
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
         {
             return Err(format!("environment file line {} has an invalid name", index + 1).into());
         }
