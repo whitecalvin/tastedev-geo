@@ -318,7 +318,10 @@ if [[ "$build_rpm" == true ]]; then
 
   # %files: 이 제품만 쓰는 폴더는 통째로 담고(관리자 웹 node_modules 의 파일 이름을 하나하나 이스케이프하지 않아도 된다),
   # 다른 패키지와 함께 쓰는 폴더는 파일만 담는다. 목록에 빠진 파일이 있으면 멈춘다.
-  owned_dirs=(opt/tastegeo usr/lib/tastegeo usr/libexec/tastegeo usr/share/doc/tastegeo)
+  # 이 제품의 폴더는 손으로 적지 않고 실제 트리에서 찾는다: 이름에 tastegeo 가 든 가장 위쪽 폴더(예: opt/tastegeo,
+  # usr/lib/tastegeo, usr/lib/tastegeo-server — cargo-packager 가 실행 파일 이름으로 만드는 자리). 예전에는 목록을 손으로
+  # 적어 usr/lib/tastegeo-server 가 빠져 0.1.8 출시가 멈췄다.
+  mapfile -t owned_dirs < <(cd -- "$rpm_root" && find . -mindepth 1 -type d -name '*tastegeo*' -prune -print | sed 's|^\./||' | LC_ALL=C sort)
   shared_dirs=(usr/bin usr/lib/systemd/system usr/share/applications usr/share/icons usr/share/pixmaps)
   files_list="${rpm_top}/SOURCES/files.list"
   : >"$files_list"
