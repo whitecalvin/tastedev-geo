@@ -9,6 +9,14 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
 
 ## Verified current state
 
+- 2026-10-02 In-app announcements (spec 2-13) ported from TASTEMAIL into the admin app: shared module copy
+  `apps/admin/lib/tastedev-announcements` (identical to `tastedev-common/web-announcements`, checked by
+  `check-shared.ps1`), app-server fetch of `tastedev.net/api/announcements?product=tastegeo&locale=ko` with a 5-minute
+  cache and image proxy (`/api/announcements`, `/api/announcements/image`, admin session required), strip at the top of
+  the stage, bell in the top bar, toast/popup/bottom overlays, local read/dismiss memory, and the "공지 켬/끔" switch
+  in the status bar. `TASTEGEO_ANNOUNCEMENTS=0` disables it on closed networks. Product licensing was not ported
+  (user decision 2026-10-02). Admin typecheck, lint and 48 tests pass; the strip, bell, toast and switch were checked
+  in the browser against a local mock announcement server.
 - 2026-10-02 WebAdmin moved into this repository as `apps/admin` (copied without history from the separate
   `tastegeo-admin` repository, same layout as TASTEMAIL `apps/webmail`) and reskinned to the tastedev-admin IDE shell
   (top bar, rail, screen tree, stage, status bar; dark default with light toggle; Pretendard). Product brand replaced by the

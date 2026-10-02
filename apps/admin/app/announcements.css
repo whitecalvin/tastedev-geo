@@ -1,0 +1,95 @@
+/*
+ * 앱 안 공지(규격 2-13) — TASTEMAIL(apps/webmail/src/app/globals.css)의 tm-announcement · tm-notice 규칙을
+ * tg- 이름 · 셸 빛깔(app/shell.css 의 --bg · --ink · --accent …)로 옮겼다. 띠 · 종 · 목록 · 토스트 · 팝업 · 아래 띠.
+ */
+
+.tg-announcement-strip { width: 100%; max-height: min(220px, 30dvh); overflow-y: auto; margin-bottom: 20px; }
+.tg-announcement-strip a[data-announcement="more-info"] { text-decoration: underline; text-underline-offset: 2px; }
+.tg-announcement-strip button:focus-visible, .tg-announcement-strip a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tg-announcement-bell { position: relative; }
+.tg-announcement-bell-trigger { position: relative; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; }
+.tg-announcement-bell-trigger:hover { background: var(--bg-row); color: var(--ink); }
+.tg-announcement-bell-trigger:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tg-announcement-dot { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border: 1.5px solid var(--bg-panel); border-radius: 50%; background: var(--accent); box-sizing: content-box; }
+.tg-announcement-dot.urgent { background: var(--bad); }
+.tg-announcement-list { position: absolute; top: calc(100% + 8px); right: 0; z-index: 26; width: min(420px, calc(100vw - 24px)); max-height: min(560px, calc(100dvh - 90px)); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: 4px; background: var(--bg-panel); color: var(--ink); box-shadow: var(--shadow-deep); }
+.tg-announcement-list > header { display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 16px; border-bottom: 1px solid var(--line); }
+.tg-announcement-list > header strong { flex: 1; font-size: 14px; }
+.tg-announcement-list > header button { width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 4px; background: transparent; color: var(--muted); cursor: pointer; }
+.tg-announcement-list > header button:hover { background: var(--bg-row); }
+.tg-announcement-list-body { overflow-y: auto; overscroll-behavior: contain; padding: 4px 16px 12px; }
+.tg-announcement-list ol { margin: 0; padding: 0; list-style: none; }
+.tg-announcement-list li { padding: 12px 0; }
+.tg-announcement-list li + li { border-top: 1px solid var(--line); }
+.tg-announcement-level { display: flex; align-items: center; gap: 8px; margin: 0; min-height: 18px; font-size: 12px; font-weight: 700; color: var(--accent); }
+.tg-announcement-list li[data-level="update"] .tg-announcement-level { color: var(--good); }
+.tg-announcement-list li[data-level="urgent"] .tg-announcement-level { color: var(--bad); }
+.tg-announcement-level em { margin-left: auto; padding: 1px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg-row); color: var(--muted); font-size: 11.5px; font-style: normal; font-weight: 600; }
+.tg-announcement-list h3 { margin: 6px 0 0; font-size: 14px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+.tg-announcement-period { margin: 4px 0 0; color: var(--muted); font-size: 11.5px; }
+.tg-announcement-body { margin: 6px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+.tg-announcement-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 12.5px; }
+.tg-announcement-actions a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+.tg-announcement-actions button, .tg-announcement-empty button { min-height: 30px; margin-left: auto; padding: 0 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg-panel); color: var(--ink); font: inherit; font-size: 12.5px; cursor: pointer; }
+.tg-announcement-actions button:hover, .tg-announcement-empty button:hover { background: var(--bg-row); }
+.tg-announcement-list :is(a, button):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tg-announcement-empty { display: grid; justify-items: center; gap: 10px; margin: 0; padding: 24px 0 14px; color: var(--muted); font-size: 13px; text-align: center; }
+.tg-announcement-empty p { margin: 0; }
+.tg-announcement-empty button { margin-left: 0; }
+.tg-announcement-image { display: block; max-width: 100%; max-height: 160px; margin-top: 8px; border-radius: 4px; object-fit: contain; }
+.tg-notice-toast, .tg-notice-bottom, .tg-notice-popup { --tg-notice-ink: var(--accent); }
+:is(.tg-notice-toast, .tg-notice-bottom, .tg-notice-popup)[data-level="update"] { --tg-notice-ink: var(--good); }
+:is(.tg-notice-toast, .tg-notice-bottom, .tg-notice-popup)[data-level="urgent"] { --tg-notice-ink: var(--bad); }
+.tg-notice-badge { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px; border-radius: 999px; background: color-mix(in srgb, var(--tg-notice-ink) 12%, var(--bg-panel)); color: var(--tg-notice-ink); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.tg-notice-close { width: 28px; height: 28px; flex: 0 0 28px; display: inline-grid; place-items: center; margin-left: auto; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--muted); cursor: pointer; }
+.tg-notice-close:hover { background: var(--bg-row); color: var(--ink); }
+.tg-notice-image { display: block; width: 100%; border-radius: 4px; }
+.tg-notice-image-link { display: block; cursor: pointer; }
+.tg-notice-link { display: inline-flex; align-items: center; gap: 3px; color: var(--tg-notice-ink); font-size: 12.5px; font-weight: 650; text-decoration: underline; text-underline-offset: 2px; }
+.tg-notice-layer :is(a, button, [tabindex="-1"]):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tg-notice-toasts { position: fixed; top: 56px; right: 16px; z-index: 60; width: min(360px, calc(100vw - 32px)); display: grid; gap: 10px; }
+.tg-notice-toast { position: relative; display: grid; gap: 8px; overflow: hidden; padding: 12px; border: 1px solid color-mix(in srgb, var(--tg-notice-ink) 26%, var(--line)); border-radius: 4px; background: color-mix(in srgb, var(--tg-notice-ink) 6%, var(--bg-panel)); color: var(--ink); box-shadow: var(--shadow-deep); animation: tg-notice-drop .25s ease-out; }
+.tg-notice-toast .tg-notice-image { max-height: 200px; object-fit: cover; }
+.tg-notice-toast.image-only { padding: 0; }
+.tg-notice-toast.image-only .tg-notice-image { max-height: 320px; border-radius: 0; object-fit: contain; }
+.tg-notice-toast.image-only > .tg-notice-close { position: absolute; top: 8px; right: 8px; background: color-mix(in srgb, var(--bg-panel) 80%, transparent); }
+.tg-notice-toast-body { display: grid; gap: 6px; min-width: 0; }
+.tg-notice-toast-body > header { display: flex; align-items: center; gap: 8px; }
+.tg-notice-toast-body > strong { font-size: 13.5px; line-height: 1.4; overflow-wrap: anywhere; }
+.tg-notice-toast-body > p { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.tg-notice-bottom { position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 60; width: min(960px, calc(100vw - 32px)); transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 14px; border: 1px solid color-mix(in srgb, var(--tg-notice-ink) 30%, var(--line)); border-radius: 4px; background: color-mix(in srgb, var(--tg-notice-ink) 6%, var(--bg-panel)); color: var(--ink); box-shadow: var(--shadow-deep); animation: tg-notice-rise .25s ease-out; }
+.tg-notice-bottom.image-only { padding: 6px; }
+.tg-notice-bottom.image-only :is(.tg-notice-image, .tg-notice-image-link) { flex: 1 1 auto; min-width: 0; max-height: 140px; object-fit: contain; }
+.tg-notice-bottom-text { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; }
+.tg-notice-bottom-text strong { font-size: 13.5px; line-height: 1.4; overflow-wrap: anywhere; }
+.tg-notice-bottom-text p { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tg-notice-bottom-more { display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 0 12px; border: 1px solid color-mix(in srgb, var(--tg-notice-ink) 40%, var(--line)); border-radius: 4px; background: var(--bg-panel); color: var(--tg-notice-ink); font-size: 12.5px; font-weight: 650; text-decoration: none; white-space: nowrap; }
+.tg-notice-popup-backdrop { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 16px; background: color-mix(in srgb, #000 42%, transparent); }
+.tg-notice-popup { width: min(480px, 100%); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: 4px; background: var(--bg-panel); color: var(--ink); box-shadow: var(--shadow-deep); }
+.tg-notice-popup > header { display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 16px; border-bottom: 1px solid var(--line); color: var(--tg-notice-ink); }
+.tg-notice-popup > header strong { color: var(--ink); font-size: 14px; }
+.tg-notice-popup-body { display: grid; gap: 10px; justify-items: start; overflow-y: auto; padding: 16px; }
+.tg-notice-popup-body .tg-notice-image { max-height: min(360px, 45dvh); object-fit: contain; }
+.tg-notice-popup-body h2 { margin: 0; font-size: 18px; line-height: 1.4; overflow-wrap: anywhere; }
+.tg-notice-popup-body p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+.tg-notice-popup-more { width: 100%; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; border-radius: 4px; background: var(--tg-notice-ink); color: var(--bg-panel); font-size: 14px; font-weight: 700; text-decoration: none; }
+.tg-notice-popup > footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 16px 14px; border-top: 1px solid var(--line); }
+.tg-notice-popup > footer button { min-height: 36px; padding: 0 14px; border-radius: 4px; font: inherit; font-size: 13px; cursor: pointer; }
+.tg-notice-ghost { border: 0; background: transparent; color: var(--muted); }
+.tg-notice-ghost:hover { background: var(--bg-row); color: var(--ink); }
+.tg-notice-secondary { border: 1px solid var(--line); background: var(--bg-panel); color: var(--ink); }
+.tg-notice-secondary:hover { background: var(--bg-row); }
+@keyframes tg-notice-drop { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@keyframes tg-notice-rise { from { opacity: 0; transform: translate(-50%, 24px); } to { opacity: 1; transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .tg-notice-toast, .tg-notice-bottom { animation: none; } }
+@media (max-width: 560px) {
+  .tg-notice-bottom:not(.image-only) { flex-wrap: wrap; }
+  .tg-notice-bottom:not(.image-only) .tg-notice-bottom-text { order: 3; flex-basis: 100%; }
+  .tg-notice-bottom:not(.image-only) .tg-notice-bottom-more { order: 4; }
+}
+
+/* "앱 안 공지 받기" — 셸 상태 줄의 작은 단추(좁은 화면은 전체 메뉴). */
+.tg-announcement-preference { border: 0; padding: 0 2px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.tg-announcement-preference:hover { color: var(--ink); }
+.tg-announcement-preference[aria-checked="false"] { text-decoration: line-through; }
+.tg-announcement-preference:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

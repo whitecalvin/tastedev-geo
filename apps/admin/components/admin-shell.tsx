@@ -7,6 +7,9 @@ import { LogOut, Menu, Search, X } from 'lucide-react';
 import { groupOfPath, isActivePath, itemOfPath, navGroups, navItems } from '@/lib/navigation';
 import { Rail, useTheme } from '@/lib/shell/rail';
 import { useKeptSize } from '@/lib/shell/sizing';
+import { AnnouncementBell } from '@/components/announcements/announcement-bell';
+import { AnnouncementPreferenceToggle } from '@/components/announcements/announcement-preference-toggle';
+import { AnnouncementStrip } from '@/components/announcements/announcement-strip';
 
 type Props = { children: React.ReactNode; user: { displayName: string; username: string } };
 type ServerState = 'loading' | 'healthy' | 'degraded' | 'offline';
@@ -135,6 +138,7 @@ export function AdminShell({ children, user }: Props) {
           <Search size={14} aria-hidden="true" />화면 찾기<kbd className="ml-auto rounded-sm border border-line px-1 text-[11px]">Ctrl K</kbd>
         </button>
         <span className="grow" />
+        <AnnouncementBell />
         <span className="chip"><span className={serverDots[server]} />{serverLabels[server]}</span>
         <span className="truncate">{user.displayName}<span className="ml-1.5 text-xs text-muted">{user.username}</span></span>
         <LogoutButton variant="top" />
@@ -148,6 +152,7 @@ export function AdminShell({ children, user }: Props) {
           </Link>
           <p className="min-w-0 truncate text-[15px] font-semibold">{current?.label ?? '관리자'}</p>
           <span className="ml-auto flex items-center gap-1">
+            <AnnouncementBell />
             <button type="button" onClick={palette.open} aria-label="화면 찾기" className="flex size-11 items-center justify-center text-muted hover:text-ink"><Search size={18} /></button>
             <button type="button" onClick={() => sheetRef.current?.showModal()} aria-label="전체 메뉴" className="flex size-11 items-center justify-center text-muted hover:text-ink"><Menu size={18} /></button>
             <LogoutButton variant="bar" />
@@ -180,7 +185,11 @@ export function AdminShell({ children, user }: Props) {
           <p className="foot">Ctrl K 로 화면을 찾습니다</p>
         </aside>
 
-        <main id="main" tabIndex={-1} className="stage min-w-0 px-4 py-5 outline-none sm:px-6 lg:px-8 lg:py-6 lg:pb-10">{children}</main>
+        <main id="main" tabIndex={-1} className="stage min-w-0 px-4 py-5 outline-none sm:px-6 lg:px-8 lg:py-6 lg:pb-10">
+          {/* 앱 안 공지 띠(규격 2-13) — 보일 공지가 없으면 아무것도 그리지 않는다. */}
+          <AnnouncementStrip />
+          {children}
+        </main>
 
         <div
           className="side-grip"
@@ -200,6 +209,7 @@ export function AdminShell({ children, user }: Props) {
         <span className={server === 'offline' ? 'bad' : undefined}>● {serverLabels[server]}</span>
         <span>{current ? `${group.label} › ${current.label}` : '관리자'}</span>
         <span className="grow" />
+        <AnnouncementPreferenceToggle />
         <span>Ctrl K 화면 찾기</span>
       </footer>
 
@@ -224,6 +234,7 @@ export function AdminShell({ children, user }: Props) {
               </div>
             </section>
           ))}
+          <AnnouncementPreferenceToggle className="mb-2 min-h-11 w-full border border-line text-sm" />
           <button type="button" onClick={toggleTheme} className="min-h-11 w-full border border-line text-sm text-muted">{theme === 'light' ? '어두운 테마로' : '밝은 테마로'}</button>
         </div>
       </dialog>

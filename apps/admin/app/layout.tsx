@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import './pretendard.css';
 import './shell.css';
 import './globals.css';
+import './announcements.css';
 
 // 꼴은 tastedev-admin 과 같다(사용자 결정 2026-10-02): 어두운 IDE 셸이 기본, 레일 맨 아래 단추로 밝은 쪽.
 // 아이콘 · 공유 카드는 app/icon.png · apple-icon.png · favicon.ico · opengraph-image.png 를 Next 가 붙인다.

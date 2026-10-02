@@ -104,7 +104,7 @@
       "fileName": "tastedev-geo-0.1.5-linux-x86_64.tar.gz",
       "path": "artifacts/release/linux-x86_64/tastedev-geo-0.1.5-linux-x86_64.tar.gz",
       "codeSigned": true,
-      "signaturePublisher": "지엑스소프트 SSH release signing",
+      "signaturePublisher": "GXSOFT",
       "verification": {
         "type": "ssh",
         "signaturePath": "artifacts/release/linux-x86_64/tastedev-geo-0.1.5-linux-x86_64.tar.gz.sig",
@@ -120,7 +120,7 @@
       "fileName": "tastedev-geo-0.1.5-linux-x86_64.deb",
       "path": "artifacts/release/linux-x86_64/tastedev-geo-0.1.5-linux-x86_64.deb",
       "codeSigned": true,
-      "signaturePublisher": "지엑스소프트 SSH release signing",
+      "signaturePublisher": "GXSOFT",
       "verification": {
         "type": "ssh",
         "signaturePath": "artifacts/release/linux-x86_64/tastedev-geo-0.1.5-linux-x86_64.deb.sig",
@@ -136,7 +136,7 @@
       "fileName": "tastedev-geo-0.1.5-linux-x86_64.AppImage",
       "path": "artifacts/release/linux-x86_64/tastedev-geo-0.1.5-linux-x86_64.AppImage",
       "codeSigned": true,
-      "signaturePublisher": "지엑스소프트 SSH release signing",
+      "signaturePublisher": "GXSOFT",
       "verification": {
         "type": "ssh",
         "signaturePath": "artifacts/release/linux-x86_64/tastedev-geo-0.1.5-linux-x86_64.AppImage.sig",
