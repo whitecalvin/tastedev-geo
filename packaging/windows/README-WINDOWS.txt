@@ -23,7 +23,7 @@ The first password is in an administrators-only file:
 
 ZIP
 ---
-Extract the archive to a permanent folder (for example C:\Program Files\TASTEGEO),
+Extract the archive to a permanent folder (for example C:\Program Files\tastedev\geo),
 then run in an elevated PowerShell inside that folder:
 
   .\register-packaged-services.ps1 -Action Install
