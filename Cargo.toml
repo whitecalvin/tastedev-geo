@@ -4,7 +4,7 @@ resolver = "3"
 
 [workspace.package]
 # 출시 판 번호 — 공용 출시 도구(release.desktop.json)가 여기서 읽고 올린다. tastegeo-server · tastegeo-windows-service 가 따른다.
-version = "0.1.7"
+version = "0.1.8"
 edition = "2024"
 rust-version = "1.88"
 license = "GPL-2.0-or-later"
