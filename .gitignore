@@ -19,3 +19,6 @@ hs_err_pid*.log
 /.cache-archive/
 /artifacts/
 /.codex-hosted-verify-*/
+
+# 공용 빌드 · 출시 도구 — PC 마다 두는 설정
+/release.build.env
