@@ -1,0 +1,42 @@
+TASTEGEO for Linux (x86_64)
+===========================
+
+TASTEGEO is an OGC spatial server (WMS, WFS, WMTS, WCS and the GeoServer-compatible REST API)
+with a browser admin console.
+
+DEB (Ubuntu / Debian)
+---------------------
+  sudo apt install ./tastedev-geo-<version>-linux-x86_64.deb
+
+The package bundles Node.js 24 for the admin console (/usr/lib/tastegeo/node) and starts two
+systemd services:
+
+  tastegeo.service         tastegeo-server        http://127.0.0.1:8081/ows
+  tastegeo-admin.service   admin web console      http://127.0.0.1:6740
+
+Open http://127.0.0.1:6740 and sign in as "admin". The first password is:
+
+  sudo cat /var/lib/tastegeo/setup/initial-admin-password
+
+tar.gz
+------
+Requires Node.js 24 ("node" on PATH). Extract, then:
+
+  sudo ./install-tastegeo.sh
+  sudo ./uninstall-tastegeo.sh     (keeps settings and data)
+
+AppImage
+--------
+A portable copy of the server binary and the admin web files. It does not register services;
+use the DEB or tar.gz for a service installation.
+
+Settings and data
+-----------------
+  /etc/tastegeo/native.json    server settings (data_dir, listen_address, ...)
+  /etc/tastegeo/server.env     server bearer tokens
+  /etc/tastegeo/admin.env      admin web settings (port, admin password hash, server token)
+  /srv/tastegeo/data           GeoServer data directory (read-only for the service)
+  /var/lib/tastegeo            runtime state, /var/cache/tastegeo tile cache
+
+These files are created only when missing; upgrades keep them. Logs: journalctl -u tastegeo -u tastegeo-admin
+Both services listen on 127.0.0.1 only. Put a reverse proxy (nginx, Caddy) in front to publish them.

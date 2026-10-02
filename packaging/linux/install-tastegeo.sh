@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# tar.gz 설치 — 압축을 푼 폴더에서 root 로 실행한다: sudo ./install-tastegeo.sh
+# 시스템 Node.js 24(node)가 있어야 한다(DEB 는 Node 를 함께 담는다). 설정 · 데이터는 DEB 와 같은 곳을 쓴다.
+#   /usr/local/bin/tastegeo-server · /opt/tastegeo/admin · /usr/local/libexec/tastegeo/*
+#   /etc/systemd/system/tastegeo.service · tastegeo-admin.service(이 패키지가 만든 유닛만 덮어쓴다)
+set -Eeuo pipefail
+
+if [[ "${EUID}" -ne 0 ]]; then
+  echo 'root privileges are required: sudo ./install-tastegeo.sh' >&2
+  exit 1
+fi
+package_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+node_binary="$(command -v node || true)"
+if [[ -z "$node_binary" ]] || [[ ! "$("$node_binary" --version)" =~ ^v24\. ]]; then
+  echo 'TASTEGEO admin web requires Node.js 24 (node) on PATH.' >&2
+  exit 1
+fi
+node_binary="$(readlink -f -- "$node_binary")"
+for required in bin/tastegeo-server admin/server.js hash-admin-password.mjs init-tastegeo-config.sh \
+  apply-package-services.sh tastegeo.service.in tastegeo-admin.service.in; do
+  if [[ ! -f "${package_root}/${required}" ]]; then
+    echo "package file is missing: ${required}" >&2
+    exit 1
+  fi
+done
+
+marker='# Managed by the TASTEGEO package.'
+for unit in tastegeo.service tastegeo-admin.service; do
+  if [[ -e "/etc/systemd/system/${unit}" ]] && ! grep -Fxq "$marker" "/etc/systemd/system/${unit}"; then
+    echo "/etc/systemd/system/${unit} was not created by TASTEGEO; move it away first." >&2
+    exit 1
+  fi
+done
+
+install -d -m 0755 /usr/local/bin /usr/local/libexec/tastegeo /opt/tastegeo
+install -m 0755 "${package_root}/bin/tastegeo-server" /usr/local/bin/tastegeo-server
+install -m 0755 "${package_root}/init-tastegeo-config.sh" /usr/local/libexec/tastegeo/init-config
+install -m 0755 "${package_root}/apply-package-services.sh" /usr/local/libexec/tastegeo/apply-package-services
+install -m 0644 "${package_root}/hash-admin-password.mjs" /usr/local/libexec/tastegeo/hash-admin-password.mjs
+# 관리자 웹은 새 폴더에 풀어 두고 한 번에 바꾼다.
+rm -rf -- /opt/tastegeo/admin.new
+cp -a -- "${package_root}/admin" /opt/tastegeo/admin.new
+find /opt/tastegeo/admin.new -type d -exec chmod 0755 {} +
+find /opt/tastegeo/admin.new -type f -exec chmod 0644 {} +
+rm -rf -- /opt/tastegeo/admin.old
+if [[ -d /opt/tastegeo/admin ]]; then mv -- /opt/tastegeo/admin /opt/tastegeo/admin.old; fi
+mv -- /opt/tastegeo/admin.new /opt/tastegeo/admin
+rm -rf -- /opt/tastegeo/admin.old
+
+/usr/local/libexec/tastegeo/init-config "$node_binary" /usr/local/libexec/tastegeo/hash-admin-password.mjs
+
+sed 's|@TASTEGEO_BINARY@|/usr/local/bin/tastegeo-server|g' "${package_root}/tastegeo.service.in" \
+  >/etc/systemd/system/tastegeo.service
+sed -e "s|@NODE_BINARY@|${node_binary}|g" -e 's|@ADMIN_SERVER@|/opt/tastegeo/admin/server.js|g' \
+  -e 's|@ADMIN_ROOT@|/opt/tastegeo/admin|g' "${package_root}/tastegeo-admin.service.in" \
+  >/etc/systemd/system/tastegeo-admin.service
+chmod 0644 /etc/systemd/system/tastegeo.service /etc/systemd/system/tastegeo-admin.service
+
+/usr/local/libexec/tastegeo/apply-package-services

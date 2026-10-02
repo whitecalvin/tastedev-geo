@@ -1,0 +1,288 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+source_dir="$(cd -- "${script_dir}/.." && pwd -P)"
+payload_dir=""
+output_dir=""
+package_name=""
+version=""
+packager_script=""
+icon_path=""
+desktop_categories_base64=""
+formats="deb,appimage"
+
+usage() {
+  cat <<'EOF'
+Usage: ./scripts/package-linux-release.sh --payload-dir PATH --output-dir PATH \
+  --package-name NAME --version X.Y.Z --packager-script PATH --icon PATH \
+  --desktop-categories-base64 BASE64 [--formats deb,appimage]
+
+Called by the shared release tool (release.desktop.json linux.packageScript)
+on the Linux build host after the Rust binary (payload dir) and the admin web
+standalone build (apps/admin/.next) exist. Creates the reproducible, secret-free
+TASTEGEO tar.gz plus the requested installer formats in the output directory.
+It does not build, deploy, or sign the product.
+EOF
+}
+
+while (($#)); do
+  case "$1" in
+    --payload-dir) payload_dir="${2:?missing value for --payload-dir}"; shift 2 ;;
+    --output-dir) output_dir="${2:?missing value for --output-dir}"; shift 2 ;;
+    --package-name) package_name="${2:?missing value for --package-name}"; shift 2 ;;
+    --version) version="${2:?missing value for --version}"; shift 2 ;;
+    --packager-script) packager_script="${2:?missing value for --packager-script}"; shift 2 ;;
+    --icon) icon_path="${2:?missing value for --icon}"; shift 2 ;;
+    --desktop-categories-base64) desktop_categories_base64="${2:?missing value for --desktop-categories-base64}"; shift 2 ;;
+    --formats) formats="${2?missing value for --formats}"; shift 2 ;;  # 빈 값 = 설치 패키지 없음
+    --rpm-license) shift 2 ;;  # RPM 은 만들지 않는다(release.desktop.json linux.packageFormats)
+    --help|-h) usage; exit 0 ;;
+    *) echo "unknown argument: $1" >&2; usage >&2; exit 2 ;;
+  esac
+done
+
+if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  echo 'version must use stable three-part SemVer' >&2
+  exit 2
+fi
+if [[ -z "$payload_dir" || -z "$output_dir" || "$payload_dir" != /* || "$output_dir" != /* ]]; then
+  echo 'payload and output directories must be absolute paths' >&2
+  exit 2
+fi
+# 리눅스 설치 이름 · 파일 이름은 tastedev-geo(-<판>-linux-x86_64)(제품 ID 규칙 2026-10-01).
+if [[ "$package_name" != "tastedev-geo-${version}-linux-x86_64" ]]; then
+  echo "unexpected package name: ${package_name}" >&2
+  exit 2
+fi
+build_deb=false
+build_appimage=false
+packager_formats=()
+IFS=',' read -r -a requested_formats <<< "$formats"
+for format in "${requested_formats[@]}"; do
+  case "$format" in
+    deb) build_deb=true; packager_formats+=(deb) ;;
+    appimage) build_appimage=true; packager_formats+=(appimage) ;;
+    *) echo "unsupported TASTEGEO Linux package format: ${format}" >&2; exit 2 ;;
+  esac
+done
+desktop_categories="$(printf '%s' "$desktop_categories_base64" | base64 --decode)"
+binary_path="${payload_dir}/tastegeo-server"
+admin_root="${source_dir}/apps/admin"
+# DEB 는 Node.js 24 를 /usr/lib/tastegeo/node 에 함께 담는다(TASTEMAIL 과 같다). 관리자 웹을 지은 것과 같은 Node.
+node_home="${TASTEGEO_NODE_HOME:-/opt/tastedev-node24/current}"
+bundled_node_path=/usr/lib/tastegeo/node/bin/node
+if [[ "$build_deb" == true ]]; then
+  node_source="$(readlink -f -- "${node_home}/bin/node" 2>/dev/null || true)"
+  if [[ -z "$node_source" || ! -f "$node_source" || ! -x "$node_source" ]]; then
+    echo "Node.js 24 to bundle is missing: ${node_home}/bin/node (set TASTEGEO_NODE_HOME or install /opt/tastedev-node24)" >&2
+    exit 1
+  fi
+  node_version="$("$node_source" --version)"
+  if [[ ! "$node_version" =~ ^v24\. ]]; then
+    echo "Node.js 24 is required for the bundled runtime; found ${node_version}" >&2
+    exit 1
+  fi
+  node_license="${node_home}/LICENSE"
+  if [[ ! -f "$node_license" ]]; then
+    echo "Node.js LICENSE is missing: ${node_license}" >&2
+    exit 1
+  fi
+fi
+if [[ "${#packager_formats[@]}" -gt 0 ]] && [[ "$packager_script" != /* || ! -f "$packager_script" || "$icon_path" != /* || ! -f "$icon_path" ]]; then
+  echo 'packager script and AppImage icon must be existing absolute paths' >&2
+  exit 2
+fi
+binary_path="$(readlink -f -- "$binary_path")"
+admin_root="$(readlink -f -- "$admin_root")"
+if [[ ! -f "$binary_path" || -L "$binary_path" || ! -x "$binary_path" ]]; then
+  echo "release binary is missing or unsafe: ${binary_path}" >&2
+  exit 1
+fi
+if [[ "$(uname -m)" != x86_64 ]]; then
+  echo "Linux package requires x86_64; found $(uname -m)" >&2
+  exit 1
+fi
+if [[ ! -f "${admin_root}/.next/standalone/server.js" || ! -f "${admin_root}/.next/BUILD_ID" ]]; then
+  echo 'verified admin web standalone output is incomplete' >&2
+  exit 1
+fi
+if [[ "$(cat "${admin_root}/.next/.tastegeo-release-version" 2>/dev/null)" != "$version" ]]; then
+  echo 'admin web standalone output was not built for this release (scripts/build-admin-linux.sh)' >&2
+  exit 1
+fi
+
+for source_file in \
+  "${source_dir}/packaging/linux/README-LINUX.txt" \
+  "${source_dir}/packaging/linux/install-tastegeo.sh" \
+  "${source_dir}/packaging/linux/uninstall-tastegeo.sh" \
+  "${source_dir}/packaging/linux/init-tastegeo-config.sh" \
+  "${source_dir}/packaging/linux/apply-package-services.sh" \
+  "${source_dir}/packaging/linux/open-admin.sh" \
+  "${source_dir}/packaging/linux/tastegeo.service.in" \
+  "${source_dir}/packaging/linux/tastegeo-admin.service.in" \
+  "${source_dir}/apps/admin/scripts/hash-admin-password.mjs" \
+  "${source_dir}/docs/native-config.example.json"; do
+  if [[ ! -f "$source_file" || -L "$source_file" ]]; then
+    echo "required package file is missing or unsafe: ${source_file}" >&2
+    exit 1
+  fi
+done
+
+install -d -m 0755 "$output_dir"
+package_base="$package_name"
+package_path="${output_dir}/${package_base}.tar.gz"
+temporary_package="${package_path}.tmp.$$"
+stage_dir="$(mktemp -d "${TMPDIR:-/tmp}/tastegeo-linux-package.XXXXXX")"
+cleanup() {
+  rm -f -- "$temporary_package"
+  if [[ "$stage_dir" == "${TMPDIR:-/tmp}"/tastegeo-linux-package.* && -d "$stage_dir" ]]; then
+    rm -rf -- "$stage_dir"
+  fi
+}
+trap cleanup EXIT
+
+package_root="${stage_dir}/${package_base}"
+install -d -m 0755 "${package_root}/bin" "${package_root}/admin"
+install -m 0755 "$binary_path" "${package_root}/bin/tastegeo-server"
+cp -a -- "${admin_root}/.next/standalone/." "${package_root}/admin/"
+install -d -m 0755 "${package_root}/admin/.next/static"
+cp -a -- "${admin_root}/.next/static/." "${package_root}/admin/.next/static/"
+rm -rf -- "${package_root}/admin/public"
+cp -a -- "${admin_root}/public" "${package_root}/admin/public"
+# 빌드 장비의 비밀 값이 따라오지 않게(.env* 는 설치본에 넣지 않는다).
+find "${package_root}/admin" -maxdepth 1 -name '.env*' -type f -delete
+install -m 0755 "${source_dir}/packaging/linux/install-tastegeo.sh" "${package_root}/install-tastegeo.sh"
+install -m 0755 "${source_dir}/packaging/linux/uninstall-tastegeo.sh" "${package_root}/uninstall-tastegeo.sh"
+install -m 0755 "${source_dir}/packaging/linux/init-tastegeo-config.sh" "${package_root}/init-tastegeo-config.sh"
+install -m 0755 "${source_dir}/packaging/linux/apply-package-services.sh" "${package_root}/apply-package-services.sh"
+install -m 0644 "${source_dir}/packaging/linux/tastegeo.service.in" "${package_root}/tastegeo.service.in"
+install -m 0644 "${source_dir}/packaging/linux/tastegeo-admin.service.in" "${package_root}/tastegeo-admin.service.in"
+install -m 0644 "${source_dir}/packaging/linux/README-LINUX.txt" "${package_root}/README-LINUX.txt"
+install -m 0644 "${source_dir}/apps/admin/scripts/hash-admin-password.mjs" "${package_root}/hash-admin-password.mjs"
+install -m 0644 "${source_dir}/docs/native-config.example.json" "${package_root}/native-config.example.json"
+printf '%s\n' "$version" >"${package_root}/release-version.txt"
+printf '%s\n' 'tastegeo' >"${package_root}/service-name.txt"
+
+tar --sort=name --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeric-owner \
+  -C "$stage_dir" -cf - "$package_base" | gzip -n -9 >"$temporary_package"
+mv -f -- "$temporary_package" "$package_path"
+if [[ "${#packager_formats[@]}" -eq 0 ]]; then
+  sha256sum "$package_path"
+  exit 0
+fi
+chmod 0755 "$packager_script"
+packager_payload="${stage_dir}/packager-payload"
+install -d -m 0755 "$packager_payload"
+install -m 0755 "${package_root}/bin/tastegeo-server" "${packager_payload}/tastegeo-server"
+cp -a -- "${package_root}/admin" "${packager_payload}/admin"
+find "${packager_payload}/admin" -type d -exec chmod 0755 {} +
+find "${packager_payload}/admin" -type f -exec chmod 0644 {} +
+"$packager_script" \
+  --package-prefix tastegeo \
+  --package-name tastedev-geo \
+  --file-base "$package_base" \
+  --product-name TASTEGEO \
+  --version "$version" \
+  --identifier com.gxsoft.tastedev.geo \
+  --payload-dir "$packager_payload" \
+  --main-executable tastegeo-server \
+  --output-dir "$output_dir" \
+  --icon "$icon_path" \
+  --desktop-categories "$desktop_categories" \
+  --formats "$(IFS=,; echo "${packager_formats[*]}")"
+
+if [[ "$build_deb" != true ]]; then
+  sha256sum "$package_path"
+  if [[ "$build_appimage" == true ]]; then sha256sum "${output_dir}/${package_base}.AppImage"; fi
+  exit 0
+fi
+deb_path="${output_dir}/${package_base}.deb"
+deb_root="${stage_dir}/deb-root"
+dpkg-deb --raw-extract "$deb_path" "$deb_root"
+install -d -m 0755 \
+  "${deb_root}/lib/systemd/system" \
+  "${deb_root}/usr/libexec/tastegeo" \
+  "${deb_root}/usr/share/doc/tastegeo/examples" \
+  "${deb_root}/opt/tastegeo/admin" \
+  "${deb_root}/usr/share/applications"
+# 아이콘은 공용 패키저가 hicolor 표준 크기와 pixmaps 로 이미 넣었다. .desktop 만 관리자 웹을 여는 항목으로 바꾼다.
+cat >"${deb_root}/usr/share/applications/tastegeo.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=TASTEGEO
+Comment=Open the local TASTEGEO admin console
+Exec=/usr/bin/tastegeo-open
+TryExec=/usr/bin/tastegeo-open
+Icon=tastegeo
+Terminal=false
+Categories=${desktop_categories}
+Keywords=gis;ogc;wms;wfs;map;geoserver;
+StartupNotify=true
+EOF
+sed 's|@TASTEGEO_BINARY@|/usr/bin/tastegeo-server|g' \
+  "${source_dir}/packaging/linux/tastegeo.service.in" \
+  >"${deb_root}/lib/systemd/system/tastegeo.service"
+sed -e "s|@NODE_BINARY@|${bundled_node_path}|g" -e 's|@ADMIN_SERVER@|/opt/tastegeo/admin/server.js|g' \
+  -e 's|@ADMIN_ROOT@|/opt/tastegeo/admin|g' \
+  "${source_dir}/packaging/linux/tastegeo-admin.service.in" \
+  >"${deb_root}/lib/systemd/system/tastegeo-admin.service"
+chmod 0644 "${deb_root}/lib/systemd/system/tastegeo.service" "${deb_root}/lib/systemd/system/tastegeo-admin.service"
+install -m 0755 "${source_dir}/packaging/linux/init-tastegeo-config.sh" "${deb_root}/usr/libexec/tastegeo/init-config"
+install -m 0755 "${source_dir}/packaging/linux/apply-package-services.sh" "${deb_root}/usr/libexec/tastegeo/apply-package-services"
+install -m 0644 "${source_dir}/apps/admin/scripts/hash-admin-password.mjs" "${deb_root}/usr/libexec/tastegeo/hash-admin-password.mjs"
+install -m 0755 "${source_dir}/packaging/linux/open-admin.sh" "${deb_root}/usr/bin/tastegeo-open"
+cp -a -- "${package_root}/admin/." "${deb_root}/opt/tastegeo/admin/"
+# 공용 패키저는 payload 의 admin 을 자원으로 보고 /usr/lib/tastegeo/admin 에도 넣는다. 서비스는 /opt/tastegeo/admin 만
+# 쓰므로 쓰이지 않는 한 벌을 뺀다. AppImage 는 그 자원 경로를 쓸 수 있어 손대지 않는다.
+rm -rf -- "${deb_root}/usr/lib/tastegeo/admin"
+install -d -m 0755 "${deb_root}/usr/lib/tastegeo/node/bin"
+install -m 0755 "$node_source" "${deb_root}${bundled_node_path}"
+install -m 0644 "$node_license" "${deb_root}/usr/share/doc/tastegeo/node-LICENSE"
+printf '%s\n' "$node_version" >"${deb_root}/usr/lib/tastegeo/node/VERSION"
+chmod 0644 "${deb_root}/usr/lib/tastegeo/node/VERSION"
+install -m 0644 "${source_dir}/docs/native-config.example.json" "${deb_root}/usr/share/doc/tastegeo/examples/native.json"
+cat >"${deb_root}/DEBIAN/postinst" <<'EOF'
+#!/bin/sh
+set -e
+/usr/libexec/tastegeo/init-config /usr/lib/tastegeo/node/bin/node /usr/libexec/tastegeo/hash-admin-password.mjs
+/usr/libexec/tastegeo/apply-package-services
+if command -v update-desktop-database >/dev/null 2>&1; then
+  update-desktop-database -q /usr/share/applications || true
+fi
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+  gtk-update-icon-cache -q -t /usr/share/icons/hicolor || true
+fi
+exit 0
+EOF
+cat >"${deb_root}/DEBIAN/prerm" <<'EOF'
+#!/bin/sh
+set -e
+if [ "$1" = remove ] && command -v systemctl >/dev/null 2>&1; then
+  systemctl disable --now tastegeo-admin.service tastegeo.service || true
+fi
+exit 0
+EOF
+cat >"${deb_root}/DEBIAN/postrm" <<'EOF'
+#!/bin/sh
+set -e
+if command -v systemctl >/dev/null 2>&1; then
+  systemctl daemon-reload || true
+fi
+if command -v update-desktop-database >/dev/null 2>&1; then
+  update-desktop-database -q /usr/share/applications || true
+fi
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+  gtk-update-icon-cache -q -t /usr/share/icons/hicolor || true
+fi
+exit 0
+EOF
+rm -f -- "${deb_root}/DEBIAN/md5sums"
+chmod 0755 "${deb_root}/DEBIAN/postinst" "${deb_root}/DEBIAN/prerm" "${deb_root}/DEBIAN/postrm"
+rebuilt_deb="${output_dir}/.${package_base}.deb.new"
+SOURCE_DATE_EPOCH=0 dpkg-deb --root-owner-group --build "$deb_root" "$rebuilt_deb"
+mv -f -- "$rebuilt_deb" "$deb_path"
+
+sha256sum "$package_path" "$deb_path"
+if [[ "$build_appimage" == true ]]; then sha256sum "${output_dir}/${package_base}.AppImage"; fi

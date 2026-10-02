@@ -1,0 +1,272 @@
+﻿[CmdletBinding()]
+param(
+    [Parameter(Mandatory)]
+    [ValidateSet('Install', 'Uninstall')]
+    [string]$Action,
+
+    [string]$InstallRoot = $PSScriptRoot,
+
+    [string]$DataRoot = (Join-Path $env:ProgramData 'TASTEGEO')
+)
+
+# TASTEGEO 설치본의 Windows 서비스 두 개를 등록 · 해제한다. MSI(WiX CustomAction) · NSIS(nsExec) 설치 프로그램이 부르고,
+# ZIP 을 푼 폴더에서는 관리자 PowerShell 로 직접 부른다: .\register-packaged-services.ps1 -Action Install
+#
+#   tastegeo_server_<판>  "tastegeo-service.exe" __windows-service services\server.json → tastegeo-server.exe
+#   tastegeo_admin_<판>   "tastegeo-service.exe" __windows-service services\admin.json  → node.exe admin\server.js
+#
+# 처음 설치하면 %ProgramData%\TASTEGEO 아래에 설정(native.json · server.env · admin.env)을 만들고, 서버와 관리자 웹이
+# 서로 쓰는 bearer 토큰과 첫 관리자 비밀번호(setup\initial-admin-password, 관리자만 읽음)를 새로 만든다.
+# 이미 있는 설정은 건드리지 않는다(업그레이드 · 재설치). Windows PowerShell 5.1 에서도 돌아야 한다(MSI 가 powershell.exe 로 부른다).
+
+$ErrorActionPreference = 'Stop'
+$AdminPort = 6740
+$ServerListen = '127.0.0.1:8081'
+
+function Assert-Administrator {
+    $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+    $principal = New-Object Security.Principal.WindowsPrincipal($identity)
+    if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+        throw 'TASTEGEO service registration requires an elevated installer.'
+    }
+}
+
+function Read-ServiceName([string]$Path, [string]$Prefix) {
+    $name = (Get-Content -LiteralPath $Path -Raw).Trim()
+    if ($name -notmatch '^[A-Za-z0-9_.-]{1,256}$' -or
+        -not $name.StartsWith($Prefix, [StringComparison]::Ordinal)) {
+        throw "Invalid packaged TASTEGEO service name: $name"
+    }
+    return $name
+}
+
+function Invoke-Sc([string[]]$Arguments) {
+    $output = @(& sc.exe @Arguments 2>&1)
+    if ($LASTEXITCODE -ne 0) {
+        throw "sc.exe $($Arguments -join ' ') failed: $($output -join [Environment]::NewLine)"
+    }
+}
+
+function Remove-PackagedService([string]$Name) {
+    $service = Get-Service -Name $Name -ErrorAction SilentlyContinue
+    if ($null -eq $service) { return }
+    if ($service.Status -ne [System.ServiceProcess.ServiceControllerStatus]::Stopped) {
+        Stop-Service -Name $Name -Force -ErrorAction SilentlyContinue
+        $service.WaitForStatus(
+            [System.ServiceProcess.ServiceControllerStatus]::Stopped,
+            [TimeSpan]::FromSeconds(30)
+        )
+    }
+    Invoke-Sc @('delete', $Name)
+}
+
+function New-RandomToken([int]$ByteCount) {
+    $bytes = New-Object byte[] $ByteCount
+    $random = [Security.Cryptography.RandomNumberGenerator]::Create()
+    try { $random.GetBytes($bytes) } finally { $random.Dispose() }
+    return [Convert]::ToBase64String($bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_')
+}
+
+function Write-Utf8Lines([string]$Path, [string[]]$Lines) {
+    [IO.File]::WriteAllLines($Path, $Lines, (New-Object Text.UTF8Encoding($false)))
+}
+
+function Read-EnvironmentValue([string]$Path, [string]$Name) {
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $null }
+    foreach ($line in Get-Content -LiteralPath $Path -Encoding UTF8) {
+        if ($line -match ('^\s*' + [regex]::Escape($Name) + '\s*=\s*(.*)$')) { return $Matches[1].Trim() }
+    }
+    return $null
+}
+
+function Set-Acl-Or-Throw([string]$Path, [string[]]$Grants, [switch]$Replace) {
+    $arguments = @($Path)
+    if ($Replace) { $arguments += @('/inheritance:r', '/grant:r') } else { $arguments += '/grant' }
+    $arguments += $Grants
+    & icacls.exe @arguments | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Failed to set TASTEGEO ACL: $Path" }
+}
+
+Assert-Administrator
+$installPath = [IO.Path]::GetFullPath($InstallRoot)
+$dataPath = [IO.Path]::GetFullPath($DataRoot)
+if ([IO.Path]::GetPathRoot($installPath) -eq $installPath -or
+    [IO.Path]::GetPathRoot($dataPath) -eq $dataPath) {
+    throw 'InstallRoot and DataRoot must not be filesystem roots.'
+}
+
+$serverNameFile = Join-Path $installPath 'service-name.txt'
+$adminNameFile = Join-Path $installPath 'admin-service-name.txt'
+foreach ($requiredPath in @($serverNameFile, $adminNameFile)) {
+    if (-not (Test-Path -LiteralPath $requiredPath -PathType Leaf)) {
+        throw "Packaged service metadata is missing: $requiredPath"
+    }
+}
+$serverServiceName = Read-ServiceName $serverNameFile 'tastegeo_server_'
+$adminServiceName = Read-ServiceName $adminNameFile 'tastegeo_admin_'
+
+if ($Action -eq 'Uninstall') {
+    Remove-PackagedService $adminServiceName
+    Remove-PackagedService $serverServiceName
+    Write-Output "TASTEGEO Windows services removed: $serverServiceName, $adminServiceName (settings and data under $dataPath are kept)"
+    exit 0
+}
+
+$serverExecutable = Join-Path $installPath 'tastegeo-server.exe'
+$hostExecutable = Join-Path $installPath 'tastegeo-service.exe'
+$adminRoot = Join-Path $installPath 'admin'
+$adminServer = Join-Path $adminRoot 'server.js'
+$hashScript = Join-Path $installPath 'hash-admin-password.mjs'
+$configExample = Join-Path $installPath 'native-config.example.json'
+foreach ($requiredPath in @($serverExecutable, $hostExecutable, $adminServer, $hashScript, $configExample)) {
+    if (-not (Test-Path -LiteralPath $requiredPath -PathType Leaf)) {
+        throw "Required installed TASTEGEO file is missing: $requiredPath"
+    }
+}
+
+# Node.js 24 — 관리자 웹(Next standalone)을 돌린다. 설치본에 넣지 않는다(TASTEMAIL 과 같다).
+$nodeExecutable = (Get-Command node.exe -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+if ([string]::IsNullOrWhiteSpace($nodeExecutable)) {
+    $nodeExecutable = Join-Path $env:ProgramFiles 'nodejs\node.exe'
+}
+if (-not (Test-Path -LiteralPath $nodeExecutable -PathType Leaf) -or
+    (& $nodeExecutable --version) -notmatch '^v24\.') {
+    throw 'TASTEGEO admin web requires Node.js 24 before service registration (https://nodejs.org).'
+}
+
+# 폴더 — 설정 · 첫 설정은 관리자만 고치고, 데이터 · 캐시 · 상태 · 기록은 서비스 계정(LocalService)이 쓴다.
+$configurationRoot = Join-Path $dataPath 'config'
+$serviceRoot = Join-Path $dataPath 'services'
+$logRoot = Join-Path $dataPath 'logs'
+$setupRoot = Join-Path $dataPath 'setup'
+$dataDirectory = Join-Path $dataPath 'data'
+$cacheDirectory = Join-Path $dataPath 'cache'
+$stateDirectory = Join-Path $dataPath 'state'
+New-Item -ItemType Directory -Path $configurationRoot, $serviceRoot, $logRoot, $setupRoot, $dataDirectory, $cacheDirectory, $stateDirectory -Force | Out-Null
+Set-Acl-Or-Throw $configurationRoot @('*S-1-5-18:(OI)(CI)F', '*S-1-5-32-544:(OI)(CI)F', '*S-1-5-19:(OI)(CI)RX') -Replace
+Set-Acl-Or-Throw $setupRoot @('*S-1-5-18:(OI)(CI)F', '*S-1-5-32-544:(OI)(CI)F') -Replace
+foreach ($writable in @($dataDirectory, $cacheDirectory, $stateDirectory, $logRoot)) {
+    Set-Acl-Or-Throw $writable @('*S-1-5-19:(OI)(CI)M')
+}
+
+# 서버 설정(native.json) — 처음 한 번만. 데이터 디렉터리는 비어 있어도 서버가 읽기 전용으로 뜬다.
+$nativeConfig = Join-Path $configurationRoot 'native.json'
+if (-not (Test-Path -LiteralPath $nativeConfig -PathType Leaf)) {
+    $config = Get-Content -LiteralPath $configExample -Raw | ConvertFrom-Json
+    $config.data_dir = $dataDirectory
+    $config.tile_cache_dir = $cacheDirectory
+    $config.state_path = Join-Path $stateDirectory 'runtime-state.json'
+    $config.listen_address = $ServerListen
+    $config.online_resource = "http://$ServerListen/ows"
+    [IO.File]::WriteAllText($nativeConfig, ($config | ConvertTo-Json -Depth 10), (New-Object Text.UTF8Encoding($false)))
+}
+
+# 서버 환경 — 읽기 토큰과 관리 토큰. 관리자 웹은 관리 토큰으로 REST 를 부른다.
+$serverEnvironment = Join-Path $configurationRoot 'server.env'
+if (-not (Test-Path -LiteralPath $serverEnvironment -PathType Leaf)) {
+    Write-Utf8Lines $serverEnvironment @(
+        '# TASTEGEO server environment. Generated by the installer; keep this file private.'
+        "GEOSERVER_RS_CONFIG_FILE=$nativeConfig"
+        "GEOSERVER_RS_BEARER_TOKEN=$(New-RandomToken 32)"
+        "GEOSERVER_RS_ADMIN_BEARER_TOKEN=$(New-RandomToken 32)"
+    )
+}
+$adminBearer = Read-EnvironmentValue $serverEnvironment 'GEOSERVER_RS_ADMIN_BEARER_TOKEN'
+
+# 관리자 웹 환경 — 첫 관리자 비밀번호는 setup\initial-admin-password 에만 평문으로 남는다(관리자만 읽음).
+$adminEnvironment = Join-Path $configurationRoot 'admin.env'
+$initialPasswordFile = Join-Path $setupRoot 'initial-admin-password'
+if (-not (Test-Path -LiteralPath $adminEnvironment -PathType Leaf)) {
+    if ([string]::IsNullOrWhiteSpace($adminBearer)) {
+        throw "server.env has no GEOSERVER_RS_ADMIN_BEARER_TOKEN; add one or remove $serverEnvironment and install again."
+    }
+    $password = New-RandomToken 18
+    $hash = ($password | & $nodeExecutable $hashScript | Out-String).Trim()
+    if ($LASTEXITCODE -ne 0 -or $hash -notmatch '^pbkdf2-sha256\$') { throw 'Failed to hash the initial TASTEGEO admin password.' }
+    [IO.File]::WriteAllText($initialPasswordFile, $password, (New-Object Text.UTF8Encoding($false)))
+    Set-Acl-Or-Throw $initialPasswordFile @('*S-1-5-18:F', '*S-1-5-32-544:F') -Replace
+    Write-Utf8Lines $adminEnvironment @(
+        '# TASTEGEO admin web environment. Generated by the installer; keep this file private.'
+        'HOSTNAME=127.0.0.1'
+        "PORT=$AdminPort"
+        "NEXT_PUBLIC_SITE_URL=http://127.0.0.1:$AdminPort"
+        "TASTEGEO_BASE_URL=http://$ServerListen"
+        'TASTEGEO_AUTH_MODE=bearer'
+        "TASTEGEO_BEARER_TOKEN=$adminBearer"
+        'TASTEGEO_REQUEST_TIMEOUT_MS=60000'
+        'TASTEGEO_ADMIN_USERNAME=admin'
+        "TASTEGEO_ADMIN_PASSWORD_HASH='$hash'"
+        "TASTEGEO_ADMIN_SESSION_SECRET=$(New-RandomToken 48)"
+        'TASTEGEO_ADMIN_DISPLAY_NAME=TASTEGEO 운영자'
+        'TASTEGEO_TRUST_PROXY=false'
+    )
+}
+
+$serverSpecPath = Join-Path $serviceRoot 'server.json'
+$adminSpecPath = Join-Path $serviceRoot 'admin.json'
+$serverSpec = [ordered]@{
+    serviceName = $serverServiceName
+    program = $serverExecutable
+    arguments = @()
+    workingDirectory = $dataPath
+    environmentFile = $serverEnvironment
+    stdoutLog = (Join-Path $logRoot 'server.stdout.log')
+    stderrLog = (Join-Path $logRoot 'server.stderr.log')
+}
+$adminSpec = [ordered]@{
+    serviceName = $adminServiceName
+    program = $nodeExecutable
+    arguments = @($adminServer)
+    workingDirectory = $adminRoot
+    environmentFile = $adminEnvironment
+    stdoutLog = (Join-Path $logRoot 'admin.stdout.log')
+    stderrLog = (Join-Path $logRoot 'admin.stderr.log')
+}
+[IO.File]::WriteAllText($serverSpecPath, ($serverSpec | ConvertTo-Json -Depth 5), (New-Object Text.UTF8Encoding($false)))
+[IO.File]::WriteAllText($adminSpecPath, ($adminSpec | ConvertTo-Json -Depth 5), (New-Object Text.UTF8Encoding($false)))
+
+foreach ($path in @($serverSpecPath, $adminSpecPath, $serverEnvironment, $adminEnvironment, $nativeConfig)) {
+    Set-Acl-Or-Throw $path @('*S-1-5-18:F', '*S-1-5-32-544:F', '*S-1-5-19:R') -Replace
+}
+& icacls.exe $installPath /grant '*S-1-5-19:(OI)(CI)RX' /T /C | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'Failed to grant LocalService read access to TASTEGEO.' }
+
+$definitions = @(
+    @{
+        Name = $serverServiceName
+        DisplayName = 'TASTEGEO Server'
+        Description = 'TASTEGEO OGC spatial server (WMS · WFS · WMTS · WCS · REST). Installed by the TASTEGEO product package.'
+        BinaryPath = ('"{0}" __windows-service "{1}"' -f $hostExecutable, $serverSpecPath)
+    },
+    @{
+        Name = $adminServiceName
+        DisplayName = 'TASTEGEO Admin'
+        Description = "TASTEGEO admin web console on http://127.0.0.1:$AdminPort. Installed by the TASTEGEO product package."
+        BinaryPath = ('"{0}" __windows-service "{1}"' -f $hostExecutable, $adminSpecPath)
+    }
+)
+foreach ($definition in $definitions) {
+    $service = Get-Service -Name $definition.Name -ErrorAction SilentlyContinue
+    if ($null -eq $service) {
+        New-Service -Name $definition.Name -BinaryPathName $definition.BinaryPath -DisplayName $definition.DisplayName `
+            -Description $definition.Description -StartupType Automatic | Out-Null
+    }
+    else {
+        Invoke-Sc @('config', $definition.Name, 'binPath=', $definition.BinaryPath, 'start=', 'auto', 'DisplayName=', $definition.DisplayName)
+        Invoke-Sc @('description', $definition.Name, $definition.Description)
+    }
+    Invoke-Sc @('config', $definition.Name, 'obj=', 'NT AUTHORITY\LocalService', 'password=', '')
+    Invoke-Sc @('failure', $definition.Name, 'reset=', '86400', 'actions=', 'restart/60000/restart/60000/restart/60000')
+    Invoke-Sc @('failureflag', $definition.Name, '1')
+}
+
+# 켜기 — 서버가 못 뜨더라도(설정 · 데이터 문제) 설치는 끝내고, 관리자 웹에서 서버 상태를 본다.
+foreach ($name in @($serverServiceName, $adminServiceName)) {
+    if ((Get-Service -Name $name).Status -ne [System.ServiceProcess.ServiceControllerStatus]::Running) {
+        try { Start-Service -Name $name }
+        catch { Write-Warning "$name did not start: $($_.Exception.Message). See $logRoot." }
+    }
+}
+
+Write-Output "TASTEGEO Admin: http://127.0.0.1:$AdminPort  (user admin, first password: $initialPasswordFile)"
+Write-Output "TASTEGEO Server: http://$ServerListen/ows  (settings: $configurationRoot)"

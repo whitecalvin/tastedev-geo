@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "product": {
     "id": "tastegeo",
-    "name": "TasteGeo",
+    "name": "TASTEGEO",
     "version": "0.1.4",
     "documentationUrl": "https://tastegeo.com/docs"
   },
@@ -19,7 +19,7 @@
     "eventType": "product-release-published",
     "sourceTag": "v0.1.4",
     "distributionTag": "tastegeo-v0.1.4",
-    "title": "TasteGeo 0.1.4",
+    "title": "TASTEGEO 0.1.4",
     "notesFile": "docs/releases/v0.1.4.md"
   },
   "websitePromotion": {
@@ -48,12 +48,51 @@
       "signaturePublisher": "지엑스소프트",
       "verification": {
         "type": "authenticode",
-        "files": ["artifacts/release/windows-x86_64/tastegeo-server.exe"],
+        "files": [
+          "artifacts/release/windows-x86_64/tastegeo-server.exe",
+          "artifacts/release/windows-x86_64/tastegeo-service.exe"
+        ],
         "archiveMembers": [
           {
             "sourcePath": "artifacts/release/windows-x86_64/tastegeo-server.exe",
-            "memberPath": "tastegeo_0.1.4_windows_x64/tastegeo-server.exe"
+            "memberPath": "tastegeo-server.exe"
+          },
+          {
+            "sourcePath": "artifacts/release/windows-x86_64/tastegeo-service.exe",
+            "memberPath": "tastegeo-service.exe"
           }
+        ],
+        "expectedSubjectContains": "O=지엑스소프트",
+        "requireTimestamp": true
+      }
+    },
+    {
+      "platform": "Windows",
+      "architecture": "x64",
+      "fileName": "tastegeo_0.1.4_windows_x64.msi",
+      "path": "artifacts/release/windows-x86_64/tastegeo_0.1.4_windows_x64.msi",
+      "codeSigned": true,
+      "signaturePublisher": "지엑스소프트",
+      "verification": {
+        "type": "authenticode",
+        "files": [
+          "artifacts/release/windows-x86_64/tastegeo_0.1.4_windows_x64.msi"
+        ],
+        "expectedSubjectContains": "O=지엑스소프트",
+        "requireTimestamp": true
+      }
+    },
+    {
+      "platform": "Windows",
+      "architecture": "x64",
+      "fileName": "tastegeo_0.1.4_windows_x64-setup.exe",
+      "path": "artifacts/release/windows-x86_64/tastegeo_0.1.4_windows_x64-setup.exe",
+      "codeSigned": true,
+      "signaturePublisher": "지엑스소프트",
+      "verification": {
+        "type": "authenticode",
+        "files": [
+          "artifacts/release/windows-x86_64/tastegeo_0.1.4_windows_x64-setup.exe"
         ],
         "expectedSubjectContains": "O=지엑스소프트",
         "requireTimestamp": true
@@ -73,34 +112,6 @@
         "expectedFingerprint": "SHA256:DpGg4oWYas1GSPxa6bb0Xq3EtYbq5A2rxyfdv8O9G1k",
         "principal": "release@tastedev.net",
         "namespace": "file"
-      }
-    },
-    {
-      "platform": "Windows",
-      "architecture": "x64",
-      "fileName": "tastegeo_0.1.4_windows_x64.msi",
-      "path": "artifacts/release/windows-x86_64/tastegeo_0.1.4_windows_x64.msi",
-      "codeSigned": true,
-      "signaturePublisher": "지엑스소프트",
-      "verification": {
-        "type": "authenticode",
-        "files": ["artifacts/release/windows-x86_64/tastegeo_0.1.4_windows_x64.msi"],
-        "expectedSubjectContains": "O=지엑스소프트",
-        "requireTimestamp": true
-      }
-    },
-    {
-      "platform": "Windows",
-      "architecture": "x64",
-      "fileName": "tastegeo_0.1.4_windows_x64-setup.exe",
-      "path": "artifacts/release/windows-x86_64/tastegeo_0.1.4_windows_x64-setup.exe",
-      "codeSigned": true,
-      "signaturePublisher": "지엑스소프트",
-      "verification": {
-        "type": "authenticode",
-        "files": ["artifacts/release/windows-x86_64/tastegeo_0.1.4_windows_x64-setup.exe"],
-        "expectedSubjectContains": "O=지엑스소프트",
-        "requireTimestamp": true
       }
     },
     {
@@ -142,16 +153,20 @@
       "path": "artifacts/release/windows-x86_64/tastegeo_0.1.4_windows_x64.zip"
     },
     {
-      "fileName": "tastegeo-server.exe",
-      "path": "artifacts/release/windows-x86_64/tastegeo-server.exe"
-    },
-    {
       "fileName": "tastegeo_0.1.4_windows_x64.msi",
       "path": "artifacts/release/windows-x86_64/tastegeo_0.1.4_windows_x64.msi"
     },
     {
       "fileName": "tastegeo_0.1.4_windows_x64-setup.exe",
       "path": "artifacts/release/windows-x86_64/tastegeo_0.1.4_windows_x64-setup.exe"
+    },
+    {
+      "fileName": "tastegeo-server.exe",
+      "path": "artifacts/release/windows-x86_64/tastegeo-server.exe"
+    },
+    {
+      "fileName": "tastegeo-service.exe",
+      "path": "artifacts/release/windows-x86_64/tastegeo-service.exe"
     },
     {
       "fileName": "tastedev-geo-0.1.4-linux-x86_64.tar.gz",
@@ -176,14 +191,6 @@
     {
       "fileName": "tastedev-geo-0.1.4-linux-x86_64.AppImage.sig",
       "path": "artifacts/release/linux-x86_64/tastedev-geo-0.1.4-linux-x86_64.AppImage.sig"
-    },
-    {
-      "fileName": "tastegeo-windows-sbom.cdx.json",
-      "path": "artifacts/release/windows-x86_64/tastegeo-windows-sbom.cdx.json"
-    },
-    {
-      "fileName": "tastegeo-linux-sbom.cdx.json",
-      "path": "artifacts/release/linux-x86_64/tastegeo-linux-sbom.cdx.json"
     },
     {
       "fileName": "SHA256SUMS.txt",

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Fragment>
+    <CustomAction
+      Id="RegisterTasteGeoServices"
+      Directory="INSTALLDIR"
+      Execute="deferred"
+      Impersonate="no"
+      Return="check"
+      ExeCommand="powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;register-packaged-services.ps1&quot; -Action Install -InstallRoot &quot;.&quot;" />
+    <CustomAction
+      Id="UnregisterTasteGeoServices"
+      Directory="INSTALLDIR"
+      Execute="deferred"
+      Impersonate="no"
+      Return="check"
+      ExeCommand="powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;register-packaged-services.ps1&quot; -Action Uninstall -InstallRoot &quot;.&quot;" />
+    <InstallExecuteSequence>
+      <Custom Action="RegisterTasteGeoServices" After="InstallFiles">NOT REMOVE~="ALL"</Custom>
+      <Custom Action="UnregisterTasteGeoServices" Before="RemoveFiles">REMOVE~="ALL"</Custom>
+    </InstallExecuteSequence>
+  </Fragment>
+</Wix>

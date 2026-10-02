@@ -1,0 +1,78 @@
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory = $true)][string]$Version,
+    [Parameter(Mandatory = $true)][string]$PayloadDirectory
+)
+
+# 공용 출시 도구(release.desktop.json windows.prepareScript)가 Windows 빌드 앞에서 부른다. 깨끗한 출시 사본(.release-gate-geo)에서
+# 돌고, 도구가 이미 apps/admin 의 의존성을 설치해 둔다(package-lock.json 이 있는 폴더). 이 스크립트는
+#   1) 관리자 웹을 검사(lint · typecheck · test)하고 Next standalone 으로 지어
+#   2) 실행 파일 말고 설치본에 들어갈 것을 -PayloadDirectory 에 모은다 — 도구가 이 폴더 내용을
+#      tastegeo-server.exe · tastegeo-service.exe 옆(설치 폴더 뿌리)에 그대로 합친다.
+# 설치본 꼴(TASTEMAIL 과 같다):
+#   admin\server.js · admin\.next\static · admin\public   관리자 웹(Next standalone)
+#   register-packaged-services.ps1                       서비스 등록 · 해제(MSI · NSIS 가 부름, ZIP 은 직접)
+#   hash-admin-password.mjs                              첫 관리자 비밀번호 해시(등록 스크립트가 씀)
+#   native-config.example.json · README-WINDOWS.txt
+#   release-version.txt · service-name.txt · admin-service-name.txt
+
+$ErrorActionPreference = 'Stop'
+if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw "Release version must be a stable three-part SemVer: $Version" }
+$repositoryRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
+$payloadRoot = [IO.Path]::GetFullPath($PayloadDirectory)
+if (-not (Test-Path -LiteralPath $payloadRoot -PathType Container)) { throw "Payload directory is missing: $payloadRoot" }
+
+$serviceName = "tastegeo_server_$Version"
+$adminServiceName = "tastegeo_admin_$Version"
+$adminRoot = Join-Path $repositoryRoot 'apps\admin'
+$adminVersion = [string](Get-Content -LiteralPath (Join-Path $adminRoot 'package.json') -Raw | ConvertFrom-Json).version
+if ($adminVersion -cne $Version) {
+    throw "apps/admin/package.json version ($adminVersion) does not match the release ($Version)."
+}
+
+$node = Get-Command node.exe -ErrorAction SilentlyContinue
+if ($null -eq $node) { throw 'node.exe 가 없습니다 — Node.js 24 를 두십시오.' }
+if ((& $node.Source --version) -notmatch '^v24\.') { throw "Node.js 24 가 필요합니다: $(& $node.Source --version)" }
+
+Push-Location $repositoryRoot
+try {
+    foreach ($gate in @('lint', 'typecheck', 'test', 'build')) {
+        Write-Host "== 관리자 웹 $gate"
+        & npm.cmd --prefix apps\admin run $gate
+        if ($LASTEXITCODE -ne 0) { throw "관리자 웹 $gate 가 어긋났습니다" }
+    }
+}
+finally { Pop-Location }
+
+$standaloneRoot = Join-Path $adminRoot '.next\standalone'
+$standaloneServer = Join-Path $standaloneRoot 'server.js'
+if (-not (Test-Path -LiteralPath $standaloneServer -PathType Leaf)) {
+    throw "관리자 웹 standalone 이 온전하지 않습니다: $standaloneServer (next.config.ts 의 output: 'standalone')"
+}
+
+# standalone 에는 static · public 이 담기지 않는다. 옆에 붙인다.
+$adminStage = Join-Path $payloadRoot 'admin'
+if (Test-Path -LiteralPath $adminStage) { Remove-Item -LiteralPath $adminStage -Recurse -Force }
+New-Item -ItemType Directory -Path $adminStage -Force | Out-Null
+Copy-Item -Path (Join-Path $standaloneRoot '*') -Destination $adminStage -Recurse -Force
+New-Item -ItemType Directory -Path (Join-Path $adminStage '.next\static') -Force | Out-Null
+Copy-Item -Path (Join-Path $adminRoot '.next\static\*') -Destination (Join-Path $adminStage '.next\static') -Recurse -Force
+Copy-Item -LiteralPath (Join-Path $adminRoot 'public') -Destination (Join-Path $adminStage 'public') -Recurse -Force
+# 빌드 장비의 비밀 값이 standalone 에 따라오지 않게(.env* 는 설치본에 넣지 않는다).
+Get-ChildItem -LiteralPath $adminStage -Filter '.env*' -File -Force | Remove-Item -Force
+
+foreach ($mapping in @(
+    @{ Source = 'packaging\windows\register-packaged-services.ps1'; Destination = 'register-packaged-services.ps1' },
+    @{ Source = 'packaging\windows\README-WINDOWS.txt'; Destination = 'README-WINDOWS.txt' },
+    @{ Source = 'apps\admin\scripts\hash-admin-password.mjs'; Destination = 'hash-admin-password.mjs' },
+    @{ Source = 'docs\native-config.example.json'; Destination = 'native-config.example.json' }
+)) {
+    $source = Join-Path $repositoryRoot $mapping.Source
+    if (-not (Test-Path -LiteralPath $source -PathType Leaf)) { throw "Windows payload source is missing: $source" }
+    Copy-Item -LiteralPath $source -Destination (Join-Path $payloadRoot $mapping.Destination) -Force
+}
+
+[IO.File]::WriteAllText((Join-Path $payloadRoot 'release-version.txt'), $Version, [Text.Encoding]::ASCII)
+[IO.File]::WriteAllText((Join-Path $payloadRoot 'service-name.txt'), $serviceName, [Text.Encoding]::ASCII)
+[IO.File]::WriteAllText((Join-Path $payloadRoot 'admin-service-name.txt'), $adminServiceName, [Text.Encoding]::ASCII)
+Write-Host "== Windows 설치본 추가 파일 준비 끝: $payloadRoot"

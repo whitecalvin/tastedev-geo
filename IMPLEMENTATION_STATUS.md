@@ -14,8 +14,20 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   (top bar, rail, screen tree, stage, status bar; dark default with light toggle; Pretendard). Product brand replaced by the
   TASTEDEV soft-type mark and `TASTEGEO` wordmark (`assets/`, source `resources/branding/tastedev-geo-soft-type-20261002`).
   Admin `typecheck`, `lint` and 19 unit tests pass; a flaky session-tamper test was made deterministic. The REST/OGC
-  contract, Rust server and qualification state are unchanged. Packaging the Admin with the server (TASTEMAIL style)
-  is not done yet; `release.pipeline.json` keeps `admin-web` planned/deferred.
+  contract, Rust server and qualification state are unchanged.
+- 2026-10-02 Deployment package moved to the shared release tool in the TASTEMAIL layout: `release.adapter.json`
+  (`rust-desktop`) + `release.desktop.json` (Windows zip/msi/nsis, Linux deb/AppImage + tar.gz on 192.168.0.102),
+  `admin-web` is now active/included. Windows: new `tastegeo-windows-service` crate (`tastegeo-service.exe
+  __windows-service <spec>`, same contract as TASTEMAIL) hosts `tastegeo_server_<v>` and `tastegeo_admin_<v>`
+  (node admin\server.js, Node.js 24 required) registered by `packaging/windows/register-packaged-services.ps1`
+  from the MSI/NSIS hooks. Linux: `tastegeo.service` + `tastegeo-admin.service` (bundled Node.js 24 in the DEB).
+  First install generates the server bearer tokens, the admin session secret and an initial admin password
+  (`%ProgramData%\TASTEGEO\setup\initial-admin-password`, `/var/lib/tastegeo/setup/initial-admin-password`).
+  Ports: server 127.0.0.1:8081, admin 127.0.0.1:6740. Workspace version now lives in `[workspace.package]`.
+  Verified locally: schema validation of all release JSON, `tastegeo-windows-service` clippy/tests, PowerShell 7/5.1
+  parse, `bash -n`; no package was built, installed or released from this session. The previous geo-only scripts
+  (`release.windows.json`, `release.linux.json`, `tools/invoke-product-release.ps1`, `tools/build-windows-release.ps1`,
+  `tools/prepare-linux-release.ps1`, NSSM `packaging/windows/register-service.ps1`) are no longer used by the pipeline.
 - Attempt 54 revalidated the exact five-suite prefix and ran WMTS 1.0 once against the unchanged
   source-bound candidate. WMTS reported 62 total / 55 pass / 2 direct fail / 5 inherited fail /
   0 skip; WCS was not invoked and no automatic retry occurred. Offline reproduction proved that the

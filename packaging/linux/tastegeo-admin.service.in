@@ -1,0 +1,34 @@
+# Managed by the TASTEGEO package.
+[Unit]
+Description=TASTEGEO admin web console
+Wants=network-online.target tastegeo.service
+After=network-online.target tastegeo.service
+ConditionPathExists=/etc/tastegeo/admin.env
+
+[Service]
+Type=exec
+User=tastegeo
+Group=tastegeo
+Environment=NODE_ENV=production
+Environment=HOSTNAME=127.0.0.1
+Environment=PORT=6740
+EnvironmentFile=/etc/tastegeo/admin.env
+ExecStart=@NODE_BINARY@ @ADMIN_SERVER@
+WorkingDirectory=@ADMIN_ROOT@
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=30s
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectHome=true
+ProtectSystem=strict
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target

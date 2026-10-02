@@ -1,5 +1,5 @@
 {
-  "name": "tastegeo-server-release-tools",
+  "name": "tastedev-geo-release-tools",
   "private": true,
   "engines": {
     "node": ">=24 <25"
@@ -7,9 +7,6 @@
   "scripts": {
     "clean:rust-cache": "pwsh.exe -NoProfile -NoLogo -File ../tools/rust/Clean-RustCache.ps1 -ProjectRoot .",
     "rust:toolchain:check": "pwsh.exe -NoProfile -NoLogo -File ../tools/rust/Test-RustToolchain.ps1 -ProjectRoot .",
-    "release:prepare:windows:check": "pwsh.exe -NoProfile -NoLogo -File ../tools/cross-platform-release/Prepare-WindowsProductRelease.ps1 -Config release.windows.json -Plan",
-    "release:prepare:windows": "pwsh.exe -NoProfile -NoLogo -File ../tools/cross-platform-release/Prepare-WindowsProductRelease.ps1 -Config release.windows.json",
-    "release:prepare:windows:resume": "pwsh.exe -NoProfile -NoLogo -File ../tools/cross-platform-release/Prepare-WindowsProductRelease.ps1 -Config release.windows.json -Resume",
     "release:product:check": "pwsh.exe -NoProfile -NoLogo -File ../tools/cross-platform-release/Invoke-ProductRelease.ps1 -Config release.pipeline.json -Plan",
     "release:product:draft": "pwsh.exe -NoProfile -NoLogo -File ../tools/cross-platform-release/Invoke-ProductRelease.ps1 -Config release.pipeline.json",
     "release:product:publish": "pwsh.exe -NoProfile -NoLogo -File ../tools/cross-platform-release/Invoke-ProductRelease.ps1 -Config release.pipeline.json -Publish",

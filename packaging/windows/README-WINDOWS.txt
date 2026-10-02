@@ -1,0 +1,46 @@
+TASTEGEO for Windows
+====================
+
+TASTEGEO is an OGC spatial server (WMS, WFS, WMTS, WCS and the GeoServer-compatible REST API)
+with a browser admin console.
+
+Requirements
+------------
+- Windows 10/11 or Windows Server 2019 or later, x64
+- Node.js 24 (https://nodejs.org) for the admin web console
+
+MSI / setup.exe
+---------------
+The installer registers two native Windows services hosted by the signed tastegeo-service.exe:
+
+  tastegeo_server_<version>   tastegeo-server.exe   http://127.0.0.1:8081/ows
+  tastegeo_admin_<version>    node admin\server.js  http://127.0.0.1:6740
+
+Both start automatically. Open http://127.0.0.1:6740 and sign in as "admin".
+The first password is in an administrators-only file:
+
+  Get-Content "$env:ProgramData\TASTEGEO\setup\initial-admin-password"
+
+ZIP
+---
+Extract the archive to a permanent folder (for example C:\Program Files\TASTEGEO),
+then run in an elevated PowerShell inside that folder:
+
+  .\register-packaged-services.ps1 -Action Install
+
+To remove the services:
+
+  .\register-packaged-services.ps1 -Action Uninstall
+
+Settings and data
+-----------------
+%ProgramData%\TASTEGEO\
+  config\native.json   server settings (data_dir, listen_address, ...)
+  config\server.env    server environment (bearer tokens)
+  config\admin.env     admin web environment (port, admin password hash, server token)
+  data\  cache\  state\  logs\
+
+The installer creates these files only when they do not exist yet; upgrades and reinstalls keep them.
+Uninstalling removes the services and program files but keeps %ProgramData%\TASTEGEO.
+To publish your own GeoServer data directory, set data_dir in config\native.json and restart
+the tastegeo_server_<version> service.
