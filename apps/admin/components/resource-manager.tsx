@@ -37,9 +37,21 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
   const [danger, setDanger] = useState<{ name: string; confirmation: string; recurse: boolean } | null>(null);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
+  // 객체 나무(components/servers/server-explorer.tsx)에서 열면 ?workspace=&store=&name= — 범위를 미리 고르고 그 항목의 상세를 연다.
+  const [pendingName, setPendingName] = useState<string | null>(null);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const workspace = params.get('workspace')?.slice(0, 160) || undefined;
+    const store = params.get('store')?.slice(0, 160) || undefined;
+    const name = params.get('name')?.slice(0, 160) || null;
+    queueMicrotask(() => {
+      if (workspace || store) setScope({ workspace, store });
+      if (name) setPendingName(name);
+    });
+  }, []);
 
   const scopeReady = definition.scope === 'none' || Boolean(scope.workspace && (definition.scope !== 'workspace-store' || scope.store));
-  useEffect(() => { fetch('/api/tastegeo/workspaces').then((response) => response.ok ? response.json() as Promise<NamedResource[]> : Promise.resolve([] as NamedResource[])).then((value) => { setWorkspaces(value); if (!scope.workspace && value[0]?.name) setScope((current) => ({ ...current, workspace: value[0].name })); }).catch(() => undefined); }, [scope.workspace]);
+  useEffect(() => { fetch('/api/tastegeo/workspaces').then((response) => response.ok ? response.json() as Promise<NamedResource[]> : Promise.resolve([] as NamedResource[])).then((value) => { setWorkspaces(value); if (value[0]?.name) setScope((current) => (current.workspace ? current : { ...current, workspace: value[0].name })); }).catch(() => undefined); }, [scope.workspace]);
 
   const load = useCallback(async () => {
     if (!scopeReady) { setItems([]); return; }
@@ -63,6 +75,14 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
     try { const response = await fetch(apiUrl(resource, scope, name), { cache: 'no-store' }); const value = await response.json(); if (!response.ok) throw value; setSelected({ name, value }); }
     catch (caught) { setNotice({ kind: 'error', text: (caught as ApiErrorBody).message ?? '상세 정보를 불러오지 못했습니다.' }); }
   };
+  useEffect(() => {
+    if (!pendingName || loading || !scopeReady) return;
+    if (!items.some((item) => item.name === pendingName)) return;
+    const name = pendingName;
+    queueMicrotask(() => { setPendingName(null); void openDetail(name); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- openDetail 은 매번 새로 만들어지지만 범위(scope)만 본다
+  }, [pendingName, loading, scopeReady, items]);
+
   const openEditor = async (mode: 'create' | 'edit', name = '') => {
     setNotice(null);
     if (mode === 'create') { const sample = definition.sample(scope); setEditor({ mode, name: '', text: typeof sample === 'string' ? sample : JSON.stringify(sample, null, 2) }); return; }

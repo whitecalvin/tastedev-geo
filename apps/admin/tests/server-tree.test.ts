@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict';
+import { afterEach, describe, it, mock } from 'node:test';
+import { catalogHref, treeChildren, TreePathError } from '@/lib/servers/tree';
+import type { ServerConnection } from '@/lib/servers/kinds';
+
+const geoserver: ServerConnection = {
+  id: 'g', name: 'G', kind: 'geoserver', baseUrl: 'http://gis:8080/geoserver', authMode: 'none', username: '', secret: '', timeoutMs: 1000, builtin: false,
+};
+
+function serve(routes: Record<string, unknown>) {
+  const asked: string[] = [];
+  mock.method(globalThis, 'fetch', async (url: URL) => {
+    const path = new URL(String(url)).pathname.replace('/geoserver', '');
+    asked.push(path);
+    if (!(path in routes)) return new Response('missing', { status: 404 });
+    return new Response(JSON.stringify(routes[path]), { status: 200 });
+  });
+  return asked;
+}
+
+describe('server object tree', () => {
+  afterEach(() => mock.restoreAll());
+
+  it('starts with workspaces and services, and lists the four OGC services without asking the server', async () => {
+    const asked = serve({});
+    const root = await treeChildren(geoserver, '');
+    assert.deepEqual(root.map((node) => node.path), ['workspaces', 'services']);
+    const services = await treeChildren(geoserver, 'services');
+    assert.deepEqual(services.map((node) => [node.label, node.href]), [
+      ['WMS', '/admin/services/wms'], ['WFS', '/admin/services/wfs'], ['WMTS', '/admin/services/wmts'], ['WCS', '/admin/services/wcs'],
+    ]);
+    assert.equal(asked.length, 0);
+  });
+
+  it('lists workspaces sorted and unique, then the folders under one workspace', async () => {
+    serve({ '/rest/workspaces.json': { workspaces: { workspace: [{ name: 'topp' }, { name: 'sf' }, { name: 'topp' }] } } });
+    const workspaces = await treeChildren(geoserver, 'workspaces');
+    assert.deepEqual(workspaces.map((node) => node.label), ['sf', 'topp']);
+    assert.equal(workspaces[0].href, '/admin/catalog/workspaces?name=sf');
+    const folders = await treeChildren(geoserver, 'workspaces/sf');
+    assert.deepEqual(folders.map((node) => node.label), ['데이터스토어', '커버리지스토어', '레이어', '스타일', '레이어 그룹']);
+    assert.equal(folders[0].href, '/admin/catalog/datastores?workspace=sf');
+  });
+
+  it('opens stores into feature types and keeps names with slashes in their own segment', async () => {
+    const asked = serve({
+      '/rest/workspaces/sf/datastores.json': { dataStores: { dataStore: [{ name: 'a/b' }] } },
+      '/rest/workspaces/sf/datastores/a%2Fb/featuretypes.json': { featureTypes: { featureType: [{ name: 'roads' }] } },
+    });
+    const stores = await treeChildren(geoserver, 'workspaces/sf/datastores');
+    assert.equal(stores[0].path, 'workspaces/sf/datastores/a%2Fb');
+    assert.equal(stores[0].expandable, true);
+    const types = await treeChildren(geoserver, stores[0].path);
+    assert.deepEqual(types.map((node) => [node.kind, node.href]), [['featuretype', '/admin/catalog/feature-types?workspace=sf&store=a%2Fb&name=roads']]);
+    assert.ok(asked.includes('/rest/workspaces/sf/datastores/a%2Fb/featuretypes.json'));
+  });
+
+  it('treats layers, styles and layer groups as leaves', async () => {
+    serve({ '/rest/workspaces/sf/layers.json': { layers: { layer: [{ name: 'roads' }] } } });
+    const layers = await treeChildren(geoserver, 'workspaces/sf/layers');
+    assert.deepEqual(layers.map((node) => [node.kind, node.expandable]), [['layer', false]]);
+  });
+
+  it('refuses unknown or malformed paths', async () => {
+    for (const bad of ['nope', 'workspaces/sf/unknown', 'workspaces/sf/layers/roads', 'workspaces//x', `workspaces/${'x'.repeat(200)}`]) {
+      await assert.rejects(() => treeChildren(geoserver, bad), TreePathError, bad);
+    }
+  });
+
+  it('builds catalog links with only the given scope', () => {
+    assert.equal(catalogHref('layers', {}), '/admin/catalog/layers');
+    assert.equal(catalogHref('coverages', { workspace: 'w', store: 's', name: 'n' }), '/admin/catalog/coverages?workspace=w&store=s&name=n');
+  });
+});

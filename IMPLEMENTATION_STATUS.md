@@ -9,6 +9,12 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
 
 ## Verified current state
 
+- 2026-10-03 Per-server object tree in the admin explorer (DB tool style): server > workspaces > datastores >
+  feature types / coverage stores > coverages / layers / styles / layer groups, and server > services. Children load
+  lazily per server through `GET /api/servers/<id>/tree?path=` (works for servers that are not selected; a missing
+  list is empty), expanded nodes persist per tab, a filter narrows loaded nodes, and clicking a node switches to that
+  server and opens the catalog page with workspace/store preselected and the item detail open. 69 tests pass; checked
+  in the browser against the local mock GeoServer. The reference GeoServer (127.0.0.1:8090) was not running.
 - 2026-10-03 Admin multi-server connections (DB management tool style): connection list of TASTEGEO and GeoServer
   servers (base URL may carry a path prefix such as `/geoserver`; requests cannot leave it), auth none/basic/bearer,
   per-browser active server (cookie), server explorer on the rail, top-bar switcher, connection manager with

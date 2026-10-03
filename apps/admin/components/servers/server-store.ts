@@ -84,13 +84,19 @@ export function probeAllServers(): void {
   for (const one of state.servers) void probeServer(one.id);
 }
 
-/** 쓸 서버를 바꾼다 — 이 브라우저에서만. 화면들이 새 서버로 다시 받도록 지금 주소를 새로 연다. */
-export async function selectServer(id: string): Promise<string | null> {
-  if (id === state.activeId) return null;
-  const response = await fetch('/api/servers/select', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }) });
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok) return body?.message ?? '서버를 바꾸지 못했습니다.';
-  set({ activeId: id });
-  window.location.reload();
+/**
+ * 쓸 서버를 바꾼다 — 이 브라우저에서만. 화면들이 새 서버로 다시 받도록 `href`(없으면 지금 주소)를 새로 연다.
+ * 이미 그 서버면 `href` 로만 간다(객체 나무에서 누른 항목).
+ */
+export async function selectServer(id: string, href?: string): Promise<string | null> {
+  if (id !== state.activeId) {
+    const response = await fetch('/api/servers/select', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }) });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) return body?.message ?? '서버를 바꾸지 못했습니다.';
+    set({ activeId: id });
+    if (href) window.location.assign(href); else window.location.reload();
+    return null;
+  }
+  if (href) window.location.assign(href);
   return null;
 }
