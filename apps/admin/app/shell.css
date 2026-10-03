@@ -65,7 +65,7 @@
 /* ── 넓은 화면: 맨 위 줄 · (레일 · 왼쪽 판 · 무대) · 상태 줄 ── */
 @media (min-width: 1024px) {
   .shell { height: 100dvh; display: grid; grid-template-rows: 44px minmax(0, 1fr) 26px; overflow: hidden; }
-  .shell > .middle { display: grid; grid-template-columns: 48px var(--side-width, 248px) minmax(0, 1fr); min-height: 0; position: relative; }
+  .shell > .middle { display: grid; grid-template-columns: var(--side-width, 248px) minmax(0, 1fr); min-height: 0; position: relative; }
   .shell .stage { overflow: auto; min-height: 0; }
 }
 

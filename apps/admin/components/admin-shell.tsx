@@ -1,11 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { LogOut, Menu, Search, X } from 'lucide-react';
-import { appItems, groupOfPath, isActivePath, itemOfPath, navGroups, navItems } from '@/lib/navigation';
-import { Rail, useTheme } from '@/lib/shell/rail';
+import { LogOut, Menu, Moon, Search, Sun, X } from 'lucide-react';
+import { groupOfPath, isActivePath, itemOfPath, navGroups, navItems } from '@/lib/navigation';
+import { useTheme } from '@/lib/shell/rail';
 import { useKeptSize } from '@/lib/shell/sizing';
 import { AnnouncementBell } from '@/components/announcements/announcement-bell';
 import { ServerExplorer } from '@/components/servers/server-explorer';
@@ -19,7 +19,6 @@ type ServerState = 'loading' | 'healthy' | 'degraded' | 'offline';
 
 /** 왼쪽 판의 처음 너비와 끌 수 있는 범위(px). */
 const SIDE = { start: 248, least: 200, most: 420 } as const;
-const RAIL_WIDTH = 48;
 
 const serverLabels: Record<ServerState, string> = { loading: '확인 중', healthy: '정상', degraded: '일부 장애', offline: '연결 안 됨' };
 
@@ -115,11 +114,12 @@ export function AdminShell({ children, user }: Props) {
   const pathname = usePathname();
   const server = useServerState();
   const servers = useServers();
+  // 본문은 쓰는 서버나 주소의 물음(?workspace= …)이 바뀌면 새로 그린다 — 앱 안에서 옮겨도 화면들이 새로 받는다(페이지를 다시 읽지 않고).
+  const query = useSearchParams().toString();
   const currentServer = activeServer(servers);
   const serverName = currentServer?.name ?? '서버';
-  // 레일에는 앱 단위 묶음(서버)만 — 연결에 딸린 화면은 탐색기 나무의 마디다.
-  const railGroups = navGroups.filter((entry) => entry.scope === 'app');
-  const explorerGroup = railGroups[0];
+  // 아이콘 레일은 두지 않는다 — 왼쪽 판은 늘 서버 탐색기이고, 연결에 딸린 화면은 그 나무의 마디다(사용자 지적 2026-10-03).
+  const explorerGroup = navGroups.find((entry) => entry.scope === 'app') ?? navGroups[0];
   // 맨 위 줄 고르기 단추의 점 — 지금 서버의 대시보드 요약 상태.
   const serverStatus: ServerStatus = { state: server === 'healthy' ? 'online' : server === 'offline' ? 'offline' : 'checking', message: serverLabels[server], version: null, ms: null };
   const palette = usePalette();
@@ -149,6 +149,9 @@ export function AdminShell({ children, user }: Props) {
         </button>
         <span className="grow" />
         <AnnouncementBell />
+        <button type="button" onClick={toggleTheme} title={theme === 'light' ? '어두운 테마로' : '밝은 테마로'} aria-label={theme === 'light' ? '어두운 테마로' : '밝은 테마로'} className="grid size-[30px] place-items-center rounded-md text-muted hover:bg-[var(--bg-row)] hover:text-ink">
+          {theme === 'light' ? <Moon size={15} aria-hidden="true" /> : <Sun size={15} aria-hidden="true" />}
+        </button>
         <ServerSwitcher status={serverStatus} />
         <Link href="/admin/system/account" className="truncate text-[var(--ink-soft)] no-underline hover:text-ink" title="관리자 계정 · 비밀번호 바꾸기">{user.displayName}<span className="ml-1.5 text-xs text-muted">{user.username}</span></Link>
         <LogoutButton variant="top" />
@@ -172,19 +175,6 @@ export function AdminShell({ children, user }: Props) {
       </header>
 
       <div className="middle" style={{ '--side-width': `${width}px` } as React.CSSProperties}>
-        <Rail
-          items={railGroups.map((entry) => ({ key: entry.key, label: entry.label, icon: <entry.icon size={18} aria-hidden="true" /> }))}
-          side={explorerGroup.key}
-          onSide={() => undefined}
-          theme={theme}
-          onTheme={toggleTheme}
-          footer={appItems.map((item) => (
-            <Link key={item.href} href={item.href} className={`rail-link${isActivePath(item.href, pathname) ? ' on' : ''}`} title={item.label} aria-label={item.label}>
-              <item.icon size={18} aria-hidden="true" />
-            </Link>
-          ))}
-        />
-
         <aside className="panel-side" aria-label="서버 탐색기">
           {/* 왼쪽 판은 늘 서버 탐색기 — 대시보드 · 카탈로그 · 서비스 · 시스템은 연결마다 나무의 마디다(components/servers/server-explorer.tsx). */}
           <div className="head"><span>{`${explorerGroup.label} (연결 ${servers.servers.length}개)`}</span></div>
@@ -203,7 +193,7 @@ export function AdminShell({ children, user }: Props) {
           <p className="foot">Ctrl K 로 화면을 찾습니다</p>
         </aside>
 
-        <main id="main" tabIndex={-1} className="stage min-w-0 px-4 py-5 outline-none sm:px-6 lg:px-8 lg:py-6 lg:pb-10">
+        <main key={`${servers.activeId}|${query}`} id="main" tabIndex={-1} className="stage min-w-0 px-4 py-5 outline-none sm:px-6 lg:px-8 lg:py-6 lg:pb-10">
           {/* 앱 안 공지 띠(규격 2-13) — 보일 공지가 없으면 아무것도 그리지 않는다. */}
           <AnnouncementStrip />
           {children}
@@ -218,7 +208,7 @@ export function AdminShell({ children, user }: Props) {
           aria-valuemin={SIDE.least}
           aria-valuemax={SIDE.most}
           title="끌어서 왼쪽 판의 너비를 바꿉니다 · 두 번 누르면 처음 너비"
-          style={{ left: RAIL_WIDTH + width - 3 }}
+          style={{ left: width - 3 }}
           {...handle}
         />
       </div>

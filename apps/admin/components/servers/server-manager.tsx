@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Pencil, PlugZap, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { AUTH_LABELS, AUTH_MODES, KIND_LABELS, SERVER_KINDS, URL_EXAMPLES, type AuthMode, type ServerConnectionView, type ServerKind } from '@/lib/servers/kinds';
@@ -30,6 +31,7 @@ async function send(path: string, method: string, body?: unknown): Promise<{ ok:
 
 /** 연결 관리 — DB 도구의 "접속 관리자": 등록 · 고치기 · 연결 시험 · 지우기 · 쓰기. */
 export function ServerManager() {
+  const router = useRouter();
   const servers = useServers();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [testing, setTesting] = useState(false);
@@ -112,7 +114,7 @@ export function ServerManager() {
                     <Td label="상태"><span className="flex items-center gap-2 text-xs"><StatusDot status={status} /><span className="text-muted">{status?.message ?? '확인 전'}</span></span></Td>
                     <Td className="text-right">
                       <span className="inline-flex justify-end gap-0.5">
-                        <button type="button" disabled={chosen} onClick={() => { void selectServer(one.id); }} className={`${buttonClass} !h-8 !px-2 text-xs`}>쓰기</button>
+                        <button type="button" disabled={chosen} onClick={() => { void selectServer(one.id, router); }} className={`${buttonClass} !h-8 !px-2 text-xs`}>쓰기</button>
                         <button type="button" onClick={() => { void probeServer(one.id); }} className={iconButtonClass} aria-label={`${one.name} 연결 시험`} title="연결 시험"><PlugZap size={15} /></button>
                         <button type="button" disabled={one.builtin || !servers.editable} onClick={() => open(draftFrom(one))} className={iconButtonClass} aria-label={`${one.name} 고치기`} title={one.builtin ? '기본 서버는 admin.env 에서 고칩니다' : '고치기'}><Pencil size={15} /></button>
                         <button type="button" disabled={one.builtin || !servers.editable} onClick={() => setRemoving(one)} className={`${iconButtonClass} hover:text-danger`} aria-label={`${one.name} 지우기`} title={one.builtin ? '기본 서버는 지울 수 없습니다' : '지우기'}><Trash2 size={15} /></button>

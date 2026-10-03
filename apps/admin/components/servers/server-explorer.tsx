@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   BookOpen, Boxes, ChevronRight, CircleGauge, Database, FileCode2, Folder, Globe, Grid2x2, Image as ImageIcon, Layers3, LoaderCircle,
   Map as MapIcon, RefreshCw, ScrollText, Search, ServerCog, Settings, ShieldCheck, Table2, Wrench, X,
@@ -102,10 +102,11 @@ function matches(serverId: string, node: TreeNode, needle: string, depth = 0): b
   return Boolean(children?.nodes.some((child) => matches(serverId, child, needle, depth + 1)));
 }
 
-function Branch({ serverId, path, depth, needle, active }: { serverId: string; path: string; depth: number; needle: string; active: boolean }) {
+function Branch({ serverId, path, depth, needle, active, offline }: { serverId: string; path: string; depth: number; needle: string; active: boolean; offline: boolean }) {
   useTreeVersion();
   const entry = loaded.get(keyOf(serverId, path));
   const pad = { paddingLeft: 8 + depth * 14 };
+  if (offline && path !== '') return null;
   if (!entry || (entry.state === 'loading' && entry.nodes.length === 0)) {
     return <p className="flex items-center gap-1.5 py-1 text-xs text-muted" style={pad}><LoaderCircle size={12} className="animate-spin" aria-hidden="true" />받는 중…</p>;
   }
@@ -121,7 +122,7 @@ function Branch({ serverId, path, depth, needle, active }: { serverId: string; p
   if (visible.length === 0) return <p className="py-1 text-xs text-muted" style={pad}>{needle ? '맞는 것 없음' : '없음'}</p>;
   return (
     <ul className="m-0 list-none p-0" role="group">
-      {visible.map((node) => <TreeRow key={node.path} serverId={serverId} node={node} depth={depth} needle={needle} active={active} />)}
+      {visible.map((node) => <TreeRow key={node.path} serverId={serverId} node={node} depth={depth} needle={needle} active={active} offline={offline} />)}
     </ul>
   );
 }
@@ -137,45 +138,49 @@ function sectionOf(pathname: string): string | null {
   return '';
 }
 
-function TreeRow({ serverId, node, depth, needle, active }: { serverId: string; node: TreeNode; depth: number; needle: string; active: boolean }) {
+function TreeRow({ serverId, node, depth, needle, active, offline }: { serverId: string; node: TreeNode; depth: number; needle: string; active: boolean; offline: boolean }) {
   useTreeVersion();
+  const router = useRouter();
   const chosen = active && isHere(node.href);
-  const open = expanded.has(keyOf(serverId, node.path)) || (needle !== '' && node.expandable && loaded.has(keyOf(serverId, node.path)));
+  const open = !offline && (expanded.has(keyOf(serverId, node.path)) || (needle !== '' && node.expandable && loaded.has(keyOf(serverId, node.path))));
   const Icon = ICONS[node.kind];
   const count = loaded.get(keyOf(serverId, node.path));
   return (
     <li role="treeitem" aria-expanded={node.expandable ? open : undefined} aria-selected={false}>
-      <div className={`group flex items-center rounded ${chosen ? 'bg-[var(--bg-chosen)]' : 'hover:bg-[var(--bg-row)]'}`} style={{ paddingLeft: 4 + depth * 14 }}>
+      <div className={`group flex items-center rounded ${offline ? 'opacity-45' : chosen ? 'bg-[var(--bg-chosen)]' : 'hover:bg-[var(--bg-row)]'}`} style={{ paddingLeft: 4 + depth * 14 }}>
         {node.expandable ? (
-          <button type="button" onClick={() => toggle(serverId, node.path)} aria-label={open ? `${node.label} 접기` : `${node.label} 펼치기`} className="grid size-5 shrink-0 place-items-center text-muted hover:text-ink">
+          <button type="button" disabled={offline} onClick={() => toggle(serverId, node.path)} aria-label={open ? `${node.label} 접기` : `${node.label} 펼치기`} className="grid size-5 shrink-0 place-items-center text-muted enabled:hover:text-ink disabled:cursor-not-allowed">
             <ChevronRight size={13} aria-hidden="true" className={`transition-transform ${open ? 'rotate-90' : ''}`} />
           </button>
         ) : <span className="size-5 shrink-0" aria-hidden="true" />}
         <button
           type="button"
-          onClick={() => { if (node.href) void selectServer(serverId, node.href); else if (node.expandable) toggle(serverId, node.path); }}
+          onClick={() => { if (node.href) void selectServer(serverId, router, node.href); else if (node.expandable) toggle(serverId, node.path); }}
           onDoubleClick={() => node.expandable && toggle(serverId, node.path)}
-          title={node.href ? `${node.label} — 열기` : node.label}
+          disabled={offline}
+          title={offline ? `${node.label} — 서버에 연결되지 않아 열 수 없습니다` : node.href ? `${node.label} — 열기` : node.label}
           aria-current={chosen ? 'page' : undefined}
-          className={`flex min-w-0 flex-1 items-center gap-1.5 py-[3px] pr-1 text-left text-[12.5px] ${chosen ? 'font-semibold text-accent' : 'text-[var(--ink-soft)] group-hover:text-ink'}`}
+          className={`flex min-w-0 flex-1 items-center gap-1.5 py-[3px] pr-1 text-left text-[12.5px] ${offline ? 'cursor-not-allowed text-muted' : chosen ? 'font-semibold text-accent' : 'text-[var(--ink-soft)] group-hover:text-ink'}`}
         >
           <Icon size={13} aria-hidden="true" className={`shrink-0 ${chosen ? 'text-accent' : node.kind === 'folder' ? 'text-[var(--warn)]' : 'text-muted'}`} />
           <span className="truncate">{node.label}</span>
           {node.kind === 'folder' && count?.state === 'ready' ? <span className="ml-auto pl-1 text-[10.5px] text-muted">{count.nodes.length}</span> : null}
         </button>
       </div>
-      {open && node.expandable ? <Branch serverId={serverId} path={node.path} depth={depth + 1} needle={needle} active={active} /> : null}
+      {open && node.expandable ? <Branch serverId={serverId} path={node.path} depth={depth + 1} needle={needle} active={active} offline={offline} /> : null}
     </li>
   );
 }
 
 export function ServerExplorer() {
   const servers = useServers();
+  const router = useRouter();
   useTreeVersion();
   const [filter, setFilter] = useState('');
   const needle = filter.trim().toLowerCase();
   const pathname = usePathname();
-  useEffect(() => { here = { path: pathname, search: window.location.search }; emit(); }, [pathname]);
+  const search = useSearchParams().toString();
+  useEffect(() => { here = { path: pathname, search }; emit(); }, [pathname, search]);
   // 지금 화면이 든 마디가 보이게 — 쓰는 중인 서버와 그 화면의 첫 단 폴더를 펼친다(접어 둔 것은 다시 펼치지 않고 열기만).
   useEffect(() => {
     if (!servers.loaded || !servers.activeId) return;
@@ -219,6 +224,7 @@ export function ServerExplorer() {
         {rows.map((one) => {
           const chosen = one.id === servers.activeId;
           const status = servers.statuses[one.id];
+          const offline = status?.state === 'offline';
           const open = expanded.has(keyOf(one.id, ''));
           return (
             <li key={one.id} role="treeitem" aria-expanded={open} aria-selected={chosen}>
@@ -228,7 +234,7 @@ export function ServerExplorer() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => { void selectServer(one.id); }}
+                  onClick={() => { void selectServer(one.id, router); }}
                   aria-current={chosen ? 'true' : undefined}
                   title={`${one.name} · ${KIND_LABELS[one.kind]} · ${one.baseUrl}${status ? `\n${status.message}` : ''}\n누르면 이 서버를 씁니다`}
                   className={`flex min-w-0 flex-1 items-center gap-2 py-1.5 pr-1 text-left ${chosen ? 'text-ink' : 'text-[var(--ink-soft)] group-hover:text-ink'}`}
@@ -246,7 +252,7 @@ export function ServerExplorer() {
                   </button>
                 ) : null}
               </div>
-              {open ? <Branch serverId={one.id} path="" depth={1} needle={needle} active={chosen} /> : null}
+              {open ? <Branch serverId={one.id} path="" depth={1} needle={needle} active={chosen} offline={offline} /> : null}
             </li>
           );
         })}

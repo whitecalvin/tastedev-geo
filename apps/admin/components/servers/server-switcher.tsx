@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, Settings2 } from 'lucide-react';
@@ -12,6 +13,7 @@ import { activeServer, probeAllServers, refreshServers, selectServer, useServers
  * `status` 는 셸이 1분마다 묻는 지금 서버의 상태(대시보드 요약)다.
  */
 export function ServerSwitcher({ status, compact = false }: { status: ServerStatus | undefined; compact?: boolean }) {
+  const router = useRouter();
   const servers = useServers();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -55,7 +57,7 @@ export function ServerSwitcher({ status, compact = false }: { status: ServerStat
                 type="button"
                 role="option"
                 aria-selected={chosen}
-                onClick={async () => { setError(await selectServer(one.id)); if (one.id === servers.activeId) setOpen(false); }}
+                onClick={async () => { const problem = await selectServer(one.id, router); setError(problem); if (!problem) setOpen(false); }}
                 className={`flex w-full items-center gap-2.5 px-3 py-2 text-left hover:bg-[var(--bg-row)] ${chosen ? 'bg-[var(--bg-chosen)]' : ''}`}
               >
                 <StatusDot status={servers.statuses[one.id]} />
