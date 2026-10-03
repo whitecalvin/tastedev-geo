@@ -4,7 +4,10 @@ import { z } from 'zod';
 
 const authEnvironmentSchema = z.object({
   TASTEGEO_ADMIN_USERNAME: z.string().trim().min(1).max(160),
-  TASTEGEO_ADMIN_PASSWORD_HASH: z.string().min(1).max(2_048),
+  // pbkdf2-sha256$<반복>$<소금>$<해시> 네 칸이어야 한다. 개발용 .env.local 에 `$` 를 그대로 적으면 Next.js 가 `$이름` 을
+  // 변수로 바꿔 치워 "pbkdf2-sha256" 만 남는다(따옴표로 감싸도) — 그때는 비밀번호 오류가 아니라 설정 오류로 알린다.
+  // `npm run password:hash -- --env` 가 `\$` 로 적은 줄을 준다.
+  TASTEGEO_ADMIN_PASSWORD_HASH: z.string().max(2_048).regex(/^pbkdf2-sha256\$\d+\$[^$\s]+\$[^$\s]+$/),
   TASTEGEO_ADMIN_SESSION_SECRET: z.string().min(32).max(4_096),
   TASTEGEO_ADMIN_DISPLAY_NAME: z.string().trim().min(1).max(160).default('TasteGeo 운영자'),
   TASTEGEO_ADMIN_SESSION_TTL_SECONDS: z.coerce.number().int().min(300).max(86_400).default(28_800),

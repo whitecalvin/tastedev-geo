@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 const errorMessages: Record<string, string> = {
   invalid: '아이디 또는 비밀번호가 올바르지 않습니다.',
   'rate-limited': '로그인 시도가 너무 많습니다. 잠시 후 다시 시도하세요.',
-  configuration: '관리자 인증 환경이 구성되지 않았습니다. 운영자에게 문의하세요.',
+  configuration: '관리자 인증 설정을 읽지 못했습니다. admin.env(개발은 .env.local)의 TASTEGEO_ADMIN_* 값을 확인하세요 — 서버 기록에 틀린 항목 이름이 남습니다.',
 };
 
 type LoginPageProps = {

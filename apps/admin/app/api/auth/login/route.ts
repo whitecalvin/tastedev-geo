@@ -46,7 +46,12 @@ export async function POST(request: NextRequest) {
   let config;
   try {
     config = getAdminAuthConfig();
-  } catch {
+  } catch (error) {
+    // 어느 설정이 틀렸는지만 서버 기록에 남긴다(값은 남기지 않는다).
+    const fields = error instanceof Error && 'issues' in error && Array.isArray(error.issues)
+      ? error.issues.map((issue: { path?: unknown[] }) => (issue.path ?? []).join('.')).join(', ')
+      : 'unknown';
+    console.error(`TASTEGEO admin authentication is not configured: ${fields}`);
     return redirectToLogin(request, returnTo, 'configuration');
   }
 

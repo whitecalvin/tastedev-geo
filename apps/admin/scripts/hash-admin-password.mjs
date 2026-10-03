@@ -12,7 +12,14 @@ if (password.length < 12 || password.length > 512) {
 
 const salt = randomBytes(16);
 const derived = await pbkdf2(password, salt, iterations, 32, 'sha256');
-console.log(`pbkdf2-sha256$${iterations}$${salt.toString('base64url')}$${derived.toString('base64url')}`);
+const encoded = `pbkdf2-sha256$${iterations}$${salt.toString('base64url')}$${derived.toString('base64url')}`;
+if (process.argv.includes('--env')) {
+  // 개발용 .env.local 에 그대로 붙일 줄. Next.js 는 .env 파일의 `$이름` 을 다른 변수로 바꿔 치우므로(따옴표로 감싸도)
+  // `$` 를 `\$` 로 적어야 해시가 그대로 읽힌다. 설치본의 admin.env(서비스가 읽음)에는 이 표기를 쓰지 않는다.
+  console.log(`TASTEGEO_ADMIN_PASSWORD_HASH=${encoded.replaceAll('$', '\\$')}`);
+} else {
+  console.log(encoded);
+}
 
 async function readPassword() {
   if (!process.stdin.isTTY) {
