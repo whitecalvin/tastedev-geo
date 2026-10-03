@@ -10,7 +10,7 @@
     "build": "next build && node scripts/prepare-standalone.mjs",
     "start": "next start",
     "start:standalone": "node --env-file-if-exists=.env --env-file-if-exists=.env.production --env-file-if-exists=.env.local .next/standalone/server.js",
-    "lint": "eslint . --ignore-pattern .runtime --ignore-pattern .next",
+    "lint": "eslint . --ignore-pattern .runtime --ignore-pattern .next --ignore-pattern .next-verify",
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test tests/*.test.ts && node --conditions=react-server --import tsx --test tests/server/*.test.ts",
     "verify": "npm run lint && npm run typecheck && npm run test && npm run build",

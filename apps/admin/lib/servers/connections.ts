@@ -1,0 +1,251 @@
+import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID } from 'node:crypto';
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, isAbsolute } from 'node:path';
+import { z } from 'zod';
+import {
+  AUTH_MODES, DEFAULT_SERVER_ID, SERVER_KINDS,
+  type ServerConnection, type ServerConnectionView, type ServerKind,
+} from './kinds';
+
+// 서버 연결 목록 — DB 관리 도구(DBeaver · pgAdmin)의 "접속" 처럼 관리자 하나가 여러 공간정보 서버를 등록해 두고 골라 쓴다.
+//   - 종류: TASTEGEO(이 제품) · GeoServer(Java 원본). REST(/rest/…) · OGC(/wms · /wfs · /wcs · /gwc/service/wmts) 경로는 같고,
+//     상태 점검만 다르다(TASTEGEO 는 /health/live · /health/ready, GeoServer 는 /rest/about/version.json).
+//   - 주소에 경로 앞부분을 둘 수 있다(GeoServer 의 `http://host:8080/geoserver`). 요청 경로는 그 아래로만 간다.
+//   - "기본 서버" 하나는 admin.env 의 TASTEGEO_BASE_URL · TASTEGEO_AUTH_MODE … 에서 오고(설치본이 만든 이 PC 의 서버) 화면에서 고치지 않는다.
+//   - 화면에서 더한 연결은 TASTEGEO_ADMIN_SERVERS_FILE(JSON)에 둔다. 비밀번호 · 토큰은 세션 비밀에서 만든 열쇠로 AES-256-GCM 암호화.
+//     파일이 설정되지 않았으면 기본 서버만 쓰고 연결 더하기는 꺼진다.
+
+
+export * from './kinds';
+export const MAX_SERVERS = 50;
+
+export function toView(connection: ServerConnection): ServerConnectionView {
+  const { secret, ...rest } = connection;
+  return { ...rest, hasSecret: secret.length > 0 };
+}
+
+const baseUrlSchema = z.string().trim().max(2_048).superRefine((value, context) => {
+  let url: URL;
+  try { url = new URL(value); } catch { context.addIssue({ code: 'custom', message: '주소가 올바르지 않습니다(예: http://127.0.0.1:8081, http://host:8080/geoserver).' }); return; }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') context.addIssue({ code: 'custom', message: 'http 또는 https 주소만 쓸 수 있습니다.' });
+  if (url.username || url.password) context.addIssue({ code: 'custom', message: '주소에 계정을 넣지 마세요. 인증 칸을 쓰세요.' });
+  if (url.search || url.hash) context.addIssue({ code: 'custom', message: '주소에 ? · # 를 넣지 마세요.' });
+});
+
+/** 화면 서식(더하기 · 고치기). secret 이 빈 값이면 고칠 때 앞의 값을 그대로 둔다. */
+export const connectionInputSchema = z.object({
+  name: z.string().trim().min(1, '이름이 필요합니다.').max(80),
+  kind: z.enum(SERVER_KINDS),
+  baseUrl: baseUrlSchema,
+  authMode: z.enum(AUTH_MODES),
+  username: z.string().trim().max(160).default(''),
+  secret: z.string().max(4_096).default(''),
+  timeoutMs: z.coerce.number().int().min(500).max(120_000).default(10_000),
+});
+export type ConnectionInput = z.infer<typeof connectionInputSchema>;
+
+/** 끝의 `/` 를 뗀 주소(경로 앞부분은 둔다). */
+export function normalizeBaseUrl(value: string): string {
+  const url = new URL(value.trim());
+  const path = url.pathname.replace(/\/+$/, '');
+  return `${url.origin}${path}`;
+}
+
+/** 연결 아래의 주소 — 요청 경로는 루트 상대(`/rest/…`)여야 하고, 결과가 연결의 경로 앞부분 밖으로 나가면 안 된다. */
+export function buildServerUrl(connection: Pick<ServerConnection, 'baseUrl'>, path: string, query?: URLSearchParams): URL {
+  if (!path.startsWith('/') || path.startsWith('//') || /(^|\/)\.\.?(\/|$)/.test(path) || path.includes('\\')) {
+    throw new Error('Server path must be a clean root-relative path');
+  }
+  const base = new URL(connection.baseUrl);
+  const prefix = base.pathname.replace(/\/+$/, '');
+  const url = new URL(`${base.origin}${prefix}${path}`);
+  if (url.origin !== base.origin || !url.pathname.startsWith(`${prefix}/`)) throw new Error('Server URL escaped the connection');
+  if (query) url.search = query.toString();
+  return url;
+}
+
+/** 종류별 상태 점검 경로. 살아 있음 · 준비됨. */
+export function healthPaths(kind: ServerKind): { live: string; ready: string } {
+  return kind === 'geoserver'
+    ? { live: '/rest/about/version.json', ready: '/rest/about/version.json' }
+    : { live: '/health/live', ready: '/health/ready' };
+}
+
+/** Prometheus 지표를 내는지(TASTEGEO 만). */
+export function hasMetrics(kind: ServerKind): boolean {
+  return kind === 'tastegeo';
+}
+
+// ───────────────────────────── 기본 서버(admin.env) ─────────────────────────────
+
+const defaultEnvironmentSchema = z.object({
+  TASTEGEO_BASE_URL: z.string().url().default('http://127.0.0.1:8080'),
+  TASTEGEO_SERVER_KIND: z.enum(SERVER_KINDS).default('tastegeo'),
+  TASTEGEO_SERVER_NAME: z.string().trim().min(1).max(80).default('기본 서버'),
+  TASTEGEO_AUTH_MODE: z.enum(AUTH_MODES).default('basic'),
+  TASTEGEO_USERNAME: z.string().default('admin'),
+  TASTEGEO_PASSWORD: z.string().default(''),
+  TASTEGEO_BEARER_TOKEN: z.string().default(''),
+  TASTEGEO_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(500).max(120_000).default(10_000),
+});
+
+export function defaultConnection(environment: NodeJS.ProcessEnv = process.env): ServerConnection {
+  const value = defaultEnvironmentSchema.parse(environment);
+  return {
+    id: DEFAULT_SERVER_ID,
+    name: value.TASTEGEO_SERVER_NAME,
+    kind: value.TASTEGEO_SERVER_KIND,
+    baseUrl: normalizeBaseUrl(value.TASTEGEO_BASE_URL),
+    authMode: value.TASTEGEO_AUTH_MODE,
+    username: value.TASTEGEO_AUTH_MODE === 'basic' ? value.TASTEGEO_USERNAME : '',
+    secret: value.TASTEGEO_AUTH_MODE === 'bearer' ? value.TASTEGEO_BEARER_TOKEN : value.TASTEGEO_AUTH_MODE === 'basic' ? value.TASTEGEO_PASSWORD : '',
+    timeoutMs: value.TASTEGEO_REQUEST_TIMEOUT_MS,
+    builtin: true,
+  };
+}
+
+// ───────────────────────────── 저장 파일 ─────────────────────────────
+
+const storedSchema = z.object({
+  version: z.literal(1),
+  servers: z.array(z.object({
+    id: z.string().regex(/^[0-9a-f-]{36}$/),
+    name: z.string(),
+    kind: z.enum(SERVER_KINDS),
+    baseUrl: z.string(),
+    authMode: z.enum(AUTH_MODES),
+    username: z.string(),
+    secret: z.string(),
+    timeoutMs: z.number().int(),
+  })).max(MAX_SERVERS),
+});
+type StoredFile = z.infer<typeof storedSchema>;
+
+function keyFrom(sessionSecret: string): Buffer {
+  return createHash('sha256').update(`tastegeo-admin-servers\u0000${sessionSecret}`, 'utf8').digest();
+}
+
+export function sealSecret(value: string, sessionSecret: string): string {
+  if (!value) return '';
+  const iv = randomBytes(12);
+  const cipher = createCipheriv('aes-256-gcm', keyFrom(sessionSecret), iv);
+  const data = Buffer.concat([cipher.update(value, 'utf8'), cipher.final()]);
+  return ['v1', iv.toString('base64url'), data.toString('base64url'), cipher.getAuthTag().toString('base64url')].join('.');
+}
+
+/** 풀지 못하면(세션 비밀이 바뀜 · 파일 손상) 빈 값 — 그 연결은 인증 없이 묻게 되어 서버가 401 을 준다. */
+export function openSecret(sealed: string, sessionSecret: string): string {
+  if (!sealed) return '';
+  const [version, rawIv, rawData, rawTag, ...rest] = sealed.split('.');
+  if (version !== 'v1' || rest.length || !rawIv || !rawData || !rawTag) return '';
+  try {
+    const decipher = createDecipheriv('aes-256-gcm', keyFrom(sessionSecret), Buffer.from(rawIv, 'base64url'));
+    decipher.setAuthTag(Buffer.from(rawTag, 'base64url'));
+    return Buffer.concat([decipher.update(Buffer.from(rawData, 'base64url')), decipher.final()]).toString('utf8');
+  } catch {
+    return '';
+  }
+}
+
+function readStored(path: string | undefined): StoredFile {
+  if (!path) return { version: 1, servers: [] };
+  try {
+    return storedSchema.parse(JSON.parse(readFileSync(path, 'utf8')));
+  } catch {
+    return { version: 1, servers: [] };
+  }
+}
+
+function writeStored(path: string, value: StoredFile): void {
+  if (!isAbsolute(path)) throw new Error('TASTEGEO_ADMIN_SERVERS_FILE must be an absolute path.');
+  mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+  const temporary = `${path}.${process.pid}.${Date.now()}.tmp`;
+  try {
+    writeFileSync(temporary, `${JSON.stringify(value, null, 2)}\n`, { encoding: 'utf8', mode: 0o600, flag: 'wx' });
+    renameSync(temporary, path);
+  } catch (error) {
+    rmSync(temporary, { force: true });
+    throw error;
+  }
+}
+
+export type ServerStore = {
+  /** 연결을 더할 수 있는지(TASTEGEO_ADMIN_SERVERS_FILE 이 있는지). */
+  editable: boolean;
+  list(): ServerConnection[];
+  get(id: string): ServerConnection | undefined;
+  add(input: ConnectionInput): ServerConnection;
+  update(id: string, input: ConnectionInput): ServerConnection;
+  remove(id: string): void;
+};
+
+/** 기본 서버 + 저장된 연결. 파일은 부를 때마다 읽는다(여러 탭 · 여러 프로세스가 고쳐도 맞게). */
+export function serverStore(options: { path: string | undefined; sessionSecret: string; environment?: NodeJS.ProcessEnv }): ServerStore {
+  const { path, sessionSecret } = options;
+  const builtin = () => defaultConnection(options.environment);
+  const open = (stored: StoredFile['servers'][number]): ServerConnection => ({
+    ...stored, secret: openSecret(stored.secret, sessionSecret), builtin: false,
+  });
+  const requireEditable = (): string => {
+    if (!path) throw new ServerStoreError('이 설치는 서버 연결을 저장할 곳이 없습니다(TASTEGEO_ADMIN_SERVERS_FILE). 설치 스크립트를 다시 실행하세요.');
+    return path;
+  };
+  // 같은 주소를 두 번 등록하지 않는다(기본 서버 주소 포함).
+  const sameTarget = (servers: StoredFile['servers'], baseUrl: string, except?: string) =>
+    builtin().baseUrl === baseUrl || servers.some((one) => one.id !== except && one.baseUrl === baseUrl);
+  return {
+    editable: Boolean(path),
+    list: () => [builtin(), ...readStored(path).servers.map(open)],
+    get: (id) => (id === DEFAULT_SERVER_ID ? builtin() : readStored(path).servers.map(open).find((one) => one.id === id)),
+    add(input) {
+      const file = requireEditable();
+      const stored = readStored(file);
+      if (stored.servers.length >= MAX_SERVERS) throw new ServerStoreError(`연결은 ${MAX_SERVERS}개까지 둘 수 있습니다.`);
+      const baseUrl = normalizeBaseUrl(input.baseUrl);
+      if (sameTarget(stored.servers, baseUrl)) throw new ServerStoreError('같은 주소의 연결이 이미 있습니다.');
+      const next = {
+        id: randomUUID(), name: input.name, kind: input.kind, baseUrl, authMode: input.authMode,
+        username: input.authMode === 'basic' ? input.username : '',
+        secret: input.authMode === 'none' ? '' : sealSecret(input.secret, sessionSecret),
+        timeoutMs: input.timeoutMs,
+      };
+      writeStored(file, { version: 1, servers: [...stored.servers, next] });
+      return open(next);
+    },
+    update(id, input) {
+      const file = requireEditable();
+      if (id === DEFAULT_SERVER_ID) throw new ServerStoreError('기본 서버는 admin.env 에서 고칩니다.');
+      const stored = readStored(file);
+      const index = stored.servers.findIndex((one) => one.id === id);
+      if (index < 0) throw new ServerStoreError('그 연결이 없습니다.');
+      const before = stored.servers[index];
+      const baseUrl = normalizeBaseUrl(input.baseUrl);
+      if (sameTarget(stored.servers, baseUrl, id)) throw new ServerStoreError('같은 주소의 연결이 이미 있습니다.');
+      const keepSecret = input.secret === '' && input.authMode === before.authMode;
+      const next = {
+        ...before, name: input.name, kind: input.kind, baseUrl, authMode: input.authMode,
+        username: input.authMode === 'basic' ? input.username : '',
+        secret: input.authMode === 'none' ? '' : keepSecret ? before.secret : sealSecret(input.secret, sessionSecret),
+        timeoutMs: input.timeoutMs,
+      };
+      const servers = [...stored.servers];
+      servers[index] = next;
+      writeStored(file, { version: 1, servers });
+      return open(next);
+    },
+    remove(id) {
+      const file = requireEditable();
+      if (id === DEFAULT_SERVER_ID) throw new ServerStoreError('기본 서버는 지울 수 없습니다.');
+      const stored = readStored(file);
+      if (!stored.servers.some((one) => one.id === id)) throw new ServerStoreError('그 연결이 없습니다.');
+      writeStored(file, { version: 1, servers: stored.servers.filter((one) => one.id !== id) });
+    },
+  };
+}
+
+export class ServerStoreError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ServerStoreError';
+  }
+}

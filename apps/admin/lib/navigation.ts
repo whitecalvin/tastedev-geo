@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import {
   Activity, BookOpen, Boxes, CircleGauge, Database, FileCode2, FolderTree, Grid2x2, Layers3,
-  Map, Image as ImageIcon, ServerCog, Settings, ShieldCheck, ScrollText, Wrench, Globe, KeyRound,
+  Map, Image as ImageIcon, ServerCog, Settings, ShieldCheck, ScrollText, Wrench, Globe, KeyRound, Cable, Server,
 } from 'lucide-react';
 
 // 관리 메뉴 — 레일의 묶음과 왼쪽 판의 화면 나무(tastedev-admin lib/navigation.ts 와 같은 꼴).
@@ -9,6 +9,10 @@ export type NavItem = { href: string; label: string; icon: LucideIcon };
 export type NavGroup = { key: string; label: string; icon: LucideIcon; items: NavItem[] };
 
 export const navGroups: NavGroup[] = [
+  // 서버 — DB 관리 도구의 접속 나무처럼 왼쪽 판에 등록된 연결을 늘어놓는다(components/servers/server-explorer.tsx).
+  { key: 'servers', label: '서버', icon: Server, items: [
+    { href: '/admin/servers', label: '연결 관리', icon: Cable },
+  ] },
   { key: 'overview', label: '운영', icon: CircleGauge, items: [
     { href: '/admin/dashboard', label: '대시보드', icon: CircleGauge },
     { href: '/admin/map-preview', label: '지도 미리보기', icon: Map },

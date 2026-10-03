@@ -34,7 +34,12 @@ export function DashboardView({ initial }: { initial: DashboardSnapshot }) {
         title="대시보드"
         description="서버 상태, 카탈로그 구성과 OGC 서비스 준비 상태를 확인합니다."
         status={<StatusBadge state={snapshot.state} />}
-        meta={[{ label: '확인 시각', value: new Date(snapshot.checkedAt).toLocaleString('ko-KR') }, { label: '버전', value: snapshot.version }]}
+        meta={[
+          { label: '서버', value: `${snapshot.server.name} · ${snapshot.server.kind === 'geoserver' ? 'GeoServer' : 'TASTEGEO'}` },
+          { label: '주소', value: snapshot.server.baseUrl },
+          { label: '확인 시각', value: new Date(snapshot.checkedAt).toLocaleString('ko-KR') },
+          { label: '버전', value: snapshot.version },
+        ]}
       >
         <button type="button" onClick={() => void refresh()} disabled={loading} className={buttonClass}><RefreshCw size={14} className={loading ? 'animate-spin' : ''} aria-hidden="true" />새로고침</button>
       </PageHeader>

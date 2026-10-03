@@ -44,6 +44,17 @@ describe('administrator password change storage', () => {
     assert.throws(() => writeStoredPasswordHash(join(directory, 'x'), 'plain-text-password'));
   });
 
+  it('accepts the same hash written with ":" for development .env files', async () => {
+    const encoded = await hashPassword('colon-form-password', 100_000);
+    const colon = encoded.replaceAll('$', ':');
+    assert.equal(await verifyPassword('colon-form-password', colon), true);
+    assert.equal(await verifyPassword('wrong-password-123', colon), false);
+    assert.equal(await verifyPassword('colon-form-password', colon.replace(':', '$')), false);
+    const path = join(directory, 'colon');
+    writeStoredPasswordHash(path, colon);
+    assert.equal(readStoredPasswordHash(path), colon);
+  });
+
   it('checks the new password in Korean', () => {
     assert.equal(newPasswordProblem('old-password-1', 'short', 'short'), '새 비밀번호는 12자 이상이어야 합니다.');
     assert.equal(newPasswordProblem('old-password-1', 'new-password-12', 'new-password-13'), '새 비밀번호와 확인이 다릅니다.');

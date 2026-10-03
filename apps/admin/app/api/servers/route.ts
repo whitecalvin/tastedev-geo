@@ -1,0 +1,27 @@
+import type { NextRequest } from 'next/server';
+import { getServerStore, selectedServerId } from '@/lib/servers/active';
+import { failure, guard } from '@/lib/servers/api';
+import { connectionInputSchema, toView } from '@/lib/servers/connections';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+// 서버 연결 목록 — GET: 목록(비밀 값 없음) · 지금 고른 연결 · 더할 수 있는지. POST: 연결 더하기.
+export async function GET(request: NextRequest) {
+  const denied = await guard(request, false); if (denied) return denied;
+  const store = getServerStore();
+  const servers = store.list().map(toView);
+  const selected = await selectedServerId();
+  const activeId = servers.some((one) => one.id === selected) ? selected : servers[0].id;
+  return Response.json({ servers, activeId, editable: store.editable }, { headers: { 'cache-control': 'no-store' } });
+}
+
+export async function POST(request: NextRequest) {
+  const denied = await guard(request, true); if (denied) return denied;
+  try {
+    const created = getServerStore().add(connectionInputSchema.parse(await request.json()));
+    return Response.json({ server: toView(created) }, { status: 201, headers: { 'cache-control': 'no-store' } });
+  } catch (error) {
+    return failure(error);
+  }
+}

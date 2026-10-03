@@ -97,8 +97,14 @@ TASTEGEO_ADMIN_SESSION_SECRET=$(random_token 48)
 TASTEGEO_ADMIN_DISPLAY_NAME=TASTEGEO 운영자
 TASTEGEO_TRUST_PROXY=false
 TASTEGEO_ADMIN_CREDENTIALS_FILE=/var/lib/tastegeo/admin/credentials
+TASTEGEO_ADMIN_SERVERS_FILE=/var/lib/tastegeo/admin/servers.json
+TASTEGEO_SERVER_NAME=이 PC 의 TASTEGEO
 EOF
 elif ! grep -q '^TASTEGEO_ADMIN_CREDENTIALS_FILE=' /etc/tastegeo/admin.env; then
   # 이 기능 전에 설치한 PC — 자리만 더한다(다른 값은 그대로).
   echo 'TASTEGEO_ADMIN_CREDENTIALS_FILE=/var/lib/tastegeo/admin/credentials' >>/etc/tastegeo/admin.env
+fi
+if ! grep -q '^TASTEGEO_ADMIN_SERVERS_FILE=' /etc/tastegeo/admin.env; then
+  # 다중 서버 연결 전에 설치한 PC — 연결 목록 파일 자리만 더한다.
+  echo 'TASTEGEO_ADMIN_SERVERS_FILE=/var/lib/tastegeo/admin/servers.json' >>/etc/tastegeo/admin.env
 fi

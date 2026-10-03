@@ -1,5 +1,9 @@
-import { getTasteGeoEnvironment } from './env';
+import { activeConnection } from '@/lib/servers/active';
+import { buildServerUrl, defaultConnection, type ServerConnection } from '@/lib/servers/connections';
 import type { ApiErrorBody } from './types';
+
+// 서버 요청 — 지금 고른 연결(lib/servers/active.ts, 브라우저마다)로 간다. 연결을 넘기면 그 연결로(연결 시험 · 상태 점검).
+// 인증 머리글은 이 앱 서버에서만 붙이고 브라우저로는 보내지 않는다.
 
 const MAX_ERROR_BODY = 4_096;
 
@@ -10,43 +14,36 @@ export class TasteGeoClientError extends Error {
   }
 }
 
-function authorizationHeader(): string | undefined {
-  const env = getTasteGeoEnvironment();
-  if (env.TASTEGEO_AUTH_MODE === 'bearer' && env.TASTEGEO_BEARER_TOKEN) {
-    return `Bearer ${env.TASTEGEO_BEARER_TOKEN}`;
-  }
-  if (env.TASTEGEO_AUTH_MODE === 'basic' && env.TASTEGEO_PASSWORD) {
-    const encoded = Buffer.from(`${env.TASTEGEO_USERNAME}:${env.TASTEGEO_PASSWORD}`, 'utf8').toString('base64');
-    return `Basic ${encoded}`;
+function authorizationHeader(connection: ServerConnection): string | undefined {
+  if (connection.authMode === 'bearer' && connection.secret) return `Bearer ${connection.secret}`;
+  if (connection.authMode === 'basic' && connection.secret) {
+    return `Basic ${Buffer.from(`${connection.username}:${connection.secret}`, 'utf8').toString('base64')}`;
   }
   return undefined;
 }
 
+/** 기본 서버 아래의 주소(시험 · 옛 호출용). 요청은 tasteGeoRequest 가 고른 연결로 만든다. */
 export function buildTasteGeoUrl(path: string, query?: URLSearchParams): URL {
-  if (!path.startsWith('/') || path.startsWith('//')) throw new Error('TasteGeo path must be root-relative');
-  const base = new URL(getTasteGeoEnvironment().TASTEGEO_BASE_URL);
-  const url = new URL(path, `${base.origin}/`);
-  if (url.origin !== base.origin) throw new Error('TasteGeo origin mismatch');
-  if (query) url.search = query.toString();
-  return url;
+  return buildServerUrl(defaultConnection(), path, query);
 }
 
 export async function tasteGeoRequest(
   path: string,
   init: RequestInit = {},
   query?: URLSearchParams,
+  connection?: ServerConnection,
 ): Promise<Response> {
-  const env = getTasteGeoEnvironment();
+  const target = connection ?? await activeConnection();
   const headers = new Headers(init.headers);
-  const authorization = authorizationHeader();
+  const authorization = authorizationHeader(target);
   if (authorization) headers.set('authorization', authorization);
   if (!headers.has('accept')) headers.set('accept', 'application/json');
 
-  const timeoutSignal = AbortSignal.timeout(env.TASTEGEO_REQUEST_TIMEOUT_MS);
+  const timeoutSignal = AbortSignal.timeout(target.timeoutMs);
   const signal = init.signal ? AbortSignal.any([init.signal, timeoutSignal]) : timeoutSignal;
   let response: Response;
   try {
-    response = await fetch(buildTasteGeoUrl(path, query), {
+    response = await fetch(buildServerUrl(target, path, query), {
       ...init,
       headers,
       signal,
@@ -58,7 +55,7 @@ export async function tasteGeoRequest(
     throw new TasteGeoClientError({
       status: timeout ? 504 : 503,
       code: timeout ? 'UPSTREAM_TIMEOUT' : 'UPSTREAM_UNAVAILABLE',
-      message: timeout ? 'TasteGeo 서버 응답 시간이 초과되었습니다.' : 'TasteGeo 서버에 연결할 수 없습니다.',
+      message: timeout ? `${target.name} 서버 응답 시간이 초과되었습니다.` : `${target.name} 서버에 연결할 수 없습니다.`,
       details: [],
     });
   }
@@ -80,8 +77,8 @@ export async function tasteGeoRequest(
   return response;
 }
 
-export async function tasteGeoJson<T>(path: string, init?: RequestInit, query?: URLSearchParams): Promise<T> {
-  const response = await tasteGeoRequest(path, init, query);
+export async function tasteGeoJson<T>(path: string, init?: RequestInit, query?: URLSearchParams, connection?: ServerConnection): Promise<T> {
+  const response = await tasteGeoRequest(path, init, query, connection);
   return response.json() as Promise<T>;
 }
 

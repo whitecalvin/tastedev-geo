@@ -1,4 +1,6 @@
 import { tasteGeoJson, tasteGeoRequest, normalizeClientError } from './client';
+import { activeConnection } from '@/lib/servers/active';
+import { hasMetrics, healthPaths, KIND_LABELS, type ServerConnection } from '@/lib/servers/connections';
 import { capabilitiesQuery, services, type ServiceId } from './capabilities';
 import { extractResourceList } from './resources';
 import { parsePrometheusMetrics } from './metrics';
@@ -15,15 +17,15 @@ function firstString(value: unknown, candidates: string[]): string {
   return '—';
 }
 
-async function probe(path: string): Promise<{ ok: boolean; ms: number }> {
+async function probe(connection: ServerConnection, path: string): Promise<{ ok: boolean; ms: number }> {
   const started = performance.now();
-  try { await tasteGeoRequest(path, { headers: { accept: 'text/plain, application/json' } }); return { ok: true, ms: Math.round(performance.now() - started) }; }
+  try { await tasteGeoRequest(path, { headers: { accept: 'text/plain, application/json' } }, undefined, connection); return { ok: true, ms: Math.round(performance.now() - started) }; }
   catch { return { ok: false, ms: Math.round(performance.now() - started) }; }
 }
 
-async function probeService(id: ServiceId) {
+async function probeService(connection: ServerConnection, id: ServiceId) {
   try {
-    const response = await tasteGeoRequest(services[id].endpoint, { headers: { accept: 'application/xml,text/xml' } }, capabilitiesQuery(id));
+    const response = await tasteGeoRequest(services[id].endpoint, { headers: { accept: 'application/xml,text/xml' } }, capabilitiesQuery(id), connection);
     const xml = await response.text();
     return { id, label: services[id].label, state: 'healthy' as const, detail: `${services[id].version} · ${Math.round(xml.length / 1024)} KB` };
   } catch (error) {
@@ -34,31 +36,39 @@ async function probeService(id: ServiceId) {
 
 export async function getDashboardSnapshot(): Promise<DashboardSnapshot> {
   const checkedAt = new Date().toISOString();
-  const [live, ready] = await Promise.all([probe('/health/live'), probe('/health/ready')]);
+  const connection = await activeConnection();
+  const server = { id: connection.id, name: connection.name, kind: connection.kind, baseUrl: connection.baseUrl };
+  const health = healthPaths(connection.kind);
+  const [live, ready] = health.live === health.ready
+    ? await probe(connection, health.live).then((one) => [one, one] as const)
+    : await Promise.all([probe(connection, health.live), probe(connection, health.ready)]);
+  const json = <T,>(path: string) => tasteGeoJson<T>(path, undefined, undefined, connection);
   if (!live.ok) {
     return {
       state: 'offline', live: false, ready: false, responseTimeMs: live.ms, version: '연결 안 됨', build: '—',
       counts: { workspaces: null, datastores: null, layers: null, styles: null },
       services: Object.entries(services).map(([id, service]) => ({ id, label: service.label, state: 'offline', detail: '서버 오프라인' })),
-      metrics: [], system: null, error: { status: 503, code: 'UPSTREAM_UNAVAILABLE', message: 'TasteGeo 서버에 연결할 수 없습니다.', details: [] }, checkedAt,
+      metrics: [], system: null, error: { status: 503, code: 'UPSTREAM_UNAVAILABLE', message: `${connection.name}(${KIND_LABELS[connection.kind]}) 서버에 연결할 수 없습니다.`, details: [] }, checkedAt, server,
     };
   }
 
   const [versionResult, statusResult, systemResult, metricsResult, workspaceResult, serviceResults] = await Promise.all([
-    tasteGeoJson<unknown>('/rest/about/version.json').catch(() => null),
-    tasteGeoJson<unknown>('/rest/about/status.json').catch(() => null),
-    tasteGeoJson<unknown>('/rest/about/system-status.json').catch(() => null),
-    tasteGeoRequest('/metrics', { headers: { accept: 'text/plain' } }).then((response) => response.text()).catch(() => ''),
-    tasteGeoJson<unknown>('/rest/workspaces.json').catch(() => null),
-    Promise.all((Object.keys(services) as ServiceId[]).map(probeService)),
+    json<unknown>('/rest/about/version.json').catch(() => null),
+    json<unknown>('/rest/about/status.json').catch(() => null),
+    json<unknown>('/rest/about/system-status.json').catch(() => null),
+    hasMetrics(connection.kind)
+      ? tasteGeoRequest('/metrics', { headers: { accept: 'text/plain' } }, undefined, connection).then((response) => response.text()).catch(() => '')
+      : Promise.resolve(''),
+    json<unknown>('/rest/workspaces.json').catch(() => null),
+    Promise.all((Object.keys(services) as ServiceId[]).map((id) => probeService(connection, id))),
   ]);
   const workspaces = extractResourceList('workspaces', workspaceResult);
   const scopedCounts = await Promise.all(workspaces.slice(0, 32).map(async ({ name }) => {
     const encoded = encodeURIComponent(name);
     const [datastores, layers, styles] = await Promise.all([
-      tasteGeoJson<unknown>(`/rest/workspaces/${encoded}/datastores.json`).catch(() => null),
-      tasteGeoJson<unknown>(`/rest/workspaces/${encoded}/layers.json`).catch(() => null),
-      tasteGeoJson<unknown>(`/rest/workspaces/${encoded}/styles.json`).catch(() => null),
+      json<unknown>(`/rest/workspaces/${encoded}/datastores.json`).catch(() => null),
+      json<unknown>(`/rest/workspaces/${encoded}/layers.json`).catch(() => null),
+      json<unknown>(`/rest/workspaces/${encoded}/styles.json`).catch(() => null),
     ]);
     return {
       datastores: extractResourceList('datastores', datastores).length,
@@ -72,6 +82,6 @@ export async function getDashboardSnapshot(): Promise<DashboardSnapshot> {
   return {
     state: ready.ok ? 'healthy' : 'degraded', live: live.ok, ready: ready.ok, responseTimeMs: ready.ms,
     version, build, counts: { workspaces: workspaces.length, ...totals }, services: serviceResults,
-    metrics: parsePrometheusMetrics(metricsResult), system: systemResult ?? statusResult, checkedAt,
+    metrics: parsePrometheusMetrics(metricsResult), system: systemResult ?? statusResult, checkedAt, server,
   };
 }

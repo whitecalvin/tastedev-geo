@@ -19,7 +19,7 @@ export function credentialTag(passwordHash: string): string {
 }
 
 function looksLikeHash(value: string): boolean {
-  return value.startsWith('pbkdf2-sha256$') && value.length <= HASH_MAX && !/\s/.test(value);
+  return (value.startsWith('pbkdf2-sha256$') || value.startsWith('pbkdf2-sha256:')) && value.length <= HASH_MAX && !/\s/.test(value);
 }
 
 /** 저장된 해시. 경로가 없거나 파일이 없거나 꼴이 틀리면 null(그때는 admin.env 의 해시를 쓴다). */

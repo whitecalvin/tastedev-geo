@@ -8,6 +8,9 @@ import { groupOfPath, isActivePath, itemOfPath, navGroups, navItems } from '@/li
 import { Rail, useTheme } from '@/lib/shell/rail';
 import { useKeptSize } from '@/lib/shell/sizing';
 import { AnnouncementBell } from '@/components/announcements/announcement-bell';
+import { ServerExplorer } from '@/components/servers/server-explorer';
+import { ServerSwitcher } from '@/components/servers/server-switcher';
+import { activeServer, useServers, type ServerStatus } from '@/components/servers/server-store';
 import { AnnouncementPreferenceToggle } from '@/components/announcements/announcement-preference-toggle';
 import { AnnouncementStrip } from '@/components/announcements/announcement-strip';
 
@@ -18,8 +21,7 @@ type ServerState = 'loading' | 'healthy' | 'degraded' | 'offline';
 const SIDE = { start: 248, least: 200, most: 420 } as const;
 const RAIL_WIDTH = 48;
 
-const serverLabels: Record<ServerState, string> = { loading: '서버 확인 중', healthy: '서버 정상', degraded: '서버 일부 장애', offline: '서버 연결 안 됨' };
-const serverDots: Record<ServerState, string> = { loading: 'dot warn', healthy: 'dot', degraded: 'dot warn', offline: 'dot bad' };
+const serverLabels: Record<ServerState, string> = { loading: '확인 중', healthy: '정상', degraded: '일부 장애', offline: '연결 안 됨' };
 
 function useServerState() {
   const [state, setState] = useState<ServerState>('loading');
@@ -112,6 +114,10 @@ function LogoutButton({ variant }: { variant: 'top' | 'bar' }) {
 export function AdminShell({ children, user }: Props) {
   const pathname = usePathname();
   const server = useServerState();
+  const servers = useServers();
+  const serverName = activeServer(servers)?.name ?? '서버';
+  // 맨 위 줄 고르기 단추의 점 — 지금 서버의 대시보드 요약 상태.
+  const serverStatus: ServerStatus = { state: server === 'healthy' ? 'online' : server === 'offline' ? 'offline' : 'checking', message: serverLabels[server], version: null, ms: null };
   const palette = usePalette();
   const sheetRef = useRef<HTMLDialogElement>(null);
   const [chosen, setChosen] = useState<{ key: string; path: string } | null>(null);
@@ -139,7 +145,7 @@ export function AdminShell({ children, user }: Props) {
         </button>
         <span className="grow" />
         <AnnouncementBell />
-        <span className="chip"><span className={serverDots[server]} />{serverLabels[server]}</span>
+        <ServerSwitcher status={serverStatus} />
         <Link href="/admin/system/account" className="truncate text-[var(--ink-soft)] no-underline hover:text-ink" title="관리자 계정 · 비밀번호 바꾸기">{user.displayName}<span className="ml-1.5 text-xs text-muted">{user.username}</span></Link>
         <LogoutButton variant="top" />
       </header>
@@ -152,6 +158,7 @@ export function AdminShell({ children, user }: Props) {
           </Link>
           <p className="min-w-0 truncate text-[15px] font-semibold">{current?.label ?? '관리자'}</p>
           <span className="ml-auto flex items-center gap-1">
+            <ServerSwitcher status={serverStatus} compact />
             <AnnouncementBell />
             <button type="button" onClick={palette.open} aria-label="화면 찾기" className="flex size-11 items-center justify-center text-muted hover:text-ink"><Search size={18} /></button>
             <button type="button" onClick={() => sheetRef.current?.showModal()} aria-label="전체 메뉴" className="flex size-11 items-center justify-center text-muted hover:text-ink"><Menu size={18} /></button>
@@ -172,6 +179,7 @@ export function AdminShell({ children, user }: Props) {
         <aside className="panel-side" aria-label="화면 나무">
           <div className="head"><span>{group.label}</span></div>
           <nav className="tree" aria-label="관리 메뉴">
+            {group.key === 'servers' ? <ServerExplorer /> : null}
             {group.items.map((item) => {
               const here = isActivePath(item.href, pathname);
               return (
@@ -206,7 +214,7 @@ export function AdminShell({ children, user }: Props) {
       </div>
 
       <footer className="status">
-        <span className={server === 'offline' ? 'bad' : undefined}>● {serverLabels[server]}</span>
+        <span className={server === 'offline' ? 'bad' : undefined}>● {serverName} — {serverLabels[server]}</span>
         <span>{current ? `${group.label} › ${current.label}` : '관리자'}</span>
         <span className="grow" />
         <AnnouncementPreferenceToggle />

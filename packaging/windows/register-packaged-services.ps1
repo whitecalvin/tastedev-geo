@@ -192,6 +192,8 @@ $adminEnvironment = Join-Path $configurationRoot 'admin.env'
 $initialPasswordFile = Join-Path $setupRoot 'initial-admin-password'
 # 화면(시스템 › 관리자 계정)에서 바꾼 비밀번호의 해시 — 관리자 웹(LocalService)이 고칠 수 있는 state 폴더에 둔다.
 $credentialsFile = Join-Path $stateDirectory 'admin-credentials'
+# 화면(서버 › 연결 관리)에서 더한 서버 연결 목록 — 비밀 값은 세션 비밀로 암호화된다.
+$serversFile = Join-Path $stateDirectory 'admin-servers.json'
 if (-not (Test-Path -LiteralPath $adminEnvironment -PathType Leaf)) {
     if ([string]::IsNullOrWhiteSpace($adminBearer)) {
         throw "server.env has no GEOSERVER_RS_ADMIN_BEARER_TOKEN; add one or remove $serverEnvironment and install again."
@@ -216,11 +218,17 @@ if (-not (Test-Path -LiteralPath $adminEnvironment -PathType Leaf)) {
         'TASTEGEO_ADMIN_DISPLAY_NAME=TASTEGEO 운영자'
         'TASTEGEO_TRUST_PROXY=false'
         "TASTEGEO_ADMIN_CREDENTIALS_FILE=$credentialsFile"
+        "TASTEGEO_ADMIN_SERVERS_FILE=$serversFile"
+        'TASTEGEO_SERVER_NAME=이 PC 의 TASTEGEO'
     )
 }
 elseif ($null -eq (Read-EnvironmentValue $adminEnvironment 'TASTEGEO_ADMIN_CREDENTIALS_FILE')) {
     # 이 기능 전에 설치한 PC — 화면에서 비밀번호를 바꿀 수 있게 자리만 더한다(다른 값은 그대로).
     [IO.File]::AppendAllText($adminEnvironment, "TASTEGEO_ADMIN_CREDENTIALS_FILE=$credentialsFile`r`n", (New-Object Text.UTF8Encoding($false)))
+}
+if ($null -eq (Read-EnvironmentValue $adminEnvironment 'TASTEGEO_ADMIN_SERVERS_FILE')) {
+    # 다중 서버 연결 전에 설치한 PC — 연결 목록 파일 자리만 더한다.
+    [IO.File]::AppendAllText($adminEnvironment, "TASTEGEO_ADMIN_SERVERS_FILE=$serversFile`r`n", (New-Object Text.UTF8Encoding($false)))
 }
 
 $serverSpecPath = Join-Path $serviceRoot 'server.json'

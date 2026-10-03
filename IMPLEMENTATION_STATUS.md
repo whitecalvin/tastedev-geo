@@ -9,6 +9,15 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
 
 ## Verified current state
 
+- 2026-10-03 Admin multi-server connections (DB management tool style): connection list of TASTEGEO and GeoServer
+  servers (base URL may carry a path prefix such as `/geoserver`; requests cannot leave it), auth none/basic/bearer,
+  per-browser active server (cookie), server explorer on the rail, top-bar switcher, connection manager with
+  test/add/edit/delete. Kind-specific health (`/health/ready` vs `/rest/about/version.json`); metrics only for TASTEGEO.
+  The admin.env server stays built-in; added connections live in `TASTEGEO_ADMIN_SERVERS_FILE` with secrets
+  AES-256-GCM sealed by the session secret; installers add the setting. Development hashes may use `:` separators
+  because Next.js expands `$` in .env files. Typecheck, lint and 63 tests pass; adding a GeoServer (auth refusal and
+  success with version), switching, dashboard counts and catalog listing were checked in the browser against a local
+  mock GeoServer.
 - 2026-10-03 Admin password change in the admin app (시스템 › 관리자 계정, `POST /api/auth/password`): verifies the
   current password (same failure limit as sign-in), stores only the new PBKDF2 hash atomically in
   `TASTEGEO_ADMIN_CREDENTIALS_FILE` (Windows `%ProgramData%\TASTEGEO\state\admin-credentials`, Linux

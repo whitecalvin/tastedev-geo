@@ -14,9 +14,10 @@ const salt = randomBytes(16);
 const derived = await pbkdf2(password, salt, iterations, 32, 'sha256');
 const encoded = `pbkdf2-sha256$${iterations}$${salt.toString('base64url')}$${derived.toString('base64url')}`;
 if (process.argv.includes('--env')) {
-  // 개발용 .env.local 에 그대로 붙일 줄. Next.js 는 .env 파일의 `$이름` 을 다른 변수로 바꿔 치우므로(따옴표로 감싸도)
-  // `$` 를 `\$` 로 적어야 해시가 그대로 읽힌다. 설치본의 admin.env(서비스가 읽음)에는 이 표기를 쓰지 않는다.
-  console.log(`TASTEGEO_ADMIN_PASSWORD_HASH=${encoded.replaceAll('$', '\\$')}`);
+  // 개발용 .env.local 에 그대로 붙일 줄 — 같은 해시를 `:` 로 나눈 꼴. Next.js 는 .env 파일의 `$이름` 을 다른 변수로
+  // 바꿔 치우고(따옴표로 감싸도), 같은 이름이 바깥 환경에 있으면 그 값까지 바꾸므로 `$` 없는 꼴을 쓴다.
+  // 설치본의 admin.env(서비스가 읽음)는 `$` 꼴 그대로 둔다 — 두 꼴 모두 받는다(lib/auth/crypto.ts passwordHashParts).
+  console.log(`TASTEGEO_ADMIN_PASSWORD_HASH=${encoded.replaceAll('$', ':')}`);
 } else {
   console.log(encoded);
 }

@@ -30,8 +30,8 @@ docs/                  화면/API/아키텍처/보안 문서
 ## 시작
 
 1. `.env.example`을 참고해 `.env.local`을 준비합니다.
-2. `npm run password:hash -- --env`로 관리자 비밀번호 해시 줄을 만들어 `.env.local`에 붙입니다. 해시의 `$`는 `\$`로 적혀 나옵니다 —
-   Next.js가 `.env` 파일의 `$이름`을 다른 변수로 바꿔 치우므로(따옴표로 감싸도) 그대로 적으면 로그인이 되지 않습니다.
+2. `npm run password:hash -- --env`로 관리자 비밀번호 해시 줄을 만들어 `.env.local`에 붙입니다. 해시는 `:`로 나눈 꼴(`pbkdf2-sha256:…`)로 나옵니다 —
+   Next.js가 `.env` 파일의 `$이름`을 다른 변수로 바꿔 치우므로(따옴표로 감싸도) `$` 꼴을 그대로 적으면 로그인이 되지 않습니다.
 3. 의존성을 설치하고 개발 서버를 실행합니다.
 
 ```bash
@@ -41,6 +41,18 @@ npm run dev
 
 기본 주소는 `http://localhost:3000`입니다. `/login`에서 환경변수로 구성한 관리자
 계정으로 로그인하며, 서버는 암호화된 HttpOnly 세션 쿠키를 발급합니다.
+
+## 여러 서버 연결 (DB 관리 도구 꼴)
+
+관리자 하나가 여러 공간정보 서버를 등록해 두고 골라 씁니다 — DBeaver · pgAdmin 의 접속 목록과 같습니다.
+
+- 종류는 **TASTEGEO** 와 **GeoServer**(Java 원본). REST(`/rest/…`) · OGC(`/wms` · `/wfs` · `/wcs` · `/gwc/service/wmts`) 경로는 같고,
+  상태 점검만 다릅니다(TASTEGEO `/health/ready`, GeoServer `/rest/about/version.json`). GeoServer 주소에는 보통 `/geoserver` 를 붙입니다.
+- 레일 맨 위 **서버** 묶음의 왼쪽 판이 연결 탐색기(상태 점, 누르면 그 서버로), 맨 위 줄의 서버 단추가 빠른 고르기, **연결 관리** 화면에서
+  더하기 · 고치기 · 연결 시험 · 지우기를 합니다. 고른 서버는 브라우저마다(쿠키) 기억하고 대시보드 · 카탈로그 · 서비스 · 지도 · 시스템이 모두 그 서버를 봅니다.
+- 기본 서버는 `TASTEGEO_BASE_URL` … 에서 오고 화면에서 고치지 않습니다. 더한 연결은 `TASTEGEO_ADMIN_SERVERS_FILE` 에 두고 비밀 값은 암호화합니다
+  (세션 비밀을 바꾸면 저장된 비밀 값은 풀리지 않아 다시 넣어야 합니다).
+- 확인용 개발 서버를 이미 도는 `next dev` 옆에 띄울 때는 `TASTEGEO_ISOLATED_BUILD=1` 로 다른 빌드 폴더(`.next-verify`)를 씁니다.
 
 ## 환경변수
 
@@ -56,6 +68,8 @@ npm run dev
 - `TASTEGEO_ADMIN_DISPLAY_NAME`: 화면에 표시할 운영자 이름
 - `TASTEGEO_ADMIN_SESSION_TTL_SECONDS`: 세션 수명(기본 28,800초)
 - `TASTEGEO_TRUST_PROXY`: 신뢰된 reverse proxy의 client IP header 사용 여부
+- `TASTEGEO_ADMIN_SERVERS_FILE`: 화면(서버 › 연결 관리)에서 더한 서버 연결 목록(JSON, 절대 경로). 비밀번호 · 토큰은 세션 비밀로 암호화한다. 비우면 기본 서버만 쓴다.
+- `TASTEGEO_SERVER_KIND` · `TASTEGEO_SERVER_NAME`: 기본 서버(위 `TASTEGEO_BASE_URL`)의 종류(`tastegeo` | `geoserver`)와 이름.
 - `TASTEGEO_ADMIN_CREDENTIALS_FILE`: 화면(시스템 › 관리자 계정)에서 바꾼 비밀번호 해시를 둘 파일(절대 경로, 서비스 계정이 쓸 수 있는 곳). 있으면 `TASTEGEO_ADMIN_PASSWORD_HASH` 보다 먼저 쓰고, 비밀번호를 바꾸면 다른 브라우저의 세션은 끝난다. 비우면 바꾸기 기능이 꺼진다.
 
 실제 credential은 브라우저 코드, API 응답, audit 메시지에 포함하지 않습니다.

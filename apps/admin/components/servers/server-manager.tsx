@@ -1,0 +1,194 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { Pencil, PlugZap, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { AUTH_LABELS, AUTH_MODES, KIND_LABELS, SERVER_KINDS, URL_EXAMPLES, type AuthMode, type ServerConnectionView, type ServerKind } from '@/lib/servers/kinds';
+import { PageHeader } from '@/components/ui/page-header';
+import { EmptyState, Section } from '@/components/ui/section';
+import { TableWrap, Th, Td } from '@/components/ui/table';
+import { Notice } from '@/components/ui/notice';
+import { Badge } from '@/components/ui/badge';
+import {
+  buttonClass, dangerSolidButtonClass, dialogClass, iconButtonClass, inputClass, labelClass, primaryButtonClass,
+} from '@/lib/ui';
+import { KindIcon, StatusDot } from './server-badges';
+import { probeAllServers, probeServer, refreshServers, selectServer, useServers } from './server-store';
+
+type Draft = { id: string | null; name: string; kind: ServerKind; baseUrl: string; authMode: AuthMode; username: string; secret: string; timeoutMs: number; hasSecret: boolean };
+
+const EMPTY: Draft = { id: null, name: '', kind: 'tastegeo', baseUrl: '', authMode: 'bearer', username: 'admin', secret: '', timeoutMs: 10_000, hasSecret: false };
+
+function draftFrom(one: ServerConnectionView): Draft {
+  return { id: one.id, name: one.name, kind: one.kind, baseUrl: one.baseUrl, authMode: one.authMode, username: one.username || 'admin', secret: '', timeoutMs: one.timeoutMs, hasSecret: one.hasSecret };
+}
+
+async function send(path: string, method: string, body?: unknown): Promise<{ ok: boolean; body: Record<string, unknown> }> {
+  const response = await fetch(path, { method, headers: { 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const parsed = response.status === 204 ? {} : await response.json().catch(() => ({}));
+  return { ok: response.ok, body: parsed as Record<string, unknown> };
+}
+
+/** 연결 관리 — DB 도구의 "접속 관리자": 등록 · 고치기 · 연결 시험 · 지우기 · 쓰기. */
+export function ServerManager() {
+  const servers = useServers();
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [testing, setTesting] = useState(false);
+  const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<ServerConnectionView | null>(null);
+  const [notice, setNotice] = useState<{ tone: 'ok' | 'danger'; text: string } | null>(null);
+
+  useEffect(() => { void refreshServers().then(probeAllServers); }, []);
+
+  const open = (next: Draft) => { setDraft(next); setTestResult(null); setFormError(null); };
+  const input = (current: Draft) => ({ name: current.name, kind: current.kind, baseUrl: current.baseUrl, authMode: current.authMode, username: current.username, secret: current.secret, timeoutMs: current.timeoutMs });
+
+  const test = async () => {
+    if (!draft) return;
+    setTesting(true); setTestResult(null);
+    const { ok, body } = await send('/api/servers/test', 'POST', { id: draft.id ?? undefined, connection: input(draft) });
+    setTestResult(ok ? { ok: Boolean(body.ok), message: String(body.message ?? '') } : { ok: false, message: String(body.message ?? '시험하지 못했습니다.') });
+    setTesting(false);
+  };
+
+  const save = async () => {
+    if (!draft) return;
+    setSaving(true); setFormError(null);
+    const { ok, body } = draft.id ? await send(`/api/servers/${encodeURIComponent(draft.id)}`, 'PUT', input(draft)) : await send('/api/servers', 'POST', input(draft));
+    setSaving(false);
+    if (!ok) { setFormError(String(body.message ?? '저장하지 못했습니다.')); return; }
+    const saved = body.server as ServerConnectionView;
+    setDraft(null);
+    setNotice({ tone: 'ok', text: `${saved.name} 연결을 ${draft.id ? '고쳤' : '더했'}습니다.` });
+    await refreshServers();
+    void probeServer(saved.id);
+  };
+
+  const remove = async () => {
+    if (!removing) return;
+    const { ok, body } = await send(`/api/servers/${encodeURIComponent(removing.id)}`, 'DELETE');
+    setNotice(ok ? { tone: 'ok', text: `${removing.name} 연결을 지웠습니다.` } : { tone: 'danger', text: String(body.message ?? '지우지 못했습니다.') });
+    setRemoving(null);
+    await refreshServers();
+  };
+
+  return (
+    <div className="flex flex-col gap-8">
+      <PageHeader
+        eyebrow="서버"
+        title="연결 관리"
+        description="여러 TASTEGEO · GeoServer 서버를 등록해 두고 골라 씁니다(DB 관리 도구의 접속처럼). 고른 서버는 이 브라우저에만 적용되고, 카탈로그 · 서비스 · 지도 · 시스템 화면이 모두 그 서버를 봅니다."
+      >
+        <button type="button" onClick={() => { void refreshServers().then(probeAllServers); }} className={buttonClass}><RefreshCw size={14} aria-hidden="true" />상태 다시 묻기</button>
+        <button type="button" disabled={!servers.editable} onClick={() => open(EMPTY)} className={primaryButtonClass}><Plus size={14} aria-hidden="true" />연결 더하기</button>
+      </PageHeader>
+
+      {notice ? <Notice tone={notice.tone} onClose={() => setNotice(null)}>{notice.text}</Notice> : null}
+      {servers.loaded && !servers.editable ? (
+        <Notice tone="warning" title="연결을 더할 수 없는 설치입니다">TASTEGEO_ADMIN_SERVERS_FILE 이 설정되지 않아 기본 서버만 씁니다. 설치 스크립트를 다시 실행하면 admin.env 에 추가됩니다.</Notice>
+      ) : null}
+
+      <Section title="연결" aside={`${servers.servers.length}개`}>
+        {servers.servers.length === 0 ? <EmptyState>{servers.error ?? '불러오는 중…'}</EmptyState> : (
+          <TableWrap label="서버 연결 표">
+            <thead><tr><Th>이름</Th><Th>종류</Th><Th>주소</Th><Th>인증</Th><Th>상태</Th><Th className="w-40 text-right">작업</Th></tr></thead>
+            <tbody>
+              {servers.servers.map((one) => {
+                const status = servers.statuses[one.id];
+                const chosen = one.id === servers.activeId;
+                return (
+                  <tr key={one.id} className={chosen ? 'bg-[var(--bg-chosen)]' : 'hover:bg-[var(--bg-row)]'}>
+                    <Td label="이름">
+                      <span className="flex items-center gap-2 font-semibold">
+                        <KindIcon kind={one.kind} />{one.name}
+                        {chosen ? <Badge tone="accent">쓰는 중</Badge> : null}
+                        {one.builtin ? <Badge>기본(admin.env)</Badge> : null}
+                      </span>
+                    </Td>
+                    <Td label="종류">{KIND_LABELS[one.kind]}</Td>
+                    <Td label="주소" className="font-mono text-xs">{one.baseUrl}</Td>
+                    <Td label="인증" className="text-xs text-muted">{AUTH_LABELS[one.authMode]}{one.authMode !== 'none' && !one.hasSecret ? ' · 비밀 값 없음' : ''}</Td>
+                    <Td label="상태"><span className="flex items-center gap-2 text-xs"><StatusDot status={status} /><span className="text-muted">{status?.message ?? '확인 전'}</span></span></Td>
+                    <Td className="text-right">
+                      <span className="inline-flex justify-end gap-0.5">
+                        <button type="button" disabled={chosen} onClick={() => { void selectServer(one.id); }} className={`${buttonClass} !h-8 !px-2 text-xs`}>쓰기</button>
+                        <button type="button" onClick={() => { void probeServer(one.id); }} className={iconButtonClass} aria-label={`${one.name} 연결 시험`} title="연결 시험"><PlugZap size={15} /></button>
+                        <button type="button" disabled={one.builtin || !servers.editable} onClick={() => open(draftFrom(one))} className={iconButtonClass} aria-label={`${one.name} 고치기`} title={one.builtin ? '기본 서버는 admin.env 에서 고칩니다' : '고치기'}><Pencil size={15} /></button>
+                        <button type="button" disabled={one.builtin || !servers.editable} onClick={() => setRemoving(one)} className={`${iconButtonClass} hover:text-danger`} aria-label={`${one.name} 지우기`} title={one.builtin ? '기본 서버는 지울 수 없습니다' : '지우기'}><Trash2 size={15} /></button>
+                      </span>
+                    </Td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </TableWrap>
+        )}
+      </Section>
+
+      {draft ? (
+        <div className="fixed inset-0 z-[55] grid place-items-center bg-black/55 p-4" onMouseDown={() => setDraft(null)}>
+          <section role="dialog" aria-modal="true" aria-label={draft.id ? '연결 고치기' : '연결 더하기'} className={`${dialogClass} w-[min(36rem,calc(100vw-2rem))] border-line-strong`} onMouseDown={(event) => event.stopPropagation()}>
+            <form className="flex flex-col gap-4 p-5" onSubmit={(event) => { event.preventDefault(); void save(); }}>
+              <h2 className="text-lg font-bold tracking-[-0.01em]">{draft.id ? '연결 고치기' : '연결 더하기'}</h2>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className={labelClass}>이름<input required maxLength={80} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} placeholder="예: 운영 GeoServer" className={inputClass} /></label>
+                <label className={labelClass}>종류
+                  <select value={draft.kind} onChange={(event) => setDraft({ ...draft, kind: event.target.value as ServerKind })} className={inputClass}>
+                    {SERVER_KINDS.map((kind) => <option key={kind} value={kind}>{KIND_LABELS[kind]}</option>)}
+                  </select>
+                </label>
+              </div>
+              <label className={labelClass}>주소
+                <input required value={draft.baseUrl} onChange={(event) => setDraft({ ...draft, baseUrl: event.target.value })} placeholder={URL_EXAMPLES[draft.kind]} className={`${inputClass} font-mono`} />
+                <span className="text-xs font-normal text-muted">{draft.kind === 'geoserver' ? 'GeoServer 는 보통 경로 앞부분 /geoserver 를 붙입니다. REST 는 그 아래 /rest 로 묻습니다.' : 'TASTEGEO 서버의 주소(설치본 기본 127.0.0.1:8081).'}</span>
+              </label>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className={labelClass}>인증
+                  <select value={draft.authMode} onChange={(event) => setDraft({ ...draft, authMode: event.target.value as AuthMode })} className={inputClass}>
+                    {AUTH_MODES.map((mode) => <option key={mode} value={mode}>{AUTH_LABELS[mode]}</option>)}
+                  </select>
+                </label>
+                <label className={labelClass}>제한 시간(ms)<input type="number" min={500} max={120000} step={500} value={draft.timeoutMs} onChange={(event) => setDraft({ ...draft, timeoutMs: Number(event.target.value) })} className={inputClass} /></label>
+              </div>
+              {draft.authMode === 'basic' ? (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className={labelClass}>계정<input value={draft.username} onChange={(event) => setDraft({ ...draft, username: event.target.value })} autoComplete="off" className={inputClass} /></label>
+                  <label className={labelClass}>비밀번호<input type="password" value={draft.secret} onChange={(event) => setDraft({ ...draft, secret: event.target.value })} autoComplete="new-password" placeholder={draft.id && draft.hasSecret ? '비워 두면 그대로' : ''} className={inputClass} /></label>
+                </div>
+              ) : null}
+              {draft.authMode === 'bearer' ? (
+                <label className={labelClass}>토큰<input type="password" value={draft.secret} onChange={(event) => setDraft({ ...draft, secret: event.target.value })} autoComplete="off" placeholder={draft.id && draft.hasSecret ? '비워 두면 그대로' : 'TASTEGEO: server.env 의 GEOSERVER_RS_ADMIN_BEARER_TOKEN'} className={`${inputClass} font-mono`} /></label>
+              ) : null}
+              <p className="text-xs text-muted">비밀번호 · 토큰은 이 관리자 앱 서버에만 암호화해 저장하고 브라우저로 돌려보내지 않습니다.</p>
+              {testResult ? <Notice tone={testResult.ok ? 'ok' : 'danger'}>{testResult.message}</Notice> : null}
+              {formError ? <Notice tone="danger">{formError}</Notice> : null}
+              <div className="flex flex-wrap justify-between gap-2">
+                <button type="button" onClick={() => void test()} disabled={testing || !draft.baseUrl} className={buttonClass}><PlugZap size={14} aria-hidden="true" />{testing ? '시험 중…' : '연결 시험'}</button>
+                <span className="flex gap-2">
+                  <button type="button" onClick={() => setDraft(null)} className={buttonClass}>취소</button>
+                  <button type="submit" disabled={saving} className={primaryButtonClass}>{saving ? '저장 중…' : '저장'}</button>
+                </span>
+              </div>
+            </form>
+          </section>
+        </div>
+      ) : null}
+
+      {removing ? (
+        <div className="fixed inset-0 z-[60] grid place-items-center bg-black/55 p-4">
+          <section role="alertdialog" aria-modal="true" aria-label={`${removing.name} 연결 지우기`} className={`${dialogClass} border-danger`}>
+            <div className="flex flex-col gap-4 p-5">
+              <h2 className="text-lg font-bold">{removing.name} 연결 지우기</h2>
+              <p className="text-sm text-muted">연결 정보만 지웁니다. 서버와 그 데이터는 그대로입니다. 이 연결을 쓰던 브라우저는 기본 서버로 돌아갑니다.</p>
+              <div className="flex justify-end gap-2">
+                <button type="button" onClick={() => setRemoving(null)} className={buttonClass}>취소</button>
+                <button type="button" onClick={() => void remove()} className={dangerSolidButtonClass}>지우기</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      ) : null}
+    </div>
+  );
+}

@@ -37,8 +37,18 @@ export async function hashPassword(
   return [PASSWORD_SCHEME, iterations, salt.toString('base64url'), derived.toString('base64url')].join('$');
 }
 
+/**
+ * 해시의 칸 나눔 — `pbkdf2-sha256$반복$소금$해시`(설치본 · 화면에서 바꾼 것) 또는 같은 값을 `:` 로 나눈 꼴.
+ * `:` 꼴은 개발용 .env 파일을 위한 것이다: Next.js 는 .env 파일의 `$이름` 을 다른 변수로 바꿔 치우고, 같은 이름이
+ * 바깥 환경에 있어도 그 값까지 바꾼다. base64url 소금 · 해시에는 `:` 가 없으므로 두 꼴은 섞이지 않는다.
+ */
+export function passwordHashParts(encoded: string): string[] {
+  const separator = encoded.startsWith(`${PASSWORD_SCHEME}:`) ? ':' : '$';
+  return encoded.split(separator);
+}
+
 export async function verifyPassword(password: string, encoded: string): Promise<boolean> {
-  const [scheme, rawIterations, rawSalt, rawExpected, ...rest] = encoded.split('$');
+  const [scheme, rawIterations, rawSalt, rawExpected, ...rest] = passwordHashParts(encoded);
   const iterations = Number(rawIterations);
   if (
     scheme !== PASSWORD_SCHEME ||

@@ -27,4 +27,6 @@ export type DashboardSnapshot = {
   system: unknown;
   error?: ApiErrorBody;
   checkedAt: string;
+  /** 이 상태를 물은 서버(지금 고른 연결). */
+  server: { id: string; name: string; kind: 'tastegeo' | 'geoserver'; baseUrl: string };
 };

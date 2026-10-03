@@ -1,0 +1,24 @@
+import type { NextRequest } from 'next/server';
+import { ZodError } from 'zod';
+import { hasSameOrigin } from '@/lib/auth/request';
+import { getAdminSession } from '@/lib/auth/session';
+import { ServerStoreError } from './connections';
+
+// 서버 연결 route 공통 — 로그인 · (바꾸는 요청이면) 같은 출처 확인, 오류를 한국어 한 줄로.
+
+export function problem(status: number, code: string, message: string): Response {
+  return Response.json({ status, code, message }, { status, headers: { 'cache-control': 'no-store' } });
+}
+
+export async function guard(request: NextRequest, mutating: boolean): Promise<Response | null> {
+  if (mutating && !hasSameOrigin(request)) return problem(403, 'INVALID_ORIGIN', '허용되지 않은 요청입니다.');
+  if (!(await getAdminSession())) return problem(401, 'UNAUTHENTICATED', '로그인이 필요합니다.');
+  return null;
+}
+
+export function failure(error: unknown): Response {
+  if (error instanceof ServerStoreError) return problem(400, 'SERVER_STORE', error.message);
+  if (error instanceof ZodError) return problem(400, 'INVALID_INPUT', error.issues[0]?.message ?? '입력이 올바르지 않습니다.');
+  if (error instanceof SyntaxError) return problem(400, 'INVALID_JSON', '요청 형식이 올바르지 않습니다.');
+  return problem(500, 'SERVER_STORE_FAILED', '서버 연결 목록을 저장하지 못했습니다. 서비스 계정이 연결 파일에 쓸 수 있는지 확인하세요.');
+}
