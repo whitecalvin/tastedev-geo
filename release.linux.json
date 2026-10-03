@@ -5,7 +5,7 @@
     "name": "TasteGeo"
   },
   "versionSource": "crates/tastegeo-server/Cargo.toml",
-  "host": "192.168.0.103",
+  "host": "192.168.0.102",
   "user": "whitecalvin",
   "identityFileFromUserProfile": ".ssh/id_ed25519",
   "cargoPath": "/home/whitecalvin/.cargo/bin/cargo",
