@@ -10,21 +10,23 @@ import { useKeptSize } from '@/lib/shell/sizing';
 import { AnnouncementBell } from '@/components/announcements/announcement-bell';
 import { ServerExplorer } from '@/components/servers/server-explorer';
 import { ServerSwitcher } from '@/components/servers/server-switcher';
-import { activeServer, useServers, type ServerStatus } from '@/components/servers/server-store';
+import { activeServer, useServers, type ServerStatus, initialState, InitialServersContext, type InitialServers, useSeedServers } from '@/components/servers/server-store';
 import { AnnouncementPreferenceToggle } from '@/components/announcements/announcement-preference-toggle';
 import { AnnouncementStrip } from '@/components/announcements/announcement-strip';
 
-type Props = { children: React.ReactNode; user: { displayName: string; username: string } };
-type ServerState = 'loading' | 'healthy' | 'degraded' | 'offline';
+type Props = { children: React.ReactNode; user: { displayName: string; username: string }; initialServers: InitialServers };
+type ServerState = 'none' | 'loading' | 'healthy' | 'degraded' | 'offline';
 
 /** 왼쪽 판의 처음 너비와 끌 수 있는 범위(px). */
 const SIDE = { start: 248, least: 200, most: 420 } as const;
 
-const serverLabels: Record<ServerState, string> = { loading: '확인 중', healthy: '정상', degraded: '일부 장애', offline: '연결 안 됨' };
+const serverLabels: Record<ServerState, string> = { none: '연결을 고르세요', loading: '확인 중', healthy: '정상', degraded: '일부 장애', offline: '연결 안 됨' };
 
-function useServerState() {
+function useServerState(activeId: string | null) {
   const [state, setState] = useState<ServerState>('loading');
   useEffect(() => {
+    // 고른 연결이 없으면 묻지 않는다(첫 화면은 연결 고르기).
+    if (!activeId) return;
     let active = true;
     const check = () => fetch('/api/tastegeo/status', { cache: 'no-store' })
       .then((response) => response.json() as Promise<{ state?: ServerState }>)
@@ -33,8 +35,8 @@ function useServerState() {
     void check();
     const timer = window.setInterval(check, 60_000);
     return () => { active = false; window.clearInterval(timer); };
-  }, []);
-  return state;
+  }, [activeId]);
+  return activeId ? state : 'none';
 }
 
 /** 메뉴 찾기 — Ctrl+K(맥 ⌘K) 또는 맨 위 줄의 찾기 단추. ↑↓ 로 고르고 Enter 로 간다. */
@@ -110,10 +112,21 @@ function LogoutButton({ variant }: { variant: 'top' | 'bar' }) {
  *    무대만 스크롤한다. 빛깔은 app/shell.css(어두운 쪽 기본, 레일 맨 아래에서 밝은 쪽).
  *  - 좁은 화면: 위 막대(심볼 · 지금 화면 · 찾기 · 메뉴 · 로그아웃) + 본문, 메뉴는 아래에서 올라오는 시트.
  */
-export function AdminShell({ children, user }: Props) {
+export function AdminShell({ children, user, initialServers }: Props) {
+  // 첫 화면에 실린 연결 목록 — 트리 · 고르기가 「불러오는 중」 없이 바로 그려지고, 브라우저 저장소도 이것으로 시작한다.
+  const seed = useMemo(() => initialState(initialServers), [initialServers]);
+  useSeedServers(seed);
+  return (
+    <InitialServersContext.Provider value={seed}>
+      <Shell user={user}>{children}</Shell>
+    </InitialServersContext.Provider>
+  );
+}
+
+function Shell({ children, user }: Omit<Props, 'initialServers'>) {
   const pathname = usePathname();
-  const server = useServerState();
   const servers = useServers();
+  const server = useServerState(servers.activeId);
   // 본문은 쓰는 서버나 주소의 물음(?workspace= …)이 바뀌면 새로 그린다 — 앱 안에서 옮겨도 화면들이 새로 받는다(페이지를 다시 읽지 않고).
   // ?action=(만들기 · 수정 · 삭제 창 열기)은 같은 화면 안의 일이므로 다시 그리지 않는다.
   const searchParams = useSearchParams();

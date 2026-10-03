@@ -48,7 +48,7 @@ describe('server connection addresses', () => {
 });
 
 describe('server connection store', () => {
-  it('lists the admin.env server first and cannot change or remove it', () => {
+  it('lists the admin.env server first and cannot remove it', () => {
     const store = serverStore({ path: join(directory, 'a.json'), sessionSecret: secret, environment });
     const [first] = store.list();
     assert.equal(first.id, 'default');
@@ -57,7 +57,35 @@ describe('server connection store', () => {
     assert.equal(first.secret, 'local-token');
     assert.equal(defaultConnection(environment).kind, 'tastegeo');
     assert.throws(() => store.remove('default'), ServerStoreError);
-    assert.throws(() => store.update('default', connectionInputSchema.parse({ name: 'x', kind: 'tastegeo', baseUrl: 'http://h', authMode: 'none' })), ServerStoreError);
+  });
+
+  it('overrides the built-in server from the screen and resets it to admin.env', () => {
+    const path = join(directory, 'state', 'override.json');
+    const store = serverStore({ path, sessionSecret: secret, environment });
+    const other = store.add(connectionInputSchema.parse({ name: 'GIS', kind: 'geoserver', baseUrl: 'http://gis:8080/geoserver', authMode: 'none' }));
+
+    // 비밀 값을 비워 두면(같은 인증) admin.env 의 토큰을 그대로 봉인해 둔다.
+    const renamed = store.update('default', connectionInputSchema.parse({ name: '로컬', kind: 'tastegeo', baseUrl: 'http://127.0.0.1:9090', authMode: 'bearer', secret: '' }));
+    assert.equal(renamed.id, 'default');
+    assert.equal(renamed.builtin, true);
+    assert.equal(renamed.overridden, true);
+    assert.equal(renamed.baseUrl, 'http://127.0.0.1:9090');
+    assert.equal(store.get('default')?.secret, 'local-token');
+    assert.doesNotMatch(readFileSync(path, 'utf8'), /local-token/);
+
+    const basic = store.update('default', connectionInputSchema.parse({ name: '로컬', kind: 'geoserver', baseUrl: 'http://127.0.0.1:8080/geoserver', authMode: 'basic', username: 'admin', secret: 'geoserver' }));
+    assert.equal(basic.username, 'admin');
+    assert.equal(store.get('default')?.secret, 'geoserver');
+    assert.throws(() => store.update('default', connectionInputSchema.parse({ name: 'GIS', kind: 'tastegeo', baseUrl: 'http://h:1', authMode: 'none' })), /같은 이름/);
+
+    // 다른 연결을 더하고 지워도 덮어쓴 값은 남는다.
+    store.remove(other.id);
+    assert.equal(store.get('default')?.name, '로컬');
+
+    const reset = store.resetDefault();
+    assert.equal(reset.overridden, undefined);
+    assert.equal(reset.baseUrl, 'http://127.0.0.1:8081');
+    assert.equal(store.get('default')?.secret, 'local-token');
   });
 
   it('adds, updates (keeping a blank secret) and removes connections, encrypting secrets at rest', () => {

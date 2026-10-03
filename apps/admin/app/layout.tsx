@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { TooltipLayer } from '@/components/ui/tooltip-layer';
 import './pretendard.css';
 import './shell.css';
 import './globals.css';
@@ -39,7 +40,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         {/* eslint-disable-next-line @next/next/no-sync-scripts -- 그리기 전에 테마를 적어야 하므로 일부러 막는 스크립트(작은 같은 출처 파일) */}
         <script src="/theme-init.js" />
       </head>
-      <body className="min-h-dvh">{children}</body>
+      <body className="min-h-dvh">
+        {children}
+        {/* 앱 꼴 툴팁 — 화면의 title 을 이 말풍선으로 띄운다(components/ui/tooltip-layer.tsx). */}
+        <TooltipLayer />
+      </body>
     </html>
   );
 }

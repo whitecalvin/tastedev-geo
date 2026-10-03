@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ChevronLeft, ChevronRight, FileUp, Pencil, Plus, RefreshCw, Search, Trash2, X } from 'lucide-react';
-import { extractResourceList, resourceDefinitions, type ResourceId } from '@/lib/tastegeo/resources';
+import { extractResourceList, isStyleResource, resourceDefinitions, type ResourceId } from '@/lib/tastegeo/resources';
 import type { ApiErrorBody, NamedResource } from '@/lib/tastegeo/types';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/section';
@@ -96,7 +96,7 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
     setNotice(null);
     if (mode === 'create') { const sample = definition.sample(scope); setEditor({ mode, name: '', text: typeof sample === 'string' ? sample : JSON.stringify(sample, null, 2) }); return; }
     try {
-      const isStyle = resource === 'styles';
+      const isStyle = isStyleResource(resource);
       const response = await fetch(apiUrl(resource, scope, name, isStyle ? { format: 'sld' } : undefined), { cache: 'no-store' });
       const value = isStyle ? await response.text() : await response.json();
       if (!response.ok) throw (isStyle ? { message: value } : value);
@@ -108,7 +108,7 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
     setSaving(true); setNotice(null);
     try {
       let payload: unknown = editor.text;
-      if (resource !== 'styles') { try { payload = JSON.parse(editor.text); } catch { throw new Error('JSON 형식을 확인하세요.'); } }
+      if (!isStyleResource(resource)) { try { payload = JSON.parse(editor.text); } catch { throw new Error('JSON 형식을 확인하세요.'); } }
       if (editor.mode === 'create' && !editor.name.trim()) throw new Error(`${definition.singular} 이름이 필요합니다.`);
       const response = await fetch(apiUrl(resource, scope, editor.mode === 'edit' ? editor.name : undefined), { method: editor.mode === 'create' ? 'POST' : 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: editor.name.trim(), payload }) });
       const body = await response.text();
@@ -206,8 +206,8 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
         <div className="flex flex-col gap-4 p-5">
           <h2 className="text-lg font-bold tracking-[-0.01em]">{definition.singular} {editor.mode === 'create' ? '등록' : '수정'}{editor.mode === 'edit' ? <span className="ml-2 font-mono text-sm font-normal text-muted">{editor.name}</span> : null}</h2>
           {editor.mode === 'create' ? <label className={labelClass}>이름<input value={editor.name} onChange={(event) => setEditor({ ...editor, name: event.target.value })} className={inputClass} /></label> : null}
-          {resource === 'styles' ? <label className={`${buttonClass} w-fit cursor-pointer`}><FileUp size={14} aria-hidden="true" />SLD 파일 열기<input type="file" accept=".sld,.xml,application/xml,text/xml" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file) file.text().then((text) => setEditor((current) => current ? { ...current, text } : current)); }} /></label> : null}
-          <label className={labelClass}>{resource === 'styles' ? 'SLD/XML' : 'JSON'}<textarea value={editor.text} onChange={(event) => setEditor({ ...editor, text: event.target.value })} spellCheck={false} className={`${codeAreaClass} h-[min(48vh,440px)] resize-y font-normal`} /></label>
+          {isStyleResource(resource) ? <label className={`${buttonClass} w-fit cursor-pointer`}><FileUp size={14} aria-hidden="true" />SLD 파일 열기<input type="file" accept=".sld,.xml,application/xml,text/xml" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file) file.text().then((text) => setEditor((current) => current ? { ...current, text } : current)); }} /></label> : null}
+          <label className={labelClass}>{isStyleResource(resource) ? 'SLD/XML' : 'JSON'}<textarea value={editor.text} onChange={(event) => setEditor({ ...editor, text: event.target.value })} spellCheck={false} className={`${codeAreaClass} h-[min(48vh,440px)] resize-y font-normal`} /></label>
           <p className="text-xs text-muted">서버가 지원하는 필드와 wrapper 만 보냅니다. 자격 증명 원문은 넣지 마세요.</p>
           <div className="flex flex-wrap justify-end gap-2"><button type="button" onClick={() => setEditor(null)} className={buttonClass}>취소</button><button type="button" onClick={() => void save()} disabled={saving} className={primaryButtonClass}>{saving ? '저장 중…' : '저장'}</button></div>
         </div>

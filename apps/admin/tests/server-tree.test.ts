@@ -24,7 +24,7 @@ describe('server object tree', () => {
   it('starts with the connection pages and folders, and lists services and system pages without asking the server', async () => {
     const asked = serve({});
     const root = await treeChildren(geoserver, '');
-    assert.deepEqual(root.map((node) => node.path), ['dashboard', 'map', 'workspaces', 'namespaces', 'services', 'system']);
+    assert.deepEqual(root.map((node) => node.path), ['dashboard', 'map', 'workspaces', 'namespaces', 'styles', 'services', 'system']);
     assert.deepEqual(root.filter((node) => !node.expandable).map((node) => node.href), ['/admin/dashboard', '/admin/map-preview']);
     const system = await treeChildren(geoserver, 'system');
     assert.deepEqual(system.map((node) => node.href), ['/admin/system/status', '/admin/system/settings', '/admin/system/logging', '/admin/system/security', '/admin/system/operations']);
@@ -56,6 +56,15 @@ describe('server object tree', () => {
     const types = await treeChildren(geoserver, stores[0].path);
     assert.deepEqual(types.map((node) => [node.kind, node.href]), [['featuretype', '/admin/catalog/feature-types?workspace=sf&store=a%2Fb&name=roads']]);
     assert.ok(asked.includes('/rest/workspaces/sf/datastores/a%2Fb/featuretypes.json'));
+  });
+
+  it('lists global styles from /rest/styles under the styles folder', async () => {
+    const asked = serve({ '/rest/styles.json': { styles: { style: [{ name: 'point' }, { name: 'line' }] } } });
+    const styles = await treeChildren(geoserver, 'styles');
+    assert.deepEqual(styles.map((node) => [node.label, node.kind, node.href]), [
+      ['line', 'style', '/admin/catalog/global-styles?name=line'], ['point', 'style', '/admin/catalog/global-styles?name=point'],
+    ]);
+    assert.ok(asked.includes('/rest/styles.json'));
   });
 
   it('treats layers, styles and layer groups as leaves', async () => {

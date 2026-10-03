@@ -3,7 +3,7 @@
 // 서버 연결의 브라우저 쪽 저장소 — 맨 위 줄의 서버 고르기 · 레일 "서버" 의 탐색기 · 연결 관리 화면이 같은 상태를 본다.
 // 목록은 /api/servers, 상태는 연결마다 /api/servers/test 로 묻는다(탐색기 · 관리 화면이 보일 때, 1분마다).
 
-import { useSyncExternalStore } from 'react';
+import { createContext, useContext, useEffect, useSyncExternalStore } from 'react';
 import type { ServerConnectionView } from '@/lib/servers/kinds';
 
 export type ServerStatus = { state: 'checking' | 'online' | 'offline'; message: string; version: string | null; ms: number | null };
@@ -11,7 +11,8 @@ export type ServerStatus = { state: 'checking' | 'online' | 'offline'; message: 
 type State = {
   loaded: boolean;
   servers: ServerConnectionView[];
-  activeId: string;
+  /** 고른 연결 — 고르기 전이면 null(어느 서버에도 묻지 않는다). */
+  activeId: string | null;
   editable: boolean;
   statuses: Record<string, ServerStatus>;
   error: string | null;
@@ -19,7 +20,7 @@ type State = {
   copied: { id: string; name: string } | null;
 };
 
-const INITIAL: State = { loaded: false, servers: [], activeId: 'default', editable: false, statuses: {}, error: null, copied: null };
+const INITIAL: State = { loaded: false, servers: [], activeId: null, editable: false, statuses: {}, error: null, copied: null };
 let state: State = INITIAL;
 const listeners = new Set<() => void>();
 let loading: Promise<void> | null = null;
@@ -34,12 +35,27 @@ function subscribe(listen: () => void) {
   return () => listeners.delete(listen);
 }
 
+// 첫 화면에 실린 목록(app/admin/layout.tsx → AdminShell). 받기 전에도 트리가 「불러오는 중」 없이 바로 그려진다.
+export type InitialServers = { servers: ServerConnectionView[]; activeId: string | null; editable: boolean };
+export const InitialServersContext = createContext<State>(INITIAL);
+export function initialState(initial: InitialServers): State {
+  return { ...INITIAL, loaded: true, servers: initial.servers, activeId: initial.activeId, editable: initial.editable };
+}
+
+/** 브라우저 저장소를 첫 화면의 목록으로 한 번 채운다(이미 받았으면 그대로). AdminShell 이 부른다. */
+export function useSeedServers(seed: State) {
+  useEffect(() => {
+    if (!state.loaded) set({ loaded: true, servers: seed.servers, activeId: seed.activeId, editable: seed.editable });
+  }, [seed]);
+}
+
 export function useServers(): State {
-  return useSyncExternalStore(subscribe, () => state, () => INITIAL);
+  const seed = useContext(InitialServersContext);
+  return useSyncExternalStore(subscribe, () => (state.loaded ? state : seed), () => seed);
 }
 
 export function activeServer(current: State = state): ServerConnectionView | undefined {
-  return current.servers.find((one) => one.id === current.activeId) ?? current.servers[0];
+  return current.servers.find((one) => one.id === current.activeId);
 }
 
 /** 연결 복사 — 이 탭에 id 만 적어 둔다(비밀 값은 브라우저로 오지 않는다). */
@@ -58,6 +74,9 @@ export async function pasteServer(): Promise<{ error: string | null; created?: S
   void probeServer(body.server.id);
   return { error: null, created: body.server as ServerConnectionView };
 }
+
+/** 지금 고른 연결 id(렌더 밖에서 읽기). */
+export function currentActiveId(): string | null { return state.activeId; }
 
 /** 목록을 다시 받는다. */
 export function refreshServers(): Promise<void> {

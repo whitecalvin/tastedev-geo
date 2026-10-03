@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
   const store = getServerStore();
   const servers = store.list().map(toView);
   const selected = await selectedServerId();
-  const activeId = servers.some((one) => one.id === selected) ? selected : servers[0].id;
+  const activeId = selected && servers.some((one) => one.id === selected) ? selected : null;
   return Response.json({ servers, activeId, editable: store.editable }, { headers: { 'cache-control': 'no-store' } });
 }
 

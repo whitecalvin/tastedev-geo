@@ -6,5 +6,6 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   const denied = await requireApiUser();
   if (denied) return denied;
-  return Response.json(await getDashboardSnapshot(), { headers: { 'cache-control': 'no-store' } });
+  // 연결을 고르기 전이면 서버에 묻지 않고 state: 'none'.
+  return Response.json(await getDashboardSnapshot() ?? { state: 'none' }, { headers: { 'cache-control': 'no-store' } });
 }

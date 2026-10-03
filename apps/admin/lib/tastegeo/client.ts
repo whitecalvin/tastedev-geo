@@ -34,6 +34,9 @@ export async function tasteGeoRequest(
   connection?: ServerConnection,
 ): Promise<Response> {
   const target = connection ?? await activeConnection();
+  if (!target) {
+    throw new TasteGeoClientError({ status: 409, code: 'NO_CONNECTION', message: '사용할 연결을 먼저 고르세요(왼쪽 트리 또는 연결 관리).', details: [] });
+  }
   const headers = new Headers(init.headers);
   const authorization = authorizationHeader(target);
   if (authorization) headers.set('authorization', authorization);

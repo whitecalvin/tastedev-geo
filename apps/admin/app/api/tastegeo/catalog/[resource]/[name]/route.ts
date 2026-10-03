@@ -1,5 +1,5 @@
 import { requireApiUser, apiErrorResponse } from '@/lib/tastegeo/auth';
-import { isResourceId, resourcePath } from '@/lib/tastegeo/resources';
+import { isResourceId, resourcePath, isStyleResource } from '@/lib/tastegeo/resources';
 import { scopeSchema, validateResourceName, validateResourcePayload } from '@/lib/tastegeo/schemas';
 import { tasteGeoRequest } from '@/lib/tastegeo/client';
 
@@ -20,7 +20,7 @@ async function forward(request: Request, context: { params: Promise<{ resource: 
     if (!isResourceId(resource)) return Response.json({ status: 404, code: 'NOT_FOUND', message: '지원하지 않는 리소스입니다.', details: [] }, { status: 404 });
     const name = validateResourceName(rawName);
     const { scope, query } = scopeAndQuery(request);
-    const rawStyle = resource === 'styles' && (method === 'PUT' || new URL(request.url).searchParams.get('format') === 'sld');
+    const rawStyle = isStyleResource(resource) && (method === 'PUT' || new URL(request.url).searchParams.get('format') === 'sld');
     const init: RequestInit = { method, headers: { accept: rawStyle ? 'application/vnd.ogc.sld+xml' : 'application/json' } };
     if (method === 'PUT') {
       const body = await request.json() as { payload?: unknown };

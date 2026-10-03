@@ -2,7 +2,7 @@ import type { NamedResource } from './types';
 
 export type ResourceId =
   | 'workspaces' | 'namespaces' | 'datastores' | 'feature-types' | 'layers'
-  | 'styles' | 'layer-groups' | 'coverage-stores' | 'coverages';
+  | 'styles' | 'global-styles' | 'layer-groups' | 'coverage-stores' | 'coverages';
 
 export type ResourceScope = 'none' | 'workspace' | 'workspace-store';
 
@@ -24,12 +24,17 @@ export const resourceDefinitions: Record<ResourceId, ResourceDefinition> = {
   'feature-types': { id: 'feature-types', label: '피처 타입', singular: '피처 타입', scope: 'workspace-store', canCreate: true, wrapperPath: ['featureTypes', 'featureType'], itemPath: ['featureType'], sample: ({ store }) => ({ featureType: { name: 'roads', nativeName: 'roads', srs: 'EPSG:4326', store: { name: store ?? 'postgis' } } }) },
   layers: { id: 'layers', label: '레이어', singular: '레이어', scope: 'workspace', canCreate: false, wrapperPath: ['layers', 'layer'], itemPath: ['layer'], sample: () => ({ layer: { queryable: true, defaultStyle: { name: 'default' } } }) },
   styles: { id: 'styles', label: '스타일', singular: '스타일', scope: 'workspace', canCreate: true, wrapperPath: ['styles', 'style'], itemPath: ['style'], sample: () => '<?xml version="1.0" encoding="UTF-8"?>\n<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><Name>sample</Name><UserStyle><Title>Sample</Title><FeatureTypeStyle /></UserStyle></NamedLayer></StyledLayerDescriptor>' },
+  // 전역 스타일 — 워크스페이스에 딸리지 않은 /rest/styles(GeoServer 의 기본 스타일 point · line · polygon 등).
+  'global-styles': { id: 'global-styles', label: '전역 스타일', singular: '스타일', scope: 'none', canCreate: true, wrapperPath: ['styles', 'style'], itemPath: ['style'], sample: () => '<?xml version="1.0" encoding="UTF-8"?>\n<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><Name>sample</Name><UserStyle><Title>Sample</Title><FeatureTypeStyle /></UserStyle></NamedLayer></StyledLayerDescriptor>' },
   'layer-groups': { id: 'layer-groups', label: '레이어 그룹', singular: '레이어 그룹', scope: 'workspace', canCreate: true, wrapperPath: ['layerGroups', 'layerGroup'], itemPath: ['layerGroup'], sample: ({ workspace }) => ({ layerGroup: { name: 'transport', workspace: { name: workspace ?? 'sample' }, publishables: { published: [] }, styles: { style: [] } } }) },
   'coverage-stores': { id: 'coverage-stores', label: '커버리지스토어', singular: '커버리지스토어', scope: 'workspace', canCreate: true, wrapperPath: ['coverageStores', 'coverageStore'], itemPath: ['coverageStore'], sample: ({ workspace }) => ({ coverageStore: { name: 'elevation', workspace: { name: workspace ?? 'sample' }, type: 'GeoTIFF', url: 'file:data/elevation.tif' } }) },
   coverages: { id: 'coverages', label: '커버리지', singular: '커버리지', scope: 'workspace-store', canCreate: true, wrapperPath: ['coverages', 'coverage'], itemPath: ['coverage'], sample: ({ store }) => ({ coverage: { name: 'elevation', nativeName: 'elevation', srs: 'EPSG:4326', store: { name: store ?? 'elevation' } } }) },
 };
 
 export function isResourceId(value: string): value is ResourceId { return value in resourceDefinitions; }
+
+/** SLD 로 주고받는 스타일인지(워크스페이스 스타일 · 전역 스타일). */
+export function isStyleResource(id: ResourceId): boolean { return id === 'styles' || id === 'global-styles'; }
 
 function segment(value: string, label: string): string {
   if (!value || value.length > 160) throw new Error(`${label} 값이 필요합니다.`);
@@ -45,6 +50,7 @@ export function resourcePath(
   let base: string;
   if (id === 'workspaces') base = '/rest/workspaces';
   else if (id === 'namespaces') base = '/rest/namespaces';
+  else if (id === 'global-styles') base = '/rest/styles';
   else {
     const workspace = segment(scope.workspace ?? '', '워크스페이스');
     if (id === 'datastores') base = `/rest/workspaces/${workspace}/datastores`;
@@ -56,15 +62,15 @@ export function resourcePath(
     else base = `/rest/workspaces/${workspace}/coveragestores/${segment(scope.store ?? '', '커버리지스토어')}/coverages`;
   }
   if (name) {
-    const suffix = id === 'styles' && rawStyle ? '.sld' : '.json';
+    const suffix = isStyleResource(id) && rawStyle ? '.sld' : '.json';
     return `${base}/${segment(name, '리소스 이름')}${suffix}`;
   }
-  return id === 'styles' ? `${base}.json` : `${base}.json`;
+  return `${base}.json`;
 }
 
 export function createResourcePath(id: ResourceId, scope: { workspace?: string; store?: string }, name?: string): { path: string; query?: URLSearchParams } {
-  const path = resourcePath(id, scope).replace(/\.json$/, id === 'styles' ? '' : '.json');
-  if (id !== 'styles') return { path };
+  const path = resourcePath(id, scope).replace(/\.json$/, isStyleResource(id) ? '' : '.json');
+  if (!isStyleResource(id)) return { path };
   const query = new URLSearchParams();
   if (name) query.set('name', name);
   return { path, query };

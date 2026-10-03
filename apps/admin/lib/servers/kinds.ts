@@ -26,6 +26,8 @@ export type ServerConnection = {
   secret: string;
   timeoutMs: number;
   builtin: boolean;
+  /** 기본 서버를 화면에서 수정해 admin.env 값 대신 쓰는 중인지(연결 파일의 defaultOverride). */
+  overridden?: boolean;
 };
 
 /** 브라우저로 보내는 꼴 — 비밀 값 대신 있는지만. */

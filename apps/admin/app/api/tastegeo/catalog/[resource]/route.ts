@@ -1,5 +1,5 @@
 import { requireApiUser, apiErrorResponse } from '@/lib/tastegeo/auth';
-import { createResourcePath, isResourceId, resourcePath, resourceDefinitions } from '@/lib/tastegeo/resources';
+import { createResourcePath, isResourceId, isStyleResource, resourcePath, resourceDefinitions } from '@/lib/tastegeo/resources';
 import { scopeSchema, validateResourceName, validateResourcePayload } from '@/lib/tastegeo/schemas';
 import { tasteGeoRequest } from '@/lib/tastegeo/client';
 
@@ -27,9 +27,9 @@ export async function POST(request: Request, context: { params: Promise<{ resour
     if (!isResourceId(resource) || !resourceDefinitions[resource].canCreate) return Response.json({ status: 405, code: 'METHOD_NOT_ALLOWED', message: '이 리소스는 등록할 수 없습니다.', details: [] }, { status: 405 });
     const body = await request.json() as { name?: string; payload?: unknown };
     const payload = validateResourcePayload(resource, body.payload);
-    const name = resource === 'styles' ? validateResourceName(body.name) : body.name;
+    const name = isStyleResource(resource) ? validateResourceName(body.name) : body.name;
     const target = createResourcePath(resource, scopeFrom(request), name);
-    const isStyle = resource === 'styles';
+    const isStyle = isStyleResource(resource);
     const response = await tasteGeoRequest(target.path, { method: 'POST', headers: { 'content-type': isStyle ? 'application/vnd.ogc.sld+xml' : 'application/json' }, body: isStyle ? String(payload) : JSON.stringify(payload) }, target.query);
     return new Response(response.body, { status: response.status, headers: { 'content-type': response.headers.get('content-type') ?? 'application/json' } });
   } catch (error) { return apiErrorResponse(error); }

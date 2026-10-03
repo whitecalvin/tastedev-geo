@@ -34,9 +34,11 @@ async function probeService(connection: ServerConnection, id: ServiceId) {
   }
 }
 
-export async function getDashboardSnapshot(): Promise<DashboardSnapshot> {
+/** 고른 연결의 요약. 고르기 전이면 null — 어느 서버에도 묻지 않는다. */
+export async function getDashboardSnapshot(): Promise<DashboardSnapshot | null> {
   const checkedAt = new Date().toISOString();
   const connection = await activeConnection();
+  if (!connection) return null;
   const server = { id: connection.id, name: connection.name, kind: connection.kind, baseUrl: connection.baseUrl };
   const health = healthPaths(connection.kind);
   const [live, ready] = health.live === health.ready

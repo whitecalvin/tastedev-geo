@@ -14,6 +14,7 @@ import type { ServerConnection } from './kinds';
 //   │     │  └─ <cs>           workspaces/<ws>/coveragestores/<cs> → 커버리지(잎)
 //   │     ├─ 레이어 · 스타일 · 레이어 그룹(잎)
 //   ├─ 네임스페이스            namespaces → <ns>(잎)
+//   ├─ 전역 스타일             styles → <style>(잎, /rest/styles)
 //   ├─ 서비스                  services → WMS · WFS · WMTS · WCS(잎)
 //   └─ 시스템                  system → 시스템 상태 · 전역 설정 · 로깅 · 보안 · 운영 작업(잎)
 // 레일의 묶음(운영 · 카탈로그 · 서비스 · 시스템)은 모두 이 나무의 마디다 — 연결에 딸린 화면이므로(사용자 지적 2026-10-03).
@@ -55,7 +56,7 @@ const WORKSPACE_FOLDERS: Array<{ segment: string; label: string; resource: Resou
 const PAGE_OF: Record<ResourceId, string> = {
   workspaces: '/admin/catalog/workspaces', namespaces: '/admin/catalog/namespaces', datastores: '/admin/catalog/datastores',
   'feature-types': '/admin/catalog/feature-types', layers: '/admin/catalog/layers', styles: '/admin/catalog/styles',
-  'layer-groups': '/admin/catalog/layer-groups', 'coverage-stores': '/admin/catalog/coverage-stores', coverages: '/admin/catalog/coverages',
+  'global-styles': '/admin/catalog/global-styles', 'layer-groups': '/admin/catalog/layer-groups', 'coverage-stores': '/admin/catalog/coverage-stores', coverages: '/admin/catalog/coverages',
 };
 
 /** 카탈로그 화면 주소 — 워크스페이스 · 저장소를 미리 고르고, 이름이 있으면 상세를 연다(components/resource-manager.tsx). */
@@ -74,10 +75,10 @@ export class TreePathError extends Error {}
 
 function decodeSegments(path: string): string[] {
   if (path === '') return [];
-  if (path.length > 1_024) throw new TreePathError('마디 경로가 너무 깁니다.');
+  if (path.length > 1_024) throw new TreePathError('노드 경로가 너무 깁니다.');
   return path.split('/').map((segment) => {
     const value = decodeURIComponent(segment);
-    if (!value || value.length > 160) throw new TreePathError('마디 경로가 올바르지 않습니다.');
+    if (!value || value.length > 160) throw new TreePathError('노드 경로가 올바르지 않습니다.');
     return value;
   });
 }
@@ -105,6 +106,7 @@ export async function treeChildren(connection: ServerConnection, path: string): 
       { path: 'map', label: '지도 미리보기', kind: 'map', expandable: false, href: '/admin/map-preview' },
       { path: 'workspaces', label: '워크스페이스', kind: 'folder', expandable: true, href: PAGE_OF.workspaces },
       { path: 'namespaces', label: '네임스페이스', kind: 'folder', expandable: true, href: PAGE_OF.namespaces },
+      { path: 'styles', label: '전역 스타일', kind: 'folder', expandable: true, href: PAGE_OF['global-styles'] },
       { path: 'services', label: '서비스', kind: 'folder', expandable: true },
       { path: 'system', label: '시스템', kind: 'folder', expandable: true },
     ];
@@ -120,7 +122,12 @@ export async function treeChildren(connection: ServerConnection, path: string): 
       path: `namespaces/${encode(name)}`, label: name, kind: 'namespace', expandable: false, href: catalogHref('namespaces', { name }),
     }));
   }
-  if (parts[0] !== 'workspaces') throw new TreePathError('알 수 없는 마디입니다.');
+  if (parts.length === 1 && parts[0] === 'styles') {
+    return (await list(connection, 'global-styles', {})).map((name) => ({
+      path: `styles/${encode(name)}`, label: name, kind: 'style', expandable: false, href: catalogHref('global-styles', { name }),
+    }));
+  }
+  if (parts[0] !== 'workspaces') throw new TreePathError('알 수 없는 노드입니다.');
 
   if (parts.length === 1) {
     return (await list(connection, 'workspaces', {})).map((name) => ({
@@ -135,7 +142,7 @@ export async function treeChildren(connection: ServerConnection, path: string): 
     }));
   }
   const folder = WORKSPACE_FOLDERS.find((one) => one.segment === parts[2]);
-  if (!folder) throw new TreePathError('알 수 없는 마디입니다.');
+  if (!folder) throw new TreePathError('알 수 없는 노드입니다.');
   if (parts.length === 3) {
     return (await list(connection, folder.resource, { workspace })).map((name) => ({
       path: `${base}/${folder.segment}/${encode(name)}`, label: name, kind: folder.leaf, expandable: folder.expandable,
@@ -151,5 +158,5 @@ export async function treeChildren(connection: ServerConnection, path: string): 
       href: catalogHref(child, { workspace, store, name }),
     }));
   }
-  throw new TreePathError('알 수 없는 마디입니다.');
+  throw new TreePathError('알 수 없는 노드입니다.');
 }

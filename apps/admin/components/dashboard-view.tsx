@@ -18,7 +18,7 @@ export function DashboardView({ initial }: { initial: DashboardSnapshot }) {
   const [loading, setLoading] = useState(false);
   const refresh = async () => {
     setLoading(true);
-    try { const response = await fetch('/api/tastegeo/status', { cache: 'no-store' }); setSnapshot(await response.json()); }
+    try { const response = await fetch('/api/tastegeo/status', { cache: 'no-store' }); const next = await response.json(); if (next?.state !== 'none') setSnapshot(next); }
     finally { setLoading(false); }
   };
   const counts = [

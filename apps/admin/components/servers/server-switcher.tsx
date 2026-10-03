@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, Settings2 } from 'lucide-react';
 import { KIND_LABELS } from '@/lib/servers/kinds';
 import { KindIcon, StatusDot } from './server-badges';
-import { activeServer, probeAllServers, refreshServers, selectServer, useServers, type ServerStatus } from './server-store';
+import { activeServer, refreshServers, selectServer, useServers, type ServerStatus } from './server-store';
 
 /**
  * 맨 위 줄의 서버 고르기 — DB 도구의 "접속" 고르기처럼 지금 쓰는 서버 이름 · 종류 · 상태를 보이고, 누르면 등록된 연결을 고른다.
@@ -23,7 +23,7 @@ export function ServerSwitcher({ status, compact = false }: { status: ServerStat
   useEffect(() => { void refreshServers(); }, []);
   useEffect(() => {
     if (!open) return;
-    probeAllServers();
+    // 펼쳐도 다른 연결에는 묻지 않는다 — 상태는 고른 연결만(탐색기) · 연결 관리의 「상태 다시 묻기」.
     const close = (event: PointerEvent) => { if (event.target instanceof Node && !areaRef.current?.contains(event.target)) setOpen(false); };
     const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false); };
     document.addEventListener('pointerdown', close);

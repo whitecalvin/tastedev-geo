@@ -4,13 +4,13 @@ import { createElement, useEffect, useId, useMemo, useRef, useState, useSyncExte
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
-  BookOpen, Boxes, ChevronRight, ChevronsDownUp, ChevronsUpDown, Copy, Database, ExternalLink, Folder, FolderOpen, Globe, Image as ImageIcon, Layers3, LoaderCircle, Map as MapIcon, Pencil, PlugZap, Plus, RefreshCw, ScrollText, Search, ServerCog, Settings, Settings2, ShieldCheck, Table2, Trash2, Wrench, X, Server, Activity, Cog, Grid3x3, Group, HardDrive, LayoutDashboard, Mountain, Network, Palette, Shapes, ClipboardPaste, CopyPlus,
+  BookOpen, Boxes, ChevronRight, ChevronsDownUp, ChevronsUpDown, Copy, Database, ExternalLink, Folder, FolderOpen, Globe, Image as ImageIcon, Layers3, LoaderCircle, Map as MapIcon, Pencil, Plus, RefreshCw, ScrollText, Search, ServerCog, Settings, Settings2, ShieldCheck, Table2, Trash2, Wrench, X, Server, Activity, Cog, Grid3x3, Group, HardDrive, LayoutDashboard, Mountain, Network, Palette, Shapes, ClipboardPaste, CopyPlus, CircleCheck,
 } from 'lucide-react';
 import { KIND_LABELS } from '@/lib/servers/kinds';
 import type { TreeNode, TreeNodeKind } from '@/lib/servers/tree';
 import { isResourceId, resourceDefinitions } from '@/lib/tastegeo/resources';
 import { KindIcon, StatusDot } from './server-badges';
-import { copyServer, pasteServer, probeAllServers, probeServer, refreshServers, selectServer, useServers } from './server-store';
+import { copyServer, currentActiveId, pasteServer, probeServer, selectServer, useServers } from './server-store';
 import { menuTriggers, TreeMenu, type MenuEntry } from './tree-menu';
 
 /**
@@ -99,7 +99,7 @@ function iconOf(node: TreeNode): typeof Folder {
   return ICONS[node.kind];
 }
 
-/** 지금 보는 화면 — 쓰는 중인 서버의 마디 중 주소가 같은 것을 칠한다(주소의 ?workspace= … 까지 같아야). */
+/** 지금 보는 화면 — 사용 중인 서버의 마디 중 주소가 같은 것을 칠한다(주소의 ?workspace= … 까지 같아야). */
 let here = { path: '', search: '' };
 function isHere(href: string | undefined): boolean {
   if (!href) return false;
@@ -142,6 +142,7 @@ function sectionOf(pathname: string): string | null {
   if (pathname.startsWith('/admin/system/')) return 'system';
   if (pathname.startsWith('/admin/services/')) return 'services';
   if (pathname === '/admin/catalog/namespaces') return 'namespaces';
+  if (pathname === '/admin/catalog/global-styles') return 'styles';
   if (pathname.startsWith('/admin/catalog/')) return 'workspaces';
   if (pathname === '/admin/servers') return null;
   return '';
@@ -365,14 +366,14 @@ function TreeSearch({ names, offline }: { names: Map<string, string>; offline: S
           aria-controls={listId}
           aria-autocomplete="list"
           aria-activedescendant={hits[current] ? `${listId}-${current}` : undefined}
-          placeholder="펼친 나무에서 찾기"
-          aria-label="나무에서 찾기"
+          placeholder="노드 이름으로 찾기"
+          aria-label="트리에서 찾기"
           className="h-7 w-full rounded border border-accent bg-[var(--bg)] pl-6 pr-6 text-xs shadow-lg focus:outline-none"
         />
         <button type="button" onClick={() => { setText(''); closeTreeSearch(true); }} aria-label="찾기 닫기" className="absolute right-1 top-1/2 grid size-5 -translate-y-1/2 place-items-center text-muted hover:text-ink"><X size={11} /></button>
       </div>
       {text.trim() ? (
-        <ul id={listId} role="listbox" aria-label="찾은 마디" className="mt-0.5 max-h-[60vh] list-none overflow-y-auto rounded border border-line bg-surface p-0 py-1 shadow-lg">
+        <ul id={listId} role="listbox" aria-label="찾은 노드" className="mt-0.5 max-h-[60vh] list-none overflow-y-auto rounded border border-line bg-surface p-0 py-1 shadow-lg">
           {hits.length ? hits.map((hit, index) => {
             return (
               <li
@@ -390,7 +391,7 @@ function TreeSearch({ names, offline }: { names: Map<string, string>; offline: S
                 <span className="min-w-0 truncate text-[10.5px] text-muted">{hit.trail.join(' › ')}</span>
               </li>
             );
-          }) : <li className="px-2 py-1 text-xs text-muted">맞는 것 없음 — 펼친 적 있는 마디에서만 찾습니다</li>}
+          }) : <li className="px-2 py-1 text-xs text-muted">맞는 것 없음 — 한 번이라도 펼친 노드에서만 찾습니다</li>}
         </ul>
       ) : null}
     </div>
@@ -417,15 +418,21 @@ export function ServerExplorer() {
   useEffect(() => {
     try { rootOpen = sessionStorage.getItem(ROOT_KEY) !== '0'; } catch { /* 처음처럼 펼침 */ }
     restoreExpanded();
-    // 남아 있던 펼친 마디를 다시 받는다.
-    for (const key of expanded) {
+    // 남아 있던 펼친 노드는 고른 연결의 것만 다시 받는다 — 고르지 않은 연결에는 접속하지 않는다(사용자 지적 2026-10-04).
+    const active = servers.activeId;
+    for (const key of [...expanded]) {
       const bar = key.indexOf('|');
-      void loadChildren(key.slice(0, bar), key.slice(bar + 1));
+      const serverId = key.slice(0, bar);
+      if (serverId === active) void loadChildren(serverId, key.slice(bar + 1));
+      else expanded.delete(key);
     }
+    saveExpanded();
     emit();
-    void refreshServers().then(probeAllServers);
-    const timer = window.setInterval(probeAllServers, 60_000);
+    // 상태 점은 고른 연결만 1분마다 묻는다. 다른 연결은 「상태 다시 묻기」를 누를 때만.
+    if (active) void probeServer(active);
+    const timer = window.setInterval(() => { const id = currentActiveId(); if (id) void probeServer(id); }, 60_000);
     return () => window.clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 첫 화면에서 한 번만(그때의 고른 연결)
   }, []);
 
   const rows = useMemo(() => servers.servers, [servers.servers]);
@@ -467,7 +474,7 @@ export function ServerExplorer() {
       <TreeSearch names={new Map(rows.map((one) => [one.id, one.name]))} offline={new Set(rows.filter((one) => servers.statuses[one.id]?.state === 'offline').map((one) => one.id))} />
       {!servers.loaded ? <p className="px-2 py-1 text-xs text-muted">불러오는 중…</p> : null}
       {servers.error ? <p role="alert" className="px-2 py-1 text-xs text-danger">{servers.error}</p> : null}
-      <ul aria-label="연결 객체 나무" role="tree" className="m-0 list-none p-0">
+      <ul aria-label="연결 트리" role="tree" className="m-0 list-none p-0">
         {/* 뿌리 마디: {아이콘} 서버 (연결 N개) ……… {찾기} + — 고르면 연결 관리 화면, 그 화면에서는 다른 마디처럼 칠한다. */}
         <li role="treeitem" aria-expanded={rootOpen} aria-selected={managing}>
           <div className={`group flex items-center rounded ${managing ? 'bg-[var(--bg-chosen)]' : ''}`}>
@@ -485,7 +492,7 @@ export function ServerExplorer() {
               <Server size={14} aria-hidden="true" className={`shrink-0 ${managing ? 'text-accent' : 'text-muted'}`} />
               <span className="truncate">{`서버 (연결 ${rows.length}개)`}</span>
             </Link>
-            <button type="button" id={SEARCH_BUTTON} onClick={openTreeSearch} title="나무에서 찾기" aria-label="나무에서 찾기" className="grid size-6 shrink-0 place-items-center rounded text-muted hover:text-ink">
+            <button type="button" id={SEARCH_BUTTON} onClick={openTreeSearch} title="트리에서 찾기" aria-label="트리에서 찾기" className="grid size-6 shrink-0 place-items-center rounded text-muted hover:text-ink">
               <Search size={13} aria-hidden="true" />
             </button>
             <button
@@ -508,15 +515,15 @@ export function ServerExplorer() {
           const offline = status?.state === 'offline';
           const open = expanded.has(keyOf(one.id, ''));
           const connectionMenu = (): MenuEntry[] => [
-                    { label: '이 연결 쓰기', icon: PlugZap, disabled: chosen, onSelect: () => { void selectServer(one.id, router); } },
+                    { label: '이 연결 사용', icon: CircleCheck, disabled: chosen, onSelect: () => { void selectServer(one.id, router); } },
                     { label: open ? '접기' : '펼치기', icon: open ? ChevronsDownUp : ChevronsUpDown, onSelect: () => toggle(one.id, '') },
-                    { label: '나무 다시 받기', icon: RefreshCw, disabled: offline, onSelect: () => { if (!open) toggle(one.id, ''); reloadServer(one.id); } },
+                    { label: '트리 다시 받기', icon: RefreshCw, disabled: offline, onSelect: () => { if (!open) toggle(one.id, ''); reloadServer(one.id); } },
                     { label: '상태 다시 묻기', icon: ServerCog, onSelect: () => { void probeServer(one.id); } },
                     'separator',
                     { label: '복사', icon: CopyPlus, shortcut: 'Ctrl+C', onSelect: () => copy(one) },
                     { label: '붙여넣기', icon: ClipboardPaste, shortcut: 'Ctrl+V', disabled: !canPaste, onSelect: () => { void paste(); } },
                     { label: '주소 복사', icon: Copy, onSelect: () => copyText(one.baseUrl) },
-                    { label: '연결 수정…', icon: Settings2, disabled: one.builtin || !servers.editable, onSelect: () => router.push(`/admin/servers?action=edit&id=${encodeURIComponent(one.id)}`) },
+                    { label: '연결 수정…', icon: Settings2, disabled: !servers.editable, onSelect: () => router.push(`/admin/servers?action=edit&id=${encodeURIComponent(one.id)}`) },
           ];
           return (
             <li key={one.id} role="treeitem" aria-expanded={open} aria-selected={chosen}>
@@ -532,7 +539,7 @@ export function ServerExplorer() {
                   {...menuTriggers(one.name, connectionMenu)}
                   onKeyDown={(event) => { clipboardKeys(one)(event); menuTriggers(one.name, connectionMenu).onKeyDown(event); }}
                   aria-current={chosen ? 'true' : undefined}
-                  title={`${one.name} · ${KIND_LABELS[one.kind]} · ${one.baseUrl}${status ? `\n${status.message}` : ''}\n누르면 이 연결을 씁니다`}
+                  title={`${one.name} · ${KIND_LABELS[one.kind]} · ${one.baseUrl}${status ? `\n${status.message}` : ''}\n누르면 이 연결을 사용합니다`}
                   className={`flex min-w-0 flex-1 items-center gap-2 py-0.5 pr-1 text-left ${chosen ? 'text-ink' : 'text-[var(--ink-soft)] group-hover:text-ink'}`}
                 >
                   <KindIcon kind={one.kind} />
@@ -544,7 +551,7 @@ export function ServerExplorer() {
                   <StatusDot status={status} />
                 </button>
                 {open ? (
-                  <button type="button" onClick={() => reloadServer(one.id)} title="이 연결의 나무 다시 받기" aria-label={`${one.name} 나무 다시 받기`} className="mr-1 hidden size-6 place-items-center rounded text-muted hover:text-ink group-hover:grid">
+                  <button type="button" onClick={() => reloadServer(one.id)} title="이 연결의 트리 다시 받기" aria-label={`${one.name} 트리 다시 받기`} className="mr-1 hidden size-6 place-items-center rounded text-muted hover:text-ink group-hover:grid">
                     <RefreshCw size={11} aria-hidden="true" />
                   </button>
                 ) : null}

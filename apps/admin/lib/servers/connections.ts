@@ -106,18 +106,22 @@ export function defaultConnection(environment: NodeJS.ProcessEnv = process.env):
 
 // ───────────────────────────── 저장 파일 ─────────────────────────────
 
+const storedServerSchema = z.object({
+  id: z.string().regex(/^[0-9a-f-]{36}$/),
+  name: z.string(),
+  kind: z.enum(SERVER_KINDS),
+  baseUrl: z.string(),
+  authMode: z.enum(AUTH_MODES),
+  username: z.string(),
+  secret: z.string(),
+  timeoutMs: z.number().int(),
+});
+
 const storedSchema = z.object({
   version: z.literal(1),
-  servers: z.array(z.object({
-    id: z.string().regex(/^[0-9a-f-]{36}$/),
-    name: z.string(),
-    kind: z.enum(SERVER_KINDS),
-    baseUrl: z.string(),
-    authMode: z.enum(AUTH_MODES),
-    username: z.string(),
-    secret: z.string(),
-    timeoutMs: z.number().int(),
-  })).max(MAX_SERVERS),
+  servers: z.array(storedServerSchema).max(MAX_SERVERS),
+  /** 화면에서 수정한 기본 서버 — 있으면 admin.env 값 대신 쓴다(되돌리면 지운다). */
+  defaultOverride: storedServerSchema.omit({ id: true }).optional(),
 });
 type StoredFile = z.infer<typeof storedSchema>;
 
@@ -176,6 +180,8 @@ export type ServerStore = {
   get(id: string): ServerConnection | undefined;
   add(input: ConnectionInput): ServerConnection;
   update(id: string, input: ConnectionInput): ServerConnection;
+  /** 기본 서버를 admin.env 값으로 되돌린다(화면에서 수정한 것을 지움). */
+  resetDefault(): ServerConnection;
   /** 붙여넣기 — 같은 설정(비밀 값 포함)으로 새 연결을 만든다. 이름은 「<이름> 사본」(겹치면 사본 2 …). */
   copy(id: string): ServerConnection;
   remove(id: string): void;
@@ -184,7 +190,13 @@ export type ServerStore = {
 /** 기본 서버 + 저장된 연결. 파일은 부를 때마다 읽는다(여러 탭 · 여러 프로세스가 고쳐도 맞게). */
 export function serverStore(options: { path: string | undefined; sessionSecret: string; environment?: NodeJS.ProcessEnv }): ServerStore {
   const { path, sessionSecret } = options;
-  const builtin = () => defaultConnection(options.environment);
+  // 기본 서버 = admin.env 값, 화면에서 수정했으면 그 값(연결 파일의 defaultOverride, 비밀 값은 봉인).
+  const builtin = (): ServerConnection => {
+    const base = defaultConnection(options.environment);
+    const override = path ? readStored(path).defaultOverride : undefined;
+    if (!override) return base;
+    return { ...base, ...override, secret: openSecret(override.secret, sessionSecret), builtin: true, overridden: true };
+  };
   const open = (stored: StoredFile['servers'][number]): ServerConnection => ({
     ...stored, secret: openSecret(stored.secret, sessionSecret), builtin: false,
   });
@@ -213,13 +225,26 @@ export function serverStore(options: { path: string | undefined; sessionSecret: 
         secret: input.authMode === 'none' ? '' : sealSecret(input.secret, sessionSecret),
         timeoutMs: input.timeoutMs,
       };
-      writeStored(file, { version: 1, servers: [...stored.servers, next] });
+      writeStored(file, { ...stored, version: 1, servers: [...stored.servers, next] });
       return open(next);
     },
     update(id, input) {
       const file = requireEditable();
-      if (id === DEFAULT_SERVER_ID) throw new ServerStoreError('기본 서버는 admin.env 에서 수정합니다.');
       const stored = readStored(file);
+      if (id === DEFAULT_SERVER_ID) {
+        // 기본 서버 수정 — admin.env 는 그대로 두고 연결 파일에 덮어쓸 값을 남긴다.
+        const before = builtin();
+        const wanted = input.name.trim().toLowerCase();
+        if (stored.servers.some((one) => one.name.trim().toLowerCase() === wanted)) throw new ServerStoreError('같은 이름의 연결이 이미 있습니다.');
+        const keepSecret = input.secret === '' && input.authMode === before.authMode;
+        const plain = input.authMode === 'none' ? '' : keepSecret ? before.secret : input.secret;
+        const defaultOverride = {
+          name: input.name, kind: input.kind, baseUrl: normalizeBaseUrl(input.baseUrl), authMode: input.authMode,
+          username: input.authMode === 'basic' ? input.username : '', secret: sealSecret(plain, sessionSecret), timeoutMs: input.timeoutMs,
+        };
+        writeStored(file, { ...stored, defaultOverride });
+        return builtin();
+      }
       const index = stored.servers.findIndex((one) => one.id === id);
       if (index < 0) throw new ServerStoreError('그 연결이 없습니다.');
       const before = stored.servers[index];
@@ -237,6 +262,16 @@ export function serverStore(options: { path: string | undefined; sessionSecret: 
       writeStored(file, { version: 1, servers });
       return open(next);
     },
+    resetDefault() {
+      const file = requireEditable();
+      const stored = readStored(file);
+      if (stored.defaultOverride) {
+        const { defaultOverride: _dropped, ...rest } = stored;
+        void _dropped;
+        writeStored(file, rest);
+      }
+      return builtin();
+    },
     copy(id) {
       const file = requireEditable();
       const stored = readStored(file);
@@ -252,7 +287,7 @@ export function serverStore(options: { path: string | undefined; sessionSecret: 
         secret: source ? source.secret : base.authMode === 'none' || !base.secret ? '' : sealSecret(base.secret, sessionSecret),
         timeoutMs: base.timeoutMs,
       };
-      writeStored(file, { version: 1, servers: [...stored.servers, next] });
+      writeStored(file, { ...stored, version: 1, servers: [...stored.servers, next] });
       return open(next);
     },
     remove(id) {
@@ -260,7 +295,7 @@ export function serverStore(options: { path: string | undefined; sessionSecret: 
       if (id === DEFAULT_SERVER_ID) throw new ServerStoreError('기본 서버는 지울 수 없습니다.');
       const stored = readStored(file);
       if (!stored.servers.some((one) => one.id === id)) throw new ServerStoreError('그 연결이 없습니다.');
-      writeStored(file, { version: 1, servers: stored.servers.filter((one) => one.id !== id) });
+      writeStored(file, { ...stored, version: 1, servers: stored.servers.filter((one) => one.id !== id) });
     },
   };
 }
