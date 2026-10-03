@@ -165,17 +165,17 @@ export function ServerExplorer() {
 
   return (
     <div className="mb-2 border-b border-line pb-2">
-      <div className="flex items-center justify-between px-2 pb-1 pt-1">
-        <span className="text-[11px] font-semibold tracking-[0.08em] text-muted">연결 {rows.length}개</span>
-        <button type="button" onClick={() => { void refreshServers().then(probeAllServers); }} title="상태 다시 묻기" aria-label="상태 다시 묻기" className="grid size-6 place-items-center rounded text-muted hover:bg-[var(--bg-row)] hover:text-ink">
-          <RefreshCw size={12} aria-hidden="true" />
-        </button>
-      </div>
-      <label className="relative mx-1 mb-1 block">
+      {/* 연결 수는 판 머리("서버 (연결 N개)")에 있다. 여기는 찾기 칸과 상태 다시 묻기. */}
+      <div className="mx-1 mb-1 flex items-center gap-1">
+      <label className="relative block min-w-0 flex-1">
         <Search size={12} aria-hidden="true" className="absolute left-2 top-1/2 -translate-y-1/2 text-muted" />
         <input value={filter} onChange={(event) => setFilter(event.target.value)} placeholder="펼친 나무에서 찾기" aria-label="객체 나무 찾기" className="h-7 w-full rounded border border-line bg-[var(--bg)] pl-6 pr-6 text-xs focus:border-accent focus:outline-none" />
         {filter ? <button type="button" onClick={() => setFilter('')} aria-label="찾기 지우기" className="absolute right-1 top-1/2 grid size-5 -translate-y-1/2 place-items-center text-muted"><X size={11} /></button> : null}
       </label>
+      <button type="button" onClick={() => { void refreshServers().then(probeAllServers); }} title="상태 다시 묻기" aria-label="상태 다시 묻기" className="grid size-7 shrink-0 place-items-center rounded text-muted hover:bg-[var(--bg-row)] hover:text-ink">
+        <RefreshCw size={12} aria-hidden="true" />
+      </button>
+      </div>
       {!servers.loaded ? <p className="px-2 py-1 text-xs text-muted">불러오는 중…</p> : null}
       {servers.error ? <p role="alert" className="px-2 py-1 text-xs text-danger">{servers.error}</p> : null}
       <ul aria-label="서버 객체 나무" role="tree" className="m-0 list-none p-0">

@@ -2,7 +2,7 @@
 
 // 왼쪽 레일 — 자리 단추들과 맨 아래의 테마 단추. 자리의 이름과 자국은 부르는 쪽이 줍니다.
 
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 
 export type RailItem<Key extends string = string> = { key: Key; label: string; icon: ReactNode };
 
@@ -50,21 +50,31 @@ export function Rail<Key extends string>({
   onSide,
   theme,
   onTheme,
+  before,
+  footer,
 }: {
   items: RailItem<Key>[];
   side: Key;
   onSide: (next: Key) => void;
   theme?: string;
   onTheme?: () => void;
+  /** 자리 단추 앞에 끼울 것(구분선 · 표지). 열쇠는 그 뒤에 올 자리. */
+  before?: Partial<Record<Key, ReactNode>>;
+  /** 맨 아래 테마 단추 위에 둘 것. */
+  footer?: ReactNode;
 }) {
   return (
     <nav className="rail" aria-label="자리">
       {items.map((item) => (
-        <button key={item.key} type="button" className={side === item.key ? "on" : undefined} aria-label={item.label} title={item.label} onClick={() => onSide(item.key)}>
-          {item.icon}
-        </button>
+        <Fragment key={item.key}>
+          {before?.[item.key] ?? null}
+          <button type="button" className={side === item.key ? "on" : undefined} aria-label={item.label} title={item.label} onClick={() => onSide(item.key)}>
+            {item.icon}
+          </button>
+        </Fragment>
       ))}
       <span className="grow" />
+      {footer ?? null}
       {onTheme ? (
         <button type="button" aria-label={theme === "light" ? "어두운 테마로" : "밝은 테마로"} title={theme === "light" ? "어두운 테마로" : "밝은 테마로"} style={{ marginBottom: 8 }} onClick={onTheme}>
           <Icon d={theme === "light" ? MOON : SUN} />

@@ -6,18 +6,19 @@ import {
 
 // 관리 메뉴 — 레일의 묶음과 왼쪽 판의 화면 나무(tastedev-admin lib/navigation.ts 와 같은 꼴).
 export type NavItem = { href: string; label: string; icon: LucideIcon };
-export type NavGroup = { key: string; label: string; icon: LucideIcon; items: NavItem[] };
+/** scope — app: 앱 전체(서버 연결 목록), connection: 지금 고른 서버 연결에 딸린 화면. 레일이 둘을 구분선으로 나눈다. */
+export type NavGroup = { key: string; label: string; icon: LucideIcon; scope: 'app' | 'connection'; items: NavItem[] };
 
 export const navGroups: NavGroup[] = [
   // 서버 — DB 관리 도구의 접속 나무처럼 왼쪽 판에 등록된 연결을 늘어놓는다(components/servers/server-explorer.tsx).
-  { key: 'servers', label: '서버', icon: Server, items: [
+  { key: 'servers', label: '서버', icon: Server, scope: 'app', items: [
     { href: '/admin/servers', label: '연결 관리', icon: Cable },
   ] },
-  { key: 'overview', label: '운영', icon: CircleGauge, items: [
+  { key: 'overview', label: '운영', icon: CircleGauge, scope: 'connection', items: [
     { href: '/admin/dashboard', label: '대시보드', icon: CircleGauge },
     { href: '/admin/map-preview', label: '지도 미리보기', icon: Map },
   ] },
-  { key: 'catalog', label: '카탈로그', icon: Layers3, items: [
+  { key: 'catalog', label: '카탈로그', icon: Layers3, scope: 'connection', items: [
     { href: '/admin/catalog/workspaces', label: '워크스페이스', icon: Boxes },
     { href: '/admin/catalog/namespaces', label: '네임스페이스', icon: BookOpen },
     { href: '/admin/catalog/datastores', label: '데이터스토어', icon: Database },
@@ -28,23 +29,30 @@ export const navGroups: NavGroup[] = [
     { href: '/admin/catalog/coverage-stores', label: '커버리지스토어', icon: Database },
     { href: '/admin/catalog/coverages', label: '커버리지', icon: ImageIcon },
   ] },
-  { key: 'services', label: '서비스', icon: Globe, items: [
+  { key: 'services', label: '서비스', icon: Globe, scope: 'connection', items: [
     { href: '/admin/services/wms', label: 'WMS', icon: Activity },
     { href: '/admin/services/wfs', label: 'WFS', icon: Activity },
     { href: '/admin/services/wmts', label: 'WMTS', icon: Activity },
     { href: '/admin/services/wcs', label: 'WCS', icon: Activity },
   ] },
-  { key: 'system', label: '시스템', icon: ServerCog, items: [
+  { key: 'system', label: '시스템', icon: ServerCog, scope: 'connection', items: [
     { href: '/admin/system/status', label: '시스템 상태', icon: ServerCog },
     { href: '/admin/system/settings', label: '전역 설정', icon: Settings },
     { href: '/admin/system/logging', label: '로깅', icon: ScrollText },
     { href: '/admin/system/security', label: '보안', icon: ShieldCheck },
     { href: '/admin/system/operations', label: '운영 작업', icon: Wrench },
-    { href: '/admin/system/account', label: '관리자 계정', icon: KeyRound },
   ] },
 ];
 
-export const navItems = navGroups.flatMap((group) => group.items.map((item) => ({ ...item, group: group.label })));
+/** 앱 단위 화면(연결과 상관없음) — 레일 맨 아래 단추. 주소는 그대로 /admin/system/account. */
+export const appItems: NavItem[] = [
+  { href: '/admin/system/account', label: '관리자 계정', icon: KeyRound },
+];
+
+export const navItems = [
+  ...navGroups.flatMap((group) => group.items.map((item) => ({ ...item, group: group.label }))),
+  ...appItems.map((item) => ({ ...item, group: '관리자' })),
+];
 
 export function isActivePath(href: string, pathname: string) {
   return pathname === href || pathname.startsWith(`${href}/`);

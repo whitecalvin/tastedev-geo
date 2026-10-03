@@ -73,6 +73,9 @@
 .shell .topbar { display: flex; align-items: center; gap: 16px; padding: 0 14px; background: var(--bg-deep); border-bottom: 1px solid var(--line); min-width: 0; white-space: nowrap; overflow: hidden; color: var(--ink-soft); font-size: 13px; }
 .shell .topbar .brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; letter-spacing: 0.02em; color: var(--ink); text-decoration: none; }
 .shell .topbar .brand img { display: block; width: 22px; height: 22px; object-fit: contain; }
+/* 상표 글자(TASTEGEO 관리자) — TASTE 는 글자 색, GEO 는 브랜드 스카이블루. */
+.shell .topbar .brand .brand-word { font-weight: 800; letter-spacing: 0.01em; color: var(--ink); }
+.shell .topbar .brand .brand-geo { color: #469bea; }
 .shell .topbar .grow { flex-grow: 1; }
 .shell .topbar .chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px; border: 1px solid var(--line-soft); border-radius: 6px; background: var(--bg); flex-shrink: 0; }
 .shell .topbar .chip.bad { border-color: var(--bad); color: var(--bad); }
@@ -87,6 +90,14 @@
 .shell .rail button.on { background: var(--bg-chosen); color: var(--accent); }
 .shell .rail button:hover { color: var(--ink); }
 .shell .rail .grow { flex-grow: 1; }
+/* 앱 단위(서버)와 지금 연결에 딸린 묶음 사이 — 구분선과 지금 연결 표지(TASTEGEO 관리자). */
+.shell .rail .rail-separator { width: 24px; height: 1px; margin: 4px 0 2px; background: var(--line-soft); flex-shrink: 0; }
+.shell .rail .rail-connection { width: 36px; height: 28px; border-radius: 6px; color: var(--muted); }
+.shell .rail .rail-connection:hover { background: var(--bg-row); }
+.shell .rail .rail-connection-dot { position: absolute; right: 4px; bottom: 3px; display: grid; line-height: 0; }
+.shell .rail .rail-link { position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 6px; color: var(--muted); text-decoration: none; }
+.shell .rail .rail-link:hover { color: var(--ink); }
+.shell .rail .rail-link.on { background: var(--bg-chosen); color: var(--accent); }
 .shell .rail .rail-count { position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--bad); }
 
 /* ── 왼쪽 판 — 화면 나무 ── */

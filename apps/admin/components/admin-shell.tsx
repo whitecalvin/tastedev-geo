@@ -4,12 +4,13 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { LogOut, Menu, Search, X } from 'lucide-react';
-import { groupOfPath, isActivePath, itemOfPath, navGroups, navItems } from '@/lib/navigation';
+import { appItems, groupOfPath, isActivePath, itemOfPath, navGroups, navItems } from '@/lib/navigation';
 import { Rail, useTheme } from '@/lib/shell/rail';
 import { useKeptSize } from '@/lib/shell/sizing';
 import { AnnouncementBell } from '@/components/announcements/announcement-bell';
 import { ServerExplorer } from '@/components/servers/server-explorer';
 import { ServerSwitcher } from '@/components/servers/server-switcher';
+import { KindIcon, StatusDot } from '@/components/servers/server-badges';
 import { activeServer, useServers, type ServerStatus } from '@/components/servers/server-store';
 import { AnnouncementPreferenceToggle } from '@/components/announcements/announcement-preference-toggle';
 import { AnnouncementStrip } from '@/components/announcements/announcement-strip';
@@ -115,7 +116,9 @@ export function AdminShell({ children, user }: Props) {
   const pathname = usePathname();
   const server = useServerState();
   const servers = useServers();
-  const serverName = activeServer(servers)?.name ?? '서버';
+  const currentServer = activeServer(servers);
+  const serverName = currentServer?.name ?? '서버';
+  const firstConnectionGroup = navGroups.find((entry) => entry.scope === 'connection')?.key;
   // 맨 위 줄 고르기 단추의 점 — 지금 서버의 대시보드 요약 상태.
   const serverStatus: ServerStatus = { state: server === 'healthy' ? 'online' : server === 'offline' ? 'offline' : 'checking', message: serverLabels[server], version: null, ms: null };
   const palette = usePalette();
@@ -137,8 +140,10 @@ export function AdminShell({ children, user }: Props) {
           {/* eslint-disable-next-line @next/next/no-img-element -- 정적 브랜드 이미지, 테마마다 하나만 보인다(app/shell.css) */}
           <img src="/brand/mark-64-reverse.png" alt="" width={64} height={64} className="theme-dark-only" />
           {/* eslint-disable-next-line @next/next/no-img-element -- 정적 브랜드 이미지 */}
-          <img src="/brand/logo-horizontal.png" alt="" width={1500} height={360} className="theme-light-only !h-[22px] !w-auto" />
-          <span><span className="theme-dark-only">TASTEGEO </span><span className="font-normal text-muted">Admin</span></span>
+          <img src="/brand/mark-64.png" alt="" width={64} height={64} className="theme-light-only" />
+          {/* 상표 글자 — 로그인 화면과 같은 짝: TASTE(먹) · GEO(브랜드 스카이블루 #469BEA) · Admin(흐림). */}
+          <span className="brand-word">TASTE<span className="brand-geo">GEO</span></span>
+          <span className="font-normal text-muted">Admin</span>
         </Link>
         <button type="button" onClick={palette.open} className="flex h-[30px] w-[320px] items-center gap-2 rounded-md border border-line bg-surface px-2.5 text-left text-[12.5px] text-muted hover:border-muted">
           <Search size={14} aria-hidden="true" />화면 찾기<kbd className="ml-auto rounded-sm border border-line px-1 text-[11px]">Ctrl K</kbd>
@@ -169,15 +174,40 @@ export function AdminShell({ children, user }: Props) {
 
       <div className="middle" style={{ '--side-width': `${width}px` } as React.CSSProperties}>
         <Rail
-          items={navGroups.map((entry) => ({ key: entry.key, label: entry.label, icon: <entry.icon size={18} aria-hidden="true" /> }))}
+          items={navGroups.map((entry) => ({ key: entry.key, label: entry.scope === 'connection' ? `${entry.label} — ${serverName}` : entry.label, icon: <entry.icon size={18} aria-hidden="true" /> }))}
           side={group.key}
           onSide={(key) => setChosen({ key, path: pathname })}
           theme={theme}
           onTheme={toggleTheme}
+          before={firstConnectionGroup ? {
+            // 앱 단위(서버 연결 목록)와 지금 연결에 딸린 묶음을 나눈다 — 구분선 + 지금 연결 표지(누르면 서버 탐색기).
+            [firstConnectionGroup]: (
+              <>
+                <span className="rail-separator" aria-hidden="true" />
+                <button type="button" className="rail-connection" onClick={() => setChosen({ key: 'servers', path: pathname })} title={`지금 연결: ${serverName} — 아래 묶음은 이 서버의 화면입니다`} aria-label={`지금 연결 ${serverName}, 서버 탐색기 열기`}>
+                  {currentServer ? <KindIcon kind={currentServer.kind} size={16} /> : null}
+                  <span className="rail-connection-dot"><StatusDot status={serverStatus} /></span>
+                </button>
+              </>
+            ),
+          } : undefined}
+          footer={appItems.map((item) => (
+            <Link key={item.href} href={item.href} className={`rail-link${isActivePath(item.href, pathname) ? ' on' : ''}`} title={item.label} aria-label={item.label}>
+              <item.icon size={18} aria-hidden="true" />
+            </Link>
+          ))}
         />
 
         <aside className="panel-side" aria-label="화면 나무">
-          <div className="head"><span>{group.label}</span></div>
+          <div className="head">
+            <span>{group.key === 'servers' ? `${group.label} (연결 ${servers.servers.length}개)` : group.label}</span>
+            {group.scope === 'connection' && currentServer ? (
+              <span className="flex min-w-0 items-center gap-1.5 normal-case tracking-normal" title={`${serverName} · ${currentServer.baseUrl}`}>
+                <KindIcon kind={currentServer.kind} size={12} />
+                <span className="truncate font-normal">{serverName}</span>
+              </span>
+            ) : null}
+          </div>
           <nav className="tree" aria-label="관리 메뉴">
             {group.key === 'servers' ? <ServerExplorer /> : null}
             {group.items.map((item) => {
