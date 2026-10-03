@@ -5,6 +5,7 @@ import type { ServerConnection } from './kinds';
 // 서버별 객체 나무 — DB 관리 도구의 "스키마 › 테이블" 처럼 연결 하나 아래의 카탈로그를 펼쳐 본다. 펼칠 때만 그 서버에 묻는다.
 //
 //   (서버)
+//   ├─ 대시보드 · 지도 미리보기  dashboard · map(잎)
 //   ├─ 워크스페이스            workspaces
 //   │  └─ <ws>                 workspaces/<ws>
 //   │     ├─ 데이터스토어       workspaces/<ws>/datastores
@@ -12,13 +13,17 @@ import type { ServerConnection } from './kinds';
 //   │     ├─ 커버리지스토어     workspaces/<ws>/coveragestores
 //   │     │  └─ <cs>           workspaces/<ws>/coveragestores/<cs> → 커버리지(잎)
 //   │     ├─ 레이어 · 스타일 · 레이어 그룹(잎)
-//   └─ 서비스                  services → WMS · WFS · WMTS · WCS(잎)
+//   ├─ 네임스페이스            namespaces → <ns>(잎)
+//   ├─ 서비스                  services → WMS · WFS · WMTS · WCS(잎)
+//   └─ 시스템                  system → 시스템 상태 · 전역 설정 · 로깅 · 보안 · 운영 작업(잎)
+// 레일의 묶음(운영 · 카탈로그 · 서비스 · 시스템)은 모두 이 나무의 마디다 — 연결에 딸린 화면이므로(사용자 지적 2026-10-03).
 //
 // 마디 경로의 이름 칸은 encodeURIComponent 로 적는다(이름에 `/` 가 있어도 칸이 섞이지 않게).
 
 export type TreeNodeKind =
   | 'folder' | 'workspace' | 'datastore' | 'coveragestore' | 'featuretype' | 'coverage'
-  | 'layer' | 'style' | 'layergroup' | 'service';
+  | 'layer' | 'style' | 'layergroup' | 'service' | 'namespace'
+  | 'dashboard' | 'map' | 'status' | 'settings' | 'logging' | 'security' | 'operations';
 
 export type TreeNode = {
   /** 마디 경로(이 서버 안에서 하나). */
@@ -32,6 +37,11 @@ export type TreeNode = {
 
 const SERVICES = [
   { id: 'wms', label: 'WMS' }, { id: 'wfs', label: 'WFS' }, { id: 'wmts', label: 'WMTS' }, { id: 'wcs', label: 'WCS' },
+] as const;
+
+const SYSTEM_PAGES = [
+  { id: 'status', label: '시스템 상태' }, { id: 'settings', label: '전역 설정' }, { id: 'logging', label: '로깅' },
+  { id: 'security', label: '보안' }, { id: 'operations', label: '운영 작업' },
 ] as const;
 
 const WORKSPACE_FOLDERS: Array<{ segment: string; label: string; resource: ResourceId; leaf: TreeNodeKind; expandable: boolean }> = [
@@ -91,12 +101,24 @@ export async function treeChildren(connection: ServerConnection, path: string): 
 
   if (parts.length === 0) {
     return [
+      { path: 'dashboard', label: '대시보드', kind: 'dashboard', expandable: false, href: '/admin/dashboard' },
+      { path: 'map', label: '지도 미리보기', kind: 'map', expandable: false, href: '/admin/map-preview' },
       { path: 'workspaces', label: '워크스페이스', kind: 'folder', expandable: true, href: PAGE_OF.workspaces },
+      { path: 'namespaces', label: '네임스페이스', kind: 'folder', expandable: true, href: PAGE_OF.namespaces },
       { path: 'services', label: '서비스', kind: 'folder', expandable: true },
+      { path: 'system', label: '시스템', kind: 'folder', expandable: true },
     ];
   }
   if (parts.length === 1 && parts[0] === 'services') {
     return SERVICES.map((one) => ({ path: `services/${one.id}`, label: one.label, kind: 'service', expandable: false, href: `/admin/services/${one.id}` }));
+  }
+  if (parts.length === 1 && parts[0] === 'system') {
+    return SYSTEM_PAGES.map((one) => ({ path: `system/${one.id}`, label: one.label, kind: one.id, expandable: false, href: `/admin/system/${one.id}` }));
+  }
+  if (parts.length === 1 && parts[0] === 'namespaces') {
+    return (await list(connection, 'namespaces', {})).map((name) => ({
+      path: `namespaces/${encode(name)}`, label: name, kind: 'namespace', expandable: false, href: catalogHref('namespaces', { name }),
+    }));
   }
   if (parts[0] !== 'workspaces') throw new TreePathError('알 수 없는 마디입니다.');
 

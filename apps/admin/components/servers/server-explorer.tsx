@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { usePathname } from 'next/navigation';
 import {
-  Boxes, ChevronRight, Database, FileCode2, Folder, Globe, Grid2x2, Image as ImageIcon, Layers3, LoaderCircle,
-  RefreshCw, Search, Table2, X,
+  BookOpen, Boxes, ChevronRight, CircleGauge, Database, FileCode2, Folder, Globe, Grid2x2, Image as ImageIcon, Layers3, LoaderCircle,
+  Map as MapIcon, RefreshCw, ScrollText, Search, ServerCog, Settings, ShieldCheck, Table2, Wrench, X,
 } from 'lucide-react';
 import { KIND_LABELS } from '@/lib/servers/kinds';
 import type { TreeNode, TreeNodeKind } from '@/lib/servers/tree';
@@ -77,8 +78,21 @@ function reloadServer(serverId: string) {
 
 const ICONS: Record<TreeNodeKind, typeof Folder> = {
   folder: Folder, workspace: Boxes, datastore: Database, coveragestore: Database, featuretype: Table2,
-  coverage: ImageIcon, layer: Layers3, style: FileCode2, layergroup: Grid2x2, service: Globe,
+  coverage: ImageIcon, layer: Layers3, style: FileCode2, layergroup: Grid2x2, service: Globe, namespace: BookOpen,
+  dashboard: CircleGauge, map: MapIcon, status: ServerCog, settings: Settings, logging: ScrollText, security: ShieldCheck, operations: Wrench,
 };
+
+/** 지금 보는 화면 — 쓰는 중인 서버의 마디 중 주소가 같은 것을 칠한다(주소의 ?workspace= … 까지 같아야). */
+let here = { path: '', search: '' };
+function isHere(href: string | undefined): boolean {
+  if (!href) return false;
+  const [path, query = ''] = href.split('?');
+  if (path !== here.path) return false;
+  const want = new URLSearchParams(query);
+  const now = new URLSearchParams(here.search);
+  const nowKeys = [...now.keys()].filter((key) => ['workspace', 'store', 'name'].includes(key));
+  return [...want.keys()].length === nowKeys.length && [...want].every(([key, value]) => now.get(key) === value);
+}
 
 /** 찾기 — 이름이 맞거나 받은 아이 중 맞는 것이 있는 마디만 남긴다. */
 function matches(serverId: string, node: TreeNode, needle: string, depth = 0): boolean {
@@ -88,7 +102,7 @@ function matches(serverId: string, node: TreeNode, needle: string, depth = 0): b
   return Boolean(children?.nodes.some((child) => matches(serverId, child, needle, depth + 1)));
 }
 
-function Branch({ serverId, path, depth, needle }: { serverId: string; path: string; depth: number; needle: string }) {
+function Branch({ serverId, path, depth, needle, active }: { serverId: string; path: string; depth: number; needle: string; active: boolean }) {
   useTreeVersion();
   const entry = loaded.get(keyOf(serverId, path));
   const pad = { paddingLeft: 8 + depth * 14 };
@@ -107,19 +121,31 @@ function Branch({ serverId, path, depth, needle }: { serverId: string; path: str
   if (visible.length === 0) return <p className="py-1 text-xs text-muted" style={pad}>{needle ? '맞는 것 없음' : '없음'}</p>;
   return (
     <ul className="m-0 list-none p-0" role="group">
-      {visible.map((node) => <TreeRow key={node.path} serverId={serverId} node={node} depth={depth} needle={needle} />)}
+      {visible.map((node) => <TreeRow key={node.path} serverId={serverId} node={node} depth={depth} needle={needle} active={active} />)}
     </ul>
   );
 }
 
-function TreeRow({ serverId, node, depth, needle }: { serverId: string; node: TreeNode; depth: number; needle: string }) {
+/** 화면 주소가 든 첫 단 폴더(lib/servers/tree.ts 의 뿌리 마디). 연결에 딸리지 않은 화면이면 null. */
+function sectionOf(pathname: string): string | null {
+  if (pathname === '/admin/system/account') return null;
+  if (pathname.startsWith('/admin/system/')) return 'system';
+  if (pathname.startsWith('/admin/services/')) return 'services';
+  if (pathname === '/admin/catalog/namespaces') return 'namespaces';
+  if (pathname.startsWith('/admin/catalog/')) return 'workspaces';
+  if (pathname === '/admin/servers') return null;
+  return '';
+}
+
+function TreeRow({ serverId, node, depth, needle, active }: { serverId: string; node: TreeNode; depth: number; needle: string; active: boolean }) {
   useTreeVersion();
+  const chosen = active && isHere(node.href);
   const open = expanded.has(keyOf(serverId, node.path)) || (needle !== '' && node.expandable && loaded.has(keyOf(serverId, node.path)));
   const Icon = ICONS[node.kind];
   const count = loaded.get(keyOf(serverId, node.path));
   return (
     <li role="treeitem" aria-expanded={node.expandable ? open : undefined} aria-selected={false}>
-      <div className="group flex items-center rounded hover:bg-[var(--bg-row)]" style={{ paddingLeft: 4 + depth * 14 }}>
+      <div className={`group flex items-center rounded ${chosen ? 'bg-[var(--bg-chosen)]' : 'hover:bg-[var(--bg-row)]'}`} style={{ paddingLeft: 4 + depth * 14 }}>
         {node.expandable ? (
           <button type="button" onClick={() => toggle(serverId, node.path)} aria-label={open ? `${node.label} 접기` : `${node.label} 펼치기`} className="grid size-5 shrink-0 place-items-center text-muted hover:text-ink">
             <ChevronRight size={13} aria-hidden="true" className={`transition-transform ${open ? 'rotate-90' : ''}`} />
@@ -130,14 +156,15 @@ function TreeRow({ serverId, node, depth, needle }: { serverId: string; node: Tr
           onClick={() => { if (node.href) void selectServer(serverId, node.href); else if (node.expandable) toggle(serverId, node.path); }}
           onDoubleClick={() => node.expandable && toggle(serverId, node.path)}
           title={node.href ? `${node.label} — 열기` : node.label}
-          className="flex min-w-0 flex-1 items-center gap-1.5 py-[3px] pr-1 text-left text-[12.5px] text-[var(--ink-soft)] group-hover:text-ink"
+          aria-current={chosen ? 'page' : undefined}
+          className={`flex min-w-0 flex-1 items-center gap-1.5 py-[3px] pr-1 text-left text-[12.5px] ${chosen ? 'font-semibold text-accent' : 'text-[var(--ink-soft)] group-hover:text-ink'}`}
         >
-          <Icon size={13} aria-hidden="true" className={`shrink-0 ${node.kind === 'folder' ? 'text-[var(--warn)]' : 'text-muted'}`} />
+          <Icon size={13} aria-hidden="true" className={`shrink-0 ${chosen ? 'text-accent' : node.kind === 'folder' ? 'text-[var(--warn)]' : 'text-muted'}`} />
           <span className="truncate">{node.label}</span>
           {node.kind === 'folder' && count?.state === 'ready' ? <span className="ml-auto pl-1 text-[10.5px] text-muted">{count.nodes.length}</span> : null}
         </button>
       </div>
-      {open && node.expandable ? <Branch serverId={serverId} path={node.path} depth={depth + 1} needle={needle} /> : null}
+      {open && node.expandable ? <Branch serverId={serverId} path={node.path} depth={depth + 1} needle={needle} active={active} /> : null}
     </li>
   );
 }
@@ -147,6 +174,16 @@ export function ServerExplorer() {
   useTreeVersion();
   const [filter, setFilter] = useState('');
   const needle = filter.trim().toLowerCase();
+  const pathname = usePathname();
+  useEffect(() => { here = { path: pathname, search: window.location.search }; emit(); }, [pathname]);
+  // 지금 화면이 든 마디가 보이게 — 쓰는 중인 서버와 그 화면의 첫 단 폴더를 펼친다(접어 둔 것은 다시 펼치지 않고 열기만).
+  useEffect(() => {
+    if (!servers.loaded || !servers.activeId) return;
+    const section = sectionOf(pathname);
+    for (const path of section === null ? [''] : ['', section]) {
+      if (!expanded.has(keyOf(servers.activeId, path))) toggle(servers.activeId, path);
+    }
+  }, [servers.loaded, servers.activeId, pathname]);
 
   useEffect(() => {
     restoreExpanded();
@@ -209,7 +246,7 @@ export function ServerExplorer() {
                   </button>
                 ) : null}
               </div>
-              {open ? <Branch serverId={one.id} path="" depth={1} needle={needle} /> : null}
+              {open ? <Branch serverId={one.id} path="" depth={1} needle={needle} active={chosen} /> : null}
             </li>
           );
         })}

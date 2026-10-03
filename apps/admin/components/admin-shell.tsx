@@ -10,7 +10,6 @@ import { useKeptSize } from '@/lib/shell/sizing';
 import { AnnouncementBell } from '@/components/announcements/announcement-bell';
 import { ServerExplorer } from '@/components/servers/server-explorer';
 import { ServerSwitcher } from '@/components/servers/server-switcher';
-import { KindIcon, StatusDot } from '@/components/servers/server-badges';
 import { activeServer, useServers, type ServerStatus } from '@/components/servers/server-store';
 import { AnnouncementPreferenceToggle } from '@/components/announcements/announcement-preference-toggle';
 import { AnnouncementStrip } from '@/components/announcements/announcement-strip';
@@ -118,15 +117,15 @@ export function AdminShell({ children, user }: Props) {
   const servers = useServers();
   const currentServer = activeServer(servers);
   const serverName = currentServer?.name ?? '서버';
-  const firstConnectionGroup = navGroups.find((entry) => entry.scope === 'connection')?.key;
+  // 레일에는 앱 단위 묶음(서버)만 — 연결에 딸린 화면은 탐색기 나무의 마디다.
+  const railGroups = navGroups.filter((entry) => entry.scope === 'app');
+  const explorerGroup = railGroups[0];
   // 맨 위 줄 고르기 단추의 점 — 지금 서버의 대시보드 요약 상태.
   const serverStatus: ServerStatus = { state: server === 'healthy' ? 'online' : server === 'offline' ? 'offline' : 'checking', message: serverLabels[server], version: null, ms: null };
   const palette = usePalette();
   const sheetRef = useRef<HTMLDialogElement>(null);
-  const [chosen, setChosen] = useState<{ key: string; path: string } | null>(null);
-  // 레일에서 고른 묶음은 그 주소에 있는 동안만 — 다른 화면으로 가면 그 화면의 묶음이 다시 앞에 온다.
-  const picked = chosen && chosen.path === pathname ? chosen.key : groupOfPath(pathname);
-  const group = navGroups.find((entry) => entry.key === picked) ?? navGroups[0];
+  // 아래 상태 줄의 「묶음 › 화면」.
+  const group = navGroups.find((entry) => entry.key === groupOfPath(pathname)) ?? navGroups[0];
   const current = itemOfPath(pathname);
   const [theme, toggleTheme] = useTheme('tastegeo-admin-theme');
   const { size: width, handle } = useKeptSize('tastegeo-admin.side-width', SIDE, 'x');
@@ -174,23 +173,11 @@ export function AdminShell({ children, user }: Props) {
 
       <div className="middle" style={{ '--side-width': `${width}px` } as React.CSSProperties}>
         <Rail
-          items={navGroups.map((entry) => ({ key: entry.key, label: entry.scope === 'connection' ? `${entry.label} — ${serverName}` : entry.label, icon: <entry.icon size={18} aria-hidden="true" /> }))}
-          side={group.key}
-          onSide={(key) => setChosen({ key, path: pathname })}
+          items={railGroups.map((entry) => ({ key: entry.key, label: entry.label, icon: <entry.icon size={18} aria-hidden="true" /> }))}
+          side={explorerGroup.key}
+          onSide={() => undefined}
           theme={theme}
           onTheme={toggleTheme}
-          before={firstConnectionGroup ? {
-            // 앱 단위(서버 연결 목록)와 지금 연결에 딸린 묶음을 나눈다 — 구분선 + 지금 연결 표지(누르면 서버 탐색기).
-            [firstConnectionGroup]: (
-              <>
-                <span className="rail-separator" aria-hidden="true" />
-                <button type="button" className="rail-connection" onClick={() => setChosen({ key: 'servers', path: pathname })} title={`지금 연결: ${serverName} — 아래 묶음은 이 서버의 화면입니다`} aria-label={`지금 연결 ${serverName}, 서버 탐색기 열기`}>
-                  {currentServer ? <KindIcon kind={currentServer.kind} size={16} /> : null}
-                  <span className="rail-connection-dot"><StatusDot status={serverStatus} /></span>
-                </button>
-              </>
-            ),
-          } : undefined}
           footer={appItems.map((item) => (
             <Link key={item.href} href={item.href} className={`rail-link${isActivePath(item.href, pathname) ? ' on' : ''}`} title={item.label} aria-label={item.label}>
               <item.icon size={18} aria-hidden="true" />
@@ -198,19 +185,12 @@ export function AdminShell({ children, user }: Props) {
           ))}
         />
 
-        <aside className="panel-side" aria-label="화면 나무">
-          <div className="head">
-            <span>{group.key === 'servers' ? `${group.label} (연결 ${servers.servers.length}개)` : group.label}</span>
-            {group.scope === 'connection' && currentServer ? (
-              <span className="flex min-w-0 items-center gap-1.5 normal-case tracking-normal" title={`${serverName} · ${currentServer.baseUrl}`}>
-                <KindIcon kind={currentServer.kind} size={12} />
-                <span className="truncate font-normal">{serverName}</span>
-              </span>
-            ) : null}
-          </div>
+        <aside className="panel-side" aria-label="서버 탐색기">
+          {/* 왼쪽 판은 늘 서버 탐색기 — 대시보드 · 카탈로그 · 서비스 · 시스템은 연결마다 나무의 마디다(components/servers/server-explorer.tsx). */}
+          <div className="head"><span>{`${explorerGroup.label} (연결 ${servers.servers.length}개)`}</span></div>
           <nav className="tree" aria-label="관리 메뉴">
-            {group.key === 'servers' ? <ServerExplorer /> : null}
-            {group.items.map((item) => {
+            <ServerExplorer />
+            {explorerGroup.items.map((item) => {
               const here = isActivePath(item.href, pathname);
               return (
                 <Link key={item.href} href={item.href} className={`group${here ? ' chosen' : ''}`} aria-current={here ? 'page' : undefined}>

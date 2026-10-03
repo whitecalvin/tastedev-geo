@@ -21,7 +21,7 @@ export function MapPreview() {
   const [styles, setStyles] = useState<NamedResource[]>([]);
   const [layer, setLayer] = useState(''); const [style, setStyle] = useState(''); const [opacity, setOpacity] = useState(100); const [visible, setVisible] = useState(true); const [loading, setLoading] = useState(true); const [mapError, setMapError] = useState(''); const [featureInfo, setFeatureInfo] = useState<unknown>(null); const [requestUrl, setRequestUrl] = useState('');
 
-  useEffect(() => { fetch('/api/tastegeo/workspaces').then((response) => response.json() as Promise<NamedResource[]>).then((items) => { setWorkspaces(items); if (items[0]?.name) setWorkspace(items[0].name); }).catch(() => setMapError('워크스페이스를 불러오지 못했습니다.')); }, []);
+  useEffect(() => { fetch('/api/tastegeo/workspaces').then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.json() as Promise<NamedResource[]>; }).then((value) => { const items = Array.isArray(value) ? value : []; setWorkspaces(items); if (items[0]?.name) setWorkspace(items[0].name); }).catch(() => setMapError('워크스페이스를 불러오지 못했습니다.')); }, []);
   useEffect(() => {
     if (!workspace) return;
     Promise.all([

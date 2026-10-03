@@ -21,10 +21,13 @@ function serve(routes: Record<string, unknown>) {
 describe('server object tree', () => {
   afterEach(() => mock.restoreAll());
 
-  it('starts with workspaces and services, and lists the four OGC services without asking the server', async () => {
+  it('starts with the connection pages and folders, and lists services and system pages without asking the server', async () => {
     const asked = serve({});
     const root = await treeChildren(geoserver, '');
-    assert.deepEqual(root.map((node) => node.path), ['workspaces', 'services']);
+    assert.deepEqual(root.map((node) => node.path), ['dashboard', 'map', 'workspaces', 'namespaces', 'services', 'system']);
+    assert.deepEqual(root.filter((node) => !node.expandable).map((node) => node.href), ['/admin/dashboard', '/admin/map-preview']);
+    const system = await treeChildren(geoserver, 'system');
+    assert.deepEqual(system.map((node) => node.href), ['/admin/system/status', '/admin/system/settings', '/admin/system/logging', '/admin/system/security', '/admin/system/operations']);
     const services = await treeChildren(geoserver, 'services');
     assert.deepEqual(services.map((node) => [node.label, node.href]), [
       ['WMS', '/admin/services/wms'], ['WFS', '/admin/services/wfs'], ['WMTS', '/admin/services/wmts'], ['WCS', '/admin/services/wcs'],
