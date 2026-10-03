@@ -249,9 +249,12 @@ install -m 0755 "${source_dir}/packaging/linux/apply-package-services.sh" "${deb
 install -m 0644 "${source_dir}/apps/admin/scripts/hash-admin-password.mjs" "${deb_root}/usr/libexec/tastegeo/hash-admin-password.mjs"
 install -m 0755 "${source_dir}/packaging/linux/open-admin.sh" "${deb_root}/usr/bin/tastegeo-open"
 cp -a -- "${package_root}/admin/." "${deb_root}/opt/tastegeo/admin/"
-# 공용 패키저는 payload 의 admin 을 자원으로 보고 /usr/lib/tastegeo/admin 에도 넣는다. 서비스는 /opt/tastegeo/admin 만
-# 쓰므로 쓰이지 않는 한 벌을 뺀다. AppImage 는 그 자원 경로를 쓸 수 있어 손대지 않는다.
-rm -rf -- "${deb_root}/usr/lib/tastegeo/admin"
+# 공용 패키저(cargo-packager)는 payload 의 admin 을 자원으로 보고 /usr/lib/<주 실행 파일 이름>/admin 에도 넣는다.
+# 서비스는 /opt/tastegeo/admin 만 쓰므로 쓰이지 않는 한 벌을 뺀다. 예전에는 /usr/lib/tastegeo/admin 을 지워 빗나가,
+# /usr/lib/tastegeo-server/admin 에 관리자 웹(1,737 파일)이 한 벌 더 남아 deb · rpm 이 두 배였다(0.1.9 까지).
+# AppImage 는 그 자원 경로를 쓸 수 있어 손대지 않는다.
+rm -rf -- "${deb_root}/usr/lib/tastegeo/admin" "${deb_root}/usr/lib/tastegeo-server/admin"
+rmdir -- "${deb_root}/usr/lib/tastegeo-server" 2>/dev/null || true
 install -d -m 0755 "${deb_root}/usr/lib/tastegeo/node/bin"
 install -m 0755 "$node_source" "${deb_root}${bundled_node_path}"
 install -m 0644 "$node_license" "${deb_root}/usr/share/doc/tastegeo/node-LICENSE"
