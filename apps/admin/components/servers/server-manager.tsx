@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Pencil, PlugZap, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { ClipboardPaste, CopyPlus, Pencil, PlugZap, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { AUTH_LABELS, AUTH_MODES, KIND_LABELS, SERVER_KINDS, URL_EXAMPLES, type AuthMode, type ServerConnectionView, type ServerKind } from '@/lib/servers/kinds';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState, Section } from '@/components/ui/section';
@@ -13,7 +13,7 @@ import {
   buttonClass, dangerSolidButtonClass, dialogClass, iconButtonClass, inputClass, labelClass, primaryButtonClass,
 } from '@/lib/ui';
 import { KindIcon, StatusDot } from './server-badges';
-import { probeAllServers, probeServer, refreshServers, selectServer, useServers } from './server-store';
+import { copyServer, pasteServer, probeAllServers, probeServer, refreshServers, selectServer, useServers } from './server-store';
 
 type Draft = { id: string | null; name: string; kind: ServerKind; baseUrl: string; authMode: AuthMode; username: string; secret: string; timeoutMs: number; hasSecret: boolean };
 
@@ -81,6 +81,28 @@ export function ServerManager() {
     void probeServer(saved.id);
   };
 
+  // 복사 · 붙여넣기 — 탐색기와 같은 클립보드(server-store). 비밀 값은 서버에서만 옮긴다(/api/servers/<id>/copy).
+  const [pastedId, setPastedId] = useState<string | null>(null);
+  const copy = (one: ServerConnectionView) => {
+    copyServer(one);
+    setNotice({ tone: 'ok', text: `「${one.name}」 연결을 복사했습니다. 붙여넣으면 사본을 만듭니다.` });
+  };
+  const paste = async () => {
+    if (!servers.copied || !servers.editable) return;
+    const { error, created } = await pasteServer();
+    if (error || !created) { setNotice({ tone: 'danger', text: error ?? '붙여넣지 못했습니다.' }); return; }
+    setNotice({ tone: 'ok', text: `「${created.name}」 연결을 만들었습니다. 이름 · 계정을 바꾸려면 수정하세요.` });
+    setPastedId(created.id);
+    window.setTimeout(() => document.querySelector<HTMLElement>(`[data-connection-row="${CSS.escape(created.id)}"]`)?.focus(), 80);
+  };
+  const rowKeys = (one: ServerConnectionView) => (event: React.KeyboardEvent<HTMLTableRowElement>) => {
+    if (event.target !== event.currentTarget) return;
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
+    const key = event.key.toLowerCase();
+    if (key === 'c') { event.preventDefault(); copy(one); }
+    else if (key === 'v') { event.preventDefault(); void paste(); }
+  };
+
   const remove = async () => {
     if (!removing) return;
     const { ok, body } = await send(`/api/servers/${encodeURIComponent(removing.id)}`, 'DELETE');
@@ -97,6 +119,15 @@ export function ServerManager() {
         description="여러 TASTEGEO · GeoServer 서버를 등록해 두고 골라 씁니다(DB 관리 도구의 접속처럼). 고른 연결은 이 브라우저에만 적용되고, 카탈로그 · 서비스 · 지도 · 시스템 화면이 모두 그 연결의 서버를 봅니다."
       >
         <button type="button" onClick={() => { void refreshServers().then(probeAllServers); }} className={buttonClass}><RefreshCw size={14} aria-hidden="true" />상태 다시 묻기</button>
+        <button
+          type="button"
+          disabled={!servers.copied || !servers.editable}
+          onClick={() => { void paste(); }}
+          title={servers.copied ? `「${servers.copied.name}」의 사본 만들기 (Ctrl+V)` : '먼저 연결을 복사하세요'}
+          className={buttonClass}
+        >
+          <ClipboardPaste size={14} aria-hidden="true" />붙여넣기
+        </button>
         <button type="button" disabled={!servers.editable} onClick={() => open(EMPTY)} className={primaryButtonClass}><Plus size={14} aria-hidden="true" />연결 더하기</button>
       </PageHeader>
 
@@ -108,13 +139,20 @@ export function ServerManager() {
       <Section title="연결" aside={`${servers.servers.length}개`}>
         {servers.servers.length === 0 ? <EmptyState>{servers.error ?? '불러오는 중…'}</EmptyState> : (
           <TableWrap label="연결 표">
-            <thead><tr><Th>이름</Th><Th>종류</Th><Th>주소</Th><Th>인증</Th><Th>상태</Th><Th className="w-40 text-right">작업</Th></tr></thead>
+            <thead><tr><Th>이름</Th><Th>종류</Th><Th>주소</Th><Th>인증</Th><Th>상태</Th><Th className="w-48 text-right">작업</Th></tr></thead>
             <tbody>
               {servers.servers.map((one) => {
                 const status = servers.statuses[one.id];
                 const chosen = one.id === servers.activeId;
                 return (
-                  <tr key={one.id} className={chosen ? 'bg-[var(--bg-chosen)]' : 'hover:bg-[var(--bg-row)]'}>
+                  <tr
+                    key={one.id}
+                    data-connection-row={one.id}
+                    tabIndex={0}
+                    onKeyDown={rowKeys(one)}
+                    aria-label={`${one.name} — Ctrl+C 복사 · Ctrl+V 붙여넣기`}
+                    className={`outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)] ${chosen ? 'bg-[var(--bg-chosen)]' : one.id === pastedId ? 'bg-[var(--bg-row)]' : 'hover:bg-[var(--bg-row)]'}`}
+                  >
                     <Td label="이름">
                       <span className="flex items-center gap-2 font-semibold">
                         <KindIcon kind={one.kind} />{one.name}
@@ -130,6 +168,7 @@ export function ServerManager() {
                       <span className="inline-flex justify-end gap-0.5">
                         <button type="button" disabled={chosen} onClick={() => { void selectServer(one.id, router); }} className={`${buttonClass} !h-8 !px-2 text-xs`}>쓰기</button>
                         <button type="button" onClick={() => { void probeServer(one.id); }} className={iconButtonClass} aria-label={`${one.name} 연결 시험`} title="연결 시험"><PlugZap size={15} /></button>
+                        <button type="button" onClick={() => copy(one)} className={iconButtonClass} aria-label={`${one.name} 복사`} title="복사 (Ctrl+C) — 붙여넣으면 같은 설정의 사본"><CopyPlus size={15} /></button>
                         <button type="button" disabled={one.builtin || !servers.editable} onClick={() => open(draftFrom(one))} className={iconButtonClass} aria-label={`${one.name} 수정`} title={one.builtin ? '기본 서버는 admin.env 에서 수정합니다' : '수정'}><Pencil size={15} /></button>
                         <button type="button" disabled={one.builtin || !servers.editable} onClick={() => setRemoving(one)} className={`${iconButtonClass} hover:text-danger`} aria-label={`${one.name} 지우기`} title={one.builtin ? '기본 서버는 지울 수 없습니다' : '지우기'}><Trash2 size={15} /></button>
                       </span>

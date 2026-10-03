@@ -16,5 +16,5 @@ export function Th({ children, className = "" }: { children?: React.ReactNode; c
 }
 
 export function Td({ children, className = "", label }: { children?: React.ReactNode; className?: string; /** 좁은 화면에서 값 앞에 붙는 항목 이름(보통 그 열의 머리칸). */ label?: string }) {
-  return <td data-label={label} className={`border-b border-line px-3 py-2.5 align-top lg:py-1.5 ${className}`}>{children}</td>;
+  return <td data-label={label} className={`border-b border-line px-3 py-2.5 align-middle lg:py-1.5 ${className}`}>{children}</td>;
 }
