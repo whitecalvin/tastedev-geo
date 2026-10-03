@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { ChevronLeft, ChevronRight, FileUp, Pencil, Plus, RefreshCw, Search, Trash2, X } from 'lucide-react';
 import { extractResourceList, resourceDefinitions, type ResourceId } from '@/lib/tastegeo/resources';
 import type { ApiErrorBody, NamedResource } from '@/lib/tastegeo/types';
@@ -37,18 +38,33 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
   const [danger, setDanger] = useState<{ name: string; confirmation: string; recurse: boolean } | null>(null);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
-  // 객체 나무(components/servers/server-explorer.tsx)에서 열면 ?workspace=&store=&name= — 범위를 미리 고르고 그 항목의 상세를 연다.
-  const [pendingName, setPendingName] = useState<string | null>(null);
+  // 객체 나무(components/servers/server-explorer.tsx)에서 열면 ?workspace=&store=&name=&action= — 범위를 미리 고르고
+  // 그 항목의 상세(또는 action=create · edit · delete 창)를 연다. action 은 한 번 받으면 주소에서 지운다(새로 읽어도 다시 열리지 않게).
+  // 범위 · 이름이 바뀌면 셸이 본문을 새로 그리고(components/admin-shell.tsx), action 만 바뀌면 이 화면이 그대로 받는다.
+  const searchParams = useSearchParams();
+  const queryWorkspace = searchParams.get('workspace')?.slice(0, 160) || undefined;
+  const queryStore = searchParams.get('store')?.slice(0, 160) || undefined;
+  const queryName = searchParams.get('name')?.slice(0, 160) || null;
+  const rawAction = searchParams.get('action');
+  const queryAction = rawAction === 'create' || rawAction === 'edit' || rawAction === 'delete' ? rawAction : null;
+  const [pending, setPending] = useState<{ name: string | null; action: 'open' | 'create' | 'edit' | 'delete' } | null>(null);
+  const firstQuery = useRef(true);
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const workspace = params.get('workspace')?.slice(0, 160) || undefined;
-    const store = params.get('store')?.slice(0, 160) || undefined;
-    const name = params.get('name')?.slice(0, 160) || null;
+    const initial = firstQuery.current;
+    firstQuery.current = false;
+    if (!initial && !queryAction) return;
     queueMicrotask(() => {
-      if (workspace || store) setScope({ workspace, store });
-      if (name) setPendingName(name);
+      if (queryWorkspace || queryStore) setScope({ workspace: queryWorkspace, store: queryStore });
+      if (queryAction) setPending({ name: queryName, action: queryAction });
+      else if (queryName) setPending({ name: queryName, action: 'open' });
     });
-  }, []);
+    if (rawAction !== null) {
+      const next = new URLSearchParams(window.location.search);
+      next.delete('action');
+      const text = next.toString();
+      window.history.replaceState(null, '', `${window.location.pathname}${text ? `?${text}` : ''}`);
+    }
+  }, [queryWorkspace, queryStore, queryName, queryAction, rawAction]);
 
   const scopeReady = definition.scope === 'none' || Boolean(scope.workspace && (definition.scope !== 'workspace-store' || scope.store));
   useEffect(() => { fetch('/api/tastegeo/workspaces').then((response) => response.ok ? response.json() as Promise<NamedResource[]> : Promise.resolve([] as NamedResource[])).then((value) => { setWorkspaces(value); if (value[0]?.name) setScope((current) => (current.workspace ? current : { ...current, workspace: value[0].name })); }).catch(() => undefined); }, [scope.workspace]);
@@ -75,13 +91,6 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
     try { const response = await fetch(apiUrl(resource, scope, name), { cache: 'no-store' }); const value = await response.json(); if (!response.ok) throw value; setSelected({ name, value }); }
     catch (caught) { setNotice({ kind: 'error', text: (caught as ApiErrorBody).message ?? '상세 정보를 불러오지 못했습니다.' }); }
   };
-  useEffect(() => {
-    if (!pendingName || loading || !scopeReady) return;
-    if (!items.some((item) => item.name === pendingName)) return;
-    const name = pendingName;
-    queueMicrotask(() => { setPendingName(null); void openDetail(name); });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- openDetail 은 매번 새로 만들어지지만 범위(scope)만 본다
-  }, [pendingName, loading, scopeReady, items]);
 
   const openEditor = async (mode: 'create' | 'edit', name = '') => {
     setNotice(null);
@@ -92,7 +101,7 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
       const value = isStyle ? await response.text() : await response.json();
       if (!response.ok) throw (isStyle ? { message: value } : value);
       setEditor({ mode, name, text: isStyle ? value as string : JSON.stringify(value, null, 2) });
-    } catch (caught) { setNotice({ kind: 'error', text: (caught as ApiErrorBody).message ?? '편집 데이터를 불러오지 못했습니다.' }); }
+    } catch (caught) { setNotice({ kind: 'error', text: (caught as ApiErrorBody).message ?? '수정할 데이터를 불러오지 못했습니다.' }); }
   };
   const save = async () => {
     if (!editor) return;
@@ -118,6 +127,25 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
     } catch (caught) { setNotice({ kind: 'error', text: caught instanceof Error ? caught.message : '삭제하지 못했습니다.' }); }
     finally { setSaving(false); }
   };
+
+  // 주소로 받은 일(상세 · 만들기 · 수정 · 삭제)을 범위가 갖춰지고 목록이 온 뒤에 한다.
+  useEffect(() => {
+    if (!pending || loading || !scopeReady) return;
+    const { name, action } = pending;
+    if (action === 'create') {
+      if (!definition.canCreate) { queueMicrotask(() => setPending(null)); return; }
+      queueMicrotask(() => { setPending(null); void openEditor('create'); });
+      return;
+    }
+    if (!name || !items.some((item) => item.name === name)) return;
+    queueMicrotask(() => {
+      setPending(null);
+      if (action === 'edit') void openEditor('edit', name);
+      else if (action === 'delete') setDanger({ name, confirmation: '', recurse: false });
+      else void openDetail(name);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- openDetail · openEditor 는 매번 새로 만들어지지만 범위(scope)만 본다
+  }, [pending, loading, scopeReady, items]);
 
   const storeLabel = resource === 'coverages' ? '커버리지스토어' : '데이터스토어';
 
@@ -149,7 +177,7 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
                   <Td label="번호" className="num font-mono text-muted">{(page - 1) * PAGE_SIZE + index + 1}</Td>
                   <Td label="이름"><button type="button" onClick={() => void openDetail(item.name)} className="font-semibold text-accent hover:underline">{item.name}</button></Td>
                   <Td label="REST 리소스" className="max-w-md truncate font-mono text-xs text-muted">{item.href ?? '상세 조회 가능'}</Td>
-                  <Td className="text-right"><span className="inline-flex justify-end gap-0.5"><button type="button" onClick={() => void openEditor('edit', item.name)} className={iconButtonClass} aria-label={`${item.name} 편집`}><Pencil size={15} /></button><button type="button" onClick={() => setDanger({ name: item.name, confirmation: '', recurse: false })} className={`${iconButtonClass} hover:text-danger`} aria-label={`${item.name} 삭제`}><Trash2 size={15} /></button></span></Td>
+                  <Td className="text-right"><span className="inline-flex justify-end gap-0.5"><button type="button" onClick={() => void openEditor('edit', item.name)} className={iconButtonClass} aria-label={`${item.name} 수정`}><Pencil size={15} /></button><button type="button" onClick={() => setDanger({ name: item.name, confirmation: '', recurse: false })} className={`${iconButtonClass} hover:text-danger`} aria-label={`${item.name} 삭제`}><Trash2 size={15} /></button></span></Td>
                 </tr>
               ))}
             </tbody>
@@ -168,7 +196,7 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
           <div className="min-w-0"><p className="text-xs text-muted">{definition.singular} 상세</p><h2 className="mt-0.5 text-lg font-bold break-all">{selected.name}</h2></div>
           <button type="button" onClick={() => setSelected(null)} className={iconButtonClass} aria-label="닫기"><X size={18} /></button>
         </header>
-        <div className="flex gap-2 px-5 pt-4"><button type="button" onClick={() => void openEditor('edit', selected.name)} className={buttonClass}><Pencil size={14} aria-hidden="true" />편집</button><button type="button" onClick={() => setDanger({ name: selected.name, confirmation: '', recurse: false })} className={dangerButtonClass}><Trash2 size={14} aria-hidden="true" />삭제</button></div>
+        <div className="flex gap-2 px-5 pt-4"><button type="button" onClick={() => void openEditor('edit', selected.name)} className={buttonClass}><Pencil size={14} aria-hidden="true" />수정</button><button type="button" onClick={() => setDanger({ name: selected.name, confirmation: '', recurse: false })} className={dangerButtonClass}><Trash2 size={14} aria-hidden="true" />삭제</button></div>
         <div className="min-h-0 flex-1 p-5"><JsonViewer value={selected.value} className="h-full" /></div>
       </aside>
     </div> : null}

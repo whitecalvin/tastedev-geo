@@ -115,11 +115,12 @@ export function AdminShell({ children, user }: Props) {
   const server = useServerState();
   const servers = useServers();
   // 본문은 쓰는 서버나 주소의 물음(?workspace= …)이 바뀌면 새로 그린다 — 앱 안에서 옮겨도 화면들이 새로 받는다(페이지를 다시 읽지 않고).
-  const query = useSearchParams().toString();
+  // ?action=(만들기 · 수정 · 삭제 창 열기)은 같은 화면 안의 일이므로 다시 그리지 않는다.
+  const searchParams = useSearchParams();
+  const query = useMemo(() => { const params = new URLSearchParams(searchParams.toString()); params.delete('action'); return params.toString(); }, [searchParams]);
   const currentServer = activeServer(servers);
   const serverName = currentServer?.name ?? '서버';
   // 아이콘 레일은 두지 않는다 — 왼쪽 판은 늘 서버 탐색기이고, 연결에 딸린 화면은 그 나무의 마디다(사용자 지적 2026-10-03).
-  const explorerGroup = navGroups.find((entry) => entry.scope === 'app') ?? navGroups[0];
   // 맨 위 줄 고르기 단추의 점 — 지금 서버의 대시보드 요약 상태.
   const serverStatus: ServerStatus = { state: server === 'healthy' ? 'online' : server === 'offline' ? 'offline' : 'checking', message: serverLabels[server], version: null, ms: null };
   const palette = usePalette();
@@ -175,20 +176,10 @@ export function AdminShell({ children, user }: Props) {
       </header>
 
       <div className="middle" style={{ '--side-width': `${width}px` } as React.CSSProperties}>
-        <aside className="panel-side" aria-label="서버 탐색기">
-          {/* 왼쪽 판은 늘 서버 탐색기 — 대시보드 · 카탈로그 · 서비스 · 시스템은 연결마다 나무의 마디다(components/servers/server-explorer.tsx). */}
-          <div className="head"><span>{`${explorerGroup.label} (연결 ${servers.servers.length}개)`}</span></div>
+        <aside className="panel-side" aria-label="연결 탐색기">
+          {/* 왼쪽 판은 늘 연결 탐색기 — 대시보드 · 카탈로그 · 서비스 · 시스템은 연결마다 나무의 마디다(components/servers/server-explorer.tsx). */}
           <nav className="tree" aria-label="관리 메뉴">
             <ServerExplorer />
-            {explorerGroup.items.map((item) => {
-              const here = isActivePath(item.href, pathname);
-              return (
-                <Link key={item.href} href={item.href} className={`group${here ? ' chosen' : ''}`} aria-current={here ? 'page' : undefined}>
-                  <item.icon size={16} aria-hidden="true" />
-                  <span className="name">{item.label}</span>
-                </Link>
-              );
-            })}
           </nav>
           <p className="foot">Ctrl K 로 화면을 찾습니다</p>
         </aside>

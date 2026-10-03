@@ -2711,7 +2711,7 @@ dependencies = [
 
 [[package]]
 name = "tastegeo-server"
-version = "0.1.8"
+version = "0.1.9"
 dependencies = [
  "async-trait",
  "axum",
@@ -2900,7 +2900,7 @@ dependencies = [
 
 [[package]]
 name = "tastegeo-windows-service"
-version = "0.1.8"
+version = "0.1.9"
 dependencies = [
  "serde",
  "serde_json",

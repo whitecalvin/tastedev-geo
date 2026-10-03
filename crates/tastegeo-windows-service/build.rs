@@ -8,12 +8,15 @@ fn embed_windows_resources() {
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
     }
-    let ico = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packaging/windows/tastegeo.ico");
+    let ico = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../packaging/windows/tastegeo.ico");
     println!("cargo:rerun-if-changed={}", ico.display());
     let mut resource = winresource::WindowsResource::new();
     resource
         .set_icon(ico.to_string_lossy().as_ref())
         .set("ProductName", "TASTEGEO")
         .set("FileDescription", "TASTEGEO Service");
-    resource.compile().expect("failed to compile TASTEGEO Windows resources");
+    resource
+        .compile()
+        .expect("failed to compile TASTEGEO Windows resources");
 }

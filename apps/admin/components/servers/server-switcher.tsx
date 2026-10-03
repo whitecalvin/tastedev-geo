@@ -38,17 +38,17 @@ export function ServerSwitcher({ status, compact = false }: { status: ServerStat
         onClick={() => setOpen((was) => !was)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        title={current ? `${current.name} · ${current.baseUrl} — 눌러 서버 바꾸기` : '서버 고르기'}
+        title={current ? `${current.name} · ${current.baseUrl} — 눌러 연결 바꾸기` : '연결 고르기'}
         className={`flex items-center gap-2 rounded-md border border-[var(--line-soft)] bg-[var(--bg)] px-2.5 text-[13px] ${compact ? 'h-9' : 'h-[28px]'} hover:border-muted`}
       >
         <StatusDot status={status} />
         {current ? <KindIcon kind={current.kind} size={14} /> : null}
-        <span className={`truncate ${compact ? 'max-w-[9rem]' : 'max-w-[14rem]'}`}>{current?.name ?? '서버'}</span>
+        <span className={`truncate ${compact ? 'max-w-[9rem]' : 'max-w-[14rem]'}`}>{current?.name ?? '연결'}</span>
         <ChevronDown size={13} aria-hidden="true" className="text-muted" />
       </button>
       {open ? (
-        <div role="listbox" aria-label="서버 고르기" className="absolute right-0 top-[calc(100%+6px)] z-40 w-[min(26rem,calc(100vw-24px))] border border-line bg-[var(--bg-panel)] py-1 text-[13px] shadow-[var(--shadow-deep)]">
-          <p className="px-3 pb-1 pt-2 text-[11px] font-semibold tracking-[0.08em] text-muted">서버 연결</p>
+        <div role="listbox" aria-label="연결 고르기" className="absolute right-0 top-[calc(100%+6px)] z-40 w-[min(26rem,calc(100vw-24px))] border border-line bg-[var(--bg-panel)] py-1 text-[13px] shadow-[var(--shadow-deep)]">
+          <p className="px-3 pb-1 pt-2 text-[11px] font-semibold tracking-[0.08em] text-muted">연결</p>
           {servers.servers.map((one) => {
             const chosen = one.id === servers.activeId;
             return (

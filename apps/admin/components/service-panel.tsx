@@ -68,7 +68,7 @@ export function ServicePanel({ service }: { service: ServiceId }) {
 
       {loading ? <Loading /> : error ? <Notice tone="danger" title="서비스 사용 불가">{error}</Notice> : (
         <div className="grid gap-8 xl:grid-cols-[.9fr_1.1fr]">
-          <Section title="서비스 설정" aside={editing ? null : <button type="button" onClick={() => setEditing(true)} className="inline-flex items-center gap-1 text-accent hover:underline"><Pencil size={12} aria-hidden="true" />편집</button>}>
+          <Section title="서비스 설정" aside={editing ? null : <button type="button" onClick={() => setEditing(true)} className="inline-flex items-center gap-1 text-accent hover:underline"><Pencil size={12} aria-hidden="true" />수정</button>}>
             {editing ? (
               <div className="flex flex-col gap-3">
                 <textarea value={text} onChange={(event) => setText(event.target.value)} spellCheck={false} aria-label={`${config.label} 설정 JSON`} className={`${codeAreaClass} h-[430px]`} />

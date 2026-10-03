@@ -10,11 +10,24 @@ import { Notice } from '@/components/ui/notice';
 import { buttonClass, inputClass, labelClass } from '@/lib/ui';
 import { JsonViewer } from './json-viewer';
 
+/** 1×1 투명 PNG — 그림이 아닌 WMS 응답 자리에 넣는다. */
+const BLANK_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+
+/** WMS 오류 응답(ServiceException XML · JSON · 글)에서 사람이 읽을 한 줄을 뽑는다. */
+function wmsErrorText(text: string): string {
+  const exception = text.match(/<(?:ows:)?(?:ServiceException|ExceptionText)[^>]*>([\s\S]*?)<\//i)?.[1];
+  let message = exception ?? '';
+  if (!message) { try { message = String((JSON.parse(text) as { message?: unknown }).message ?? ''); } catch { message = text.startsWith('<') ? '' : text; } }
+  return message.replace(/\s+/g, ' ').trim().slice(0, 200);
+}
+
 export function MapPreview() {
   const mapElement = useRef<HTMLDivElement>(null);
   const mapRef = useRef<import('ol/Map').default | null>(null);
   const sourceRef = useRef<import('ol/source/ImageWMS').default | null>(null);
   const layerRef = useRef<import('ol/layer/Image').default<import('ol/source/ImageWMS').default> | null>(null);
+  // 지도가 만들어진 뒤 레이어 설정 효과를 한 번 더 돌린다(그 전에 고른 레이어도 켜지게).
+  const [mapReady, setMapReady] = useState(false);
   const [workspaces, setWorkspaces] = useState<NamedResource[]>([]);
   const [workspace, setWorkspace] = useState('');
   const [layers, setLayers] = useState<NamedResource[]>([]);
@@ -35,7 +48,28 @@ export function MapPreview() {
     Promise.all([import('ol/Map'), import('ol/View'), import('ol/layer/Image'), import('ol/source/ImageWMS'), import('ol/control')]).then(([MapModule, ViewModule, ImageLayerModule, ImageWMSModule, controlModule]) => {
       if (disposed || !mapElement.current) return;
       const source = new ImageWMSModule.default({ url: '/api/tastegeo/map', params: { LAYERS: '', STYLES: '', FORMAT: 'image/png', TRANSPARENT: true }, ratio: 1, serverType: 'geoserver' });
-      const imageLayer = new ImageLayerModule.default({ source, opacity: 1 });
+      const imageLayer = new ImageLayerModule.default({ source, opacity: 1, visible: false }); // 레이어를 고르면 켠다(아래 효과)
+      // 그림을 직접 받는다 — 그림이 아닌 응답(레이어 없음 · ServiceException · 서버 꺼짐)을 OpenLayers 가 풀다가
+      // 콘솔 오류(EncodingError: The source image cannot be decoded)를 남기지 않게, 빈 그림을 넣고 서버의 오류 글을 알린다.
+      source.setImageLoadFunction((wrapper, src) => {
+        const image = wrapper.getImage() as HTMLImageElement;
+        void fetch(src, { cache: 'no-store' }).then(async (response) => {
+          const type = response.headers.get('content-type') ?? '';
+          if (response.ok && type.startsWith('image/')) {
+            const url = URL.createObjectURL(await response.blob());
+            image.addEventListener('load', () => URL.revokeObjectURL(url), { once: true });
+            image.src = url;
+            return;
+          }
+          const text = await response.text().catch(() => '');
+          const reason = wmsErrorText(text) || (response.ok ? `그림이 아닌 응답(${type.split(';')[0] || '형식 없음'})` : `HTTP ${response.status}`);
+          if (!disposed) setMapError(`WMS 지도를 불러오지 못했습니다 — ${reason}`);
+          image.src = BLANK_PNG;
+        }).catch(() => {
+          if (!disposed) setMapError('WMS 지도를 불러오지 못했습니다. 서버 연결을 확인하세요.');
+          image.src = BLANK_PNG;
+        });
+      });
       source.on('imageloadstart', () => { setLoading(true); setMapError(''); });
       source.on('imageloadend', () => setLoading(false));
       source.on('imageloaderror', () => { setLoading(false); setMapError('WMS 지도를 불러오지 못했습니다. 서비스 상태와 레이어 CRS를 확인하세요.'); });
@@ -46,7 +80,7 @@ export function MapPreview() {
         try { const response = await fetch(url); const text = await response.text(); setRequestUrl(url); if (!response.ok) throw new Error(text); try { setFeatureInfo(JSON.parse(text)); } catch { setFeatureInfo({ response: text }); } }
         catch (caught) { setFeatureInfo({ error: caught instanceof Error ? caught.message : 'GetFeatureInfo 요청 실패' }); }
       });
-      mapRef.current = map; sourceRef.current = source; layerRef.current = imageLayer; setLoading(false);
+      mapRef.current = map; sourceRef.current = source; layerRef.current = imageLayer; setLoading(false); setMapReady(true);
     });
     return () => { disposed = true; mapRef.current?.setTarget(undefined); mapRef.current = null; };
   }, []);
@@ -54,8 +88,9 @@ export function MapPreview() {
   useEffect(() => {
     const qualified = workspace && layer ? `${workspace}:${layer}` : '';
     sourceRef.current?.updateParams({ LAYERS: qualified, QUERY_LAYERS: qualified, STYLES: style, FORMAT: 'image/png', TRANSPARENT: true });
-    layerRef.current?.setOpacity(opacity / 100); layerRef.current?.setVisible(visible);
-  }, [workspace, layer, style, opacity, visible]);
+    // 레이어를 고르기 전에는 묻지 않는다(빈 LAYERS 는 늘 오류 응답).
+    layerRef.current?.setOpacity(opacity / 100); layerRef.current?.setVisible(visible && qualified !== '');
+  }, [workspace, layer, style, opacity, visible, mapReady]);
 
   const resetView = () => { mapRef.current?.getView().setCenter([14135126, 4518366]); mapRef.current?.getView().setZoom(7); sourceRef.current?.refresh(); };
 

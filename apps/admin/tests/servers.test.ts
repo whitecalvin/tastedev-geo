@@ -74,11 +74,35 @@ describe('server connection store', () => {
     assert.equal(renamed.name, '운영');
     assert.equal(renamed.secret, 'geoserver-pass');
 
-    assert.throws(() => store.add(connectionInputSchema.parse({ name: 'dup', kind: 'geoserver', baseUrl: 'http://gis:8080/geoserver', authMode: 'none' })), /같은 주소/);
-    assert.throws(() => store.add(connectionInputSchema.parse({ name: 'dup', kind: 'tastegeo', baseUrl: 'http://127.0.0.1:8081', authMode: 'none' })), /같은 주소/);
+    // 이름은 겹칠 수 없고(기본 서버 이름 포함), 주소는 겹쳐도 된다.
+    assert.throws(() => store.add(connectionInputSchema.parse({ name: '운영', kind: 'geoserver', baseUrl: 'http://other:8080/geoserver', authMode: 'none' })), /같은 이름/);
+    assert.throws(() => store.add(connectionInputSchema.parse({ name: store.list()[0].name.toUpperCase(), kind: 'tastegeo', baseUrl: 'http://h:1', authMode: 'none' })), /같은 이름/);
+    const sameAddress = store.add(connectionInputSchema.parse({ name: '운영 읽기 전용', kind: 'geoserver', baseUrl: 'http://gis:8080/geoserver', authMode: 'none' }));
+    store.remove(sameAddress.id);
 
     store.remove(added.id);
     assert.equal(store.list().length, 1);
+  });
+
+  it('copies a connection with its secret and a fresh unique name, including the built-in one', () => {
+    const path = join(directory, 'state', 'copies.json');
+    const store = serverStore({ path, sessionSecret: secret, environment });
+    const added = store.add(connectionInputSchema.parse({ name: 'GIS', kind: 'geoserver', baseUrl: 'http://gis:8080/geoserver', authMode: 'basic', username: 'admin', secret: 'pass' }));
+    const first = store.copy(added.id);
+    const second = store.copy(added.id);
+    assert.equal(first.name, 'GIS 사본');
+    assert.equal(second.name, 'GIS 사본 2');
+    assert.notEqual(first.id, added.id);
+    assert.equal(first.baseUrl, added.baseUrl);
+    assert.equal(first.username, 'admin');
+    assert.equal(store.get(first.id)?.secret, 'pass');
+    assert.doesNotMatch(readFileSync(path, 'utf8'), /"pass"/);
+
+    const builtinCopy = store.copy('default');
+    assert.equal(builtinCopy.builtin, false);
+    assert.equal(builtinCopy.baseUrl, 'http://127.0.0.1:8081');
+    assert.equal(store.get(builtinCopy.id)?.secret, 'local-token');
+    assert.throws(() => store.copy('missing'), ServerStoreError);
   });
 
   it('refuses to add when no file is configured', () => {

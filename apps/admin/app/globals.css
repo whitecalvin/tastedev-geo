@@ -33,7 +33,6 @@
   --rail-rule: var(--line);
   --rail-hover: var(--bg-row);
   --rail-active: var(--bg-chosen);
-  --hatch: color-mix(in srgb, var(--ink) 9%, transparent);
 }
 
 @theme inline {
@@ -129,11 +128,10 @@
     font-size: 0.92em;
   }
 
-  /* 쓸 수 없는 단추는 흐리게만 두지 않고 사선으로 지운다. 이유는 단추 옆 글로 적는다. */
+  /* 쓸 수 없는 단추는 흐리게(각 단추의 disabled 꼴)와 금지 커서로만 알린다 — 사선 빗결은 쓰지 않는다(2026-10-03). */
   button:disabled,
   [aria-disabled="true"] {
     cursor: not-allowed;
-    background-image: repeating-linear-gradient(135deg, var(--hatch) 0 2px, transparent 2px 7px);
   }
 
   dialog::backdrop {

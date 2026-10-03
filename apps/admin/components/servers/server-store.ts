@@ -15,9 +15,11 @@ type State = {
   editable: boolean;
   statuses: Record<string, ServerStatus>;
   error: string | null;
+  /** 복사한 연결(이 탭에서만) — 붙여넣으면 서버가 같은 설정 · 비밀 값으로 새 연결을 만든다. */
+  copied: { id: string; name: string } | null;
 };
 
-const INITIAL: State = { loaded: false, servers: [], activeId: 'default', editable: false, statuses: {}, error: null };
+const INITIAL: State = { loaded: false, servers: [], activeId: 'default', editable: false, statuses: {}, error: null, copied: null };
 let state: State = INITIAL;
 const listeners = new Set<() => void>();
 let loading: Promise<void> | null = null;
@@ -40,6 +42,23 @@ export function activeServer(current: State = state): ServerConnectionView | und
   return current.servers.find((one) => one.id === current.activeId) ?? current.servers[0];
 }
 
+/** 연결 복사 — 이 탭에 id 만 적어 둔다(비밀 값은 브라우저로 오지 않는다). */
+export function copyServer(one: { id: string; name: string }): void {
+  set({ copied: { id: one.id, name: one.name } });
+}
+
+/** 연결 붙여넣기 — 복사한 연결을 「<이름> 사본」으로 하나 더 만든다(/api/servers/<id>/copy). */
+export async function pasteServer(): Promise<{ error: string | null; created?: ServerConnectionView }> {
+  const source = state.copied;
+  if (!source) return { error: '복사한 연결이 없습니다.' };
+  const response = await fetch(`/api/servers/${encodeURIComponent(source.id)}/copy`, { method: 'POST' });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) return { error: body?.message ?? '붙여넣지 못했습니다.' };
+  await refreshServers();
+  void probeServer(body.server.id);
+  return { error: null, created: body.server as ServerConnectionView };
+}
+
 /** 목록을 다시 받는다. */
 export function refreshServers(): Promise<void> {
   if (loading) return loading;
@@ -47,10 +66,10 @@ export function refreshServers(): Promise<void> {
     try {
       const response = await fetch('/api/servers', { cache: 'no-store' });
       const body = await response.json();
-      if (!response.ok) throw new Error(body?.message ?? '서버 목록을 받지 못했습니다.');
+      if (!response.ok) throw new Error(body?.message ?? '연결 목록을 받지 못했습니다.');
       set({ loaded: true, servers: body.servers, activeId: body.activeId, editable: body.editable, error: null });
     } catch (error) {
-      set({ loaded: true, error: error instanceof Error ? error.message : '서버 목록을 받지 못했습니다.' });
+      set({ loaded: true, error: error instanceof Error ? error.message : '연결 목록을 받지 못했습니다.' });
     } finally {
       loading = null;
     }
@@ -95,7 +114,7 @@ export async function selectServer(id: string, router: Navigator, href?: string)
   if (id !== state.activeId) {
     const response = await fetch('/api/servers/select', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }) });
     const body = await response.json().catch(() => ({}));
-    if (!response.ok) return body?.message ?? '서버를 바꾸지 못했습니다.';
+    if (!response.ok) return body?.message ?? '연결을 바꾸지 못했습니다.';
     set({ activeId: id });
     if (href) router.push(href);
     router.refresh();

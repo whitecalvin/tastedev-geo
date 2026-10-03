@@ -6,7 +6,7 @@ import { connectionInputSchema, toView } from '@/lib/servers/connections';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-// 연결 하나 — PUT: 고치기(비밀 값을 비워 두면 앞의 값 그대로), DELETE: 지우기. 기본 서버는 admin.env 에서만 고친다.
+// 연결 하나 — PUT: 수정(비밀 값을 비워 두면 앞의 값 그대로), DELETE: 지우기. 기본 서버는 admin.env 에서만 고친다.
 export async function PUT(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   const denied = await guard(request, true); if (denied) return denied;
   try {

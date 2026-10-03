@@ -1,4 +1,8 @@
 // 서버 연결의 이름 · 꼴 — 브라우저 화면도 쓰므로 node 모듈을 가져오지 않는다(저장 · 암호화는 connections.ts).
+//
+// 용어(화면 문구): 「연결」 = 등록해 둔 항목(이름 · 주소 · 인증) — 고르고 · 더하고 · 고치고 · 지우는 것.
+//                  「서버」 = 그 뒤의 실제 TASTEGEO · GeoServer — 켜짐 · 꺼짐 · 응답 · 데이터를 말할 때만.
+// 예: 「연결 (2)」 「연결 관리」 「이 연결 쓰기」 / 「서버에 연결되지 않음」 「서버 응답」.
 
 export const SERVER_KINDS = ['tastegeo', 'geoserver'] as const;
 export type ServerKind = (typeof SERVER_KINDS)[number];

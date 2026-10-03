@@ -104,13 +104,13 @@
 .shell .panel-side { background: var(--bg-panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; font-size: 13px; }
 .shell .panel-side .head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px 6px; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; }
 .shell .panel-side .tree { flex-grow: 1; overflow: auto; padding: 0 6px 12px; }
-.shell .panel-side .group { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 8px 3px; color: var(--ink-soft); font-weight: 600; text-decoration: none; border-radius: 4px; }
+.shell .panel-side a.group { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 8px 3px; color: var(--ink-soft); font-weight: 600; text-decoration: none; border-radius: 4px; }
 .shell .panel-side .node { display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 8px 4px 34px; border-radius: 4px; color: var(--ink-soft); text-decoration: none; }
-.shell .panel-side .group:hover, .shell .panel-side .node:hover { background: var(--bg-row); color: var(--ink); }
-.shell .panel-side .group.chosen, .shell .panel-side .node.chosen { background: var(--bg-chosen); color: var(--ink); }
-.shell .panel-side .group.chosen { color: var(--accent); }
-.shell .panel-side .group svg { flex-shrink: 0; color: var(--muted); }
-.shell .panel-side .group.chosen svg { color: var(--accent); }
+.shell .panel-side a.group:hover, .shell .panel-side .node:hover { color: var(--ink); }
+.shell .panel-side a.group.chosen, .shell .panel-side .node.chosen { background: var(--bg-chosen); color: var(--ink); }
+.shell .panel-side a.group.chosen { color: var(--accent); }
+.shell .panel-side a.group svg { flex-shrink: 0; color: var(--muted); }
+.shell .panel-side a.group.chosen svg { color: var(--accent); }
 .shell .panel-side .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .shell .panel-side .aside { margin-left: auto; min-width: 18px; padding: 0 5px; border-radius: 8px; background: var(--bad); color: var(--bg-deep); font-size: 11px; font-weight: 700; text-align: center; }
 .shell .panel-side .foot { border-top: 1px solid var(--line); padding: 10px 14px; color: var(--muted); font-size: 12px; }
