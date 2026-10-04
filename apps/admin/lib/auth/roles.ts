@@ -32,7 +32,7 @@ const ADMIN_ONLY: Array<[RegExp, RegExp]> = [
 ];
 
 /** 바꾸지 않는 POST — 읽기 전용도 쓴다(연결 고르기 · 마이그레이션 보고 · 복원 검사). */
-const READ_POSTS: RegExp[] = [/^\/api\/servers\/select$/, /^\/api\/tastegeo\/migration\/report$/];
+const READ_POSTS: RegExp[] = [/^\/api\/servers\/select$/, /^\/api\/tastegeo\/migration\/report$/, /^\/api\/bundle\/export$/];
 
 /**
  * 요청에 필요한 최소 역할. GET · HEAD 는 읽기 전용, 바꾸는 요청은 편집자, 위의 목록은 관리자.
