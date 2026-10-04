@@ -230,3 +230,14 @@ test('로그인 화면의 언어 메뉴는 상표와 겹치지 않고, 고르면
   if (process.env.E2E_SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.E2E_SCREENSHOT_DIR}/login-finnish.png` });
   await page.context().clearCookies({ name: 'tastegeo_admin_lang' });
 });
+
+test('트리에서 고른 워크스페이스는 상세 창 대신 표의 줄을 칠한다', async ({ page }) => {
+  await login(page);
+  await chooseConnection(page);
+  await page.goto('/admin/catalog/workspaces?name=topp');
+  await expect(page.locator('tr[data-row="topp"][aria-current="true"]')).toBeVisible();
+  await expect(page.getByRole('complementary', { name: 'topp 상세' })).toHaveCount(0);
+  // 이름을 누르면 상세 창이 열린다.
+  await page.getByRole('main').getByRole('button', { name: 'topp', exact: true }).click();
+  await expect(page.getByRole('complementary', { name: 'topp 상세' })).toBeVisible();
+});

@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { CircleCheck, ClipboardPaste, CopyPlus, ClipboardCheck, GitCompare, Pencil, PlugZap, Plus, RefreshCw, RotateCcw, Trash2 } from 'lucide-react';
+import { CircleCheck, ClipboardPaste, CopyPlus, ClipboardCheck, GitCompare, Pencil, PlugZap, Plus, RefreshCw, RotateCcw, Trash2, CircleAlert } from 'lucide-react';
 import { AUTH_LABELS, AUTH_MODES, KIND_LABELS, SERVER_KINDS, URL_EXAMPLES, type AuthMode, type ServerConnectionView, type ServerKind } from '@/lib/servers/kinds';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState, Section } from '@/components/ui/section';
@@ -229,11 +229,19 @@ export function ServerManager() {
                 <label className={labelClass}>{t('토큰')}<input type="password" value={draft.secret} onChange={(event) => setDraft({ ...draft, secret: event.target.value })} autoComplete="off" placeholder={draft.id && draft.hasSecret ? t('비워 두면 그대로') : t('TASTEGEO: server.env 의 GEOSERVER_RS_ADMIN_BEARER_TOKEN')} className={`${inputClass} font-mono`} /></label>
               ) : null}
               <p className="text-xs text-muted">{t('비밀번호 · 토큰은 이 관리자 앱 서버에만 암호화해 저장하고 브라우저로 돌려보내지 않습니다.')}</p>
-              {testResult ? <Notice tone={testResult.ok ? 'ok' : 'danger'}>{t(testResult.message)}</Notice> : null}
               {formError ? <Notice tone="danger">{formError}</Notice> : null}
               <div className="flex flex-wrap justify-between gap-2">
-                <button type="button" onClick={() => void test()} disabled={testing || !draft.baseUrl} className={buttonClass}><PlugZap size={14} aria-hidden="true" />{testing ? t('시험 중…') : t('연결 시험')}</button>
-                <span className="flex gap-2">
+                {/* 연결 시험 결과는 단추 바로 오른쪽 같은 줄에 — 길면 줄이고 전체는 title. */}
+                <span className="flex min-w-0 flex-1 items-center gap-2">
+                  <button type="button" onClick={() => void test()} disabled={testing || !draft.baseUrl} className={`${buttonClass} shrink-0`}><PlugZap size={14} aria-hidden="true" />{testing ? t('시험 중…') : t('연결 시험')}</button>
+                  {testResult ? (
+                    <span role="status" title={t(testResult.message)} className={`flex min-w-0 items-center gap-1.5 text-[13px] ${testResult.ok ? 'text-ok' : 'text-danger'}`}>
+                      {testResult.ok ? <CircleCheck size={15} aria-hidden="true" className="shrink-0" /> : <CircleAlert size={15} aria-hidden="true" className="shrink-0" />}
+                      <span className="truncate">{t(testResult.message)}</span>
+                    </span>
+                  ) : null}
+                </span>
+                <span className="flex shrink-0 gap-2">
                   <button type="button" onClick={() => setDraft(null)} className={buttonClass}>{t('취소')}</button>
                   <button type="submit" disabled={saving} className={primaryButtonClass}>{saving ? t('저장 중…') : t('저장')}</button>
                 </span>

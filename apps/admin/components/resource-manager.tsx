@@ -43,6 +43,8 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<{ name: string; value: unknown } | null>(null);
+  // 트리에서 고른 항목 — 상세 창을 덮어 띄우지 않고 표에서 그 줄을 칠해 보인다(속성은 오른쪽 속성 판). 상세 창은 이름을 누를 때만.
+  const [focused, setFocused] = useState<string | null>(null);
   // 묶음 작업 — 체크 칸으로 여러 개 고르고 한 번에 지우기 · (레이어) 기본 스타일 바꾸기(components/bulk-actions.tsx).
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const servers = useServers();
@@ -66,7 +68,7 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
   useEffect(() => {
     const initial = firstQuery.current;
     firstQuery.current = false;
-    if (!initial && !queryAction) return;
+    if (!initial && !queryAction) { queueMicrotask(() => setFocused(queryName)); return; }
     queueMicrotask(() => {
       if (queryWorkspace || queryStore) setScope({ workspace: queryWorkspace, store: queryStore });
       if (queryAction) setPending({ name: queryName, action: queryAction });
@@ -98,6 +100,16 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
   useEffect(() => { queueMicrotask(() => void load()); }, [load]);
 
   const filtered = useMemo(() => items.filter((item) => item.name.toLowerCase().includes(query.toLowerCase())), [items, query]);
+  // 칠한 줄이 있는 쪽으로 넘기고 그 줄이 보이게 한다.
+  useEffect(() => {
+    if (!focused) return;
+    const index = filtered.findIndex((item) => item.name === focused);
+    if (index < 0) return;
+    queueMicrotask(() => {
+      setPage(Math.floor(index / PAGE_SIZE) + 1);
+      window.setTimeout(() => document.querySelector(`[data-row="${CSS.escape(focused)}"]`)?.scrollIntoView({ block: 'nearest' }), 0);
+    });
+  }, [focused, filtered]);
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const pageItems = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
@@ -172,7 +184,7 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
       setPending(null);
       if (action === 'edit') void openEditor('edit', name);
       else if (action === 'delete') setDanger({ name, confirmation: '', recurse: false });
-      else void openDetail(name);
+      else setFocused(name);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- openDetail · openEditor 는 매번 새로 만들어지지만 범위(scope)만 본다
   }, [pending, loading, scopeReady, items]);
@@ -222,7 +234,7 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
             </tr></thead>
             <tbody>
               {pageItems.map((item, index) => (
-                <tr key={item.name} className={checked.has(item.name) ? 'bg-[var(--bg-row)]' : 'hover:bg-[var(--bg-row)]'}>
+                <tr key={item.name} data-row={item.name} aria-current={focused === item.name ? 'true' : undefined} className={focused === item.name ? 'bg-[var(--bg-chosen)]' : checked.has(item.name) ? 'bg-[var(--bg-row)]' : 'hover:bg-[var(--bg-row)]'}>
                   <Td><input type="checkbox" aria-label={t('{0} 고르기', item.name)} checked={checked.has(item.name)} onChange={(event) => setChecked((current) => { const next = new Set(current); if (event.target.checked) next.add(item.name); else next.delete(item.name); return next; })} /></Td>
                   <Td label={t('번호')} className="num font-mono text-muted">{(page - 1) * PAGE_SIZE + index + 1}</Td>
                   <Td label={t('이름')}><button type="button" onClick={() => void openDetail(item.name)} className="font-semibold text-accent hover:underline">{item.name}</button></Td>
