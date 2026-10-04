@@ -21,9 +21,9 @@ export type Sized = {
 };
 
 /**
- * `key` 로 남기는 크기. `axis` 가 "x" 면 오른쪽으로 끌수록 커지고, "y" 면 위로 끌수록 커진다(아래 서랍).
+ * `key` 로 남기는 크기. `axis` 가 "x" 면 오른쪽으로 끌수록 커지고, "-x" 면 왼쪽으로(오른쪽에 붙은 판), "y" 면 위로 끌수록 커진다(아래 서랍).
  */
-export function useKeptSize(key: string, bounds: Bounds, axis: "x" | "y"): Sized {
+export function useKeptSize(key: string, bounds: Bounds, axis: "x" | "-x" | "y"): Sized {
   const [size, setSize] = useState<number>(bounds.start);
   const [restored, setRestored] = useState(false);
   const grabbed = useRef<{ at: number; size: number } | null>(null);
@@ -51,7 +51,7 @@ export function useKeptSize(key: string, bounds: Bounds, axis: "x" | "y"): Sized
     }
   }, [key, restored, size]);
 
-  const at = (event: ReactPointerEvent<HTMLElement>) => (axis === "x" ? event.clientX : -event.clientY);
+  const at = (event: ReactPointerEvent<HTMLElement>) => (axis === "x" ? event.clientX : axis === "-x" ? -event.clientX : -event.clientY);
   const onPointerDown = (event: ReactPointerEvent<HTMLElement>) => {
     if (event.button !== 0) return;
     grabbed.current = { at: at(event), size };

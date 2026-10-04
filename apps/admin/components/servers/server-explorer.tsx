@@ -109,6 +109,20 @@ let here = { path: '', search: '' };
 /** 고른 연결 노드 — 연결 줄을 누르면 그 줄이 선택되고, 화면을 옮기면(주소가 바뀌면) 지금 화면의 노드로 선택이 돌아간다. 칠하는 것은 늘 하나. */
 let pickedConnection: string | null = null;
 function pickConnection(id: string | null) { pickedConnection = id; emit(); }
+
+/** 속성 판(components/property-panel.tsx)이 보는 고른 노드 — 트리에서 마지막으로 누른 것(연결이면 node 가 null). */
+export type TreeSelection = { serverId: string; node: TreeNode | null } | null;
+let selection: TreeSelection = null;
+const selectionListeners = new Set<() => void>();
+function selectNode(next: TreeSelection) { selection = next; for (const listen of selectionListeners) listen(); }
+export function useTreeSelection(): TreeSelection {
+  return useSyncExternalStore((listen) => { selectionListeners.add(listen); return () => selectionListeners.delete(listen); }, () => selection, () => null);
+}
+/** 노드 아이들(받은 것) — 속성 판이 폴더의 개수를 보인다. */
+export function loadedChildren(serverId: string, path: string): TreeNode[] | null {
+  const entry = loaded.get(keyOf(serverId, path));
+  return entry?.state === 'ready' ? entry.nodes : null;
+}
 function isHere(href: string | undefined): boolean {
   if (!href) return false;
   const [path, query = ''] = href.split('?');
@@ -250,7 +264,7 @@ function TreeRow({ serverId, node, depth, active, offline }: { serverId: string;
         <button
           type="button"
           data-node={keyOf(serverId, node.path)}
-          onClick={() => { if (node.href) void selectServer(serverId, router, node.href); else if (node.expandable) toggle(serverId, node.path); }}
+          onClick={() => { selectNode({ serverId, node }); if (node.href) void selectServer(serverId, router, node.href); else if (node.expandable) toggle(serverId, node.path); }}
           onDoubleClick={() => node.expandable && toggle(serverId, node.path)}
           disabled={offline}
           {...menuTriggers(node.label, () => nodeMenu(serverId, node, router, active, offline))}
@@ -567,7 +581,7 @@ export function ServerExplorer() {
                 <button
                   type="button"
                   data-server={one.id}
-                  onClick={() => { pickConnection(one.id); void selectServer(one.id, router); }}
+                  onClick={() => { pickConnection(one.id); selectNode({ serverId: one.id, node: null }); void selectServer(one.id, router); }}
                   {...menuTriggers(one.name, connectionMenu)}
                   onKeyDown={(event) => { clipboardKeys(one)(event); menuTriggers(one.name, connectionMenu).onKeyDown(event); }}
                   aria-current={chosen ? 'true' : undefined}

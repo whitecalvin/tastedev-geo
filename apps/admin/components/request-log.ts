@@ -1,0 +1,81 @@
+'use client';
+
+import { useSyncExternalStore } from 'react';
+
+// 요청 기록 — 이 관리 화면이 서버(관리 API)에 보낸 요청을 아래 서랍(components/bottom-drawer.tsx)에 보인다.
+// window.fetch 를 한 번 감싸 /api/tastegeo · /api/servers · /api/auth/password 요청만 적는다(최근 300개, 이 탭의 메모리에만).
+// 보낸 문서에서 비밀번호 · 토큰은 가린다. 응답 본문은 실패한 것만 앞부분을 남긴다.
+
+export type RequestEntry = {
+  id: number;
+  at: number;
+  method: string;
+  /** 경로 + 물음(호스트 없이). */
+  url: string;
+  status: number | null;
+  ms: number | null;
+  /** 실패(4xx · 5xx · 네트워크) — 서랍의 「오류」. */
+  failed: boolean;
+  requestBody: string | null;
+  responseText: string | null;
+  error: string | null;
+};
+
+const LIMIT = 300;
+const WATCHED = /^\/api\/(?:tastegeo|servers|auth\/password)(?:\/|\?|$)/;
+const SECRET_KEYS = /("(?:secret|password|passwd|currentPassword|newPassword|confirmPassword|token)"\s*:\s*)"(?:[^"\\]|\\.)*"/gi;
+
+let entries: RequestEntry[] = [];
+let nextId = 1;
+const listeners = new Set<() => void>();
+function emit() { entries = entries.slice(-LIMIT); for (const listen of listeners) listen(); }
+function subscribe(listen: () => void) { listeners.add(listen); return () => listeners.delete(listen); }
+const EMPTY: RequestEntry[] = [];
+export function useRequestLog(): RequestEntry[] { return useSyncExternalStore(subscribe, () => entries, () => EMPTY); }
+export function clearRequestLog() { entries = []; emit(); }
+
+/** 비밀 값을 가린다(JSON 의 secret · password · token 같은 키). 시험용으로 내보낸다. */
+export function redactBody(text: string): string {
+  return text.replace(SECRET_KEYS, '$1"••••"');
+}
+
+function pathOf(input: RequestInfo | URL): string | null {
+  const raw = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  try {
+    const url = new URL(raw, window.location.origin);
+    if (url.origin !== window.location.origin) return null;
+    return `${url.pathname}${url.search}`;
+  } catch { return null; }
+}
+
+let installed = false;
+
+/** 한 번만 감싼다(AdminShell 이 부른다). */
+export function installRequestLog() {
+  if (installed || typeof window === 'undefined') return;
+  installed = true;
+  const original = window.fetch.bind(window);
+  window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+    const path = pathOf(input);
+    if (!path || !WATCHED.test(path)) return original(input, init);
+    const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
+    const body = typeof init?.body === 'string' ? redactBody(init.body).slice(0, 4000) : init?.body ? '(글이 아닌 본문)' : null;
+    const entry: RequestEntry = { id: nextId++, at: Date.now(), method, url: path, status: null, ms: null, failed: false, requestBody: body, responseText: null, error: null };
+    entries = [...entries, entry];
+    emit();
+    const started = performance.now();
+    const update = (patch: Partial<RequestEntry>) => { entries = entries.map((one) => (one.id === entry.id ? { ...one, ...patch } : one)); emit(); };
+    try {
+      const response = await original(input, init);
+      const ms = Math.round(performance.now() - started);
+      update({ status: response.status, ms, failed: !response.ok });
+      if (!response.ok) {
+        void response.clone().text().then((text) => update({ responseText: redactBody(text).slice(0, 4000) })).catch(() => undefined);
+      }
+      return response;
+    } catch (error) {
+      update({ ms: Math.round(performance.now() - started), failed: true, error: error instanceof Error ? error.message : '요청 실패' });
+      throw error;
+    }
+  };
+}

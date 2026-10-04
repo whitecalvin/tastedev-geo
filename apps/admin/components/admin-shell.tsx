@@ -10,6 +10,9 @@ import { useKeptSize } from '@/lib/shell/sizing';
 import { AnnouncementBell } from '@/components/announcements/announcement-bell';
 import { ServerExplorer } from '@/components/servers/server-explorer';
 import { WorkspaceTabs } from '@/components/workspace-tabs';
+import { BottomDrawer } from '@/components/bottom-drawer';
+import { PropertyPanel } from '@/components/property-panel';
+import { installRequestLog } from '@/components/request-log';
 import { ServerSwitcher } from '@/components/servers/server-switcher';
 import { activeServer, useServers, type ServerStatus, initialState, InitialServersContext, type InitialServers, useSeedServers } from '@/components/servers/server-store';
 import { AnnouncementPreferenceToggle } from '@/components/announcements/announcement-preference-toggle';
@@ -20,6 +23,21 @@ type ServerState = 'none' | 'loading' | 'healthy' | 'degraded' | 'offline';
 
 /** 왼쪽 판의 처음 너비와 끌 수 있는 범위(px). */
 const SIDE = { start: 248, least: 200, most: 420 } as const;
+/** 오른쪽 속성 판의 처음 너비와 끌 수 있는 범위(px). */
+const PROPS = { start: 300, least: 240, most: 560 } as const;
+
+/** 켜고 끄는 판(속성 · 서랍) — 브라우저에 남긴다. 처음 그림은 서버와 같게(닫힘) 하고 붙은 뒤 되살린다. */
+function useKeptToggle(key: string, fallback: boolean): [boolean, () => void] {
+  const [value, setValue] = useState(fallback);
+  useEffect(() => {
+    queueMicrotask(() => { try { const kept = localStorage.getItem(key); if (kept !== null) setValue(kept === '1'); } catch { /* 처음 값 */ } });
+  }, [key]);
+  const toggle = useCallback(() => setValue((current) => {
+    try { localStorage.setItem(key, current ? '0' : '1'); } catch { /* 남기지 못해도 그대로 */ }
+    return !current;
+  }), [key]);
+  return [value, toggle];
+}
 
 const serverLabels: Record<ServerState, string> = { none: '연결을 고르세요', loading: '확인 중', healthy: '정상', degraded: '일부 장애', offline: '연결 안 됨' };
 
@@ -144,6 +162,19 @@ function Shell({ children, user }: Omit<Props, 'initialServers'>) {
   const current = itemOfPath(pathname);
   const [theme, toggleTheme] = useTheme('tastegeo-admin-theme');
   const { size: width, handle } = useKeptSize('tastegeo-admin.side-width', SIDE, 'x');
+  // 오른쪽 속성 판(Alt+Enter) · 아래 서랍(Ctrl+J) — 관리 화면 고도화 2단계.
+  const [propsOpen, toggleProps] = useKeptToggle('tastegeo-admin.props-open', false);
+  const [drawerOpen, toggleDrawer] = useKeptToggle('tastegeo-admin.drawer-open', false);
+  const { size: propsWidth, handle: propsHandle } = useKeptSize('tastegeo-admin.props-width', PROPS, '-x');
+  useEffect(() => { installRequestLog(); }, []);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'j') { event.preventDefault(); toggleDrawer(); }
+      else if (event.altKey && !event.ctrlKey && !event.metaKey && event.key === 'Enter') { event.preventDefault(); toggleProps(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [toggleDrawer, toggleProps]);
 
   return (
     <div className="shell min-h-dvh">
@@ -189,7 +220,7 @@ function Shell({ children, user }: Omit<Props, 'initialServers'>) {
         </div>
       </header>
 
-      <div className="middle" style={{ '--side-width': `${width}px` } as React.CSSProperties}>
+      <div className="middle" style={{ '--side-width': `${width}px`, '--props-width': propsOpen ? `${propsWidth}px` : '0px' } as React.CSSProperties}>
         <aside className="panel-side" aria-label="연결 탐색기">
           {/* 왼쪽 판은 늘 연결 탐색기 — 대시보드 · 카탈로그 · 서비스 · 시스템은 연결마다 나무의 마디다(components/servers/server-explorer.tsx). */}
           <nav className="tree" aria-label="관리 메뉴">
@@ -206,7 +237,26 @@ function Shell({ children, user }: Omit<Props, 'initialServers'>) {
             <AnnouncementStrip />
             {children}
           </main>
+          <BottomDrawer shut={!drawerOpen} onToggle={toggleDrawer} />
         </div>
+
+        {propsOpen ? (
+          <>
+            <div
+              className="props-grip"
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="속성 판 너비"
+              aria-valuenow={propsWidth}
+              aria-valuemin={PROPS.least}
+              aria-valuemax={PROPS.most}
+              title="끌어서 속성 판의 너비를 바꿉니다 · 두 번 누르면 처음 너비"
+              style={{ right: propsWidth - 4 }}
+              {...propsHandle}
+            />
+            <PropertyPanel onClose={toggleProps} />
+          </>
+        ) : null}
 
         <div
           className="side-grip"
@@ -227,6 +277,8 @@ function Shell({ children, user }: Omit<Props, 'initialServers'>) {
         <span>{current ? `${group.label} › ${current.label}` : '관리자'}</span>
         <span className="grow" />
         <AnnouncementPreferenceToggle />
+        <button type="button" onClick={toggleDrawer} aria-pressed={drawerOpen} className={`status-toggle${drawerOpen ? ' on' : ''}`} title="요청 기록 서랍(Ctrl+J)">서랍</button>
+        <button type="button" onClick={toggleProps} aria-pressed={propsOpen} className={`status-toggle${propsOpen ? ' on' : ''}`} title="속성 판(Alt+Enter)">속성</button>
         <span>Ctrl K 화면 찾기</span>
       </footer>
 
