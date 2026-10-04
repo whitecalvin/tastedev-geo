@@ -138,4 +138,12 @@ test('연결 트리를 키보드로 다닌다 — 화살표 · Home · End · �
   expect(await page.evaluate(() => document.activeElement?.hasAttribute('data-node'))).toBe(true);
   await page.keyboard.press('Home');
   expect(await focusedLabel()).toBe('서버');
+  // Tab 자리는 줄 하나뿐 — 마지막에 머문 줄.
+  await page.keyboard.press('ArrowDown');
+  await expect(tree.locator('[data-tree-row][tabindex="0"]')).toHaveCount(1);
+  await expect(tree.locator('[data-tree-row][tabindex="0"]')).toHaveAttribute('data-tree-label', '시험 GeoServer');
+  await page.keyboard.press('Tab');
+  expect(await page.evaluate(() => document.activeElement?.hasAttribute('data-tree-row'))).toBe(false);
+  await page.keyboard.press('Shift+Tab');
+  expect(await focusedLabel()).toBe('시험 GeoServer');
 });

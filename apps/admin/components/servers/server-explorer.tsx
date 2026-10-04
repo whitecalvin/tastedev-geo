@@ -410,10 +410,11 @@ function TreeRow({ serverId, node, depth, active, offline, siblings, index, pare
           disabled={offline}
           {...menuTriggers(node.label, () => nodeMenu(serverId, node, router, active, offline))}
           onKeyDown={(event) => {
-            // F2 — 메뉴의 수정 항목(카탈로그 수정 · 스타일 편집기)을 그대로 연다.
-            if (event.key === 'F2' && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
-              const edit = nodeMenu(serverId, node, router, active, offline).find((entry) => entry !== 'separator' && entry.icon === Pencil && !entry.disabled);
-              if (edit && edit !== 'separator') { event.preventDefault(); edit.onSelect(); }
+            // F2 — 메뉴의 수정 항목(카탈로그 수정 · 스타일 편집기), Delete — 메뉴의 지우기 항목(확인 창)을 그대로 연다.
+            const icon = event.key === 'F2' ? Pencil : event.key === 'Delete' ? Trash2 : null;
+            if (icon && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+              const entry = nodeMenu(serverId, node, router, active, offline).find((one) => one !== 'separator' && one.icon === icon && !one.disabled);
+              if (entry && entry !== 'separator') { event.preventDefault(); entry.onSelect(); }
               return;
             }
             menuTriggers(node.label, () => nodeMenu(serverId, node, router, active, offline)).onKeyDown(event);
@@ -435,7 +436,8 @@ function TreeRow({ serverId, node, depth, active, offline, siblings, index, pare
 // ── 키보드로 나무 다니기 ─────────────────────────────────────────────────────
 // 줄 단추(data-tree-row)에서: ↑ ↓ 보이는 앞 · 다음 줄, Home · End 처음 · 끝 줄, → 펼치기(펼쳐 있으면 첫 아이),
 // ← 접기(접혀 있으면 부모 줄), 글자 — 그 글자로 시작하는 다음 줄(빨리 이어 치면 이어진 글자로).
-// Enter · Space 는 줄 단추가 그대로 연다. F2 는 줄마다(연결 수정 · 카탈로그 수정), 메뉴 키 · Shift+F10 은 메뉴.
+// Enter · Space 는 줄 단추가 그대로 연다. F2 는 수정, Delete 는 지우기 확인 창(여러 개 골랐으면 묶음 지우기),
+// 메뉴 키 · Shift+F10 은 메뉴. 트리는 Tab 한 번으로 들어가고 나간다 — 줄 가운데 마지막에 머문 하나만 Tab 자리(useRovingTree).
 
 const TREE_ROW = '[data-tree-row]';
 let typed = { text: '', at: 0 };
@@ -446,6 +448,36 @@ function visibleRows(tree: HTMLElement): HTMLElement[] {
 function itemOf(row: HTMLElement): HTMLElement | null { return row.closest<HTMLElement>('li[role="treeitem"]'); }
 function ownRow(item: HTMLElement): HTMLElement | null { return item.querySelector<HTMLElement>(`:scope > div ${TREE_ROW}`); }
 function ownToggle(item: HTMLElement): HTMLButtonElement | null { return item.querySelector<HTMLButtonElement>(':scope > div > [data-tree-toggle]'); }
+
+/** 줄 단추 가운데 하나만 tabindex 0 — 들어오면 마지막에 머문 줄(처음엔 지금 화면의 줄)로, Tab 은 트리 밖으로. */
+function useRovingTree(ref: React.RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const tree = ref.current;
+    if (!tree) return;
+    let current: HTMLElement | null = null;
+    const usable = (row: HTMLElement) => !(row as HTMLButtonElement).disabled && row.getClientRects().length > 0;
+    const sync = () => {
+      const rows = [...tree.querySelectorAll<HTMLElement>(TREE_ROW)];
+      if (!current || !tree.contains(current) || !usable(current)) {
+        current = rows.find((row) => row.hasAttribute('aria-current') && usable(row)) ?? rows.find(usable) ?? null;
+      }
+      for (const row of rows) {
+        const want = row === current ? '0' : '-1';
+        if (row.getAttribute('tabindex') !== want) row.setAttribute('tabindex', want);
+      }
+    };
+    const enter = (event: FocusEvent) => {
+      const row = (event.target as HTMLElement | null)?.closest<HTMLElement>(TREE_ROW);
+      if (row && tree.contains(row) && row !== current) { current = row; sync(); }
+    };
+    tree.addEventListener('focusin', enter);
+    // 펼치기 · 다시 받기로 줄이 늘고 줄면 다시 맞춘다(tabindex 는 보지 않으므로 스스로 다시 부르지 않는다).
+    const observer = new MutationObserver(sync);
+    observer.observe(tree, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'aria-current'] });
+    sync();
+    return () => { tree.removeEventListener('focusin', enter); observer.disconnect(); };
+  }, [ref]);
+}
 
 function treeKeys(event: React.KeyboardEvent<HTMLElement>) {
   const row = event.target as HTMLElement;
@@ -688,6 +720,8 @@ export function ServerExplorer() {
   }, []);
 
   const rows = useMemo(() => servers.servers, [servers.servers]);
+  const treeRef = useRef<HTMLUListElement>(null);
+  useRovingTree(treeRef);
   const managing = pathname === '/admin/servers';
   useEffect(() => {
     const escape = (event: KeyboardEvent) => { if (event.key === 'Escape' && multi.size) clearMulti(); };
@@ -733,7 +767,7 @@ export function ServerExplorer() {
       <TreeSearch names={new Map(rows.map((one) => [one.id, one.name]))} offline={new Set(rows.filter((one) => servers.statuses[one.id]?.state === 'offline').map((one) => one.id))} />
       {!servers.loaded ? <p className="px-2 py-1 text-xs text-muted">{t('불러오는 중…')}</p> : null}
       {servers.error ? <p role="alert" className="px-2 py-1 text-xs text-danger">{servers.error}</p> : null}
-      <ul aria-label={t('연결 트리')} role="tree" onKeyDown={treeKeys} className="m-0 list-none p-0">
+      <ul ref={treeRef} aria-label={t('연결 트리')} role="tree" onKeyDown={treeKeys} className="m-0 list-none p-0">
         {/* 뿌리 마디: {아이콘} 서버 (연결 N개) ……… {찾기} + — 고르면 연결 관리 화면, 그 화면에서는 다른 마디처럼 칠한다. */}
         <li role="treeitem" aria-expanded={rootOpen} aria-selected={managing}>
           <div className={`group flex items-center rounded ${managing && pickedConnection === null ? 'bg-[var(--bg-chosen)]' : ''}`}>
