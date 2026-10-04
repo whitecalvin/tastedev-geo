@@ -5702,8 +5702,12 @@ impl WmtsOwsHandler {
         principal: Option<&Principal>,
     ) -> Result<OwsServiceResponse, OgcException> {
         let renderer = self.renderer.as_ref().ok_or_else(wmts_not_implemented)?;
-        let plan = tastegeo_wmts::plan_get_feature_info(context, &self.capabilities.layers)
-            .map_err(|error| wmts_plan_exception(&error))?;
+        let plan = tastegeo_wmts::plan_get_feature_info_with(
+            context,
+            &self.capabilities.layers,
+            &self.capabilities.matrix_sets,
+        )
+        .map_err(|error| wmts_plan_exception(&error))?;
         let feature_context = RequestContext::from_query_with_service_hint(
             context.request_id.clone(),
             plan.wms_query().as_bytes(),
@@ -5743,8 +5747,12 @@ impl WmtsOwsHandler {
         principal: Option<&Principal>,
     ) -> Result<OwsServiceResponse, OgcException> {
         let renderer = self.renderer.as_ref().ok_or_else(wmts_not_implemented)?;
-        let plan = tastegeo_wmts::plan_get_tile(context, &self.capabilities.layers)
-            .map_err(|error| wmts_plan_exception(&error))?;
+        let plan = tastegeo_wmts::plan_get_tile_with(
+            context,
+            &self.capabilities.layers,
+            &self.capabilities.matrix_sets,
+        )
+        .map_err(|error| wmts_plan_exception(&error))?;
         let vector = plan.format == tastegeo_wmts::mvt::MVT_FORMAT;
         let Some(cache) = self.cache.as_ref() else {
             if vector {
@@ -10441,6 +10449,7 @@ async fn build_raster_service_handlers(
         layers,
         get_tile,
         get_feature_info,
+        matrix_sets: tastegeo_wmts::MatrixSet::builtins(),
     };
     let coverage_capabilities = tastegeo_wcs::Capabilities {
         service: tastegeo_wcs::ServiceMetadata {
@@ -13792,6 +13801,11 @@ async fn admin_migration_report(
 const GWC_COLLECTION: &str = "gwc";
 const GWC_FORMATS: [&str; 2] = ["image/png", "image/jpeg"];
 
+/// Matrix sets the tile cache serves: the built-ins plus the catalog's operator-defined ones.
+fn gwc_matrix_sets(_state: &AppState) -> Vec<tastegeo_wmts::MatrixSet> {
+    tastegeo_wmts::MatrixSet::builtins()
+}
+
 fn gwc_name(raw: &str) -> Option<String> {
     let name = raw
         .strip_suffix(".json")
@@ -13927,8 +13941,10 @@ async fn gwc_layer(
                 "name": layer,
                 "enabled": true,
                 "mimeFormats": formats,
-                "gridSubsets": tastegeo_wmts::MATRIX_SETS
-                    .map(|grid| serde_json::json!({ "gridSetName": grid.identifier() })),
+                "gridSubsets": gwc_matrix_sets(&state)
+                    .iter()
+                    .map(|grid| serde_json::json!({ "gridSetName": grid.identifier() }))
+                    .collect::<Vec<_>>(),
                 "metaWidthHeight": [META_TILE_FACTOR, META_TILE_FACTOR],
                 "expireCache": policy.expire_seconds,
                 "blobStoreId": "tastegeo",
@@ -14369,7 +14385,7 @@ impl SeedRegistry {
 
 fn seed_tile_query(
     layer: &str,
-    grid: tastegeo_wmts::MatrixSet,
+    grid: &tastegeo_wmts::MatrixSet,
     format: &str,
     dimensions: &[(String, String)],
     level: u8,
@@ -14468,7 +14484,7 @@ async fn run_seed(
                 while running.try_join_next().is_some() {}
                 let query = seed_tile_query(
                     &task.layer,
-                    grid,
+                    &grid,
                     &format,
                     &dimensions,
                     range.level,
@@ -14667,8 +14683,8 @@ fn plan_seed(
     request: &serde_json::Value,
 ) -> Result<SeedPlan, Box<Response>> {
     let grid = match request["gridSetId"].as_str() {
-        None => tastegeo_wmts::MatrixSet::WebMercator,
-        Some(name) => match tastegeo_wmts::MatrixSet::parse(name) {
+        None => tastegeo_wmts::MatrixSet::web_mercator(),
+        Some(name) => match tastegeo_wmts::MatrixSet::find(&gwc_matrix_sets(state), name) {
             Some(grid) => grid,
             None => {
                 return Err((
@@ -14770,7 +14786,7 @@ fn plan_seed(
         Err(message) => return Err((StatusCode::BAD_REQUEST, message).into_response().into()),
     };
     let levels = (start..=stop)
-        .filter_map(|level| tastegeo_wmts::tile_range(grid, bounds, level))
+        .filter_map(|level| tastegeo_wmts::tile_range(&grid, bounds, level))
         .collect::<Vec<_>>();
     let total = levels
         .iter()
@@ -15080,7 +15096,10 @@ async fn gwc_gridsets(State(state): State<AppState>, headers: HeaderMap) -> Resp
     );
     emit_rest_success(&state, &headers, &principal, Action::Read, "gwc-gridsets");
     bounded_json(
-        &tastegeo_wmts::MATRIX_SETS.map(tastegeo_wmts::MatrixSet::identifier),
+        &gwc_matrix_sets(&state)
+            .iter()
+            .map(tastegeo_wmts::MatrixSet::identifier)
+            .collect::<Vec<_>>(),
         state.limits.max_output_bytes,
     )
 }
@@ -27508,6 +27527,7 @@ mod tests {
             layers: vec![summary],
             get_tile: true,
             get_feature_info: false,
+            matrix_sets: tastegeo_wmts::MatrixSet::builtins(),
         }
         .to_xml()
         .unwrap();
@@ -33708,6 +33728,7 @@ mod tests {
                 }],
                 get_tile: true,
                 get_feature_info: true,
+                matrix_sets: tastegeo_wmts::MatrixSet::builtins(),
             },
             renderer: Some(handler.clone()),
             cache: None,
@@ -37260,6 +37281,7 @@ mod tests {
             layers: Vec::new(),
             get_tile: false,
             get_feature_info: false,
+            matrix_sets: tastegeo_wmts::MatrixSet::builtins(),
         };
         let handler = Arc::new(WmtsOwsHandler {
             settings: std::sync::RwLock::new(WmtsRuntimeState {
