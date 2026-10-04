@@ -161,3 +161,28 @@ test('모니터링 화면은 레이어별 통계와 느린 요청을 보인다',
   await expect(slow).toContainText('GetMap');
   await expect(slow).toContainText('e2e-slow-1');
 });
+
+test('알림 규칙을 저장하면 남고, 웹훅 주소는 감사 기록에서 가려진다', async ({ page }) => {
+  await login(page);
+  await chooseConnection(page);
+  await page.goto('/admin/system/alerts');
+  await expect(page.getByRole('heading', { name: '알림', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '규칙 더하기' }).click();
+  const rules = page.getByRole('region', { name: '알림 규칙' });
+  await rules.getByRole('combobox', { name: '종류' }).selectOption('unreachable');
+  await expect(rules.getByRole('spinbutton', { name: '임계값' })).toHaveValue('3');
+  await page.getByLabel('웹훅 주소').fill('https://hooks.example.invalid/alerts?token=e2e-secret');
+  await page.getByRole('button', { name: '저장', exact: true }).click();
+  await expect(page.getByText('알림 설정을 저장했습니다.', { exact: false })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('region', { name: '알림 규칙' }).getByRole('combobox', { name: '종류' })).toHaveValue('unreachable');
+  const audit = await (await page.request.get('/api/audit?limit=20')).json() as { entries: Array<{ action: string; target: string; detail?: { after?: string } }> };
+  const saved = audit.entries.find((entry) => entry.action === 'PUT' && entry.target === '/api/alerts');
+  expect(saved?.detail?.after).toContain('"webhookUrl": "***"');
+  expect(saved?.detail?.after).not.toContain('e2e-secret');
+  // 규칙을 지우고 저장해 다른 시험에 남기지 않는다.
+  await page.getByRole('button', { name: '규칙 지우기' }).click();
+  await page.getByLabel('웹훅 주소').fill('');
+  await page.getByRole('button', { name: '저장', exact: true }).click();
+  await expect(page.getByText('규칙이 없습니다.', { exact: false })).toBeVisible();
+});

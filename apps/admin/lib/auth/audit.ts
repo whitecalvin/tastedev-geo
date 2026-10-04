@@ -19,7 +19,8 @@ export type AuditEntry = {
 };
 
 export const DETAIL_MAX = 8 * 1024;
-const SECRET_KEY = /pass|secret|token|key|credential|authorization/i;
+// 웹훅 주소에는 토큰이 들어 있기도 하다.
+const SECRET_KEY = /pass|secret|token|key|credential|authorization|webhook/i;
 
 /** 본문을 기록용으로 — JSON 이면 비밀스러운 열쇠의 값을 「***」로 가리고 들여 쓴다. 너무 길면 자른다. */
 export function redactBody(text: string): string {

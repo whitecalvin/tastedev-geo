@@ -13,6 +13,7 @@ import { buttonClass } from '@/lib/ui';
 import { StatusBadge } from './status-badge';
 import { JsonViewer } from './json-viewer';
 import { ServiceControl } from './service-control';
+import { ActiveAlerts } from './active-alerts';
 import { DEFAULT_SERVER_ID } from '@/lib/servers/kinds';
 import { useLang, useT } from '@/lib/i18n/client';
 
@@ -48,6 +49,8 @@ export function DashboardView({ initial }: { initial: DashboardSnapshot }) {
       >
         <button type="button" onClick={() => void refresh()} disabled={loading} className={buttonClass}><RefreshCw size={14} className={loading ? 'animate-spin' : ''} aria-hidden="true" />{t('새로고침')}</button>
       </PageHeader>
+
+      <ActiveAlerts />
 
       {snapshot.error ? <Notice tone="danger" title={t('서버 연결을 확인하세요')}>{t(snapshot.error.message)}</Notice> : null}
 

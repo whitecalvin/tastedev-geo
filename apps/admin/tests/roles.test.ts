@@ -14,6 +14,9 @@ describe('operator roles', () => {
     assert.equal(requiredRole('GET', '/api/tastegeo/catalog/layers'), 'viewer');
     assert.equal(requiredRole('PUT', '/api/tastegeo/catalog/layers/roads'), 'editor');
     assert.equal(requiredRole('POST', '/api/tastegeo/gwc/seed/demo:roads.json'), 'editor');
+    assert.equal(requiredRole('GET', '/api/alerts'), 'viewer');
+    assert.equal(requiredRole('PUT', '/api/alerts'), 'admin');
+    assert.equal(requiredRole('POST', '/api/alerts/test'), 'admin');
     assert.equal(requiredRole('PUT', '/api/tastegeo/services/wms'), 'editor');
     assert.equal(requiredRole('POST', '/api/servers'), 'admin');
     assert.equal(requiredRole('PUT', '/api/servers/abc'), 'admin');
