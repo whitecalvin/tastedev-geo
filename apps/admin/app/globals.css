@@ -208,3 +208,13 @@
     animation-duration: 0ms !important;
   }
 }
+
+/* 언어 메뉴의 국기(flag-icons) — tastedev-web 과 같은 크기 · 모양(components/language-picker.tsx). */
+.language-flag {
+  flex: 0 0 auto;
+  width: 19px;
+  height: 14px;
+  border-radius: 3px;
+  background-size: cover;
+  box-shadow: 0 0 0 1px rgb(16 42 76 / 12%);
+}

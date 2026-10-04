@@ -208,3 +208,25 @@ test('타일 캐시 화면은 타일 격자를 보인다(GeoServer 연결은 읽
   await expect(grids).toContainText('2,048 → 0.5');
   await expect(page.getByRole('button', { name: '격자 더하기' })).toHaveCount(0);
 });
+
+test('로그인 화면의 언어 메뉴는 상표와 겹치지 않고, 고르면 그 언어로 바뀐다', async ({ page }) => {
+  await page.goto('/login');
+  const summary = page.locator('summary', { hasText: /KO|EN/ }).first();
+  await expect(summary).toBeVisible();
+  const heading = page.getByRole('heading', { level: 1 });
+  const theme = page.getByRole('button', { name: /테마|theme/i });
+  const [menuBox, headingBox, themeBox, cardBox] = await Promise.all([summary.boundingBox(), heading.boundingBox(), theme.boundingBox(), page.locator('main > div').boundingBox()]);
+  // 언어 · 테마 단추는 상표 줄 위에 있고, 카드 안에 들어 있다.
+  expect(menuBox!.y + menuBox!.height).toBeLessThanOrEqual(headingBox!.y + 1);
+  expect(themeBox!.x + themeBox!.width).toBeLessThanOrEqual(cardBox!.x + cardBox!.width + 1);
+  await summary.click();
+  const menu = page.getByRole('menu');
+  await expect(menu.getByRole('menuitemradio')).toHaveCount(26);
+  // 확인 캡처(E2E_SCREENSHOT_DIR 이 있을 때만).
+  if (process.env.E2E_SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.E2E_SCREENSHOT_DIR}/login-language-menu.png` });
+  await menu.getByRole('menuitemradio', { name: 'Suomi' }).click();
+  await expect(page.getByRole('button', { name: 'Kirjaudu' })).toBeVisible();
+  await expect(page.locator('summary', { hasText: 'FI' })).toBeVisible();
+  if (process.env.E2E_SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.E2E_SCREENSHOT_DIR}/login-finnish.png` });
+  await page.context().clearCookies({ name: 'tastegeo_admin_lang' });
+});

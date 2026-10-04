@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { TooltipLayer } from '@/components/ui/tooltip-layer';
 import { I18nProvider } from '@/lib/i18n/client';
 import { catalogFor, getLang, getT, langChosen } from '@/lib/i18n/server';
+import 'flag-icons/css/flag-icons.min.css';
 import './pretendard.css';
 import './shell.css';
 import './globals.css';
