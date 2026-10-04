@@ -108,3 +108,34 @@ test('레이어를 양식으로 고치면 문서가 바뀌고 감사에 전 · �
   expect(edit?.detail?.before).toContain('"line"');
   expect(edit?.detail?.after).toContain('"point"');
 });
+
+test('연결 트리를 키보드로 다닌다 — 화살표 · Home · End · 펼치고 접기', async ({ page }) => {
+  await login(page);
+  await chooseConnection(page);
+  const tree = page.getByRole('tree', { name: '연결 트리' });
+  const connection = tree.locator('[data-server]').first();
+  const item = tree.locator('li[role="treeitem"]:has(> div [data-server])').first();
+  const focusedLabel = () => page.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset.treeLabel ?? null);
+  await connection.focus();
+  await page.keyboard.press('ArrowUp');
+  expect(await focusedLabel()).toBe('서버');
+  await page.keyboard.press('ArrowDown');
+  expect(await focusedLabel()).toBe('시험 GeoServer');
+  // 쓰는 연결은 펼쳐져 있다 — → 는 첫 아이로, ← 는 부모로, 다시 ← 는 접기.
+  await expect(item).toHaveAttribute('aria-expanded', 'true');
+  await expect(tree.locator('[data-node]').first()).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  expect(await page.evaluate(() => document.activeElement?.hasAttribute('data-node'))).toBe(true);
+  await page.keyboard.press('ArrowLeft');
+  expect(await focusedLabel()).toBe('시험 GeoServer');
+  await page.keyboard.press('ArrowLeft');
+  await expect(item).toHaveAttribute('aria-expanded', 'false');
+  await expect(tree.locator('[data-node]')).toHaveCount(0);
+  await page.keyboard.press('ArrowRight');
+  await expect(item).toHaveAttribute('aria-expanded', 'true');
+  await expect(tree.locator('[data-node]').first()).toBeVisible();
+  await page.keyboard.press('End');
+  expect(await page.evaluate(() => document.activeElement?.hasAttribute('data-node'))).toBe(true);
+  await page.keyboard.press('Home');
+  expect(await focusedLabel()).toBe('서버');
+});

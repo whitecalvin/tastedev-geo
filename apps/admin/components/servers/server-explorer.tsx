@@ -396,17 +396,28 @@ function TreeRow({ serverId, node, depth, active, offline, siblings, index, pare
         title={node.layer ? t('끌어서 레이어 그룹에 넣거나, 구성원 위에 놓아 차례를 바꿉니다') : undefined}
       >
         {node.expandable ? (
-          <button type="button" disabled={offline} onClick={() => toggle(serverId, node.path)} aria-label={open ? t('{0} 접기', node.label) : t('{0} 펼치기', node.label)} className="grid size-5 shrink-0 place-items-center text-muted enabled:hover:text-ink disabled:cursor-not-allowed">
+          <button type="button" data-tree-toggle tabIndex={-1} disabled={offline} onClick={() => toggle(serverId, node.path)} aria-label={open ? t('{0} 접기', node.label) : t('{0} 펼치기', node.label)} className="grid size-5 shrink-0 place-items-center text-muted enabled:hover:text-ink disabled:cursor-not-allowed">
             <ChevronRight size={13} aria-hidden="true" className={`transition-transform ${open ? 'rotate-90' : ''}`} />
           </button>
         ) : <span className="size-5 shrink-0" aria-hidden="true" />}
         <button
           type="button"
           data-node={keyOf(serverId, node.path)}
+          data-tree-row
+          data-tree-label={t(node.label)}
           onClick={(event) => { if (pick(event)) return; selectNode({ serverId, node }); if (node.href) void selectServer(serverId, router, node.href); else if (node.expandable) toggle(serverId, node.path); }}
           onDoubleClick={() => node.expandable && toggle(serverId, node.path)}
           disabled={offline}
           {...menuTriggers(node.label, () => nodeMenu(serverId, node, router, active, offline))}
+          onKeyDown={(event) => {
+            // F2 — 메뉴의 수정 항목(카탈로그 수정 · 스타일 편집기)을 그대로 연다.
+            if (event.key === 'F2' && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+              const edit = nodeMenu(serverId, node, router, active, offline).find((entry) => entry !== 'separator' && entry.icon === Pencil && !entry.disabled);
+              if (edit && edit !== 'separator') { event.preventDefault(); edit.onSelect(); }
+              return;
+            }
+            menuTriggers(node.label, () => nodeMenu(serverId, node, router, active, offline)).onKeyDown(event);
+          }}
           title={offline ? t('{0} — 서버에 연결되지 않아 열 수 없습니다', node.label) : node.href ? t('{0} — 열기 · 오른쪽 단추로 메뉴', node.label) : node.label}
           aria-current={chosen ? 'page' : undefined}
           className={`flex min-w-0 flex-1 items-center gap-1.5 py-[2px] pr-1 text-left text-[12.5px] ${offline ? 'cursor-not-allowed text-muted' : chosen ? 'font-semibold text-accent' : 'text-[var(--ink-soft)] group-hover:text-ink'}`}
@@ -419,6 +430,60 @@ function TreeRow({ serverId, node, depth, active, offline, siblings, index, pare
       {open && node.expandable ? <Branch serverId={serverId} path={node.path} depth={depth + 1} active={active} offline={offline} /> : null}
     </li>
   );
+}
+
+// ── 키보드로 나무 다니기 ─────────────────────────────────────────────────────
+// 줄 단추(data-tree-row)에서: ↑ ↓ 보이는 앞 · 다음 줄, Home · End 처음 · 끝 줄, → 펼치기(펼쳐 있으면 첫 아이),
+// ← 접기(접혀 있으면 부모 줄), 글자 — 그 글자로 시작하는 다음 줄(빨리 이어 치면 이어진 글자로).
+// Enter · Space 는 줄 단추가 그대로 연다. F2 는 줄마다(연결 수정 · 카탈로그 수정), 메뉴 키 · Shift+F10 은 메뉴.
+
+const TREE_ROW = '[data-tree-row]';
+let typed = { text: '', at: 0 };
+
+function visibleRows(tree: HTMLElement): HTMLElement[] {
+  return [...tree.querySelectorAll<HTMLElement>(TREE_ROW)].filter((one) => !(one as HTMLButtonElement).disabled && one.getClientRects().length > 0);
+}
+function itemOf(row: HTMLElement): HTMLElement | null { return row.closest<HTMLElement>('li[role="treeitem"]'); }
+function ownRow(item: HTMLElement): HTMLElement | null { return item.querySelector<HTMLElement>(`:scope > div ${TREE_ROW}`); }
+function ownToggle(item: HTMLElement): HTMLButtonElement | null { return item.querySelector<HTMLButtonElement>(':scope > div > [data-tree-toggle]'); }
+
+function treeKeys(event: React.KeyboardEvent<HTMLElement>) {
+  const row = event.target as HTMLElement;
+  if (!row.matches(TREE_ROW) || event.altKey || event.ctrlKey || event.metaKey) return;
+  const rows = visibleRows(event.currentTarget);
+  const at = rows.indexOf(row);
+  const item = itemOf(row);
+  const state = item?.getAttribute('aria-expanded') ?? null;
+  const focus = (next: HTMLElement | null | undefined) => {
+    event.preventDefault();
+    if (!next) return;
+    next.focus();
+    next.scrollIntoView({ block: 'nearest' });
+  };
+  switch (event.key) {
+    case 'ArrowDown': focus(rows[at + 1]); return;
+    case 'ArrowUp': focus(at > 0 ? rows[at - 1] : null); return;
+    case 'Home': focus(rows[0]); return;
+    case 'End': focus(rows.at(-1)); return;
+    case 'ArrowRight':
+      if (state === 'false') { event.preventDefault(); ownToggle(item!)?.click(); }
+      else if (state === 'true') focus(rows[at + 1] && item!.contains(rows[at + 1]) ? rows[at + 1] : null);
+      return;
+    case 'ArrowLeft': {
+      if (state === 'true') { event.preventDefault(); ownToggle(item!)?.click(); return; }
+      const parent = item?.parentElement?.closest<HTMLElement>('li[role="treeitem"]');
+      focus(parent ? ownRow(parent) : null);
+      return;
+    }
+  }
+  if (event.key.length !== 1 || !event.key.trim()) return;
+  const now = Date.now();
+  typed = { text: now - typed.at < 700 ? typed.text + event.key.toLowerCase() : event.key.toLowerCase(), at: now };
+  // 한 글자면 다음 줄부터, 이어 치는 중이면 지금 줄부터 찾는다.
+  const from = typed.text.length > 1 ? at : at + 1;
+  const order = [...rows.slice(from), ...rows.slice(0, from)];
+  const hit = order.find((one) => (one.dataset.treeLabel ?? one.textContent ?? '').trim().toLowerCase().startsWith(typed.text));
+  if (hit) focus(hit);
 }
 
 // ── 나무 찾기 ─────────────────────────────────────────────────────────────
@@ -668,15 +733,17 @@ export function ServerExplorer() {
       <TreeSearch names={new Map(rows.map((one) => [one.id, one.name]))} offline={new Set(rows.filter((one) => servers.statuses[one.id]?.state === 'offline').map((one) => one.id))} />
       {!servers.loaded ? <p className="px-2 py-1 text-xs text-muted">{t('불러오는 중…')}</p> : null}
       {servers.error ? <p role="alert" className="px-2 py-1 text-xs text-danger">{servers.error}</p> : null}
-      <ul aria-label={t('연결 트리')} role="tree" className="m-0 list-none p-0">
+      <ul aria-label={t('연결 트리')} role="tree" onKeyDown={treeKeys} className="m-0 list-none p-0">
         {/* 뿌리 마디: {아이콘} 서버 (연결 N개) ……… {찾기} + — 고르면 연결 관리 화면, 그 화면에서는 다른 마디처럼 칠한다. */}
         <li role="treeitem" aria-expanded={rootOpen} aria-selected={managing}>
           <div className={`group flex items-center rounded ${managing && pickedConnection === null ? 'bg-[var(--bg-chosen)]' : ''}`}>
-            <button type="button" onClick={toggleRoot} aria-label={rootOpen ? t('서버 접기') : t('서버 펼치기')} className="grid size-6 shrink-0 place-items-center text-muted hover:text-ink">
+            <button type="button" data-tree-toggle tabIndex={-1} onClick={toggleRoot} aria-label={rootOpen ? t('서버 접기') : t('서버 펼치기')} className="grid size-6 shrink-0 place-items-center text-muted hover:text-ink">
               <ChevronRight size={14} aria-hidden="true" className={`transition-transform ${rootOpen ? 'rotate-90' : ''}`} />
             </button>
             <Link
               href="/admin/servers"
+              data-tree-row
+              data-tree-label={t('서버')}
               aria-current={managing ? 'page' : undefined}
               onContextMenu={menuTriggers(t('서버'), rootMenu).onContextMenu}
               onKeyDown={(event) => { clipboardKeys(null)(event); menuTriggers(t('서버'), rootMenu).onKeyDown(event); }}
@@ -725,15 +792,25 @@ export function ServerExplorer() {
             <li key={one.id} role="treeitem" aria-expanded={open} aria-selected={pickedConnection === one.id}>
               {/* 칠하기는 늘 하나 — 누른 연결 줄, 아니면 지금 화면의 노드. 쓰는 연결은 파란 굵은 이름으로도 알린다. */}
               <div className={`group flex items-center rounded ${pickedConnection === one.id ? 'bg-[var(--bg-chosen)]' : ''}`} style={{ paddingLeft: 14 }}>
-                <button type="button" onClick={() => toggle(one.id, '')} aria-label={open ? t('{0} 접기', one.name) : t('{0} 펼치기', one.name)} className="grid size-6 shrink-0 place-items-center text-muted hover:text-ink">
+                <button type="button" data-tree-toggle tabIndex={-1} onClick={() => toggle(one.id, '')} aria-label={open ? t('{0} 접기', one.name) : t('{0} 펼치기', one.name)} className="grid size-6 shrink-0 place-items-center text-muted hover:text-ink">
                   <ChevronRight size={14} aria-hidden="true" className={`transition-transform ${open ? 'rotate-90' : ''}`} />
                 </button>
                 <button
                   type="button"
                   data-server={one.id}
+                  data-tree-row
+                  data-tree-label={one.name}
                   onClick={() => { pickConnection(one.id); selectNode({ serverId: one.id, node: null }); void selectServer(one.id, router); }}
                   {...menuTriggers(one.name, connectionMenu)}
-                  onKeyDown={(event) => { clipboardKeys(one)(event); menuTriggers(one.name, connectionMenu).onKeyDown(event); }}
+                  onKeyDown={(event) => {
+                    if (event.key === 'F2' && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+                      event.preventDefault();
+                      if (servers.editable) router.push(`/admin/servers?action=edit&id=${encodeURIComponent(one.id)}`);
+                      return;
+                    }
+                    clipboardKeys(one)(event);
+                    menuTriggers(one.name, connectionMenu).onKeyDown(event);
+                  }}
                   aria-current={chosen ? 'true' : undefined}
                   title={t('{0} · {1} · {2}{3}\n누르면 이 연결을 사용합니다', one.name, KIND_LABELS[one.kind], one.baseUrl, status ? `\n${t(status.message)}` : '')}
                   className={`flex min-w-0 flex-1 items-center gap-2 py-0.5 pr-1 text-left ${chosen ? 'text-ink' : 'text-[var(--ink-soft)] group-hover:text-ink'}`}
