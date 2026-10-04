@@ -2744,6 +2744,52 @@ impl ReloadableOwsHandler {
         Ok(active.generation)
     }
 
+    /// Creates or replaces an operator-defined WMTS gridset.
+    ///
+    /// # Errors
+    /// Returns a stable availability or validation error.
+    pub fn put_tile_gridset(
+        &self,
+        grid: tastegeo_catalog::TileGridSet,
+    ) -> Result<u64, GridSetMutationError> {
+        let mut active = self
+            .active
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let Some(current) = &active.catalog else {
+            return Err(GridSetMutationError::Unavailable);
+        };
+        let mut next = current.as_ref().clone();
+        next.tile_gridsets.insert(grid.name.clone(), grid);
+        next.validate_tile_gridsets()
+            .map_err(|_| GridSetMutationError::Invalid)?;
+        self.publish_catalog(&mut active, next)?;
+        active.generation += 1;
+        Ok(active.generation)
+    }
+
+    /// Removes an operator-defined WMTS gridset.
+    ///
+    /// # Errors
+    /// Returns a stable not-found or availability error.
+    pub fn delete_tile_gridset(&self, name: &str) -> Result<u64, GridSetMutationError> {
+        let mut active = self
+            .active
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let Some(current) = &active.catalog else {
+            return Err(GridSetMutationError::Unavailable);
+        };
+        if !current.tile_gridsets.contains_key(name) {
+            return Err(GridSetMutationError::NotFound);
+        }
+        let mut next = current.as_ref().clone();
+        next.tile_gridsets.remove(name);
+        self.publish_catalog(&mut active, next)?;
+        active.generation += 1;
+        Ok(active.generation)
+    }
+
     /// Removes a workspace layer group.
     ///
     /// # Errors
@@ -2940,6 +2986,16 @@ pub enum StyleMutationError {
 }
 
 #[derive(Debug, Error, PartialEq, Eq)]
+pub enum GridSetMutationError {
+    #[error("catalog unavailable")]
+    Unavailable,
+    #[error("gridset not found")]
+    NotFound,
+    #[error("invalid gridset")]
+    Invalid,
+}
+
+#[derive(Debug, Error, PartialEq, Eq)]
 pub enum LayerGroupMutationError {
     #[error("catalog unavailable")]
     Unavailable,
@@ -3001,6 +3057,7 @@ persistence_maps_to_unavailable!(
     StyleMutationError,
     LayerGroupMutationError,
     CoverageMutationError,
+    GridSetMutationError,
 );
 
 trait MutationUnavailable {
@@ -3027,6 +3084,7 @@ mutation_unavailable!(
     StyleMutationError,
     LayerGroupMutationError,
     CoverageMutationError,
+    GridSetMutationError,
 );
 
 #[async_trait]
@@ -5775,7 +5833,7 @@ impl WmtsOwsHandler {
         let key = tastegeo_tile_cache::TileKey {
             layer: plan.layer.clone(),
             style: plan.style.clone(),
-            matrix_set: plan.matrix_set.clone(),
+            matrix_set: plan.grid.cache_key(),
             matrix: plan.matrix.clone(),
             row: plan.row,
             column: plan.column,
@@ -10449,7 +10507,7 @@ async fn build_raster_service_handlers(
         layers,
         get_tile,
         get_feature_info,
-        matrix_sets: tastegeo_wmts::MatrixSet::builtins(),
+        matrix_sets: catalog_matrix_sets(catalog),
     };
     let coverage_capabilities = tastegeo_wcs::Capabilities {
         service: tastegeo_wcs::ServiceMetadata {
@@ -11473,6 +11531,13 @@ pub fn router(state: AppState) -> Router {
         .route("/gwc/rest/diskquota.json", get(gwc_disk_quota))
         .route("/gwc/rest/gridsets", get(gwc_gridsets))
         .route("/gwc/rest/gridsets.json", get(gwc_gridsets))
+        .route(
+            "/gwc/rest/gridsets/{name}",
+            get(gwc_gridset)
+                .put(gwc_gridset_update)
+                .post(gwc_gridset_update)
+                .delete(gwc_gridset_delete),
+        )
         .route(
             "/rest/resource",
             get(rest_resource_root).head(rest_resource_root),
@@ -13795,15 +13860,235 @@ async fn admin_migration_report(
 //   POST /gwc/rest/seed[/{layer}]              kill_all=all|running|pending stops tasks
 //   POST /gwc/rest/masstruncate                <truncateLayer><layerName>…</layerName></truncateLayer>
 //   GET  /gwc/rest/diskquota[.json]            cache limits and occupancy
-//   GET  /gwc/rest/gridsets[.json]             matrix sets the WMTS cache uses (EPSG:900913, 4326, 5179, 5186)
+//   GET  /gwc/rest/gridsets[.json]             matrix sets the WMTS cache uses (EPSG:900913, 4326, 5179, 5186 + custom)
+//   GET · PUT · DELETE /gwc/rest/gridsets/{name}  one matrix set; PUT {"gridSet":{epsg, originX, originY, tilesWide,
+//                                              tilesHigh, resolution, maxLevel}} defines a custom set (catalog, durable)
 // Reads need REST collection "gwc" read, changes need write. Servers without a tile cache answer 503.
 
 const GWC_COLLECTION: &str = "gwc";
 const GWC_FORMATS: [&str; 2] = ["image/png", "image/jpeg"];
 
 /// Matrix sets the tile cache serves: the built-ins plus the catalog's operator-defined ones.
-fn gwc_matrix_sets(_state: &AppState) -> Vec<tastegeo_wmts::MatrixSet> {
-    tastegeo_wmts::MatrixSet::builtins()
+fn gwc_matrix_sets(state: &AppState) -> Vec<tastegeo_wmts::MatrixSet> {
+    state
+        .rest_catalog
+        .as_ref()
+        .and_then(|runtime| runtime.catalog_snapshot())
+        .map_or_else(tastegeo_wmts::MatrixSet::builtins, |(_, catalog)| {
+            catalog_matrix_sets(&catalog)
+        })
+}
+
+fn gridset_spec(grid: &tastegeo_catalog::TileGridSet) -> tastegeo_wmts::MatrixSetSpec {
+    tastegeo_wmts::MatrixSetSpec {
+        identifier: grid.name.clone(),
+        epsg: grid.epsg,
+        origin_x: grid.origin_x,
+        origin_y: grid.origin_y,
+        tiles_wide: grid.tiles_wide,
+        tiles_high: grid.tiles_high,
+        resolution: grid.resolution,
+        max_level: grid.max_level,
+    }
+}
+
+/// The built-in matrix sets followed by the catalog's operator-defined ones (invalid ones skipped).
+fn catalog_matrix_sets(catalog: &tastegeo_catalog::Catalog) -> Vec<tastegeo_wmts::MatrixSet> {
+    let mut sets = tastegeo_wmts::MatrixSet::builtins();
+    sets.extend(
+        catalog
+            .tile_gridsets
+            .values()
+            .filter_map(|grid| tastegeo_wmts::MatrixSet::custom(&gridset_spec(grid)).ok()),
+    );
+    sets
+}
+
+fn gridset_json(grid: &tastegeo_wmts::MatrixSet) -> serde_json::Value {
+    let layout = grid.layout();
+    serde_json::json!({
+        "gridSet": {
+            "name": layout.identifier,
+            "epsg": layout.epsg,
+            "originX": layout.origin_x,
+            "originY": layout.origin_y,
+            "tilesWide": layout.tiles_wide,
+            "tilesHigh": layout.tiles_high,
+            "resolution": layout.resolution,
+            "maxLevel": layout.max_level,
+            "tileWidth": 256,
+            "tileHeight": 256,
+            "builtin": !grid.is_custom(),
+        }
+    })
+}
+
+async fn gwc_gridset(
+    State(state): State<AppState>,
+    axum::extract::Path(raw): axum::extract::Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let principal = rest_principal!(
+        &state,
+        &headers,
+        Action::Read,
+        authorize_rest_collection(&state, &headers, Action::Read, GWC_COLLECTION)
+    );
+    let Some(name) = gwc_name(&raw) else {
+        return (StatusCode::BAD_REQUEST, "invalid gridset").into_response();
+    };
+    let Some(grid) = tastegeo_wmts::MatrixSet::find(&gwc_matrix_sets(&state), &name) else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    emit_rest_success(&state, &headers, &principal, Action::Read, "gwc-gridset");
+    bounded_json(&gridset_json(&grid), state.limits.max_output_bytes)
+}
+
+/// Reads `{"gridSet":{name?, epsg, originX, originY, tilesWide, tilesHigh, resolution, maxLevel}}`.
+fn parse_gridset(name: &str, body: &[u8]) -> Result<tastegeo_catalog::TileGridSet, &'static str> {
+    let document = serde_json::from_slice::<serde_json::Value>(body)
+        .map_err(|_| "invalid gridset document")?;
+    let grid = &document["gridSet"];
+    if !grid.is_object() {
+        return Err("gridSet object is required");
+    }
+    if grid["name"].as_str().is_some_and(|named| named != name) {
+        return Err("gridset document names another gridset");
+    }
+    let number = |field: &str| {
+        grid[field].as_f64().ok_or("gridSet needs numeric epsg, originX, originY, tilesWide, tilesHigh, resolution and maxLevel")
+    };
+    let whole = |field: &str| {
+        grid[field].as_u64().ok_or("gridSet needs numeric epsg, originX, originY, tilesWide, tilesHigh, resolution and maxLevel")
+    };
+    Ok(tastegeo_catalog::TileGridSet {
+        name: name.to_owned(),
+        epsg: u32::try_from(whole("epsg")?).map_err(|_| "epsg is out of range")?,
+        origin_x: number("originX")?,
+        origin_y: number("originY")?,
+        tiles_wide: u32::try_from(whole("tilesWide")?).map_err(|_| "tilesWide is out of range")?,
+        tiles_high: u32::try_from(whole("tilesHigh")?).map_err(|_| "tilesHigh is out of range")?,
+        resolution: number("resolution")?,
+        max_level: u8::try_from(whole("maxLevel")?).map_err(|_| "maxLevel is out of range")?,
+    })
+}
+
+const fn gridset_problem(error: tastegeo_wmts::MatrixSetError) -> &'static str {
+    match error {
+        tastegeo_wmts::MatrixSetError::Identifier => {
+            "gridset names use letters, digits, _ . : - (at most 64) and cannot reuse a built-in name"
+        }
+        tastegeo_wmts::MatrixSetError::Crs => {
+            "epsg must be a CRS the server can transform (4326, 3857, 5179, 5186, UTM)"
+        }
+        tastegeo_wmts::MatrixSetError::Origin => "originX and originY must be finite numbers",
+        tastegeo_wmts::MatrixSetError::Tiles => "tilesWide and tilesHigh must be 1 to 1024",
+        tastegeo_wmts::MatrixSetError::Resolution => "resolution must be a positive number",
+        tastegeo_wmts::MatrixSetError::Levels => {
+            "maxLevel must be 0 to 30 and keep the matrix within bounds"
+        }
+    }
+}
+
+async fn gwc_gridset_update(
+    State(state): State<AppState>,
+    axum::extract::Path(raw): axum::extract::Path<String>,
+    headers: HeaderMap,
+    body: axum::body::Bytes,
+) -> Response {
+    let principal = rest_principal!(
+        &state,
+        &headers,
+        Action::Write,
+        authorize_rest_collection(&state, &headers, Action::Write, GWC_COLLECTION)
+    );
+    if body.len() > state.limits.max_body_bytes {
+        return (StatusCode::PAYLOAD_TOO_LARGE, "request too large").into_response();
+    }
+    let Some(name) = gwc_name(&raw) else {
+        return (StatusCode::BAD_REQUEST, "invalid gridset").into_response();
+    };
+    let grid = match parse_gridset(&name, &body) {
+        Ok(grid) => grid,
+        Err(message) => return (StatusCode::BAD_REQUEST, message).into_response(),
+    };
+    if let Err(error) = tastegeo_wmts::MatrixSet::custom(&gridset_spec(&grid)) {
+        return (StatusCode::BAD_REQUEST, gridset_problem(error)).into_response();
+    }
+    let Some(runtime) = &state.rest_catalog else {
+        return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
+    };
+    let created = runtime
+        .catalog_snapshot()
+        .is_some_and(|(_, catalog)| !catalog.tile_gridsets.contains_key(&name));
+    match apply_catalog_mutation(&state, runtime, |staged| {
+        staged.put_tile_gridset(grid.clone())
+    })
+    .await
+    {
+        Ok(generation) => {
+            emit_rest_success(
+                &state,
+                &headers,
+                &principal,
+                Action::Write,
+                "gwc-gridset-updated",
+            );
+            rest_mutation_response(
+                if created {
+                    StatusCode::CREATED
+                } else {
+                    StatusCode::OK
+                },
+                generation,
+            )
+        }
+        Err(GridSetMutationError::Invalid) => {
+            (StatusCode::BAD_REQUEST, "invalid gridset").into_response()
+        }
+        Err(_) => StatusCode::SERVICE_UNAVAILABLE.into_response(),
+    }
+}
+
+async fn gwc_gridset_delete(
+    State(state): State<AppState>,
+    axum::extract::Path(raw): axum::extract::Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let principal = rest_principal!(
+        &state,
+        &headers,
+        Action::Write,
+        authorize_rest_collection(&state, &headers, Action::Write, GWC_COLLECTION)
+    );
+    let Some(name) = gwc_name(&raw) else {
+        return (StatusCode::BAD_REQUEST, "invalid gridset").into_response();
+    };
+    if tastegeo_wmts::MatrixSet::parse(&name).is_some() {
+        return (
+            StatusCode::BAD_REQUEST,
+            "built-in gridsets cannot be removed",
+        )
+            .into_response();
+    }
+    let Some(runtime) = &state.rest_catalog else {
+        return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
+    };
+    match apply_catalog_mutation(&state, runtime, |staged| staged.delete_tile_gridset(&name)).await
+    {
+        Ok(generation) => {
+            emit_rest_success(
+                &state,
+                &headers,
+                &principal,
+                Action::Write,
+                "gwc-gridset-deleted",
+            );
+            rest_mutation_response(StatusCode::OK, generation)
+        }
+        Err(GridSetMutationError::NotFound) => StatusCode::NOT_FOUND.into_response(),
+        Err(_) => StatusCode::SERVICE_UNAVAILABLE.into_response(),
+    }
 }
 
 fn gwc_name(raw: &str) -> Option<String> {
@@ -36301,6 +36586,140 @@ mod tests {
         let jobs: Vec<serde_json::Value> =
             serde_json::from_slice(&std::fs::read(&journal).unwrap()).unwrap();
         assert!(jobs.is_empty());
+    }
+
+    #[tokio::test]
+    #[allow(clippy::too_many_lines)]
+    async fn gwc_gridsets_are_defined_listed_seeded_and_removed() {
+        let (app, tiles, _root) = seed_app(Duration::ZERO);
+        let get = |path: &str| Request::get(path).body(Body::empty()).unwrap();
+        let read = |response: Response| async move {
+            let body = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
+            serde_json::from_slice::<serde_json::Value>(&body).unwrap()
+        };
+        let gridset = |method: &str, path: &str, body: &str| {
+            Request::builder()
+                .method(method)
+                .uri(path)
+                .header("content-type", "application/json")
+                .body(Body::from(body.to_owned()))
+                .unwrap()
+        };
+        let body = r#"{"gridSet":{"epsg":5186,"originX":-30000,"originY":-60000,"tilesWide":1,"tilesHigh":1,"resolution":2048,"maxLevel":12}}"#;
+        let response = app
+            .clone()
+            .oneshot(gridset("PUT", "/gwc/rest/gridsets/city-5186", body))
+            .await
+            .unwrap();
+        let status = response.status();
+        let text = to_bytes(response.into_body(), 4096).await.unwrap();
+        assert_eq!(
+            status,
+            StatusCode::CREATED,
+            "{}",
+            String::from_utf8_lossy(&text)
+        );
+        let response = app
+            .clone()
+            .oneshot(gridset("PUT", "/gwc/rest/gridsets/city-5186.json", body))
+            .await
+            .unwrap();
+        assert_eq!(
+            response.status(),
+            StatusCode::OK,
+            "replacing keeps the name"
+        );
+        let response = app
+            .clone()
+            .oneshot(get("/gwc/rest/gridsets.json"))
+            .await
+            .unwrap();
+        assert_eq!(
+            read(response).await,
+            serde_json::json!([
+                "EPSG:900913",
+                "EPSG:4326",
+                "EPSG:5179",
+                "EPSG:5186",
+                "city-5186"
+            ])
+        );
+        let response = app
+            .clone()
+            .oneshot(get("/gwc/rest/gridsets/city-5186.json"))
+            .await
+            .unwrap();
+        let document = read(response).await;
+        assert_eq!(document["gridSet"]["maxLevel"], 12);
+        assert_eq!(document["gridSet"]["builtin"], false);
+        let response = app
+            .clone()
+            .oneshot(get("/gwc/rest/gridsets/EPSG:4326"))
+            .await
+            .unwrap();
+        assert_eq!(read(response).await["gridSet"]["tilesWide"], 2);
+        for (path, bad) in [
+            ("/gwc/rest/gridsets/EPSG:4326", body),
+            (
+                "/gwc/rest/gridsets/other",
+                r#"{"gridSet":{"epsg":2097,"originX":0,"originY":0,"tilesWide":1,"tilesHigh":1,"resolution":1,"maxLevel":1}}"#,
+            ),
+            (
+                "/gwc/rest/gridsets/other",
+                r#"{"gridSet":{"epsg":5186,"originX":0,"originY":0,"tilesWide":1,"tilesHigh":1,"resolution":-1,"maxLevel":1}}"#,
+            ),
+            (
+                "/gwc/rest/gridsets/other",
+                r#"{"gridSet":{"name":"city-5186","epsg":5186}}"#,
+            ),
+        ] {
+            let response = app
+                .clone()
+                .oneshot(gridset("PUT", path, bad))
+                .await
+                .unwrap();
+            assert_eq!(response.status(), StatusCode::BAD_REQUEST, "{path} {bad}");
+        }
+        // Seeding walks the custom grid through GetTile.
+        let response = app
+            .clone()
+            .oneshot(seed_post(r#"{"seedRequest":{"type":"seed","gridSetId":"city-5186","zoomStart":0,"zoomStop":1}}"#))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        for _ in 0..200 {
+            if seed_rows(&app).await.iter().all(|row| row[4] == 2) {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        let walked = tiles.lock().unwrap().clone();
+        assert_eq!(walked.len(), 5, "{walked:?}");
+        assert!(walked.contains(&"city-5186:1 1 1 image/png".to_owned()));
+        let response = app
+            .clone()
+            .oneshot(gridset("DELETE", "/gwc/rest/gridsets/EPSG:4326", ""))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+        let response = app
+            .clone()
+            .oneshot(gridset("DELETE", "/gwc/rest/gridsets/city-5186", ""))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let response = app
+            .clone()
+            .oneshot(get("/gwc/rest/gridsets/city-5186"))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::NOT_FOUND);
+        let response = app
+            .clone()
+            .oneshot(gridset("DELETE", "/gwc/rest/gridsets/city-5186", ""))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::NOT_FOUND);
     }
 
     #[tokio::test]

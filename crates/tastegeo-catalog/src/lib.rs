@@ -294,6 +294,27 @@ fn bounded_url_check_regex(pattern: &str) -> Result<regex::Regex, CatalogError> 
         .map_err(|_| CatalogError::InvalidUrlCheckRegex)
 }
 
+/// An operator-defined WMTS tile matrix set (GWC REST `/gwc/rest/gridsets/{name}`) of 256-pixel
+/// tiles. The catalog checks its shape; the WMTS layer also checks the CRS and matrix sizes.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TileGridSet {
+    pub name: String,
+    pub epsg: u32,
+    /// Lower left corner of the level 0 matrix (east, north) in CRS units.
+    pub origin_x: f64,
+    pub origin_y: f64,
+    /// Matrix width and height at level 0.
+    pub tiles_wide: u32,
+    pub tiles_high: u32,
+    /// Size of one pixel at level 0 in CRS units; each level halves it.
+    pub resolution: f64,
+    pub max_level: u8,
+}
+
+// Validation keeps every float finite, so equality is reflexive.
+impl Eq for TileGridSet {}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Catalog {
     pub workspaces: BTreeMap<String, Workspace>,
@@ -308,12 +329,23 @@ pub struct Catalog {
     pub layer_styles: BTreeMap<String, Vec<String>>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub wmts_sample_dimensions: BTreeMap<String, Vec<WmtsSampleDimension>>,
+    /// Operator-defined WMTS tile matrix sets, by name.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub tile_gridsets: BTreeMap<String, TileGridSet>,
     pub layer_groups: BTreeMap<String, LayerGroup>,
     #[serde(default)]
     pub url_checks: UrlChecksConfiguration,
 }
 
 impl Catalog {
+    /// Validates only the operator-defined WMTS gridsets (a gridset change touches nothing else).
+    ///
+    /// # Errors
+    /// Returns [`CatalogError::InvalidTileGridSet`] or a key/name mismatch.
+    pub fn validate_tile_gridsets(&self) -> Result<(), CatalogError> {
+        validate_tile_gridsets(self)
+    }
+
     /// Validates names and every catalog reference as one immutable graph.
     ///
     /// # Errors
@@ -400,6 +432,7 @@ impl Catalog {
             }
         }
         validate_wmts_dimension_catalog(self)?;
+        validate_tile_gridsets(self)?;
         for (key, group) in &self.layer_groups {
             validate_entry(key, &group.name, "layer group")?;
             validate_layer_group_metadata(group)?;
@@ -593,6 +626,32 @@ fn validate_wmts_sample_dimensions(dimensions: &[WmtsSampleDimension]) -> Result
                 .is_some_and(|value| !values.contains(value))
         {
             return Err(CatalogError::InvalidWmtsSampleDimensions);
+        }
+    }
+    Ok(())
+}
+
+fn validate_tile_gridsets(catalog: &Catalog) -> Result<(), CatalogError> {
+    for (key, grid) in &catalog.tile_gridsets {
+        if key != &grid.name {
+            return Err(CatalogError::KeyNameMismatch("tile grid set"));
+        }
+        let name_ok = !grid.name.is_empty()
+            && grid.name.len() <= 64
+            && grid
+                .name
+                .chars()
+                .all(|character| character.is_ascii_alphanumeric() || "_.:-".contains(character));
+        let shape_ok = name_ok
+            && grid.origin_x.is_finite()
+            && grid.origin_y.is_finite()
+            && grid.resolution.is_finite()
+            && grid.resolution > 0.0
+            && (1..=1024).contains(&grid.tiles_wide)
+            && (1..=1024).contains(&grid.tiles_high)
+            && grid.max_level <= 30;
+        if !shape_ok {
+            return Err(CatalogError::InvalidTileGridSet);
         }
     }
     Ok(())
@@ -3272,6 +3331,8 @@ pub enum CatalogError {
     InvalidLayerStyles,
     #[error("WMTS sample dimension configuration is invalid")]
     InvalidWmtsSampleDimensions,
+    #[error("WMTS tile grid set is invalid")]
+    InvalidTileGridSet,
     #[error("URL check count exceeds the configured limit")]
     UrlCheckLimit,
     #[error("URL check name is invalid")]
@@ -3287,6 +3348,60 @@ pub enum CatalogError {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tile_gridsets_validate_and_round_trip() {
+        let grid = TileGridSet {
+            name: "city-5186".into(),
+            epsg: 5186,
+            origin_x: -30_000.0,
+            origin_y: -60_000.0,
+            tiles_wide: 1,
+            tiles_high: 1,
+            resolution: 2048.0,
+            max_level: 12,
+        };
+        let mut catalog = Catalog::default();
+        catalog
+            .tile_gridsets
+            .insert(grid.name.clone(), grid.clone());
+        assert!(catalog.validate().is_ok());
+        let text = serde_json::to_string(&catalog).unwrap();
+        assert!(text.contains("\"tileGridsets\"") || text.contains("\"tile_gridsets\""));
+        assert!(text.contains("\"originX\":-30000.0"));
+        assert_eq!(serde_json::from_str::<Catalog>(&text).unwrap(), catalog);
+        // Older documents without the field still load.
+        let older = serde_json::to_string(&Catalog::default()).unwrap();
+        assert!(!older.contains("gridsets"));
+        for broken in [
+            TileGridSet {
+                resolution: 0.0,
+                ..grid.clone()
+            },
+            TileGridSet {
+                tiles_wide: 0,
+                ..grid.clone()
+            },
+            TileGridSet {
+                max_level: 31,
+                ..grid.clone()
+            },
+            TileGridSet {
+                name: "bad name".into(),
+                ..grid.clone()
+            },
+        ] {
+            let mut catalog = Catalog::default();
+            catalog.tile_gridsets.insert(broken.name.clone(), broken);
+            assert_eq!(
+                catalog.validate_tile_gridsets(),
+                Err(CatalogError::InvalidTileGridSet)
+            );
+        }
+        let mut renamed = Catalog::default();
+        renamed.tile_gridsets.insert("other".into(), grid);
+        assert!(renamed.validate_tile_gridsets().is_err());
+    }
 
     fn valid_catalog(suffix: &str) -> Catalog {
         let workspace = format!("ws{suffix}");

@@ -86,6 +86,8 @@ struct GridDefinition {
     /// True when the EPSG axis order is north first (WMS 1.3 BBOX and `TopLeftCorner`).
     north_first: bool,
     well_known: &'static str,
+    /// Operator-defined (its layout may change under the same identifier).
+    custom: bool,
 }
 
 const KOREA_SPAN: f64 = 2048.0 * TILE_PIXELS;
@@ -138,6 +140,7 @@ impl MatrixSet {
             meters_per_unit: 1.0,
             north_first: false,
             well_known: "urn:ogc:def:wkss:OGC:1.0:GoogleMapsCompatible",
+            custom: false,
         })
     }
 
@@ -155,6 +158,7 @@ impl MatrixSet {
             meters_per_unit: METERS_PER_DEGREE,
             north_first: true,
             well_known: "",
+            custom: false,
         })
     }
 
@@ -171,6 +175,7 @@ impl MatrixSet {
             meters_per_unit: 1.0,
             north_first: true,
             well_known: "",
+            custom: false,
         })
     }
 
@@ -187,6 +192,7 @@ impl MatrixSet {
             meters_per_unit: 1.0,
             north_first: true,
             well_known: "",
+            custom: false,
         })
     }
 
@@ -262,6 +268,7 @@ impl MatrixSet {
             meters_per_unit,
             north_first: crs.authority_axis_order() == tastegeo_crs::AxisOrder::NorthEast,
             well_known: "",
+            custom: true,
         })))
     }
 
@@ -283,6 +290,52 @@ impl MatrixSet {
     #[must_use]
     pub fn parse(identifier: &str) -> Option<Self> {
         Self::find(&Self::builtins(), identifier)
+    }
+
+    /// The layout as an operator would give it (also for the built-ins).
+    #[must_use]
+    pub fn layout(&self) -> MatrixSetSpec {
+        MatrixSetSpec {
+            identifier: self.0.identifier.clone(),
+            epsg: self.0.epsg,
+            origin_x: self.0.origin.0,
+            origin_y: self.0.origin.1,
+            tiles_wide: self.0.tiles.0,
+            tiles_high: self.0.tiles.1,
+            resolution: self.0.span / TILE_PIXELS,
+            max_level: self.0.max_level,
+        }
+    }
+
+    /// True for an operator-defined set.
+    #[must_use]
+    pub fn is_custom(&self) -> bool {
+        self.0.custom
+    }
+
+    /// The matrix set part of a tile cache key: the identifier, plus a fingerprint of the layout
+    /// for operator-defined sets, so tiles cached under an older layout are never served.
+    #[must_use]
+    pub fn cache_key(&self) -> String {
+        if !self.0.custom {
+            return self.0.identifier.clone();
+        }
+        let mut hash = 0xcbf2_9ce4_8422_2325_u64;
+        let layout = format!(
+            "{}|{}|{}|{}|{}|{}|{}",
+            self.0.epsg,
+            self.0.origin.0.to_bits(),
+            self.0.origin.1.to_bits(),
+            self.0.tiles.0,
+            self.0.tiles.1,
+            self.0.span.to_bits(),
+            self.0.max_level
+        );
+        for byte in layout.bytes() {
+            hash ^= u64::from(byte);
+            hash = hash.wrapping_mul(0x0100_0000_01b3);
+        }
+        format!("{}#{hash:016x}", self.0.identifier)
     }
 
     /// True for the built-in Google Maps compatible set.
