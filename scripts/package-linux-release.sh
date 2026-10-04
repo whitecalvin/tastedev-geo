@@ -333,7 +333,14 @@ if [[ "$build_rpm" == true ]]; then
   for dir in "${owned_dirs[@]}"; do
     if [[ -e "${rpm_root}/${dir}" ]]; then printf '/%s\n' "$dir" >>"$files_list"; fi
   done
-  (cd -- "$rpm_root" && find "${shared_dirs[@]}" \( -type f -o -type l \) -print 2>/dev/null | LC_ALL=C sort | sed 's|^|/|') >>"$files_list"
+  # 있는 폴더만 넘긴다: 없는 폴더를 find 에 주면 실패(1)하고, pipefail 이라 스크립트가 아무 말 없이 멈춘다(geo 0.1.12).
+  existing_shared_dirs=()
+  for dir in "${shared_dirs[@]}"; do
+    if [[ -e "${rpm_root}/${dir}" ]]; then existing_shared_dirs+=("$dir"); fi
+  done
+  if [[ "${#existing_shared_dirs[@]}" -gt 0 ]]; then
+    (cd -- "$rpm_root" && find "${existing_shared_dirs[@]}" \( -type f -o -type l \) -print | LC_ALL=C sort | sed 's|^|/|') >>"$files_list"
+  fi
   while IFS= read -r -d '' entry; do
     relative="${entry#"$rpm_root"/}"
     covered=false
