@@ -68,6 +68,8 @@ export function matchAcceptLanguage(header: string | null | undefined): Lang {
 }
 
 /** 쿠키 값(코드 · auto · 없음)과 Accept-Language 로 언어를 정한다. */
-export function resolveLang(cookie: string | null | undefined, acceptLanguage: string | null | undefined): Lang {
-  return isLang(cookie) ? cookie : matchAcceptLanguage(acceptLanguage);
+/** 화면 언어 — 고른 언어(쿠키), 없으면 운영체제 언어(osLang, 서버가 알아낸 값), 그것도 없으면 브라우저 Accept-Language. */
+export function resolveLang(cookie: string | null | undefined, acceptLanguage: string | null | undefined, osLang: Lang | null = null): Lang {
+  if (isLang(cookie)) return cookie;
+  return osLang ?? matchAcceptLanguage(acceptLanguage);
 }

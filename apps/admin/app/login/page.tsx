@@ -5,6 +5,8 @@ import { safeReturnPath } from '@/lib/auth/navigation';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { LanguagePicker } from '@/components/language-picker';
 import { oidcConfig } from '@/lib/auth/oidc';
+import { firstPasswordHint } from '@/lib/auth/first-password';
+import { FirstPasswordHint } from '@/components/first-password-hint';
 import { getT } from '@/lib/i18n/server';
 import { k } from '@/lib/i18n/format';
 
@@ -40,6 +42,8 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const returnTo = safeReturnPath(parameters.returnTo);
   const errorMessage = parameters.error && errorMessages[parameters.error] ? t(errorMessages[parameters.error]) : undefined;
   const sso = oidcConfig();
+  // 설치본이고 첫 비밀번호를 아직 바꾸지 않았을 때만 — 이 장비의 운영체제에 맞는 확인 명령.
+  const firstPassword = firstPasswordHint();
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -63,6 +67,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             </h1>
           </div>
           <p className="mt-5 border-b border-line pb-6 text-sm leading-relaxed text-muted">{t('공간정보 서버 운영자 전용입니다. 서버에 등록된 관리자 계정으로 로그인하세요.')}</p>
+          {firstPassword ? <FirstPasswordHint hint={firstPassword} /> : null}
 
           <form action="/api/auth/login" method="post" className="mt-6 flex flex-col gap-4" aria-describedby={errorMessage ? 'login-error' : undefined}>
             <input type="hidden" name="returnTo" value={returnTo} />

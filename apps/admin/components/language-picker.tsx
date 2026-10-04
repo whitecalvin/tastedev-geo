@@ -7,7 +7,7 @@ import { useLang, useT } from '@/lib/i18n/client';
 
 /**
  * 화면 언어 고르기 — tastedev-web 머리줄의 언어 메뉴와 같은 꼴: 단추는 아이콘 · 국기 · 언어 코드, 펼치면 국기와 그 언어의
- * 이름 목록(지금 언어에 표시). 맨 위는 「브라우저 따라」. 고르면 쿠키(1년)를 적고 다시 그린다(서버 화면 · API 글도 그 언어로).
+ * 이름 목록(지금 언어에 표시). 맨 위는 「운영체제 따라」(이 장비의 언어, 모르면 브라우저 언어). 고르면 쿠키(1년)를 적고 다시 그린다(서버 화면 · API 글도 그 언어로).
  * details/summary 라 키보드로 열고 닫히며, 바깥을 누르거나 Esc 로 닫는다.
  */
 /** tall — 로그인 화면처럼 36px 단추(테마 단추)와 나란히 둘 때. */
@@ -49,7 +49,7 @@ export function LanguagePicker({ tall = false }: { tall?: boolean }) {
       </summary>
       <div role="menu" className="absolute right-0 top-[calc(100%+6px)] z-50 grid max-h-[min(70vh,32rem)] w-[13.5rem] gap-0.5 overflow-y-auto rounded-lg border border-line bg-surface p-1.5 shadow-lg">
         <button type="button" role="menuitemradio" aria-checked={!chosen} onClick={() => choose('auto')} className={option}>
-          <span className="inline-flex items-center gap-2.5"><Languages size={15} aria-hidden="true" className="text-muted" />{t('브라우저 따라')}</span>
+          <span className="inline-flex items-center gap-2.5"><Languages size={15} aria-hidden="true" className="text-muted" />{t('운영체제 따라')}</span>
           {!chosen ? <Check size={15} aria-hidden="true" className="text-accent" /> : null}
         </button>
         {LANGUAGES.map((one) => {

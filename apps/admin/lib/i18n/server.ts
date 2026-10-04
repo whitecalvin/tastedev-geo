@@ -2,6 +2,7 @@ import 'server-only';
 import { cookies, headers } from 'next/headers';
 import { createTranslator, type Catalog, type Translate } from './format';
 import { isLang, LANG_COOKIE, resolveLang, type Lang } from './languages';
+import { osLanguage } from './os-language';
 import en from './messages/en.json';
 import ja from './messages/ja.json';
 import zh from './messages/zh.json';
@@ -27,7 +28,8 @@ import el from './messages/el.json';
 import vi from './messages/vi.json';
 import id from './messages/id.json';
 
-// 서버 쪽 번역 — 서버 컴포넌트는 getT(), API 처리기는 translatorFor(request). 언어는 쿠키(tastegeo_admin_lang), 없으면 Accept-Language.
+// 서버 쪽 번역 — 서버 컴포넌트는 getT(), API 처리기는 translatorFor(request). 언어는 쿠키(tastegeo_admin_lang),
+// 없으면 이 장비의 운영체제 언어(lib/i18n/os-language.ts), 그것도 없으면 Accept-Language.
 
 const CATALOGS: Record<Exclude<Lang, 'ko'>, Catalog> = { en, ja, zh, 'zh-hant': zh_hant, de, es, fr, it, pt, ru, nl, pl, uk, tr, cs, sv, da, nb, fi, hu, ro, el, vi, id };
 
@@ -38,7 +40,7 @@ export function catalogFor(lang: Lang): Catalog | null {
 export async function getLang(): Promise<Lang> {
   try {
     const [jar, list] = await Promise.all([cookies(), headers()]);
-    return resolveLang(jar.get(LANG_COOKIE)?.value, list.get('accept-language'));
+    return resolveLang(jar.get(LANG_COOKIE)?.value, list.get('accept-language'), osLanguage());
   } catch {
     return 'ko';
   }
@@ -62,9 +64,9 @@ function cookieValue(header: string | null, name: string): string | null {
   return null;
 }
 
-/** API 처리기 — 요청의 쿠키 · Accept-Language 로(동기). */
+/** API 처리기 — 요청의 쿠키 · 운영체제 언어 · Accept-Language 로(동기). */
 export function langOf(request: Request): Lang {
-  return resolveLang(cookieValue(request.headers.get('cookie'), LANG_COOKIE), request.headers.get('accept-language'));
+  return resolveLang(cookieValue(request.headers.get('cookie'), LANG_COOKIE), request.headers.get('accept-language'), osLanguage());
 }
 
 export function translatorFor(request: Request): Translate {
