@@ -3,9 +3,9 @@
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { AUTH_LABELS, KIND_LABELS } from '@/lib/servers/kinds';
-import { isResourceId, type ResourceId } from '@/lib/tastegeo/resources';
 import type { TreeNode } from '@/lib/servers/tree';
 import { loadedChildren, useTreeSelection } from '@/components/servers/server-explorer';
+import { resourceOfHref } from '@/lib/servers/catalog-links';
 import { useServers } from '@/components/servers/server-store';
 import { StatusDot } from '@/components/servers/server-badges';
 
@@ -21,20 +21,7 @@ const KIND_NAMES: Record<string, string> = {
   dashboard: '화면', map: '화면', status: '화면', settings: '화면', logging: '화면', security: '화면', operations: '화면',
 };
 
-/** 노드 주소에서 카탈로그 자원 · 범위 · 이름을 읽는다(레이어 상세 · 스타일 편집기 주소 포함). 시험용으로 내보낸다. */
-export function resourceOfHref(href: string | undefined): { resource: ResourceId; workspace?: string; store?: string; name: string } | null {
-  if (!href) return null;
-  const [path, query = ''] = href.split('?');
-  const params = new URLSearchParams(query);
-  const name = params.get('name');
-  if (!name) return null;
-  const workspace = params.get('workspace') ?? undefined;
-  const store = params.get('store') ?? undefined;
-  if (path === '/admin/catalog/layers/view') return { resource: 'layers', workspace, name };
-  if (path === '/admin/catalog/styles/edit') return { resource: workspace ? 'styles' : 'global-styles', workspace, name };
-  const slug = path.startsWith('/admin/catalog/') ? path.slice('/admin/catalog/'.length) : '';
-  return isResourceId(slug) ? { resource: slug, workspace, store, name } : null;
-}
+export { resourceOfHref } from '@/lib/servers/catalog-links';
 
 /** JSON 을 「점 경로 → 값」 줄로 편다(긴 배열은 개수만, 줄은 120개까지). 시험용으로 내보낸다. */
 export function flattenProperties(value: unknown, limit = 120): Array<[string, string]> {

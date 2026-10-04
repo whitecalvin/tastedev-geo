@@ -129,6 +129,20 @@
     font-size: 0.92em;
   }
 
+  /* 고르기 칸 — 브라우저 기본 꼴은 글자 앞에 제 들여쓰기를 더하고 화살표를 오른쪽 끝에 붙여 한쪽으로 치우쳐 보인다.
+     기본 꼴을 걷고 입력 칸과 같은 왼쪽 여백 · 오른쪽에 같은 거리의 화살표(라이트 · 다크 모두 보이는 회색)로 맞춘다. */
+  select:not([multiple]):not([size]) {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 2rem !important; /* 입력 칸 꼴(px-3)보다 앞서야 긴 글이 화살표 밑으로 들어가지 않는다 */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238b95a1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.65rem center;
+    background-size: 14px 14px;
+    text-overflow: ellipsis;
+  }
+  select:not([multiple]):not([size])::-ms-expand { display: none; }
+
   /* 쓸 수 없는 단추는 흐리게(각 단추의 disabled 꼴)와 금지 커서로만 알린다 — 사선 빗결은 쓰지 않는다(2026-10-03). */
   button:disabled,
   [aria-disabled="true"] {

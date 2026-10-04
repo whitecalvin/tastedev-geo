@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { ChevronLeft, ChevronRight, FileUp, Pencil, Plus, RefreshCw, Search, Trash2, X, Wand2, Map as MapIcon, Code2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, FileUp, Pencil, Plus, RefreshCw, Search, Trash2, X, Wand2, Map as MapIcon, Code2, Palette } from 'lucide-react';
 import { extractResourceList, isStyleResource, resourceDefinitions, type ResourceId } from '@/lib/tastegeo/resources';
 import { layerViewHref } from '@/lib/tastegeo/layer-detail';
 import { styleEditorHref } from '@/lib/tastegeo/sld-editor';
+import { openBulk } from '@/components/bulk-actions';
+import { useServers } from '@/components/servers/server-store';
 import type { ApiErrorBody, NamedResource } from '@/lib/tastegeo/types';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/section';
@@ -37,6 +39,9 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<{ name: string; value: unknown } | null>(null);
+  // 묶음 작업 — 체크 칸으로 여러 개 고르고 한 번에 지우기 · (레이어) 기본 스타일 바꾸기(components/bulk-actions.tsx).
+  const [checked, setChecked] = useState<Set<string>>(new Set());
+  const servers = useServers();
   const [editor, setEditor] = useState<{ mode: 'create' | 'edit'; name: string; text: string } | null>(null);
   const [danger, setDanger] = useState<{ name: string; confirmation: string; recurse: boolean } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -69,6 +74,7 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
     }
   }, [queryWorkspace, queryStore, queryName, queryAction, rawAction]);
 
+  useEffect(() => { queueMicrotask(() => setChecked(new Set())); }, [scope.workspace, scope.store]);
   const scopeReady = definition.scope === 'none' || Boolean(scope.workspace && (definition.scope !== 'workspace-store' || scope.store));
   useEffect(() => { fetch('/api/tastegeo/workspaces').then((response) => response.ok ? response.json() as Promise<NamedResource[]> : Promise.resolve([] as NamedResource[])).then((value) => { setWorkspaces(value); if (value[0]?.name) setScope((current) => (current.workspace ? current : { ...current, workspace: value[0].name })); }).catch(() => undefined); }, [scope.workspace]);
 
@@ -175,16 +181,29 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
         <label className={`${labelClass} sm:ml-auto sm:w-72`}><span className="text-xs font-normal text-muted">이름 찾기</span><span className="relative"><Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" /><input value={query} onChange={(event) => { setPage(1); setQuery(event.target.value); }} placeholder="이름" className={`${inputClass} w-full pl-8`} /></span></label>
       </div>
 
+      {checked.size ? (
+        <div className="flex flex-wrap items-center gap-2 rounded-md border border-accent bg-[var(--bg-row)] px-3 py-2 text-sm" role="toolbar" aria-label="묶음 작업">
+          <span className="font-semibold">{checked.size}개 고름</span>
+          <button type="button" onClick={() => openBulk({ action: 'delete', serverId: servers.activeId ?? '', items: [...checked].map((name) => ({ resource, workspace: scope.workspace, store: scope.store, name })), onDone: () => { setChecked(new Set()); void load(); } })} className={`${dangerButtonClass} !h-8`}><Trash2 size={14} aria-hidden="true" />지우기…</button>
+          {resource === 'layers' ? <button type="button" onClick={() => openBulk({ action: 'style', serverId: servers.activeId ?? '', items: [...checked].map((name) => ({ resource, workspace: scope.workspace, name })), onDone: () => { setChecked(new Set()); void load(); } })} className={`${buttonClass} !h-8`}><Palette size={14} aria-hidden="true" />기본 스타일 바꾸기…</button> : null}
+          <button type="button" onClick={() => setChecked(new Set())} className={`${buttonClass} !h-8`}>고르기 풀기</button>
+        </div>
+      ) : null}
+
       <div className="pt-2">
         {!scopeReady ? <EmptyState>조회 범위를 고르세요 — 워크스페이스{definition.scope === 'workspace-store' ? `와 ${storeLabel}` : ''}가 필요합니다.</EmptyState>
           : error ? <Notice tone="danger" title="목록을 불러오지 못했습니다"><p>{error.message}</p><button type="button" onClick={() => void load()} className={`${buttonClass} mt-2`}>다시 시도</button></Notice>
           : loading ? <Loading />
           : pageItems.length === 0 ? <EmptyState>조건에 맞는 {definition.label}이(가) 없습니다.</EmptyState>
           : <TableWrap label={`${definition.label} 표`}>
-            <thead><tr><Th className="w-16">번호</Th><Th>이름</Th><Th>REST 리소스</Th><Th className="w-28 text-right">작업</Th></tr></thead>
+            <thead><tr>
+              <Th className="w-10"><input type="checkbox" aria-label="이 쪽 모두 고르기" checked={pageItems.length > 0 && pageItems.every((item) => checked.has(item.name))} onChange={(event) => setChecked((current) => { const next = new Set(current); for (const item of pageItems) { if (event.target.checked) next.add(item.name); else next.delete(item.name); } return next; })} /></Th>
+              <Th className="w-16">번호</Th><Th>이름</Th><Th>REST 리소스</Th><Th className="w-28 text-right">작업</Th>
+            </tr></thead>
             <tbody>
               {pageItems.map((item, index) => (
-                <tr key={item.name} className="hover:bg-[var(--bg-row)]">
+                <tr key={item.name} className={checked.has(item.name) ? 'bg-[var(--bg-row)]' : 'hover:bg-[var(--bg-row)]'}>
+                  <Td><input type="checkbox" aria-label={`${item.name} 고르기`} checked={checked.has(item.name)} onChange={(event) => setChecked((current) => { const next = new Set(current); if (event.target.checked) next.add(item.name); else next.delete(item.name); return next; })} /></Td>
                   <Td label="번호" className="num font-mono text-muted">{(page - 1) * PAGE_SIZE + index + 1}</Td>
                   <Td label="이름"><button type="button" onClick={() => void openDetail(item.name)} className="font-semibold text-accent hover:underline">{item.name}</button></Td>
                   <Td label="REST 리소스" className="max-w-md truncate font-mono text-xs text-muted">{item.href ?? '상세 조회 가능'}</Td>

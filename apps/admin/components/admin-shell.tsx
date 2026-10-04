@@ -13,6 +13,7 @@ import { WorkspaceTabs } from '@/components/workspace-tabs';
 import { BottomDrawer } from '@/components/bottom-drawer';
 import { PropertyPanel } from '@/components/property-panel';
 import { installRequestLog } from '@/components/request-log';
+import { BulkHost } from '@/components/bulk-actions';
 import { ServerSwitcher } from '@/components/servers/server-switcher';
 import { activeServer, useServers, type ServerStatus, initialState, InitialServersContext, type InitialServers, useSeedServers } from '@/components/servers/server-store';
 import { AnnouncementPreferenceToggle } from '@/components/announcements/announcement-preference-toggle';
@@ -283,6 +284,7 @@ function Shell({ children, user }: Omit<Props, 'initialServers'>) {
       </footer>
 
       {palette.dialog}
+      <BulkHost />
 
       <dialog ref={sheetRef} aria-label="전체 메뉴" className="mb-0 mt-auto w-full max-w-none border-t border-line bg-surface p-0 pb-[env(safe-area-inset-bottom)] text-ink" onClick={(event) => { if (event.target === sheetRef.current) sheetRef.current?.close(); }}>
         <div className="flex items-center justify-between border-b border-line px-4 py-3">

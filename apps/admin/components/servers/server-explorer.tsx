@@ -12,7 +12,9 @@ import { isResourceId, resourceDefinitions } from '@/lib/tastegeo/resources';
 import { KindIcon, StatusDot } from './server-badges';
 import { copyServer, currentActiveId, pasteServer, probeServer, selectServer, useServers } from './server-store';
 import { menuTriggers, TreeMenu, type MenuEntry } from './tree-menu';
-import { catalogHref } from '@/lib/servers/catalog-links';
+import { catalogHref, resourceOfHref } from '@/lib/servers/catalog-links';
+import { bulkKind, bulkLabel, type BulkItem } from '@/lib/tastegeo/bulk';
+import { openBulk } from '@/components/bulk-actions';
 import { styleEditorHref } from '@/lib/tastegeo/sld-editor';
 
 /**
@@ -110,6 +112,15 @@ let here = { path: '', search: '' };
 let pickedConnection: string | null = null;
 function pickConnection(id: string | null) { pickedConnection = id; emit(); }
 
+// 여러 개 고르기 — Ctrl(⌘)+클릭으로 넣고 빼고, Shift+클릭으로 같은 폴더 안의 범위. Esc · 그냥 클릭으로 푼다.
+// 한 연결 안에서만 고른다. 고른 것 위에서 오른쪽 단추를 누르면 묶음 작업(components/bulk-actions.tsx).
+const multi = new Map<string, { serverId: string; node: TreeNode }>();
+let anchor: { serverId: string; parent: string; index: number } | null = null;
+function clearMulti() { if (multi.size) { multi.clear(); emit(); } }
+function multiItems(): BulkItem[] {
+  return [...multi.values()].map((one) => resourceOfHref(one.node.href)).filter((one): one is BulkItem => one !== null);
+}
+
 /** 속성 판(components/property-panel.tsx)이 보는 고른 노드 — 트리에서 마지막으로 누른 것(연결이면 node 가 null). */
 export type TreeSelection = { serverId: string; node: TreeNode | null } | null;
 let selection: TreeSelection = null;
@@ -153,7 +164,7 @@ function Branch({ serverId, path, depth, active, offline }: { serverId: string; 
   if (visible.length === 0) return <p className="py-1 text-xs text-muted" style={pad}>없음</p>;
   return (
     <ul className="m-0 list-none p-0" role="group">
-      {visible.map((node) => <TreeRow key={node.path} serverId={serverId} node={node} depth={depth} active={active} offline={offline} />)}
+      {visible.map((node, index) => <TreeRow key={node.path} serverId={serverId} node={node} depth={depth} active={active} offline={offline} siblings={visible} index={index} parent={path} />)}
     </ul>
   );
 }
@@ -185,6 +196,7 @@ type Router = ReturnType<typeof useRouter>;
 
 /** 마디 하나의 맥락 메뉴 — 열기 · 새 탭 · (카탈로그면) 만들기 · 수정 · 삭제 · 펼치기 · 다시 받기 · 이름 복사. */
 function nodeMenu(serverId: string, node: TreeNode, router: Router, active: boolean, offline: boolean): MenuEntry[] {
+  if (multi.size > 1 && multi.has(keyOf(serverId, node.path))) return bulkMenu(serverId, offline);
   const go = (href: string) => { void selectServer(serverId, router, href); };
   const entries: MenuEntry[] = [];
   if (node.href) {
@@ -247,15 +259,54 @@ function nodeMenu(serverId: string, node: TreeNode, router: Router, active: bool
   return entries;
 }
 
-function TreeRow({ serverId, node, depth, active, offline }: { serverId: string; node: TreeNode; depth: number; active: boolean; offline: boolean }) {
+/** 여러 개 고른 위에서의 메뉴 — 묶음 지우기 · (레이어) 기본 스타일 바꾸기 · 이름 복사 · 풀기. */
+function bulkMenu(serverId: string, offline: boolean): MenuEntry[] {
+  const items = multiItems();
+  const kind = bulkKind(items);
+  const names = [...multi.values()].map((one) => one.node.label);
+  const done = () => { refreshServerTree(serverId); clearMulti(); };
+  const label = kind ? bulkLabel(kind) : '항목';
+  const entries: MenuEntry[] = [
+    { label: `${label} ${items.length}개 지우기…`, icon: Trash2, danger: true, disabled: offline || !kind || items.length < 2, onSelect: () => openBulk({ action: 'delete', items, serverId, onDone: done }) },
+  ];
+  if (kind === 'layers') entries.push({ label: `기본 스타일 바꾸기(${items.length}개)…`, icon: Palette, disabled: offline, onSelect: () => openBulk({ action: 'style', items, serverId, onDone: done }) });
+  entries.push('separator',
+    { label: `이름 복사(${names.length}개)`, icon: Copy, onSelect: () => copyText(names.join('\n')) },
+    { label: '선택 풀기', icon: X, shortcut: 'Esc', onSelect: clearMulti });
+  return entries;
+}
+
+function TreeRow({ serverId, node, depth, active, offline, siblings, index, parent }: { serverId: string; node: TreeNode; depth: number; active: boolean; offline: boolean; siblings: TreeNode[]; index: number; parent: string }) {
   useTreeVersion();
   const router = useRouter();
   const chosen = active && pickedConnection === null && isHere(node.href);
+  const marked = multi.has(keyOf(serverId, node.path));
+  // Ctrl(⌘)+클릭은 넣고 빼기, Shift+클릭은 같은 폴더의 범위 — 이때는 화면을 열지 않는다. 그냥 클릭이면 풀고 평소대로.
+  const pick = (event: React.MouseEvent) => {
+    const key = keyOf(serverId, node.path);
+    if (event.ctrlKey || event.metaKey) {
+      if ([...multi.values()].some((one) => one.serverId !== serverId)) multi.clear();
+      if (multi.has(key)) multi.delete(key); else multi.set(key, { serverId, node });
+      anchor = { serverId, parent, index };
+      emit();
+      return true;
+    }
+    if (event.shiftKey && anchor && anchor.serverId === serverId && anchor.parent === parent) {
+      multi.clear();
+      const [from, to] = anchor.index < index ? [anchor.index, index] : [index, anchor.index];
+      for (const one of siblings.slice(from, to + 1)) multi.set(keyOf(serverId, one.path), { serverId, node: one });
+      emit();
+      return true;
+    }
+    clearMulti();
+    anchor = { serverId, parent, index };
+    return false;
+  };
   const open = !offline && expanded.has(keyOf(serverId, node.path));
   const count = loaded.get(keyOf(serverId, node.path));
   return (
     <li role="treeitem" aria-expanded={node.expandable ? open : undefined} aria-selected={false}>
-      <div className={`group flex items-center rounded ${offline ? 'opacity-45' : chosen ? 'bg-[var(--bg-chosen)]' : ''}`} style={{ paddingLeft: 4 + depth * 14 }} onContextMenu={menuTriggers(node.label, () => nodeMenu(serverId, node, router, active, offline)).onContextMenu}>
+      <div className={`group flex items-center rounded ${offline ? 'opacity-45' : marked ? 'bg-[var(--bg-row)] ring-1 ring-inset ring-[var(--accent)]' : chosen ? 'bg-[var(--bg-chosen)]' : ''}`} style={{ paddingLeft: 4 + depth * 14 }} onContextMenu={menuTriggers(node.label, () => nodeMenu(serverId, node, router, active, offline)).onContextMenu}>
         {node.expandable ? (
           <button type="button" disabled={offline} onClick={() => toggle(serverId, node.path)} aria-label={open ? `${node.label} 접기` : `${node.label} 펼치기`} className="grid size-5 shrink-0 place-items-center text-muted enabled:hover:text-ink disabled:cursor-not-allowed">
             <ChevronRight size={13} aria-hidden="true" className={`transition-transform ${open ? 'rotate-90' : ''}`} />
@@ -264,7 +315,7 @@ function TreeRow({ serverId, node, depth, active, offline }: { serverId: string;
         <button
           type="button"
           data-node={keyOf(serverId, node.path)}
-          onClick={() => { selectNode({ serverId, node }); if (node.href) void selectServer(serverId, router, node.href); else if (node.expandable) toggle(serverId, node.path); }}
+          onClick={(event) => { if (pick(event)) return; selectNode({ serverId, node }); if (node.href) void selectServer(serverId, router, node.href); else if (node.expandable) toggle(serverId, node.path); }}
           onDoubleClick={() => node.expandable && toggle(serverId, node.path)}
           disabled={offline}
           {...menuTriggers(node.label, () => nodeMenu(serverId, node, router, active, offline))}
@@ -483,6 +534,11 @@ export function ServerExplorer() {
 
   const rows = useMemo(() => servers.servers, [servers.servers]);
   const managing = pathname === '/admin/servers';
+  useEffect(() => {
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape' && multi.size) clearMulti(); };
+    window.addEventListener('keydown', escape);
+    return () => window.removeEventListener('keydown', escape);
+  }, []);
 
   // 연결 복사 · 붙여넣기(메뉴 · Ctrl+C / Ctrl+V). 붙여넣은 연결로 초점을 옮기고 결과를 잠깐 알린다.
   const [notice, setNotice] = useState<{ tone: 'ok' | 'danger'; text: string } | null>(null);
@@ -552,6 +608,7 @@ export function ServerExplorer() {
               <Plus size={14} aria-hidden="true" />
             </button>
           </div>
+          {multi.size > 1 ? <p className="mx-1 my-0.5 rounded bg-[var(--bg-row)] px-2 py-1 text-[11.5px] text-[var(--ink-soft)]">{multi.size}개 고름 — 오른쪽 단추로 묶음 작업 · Esc 로 풀기</p> : null}
           {notice ? <p role="status" className={`mx-1 my-0.5 rounded px-2 py-1 text-[11.5px] ${notice.tone === 'ok' ? 'text-[var(--ink-soft)]' : 'text-danger'}`}>{notice.text}</p> : null}
           {rootOpen ? (
         <ul className="m-0 list-none p-0" role="group">
