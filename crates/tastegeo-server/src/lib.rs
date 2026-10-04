@@ -729,6 +729,11 @@ pub trait OwsHandler: Send + Sync {
         0
     }
 
+    /// Describes a WMTS layer whose tiles are rendered and cached, for tile seeding.
+    fn wmts_seed_layer(&self, _layer: &str) -> Option<WmtsSeedLayer> {
+        None
+    }
+
     /// Atomically replaces supported runtime service settings.
     ///
     /// # Errors
@@ -3050,6 +3055,10 @@ impl OwsHandler for ReloadableOwsHandler {
         service: tastegeo_ogc_common::Service,
     ) -> Option<RuntimeServiceSettings> {
         ReloadableOwsHandler::service_settings(self, service)
+    }
+
+    fn wmts_seed_layer(&self, layer: &str) -> Option<WmtsSeedLayer> {
+        self.snapshot().wmts_seed_layer(layer)
     }
 
     fn outbound_metrics(&self) -> Vec<tastegeo_outbound_http::OutboundHttpMetricsSnapshot> {
@@ -5516,6 +5525,20 @@ impl OwsHandler for WmtsOwsHandler {
             service_level: None,
             max_features: None,
         })
+    }
+
+    fn wmts_seed_layer(&self, layer: &str) -> Option<WmtsSeedLayer> {
+        if self.renderer.is_none() || self.cache.is_none() {
+            return None;
+        }
+        self.capabilities
+            .layers
+            .iter()
+            .find(|candidate| candidate.identifier == layer)
+            .map(|candidate| WmtsSeedLayer {
+                bounds: candidate.web_mercator_bounds,
+                dimensions: !candidate.dimensions.is_empty(),
+            })
     }
 
     fn update_service_settings(
@@ -8621,6 +8644,10 @@ impl OwsHandler for CatalogOwsHandler {
         }
     }
 
+    fn wmts_seed_layer(&self, layer: &str) -> Option<WmtsSeedLayer> {
+        self.wmts.wmts_seed_layer(layer)
+    }
+
     fn outbound_metrics(&self) -> Vec<tastegeo_outbound_http::OutboundHttpMetricsSnapshot> {
         self.outbound_metrics
             .iter()
@@ -10869,6 +10896,7 @@ pub struct AppState {
     metrics: Arc<Metrics>,
     tile_cache_metrics: Option<Arc<tastegeo_tile_cache::FileTileCache>>,
     log_buffer: Option<Arc<RingLog>>,
+    seeds: Arc<SeedRegistry>,
     client_ip_policy: ClientIpPolicy,
     ows_handler: Option<Arc<dyn OwsHandler>>,
     rest_catalog: Option<Arc<ReloadableOwsHandler>>,
@@ -10892,6 +10920,7 @@ impl AppState {
             metrics: Arc::new(Metrics::default()),
             tile_cache_metrics: None,
             log_buffer: None,
+            seeds: Arc::new(SeedRegistry::default()),
             client_ip_policy: ClientIpPolicy::default(),
             ows_handler: None,
             rest_catalog: None,
@@ -13007,11 +13036,11 @@ async fn admin_logs(
 // The admin console (apps/admin, tile cache screen) and GeoWebCache tooling use these paths:
 //   GET  /gwc/rest/layers[.json]               layers the WMTS cache serves (published layers and layer groups)
 //   GET  /gwc/rest/layers/{layer}[.json]       cache settings of one layer plus the bytes it occupies
-//   GET  /gwc/rest/seed[.json] · seed/{layer}  running tasks; seeding is not offered yet, so always empty
-//   POST /gwc/rest/seed/{layer}[.json]         seedRequest type=truncate clears that layer (the whole layer: cache
-//                                              entries are content addressed, so zoom ranges cannot be selected);
-//                                              seed and reseed answer 501
-//   POST /gwc/rest/seed[/{layer}]              kill_all form posts succeed without work (no tasks exist)
+//   GET  /gwc/rest/seed[.json] · seed/{layer}  seed tasks: [done, total, seconds left, id, status, layer]
+//   POST /gwc/rest/seed/{layer}[.json]         seedRequest seed walks zoomStart..zoomStop inside the layer (and optional
+//                                              bounds); reseed clears the layer first; truncate clears the whole layer
+//                                              (cache entries are content addressed, so zoom ranges cannot be selected)
+//   POST /gwc/rest/seed[/{layer}]              kill_all=all|running|pending stops tasks
 //   POST /gwc/rest/masstruncate                <truncateLayer><layerName>…</layerName></truncateLayer>
 //   GET  /gwc/rest/diskquota[.json]            cache limits and occupancy
 //   GET  /gwc/rest/gridsets[.json]             matrix sets the WMTS cache uses
@@ -13142,40 +13171,349 @@ async fn gwc_layer(
     )
 }
 
-async fn gwc_seed_tasks(State(state): State<AppState>, headers: HeaderMap) -> Response {
-    let principal = rest_principal!(
-        &state,
-        &headers,
-        Action::Read,
-        authorize_rest_collection(&state, &headers, Action::Read, GWC_COLLECTION)
-    );
-    emit_rest_success(&state, &headers, &principal, Action::Read, "gwc-seed-tasks");
-    bounded_json(
-        &serde_json::json!({ "long-array-array": [] }),
-        state.limits.max_output_bytes,
+// Tile seeding walks the requested zoom levels inside the layer bounds and asks the OWS handler
+// for each WMTS tile, so rendering, caching and request coalescing stay on the GetTile path.
+// Tasks live in memory: progress and the kill switches follow the GeoWebCache seed endpoints.
+
+/// Upper bound of tiles one seed request may walk; larger requests must narrow the zoom range.
+const MAX_SEED_TILES: u64 = 1_000_000;
+/// Seed tasks that may run at once across all layers.
+const MAX_RUNNING_SEEDS: usize = 4;
+/// Tiles one task renders at once (`GeoWebCache` `threadCount`, clamped).
+const MAX_SEED_THREADS: usize = 4;
+/// Finished tasks stay listed this long so a viewer sees how they ended.
+const SEED_HISTORY: Duration = Duration::from_secs(10 * 60);
+
+const SEED_ABORTED: i64 = -1;
+const SEED_PENDING: i64 = 0;
+const SEED_RUNNING: i64 = 1;
+const SEED_DONE: i64 = 2;
+
+/// Describes one WMTS layer a tile seed can walk.
+#[derive(Debug, Clone, PartialEq)]
+pub struct WmtsSeedLayer {
+    /// Web mercator bounds of the layer; `None` covers the whole matrix.
+    pub bounds: Option<tastegeo_wmts::TileBounds>,
+    /// True when `GetTile` needs dimension values a seed cannot choose.
+    pub dimensions: bool,
+}
+
+#[derive(Default)]
+struct SeedRegistry {
+    next_id: AtomicU64,
+    tasks: std::sync::Mutex<Vec<Arc<SeedTask>>>,
+}
+
+struct SeedTask {
+    id: u64,
+    layer: String,
+    total: u64,
+    done: AtomicU64,
+    failed: AtomicU64,
+    status: std::sync::atomic::AtomicI64,
+    started: Instant,
+    finished: std::sync::Mutex<Option<Instant>>,
+    cancel: CancellationToken,
+}
+
+impl SeedTask {
+    fn status(&self) -> i64 {
+        self.status.load(Ordering::Acquire)
+    }
+
+    fn active(&self) -> bool {
+        matches!(self.status(), SEED_PENDING | SEED_RUNNING)
+    }
+
+    fn finish(&self, status: i64) {
+        self.status.store(status, Ordering::Release);
+        *self
+            .finished
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(Instant::now());
+    }
+
+    /// `GeoWebCache` row: tiles done, tiles total, seconds remaining, task id, status, then the layer.
+    fn row(&self) -> serde_json::Value {
+        let done = self.done.load(Ordering::Acquire);
+        let remaining = if self.status() == SEED_RUNNING && done > 0 && done < self.total {
+            let elapsed = self.started.elapsed().as_secs_f64();
+            #[allow(clippy::cast_precision_loss, clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+            let seconds = (elapsed / done as f64 * (self.total - done) as f64).ceil() as u64;
+            seconds
+        } else {
+            0
+        };
+        serde_json::json!([done, self.total, remaining, self.id, self.status(), self.layer])
+    }
+}
+
+impl SeedRegistry {
+    fn prune(tasks: &mut Vec<Arc<SeedTask>>) {
+        tasks.retain(|task| {
+            task.active()
+                || task
+                    .finished
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .is_none_or(|at| at.elapsed() < SEED_HISTORY)
+        });
+    }
+
+    fn start(&self, layer: String, total: u64) -> Option<Arc<SeedTask>> {
+        let mut tasks = self
+            .tasks
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        Self::prune(&mut tasks);
+        if tasks.iter().filter(|task| task.active()).count() >= MAX_RUNNING_SEEDS {
+            return None;
+        }
+        let task = Arc::new(SeedTask {
+            id: self.next_id.fetch_add(1, Ordering::AcqRel) + 1,
+            layer,
+            total,
+            done: AtomicU64::new(0),
+            failed: AtomicU64::new(0),
+            status: std::sync::atomic::AtomicI64::new(SEED_PENDING),
+            started: Instant::now(),
+            finished: std::sync::Mutex::new(None),
+            cancel: CancellationToken::new(),
+        });
+        tasks.push(task.clone());
+        Some(task)
+    }
+
+    fn rows(&self, layer: Option<&str>) -> Vec<serde_json::Value> {
+        let mut tasks = self
+            .tasks
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        Self::prune(&mut tasks);
+        tasks
+            .iter()
+            .filter(|task| layer.is_none_or(|layer| task.layer == layer))
+            .map(|task| task.row())
+            .collect()
+    }
+
+    /// Stops tasks; `which` is the `GeoWebCache` `kill_all` value: `all`, `running` or `pending`.
+    fn kill(&self, layer: Option<&str>, which: &str) -> usize {
+        let tasks = self
+            .tasks
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut stopped = 0;
+        for task in tasks.iter() {
+            let status = task.status();
+            let selected = match which {
+                "running" => status == SEED_RUNNING,
+                "pending" => status == SEED_PENDING,
+                _ => task.active(),
+            };
+            if selected && layer.is_none_or(|layer| task.layer == layer) {
+                task.cancel.cancel();
+                stopped += 1;
+            }
+        }
+        stopped
+    }
+}
+
+fn seed_tile_query(layer: &str, format: &str, level: u8, row: u32, column: u32) -> String {
+    let encode = |value: &str| form_urlencoded::byte_serialize(value.as_bytes()).collect::<String>();
+    format!(
+        "SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER={}&STYLE=&TILEMATRIXSET={}&TILEMATRIX={}%3A{level}&TILEROW={row}&TILECOL={column}&FORMAT={}",
+        encode(layer),
+        encode(GWC_MATRIX_SET),
+        encode(GWC_MATRIX_SET),
+        encode(format)
     )
+}
+
+async fn run_seed(
+    state: AppState,
+    handler: Arc<dyn OwsHandler>,
+    task: Arc<SeedTask>,
+    format: String,
+    levels: Vec<tastegeo_wmts::TileRange>,
+    threads: usize,
+    principal: Principal,
+) {
+    task.status.store(SEED_RUNNING, Ordering::Release);
+    let permits = Arc::new(Semaphore::new(threads));
+    let principal = Arc::new(principal);
+    let mut running = tokio::task::JoinSet::new();
+    'walk: for range in levels {
+        for row in range.min_row..=range.max_row {
+            for column in range.min_column..=range.max_column {
+                let permit = tokio::select! {
+                    permit = permits.clone().acquire_owned() => match permit {
+                        Ok(permit) => permit,
+                        Err(_) => break 'walk,
+                    },
+                    () = task.cancel.cancelled() => break 'walk,
+                };
+                while running.try_join_next().is_some() {}
+                let query = seed_tile_query(&task.layer, &format, range.level, row, column);
+                let (handler, task, principal) = (handler.clone(), task.clone(), principal.clone());
+                running.spawn(async move {
+                    let rendered = match RequestContext::from_query_with_service_hint(
+                        format!("seed-{}", task.id),
+                        query.as_bytes(),
+                        Some(tastegeo_ogc_common::Service::Wmts),
+                    ) {
+                        Ok(context) => handler
+                            .handle(&context, &[], Some(&principal))
+                            .await
+                            .is_ok_and(|response| response.status == StatusCode::OK),
+                        Err(_) => false,
+                    };
+                    if !rendered {
+                        task.failed.fetch_add(1, Ordering::AcqRel);
+                    }
+                    task.done.fetch_add(1, Ordering::AcqRel);
+                    drop(permit);
+                });
+            }
+        }
+    }
+    while running.join_next().await.is_some() {}
+    let cancelled = task.cancel.is_cancelled();
+    task.finish(if cancelled { SEED_ABORTED } else { SEED_DONE });
+    if let Some(log) = &state.log_buffer {
+        let failed = task.failed.load(Ordering::Acquire);
+        let level = if failed > 0 || cancelled { LogLevel::Warn } else { LogLevel::Info };
+        log.server(
+            level,
+            format!(
+                "tile seed #{} {} {}: {} of {} tiles, {failed} failed",
+                task.id,
+                task.layer,
+                if cancelled { "stopped" } else { "finished" },
+                task.done.load(Ordering::Acquire),
+                task.total
+            ),
+        );
+    }
+}
+
+/// Reads a `GeoWebCache` number that may arrive as a JSON number or a string.
+fn seed_number(value: &serde_json::Value) -> Option<u64> {
+    value
+        .as_u64()
+        .or_else(|| value.as_str().and_then(|text| text.trim().parse().ok()))
+}
+
+/// Optional `seedRequest.bounds.coords.double` = [minx, miny, maxx, maxy] in web mercator metres.
+fn seed_bounds(request: &serde_json::Value) -> Result<Option<tastegeo_wmts::TileBounds>, &'static str> {
+    let bounds = &request["bounds"];
+    if bounds.is_null() {
+        return Ok(None);
+    }
+    let values = bounds["coords"]["double"]
+        .as_array()
+        .filter(|values| values.len() == 4)
+        .ok_or("bounds must be coords.double with four numbers")?
+        .iter()
+        .map(|value| {
+            value
+                .as_f64()
+                .or_else(|| value.as_str().and_then(|text| text.trim().parse().ok()))
+                .filter(|number| number.is_finite())
+        })
+        .collect::<Option<Vec<f64>>>()
+        .ok_or("bounds must be coords.double with four numbers")?;
+    if values[0] >= values[2] || values[1] >= values[3] {
+        return Err("bounds must have min below max");
+    }
+    Ok(Some(tastegeo_wmts::TileBounds {
+        min_x: values[0],
+        min_y: values[1],
+        max_x: values[2],
+        max_y: values[3],
+    }))
+}
+
+/// Joins the layer bounds and the requested bounds; `Err` when they do not overlap.
+fn intersect_bounds(
+    layer: Option<tastegeo_wmts::TileBounds>,
+    requested: Option<tastegeo_wmts::TileBounds>,
+) -> Result<Option<tastegeo_wmts::TileBounds>, &'static str> {
+    match (layer, requested) {
+        (None, other) | (other, None) => Ok(other),
+        (Some(a), Some(b)) => {
+            let joined = tastegeo_wmts::TileBounds {
+                min_x: a.min_x.max(b.min_x),
+                min_y: a.min_y.max(b.min_y),
+                max_x: a.max_x.min(b.max_x),
+                max_y: a.max_y.min(b.max_y),
+            };
+            if joined.min_x < joined.max_x && joined.min_y < joined.max_y {
+                Ok(Some(joined))
+            } else {
+                Err("bounds do not overlap the layer")
+            }
+        }
+    }
+}
+
+async fn gwc_seed_tasks(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    gwc_seed_rows(&state, &headers, None)
 }
 
 async fn gwc_seed_layer_tasks(
     State(state): State<AppState>,
-    axum::extract::Path(_raw): axum::extract::Path<String>,
+    axum::extract::Path(raw): axum::extract::Path<String>,
     headers: HeaderMap,
 ) -> Response {
-    gwc_seed_tasks(State(state), headers).await
+    let Some(layer) = gwc_name(&raw) else {
+        return (StatusCode::BAD_REQUEST, "invalid layer").into_response();
+    };
+    gwc_seed_rows(&state, &headers, Some(&layer))
 }
 
-async fn gwc_kill_all(State(state): State<AppState>, headers: HeaderMap) -> Response {
+fn gwc_seed_rows(state: &AppState, headers: &HeaderMap, layer: Option<&str>) -> Response {
+    let principal = rest_principal!(
+        state,
+        headers,
+        Action::Read,
+        authorize_rest_collection(state, headers, Action::Read, GWC_COLLECTION)
+    );
+    emit_rest_success(state, headers, &principal, Action::Read, "gwc-seed-tasks");
+    bounded_json(
+        &serde_json::json!({ "long-array-array": state.seeds.rows(layer) }),
+        state.limits.max_output_bytes,
+    )
+}
+
+fn gwc_kill_which(body: &[u8]) -> Option<String> {
+    form_urlencoded::parse(body)
+        .find(|(key, _)| key == "kill_all")
+        .map(|(_, value)| value.to_ascii_lowercase())
+        .filter(|value| matches!(value.as_str(), "all" | "running" | "pending" | "true" | "1"))
+}
+
+async fn gwc_kill_all(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    body: axum::body::Bytes,
+) -> Response {
     let principal = rest_principal!(
         &state,
         &headers,
         Action::Write,
         authorize_rest_collection(&state, &headers, Action::Write, GWC_COLLECTION)
     );
-    // No seeding tasks exist, so stopping all of them is already done.
+    let Some(which) = gwc_kill_which(&body) else {
+        return (StatusCode::BAD_REQUEST, "kill_all must be all, running or pending").into_response();
+    };
+    state.seeds.kill(None, &which);
     emit_rest_success(&state, &headers, &principal, Action::Write, "gwc-kill-all");
     StatusCode::OK.into_response()
 }
 
+#[allow(clippy::too_many_lines)]
 async fn gwc_seed_layer(
     State(state): State<AppState>,
     axum::extract::Path(raw): axum::extract::Path<String>,
@@ -13195,6 +13533,10 @@ async fn gwc_seed_layer(
         return (StatusCode::BAD_REQUEST, "invalid layer").into_response();
     };
     if body.starts_with(b"kill_all=") {
+        let Some(which) = gwc_kill_which(&body) else {
+            return (StatusCode::BAD_REQUEST, "kill_all must be all, running or pending").into_response();
+        };
+        state.seeds.kill(Some(&layer), &which);
         emit_rest_success(&state, &headers, &principal, Action::Write, "gwc-kill-all");
         return StatusCode::OK.into_response();
     }
@@ -13207,22 +13549,100 @@ async fn gwc_seed_layer(
     {
         return (StatusCode::BAD_REQUEST, "seed request names another layer").into_response();
     }
-    match request["type"].as_str() {
-        Some("truncate") => {
-            let response = gwc_truncate_layer(&state, layer).await;
-            if response.status() == StatusCode::OK {
-                emit_rest_success(&state, &headers, &principal, Action::Write, "gwc-truncate");
-            }
-            response
+    let kind = request["type"].as_str().unwrap_or_default();
+    if kind == "truncate" {
+        let response = gwc_truncate_layer(&state, layer).await;
+        if response.status() == StatusCode::OK {
+            emit_rest_success(&state, &headers, &principal, Action::Write, "gwc-truncate");
         }
-        Some("seed" | "reseed") => (
-            StatusCode::NOT_IMPLEMENTED,
-            "tile seeding is not available yet; tiles are cached when first requested",
-        )
-            .into_response(),
-        _ => (StatusCode::BAD_REQUEST, "seed request type must be seed, reseed or truncate")
-            .into_response(),
+        return response;
     }
+    if kind != "seed" && kind != "reseed" {
+        return (StatusCode::BAD_REQUEST, "seed request type must be seed, reseed or truncate")
+            .into_response();
+    }
+    if let Some(grid) = request["gridSetId"].as_str()
+        && !grid.eq_ignore_ascii_case(GWC_MATRIX_SET)
+    {
+        return (StatusCode::BAD_REQUEST, "gridSetId must be EPSG:900913").into_response();
+    }
+    let format = request["format"].as_str().unwrap_or("image/png").to_ascii_lowercase();
+    if !GWC_FORMATS.contains(&format.as_str()) {
+        return (StatusCode::BAD_REQUEST, "format must be image/png or image/jpeg").into_response();
+    }
+    let (Some(start), Some(stop)) = (seed_number(&request["zoomStart"]), seed_number(&request["zoomStop"]))
+    else {
+        return (StatusCode::BAD_REQUEST, "zoomStart and zoomStop are required").into_response();
+    };
+    let (Ok(start), Ok(stop)) = (u8::try_from(start), u8::try_from(stop)) else {
+        return (StatusCode::BAD_REQUEST, "zoom levels must be 0 to 30").into_response();
+    };
+    if stop > 30 || start > stop {
+        return (StatusCode::BAD_REQUEST, "zoom levels must be 0 to 30 with start at or below stop")
+            .into_response();
+    }
+    let threads = seed_number(&request["threadCount"])
+        .and_then(|threads| usize::try_from(threads).ok())
+        .unwrap_or(1)
+        .clamp(1, MAX_SEED_THREADS);
+    let requested = match seed_bounds(request) {
+        Ok(bounds) => bounds,
+        Err(message) => return (StatusCode::BAD_REQUEST, message).into_response(),
+    };
+    let Some(cache) = state.tile_cache_metrics.clone() else {
+        return gwc_cache_unavailable();
+    };
+    let Some(handler) = state.ows_handler.clone() else {
+        return (StatusCode::SERVICE_UNAVAILABLE, "tile rendering unavailable").into_response();
+    };
+    let Some(seedable) = handler.wmts_seed_layer(&layer) else {
+        return (StatusCode::NOT_FOUND, "layer is not served as cached WMTS tiles").into_response();
+    };
+    if seedable.dimensions {
+        return (StatusCode::BAD_REQUEST, "layers with WMTS dimensions cannot be seeded yet")
+            .into_response();
+    }
+    let bounds = match intersect_bounds(seedable.bounds, requested) {
+        Ok(bounds) => bounds,
+        Err(message) => return (StatusCode::BAD_REQUEST, message).into_response(),
+    };
+    let levels = (start..=stop)
+        .filter_map(|level| tastegeo_wmts::tile_range(bounds, level))
+        .collect::<Vec<_>>();
+    let total = levels.iter().map(tastegeo_wmts::TileRange::count).sum::<u64>();
+    if total == 0 {
+        return (StatusCode::BAD_REQUEST, "no tiles in the requested range").into_response();
+    }
+    if total > MAX_SEED_TILES {
+        return (
+            StatusCode::BAD_REQUEST,
+            format!("{total} tiles requested; at most {MAX_SEED_TILES} per task, narrow the zoom range or bounds"),
+        )
+            .into_response();
+    }
+    if kind == "reseed" {
+        // Cache entries are content addressed, so a reseed clears the layer before walking it.
+        let cleared = layer.clone();
+        match tokio::task::spawn_blocking(move || cache.invalidate_layer(&cleared)).await {
+            Ok(Ok(())) => {}
+            Ok(Err(error)) => return gwc_cache_failure(error),
+            Err(_) => return gwc_cache_unavailable(),
+        }
+    }
+    let Some(task) = state.seeds.start(layer, total) else {
+        return (StatusCode::TOO_MANY_REQUESTS, "too many seed tasks are running").into_response();
+    };
+    tokio::spawn(run_seed(
+        state.clone(),
+        handler,
+        task,
+        format,
+        levels,
+        threads,
+        principal.principal.clone(),
+    ));
+    emit_rest_success(&state, &headers, &principal, Action::Write, "gwc-seed");
+    StatusCode::OK.into_response()
 }
 
 async fn gwc_mass_truncate(
@@ -33539,6 +33959,221 @@ mod tests {
         assert_eq!(response.status(), StatusCode::FORBIDDEN);
     }
 
+    struct SeedTilesHandler {
+        tiles: Arc<std::sync::Mutex<Vec<String>>>,
+        delay: Duration,
+    }
+
+    #[async_trait]
+    impl OwsHandler for SeedTilesHandler {
+        async fn handle(
+            &self,
+            context: &RequestContext,
+            _body: &[u8],
+            principal: Option<&Principal>,
+        ) -> Result<OwsServiceResponse, OgcException> {
+            assert!(principal.is_some(), "seeding renders as the requesting operator");
+            tokio::time::sleep(self.delay).await;
+            let parameter = |name: &str| context.parameters.first(name).unwrap_or_default().to_owned();
+            self.tiles.lock().unwrap().push(format!(
+                "{} {} {} {}",
+                parameter("TILEMATRIX"),
+                parameter("TILEROW"),
+                parameter("TILECOL"),
+                parameter("FORMAT")
+            ));
+            Ok(OwsServiceResponse {
+                status: StatusCode::OK,
+                content_type: "image/png",
+                body: b"png".to_vec(),
+                stream: None,
+                cancellation: None,
+            })
+        }
+
+        fn wmts_seed_layer(&self, layer: &str) -> Option<WmtsSeedLayer> {
+            (layer == "demo:roads").then_some(WmtsSeedLayer {
+                bounds: None,
+                dimensions: false,
+            })
+        }
+    }
+
+    fn seed_app(delay: Duration) -> (Router, Arc<std::sync::Mutex<Vec<String>>>, tempfile::TempDir) {
+        let mut catalog = tastegeo_catalog::Catalog::default();
+        catalog.layers.insert(
+            "demo:roads".to_owned(),
+            tastegeo_catalog::Layer {
+                name: "demo:roads".to_owned(),
+                resource: "demo:roads".to_owned(),
+                default_style: None,
+                queryable: true,
+            },
+        );
+        let tiles = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let handler: Arc<dyn OwsHandler> = Arc::new(SeedTilesHandler {
+            tiles: tiles.clone(),
+            delay,
+        });
+        let runtime = Arc::new(ReloadableOwsHandler::new_with_catalog(handler, catalog));
+        let root = tempfile::tempdir().unwrap();
+        let cache = Arc::new(tastegeo_tile_cache::FileTileCache::open(root.path(), 1024, 1024 * 1024).unwrap());
+        let grants = [Action::Read, Action::Write]
+            .into_iter()
+            .map(|action| tastegeo_security::Grant {
+                role: "reader".to_owned(),
+                action,
+                resource: SecuredResource {
+                    service: "REST".to_owned(),
+                    workspace: None,
+                    layer: Some("gwc".to_owned()),
+                },
+            })
+            .collect();
+        let app = router(
+            AppState::new(RequestLimits::default())
+                .with_security(Arc::new(TestAuthenticator), Arc::new(Policy::new(grants)))
+                .with_ows_handler(runtime.clone())
+                .with_rest_catalog(runtime)
+                .with_tile_cache_metrics(Some(cache)),
+        );
+        (app, tiles, root)
+    }
+
+    fn seed_post(body: &str) -> Request<Body> {
+        Request::post("/gwc/rest/seed/demo:roads.json")
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_owned()))
+            .unwrap()
+    }
+
+    async fn seed_rows(app: &Router) -> Vec<serde_json::Value> {
+        let response = app
+            .clone()
+            .oneshot(Request::get("/gwc/rest/seed/demo:roads.json").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        let body = to_bytes(response.into_body(), 64 * 1024).await.unwrap();
+        serde_json::from_slice::<serde_json::Value>(&body).unwrap()["long-array-array"]
+            .as_array()
+            .unwrap()
+            .clone()
+    }
+
+    #[tokio::test]
+    async fn gwc_seed_walks_every_tile_of_the_zoom_range_through_get_tile() {
+        let (app, tiles, _root) = seed_app(Duration::ZERO);
+        let response = app
+            .clone()
+            .oneshot(seed_post(
+                r#"{"seedRequest":{"name":"demo:roads","gridSetId":"EPSG:900913","zoomStart":0,"zoomStop":1,"format":"image/jpeg","type":"seed","threadCount":2}}"#,
+            ))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let mut rows = Vec::new();
+        for _ in 0..200 {
+            rows = seed_rows(&app).await;
+            if rows.first().is_some_and(|row| row[4] == 2) {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        assert_eq!(rows, vec![serde_json::json!([5, 5, 0, 1, 2, "demo:roads"])]);
+        let mut walked = tiles.lock().unwrap().clone();
+        walked.sort();
+        assert_eq!(walked[0], "EPSG:900913:0 0 0 image/jpeg");
+        assert_eq!(walked.len(), 5);
+        assert!(walked.contains(&"EPSG:900913:1 1 1 image/jpeg".to_owned()));
+
+        let too_many = app
+            .clone()
+            .oneshot(seed_post(r#"{"seedRequest":{"type":"seed","zoomStart":0,"zoomStop":15}}"#))
+            .await
+            .unwrap();
+        assert_eq!(too_many.status(), StatusCode::BAD_REQUEST);
+        let bad_grid = app
+            .clone()
+            .oneshot(seed_post(r#"{"seedRequest":{"type":"seed","gridSetId":"EPSG:4326","zoomStart":0,"zoomStop":1}}"#))
+            .await
+            .unwrap();
+        assert_eq!(bad_grid.status(), StatusCode::BAD_REQUEST);
+        let bounded = app
+            .clone()
+            .oneshot(seed_post(
+                r#"{"seedRequest":{"type":"seed","zoomStart":1,"zoomStop":1,"bounds":{"coords":{"double":[1,1,20000000,20000000]}}}}"#,
+            ))
+            .await
+            .unwrap();
+        assert_eq!(bounded.status(), StatusCode::OK);
+        for _ in 0..200 {
+            if seed_rows(&app).await.iter().all(|row| row[4] == 2) {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        assert!(tiles.lock().unwrap().contains(&"EPSG:900913:1 0 1 image/png".to_owned()));
+        assert_eq!(tiles.lock().unwrap().len(), 6);
+
+        let missing = app
+            .clone()
+            .oneshot(
+                Request::post("/gwc/rest/seed/demo:rivers.json")
+                    .header("content-type", "application/json")
+                    .body(Body::from(r#"{"seedRequest":{"type":"seed","zoomStart":0,"zoomStop":0}}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(missing.status(), StatusCode::NOT_FOUND);
+    }
+
+    #[tokio::test]
+    async fn gwc_kill_all_stops_a_running_seed() {
+        let (app, tiles, _root) = seed_app(Duration::from_millis(20));
+        let response = app
+            .clone()
+            .oneshot(seed_post(r#"{"seedRequest":{"type":"seed","zoomStart":0,"zoomStop":6,"threadCount":1}}"#))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        tokio::time::sleep(Duration::from_millis(60)).await;
+        let response = app
+            .clone()
+            .oneshot(
+                Request::post("/gwc/rest/seed")
+                    .header("content-type", "application/x-www-form-urlencoded")
+                    .body(Body::from("kill_all=all"))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let mut rows = Vec::new();
+        for _ in 0..200 {
+            rows = seed_rows(&app).await;
+            if rows.first().is_some_and(|row| row[4] == -1) {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        assert_eq!(rows[0][4], -1);
+        let done = rows[0][0].as_u64().unwrap();
+        assert!(done < 5461, "stopped early, walked {done}");
+        assert_eq!(tiles.lock().unwrap().len() as u64, done);
+        let bad = app
+            .clone()
+            .oneshot(
+                Request::post("/gwc/rest/seed")
+                    .header("content-type", "application/x-www-form-urlencoded")
+                    .body(Body::from("kill_all=everything"))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(bad.status(), StatusCode::BAD_REQUEST);
+    }
+
     #[tokio::test]
     #[allow(clippy::too_many_lines)]
     async fn gwc_rest_lists_layers_reports_usage_and_truncates_one_layer() {
@@ -33625,8 +34260,9 @@ mod tests {
                 )))
                 .unwrap()
         };
+        // Without an OWS handler nothing renders tiles, so seeding is unavailable.
         let response = app.clone().oneshot(seed("seed")).await.unwrap();
-        assert_eq!(response.status(), StatusCode::NOT_IMPLEMENTED);
+        assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
         let response = app.clone().oneshot(seed("truncate")).await.unwrap();
         assert_eq!(response.status(), StatusCode::OK);
         assert_eq!(cache.layer_bytes("demo:roads").unwrap(), 0);

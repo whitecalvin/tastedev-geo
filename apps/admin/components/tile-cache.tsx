@@ -16,7 +16,8 @@ import { activeServer, useServers } from '@/components/servers/server-store';
 
 /**
  * 타일 캐시 — GeoWebCache REST 로 캐시하는 레이어를 보고, 타일을 미리 만들고(seed) · 다시 만들고(reseed) · 비운다(truncate).
- * GeoServer 와 TASTEGEO 모두 같은 꼴(GeoWebCache REST)로 다룬다. TASTEGEO 는 비우기를 레이어 통째로 하고, 미리 만들기는 아직 없어 501 을 그대로 알린다.
+ * GeoServer 와 TASTEGEO 모두 같은 꼴(GeoWebCache REST)로 다룬다. TASTEGEO 는 EPSG:900913 격자만 있고, 비우기 · 다시 만들기가
+ * 줌과 상관없이 레이어 캐시를 통째로 지우며, 한 작업은 100만 타일까지다(대화상자에서 알린다).
  * 옛 TASTEGEO 처럼 API 가 없으면 그렇다고 알린다.
  * 돌고 있는 작업은 3초마다 다시 묻고, 모두 · 레이어별로 멈출 수 있다. 대리 API: /api/tastegeo/gwc/<경로>(lib/tastegeo/tile-cache.ts).
  */
@@ -203,6 +204,7 @@ function SeedDialog({ layer, mode, onClose, onDone }: { layer: string; mode: See
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const tastegeo = activeServer(useServers())?.kind === 'tastegeo';
 
   useEffect(() => {
     if (mode === 'mass') return;
@@ -254,6 +256,11 @@ function SeedDialog({ layer, mode, onClose, onDone }: { layer: string; mode: See
                 <select value={input.type} onChange={(event) => setInput({ ...input, type: event.target.value as SeedType })} className={inputClass}>
                   {(Object.keys(TYPE_LABELS) as SeedType[]).map((type) => <option key={type} value={type}>{TYPE_LABELS[type]}</option>)}
                 </select>
+                {tastegeo ? (
+                  <span className="text-xs font-normal leading-relaxed text-muted">
+                    {input.type === 'seed' ? 'TASTEGEO 는 레이어 범위 안의 타일을 줌마다 그려 캐시합니다. 한 작업은 100만 타일까지입니다.' : 'TASTEGEO 는 줌과 상관없이 이 레이어의 캐시를 모두 지웁니다' + (input.type === 'reseed' ? '. 그다음 고른 줌 범위를 다시 그립니다.' : '.')}
+                  </span>
+                ) : null}
               </label>
               <label className={labelClass}>격자(gridset)
                 <select value={input.gridSet} onChange={(event) => setInput({ ...input, gridSet: event.target.value })} className={inputClass}>

@@ -410,6 +410,50 @@ fn style_matches(requested: &str, canonical: &str) -> bool {
             .is_some_and(|(_, local)| requested.eq_ignore_ascii_case(local))
 }
 
+/// Rows and columns of one `EPSG:900913` matrix level, clipped to layer bounds. Tile seeding walks it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TileRange {
+    pub level: u8,
+    pub min_row: u32,
+    pub max_row: u32,
+    pub min_column: u32,
+    pub max_column: u32,
+}
+
+impl TileRange {
+    #[must_use]
+    pub fn count(&self) -> u64 {
+        u64::from(self.max_row - self.min_row + 1) * u64::from(self.max_column - self.min_column + 1)
+    }
+}
+
+/// The tiles of `level` inside `bounds` (web mercator metres); the whole matrix when `bounds` is
+/// `None`. `None` when the level is above 30 or the bounds miss the matrix.
+#[must_use]
+pub fn tile_range(bounds: Option<TileBounds>, level: u8) -> Option<TileRange> {
+    if level > 30 {
+        return None;
+    }
+    let limits = if let Some(bounds) = bounds {
+        tile_limits(bounds, level)?
+    } else {
+        let last = (1_u32 << level) - 1;
+        TileLimits {
+            min_row: 0,
+            max_row: last,
+            min_column: 0,
+            max_column: last,
+        }
+    };
+    Some(TileRange {
+        level,
+        min_row: limits.min_row,
+        max_row: limits.max_row,
+        min_column: limits.min_column,
+        max_column: limits.max_column,
+    })
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct TileLimits {
     min_row: u32,
@@ -1794,5 +1838,23 @@ mod tests {
             plan_get_feature_info(&outside, &[layer()]),
             Err(GetTileError::InvalidParameter("I/J"))
         );
+    }
+
+    #[test]
+    fn tile_range_covers_the_matrix_or_the_layer_bounds() {
+        let world = tile_range(None, 2).unwrap();
+        assert_eq!((world.min_row, world.max_row, world.min_column, world.max_column), (0, 3, 0, 3));
+        assert_eq!(world.count(), 16);
+        let east = TileBounds {
+            min_x: 1.0,
+            min_y: 1.0,
+            max_x: 20_000_000.0,
+            max_y: 20_000_000.0,
+        };
+        let range = tile_range(Some(east), 1).unwrap();
+        assert_eq!((range.min_row, range.max_row, range.min_column, range.max_column), (0, 0, 1, 1));
+        assert_eq!(range.count(), 1);
+        assert!(tile_range(None, 31).is_none());
+        assert!(tile_range(Some(TileBounds { min_x: 3.0e7, min_y: 0.0, max_x: 4.0e7, max_y: 1.0 }), 3).is_none());
     }
 }
