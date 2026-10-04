@@ -4,7 +4,7 @@ import { createElement, useEffect, useId, useMemo, useRef, useState, useSyncExte
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
-  BookOpen, Boxes, ChevronRight, ChevronsDownUp, ChevronsUpDown, Copy, Database, ExternalLink, Folder, FolderOpen, Globe, Image as ImageIcon, Layers3, LoaderCircle, Map as MapIcon, Pencil, Plus, RefreshCw, ScrollText, Search, ServerCog, Settings, Settings2, ShieldCheck, Table2, Trash2, Wrench, X, Server, Activity, Cog, Grid3x3, Group, HardDrive, LayoutDashboard, Mountain, Network, Palette, Shapes, ClipboardPaste, CopyPlus, CircleCheck,
+  BookOpen, Boxes, ChevronRight, ChevronsDownUp, ChevronsUpDown, Copy, Database, ExternalLink, Folder, FolderOpen, Globe, Image as ImageIcon, Layers3, LoaderCircle, Map as MapIcon, Pencil, Plus, RefreshCw, ScrollText, Search, ServerCog, Settings, Settings2, ShieldCheck, Table2, Trash2, Wrench, X, Server, Activity, Cog, Grid3x3, Group, HardDrive, LayoutDashboard, Mountain, Network, Palette, Shapes, ClipboardPaste, CopyPlus, CircleCheck, Wand2,
 } from 'lucide-react';
 import { KIND_LABELS } from '@/lib/servers/kinds';
 import type { TreeNode, TreeNodeKind } from '@/lib/servers/tree';
@@ -70,6 +70,9 @@ function toggle(serverId: string, path: string) {
   saveExpanded();
   emit();
 }
+
+/** 다른 화면이 카탈로그를 바꾼 뒤 트리를 새로 받게 한다(저장소 마법사 등). */
+export function refreshServerTree(serverId: string) { reloadServer(serverId); }
 
 /** 다시 묻기 — 이 서버의 받은 마디를 모두 버리고 펼친 것만 다시 받는다. */
 function reloadServer(serverId: string) {
@@ -188,6 +191,15 @@ function nodeMenu(serverId: string, node: TreeNode, router: Router, active: bool
       catalog.push({ label: '삭제…', icon: Trash2, danger: true, disabled: offline, onSelect: () => go(withAction(node.href!, 'delete')) });
     } else if (definition.canCreate) {
       catalog.push({ label: `${definition.singular} 새로 만들기…`, icon: Plus, disabled: offline, onSelect: () => go(withAction(node.href!, 'create')) });
+    }
+    // 저장소 마법사 — 워크스페이스 · 데이터스토어 · 커버리지스토어 폴더에서(JSON 없이 저장소 만들고 레이어 게시).
+    const scope = new URLSearchParams(query);
+    const workspace = slug === 'workspaces' ? scope.get('name') : scope.get('workspace');
+    const workspaceItem = slug === 'workspaces' && scope.has('name');
+    const storeFolder = (slug === 'datastores' || slug === 'coverage-stores') && !scope.has('name');
+    if (workspace && (workspaceItem || storeFolder)) {
+      const wizard = `/admin/catalog/new-store?workspace=${encodeURIComponent(workspace)}${slug === 'coverage-stores' ? '&kind=raster' : ''}`;
+      catalog.unshift({ label: '저장소 마법사…', icon: Wand2, disabled: offline, onSelect: () => go(wizard) });
     }
     if (catalog.length) entries.push('separator', ...catalog);
   }

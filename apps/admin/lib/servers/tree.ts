@@ -1,6 +1,9 @@
 import { TasteGeoClientError, tasteGeoJson } from '@/lib/tastegeo/client';
 import { extractResourceList, resourcePath, type ResourceId } from '@/lib/tastegeo/resources';
 import type { ServerConnection } from './kinds';
+import { catalogHref, PAGE_OF } from './catalog-links';
+
+export { catalogHref };
 
 // 서버별 객체 나무 — DB 관리 도구의 "스키마 › 테이블" 처럼 연결 하나 아래의 카탈로그를 펼쳐 본다. 펼칠 때만 그 서버에 묻는다.
 //
@@ -52,22 +55,6 @@ const WORKSPACE_FOLDERS: Array<{ segment: string; label: string; resource: Resou
   { segment: 'styles', label: '스타일', resource: 'styles', leaf: 'style', expandable: false },
   { segment: 'layergroups', label: '레이어 그룹', resource: 'layer-groups', leaf: 'layergroup', expandable: false },
 ];
-
-const PAGE_OF: Record<ResourceId, string> = {
-  workspaces: '/admin/catalog/workspaces', namespaces: '/admin/catalog/namespaces', datastores: '/admin/catalog/datastores',
-  'feature-types': '/admin/catalog/feature-types', layers: '/admin/catalog/layers', styles: '/admin/catalog/styles',
-  'global-styles': '/admin/catalog/global-styles', 'layer-groups': '/admin/catalog/layer-groups', 'coverage-stores': '/admin/catalog/coverage-stores', coverages: '/admin/catalog/coverages',
-};
-
-/** 카탈로그 화면 주소 — 워크스페이스 · 저장소를 미리 고르고, 이름이 있으면 상세를 연다(components/resource-manager.tsx). */
-export function catalogHref(resource: ResourceId, scope: { workspace?: string; store?: string; name?: string }): string {
-  const query = new URLSearchParams();
-  if (scope.workspace) query.set('workspace', scope.workspace);
-  if (scope.store) query.set('store', scope.store);
-  if (scope.name) query.set('name', scope.name);
-  const text = query.toString();
-  return text ? `${PAGE_OF[resource]}?${text}` : PAGE_OF[resource];
-}
 
 const encode = encodeURIComponent;
 

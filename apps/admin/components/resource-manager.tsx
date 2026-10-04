@@ -1,8 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { ChevronLeft, ChevronRight, FileUp, Pencil, Plus, RefreshCw, Search, Trash2, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, FileUp, Pencil, Plus, RefreshCw, Search, Trash2, X, Wand2 } from 'lucide-react';
 import { extractResourceList, isStyleResource, resourceDefinitions, type ResourceId } from '@/lib/tastegeo/resources';
 import type { ApiErrorBody, NamedResource } from '@/lib/tastegeo/types';
 import { PageHeader } from '@/components/ui/page-header';
@@ -152,6 +153,11 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
   return <div className="flex flex-col gap-8">
     <PageHeader eyebrow="카탈로그" title={definition.label} description={`TASTEGEO 카탈로그의 ${definition.label} 목록과 설정을 관리합니다.`}>
       <button type="button" onClick={() => void load()} className={buttonClass}><RefreshCw size={14} aria-hidden="true" />새로고침</button>
+      {resource === 'datastores' || resource === 'coverage-stores' ? (
+        <Link href={`/admin/catalog/new-store?${new URLSearchParams({ ...(scope.workspace ? { workspace: scope.workspace } : {}), ...(resource === 'coverage-stores' ? { kind: 'raster' } : {}) })}`} className={buttonClass}>
+          <Wand2 size={14} aria-hidden="true" />마법사로 등록
+        </Link>
+      ) : null}
       {definition.canCreate ? <button type="button" onClick={() => void openEditor('create')} disabled={!scopeReady} className={primaryButtonClass}><Plus size={14} aria-hidden="true" />{definition.singular} 등록</button> : null}
     </PageHeader>
 
