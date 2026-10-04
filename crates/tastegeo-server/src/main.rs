@@ -13,11 +13,11 @@ use tastegeo_lock_postgis::{LockTableNames, PostgisFeatureLockBackend};
 
 use tastegeo_server::{
     AppState, CatalogRebuilder, DataDirReloadTrigger, DurableRestStateStore, OwsBootstrap,
-    OwsBootstrapLimits, ReloadableOwsHandler, RequestLimits, anonymous_read_security,
-    bearer_read_admin_security_from_environment, bearer_read_security_from_environment,
-    bootstrap_ows_from_catalog_with_runtime_backends,
-    bootstrap_ows_from_data_dir_with_runtime_backends, local_basic_security, router, serve,
-    watch_data_dir_changes,
+    OwsBootstrapLimits, ReloadableOwsHandler, RequestLimits, SEED_JOURNAL_FILE,
+    anonymous_read_security, bearer_read_admin_security_from_environment,
+    bearer_read_security_from_environment, bootstrap_ows_from_catalog_with_runtime_backends,
+    bootstrap_ows_from_data_dir_with_runtime_backends, local_basic_security, resume_seeds, router,
+    serve, watch_data_dir_changes,
 };
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
@@ -103,6 +103,12 @@ async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
         .with_rest_catalog(reloadable.clone())
         .with_catalog_rebuilder(catalog_rebuilder)
         .with_data_dir_root(&data_dir)?;
+    // 타일 미리 만들기 작업 일지 — 캐시 폴더에 두고, 지난 실행에서 끝나지 않은 작업을 시작할 때 다시 줄 세운다.
+    if let Some(cache_dir) = native.tile_cache_dir.as_deref()
+        && backends.tile_cache.is_some()
+    {
+        state = state.with_seed_journal(cache_dir.join(SEED_JOURNAL_FILE));
+    }
     let reload_trigger = (!durable_mode).then(|| {
         let mut trigger = DataDirReloadTrigger::new(
             reloadable,
@@ -133,6 +139,8 @@ async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
     }
     state = configure_security(state)?;
     state.set_ready(true);
+    // 이어 한 수 · 건너뛴 수는 서버 로그에 남는다.
+    let _ = resume_seeds(&state);
     let listener =
         TcpListener::bind(parse_listener_address(native.listen_address.as_deref())?).await?;
     let watch_enabled = native.watch_data_dir;
