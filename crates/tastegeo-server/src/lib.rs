@@ -5537,6 +5537,7 @@ impl OwsHandler for WmtsOwsHandler {
             .find(|candidate| candidate.identifier == layer)
             .map(|candidate| WmtsSeedLayer {
                 bounds: candidate.web_mercator_bounds,
+                geographic_bounds: candidate.geographic_bounds,
                 dimensions: candidate
                     .dimensions
                     .iter()
@@ -13365,11 +13366,10 @@ async fn admin_migration_report(
 //   POST /gwc/rest/seed[/{layer}]              kill_all=all|running|pending stops tasks
 //   POST /gwc/rest/masstruncate                <truncateLayer><layerName>…</layerName></truncateLayer>
 //   GET  /gwc/rest/diskquota[.json]            cache limits and occupancy
-//   GET  /gwc/rest/gridsets[.json]             matrix sets the WMTS cache uses
+//   GET  /gwc/rest/gridsets[.json]             matrix sets the WMTS cache uses (EPSG:900913, EPSG:4326)
 // Reads need REST collection "gwc" read, changes need write. Servers without a tile cache answer 503.
 
 const GWC_COLLECTION: &str = "gwc";
-const GWC_MATRIX_SET: &str = "EPSG:900913";
 const GWC_FORMATS: [&str; 2] = ["image/png", "image/jpeg"];
 
 fn gwc_name(raw: &str) -> Option<String> {
@@ -13501,7 +13501,8 @@ async fn gwc_layer(
                 "name": layer,
                 "enabled": true,
                 "mimeFormats": GWC_FORMATS,
-                "gridSubsets": [{ "gridSetName": GWC_MATRIX_SET }],
+                "gridSubsets": tastegeo_wmts::MATRIX_SETS
+                    .map(|grid| serde_json::json!({ "gridSetName": grid.identifier() })),
                 "metaWidthHeight": [1, 1],
                 "expireCache": 0,
                 "blobStoreId": "tastegeo",
@@ -13538,6 +13539,8 @@ const SEED_DONE: i64 = 2;
 pub struct WmtsSeedLayer {
     /// Web mercator bounds of the layer; `None` covers the whole matrix.
     pub bounds: Option<tastegeo_wmts::TileBounds>,
+    /// Geographic (degree) bounds of the layer for the `EPSG:4326` matrix set; `None` covers it whole.
+    pub geographic_bounds: Option<tastegeo_wmts::TileBounds>,
     /// WMTS sample dimensions of the layer (TIME, ELEVATION, …); a seed walks one value of each.
     pub dimensions: Vec<WmtsSeedDimension>,
 }
@@ -13751,6 +13754,7 @@ impl SeedRegistry {
 
 fn seed_tile_query(
     layer: &str,
+    grid: tastegeo_wmts::MatrixSet,
     format: &str,
     dimensions: &[(String, String)],
     level: u8,
@@ -13761,8 +13765,8 @@ fn seed_tile_query(
     let mut query = format!(
         "SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER={}&STYLE=&TILEMATRIXSET={}&TILEMATRIX={}%3A{level}&TILEROW={row}&TILECOL={column}&FORMAT={}",
         encode(layer),
-        encode(GWC_MATRIX_SET),
-        encode(GWC_MATRIX_SET),
+        encode(grid.identifier()),
+        encode(grid.identifier()),
         encode(format)
     );
     for (name, value) in dimensions {
@@ -13776,6 +13780,7 @@ fn seed_tile_query(
 
 /// What one seed task walks: tile format, zoom levels inside the bounds, fixed dimension values.
 struct SeedWalk {
+    grid: tastegeo_wmts::MatrixSet,
     format: String,
     levels: Vec<tastegeo_wmts::TileRange>,
     dimensions: Vec<(String, String)>,
@@ -13789,7 +13794,7 @@ async fn run_seed(
     walk: SeedWalk,
     principal: Principal,
 ) {
-    let SeedWalk { format, levels, dimensions, threads } = walk;
+    let SeedWalk { grid, format, levels, dimensions, threads } = walk;
     // Wait in the queue for a running slot; a stop request while waiting ends the task.
     let slot = tokio::select! {
         slot = state.seeds.slots.clone().acquire_owned() => slot.ok(),
@@ -13818,7 +13823,7 @@ async fn run_seed(
                     () = task.cancel.cancelled() => break 'walk,
                 };
                 while running.try_join_next().is_some() {}
-                let query = seed_tile_query(&task.layer, &format, &dimensions, range.level, row, column);
+                let query = seed_tile_query(&task.layer, grid, &format, &dimensions, range.level, row, column);
                 let (handler, task, principal) = (handler.clone(), task.clone(), principal.clone());
                 running.spawn(async move {
                     let rendered = match RequestContext::from_query_with_service_hint(
@@ -13868,7 +13873,8 @@ fn seed_number(value: &serde_json::Value) -> Option<u64> {
         .or_else(|| value.as_str().and_then(|text| text.trim().parse().ok()))
 }
 
-/// Optional `seedRequest.bounds.coords.double` = [minx, miny, maxx, maxy] in web mercator metres.
+/// Optional `seedRequest.bounds.coords.double` = [minx, miny, maxx, maxy] in the gridset CRS:
+/// web mercator metres for `EPSG:900913`, longitude/latitude degrees for `EPSG:4326`.
 fn seed_bounds(request: &serde_json::Value) -> Result<Option<tastegeo_wmts::TileBounds>, &'static str> {
     let bounds = &request["bounds"];
     if bounds.is_null() {
@@ -14024,11 +14030,16 @@ async fn gwc_seed_layer(
         return (StatusCode::BAD_REQUEST, "seed request type must be seed, reseed or truncate")
             .into_response();
     }
-    if let Some(grid) = request["gridSetId"].as_str()
-        && !grid.eq_ignore_ascii_case(GWC_MATRIX_SET)
-    {
-        return (StatusCode::BAD_REQUEST, "gridSetId must be EPSG:900913").into_response();
-    }
+    let grid = match request["gridSetId"].as_str() {
+        None => tastegeo_wmts::MatrixSet::WebMercator,
+        Some(name) => match tastegeo_wmts::MatrixSet::parse(name) {
+            Some(grid) => grid,
+            None => {
+                return (StatusCode::BAD_REQUEST, "gridSetId must be EPSG:900913 or EPSG:4326")
+                    .into_response();
+            }
+        },
+    };
     let format = request["format"].as_str().unwrap_or("image/png").to_ascii_lowercase();
     if !GWC_FORMATS.contains(&format.as_str()) {
         return (StatusCode::BAD_REQUEST, "format must be image/png or image/jpeg").into_response();
@@ -14037,11 +14048,15 @@ async fn gwc_seed_layer(
     else {
         return (StatusCode::BAD_REQUEST, "zoomStart and zoomStop are required").into_response();
     };
+    let deepest = grid.max_level();
     let (Ok(start), Ok(stop)) = (u8::try_from(start), u8::try_from(stop)) else {
-        return (StatusCode::BAD_REQUEST, "zoom levels must be 0 to 30").into_response();
+        return (StatusCode::BAD_REQUEST, format!("zoom levels must be 0 to {deepest}")).into_response();
     };
-    if stop > 30 || start > stop {
-        return (StatusCode::BAD_REQUEST, "zoom levels must be 0 to 30 with start at or below stop")
+    if stop > deepest || start > stop {
+        return (
+            StatusCode::BAD_REQUEST,
+            format!("zoom levels must be 0 to {deepest} with start at or below stop"),
+        )
             .into_response();
     }
     let threads = seed_number(&request["threadCount"])
@@ -14069,12 +14084,16 @@ async fn gwc_seed_layer(
         Ok(dimensions) => dimensions,
         Err(message) => return (StatusCode::BAD_REQUEST, message).into_response(),
     };
-    let bounds = match intersect_bounds(seedable.bounds, requested) {
+    let layer_bounds = match grid {
+        tastegeo_wmts::MatrixSet::WebMercator => seedable.bounds,
+        tastegeo_wmts::MatrixSet::Wgs84 => seedable.geographic_bounds,
+    };
+    let bounds = match intersect_bounds(layer_bounds, requested) {
         Ok(bounds) => bounds,
         Err(message) => return (StatusCode::BAD_REQUEST, message).into_response(),
     };
     let levels = (start..=stop)
-        .filter_map(|level| tastegeo_wmts::tile_range(bounds, level))
+        .filter_map(|level| tastegeo_wmts::tile_range(grid, bounds, level))
         .collect::<Vec<_>>();
     let total = levels.iter().map(tastegeo_wmts::TileRange::count).sum::<u64>();
     if total == 0 {
@@ -14103,7 +14122,7 @@ async fn gwc_seed_layer(
         state.clone(),
         handler,
         task,
-        SeedWalk { format, levels, dimensions, threads },
+        SeedWalk { grid, format, levels, dimensions, threads },
         principal.principal.clone(),
     ));
     emit_rest_success(&state, &headers, &principal, Action::Write, "gwc-seed");
@@ -14183,7 +14202,10 @@ async fn gwc_gridsets(State(state): State<AppState>, headers: HeaderMap) -> Resp
         authorize_rest_collection(&state, &headers, Action::Read, GWC_COLLECTION)
     );
     emit_rest_success(&state, &headers, &principal, Action::Read, "gwc-gridsets");
-    bounded_json(&[GWC_MATRIX_SET], state.limits.max_output_bytes)
+    bounded_json(
+        &tastegeo_wmts::MATRIX_SETS.map(tastegeo_wmts::MatrixSet::identifier),
+        state.limits.max_output_bytes,
+    )
 }
 
 async fn rest_catalog_reset(State(state): State<AppState>, headers: HeaderMap) -> Response {
@@ -27408,6 +27430,25 @@ mod tests {
         assert_eq!(second.status(), StatusCode::OK);
         let second = to_bytes(second.into_body(), 4 * 1024 * 1024).await.unwrap();
         assert_eq!(first, second);
+        // The geographic matrix set renders through WMS 1.3 EPSG:4326 (latitude-first BBOX);
+        // level 0 has two tiles and the layer bounds allow at least one of them.
+        let mut geographic = Vec::new();
+        for column in 0..2 {
+            let uri = format!("/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=demo%3Aelevation&STYLE=elevation&FORMAT=image%2Fpng&TILEMATRIXSET=EPSG%3A4326&TILEMATRIX=EPSG%3A4326%3A0&TILEROW=0&TILECOL={column}");
+            let response = app
+                .clone()
+                .oneshot(Request::get(uri).body(Body::empty()).unwrap())
+                .await
+                .unwrap();
+            let status = response.status();
+            let body = to_bytes(response.into_body(), 4 * 1024 * 1024).await.unwrap();
+            geographic.push((status, body.starts_with(b"\x89PNG\r\n\x1a\n"), String::from_utf8_lossy(&body[..body.len().min(300)]).into_owned()));
+        }
+        assert!(
+            geographic.iter().any(|(status, png, _)| *status == StatusCode::OK && *png),
+            "{geographic:?}"
+        );
+        assert!(xml.contains("<TileMatrixSet>EPSG:4326</TileMatrixSet>"));
         let out_of_range_tile_uri = "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=demo%3Aelevation&STYLE=elevation&FORMAT=image%2Fpng&TILEMATRIXSET=EPSG%3A900913&TILEMATRIX=EPSG%3A900913%3A99&TILEROW=0&TILECOL=0";
         let out_of_range = app
             .clone()
@@ -34640,6 +34681,7 @@ mod tests {
         fn wmts_seed_layer(&self, layer: &str) -> Option<WmtsSeedLayer> {
             (layer == "demo:roads").then_some(WmtsSeedLayer {
                 bounds: None,
+                geographic_bounds: None,
                 dimensions: self.dimensions.clone(),
             })
         }
@@ -34748,10 +34790,16 @@ mod tests {
         assert_eq!(too_many.status(), StatusCode::BAD_REQUEST);
         let bad_grid = app
             .clone()
-            .oneshot(seed_post(r#"{"seedRequest":{"type":"seed","gridSetId":"EPSG:4326","zoomStart":0,"zoomStop":1}}"#))
+            .oneshot(seed_post(r#"{"seedRequest":{"type":"seed","gridSetId":"EPSG:3035","zoomStart":0,"zoomStop":1}}"#))
             .await
             .unwrap();
         assert_eq!(bad_grid.status(), StatusCode::BAD_REQUEST);
+        let too_deep = app
+            .clone()
+            .oneshot(seed_post(r#"{"seedRequest":{"type":"seed","gridSetId":"EPSG:4326","zoomStart":22,"zoomStop":22}}"#))
+            .await
+            .unwrap();
+        assert_eq!(too_deep.status(), StatusCode::BAD_REQUEST);
         let bounded = app
             .clone()
             .oneshot(seed_post(
@@ -34851,6 +34899,36 @@ mod tests {
             &[],
         )
         .is_err());
+    }
+
+    #[tokio::test]
+    async fn gwc_seed_walks_the_geographic_grid() {
+        let (app, tiles, _root) = seed_app(Duration::ZERO);
+        let response = app
+            .clone()
+            .oneshot(seed_post(
+                r#"{"seedRequest":{"type":"seed","gridSetId":"epsg:4326","zoomStart":0,"zoomStop":1,"bounds":{"coords":{"double":[1,1,179,89]}}}}"#,
+            ))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        for _ in 0..200 {
+            if seed_rows(&app).await.iter().all(|row| row[4] == 2) {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        let mut walked = tiles.lock().unwrap().clone();
+        walked.sort();
+        // Level 0 is two 180 degree tiles (the eastern one), level 1 has 90 degree tiles (row 0, columns 2 and 3).
+        assert_eq!(
+            walked,
+            vec![
+                "EPSG:4326:0 0 1 image/png".to_owned(),
+                "EPSG:4326:1 0 2 image/png".to_owned(),
+                "EPSG:4326:1 0 3 image/png".to_owned(),
+            ]
+        );
     }
 
     #[tokio::test]
@@ -34990,6 +35068,7 @@ mod tests {
         let layer = read(response).await;
         assert_eq!(layer["GeoServerLayer"]["name"], "demo:roads");
         assert_eq!(layer["GeoServerLayer"]["gridSubsets"][0]["gridSetName"], "EPSG:900913");
+        assert_eq!(layer["GeoServerLayer"]["gridSubsets"][1]["gridSetName"], "EPSG:4326");
         assert!(layer["GeoServerLayer"]["tastegeo"]["cachedBytes"].as_u64().unwrap() > 0);
         let response = app.clone().oneshot(get("/gwc/rest/layers/demo:missing.json")).await.unwrap();
         assert_eq!(response.status(), StatusCode::NOT_FOUND);
@@ -35000,7 +35079,7 @@ mod tests {
         let quota = read(response).await;
         assert_eq!(quota["org.geowebcache.diskquota.DiskQuotaConfig"]["globalQuota"]["bytes"], 1024 * 1024);
         let response = app.clone().oneshot(get("/gwc/rest/gridsets.json")).await.unwrap();
-        assert_eq!(read(response).await, serde_json::json!(["EPSG:900913"]));
+        assert_eq!(read(response).await, serde_json::json!(["EPSG:900913", "EPSG:4326"]));
 
         let seed = |kind: &str| {
             Request::post("/gwc/rest/seed/demo:roads.json")

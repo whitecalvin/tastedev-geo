@@ -50,6 +50,134 @@ pub struct TileBounds {
     pub max_y: f64,
 }
 
+/// A tile matrix set of the WMTS profile, following the `GeoWebCache` default gridsets.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum MatrixSet {
+    /// `EPSG:900913`: Google Maps compatible web mercator, one tile at level 0, levels 0 to 30.
+    WebMercator,
+    /// `EPSG:4326`: geographic degrees, two tiles side by side at level 0
+    /// (0.703125 degrees per pixel), levels 0 to 21.
+    Wgs84,
+}
+
+/// Every matrix set the profile serves, in advertising order.
+pub const MATRIX_SETS: [MatrixSet; 2] = [MatrixSet::WebMercator, MatrixSet::Wgs84];
+
+const WEB_MERCATOR_WORLD: f64 = 20_037_508.342_789_244;
+/// Metres per degree on the WGS84 sphere `GeoWebCache` uses for geographic scale denominators.
+const METERS_PER_DEGREE: f64 = 111_319.490_793_273_58;
+/// OGC standardized rendering pixel size in metres.
+const PIXEL_SIZE: f64 = 0.000_28;
+
+impl MatrixSet {
+    /// The identifier used in `TILEMATRIXSET` and as the `TILEMATRIX` prefix.
+    #[must_use]
+    pub const fn identifier(self) -> &'static str {
+        match self {
+            Self::WebMercator => "EPSG:900913",
+            Self::Wgs84 => "EPSG:4326",
+        }
+    }
+
+    /// Finds a matrix set by identifier, ignoring ASCII case.
+    #[must_use]
+    pub fn parse(identifier: &str) -> Option<Self> {
+        MATRIX_SETS
+            .into_iter()
+            .find(|set| set.identifier().eq_ignore_ascii_case(identifier))
+    }
+
+    /// The deepest level of the set.
+    #[must_use]
+    pub const fn max_level(self) -> u8 {
+        match self {
+            Self::WebMercator => 30,
+            Self::Wgs84 => 21,
+        }
+    }
+
+    /// The CRS tiles are rendered in through WMS 1.3.
+    #[must_use]
+    pub const fn render_crs(self) -> &'static str {
+        match self {
+            Self::WebMercator => "EPSG:3857",
+            Self::Wgs84 => "EPSG:4326",
+        }
+    }
+
+    /// Matrix width and height (columns, rows) at `level`; `None` above the deepest level.
+    #[must_use]
+    pub fn matrix_size(self, level: u8) -> Option<(u32, u32)> {
+        if level > self.max_level() {
+            return None;
+        }
+        let rows = 1_u32.checked_shl(u32::from(level))?;
+        match self {
+            Self::WebMercator => Some((rows, rows)),
+            Self::Wgs84 => Some((rows.checked_mul(2)?, rows)),
+        }
+    }
+
+    /// The full extent of the set in its CRS units (`x` = easting or longitude).
+    #[must_use]
+    pub const fn extent(self) -> TileBounds {
+        match self {
+            Self::WebMercator => TileBounds {
+                min_x: -WEB_MERCATOR_WORLD,
+                min_y: -WEB_MERCATOR_WORLD,
+                max_x: WEB_MERCATOR_WORLD,
+                max_y: WEB_MERCATOR_WORLD,
+            },
+            Self::Wgs84 => TileBounds {
+                min_x: -180.0,
+                min_y: -90.0,
+                max_x: 180.0,
+                max_y: 90.0,
+            },
+        }
+    }
+
+    /// Edge length of one tile at `level` in CRS units.
+    fn span(self, level: u8) -> Option<f64> {
+        let (_, rows) = self.matrix_size(level)?;
+        let extent = self.extent();
+        Some((extent.max_y - extent.min_y) / f64::from(rows))
+    }
+
+    /// Bounds of one tile in CRS units; rows count down from the top edge.
+    #[must_use]
+    pub fn tile_bounds(self, level: u8, row: u32, column: u32) -> Option<TileBounds> {
+        let span = self.span(level)?;
+        let extent = self.extent();
+        let min_x = extent.min_x + f64::from(column) * span;
+        let max_y = extent.max_y - f64::from(row) * span;
+        Some(TileBounds {
+            min_x,
+            min_y: max_y - span,
+            max_x: min_x + span,
+            max_y,
+        })
+    }
+
+    /// The layer bounds in this set's CRS: web mercator metres or geographic degrees.
+    #[must_use]
+    pub const fn layer_bounds(self, layer: &LayerSummary) -> Option<TileBounds> {
+        match self {
+            Self::WebMercator => layer.web_mercator_bounds,
+            Self::Wgs84 => layer.geographic_bounds,
+        }
+    }
+
+    fn scale_denominator(self, level: u8) -> Option<f64> {
+        let span = self.span(level)?;
+        let meters = match self {
+            Self::WebMercator => 1.0,
+            Self::Wgs84 => METERS_PER_DEGREE,
+        };
+        Some(span / 256.0 * meters / PIXEL_SIZE)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Capabilities {
     pub service: ServiceMetadata,
@@ -96,8 +224,10 @@ pub enum GetCapabilitiesError {
 pub struct GetTilePlan {
     pub layer: String,
     pub style: String,
+    /// Canonical matrix set identifier (`EPSG:900913` or `EPSG:4326`).
     pub matrix_set: String,
     pub matrix: String,
+    pub grid: MatrixSet,
     pub level: u8,
     pub row: u32,
     pub column: u32,
@@ -251,10 +381,10 @@ pub struct GetFeatureInfoPlan {
     pub buffer: Option<u32>,
 }
 
-/// Plans the bounded GeoServer/GWC Web Mercator KVP tile profile.
+/// Plans the bounded GeoServer/GWC KVP tile profile.
 ///
-/// Accepted matrices use `EPSG:900913:<level>` with levels 0 through 30,
-/// 256-pixel PNG or JPEG tiles, and the default style. The resulting BBOX is suitable
+/// Accepted matrices use `EPSG:900913:<level>` (levels 0 through 30) or `EPSG:4326:<level>`
+/// (levels 0 through 21), 256-pixel PNG or JPEG tiles, and the layer styles. The resulting BBOX is suitable
 /// for the shared WMS 1.3 rendering pipeline.
 ///
 /// # Errors
@@ -310,32 +440,33 @@ fn plan_tile(
     } else {
         return Err(GetTileError::InvalidParameter("FORMAT"));
     };
-    let matrix_set = one(context, "TILEMATRIXSET")?;
-    if !matrix_set.eq_ignore_ascii_case("EPSG:900913") {
-        return Err(GetTileError::InvalidParameter("TILEMATRIXSET"));
-    }
+    let grid = MatrixSet::parse(one(context, "TILEMATRIXSET")?)
+        .ok_or(GetTileError::InvalidParameter("TILEMATRIXSET"))?;
     let matrix = one(context, "TILEMATRIX")?;
-    let Some(level) = matrix.strip_prefix("EPSG:900913:") else {
+    let Some(level) = matrix
+        .strip_prefix(grid.identifier())
+        .and_then(|rest| rest.strip_prefix(':'))
+    else {
         return Err(GetTileError::InvalidParameter("TILEMATRIX"));
     };
     let level = level
         .parse::<u8>()
         .ok()
-        .filter(|level| *level <= 30)
+        .filter(|level| *level <= grid.max_level())
         .ok_or(GetTileError::InvalidParameter("TILEMATRIX"))?;
     let row = parse_u32(one(context, "TILEROW")?, "TILEROW")?;
     let column = parse_u32(one(context, "TILECOL")?, "TILECOL")?;
-    let matrix_width = 1_u32
-        .checked_shl(u32::from(level))
+    let (matrix_width, matrix_height) = grid
+        .matrix_size(level)
         .ok_or(GetTileError::TileOutOfRange("TILEMATRIX"))?;
-    if row >= matrix_width {
+    if row >= matrix_height {
         return Err(GetTileError::TileOutOfRange("TILEROW"));
     }
     if column >= matrix_width {
         return Err(GetTileError::TileOutOfRange("TILECOL"));
     }
-    if let Some(bounds) = selected_layer.web_mercator_bounds {
-        let limits = tile_limits(bounds, level).ok_or(GetTileError::InvalidRequest)?;
+    if let Some(bounds) = grid.layer_bounds(selected_layer) {
+        let limits = tile_limits(grid, bounds, level).ok_or(GetTileError::InvalidRequest)?;
         if column < limits.min_column || column > limits.max_column {
             return Err(GetTileError::TileOutOfRange("TILECOL"));
         }
@@ -343,22 +474,20 @@ fn plan_tile(
             return Err(GetTileError::TileOutOfRange("TILEROW"));
         }
     }
-    let world = 20_037_508.342_789_244_f64;
-    let span = (world * 2.0) / f64::from(matrix_width);
-    let min_x = -world + f64::from(column) * span;
-    let max_x = min_x + span;
-    let max_y = world - f64::from(row) * span;
-    let min_y = max_y - span;
+    let tile = grid
+        .tile_bounds(level, row, column)
+        .ok_or(GetTileError::TileOutOfRange("TILEMATRIX"))?;
     Ok(GetTilePlan {
         layer: layer.to_owned(),
         style: style.to_owned(),
-        matrix_set: matrix_set.to_owned(),
+        matrix_set: grid.identifier().to_owned(),
         matrix: matrix.to_owned(),
+        grid,
         level,
         row,
         column,
         format: format.to_owned(),
-        bbox: (min_x, min_y, max_x, max_y),
+        bbox: (tile.min_x, tile.min_y, tile.max_x, tile.max_y),
         dimensions,
     })
 }
@@ -410,7 +539,7 @@ fn style_matches(requested: &str, canonical: &str) -> bool {
             .is_some_and(|(_, local)| requested.eq_ignore_ascii_case(local))
 }
 
-/// Rows and columns of one `EPSG:900913` matrix level, clipped to layer bounds. Tile seeding walks it.
+/// Rows and columns of one matrix level, clipped to layer bounds. Tile seeding walks it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TileRange {
     pub level: u8,
@@ -427,22 +556,20 @@ impl TileRange {
     }
 }
 
-/// The tiles of `level` inside `bounds` (web mercator metres); the whole matrix when `bounds` is
-/// `None`. `None` when the level is above 30 or the bounds miss the matrix.
+/// The tiles of `level` of `grid` inside `bounds` (in the grid CRS: web mercator metres or
+/// degrees); the whole matrix when `bounds` is `None`. `None` when the level is above the
+/// deepest level of the grid or the bounds miss the matrix.
 #[must_use]
-pub fn tile_range(bounds: Option<TileBounds>, level: u8) -> Option<TileRange> {
-    if level > 30 {
-        return None;
-    }
+pub fn tile_range(grid: MatrixSet, bounds: Option<TileBounds>, level: u8) -> Option<TileRange> {
+    let (width, height) = grid.matrix_size(level)?;
     let limits = if let Some(bounds) = bounds {
-        tile_limits(bounds, level)?
+        tile_limits(grid, bounds, level)?
     } else {
-        let last = (1_u32 << level) - 1;
         TileLimits {
             min_row: 0,
-            max_row: last,
+            max_row: height - 1,
             min_column: 0,
-            max_column: last,
+            max_column: width - 1,
         }
     };
     Some(TileRange {
@@ -465,36 +592,36 @@ struct TileLimits {
 #[allow(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    reason = "values are finite integer-valued coordinates clamped to 0..=2^30-1 before conversion"
+    reason = "values are finite integer-valued coordinates clamped to 0..=2^31-1 before conversion"
 )]
-fn tile_limits(bounds: TileBounds, level: u8) -> Option<TileLimits> {
-    let world = 20_037_508.342_789_244_f64;
-    if level > 30
-        || ![bounds.min_x, bounds.min_y, bounds.max_x, bounds.max_y]
-            .into_iter()
-            .all(f64::is_finite)
+fn tile_limits(grid: MatrixSet, bounds: TileBounds, level: u8) -> Option<TileLimits> {
+    let extent = grid.extent();
+    let (width, height) = grid.matrix_size(level)?;
+    let span = grid.span(level)?;
+    if ![bounds.min_x, bounds.min_y, bounds.max_x, bounds.max_y]
+        .into_iter()
+        .all(f64::is_finite)
         || bounds.min_x >= bounds.max_x
         || bounds.min_y >= bounds.max_y
-        || bounds.max_x < -world
-        || bounds.min_x > world
-        || bounds.max_y < -world
-        || bounds.min_y > world
+        || bounds.max_x < extent.min_x
+        || bounds.min_x > extent.max_x
+        || bounds.max_y < extent.min_y
+        || bounds.min_y > extent.max_y
     {
         return None;
     }
-    let width = 1_u32.checked_shl(u32::from(level))?;
-    let span = (world * 2.0) / f64::from(width);
-    let last = f64::from(width - 1);
-    let min_column = ((bounds.min_x.max(-world) + world) / span)
+    let last_column = f64::from(width - 1);
+    let last_row = f64::from(height - 1);
+    let min_column = ((bounds.min_x.max(extent.min_x) - extent.min_x) / span)
         .floor()
-        .clamp(0.0, last) as u32;
-    let max_column =
-        (((bounds.max_x.min(world) + world) / span).ceil() - 1.0).clamp(0.0, last) as u32;
-    let min_row = ((world - bounds.max_y.min(world)) / span)
+        .clamp(0.0, last_column) as u32;
+    let max_column = (((bounds.max_x.min(extent.max_x) - extent.min_x) / span).ceil() - 1.0)
+        .clamp(0.0, last_column) as u32;
+    let min_row = ((extent.max_y - bounds.max_y.min(extent.max_y)) / span)
         .floor()
-        .clamp(0.0, last) as u32;
-    let max_row =
-        (((world - bounds.min_y.max(-world)) / span).ceil() - 1.0).clamp(0.0, last) as u32;
+        .clamp(0.0, last_row) as u32;
+    let max_row = (((extent.max_y - bounds.min_y.max(extent.min_y)) / span).ceil() - 1.0)
+        .clamp(0.0, last_row) as u32;
     Some(TileLimits {
         min_row,
         max_row,
@@ -570,6 +697,15 @@ pub fn plan_get_feature_info(
 }
 
 impl GetTilePlan {
+    /// The WMS 1.3 `BBOX` value of the tile; geographic tiles use the EPSG latitude/longitude order.
+    fn wms_bbox(&self) -> String {
+        let (min_x, min_y, max_x, max_y) = self.bbox;
+        match self.grid {
+            MatrixSet::WebMercator => format!("{min_x},{min_y},{max_x},{max_y}"),
+            MatrixSet::Wgs84 => format!("{min_y},{min_x},{max_y},{max_x}"),
+        }
+    }
+
     /// Builds the internal WMS `GetMap` query without concatenating untrusted values.
     #[must_use]
     pub fn wms_query(&self) -> String {
@@ -580,14 +716,8 @@ impl GetTilePlan {
             .append_pair("VERSION", "1.3.0")
             .append_pair("LAYERS", &self.layer)
             .append_pair("STYLES", wms_style_identifier(&self.style))
-            .append_pair("CRS", "EPSG:3857")
-            .append_pair(
-                "BBOX",
-                &format!(
-                    "{},{},{},{}",
-                    self.bbox.0, self.bbox.1, self.bbox.2, self.bbox.3
-                ),
-            )
+            .append_pair("CRS", self.grid.render_crs())
+            .append_pair("BBOX", &self.wms_bbox())
             .append_pair("WIDTH", "256")
             .append_pair("HEIGHT", "256")
             .append_pair("FORMAT", &self.format)
@@ -615,14 +745,8 @@ impl GetFeatureInfoPlan {
             .append_pair("LAYERS", &self.tile.layer)
             .append_pair("STYLES", wms_style_identifier(&self.tile.style))
             .append_pair("QUERY_LAYERS", &self.tile.layer)
-            .append_pair("CRS", "EPSG:3857")
-            .append_pair(
-                "BBOX",
-                &format!(
-                    "{},{},{},{}",
-                    self.tile.bbox.0, self.tile.bbox.1, self.tile.bbox.2, self.tile.bbox.3
-                ),
-            )
+            .append_pair("CRS", self.tile.grid.render_crs())
+            .append_pair("BBOX", &self.tile.wms_bbox())
             .append_pair("WIDTH", "256")
             .append_pair("HEIGHT", "256")
             .append_pair("FORMAT", &self.tile.format)
@@ -731,13 +855,9 @@ impl Capabilities {
             &legend_endpoint,
         )?;
         if tile_profile {
-            output.push_str("<TileMatrixSet><ows:Identifier>EPSG:900913</ows:Identifier><ows:SupportedCRS>urn:ogc:def:crs:EPSG:6.18:3:3857</ows:SupportedCRS><WellKnownScaleSet>urn:ogc:def:wkss:OGC:1.0:GoogleMapsCompatible</WellKnownScaleSet>");
-            for level in 0_u8..=30 {
-                let width = 1_u32 << level;
-                let scale = 559_082_264.028_717_8_f64 / f64::from(width);
-                write!(output, "<TileMatrix><ows:Identifier>EPSG:900913:{level}</ows:Identifier><ScaleDenominator>{scale}</ScaleDenominator><TopLeftCorner>-20037508.342789244 20037508.342789244</TopLeftCorner><TileWidth>256</TileWidth><TileHeight>256</TileHeight><MatrixWidth>{width}</MatrixWidth><MatrixHeight>{width}</MatrixHeight></TileMatrix>").expect("writing to a String cannot fail");
+            for grid in MATRIX_SETS {
+                write_matrix_set(&mut output, grid);
             }
-            output.push_str("</TileMatrixSet>");
         }
         output.push_str("</Contents>");
         if !self.layers.is_empty() {
@@ -837,7 +957,7 @@ fn validate_capabilities(capabilities: &Capabilities) -> Result<(), Capabilities
         if !identifiers.insert(layer.identifier.as_str())
             || layer
                 .web_mercator_bounds
-                .is_some_and(|bounds| tile_limits(bounds, 0).is_none())
+                .is_some_and(|bounds| tile_limits(MatrixSet::WebMercator, bounds, 0).is_none())
             || layer
                 .geographic_bounds
                 .is_some_and(|bounds| !valid_bounds(bounds))
@@ -900,7 +1020,7 @@ fn write_layers(
     legend_endpoint: &str,
 ) -> Result<(), CapabilitiesError> {
     for layer in layers {
-        let matrix_link = matrix_set_link(layer.web_mercator_bounds, tile_profile)?;
+        let matrix_link = matrix_set_links(layer, tile_profile)?;
         write!(
             output,
             "<Layer><ows:Title>{}</ows:Title>",
@@ -1050,28 +1170,54 @@ fn write_style(
         .expect("writing to a String cannot fail");
 }
 
-fn matrix_set_link(
-    bounds: Option<TileBounds>,
-    tile_profile: bool,
-) -> Result<String, CapabilitiesError> {
+fn write_matrix_set(output: &mut String, grid: MatrixSet) {
+    let id = grid.identifier();
+    let (crs, well_known, top_left) = match grid {
+        MatrixSet::WebMercator => (
+            "urn:ogc:def:crs:EPSG:6.18:3:3857",
+            "<WellKnownScaleSet>urn:ogc:def:wkss:OGC:1.0:GoogleMapsCompatible</WellKnownScaleSet>",
+            "-20037508.342789244 20037508.342789244",
+        ),
+        // The EPSG:4326 URN lists latitude first, so the corner is "lat lon".
+        MatrixSet::Wgs84 => ("urn:ogc:def:crs:EPSG::4326", "", "90.0 -180.0"),
+    };
+    write!(output, "<TileMatrixSet><ows:Identifier>{id}</ows:Identifier><ows:SupportedCRS>{crs}</ows:SupportedCRS>{well_known}")
+        .expect("writing to a String cannot fail");
+    for level in 0..=grid.max_level() {
+        let (Some((width, height)), Some(scale)) = (grid.matrix_size(level), grid.scale_denominator(level)) else {
+            continue;
+        };
+        write!(output, "<TileMatrix><ows:Identifier>{id}:{level}</ows:Identifier><ScaleDenominator>{scale}</ScaleDenominator><TopLeftCorner>{top_left}</TopLeftCorner><TileWidth>256</TileWidth><TileHeight>256</TileHeight><MatrixWidth>{width}</MatrixWidth><MatrixHeight>{height}</MatrixHeight></TileMatrix>").expect("writing to a String cannot fail");
+    }
+    output.push_str("</TileMatrixSet>");
+}
+
+fn matrix_set_links(layer: &LayerSummary, tile_profile: bool) -> Result<String, CapabilitiesError> {
     if !tile_profile {
         return Ok(String::new());
     }
-    let Some(bounds) = bounds else {
-        return Ok(
-            "<TileMatrixSetLink><TileMatrixSet>EPSG:900913</TileMatrixSet></TileMatrixSetLink>"
-                .to_owned(),
-        );
-    };
-    let mut limits_xml = String::new();
-    for level in 0_u8..=30 {
-        let limits = tile_limits(bounds, level).ok_or(CapabilitiesError)?;
-        write!(limits_xml, "<TileMatrixLimits><TileMatrix>EPSG:900913:{level}</TileMatrix><MinTileRow>{}</MinTileRow><MaxTileRow>{}</MaxTileRow><MinTileCol>{}</MinTileCol><MaxTileCol>{}</MaxTileCol></TileMatrixLimits>", limits.min_row, limits.max_row, limits.min_column, limits.max_column)
+    let mut links = String::new();
+    for grid in MATRIX_SETS {
+        let id = grid.identifier();
+        // Geographic bounds outside the world extent only drop the limits; web mercator ones are validated.
+        let bounds = grid.layer_bounds(layer).filter(|bounds| {
+            grid == MatrixSet::WebMercator || tile_limits(grid, *bounds, 0).is_some()
+        });
+        let Some(bounds) = bounds else {
+            write!(links, "<TileMatrixSetLink><TileMatrixSet>{id}</TileMatrixSet></TileMatrixSetLink>")
+                .expect("writing to a String cannot fail");
+            continue;
+        };
+        let mut limits_xml = String::new();
+        for level in 0..=grid.max_level() {
+            let limits = tile_limits(grid, bounds, level).ok_or(CapabilitiesError)?;
+            write!(limits_xml, "<TileMatrixLimits><TileMatrix>{id}:{level}</TileMatrix><MinTileRow>{}</MinTileRow><MaxTileRow>{}</MaxTileRow><MinTileCol>{}</MinTileCol><MaxTileCol>{}</MaxTileCol></TileMatrixLimits>", limits.min_row, limits.max_row, limits.min_column, limits.max_column)
+                .expect("writing to a String cannot fail");
+        }
+        write!(links, "<TileMatrixSetLink><TileMatrixSet>{id}</TileMatrixSet><TileMatrixSetLimits>{limits_xml}</TileMatrixSetLimits></TileMatrixSetLink>")
             .expect("writing to a String cannot fail");
     }
-    Ok(format!(
-        "<TileMatrixSetLink><TileMatrixSet>EPSG:900913</TileMatrixSet><TileMatrixSetLimits>{limits_xml}</TileMatrixSetLimits></TileMatrixSetLink>"
-    ))
+    Ok(links)
 }
 
 fn valid_bounds(bounds: TileBounds) -> bool {
@@ -1599,6 +1745,10 @@ mod tests {
         assert!(document.contains("<ows:Identifier>raster</ows:Identifier>"));
         assert!(document.contains("<TileMatrixSet>EPSG:900913</TileMatrixSet>"));
         assert!(document.contains("EPSG:900913:24"));
+        assert!(document.contains("<TileMatrixSet>EPSG:4326</TileMatrixSet>"));
+        assert!(document.contains("<ows:Identifier>EPSG:4326:21</ows:Identifier>"));
+        assert!(!document.contains("EPSG:4326:22"));
+        assert!(document.contains("<MatrixWidth>2</MatrixWidth><MatrixHeight>1</MatrixHeight>"));
         assert!(document.contains("<MatrixWidth>16777216</MatrixWidth>"));
         assert_eq!(document.matches("<Format>image/png</Format>").count(), 1);
         assert_eq!(document.matches("<Format>image/jpeg</Format>").count(), 1);
@@ -1750,7 +1900,7 @@ mod tests {
             max_y: world - (10_755_594.25 * span),
         };
         assert_eq!(
-            tile_limits(bounds, 25),
+            tile_limits(MatrixSet::WebMercator, bounds, 25),
             Some(TileLimits {
                 min_row: 10_755_594,
                 max_row: 14_803_922,
@@ -1841,20 +1991,66 @@ mod tests {
     }
 
     #[test]
+    fn plans_geographic_tiles_with_latitude_first_wms_bbox() {
+        let context = tile_context(
+            "SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=demo%3Aroads&STYLE=default&FORMAT=image%2Fpng&TILEMATRIXSET=epsg%3A4326&TILEMATRIX=EPSG%3A4326%3A0&TILEROW=0&TILECOL=1",
+        );
+        let plan = plan_get_tile(&context, &[layer()]).unwrap();
+        assert_eq!(plan.grid, MatrixSet::Wgs84);
+        assert_eq!(plan.matrix_set, "EPSG:4326");
+        assert_eq!(plan.bbox, (0.0, -90.0, 180.0, 90.0));
+        let render = RequestContext::from_query_with_service_hint(
+            "map-4326".to_owned(),
+            plan.wms_query().as_bytes(),
+            Some(Service::Wms),
+        )
+        .unwrap();
+        assert_eq!(render.parameters.first("CRS"), Some("EPSG:4326"));
+        assert_eq!(render.parameters.first("BBOX"), Some("-90,0,90,180"));
+        let outside = tile_context(
+            "SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=demo%3Aroads&STYLE=default&FORMAT=image%2Fpng&TILEMATRIXSET=EPSG%3A4326&TILEMATRIX=EPSG%3A4326%3A0&TILEROW=1&TILECOL=0",
+        );
+        assert_eq!(plan_get_tile(&outside, &[layer()]), Err(GetTileError::TileOutOfRange("TILEROW")));
+        let too_deep = tile_context(
+            "SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=demo%3Aroads&STYLE=default&FORMAT=image%2Fpng&TILEMATRIXSET=EPSG%3A4326&TILEMATRIX=EPSG%3A4326%3A22&TILEROW=0&TILECOL=0",
+        );
+        assert_eq!(plan_get_tile(&too_deep, &[layer()]), Err(GetTileError::InvalidParameter("TILEMATRIX")));
+        let mixed = tile_context(
+            "SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=demo%3Aroads&STYLE=default&FORMAT=image%2Fpng&TILEMATRIXSET=EPSG%3A4326&TILEMATRIX=EPSG%3A900913%3A0&TILEROW=0&TILECOL=0",
+        );
+        assert_eq!(plan_get_tile(&mixed, &[layer()]), Err(GetTileError::InvalidParameter("TILEMATRIX")));
+        let mut bounded = layer();
+        bounded.geographic_bounds = Some(TileBounds { min_x: 124.0, min_y: 33.0, max_x: 132.0, max_y: 39.0 });
+        let west = tile_context(
+            "SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=demo%3Aroads&STYLE=default&FORMAT=image%2Fpng&TILEMATRIXSET=EPSG%3A4326&TILEMATRIX=EPSG%3A4326%3A0&TILEROW=0&TILECOL=0",
+        );
+        assert_eq!(plan_get_tile(&west, std::slice::from_ref(&bounded)), Err(GetTileError::TileOutOfRange("TILECOL")));
+        let scale = MatrixSet::Wgs84.scale_denominator(0).unwrap();
+        assert!((scale - 279_541_132.014_358_9).abs() < 1.0e-3);
+    }
+
+    #[test]
     fn tile_range_covers_the_matrix_or_the_layer_bounds() {
-        let world = tile_range(None, 2).unwrap();
+        let world = tile_range(MatrixSet::WebMercator, None, 2).unwrap();
         assert_eq!((world.min_row, world.max_row, world.min_column, world.max_column), (0, 3, 0, 3));
         assert_eq!(world.count(), 16);
+        let geographic = tile_range(MatrixSet::Wgs84, None, 2).unwrap();
+        assert_eq!((geographic.max_row, geographic.max_column), (3, 7));
+        let korea = TileBounds { min_x: 124.0, min_y: 33.0, max_x: 132.0, max_y: 39.0 };
+        let range = tile_range(MatrixSet::Wgs84, Some(korea), 3).unwrap();
+        // 22.5 degree tiles: longitude 124..132 is column 13, latitude 39..33 is row 2.
+        assert_eq!((range.min_row, range.max_row, range.min_column, range.max_column), (2, 2, 13, 13));
+        assert!(tile_range(MatrixSet::Wgs84, None, 22).is_none());
         let east = TileBounds {
             min_x: 1.0,
             min_y: 1.0,
             max_x: 20_000_000.0,
             max_y: 20_000_000.0,
         };
-        let range = tile_range(Some(east), 1).unwrap();
+        let range = tile_range(MatrixSet::WebMercator, Some(east), 1).unwrap();
         assert_eq!((range.min_row, range.max_row, range.min_column, range.max_column), (0, 0, 1, 1));
         assert_eq!(range.count(), 1);
-        assert!(tile_range(None, 31).is_none());
-        assert!(tile_range(Some(TileBounds { min_x: 3.0e7, min_y: 0.0, max_x: 4.0e7, max_y: 1.0 }), 3).is_none());
+        assert!(tile_range(MatrixSet::WebMercator, None, 31).is_none());
+        assert!(tile_range(MatrixSet::WebMercator, Some(TileBounds { min_x: 3.0e7, min_y: 0.0, max_x: 4.0e7, max_y: 1.0 }), 3).is_none());
     }
 }

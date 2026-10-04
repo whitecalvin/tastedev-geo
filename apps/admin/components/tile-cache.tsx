@@ -18,7 +18,7 @@ import { k } from '@/lib/i18n/format';
 
 /**
  * 타일 캐시 — GeoWebCache REST 로 캐시하는 레이어를 보고, 타일을 미리 만들고(seed) · 다시 만들고(reseed) · 비운다(truncate).
- * GeoServer 와 TASTEGEO 모두 같은 꼴(GeoWebCache REST)로 다룬다. TASTEGEO 는 EPSG:900913 격자만 있고, 비우기 · 다시 만들기가
+ * GeoServer 와 TASTEGEO 모두 같은 꼴(GeoWebCache REST)로 다룬다. TASTEGEO 격자는 EPSG:900913(줌 0~30) · EPSG:4326(줌 0~21)이고, 비우기 · 다시 만들기가
  * 줌과 상관없이 레이어 캐시를 통째로 지우며, 한 작업은 100만 타일까지다(대화상자에서 알린다).
  * 옛 TASTEGEO 처럼 API 가 없으면 그렇다고 알린다.
  * 돌고 있는 작업은 3초마다 다시 묻고, 모두 · 레이어별로 멈출 수 있다. 대리 API: /api/tastegeo/gwc/<경로>(lib/tastegeo/tile-cache.ts).
