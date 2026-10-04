@@ -155,3 +155,44 @@
 /* 주 단추(bg-primary)는 셸의 .primary 꼴 — 어두운 파랑 바탕에 밝은 파랑 글씨와 테두리(app/globals.css --primary). */
 .bg-primary.text-on-primary { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 70%, transparent); }
 .bg-primary.text-on-primary:hover { background-color: color-mix(in srgb, var(--accent) 22%, var(--bg)); }
+
+/* ── 탭 줄(tastedev-etl packages/shell/src/shell.css 에서) ─────────── */
+.shell .menu-list {
+  position: absolute; left: 0; top: 100%; z-index: 20; min-width: 220px; padding: 4px;
+  background: var(--bg-raised); border: 1px solid var(--line-soft); border-radius: 6px;
+  box-shadow: var(--shadow-deep); display: flex; flex-direction: column;
+}
+.shell .menu-list button { display: flex; justify-content: space-between; gap: 18px; width: 100%; padding: 6px 10px; border: 0; border-radius: 4px; background: none; color: var(--ink); text-align: left; white-space: nowrap; }
+.shell .menu-list button:hover:not(:disabled) { background: var(--bg-chosen); }
+.shell .menu-list button .hint { color: var(--muted); font-size: 11px; }
+.shell .menu-list hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
+.shell .tabs { display: flex; align-items: stretch; background: var(--bg-deep); border-bottom: 1px solid var(--line); min-width: 0; }
+/* 탭들은 한 줄에 — 넘치면 가로로 밀고(스크롤), 도구 줄은 줄지 않는다. */
+.shell .tabs .strip { display: flex; align-items: stretch; flex: 1 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.shell .tabs .strip::-webkit-scrollbar { display: none; }
+.shell .tabs .tab { display: flex; align-items: center; gap: 8px; padding: 0 14px; border: 0; border-right: 1px solid var(--line); background: transparent; color: var(--ink-soft); border-top: 2px solid transparent; white-space: nowrap; flex-shrink: 0; }
+.shell .tabs .tab.on { background: var(--bg); color: var(--ink); border-top-color: var(--accent); font-weight: 500; }
+/* 탭 끌기 — 끄는 것은 흐리게, 놓을 자리는 왼쪽에 줄. */
+.shell .tabs .tab.dragging { opacity: 0.4; }
+.shell .tabs .tab.over { box-shadow: inset 2px 0 0 var(--accent); }
+.shell .tabs .tab .close { color: var(--muted); margin-left: 2px; }
+.shell .tabs .tab .close:hover { color: var(--ink); }
+/* 남는 폭은 띠(.strip)가 다 차지한다 — 그래야 탭 목록 단추(▾)가 띠의 오른쪽 끝, 도구 단추들 바로 앞에 선다. */
+.shell .tabs .grow { flex-grow: 0; }
+/* 띠 오른쪽 끝 — 열린 탭 목록 */
+.shell .tabs .tabs-more { position: relative; display: flex; align-items: stretch; flex-shrink: 0; border-right: 1px solid var(--line); }
+.shell .tabs .tabs-more > button { display: flex; align-items: center; gap: 3px; padding: 0 10px; border: 0; background: transparent; color: var(--muted); }
+.shell .tabs .tabs-more > button:hover, .shell .tabs .tabs-more > button.on { color: var(--ink); background: var(--bg); }
+.shell .tabs .tabs-more > button .count { font-size: 10.5px; padding: 0 5px; border-radius: 8px; background: var(--line); color: var(--ink); }
+.shell .tabs .tabs-list { left: auto; right: 0; min-width: 260px; max-height: 60vh; overflow-y: auto; }
+.shell .tabs .tabs-list button.on { background: var(--bg-chosen); }
+.shell .tabs .tabs-list .tabs-list-name { display: inline-flex; align-items: center; gap: 8px; overflow: hidden; text-overflow: ellipsis; }
+.shell .tabs .tabs-list .close { color: var(--muted); padding: 0 4px; }
+.shell .tabs .tabs-list .close:hover { color: var(--bad); }
+.shell .tabs { height: 34px; font-size: 12.5px; }
+.shell .tabs .tab .title.preview { font-style: italic; }
+.shell .tabs .tab .dirty { color: var(--accent); font-size: 9px; }
+.shell .tabs .tab .close { opacity: 0; }
+.shell .tabs .tab.on .close, .shell .tabs .tab:hover .close, .shell .tabs .tab:focus-visible .close { opacity: 1; }
+.shell .stage-column { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.shell .stage-column > .stage { flex: 1 1 auto; }

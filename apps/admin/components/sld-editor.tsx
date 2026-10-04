@@ -14,6 +14,8 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Section } from '@/components/ui/section';
 import { Notice } from '@/components/ui/notice';
 import { buttonClass, inputClass, labelClass, primaryButtonClass } from '@/lib/ui';
+import { useServers } from '@/components/servers/server-store';
+import { tabKey, useTabDirty } from '@/components/workspace-tabs';
 
 /**
  * SLD 스타일 편집기 — 왼쪽은 코드, 오른쪽은 고른 레이어로 그린 지도와 범례(관리 화면 고도화 1단계).
@@ -51,6 +53,9 @@ export function SldEditor() {
   const [notice, setNotice] = useState<{ tone: 'ok' | 'danger'; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [workspaces, setWorkspaces] = useState<NamedResource[]>([]);
+  // 초안 열쇠 — 탭 열쇠와 같은 꼴(연결 + 주소). 탭을 닫을 때 components/workspace-tabs.tsx 가 지운다.
+  const servers = useServers();
+  const draftKey = `tastegeo-admin.draft:${tabKey(servers.activeId ?? '', '/admin/catalog/styles/edit', new URLSearchParams(params.toString())).key}`;
 
   // 새 스타일은 템플릿으로 시작한다.
   useEffect(() => {
@@ -66,9 +71,17 @@ export function SldEditor() {
     fetch(`${initialWorkspace ? '/api/tastegeo/catalog/styles' : '/api/tastegeo/catalog/global-styles'}/${encodeURIComponent(initialName)}?${query}`, { cache: 'no-store' })
       .then(async (response) => { if (!response.ok) throw new Error(await readError(response)); return response.text(); })
       // GeoServer 는 SLD 를 한 줄로 준다 — 열 때 줄 맞춤(들여쓰기만 바뀌므로 고친 것으로 치지 않는다).
-      .then((value) => { if (alive) { const shown = needsFormatting(value) ? formatXml(value) : value; setText(shown); setOriginal(shown); } })
+      .then((value) => {
+        if (!alive) return;
+        const shown = needsFormatting(value) ? formatXml(value) : value;
+        let draft: string | null = null;
+        try { draft = sessionStorage.getItem(draftKey); } catch { draft = null; }
+        setText(draft && draft !== shown ? draft : shown);
+        setOriginal(shown);
+      })
       .catch((error: unknown) => { if (alive) setLoadError(error instanceof Error ? error.message : '스타일을 불러오지 못했습니다.'); });
     return () => { alive = false; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 스타일이 바뀔 때만 다시 받는다(초안 열쇠는 그때의 것)
   }, [create, initialName, initialWorkspace]);
 
   useEffect(() => {
@@ -79,6 +92,15 @@ export function SldEditor() {
   }, []);
 
   const dirty = original !== null && text !== original;
+  // 탭에 ● — 그리고 초안을 이 브라우저 탭에 남겨, 다른 탭에 갔다 와도 고친 것이 남는다(저장 · 되돌리면 지운다).
+  useTabDirty(dirty);
+  useEffect(() => {
+    if (original === null) return;
+    const timer = window.setTimeout(() => {
+      try { if (dirty) sessionStorage.setItem(draftKey, text); else sessionStorage.removeItem(draftKey); } catch { /* 남기지 못해도 그대로 */ }
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [dirty, text, original, draftKey]);
   useEffect(() => {
     if (!dirty) return;
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); };

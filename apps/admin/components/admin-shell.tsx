@@ -9,6 +9,7 @@ import { useTheme } from '@/lib/shell/rail';
 import { useKeptSize } from '@/lib/shell/sizing';
 import { AnnouncementBell } from '@/components/announcements/announcement-bell';
 import { ServerExplorer } from '@/components/servers/server-explorer';
+import { WorkspaceTabs } from '@/components/workspace-tabs';
 import { ServerSwitcher } from '@/components/servers/server-switcher';
 import { activeServer, useServers, type ServerStatus, initialState, InitialServersContext, type InitialServers, useSeedServers } from '@/components/servers/server-store';
 import { AnnouncementPreferenceToggle } from '@/components/announcements/announcement-preference-toggle';
@@ -197,11 +198,15 @@ function Shell({ children, user }: Omit<Props, 'initialServers'>) {
           <p className="foot">Ctrl K 로 화면을 찾습니다</p>
         </aside>
 
-        <main key={`${servers.activeId}|${query}`} id="main" tabIndex={-1} className="stage min-w-0 px-4 py-5 outline-none sm:px-6 lg:px-8 lg:py-6 lg:pb-10">
-          {/* 앱 안 공지 띠(규격 2-13) — 보일 공지가 없으면 아무것도 그리지 않는다. */}
-          <AnnouncementStrip />
-          {children}
-        </main>
+        {/* 본문 — 위에 탭 줄(components/workspace-tabs.tsx), 아래에 지금 탭의 화면. */}
+        <div className="stage-column">
+          <WorkspaceTabs />
+          <main key={`${servers.activeId}|${query}`} id="main" tabIndex={-1} className="stage min-w-0 px-4 py-5 outline-none sm:px-6 lg:px-8 lg:py-6 lg:pb-10">
+            {/* 앱 안 공지 띠(규격 2-13) — 보일 공지가 없으면 아무것도 그리지 않는다. */}
+            <AnnouncementStrip />
+            {children}
+          </main>
+        </div>
 
         <div
           className="side-grip"
