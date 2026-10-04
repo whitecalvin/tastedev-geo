@@ -29,6 +29,7 @@ export async function POST(request: NextRequest) {
   if (!hasSameOrigin(request)) return problem(403, 'INVALID_ORIGIN', '허용되지 않은 요청입니다.');
   const user = await getAdminSession();
   if (!user) return problem(401, 'UNAUTHENTICATED', '다시 로그인하세요.');
+  if (user.sso) return problem(409, 'SSO_ACCOUNT', 'SSO 계정의 비밀번호는 회사 IdP 에서 바꿉니다.');
   // 운영자 계정이면 계정 파일의 자기 해시를 바꾼다(주 관리자는 아래의 자격 증명 파일).
   const stored = user.builtin ? null : storedUserOf(user.userId);
   if (!user.builtin && !stored) return problem(401, 'UNAUTHENTICATED', '다시 로그인하세요.');

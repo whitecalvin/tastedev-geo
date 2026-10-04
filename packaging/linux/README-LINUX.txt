@@ -44,3 +44,30 @@ Settings and data
 
 These files are created only when missing; upgrades keep them. Logs: journalctl -u tastegeo -u tastegeo-admin
 Both services listen on 127.0.0.1 only. Put a reverse proxy (nginx, Caddy) in front to publish them.
+
+Operators, roles and audit
+--------------------------
+The admin.env administrator can add more operators in the console (Admin > Operators) with the
+roles viewer, editor or admin. Accounts are kept in /var/lib/tastegeo/admin/users.json and every
+login and change is appended to /var/lib/tastegeo/admin/audit.jsonl (Admin > Audit log).
+The dashboard can start, stop and restart tastegeo.service (polkit rule
+/etc/polkit-1/rules.d/50-tastegeo-admin.rules, admin role only).
+
+Single sign-on (OpenID Connect)
+-------------------------------
+Add to /etc/tastegeo/admin.env and restart tastegeo-admin:
+  TASTEGEO_OIDC_ISSUER=https://idp.example/realms/company
+  TASTEGEO_OIDC_CLIENT_ID=tastegeo-admin
+  TASTEGEO_OIDC_CLIENT_SECRET=...            (omit for a public client)
+  TASTEGEO_OIDC_ROLE_CLAIM=groups            (or realm_access.roles)
+  TASTEGEO_OIDC_ADMIN_VALUES=gis-admins
+  TASTEGEO_OIDC_EDITOR_VALUES=gis-editors
+  TASTEGEO_OIDC_VIEWER_VALUES=staff
+Register <site>/api/auth/oidc/callback as the redirect URI (NEXT_PUBLIC_SITE_URL, or set
+TASTEGEO_OIDC_REDIRECT_URL). Accounts without a matching value are refused unless
+TASTEGEO_OIDC_DEFAULT_ROLE is set.
+
+Migration report
+----------------
+Copy a GeoServer data directory under /var/lib/tastegeo/migration/<name> and open
+Connections > Migration check to see what imports, what needs changes and what is skipped.

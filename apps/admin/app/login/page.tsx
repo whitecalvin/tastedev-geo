@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { getAdminSession } from '@/lib/auth/session';
 import { safeReturnPath } from '@/lib/auth/navigation';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { oidcConfig } from '@/lib/auth/oidc';
 
 export const metadata: Metadata = { title: '로그인' };
 export const dynamic = 'force-dynamic';
@@ -11,6 +12,12 @@ const errorMessages: Record<string, string> = {
   invalid: '아이디 또는 비밀번호가 올바르지 않습니다.',
   'rate-limited': '로그인 시도가 너무 많습니다. 잠시 후 다시 시도하세요.',
   configuration: '관리자 인증 설정을 읽지 못했습니다. admin.env(개발은 .env.local)의 TASTEGEO_ADMIN_* 값을 확인하세요 — 서버 기록에 틀린 항목 이름이 남습니다.',
+  'sso-off': 'SSO 가 설정되지 않았습니다(TASTEGEO_OIDC_ISSUER · TASTEGEO_OIDC_CLIENT_ID).',
+  'sso-unavailable': '회사 IdP 에 닿지 못했습니다. 잠시 뒤 다시 시도하거나 관리자에게 알리세요.',
+  'sso-state': 'SSO 로그인이 너무 오래 걸렸거나 다른 창에서 시작되었습니다. 다시 시도하세요.',
+  'sso-denied': '회사 IdP 에서 로그인을 취소했거나 거부했습니다.',
+  'sso-role': '이 회사 계정에는 TASTEGEO 관리 콘솔 역할(그룹)이 없습니다. 관리자에게 그룹을 요청하세요.',
+  'sso-failed': 'SSO 로그인을 마치지 못했습니다. 관리자가 서버 기록을 확인할 수 있습니다.',
 };
 
 type LoginPageProps = {
@@ -25,6 +32,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const parameters = await searchParams;
   const returnTo = safeReturnPath(parameters.returnTo);
   const errorMessage = parameters.error ? errorMessages[parameters.error] : undefined;
+  const sso = oidcConfig();
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -61,6 +69,12 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             {errorMessage ? <p id="login-error" role="alert" className="border border-danger/45 bg-danger-soft px-3 py-2 text-sm text-danger">{errorMessage}</p> : null}
             <button type="submit" className="mt-1 h-12 rounded-md bg-primary font-semibold text-on-primary">로그인</button>
           </form>
+          {sso ? (
+            <div className="mt-5 flex flex-col gap-3">
+              <p className="flex items-center gap-3 text-xs text-muted"><span className="h-px flex-1 bg-line" />또는<span className="h-px flex-1 bg-line" /></p>
+              <a href={`/api/auth/oidc/start?returnTo=${encodeURIComponent(returnTo)}`} className="flex h-12 items-center justify-center rounded-md border border-line font-semibold text-ink no-underline hover:border-line-strong hover:bg-head">{sso.label}</a>
+            </div>
+          ) : null}
           <p className="mt-6 text-xs leading-relaxed text-muted">서버 인증정보와 관리자 비밀번호는 브라우저에 저장하지 않습니다. 세션은 암호화된 HttpOnly 쿠키로만 유지합니다.</p>
         </div>
       </main>

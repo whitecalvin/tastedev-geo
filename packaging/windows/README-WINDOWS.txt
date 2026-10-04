@@ -48,3 +48,13 @@ The installer creates these files only when they do not exist yet; upgrades and 
 Uninstalling removes the services and program files but keeps %ProgramData%\TASTEGEO.
 To publish your own GeoServer data directory, set data_dir in config\native.json and restart
 the tastegeo_server_<version> service.
+
+Operators, roles, audit and SSO
+-------------------------------
+The admin.env administrator can add operators (viewer, editor, admin) in Admin > Operators.
+Accounts live in state\users.json and logins and changes in state\audit.jsonl (Admin > Audit log).
+The dashboard can start, stop and restart the server service (admin role only).
+For single sign-on add TASTEGEO_OIDC_ISSUER, TASTEGEO_OIDC_CLIENT_ID (and _CLIENT_SECRET,
+_ROLE_CLAIM, _ADMIN_VALUES, _EDITOR_VALUES, _VIEWER_VALUES) to config\admin.env, register
+<site>/api/auth/oidc/callback at the identity provider and restart the admin service.
+For the migration report copy a GeoServer data directory under data\migration\<name>.
