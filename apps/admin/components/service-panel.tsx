@@ -71,7 +71,7 @@ export function ServicePanel({ service }: { service: ServiceId }) {
           <Section title="서비스 설정" aside={editing ? null : <button type="button" onClick={() => setEditing(true)} className="inline-flex items-center gap-1 text-accent hover:underline"><Pencil size={12} aria-hidden="true" />수정</button>}>
             {editing ? (
               <div className="flex flex-col gap-3">
-                <textarea value={text} onChange={(event) => setText(event.target.value)} spellCheck={false} aria-label={`${config.label} 설정 JSON`} className={`${codeAreaClass} h-[430px]`} />
+                <textarea value={text} onChange={(event) => setText(event.target.value)} onKeyDown={(event) => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); if (!saving) void save(); } }} title="Ctrl+S 저장" spellCheck={false} aria-label={`${config.label} 설정 JSON`} className={`${codeAreaClass} h-[430px]`} />
                 <div className="flex justify-end gap-2">
                   <button type="button" onClick={() => setEditing(false)} className={buttonClass}><X size={14} aria-hidden="true" />취소</button>
                   <button type="button" onClick={() => void save()} disabled={saving} className={primaryButtonClass}>{saving ? '저장 중…' : '설정 저장'}</button>
