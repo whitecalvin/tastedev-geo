@@ -30,7 +30,7 @@ describe('server object tree', () => {
     assert.deepEqual(system.map((node) => node.href), ['/admin/system/status', '/admin/system/settings', '/admin/system/logging', '/admin/system/security', '/admin/system/operations']);
     const services = await treeChildren(geoserver, 'services');
     assert.deepEqual(services.map((node) => [node.label, node.href]), [
-      ['WMS', '/admin/services/wms'], ['WFS', '/admin/services/wfs'], ['WMTS', '/admin/services/wmts'], ['WCS', '/admin/services/wcs'],
+      ['WMS', '/admin/services/wms'], ['WFS', '/admin/services/wfs'], ['WMTS', '/admin/services/wmts'], ['WCS', '/admin/services/wcs'], ['타일 캐시', '/admin/tile-cache'],
     ]);
     assert.equal(asked.length, 0);
   });
@@ -65,6 +65,20 @@ describe('server object tree', () => {
       ['line', 'style', '/admin/catalog/styles/edit?name=line'], ['point', 'style', '/admin/catalog/styles/edit?name=point'],
     ]);
     assert.ok(asked.includes('/rest/styles.json'));
+  });
+
+  it('opens a layer group into its members, marked for drag and drop', async () => {
+    serve({
+      '/rest/workspaces/sf/layergroups.json': { layerGroups: { layerGroup: [{ name: 'base' }] } },
+      '/rest/workspaces/sf/layergroups/base.json': { layerGroup: { name: 'base', publishables: { published: [{ name: 'sf:roads' }, { name: 'topp:states' }] } } },
+    });
+    const groups = await treeChildren(geoserver, 'workspaces/sf/layergroups');
+    assert.deepEqual([groups[0].expandable, groups[0].group], [true, { workspace: 'sf', name: 'base' }]);
+    const members = await treeChildren(geoserver, groups[0].path);
+    assert.deepEqual(members.map((node) => [node.label, node.layer, node.member?.index, node.href]), [
+      ['roads', 'sf:roads', 0, '/admin/catalog/layers/view?workspace=sf&name=roads'],
+      ['topp:states', 'topp:states', 1, '/admin/catalog/layers/view?workspace=topp&name=states'],
+    ]);
   });
 
   it('treats layers, styles and layer groups as leaves', async () => {

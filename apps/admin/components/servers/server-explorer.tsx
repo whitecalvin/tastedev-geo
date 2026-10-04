@@ -4,13 +4,14 @@ import { createElement, useEffect, useId, useMemo, useRef, useState, useSyncExte
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
-  BookOpen, Boxes, ChevronRight, ChevronsDownUp, ChevronsUpDown, Copy, Database, ExternalLink, Folder, FolderOpen, Globe, Image as ImageIcon, Layers3, LoaderCircle, Map as MapIcon, Pencil, Plus, RefreshCw, ScrollText, Search, ServerCog, Settings, Settings2, ShieldCheck, Table2, Trash2, Wrench, X, Server, Activity, Cog, Grid3x3, Group, HardDrive, LayoutDashboard, Mountain, Network, Palette, Shapes, ClipboardPaste, CopyPlus, CircleCheck, Wand2,
+  BookOpen, Boxes, ChevronRight, ChevronsDownUp, ChevronsUpDown, Copy, Database, ExternalLink, Folder, FolderOpen, Globe, Image as ImageIcon, Layers3, LoaderCircle, Map as MapIcon, Pencil, Plus, RefreshCw, ScrollText, Search, ServerCog, Settings, Settings2, ShieldCheck, Table2, Trash2, Wrench, X, Server, Activity, Cog, Grid3x3, Group, HardDrive, LayoutDashboard, Mountain, Network, Palette, Shapes, ClipboardPaste, CopyPlus, CircleCheck, Wand2, Grid2x2,
 } from 'lucide-react';
 import { KIND_LABELS } from '@/lib/servers/kinds';
 import type { TreeNode, TreeNodeKind } from '@/lib/servers/tree';
 import { isResourceId, resourceDefinitions } from '@/lib/tastegeo/resources';
 import { KindIcon, StatusDot } from './server-badges';
-import { copyServer, currentActiveId, pasteServer, probeServer, selectServer, useServers } from './server-store';
+import { connectionKindOf, copyServer, currentActiveId, pasteServer, probeServer, selectServer, useServers } from './server-store';
+import { groupPayload, parseLayerGroup, placeMember, removeMember, type GroupMember } from '@/lib/tastegeo/layer-group';
 import { menuTriggers, TreeMenu, type MenuEntry } from './tree-menu';
 import { catalogHref, resourceOfHref } from '@/lib/servers/catalog-links';
 import { bulkKind, bulkLabel, type BulkItem } from '@/lib/tastegeo/bulk';
@@ -89,7 +90,7 @@ function reloadServer(serverId: string) {
 const ICONS: Record<TreeNodeKind, typeof Folder> = {
   folder: Folder, workspace: Boxes, datastore: Database, coveragestore: HardDrive, featuretype: Table2,
   coverage: ImageIcon, layer: Layers3, style: Palette, layergroup: Group, service: Globe, namespace: BookOpen,
-  dashboard: LayoutDashboard, map: MapIcon, status: Activity, settings: Settings, logging: ScrollText, security: ShieldCheck, operations: Wrench,
+  dashboard: LayoutDashboard, map: MapIcon, tilecache: Grid2x2, status: Activity, settings: Settings, logging: ScrollText, security: ShieldCheck, operations: Wrench,
 };
 
 const FOLDER_ICONS: Record<string, typeof Folder> = {
@@ -173,7 +174,7 @@ function Branch({ serverId, path, depth, active, offline }: { serverId: string; 
 function sectionOf(pathname: string): string | null {
   if (pathname === '/admin/system/account') return null;
   if (pathname.startsWith('/admin/system/')) return 'system';
-  if (pathname.startsWith('/admin/services/')) return 'services';
+  if (pathname.startsWith('/admin/services/') || pathname === '/admin/tile-cache') return 'services';
   if (pathname === '/admin/catalog/namespaces') return 'namespaces';
   if (pathname === '/admin/catalog/global-styles') return 'styles';
   if (pathname.startsWith('/admin/catalog/')) return 'workspaces';
@@ -188,6 +189,78 @@ function withAction(href: string, action: 'create' | 'edit' | 'delete', extra: R
   for (const [key, value] of Object.entries(extra)) params.set(key, value);
   params.set('action', action);
   return `${path}?${params}`;
+}
+
+// ── 끌어 놓기: 레이어를 레이어 그룹에 넣고 차례를 바꾼다 ─────────────────────────
+// 레이어 노드(레이어 폴더 · 그룹 구성원)를 끌어 그룹 노드에 놓으면 끝에, 구성원 위에 놓으면 그 앞에 넣는다(이미 있으면 옮긴다).
+// 쓰는 중인 연결에서만(관리 API 가 고른 연결로 가므로). 결과는 탐색기 위에 잠깐 알린다.
+const DRAG_TYPE = 'application/x-tastegeo-layer';
+let dropTarget: string | null = null;
+let treeNotice: { tone: 'ok' | 'danger'; text: string } | null = null;
+function setDropTarget(key: string | null) { if (dropTarget !== key) { dropTarget = key; emit(); } }
+function setTreeNotice(next: typeof treeNotice) {
+  treeNotice = next; emit();
+  if (next) window.setTimeout(() => { if (treeNotice === next) { treeNotice = null; emit(); } }, 4000);
+}
+
+async function saveGroup(serverId: string, workspace: string, group: string, change: (members: GroupMember[]) => GroupMember[], done: string) {
+  if (serverId !== currentActiveId()) { setTreeNotice({ tone: 'danger', text: '그 연결을 먼저 사용하세요(연결 줄을 누르면 됩니다).' }); return; }
+  const url = `/api/tastegeo/catalog/layer-groups/${encodeURIComponent(group)}?${new URLSearchParams({ workspace })}`;
+  try {
+    const response = await fetch(url, { cache: 'no-store' });
+    if (!response.ok) throw new Error(`그룹을 읽지 못했습니다(HTTP ${response.status})`);
+    const current = parseLayerGroup(await response.json());
+    if (!current) throw new Error('그룹 문서를 읽지 못했습니다.');
+    const members = change(current.members);
+    const saved = await fetch(url, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ payload: groupPayload(connectionKindOf(serverId) ?? 'tastegeo', current, members) }) });
+    if (!saved.ok) {
+      const text = await saved.text().catch(() => '');
+      let message = `HTTP ${saved.status}`; try { message = JSON.parse(text).message ?? message; } catch { message = text.replace(/\s+/g, ' ').trim().slice(0, 160) || message; }
+      throw new Error(message);
+    }
+    const path = `workspaces/${encodeURIComponent(workspace)}/layergroups/${encodeURIComponent(group)}`;
+    if (!expanded.has(keyOf(serverId, path))) { expanded.add(keyOf(serverId, path)); saveExpanded(); }
+    await loadChildren(serverId, path, true);
+    setTreeNotice({ tone: 'ok', text: done });
+  } catch (error) {
+    setTreeNotice({ tone: 'danger', text: `레이어 그룹 ${group} 을(를) 바꾸지 못했습니다 — ${error instanceof Error ? error.message : '알 수 없는 오류'}` });
+  }
+}
+
+/** 끌어 놓기 속성 — 레이어 노드는 끌고, 그룹 · 구성원 노드는 받는다. */
+function dragProps(serverId: string, node: TreeNode, offline: boolean) {
+  const target = node.group ? { workspace: node.group.workspace, group: node.group.name, before: null as number | null }
+    : node.member ? { workspace: node.member.workspace, group: node.member.group, before: node.member.index } : null;
+  const key = keyOf(serverId, node.path);
+  return {
+    draggable: Boolean(node.layer) && !offline,
+    onDragStart: (event: React.DragEvent) => {
+      if (!node.layer) return;
+      event.dataTransfer.setData(DRAG_TYPE, JSON.stringify({ serverId, layer: node.layer }));
+      event.dataTransfer.setData('text/plain', node.layer);
+      event.dataTransfer.effectAllowed = 'copyMove';
+    },
+    onDragEnd: () => setDropTarget(null),
+    onDragOver: (event: React.DragEvent) => {
+      if (!target || offline || !event.dataTransfer.types.includes(DRAG_TYPE)) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = node.member ? 'move' : 'copy';
+      setDropTarget(key);
+    },
+    onDragLeave: () => { if (dropTarget === key) setDropTarget(null); },
+    onDrop: (event: React.DragEvent) => {
+      setDropTarget(null);
+      if (!target) return;
+      event.preventDefault();
+      let dragged: { serverId: string; layer: string } | null = null;
+      try { dragged = JSON.parse(event.dataTransfer.getData(DRAG_TYPE)); } catch { dragged = null; }
+      if (!dragged) return;
+      if (dragged.serverId !== serverId) { setTreeNotice({ tone: 'danger', text: '다른 연결의 레이어는 넣을 수 없습니다.' }); return; }
+      const layer = dragged.layer;
+      void saveGroup(serverId, target.workspace, target.group, (members) => placeMember(members, layer, target.before),
+        target.before === null ? `${layer} 을(를) ${target.group} 끝에 넣었습니다.` : `${layer} 을(를) ${target.group} 의 ${target.before + 1}번째 자리로 옮겼습니다.`);
+    },
+  };
 }
 
 function copyText(text: string) { void navigator.clipboard?.writeText(text).catch(() => undefined); }
@@ -207,6 +280,12 @@ function nodeMenu(serverId: string, node: TreeNode, router: Router, active: bool
   const [path, query = ''] = (node.href ?? '').split('?');
   const slug = path.startsWith('/admin/catalog/') ? path.slice('/admin/catalog/'.length) : '';
   // 스타일 — 편집기(components/sld-editor.tsx)에서 만들고 고친다. 삭제는 카탈로그 화면의 확인 창으로.
+  // 그룹 구성원 — 그룹에서 빼기(레이어 자체는 그대로).
+  if (node.member && node.layer) {
+    const { workspace, group } = node.member;
+    const layer = node.layer;
+    entries.push('separator', { label: `그룹 ${group} 에서 빼기`, icon: X, disabled: offline, onSelect: () => { void saveGroup(serverId, workspace, group, (members) => removeMember(members, layer), `${layer} 을(를) ${group} 에서 뺐습니다.`); } });
+  }
   if (node.kind === 'style') {
     const scope = new URLSearchParams(query);
     const styleWorkspace = scope.get('workspace');
@@ -306,7 +385,13 @@ function TreeRow({ serverId, node, depth, active, offline, siblings, index, pare
   const count = loaded.get(keyOf(serverId, node.path));
   return (
     <li role="treeitem" aria-expanded={node.expandable ? open : undefined} aria-selected={false}>
-      <div className={`group flex items-center rounded ${offline ? 'opacity-45' : marked ? 'bg-[var(--bg-row)] ring-1 ring-inset ring-[var(--accent)]' : chosen ? 'bg-[var(--bg-chosen)]' : ''}`} style={{ paddingLeft: 4 + depth * 14 }} onContextMenu={menuTriggers(node.label, () => nodeMenu(serverId, node, router, active, offline)).onContextMenu}>
+      <div
+        className={`group flex items-center rounded ${offline ? 'opacity-45' : marked ? 'bg-[var(--bg-row)] ring-1 ring-inset ring-[var(--accent)]' : chosen ? 'bg-[var(--bg-chosen)]' : ''} ${dropTarget === keyOf(serverId, node.path) ? (node.member ? 'shadow-[inset_0_2px_0_var(--accent)]' : 'ring-2 ring-inset ring-[var(--accent)]') : ''}`}
+        style={{ paddingLeft: 4 + depth * 14 }}
+        onContextMenu={menuTriggers(node.label, () => nodeMenu(serverId, node, router, active, offline)).onContextMenu}
+        {...dragProps(serverId, node, offline)}
+        title={node.layer ? '끌어서 레이어 그룹에 넣거나, 구성원 위에 놓아 차례를 바꿉니다' : undefined}
+      >
         {node.expandable ? (
           <button type="button" disabled={offline} onClick={() => toggle(serverId, node.path)} aria-label={open ? `${node.label} 접기` : `${node.label} 펼치기`} className="grid size-5 shrink-0 place-items-center text-muted enabled:hover:text-ink disabled:cursor-not-allowed">
             <ChevronRight size={13} aria-hidden="true" className={`transition-transform ${open ? 'rotate-90' : ''}`} />
@@ -608,6 +693,7 @@ export function ServerExplorer() {
               <Plus size={14} aria-hidden="true" />
             </button>
           </div>
+          {treeNotice ? <p role="status" className={`mx-1 my-0.5 rounded px-2 py-1 text-[11.5px] ${treeNotice.tone === 'ok' ? 'bg-[var(--bg-row)] text-[var(--ink-soft)]' : 'text-danger'}`}>{treeNotice.text}</p> : null}
           {multi.size > 1 ? <p className="mx-1 my-0.5 rounded bg-[var(--bg-row)] px-2 py-1 text-[11.5px] text-[var(--ink-soft)]">{multi.size}개 고름 — 오른쪽 단추로 묶음 작업 · Esc 로 풀기</p> : null}
           {notice ? <p role="status" className={`mx-1 my-0.5 rounded px-2 py-1 text-[11.5px] ${notice.tone === 'ok' ? 'text-[var(--ink-soft)]' : 'text-danger'}`}>{notice.text}</p> : null}
           {rootOpen ? (

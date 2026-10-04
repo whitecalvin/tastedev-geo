@@ -3,6 +3,7 @@ import { extractResourceList, resourcePath, type ResourceId } from '@/lib/tasteg
 import type { ServerConnection } from './kinds';
 import { catalogHref, PAGE_OF } from './catalog-links';
 import { layerViewHref } from '@/lib/tastegeo/layer-detail';
+import { parseLayerGroup, qualifyLayer } from '@/lib/tastegeo/layer-group';
 import { styleEditorHref } from '@/lib/tastegeo/sld-editor';
 
 export { catalogHref };
@@ -29,7 +30,7 @@ export { catalogHref };
 export type TreeNodeKind =
   | 'folder' | 'workspace' | 'datastore' | 'coveragestore' | 'featuretype' | 'coverage'
   | 'layer' | 'style' | 'layergroup' | 'service' | 'namespace'
-  | 'dashboard' | 'map' | 'status' | 'settings' | 'logging' | 'security' | 'operations';
+  | 'dashboard' | 'map' | 'status' | 'settings' | 'logging' | 'security' | 'operations' | 'tilecache';
 
 export type TreeNode = {
   /** 마디 경로(이 서버 안에서 하나). */
@@ -39,6 +40,12 @@ export type TreeNode = {
   expandable: boolean;
   /** 누르면 열 화면(그 서버로 바꾼 뒤). */
   href?: string;
+  /** 끌어 놓기 — 레이어 노드의 ws:이름(끌 수 있음). */
+  layer?: string;
+  /** 끌어 놓기 — 레이어 그룹 노드(여기에 놓으면 끝에 넣는다). */
+  group?: { workspace: string; name: string };
+  /** 끌어 놓기 — 그룹 구성원 노드(여기에 놓으면 그 앞에 넣거나 옮긴다). */
+  member?: { workspace: string; group: string; index: number };
 };
 
 const SERVICES = [
@@ -55,7 +62,8 @@ const WORKSPACE_FOLDERS: Array<{ segment: string; label: string; resource: Resou
   { segment: 'coveragestores', label: '커버리지스토어', resource: 'coverage-stores', leaf: 'coveragestore', expandable: true },
   { segment: 'layers', label: '레이어', resource: 'layers', leaf: 'layer', expandable: false },
   { segment: 'styles', label: '스타일', resource: 'styles', leaf: 'style', expandable: false },
-  { segment: 'layergroups', label: '레이어 그룹', resource: 'layer-groups', leaf: 'layergroup', expandable: false },
+  // 레이어 그룹은 펼치면 구성원(레이어) — 트리에서 끌어 놓아 넣고 차례를 바꾼다(components/servers/server-explorer.tsx).
+  { segment: 'layergroups', label: '레이어 그룹', resource: 'layer-groups', leaf: 'layergroup', expandable: true },
 ];
 
 const encode = encodeURIComponent;
@@ -101,7 +109,11 @@ export async function treeChildren(connection: ServerConnection, path: string): 
     ];
   }
   if (parts.length === 1 && parts[0] === 'services') {
-    return SERVICES.map((one) => ({ path: `services/${one.id}`, label: one.label, kind: 'service', expandable: false, href: `/admin/services/${one.id}` }));
+    return [
+      ...SERVICES.map((one) => ({ path: `services/${one.id}`, label: one.label, kind: 'service' as const, expandable: false, href: `/admin/services/${one.id}` })),
+      // 타일 캐시(GeoWebCache REST) — WMTS 타일을 미리 만들고 비운다(components/tile-cache.tsx).
+      { path: 'services/tilecache', label: '타일 캐시', kind: 'tilecache' as const, expandable: false, href: '/admin/tile-cache' },
+    ];
   }
   if (parts.length === 1 && parts[0] === 'system') {
     return SYSTEM_PAGES.map((one) => ({ path: `system/${one.id}`, label: one.label, kind: one.id, expandable: false, href: `/admin/system/${one.id}` }));
@@ -139,7 +151,30 @@ export async function treeChildren(connection: ServerConnection, path: string): 
       href: folder.resource === 'layers' ? layerViewHref(workspace, name)
         : folder.resource === 'styles' ? styleEditorHref({ workspace, name })
           : catalogHref(folder.resource, { workspace, name }),
+      ...(folder.resource === 'layers' ? { layer: qualifyLayer(workspace, name) } : {}),
+      ...(folder.resource === 'layer-groups' ? { group: { workspace, name } } : {}),
     }));
+  }
+  if (parts.length === 4 && folder.segment === 'layergroups') {
+    // 그룹 구성원 — 차례대로. 다른 워크스페이스의 레이어는 ws:이름 그대로 보인다.
+    const groupName = parts[3];
+    let document: unknown;
+    try {
+      document = await tasteGeoJson<unknown>(resourcePath('layer-groups', { workspace }, groupName), undefined, undefined, connection);
+    } catch (error) {
+      if (error instanceof TasteGeoClientError && error.body.status === 404) return [];
+      throw error;
+    }
+    return (parseLayerGroup(document)?.members ?? []).map((member, index) => {
+      const bar = member.name.indexOf(':');
+      const memberWorkspace = bar > 0 ? member.name.slice(0, bar) : workspace;
+      const local = bar > 0 ? member.name.slice(bar + 1) : member.name;
+      return {
+        path: `${base}/layergroups/${encode(groupName)}/${encode(member.name)}`, label: memberWorkspace === workspace ? local : member.name,
+        kind: 'layer' as const, expandable: false, href: layerViewHref(memberWorkspace, local),
+        layer: qualifyLayer(workspace, member.name), member: { workspace, group: groupName, index },
+      };
+    });
   }
   if (parts.length === 4 && folder.expandable) {
     const store = parts[3];

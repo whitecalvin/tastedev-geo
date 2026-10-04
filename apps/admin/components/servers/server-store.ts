@@ -78,6 +78,9 @@ export async function pasteServer(): Promise<{ error: string | null; created?: S
 /** 지금 고른 연결 id(렌더 밖에서 읽기). */
 export function currentActiveId(): string | null { return state.activeId; }
 
+/** 연결의 종류(렌더 밖에서 — 레이어 그룹 문서 꼴을 고를 때). */
+export function connectionKindOf(id: string): ServerConnectionView['kind'] | undefined { return state.servers.find((one) => one.id === id)?.kind; }
+
 /** 목록을 다시 받는다. */
 export function refreshServers(): Promise<void> {
   if (loading) return loading;

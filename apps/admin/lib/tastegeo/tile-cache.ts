@@ -1,0 +1,120 @@
+// 타일 캐시(GeoWebCache REST) 규칙 — 대리 API(app/api/tastegeo/gwc)와 화면(components/tile-cache.tsx)이 함께 쓴다. node 모듈 없음.
+//
+// 쓰는 GeoWebCache REST(GeoServer 내장 · TASTEGEO 호환 API):
+//   GET  /gwc/rest/layers.json                  캐시하는 레이어 이름
+//   GET  /gwc/rest/layers/<레이어>.json          레이어 캐시 설정(형식 · 격자 · 메타타일 …)
+//   GET  /gwc/rest/seed.json · seed/<레이어>.json  돌고 있는 작업 [끝낸 수, 전체, 남은 초, 작업 id, 상태]
+//   POST /gwc/rest/seed/<레이어>.json             만들기 · 다시 만들기 · 비우기(seedRequest)
+//   POST /gwc/rest/seed[/<레이어>]                kill_all=all|running|pending (form) — 작업 멈추기(모든 레이어 · 그 레이어)
+//   POST /gwc/rest/masstruncate                   <truncateLayer><layerName>…</layerName></truncateLayer> — 레이어 캐시 통째로 비우기
+//   GET  /gwc/rest/diskquota.json · gridsets.json  디스크 한도 · 격자 목록
+
+const SEGMENT = /^[A-Za-z0-9_.:@-]{1,200}(?:\.json|\.xml)?$/;
+const READ_ROOTS = new Set(['layers', 'seed', 'diskquota', 'gridsets', 'layers.json', 'seed.json', 'diskquota.json', 'gridsets.json']);
+
+/** 대리로 열 경로인지 — 읽기는 layers · seed · diskquota · gridsets 아래, 쓰기는 seed/<레이어> 와 masstruncate 만. */
+export function gwcPathProblem(path: string[], method: 'GET' | 'POST'): string | null {
+  if (path.length === 0 || path.length > 2 || path.some((segment) => !SEGMENT.test(segment) || segment.includes('..'))) return '타일 캐시 경로가 올바르지 않습니다.';
+  const root = path[0];
+  if (method === 'GET') return READ_ROOTS.has(root) ? null : '읽을 수 없는 타일 캐시 경로입니다.';
+  if (root === 'masstruncate' && path.length === 1) return null;
+  // seed(모든 작업 멈추기 kill_all) · seed/<레이어>(만들기 · 비우기 · 그 레이어 작업 멈추기)
+  if (root === 'seed' && path.length <= 2) return null;
+  return '바꿀 수 없는 타일 캐시 경로입니다.';
+}
+
+/** 캐시하는 레이어 이름 — GeoWebCache 는 판에 따라 ["a","b"] 또는 {layers:{layer:[{name}]}} 로 준다. */
+export function parseCachedLayers(value: unknown): string[] {
+  const raw = Array.isArray(value) ? value : (value as { layers?: { layer?: unknown } } | null)?.layers?.layer;
+  const items = Array.isArray(raw) ? raw : raw ? [raw] : [];
+  const names = items.map((one) => (typeof one === 'string' ? one : (one as { name?: unknown } | null)?.name)).filter((one): one is string => typeof one === 'string' && one.length > 0);
+  return [...new Set(names)].sort((a, b) => a.localeCompare(b));
+}
+
+export type CachedLayerConfig = { name: string; enabled: boolean | null; formats: string[]; gridsets: string[]; metatile: [number, number] | null; expireCache: number | null };
+
+/** 레이어 캐시 설정(GeoServerLayer · wmsLayer 등 감싼 이름은 판마다 다르다). */
+export function parseLayerConfig(value: unknown): CachedLayerConfig | null {
+  const root = value && typeof value === 'object' ? Object.values(value as Record<string, unknown>)[0] : null;
+  if (!root || typeof root !== 'object') return null;
+  const layer = root as Record<string, unknown>;
+  const list = (inner: unknown): unknown[] => {
+    if (Array.isArray(inner)) return inner;
+    if (inner && typeof inner === 'object') { const first = Object.values(inner as Record<string, unknown>)[0]; return Array.isArray(first) ? first : first ? [first] : []; }
+    return inner ? [inner] : [];
+  };
+  const formats = list(layer.mimeFormats).filter((one): one is string => typeof one === 'string');
+  const gridsets = list(layer.gridSubsets).map((one) => (one as { gridSetName?: unknown } | null)?.gridSetName).filter((one): one is string => typeof one === 'string');
+  const meta = list(layer.metaWidthHeight).map(Number);
+  return {
+    name: typeof layer.name === 'string' ? layer.name : '',
+    enabled: typeof layer.enabled === 'boolean' ? layer.enabled : null,
+    formats, gridsets,
+    metatile: meta.length === 2 && meta.every(Number.isFinite) ? [meta[0], meta[1]] : null,
+    expireCache: typeof layer.expireCache === 'number' ? layer.expireCache : null,
+  };
+}
+
+export type SeedTask = { done: number; total: number; remaining: number; id: number; status: 'pending' | 'running' | 'done' | 'aborted' | 'unknown'; layer: string | null };
+
+const STATUS: Record<number, SeedTask['status']> = { [-1]: 'aborted', 0: 'pending', 1: 'running', 2: 'done' };
+
+/** 돌고 있는 작업 — {"long-array-array":[[끝낸, 전체, 남은 초, id, 상태], …]}. 모든 레이어 목록이면 레이어 이름이 6번째에 붙기도 한다. */
+export function parseSeedTasks(value: unknown, layer: string | null = null): SeedTask[] {
+  const rows = (value as { 'long-array-array'?: unknown } | null)?.['long-array-array'];
+  if (!Array.isArray(rows)) return [];
+  return rows.filter(Array.isArray).map((row) => {
+    const numbers = (row as unknown[]).map(Number);
+    return {
+      done: numbers[0] ?? 0, total: numbers[1] ?? 0, remaining: numbers[2] ?? 0, id: numbers[3] ?? 0,
+      status: STATUS[numbers[4]] ?? 'unknown',
+      layer: typeof (row as unknown[])[5] === 'string' ? (row as string[])[5] : layer,
+    };
+  });
+}
+
+export type SeedType = 'seed' | 'reseed' | 'truncate';
+export type SeedInput = { layer: string; type: SeedType; gridSet: string; format: string; zoomStart: number; zoomStop: number; threads: number };
+
+/** 만들기 · 다시 만들기 · 비우기 요청 문서. 범위(bounds)는 레이어 전체. */
+export function seedRequestBody(input: SeedInput): Record<string, unknown> {
+  return {
+    seedRequest: {
+      name: input.layer, gridSetId: input.gridSet, zoomStart: input.zoomStart, zoomStop: input.zoomStop,
+      format: input.format, type: input.type, threadCount: input.threads,
+    },
+  };
+}
+
+export function seedProblem(input: SeedInput): string | null {
+  if (!input.layer) return '레이어를 고르세요.';
+  if (!input.gridSet) return '격자(gridset)를 고르세요.';
+  if (!input.format) return '형식을 고르세요.';
+  if (!Number.isInteger(input.zoomStart) || !Number.isInteger(input.zoomStop) || input.zoomStart < 0 || input.zoomStop > 30 || input.zoomStart > input.zoomStop) return '줌 범위는 0~30, 시작 ≤ 끝으로.';
+  if (!Number.isInteger(input.threads) || input.threads < 1 || input.threads > 16) return '스레드는 1~16 으로.';
+  return null;
+}
+
+/** 레이어 캐시를 통째로 비우는 문서(masstruncate). */
+export function massTruncateBody(layer: string): string {
+  const escaped = layer.replace(/[<>&"']/g, (character) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' })[character]!);
+  return `<truncateLayer><layerName>${escaped}</layerName></truncateLayer>`;
+}
+
+export type DiskQuota = { enabled: boolean; limitBytes: number | null; policy: string | null };
+
+/** 디스크 한도 설정 — {"org.geowebcache.diskquota.DiskQuotaConfig":{enabled, globalQuota:{bytes}, globalExpirationPolicyName}}. */
+export function parseDiskQuota(value: unknown): DiskQuota | null {
+  const root = value && typeof value === 'object' ? Object.values(value as Record<string, unknown>)[0] as Record<string, unknown> | undefined : undefined;
+  if (!root || typeof root !== 'object' || typeof root.enabled !== 'boolean') return null;
+  const bytes = Number((root.globalQuota as { bytes?: unknown } | undefined)?.bytes);
+  return { enabled: root.enabled, limitBytes: Number.isFinite(bytes) ? bytes : null, policy: typeof root.globalExpirationPolicyName === 'string' ? root.globalExpirationPolicyName : null };
+}
+
+/** 바이트를 사람이 읽는 크기로. */
+export function formatBytes(bytes: number): string {
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  let value = bytes; let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) { value /= 1024; unit += 1; }
+  return `${value >= 10 || unit === 0 ? Math.round(value) : value.toFixed(1)} ${units[unit]}`;
+}

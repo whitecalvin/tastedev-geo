@@ -34,6 +34,7 @@ export const navGroups: NavGroup[] = [
     { href: '/admin/services/wfs', label: 'WFS', icon: Activity },
     { href: '/admin/services/wmts', label: 'WMTS', icon: Activity },
     { href: '/admin/services/wcs', label: 'WCS', icon: Activity },
+    { href: '/admin/tile-cache', label: '타일 캐시', icon: Activity },
   ] },
   { key: 'system', label: '시스템', icon: ServerCog, scope: 'connection', items: [
     { href: '/admin/system/status', label: '시스템 상태', icon: ServerCog },

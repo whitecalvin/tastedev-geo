@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { formatBytes, gwcPathProblem, massTruncateBody, parseDiskQuota, parseCachedLayers, parseLayerConfig, parseSeedTasks, seedProblem, seedRequestBody } from '@/lib/tastegeo/tile-cache';
+
+describe('tile cache', () => {
+  it('opens only the GeoWebCache paths the screen needs', () => {
+    assert.equal(gwcPathProblem(['layers.json'], 'GET'), null);
+    assert.equal(gwcPathProblem(['layers', 'topp:states.json'], 'GET'), null);
+    assert.equal(gwcPathProblem(['seed', 'topp:states.json'], 'POST'), null);
+    assert.equal(gwcPathProblem(['masstruncate'], 'POST'), null);
+    assert.ok(gwcPathProblem(['layers', 'topp:states.json'], 'POST'));
+    assert.ok(gwcPathProblem(['global'], 'GET'));
+    assert.ok(gwcPathProblem(['layers', '..', 'x'], 'GET'));
+    assert.ok(gwcPathProblem(['layers', 'a/b'], 'GET'));
+    assert.ok(gwcPathProblem([], 'GET'));
+    assert.equal(gwcPathProblem(['seed'], 'POST'), null);
+    assert.ok(gwcPathProblem(['diskquota.json'], 'POST'));
+  });
+
+  it('reads cached layers, layer settings and seed tasks in either shape', () => {
+    assert.deepEqual(parseCachedLayers(['b', 'a', 'a']), ['a', 'b']);
+    assert.deepEqual(parseCachedLayers({ layers: { layer: [{ name: 'topp:states' }] } }), ['topp:states']);
+    assert.deepEqual(parseCachedLayers({ layers: { layer: { name: 'one' } } }), ['one']);
+    assert.deepEqual(parseLayerConfig({ GeoServerLayer: { name: 'topp:states', enabled: true, mimeFormats: ['image/png', 'image/jpeg'], gridSubsets: [{ gridSetName: 'EPSG:4326' }, { gridSetName: 'EPSG:900913' }], metaWidthHeight: [4, 4], expireCache: 0 } }), {
+      name: 'topp:states', enabled: true, formats: ['image/png', 'image/jpeg'], gridsets: ['EPSG:4326', 'EPSG:900913'], metatile: [4, 4], expireCache: 0,
+    });
+    // XStream 꼴 — {string:[…]} · {gridSubset:[…]}
+    assert.deepEqual(parseLayerConfig({ wmsLayer: { name: 'x', mimeFormats: { string: ['image/png'] }, gridSubsets: { gridSubset: { gridSetName: 'EPSG:4326' } } } })?.gridsets, ['EPSG:4326']);
+    assert.deepEqual(parseSeedTasks({ 'long-array-array': [[10, 100, 30, 7, 1], [100, 100, 0, 8, 2]] }, 'topp:states'), [
+      { done: 10, total: 100, remaining: 30, id: 7, status: 'running', layer: 'topp:states' },
+      { done: 100, total: 100, remaining: 0, id: 8, status: 'done', layer: 'topp:states' },
+    ]);
+    assert.deepEqual(parseSeedTasks({}), []);
+  });
+
+  it('builds seed and truncate requests and checks their input', () => {
+    const input = { layer: 'topp:states', type: 'seed' as const, gridSet: 'EPSG:4326', format: 'image/png', zoomStart: 0, zoomStop: 8, threads: 2 };
+    assert.equal(seedProblem(input), null);
+    assert.deepEqual(seedRequestBody(input), { seedRequest: { name: 'topp:states', gridSetId: 'EPSG:4326', zoomStart: 0, zoomStop: 8, format: 'image/png', type: 'seed', threadCount: 2 } });
+    assert.ok(seedProblem({ ...input, zoomStart: 9 }));
+    assert.ok(seedProblem({ ...input, threads: 0 }));
+    assert.ok(seedProblem({ ...input, gridSet: '' }));
+    assert.deepEqual(parseDiskQuota({ 'org.geowebcache.diskquota.DiskQuotaConfig': { enabled: false, globalExpirationPolicyName: 'LFU', globalQuota: { id: 0, bytes: 524288000 } } }), { enabled: false, limitBytes: 524288000, policy: 'LFU' });
+    assert.equal(formatBytes(524288000), '500 MB');
+    assert.equal(formatBytes(1536), '1.5 KB');
+    assert.equal(massTruncateBody('a&b'), '<truncateLayer><layerName>a&amp;b</layerName></truncateLayer>');
+  });
+});
