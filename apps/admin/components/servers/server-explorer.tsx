@@ -4,7 +4,7 @@ import { createElement, useEffect, useId, useMemo, useRef, useState, useSyncExte
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
-  BookOpen, Boxes, ChevronRight, ChevronsDownUp, ChevronsUpDown, Copy, Database, ExternalLink, Folder, FolderOpen, Globe, Image as ImageIcon, Layers3, LoaderCircle, Map as MapIcon, Pencil, Plus, RefreshCw, ScrollText, Search, ServerCog, Settings, Settings2, ShieldCheck, Table2, Trash2, Wrench, X, Server, Activity, Cog, Grid3x3, Group, HardDrive, LayoutDashboard, Mountain, Network, Palette, Shapes, ClipboardPaste, CopyPlus, CircleCheck, Wand2, Grid2x2, Logs, ChartLine, GitCompare,
+  BookOpen, Boxes, ChevronRight, ChevronsDownUp, ChevronsUpDown, Copy, Database, ExternalLink, Folder, FolderOpen, Globe, Image as ImageIcon, Layers3, LoaderCircle, Map as MapIcon, Pencil, Plus, RefreshCw, ScrollText, Search, ServerCog, Settings, Settings2, ShieldCheck, Table2, Trash2, Wrench, X, Server, Activity, Cog, Grid3x3, Group, HardDrive, LayoutDashboard, Mountain, Network, Palette, Shapes, ClipboardPaste, CopyPlus, CircleCheck, Wand2, Grid2x2, Logs, ChartLine, GitCompare, DatabaseBackup,
 } from 'lucide-react';
 import { KIND_LABELS } from '@/lib/servers/kinds';
 import type { TreeNode, TreeNodeKind } from '@/lib/servers/tree';
@@ -90,7 +90,7 @@ function reloadServer(serverId: string) {
 const ICONS: Record<TreeNodeKind, typeof Folder> = {
   folder: Folder, workspace: Boxes, datastore: Database, coveragestore: HardDrive, featuretype: Table2,
   coverage: ImageIcon, layer: Layers3, style: Palette, layergroup: Group, service: Globe, namespace: BookOpen,
-  dashboard: LayoutDashboard, map: MapIcon, tilecache: Grid2x2, status: Activity, settings: Settings, logging: ScrollText, logs: Logs, monitor: ChartLine, security: ShieldCheck, operations: Wrench,
+  dashboard: LayoutDashboard, map: MapIcon, tilecache: Grid2x2, status: Activity, settings: Settings, logging: ScrollText, logs: Logs, monitor: ChartLine, backup: DatabaseBackup, security: ShieldCheck, operations: Wrench,
 };
 
 const FOLDER_ICONS: Record<string, typeof Folder> = {

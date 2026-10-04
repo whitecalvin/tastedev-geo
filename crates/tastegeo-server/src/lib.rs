@@ -11478,6 +11478,7 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/admin/reload", axum::routing::post(admin_reload))
         .route("/admin/logs", get(admin_logs))
+        .route("/admin/state", get(admin_state_export).post(admin_state_restore))
         .with_state(state.clone())
         .layer(from_fn_with_state(state, global_concurrency))
         .layer(
@@ -13029,6 +13030,138 @@ async fn admin_logs(
     }
     let page = log.query(&query);
     bounded_json(&page, state.limits.max_output_bytes)
+}
+
+// ── Catalog backup and restore for the admin console ──────────────────────────────────────
+//
+// GET  /admin/state                 the active catalog and service settings as one versioned
+//                                   document (the durable runtime state format). Secrets stay
+//                                   environment references, so the document carries no values.
+// POST /admin/state[?dryRun=true]   validates a document, rebuilds the runtime from it and, unless
+//                                   dryRun, publishes it atomically like any catalog mutation.
+// Needs REST collection "backup" read or write.
+
+const BACKUP_COLLECTION: &str = "backup";
+
+fn catalog_summary(catalog: &tastegeo_catalog::Catalog) -> serde_json::Value {
+    serde_json::json!({
+        "workspaces": catalog.workspaces.len(),
+        "stores": catalog.stores.len(),
+        "resources": catalog.resources.len(),
+        "styles": catalog.styles.len(),
+        "layers": catalog.layers.len(),
+        "layerGroups": catalog.layer_groups.len(),
+    })
+}
+
+async fn admin_state_export(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let principal = rest_principal!(
+        &state,
+        &headers,
+        Action::Read,
+        authorize_rest_collection(&state, &headers, Action::Read, BACKUP_COLLECTION)
+    );
+    let Some(runtime) = state.rest_catalog.as_ref() else {
+        return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
+    };
+    let Some((_, catalog)) = runtime.catalog_snapshot() else {
+        return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
+    };
+    let document = DurableRestState {
+        schema_version: REST_STATE_SCHEMA_VERSION,
+        catalog: catalog.as_ref().clone(),
+        wms: runtime.service_settings(tastegeo_ogc_common::Service::Wms),
+        wfs: runtime.service_settings(tastegeo_ogc_common::Service::Wfs),
+        wmts: runtime.service_settings(tastegeo_ogc_common::Service::Wmts),
+        wcs: runtime.service_settings(tastegeo_ogc_common::Service::Wcs),
+    };
+    let Ok(body) = serde_json::to_vec_pretty(&document) else {
+        return (StatusCode::INTERNAL_SERVER_ERROR, "state serialization failed").into_response();
+    };
+    emit_rest_success(&state, &headers, &principal, Action::Read, "state-export");
+    (
+        StatusCode::OK,
+        [
+            (axum::http::header::CONTENT_TYPE, "application/json"),
+            (
+                axum::http::header::CONTENT_DISPOSITION,
+                "attachment; filename=\"tastegeo-state.json\"",
+            ),
+        ],
+        body,
+    )
+        .into_response()
+}
+
+async fn admin_state_restore(
+    State(state): State<AppState>,
+    uri: axum::http::Uri,
+    headers: HeaderMap,
+    body: axum::body::Bytes,
+) -> Response {
+    let principal = rest_principal!(
+        &state,
+        &headers,
+        Action::Write,
+        authorize_rest_collection(&state, &headers, Action::Write, BACKUP_COLLECTION)
+    );
+    let dry_run = form_urlencoded::parse(uri.query().unwrap_or_default().as_bytes())
+        .any(|(key, value)| key == "dryRun" && (value == "true" || value == "1"));
+    let Ok(document) = serde_json::from_slice::<DurableRestState>(&body) else {
+        return (StatusCode::BAD_REQUEST, "not a TASTEGEO state document").into_response();
+    };
+    if document.validate().is_err() {
+        return (
+            StatusCode::BAD_REQUEST,
+            "state document is invalid or from an unsupported version",
+        )
+            .into_response();
+    }
+    let (Some(runtime), Some(rebuilder)) = (state.rest_catalog.as_ref(), state.catalog_rebuilder.as_ref())
+    else {
+        return (StatusCode::SERVICE_UNAVAILABLE, "catalog restore unavailable").into_response();
+    };
+    let summary = catalog_summary(&document.catalog);
+    let _guard = state.catalog_mutation_gate.lock().await;
+    let Some((generation, _)) = runtime.catalog_snapshot() else {
+        return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
+    };
+    let Ok(mut staged) = runtime.stage_catalog_replacement(generation, document.catalog) else {
+        return (StatusCode::BAD_REQUEST, "catalog in the document is invalid").into_response();
+    };
+    for (slot, settings) in [document.wms, document.wfs, document.wmts, document.wcs]
+        .into_iter()
+        .enumerate()
+    {
+        if settings.is_some() {
+            staged.settings[slot] = settings;
+        }
+    }
+    let Ok(handler) = rebuilder.rebuild(&staged).await else {
+        return (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "the catalog could not be activated; check its stores and secrets on this server",
+        )
+            .into_response();
+    };
+    if dry_run {
+        emit_rest_success(&state, &headers, &principal, Action::Write, "state-restore-check");
+        return bounded_json(
+            &serde_json::json!({ "dryRun": true, "summary": summary }),
+            state.limits.max_output_bytes,
+        );
+    }
+    let Ok(next) = runtime.commit_staged_catalog(staged, handler) else {
+        return (StatusCode::CONFLICT, "the catalog changed meanwhile; try again").into_response();
+    };
+    if let Some(log) = &state.log_buffer {
+        log.server(LogLevel::Warn, format!("catalog restored from a backup (generation {next})"));
+    }
+    emit_rest_success(&state, &headers, &principal, Action::Write, "state-restore");
+    bounded_json(
+        &serde_json::json!({ "dryRun": false, "generation": next, "summary": summary }),
+        state.limits.max_output_bytes,
+    )
 }
 
 // ── Tile cache management: a bounded GeoWebCache REST compatible subset ────────────────
@@ -33896,6 +34029,104 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+    }
+
+    #[tokio::test]
+    async fn admin_state_backs_up_and_restores_the_catalog() {
+        let runtime = Arc::new(ReloadableOwsHandler::new_with_catalog(
+            Arc::new(NamedOwsHandler("ows")),
+            tastegeo_catalog::Catalog::default(),
+        ));
+        let grants = [Action::Read, Action::Write]
+            .into_iter()
+            .flat_map(|action| {
+                ["workspaces", "backup"].map(|collection| tastegeo_security::Grant {
+                    role: "reader".to_owned(),
+                    action,
+                    resource: SecuredResource {
+                        service: "REST".to_owned(),
+                        workspace: None,
+                        layer: Some(collection.to_owned()),
+                    },
+                })
+            })
+            .collect();
+        let app = router(
+            AppState::new(RequestLimits::default())
+                .with_security(Arc::new(TestAuthenticator), Arc::new(Policy::new(grants)))
+                .with_ows_handler(runtime.clone())
+                .with_rest_catalog(runtime.clone())
+                .with_catalog_rebuilder(Arc::new(CatalogRebuilder::new(
+                    "http://localhost/ows".to_owned(),
+                    OwsBootstrapLimits::default(),
+                ))),
+        );
+        let create = |name: &str| {
+            Request::post("/rest/workspaces.json")
+                .header("content-type", "application/json")
+                .body(Body::from(format!(r#"{{"workspace":{{"name":"{name}"}}}}"#)))
+                .unwrap()
+        };
+        assert_eq!(app.clone().oneshot(create("roads")).await.unwrap().status(), StatusCode::CREATED);
+
+        let exported = app
+            .clone()
+            .oneshot(Request::get("/admin/state").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(exported.status(), StatusCode::OK);
+        assert!(
+            exported
+                .headers()
+                .get("content-disposition")
+                .is_some_and(|value| value.to_str().unwrap().contains("tastegeo-state.json"))
+        );
+        let backup = to_bytes(exported.into_body(), 1024 * 1024).await.unwrap();
+        let document = serde_json::from_slice::<serde_json::Value>(&backup).unwrap();
+        assert_eq!(document["schema_version"], 1);
+        assert!(document["catalog"]["workspaces"]["roads"].is_object());
+
+        assert_eq!(app.clone().oneshot(create("rivers")).await.unwrap().status(), StatusCode::CREATED);
+        let restore = |query: &str, body: Vec<u8>| {
+            Request::post(format!("/admin/state{query}"))
+                .header("content-type", "application/json")
+                .body(Body::from(body))
+                .unwrap()
+        };
+        let checked = app.clone().oneshot(restore("?dryRun=true", backup.to_vec())).await.unwrap();
+        assert_eq!(checked.status(), StatusCode::OK);
+        let checked = serde_json::from_slice::<serde_json::Value>(&to_bytes(checked.into_body(), 64 * 1024).await.unwrap()).unwrap();
+        assert_eq!(checked["dryRun"], true);
+        assert_eq!(checked["summary"]["workspaces"], 1);
+        assert!(runtime.catalog_snapshot().unwrap().1.workspaces.contains_key("rivers"));
+
+        let restored = app.clone().oneshot(restore("", backup.to_vec())).await.unwrap();
+        assert_eq!(restored.status(), StatusCode::OK);
+        let catalog = runtime.catalog_snapshot().unwrap().1;
+        assert!(catalog.workspaces.contains_key("roads"));
+        assert!(!catalog.workspaces.contains_key("rivers"));
+
+        let rejected = app.clone().oneshot(restore("", br#"{"catalog":{}}"#.to_vec())).await.unwrap();
+        assert_eq!(rejected.status(), StatusCode::BAD_REQUEST);
+        let mut future = document.clone();
+        future["schema_version"] = serde_json::json!(99);
+        let rejected = app
+            .clone()
+            .oneshot(restore("", serde_json::to_vec(&future).unwrap()))
+            .await
+            .unwrap();
+        assert_eq!(rejected.status(), StatusCode::BAD_REQUEST);
+
+        let denied = router(
+            AppState::new(RequestLimits::default())
+                .with_security(Arc::new(TestAuthenticator), Arc::new(Policy::default()))
+                .with_rest_catalog(runtime),
+        );
+        let response = denied
+            .oneshot(Request::get("/admin/state").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::FORBIDDEN);
     }
 
     #[tokio::test]

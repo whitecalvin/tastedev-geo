@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Activity, BookOpen, Boxes, CircleGauge, Database, FileCode2, FolderTree, Grid2x2, Layers3, Map, Image as ImageIcon, ServerCog, Settings, ShieldCheck, ScrollText, Logs, ChartLine, Wrench, Globe, KeyRound, Cable, Server, Wand2 } from 'lucide-react';
+import { Activity, BookOpen, Boxes, CircleGauge, Database, FileCode2, FolderTree, Grid2x2, Layers3, Map, Image as ImageIcon, ServerCog, Settings, ShieldCheck, ScrollText, Logs, ChartLine, DatabaseBackup, Wrench, Globe, KeyRound, Cable, Server, Wand2 } from 'lucide-react';
 
 // 관리 메뉴 — 레일의 묶음과 왼쪽 판의 화면 나무(tastedev-admin lib/navigation.ts 와 같은 꼴).
 export type NavItem = { href: string; label: string; icon: LucideIcon };
@@ -43,6 +43,7 @@ export const navGroups: NavGroup[] = [
     { href: '/admin/system/logging', label: '로깅', icon: ScrollText },
     { href: '/admin/system/logs', label: '서버 로그', icon: Logs },
     { href: '/admin/system/security', label: '보안', icon: ShieldCheck },
+    { href: '/admin/system/backup', label: '백업 · 복원', icon: DatabaseBackup },
     { href: '/admin/system/operations', label: '운영 작업', icon: Wrench },
   ] },
 ];

@@ -30,7 +30,7 @@ export { catalogHref };
 export type TreeNodeKind =
   | 'folder' | 'workspace' | 'datastore' | 'coveragestore' | 'featuretype' | 'coverage'
   | 'layer' | 'style' | 'layergroup' | 'service' | 'namespace'
-  | 'dashboard' | 'map' | 'status' | 'settings' | 'logging' | 'logs' | 'monitor' | 'security' | 'operations' | 'tilecache';
+  | 'dashboard' | 'map' | 'status' | 'settings' | 'logging' | 'logs' | 'monitor' | 'backup' | 'security' | 'operations' | 'tilecache';
 
 export type TreeNode = {
   /** 마디 경로(이 서버 안에서 하나). */
@@ -54,7 +54,7 @@ const SERVICES = [
 
 const SYSTEM_PAGES = [
   { id: 'status', label: '시스템 상태' }, { id: 'monitor', label: '모니터링' }, { id: 'settings', label: '전역 설정' }, { id: 'logging', label: '로깅' }, { id: 'logs', label: '서버 로그' },
-  { id: 'security', label: '보안' }, { id: 'operations', label: '운영 작업' },
+  { id: 'security', label: '보안' }, { id: 'backup', label: '백업 · 복원' }, { id: 'operations', label: '운영 작업' },
 ] as const;
 
 const WORKSPACE_FOLDERS: Array<{ segment: string; label: string; resource: ResourceId; leaf: TreeNodeKind; expandable: boolean }> = [
