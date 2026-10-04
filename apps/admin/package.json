@@ -10,7 +10,7 @@
     "build": "next build && node scripts/prepare-standalone.mjs",
     "start": "next start",
     "start:standalone": "node --env-file-if-exists=.env --env-file-if-exists=.env.production --env-file-if-exists=.env.local .next/standalone/server.js",
-    "lint": "eslint . --ignore-pattern .runtime --ignore-pattern .next --ignore-pattern .next-verify",
+    "lint": "eslint . --ignore-pattern .runtime --ignore-pattern .next --ignore-pattern .next-verify --ignore-pattern .next-e2e --ignore-pattern test-results --ignore-pattern playwright-report",
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test tests/*.test.ts && node --conditions=react-server --import tsx --test tests/server/*.test.ts",
     "verify": "npm run lint && npm run typecheck && npm run test && npm run build",
@@ -18,7 +18,8 @@
     "verify:auth:dev": "node scripts/verify-auth-smoke.mjs dev",
     "verify:auth:start": "node scripts/verify-auth-smoke.mjs start",
     "verify:auth:standalone": "node scripts/verify-auth-smoke.mjs standalone",
-    "password:hash": "node scripts/hash-admin-password.mjs"
+    "password:hash": "node scripts/hash-admin-password.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@heroui/react": "^3.2.4",
@@ -34,6 +35,7 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@playwright/test": "^1.63.0",
     "@tailwindcss/postcss": "4.2.1",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",

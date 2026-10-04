@@ -1,0 +1,68 @@
+// 화면 시험(Playwright, playwright.config.ts)의 가짜 GeoServer — 127.0.0.1:<E2E_MOCK_PORT, 기본 6799>/geoserver, Basic admin:geoserver 만 받는다.
+// 읽기는 고정된 시험 카탈로그(topp · sf), 쓰기는 받은 것을 찍고 성공으로 답한다.
+import { createServer } from 'node:http';
+
+const json = (response, status, body) => { response.writeHead(status, { 'content-type': 'application/json' }); response.end(JSON.stringify(body)); };
+const ok = 'Basic ' + Buffer.from('admin:geoserver').toString('base64');
+
+createServer((request, response) => {
+  const url = new URL(request.url ?? '/', 'http://127.0.0.1');
+  if (!url.pathname.startsWith('/geoserver/')) return json(response, 404, { error: 'not found' });
+  if (request.headers.authorization !== ok) { response.writeHead(401, { 'www-authenticate': 'Basic realm="GeoServer"' }); return response.end(); }
+  const path = url.pathname.slice('/geoserver'.length);
+  if (path === '/rest/layers.json') return json(response, 200, { layers: { layer: [{ name: 'topp:layers-1' }] } });
+  if (path === '/rest/about/version.json') return json(response, 200, { about: { resource: [{ '@name': 'GeoServer', Version: '2.27.1', 'Git-Revision': 'abc123' }] } });
+  // 데이터 폴더 둘러보기(GeoServer 꼴 link.type) · 저장소 만들기(받은 문서를 찍고 201)
+  const tree = { '': ['vectors/', 'rasters/', 'readme.txt'], 'vectors': ['roads/', 'demo.gpkg'], 'vectors/roads': ['roads.shp', 'roads.dbf', 'rivers.shp'], 'rasters': ['dem.tif'] };
+  if (path === '/rest/resource' || path.startsWith('/rest/resource/')) {
+    const key = decodeURIComponent(path.slice('/rest/resource'.length).replace(/^\//, ''));
+    if (!(key in tree)) return json(response, 404, { error: 'missing' });
+    return json(response, 200, { ResourceDirectory: { name: key || '/', children: { child: tree[key].map((name) => name.endsWith('/') ? { name: name.slice(0, -1), link: { type: 'application/json' } } : { name, link: { type: 'application/octet-stream' } }) } } });
+  }
+  if (request.method === 'POST' && path.startsWith('/rest/workspaces/')) {
+    let body = ''; request.on('data', (chunk) => { body += chunk; });
+    request.on('end', () => { console.log('POST', path, body.slice(0, 160).replace(/\s+/g, ' ')); if (path.includes('/styles')) globalThis.previewMade = true; response.writeHead(201); response.end(); });
+    return;
+  }
+  // 타일 캐시 확인용: GeoWebCache 쓰기 요청을 찍고 200
+  if (request.method === 'POST' && path.startsWith('/gwc/rest/')) {
+    let body = ''; request.on('data', (chunk) => { body += chunk; });
+    request.on('end', () => { console.log('GWC', path, request.headers['content-type'], body.slice(0, 200)); response.writeHead(200); response.end(); });
+    return;
+  }
+  // 스타일 편집기 확인용: SLD 원문 · 스타일 수정/지우기(받은 것을 찍는다)
+  if (request.method === 'GET' && path.endsWith('.sld')) { response.writeHead(200, { 'content-type': 'application/vnd.ogc.sld+xml' }); return response.end('<?xml version="1.0" encoding="UTF-8"?>\n<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld"><NamedLayer><Name>point</Name><UserStyle><FeatureTypeStyle><Rule><PointSymbolizer/></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>\n'); }
+  if (request.method === 'PUT' || request.method === 'DELETE') {
+    let body = ''; request.on('data', (chunk) => { body += chunk; });
+    request.on('end', () => {
+      console.log(request.method, path, body.slice(0, 80).replace(/\s+/g, ' '));
+      const missing = request.method === 'PUT' && path.includes('tastegeo-admin-preview') && !globalThis.previewMade;
+      if (request.method === 'DELETE') globalThis.previewMade = false;
+      response.writeHead(missing ? 404 : 200); response.end();
+    });
+    return;
+  }
+  // 레이어 상세 확인용: 레이어 문서 · WMS Capabilities · WFS GeoJSON · 지도/범례 그림
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  const q = Object.fromEntries([...url.searchParams].map(([k, v]) => [k.toUpperCase(), v]));
+  if (path === '/rest/workspaces/topp/layers/layers-1.json') return json(response, 200, { layer: { name: 'layers-1', type: 'VECTOR', defaultStyle: { name: 'line' }, styles: { style: [{ name: 'topp:thick' }] }, resource: { '@class': 'featureType', name: 'topp:layers-1' }, queryable: true } });
+  if (path === '/wms' && q.REQUEST === 'GetCapabilities') { response.writeHead(200, { 'content-type': 'application/xml' }); return response.end('<WMS_Capabilities version="1.3.0" xmlns="http://www.opengis.net/wms"><Capability><Layer><Title>root</Title><Layer queryable="1"><Name>topp:layers-1</Name><Title>도로망</Title><Abstract>시험용 도로 레이어</Abstract><KeywordList><Keyword>roads</Keyword><Keyword>도로</Keyword></KeywordList><CRS>EPSG:4326</CRS><CRS>EPSG:3857</CRS><CRS>EPSG:5186</CRS><EX_GeographicBoundingBox><westBoundLongitude>126.8</westBoundLongitude><eastBoundLongitude>127.2</eastBoundLongitude><southBoundLatitude>37.4</southBoundLatitude><northBoundLatitude>37.7</northBoundLatitude></EX_GeographicBoundingBox><Style><Name>line</Name><Title>기본 선</Title></Style></Layer></Layer></Capability></WMS_Capabilities>'); }
+  if (path === '/wms' && (q.REQUEST === 'GetMap' || q.REQUEST === 'GetLegendGraphic')) { response.writeHead(200, { 'content-type': 'image/png' }); return response.end(png); }
+  if (path === '/wfs' && q.REQUEST === 'GetFeature') {
+    if (q.TYPENAMES !== 'topp:layers-1') { response.writeHead(400, { 'content-type': 'application/xml' }); return response.end('<ows:ExceptionReport><ows:Exception><ows:ExceptionText>Unknown type</ows:ExceptionText></ows:Exception></ows:ExceptionReport>'); }
+    return json(response, 200, { type: 'FeatureCollection', numberMatched: 42, features: [{ type: 'Feature', id: 'layers-1.1', properties: { name: '강변북로', lanes: 4 }, geometry: { type: 'LineString', coordinates: [] } }, { type: 'Feature', id: 'layers-1.2', properties: { name: '올림픽대로', lanes: 6, toll: false }, geometry: { type: 'LineString', coordinates: [] } }] });
+  }
+  if (path === '/rest/styles.json') return json(response, 200, { styles: { style: [{ name: 'point' }, { name: 'line' }, { name: 'polygon' }] } });
+  if (path === '/rest/workspaces.json') return json(response, 200, { workspaces: { workspace: [{ name: 'topp', href: 'x' }, { name: 'sf', href: 'y' }] } });
+  if (/^\/rest\/workspaces\/[^/]+\/(datastores|layers|styles)\.json$/.test(path)) {
+    const kind = path.split('/')[4].replace('.json', '');
+    const wrap = { datastores: ['dataStores', 'dataStore'], layers: ['layers', 'layer'], styles: ['styles', 'style'] }[kind];
+    return json(response, 200, { [wrap[0]]: { [wrap[1]]: [{ name: `${kind}-1` }, { name: `${kind}-2` }] } });
+  }
+  if (/^\/rest\/workspaces\/[^/]+\/datastores\/[^/]+\/featuretypes\.json$/.test(path)) return json(response, 200, { featureTypes: { featureType: [{ name: 'roads' }, { name: 'rivers' }] } });
+  const detail = path.match(/^\/rest\/.+\/([^/]+)\.json$/);
+  if (detail && !path.endsWith('s.json')) return json(response, 200, { item: { name: decodeURIComponent(detail[1]), source: 'mock' } });
+  if (path === '/rest/about/status.json' || path === '/rest/about/system-status.json') return json(response, 200, { metrics: { metric: [] } });
+  if (['/wms', '/wfs', '/wcs', '/gwc/service/wmts'].includes(path)) { response.writeHead(200, { 'content-type': 'application/xml' }); return response.end('<Capabilities/>'); }
+  return json(response, 404, { error: 'not found' });
+}).listen(Number(process.env.E2E_MOCK_PORT ?? 6799), '127.0.0.1', () => console.log(`mock geoserver on ${process.env.E2E_MOCK_PORT ?? 6799}`));

@@ -1,0 +1,62 @@
+import { expect, test } from '@playwright/test';
+import { chooseConnection, login } from './fixtures';
+
+// 관리 콘솔의 큰 흐름 — 로그인, 연결 고르기, 대시보드, 트리로 카탈로그 열기, 탭, SLD 편집기, 역할, 감사 기록.
+
+test('로그인하면 연결을 고르고 대시보드가 열린다', async ({ page }) => {
+  await login(page);
+  await chooseConnection(page);
+  await expect(page.getByText('시험 GeoServer').first()).toBeVisible();
+});
+
+test('틀린 비밀번호는 로그인 화면에 오류를 보인다', async ({ page }) => {
+  await page.goto('/login');
+  await page.getByLabel('관리자 아이디').fill('e2e-admin');
+  await page.getByLabel('비밀번호').fill('wrong-password-123456');
+  await page.getByRole('button', { name: '로그인', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('올바르지 않습니다');
+});
+
+test('워크스페이스 목록과 탭', async ({ page }) => {
+  await login(page);
+  await chooseConnection(page);
+  await page.goto('/admin/catalog/workspaces');
+  await expect(page.getByRole('main').getByText('topp', { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('tab', { name: /워크스페이스/ })).toBeVisible();
+  // 미리보기 탭 — 다른 화면을 열면 그 자리를 바꾼다(고정하지 않은 탭).
+  await page.goto('/admin/catalog/styles');
+  await expect(page.getByRole('main').getByRole('button', { name: 'styles-1', exact: true })).toBeVisible();
+  await expect(page.getByRole('tab', { name: /스타일/ }).first()).toBeVisible();
+});
+
+test('SLD 편집기는 서버의 SLD 를 불러온다', async ({ page }) => {
+  await login(page);
+  await chooseConnection(page);
+  await page.goto('/admin/catalog/styles/edit?name=point');
+  await expect(page.getByRole('textbox').first()).toHaveValue(/StyledLayerDescriptor/);
+});
+
+test('읽기 전용 운영자는 바꾸지 못하고, 감사 기록에 남는다', async ({ page, browser }) => {
+  await login(page);
+  await page.goto('/admin/system/users');
+  await page.getByRole('button', { name: '계정 더하기' }).click();
+  await page.getByLabel('아이디').fill('e2e-viewer');
+  const password = await page.getByLabel('첫 비밀번호').inputValue();
+  await page.getByRole('button', { name: '만들기' }).click();
+  await expect(page.getByText('「e2e-viewer」 계정을 만들었습니다')).toBeVisible();
+
+  const viewerContext = await browser.newContext();
+  const viewer = await viewerContext.newPage();
+  await login(viewer, 'e2e-viewer', password);
+  await chooseConnection(viewer);
+  await expect(viewer.getByRole('banner').getByText('읽기 전용')).toBeVisible();
+  const status = await viewer.evaluate(async () => (await fetch('/api/tastegeo/catalog/workspaces', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ workspace: { name: 'nope' } }),
+  })).status);
+  expect(status).toBe(403);
+  await viewerContext.close();
+
+  await page.goto('/admin/system/audit');
+  await expect(page.getByRole('main')).toContainText('e2e-viewer');
+  await expect(page.getByRole('main')).toContainText('거부');
+});
