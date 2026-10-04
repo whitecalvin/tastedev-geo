@@ -4,7 +4,7 @@
   "product": {
     "id": "tastegeo",
     "name": "TASTEGEO",
-    "version": "0.1.11",
+    "version": "0.1.12",
     "documentationUrl": "https://tastegeo.com/docs"
   },
   "git": {
@@ -17,10 +17,10 @@
     "distributionRepository": "whitecalvin/tastedev-releases",
     "websiteRepository": "whitecalvin/tastegeo-web",
     "eventType": "product-release-published",
-    "sourceTag": "v0.1.11",
-    "distributionTag": "tastegeo-v0.1.11",
-    "title": "TASTEGEO 0.1.11",
-    "notesFile": "docs/releases/v0.1.11.md"
+    "sourceTag": "v0.1.12",
+    "distributionTag": "tastegeo-v0.1.12",
+    "title": "TASTEGEO 0.1.12",
+    "notesFile": "docs/releases/v0.1.12.md"
   },
   "websitePromotion": {
     "delivery": "local-push",
@@ -42,8 +42,8 @@
     {
       "platform": "Windows",
       "architecture": "x64",
-      "fileName": "tastegeo_0.1.11_windows_x64.zip",
-      "path": "artifacts/release/windows-x86_64/tastegeo_0.1.11_windows_x64.zip",
+      "fileName": "tastegeo_0.1.12_windows_x64.zip",
+      "path": "artifacts/release/windows-x86_64/tastegeo_0.1.12_windows_x64.zip",
       "codeSigned": true,
       "signaturePublisher": "지엑스소프트",
       "verification": {
@@ -69,13 +69,13 @@
     {
       "platform": "Windows",
       "architecture": "x64",
-      "fileName": "tastegeo_0.1.11_windows_x64.msi",
-      "path": "artifacts/release/windows-x86_64/tastegeo_0.1.11_windows_x64.msi",
+      "fileName": "tastegeo_0.1.12_windows_x64.msi",
+      "path": "artifacts/release/windows-x86_64/tastegeo_0.1.12_windows_x64.msi",
       "codeSigned": true,
       "signaturePublisher": "지엑스소프트",
       "verification": {
         "type": "authenticode",
-        "files": ["artifacts/release/windows-x86_64/tastegeo_0.1.11_windows_x64.msi"],
+        "files": ["artifacts/release/windows-x86_64/tastegeo_0.1.12_windows_x64.msi"],
         "expectedSubjectContains": "O=지엑스소프트",
         "requireTimestamp": true
       }
@@ -83,13 +83,13 @@
     {
       "platform": "Windows",
       "architecture": "x64",
-      "fileName": "tastegeo_0.1.11_windows_x64-setup.exe",
-      "path": "artifacts/release/windows-x86_64/tastegeo_0.1.11_windows_x64-setup.exe",
+      "fileName": "tastegeo_0.1.12_windows_x64-setup.exe",
+      "path": "artifacts/release/windows-x86_64/tastegeo_0.1.12_windows_x64-setup.exe",
       "codeSigned": true,
       "signaturePublisher": "지엑스소프트",
       "verification": {
         "type": "authenticode",
-        "files": ["artifacts/release/windows-x86_64/tastegeo_0.1.11_windows_x64-setup.exe"],
+        "files": ["artifacts/release/windows-x86_64/tastegeo_0.1.12_windows_x64-setup.exe"],
         "expectedSubjectContains": "O=지엑스소프트",
         "requireTimestamp": true
       }
@@ -97,13 +97,13 @@
     {
       "platform": "Linux",
       "architecture": "x64",
-      "fileName": "tastedev-geo-0.1.11-linux-x86_64.tar.gz",
-      "path": "artifacts/release/linux-x86_64/tastedev-geo-0.1.11-linux-x86_64.tar.gz",
+      "fileName": "tastedev-geo-0.1.12-linux-x86_64.tar.gz",
+      "path": "artifacts/release/linux-x86_64/tastedev-geo-0.1.12-linux-x86_64.tar.gz",
       "codeSigned": true,
       "signaturePublisher": "GXSOFT",
       "verification": {
         "type": "ssh",
-        "signaturePath": "artifacts/release/linux-x86_64/tastedev-geo-0.1.11-linux-x86_64.tar.gz.sig",
+        "signaturePath": "artifacts/release/linux-x86_64/tastedev-geo-0.1.12-linux-x86_64.tar.gz.sig",
         "publicKeyFromUserProfile": ".ssh/id_ed25519.pub",
         "expectedFingerprint": "SHA256:DpGg4oWYas1GSPxa6bb0Xq3EtYbq5A2rxyfdv8O9G1k",
         "principal": "release@tastedev.net",
@@ -113,13 +113,13 @@
     {
       "platform": "Linux",
       "architecture": "x64",
-      "fileName": "tastedev-geo-0.1.11-linux-x86_64.deb",
-      "path": "artifacts/release/linux-x86_64/tastedev-geo-0.1.11-linux-x86_64.deb",
+      "fileName": "tastedev-geo-0.1.12-linux-x86_64.deb",
+      "path": "artifacts/release/linux-x86_64/tastedev-geo-0.1.12-linux-x86_64.deb",
       "codeSigned": true,
       "signaturePublisher": "GXSOFT",
       "verification": {
         "type": "ssh",
-        "signaturePath": "artifacts/release/linux-x86_64/tastedev-geo-0.1.11-linux-x86_64.deb.sig",
+        "signaturePath": "artifacts/release/linux-x86_64/tastedev-geo-0.1.12-linux-x86_64.deb.sig",
         "publicKeyFromUserProfile": ".ssh/id_ed25519.pub",
         "expectedFingerprint": "SHA256:DpGg4oWYas1GSPxa6bb0Xq3EtYbq5A2rxyfdv8O9G1k",
         "principal": "release@tastedev.net",
@@ -129,13 +129,13 @@
     {
       "platform": "Linux",
       "architecture": "x64",
-      "fileName": "tastedev-geo-0.1.11-linux-x86_64.AppImage",
-      "path": "artifacts/release/linux-x86_64/tastedev-geo-0.1.11-linux-x86_64.AppImage",
+      "fileName": "tastedev-geo-0.1.12-linux-x86_64.AppImage",
+      "path": "artifacts/release/linux-x86_64/tastedev-geo-0.1.12-linux-x86_64.AppImage",
       "codeSigned": true,
       "signaturePublisher": "GXSOFT",
       "verification": {
         "type": "ssh",
-        "signaturePath": "artifacts/release/linux-x86_64/tastedev-geo-0.1.11-linux-x86_64.AppImage.sig",
+        "signaturePath": "artifacts/release/linux-x86_64/tastedev-geo-0.1.12-linux-x86_64.AppImage.sig",
         "publicKeyFromUserProfile": ".ssh/id_ed25519.pub",
         "expectedFingerprint": "SHA256:DpGg4oWYas1GSPxa6bb0Xq3EtYbq5A2rxyfdv8O9G1k",
         "principal": "release@tastedev.net",
@@ -145,13 +145,13 @@
     {
       "platform": "Linux",
       "architecture": "x64",
-      "fileName": "tastedev-geo-0.1.11-linux-x86_64.rpm",
-      "path": "artifacts/release/linux-x86_64/tastedev-geo-0.1.11-linux-x86_64.rpm",
+      "fileName": "tastedev-geo-0.1.12-linux-x86_64.rpm",
+      "path": "artifacts/release/linux-x86_64/tastedev-geo-0.1.12-linux-x86_64.rpm",
       "codeSigned": true,
       "signaturePublisher": "GXSOFT",
       "verification": {
         "type": "ssh",
-        "signaturePath": "artifacts/release/linux-x86_64/tastedev-geo-0.1.11-linux-x86_64.rpm.sig",
+        "signaturePath": "artifacts/release/linux-x86_64/tastedev-geo-0.1.12-linux-x86_64.rpm.sig",
         "publicKeyFromUserProfile": ".ssh/id_ed25519.pub",
         "expectedFingerprint": "SHA256:DpGg4oWYas1GSPxa6bb0Xq3EtYbq5A2rxyfdv8O9G1k",
         "principal": "release@tastedev.net",
@@ -161,16 +161,16 @@
   ],
   "releaseAssets": [
     {
-      "fileName": "tastegeo_0.1.11_windows_x64.zip",
-      "path": "artifacts/release/windows-x86_64/tastegeo_0.1.11_windows_x64.zip"
+      "fileName": "tastegeo_0.1.12_windows_x64.zip",
+      "path": "artifacts/release/windows-x86_64/tastegeo_0.1.12_windows_x64.zip"
     },
     {
-      "fileName": "tastegeo_0.1.11_windows_x64.msi",
-      "path": "artifacts/release/windows-x86_64/tastegeo_0.1.11_windows_x64.msi"
+      "fileName": "tastegeo_0.1.12_windows_x64.msi",
+      "path": "artifacts/release/windows-x86_64/tastegeo_0.1.12_windows_x64.msi"
     },
     {
-      "fileName": "tastegeo_0.1.11_windows_x64-setup.exe",
-      "path": "artifacts/release/windows-x86_64/tastegeo_0.1.11_windows_x64-setup.exe"
+      "fileName": "tastegeo_0.1.12_windows_x64-setup.exe",
+      "path": "artifacts/release/windows-x86_64/tastegeo_0.1.12_windows_x64-setup.exe"
     },
     {
       "fileName": "tastegeo-server.exe",
@@ -181,36 +181,36 @@
       "path": "artifacts/release/windows-x86_64/tastegeo-service.exe"
     },
     {
-      "fileName": "tastedev-geo-0.1.11-linux-x86_64.tar.gz",
-      "path": "artifacts/release/linux-x86_64/tastedev-geo-0.1.11-linux-x86_64.tar.gz"
+      "fileName": "tastedev-geo-0.1.12-linux-x86_64.tar.gz",
+      "path": "artifacts/release/linux-x86_64/tastedev-geo-0.1.12-linux-x86_64.tar.gz"
     },
     {
-      "fileName": "tastedev-geo-0.1.11-linux-x86_64.tar.gz.sig",
-      "path": "artifacts/release/linux-x86_64/tastedev-geo-0.1.11-linux-x86_64.tar.gz.sig"
+      "fileName": "tastedev-geo-0.1.12-linux-x86_64.tar.gz.sig",
+      "path": "artifacts/release/linux-x86_64/tastedev-geo-0.1.12-linux-x86_64.tar.gz.sig"
     },
     {
-      "fileName": "tastedev-geo-0.1.11-linux-x86_64.deb",
-      "path": "artifacts/release/linux-x86_64/tastedev-geo-0.1.11-linux-x86_64.deb"
+      "fileName": "tastedev-geo-0.1.12-linux-x86_64.deb",
+      "path": "artifacts/release/linux-x86_64/tastedev-geo-0.1.12-linux-x86_64.deb"
     },
     {
-      "fileName": "tastedev-geo-0.1.11-linux-x86_64.deb.sig",
-      "path": "artifacts/release/linux-x86_64/tastedev-geo-0.1.11-linux-x86_64.deb.sig"
+      "fileName": "tastedev-geo-0.1.12-linux-x86_64.deb.sig",
+      "path": "artifacts/release/linux-x86_64/tastedev-geo-0.1.12-linux-x86_64.deb.sig"
     },
     {
-      "fileName": "tastedev-geo-0.1.11-linux-x86_64.AppImage",
-      "path": "artifacts/release/linux-x86_64/tastedev-geo-0.1.11-linux-x86_64.AppImage"
+      "fileName": "tastedev-geo-0.1.12-linux-x86_64.AppImage",
+      "path": "artifacts/release/linux-x86_64/tastedev-geo-0.1.12-linux-x86_64.AppImage"
     },
     {
-      "fileName": "tastedev-geo-0.1.11-linux-x86_64.AppImage.sig",
-      "path": "artifacts/release/linux-x86_64/tastedev-geo-0.1.11-linux-x86_64.AppImage.sig"
+      "fileName": "tastedev-geo-0.1.12-linux-x86_64.AppImage.sig",
+      "path": "artifacts/release/linux-x86_64/tastedev-geo-0.1.12-linux-x86_64.AppImage.sig"
     },
     {
-      "fileName": "tastedev-geo-0.1.11-linux-x86_64.rpm",
-      "path": "artifacts/release/linux-x86_64/tastedev-geo-0.1.11-linux-x86_64.rpm"
+      "fileName": "tastedev-geo-0.1.12-linux-x86_64.rpm",
+      "path": "artifacts/release/linux-x86_64/tastedev-geo-0.1.12-linux-x86_64.rpm"
     },
     {
-      "fileName": "tastedev-geo-0.1.11-linux-x86_64.rpm.sig",
-      "path": "artifacts/release/linux-x86_64/tastedev-geo-0.1.11-linux-x86_64.rpm.sig"
+      "fileName": "tastedev-geo-0.1.12-linux-x86_64.rpm.sig",
+      "path": "artifacts/release/linux-x86_64/tastedev-geo-0.1.12-linux-x86_64.rpm.sig"
     },
     {
       "fileName": "SHA256SUMS.txt",
