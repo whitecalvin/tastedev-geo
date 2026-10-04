@@ -1,11 +1,16 @@
 import type { MetadataRoute } from 'next';
+import { getLang, getT } from '@/lib/i18n/server';
 
-export default function manifest(): MetadataRoute.Manifest {
+// 설치 앱(PWA) 정보 — 설명 · 언어는 요청한 브라우저의 화면 언어로(쿠키 · Accept-Language).
+
+export default async function manifest(): Promise<MetadataRoute.Manifest> {
+  const [t, lang] = await Promise.all([getT(), getLang()]);
   return {
     id: '/',
     name: 'TASTEGEO Admin',
     short_name: 'TASTEGEO',
-    description: 'TASTEGEO 공간정보 서버 운영 콘솔',
+    description: t('TASTEGEO 공간정보 서버 운영 콘솔'),
+    lang,
     start_url: '/',
     scope: '/',
     display: 'standalone',

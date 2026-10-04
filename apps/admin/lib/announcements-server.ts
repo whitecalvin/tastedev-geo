@@ -14,6 +14,7 @@ import {
   fetchAnnouncementImage,
   fetchAnnouncements,
   type Announcement,
+  apiLocale,
   type ImageType,
 } from "@/lib/announcements-core";
 
@@ -27,15 +28,16 @@ export function announcementsDisabled(): boolean {
   return process.env.TASTEGEO_ANNOUNCEMENTS === "0";
 }
 
-/** 공지 목록(5분 캐시). 실패는 빈 목록. */
-export function serverAnnouncements(): Promise<Announcement[]> {
+/** 공지 목록(언어마다 5분 캐시). lang 은 화면 언어 — API 가 받는 언어(apiLocale)로 묶는다. 실패는 빈 목록. */
+export function serverAnnouncements(lang: string = "ko"): Promise<Announcement[]> {
   const base = process.env[URL_ENV] || API_URL;
-  return cache.get("ko", () => fetchAnnouncements({ product: "tastegeo", lang: "ko", userAgent: USER_AGENT, base }));
+  const locale = apiLocale(lang);
+  return cache.get(locale, () => fetchAnnouncements({ product: "tastegeo", lang: locale, userAgent: USER_AGENT, base }));
 }
 
 /** 받은 목록에 있는 공지의 이미지만 받는다(5분 캐시). 없거나 못 받으면 null. */
-export async function serverAnnouncementImage(id: string, now: number = Date.now()): Promise<{ type: ImageType; bytes: Uint8Array } | null> {
-  const item = (await serverAnnouncements()).find((one) => one.id === id);
+export async function serverAnnouncementImage(id: string, now: number = Date.now(), lang: string = "ko"): Promise<{ type: ImageType; bytes: Uint8Array } | null> {
+  const item = (await serverAnnouncements(lang)).find((one) => one.id === id);
   if (!item?.imageUrl) return null;
   const hit = images.get(item.imageUrl);
   if (hit && now - hit.at < CACHE_MS) return hit.image;

@@ -16,9 +16,9 @@ export async function login(page: Page, username = E2E_ADMIN, password = E2E_PAS
 }
 
 /** 연결을 고르기 전이면 첫 화면에서 시험 GeoServer 를 고른다. */
-export async function chooseConnection(page: Page): Promise<void> {
-  const heading = page.getByRole('heading', { name: '사용할 연결 고르기' });
-  const dashboard = page.getByRole('heading', { name: '대시보드' });
+export async function chooseConnection(page: Page, names = { choose: '사용할 연결 고르기', dashboard: '대시보드' }): Promise<void> {
+  const heading = page.getByRole('heading', { name: names.choose });
+  const dashboard = page.getByRole('heading', { name: names.dashboard });
   // 둘 가운데 하나가 그려질 때까지 기다린 뒤 고른다(바로 묻으면 그리기 전이라 고르기를 건너뛴다).
   await expect(heading.or(dashboard)).toBeVisible();
   if (await heading.isVisible()) {

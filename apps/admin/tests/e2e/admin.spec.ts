@@ -71,13 +71,12 @@ test('영어를 고르면 로그인 · 대시보드 · 서버 응답 글이 영�
   await page.getByLabel('Password').fill('e2e-only-password-0123456789');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await page.waitForURL(/\/admin\//);
-  const choose = page.getByRole('heading', { name: 'Choose a connection to use' });
-  const dashboard = page.getByRole('heading', { name: 'Dashboard' });
-  await expect(choose.or(dashboard)).toBeVisible();
-  if (await choose.isVisible()) await page.getByRole('main').getByRole('button', { name: /시험 GeoServer/ }).click();
-  await expect(dashboard).toBeVisible();
+  await chooseConnection(page, { choose: 'Choose a connection to use', dashboard: 'Dashboard' });
   await expect(page).toHaveTitle(/Dashboard/);
   await page.goto('/admin/system/logs');
   await expect(page.getByRole('heading', { name: 'Server log' })).toBeVisible();
+  const manifest = await (await page.request.get('/manifest.webmanifest')).json();
+  expect(manifest.lang).toBe('en');
+  expect(manifest.description).not.toMatch(/[가-힣]/);
   expect(errors).toEqual([]);
 });

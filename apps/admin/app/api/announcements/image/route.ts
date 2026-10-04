@@ -6,6 +6,7 @@
 import { connection } from "next/server";
 
 import { announcementsDisabled, serverAnnouncementImage } from "@/lib/announcements-server";
+import { langOf } from "@/lib/i18n/server";
 import { getAdminSession } from "@/lib/auth/session";
 import { ID_MAX } from "@/lib/announcements-core";
 
@@ -15,7 +16,7 @@ export async function GET(request: Request): Promise<Response> {
   if (!session) return new Response(null, { status: 401 });
   const id = new URL(request.url).searchParams.get("id")?.trim() ?? "";
   if (announcementsDisabled() || !id || id.length > ID_MAX) return new Response(null, { status: 404 });
-  const image = await serverAnnouncementImage(id);
+  const image = await serverAnnouncementImage(id, Date.now(), langOf(request));
   if (!image) return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
   return new Response(image.bytes.slice().buffer, {
     headers: {

@@ -9,12 +9,14 @@ import { connection } from "next/server";
 
 import { announcementsDisabled, serverAnnouncements } from "@/lib/announcements-server";
 import { getAdminSession } from "@/lib/auth/session";
+import { getLang } from "@/lib/i18n/server";
 
 export async function GET(): Promise<Response> {
   await connection();
   const session = await getAdminSession();
   if (!session) return Response.json({ announcements: [] }, { status: 401 });
   if (announcementsDisabled()) return Response.json({ announcements: [], disabled: true });
-  const announcements = await serverAnnouncements();
+  // 화면 언어의 공지(API 가 받지 않는 언어는 영어).
+  const announcements = await serverAnnouncements(await getLang());
   return Response.json({ announcements }, { headers: { "Cache-Control": "private, max-age=300" } });
 }
