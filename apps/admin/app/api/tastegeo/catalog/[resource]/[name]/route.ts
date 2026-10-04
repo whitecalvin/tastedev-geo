@@ -1,4 +1,4 @@
-import { requireApiUser, apiErrorResponse } from '@/lib/tastegeo/auth';
+import { audited, requireApiUser, apiErrorResponse } from '@/lib/tastegeo/auth';
 import { isResourceId, resourcePath, isStyleResource } from '@/lib/tastegeo/resources';
 import { scopeSchema, validateResourceName, validateResourcePayload } from '@/lib/tastegeo/schemas';
 import { tasteGeoRequest } from '@/lib/tastegeo/client';
@@ -14,7 +14,7 @@ function scopeAndQuery(request: Request) {
 }
 
 async function forward(request: Request, context: { params: Promise<{ resource: string; name: string }> }, method: 'GET' | 'PUT' | 'DELETE') {
-  const denied = await requireApiUser(); if (denied) return denied;
+  const denied = await requireApiUser(request); if (denied) return denied;
   try {
     const { resource, name: rawName } = await context.params;
     if (!isResourceId(resource)) return Response.json({ status: 404, code: 'NOT_FOUND', message: '지원하지 않는 리소스입니다.', details: [] }, { status: 404 });
@@ -34,5 +34,5 @@ async function forward(request: Request, context: { params: Promise<{ resource: 
 }
 
 export const GET = (request: Request, context: { params: Promise<{ resource: string; name: string }> }) => forward(request, context, 'GET');
-export const PUT = (request: Request, context: { params: Promise<{ resource: string; name: string }> }) => forward(request, context, 'PUT');
-export const DELETE = (request: Request, context: { params: Promise<{ resource: string; name: string }> }) => forward(request, context, 'DELETE');
+export const PUT = audited((request: Request, context: { params: Promise<{ resource: string; name: string }> }) => forward(request, context, 'PUT'));
+export const DELETE = audited((request: Request, context: { params: Promise<{ resource: string; name: string }> }) => forward(request, context, 'DELETE'));

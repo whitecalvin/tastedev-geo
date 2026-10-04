@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server';
 import { ZodError } from 'zod';
 import { hasSameOrigin } from '@/lib/auth/request';
 import { getAdminSession } from '@/lib/auth/session';
+import { forbiddenMessage, requiredRole, roleAtLeast } from '@/lib/auth/roles';
 import { ServerStoreError } from './connections';
 
 // 서버 연결 route 공통 — 로그인 · (바꾸는 요청이면) 같은 출처 확인, 오류를 한국어 한 줄로.
@@ -12,7 +13,11 @@ export function problem(status: number, code: string, message: string): Response
 
 export async function guard(request: NextRequest, mutating: boolean): Promise<Response | null> {
   if (mutating && !hasSameOrigin(request)) return problem(403, 'INVALID_ORIGIN', '허용되지 않은 요청입니다.');
-  if (!(await getAdminSession())) return problem(401, 'UNAUTHENTICATED', '로그인이 필요합니다.');
+  const user = await getAdminSession();
+  if (!user) return problem(401, 'UNAUTHENTICATED', '로그인이 필요합니다.');
+  // 역할 — 연결을 더하고 고치고 지우는 일은 관리자만(lib/auth/roles.ts).
+  const needed = requiredRole(request.method, request.nextUrl.pathname, request.nextUrl.search);
+  if (!roleAtLeast(user.role, needed)) return problem(403, 'FORBIDDEN_ROLE', forbiddenMessage(user.role, needed));
   return null;
 }
 

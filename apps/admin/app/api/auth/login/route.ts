@@ -15,6 +15,8 @@ import {
   createAdminSessionToken,
   currentPasswordHash,
 } from '@/lib/auth/session';
+import { recordAudit } from '@/lib/auth/audit';
+import { readUsers, usersFilePath } from '@/lib/auth/users';
 
 export const runtime = 'nodejs';
 
@@ -55,15 +57,24 @@ export async function POST(request: NextRequest) {
     return redirectToLogin(request, returnTo, 'configuration');
   }
 
-  const usernameMatches = secureStringEqual(username, config.username);
-  const passwordMatches = await verifyPassword(password, currentPasswordHash());
-  if (!usernameMatches || !passwordMatches) {
+  // 주 관리자(admin.env) 먼저, 아니면 운영자 계정 파일(lib/auth/users.ts). 없는 이름도 해시를 한 번 맞춰 걸리는 시간을 비슷하게.
+  const builtin = secureStringEqual(username, config.username);
+  const stored = builtin ? undefined : readUsers(usersFilePath()).find((one) => one.username.toLowerCase() === username.toLowerCase());
+  const hash = builtin ? currentPasswordHash() : stored?.passwordHash ?? currentPasswordHash();
+  const passwordMatches = await verifyPassword(password, hash);
+  const audit = (ok: boolean, why: string) => recordAudit({
+    at: new Date().toISOString(), user: username.slice(0, 64) || '(빈 이름)', role: builtin ? 'admin' : stored?.role ?? '-',
+    action: 'LOGIN', target: why, status: ok ? 200 : 401, ok,
+  });
+  if (!passwordMatches || (!builtin && (!stored || stored.disabled))) {
     recordLoginFailure(attemptKey);
+    audit(false, stored?.disabled && passwordMatches ? '막힌 계정' : '이름이나 비밀번호가 틀림');
     return redirectToLogin(request, returnTo, 'invalid');
   }
 
   clearLoginFailures(attemptKey);
-  const { token, maxAge } = createAdminSessionToken();
+  audit(true, builtin ? '주 관리자' : '운영자');
+  const { token, maxAge } = createAdminSessionToken(Date.now(), builtin ? undefined : stored);
   const response = NextResponse.redirect(new URL(returnTo, request.url), 303);
   response.cookies.set(ADMIN_SESSION_COOKIE, token, adminSessionCookieOptions(maxAge));
   response.headers.set('cache-control', 'no-store');

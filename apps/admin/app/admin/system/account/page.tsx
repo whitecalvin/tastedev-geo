@@ -7,6 +7,8 @@ import { Section } from '@/components/ui/section';
 import { Field, FieldGrid } from '@/components/ui/field-grid';
 import { Notice } from '@/components/ui/notice';
 import { PasswordForm } from '@/components/password-form';
+import Link from 'next/link';
+import { ROLE_LABEL, ROLE_TEXT } from '@/lib/auth/roles';
 
 export const metadata: Metadata = { title: '관리자 계정' };
 export const dynamic = 'force-dynamic';
@@ -15,6 +17,7 @@ export default async function AccountPage() {
   const user = await requireAdminSession('/admin/system/account');
   const config = getAdminAuthConfig();
   const changed = readStoredPasswordHash(config.credentialsFile) !== null;
+  const canChange = !user.builtin || Boolean(config.credentialsFile);
 
   return (
     <div className="flex flex-col gap-8">
@@ -23,11 +26,18 @@ export default async function AccountPage() {
         <FieldGrid label="관리자 계정">
           <Field label="아이디"><span className="font-mono">{user.username}</span></Field>
           <Field label="표시 이름">{user.displayName}</Field>
-          <Field label="비밀번호">{changed ? '화면에서 바꾼 비밀번호' : '설치 때 만든 첫 비밀번호'}</Field>
+          <Field label="역할">{user.builtin ? '주 관리자(admin.env)' : ROLE_LABEL[user.role]}<span className="mt-0.5 block text-xs text-muted">{ROLE_TEXT[user.role]}</span></Field>
+          <Field label="비밀번호">{!user.builtin ? '운영자 계정 비밀번호' : changed ? '화면에서 바꾼 비밀번호' : '설치 때 만든 첫 비밀번호'}</Field>
         </FieldGrid>
+        {user.role === 'admin' ? (
+          <p className="mt-3 flex gap-4 text-sm">
+            <Link href="/admin/system/users">운영자 계정 관리</Link>
+            <Link href="/admin/system/audit">감사 기록</Link>
+          </p>
+        ) : null}
       </Section>
       <Section title="비밀번호 바꾸기">
-        {config.credentialsFile ? (
+        {canChange ? (
           <PasswordForm minLength={PASSWORD_MIN} />
         ) : (
           <Notice tone="warning" title="이 설치에서는 화면에서 바꿀 수 없습니다">

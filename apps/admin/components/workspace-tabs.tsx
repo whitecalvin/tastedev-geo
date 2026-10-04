@@ -57,7 +57,7 @@ export function describeLocation(pathname: string, search: URLSearchParams): { t
   const workspace = search.get('workspace');
   const special: Record<string, string> = {
     '/admin/catalog/new-store': '저장소 마법사', '/admin/catalog/layers/view': '레이어', '/admin/catalog/styles/edit': '스타일',
-    '/admin/servers': '연결 관리', '/admin/servers/compare': '서버 비교', '/admin/servers/migration': '마이그레이션 점검', '/admin/system/account': '관리자 계정',
+    '/admin/servers': '연결 관리', '/admin/servers/compare': '서버 비교', '/admin/servers/migration': '마이그레이션 점검', '/admin/system/account': '관리자 계정', '/admin/system/users': '운영자 계정', '/admin/system/audit': '감사 기록',
   };
   const kind = special[pathname] ?? item?.label ?? '화면';
   const section = pathname.startsWith('/admin/catalog/styles/edit') ? 'style'

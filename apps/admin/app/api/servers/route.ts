@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { getServerStore, selectedServerId } from '@/lib/servers/active';
 import { failure, guard } from '@/lib/servers/api';
+import { audited } from '@/lib/tastegeo/auth';
 import { connectionInputSchema, toView } from '@/lib/servers/connections';
 
 export const runtime = 'nodejs';
@@ -16,7 +17,7 @@ export async function GET(request: NextRequest) {
   return Response.json({ servers, activeId, editable: store.editable }, { headers: { 'cache-control': 'no-store' } });
 }
 
-export async function POST(request: NextRequest) {
+async function postHandler(request: NextRequest) {
   const denied = await guard(request, true); if (denied) return denied;
   try {
     const created = getServerStore().add(connectionInputSchema.parse(await request.json()));
@@ -25,3 +26,5 @@ export async function POST(request: NextRequest) {
     return failure(error);
   }
 }
+
+export const POST = audited(postHandler);

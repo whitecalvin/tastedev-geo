@@ -9,7 +9,10 @@ import {
   createAdminSessionToken,
   currentPasswordHash,
   getAdminSession,
+  storedUserOf,
 } from '@/lib/auth/session';
+import { recordAudit } from '@/lib/auth/audit';
+import { readUsers, updateUser, usersFilePath, writeUsers } from '@/lib/auth/users';
 
 export const runtime = 'nodejs';
 
@@ -24,7 +27,11 @@ function problem(status: number, code: string, message: string) {
 
 export async function POST(request: NextRequest) {
   if (!hasSameOrigin(request)) return problem(403, 'INVALID_ORIGIN', '허용되지 않은 요청입니다.');
-  if (!(await getAdminSession())) return problem(401, 'UNAUTHENTICATED', '다시 로그인하세요.');
+  const user = await getAdminSession();
+  if (!user) return problem(401, 'UNAUTHENTICATED', '다시 로그인하세요.');
+  // 운영자 계정이면 계정 파일의 자기 해시를 바꾼다(주 관리자는 아래의 자격 증명 파일).
+  const stored = user.builtin ? null : storedUserOf(user.userId);
+  if (!user.builtin && !stored) return problem(401, 'UNAUTHENTICATED', '다시 로그인하세요.');
 
   const contentLength = Number(request.headers.get('content-length') ?? '0');
   if (Number.isFinite(contentLength) && contentLength > 8_192) return problem(413, 'PAYLOAD_TOO_LARGE', '요청이 너무 큽니다.');
@@ -41,13 +48,13 @@ export async function POST(request: NextRequest) {
   const confirm = text(body.confirmPassword);
 
   const config = getAdminAuthConfig();
-  if (!config.credentialsFile) {
+  if (user.builtin && !config.credentialsFile) {
     return problem(409, 'NOT_CONFIGURED', '이 설치는 화면에서 비밀번호를 바꿀 수 없습니다(TASTEGEO_ADMIN_CREDENTIALS_FILE 없음). 설치 스크립트를 다시 실행하세요.');
   }
 
   const attemptKey = `password:${loginAttemptKey(request)}`;
   if (isLoginRateLimited(attemptKey)) return problem(429, 'RATE_LIMITED', '틀린 시도가 많습니다. 15분 뒤 다시 시도하세요.');
-  if (!(await verifyPassword(current, currentPasswordHash()))) {
+  if (!(await verifyPassword(current, stored ? stored.passwordHash : currentPasswordHash()))) {
     recordLoginFailure(attemptKey);
     return problem(400, 'WRONG_PASSWORD', '지금 비밀번호가 맞지 않습니다.');
   }
@@ -56,13 +63,24 @@ export async function POST(request: NextRequest) {
   const reason = newPasswordProblem(current, next, confirm);
   if (reason) return problem(400, 'INVALID_PASSWORD', reason);
 
+  let session: { token: string; maxAge: number };
   try {
-    writeStoredPasswordHash(config.credentialsFile, await hashPassword(next));
+    const hash = await hashPassword(next);
+    if (stored) {
+      const path = usersFilePath()!;
+      const users = updateUser(readUsers(path), stored.id, { passwordHash: hash });
+      writeUsers(path, users);
+      session = createAdminSessionToken(Date.now(), users.find((one) => one.id === stored.id));
+    } else {
+      writeStoredPasswordHash(config.credentialsFile!, hash);
+      session = createAdminSessionToken();
+    }
   } catch {
     return problem(500, 'WRITE_FAILED', '새 비밀번호를 저장하지 못했습니다. 서비스 계정이 자격 증명 파일에 쓸 수 있는지 확인하세요.');
   }
+  recordAudit({ at: new Date().toISOString(), user: user.username, role: user.role, action: 'PASSWORD', target: '자기 비밀번호 바꿈', status: 200, ok: true });
 
-  const { token, maxAge } = createAdminSessionToken();
+  const { token, maxAge } = session;
   const response = NextResponse.json({ status: 200, message: '비밀번호를 바꿨습니다. 다른 곳의 로그인은 끝났습니다.' }, { headers: { 'cache-control': 'no-store' } });
   response.cookies.set(ADMIN_SESSION_COOKIE, token, adminSessionCookieOptions(maxAge));
   return response;

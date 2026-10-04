@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { LogOut, Menu, Moon, Search, Sun, X } from 'lucide-react';
 import { groupOfPath, isActivePath, itemOfPath, navGroups, navItems } from '@/lib/navigation';
+import { ROLE_LABEL, type Role } from '@/lib/auth/roles';
 import { useTheme } from '@/lib/shell/rail';
 import { useKeptSize } from '@/lib/shell/sizing';
 import { AnnouncementBell } from '@/components/announcements/announcement-bell';
@@ -19,7 +20,7 @@ import { activeServer, useServers, type ServerStatus, initialState, InitialServe
 import { AnnouncementPreferenceToggle } from '@/components/announcements/announcement-preference-toggle';
 import { AnnouncementStrip } from '@/components/announcements/announcement-strip';
 
-type Props = { children: React.ReactNode; user: { displayName: string; username: string }; initialServers: InitialServers };
+type Props = { children: React.ReactNode; user: { displayName: string; username: string; role: Role }; initialServers: InitialServers };
 type ServerState = 'none' | 'loading' | 'healthy' | 'degraded' | 'offline';
 
 /** 왼쪽 판의 처음 너비와 끌 수 있는 범위(px). */
@@ -200,7 +201,7 @@ function Shell({ children, user }: Omit<Props, 'initialServers'>) {
           {theme === 'light' ? <Moon size={15} aria-hidden="true" /> : <Sun size={15} aria-hidden="true" />}
         </button>
         <ServerSwitcher status={serverStatus} />
-        <Link href="/admin/system/account" className="truncate text-[var(--ink-soft)] no-underline hover:text-ink" title="관리자 계정 · 비밀번호 바꾸기">{user.displayName}<span className="ml-1.5 text-xs text-muted">{user.username}</span></Link>
+        <Link href="/admin/system/account" className="truncate text-[var(--ink-soft)] no-underline hover:text-ink" title="관리자 계정 · 비밀번호 바꾸기">{user.displayName}<span className="ml-1.5 text-xs text-muted">{user.username}</span>{user.role !== 'admin' ? <span className="ml-1.5 rounded-sm border border-line px-1 text-[11px] text-muted">{ROLE_LABEL[user.role]}</span> : null}</Link>
         <LogoutButton variant="top" />
       </header>
 

@@ -1,0 +1,54 @@
+// 운영자 역할 — 읽기 전용 · 편집자 · 관리자. 어느 요청에 어느 역할이 필요한지를 한곳에 둔다(lib/tastegeo/auth.ts · lib/servers/api.ts 가 쓴다).
+// 브라우저에서도 쓰므로 node 모듈을 가져오지 않는다.
+
+export const ROLES = ['viewer', 'editor', 'admin'] as const;
+export type Role = typeof ROLES[number];
+
+export const ROLE_LABEL: Record<Role, string> = { viewer: '읽기 전용', editor: '편집자', admin: '관리자' };
+export const ROLE_TEXT: Record<Role, string> = {
+  viewer: '모든 화면을 보고 지도 · 로그 · 점검을 쓸 수 있지만 아무것도 바꾸지 못합니다.',
+  editor: '카탈로그(워크스페이스 · 저장소 · 레이어 · 스타일 · 그룹), 서비스 설정, 타일 캐시를 바꿉니다.',
+  admin: '편집자 일에 더해 연결 관리, 서버 시작 · 종료, 복원, Reload · Reset, 운영자 계정을 다룹니다.',
+};
+
+export function isRole(value: unknown): value is Role {
+  return typeof value === 'string' && (ROLES as readonly string[]).includes(value);
+}
+
+export function roleAtLeast(role: Role, minimum: Role): boolean {
+  return ROLES.indexOf(role) >= ROLES.indexOf(minimum);
+}
+
+/** 관리자만 — 연결 · 서비스 제어 · 복원 · 운영 작업 · 계정. */
+const ADMIN_ONLY: Array<[RegExp, RegExp]> = [
+  [/^(POST|PUT|DELETE|PATCH)$/, /^\/api\/servers(?:\/(?!select$)[^/]+(?:\/copy)?)?$/],
+  [/^(POST|PUT|DELETE|PATCH)$/, /^\/api\/system\/service$/],
+  [/^(POST|PUT|DELETE|PATCH)$/, /^\/api\/tastegeo\/state$/],
+  [/^(POST|PUT|DELETE|PATCH)$/, /^\/api\/tastegeo\/system\/[^/]+$/],
+  [/^.*$/, /^\/api\/users(?:\/.*)?$/],
+  [/^.*$/, /^\/api\/audit(?:\/.*)?$/],
+];
+
+/** 바꾸지 않는 POST — 읽기 전용도 쓴다(연결 고르기 · 마이그레이션 보고 · 복원 검사). */
+const READ_POSTS: RegExp[] = [/^\/api\/servers\/select$/, /^\/api\/tastegeo\/migration\/report$/];
+
+/**
+ * 요청에 필요한 최소 역할. GET · HEAD 는 읽기 전용, 바꾸는 요청은 편집자, 위의 목록은 관리자.
+ * 복원 검사(POST /api/tastegeo/state?dryRun=true)는 관리자 목록에 걸리지만 바꾸지 않으므로 편집자로 내린다.
+ */
+export function requiredRole(method: string, path: string, search = ''): Role {
+  const upper = method.toUpperCase();
+  for (const [methods, paths] of ADMIN_ONLY) {
+    if (methods.test(upper) && paths.test(path)) {
+      if (path === '/api/tastegeo/state' && /(?:^|[?&])dryRun=true(?:&|$)/.test(search)) return 'editor';
+      return 'admin';
+    }
+  }
+  if (upper === 'GET' || upper === 'HEAD') return 'viewer';
+  if (upper === 'POST' && READ_POSTS.some((pattern) => pattern.test(path))) return 'viewer';
+  return 'editor';
+}
+
+export function forbiddenMessage(role: Role, needed: Role): string {
+  return `${ROLE_LABEL[role]} 계정은 이 일을 할 수 없습니다(${ROLE_LABEL[needed]} 이상 필요).`;
+}

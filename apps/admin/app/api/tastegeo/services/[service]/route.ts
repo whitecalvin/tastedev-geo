@@ -1,4 +1,4 @@
-import { requireApiUser, apiErrorResponse } from '@/lib/tastegeo/auth';
+import { audited, requireApiUser, apiErrorResponse } from '@/lib/tastegeo/auth';
 import { capabilitiesQuery, isServiceId, services } from '@/lib/tastegeo/capabilities';
 import { tasteGeoRequest } from '@/lib/tastegeo/client';
 import { z } from 'zod';
@@ -19,8 +19,8 @@ export async function GET(request: Request, context: { params: Promise<{ service
   } catch (error) { return apiErrorResponse(error); }
 }
 
-export async function PUT(request: Request, context: { params: Promise<{ service: string }> }) {
-  const denied = await requireApiUser(); if (denied) return denied;
+async function putHandler(request: Request, context: { params: Promise<{ service: string }> }) {
+  const denied = await requireApiUser(request); if (denied) return denied;
   try {
     const { service } = await context.params;
     if (!isServiceId(service)) return Response.json({ status: 404, code: 'NOT_FOUND', message: '지원하지 않는 서비스입니다.', details: [] }, { status: 404 });
@@ -29,3 +29,5 @@ export async function PUT(request: Request, context: { params: Promise<{ service
     return new Response(response.body, { status: response.status, headers: { 'content-type': response.headers.get('content-type') ?? 'application/json' } });
   } catch (error) { return apiErrorResponse(error); }
 }
+
+export const PUT = audited(putHandler);

@@ -1,4 +1,4 @@
-import { requireApiUser, apiErrorResponse } from '@/lib/tastegeo/auth';
+import { audited, requireApiUser, apiErrorResponse } from '@/lib/tastegeo/auth';
 import { tasteGeoRequest } from '@/lib/tastegeo/client';
 import { gwcPathProblem } from '@/lib/tastegeo/tile-cache';
 
@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 // GeoServer 는 GeoWebCache 를 품고 있고, TASTEGEO 는 같은 꼴의 API 를 서버에 더하는 중이다.
 
 async function forward(request: Request, context: { params: Promise<{ path: string[] }>, }, method: 'GET' | 'POST') {
-  const denied = await requireApiUser(); if (denied) return denied;
+  const denied = await requireApiUser(request); if (denied) return denied;
   try {
     const { path } = await context.params;
     const problem = gwcPathProblem(path, method);
@@ -30,4 +30,4 @@ async function forward(request: Request, context: { params: Promise<{ path: stri
 }
 
 export const GET = (request: Request, context: { params: Promise<{ path: string[] }> }) => forward(request, context, 'GET');
-export const POST = (request: Request, context: { params: Promise<{ path: string[] }> }) => forward(request, context, 'POST');
+export const POST = audited((request: Request, context: { params: Promise<{ path: string[] }> }) => forward(request, context, 'POST'));

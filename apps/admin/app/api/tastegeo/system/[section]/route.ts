@@ -1,4 +1,4 @@
-import { requireApiUser, apiErrorResponse } from '@/lib/tastegeo/auth';
+import { audited, requireApiUser, apiErrorResponse } from '@/lib/tastegeo/auth';
 import { tasteGeoRequest } from '@/lib/tastegeo/client';
 import { dangerConfirmationSchema } from '@/lib/tastegeo/schemas';
 
@@ -22,8 +22,8 @@ export async function GET(_request: Request, context: { params: Promise<{ sectio
   } catch (error) { return apiErrorResponse(error); }
 }
 
-export async function POST(request: Request, context: { params: Promise<{ section: string }> }) {
-  const denied = await requireApiUser(); if (denied) return denied;
+async function postHandler(request: Request, context: { params: Promise<{ section: string }> }) {
+  const denied = await requireApiUser(request); if (denied) return denied;
   try {
     const { section } = await context.params;
     if (section !== 'operations') return Response.json({ status: 405, code: 'METHOD_NOT_ALLOWED', message: '지원하지 않는 작업입니다.', details: [] }, { status: 405 });
@@ -32,3 +32,5 @@ export async function POST(request: Request, context: { params: Promise<{ sectio
     return new Response(response.body, { status: response.status, headers: { 'content-type': response.headers.get('content-type') ?? 'application/json' } });
   } catch (error) { return apiErrorResponse(error); }
 }
+
+export const POST = audited(postHandler);

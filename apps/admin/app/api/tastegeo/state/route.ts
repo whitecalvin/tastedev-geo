@@ -1,4 +1,4 @@
-import { requireApiUser, apiErrorResponse } from '@/lib/tastegeo/auth';
+import { audited, requireApiUser, apiErrorResponse } from '@/lib/tastegeo/auth';
 import { tasteGeoRequest } from '@/lib/tastegeo/client';
 
 export const dynamic = 'force-dynamic';
@@ -13,8 +13,8 @@ export async function GET() {
   } catch (error) { return apiErrorResponse(error); }
 }
 
-export async function POST(request: Request) {
-  const denied = await requireApiUser(); if (denied) return denied;
+async function postHandler(request: Request) {
+  const denied = await requireApiUser(request); if (denied) return denied;
   const dryRun = new URL(request.url).searchParams.get('dryRun') === 'true';
   const body = await request.text();
   if (body.length > 16 * 1024 * 1024) return Response.json({ status: 413, code: 'TOO_LARGE', message: '백업이 너무 큽니다.', details: [] }, { status: 413 });
@@ -23,3 +23,5 @@ export async function POST(request: Request) {
     return new Response(response.body, { status: response.status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
   } catch (error) { return apiErrorResponse(error); }
 }
+
+export const POST = audited(postHandler);

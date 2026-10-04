@@ -1,4 +1,4 @@
-import { requireApiUser, apiErrorResponse } from '@/lib/tastegeo/auth';
+import { audited, requireApiUser, apiErrorResponse } from '@/lib/tastegeo/auth';
 import { createResourcePath, isResourceId, isStyleResource, resourcePath, resourceDefinitions } from '@/lib/tastegeo/resources';
 import { scopeSchema, validateResourceName, validateResourcePayload } from '@/lib/tastegeo/schemas';
 import { tasteGeoRequest } from '@/lib/tastegeo/client';
@@ -20,8 +20,8 @@ export async function GET(request: Request, context: { params: Promise<{ resourc
   } catch (error) { return apiErrorResponse(error); }
 }
 
-export async function POST(request: Request, context: { params: Promise<{ resource: string }> }) {
-  const denied = await requireApiUser(); if (denied) return denied;
+async function postHandler(request: Request, context: { params: Promise<{ resource: string }> }) {
+  const denied = await requireApiUser(request); if (denied) return denied;
   try {
     const { resource } = await context.params;
     if (!isResourceId(resource) || !resourceDefinitions[resource].canCreate) return Response.json({ status: 405, code: 'METHOD_NOT_ALLOWED', message: '이 리소스는 등록할 수 없습니다.', details: [] }, { status: 405 });
@@ -34,3 +34,5 @@ export async function POST(request: Request, context: { params: Promise<{ resour
     return new Response(response.body, { status: response.status, headers: { 'content-type': response.headers.get('content-type') ?? 'application/json' } });
   } catch (error) { return apiErrorResponse(error); }
 }
+
+export const POST = audited(postHandler);

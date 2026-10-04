@@ -1,4 +1,4 @@
-import { requireApiUser } from '@/lib/tastegeo/auth';
+import { audited, requireApiUser } from '@/lib/tastegeo/auth';
 import { isServiceAction, SERVICE_ACTION_LABEL } from '@/lib/system/service';
 import { readServiceStatus, runServiceAction } from '@/lib/system/service-runner';
 
@@ -12,8 +12,8 @@ export async function GET() {
   return Response.json(await readServiceStatus(), { headers: { 'cache-control': 'no-store' } });
 }
 
-export async function POST(request: Request) {
-  const denied = await requireApiUser(); if (denied) return denied;
+async function postHandler(request: Request) {
+  const denied = await requireApiUser(request); if (denied) return denied;
   const body = await request.json().catch(() => null) as { action?: unknown } | null;
   if (!isServiceAction(body?.action)) {
     return Response.json({ status: 400, code: 'INVALID_ACTION', message: '동작은 start · stop · restart 중 하나입니다.', details: [] }, { status: 400 });
@@ -24,3 +24,5 @@ export async function POST(request: Request) {
   }
   return Response.json(await readServiceStatus(), { headers: { 'cache-control': 'no-store' } });
 }
+
+export const POST = audited(postHandler);

@@ -23,6 +23,8 @@ export type AdminSessionPayload = {
   expiresAt: number;
   /** 세션을 만들 때의 비밀번호 표(credentialTag). 비밀번호가 바뀌면 맞지 않아 그 세션은 끝난다. */
   credential?: string;
+  /** 운영자 역할(lib/auth/roles.ts). 없으면 주 관리자 세션(이 기능 전에 받은 세션). 실제 역할은 요청마다 계정 파일에서 다시 읽는다. */
+  role?: string;
 };
 
 export async function hashPassword(
@@ -116,6 +118,7 @@ export function decryptSession(
       typeof value.issuedAt !== 'number' ||
       typeof value.expiresAt !== 'number' ||
       (value.credential !== undefined && typeof value.credential !== 'string') ||
+      (value.role !== undefined && typeof value.role !== 'string') ||
       value.issuedAt > now ||
       value.expiresAt <= now
     ) {
