@@ -1,4 +1,4 @@
-import { audited, requireApiUser, apiErrorResponse } from '@/lib/tastegeo/auth';
+import { audited, auditBefore, requireApiUser, apiErrorResponse } from '@/lib/tastegeo/auth';
 import { isResourceId, resourcePath, isStyleResource } from '@/lib/tastegeo/resources';
 import { scopeSchema, validateResourceName, validateResourcePayload } from '@/lib/tastegeo/schemas';
 import { tasteGeoRequest } from '@/lib/tastegeo/client';
@@ -29,6 +29,13 @@ async function forward(request: Request, context: { params: Promise<{ resource: 
       const payload = validateResourcePayload(resource, body.payload);
       init.headers = { ...init.headers, 'content-type': rawStyle ? 'application/vnd.ogc.sld+xml' : 'application/json' };
       init.body = rawStyle ? String(payload) : JSON.stringify(payload);
+    }
+    if (method !== 'GET') {
+      // 감사 기록의 「전」 — 바꾸기 전 서버의 문서(스타일 고치기는 SLD 원문). 못 받아도 바꾸기는 그대로 한다.
+      try {
+        const before = await tasteGeoRequest(resourcePath(resource, scope, name, rawStyle), { headers: { accept: rawStyle ? 'application/vnd.ogc.sld+xml' : 'application/json' } });
+        auditBefore(request, await before.text());
+      } catch { /* 없거나 못 읽음 */ }
     }
     const response = await tasteGeoRequest(resourcePath(resource, scope, name, rawStyle), init, query);
     return new Response(response.body, { status: response.status, headers: { 'content-type': response.headers.get('content-type') ?? (rawStyle ? 'application/xml' : 'application/json'), 'cache-control': 'no-store' } });

@@ -1,6 +1,6 @@
 import { getAdminSession, type AdminUser } from '@/lib/auth/session';
 import { forbiddenMessage, requiredRole, roleAtLeast } from '@/lib/auth/roles';
-import { describeRequest, recordAudit } from '@/lib/auth/audit';
+import { describeRequest, recordAudit, redactBody } from '@/lib/auth/audit';
 import { normalizeClientError } from './client';
 import type { ApiErrorBody } from './types';
 import { k } from '@/lib/i18n/format';
@@ -31,8 +31,17 @@ function clientAddress(request: Request): string | undefined {
   return request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || undefined;
 }
 
-export function auditRequest(request: Request, user: AdminUser | null, status: number): void {
+const befores = new WeakMap<Request, string>();
+
+/** 처리기가 바꾸기 전의 서버 문서를 감사 기록에 남기게 한다(카탈로그 고치기 · 지우기). */
+export function auditBefore(request: Request, text: string): void {
+  befores.set(request, redactBody(text));
+}
+
+export function auditRequest(request: Request, user: AdminUser | null, status: number, body?: string): void {
   const { action, target } = describeRequest(request.method, request.url);
+  const before = befores.get(request);
+  const detail = before !== undefined || body ? { ...(before !== undefined ? { before } : {}), ...(body ? { after: redactBody(body) } : {}) } : undefined;
   recordAudit({
     at: new Date().toISOString(),
     user: user?.username ?? k('(로그인 안 함)'),
@@ -42,6 +51,7 @@ export function auditRequest(request: Request, user: AdminUser | null, status: n
     status,
     ok: status < 400,
     ip: clientAddress(request),
+    ...(detail ? { detail } : {}),
   });
 }
 
@@ -50,14 +60,16 @@ export function auditRequest(request: Request, user: AdminUser | null, status: n
  */
 export function audited<R extends Request, C extends unknown[]>(handler: (request: R, ...rest: C) => Promise<Response>) {
   return async (request: R, ...rest: C): Promise<Response> => {
+    // 보낸 본문(처리기가 읽기 전에 사본으로) — 바꾸는 요청만, 비밀은 redactBody 가 가린다.
+    const body = ['POST', 'PUT', 'PATCH'].includes(request.method.toUpperCase()) ? await request.clone().text().catch(() => '') : '';
     let response: Response;
     try {
       response = await handler(request, ...rest);
     } catch (error) {
-      auditRequest(request, await getAdminSession().catch(() => null), 500);
+      auditRequest(request, await getAdminSession().catch(() => null), 500, body);
       throw error;
     }
-    auditRequest(request, await getAdminSession().catch(() => null), response.status);
+    auditRequest(request, await getAdminSession().catch(() => null), response.status, body);
     return response;
   };
 }

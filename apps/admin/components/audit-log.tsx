@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Download, LoaderCircle, RefreshCw } from 'lucide-react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { ChevronDown, ChevronRight, Download, LoaderCircle, RefreshCw } from 'lucide-react';
 import type { ApiErrorBody } from '@/lib/tastegeo/types';
 import type { AuditEntry } from '@/lib/auth/audit';
 import { ROLE_LABEL, isRole } from '@/lib/auth/roles';
@@ -13,8 +13,44 @@ import { TableWrap, Th, Td } from '@/components/ui/table';
 import { buttonClass, inputClass } from '@/lib/ui';
 import { currentTag, tr, useT } from '@/lib/i18n/client';
 import { k } from '@/lib/i18n/format';
+import { diffDocuments } from '@/lib/tastegeo/compare';
 
 const ACTION_LABEL: Record<string, string> = { LOGIN: k('로그인'), PASSWORD: k('비밀번호'), POST: k('만들기 · 실행'), PUT: k('고치기'), DELETE: k('지우기'), PATCH: k('고치기') };
+
+const parse = (text: string | undefined): unknown => {
+  if (text === undefined) return undefined;
+  try { return JSON.parse(text); } catch { return undefined; }
+};
+
+/** 바꾼 내용 — 전 · 후가 모두 JSON 이면 다른 항목만 표로, 아니면 원문을 나란히. 비밀은 기록할 때 가렸다. */
+function ChangeDetail({ detail }: { detail: NonNullable<AuditEntry['detail']> }) {
+  const t = useT();
+  const before = parse(detail.before);
+  const after = parse(detail.after);
+  if (before !== undefined && after !== undefined) {
+    const rows = diffDocuments(before, after).filter((row) => !row.same);
+    return rows.length === 0 ? <p className="text-xs text-muted">{t('다른 항목이 없습니다.')}</p> : (
+      <table className="w-full text-xs">
+        <thead><tr><th className="py-1 pr-3 text-left font-medium text-muted">{t('항목')}</th><th className="py-1 pr-3 text-left font-medium text-muted">{t('전')}</th><th className="py-1 text-left font-medium text-muted">{t('후')}</th></tr></thead>
+        <tbody>
+          {rows.slice(0, 200).map((row) => (
+            <tr key={row.path} className="align-top">
+              <td className="py-0.5 pr-3 font-mono">{row.path}</td>
+              <td className={`break-all py-0.5 pr-3 font-mono ${row.left === null ? 'text-muted' : 'text-danger'}`}>{row.left ?? t('없음')}</td>
+              <td className={`break-all py-0.5 font-mono ${row.right === null ? 'text-muted' : 'text-ok'}`}>{row.right ?? t('없음')}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    );
+  }
+  return (
+    <div className={`grid gap-3 ${detail.before !== undefined && detail.after !== undefined ? 'md:grid-cols-2' : ''}`}>
+      {detail.before !== undefined ? <div><p className="mb-1 text-xs text-muted">{t('전')}</p><pre className="max-h-72 overflow-auto rounded-md border border-line bg-[var(--bg-deep)] p-2 font-mono text-[11px] leading-5 whitespace-pre-wrap break-all">{detail.before}</pre></div> : null}
+      {detail.after !== undefined ? <div><p className="mb-1 text-xs text-muted">{detail.before !== undefined ? t('후') : t('보낸 내용')}</p><pre className="max-h-72 overflow-auto rounded-md border border-line bg-[var(--bg-deep)] p-2 font-mono text-[11px] leading-5 whitespace-pre-wrap break-all">{detail.after}</pre></div> : null}
+    </div>
+  );
+}
 
 /** 대상 경로를 사람 말로 — 자주 쓰는 API 만. */
 export function describeTarget(target: string): string {
@@ -44,6 +80,7 @@ export function AuditLog() {
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState('');
   const [failedOnly, setFailedOnly] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
@@ -86,15 +123,30 @@ export function AuditLog() {
             <TableWrap label={t('감사 기록')}>
               <thead><tr><Th>{t('때')}</Th><Th>{t('사람')}</Th><Th>{t('동작')}</Th><Th>{t('대상')}</Th><Th>{t('결과')}</Th></tr></thead>
               <tbody>
-                {shown.map((entry, index) => (
-                  <tr key={`${entry.at}-${index}`}>
+                {shown.map((entry, index) => {
+                  const key = `${entry.at}-${index}`;
+                  return (
+                  <Fragment key={key}>
+                  <tr>
                     <Td label={t('때')} className="whitespace-nowrap font-mono text-xs">{new Date(entry.at).toLocaleString(currentTag())}</Td>
                     <Td label={t('사람')}><span className="font-mono text-xs">{entry.user}</span>{isRole(entry.role) ? <span className="ml-1.5 text-xs text-muted">{t(ROLE_LABEL[entry.role])}</span> : null}</Td>
                     <Td label={t('동작')} className="whitespace-nowrap text-xs">{ACTION_LABEL[entry.action] ? t(ACTION_LABEL[entry.action]) : entry.action}</Td>
-                    <Td label={t('대상')}><span className="block text-sm">{describeTarget(entry.target)}</span>{describeTarget(entry.target) !== entry.target ? <span className="break-all font-mono text-[11px] text-muted">{entry.target}</span> : null}</Td>
+                    <Td label={t('대상')}>
+                      <span className="block text-sm">{describeTarget(entry.target)}</span>{describeTarget(entry.target) !== entry.target ? <span className="break-all font-mono text-[11px] text-muted">{entry.target}</span> : null}
+                      {entry.detail ? (
+                        <button type="button" onClick={() => setOpen(open === key ? null : key)} aria-expanded={open === key} className="mt-1 inline-flex items-center gap-1 text-xs text-accent hover:underline">
+                          {open === key ? <ChevronDown size={12} aria-hidden="true" /> : <ChevronRight size={12} aria-hidden="true" />}{t('바뀐 내용')}
+                        </button>
+                      ) : null}
+                    </Td>
                     <Td label={t('결과')}>{entry.ok ? <Badge tone="ok">{entry.status}</Badge> : <Badge tone={entry.status === 403 || entry.status === 401 ? 'warning' : 'danger'}>{entry.status === 403 ? t('거부') : entry.status === 401 ? t('실패') : entry.status}</Badge>}</Td>
                   </tr>
-                ))}
+                  {open === key && entry.detail ? (
+                    <tr><td colSpan={5} className="border-b border-line bg-head/40 px-3 py-2"><ChangeDetail detail={entry.detail} /></td></tr>
+                  ) : null}
+                  </Fragment>
+                  );
+                })}
               </tbody>
             </TableWrap>
           )}

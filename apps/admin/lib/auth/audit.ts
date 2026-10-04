@@ -14,7 +14,30 @@ export type AuditEntry = {
   status: number;
   ok: boolean;
   ip?: string;
+  /** 바꾼 내용 — before 는 바꾸기 전 서버의 문서(카탈로그 고치기 · 지우기), after 는 보낸 본문. 비밀은 가리고 8KB 까지. */
+  detail?: { before?: string; after?: string };
 };
+
+export const DETAIL_MAX = 8 * 1024;
+const SECRET_KEY = /pass|secret|token|key|credential|authorization/i;
+
+/** 본문을 기록용으로 — JSON 이면 비밀스러운 열쇠의 값을 「***」로 가리고 들여 쓴다. 너무 길면 자른다. */
+export function redactBody(text: string): string {
+  let out = text;
+  try {
+    const hide = (value: unknown): unknown => {
+      if (Array.isArray(value)) return value.map(hide);
+      if (value && typeof value === 'object') {
+        return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([key, inner]) => [key, SECRET_KEY.test(key) && inner !== '' && inner !== null ? '***' : hide(inner)]));
+      }
+      return value;
+    };
+    out = JSON.stringify(hide(JSON.parse(text)), null, 2);
+  } catch { /* JSON 이 아니면(SLD · 폼) 그대로 */
+    out = text.replace(/((?:pass|secret|token|key)[^=&\s]*=)[^&\s]*/gi, '$1***');
+  }
+  return out.length > DETAIL_MAX ? `${out.slice(0, DETAIL_MAX)}\n…(${out.length - DETAIL_MAX} more)` : out;
+}
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const MEMORY_LINES = 500;

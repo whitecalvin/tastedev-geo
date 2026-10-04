@@ -56,6 +56,11 @@ test('읽기 전용 운영자는 바꾸지 못하고, 감사 기록에 남는다
   expect(status).toBe(403);
   await viewerContext.close();
 
+  // 계정을 만든 기록에는 보낸 내용이 남고 비밀번호는 가려진다.
+  const audit = await (await page.request.get('/api/audit?limit=50')).json() as { entries: Array<{ action: string; target: string; detail?: { after?: string } }> };
+  const created = audit.entries.find((entry) => entry.action === 'POST' && entry.target === '/api/users');
+  expect(created?.detail?.after).toContain('"password": "***"');
+  expect(created?.detail?.after).toContain('e2e-viewer');
   await page.goto('/admin/system/audit');
   await expect(page.getByRole('main')).toContainText('e2e-viewer');
   await expect(page.getByRole('main')).toContainText('거부');

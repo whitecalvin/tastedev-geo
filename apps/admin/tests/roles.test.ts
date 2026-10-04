@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { forbiddenMessage, requiredRole, roleAtLeast } from '@/lib/auth/roles';
 import { addUser, readUsers, removeUser, toView, updateUser, usernameProblem, usersFilePath, writeUsers } from '@/lib/auth/users';
-import { auditFilePath, describeRequest, readAudit, recordAudit } from '@/lib/auth/audit';
+import { auditFilePath, describeRequest, DETAIL_MAX, readAudit, recordAudit, redactBody } from '@/lib/auth/audit';
 
 const HASH = 'pbkdf2-sha256$210000$c2FsdA$aGFzaA';
 
@@ -65,6 +65,14 @@ describe('operator accounts', () => {
 });
 
 describe('audit trail', () => {
+  it('keeps what was sent with secrets hidden and long bodies cut', () => {
+    const body = redactBody(JSON.stringify({ username: 'kim', password: 'p@ss', nested: { bearerToken: 'x', note: 'ok' }, apiKeys: [] }));
+    assert.deepEqual(JSON.parse(body), { username: 'kim', password: '***', nested: { bearerToken: '***', note: 'ok' }, apiKeys: '***' });
+    assert.equal(redactBody('kill_all=all&token=abc'), 'kill_all=all&token=***');
+    assert.equal(redactBody('<sld>x</sld>'), '<sld>x</sld>');
+    assert.ok(redactBody('x'.repeat(DETAIL_MAX + 10)).endsWith('…(10 more)'));
+  });
+
   it('appends JSONL, reads newest first and keeps secrets out of targets', () => {
     assert.equal(auditFilePath({ TASTEGEO_ADMIN_CREDENTIALS_FILE: '/a/credentials' }), join('/a', 'audit.jsonl'));
     assert.deepEqual(describeRequest('put', 'http://h/api/servers/x?token=abc&name=roads'), { action: 'PUT', target: '/api/servers/x?name=roads' });
