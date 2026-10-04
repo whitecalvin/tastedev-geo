@@ -108,3 +108,24 @@ if ! grep -q '^TASTEGEO_ADMIN_SERVERS_FILE=' /etc/tastegeo/admin.env; then
   # 다중 서버 연결 전에 설치한 PC — 연결 목록 파일 자리만 더한다.
   echo 'TASTEGEO_ADMIN_SERVERS_FILE=/var/lib/tastegeo/admin/servers.json' >>/etc/tastegeo/admin.env
 fi
+if ! grep -q '^TASTEGEO_SERVICE_CONTROL=' /etc/tastegeo/admin.env; then
+  # 대시보드의 서버 시작 · 종료 — 관리자 웹이 이 장비의 tastegeo.service 를 systemctl 로 다룬다(apps/admin/lib/system/service.ts).
+  printf '%s\n' 'TASTEGEO_SERVICE_CONTROL=systemd' 'TASTEGEO_SERVICE_NAME=tastegeo.service' >>/etc/tastegeo/admin.env
+fi
+# 관리자 웹(사용자 tastegeo)에게 tastegeo.service 의 start · stop · restart 만 허락한다. 다른 유닛 · 다른 동작은 그대로 막힌다.
+# JS 규칙을 읽는 polkit(0.106 이상)에서만 듣는다. 옛 polkit 이면 대시보드가 권한 없음을 알린다.
+if [ -d /usr/share/polkit-1/rules.d ] || [ -d /etc/polkit-1/rules.d ]; then
+  install -d -m 0755 /etc/polkit-1/rules.d
+  cat >/etc/polkit-1/rules.d/50-tastegeo-admin.rules <<'RULES'
+// Managed by the TASTEGEO package: the admin console may start, stop and restart the TASTEGEO server only.
+polkit.addRule(function (action, subject) {
+  if (action.id === "org.freedesktop.systemd1.manage-units" && subject.user === "tastegeo") {
+    var verb = action.lookup("verb");
+    if (action.lookup("unit") === "tastegeo.service" && (verb === "start" || verb === "stop" || verb === "restart")) {
+      return polkit.Result.YES;
+    }
+  }
+});
+RULES
+  chmod 0644 /etc/polkit-1/rules.d/50-tastegeo-admin.rules
+fi

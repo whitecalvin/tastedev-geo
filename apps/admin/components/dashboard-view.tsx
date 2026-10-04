@@ -12,6 +12,8 @@ import { Notice } from '@/components/ui/notice';
 import { buttonClass } from '@/lib/ui';
 import { StatusBadge } from './status-badge';
 import { JsonViewer } from './json-viewer';
+import { ServiceControl } from './service-control';
+import { DEFAULT_SERVER_ID } from '@/lib/servers/kinds';
 
 export function DashboardView({ initial }: { initial: DashboardSnapshot }) {
   const [snapshot, setSnapshot] = useState(initial);
@@ -66,14 +68,18 @@ export function DashboardView({ initial }: { initial: DashboardSnapshot }) {
           </TableWrap>
         </Section>
 
-        <Section title="서버 응답" aside="Health probe">
-          <FieldGrid label="서버 응답">
-            <Field label="준비 상태"><StatusBadge state={snapshot.ready ? 'healthy' : snapshot.live ? 'degraded' : 'offline'} /></Field>
-            <Field label="응답 시간"><span className="num font-mono">{snapshot.responseTimeMs ?? '—'}</span> <span className="text-xs text-muted">ms</span></Field>
-            <Field label="버전"><span className="font-mono">{snapshot.version}</span></Field>
-            <Field label="빌드"><span className="font-mono break-all">{snapshot.build}</span></Field>
-          </FieldGrid>
-        </Section>
+        <div className="flex flex-col gap-8">
+          <Section title="서버 응답" aside="Health probe">
+            <FieldGrid label="서버 응답">
+              <Field label="준비 상태"><StatusBadge state={snapshot.ready ? 'healthy' : snapshot.live ? 'degraded' : 'offline'} /></Field>
+              <Field label="응답 시간"><span className="num font-mono">{snapshot.responseTimeMs ?? '—'}</span> <span className="text-xs text-muted">ms</span></Field>
+              <Field label="버전"><span className="font-mono">{snapshot.version}</span></Field>
+              <Field label="빌드"><span className="font-mono break-all">{snapshot.build}</span></Field>
+            </FieldGrid>
+          </Section>
+          {/* 기본 연결은 이 장비의 서버다 — 그때만 서비스 시작 · 종료를 보인다(components/service-control.tsx). */}
+          {snapshot.server.id === DEFAULT_SERVER_ID ? <ServiceControl onSettled={() => void refresh()} /> : null}
+        </div>
       </div>
 
       <Section title="시스템 응답 원본">

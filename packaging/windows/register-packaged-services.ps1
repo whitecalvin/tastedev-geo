@@ -230,6 +230,10 @@ if ($null -eq (Read-EnvironmentValue $adminEnvironment 'TASTEGEO_ADMIN_SERVERS_F
     # 다중 서버 연결 전에 설치한 PC — 연결 목록 파일 자리만 더한다.
     [IO.File]::AppendAllText($adminEnvironment, "TASTEGEO_ADMIN_SERVERS_FILE=$serversFile`r`n", (New-Object Text.UTF8Encoding($false)))
 }
+if ($null -eq (Read-EnvironmentValue $adminEnvironment 'TASTEGEO_SERVICE_CONTROL')) {
+    # 대시보드의 서버 시작 · 종료 — 관리자 웹이 이 PC 의 서버 서비스를 sc.exe 로 다룬다(apps/admin/lib/system/service.ts).
+    [IO.File]::AppendAllText($adminEnvironment, "TASTEGEO_SERVICE_CONTROL=windows`r`nTASTEGEO_SERVICE_NAME=$serverServiceName`r`n", (New-Object Text.UTF8Encoding($false)))
+}
 
 $serverSpecPath = Join-Path $serviceRoot 'server.json'
 $adminSpecPath = Join-Path $serviceRoot 'admin.json'
@@ -287,6 +291,17 @@ foreach ($definition in $definitions) {
     Set-LocalServiceAccount $definition.Name
     Invoke-Sc @('failure', $definition.Name, 'reset=', '86400', 'actions=', 'restart/60000/restart/60000/restart/60000')
     Invoke-Sc @('failureflag', $definition.Name, '1')
+}
+
+# 관리자 웹(LocalService)에게 서버 서비스의 시작 · 중지 · 상태 보기만 허락한다(RP 시작 · WP 중지 · LC/LO 상태 · RC 읽기).
+$serverSddl = (@(& sc.exe sdshow $serverServiceName) | Where-Object { $_ -match '^D:' } | Select-Object -First 1)
+if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($serverSddl)) { throw "Failed to read the security descriptor of $serverServiceName." }
+$serverSddl = $serverSddl.Trim()
+$localServiceAce = '(A;;RPWPLCLORC;;;LS)'
+if (-not $serverSddl.Contains($localServiceAce)) {
+    $at = $serverSddl.IndexOf('S:')
+    $serverSddl = if ($at -lt 0) { $serverSddl + $localServiceAce } else { $serverSddl.Substring(0, $at) + $localServiceAce + $serverSddl.Substring($at) }
+    Invoke-Sc @('sdset', $serverServiceName, $serverSddl)
 }
 
 # 켜기 — 서버가 못 뜨더라도(설정 · 데이터 문제) 설치는 끝내고, 관리자 웹에서 서버 상태를 본다.

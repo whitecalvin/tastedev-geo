@@ -29,8 +29,8 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use tastegeo_datastore_api::RasterStore as _;
 use tastegeo_observability::{
-    AuditEvent, AuditOutcome, EventSink, Metrics, NullEventSink, OutcomeLabel, RequestEvent,
-    ServiceLabel,
+    AuditEvent, AuditOutcome, EventSink, LogLevel, LogQuery, Metrics, NullEventSink, OutcomeLabel,
+    RequestEvent, RingLog, ServiceLabel,
 };
 use tastegeo_ogc_common::{OgcException, RequestContext};
 use tastegeo_security::{
@@ -10868,6 +10868,7 @@ pub struct AppState {
     events: Arc<dyn EventSink>,
     metrics: Arc<Metrics>,
     tile_cache_metrics: Option<Arc<tastegeo_tile_cache::FileTileCache>>,
+    log_buffer: Option<Arc<RingLog>>,
     client_ip_policy: ClientIpPolicy,
     ows_handler: Option<Arc<dyn OwsHandler>>,
     rest_catalog: Option<Arc<ReloadableOwsHandler>>,
@@ -10890,6 +10891,7 @@ impl AppState {
             events: Arc::new(NullEventSink),
             metrics: Arc::new(Metrics::default()),
             tile_cache_metrics: None,
+            log_buffer: None,
             client_ip_policy: ClientIpPolicy::default(),
             ows_handler: None,
             rest_catalog: None,
@@ -10915,6 +10917,15 @@ impl AppState {
     pub fn with_observability(mut self, events: Arc<dyn EventSink>, metrics: Arc<Metrics>) -> Self {
         self.events = events;
         self.metrics = metrics;
+        self
+    }
+
+    /// Keeps recent request, audit and lifecycle lines in `log` and serves them on `/admin/logs`.
+    /// The ring also becomes the event sink.
+    #[must_use]
+    pub fn with_log_buffer(mut self, log: Arc<RingLog>) -> Self {
+        self.events = log.clone();
+        self.log_buffer = Some(log);
         self
     }
 
@@ -11082,6 +11093,20 @@ pub fn router(state: AppState) -> Router {
             "/rest/reset",
             axum::routing::post(rest_catalog_reset).put(rest_catalog_reset),
         )
+        .route("/gwc/rest/layers", get(gwc_layers))
+        .route("/gwc/rest/layers.json", get(gwc_layers))
+        .route("/gwc/rest/layers/{layer}", get(gwc_layer))
+        .route("/gwc/rest/seed", get(gwc_seed_tasks).post(gwc_kill_all))
+        .route("/gwc/rest/seed.json", get(gwc_seed_tasks))
+        .route(
+            "/gwc/rest/seed/{layer}",
+            get(gwc_seed_layer_tasks).post(gwc_seed_layer),
+        )
+        .route("/gwc/rest/masstruncate", axum::routing::post(gwc_mass_truncate))
+        .route("/gwc/rest/diskquota", get(gwc_disk_quota))
+        .route("/gwc/rest/diskquota.json", get(gwc_disk_quota))
+        .route("/gwc/rest/gridsets", get(gwc_gridsets))
+        .route("/gwc/rest/gridsets.json", get(gwc_gridsets))
         .route(
             "/rest/resource",
             get(rest_resource_root).head(rest_resource_root),
@@ -11423,6 +11448,7 @@ pub fn router(state: AppState) -> Router {
                 .delete(rest_delete_wfs_store),
         )
         .route("/admin/reload", axum::routing::post(admin_reload))
+        .route("/admin/logs", get(admin_logs))
         .with_state(state.clone())
         .layer(from_fn_with_state(state, global_concurrency))
         .layer(
@@ -11489,6 +11515,8 @@ fn rejects_browser_authenticated_write(
 ) -> bool {
     let protected_path = path == "/rest"
         || path.starts_with("/rest/")
+        || path == "/gwc/rest"
+        || path.starts_with("/gwc/rest/")
         || path == "/admin"
         || path.starts_with("/admin/");
     let unsafe_method = method == http::Method::POST
@@ -12916,6 +12944,361 @@ async fn rest_catalog_reload(State(state): State<AppState>, headers: HeaderMap) 
         }
         Err(_) => (StatusCode::INTERNAL_SERVER_ERROR, "reload failed").into_response(),
     }
+}
+
+// ── Recent server log for the admin console ───────────────────────────────────────────────
+//
+// GET /admin/logs?after=<seq>&level=info|warn|error&q=<text>&limit=<n>
+// Lines come from the in-memory ring (RingLog) that also receives request and audit events.
+// A viewer polls with after=<last_seq> to follow new lines. Needs REST collection "logs" read.
+
+const LOG_COLLECTION: &str = "logs";
+
+async fn admin_logs(
+    State(state): State<AppState>,
+    uri: axum::http::Uri,
+    headers: HeaderMap,
+) -> Response {
+    let _principal = rest_principal!(
+        &state,
+        &headers,
+        Action::Read,
+        authorize_rest_collection(&state, &headers, Action::Read, LOG_COLLECTION)
+    );
+    let Some(log) = state.log_buffer.clone() else {
+        return (StatusCode::SERVICE_UNAVAILABLE, "server log unavailable").into_response();
+    };
+    let mut query = LogQuery {
+        limit: 500,
+        ..LogQuery::default()
+    };
+    for (key, value) in form_urlencoded::parse(uri.query().unwrap_or_default().as_bytes()) {
+        match key.as_ref() {
+            "after" => match value.parse::<u64>() {
+                Ok(after) => query.after = Some(after),
+                Err(_) => return (StatusCode::BAD_REQUEST, "after must be a number").into_response(),
+            },
+            "level" => {
+                query.min_level = match value.as_ref() {
+                    "info" | "" => None,
+                    "warn" => Some(LogLevel::Warn),
+                    "error" => Some(LogLevel::Error),
+                    _ => {
+                        return (StatusCode::BAD_REQUEST, "level must be info, warn or error")
+                            .into_response();
+                    }
+                }
+            }
+            "q" if value.chars().count() <= 200 => query.text = Some(value.into_owned()),
+            "q" => return (StatusCode::BAD_REQUEST, "q is too long").into_response(),
+            "limit" => match value.parse::<usize>() {
+                Ok(limit) if limit > 0 => query.limit = limit.min(2_000),
+                _ => return (StatusCode::BAD_REQUEST, "limit must be positive").into_response(),
+            },
+            _ => {}
+        }
+    }
+    let page = log.query(&query);
+    bounded_json(&page, state.limits.max_output_bytes)
+}
+
+// ── Tile cache management: a bounded GeoWebCache REST compatible subset ────────────────
+//
+// The admin console (apps/admin, tile cache screen) and GeoWebCache tooling use these paths:
+//   GET  /gwc/rest/layers[.json]               layers the WMTS cache serves (published layers and layer groups)
+//   GET  /gwc/rest/layers/{layer}[.json]       cache settings of one layer plus the bytes it occupies
+//   GET  /gwc/rest/seed[.json] · seed/{layer}  running tasks; seeding is not offered yet, so always empty
+//   POST /gwc/rest/seed/{layer}[.json]         seedRequest type=truncate clears that layer (the whole layer: cache
+//                                              entries are content addressed, so zoom ranges cannot be selected);
+//                                              seed and reseed answer 501
+//   POST /gwc/rest/seed[/{layer}]              kill_all form posts succeed without work (no tasks exist)
+//   POST /gwc/rest/masstruncate                <truncateLayer><layerName>…</layerName></truncateLayer>
+//   GET  /gwc/rest/diskquota[.json]            cache limits and occupancy
+//   GET  /gwc/rest/gridsets[.json]             matrix sets the WMTS cache uses
+// Reads need REST collection "gwc" read, changes need write. Servers without a tile cache answer 503.
+
+const GWC_COLLECTION: &str = "gwc";
+const GWC_MATRIX_SET: &str = "EPSG:900913";
+const GWC_FORMATS: [&str; 2] = ["image/png", "image/jpeg"];
+
+fn gwc_name(raw: &str) -> Option<String> {
+    let name = raw
+        .strip_suffix(".json")
+        .or_else(|| raw.strip_suffix(".xml"))
+        .unwrap_or(raw);
+    (!name.is_empty()
+        && name.len() <= 320
+        && !name.contains('/')
+        && !name.chars().any(char::is_control))
+    .then(|| name.to_owned())
+}
+
+fn gwc_cached_layers(state: &AppState) -> Option<Vec<String>> {
+    let (_, catalog) = state.rest_catalog.as_ref()?.catalog_snapshot()?;
+    let mut names = catalog
+        .layers
+        .keys()
+        .chain(catalog.layer_groups.keys())
+        .cloned()
+        .collect::<Vec<_>>();
+    names.sort();
+    names.dedup();
+    Some(names)
+}
+
+fn gwc_cache_unavailable() -> Response {
+    (StatusCode::SERVICE_UNAVAILABLE, "tile cache unavailable").into_response()
+}
+
+fn gwc_cache_failure(error: tastegeo_tile_cache::CacheError) -> Response {
+    match error {
+        tastegeo_tile_cache::CacheError::InvalidKey => {
+            (StatusCode::BAD_REQUEST, "invalid layer").into_response()
+        }
+        _ => (StatusCode::SERVICE_UNAVAILABLE, "tile cache unavailable").into_response(),
+    }
+}
+
+async fn gwc_truncate_layer(state: &AppState, layer: String) -> Response {
+    let Some(cache) = state.tile_cache_metrics.clone() else {
+        return gwc_cache_unavailable();
+    };
+    let Some(known) = gwc_cached_layers(state) else {
+        return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
+    };
+    if !known.contains(&layer) {
+        return StatusCode::NOT_FOUND.into_response();
+    }
+    match tokio::task::spawn_blocking(move || cache.invalidate_layer(&layer)).await {
+        Ok(Ok(())) => StatusCode::OK.into_response(),
+        Ok(Err(error)) => gwc_cache_failure(error),
+        Err(_) => (StatusCode::SERVICE_UNAVAILABLE, "tile cache unavailable").into_response(),
+    }
+}
+
+async fn gwc_layers(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let principal = rest_principal!(
+        &state,
+        &headers,
+        Action::Read,
+        authorize_rest_collection(&state, &headers, Action::Read, GWC_COLLECTION)
+    );
+    if state.tile_cache_metrics.is_none() {
+        return gwc_cache_unavailable();
+    }
+    let Some(names) = gwc_cached_layers(&state) else {
+        return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
+    };
+    emit_rest_success(&state, &headers, &principal, Action::Read, "gwc-layer-list");
+    bounded_json(&names, state.limits.max_output_bytes)
+}
+
+async fn gwc_layer(
+    State(state): State<AppState>,
+    axum::extract::Path(raw): axum::extract::Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let principal = rest_principal!(
+        &state,
+        &headers,
+        Action::Read,
+        authorize_rest_collection(&state, &headers, Action::Read, GWC_COLLECTION)
+    );
+    let Some(layer) = gwc_name(&raw) else {
+        return (StatusCode::BAD_REQUEST, "invalid layer").into_response();
+    };
+    let Some(cache) = state.tile_cache_metrics.clone() else {
+        return gwc_cache_unavailable();
+    };
+    let Some(known) = gwc_cached_layers(&state) else {
+        return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
+    };
+    if !known.contains(&layer) {
+        return StatusCode::NOT_FOUND.into_response();
+    }
+    let measured = layer.clone();
+    let bytes = match tokio::task::spawn_blocking(move || cache.layer_bytes(&measured)).await {
+        Ok(Ok(bytes)) => bytes,
+        Ok(Err(error)) => return gwc_cache_failure(error),
+        Err(_) => {
+            return (StatusCode::SERVICE_UNAVAILABLE, "tile cache unavailable").into_response();
+        }
+    };
+    emit_rest_success(&state, &headers, &principal, Action::Read, "gwc-layer");
+    bounded_json(
+        &serde_json::json!({
+            "GeoServerLayer": {
+                "name": layer,
+                "enabled": true,
+                "mimeFormats": GWC_FORMATS,
+                "gridSubsets": [{ "gridSetName": GWC_MATRIX_SET }],
+                "metaWidthHeight": [1, 1],
+                "expireCache": 0,
+                "blobStoreId": "tastegeo",
+                "tastegeo": { "cachedBytes": bytes, "truncateScope": "layer" }
+            }
+        }),
+        state.limits.max_output_bytes,
+    )
+}
+
+async fn gwc_seed_tasks(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let principal = rest_principal!(
+        &state,
+        &headers,
+        Action::Read,
+        authorize_rest_collection(&state, &headers, Action::Read, GWC_COLLECTION)
+    );
+    emit_rest_success(&state, &headers, &principal, Action::Read, "gwc-seed-tasks");
+    bounded_json(
+        &serde_json::json!({ "long-array-array": [] }),
+        state.limits.max_output_bytes,
+    )
+}
+
+async fn gwc_seed_layer_tasks(
+    State(state): State<AppState>,
+    axum::extract::Path(_raw): axum::extract::Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    gwc_seed_tasks(State(state), headers).await
+}
+
+async fn gwc_kill_all(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let principal = rest_principal!(
+        &state,
+        &headers,
+        Action::Write,
+        authorize_rest_collection(&state, &headers, Action::Write, GWC_COLLECTION)
+    );
+    // No seeding tasks exist, so stopping all of them is already done.
+    emit_rest_success(&state, &headers, &principal, Action::Write, "gwc-kill-all");
+    StatusCode::OK.into_response()
+}
+
+async fn gwc_seed_layer(
+    State(state): State<AppState>,
+    axum::extract::Path(raw): axum::extract::Path<String>,
+    headers: HeaderMap,
+    body: axum::body::Bytes,
+) -> Response {
+    let principal = rest_principal!(
+        &state,
+        &headers,
+        Action::Write,
+        authorize_rest_collection(&state, &headers, Action::Write, GWC_COLLECTION)
+    );
+    if body.len() > state.limits.max_body_bytes {
+        return (StatusCode::PAYLOAD_TOO_LARGE, "request too large").into_response();
+    }
+    let Some(layer) = gwc_name(&raw) else {
+        return (StatusCode::BAD_REQUEST, "invalid layer").into_response();
+    };
+    if body.starts_with(b"kill_all=") {
+        emit_rest_success(&state, &headers, &principal, Action::Write, "gwc-kill-all");
+        return StatusCode::OK.into_response();
+    }
+    let Ok(document) = serde_json::from_slice::<serde_json::Value>(&body) else {
+        return (StatusCode::BAD_REQUEST, "invalid seed request").into_response();
+    };
+    let request = &document["seedRequest"];
+    if let Some(named) = request["name"].as_str()
+        && named != layer
+    {
+        return (StatusCode::BAD_REQUEST, "seed request names another layer").into_response();
+    }
+    match request["type"].as_str() {
+        Some("truncate") => {
+            let response = gwc_truncate_layer(&state, layer).await;
+            if response.status() == StatusCode::OK {
+                emit_rest_success(&state, &headers, &principal, Action::Write, "gwc-truncate");
+            }
+            response
+        }
+        Some("seed" | "reseed") => (
+            StatusCode::NOT_IMPLEMENTED,
+            "tile seeding is not available yet; tiles are cached when first requested",
+        )
+            .into_response(),
+        _ => (StatusCode::BAD_REQUEST, "seed request type must be seed, reseed or truncate")
+            .into_response(),
+    }
+}
+
+async fn gwc_mass_truncate(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    body: axum::body::Bytes,
+) -> Response {
+    let principal = rest_principal!(
+        &state,
+        &headers,
+        Action::Write,
+        authorize_rest_collection(&state, &headers, Action::Write, GWC_COLLECTION)
+    );
+    if body.len() > state.limits.max_body_bytes {
+        return (StatusCode::PAYLOAD_TOO_LARGE, "request too large").into_response();
+    }
+    let Ok(text) = std::str::from_utf8(&body) else {
+        return (StatusCode::BAD_REQUEST, "invalid truncate request").into_response();
+    };
+    let layer = text
+        .split_once("<layerName>")
+        .and_then(|(_, rest)| rest.split_once("</layerName>"))
+        .map(|(name, _)| {
+            name.trim()
+                .replace("&lt;", "<")
+                .replace("&gt;", ">")
+                .replace("&quot;", "\"")
+                .replace("&apos;", "'")
+                .replace("&amp;", "&")
+        });
+    let Some(layer) = layer.filter(|name| text.contains("<truncateLayer") && gwc_name(name).is_some())
+    else {
+        return (StatusCode::BAD_REQUEST, "invalid truncate request").into_response();
+    };
+    let response = gwc_truncate_layer(&state, layer).await;
+    if response.status() == StatusCode::OK {
+        emit_rest_success(&state, &headers, &principal, Action::Write, "gwc-mass-truncate");
+    }
+    response
+}
+
+async fn gwc_disk_quota(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let principal = rest_principal!(
+        &state,
+        &headers,
+        Action::Read,
+        authorize_rest_collection(&state, &headers, Action::Read, GWC_COLLECTION)
+    );
+    let Some(cache) = state.tile_cache_metrics.clone() else {
+        return gwc_cache_unavailable();
+    };
+    let (max_tile_bytes, max_total_bytes) = cache.limits();
+    let used = cache.stats().occupancy_bytes;
+    emit_rest_success(&state, &headers, &principal, Action::Read, "gwc-disk-quota");
+    bounded_json(
+        &serde_json::json!({
+            "org.geowebcache.diskquota.DiskQuotaConfig": {
+                "enabled": true,
+                "globalQuota": { "bytes": max_total_bytes },
+                "globalExpirationPolicyName": "FIFO",
+                "tastegeo": { "usedBytes": used, "maxTileBytes": max_tile_bytes }
+            }
+        }),
+        state.limits.max_output_bytes,
+    )
+}
+
+async fn gwc_gridsets(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let principal = rest_principal!(
+        &state,
+        &headers,
+        Action::Read,
+        authorize_rest_collection(&state, &headers, Action::Read, GWC_COLLECTION)
+    );
+    emit_rest_success(&state, &headers, &principal, Action::Read, "gwc-gridsets");
+    bounded_json(&[GWC_MATRIX_SET], state.limits.max_output_bytes)
 }
 
 async fn rest_catalog_reset(State(state): State<AppState>, headers: HeaderMap) -> Response {
@@ -33091,6 +33474,222 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+    }
+
+    #[tokio::test]
+    async fn admin_logs_follow_recent_lines_and_require_a_grant() {
+        let log = Arc::new(tastegeo_observability::RingLog::new(100, false));
+        log.server(tastegeo_observability::LogLevel::Info, "started");
+        let grants = vec![tastegeo_security::Grant {
+            role: "reader".to_owned(),
+            action: Action::Read,
+            resource: SecuredResource {
+                service: "REST".to_owned(),
+                workspace: None,
+                layer: Some("logs".to_owned()),
+            },
+        }];
+        let app = router(
+            AppState::new(RequestLimits::default())
+                .with_security(Arc::new(TestAuthenticator), Arc::new(Policy::new(grants)))
+                .with_log_buffer(log.clone()),
+        );
+        let read = |response: Response| async move {
+            let body = to_bytes(response.into_body(), 256 * 1024).await.unwrap();
+            serde_json::from_slice::<serde_json::Value>(&body).unwrap()
+        };
+        let response = app
+            .clone()
+            .oneshot(Request::get("/admin/logs").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let page = read(response).await;
+        assert_eq!(page["capacity"], 100);
+        assert_eq!(page["entries"][0]["message"], "started");
+        let last = page["last_seq"].as_u64().unwrap();
+        // The request itself was logged through the event sink, after the page was taken.
+        let response = app
+            .clone()
+            .oneshot(
+                Request::get(format!("/admin/logs?after={last}&level=info"))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let page = read(response).await;
+        assert!(page["entries"].as_array().unwrap().iter().all(|line| line["seq"].as_u64().unwrap() > last));
+        let response = app
+            .clone()
+            .oneshot(Request::get("/admin/logs?level=loud").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+
+        let denied = router(
+            AppState::new(RequestLimits::default())
+                .with_security(Arc::new(TestAuthenticator), Arc::new(Policy::default()))
+                .with_log_buffer(log),
+        );
+        let response = denied
+            .oneshot(Request::get("/admin/logs").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    }
+
+    #[tokio::test]
+    #[allow(clippy::too_many_lines)]
+    async fn gwc_rest_lists_layers_reports_usage_and_truncates_one_layer() {
+        let mut catalog = tastegeo_catalog::Catalog::default();
+        for name in ["demo:roads", "demo:rivers"] {
+            catalog.layers.insert(
+                name.to_owned(),
+                tastegeo_catalog::Layer {
+                    name: name.to_owned(),
+                    resource: name.to_owned(),
+                    default_style: None,
+                    queryable: true,
+                },
+            );
+        }
+        let runtime = Arc::new(ReloadableOwsHandler::new_with_catalog(
+            Arc::new(NamedOwsHandler("gwc")),
+            catalog,
+        ));
+        let root = tempfile::tempdir().unwrap();
+        let cache = Arc::new(tastegeo_tile_cache::FileTileCache::open(root.path(), 1024, 1024 * 1024).unwrap());
+        let tile = |layer: &str| tastegeo_tile_cache::TileKey {
+            layer: layer.to_owned(),
+            style: "default".to_owned(),
+            matrix_set: "EPSG:900913".to_owned(),
+            matrix: "EPSG:900913:0".to_owned(),
+            row: 0,
+            column: 0,
+            format: "image/png".to_owned(),
+            dimensions: BTreeMap::new(),
+        };
+        cache.put(&tile("demo:roads"), b"road tile").unwrap();
+        cache.put(&tile("demo:rivers"), b"river tile").unwrap();
+        let grants = [Action::Read, Action::Write]
+            .into_iter()
+            .map(|action| tastegeo_security::Grant {
+                role: "reader".to_owned(),
+                action,
+                resource: SecuredResource {
+                    service: "REST".to_owned(),
+                    workspace: None,
+                    layer: Some("gwc".to_owned()),
+                },
+            })
+            .collect();
+        let app = router(
+            AppState::new(RequestLimits::default())
+                .with_security(Arc::new(TestAuthenticator), Arc::new(Policy::new(grants)))
+                .with_rest_catalog(runtime)
+                .with_tile_cache_metrics(Some(cache.clone())),
+        );
+        let get = |path: &str| Request::get(path).body(Body::empty()).unwrap();
+        let read = |response: Response| async move {
+            let body = to_bytes(response.into_body(), 64 * 1024).await.unwrap();
+            serde_json::from_slice::<serde_json::Value>(&body).unwrap()
+        };
+
+        let response = app.clone().oneshot(get("/gwc/rest/layers.json")).await.unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(read(response).await, serde_json::json!(["demo:rivers", "demo:roads"]));
+
+        let response = app.clone().oneshot(get("/gwc/rest/layers/demo:roads.json")).await.unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let layer = read(response).await;
+        assert_eq!(layer["GeoServerLayer"]["name"], "demo:roads");
+        assert_eq!(layer["GeoServerLayer"]["gridSubsets"][0]["gridSetName"], "EPSG:900913");
+        assert!(layer["GeoServerLayer"]["tastegeo"]["cachedBytes"].as_u64().unwrap() > 0);
+        let response = app.clone().oneshot(get("/gwc/rest/layers/demo:missing.json")).await.unwrap();
+        assert_eq!(response.status(), StatusCode::NOT_FOUND);
+
+        let response = app.clone().oneshot(get("/gwc/rest/seed.json")).await.unwrap();
+        assert_eq!(read(response).await, serde_json::json!({ "long-array-array": [] }));
+        let response = app.clone().oneshot(get("/gwc/rest/diskquota.json")).await.unwrap();
+        let quota = read(response).await;
+        assert_eq!(quota["org.geowebcache.diskquota.DiskQuotaConfig"]["globalQuota"]["bytes"], 1024 * 1024);
+        let response = app.clone().oneshot(get("/gwc/rest/gridsets.json")).await.unwrap();
+        assert_eq!(read(response).await, serde_json::json!(["EPSG:900913"]));
+
+        let seed = |kind: &str| {
+            Request::post("/gwc/rest/seed/demo:roads.json")
+                .header("content-type", "application/json")
+                .body(Body::from(format!(
+                    r#"{{"seedRequest":{{"name":"demo:roads","gridSetId":"EPSG:900913","zoomStart":0,"zoomStop":3,"format":"image/png","type":"{kind}","threadCount":1}}}}"#
+                )))
+                .unwrap()
+        };
+        let response = app.clone().oneshot(seed("seed")).await.unwrap();
+        assert_eq!(response.status(), StatusCode::NOT_IMPLEMENTED);
+        let response = app.clone().oneshot(seed("truncate")).await.unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(cache.layer_bytes("demo:roads").unwrap(), 0);
+        assert!(cache.layer_bytes("demo:rivers").unwrap() > 0);
+
+        let response = app
+            .clone()
+            .oneshot(
+                Request::post("/gwc/rest/masstruncate")
+                    .header("content-type", "text/xml")
+                    .body(Body::from("<truncateLayer><layerName>demo:rivers</layerName></truncateLayer>"))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(cache.layer_bytes("demo:rivers").unwrap(), 0);
+
+        let response = app
+            .clone()
+            .oneshot(
+                Request::post("/gwc/rest/masstruncate")
+                    .header("content-type", "text/xml")
+                    .body(Body::from("<truncateLayer><layerName>demo:unknown</layerName></truncateLayer>"))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::NOT_FOUND);
+
+        let response = app
+            .clone()
+            .oneshot(
+                Request::post("/gwc/rest/seed")
+                    .header("content-type", "application/x-www-form-urlencoded")
+                    .body(Body::from("kill_all=all"))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+
+        // Browser cross-site writes are refused like other REST writes.
+        let response = app
+            .clone()
+            .oneshot(
+                Request::post("/gwc/rest/masstruncate")
+                    .header("origin", "https://evil.example")
+                    .body(Body::from("<truncateLayer><layerName>demo:rivers</layerName></truncateLayer>"))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::FORBIDDEN);
+
+        // Without a grant, the cache stays private.
+        let denied = router(
+            AppState::new(RequestLimits::default())
+                .with_security(Arc::new(TestAuthenticator), Arc::new(Policy::default()))
+                .with_tile_cache_metrics(Some(cache)),
+        );
+        let response = denied.oneshot(get("/gwc/rest/layers.json")).await.unwrap();
+        assert_eq!(response.status(), StatusCode::FORBIDDEN);
     }
 
     #[tokio::test]

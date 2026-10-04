@@ -18,7 +18,7 @@ import { StatusDot } from '@/components/servers/server-badges';
 const KIND_NAMES: Record<string, string> = {
   folder: '폴더', workspace: '워크스페이스', namespace: '네임스페이스', datastore: '데이터스토어', coveragestore: '커버리지스토어',
   featuretype: '피처 타입', coverage: '커버리지', layer: '레이어', style: '스타일', layergroup: '레이어 그룹', service: '서비스',
-  dashboard: '화면', map: '화면', tilecache: '화면', status: '화면', settings: '화면', logging: '화면', security: '화면', operations: '화면',
+  dashboard: '화면', map: '화면', tilecache: '화면', status: '화면', settings: '화면', logging: '화면', logs: '화면', security: '화면', operations: '화면',
 };
 
 export { resourceOfHref } from '@/lib/servers/catalog-links';

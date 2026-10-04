@@ -16,7 +16,8 @@ import { activeServer, useServers } from '@/components/servers/server-store';
 
 /**
  * 타일 캐시 — GeoWebCache REST 로 캐시하는 레이어를 보고, 타일을 미리 만들고(seed) · 다시 만들고(reseed) · 비운다(truncate).
- * GeoServer 는 바로 쓴다. TASTEGEO 는 같은 꼴의 관리 API 를 서버에 더하는 중이라, 없으면 그렇다고 알린다.
+ * GeoServer 와 TASTEGEO 모두 같은 꼴(GeoWebCache REST)로 다룬다. TASTEGEO 는 비우기를 레이어 통째로 하고, 미리 만들기는 아직 없어 501 을 그대로 알린다.
+ * 옛 TASTEGEO 처럼 API 가 없으면 그렇다고 알린다.
  * 돌고 있는 작업은 3초마다 다시 묻고, 모두 · 레이어별로 멈출 수 있다. 대리 API: /api/tastegeo/gwc/<경로>(lib/tastegeo/tile-cache.ts).
  */
 
@@ -99,7 +100,7 @@ export function TileCache() {
       {notice ? <Notice tone={notice.tone} onClose={() => setNotice(null)}>{notice.text}</Notice> : null}
       {unsupported ? (
         <Notice tone="warning" title="타일 캐시를 관리할 수 없습니다">
-          {unsupported}{server?.kind === 'tastegeo' ? ' TASTEGEO 는 WMTS 타일을 캐시하지만, 관리 API 는 다음 판에서 더합니다.' : ''}
+          {unsupported}{server?.kind === 'tastegeo' ? ' 타일 캐시 관리 API 가 없는 옛 TASTEGEO 입니다. 서버를 새 판으로 올리면 쓸 수 있습니다.' : ''}
         </Notice>
       ) : null}
 

@@ -461,6 +461,30 @@ impl FileTileCache {
         Ok(())
     }
 
+    /// Bytes stored for one layer (every style, matrix set, format and revision).
+    /// Returns zero when nothing of the layer is cached yet.
+    ///
+    /// # Errors
+    /// Returns a stable error for an invalid layer or unsafe storage.
+    pub fn layer_bytes(&self, layer: &str) -> Result<u64, CacheError> {
+        validate_text(layer)?;
+        let directory = self.root.join(hex(&Sha256::digest(layer.as_bytes())));
+        match directory.symlink_metadata() {
+            Ok(metadata) if metadata.file_type().is_symlink() || !metadata.is_dir() => {
+                Err(CacheError::Unavailable)
+            }
+            Ok(_) => directory_bytes(&directory),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(0),
+            Err(_) => Err(CacheError::Unavailable),
+        }
+    }
+
+    /// Configured per-tile and aggregate byte limits.
+    #[must_use]
+    pub const fn limits(&self) -> (usize, u64) {
+        (self.max_tile_bytes, self.max_total_bytes)
+    }
+
     fn entry_path(&self, key: &TileKey) -> Result<PathBuf, CacheError> {
         Ok(self
             .root
@@ -890,6 +914,27 @@ mod tests {
         let mut changed = first.clone();
         changed.row += 1;
         assert_ne!(first.digest().unwrap(), changed.digest().unwrap());
+    }
+
+    #[test]
+    fn layer_bytes_reports_one_layer_and_limits_are_exposed() {
+        let root = tempfile::tempdir().unwrap();
+        let cache = FileTileCache::open(root.path(), 16, 512).unwrap();
+        assert_eq!(cache.limits(), (16, 512));
+        assert_eq!(cache.layer_bytes("roads").unwrap(), 0);
+        cache.put(&key("roads", "default"), b"road tile").unwrap();
+        cache.put(&key("buildings", "default"), b"building tile").unwrap();
+        assert_eq!(
+            cache.layer_bytes("roads").unwrap(),
+            (HEADER_BYTES + b"road tile".len()) as u64
+        );
+        assert_eq!(
+            cache.layer_bytes("buildings").unwrap(),
+            (HEADER_BYTES + b"building tile".len()) as u64
+        );
+        cache.invalidate_layer("roads").unwrap();
+        assert_eq!(cache.layer_bytes("roads").unwrap(), 0);
+        assert_eq!(cache.layer_bytes(""), Err(CacheError::InvalidKey));
     }
 
     #[test]

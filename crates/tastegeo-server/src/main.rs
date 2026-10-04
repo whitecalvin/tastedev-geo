@@ -91,7 +91,10 @@ async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
     let reloadable = std::sync::Arc::new(reloadable);
     let catalog_rebuilder =
         catalog_rebuilder(online_resource.clone(), &bootstrap_limits, &backends);
+    // 관리 콘솔의 로그 보기(/admin/logs)가 읽는 최근 로그. 경고 · 오류는 표준 오류로도 내보내 서비스 관리자 기록에 남긴다.
+    let log = Arc::new(tastegeo_observability::RingLog::new(log_buffer_lines()?, true));
     let mut state = AppState::new(RequestLimits::default())
+        .with_log_buffer(log.clone())
         .with_tile_cache_metrics(backends.tile_cache.clone())
         .with_ows_handler(reloadable.clone())
         .with_rest_catalog(reloadable.clone())
@@ -140,11 +143,26 @@ async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
             shutdown_receiver,
         ))
     });
+    log.server(
+        tastegeo_observability::LogLevel::Info,
+        format!(
+            "TASTEGEO {} listening on {}",
+            env!("CARGO_PKG_VERSION"),
+            listener
+                .local_addr()
+                .map_or_else(|_| "?".to_owned(), |address| address.to_string())
+        ),
+    );
+    let stopping = log.clone();
     let result = serve(listener, router(state), async move {
         shutdown_signal().await;
+        stopping.server(tastegeo_observability::LogLevel::Info, "shutdown requested");
         let _ = shutdown_sender.send(true);
     })
     .await;
+    if let Err(error) = &result {
+        log.server(tastegeo_observability::LogLevel::Error, format!("server stopped: {error}"));
+    }
     if let Some(watcher) = watcher {
         watcher
             .await
@@ -152,6 +170,21 @@ async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
             .map_err(|_| std::io::Error::other("watch task failed"))?;
     }
     result
+}
+
+/// Lines kept for `/admin/logs` — `TASTEGEO_LOG_BUFFER_LINES`, 100 to 100 000, default 5 000.
+fn log_buffer_lines() -> std::io::Result<usize> {
+    match optional_environment("TASTEGEO_LOG_BUFFER_LINES")? {
+        None => Ok(5_000),
+        Some(value) => value
+            .trim()
+            .parse::<usize>()
+            .ok()
+            .filter(|lines| (100..=100_000).contains(lines))
+            .ok_or_else(|| {
+                std::io::Error::other("TASTEGEO_LOG_BUFFER_LINES must be between 100 and 100000")
+            }),
+    }
 }
 
 async fn native_runtime_backends(
