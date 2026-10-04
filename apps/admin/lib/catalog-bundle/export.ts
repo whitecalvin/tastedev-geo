@@ -147,7 +147,7 @@ export async function exportBundle(reader: RestReader, source: CatalogBundle['so
     case 'server': {
       for (const workspace of await names('/rest/workspaces.json', 'workspaces', 'workspace', kf('워크스페이스 목록'))) await addWholeWorkspace(workspace);
       for (const style of await names('/rest/styles.json', 'styles', 'style', kf('전역 스타일 목록'))) await addStyle(null, style);
-      // 전역 레이어 그룹(GeoServer) — TASTEGEO 에는 없다.
+      // 전역 레이어 그룹 — 옛 TASTEGEO 에는 없다(404 는 빈 목록).
       const globalGroups = namesOf(await reader.json('/rest/layergroups.json').catch(() => null), 'layerGroups', 'layerGroup');
       for (const group of globalGroups) await addLayerGroup(null, group, false);
       break;

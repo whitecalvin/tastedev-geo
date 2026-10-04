@@ -2657,7 +2657,8 @@ impl ReloadableOwsHandler {
         Ok(active.generation)
     }
 
-    /// Publishes a workspace layer group after resolving every layer and optional style.
+    /// Publishes a layer group after resolving every layer and optional style. An empty
+    /// `workspace` makes a global group, which may hold layers from any workspace.
     ///
     /// # Errors
     /// Returns a stable workspace, conflict, reference, validation, or availability error.
@@ -2667,6 +2668,7 @@ impl ReloadableOwsHandler {
         local_name: &str,
         layers: &[String],
         styles: &[Option<String>],
+        title: Option<&str>,
     ) -> Result<u64, LayerGroupMutationError> {
         let mut active = self
             .active
@@ -2675,10 +2677,13 @@ impl ReloadableOwsHandler {
         let Some(current) = &active.catalog else {
             return Err(LayerGroupMutationError::Unavailable);
         };
-        if !current.workspaces.contains_key(workspace) {
+        if !workspace.is_empty() && !current.workspaces.contains_key(workspace) {
             return Err(LayerGroupMutationError::WorkspaceNotFound);
         }
-        let qualified = format!("{workspace}:{local_name}");
+        if local_name.is_empty() || local_name.contains(':') {
+            return Err(LayerGroupMutationError::Invalid);
+        }
+        let qualified = style_key(workspace, local_name);
         if current.layer_groups.contains_key(&qualified) {
             return Err(LayerGroupMutationError::Conflict);
         }
@@ -2689,7 +2694,7 @@ impl ReloadableOwsHandler {
             qualified.clone(),
             tastegeo_catalog::LayerGroup {
                 name: qualified,
-                title: None,
+                title: title.map(ToOwned::to_owned),
                 abstract_text: None,
                 mode: tastegeo_catalog::LayerGroupMode::Named,
                 layers: resolved_layers,
@@ -2703,7 +2708,7 @@ impl ReloadableOwsHandler {
         Ok(active.generation)
     }
 
-    /// Replaces layer-group members without allowing identity changes.
+    /// Replaces layer-group members (and the title when given) without allowing identity changes.
     ///
     /// # Errors
     /// Returns a stable not-found, identity, reference, validation, or availability error.
@@ -2714,6 +2719,7 @@ impl ReloadableOwsHandler {
         document_name: &str,
         layers: &[String],
         styles: &[Option<String>],
+        title: Option<&str>,
     ) -> Result<u64, LayerGroupMutationError> {
         if path_name != document_name {
             return Err(LayerGroupMutationError::IdentityChange);
@@ -2725,7 +2731,7 @@ impl ReloadableOwsHandler {
         let Some(current) = &active.catalog else {
             return Err(LayerGroupMutationError::Unavailable);
         };
-        let qualified = format!("{workspace}:{path_name}");
+        let qualified = style_key(workspace, path_name);
         if !current.layer_groups.contains_key(&qualified) {
             return Err(LayerGroupMutationError::NotFound);
         }
@@ -2737,6 +2743,9 @@ impl ReloadableOwsHandler {
         };
         group.layers = resolved_layers;
         group.styles = resolved_styles;
+        if let Some(title) = title {
+            group.title = Some(title.to_owned());
+        }
         next.validate()
             .map_err(|_| LayerGroupMutationError::Invalid)?;
         self.publish_catalog(&mut active, next)?;
@@ -2790,7 +2799,7 @@ impl ReloadableOwsHandler {
         Ok(active.generation)
     }
 
-    /// Removes a workspace layer group.
+    /// Removes a layer group (`workspace` empty for a global one).
     ///
     /// # Errors
     /// Returns a stable not-found or availability error.
@@ -2806,7 +2815,7 @@ impl ReloadableOwsHandler {
         let Some(current) = &active.catalog else {
             return Err(LayerGroupMutationError::Unavailable);
         };
-        let qualified = format!("{workspace}:{local_name}");
+        let qualified = style_key(workspace, local_name);
         if !current.layer_groups.contains_key(&qualified) {
             return Err(LayerGroupMutationError::NotFound);
         }
@@ -2829,15 +2838,19 @@ fn resolve_layer_group_members(
     if layers.is_empty() || (!styles.is_empty() && styles.len() != layers.len()) {
         return Err(LayerGroupMutationError::Invalid);
     }
+    // A global group (empty workspace) holds `workspace:layer` names from any workspace; a
+    // workspace group only its own layers, as in GeoServer.
+    let global = workspace.is_empty();
     let prefix = format!("{workspace}:");
     let mut resolved_layers = Vec::with_capacity(layers.len());
     for layer in layers {
-        let qualified = if layer.contains(':') {
+        let qualified = if layer.contains(':') || global {
             layer.clone()
         } else {
             format!("{prefix}{layer}")
         };
-        if !qualified.starts_with(&prefix) || !catalog.layers.contains_key(&qualified) {
+        if (!global && !qualified.starts_with(&prefix)) || !catalog.layers.contains_key(&qualified)
+        {
             return Err(LayerGroupMutationError::LayerNotFound);
         }
         resolved_layers.push(qualified);
@@ -2846,6 +2859,12 @@ fn resolve_layer_group_members(
     for style in styles {
         let resolved = match style {
             None => None,
+            Some(style) if global => {
+                if !catalog.styles.contains_key(style) {
+                    return Err(LayerGroupMutationError::StyleNotFound);
+                }
+                Some(style.clone())
+            }
             Some(style) => {
                 if style.contains(':') && !style.starts_with(&prefix) {
                     return Err(LayerGroupMutationError::StyleNotFound);
@@ -11757,6 +11776,20 @@ pub fn router(state: AppState) -> Router {
                 .delete(rest_delete_style),
         )
         .route(
+            "/rest/layergroups.json",
+            get(rest_global_layer_groups).post(rest_create_global_layer_group),
+        )
+        .route(
+            "/rest/layergroups.xml",
+            get(rest_global_layer_groups).post(rest_create_global_layer_group),
+        )
+        .route(
+            "/rest/layergroups/{name}",
+            get(rest_global_layer_group)
+                .put(rest_update_global_layer_group)
+                .delete(rest_delete_global_layer_group),
+        )
+        .route(
             "/rest/workspaces/{workspace}/layergroups.json",
             get(rest_layer_groups).post(rest_create_layer_group),
         )
@@ -18431,26 +18464,52 @@ async fn rest_delete_data_store(
     }
 }
 
+/// Layer groups are authorized per workspace, global groups (`workspace` empty) on the REST
+/// "layergroups" collection.
+fn authorize_layer_groups(
+    state: &AppState,
+    headers: &HeaderMap,
+    action: Action,
+    workspace: &str,
+) -> Result<RestAuthorization, RestAuthorizationError> {
+    if workspace.is_empty() {
+        authorize_rest_collection(state, headers, action, "layergroups")
+    } else {
+        authorize_rest_workspace_collection(state, headers, action, workspace, "layergroups")
+    }
+}
+
+async fn rest_global_layer_groups(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    headers: HeaderMap,
+) -> Response {
+    layer_groups_list(&state, "", &uri, &headers)
+}
+
 async fn rest_layer_groups(
     State(state): State<AppState>,
     axum::extract::Path(workspace): axum::extract::Path<String>,
     OriginalUri(uri): OriginalUri,
     headers: HeaderMap,
 ) -> Response {
+    layer_groups_list(&state, &workspace, &uri, &headers)
+}
+
+fn layer_groups_list(
+    state: &AppState,
+    workspace: &str,
+    uri: &axum::http::Uri,
+    headers: &HeaderMap,
+) -> Response {
     let Some(representation) = rest_representation_from_path(uri.path()) else {
         return StatusCode::NOT_FOUND.into_response();
     };
     let principal = rest_principal!(
-        &state,
-        &headers,
+        state,
+        headers,
         Action::Read,
-        authorize_rest_workspace_collection(
-            &state,
-            &headers,
-            Action::Read,
-            &workspace,
-            "layergroups"
-        )
+        authorize_layer_groups(state, headers, Action::Read, workspace)
     );
     let Some(runtime) = &state.rest_catalog else {
         return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
@@ -18458,25 +18517,25 @@ async fn rest_layer_groups(
     let Some((_, catalog)) = runtime.catalog_snapshot() else {
         return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
     };
-    if !catalog.workspaces.contains_key(&workspace) {
+    if !workspace.is_empty() && !catalog.workspaces.contains_key(workspace) {
         return StatusCode::NOT_FOUND.into_response();
     }
     let prefix = format!("{workspace}:");
     let names = catalog
         .layer_groups
         .keys()
-        .filter_map(|name| name.strip_prefix(&prefix).map(ToOwned::to_owned))
+        .filter_map(|name| {
+            if workspace.is_empty() {
+                (!name.contains(':')).then(|| name.clone())
+            } else {
+                name.strip_prefix(&prefix).map(ToOwned::to_owned)
+            }
+        })
         .collect::<Vec<_>>();
-    emit_rest_success(
-        &state,
-        &headers,
-        &principal,
-        Action::Read,
-        "layergroup-list",
-    );
+    emit_rest_success(state, headers, &principal, Action::Read, "layergroup-list");
     match representation {
         RestRepresentation::Json => bounded_json(
-            &tastegeo_rest_api::layer_group_list(&workspace, names, ""),
+            &tastegeo_rest_api::layer_group_list(workspace, names, ""),
             state.limits.max_output_bytes,
         ),
         RestRepresentation::Xml => rest_xml_response(tastegeo_rest_api::layer_group_list_xml(
@@ -18486,25 +18545,31 @@ async fn rest_layer_groups(
     }
 }
 
+async fn rest_global_layer_group(
+    State(state): State<AppState>,
+    axum::extract::Path(name): axum::extract::Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    layer_group_get(&state, "", &name, &headers)
+}
+
 async fn rest_layer_group(
     State(state): State<AppState>,
     axum::extract::Path((workspace, name)): axum::extract::Path<(String, String)>,
     headers: HeaderMap,
 ) -> Response {
-    let Some((name, representation)) = rest_resource_name(&name) else {
+    layer_group_get(&state, &workspace, &name, &headers)
+}
+
+fn layer_group_get(state: &AppState, workspace: &str, name: &str, headers: &HeaderMap) -> Response {
+    let Some((name, representation)) = rest_resource_name(name) else {
         return StatusCode::NOT_FOUND.into_response();
     };
     let principal = rest_principal!(
-        &state,
-        &headers,
+        state,
+        headers,
         Action::Read,
-        authorize_rest_workspace_collection(
-            &state,
-            &headers,
-            Action::Read,
-            &workspace,
-            "layergroups"
-        )
+        authorize_layer_groups(state, headers, Action::Read, workspace)
     );
     let Some(runtime) = &state.rest_catalog else {
         return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
@@ -18512,16 +18577,16 @@ async fn rest_layer_group(
     let Some((_, catalog)) = runtime.catalog_snapshot() else {
         return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
     };
-    let qualified = format!("{workspace}:{name}");
-    let Some(group) = catalog.layer_groups.get(&qualified) else {
+    let Some(group) = catalog.layer_groups.get(&style_key(workspace, name)) else {
         return StatusCode::NOT_FOUND.into_response();
     };
-    emit_rest_success(&state, &headers, &principal, Action::Read, "layergroup-get");
+    emit_rest_success(state, headers, &principal, Action::Read, "layergroup-get");
     let view = tastegeo_rest_api::LayerGroupView {
         name: name.to_owned(),
-        workspace: tastegeo_rest_api::WorkspaceName {
-            name: workspace.clone(),
-        },
+        workspace: (!workspace.is_empty()).then(|| tastegeo_rest_api::WorkspaceName {
+            name: workspace.to_owned(),
+        }),
+        title: group.title.clone(),
         publishables: tastegeo_rest_api::PublishedItems {
             published: group
                 .layers
@@ -18570,6 +18635,49 @@ fn layer_group_members(
     (layers, styles)
 }
 
+/// Parses a layer-group document and rejects one naming another workspace (`Err` is the response).
+fn layer_group_document(
+    state: &AppState,
+    headers: &HeaderMap,
+    representation: RestRepresentation,
+    workspace: &str,
+    body: &[u8],
+) -> Result<tastegeo_rest_api::LayerGroupInput, Box<Response>> {
+    if !rest_request_media_matches(headers, representation) {
+        return Err(Box::new(StatusCode::UNSUPPORTED_MEDIA_TYPE.into_response()));
+    }
+    let document = match representation {
+        RestRepresentation::Json => {
+            tastegeo_rest_api::parse_layer_group_json(body, state.limits.max_body_bytes)
+        }
+        RestRepresentation::Xml => {
+            tastegeo_rest_api::parse_layer_group_xml(body, state.limits.max_body_bytes)
+        }
+    };
+    let Ok(document) = document else {
+        return Err(Box::new(
+            (StatusCode::BAD_REQUEST, "invalid layer group document").into_response(),
+        ));
+    };
+    if document
+        .workspace
+        .as_ref()
+        .is_some_and(|value| value.name() != workspace)
+    {
+        return Err(Box::new(StatusCode::FORBIDDEN.into_response()));
+    }
+    Ok(document)
+}
+
+async fn rest_create_global_layer_group(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    headers: HeaderMap,
+    body: axum::body::Bytes,
+) -> Response {
+    layer_group_create(state, String::new(), uri, headers, body).await
+}
+
 async fn rest_create_layer_group(
     State(state): State<AppState>,
     axum::extract::Path(workspace): axum::extract::Path<String>,
@@ -18577,48 +18685,41 @@ async fn rest_create_layer_group(
     headers: HeaderMap,
     body: axum::body::Bytes,
 ) -> Response {
+    layer_group_create(state, workspace, uri, headers, body).await
+}
+
+async fn layer_group_create(
+    state: AppState,
+    workspace: String,
+    uri: axum::http::Uri,
+    headers: HeaderMap,
+    body: axum::body::Bytes,
+) -> Response {
     let principal = rest_principal!(
         &state,
         &headers,
         Action::Write,
-        authorize_rest_workspace_collection(
-            &state,
-            &headers,
-            Action::Write,
-            &workspace,
-            "layergroups"
-        )
+        authorize_layer_groups(&state, &headers, Action::Write, &workspace)
     );
     let Some(representation) = rest_representation_from_path(uri.path()) else {
         return StatusCode::NOT_FOUND.into_response();
     };
-    if !rest_request_media_matches(&headers, representation) {
-        return StatusCode::UNSUPPORTED_MEDIA_TYPE.into_response();
-    }
-    let document = match representation {
-        RestRepresentation::Json => {
-            tastegeo_rest_api::parse_layer_group_json(&body, state.limits.max_body_bytes)
-        }
-        RestRepresentation::Xml => {
-            tastegeo_rest_api::parse_layer_group_xml(&body, state.limits.max_body_bytes)
-        }
+    let document = match layer_group_document(&state, &headers, representation, &workspace, &body) {
+        Ok(document) => document,
+        Err(response) => return *response,
     };
-    let Ok(document) = document else {
-        return (StatusCode::BAD_REQUEST, "invalid layer group document").into_response();
-    };
-    if document
-        .workspace
-        .as_ref()
-        .is_some_and(|value| value.name() != workspace)
-    {
-        return StatusCode::FORBIDDEN.into_response();
-    }
     let (layers, styles) = layer_group_members(&document);
     let Some(runtime) = &state.rest_catalog else {
         return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
     };
     match apply_catalog_mutation(&state, runtime, |staged| {
-        staged.create_layer_group(&workspace, &document.name, &layers, &styles)
+        staged.create_layer_group(
+            &workspace,
+            &document.name,
+            &layers,
+            &styles,
+            document.title.as_deref(),
+        )
     })
     .await
     {
@@ -18645,9 +18746,28 @@ async fn rest_create_layer_group(
     }
 }
 
+async fn rest_update_global_layer_group(
+    State(state): State<AppState>,
+    axum::extract::Path(name): axum::extract::Path<String>,
+    headers: HeaderMap,
+    body: axum::body::Bytes,
+) -> Response {
+    layer_group_update(state, String::new(), name, headers, body).await
+}
+
 async fn rest_update_layer_group(
     State(state): State<AppState>,
     axum::extract::Path((workspace, name)): axum::extract::Path<(String, String)>,
+    headers: HeaderMap,
+    body: axum::body::Bytes,
+) -> Response {
+    layer_group_update(state, workspace, name, headers, body).await
+}
+
+async fn layer_group_update(
+    state: AppState,
+    workspace: String,
+    name: String,
     headers: HeaderMap,
     body: axum::body::Bytes,
 ) -> Response {
@@ -18658,41 +18778,25 @@ async fn rest_update_layer_group(
         &state,
         &headers,
         Action::Write,
-        authorize_rest_workspace_collection(
-            &state,
-            &headers,
-            Action::Write,
-            &workspace,
-            "layergroups"
-        )
+        authorize_layer_groups(&state, &headers, Action::Write, &workspace)
     );
-    if !rest_request_media_matches(&headers, representation) {
-        return StatusCode::UNSUPPORTED_MEDIA_TYPE.into_response();
-    }
-    let document = match representation {
-        RestRepresentation::Json => {
-            tastegeo_rest_api::parse_layer_group_json(&body, state.limits.max_body_bytes)
-        }
-        RestRepresentation::Xml => {
-            tastegeo_rest_api::parse_layer_group_xml(&body, state.limits.max_body_bytes)
-        }
+    let document = match layer_group_document(&state, &headers, representation, &workspace, &body) {
+        Ok(document) => document,
+        Err(response) => return *response,
     };
-    let Ok(document) = document else {
-        return (StatusCode::BAD_REQUEST, "invalid layer group document").into_response();
-    };
-    if document
-        .workspace
-        .as_ref()
-        .is_some_and(|value| value.name() != workspace)
-    {
-        return StatusCode::FORBIDDEN.into_response();
-    }
     let (layers, styles) = layer_group_members(&document);
     let Some(runtime) = &state.rest_catalog else {
         return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
     };
     match apply_catalog_mutation(&state, runtime, |staged| {
-        staged.update_layer_group(&workspace, name, &document.name, &layers, &styles)
+        staged.update_layer_group(
+            &workspace,
+            name,
+            &document.name,
+            &layers,
+            &styles,
+            document.title.as_deref(),
+        )
     })
     .await
     {
@@ -18717,9 +18821,26 @@ async fn rest_update_layer_group(
     }
 }
 
+async fn rest_delete_global_layer_group(
+    State(state): State<AppState>,
+    axum::extract::Path(name): axum::extract::Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    layer_group_delete(state, String::new(), name, headers).await
+}
+
 async fn rest_delete_layer_group(
     State(state): State<AppState>,
     axum::extract::Path((workspace, name)): axum::extract::Path<(String, String)>,
+    headers: HeaderMap,
+) -> Response {
+    layer_group_delete(state, workspace, name, headers).await
+}
+
+async fn layer_group_delete(
+    state: AppState,
+    workspace: String,
+    name: String,
     headers: HeaderMap,
 ) -> Response {
     let Some((name, _)) = rest_resource_name(&name) else {
@@ -18729,13 +18850,7 @@ async fn rest_delete_layer_group(
         &state,
         &headers,
         Action::Write,
-        authorize_rest_workspace_collection(
-            &state,
-            &headers,
-            Action::Write,
-            &workspace,
-            "layergroups"
-        )
+        authorize_layer_groups(&state, &headers, Action::Write, &workspace)
     );
     let Some(runtime) = &state.rest_catalog else {
         return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
@@ -39286,6 +39401,214 @@ mod tests {
         assert!(snapshot.stores.contains_key("topp:files"));
         assert!(snapshot.resources.contains_key("topp:roads"));
         assert!(snapshot.layers.contains_key("topp:roads"));
+        let everything = &snapshot.layer_groups["everything"];
+        assert_eq!(everything.layers, ["topp:roads"]);
+        assert_eq!(everything.styles, [Some("line".to_owned())]);
+        assert_eq!(everything.title.as_deref(), Some("전체"));
+        assert_eq!(
+            snapshot.layer_groups["topp:base"].title.as_deref(),
+            Some("기본")
+        );
+    }
+
+    #[tokio::test]
+    #[allow(clippy::too_many_lines)]
+    async fn rest_global_layer_groups_take_layers_from_any_workspace() {
+        let runtime = Arc::new(ReloadableOwsHandler::new_with_catalog(
+            Arc::new(NamedOwsHandler("ows")),
+            tastegeo_catalog::Catalog::default(),
+        ));
+        let directory = tempfile::tempdir().unwrap();
+        for workspace in ["topp", "sf"] {
+            assert!(runtime.create_workspace(workspace.to_owned()).is_ok());
+            assert!(
+                runtime
+                    .create_data_store(workspace, "pg", "TEST_DATABASE_URL", None)
+                    .is_ok()
+            );
+        }
+        let grants = [Action::Read, Action::Write].map(|action| tastegeo_security::Grant {
+            role: "reader".to_owned(),
+            action,
+            resource: SecuredResource {
+                service: "REST".to_owned(),
+                workspace: None,
+                layer: None,
+            },
+        });
+        let app = router(
+            AppState::new(RequestLimits::default())
+                .with_security(
+                    Arc::new(TestAuthenticator),
+                    Arc::new(Policy::new(grants.to_vec())),
+                )
+                .with_rest_catalog(runtime.clone())
+                .with_data_dir_root(directory.path())
+                .unwrap(),
+        );
+        let send = |method: &str, uri: &str, content_type: &str, body: &str| {
+            Request::builder()
+                .method(method)
+                .uri(uri)
+                .header("content-type", content_type)
+                .body(Body::from(body.to_owned()))
+                .unwrap()
+        };
+        let read = |response: Response| async move {
+            let status = response.status();
+            let body = to_bytes(response.into_body(), 64 * 1024).await.unwrap();
+            (status, String::from_utf8_lossy(&body).into_owned())
+        };
+        for (workspace, layer) in [("topp", "roads"), ("sf", "rivers")] {
+            let (status, body) = read(
+                app.clone()
+                    .oneshot(send(
+                        "POST",
+                        &format!("/rest/workspaces/{workspace}/datastores/pg/featuretypes.json"),
+                        "application/json",
+                        &format!(r#"{{"featureType":{{"name":"{layer}","srs":"EPSG:4326"}}}}"#),
+                    ))
+                    .await
+                    .unwrap(),
+            )
+            .await;
+            assert_eq!(status, StatusCode::CREATED, "{body}");
+        }
+
+        // A global group mixes workspaces; a workspace group still may not.
+        let (status, body) = read(
+            app.clone()
+                .oneshot(send(
+                    "POST",
+                    "/rest/layergroups.json",
+                    "application/json",
+                    r#"{"layerGroup":{"name":"all","title":"All","publishables":{"published":[{"name":"topp:roads"},{"name":"sf:rivers"}]},"styles":{"style":[null,null]}}}"#,
+                ))
+                .await
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED, "{body}");
+        let (status, _) = read(
+            app.clone()
+                .oneshot(send(
+                    "POST",
+                    "/rest/workspaces/topp/layergroups.json",
+                    "application/json",
+                    r#"{"layerGroup":{"name":"mixed","publishables":{"published":[{"name":"topp:roads"},{"name":"sf:rivers"}]}}}"#,
+                ))
+                .await
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        let (status, _) = read(
+            app.clone()
+                .oneshot(send(
+                    "POST",
+                    "/rest/layergroups.json",
+                    "application/json",
+                    r#"{"layerGroup":{"name":"bare","publishables":{"published":[{"name":"roads"}]}}}"#,
+                ))
+                .await
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(
+            status,
+            StatusCode::BAD_REQUEST,
+            "global members are qualified"
+        );
+
+        let (status, list) = read(
+            app.clone()
+                .oneshot(send("GET", "/rest/layergroups.json", "", ""))
+                .await
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        let list = serde_json::from_str::<serde_json::Value>(&list).unwrap();
+        assert_eq!(list["layerGroups"]["layerGroup"][0]["name"], "all");
+        assert_eq!(
+            list["layerGroups"]["layerGroup"][0]["href"],
+            "/rest/layergroups/all.json"
+        );
+        let (_, workspace_list) = read(
+            app.clone()
+                .oneshot(send(
+                    "GET",
+                    "/rest/workspaces/topp/layergroups.json",
+                    "",
+                    "",
+                ))
+                .await
+                .unwrap(),
+        )
+        .await;
+        assert!(!workspace_list.contains("\"all\""));
+
+        let (status, document) = read(
+            app.clone()
+                .oneshot(send("GET", "/rest/layergroups/all.json", "", ""))
+                .await
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        let document = serde_json::from_str::<serde_json::Value>(&document).unwrap();
+        assert!(document["layerGroup"].get("workspace").is_none());
+        assert_eq!(document["layerGroup"]["title"], "All");
+        assert_eq!(
+            document["layerGroup"]["publishables"]["published"][1]["name"],
+            "sf:rivers"
+        );
+        let (status, xml) = read(
+            app.clone()
+                .oneshot(send("GET", "/rest/layergroups/all.xml", "", ""))
+                .await
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(xml.contains("<title>All</title>") && !xml.contains("<workspace>"));
+
+        let (status, body) = read(
+            app.clone()
+                .oneshot(send(
+                    "PUT",
+                    "/rest/layergroups/all.xml",
+                    "application/xml",
+                    "<layerGroup><name>all</name><title>Everything</title><publishables><published><name>sf:rivers</name></published></publishables></layerGroup>",
+                ))
+                .await
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let snapshot = runtime.catalog_snapshot().unwrap().1;
+        assert_eq!(snapshot.layer_groups["all"].layers, ["sf:rivers"]);
+        assert_eq!(
+            snapshot.layer_groups["all"].title.as_deref(),
+            Some("Everything")
+        );
+
+        let (status, _) = read(
+            app.clone()
+                .oneshot(send("DELETE", "/rest/layergroups/all.json", "", ""))
+                .await
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(
+            runtime
+                .catalog_snapshot()
+                .unwrap()
+                .1
+                .layer_groups
+                .is_empty()
+        );
     }
     #[tokio::test]
     #[allow(clippy::too_many_lines)]

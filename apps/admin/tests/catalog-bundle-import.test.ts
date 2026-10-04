@@ -109,7 +109,7 @@ describe('catalog bundle import', () => {
     assert.ok(sent.some((one) => one.method === 'PUT' && one.path === '/rest/workspaces/topp/layergroups/base.json'));
   });
 
-  it('blocks TASTEGEO-incompatible groups and skips children of a failed store', async () => {
+  it('blocks mixed-workspace groups on TASTEGEO and skips children of a failed store', async () => {
     const bundle = geoserverBundle();
     bundle.layerGroups = [
       { workspace: null, name: 'global', title: null, members: [{ layer: 'topp:roads', style: null }] },
@@ -118,7 +118,7 @@ describe('catalog bundle import', () => {
     const options = skip({ [storeKeyOf('datastore', 'topp', 'pg')]: { secretReference: 'TOPP_PG' } });
     const { rest } = target([], ['/rest/workspaces/topp/datastores.json']);
     const plan = await planImport(bundle, 'tastegeo', options, rest);
-    assert.deepEqual(plan.filter((one) => one.category === 'layergroup').map((one) => one.action), ['blocked', 'blocked']);
+    assert.deepEqual(plan.filter((one) => one.category === 'layergroup').map((one) => one.action), ['create', 'blocked'], 'global groups are fine, mixed workspace groups are not');
     const geoserver = await planImport(bundle, 'geoserver', skip({ [storeKeyOf('datastore', 'topp', 'pg')]: { host: 'h', database: 'd', user: 'u', password: 'p' } }), target().rest);
     assert.deepEqual(geoserver.filter((one) => one.category === 'layergroup').map((one) => one.action), ['create', 'create'], 'GeoServer takes both');
 
@@ -147,6 +147,8 @@ describe('TASTEGEO replay fixture', () => {
     bundle.styles.push({ workspace: null, name: 'line', sld: geoserverSld('line') });
     bundle.styles[0].sld = geoserverSld('roads_line');
     bundle.layers[0].styles = ['line'];
+    // 전역 그룹 — 어느 워크스페이스의 레이어든 담는다.
+    bundle.layerGroups.push({ workspace: null, name: 'everything', title: '전체', members: [{ layer: 'topp:roads', style: 'line' }] });
     // GeoServer 의 data_dir 상대 경로(file:data/…)는 TASTEGEO 의 data_dir 에서도 그대로 쓴다.
     bundle.dataStores.push({ workspace: 'topp', name: 'files', kind: 'shapefile', type: 'Shapefile', params: { url: 'file:data/files' } });
     const options = skip({ [storeKeyOf('datastore', 'topp', 'pg')]: { secretReference: 'TOPP_PG' } });

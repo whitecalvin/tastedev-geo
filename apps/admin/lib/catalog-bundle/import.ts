@@ -159,9 +159,9 @@ export async function planImport(bundle: CatalogBundle, target: ServerKindName, 
   for (const { one, exists } of await pool(bundle.layerGroups, async (one) => ({ one, exists: await rest.exists(paths.layergroup(one.workspace, one.name)) }))) {
     let action = decide(exists, true);
     let reason: string | undefined = action === 'skip' ? k('대상에 이미 있습니다.') : undefined;
-    if (action !== 'skip' && target === 'tastegeo') {
-      if (!one.workspace) { action = 'blocked'; reason = k('TASTEGEO 에는 전역 레이어 그룹이 없습니다. 워크스페이스에 붙여넣으세요.'); }
-      else if (one.members.some((member) => member.layer.includes(':') && !member.layer.startsWith(`${one.workspace}:`))) { action = 'blocked'; reason = k('TASTEGEO 레이어 그룹은 같은 워크스페이스의 레이어만 담습니다.'); }
+    // 워크스페이스 그룹은 그 워크스페이스의 레이어만(GeoServer 와 같다), 전역 그룹은 어느 워크스페이스의 레이어든.
+    if (action !== 'skip' && target === 'tastegeo' && one.workspace && one.members.some((member) => member.layer.includes(':') && !member.layer.startsWith(`${one.workspace}:`))) {
+      action = 'blocked'; reason = k('TASTEGEO 레이어 그룹은 같은 워크스페이스의 레이어만 담습니다.');
     }
     plan.push({ category: 'layergroup', key: one.workspace ? `${one.workspace}:${one.name}` : one.name, action, reason });
   }

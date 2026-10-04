@@ -34,5 +34,11 @@
     "path": "/rest/workspaces/topp/layergroups/base.json",
     "body": "{\"layerGroup\":{\"name\":\"base\",\"workspace\":{\"name\":\"topp\"},\"publishables\":{\"published\":[{\"name\":\"topp:roads\"}]},\"styles\":{\"style\":[null]},\"title\":\"기본\"}}",
     "contentType": "application/json"
+  },
+  {
+    "method": "PUT",
+    "path": "/rest/layergroups/everything.json",
+    "body": "{\"layerGroup\":{\"name\":\"everything\",\"publishables\":{\"published\":[{\"name\":\"topp:roads\"}]},\"styles\":{\"style\":[{\"name\":\"line\"}]},\"title\":\"전체\"}}",
+    "contentType": "application/json"
   }
 ]

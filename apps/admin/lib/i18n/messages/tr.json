@@ -1349,7 +1349,6 @@
   "TASTEGEO 레이어 그룹은 같은 워크스페이스의 레이어만 담습니다.": "TASTEGEO katman grupları yalnızca aynı çalışma alanındaki katmanları içerir.",
   "TasteGeo 서버가 HTTP {0} 응답을 반환했습니다.": "TasteGeo sunucusu HTTP {0} yanıtı döndürdü.",
   "TASTEGEO 서버의 주소(설치본 기본 127.0.0.1:8081).": "TASTEGEO sunucusunun adresi (kurulum varsayılanı 127.0.0.1:8081).",
-  "TASTEGEO 에는 전역 레이어 그룹이 없습니다. 워크스페이스에 붙여넣으세요.": "TASTEGEO'da genel katman grubu yoktur. Bir çalışma alanına yapıştırın.",
   "TASTEGEO 연결에서": "TASTEGEO bağlantısında",
   "TASTEGEO 연결에서만 복원할 수 있습니다.": "Yalnızca TASTEGEO bağlantısında geri yüklenebilir.",
   "TASTEGEO 연결을 고르면 쓸 수 있습니다.": "Bir TASTEGEO bağlantısı seçildiğinde kullanılabilir.",

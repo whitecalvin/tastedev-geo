@@ -1349,7 +1349,6 @@
   "TASTEGEO 레이어 그룹은 같은 워크스페이스의 레이어만 담습니다.": "Les groupes de couches TASTEGEO ne contiennent que des couches du même espace de travail.",
   "TasteGeo 서버가 HTTP {0} 응답을 반환했습니다.": "Le serveur TasteGeo a renvoyé une réponse HTTP {0}.",
   "TASTEGEO 서버의 주소(설치본 기본 127.0.0.1:8081).": "Adresse du serveur TASTEGEO (par défaut à l'installation : 127.0.0.1:8081).",
-  "TASTEGEO 에는 전역 레이어 그룹이 없습니다. 워크스페이스에 붙여넣으세요.": "TASTEGEO n'a pas de groupes de couches globaux. Collez dans un espace de travail.",
   "TASTEGEO 연결에서": "Via une connexion TASTEGEO",
   "TASTEGEO 연결에서만 복원할 수 있습니다.": "La restauration n'est possible que via une connexion TASTEGEO.",
   "TASTEGEO 연결을 고르면 쓸 수 있습니다.": "Disponible en choisissant une connexion TASTEGEO.",

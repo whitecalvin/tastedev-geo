@@ -316,7 +316,11 @@ pub struct LayerGroupViewBody {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct LayerGroupView {
     pub name: String,
-    pub workspace: WorkspaceName,
+    /// `None` for a global group (`/rest/layergroups`), as `GeoServer` omits it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub workspace: Option<WorkspaceName>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
     pub publishables: PublishedItems,
     pub styles: GroupStyleItems,
 }
@@ -343,6 +347,8 @@ pub struct LayerGroupInput {
     pub name: String,
     #[serde(default)]
     pub workspace: Option<WorkspaceInput>,
+    #[serde(default)]
+    pub title: Option<String>,
     pub publishables: PublishedInputItems,
     #[serde(default)]
     pub styles: GroupStyleInputItems,
@@ -1914,7 +1920,10 @@ pub fn parse_layer_group_xml(
     if root.name != "layerGroup" {
         return Err(ContractError::InvalidDocument);
     }
-    validate_root_children(&root, &["name", "workspace", "publishables", "styles"])?;
+    validate_root_children(
+        &root,
+        &["name", "workspace", "title", "publishables", "styles"],
+    )?;
     let workspace = optional_child(&root, "workspace")?
         .map(reference_node_value)
         .transpose()?
@@ -1949,6 +1958,7 @@ pub fn parse_layer_group_xml(
     Ok(LayerGroupInput {
         name: required_leaf(&root, "name")?,
         workspace,
+        title: optional_leaf(&root, "title")?,
         publishables: PublishedInputItems { published },
         styles: GroupStyleInputItems { style: styles },
     })
@@ -1968,11 +1978,18 @@ fn reference_node_value(node: &BoundedXmlNode) -> Result<String, ContractError> 
 /// # Errors
 /// Returns [`ContractError::OutputLimit`] when the response exceeds the limit.
 pub fn layer_group_xml(group: &LayerGroupView, max_bytes: usize) -> Result<Vec<u8>, ContractError> {
-    let mut document = format!(
-        "<layerGroup><name>{}</name><workspace><name>{}</name></workspace><publishables>",
-        xml_escape(&group.name),
-        xml_escape(&group.workspace.name)
-    );
+    let mut document = format!("<layerGroup><name>{}</name>", xml_escape(&group.name));
+    if let Some(workspace) = &group.workspace {
+        document.push_str("<workspace><name>");
+        document.push_str(&xml_escape(&workspace.name));
+        document.push_str("</name></workspace>");
+    }
+    if let Some(title) = &group.title {
+        document.push_str("<title>");
+        document.push_str(&xml_escape(title));
+        document.push_str("</title>");
+    }
+    document.push_str("<publishables>");
     for published in &group.publishables.published {
         document.push_str("<published><name>");
         document.push_str(&xml_escape(&published.name));
@@ -2020,7 +2037,11 @@ pub fn layer_group_list(
             layer_group: names
                 .into_iter()
                 .map(|name| LayerGroupRef {
-                    href: format!("{base}/rest/workspaces/{workspace}/layergroups/{name}.json"),
+                    href: if workspace.is_empty() {
+                        format!("{base}/rest/layergroups/{name}.json")
+                    } else {
+                        format!("{base}/rest/workspaces/{workspace}/layergroups/{name}.json")
+                    },
                     name,
                 })
                 .collect(),
@@ -3398,9 +3419,10 @@ mod tests {
         }
         let view = super::LayerGroupView {
             name: "transport".to_owned(),
-            workspace: WorkspaceName {
+            workspace: Some(WorkspaceName {
                 name: "demo".to_owned(),
-            },
+            }),
+            title: Some("Transport & roads".to_owned()),
             publishables: super::PublishedItems {
                 published: vec![WorkspaceName {
                     name: "demo:roads".to_owned(),
@@ -3411,6 +3433,7 @@ mod tests {
         let output = String::from_utf8(layer_group_xml(&view, 1024).unwrap()).unwrap();
         assert!(output.contains("<published><name>demo:roads</name></published>"));
         assert!(output.contains("<styles><style/></styles>"));
+        assert!(output.contains("<title>Transport &amp; roads</title>"));
         assert_eq!(
             String::from_utf8(layer_group_list_xml(["transport".to_owned()], 128).unwrap())
                 .unwrap(),
