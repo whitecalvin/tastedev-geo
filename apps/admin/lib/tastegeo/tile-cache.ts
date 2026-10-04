@@ -32,7 +32,10 @@ export function parseCachedLayers(value: unknown): string[] {
   return [...new Set(names)].sort((a, b) => a.localeCompare(b));
 }
 
-export type CachedLayerConfig = { name: string; enabled: boolean | null; formats: string[]; gridsets: string[]; metatile: [number, number] | null; expireCache: number | null };
+/** 매개변수 거르개(WMTS 차원 · GeoServer 의 STYLES 등) — 미리 만들 때 값 하나를 고른다. */
+export type ParameterFilter = { key: string; defaultValue: string; values: string[] };
+
+export type CachedLayerConfig = { name: string; enabled: boolean | null; formats: string[]; gridsets: string[]; metatile: [number, number] | null; expireCache: number | null; filters: ParameterFilter[] };
 
 /** 레이어 캐시 설정(GeoServerLayer · wmsLayer 등 감싼 이름은 판마다 다르다). */
 export function parseLayerConfig(value: unknown): CachedLayerConfig | null {
@@ -47,7 +50,21 @@ export function parseLayerConfig(value: unknown): CachedLayerConfig | null {
   const formats = list(layer.mimeFormats).filter((one): one is string => typeof one === 'string');
   const gridsets = list(layer.gridSubsets).map((one) => (one as { gridSetName?: unknown } | null)?.gridSetName).filter((one): one is string => typeof one === 'string');
   const meta = list(layer.metaWidthHeight).map(Number);
+  // parameterFilters: {"stringParameterFilter": [{key, defaultValue, values: {string: [...]}}], "styleParameterFilter": {...}, …}
+  const filters: ParameterFilter[] = [];
+  const holder = layer.parameterFilters;
+  if (holder && typeof holder === 'object') {
+    for (const group of Object.values(holder as Record<string, unknown>)) {
+      for (const one of Array.isArray(group) ? group : [group]) {
+        const filter = one as { key?: unknown; defaultValue?: unknown; values?: unknown } | null;
+        if (!filter || typeof filter.key !== 'string' || !filter.key) continue;
+        const values = list(filter.values).filter((value): value is string => typeof value === 'string');
+        filters.push({ key: filter.key, defaultValue: typeof filter.defaultValue === 'string' ? filter.defaultValue : '', values });
+      }
+    }
+  }
   return {
+    filters,
     name: typeof layer.name === 'string' ? layer.name : '',
     enabled: typeof layer.enabled === 'boolean' ? layer.enabled : null,
     formats, gridsets,
@@ -75,7 +92,7 @@ export function parseSeedTasks(value: unknown, layer: string | null = null): See
 }
 
 export type SeedType = 'seed' | 'reseed' | 'truncate';
-export type SeedInput = { layer: string; type: SeedType; gridSet: string; format: string; zoomStart: number; zoomStop: number; threads: number };
+export type SeedInput = { layer: string; type: SeedType; gridSet: string; format: string; zoomStart: number; zoomStop: number; threads: number; parameters?: Record<string, string> };
 
 /** 만들기 · 다시 만들기 · 비우기 요청 문서. 범위(bounds)는 레이어 전체. */
 export function seedRequestBody(input: SeedInput): Record<string, unknown> {
@@ -83,6 +100,9 @@ export function seedRequestBody(input: SeedInput): Record<string, unknown> {
     seedRequest: {
       name: input.layer, gridSetId: input.gridSet, zoomStart: input.zoomStart, zoomStop: input.zoomStop,
       format: input.format, type: input.type, threadCount: input.threads,
+      ...(input.parameters && Object.keys(input.parameters).length
+        ? { parameters: { entry: Object.entries(input.parameters).map(([key, value]) => ({ string: [key, value] })) } }
+        : {}),
     },
   };
 }

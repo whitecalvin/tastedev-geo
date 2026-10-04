@@ -276,6 +276,18 @@ function SeedDialog({ layer, mode, onClose, onDone }: { layer: string; mode: See
               <label className={labelClass}>{t('시작 줌')}<input type="number" min={0} max={30} value={input.zoomStart} onChange={(event) => setInput({ ...input, zoomStart: Number(event.target.value) })} className={inputClass} /></label>
               <label className={labelClass}>{t('끝 줌')}<input type="number" min={0} max={30} value={input.zoomStop} onChange={(event) => setInput({ ...input, zoomStop: Number(event.target.value) })} className={inputClass} /></label>
               <label className={labelClass}>{t('스레드')}<input type="number" min={1} max={16} value={input.threads} onChange={(event) => setInput({ ...input, threads: Number(event.target.value) })} className={inputClass} /></label>
+              {/* 차원(TIME · ELEVATION …)이나 매개변수 거르개가 있으면 값 하나를 고른다 — 고른 값의 타일만 만든다. */}
+              {input.type !== 'truncate' ? (config?.filters ?? []).map((filter) => (
+                <label key={filter.key} className={labelClass}>{filter.key}
+                  {filter.values.length ? (
+                    <select value={input.parameters?.[filter.key] ?? filter.defaultValue} onChange={(event) => setInput({ ...input, parameters: { ...input.parameters, [filter.key]: event.target.value } })} className={inputClass}>
+                      {filter.values.map((value) => <option key={value} value={value}>{value}{value === filter.defaultValue ? ` (${t('기본')})` : ''}</option>)}
+                    </select>
+                  ) : (
+                    <input value={input.parameters?.[filter.key] ?? filter.defaultValue} onChange={(event) => setInput({ ...input, parameters: { ...input.parameters, [filter.key]: event.target.value } })} placeholder={t('기본값')} className={inputClass} />
+                  )}
+                </label>
+              )) : null}
               <p className="self-end text-xs text-muted">{t('줌이 1 올라갈 때마다 타일 수가 약 4배가 됩니다. 범위는 레이어 전체입니다.')}</p>
             </div>
           )}

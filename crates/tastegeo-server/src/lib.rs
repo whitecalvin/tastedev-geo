@@ -5537,7 +5537,16 @@ impl OwsHandler for WmtsOwsHandler {
             .find(|candidate| candidate.identifier == layer)
             .map(|candidate| WmtsSeedLayer {
                 bounds: candidate.web_mercator_bounds,
-                dimensions: !candidate.dimensions.is_empty(),
+                dimensions: candidate
+                    .dimensions
+                    .iter()
+                    .map(|dimension| WmtsSeedDimension {
+                        identifier: dimension.identifier.clone(),
+                        values: dimension.values.clone(),
+                        default: dimension.default.clone(),
+                        current: dimension.current,
+                    })
+                    .collect(),
             })
     }
 
@@ -13466,6 +13475,25 @@ async fn gwc_layer(
             return (StatusCode::SERVICE_UNAVAILABLE, "tile cache unavailable").into_response();
         }
     };
+    // WMTS dimensions as GeoWebCache string parameter filters (the admin seed dialog offers them).
+    let filters = state
+        .ows_handler
+        .as_ref()
+        .and_then(|handler| handler.wmts_seed_layer(&layer))
+        .map(|seedable| {
+            seedable
+                .dimensions
+                .iter()
+                .map(|dimension| {
+                    serde_json::json!({
+                        "key": dimension.identifier,
+                        "defaultValue": dimension.fallback().unwrap_or_default(),
+                        "values": { "string": dimension.values },
+                    })
+                })
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
     emit_rest_success(&state, &headers, &principal, Action::Read, "gwc-layer");
     bounded_json(
         &serde_json::json!({
@@ -13477,6 +13505,7 @@ async fn gwc_layer(
                 "metaWidthHeight": [1, 1],
                 "expireCache": 0,
                 "blobStoreId": "tastegeo",
+                "parameterFilters": { "stringParameterFilter": filters },
                 "tastegeo": { "cachedBytes": bytes, "truncateScope": "layer" }
             }
         }),
@@ -13507,8 +13536,76 @@ const SEED_DONE: i64 = 2;
 pub struct WmtsSeedLayer {
     /// Web mercator bounds of the layer; `None` covers the whole matrix.
     pub bounds: Option<tastegeo_wmts::TileBounds>,
-    /// True when `GetTile` needs dimension values a seed cannot choose.
-    pub dimensions: bool,
+    /// WMTS sample dimensions of the layer (TIME, ELEVATION, …); a seed walks one value of each.
+    pub dimensions: Vec<WmtsSeedDimension>,
+}
+
+/// One WMTS sample dimension a seed must fix to a single value.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WmtsSeedDimension {
+    pub identifier: String,
+    /// Allowed values; empty when any value is accepted.
+    pub values: Vec<String>,
+    pub default: Option<String>,
+    /// True when `current` means the latest listed value.
+    pub current: bool,
+}
+
+impl WmtsSeedDimension {
+    /// The value used when a seed request does not name one: default, else the current (latest) value.
+    fn fallback(&self) -> Option<&str> {
+        self.default
+            .as_deref()
+            .or_else(|| self.current.then(|| self.values.last()).flatten().map(String::as_str))
+    }
+}
+
+/// `seedRequest.parameters` in the `GeoWebCache` shape: `{"entry": [{"string": ["TIME", "2020"]}]}`
+/// (or a single entry object). Keys compare without case.
+fn seed_parameters(request: &serde_json::Value) -> Result<Vec<(String, String)>, &'static str> {
+    let entries = &request["parameters"]["entry"];
+    let list = match entries {
+        serde_json::Value::Null => return Ok(Vec::new()),
+        serde_json::Value::Array(list) => list.clone(),
+        single => vec![single.clone()],
+    };
+    list.iter()
+        .map(|entry| {
+            let pair = entry["string"].as_array().filter(|pair| pair.len() == 2);
+            match pair.map(|pair| (pair[0].as_str(), pair[1].as_str())) {
+                Some((Some(key), Some(value))) if !key.is_empty() && key.len() <= 64 && value.len() <= 256 => {
+                    Ok((key.to_owned(), value.to_owned()))
+                }
+                _ => Err("parameters.entry must be [{\"string\": [name, value]}]"),
+            }
+        })
+        .collect()
+}
+
+/// Picks one value per dimension from the request parameters, the default or the current value.
+fn seed_dimension_values(
+    dimensions: &[WmtsSeedDimension],
+    parameters: &[(String, String)],
+) -> Result<Vec<(String, String)>, String> {
+    dimensions
+        .iter()
+        .map(|dimension| {
+            let given = parameters
+                .iter()
+                .find(|(key, _)| key.eq_ignore_ascii_case(&dimension.identifier))
+                .map(|(_, value)| value.as_str());
+            let value = match given {
+                Some(value) if value.eq_ignore_ascii_case("default") || value.eq_ignore_ascii_case("current") => dimension.fallback(),
+                Some(value) => Some(value),
+                None => dimension.fallback(),
+            }
+            .ok_or_else(|| format!("WMTS dimension {} needs a value in seedRequest.parameters", dimension.identifier))?;
+            if !dimension.values.is_empty() && !dimension.values.iter().any(|allowed| allowed == value) {
+                return Err(format!("{} is not a value of WMTS dimension {}", value, dimension.identifier));
+            }
+            Ok((dimension.identifier.clone(), value.to_owned()))
+        })
+        .collect()
 }
 
 #[derive(Default)]
@@ -13633,26 +13730,47 @@ impl SeedRegistry {
     }
 }
 
-fn seed_tile_query(layer: &str, format: &str, level: u8, row: u32, column: u32) -> String {
+fn seed_tile_query(
+    layer: &str,
+    format: &str,
+    dimensions: &[(String, String)],
+    level: u8,
+    row: u32,
+    column: u32,
+) -> String {
     let encode = |value: &str| form_urlencoded::byte_serialize(value.as_bytes()).collect::<String>();
-    format!(
+    let mut query = format!(
         "SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER={}&STYLE=&TILEMATRIXSET={}&TILEMATRIX={}%3A{level}&TILEROW={row}&TILECOL={column}&FORMAT={}",
         encode(layer),
         encode(GWC_MATRIX_SET),
         encode(GWC_MATRIX_SET),
         encode(format)
-    )
+    );
+    for (name, value) in dimensions {
+        query.push('&');
+        query.push_str(&encode(name));
+        query.push('=');
+        query.push_str(&encode(value));
+    }
+    query
+}
+
+/// What one seed task walks: tile format, zoom levels inside the bounds, fixed dimension values.
+struct SeedWalk {
+    format: String,
+    levels: Vec<tastegeo_wmts::TileRange>,
+    dimensions: Vec<(String, String)>,
+    threads: usize,
 }
 
 async fn run_seed(
     state: AppState,
     handler: Arc<dyn OwsHandler>,
     task: Arc<SeedTask>,
-    format: String,
-    levels: Vec<tastegeo_wmts::TileRange>,
-    threads: usize,
+    walk: SeedWalk,
     principal: Principal,
 ) {
+    let SeedWalk { format, levels, dimensions, threads } = walk;
     task.status.store(SEED_RUNNING, Ordering::Release);
     let permits = Arc::new(Semaphore::new(threads));
     let principal = Arc::new(principal);
@@ -13668,7 +13786,7 @@ async fn run_seed(
                     () = task.cancel.cancelled() => break 'walk,
                 };
                 while running.try_join_next().is_some() {}
-                let query = seed_tile_query(&task.layer, &format, range.level, row, column);
+                let query = seed_tile_query(&task.layer, &format, &dimensions, range.level, row, column);
                 let (handler, task, principal) = (handler.clone(), task.clone(), principal.clone());
                 running.spawn(async move {
                     let rendered = match RequestContext::from_query_with_service_hint(
@@ -13911,10 +14029,14 @@ async fn gwc_seed_layer(
     let Some(seedable) = handler.wmts_seed_layer(&layer) else {
         return (StatusCode::NOT_FOUND, "layer is not served as cached WMTS tiles").into_response();
     };
-    if seedable.dimensions {
-        return (StatusCode::BAD_REQUEST, "layers with WMTS dimensions cannot be seeded yet")
-            .into_response();
-    }
+    let parameters = match seed_parameters(request) {
+        Ok(parameters) => parameters,
+        Err(message) => return (StatusCode::BAD_REQUEST, message).into_response(),
+    };
+    let dimensions = match seed_dimension_values(&seedable.dimensions, &parameters) {
+        Ok(dimensions) => dimensions,
+        Err(message) => return (StatusCode::BAD_REQUEST, message).into_response(),
+    };
     let bounds = match intersect_bounds(seedable.bounds, requested) {
         Ok(bounds) => bounds,
         Err(message) => return (StatusCode::BAD_REQUEST, message).into_response(),
@@ -13949,9 +14071,7 @@ async fn gwc_seed_layer(
         state.clone(),
         handler,
         task,
-        format,
-        levels,
-        threads,
+        SeedWalk { format, levels, dimensions, threads },
         principal.principal.clone(),
     ));
     emit_rest_success(&state, &headers, &principal, Action::Write, "gwc-seed");
@@ -34450,6 +34570,7 @@ mod tests {
     struct SeedTilesHandler {
         tiles: Arc<std::sync::Mutex<Vec<String>>>,
         delay: Duration,
+        dimensions: Vec<WmtsSeedDimension>,
     }
 
     #[async_trait]
@@ -34463,13 +34584,18 @@ mod tests {
             assert!(principal.is_some(), "seeding renders as the requesting operator");
             tokio::time::sleep(self.delay).await;
             let parameter = |name: &str| context.parameters.first(name).unwrap_or_default().to_owned();
-            self.tiles.lock().unwrap().push(format!(
+            let mut line = format!(
                 "{} {} {} {}",
                 parameter("TILEMATRIX"),
                 parameter("TILEROW"),
                 parameter("TILECOL"),
                 parameter("FORMAT")
-            ));
+            );
+            for dimension in &self.dimensions {
+                use std::fmt::Write as _;
+                let _ = write!(line, " {}={}", dimension.identifier, parameter(&dimension.identifier));
+            }
+            self.tiles.lock().unwrap().push(line);
             Ok(OwsServiceResponse {
                 status: StatusCode::OK,
                 content_type: "image/png",
@@ -34482,12 +34608,19 @@ mod tests {
         fn wmts_seed_layer(&self, layer: &str) -> Option<WmtsSeedLayer> {
             (layer == "demo:roads").then_some(WmtsSeedLayer {
                 bounds: None,
-                dimensions: false,
+                dimensions: self.dimensions.clone(),
             })
         }
     }
 
     fn seed_app(delay: Duration) -> (Router, Arc<std::sync::Mutex<Vec<String>>>, tempfile::TempDir) {
+        seed_app_with(delay, Vec::new())
+    }
+
+    fn seed_app_with(
+        delay: Duration,
+        dimensions: Vec<WmtsSeedDimension>,
+    ) -> (Router, Arc<std::sync::Mutex<Vec<String>>>, tempfile::TempDir) {
         let mut catalog = tastegeo_catalog::Catalog::default();
         catalog.layers.insert(
             "demo:roads".to_owned(),
@@ -34502,6 +34635,7 @@ mod tests {
         let handler: Arc<dyn OwsHandler> = Arc::new(SeedTilesHandler {
             tiles: tiles.clone(),
             delay,
+            dimensions,
         });
         let runtime = Arc::new(ReloadableOwsHandler::new_with_catalog(handler, catalog));
         let root = tempfile::tempdir().unwrap();
@@ -34614,6 +34748,77 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(missing.status(), StatusCode::NOT_FOUND);
+    }
+
+    #[tokio::test]
+    async fn gwc_seed_fixes_wmts_dimensions_from_parameters_or_defaults() {
+        let (app, tiles, _root) = seed_app_with(
+            Duration::ZERO,
+            vec![WmtsSeedDimension {
+                identifier: "TIME".to_owned(),
+                values: vec!["2020".to_owned(), "2021".to_owned()],
+                default: Some("2021".to_owned()),
+                current: false,
+            }],
+        );
+        let wait = |app: Router| async move {
+            for _ in 0..200 {
+                if seed_rows(&app).await.iter().all(|row| row[4] == 2) {
+                    return;
+                }
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        };
+        let response = app
+            .clone()
+            .oneshot(seed_post(r#"{"seedRequest":{"type":"seed","zoomStart":0,"zoomStop":0,"parameters":{"entry":[{"string":["time","2020"]}]}}}"#))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        wait(app.clone()).await;
+        let response = app
+            .clone()
+            .oneshot(seed_post(r#"{"seedRequest":{"type":"seed","zoomStart":0,"zoomStop":0}}"#))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        wait(app.clone()).await;
+        let mut walked = tiles.lock().unwrap().clone();
+        walked.sort();
+        assert_eq!(walked, vec!["EPSG:900913:0 0 0 image/png TIME=2020", "EPSG:900913:0 0 0 image/png TIME=2021"]);
+
+        let response = app
+            .clone()
+            .oneshot(seed_post(r#"{"seedRequest":{"type":"seed","zoomStart":0,"zoomStop":0,"parameters":{"entry":{"string":["TIME","1999"]}}}}"#))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+        let response = app
+            .clone()
+            .oneshot(seed_post(r#"{"seedRequest":{"type":"seed","zoomStart":0,"zoomStop":0,"parameters":{"entry":[{"string":["TIME"]}]}}}"#))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+
+        // The layer document lists the dimension as a parameter filter.
+        let response = app
+            .clone()
+            .oneshot(Request::get("/gwc/rest/layers/demo:roads.json").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        let body = to_bytes(response.into_body(), 64 * 1024).await.unwrap();
+        let layer = serde_json::from_slice::<serde_json::Value>(&body).unwrap();
+        let filter = &layer["GeoServerLayer"]["parameterFilters"]["stringParameterFilter"][0];
+        assert_eq!(filter["key"], "TIME");
+        assert_eq!(filter["defaultValue"], "2021");
+        assert_eq!(filter["values"]["string"], serde_json::json!(["2020", "2021"]));
+
+        // A dimension without a default or current value must be named.
+        assert!(seed_dimension_values(
+            &[WmtsSeedDimension { identifier: "ELEVATION".to_owned(), values: Vec::new(), default: None, current: false }],
+            &[],
+        )
+        .is_err());
     }
 
     #[tokio::test]

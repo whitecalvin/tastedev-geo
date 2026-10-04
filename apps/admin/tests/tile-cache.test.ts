@@ -22,7 +22,7 @@ describe('tile cache', () => {
     assert.deepEqual(parseCachedLayers({ layers: { layer: [{ name: 'topp:states' }] } }), ['topp:states']);
     assert.deepEqual(parseCachedLayers({ layers: { layer: { name: 'one' } } }), ['one']);
     assert.deepEqual(parseLayerConfig({ GeoServerLayer: { name: 'topp:states', enabled: true, mimeFormats: ['image/png', 'image/jpeg'], gridSubsets: [{ gridSetName: 'EPSG:4326' }, { gridSetName: 'EPSG:900913' }], metaWidthHeight: [4, 4], expireCache: 0 } }), {
-      name: 'topp:states', enabled: true, formats: ['image/png', 'image/jpeg'], gridsets: ['EPSG:4326', 'EPSG:900913'], metatile: [4, 4], expireCache: 0,
+      name: 'topp:states', enabled: true, formats: ['image/png', 'image/jpeg'], gridsets: ['EPSG:4326', 'EPSG:900913'], metatile: [4, 4], expireCache: 0, filters: [],
     });
     // XStream 꼴 — {string:[…]} · {gridSubset:[…]}
     assert.deepEqual(parseLayerConfig({ wmsLayer: { name: 'x', mimeFormats: { string: ['image/png'] }, gridSubsets: { gridSubset: { gridSetName: 'EPSG:4326' } } } })?.gridsets, ['EPSG:4326']);
@@ -44,5 +44,16 @@ describe('tile cache', () => {
     assert.equal(formatBytes(524288000), '500 MB');
     assert.equal(formatBytes(1536), '1.5 KB');
     assert.equal(massTruncateBody('a&b'), '<truncateLayer><layerName>a&amp;b</layerName></truncateLayer>');
+  });
+
+  it('reads parameter filters (WMTS dimensions) and sends the chosen values', () => {
+    const config = parseLayerConfig({ GeoServerLayer: { name: 'demo:temp', mimeFormats: ['image/png'], gridSubsets: [{ gridSetName: 'EPSG:900913' }],
+      parameterFilters: { stringParameterFilter: [{ key: 'TIME', defaultValue: '2021', values: { string: ['2020', '2021'] } }], styleParameterFilter: { key: 'STYLES', defaultValue: '' } } } });
+    assert.deepEqual(config?.filters, [{ key: 'TIME', defaultValue: '2021', values: ['2020', '2021'] }, { key: 'STYLES', defaultValue: '', values: [] }]);
+    assert.deepEqual(parseLayerConfig({ GeoServerLayer: { name: 'x' } })?.filters, []);
+    const body = seedRequestBody({ layer: 'demo:temp', type: 'seed', gridSet: 'EPSG:900913', format: 'image/png', zoomStart: 0, zoomStop: 2, threads: 1, parameters: { TIME: '2020' } }) as { seedRequest: { parameters?: unknown } };
+    assert.deepEqual(body.seedRequest.parameters, { entry: [{ string: ['TIME', '2020'] }] });
+    const plain = seedRequestBody({ layer: 'a:b', type: 'seed', gridSet: 'g', format: 'image/png', zoomStart: 0, zoomStop: 1, threads: 1 }) as { seedRequest: Record<string, unknown> };
+    assert.ok(!('parameters' in plain.seedRequest));
   });
 });
