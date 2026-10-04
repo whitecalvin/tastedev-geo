@@ -1,5 +1,6 @@
 #![doc = "Bounded WMTS 1.0 protocol models and capabilities serialization."]
 #![forbid(unsafe_code)]
+pub mod mvt;
 
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
