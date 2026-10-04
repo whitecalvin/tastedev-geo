@@ -84,7 +84,7 @@ export function ServerManager() {
     if (!ok) { setFormError(String(body.message ?? t('저장하지 못했습니다.'))); return; }
     const saved = body.server as ServerConnectionView;
     setDraft(null);
-    setNotice({ tone: 'ok', text: t('{0} 연결을 {1}습니다.', saved.name, draft.id ? '고쳤' : '더했') });
+    setNotice({ tone: 'ok', text: draft.id ? t('{0} 연결을 고쳤습니다.', saved.name) : t('{0} 연결을 더했습니다.', saved.name) });
     await refreshServers();
     void probeServer(saved.id);
   };

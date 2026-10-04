@@ -37,6 +37,7 @@ for (const path of SOURCES.flatMap((one) => files(join(root, one)))) {
         const list = keys.get(first.text) ?? [];
         list.push(where);
         keys.set(first.text, list);
+        node.arguments.slice(1).forEach(visit);
         return;
       }
     }

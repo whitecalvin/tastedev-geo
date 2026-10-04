@@ -97,7 +97,7 @@ export function sldProblem(text: string, parser?: { parseFromString(source: stri
     if (error) {
       const message = (error.textContent ?? '').replace(/\s+/g, ' ').trim();
       const line = message.match(/line (\d+)/i)?.[1] ?? message.match(/(\d+)번째 줄/)?.[1];
-      return kf('XML 이 올바르지 않습니다{0}: {1}', line ? `(${line}번째 줄)` : '', message.slice(0, 160));
+      return line ? kf('XML 이 올바르지 않습니다({0}번째 줄): {1}', line, message.slice(0, 160)) : kf('XML 이 올바르지 않습니다: {0}', message.slice(0, 160));
     }
   }
   return null;

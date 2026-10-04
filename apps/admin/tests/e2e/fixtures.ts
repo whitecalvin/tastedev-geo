@@ -18,8 +18,15 @@ export async function login(page: Page, username = E2E_ADMIN, password = E2E_PAS
 /** 연결을 고르기 전이면 첫 화면에서 시험 GeoServer 를 고른다. */
 export async function chooseConnection(page: Page): Promise<void> {
   const heading = page.getByRole('heading', { name: '사용할 연결 고르기' });
-  if (await heading.isVisible().catch(() => false)) {
-    await page.getByRole('main').getByRole('button', { name: /시험 GeoServer/ }).click();
+  const dashboard = page.getByRole('heading', { name: '대시보드' });
+  // 둘 가운데 하나가 그려질 때까지 기다린 뒤 고른다(바로 묻으면 그리기 전이라 고르기를 건너뛴다).
+  await expect(heading.or(dashboard)).toBeVisible();
+  if (await heading.isVisible()) {
+    // 첫 컴파일 직후에는 그림이 먼저 오고 누름 처리가 늦게 붙는다 — 대시보드가 뜰 때까지 다시 누른다.
+    await expect(async () => {
+      if (await heading.isVisible()) await page.getByRole('main').getByRole('button', { name: /시험 GeoServer/ }).click();
+      await expect(dashboard).toBeVisible({ timeout: 3_000 });
+    }).toPass({ timeout: 60_000 });
   }
-  await expect(page.getByRole('heading', { name: '대시보드' })).toBeVisible();
+  await expect(dashboard).toBeVisible();
 }

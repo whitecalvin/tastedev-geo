@@ -60,3 +60,24 @@ test('읽기 전용 운영자는 바꾸지 못하고, 감사 기록에 남는다
   await expect(page.getByRole('main')).toContainText('e2e-viewer');
   await expect(page.getByRole('main')).toContainText('거부');
 });
+
+test('영어를 고르면 로그인 · 대시보드 · 서버 응답 글이 영어로, 그리기 어긋남 없이', async ({ page, context }) => {
+  const errors: string[] = [];
+  page.on('console', (message) => { if (message.type() === 'error' && /hydrat/i.test(message.text())) errors.push(message.text()); });
+  await context.addCookies([{ name: 'tastegeo_admin_lang', value: 'en', domain: 'localhost', path: '/' }]);
+  await page.goto('/login');
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
+  await page.getByLabel('Admin ID').fill('e2e-admin');
+  await page.getByLabel('Password').fill('e2e-only-password-0123456789');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.waitForURL(/\/admin\//);
+  const choose = page.getByRole('heading', { name: 'Choose a connection to use' });
+  const dashboard = page.getByRole('heading', { name: 'Dashboard' });
+  await expect(choose.or(dashboard)).toBeVisible();
+  if (await choose.isVisible()) await page.getByRole('main').getByRole('button', { name: /시험 GeoServer/ }).click();
+  await expect(dashboard).toBeVisible();
+  await expect(page).toHaveTitle(/Dashboard/);
+  await page.goto('/admin/system/logs');
+  await expect(page.getByRole('heading', { name: 'Server log' })).toBeVisible();
+  expect(errors).toEqual([]);
+});

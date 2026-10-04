@@ -345,7 +345,7 @@ function PreviewPane({ text, styleWorkspace, workspaces }: { text: string; style
             {workspaces.map((one) => <option key={one.name} value={one.name}>{one.name}</option>)}
           </select>
         </label>
-        <label className={labelClass}><span className="text-xs font-normal text-muted">{t('레이어')}{hint ? t(' ({0} 스타일)', hint === 'point' ? '점' : hint === 'line' ? '선' : hint === 'polygon' ? '면' : '래스터') : ''}</span>
+        <label className={labelClass}><span className="text-xs font-normal text-muted">{t('레이어')}{hint ? t(' ({0} 스타일)', hint === 'point' ? t('점') : hint === 'line' ? t('선') : hint === 'polygon' ? t('면') : t('래스터')) : ''}</span>
           <select value={layer} onChange={(event) => setLayer(event.target.value)} className={inputClass}>
             {layers.length ? layers.map((one) => <option key={one.name} value={one.name}>{one.name}</option>) : <option value="">{t('레이어 없음')}</option>}
           </select>

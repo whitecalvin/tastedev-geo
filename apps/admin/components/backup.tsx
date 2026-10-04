@@ -72,7 +72,7 @@ export function Backup() {
       link.href = url; link.download = backupFileName(bundle); link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       const summary = summarizeState(state);
-      setNotice({ tone: 'ok', text: t('백업을 내려받았습니다{0}{1}.', summary ? ` — 레이어 ${summary.layers}개 · 스타일 ${summary.styles}개` : '', bundle.connections.length ? ` · 연결 ${bundle.connections.length}개(비밀 값 없이)` : '') });
+      setNotice({ tone: 'ok', text: t('백업을 내려받았습니다{0}{1}.', summary ? t(' — 레이어 {0}개 · 스타일 {1}개', summary.layers, summary.styles) : '', bundle.connections.length ? t(' · 연결 {0}개(비밀 값 없이)', bundle.connections.length) : '') });
     } finally { setBusy(null); }
   };
 
@@ -120,7 +120,7 @@ export function Backup() {
           if (response.ok) added += 1; else failed.push(`${one.name}(${await errorOf(response)})`);
         }
         await refreshServers();
-        done.push(t('연결 {0}개 더함{1}{2}', added, skip.length ? `, 같은 이름 ${skip.length}개 건너뜀` : '', failed.length ? `, 실패: ${failed.join(', ')}` : ''));
+        done.push(t('연결 {0}개 더함{1}{2}', added, skip.length ? t(', 같은 이름 {0}개 건너뜀', skip.length) : '', failed.length ? t(', 실패: {0}', failed.join(', ')) : ''));
         if (add.some((one) => one.hadSecret)) done.push(t('비밀번호 · 토큰은 연결 관리에서 다시 넣으세요'));
       }
       setNotice({ tone: 'ok', text: t('복원했습니다 — {0}.', done.join(' · ') || '바꾼 것 없음') });

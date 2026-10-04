@@ -147,7 +147,7 @@ export function TileCache() {
                       return (
                         <Fragment key={layer}>
                           <tr>
-                            <Td><button type="button" onClick={() => void openConfig(layer)} className={iconButtonClass} aria-expanded={open === layer} aria-label={t('{0} 설정 {1}', layer, open === layer ? '접기' : '펼치기')}>{open === layer ? <ChevronDown size={15} /> : <ChevronRight size={15} />}</button></Td>
+                            <Td><button type="button" onClick={() => void openConfig(layer)} className={iconButtonClass} aria-expanded={open === layer} aria-label={open === layer ? t('{0} 설정 접기', layer) : t('{0} 설정 펼치기', layer)}>{open === layer ? <ChevronDown size={15} /> : <ChevronRight size={15} />}</button></Td>
                             <Td label={t('레이어')} className="font-mono text-xs">{layer}</Td>
                             <Td className="text-right">
                               <span className="inline-flex justify-end gap-1">
