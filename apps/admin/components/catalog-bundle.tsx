@@ -30,7 +30,7 @@ async function errorOf(response: Response): Promise<string> {
   try { return (JSON.parse(text) as ApiErrorBody).message || `HTTP ${response.status}`; } catch { return text.replace(/\s+/g, ' ').trim().slice(0, 200) || `HTTP ${response.status}`; }
 }
 
-async function fetchBundle(serverId: string, root: BundleRoot): Promise<CatalogBundle> {
+export async function fetchBundle(serverId: string, root: BundleRoot): Promise<CatalogBundle> {
   const response = await fetch('/api/bundle/export', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ server: serverId, root }), cache: 'no-store' });
   if (!response.ok) throw new Error(await errorOf(response));
   const bundle = parseBundle(await response.json());
@@ -116,7 +116,7 @@ export function BundleImportHost() {
   return open ? <ImportDialog key={`${open.serverId}|${open.workspace}|${open.source.bundle.createdAt}|${open.source.label}`} open={open} /> : null;
 }
 
-const CATEGORY_LABEL: Record<PlanCategory, string> = {
+export const CATEGORY_LABEL: Record<PlanCategory, string> = {
   workspace: k('워크스페이스'), style: k('스타일'), datastore: k('데이터스토어'), coveragestore: k('커버리지스토어'),
   featuretype: k('피처 타입'), coverage: k('커버리지'), layer: k('레이어'), layergroup: k('레이어 그룹'),
 };

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { chooseConnection, login } from './fixtures';
+import { chooseConnection, login, MOCK_PORT } from './fixtures';
 
 // 관리 콘솔의 큰 흐름 — 로그인, 연결 고르기, 대시보드, 트리로 카탈로그 열기, 탭, SLD 편집기, 역할, 감사 기록.
 
@@ -268,4 +268,25 @@ test('트리 메뉴로 워크스페이스 설정을 복사해 다른 워크스�
   await expect(dialog).toContainText('모두 했습니다');
   await dialog.getByRole('button', { name: '닫기' }).last().click();
   await expect(dialog).toHaveCount(0);
+});
+
+test('서버 비교의 설정 차이 — 같은 모의 서버 두 연결은 옮길 차이가 없다', async ({ page }) => {
+  await login(page);
+  await chooseConnection(page);
+  // 같은 모의 GeoServer 를 가리키는 두 번째 연결(이 시험 서버의 임시 연결 파일에만).
+  const created = await page.request.post('/api/servers', {
+    headers: { origin: new URL(page.url()).origin },
+    data: { name: '비교용 GeoServer', kind: 'geoserver', baseUrl: `http://127.0.0.1:${MOCK_PORT}/geoserver`, authMode: 'basic', username: 'admin', secret: 'geoserver' },
+  });
+  expect(created.status()).toBe(201);
+  await page.goto('/admin/servers/compare');
+  const section = page.locator('section[aria-labelledby="catalog-diff"]');
+  await section.getByRole('combobox', { name: '대상' }).selectOption({ label: '비교용 GeoServer' });
+  await section.getByLabel('범위(워크스페이스, 비우면 서버 전체)').fill('topp');
+  await section.getByRole('button', { name: '차이 보기' }).click();
+  await expect(section.getByText(/원본에만 0 · 다름 0 · 같음 \d+ · 대상에만 0/)).toBeVisible();
+  await expect(section.getByText('옮길 차이가 없습니다.')).toBeVisible();
+  await section.getByLabel('같은 것 · 대상에만 있는 것도 보기').check();
+  await expect(section.getByRole('region', { name: '설정 차이' }).getByText('topp:layers-1')).toBeVisible();
+  await expect(section.getByRole('button', { name: '고른 0개 옮기기…' })).toBeDisabled();
 });

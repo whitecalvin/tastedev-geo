@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { ClipboardCheck, FolderSearch, LoaderCircle } from 'lucide-react';
 import type { ApiErrorBody } from '@/lib/tastegeo/types';
 import {
@@ -88,6 +89,15 @@ function RestCheck() {
                 <dt className="text-xs text-muted">{t('보기')}</dt><dd className="mt-0.5 text-sm font-semibold">{filter === 'all' ? t('모두') : filter === 'problems' ? t('손봐야 + 안 옮겨짐') : t(VERDICT_LABEL[filter])}</dd>
               </button>
             </dl>
+            {/* 옮기는 길 — 설정은 REST 로(트리 복사 · 붙여넣기, 서버 비교의 골라 옮기기), 데이터 파일은 data_dir 로. */}
+            <Notice tone="accent" title={t('옮기는 방법')}>
+              <ul className="m-0 list-disc space-y-1 pl-5 text-[13px] leading-relaxed">
+                <li>{t('설정은 연결 트리에서 워크스페이스 · 서버의 「설정 복사」 → TASTEGEO 연결의 「설정 붙여넣기」로, 또는 서버 비교의 「설정 차이 · 골라 옮기기」로 옮깁니다. 적용 전에 미리 보기를 보입니다.')}</li>
+                <li>{t('PostGIS 저장소는 TASTEGEO 서버 환경 변수에 접속 문자열(postgresql://…)을 넣고, 가져오기 창의 「비밀 참조」 칸에 그 변수 이름(예: TASTEGEO_PG_MAIN)을 적습니다. 비밀번호는 옮기지 않습니다.')}</li>
+                <li>{t('Shapefile · GeoPackage · GeoTIFF 파일은 TASTEGEO 의 data_dir 안으로 복사하고 file:상대 경로로 적습니다.')}</li>
+              </ul>
+              <Link href="/admin/servers/compare#catalog-diff" className="mt-2 inline-block text-[13px] font-semibold text-accent">{t('설정 차이 · 골라 옮기기 열기')}</Link>
+            </Notice>
             {report.unchecked ? <p className="text-xs text-muted">{t('항목이 많아')} {report.unchecked}{t('개는 자세히 보지 않았습니다.')}</p> : null}
             {report.errors.length ? <Notice tone="warning" title={t('읽지 못한 것')}>{report.errors.slice(0, 8).join(' · ')}{report.errors.length > 8 ? t(' 외 {0}개', report.errors.length - 8) : ''}</Notice> : null}
             {shown.length === 0 ? <EmptyState>{filter === 'problems' ? t('손볼 것이 없습니다 — 모두 그대로 옮겨집니다.') : t('해당 항목이 없습니다.')}</EmptyState> : (
