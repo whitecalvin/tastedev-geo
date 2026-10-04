@@ -2539,10 +2539,10 @@ impl ReloadableOwsHandler {
         let Some(current) = &active.catalog else {
             return Err(StyleMutationError::Unavailable);
         };
-        if !current.workspaces.contains_key(workspace) {
+        if !workspace.is_empty() && !current.workspaces.contains_key(workspace) {
             return Err(StyleMutationError::WorkspaceNotFound);
         }
-        let qualified = format!("{workspace}:{local_name}");
+        let qualified = style_key(workspace, local_name);
         if current.styles.contains_key(&qualified) {
             return Err(StyleMutationError::Conflict);
         }
@@ -2579,7 +2579,7 @@ impl ReloadableOwsHandler {
         let Some(current) = &active.catalog else {
             return Err(StyleMutationError::Unavailable);
         };
-        let qualified = format!("{workspace}:{local_name}");
+        let qualified = style_key(workspace, local_name);
         let mut next = current.as_ref().clone();
         let Some(style) = next.styles.get_mut(&qualified) else {
             return Err(StyleMutationError::NotFound);
@@ -2608,7 +2608,7 @@ impl ReloadableOwsHandler {
         let Some(current) = &active.catalog else {
             return Err(StyleMutationError::Unavailable);
         };
-        let qualified = format!("{workspace}:{local_name}");
+        let qualified = style_key(workspace, local_name);
         if !current.styles.contains_key(&qualified) {
             return Err(StyleMutationError::NotFound);
         }
@@ -11732,6 +11732,18 @@ pub fn router(state: AppState) -> Router {
                 .put(rest_update_layer)
                 .delete(rest_delete_layer),
         )
+        .route(
+            "/rest/styles",
+            axum::routing::post(rest_create_global_style),
+        )
+        .route("/rest/styles.json", get(rest_global_styles))
+        .route("/rest/styles.xml", get(rest_global_styles))
+        .route(
+            "/rest/styles/{name}",
+            get(rest_global_style)
+                .put(rest_update_global_style)
+                .delete(rest_delete_global_style),
+        )
         .route("/rest/workspaces/{workspace}/styles.json", get(rest_styles))
         .route("/rest/workspaces/{workspace}/styles.xml", get(rest_styles))
         .route(
@@ -18748,10 +18760,50 @@ async fn rest_delete_layer_group(
     }
 }
 
+/// The catalog key of a style: `workspace:name`, or `name` for a global style (`workspace` empty).
+fn style_key(workspace: &str, local_name: &str) -> String {
+    if workspace.is_empty() {
+        local_name.to_owned()
+    } else {
+        format!("{workspace}:{local_name}")
+    }
+}
+
+/// Styles are authorized per workspace, global styles (`workspace` empty) on the REST "styles" collection.
+fn authorize_styles(
+    state: &AppState,
+    headers: &HeaderMap,
+    action: Action,
+    workspace: &str,
+) -> Result<RestAuthorization, RestAuthorizationError> {
+    if workspace.is_empty() {
+        authorize_rest_collection(state, headers, action, "styles")
+    } else {
+        authorize_rest_workspace_collection(state, headers, action, workspace, "styles")
+    }
+}
+
+async fn rest_global_styles(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    headers: HeaderMap,
+) -> Response {
+    styles_list(state, String::new(), &uri, headers)
+}
+
 async fn rest_styles(
     State(state): State<AppState>,
     axum::extract::Path(workspace): axum::extract::Path<String>,
     OriginalUri(uri): OriginalUri,
+    headers: HeaderMap,
+) -> Response {
+    styles_list(state, workspace, &uri, headers)
+}
+
+fn styles_list(
+    state: AppState,
+    workspace: String,
+    uri: &axum::http::Uri,
     headers: HeaderMap,
 ) -> Response {
     let Some(representation) = rest_representation_from_path(uri.path()) else {
@@ -18761,7 +18813,7 @@ async fn rest_styles(
         &state,
         &headers,
         Action::Read,
-        authorize_rest_workspace_collection(&state, &headers, Action::Read, &workspace, "styles")
+        authorize_styles(&state, &headers, Action::Read, &workspace)
     );
     let Some(runtime) = &state.rest_catalog else {
         return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
@@ -18769,14 +18821,20 @@ async fn rest_styles(
     let Some((_, catalog)) = runtime.catalog_snapshot() else {
         return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
     };
-    if !catalog.workspaces.contains_key(&workspace) {
+    if !workspace.is_empty() && !catalog.workspaces.contains_key(&workspace) {
         return StatusCode::NOT_FOUND.into_response();
     }
     let prefix = format!("{workspace}:");
     let names = catalog
         .styles
         .keys()
-        .filter_map(|name| name.strip_prefix(&prefix).map(ToOwned::to_owned))
+        .filter_map(|name| {
+            if workspace.is_empty() {
+                (!name.contains(':')).then(|| name.clone())
+            } else {
+                name.strip_prefix(&prefix).map(ToOwned::to_owned)
+            }
+        })
         .collect::<Vec<_>>();
     emit_rest_success(&state, &headers, &principal, Action::Read, "style-list");
     match representation {
@@ -18791,16 +18849,28 @@ async fn rest_styles(
     }
 }
 
+async fn rest_global_style(
+    State(state): State<AppState>,
+    axum::extract::Path(name): axum::extract::Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    style_get(state, String::new(), name, headers)
+}
+
 async fn rest_style(
     State(state): State<AppState>,
     axum::extract::Path((workspace, name)): axum::extract::Path<(String, String)>,
     headers: HeaderMap,
 ) -> Response {
+    style_get(state, workspace, name, headers)
+}
+
+fn style_get(state: AppState, workspace: String, name: String, headers: HeaderMap) -> Response {
     let principal = rest_principal!(
         &state,
         &headers,
         Action::Read,
-        authorize_rest_workspace_collection(&state, &headers, Action::Read, &workspace, "styles")
+        authorize_styles(&state, &headers, Action::Read, &workspace)
     );
     let (local_name, representation) = if let Some(value) = name.strip_suffix(".json") {
         (value, Some(RestRepresentation::Json))
@@ -18817,7 +18887,7 @@ async fn rest_style(
     let Some((_, catalog)) = runtime.catalog_snapshot() else {
         return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
     };
-    let qualified = format!("{workspace}:{local_name}");
+    let qualified = style_key(&workspace, local_name);
     let Some(style) = catalog.styles.get(&qualified) else {
         return StatusCode::NOT_FOUND.into_response();
     };
@@ -18838,9 +18908,9 @@ async fn rest_style(
     let view = tastegeo_rest_api::StyleView {
         name: local_name.to_owned(),
         filename: format!("{local_name}.sld"),
-        workspace: tastegeo_rest_api::WorkspaceName {
+        workspace: (!workspace.is_empty()).then(|| tastegeo_rest_api::WorkspaceName {
             name: workspace.clone(),
-        },
+        }),
     };
     match representation {
         Some(RestRepresentation::Json) => bounded_json(
@@ -18880,6 +18950,15 @@ fn has_sld_content_type(headers: &HeaderMap) -> bool {
         })
 }
 
+async fn rest_create_global_style(
+    State(state): State<AppState>,
+    RawQuery(query): RawQuery,
+    headers: HeaderMap,
+    body: axum::body::Bytes,
+) -> Response {
+    style_create(state, String::new(), query, headers, body).await
+}
+
 async fn rest_create_style(
     State(state): State<AppState>,
     axum::extract::Path(workspace): axum::extract::Path<String>,
@@ -18887,11 +18966,21 @@ async fn rest_create_style(
     headers: HeaderMap,
     body: axum::body::Bytes,
 ) -> Response {
+    style_create(state, workspace, query, headers, body).await
+}
+
+async fn style_create(
+    state: AppState,
+    workspace: String,
+    query: Option<String>,
+    headers: HeaderMap,
+    body: axum::body::Bytes,
+) -> Response {
     let principal = rest_principal!(
         &state,
         &headers,
         Action::Write,
-        authorize_rest_workspace_collection(&state, &headers, Action::Write, &workspace, "styles")
+        authorize_styles(&state, &headers, Action::Write, &workspace)
     );
     if !has_sld_content_type(&headers) {
         return StatusCode::UNSUPPORTED_MEDIA_TYPE.into_response();
@@ -18930,9 +19019,28 @@ async fn rest_create_style(
     }
 }
 
+async fn rest_update_global_style(
+    State(state): State<AppState>,
+    axum::extract::Path(name): axum::extract::Path<String>,
+    headers: HeaderMap,
+    body: axum::body::Bytes,
+) -> Response {
+    style_update(state, String::new(), name, headers, body).await
+}
+
 async fn rest_update_style(
     State(state): State<AppState>,
     axum::extract::Path((workspace, name)): axum::extract::Path<(String, String)>,
+    headers: HeaderMap,
+    body: axum::body::Bytes,
+) -> Response {
+    style_update(state, workspace, name, headers, body).await
+}
+
+async fn style_update(
+    state: AppState,
+    workspace: String,
+    name: String,
     headers: HeaderMap,
     body: axum::body::Bytes,
 ) -> Response {
@@ -18943,7 +19051,7 @@ async fn rest_update_style(
         &state,
         &headers,
         Action::Write,
-        authorize_rest_workspace_collection(&state, &headers, Action::Write, &workspace, "styles")
+        authorize_styles(&state, &headers, Action::Write, &workspace)
     );
     if !has_sld_content_type(&headers) {
         return StatusCode::UNSUPPORTED_MEDIA_TYPE.into_response();
@@ -18970,10 +19078,29 @@ async fn rest_update_style(
     }
 }
 
+async fn rest_delete_global_style(
+    State(state): State<AppState>,
+    axum::extract::Path(name): axum::extract::Path<String>,
+    RawQuery(query): RawQuery,
+    headers: HeaderMap,
+) -> Response {
+    style_delete(state, String::new(), name, query, headers).await
+}
+
 async fn rest_delete_style(
     State(state): State<AppState>,
     axum::extract::Path((workspace, name)): axum::extract::Path<(String, String)>,
     RawQuery(query): RawQuery,
+    headers: HeaderMap,
+) -> Response {
+    style_delete(state, workspace, name, query, headers).await
+}
+
+async fn style_delete(
+    state: AppState,
+    workspace: String,
+    name: String,
+    query: Option<String>,
     headers: HeaderMap,
 ) -> Response {
     let Some((name, _)) = rest_resource_name(&name) else {
@@ -18988,7 +19115,7 @@ async fn rest_delete_style(
         &state,
         &headers,
         Action::Write,
-        authorize_rest_workspace_collection(&state, &headers, Action::Write, &workspace, "styles")
+        authorize_styles(&state, &headers, Action::Write, &workspace)
     );
     let Some(runtime) = &state.rest_catalog else {
         return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
@@ -39085,6 +39212,147 @@ mod tests {
         assert!(!snapshot.layers.contains_key("demo:roads"));
         assert!(!snapshot.resources.contains_key("demo:roads"));
         assert_eq!(runtime.generation(), 5);
+    }
+
+    #[tokio::test]
+    async fn rest_global_styles_list_get_update_and_delete() {
+        let runtime = Arc::new(ReloadableOwsHandler::new_with_catalog(
+            Arc::new(NamedOwsHandler("ows")),
+            tastegeo_catalog::Catalog::default(),
+        ));
+        assert_eq!(runtime.create_workspace("demo".to_owned()), Ok(1));
+        let grants = [Action::Read, Action::Write]
+            .into_iter()
+            .flat_map(|action| {
+                [None, Some("demo".to_owned())].map(|workspace| tastegeo_security::Grant {
+                    role: "reader".to_owned(),
+                    action,
+                    resource: SecuredResource {
+                        service: "REST".to_owned(),
+                        workspace,
+                        layer: Some("styles".to_owned()),
+                    },
+                })
+            });
+        let app = router(
+            AppState::new(RequestLimits::default())
+                .with_security(
+                    Arc::new(TestAuthenticator),
+                    Arc::new(Policy::new(grants.collect())),
+                )
+                .with_rest_catalog(runtime.clone()),
+        );
+        let sld = "<StyledLayerDescriptor><Rule><PointSymbolizer><Graphic><Mark><WellKnownName>circle</WellKnownName></Mark><Size>3</Size></Graphic></PointSymbolizer></Rule></StyledLayerDescriptor>";
+        let send = |method: &str, uri: &str, body: &str| {
+            Request::builder()
+                .method(method)
+                .uri(uri)
+                .header("content-type", "application/vnd.ogc.sld+xml")
+                .body(Body::from(body.to_owned()))
+                .unwrap()
+        };
+        let read = |response: Response| async move {
+            let status = response.status();
+            let body = to_bytes(response.into_body(), 64 * 1024).await.unwrap();
+            (status, String::from_utf8_lossy(&body).into_owned())
+        };
+        assert_eq!(
+            app.clone()
+                .oneshot(send("POST", "/rest/styles?name=point", sld))
+                .await
+                .unwrap()
+                .status(),
+            StatusCode::CREATED
+        );
+        assert_eq!(
+            app.clone()
+                .oneshot(send("POST", "/rest/workspaces/demo/styles?name=roads", sld))
+                .await
+                .unwrap()
+                .status(),
+            StatusCode::CREATED
+        );
+        let (status, list) = read(
+            app.clone()
+                .oneshot(send("GET", "/rest/styles.json", ""))
+                .await
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        let list: serde_json::Value = serde_json::from_str(&list).unwrap();
+        assert_eq!(
+            list["styles"]["style"],
+            serde_json::json!([{ "name": "point", "href": "/rest/styles/point.json" }])
+        );
+        let (_, metadata) = read(
+            app.clone()
+                .oneshot(send("GET", "/rest/styles/point.json", ""))
+                .await
+                .unwrap(),
+        )
+        .await;
+        let metadata: serde_json::Value = serde_json::from_str(&metadata).unwrap();
+        assert_eq!(metadata["style"]["filename"], "point.sld");
+        assert!(metadata["style"].get("workspace").is_none());
+        let (_, source) = read(
+            app.clone()
+                .oneshot(send("GET", "/rest/styles/point.sld", ""))
+                .await
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(source, sld);
+        let updated = sld.replace("<Size>3</Size>", "<Size>5</Size>");
+        assert_eq!(
+            app.clone()
+                .oneshot(send("PUT", "/rest/styles/point.sld", &updated))
+                .await
+                .unwrap()
+                .status(),
+            StatusCode::OK
+        );
+        let (_, source) = read(
+            app.clone()
+                .oneshot(send("GET", "/rest/styles/point.sld", ""))
+                .await
+                .unwrap(),
+        )
+        .await;
+        assert!(source.contains("<Size>5</Size>"));
+        // Workspace styles are not global ones.
+        assert_eq!(
+            app.clone()
+                .oneshot(send("GET", "/rest/styles/roads.json", ""))
+                .await
+                .unwrap()
+                .status(),
+            StatusCode::NOT_FOUND
+        );
+        assert_eq!(
+            app.clone()
+                .oneshot(send("DELETE", "/rest/styles/point.json", ""))
+                .await
+                .unwrap()
+                .status(),
+            StatusCode::OK
+        );
+        assert_eq!(
+            app.clone()
+                .oneshot(send("GET", "/rest/styles/point.json", ""))
+                .await
+                .unwrap()
+                .status(),
+            StatusCode::NOT_FOUND
+        );
+        assert!(
+            runtime
+                .catalog_snapshot()
+                .unwrap()
+                .1
+                .styles
+                .contains_key("demo:roads")
+        );
     }
 
     #[tokio::test]

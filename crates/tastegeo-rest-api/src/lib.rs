@@ -274,7 +274,9 @@ pub struct StyleViewBody {
 pub struct StyleView {
     pub name: String,
     pub filename: String,
-    pub workspace: WorkspaceName,
+    /// `None` for a global style (`/rest/styles`), as `GeoServer` omits it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub workspace: Option<WorkspaceName>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -1832,7 +1834,11 @@ pub fn style_list(
             style: names
                 .into_iter()
                 .map(|name| StyleRef {
-                    href: format!("{base}/rest/workspaces/{workspace}/styles/{name}.json"),
+                    href: if workspace.is_empty() {
+                        format!("{base}/rest/styles/{name}.json")
+                    } else {
+                        format!("{base}/rest/workspaces/{workspace}/styles/{name}.json")
+                    },
                     name,
                 })
                 .collect(),
@@ -1847,10 +1853,16 @@ pub fn style_list(
 pub fn style_xml(style: &StyleView, max_bytes: usize) -> Result<Vec<u8>, ContractError> {
     bounded_xml_document(
         format!(
-            "<style><name>{}</name><filename>{}</filename><workspace><name>{}</name></workspace></style>",
+            "<style><name>{}</name><filename>{}</filename>{}</style>",
             xml_escape(&style.name),
             xml_escape(&style.filename),
-            xml_escape(&style.workspace.name)
+            style
+                .workspace
+                .as_ref()
+                .map_or_else(String::new, |workspace| format!(
+                    "<workspace><name>{}</name></workspace>",
+                    xml_escape(&workspace.name)
+                ))
         ),
         max_bytes,
     )
@@ -3325,10 +3337,23 @@ mod tests {
         let view = super::StyleView {
             name: "roads".to_owned(),
             filename: "roads.sld".to_owned(),
-            workspace: WorkspaceName {
+            workspace: Some(WorkspaceName {
                 name: "demo".to_owned(),
-            },
+            }),
         };
+        let global = super::StyleView {
+            name: "point".to_owned(),
+            filename: "point.sld".to_owned(),
+            workspace: None,
+        };
+        assert_eq!(
+            String::from_utf8(style_xml(&global, 256).unwrap()).unwrap(),
+            "<style><name>point</name><filename>point.sld</filename></style>"
+        );
+        assert_eq!(
+            style_list("", ["point".to_owned()], "").styles.style[0].href,
+            "/rest/styles/point.json"
+        );
         assert_eq!(
             String::from_utf8(style_xml(&view, 256).unwrap()).unwrap(),
             "<style><name>roads</name><filename>roads.sld</filename><workspace><name>demo</name></workspace></style>"
