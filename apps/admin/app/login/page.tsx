@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { getAdminSession } from '@/lib/auth/session';
 import { safeReturnPath } from '@/lib/auth/navigation';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { LanguagePicker } from '@/components/language-picker';
 import { oidcConfig } from '@/lib/auth/oidc';
 
 export const metadata: Metadata = { title: '로그인' };
@@ -52,7 +53,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
                 <span className="text-lg font-semibold leading-none text-muted">Admin</span>
               </span>
             </h1>
-            <ThemeToggle />
+            <span className="flex items-center gap-1"><LanguagePicker compact /><ThemeToggle /></span>
           </div>
           <p className="mt-5 border-b border-line pb-6 text-sm leading-relaxed text-muted">공간정보 서버 운영자 전용입니다. 서버에 등록된 관리자 계정으로 로그인하세요.</p>
 

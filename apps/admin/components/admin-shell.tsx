@@ -9,6 +9,7 @@ import { ROLE_LABEL, type Role } from '@/lib/auth/roles';
 import { useTheme } from '@/lib/shell/rail';
 import { useKeptSize } from '@/lib/shell/sizing';
 import { AnnouncementBell } from '@/components/announcements/announcement-bell';
+import { LanguagePicker } from '@/components/language-picker';
 import { ServerExplorer } from '@/components/servers/server-explorer';
 import { WorkspaceTabs } from '@/components/workspace-tabs';
 import { BottomDrawer } from '@/components/bottom-drawer';
@@ -197,6 +198,7 @@ function Shell({ children, user }: Omit<Props, 'initialServers'>) {
         </button>
         <span className="grow" />
         <AnnouncementBell />
+        <LanguagePicker />
         <button type="button" onClick={toggleTheme} title={theme === 'light' ? '어두운 테마로' : '밝은 테마로'} aria-label={theme === 'light' ? '어두운 테마로' : '밝은 테마로'} className="grid size-[30px] place-items-center rounded-md text-muted hover:bg-[var(--bg-row)] hover:text-ink">
           {theme === 'light' ? <Moon size={15} aria-hidden="true" /> : <Sun size={15} aria-hidden="true" />}
         </button>

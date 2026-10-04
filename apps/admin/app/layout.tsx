@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { TooltipLayer } from '@/components/ui/tooltip-layer';
+import { I18nProvider } from '@/lib/i18n/client';
+import { catalogFor, getLang, langChosen } from '@/lib/i18n/server';
 import './pretendard.css';
 import './shell.css';
 import './globals.css';
@@ -32,18 +34,22 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  // 화면 언어 — 쿠키(고른 것) 또는 Accept-Language. 그 언어 카탈로그 하나만 화면에 실어 보낸다(lib/i18n).
+  const [lang, chosen] = await Promise.all([getLang(), langChosen()]);
   return (
     // 그리기 전에 남긴 테마를 먼저 적어 밝은 쪽을 고른 사람에게 어두운 화면이 번쩍이지 않게 한다(public/theme-init.js).
-    <html lang="ko" data-theme="dark" suppressHydrationWarning>
+    <html lang={lang} data-theme="dark" suppressHydrationWarning>
       <head>
         {/* eslint-disable-next-line @next/next/no-sync-scripts -- 그리기 전에 테마를 적어야 하므로 일부러 막는 스크립트(작은 같은 출처 파일) */}
         <script src="/theme-init.js" />
       </head>
       <body className="min-h-dvh">
-        {children}
-        {/* 앱 꼴 툴팁 — 화면의 title 을 이 말풍선으로 띄운다(components/ui/tooltip-layer.tsx). */}
-        <TooltipLayer />
+        <I18nProvider lang={lang} catalog={catalogFor(lang)} chosen={chosen}>
+          {children}
+          {/* 앱 꼴 툴팁 — 화면의 title 을 이 말풍선으로 띄운다(components/ui/tooltip-layer.tsx). */}
+          <TooltipLayer />
+        </I18nProvider>
       </body>
     </html>
   );
