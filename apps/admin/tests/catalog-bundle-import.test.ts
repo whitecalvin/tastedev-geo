@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { applyImport, planImport, storeKeyOf, type ImportOptions, type RestTarget } from '@/lib/catalog-bundle/import';
 import { emptyBundle, type CatalogBundle } from '@/lib/catalog-bundle/model';
@@ -126,5 +127,41 @@ describe('catalog bundle import', () => {
     const type = results.find((one) => one.category === 'featuretype');
     assert.equal(type?.ok, false);
     assert.ok(!results.some((one) => one.category === 'layer'), 'no layer write after its store failed');
+  });
+});
+
+// TASTEGEO 서버가 실제로 받는지 — 가져오기가 보낼 요청을 파일로 두고, 서버 시험(crates/tastegeo-server,
+// import_bundle_replay_is_accepted_by_tastegeo_rest)이 그대로 다시 보낸다. 바꿀 때는 UPDATE_FIXTURES=1 로 다시 쓴다.
+// GeoServer 가 /rest/styles/<이름>.sld 로 내주는 꼴(SLD 1.0, 이름공간 포함).
+const geoserverSld = (name: string) => [
+  '<?xml version="1.0" encoding="UTF-8"?>',
+  '<StyledLayerDescriptor version="1.0.0" xsi:schemaLocation="http://www.opengis.net/sld StyledLayerDescriptor.xsd" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">',
+  `  <NamedLayer><Name>${name}</Name><UserStyle><Title>${name}</Title><FeatureTypeStyle><Rule>`,
+  '    <LineSymbolizer><Stroke><CssParameter name="stroke">#0000FF</CssParameter><CssParameter name="stroke-width">2</CssParameter></Stroke></LineSymbolizer>',
+  '  </Rule></FeatureTypeStyle></UserStyle></NamedLayer>',
+  '</StyledLayerDescriptor>',
+].join('\n');
+describe('TASTEGEO replay fixture', () => {
+  it('matches what the import writes', async () => {
+    const bundle = geoserverBundle();
+    bundle.styles.push({ workspace: null, name: 'line', sld: geoserverSld('line') });
+    bundle.styles[0].sld = geoserverSld('roads_line');
+    bundle.layers[0].styles = ['line'];
+    // GeoServer 의 data_dir 상대 경로(file:data/…)는 TASTEGEO 의 data_dir 에서도 그대로 쓴다.
+    bundle.dataStores.push({ workspace: 'topp', name: 'files', kind: 'shapefile', type: 'Shapefile', params: { url: 'file:data/files' } });
+    const options = skip({ [storeKeyOf('datastore', 'topp', 'pg')]: { secretReference: 'TOPP_PG' } });
+    const { rest, sent } = target();
+    await applyImport(bundle, 'tastegeo', options, await planImport(bundle, 'tastegeo', options, rest), rest);
+    // 두 번째 — 모두 있는 대상에 덮어쓰기(PUT). 서버 시험은 첫 파일 다음에 이어 보낸다.
+    const all: RestTarget = { exists: async () => true, send: rest.send };
+    const before = sent.length;
+    const overwrite = { ...options, conflict: 'overwrite' as const };
+    await applyImport(bundle, 'tastegeo', overwrite, await planImport(bundle, 'tastegeo', overwrite, all), all);
+    for (const [name, requests] of [['import-into-tastegeo.json', sent.slice(0, before)], ['import-overwrite-into-tastegeo.json', sent.slice(before)]] as const) {
+      const fixture = new URL(`./fixtures/${name}`, import.meta.url);
+      const text = `${JSON.stringify(requests, null, 2)}\n`;
+      if (process.env.UPDATE_FIXTURES === '1') writeFileSync(fixture, text);
+      assert.equal(readFileSync(fixture, 'utf8').replace(/\r\n/g, '\n'), text, name);
+    }
   });
 });

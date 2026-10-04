@@ -1,0 +1,38 @@
+[
+  {
+    "method": "PUT",
+    "path": "/rest/workspaces/topp/styles/roads_line.sld",
+    "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<StyledLayerDescriptor version=\"1.0.0\" xsi:schemaLocation=\"http://www.opengis.net/sld StyledLayerDescriptor.xsd\" xmlns=\"http://www.opengis.net/sld\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n  <NamedLayer><Name>roads_line</Name><UserStyle><Title>roads_line</Title><FeatureTypeStyle><Rule>\n    <LineSymbolizer><Stroke><CssParameter name=\"stroke\">#0000FF</CssParameter><CssParameter name=\"stroke-width\">2</CssParameter></Stroke></LineSymbolizer>\n  </Rule></FeatureTypeStyle></UserStyle></NamedLayer>\n</StyledLayerDescriptor>",
+    "contentType": "application/vnd.ogc.sld+xml"
+  },
+  {
+    "method": "PUT",
+    "path": "/rest/styles/line.sld",
+    "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<StyledLayerDescriptor version=\"1.0.0\" xsi:schemaLocation=\"http://www.opengis.net/sld StyledLayerDescriptor.xsd\" xmlns=\"http://www.opengis.net/sld\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n  <NamedLayer><Name>line</Name><UserStyle><Title>line</Title><FeatureTypeStyle><Rule>\n    <LineSymbolizer><Stroke><CssParameter name=\"stroke\">#0000FF</CssParameter><CssParameter name=\"stroke-width\">2</CssParameter></Stroke></LineSymbolizer>\n  </Rule></FeatureTypeStyle></UserStyle></NamedLayer>\n</StyledLayerDescriptor>",
+    "contentType": "application/vnd.ogc.sld+xml"
+  },
+  {
+    "method": "PUT",
+    "path": "/rest/workspaces/topp/datastores/pg.json",
+    "body": "{\"dataStore\":{\"name\":\"pg\",\"type\":\"PostGIS\",\"connectionParameters\":{\"secretReference\":{\"string\":\"TOPP_PG\"},\"schema\":{\"string\":\"public\"}}}}",
+    "contentType": "application/json"
+  },
+  {
+    "method": "PUT",
+    "path": "/rest/workspaces/topp/datastores/pg/featuretypes/roads.json",
+    "body": "{\"featureType\":{\"name\":\"roads\",\"nativeName\":\"roads_table\",\"srs\":\"EPSG:5186\",\"title\":\"도로\",\"keywords\":{\"string\":[\"roads\"]}}}",
+    "contentType": "application/json"
+  },
+  {
+    "method": "PUT",
+    "path": "/rest/workspaces/topp/layers/roads.json",
+    "body": "{\"layer\":{\"defaultStyle\":\"topp:roads_line\",\"queryable\":true}}",
+    "contentType": "application/json"
+  },
+  {
+    "method": "PUT",
+    "path": "/rest/workspaces/topp/layergroups/base.json",
+    "body": "{\"layerGroup\":{\"name\":\"base\",\"workspace\":{\"name\":\"topp\"},\"publishables\":{\"published\":[{\"name\":\"topp:roads\"}]},\"styles\":{\"style\":[null]},\"title\":\"기본\"}}",
+    "contentType": "application/json"
+  }
+]
