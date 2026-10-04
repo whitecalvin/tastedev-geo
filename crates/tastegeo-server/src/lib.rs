@@ -13986,6 +13986,8 @@ struct SeedTask {
     cancel: CancellationToken,
     /// What the journal keeps to resume the task: layer, seed request and requesting operator.
     job: Option<serde_json::Value>,
+    /// The next (level, row) to walk; every tile before it is done. Kept in the journal.
+    cursor: std::sync::Mutex<Option<(u8, u32)>>,
 }
 
 impl SeedTask {
@@ -14073,6 +14075,7 @@ impl SeedRegistry {
             finished: std::sync::Mutex::new(None),
             cancel: CancellationToken::new(),
             job,
+            cursor: std::sync::Mutex::new(None),
         });
         tasks.push(task.clone());
         Some(task)
@@ -14093,7 +14096,24 @@ impl SeedRegistry {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .iter()
             .filter(|task| task.active())
-            .filter_map(|task| task.job.clone())
+            .filter_map(|task| {
+                let mut job = task.job.clone()?;
+                let cursor = *task
+                    .cursor
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                if let (Some((level, row)), Some(fields)) = (cursor, job.as_object_mut()) {
+                    fields.insert(
+                        "resume".to_owned(),
+                        serde_json::json!({
+                            "level": level,
+                            "row": row,
+                            "done": task.done.load(Ordering::Acquire),
+                        }),
+                    );
+                }
+                Some(job)
+            })
             .collect::<Vec<_>>();
         let Ok(bytes) = serde_json::to_vec_pretty(&jobs) else {
             return;
@@ -14174,7 +14194,12 @@ struct SeedWalk {
     levels: Vec<tastegeo_wmts::TileRange>,
     dimensions: Vec<(String, String)>,
     threads: usize,
+    /// Where a resumed task continues: rows before (level, row) are skipped.
+    resume: Option<(u8, u32)>,
 }
+
+/// How often a running task rewrites its journal position.
+const SEED_CHECKPOINT: Duration = Duration::from_secs(5);
 
 async fn run_seed(
     state: AppState,
@@ -14189,6 +14214,7 @@ async fn run_seed(
         levels,
         dimensions,
         threads,
+        resume,
     } = walk;
     // Wait in the queue for a running slot; a stop request while waiting ends the task.
     let slot = tokio::select! {
@@ -14208,8 +14234,22 @@ async fn run_seed(
     let permits = Arc::new(Semaphore::new(threads));
     let principal = Arc::new(principal);
     let mut running = tokio::task::JoinSet::new();
+    let mut checkpoint = Instant::now();
     'walk: for range in levels {
         for row in range.min_row..=range.max_row {
+            if resume.is_some_and(|(level, next)| (range.level, row) < (level, next)) {
+                continue;
+            }
+            // Every tile before this row is finished: remember the position for a restart.
+            while running.join_next().await.is_some() {}
+            *task
+                .cursor
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) = Some((range.level, row));
+            if checkpoint.elapsed() >= SEED_CHECKPOINT {
+                state.seeds.persist();
+                checkpoint = Instant::now();
+            }
             for column in range.min_column..=range.max_column {
                 let permit = tokio::select! {
                     permit = permits.clone().acquire_owned() => match permit {
@@ -14251,6 +14291,11 @@ async fn run_seed(
         }
     }
     while running.join_next().await.is_some() {}
+    finish_seed(&state, &task);
+}
+
+/// Marks a walked task done or stopped, drops it from the journal and logs the outcome.
+fn finish_seed(state: &AppState, task: &SeedTask) {
     let cancelled = task.cancel.is_cancelled();
     task.finish(if cancelled { SEED_ABORTED } else { SEED_DONE });
     state.seeds.persist();
@@ -14535,6 +14580,7 @@ fn plan_seed(
             levels,
             dimensions,
             threads,
+            resume: None,
         },
         total,
     })
@@ -14584,19 +14630,40 @@ pub fn resume_seeds(state: &AppState) -> usize {
             .unwrap_or_default();
         let Ok(SeedPlan {
             handler,
-            walk,
+            mut walk,
             total,
         }) = plan_seed(state, layer, &job["request"])
         else {
             skipped += 1;
             continue;
         };
-        let Some(task) = state
-            .seeds
-            .start(layer.to_owned(), total, Some(job.clone()))
-        else {
+        let resume = &job["resume"];
+        let position = resume["level"]
+            .as_u64()
+            .and_then(|level| u8::try_from(level).ok())
+            .zip(
+                resume["row"]
+                    .as_u64()
+                    .and_then(|row| u32::try_from(row).ok()),
+            );
+        let mut stored = job.clone();
+        if let Some(fields) = stored.as_object_mut() {
+            fields.remove("resume");
+        }
+        let Some(task) = state.seeds.start(layer.to_owned(), total, Some(stored)) else {
             break;
         };
+        if let Some(position) = position {
+            walk.resume = Some(position);
+            *task
+                .cursor
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(position);
+            task.done.store(
+                resume["done"].as_u64().unwrap_or(0).min(total),
+                Ordering::Release,
+            );
+        }
         tokio::spawn(run_seed(
             state.clone(),
             handler,
@@ -35749,14 +35816,17 @@ mod tests {
         assert_eq!(jobs[0]["request"]["gridSetId"], "EPSG:4326");
         assert!(jobs[0]["subject"].is_string());
 
-        // A "restarted" server reads a copy of that journal, plus a job for a layer that is gone.
+        // A "restarted" server reads a copy of that journal (resuming at level 1, row 1 of the
+        // EPSG:4326 grid), plus a job for a layer that is gone.
         let (restarted, tiles, restarted_root) = seed_state(Duration::ZERO, Vec::new());
         let copied = restarted_root.path().join(SEED_JOURNAL_FILE);
+        let mut resumed_job = jobs[0].clone();
+        resumed_job["resume"] = serde_json::json!({ "level": 1, "row": 1, "done": 6 });
         let mut gone = jobs[0].clone();
         gone["layer"] = "demo:gone".into();
         std::fs::write(
             &copied,
-            serde_json::to_vec(&vec![jobs[0].clone(), gone]).unwrap(),
+            serde_json::to_vec(&vec![resumed_job, gone]).unwrap(),
         )
         .unwrap();
         let restarted = restarted.with_seed_journal(copied.clone());
@@ -35772,8 +35842,13 @@ mod tests {
             }
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
-        // EPSG:4326 levels 0 and 1: 2 + 8 tiles.
-        assert_eq!(tiles.lock().unwrap().len(), 10);
+        // EPSG:4326 levels 0 and 1 are 2 + 8 tiles; resuming at level 1 row 1 walks its last 4.
+        let mut walked = tiles.lock().unwrap().clone();
+        walked.sort();
+        assert_eq!(walked.len(), 4, "{walked:?}");
+        assert!(walked.iter().all(|tile| tile.starts_with("EPSG:4326:1 1 ")));
+        let rows = seed_rows(&restarted_app).await;
+        assert_eq!(rows[0][0], 10, "progress continues from the saved count");
         let left: Vec<serde_json::Value> =
             serde_json::from_slice(&std::fs::read(&copied).unwrap()).unwrap();
         assert!(

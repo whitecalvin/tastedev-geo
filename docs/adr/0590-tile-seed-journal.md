@@ -26,12 +26,17 @@ leave it.
 At startup, `resume_seeds` reads the journal and plans every entry again with the same validation
 as the REST handler (`plan_seed`), against the current catalog. Entries whose layer is gone or whose
 request no longer plans are skipped. The server log records how many tasks were resumed and how
-many were skipped. A resumed task walks its levels from the start. Tiles that are already cached
-come back from the cache, so most of the finished work is not repeated.
+many were skipped. Each running task also records its position. When it starts a new row, all
+earlier tiles have finished, so the task stores the next (level, row) and its done count. The
+journal is rewritten with this position at most every 5 seconds (`SEED_CHECKPOINT`), and also when
+the task is queued or ends. A resumed task skips the rows before its saved position and continues
+the progress count from the saved number. Rows after the checkpoint that were already walked come
+back from the cache.
 
 ## Consequences
 
 Operators no longer lose queued seeding to a restart. A resumed task renders as the operator who
 requested it, with the roles they had at that time. A role removed while the server was down
 still applies to that task until it ends; stopping the task (`kill_all`) removes it from the
-journal. Progress counters start from zero after a resume.
+journal. Waiting for the in-flight tiles at each row boundary costs a little
+parallelism on short rows.
