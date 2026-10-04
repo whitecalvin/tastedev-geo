@@ -197,3 +197,14 @@ test('벡터 타일을 주는 레이어는 상세 화면에서 MVT 로 미리 �
   expect(response.headers()['content-type']).toContain('application/vnd.mapbox-vector-tile');
   await expect(page.getByText('타일을 받지 못했습니다.')).toHaveCount(0);
 });
+
+test('타일 캐시 화면은 타일 격자를 보인다(GeoServer 연결은 읽기만)', async ({ page }) => {
+  await login(page);
+  await chooseConnection(page);
+  await page.goto('/admin/tile-cache');
+  const grids = page.getByRole('region', { name: '타일 격자', exact: true }).last();
+  await expect(grids.getByRole('cell', { name: /city-5186/ })).toBeVisible();
+  await expect(grids).toContainText('EPSG:900913');
+  await expect(grids).toContainText('2,048 → 0.5');
+  await expect(page.getByRole('button', { name: '격자 더하기' })).toHaveCount(0);
+});

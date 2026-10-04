@@ -46,6 +46,10 @@ this with custom gridsets in GeoWebCache.
   - `DELETE` removes a custom set. Built-in sets cannot be replaced or removed.
 - **Serving.** WMTS capabilities, `GetTile` and `GetFeatureInfo`, GWC layer `gridSubsets` and seeding
   all use the built-ins plus the catalog's valid custom sets.
+- **Admin console.** The tile cache screen lists every gridset (origin, level-0 tiles, resolution
+  range, levels). On TASTEGEO connections, editors add, edit and remove custom sets in a form with
+  the same checks as the server. The changes go through the audited GWC proxy, which now also
+  allows `PUT` and `DELETE` on `gridsets/<name>`.
 - **Cache keys.** A custom set's tile-cache key is its identifier plus a fingerprint of its layout.
   Tiles cached under an older layout are therefore never served; they age out through eviction.
 

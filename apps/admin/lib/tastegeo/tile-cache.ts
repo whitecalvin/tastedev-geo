@@ -10,16 +10,19 @@ import { k } from '@/lib/i18n/format';
 //   POST /gwc/rest/seed[/<레이어>]                kill_all=all|running|pending (form) — 작업 멈추기(모든 레이어 · 그 레이어)
 //   POST /gwc/rest/masstruncate                   <truncateLayer><layerName>…</layerName></truncateLayer> — 레이어 캐시 통째로 비우기
 //   GET  /gwc/rest/diskquota.json · gridsets.json  디스크 한도 · 격자 목록
+//   GET · PUT · DELETE /gwc/rest/gridsets/<이름>.json  (TASTEGEO) 격자 하나 — 사용자 격자 만들기 · 고치기 · 지우기
 
 const SEGMENT = /^[A-Za-z0-9_.:@-]{1,200}(?:\.json|\.xml)?$/;
 const READ_ROOTS = new Set(['layers', 'seed', 'diskquota', 'gridsets', 'layers.json', 'seed.json', 'diskquota.json', 'gridsets.json']);
 
-/** 대리로 열 경로인지 — 읽기는 layers · seed · diskquota · gridsets 아래, 쓰기는 seed/<레이어> · masstruncate, 고치기(PUT)는 layers/<레이어> 만. */
-export function gwcPathProblem(path: string[], method: 'GET' | 'POST' | 'PUT'): string | null {
+/** 대리로 열 경로인지 — 읽기는 layers · seed · diskquota · gridsets 아래, 쓰기는 seed/<레이어> · masstruncate,
+ * 고치기(PUT)는 layers/<레이어> · gridsets/<이름>, 지우기(DELETE)는 gridsets/<이름> 만. */
+export function gwcPathProblem(path: string[], method: 'GET' | 'POST' | 'PUT' | 'DELETE'): string | null {
   if (path.length === 0 || path.length > 2 || path.some((segment) => !SEGMENT.test(segment) || segment.includes('..'))) return k('타일 캐시 경로가 올바르지 않습니다.');
   const root = path[0];
   if (method === 'GET') return READ_ROOTS.has(root) ? null : k('읽을 수 없는 타일 캐시 경로입니다.');
-  if (method === 'PUT') return root === 'layers' && path.length === 2 ? null : k('바꿀 수 없는 타일 캐시 경로입니다.');
+  if (method === 'PUT') return (root === 'layers' || root === 'gridsets') && path.length === 2 ? null : k('바꿀 수 없는 타일 캐시 경로입니다.');
+  if (method === 'DELETE') return root === 'gridsets' && path.length === 2 ? null : k('바꿀 수 없는 타일 캐시 경로입니다.');
   if (root === 'masstruncate' && path.length === 1) return null;
   // seed(모든 작업 멈추기 kill_all) · seed/<레이어>(만들기 · 비우기 · 그 레이어 작업 멈추기)
   if (root === 'seed' && path.length <= 2) return null;

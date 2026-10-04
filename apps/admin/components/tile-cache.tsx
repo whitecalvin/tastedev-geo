@@ -13,6 +13,7 @@ import { Notice } from '@/components/ui/notice';
 import { TableWrap, Th, Td } from '@/components/ui/table';
 import { buttonClass, dangerButtonClass, dangerSolidButtonClass, dialogClass, iconButtonClass, inputClass, labelClass, primaryButtonClass } from '@/lib/ui';
 import { activeServer, useServers } from '@/components/servers/server-store';
+import { GridSets } from '@/components/gridsets';
 import { currentTag, useT } from '@/lib/i18n/client';
 import { k } from '@/lib/i18n/format';
 
@@ -202,6 +203,8 @@ export function TileCache() {
               </div>
             ) : null}
           </Section>
+
+          <GridSets editable={server?.kind === 'tastegeo'} onNotice={setNotice} />
         </>
       ) : null}
 

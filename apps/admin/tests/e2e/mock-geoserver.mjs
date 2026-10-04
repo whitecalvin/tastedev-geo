@@ -72,6 +72,12 @@ createServer((request, response) => {
     'geoserver_request_duration_seconds_count{service="wms"} 12',
   ].join('\n') + '\n'); }
   if (path === '/admin/stats') return json(response, 200, { layers: [{ name: 'topp:layers-1', requests: 12, clientErrors: 0, serverErrors: 2, durationMicros: 600000, maxMicros: 250000, cacheHits: 3, cacheMisses: 1 }], slow: [{ atMs: Date.now(), requestId: 'e2e-slow-1', service: 'WMS', operation: 'GetMap', layers: ['topp:layers-1'], status: 200, micros: 250000 }], limits: { layers: 500, slow: 20 } });
+  // 타일 격자 확인용(TASTEGEO 꼴): 목록과 격자 하나.
+  if (path === '/gwc/rest/layers.json') return json(response, 200, ['topp:layers-1']);
+  if (path === '/gwc/rest/seed.json') return json(response, 200, { 'long-array-array': [] });
+  if (path === '/gwc/rest/gridsets.json') return json(response, 200, ['EPSG:900913', 'city-5186']);
+  if (path === '/gwc/rest/gridsets/EPSG:900913.json') return json(response, 200, { gridSet: { name: 'EPSG:900913', epsg: 3857, originX: -20037508.342789244, originY: -20037508.342789244, tilesWide: 1, tilesHigh: 1, resolution: 156543.03392804097, maxLevel: 30, builtin: true } });
+  if (path === '/gwc/rest/gridsets/city-5186.json') return json(response, 200, { gridSet: { name: 'city-5186', epsg: 5186, originX: -30000, originY: -60000, tilesWide: 1, tilesHigh: 1, resolution: 2048, maxLevel: 12, builtin: false } });
   // 벡터 타일 확인용: 캐시 설정에 MVT 형식, GetTile(MVT)은 빈 레이어 하나짜리 타일.
   if (path === '/gwc/rest/layers/topp:layers-1.json') return json(response, 200, { GeoServerLayer: { name: 'topp:layers-1', mimeFormats: ['image/png', 'application/vnd.mapbox-vector-tile'], gridSubsets: [{ gridSetName: 'EPSG:900913' }] } });
   if (path === '/gwc/service/wmts' && q.FORMAT === 'application/vnd.mapbox-vector-tile') { response.writeHead(200, { 'content-type': 'application/vnd.mapbox-vector-tile' }); return response.end(Buffer.from([0x1a, 0x08, 0x78, 0x02, 0x0a, 0x01, 0x61, 0x28, 0x80, 0x20])); }
