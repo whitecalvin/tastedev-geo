@@ -3,6 +3,7 @@ import { getAdminAuthConfig } from '@/lib/auth/config';
 import { recordAudit } from '@/lib/auth/audit';
 import { discover, exchangeCode, identityFromClaims, oidcConfig, openTransient, roleFromClaims } from '@/lib/auth/oidc';
 import { ADMIN_SESSION_COOKIE, adminSessionCookieOptions, createSsoSessionToken } from '@/lib/auth/session';
+import { translatorFor } from '@/lib/i18n/server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -11,6 +12,7 @@ const OIDC_COOKIE = 'tastegeo_oidc';
 
 // SSO 콜백 — state 확인 → 코드를 토큰으로 → id_token 서명 · nonce 확인 → 클레임으로 역할 → 세션. 역할이 안 맞으면 거부하고 감사에 남긴다.
 export async function GET(request: NextRequest) {
+  const t = translatorFor(request);
   const config = oidcConfig();
   const params = request.nextUrl.searchParams;
   const fail = (code: string) => {
@@ -30,7 +32,7 @@ export async function GET(request: NextRequest) {
     const identity = identityFromClaims(claims);
     const role = roleFromClaims(claims, config);
     const audit = (ok: boolean, why: string) => recordAudit({ at: new Date().toISOString(), user: identity.username, role: role ?? '-', action: 'LOGIN', target: `SSO · ${why}`, status: ok ? 200 : 403, ok });
-    if (!role) { audit(false, '역할에 맞는 그룹 · 역할 값이 없음'); return fail('sso-role'); }
+    if (!role) { audit(false, t('역할에 맞는 그룹 · 역할 값이 없음')); return fail('sso-role'); }
     audit(true, `${config.issuer}`);
     const { token, maxAge } = createSsoSessionToken({ subject: claims.sub, username: identity.username, displayName: identity.displayName, role });
     const response = NextResponse.redirect(new URL(transient.returnTo, request.url), 303);

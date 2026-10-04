@@ -5,6 +5,7 @@
 
 import { createContext, useContext, useEffect, useSyncExternalStore } from 'react';
 import type { ServerConnectionView } from '@/lib/servers/kinds';
+import { tr } from '@/lib/i18n/client';
 
 export type ServerStatus = { state: 'checking' | 'online' | 'offline'; message: string; version: string | null; ms: number | null };
 
@@ -66,10 +67,10 @@ export function copyServer(one: { id: string; name: string }): void {
 /** 연결 붙여넣기 — 복사한 연결을 「<이름> 사본」으로 하나 더 만든다(/api/servers/<id>/copy). */
 export async function pasteServer(): Promise<{ error: string | null; created?: ServerConnectionView }> {
   const source = state.copied;
-  if (!source) return { error: '복사한 연결이 없습니다.' };
+  if (!source) return { error: tr('복사한 연결이 없습니다.') };
   const response = await fetch(`/api/servers/${encodeURIComponent(source.id)}/copy`, { method: 'POST' });
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) return { error: body?.message ?? '붙여넣지 못했습니다.' };
+  if (!response.ok) return { error: body?.message ?? tr('붙여넣지 못했습니다.') };
   await refreshServers();
   void probeServer(body.server.id);
   return { error: null, created: body.server as ServerConnectionView };
@@ -88,10 +89,10 @@ export function refreshServers(): Promise<void> {
     try {
       const response = await fetch('/api/servers', { cache: 'no-store' });
       const body = await response.json();
-      if (!response.ok) throw new Error(body?.message ?? '연결 목록을 받지 못했습니다.');
+      if (!response.ok) throw new Error(body?.message ?? tr('연결 목록을 받지 못했습니다.'));
       set({ loaded: true, servers: body.servers, activeId: body.activeId, editable: body.editable, error: null });
     } catch (error) {
-      set({ loaded: true, error: error instanceof Error ? error.message : '연결 목록을 받지 못했습니다.' });
+      set({ loaded: true, error: error instanceof Error ? error.message : tr('연결 목록을 받지 못했습니다.') });
     } finally {
       loading = null;
     }
@@ -106,16 +107,16 @@ export async function probeServer(id: string): Promise<void> {
   if (probing.has(id)) return;
   probing.add(id);
   const before = state.statuses[id];
-  set({ statuses: { ...state.statuses, [id]: { state: 'checking', message: '확인 중…', version: before?.version ?? null, ms: before?.ms ?? null } } });
+  set({ statuses: { ...state.statuses, [id]: { state: 'checking', message: tr('확인 중…'), version: before?.version ?? null, ms: before?.ms ?? null } } });
   try {
     const response = await fetch('/api/servers/test', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }) });
     const body = await response.json();
     const status: ServerStatus = response.ok
       ? { state: body.ok ? 'online' : 'offline', message: body.message, version: body.version, ms: body.ms }
-      : { state: 'offline', message: body?.message ?? '확인하지 못했습니다.', version: null, ms: null };
+      : { state: 'offline', message: body?.message ?? tr('확인하지 못했습니다.'), version: null, ms: null };
     set({ statuses: { ...state.statuses, [id]: status } });
   } catch {
-    set({ statuses: { ...state.statuses, [id]: { state: 'offline', message: '확인하지 못했습니다.', version: null, ms: null } } });
+    set({ statuses: { ...state.statuses, [id]: { state: 'offline', message: tr('확인하지 못했습니다.'), version: null, ms: null } } });
   } finally {
     probing.delete(id);
   }
@@ -136,7 +137,7 @@ export async function selectServer(id: string, router: Navigator, href?: string)
   if (id !== state.activeId) {
     const response = await fetch('/api/servers/select', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }) });
     const body = await response.json().catch(() => ({}));
-    if (!response.ok) return body?.message ?? '연결을 바꾸지 못했습니다.';
+    if (!response.ok) return body?.message ?? tr('연결을 바꾸지 못했습니다.');
     set({ activeId: id });
     if (href) router.push(href);
     router.refresh();

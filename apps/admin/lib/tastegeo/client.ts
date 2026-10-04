@@ -1,6 +1,7 @@
 import { activeConnection } from '@/lib/servers/active';
 import { buildServerUrl, defaultConnection, type ServerConnection } from '@/lib/servers/connections';
 import type { ApiErrorBody } from './types';
+import { k, kf } from '@/lib/i18n/format';
 
 // 서버 요청 — 지금 고른 연결(lib/servers/active.ts, 브라우저마다)로 간다. 연결을 넘기면 그 연결로(연결 시험 · 상태 점검).
 // 인증 머리글은 이 앱 서버에서만 붙이고 브라우저로는 보내지 않는다.
@@ -35,7 +36,7 @@ export async function tasteGeoRequest(
 ): Promise<Response> {
   const target = connection ?? await activeConnection();
   if (!target) {
-    throw new TasteGeoClientError({ status: 409, code: 'NO_CONNECTION', message: '사용할 연결을 먼저 고르세요(왼쪽 트리 또는 연결 관리).', details: [] });
+    throw new TasteGeoClientError({ status: 409, code: 'NO_CONNECTION', message: k('사용할 연결을 먼저 고르세요(왼쪽 트리 또는 연결 관리).'), details: [] });
   }
   const headers = new Headers(init.headers);
   const authorization = authorizationHeader(target);
@@ -58,7 +59,7 @@ export async function tasteGeoRequest(
     throw new TasteGeoClientError({
       status: timeout ? 504 : 503,
       code: timeout ? 'UPSTREAM_TIMEOUT' : 'UPSTREAM_UNAVAILABLE',
-      message: timeout ? `${target.name} 서버 응답 시간이 초과되었습니다.` : `${target.name} 서버에 연결할 수 없습니다.`,
+      message: timeout ? kf('{0} 서버 응답 시간이 초과되었습니다.', target.name) : kf('{0} 서버에 연결할 수 없습니다.', target.name),
       details: [],
     });
   }
@@ -68,7 +69,7 @@ export async function tasteGeoRequest(
     const raw = (await response.text()).slice(0, MAX_ERROR_BODY).trim();
     const safeMessage = raw && !/authorization|password|token|secret/i.test(raw)
       ? raw
-      : `TasteGeo 서버가 HTTP ${response.status} 응답을 반환했습니다.`;
+      : kf('TasteGeo 서버가 HTTP {0} 응답을 반환했습니다.', response.status);
     throw new TasteGeoClientError({
       status: response.status,
       code: response.status === 401 ? 'UNAUTHENTICATED' : response.status === 403 ? 'FORBIDDEN' : 'UPSTREAM_ERROR',
@@ -87,5 +88,5 @@ export async function tasteGeoJson<T>(path: string, init?: RequestInit, query?: 
 
 export function normalizeClientError(error: unknown): ApiErrorBody {
   if (error instanceof TasteGeoClientError) return error.body;
-  return { status: 500, code: 'INTERNAL_ERROR', message: '요청을 처리하지 못했습니다.', details: [] };
+  return { status: 500, code: 'INTERNAL_ERROR', message: k('요청을 처리하지 못했습니다.'), details: [] };
 }

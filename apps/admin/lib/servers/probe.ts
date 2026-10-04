@@ -1,5 +1,6 @@
 import { normalizeClientError, tasteGeoJson, tasteGeoRequest } from '@/lib/tastegeo/client';
 import { healthPaths, KIND_LABELS, type ServerConnection } from './connections';
+import { k, kf } from '@/lib/i18n/format';
 
 export type ProbeResult = {
   ok: boolean;
@@ -32,14 +33,14 @@ export async function probeConnection(connection: ServerConnection): Promise<Pro
     });
     const ms = Math.round(performance.now() - started);
     const version = findVersion(about);
-    return { ok: true, ms, version, message: `${KIND_LABELS[connection.kind]} 연결됨${version ? ` · ${version}` : ''} · ${ms} ms` };
+    return { ok: true, ms, version, message: kf('{0} 연결됨{1} · {2} ms', KIND_LABELS[connection.kind], version ? ` · ${version}` : '', ms) };
   } catch (error) {
     const ms = Math.round(performance.now() - started);
     const body = normalizeClientError(error);
     const message = body.status === 401 || body.status === 403
-      ? '서버에는 닿았지만 인증이 거부되었습니다 — 계정 · 비밀번호 · 토큰을 확인하세요.'
+      ? k('서버에는 닿았지만 인증이 거부되었습니다 — 계정 · 비밀번호 · 토큰을 확인하세요.')
       : body.status === 404
-        ? `서버에는 닿았지만 ${KIND_LABELS[connection.kind]} 경로가 없습니다 — 종류와 주소(경로 앞부분, 예: /geoserver)를 확인하세요.`
+        ? kf('서버에는 닿았지만 {0} 경로가 없습니다 — 종류와 주소(경로 앞부분, 예: /geoserver)를 확인하세요.', KIND_LABELS[connection.kind])
         : body.message;
     return { ok: false, ms, version: null, message };
   }

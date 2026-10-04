@@ -1,3 +1,4 @@
+import { k } from '@/lib/i18n/format';
 // 타일 캐시(GeoWebCache REST) 규칙 — 대리 API(app/api/tastegeo/gwc)와 화면(components/tile-cache.tsx)이 함께 쓴다. node 모듈 없음.
 //
 // 쓰는 GeoWebCache REST(GeoServer 내장 · TASTEGEO 호환 API):
@@ -14,13 +15,13 @@ const READ_ROOTS = new Set(['layers', 'seed', 'diskquota', 'gridsets', 'layers.j
 
 /** 대리로 열 경로인지 — 읽기는 layers · seed · diskquota · gridsets 아래, 쓰기는 seed/<레이어> 와 masstruncate 만. */
 export function gwcPathProblem(path: string[], method: 'GET' | 'POST'): string | null {
-  if (path.length === 0 || path.length > 2 || path.some((segment) => !SEGMENT.test(segment) || segment.includes('..'))) return '타일 캐시 경로가 올바르지 않습니다.';
+  if (path.length === 0 || path.length > 2 || path.some((segment) => !SEGMENT.test(segment) || segment.includes('..'))) return k('타일 캐시 경로가 올바르지 않습니다.');
   const root = path[0];
-  if (method === 'GET') return READ_ROOTS.has(root) ? null : '읽을 수 없는 타일 캐시 경로입니다.';
+  if (method === 'GET') return READ_ROOTS.has(root) ? null : k('읽을 수 없는 타일 캐시 경로입니다.');
   if (root === 'masstruncate' && path.length === 1) return null;
   // seed(모든 작업 멈추기 kill_all) · seed/<레이어>(만들기 · 비우기 · 그 레이어 작업 멈추기)
   if (root === 'seed' && path.length <= 2) return null;
-  return '바꿀 수 없는 타일 캐시 경로입니다.';
+  return k('바꿀 수 없는 타일 캐시 경로입니다.');
 }
 
 /** 캐시하는 레이어 이름 — GeoWebCache 는 판에 따라 ["a","b"] 또는 {layers:{layer:[{name}]}} 로 준다. */
@@ -87,11 +88,11 @@ export function seedRequestBody(input: SeedInput): Record<string, unknown> {
 }
 
 export function seedProblem(input: SeedInput): string | null {
-  if (!input.layer) return '레이어를 고르세요.';
-  if (!input.gridSet) return '격자(gridset)를 고르세요.';
-  if (!input.format) return '형식을 고르세요.';
-  if (!Number.isInteger(input.zoomStart) || !Number.isInteger(input.zoomStop) || input.zoomStart < 0 || input.zoomStop > 30 || input.zoomStart > input.zoomStop) return '줌 범위는 0~30, 시작 ≤ 끝으로.';
-  if (!Number.isInteger(input.threads) || input.threads < 1 || input.threads > 16) return '스레드는 1~16 으로.';
+  if (!input.layer) return k('레이어를 고르세요.');
+  if (!input.gridSet) return k('격자(gridset)를 고르세요.');
+  if (!input.format) return k('형식을 고르세요.');
+  if (!Number.isInteger(input.zoomStart) || !Number.isInteger(input.zoomStop) || input.zoomStart < 0 || input.zoomStop > 30 || input.zoomStart > input.zoomStop) return k('줌 범위는 0~30, 시작 ≤ 끝으로.');
+  if (!Number.isInteger(input.threads) || input.threads < 1 || input.threads > 16) return k('스레드는 1~16 으로.');
   return null;
 }
 

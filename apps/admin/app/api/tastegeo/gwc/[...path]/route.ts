@@ -1,6 +1,7 @@
 import { audited, requireApiUser, apiErrorResponse } from '@/lib/tastegeo/auth';
 import { tasteGeoRequest } from '@/lib/tastegeo/client';
 import { gwcPathProblem } from '@/lib/tastegeo/tile-cache';
+import { translatorFor } from '@/lib/i18n/server';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,6 +10,7 @@ export const dynamic = 'force-dynamic';
 // GeoServer 는 GeoWebCache 를 품고 있고, TASTEGEO 는 같은 꼴의 API 를 서버에 더하는 중이다.
 
 async function forward(request: Request, context: { params: Promise<{ path: string[] }>, }, method: 'GET' | 'POST') {
+  const t = translatorFor(request);
   const denied = await requireApiUser(request); if (denied) return denied;
   try {
     const { path } = await context.params;
@@ -20,7 +22,7 @@ async function forward(request: Request, context: { params: Promise<{ path: stri
     if (method === 'POST') {
       const type = request.headers.get('content-type') ?? 'application/json';
       const body = await request.text();
-      if (body.length > 64_000) return Response.json({ status: 413, code: 'TOO_LARGE', message: '요청이 너무 큽니다.', details: [] }, { status: 413 });
+      if (body.length > 64_000) return Response.json({ status: 413, code: 'TOO_LARGE', message: t('요청이 너무 큽니다.'), details: [] }, { status: 413 });
       init.headers = { accept: 'application/json', 'content-type': type.startsWith('text/xml') || type.startsWith('application/xml') ? 'text/xml' : type.startsWith('application/x-www-form-urlencoded') ? 'application/x-www-form-urlencoded' : 'application/json' };
       init.body = body;
     }

@@ -1,4 +1,5 @@
 import type { NamedResource } from './types';
+import { k, kf } from '@/lib/i18n/format';
 
 export type ResourceId =
   | 'workspaces' | 'namespaces' | 'datastores' | 'feature-types' | 'layers'
@@ -18,17 +19,17 @@ export type ResourceDefinition = {
 };
 
 export const resourceDefinitions: Record<ResourceId, ResourceDefinition> = {
-  workspaces: { id: 'workspaces', label: '워크스페이스', singular: '워크스페이스', scope: 'none', canCreate: true, wrapperPath: ['workspaces', 'workspace'], itemPath: ['workspace'], sample: () => ({ workspace: { name: 'sample' } }) },
-  namespaces: { id: 'namespaces', label: '네임스페이스', singular: '네임스페이스', scope: 'none', canCreate: true, wrapperPath: ['namespaces', 'namespace'], itemPath: ['namespace'], sample: () => ({ namespace: { prefix: 'sample', uri: 'https://example.com/sample' } }) },
-  datastores: { id: 'datastores', label: '데이터스토어', singular: '데이터스토어', scope: 'workspace', canCreate: true, wrapperPath: ['dataStores', 'dataStore'], itemPath: ['dataStore'], sample: ({ workspace }) => ({ dataStore: { name: 'postgis', workspace: { name: workspace ?? 'sample' }, type: 'PostGIS', connectionParameters: { secretReference: { string: 'POSTGIS_URL' } } } }) },
-  'feature-types': { id: 'feature-types', label: '피처 타입', singular: '피처 타입', scope: 'workspace-store', canCreate: true, wrapperPath: ['featureTypes', 'featureType'], itemPath: ['featureType'], sample: ({ store }) => ({ featureType: { name: 'roads', nativeName: 'roads', srs: 'EPSG:4326', store: { name: store ?? 'postgis' } } }) },
-  layers: { id: 'layers', label: '레이어', singular: '레이어', scope: 'workspace', canCreate: false, wrapperPath: ['layers', 'layer'], itemPath: ['layer'], sample: () => ({ layer: { queryable: true, defaultStyle: { name: 'default' } } }) },
-  styles: { id: 'styles', label: '스타일', singular: '스타일', scope: 'workspace', canCreate: true, wrapperPath: ['styles', 'style'], itemPath: ['style'], sample: () => '<?xml version="1.0" encoding="UTF-8"?>\n<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><Name>sample</Name><UserStyle><Title>Sample</Title><FeatureTypeStyle /></UserStyle></NamedLayer></StyledLayerDescriptor>' },
+  workspaces: { id: 'workspaces', label: k('워크스페이스'), singular: k('워크스페이스'), scope: 'none', canCreate: true, wrapperPath: ['workspaces', 'workspace'], itemPath: ['workspace'], sample: () => ({ workspace: { name: 'sample' } }) },
+  namespaces: { id: 'namespaces', label: k('네임스페이스'), singular: k('네임스페이스'), scope: 'none', canCreate: true, wrapperPath: ['namespaces', 'namespace'], itemPath: ['namespace'], sample: () => ({ namespace: { prefix: 'sample', uri: 'https://example.com/sample' } }) },
+  datastores: { id: 'datastores', label: k('데이터스토어'), singular: k('데이터스토어'), scope: 'workspace', canCreate: true, wrapperPath: ['dataStores', 'dataStore'], itemPath: ['dataStore'], sample: ({ workspace }) => ({ dataStore: { name: 'postgis', workspace: { name: workspace ?? 'sample' }, type: 'PostGIS', connectionParameters: { secretReference: { string: 'POSTGIS_URL' } } } }) },
+  'feature-types': { id: 'feature-types', label: k('피처 타입'), singular: k('피처 타입'), scope: 'workspace-store', canCreate: true, wrapperPath: ['featureTypes', 'featureType'], itemPath: ['featureType'], sample: ({ store }) => ({ featureType: { name: 'roads', nativeName: 'roads', srs: 'EPSG:4326', store: { name: store ?? 'postgis' } } }) },
+  layers: { id: 'layers', label: k('레이어'), singular: k('레이어'), scope: 'workspace', canCreate: false, wrapperPath: ['layers', 'layer'], itemPath: ['layer'], sample: () => ({ layer: { queryable: true, defaultStyle: { name: 'default' } } }) },
+  styles: { id: 'styles', label: k('스타일'), singular: k('스타일'), scope: 'workspace', canCreate: true, wrapperPath: ['styles', 'style'], itemPath: ['style'], sample: () => '<?xml version="1.0" encoding="UTF-8"?>\n<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><Name>sample</Name><UserStyle><Title>Sample</Title><FeatureTypeStyle /></UserStyle></NamedLayer></StyledLayerDescriptor>' },
   // 전역 스타일 — 워크스페이스에 딸리지 않은 /rest/styles(GeoServer 의 기본 스타일 point · line · polygon 등).
-  'global-styles': { id: 'global-styles', label: '전역 스타일', singular: '스타일', scope: 'none', canCreate: true, wrapperPath: ['styles', 'style'], itemPath: ['style'], sample: () => '<?xml version="1.0" encoding="UTF-8"?>\n<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><Name>sample</Name><UserStyle><Title>Sample</Title><FeatureTypeStyle /></UserStyle></NamedLayer></StyledLayerDescriptor>' },
-  'layer-groups': { id: 'layer-groups', label: '레이어 그룹', singular: '레이어 그룹', scope: 'workspace', canCreate: true, wrapperPath: ['layerGroups', 'layerGroup'], itemPath: ['layerGroup'], sample: ({ workspace }) => ({ layerGroup: { name: 'transport', workspace: { name: workspace ?? 'sample' }, publishables: { published: [] }, styles: { style: [] } } }) },
-  'coverage-stores': { id: 'coverage-stores', label: '커버리지스토어', singular: '커버리지스토어', scope: 'workspace', canCreate: true, wrapperPath: ['coverageStores', 'coverageStore'], itemPath: ['coverageStore'], sample: ({ workspace }) => ({ coverageStore: { name: 'elevation', workspace: { name: workspace ?? 'sample' }, type: 'GeoTIFF', url: 'file:data/elevation.tif' } }) },
-  coverages: { id: 'coverages', label: '커버리지', singular: '커버리지', scope: 'workspace-store', canCreate: true, wrapperPath: ['coverages', 'coverage'], itemPath: ['coverage'], sample: ({ store }) => ({ coverage: { name: 'elevation', nativeName: 'elevation', srs: 'EPSG:4326', store: { name: store ?? 'elevation' } } }) },
+  'global-styles': { id: 'global-styles', label: k('전역 스타일'), singular: k('스타일'), scope: 'none', canCreate: true, wrapperPath: ['styles', 'style'], itemPath: ['style'], sample: () => '<?xml version="1.0" encoding="UTF-8"?>\n<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><Name>sample</Name><UserStyle><Title>Sample</Title><FeatureTypeStyle /></UserStyle></NamedLayer></StyledLayerDescriptor>' },
+  'layer-groups': { id: 'layer-groups', label: k('레이어 그룹'), singular: k('레이어 그룹'), scope: 'workspace', canCreate: true, wrapperPath: ['layerGroups', 'layerGroup'], itemPath: ['layerGroup'], sample: ({ workspace }) => ({ layerGroup: { name: 'transport', workspace: { name: workspace ?? 'sample' }, publishables: { published: [] }, styles: { style: [] } } }) },
+  'coverage-stores': { id: 'coverage-stores', label: k('커버리지스토어'), singular: k('커버리지스토어'), scope: 'workspace', canCreate: true, wrapperPath: ['coverageStores', 'coverageStore'], itemPath: ['coverageStore'], sample: ({ workspace }) => ({ coverageStore: { name: 'elevation', workspace: { name: workspace ?? 'sample' }, type: 'GeoTIFF', url: 'file:data/elevation.tif' } }) },
+  coverages: { id: 'coverages', label: k('커버리지'), singular: k('커버리지'), scope: 'workspace-store', canCreate: true, wrapperPath: ['coverages', 'coverage'], itemPath: ['coverage'], sample: ({ store }) => ({ coverage: { name: 'elevation', nativeName: 'elevation', srs: 'EPSG:4326', store: { name: store ?? 'elevation' } } }) },
 };
 
 export function isResourceId(value: string): value is ResourceId { return value in resourceDefinitions; }
@@ -37,7 +38,7 @@ export function isResourceId(value: string): value is ResourceId { return value 
 export function isStyleResource(id: ResourceId): boolean { return id === 'styles' || id === 'global-styles'; }
 
 function segment(value: string, label: string): string {
-  if (!value || value.length > 160) throw new Error(`${label} 값이 필요합니다.`);
+  if (!value || value.length > 160) throw new Error(kf('{0} 값이 필요합니다.', label));
   return encodeURIComponent(value);
 }
 
@@ -52,18 +53,18 @@ export function resourcePath(
   else if (id === 'namespaces') base = '/rest/namespaces';
   else if (id === 'global-styles') base = '/rest/styles';
   else {
-    const workspace = segment(scope.workspace ?? '', '워크스페이스');
+    const workspace = segment(scope.workspace ?? '', k('워크스페이스'));
     if (id === 'datastores') base = `/rest/workspaces/${workspace}/datastores`;
-    else if (id === 'feature-types') base = `/rest/workspaces/${workspace}/datastores/${segment(scope.store ?? '', '데이터스토어')}/featuretypes`;
+    else if (id === 'feature-types') base = `/rest/workspaces/${workspace}/datastores/${segment(scope.store ?? '', k('데이터스토어'))}/featuretypes`;
     else if (id === 'layers') base = `/rest/workspaces/${workspace}/layers`;
     else if (id === 'styles') base = `/rest/workspaces/${workspace}/styles`;
     else if (id === 'layer-groups') base = `/rest/workspaces/${workspace}/layergroups`;
     else if (id === 'coverage-stores') base = `/rest/workspaces/${workspace}/coveragestores`;
-    else base = `/rest/workspaces/${workspace}/coveragestores/${segment(scope.store ?? '', '커버리지스토어')}/coverages`;
+    else base = `/rest/workspaces/${workspace}/coveragestores/${segment(scope.store ?? '', k('커버리지스토어'))}/coverages`;
   }
   if (name) {
     const suffix = isStyleResource(id) && rawStyle ? '.sld' : '.json';
-    return `${base}/${segment(name, '리소스 이름')}${suffix}`;
+    return `${base}/${segment(name, k('리소스 이름'))}${suffix}`;
   }
   return `${base}.json`;
 }

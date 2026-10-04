@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentType } from 'react';
+import { useT } from '@/lib/i18n/client';
 
 /**
  * 객체 나무의 맥락 메뉴 — 마디에서 오른쪽 단추(또는 메뉴 키 · Shift+F10)로 연다. 한 번에 하나만 뜬다.
@@ -47,6 +48,7 @@ export function menuTriggers(title: string, entries: () => MenuEntry[]) {
 }
 
 export function TreeMenu() {
+  const t = useT();
   const menu = useSyncExternalStore(subscribe, () => current, () => null);
   const boxRef = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<{ left: number; top: number } | null>(null);
@@ -97,7 +99,7 @@ export function TreeMenu() {
     <div
       ref={boxRef}
       role="menu"
-      aria-label={`${menu.title} 메뉴`}
+      aria-label={t('{0} 메뉴', menu.title)}
       onKeyDown={onKeyDown}
       onContextMenu={(event) => event.preventDefault()}
       className="fixed z-[70] min-w-48 rounded-md border border-line bg-surface py-1 text-[12.5px] shadow-lg"

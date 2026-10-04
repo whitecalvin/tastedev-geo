@@ -16,6 +16,7 @@ import { Notice } from '@/components/ui/notice';
 import { buttonClass, inputClass, labelClass, primaryButtonClass } from '@/lib/ui';
 import { useServers } from '@/components/servers/server-store';
 import { tabKey, useTabDirty } from '@/components/workspace-tabs';
+import { useT } from '@/lib/i18n/client';
 
 /**
  * SLD 스타일 편집기 — 왼쪽은 코드, 오른쪽은 고른 레이어로 그린 지도와 범례(관리 화면 고도화 1단계).
@@ -39,6 +40,7 @@ const styleApi = (workspace: string | null, name?: string) => {
 };
 
 export function SldEditor() {
+  const t = useT();
   const params = useSearchParams();
   const router = useRouter();
   const create = params.get('new') === '1';
@@ -79,7 +81,7 @@ export function SldEditor() {
         setText(draft && draft !== shown ? draft : shown);
         setOriginal(shown);
       })
-      .catch((error: unknown) => { if (alive) setLoadError(error instanceof Error ? error.message : '스타일을 불러오지 못했습니다.'); });
+      .catch((error: unknown) => { if (alive) setLoadError(error instanceof Error ? error.message : t('스타일을 불러오지 못했습니다.')); });
     return () => { alive = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- 스타일이 바뀔 때만 다시 받는다(초안 열쇠는 그때의 것)
   }, [create, initialName, initialWorkspace]);
@@ -118,39 +120,37 @@ export function SldEditor() {
         : await fetch(styleApi(workspace, name), { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ payload: text }) });
       if (!response.ok) throw new Error(await readError(response));
       setOriginal(text);
-      setNotice({ tone: 'ok', text: `스타일 ${workspace ? `${workspace}:` : ''}${name.trim()} 을(를) 저장했습니다.` });
+      setNotice({ tone: 'ok', text: t('스타일 {0}{1} 을(를) 저장했습니다.', workspace ? `${workspace}:` : '', name.trim()) });
       if (create) router.replace(styleEditorHref({ workspace, name: name.trim() }));
     } catch (error) {
-      setNotice({ tone: 'danger', text: error instanceof Error ? `저장하지 못했습니다 — ${error.message}` : '저장하지 못했습니다.' });
+      setNotice({ tone: 'danger', text: error instanceof Error ? t('저장하지 못했습니다 — {0}', error.message) : t('저장하지 못했습니다.') });
     } finally {
       setSaving(false);
     }
-  }, [create, name, text, workspace, router]);
+  }, [create, name, text, workspace, router, t]);
 
   const loadFile = (file: File) => { void file.text().then((value) => setText(value)); };
 
-  const title = create ? '새 스타일' : `${workspace ? `${workspace}:` : ''}${initialName}`;
+  const title = create ? t('새 스타일') : `${workspace ? `${workspace}:` : ''}${initialName}`;
   const listHref = workspace ? catalogHref('styles', { workspace }) : catalogHref('global-styles', {});
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow={workspace ? `카탈로그 › 스타일 · ${workspace}` : '카탈로그 › 전역 스타일'} title={`${title}${dirty ? ' •' : ''}`} description="SLD 를 고치고 오른쪽 지도에서 바로 확인합니다. Ctrl+S 저장 · Ctrl+Enter 미리보기.">
-        <Link href={listHref} className={buttonClass}><List size={14} aria-hidden="true" />목록</Link>
+      <PageHeader eyebrow={workspace ? t('카탈로그 › 스타일 · {0}', workspace) : t('카탈로그 › 전역 스타일')} title={`${title}${dirty ? ' •' : ''}`} description={t('SLD 를 고치고 오른쪽 지도에서 바로 확인합니다. Ctrl+S 저장 · Ctrl+Enter 미리보기.')}>
+        <Link href={listHref} className={buttonClass}><List size={14} aria-hidden="true" />{t('목록')}</Link>
         <button type="button" onClick={() => void save()} disabled={saving || (!dirty && !create) || original === null} className={primaryButtonClass}>
-          {saving ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Save size={14} aria-hidden="true" />}저장
-        </button>
+          {saving ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Save size={14} aria-hidden="true" />}{t('저장')}</button>
       </PageHeader>
 
-      {loadError ? <Notice tone="danger" title="스타일을 불러오지 못했습니다">{loadError}</Notice> : null}
-      {notice ? <Notice tone={notice.tone} onClose={() => setNotice(null)}>{notice.text}</Notice> : null}
+      {loadError ? <Notice tone="danger" title={t('스타일을 불러오지 못했습니다')}>{loadError}</Notice> : null}
+      {notice ? <Notice tone={notice.tone} onClose={() => setNotice(null)}>{t(notice.text)}</Notice> : null}
 
       {create ? (
         <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <label className={labelClass}>이름<input value={name} onChange={(event) => setName(event.target.value)} className={`${inputClass} font-mono`} placeholder="road_line" autoFocus /></label>
-          <label className={labelClass}>둘 곳
-            <select value={workspace ?? ''} onChange={(event) => setWorkspace(event.target.value || null)} className={inputClass}>
-              <option value="">전역 스타일(워크스페이스 밖)</option>
-              {workspaces.map((one) => <option key={one.name} value={one.name}>워크스페이스 {one.name}</option>)}
+          <label className={labelClass}>{t('이름')}<input value={name} onChange={(event) => setName(event.target.value)} className={`${inputClass} font-mono`} placeholder="road_line" autoFocus /></label>
+          <label className={labelClass}>{t('둘 곳')}<select value={workspace ?? ''} onChange={(event) => setWorkspace(event.target.value || null)} className={inputClass}>
+              <option value="">{t('전역 스타일(워크스페이스 밖)')}</option>
+              {workspaces.map((one) => <option key={one.name} value={one.name}>{t('워크스페이스')} {one.name}</option>)}
             </select>
           </label>
         </div>
@@ -177,6 +177,7 @@ function CodePane({ text, onChange, disabled, onSave, onTemplate, onFile, onReve
   text: string; onChange: (value: string) => void; disabled: boolean; onSave: () => void;
   onTemplate: (id: (typeof SLD_TEMPLATES)[number]['id']) => void; onFile: (file: File) => void; onRevert: (() => void) | null;
 }) {
+  const t = useT();
   const areaRef = useRef<HTMLTextAreaElement>(null);
   const gutterRef = useRef<HTMLDivElement>(null);
   const [cursor, setCursor] = useState({ line: 1, column: 1 });
@@ -211,18 +212,17 @@ function CodePane({ text, onChange, disabled, onSave, onTemplate, onFile, onReve
   };
 
   return (
-    <Section title="SLD" aside={`${cursor.line}줄 ${cursor.column}칸 · ${lines}줄`}>
+    <Section title="SLD" aside={t('{0}줄 {1}칸 · {2}줄', cursor.line, cursor.column, lines)}>
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <span className="flex items-center gap-1 text-xs text-muted"><Wand size={13} aria-hidden="true" />템플릿</span>
+        <span className="flex items-center gap-1 text-xs text-muted"><Wand size={13} aria-hidden="true" />{t('템플릿')}</span>
         {SLD_TEMPLATES.map((one) => (
-          <button key={one.id} type="button" disabled={disabled} onClick={() => onTemplate(one.id)} className={`${buttonClass} !h-8 !px-2.5 text-xs`} title={`${one.label} 스타일로 바꾸기(지금 코드는 사라집니다)`}>{one.label}</button>
+          <button key={one.id} type="button" disabled={disabled} onClick={() => onTemplate(one.id)} className={`${buttonClass} !h-8 !px-2.5 text-xs`} title={t('{0} 스타일로 바꾸기(지금 코드는 사라집니다)', one.label)}>{t(one.label)}</button>
         ))}
         <label className={`${buttonClass} !h-8 cursor-pointer !px-2.5 text-xs`}>
-          <FileUp size={13} aria-hidden="true" />파일 열기
-          <input type="file" accept=".sld,.xml,application/xml,text/xml" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file) onFile(file); event.target.value = ''; }} />
+          <FileUp size={13} aria-hidden="true" />{t('파일 열기')}<input type="file" accept=".sld,.xml,application/xml,text/xml" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file) onFile(file); event.target.value = ''; }} />
         </label>
-        <button type="button" disabled={disabled || !text} onClick={() => onChange(formatXml(text))} className={`${buttonClass} !h-8 !px-2.5 text-xs`} title="요소마다 한 줄 · 두 칸 들여쓰기"><AlignLeft size={13} aria-hidden="true" />줄 맞춤</button>
-        {onRevert ? <button type="button" onClick={onRevert} className={`${buttonClass} !h-8 !px-2.5 text-xs`}><RotateCcw size={13} aria-hidden="true" />저장한 내용으로</button> : null}
+        <button type="button" disabled={disabled || !text} onClick={() => onChange(formatXml(text))} className={`${buttonClass} !h-8 !px-2.5 text-xs`} title={t('요소마다 한 줄 · 두 칸 들여쓰기')}><AlignLeft size={13} aria-hidden="true" />{t('줄 맞춤')}</button>
+        {onRevert ? <button type="button" onClick={onRevert} className={`${buttonClass} !h-8 !px-2.5 text-xs`}><RotateCcw size={13} aria-hidden="true" />{t('저장한 내용으로')}</button> : null}
       </div>
       <div className="flex h-[min(70vh,44rem)] overflow-hidden rounded-md border border-line bg-[var(--bg-deep)] font-mono text-xs leading-5">
         <div ref={gutterRef} aria-hidden="true" className="select-none overflow-hidden border-r border-line px-2 py-2 text-right text-muted">
@@ -239,17 +239,18 @@ function CodePane({ text, onChange, disabled, onSave, onTemplate, onFile, onReve
           onScroll={(event) => { if (gutterRef.current) gutterRef.current.scrollTop = event.currentTarget.scrollTop; }}
           spellCheck={false}
           wrap="off"
-          aria-label="SLD 코드"
+          aria-label={t('SLD 코드')}
           className="min-w-0 flex-1 resize-none bg-transparent px-3 py-2 text-[var(--ink-soft)] outline-none"
         />
       </div>
-      <p className={`mt-2 text-xs ${check ? 'text-danger' : 'text-muted'}`}>{disabled ? '불러오는 중…' : check ?? 'XML 꼴이 올바릅니다. 서버가 저장 · 미리보기할 때 SLD 를 다시 검사합니다.'}</p>
+      <p className={`mt-2 text-xs ${check ? 'text-danger' : 'text-muted'}`}>{disabled ? t('불러오는 중…') : check ?? t('XML 꼴이 올바릅니다. 서버가 저장 · 미리보기할 때 SLD 를 다시 검사합니다.')}</p>
     </Section>
   );
 }
 
 /** 미리보기 — 고른 레이어를 편집 중인 SLD(임시 스타일)로 그린 지도와 범례. */
 function PreviewPane({ text, styleWorkspace, workspaces }: { text: string; styleWorkspace: string | null; workspaces: NamedResource[] }) {
+  const t = useT();
   const [workspace, setWorkspace] = useState<string>(styleWorkspace ?? '');
   const [layers, setLayers] = useState<NamedResource[]>([]);
   const [layer, setLayer] = useState('');
@@ -308,7 +309,7 @@ function PreviewPane({ text, styleWorkspace, workspaces }: { text: string; style
   const preview = useCallback(async () => {
     const found = sldProblem(text, new DOMParser());
     if (found) { setProblem(found); return; }
-    if (!workspace || !layer) { setProblem('미리볼 레이어를 고르세요.'); return; }
+    if (!workspace || !layer) { setProblem(t('미리볼 레이어를 고르세요.')); return; }
     setBusy(true); setProblem(null);
     try {
       let response = await fetch(styleApi(workspace, PREVIEW_STYLE), { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ payload: text }) });
@@ -320,11 +321,11 @@ function PreviewPane({ text, styleWorkspace, workspaces }: { text: string; style
       setPreviewAt(workspace);
       setVersion((current) => current + 1);
     } catch (error) {
-      setProblem(error instanceof Error ? `서버가 이 SLD 를 받지 않았습니다 — ${error.message}` : '미리보기를 만들지 못했습니다.');
+      setProblem(error instanceof Error ? t('서버가 이 SLD 를 받지 않았습니다 — {0}', error.message) : t('미리보기를 만들지 못했습니다.'));
     } finally {
       setBusy(false);
     }
-  }, [text, workspace, layer]);
+  }, [text, workspace, layer, t]);
 
   useEffect(() => {
     const run = () => { void preview(); };
@@ -337,44 +338,44 @@ function PreviewPane({ text, styleWorkspace, workspaces }: { text: string; style
   const hint = guessGeometry(text);
 
   return (
-    <Section title="미리보기" aside={version > 0 ? '편집한 스타일' : '레이어의 기본 스타일'}>
+    <Section title={t('미리보기')} aside={version > 0 ? t('편집한 스타일') : t('레이어의 기본 스타일')}>
       <div className="mb-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
-        <label className={labelClass}><span className="text-xs font-normal text-muted">워크스페이스</span>
+        <label className={labelClass}><span className="text-xs font-normal text-muted">{t('워크스페이스')}</span>
           <select value={workspace} onChange={(event) => { setWorkspace(event.target.value); setVersion(0); }} disabled={Boolean(styleWorkspace)} className={inputClass}>
             {workspaces.map((one) => <option key={one.name} value={one.name}>{one.name}</option>)}
           </select>
         </label>
-        <label className={labelClass}><span className="text-xs font-normal text-muted">레이어{hint ? ` (${hint === 'point' ? '점' : hint === 'line' ? '선' : hint === 'polygon' ? '면' : '래스터'} 스타일)` : ''}</span>
+        <label className={labelClass}><span className="text-xs font-normal text-muted">{t('레이어')}{hint ? t(' ({0} 스타일)', hint === 'point' ? '점' : hint === 'line' ? '선' : hint === 'polygon' ? '면' : '래스터') : ''}</span>
           <select value={layer} onChange={(event) => setLayer(event.target.value)} className={inputClass}>
-            {layers.length ? layers.map((one) => <option key={one.name} value={one.name}>{one.name}</option>) : <option value="">레이어 없음</option>}
+            {layers.length ? layers.map((one) => <option key={one.name} value={one.name}>{one.name}</option>) : <option value="">{t('레이어 없음')}</option>}
           </select>
         </label>
         <button type="button" onClick={() => void preview()} disabled={busy || !layer} className={`${primaryButtonClass} self-end`} title="Ctrl+Enter">
-          {busy ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />}미리보기
-        </button>
+          {busy ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />}{t('미리보기')}</button>
       </div>
-      {problem ? <Notice tone="danger">{problem}</Notice> : null}
-      {qualified ? <PreviewMap layer={qualified} style={style} version={version} bbox={bbox} onError={setMapError} /> : <p className="text-sm text-muted">미리볼 레이어가 없습니다. 이 워크스페이스에 레이어를 먼저 게시하세요.</p>}
-      {mapError ? <Notice tone="danger">{mapError}</Notice> : null}
+      {problem ? <Notice tone="danger">{t(problem)}</Notice> : null}
+      {qualified ? <PreviewMap layer={qualified} style={style} version={version} bbox={bbox} onError={setMapError} /> : <p className="text-sm text-muted">{t('미리볼 레이어가 없습니다. 이 워크스페이스에 레이어를 먼저 게시하세요.')}</p>}
+      {mapError ? <Notice tone="danger">{t(mapError)}</Notice> : null}
       {qualified ? (
         <div className="mt-3">
-          <p className="mb-1 text-xs text-muted">범례</p>
+          <p className="mb-1 text-xs text-muted">{t('범례')}</p>
           {/* eslint-disable-next-line @next/next/no-img-element -- 관리 API 를 거치는 WMS 범례 그림 */}
           <img
             key={`${qualified}|${style}|${version}`}
             src={`/api/tastegeo/map?${new URLSearchParams({ SERVICE: 'WMS', VERSION: '1.3.0', REQUEST: 'GetLegendGraphic', FORMAT: 'image/png', LAYER: qualified, ...(style ? { STYLE: style } : {}), _: String(version) })}`}
-            alt="범례"
+            alt={t('범례')}
             className="max-w-full rounded bg-white p-2"
             onError={(event) => { event.currentTarget.style.display = 'none'; }}
           />
         </div>
       ) : null}
-      <p className="mt-3 text-xs text-muted">미리보기는 워크스페이스에 임시 스타일 <code className="font-mono">{PREVIEW_STYLE}</code> 을 잠깐 올려 그리고, 화면을 떠나면 지웁니다.</p>
+      <p className="mt-3 text-xs text-muted">{t('미리보기는 워크스페이스에 임시 스타일')} <code className="font-mono">{PREVIEW_STYLE}</code> {t('을 잠깐 올려 그리고, 화면을 떠나면 지웁니다.')}</p>
     </Section>
   );
 }
 
 function PreviewMap({ layer, style, version, bbox, onError }: { layer: string; style: string; version: number; bbox: [number, number, number, number] | null; onError: (message: string) => void }) {
+  const t = useT();
   const element = useRef<HTMLDivElement>(null);
   const sourceRef = useRef<import('ol/source/ImageWMS').default | null>(null);
   const fitRef = useRef<((box: [number, number, number, number]) => void) | null>(null);
@@ -406,9 +407,9 @@ function PreviewMap({ layer, style, version, bbox, onError }: { layer: string; s
 
   return (
     <div className="relative">
-      <div ref={element} className="h-[22rem] w-full overflow-hidden rounded border border-line bg-[var(--bg-deep)]" aria-label={`${layer} 미리보기 지도`} />
+      <div ref={element} className="h-[22rem] w-full overflow-hidden rounded border border-line bg-[var(--bg-deep)]" aria-label={t('{0} 미리보기 지도', layer)} />
       {bbox ? (
-        <button type="button" onClick={() => fitRef.current?.(bbox)} className="absolute right-2 top-2 grid size-8 place-items-center rounded bg-surface text-muted shadow hover:text-ink" title="레이어 범위로" aria-label="레이어 범위로">
+        <button type="button" onClick={() => fitRef.current?.(bbox)} className="absolute right-2 top-2 grid size-8 place-items-center rounded bg-surface text-muted shadow hover:text-ink" title={t('레이어 범위로')} aria-label={t('레이어 범위로')}>
           <Crosshair size={15} aria-hidden="true" />
         </button>
       ) : null}

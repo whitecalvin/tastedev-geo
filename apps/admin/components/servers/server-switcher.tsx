@@ -7,12 +7,14 @@ import { Check, ChevronDown, Settings2 } from 'lucide-react';
 import { KIND_LABELS } from '@/lib/servers/kinds';
 import { KindIcon, StatusDot } from './server-badges';
 import { activeServer, refreshServers, selectServer, useServers, type ServerStatus } from './server-store';
+import { useT } from '@/lib/i18n/client';
 
 /**
  * 맨 위 줄의 서버 고르기 — DB 도구의 "접속" 고르기처럼 지금 쓰는 서버 이름 · 종류 · 상태를 보이고, 누르면 등록된 연결을 고른다.
  * `status` 는 셸이 1분마다 묻는 지금 서버의 상태(대시보드 요약)다.
  */
 export function ServerSwitcher({ status, compact = false }: { status: ServerStatus | undefined; compact?: boolean }) {
+  const t = useT();
   const router = useRouter();
   const servers = useServers();
   const [open, setOpen] = useState(false);
@@ -38,17 +40,17 @@ export function ServerSwitcher({ status, compact = false }: { status: ServerStat
         onClick={() => setOpen((was) => !was)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        title={current ? `${current.name} · ${current.baseUrl} — 눌러 연결 바꾸기` : '연결 고르기'}
+        title={current ? t('{0} · {1} — 눌러 연결 바꾸기', current.name, current.baseUrl) : t('연결 고르기')}
         className={`flex items-center gap-2 rounded-md border border-[var(--line-soft)] bg-[var(--bg)] px-2.5 text-[13px] ${compact ? 'h-9' : 'h-[28px]'} hover:border-muted`}
       >
         <StatusDot status={status} />
         {current ? <KindIcon kind={current.kind} size={14} /> : null}
-        <span className={`truncate ${compact ? 'max-w-[9rem]' : 'max-w-[14rem]'}`}>{current?.name ?? '연결'}</span>
+        <span className={`truncate ${compact ? 'max-w-[9rem]' : 'max-w-[14rem]'}`}>{current?.name ?? t('연결')}</span>
         <ChevronDown size={13} aria-hidden="true" className="text-muted" />
       </button>
       {open ? (
-        <div role="listbox" aria-label="연결 고르기" className="absolute right-0 top-[calc(100%+6px)] z-40 w-[min(26rem,calc(100vw-24px))] border border-line bg-[var(--bg-panel)] py-1 text-[13px] shadow-[var(--shadow-deep)]">
-          <p className="px-3 pb-1 pt-2 text-[11px] font-semibold tracking-[0.08em] text-muted">연결</p>
+        <div role="listbox" aria-label={t('연결 고르기')} className="absolute right-0 top-[calc(100%+6px)] z-40 w-[min(26rem,calc(100vw-24px))] border border-line bg-[var(--bg-panel)] py-1 text-[13px] shadow-[var(--shadow-deep)]">
+          <p className="px-3 pb-1 pt-2 text-[11px] font-semibold tracking-[0.08em] text-muted">{t('연결')}</p>
           {servers.servers.map((one) => {
             const chosen = one.id === servers.activeId;
             return (
@@ -70,10 +72,9 @@ export function ServerSwitcher({ status, compact = false }: { status: ServerStat
               </button>
             );
           })}
-          {error ? <p role="alert" className="px-3 py-1 text-xs text-danger">{error}</p> : null}
+          {error ? <p role="alert" className="px-3 py-1 text-xs text-danger">{t(error)}</p> : null}
           <Link href="/admin/servers" onClick={() => setOpen(false)} className="mt-1 flex items-center gap-2 border-t border-line px-3 py-2 text-muted no-underline hover:bg-[var(--bg-row)] hover:text-ink">
-            <Settings2 size={14} aria-hidden="true" />연결 관리 · 더하기
-          </Link>
+            <Settings2 size={14} aria-hidden="true" />{t('연결 관리 · 더하기')}</Link>
         </div>
       ) : null}
     </div>

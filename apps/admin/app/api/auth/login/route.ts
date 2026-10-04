@@ -17,24 +17,26 @@ import {
 } from '@/lib/auth/session';
 import { recordAudit } from '@/lib/auth/audit';
 import { readUsers, usersFilePath } from '@/lib/auth/users';
+import { translatorFor } from '@/lib/i18n/server';
 
 export const runtime = 'nodejs';
 
 export async function POST(request: NextRequest) {
+  const t = translatorFor(request);
   if (!hasSameOrigin(request)) {
-    return Response.json({ status: 403, code: 'INVALID_ORIGIN', message: '허용되지 않은 요청입니다.', details: [] }, { status: 403 });
+    return Response.json({ status: 403, code: 'INVALID_ORIGIN', message: t('허용되지 않은 요청입니다.'), details: [] }, { status: 403 });
   }
 
   const contentLength = Number(request.headers.get('content-length') ?? '0');
   if (Number.isFinite(contentLength) && contentLength > 8_192) {
-    return Response.json({ status: 413, code: 'PAYLOAD_TOO_LARGE', message: '로그인 요청이 너무 큽니다.', details: [] }, { status: 413 });
+    return Response.json({ status: 413, code: 'PAYLOAD_TOO_LARGE', message: t('로그인 요청이 너무 큽니다.'), details: [] }, { status: 413 });
   }
 
   let formData: FormData;
   try {
     formData = await request.formData();
   } catch {
-    return Response.json({ status: 400, code: 'INVALID_FORM', message: '로그인 요청 형식이 올바르지 않습니다.', details: [] }, { status: 400 });
+    return Response.json({ status: 400, code: 'INVALID_FORM', message: t('로그인 요청 형식이 올바르지 않습니다.'), details: [] }, { status: 400 });
   }
   const username = String(formData.get('username') ?? '').slice(0, 160);
   const password = String(formData.get('password') ?? '').slice(0, 512);
@@ -63,17 +65,17 @@ export async function POST(request: NextRequest) {
   const hash = builtin ? currentPasswordHash() : stored?.passwordHash ?? currentPasswordHash();
   const passwordMatches = await verifyPassword(password, hash);
   const audit = (ok: boolean, why: string) => recordAudit({
-    at: new Date().toISOString(), user: username.slice(0, 64) || '(빈 이름)', role: builtin ? 'admin' : stored?.role ?? '-',
+    at: new Date().toISOString(), user: username.slice(0, 64) || t('(빈 이름)'), role: builtin ? 'admin' : stored?.role ?? '-',
     action: 'LOGIN', target: why, status: ok ? 200 : 401, ok,
   });
   if (!passwordMatches || (!builtin && (!stored || stored.disabled))) {
     recordLoginFailure(attemptKey);
-    audit(false, stored?.disabled && passwordMatches ? '막힌 계정' : '이름이나 비밀번호가 틀림');
+    audit(false, stored?.disabled && passwordMatches ? t('막힌 계정') : t('이름이나 비밀번호가 틀림'));
     return redirectToLogin(request, returnTo, 'invalid');
   }
 
   clearLoginFailures(attemptKey);
-  audit(true, builtin ? '주 관리자' : '운영자');
+  audit(true, builtin ? t('주 관리자') : t('운영자'));
   const { token, maxAge } = createAdminSessionToken(Date.now(), builtin ? undefined : stored);
   const response = NextResponse.redirect(new URL(returnTo, request.url), 303);
   response.cookies.set(ADMIN_SESSION_COOKIE, token, adminSessionCookieOptions(maxAge));

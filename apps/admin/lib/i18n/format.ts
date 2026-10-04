@@ -45,8 +45,53 @@ export function formatMessage(template: string, args: ReadonlyArray<string | num
   return fill(chosen, args, tag);
 }
 
+type Pattern = { template: string; regex: RegExp; order: number[] };
+const patternCache = new WeakMap<object, Pattern[]>();
+
+/** 카탈로그의 자리 있는 열쇠('연결은 {0}개까지…')를 이미 채운 한국어 문장에 맞춰 볼 정규식들. */
+function patternsOf(catalog: Catalog): Pattern[] {
+  let patterns = patternCache.get(catalog);
+  if (!patterns) {
+    patterns = Object.keys(catalog).filter((key) => /\{\d+\}/.test(key) && /[가-힣]{2}/.test(key.replace(/\{\d+\}/g, ''))).map((template) => {
+      const order: number[] = [];
+      const body = template.split(/(\{\d+\})/).map((part) => {
+        const slot = /^\{(\d+)\}$/.exec(part);
+        if (slot) { order.push(Number(slot[1])); return '([\\s\\S]+?)'; }
+        return part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      }).join('');
+      return { template, regex: new RegExp(`^${body}$`), order };
+    }).sort((a, b) => b.template.length - a.template.length);
+    patternCache.set(catalog, patterns);
+  }
+  return patterns;
+}
+
 export function createTranslator(lang: Lang, catalog: Catalog | null): Translate {
-  return (source, ...args) => formatMessage((lang === 'ko' ? undefined : catalog?.[source]) ?? source, args, lang);
+  const translate: Translate = (source, ...args) => {
+    if (lang === 'ko' || !catalog) return formatMessage(source, args, lang);
+    const direct = catalog[source];
+    if (direct !== undefined) return formatMessage(direct, args, lang);
+    // 화면 밖 모듈이 kf() 로 이미 채워 보낸 한국어 문장 — 열쇠 틀에 맞으면 틀을 번역하고 자리 값도 번역해 채운다.
+    if (!args.length && /[가-힣]/.test(source)) {
+      for (const pattern of patternsOf(catalog)) {
+        const match = pattern.regex.exec(source);
+        if (!match) continue;
+        const values: string[] = [];
+        pattern.order.forEach((slot, index) => { values[slot] = translate(match[index + 1]); });
+        return formatMessage(catalog[pattern.template], values, lang);
+      }
+    }
+    return formatMessage(source, args, lang);
+  };
+  return translate;
+}
+
+/**
+ * 화면 밖 모듈의 자리 있는 문장 — 한국어로 곧바로 채워 돌려준다(그대로 보여도 맞다). 검사 스크립트가 틀을 열쇠로 모으고,
+ * 그리는 곳 · API 응답의 t(문장) 이 틀에 맞춰 번역한다.
+ */
+export function kf(template: string, ...args: Array<string | number>): string {
+  return formatMessage(template, args, 'ko');
 }
 
 /** 원문 · 번역의 자리 표시({0}, {n0:…})가 같은지 — 검사 스크립트와 시험이 쓴다. */
@@ -60,6 +105,6 @@ export function placeholders(text: string): string[] {
  * 번역 표시 — 화면 밖 표(라벨 · 까닭 글)에 둔 한국어 원문을 그대로 돌려준다. 검사 스크립트가 열쇠로 모으고,
  * 그리는 곳에서 t(값) 으로 바꾼다(gettext 의 N_ 와 같다).
  */
-export function k<T extends string>(source: T): T {
+export function k(source: string): string {
   return source;
 }

@@ -3,6 +3,7 @@ import { getServerStore } from '@/lib/servers/active';
 import { failure, guard, problem } from '@/lib/servers/api';
 import { connectionInputSchema, normalizeBaseUrl, type ServerConnection } from '@/lib/servers/connections';
 import { probeConnection } from '@/lib/servers/probe';
+import { translatorFor } from '@/lib/i18n/server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -10,6 +11,7 @@ export const dynamic = 'force-dynamic';
 // 연결 시험 — { id } 면 저장된 연결을, { connection, id? } 면 서식의 값을(저장 전) 묻는다.
 // 서식에서 비밀 값을 비워 두고 고치는 중이면 저장된 비밀 값으로 시험한다.
 export async function POST(request: NextRequest) {
+  const t = translatorFor(request);
   const denied = await guard(request, true); if (denied) return denied;
   try {
     const body = (await request.json()) as { id?: unknown; connection?: unknown };
@@ -25,7 +27,7 @@ export async function POST(request: NextRequest) {
         secret: input.authMode === 'none' ? '' : secret, timeoutMs: input.timeoutMs, builtin: false,
       };
     }
-    if (!target) return problem(404, 'NOT_FOUND', '그 연결이 없습니다.');
+    if (!target) return problem(404, 'NOT_FOUND', t('그 연결이 없습니다.'));
     return Response.json(await probeConnection(target), { headers: { 'cache-control': 'no-store' } });
   } catch (error) {
     return failure(error);

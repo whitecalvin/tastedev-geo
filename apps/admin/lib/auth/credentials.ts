@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute } from 'node:path';
+import { k, kf } from '@/lib/i18n/format';
 
 // 관리자 비밀번호 바꾸기 — 바꾼 비밀번호의 해시는 서비스 계정이 쓸 수 있는 파일(TASTEGEO_ADMIN_CREDENTIALS_FILE)에 둔다.
 // 설치본의 admin.env 는 관리자 · root 만 고칠 수 있으므로 화면이 고치지 않는다. 이 파일이 있으면 admin.env 의
@@ -55,9 +56,9 @@ export function writeStoredPasswordHash(path: string, passwordHash: string): voi
 
 /** 새 비밀번호 검사 — 틀리면 화면에 보일 한국어 이유, 맞으면 null. */
 export function newPasswordProblem(current: string, next: string, confirm: string): string | null {
-  if (next.length < PASSWORD_MIN) return `새 비밀번호는 ${PASSWORD_MIN}자 이상이어야 합니다.`;
-  if (next.length > PASSWORD_MAX) return `새 비밀번호는 ${PASSWORD_MAX}자 이하여야 합니다.`;
-  if (next !== confirm) return '새 비밀번호와 확인이 다릅니다.';
-  if (next === current) return '지금 비밀번호와 다른 비밀번호를 쓰세요.';
+  if (next.length < PASSWORD_MIN) return kf('새 비밀번호는 {0}자 이상이어야 합니다.', PASSWORD_MIN);
+  if (next.length > PASSWORD_MAX) return kf('새 비밀번호는 {0}자 이하여야 합니다.', PASSWORD_MAX);
+  if (next !== confirm) return k('새 비밀번호와 확인이 다릅니다.');
+  if (next === current) return k('지금 비밀번호와 다른 비밀번호를 쓰세요.');
   return null;
 }

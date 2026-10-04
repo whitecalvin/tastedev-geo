@@ -1,5 +1,9 @@
 import type { Metadata } from 'next';
+import { getT } from '@/lib/i18n/server';
 import { SystemPanel } from '@/components/system-panel';
 export default function Page() { return <SystemPanel section="logging" />; }
 
-export const metadata: Metadata = { title: '로깅' };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t('로깅') };
+}

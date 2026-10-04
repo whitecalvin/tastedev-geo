@@ -13,7 +13,7 @@ const flags = new Set(process.argv.slice(2));
 const SOURCES = ['app', 'components', 'lib'];
 const SKIP = [/lib[\\/]i18n[\\/]/, /lib[\\/]tastedev-announcements[\\/]announcements\.cases\.ts$/];
 const HANGUL = /[가-힣]/;
-const CALLS = new Set(['t', 'tr', 'k']);
+const CALLS = new Set(['t', 'tr', 'k', 'kf']);
 
 function files(directory) {
   return readdirSync(directory).flatMap((name) => {

@@ -3,6 +3,7 @@
 // 왼쪽 레일 — 자리 단추들과 맨 아래의 테마 단추. 자리의 이름과 자국은 부르는 쪽이 줍니다.
 
 import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { useT } from '@/lib/i18n/client';
 
 export type RailItem<Key extends string = string> = { key: Key; label: string; icon: ReactNode };
 
@@ -63,8 +64,9 @@ export function Rail<Key extends string>({
   /** 맨 아래 테마 단추 위에 둘 것. */
   footer?: ReactNode;
 }) {
+  const t = useT();
   return (
-    <nav className="rail" aria-label="자리">
+    <nav className="rail" aria-label={t('자리')}>
       {items.map((item) => (
         <Fragment key={item.key}>
           {before?.[item.key] ?? null}
@@ -76,7 +78,7 @@ export function Rail<Key extends string>({
       <span className="grow" />
       {footer ?? null}
       {onTheme ? (
-        <button type="button" aria-label={theme === "light" ? "어두운 테마로" : "밝은 테마로"} title={theme === "light" ? "어두운 테마로" : "밝은 테마로"} style={{ marginBottom: 8 }} onClick={onTheme}>
+        <button type="button" aria-label={theme === "light" ? t('어두운 테마로') : t('밝은 테마로')} title={theme === "light" ? t('어두운 테마로') : t('밝은 테마로')} style={{ marginBottom: 8 }} onClick={onTheme}>
           <Icon d={theme === "light" ? MOON : SUN} />
         </button>
       ) : null}

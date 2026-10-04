@@ -1,5 +1,6 @@
 import { audited, requireApiUser, apiErrorResponse } from '@/lib/tastegeo/auth';
 import { tasteGeoRequest } from '@/lib/tastegeo/client';
+import { translatorFor } from '@/lib/i18n/server';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,10 +15,11 @@ export async function GET() {
 }
 
 async function postHandler(request: Request) {
+  const t = translatorFor(request);
   const denied = await requireApiUser(request); if (denied) return denied;
   const dryRun = new URL(request.url).searchParams.get('dryRun') === 'true';
   const body = await request.text();
-  if (body.length > 16 * 1024 * 1024) return Response.json({ status: 413, code: 'TOO_LARGE', message: '백업이 너무 큽니다.', details: [] }, { status: 413 });
+  if (body.length > 16 * 1024 * 1024) return Response.json({ status: 413, code: 'TOO_LARGE', message: t('백업이 너무 큽니다.'), details: [] }, { status: 413 });
   try {
     const response = await tasteGeoRequest(`/admin/state${dryRun ? '?dryRun=true' : ''}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body });
     return new Response(response.body, { status: response.status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });

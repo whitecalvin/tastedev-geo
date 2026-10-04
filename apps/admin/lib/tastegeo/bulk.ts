@@ -1,5 +1,6 @@
 import type { ResourceId } from './resources';
 import { resourceDefinitions } from './resources';
+import { k, kf } from '@/lib/i18n/format';
 
 // 묶음 작업(components/bulk-actions.tsx)의 규칙 — 시험이 함께 쓴다. 브라우저에서도 쓰므로 node 모듈을 가져오지 않는다.
 // 여러 카탈로그 객체를 한 번에 지우거나(레이어는) 기본 스타일을 바꾼다. 요청은 관리 API 를 하나씩 차례로 부른다.
@@ -29,7 +30,7 @@ export function deleteRequest(item: BulkItem, recurse: boolean): BulkRequest {
 
 /** 레이어의 기본 스타일 바꾸기 요청. 스타일 이름은 워크스페이스 스타일이면 ws:이름, 전역이면 이름. */
 export function styleRequest(item: BulkItem, style: string): BulkRequest {
-  if (item.resource !== 'layers') throw new Error('기본 스타일은 레이어만 바꿉니다.');
+  if (item.resource !== 'layers') throw new Error(k('기본 스타일은 레이어만 바꿉니다.'));
   return {
     method: 'PUT',
     url: `/api/tastegeo/catalog/layers/${encodeURIComponent(item.name)}${scopeQuery(item)}`,
@@ -48,7 +49,7 @@ export function styleChoices(workspaceStyles: Array<{ workspace: string; names: 
     }
   }
   for (const name of [...globalStyles].sort((a, b) => a.localeCompare(b))) {
-    if (!seen.has(name)) { seen.add(name); out.push({ value: name, label: `${name} (전역)` }); }
+    if (!seen.has(name)) { seen.add(name); out.push({ value: name, label: kf('{0} (전역)', name) }); }
   }
   return out;
 }
@@ -56,10 +57,10 @@ export function styleChoices(workspaceStyles: Array<{ workspace: string; names: 
 /** 이 종류를 지울 때 「딸린 것까지」를 보일지와 그 설명. */
 export function recurseHint(resource: ResourceId): string | null {
   switch (resource) {
-    case 'workspaces': return '워크스페이스 안의 저장소 · 레이어 · 스타일까지 지웁니다.';
-    case 'datastores': case 'coverage-stores': return '저장소에 딸린 피처 타입 · 커버리지와 레이어까지 지웁니다.';
-    case 'feature-types': case 'coverages': return '이것으로 게시한 레이어까지 지웁니다.';
-    case 'layers': return '레이어의 원본(피처 타입 · 커버리지)까지 지웁니다.';
+    case 'workspaces': return k('워크스페이스 안의 저장소 · 레이어 · 스타일까지 지웁니다.');
+    case 'datastores': case 'coverage-stores': return k('저장소에 딸린 피처 타입 · 커버리지와 레이어까지 지웁니다.');
+    case 'feature-types': case 'coverages': return k('이것으로 게시한 레이어까지 지웁니다.');
+    case 'layers': return k('레이어의 원본(피처 타입 · 커버리지)까지 지웁니다.');
     default: return null;
   }
 }

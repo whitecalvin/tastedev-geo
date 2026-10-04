@@ -2,6 +2,7 @@ import { audited, requireApiUser, apiErrorResponse } from '@/lib/tastegeo/auth';
 import { isResourceId, resourcePath, isStyleResource } from '@/lib/tastegeo/resources';
 import { scopeSchema, validateResourceName, validateResourcePayload } from '@/lib/tastegeo/schemas';
 import { tasteGeoRequest } from '@/lib/tastegeo/client';
+import { translatorFor } from '@/lib/i18n/server';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,10 +15,11 @@ function scopeAndQuery(request: Request) {
 }
 
 async function forward(request: Request, context: { params: Promise<{ resource: string; name: string }> }, method: 'GET' | 'PUT' | 'DELETE') {
+  const t = translatorFor(request);
   const denied = await requireApiUser(request); if (denied) return denied;
   try {
     const { resource, name: rawName } = await context.params;
-    if (!isResourceId(resource)) return Response.json({ status: 404, code: 'NOT_FOUND', message: '지원하지 않는 리소스입니다.', details: [] }, { status: 404 });
+    if (!isResourceId(resource)) return Response.json({ status: 404, code: 'NOT_FOUND', message: t('지원하지 않는 리소스입니다.'), details: [] }, { status: 404 });
     const name = validateResourceName(rawName);
     const { scope, query } = scopeAndQuery(request);
     const rawStyle = isStyleResource(resource) && (method === 'PUT' || new URL(request.url).searchParams.get('format') === 'sld');

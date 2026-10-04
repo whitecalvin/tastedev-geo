@@ -6,6 +6,7 @@ import {
   AUTH_MODES, DEFAULT_SERVER_ID, SERVER_KINDS,
   type ServerConnection, type ServerConnectionView, type ServerKind,
 } from './kinds';
+import { k, kf } from '@/lib/i18n/format';
 
 // 서버 연결 목록 — DB 관리 도구(DBeaver · pgAdmin)의 "접속" 처럼 관리자 하나가 여러 공간정보 서버를 등록해 두고 골라 쓴다.
 //   - 종류: TASTEGEO(이 제품) · GeoServer(Java 원본). REST(/rest/…) · OGC(/wms · /wfs · /wcs · /gwc/service/wmts) 경로는 같고,
@@ -26,15 +27,15 @@ export function toView(connection: ServerConnection): ServerConnectionView {
 
 const baseUrlSchema = z.string().trim().max(2_048).superRefine((value, context) => {
   let url: URL;
-  try { url = new URL(value); } catch { context.addIssue({ code: 'custom', message: '주소가 올바르지 않습니다(예: http://127.0.0.1:8081, http://host:8080/geoserver).' }); return; }
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') context.addIssue({ code: 'custom', message: 'http 또는 https 주소만 쓸 수 있습니다.' });
-  if (url.username || url.password) context.addIssue({ code: 'custom', message: '주소에 계정을 넣지 마세요. 인증 칸을 쓰세요.' });
-  if (url.search || url.hash) context.addIssue({ code: 'custom', message: '주소에 ? · # 를 넣지 마세요.' });
+  try { url = new URL(value); } catch { context.addIssue({ code: 'custom', message: k('주소가 올바르지 않습니다(예: http://127.0.0.1:8081, http://host:8080/geoserver).') }); return; }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') context.addIssue({ code: 'custom', message: k('http 또는 https 주소만 쓸 수 있습니다.') });
+  if (url.username || url.password) context.addIssue({ code: 'custom', message: k('주소에 계정을 넣지 마세요. 인증 칸을 쓰세요.') });
+  if (url.search || url.hash) context.addIssue({ code: 'custom', message: k('주소에 ? · # 를 넣지 마세요.') });
 });
 
 /** 화면 서식(더하기 · 수정). secret 이 빈 값이면 수정할 때 앞의 값을 그대로 둔다. */
 export const connectionInputSchema = z.object({
-  name: z.string().trim().min(1, '이름이 필요합니다.').max(80),
+  name: z.string().trim().min(1, k('이름이 필요합니다.')).max(80),
   kind: z.enum(SERVER_KINDS),
   baseUrl: baseUrlSchema,
   authMode: z.enum(AUTH_MODES),
@@ -81,7 +82,7 @@ export function hasMetrics(kind: ServerKind): boolean {
 const defaultEnvironmentSchema = z.object({
   TASTEGEO_BASE_URL: z.string().url().default('http://127.0.0.1:8080'),
   TASTEGEO_SERVER_KIND: z.enum(SERVER_KINDS).default('tastegeo'),
-  TASTEGEO_SERVER_NAME: z.string().trim().min(1).max(80).default('기본 서버'),
+  TASTEGEO_SERVER_NAME: z.string().trim().min(1).max(80).default(k('기본 서버')),
   TASTEGEO_AUTH_MODE: z.enum(AUTH_MODES).default('basic'),
   TASTEGEO_USERNAME: z.string().default('admin'),
   TASTEGEO_PASSWORD: z.string().default(''),
@@ -201,7 +202,7 @@ export function serverStore(options: { path: string | undefined; sessionSecret: 
     ...stored, secret: openSecret(stored.secret, sessionSecret), builtin: false,
   });
   const requireEditable = (): string => {
-    if (!path) throw new ServerStoreError('이 설치는 서버 연결을 저장할 곳이 없습니다(TASTEGEO_ADMIN_SERVERS_FILE). 설치 스크립트를 다시 실행하세요.');
+    if (!path) throw new ServerStoreError(k('이 설치는 서버 연결을 저장할 곳이 없습니다(TASTEGEO_ADMIN_SERVERS_FILE). 설치 스크립트를 다시 실행하세요.'));
     return path;
   };
   // 이름은 겹치지 않게(기본 서버 이름 포함, 대소문자 무시). 주소는 겹쳐도 된다 — 같은 서버에 다른 계정으로 붙는 연결(복사해 고친 것 등).
@@ -216,9 +217,9 @@ export function serverStore(options: { path: string | undefined; sessionSecret: 
     add(input) {
       const file = requireEditable();
       const stored = readStored(file);
-      if (stored.servers.length >= MAX_SERVERS) throw new ServerStoreError(`연결은 ${MAX_SERVERS}개까지 둘 수 있습니다.`);
+      if (stored.servers.length >= MAX_SERVERS) throw new ServerStoreError(kf('연결은 {0}개까지 둘 수 있습니다.', MAX_SERVERS));
       const baseUrl = normalizeBaseUrl(input.baseUrl);
-      if (sameName(stored.servers, input.name)) throw new ServerStoreError('같은 이름의 연결이 이미 있습니다.');
+      if (sameName(stored.servers, input.name)) throw new ServerStoreError(k('같은 이름의 연결이 이미 있습니다.'));
       const next = {
         id: randomUUID(), name: input.name, kind: input.kind, baseUrl, authMode: input.authMode,
         username: input.authMode === 'basic' ? input.username : '',
@@ -235,7 +236,7 @@ export function serverStore(options: { path: string | undefined; sessionSecret: 
         // 기본 서버 수정 — admin.env 는 그대로 두고 연결 파일에 덮어쓸 값을 남긴다.
         const before = builtin();
         const wanted = input.name.trim().toLowerCase();
-        if (stored.servers.some((one) => one.name.trim().toLowerCase() === wanted)) throw new ServerStoreError('같은 이름의 연결이 이미 있습니다.');
+        if (stored.servers.some((one) => one.name.trim().toLowerCase() === wanted)) throw new ServerStoreError(k('같은 이름의 연결이 이미 있습니다.'));
         const keepSecret = input.secret === '' && input.authMode === before.authMode;
         const plain = input.authMode === 'none' ? '' : keepSecret ? before.secret : input.secret;
         const defaultOverride = {
@@ -246,10 +247,10 @@ export function serverStore(options: { path: string | undefined; sessionSecret: 
         return builtin();
       }
       const index = stored.servers.findIndex((one) => one.id === id);
-      if (index < 0) throw new ServerStoreError('그 연결이 없습니다.');
+      if (index < 0) throw new ServerStoreError(k('그 연결이 없습니다.'));
       const before = stored.servers[index];
       const baseUrl = normalizeBaseUrl(input.baseUrl);
-      if (sameName(stored.servers, input.name, id)) throw new ServerStoreError('같은 이름의 연결이 이미 있습니다.');
+      if (sameName(stored.servers, input.name, id)) throw new ServerStoreError(k('같은 이름의 연결이 이미 있습니다.'));
       const keepSecret = input.secret === '' && input.authMode === before.authMode;
       const next = {
         ...before, name: input.name, kind: input.kind, baseUrl, authMode: input.authMode,
@@ -275,12 +276,12 @@ export function serverStore(options: { path: string | undefined; sessionSecret: 
     copy(id) {
       const file = requireEditable();
       const stored = readStored(file);
-      if (stored.servers.length >= MAX_SERVERS) throw new ServerStoreError(`연결은 ${MAX_SERVERS}개까지 둘 수 있습니다.`);
+      if (stored.servers.length >= MAX_SERVERS) throw new ServerStoreError(kf('연결은 {0}개까지 둘 수 있습니다.', MAX_SERVERS));
       const source = id === DEFAULT_SERVER_ID ? undefined : stored.servers.find((one) => one.id === id);
       const base = id === DEFAULT_SERVER_ID ? builtin() : source;
-      if (!base) throw new ServerStoreError('그 연결이 없습니다.');
-      let name = `${base.name} 사본`.slice(0, 80);
-      for (let index = 2; sameName(stored.servers, name); index += 1) name = `${base.name} 사본 ${index}`.slice(0, 80);
+      if (!base) throw new ServerStoreError(k('그 연결이 없습니다.'));
+      let name = kf('{0} 사본', base.name).slice(0, 80);
+      for (let index = 2; sameName(stored.servers, name); index += 1) name = kf('{0} 사본 {1}', base.name, index).slice(0, 80);
       const next = {
         id: randomUUID(), name, kind: base.kind, baseUrl: base.baseUrl, authMode: base.authMode, username: base.username,
         // 저장된 연결은 봉인된 값을 그대로 옮기고, 기본 서버(admin.env 원문)는 여기서 봉인한다.
@@ -292,9 +293,9 @@ export function serverStore(options: { path: string | undefined; sessionSecret: 
     },
     remove(id) {
       const file = requireEditable();
-      if (id === DEFAULT_SERVER_ID) throw new ServerStoreError('기본 서버는 지울 수 없습니다.');
+      if (id === DEFAULT_SERVER_ID) throw new ServerStoreError(k('기본 서버는 지울 수 없습니다.'));
       const stored = readStored(file);
-      if (!stored.servers.some((one) => one.id === id)) throw new ServerStoreError('그 연결이 없습니다.');
+      if (!stored.servers.some((one) => one.id === id)) throw new ServerStoreError(k('그 연결이 없습니다.'));
       writeStored(file, { ...stored, version: 1, servers: stored.servers.filter((one) => one.id !== id) });
     },
   };

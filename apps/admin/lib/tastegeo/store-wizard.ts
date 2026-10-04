@@ -1,5 +1,6 @@
 import type { ServerKind } from '@/lib/servers/kinds';
 import type { ResourceId } from './resources';
+import { k, kf } from '@/lib/i18n/format';
 
 // 저장소 마법사의 규칙 — 화면(components/store-wizard.tsx)과 시험이 함께 쓴다. 브라우저에서도 쓰므로 node 모듈을 가져오지 않는다.
 //
@@ -12,10 +13,10 @@ import type { ResourceId } from './resources';
 export type StoreChoice = 'postgis' | 'geopackage' | 'shapefile' | 'geotiff';
 
 export const STORE_CHOICES: Array<{ id: StoreChoice; label: string; description: string; raster: boolean; extensions: string[] }> = [
-  { id: 'postgis', label: 'PostGIS', description: '공간 데이터베이스의 표를 레이어로', raster: false, extensions: [] },
-  { id: 'geopackage', label: 'GeoPackage', description: '.gpkg 파일 하나', raster: false, extensions: ['.gpkg'] },
-  { id: 'shapefile', label: 'Shapefile', description: '.shp 파일이 든 폴더', raster: false, extensions: ['.shp'] },
-  { id: 'geotiff', label: 'GeoTIFF · COG', description: '래스터 .tif · .tiff 파일', raster: true, extensions: ['.tif', '.tiff'] },
+  { id: 'postgis', label: 'PostGIS', description: k('공간 데이터베이스의 표를 레이어로'), raster: false, extensions: [] },
+  { id: 'geopackage', label: 'GeoPackage', description: k('.gpkg 파일 하나'), raster: false, extensions: ['.gpkg'] },
+  { id: 'shapefile', label: 'Shapefile', description: k('.shp 파일이 든 폴더'), raster: false, extensions: ['.shp'] },
+  { id: 'geotiff', label: 'GeoTIFF · COG', description: k('래스터 .tif · .tiff 파일'), raster: true, extensions: ['.tif', '.tiff'] },
 ];
 
 export type PostgisInput = {
@@ -49,14 +50,14 @@ const ENV_NAME = /^[A-Z_][A-Z0-9_]{0,127}$/;
 const SRS = /^EPSG:\d{1,6}$/i;
 
 /** 저장소 · 레이어 이름 — 영문 · 숫자 · _ · . · -(첫 글자는 영문이나 _). GeoServer 와 TASTEGEO 모두 받는 꼴. */
-export function nameProblem(value: string, what = '이름'): string | null {
-  if (!value.trim()) return `${what}을(를) 넣으세요.`;
-  if (!NAME.test(value.trim())) return `${what}은(는) 영문 · 숫자 · _ · . · - 만, 첫 글자는 영문이나 _ 로(160자까지).`;
+export function nameProblem(value: string, what = k('이름')): string | null {
+  if (!value.trim()) return kf('{0}을(를) 넣으세요.', what);
+  if (!NAME.test(value.trim())) return kf('{0}은(는) 영문 · 숫자 · _ · . · - 만, 첫 글자는 영문이나 _ 로(160자까지).', what);
   return null;
 }
 
 export function srsProblem(value: string): string | null {
-  return SRS.test(value.trim()) ? null : '좌표계는 EPSG:4326 꼴로 넣으세요.';
+  return SRS.test(value.trim()) ? null : k('좌표계는 EPSG:4326 꼴로 넣으세요.');
 }
 
 /** 데이터 폴더 기준의 상대 경로만(절대 경로 · .. · 드라이브 문자 · 빈 칸 안 됨). 경로 칸은 / 로 잇는다. */
@@ -69,7 +70,7 @@ export function normalizeDataPath(value: string): string | null {
 
 export function fileUrl(path: string): string {
   const normalized = normalizeDataPath(path);
-  if (!normalized) throw new Error('데이터 폴더 안의 경로가 아닙니다.');
+  if (!normalized) throw new Error(k('데이터 폴더 안의 경로가 아닙니다.'));
   return `file:${normalized}`;
 }
 
@@ -89,21 +90,21 @@ export function suggestName(value: string): string {
 /** 입력 단계의 문제(없으면 빈 목록). */
 export function storeProblems(input: WizardInput): string[] {
   const problems: string[] = [];
-  if (!input.workspace) problems.push('워크스페이스를 고르세요.');
-  const name = nameProblem(input.storeName, '저장소 이름');
+  if (!input.workspace) problems.push(k('워크스페이스를 고르세요.'));
+  const name = nameProblem(input.storeName, k('저장소 이름'));
   if (name) problems.push(name);
   if (input.choice === 'postgis') {
-    if (!input.postgis.schema.trim()) problems.push('스키마를 넣으세요(보통 public).');
+    if (!input.postgis.schema.trim()) problems.push(k('스키마를 넣으세요(보통 public).'));
     if (input.serverKind === 'tastegeo') {
-      if (!ENV_NAME.test(input.postgis.variable.trim())) problems.push('환경 변수 이름은 대문자 · 숫자 · _ 로(예: POSTGIS_URL).');
+      if (!ENV_NAME.test(input.postgis.variable.trim())) problems.push(k('환경 변수 이름은 대문자 · 숫자 · _ 로(예: POSTGIS_URL).'));
     } else {
-      if (!input.postgis.host.trim()) problems.push('호스트를 넣으세요.');
-      if (!/^\d{1,5}$/.test(input.postgis.port.trim())) problems.push('포트는 숫자로(보통 5432).');
-      if (!input.postgis.database.trim()) problems.push('데이터베이스 이름을 넣으세요.');
-      if (!input.postgis.user.trim()) problems.push('계정을 넣으세요.');
+      if (!input.postgis.host.trim()) problems.push(k('호스트를 넣으세요.'));
+      if (!/^\d{1,5}$/.test(input.postgis.port.trim())) problems.push(k('포트는 숫자로(보통 5432).'));
+      if (!input.postgis.database.trim()) problems.push(k('데이터베이스 이름을 넣으세요.'));
+      if (!input.postgis.user.trim()) problems.push(k('계정을 넣으세요.'));
     }
   } else if (!normalizeDataPath(input.path)) {
-    problems.push(input.choice === 'shapefile' ? '데이터 폴더 안의 폴더를 고르세요.' : '데이터 폴더 안의 파일을 고르세요.');
+    problems.push(input.choice === 'shapefile' ? k('데이터 폴더 안의 폴더를 고르세요.') : k('데이터 폴더 안의 파일을 고르세요.'));
   }
   return problems;
 }
@@ -112,13 +113,13 @@ export function publishProblems(items: PublishItem[]): string[] {
   const problems: string[] = [];
   const seen = new Set<string>();
   items.forEach((item, index) => {
-    const label = `${index + 1}번째 레이어`;
-    const name = nameProblem(item.name, `${label} 이름`);
+    const label = kf('{0}번째 레이어', index + 1);
+    const name = nameProblem(item.name, kf('{0} 이름', label));
     if (name) problems.push(name);
-    if (!item.nativeName.trim()) problems.push(`${label}의 원본 이름(표 · 파일)을 넣으세요.`);
+    if (!item.nativeName.trim()) problems.push(kf('{0}의 원본 이름(표 · 파일)을 넣으세요.', label));
     const srs = srsProblem(item.srs);
     if (srs) problems.push(`${label}: ${srs}`);
-    if (seen.has(item.name.trim())) problems.push(`${label}: 이름 ${item.name} 이(가) 겹칩니다.`);
+    if (seen.has(item.name.trim())) problems.push(kf('{0}: 이름 {1} 이(가) 겹칩니다.', label, item.name));
     seen.add(item.name.trim());
   });
   return problems;

@@ -1,9 +1,13 @@
 import type { Metadata } from 'next';
+import { getT } from '@/lib/i18n/server';
 import { getDashboardSnapshot } from '@/lib/tastegeo/dashboard';
 import { DashboardView } from '@/components/dashboard-view';
 import { ChooseConnection } from '@/components/servers/choose-connection';
 
-export const metadata: Metadata = { title: '대시보드' };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t('대시보드') };
+}
 export const dynamic = 'force-dynamic';
 
 export default async function DashboardPage() {

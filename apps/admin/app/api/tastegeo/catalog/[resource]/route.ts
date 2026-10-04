@@ -2,6 +2,7 @@ import { audited, requireApiUser, apiErrorResponse } from '@/lib/tastegeo/auth';
 import { createResourcePath, isResourceId, isStyleResource, resourcePath, resourceDefinitions } from '@/lib/tastegeo/resources';
 import { scopeSchema, validateResourceName, validateResourcePayload } from '@/lib/tastegeo/schemas';
 import { tasteGeoRequest } from '@/lib/tastegeo/client';
+import { translatorFor } from '@/lib/i18n/server';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,20 +12,22 @@ function scopeFrom(request: Request) {
 }
 
 export async function GET(request: Request, context: { params: Promise<{ resource: string }> }) {
+  const t = translatorFor(request);
   const denied = await requireApiUser(); if (denied) return denied;
   try {
     const { resource } = await context.params;
-    if (!isResourceId(resource)) return Response.json({ status: 404, code: 'NOT_FOUND', message: '지원하지 않는 리소스입니다.', details: [] }, { status: 404 });
+    if (!isResourceId(resource)) return Response.json({ status: 404, code: 'NOT_FOUND', message: t('지원하지 않는 리소스입니다.'), details: [] }, { status: 404 });
     const response = await tasteGeoRequest(resourcePath(resource, scopeFrom(request)));
     return new Response(response.body, { status: response.status, headers: { 'content-type': response.headers.get('content-type') ?? 'application/json', 'cache-control': 'no-store' } });
   } catch (error) { return apiErrorResponse(error); }
 }
 
 async function postHandler(request: Request, context: { params: Promise<{ resource: string }> }) {
+  const t = translatorFor(request);
   const denied = await requireApiUser(request); if (denied) return denied;
   try {
     const { resource } = await context.params;
-    if (!isResourceId(resource) || !resourceDefinitions[resource].canCreate) return Response.json({ status: 405, code: 'METHOD_NOT_ALLOWED', message: '이 리소스는 등록할 수 없습니다.', details: [] }, { status: 405 });
+    if (!isResourceId(resource) || !resourceDefinitions[resource].canCreate) return Response.json({ status: 405, code: 'METHOD_NOT_ALLOWED', message: t('이 리소스는 등록할 수 없습니다.'), details: [] }, { status: 405 });
     const body = await request.json() as { name?: string; payload?: unknown };
     const payload = validateResourcePayload(resource, body.payload);
     const name = isStyleResource(resource) ? validateResourceName(body.name) : body.name;

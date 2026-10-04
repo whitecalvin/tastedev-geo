@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { z } from 'zod';
+import { k } from '@/lib/i18n/format';
 
 const authEnvironmentSchema = z.object({
   TASTEGEO_ADMIN_USERNAME: z.string().trim().min(1).max(160),
@@ -9,7 +10,7 @@ const authEnvironmentSchema = z.object({
   // 알린다. 개발용에는 `:` 꼴(`npm run password:hash -- --env`)을 쓴다 — `$` 가 없어 Next 가 건드리지 않는다.
   TASTEGEO_ADMIN_PASSWORD_HASH: z.string().max(2_048).regex(/^pbkdf2-sha256(?:\$\d+\$[^$:\s]+\$[^$:\s]+|:\d+:[^$:\s]+:[^$:\s]+)$/),
   TASTEGEO_ADMIN_SESSION_SECRET: z.string().min(32).max(4_096),
-  TASTEGEO_ADMIN_DISPLAY_NAME: z.string().trim().min(1).max(160).default('TasteGeo 운영자'),
+  TASTEGEO_ADMIN_DISPLAY_NAME: z.string().trim().min(1).max(160).default(k('TasteGeo 운영자')),
   TASTEGEO_ADMIN_SESSION_TTL_SECONDS: z.coerce.number().int().min(300).max(86_400).default(28_800),
   TASTEGEO_TRUST_PROXY: z.enum(['true', 'false']).default('false'),
   // 화면에서 바꾼 비밀번호의 해시를 둘 파일(lib/auth/credentials.ts). 없으면 비밀번호 바꾸기를 쓸 수 없다.

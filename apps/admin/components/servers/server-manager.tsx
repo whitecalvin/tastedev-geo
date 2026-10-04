@@ -15,6 +15,7 @@ import {
 } from '@/lib/ui';
 import { KindIcon, StatusDot } from './server-badges';
 import { copyServer, pasteServer, probeAllServers, probeServer, refreshServers, selectServer, useServers } from './server-store';
+import { useT } from '@/lib/i18n/client';
 
 type Draft = { id: string | null; name: string; kind: ServerKind; baseUrl: string; authMode: AuthMode; username: string; secret: string; timeoutMs: number; hasSecret: boolean };
 
@@ -36,6 +37,7 @@ async function send(path: string, method: string, body?: unknown): Promise<{ ok:
 
 /** 연결 관리 — DB 도구의 "접속 관리자": 등록 · 수정 · 연결 시험 · 지우기 · 사용. 기본 연결은 수정(화면 값으로 덮어쓰기) · 되돌리기(admin.env 값). */
 export function ServerManager() {
+  const t = useT();
   const router = useRouter();
   const servers = useServers();
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -70,7 +72,7 @@ export function ServerManager() {
     if (!draft) return;
     setTesting(true); setTestResult(null);
     const { ok, body } = await send('/api/servers/test', 'POST', { id: draft.id ?? undefined, connection: input(draft) });
-    setTestResult(ok ? { ok: Boolean(body.ok), message: String(body.message ?? '') } : { ok: false, message: String(body.message ?? '시험하지 못했습니다.') });
+    setTestResult(ok ? { ok: Boolean(body.ok), message: String(body.message ?? '') } : { ok: false, message: String(body.message ?? t('시험하지 못했습니다.')) });
     setTesting(false);
   };
 
@@ -79,10 +81,10 @@ export function ServerManager() {
     setSaving(true); setFormError(null);
     const { ok, body } = draft.id ? await send(`/api/servers/${encodeURIComponent(draft.id)}`, 'PUT', input(draft)) : await send('/api/servers', 'POST', input(draft));
     setSaving(false);
-    if (!ok) { setFormError(String(body.message ?? '저장하지 못했습니다.')); return; }
+    if (!ok) { setFormError(String(body.message ?? t('저장하지 못했습니다.'))); return; }
     const saved = body.server as ServerConnectionView;
     setDraft(null);
-    setNotice({ tone: 'ok', text: `${saved.name} 연결을 ${draft.id ? '고쳤' : '더했'}습니다.` });
+    setNotice({ tone: 'ok', text: t('{0} 연결을 {1}습니다.', saved.name, draft.id ? '고쳤' : '더했') });
     await refreshServers();
     void probeServer(saved.id);
   };
@@ -91,13 +93,13 @@ export function ServerManager() {
   const [pastedId, setPastedId] = useState<string | null>(null);
   const copy = (one: ServerConnectionView) => {
     copyServer(one);
-    setNotice({ tone: 'ok', text: `「${one.name}」 연결을 복사했습니다. 붙여넣으면 사본을 만듭니다.` });
+    setNotice({ tone: 'ok', text: t('「{0}」 연결을 복사했습니다. 붙여넣으면 사본을 만듭니다.', one.name) });
   };
   const paste = async () => {
     if (!servers.copied || !servers.editable) return;
     const { error, created } = await pasteServer();
-    if (error || !created) { setNotice({ tone: 'danger', text: error ?? '붙여넣지 못했습니다.' }); return; }
-    setNotice({ tone: 'ok', text: `「${created.name}」 연결을 만들었습니다. 이름 · 계정을 바꾸려면 수정하세요.` });
+    if (error || !created) { setNotice({ tone: 'danger', text: error ?? t('붙여넣지 못했습니다.') }); return; }
+    setNotice({ tone: 'ok', text: t('「{0}」 연결을 만들었습니다. 이름 · 계정을 바꾸려면 수정하세요.', created.name) });
     setPastedId(created.id);
     window.setTimeout(() => document.querySelector<HTMLElement>(`[data-connection-row="${CSS.escape(created.id)}"]`)?.focus(), 80);
   };
@@ -112,8 +114,8 @@ export function ServerManager() {
   const remove = async () => {
     if (!removing) return;
     const { ok, body } = await send(`/api/servers/${encodeURIComponent(removing.id)}`, 'DELETE');
-    const done = removing.builtin ? `기본 연결을 admin.env 값으로 되돌렸습니다.` : `${removing.name} 연결을 지웠습니다.`;
-    setNotice(ok ? { tone: 'ok', text: done } : { tone: 'danger', text: String(body.message ?? (removing.builtin ? '되돌리지 못했습니다.' : '지우지 못했습니다.')) });
+    const done = removing.builtin ? t('기본 연결을 admin.env 값으로 되돌렸습니다.') : t('{0} 연결을 지웠습니다.', removing.name);
+    setNotice(ok ? { tone: 'ok', text: done } : { tone: 'danger', text: String(body.message ?? (removing.builtin ? t('되돌리지 못했습니다.') : t('지우지 못했습니다.'))) });
     setRemoving(null);
     await refreshServers();
   };
@@ -121,34 +123,33 @@ export function ServerManager() {
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
-        eyebrow="연결"
-        title="연결 관리"
-        description="여러 TASTEGEO · GeoServer 서버를 등록해 두고 골라 사용합니다(DB 관리 도구의 접속처럼). 고른 연결은 이 브라우저에만 적용되고, 카탈로그 · 서비스 · 지도 · 시스템 화면이 모두 그 연결의 서버를 봅니다."
+        eyebrow={t('연결')}
+        title={t('연결 관리')}
+        description={t('여러 TASTEGEO · GeoServer 서버를 등록해 두고 골라 사용합니다(DB 관리 도구의 접속처럼). 고른 연결은 이 브라우저에만 적용되고, 카탈로그 · 서비스 · 지도 · 시스템 화면이 모두 그 연결의 서버를 봅니다.')}
       >
-        <button type="button" onClick={() => { void refreshServers().then(probeAllServers); }} className={buttonClass}><RefreshCw size={14} aria-hidden="true" />상태 다시 묻기</button>
-        <Link href="/admin/servers/compare" className={`${buttonClass} no-underline`} aria-disabled={servers.servers.length < 2}><GitCompare size={14} aria-hidden="true" />서버 비교</Link>
-        <Link href="/admin/servers/migration" className={`${buttonClass} no-underline`}><ClipboardCheck size={14} aria-hidden="true" />마이그레이션 점검</Link>
+        <button type="button" onClick={() => { void refreshServers().then(probeAllServers); }} className={buttonClass}><RefreshCw size={14} aria-hidden="true" />{t('상태 다시 묻기')}</button>
+        <Link href="/admin/servers/compare" className={`${buttonClass} no-underline`} aria-disabled={servers.servers.length < 2}><GitCompare size={14} aria-hidden="true" />{t('서버 비교')}</Link>
+        <Link href="/admin/servers/migration" className={`${buttonClass} no-underline`}><ClipboardCheck size={14} aria-hidden="true" />{t('마이그레이션 점검')}</Link>
         <button
           type="button"
           disabled={!servers.copied || !servers.editable}
           onClick={() => { void paste(); }}
-          title={servers.copied ? `「${servers.copied.name}」의 사본 만들기 (Ctrl+V)` : '먼저 연결을 복사하세요'}
+          title={servers.copied ? t('「{0}」의 사본 만들기 (Ctrl+V)', servers.copied.name) : t('먼저 연결을 복사하세요')}
           className={buttonClass}
         >
-          <ClipboardPaste size={14} aria-hidden="true" />붙여넣기
-        </button>
-        <button type="button" disabled={!servers.editable} onClick={() => open(EMPTY)} className={primaryButtonClass}><Plus size={14} aria-hidden="true" />연결 더하기</button>
+          <ClipboardPaste size={14} aria-hidden="true" />{t('붙여넣기')}</button>
+        <button type="button" disabled={!servers.editable} onClick={() => open(EMPTY)} className={primaryButtonClass}><Plus size={14} aria-hidden="true" />{t('연결 더하기')}</button>
       </PageHeader>
 
-      {notice ? <Notice tone={notice.tone} onClose={() => setNotice(null)}>{notice.text}</Notice> : null}
+      {notice ? <Notice tone={notice.tone} onClose={() => setNotice(null)}>{t(notice.text)}</Notice> : null}
       {servers.loaded && !servers.editable ? (
-        <Notice tone="warning" title="연결을 더할 수 없는 설치입니다">TASTEGEO_ADMIN_SERVERS_FILE 이 설정되지 않아 기본 연결만 사용합니다. 설치 스크립트를 다시 실행하면 admin.env 에 추가됩니다.</Notice>
+        <Notice tone="warning" title={t('연결을 더할 수 없는 설치입니다')}>{t('TASTEGEO_ADMIN_SERVERS_FILE 이 설정되지 않아 기본 연결만 사용합니다. 설치 스크립트를 다시 실행하면 admin.env 에 추가됩니다.')}</Notice>
       ) : null}
 
-      <Section title="연결" aside={`${servers.servers.length}개`}>
-        {servers.servers.length === 0 ? <EmptyState>{servers.error ?? '불러오는 중…'}</EmptyState> : (
-          <TableWrap label="연결 표">
-            <thead><tr><Th>이름</Th><Th>종류</Th><Th>주소</Th><Th>인증</Th><Th>상태</Th><Th className="w-48 text-right">작업</Th></tr></thead>
+      <Section title={t('연결')} aside={t('{0}개', servers.servers.length)}>
+        {servers.servers.length === 0 ? <EmptyState>{servers.error ?? t('불러오는 중…')}</EmptyState> : (
+          <TableWrap label={t('연결 표')}>
+            <thead><tr><Th>{t('이름')}</Th><Th>{t('종류')}</Th><Th>{t('주소')}</Th><Th>{t('인증')}</Th><Th>{t('상태')}</Th><Th className="w-48 text-right">{t('작업')}</Th></tr></thead>
             <tbody>
               {servers.servers.map((one) => {
                 const status = servers.statuses[one.id];
@@ -159,30 +160,30 @@ export function ServerManager() {
                     data-connection-row={one.id}
                     tabIndex={0}
                     onKeyDown={rowKeys(one)}
-                    aria-label={`${one.name} — Ctrl+C 복사 · Ctrl+V 붙여넣기`}
+                    aria-label={t('{0} — Ctrl+C 복사 · Ctrl+V 붙여넣기', one.name)}
                     className={`outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)] ${chosen ? 'bg-[var(--bg-chosen)]' : one.id === pastedId ? 'bg-[var(--bg-row)]' : 'hover:bg-[var(--bg-row)]'}`}
                   >
-                    <Td label="이름">
+                    <Td label={t('이름')}>
                       <span className="flex items-center gap-2 font-semibold">
                         <KindIcon kind={one.kind} />{one.name}
-                        {chosen ? <Badge tone="accent">사용 중</Badge> : null}
-                        {one.builtin ? <Badge>{one.overridden ? '기본 · 화면에서 수정' : '기본(admin.env)'}</Badge> : null}
+                        {chosen ? <Badge tone="accent">{t('사용 중')}</Badge> : null}
+                        {one.builtin ? <Badge>{one.overridden ? t('기본 · 화면에서 수정') : t('기본(admin.env)')}</Badge> : null}
                       </span>
                     </Td>
-                    <Td label="종류">{KIND_LABELS[one.kind]}</Td>
-                    <Td label="주소" className="font-mono text-xs">{one.baseUrl}</Td>
-                    <Td label="인증" className="text-xs text-muted">{AUTH_LABELS[one.authMode]}{one.authMode !== 'none' && !one.hasSecret ? ' · 비밀 값 없음' : ''}</Td>
-                    <Td label="상태"><span className="flex items-center gap-2 text-xs"><StatusDot status={status} /><span className="text-muted">{status?.message ?? '확인 전'}</span></span></Td>
+                    <Td label={t('종류')}>{KIND_LABELS[one.kind]}</Td>
+                    <Td label={t('주소')} className="font-mono text-xs">{one.baseUrl}</Td>
+                    <Td label={t('인증')} className="text-xs text-muted">{t(AUTH_LABELS[one.authMode])}{one.authMode !== 'none' && !one.hasSecret ? t(' · 비밀 값 없음') : ''}</Td>
+                    <Td label={t('상태')}><span className="flex items-center gap-2 text-xs"><StatusDot status={status} /><span className="text-muted">{status?.message ? t(status.message) : t('확인 전')}</span></span></Td>
                     <Td className="text-right">
                       <span className="inline-flex justify-end gap-0.5">
-                        <button type="button" disabled={chosen} onClick={() => { void selectServer(one.id, router); }} className={`${iconButtonClass} ${chosen ? '!text-accent' : ''}`} aria-label={`${one.name} 사용`} title={chosen ? '사용 중' : '이 연결 사용'}><CircleCheck size={15} /></button>
-                        <button type="button" onClick={() => { void probeServer(one.id); }} className={iconButtonClass} aria-label={`${one.name} 연결 시험`} title="연결 시험"><PlugZap size={15} /></button>
-                        <button type="button" onClick={() => copy(one)} className={iconButtonClass} aria-label={`${one.name} 복사`} title="복사 (Ctrl+C) — 붙여넣으면 같은 설정의 사본"><CopyPlus size={15} /></button>
-                        <button type="button" disabled={!servers.editable} onClick={() => open(draftFrom(one))} className={iconButtonClass} aria-label={`${one.name} 수정`} title={one.builtin ? '수정 — 저장하면 admin.env 값 대신 화면 설정을 사용합니다' : '수정'}><Pencil size={15} /></button>
+                        <button type="button" disabled={chosen} onClick={() => { void selectServer(one.id, router); }} className={`${iconButtonClass} ${chosen ? '!text-accent' : ''}`} aria-label={t('{0} 사용', one.name)} title={chosen ? t('사용 중') : t('이 연결 사용')}><CircleCheck size={15} /></button>
+                        <button type="button" onClick={() => { void probeServer(one.id); }} className={iconButtonClass} aria-label={t('{0} 연결 시험', one.name)} title={t('연결 시험')}><PlugZap size={15} /></button>
+                        <button type="button" onClick={() => copy(one)} className={iconButtonClass} aria-label={t('{0} 복사', one.name)} title={t('복사 (Ctrl+C) — 붙여넣으면 같은 설정의 사본')}><CopyPlus size={15} /></button>
+                        <button type="button" disabled={!servers.editable} onClick={() => open(draftFrom(one))} className={iconButtonClass} aria-label={t('{0} 수정', one.name)} title={one.builtin ? t('수정 — 저장하면 admin.env 값 대신 화면 설정을 사용합니다') : t('수정')}><Pencil size={15} /></button>
                         {one.builtin ? (
-                          <button type="button" disabled={!one.overridden || !servers.editable} onClick={() => setRemoving(one)} className={iconButtonClass} aria-label={`${one.name} 되돌리기`} title={one.overridden ? 'admin.env 값으로 되돌리기' : 'admin.env 값을 사용하는 중'}><RotateCcw size={15} /></button>
+                          <button type="button" disabled={!one.overridden || !servers.editable} onClick={() => setRemoving(one)} className={iconButtonClass} aria-label={t('{0} 되돌리기', one.name)} title={one.overridden ? t('admin.env 값으로 되돌리기') : t('admin.env 값을 사용하는 중')}><RotateCcw size={15} /></button>
                         ) : (
-                          <button type="button" disabled={!servers.editable} onClick={() => setRemoving(one)} className={`${iconButtonClass} hover:text-danger`} aria-label={`${one.name} 지우기`} title="지우기"><Trash2 size={15} /></button>
+                          <button type="button" disabled={!servers.editable} onClick={() => setRemoving(one)} className={`${iconButtonClass} hover:text-danger`} aria-label={t('{0} 지우기', one.name)} title={t('지우기')}><Trash2 size={15} /></button>
                         )}
                       </span>
                     </Td>
@@ -196,48 +197,45 @@ export function ServerManager() {
 
       {draft ? (
         <div className="fixed inset-0 z-[55] grid place-items-center bg-black/55 p-4" onMouseDown={() => setDraft(null)}>
-          <section role="dialog" aria-modal="true" aria-label={draft.id ? '연결 수정' : '연결 더하기'} className={`${dialogClass} w-[min(36rem,calc(100vw-2rem))] border-line-strong`} onMouseDown={(event) => event.stopPropagation()}>
+          <section role="dialog" aria-modal="true" aria-label={draft.id ? t('연결 수정') : t('연결 더하기')} className={`${dialogClass} w-[min(36rem,calc(100vw-2rem))] border-line-strong`} onMouseDown={(event) => event.stopPropagation()}>
             <form className="flex flex-col gap-4 p-5" onSubmit={(event) => { event.preventDefault(); void save(); }}>
-              <h2 className="text-lg font-bold tracking-[-0.01em]">{draft.id === 'default' ? '기본 연결 수정' : draft.id ? '연결 수정' : '연결 더하기'}</h2>
-              {draft.id === 'default' ? <p className="text-xs text-muted">저장하면 admin.env 값 대신 이 설정을 사용합니다(admin.env 는 그대로). 연결 관리의 되돌리기로 admin.env 값으로 돌아갈 수 있습니다.</p> : null}
+              <h2 className="text-lg font-bold tracking-[-0.01em]">{draft.id === 'default' ? t('기본 연결 수정') : draft.id ? t('연결 수정') : t('연결 더하기')}</h2>
+              {draft.id === 'default' ? <p className="text-xs text-muted">{t('저장하면 admin.env 값 대신 이 설정을 사용합니다(admin.env 는 그대로). 연결 관리의 되돌리기로 admin.env 값으로 돌아갈 수 있습니다.')}</p> : null}
               <div className="grid gap-4 sm:grid-cols-2">
-                <label className={labelClass}>이름<input required maxLength={80} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} placeholder="예: 운영 GeoServer" className={inputClass} /></label>
-                <label className={labelClass}>종류
-                  <select value={draft.kind} onChange={(event) => { const kind = event.target.value as ServerKind; setDraft({ ...draft, kind, authMode: draft.authMode === DEFAULT_AUTH[draft.kind] ? DEFAULT_AUTH[kind] : draft.authMode }); }} className={inputClass}>
+                <label className={labelClass}>{t('이름')}<input required maxLength={80} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} placeholder={t('예: 운영 GeoServer')} className={inputClass} /></label>
+                <label className={labelClass}>{t('종류')}<select value={draft.kind} onChange={(event) => { const kind = event.target.value as ServerKind; setDraft({ ...draft, kind, authMode: draft.authMode === DEFAULT_AUTH[draft.kind] ? DEFAULT_AUTH[kind] : draft.authMode }); }} className={inputClass}>
                     {SERVER_KINDS.map((kind) => <option key={kind} value={kind}>{KIND_LABELS[kind]}</option>)}
                   </select>
                 </label>
               </div>
-              <label className={labelClass}>주소
-                <input required value={draft.baseUrl} onChange={(event) => setDraft({ ...draft, baseUrl: event.target.value })} placeholder={URL_EXAMPLES[draft.kind]} className={`${inputClass} font-mono`} />
-                <span className="text-xs font-normal text-muted">{draft.kind === 'geoserver' ? 'GeoServer 는 보통 경로 앞부분 /geoserver 를 붙입니다. REST 는 그 아래 /rest 로 묻습니다.' : 'TASTEGEO 서버의 주소(설치본 기본 127.0.0.1:8081).'}</span>
+              <label className={labelClass}>{t('주소')}<input required value={draft.baseUrl} onChange={(event) => setDraft({ ...draft, baseUrl: event.target.value })} placeholder={URL_EXAMPLES[draft.kind]} className={`${inputClass} font-mono`} />
+                <span className="text-xs font-normal text-muted">{draft.kind === 'geoserver' ? t('GeoServer 는 보통 경로 앞부분 /geoserver 를 붙입니다. REST 는 그 아래 /rest 로 묻습니다.') : t('TASTEGEO 서버의 주소(설치본 기본 127.0.0.1:8081).')}</span>
               </label>
               <div className="grid gap-4 sm:grid-cols-2">
-                <label className={labelClass}>인증
-                  <select value={draft.authMode} onChange={(event) => setDraft({ ...draft, authMode: event.target.value as AuthMode })} className={inputClass}>
-                    {AUTH_MODES.map((mode) => <option key={mode} value={mode}>{AUTH_LABELS[mode]}</option>)}
+                <label className={labelClass}>{t('인증')}<select value={draft.authMode} onChange={(event) => setDraft({ ...draft, authMode: event.target.value as AuthMode })} className={inputClass}>
+                    {AUTH_MODES.map((mode) => <option key={mode} value={mode}>{t(AUTH_LABELS[mode])}</option>)}
                   </select>
                 </label>
-                <label className={labelClass}>제한 시간(ms)<input type="number" min={500} max={120000} step={500} value={draft.timeoutMs} onChange={(event) => setDraft({ ...draft, timeoutMs: Number(event.target.value) })} className={inputClass} /></label>
+                <label className={labelClass}>{t('제한 시간(ms)')}<input type="number" min={500} max={120000} step={500} value={draft.timeoutMs} onChange={(event) => setDraft({ ...draft, timeoutMs: Number(event.target.value) })} className={inputClass} /></label>
               </div>
               {draft.authMode === 'basic' ? (
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <label className={labelClass}>계정<input value={draft.username} onChange={(event) => setDraft({ ...draft, username: event.target.value })} autoComplete="off" className={inputClass} /></label>
-                  <label className={labelClass}>비밀번호<input type="password" value={draft.secret} onChange={(event) => setDraft({ ...draft, secret: event.target.value })} autoComplete="new-password" placeholder={draft.id && draft.hasSecret ? '비워 두면 그대로' : ''} className={inputClass} /></label>
-                  {draft.kind === 'geoserver' ? <p className="text-xs text-muted sm:col-span-2">GeoServer 웹 관리 화면에 로그인하는 계정입니다(REST 권한 필요). 갓 설치한 GeoServer 는 admin / geoserver — 운영에서는 바꿔 두세요.</p> : null}
+                  <label className={labelClass}>{t('계정')}<input value={draft.username} onChange={(event) => setDraft({ ...draft, username: event.target.value })} autoComplete="off" className={inputClass} /></label>
+                  <label className={labelClass}>{t('비밀번호')}<input type="password" value={draft.secret} onChange={(event) => setDraft({ ...draft, secret: event.target.value })} autoComplete="new-password" placeholder={draft.id && draft.hasSecret ? t('비워 두면 그대로') : ''} className={inputClass} /></label>
+                  {draft.kind === 'geoserver' ? <p className="text-xs text-muted sm:col-span-2">{t('GeoServer 웹 관리 화면에 로그인하는 계정입니다(REST 권한 필요). 갓 설치한 GeoServer 는 admin / geoserver — 운영에서는 바꿔 두세요.')}</p> : null}
                 </div>
               ) : null}
               {draft.authMode === 'bearer' ? (
-                <label className={labelClass}>토큰<input type="password" value={draft.secret} onChange={(event) => setDraft({ ...draft, secret: event.target.value })} autoComplete="off" placeholder={draft.id && draft.hasSecret ? '비워 두면 그대로' : 'TASTEGEO: server.env 의 GEOSERVER_RS_ADMIN_BEARER_TOKEN'} className={`${inputClass} font-mono`} /></label>
+                <label className={labelClass}>{t('토큰')}<input type="password" value={draft.secret} onChange={(event) => setDraft({ ...draft, secret: event.target.value })} autoComplete="off" placeholder={draft.id && draft.hasSecret ? t('비워 두면 그대로') : t('TASTEGEO: server.env 의 GEOSERVER_RS_ADMIN_BEARER_TOKEN')} className={`${inputClass} font-mono`} /></label>
               ) : null}
-              <p className="text-xs text-muted">비밀번호 · 토큰은 이 관리자 앱 서버에만 암호화해 저장하고 브라우저로 돌려보내지 않습니다.</p>
-              {testResult ? <Notice tone={testResult.ok ? 'ok' : 'danger'}>{testResult.message}</Notice> : null}
+              <p className="text-xs text-muted">{t('비밀번호 · 토큰은 이 관리자 앱 서버에만 암호화해 저장하고 브라우저로 돌려보내지 않습니다.')}</p>
+              {testResult ? <Notice tone={testResult.ok ? 'ok' : 'danger'}>{t(testResult.message)}</Notice> : null}
               {formError ? <Notice tone="danger">{formError}</Notice> : null}
               <div className="flex flex-wrap justify-between gap-2">
-                <button type="button" onClick={() => void test()} disabled={testing || !draft.baseUrl} className={buttonClass}><PlugZap size={14} aria-hidden="true" />{testing ? '시험 중…' : '연결 시험'}</button>
+                <button type="button" onClick={() => void test()} disabled={testing || !draft.baseUrl} className={buttonClass}><PlugZap size={14} aria-hidden="true" />{testing ? t('시험 중…') : t('연결 시험')}</button>
                 <span className="flex gap-2">
-                  <button type="button" onClick={() => setDraft(null)} className={buttonClass}>취소</button>
-                  <button type="submit" disabled={saving} className={primaryButtonClass}>{saving ? '저장 중…' : '저장'}</button>
+                  <button type="button" onClick={() => setDraft(null)} className={buttonClass}>{t('취소')}</button>
+                  <button type="submit" disabled={saving} className={primaryButtonClass}>{saving ? t('저장 중…') : t('저장')}</button>
                 </span>
               </div>
             </form>
@@ -247,15 +245,15 @@ export function ServerManager() {
 
       {removing ? (
         <div className="fixed inset-0 z-[60] grid place-items-center bg-black/55 p-4">
-          <section role="alertdialog" aria-modal="true" aria-label={removing.builtin ? '기본 연결 되돌리기' : `${removing.name} 연결 지우기`} className={`${dialogClass} border-danger`}>
+          <section role="alertdialog" aria-modal="true" aria-label={removing.builtin ? t('기본 연결 되돌리기') : t('{0} 연결 지우기', removing.name)} className={`${dialogClass} border-danger`}>
             <div className="flex flex-col gap-4 p-5">
-              <h2 className="text-lg font-bold">{removing.builtin ? '기본 연결 되돌리기' : `${removing.name} 연결 지우기`}</h2>
+              <h2 className="text-lg font-bold">{removing.builtin ? t('기본 연결 되돌리기') : t('{0} 연결 지우기', removing.name)}</h2>
               <p className="text-sm text-muted">{removing.builtin
-                ? '화면에서 수정한 기본 연결 설정(주소 · 인증 · 비밀번호 · 토큰)을 지우고 admin.env 값으로 돌아갑니다.'
-                : '연결 정보만 지웁니다. 서버와 그 데이터는 그대로입니다. 이 연결을 사용하던 브라우저는 연결을 다시 고르게 됩니다.'}</p>
+                ? t('화면에서 수정한 기본 연결 설정(주소 · 인증 · 비밀번호 · 토큰)을 지우고 admin.env 값으로 돌아갑니다.')
+                : t('연결 정보만 지웁니다. 서버와 그 데이터는 그대로입니다. 이 연결을 사용하던 브라우저는 연결을 다시 고르게 됩니다.')}</p>
               <div className="flex justify-end gap-2">
-                <button type="button" onClick={() => setRemoving(null)} className={buttonClass}>취소</button>
-                <button type="button" onClick={() => void remove()} className={dangerSolidButtonClass}>{removing.builtin ? '되돌리기' : '지우기'}</button>
+                <button type="button" onClick={() => setRemoving(null)} className={buttonClass}>{t('취소')}</button>
+                <button type="button" onClick={() => void remove()} className={dangerSolidButtonClass}>{removing.builtin ? t('되돌리기') : t('지우기')}</button>
               </div>
             </div>
           </section>

@@ -13,8 +13,10 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { noticeAction, useAnnouncements } from "@/components/announcements/announcement-store";
 import { announcementImageSrc } from "@/lib/announcement-memory";
 import { routeAnnouncements, type Announcement, type Level, type NoticePlace } from "@/lib/tastedev-announcements/announcements";
+import { useT } from '@/lib/i18n/client';
+import { k } from '@/lib/i18n/format';
 
-const LEVEL_NAME: Record<Level, string> = { urgent: "긴급", update: "업데이트", info: "안내" };
+const LEVEL_NAME: Record<Level, string> = { urgent: k('긴급'), update: k('업데이트'), info: k('안내') };
 
 function LevelIcon({ level, size = 13 }: { level: Level; size?: number }) {
   if (level === "urgent") return <CircleAlert aria-hidden="true" size={size} />;
@@ -23,7 +25,8 @@ function LevelIcon({ level, size = 13 }: { level: Level; size?: number }) {
 }
 
 function Badge({ level }: { level: Level }) {
-  return <span className="tg-notice-badge"><LevelIcon level={level} /><span>{LEVEL_NAME[level]}</span></span>;
+  const t = useT();
+  return <span className="tg-notice-badge"><LevelIcon level={level} /><span>{t(LEVEL_NAME[level])}</span></span>;
 }
 
 function useBrokenImages() {
@@ -48,27 +51,30 @@ function Picture({ item, place, src, onImageError, onlyImage }: CardProps & { on
 }
 
 function MoreInfo({ item, place, className }: { item: Announcement; place: NoticePlace; className: string }) {
+  const t = useT();
   if (!item.url) return null;
   return (
     <a className={className} href={item.url} target="_blank" rel="noopener noreferrer" onClick={() => noticeAction(item, place, "follow")}>
-      자세히 보기<ArrowUpRight aria-hidden="true" size={14} />
+      {t('자세히 보기')}<ArrowUpRight aria-hidden="true" size={14} />
     </a>
   );
 }
 
 function CloseButton({ item, place }: { item: Announcement; place: NoticePlace }) {
+  const t = useT();
   return (
-    <button className="tg-notice-close" type="button" aria-label="공지 닫기" title="공지 닫기" onClick={() => noticeAction(item, place, "close")}>
+    <button className="tg-notice-close" type="button" aria-label={t('공지 닫기')} title={t('공지 닫기')} onClick={() => noticeAction(item, place, "close")}>
       <X aria-hidden="true" size={16} />
     </button>
   );
 }
 
 function Toast(props: CardProps) {
+  const t = useT();
   const { item, src } = props;
   const onlyImage = src !== null && item.imageOnly;
   return (
-    <section className={`tg-notice-toast${onlyImage ? " image-only" : ""}`} role="status" aria-label={`${LEVEL_NAME[item.level]}: ${item.title}`} data-level={item.level}>
+    <section className={`tg-notice-toast${onlyImage ? " image-only" : ""}`} role="status" aria-label={`${t(LEVEL_NAME[item.level])}: ${item.title}`} data-level={item.level}>
       <Picture {...props} onlyImage={onlyImage} />
       {onlyImage ? <CloseButton item={item} place="toast" /> : (
         <div className="tg-notice-toast-body">
@@ -83,6 +89,7 @@ function Toast(props: CardProps) {
 }
 
 function Popup(props: CardProps) {
+  const t = useT();
   const { item, src } = props;
   const onlyImage = src !== null && item.imageOnly;
   const dialogRef = useRef<HTMLElement>(null);
@@ -110,7 +117,7 @@ function Popup(props: CardProps) {
       >
         <header>
           <LevelIcon level={item.level} size={16} />
-          <strong>공지사항</strong>
+          <strong>{t('공지사항')}</strong>
           <CloseButton item={item} place="popup" />
         </header>
         <div className="tg-notice-popup-body">
@@ -125,8 +132,8 @@ function Popup(props: CardProps) {
           )}
         </div>
         <footer>
-          <button type="button" className="tg-notice-ghost" onClick={() => noticeAction(item, "popup", "hideToday")}>오늘 하루 보지 않기</button>
-          <button type="button" className="tg-notice-secondary" onClick={() => noticeAction(item, "popup", "close")}>닫기</button>
+          <button type="button" className="tg-notice-ghost" onClick={() => noticeAction(item, "popup", "hideToday")}>{t('오늘 하루 보지 않기')}</button>
+          <button type="button" className="tg-notice-secondary" onClick={() => noticeAction(item, "popup", "close")}>{t('닫기')}</button>
         </footer>
       </section>
     </div>
@@ -134,10 +141,11 @@ function Popup(props: CardProps) {
 }
 
 function Bottom(props: CardProps) {
+  const t = useT();
   const { item, src } = props;
   const onlyImage = src !== null && item.imageOnly;
   return (
-    <section className={`tg-notice-bottom${onlyImage ? " image-only" : ""}`} role="status" aria-label={`${LEVEL_NAME[item.level]}: ${item.title}`} data-level={item.level}>
+    <section className={`tg-notice-bottom${onlyImage ? " image-only" : ""}`} role="status" aria-label={`${t(LEVEL_NAME[item.level])}: ${item.title}`} data-level={item.level}>
       {onlyImage ? <Picture {...props} onlyImage /> : (
         <>
           <Badge level={item.level} />
@@ -154,6 +162,7 @@ function Bottom(props: CardProps) {
 }
 
 export function AnnouncementOverlays() {
+  const t = useT();
   const { enabled, items, seen, closed, snoozed } = useAnnouncements();
   const routed = useMemo(() => routeAnnouncements(items, { dismissed: seen, closed, snoozed }), [items, seen, closed, snoozed]);
   const { srcOf, fail } = useBrokenImages();
@@ -162,7 +171,7 @@ export function AnnouncementOverlays() {
   const layers: ReactNode[] = [];
   if (routed.toasts.length > 0) {
     layers.push(
-      <div key="toasts" className="tg-notice-toasts" aria-label="공지 알림">
+      <div key="toasts" className="tg-notice-toasts" aria-label={t('공지 알림')}>
         {routed.toasts.map((item) => <Toast key={item.id} {...card(item, "toast")} />)}
       </div>,
     );

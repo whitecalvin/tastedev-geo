@@ -17,6 +17,7 @@ import { catalogHref, resourceOfHref } from '@/lib/servers/catalog-links';
 import { bulkKind, bulkLabel, type BulkItem } from '@/lib/tastegeo/bulk';
 import { openBulk } from '@/components/bulk-actions';
 import { styleEditorHref } from '@/lib/tastegeo/sld-editor';
+import { useT, tr } from '@/lib/i18n/client';
 
 /**
  * 서버 탐색기 — 레일 "서버" 묶음의 왼쪽 판. DB 관리 도구의 객체 나무처럼 연결마다 카탈로그를 펼쳐 본다.
@@ -60,10 +61,10 @@ async function loadChildren(serverId: string, path: string, force = false) {
   try {
     const response = await fetch(`/api/servers/${encodeURIComponent(serverId)}/tree?path=${encodeURIComponent(path)}`, { cache: 'no-store' });
     const body = await response.json();
-    if (!response.ok) throw new Error(body?.message ?? '받지 못했습니다.');
+    if (!response.ok) throw new Error(body?.message ?? tr('받지 못했습니다.'));
     loaded.set(key, { state: 'ready', nodes: body.nodes as TreeNode[] });
   } catch (error) {
-    loaded.set(key, { state: 'failed', nodes: [], error: error instanceof Error ? error.message : '받지 못했습니다.' });
+    loaded.set(key, { state: 'failed', nodes: [], error: error instanceof Error ? error.message : tr('받지 못했습니다.') });
   }
   emit();
 }
@@ -146,23 +147,24 @@ function isHere(href: string | undefined): boolean {
 }
 
 function Branch({ serverId, path, depth, active, offline }: { serverId: string; path: string; depth: number; active: boolean; offline: boolean }) {
+  const t = useT();
   useTreeVersion();
   const entry = loaded.get(keyOf(serverId, path));
   const pad = { paddingLeft: 8 + depth * 14 };
   if (offline && path !== '') return null;
   if (!entry || (entry.state === 'loading' && entry.nodes.length === 0)) {
-    return <p className="flex items-center gap-1.5 py-1 text-xs text-muted" style={pad}><LoaderCircle size={12} className="animate-spin" aria-hidden="true" />받는 중…</p>;
+    return <p className="flex items-center gap-1.5 py-1 text-xs text-muted" style={pad}><LoaderCircle size={12} className="animate-spin" aria-hidden="true" />{t('받는 중…')}</p>;
   }
   if (entry.state === 'failed') {
     return (
       <p className="flex items-center gap-2 py-1 text-xs text-danger" style={pad}>
         <span className="min-w-0 truncate" title={entry.error}>{entry.error}</span>
-        <button type="button" className="shrink-0 underline" onClick={() => void loadChildren(serverId, path, true)}>다시</button>
+        <button type="button" className="shrink-0 underline" onClick={() => void loadChildren(serverId, path, true)}>{t('다시')}</button>
       </p>
     );
   }
   const visible = entry.nodes;
-  if (visible.length === 0) return <p className="py-1 text-xs text-muted" style={pad}>없음</p>;
+  if (visible.length === 0) return <p className="py-1 text-xs text-muted" style={pad}>{t('없음')}</p>;
   return (
     <ul className="m-0 list-none p-0" role="group">
       {visible.map((node, index) => <TreeRow key={node.path} serverId={serverId} node={node} depth={depth} active={active} offline={offline} siblings={visible} index={index} parent={path} />)}
@@ -204,13 +206,13 @@ function setTreeNotice(next: typeof treeNotice) {
 }
 
 async function saveGroup(serverId: string, workspace: string, group: string, change: (members: GroupMember[]) => GroupMember[], done: string) {
-  if (serverId !== currentActiveId()) { setTreeNotice({ tone: 'danger', text: '그 연결을 먼저 사용하세요(연결 줄을 누르면 됩니다).' }); return; }
+  if (serverId !== currentActiveId()) { setTreeNotice({ tone: 'danger', text: tr('그 연결을 먼저 사용하세요(연결 줄을 누르면 됩니다).') }); return; }
   const url = `/api/tastegeo/catalog/layer-groups/${encodeURIComponent(group)}?${new URLSearchParams({ workspace })}`;
   try {
     const response = await fetch(url, { cache: 'no-store' });
-    if (!response.ok) throw new Error(`그룹을 읽지 못했습니다(HTTP ${response.status})`);
+    if (!response.ok) throw new Error(tr('그룹을 읽지 못했습니다(HTTP {0})', response.status));
     const current = parseLayerGroup(await response.json());
-    if (!current) throw new Error('그룹 문서를 읽지 못했습니다.');
+    if (!current) throw new Error(tr('그룹 문서를 읽지 못했습니다.'));
     const members = change(current.members);
     const saved = await fetch(url, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ payload: groupPayload(connectionKindOf(serverId) ?? 'tastegeo', current, members) }) });
     if (!saved.ok) {
@@ -223,7 +225,7 @@ async function saveGroup(serverId: string, workspace: string, group: string, cha
     await loadChildren(serverId, path, true);
     setTreeNotice({ tone: 'ok', text: done });
   } catch (error) {
-    setTreeNotice({ tone: 'danger', text: `레이어 그룹 ${group} 을(를) 바꾸지 못했습니다 — ${error instanceof Error ? error.message : '알 수 없는 오류'}` });
+    setTreeNotice({ tone: 'danger', text: tr('레이어 그룹 {0} 을(를) 바꾸지 못했습니다 — {1}', group, error instanceof Error ? error.message : '알 수 없는 오류') });
   }
 }
 
@@ -255,10 +257,10 @@ function dragProps(serverId: string, node: TreeNode, offline: boolean) {
       let dragged: { serverId: string; layer: string } | null = null;
       try { dragged = JSON.parse(event.dataTransfer.getData(DRAG_TYPE)); } catch { dragged = null; }
       if (!dragged) return;
-      if (dragged.serverId !== serverId) { setTreeNotice({ tone: 'danger', text: '다른 연결의 레이어는 넣을 수 없습니다.' }); return; }
+      if (dragged.serverId !== serverId) { setTreeNotice({ tone: 'danger', text: tr('다른 연결의 레이어는 넣을 수 없습니다.') }); return; }
       const layer = dragged.layer;
       void saveGroup(serverId, target.workspace, target.group, (members) => placeMember(members, layer, target.before),
-        target.before === null ? `${layer} 을(를) ${target.group} 끝에 넣었습니다.` : `${layer} 을(를) ${target.group} 의 ${target.before + 1}번째 자리로 옮겼습니다.`);
+        target.before === null ? tr('{0} 을(를) {1} 끝에 넣었습니다.', layer, target.group) : tr('{0} 을(를) {1} 의 {2}번째 자리로 옮겼습니다.', layer, target.group, target.before + 1));
     },
   };
 }
@@ -273,9 +275,9 @@ function nodeMenu(serverId: string, node: TreeNode, router: Router, active: bool
   const go = (href: string) => { void selectServer(serverId, router, href); };
   const entries: MenuEntry[] = [];
   if (node.href) {
-    entries.push({ label: '열기', icon: FolderOpen, disabled: offline, onSelect: () => go(node.href!) });
+    entries.push({ label: tr('열기'), icon: FolderOpen, disabled: offline, onSelect: () => go(node.href!) });
     // 새 탭은 이 브라우저의 「쓰는 서버」로 열리므로 쓰는 중인 서버의 마디에서만.
-    entries.push({ label: '새 탭에서 열기', icon: ExternalLink, disabled: offline || !active, onSelect: () => { window.open(node.href, '_blank', 'noopener'); } });
+    entries.push({ label: tr('새 탭에서 열기'), icon: ExternalLink, disabled: offline || !active, onSelect: () => { window.open(node.href, '_blank', 'noopener'); } });
   }
   const [path, query = ''] = (node.href ?? '').split('?');
   const slug = path.startsWith('/admin/catalog/') ? path.slice('/admin/catalog/'.length) : '';
@@ -284,7 +286,7 @@ function nodeMenu(serverId: string, node: TreeNode, router: Router, active: bool
   if (node.member && node.layer) {
     const { workspace, group } = node.member;
     const layer = node.layer;
-    entries.push('separator', { label: `그룹 ${group} 에서 빼기`, icon: X, disabled: offline, onSelect: () => { void saveGroup(serverId, workspace, group, (members) => removeMember(members, layer), `${layer} 을(를) ${group} 에서 뺐습니다.`); } });
+    entries.push('separator', { label: tr('그룹 {0} 에서 빼기', group), icon: X, disabled: offline, onSelect: () => { void saveGroup(serverId, workspace, group, (members) => removeMember(members, layer), tr('{0} 을(를) {1} 에서 뺐습니다.', layer, group)); } });
   }
   if (node.kind === 'style') {
     const scope = new URLSearchParams(query);
@@ -292,30 +294,30 @@ function nodeMenu(serverId: string, node: TreeNode, router: Router, active: bool
     const name = scope.get('name') ?? node.label;
     const list = styleWorkspace ? catalogHref('styles', { workspace: styleWorkspace, name }) : catalogHref('global-styles', { name });
     entries.push('separator',
-      { label: '편집기로 수정…', icon: Pencil, disabled: offline, onSelect: () => go(styleEditorHref({ workspace: styleWorkspace, name })) },
-      { label: '삭제…', icon: Trash2, danger: true, disabled: offline, onSelect: () => go(withAction(list, 'delete')) });
+      { label: tr('편집기로 수정…'), icon: Pencil, disabled: offline, onSelect: () => go(styleEditorHref({ workspace: styleWorkspace, name })) },
+      { label: tr('삭제…'), icon: Trash2, danger: true, disabled: offline, onSelect: () => go(withAction(list, 'delete')) });
   }
   const styleFolder = slug === 'styles' || slug === 'global-styles';
   if (styleFolder && !new URLSearchParams(query).has('name')) {
     const styleWorkspace = new URLSearchParams(query).get('workspace');
-    entries.push('separator', { label: '새 스타일(편집기)…', icon: Plus, disabled: offline, onSelect: () => go(styleEditorHref({ workspace: styleWorkspace, create: true })) });
+    entries.push('separator', { label: tr('새 스타일(편집기)…'), icon: Plus, disabled: offline, onSelect: () => go(styleEditorHref({ workspace: styleWorkspace, create: true })) });
   }
   if (isResourceId(slug) && !styleFolder) {
     const definition = resourceDefinitions[slug];
     const named = new URLSearchParams(query).has('name');
     const catalog: MenuEntry[] = [];
     if (named) {
-      catalog.push({ label: '수정…', icon: Pencil, disabled: offline, onSelect: () => go(withAction(node.href!, 'edit')) });
+      catalog.push({ label: tr('수정…'), icon: Pencil, disabled: offline, onSelect: () => go(withAction(node.href!, 'edit')) });
       // 저장소면 그 아래 것(피처 타입 · 커버리지)을 바로 만든다.
       if (node.kind === 'datastore' || node.kind === 'coveragestore') {
         const child = node.kind === 'datastore' ? 'feature-types' : 'coverages';
         const scope = new URLSearchParams(query);
         const href = `/admin/catalog/${child}?workspace=${encodeURIComponent(scope.get('workspace') ?? '')}&store=${encodeURIComponent(scope.get('name') ?? '')}`;
-        catalog.push({ label: `${resourceDefinitions[child].singular} 새로 만들기…`, icon: Plus, disabled: offline, onSelect: () => go(withAction(href, 'create')) });
+        catalog.push({ label: tr('{0} 새로 만들기…', tr(resourceDefinitions[child].singular)), icon: Plus, disabled: offline, onSelect: () => go(withAction(href, 'create')) });
       }
-      catalog.push({ label: '삭제…', icon: Trash2, danger: true, disabled: offline, onSelect: () => go(withAction(node.href!, 'delete')) });
+      catalog.push({ label: tr('삭제…'), icon: Trash2, danger: true, disabled: offline, onSelect: () => go(withAction(node.href!, 'delete')) });
     } else if (definition.canCreate) {
-      catalog.push({ label: `${definition.singular} 새로 만들기…`, icon: Plus, disabled: offline, onSelect: () => go(withAction(node.href!, 'create')) });
+      catalog.push({ label: tr('{0} 새로 만들기…', tr(definition.singular)), icon: Plus, disabled: offline, onSelect: () => go(withAction(node.href!, 'create')) });
     }
     // 저장소 마법사 — 워크스페이스 · 데이터스토어 · 커버리지스토어 폴더에서(JSON 없이 저장소 만들고 레이어 게시).
     const scope = new URLSearchParams(query);
@@ -324,17 +326,17 @@ function nodeMenu(serverId: string, node: TreeNode, router: Router, active: bool
     const storeFolder = (slug === 'datastores' || slug === 'coverage-stores') && !scope.has('name');
     if (workspace && (workspaceItem || storeFolder)) {
       const wizard = `/admin/catalog/new-store?workspace=${encodeURIComponent(workspace)}${slug === 'coverage-stores' ? '&kind=raster' : ''}`;
-      catalog.unshift({ label: '저장소 마법사…', icon: Wand2, disabled: offline, onSelect: () => go(wizard) });
+      catalog.unshift({ label: tr('저장소 마법사…'), icon: Wand2, disabled: offline, onSelect: () => go(wizard) });
     }
     if (catalog.length) entries.push('separator', ...catalog);
   }
   if (node.expandable) {
     const open = expanded.has(keyOf(serverId, node.path));
     entries.push('separator',
-      { label: open ? '접기' : '펼치기', icon: open ? ChevronsDownUp : ChevronsUpDown, disabled: offline, onSelect: () => toggle(serverId, node.path) },
-      { label: '다시 받기', icon: RefreshCw, disabled: offline, onSelect: () => { if (!expanded.has(keyOf(serverId, node.path))) toggle(serverId, node.path); else void loadChildren(serverId, node.path, true); } });
+      { label: open ? tr('접기') : tr('펼치기'), icon: open ? ChevronsDownUp : ChevronsUpDown, disabled: offline, onSelect: () => toggle(serverId, node.path) },
+      { label: tr('다시 받기'), icon: RefreshCw, disabled: offline, onSelect: () => { if (!expanded.has(keyOf(serverId, node.path))) toggle(serverId, node.path); else void loadChildren(serverId, node.path, true); } });
   }
-  entries.push('separator', { label: '이름 복사', icon: Copy, onSelect: () => copyText(node.label) });
+  entries.push('separator', { label: tr('이름 복사'), icon: Copy, onSelect: () => copyText(node.label) });
   return entries;
 }
 
@@ -344,18 +346,19 @@ function bulkMenu(serverId: string, offline: boolean): MenuEntry[] {
   const kind = bulkKind(items);
   const names = [...multi.values()].map((one) => one.node.label);
   const done = () => { refreshServerTree(serverId); clearMulti(); };
-  const label = kind ? bulkLabel(kind) : '항목';
+  const label = kind ? bulkLabel(kind) : tr('항목');
   const entries: MenuEntry[] = [
-    { label: `${label} ${items.length}개 지우기…`, icon: Trash2, danger: true, disabled: offline || !kind || items.length < 2, onSelect: () => openBulk({ action: 'delete', items, serverId, onDone: done }) },
+    { label: tr('{0} {1}개 지우기…', label, items.length), icon: Trash2, danger: true, disabled: offline || !kind || items.length < 2, onSelect: () => openBulk({ action: 'delete', items, serverId, onDone: done }) },
   ];
-  if (kind === 'layers') entries.push({ label: `기본 스타일 바꾸기(${items.length}개)…`, icon: Palette, disabled: offline, onSelect: () => openBulk({ action: 'style', items, serverId, onDone: done }) });
+  if (kind === 'layers') entries.push({ label: tr('기본 스타일 바꾸기({0}개)…', items.length), icon: Palette, disabled: offline, onSelect: () => openBulk({ action: 'style', items, serverId, onDone: done }) });
   entries.push('separator',
-    { label: `이름 복사(${names.length}개)`, icon: Copy, onSelect: () => copyText(names.join('\n')) },
-    { label: '선택 풀기', icon: X, shortcut: 'Esc', onSelect: clearMulti });
+    { label: tr('이름 복사({0}개)', names.length), icon: Copy, onSelect: () => copyText(names.join('\n')) },
+    { label: tr('선택 풀기'), icon: X, shortcut: 'Esc', onSelect: clearMulti });
   return entries;
 }
 
 function TreeRow({ serverId, node, depth, active, offline, siblings, index, parent }: { serverId: string; node: TreeNode; depth: number; active: boolean; offline: boolean; siblings: TreeNode[]; index: number; parent: string }) {
+  const t = useT();
   useTreeVersion();
   const router = useRouter();
   const chosen = active && pickedConnection === null && isHere(node.href);
@@ -390,10 +393,10 @@ function TreeRow({ serverId, node, depth, active, offline, siblings, index, pare
         style={{ paddingLeft: 4 + depth * 14 }}
         onContextMenu={menuTriggers(node.label, () => nodeMenu(serverId, node, router, active, offline)).onContextMenu}
         {...dragProps(serverId, node, offline)}
-        title={node.layer ? '끌어서 레이어 그룹에 넣거나, 구성원 위에 놓아 차례를 바꿉니다' : undefined}
+        title={node.layer ? t('끌어서 레이어 그룹에 넣거나, 구성원 위에 놓아 차례를 바꿉니다') : undefined}
       >
         {node.expandable ? (
-          <button type="button" disabled={offline} onClick={() => toggle(serverId, node.path)} aria-label={open ? `${node.label} 접기` : `${node.label} 펼치기`} className="grid size-5 shrink-0 place-items-center text-muted enabled:hover:text-ink disabled:cursor-not-allowed">
+          <button type="button" disabled={offline} onClick={() => toggle(serverId, node.path)} aria-label={open ? t('{0} 접기', node.label) : t('{0} 펼치기', node.label)} className="grid size-5 shrink-0 place-items-center text-muted enabled:hover:text-ink disabled:cursor-not-allowed">
             <ChevronRight size={13} aria-hidden="true" className={`transition-transform ${open ? 'rotate-90' : ''}`} />
           </button>
         ) : <span className="size-5 shrink-0" aria-hidden="true" />}
@@ -404,12 +407,12 @@ function TreeRow({ serverId, node, depth, active, offline, siblings, index, pare
           onDoubleClick={() => node.expandable && toggle(serverId, node.path)}
           disabled={offline}
           {...menuTriggers(node.label, () => nodeMenu(serverId, node, router, active, offline))}
-          title={offline ? `${node.label} — 서버에 연결되지 않아 열 수 없습니다` : node.href ? `${node.label} — 열기 · 오른쪽 단추로 메뉴` : node.label}
+          title={offline ? t('{0} — 서버에 연결되지 않아 열 수 없습니다', node.label) : node.href ? t('{0} — 열기 · 오른쪽 단추로 메뉴', node.label) : node.label}
           aria-current={chosen ? 'page' : undefined}
           className={`flex min-w-0 flex-1 items-center gap-1.5 py-[2px] pr-1 text-left text-[12.5px] ${offline ? 'cursor-not-allowed text-muted' : chosen ? 'font-semibold text-accent' : 'text-[var(--ink-soft)] group-hover:text-ink'}`}
         >
           {createElement(iconOf(node), { size: 13, 'aria-hidden': true, className: `shrink-0 ${chosen ? 'text-accent' : 'text-muted'}` })}
-          <span className="truncate">{node.label}</span>
+          <span className="truncate">{t(node.label)}</span>
           {node.kind === 'folder' && count?.state === 'ready' ? <span className="ml-auto pl-1 text-[10.5px] text-muted">{count.nodes.length}</span> : null}
         </button>
       </div>
@@ -481,6 +484,7 @@ function Marked({ text, needle }: { text: string; needle: string }) {
 }
 
 function TreeSearch({ names, offline }: { names: Map<string, string>; offline: Set<string> }) {
+  const t = useT();
   useTreeVersion();
   const router = useRouter();
   const listId = useId();
@@ -548,14 +552,14 @@ function TreeSearch({ names, offline }: { names: Map<string, string>; offline: S
           aria-controls={listId}
           aria-autocomplete="list"
           aria-activedescendant={hits[current] ? `${listId}-${current}` : undefined}
-          placeholder="노드 이름으로 찾기"
-          aria-label="트리에서 찾기"
+          placeholder={t('노드 이름으로 찾기')}
+          aria-label={t('트리에서 찾기')}
           className="h-7 w-full rounded border border-accent bg-[var(--bg)] pl-6 pr-6 text-xs shadow-lg focus:outline-none"
         />
-        <button type="button" onClick={() => { setText(''); closeTreeSearch(true); }} aria-label="찾기 닫기" className="absolute right-1 top-1/2 grid size-5 -translate-y-1/2 place-items-center text-muted hover:text-ink"><X size={11} /></button>
+        <button type="button" onClick={() => { setText(''); closeTreeSearch(true); }} aria-label={t('찾기 닫기')} className="absolute right-1 top-1/2 grid size-5 -translate-y-1/2 place-items-center text-muted hover:text-ink"><X size={11} /></button>
       </div>
       {text.trim() ? (
-        <ul id={listId} role="listbox" aria-label="찾은 노드" className="mt-0.5 max-h-[60vh] list-none overflow-y-auto rounded border border-line bg-surface p-0 py-1 shadow-lg">
+        <ul id={listId} role="listbox" aria-label={t('찾은 노드')} className="mt-0.5 max-h-[60vh] list-none overflow-y-auto rounded border border-line bg-surface p-0 py-1 shadow-lg">
           {hits.length ? hits.map((hit, index) => {
             return (
               <li
@@ -569,11 +573,11 @@ function TreeSearch({ names, offline }: { names: Map<string, string>; offline: S
                 className={`flex cursor-pointer items-center gap-1.5 px-2 py-1 text-xs ${index === current ? 'bg-[var(--bg-chosen)] text-ink' : 'text-[var(--ink-soft)]'}`}
               >
                 {createElement(iconOf(hit.node), { size: 12, 'aria-hidden': true, className: 'shrink-0 text-muted' })}
-                <span className="max-w-[60%] shrink-0 truncate"><Marked text={hit.node.label} needle={text} /></span>
+                <span className="max-w-[60%] shrink-0 truncate"><Marked text={t(hit.node.label)} needle={text} /></span>
                 <span className="min-w-0 truncate text-[10.5px] text-muted">{hit.trail.join(' › ')}</span>
               </li>
             );
-          }) : <li className="px-2 py-1 text-xs text-muted">맞는 것 없음 — 한 번이라도 펼친 노드에서만 찾습니다</li>}
+          }) : <li className="px-2 py-1 text-xs text-muted">{t('맞는 것 없음 — 한 번이라도 펼친 노드에서만 찾습니다')}</li>}
         </ul>
       ) : null}
     </div>
@@ -581,6 +585,7 @@ function TreeSearch({ names, offline }: { names: Map<string, string>; offline: S
 }
 
 export function ServerExplorer() {
+  const t = useT();
   const servers = useServers();
   const router = useRouter();
   useTreeVersion();
@@ -633,14 +638,14 @@ export function ServerExplorer() {
     return () => window.clearTimeout(timer);
   }, [notice]);
   const canPaste = Boolean(servers.copied) && servers.editable;
-  const copy = (one: { id: string; name: string }) => { copyServer(one); setNotice({ tone: 'ok', text: `「${one.name}」 연결을 복사했습니다. 붙여넣으면 사본을 만듭니다.` }); };
+  const copy = (one: { id: string; name: string }) => { copyServer(one); setNotice({ tone: 'ok', text: t('「{0}」 연결을 복사했습니다. 붙여넣으면 사본을 만듭니다.', one.name) }); };
   const paste = async () => {
     if (!servers.copied) return;
-    if (!servers.editable) { setNotice({ tone: 'danger', text: '연결을 더할 수 없는 설치입니다(TASTEGEO_ADMIN_SERVERS_FILE).' }); return; }
+    if (!servers.editable) { setNotice({ tone: 'danger', text: t('연결을 더할 수 없는 설치입니다(TASTEGEO_ADMIN_SERVERS_FILE).') }); return; }
     const { error, created } = await pasteServer();
-    if (error || !created) { setNotice({ tone: 'danger', text: error ?? '붙여넣지 못했습니다.' }); return; }
+    if (error || !created) { setNotice({ tone: 'danger', text: error ?? t('붙여넣지 못했습니다.') }); return; }
     if (!rootOpen) toggleRoot();
-    setNotice({ tone: 'ok', text: `「${created.name}」 연결을 만들었습니다.` });
+    setNotice({ tone: 'ok', text: t('「{0}」 연결을 만들었습니다.', created.name) });
     window.setTimeout(() => document.querySelector<HTMLButtonElement>(`[data-server="${CSS.escape(created.id)}"]`)?.focus(), 80);
   };
   const clipboardKeys = (one: { id: string; name: string } | null) => (event: React.KeyboardEvent<HTMLElement>) => {
@@ -650,54 +655,54 @@ export function ServerExplorer() {
     else if (key === 'v' && servers.copied) { event.preventDefault(); void paste(); }
   };
   const rootMenu = (): MenuEntry[] => [
-    { label: '붙여넣기', icon: ClipboardPaste, shortcut: 'Ctrl+V', disabled: !canPaste, onSelect: () => { void paste(); } },
-    { label: '연결 더하기…', icon: Plus, disabled: !servers.editable, onSelect: () => router.push('/admin/servers?action=add') },
+    { label: t('붙여넣기'), icon: ClipboardPaste, shortcut: 'Ctrl+V', disabled: !canPaste, onSelect: () => { void paste(); } },
+    { label: t('연결 더하기…'), icon: Plus, disabled: !servers.editable, onSelect: () => router.push('/admin/servers?action=add') },
     'separator',
-    { label: '연결 관리', icon: Settings2, onSelect: () => router.push('/admin/servers') },
-    { label: '서버 비교', icon: GitCompare, disabled: servers.servers.length < 2, onSelect: () => router.push('/admin/servers/compare') },
-    { label: '마이그레이션 점검', icon: ClipboardCheck, onSelect: () => router.push('/admin/servers/migration') },
+    { label: t('연결 관리'), icon: Settings2, onSelect: () => router.push('/admin/servers') },
+    { label: t('서버 비교'), icon: GitCompare, disabled: servers.servers.length < 2, onSelect: () => router.push('/admin/servers/compare') },
+    { label: t('마이그레이션 점검'), icon: ClipboardCheck, onSelect: () => router.push('/admin/servers/migration') },
   ];
 
   return (
     <div className="relative mb-2 border-b border-line pb-2 pt-1.5">
       <TreeSearch names={new Map(rows.map((one) => [one.id, one.name]))} offline={new Set(rows.filter((one) => servers.statuses[one.id]?.state === 'offline').map((one) => one.id))} />
-      {!servers.loaded ? <p className="px-2 py-1 text-xs text-muted">불러오는 중…</p> : null}
+      {!servers.loaded ? <p className="px-2 py-1 text-xs text-muted">{t('불러오는 중…')}</p> : null}
       {servers.error ? <p role="alert" className="px-2 py-1 text-xs text-danger">{servers.error}</p> : null}
-      <ul aria-label="연결 트리" role="tree" className="m-0 list-none p-0">
+      <ul aria-label={t('연결 트리')} role="tree" className="m-0 list-none p-0">
         {/* 뿌리 마디: {아이콘} 서버 (연결 N개) ……… {찾기} + — 고르면 연결 관리 화면, 그 화면에서는 다른 마디처럼 칠한다. */}
         <li role="treeitem" aria-expanded={rootOpen} aria-selected={managing}>
           <div className={`group flex items-center rounded ${managing && pickedConnection === null ? 'bg-[var(--bg-chosen)]' : ''}`}>
-            <button type="button" onClick={toggleRoot} aria-label={rootOpen ? '서버 접기' : '서버 펼치기'} className="grid size-6 shrink-0 place-items-center text-muted hover:text-ink">
+            <button type="button" onClick={toggleRoot} aria-label={rootOpen ? t('서버 접기') : t('서버 펼치기')} className="grid size-6 shrink-0 place-items-center text-muted hover:text-ink">
               <ChevronRight size={14} aria-hidden="true" className={`transition-transform ${rootOpen ? 'rotate-90' : ''}`} />
             </button>
             <Link
               href="/admin/servers"
               aria-current={managing ? 'page' : undefined}
-              onContextMenu={menuTriggers('서버', rootMenu).onContextMenu}
-              onKeyDown={(event) => { clipboardKeys(null)(event); menuTriggers('서버', rootMenu).onKeyDown(event); }}
-              title="연결 관리"
+              onContextMenu={menuTriggers(t('서버'), rootMenu).onContextMenu}
+              onKeyDown={(event) => { clipboardKeys(null)(event); menuTriggers(t('서버'), rootMenu).onKeyDown(event); }}
+              title={t('연결 관리')}
               className={`flex min-w-0 flex-1 items-center gap-2 py-0.5 pr-1 text-left no-underline ${managing ? 'font-semibold text-accent' : 'text-[var(--ink-soft)] group-hover:text-ink'}`}
             >
               <Server size={14} aria-hidden="true" className={`shrink-0 ${managing ? 'text-accent' : 'text-muted'}`} />
-              <span className="truncate">{`서버 (연결 ${rows.length}개)`}</span>
+              <span className="truncate">{t('서버 (연결 {0}개)', rows.length)}</span>
             </Link>
-            <button type="button" id={SEARCH_BUTTON} onClick={openTreeSearch} title="트리에서 찾기" aria-label="트리에서 찾기" className="grid size-6 shrink-0 place-items-center rounded text-muted hover:text-ink">
+            <button type="button" id={SEARCH_BUTTON} onClick={openTreeSearch} title={t('트리에서 찾기')} aria-label={t('트리에서 찾기')} className="grid size-6 shrink-0 place-items-center rounded text-muted hover:text-ink">
               <Search size={13} aria-hidden="true" />
             </button>
             <button
               type="button"
               disabled={!servers.editable}
               onClick={() => router.push('/admin/servers?action=add')}
-              title={servers.editable ? '연결 더하기' : '연결을 더할 수 없는 설치입니다(TASTEGEO_ADMIN_SERVERS_FILE)'}
-              aria-label="연결 더하기"
+              title={servers.editable ? t('연결 더하기') : t('연결을 더할 수 없는 설치입니다(TASTEGEO_ADMIN_SERVERS_FILE)')}
+              aria-label={t('연결 더하기')}
               className="grid size-6 shrink-0 place-items-center rounded text-muted enabled:hover:text-ink disabled:cursor-not-allowed disabled:opacity-45"
             >
               <Plus size={14} aria-hidden="true" />
             </button>
           </div>
-          {treeNotice ? <p role="status" className={`mx-1 my-0.5 rounded px-2 py-1 text-[11.5px] ${treeNotice.tone === 'ok' ? 'bg-[var(--bg-row)] text-[var(--ink-soft)]' : 'text-danger'}`}>{treeNotice.text}</p> : null}
-          {multi.size > 1 ? <p className="mx-1 my-0.5 rounded bg-[var(--bg-row)] px-2 py-1 text-[11.5px] text-[var(--ink-soft)]">{multi.size}개 고름 — 오른쪽 단추로 묶음 작업 · Esc 로 풀기</p> : null}
-          {notice ? <p role="status" className={`mx-1 my-0.5 rounded px-2 py-1 text-[11.5px] ${notice.tone === 'ok' ? 'text-[var(--ink-soft)]' : 'text-danger'}`}>{notice.text}</p> : null}
+          {treeNotice ? <p role="status" className={`mx-1 my-0.5 rounded px-2 py-1 text-[11.5px] ${treeNotice.tone === 'ok' ? 'bg-[var(--bg-row)] text-[var(--ink-soft)]' : 'text-danger'}`}>{t(treeNotice.text)}</p> : null}
+          {multi.size > 1 ? <p className="mx-1 my-0.5 rounded bg-[var(--bg-row)] px-2 py-1 text-[11.5px] text-[var(--ink-soft)]">{multi.size}{t('개 고름 — 오른쪽 단추로 묶음 작업 · Esc 로 풀기')}</p> : null}
+          {notice ? <p role="status" className={`mx-1 my-0.5 rounded px-2 py-1 text-[11.5px] ${notice.tone === 'ok' ? 'text-[var(--ink-soft)]' : 'text-danger'}`}>{t(notice.text)}</p> : null}
           {rootOpen ? (
         <ul className="m-0 list-none p-0" role="group">
         {rows.map((one) => {
@@ -706,21 +711,21 @@ export function ServerExplorer() {
           const offline = status?.state === 'offline';
           const open = expanded.has(keyOf(one.id, ''));
           const connectionMenu = (): MenuEntry[] => [
-                    { label: '이 연결 사용', icon: CircleCheck, disabled: chosen, onSelect: () => { void selectServer(one.id, router); } },
-                    { label: open ? '접기' : '펼치기', icon: open ? ChevronsDownUp : ChevronsUpDown, onSelect: () => toggle(one.id, '') },
-                    { label: '트리 다시 받기', icon: RefreshCw, disabled: offline, onSelect: () => { if (!open) toggle(one.id, ''); reloadServer(one.id); } },
-                    { label: '상태 다시 묻기', icon: ServerCog, onSelect: () => { void probeServer(one.id); } },
+                    { label: t('이 연결 사용'), icon: CircleCheck, disabled: chosen, onSelect: () => { void selectServer(one.id, router); } },
+                    { label: open ? t('접기') : t('펼치기'), icon: open ? ChevronsDownUp : ChevronsUpDown, onSelect: () => toggle(one.id, '') },
+                    { label: t('트리 다시 받기'), icon: RefreshCw, disabled: offline, onSelect: () => { if (!open) toggle(one.id, ''); reloadServer(one.id); } },
+                    { label: t('상태 다시 묻기'), icon: ServerCog, onSelect: () => { void probeServer(one.id); } },
                     'separator',
-                    { label: '복사', icon: CopyPlus, shortcut: 'Ctrl+C', onSelect: () => copy(one) },
-                    { label: '붙여넣기', icon: ClipboardPaste, shortcut: 'Ctrl+V', disabled: !canPaste, onSelect: () => { void paste(); } },
-                    { label: '주소 복사', icon: Copy, onSelect: () => copyText(one.baseUrl) },
-                    { label: '연결 수정…', icon: Settings2, disabled: !servers.editable, onSelect: () => router.push(`/admin/servers?action=edit&id=${encodeURIComponent(one.id)}`) },
+                    { label: t('복사'), icon: CopyPlus, shortcut: 'Ctrl+C', onSelect: () => copy(one) },
+                    { label: t('붙여넣기'), icon: ClipboardPaste, shortcut: 'Ctrl+V', disabled: !canPaste, onSelect: () => { void paste(); } },
+                    { label: t('주소 복사'), icon: Copy, onSelect: () => copyText(one.baseUrl) },
+                    { label: t('연결 수정…'), icon: Settings2, disabled: !servers.editable, onSelect: () => router.push(`/admin/servers?action=edit&id=${encodeURIComponent(one.id)}`) },
           ];
           return (
             <li key={one.id} role="treeitem" aria-expanded={open} aria-selected={pickedConnection === one.id}>
               {/* 칠하기는 늘 하나 — 누른 연결 줄, 아니면 지금 화면의 노드. 쓰는 연결은 파란 굵은 이름으로도 알린다. */}
               <div className={`group flex items-center rounded ${pickedConnection === one.id ? 'bg-[var(--bg-chosen)]' : ''}`} style={{ paddingLeft: 14 }}>
-                <button type="button" onClick={() => toggle(one.id, '')} aria-label={open ? `${one.name} 접기` : `${one.name} 펼치기`} className="grid size-6 shrink-0 place-items-center text-muted hover:text-ink">
+                <button type="button" onClick={() => toggle(one.id, '')} aria-label={open ? t('{0} 접기', one.name) : t('{0} 펼치기', one.name)} className="grid size-6 shrink-0 place-items-center text-muted hover:text-ink">
                   <ChevronRight size={14} aria-hidden="true" className={`transition-transform ${open ? 'rotate-90' : ''}`} />
                 </button>
                 <button
@@ -730,7 +735,7 @@ export function ServerExplorer() {
                   {...menuTriggers(one.name, connectionMenu)}
                   onKeyDown={(event) => { clipboardKeys(one)(event); menuTriggers(one.name, connectionMenu).onKeyDown(event); }}
                   aria-current={chosen ? 'true' : undefined}
-                  title={`${one.name} · ${KIND_LABELS[one.kind]} · ${one.baseUrl}${status ? `\n${status.message}` : ''}\n누르면 이 연결을 사용합니다`}
+                  title={t('{0} · {1} · {2}{3}\n누르면 이 연결을 사용합니다', one.name, KIND_LABELS[one.kind], one.baseUrl, status ? `\n${t(status.message)}` : '')}
                   className={`flex min-w-0 flex-1 items-center gap-2 py-0.5 pr-1 text-left ${chosen ? 'text-ink' : 'text-[var(--ink-soft)] group-hover:text-ink'}`}
                 >
                   <KindIcon kind={one.kind} />
@@ -742,7 +747,7 @@ export function ServerExplorer() {
                 </button>
                 {/* 다시 받기 단추는 상태 점(연결됨 등)의 왼쪽 — 점은 줄 끝에 늘 같은 자리. */}
                 {open ? (
-                  <button type="button" onClick={() => reloadServer(one.id)} title="이 연결의 트리 다시 받기" aria-label={`${one.name} 트리 다시 받기`} className="hidden size-6 shrink-0 place-items-center rounded text-muted hover:text-ink group-hover:grid">
+                  <button type="button" onClick={() => reloadServer(one.id)} title={t('이 연결의 트리 다시 받기')} aria-label={t('{0} 트리 다시 받기', one.name)} className="hidden size-6 shrink-0 place-items-center rounded text-muted hover:text-ink group-hover:grid">
                     <RefreshCw size={11} aria-hidden="true" />
                   </button>
                 ) : null}

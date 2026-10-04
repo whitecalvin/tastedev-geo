@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join } from 'node:path';
 import { isRole, type Role } from './roles';
+import { k, kf } from '@/lib/i18n/format';
 
 // 운영자 계정 — admin.env 의 주 관리자 말고 더 둘 사람들. 파일(TASTEGEO_ADMIN_USERS_FILE, 없으면 비밀번호 파일과 같은 폴더의 users.json)에
 // 이름 · 표시 이름 · 역할 · 비밀번호 해시를 둔다. 평문 비밀번호는 어디에도 남기지 않는다. 쓰기는 임시 파일 → 이름 바꾸기(0600).
@@ -72,15 +73,15 @@ export class UserStoreError extends Error {
 
 /** 이름 검사 — 주 관리자 이름 · 이미 있는 이름(대소문자 무시)은 못 쓴다. */
 export function usernameProblem(username: string, users: StoredUser[], builtinUsername: string, except?: string): string | null {
-  if (!USERNAME.test(username)) return '이름은 영문 · 숫자로 시작하는 2~64자(영문 · 숫자 · . _ @ -)여야 합니다.';
+  if (!USERNAME.test(username)) return k('이름은 영문 · 숫자로 시작하는 2~64자(영문 · 숫자 · . _ @ -)여야 합니다.');
   const wanted = username.toLowerCase();
-  if (wanted === builtinUsername.toLowerCase()) return '주 관리자와 같은 이름은 쓸 수 없습니다.';
-  if (users.some((one) => one.id !== except && one.username.toLowerCase() === wanted)) return '같은 이름의 계정이 있습니다.';
+  if (wanted === builtinUsername.toLowerCase()) return k('주 관리자와 같은 이름은 쓸 수 없습니다.');
+  if (users.some((one) => one.id !== except && one.username.toLowerCase() === wanted)) return k('같은 이름의 계정이 있습니다.');
   return null;
 }
 
 export function addUser(users: StoredUser[], input: { username: string; displayName: string; role: Role; passwordHash: string }, builtinUsername: string, now = new Date()): StoredUser[] {
-  if (users.length >= MAX_USERS) throw new UserStoreError(409, `계정은 ${MAX_USERS}개까지입니다.`);
+  if (users.length >= MAX_USERS) throw new UserStoreError(409, kf('계정은 {0}개까지입니다.', MAX_USERS));
   const problem = usernameProblem(input.username, users, builtinUsername);
   if (problem) throw new UserStoreError(400, problem);
   const stamp = now.toISOString();
@@ -92,7 +93,7 @@ export function addUser(users: StoredUser[], input: { username: string; displayN
 
 export function updateUser(users: StoredUser[], id: string, change: Partial<Pick<StoredUser, 'displayName' | 'role' | 'disabled' | 'passwordHash'>>, now = new Date()): StoredUser[] {
   const index = users.findIndex((one) => one.id === id);
-  if (index < 0) throw new UserStoreError(404, '계정을 찾지 못했습니다.');
+  if (index < 0) throw new UserStoreError(404, k('계정을 찾지 못했습니다.'));
   const next = [...users];
   next[index] = {
     ...users[index],
@@ -106,6 +107,6 @@ export function updateUser(users: StoredUser[], id: string, change: Partial<Pick
 }
 
 export function removeUser(users: StoredUser[], id: string): StoredUser[] {
-  if (!users.some((one) => one.id === id)) throw new UserStoreError(404, '계정을 찾지 못했습니다.');
+  if (!users.some((one) => one.id === id)) throw new UserStoreError(404, k('계정을 찾지 못했습니다.'));
   return users.filter((one) => one.id !== id);
 }

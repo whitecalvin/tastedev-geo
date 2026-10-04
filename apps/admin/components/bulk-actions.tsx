@@ -7,6 +7,7 @@ import { extractResourceList } from '@/lib/tastegeo/resources';
 import { bulkKind, bulkLabel, deleteRequest, recurseHint, styleChoices, styleRequest, type BulkItem, type BulkRequest } from '@/lib/tastegeo/bulk';
 import { buttonClass, dangerSolidButtonClass, dialogClass, inputClass, labelClass, primaryButtonClass } from '@/lib/ui';
 import { useServers } from '@/components/servers/server-store';
+import { useT } from '@/lib/i18n/client';
 
 /**
  * 묶음 작업 창 — 여러 카탈로그 객체를 한 번에 지우거나, 레이어의 기본 스타일을 한 번에 바꾼다(관리 화면 고도화 2단계).
@@ -42,6 +43,7 @@ export function BulkHost() {
 }
 
 function BulkDialog({ bulk }: { bulk: NonNullable<BulkOpen> }) {
+  const t = useT();
   const servers = useServers();
   const kind = bulkKind(bulk.items);
   const sameServer = bulk.serverId === servers.activeId;
@@ -74,7 +76,7 @@ function BulkDialog({ bulk }: { bulk: NonNullable<BulkOpen> }) {
   }, [running]);
 
   if (!kind) {
-    return <Frame title="묶음 작업" onClose={closeBulk}><p className="text-sm text-muted">한 종류의 객체만 함께 다룰 수 있습니다. 같은 종류끼리 고르세요.</p></Frame>;
+    return <Frame title={t('묶음 작업')} onClose={closeBulk}><p className="text-sm text-muted">{t('한 종류의 객체만 함께 다룰 수 있습니다. 같은 종류끼리 고르세요.')}</p></Frame>;
   }
 
   const label = bulkLabel(kind);
@@ -101,11 +103,11 @@ function BulkDialog({ bulk }: { bulk: NonNullable<BulkOpen> }) {
 
   return (
     <Frame
-      title={bulk.action === 'delete' ? `${label} ${count}개 지우기` : `레이어 ${count}개의 기본 스타일 바꾸기`}
+      title={bulk.action === 'delete' ? t('{0} {1}개 지우기', label, count) : t('레이어 {0}개의 기본 스타일 바꾸기', count)}
       danger={bulk.action === 'delete'}
       onClose={running ? undefined : closeBulk}
     >
-      {!sameServer ? <p className="text-sm text-danger">이 객체들은 「{serverName}」 연결의 것입니다. 그 연결을 먼저 사용한 뒤 다시 하세요.</p> : null}
+      {!sameServer ? <p className="text-sm text-danger">{t('이 객체들은 「')}{serverName}{t('」 연결의 것입니다. 그 연결을 먼저 사용한 뒤 다시 하세요.')}</p> : null}
       <ul className="m-0 max-h-48 list-none overflow-y-auto rounded border border-line p-0 text-sm">
         {(rows ?? bulk.items.map((item) => ({ item, state: 'waiting' as const }))).map((row) => (
           <li key={itemLabel(row.item)} className="flex items-start gap-2 border-b border-line px-3 py-1.5 last:border-b-0">
@@ -113,7 +115,7 @@ function BulkDialog({ bulk }: { bulk: NonNullable<BulkOpen> }) {
               : row.state === 'failed' ? <CircleAlert size={14} className="mt-0.5 shrink-0 text-danger" aria-hidden="true" />
                 : row.state === 'running' ? <LoaderCircle size={14} className="mt-0.5 shrink-0 animate-spin text-muted" aria-hidden="true" />
                   : <span className="mt-0.5 size-[14px] shrink-0" aria-hidden="true" />}
-            <span className="min-w-0"><span className="break-all font-mono">{itemLabel(row.item)}</span>{'message' in row && row.message ? <span className="block text-xs text-danger">{row.message}</span> : null}</span>
+            <span className="min-w-0"><span className="break-all font-mono">{itemLabel(row.item)}</span>{'message' in row && row.message ? <span className="block text-xs text-danger">{t(row.message)}</span> : null}</span>
           </li>
         ))}
       </ul>
@@ -122,31 +124,30 @@ function BulkDialog({ bulk }: { bulk: NonNullable<BulkOpen> }) {
         <>
           {hint ? (
             <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={recurse} onChange={(event) => setRecurse(event.target.checked)} disabled={running} className="mt-1" />
-              <span>딸린 것까지 지우기(recurse)<span className="block text-xs text-muted">{hint}</span></span>
+              <span>{t('딸린 것까지 지우기(recurse)')}<span className="block text-xs text-muted">{t(hint)}</span></span>
             </label>
           ) : null}
-          <label className={labelClass}><span>확인을 위해 지울 개수 <code className="rounded-sm bg-head px-1 font-mono">{count}</code> 를 입력하세요</span>
+          <label className={labelClass}><span>{t('확인을 위해 지울 개수')} <code className="rounded-sm bg-head px-1 font-mono">{count}</code> {t('를 입력하세요')}</span>
             <input value={confirm} onChange={(event) => setConfirm(event.target.value)} inputMode="numeric" autoComplete="off" disabled={running} className={`${inputClass} font-mono`} autoFocus />
           </label>
         </>
       ) : null}
       {!finished && bulk.action === 'style' ? (
-        <label className={labelClass}>새 기본 스타일
-          <select value={style} onChange={(event) => setStyle(event.target.value)} disabled={running || !choices} className={inputClass}>
-            <option value="">{choices === null ? '스타일 목록을 받는 중…' : choices.length ? '고르세요' : '고를 스타일이 없습니다'}</option>
-            {(choices ?? []).map((one) => <option key={one.value} value={one.value}>{one.label}</option>)}
+        <label className={labelClass}>{t('새 기본 스타일')}<select value={style} onChange={(event) => setStyle(event.target.value)} disabled={running || !choices} className={inputClass}>
+            <option value="">{choices === null ? t('스타일 목록을 받는 중…') : choices.length ? t('고르세요') : t('고를 스타일이 없습니다')}</option>
+            {(choices ?? []).map((one) => <option key={one.value} value={one.value}>{t(one.label)}</option>)}
           </select>
         </label>
       ) : null}
 
-      {finished ? <p className={`text-sm ${failed ? 'text-danger' : 'text-muted'}`}>{failed ? `${count - failed}개는 했고 ${failed}개는 못 했습니다.` : `${count}개 모두 했습니다.`}</p> : null}
+      {finished ? <p className={`text-sm ${failed ? 'text-danger' : 'text-muted'}`}>{failed ? t('{0}개는 했고 {1}개는 못 했습니다.', count - failed, failed) : t('{0}개 모두 했습니다.', count)}</p> : null}
 
       <div className="flex justify-end gap-2">
-        {finished ? <button type="button" onClick={closeBulk} className={primaryButtonClass}>닫기</button> : (
+        {finished ? <button type="button" onClick={closeBulk} className={primaryButtonClass}>{t('닫기')}</button> : (
           <>
-            <button type="button" onClick={closeBulk} disabled={running} className={buttonClass}>취소</button>
+            <button type="button" onClick={closeBulk} disabled={running} className={buttonClass}>{t('취소')}</button>
             <button type="button" onClick={() => void run()} disabled={!ready || running} className={bulk.action === 'delete' ? dangerSolidButtonClass : primaryButtonClass}>
-              {running ? <><LoaderCircle size={14} className="animate-spin" aria-hidden="true" />하는 중…</> : bulk.action === 'delete' ? `${count}개 지우기` : `${count}개 바꾸기`}
+              {running ? <><LoaderCircle size={14} className="animate-spin" aria-hidden="true" />{t('하는 중…')}</> : bulk.action === 'delete' ? t('{0}개 지우기', count) : t('{0}개 바꾸기', count)}
             </button>
           </>
         )}
@@ -156,13 +157,14 @@ function BulkDialog({ bulk }: { bulk: NonNullable<BulkOpen> }) {
 }
 
 function Frame({ title, danger = false, onClose, children }: { title: string; danger?: boolean; onClose?: () => void; children: React.ReactNode }) {
+  const t = useT();
   return (
     <div className="fixed inset-0 z-[60] grid place-items-center bg-black/55 p-4" onMouseDown={() => onClose?.()}>
       <section role="dialog" aria-modal="true" aria-label={title} className={`${dialogClass} ${danger ? 'border-danger' : 'border-accent'} w-[min(36rem,calc(100vw-2rem))]`} onMouseDown={(event) => event.stopPropagation()}>
         <div className="flex flex-col gap-4 p-5">
           <div className="flex items-start justify-between gap-3">
             <h2 className="text-lg font-bold">{title}</h2>
-            {onClose ? <button type="button" onClick={onClose} aria-label="닫기" className="grid size-8 place-items-center rounded text-muted hover:text-ink"><X size={16} /></button> : null}
+            {onClose ? <button type="button" onClick={onClose} aria-label={t('닫기')} className="grid size-8 place-items-center rounded text-muted hover:text-ink"><X size={16} /></button> : null}
           </div>
           {children}
         </div>

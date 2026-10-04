@@ -1,5 +1,6 @@
 import { createCipheriv, createDecipheriv, createHash, createPublicKey, randomBytes, verify, type JsonWebKey } from 'node:crypto';
 import { isRole, type Role } from './roles';
+import { k, kf } from '@/lib/i18n/format';
 
 // SSO(OpenID Connect) — 회사 IdP(Keycloak · Entra ID · Google Workspace 등)로 로그인한다. 인가 코드 + PKCE, id_token 서명은 IdP 의 JWKS 로 확인.
 // 설정(admin.env):
@@ -41,7 +42,7 @@ export function oidcConfig(environment: Record<string, string | undefined> = pro
     roleClaim: environment.TASTEGEO_OIDC_ROLE_CLAIM?.trim() || 'groups',
     values: { admin: list(environment.TASTEGEO_OIDC_ADMIN_VALUES), editor: list(environment.TASTEGEO_OIDC_EDITOR_VALUES), viewer: list(environment.TASTEGEO_OIDC_VIEWER_VALUES) },
     defaultRole: isRole(fallback) ? fallback : null,
-    label: environment.TASTEGEO_OIDC_LABEL?.trim() || '회사 계정(SSO)으로 로그인',
+    label: environment.TASTEGEO_OIDC_LABEL?.trim() || k('회사 계정(SSO)으로 로그인'),
   };
 }
 
@@ -55,10 +56,10 @@ export async function discover(issuer: string, fetcher: typeof fetch = fetch): P
   const cached = discoveryCache.get(issuer);
   if (cached && Date.now() - cached.at < CACHE_MS) return cached.value;
   const response = await fetcher(`${issuer}/.well-known/openid-configuration`, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(10_000) });
-  if (!response.ok) throw new Error(`IdP 설정을 읽지 못했습니다(HTTP ${response.status}).`);
+  if (!response.ok) throw new Error(kf('IdP 설정을 읽지 못했습니다(HTTP {0}).', response.status));
   const value = await response.json() as Partial<Discovery>;
   if (!value.authorization_endpoint || !value.token_endpoint || !value.jwks_uri || value.issuer?.replace(/\/+$/, '') !== issuer) {
-    throw new Error('IdP 설정이 올바르지 않습니다(issuer 가 다르거나 주소가 빠짐).');
+    throw new Error(k('IdP 설정이 올바르지 않습니다(issuer 가 다르거나 주소가 빠짐).'));
   }
   discoveryCache.set(issuer, { at: Date.now(), value: value as Discovery });
   return value as Discovery;
@@ -68,7 +69,7 @@ async function jwks(uri: string, fetcher: typeof fetch, refresh = false): Promis
   const cached = jwksCache.get(uri);
   if (!refresh && cached && Date.now() - cached.at < CACHE_MS) return cached.keys;
   const response = await fetcher(uri, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(10_000) });
-  if (!response.ok) throw new Error(`IdP 서명 키를 읽지 못했습니다(HTTP ${response.status}).`);
+  if (!response.ok) throw new Error(kf('IdP 서명 키를 읽지 못했습니다(HTTP {0}).', response.status));
   const keys = ((await response.json()) as { keys?: JsonWebKey[] }).keys ?? [];
   jwksCache.set(uri, { at: Date.now(), keys });
   return keys;
@@ -122,10 +123,10 @@ export type IdClaims = Record<string, unknown> & { iss: string; sub: string; aud
 /** id_token 확인 — 서명(JWKS) · iss · aud · exp · nonce. 맞으면 클레임, 아니면 오류. */
 export function verifyIdToken(token: string, keys: JsonWebKey[], expected: { issuer: string; audience: string; nonce: string; now?: number }): IdClaims {
   const [rawHeader, rawPayload, rawSignature, ...rest] = token.split('.');
-  if (!rawHeader || !rawPayload || !rawSignature || rest.length) throw new Error('id_token 꼴이 아닙니다.');
+  if (!rawHeader || !rawPayload || !rawSignature || rest.length) throw new Error(k('id_token 꼴이 아닙니다.'));
   const header = JSON.parse(Buffer.from(rawHeader, 'base64url').toString('utf8')) as { alg?: string; kid?: string };
   const algorithm = header.alg ? ALGORITHMS[header.alg] : undefined;
-  if (!algorithm) throw new Error(`받지 않는 서명 방식입니다(${header.alg ?? '없음'}).`);
+  if (!algorithm) throw new Error(kf('받지 않는 서명 방식입니다({0}).', header.alg ?? k('없음')));
   const candidates = keys.filter((key) => (!header.kid || (key as { kid?: string }).kid === header.kid) && (!(key as { use?: string }).use || (key as { use?: string }).use === 'sig'));
   const signed = Buffer.from(`${rawHeader}.${rawPayload}`);
   const signature = Buffer.from(rawSignature, 'base64url');
@@ -135,15 +136,15 @@ export function verifyIdToken(token: string, keys: JsonWebKey[], expected: { iss
       return verify(algorithm.hash, signed, { key, ...(algorithm.options ?? {}) } as Parameters<typeof verify>[2], signature);
     } catch { return false; }
   });
-  if (!valid) throw new Error('id_token 서명이 맞지 않습니다.');
+  if (!valid) throw new Error(k('id_token 서명이 맞지 않습니다.'));
   const claims = JSON.parse(Buffer.from(rawPayload, 'base64url').toString('utf8')) as IdClaims;
   const now = Math.floor((expected.now ?? Date.now()) / 1000);
   const audiences = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
-  if (claims.iss?.replace(/\/+$/, '') !== expected.issuer) throw new Error('id_token 발급자가 다릅니다.');
-  if (!audiences.includes(expected.audience)) throw new Error('id_token 이 이 콘솔 것이 아닙니다(aud).');
-  if (typeof claims.exp !== 'number' || claims.exp + 60 < now) throw new Error('id_token 이 만료되었습니다.');
-  if (claims.nonce !== expected.nonce) throw new Error('id_token nonce 가 맞지 않습니다.');
-  if (typeof claims.sub !== 'string' || !claims.sub) throw new Error('id_token 에 sub 가 없습니다.');
+  if (claims.iss?.replace(/\/+$/, '') !== expected.issuer) throw new Error(k('id_token 발급자가 다릅니다.'));
+  if (!audiences.includes(expected.audience)) throw new Error(k('id_token 이 이 콘솔 것이 아닙니다(aud).'));
+  if (typeof claims.exp !== 'number' || claims.exp + 60 < now) throw new Error(k('id_token 이 만료되었습니다.'));
+  if (claims.nonce !== expected.nonce) throw new Error(k('id_token nonce 가 맞지 않습니다.'));
+  if (typeof claims.sub !== 'string' || !claims.sub) throw new Error(k('id_token 에 sub 가 없습니다.'));
   return claims;
 }
 
@@ -176,15 +177,15 @@ export async function exchangeCode(config: OidcConfig, discovery: Discovery, cod
   const headers: Record<string, string> = { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' };
   if (config.clientSecret) headers.authorization = `Basic ${Buffer.from(`${encodeURIComponent(config.clientId)}:${encodeURIComponent(config.clientSecret)}`).toString('base64')}`;
   const response = await fetcher(discovery.token_endpoint, { method: 'POST', headers, body, signal: AbortSignal.timeout(15_000) });
-  if (!response.ok) throw new Error(`IdP 가 코드를 받지 않았습니다(HTTP ${response.status}).`);
+  if (!response.ok) throw new Error(kf('IdP 가 코드를 받지 않았습니다(HTTP {0}).', response.status));
   const tokens = await response.json() as { id_token?: string };
-  if (!tokens.id_token) throw new Error('IdP 응답에 id_token 이 없습니다.');
+  if (!tokens.id_token) throw new Error(k('IdP 응답에 id_token 이 없습니다.'));
   const expected = { issuer: config.issuer, audience: config.clientId, nonce };
   try {
     return verifyIdToken(tokens.id_token, await jwks(discovery.jwks_uri, fetcher), expected);
   } catch (error) {
     // 키를 막 바꾼 IdP — 한 번 새로 받아 다시 본다.
-    if (error instanceof Error && error.message.includes('서명')) return verifyIdToken(tokens.id_token, await jwks(discovery.jwks_uri, fetcher, true), expected);
+    if (error instanceof Error && error.message.includes(k('서명'))) return verifyIdToken(tokens.id_token, await jwks(discovery.jwks_uri, fetcher, true), expected);
     throw error;
   }
 }

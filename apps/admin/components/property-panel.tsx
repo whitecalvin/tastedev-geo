@@ -8,6 +8,10 @@ import { loadedChildren, useTreeSelection } from '@/components/servers/server-ex
 import { resourceOfHref } from '@/lib/servers/catalog-links';
 import { useServers } from '@/components/servers/server-store';
 import { StatusDot } from '@/components/servers/server-badges';
+import { currentTag, useT } from '@/lib/i18n/client';
+import { createTranslator, k, type Translate } from '@/lib/i18n/format';
+
+const KOREAN = createTranslator('ko', null);
 
 /**
  * 오른쪽 속성 판 — 트리에서 고른 노드의 속성(관리 화면 고도화 2단계).
@@ -16,21 +20,21 @@ import { StatusDot } from '@/components/servers/server-badges';
  */
 
 const KIND_NAMES: Record<string, string> = {
-  folder: '폴더', workspace: '워크스페이스', namespace: '네임스페이스', datastore: '데이터스토어', coveragestore: '커버리지스토어',
-  featuretype: '피처 타입', coverage: '커버리지', layer: '레이어', style: '스타일', layergroup: '레이어 그룹', service: '서비스',
-  dashboard: '화면', map: '화면', tilecache: '화면', status: '화면', settings: '화면', logging: '화면', logs: '화면', monitor: '화면', backup: '화면', security: '화면', operations: '화면',
+  folder: k('폴더'), workspace: k('워크스페이스'), namespace: k('네임스페이스'), datastore: k('데이터스토어'), coveragestore: k('커버리지스토어'),
+  featuretype: k('피처 타입'), coverage: k('커버리지'), layer: k('레이어'), style: k('스타일'), layergroup: k('레이어 그룹'), service: k('서비스'),
+  dashboard: k('화면'), map: k('화면'), tilecache: k('화면'), status: k('화면'), settings: k('화면'), logging: k('화면'), logs: k('화면'), monitor: k('화면'), backup: k('화면'), security: k('화면'), operations: k('화면'),
 };
 
 export { resourceOfHref } from '@/lib/servers/catalog-links';
 
 /** JSON 을 「점 경로 → 값」 줄로 편다(긴 배열은 개수만, 줄은 120개까지). 시험용으로 내보낸다. */
-export function flattenProperties(value: unknown, limit = 120): Array<[string, string]> {
+export function flattenProperties(value: unknown, limit = 120, t: Translate = KOREAN): Array<[string, string]> {
   const rows: Array<[string, string]> = [];
   const walk = (inner: unknown, path: string) => {
     if (rows.length >= limit) return;
     if (inner === null || inner === undefined) { rows.push([path, '']); return; }
     if (Array.isArray(inner)) {
-      if (inner.length > 20 || inner.every((one) => typeof one !== 'object')) { rows.push([path, inner.length > 20 ? `[${inner.length}개]` : inner.join(', ')]); return; }
+      if (inner.length > 20 || inner.every((one) => typeof one !== 'object')) { rows.push([path, inner.length > 20 ? t('[{0}개]', inner.length) : inner.join(', ')]); return; }
       inner.forEach((one, index) => walk(one, `${path}[${index}]`));
       return;
     }
@@ -49,6 +53,7 @@ export function flattenProperties(value: unknown, limit = 120): Array<[string, s
 type Detail = { state: 'idle' } | { state: 'loading' } | { state: 'ready'; rows: Array<[string, string]> } | { state: 'failed'; message: string };
 
 export function PropertyPanel({ onClose }: { onClose: () => void }) {
+  const t = useT();
   const selection = useTreeSelection();
   const servers = useServers();
   const server = selection ? servers.servers.find((one) => one.id === selection.serverId) : undefined;
@@ -68,31 +73,31 @@ export function PropertyPanel({ onClose }: { onClose: () => void }) {
       .then(async (response) => {
         const text = await response.text();
         if (!response.ok) { let message = `HTTP ${response.status}`; try { message = JSON.parse(text).message ?? message; } catch { /* 글 */ } throw new Error(message); }
-        if (alive) setDetail({ state: 'ready', rows: flattenProperties(JSON.parse(text)) });
+        if (alive) setDetail({ state: 'ready', rows: flattenProperties(JSON.parse(text), 120, t) });
       })
-      .catch((error: unknown) => { if (alive) setDetail({ state: 'failed', message: error instanceof Error ? error.message : '속성을 받지 못했습니다.' }); });
+      .catch((error: unknown) => { if (alive) setDetail({ state: 'failed', message: error instanceof Error ? error.message : t('속성을 받지 못했습니다.') }); });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- detailKey 가 target 을 모두 담는다
   }, [detailKey]);
 
   return (
-    <aside className="panel-props" aria-label="속성">
+    <aside className="panel-props" aria-label={t('속성')}>
       <div className="head">
-        <span>속성</span>
-        <button type="button" onClick={onClose} aria-label="속성 판 닫기" title="닫기(Alt+Enter)" className="grid size-6 place-items-center rounded text-muted hover:text-ink"><X size={13} aria-hidden="true" /></button>
+        <span>{t('속성')}</span>
+        <button type="button" onClick={onClose} aria-label={t('속성 판 닫기')} title={t('닫기(Alt+Enter)')} className="grid size-6 place-items-center rounded text-muted hover:text-ink"><X size={13} aria-hidden="true" /></button>
       </div>
       <div className="body">
-        {!selection ? <p className="text-muted">트리에서 노드를 고르면 속성이 나옵니다.</p> : null}
+        {!selection ? <p className="text-muted">{t('트리에서 노드를 고르면 속성이 나옵니다.')}</p> : null}
         {selection && !selection.node && server ? <ConnectionProperties serverId={server.id} /> : null}
         {selection?.node ? (
           <>
-            <Rows rows={nodeRows(selection.node, server?.name ?? selection.serverId, selection.serverId)} />
+            <Rows rows={nodeRows(selection.node, server?.name ?? selection.serverId, selection.serverId, t)} />
             {target ? (
               <div className="mt-3">
-                <p className="mb-1 font-semibold">REST 속성</p>
-                {!sameServer ? <p className="text-muted">다른 연결의 노드입니다 — 그 연결을 쓰면 서버에서 속성을 받습니다.</p> : null}
-                {detail.state === 'loading' ? <p className="text-muted">받는 중…</p> : null}
-                {detail.state === 'failed' ? <p className="text-danger">{detail.message}</p> : null}
+                <p className="mb-1 font-semibold">{t('REST 속성')}</p>
+                {!sameServer ? <p className="text-muted">{t('다른 연결의 노드입니다 — 그 연결을 쓰면 서버에서 속성을 받습니다.')}</p> : null}
+                {detail.state === 'loading' ? <p className="text-muted">{t('받는 중…')}</p> : null}
+                {detail.state === 'failed' ? <p className="text-danger">{t(detail.message)}</p> : null}
                 {detail.state === 'ready' ? <Rows rows={detail.rows} mono /> : null}
               </div>
             ) : null}
@@ -103,17 +108,18 @@ export function PropertyPanel({ onClose }: { onClose: () => void }) {
   );
 }
 
-function nodeRows(node: TreeNode, serverName: string, serverId: string): Array<[string, string]> {
-  const rows: Array<[string, string]> = [['이름', node.label], ['종류', KIND_NAMES[node.kind] ?? node.kind], ['연결', serverName], ['트리 경로', decodeURIComponent(node.path)]];
+function nodeRows(node: TreeNode, serverName: string, serverId: string, t: Translate): Array<[string, string]> {
+  const rows: Array<[string, string]> = [[t('이름'), node.label], [t('종류'), KIND_NAMES[node.kind] ? t(KIND_NAMES[node.kind]) : node.kind], [t('연결'), serverName], [t('트리 경로'), decodeURIComponent(node.path)]];
   if (node.expandable) {
     const children = loadedChildren(serverId, node.path);
-    rows.push(['아이', children ? `${children.length}개` : '펼치면 받음']);
+    rows.push([t('아이'), children ? t('{0}개', children.length) : t('펼치면 받음')]);
   }
-  if (node.href) rows.push(['화면', node.href]);
+  if (node.href) rows.push([t('화면'), node.href]);
   return rows;
 }
 
 function ConnectionProperties({ serverId }: { serverId: string }) {
+  const t = useT();
   const servers = useServers();
   const one = servers.servers.find((item) => item.id === serverId);
   if (!one) return null;
@@ -121,11 +127,11 @@ function ConnectionProperties({ serverId }: { serverId: string }) {
   return (
     <>
       <Rows rows={[
-        ['이름', one.name], ['종류', KIND_LABELS[one.kind]], ['주소', one.baseUrl], ['인증', `${AUTH_LABELS[one.authMode]}${one.username ? ` · ${one.username}` : ''}${one.authMode !== 'none' ? (one.hasSecret ? ' · 비밀 값 있음' : ' · 비밀 값 없음') : ''}`],
-        ['제한 시간', `${one.timeoutMs.toLocaleString('ko-KR')} ms`], ['구분', one.builtin ? (one.overridden ? '기본 연결 · 화면에서 수정' : '기본 연결(admin.env)') : '등록한 연결'],
-        ['사용', one.id === servers.activeId ? '사용 중' : '—'],
+        [t('이름'), one.name], [t('종류'), KIND_LABELS[one.kind]], [t('주소'), one.baseUrl], [t('인증'), `${t(AUTH_LABELS[one.authMode])}${one.username ? ` · ${one.username}` : ''}${one.authMode !== 'none' ? (one.hasSecret ? t(' · 비밀 값 있음') : t(' · 비밀 값 없음')) : ''}`],
+        [t('제한 시간'), `${one.timeoutMs.toLocaleString(currentTag())} ms`], [t('구분'), one.builtin ? (one.overridden ? t('기본 연결 · 화면에서 수정') : t('기본 연결(admin.env)')) : t('등록한 연결')],
+        [t('사용'), one.id === servers.activeId ? t('사용 중') : '—'],
       ]} />
-      <p className="mt-3 flex items-center gap-2"><StatusDot status={status} /><span className="text-muted">{status?.message ?? '확인 전 — 트리의 오른쪽 단추 메뉴 「상태 다시 묻기」'}</span></p>
+      <p className="mt-3 flex items-center gap-2"><StatusDot status={status} /><span className="text-muted">{status?.message ? t(status.message) : t('확인 전 — 트리의 오른쪽 단추 메뉴 「상태 다시 묻기」')}</span></p>
     </>
   );
 }

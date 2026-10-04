@@ -1,3 +1,4 @@
+import { k } from '@/lib/i18n/format';
 // 서버 연결의 이름 · 꼴 — 브라우저 화면도 쓰므로 node 모듈을 가져오지 않는다(저장 · 암호화는 connections.ts).
 //
 // 용어(화면 문구): 「연결」 = 등록해 둔 항목(이름 · 주소 · 인증) — 고르고 · 더하고 · 고치고 · 지우는 것.
@@ -11,7 +12,7 @@ export type AuthMode = (typeof AUTH_MODES)[number];
 export const DEFAULT_SERVER_ID = 'default';
 
 export const KIND_LABELS: Record<ServerKind, string> = { tastegeo: 'TASTEGEO', geoserver: 'GeoServer' };
-export const AUTH_LABELS: Record<AuthMode, string> = { none: '인증 없음', basic: 'Basic(계정 · 비밀번호)', bearer: 'Bearer 토큰' };
+export const AUTH_LABELS: Record<AuthMode, string> = { none: k('인증 없음'), basic: k('Basic(계정 · 비밀번호)'), bearer: k('Bearer 토큰') };
 /** 주소 예시(종류별). GeoServer 는 보통 경로 앞부분 /geoserver 가 붙는다. */
 export const URL_EXAMPLES: Record<ServerKind, string> = { tastegeo: 'http://127.0.0.1:8081', geoserver: 'http://127.0.0.1:8080/geoserver' };
 

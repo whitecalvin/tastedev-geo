@@ -20,6 +20,8 @@ import { ServerSwitcher } from '@/components/servers/server-switcher';
 import { activeServer, useServers, type ServerStatus, initialState, InitialServersContext, type InitialServers, useSeedServers } from '@/components/servers/server-store';
 import { AnnouncementPreferenceToggle } from '@/components/announcements/announcement-preference-toggle';
 import { AnnouncementStrip } from '@/components/announcements/announcement-strip';
+import { useT } from '@/lib/i18n/client';
+import { k } from '@/lib/i18n/format';
 
 type Props = { children: React.ReactNode; user: { displayName: string; username: string; role: Role }; initialServers: InitialServers };
 type ServerState = 'none' | 'loading' | 'healthy' | 'degraded' | 'offline';
@@ -42,7 +44,7 @@ function useKeptToggle(key: string, fallback: boolean): [boolean, () => void] {
   return [value, toggle];
 }
 
-const serverLabels: Record<ServerState, string> = { none: '연결을 고르세요', loading: '확인 중', healthy: '정상', degraded: '일부 장애', offline: '연결 안 됨' };
+const serverLabels: Record<ServerState, string> = { none: k('연결을 고르세요'), loading: k('확인 중'), healthy: k('정상'), degraded: k('일부 장애'), offline: k('연결 안 됨') };
 
 function useServerState(activeId: string | null) {
   const [state, setState] = useState<ServerState>('loading');
@@ -63,6 +65,7 @@ function useServerState(activeId: string | null) {
 
 /** 메뉴 찾기 — Ctrl+K(맥 ⌘K) 또는 맨 위 줄의 찾기 단추. ↑↓ 로 고르고 Enter 로 간다. */
 function usePalette() {
+  const t = useT();
   const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -71,8 +74,8 @@ function usePalette() {
   const [active, setActive] = useState(0);
   const found = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return q ? navItems.filter((item) => `${item.group} ${item.label}`.toLowerCase().includes(q)) : navItems;
-  }, [query]);
+    return q ? navItems.filter((item) => `${item.group} ${item.label} ${t(item.group)} ${t(item.label)}`.toLowerCase().includes(q)) : navItems;
+  }, [query, t]);
 
   const open = useCallback(() => {
     setQuery(''); setActive(0);
@@ -98,18 +101,18 @@ function usePalette() {
   };
 
   const dialog = (
-    <dialog ref={dialogRef} aria-label="메뉴 찾기" className="mx-auto mt-[12vh] w-[min(36rem,calc(100vw-2rem))] border border-line bg-surface p-0 text-ink shadow-[var(--shadow-deep)]" onClick={(event) => { if (event.target === dialogRef.current) dialogRef.current?.close(); }}>
+    <dialog ref={dialogRef} aria-label={t('메뉴 찾기')} className="mx-auto mt-[12vh] w-[min(36rem,calc(100vw-2rem))] border border-line bg-surface p-0 text-ink shadow-[var(--shadow-deep)]" onClick={(event) => { if (event.target === dialogRef.current) dialogRef.current?.close(); }}>
       <div className="flex items-center gap-2 border-b border-line px-3">
         <Search size={16} className="text-muted" aria-hidden="true" />
-        <input ref={inputRef} role="combobox" aria-expanded="true" aria-controls={listId} aria-activedescendant={found[active] ? `${listId}-${active}` : undefined} value={query} onChange={(event) => { setQuery(event.target.value); setActive(0); }} onKeyDown={onKeyDown} placeholder="화면 찾기 — 레이어, 스타일, WMS …" className="h-12 flex-1 bg-transparent text-sm outline-none" />
+        <input ref={inputRef} role="combobox" aria-expanded="true" aria-controls={listId} aria-activedescendant={found[active] ? `${listId}-${active}` : undefined} value={query} onChange={(event) => { setQuery(event.target.value); setActive(0); }} onKeyDown={onKeyDown} placeholder={t('화면 찾기 — 레이어, 스타일, WMS …')} className="h-12 flex-1 bg-transparent text-sm outline-none" />
         <kbd className="rounded-sm border border-line px-1.5 text-[11px] text-muted">Esc</kbd>
       </div>
       <ul id={listId} role="listbox" className="max-h-80 overflow-y-auto py-1">
-        {found.length === 0 ? <li className="px-4 py-3 text-sm text-muted">맞는 화면이 없습니다.</li> : found.map((item, index) => (
+        {found.length === 0 ? <li className="px-4 py-3 text-sm text-muted">{t('맞는 화면이 없습니다.')}</li> : found.map((item, index) => (
           <li key={item.href} id={`${listId}-${index}`} role="option" aria-selected={index === active} onMouseEnter={() => setActive(index)} onClick={() => go(item.href)} className={`flex cursor-pointer items-center gap-3 px-4 py-2 text-sm ${index === active ? 'bg-[var(--bg-chosen)] text-ink' : 'text-[var(--ink-soft)]'}`}>
             <item.icon size={16} className={index === active ? 'text-accent' : 'text-muted'} aria-hidden="true" />
-            <span>{item.label}</span>
-            <span className="ml-auto text-xs text-muted">{item.group}</span>
+            <span>{t(item.label)}</span>
+            <span className="ml-auto text-xs text-muted">{t(item.group)}</span>
           </li>
         ))}
       </ul>
@@ -119,11 +122,12 @@ function usePalette() {
 }
 
 function LogoutButton({ variant }: { variant: 'top' | 'bar' }) {
+  const t = useT();
   return (
     <form action="/api/auth/logout" method="post">
       {variant === 'top'
-        ? <button type="submit" className="flex h-[28px] items-center gap-1.5 rounded-md border border-line px-2.5 text-[12px] text-muted hover:border-muted hover:text-ink"><LogOut size={14} aria-hidden="true" />로그아웃</button>
-        : <button type="submit" aria-label="로그아웃" className="-mr-2 flex size-11 items-center justify-center text-muted hover:text-ink"><LogOut size={18} aria-hidden="true" /></button>}
+        ? <button type="submit" className="flex h-[28px] items-center gap-1.5 rounded-md border border-line px-2.5 text-[12px] text-muted hover:border-muted hover:text-ink"><LogOut size={14} aria-hidden="true" />{t('로그아웃')}</button>
+        : <button type="submit" aria-label={t('로그아웃')} className="-mr-2 flex size-11 items-center justify-center text-muted hover:text-ink"><LogOut size={18} aria-hidden="true" /></button>}
     </form>
   );
 }
@@ -146,6 +150,7 @@ export function AdminShell({ children, user, initialServers }: Props) {
 }
 
 function Shell({ children, user }: Omit<Props, 'initialServers'>) {
+  const t = useT();
   const pathname = usePathname();
   const servers = useServers();
   const server = useServerState(servers.activeId);
@@ -154,10 +159,10 @@ function Shell({ children, user }: Omit<Props, 'initialServers'>) {
   const searchParams = useSearchParams();
   const query = useMemo(() => { const params = new URLSearchParams(searchParams.toString()); params.delete('action'); return params.toString(); }, [searchParams]);
   const currentServer = activeServer(servers);
-  const serverName = currentServer?.name ?? '서버';
+  const serverName = currentServer?.name ?? t('서버');
   // 아이콘 레일은 두지 않는다 — 왼쪽 판은 늘 서버 탐색기이고, 연결에 딸린 화면은 그 나무의 마디다(사용자 지적 2026-10-03).
   // 맨 위 줄 고르기 단추의 점 — 지금 서버의 대시보드 요약 상태.
-  const serverStatus: ServerStatus = { state: server === 'healthy' ? 'online' : server === 'offline' ? 'offline' : 'checking', message: serverLabels[server], version: null, ms: null };
+  const serverStatus: ServerStatus = { state: server === 'healthy' ? 'online' : server === 'offline' ? 'offline' : 'checking', message: t(serverLabels[server]), version: null, ms: null };
   const palette = usePalette();
   const sheetRef = useRef<HTMLDialogElement>(null);
   // 아래 상태 줄의 「묶음 › 화면」.
@@ -181,10 +186,10 @@ function Shell({ children, user }: Omit<Props, 'initialServers'>) {
 
   return (
     <div className="shell min-h-dvh">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-surface focus:px-3 focus:py-2 focus:text-sm focus:font-semibold">본문으로 건너뛰기</a>
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-surface focus:px-3 focus:py-2 focus:text-sm focus:font-semibold">{t('본문으로 건너뛰기')}</a>
 
       <header className="topbar">
-        <Link href="/admin/dashboard" className="brand" aria-label="TASTEGEO Admin 대시보드">
+        <Link href="/admin/dashboard" className="brand" aria-label={t('TASTEGEO Admin 대시보드')}>
           {/* eslint-disable-next-line @next/next/no-img-element -- 정적 브랜드 이미지, 테마마다 하나만 보인다(app/shell.css) */}
           <img src="/brand/mark-64-reverse.png" alt="" width={64} height={64} className="theme-dark-only" />
           {/* eslint-disable-next-line @next/next/no-img-element -- 정적 브랜드 이미지 */}
@@ -194,43 +199,43 @@ function Shell({ children, user }: Omit<Props, 'initialServers'>) {
           <span className="font-normal text-muted">Admin</span>
         </Link>
         <button type="button" onClick={palette.open} className="flex h-[30px] w-[320px] items-center gap-2 rounded-md border border-line bg-surface px-2.5 text-left text-[12.5px] text-muted hover:border-muted">
-          <Search size={14} aria-hidden="true" />화면 찾기<kbd className="ml-auto rounded-sm border border-line px-1 text-[11px]">Ctrl K</kbd>
+          <Search size={14} aria-hidden="true" />{t('화면 찾기')}<kbd className="ml-auto rounded-sm border border-line px-1 text-[11px]">Ctrl K</kbd>
         </button>
         <span className="grow" />
         <AnnouncementBell />
         <LanguagePicker />
-        <button type="button" onClick={toggleTheme} title={theme === 'light' ? '어두운 테마로' : '밝은 테마로'} aria-label={theme === 'light' ? '어두운 테마로' : '밝은 테마로'} className="grid size-[30px] place-items-center rounded-md text-muted hover:bg-[var(--bg-row)] hover:text-ink">
+        <button type="button" onClick={toggleTheme} title={theme === 'light' ? t('어두운 테마로') : t('밝은 테마로')} aria-label={theme === 'light' ? t('어두운 테마로') : t('밝은 테마로')} className="grid size-[30px] place-items-center rounded-md text-muted hover:bg-[var(--bg-row)] hover:text-ink">
           {theme === 'light' ? <Moon size={15} aria-hidden="true" /> : <Sun size={15} aria-hidden="true" />}
         </button>
         <ServerSwitcher status={serverStatus} />
-        <Link href="/admin/system/account" className="truncate text-[var(--ink-soft)] no-underline hover:text-ink" title="관리자 계정 · 비밀번호 바꾸기">{user.displayName}<span className="ml-1.5 text-xs text-muted">{user.username}</span>{user.role !== 'admin' ? <span className="ml-1.5 rounded-sm border border-line px-1 text-[11px] text-muted">{ROLE_LABEL[user.role]}</span> : null}</Link>
+        <Link href="/admin/system/account" className="truncate text-[var(--ink-soft)] no-underline hover:text-ink" title={t('관리자 계정 · 비밀번호 바꾸기')}>{user.displayName}<span className="ml-1.5 text-xs text-muted">{user.username}</span>{user.role !== 'admin' ? <span className="ml-1.5 rounded-sm border border-line px-1 text-[11px] text-muted">{t(ROLE_LABEL[user.role])}</span> : null}</Link>
         <LogoutButton variant="top" />
       </header>
 
       <header className="sticky top-0 z-20 border-b border-line bg-[var(--bg-deep)] pt-[env(safe-area-inset-top)] lg:hidden">
         <div className="flex h-14 items-center gap-3 px-4">
-          <Link href="/admin/dashboard" aria-label="TASTEGEO Admin 대시보드" className="shrink-0">
+          <Link href="/admin/dashboard" aria-label={t('TASTEGEO Admin 대시보드')} className="shrink-0">
             {/* eslint-disable-next-line @next/next/no-img-element -- 정적 브랜드 이미지 */}
             <img src="/brand/mark-64-reverse.png" alt="" width={64} height={64} className="size-7" />
           </Link>
-          <p className="min-w-0 truncate text-[15px] font-semibold">{current?.label ?? '관리자'}</p>
+          <p className="min-w-0 truncate text-[15px] font-semibold">{current ? t(current.label) : t('관리자')}</p>
           <span className="ml-auto flex items-center gap-1">
             <ServerSwitcher status={serverStatus} compact />
             <AnnouncementBell />
-            <button type="button" onClick={palette.open} aria-label="화면 찾기" className="flex size-11 items-center justify-center text-muted hover:text-ink"><Search size={18} /></button>
-            <button type="button" onClick={() => sheetRef.current?.showModal()} aria-label="전체 메뉴" className="flex size-11 items-center justify-center text-muted hover:text-ink"><Menu size={18} /></button>
+            <button type="button" onClick={palette.open} aria-label={t('화면 찾기')} className="flex size-11 items-center justify-center text-muted hover:text-ink"><Search size={18} /></button>
+            <button type="button" onClick={() => sheetRef.current?.showModal()} aria-label={t('전체 메뉴')} className="flex size-11 items-center justify-center text-muted hover:text-ink"><Menu size={18} /></button>
             <LogoutButton variant="bar" />
           </span>
         </div>
       </header>
 
       <div className="middle" style={{ '--side-width': `${width}px`, '--props-width': propsOpen ? `${propsWidth}px` : '0px' } as React.CSSProperties}>
-        <aside className="panel-side" aria-label="연결 탐색기">
+        <aside className="panel-side" aria-label={t('연결 탐색기')}>
           {/* 왼쪽 판은 늘 연결 탐색기 — 대시보드 · 카탈로그 · 서비스 · 시스템은 연결마다 나무의 마디다(components/servers/server-explorer.tsx). */}
-          <nav className="tree" aria-label="관리 메뉴">
+          <nav className="tree" aria-label={t('관리 메뉴')}>
             <ServerExplorer />
           </nav>
-          <p className="foot">Ctrl K 로 화면을 찾습니다</p>
+          <p className="foot">{t('Ctrl K 로 화면을 찾습니다')}</p>
         </aside>
 
         {/* 본문 — 위에 탭 줄(components/workspace-tabs.tsx), 아래에 지금 탭의 화면. */}
@@ -250,11 +255,11 @@ function Shell({ children, user }: Omit<Props, 'initialServers'>) {
               className="props-grip"
               role="separator"
               aria-orientation="vertical"
-              aria-label="속성 판 너비"
+              aria-label={t('속성 판 너비')}
               aria-valuenow={propsWidth}
               aria-valuemin={PROPS.least}
               aria-valuemax={PROPS.most}
-              title="끌어서 속성 판의 너비를 바꿉니다 · 두 번 누르면 처음 너비"
+              title={t('끌어서 속성 판의 너비를 바꿉니다 · 두 번 누르면 처음 너비')}
               style={{ right: propsWidth - 4 }}
               {...propsHandle}
             />
@@ -266,42 +271,42 @@ function Shell({ children, user }: Omit<Props, 'initialServers'>) {
           className="side-grip"
           role="separator"
           aria-orientation="vertical"
-          aria-label="왼쪽 판 너비"
+          aria-label={t('왼쪽 판 너비')}
           aria-valuenow={width}
           aria-valuemin={SIDE.least}
           aria-valuemax={SIDE.most}
-          title="끌어서 왼쪽 판의 너비를 바꿉니다 · 두 번 누르면 처음 너비"
+          title={t('끌어서 왼쪽 판의 너비를 바꿉니다 · 두 번 누르면 처음 너비')}
           style={{ left: width - 3 }}
           {...handle}
         />
       </div>
 
       <footer className="status">
-        <span className={server === 'offline' ? 'bad' : undefined}>● {serverName} — {serverLabels[server]}</span>
-        <span>{current ? `${group.label} › ${current.label}` : '관리자'}</span>
+        <span className={server === 'offline' ? 'bad' : undefined}>● {serverName} — {t(serverLabels[server])}</span>
+        <span>{current ? `${t(group.label)} › ${t(current.label)}` : t('관리자')}</span>
         <span className="grow" />
         <AnnouncementPreferenceToggle />
-        <button type="button" onClick={toggleDrawer} aria-pressed={drawerOpen} className={`status-toggle${drawerOpen ? ' on' : ''}`} title="요청 기록 서랍(Ctrl+J)">서랍</button>
-        <button type="button" onClick={toggleProps} aria-pressed={propsOpen} className={`status-toggle${propsOpen ? ' on' : ''}`} title="속성 판(Alt+Enter)">속성</button>
-        <span>Ctrl K 화면 찾기</span>
+        <button type="button" onClick={toggleDrawer} aria-pressed={drawerOpen} className={`status-toggle${drawerOpen ? ' on' : ''}`} title={t('요청 기록 서랍(Ctrl+J)')}>{t('서랍')}</button>
+        <button type="button" onClick={toggleProps} aria-pressed={propsOpen} className={`status-toggle${propsOpen ? ' on' : ''}`} title={t('속성 판(Alt+Enter)')}>{t('속성')}</button>
+        <span>{t('Ctrl K 화면 찾기')}</span>
       </footer>
 
       {palette.dialog}
       <BulkHost />
 
-      <dialog ref={sheetRef} aria-label="전체 메뉴" className="mb-0 mt-auto w-full max-w-none border-t border-line bg-surface p-0 pb-[env(safe-area-inset-bottom)] text-ink" onClick={(event) => { if (event.target === sheetRef.current) sheetRef.current?.close(); }}>
+      <dialog ref={sheetRef} aria-label={t('전체 메뉴')} className="mb-0 mt-auto w-full max-w-none border-t border-line bg-surface p-0 pb-[env(safe-area-inset-bottom)] text-ink" onClick={(event) => { if (event.target === sheetRef.current) sheetRef.current?.close(); }}>
         <div className="flex items-center justify-between border-b border-line px-4 py-3">
-          <p className="text-sm font-semibold">전체 메뉴</p>
-          <button type="button" onClick={() => sheetRef.current?.close()} aria-label="닫기" className="flex size-9 items-center justify-center text-muted"><X size={18} /></button>
+          <p className="text-sm font-semibold">{t('전체 메뉴')}</p>
+          <button type="button" onClick={() => sheetRef.current?.close()} aria-label={t('닫기')} className="flex size-9 items-center justify-center text-muted"><X size={18} /></button>
         </div>
         <div className="max-h-[70dvh] overflow-y-auto px-4 py-3">
           {navGroups.map((entry) => (
             <section key={entry.key} className="mb-4">
-              <h2 className="mb-1 text-[11px] font-semibold tracking-[0.08em] text-muted">{entry.label}</h2>
+              <h2 className="mb-1 text-[11px] font-semibold tracking-[0.08em] text-muted">{t(entry.label)}</h2>
               <div className="grid grid-cols-2 gap-px border border-line bg-line">
                 {entry.items.map((item) => (
                   <Link key={item.href} href={item.href} onClick={() => sheetRef.current?.close()} className={`flex min-h-11 items-center gap-2 bg-surface px-3 text-sm ${isActivePath(item.href, pathname) ? 'text-accent' : ''}`}>
-                    <item.icon size={16} aria-hidden="true" />{item.label}
+                    <item.icon size={16} aria-hidden="true" />{t(item.label)}
                   </Link>
                 ))}
                 {entry.items.length % 2 ? <span className="bg-surface" aria-hidden="true" /> : null}
@@ -309,7 +314,7 @@ function Shell({ children, user }: Omit<Props, 'initialServers'>) {
             </section>
           ))}
           <AnnouncementPreferenceToggle className="mb-2 min-h-11 w-full border border-line text-sm" />
-          <button type="button" onClick={toggleTheme} className="min-h-11 w-full border border-line text-sm text-muted">{theme === 'light' ? '어두운 테마로' : '밝은 테마로'}</button>
+          <button type="button" onClick={toggleTheme} className="min-h-11 w-full border border-line text-sm text-muted">{theme === 'light' ? t('어두운 테마로') : t('밝은 테마로')}</button>
         </div>
       </dialog>
     </div>

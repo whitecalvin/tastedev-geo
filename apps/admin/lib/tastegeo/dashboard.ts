@@ -5,6 +5,7 @@ import { capabilitiesQuery, services, type ServiceId } from './capabilities';
 import { extractResourceList } from './resources';
 import { parsePrometheusMetrics } from './metrics';
 import type { DashboardSnapshot } from './types';
+import { k, kf } from '@/lib/i18n/format';
 
 function firstString(value: unknown, candidates: string[]): string {
   if (!value || typeof value !== 'object') return '—';
@@ -30,7 +31,7 @@ async function probeService(connection: ServerConnection, id: ServiceId) {
     return { id, label: services[id].label, state: 'healthy' as const, detail: `${services[id].version} · ${Math.round(xml.length / 1024)} KB` };
   } catch (error) {
     const normalized = normalizeClientError(error);
-    return { id, label: services[id].label, state: normalized.status === 404 ? 'unknown' as const : 'degraded' as const, detail: normalized.status === 404 ? '사용 불가' : `HTTP ${normalized.status}` };
+    return { id, label: services[id].label, state: normalized.status === 404 ? 'unknown' as const : 'degraded' as const, detail: normalized.status === 404 ? k('사용 불가') : `HTTP ${normalized.status}` };
   }
 }
 
@@ -47,10 +48,10 @@ export async function getDashboardSnapshot(): Promise<DashboardSnapshot | null> 
   const json = <T,>(path: string) => tasteGeoJson<T>(path, undefined, undefined, connection);
   if (!live.ok) {
     return {
-      state: 'offline', live: false, ready: false, responseTimeMs: live.ms, version: '연결 안 됨', build: '—',
+      state: 'offline', live: false, ready: false, responseTimeMs: live.ms, version: k('연결 안 됨'), build: '—',
       counts: { workspaces: null, datastores: null, layers: null, styles: null },
-      services: Object.entries(services).map(([id, service]) => ({ id, label: service.label, state: 'offline', detail: '서버 오프라인' })),
-      metrics: [], system: null, error: { status: 503, code: 'UPSTREAM_UNAVAILABLE', message: `${connection.name}(${KIND_LABELS[connection.kind]}) 서버에 연결할 수 없습니다.`, details: [] }, checkedAt, server,
+      services: Object.entries(services).map(([id, service]) => ({ id, label: service.label, state: 'offline', detail: k('서버 오프라인') })),
+      metrics: [], system: null, error: { status: 503, code: 'UPSTREAM_UNAVAILABLE', message: kf('{0}({1}) 서버에 연결할 수 없습니다.', connection.name, KIND_LABELS[connection.kind]), details: [] }, checkedAt, server,
     };
   }
 

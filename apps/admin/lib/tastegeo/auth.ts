@@ -3,6 +3,7 @@ import { forbiddenMessage, requiredRole, roleAtLeast } from '@/lib/auth/roles';
 import { describeRequest, recordAudit } from '@/lib/auth/audit';
 import { normalizeClientError } from './client';
 import type { ApiErrorBody } from './types';
+import { k } from '@/lib/i18n/format';
 
 /**
  * 로그인했는지, 그리고 요청이 바꾸는 일이면 그 일을 할 역할인지 본다(lib/auth/roles.ts 의 requiredRole).
@@ -11,7 +12,7 @@ import type { ApiErrorBody } from './types';
 export async function requireApiUser(request?: Request): Promise<Response | null> {
   const user = await getAdminSession();
   if (!user) {
-    const body: ApiErrorBody = { status: 401, code: 'UNAUTHENTICATED', message: '로그인이 필요합니다.', details: [] };
+    const body: ApiErrorBody = { status: 401, code: 'UNAUTHENTICATED', message: k('로그인이 필요합니다.'), details: [] };
     return Response.json(body, { status: 401 });
   }
   if (request) {
@@ -34,7 +35,7 @@ export function auditRequest(request: Request, user: AdminUser | null, status: n
   const { action, target } = describeRequest(request.method, request.url);
   recordAudit({
     at: new Date().toISOString(),
-    user: user?.username ?? '(로그인 안 함)',
+    user: user?.username ?? k('(로그인 안 함)'),
     role: user?.role ?? '-',
     action,
     target,

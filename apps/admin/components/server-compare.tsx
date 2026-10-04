@@ -13,6 +13,7 @@ import { Notice } from '@/components/ui/notice';
 import { TableWrap, Th, Td } from '@/components/ui/table';
 import { buttonClass, inputClass, labelClass, primaryButtonClass } from '@/lib/ui';
 import { activeServer, useServers } from '@/components/servers/server-store';
+import { currentTag, useT } from '@/lib/i18n/client';
 
 type Result = { left: CompareSide; right: CompareSide; layer: string };
 
@@ -42,6 +43,7 @@ async function loadMap(name: string, src: string): Promise<{ url: string; bitmap
 
 /** 두 지도를 같은 범위로 그려 나란히 놓고, 다른 화소를 빨갛게 칠한 차이 그림과 비율을 보인다. */
 function MapDiff({ result }: { result: Result }) {
+  const t = useT();
   const box = unionBox(result.left.bbox, result.right.bbox);
   const size = box ? imageSize(box) : null;
   const leftSrc = box && size ? compareMapHref(result.left.server.id, result.layer, box, size) : null;
@@ -83,7 +85,7 @@ function MapDiff({ result }: { result: Result }) {
     return () => { alive = false; made.forEach((url) => URL.revokeObjectURL(url)); };
   }, [leftSrc, rightSrc, size, result.left.server.name, result.right.server.name]);
 
-  if (!box || !size || !leftSrc || !rightSrc) return <EmptyState>두 서버 모두 범위(경위도)를 알려 주지 않아 지도를 그리지 않습니다.</EmptyState>;
+  if (!box || !size || !leftSrc || !rightSrc) return <EmptyState>{t('두 서버 모두 범위(경위도)를 알려 주지 않아 지도를 그리지 않습니다.')}</EmptyState>;
   return (
     <div className="flex flex-col gap-3">
       <div className="grid gap-3 md:grid-cols-3">
@@ -91,37 +93,38 @@ function MapDiff({ result }: { result: Result }) {
           <figure key={index} className="flex flex-col gap-1">
             {url ? (
               // eslint-disable-next-line @next/next/no-img-element -- 대리 API 가 그린 WMS 그림(object URL)
-              <img src={url} alt={`${name} 의 ${result.layer}`} width={size.width} height={size.height} className="w-full rounded-md border border-line bg-[var(--bg-deep)]" />
-            ) : <div className="grid w-full place-items-center rounded-md border border-line bg-[var(--bg-deep)] text-xs text-muted" style={{ aspectRatio: `${size.width} / ${size.height}` }}>{state.errors.length || state.ratio !== null ? '그림 없음' : '그리는 중…'}</div>}
+              <img src={url} alt={t('{0} 의 {1}', name, result.layer)} width={size.width} height={size.height} className="w-full rounded-md border border-line bg-[var(--bg-deep)]" />
+            ) : <div className="grid w-full place-items-center rounded-md border border-line bg-[var(--bg-deep)] text-xs text-muted" style={{ aspectRatio: `${size.width} / ${size.height}` }}>{state.errors.length || state.ratio !== null ? t('그림 없음') : t('그리는 중…')}</div>}
             <figcaption className="truncate text-xs text-muted">{name}</figcaption>
           </figure>
         ))}
         <figure className="flex flex-col gap-1">
-          <canvas ref={canvas} className="w-full rounded-md border border-line bg-[var(--bg-deep)]" style={{ aspectRatio: `${size.width} / ${size.height}` }} aria-label="다른 화소" />
-          <figcaption className="text-xs text-muted">다른 화소(빨강) {state.ratio === null ? '' : `· ${(state.ratio * 100).toFixed(state.ratio > 0 && state.ratio < 0.01 ? 2 : 1)}%`}</figcaption>
+          <canvas ref={canvas} className="w-full rounded-md border border-line bg-[var(--bg-deep)]" style={{ aspectRatio: `${size.width} / ${size.height}` }} aria-label={t('다른 화소')} />
+          <figcaption className="text-xs text-muted">{t('다른 화소(빨강)')} {state.ratio === null ? '' : `· ${(state.ratio * 100).toFixed(state.ratio > 0 && state.ratio < 0.01 ? 2 : 1)}%`}</figcaption>
         </figure>
       </div>
       {state.errors.map((one) => <p key={one} className="text-xs text-danger">{one}</p>)}
-      <p className="text-xs text-muted">범위 {box.map((one) => one.toFixed(4)).join(', ')} (EPSG:4326) · {size.width}×{size.height} · 기본 스타일</p>
+      <p className="text-xs text-muted">{t('범위')} {box.map((one) => one.toFixed(4)).join(', ')} (EPSG:4326) · {size.width}×{size.height} {t('· 기본 스타일')}</p>
     </div>
   );
 }
 
 function DiffTable({ title, rows }: { title: string; rows: DiffRow[] }) {
+  const t = useT();
   const [all, setAll] = useState(false);
   const differing = rows.filter((row) => !row.same);
   const shown = all ? rows : differing;
   return (
-    <Section title={title} aside={<label className="inline-flex items-center gap-1.5 text-xs font-normal text-muted"><input type="checkbox" checked={all} onChange={(event) => setAll(event.target.checked)} />같은 줄도 보기 · 다른 줄 {differing.length}개</label>}>
-      {shown.length === 0 ? <EmptyState>{rows.length ? '다른 설정이 없습니다.' : '비교할 문서가 없습니다.'}</EmptyState> : (
+    <Section title={title} aside={<label className="inline-flex items-center gap-1.5 text-xs font-normal text-muted"><input type="checkbox" checked={all} onChange={(event) => setAll(event.target.checked)} />{t('같은 줄도 보기 · 다른 줄')} {differing.length}{t('개')}</label>}>
+      {shown.length === 0 ? <EmptyState>{rows.length ? t('다른 설정이 없습니다.') : t('비교할 문서가 없습니다.')}</EmptyState> : (
         <TableWrap label={title}>
-          <thead><tr><Th>항목</Th><Th>왼쪽</Th><Th>오른쪽</Th></tr></thead>
+          <thead><tr><Th>{t('항목')}</Th><Th>{t('왼쪽')}</Th><Th>{t('오른쪽')}</Th></tr></thead>
           <tbody>
             {shown.map((row) => (
               <tr key={row.path} className={row.same ? '' : 'bg-warning-soft/40'}>
-                <Td label="항목" className="font-mono text-xs">{row.path}</Td>
-                <Td label="왼쪽" className={`break-all font-mono text-xs ${row.left === null ? 'text-muted' : ''}`}>{row.left ?? '없음'}</Td>
-                <Td label="오른쪽" className={`break-all font-mono text-xs ${row.right === null ? 'text-muted' : ''}`}>{row.right ?? '없음'}</Td>
+                <Td label={t('항목')} className="font-mono text-xs">{row.path}</Td>
+                <Td label={t('왼쪽')} className={`break-all font-mono text-xs ${row.left === null ? 'text-muted' : ''}`}>{row.left ?? t('없음')}</Td>
+                <Td label={t('오른쪽')} className={`break-all font-mono text-xs ${row.right === null ? 'text-muted' : ''}`}>{row.right ?? t('없음')}</Td>
               </tr>
             ))}
           </tbody>
@@ -136,6 +139,7 @@ function DiffTable({ title, rows }: { title: string; rows: DiffRow[] }) {
  * 옮겨 온 GeoServer 와 TASTEGEO 가 같게 내는지 확인할 때 쓴다. 읽기만 한다(대리: /api/compare/*).
  */
 export function ServerCompare() {
+  const t = useT();
   const servers = useServers();
   const current = activeServer(servers);
   const [left, setLeft] = useState(current?.id ?? servers.servers[0]?.id ?? '');
@@ -158,14 +162,14 @@ export function ServerCompare() {
 
   const run = async () => {
     setError(null);
-    if (!left || !right) { setError('두 연결을 고르세요.'); return; }
-    if (left === right) { setError('서로 다른 연결을 고르세요.'); return; }
-    if (!LAYER_NAME.test(layer.trim())) { setError('레이어 이름은 워크스페이스:이름 꼴이어야 합니다.'); return; }
+    if (!left || !right) { setError(t('두 연결을 고르세요.')); return; }
+    if (left === right) { setError(t('서로 다른 연결을 고르세요.')); return; }
+    if (!LAYER_NAME.test(layer.trim())) { setError(t('레이어 이름은 워크스페이스:이름 꼴이어야 합니다.')); return; }
     setBusy(true); setResult(null);
     try {
       const [a, b] = await Promise.all([side(left, layer.trim()), side(right, layer.trim())]);
       setResult({ left: a, right: b, layer: layer.trim() });
-    } catch (failure) { setError(failure instanceof Error ? failure.message : '비교하지 못했습니다.'); }
+    } catch (failure) { setError(failure instanceof Error ? failure.message : t('비교하지 못했습니다.')); }
     finally { setBusy(false); }
   };
 
@@ -175,53 +179,49 @@ export function ServerCompare() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow="연결" title="서버 비교" description="두 연결에서 같은 레이어의 설정 · 피처 수 · 그린 지도를 맞댑니다. 옮긴 뒤 같은 결과를 내는지 확인할 때 씁니다(읽기만)." />
+      <PageHeader eyebrow={t('연결')} title={t('서버 비교')} description={t('두 연결에서 같은 레이어의 설정 · 피처 수 · 그린 지도를 맞댑니다. 옮긴 뒤 같은 결과를 내는지 확인할 때 씁니다(읽기만).')} />
 
       <div className="grid items-end gap-3 md:grid-cols-[1fr_auto_1fr_1.2fr_auto]">
-        <label className={labelClass}>왼쪽
-          <select value={left} onChange={(event) => setLeft(event.target.value)} className={inputClass}>
+        <label className={labelClass}>{t('왼쪽')}<select value={left} onChange={(event) => setLeft(event.target.value)} className={inputClass}>
             {servers.servers.map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}
           </select>
         </label>
-        <button type="button" onClick={() => { setLeft(right); setRight(left); }} title="왼쪽 · 오른쪽 바꾸기" aria-label="왼쪽 · 오른쪽 바꾸기" className={`${buttonClass} !px-2.5`}><ArrowLeftRight size={14} aria-hidden="true" /></button>
-        <label className={labelClass}>오른쪽
-          <select value={right} onChange={(event) => setRight(event.target.value)} className={inputClass}>
-            <option value="">고르세요</option>
+        <button type="button" onClick={() => { setLeft(right); setRight(left); }} title={t('왼쪽 · 오른쪽 바꾸기')} aria-label={t('왼쪽 · 오른쪽 바꾸기')} className={`${buttonClass} !px-2.5`}><ArrowLeftRight size={14} aria-hidden="true" /></button>
+        <label className={labelClass}>{t('오른쪽')}<select value={right} onChange={(event) => setRight(event.target.value)} className={inputClass}>
+            <option value="">{t('고르세요')}</option>
             {servers.servers.map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}
           </select>
         </label>
-        <label className={labelClass}>레이어
-          <input value={layer} onChange={(event) => setLayer(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void run(); }} list="compare-layer-names" placeholder="워크스페이스:이름" className={`${inputClass} font-mono`} />
+        <label className={labelClass}>{t('레이어')}<input value={layer} onChange={(event) => setLayer(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void run(); }} list="compare-layer-names" placeholder={t('워크스페이스:이름')} className={`${inputClass} font-mono`} />
           <datalist id="compare-layer-names">{names.map((one) => <option key={one} value={one} />)}</datalist>
         </label>
         <button type="button" onClick={() => void run()} disabled={busy} className={primaryButtonClass}>
-          {busy ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <GitCompare size={14} aria-hidden="true" />}비교
-        </button>
+          {busy ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <GitCompare size={14} aria-hidden="true" />}{t('비교')}</button>
       </div>
 
-      {error ? <Notice tone="danger" onClose={() => setError(null)}>{error}</Notice> : null}
+      {error ? <Notice tone="danger" onClose={() => setError(null)}>{t(error)}</Notice> : null}
 
       {result ? (
         <>
-          <Section title="요약">
-            <TableWrap label="비교 요약">
-              <thead><tr><Th>항목</Th><Th>{label(result.left.server.id)}</Th><Th>{label(result.right.server.id)}</Th></tr></thead>
+          <Section title={t('요약')}>
+            <TableWrap label={t('비교 요약')}>
+              <thead><tr><Th>{t('항목')}</Th><Th>{label(result.left.server.id)}</Th><Th>{label(result.right.server.id)}</Th></tr></thead>
               <tbody>
-                <tr><Td label="항목">종류</Td><Td label="왼쪽">{result.left.server.kind === 'geoserver' ? 'GeoServer' : 'TASTEGEO'}</Td><Td label="오른쪽">{result.right.server.kind === 'geoserver' ? 'GeoServer' : 'TASTEGEO'}</Td></tr>
-                <tr><Td label="항목">원본</Td><Td label="왼쪽">{result.left.resourceKind === 'featuretype' ? '피처 타입' : result.left.resourceKind === 'coverage' ? '커버리지' : '—'}</Td><Td label="오른쪽">{result.right.resourceKind === 'featuretype' ? '피처 타입' : result.right.resourceKind === 'coverage' ? '커버리지' : '—'}</Td></tr>
-                <tr className={result.left.hits !== result.right.hits ? 'bg-warning-soft/40' : ''}><Td label="항목">피처 수</Td><Td label="왼쪽" className="tabular-nums">{result.left.hits?.toLocaleString('ko-KR') ?? '—'}</Td><Td label="오른쪽" className="tabular-nums">{result.right.hits?.toLocaleString('ko-KR') ?? '—'}</Td></tr>
-                <tr><Td label="항목">설정 차이</Td><Td label="왼쪽" className="tabular-nums" colSpan={2}>레이어 {layerRows.filter((row) => !row.same).length}줄 · 원본 {resourceRows.filter((row) => !row.same).length}줄</Td></tr>
-                {[...result.left.errors.map((one) => ['왼쪽', one]), ...result.right.errors.map((one) => ['오른쪽', one])].map(([where, text]) => (
-                  <tr key={where + text}><Td label="항목" className="text-danger">문제</Td><Td label="내용" colSpan={2} className="text-danger">{where}: {text}</Td></tr>
+                <tr><Td label={t('항목')}>{t('종류')}</Td><Td label={t('왼쪽')}>{result.left.server.kind === 'geoserver' ? 'GeoServer' : 'TASTEGEO'}</Td><Td label={t('오른쪽')}>{result.right.server.kind === 'geoserver' ? 'GeoServer' : 'TASTEGEO'}</Td></tr>
+                <tr><Td label={t('항목')}>{t('원본')}</Td><Td label={t('왼쪽')}>{result.left.resourceKind === 'featuretype' ? t('피처 타입') : result.left.resourceKind === 'coverage' ? t('커버리지') : '—'}</Td><Td label={t('오른쪽')}>{result.right.resourceKind === 'featuretype' ? t('피처 타입') : result.right.resourceKind === 'coverage' ? t('커버리지') : '—'}</Td></tr>
+                <tr className={result.left.hits !== result.right.hits ? 'bg-warning-soft/40' : ''}><Td label={t('항목')}>{t('피처 수')}</Td><Td label={t('왼쪽')} className="tabular-nums">{result.left.hits?.toLocaleString(currentTag()) ?? '—'}</Td><Td label={t('오른쪽')} className="tabular-nums">{result.right.hits?.toLocaleString(currentTag()) ?? '—'}</Td></tr>
+                <tr><Td label={t('항목')}>{t('설정 차이')}</Td><Td label={t('왼쪽')} className="tabular-nums" colSpan={2}>{t('레이어')} {layerRows.filter((row) => !row.same).length}{t('줄 · 원본')} {resourceRows.filter((row) => !row.same).length}{t('줄')}</Td></tr>
+                {[...result.left.errors.map((one) => [t('왼쪽'), one]), ...result.right.errors.map((one) => [t('오른쪽'), one])].map(([where, text]) => (
+                  <tr key={where + text}><Td label={t('항목')} className="text-danger">{t('문제')}</Td><Td label={t('내용')} colSpan={2} className="text-danger">{where}: {text}</Td></tr>
                 ))}
               </tbody>
             </TableWrap>
           </Section>
-          <Section title="그린 지도"><MapDiff result={result} /></Section>
-          <DiffTable title="레이어 설정" rows={layerRows} />
-          <DiffTable title="원본 설정(피처 타입 · 커버리지)" rows={resourceRows} />
+          <Section title={t('그린 지도')}><MapDiff result={result} /></Section>
+          <DiffTable title={t('레이어 설정')} rows={layerRows} />
+          <DiffTable title={t('원본 설정(피처 타입 · 커버리지)')} rows={resourceRows} />
         </>
-      ) : !busy ? <EmptyState>두 연결과 레이어를 고르고 「비교」를 누르세요.</EmptyState> : null}
+      ) : !busy ? <EmptyState>{t('두 연결과 레이어를 고르고 「비교」를 누르세요.')}</EmptyState> : null}
     </div>
   );
 }

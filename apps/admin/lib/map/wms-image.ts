@@ -1,3 +1,4 @@
+import { k, kf } from '@/lib/i18n/format';
 // WMS 그림 받기 — 지도 미리보기와 레이어 상세가 함께 쓴다(브라우저 전용).
 // 그림이 아닌 응답(레이어 없음 · ServiceException · 서버 꺼짐)을 OpenLayers 가 풀다가 콘솔 오류
 // (EncodingError: The source image cannot be decoded)를 남기지 않게, 직접 받아 빈 그림을 넣고 서버의 오류 글을 알린다.
@@ -28,11 +29,11 @@ export function wmsImageLoader(onError: (message: string) => void) {
         return;
       }
       const text = await response.text().catch(() => '');
-      const reason = wmsErrorText(text) || (response.ok ? `그림이 아닌 응답(${type.split(';')[0] || '형식 없음'})` : `HTTP ${response.status}`);
-      onError(`WMS 지도를 불러오지 못했습니다 — ${reason}`);
+      const reason = wmsErrorText(text) || (response.ok ? kf('그림이 아닌 응답({0})', type.split(';')[0] || k('형식 없음')) : `HTTP ${response.status}`);
+      onError(kf('WMS 지도를 불러오지 못했습니다 — {0}', reason));
       image.src = BLANK_PNG;
     }).catch(() => {
-      onError('WMS 지도를 불러오지 못했습니다. 서버 연결을 확인하세요.');
+      onError(k('WMS 지도를 불러오지 못했습니다. 서버 연결을 확인하세요.'));
       image.src = BLANK_PNG;
     });
   };

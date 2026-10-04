@@ -1,5 +1,9 @@
 import type { Metadata } from 'next';
+import { getT } from '@/lib/i18n/server';
 import { ResourceManager } from '@/components/resource-manager';
 export default function Page() { return <ResourceManager resource="feature-types" />; }
 
-export const metadata: Metadata = { title: '피처 타입' };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t('피처 타입') };
+}

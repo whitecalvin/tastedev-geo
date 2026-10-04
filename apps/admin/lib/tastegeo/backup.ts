@@ -3,6 +3,7 @@
 // 브라우저에서도 쓰므로 node 모듈을 가져오지 않는다.
 
 import type { ServerConnectionView } from '@/lib/servers/kinds';
+import { k } from '@/lib/i18n/format';
 
 export const BACKUP_KIND = 'tastegeo-admin-backup';
 export const BACKUP_VERSION = 1;
@@ -51,12 +52,12 @@ const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(v
 /** 올린 파일을 검사한다. 관리 콘솔 백업과, 서버에서 바로 받은 상태 문서(tastegeo-state.json)를 모두 받는다. */
 export function parseBundle(text: string): { bundle: BackupBundle } | { error: string } {
   let value: unknown;
-  try { value = JSON.parse(text); } catch { return { error: 'JSON 파일이 아닙니다.' }; }
+  try { value = JSON.parse(text); } catch { return { error: k('JSON 파일이 아닙니다.') }; }
   if (isRecord(value) && 'schema_version' in value && isRecord(value.catalog)) {
     return { bundle: { kind: BACKUP_KIND, version: BACKUP_VERSION, createdAt: '', source: null, state: value, connections: [] } };
   }
-  if (!isRecord(value) || value.kind !== BACKUP_KIND) return { error: 'TASTEGEO 관리 콘솔 백업 파일이 아닙니다.' };
-  if (typeof value.version !== 'number' || value.version > BACKUP_VERSION) return { error: '이 관리 콘솔보다 새 판의 백업입니다.' };
+  if (!isRecord(value) || value.kind !== BACKUP_KIND) return { error: k('TASTEGEO 관리 콘솔 백업 파일이 아닙니다.') };
+  if (typeof value.version !== 'number' || value.version > BACKUP_VERSION) return { error: k('이 관리 콘솔보다 새 판의 백업입니다.') };
   const state = isRecord(value.state) && isRecord(value.state.catalog) ? value.state : null;
   const connections = Array.isArray(value.connections) ? value.connections.filter((one): one is BackupConnection =>
     isRecord(one) && typeof one.name === 'string' && (one.kind === 'tastegeo' || one.kind === 'geoserver') && typeof one.baseUrl === 'string') : [];
@@ -87,5 +88,5 @@ export function connectionsToRestore(backup: BackupConnection[], existing: Pick<
 }
 
 export const SUMMARY_LABELS: Array<[keyof StateSummary, string]> = [
-  ['workspaces', '워크스페이스'], ['stores', '저장소'], ['resources', '원본'], ['styles', '스타일'], ['layers', '레이어'], ['layerGroups', '레이어 그룹'],
+  ['workspaces', k('워크스페이스')], ['stores', k('저장소')], ['resources', k('원본')], ['styles', k('스타일')], ['layers', k('레이어')], ['layerGroups', k('레이어 그룹')],
 ];

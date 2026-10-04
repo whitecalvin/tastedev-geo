@@ -15,6 +15,7 @@ import { Notice } from '@/components/ui/notice';
 import { TableWrap, Th, Td } from '@/components/ui/table';
 import { buttonClass } from '@/lib/ui';
 import { JsonViewer } from './json-viewer';
+import { currentTag, useT } from '@/lib/i18n/client';
 
 /**
  * 레이어 상세 — 지도(그 레이어의 범위로) · 속성 표(처음 20개) · 좌표계와 범위 · 스타일과 범례 · Capabilities 항목을 한 화면에.
@@ -40,6 +41,7 @@ function styleHref(_workspace: string, style: string): string {
 }
 
 export function LayerDetail() {
+  const t = useT();
   const params = useSearchParams();
   const workspace = params.get('workspace')?.slice(0, 160) ?? '';
   const name = params.get('name')?.slice(0, 160) ?? '';
@@ -57,67 +59,67 @@ export function LayerDetail() {
       .then(async (response) => {
         if (!response.ok) throw new Error(await readError(response));
         const parsed = parseLayerRest(await response.json());
-        if (!parsed) throw new Error('레이어 문서를 읽지 못했습니다.');
+        if (!parsed) throw new Error(t('레이어 문서를 읽지 못했습니다.'));
         if (alive) setRest({ state: 'ready', value: parsed });
       })
-      .catch((error: unknown) => { if (alive) setRest({ state: 'failed', message: error instanceof Error ? error.message : '레이어를 불러오지 못했습니다.' }); });
+      .catch((error: unknown) => { if (alive) setRest({ state: 'failed', message: error instanceof Error ? error.message : t('레이어를 불러오지 못했습니다.') }); });
     fetch('/api/tastegeo/services/wms?view=capabilities', { cache: 'no-store' })
       .then(async (response) => {
         if (!response.ok) throw new Error(await readError(response));
         const found = findCapabilitiesLayer(await response.text(), workspace, name, new DOMParser());
         if (alive) setCaps({ state: 'ready', value: found });
       })
-      .catch((error: unknown) => { if (alive) setCaps({ state: 'failed', message: error instanceof Error ? error.message : 'Capabilities 를 불러오지 못했습니다.' }); });
+      .catch((error: unknown) => { if (alive) setCaps({ state: 'failed', message: error instanceof Error ? error.message : t('Capabilities 를 불러오지 못했습니다.') }); });
     fetch(`/api/tastegeo/features?${new URLSearchParams({ layer: qualified, count: String(SAMPLE) })}`, { cache: 'no-store' })
       .then(async (response) => {
         const type = response.headers.get('content-type') ?? '';
         if (!response.ok || !type.includes('json')) throw new Error(await readError(response));
         const value = await response.json();
-        if ((value as { status?: unknown })?.status && !(value as { features?: unknown }).features) throw new Error((value as ApiErrorBody).message ?? '속성을 받지 못했습니다.');
+        if ((value as { status?: unknown })?.status && !(value as { features?: unknown }).features) throw new Error((value as ApiErrorBody).message ?? t('속성을 받지 못했습니다.'));
         if (alive) setSample({ state: 'ready', value: parseFeatureSample(value) });
       })
-      .catch((error: unknown) => { if (alive) setSample({ state: 'failed', message: error instanceof Error ? error.message : '속성을 받지 못했습니다.' }); });
+      .catch((error: unknown) => { if (alive) setSample({ state: 'failed', message: error instanceof Error ? error.message : t('속성을 받지 못했습니다.') }); });
     return () => { alive = false; };
-  }, [workspace, name, qualified]);
+  }, [workspace, name, qualified, t]);
 
   if (!workspace || !name) {
-    return <Notice tone="danger" title="레이어를 고르세요">주소에 workspace 와 name 이 필요합니다. 왼쪽 트리에서 레이어를 누르세요.</Notice>;
+    return <Notice tone="danger" title={t('레이어를 고르세요')}>{t('주소에 workspace 와 name 이 필요합니다. 왼쪽 트리에서 레이어를 누르세요.')}</Notice>;
   }
 
   const info = rest.state === 'ready' ? rest.value : null;
   const layerCaps = caps.state === 'ready' ? caps.value : null;
   const vector = info?.type ? info.type.toUpperCase() === 'VECTOR' : sample.state === 'ready' ? true : sample.state === 'failed' ? false : null;
   // 종류 — GeoServer 는 REST 가 알려 주고, TASTEGEO 는 속성(WFS)을 받을 수 있으면 벡터로 본다. 레이어부터 못 읽었으면 모른다.
-  const kind = info?.type ? (info.type.toUpperCase() === 'RASTER' ? '래스터' : info.type.toUpperCase() === 'VECTOR' ? '벡터' : info.type)
-    : rest.state === 'failed' ? '—' : vector === null ? '확인 중' : vector ? '벡터' : '래스터이거나 WFS 로 내지 않음';
+  const kind = info?.type ? (info.type.toUpperCase() === 'RASTER' ? t('래스터') : info.type.toUpperCase() === 'VECTOR' ? t('벡터') : info.type)
+    : rest.state === 'failed' ? '—' : vector === null ? t('확인 중') : vector ? t('벡터') : t('래스터이거나 WFS 로 내지 않음');
   const geometry = sample.state === 'ready' && sample.value.geometryTypes.length ? sample.value.geometryTypes.join(', ') : null;
   const styles = [...new Set([...(info?.styles ?? []), ...(layerCaps?.styles.map((one) => one.name) ?? [])])].filter((one) => one !== info?.defaultStyle);
   const legendStyle = info?.defaultStyle ?? '';
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow={`카탈로그 › 레이어 · ${workspace}`} title={layerCaps?.title ?? name} description={qualified}>
-        <Link href={`${catalogHref('layers', { workspace, name })}&action=edit`} className={buttonClass}><Pencil size={14} aria-hidden="true" />수정</Link>
-        <Link href={catalogHref('layers', { workspace })} className={buttonClass}><List size={14} aria-hidden="true" />레이어 목록</Link>
-        <Link href="/admin/map-preview" className={buttonClass}><MapIcon size={14} aria-hidden="true" />지도 미리보기</Link>
+      <PageHeader eyebrow={t('카탈로그 › 레이어 · {0}', workspace)} title={layerCaps?.title ?? name} description={qualified}>
+        <Link href={`${catalogHref('layers', { workspace, name })}&action=edit`} className={buttonClass}><Pencil size={14} aria-hidden="true" />{t('수정')}</Link>
+        <Link href={catalogHref('layers', { workspace })} className={buttonClass}><List size={14} aria-hidden="true" />{t('레이어 목록')}</Link>
+        <Link href="/admin/map-preview" className={buttonClass}><MapIcon size={14} aria-hidden="true" />{t('지도 미리보기')}</Link>
       </PageHeader>
 
-      {rest.state === 'failed' ? <Notice tone="danger" title="레이어를 불러오지 못했습니다">{rest.message}</Notice> : null}
+      {rest.state === 'failed' ? <Notice tone="danger" title={t('레이어를 불러오지 못했습니다')}>{t(rest.message)}</Notice> : null}
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
         <div className="flex min-w-0 flex-col gap-6">
           <LayerMap layer={qualified} bbox={layerCaps?.bbox ?? null} />
 
           <Section
-            title="속성"
-            aside={sample.state === 'ready' ? (sample.value.total !== null ? `전체 ${sample.value.total.toLocaleString('ko-KR')}개 중 ${sample.value.rows.length}개` : `처음 ${sample.value.rows.length}개`) : undefined}
-            description={geometry ? `도형: ${geometry}` : undefined}
+            title={t('속성')}
+            aside={sample.state === 'ready' ? (sample.value.total !== null ? t('전체 {0}개 중 {1}개', sample.value.total.toLocaleString(currentTag()), sample.value.rows.length) : t('처음 {0}개', sample.value.rows.length)) : undefined}
+            description={geometry ? t('도형: {0}', geometry) : undefined}
           >
-            {sample.state === 'loading' ? <p className="flex items-center gap-2 text-sm text-muted"><LoaderCircle size={14} className="animate-spin" aria-hidden="true" />받는 중…</p> : null}
-            {sample.state === 'failed' ? <p className="text-sm text-muted">속성 표를 볼 수 없습니다{vector === false ? '(래스터 레이어이거나 WFS 로 내지 않는 레이어)' : ''} — {sample.message}</p> : null}
-            {sample.state === 'ready' && sample.value.rows.length === 0 ? <p className="text-sm text-muted">피처가 없습니다.</p> : null}
+            {sample.state === 'loading' ? <p className="flex items-center gap-2 text-sm text-muted"><LoaderCircle size={14} className="animate-spin" aria-hidden="true" />{t('받는 중…')}</p> : null}
+            {sample.state === 'failed' ? <p className="text-sm text-muted">{t('속성 표를 볼 수 없습니다')}{vector === false ? t('(래스터 레이어이거나 WFS 로 내지 않는 레이어)') : ''} — {t(sample.message)}</p> : null}
+            {sample.state === 'ready' && sample.value.rows.length === 0 ? <p className="text-sm text-muted">{t('피처가 없습니다.')}</p> : null}
             {sample.state === 'ready' && sample.value.rows.length ? (
-              <TableWrap label={`${name} 속성 표`}>
+              <TableWrap label={t('{0} 속성 표', name)}>
                 <thead><tr>{sample.value.columns.map((column) => <Th key={column}>{column}</Th>)}</tr></thead>
                 <tbody>
                   {sample.value.rows.map((row, index) => (
@@ -132,47 +134,47 @@ export function LayerDetail() {
         </div>
 
         <div className="flex min-w-0 flex-col gap-6">
-          <Section title="정보">
+          <Section title={t('정보')}>
             <dl className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
-              <dt className="text-muted">이름</dt><dd className="break-all font-mono">{qualified}</dd>
-              <dt className="text-muted">종류</dt><dd>{kind}{geometry ? ` · ${geometry}` : ''}</dd>
-              <dt className="text-muted">원본</dt><dd className="break-all font-mono">{info?.resource ?? (rest.state === 'loading' ? '…' : '—')}</dd>
-              <dt className="text-muted">기본 스타일</dt>
+              <dt className="text-muted">{t('이름')}</dt><dd className="break-all font-mono">{qualified}</dd>
+              <dt className="text-muted">{t('종류')}</dt><dd>{kind}{geometry ? ` · ${geometry}` : ''}</dd>
+              <dt className="text-muted">{t('원본')}</dt><dd className="break-all font-mono">{info?.resource ?? (rest.state === 'loading' ? '…' : '—')}</dd>
+              <dt className="text-muted">{t('기본 스타일')}</dt>
               <dd className="break-all">{info?.defaultStyle ? <Link href={styleHref(workspace, info.defaultStyle)} className="font-mono text-accent">{info.defaultStyle}</Link> : rest.state === 'loading' ? '…' : '—'}</dd>
-              {styles.length ? <><dt className="text-muted">다른 스타일</dt><dd className="flex flex-wrap gap-x-2 font-mono">{styles.map((one) => <Link key={one} href={styleHref(workspace, one)} className="text-accent">{one}</Link>)}</dd></> : null}
-              <dt className="text-muted">조회</dt><dd>{(info?.queryable ?? layerCaps?.queryable) ? 'GetFeatureInfo 가능' : info || layerCaps ? '조회 안 됨' : '…'}</dd>
-              <dt className="text-muted">경위도 범위</dt>
+              {styles.length ? <><dt className="text-muted">{t('다른 스타일')}</dt><dd className="flex flex-wrap gap-x-2 font-mono">{styles.map((one) => <Link key={one} href={styleHref(workspace, one)} className="text-accent">{one}</Link>)}</dd></> : null}
+              <dt className="text-muted">{t('조회')}</dt><dd>{(info?.queryable ?? layerCaps?.queryable) ? t('GetFeatureInfo 가능') : info || layerCaps ? t('조회 안 됨') : '…'}</dd>
+              <dt className="text-muted">{t('경위도 범위')}</dt>
               <dd className="font-mono text-xs">{layerCaps?.bbox ? `${layerCaps.bbox.map((one) => one.toFixed(5)).join(', ')}` : caps.state === 'loading' ? '…' : '—'}</dd>
-              <dt className="text-muted">좌표계</dt>
-              <dd className="font-mono text-xs">{layerCaps?.crs.length ? <span title={layerCaps.crs.join('\n')}>{layerCaps.crs.slice(0, 6).join(', ')}{layerCaps.crs.length > 6 ? ` 외 ${layerCaps.crs.length - 6}개` : ''}</span> : caps.state === 'loading' ? '…' : '—'}</dd>
+              <dt className="text-muted">{t('좌표계')}</dt>
+              <dd className="font-mono text-xs">{layerCaps?.crs.length ? <span title={layerCaps.crs.join('\n')}>{layerCaps.crs.slice(0, 6).join(', ')}{layerCaps.crs.length > 6 ? t(' 외 {0}개', layerCaps.crs.length - 6) : ''}</span> : caps.state === 'loading' ? '…' : '—'}</dd>
             </dl>
           </Section>
 
-          <Section title="범례">
+          <Section title={t('범례')}>
             {/* 서버가 범례를 못 그리면(래스터 · 스타일 없음 등) 그림을 감춘다. */}
             {/* eslint-disable-next-line @next/next/no-img-element -- 관리 API 를 거치는 WMS 범례 그림 */}
             <img
               src={`/api/tastegeo/map?${new URLSearchParams({ SERVICE: 'WMS', VERSION: '1.3.0', REQUEST: 'GetLegendGraphic', FORMAT: 'image/png', LAYER: qualified, ...(legendStyle ? { STYLE: legendStyle } : {}) })}`}
-              alt={`${name} 범례`}
+              alt={t('{0} 범례', name)}
               className="max-w-full rounded bg-white p-2"
               onError={(event) => { event.currentTarget.hidden = true; event.currentTarget.nextElementSibling?.removeAttribute('hidden'); }}
             />
-            <p hidden className="text-sm text-muted">범례를 그리지 못했습니다.</p>
+            <p hidden className="text-sm text-muted">{t('범례를 그리지 못했습니다.')}</p>
           </Section>
 
-          <Section title="Capabilities" description="WMS GetCapabilities 의 이 레이어 항목">
-            {caps.state === 'loading' ? <p className="text-sm text-muted">받는 중…</p> : null}
-            {caps.state === 'failed' ? <p className="text-sm text-danger">{caps.message}</p> : null}
-            {caps.state === 'ready' && !layerCaps ? <p className="text-sm text-muted">WMS Capabilities 에 이 레이어가 없습니다(꺼져 있거나 WMS 로 내지 않는 레이어).</p> : null}
+          <Section title="Capabilities" description={t('WMS GetCapabilities 의 이 레이어 항목')}>
+            {caps.state === 'loading' ? <p className="text-sm text-muted">{t('받는 중…')}</p> : null}
+            {caps.state === 'failed' ? <p className="text-sm text-danger">{t(caps.message)}</p> : null}
+            {caps.state === 'ready' && !layerCaps ? <p className="text-sm text-muted">{t('WMS Capabilities 에 이 레이어가 없습니다(꺼져 있거나 WMS 로 내지 않는 레이어).')}</p> : null}
             {layerCaps ? (
               <dl className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
-                <dt className="text-muted">이름</dt><dd className="break-all font-mono">{layerCaps.name}</dd>
-                <dt className="text-muted">제목</dt><dd>{layerCaps.title ?? '—'}</dd>
-                <dt className="text-muted">요약</dt><dd className="whitespace-pre-line">{layerCaps.abstract ?? '—'}</dd>
-                <dt className="text-muted">키워드</dt><dd>{layerCaps.keywords.length ? layerCaps.keywords.join(', ') : '—'}</dd>
+                <dt className="text-muted">{t('이름')}</dt><dd className="break-all font-mono">{layerCaps.name}</dd>
+                <dt className="text-muted">{t('제목')}</dt><dd>{layerCaps.title ?? '—'}</dd>
+                <dt className="text-muted">{t('요약')}</dt><dd className="whitespace-pre-line">{layerCaps.abstract ?? '—'}</dd>
+                <dt className="text-muted">{t('키워드')}</dt><dd>{layerCaps.keywords.length ? layerCaps.keywords.join(', ') : '—'}</dd>
               </dl>
             ) : null}
-            <Link href="/admin/services/wms" className="mt-3 inline-flex items-center gap-1 text-xs text-accent"><ExternalLink size={12} aria-hidden="true" />WMS 서비스 화면</Link>
+            <Link href="/admin/services/wms" className="mt-3 inline-flex items-center gap-1 text-xs text-accent"><ExternalLink size={12} aria-hidden="true" />{t('WMS 서비스 화면')}</Link>
           </Section>
         </div>
       </div>
@@ -182,6 +184,7 @@ export function LayerDetail() {
 
 /** 그 레이어만 그리는 지도 — 경위도 범위가 있으면 거기로 맞추고, 누르면 GetFeatureInfo. */
 function LayerMap({ layer, bbox }: { layer: string; bbox: [number, number, number, number] | null }) {
+  const t = useT();
   const element = useRef<HTMLDivElement>(null);
   const mapRef = useRef<import('ol/Map').default | null>(null);
   const fitRef = useRef<((box: [number, number, number, number]) => void) | null>(null);
@@ -205,7 +208,7 @@ function LayerMap({ layer, bbox }: { layer: string; bbox: [number, number, numbe
         const url = source.getFeatureInfoUrl(event.coordinate, view.getResolution() ?? 1, 'EPSG:3857', { INFO_FORMAT: 'application/json', FEATURE_COUNT: 5 });
         if (!url) return;
         try { const response = await fetch(url); const text = await response.text(); if (!response.ok) throw new Error(text); try { setInfo(JSON.parse(text)); } catch { setInfo({ response: text }); } }
-        catch (caught) { setInfo({ error: caught instanceof Error ? caught.message.slice(0, 300) : 'GetFeatureInfo 요청 실패' }); }
+        catch (caught) { setInfo({ error: caught instanceof Error ? caught.message.slice(0, 300) : t('GetFeatureInfo 요청 실패') }); }
       });
       fitRef.current = (box) => {
         const extent = projModule.transformExtent(box, 'EPSG:4326', 'EPSG:3857');
@@ -215,22 +218,22 @@ function LayerMap({ layer, bbox }: { layer: string; bbox: [number, number, numbe
       setReady(true);
     });
     return () => { disposed = true; mapRef.current?.setTarget(undefined); mapRef.current = null; };
-  }, [layer]);
+  }, [layer, t]);
 
   useEffect(() => { if (ready && bbox) fitRef.current?.(bbox); }, [ready, bbox]);
 
   return (
-    <Section title="지도" aside={loading ? '그리는 중…' : undefined}>
+    <Section title={t('지도')} aside={loading ? t('그리는 중…') : undefined}>
       <div className="relative">
-        <div ref={element} className="h-[24rem] w-full overflow-hidden rounded border border-line bg-[var(--bg-deep)]" aria-label={`${layer} 지도`} />
+        <div ref={element} className="h-[24rem] w-full overflow-hidden rounded border border-line bg-[var(--bg-deep)]" aria-label={t('{0} 지도', layer)} />
         {bbox ? (
-          <button type="button" onClick={() => fitRef.current?.(bbox)} className="absolute right-2 top-2 grid size-8 place-items-center rounded bg-surface text-muted shadow hover:text-ink" title="레이어 범위로" aria-label="레이어 범위로">
+          <button type="button" onClick={() => fitRef.current?.(bbox)} className="absolute right-2 top-2 grid size-8 place-items-center rounded bg-surface text-muted shadow hover:text-ink" title={t('레이어 범위로')} aria-label={t('레이어 범위로')}>
             <Crosshair size={15} aria-hidden="true" />
           </button>
         ) : null}
       </div>
-      {error ? <Notice tone="danger">{error}</Notice> : null}
-      <p className="mt-2 text-xs text-muted">지도를 누르면 그 자리의 피처 정보(GetFeatureInfo)가 아래에 나옵니다.</p>
+      {error ? <Notice tone="danger">{t(error)}</Notice> : null}
+      <p className="mt-2 text-xs text-muted">{t('지도를 누르면 그 자리의 피처 정보(GetFeatureInfo)가 아래에 나옵니다.')}</p>
       {info ? <JsonViewer value={info} className="mt-2 max-h-64" /> : null}
     </Section>
   );

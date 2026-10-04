@@ -1,6 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
+import { tr } from '@/lib/i18n/client';
 
 // 요청 기록 — 이 관리 화면이 서버(관리 API)에 보낸 요청을 아래 서랍(components/bottom-drawer.tsx)에 보인다.
 // window.fetch 를 한 번 감싸 /api/tastegeo · /api/servers · /api/auth/password 요청만 적는다(최근 300개, 이 탭의 메모리에만).
@@ -59,7 +60,7 @@ export function installRequestLog() {
     const path = pathOf(input);
     if (!path || !WATCHED.test(path)) return original(input, init);
     const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
-    const body = typeof init?.body === 'string' ? redactBody(init.body).slice(0, 4000) : init?.body ? '(글이 아닌 본문)' : null;
+    const body = typeof init?.body === 'string' ? redactBody(init.body).slice(0, 4000) : init?.body ? tr('(글이 아닌 본문)') : null;
     const entry: RequestEntry = { id: nextId++, at: Date.now(), method, url: path, status: null, ms: null, failed: false, requestBody: body, responseText: null, error: null };
     entries = [...entries, entry];
     emit();
@@ -74,7 +75,7 @@ export function installRequestLog() {
       }
       return response;
     } catch (error) {
-      update({ ms: Math.round(performance.now() - started), failed: true, error: error instanceof Error ? error.message : '요청 실패' });
+      update({ ms: Math.round(performance.now() - started), failed: true, error: error instanceof Error ? error.message : tr('요청 실패') });
       throw error;
     }
   };

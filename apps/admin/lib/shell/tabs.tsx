@@ -6,6 +6,7 @@
 // 탭을 끌어 다른 탭 위에 놓으면 그 자리로 옮겨진다(`onReorder`) — 차례는 부르는 쪽이 남긴다.
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useT } from '@/lib/i18n/client';
 
 export type TabShown = {
   key: string;
@@ -23,6 +24,7 @@ export type TabShown = {
 };
 
 export function TabBar({ tabs, active, onActive, onClose, onReorder, onPin, children }: { tabs: TabShown[]; active: string; onActive: (key: string) => void; onClose: (key: string) => void; onReorder?: (from: string, to: string) => void; onPin?: (key: string) => void; children?: ReactNode }) {
+  const t = useT();
   const [listing, setListing] = useState(false);
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
@@ -94,18 +96,18 @@ export function TabBar({ tabs, active, onActive, onClose, onReorder, onPin, chil
             setOver(null);
             if (from && from !== tab.key) onReorder?.(from, tab.key);
           }}
-          title={[tab.hint, tab.preview ? "미리보기 탭 — 두 번 누르면 고정" : null, onReorder ? "끌어서 차례를 바꿉니다" : null].filter(Boolean).join("\n") || undefined}
+          title={[tab.hint, tab.preview ? t('미리보기 탭 — 두 번 누르면 고정') : null, onReorder ? t('끌어서 차례를 바꿉니다') : null].filter(Boolean).join("\n") || undefined}
         >
           {tab.icon ? <span style={{ color: tab.tone ?? "var(--accent)" }}>{tab.icon}</span> : null}
           <span className={tab.preview ? "title preview" : "title"}>{tab.title}</span>
-          {tab.dirty ? <span className="dirty" aria-label="저장하지 않음">●</span> : null}
+          {tab.dirty ? <span className="dirty" aria-label={t('저장하지 않음')}>●</span> : null}
           <span
             className="close"
             onClick={(event) => {
               event.stopPropagation();
               onClose(tab.key);
             }}
-            aria-label={`${tab.title} 닫기`}
+            aria-label={t('{0} 닫기', tab.title)}
           >
             ×
           </span>
@@ -114,7 +116,7 @@ export function TabBar({ tabs, active, onActive, onClose, onReorder, onPin, chil
       </div>
       {tabs.length > 0 ? (
         <div className="tabs-more" ref={more}>
-          <button type="button" className={listing ? "on" : undefined} aria-label={`열린 탭 ${tabs.length}개 목록`} title={`열린 탭 ${tabs.length}개 — 목록에서 고릅니다`} aria-haspopup="menu" aria-expanded={listing} onClick={() => setListing((was) => !was)}>
+          <button type="button" className={listing ? "on" : undefined} aria-label={t('열린 탭 {0}개 목록', tabs.length)} title={t('열린 탭 {0}개 — 목록에서 고릅니다', tabs.length)} aria-haspopup="menu" aria-expanded={listing} onClick={() => setListing((was) => !was)}>
             ▾<span className="count">{tabs.length}</span>
           </button>
           {listing ? (
@@ -128,7 +130,7 @@ export function TabBar({ tabs, active, onActive, onClose, onReorder, onPin, chil
                   <span
                     className="close"
                     role="button"
-                    aria-label={`${tab.title} 닫기`}
+                    aria-label={t('{0} 닫기', tab.title)}
                     onClick={(event) => {
                       event.stopPropagation();
                       onClose(tab.key);

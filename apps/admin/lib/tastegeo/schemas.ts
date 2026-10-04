@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import type { ResourceId } from './resources';
 import { isStyleResource } from './resources';
+import { k, kf } from '@/lib/i18n/format';
 
-const safeName = z.string().trim().min(1).max(160).regex(/^[^/\\?#%&]+$/, '이름에 경로 또는 쿼리 문자를 사용할 수 없습니다.');
+const safeName = z.string().trim().min(1).max(160).regex(/^[^/\\?#%&]+$/, k('이름에 경로 또는 쿼리 문자를 사용할 수 없습니다.'));
 const jsonObject = z.record(z.string(), z.unknown());
 
 export const scopeSchema = z.object({
@@ -21,12 +22,12 @@ export function validateResourceName(value: unknown): string {
 }
 
 export function validateResourcePayload(resource: ResourceId, value: unknown): unknown {
-  if (isStyleResource(resource)) return z.string().min(40).max(512_000).refine((text) => /<StyledLayerDescriptor\b/.test(text), 'SLD 루트 요소가 필요합니다.').parse(value);
+  if (isStyleResource(resource)) return z.string().min(40).max(512_000).refine((text) => /<StyledLayerDescriptor\b/.test(text), k('SLD 루트 요소가 필요합니다.')).parse(value);
   const wrapper: Record<ResourceId, string> = {
     workspaces: 'workspace', namespaces: 'namespace', datastores: 'dataStore', 'feature-types': 'featureType',
     layers: 'layer', styles: 'style', 'global-styles': 'style', 'layer-groups': 'layerGroup', 'coverage-stores': 'coverageStore', coverages: 'coverage',
   };
-  return jsonObject.refine((object) => object[wrapper[resource]] && typeof object[wrapper[resource]] === 'object', `${wrapper[resource]} wrapper가 필요합니다.`).parse(value);
+  return jsonObject.refine((object) => object[wrapper[resource]] && typeof object[wrapper[resource]] === 'object', kf('{0} wrapper가 필요합니다.', wrapper[resource])).parse(value);
 }
 
 export const dangerConfirmationSchema = z.object({ confirmation: z.enum(['RELOAD', 'RESET']) });

@@ -7,6 +7,10 @@ import { itemOfPath } from '@/lib/navigation';
 import { closed, reordered } from '@/lib/shell/bench';
 import { TabBar } from '@/lib/shell/tabs';
 import { selectServer, useServers } from '@/components/servers/server-store';
+import { useT } from '@/lib/i18n/client';
+import { createTranslator, type Translate } from '@/lib/i18n/format';
+
+const KOREAN = createTranslator('ko', null);
 
 /**
  * 본문 위의 탭 줄 — 여러 화면(레이어 · 스타일 · 카탈로그 …)을 열어 두고 오간다(관리 화면 고도화 2단계).
@@ -51,23 +55,24 @@ function restore() {
 }
 
 /** 주소에서 탭 이름 · 설명 · 묶음을 정한다(이름 매개변수가 있으면 그 이름). */
-export function describeLocation(pathname: string, search: URLSearchParams): { title: string; hint: string; section: string } {
+/** t — 그리는 쪽의 번역 함수(시험 · 기본은 한국어 원문). */
+export function describeLocation(pathname: string, search: URLSearchParams, t: Translate = KOREAN): { title: string; hint: string; section: string } {
   const item = itemOfPath(pathname);
   const name = search.get('name');
   const workspace = search.get('workspace');
   const special: Record<string, string> = {
-    '/admin/catalog/new-store': '저장소 마법사', '/admin/catalog/layers/view': '레이어', '/admin/catalog/styles/edit': '스타일',
-    '/admin/servers': '연결 관리', '/admin/servers/compare': '서버 비교', '/admin/servers/migration': '마이그레이션 점검', '/admin/system/account': '관리자 계정', '/admin/system/users': '운영자 계정', '/admin/system/audit': '감사 기록',
+    '/admin/catalog/new-store': t('저장소 마법사'), '/admin/catalog/layers/view': t('레이어'), '/admin/catalog/styles/edit': t('스타일'),
+    '/admin/servers': t('연결 관리'), '/admin/servers/compare': t('서버 비교'), '/admin/servers/migration': t('마이그레이션 점검'), '/admin/system/account': t('관리자 계정'), '/admin/system/users': t('운영자 계정'), '/admin/system/audit': t('감사 기록'),
   };
-  const kind = special[pathname] ?? item?.label ?? '화면';
+  const kind = special[pathname] ?? (item ? t(item.label) : t('화면'));
   const section = pathname.startsWith('/admin/catalog/styles/edit') ? 'style'
     : pathname.startsWith('/admin/catalog/layers/view') ? 'layer'
       : pathname === '/admin/catalog/new-store' ? 'wizard'
         : pathname.startsWith('/admin/catalog/') ? 'catalog' : 'page';
-  const title = pathname === '/admin/catalog/styles/edit' && search.get('new') === '1' ? '새 스타일'
+  const title = pathname === '/admin/catalog/styles/edit' && search.get('new') === '1' ? t('새 스타일')
     : name ? name
       : workspace && pathname.startsWith('/admin/catalog/') ? `${kind} · ${workspace}` : kind;
-  const hint = [kind, workspace ? `워크스페이스 ${workspace}` : null, name ? `이름 ${name}` : null].filter(Boolean).join(' · ');
+  const hint = [kind, workspace ? t('워크스페이스 {0}', workspace) : null, name ? t('이름 {0}', name) : null].filter(Boolean).join(' · ');
   return { title, hint, section };
 }
 
@@ -117,6 +122,7 @@ export function useTabDirty(dirty: boolean) {
 }
 
 export function WorkspaceTabs() {
+  const t = useT();
   const router = useRouter();
   const pathname = usePathname();
   const search = useSearchParams();
@@ -128,12 +134,12 @@ export function WorkspaceTabs() {
     restore();
     const params = new URLSearchParams(search.toString());
     const { key, href } = tabKey(servers.activeId ?? '', pathname, params);
-    const { title, hint, section } = describeLocation(pathname, params);
+    const { title, hint, section } = describeLocation(pathname, params, t);
     const serverName = servers.servers.find((one) => one.id === servers.activeId)?.name;
-    const next = openLocation(tabs, active, { key, href, serverId: servers.activeId ?? '', title, hint: serverName ? `${hint}\n연결: ${serverName}` : hint, section });
+    const next = openLocation(tabs, active, { key, href, serverId: servers.activeId ?? '', title, hint: serverName ? t('{0}\n연결: {1}', hint, serverName) : hint, section });
     tabs = next.tabs; active = next.active;
     emit();
-  }, [pathname, search, servers.activeId, servers.servers]);
+  }, [pathname, search, servers.activeId, servers.servers, t]);
 
   const go = (tab: WorkspaceTab) => {
     if (tab.serverId && tab.serverId !== servers.activeId && servers.servers.some((one) => one.id === tab.serverId)) void selectServer(tab.serverId, router, tab.href);
@@ -144,7 +150,7 @@ export function WorkspaceTabs() {
   const onClose = (key: string) => {
     const tab = tabs.find((one) => one.key === key);
     if (!tab) return;
-    if (tab.dirty && !window.confirm(`「${tab.title}」에 저장하지 않은 고침이 있습니다. 닫을까요? (초안은 지웁니다)`)) return;
+    if (tab.dirty && !window.confirm(t('「{0}」에 저장하지 않은 고침이 있습니다. 닫을까요? (초안은 지웁니다)', tab.title))) return;
     if (tab.dirty) { try { sessionStorage.removeItem(`tastegeo-admin.draft:${tab.serverId}|${tab.href}`); } catch { /* 없음 */ } }
     const wasActive = key === active;
     const next = closed(tabs, active, key);

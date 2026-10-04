@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { TooltipLayer } from '@/components/ui/tooltip-layer';
 import { I18nProvider } from '@/lib/i18n/client';
-import { catalogFor, getLang, langChosen } from '@/lib/i18n/server';
+import { catalogFor, getLang, getT, langChosen } from '@/lib/i18n/server';
 import './pretendard.css';
 import './shell.css';
 import './globals.css';
@@ -10,24 +10,23 @@ import './announcements.css';
 // 꼴은 tastedev-admin 과 같다(사용자 결정 2026-10-02): 어두운 IDE 셸이 기본, 레일 맨 아래 단추로 밝은 쪽.
 // 아이콘 · 공유 카드는 app/icon.png · apple-icon.png · favicon.ico · opengraph-image.png 를 Next 가 붙인다.
 // 원본: resources/branding/tastedev-geo-soft-type-20261002/make-geo-brand.py
-export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'),
-  title: {
-    default: 'TASTEGEO Admin',
-    template: '%s · TASTEGEO Admin',
-  },
-  description: 'TASTEGEO 공간정보 서버 운영 콘솔',
-  manifest: '/manifest.webmanifest',
-  robots: { index: false, follow: false },
-  openGraph: {
-    type: 'website',
-    siteName: 'TASTEDEV',
-    title: 'TASTEGEO Admin',
-    description: 'TASTEGEO 공간정보 서버 운영 콘솔',
-    locale: 'ko_KR',
-  },
-  twitter: { card: 'summary_large_image', title: 'TASTEGEO Admin', description: 'TASTEGEO 공간정보 서버 운영 콘솔' },
-};
+// 설명은 화면 언어로(요청마다).
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  const description = t('TASTEGEO 공간정보 서버 운영 콘솔');
+  return {
+    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'),
+    title: {
+      default: 'TASTEGEO Admin',
+      template: '%s · TASTEGEO Admin',
+    },
+    description,
+    manifest: '/manifest.webmanifest',
+    robots: { index: false, follow: false },
+    openGraph: { type: 'website', siteName: 'TASTEDEV', title: 'TASTEGEO Admin', description },
+    twitter: { card: 'summary_large_image', title: 'TASTEGEO Admin', description },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: '#0f1215',

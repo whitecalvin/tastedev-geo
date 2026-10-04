@@ -1,3 +1,7 @@
+'use client';
+
+import { useT } from '@/lib/i18n/client';
+
 export type BadgeTone = "neutral" | "accent" | "ok" | "warning" | "danger";
 
 const tones: Record<BadgeTone, string> = {
@@ -10,5 +14,6 @@ const tones: Record<BadgeTone, string> = {
 
 /** 상태 표지. 색만으로 상태를 전하지 않도록 글자를 항상 함께 쓴다. */
 export function Badge({ tone = "neutral", children }: { tone?: BadgeTone; children: React.ReactNode }) {
-  return <span className={`inline-flex items-center whitespace-nowrap rounded-sm border px-1.5 text-xs font-semibold leading-5 ${tones[tone]}`}>{children}</span>;
+  const t = useT();
+  return <span className={`inline-flex items-center whitespace-nowrap rounded-sm border px-1.5 text-xs font-semibold leading-5 ${tones[tone]}`}>{typeof children === "string" ? t(children) : children}</span>;
 }

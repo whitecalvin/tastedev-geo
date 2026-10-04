@@ -17,10 +17,12 @@ import {
   reshowAnnouncement,
   useAnnouncements,
 } from "@/components/announcements/announcement-store";
-import { announcementImageSrc, bellLabel, isDismissed, listOrder, periodText, unreadAnnouncements } from "@/lib/announcement-memory";
+import { announcementImageSrc, isDismissed, listOrder, periodText, unreadAnnouncements } from "@/lib/announcement-memory";
 import { dismissible, type Level } from "@/lib/tastedev-announcements/announcements";
+import { useT } from '@/lib/i18n/client';
+import { k } from '@/lib/i18n/format';
 
-const LEVEL_NAME: Record<Level, string> = { urgent: "긴급", update: "업데이트", info: "안내" };
+const LEVEL_NAME: Record<Level, string> = { urgent: k('긴급'), update: k('업데이트'), info: k('안내') };
 
 function LevelIcon({ level }: { level: Level }) {
   if (level === "urgent") return <CircleAlert aria-hidden="true" size={16} />;
@@ -29,6 +31,7 @@ function LevelIcon({ level }: { level: Level }) {
 }
 
 export function AnnouncementBell({ className = "" }: { className?: string }) {
+  const t = useT();
   const { enabled, status, loaded, items, seen, read } = useAnnouncements();
   const [open, setOpen] = useState(false);
   const [brokenImages, setBrokenImages] = useState<string[]>([]);
@@ -62,7 +65,8 @@ export function AnnouncementBell({ className = "" }: { className?: string }) {
   }, [open]);
 
   if (!enabled) return null;
-  const label = bellLabel(unread.length);
+  // 공지 모듈의 bellLabel 은 한국어 원문 — 화면 언어로 같은 꼴을 만든다.
+  const label = unread.length ? t('공지사항 (안 읽음 {0}건)', unread.length) : t('공지사항');
 
   return (
     <div className={`tg-announcement-bell${className ? ` ${className}` : ""}`} ref={areaRef}>
@@ -81,11 +85,11 @@ export function AnnouncementBell({ className = "" }: { className?: string }) {
         {unread.length > 0 && <span className={`tg-announcement-dot${urgentUnread ? " urgent" : ""}`} aria-hidden="true" />}
       </button>
       {open && (
-        <section className="tg-announcement-list" id="tg-announcement-list" role="dialog" aria-label="공지사항">
+        <section className="tg-announcement-list" id="tg-announcement-list" role="dialog" aria-label={t('공지사항')}>
           <header>
             <Bell aria-hidden="true" size={16} />
-            <strong>공지사항</strong>
-            <button type="button" aria-label="공지사항 닫기" onClick={() => { setOpen(false); triggerRef.current?.focus(); }}>
+            <strong>{t('공지사항')}</strong>
+            <button type="button" aria-label={t('공지사항 닫기')} onClick={() => { setOpen(false); triggerRef.current?.focus(); }}>
               <X aria-hidden="true" size={16} />
             </button>
           </header>
@@ -101,8 +105,8 @@ export function AnnouncementBell({ className = "" }: { className?: string }) {
                     <li key={item.id} data-level={item.level}>
                       <p className="tg-announcement-level">
                         <LevelIcon level={item.level} />
-                        <span>{LEVEL_NAME[item.level]}</span>
-                        {closed && <em>닫음</em>}
+                        <span>{t(LEVEL_NAME[item.level])}</span>
+                        {closed && <em>{t('닫음')}</em>}
                       </p>
                       {src && (
                         // 앱 서버가 대신 받은 공지 그림(크기를 모르는 동적 응답) — next/image 최적화 대상이 아니다.
@@ -110,17 +114,16 @@ export function AnnouncementBell({ className = "" }: { className?: string }) {
                         <img className="tg-announcement-image" src={src} alt={onlyImage ? item.title : ""} onError={() => setBrokenImages((before) => [...before, item.id])} />
                       )}
                       <h3 className={onlyImage ? "sr-only" : undefined}>{item.title}</h3>
-                      {period && <p className="tg-announcement-period">기간&nbsp;&nbsp;{period}</p>}
+                      {period && <p className="tg-announcement-period">{t('기간&nbsp;&nbsp;')}{period}</p>}
                       {item.body && <p className="tg-announcement-body">{item.body}</p>}
                       {(item.url || (closed && dismissible(item.level))) && (
                         <div className="tg-announcement-actions">
                           {item.url && (
                             <a href={item.url} target="_blank" rel="noopener noreferrer" onClick={() => openedMoreInfo(item)}>
-                              자세히 보기
-                            </a>
+                              {t('자세히 보기')}</a>
                           )}
                           {closed && dismissible(item.level) && (
-                            <button type="button" onClick={() => reshowAnnouncement(item.id)}>다시 띠에 보이기</button>
+                            <button type="button" onClick={() => reshowAnnouncement(item.id)}>{t('다시 띠에 보이기')}</button>
                           )}
                         </div>
                       )}
@@ -130,13 +133,13 @@ export function AnnouncementBell({ className = "" }: { className?: string }) {
               </ol>
             ) : !loaded && status === "failed" ? (
               <div className="tg-announcement-empty">
-                <p>공지를 받아 오지 못했습니다</p>
-                <button type="button" onClick={() => void refreshAnnouncements()}>다시 받기</button>
+                <p>{t('공지를 받아 오지 못했습니다')}</p>
+                <button type="button" onClick={() => void refreshAnnouncements()}>{t('다시 받기')}</button>
               </div>
             ) : !loaded ? (
-              <p className="tg-announcement-empty" role="status">공지를 받아 오는 중…</p>
+              <p className="tg-announcement-empty" role="status">{t('공지를 받아 오는 중…')}</p>
             ) : (
-              <p className="tg-announcement-empty">게시 중인 공지가 없습니다</p>
+              <p className="tg-announcement-empty">{t('게시 중인 공지가 없습니다')}</p>
             )}
           </div>
         </section>

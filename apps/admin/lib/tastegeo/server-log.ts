@@ -1,3 +1,4 @@
+import { k, kf } from '@/lib/i18n/format';
 // 서버 로그 보기 — TASTEGEO 서버의 최근 로그(/admin/logs, 메모리 고리)를 읽고 따라간다(components/server-log.tsx).
 // GeoServer 는 REST 로 로그 내용을 주지 않아(로깅 설정만 /rest/logging) TASTEGEO 연결에서만 쓴다.
 
@@ -21,8 +22,8 @@ export const MAX_VIEW_LINES = 5_000;
 
 const LEVELS: readonly LogLevel[] = ['info', 'warn', 'error'];
 
-export const LEVEL_LABEL: Record<LogLevel, string> = { info: '정보', warn: '경고', error: '오류' };
-export const KIND_LABEL: Record<string, string> = { request: '요청', audit: '감사', server: '서버' };
+export const LEVEL_LABEL: Record<LogLevel, string> = { info: k('정보'), warn: k('경고'), error: k('오류') };
+export const KIND_LABEL: Record<string, string> = { request: k('요청'), audit: k('감사'), server: k('서버') };
 
 /** 서버 응답 JSON 을 검사해 꺼낸다. 꼴이 다르면 null. */
 export function parseLogPage(value: unknown): LogPage | null {
@@ -60,10 +61,10 @@ export function logQuery(filter: LogFilter, after: number | null, limit = 500): 
 /** 대리 API 가 받아 줄 질의만 남긴다. 이상하면 문제 글. */
 export function logQueryProblem(params: URLSearchParams): string | null {
   for (const [key, value] of params) {
-    if (key === 'after' || key === 'limit') { if (!/^\d{1,12}$/.test(value)) return `${key} 는 숫자여야 합니다.`; }
-    else if (key === 'level') { if (!LEVELS.includes(value as LogLevel)) return 'level 은 info · warn · error 중 하나입니다.'; }
-    else if (key === 'q') { if (value.length > 200) return '찾을 글이 너무 깁니다.'; }
-    else return `알 수 없는 질의입니다: ${key}`;
+    if (key === 'after' || key === 'limit') { if (!/^\d{1,12}$/.test(value)) return kf('{0} 는 숫자여야 합니다.', key); }
+    else if (key === 'level') { if (!LEVELS.includes(value as LogLevel)) return k('level 은 info · warn · error 중 하나입니다.'); }
+    else if (key === 'q') { if (value.length > 200) return k('찾을 글이 너무 깁니다.'); }
+    else return kf('알 수 없는 질의입니다: {0}', key);
   }
   return null;
 }

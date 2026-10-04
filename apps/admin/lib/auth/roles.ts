@@ -1,14 +1,15 @@
+import { k, kf } from '@/lib/i18n/format';
 // 운영자 역할 — 읽기 전용 · 편집자 · 관리자. 어느 요청에 어느 역할이 필요한지를 한곳에 둔다(lib/tastegeo/auth.ts · lib/servers/api.ts 가 쓴다).
 // 브라우저에서도 쓰므로 node 모듈을 가져오지 않는다.
 
 export const ROLES = ['viewer', 'editor', 'admin'] as const;
 export type Role = typeof ROLES[number];
 
-export const ROLE_LABEL: Record<Role, string> = { viewer: '읽기 전용', editor: '편집자', admin: '관리자' };
+export const ROLE_LABEL: Record<Role, string> = { viewer: k('읽기 전용'), editor: k('편집자'), admin: k('관리자') };
 export const ROLE_TEXT: Record<Role, string> = {
-  viewer: '모든 화면을 보고 지도 · 로그 · 점검을 쓸 수 있지만 아무것도 바꾸지 못합니다.',
-  editor: '카탈로그(워크스페이스 · 저장소 · 레이어 · 스타일 · 그룹), 서비스 설정, 타일 캐시를 바꿉니다.',
-  admin: '편집자 일에 더해 연결 관리, 서버 시작 · 종료, 복원, Reload · Reset, 운영자 계정을 다룹니다.',
+  viewer: k('모든 화면을 보고 지도 · 로그 · 점검을 쓸 수 있지만 아무것도 바꾸지 못합니다.'),
+  editor: k('카탈로그(워크스페이스 · 저장소 · 레이어 · 스타일 · 그룹), 서비스 설정, 타일 캐시를 바꿉니다.'),
+  admin: k('편집자 일에 더해 연결 관리, 서버 시작 · 종료, 복원, Reload · Reset, 운영자 계정을 다룹니다.'),
 };
 
 export function isRole(value: unknown): value is Role {
@@ -50,5 +51,5 @@ export function requiredRole(method: string, path: string, search = ''): Role {
 }
 
 export function forbiddenMessage(role: Role, needed: Role): string {
-  return `${ROLE_LABEL[role]} 계정은 이 일을 할 수 없습니다(${ROLE_LABEL[needed]} 이상 필요).`;
+  return kf('{0} 계정은 이 일을 할 수 없습니다({1} 이상 필요).', ROLE_LABEL[role], ROLE_LABEL[needed]);
 }

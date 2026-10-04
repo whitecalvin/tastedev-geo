@@ -6,14 +6,16 @@
 import { useSyncExternalStore } from "react";
 
 import { announcementsWanted, setAnnouncementsWanted, subscribeAnnouncementPreference } from "@/lib/announcement-preference";
+import { useT } from '@/lib/i18n/client';
 
 export function useAnnouncementsWanted(): boolean {
   return useSyncExternalStore(subscribeAnnouncementPreference, announcementsWanted, () => true);
 }
 
 export function AnnouncementPreferenceToggle({ className = "" }: { className?: string }) {
+  const t = useT();
   const wanted = useAnnouncementsWanted();
-  const label = wanted ? "앱 안 공지 받는 중 — 누르면 끕니다" : "앱 안 공지 꺼짐 — 누르면 켭니다";
+  const label = wanted ? t('앱 안 공지 받는 중 — 누르면 끕니다') : t('앱 안 공지 꺼짐 — 누르면 켭니다');
   return (
     <button
       type="button"
@@ -30,7 +32,7 @@ export function AnnouncementPreferenceToggle({ className = "" }: { className?: s
         }
       }}
     >
-      공지 {wanted ? "켬" : "끔"}
+      {t('공지')} {wanted ? t('켬') : t('끔')}
     </button>
   );
 }

@@ -7,6 +7,7 @@
 import type { ReactNode } from "react";
 
 import { useKeptSize } from "./sizing";
+import { useT } from '@/lib/i18n/client';
 
 /** 서랍의 처음 높이와 끌 수 있는 범위(px). */
 export const DRAWER_HEIGHT = { start: 236, least: 120, most: 720 } as const;
@@ -36,6 +37,7 @@ export function DrawerFrame({
   aside?: ReactNode;
   children?: ReactNode;
 }) {
+  const t = useT();
   const { size: height, handle } = useKeptSize("tastegeo-admin.drawer-height", DRAWER_HEIGHT, "y");
   return (
     <section className={shut ? "drawer shut" : "drawer"} style={shut ? undefined : { height }}>
@@ -44,11 +46,11 @@ export function DrawerFrame({
           className="drawer-grip"
           role="separator"
           aria-orientation="horizontal"
-          aria-label="서랍 높이"
+          aria-label={t('서랍 높이')}
           aria-valuenow={height}
           aria-valuemin={DRAWER_HEIGHT.least}
           aria-valuemax={DRAWER_HEIGHT.most}
-          title="끌어서 서랍의 높이를 바꿉니다 · 두 번 누르면 처음 높이"
+          title={t('끌어서 서랍의 높이를 바꿉니다 · 두 번 누르면 처음 높이')}
           {...handle}
         />
       )}
@@ -61,7 +63,7 @@ export function DrawerFrame({
         ))}
         <span className="grow" />
         {aside}
-        <button type="button" onClick={onToggle} aria-label={shut ? "서랍 펴기" : "서랍 접기"} style={{ marginLeft: 8 }}>
+        <button type="button" onClick={onToggle} aria-label={shut ? t('서랍 펴기') : t('서랍 접기')} style={{ marginLeft: 8 }}>
           {shut ? "▴" : "▾"}
         </button>
       </div>

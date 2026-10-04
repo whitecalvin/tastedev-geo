@@ -1,5 +1,9 @@
 import type { Metadata } from 'next';
+import { getT } from '@/lib/i18n/server';
 import { ResourceManager } from '@/components/resource-manager';
 export default function Page() { return <ResourceManager resource="layers" />; }
 
-export const metadata: Metadata = { title: '레이어' };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t('레이어') };
+}

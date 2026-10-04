@@ -1,3 +1,4 @@
+import { k } from '@/lib/i18n/format';
 // 서버 비교 — 두 연결에서 같은 레이어를 나란히 놓고 설정 · 피처 수 · 그린 지도를 맞대 본다(components/server-compare.tsx).
 // 읽기만 한다. 브라우저에서도 쓰므로 node 모듈을 가져오지 않는다.
 
@@ -22,11 +23,11 @@ const IGNORED = new Set(['href', '@class', 'dateCreated', 'dateModified']);
 /** JSON 을 「경로 → 값 글」로 편다. 배열은 [0] 처럼, 비어 있는 객체 · 배열도 한 줄로 남긴다. */
 export function flattenJson(value: unknown, prefix = '', into = new Map<string, string>()): Map<string, string> {
   if (value === null || typeof value !== 'object') {
-    into.set(prefix || '(값)', value === null ? 'null' : String(value));
+    into.set(prefix || k('(값)'), value === null ? 'null' : String(value));
     return into;
   }
   const entries = Array.isArray(value) ? value.map((one, index) => [`[${index}]`, one] as const) : Object.entries(value);
-  if (entries.length === 0) { into.set(prefix || '(값)', Array.isArray(value) ? '[]' : '{}'); return into; }
+  if (entries.length === 0) { into.set(prefix || k('(값)'), Array.isArray(value) ? '[]' : '{}'); return into; }
   for (const [key, inner] of entries) {
     if (IGNORED.has(key)) continue;
     const path = key.startsWith('[') ? `${prefix}${key}` : prefix ? `${prefix}.${key}` : key;

@@ -1,3 +1,4 @@
+import { k, kf } from '@/lib/i18n/format';
 // 이 장비의 TASTEGEO 서버 서비스 시작 · 종료 — 관리 콘솔(Next 서버)이 서비스 관리자에게 시킨다.
 // 서버가 꺼져 있으면 서버 자신의 REST 로는 켤 수 없어서, 같은 장비의 systemd · Windows 서비스를 다룬다.
 // 켜는 법: TASTEGEO_SERVICE_CONTROL=systemd | windows, TASTEGEO_SERVICE_NAME=<유닛 · 서비스 이름>(패키지가 admin.env 에 적는다).
@@ -32,11 +33,11 @@ const NAME = /^[A-Za-z0-9][A-Za-z0-9_.@-]{0,99}$/;
 /** 환경 변수에서 서비스 제어 설정을 읽는다. 꺼져 있거나 이름이 이상하면 { config: null, reason }. */
 export function serviceConfig(env: Record<string, string | undefined>): { config: ServiceConfig | null; reason?: string } {
   const manager = (env.TASTEGEO_SERVICE_CONTROL ?? '').trim().toLowerCase();
-  if (!manager || manager === 'off' || manager === 'none') return { config: null, reason: '서비스 제어가 꺼져 있습니다(TASTEGEO_SERVICE_CONTROL).' };
-  if (manager !== 'systemd' && manager !== 'windows') return { config: null, reason: `알 수 없는 서비스 관리자입니다: ${manager}` };
+  if (!manager || manager === 'off' || manager === 'none') return { config: null, reason: k('서비스 제어가 꺼져 있습니다(TASTEGEO_SERVICE_CONTROL).') };
+  if (manager !== 'systemd' && manager !== 'windows') return { config: null, reason: kf('알 수 없는 서비스 관리자입니다: {0}', manager) };
   const fallback = manager === 'systemd' ? 'tastegeo.service' : 'TasteGeo';
   const name = (env.TASTEGEO_SERVICE_NAME ?? '').trim() || fallback;
-  if (!NAME.test(name)) return { config: null, reason: '서비스 이름(TASTEGEO_SERVICE_NAME)이 올바르지 않습니다.' };
+  if (!NAME.test(name)) return { config: null, reason: k('서비스 이름(TASTEGEO_SERVICE_NAME)이 올바르지 않습니다.') };
   return { config: { manager, name: manager === 'systemd' && !name.includes('.') ? `${name}.service` : name } };
 }
 
@@ -77,7 +78,7 @@ export function parseSystemdShow(output: string): Pick<ServiceStatus, 'state' | 
   const parsed = changed ? Date.parse(changed.replace(/^\w{3} /, '').replace(/ [A-Z]{2,5}$/, '')) : Number.NaN;
   return {
     state,
-    detail: active ? `${active}${sub ? ` (${sub})` : ''}` : '알 수 없음',
+    detail: active ? `${active}${sub ? ` (${sub})` : ''}` : k('알 수 없음'),
     pid: Number.isInteger(pid) && pid > 0 ? pid : null,
     since: Number.isFinite(parsed) ? new Date(parsed).toISOString() : null,
     missing: values.get('LoadState') === 'not-found',
@@ -86,7 +87,7 @@ export function parseSystemdShow(output: string): Pick<ServiceStatus, 'state' | 
 
 /** `sc.exe queryex` 출력을 상태로. 서비스가 없으면 missing. */
 export function parseScQuery(output: string): Pick<ServiceStatus, 'state' | 'detail' | 'pid' | 'since'> & { missing: boolean } {
-  if (/\b1060\b/.test(output)) return { state: 'unknown', detail: '서비스 없음', pid: null, since: null, missing: true };
+  if (/\b1060\b/.test(output)) return { state: 'unknown', detail: k('서비스 없음'), pid: null, since: null, missing: true };
   const match = /STATE\s*:\s*\d+\s+([A-Z_]+)/.exec(output);
   const raw = match?.[1] ?? '';
   const state: ServiceState = raw === 'RUNNING' ? 'running'
@@ -95,7 +96,7 @@ export function parseScQuery(output: string): Pick<ServiceStatus, 'state' | 'det
         : raw === 'STOP_PENDING' || raw === 'PAUSE_PENDING' ? 'stopping'
           : raw === 'PAUSED' ? 'stopped' : 'unknown';
   const pid = Number(/PID\s*:\s*(\d+)/.exec(output)?.[1] ?? '0');
-  return { state, detail: raw || '알 수 없음', pid: pid > 0 ? pid : null, since: null, missing: false };
+  return { state, detail: raw || k('알 수 없음'), pid: pid > 0 ? pid : null, since: null, missing: false };
 }
 
 /** 지금 상태에서 그 동작을 할 수 있는가(단추를 켜고 끌 때). */
@@ -111,7 +112,7 @@ export function settledState(action: ServiceAction): ServiceState {
   return action === 'stop' ? 'stopped' : 'running';
 }
 
-export const SERVICE_ACTION_LABEL: Record<ServiceAction, string> = { start: '시작', stop: '종료', restart: '다시 시작' };
+export const SERVICE_ACTION_LABEL: Record<ServiceAction, string> = { start: k('시작'), stop: k('종료'), restart: k('다시 시작') };
 export const SERVICE_STATE_LABEL: Record<ServiceState, string> = {
-  running: '도는 중', stopped: '멈춤', starting: '시작하는 중', stopping: '멈추는 중', failed: '실패', unknown: '알 수 없음',
+  running: k('도는 중'), stopped: k('멈춤'), starting: k('시작하는 중'), stopping: k('멈추는 중'), failed: k('실패'), unknown: k('알 수 없음'),
 };

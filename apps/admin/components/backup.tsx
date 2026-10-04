@@ -12,6 +12,7 @@ import { Section } from '@/components/ui/section';
 import { Notice } from '@/components/ui/notice';
 import { buttonClass, dangerSolidButtonClass, dialogClass, inputClass, labelClass, primaryButtonClass } from '@/lib/ui';
 import { activeServer, refreshServers, useServers } from '@/components/servers/server-store';
+import { currentTag, useT } from '@/lib/i18n/client';
 
 type Tone = { tone: 'ok' | 'danger' | 'warning'; text: string };
 
@@ -21,10 +22,11 @@ async function errorOf(response: Response): Promise<string> {
 }
 
 function Summary({ summary }: { summary: StateSummary }) {
+  const t = useT();
   return (
     <dl className="grid grid-cols-3 gap-2 text-sm sm:grid-cols-6">
       {SUMMARY_LABELS.map(([key, label]) => (
-        <div key={key} className="rounded-md border border-line px-3 py-2"><dt className="text-xs text-muted">{label}</dt><dd className="mt-0.5 font-semibold tabular-nums">{summary[key].toLocaleString('ko-KR')}</dd></div>
+        <div key={key} className="rounded-md border border-line px-3 py-2"><dt className="text-xs text-muted">{t(label)}</dt><dd className="mt-0.5 font-semibold tabular-nums">{summary[key].toLocaleString(currentTag())}</dd></div>
       ))}
     </dl>
   );
@@ -36,6 +38,7 @@ function Summary({ summary }: { summary: StateSummary }) {
  * 비밀 값은 파일에 없다 — 연결의 비밀번호 · 토큰은 복원 뒤 연결 관리에서 다시 넣는다.
  */
 export function Backup() {
+  const t = useT();
   const servers = useServers();
   const server = activeServer(servers);
   const tastegeo = server?.kind === 'tastegeo';
@@ -56,7 +59,7 @@ export function Backup() {
       let state: Record<string, unknown> | null = null;
       if (withState && tastegeo) {
         const response = await fetch('/api/tastegeo/state', { cache: 'no-store' });
-        if (!response.ok) { setNotice({ tone: 'danger', text: `카탈로그를 받지 못했습니다 — ${await errorOf(response)}` }); return; }
+        if (!response.ok) { setNotice({ tone: 'danger', text: t('카탈로그를 받지 못했습니다 — {0}', await errorOf(response)) }); return; }
         state = await response.json() as Record<string, unknown>;
       }
       const bundle = makeBundle({
@@ -69,14 +72,14 @@ export function Backup() {
       link.href = url; link.download = backupFileName(bundle); link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       const summary = summarizeState(state);
-      setNotice({ tone: 'ok', text: `백업을 내려받았습니다${summary ? ` — 레이어 ${summary.layers}개 · 스타일 ${summary.styles}개` : ''}${bundle.connections.length ? ` · 연결 ${bundle.connections.length}개(비밀 값 없이)` : ''}.` });
+      setNotice({ tone: 'ok', text: t('백업을 내려받았습니다{0}{1}.', summary ? ` — 레이어 ${summary.layers}개 · 스타일 ${summary.styles}개` : '', bundle.connections.length ? ` · 연결 ${bundle.connections.length}개(비밀 값 없이)` : '') });
     } finally { setBusy(null); }
   };
 
   const open = async (file: File | undefined) => {
     setNotice(null); setChecked(null); setLoaded(null);
     if (!file) return;
-    if (file.size > 16 * 1024 * 1024) { setNotice({ tone: 'danger', text: '16MB 를 넘는 파일은 올릴 수 없습니다.' }); return; }
+    if (file.size > 16 * 1024 * 1024) { setNotice({ tone: 'danger', text: t('16MB 를 넘는 파일은 올릴 수 없습니다.') }); return; }
     const parsed = parseBundle(await file.text());
     if ('error' in parsed) { setNotice({ tone: 'danger', text: parsed.error }); return; }
     setLoaded({ name: file.name, bundle: parsed.bundle });
@@ -88,10 +91,10 @@ export function Backup() {
     setBusy('check'); setNotice(null); setChecked(null);
     try {
       const response = await fetch('/api/tastegeo/state?dryRun=true', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(loaded.bundle.state) });
-      if (!response.ok) { setNotice({ tone: 'danger', text: `검사에서 걸렸습니다 — ${await errorOf(response)}` }); return; }
+      if (!response.ok) { setNotice({ tone: 'danger', text: t('검사에서 걸렸습니다 — {0}', await errorOf(response)) }); return; }
       const body = await response.json() as { summary?: StateSummary };
       setChecked(body.summary ?? summarizeState(loaded.bundle.state));
-      setNotice({ tone: 'ok', text: '이 서버에서 그대로 켤 수 있는 카탈로그입니다. 복원하면 지금 카탈로그를 통째로 바꿉니다.' });
+      setNotice({ tone: 'ok', text: t('이 서버에서 그대로 켤 수 있는 카탈로그입니다. 복원하면 지금 카탈로그를 통째로 바꿉니다.') });
     } finally { setBusy(null); }
   };
 
@@ -102,9 +105,9 @@ export function Backup() {
     try {
       if (restoreState && loaded.bundle.state) {
         const response = await fetch('/api/tastegeo/state', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(loaded.bundle.state) });
-        if (!response.ok) { setNotice({ tone: 'danger', text: `카탈로그를 복원하지 못했습니다 — ${await errorOf(response)}` }); return; }
+        if (!response.ok) { setNotice({ tone: 'danger', text: t('카탈로그를 복원하지 못했습니다 — {0}', await errorOf(response)) }); return; }
         const summary = summarizeState(loaded.bundle.state);
-        done.push(`카탈로그(레이어 ${summary?.layers ?? 0}개)`);
+        done.push(t('카탈로그(레이어 {0}개)', summary?.layers ?? 0));
       }
       if (restoreConnections && loaded.bundle.connections.length) {
         const { add, skip } = connectionsToRestore(loaded.bundle.connections, servers.servers);
@@ -117,10 +120,10 @@ export function Backup() {
           if (response.ok) added += 1; else failed.push(`${one.name}(${await errorOf(response)})`);
         }
         await refreshServers();
-        done.push(`연결 ${added}개 더함${skip.length ? `, 같은 이름 ${skip.length}개 건너뜀` : ''}${failed.length ? `, 실패: ${failed.join(', ')}` : ''}`);
-        if (add.some((one) => one.hadSecret)) done.push('비밀번호 · 토큰은 연결 관리에서 다시 넣으세요');
+        done.push(t('연결 {0}개 더함{1}{2}', added, skip.length ? `, 같은 이름 ${skip.length}개 건너뜀` : '', failed.length ? `, 실패: ${failed.join(', ')}` : ''));
+        if (add.some((one) => one.hadSecret)) done.push(t('비밀번호 · 토큰은 연결 관리에서 다시 넣으세요'));
       }
-      setNotice({ tone: 'ok', text: `복원했습니다 — ${done.join(' · ') || '바꾼 것 없음'}.` });
+      setNotice({ tone: 'ok', text: t('복원했습니다 — {0}.', done.join(' · ') || '바꾼 것 없음') });
     } finally { setBusy(null); }
   };
 
@@ -129,84 +132,80 @@ export function Backup() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow="시스템" title="백업 · 복원" description={`${server?.name ?? '연결'}의 카탈로그와 이 관리 콘솔의 연결 목록을 한 파일로 받고, 그 파일로 되살립니다. 비밀 값은 담지 않습니다.`} />
-      {notice ? <Notice tone={notice.tone} onClose={() => setNotice(null)}>{notice.text}</Notice> : null}
+      <PageHeader eyebrow={t('시스템')} title={t('백업 · 복원')} description={t('{0}의 카탈로그와 이 관리 콘솔의 연결 목록을 한 파일로 받고, 그 파일로 되살립니다. 비밀 값은 담지 않습니다.', server?.name ?? '연결')} />
+      {notice ? <Notice tone={notice.tone} onClose={() => setNotice(null)}>{t(notice.text)}</Notice> : null}
 
       <div className="grid gap-8 xl:grid-cols-2">
-        <Section title="백업 받기">
+        <Section title={t('백업 받기')}>
           <div className="flex flex-col gap-3 text-sm">
             <label className="inline-flex items-start gap-2">
               <input type="checkbox" checked={withState && tastegeo} disabled={!tastegeo} onChange={(event) => setWithState(event.target.checked)} className="mt-1" />
-              <span>서버 카탈로그 · 서비스 설정<span className="block text-xs text-muted">{tastegeo ? '워크스페이스 · 저장소 · 레이어 · 스타일 · 그룹과 WMS · WFS · WMTS · WCS 설정. 저장소 비밀은 환경 변수 이름만 담깁니다.' : 'GeoServer 는 REST 로 카탈로그 전체를 내주지 않습니다(GeoServer 의 백업 · 복원 확장이나 data_dir 복사를 쓰세요).'}</span></span>
+              <span>{t('서버 카탈로그 · 서비스 설정')}<span className="block text-xs text-muted">{tastegeo ? t('워크스페이스 · 저장소 · 레이어 · 스타일 · 그룹과 WMS · WFS · WMTS · WCS 설정. 저장소 비밀은 환경 변수 이름만 담깁니다.') : t('GeoServer 는 REST 로 카탈로그 전체를 내주지 않습니다(GeoServer 의 백업 · 복원 확장이나 data_dir 복사를 쓰세요).')}</span></span>
             </label>
             <label className="inline-flex items-start gap-2">
               <input type="checkbox" checked={withConnections} onChange={(event) => setWithConnections(event.target.checked)} className="mt-1" />
-              <span>관리 콘솔의 연결 목록<span className="block text-xs text-muted">기본 연결을 뺀 {servers.servers.filter((one) => !one.builtin).length}개. 비밀번호 · 토큰은 빼고 담습니다.</span></span>
+              <span>{t('관리 콘솔의 연결 목록')}<span className="block text-xs text-muted">{t('기본 연결을 뺀')} {servers.servers.filter((one) => !one.builtin).length}{t('개. 비밀번호 · 토큰은 빼고 담습니다.')}</span></span>
             </label>
             <div><button type="button" onClick={() => void download()} disabled={busy !== null || (!(withState && tastegeo) && !withConnections)} className={primaryButtonClass}>
-              {busy === 'download' ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <DatabaseBackup size={14} aria-hidden="true" />}백업 내려받기
-            </button></div>
+              {busy === 'download' ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <DatabaseBackup size={14} aria-hidden="true" />}{t('백업 내려받기')}</button></div>
           </div>
         </Section>
 
-        <Section title="복원하기">
+        <Section title={t('복원하기')}>
           <div className="flex flex-col gap-3 text-sm">
             <label className={`${buttonClass} w-fit cursor-pointer`}>
-              <FileUp size={14} aria-hidden="true" />백업 파일 고르기
-              <input type="file" accept="application/json,.json" className="sr-only" onChange={(event) => { void open(event.target.files?.[0]); event.target.value = ''; }} />
+              <FileUp size={14} aria-hidden="true" />{t('백업 파일 고르기')}<input type="file" accept="application/json,.json" className="sr-only" onChange={(event) => { void open(event.target.files?.[0]); event.target.value = ''; }} />
             </label>
             {bundle ? (
               <div className="flex flex-col gap-3">
                 <p className="text-xs text-muted">
                   <span className="font-mono">{loaded.name}</span>
-                  {bundle.createdAt ? ` · ${new Date(bundle.createdAt).toLocaleString('ko-KR')}` : ' · 서버에서 받은 상태 문서'}
-                  {bundle.source ? ` · 원래 서버 ${bundle.source.name}` : ''}
+                  {bundle.createdAt ? ` · ${new Date(bundle.createdAt).toLocaleString(currentTag())}` : t(' · 서버에서 받은 상태 문서')}
+                  {bundle.source ? t(' · 원래 서버 {0}', bundle.source.name) : ''}
                 </p>
                 {summary ? <Summary summary={summary} /> : null}
                 <label className="inline-flex items-start gap-2">
                   <input type="checkbox" checked={restoreState && Boolean(bundle.state) && tastegeo} disabled={!bundle.state || !tastegeo} onChange={(event) => { setRestoreState(event.target.checked); setChecked(null); }} className="mt-1" />
-                  <span>카탈로그를 {server?.name ?? '이 연결'} 에 복원<span className="block text-xs text-muted">{!bundle.state ? '이 파일에는 카탈로그가 없습니다.' : !tastegeo ? 'TASTEGEO 연결에서만 복원할 수 있습니다.' : '지금 카탈로그를 이 파일의 것으로 통째로 바꿉니다. 먼저 검사하세요.'}</span></span>
+                  <span>{t('카탈로그를')} {server?.name ?? t('이 연결')} {t('에 복원')}<span className="block text-xs text-muted">{!bundle.state ? t('이 파일에는 카탈로그가 없습니다.') : !tastegeo ? t('TASTEGEO 연결에서만 복원할 수 있습니다.') : t('지금 카탈로그를 이 파일의 것으로 통째로 바꿉니다. 먼저 검사하세요.')}</span></span>
                 </label>
                 <label className="inline-flex items-start gap-2">
                   <input type="checkbox" checked={restoreConnections && bundle.connections.length > 0} disabled={!bundle.connections.length || !servers.editable} onChange={(event) => setRestoreConnections(event.target.checked)} className="mt-1" />
-                  <span>연결 {bundle.connections.length}개 더하기<span className="block text-xs text-muted">같은 이름이 이미 있으면 건너뜁니다{bundle.connections.length ? ` — 새로 더할 것 ${connectionsToRestore(bundle.connections, servers.servers).add.length}개` : ''}.</span></span>
+                  <span>{t('연결')} {bundle.connections.length}{t('개 더하기')}<span className="block text-xs text-muted">{t('같은 이름이 이미 있으면 건너뜁니다')}{bundle.connections.length ? t(' — 새로 더할 것 {0}개', connectionsToRestore(bundle.connections, servers.servers).add.length) : ''}.</span></span>
                 </label>
-                {checked ? <p className="inline-flex items-center gap-1.5 text-xs text-ok"><ShieldCheck size={13} aria-hidden="true" />서버 검사 통과 — 레이어 {checked.layers}개 · 저장소 {checked.stores}개</p> : null}
+                {checked ? <p className="inline-flex items-center gap-1.5 text-xs text-ok"><ShieldCheck size={13} aria-hidden="true" />{t('서버 검사 통과 — 레이어')} {checked.layers}{t('개 · 저장소')} {checked.stores}{t('개')}</p> : null}
                 <div className="flex flex-wrap gap-2">
                   {restoreState && bundle.state && tastegeo ? (
                     <button type="button" onClick={() => void check()} disabled={busy !== null} className={buttonClass}>
-                      {busy === 'check' ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <ShieldCheck size={14} aria-hidden="true" />}서버에서 검사
-                    </button>
+                      {busy === 'check' ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <ShieldCheck size={14} aria-hidden="true" />}{t('서버에서 검사')}</button>
                   ) : null}
                   <button
                     type="button"
                     onClick={() => setConfirming(true)}
                     disabled={busy !== null || (!(restoreState && bundle.state && tastegeo) && !(restoreConnections && bundle.connections.length)) || Boolean(restoreState && bundle.state && tastegeo && !checked)}
-                    title={restoreState && bundle.state && tastegeo && !checked ? '먼저 「서버에서 검사」를 누르세요' : undefined}
+                    title={restoreState && bundle.state && tastegeo && !checked ? t('먼저 「서버에서 검사」를 누르세요') : undefined}
                     className={dangerSolidButtonClass}
                   >
-                    {busy === 'restore' ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <ArchiveRestore size={14} aria-hidden="true" />}복원
-                  </button>
+                    {busy === 'restore' ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <ArchiveRestore size={14} aria-hidden="true" />}{t('복원')}</button>
                 </div>
               </div>
-            ) : <p className="text-xs text-muted">이 화면에서 받은 백업이나 서버의 tastegeo-state.json 을 올립니다. 파일은 검사 · 복원할 때만 서버로 보냅니다.</p>}
+            ) : <p className="text-xs text-muted">{t('이 화면에서 받은 백업이나 서버의 tastegeo-state.json 을 올립니다. 파일은 검사 · 복원할 때만 서버로 보냅니다.')}</p>}
           </div>
         </Section>
       </div>
 
       {confirming && bundle ? (
         <div className="fixed inset-0 z-[60] grid place-items-center bg-black/55 p-4">
-          <section role="alertdialog" aria-modal="true" aria-label="복원 확인" className={`${dialogClass} border-danger`}>
+          <section role="alertdialog" aria-modal="true" aria-label={t('복원 확인')} className={`${dialogClass} border-danger`}>
             <div className="flex flex-col gap-4 p-5">
-              <h2 className="text-lg font-bold">복원할까요?</h2>
+              <h2 className="text-lg font-bold">{t('복원할까요?')}</h2>
               <p className="text-sm leading-relaxed text-muted">
-                {restoreState && bundle.state && tastegeo ? `${server?.name} 의 카탈로그를 이 백업으로 통째로 바꿉니다. 지금 있는 워크스페이스 · 레이어 가운데 백업에 없는 것은 사라집니다. ` : ''}
-                {restoreConnections && bundle.connections.length ? '연결 목록에 없는 연결을 더합니다.' : ''}
+                {restoreState && bundle.state && tastegeo ? t('{0} 의 카탈로그를 이 백업으로 통째로 바꿉니다. 지금 있는 워크스페이스 · 레이어 가운데 백업에 없는 것은 사라집니다. ', server?.name) : ''}
+                {restoreConnections && bundle.connections.length ? t('연결 목록에 없는 연결을 더합니다.') : ''}
               </p>
-              <label className={labelClass}><span>확인을 위해 <code className="rounded-sm bg-head px-1 font-mono">RESTORE</code> 를 입력하세요</span><input value={confirm} onChange={(event) => setConfirm(event.target.value)} autoComplete="off" className={`${inputClass} font-mono`} autoFocus /></label>
+              <label className={labelClass}><span>{t('확인을 위해')} <code className="rounded-sm bg-head px-1 font-mono">RESTORE</code> {t('를 입력하세요')}</span><input value={confirm} onChange={(event) => setConfirm(event.target.value)} autoComplete="off" className={`${inputClass} font-mono`} autoFocus /></label>
               <div className="flex flex-wrap justify-end gap-2">
-                <button type="button" onClick={() => { setConfirming(false); setConfirm(''); }} className={buttonClass}>취소</button>
-                <button type="button" disabled={confirm !== 'RESTORE'} onClick={() => void restore()} className={dangerSolidButtonClass}>복원</button>
+                <button type="button" onClick={() => { setConfirming(false); setConfirm(''); }} className={buttonClass}>{t('취소')}</button>
+                <button type="button" disabled={confirm !== 'RESTORE'} onClick={() => void restore()} className={dangerSolidButtonClass}>{t('복원')}</button>
               </div>
             </div>
           </section>

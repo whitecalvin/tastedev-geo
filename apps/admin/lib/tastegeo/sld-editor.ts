@@ -1,3 +1,4 @@
+import { k, kf } from '@/lib/i18n/format';
 // SLD 스타일 편집기(components/sld-editor.tsx)의 규칙 — 시험이 함께 쓴다. 브라우저에서도 쓰므로 node 모듈을 가져오지 않는다.
 //
 // 미리보기: TASTEGEO 는 WMS SLD_BODY 를 받지 않으므로(GeoServer 는 받는다) 두 서버 모두 같은 길로 간다 —
@@ -31,7 +32,7 @@ ${rule}
 
 export const SLD_TEMPLATES: SldTemplate[] = [
   {
-    id: 'point', label: '점', sld: (name) => wrap(name, `          <PointSymbolizer>
+    id: 'point', label: k('점'), sld: (name) => wrap(name, `          <PointSymbolizer>
             <Graphic>
               <Mark>
                 <WellKnownName>circle</WellKnownName>
@@ -43,7 +44,7 @@ export const SLD_TEMPLATES: SldTemplate[] = [
           </PointSymbolizer>`),
   },
   {
-    id: 'line', label: '선', sld: (name) => wrap(name, `          <LineSymbolizer>
+    id: 'line', label: k('선'), sld: (name) => wrap(name, `          <LineSymbolizer>
             <Stroke>
               <CssParameter name="stroke">#469BEA</CssParameter>
               <CssParameter name="stroke-width">2</CssParameter>
@@ -51,7 +52,7 @@ export const SLD_TEMPLATES: SldTemplate[] = [
           </LineSymbolizer>`),
   },
   {
-    id: 'polygon', label: '면', sld: (name) => wrap(name, `          <PolygonSymbolizer>
+    id: 'polygon', label: k('면'), sld: (name) => wrap(name, `          <PolygonSymbolizer>
             <Fill>
               <CssParameter name="fill">#469BEA</CssParameter>
               <CssParameter name="fill-opacity">0.4</CssParameter>
@@ -63,7 +64,7 @@ export const SLD_TEMPLATES: SldTemplate[] = [
           </PolygonSymbolizer>`),
   },
   {
-    id: 'raster', label: '래스터', sld: (name) => wrap(name, `          <RasterSymbolizer>
+    id: 'raster', label: k('래스터'), sld: (name) => wrap(name, `          <RasterSymbolizer>
             <Opacity>1.0</Opacity>
           </RasterSymbolizer>`),
   },
@@ -78,25 +79,25 @@ const NAME = /^[A-Za-z_][A-Za-z0-9_.-]{0,159}$/;
 /** 스타일 이름 — 영문 · 숫자 · _ · . · -(첫 글자는 영문이나 _). 미리보기용 이름은 쓸 수 없다. */
 export function styleNameProblem(value: string): string | null {
   const name = value.trim();
-  if (!name) return '스타일 이름을 넣으세요.';
-  if (!NAME.test(name)) return '스타일 이름은 영문 · 숫자 · _ · . · - 만, 첫 글자는 영문이나 _ 로.';
-  if (name === PREVIEW_STYLE) return `${PREVIEW_STYLE} 은(는) 미리보기에 쓰는 이름입니다.`;
+  if (!name) return k('스타일 이름을 넣으세요.');
+  if (!NAME.test(name)) return k('스타일 이름은 영문 · 숫자 · _ · . · - 만, 첫 글자는 영문이나 _ 로.');
+  if (name === PREVIEW_STYLE) return kf('{0} 은(는) 미리보기에 쓰는 이름입니다.', PREVIEW_STYLE);
   return null;
 }
 
 /** 보내기 전 가벼운 검사(서버가 SLD 를 다시 검사한다). parser 가 있으면 XML 꼴을, 없으면 뿌리 요소만 본다. */
 export function sldProblem(text: string, parser?: { parseFromString(source: string, type: 'application/xml'): Document }): string | null {
   const trimmed = text.trim();
-  if (trimmed.length < 40) return 'SLD 가 비었거나 너무 짧습니다.';
-  if (trimmed.length > 512_000) return 'SLD 가 너무 큽니다(512KB 까지).';
-  if (!/<(?:\w+:)?StyledLayerDescriptor\b/.test(trimmed)) return 'SLD 뿌리 요소(StyledLayerDescriptor)가 없습니다.';
+  if (trimmed.length < 40) return k('SLD 가 비었거나 너무 짧습니다.');
+  if (trimmed.length > 512_000) return k('SLD 가 너무 큽니다(512KB 까지).');
+  if (!/<(?:\w+:)?StyledLayerDescriptor\b/.test(trimmed)) return k('SLD 뿌리 요소(StyledLayerDescriptor)가 없습니다.');
   if (parser) {
     const document = parser.parseFromString(trimmed, 'application/xml');
     const error = document.getElementsByTagName('parsererror')[0];
     if (error) {
       const message = (error.textContent ?? '').replace(/\s+/g, ' ').trim();
       const line = message.match(/line (\d+)/i)?.[1] ?? message.match(/(\d+)번째 줄/)?.[1];
-      return `XML 이 올바르지 않습니다${line ? `(${line}번째 줄)` : ''}: ${message.slice(0, 160)}`;
+      return kf('XML 이 올바르지 않습니다{0}: {1}', line ? `(${line}번째 줄)` : '', message.slice(0, 160));
     }
   }
   return null;

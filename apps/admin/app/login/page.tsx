@@ -5,20 +5,25 @@ import { safeReturnPath } from '@/lib/auth/navigation';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { LanguagePicker } from '@/components/language-picker';
 import { oidcConfig } from '@/lib/auth/oidc';
+import { getT } from '@/lib/i18n/server';
+import { k } from '@/lib/i18n/format';
 
-export const metadata: Metadata = { title: '로그인' };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t('로그인') };
+}
 export const dynamic = 'force-dynamic';
 
 const errorMessages: Record<string, string> = {
-  invalid: '아이디 또는 비밀번호가 올바르지 않습니다.',
-  'rate-limited': '로그인 시도가 너무 많습니다. 잠시 후 다시 시도하세요.',
-  configuration: '관리자 인증 설정을 읽지 못했습니다. admin.env(개발은 .env.local)의 TASTEGEO_ADMIN_* 값을 확인하세요 — 서버 기록에 틀린 항목 이름이 남습니다.',
-  'sso-off': 'SSO 가 설정되지 않았습니다(TASTEGEO_OIDC_ISSUER · TASTEGEO_OIDC_CLIENT_ID).',
-  'sso-unavailable': '회사 IdP 에 닿지 못했습니다. 잠시 뒤 다시 시도하거나 관리자에게 알리세요.',
-  'sso-state': 'SSO 로그인이 너무 오래 걸렸거나 다른 창에서 시작되었습니다. 다시 시도하세요.',
-  'sso-denied': '회사 IdP 에서 로그인을 취소했거나 거부했습니다.',
-  'sso-role': '이 회사 계정에는 TASTEGEO 관리 콘솔 역할(그룹)이 없습니다. 관리자에게 그룹을 요청하세요.',
-  'sso-failed': 'SSO 로그인을 마치지 못했습니다. 관리자가 서버 기록을 확인할 수 있습니다.',
+  invalid: k('아이디 또는 비밀번호가 올바르지 않습니다.'),
+  'rate-limited': k('로그인 시도가 너무 많습니다. 잠시 후 다시 시도하세요.'),
+  configuration: k('관리자 인증 설정을 읽지 못했습니다. admin.env(개발은 .env.local)의 TASTEGEO_ADMIN_* 값을 확인하세요 — 서버 기록에 틀린 항목 이름이 남습니다.'),
+  'sso-off': k('SSO 가 설정되지 않았습니다(TASTEGEO_OIDC_ISSUER · TASTEGEO_OIDC_CLIENT_ID).'),
+  'sso-unavailable': k('회사 IdP 에 닿지 못했습니다. 잠시 뒤 다시 시도하거나 관리자에게 알리세요.'),
+  'sso-state': k('SSO 로그인이 너무 오래 걸렸거나 다른 창에서 시작되었습니다. 다시 시도하세요.'),
+  'sso-denied': k('회사 IdP 에서 로그인을 취소했거나 거부했습니다.'),
+  'sso-role': k('이 회사 계정에는 TASTEGEO 관리 콘솔 역할(그룹)이 없습니다. 관리자에게 그룹을 요청하세요.'),
+  'sso-failed': k('SSO 로그인을 마치지 못했습니다. 관리자가 서버 기록을 확인할 수 있습니다.'),
 };
 
 type LoginPageProps = {
@@ -27,12 +32,13 @@ type LoginPageProps = {
 
 /** 로그인 — tastedev-admin 로그인과 같은 꼴(셸 없이 가운데 한 장, 위 굵은 괘선). */
 export default async function LoginPage({ searchParams }: LoginPageProps) {
+  const t = await getT();
   const session = await getAdminSession();
   if (session) redirect('/admin/dashboard');
 
   const parameters = await searchParams;
   const returnTo = safeReturnPath(parameters.returnTo);
-  const errorMessage = parameters.error ? errorMessages[parameters.error] : undefined;
+  const errorMessage = parameters.error && errorMessages[parameters.error] ? t(errorMessages[parameters.error]) : undefined;
   const sso = oidcConfig();
 
   return (
@@ -55,28 +61,26 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             </h1>
             <span className="flex items-center gap-1"><LanguagePicker compact /><ThemeToggle /></span>
           </div>
-          <p className="mt-5 border-b border-line pb-6 text-sm leading-relaxed text-muted">공간정보 서버 운영자 전용입니다. 서버에 등록된 관리자 계정으로 로그인하세요.</p>
+          <p className="mt-5 border-b border-line pb-6 text-sm leading-relaxed text-muted">{t('공간정보 서버 운영자 전용입니다. 서버에 등록된 관리자 계정으로 로그인하세요.')}</p>
 
           <form action="/api/auth/login" method="post" className="mt-6 flex flex-col gap-4" aria-describedby={errorMessage ? 'login-error' : undefined}>
             <input type="hidden" name="returnTo" value={returnTo} />
             <label className="flex flex-col gap-1.5 text-[13px] font-semibold">
-              관리자 아이디
-              <input name="username" type="text" autoComplete="username" required maxLength={160} autoFocus className="h-12 rounded-md border border-line bg-surface px-3 text-base font-normal focus:border-accent" />
+              {t('관리자 아이디')}<input name="username" type="text" autoComplete="username" required maxLength={160} autoFocus className="h-12 rounded-md border border-line bg-surface px-3 text-base font-normal focus:border-accent" />
             </label>
             <label className="flex flex-col gap-1.5 text-[13px] font-semibold">
-              비밀번호
-              <input name="password" type="password" autoComplete="current-password" required maxLength={512} className="h-12 rounded-md border border-line bg-surface px-3 text-base font-normal focus:border-accent" />
+              {t('비밀번호')}<input name="password" type="password" autoComplete="current-password" required maxLength={512} className="h-12 rounded-md border border-line bg-surface px-3 text-base font-normal focus:border-accent" />
             </label>
             {errorMessage ? <p id="login-error" role="alert" className="border border-danger/45 bg-danger-soft px-3 py-2 text-sm text-danger">{errorMessage}</p> : null}
-            <button type="submit" className="mt-1 h-12 rounded-md bg-primary font-semibold text-on-primary">로그인</button>
+            <button type="submit" className="mt-1 h-12 rounded-md bg-primary font-semibold text-on-primary">{t('로그인')}</button>
           </form>
           {sso ? (
             <div className="mt-5 flex flex-col gap-3">
-              <p className="flex items-center gap-3 text-xs text-muted"><span className="h-px flex-1 bg-line" />또는<span className="h-px flex-1 bg-line" /></p>
-              <a href={`/api/auth/oidc/start?returnTo=${encodeURIComponent(returnTo)}`} className="flex h-12 items-center justify-center rounded-md border border-line font-semibold text-ink no-underline hover:border-line-strong hover:bg-head">{sso.label}</a>
+              <p className="flex items-center gap-3 text-xs text-muted"><span className="h-px flex-1 bg-line" />{t('또는')}<span className="h-px flex-1 bg-line" /></p>
+              <a href={`/api/auth/oidc/start?returnTo=${encodeURIComponent(returnTo)}`} className="flex h-12 items-center justify-center rounded-md border border-line font-semibold text-ink no-underline hover:border-line-strong hover:bg-head">{t(sso.label)}</a>
             </div>
           ) : null}
-          <p className="mt-6 text-xs leading-relaxed text-muted">서버 인증정보와 관리자 비밀번호는 브라우저에 저장하지 않습니다. 세션은 암호화된 HttpOnly 쿠키로만 유지합니다.</p>
+          <p className="mt-6 text-xs leading-relaxed text-muted">{t('서버 인증정보와 관리자 비밀번호는 브라우저에 저장하지 않습니다. 세션은 암호화된 HttpOnly 쿠키로만 유지합니다.')}</p>
         </div>
       </main>
     </div>
