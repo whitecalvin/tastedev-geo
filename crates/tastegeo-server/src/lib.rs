@@ -18788,7 +18788,7 @@ async fn rest_global_styles(
     OriginalUri(uri): OriginalUri,
     headers: HeaderMap,
 ) -> Response {
-    styles_list(state, String::new(), &uri, headers)
+    styles_list(&state, "", &uri, &headers)
 }
 
 async fn rest_styles(
@@ -18797,23 +18797,23 @@ async fn rest_styles(
     OriginalUri(uri): OriginalUri,
     headers: HeaderMap,
 ) -> Response {
-    styles_list(state, workspace, &uri, headers)
+    styles_list(&state, &workspace, &uri, &headers)
 }
 
 fn styles_list(
-    state: AppState,
-    workspace: String,
+    state: &AppState,
+    workspace: &str,
     uri: &axum::http::Uri,
-    headers: HeaderMap,
+    headers: &HeaderMap,
 ) -> Response {
     let Some(representation) = rest_representation_from_path(uri.path()) else {
         return StatusCode::NOT_FOUND.into_response();
     };
     let principal = rest_principal!(
-        &state,
-        &headers,
+        state,
+        headers,
         Action::Read,
-        authorize_styles(&state, &headers, Action::Read, &workspace)
+        authorize_styles(state, headers, Action::Read, workspace)
     );
     let Some(runtime) = &state.rest_catalog else {
         return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
@@ -18821,7 +18821,7 @@ fn styles_list(
     let Some((_, catalog)) = runtime.catalog_snapshot() else {
         return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
     };
-    if !workspace.is_empty() && !catalog.workspaces.contains_key(&workspace) {
+    if !workspace.is_empty() && !catalog.workspaces.contains_key(workspace) {
         return StatusCode::NOT_FOUND.into_response();
     }
     let prefix = format!("{workspace}:");
@@ -18836,10 +18836,10 @@ fn styles_list(
             }
         })
         .collect::<Vec<_>>();
-    emit_rest_success(&state, &headers, &principal, Action::Read, "style-list");
+    emit_rest_success(state, headers, &principal, Action::Read, "style-list");
     match representation {
         RestRepresentation::Json => bounded_json(
-            &tastegeo_rest_api::style_list(&workspace, names, ""),
+            &tastegeo_rest_api::style_list(workspace, names, ""),
             state.limits.max_output_bytes,
         ),
         RestRepresentation::Xml => rest_xml_response(tastegeo_rest_api::style_list_xml(
@@ -18854,7 +18854,7 @@ async fn rest_global_style(
     axum::extract::Path(name): axum::extract::Path<String>,
     headers: HeaderMap,
 ) -> Response {
-    style_get(state, String::new(), name, headers)
+    style_get(&state, "", &name, &headers)
 }
 
 async fn rest_style(
@@ -18862,15 +18862,15 @@ async fn rest_style(
     axum::extract::Path((workspace, name)): axum::extract::Path<(String, String)>,
     headers: HeaderMap,
 ) -> Response {
-    style_get(state, workspace, name, headers)
+    style_get(&state, &workspace, &name, &headers)
 }
 
-fn style_get(state: AppState, workspace: String, name: String, headers: HeaderMap) -> Response {
+fn style_get(state: &AppState, workspace: &str, name: &str, headers: &HeaderMap) -> Response {
     let principal = rest_principal!(
-        &state,
-        &headers,
+        state,
+        headers,
         Action::Read,
-        authorize_styles(&state, &headers, Action::Read, &workspace)
+        authorize_styles(state, headers, Action::Read, workspace)
     );
     let (local_name, representation) = if let Some(value) = name.strip_suffix(".json") {
         (value, Some(RestRepresentation::Json))
@@ -18887,11 +18887,11 @@ fn style_get(state: AppState, workspace: String, name: String, headers: HeaderMa
     let Some((_, catalog)) = runtime.catalog_snapshot() else {
         return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
     };
-    let qualified = style_key(&workspace, local_name);
+    let qualified = style_key(workspace, local_name);
     let Some(style) = catalog.styles.get(&qualified) else {
         return StatusCode::NOT_FOUND.into_response();
     };
-    emit_rest_success(&state, &headers, &principal, Action::Read, "style-get");
+    emit_rest_success(state, headers, &principal, Action::Read, "style-get");
     if representation.is_none() {
         if style.source.len() > state.limits.max_output_bytes {
             return StatusCode::PAYLOAD_TOO_LARGE.into_response();
@@ -18909,7 +18909,7 @@ fn style_get(state: AppState, workspace: String, name: String, headers: HeaderMa
         name: local_name.to_owned(),
         filename: format!("{local_name}.sld"),
         workspace: (!workspace.is_empty()).then(|| tastegeo_rest_api::WorkspaceName {
-            name: workspace.clone(),
+            name: workspace.to_owned(),
         }),
     };
     match representation {
@@ -39215,6 +39215,7 @@ mod tests {
     }
 
     #[tokio::test]
+    #[allow(clippy::too_many_lines)]
     async fn rest_global_styles_list_get_update_and_delete() {
         let runtime = Arc::new(ReloadableOwsHandler::new_with_catalog(
             Arc::new(NamedOwsHandler("ows")),
