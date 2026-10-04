@@ -830,20 +830,111 @@ pub fn plan_get_feature_info(
     })
 }
 
+/// A block of up to `factor` × `factor` neighbouring tiles rendered as one image and cut into
+/// tiles, like `GeoWebCache` metatiles. Rendering a block at once is faster than tile by tile and
+/// keeps labels and symbols whole across the inner tile edges.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MetaTilePlan {
+    pub min_row: u32,
+    pub min_column: u32,
+    pub rows: u32,
+    pub columns: u32,
+    /// Bounds of the whole block in the matrix set CRS (`min_x`, `min_y`, `max_x`, `max_y`).
+    pub bbox: (f64, f64, f64, f64),
+}
+
+impl MetaTilePlan {
+    /// Number of tiles in the block.
+    #[must_use]
+    pub fn count(&self) -> u32 {
+        self.rows * self.columns
+    }
+}
+
 impl GetTilePlan {
     /// The WMS 1.3 `BBOX` value of the tile in the EPSG axis order of the matrix set CRS.
     fn wms_bbox(&self) -> String {
-        let (min_x, min_y, max_x, max_y) = self.bbox;
-        if self.grid.north_first() {
-            format!("{min_y},{min_x},{max_y},{max_x}")
-        } else {
-            format!("{min_x},{min_y},{max_x},{max_y}")
-        }
+        bbox_text(self.grid, self.bbox)
     }
 
     /// Builds the internal WMS `GetMap` query without concatenating untrusted values.
     #[must_use]
     pub fn wms_query(&self) -> String {
+        self.map_query(&self.wms_bbox(), 256, 256, &self.format)
+    }
+
+    /// The metatile around this tile: the `factor`-aligned block of the matrix, clipped to the
+    /// matrix and to the layer limits (so no tile outside the layer is rendered).
+    #[must_use]
+    pub fn metatile(&self, layers: &[LayerSummary], factor: u32) -> MetaTilePlan {
+        let factor = factor.max(1);
+        let (width, height) = self.grid.matrix_size(self.level).unwrap_or((1, 1));
+        let limits = layers
+            .iter()
+            .find(|layer| layer.identifier == self.layer)
+            .and_then(|layer| self.grid.layer_bounds(layer))
+            .and_then(|bounds| tile_range(self.grid, Some(bounds), self.level));
+        let (low_row, high_row, low_column, high_column) =
+            limits.map_or((0, height - 1, 0, width - 1), |range| {
+                (
+                    range.min_row,
+                    range.max_row,
+                    range.min_column,
+                    range.max_column,
+                )
+            });
+        let block = |index: u32, low: u32, high: u32| {
+            let start = index / factor * factor;
+            let first = start.max(low).min(index);
+            let last = start.saturating_add(factor - 1).min(high).max(index);
+            (first, last)
+        };
+        let (min_row, max_row) = block(self.row, low_row, high_row);
+        let (min_column, max_column) = block(self.column, low_column, high_column);
+        let corner = |row, column| {
+            self.grid
+                .tile_bounds(self.level, row, column)
+                .unwrap_or(TileBounds {
+                    min_x: self.bbox.0,
+                    min_y: self.bbox.1,
+                    max_x: self.bbox.2,
+                    max_y: self.bbox.3,
+                })
+        };
+        let top_left = corner(min_row, min_column);
+        let bottom_right = corner(max_row, max_column);
+        MetaTilePlan {
+            min_row,
+            min_column,
+            rows: max_row - min_row + 1,
+            columns: max_column - min_column + 1,
+            bbox: (
+                top_left.min_x,
+                bottom_right.min_y,
+                bottom_right.max_x,
+                top_left.max_y,
+            ),
+        }
+    }
+
+    /// The internal WMS `GetMap` query of a metatile. It always asks for PNG (lossless, so the
+    /// block can be cut and each tile encoded in the requested format); JPEG tiles get an opaque
+    /// background.
+    #[must_use]
+    pub fn metatile_query(&self, meta: &MetaTilePlan) -> String {
+        let mut query = self.map_query(
+            &bbox_text(self.grid, meta.bbox),
+            meta.columns * 256,
+            meta.rows * 256,
+            "image/png",
+        );
+        if self.format != "image/png" {
+            query = query.replace("TRANSPARENT=true", "TRANSPARENT=false");
+        }
+        query
+    }
+
+    fn map_query(&self, bbox: &str, width: u32, height: u32, format: &str) -> String {
         let mut serializer = form_urlencoded::Serializer::new(String::new());
         serializer
             .append_pair("SERVICE", "WMS")
@@ -852,10 +943,10 @@ impl GetTilePlan {
             .append_pair("LAYERS", &self.layer)
             .append_pair("STYLES", wms_style_identifier(&self.style))
             .append_pair("CRS", &self.grid.render_crs())
-            .append_pair("BBOX", &self.wms_bbox())
-            .append_pair("WIDTH", "256")
-            .append_pair("HEIGHT", "256")
-            .append_pair("FORMAT", &self.format)
+            .append_pair("BBOX", bbox)
+            .append_pair("WIDTH", &width.to_string())
+            .append_pair("HEIGHT", &height.to_string())
+            .append_pair("FORMAT", format)
             .append_pair(
                 "TRANSPARENT",
                 if self.format == "image/png" {
@@ -865,6 +956,15 @@ impl GetTilePlan {
                 },
             );
         serializer.finish()
+    }
+}
+
+/// A WMS 1.3 `BBOX` value in the EPSG axis order of the matrix set CRS.
+fn bbox_text(grid: MatrixSet, (min_x, min_y, max_x, max_y): (f64, f64, f64, f64)) -> String {
+    if grid.north_first() {
+        format!("{min_y},{min_x},{max_y},{max_x}")
+    } else {
+        format!("{min_x},{min_y},{max_x},{max_y}")
     }
 }
 
@@ -2257,6 +2357,75 @@ mod tests {
         )
         .unwrap();
         assert_eq!(unified.count(), 1);
+    }
+
+    #[test]
+    fn metatiles_align_to_the_factor_and_clip_to_matrix_and_layer() {
+        let tile = |query: &str, layers: &[LayerSummary]| {
+            plan_get_tile(
+                &tile_context(&format!(
+                    "SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=demo%3Aroads&STYLE=default&FORMAT=image%2Fpng&{query}"
+                )),
+                layers,
+            )
+            .unwrap()
+        };
+        let layers = [layer()];
+        // Level 3 is 8 x 8: tile (5, 6) sits in the block rows 4-7, columns 4-7.
+        let plan = tile(
+            "TILEMATRIXSET=EPSG%3A900913&TILEMATRIX=EPSG%3A900913%3A3&TILEROW=5&TILECOL=6",
+            &layers,
+        );
+        let meta = plan.metatile(&layers, 4);
+        assert_eq!(
+            (meta.min_row, meta.min_column, meta.rows, meta.columns),
+            (4, 4, 4, 4)
+        );
+        assert!((meta.bbox.0 - 0.0).abs() < 1.0e-6);
+        assert!((meta.bbox.3 - 0.0).abs() < 1.0e-6);
+        let query = plan.metatile_query(&meta);
+        assert!(query.contains("WIDTH=1024&HEIGHT=1024"));
+        assert!(query.contains("FORMAT=image%2Fpng"));
+        // Level 0 has one tile; EPSG:4326 level 0 has two side by side.
+        let single = tile(
+            "TILEMATRIXSET=EPSG%3A900913&TILEMATRIX=EPSG%3A900913%3A0&TILEROW=0&TILECOL=0",
+            &layers,
+        );
+        assert_eq!(single.metatile(&layers, 4).count(), 1);
+        let geographic = tile(
+            "TILEMATRIXSET=EPSG%3A4326&TILEMATRIX=EPSG%3A4326%3A0&TILEROW=0&TILECOL=1",
+            &layers,
+        );
+        let meta = geographic.metatile(&layers, 4);
+        assert_eq!((meta.rows, meta.columns), (1, 2));
+        assert_eq!(meta.bbox, (-180.0, -90.0, 180.0, 90.0));
+        assert!(
+            geographic
+                .metatile_query(&meta)
+                .contains("BBOX=-90%2C-180%2C90%2C180")
+        );
+        // Layer limits clip the block: only the tiles of the layer are rendered.
+        let mut bounded = layer();
+        bounded.geographic_bounds = Some(TileBounds {
+            min_x: 124.0,
+            min_y: 33.0,
+            max_x: 132.0,
+            max_y: 39.0,
+        });
+        let bounded = [bounded];
+        let korea = tile(
+            "TILEMATRIXSET=EPSG%3A4326&TILEMATRIX=EPSG%3A4326%3A3&TILEROW=2&TILECOL=13",
+            &bounded,
+        );
+        assert_eq!(korea.metatile(&bounded, 4).count(), 1);
+        // JPEG tiles ask for an opaque PNG block.
+        let jpeg = plan_get_tile(
+            &tile_context("SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=demo%3Aroads&STYLE=default&FORMAT=image%2Fjpeg&TILEMATRIXSET=EPSG%3A900913&TILEMATRIX=EPSG%3A900913%3A2&TILEROW=0&TILECOL=0"),
+            &layers,
+        )
+        .unwrap();
+        let query = jpeg.metatile_query(&jpeg.metatile(&layers, 4));
+        assert!(query.contains("FORMAT=image%2Fpng") && query.contains("TRANSPARENT=false"));
     }
 
     #[test]

@@ -5634,7 +5634,15 @@ impl WmtsOwsHandler {
                 cancellation: None,
             });
         }
-        let flight = self.tile_flights.flight(&key).await;
+        // One flight per metatile: concurrent requests (and seed threads) for tiles of the same
+        // block wait for a single rendering, then read their tile from the cache.
+        let meta = plan.metatile(&self.capabilities.layers, META_TILE_FACTOR);
+        let meta_key = tastegeo_tile_cache::TileKey {
+            row: meta.min_row,
+            column: meta.min_column,
+            ..key.clone()
+        };
+        let flight = self.tile_flights.flight(&meta_key).await;
         let _flight_guard = flight.lock().await;
         if let Some(body) = read_cached_tile(cache, &key).await? {
             return Ok(OwsServiceResponse {
@@ -5645,6 +5653,39 @@ impl WmtsOwsHandler {
                 cancellation: None,
             });
         }
+        if meta.count() > 1
+            && let Ok(tiles) =
+                render_wmts_metatile(renderer, &plan, &meta, context, principal).await
+        {
+            let wanted = tiles
+                .iter()
+                .find(|(row, column, _)| *row == plan.row && *column == plan.column)
+                .map(|(_, _, body)| body.clone())
+                .ok_or_else(wmts_cache_exception)?;
+            let cache_writer = Arc::clone(cache);
+            tokio::task::spawn_blocking(move || {
+                for (row, column, body) in tiles {
+                    let key = tastegeo_tile_cache::TileKey {
+                        row,
+                        column,
+                        ..key.clone()
+                    };
+                    cache_writer.put(&key, &body)?;
+                }
+                Ok::<(), tastegeo_tile_cache::CacheError>(())
+            })
+            .await
+            .map_err(|_| wmts_cache_exception())?
+            .map_err(|_| wmts_cache_exception())?;
+            return Ok(OwsServiceResponse {
+                status: StatusCode::OK,
+                content_type: wmts_tile_content_type(&plan),
+                body: wanted,
+                stream: None,
+                cancellation: None,
+            });
+        }
+        // A single-tile block, or a block the renderer refused (size limits): render the tile alone.
         let response = render_wmts_tile(renderer, &plan, context, principal).await?;
         let cache_writer = Arc::clone(cache);
         let cached_body = response.body.clone();
@@ -5673,6 +5714,107 @@ async fn render_wmts_tile(
         return Err(wmts_cache_exception());
     }
     Ok(response)
+}
+
+/// Metatile edge in tiles, as the `GeoWebCache` default (`metaWidthHeight` 4 × 4).
+const META_TILE_FACTOR: u32 = 4;
+/// JPEG quality of tiles cut from a metatile, the WMS default.
+const META_TILE_JPEG_QUALITY: u8 = 90;
+/// Upper bound of one encoded tile cut from a metatile.
+const META_TILE_MAX_BYTES: usize = 16 * 1024 * 1024;
+
+/// Renders a metatile as one PNG and cuts it into tiles encoded in the requested format.
+/// Returns (row, column, body) for every tile of the block.
+async fn render_wmts_metatile(
+    renderer: &Arc<WmsOwsHandler>,
+    plan: &tastegeo_wmts::GetTilePlan,
+    meta: &tastegeo_wmts::MetaTilePlan,
+    context: &RequestContext,
+    principal: Option<&Principal>,
+) -> Result<Vec<(u32, u32, Vec<u8>)>, OgcException> {
+    let map_context = RequestContext::from_query_with_service_hint(
+        context.request_id.clone(),
+        plan.metatile_query(meta).as_bytes(),
+        Some(tastegeo_ogc_common::Service::Wms),
+    )
+    .map_err(|_| wmts_cache_exception())?;
+    let response = renderer.handle(&map_context, &[], principal).await?;
+    if response.status != StatusCode::OK || response.content_type != "image/png" {
+        return Err(wmts_cache_exception());
+    }
+    let meta = meta.clone();
+    let jpeg = plan.format == "image/jpeg";
+    tokio::task::spawn_blocking(move || cut_metatile(&response.body, &meta, jpeg))
+        .await
+        .map_err(|_| wmts_cache_exception())?
+        .ok_or_else(wmts_cache_exception)
+}
+
+/// Decodes a metatile PNG and encodes each 256 × 256 tile as PNG or JPEG.
+fn cut_metatile(
+    png_bytes: &[u8],
+    meta: &tastegeo_wmts::MetaTilePlan,
+    jpeg: bool,
+) -> Option<Vec<(u32, u32, Vec<u8>)>> {
+    let mut decoder = png::Decoder::new(std::io::Cursor::new(png_bytes));
+    decoder.set_transformations(png::Transformations::normalize_to_color8());
+    let mut reader = decoder.read_info().ok()?;
+    let mut buffer = vec![0; reader.output_buffer_size()];
+    let info = reader.next_frame(&mut buffer).ok()?;
+    let width = usize::try_from(info.width).ok()?;
+    let height = usize::try_from(info.height).ok()?;
+    if info.width != meta.columns * 256 || info.height != meta.rows * 256 {
+        return None;
+    }
+    let pixels = &buffer[..info.buffer_size()];
+    let rgba: Vec<u8> = match info.color_type {
+        png::ColorType::Rgba => pixels.to_vec(),
+        png::ColorType::Rgb => pixels
+            .chunks_exact(3)
+            .flat_map(|pixel| [pixel[0], pixel[1], pixel[2], 255])
+            .collect(),
+        png::ColorType::GrayscaleAlpha => pixels
+            .chunks_exact(2)
+            .flat_map(|pixel| [pixel[0], pixel[0], pixel[0], pixel[1]])
+            .collect(),
+        png::ColorType::Grayscale => pixels
+            .iter()
+            .flat_map(|&gray| [gray, gray, gray, 255])
+            .collect(),
+        png::ColorType::Indexed => return None,
+    };
+    if rgba.len() != width * height * 4 {
+        return None;
+    }
+    let mut tiles = Vec::with_capacity(usize::try_from(meta.count()).ok()?);
+    for tile_row in 0..meta.rows {
+        for tile_column in 0..meta.columns {
+            let mut tile = Vec::with_capacity(256 * 256 * 4);
+            let left = usize::try_from(tile_column).ok()? * 256 * 4;
+            for line in 0..256 {
+                let start = (usize::try_from(tile_row).ok()? * 256 + line) * width * 4 + left;
+                tile.extend_from_slice(rgba.get(start..start + 256 * 4)?);
+            }
+            let image = tastegeo_render::RasterImage {
+                width: 256,
+                height: 256,
+                rgba: tile,
+            };
+            let body = if jpeg {
+                tastegeo_render::encode_jpeg(
+                    &image,
+                    META_TILE_JPEG_QUALITY,
+                    [255, 255, 255],
+                    META_TILE_MAX_BYTES,
+                )
+            } else {
+                tastegeo_render::encode_png(&image, META_TILE_MAX_BYTES)
+            }
+            .ok()?;
+            tiles.push((meta.min_row + tile_row, meta.min_column + tile_column, body));
+        }
+    }
+    Some(tiles)
 }
 
 fn wmts_tile_content_type(plan: &tastegeo_wmts::GetTilePlan) -> &'static str {
@@ -13576,7 +13718,7 @@ async fn gwc_layer(
                 "mimeFormats": GWC_FORMATS,
                 "gridSubsets": tastegeo_wmts::MATRIX_SETS
                     .map(|grid| serde_json::json!({ "gridSetName": grid.identifier() })),
-                "metaWidthHeight": [1, 1],
+                "metaWidthHeight": [META_TILE_FACTOR, META_TILE_FACTOR],
                 "expireCache": 0,
                 "blobStoreId": "tastegeo",
                 "parameterFilters": { "stringParameterFilter": filters },
@@ -27891,6 +28033,53 @@ mod tests {
             tile_cache.get(&key).unwrap().as_deref(),
             Some(first.as_ref())
         );
+        // Level 2 renders 4 x 4 metatiles: one request caches every tile of its block,
+        // cut to 256 x 256 and encoded in the requested format.
+        let level_two = |format: &str, row: u32, column: u32| {
+            Request::get(format!("/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=demo%3Aelevation&STYLE=elevation&FORMAT={format}&TILEMATRIXSET=EPSG%3A900913&TILEMATRIX=EPSG%3A900913%3A2&TILEROW={row}&TILECOL={column}"))
+                .body(Body::empty())
+                .unwrap()
+        };
+        let block = app
+            .clone()
+            .oneshot(level_two("image%2Fpng", 1, 2))
+            .await
+            .unwrap();
+        assert_eq!(block.status(), StatusCode::OK);
+        let block = to_bytes(block.into_body(), 4 * 1024 * 1024).await.unwrap();
+        let neighbour_key = tastegeo_tile_cache::TileKey {
+            matrix: "EPSG:900913:2".into(),
+            row: 3,
+            column: 3,
+            ..key.clone()
+        };
+        let neighbour = tile_cache
+            .get(&neighbour_key)
+            .unwrap()
+            .expect("the whole block is cached");
+        for tile in [block.as_ref(), neighbour.as_slice()] {
+            let reader = png::Decoder::new(std::io::Cursor::new(tile))
+                .read_info()
+                .unwrap();
+            assert_eq!((reader.info().width, reader.info().height), (256, 256));
+        }
+        let jpeg = app
+            .clone()
+            .oneshot(level_two("image%2Fjpeg", 0, 0))
+            .await
+            .unwrap();
+        assert_eq!(jpeg.status(), StatusCode::OK);
+        assert_eq!(jpeg.headers()[http::header::CONTENT_TYPE], "image/jpeg");
+        let jpeg = to_bytes(jpeg.into_body(), 4 * 1024 * 1024).await.unwrap();
+        assert!(jpeg.starts_with(&[0xFF, 0xD8]));
+        let jpeg_neighbour = tastegeo_tile_cache::TileKey {
+            matrix: "EPSG:900913:2".into(),
+            row: 2,
+            column: 1,
+            format: "image/jpeg".into(),
+            ..key.clone()
+        };
+        assert!(tile_cache.get(&jpeg_neighbour).unwrap().is_some());
 
         let response = app
             .clone()
