@@ -272,6 +272,8 @@ fi
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then
   gtk-update-icon-cache -q -t /usr/share/icons/hicolor || true
 fi
+# GNOME 앱 목록의 "TASTEDEV" 폴더 — 공용 패키저가 넣은 스크립트, 지금 로그인한 사용자에게 바로 적용(출시 도구 1.0.125)
+/usr/libexec/tastegeo/tastedev-app-folder --all-sessions || true
 exit 0
 EOF
 cat >"${deb_root}/DEBIAN/prerm" <<'EOF'
@@ -325,7 +327,7 @@ if [[ "$build_rpm" == true ]]; then
   # usr/lib/tastegeo, usr/lib/tastegeo-server — cargo-packager 가 실행 파일 이름으로 만드는 자리). 예전에는 목록을 손으로
   # 적어 usr/lib/tastegeo-server 가 빠져 0.1.8 출시가 멈췄다.
   mapfile -t owned_dirs < <(cd -- "$rpm_root" && find . -mindepth 1 -type d -name '*tastegeo*' -prune -print | sed 's|^\./||' | LC_ALL=C sort)
-  shared_dirs=(usr/bin usr/lib/systemd/system usr/share/applications usr/share/icons usr/share/pixmaps)
+  shared_dirs=(etc/xdg/autostart usr/bin usr/lib/systemd/system usr/share/applications usr/share/icons usr/share/pixmaps)
   files_list="${rpm_top}/SOURCES/files.list"
   : >"$files_list"
   for dir in "${owned_dirs[@]}"; do
