@@ -186,6 +186,12 @@ if (-not (Test-Path -LiteralPath $serverEnvironment -PathType Leaf)) {
     )
 }
 $adminBearer = Read-EnvironmentValue $serverEnvironment 'GEOSERVER_RS_ADMIN_BEARER_TOKEN'
+# 마이그레이션 보고 — 관리 콘솔(시스템 › 마이그레이션)이 이 폴더 아래에 복사한 GeoServer data_dir 를 분석한다.
+$migrationRoot = Join-Path $dataPath 'migration'
+New-Item -ItemType Directory -Force -Path $migrationRoot | Out-Null
+if ($null -eq (Read-EnvironmentValue $serverEnvironment 'TASTEGEO_MIGRATION_ROOT')) {
+    [IO.File]::AppendAllText($serverEnvironment, "TASTEGEO_MIGRATION_ROOT=$migrationRoot`r`n", (New-Object Text.UTF8Encoding($false)))
+}
 
 # 관리자 웹 환경 — 첫 관리자 비밀번호는 setup\initial-admin-password 에만 평문으로 남는다(관리자만 읽음).
 $adminEnvironment = Join-Path $configurationRoot 'admin.env'

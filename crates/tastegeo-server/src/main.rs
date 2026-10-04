@@ -122,6 +122,10 @@ async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
     if let Some(trigger) = &reload_trigger {
         state = state.with_reload_trigger(trigger.clone());
     }
+    // 관리 콘솔의 마이그레이션 보고 — 이 폴더 바로 아래에 복사해 둔 GeoServer data_dir 만 분석한다.
+    if let Some(root) = optional_environment("TASTEGEO_MIGRATION_ROOT")?.filter(|root| !root.trim().is_empty()) {
+        state = state.with_migration_root(PathBuf::from(root.trim()));
+    }
     state = configure_security(state)?;
     state.set_ready(true);
     let listener =

@@ -10897,6 +10897,7 @@ pub struct AppState {
     tile_cache_metrics: Option<Arc<tastegeo_tile_cache::FileTileCache>>,
     log_buffer: Option<Arc<RingLog>>,
     seeds: Arc<SeedRegistry>,
+    migration_root: Option<Arc<std::path::PathBuf>>,
     client_ip_policy: ClientIpPolicy,
     ows_handler: Option<Arc<dyn OwsHandler>>,
     rest_catalog: Option<Arc<ReloadableOwsHandler>>,
@@ -10921,6 +10922,7 @@ impl AppState {
             tile_cache_metrics: None,
             log_buffer: None,
             seeds: Arc::new(SeedRegistry::default()),
+            migration_root: None,
             client_ip_policy: ClientIpPolicy::default(),
             ows_handler: None,
             rest_catalog: None,
@@ -10955,6 +10957,13 @@ impl AppState {
     pub fn with_log_buffer(mut self, log: Arc<RingLog>) -> Self {
         self.events = log.clone();
         self.log_buffer = Some(log);
+        self
+    }
+
+    /// Lets `/admin/migration/*` analyze `GeoServer` data directories copied directly under `root`.
+    #[must_use]
+    pub fn with_migration_root(mut self, root: std::path::PathBuf) -> Self {
+        self.migration_root = Some(Arc::new(root));
         self
     }
 
@@ -11479,6 +11488,8 @@ pub fn router(state: AppState) -> Router {
         .route("/admin/reload", axum::routing::post(admin_reload))
         .route("/admin/logs", get(admin_logs))
         .route("/admin/state", get(admin_state_export).post(admin_state_restore))
+        .route("/admin/migration/sources", get(admin_migration_sources))
+        .route("/admin/migration/report", axum::routing::post(admin_migration_report))
         .with_state(state.clone())
         .layer(from_fn_with_state(state, global_concurrency))
         .layer(
@@ -13162,6 +13173,175 @@ async fn admin_state_restore(
         &serde_json::json!({ "dryRun": false, "generation": next, "summary": summary }),
         state.limits.max_output_bytes,
     )
+}
+
+// ── Migration report for GeoServer data directories ───────────────────────────────────────
+//
+// GET  /admin/migration/sources   folders directly under the configured migration root
+//                                 (TASTEGEO_MIGRATION_ROOT); nothing else on disk is reachable.
+// POST /admin/migration/report    {"source":"<folder>"} runs the real data directory importer and
+//                                 file analysis on that copy and reports what imports, what is
+//                                 partial and what is skipped, with stable issue codes. Reports name
+//                                 relative paths and kinds only, never configuration values.
+// Needs REST collection "migration" read.
+
+const MIGRATION_COLLECTION: &str = "migration";
+const MAX_MIGRATION_ISSUES: usize = 2_000;
+const MAX_MIGRATION_FILES_LISTED: usize = 200;
+
+fn migration_source(root: &std::path::Path, name: &str) -> Option<std::path::PathBuf> {
+    if name.is_empty()
+        || name.len() > 128
+        || name.starts_with('.')
+        || name.contains(['/', '\\', ':'])
+        || name.chars().any(char::is_control)
+    {
+        return None;
+    }
+    let root = root.canonicalize().ok()?;
+    let candidate = root.join(name);
+    let metadata = std::fs::symlink_metadata(&candidate).ok()?;
+    if metadata.file_type().is_symlink() || !metadata.is_dir() {
+        return None;
+    }
+    let resolved = candidate.canonicalize().ok()?;
+    (resolved.parent() == Some(root.as_path())).then_some(resolved)
+}
+
+async fn admin_migration_sources(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let principal = rest_principal!(
+        &state,
+        &headers,
+        Action::Read,
+        authorize_rest_collection(&state, &headers, Action::Read, MIGRATION_COLLECTION)
+    );
+    let Some(root) = state.migration_root.clone() else {
+        return bounded_json(
+            &serde_json::json!({ "configured": false, "sources": [] }),
+            state.limits.max_output_bytes,
+        );
+    };
+    let listed = tokio::task::spawn_blocking(move || -> Option<Vec<String>> {
+        let mut names = std::fs::read_dir(root.as_path())
+            .ok()?
+            .filter_map(Result::ok)
+            .filter_map(|entry| entry.file_name().into_string().ok())
+            .filter(|name| migration_source(root.as_path(), name).is_some())
+            .collect::<Vec<_>>();
+        names.sort();
+        names.truncate(500);
+        Some(names)
+    })
+    .await
+    .ok()
+    .flatten();
+    let Some(sources) = listed else {
+        return (StatusCode::SERVICE_UNAVAILABLE, "migration root unavailable").into_response();
+    };
+    emit_rest_success(&state, &headers, &principal, Action::Read, "migration-sources");
+    bounded_json(
+        &serde_json::json!({ "configured": true, "sources": sources }),
+        state.limits.max_output_bytes,
+    )
+}
+
+fn migration_report(source: &std::path::Path) -> Result<serde_json::Value, String> {
+    let analysis = tastegeo_config::analyze_data_dir(source, tastegeo_config::DataDirAnalysisLimits::default())
+        .map_err(|error| format!("data directory analysis failed: {error}"))?;
+    let mut classes = std::collections::BTreeMap::<String, usize>::new();
+    let mut flagged = Vec::new();
+    for entry in &analysis.entries {
+        let class = serde_json::to_value(entry.classification)
+            .ok()
+            .and_then(|value| value.as_str().map(str::to_owned))
+            .unwrap_or_default();
+        *classes.entry(class.clone()).or_default() += 1;
+        if matches!(
+            entry.classification,
+            tastegeo_config::CompatibilityClass::Unsupported | tastegeo_config::CompatibilityClass::Corrupt
+        ) && flagged.len() < MAX_MIGRATION_FILES_LISTED
+        {
+            flagged.push(serde_json::json!({
+                "path": entry.relative_path,
+                "class": class,
+                "reason": entry.reason,
+            }));
+        }
+    }
+    let files = serde_json::json!({
+        "total": analysis.total_files,
+        "bytes": analysis.total_bytes,
+        "classes": classes,
+        "flagged": flagged,
+        "externalDependencies": analysis.external_dependency_kinds,
+    });
+    match tastegeo_catalog::import_geoserver_data_dir(source, 8 * 1024 * 1024) {
+        Ok(imported) => {
+            let mut by_code = std::collections::BTreeMap::<String, usize>::new();
+            for issue in &imported.issues {
+                *by_code.entry(issue.code.clone()).or_default() += 1;
+            }
+            let issues = imported
+                .issues
+                .iter()
+                .take(MAX_MIGRATION_ISSUES)
+                .map(|issue| serde_json::json!({ "path": issue.relative_path, "code": issue.code }))
+                .collect::<Vec<_>>();
+            Ok(serde_json::json!({
+                "imported": true,
+                "summary": catalog_summary(&imported.catalog),
+                "services": imported.service_metadata.keys().collect::<Vec<_>>(),
+                "issueCounts": by_code,
+                "issues": issues,
+                "issuesTruncated": imported.issues.len() > MAX_MIGRATION_ISSUES,
+                "files": files,
+            }))
+        }
+        Err(error) => Ok(serde_json::json!({
+            "imported": false,
+            "error": error.to_string(),
+            "files": files,
+        })),
+    }
+}
+
+async fn admin_migration_report(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    body: axum::body::Bytes,
+) -> Response {
+    let principal = rest_principal!(
+        &state,
+        &headers,
+        Action::Read,
+        authorize_rest_collection(&state, &headers, Action::Read, MIGRATION_COLLECTION)
+    );
+    let Some(root) = state.migration_root.clone() else {
+        return (StatusCode::SERVICE_UNAVAILABLE, "no migration root is configured").into_response();
+    };
+    let Some(name) = serde_json::from_slice::<serde_json::Value>(&body)
+        .ok()
+        .and_then(|value| value["source"].as_str().map(str::to_owned))
+    else {
+        return (StatusCode::BAD_REQUEST, "source is required").into_response();
+    };
+    let report = tokio::task::spawn_blocking(move || {
+        migration_source(root.as_path(), &name)
+            .ok_or_else(|| "unknown source".to_owned())
+            .and_then(|source| migration_report(&source))
+    })
+    .await;
+    match report {
+        Ok(Ok(report)) => {
+            emit_rest_success(&state, &headers, &principal, Action::Read, "migration-report");
+            bounded_json(&report, state.limits.max_output_bytes)
+        }
+        Ok(Err(message)) if message == "unknown source" => {
+            (StatusCode::NOT_FOUND, "unknown source").into_response()
+        }
+        Ok(Err(message)) => (StatusCode::UNPROCESSABLE_ENTITY, message).into_response(),
+        Err(_) => (StatusCode::SERVICE_UNAVAILABLE, "migration report failed").into_response(),
+    }
 }
 
 // ── Tile cache management: a bounded GeoWebCache REST compatible subset ────────────────
@@ -34029,6 +34209,81 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+    }
+
+    #[tokio::test]
+    async fn admin_migration_reports_a_data_directory_under_the_root_only() {
+        let root = tempfile::tempdir().unwrap();
+        let workspace = root.path().join("gs/workspaces/demo");
+        std::fs::create_dir_all(workspace.join("ora")).unwrap();
+        std::fs::create_dir_all(root.path().join("gs/security")).unwrap();
+        std::fs::create_dir_all(root.path().join("other")).unwrap();
+        std::fs::write(workspace.join("workspace.xml"), b"<workspace><name>demo</name></workspace>").unwrap();
+        std::fs::write(
+            workspace.join("namespace.xml"),
+            b"<namespace><prefix>demo</prefix><uri>urn:demo</uri></namespace>",
+        )
+        .unwrap();
+        std::fs::write(
+            workspace.join("ora/datastore.xml"),
+            b"<dataStore><name>ora</name><connectionParameters><entry key=\"dbtype\">oracle</entry></connectionParameters></dataStore>",
+        )
+        .unwrap();
+        std::fs::write(root.path().join("gs/security/users.properties"), b"admin=secret").unwrap();
+        let grants = vec![tastegeo_security::Grant {
+            role: "reader".to_owned(),
+            action: Action::Read,
+            resource: SecuredResource {
+                service: "REST".to_owned(),
+                workspace: None,
+                layer: Some("migration".to_owned()),
+            },
+        }];
+        let app = router(
+            AppState::new(RequestLimits::default())
+                .with_security(Arc::new(TestAuthenticator), Arc::new(Policy::new(grants.clone())))
+                .with_migration_root(root.path().to_path_buf()),
+        );
+        let read = |response: Response| async move {
+            serde_json::from_slice::<serde_json::Value>(&to_bytes(response.into_body(), 1024 * 1024).await.unwrap()).unwrap()
+        };
+        let sources = app
+            .clone()
+            .oneshot(Request::get("/admin/migration/sources").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(read(sources).await, serde_json::json!({ "configured": true, "sources": ["gs", "other"] }));
+
+        let report = |source: &str| {
+            Request::post("/admin/migration/report")
+                .header("content-type", "application/json")
+                .body(Body::from(serde_json::json!({ "source": source }).to_string()))
+                .unwrap()
+        };
+        let response = app.clone().oneshot(report("gs")).await.unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = read(response).await;
+        assert_eq!(body["imported"], true);
+        assert_eq!(body["summary"]["workspaces"], 1);
+        assert_eq!(body["summary"]["stores"], 0);
+        assert_eq!(body["issueCounts"]["unsupported-datastore-type"], 1);
+        assert_eq!(body["files"]["classes"]["unsupported"], 1);
+        assert_eq!(body["files"]["flagged"][0]["path"], "security/users.properties");
+        assert!(!body.to_string().contains("admin=secret"));
+
+        for outside in ["../gs", "gs/workspaces", "missing", ".hidden"] {
+            let response = app.clone().oneshot(report(outside)).await.unwrap();
+            assert_eq!(response.status(), StatusCode::NOT_FOUND, "{outside}");
+        }
+        let unconfigured = router(
+            AppState::new(RequestLimits::default())
+                .with_security(Arc::new(TestAuthenticator), Arc::new(Policy::new(grants))),
+        );
+        let response = unconfigured
+            .oneshot(Request::get("/admin/migration/sources").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(read(response).await["configured"], false);
     }
 
     #[tokio::test]

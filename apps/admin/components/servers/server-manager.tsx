@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { CircleCheck, ClipboardPaste, CopyPlus, GitCompare, Pencil, PlugZap, Plus, RefreshCw, RotateCcw, Trash2 } from 'lucide-react';
+import { CircleCheck, ClipboardPaste, CopyPlus, ClipboardCheck, GitCompare, Pencil, PlugZap, Plus, RefreshCw, RotateCcw, Trash2 } from 'lucide-react';
 import { AUTH_LABELS, AUTH_MODES, KIND_LABELS, SERVER_KINDS, URL_EXAMPLES, type AuthMode, type ServerConnectionView, type ServerKind } from '@/lib/servers/kinds';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState, Section } from '@/components/ui/section';
@@ -127,6 +127,7 @@ export function ServerManager() {
       >
         <button type="button" onClick={() => { void refreshServers().then(probeAllServers); }} className={buttonClass}><RefreshCw size={14} aria-hidden="true" />상태 다시 묻기</button>
         <Link href="/admin/servers/compare" className={`${buttonClass} no-underline`} aria-disabled={servers.servers.length < 2}><GitCompare size={14} aria-hidden="true" />서버 비교</Link>
+        <Link href="/admin/servers/migration" className={`${buttonClass} no-underline`}><ClipboardCheck size={14} aria-hidden="true" />마이그레이션 점검</Link>
         <button
           type="button"
           disabled={!servers.copied || !servers.editable}

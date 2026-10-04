@@ -108,6 +108,11 @@ if ! grep -q '^TASTEGEO_ADMIN_SERVERS_FILE=' /etc/tastegeo/admin.env; then
   # 다중 서버 연결 전에 설치한 PC — 연결 목록 파일 자리만 더한다.
   echo 'TASTEGEO_ADMIN_SERVERS_FILE=/var/lib/tastegeo/admin/servers.json' >>/etc/tastegeo/admin.env
 fi
+# 마이그레이션 보고 — 관리 콘솔(시스템 › 마이그레이션)이 이 폴더 아래에 복사한 GeoServer data_dir 를 분석한다.
+install -d -o tastegeo -g tastegeo -m 0750 /var/lib/tastegeo/migration
+if ! grep -q '^TASTEGEO_MIGRATION_ROOT=' /etc/tastegeo/server.env; then
+  echo 'TASTEGEO_MIGRATION_ROOT=/var/lib/tastegeo/migration' >>/etc/tastegeo/server.env
+fi
 if ! grep -q '^TASTEGEO_SERVICE_CONTROL=' /etc/tastegeo/admin.env; then
   # 대시보드의 서버 시작 · 종료 — 관리자 웹이 이 장비의 tastegeo.service 를 systemctl 로 다룬다(apps/admin/lib/system/service.ts).
   printf '%s\n' 'TASTEGEO_SERVICE_CONTROL=systemd' 'TASTEGEO_SERVICE_NAME=tastegeo.service' >>/etc/tastegeo/admin.env
