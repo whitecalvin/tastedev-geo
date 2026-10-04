@@ -50,7 +50,8 @@ pub struct TileBounds {
     pub max_y: f64,
 }
 
-/// A tile matrix set of the WMTS profile, following the `GeoWebCache` default gridsets.
+/// A tile matrix set of the WMTS profile. The first two follow the `GeoWebCache` default gridsets;
+/// the Korean sets are TASTEGEO built-ins that clients read from the capabilities document.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum MatrixSet {
     /// `EPSG:900913`: Google Maps compatible web mercator, one tile at level 0, levels 0 to 30.
@@ -58,25 +59,101 @@ pub enum MatrixSet {
     /// `EPSG:4326`: geographic degrees, two tiles side by side at level 0
     /// (0.703125 degrees per pixel), levels 0 to 21.
     Wgs84,
+    /// `EPSG:5179`: Korea 2000 unified (UTM-K), 4 × 3 tiles of 2048 m pixels at level 0, levels 0 to 14.
+    KoreaUnified,
+    /// `EPSG:5186`: Korea 2000 central belt, 2 × 3 tiles of 2048 m pixels at level 0, levels 0 to 14.
+    KoreaCentral,
 }
 
 /// Every matrix set the profile serves, in advertising order.
-pub const MATRIX_SETS: [MatrixSet; 2] = [MatrixSet::WebMercator, MatrixSet::Wgs84];
+pub const MATRIX_SETS: [MatrixSet; 4] = [
+    MatrixSet::WebMercator,
+    MatrixSet::Wgs84,
+    MatrixSet::KoreaUnified,
+    MatrixSet::KoreaCentral,
+];
 
 const WEB_MERCATOR_WORLD: f64 = 20_037_508.342_789_244;
 /// Metres per degree on the WGS84 sphere `GeoWebCache` uses for geographic scale denominators.
 const METERS_PER_DEGREE: f64 = 111_319.490_793_273_58;
 /// OGC standardized rendering pixel size in metres.
 const PIXEL_SIZE: f64 = 0.000_28;
+/// Tile edge in pixels for every matrix set.
+const TILE_PIXELS: f64 = 256.0;
+
+/// The fixed layout of one matrix set.
+struct GridDefinition {
+    identifier: &'static str,
+    epsg: u32,
+    /// Lower left corner of the extent in east, north order.
+    origin: (f64, f64),
+    /// Matrix width and height at level 0.
+    tiles: (u32, u32),
+    /// Edge of a level 0 tile in CRS units.
+    span: f64,
+    max_level: u8,
+    meters_per_unit: f64,
+    /// True when the EPSG axis order is north first (WMS 1.3 BBOX and `TopLeftCorner`).
+    north_first: bool,
+    well_known: &'static str,
+}
+
+const KOREA_SPAN: f64 = 2048.0 * TILE_PIXELS;
 
 impl MatrixSet {
+    const fn definition(self) -> GridDefinition {
+        match self {
+            Self::WebMercator => GridDefinition {
+                identifier: "EPSG:900913",
+                epsg: 3857,
+                origin: (-WEB_MERCATOR_WORLD, -WEB_MERCATOR_WORLD),
+                tiles: (1, 1),
+                span: WEB_MERCATOR_WORLD * 2.0,
+                max_level: 30,
+                meters_per_unit: 1.0,
+                north_first: false,
+                well_known: "urn:ogc:def:wkss:OGC:1.0:GoogleMapsCompatible",
+            },
+            Self::Wgs84 => GridDefinition {
+                identifier: "EPSG:4326",
+                epsg: 4326,
+                origin: (-180.0, -90.0),
+                tiles: (2, 1),
+                span: 180.0,
+                max_level: 21,
+                meters_per_unit: METERS_PER_DEGREE,
+                north_first: true,
+                well_known: "",
+            },
+            Self::KoreaUnified => GridDefinition {
+                identifier: "EPSG:5179",
+                epsg: 5179,
+                origin: (90_112.0, 1_192_896.0),
+                tiles: (4, 3),
+                span: KOREA_SPAN,
+                max_level: 14,
+                meters_per_unit: 1.0,
+                north_first: true,
+                well_known: "",
+            },
+            Self::KoreaCentral => GridDefinition {
+                identifier: "EPSG:5186",
+                epsg: 5186,
+                origin: (-30_000.0, -60_000.0),
+                tiles: (2, 3),
+                span: KOREA_SPAN,
+                max_level: 14,
+                meters_per_unit: 1.0,
+                north_first: true,
+                well_known: "",
+            },
+        }
+    }
+
     /// The identifier used in `TILEMATRIXSET` and as the `TILEMATRIX` prefix.
     #[must_use]
     pub const fn identifier(self) -> &'static str {
-        match self {
-            Self::WebMercator => "EPSG:900913",
-            Self::Wgs84 => "EPSG:4326",
-        }
+        self.definition().identifier
     }
 
     /// Finds a matrix set by identifier, ignoring ASCII case.
@@ -90,58 +167,51 @@ impl MatrixSet {
     /// The deepest level of the set.
     #[must_use]
     pub const fn max_level(self) -> u8 {
-        match self {
-            Self::WebMercator => 30,
-            Self::Wgs84 => 21,
-        }
+        self.definition().max_level
+    }
+
+    /// The EPSG code tiles are rendered in through WMS 1.3.
+    #[must_use]
+    pub const fn epsg(self) -> u32 {
+        self.definition().epsg
     }
 
     /// The CRS tiles are rendered in through WMS 1.3.
     #[must_use]
-    pub const fn render_crs(self) -> &'static str {
-        match self {
-            Self::WebMercator => "EPSG:3857",
-            Self::Wgs84 => "EPSG:4326",
-        }
+    pub fn render_crs(self) -> String {
+        format!("EPSG:{}", self.epsg())
     }
 
     /// Matrix width and height (columns, rows) at `level`; `None` above the deepest level.
     #[must_use]
     pub fn matrix_size(self, level: u8) -> Option<(u32, u32)> {
-        if level > self.max_level() {
+        let definition = self.definition();
+        if level > definition.max_level {
             return None;
         }
-        let rows = 1_u32.checked_shl(u32::from(level))?;
-        match self {
-            Self::WebMercator => Some((rows, rows)),
-            Self::Wgs84 => Some((rows.checked_mul(2)?, rows)),
-        }
+        let scale = 1_u32.checked_shl(u32::from(level))?;
+        Some((
+            definition.tiles.0.checked_mul(scale)?,
+            definition.tiles.1.checked_mul(scale)?,
+        ))
     }
 
     /// The full extent of the set in its CRS units (`x` = easting or longitude).
     #[must_use]
-    pub const fn extent(self) -> TileBounds {
-        match self {
-            Self::WebMercator => TileBounds {
-                min_x: -WEB_MERCATOR_WORLD,
-                min_y: -WEB_MERCATOR_WORLD,
-                max_x: WEB_MERCATOR_WORLD,
-                max_y: WEB_MERCATOR_WORLD,
-            },
-            Self::Wgs84 => TileBounds {
-                min_x: -180.0,
-                min_y: -90.0,
-                max_x: 180.0,
-                max_y: 90.0,
-            },
+    pub fn extent(self) -> TileBounds {
+        let definition = self.definition();
+        TileBounds {
+            min_x: definition.origin.0,
+            min_y: definition.origin.1,
+            max_x: definition.origin.0 + definition.span * f64::from(definition.tiles.0),
+            max_y: definition.origin.1 + definition.span * f64::from(definition.tiles.1),
         }
     }
 
     /// Edge length of one tile at `level` in CRS units.
     fn span(self, level: u8) -> Option<f64> {
-        let (_, rows) = self.matrix_size(level)?;
-        let extent = self.extent();
-        Some((extent.max_y - extent.min_y) / f64::from(rows))
+        let definition = self.definition();
+        (level <= definition.max_level).then(|| definition.span / f64::from(1_u32 << level))
     }
 
     /// Bounds of one tile in CRS units; rows count down from the top edge.
@@ -159,23 +229,85 @@ impl MatrixSet {
         })
     }
 
-    /// The layer bounds in this set's CRS: web mercator metres or geographic degrees.
+    /// The layer bounds in this set's CRS.
     #[must_use]
-    pub const fn layer_bounds(self, layer: &LayerSummary) -> Option<TileBounds> {
+    pub fn layer_bounds(self, layer: &LayerSummary) -> Option<TileBounds> {
+        self.bounds_for(layer.web_mercator_bounds, layer.geographic_bounds)
+    }
+
+    /// Picks or derives bounds in this set's CRS from web mercator and geographic layer bounds.
+    /// Korean sets transform the geographic bounds; `None` when they are unknown or cannot be
+    /// transformed (the whole matrix is then allowed).
+    #[must_use]
+    pub fn bounds_for(
+        self,
+        web_mercator: Option<TileBounds>,
+        geographic: Option<TileBounds>,
+    ) -> Option<TileBounds> {
         match self {
-            Self::WebMercator => layer.web_mercator_bounds,
-            Self::Wgs84 => layer.geographic_bounds,
+            Self::WebMercator => web_mercator,
+            Self::Wgs84 => geographic,
+            Self::KoreaUnified | Self::KoreaCentral => {
+                project_bounds(geographic?, tastegeo_crs::CrsId::Epsg(self.epsg()))
+            }
         }
+    }
+
+    /// True when WMS 1.3 and the CRS URN list the northing first.
+    const fn north_first(self) -> bool {
+        self.definition().north_first
     }
 
     fn scale_denominator(self, level: u8) -> Option<f64> {
         let span = self.span(level)?;
-        let meters = match self {
-            Self::WebMercator => 1.0,
-            Self::Wgs84 => METERS_PER_DEGREE,
-        };
-        Some(span / 256.0 * meters / PIXEL_SIZE)
+        Some(span / TILE_PIXELS * self.definition().meters_per_unit / PIXEL_SIZE)
     }
+}
+
+/// Projects geographic bounds by sampling their edges, so curved projected edges stay inside.
+fn project_bounds(bounds: TileBounds, target: tastegeo_crs::CrsId) -> Option<TileBounds> {
+    const STEPS: u32 = 8;
+    if !valid_bounds(bounds) {
+        return None;
+    }
+    let mut points = Vec::new();
+    for step in 0..=STEPS {
+        let fraction = f64::from(step) / f64::from(STEPS);
+        let x = bounds.min_x + (bounds.max_x - bounds.min_x) * fraction;
+        let y = bounds.min_y + (bounds.max_y - bounds.min_y) * fraction;
+        for (x, y) in [
+            (x, bounds.min_y),
+            (x, bounds.max_y),
+            (bounds.min_x, y),
+            (bounds.max_x, y),
+        ] {
+            points.push(tastegeo_geometry::Coordinate {
+                x,
+                y: y.clamp(-89.9, 89.9),
+                z: None,
+            });
+        }
+    }
+    let projected = tastegeo_crs::transform_coordinates(
+        &points,
+        tastegeo_crs::CrsId::Epsg(4326),
+        target,
+        tastegeo_crs::TransformLimits::default(),
+    )
+    .ok()?;
+    let mut result = TileBounds {
+        min_x: f64::INFINITY,
+        min_y: f64::INFINITY,
+        max_x: f64::NEG_INFINITY,
+        max_y: f64::NEG_INFINITY,
+    };
+    for point in projected {
+        result.min_x = result.min_x.min(point.x);
+        result.min_y = result.min_y.min(point.y);
+        result.max_x = result.max_x.max(point.x);
+        result.max_y = result.max_y.max(point.y);
+    }
+    valid_bounds(result).then_some(result)
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -466,7 +598,8 @@ fn plan_tile(
         return Err(GetTileError::TileOutOfRange("TILECOL"));
     }
     if let Some(bounds) = grid.layer_bounds(selected_layer) {
-        let limits = tile_limits(grid, bounds, level).ok_or(GetTileError::InvalidRequest)?;
+        let limits =
+            tile_limits(grid, bounds, level).ok_or(GetTileError::TileOutOfRange("TILECOL"))?;
         if column < limits.min_column || column > limits.max_column {
             return Err(GetTileError::TileOutOfRange("TILECOL"));
         }
@@ -698,12 +831,13 @@ pub fn plan_get_feature_info(
 }
 
 impl GetTilePlan {
-    /// The WMS 1.3 `BBOX` value of the tile; geographic tiles use the EPSG latitude/longitude order.
+    /// The WMS 1.3 `BBOX` value of the tile in the EPSG axis order of the matrix set CRS.
     fn wms_bbox(&self) -> String {
         let (min_x, min_y, max_x, max_y) = self.bbox;
-        match self.grid {
-            MatrixSet::WebMercator => format!("{min_x},{min_y},{max_x},{max_y}"),
-            MatrixSet::Wgs84 => format!("{min_y},{min_x},{max_y},{max_x}"),
+        if self.grid.north_first() {
+            format!("{min_y},{min_x},{max_y},{max_x}")
+        } else {
+            format!("{min_x},{min_y},{max_x},{max_y}")
         }
     }
 
@@ -717,7 +851,7 @@ impl GetTilePlan {
             .append_pair("VERSION", "1.3.0")
             .append_pair("LAYERS", &self.layer)
             .append_pair("STYLES", wms_style_identifier(&self.style))
-            .append_pair("CRS", self.grid.render_crs())
+            .append_pair("CRS", &self.grid.render_crs())
             .append_pair("BBOX", &self.wms_bbox())
             .append_pair("WIDTH", "256")
             .append_pair("HEIGHT", "256")
@@ -746,7 +880,7 @@ impl GetFeatureInfoPlan {
             .append_pair("LAYERS", &self.tile.layer)
             .append_pair("STYLES", wms_style_identifier(&self.tile.style))
             .append_pair("QUERY_LAYERS", &self.tile.layer)
-            .append_pair("CRS", self.tile.grid.render_crs())
+            .append_pair("CRS", &self.tile.grid.render_crs())
             .append_pair("BBOX", &self.tile.wms_bbox())
             .append_pair("WIDTH", "256")
             .append_pair("HEIGHT", "256")
@@ -1173,17 +1307,28 @@ fn write_style(
 
 fn write_matrix_set(output: &mut String, grid: MatrixSet) {
     let id = grid.identifier();
-    let (crs, well_known, top_left) = match grid {
-        MatrixSet::WebMercator => (
-            "urn:ogc:def:crs:EPSG:6.18:3:3857",
-            "<WellKnownScaleSet>urn:ogc:def:wkss:OGC:1.0:GoogleMapsCompatible</WellKnownScaleSet>",
-            "-20037508.342789244 20037508.342789244",
-        ),
-        // The EPSG:4326 URN lists latitude first, so the corner is "lat lon".
-        MatrixSet::Wgs84 => ("urn:ogc:def:crs:EPSG::4326", "", "90.0 -180.0"),
+    let crs = if grid == MatrixSet::WebMercator {
+        "urn:ogc:def:crs:EPSG:6.18:3:3857".to_owned()
+    } else {
+        format!("urn:ogc:def:crs:EPSG::{}", grid.epsg())
     };
-    write!(output, "<TileMatrixSet><ows:Identifier>{id}</ows:Identifier><ows:SupportedCRS>{crs}</ows:SupportedCRS>{well_known}")
+    let extent = grid.extent();
+    // The corner follows the axis order of the CRS URN (latitude or northing first where EPSG says so).
+    let top_left = if grid.north_first() {
+        format!("{} {}", extent.max_y, extent.min_x)
+    } else {
+        format!("{} {}", extent.min_x, extent.max_y)
+    };
+    write!(output, "<TileMatrixSet><ows:Identifier>{id}</ows:Identifier><ows:SupportedCRS>{crs}</ows:SupportedCRS>")
         .expect("writing to a String cannot fail");
+    let well_known = grid.definition().well_known;
+    if !well_known.is_empty() {
+        write!(
+            output,
+            "<WellKnownScaleSet>{well_known}</WellKnownScaleSet>"
+        )
+        .expect("writing to a String cannot fail");
+    }
     for level in 0..=grid.max_level() {
         let (Some((width, height)), Some(scale)) =
             (grid.matrix_size(level), grid.scale_denominator(level))
@@ -1755,6 +1900,13 @@ mod tests {
         assert!(document.contains("<ows:Identifier>EPSG:4326:21</ows:Identifier>"));
         assert!(!document.contains("EPSG:4326:22"));
         assert!(document.contains("<MatrixWidth>2</MatrixWidth><MatrixHeight>1</MatrixHeight>"));
+        assert!(document.contains("<TileMatrixSet>EPSG:5186</TileMatrixSet>"));
+        assert!(
+            document.contains("<ows:SupportedCRS>urn:ogc:def:crs:EPSG::5179</ows:SupportedCRS>")
+        );
+        assert!(document.contains("<ows:Identifier>EPSG:5186:14</ows:Identifier>"));
+        assert!(document.contains("<TopLeftCorner>1512864 -30000</TopLeftCorner>"));
+        assert!(document.contains("<TopLeftCorner>90 -180</TopLeftCorner>"));
         assert!(document.contains("<MatrixWidth>16777216</MatrixWidth>"));
         assert_eq!(document.matches("<Format>image/png</Format>").count(), 1);
         assert_eq!(document.matches("<Format>image/jpeg</Format>").count(), 1);
@@ -2050,6 +2202,61 @@ mod tests {
         );
         let scale = MatrixSet::Wgs84.scale_denominator(0).unwrap();
         assert!((scale - 279_541_132.014_358_9).abs() < 1.0e-3);
+    }
+
+    #[test]
+    fn plans_korean_tiles_with_northing_first_bbox_and_projected_limits() {
+        let mut korea = layer();
+        korea.geographic_bounds = Some(TileBounds {
+            min_x: 126.8,
+            min_y: 37.4,
+            max_x: 127.2,
+            max_y: 37.7,
+        });
+        let central = MatrixSet::KoreaCentral;
+        assert_eq!(central.matrix_size(0), Some((2, 3)));
+        assert_eq!(central.matrix_size(14), Some((2 << 14, 3 << 14)));
+        assert_eq!(central.matrix_size(15), None);
+        // Seoul lies near (200 km, 550 km) in EPSG:5186: level 0 column 0, row 1 (rows count from 1 512 864 m down).
+        let projected = central.layer_bounds(&korea).unwrap();
+        assert!(
+            projected.min_x > 150_000.0 && projected.max_x < 230_000.0,
+            "{projected:?}"
+        );
+        assert!(
+            projected.min_y > 520_000.0 && projected.max_y < 570_000.0,
+            "{projected:?}"
+        );
+        let context = tile_context(
+            "SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=demo%3Aroads&STYLE=default&FORMAT=image%2Fpng&TILEMATRIXSET=EPSG%3A5186&TILEMATRIX=EPSG%3A5186%3A0&TILEROW=1&TILECOL=0",
+        );
+        let plan = plan_get_tile(&context, std::slice::from_ref(&korea)).unwrap();
+        assert_eq!(plan.bbox, (-30_000.0, 464_288.0, 494_288.0, 988_576.0));
+        let render = RequestContext::from_query_with_service_hint(
+            "map-5186".to_owned(),
+            plan.wms_query().as_bytes(),
+            Some(Service::Wms),
+        )
+        .unwrap();
+        assert_eq!(render.parameters.first("CRS"), Some("EPSG:5186"));
+        assert_eq!(
+            render.parameters.first("BBOX"),
+            Some("464288,-30000,988576,494288")
+        );
+        let outside = tile_context(
+            "SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=demo%3Aroads&STYLE=default&FORMAT=image%2Fpng&TILEMATRIXSET=EPSG%3A5186&TILEMATRIX=EPSG%3A5186%3A0&TILEROW=0&TILECOL=0",
+        );
+        assert_eq!(
+            plan_get_tile(&outside, std::slice::from_ref(&korea)),
+            Err(GetTileError::TileOutOfRange("TILEROW"))
+        );
+        let unified = tile_range(
+            MatrixSet::KoreaUnified,
+            MatrixSet::KoreaUnified.layer_bounds(&korea),
+            0,
+        )
+        .unwrap();
+        assert_eq!(unified.count(), 1);
     }
 
     #[test]

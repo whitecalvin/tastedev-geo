@@ -2936,6 +2936,8 @@ name = "tastegeo-wmts"
 version = "0.1.0"
 dependencies = [
  "form_urlencoded",
+ "tastegeo-crs",
+ "tastegeo-geometry",
  "tastegeo-ogc-common",
 ]
 

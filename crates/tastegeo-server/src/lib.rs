@@ -13428,7 +13428,7 @@ async fn admin_migration_report(
 //   POST /gwc/rest/seed[/{layer}]              kill_all=all|running|pending stops tasks
 //   POST /gwc/rest/masstruncate                <truncateLayer><layerName>…</layerName></truncateLayer>
 //   GET  /gwc/rest/diskquota[.json]            cache limits and occupancy
-//   GET  /gwc/rest/gridsets[.json]             matrix sets the WMTS cache uses (EPSG:900913, EPSG:4326)
+//   GET  /gwc/rest/gridsets[.json]             matrix sets the WMTS cache uses (EPSG:900913, 4326, 5179, 5186)
 // Reads need REST collection "gwc" read, changes need write. Servers without a tile cache answer 503.
 
 const GWC_COLLECTION: &str = "gwc";
@@ -13986,7 +13986,8 @@ fn seed_number(value: &serde_json::Value) -> Option<u64> {
 }
 
 /// Optional `seedRequest.bounds.coords.double` = [minx, miny, maxx, maxy] in the gridset CRS:
-/// web mercator metres for `EPSG:900913`, longitude/latitude degrees for `EPSG:4326`.
+/// web mercator metres for `EPSG:900913`, longitude/latitude degrees for `EPSG:4326`, Korean metres
+/// (east, north) for `EPSG:5179` and `EPSG:5186`.
 fn seed_bounds(
     request: &serde_json::Value,
 ) -> Result<Option<tastegeo_wmts::TileBounds>, &'static str> {
@@ -14162,7 +14163,7 @@ async fn gwc_seed_layer(
             None => {
                 return (
                     StatusCode::BAD_REQUEST,
-                    "gridSetId must be EPSG:900913 or EPSG:4326",
+                    "gridSetId must be EPSG:900913, EPSG:4326, EPSG:5179 or EPSG:5186",
                 )
                     .into_response();
             }
@@ -14237,10 +14238,7 @@ async fn gwc_seed_layer(
         Ok(dimensions) => dimensions,
         Err(message) => return (StatusCode::BAD_REQUEST, message).into_response(),
     };
-    let layer_bounds = match grid {
-        tastegeo_wmts::MatrixSet::WebMercator => seedable.bounds,
-        tastegeo_wmts::MatrixSet::Wgs84 => seedable.geographic_bounds,
-    };
+    let layer_bounds = grid.bounds_for(seedable.bounds, seedable.geographic_bounds);
     let bounds = match intersect_bounds(layer_bounds, requested) {
         Ok(bounds) => bounds,
         Err(message) => return (StatusCode::BAD_REQUEST, message).into_response(),
@@ -27635,6 +27633,26 @@ mod tests {
             "{geographic:?}"
         );
         assert!(xml.contains("<TileMatrixSet>EPSG:4326</TileMatrixSet>"));
+        // Korean matrix sets render through WMS 1.3 in their own CRS (northing-first BBOX).
+        let korean = app
+            .clone()
+            .oneshot(
+                Request::get("/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=demo%3Aelevation&STYLE=elevation&FORMAT=image%2Fpng&TILEMATRIXSET=EPSG%3A5186&TILEMATRIX=EPSG%3A5186%3A0&TILEROW=1&TILECOL=0")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let korean_status = korean.status();
+        let korean = to_bytes(korean.into_body(), 4 * 1024 * 1024).await.unwrap();
+        assert_eq!(
+            korean_status,
+            StatusCode::OK,
+            "{}",
+            String::from_utf8_lossy(&korean)
+        );
+        assert!(korean.starts_with(b"\x89PNG\r\n\x1a\n"));
+        assert!(xml.contains("<TileMatrixSet>EPSG:5179</TileMatrixSet>"));
         let out_of_range_tile_uri = "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=demo%3Aelevation&STYLE=elevation&FORMAT=image%2Fpng&TILEMATRIXSET=EPSG%3A900913&TILEMATRIX=EPSG%3A900913%3A99&TILEROW=0&TILECOL=0";
         let out_of_range = app
             .clone()
@@ -34696,6 +34714,7 @@ mod tests {
     }
 
     #[tokio::test]
+    #[allow(clippy::too_many_lines)]
     async fn admin_state_backs_up_and_restores_the_catalog() {
         let runtime = Arc::new(ReloadableOwsHandler::new_with_catalog(
             Arc::new(NamedOwsHandler("ows")),
@@ -35092,6 +35111,12 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(too_deep.status(), StatusCode::BAD_REQUEST);
+        let korea_too_deep = app
+            .clone()
+            .oneshot(seed_post(r#"{"seedRequest":{"type":"seed","gridSetId":"EPSG:5186","zoomStart":15,"zoomStop":15}}"#))
+            .await
+            .unwrap();
+        assert_eq!(korea_too_deep.status(), StatusCode::BAD_REQUEST);
         let bounded = app
             .clone()
             .oneshot(seed_post(
@@ -35220,6 +35245,27 @@ mod tests {
             )
             .is_err()
         );
+    }
+
+    #[tokio::test]
+    async fn gwc_seed_walks_a_korean_grid() {
+        let (app, tiles, _root) = seed_app(Duration::ZERO);
+        let response = app
+            .clone()
+            .oneshot(seed_post(r#"{"seedRequest":{"type":"seed","gridSetId":"EPSG:5186","zoomStart":0,"zoomStop":0}}"#))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        for _ in 0..200 {
+            if seed_rows(&app).await.iter().all(|row| row[4] == 2) {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        let walked = tiles.lock().unwrap().clone();
+        // Level 0 of EPSG:5186 is 2 columns by 3 rows.
+        assert_eq!(walked.len(), 6);
+        assert!(walked.contains(&"EPSG:5186:0 2 1 image/png".to_owned()));
     }
 
     #[tokio::test]
@@ -35455,7 +35501,7 @@ mod tests {
             .unwrap();
         assert_eq!(
             read(response).await,
-            serde_json::json!(["EPSG:900913", "EPSG:4326"])
+            serde_json::json!(["EPSG:900913", "EPSG:4326", "EPSG:5179", "EPSG:5186"])
         );
 
         let seed = |kind: &str| {
