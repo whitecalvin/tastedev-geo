@@ -11150,7 +11150,10 @@ pub fn router(state: AppState) -> Router {
             "/gwc/rest/seed/{layer}",
             get(gwc_seed_layer_tasks).post(gwc_seed_layer),
         )
-        .route("/gwc/rest/masstruncate", axum::routing::post(gwc_mass_truncate))
+        .route(
+            "/gwc/rest/masstruncate",
+            axum::routing::post(gwc_mass_truncate),
+        )
         .route("/gwc/rest/diskquota", get(gwc_disk_quota))
         .route("/gwc/rest/diskquota.json", get(gwc_disk_quota))
         .route("/gwc/rest/gridsets", get(gwc_gridsets))
@@ -11497,9 +11500,15 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/admin/reload", axum::routing::post(admin_reload))
         .route("/admin/logs", get(admin_logs))
-        .route("/admin/state", get(admin_state_export).post(admin_state_restore))
+        .route(
+            "/admin/state",
+            get(admin_state_export).post(admin_state_restore),
+        )
         .route("/admin/migration/sources", get(admin_migration_sources))
-        .route("/admin/migration/report", axum::routing::post(admin_migration_report))
+        .route(
+            "/admin/migration/report",
+            axum::routing::post(admin_migration_report),
+        )
         .with_state(state.clone())
         .layer(from_fn_with_state(state, global_concurrency))
         .layer(
@@ -13027,7 +13036,9 @@ async fn admin_logs(
         match key.as_ref() {
             "after" => match value.parse::<u64>() {
                 Ok(after) => query.after = Some(after),
-                Err(_) => return (StatusCode::BAD_REQUEST, "after must be a number").into_response(),
+                Err(_) => {
+                    return (StatusCode::BAD_REQUEST, "after must be a number").into_response();
+                }
             },
             "level" => {
                 query.min_level = match value.as_ref() {
@@ -13097,7 +13108,11 @@ async fn admin_state_export(State(state): State<AppState>, headers: HeaderMap) -
         wcs: runtime.service_settings(tastegeo_ogc_common::Service::Wcs),
     };
     let Ok(body) = serde_json::to_vec_pretty(&document) else {
-        return (StatusCode::INTERNAL_SERVER_ERROR, "state serialization failed").into_response();
+        return (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "state serialization failed",
+        )
+            .into_response();
     };
     emit_rest_success(&state, &headers, &principal, Action::Read, "state-export");
     (
@@ -13138,9 +13153,15 @@ async fn admin_state_restore(
         )
             .into_response();
     }
-    let (Some(runtime), Some(rebuilder)) = (state.rest_catalog.as_ref(), state.catalog_rebuilder.as_ref())
-    else {
-        return (StatusCode::SERVICE_UNAVAILABLE, "catalog restore unavailable").into_response();
+    let (Some(runtime), Some(rebuilder)) = (
+        state.rest_catalog.as_ref(),
+        state.catalog_rebuilder.as_ref(),
+    ) else {
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            "catalog restore unavailable",
+        )
+            .into_response();
     };
     let summary = catalog_summary(&document.catalog);
     let _guard = state.catalog_mutation_gate.lock().await;
@@ -13148,7 +13169,11 @@ async fn admin_state_restore(
         return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
     };
     let Ok(mut staged) = runtime.stage_catalog_replacement(generation, document.catalog) else {
-        return (StatusCode::BAD_REQUEST, "catalog in the document is invalid").into_response();
+        return (
+            StatusCode::BAD_REQUEST,
+            "catalog in the document is invalid",
+        )
+            .into_response();
     };
     for (slot, settings) in [document.wms, document.wfs, document.wmts, document.wcs]
         .into_iter()
@@ -13166,17 +13191,30 @@ async fn admin_state_restore(
             .into_response();
     };
     if dry_run {
-        emit_rest_success(&state, &headers, &principal, Action::Write, "state-restore-check");
+        emit_rest_success(
+            &state,
+            &headers,
+            &principal,
+            Action::Write,
+            "state-restore-check",
+        );
         return bounded_json(
             &serde_json::json!({ "dryRun": true, "summary": summary }),
             state.limits.max_output_bytes,
         );
     }
     let Ok(next) = runtime.commit_staged_catalog(staged, handler) else {
-        return (StatusCode::CONFLICT, "the catalog changed meanwhile; try again").into_response();
+        return (
+            StatusCode::CONFLICT,
+            "the catalog changed meanwhile; try again",
+        )
+            .into_response();
     };
     if let Some(log) = &state.log_buffer {
-        log.server(LogLevel::Warn, format!("catalog restored from a backup (generation {next})"));
+        log.server(
+            LogLevel::Warn,
+            format!("catalog restored from a backup (generation {next})"),
+        );
     }
     emit_rest_success(&state, &headers, &principal, Action::Write, "state-restore");
     bounded_json(
@@ -13246,9 +13284,19 @@ async fn admin_migration_sources(State(state): State<AppState>, headers: HeaderM
     .ok()
     .flatten();
     let Some(sources) = listed else {
-        return (StatusCode::SERVICE_UNAVAILABLE, "migration root unavailable").into_response();
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            "migration root unavailable",
+        )
+            .into_response();
     };
-    emit_rest_success(&state, &headers, &principal, Action::Read, "migration-sources");
+    emit_rest_success(
+        &state,
+        &headers,
+        &principal,
+        Action::Read,
+        "migration-sources",
+    );
     bounded_json(
         &serde_json::json!({ "configured": true, "sources": sources }),
         state.limits.max_output_bytes,
@@ -13256,8 +13304,11 @@ async fn admin_migration_sources(State(state): State<AppState>, headers: HeaderM
 }
 
 fn migration_report(source: &std::path::Path) -> Result<serde_json::Value, String> {
-    let analysis = tastegeo_config::analyze_data_dir(source, tastegeo_config::DataDirAnalysisLimits::default())
-        .map_err(|error| format!("data directory analysis failed: {error}"))?;
+    let analysis = tastegeo_config::analyze_data_dir(
+        source,
+        tastegeo_config::DataDirAnalysisLimits::default(),
+    )
+    .map_err(|error| format!("data directory analysis failed: {error}"))?;
     let mut classes = std::collections::BTreeMap::<String, usize>::new();
     let mut flagged = Vec::new();
     for entry in &analysis.entries {
@@ -13268,7 +13319,8 @@ fn migration_report(source: &std::path::Path) -> Result<serde_json::Value, Strin
         *classes.entry(class.clone()).or_default() += 1;
         if matches!(
             entry.classification,
-            tastegeo_config::CompatibilityClass::Unsupported | tastegeo_config::CompatibilityClass::Corrupt
+            tastegeo_config::CompatibilityClass::Unsupported
+                | tastegeo_config::CompatibilityClass::Corrupt
         ) && flagged.len() < MAX_MIGRATION_FILES_LISTED
         {
             flagged.push(serde_json::json!({
@@ -13327,7 +13379,11 @@ async fn admin_migration_report(
         authorize_rest_collection(&state, &headers, Action::Read, MIGRATION_COLLECTION)
     );
     let Some(root) = state.migration_root.clone() else {
-        return (StatusCode::SERVICE_UNAVAILABLE, "no migration root is configured").into_response();
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            "no migration root is configured",
+        )
+            .into_response();
     };
     let Some(name) = serde_json::from_slice::<serde_json::Value>(&body)
         .ok()
@@ -13343,7 +13399,13 @@ async fn admin_migration_report(
     .await;
     match report {
         Ok(Ok(report)) => {
-            emit_rest_success(&state, &headers, &principal, Action::Read, "migration-report");
+            emit_rest_success(
+                &state,
+                &headers,
+                &principal,
+                Action::Read,
+                "migration-report",
+            );
             bounded_json(&report, state.limits.max_output_bytes)
         }
         Ok(Err(message)) if message == "unknown source" => {
@@ -13559,9 +13621,12 @@ pub struct WmtsSeedDimension {
 impl WmtsSeedDimension {
     /// The value used when a seed request does not name one: default, else the current (latest) value.
     fn fallback(&self) -> Option<&str> {
-        self.default
-            .as_deref()
-            .or_else(|| self.current.then(|| self.values.last()).flatten().map(String::as_str))
+        self.default.as_deref().or_else(|| {
+            self.current
+                .then(|| self.values.last())
+                .flatten()
+                .map(String::as_str)
+        })
     }
 }
 
@@ -13578,7 +13643,9 @@ fn seed_parameters(request: &serde_json::Value) -> Result<Vec<(String, String)>,
         .map(|entry| {
             let pair = entry["string"].as_array().filter(|pair| pair.len() == 2);
             match pair.map(|pair| (pair[0].as_str(), pair[1].as_str())) {
-                Some((Some(key), Some(value))) if !key.is_empty() && key.len() <= 64 && value.len() <= 256 => {
+                Some((Some(key), Some(value)))
+                    if !key.is_empty() && key.len() <= 64 && value.len() <= 256 =>
+                {
                     Ok((key.to_owned(), value.to_owned()))
                 }
                 _ => Err("parameters.entry must be [{\"string\": [name, value]}]"),
@@ -13600,13 +13667,28 @@ fn seed_dimension_values(
                 .find(|(key, _)| key.eq_ignore_ascii_case(&dimension.identifier))
                 .map(|(_, value)| value.as_str());
             let value = match given {
-                Some(value) if value.eq_ignore_ascii_case("default") || value.eq_ignore_ascii_case("current") => dimension.fallback(),
+                Some(value)
+                    if value.eq_ignore_ascii_case("default")
+                        || value.eq_ignore_ascii_case("current") =>
+                {
+                    dimension.fallback()
+                }
                 Some(value) => Some(value),
                 None => dimension.fallback(),
             }
-            .ok_or_else(|| format!("WMTS dimension {} needs a value in seedRequest.parameters", dimension.identifier))?;
-            if !dimension.values.is_empty() && !dimension.values.iter().any(|allowed| allowed == value) {
-                return Err(format!("{} is not a value of WMTS dimension {}", value, dimension.identifier));
+            .ok_or_else(|| {
+                format!(
+                    "WMTS dimension {} needs a value in seedRequest.parameters",
+                    dimension.identifier
+                )
+            })?;
+            if !dimension.values.is_empty()
+                && !dimension.values.iter().any(|allowed| allowed == value)
+            {
+                return Err(format!(
+                    "{} is not a value of WMTS dimension {}",
+                    value, dimension.identifier
+                ));
             }
             Ok((dimension.identifier.clone(), value.to_owned()))
         })
@@ -13670,13 +13752,24 @@ impl SeedTask {
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .elapsed()
                 .as_secs_f64();
-            #[allow(clippy::cast_precision_loss, clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+            #[allow(
+                clippy::cast_precision_loss,
+                clippy::cast_possible_truncation,
+                clippy::cast_sign_loss
+            )]
             let seconds = (elapsed / done as f64 * (self.total - done) as f64).ceil() as u64;
             seconds
         } else {
             0
         };
-        serde_json::json!([done, self.total, remaining, self.id, self.status(), self.layer])
+        serde_json::json!([
+            done,
+            self.total,
+            remaining,
+            self.id,
+            self.status(),
+            self.layer
+        ])
     }
 }
 
@@ -13761,7 +13854,8 @@ fn seed_tile_query(
     row: u32,
     column: u32,
 ) -> String {
-    let encode = |value: &str| form_urlencoded::byte_serialize(value.as_bytes()).collect::<String>();
+    let encode =
+        |value: &str| form_urlencoded::byte_serialize(value.as_bytes()).collect::<String>();
     let mut query = format!(
         "SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER={}&STYLE=&TILEMATRIXSET={}&TILEMATRIX={}%3A{level}&TILEROW={row}&TILECOL={column}&FORMAT={}",
         encode(layer),
@@ -13794,7 +13888,13 @@ async fn run_seed(
     walk: SeedWalk,
     principal: Principal,
 ) {
-    let SeedWalk { grid, format, levels, dimensions, threads } = walk;
+    let SeedWalk {
+        grid,
+        format,
+        levels,
+        dimensions,
+        threads,
+    } = walk;
     // Wait in the queue for a running slot; a stop request while waiting ends the task.
     let slot = tokio::select! {
         slot = state.seeds.slots.clone().acquire_owned() => slot.ok(),
@@ -13823,7 +13923,15 @@ async fn run_seed(
                     () = task.cancel.cancelled() => break 'walk,
                 };
                 while running.try_join_next().is_some() {}
-                let query = seed_tile_query(&task.layer, grid, &format, &dimensions, range.level, row, column);
+                let query = seed_tile_query(
+                    &task.layer,
+                    grid,
+                    &format,
+                    &dimensions,
+                    range.level,
+                    row,
+                    column,
+                );
                 let (handler, task, principal) = (handler.clone(), task.clone(), principal.clone());
                 running.spawn(async move {
                     let rendered = match RequestContext::from_query_with_service_hint(
@@ -13851,7 +13959,11 @@ async fn run_seed(
     task.finish(if cancelled { SEED_ABORTED } else { SEED_DONE });
     if let Some(log) = &state.log_buffer {
         let failed = task.failed.load(Ordering::Acquire);
-        let level = if failed > 0 || cancelled { LogLevel::Warn } else { LogLevel::Info };
+        let level = if failed > 0 || cancelled {
+            LogLevel::Warn
+        } else {
+            LogLevel::Info
+        };
         log.server(
             level,
             format!(
@@ -13875,7 +13987,9 @@ fn seed_number(value: &serde_json::Value) -> Option<u64> {
 
 /// Optional `seedRequest.bounds.coords.double` = [minx, miny, maxx, maxy] in the gridset CRS:
 /// web mercator metres for `EPSG:900913`, longitude/latitude degrees for `EPSG:4326`.
-fn seed_bounds(request: &serde_json::Value) -> Result<Option<tastegeo_wmts::TileBounds>, &'static str> {
+fn seed_bounds(
+    request: &serde_json::Value,
+) -> Result<Option<tastegeo_wmts::TileBounds>, &'static str> {
     let bounds = &request["bounds"];
     if bounds.is_null() {
         return Ok(None);
@@ -13975,7 +14089,11 @@ async fn gwc_kill_all(
         authorize_rest_collection(&state, &headers, Action::Write, GWC_COLLECTION)
     );
     let Some(which) = gwc_kill_which(&body) else {
-        return (StatusCode::BAD_REQUEST, "kill_all must be all, running or pending").into_response();
+        return (
+            StatusCode::BAD_REQUEST,
+            "kill_all must be all, running or pending",
+        )
+            .into_response();
     };
     state.seeds.kill(None, &which);
     emit_rest_success(&state, &headers, &principal, Action::Write, "gwc-kill-all");
@@ -14003,7 +14121,11 @@ async fn gwc_seed_layer(
     };
     if body.starts_with(b"kill_all=") {
         let Some(which) = gwc_kill_which(&body) else {
-            return (StatusCode::BAD_REQUEST, "kill_all must be all, running or pending").into_response();
+            return (
+                StatusCode::BAD_REQUEST,
+                "kill_all must be all, running or pending",
+            )
+                .into_response();
         };
         state.seeds.kill(Some(&layer), &which);
         emit_rest_success(&state, &headers, &principal, Action::Write, "gwc-kill-all");
@@ -14027,7 +14149,10 @@ async fn gwc_seed_layer(
         return response;
     }
     if kind != "seed" && kind != "reseed" {
-        return (StatusCode::BAD_REQUEST, "seed request type must be seed, reseed or truncate")
+        return (
+            StatusCode::BAD_REQUEST,
+            "seed request type must be seed, reseed or truncate",
+        )
             .into_response();
     }
     let grid = match request["gridSetId"].as_str() {
@@ -14035,22 +14160,42 @@ async fn gwc_seed_layer(
         Some(name) => match tastegeo_wmts::MatrixSet::parse(name) {
             Some(grid) => grid,
             None => {
-                return (StatusCode::BAD_REQUEST, "gridSetId must be EPSG:900913 or EPSG:4326")
+                return (
+                    StatusCode::BAD_REQUEST,
+                    "gridSetId must be EPSG:900913 or EPSG:4326",
+                )
                     .into_response();
             }
         },
     };
-    let format = request["format"].as_str().unwrap_or("image/png").to_ascii_lowercase();
+    let format = request["format"]
+        .as_str()
+        .unwrap_or("image/png")
+        .to_ascii_lowercase();
     if !GWC_FORMATS.contains(&format.as_str()) {
-        return (StatusCode::BAD_REQUEST, "format must be image/png or image/jpeg").into_response();
+        return (
+            StatusCode::BAD_REQUEST,
+            "format must be image/png or image/jpeg",
+        )
+            .into_response();
     }
-    let (Some(start), Some(stop)) = (seed_number(&request["zoomStart"]), seed_number(&request["zoomStop"]))
-    else {
-        return (StatusCode::BAD_REQUEST, "zoomStart and zoomStop are required").into_response();
+    let (Some(start), Some(stop)) = (
+        seed_number(&request["zoomStart"]),
+        seed_number(&request["zoomStop"]),
+    ) else {
+        return (
+            StatusCode::BAD_REQUEST,
+            "zoomStart and zoomStop are required",
+        )
+            .into_response();
     };
     let deepest = grid.max_level();
     let (Ok(start), Ok(stop)) = (u8::try_from(start), u8::try_from(stop)) else {
-        return (StatusCode::BAD_REQUEST, format!("zoom levels must be 0 to {deepest}")).into_response();
+        return (
+            StatusCode::BAD_REQUEST,
+            format!("zoom levels must be 0 to {deepest}"),
+        )
+            .into_response();
     };
     if stop > deepest || start > stop {
         return (
@@ -14071,10 +14216,18 @@ async fn gwc_seed_layer(
         return gwc_cache_unavailable();
     };
     let Some(handler) = state.ows_handler.clone() else {
-        return (StatusCode::SERVICE_UNAVAILABLE, "tile rendering unavailable").into_response();
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            "tile rendering unavailable",
+        )
+            .into_response();
     };
     let Some(seedable) = handler.wmts_seed_layer(&layer) else {
-        return (StatusCode::NOT_FOUND, "layer is not served as cached WMTS tiles").into_response();
+        return (
+            StatusCode::NOT_FOUND,
+            "layer is not served as cached WMTS tiles",
+        )
+            .into_response();
     };
     let parameters = match seed_parameters(request) {
         Ok(parameters) => parameters,
@@ -14095,7 +14248,10 @@ async fn gwc_seed_layer(
     let levels = (start..=stop)
         .filter_map(|level| tastegeo_wmts::tile_range(grid, bounds, level))
         .collect::<Vec<_>>();
-    let total = levels.iter().map(tastegeo_wmts::TileRange::count).sum::<u64>();
+    let total = levels
+        .iter()
+        .map(tastegeo_wmts::TileRange::count)
+        .sum::<u64>();
     if total == 0 {
         return (StatusCode::BAD_REQUEST, "no tiles in the requested range").into_response();
     }
@@ -14116,13 +14272,23 @@ async fn gwc_seed_layer(
         }
     }
     let Some(task) = state.seeds.start(layer, total) else {
-        return (StatusCode::TOO_MANY_REQUESTS, "too many seed tasks are queued").into_response();
+        return (
+            StatusCode::TOO_MANY_REQUESTS,
+            "too many seed tasks are queued",
+        )
+            .into_response();
     };
     tokio::spawn(run_seed(
         state.clone(),
         handler,
         task,
-        SeedWalk { grid, format, levels, dimensions, threads },
+        SeedWalk {
+            grid,
+            format,
+            levels,
+            dimensions,
+            threads,
+        },
         principal.principal.clone(),
     ));
     emit_rest_success(&state, &headers, &principal, Action::Write, "gwc-seed");
@@ -14157,13 +14323,20 @@ async fn gwc_mass_truncate(
                 .replace("&apos;", "'")
                 .replace("&amp;", "&")
         });
-    let Some(layer) = layer.filter(|name| text.contains("<truncateLayer") && gwc_name(name).is_some())
+    let Some(layer) =
+        layer.filter(|name| text.contains("<truncateLayer") && gwc_name(name).is_some())
     else {
         return (StatusCode::BAD_REQUEST, "invalid truncate request").into_response();
     };
     let response = gwc_truncate_layer(&state, layer).await;
     if response.status() == StatusCode::OK {
-        emit_rest_success(&state, &headers, &principal, Action::Write, "gwc-mass-truncate");
+        emit_rest_success(
+            &state,
+            &headers,
+            &principal,
+            Action::Write,
+            "gwc-mass-truncate",
+        );
     }
     response
 }
@@ -22173,8 +22346,11 @@ impl ObservedOwsStream {
             return;
         }
         self.terminal = true;
-        self.metrics
-            .observe(service_label(&self.service), outcome, self.started.elapsed());
+        self.metrics.observe(
+            service_label(&self.service),
+            outcome,
+            self.started.elapsed(),
+        );
         self.events.request(&RequestEvent::new(
             self.request_id.clone(),
             self.service.clone(),
@@ -27434,18 +27610,28 @@ mod tests {
         // level 0 has two tiles and the layer bounds allow at least one of them.
         let mut geographic = Vec::new();
         for column in 0..2 {
-            let uri = format!("/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=demo%3Aelevation&STYLE=elevation&FORMAT=image%2Fpng&TILEMATRIXSET=EPSG%3A4326&TILEMATRIX=EPSG%3A4326%3A0&TILEROW=0&TILECOL={column}");
+            let uri = format!(
+                "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=demo%3Aelevation&STYLE=elevation&FORMAT=image%2Fpng&TILEMATRIXSET=EPSG%3A4326&TILEMATRIX=EPSG%3A4326%3A0&TILEROW=0&TILECOL={column}"
+            );
             let response = app
                 .clone()
                 .oneshot(Request::get(uri).body(Body::empty()).unwrap())
                 .await
                 .unwrap();
             let status = response.status();
-            let body = to_bytes(response.into_body(), 4 * 1024 * 1024).await.unwrap();
-            geographic.push((status, body.starts_with(b"\x89PNG\r\n\x1a\n"), String::from_utf8_lossy(&body[..body.len().min(300)]).into_owned()));
+            let body = to_bytes(response.into_body(), 4 * 1024 * 1024)
+                .await
+                .unwrap();
+            geographic.push((
+                status,
+                body.starts_with(b"\x89PNG\r\n\x1a\n"),
+                String::from_utf8_lossy(&body[..body.len().min(300)]).into_owned(),
+            ));
         }
         assert!(
-            geographic.iter().any(|(status, png, _)| *status == StatusCode::OK && *png),
+            geographic
+                .iter()
+                .any(|(status, png, _)| *status == StatusCode::OK && *png),
             "{geographic:?}"
         );
         assert!(xml.contains("<TileMatrixSet>EPSG:4326</TileMatrixSet>"));
@@ -34411,7 +34597,11 @@ mod tests {
         std::fs::create_dir_all(workspace.join("ora")).unwrap();
         std::fs::create_dir_all(root.path().join("gs/security")).unwrap();
         std::fs::create_dir_all(root.path().join("other")).unwrap();
-        std::fs::write(workspace.join("workspace.xml"), b"<workspace><name>demo</name></workspace>").unwrap();
+        std::fs::write(
+            workspace.join("workspace.xml"),
+            b"<workspace><name>demo</name></workspace>",
+        )
+        .unwrap();
         std::fs::write(
             workspace.join("namespace.xml"),
             b"<namespace><prefix>demo</prefix><uri>urn:demo</uri></namespace>",
@@ -34422,7 +34612,11 @@ mod tests {
             b"<dataStore><name>ora</name><connectionParameters><entry key=\"dbtype\">oracle</entry></connectionParameters></dataStore>",
         )
         .unwrap();
-        std::fs::write(root.path().join("gs/security/users.properties"), b"admin=secret").unwrap();
+        std::fs::write(
+            root.path().join("gs/security/users.properties"),
+            b"admin=secret",
+        )
+        .unwrap();
         let grants = vec![tastegeo_security::Grant {
             role: "reader".to_owned(),
             action: Action::Read,
@@ -34434,23 +34628,38 @@ mod tests {
         }];
         let app = router(
             AppState::new(RequestLimits::default())
-                .with_security(Arc::new(TestAuthenticator), Arc::new(Policy::new(grants.clone())))
+                .with_security(
+                    Arc::new(TestAuthenticator),
+                    Arc::new(Policy::new(grants.clone())),
+                )
                 .with_migration_root(root.path().to_path_buf()),
         );
         let read = |response: Response| async move {
-            serde_json::from_slice::<serde_json::Value>(&to_bytes(response.into_body(), 1024 * 1024).await.unwrap()).unwrap()
+            serde_json::from_slice::<serde_json::Value>(
+                &to_bytes(response.into_body(), 1024 * 1024).await.unwrap(),
+            )
+            .unwrap()
         };
         let sources = app
             .clone()
-            .oneshot(Request::get("/admin/migration/sources").body(Body::empty()).unwrap())
+            .oneshot(
+                Request::get("/admin/migration/sources")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
             .await
             .unwrap();
-        assert_eq!(read(sources).await, serde_json::json!({ "configured": true, "sources": ["gs", "other"] }));
+        assert_eq!(
+            read(sources).await,
+            serde_json::json!({ "configured": true, "sources": ["gs", "other"] })
+        );
 
         let report = |source: &str| {
             Request::post("/admin/migration/report")
                 .header("content-type", "application/json")
-                .body(Body::from(serde_json::json!({ "source": source }).to_string()))
+                .body(Body::from(
+                    serde_json::json!({ "source": source }).to_string(),
+                ))
                 .unwrap()
         };
         let response = app.clone().oneshot(report("gs")).await.unwrap();
@@ -34461,7 +34670,10 @@ mod tests {
         assert_eq!(body["summary"]["stores"], 0);
         assert_eq!(body["issueCounts"]["unsupported-datastore-type"], 1);
         assert_eq!(body["files"]["classes"]["unsupported"], 1);
-        assert_eq!(body["files"]["flagged"][0]["path"], "security/users.properties");
+        assert_eq!(
+            body["files"]["flagged"][0]["path"],
+            "security/users.properties"
+        );
         assert!(!body.to_string().contains("admin=secret"));
 
         for outside in ["../gs", "gs/workspaces", "missing", ".hidden"] {
@@ -34473,7 +34685,11 @@ mod tests {
                 .with_security(Arc::new(TestAuthenticator), Arc::new(Policy::new(grants))),
         );
         let response = unconfigured
-            .oneshot(Request::get("/admin/migration/sources").body(Body::empty()).unwrap())
+            .oneshot(
+                Request::get("/admin/migration/sources")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
             .await
             .unwrap();
         assert_eq!(read(response).await["configured"], false);
@@ -34512,10 +34728,15 @@ mod tests {
         let create = |name: &str| {
             Request::post("/rest/workspaces.json")
                 .header("content-type", "application/json")
-                .body(Body::from(format!(r#"{{"workspace":{{"name":"{name}"}}}}"#)))
+                .body(Body::from(format!(
+                    r#"{{"workspace":{{"name":"{name}"}}}}"#
+                )))
                 .unwrap()
         };
-        assert_eq!(app.clone().oneshot(create("roads")).await.unwrap().status(), StatusCode::CREATED);
+        assert_eq!(
+            app.clone().oneshot(create("roads")).await.unwrap().status(),
+            StatusCode::CREATED
+        );
 
         let exported = app
             .clone()
@@ -34534,27 +34755,56 @@ mod tests {
         assert_eq!(document["schema_version"], 1);
         assert!(document["catalog"]["workspaces"]["roads"].is_object());
 
-        assert_eq!(app.clone().oneshot(create("rivers")).await.unwrap().status(), StatusCode::CREATED);
+        assert_eq!(
+            app.clone()
+                .oneshot(create("rivers"))
+                .await
+                .unwrap()
+                .status(),
+            StatusCode::CREATED
+        );
         let restore = |query: &str, body: Vec<u8>| {
             Request::post(format!("/admin/state{query}"))
                 .header("content-type", "application/json")
                 .body(Body::from(body))
                 .unwrap()
         };
-        let checked = app.clone().oneshot(restore("?dryRun=true", backup.to_vec())).await.unwrap();
+        let checked = app
+            .clone()
+            .oneshot(restore("?dryRun=true", backup.to_vec()))
+            .await
+            .unwrap();
         assert_eq!(checked.status(), StatusCode::OK);
-        let checked = serde_json::from_slice::<serde_json::Value>(&to_bytes(checked.into_body(), 64 * 1024).await.unwrap()).unwrap();
+        let checked = serde_json::from_slice::<serde_json::Value>(
+            &to_bytes(checked.into_body(), 64 * 1024).await.unwrap(),
+        )
+        .unwrap();
         assert_eq!(checked["dryRun"], true);
         assert_eq!(checked["summary"]["workspaces"], 1);
-        assert!(runtime.catalog_snapshot().unwrap().1.workspaces.contains_key("rivers"));
+        assert!(
+            runtime
+                .catalog_snapshot()
+                .unwrap()
+                .1
+                .workspaces
+                .contains_key("rivers")
+        );
 
-        let restored = app.clone().oneshot(restore("", backup.to_vec())).await.unwrap();
+        let restored = app
+            .clone()
+            .oneshot(restore("", backup.to_vec()))
+            .await
+            .unwrap();
         assert_eq!(restored.status(), StatusCode::OK);
         let catalog = runtime.catalog_snapshot().unwrap().1;
         assert!(catalog.workspaces.contains_key("roads"));
         assert!(!catalog.workspaces.contains_key("rivers"));
 
-        let rejected = app.clone().oneshot(restore("", br#"{"catalog":{}}"#.to_vec())).await.unwrap();
+        let rejected = app
+            .clone()
+            .oneshot(restore("", br#"{"catalog":{}}"#.to_vec()))
+            .await
+            .unwrap();
         assert_eq!(rejected.status(), StatusCode::BAD_REQUEST);
         let mut future = document.clone();
         future["schema_version"] = serde_json::json!(99);
@@ -34620,10 +34870,20 @@ mod tests {
             .await
             .unwrap();
         let page = read(response).await;
-        assert!(page["entries"].as_array().unwrap().iter().all(|line| line["seq"].as_u64().unwrap() > last));
+        assert!(
+            page["entries"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|line| line["seq"].as_u64().unwrap() > last)
+        );
         let response = app
             .clone()
-            .oneshot(Request::get("/admin/logs?level=loud").body(Body::empty()).unwrap())
+            .oneshot(
+                Request::get("/admin/logs?level=loud")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
             .await
             .unwrap();
         assert_eq!(response.status(), StatusCode::BAD_REQUEST);
@@ -34654,9 +34914,18 @@ mod tests {
             _body: &[u8],
             principal: Option<&Principal>,
         ) -> Result<OwsServiceResponse, OgcException> {
-            assert!(principal.is_some(), "seeding renders as the requesting operator");
+            assert!(
+                principal.is_some(),
+                "seeding renders as the requesting operator"
+            );
             tokio::time::sleep(self.delay).await;
-            let parameter = |name: &str| context.parameters.first(name).unwrap_or_default().to_owned();
+            let parameter = |name: &str| {
+                context
+                    .parameters
+                    .first(name)
+                    .unwrap_or_default()
+                    .to_owned()
+            };
             let mut line = format!(
                 "{} {} {} {}",
                 parameter("TILEMATRIX"),
@@ -34666,7 +34935,12 @@ mod tests {
             );
             for dimension in &self.dimensions {
                 use std::fmt::Write as _;
-                let _ = write!(line, " {}={}", dimension.identifier, parameter(&dimension.identifier));
+                let _ = write!(
+                    line,
+                    " {}={}",
+                    dimension.identifier,
+                    parameter(&dimension.identifier)
+                );
             }
             self.tiles.lock().unwrap().push(line);
             Ok(OwsServiceResponse {
@@ -34687,14 +34961,24 @@ mod tests {
         }
     }
 
-    fn seed_app(delay: Duration) -> (Router, Arc<std::sync::Mutex<Vec<String>>>, tempfile::TempDir) {
+    fn seed_app(
+        delay: Duration,
+    ) -> (
+        Router,
+        Arc<std::sync::Mutex<Vec<String>>>,
+        tempfile::TempDir,
+    ) {
         seed_app_with(delay, Vec::new())
     }
 
     fn seed_app_with(
         delay: Duration,
         dimensions: Vec<WmtsSeedDimension>,
-    ) -> (Router, Arc<std::sync::Mutex<Vec<String>>>, tempfile::TempDir) {
+    ) -> (
+        Router,
+        Arc<std::sync::Mutex<Vec<String>>>,
+        tempfile::TempDir,
+    ) {
         let mut catalog = tastegeo_catalog::Catalog::default();
         catalog.layers.insert(
             "demo:roads".to_owned(),
@@ -34713,7 +34997,9 @@ mod tests {
         });
         let runtime = Arc::new(ReloadableOwsHandler::new_with_catalog(handler, catalog));
         let root = tempfile::tempdir().unwrap();
-        let cache = Arc::new(tastegeo_tile_cache::FileTileCache::open(root.path(), 1024, 1024 * 1024).unwrap());
+        let cache = Arc::new(
+            tastegeo_tile_cache::FileTileCache::open(root.path(), 1024, 1024 * 1024).unwrap(),
+        );
         let grants = [Action::Read, Action::Write]
             .into_iter()
             .map(|action| tastegeo_security::Grant {
@@ -34746,7 +35032,11 @@ mod tests {
     async fn seed_rows(app: &Router) -> Vec<serde_json::Value> {
         let response = app
             .clone()
-            .oneshot(Request::get("/gwc/rest/seed/demo:roads.json").body(Body::empty()).unwrap())
+            .oneshot(
+                Request::get("/gwc/rest/seed/demo:roads.json")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
             .await
             .unwrap();
         let body = to_bytes(response.into_body(), 64 * 1024).await.unwrap();
@@ -34784,7 +35074,9 @@ mod tests {
 
         let too_many = app
             .clone()
-            .oneshot(seed_post(r#"{"seedRequest":{"type":"seed","zoomStart":0,"zoomStop":15}}"#))
+            .oneshot(seed_post(
+                r#"{"seedRequest":{"type":"seed","zoomStart":0,"zoomStop":15}}"#,
+            ))
             .await
             .unwrap();
         assert_eq!(too_many.status(), StatusCode::BAD_REQUEST);
@@ -34814,7 +35106,12 @@ mod tests {
             }
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
-        assert!(tiles.lock().unwrap().contains(&"EPSG:900913:1 0 1 image/png".to_owned()));
+        assert!(
+            tiles
+                .lock()
+                .unwrap()
+                .contains(&"EPSG:900913:1 0 1 image/png".to_owned())
+        );
         assert_eq!(tiles.lock().unwrap().len(), 6);
 
         let missing = app
@@ -34822,7 +35119,9 @@ mod tests {
             .oneshot(
                 Request::post("/gwc/rest/seed/demo:rivers.json")
                     .header("content-type", "application/json")
-                    .body(Body::from(r#"{"seedRequest":{"type":"seed","zoomStart":0,"zoomStop":0}}"#))
+                    .body(Body::from(
+                        r#"{"seedRequest":{"type":"seed","zoomStart":0,"zoomStop":0}}"#,
+                    ))
                     .unwrap(),
             )
             .await
@@ -34858,14 +35157,22 @@ mod tests {
         wait(app.clone()).await;
         let response = app
             .clone()
-            .oneshot(seed_post(r#"{"seedRequest":{"type":"seed","zoomStart":0,"zoomStop":0}}"#))
+            .oneshot(seed_post(
+                r#"{"seedRequest":{"type":"seed","zoomStart":0,"zoomStop":0}}"#,
+            ))
             .await
             .unwrap();
         assert_eq!(response.status(), StatusCode::OK);
         wait(app.clone()).await;
         let mut walked = tiles.lock().unwrap().clone();
         walked.sort();
-        assert_eq!(walked, vec!["EPSG:900913:0 0 0 image/png TIME=2020", "EPSG:900913:0 0 0 image/png TIME=2021"]);
+        assert_eq!(
+            walked,
+            vec![
+                "EPSG:900913:0 0 0 image/png TIME=2020",
+                "EPSG:900913:0 0 0 image/png TIME=2021"
+            ]
+        );
 
         let response = app
             .clone()
@@ -34883,7 +35190,11 @@ mod tests {
         // The layer document lists the dimension as a parameter filter.
         let response = app
             .clone()
-            .oneshot(Request::get("/gwc/rest/layers/demo:roads.json").body(Body::empty()).unwrap())
+            .oneshot(
+                Request::get("/gwc/rest/layers/demo:roads.json")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
             .await
             .unwrap();
         let body = to_bytes(response.into_body(), 64 * 1024).await.unwrap();
@@ -34891,14 +35202,24 @@ mod tests {
         let filter = &layer["GeoServerLayer"]["parameterFilters"]["stringParameterFilter"][0];
         assert_eq!(filter["key"], "TIME");
         assert_eq!(filter["defaultValue"], "2021");
-        assert_eq!(filter["values"]["string"], serde_json::json!(["2020", "2021"]));
+        assert_eq!(
+            filter["values"]["string"],
+            serde_json::json!(["2020", "2021"])
+        );
 
         // A dimension without a default or current value must be named.
-        assert!(seed_dimension_values(
-            &[WmtsSeedDimension { identifier: "ELEVATION".to_owned(), values: Vec::new(), default: None, current: false }],
-            &[],
-        )
-        .is_err());
+        assert!(
+            seed_dimension_values(
+                &[WmtsSeedDimension {
+                    identifier: "ELEVATION".to_owned(),
+                    values: Vec::new(),
+                    default: None,
+                    current: false
+                }],
+                &[],
+            )
+            .is_err()
+        );
     }
 
     #[tokio::test]
@@ -34937,7 +35258,9 @@ mod tests {
         for _ in 0..6 {
             let response = app
                 .clone()
-                .oneshot(seed_post(r#"{"seedRequest":{"type":"seed","zoomStart":0,"zoomStop":0}}"#))
+                .oneshot(seed_post(
+                    r#"{"seedRequest":{"type":"seed","zoomStart":0,"zoomStop":0}}"#,
+                ))
                 .await
                 .unwrap();
             assert_eq!(response.status(), StatusCode::OK);
@@ -34945,7 +35268,10 @@ mod tests {
         let rows = seed_rows(&app).await;
         assert_eq!(rows.len(), 6);
         assert!(rows.iter().filter(|row| row[4] == 1).count() <= MAX_RUNNING_SEEDS);
-        assert!(rows.iter().any(|row| row[4] == 0), "some tasks wait in the queue");
+        assert!(
+            rows.iter().any(|row| row[4] == 0),
+            "some tasks wait in the queue"
+        );
         for _ in 0..300 {
             if seed_rows(&app).await.iter().all(|row| row[4] == 2) {
                 break;
@@ -34961,7 +35287,9 @@ mod tests {
         let (app, tiles, _root) = seed_app(Duration::from_millis(20));
         let response = app
             .clone()
-            .oneshot(seed_post(r#"{"seedRequest":{"type":"seed","zoomStart":0,"zoomStop":6,"threadCount":1}}"#))
+            .oneshot(seed_post(
+                r#"{"seedRequest":{"type":"seed","zoomStart":0,"zoomStop":6,"threadCount":1}}"#,
+            ))
             .await
             .unwrap();
         assert_eq!(response.status(), StatusCode::OK);
@@ -35022,7 +35350,9 @@ mod tests {
             catalog,
         ));
         let root = tempfile::tempdir().unwrap();
-        let cache = Arc::new(tastegeo_tile_cache::FileTileCache::open(root.path(), 1024, 1024 * 1024).unwrap());
+        let cache = Arc::new(
+            tastegeo_tile_cache::FileTileCache::open(root.path(), 1024, 1024 * 1024).unwrap(),
+        );
         let tile = |layer: &str| tastegeo_tile_cache::TileKey {
             layer: layer.to_owned(),
             style: "default".to_owned(),
@@ -35059,27 +35389,74 @@ mod tests {
             serde_json::from_slice::<serde_json::Value>(&body).unwrap()
         };
 
-        let response = app.clone().oneshot(get("/gwc/rest/layers.json")).await.unwrap();
+        let response = app
+            .clone()
+            .oneshot(get("/gwc/rest/layers.json"))
+            .await
+            .unwrap();
         assert_eq!(response.status(), StatusCode::OK);
-        assert_eq!(read(response).await, serde_json::json!(["demo:rivers", "demo:roads"]));
+        assert_eq!(
+            read(response).await,
+            serde_json::json!(["demo:rivers", "demo:roads"])
+        );
 
-        let response = app.clone().oneshot(get("/gwc/rest/layers/demo:roads.json")).await.unwrap();
+        let response = app
+            .clone()
+            .oneshot(get("/gwc/rest/layers/demo:roads.json"))
+            .await
+            .unwrap();
         assert_eq!(response.status(), StatusCode::OK);
         let layer = read(response).await;
         assert_eq!(layer["GeoServerLayer"]["name"], "demo:roads");
-        assert_eq!(layer["GeoServerLayer"]["gridSubsets"][0]["gridSetName"], "EPSG:900913");
-        assert_eq!(layer["GeoServerLayer"]["gridSubsets"][1]["gridSetName"], "EPSG:4326");
-        assert!(layer["GeoServerLayer"]["tastegeo"]["cachedBytes"].as_u64().unwrap() > 0);
-        let response = app.clone().oneshot(get("/gwc/rest/layers/demo:missing.json")).await.unwrap();
+        assert_eq!(
+            layer["GeoServerLayer"]["gridSubsets"][0]["gridSetName"],
+            "EPSG:900913"
+        );
+        assert_eq!(
+            layer["GeoServerLayer"]["gridSubsets"][1]["gridSetName"],
+            "EPSG:4326"
+        );
+        assert!(
+            layer["GeoServerLayer"]["tastegeo"]["cachedBytes"]
+                .as_u64()
+                .unwrap()
+                > 0
+        );
+        let response = app
+            .clone()
+            .oneshot(get("/gwc/rest/layers/demo:missing.json"))
+            .await
+            .unwrap();
         assert_eq!(response.status(), StatusCode::NOT_FOUND);
 
-        let response = app.clone().oneshot(get("/gwc/rest/seed.json")).await.unwrap();
-        assert_eq!(read(response).await, serde_json::json!({ "long-array-array": [] }));
-        let response = app.clone().oneshot(get("/gwc/rest/diskquota.json")).await.unwrap();
+        let response = app
+            .clone()
+            .oneshot(get("/gwc/rest/seed.json"))
+            .await
+            .unwrap();
+        assert_eq!(
+            read(response).await,
+            serde_json::json!({ "long-array-array": [] })
+        );
+        let response = app
+            .clone()
+            .oneshot(get("/gwc/rest/diskquota.json"))
+            .await
+            .unwrap();
         let quota = read(response).await;
-        assert_eq!(quota["org.geowebcache.diskquota.DiskQuotaConfig"]["globalQuota"]["bytes"], 1024 * 1024);
-        let response = app.clone().oneshot(get("/gwc/rest/gridsets.json")).await.unwrap();
-        assert_eq!(read(response).await, serde_json::json!(["EPSG:900913", "EPSG:4326"]));
+        assert_eq!(
+            quota["org.geowebcache.diskquota.DiskQuotaConfig"]["globalQuota"]["bytes"],
+            1024 * 1024
+        );
+        let response = app
+            .clone()
+            .oneshot(get("/gwc/rest/gridsets.json"))
+            .await
+            .unwrap();
+        assert_eq!(
+            read(response).await,
+            serde_json::json!(["EPSG:900913", "EPSG:4326"])
+        );
 
         let seed = |kind: &str| {
             Request::post("/gwc/rest/seed/demo:roads.json")
@@ -35102,7 +35479,9 @@ mod tests {
             .oneshot(
                 Request::post("/gwc/rest/masstruncate")
                     .header("content-type", "text/xml")
-                    .body(Body::from("<truncateLayer><layerName>demo:rivers</layerName></truncateLayer>"))
+                    .body(Body::from(
+                        "<truncateLayer><layerName>demo:rivers</layerName></truncateLayer>",
+                    ))
                     .unwrap(),
             )
             .await
@@ -35115,7 +35494,9 @@ mod tests {
             .oneshot(
                 Request::post("/gwc/rest/masstruncate")
                     .header("content-type", "text/xml")
-                    .body(Body::from("<truncateLayer><layerName>demo:unknown</layerName></truncateLayer>"))
+                    .body(Body::from(
+                        "<truncateLayer><layerName>demo:unknown</layerName></truncateLayer>",
+                    ))
                     .unwrap(),
             )
             .await
@@ -35140,7 +35521,9 @@ mod tests {
             .oneshot(
                 Request::post("/gwc/rest/masstruncate")
                     .header("origin", "https://evil.example")
-                    .body(Body::from("<truncateLayer><layerName>demo:rivers</layerName></truncateLayer>"))
+                    .body(Body::from(
+                        "<truncateLayer><layerName>demo:rivers</layerName></truncateLayer>",
+                    ))
                     .unwrap(),
             )
             .await

@@ -92,7 +92,10 @@ async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
     let catalog_rebuilder =
         catalog_rebuilder(online_resource.clone(), &bootstrap_limits, &backends);
     // 관리 콘솔의 로그 보기(/admin/logs)가 읽는 최근 로그. 경고 · 오류는 표준 오류로도 내보내 서비스 관리자 기록에 남긴다.
-    let log = Arc::new(tastegeo_observability::RingLog::new(log_buffer_lines()?, true));
+    let log = Arc::new(tastegeo_observability::RingLog::new(
+        log_buffer_lines()?,
+        true,
+    ));
     let mut state = AppState::new(RequestLimits::default())
         .with_log_buffer(log.clone())
         .with_tile_cache_metrics(backends.tile_cache.clone())
@@ -123,7 +126,9 @@ async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
         state = state.with_reload_trigger(trigger.clone());
     }
     // 관리 콘솔의 마이그레이션 보고 — 이 폴더 바로 아래에 복사해 둔 GeoServer data_dir 만 분석한다.
-    if let Some(root) = optional_environment("TASTEGEO_MIGRATION_ROOT")?.filter(|root| !root.trim().is_empty()) {
+    if let Some(root) =
+        optional_environment("TASTEGEO_MIGRATION_ROOT")?.filter(|root| !root.trim().is_empty())
+    {
         state = state.with_migration_root(PathBuf::from(root.trim()));
     }
     state = configure_security(state)?;
@@ -165,7 +170,10 @@ async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
     })
     .await;
     if let Err(error) = &result {
-        log.server(tastegeo_observability::LogLevel::Error, format!("server stopped: {error}"));
+        log.server(
+            tastegeo_observability::LogLevel::Error,
+            format!("server stopped: {error}"),
+        );
     }
     if let Some(watcher) = watcher {
         watcher

@@ -552,7 +552,8 @@ pub struct TileRange {
 impl TileRange {
     #[must_use]
     pub fn count(&self) -> u64 {
-        u64::from(self.max_row - self.min_row + 1) * u64::from(self.max_column - self.min_column + 1)
+        u64::from(self.max_row - self.min_row + 1)
+            * u64::from(self.max_column - self.min_column + 1)
     }
 }
 
@@ -1184,7 +1185,9 @@ fn write_matrix_set(output: &mut String, grid: MatrixSet) {
     write!(output, "<TileMatrixSet><ows:Identifier>{id}</ows:Identifier><ows:SupportedCRS>{crs}</ows:SupportedCRS>{well_known}")
         .expect("writing to a String cannot fail");
     for level in 0..=grid.max_level() {
-        let (Some((width, height)), Some(scale)) = (grid.matrix_size(level), grid.scale_denominator(level)) else {
+        let (Some((width, height)), Some(scale)) =
+            (grid.matrix_size(level), grid.scale_denominator(level))
+        else {
             continue;
         };
         write!(output, "<TileMatrix><ows:Identifier>{id}:{level}</ows:Identifier><ScaleDenominator>{scale}</ScaleDenominator><TopLeftCorner>{top_left}</TopLeftCorner><TileWidth>256</TileWidth><TileHeight>256</TileHeight><MatrixWidth>{width}</MatrixWidth><MatrixHeight>{height}</MatrixHeight></TileMatrix>").expect("writing to a String cannot fail");
@@ -1204,8 +1207,11 @@ fn matrix_set_links(layer: &LayerSummary, tile_profile: bool) -> Result<String, 
             grid == MatrixSet::WebMercator || tile_limits(grid, *bounds, 0).is_some()
         });
         let Some(bounds) = bounds else {
-            write!(links, "<TileMatrixSetLink><TileMatrixSet>{id}</TileMatrixSet></TileMatrixSetLink>")
-                .expect("writing to a String cannot fail");
+            write!(
+                links,
+                "<TileMatrixSetLink><TileMatrixSet>{id}</TileMatrixSet></TileMatrixSetLink>"
+            )
+            .expect("writing to a String cannot fail");
             continue;
         };
         let mut limits_xml = String::new();
@@ -2010,21 +2016,38 @@ mod tests {
         let outside = tile_context(
             "SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=demo%3Aroads&STYLE=default&FORMAT=image%2Fpng&TILEMATRIXSET=EPSG%3A4326&TILEMATRIX=EPSG%3A4326%3A0&TILEROW=1&TILECOL=0",
         );
-        assert_eq!(plan_get_tile(&outside, &[layer()]), Err(GetTileError::TileOutOfRange("TILEROW")));
+        assert_eq!(
+            plan_get_tile(&outside, &[layer()]),
+            Err(GetTileError::TileOutOfRange("TILEROW"))
+        );
         let too_deep = tile_context(
             "SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=demo%3Aroads&STYLE=default&FORMAT=image%2Fpng&TILEMATRIXSET=EPSG%3A4326&TILEMATRIX=EPSG%3A4326%3A22&TILEROW=0&TILECOL=0",
         );
-        assert_eq!(plan_get_tile(&too_deep, &[layer()]), Err(GetTileError::InvalidParameter("TILEMATRIX")));
+        assert_eq!(
+            plan_get_tile(&too_deep, &[layer()]),
+            Err(GetTileError::InvalidParameter("TILEMATRIX"))
+        );
         let mixed = tile_context(
             "SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=demo%3Aroads&STYLE=default&FORMAT=image%2Fpng&TILEMATRIXSET=EPSG%3A4326&TILEMATRIX=EPSG%3A900913%3A0&TILEROW=0&TILECOL=0",
         );
-        assert_eq!(plan_get_tile(&mixed, &[layer()]), Err(GetTileError::InvalidParameter("TILEMATRIX")));
+        assert_eq!(
+            plan_get_tile(&mixed, &[layer()]),
+            Err(GetTileError::InvalidParameter("TILEMATRIX"))
+        );
         let mut bounded = layer();
-        bounded.geographic_bounds = Some(TileBounds { min_x: 124.0, min_y: 33.0, max_x: 132.0, max_y: 39.0 });
+        bounded.geographic_bounds = Some(TileBounds {
+            min_x: 124.0,
+            min_y: 33.0,
+            max_x: 132.0,
+            max_y: 39.0,
+        });
         let west = tile_context(
             "SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=demo%3Aroads&STYLE=default&FORMAT=image%2Fpng&TILEMATRIXSET=EPSG%3A4326&TILEMATRIX=EPSG%3A4326%3A0&TILEROW=0&TILECOL=0",
         );
-        assert_eq!(plan_get_tile(&west, std::slice::from_ref(&bounded)), Err(GetTileError::TileOutOfRange("TILECOL")));
+        assert_eq!(
+            plan_get_tile(&west, std::slice::from_ref(&bounded)),
+            Err(GetTileError::TileOutOfRange("TILECOL"))
+        );
         let scale = MatrixSet::Wgs84.scale_denominator(0).unwrap();
         assert!((scale - 279_541_132.014_358_9).abs() < 1.0e-3);
     }
@@ -2032,14 +2055,35 @@ mod tests {
     #[test]
     fn tile_range_covers_the_matrix_or_the_layer_bounds() {
         let world = tile_range(MatrixSet::WebMercator, None, 2).unwrap();
-        assert_eq!((world.min_row, world.max_row, world.min_column, world.max_column), (0, 3, 0, 3));
+        assert_eq!(
+            (
+                world.min_row,
+                world.max_row,
+                world.min_column,
+                world.max_column
+            ),
+            (0, 3, 0, 3)
+        );
         assert_eq!(world.count(), 16);
         let geographic = tile_range(MatrixSet::Wgs84, None, 2).unwrap();
         assert_eq!((geographic.max_row, geographic.max_column), (3, 7));
-        let korea = TileBounds { min_x: 124.0, min_y: 33.0, max_x: 132.0, max_y: 39.0 };
+        let korea = TileBounds {
+            min_x: 124.0,
+            min_y: 33.0,
+            max_x: 132.0,
+            max_y: 39.0,
+        };
         let range = tile_range(MatrixSet::Wgs84, Some(korea), 3).unwrap();
         // 22.5 degree tiles: longitude 124..132 is column 13, latitude 39..33 is row 2.
-        assert_eq!((range.min_row, range.max_row, range.min_column, range.max_column), (2, 2, 13, 13));
+        assert_eq!(
+            (
+                range.min_row,
+                range.max_row,
+                range.min_column,
+                range.max_column
+            ),
+            (2, 2, 13, 13)
+        );
         assert!(tile_range(MatrixSet::Wgs84, None, 22).is_none());
         let east = TileBounds {
             min_x: 1.0,
@@ -2048,9 +2092,29 @@ mod tests {
             max_y: 20_000_000.0,
         };
         let range = tile_range(MatrixSet::WebMercator, Some(east), 1).unwrap();
-        assert_eq!((range.min_row, range.max_row, range.min_column, range.max_column), (0, 0, 1, 1));
+        assert_eq!(
+            (
+                range.min_row,
+                range.max_row,
+                range.min_column,
+                range.max_column
+            ),
+            (0, 0, 1, 1)
+        );
         assert_eq!(range.count(), 1);
         assert!(tile_range(MatrixSet::WebMercator, None, 31).is_none());
-        assert!(tile_range(MatrixSet::WebMercator, Some(TileBounds { min_x: 3.0e7, min_y: 0.0, max_x: 4.0e7, max_y: 1.0 }), 3).is_none());
+        assert!(
+            tile_range(
+                MatrixSet::WebMercator,
+                Some(TileBounds {
+                    min_x: 3.0e7,
+                    min_y: 0.0,
+                    max_x: 4.0e7,
+                    max_y: 1.0
+                }),
+                3
+            )
+            .is_none()
+        );
     }
 }

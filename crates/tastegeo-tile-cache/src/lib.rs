@@ -923,7 +923,9 @@ mod tests {
         assert_eq!(cache.limits(), (16, 512));
         assert_eq!(cache.layer_bytes("roads").unwrap(), 0);
         cache.put(&key("roads", "default"), b"road tile").unwrap();
-        cache.put(&key("buildings", "default"), b"building tile").unwrap();
+        cache
+            .put(&key("buildings", "default"), b"building tile")
+            .unwrap();
         assert_eq!(
             cache.layer_bytes("roads").unwrap(),
             (HEADER_BYTES + b"road tile".len()) as u64

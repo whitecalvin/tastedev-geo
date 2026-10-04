@@ -326,7 +326,10 @@ impl RingLog {
 
     fn push(&self, level: LogLevel, kind: &str, message: String, request_id: Option<String>) {
         let message = if message.chars().count() > Self::MAX_MESSAGE_CHARS {
-            let mut cut = message.chars().take(Self::MAX_MESSAGE_CHARS).collect::<String>();
+            let mut cut = message
+                .chars()
+                .take(Self::MAX_MESSAGE_CHARS)
+                .collect::<String>();
             cut.push('…');
             cut
         } else {
@@ -334,7 +337,9 @@ impl RingLog {
         };
         let time_ms = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0, |elapsed| u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX));
+            .map_or(0, |elapsed| {
+                u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX)
+            });
         let mut state = self
             .inner
             .lock()
@@ -366,7 +371,10 @@ impl RingLog {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let after = query.after.unwrap_or(0);
-        let oldest = state.lines.front().map_or(state.next_seq + 1, |line| line.seq);
+        let oldest = state
+            .lines
+            .front()
+            .map_or(state.next_seq + 1, |line| line.seq);
         let needle = query
             .text
             .as_deref()
@@ -383,7 +391,10 @@ impl RingLog {
             .filter(|line| {
                 needle.as_deref().is_none_or(|needle| {
                     line.message.to_lowercase().contains(needle)
-                        || line.request_id.as_deref().is_some_and(|id| id.contains(needle))
+                        || line
+                            .request_id
+                            .as_deref()
+                            .is_some_and(|id| id.contains(needle))
                 })
             })
             .take(limit)
@@ -408,7 +419,11 @@ impl EventSink for RingLog {
         };
         #[allow(clippy::cast_precision_loss)]
         let elapsed_ms = event.elapsed_micros as f64 / 1000.0;
-        let operation = if event.operation.is_empty() { "-" } else { event.operation.as_str() };
+        let operation = if event.operation.is_empty() {
+            "-"
+        } else {
+            event.operation.as_str()
+        };
         let message = format!(
             "{} {} {} {elapsed_ms:.1}ms{}",
             event.service,
@@ -507,11 +522,21 @@ mod tests {
     #[test]
     fn prometheus_output_sums_request_durations_per_service() {
         let metrics = Metrics::default();
-        metrics.observe(ServiceLabel::Wms, OutcomeLabel::Success, Duration::from_millis(250));
-        metrics.observe(ServiceLabel::Wms, OutcomeLabel::ServerError, Duration::from_millis(750));
+        metrics.observe(
+            ServiceLabel::Wms,
+            OutcomeLabel::Success,
+            Duration::from_millis(250),
+        );
+        metrics.observe(
+            ServiceLabel::Wms,
+            OutcomeLabel::ServerError,
+            Duration::from_millis(750),
+        );
         assert_eq!(metrics.total(), 2);
         let output = metrics.prometheus();
-        assert!(output.contains("geoserver_request_duration_seconds_sum{service=\"wms\"} 1.000000"));
+        assert!(
+            output.contains("geoserver_request_duration_seconds_sum{service=\"wms\"} 1.000000")
+        );
         assert!(output.contains("geoserver_request_duration_seconds_count{service=\"wms\"} 2"));
         assert!(!Metrics::default().prometheus().contains("duration"));
     }
@@ -529,33 +554,83 @@ mod tests {
     fn ring_log_keeps_recent_lines_and_filters_them() {
         let log = RingLog::new(3, false);
         log.server(LogLevel::Info, "started on 127.0.0.1:8080");
-        log.request(&RequestEvent::new("r-1", "WMS", "GetMap", 200, Duration::from_millis(12), None));
-        log.request(&RequestEvent::new("r-2", "WFS", "GetFeature", 404, Duration::from_millis(3), Some("10.0.0.9".to_owned())));
-        log.audit(&AuditEvent::anonymous_denial("r-3", "write", "REST/*/layers"));
+        log.request(&RequestEvent::new(
+            "r-1",
+            "WMS",
+            "GetMap",
+            200,
+            Duration::from_millis(12),
+            None,
+        ));
+        log.request(&RequestEvent::new(
+            "r-2",
+            "WFS",
+            "GetFeature",
+            404,
+            Duration::from_millis(3),
+            Some("10.0.0.9".to_owned()),
+        ));
+        log.audit(&AuditEvent::anonymous_denial(
+            "r-3",
+            "write",
+            "REST/*/layers",
+        ));
 
-        let all = log.query(&LogQuery { limit: 100, ..LogQuery::default() });
+        let all = log.query(&LogQuery {
+            limit: 100,
+            ..LogQuery::default()
+        });
         assert_eq!(all.last_seq, 4);
         assert_eq!(all.capacity, 3);
-        assert_eq!(all.entries.iter().map(|line| line.seq).collect::<Vec<_>>(), [2, 3, 4]);
+        assert_eq!(
+            all.entries.iter().map(|line| line.seq).collect::<Vec<_>>(),
+            [2, 3, 4]
+        );
         assert_eq!(all.entries[0].message, "WMS GetMap 200 12.0ms");
         assert_eq!(all.entries[1].level, LogLevel::Warn);
         assert!(all.entries[1].message.ends_with(" 10.0.0.9"));
         assert_eq!(all.entries[2].kind, "audit");
-        assert_eq!(all.entries[2].message, "denied write REST/*/layers by anonymous (unauthenticated)");
+        assert_eq!(
+            all.entries[2].message,
+            "denied write REST/*/layers by anonymous (unauthenticated)"
+        );
 
-        let warnings = log.query(&LogQuery { min_level: Some(LogLevel::Warn), limit: 100, ..LogQuery::default() });
+        let warnings = log.query(&LogQuery {
+            min_level: Some(LogLevel::Warn),
+            limit: 100,
+            ..LogQuery::default()
+        });
         assert_eq!(warnings.entries.len(), 2);
-        let found = log.query(&LogQuery { text: Some("getfeature".to_owned()), limit: 100, ..LogQuery::default() });
+        let found = log.query(&LogQuery {
+            text: Some("getfeature".to_owned()),
+            limit: 100,
+            ..LogQuery::default()
+        });
         assert_eq!(found.entries.len(), 1);
-        let newest = log.query(&LogQuery { limit: 1, ..LogQuery::default() });
+        let newest = log.query(&LogQuery {
+            limit: 1,
+            ..LogQuery::default()
+        });
         assert_eq!(newest.entries[0].seq, 4);
 
-        let follow = log.query(&LogQuery { after: Some(3), limit: 100, ..LogQuery::default() });
+        let follow = log.query(&LogQuery {
+            after: Some(3),
+            limit: 100,
+            ..LogQuery::default()
+        });
         assert_eq!(follow.entries.len(), 1);
         assert!(!follow.truncated);
-        let missed = log.query(&LogQuery { after: Some(0), limit: 100, ..LogQuery::default() });
+        let missed = log.query(&LogQuery {
+            after: Some(0),
+            limit: 100,
+            ..LogQuery::default()
+        });
         assert!(missed.truncated);
-        let caught_up = log.query(&LogQuery { after: Some(4), limit: 100, ..LogQuery::default() });
+        let caught_up = log.query(&LogQuery {
+            after: Some(4),
+            limit: 100,
+            ..LogQuery::default()
+        });
         assert!(caught_up.entries.is_empty() && !caught_up.truncated);
     }
 
@@ -563,7 +638,13 @@ mod tests {
     fn ring_log_cuts_long_messages() {
         let log = RingLog::new(2, false);
         log.server(LogLevel::Error, "x".repeat(RingLog::MAX_MESSAGE_CHARS + 50));
-        let page = log.query(&LogQuery { limit: 10, ..LogQuery::default() });
-        assert_eq!(page.entries[0].message.chars().count(), RingLog::MAX_MESSAGE_CHARS + 1);
+        let page = log.query(&LogQuery {
+            limit: 10,
+            ..LogQuery::default()
+        });
+        assert_eq!(
+            page.entries[0].message.chars().count(),
+            RingLog::MAX_MESSAGE_CHARS + 1
+        );
     }
 }
