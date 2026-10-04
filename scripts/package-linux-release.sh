@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+# 멈추면 어느 줄 · 어떤 명령에서인지 알린다(geo 0.1.12 는 아무 말 없이 멈췄다).
+trap 'echo "package-linux-release.sh: ${LINENO} 번째 줄에서 멈췄습니다: ${BASH_COMMAND}" >&2' ERR
 
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 source_dir="$(cd -- "${script_dir}/.." && pwd -P)"
