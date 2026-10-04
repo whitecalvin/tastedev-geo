@@ -15,6 +15,6 @@ export function Th({ children, className = "" }: { children?: React.ReactNode; c
   return <th scope="col" className={`whitespace-nowrap border-b border-line bg-head px-3 py-2 text-xs font-medium text-muted lg:py-1.5 ${className}`}>{children}</th>;
 }
 
-export function Td({ children, className = "", label }: { children?: React.ReactNode; className?: string; /** 좁은 화면에서 값 앞에 붙는 항목 이름(보통 그 열의 머리칸). */ label?: string }) {
-  return <td data-label={label} className={`border-b border-line px-3 py-2.5 align-middle lg:py-1.5 ${className}`}>{children}</td>;
+export function Td({ children, className = "", label, colSpan }: { children?: React.ReactNode; className?: string; /** 좁은 화면에서 값 앞에 붙는 항목 이름(보통 그 열의 머리칸). */ label?: string; colSpan?: number }) {
+  return <td data-label={label} colSpan={colSpan} className={`border-b border-line px-3 py-2.5 align-middle lg:py-1.5 ${className}`}>{children}</td>;
 }

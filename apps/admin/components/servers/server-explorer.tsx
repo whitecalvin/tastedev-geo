@@ -4,7 +4,7 @@ import { createElement, useEffect, useId, useMemo, useRef, useState, useSyncExte
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
-  BookOpen, Boxes, ChevronRight, ChevronsDownUp, ChevronsUpDown, Copy, Database, ExternalLink, Folder, FolderOpen, Globe, Image as ImageIcon, Layers3, LoaderCircle, Map as MapIcon, Pencil, Plus, RefreshCw, ScrollText, Search, ServerCog, Settings, Settings2, ShieldCheck, Table2, Trash2, Wrench, X, Server, Activity, Cog, Grid3x3, Group, HardDrive, LayoutDashboard, Mountain, Network, Palette, Shapes, ClipboardPaste, CopyPlus, CircleCheck, Wand2, Grid2x2, Logs, ChartLine,
+  BookOpen, Boxes, ChevronRight, ChevronsDownUp, ChevronsUpDown, Copy, Database, ExternalLink, Folder, FolderOpen, Globe, Image as ImageIcon, Layers3, LoaderCircle, Map as MapIcon, Pencil, Plus, RefreshCw, ScrollText, Search, ServerCog, Settings, Settings2, ShieldCheck, Table2, Trash2, Wrench, X, Server, Activity, Cog, Grid3x3, Group, HardDrive, LayoutDashboard, Mountain, Network, Palette, Shapes, ClipboardPaste, CopyPlus, CircleCheck, Wand2, Grid2x2, Logs, ChartLine, GitCompare,
 } from 'lucide-react';
 import { KIND_LABELS } from '@/lib/servers/kinds';
 import type { TreeNode, TreeNodeKind } from '@/lib/servers/tree';
@@ -654,6 +654,7 @@ export function ServerExplorer() {
     { label: '연결 더하기…', icon: Plus, disabled: !servers.editable, onSelect: () => router.push('/admin/servers?action=add') },
     'separator',
     { label: '연결 관리', icon: Settings2, onSelect: () => router.push('/admin/servers') },
+    { label: '서버 비교', icon: GitCompare, disabled: servers.servers.length < 2, onSelect: () => router.push('/admin/servers/compare') },
   ];
 
   return (

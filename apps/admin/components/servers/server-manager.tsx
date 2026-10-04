@@ -2,7 +2,8 @@
 
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { CircleCheck, ClipboardPaste, CopyPlus, Pencil, PlugZap, Plus, RefreshCw, RotateCcw, Trash2 } from 'lucide-react';
+import Link from 'next/link';
+import { CircleCheck, ClipboardPaste, CopyPlus, GitCompare, Pencil, PlugZap, Plus, RefreshCw, RotateCcw, Trash2 } from 'lucide-react';
 import { AUTH_LABELS, AUTH_MODES, KIND_LABELS, SERVER_KINDS, URL_EXAMPLES, type AuthMode, type ServerConnectionView, type ServerKind } from '@/lib/servers/kinds';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState, Section } from '@/components/ui/section';
@@ -125,6 +126,7 @@ export function ServerManager() {
         description="여러 TASTEGEO · GeoServer 서버를 등록해 두고 골라 사용합니다(DB 관리 도구의 접속처럼). 고른 연결은 이 브라우저에만 적용되고, 카탈로그 · 서비스 · 지도 · 시스템 화면이 모두 그 연결의 서버를 봅니다."
       >
         <button type="button" onClick={() => { void refreshServers().then(probeAllServers); }} className={buttonClass}><RefreshCw size={14} aria-hidden="true" />상태 다시 묻기</button>
+        <Link href="/admin/servers/compare" className={`${buttonClass} no-underline`} aria-disabled={servers.servers.length < 2}><GitCompare size={14} aria-hidden="true" />서버 비교</Link>
         <button
           type="button"
           disabled={!servers.copied || !servers.editable}
