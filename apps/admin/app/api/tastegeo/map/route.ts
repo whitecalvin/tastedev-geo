@@ -3,7 +3,9 @@ import { tasteGeoRequest } from '@/lib/tastegeo/client';
 
 export const dynamic = 'force-dynamic';
 
-const allowed = new Set(['SERVICE', 'VERSION', 'REQUEST', 'LAYERS', 'QUERY_LAYERS', 'STYLES', 'CRS', 'SRS', 'BBOX', 'WIDTH', 'HEIGHT', 'FORMAT', 'TRANSPARENT', 'INFO_FORMAT', 'I', 'J', 'X', 'Y', 'FEATURE_COUNT']);
+const allowed = new Set(['SERVICE', 'VERSION', 'REQUEST', 'LAYERS', 'QUERY_LAYERS', 'STYLES', 'CRS', 'SRS', 'BBOX', 'WIDTH', 'HEIGHT', 'FORMAT', 'TRANSPARENT', 'INFO_FORMAT', 'I', 'J', 'X', 'Y', 'FEATURE_COUNT',
+  // GetLegendGraphic(레이어 상세의 범례)
+  'LAYER', 'STYLE', 'RULE', 'SCALE', 'LEGEND_OPTIONS']);
 
 export async function GET(request: Request) {
   const denied = await requireApiUser(); if (denied) return denied;

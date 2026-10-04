@@ -62,7 +62,8 @@
   --color-rail-hover: var(--rail-hover);
   --color-rail-active: var(--rail-active);
   --font-sans: "Pretendard Variable", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, "Cascadia Mono", Menlo, Consolas, monospace;
+  /* 고정폭 글꼴에 한글이 없으면 네모로 나오므로 앱 한글 글꼴을 뒤에 둔다(이름 · 값에 한글이 섞여도 보이게). */
+  --font-mono: ui-monospace, SFMono-Regular, "Cascadia Mono", Menlo, Consolas, "Pretendard Variable", "Apple SD Gothic Neo", "Noto Sans KR", monospace;
 }
 
 /* 서식의 모서리는 거의 직각이다. 알약 모양(rounded-full)은 점과 동그라미에만 남는다. */

@@ -1,0 +1,39 @@
+// WMS 그림 받기 — 지도 미리보기와 레이어 상세가 함께 쓴다(브라우저 전용).
+// 그림이 아닌 응답(레이어 없음 · ServiceException · 서버 꺼짐)을 OpenLayers 가 풀다가 콘솔 오류
+// (EncodingError: The source image cannot be decoded)를 남기지 않게, 직접 받아 빈 그림을 넣고 서버의 오류 글을 알린다.
+
+/** 1×1 투명 PNG — 그림이 아닌 WMS 응답 자리에 넣는다. */
+export const BLANK_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+
+/** WMS 오류 응답(ServiceException XML · JSON · 글)에서 사람이 읽을 한 줄을 뽑는다. */
+export function wmsErrorText(text: string): string {
+  const exception = text.match(/<(?:ows:)?(?:ServiceException|ExceptionText)[^>]*>([\s\S]*?)<\//i)?.[1];
+  let message = exception ?? '';
+  if (!message) { try { message = String((JSON.parse(text) as { message?: unknown }).message ?? ''); } catch { message = text.startsWith('<') ? '' : text; } }
+  return message.replace(/\s+/g, ' ').trim().slice(0, 200);
+}
+
+type ImageWrapper = import('ol/Image').default;
+
+/** ImageWMS 의 setImageLoadFunction 에 넘길 함수. 실패하면 onError(사람이 읽을 까닭)를 부른다. */
+export function wmsImageLoader(onError: (message: string) => void) {
+  return (wrapper: ImageWrapper, src: string) => {
+    const image = wrapper.getImage() as HTMLImageElement;
+    void fetch(src, { cache: 'no-store' }).then(async (response) => {
+      const type = response.headers.get('content-type') ?? '';
+      if (response.ok && type.startsWith('image/')) {
+        const url = URL.createObjectURL(await response.blob());
+        image.addEventListener('load', () => URL.revokeObjectURL(url), { once: true });
+        image.src = url;
+        return;
+      }
+      const text = await response.text().catch(() => '');
+      const reason = wmsErrorText(text) || (response.ok ? `그림이 아닌 응답(${type.split(';')[0] || '형식 없음'})` : `HTTP ${response.status}`);
+      onError(`WMS 지도를 불러오지 못했습니다 — ${reason}`);
+      image.src = BLANK_PNG;
+    }).catch(() => {
+      onError('WMS 지도를 불러오지 못했습니다. 서버 연결을 확인하세요.');
+      image.src = BLANK_PNG;
+    });
+  };
+}

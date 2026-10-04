@@ -2,6 +2,7 @@ import { TasteGeoClientError, tasteGeoJson } from '@/lib/tastegeo/client';
 import { extractResourceList, resourcePath, type ResourceId } from '@/lib/tastegeo/resources';
 import type { ServerConnection } from './kinds';
 import { catalogHref, PAGE_OF } from './catalog-links';
+import { layerViewHref } from '@/lib/tastegeo/layer-detail';
 
 export { catalogHref };
 
@@ -133,7 +134,8 @@ export async function treeChildren(connection: ServerConnection, path: string): 
   if (parts.length === 3) {
     return (await list(connection, folder.resource, { workspace })).map((name) => ({
       path: `${base}/${folder.segment}/${encode(name)}`, label: name, kind: folder.leaf, expandable: folder.expandable,
-      href: catalogHref(folder.resource, { workspace, name }),
+      // 레이어는 상세 화면(지도 · 속성 · 범례)으로, 나머지는 카탈로그 목록의 상세로.
+      href: folder.resource === 'layers' ? layerViewHref(workspace, name) : catalogHref(folder.resource, { workspace, name }),
     }));
   }
   if (parts.length === 4 && folder.expandable) {
