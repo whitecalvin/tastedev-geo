@@ -8,6 +8,7 @@ import type { ApiErrorBody } from '@/lib/tastegeo/types';
 import { catalogHref } from '@/lib/servers/catalog-links';
 import { findCapabilitiesLayer, parseFeatureSample, parseLayerRest, type CapabilitiesLayer, type FeatureSample, type LayerRestInfo } from '@/lib/tastegeo/layer-detail';
 import { wmsImageLoader } from '@/lib/map/wms-image';
+import { styleEditorHref } from '@/lib/tastegeo/sld-editor';
 import { PageHeader } from '@/components/ui/page-header';
 import { Section } from '@/components/ui/section';
 import { Notice } from '@/components/ui/notice';
@@ -32,10 +33,10 @@ async function readError(response: Response): Promise<string> {
   }
 }
 
-/** 스타일 화면 주소 — ws:이름 은 워크스페이스 스타일, 이름만이면 전역 스타일. */
-function styleHref(workspace: string, style: string): string {
+/** 스타일 편집기 주소 — ws:이름 은 워크스페이스 스타일, 이름만이면 전역 스타일. */
+function styleHref(_workspace: string, style: string): string {
   const bar = style.indexOf(':');
-  return bar > 0 ? catalogHref('styles', { workspace: style.slice(0, bar), name: style.slice(bar + 1) }) : catalogHref('global-styles', { name: style });
+  return bar > 0 ? styleEditorHref({ workspace: style.slice(0, bar), name: style.slice(bar + 1) }) : styleEditorHref({ name: style });
 }
 
 export function LayerDetail() {

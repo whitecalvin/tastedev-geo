@@ -12,6 +12,8 @@ import { isResourceId, resourceDefinitions } from '@/lib/tastegeo/resources';
 import { KindIcon, StatusDot } from './server-badges';
 import { copyServer, currentActiveId, pasteServer, probeServer, selectServer, useServers } from './server-store';
 import { menuTriggers, TreeMenu, type MenuEntry } from './tree-menu';
+import { catalogHref } from '@/lib/servers/catalog-links';
+import { styleEditorHref } from '@/lib/tastegeo/sld-editor';
 
 /**
  * 서버 탐색기 — 레일 "서버" 묶음의 왼쪽 판. DB 관리 도구의 객체 나무처럼 연결마다 카탈로그를 펼쳐 본다.
@@ -104,6 +106,9 @@ function iconOf(node: TreeNode): typeof Folder {
 
 /** 지금 보는 화면 — 사용 중인 서버의 마디 중 주소가 같은 것을 칠한다(주소의 ?workspace= … 까지 같아야). */
 let here = { path: '', search: '' };
+/** 고른 연결 노드 — 연결 줄을 누르면 그 줄이 선택되고, 화면을 옮기면(주소가 바뀌면) 지금 화면의 노드로 선택이 돌아간다. 칠하는 것은 늘 하나. */
+let pickedConnection: string | null = null;
+function pickConnection(id: string | null) { pickedConnection = id; emit(); }
 function isHere(href: string | undefined): boolean {
   if (!href) return false;
   const [path, query = ''] = href.split('?');
@@ -175,7 +180,22 @@ function nodeMenu(serverId: string, node: TreeNode, router: Router, active: bool
   }
   const [path, query = ''] = (node.href ?? '').split('?');
   const slug = path.startsWith('/admin/catalog/') ? path.slice('/admin/catalog/'.length) : '';
-  if (isResourceId(slug)) {
+  // 스타일 — 편집기(components/sld-editor.tsx)에서 만들고 고친다. 삭제는 카탈로그 화면의 확인 창으로.
+  if (node.kind === 'style') {
+    const scope = new URLSearchParams(query);
+    const styleWorkspace = scope.get('workspace');
+    const name = scope.get('name') ?? node.label;
+    const list = styleWorkspace ? catalogHref('styles', { workspace: styleWorkspace, name }) : catalogHref('global-styles', { name });
+    entries.push('separator',
+      { label: '편집기로 수정…', icon: Pencil, disabled: offline, onSelect: () => go(styleEditorHref({ workspace: styleWorkspace, name })) },
+      { label: '삭제…', icon: Trash2, danger: true, disabled: offline, onSelect: () => go(withAction(list, 'delete')) });
+  }
+  const styleFolder = slug === 'styles' || slug === 'global-styles';
+  if (styleFolder && !new URLSearchParams(query).has('name')) {
+    const styleWorkspace = new URLSearchParams(query).get('workspace');
+    entries.push('separator', { label: '새 스타일(편집기)…', icon: Plus, disabled: offline, onSelect: () => go(styleEditorHref({ workspace: styleWorkspace, create: true })) });
+  }
+  if (isResourceId(slug) && !styleFolder) {
     const definition = resourceDefinitions[slug];
     const named = new URLSearchParams(query).has('name');
     const catalog: MenuEntry[] = [];
@@ -216,7 +236,7 @@ function nodeMenu(serverId: string, node: TreeNode, router: Router, active: bool
 function TreeRow({ serverId, node, depth, active, offline }: { serverId: string; node: TreeNode; depth: number; active: boolean; offline: boolean }) {
   useTreeVersion();
   const router = useRouter();
-  const chosen = active && isHere(node.href);
+  const chosen = active && pickedConnection === null && isHere(node.href);
   const open = !offline && expanded.has(keyOf(serverId, node.path));
   const count = loaded.get(keyOf(serverId, node.path));
   return (
@@ -416,7 +436,7 @@ export function ServerExplorer() {
   useTreeVersion();
   const pathname = usePathname();
   const search = useSearchParams().toString();
-  useEffect(() => { here = { path: pathname, search }; emit(); }, [pathname, search]);
+  useEffect(() => { here = { path: pathname, search }; pickedConnection = null; emit(); }, [pathname, search]);
   // 지금 화면이 든 마디가 보이게 — 쓰는 중인 서버와 그 화면의 첫 단 폴더를 펼친다(접어 둔 것은 다시 펼치지 않고 열기만).
   useEffect(() => {
     if (!servers.loaded || !servers.activeId) return;
@@ -489,7 +509,7 @@ export function ServerExplorer() {
       <ul aria-label="연결 트리" role="tree" className="m-0 list-none p-0">
         {/* 뿌리 마디: {아이콘} 서버 (연결 N개) ……… {찾기} + — 고르면 연결 관리 화면, 그 화면에서는 다른 마디처럼 칠한다. */}
         <li role="treeitem" aria-expanded={rootOpen} aria-selected={managing}>
-          <div className={`group flex items-center rounded ${managing ? 'bg-[var(--bg-chosen)]' : ''}`}>
+          <div className={`group flex items-center rounded ${managing && pickedConnection === null ? 'bg-[var(--bg-chosen)]' : ''}`}>
             <button type="button" onClick={toggleRoot} aria-label={rootOpen ? '서버 접기' : '서버 펼치기'} className="grid size-6 shrink-0 place-items-center text-muted hover:text-ink">
               <ChevronRight size={14} aria-hidden="true" className={`transition-transform ${rootOpen ? 'rotate-90' : ''}`} />
             </button>
@@ -538,16 +558,16 @@ export function ServerExplorer() {
                     { label: '연결 수정…', icon: Settings2, disabled: !servers.editable, onSelect: () => router.push(`/admin/servers?action=edit&id=${encodeURIComponent(one.id)}`) },
           ];
           return (
-            <li key={one.id} role="treeitem" aria-expanded={open} aria-selected={chosen}>
-              {/* 배경 칠하기는 지금 화면 하나에만 — 쓰는 연결은 파란 굵은 이름으로만 알린다(연결 관리와 함께 칠해지지 않게). */}
-              <div className="group flex items-center rounded" style={{ paddingLeft: 14 }}>
+            <li key={one.id} role="treeitem" aria-expanded={open} aria-selected={pickedConnection === one.id}>
+              {/* 칠하기는 늘 하나 — 누른 연결 줄, 아니면 지금 화면의 노드. 쓰는 연결은 파란 굵은 이름으로도 알린다. */}
+              <div className={`group flex items-center rounded ${pickedConnection === one.id ? 'bg-[var(--bg-chosen)]' : ''}`} style={{ paddingLeft: 14 }}>
                 <button type="button" onClick={() => toggle(one.id, '')} aria-label={open ? `${one.name} 접기` : `${one.name} 펼치기`} className="grid size-6 shrink-0 place-items-center text-muted hover:text-ink">
                   <ChevronRight size={14} aria-hidden="true" className={`transition-transform ${open ? 'rotate-90' : ''}`} />
                 </button>
                 <button
                   type="button"
                   data-server={one.id}
-                  onClick={() => { void selectServer(one.id, router); }}
+                  onClick={() => { pickConnection(one.id); void selectServer(one.id, router); }}
                   {...menuTriggers(one.name, connectionMenu)}
                   onKeyDown={(event) => { clipboardKeys(one)(event); menuTriggers(one.name, connectionMenu).onKeyDown(event); }}
                   aria-current={chosen ? 'true' : undefined}

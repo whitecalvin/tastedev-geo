@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { ChevronLeft, ChevronRight, FileUp, Pencil, Plus, RefreshCw, Search, Trash2, X, Wand2, Map as MapIcon } from 'lucide-react';
+import { ChevronLeft, ChevronRight, FileUp, Pencil, Plus, RefreshCw, Search, Trash2, X, Wand2, Map as MapIcon, Code2 } from 'lucide-react';
 import { extractResourceList, isStyleResource, resourceDefinitions, type ResourceId } from '@/lib/tastegeo/resources';
 import { layerViewHref } from '@/lib/tastegeo/layer-detail';
+import { styleEditorHref } from '@/lib/tastegeo/sld-editor';
 import type { ApiErrorBody, NamedResource } from '@/lib/tastegeo/types';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/section';
@@ -154,6 +155,9 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
   return <div className="flex flex-col gap-8">
     <PageHeader eyebrow="카탈로그" title={definition.label} description={`TASTEGEO 카탈로그의 ${definition.label} 목록과 설정을 관리합니다.`}>
       <button type="button" onClick={() => void load()} className={buttonClass}><RefreshCw size={14} aria-hidden="true" />새로고침</button>
+      {isStyleResource(resource) ? (
+        <Link href={styleEditorHref({ workspace: resource === 'styles' ? scope.workspace : null, create: true })} className={buttonClass}><Code2 size={14} aria-hidden="true" />새 스타일(편집기)</Link>
+      ) : null}
       {resource === 'datastores' || resource === 'coverage-stores' ? (
         <Link href={`/admin/catalog/new-store?${new URLSearchParams({ ...(scope.workspace ? { workspace: scope.workspace } : {}), ...(resource === 'coverage-stores' ? { kind: 'raster' } : {}) })}`} className={buttonClass}>
           <Wand2 size={14} aria-hidden="true" />마법사로 등록
@@ -203,7 +207,7 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
           <div className="min-w-0"><p className="text-xs text-muted">{definition.singular} 상세</p><h2 className="mt-0.5 text-lg font-bold break-all">{selected.name}</h2></div>
           <button type="button" onClick={() => setSelected(null)} className={iconButtonClass} aria-label="닫기"><X size={18} /></button>
         </header>
-        <div className="flex gap-2 px-5 pt-4">{resource === 'layers' && scope.workspace ? <Link href={layerViewHref(scope.workspace, selected.name)} className={buttonClass}><MapIcon size={14} aria-hidden="true" />상세 화면</Link> : null}<button type="button" onClick={() => void openEditor('edit', selected.name)} className={buttonClass}><Pencil size={14} aria-hidden="true" />수정</button><button type="button" onClick={() => setDanger({ name: selected.name, confirmation: '', recurse: false })} className={dangerButtonClass}><Trash2 size={14} aria-hidden="true" />삭제</button></div>
+        <div className="flex gap-2 px-5 pt-4">{resource === 'layers' && scope.workspace ? <Link href={layerViewHref(scope.workspace, selected.name)} className={buttonClass}><MapIcon size={14} aria-hidden="true" />상세 화면</Link> : null}{isStyleResource(resource) ? <Link href={styleEditorHref({ workspace: resource === 'styles' ? scope.workspace : null, name: selected.name })} className={buttonClass}><Code2 size={14} aria-hidden="true" />편집기로 열기</Link> : null}<button type="button" onClick={() => void openEditor('edit', selected.name)} className={buttonClass}><Pencil size={14} aria-hidden="true" />수정</button><button type="button" onClick={() => setDanger({ name: selected.name, confirmation: '', recurse: false })} className={dangerButtonClass}><Trash2 size={14} aria-hidden="true" />삭제</button></div>
         <div className="min-h-0 flex-1 p-5"><JsonViewer value={selected.value} className="h-full" /></div>
       </aside>
     </div> : null}

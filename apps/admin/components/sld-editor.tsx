@@ -1,0 +1,395 @@
+'use client';
+
+import Link from 'next/link';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { AlignLeft, Crosshair, Eye, FileUp, List, LoaderCircle, RotateCcw, Save, Wand } from 'lucide-react';
+import type { ApiErrorBody, NamedResource } from '@/lib/tastegeo/types';
+import { catalogHref } from '@/lib/servers/catalog-links';
+import { extractResourceList } from '@/lib/tastegeo/resources';
+import { findCapabilitiesLayer } from '@/lib/tastegeo/layer-detail';
+import { PREVIEW_STYLE, SLD_TEMPLATES, formatXml, guessGeometry, needsFormatting, sldProblem, styleEditorHref, styleNameProblem } from '@/lib/tastegeo/sld-editor';
+import { wmsImageLoader } from '@/lib/map/wms-image';
+import { PageHeader } from '@/components/ui/page-header';
+import { Section } from '@/components/ui/section';
+import { Notice } from '@/components/ui/notice';
+import { buttonClass, inputClass, labelClass, primaryButtonClass } from '@/lib/ui';
+
+/**
+ * SLD 스타일 편집기 — 왼쪽은 코드, 오른쪽은 고른 레이어로 그린 지도와 범례(관리 화면 고도화 1단계).
+ * 주소: /admin/catalog/styles/edit?workspace=<ws>&name=<이름>(전역 스타일은 workspace 없이, 새 스타일은 new=1).
+ * 미리보기는 임시 스타일(lib/tastegeo/sld-editor.ts 의 PREVIEW_STYLE)을 미리보기 레이어의 워크스페이스에 올려 그리고, 떠나거나 저장하면 지운다.
+ * 단축키: Ctrl+S 저장 · Ctrl+Enter 미리보기 · Tab 들여쓰기(두 칸).
+ */
+
+async function readError(response: Response): Promise<string> {
+  const body = await response.text().catch(() => '');
+  try { return (JSON.parse(body) as ApiErrorBody).message || `HTTP ${response.status}`; } catch {
+    const exception = body.match(/<(?:ows:)?(?:ServiceException|ExceptionText)[^>]*>([\s\S]*?)<\//i)?.[1];
+    return (exception ?? body).replace(/\s+/g, ' ').trim().slice(0, 300) || `HTTP ${response.status}`;
+  }
+}
+
+const styleApi = (workspace: string | null, name?: string) => {
+  const base = workspace ? '/api/tastegeo/catalog/styles' : '/api/tastegeo/catalog/global-styles';
+  const query = workspace ? `?${new URLSearchParams({ workspace })}` : '';
+  return `${base}${name ? `/${encodeURIComponent(name)}` : ''}${query}`;
+};
+
+export function SldEditor() {
+  const params = useSearchParams();
+  const router = useRouter();
+  const create = params.get('new') === '1';
+  const initialWorkspace = params.get('workspace')?.slice(0, 160) || null;
+  const initialName = params.get('name')?.slice(0, 160) ?? '';
+
+  const [workspace, setWorkspace] = useState<string | null>(initialWorkspace);
+  const [name, setName] = useState(initialName);
+  const [text, setText] = useState('');
+  const [original, setOriginal] = useState<string | null>(create ? '' : null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ tone: 'ok' | 'danger'; text: string } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [workspaces, setWorkspaces] = useState<NamedResource[]>([]);
+
+  // 새 스타일은 템플릿으로 시작한다.
+  useEffect(() => {
+    if (!create) return;
+    queueMicrotask(() => { const first = SLD_TEMPLATES[1].sld(initialName || 'new_style'); setText(first); setOriginal(''); });
+  }, [create, initialName]);
+
+  // 있는 스타일은 SLD 원문을 받는다.
+  useEffect(() => {
+    if (create || !initialName) return;
+    let alive = true;
+    const query = new URLSearchParams({ format: 'sld', ...(initialWorkspace ? { workspace: initialWorkspace } : {}) });
+    fetch(`${initialWorkspace ? '/api/tastegeo/catalog/styles' : '/api/tastegeo/catalog/global-styles'}/${encodeURIComponent(initialName)}?${query}`, { cache: 'no-store' })
+      .then(async (response) => { if (!response.ok) throw new Error(await readError(response)); return response.text(); })
+      // GeoServer 는 SLD 를 한 줄로 준다 — 열 때 줄 맞춤(들여쓰기만 바뀌므로 고친 것으로 치지 않는다).
+      .then((value) => { if (alive) { const shown = needsFormatting(value) ? formatXml(value) : value; setText(shown); setOriginal(shown); } })
+      .catch((error: unknown) => { if (alive) setLoadError(error instanceof Error ? error.message : '스타일을 불러오지 못했습니다.'); });
+    return () => { alive = false; };
+  }, [create, initialName, initialWorkspace]);
+
+  useEffect(() => {
+    fetch('/api/tastegeo/workspaces', { cache: 'no-store' })
+      .then((response) => (response.ok ? response.json() as Promise<NamedResource[]> : []))
+      .then((list) => setWorkspaces(list))
+      .catch(() => undefined);
+  }, []);
+
+  const dirty = original !== null && text !== original;
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+
+  const save = useCallback(async () => {
+    const problem = (create ? styleNameProblem(name) : null) ?? sldProblem(text, new DOMParser());
+    if (problem) { setNotice({ tone: 'danger', text: problem }); return; }
+    setSaving(true); setNotice(null);
+    try {
+      const response = create
+        ? await fetch(styleApi(workspace), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: name.trim(), payload: text }) })
+        : await fetch(styleApi(workspace, name), { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ payload: text }) });
+      if (!response.ok) throw new Error(await readError(response));
+      setOriginal(text);
+      setNotice({ tone: 'ok', text: `스타일 ${workspace ? `${workspace}:` : ''}${name.trim()} 을(를) 저장했습니다.` });
+      if (create) router.replace(styleEditorHref({ workspace, name: name.trim() }));
+    } catch (error) {
+      setNotice({ tone: 'danger', text: error instanceof Error ? `저장하지 못했습니다 — ${error.message}` : '저장하지 못했습니다.' });
+    } finally {
+      setSaving(false);
+    }
+  }, [create, name, text, workspace, router]);
+
+  const loadFile = (file: File) => { void file.text().then((value) => setText(value)); };
+
+  const title = create ? '새 스타일' : `${workspace ? `${workspace}:` : ''}${initialName}`;
+  const listHref = workspace ? catalogHref('styles', { workspace }) : catalogHref('global-styles', {});
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader eyebrow={workspace ? `카탈로그 › 스타일 · ${workspace}` : '카탈로그 › 전역 스타일'} title={`${title}${dirty ? ' •' : ''}`} description="SLD 를 고치고 오른쪽 지도에서 바로 확인합니다. Ctrl+S 저장 · Ctrl+Enter 미리보기.">
+        <Link href={listHref} className={buttonClass}><List size={14} aria-hidden="true" />목록</Link>
+        <button type="button" onClick={() => void save()} disabled={saving || (!dirty && !create) || original === null} className={primaryButtonClass}>
+          {saving ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Save size={14} aria-hidden="true" />}저장
+        </button>
+      </PageHeader>
+
+      {loadError ? <Notice tone="danger" title="스타일을 불러오지 못했습니다">{loadError}</Notice> : null}
+      {notice ? <Notice tone={notice.tone} onClose={() => setNotice(null)}>{notice.text}</Notice> : null}
+
+      {create ? (
+        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <label className={labelClass}>이름<input value={name} onChange={(event) => setName(event.target.value)} className={`${inputClass} font-mono`} placeholder="road_line" autoFocus /></label>
+          <label className={labelClass}>둘 곳
+            <select value={workspace ?? ''} onChange={(event) => setWorkspace(event.target.value || null)} className={inputClass}>
+              <option value="">전역 스타일(워크스페이스 밖)</option>
+              {workspaces.map((one) => <option key={one.name} value={one.name}>워크스페이스 {one.name}</option>)}
+            </select>
+          </label>
+        </div>
+      ) : null}
+
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <CodePane
+          text={text}
+          onChange={setText}
+          disabled={original === null}
+          onSave={() => void save()}
+          onTemplate={(id) => setText(SLD_TEMPLATES.find((one) => one.id === id)!.sld(name.trim() || initialName || 'style'))}
+          onFile={loadFile}
+          onRevert={original !== null && dirty ? () => setText(original) : null}
+        />
+        <PreviewPane text={text} styleWorkspace={workspace} workspaces={workspaces} />
+      </div>
+    </div>
+  );
+}
+
+/** 코드 칸 — 줄 번호 · Tab 들여쓰기 · 단축키 · 템플릿 · 파일 열기. */
+function CodePane({ text, onChange, disabled, onSave, onTemplate, onFile, onRevert }: {
+  text: string; onChange: (value: string) => void; disabled: boolean; onSave: () => void;
+  onTemplate: (id: (typeof SLD_TEMPLATES)[number]['id']) => void; onFile: (file: File) => void; onRevert: (() => void) | null;
+}) {
+  const areaRef = useRef<HTMLTextAreaElement>(null);
+  const gutterRef = useRef<HTMLDivElement>(null);
+  const [cursor, setCursor] = useState({ line: 1, column: 1 });
+  const lines = text.split('\n').length;
+  const [check, setCheck] = useState<string | null>(null);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setCheck(text ? sldProblem(text, new DOMParser()) : null), 400);
+    return () => window.clearTimeout(timer);
+  }, [text]);
+
+  const track = () => {
+    const area = areaRef.current; if (!area) return;
+    const before = area.value.slice(0, area.selectionStart);
+    setCursor({ line: before.split('\n').length, column: before.length - before.lastIndexOf('\n') });
+  };
+
+  const onKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    const area = event.currentTarget;
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); onSave(); return; }
+    if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') { event.preventDefault(); window.dispatchEvent(new Event('sld-preview')); return; }
+    if (event.key === 'Tab' && !event.ctrlKey && !event.altKey) {
+      event.preventDefault();
+      const { selectionStart: start, selectionEnd: end, value } = area;
+      const next = event.shiftKey
+        ? value.slice(0, start).replace(/ {1,2}$/, '') + value.slice(end)
+        : `${value.slice(0, start)}  ${value.slice(end)}`;
+      const caret = event.shiftKey ? Math.max(0, start - (value.slice(0, start).match(/ {1,2}$/)?.[0].length ?? 0)) : start + 2;
+      onChange(next);
+      requestAnimationFrame(() => { area.selectionStart = area.selectionEnd = caret; track(); });
+    }
+  };
+
+  return (
+    <Section title="SLD" aside={`${cursor.line}줄 ${cursor.column}칸 · ${lines}줄`}>
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <span className="flex items-center gap-1 text-xs text-muted"><Wand size={13} aria-hidden="true" />템플릿</span>
+        {SLD_TEMPLATES.map((one) => (
+          <button key={one.id} type="button" disabled={disabled} onClick={() => onTemplate(one.id)} className={`${buttonClass} !h-8 !px-2.5 text-xs`} title={`${one.label} 스타일로 바꾸기(지금 코드는 사라집니다)`}>{one.label}</button>
+        ))}
+        <label className={`${buttonClass} !h-8 cursor-pointer !px-2.5 text-xs`}>
+          <FileUp size={13} aria-hidden="true" />파일 열기
+          <input type="file" accept=".sld,.xml,application/xml,text/xml" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file) onFile(file); event.target.value = ''; }} />
+        </label>
+        <button type="button" disabled={disabled || !text} onClick={() => onChange(formatXml(text))} className={`${buttonClass} !h-8 !px-2.5 text-xs`} title="요소마다 한 줄 · 두 칸 들여쓰기"><AlignLeft size={13} aria-hidden="true" />줄 맞춤</button>
+        {onRevert ? <button type="button" onClick={onRevert} className={`${buttonClass} !h-8 !px-2.5 text-xs`}><RotateCcw size={13} aria-hidden="true" />저장한 내용으로</button> : null}
+      </div>
+      <div className="flex h-[min(70vh,44rem)] overflow-hidden rounded-md border border-line bg-[var(--bg-deep)] font-mono text-xs leading-5">
+        <div ref={gutterRef} aria-hidden="true" className="select-none overflow-hidden border-r border-line px-2 py-2 text-right text-muted">
+          {Array.from({ length: lines }, (_, index) => <div key={index}>{index + 1}</div>)}
+        </div>
+        <textarea
+          ref={areaRef}
+          value={text}
+          disabled={disabled}
+          onChange={(event) => { onChange(event.target.value); track(); }}
+          onKeyDown={onKeyDown}
+          onKeyUp={track}
+          onClick={track}
+          onScroll={(event) => { if (gutterRef.current) gutterRef.current.scrollTop = event.currentTarget.scrollTop; }}
+          spellCheck={false}
+          wrap="off"
+          aria-label="SLD 코드"
+          className="min-w-0 flex-1 resize-none bg-transparent px-3 py-2 text-[var(--ink-soft)] outline-none"
+        />
+      </div>
+      <p className={`mt-2 text-xs ${check ? 'text-danger' : 'text-muted'}`}>{disabled ? '불러오는 중…' : check ?? 'XML 꼴이 올바릅니다. 서버가 저장 · 미리보기할 때 SLD 를 다시 검사합니다.'}</p>
+    </Section>
+  );
+}
+
+/** 미리보기 — 고른 레이어를 편집 중인 SLD(임시 스타일)로 그린 지도와 범례. */
+function PreviewPane({ text, styleWorkspace, workspaces }: { text: string; styleWorkspace: string | null; workspaces: NamedResource[] }) {
+  const [workspace, setWorkspace] = useState<string>(styleWorkspace ?? '');
+  const [layers, setLayers] = useState<NamedResource[]>([]);
+  const [layer, setLayer] = useState('');
+  const [bbox, setBbox] = useState<[number, number, number, number] | null>(null);
+  const [version, setVersion] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [mapError, setMapError] = useState('');
+  const uploaded = useRef<string | null>(null);
+  // 임시 스타일이 올라간 워크스페이스(그리기용 — ref 는 정리용).
+  const [previewAt, setPreviewAt] = useState<string | null>(null);
+
+  useEffect(() => { if (!workspace && workspaces[0]) queueMicrotask(() => setWorkspace(styleWorkspace ?? workspaces[0].name)); }, [workspace, workspaces, styleWorkspace]);
+
+  useEffect(() => {
+    if (!workspace) return;
+    let alive = true;
+    fetch(`/api/tastegeo/catalog/layers?${new URLSearchParams({ workspace })}`, { cache: 'no-store' })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((payload) => {
+        if (!alive) return;
+        const list = payload ? extractResourceList('layers', payload) : [];
+        setLayers(list);
+        setLayer((current) => (list.some((one) => one.name === current) ? current : list[0]?.name ?? ''));
+      })
+      .catch(() => { if (alive) setLayers([]); });
+    return () => { alive = false; };
+  }, [workspace]);
+
+  // 범위는 WMS Capabilities 에서(레이어 상세와 같은 규칙).
+  useEffect(() => {
+    if (!workspace || !layer) return;
+    let alive = true;
+    fetch('/api/tastegeo/services/wms?view=capabilities', { cache: 'no-store' })
+      .then((response) => (response.ok ? response.text() : ''))
+      .then((xml) => { if (alive) setBbox(xml ? findCapabilitiesLayer(xml, workspace, layer, new DOMParser())?.bbox ?? null : null); })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, [workspace, layer]);
+
+  // 임시 스타일 지우기 — 다른 워크스페이스로 옮기거나 화면을 떠날 때.
+  const removeUploaded = useCallback((keepalive = false) => {
+    const where = uploaded.current;
+    if (!where) return;
+    uploaded.current = null;
+    setPreviewAt(null);
+    void fetch(styleApi(where, PREVIEW_STYLE), { method: 'DELETE', keepalive }).catch(() => undefined);
+  }, []);
+  useEffect(() => {
+    const leave = () => removeUploaded(true);
+    window.addEventListener('pagehide', leave);
+    return () => { window.removeEventListener('pagehide', leave); removeUploaded(true); };
+  }, [removeUploaded]);
+  useEffect(() => { if (uploaded.current && uploaded.current !== workspace) removeUploaded(); }, [workspace, removeUploaded]);
+
+  const preview = useCallback(async () => {
+    const found = sldProblem(text, new DOMParser());
+    if (found) { setProblem(found); return; }
+    if (!workspace || !layer) { setProblem('미리볼 레이어를 고르세요.'); return; }
+    setBusy(true); setProblem(null);
+    try {
+      let response = await fetch(styleApi(workspace, PREVIEW_STYLE), { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ payload: text }) });
+      if (response.status === 404) {
+        response = await fetch(styleApi(workspace), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: PREVIEW_STYLE, payload: text }) });
+      }
+      if (!response.ok) throw new Error(await readError(response));
+      uploaded.current = workspace;
+      setPreviewAt(workspace);
+      setVersion((current) => current + 1);
+    } catch (error) {
+      setProblem(error instanceof Error ? `서버가 이 SLD 를 받지 않았습니다 — ${error.message}` : '미리보기를 만들지 못했습니다.');
+    } finally {
+      setBusy(false);
+    }
+  }, [text, workspace, layer]);
+
+  useEffect(() => {
+    const run = () => { void preview(); };
+    window.addEventListener('sld-preview', run);
+    return () => window.removeEventListener('sld-preview', run);
+  }, [preview]);
+
+  const qualified = workspace && layer ? `${workspace}:${layer}` : '';
+  const style = version > 0 && previewAt ? `${previewAt}:${PREVIEW_STYLE}` : '';
+  const hint = guessGeometry(text);
+
+  return (
+    <Section title="미리보기" aside={version > 0 ? '편집한 스타일' : '레이어의 기본 스타일'}>
+      <div className="mb-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+        <label className={labelClass}><span className="text-xs font-normal text-muted">워크스페이스</span>
+          <select value={workspace} onChange={(event) => { setWorkspace(event.target.value); setVersion(0); }} disabled={Boolean(styleWorkspace)} className={inputClass}>
+            {workspaces.map((one) => <option key={one.name} value={one.name}>{one.name}</option>)}
+          </select>
+        </label>
+        <label className={labelClass}><span className="text-xs font-normal text-muted">레이어{hint ? ` (${hint === 'point' ? '점' : hint === 'line' ? '선' : hint === 'polygon' ? '면' : '래스터'} 스타일)` : ''}</span>
+          <select value={layer} onChange={(event) => setLayer(event.target.value)} className={inputClass}>
+            {layers.length ? layers.map((one) => <option key={one.name} value={one.name}>{one.name}</option>) : <option value="">레이어 없음</option>}
+          </select>
+        </label>
+        <button type="button" onClick={() => void preview()} disabled={busy || !layer} className={`${primaryButtonClass} self-end`} title="Ctrl+Enter">
+          {busy ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />}미리보기
+        </button>
+      </div>
+      {problem ? <Notice tone="danger">{problem}</Notice> : null}
+      {qualified ? <PreviewMap layer={qualified} style={style} version={version} bbox={bbox} onError={setMapError} /> : <p className="text-sm text-muted">미리볼 레이어가 없습니다. 이 워크스페이스에 레이어를 먼저 게시하세요.</p>}
+      {mapError ? <Notice tone="danger">{mapError}</Notice> : null}
+      {qualified ? (
+        <div className="mt-3">
+          <p className="mb-1 text-xs text-muted">범례</p>
+          {/* eslint-disable-next-line @next/next/no-img-element -- 관리 API 를 거치는 WMS 범례 그림 */}
+          <img
+            key={`${qualified}|${style}|${version}`}
+            src={`/api/tastegeo/map?${new URLSearchParams({ SERVICE: 'WMS', VERSION: '1.3.0', REQUEST: 'GetLegendGraphic', FORMAT: 'image/png', LAYER: qualified, ...(style ? { STYLE: style } : {}), _: String(version) })}`}
+            alt="범례"
+            className="max-w-full rounded bg-white p-2"
+            onError={(event) => { event.currentTarget.style.display = 'none'; }}
+          />
+        </div>
+      ) : null}
+      <p className="mt-3 text-xs text-muted">미리보기는 워크스페이스에 임시 스타일 <code className="font-mono">{PREVIEW_STYLE}</code> 을 잠깐 올려 그리고, 화면을 떠나면 지웁니다.</p>
+    </Section>
+  );
+}
+
+function PreviewMap({ layer, style, version, bbox, onError }: { layer: string; style: string; version: number; bbox: [number, number, number, number] | null; onError: (message: string) => void }) {
+  const element = useRef<HTMLDivElement>(null);
+  const sourceRef = useRef<import('ol/source/ImageWMS').default | null>(null);
+  const fitRef = useRef<((box: [number, number, number, number]) => void) | null>(null);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    let disposed = false;
+    let map: import('ol/Map').default | null = null;
+    Promise.all([import('ol/Map'), import('ol/View'), import('ol/layer/Image'), import('ol/source/ImageWMS'), import('ol/control'), import('ol/proj')]).then(([MapModule, ViewModule, ImageLayerModule, ImageWMSModule, controlModule, projModule]) => {
+      if (disposed || !element.current) return;
+      const source = new ImageWMSModule.default({ url: '/api/tastegeo/map', params: { LAYERS: layer, STYLES: '', FORMAT: 'image/png', TRANSPARENT: true }, ratio: 1, serverType: 'geoserver' });
+      source.setImageLoadFunction(wmsImageLoader((message) => { if (!disposed) onError(message); }));
+      source.on('imageloadstart', () => onError(''));
+      const view = new ViewModule.default({ center: [14135126, 4518366], zoom: 7, projection: 'EPSG:3857' });
+      map = new MapModule.default({ target: element.current, layers: [new ImageLayerModule.default({ source })], view, controls: controlModule.defaults({ attribution: false, rotate: false }) });
+      fitRef.current = (box) => {
+        const extent = projModule.transformExtent(box, 'EPSG:4326', 'EPSG:3857');
+        if (extent.every(Number.isFinite) && extent[2] > extent[0] && extent[3] > extent[1]) view.fit(extent, { padding: [16, 16, 16, 16], maxZoom: 18 });
+      };
+      sourceRef.current = source;
+      setReady(true);
+    });
+    return () => { disposed = true; map?.setTarget(undefined); sourceRef.current = null; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 레이어가 바뀔 때만 지도를 새로 만든다(onError 는 부모의 setState)
+  }, [layer]);
+
+  useEffect(() => { sourceRef.current?.updateParams({ LAYERS: layer, STYLES: style, V: version }); }, [ready, layer, style, version]);
+  useEffect(() => { if (ready && bbox) fitRef.current?.(bbox); }, [ready, bbox]);
+
+  return (
+    <div className="relative">
+      <div ref={element} className="h-[22rem] w-full overflow-hidden rounded border border-line bg-[var(--bg-deep)]" aria-label={`${layer} 미리보기 지도`} />
+      {bbox ? (
+        <button type="button" onClick={() => fitRef.current?.(bbox)} className="absolute right-2 top-2 grid size-8 place-items-center rounded bg-surface text-muted shadow hover:text-ink" title="레이어 범위로" aria-label="레이어 범위로">
+          <Crosshair size={15} aria-hidden="true" />
+        </button>
+      ) : null}
+    </div>
+  );
+}

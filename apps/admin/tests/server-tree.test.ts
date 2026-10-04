@@ -62,7 +62,7 @@ describe('server object tree', () => {
     const asked = serve({ '/rest/styles.json': { styles: { style: [{ name: 'point' }, { name: 'line' }] } } });
     const styles = await treeChildren(geoserver, 'styles');
     assert.deepEqual(styles.map((node) => [node.label, node.kind, node.href]), [
-      ['line', 'style', '/admin/catalog/global-styles?name=line'], ['point', 'style', '/admin/catalog/global-styles?name=point'],
+      ['line', 'style', '/admin/catalog/styles/edit?name=line'], ['point', 'style', '/admin/catalog/styles/edit?name=point'],
     ]);
     assert.ok(asked.includes('/rest/styles.json'));
   });

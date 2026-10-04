@@ -23,6 +23,7 @@ export const navGroups: NavGroup[] = [
     { href: '/admin/catalog/feature-types', label: '피처 타입', icon: FolderTree },
     { href: '/admin/catalog/layers', label: '레이어', icon: Layers3 },
     { href: '/admin/catalog/styles', label: '스타일', icon: FileCode2 },
+    { href: '/admin/catalog/styles/edit?new=1', label: '새 스타일(편집기)', icon: FileCode2 },
     { href: '/admin/catalog/global-styles', label: '전역 스타일', icon: FileCode2 },
     { href: '/admin/catalog/layer-groups', label: '레이어 그룹', icon: Grid2x2 },
     { href: '/admin/catalog/coverage-stores', label: '커버리지스토어', icon: Database },

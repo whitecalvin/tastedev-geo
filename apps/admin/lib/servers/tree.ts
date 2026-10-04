@@ -3,6 +3,7 @@ import { extractResourceList, resourcePath, type ResourceId } from '@/lib/tasteg
 import type { ServerConnection } from './kinds';
 import { catalogHref, PAGE_OF } from './catalog-links';
 import { layerViewHref } from '@/lib/tastegeo/layer-detail';
+import { styleEditorHref } from '@/lib/tastegeo/sld-editor';
 
 export { catalogHref };
 
@@ -112,7 +113,7 @@ export async function treeChildren(connection: ServerConnection, path: string): 
   }
   if (parts.length === 1 && parts[0] === 'styles') {
     return (await list(connection, 'global-styles', {})).map((name) => ({
-      path: `styles/${encode(name)}`, label: name, kind: 'style', expandable: false, href: catalogHref('global-styles', { name }),
+      path: `styles/${encode(name)}`, label: name, kind: 'style', expandable: false, href: styleEditorHref({ name }),
     }));
   }
   if (parts[0] !== 'workspaces') throw new TreePathError('알 수 없는 노드입니다.');
@@ -135,7 +136,9 @@ export async function treeChildren(connection: ServerConnection, path: string): 
     return (await list(connection, folder.resource, { workspace })).map((name) => ({
       path: `${base}/${folder.segment}/${encode(name)}`, label: name, kind: folder.leaf, expandable: folder.expandable,
       // 레이어는 상세 화면(지도 · 속성 · 범례)으로, 나머지는 카탈로그 목록의 상세로.
-      href: folder.resource === 'layers' ? layerViewHref(workspace, name) : catalogHref(folder.resource, { workspace, name }),
+      href: folder.resource === 'layers' ? layerViewHref(workspace, name)
+        : folder.resource === 'styles' ? styleEditorHref({ workspace, name })
+          : catalogHref(folder.resource, { workspace, name }),
     }));
   }
   if (parts.length === 4 && folder.expandable) {
