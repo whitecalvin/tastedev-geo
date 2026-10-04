@@ -81,6 +81,7 @@ export function currentActiveId(): string | null { return state.activeId; }
 
 /** 연결의 종류(렌더 밖에서 — 레이어 그룹 문서 꼴을 고를 때). */
 export function connectionKindOf(id: string): ServerConnectionView['kind'] | undefined { return state.servers.find((one) => one.id === id)?.kind; }
+export function connectionNameOf(id: string): string | undefined { return state.servers.find((one) => one.id === id)?.name; }
 
 /** 목록을 다시 받는다. */
 export function refreshServers(): Promise<void> {

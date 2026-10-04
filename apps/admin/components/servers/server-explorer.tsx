@@ -4,13 +4,13 @@ import { createElement, useEffect, useId, useMemo, useRef, useState, useSyncExte
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
-  BookOpen, Boxes, ChevronRight, ChevronsDownUp, ChevronsUpDown, Copy, Database, ExternalLink, Folder, FolderOpen, Globe, Image as ImageIcon, Layers3, LoaderCircle, Map as MapIcon, Pencil, Plus, RefreshCw, ScrollText, Search, ServerCog, Settings, Settings2, ShieldCheck, Table2, Trash2, Wrench, X, Server, Activity, Cog, Grid3x3, Group, HardDrive, LayoutDashboard, Mountain, Network, Palette, Shapes, ClipboardPaste, CopyPlus, CircleCheck, Wand2, Grid2x2, Logs, ChartLine, GitCompare, DatabaseBackup, ClipboardCheck,
+  BookOpen, Boxes, ChevronRight, ChevronsDownUp, ChevronsUpDown, Copy, Database, ExternalLink, Folder, FolderOpen, Globe, Image as ImageIcon, Layers3, LoaderCircle, Map as MapIcon, Pencil, Plus, RefreshCw, ScrollText, Search, ServerCog, Settings, Settings2, ShieldCheck, Table2, Trash2, Wrench, X, Server, Activity, Cog, Grid3x3, Group, HardDrive, LayoutDashboard, Mountain, Network, Palette, Shapes, ClipboardPaste, CopyPlus, CircleCheck, Wand2, Grid2x2, Logs, ChartLine, GitCompare, DatabaseBackup, ClipboardCheck, FileDown, FileUp, ClipboardCopy,
 } from 'lucide-react';
 import { KIND_LABELS } from '@/lib/servers/kinds';
 import type { TreeNode, TreeNodeKind } from '@/lib/servers/tree';
 import { isResourceId, resourceDefinitions } from '@/lib/tastegeo/resources';
 import { KindIcon, StatusDot } from './server-badges';
-import { connectionKindOf, copyServer, currentActiveId, pasteServer, probeServer, selectServer, useServers } from './server-store';
+import { connectionKindOf, connectionNameOf, copyServer, currentActiveId, pasteServer, probeServer, selectServer, useServers } from './server-store';
 import { groupPayload, parseLayerGroup, placeMember, removeMember, type GroupMember } from '@/lib/tastegeo/layer-group';
 import { menuTriggers, TreeMenu, type MenuEntry } from './tree-menu';
 import { catalogHref, resourceOfHref } from '@/lib/servers/catalog-links';
@@ -18,6 +18,9 @@ import { bulkKind, bulkLabel, type BulkItem } from '@/lib/tastegeo/bulk';
 import { openBulk } from '@/components/bulk-actions';
 import { styleEditorHref } from '@/lib/tastegeo/sld-editor';
 import { useT, tr } from '@/lib/i18n/client';
+import { bundleToPaste, copyBundle, exportBundleFile, openBundleImport, pickBundleFile, type CopiedBundle } from '@/components/catalog-bundle';
+import { bundleRootOfPath } from '@/lib/catalog-bundle/tree-root';
+import type { BundleRoot } from '@/lib/catalog-bundle/model';
 
 /**
  * 서버 탐색기 — 레일 "서버" 묶음의 왼쪽 판. DB 관리 도구의 객체 나무처럼 연결마다 카탈로그를 펼쳐 본다.
@@ -269,6 +272,26 @@ function copyText(text: string) { void navigator.clipboard?.writeText(text).catc
 
 type Router = ReturnType<typeof useRouter>;
 
+// 설정 내보내기 · 가져오기 · 복사 · 붙여넣기(components/catalog-bundle.tsx) — 누른 연결에 바로 묻는다(고른 연결이 아니어도).
+// 가져오기 · 붙여넣기는 연결 줄(서버 전체)과 워크스페이스 마디에서만 — 워크스페이스에 붙여넣으면 그 워크스페이스로 바꿔 넣는다.
+function bundleEntries(serverId: string, root: BundleRoot, workspace: string | null, offline: boolean): MenuEntry[] {
+  const name = connectionNameOf(serverId) ?? serverId;
+  const importFrom = (source: CopiedBundle | null) => {
+    if (source) openBundleImport({ serverId, source, workspace, onDone: () => reloadServer(serverId) });
+  };
+  const entries: MenuEntry[] = [
+    { label: tr('설정 내보내기(파일)…'), icon: FileDown, disabled: offline, onSelect: () => { void exportBundleFile(serverId, name, root).then(setTreeNotice); } },
+    { label: tr('설정 복사'), icon: ClipboardCopy, disabled: offline, onSelect: () => { void copyBundle(serverId, name, root).then(setTreeNotice); } },
+  ];
+  if (root.kind === 'server' || root.kind === 'workspace') {
+    entries.push(
+      { label: tr('설정 가져오기(파일)…'), icon: FileUp, disabled: offline, onSelect: () => { pickBundleFile().then(importFrom, (error: unknown) => setTreeNotice({ tone: 'danger', text: error instanceof Error ? error.message : String(error) })); } },
+      { label: tr('설정 붙여넣기…'), icon: ClipboardPaste, disabled: offline, onSelect: () => { void bundleToPaste().then((source) => (source ? importFrom(source) : setTreeNotice({ tone: 'danger', text: tr('붙여넣을 설정이 없습니다. 먼저 설정을 복사하세요.') }))); } },
+    );
+  }
+  return entries;
+}
+
 /** 마디 하나의 맥락 메뉴 — 열기 · 새 탭 · (카탈로그면) 만들기 · 수정 · 삭제 · 펼치기 · 다시 받기 · 이름 복사. */
 function nodeMenu(serverId: string, node: TreeNode, router: Router, active: boolean, offline: boolean): MenuEntry[] {
   if (multi.size > 1 && multi.has(keyOf(serverId, node.path))) return bulkMenu(serverId, offline);
@@ -330,6 +353,8 @@ function nodeMenu(serverId: string, node: TreeNode, router: Router, active: bool
     }
     if (catalog.length) entries.push('separator', ...catalog);
   }
+  const bundleRoot = bundleRootOfPath(node.path);
+  if (bundleRoot) entries.push('separator', ...bundleEntries(serverId, bundleRoot, bundleRoot.kind === 'workspace' ? bundleRoot.workspace : null, offline));
   if (node.expandable) {
     const open = expanded.has(keyOf(serverId, node.path));
     entries.push('separator',
@@ -820,6 +845,9 @@ export function ServerExplorer() {
                     { label: t('복사'), icon: CopyPlus, shortcut: 'Ctrl+C', onSelect: () => copy(one) },
                     { label: t('붙여넣기'), icon: ClipboardPaste, shortcut: 'Ctrl+V', disabled: !canPaste, onSelect: () => { void paste(); } },
                     { label: t('주소 복사'), icon: Copy, onSelect: () => copyText(one.baseUrl) },
+                    'separator',
+                    ...bundleEntries(one.id, { kind: 'server' }, null, offline),
+                    'separator',
                     { label: t('연결 수정…'), icon: Settings2, disabled: !servers.editable, onSelect: () => router.push(`/admin/servers?action=edit&id=${encodeURIComponent(one.id)}`) },
           ];
           return (

@@ -241,3 +241,31 @@ test('트리에서 고른 워크스페이스는 상세 창 대신 표의 줄을 
   await page.getByRole('main').getByRole('button', { name: 'topp', exact: true }).click();
   await expect(page.getByRole('complementary', { name: 'topp 상세' })).toBeVisible();
 });
+
+test('트리 메뉴로 워크스페이스 설정을 복사해 다른 워크스페이스에 붙여넣는다(미리 보기 → 적용, 모의 서버에만)', async ({ page }) => {
+  await login(page);
+  await chooseConnection(page);
+  const tree = page.getByRole('tree', { name: '연결 트리' });
+  await tree.locator('[data-node][data-tree-label="워크스페이스"]').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: '펼치기' }).click();
+  await tree.locator('[data-node][data-tree-label="topp"]').click({ button: 'right' });
+  await expect(page.getByRole('menuitem', { name: '설정 내보내기(파일)…' })).toBeVisible();
+  await page.getByRole('menuitem', { name: '설정 복사' }).click();
+  await expect(tree.getByRole('status')).toContainText('복사했습니다');
+
+  await tree.locator('[data-node][data-tree-label="sf"]').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: '설정 붙여넣기…' }).click();
+  const dialog = page.getByRole('dialog', { name: /설정 가져오기/ });
+  await expect(dialog).toContainText('topp 의 것을 sf 에 붙여넣습니다');
+  // 모의 서버는 무엇이든 있다고 답한다 — 건너뛰기면 쓸 것이 없고, 덮어쓰기면 스타일 · 레이어를 바꾼다.
+  await expect(dialog.getByText(/만들기 \d+ · 바꾸기 \d+ · 건너뜀 \d+ · 막힘 \d+/)).toBeVisible();
+  await expect(dialog.getByRole('button', { name: '0개 가져오기' })).toBeDisabled();
+  await dialog.getByLabel('덮어쓰기').check();
+  const apply = dialog.getByRole('button', { name: /^[1-9]\d*개 가져오기$/ });
+  await expect(apply).toBeEnabled();
+  await expect(dialog.getByText('sf:styles-1')).toBeVisible();
+  await apply.click();
+  await expect(dialog).toContainText('모두 했습니다');
+  await dialog.getByRole('button', { name: '닫기' }).last().click();
+  await expect(dialog).toHaveCount(0);
+});
