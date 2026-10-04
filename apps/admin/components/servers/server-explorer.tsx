@@ -737,13 +737,14 @@ export function ServerExplorer() {
                     <span className={`max-w-full shrink-0 truncate ${chosen ? 'font-semibold text-accent' : ''}`}>{one.name}</span>
                     <span className="min-w-0 truncate font-mono text-[10.5px] text-muted">{one.baseUrl.replace(/^https?:\/\//, '')}</span>
                   </span>
-                  <StatusDot status={status} />
                 </button>
+                {/* 다시 받기 단추는 상태 점(연결됨 등)의 왼쪽 — 점은 줄 끝에 늘 같은 자리. */}
                 {open ? (
-                  <button type="button" onClick={() => reloadServer(one.id)} title="이 연결의 트리 다시 받기" aria-label={`${one.name} 트리 다시 받기`} className="mr-1 hidden size-6 place-items-center rounded text-muted hover:text-ink group-hover:grid">
+                  <button type="button" onClick={() => reloadServer(one.id)} title="이 연결의 트리 다시 받기" aria-label={`${one.name} 트리 다시 받기`} className="hidden size-6 shrink-0 place-items-center rounded text-muted hover:text-ink group-hover:grid">
                     <RefreshCw size={11} aria-hidden="true" />
                   </button>
                 ) : null}
+                <span className="mr-2 ml-1 grid shrink-0 place-items-center"><StatusDot status={status} /></span>
               </div>
               {open ? <Branch serverId={one.id} path="" depth={2} active={chosen} offline={offline} /> : null}
             </li>
