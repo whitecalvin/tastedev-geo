@@ -85,3 +85,26 @@ test('영어를 고르면 로그인 · 대시보드 · 서버 응답 글이 영�
   expect(manifest.description).not.toMatch(/[가-힣]/);
   expect(errors).toEqual([]);
 });
+
+test('레이어를 양식으로 고치면 문서가 바뀌고 감사에 전 · 후가 남는다', async ({ page }) => {
+  await login(page);
+  await chooseConnection(page);
+  await page.goto('/admin/catalog/layers?workspace=topp');
+  await page.getByRole('main').getByRole('button', { name: 'layers-1', exact: true }).click();
+  await page.getByRole('button', { name: '수정', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('tab', { name: '양식' })).toHaveAttribute('aria-selected', 'true');
+  const style = dialog.getByLabel('기본 스타일');
+  await expect(style).toHaveValue('line');
+  await style.fill('point');
+  // 고급(JSON) 탭으로 가면 양식에서 바꾼 값이 문서에 들어 있다.
+  await dialog.getByRole('tab', { name: '고급(JSON)' }).click();
+  await expect(dialog.getByRole('textbox')).toHaveValue(/"name": "point"/);
+  await dialog.getByRole('tab', { name: '양식' }).click();
+  await dialog.getByRole('button', { name: '저장', exact: true }).click();
+  await expect(page.getByText('레이어을(를) 저장했습니다.')).toBeVisible();
+  const audit = await (await page.request.get('/api/audit?limit=20')).json() as { entries: Array<{ action: string; target: string; detail?: { before?: string; after?: string } }> };
+  const edit = audit.entries.find((entry) => entry.action === 'PUT' && entry.target.startsWith('/api/tastegeo/catalog/layers/layers-1'));
+  expect(edit?.detail?.before).toContain('"line"');
+  expect(edit?.detail?.after).toContain('"point"');
+});

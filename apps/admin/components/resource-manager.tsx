@@ -7,6 +7,8 @@ import { ChevronLeft, ChevronRight, FileUp, Pencil, Plus, RefreshCw, Search, Tra
 import { extractResourceList, isStyleResource, resourceDefinitions, type ResourceId } from '@/lib/tastegeo/resources';
 import { layerViewHref } from '@/lib/tastegeo/layer-detail';
 import { styleEditorHref } from '@/lib/tastegeo/sld-editor';
+import { applyForm, formProblems, formValues, hasForm, type FormValues } from '@/lib/tastegeo/resource-forms';
+import { ResourceForm } from '@/components/resource-form';
 import { openBulk } from '@/components/bulk-actions';
 import { useServers } from '@/components/servers/server-store';
 import type { ApiErrorBody, NamedResource } from '@/lib/tastegeo/types';
@@ -44,7 +46,9 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
   // 묶음 작업 — 체크 칸으로 여러 개 고르고 한 번에 지우기 · (레이어) 기본 스타일 바꾸기(components/bulk-actions.tsx).
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const servers = useServers();
-  const [editor, setEditor] = useState<{ mode: 'create' | 'edit'; name: string; text: string } | null>(null);
+  // 편집 — view 가 form 이면 양식 칸(values)이, json 이면 글(text)이 지금 값이다. 바꿀 때 서로 옮긴다.
+  const [editor, setEditor] = useState<{ mode: 'create' | 'edit'; name: string; text: string; view: 'form' | 'json'; values: FormValues } | null>(null);
+  const [formIssues, setFormIssues] = useState<Array<{ field: string; message: string }>>([]);
   const [danger, setDanger] = useState<{ name: string; confirmation: string; recurse: boolean } | null>(null);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
@@ -105,13 +109,19 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
 
   const openEditor = async (mode: 'create' | 'edit', name = '') => {
     setNotice(null);
-    if (mode === 'create') { const sample = definition.sample(scope); setEditor({ mode, name: '', text: typeof sample === 'string' ? sample : JSON.stringify(sample, null, 2) }); return; }
+    setFormIssues([]);
+    const view = hasForm(resource) ? 'form' as const : 'json' as const;
+    if (mode === 'create') {
+      const sample = definition.sample(scope);
+      setEditor({ mode, name: '', text: typeof sample === 'string' ? sample : JSON.stringify(sample, null, 2), view, values: typeof sample === 'string' ? {} : formValues(resource, sample) });
+      return;
+    }
     try {
       const isStyle = isStyleResource(resource);
       const response = await fetch(apiUrl(resource, scope, name, isStyle ? { format: 'sld' } : undefined), { cache: 'no-store' });
       const value = isStyle ? await response.text() : await response.json();
       if (!response.ok) throw (isStyle ? { message: value } : value);
-      setEditor({ mode, name, text: isStyle ? value as string : JSON.stringify(value, null, 2) });
+      setEditor({ mode, name, text: isStyle ? value as string : JSON.stringify(value, null, 2), view, values: isStyle ? {} : formValues(resource, value) });
     } catch (caught) { setNotice({ kind: 'error', text: (caught as ApiErrorBody).message ?? t('수정할 데이터를 불러오지 못했습니다.') }); }
   };
   const save = async () => {
@@ -120,8 +130,17 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
     try {
       let payload: unknown = editor.text;
       if (!isStyleResource(resource)) { try { payload = JSON.parse(editor.text); } catch { throw new Error(t('JSON 형식을 확인하세요.')); } }
-      if (editor.mode === 'create' && !editor.name.trim()) throw new Error(t('{0} 이름이 필요합니다.', definition.singular));
-      const response = await fetch(apiUrl(resource, scope, editor.mode === 'edit' ? editor.name : undefined), { method: editor.mode === 'create' ? 'POST' : 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: editor.name.trim(), payload }) });
+      let saveName = editor.name.trim();
+      if (editor.view === 'form') {
+        const problems = formProblems(resource, editor.values, editor.mode);
+        setFormIssues(problems);
+        if (problems.length) throw new Error(t('양식에서 표시한 칸을 고치세요.'));
+        payload = applyForm(resource, payload, editor.values);
+        // 만들 때는 양식의 이름(네임스페이스는 접두어)이 곧 이름이다.
+        if (editor.mode === 'create') saveName = String(editor.values.name ?? editor.values.prefix ?? '').trim();
+      }
+      if (editor.mode === 'create' && !saveName) throw new Error(t('{0} 이름이 필요합니다.', definition.singular));
+      const response = await fetch(apiUrl(resource, scope, editor.mode === 'edit' ? editor.name : undefined), { method: editor.mode === 'create' ? 'POST' : 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: saveName, payload }) });
       const body = await response.text();
       if (!response.ok) { let parsed: ApiErrorBody | null = null; try { parsed = JSON.parse(body); } catch {} throw new Error(parsed?.message ?? body ?? t('저장하지 못했습니다.')); }
       setEditor(null); setSelected(null); setNotice({ kind: 'success', text: t('{0}을(를) 저장했습니다.', definition.singular) }); await load();
@@ -236,10 +255,36 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
       <section role="dialog" aria-modal="true" aria-label={`${t(definition.singular)} ${editor.mode === 'create' ? t('등록') : t('수정')}`} className={`${dialogClass} w-[min(48rem,calc(100vw-2rem))] border-line-strong`} onMouseDown={(event) => event.stopPropagation()}>
         <div className="flex flex-col gap-4 p-5">
           <h2 className="text-lg font-bold tracking-[-0.01em]">{t(definition.singular)} {editor.mode === 'create' ? t('등록') : t('수정')}{editor.mode === 'edit' ? <span className="ml-2 font-mono text-sm font-normal text-muted">{editor.name}</span> : null}</h2>
-          {editor.mode === 'create' ? <label className={labelClass}>{t('이름')}<input value={editor.name} onChange={(event) => setEditor({ ...editor, name: event.target.value })} className={inputClass} /></label> : null}
+          {hasForm(resource) ? (
+            <div role="tablist" aria-label={t('편집 방식')} className="flex gap-1 border-b border-line">
+              {(['form', 'json'] as const).map((view) => (
+                <button
+                  key={view}
+                  type="button"
+                  role="tab"
+                  aria-selected={editor.view === view}
+                  onClick={() => {
+                    if (view === editor.view) return;
+                    if (view === 'json') { setEditor({ ...editor, view, text: JSON.stringify(applyForm(resource, (() => { try { return JSON.parse(editor.text); } catch { return {}; } })(), editor.values), null, 2) }); return; }
+                    try { setEditor({ ...editor, view, values: formValues(resource, JSON.parse(editor.text)) }); setFormIssues([]); }
+                    catch { setNotice({ kind: 'error', text: t('JSON 형식을 확인하세요.') }); }
+                  }}
+                  className={`-mb-px border-b-2 px-3 py-1.5 text-[13px] font-semibold ${editor.view === view ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink'}`}
+                >
+                  {view === 'form' ? t('양식') : t('고급(JSON)')}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {editor.mode === 'create' && editor.view === 'json' ? <label className={labelClass}>{t('이름')}<input value={editor.name} onChange={(event) => setEditor({ ...editor, name: event.target.value })} className={inputClass} /></label> : null}
+          {editor.view === 'form' ? (
+            <div onKeyDown={(event) => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); if (!saving) void save(); } else if (event.key === 'Escape') setEditor(null); }}>
+              <ResourceForm resource={resource} values={editor.values} onChange={(values) => setEditor({ ...editor, values })} mode={editor.mode} workspace={scope.workspace} problems={formIssues} />
+            </div>
+          ) : null}
           {isStyleResource(resource) ? <label className={`${buttonClass} w-fit cursor-pointer`}><FileUp size={14} aria-hidden="true" />{t('SLD 파일 열기')}<input type="file" accept=".sld,.xml,application/xml,text/xml" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file) file.text().then((text) => setEditor((current) => current ? { ...current, text } : current)); }} /></label> : null}
-          <label className={labelClass}>{isStyleResource(resource) ? 'SLD/XML' : 'JSON'}<textarea value={editor.text} onChange={(event) => setEditor({ ...editor, text: event.target.value })} onKeyDown={(event) => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); if (!saving) void save(); } else if (event.key === 'Escape') setEditor(null); }} title={t('Ctrl+S 저장 · Esc 닫기')} spellCheck={false} className={`${codeAreaClass} h-[min(48vh,440px)] resize-y font-normal`} /></label>
-          <p className="text-xs text-muted">{t('서버가 지원하는 필드와 wrapper 만 보냅니다. 자격 증명 원문은 넣지 마세요.')}</p>
+          {editor.view === 'json' ? <label className={labelClass}>{isStyleResource(resource) ? 'SLD/XML' : 'JSON'}<textarea value={editor.text} onChange={(event) => setEditor({ ...editor, text: event.target.value })} onKeyDown={(event) => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); if (!saving) void save(); } else if (event.key === 'Escape') setEditor(null); }} title={t('Ctrl+S 저장 · Esc 닫기')} spellCheck={false} className={`${codeAreaClass} h-[min(48vh,440px)] resize-y font-normal`} /></label> : null}
+          <p className="text-xs text-muted">{editor.view === 'form' ? t('양식에 없는 설정은 그대로 둡니다. 더 자세한 설정은 고급(JSON) 탭에서 고칩니다.') : t('서버가 지원하는 필드와 wrapper 만 보냅니다. 자격 증명 원문은 넣지 마세요.')}</p>
           <div className="flex flex-wrap justify-end gap-2"><button type="button" onClick={() => setEditor(null)} className={buttonClass}>{t('취소')}</button><button type="button" onClick={() => void save()} disabled={saving} className={primaryButtonClass}>{saving ? t('저장 중…') : t('저장')}</button></div>
         </div>
       </section>
