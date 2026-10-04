@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { formatBytes, parameterCombinations, gwcPathProblem, massTruncateBody, parseDiskQuota, parseCachedLayers, parseLayerConfig, parseSeedTasks, seedProblem, seedRequestBody } from '@/lib/tastegeo/tile-cache';
+import { expireHours, formatBytes, layerSettingsBody, layerSettingsProblem, parameterCombinations, gwcPathProblem, massTruncateBody, parseDiskQuota, parseCachedLayers, parseLayerConfig, parseSeedTasks, seedProblem, seedRequestBody } from '@/lib/tastegeo/tile-cache';
 
 describe('tile cache', () => {
   it('opens only the GeoWebCache paths the screen needs', () => {
@@ -15,6 +15,22 @@ describe('tile cache', () => {
     assert.ok(gwcPathProblem([], 'GET'));
     assert.equal(gwcPathProblem(['seed'], 'POST'), null);
     assert.ok(gwcPathProblem(['diskquota.json'], 'POST'));
+    assert.equal(gwcPathProblem(['layers', 'topp:states.json'], 'PUT'), null);
+    assert.ok(gwcPathProblem(['seed', 'topp:states.json'], 'PUT'));
+    assert.ok(gwcPathProblem(['layers.json'], 'PUT'));
+  });
+
+  it('reads and builds the layer expiry and quota (TASTEGEO)', () => {
+    const config = parseLayerConfig({ GeoServerLayer: { name: 'demo:roads', expireCache: 7200, tastegeo: { cachedBytes: 10, quotaBytes: 5242880 } } });
+    assert.equal(config?.quotaBytes, 5242880);
+    assert.equal(config?.expireCache, 7200);
+    assert.equal(expireHours(7200), 2);
+    assert.equal(expireHours(90), 0.025);
+    assert.deepEqual(layerSettingsBody('demo:roads', 1.5, 5), { GeoServerLayer: { name: 'demo:roads', expireCache: 5400, tastegeo: { quotaBytes: 5242880 } } });
+    assert.equal(layerSettingsProblem(0, 0), null);
+    assert.ok(layerSettingsProblem(-1, 0));
+    assert.ok(layerSettingsProblem(87601, 0));
+    assert.ok(layerSettingsProblem(1, Number.NaN));
   });
 
   it('reads cached layers, layer settings and seed tasks in either shape', () => {
@@ -22,7 +38,7 @@ describe('tile cache', () => {
     assert.deepEqual(parseCachedLayers({ layers: { layer: [{ name: 'topp:states' }] } }), ['topp:states']);
     assert.deepEqual(parseCachedLayers({ layers: { layer: { name: 'one' } } }), ['one']);
     assert.deepEqual(parseLayerConfig({ GeoServerLayer: { name: 'topp:states', enabled: true, mimeFormats: ['image/png', 'image/jpeg'], gridSubsets: [{ gridSetName: 'EPSG:4326' }, { gridSetName: 'EPSG:900913' }], metaWidthHeight: [4, 4], expireCache: 0 } }), {
-      name: 'topp:states', enabled: true, formats: ['image/png', 'image/jpeg'], gridsets: ['EPSG:4326', 'EPSG:900913'], metatile: [4, 4], expireCache: 0, filters: [],
+      name: 'topp:states', enabled: true, formats: ['image/png', 'image/jpeg'], gridsets: ['EPSG:4326', 'EPSG:900913'], metatile: [4, 4], expireCache: 0, quotaBytes: null, filters: [],
     });
     // XStream 꼴 — {string:[…]} · {gridSubset:[…]}
     assert.deepEqual(parseLayerConfig({ wmsLayer: { name: 'x', mimeFormats: { string: ['image/png'] }, gridSubsets: { gridSubset: { gridSetName: 'EPSG:4326' } } } })?.gridsets, ['EPSG:4326']);

@@ -5,8 +5,8 @@ use std::collections::BTreeMap;
 use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Mutex, RwLock};
 use std::time::{Duration, Instant, SystemTime};
 
 use fs2::{FileExt, lock_contended_error};
@@ -21,6 +21,8 @@ const MAGIC: &[u8; 8] = b"GRSTILE1";
 const HEADER_BYTES: usize = MAGIC.len() + 8 + 32;
 const REVISION_MANIFEST: &str = ".revisions.v1";
 const MUTATION_LOCK: &str = ".mutation.lock";
+/// Per-layer expiry and quota, one `expire_seconds<TAB>max_bytes<TAB>layer` line per layer.
+const LAYER_POLICIES: &str = ".layer-policies.v1";
 const REVISION_MANIFEST_MAGIC: &[u8; 8] = b"GRSREV01";
 const MAX_ACTIVE_REVISIONS: usize = 100_000;
 const MAX_KEY_TEXT_BYTES: usize = 4_096;
@@ -169,6 +171,15 @@ pub enum CacheError {
     Unavailable,
 }
 
+/// Per-layer cache policy; zero means "no limit" for both fields.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct LayerPolicy {
+    /// Tiles older than this many seconds are treated as missing and rendered again.
+    pub expire_seconds: u64,
+    /// Bytes the layer may occupy; the oldest tiles of the layer are evicted beyond it.
+    pub max_bytes: u64,
+}
+
 /// File-backed cache with per-tile and aggregate byte limits.
 #[derive(Debug)]
 pub struct FileTileCache {
@@ -185,6 +196,7 @@ pub struct FileTileCache {
     mutation_lock: File,
     lock_timeout: Duration,
     mutations: Mutex<RevisionState>,
+    policies: RwLock<BTreeMap<String, LayerPolicy>>,
 }
 
 #[derive(Debug, Default)]
@@ -250,6 +262,7 @@ impl FileTileCache {
         if occupancy_bytes > max_total_bytes {
             return Err(CacheError::LimitExceeded);
         }
+        let policies = load_layer_policies(&root);
         Ok(Self {
             root,
             max_tile_bytes,
@@ -267,6 +280,7 @@ impl FileTileCache {
                 active: BTreeMap::new(),
                 persisted,
             }),
+            policies: RwLock::new(policies),
         })
     }
 
@@ -299,6 +313,21 @@ impl FileTileCache {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
             Err(_) => return Err(CacheError::Unavailable),
         };
+        let expire = self.layer_policy(&key.layer).expire_seconds;
+        if expire > 0 {
+            let written = file
+                .metadata()
+                .and_then(|metadata| metadata.modified())
+                .map_err(|_| CacheError::Unavailable)?;
+            let age = SystemTime::now()
+                .duration_since(written)
+                .unwrap_or(Duration::ZERO);
+            if age >= Duration::from_secs(expire) {
+                drop(file);
+                self.remove_entry(&path)?;
+                return Ok(None);
+            }
+        }
         let mut header = [0_u8; HEADER_BYTES];
         if file.read_exact(&mut header).is_err() || &header[..MAGIC.len()] != MAGIC {
             self.remove_entry(&path)?;
@@ -383,7 +412,78 @@ impl FileTileCache {
         increment(&self.writes);
         self.occupancy_bytes
             .store(current.saturating_add(new_bytes), Ordering::Relaxed);
+        let max_bytes = self.layer_policy(&key.layer).max_bytes;
+        if max_bytes > 0 {
+            self.evict_layer_until_fits(parent, max_bytes, Some(&path))?;
+        }
         Ok(())
+    }
+
+    /// The expiry and quota of a layer (zeros when none is set).
+    #[must_use]
+    pub fn layer_policy(&self, layer: &str) -> LayerPolicy {
+        self.policies
+            .read()
+            .map(|policies| policies.get(layer).copied().unwrap_or_default())
+            .unwrap_or_default()
+    }
+
+    /// Sets (or clears, with zeros) the expiry and quota of a layer, persists them in the cache
+    /// root and trims the layer to the new quota at once.
+    ///
+    /// # Errors
+    /// Returns a stable error for an invalid layer or filesystem failure.
+    pub fn set_layer_policy(&self, layer: &str, policy: LayerPolicy) -> Result<(), CacheError> {
+        validate_text(layer)?;
+        let _mutation = self.mutations.lock().map_err(|_| CacheError::Unavailable)?;
+        let _filesystem_lock = lock_exclusive(&self.mutation_lock, self.lock_timeout)?;
+        let snapshot = {
+            let mut policies = self.policies.write().map_err(|_| CacheError::Unavailable)?;
+            if policy == LayerPolicy::default() {
+                policies.remove(layer);
+            } else {
+                policies.insert(layer.to_owned(), policy);
+            }
+            policies.clone()
+        };
+        persist_layer_policies(&self.root, &snapshot)?;
+        if policy.max_bytes > 0 {
+            let directory = self.root.join(hex(&Sha256::digest(layer.as_bytes())));
+            if directory.is_dir() {
+                self.evict_layer_until_fits(&directory, policy.max_bytes, None)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Removes the oldest tiles of one layer directory until it fits `max_bytes`, keeping `keep`.
+    fn evict_layer_until_fits(
+        &self,
+        directory: &Path,
+        max_bytes: u64,
+        keep: Option<&Path>,
+    ) -> Result<(), CacheError> {
+        let mut entries = tile_entries(directory)?;
+        let mut used = entries.iter().map(|(_, _, bytes)| *bytes).sum::<u64>();
+        if used <= max_bytes {
+            return Ok(());
+        }
+        entries.sort_by(|left, right| left.0.cmp(&right.0).then_with(|| left.1.cmp(&right.1)));
+        for (_, path, bytes) in entries {
+            if used <= max_bytes {
+                break;
+            }
+            if Some(path.as_path()) != keep && remove_file_if_present(&path)? {
+                used = used.saturating_sub(bytes);
+                increment(&self.evictions);
+                let _ = self.occupancy_bytes.fetch_update(
+                    Ordering::Relaxed,
+                    Ordering::Relaxed,
+                    |current| Some(current.saturating_sub(bytes)),
+                );
+            }
+        }
+        sync_directory(directory)
     }
 
     /// Returns a consistent-enough monotonic snapshot for operational metrics.
@@ -678,6 +778,53 @@ fn persist_revision_manifest(
     sync_directory(root)
 }
 
+fn load_layer_policies(root: &Path) -> BTreeMap<String, LayerPolicy> {
+    let Ok(text) = fs::read_to_string(root.join(LAYER_POLICIES)) else {
+        return BTreeMap::new();
+    };
+    text.lines()
+        .filter_map(|line| {
+            let mut fields = line.splitn(3, '\t');
+            let expire_seconds = fields.next()?.parse().ok()?;
+            let max_bytes = fields.next()?.parse().ok()?;
+            let layer = fields.next()?;
+            validate_text(layer).ok()?;
+            Some((
+                layer.to_owned(),
+                LayerPolicy {
+                    expire_seconds,
+                    max_bytes,
+                },
+            ))
+        })
+        .collect()
+}
+
+fn persist_layer_policies(
+    root: &Path,
+    policies: &BTreeMap<String, LayerPolicy>,
+) -> Result<(), CacheError> {
+    use std::fmt::Write as _;
+    let mut text = String::new();
+    for (layer, policy) in policies {
+        writeln!(
+            text,
+            "{}\t{}\t{layer}",
+            policy.expire_seconds, policy.max_bytes
+        )
+        .map_err(|_| CacheError::Unavailable)?;
+    }
+    let mut temporary = NamedTempFile::new_in(root).map_err(|_| CacheError::Unavailable)?;
+    temporary
+        .write_all(text.as_bytes())
+        .and_then(|()| temporary.as_file().sync_all())
+        .map_err(|_| CacheError::Unavailable)?;
+    temporary
+        .persist(root.join(LAYER_POLICIES))
+        .map_err(|_| CacheError::Unavailable)?;
+    sync_directory(root)
+}
+
 fn validate_text(value: &str) -> Result<(), CacheError> {
     if value.is_empty() || value.len() > MAX_KEY_TEXT_BYTES || value.chars().any(char::is_control) {
         Err(CacheError::InvalidKey)
@@ -720,6 +867,7 @@ fn directory_bytes(root: &Path) -> Result<u64, CacheError> {
             } else if metadata.is_file()
                 && entry.path() != root.join(REVISION_MANIFEST)
                 && entry.path() != root.join(MUTATION_LOCK)
+                && entry.path() != root.join(LAYER_POLICIES)
             {
                 total = total.saturating_add(metadata.len());
             }
@@ -914,6 +1062,74 @@ mod tests {
         let mut changed = first.clone();
         changed.row += 1;
         assert_ne!(first.digest().unwrap(), changed.digest().unwrap());
+    }
+
+    #[test]
+    fn layer_policies_expire_tiles_trim_the_layer_and_persist() {
+        let root = tempfile::tempdir().unwrap();
+        let cache = FileTileCache::open(root.path(), 1024, 1024 * 1024).unwrap();
+        let tile = |layer: &str, column: u32| TileKey {
+            layer: layer.into(),
+            style: "default".into(),
+            matrix_set: "EPSG:900913".into(),
+            matrix: "EPSG:900913:3".into(),
+            row: 0,
+            column,
+            format: "image/png".into(),
+            dimensions: BTreeMap::new(),
+        };
+        assert_eq!(cache.layer_policy("roads"), LayerPolicy::default());
+        for column in 0..4 {
+            cache.put(&tile("roads", column), &[7; 100]).unwrap();
+            std::thread::sleep(Duration::from_millis(15));
+        }
+        cache.put(&tile("rivers", 0), &[7; 100]).unwrap();
+        let per_tile = (HEADER_BYTES + 100) as u64;
+        // A quota of two tiles keeps the two newest tiles of the layer, other layers stay.
+        cache
+            .set_layer_policy(
+                "roads",
+                LayerPolicy {
+                    expire_seconds: 0,
+                    max_bytes: per_tile * 2,
+                },
+            )
+            .unwrap();
+        assert_eq!(cache.layer_bytes("roads").unwrap(), per_tile * 2);
+        assert!(cache.get(&tile("roads", 0)).unwrap().is_none());
+        assert!(cache.get(&tile("roads", 3)).unwrap().is_some());
+        assert!(cache.get(&tile("rivers", 0)).unwrap().is_some());
+        // Writing beyond the quota evicts the oldest again.
+        cache.put(&tile("roads", 5), &[7; 100]).unwrap();
+        assert_eq!(cache.layer_bytes("roads").unwrap(), per_tile * 2);
+        assert!(cache.get(&tile("roads", 5)).unwrap().is_some());
+        // Expiry treats old tiles as missing and removes them.
+        cache
+            .set_layer_policy(
+                "rivers",
+                LayerPolicy {
+                    expire_seconds: 1,
+                    max_bytes: 0,
+                },
+            )
+            .unwrap();
+        assert!(cache.get(&tile("rivers", 0)).unwrap().is_some());
+        std::thread::sleep(Duration::from_millis(1100));
+        assert!(cache.get(&tile("rivers", 0)).unwrap().is_none());
+        assert_eq!(cache.layer_bytes("rivers").unwrap(), 0);
+        cache.put(&tile("rivers", 0), &[8; 100]).unwrap();
+        assert_eq!(cache.get(&tile("rivers", 0)).unwrap(), Some(vec![8; 100]));
+        // Policies survive reopening; zeros clear a policy.
+        drop(cache);
+        let reopened = FileTileCache::open(root.path(), 1024, 1024 * 1024).unwrap();
+        assert_eq!(reopened.layer_policy("roads").max_bytes, per_tile * 2);
+        assert_eq!(reopened.layer_policy("rivers").expire_seconds, 1);
+        reopened
+            .set_layer_policy("rivers", LayerPolicy::default())
+            .unwrap();
+        drop(reopened);
+        let again = FileTileCache::open(root.path(), 1024, 1024 * 1024).unwrap();
+        assert_eq!(again.layer_policy("rivers"), LayerPolicy::default());
     }
 
     #[test]

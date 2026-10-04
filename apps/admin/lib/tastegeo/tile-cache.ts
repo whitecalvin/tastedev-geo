@@ -4,6 +4,7 @@ import { k } from '@/lib/i18n/format';
 // 쓰는 GeoWebCache REST(GeoServer 내장 · TASTEGEO 호환 API):
 //   GET  /gwc/rest/layers.json                  캐시하는 레이어 이름
 //   GET  /gwc/rest/layers/<레이어>.json          레이어 캐시 설정(형식 · 격자 · 메타타일 …)
+//   PUT  /gwc/rest/layers/<레이어>.json          (TASTEGEO) 만료 · 용량 한도 — {"GeoServerLayer":{"expireCache":초,"tastegeo":{"quotaBytes":n}}}
 //   GET  /gwc/rest/seed.json · seed/<레이어>.json  돌고 있는 작업 [끝낸 수, 전체, 남은 초, 작업 id, 상태]
 //   POST /gwc/rest/seed/<레이어>.json             만들기 · 다시 만들기 · 비우기(seedRequest)
 //   POST /gwc/rest/seed[/<레이어>]                kill_all=all|running|pending (form) — 작업 멈추기(모든 레이어 · 그 레이어)
@@ -13,11 +14,12 @@ import { k } from '@/lib/i18n/format';
 const SEGMENT = /^[A-Za-z0-9_.:@-]{1,200}(?:\.json|\.xml)?$/;
 const READ_ROOTS = new Set(['layers', 'seed', 'diskquota', 'gridsets', 'layers.json', 'seed.json', 'diskquota.json', 'gridsets.json']);
 
-/** 대리로 열 경로인지 — 읽기는 layers · seed · diskquota · gridsets 아래, 쓰기는 seed/<레이어> 와 masstruncate 만. */
-export function gwcPathProblem(path: string[], method: 'GET' | 'POST'): string | null {
+/** 대리로 열 경로인지 — 읽기는 layers · seed · diskquota · gridsets 아래, 쓰기는 seed/<레이어> · masstruncate, 고치기(PUT)는 layers/<레이어> 만. */
+export function gwcPathProblem(path: string[], method: 'GET' | 'POST' | 'PUT'): string | null {
   if (path.length === 0 || path.length > 2 || path.some((segment) => !SEGMENT.test(segment) || segment.includes('..'))) return k('타일 캐시 경로가 올바르지 않습니다.');
   const root = path[0];
   if (method === 'GET') return READ_ROOTS.has(root) ? null : k('읽을 수 없는 타일 캐시 경로입니다.');
+  if (method === 'PUT') return root === 'layers' && path.length === 2 ? null : k('바꿀 수 없는 타일 캐시 경로입니다.');
   if (root === 'masstruncate' && path.length === 1) return null;
   // seed(모든 작업 멈추기 kill_all) · seed/<레이어>(만들기 · 비우기 · 그 레이어 작업 멈추기)
   if (root === 'seed' && path.length <= 2) return null;
@@ -35,7 +37,8 @@ export function parseCachedLayers(value: unknown): string[] {
 /** 매개변수 거르개(WMTS 차원 · GeoServer 의 STYLES 등) — 미리 만들 때 값 하나를 고른다. */
 export type ParameterFilter = { key: string; defaultValue: string; values: string[] };
 
-export type CachedLayerConfig = { name: string; enabled: boolean | null; formats: string[]; gridsets: string[]; metatile: [number, number] | null; expireCache: number | null; filters: ParameterFilter[] };
+/** quotaBytes 는 TASTEGEO 만 준다(레이어 용량 한도, 0 = 없음) — null 이면 만료 · 한도를 고칠 수 없는 서버. */
+export type CachedLayerConfig = { name: string; enabled: boolean | null; formats: string[]; gridsets: string[]; metatile: [number, number] | null; expireCache: number | null; quotaBytes: number | null; filters: ParameterFilter[] };
 
 /** 레이어 캐시 설정(GeoServerLayer · wmsLayer 등 감싼 이름은 판마다 다르다). */
 export function parseLayerConfig(value: unknown): CachedLayerConfig | null {
@@ -70,7 +73,27 @@ export function parseLayerConfig(value: unknown): CachedLayerConfig | null {
     formats, gridsets,
     metatile: meta.length === 2 && meta.every(Number.isFinite) ? [meta[0], meta[1]] : null,
     expireCache: typeof layer.expireCache === 'number' ? layer.expireCache : null,
+    quotaBytes: typeof (layer.tastegeo as { quotaBytes?: unknown } | undefined)?.quotaBytes === 'number' ? (layer.tastegeo as { quotaBytes: number }).quotaBytes : null,
   };
+}
+
+/** 만료는 시간, 한도는 MB 로 받는다(0 = 없음). 서버는 만료를 10년까지 받는다. */
+export const MAX_EXPIRE_HOURS = 87_600;
+
+export function layerSettingsProblem(expireHours: number, quotaMegabytes: number): string | null {
+  if (!Number.isFinite(expireHours) || expireHours < 0 || expireHours > MAX_EXPIRE_HOURS) return k('만료는 0 이상 87600시간 이하로 넣으세요.');
+  if (!Number.isFinite(quotaMegabytes) || quotaMegabytes < 0) return k('용량 한도는 0 이상의 MB 로 넣으세요.');
+  return null;
+}
+
+/** 레이어 만료 · 용량 한도를 바꾸는 문서(TASTEGEO). 시간 → 초, MB → 바이트. */
+export function layerSettingsBody(layer: string, expireHours: number, quotaMegabytes: number): Record<string, unknown> {
+  return { GeoServerLayer: { name: layer, expireCache: Math.round(expireHours * 3600), tastegeo: { quotaBytes: Math.round(quotaMegabytes * 1024 * 1024) } } };
+}
+
+/** 만료 초를 읽기 좋게 — 시간으로 나뉘면 시간, 아니면 초. */
+export function expireHours(seconds: number): number {
+  return Math.round((seconds / 3600) * 1000) / 1000;
 }
 
 export type SeedTask = { done: number; total: number; remaining: number; id: number; status: 'pending' | 'running' | 'done' | 'aborted' | 'unknown'; layer: string | null };

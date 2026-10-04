@@ -4,7 +4,7 @@ import { Fragment, useCallback, useEffect, useState } from 'react';
 import { ChevronDown, ChevronRight, Eraser, LoaderCircle, Play, RefreshCw, Square, Trash2 } from 'lucide-react';
 import type { ApiErrorBody } from '@/lib/tastegeo/types';
 import {
-  formatBytes, MAX_SEED_COMBINATIONS, massTruncateBody, parameterCombinations, parseCachedLayers, parseDiskQuota, parseLayerConfig, parseSeedTasks, seedProblem, seedRequestBody,
+  expireHours, formatBytes, layerSettingsBody, layerSettingsProblem, MAX_EXPIRE_HOURS, MAX_SEED_COMBINATIONS, massTruncateBody, parameterCombinations, parseCachedLayers, parseDiskQuota, parseLayerConfig, parseSeedTasks, seedProblem, seedRequestBody,
   type CachedLayerConfig, type DiskQuota, type SeedInput, type SeedTask, type SeedType,
 } from '@/lib/tastegeo/tile-cache';
 import { PageHeader } from '@/components/ui/page-header';
@@ -81,6 +81,12 @@ export function TileCache() {
     const response = await gwc(`layers/${encodeURIComponent(layer)}.json`);
     const parsed = response.ok ? parseLayerConfig(await response.json().catch(() => null)) : null;
     setConfigs((current) => ({ ...current, [layer]: parsed ?? (response.ok ? t('설정을 읽지 못했습니다.') : `HTTP ${response.status}`) }));
+  };
+
+  const reloadConfig = async (layer: string) => {
+    const response = await gwc(`layers/${encodeURIComponent(layer)}.json`);
+    const parsed = response.ok ? parseLayerConfig(await response.json().catch(() => null)) : null;
+    if (parsed) setConfigs((current) => ({ ...current, [layer]: parsed }));
   };
 
   const stopAll = async (layer?: string) => {
@@ -166,9 +172,19 @@ export function TileCache() {
                                     <dt className="text-muted">{t('형식')}</dt><dd className="font-mono">{config.formats.join(', ') || '—'}</dd>
                                     <dt className="text-muted">{t('격자(gridset)')}</dt><dd className="font-mono">{config.gridsets.join(', ') || '—'}</dd>
                                     <dt className="text-muted">{t('메타타일')}</dt><dd className="font-mono">{config.metatile ? `${config.metatile[0]} × ${config.metatile[1]}` : '—'}</dd>
-                                    <dt className="text-muted">{t('만료')}</dt><dd>{config.expireCache ? t('{0}초', config.expireCache) : t('없음')}</dd>
+                                    <dt className="text-muted">{t('만료')}</dt><dd>{config.expireCache ? (config.expireCache % 3600 === 0 ? t('{0}시간', config.expireCache / 3600) : t('{0}초', config.expireCache)) : t('없음')}</dd>
+                                    {config.quotaBytes !== null ? <><dt className="text-muted">{t('용량 한도')}</dt><dd>{config.quotaBytes ? formatBytes(config.quotaBytes) : t('없음')}</dd></> : null}
                                   </dl>
                                 )}
+                                {config && typeof config !== 'string' && config.quotaBytes !== null ? (
+                                  <LayerSettings
+                                    key={`${config.expireCache}-${config.quotaBytes}`}
+                                    layer={layer}
+                                    config={config}
+                                    onSaved={(text) => { setNotice({ tone: 'ok', text }); void reloadConfig(layer); }}
+                                    onFailed={(text) => setNotice({ tone: 'danger', text })}
+                                  />
+                                ) : null}
                               </td>
                             </tr>
                           ) : null}
@@ -198,6 +214,35 @@ export function TileCache() {
         />
       ) : null}
     </div>
+  );
+}
+
+/** 레이어 만료 · 용량 한도(TASTEGEO) — 펼친 레이어 줄 안에서 고친다. 0 이면 없음. */
+function LayerSettings({ layer, config, onSaved, onFailed }: { layer: string; config: CachedLayerConfig; onSaved: (text: string) => void; onFailed: (text: string) => void }) {
+  const t = useT();
+  const [hours, setHours] = useState(String(expireHours(config.expireCache ?? 0)));
+  const [megabytes, setMegabytes] = useState(String(Math.round(((config.quotaBytes ?? 0) / 1024 / 1024) * 100) / 100));
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const save = async () => {
+    const expire = Number(hours || 0);
+    const quota = Number(megabytes || 0);
+    const found = layerSettingsProblem(expire, quota);
+    setProblem(found);
+    if (found) return;
+    setBusy(true);
+    const response = await gwc(`layers/${encodeURIComponent(layer)}.json`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(layerSettingsBody(layer, expire, quota)) });
+    setBusy(false);
+    if (response.ok) onSaved(t('{0} 캐시 설정을 저장했습니다.', layer));
+    else onFailed(t('저장하지 못했습니다 — {0}', await errorOf(response)));
+  };
+  return (
+    <form onSubmit={(event) => { event.preventDefault(); void save(); }} className="mt-3 flex flex-wrap items-end gap-3 border-t border-line pt-3">
+      <label className={labelClass}>{t('만료(시간)')}<input type="number" min={0} max={MAX_EXPIRE_HOURS} step="any" value={hours} onChange={(event) => setHours(event.target.value)} className={`${inputClass} w-32`} /></label>
+      <label className={labelClass}>{t('용량 한도(MB)')}<input type="number" min={0} step="any" value={megabytes} onChange={(event) => setMegabytes(event.target.value)} className={`${inputClass} w-32`} /></label>
+      <button type="submit" disabled={busy} className={`${primaryButtonClass} !h-9`}>{busy ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : null}{t('캐시 설정 저장')}</button>
+      <p className="basis-full text-muted">{problem ? <span className="text-danger">{t(problem)}</span> : t('0 이면 없음. 만료가 지난 타일은 다음 요청 때 다시 그리고, 한도를 넘으면 이 레이어의 오래된 타일부터 지웁니다.')}</p>
+    </form>
   );
 }
 

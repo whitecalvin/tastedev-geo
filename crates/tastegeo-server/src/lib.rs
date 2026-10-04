@@ -11296,7 +11296,10 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/gwc/rest/layers", get(gwc_layers))
         .route("/gwc/rest/layers.json", get(gwc_layers))
-        .route("/gwc/rest/layers/{layer}", get(gwc_layer))
+        .route(
+            "/gwc/rest/layers/{layer}",
+            get(gwc_layer).put(gwc_layer_update).post(gwc_layer_update),
+        )
         .route("/gwc/rest/seed", get(gwc_seed_tasks).post(gwc_kill_all))
         .route("/gwc/rest/seed.json", get(gwc_seed_tasks))
         .route(
@@ -13574,6 +13577,8 @@ async fn admin_migration_report(
 // The admin console (apps/admin, tile cache screen) and GeoWebCache tooling use these paths:
 //   GET  /gwc/rest/layers[.json]               layers the WMTS cache serves (published layers and layer groups)
 //   GET  /gwc/rest/layers/{layer}[.json]       cache settings of one layer plus the bytes it occupies
+//   PUT  /gwc/rest/layers/{layer}[.json]       {"GeoServerLayer":{"expireCache":seconds,"tastegeo":{"quotaBytes":n}}}
+//                                              sets tile expiry and the layer disk quota (0 = none); omitted keep
 //   GET  /gwc/rest/seed[.json] · seed/{layer}  seed tasks: [done, total, seconds left, id, status, layer]
 //   POST /gwc/rest/seed/{layer}[.json]         seedRequest seed walks zoomStart..zoomStop inside the layer (and optional
 //                                              bounds); reseed clears the layer first; truncate clears the whole layer
@@ -13682,6 +13687,7 @@ async fn gwc_layer(
     if !known.contains(&layer) {
         return StatusCode::NOT_FOUND.into_response();
     }
+    let policy = cache.layer_policy(&layer);
     let measured = layer.clone();
     let bytes = match tokio::task::spawn_blocking(move || cache.layer_bytes(&measured)).await {
         Ok(Ok(bytes)) => bytes,
@@ -13719,14 +13725,108 @@ async fn gwc_layer(
                 "gridSubsets": tastegeo_wmts::MATRIX_SETS
                     .map(|grid| serde_json::json!({ "gridSetName": grid.identifier() })),
                 "metaWidthHeight": [META_TILE_FACTOR, META_TILE_FACTOR],
-                "expireCache": 0,
+                "expireCache": policy.expire_seconds,
                 "blobStoreId": "tastegeo",
                 "parameterFilters": { "stringParameterFilter": filters },
-                "tastegeo": { "cachedBytes": bytes, "truncateScope": "layer" }
+                "tastegeo": {
+                    "cachedBytes": bytes,
+                    "quotaBytes": policy.max_bytes,
+                    "truncateScope": "layer"
+                }
             }
         }),
         state.limits.max_output_bytes,
     )
+}
+
+/// Longest tile expiry a layer may set (ten years, in seconds).
+const MAX_TILE_EXPIRY_SECONDS: u64 = 10 * 365 * 24 * 3600;
+
+async fn gwc_layer_update(
+    State(state): State<AppState>,
+    axum::extract::Path(raw): axum::extract::Path<String>,
+    headers: HeaderMap,
+    body: axum::body::Bytes,
+) -> Response {
+    let principal = rest_principal!(
+        &state,
+        &headers,
+        Action::Write,
+        authorize_rest_collection(&state, &headers, Action::Write, GWC_COLLECTION)
+    );
+    if body.len() > state.limits.max_body_bytes {
+        return (StatusCode::PAYLOAD_TOO_LARGE, "request too large").into_response();
+    }
+    let Some(layer) = gwc_name(&raw) else {
+        return (StatusCode::BAD_REQUEST, "invalid layer").into_response();
+    };
+    let Some(cache) = state.tile_cache_metrics.clone() else {
+        return gwc_cache_unavailable();
+    };
+    let Some(known) = gwc_cached_layers(&state) else {
+        return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
+    };
+    if !known.contains(&layer) {
+        return StatusCode::NOT_FOUND.into_response();
+    }
+    let Ok(document) = serde_json::from_slice::<serde_json::Value>(&body) else {
+        return (StatusCode::BAD_REQUEST, "invalid layer document").into_response();
+    };
+    let config = &document["GeoServerLayer"];
+    if !config.is_object() {
+        return (StatusCode::BAD_REQUEST, "GeoServerLayer object is required").into_response();
+    }
+    if let Some(named) = config["name"].as_str()
+        && named != layer
+    {
+        return (
+            StatusCode::BAD_REQUEST,
+            "layer document names another layer",
+        )
+            .into_response();
+    }
+    let mut policy = cache.layer_policy(&layer);
+    let field = |value: &serde_json::Value, name: &'static str, max: u64| {
+        if value.is_null() {
+            return Ok(None);
+        }
+        seed_number(value)
+            .filter(|number| *number <= max)
+            .map(Some)
+            .ok_or(name)
+    };
+    match field(
+        &config["expireCache"],
+        "expireCache must be 0 to 315360000 seconds",
+        MAX_TILE_EXPIRY_SECONDS,
+    ) {
+        Ok(Some(seconds)) => policy.expire_seconds = seconds,
+        Ok(None) => {}
+        Err(message) => return (StatusCode::BAD_REQUEST, message).into_response(),
+    }
+    match field(
+        &config["tastegeo"]["quotaBytes"],
+        "quotaBytes must be a byte count",
+        u64::MAX,
+    ) {
+        Ok(Some(bytes)) => policy.max_bytes = bytes,
+        Ok(None) => {}
+        Err(message) => return (StatusCode::BAD_REQUEST, message).into_response(),
+    }
+    let updated = layer.clone();
+    match tokio::task::spawn_blocking(move || cache.set_layer_policy(&updated, policy)).await {
+        Ok(Ok(())) => {}
+        Ok(Err(error)) => return gwc_cache_failure(error),
+        Err(_) => return gwc_cache_unavailable(),
+    }
+    emit_rest_success(
+        &state,
+        &headers,
+        &principal,
+        Action::Write,
+        "gwc-layer-update",
+    );
+    StatusCode::OK.into_response()
 }
 
 // Tile seeding walks the requested zoom levels inside the layer bounds and asks the OWS handler
@@ -35927,6 +36027,67 @@ mod tests {
                 .unwrap()
                 > 0
         );
+        assert_eq!(layer["GeoServerLayer"]["expireCache"], 0);
+        assert_eq!(layer["GeoServerLayer"]["tastegeo"]["quotaBytes"], 0);
+        let put_layer = |body: &str| {
+            Request::put("/gwc/rest/layers/demo:roads.json")
+                .header("content-type", "application/json")
+                .body(Body::from(body.to_owned()))
+                .unwrap()
+        };
+        let layer_settings = |app: Router| async move {
+            let layer = read(
+                app.oneshot(get("/gwc/rest/layers/demo:roads.json"))
+                    .await
+                    .unwrap(),
+            )
+            .await;
+            (
+                layer["GeoServerLayer"]["expireCache"].as_u64(),
+                layer["GeoServerLayer"]["tastegeo"]["quotaBytes"].as_u64(),
+            )
+        };
+        let response = app
+            .clone()
+            .oneshot(put_layer(
+                r#"{"GeoServerLayer":{"expireCache":3600,"tastegeo":{"quotaBytes":1048576}}}"#,
+            ))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            layer_settings(app.clone()).await,
+            (Some(3600), Some(1_048_576))
+        );
+        // Omitted fields keep their value.
+        let response = app
+            .clone()
+            .oneshot(put_layer(r#"{"GeoServerLayer":{"expireCache":"0"}}"#))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            layer_settings(app.clone()).await,
+            (Some(0), Some(1_048_576))
+        );
+        for bad in [
+            r#"{"GeoServerLayer":{"expireCache":-1}}"#,
+            r#"{"GeoServerLayer":{"tastegeo":{"quotaBytes":"lots"}}}"#,
+            r#"{"GeoServerLayer":{"name":"demo:rivers"}}"#,
+            r#"{"expireCache":1}"#,
+        ] {
+            let response = app.clone().oneshot(put_layer(bad)).await.unwrap();
+            assert_eq!(response.status(), StatusCode::BAD_REQUEST, "{bad}");
+        }
+        let response = app
+            .clone()
+            .oneshot(put_layer(
+                r#"{"GeoServerLayer":{"tastegeo":{"quotaBytes":0}}}"#,
+            ))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(layer_settings(app.clone()).await, (Some(0), Some(0)));
         let response = app
             .clone()
             .oneshot(get("/gwc/rest/layers/demo:missing.json"))
