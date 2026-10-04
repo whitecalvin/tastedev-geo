@@ -110,6 +110,8 @@ pub enum OutcomeLabel {
 pub struct Metrics {
     total: AtomicU64,
     by_label: Mutex<BTreeMap<(ServiceLabel, OutcomeLabel), u64>>,
+    /// Per service: completed requests and their summed duration in microseconds.
+    durations: Mutex<BTreeMap<ServiceLabel, (u64, u64)>>,
 }
 
 impl Metrics {
@@ -120,6 +122,19 @@ impl Metrics {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         *labels.entry((service, outcome)).or_default() += 1;
+    }
+
+    /// Records one finished request with how long it took (count, outcome and duration).
+    pub fn observe(&self, service: ServiceLabel, outcome: OutcomeLabel, elapsed: Duration) {
+        self.record(service, outcome);
+        let micros = u64::try_from(elapsed.as_micros()).unwrap_or(u64::MAX);
+        let mut durations = self
+            .durations
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let entry = durations.entry(service).or_default();
+        entry.0 = entry.0.saturating_add(1);
+        entry.1 = entry.1.saturating_add(micros);
     }
 
     #[must_use]
@@ -155,6 +170,29 @@ impl Metrics {
                 service.as_str(),
                 outcome.as_str()
             );
+        }
+        drop(labels);
+        let durations = self
+            .durations
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if !durations.is_empty() {
+            use std::fmt::Write;
+            output.push_str("# TYPE geoserver_request_duration_seconds summary\n");
+            for (service, (count, micros)) in durations.iter() {
+                #[allow(clippy::cast_precision_loss)]
+                let seconds = *micros as f64 / 1_000_000.0;
+                let _ = writeln!(
+                    output,
+                    "geoserver_request_duration_seconds_sum{{service=\"{}\"}} {seconds:.6}",
+                    service.as_str()
+                );
+                let _ = writeln!(
+                    output,
+                    "geoserver_request_duration_seconds_count{{service=\"{}\"}} {count}",
+                    service.as_str()
+                );
+            }
         }
         output
     }
@@ -464,6 +502,18 @@ mod tests {
     fn elapsed_duration_saturates_without_panicking() {
         let event = RequestEvent::new("request-1", "WMS", "GetMap", 200, Duration::MAX, None);
         assert_eq!(event.elapsed_micros, u64::MAX);
+    }
+
+    #[test]
+    fn prometheus_output_sums_request_durations_per_service() {
+        let metrics = Metrics::default();
+        metrics.observe(ServiceLabel::Wms, OutcomeLabel::Success, Duration::from_millis(250));
+        metrics.observe(ServiceLabel::Wms, OutcomeLabel::ServerError, Duration::from_millis(750));
+        assert_eq!(metrics.total(), 2);
+        let output = metrics.prometheus();
+        assert!(output.contains("geoserver_request_duration_seconds_sum{service=\"wms\"} 1.000000"));
+        assert!(output.contains("geoserver_request_duration_seconds_count{service=\"wms\"} 2"));
+        assert!(!Metrics::default().prometheus().contains("duration"));
     }
 
     #[test]

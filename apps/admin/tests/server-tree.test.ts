@@ -27,7 +27,7 @@ describe('server object tree', () => {
     assert.deepEqual(root.map((node) => node.path), ['dashboard', 'map', 'workspaces', 'namespaces', 'styles', 'services', 'system']);
     assert.deepEqual(root.filter((node) => !node.expandable).map((node) => node.href), ['/admin/dashboard', '/admin/map-preview']);
     const system = await treeChildren(geoserver, 'system');
-    assert.deepEqual(system.map((node) => node.href), ['/admin/system/status', '/admin/system/settings', '/admin/system/logging', '/admin/system/logs', '/admin/system/security', '/admin/system/operations']);
+    assert.deepEqual(system.map((node) => node.href), ['/admin/system/status', '/admin/system/monitor', '/admin/system/settings', '/admin/system/logging', '/admin/system/logs', '/admin/system/security', '/admin/system/operations']);
     const services = await treeChildren(geoserver, 'services');
     assert.deepEqual(services.map((node) => [node.label, node.href]), [
       ['WMS', '/admin/services/wms'], ['WFS', '/admin/services/wfs'], ['WMTS', '/admin/services/wmts'], ['WCS', '/admin/services/wcs'], ['타일 캐시', '/admin/tile-cache'],

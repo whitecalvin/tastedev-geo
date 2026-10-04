@@ -21649,9 +21649,10 @@ fn observed_response(
     response: Response,
 ) -> Response {
     let status = response.status();
-    state.metrics.record(
+    state.metrics.observe(
         service_label(&context.service.to_string()),
         outcome_label(status),
+        started.elapsed(),
     );
     state.events.request(&RequestEvent::new(
         context.request_id.clone(),
@@ -21685,7 +21686,8 @@ impl ObservedOwsStream {
             return;
         }
         self.terminal = true;
-        self.metrics.record(service_label(&self.service), outcome);
+        self.metrics
+            .observe(service_label(&self.service), outcome, self.started.elapsed());
         self.events.request(&RequestEvent::new(
             self.request_id.clone(),
             self.service.clone(),
