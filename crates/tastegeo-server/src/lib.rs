@@ -13519,8 +13519,10 @@ async fn gwc_layer(
 
 /// Upper bound of tiles one seed request may walk; larger requests must narrow the zoom range.
 const MAX_SEED_TILES: u64 = 1_000_000;
-/// Seed tasks that may run at once across all layers.
+/// Seed tasks that may run at once across all layers; later tasks wait in the queue (pending).
 const MAX_RUNNING_SEEDS: usize = 4;
+/// Seed tasks that may be running or waiting at once.
+const MAX_QUEUED_SEEDS: usize = 32;
 /// Tiles one task renders at once (`GeoWebCache` `threadCount`, clamped).
 const MAX_SEED_THREADS: usize = 4;
 /// Finished tasks stay listed this long so a viewer sees how they ended.
@@ -13608,10 +13610,21 @@ fn seed_dimension_values(
         .collect()
 }
 
-#[derive(Default)]
 struct SeedRegistry {
     next_id: AtomicU64,
     tasks: std::sync::Mutex<Vec<Arc<SeedTask>>>,
+    /// Running slots; a task holds one while it walks tiles.
+    slots: Arc<Semaphore>,
+}
+
+impl Default for SeedRegistry {
+    fn default() -> Self {
+        Self {
+            next_id: AtomicU64::new(0),
+            tasks: std::sync::Mutex::new(Vec::new()),
+            slots: Arc::new(Semaphore::new(MAX_RUNNING_SEEDS)),
+        }
+    }
 }
 
 struct SeedTask {
@@ -13621,7 +13634,8 @@ struct SeedTask {
     done: AtomicU64,
     failed: AtomicU64,
     status: std::sync::atomic::AtomicI64,
-    started: Instant,
+    /// When the task left the queue and began walking tiles.
+    started: std::sync::Mutex<Instant>,
     finished: std::sync::Mutex<Option<Instant>>,
     cancel: CancellationToken,
 }
@@ -13647,7 +13661,12 @@ impl SeedTask {
     fn row(&self) -> serde_json::Value {
         let done = self.done.load(Ordering::Acquire);
         let remaining = if self.status() == SEED_RUNNING && done > 0 && done < self.total {
-            let elapsed = self.started.elapsed().as_secs_f64();
+            let elapsed = self
+                .started
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .elapsed()
+                .as_secs_f64();
             #[allow(clippy::cast_precision_loss, clippy::cast_possible_truncation, clippy::cast_sign_loss)]
             let seconds = (elapsed / done as f64 * (self.total - done) as f64).ceil() as u64;
             seconds
@@ -13676,7 +13695,7 @@ impl SeedRegistry {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         Self::prune(&mut tasks);
-        if tasks.iter().filter(|task| task.active()).count() >= MAX_RUNNING_SEEDS {
+        if tasks.iter().filter(|task| task.active()).count() >= MAX_QUEUED_SEEDS {
             return None;
         }
         let task = Arc::new(SeedTask {
@@ -13686,7 +13705,7 @@ impl SeedRegistry {
             done: AtomicU64::new(0),
             failed: AtomicU64::new(0),
             status: std::sync::atomic::AtomicI64::new(SEED_PENDING),
-            started: Instant::now(),
+            started: std::sync::Mutex::new(Instant::now()),
             finished: std::sync::Mutex::new(None),
             cancel: CancellationToken::new(),
         });
@@ -13771,6 +13790,19 @@ async fn run_seed(
     principal: Principal,
 ) {
     let SeedWalk { format, levels, dimensions, threads } = walk;
+    // Wait in the queue for a running slot; a stop request while waiting ends the task.
+    let slot = tokio::select! {
+        slot = state.seeds.slots.clone().acquire_owned() => slot.ok(),
+        () = task.cancel.cancelled() => None,
+    };
+    let Some(_slot) = slot else {
+        task.finish(SEED_ABORTED);
+        return;
+    };
+    *task
+        .started
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = Instant::now();
     task.status.store(SEED_RUNNING, Ordering::Release);
     let permits = Arc::new(Semaphore::new(threads));
     let principal = Arc::new(principal);
@@ -14065,7 +14097,7 @@ async fn gwc_seed_layer(
         }
     }
     let Some(task) = state.seeds.start(layer, total) else {
-        return (StatusCode::TOO_MANY_REQUESTS, "too many seed tasks are running").into_response();
+        return (StatusCode::TOO_MANY_REQUESTS, "too many seed tasks are queued").into_response();
     };
     tokio::spawn(run_seed(
         state.clone(),
@@ -34819,6 +34851,31 @@ mod tests {
             &[],
         )
         .is_err());
+    }
+
+    #[tokio::test]
+    async fn gwc_seed_queues_tasks_beyond_the_running_slots() {
+        let (app, tiles, _root) = seed_app(Duration::from_millis(30));
+        for _ in 0..6 {
+            let response = app
+                .clone()
+                .oneshot(seed_post(r#"{"seedRequest":{"type":"seed","zoomStart":0,"zoomStop":0}}"#))
+                .await
+                .unwrap();
+            assert_eq!(response.status(), StatusCode::OK);
+        }
+        let rows = seed_rows(&app).await;
+        assert_eq!(rows.len(), 6);
+        assert!(rows.iter().filter(|row| row[4] == 1).count() <= MAX_RUNNING_SEEDS);
+        assert!(rows.iter().any(|row| row[4] == 0), "some tasks wait in the queue");
+        for _ in 0..300 {
+            if seed_rows(&app).await.iter().all(|row| row[4] == 2) {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        assert!(seed_rows(&app).await.iter().all(|row| row[4] == 2));
+        assert_eq!(tiles.lock().unwrap().len(), 6);
     }
 
     #[tokio::test]

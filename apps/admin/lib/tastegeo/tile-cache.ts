@@ -116,6 +116,23 @@ export function seedProblem(input: SeedInput): string | null {
   return null;
 }
 
+/** 미리 만들기 한 번에 보낼 작업 수의 상한(서버 대기열 32 안에서). */
+export const MAX_SEED_COMBINATIONS = 24;
+
+/**
+ * 차원마다 고른 값들의 모든 조합 — 조합마다 미리 만들기 작업 하나. 고른 값이 없는 차원은 넣지 않는다(서버가 기본값).
+ * 예) { TIME: ['2020', '2021'], ELEVATION: ['0'] } → [{TIME:2020, ELEVATION:0}, {TIME:2021, ELEVATION:0}]
+ */
+export function parameterCombinations(choices: Record<string, string[]>): Array<Record<string, string>> {
+  let combos: Array<Record<string, string>> = [{}];
+  for (const [key, values] of Object.entries(choices)) {
+    const picked = [...new Set(values)].filter(Boolean);
+    if (!picked.length) continue;
+    combos = combos.flatMap((combo) => picked.map((value) => ({ ...combo, [key]: value })));
+  }
+  return combos;
+}
+
 /** 레이어 캐시를 통째로 비우는 문서(masstruncate). */
 export function massTruncateBody(layer: string): string {
   const escaped = layer.replace(/[<>&"']/g, (character) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' })[character]!);

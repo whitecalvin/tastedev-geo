@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { formatBytes, gwcPathProblem, massTruncateBody, parseDiskQuota, parseCachedLayers, parseLayerConfig, parseSeedTasks, seedProblem, seedRequestBody } from '@/lib/tastegeo/tile-cache';
+import { formatBytes, parameterCombinations, gwcPathProblem, massTruncateBody, parseDiskQuota, parseCachedLayers, parseLayerConfig, parseSeedTasks, seedProblem, seedRequestBody } from '@/lib/tastegeo/tile-cache';
 
 describe('tile cache', () => {
   it('opens only the GeoWebCache paths the screen needs', () => {
@@ -55,5 +55,12 @@ describe('tile cache', () => {
     assert.deepEqual(body.seedRequest.parameters, { entry: [{ string: ['TIME', '2020'] }] });
     const plain = seedRequestBody({ layer: 'a:b', type: 'seed', gridSet: 'g', format: 'image/png', zoomStart: 0, zoomStop: 1, threads: 1 }) as { seedRequest: Record<string, unknown> };
     assert.ok(!('parameters' in plain.seedRequest));
+  });
+
+  it('turns several chosen dimension values into one seed per combination', () => {
+    assert.deepEqual(parameterCombinations({}), [{}]);
+    assert.deepEqual(parameterCombinations({ TIME: ['2020', '2021'], ELEVATION: ['0'], STYLES: [] }), [{ TIME: '2020', ELEVATION: '0' }, { TIME: '2021', ELEVATION: '0' }]);
+    assert.equal(parameterCombinations({ A: ['1', '2', '3'], B: ['x', 'y'] }).length, 6);
+    assert.deepEqual(parameterCombinations({ A: ['1', '1', ''] }), [{ A: '1' }]);
   });
 });

@@ -4,7 +4,7 @@ import { Fragment, useCallback, useEffect, useState } from 'react';
 import { ChevronDown, ChevronRight, Eraser, LoaderCircle, Play, RefreshCw, Square, Trash2 } from 'lucide-react';
 import type { ApiErrorBody } from '@/lib/tastegeo/types';
 import {
-  formatBytes, massTruncateBody, parseCachedLayers, parseDiskQuota, parseLayerConfig, parseSeedTasks, seedProblem, seedRequestBody,
+  formatBytes, MAX_SEED_COMBINATIONS, massTruncateBody, parameterCombinations, parseCachedLayers, parseDiskQuota, parseLayerConfig, parseSeedTasks, seedProblem, seedRequestBody,
   type CachedLayerConfig, type DiskQuota, type SeedInput, type SeedTask, type SeedType,
 } from '@/lib/tastegeo/tile-cache';
 import { PageHeader } from '@/components/ui/page-header';
@@ -208,6 +208,8 @@ function SeedDialog({ layer, mode, onClose, onDone }: { layer: string; mode: See
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  /** 차원(매개변수 거르개)마다 고른 값들 — 조합마다 작업 하나. */
+  const [choices, setChoices] = useState<Record<string, string[]>>({});
   const tastegeo = activeServer(useServers())?.kind === 'tastegeo';
 
   useEffect(() => {
@@ -233,11 +235,20 @@ function SeedDialog({ layer, mode, onClose, onDone }: { layer: string; mode: See
     }
     const found = seedProblem(input);
     if (found) { setProblem(found); return; }
+    // 차원 값을 여럿 고르면 조합마다 작업 하나(서버가 4개씩 돌리고 나머지는 대기열).
+    const combos = input.type === 'truncate' ? [{}] : parameterCombinations(choices);
+    if (combos.length > MAX_SEED_COMBINATIONS) { setProblem(t('차원 값 조합이 너무 많습니다({0}개). {1}개 이하로 고르세요.', combos.length, MAX_SEED_COMBINATIONS)); return; }
     setBusy(true);
-    const response = await gwc(`seed/${encodeURIComponent(layer)}.json`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(seedRequestBody(input)) });
+    let sent = 0;
+    for (const parameters of combos) {
+      const response = await gwc(`seed/${encodeURIComponent(layer)}.json`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(seedRequestBody({ ...input, parameters })) });
+      if (!response.ok) { setBusy(false); setProblem(sent ? t('{0}개 작업을 보낸 뒤 멈췄습니다 — {1}', sent, await errorOf(response)) : await errorOf(response)); return; }
+      sent += 1;
+    }
     setBusy(false);
-    if (response.ok) onDone(t('{0} — {1} 작업을 보냈습니다(줌 {2}~{3}). 아래 작업 표에서 진행을 봅니다.', layer, t(TYPE_LABELS[input.type]), input.zoomStart, input.zoomStop));
-    else setProblem(await errorOf(response));
+    onDone(sent > 1
+      ? t('{0} — {1} 작업 {2}개를 보냈습니다(줌 {3}~{4}, 차원 값 조합마다). 아래 작업 표에서 진행을 봅니다.', layer, t(TYPE_LABELS[input.type]), sent, input.zoomStart, input.zoomStop)
+      : t('{0} — {1} 작업을 보냈습니다(줌 {2}~{3}). 아래 작업 표에서 진행을 봅니다.', layer, t(TYPE_LABELS[input.type]), input.zoomStart, input.zoomStop));
   };
 
   const danger = mode === 'mass' || input.type === 'truncate';
@@ -277,17 +288,31 @@ function SeedDialog({ layer, mode, onClose, onDone }: { layer: string; mode: See
               <label className={labelClass}>{t('끝 줌')}<input type="number" min={0} max={30} value={input.zoomStop} onChange={(event) => setInput({ ...input, zoomStop: Number(event.target.value) })} className={inputClass} /></label>
               <label className={labelClass}>{t('스레드')}<input type="number" min={1} max={16} value={input.threads} onChange={(event) => setInput({ ...input, threads: Number(event.target.value) })} className={inputClass} /></label>
               {/* 차원(TIME · ELEVATION …)이나 매개변수 거르개가 있으면 값 하나를 고른다 — 고른 값의 타일만 만든다. */}
-              {input.type !== 'truncate' ? (config?.filters ?? []).map((filter) => (
-                <label key={filter.key} className={labelClass}>{filter.key}
-                  {filter.values.length ? (
-                    <select value={input.parameters?.[filter.key] ?? filter.defaultValue} onChange={(event) => setInput({ ...input, parameters: { ...input.parameters, [filter.key]: event.target.value } })} className={inputClass}>
-                      {filter.values.map((value) => <option key={value} value={value}>{value}{value === filter.defaultValue ? ` (${t('기본')})` : ''}</option>)}
-                    </select>
-                  ) : (
-                    <input value={input.parameters?.[filter.key] ?? filter.defaultValue} onChange={(event) => setInput({ ...input, parameters: { ...input.parameters, [filter.key]: event.target.value } })} placeholder={t('기본값')} className={inputClass} />
-                  )}
-                </label>
-              )) : null}
+              {input.type !== 'truncate' ? (config?.filters ?? []).map((filter) => {
+                const picked = choices[filter.key] ?? [];
+                const toggle = (value: string) => setChoices({ ...choices, [filter.key]: picked.includes(value) ? picked.filter((one) => one !== value) : [...picked, value] });
+                return filter.values.length ? (
+                  <fieldset key={filter.key} className="flex flex-col gap-1.5 sm:col-span-2">
+                    <legend className="text-[13px] font-semibold">{filter.key} <span className="font-normal text-muted">{t('— 여럿 고르면 값마다 작업, 고르지 않으면 기본값')}</span></legend>
+                    <div className="flex flex-wrap gap-x-4 gap-y-1">
+                      {filter.values.map((value) => (
+                        <label key={value} className="inline-flex items-center gap-1.5 text-sm">
+                          <input type="checkbox" checked={picked.includes(value)} onChange={() => toggle(value)} />
+                          <span className="font-mono">{value}</span>{value === filter.defaultValue ? <span className="text-xs text-muted">({t('기본')})</span> : null}
+                        </label>
+                      ))}
+                      <button type="button" onClick={() => setChoices({ ...choices, [filter.key]: picked.length === filter.values.length ? [] : [...filter.values] })} className="text-xs text-accent hover:underline">
+                        {picked.length === filter.values.length ? t('모두 풀기') : t('모두 고르기')}
+                      </button>
+                    </div>
+                  </fieldset>
+                ) : (
+                  <label key={filter.key} className={labelClass}>{filter.key}
+                    <input value={picked.join(', ')} onChange={(event) => setChoices({ ...choices, [filter.key]: event.target.value.split(',').map((one) => one.trim()).filter(Boolean) })} placeholder={filter.defaultValue || t('기본값')} className={inputClass} />
+                    <span className="text-xs font-normal text-muted">{t('쉼표로 여러 값을 넣으면 값마다 작업입니다.')}</span>
+                  </label>
+                );
+              }) : null}
               <p className="self-end text-xs text-muted">{t('줌이 1 올라갈 때마다 타일 수가 약 4배가 됩니다. 범위는 레이어 전체입니다.')}</p>
             </div>
           )}
