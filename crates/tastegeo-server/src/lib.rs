@@ -11656,6 +11656,7 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/admin/reload", axum::routing::post(admin_reload))
         .route("/admin/logs", get(admin_logs))
+        .route("/admin/stats", get(admin_stats))
         .route(
             "/admin/state",
             get(admin_state_export).post(admin_state_restore),
@@ -13169,6 +13170,55 @@ async fn rest_catalog_reload(State(state): State<AppState>, headers: HeaderMap) 
 // A viewer polls with after=<last_seq> to follow new lines. Needs REST collection "logs" read.
 
 const LOG_COLLECTION: &str = "logs";
+
+/// Per-layer request statistics, tile cache hits per layer and the slowest recent requests for the
+/// admin console. Authenticated like the server log, because it names layers and request ids.
+async fn admin_stats(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let _principal = rest_principal!(
+        &state,
+        &headers,
+        Action::Read,
+        authorize_rest_collection(&state, &headers, Action::Read, LOG_COLLECTION)
+    );
+    let cache = state
+        .tile_cache_metrics
+        .as_ref()
+        .map(|cache| cache.layer_counters())
+        .unwrap_or_default();
+    let by_layer = state.metrics.layer_stats();
+    let mut names = by_layer.keys().cloned().collect::<Vec<_>>();
+    names.extend(cache.keys().cloned());
+    names.sort();
+    names.dedup();
+    let layers = names
+        .iter()
+        .map(|name| {
+            let layer = by_layer.get(name).copied().unwrap_or_default();
+            let (hits, misses) = cache.get(name).copied().unwrap_or_default();
+            serde_json::json!({
+                "name": name,
+                "requests": layer.requests,
+                "clientErrors": layer.client_errors,
+                "serverErrors": layer.server_errors,
+                "durationMicros": layer.duration_micros,
+                "maxMicros": layer.max_micros,
+                "cacheHits": hits,
+                "cacheMisses": misses,
+            })
+        })
+        .collect::<Vec<_>>();
+    bounded_json(
+        &serde_json::json!({
+            "layers": layers,
+            "slow": state.metrics.slow_requests(),
+            "limits": {
+                "layers": tastegeo_observability::MAX_LAYER_STATS,
+                "slow": tastegeo_observability::SLOW_REQUESTS,
+            },
+        }),
+        state.limits.max_output_bytes,
+    )
+}
 
 async fn admin_logs(
     State(state): State<AppState>,
@@ -22789,6 +22839,65 @@ fn emit_audit(
     });
 }
 
+/// Layer names a request asks for (WMS `LAYERS` · `QUERY_LAYERS`, WMTS `LAYER`, WFS
+/// `TYPENAMES` · `TYPENAME`, WCS `COVERAGEID` · `IDENTIFIER` · `COVERAGE`), for per-layer statistics.
+fn request_layer_names(context: &RequestContext) -> Vec<String> {
+    let mut names = Vec::new();
+    for parameter in [
+        "LAYERS",
+        "QUERY_LAYERS",
+        "LAYER",
+        "TYPENAMES",
+        "TYPENAME",
+        "COVERAGEID",
+        "IDENTIFIER",
+        "COVERAGE",
+    ] {
+        for value in context.parameters.values(parameter) {
+            for name in value.split(',').map(str::trim) {
+                if !name.is_empty()
+                    && name.len() <= 200
+                    && !name.chars().any(char::is_control)
+                    && !names.iter().any(|known| known == name)
+                {
+                    names.push(name.to_owned());
+                }
+            }
+        }
+    }
+    names
+}
+
+/// Feeds the per-layer statistics and the slow request list.
+fn observe_request_layers(
+    metrics: &Metrics,
+    request_id: &str,
+    service: &str,
+    operation: &str,
+    layers: Vec<String>,
+    status: u16,
+    elapsed: Duration,
+) {
+    let at_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |since| {
+            u64::try_from(since.as_millis()).unwrap_or(u64::MAX)
+        });
+    let outcome = StatusCode::from_u16(status).map_or(OutcomeLabel::ServerError, outcome_label);
+    metrics.observe_layers(
+        &tastegeo_observability::RequestSample {
+            at_ms,
+            request_id: request_id.to_owned(),
+            service: service.to_owned(),
+            operation: operation.to_owned(),
+            layers,
+            status,
+            micros: u64::try_from(elapsed.as_micros()).unwrap_or(u64::MAX),
+        },
+        outcome,
+    );
+}
+
 fn observed_response(
     state: &AppState,
     context: &RequestContext,
@@ -22800,6 +22909,15 @@ fn observed_response(
     state.metrics.observe(
         service_label(&context.service.to_string()),
         outcome_label(status),
+        started.elapsed(),
+    );
+    observe_request_layers(
+        &state.metrics,
+        &context.request_id,
+        &context.service.to_string(),
+        &context.operation,
+        request_layer_names(context),
+        status.as_u16(),
         started.elapsed(),
     );
     state.events.request(&RequestEvent::new(
@@ -22820,6 +22938,7 @@ struct ObservedOwsStream {
     request_id: String,
     service: String,
     operation: String,
+    layers: Vec<String>,
     client_ip: Option<String>,
     started: Instant,
     deadline: Pin<Box<tokio::time::Sleep>>,
@@ -22837,6 +22956,15 @@ impl ObservedOwsStream {
         self.metrics.observe(
             service_label(&self.service),
             outcome,
+            self.started.elapsed(),
+        );
+        observe_request_layers(
+            &self.metrics,
+            &self.request_id,
+            &self.service,
+            &self.operation,
+            std::mem::take(&mut self.layers),
+            status,
             self.started.elapsed(),
         );
         self.events.request(&RequestEvent::new(
@@ -22921,6 +23049,7 @@ fn observe_ows_stream(
         request_id: context.request_id.clone(),
         service: context.service.to_string(),
         operation: context.operation.clone(),
+        layers: request_layer_names(context),
         client_ip: client_ip.map(|address| address.to_string()),
         started,
         deadline: Box::pin(tokio::time::sleep(timeout)),
@@ -35378,6 +35507,77 @@ mod tests {
         );
         let response = denied
             .oneshot(Request::get("/admin/state").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    }
+
+    #[tokio::test]
+    async fn admin_stats_report_layers_and_slow_requests_and_require_a_grant() {
+        let grant = |service: &str, layer: Option<&str>| tastegeo_security::Grant {
+            role: "reader".to_owned(),
+            action: Action::Read,
+            resource: SecuredResource {
+                service: service.to_owned(),
+                workspace: None,
+                layer: layer.map(str::to_owned),
+            },
+        };
+        let app = router(
+            AppState::new(RequestLimits::default())
+                .with_security(
+                    Arc::new(TestAuthenticator),
+                    Arc::new(Policy::new(vec![
+                        grant("REST", Some("logs")),
+                        grant("WMS", None),
+                    ])),
+                )
+                .with_ows_handler(Arc::new(NamedOwsHandler("ows"))),
+        );
+        let map = app
+            .clone()
+            .oneshot(
+                Request::get(
+                    "/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=topp:roads,topp:rivers",
+                )
+                .body(Body::empty())
+                .unwrap(),
+            )
+            .await
+            .unwrap();
+        let map_status = map.status();
+        let _ = to_bytes(map.into_body(), 1024 * 1024).await.unwrap();
+        let response = app
+            .clone()
+            .oneshot(Request::get("/admin/stats").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = to_bytes(response.into_body(), 256 * 1024).await.unwrap();
+        let stats = serde_json::from_slice::<serde_json::Value>(&body).unwrap();
+        let slow = stats["slow"].as_array().unwrap();
+        assert_eq!(slow.len(), 1, "{stats}");
+        assert_eq!(slow[0]["operation"], "GetMap");
+        assert_eq!(
+            slow[0]["layers"],
+            serde_json::json!(["topp:roads", "topp:rivers"])
+        );
+        assert_eq!(slow[0]["status"], map_status.as_u16());
+        assert!(map_status.is_success(), "{map_status}");
+        {
+            let layers = stats["layers"].as_array().unwrap();
+            assert_eq!(layers.len(), 2, "{stats}");
+            assert_eq!(layers[1]["name"], "topp:roads");
+            assert_eq!(layers[1]["requests"], 1);
+        }
+        assert_eq!(stats["limits"]["slow"], 20);
+
+        let denied = router(
+            AppState::new(RequestLimits::default())
+                .with_security(Arc::new(TestAuthenticator), Arc::new(Policy::default())),
+        );
+        let response = denied
+            .oneshot(Request::get("/admin/stats").body(Body::empty()).unwrap())
             .await
             .unwrap();
         assert_eq!(response.status(), StatusCode::FORBIDDEN);

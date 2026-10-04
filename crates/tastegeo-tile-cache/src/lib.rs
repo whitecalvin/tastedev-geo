@@ -197,7 +197,12 @@ pub struct FileTileCache {
     lock_timeout: Duration,
     mutations: Mutex<RevisionState>,
     policies: RwLock<BTreeMap<String, LayerPolicy>>,
+    /// Hits and misses per layer (bounded by [`MAX_LAYER_COUNTERS`]).
+    layer_counters: Mutex<BTreeMap<String, (u64, u64)>>,
 }
+
+/// Distinct layers whose hits and misses are counted.
+pub const MAX_LAYER_COUNTERS: usize = 500;
 
 #[derive(Debug, Default)]
 struct RevisionState {
@@ -281,6 +286,7 @@ impl FileTileCache {
                 persisted,
             }),
             policies: RwLock::new(policies),
+            layer_counters: Mutex::new(BTreeMap::new()),
         })
     }
 
@@ -293,10 +299,12 @@ impl FileTileCache {
         match self.lookup(key) {
             Ok(Some(payload)) => {
                 increment(&self.hits);
+                self.count_layer(&key.layer, true);
                 Ok(Some(payload))
             }
             Ok(None) => {
                 increment(&self.misses);
+                self.count_layer(&key.layer, false);
                 Ok(None)
             }
             Err(error) => {
@@ -417,6 +425,30 @@ impl FileTileCache {
             self.evict_layer_until_fits(parent, max_bytes, Some(&path))?;
         }
         Ok(())
+    }
+
+    fn count_layer(&self, layer: &str, hit: bool) {
+        let Ok(mut counters) = self.layer_counters.lock() else {
+            return;
+        };
+        if !counters.contains_key(layer) && counters.len() >= MAX_LAYER_COUNTERS {
+            return;
+        }
+        let entry = counters.entry(layer.to_owned()).or_default();
+        if hit {
+            entry.0 = entry.0.saturating_add(1);
+        } else {
+            entry.1 = entry.1.saturating_add(1);
+        }
+    }
+
+    /// Cache hits and misses per layer since the cache was opened: layer → (hits, misses).
+    #[must_use]
+    pub fn layer_counters(&self) -> BTreeMap<String, (u64, u64)> {
+        self.layer_counters
+            .lock()
+            .map(|counters| counters.clone())
+            .unwrap_or_default()
     }
 
     /// The expiry and quota of a layer (zeros when none is set).
@@ -1079,6 +1111,8 @@ mod tests {
             dimensions: BTreeMap::new(),
         };
         assert_eq!(cache.layer_policy("roads"), LayerPolicy::default());
+        assert!(cache.get(&tile("roads", 9)).unwrap().is_none());
+        assert_eq!(cache.layer_counters()["roads"], (0, 1));
         for column in 0..4 {
             cache.put(&tile("roads", column), &[7; 100]).unwrap();
             std::thread::sleep(Duration::from_millis(15));

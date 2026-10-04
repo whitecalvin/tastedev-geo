@@ -147,3 +147,17 @@ test('연결 트리를 키보드로 다닌다 — 화살표 · Home · End · �
   await page.keyboard.press('Shift+Tab');
   expect(await focusedLabel()).toBe('시험 GeoServer');
 });
+
+test('모니터링 화면은 레이어별 통계와 느린 요청을 보인다', async ({ page }) => {
+  await login(page);
+  await chooseConnection(page);
+  await page.goto('/admin/system/monitor');
+  const layers = page.getByRole('region', { name: '레이어별 통계' });
+  await expect(layers.getByRole('cell', { name: 'topp:layers-1' })).toBeVisible();
+  await expect(layers).toContainText('50ms');
+  await expect(layers).toContainText('250ms');
+  await expect(layers).toContainText('75% · 4');
+  const slow = page.getByRole('region', { name: '느린 요청', exact: true }).last();
+  await expect(slow).toContainText('GetMap');
+  await expect(slow).toContainText('e2e-slow-1');
+});

@@ -106,12 +106,49 @@ pub enum OutcomeLabel {
     ServerError,
 }
 
+/// Distinct layers kept in per-layer statistics; later names are counted under [`OTHER_LAYERS`].
+pub const MAX_LAYER_STATS: usize = 500;
+/// The bucket for layers beyond [`MAX_LAYER_STATS`].
+pub const OTHER_LAYERS: &str = "(other)";
+/// Layer names taken from one request.
+const MAX_LAYERS_PER_REQUEST: usize = 16;
+/// Slowest requests kept, among those of the last [`SLOW_WINDOW_MS`].
+pub const SLOW_REQUESTS: usize = 20;
+const SLOW_WINDOW_MS: u64 = 60 * 60 * 1000;
+
+/// Requests that named one layer since the server started.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LayerStats {
+    pub requests: u64,
+    pub client_errors: u64,
+    pub server_errors: u64,
+    pub duration_micros: u64,
+    pub max_micros: u64,
+}
+
+/// One finished OWS request as kept in the slow request list.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RequestSample {
+    /// Milliseconds since the Unix epoch when the request finished.
+    pub at_ms: u64,
+    pub request_id: String,
+    pub service: String,
+    pub operation: String,
+    pub layers: Vec<String>,
+    pub status: u16,
+    pub micros: u64,
+}
+
 #[derive(Debug, Default)]
 pub struct Metrics {
     total: AtomicU64,
     by_label: Mutex<BTreeMap<(ServiceLabel, OutcomeLabel), u64>>,
     /// Per service: completed requests and their summed duration in microseconds.
     durations: Mutex<BTreeMap<ServiceLabel, (u64, u64)>>,
+    layers: Mutex<BTreeMap<String, LayerStats>>,
+    slow: Mutex<Vec<RequestSample>>,
 }
 
 impl Metrics {
@@ -135,6 +172,77 @@ impl Metrics {
         let entry = durations.entry(service).or_default();
         entry.0 = entry.0.saturating_add(1);
         entry.1 = entry.1.saturating_add(micros);
+    }
+
+    /// Adds a finished request to the statistics of the layers it named and to the slow list.
+    /// A client error only counts for layers already known, so mistyped names do not pile up.
+    pub fn observe_layers(&self, sample: &RequestSample, outcome: OutcomeLabel) {
+        if !sample.layers.is_empty() {
+            let mut layers = self
+                .layers
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let mut seen = Vec::new();
+            for name in sample.layers.iter().take(MAX_LAYERS_PER_REQUEST) {
+                if seen.contains(&name) {
+                    continue;
+                }
+                seen.push(name);
+                let key = if layers.contains_key(name) {
+                    name.as_str()
+                } else if outcome == OutcomeLabel::ClientError {
+                    continue;
+                } else if layers.len() < MAX_LAYER_STATS {
+                    layers.insert(name.clone(), LayerStats::default());
+                    name.as_str()
+                } else {
+                    OTHER_LAYERS
+                };
+                let entry = layers.entry(key.to_owned()).or_default();
+                entry.requests = entry.requests.saturating_add(1);
+                match outcome {
+                    OutcomeLabel::Success => {}
+                    OutcomeLabel::ClientError => {
+                        entry.client_errors = entry.client_errors.saturating_add(1);
+                    }
+                    OutcomeLabel::ServerError => {
+                        entry.server_errors = entry.server_errors.saturating_add(1);
+                    }
+                }
+                entry.duration_micros = entry.duration_micros.saturating_add(sample.micros);
+                entry.max_micros = entry.max_micros.max(sample.micros);
+            }
+        }
+        let mut slow = self
+            .slow
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let oldest = sample.at_ms.saturating_sub(SLOW_WINDOW_MS);
+        slow.retain(|kept| kept.at_ms >= oldest);
+        if slow.len() < SLOW_REQUESTS || slow.last().is_some_and(|last| sample.micros > last.micros)
+        {
+            let at = slow.partition_point(|kept| kept.micros >= sample.micros);
+            slow.insert(at, sample.clone());
+            slow.truncate(SLOW_REQUESTS);
+        }
+    }
+
+    /// Per-layer statistics, by layer name.
+    #[must_use]
+    pub fn layer_stats(&self) -> BTreeMap<String, LayerStats> {
+        self.layers
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
+    }
+
+    /// The slowest requests of the last hour, slowest first.
+    #[must_use]
+    pub fn slow_requests(&self) -> Vec<RequestSample> {
+        self.slow
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
     }
 
     #[must_use]
@@ -462,6 +570,60 @@ impl EventSink for RingLog {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn layer_statistics_and_slow_requests_stay_bounded() {
+        use super::{Metrics, OTHER_LAYERS, OutcomeLabel, RequestSample, SLOW_REQUESTS};
+        let metrics = Metrics::default();
+        let sample = |layers: &[&str], micros: u64, at_ms: u64| RequestSample {
+            at_ms,
+            request_id: format!("r{micros}"),
+            service: "WMS".into(),
+            operation: "GetMap".into(),
+            layers: layers.iter().map(|name| (*name).to_owned()).collect(),
+            status: 200,
+            micros,
+        };
+        metrics.observe_layers(
+            &sample(&["topp:roads", "topp:roads", "topp:rivers"], 1_000, 1),
+            OutcomeLabel::Success,
+        );
+        metrics.observe_layers(
+            &sample(&["topp:roads"], 3_000, 2),
+            OutcomeLabel::ServerError,
+        );
+        // A client error for an unknown name is not kept; for a known layer it counts.
+        metrics.observe_layers(&sample(&["typo"], 10, 3), OutcomeLabel::ClientError);
+        metrics.observe_layers(&sample(&["topp:rivers"], 10, 4), OutcomeLabel::ClientError);
+        let stats = metrics.layer_stats();
+        assert_eq!(stats.len(), 2);
+        let roads = stats["topp:roads"];
+        assert_eq!(
+            (
+                roads.requests,
+                roads.server_errors,
+                roads.duration_micros,
+                roads.max_micros
+            ),
+            (2, 1, 4_000, 3_000)
+        );
+        assert_eq!(stats["topp:rivers"].client_errors, 1);
+        for index in 0..super::MAX_LAYER_STATS {
+            metrics.observe_layers(
+                &sample(&[&format!("layer{index}")], 1, 5),
+                OutcomeLabel::Success,
+            );
+        }
+        assert_eq!(metrics.layer_stats().len(), super::MAX_LAYER_STATS + 1);
+        assert!(metrics.layer_stats().contains_key(OTHER_LAYERS));
+        // The slow list keeps the slowest of the last hour, slowest first.
+        let slow = metrics.slow_requests();
+        assert_eq!(slow.len(), SLOW_REQUESTS);
+        assert_eq!(slow[0].micros, 3_000);
+        let later = 2 * 60 * 60 * 1000;
+        metrics.observe_layers(&sample(&[], 5, later), OutcomeLabel::Success);
+        assert_eq!(metrics.slow_requests().len(), 1);
+    }
+
     use super::*;
 
     #[test]

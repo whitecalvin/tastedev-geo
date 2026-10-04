@@ -63,6 +63,15 @@ createServer((request, response) => {
   const detail = path.match(/^\/rest\/.+\/([^/]+)\.json$/);
   if (detail && !path.endsWith('s.json')) return json(response, 200, { item: { name: decodeURIComponent(detail[1]), source: 'mock' } });
   if (path === '/rest/about/status.json' || path === '/rest/about/system-status.json') return json(response, 200, { metrics: { metric: [] } });
+  // 지표 · 레이어별 통계(TASTEGEO 꼴) — 모니터링 화면 시험용.
+  if (path === '/metrics') { response.writeHead(200, { 'content-type': 'text/plain' }); return response.end([
+    'geoserver_requests_total 12',
+    'geoserver_requests_by_result_total{service="wms",outcome="success"} 10',
+    'geoserver_requests_by_result_total{service="wms",outcome="server_error"} 2',
+    'geoserver_request_duration_seconds_sum{service="wms"} 0.6',
+    'geoserver_request_duration_seconds_count{service="wms"} 12',
+  ].join('\n') + '\n'); }
+  if (path === '/admin/stats') return json(response, 200, { layers: [{ name: 'topp:layers-1', requests: 12, clientErrors: 0, serverErrors: 2, durationMicros: 600000, maxMicros: 250000, cacheHits: 3, cacheMisses: 1 }], slow: [{ atMs: Date.now(), requestId: 'e2e-slow-1', service: 'WMS', operation: 'GetMap', layers: ['topp:layers-1'], status: 200, micros: 250000 }], limits: { layers: 500, slow: 20 } });
   if (['/wms', '/wfs', '/wcs', '/gwc/service/wmts'].includes(path)) { response.writeHead(200, { 'content-type': 'application/xml' }); return response.end('<Capabilities/>'); }
   return json(response, 404, { error: 'not found' });
 }).listen(Number(process.env.E2E_MOCK_PORT ?? 6799), '127.0.0.1', () => console.log(`mock geoserver on ${process.env.E2E_MOCK_PORT ?? 6799}`));

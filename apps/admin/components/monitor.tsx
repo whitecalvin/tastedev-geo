@@ -11,6 +11,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Section } from '@/components/ui/section';
 import { Ledger, StatTile } from '@/components/ui/stat-tile';
 import { Notice } from '@/components/ui/notice';
+import { LayerStatsPanel } from '@/components/layer-stats';
 import { buttonClass, inputClass } from '@/lib/ui';
 import { activeServer, useServers } from '@/components/servers/server-store';
 import { currentTag, useT } from '@/lib/i18n/client';
@@ -163,6 +164,8 @@ export function Monitor() {
               <LineChart format={percent} fixedMax={1} series={[{ label: t('적중'), color: 'var(--color-ok)', values: points.map((point) => point.cacheHitRate) }]} />
             </Section>
           </div>
+
+          <LayerStatsPanel interval={interval} running={running} serverId={server?.id} />
         </>
       ) : null}
     </div>
