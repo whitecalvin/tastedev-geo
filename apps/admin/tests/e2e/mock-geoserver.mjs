@@ -72,6 +72,9 @@ createServer((request, response) => {
     'geoserver_request_duration_seconds_count{service="wms"} 12',
   ].join('\n') + '\n'); }
   if (path === '/admin/stats') return json(response, 200, { layers: [{ name: 'topp:layers-1', requests: 12, clientErrors: 0, serverErrors: 2, durationMicros: 600000, maxMicros: 250000, cacheHits: 3, cacheMisses: 1 }], slow: [{ atMs: Date.now(), requestId: 'e2e-slow-1', service: 'WMS', operation: 'GetMap', layers: ['topp:layers-1'], status: 200, micros: 250000 }], limits: { layers: 500, slow: 20 } });
+  // 벡터 타일 확인용: 캐시 설정에 MVT 형식, GetTile(MVT)은 빈 레이어 하나짜리 타일.
+  if (path === '/gwc/rest/layers/topp:layers-1.json') return json(response, 200, { GeoServerLayer: { name: 'topp:layers-1', mimeFormats: ['image/png', 'application/vnd.mapbox-vector-tile'], gridSubsets: [{ gridSetName: 'EPSG:900913' }] } });
+  if (path === '/gwc/service/wmts' && q.FORMAT === 'application/vnd.mapbox-vector-tile') { response.writeHead(200, { 'content-type': 'application/vnd.mapbox-vector-tile' }); return response.end(Buffer.from([0x1a, 0x08, 0x78, 0x02, 0x0a, 0x01, 0x61, 0x28, 0x80, 0x20])); }
   if (['/wms', '/wfs', '/wcs', '/gwc/service/wmts'].includes(path)) { response.writeHead(200, { 'content-type': 'application/xml' }); return response.end('<Capabilities/>'); }
   return json(response, 404, { error: 'not found' });
 }).listen(Number(process.env.E2E_MOCK_PORT ?? 6799), '127.0.0.1', () => console.log(`mock geoserver on ${process.env.E2E_MOCK_PORT ?? 6799}`));

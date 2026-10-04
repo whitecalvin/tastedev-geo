@@ -186,3 +186,14 @@ test('알림 규칙을 저장하면 남고, 웹훅 주소는 감사 기록에서
   await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByText('규칙이 없습니다.', { exact: false })).toBeVisible();
 });
+
+test('벡터 타일을 주는 레이어는 상세 화면에서 MVT 로 미리 본다', async ({ page }) => {
+  await login(page);
+  await chooseConnection(page);
+  const tile = page.waitForResponse((response) => response.url().includes('/api/tastegeo/vector-tile?layer=topp%3Alayers-1') && response.status() === 200);
+  await page.goto('/admin/catalog/layers/view?workspace=topp&name=layers-1');
+  await expect(page.getByRole('heading', { name: '벡터 타일' })).toBeVisible();
+  const response = await tile;
+  expect(response.headers()['content-type']).toContain('application/vnd.mapbox-vector-tile');
+  await expect(page.getByText('타일을 받지 못했습니다.')).toHaveCount(0);
+});

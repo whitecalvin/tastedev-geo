@@ -5076,6 +5076,123 @@ struct WmsRuntimeState {
 }
 
 impl WmsOwsHandler {
+    /// Encodes the Mapbox vector tile of a published vector layer for a WMTS `GetTile`: the
+    /// features inside the tile (plus the encoder buffer), reprojected into the matrix set CRS,
+    /// clipped in tile space, with every non-geometry attribute as a tag.
+    async fn vector_tile(
+        &self,
+        plan: &tastegeo_wmts::GetTilePlan,
+        request_id: &str,
+    ) -> Result<Vec<u8>, OgcException> {
+        use tastegeo_wmts::mvt;
+        let target = tastegeo_crs::CrsId::Epsg(plan.grid.epsg());
+        let (min_x, min_y, max_x, max_y) = plan.bbox;
+        let pad_x = (max_x - min_x) * mvt::BUFFER / f64::from(mvt::EXTENT);
+        let pad_y = (max_y - min_y) * mvt::BUFFER / f64::from(mvt::EXTENT);
+        let bbox = tastegeo_geometry::Envelope::new(
+            min_x - pad_x,
+            min_y - pad_y,
+            max_x + pad_x,
+            max_y + pad_y,
+        );
+        let context =
+            tastegeo_datastore_api::QueryContext::new(request_id.to_owned(), self.max_features)
+                .with_max_scan_features(self.max_scan_features);
+        let max_features =
+            usize::try_from(self.max_features).map_err(|_| wmts_cache_exception())?;
+        let (schema, features) = tastegeo_wms::query_layer_features(
+            &self.catalog,
+            &self.vector_stores,
+            &plan.layer,
+            bbox,
+            target,
+            &context,
+            max_features,
+        )
+        .await
+        .map_err(|_| wmts_cache_exception())?;
+        let source = schema.crs.ok_or_else(wmts_cache_exception)?;
+        let geometry_attribute = schema.geometry_attribute;
+        let max_coordinates = self.execution_limits.simplify.max_coordinates;
+        let layer = plan.layer.clone();
+        let tile_bbox = plan.bbox;
+        tokio::task::spawn_blocking(move || {
+            let encoded = features
+                .iter()
+                .filter_map(|feature| {
+                    mvt_feature(
+                        feature,
+                        geometry_attribute.as_deref(),
+                        source,
+                        target,
+                        tile_bbox,
+                        max_coordinates,
+                    )
+                })
+                .collect::<Vec<_>>();
+            mvt::encode_tile(&layer, &encoded)
+        })
+        .await
+        .map_err(|_| wmts_cache_exception())
+    }
+}
+
+/// One datastore feature as a vector tile feature; `None` without a usable geometry in the tile.
+fn mvt_feature(
+    feature: &tastegeo_datastore_api::Feature,
+    geometry_attribute: Option<&str>,
+    source: tastegeo_crs::CrsId,
+    target: tastegeo_crs::CrsId,
+    tile_bbox: (f64, f64, f64, f64),
+    max_coordinates: usize,
+) -> Option<tastegeo_wmts::mvt::MvtFeature> {
+    use tastegeo_datastore_api::Value;
+    use tastegeo_wmts::mvt::{MvtFeature, MvtValue};
+    let geometry_name = geometry_attribute
+        .filter(|name| feature.values.contains_key(*name))
+        .map(str::to_owned)
+        .or_else(|| {
+            feature
+                .values
+                .iter()
+                .find(|(_, value)| matches!(value, Value::Geometry(_)))
+                .map(|(name, _)| name.clone())
+        })?;
+    let Some(Value::Geometry(geometry)) = feature.values.get(&geometry_name) else {
+        return None;
+    };
+    let projected = if source == target {
+        geometry.clone()
+    } else {
+        tastegeo_render::reproject_geometry(geometry, source, target, max_coordinates).ok()?
+    };
+    let tile_geometry = tastegeo_wmts::mvt::to_tile_space(&projected, tile_bbox)?;
+    let properties = feature
+        .values
+        .iter()
+        .filter(|(name, _)| **name != geometry_name)
+        .filter_map(|(name, value)| {
+            let value = match value {
+                Value::Boolean(flag) => MvtValue::Bool(*flag),
+                Value::Int32(number) => MvtValue::Int(i64::from(*number)),
+                Value::Int64(number) => MvtValue::Int(*number),
+                Value::Float64(number) if number.is_finite() => MvtValue::Double(*number),
+                Value::String(text) | Value::Date(text) | Value::DateTime(text) => {
+                    MvtValue::String(text.clone())
+                }
+                _ => return None,
+            };
+            Some((name.clone(), value))
+        })
+        .collect();
+    Some(MvtFeature {
+        id: tastegeo_wmts::mvt::feature_id(&feature.id),
+        geometry: tile_geometry,
+        properties,
+    })
+}
+
+impl WmsOwsHandler {
     #[must_use]
     #[allow(clippy::too_many_arguments)]
     pub fn new(
@@ -5537,6 +5654,7 @@ impl OwsHandler for WmtsOwsHandler {
             .find(|candidate| candidate.identifier == layer)
             .map(|candidate| WmtsSeedLayer {
                 bounds: candidate.web_mercator_bounds,
+                vector: candidate.vector,
                 geographic_bounds: candidate.geographic_bounds,
                 dimensions: candidate
                     .dimensions
@@ -5595,6 +5713,30 @@ impl WmtsOwsHandler {
         renderer.handle(&feature_context, &[], principal).await
     }
 
+    /// Vector tiles are encoded one by one (no metatiles): the encoder already draws a buffer.
+    async fn cached_vector_tile(
+        &self,
+        renderer: &Arc<WmsOwsHandler>,
+        cache: &Arc<tastegeo_tile_cache::FileTileCache>,
+        plan: &tastegeo_wmts::GetTilePlan,
+        key: tastegeo_tile_cache::TileKey,
+        request_id: &str,
+    ) -> Result<OwsServiceResponse, OgcException> {
+        let flight = self.tile_flights.flight(&key).await;
+        let _flight_guard = flight.lock().await;
+        if let Some(body) = read_cached_tile(cache, &key).await? {
+            return Ok(wmts_tile_response(plan, body));
+        }
+        let body = renderer.vector_tile(plan, request_id).await?;
+        let cache_writer = Arc::clone(cache);
+        let cached_body = body.clone();
+        tokio::task::spawn_blocking(move || cache_writer.put(&key, &cached_body))
+            .await
+            .map_err(|_| wmts_cache_exception())?
+            .map_err(|_| wmts_cache_exception())?;
+        Ok(wmts_tile_response(plan, body))
+    }
+
     async fn get_tile(
         &self,
         context: &RequestContext,
@@ -5603,7 +5745,14 @@ impl WmtsOwsHandler {
         let renderer = self.renderer.as_ref().ok_or_else(wmts_not_implemented)?;
         let plan = tastegeo_wmts::plan_get_tile(context, &self.capabilities.layers)
             .map_err(|error| wmts_plan_exception(&error))?;
+        let vector = plan.format == tastegeo_wmts::mvt::MVT_FORMAT;
         let Some(cache) = self.cache.as_ref() else {
+            if vector {
+                return Ok(wmts_tile_response(
+                    &plan,
+                    renderer.vector_tile(&plan, &context.request_id).await?,
+                ));
+            }
             return render_wmts_tile(renderer, &plan, context, principal).await;
         };
         let cache_revision = self
@@ -5626,13 +5775,12 @@ impl WmtsOwsHandler {
             dimensions,
         };
         if let Some(body) = read_cached_tile(cache, &key).await? {
-            return Ok(OwsServiceResponse {
-                status: StatusCode::OK,
-                content_type: wmts_tile_content_type(&plan),
-                body,
-                stream: None,
-                cancellation: None,
-            });
+            return Ok(wmts_tile_response(&plan, body));
+        }
+        if vector {
+            return self
+                .cached_vector_tile(renderer, cache, &plan, key, &context.request_id)
+                .await;
         }
         // One flight per metatile: concurrent requests (and seed threads) for tiles of the same
         // block wait for a single rendering, then read their tile from the cache.
@@ -5645,13 +5793,7 @@ impl WmtsOwsHandler {
         let flight = self.tile_flights.flight(&meta_key).await;
         let _flight_guard = flight.lock().await;
         if let Some(body) = read_cached_tile(cache, &key).await? {
-            return Ok(OwsServiceResponse {
-                status: StatusCode::OK,
-                content_type: wmts_tile_content_type(&plan),
-                body,
-                stream: None,
-                cancellation: None,
-            });
+            return Ok(wmts_tile_response(&plan, body));
         }
         if meta.count() > 1
             && let Ok(tiles) =
@@ -5677,13 +5819,7 @@ impl WmtsOwsHandler {
             .await
             .map_err(|_| wmts_cache_exception())?
             .map_err(|_| wmts_cache_exception())?;
-            return Ok(OwsServiceResponse {
-                status: StatusCode::OK,
-                content_type: wmts_tile_content_type(&plan),
-                body: wanted,
-                stream: None,
-                cancellation: None,
-            });
+            return Ok(wmts_tile_response(&plan, wanted));
         }
         // A single-tile block, or a block the renderer refused (size limits): render the tile alone.
         let response = render_wmts_tile(renderer, &plan, context, principal).await?;
@@ -5817,8 +5953,20 @@ fn cut_metatile(
     Some(tiles)
 }
 
+fn wmts_tile_response(plan: &tastegeo_wmts::GetTilePlan, body: Vec<u8>) -> OwsServiceResponse {
+    OwsServiceResponse {
+        status: StatusCode::OK,
+        content_type: wmts_tile_content_type(plan),
+        body,
+        stream: None,
+        cancellation: None,
+    }
+}
+
 fn wmts_tile_content_type(plan: &tastegeo_wmts::GetTilePlan) -> &'static str {
-    if plan.format == "image/jpeg" {
+    if plan.format == tastegeo_wmts::mvt::MVT_FORMAT {
+        tastegeo_wmts::mvt::MVT_FORMAT
+    } else if plan.format == "image/jpeg" {
         "image/jpeg"
     } else {
         "image/png"
@@ -10060,6 +10208,7 @@ fn wmts_group_summary(
         geographic_bounds,
         web_mercator_bounds,
         dimensions: Vec::new(),
+        vector: false,
     })
 }
 
@@ -10227,6 +10376,7 @@ async fn build_raster_service_handlers(
                 geographic_bounds,
                 web_mercator_bounds,
                 dimensions,
+                vector: feature_info_features.contains(&layer.resource),
             }
         })
         .collect();
@@ -13747,10 +13897,15 @@ async fn gwc_layer(
         }
     };
     // WMTS dimensions as GeoWebCache string parameter filters (the admin seed dialog offers them).
-    let filters = state
+    let seedable = state
         .ows_handler
         .as_ref()
-        .and_then(|handler| handler.wmts_seed_layer(&layer))
+        .and_then(|handler| handler.wmts_seed_layer(&layer));
+    let mut formats = GWC_FORMATS.to_vec();
+    if seedable.as_ref().is_some_and(|seedable| seedable.vector) {
+        formats.push(tastegeo_wmts::mvt::MVT_FORMAT);
+    }
+    let filters = seedable
         .map(|seedable| {
             seedable
                 .dimensions
@@ -13771,7 +13926,7 @@ async fn gwc_layer(
             "GeoServerLayer": {
                 "name": layer,
                 "enabled": true,
-                "mimeFormats": GWC_FORMATS,
+                "mimeFormats": formats,
                 "gridSubsets": tastegeo_wmts::MATRIX_SETS
                     .map(|grid| serde_json::json!({ "gridSetName": grid.identifier() })),
                 "metaWidthHeight": [META_TILE_FACTOR, META_TILE_FACTOR],
@@ -13906,6 +14061,8 @@ const SEED_DONE: i64 = 2;
 pub struct WmtsSeedLayer {
     /// Web mercator bounds of the layer; `None` covers the whole matrix.
     pub bounds: Option<tastegeo_wmts::TileBounds>,
+    /// A vector layer, which can also be seeded as Mapbox vector tiles.
+    pub vector: bool,
     /// Geographic (degree) bounds of the layer for the `EPSG:4326` matrix set; `None` covers it whole.
     pub geographic_bounds: Option<tastegeo_wmts::TileBounds>,
     /// WMTS sample dimensions of the layer (TIME, ELEVATION, …); a seed walks one value of each.
@@ -14527,10 +14684,11 @@ fn plan_seed(
         .as_str()
         .unwrap_or("image/png")
         .to_ascii_lowercase();
-    if !GWC_FORMATS.contains(&format.as_str()) {
+    let vector_format = format == tastegeo_wmts::mvt::MVT_FORMAT;
+    if !GWC_FORMATS.contains(&format.as_str()) && !vector_format {
         return Err((
             StatusCode::BAD_REQUEST,
-            "format must be image/png or image/jpeg",
+            "format must be image/png, image/jpeg or application/vnd.mapbox-vector-tile",
         )
             .into_response()
             .into());
@@ -14590,6 +14748,14 @@ fn plan_seed(
             .into_response()
             .into());
     };
+    if vector_format && !seedable.vector {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            "only vector layers have Mapbox vector tiles",
+        )
+            .into_response()
+            .into());
+    }
     let parameters = match seed_parameters(request) {
         Ok(parameters) => parameters,
         Err(message) => return Err((StatusCode::BAD_REQUEST, message).into_response().into()),
@@ -23257,6 +23423,7 @@ mod tests {
             geographic_bounds: None,
             web_mercator_bounds: None,
             dimensions: Vec::new(),
+            vector: false,
         };
         let path = [
             "demo:roads",
@@ -33537,11 +33704,12 @@ mod tests {
                     geographic_bounds: None,
                     web_mercator_bounds: None,
                     dimensions: Vec::new(),
+                    vector: false,
                 }],
                 get_tile: true,
                 get_feature_info: true,
             },
-            renderer: Some(handler),
+            renderer: Some(handler.clone()),
             cache: None,
             tile_flights: Arc::new(TileFlightCoordinator::default()),
             cache_revisions: BTreeMap::from([("roads".to_owned(), "test-revision".to_owned())]),
@@ -33582,6 +33750,38 @@ mod tests {
                 .unwrap()
                 .contains("roads.1")
         );
+        // The same layer as a Mapbox vector tile: (5, 5) lies in the eastern tile of EPSG:4326
+        // level 0, at x = 5/180*4096 = 114 and y = (90-5)/180*4096 = 1934 in tile space.
+        let summary = tastegeo_wmts::LayerSummary {
+            identifier: "roads".into(),
+            title: "roads".into(),
+            abstract_text: None,
+            default_style: "default".into(),
+            styles: vec!["default".into()],
+            queryable: false,
+            geographic_bounds: None,
+            web_mercator_bounds: None,
+            dimensions: Vec::new(),
+            vector: true,
+        };
+        let vector_tile = |column: u32| {
+            let context = RequestContext::from_query_with_service_hint(
+                "mvt".into(),
+                format!("SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=roads&STYLE=&FORMAT=application%2Fvnd.mapbox-vector-tile&TILEMATRIXSET=EPSG%3A4326&TILEMATRIX=EPSG%3A4326%3A0&TILEROW=0&TILECOL={column}").as_bytes(),
+                Some(tastegeo_ogc_common::Service::Wmts),
+            )
+            .unwrap();
+            tastegeo_wmts::plan_get_tile(&context, std::slice::from_ref(&summary)).unwrap()
+        };
+        let east = handler.vector_tile(&vector_tile(1), "mvt").await.unwrap();
+        assert!(
+            east.windows(5)
+                .any(|window| window == [0x09, 0xE4, 0x01, 0x9C, 0x1E]),
+            "{east:?}"
+        );
+        assert!(String::from_utf8_lossy(&east).contains("roads"));
+        let west = handler.vector_tile(&vector_tile(0), "mvt").await.unwrap();
+        assert!(west.len() < east.len(), "the western tile has no feature");
     }
 
     #[tokio::test]
@@ -35711,6 +35911,7 @@ mod tests {
         fn wmts_seed_layer(&self, layer: &str) -> Option<WmtsSeedLayer> {
             (layer == "demo:roads").then_some(WmtsSeedLayer {
                 bounds: None,
+                vector: true,
                 geographic_bounds: None,
                 dimensions: self.dimensions.clone(),
             })

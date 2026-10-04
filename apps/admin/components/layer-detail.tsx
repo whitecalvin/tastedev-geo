@@ -15,6 +15,7 @@ import { Notice } from '@/components/ui/notice';
 import { TableWrap, Th, Td } from '@/components/ui/table';
 import { buttonClass } from '@/lib/ui';
 import { JsonViewer } from './json-viewer';
+import { VectorTilePreview } from './vector-tile-preview';
 import { currentTag, useT } from '@/lib/i18n/client';
 
 /**
@@ -109,6 +110,7 @@ export function LayerDetail() {
       <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
         <div className="flex min-w-0 flex-col gap-6">
           <LayerMap layer={qualified} bbox={layerCaps?.bbox ?? null} />
+          <VectorTilePreview layer={qualified} bbox={layerCaps?.bbox ?? null} />
 
           <Section
             title={t('속성')}

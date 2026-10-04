@@ -33,6 +33,8 @@ pub struct LayerSummary {
     pub geographic_bounds: Option<TileBounds>,
     pub web_mercator_bounds: Option<TileBounds>,
     pub dimensions: Vec<SampleDimension>,
+    /// A published vector layer, also served as Mapbox vector tiles ([`mvt::MVT_FORMAT`]).
+    pub vector: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -570,6 +572,8 @@ fn plan_tile(
         "image/png"
     } else if format.eq_ignore_ascii_case("image/jpeg") {
         "image/jpeg"
+    } else if selected_layer.vector && format.eq_ignore_ascii_case(mvt::MVT_FORMAT) {
+        mvt::MVT_FORMAT
     } else {
         return Err(GetTileError::InvalidParameter("FORMAT"));
     };
@@ -774,6 +778,9 @@ pub fn plan_get_feature_info(
     layers: &[LayerSummary],
 ) -> Result<GetFeatureInfoPlan, GetTileError> {
     let tile = plan_tile(context, layers, "GetFeatureInfo")?;
+    if tile.format == mvt::MVT_FORMAT {
+        return Err(GetTileError::InvalidParameter("FORMAT"));
+    }
     if !layers
         .iter()
         .any(|layer| layer.identifier == tile.layer && layer.queryable)
@@ -1314,7 +1321,12 @@ fn write_layers(
             );
         }
         let resource_urls = resource_urls(layer, tile_profile, get_feature_info, rest_endpoint);
-        write!(output, "<Format>image/png</Format><Format>image/jpeg</Format>{info_formats}{dimensions}{matrix_link}{resource_urls}</Layer>")
+        let vector_format = if layer.vector {
+            "<Format>application/vnd.mapbox-vector-tile</Format>"
+        } else {
+            ""
+        };
+        write!(output, "<Format>image/png</Format><Format>image/jpeg</Format>{vector_format}{info_formats}{dimensions}{matrix_link}{resource_urls}</Layer>")
             .expect("writing to a String cannot fail");
     }
     Ok(())
@@ -1336,7 +1348,12 @@ fn resource_urls(
         rest_endpoint.trim_end_matches('/')
     );
     let mut output = String::new();
-    for format in ["image/png", "image/jpeg"] {
+    let formats: &[&str] = if layer.vector {
+        &["image/png", "image/jpeg", mvt::MVT_FORMAT]
+    } else {
+        &["image/png", "image/jpeg"]
+    };
+    for format in formats {
         write!(
             output,
             "<ResourceURL format=\"{format}\" resourceType=\"tile\" template=\"{}?format={format}\"/>",
@@ -1784,6 +1801,7 @@ mod tests {
             geographic_bounds: None,
             web_mercator_bounds: None,
             dimensions: Vec::new(),
+            vector: false,
         }
     }
 
@@ -1828,6 +1846,7 @@ mod tests {
                 }),
                 web_mercator_bounds: None,
                 dimensions: Vec::new(),
+                vector: false,
             }],
             get_tile: false,
             get_feature_info: false,
@@ -1922,6 +1941,7 @@ mod tests {
             geographic_bounds: None,
             web_mercator_bounds: None,
             dimensions: Vec::new(),
+            vector: false,
         };
         assert_eq!(
             geoserver_style_order(&layer),
@@ -1948,6 +1968,7 @@ mod tests {
             geographic_bounds: None,
             web_mercator_bounds: None,
             dimensions: Vec::new(),
+            vector: false,
         };
         assert!(
             Capabilities {
@@ -2358,6 +2379,42 @@ mod tests {
         )
         .unwrap();
         assert_eq!(unified.count(), 1);
+    }
+
+    #[test]
+    fn vector_layers_accept_and_advertise_mapbox_vector_tiles() {
+        let query = "SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=demo%3Aroads&STYLE=&FORMAT=application%2Fvnd.mapbox-vector-tile&TILEMATRIXSET=EPSG%3A900913&TILEMATRIX=EPSG%3A900913%3A0&TILEROW=0&TILECOL=0";
+        assert_eq!(
+            plan_get_tile(&tile_context(query), &[layer()]),
+            Err(GetTileError::InvalidParameter("FORMAT"))
+        );
+        let mut vector = layer();
+        vector.vector = true;
+        let plan = plan_get_tile(&tile_context(query), std::slice::from_ref(&vector)).unwrap();
+        assert_eq!(plan.format, mvt::MVT_FORMAT);
+        let info = tile_context(
+            "SERVICE=WMTS&REQUEST=GetFeatureInfo&VERSION=1.0.0&LAYER=demo%3Aroads&STYLE=&FORMAT=application%2Fvnd.mapbox-vector-tile&TILEMATRIXSET=EPSG%3A900913&TILEMATRIX=EPSG%3A900913%3A0&TILEROW=0&TILECOL=0&I=1&J=1&INFOFORMAT=application%2Fjson",
+        );
+        assert_eq!(
+            plan_get_feature_info(&info, std::slice::from_ref(&vector)),
+            Err(GetTileError::InvalidParameter("FORMAT"))
+        );
+        let document = Capabilities {
+            service: ServiceMetadata {
+                title: "Tiles".into(),
+                abstract_text: "vector".into(),
+                keywords: Vec::new(),
+                online_resource: "https://example.invalid/wmts".into(),
+                provider: None,
+            },
+            layers: vec![vector],
+            get_tile: true,
+            get_feature_info: false,
+        }
+        .to_xml()
+        .unwrap();
+        assert!(document.contains("<Format>application/vnd.mapbox-vector-tile</Format>"));
+        assert!(document.contains("?format=application/vnd.mapbox-vector-tile"));
     }
 
     #[test]

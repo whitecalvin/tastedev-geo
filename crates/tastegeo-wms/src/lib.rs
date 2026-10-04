@@ -1096,6 +1096,73 @@ async fn load_vector_layer<S: VectorStore + ?Sized>(
     })
 }
 
+/// Features of one published vector layer inside `bbox` (given in `crs`), for vector tiles.
+/// Geometries stay in the layer's source CRS, recorded in the returned schema's `crs`.
+///
+/// # Errors
+/// Returns an error for unknown or non-vector layers, missing stores, CRS pairs the built-in
+/// transforms cannot handle, or store failures and limits.
+pub async fn query_layer_features(
+    catalog: &Catalog,
+    vector_stores: &std::collections::BTreeMap<String, std::sync::Arc<dyn VectorStore>>,
+    layer_name: &str,
+    bbox: Envelope,
+    crs: CrsId,
+    context: &QueryContext,
+    max_features: usize,
+) -> Result<(FeatureType, Vec<Feature>), WmsError> {
+    let layer = catalog
+        .layers
+        .get(layer_name)
+        .ok_or_else(|| WmsError::LayerNotDefined(layer_name.to_owned()))?;
+    let resource = catalog
+        .resources
+        .get(&layer.resource)
+        .ok_or(WmsError::InvalidLayerInput)?;
+    if resource.kind != tastegeo_catalog::ResourceKind::Feature {
+        return Err(WmsError::InvalidLayerInput);
+    }
+    let store = vector_stores
+        .get(&resource.store)
+        .ok_or(WmsError::InvalidLayerInput)?;
+    let mut schema = store
+        .schema(context, &resource.name)
+        .await
+        .map_err(|error| store_error(&error))?;
+    let source_crs = vector_source_crs(schema.crs, resource.native_crs.as_deref())?;
+    schema.crs = Some(source_crs);
+    if !tastegeo_crs::supports_transform(crs, source_crs) {
+        return Err(WmsError::InvalidLayerInput);
+    }
+    let query = Query {
+        type_name: resource.name.clone(),
+        properties: None,
+        predicate: None,
+        bbox: transform_query_envelope(bbox, crs, source_crs)
+            .ok()
+            .map(|bbox| (bbox, source_crs)),
+        sort: Vec::new(),
+        offset: 0,
+        limit: Some(u64::try_from(max_features).map_err(|_| WmsError::InvalidLayerInput)?),
+    };
+    if !query
+        .required_capabilities()
+        .iter()
+        .all(|capability| store.capabilities().supports(*capability))
+    {
+        return Err(WmsError::InvalidLayerInput);
+    }
+    let stream = store
+        .query(context, query)
+        .await
+        .map_err(|error| store_error(&error))?;
+    let features = BoundedFeatureStream::new(stream, context)
+        .try_collect::<Vec<_>>()
+        .await
+        .map_err(|error| store_error(&error))?;
+    Ok((schema, features))
+}
+
 fn vector_source_crs(
     schema_crs: Option<CrsId>,
     catalog_native_crs: Option<&str>,
