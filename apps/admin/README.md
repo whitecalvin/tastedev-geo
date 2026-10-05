@@ -121,7 +121,7 @@ npm.cmd run start:standalone
 ```
 
 제품 설치에서는 Rust Server와 Admin을 각각
-`tastegeo_server_<version>`, `tastegeo_admin_<version>` 서비스로 등록합니다.
+`tastegeo-server`, `tastegeo-admin` 서비스로 등록합니다(리눅스 유닛도 같은 이름, 판 번호 없음).
 Admin 서비스는 Server 서비스에 의존하며, 설치·제거 계약과 운영 절차는
 `tastegeo-server/docs/operations/windows-product-services.md`에 정의되어 있습니다.
 `tastegeo-web`은 제품 소개·다운로드 사이트이므로 이 두 native 서비스에 포함하지

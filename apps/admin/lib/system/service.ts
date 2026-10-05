@@ -35,7 +35,7 @@ export function serviceConfig(env: Record<string, string | undefined>): { config
   const manager = (env.TASTEGEO_SERVICE_CONTROL ?? '').trim().toLowerCase();
   if (!manager || manager === 'off' || manager === 'none') return { config: null, reason: k('서비스 제어가 꺼져 있습니다(TASTEGEO_SERVICE_CONTROL).') };
   if (manager !== 'systemd' && manager !== 'windows') return { config: null, reason: kf('알 수 없는 서비스 관리자입니다: {0}', manager) };
-  const fallback = manager === 'systemd' ? 'tastegeo.service' : 'TasteGeo';
+  const fallback = manager === 'systemd' ? 'tastegeo-server.service' : 'tastegeo-server';
   const name = (env.TASTEGEO_SERVICE_NAME ?? '').trim() || fallback;
   if (!NAME.test(name)) return { config: null, reason: k('서비스 이름(TASTEGEO_SERVICE_NAME)이 올바르지 않습니다.') };
   return { config: { manager, name: manager === 'systemd' && !name.includes('.') ? `${name}.service` : name } };

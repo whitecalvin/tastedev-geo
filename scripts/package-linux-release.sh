@@ -136,7 +136,7 @@ for source_file in \
   "${source_dir}/packaging/linux/init-tastegeo-config.sh" \
   "${source_dir}/packaging/linux/apply-package-services.sh" \
   "${source_dir}/packaging/linux/open-admin.sh" \
-  "${source_dir}/packaging/linux/tastegeo.service.in" \
+  "${source_dir}/packaging/linux/tastegeo-server.service.in" \
   "${source_dir}/packaging/linux/tastegeo-admin.service.in" \
   "${source_dir}/apps/admin/scripts/hash-admin-password.mjs" \
   "${source_dir}/docs/native-config.example.json"; do
@@ -173,7 +173,7 @@ install -m 0755 "${source_dir}/packaging/linux/install-tastegeo.sh" "${package_r
 install -m 0755 "${source_dir}/packaging/linux/uninstall-tastegeo.sh" "${package_root}/uninstall-tastegeo.sh"
 install -m 0755 "${source_dir}/packaging/linux/init-tastegeo-config.sh" "${package_root}/init-tastegeo-config.sh"
 install -m 0755 "${source_dir}/packaging/linux/apply-package-services.sh" "${package_root}/apply-package-services.sh"
-install -m 0644 "${source_dir}/packaging/linux/tastegeo.service.in" "${package_root}/tastegeo.service.in"
+install -m 0644 "${source_dir}/packaging/linux/tastegeo-server.service.in" "${package_root}/tastegeo-server.service.in"
 install -m 0644 "${source_dir}/packaging/linux/tastegeo-admin.service.in" "${package_root}/tastegeo-admin.service.in"
 install -m 0644 "${source_dir}/packaging/linux/README-LINUX.txt" "${package_root}/README-LINUX.txt"
 install -m 0644 "${source_dir}/apps/admin/scripts/hash-admin-password.mjs" "${package_root}/hash-admin-password.mjs"
@@ -243,13 +243,13 @@ Keywords=gis;ogc;wms;wfs;map;geoserver;
 StartupNotify=true
 EOF
 sed 's|@TASTEGEO_BINARY@|/usr/bin/tastegeo-server|g' \
-  "${source_dir}/packaging/linux/tastegeo.service.in" \
-  >"${deb_root}/lib/systemd/system/tastegeo.service"
+  "${source_dir}/packaging/linux/tastegeo-server.service.in" \
+  >"${deb_root}/lib/systemd/system/tastegeo-server.service"
 sed -e "s|@NODE_BINARY@|${bundled_node_path}|g" -e 's|@ADMIN_SERVER@|/opt/tastegeo/admin/server.js|g' \
   -e 's|@ADMIN_ROOT@|/opt/tastegeo/admin|g' \
   "${source_dir}/packaging/linux/tastegeo-admin.service.in" \
   >"${deb_root}/lib/systemd/system/tastegeo-admin.service"
-chmod 0644 "${deb_root}/lib/systemd/system/tastegeo.service" "${deb_root}/lib/systemd/system/tastegeo-admin.service"
+chmod 0644 "${deb_root}/lib/systemd/system/tastegeo-server.service" "${deb_root}/lib/systemd/system/tastegeo-admin.service"
 install -m 0755 "${source_dir}/packaging/linux/init-tastegeo-config.sh" "${deb_root}/usr/libexec/tastegeo/init-config"
 install -m 0755 "${source_dir}/packaging/linux/apply-package-services.sh" "${deb_root}/usr/libexec/tastegeo/apply-package-services"
 install -m 0644 "${source_dir}/apps/admin/scripts/hash-admin-password.mjs" "${deb_root}/usr/libexec/tastegeo/hash-admin-password.mjs"
@@ -288,7 +288,7 @@ cat >"${deb_root}/DEBIAN/prerm" <<'EOF'
 #!/bin/sh
 set -e
 if [ "$1" = remove ] && command -v systemctl >/dev/null 2>&1; then
-  systemctl disable --now tastegeo-admin.service tastegeo.service || true
+  systemctl disable --now tastegeo-admin.service tastegeo-server.service tastegeo.service || true
 fi
 exit 0
 EOF
@@ -404,7 +404,7 @@ EOF
 
 %preun
 if [ "$1" -eq 0 ] && command -v systemctl >/dev/null 2>&1; then
-  systemctl disable --now tastegeo-admin.service tastegeo.service || true
+  systemctl disable --now tastegeo-admin.service tastegeo-server.service tastegeo.service || true
 fi
 exit 0
 

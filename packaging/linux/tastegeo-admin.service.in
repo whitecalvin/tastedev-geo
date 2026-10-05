@@ -1,8 +1,8 @@
 # Managed by the TASTEGEO package.
 [Unit]
-Description=TASTEGEO admin web console
-Wants=network-online.target tastegeo.service
-After=network-online.target tastegeo.service
+Description=tastegeo-admin — admin web console
+Wants=network-online.target tastegeo-server.service
+After=network-online.target tastegeo-server.service
 ConditionPathExists=/etc/tastegeo/admin.env
 
 [Service]

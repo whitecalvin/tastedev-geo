@@ -6,7 +6,7 @@ if [[ "${EUID}" -ne 0 ]]; then
   exit 1
 fi
 marker='# Managed by the TASTEGEO package.'
-for unit in tastegeo-admin.service tastegeo.service; do
+for unit in tastegeo-admin.service tastegeo-server.service tastegeo.service; do
   path="/etc/systemd/system/${unit}"
   if [[ -e "$path" ]] && grep -Fxq "$marker" "$path"; then
     systemctl disable --now "$unit" || true

@@ -1,6 +1,6 @@
 # Managed by the TASTEGEO package.
 [Unit]
-Description=TASTEGEO OGC spatial server
+Description=tastegeo-server — OGC spatial server
 Wants=network-online.target
 After=network-online.target
 ConditionPathExists=/etc/tastegeo/native.json

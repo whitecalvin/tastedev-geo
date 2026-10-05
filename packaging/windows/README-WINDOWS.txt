@@ -13,8 +13,8 @@ MSI / setup.exe
 ---------------
 The installer registers two native Windows services hosted by the signed tastegeo-service.exe:
 
-  tastegeo_server_<version>   tastegeo-server.exe   http://127.0.0.1:8081/ows
-  tastegeo_admin_<version>    node admin\server.js  http://127.0.0.1:6740
+  tastegeo-server             tastegeo-server.exe   http://127.0.0.1:8081/ows
+  tastegeo-admin              node admin\server.js  http://127.0.0.1:6740
 
 Both start automatically. Open http://127.0.0.1:6740 and sign in as "admin".
 The first password is in an administrators-only file:
@@ -47,7 +47,7 @@ Settings and data
 The installer creates these files only when they do not exist yet; upgrades and reinstalls keep them.
 Uninstalling removes the services and program files but keeps %ProgramData%\TASTEGEO.
 To publish your own GeoServer data directory, set data_dir in config\native.json and restart
-the tastegeo_server_<version> service.
+the tastegeo-server service.
 
 Sample data: like GeoServer, a first installation copies the sample workspaces topp, sf, tiger,
 nurc and ne (sample-data\ in the program folder) into an empty data\ folder. Existing servers

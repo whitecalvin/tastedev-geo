@@ -12,8 +12,8 @@ param(
 # TASTEGEO 설치본의 Windows 서비스 두 개를 등록 · 해제한다. MSI(WiX CustomAction) · NSIS(nsExec) 설치 프로그램이 부르고,
 # ZIP 을 푼 폴더에서는 관리자 PowerShell 로 직접 부른다: .\register-packaged-services.ps1 -Action Install
 #
-#   tastegeo_server_<판>  "tastegeo-service.exe" __windows-service services\server.json → tastegeo-server.exe
-#   tastegeo_admin_<판>   "tastegeo-service.exe" __windows-service services\admin.json  → node.exe admin\server.js
+#   tastegeo-server  "tastegeo-service.exe" __windows-service services\server.json → tastegeo-server.exe
+#   tastegeo-admin   "tastegeo-service.exe" __windows-service services\admin.json  → node.exe admin\server.js
 #
 # 처음 설치하면 %ProgramData%\TASTEGEO 아래에 설정(native.json · server.env · admin.env)을 만들고, 서버와 관리자 웹이
 # 서로 쓰는 bearer 토큰과 첫 관리자 비밀번호(setup\initial-admin-password, 관리자만 읽음)를 새로 만든다.
@@ -31,13 +31,22 @@ function Assert-Administrator {
     }
 }
 
-function Read-ServiceName([string]$Path, [string]$Prefix) {
+# 서비스 이름 규칙(tools/cross-platform-release/SERVICE-NAMING.ko.md): taste<제품>-<역할>, 표시 이름도 같고 판 번호가 없다.
+# 예전에는 판마다 이름이 달랐다(tastegeo_server_<판> · tastegeo_admin_<판>). 그런 서비스는 설치 · 제거 때 모두 지운다.
+function Read-ServiceName([string]$Path, [string]$Expected) {
     $name = (Get-Content -LiteralPath $Path -Raw).Trim()
-    if ($name -notmatch '^[A-Za-z0-9_.-]{1,256}$' -or
-        -not $name.StartsWith($Prefix, [StringComparison]::Ordinal)) {
-        throw "Invalid packaged TASTEGEO service name: $name"
+    if ($name -cne $Expected) {
+        throw "Invalid packaged TASTEGEO service name: $name (expected $Expected)"
     }
     return $name
+}
+
+function Remove-LegacyServices {
+    foreach ($pattern in @('tastegeo_admin_*', 'tastegeo_server_*')) {
+        foreach ($legacy in @(Get-Service -Name $pattern -ErrorAction SilentlyContinue)) {
+            Remove-PackagedService $legacy.Name
+        }
+    }
 }
 
 function Set-LocalServiceAccount([string]$Name) {
@@ -130,12 +139,13 @@ foreach ($requiredPath in @($serverNameFile, $adminNameFile)) {
         throw "Packaged service metadata is missing: $requiredPath"
     }
 }
-$serverServiceName = Read-ServiceName $serverNameFile 'tastegeo_server_'
-$adminServiceName = Read-ServiceName $adminNameFile 'tastegeo_admin_'
+$serverServiceName = Read-ServiceName $serverNameFile 'tastegeo-server'
+$adminServiceName = Read-ServiceName $adminNameFile 'tastegeo-admin'
 
 if ($Action -eq 'Uninstall') {
     Remove-PackagedService $adminServiceName
     Remove-PackagedService $serverServiceName
+    Remove-LegacyServices
     Write-Output "TASTEGEO Windows services removed: $serverServiceName, $adminServiceName (settings and data under $dataPath are kept)"
     exit 0
 }
@@ -264,6 +274,15 @@ if ($null -eq (Read-EnvironmentValue $adminEnvironment 'TASTEGEO_SERVICE_CONTROL
     # 대시보드의 서버 시작 · 종료 — 관리자 웹이 이 PC 의 서버 서비스를 sc.exe 로 다룬다(apps/admin/lib/system/service.ts).
     [IO.File]::AppendAllText($adminEnvironment, "TASTEGEO_SERVICE_CONTROL=windows`r`nTASTEGEO_SERVICE_NAME=$serverServiceName`r`n", (New-Object Text.UTF8Encoding($false)))
 }
+else {
+    # 예전 설치는 판이 붙은 서버 서비스 이름(tastegeo_server_<판>)을 적어 두었다. 처음 설치 때만 적어서, 판을 올리면 관리자 웹이
+    # 이미 지운 옛 서비스를 다루려 했다. 지금 이름으로 고친다.
+    $adminLines = [IO.File]::ReadAllLines($adminEnvironment)
+    $fixedLines = @($adminLines | ForEach-Object { if ($_ -match '^\s*TASTEGEO_SERVICE_NAME\s*=') { "TASTEGEO_SERVICE_NAME=$serverServiceName" } else { $_ } })
+    if (($fixedLines -join "`n") -cne ($adminLines -join "`n")) {
+        [IO.File]::WriteAllLines($adminEnvironment, [string[]]$fixedLines, (New-Object Text.UTF8Encoding($false)))
+    }
+}
 
 $serverSpecPath = Join-Path $serviceRoot 'server.json'
 $adminSpecPath = Join-Path $serviceRoot 'admin.json'
@@ -294,16 +313,18 @@ foreach ($path in @($serverSpecPath, $adminSpecPath, $serverEnvironment, $adminE
 & icacls.exe $installPath /grant '*S-1-5-19:(OI)(CI)RX' /T /C | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'Failed to grant LocalService read access to TASTEGEO.' }
 
+# 예전 이름(판이 붙은) 서비스를 먼저 멈추고 지운다 — 같은 포트를 쓰므로 새 서비스와 함께 돌 수 없다.
+Remove-LegacyServices
 $definitions = @(
     @{
         Name = $serverServiceName
-        DisplayName = 'TASTEGEO Server'
+        DisplayName = $serverServiceName
         Description = 'TASTEGEO OGC spatial server (WMS · WFS · WMTS · WCS · REST). Installed by the TASTEGEO product package.'
         BinaryPath = ('"{0}" __windows-service "{1}"' -f $hostExecutable, $serverSpecPath)
     },
     @{
         Name = $adminServiceName
-        DisplayName = 'TASTEGEO Admin'
+        DisplayName = $adminServiceName
         Description = "TASTEGEO admin web console on http://127.0.0.1:$AdminPort. Installed by the TASTEGEO product package."
         BinaryPath = ('"{0}" __windows-service "{1}"' -f $hostExecutable, $adminSpecPath)
     }

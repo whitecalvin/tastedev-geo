@@ -125,10 +125,12 @@ if ! grep -q '^TASTEGEO_MIGRATION_ROOT=' /etc/tastegeo/server.env; then
   echo 'TASTEGEO_MIGRATION_ROOT=/var/lib/tastegeo/migration' >>/etc/tastegeo/server.env
 fi
 if ! grep -q '^TASTEGEO_SERVICE_CONTROL=' /etc/tastegeo/admin.env; then
-  # 대시보드의 서버 시작 · 종료 — 관리자 웹이 이 장비의 tastegeo.service 를 systemctl 로 다룬다(apps/admin/lib/system/service.ts).
-  printf '%s\n' 'TASTEGEO_SERVICE_CONTROL=systemd' 'TASTEGEO_SERVICE_NAME=tastegeo.service' >>/etc/tastegeo/admin.env
+  # 대시보드의 서버 시작 · 종료 — 관리자 웹이 이 장비의 tastegeo-server.service 를 systemctl 로 다룬다(apps/admin/lib/system/service.ts).
+  printf '%s\n' 'TASTEGEO_SERVICE_CONTROL=systemd' 'TASTEGEO_SERVICE_NAME=tastegeo-server.service' >>/etc/tastegeo/admin.env
 fi
-# 관리자 웹(사용자 tastegeo)에게 tastegeo.service 의 start · stop · restart 만 허락한다. 다른 유닛 · 다른 동작은 그대로 막힌다.
+# 예전 설치가 적은 서버 유닛 이름(tastegeo.service)은 새 이름으로 고친다(서비스 이름 규칙 taste<제품>-<역할>).
+sed -i 's/^TASTEGEO_SERVICE_NAME=tastegeo\.service$/TASTEGEO_SERVICE_NAME=tastegeo-server.service/' /etc/tastegeo/admin.env
+# 관리자 웹(사용자 tastegeo)에게 tastegeo-server.service 의 start · stop · restart 만 허락한다. 다른 유닛 · 다른 동작은 그대로 막힌다.
 # JS 규칙을 읽는 polkit(0.106 이상)에서만 듣는다. 옛 polkit 이면 대시보드가 권한 없음을 알린다.
 if [ -d /usr/share/polkit-1/rules.d ] || [ -d /etc/polkit-1/rules.d ]; then
   install -d -m 0755 /etc/polkit-1/rules.d
@@ -137,7 +139,7 @@ if [ -d /usr/share/polkit-1/rules.d ] || [ -d /etc/polkit-1/rules.d ]; then
 polkit.addRule(function (action, subject) {
   if (action.id === "org.freedesktop.systemd1.manage-units" && subject.user === "tastegeo") {
     var verb = action.lookup("verb");
-    if (action.lookup("unit") === "tastegeo.service" && (verb === "start" || verb === "stop" || verb === "restart")) {
+    if (action.lookup("unit") === "tastegeo-server.service" && (verb === "start" || verb === "stop" || verb === "restart")) {
       return polkit.Result.YES;
     }
   }

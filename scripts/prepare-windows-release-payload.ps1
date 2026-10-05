@@ -22,8 +22,9 @@ $repositoryRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $payloadRoot = [IO.Path]::GetFullPath($PayloadDirectory)
 if (-not (Test-Path -LiteralPath $payloadRoot -PathType Container)) { throw "Payload directory is missing: $payloadRoot" }
 
-$serviceName = "tastegeo_server_$Version"
-$adminServiceName = "tastegeo_admin_$Version"
+# 서비스 이름 규칙(tools/cross-platform-release/SERVICE-NAMING.ko.md): taste<제품>-<역할>, 판 번호를 넣지 않는다.
+$serviceName = 'tastegeo-server'
+$adminServiceName = 'tastegeo-admin'
 $adminRoot = Join-Path $repositoryRoot 'apps\admin'
 $adminVersion = [string](Get-Content -LiteralPath (Join-Path $adminRoot 'package.json') -Raw | ConvertFrom-Json).version
 if ($adminVersion -cne $Version) {

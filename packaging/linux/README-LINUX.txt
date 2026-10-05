@@ -11,7 +11,7 @@ DEB (Ubuntu / Debian)
 The package bundles Node.js 24 for the admin console (/usr/lib/tastegeo/node) and starts two
 systemd services:
 
-  tastegeo.service         tastegeo-server        http://127.0.0.1:8081/ows
+  tastegeo-server.service  tastegeo-server        http://127.0.0.1:8081/ows
   tastegeo-admin.service   admin web console      http://127.0.0.1:6740
 
 Open http://127.0.0.1:6740 and sign in as "admin". The first password is:
@@ -42,7 +42,7 @@ Settings and data
   /srv/tastegeo/data           GeoServer data directory (read-only for the service)
   /var/lib/tastegeo            runtime state, /var/cache/tastegeo tile cache
 
-These files are created only when missing; upgrades keep them. Logs: journalctl -u tastegeo -u tastegeo-admin
+These files are created only when missing; upgrades keep them. Logs: journalctl -u tastegeo-server -u tastegeo-admin
 
 Sample data: like GeoServer, a first installation copies the sample workspaces topp, sf, tiger, nurc
 and ne (/usr/share/tastegeo/sample-data, or sample-data/ in the tar.gz) into an empty /srv/tastegeo/data.
@@ -55,7 +55,7 @@ Operators, roles and audit
 The admin.env administrator can add more operators in the console (Admin > Operators) with the
 roles viewer, editor or admin. Accounts are kept in /var/lib/tastegeo/admin/users.json and every
 login and change is appended to /var/lib/tastegeo/admin/audit.jsonl (Admin > Audit log).
-The dashboard can start, stop and restart tastegeo.service (polkit rule
+The dashboard can start, stop and restart tastegeo-server.service (polkit rule
 /etc/polkit-1/rules.d/50-tastegeo-admin.rules, admin role only).
 
 Single sign-on (OpenID Connect)
