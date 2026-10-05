@@ -45,7 +45,7 @@
       "fileName": "tastegeo_0.1.15_windows_x64.zip",
       "path": "artifacts/release/windows-x86_64/tastegeo_0.1.15_windows_x64.zip",
       "codeSigned": true,
-      "signaturePublisher": "지엑스소프트",
+      "signaturePublisher": "GXSOFT",
       "verification": {
         "type": "authenticode",
         "files": [
@@ -72,7 +72,7 @@
       "fileName": "tastegeo_0.1.15_windows_x64.msi",
       "path": "artifacts/release/windows-x86_64/tastegeo_0.1.15_windows_x64.msi",
       "codeSigned": true,
-      "signaturePublisher": "지엑스소프트",
+      "signaturePublisher": "GXSOFT",
       "verification": {
         "type": "authenticode",
         "files": ["artifacts/release/windows-x86_64/tastegeo_0.1.15_windows_x64.msi"],
@@ -86,7 +86,7 @@
       "fileName": "tastegeo_0.1.15_windows_x64-setup.exe",
       "path": "artifacts/release/windows-x86_64/tastegeo_0.1.15_windows_x64-setup.exe",
       "codeSigned": true,
-      "signaturePublisher": "지엑스소프트",
+      "signaturePublisher": "GXSOFT",
       "verification": {
         "type": "authenticode",
         "files": ["artifacts/release/windows-x86_64/tastegeo_0.1.15_windows_x64-setup.exe"],
