@@ -1,5 +1,6 @@
 import { connectionParameter } from '@/lib/tastegeo/migration';
 import { parseLayerGroup } from '@/lib/tastegeo/layer-group';
+import type { BundleDataRule, BundleGridSet, BundleService, BundleTileLayer } from './extras';
 
 // 카탈로그 설정 묶음 — GeoServer · TASTEGEO 사이에 설정을 옮기는 중립 꼴. 내보내기(lib/catalog-bundle/export.ts)는
 // 어느 서버의 REST 문서든 이 꼴로 바꾸고, 가져오기는 대상 서버의 REST 꼴로 다시 쓴다. 브라우저 · 서버 모두에서 쓴다.
@@ -54,16 +55,22 @@ export type CatalogBundle = {
   coverages: BundleCoverage[];
   layers: BundleLayer[];
   layerGroups: BundleLayerGroup[];
+  /** 카탈로그 밖의 설정(extras.ts) — 서비스 · 타일 격자 · 레이어별 타일 캐시 정책 · 데이터 접근 규칙. 옛 묶음에는 없다(빈 목록). */
+  services: BundleService[];
+  gridSets: BundleGridSet[];
+  tileLayers: BundleTileLayer[];
+  dataRules: BundleDataRule[];
   /** 내보내며 읽지 못한 것(권한 · 오류) — 묶음은 그래도 만든다. */
   warnings: string[];
 };
 
 export function emptyBundle(source: CatalogBundle['source'], root: BundleRoot, createdAt = new Date().toISOString()): CatalogBundle {
-  return { format: BUNDLE_FORMAT, version: BUNDLE_VERSION, createdAt, source, root, workspaces: [], styles: [], dataStores: [], featureTypes: [], coverageStores: [], coverages: [], layers: [], layerGroups: [], warnings: [] };
+  return { format: BUNDLE_FORMAT, version: BUNDLE_VERSION, createdAt, source, root, workspaces: [], styles: [], dataStores: [], featureTypes: [], coverageStores: [], coverages: [], layers: [], layerGroups: [], services: [], gridSets: [], tileLayers: [], dataRules: [], warnings: [] };
 }
 
 export function bundleSize(bundle: CatalogBundle): number {
-  return bundle.workspaces.length + bundle.styles.length + bundle.dataStores.length + bundle.featureTypes.length + bundle.coverageStores.length + bundle.coverages.length + bundle.layers.length + bundle.layerGroups.length;
+  return bundle.workspaces.length + bundle.styles.length + bundle.dataStores.length + bundle.featureTypes.length + bundle.coverageStores.length + bundle.coverages.length + bundle.layers.length + bundle.layerGroups.length
+    + bundle.services.length + bundle.gridSets.length + bundle.tileLayers.length + bundle.dataRules.length;
 }
 
 // ── REST 문서 → 중립 꼴 ───────────────────────────────────────────────────
@@ -181,6 +188,8 @@ export function retargetWorkspace(bundle: CatalogBundle, from: string, to: strin
       workspace: one.workspace === null ? null : ws(one.workspace),
       members: one.members.map((member) => ({ layer: retargetName(member.layer, from, to) ?? member.layer, style: retargetName(member.style, from, to) })),
     })),
+    tileLayers: bundle.tileLayers.map((one) => ({ ...one, layer: retargetName(one.layer, from, to) ?? one.layer })),
+    dataRules: bundle.dataRules.map((one) => ({ ...one, rule: one.rule.startsWith(`${from}.`) ? `${to}.${one.rule.slice(from.length + 1)}` : one.rule })),
   };
 }
 
@@ -200,7 +209,9 @@ export function parseBundle(value: unknown): CatalogBundle | null {
   const arrays = ['workspaces', 'styles', 'dataStores', 'featureTypes', 'coverageStores', 'coverages', 'layers', 'layerGroups'] as const;
   if (!arrays.every((key) => Array.isArray(bundle[key]))) return null;
   if (!bundle.source || !bundle.root) return null;
-  const size = arrays.reduce((sum, key) => sum + (bundle[key] as unknown[]).length, 0);
-  if (size > MAX_BUNDLE_ITEMS) return null;
-  return { ...bundle, warnings: Array.isArray(bundle.warnings) ? bundle.warnings : [] } as CatalogBundle;
+  const extras = ['services', 'gridSets', 'tileLayers', 'dataRules'] as const;
+  if (extras.some((key) => bundle[key] !== undefined && !Array.isArray(bundle[key]))) return null;
+  const filled = { ...bundle, services: bundle.services ?? [], gridSets: bundle.gridSets ?? [], tileLayers: bundle.tileLayers ?? [], dataRules: bundle.dataRules ?? [], warnings: Array.isArray(bundle.warnings) ? bundle.warnings : [] } as CatalogBundle;
+  if (bundleSize(filled) > MAX_BUNDLE_ITEMS) return null;
+  return filled;
 }

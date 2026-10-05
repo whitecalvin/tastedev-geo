@@ -1,6 +1,9 @@
 import { k, kf } from '@/lib/i18n/format';
 import type { RestReader } from './export';
 import { diffBundles, type DiffEntry } from './diff';
+import {
+  dataRulesFromRest, gridSetFromGeoServerXml, gridSetFromTasteGeo, serviceFromRest, tileLayerFromGeoServerXml, tileLayerFromTasteGeo, type ServiceId,
+} from './extras';
 import { applyImport, planImport, type ApplyResult, type PlanCategory, type PlanItem, type RestTarget } from './import';
 import {
   coverageFromRest, coverageStoreFromRest, dataStoreFromRest, emptyBundle, featureTypeFromRest, layerFromRest, layerGroupFromRest,
@@ -40,6 +43,7 @@ export async function captureBefore(bundle: CatalogBundle, plan: PlanItem[], rea
       return null;
     }
   };
+  let rules: unknown = undefined;
   for (const item of plan.filter((one) => one.action === 'update')) {
     const [workspace, name] = split(item.key);
     switch (item.category) {
@@ -84,6 +88,37 @@ export async function captureBefore(bundle: CatalogBundle, plan: PlanItem[], rea
         if (group) before.layerGroups.push(group);
         break;
       }
+      case 'service': {
+        const service = item.key.toLowerCase() as ServiceId;
+        const one = serviceFromRest(service, await safe(item.key, () => reader.json(`/rest/services/${service}/settings.json`)));
+        if (one) before.services.push(one);
+        break;
+      }
+      case 'gridset': {
+        if (target.kind === 'geoserver') {
+          const xml = await safe(item.key, () => reader.text(`/gwc/rest/gridsets/${enc(item.key)}.xml`));
+          const grid = xml ? gridSetFromGeoServerXml(xml) : null;
+          if (grid && !('problem' in grid)) before.gridSets.push(grid);
+        } else {
+          const grid = gridSetFromTasteGeo(await safe(item.key, () => reader.json(`/gwc/rest/gridsets/${enc(item.key)}.json`)));
+          if (grid) before.gridSets.push(grid);
+        }
+        break;
+      }
+      case 'tilelayer': {
+        const path = `/gwc/rest/layers/${enc(workspace!)}:${enc(name)}`;
+        // 기본값(만료 0 · 한도 0)이면 담지 않는 꼴이라, 되돌릴 때 0 으로 돌리도록 빈 정책을 남긴다.
+        const policy = target.kind === 'geoserver'
+          ? tileLayerFromGeoServerXml(item.key, (await safe(item.key, () => reader.text(`${path}.xml`))) ?? '')
+          : tileLayerFromTasteGeo(item.key, await safe(item.key, () => reader.json(`${path}.json`)));
+        before.tileLayers.push(policy ?? { layer: item.key, expireSeconds: 0, quotaBytes: target.kind === 'geoserver' ? null : 0 });
+        break;
+      }
+      case 'datarule': {
+        rules ??= await safe(kf('데이터 접근 규칙'), () => reader.json('/rest/security/acl/layers.json'));
+        before.dataRules.push(...dataRulesFromRest(rules).filter((one) => one.rule === item.key));
+        break;
+      }
       case 'workspace': break;
     }
   }
@@ -91,7 +126,7 @@ export async function captureBefore(bundle: CatalogBundle, plan: PlanItem[], rea
 }
 
 /** 새로 만든(성공한 create) 항목과 지울 경로 — 리소스 · 저장소는 딸린 레이어까지(recurse). */
-export function createdItems(bundle: CatalogBundle, results: ApplyResult[]): CreatedItem[] {
+export function createdItems(bundle: CatalogBundle, results: ApplyResult[], target: ServerKindName = 'tastegeo'): CreatedItem[] {
   const items: CreatedItem[] = [];
   for (const result of results.filter((one) => one.ok && one.action === 'create')) {
     const [workspace, name] = split(result.key);
@@ -112,7 +147,9 @@ export function createdItems(bundle: CatalogBundle, results: ApplyResult[]): Cre
         break;
       }
       case 'layergroup': path = workspace ? `${ws(workspace)}/layergroups/${enc(name)}.json` : `/rest/layergroups/${enc(name)}.json`; break;
-      case 'layer': break;
+      case 'gridset': path = `/gwc/rest/gridsets/${enc(result.key)}.${target === 'geoserver' ? 'xml' : 'json'}`; break;
+      case 'datarule': path = `/rest/security/acl/layers/${enc(result.key)}`; break;
+      case 'layer': case 'service': case 'tilelayer': break;
     }
     if (path) items.push({ category: result.category, key: result.key, path });
   }
@@ -120,7 +157,7 @@ export function createdItems(bundle: CatalogBundle, results: ApplyResult[]): Cre
 }
 
 /** 지우는 차례 — 그룹 → 리소스 → 저장소 → 스타일 → 워크스페이스(딸린 것부터). */
-const DELETE_ORDER: PlanCategory[] = ['layergroup', 'layer', 'coverage', 'featuretype', 'coveragestore', 'datastore', 'style', 'workspace'];
+const DELETE_ORDER: PlanCategory[] = ['datarule', 'tilelayer', 'service', 'layergroup', 'layer', 'coverage', 'featuretype', 'coveragestore', 'datastore', 'style', 'gridset', 'workspace'];
 
 /** 되돌리기 — 만든 것을 지우고, 바꾼 것을 남긴 상태로 덮어쓴다. */
 export async function undoImport(record: SnapshotRecord, rest: UndoTarget): Promise<UndoResult[]> {
@@ -160,6 +197,10 @@ export async function snapshotChanges(record: SnapshotRecord, reader: RestReader
     ...before.coverages.map((one) => ({ category: 'coverage' as const, key: key(one.workspace, one.name) })),
     ...before.layers.map((one) => ({ category: 'layer' as const, key: key(one.workspace, one.name) })),
     ...before.layerGroups.map((one) => ({ category: 'layergroup' as const, key: key(one.workspace, one.name) })),
+    ...before.services.map((one) => ({ category: 'service' as const, key: one.service.toUpperCase() })),
+    ...before.gridSets.map((one) => ({ category: 'gridset' as const, key: one.name })),
+    ...before.tileLayers.map((one) => ({ category: 'tilelayer' as const, key: one.layer })),
+    ...before.dataRules.map((one) => ({ category: 'datarule' as const, key: one.rule })),
   ].map((one) => ({ ...one, action: 'update' as const }));
   const now = await captureBefore(before, plan, reader, before.source);
   const created = await Promise.all(record.created.map(async (one) => ({ ...one, exists: await rest.exists(one.path.split('?')[0]).catch(() => false) })));

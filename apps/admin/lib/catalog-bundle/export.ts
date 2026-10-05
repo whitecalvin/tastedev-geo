@@ -4,6 +4,10 @@ import {
   MAX_BUNDLE_ITEMS, bundleSize, coverageFromRest, coverageStoreFromRest, dataStoreFromRest, emptyBundle, featureTypeFromRest,
   layerFromRest, layerGroupFromRest, localName, type BundleRoot, type CatalogBundle,
 } from './model';
+import {
+  BUILTIN_GRIDSETS, SERVICES, dataRulesFromRest, gridSetFromGeoServerXml, gridSetFromTasteGeo, gridSetNames, serviceFromRest,
+  tileLayerFromGeoServerXml, tileLayerFromTasteGeo,
+} from './extras';
 
 // 내보내기 — 한 연결(GeoServer · TASTEGEO)의 REST 를 읽어(읽기만) 고른 노드부터 중립 묶음을 만든다(model.ts).
 // 레이어 · 그룹 · 리소스를 내보내면 그 저장소와 쓰는 스타일까지 담아, 다른 곳에 붙여넣어도 혼자 서게 한다.
@@ -161,6 +165,54 @@ export async function exportBundle(reader: RestReader, source: CatalogBundle['so
     case 'layergroup': await addWorkspace(root.workspace); await addLayerGroup(root.workspace, root.name, true); break;
     case 'style': if (root.workspace) await addWorkspace(root.workspace); await addStyle(root.workspace, root.name); break;
   }
+  await addExtras(reader, bundle, root, safe);
   if (full()) bundle.warnings.push(kf('항목이 {0}개를 넘어 나머지는 담지 않았습니다.', MAX_BUNDLE_ITEMS));
   return bundle;
+}
+
+/** GWC 레이어 이름(ws:이름) — 콜론은 그대로 둔다. */
+const gwcLayer = (workspace: string, name: string) => `${enc(workspace)}:${enc(name)}`;
+
+/**
+ * 카탈로그 밖의 설정 — 서버 전체면 서비스 설정 · 사용자 정의 타일 격자 · 접근 규칙 전부, 그 밖에는 담은 레이어의
+ * 타일 캐시 정책과 그 레이어(워크스페이스)의 접근 규칙. 접근 규칙은 GeoServer 에만 있다.
+ */
+async function addExtras(reader: RestReader, bundle: CatalogBundle, root: BundleRoot, safe: <T>(label: string, run: () => Promise<T>) => Promise<T | null>) {
+  const geoserver = bundle.source.kind === 'geoserver';
+  if (root.kind === 'server') {
+    for (const service of SERVICES) {
+      const one = serviceFromRest(service, await safe(kf('{0} 서비스 설정', service.toUpperCase()), () => reader.json(`/rest/services/${service}/settings.json`)));
+      if (one) bundle.services.push(one);
+    }
+    const names = geoserver
+      ? gridSetNames(await reader.text('/gwc/rest/gridsets').catch(() => ''))
+      : gridSetNames(await reader.json('/gwc/rest/gridsets.json').catch(() => null));
+    for (const name of names.filter((one) => !BUILTIN_GRIDSETS.has(one))) {
+      if (geoserver) {
+        const xml = await safe(kf('타일 격자 {0}', name), () => reader.text(`/gwc/rest/gridsets/${enc(name)}.xml`));
+        if (!xml) continue;
+        const grid = gridSetFromGeoServerXml(xml);
+        if ('problem' in grid) bundle.warnings.push(kf('타일 격자 {0} 은(는) TASTEGEO 꼴(256 픽셀 · 단마다 해상도 반)이 아니어서 담지 않았습니다.', name));
+        else bundle.gridSets.push(grid);
+      } else {
+        const grid = gridSetFromTasteGeo(await safe(kf('타일 격자 {0}', name), () => reader.json(`/gwc/rest/gridsets/${enc(name)}.json`)));
+        if (grid) bundle.gridSets.push(grid);
+      }
+    }
+  }
+  // 타일 캐시 정책 — 캐시하지 않는 레이어(404)는 조용히 건너뛴다.
+  await pool(bundle.layers, async (layer) => {
+    const name = `${layer.workspace}:${layer.name}`;
+    const path = `/gwc/rest/layers/${gwcLayer(layer.workspace, layer.name)}`;
+    const policy = geoserver
+      ? tileLayerFromGeoServerXml(name, await reader.text(`${path}.xml`).catch(() => ''))
+      : tileLayerFromTasteGeo(name, await reader.json(`${path}.json`).catch(() => null));
+    if (policy) bundle.tileLayers.push(policy);
+  });
+  bundle.tileLayers.sort((a, b) => a.layer.localeCompare(b.layer));
+  if (geoserver) {
+    const rules = await reader.json('/rest/security/acl/layers.json').catch(() => null);
+    const filter = root.kind === 'server' ? {} : root.kind === 'workspace' ? { workspace: root.workspace } : { layers: bundle.layers.map((one) => `${one.workspace}:${one.name}`) };
+    bundle.dataRules.push(...dataRulesFromRest(rules, filter));
+  }
 }

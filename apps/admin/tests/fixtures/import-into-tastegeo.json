@@ -58,5 +58,11 @@
     "path": "/rest/layergroups.json",
     "body": "{\"layerGroup\":{\"name\":\"everything\",\"publishables\":{\"published\":[{\"name\":\"topp:roads\"}]},\"styles\":{\"style\":[{\"name\":\"line\"}]},\"title\":\"전체\"}}",
     "contentType": "application/json"
+  },
+  {
+    "method": "PUT",
+    "path": "/gwc/rest/gridsets/city-5186.json",
+    "body": "{\"gridSet\":{\"name\":\"city-5186\",\"epsg\":5186,\"originX\":-30000,\"originY\":-60000,\"tilesWide\":1,\"tilesHigh\":1,\"resolution\":2048,\"maxLevel\":12}}",
+    "contentType": "application/json"
   }
 ]

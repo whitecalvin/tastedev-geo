@@ -149,6 +149,9 @@ describe('TASTEGEO replay fixture', () => {
     bundle.layers[0].styles = ['line'];
     // 전역 그룹 — 어느 워크스페이스의 레이어든 담는다.
     bundle.layerGroups.push({ workspace: null, name: 'everything', title: '전체', members: [{ layer: 'topp:roads', style: 'line' }] });
+    // 서비스 설정 · 사용자 정의 타일 격자(카탈로그 밖).
+    bundle.services = [{ service: 'wms', enabled: true, title: '도로 지도', abstract: '시험', serviceLevel: null, maxFeatures: null }];
+    bundle.gridSets = [{ name: 'city-5186', epsg: 5186, originX: -30000, originY: -60000, tilesWide: 1, tilesHigh: 1, resolution: 2048, maxLevel: 12 }];
     // GeoServer 의 data_dir 상대 경로(file:data/…)는 TASTEGEO 의 data_dir 에서도 그대로 쓴다.
     bundle.dataStores.push({ workspace: 'topp', name: 'files', kind: 'shapefile', type: 'Shapefile', params: { url: 'file:data/files' } });
     const options = skip({ [storeKeyOf('datastore', 'topp', 'pg')]: { secretReference: 'TOPP_PG' } });
@@ -165,5 +168,51 @@ describe('TASTEGEO replay fixture', () => {
       if (process.env.UPDATE_FIXTURES === '1') writeFileSync(fixture, text);
       assert.equal(readFileSync(fixture, 'utf8').replace(/\r\n/g, '\n'), text, name);
     }
+  });
+});
+
+describe('settings beyond the catalog on import', () => {
+  const extras = (): CatalogBundle => ({
+    ...geoserverBundle(),
+    services: [{ service: 'wms', enabled: true, title: '지도', abstract: '요약', serviceLevel: null, maxFeatures: null }],
+    gridSets: [{ name: 'city', epsg: 5186, originX: 0, originY: 0, tilesWide: 1, tilesHigh: 1, resolution: 1024, maxLevel: 2 }],
+    tileLayers: [{ layer: 'topp:roads', expireSeconds: 3600, quotaBytes: 1024 }],
+    dataRules: [{ rule: 'topp.roads.r', roles: ['ROLE_A'] }],
+  });
+  const overwrite = (stores: ImportOptions['stores'] = {}): ImportOptions => ({ conflict: 'overwrite', stores });
+
+  it('writes services, gridsets and tile policies into TASTEGEO, and blocks data rules there', async () => {
+    const { rest, sent } = target();
+    const options = overwrite({ [storeKeyOf('datastore', 'topp', 'pg')]: { secretReference: 'TOPP_PG' } });
+    const plan = await planImport(extras(), 'tastegeo', options, rest);
+    assert.deepEqual(actions(plan).slice(-4), ['service WMS update', 'gridset city create', 'tilelayer topp:roads update', 'datarule topp.roads.r blocked']);
+    await applyImport(extras(), 'tastegeo', options, plan, rest);
+    const by = (path: string) => sent.find((one) => one.path === path);
+    assert.deepEqual(JSON.parse(by('/rest/services/wms/settings.json')!.body), { wms: { enabled: true, title: '지도', abstract: '요약' } });
+    assert.equal(by('/gwc/rest/gridsets/city.json')?.method, 'PUT');
+    assert.deepEqual(JSON.parse(by('/gwc/rest/layers/topp:roads.json')!.body), { GeoServerLayer: { name: 'topp:roads', expireCache: 3600, tastegeo: { quotaBytes: 1024 } } });
+    assert.ok(!sent.some((one) => one.path.includes('/security/')));
+    assert.equal((await planImport(extras(), 'tastegeo', skip(), rest)).find((one) => one.category === 'service')?.action, 'skip', 'services change only on overwrite');
+  });
+
+  it('writes a TASTEGEO bundle\'s extras into GeoServer: GWC XML, expiry only, rules', async () => {
+    const sent: Array<{ method: string; path: string; body: string }> = [];
+    const existing = ['/rest/workspaces/topp/layers/roads.json', '/gwc/rest/layers/topp:roads.xml'];
+    const rest: RestTarget = {
+      exists: async (path) => existing.includes(path),
+      read: async (path) => (path === '/rest/security/acl/layers.json' ? JSON.stringify({ 'topp.roads.r': 'OLD' }) : path.endsWith('topp:roads.xml') ? '<GeoServerLayer><name>topp:roads</name><enabled>true</enabled></GeoServerLayer>' : null),
+      send: async (method, path, body) => { sent.push({ method, path, body }); return { ok: true, status: 200, message: '' }; },
+    };
+    const bundle: CatalogBundle = { ...emptyBundle({ name: 'tg', kind: 'tastegeo' }, { kind: 'server' }), services: extras().services, gridSets: extras().gridSets, tileLayers: extras().tileLayers, dataRules: [...extras().dataRules, { rule: 'topp.*.w', roles: ['ADMIN'] }] };
+    const plan = await planImport(bundle, 'geoserver', overwrite(), rest);
+    assert.deepEqual(actions(plan), ['service WMS update', 'gridset city create', 'tilelayer topp:roads update', 'datarule topp.roads.r update', 'datarule topp.*.w create']);
+    assert.match(plan.find((one) => one.category === 'tilelayer')?.reason ?? '', /용량 한도/);
+    await applyImport(bundle, 'geoserver', overwrite(), plan, rest);
+    assert.deepEqual(JSON.parse(sent[0].body), { wms: { enabled: true, title: '지도', abstrct: '요약' } });
+    assert.equal(sent[1].method, 'POST');
+    assert.match(sent[1].body, /^<gridSet><name>city<\/name><srs><number>5186<\/number>/);
+    assert.equal(sent[2].body, '<GeoServerLayer><name>topp:roads</name><enabled>true</enabled><expireCache>3600</expireCache></GeoServerLayer>');
+    assert.deepEqual([sent[3].method, JSON.parse(sent[3].body)], ['POST', { 'topp.*.w': 'ADMIN' }]);
+    assert.deepEqual([sent[4].method, JSON.parse(sent[4].body)], ['PUT', { 'topp.roads.r': 'ROLE_A' }]);
   });
 });

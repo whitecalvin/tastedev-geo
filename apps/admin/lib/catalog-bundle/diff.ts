@@ -45,10 +45,14 @@ function itemsOf(bundle: CatalogBundle): Record<PlanCategory, Item[]> {
       key: nameKey(one.workspace, one.name),
       fields: { title: one.title, members: one.members.map((member) => `${member.layer}|${member.style ? localName(member.style) : ''}`) },
     })),
+    service: bundle.services.map((one) => ({ key: one.service.toUpperCase(), fields: { enabled: one.enabled, title: one.title, abstract: one.abstract, serviceLevel: one.serviceLevel, maxFeatures: one.maxFeatures } })),
+    gridset: bundle.gridSets.map((one) => ({ key: one.name, fields: { epsg: one.epsg, originX: one.originX, originY: one.originY, tilesWide: one.tilesWide, tilesHigh: one.tilesHigh, resolution: one.resolution, maxLevel: one.maxLevel } })),
+    tilelayer: bundle.tileLayers.map((one) => ({ key: one.layer, fields: { expireSeconds: one.expireSeconds, quotaBytes: one.quotaBytes } })),
+    datarule: bundle.dataRules.map((one) => ({ key: one.rule, fields: { roles: one.roles } })),
   };
 }
 
-const CATEGORIES: PlanCategory[] = ['workspace', 'style', 'datastore', 'coveragestore', 'featuretype', 'coverage', 'layer', 'layergroup'];
+const CATEGORIES: PlanCategory[] = ['workspace', 'style', 'datastore', 'coveragestore', 'featuretype', 'coverage', 'layer', 'layergroup', 'service', 'gridset', 'tilelayer', 'datarule'];
 
 /** 원본 → 대상 차이. 한쪽이 모르는 값(null)은 다르다고 보지 않는다(옛 서버 · 읽지 못한 칸). */
 export function diffBundles(source: CatalogBundle, target: CatalogBundle): DiffEntry[] {
@@ -108,6 +112,10 @@ export function pickBundle(source: CatalogBundle, diff: DiffEntry[], selected: S
     coverages: source.coverages.filter((one) => picked('coverage', one.workspace, one.name)),
     layers: source.layers.filter((one) => picked('layer', one.workspace, one.name)),
     layerGroups: source.layerGroups.filter((one) => picked('layergroup', one.workspace, one.name)),
+    services: source.services.filter((one) => has('service', one.service.toUpperCase())),
+    gridSets: source.gridSets.filter((one) => has('gridset', one.name)),
+    tileLayers: source.tileLayers.filter((one) => has('tilelayer', one.layer)),
+    dataRules: source.dataRules.filter((one) => has('datarule', one.rule)),
   };
   const used = new Set<string>();
   for (const one of [...bundle.dataStores, ...bundle.coverageStores, ...bundle.featureTypes, ...bundle.coverages, ...bundle.layers]) used.add(one.workspace);

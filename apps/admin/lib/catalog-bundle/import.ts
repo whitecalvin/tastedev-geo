@@ -1,6 +1,7 @@
 import { k } from '@/lib/i18n/format';
 import { groupPayload } from '@/lib/tastegeo/layer-group';
 import type { BundleCoverageStore, BundleDataStore, CatalogBundle, ServerKindName } from './model';
+import { dataRuleDocument, gridSetGeoServerXml, gridSetTasteGeoDocument, serviceDocument, tileLayerTasteGeoDocument, withGeoServerExpiry } from './extras';
 
 // 가져오기 — 중립 묶음(model.ts)을 대상 서버(GeoServer · TASTEGEO)의 REST 꼴로 쓴다. 먼저 planImport 로 항목마다
 // 만들기 · 바꾸기 · 건너뛰기 · 막힘을 정하고(대상에 있는지 읽기만), applyImport 가 의존 차례대로 쓴다.
@@ -10,7 +11,8 @@ import type { BundleCoverageStore, BundleDataStore, CatalogBundle, ServerKindNam
 
 export type StoreSettings = { secretReference?: string; url?: string; host?: string; port?: string; database?: string; schema?: string; user?: string; password?: string };
 export type ImportOptions = { conflict: 'skip' | 'overwrite'; stores: Record<string, StoreSettings> };
-export type PlanCategory = 'workspace' | 'style' | 'datastore' | 'featuretype' | 'coveragestore' | 'coverage' | 'layer' | 'layergroup';
+export type PlanCategory = 'workspace' | 'style' | 'datastore' | 'featuretype' | 'coveragestore' | 'coverage' | 'layer' | 'layergroup'
+  | 'service' | 'gridset' | 'tilelayer' | 'datarule';
 export type PlanAction = 'create' | 'update' | 'skip' | 'blocked';
 export type PlanItem = {
   category: PlanCategory;
@@ -27,10 +29,12 @@ export type ApplyResult = PlanItem & { ok: boolean; status?: number; message?: s
 
 export type RestTarget = {
   exists(path: string): Promise<boolean>;
+  /** 글 그대로 읽기(없으면 null) — GWC 레이어 XML · 접근 규칙처럼 고쳐서 다시 써야 할 때. */
+  read?(path: string): Promise<string | null>;
   send(method: 'POST' | 'PUT', path: string, body: string, contentType: string): Promise<{ ok: boolean; status: number; message: string }>;
 };
 
-export const CATEGORY_ORDER: PlanCategory[] = ['workspace', 'style', 'datastore', 'coveragestore', 'featuretype', 'coverage', 'layer', 'layergroup'];
+export const CATEGORY_ORDER: PlanCategory[] = ['workspace', 'style', 'datastore', 'coveragestore', 'featuretype', 'coverage', 'layer', 'layergroup', 'service', 'gridset', 'tilelayer', 'datarule'];
 
 const enc = encodeURIComponent;
 const ws = (workspace: string) => `/rest/workspaces/${enc(workspace)}`;
@@ -165,7 +169,45 @@ export async function planImport(bundle: CatalogBundle, target: ServerKindName, 
     }
     plan.push({ category: 'layergroup', key: one.workspace ? `${one.workspace}:${one.name}` : one.name, action, reason });
   }
+
+  // 서비스 설정은 늘 있으므로 덮어쓰기일 때만 바꾼다.
+  for (const one of bundle.services) {
+    const action: PlanAction = options.conflict === 'overwrite' ? 'update' : 'skip';
+    plan.push({ category: 'service', key: one.service.toUpperCase(), action, ...(action === 'skip' ? { reason: k('서비스 설정은 덮어쓰기를 고르면 바꿉니다.') } : {}) });
+  }
+  for (const { one, exists } of await pool(bundle.gridSets, async (one) => ({ one, exists: await rest.exists(gridSetPath(target, one.name)) }))) {
+    const action = decide(exists, true);
+    plan.push({ category: 'gridset', key: one.name, action, ...already(action) });
+  }
+  // 타일 캐시 정책 — 레이어가 있거나 이번에 생길 때. GeoServer 는 그 레이어의 타일 캐시가 켜져 있어야 하고, 용량 한도는 받지 않는다.
+  for (const one of bundle.tileLayers) {
+    const [workspace, name] = [one.layer.slice(0, one.layer.indexOf(':')), one.layer.slice(one.layer.indexOf(':') + 1)];
+    const fresh = resourceAction.get(one.layer) === 'create';
+    const present = fresh || await rest.exists(paths.layer(workspace, name));
+    let action: PlanAction = fresh ? 'update' : decide(true, true);
+    let reason: string | undefined = action === 'skip' ? k('대상에 이미 있습니다.') : undefined;
+    if (!present) { action = 'blocked'; reason = k('레이어가 대상에 없습니다.'); }
+    else if (target === 'geoserver' && !fresh && !await rest.exists(`/gwc/rest/layers/${gwcName(one.layer)}.xml`)) { action = 'blocked'; reason = k('대상에서 이 레이어의 타일 캐시가 꺼져 있습니다.'); }
+    else if (target === 'geoserver' && fresh) { action = 'blocked'; reason = k('GeoServer 에서 새 레이어의 타일 캐시는 게시한 뒤에 맞춥니다.'); }
+    else if (target === 'geoserver' && action === 'update' && one.quotaBytes) reason = k('용량 한도는 GeoServer 로 옮기지 못합니다(만료만 옮깁니다).');
+    if (target === 'geoserver' && action === 'update' && one.expireSeconds === null) { action = 'blocked'; reason = k('용량 한도는 GeoServer 로 옮기지 못합니다(만료만 옮깁니다).'); }
+    plan.push({ category: 'tilelayer', key: one.layer, action, ...(reason ? { reason } : {}) });
+  }
+  if (bundle.dataRules.length) {
+    const current = target === 'geoserver' ? parseRules(await rest.read?.('/rest/security/acl/layers.json')) : {};
+    for (const one of bundle.dataRules) {
+      if (target === 'tastegeo') { plan.push({ category: 'datarule', key: one.rule, action: 'blocked', reason: k('TASTEGEO 는 레이어별 데이터 접근 규칙을 받지 않습니다. 보안 설정에서 역할로 다시 정하세요.') }); continue; }
+      const action = decide(one.rule in current, true);
+      plan.push({ category: 'datarule', key: one.rule, action, ...already(action) });
+    }
+  }
   return plan;
+}
+
+const gwcName = (layer: string) => { const at = layer.indexOf(':'); return `${enc(layer.slice(0, at))}:${enc(layer.slice(at + 1))}`; };
+const gridSetPath = (target: ServerKindName, name: string) => `/gwc/rest/gridsets/${enc(name)}.${target === 'geoserver' ? 'xml' : 'json'}`;
+function parseRules(text: string | null | undefined): Record<string, string> {
+  try { const value = JSON.parse(text ?? '{}'); return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, string> : {}; } catch { return {}; }
 }
 
 const json = (value: unknown) => JSON.stringify(value);
@@ -264,6 +306,34 @@ export async function applyImport(bundle: CatalogBundle, target: ServerKindName,
     const collection = one.workspace ? `${ws(one.workspace)}/layergroups.json` : '/rest/layergroups.json';
     if (item?.action === 'create') await run(item, 'POST', collection, json(document));
     else await run(item, 'PUT', paths.layergroup(one.workspace, one.name), json(document));
+  }
+  for (const one of bundle.services) {
+    await run(actionOf('service', one.service.toUpperCase()), 'PUT', `/rest/services/${one.service}/settings.json`, json(serviceDocument(one, target)));
+  }
+  for (const one of bundle.gridSets) {
+    const item = actionOf('gridset', one.name);
+    if (target === 'geoserver') await run(item, item?.action === 'create' ? 'POST' : 'PUT', gridSetPath(target, one.name), gridSetGeoServerXml(one), 'application/xml');
+    else await run(item, 'PUT', gridSetPath(target, one.name), json(gridSetTasteGeoDocument(one)));
+  }
+  for (const one of bundle.tileLayers) {
+    const item = actionOf('tilelayer', one.layer);
+    if (!item || item.action !== 'update') continue;
+    if (target === 'tastegeo') { await run(item, 'PUT', `/gwc/rest/layers/${gwcName(one.layer)}.json`, json(tileLayerTasteGeoDocument(one))); continue; }
+    // GWC 는 레이어 문서를 통째로 바꾸므로 지금 문서를 읽어 만료만 고쳐 보낸다.
+    const current = await rest.read?.(`/gwc/rest/layers/${gwcName(one.layer)}.xml`).catch(() => null);
+    if (!current) { results.push({ ...item, ok: false, message: k('대상에서 이 레이어의 타일 캐시가 꺼져 있습니다.') }); continue; }
+    await run(item, 'PUT', `/gwc/rest/layers/${gwcName(one.layer)}.xml`, withGeoServerExpiry(current, one.expireSeconds ?? 0), 'application/xml');
+  }
+  // 접근 규칙(GeoServer) — 새 규칙은 POST, 있는 규칙은 PUT 으로 한 번에.
+  for (const action of ['create', 'update'] as const) {
+    const rules = bundle.dataRules.filter((one) => actionOf('datarule', one.rule)?.action === action);
+    if (!rules.length) continue;
+    try {
+      const response = await rest.send(action === 'create' ? 'POST' : 'PUT', '/rest/security/acl/layers.json', json(dataRuleDocument(rules)), 'application/json');
+      for (const one of rules) results.push({ ...actionOf('datarule', one.rule)!, ok: response.ok, status: response.status, message: response.message });
+    } catch (error) {
+      for (const one of rules) results.push({ ...actionOf('datarule', one.rule)!, ok: false, message: error instanceof Error ? error.message : String(error) });
+    }
   }
   return results;
 }

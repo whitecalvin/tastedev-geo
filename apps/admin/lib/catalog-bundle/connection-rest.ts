@@ -29,6 +29,10 @@ export function targetFor(connection: ServerConnection): UndoTarget {
       try { await tasteGeoRequest(path, { headers: { accept: 'application/json' } }, undefined, connection); return true; }
       catch (error) { if (error instanceof TasteGeoClientError && error.body.status === 404) return false; throw error; }
     },
+    read: async (path) => {
+      try { return await (await tasteGeoRequest(path, { headers: { accept: 'application/json, application/xml' } }, undefined, connection)).text(); }
+      catch (error) { if (error instanceof TasteGeoClientError && error.body.status === 404) return null; throw error; }
+    },
     send: (method, path, body, contentType) => send(connection, method, path, body, contentType),
     remove: (path) => send(connection, 'DELETE', path),
   };

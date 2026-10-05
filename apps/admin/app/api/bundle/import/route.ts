@@ -65,7 +65,7 @@ export const POST = audited(async (request: Request) => {
       id: newSnapshotId(), createdAt: new Date().toISOString(), user: (await getAdminSession())?.username ?? null,
       server: { id: connection.id, name: connection.name, kind: target },
       label: `${bundle.source.name} › ${bundleRootLabel(bundle.root)}`,
-      created: createdItems(bundle, results), before,
+      created: createdItems(bundle, results, target), before,
       summary: { ok: results.filter((one) => one.ok).length, failed: results.filter((one) => !one.ok).length },
       undoneAt: null,
     };
