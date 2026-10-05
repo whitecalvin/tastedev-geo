@@ -17,6 +17,7 @@ import { PropertyPanel } from '@/components/property-panel';
 import { installRequestLog } from '@/components/request-log';
 import { BulkHost } from '@/components/bulk-actions';
 import { BundleImportHost } from '@/components/catalog-bundle';
+import { SnapshotsHost } from '@/components/catalog-snapshots';
 import { ServerSwitcher } from '@/components/servers/server-switcher';
 import { activeServer, useServers, type ServerStatus, initialState, InitialServersContext, type InitialServers, useSeedServers } from '@/components/servers/server-store';
 import { AnnouncementPreferenceToggle } from '@/components/announcements/announcement-preference-toggle';
@@ -295,6 +296,7 @@ function Shell({ children, user }: Omit<Props, 'initialServers'>) {
       {palette.dialog}
       <BulkHost />
       <BundleImportHost />
+      <SnapshotsHost />
 
       <dialog ref={sheetRef} aria-label={t('전체 메뉴')} className="mb-0 mt-auto w-full max-w-none border-t border-line bg-surface p-0 pb-[env(safe-area-inset-bottom)] text-ink" onClick={(event) => { if (event.target === sheetRef.current) sheetRef.current?.close(); }}>
         <div className="flex items-center justify-between border-b border-line px-4 py-3">

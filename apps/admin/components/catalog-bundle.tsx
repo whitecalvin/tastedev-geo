@@ -1,12 +1,15 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Check, CircleAlert, LoaderCircle, X } from 'lucide-react';
+import { Check, CircleAlert, LoaderCircle, Undo2, X } from 'lucide-react';
 import type { ApiErrorBody } from '@/lib/tastegeo/types';
 import { bundleSize, bundleWorkspaces, parseBundle, type BundleRoot, type CatalogBundle } from '@/lib/catalog-bundle/model';
-import { CATEGORY_ORDER, storeDefaults, storeFields, type ApplyResult, type PlanCategory, type PlanItem, type StoreSettings } from '@/lib/catalog-bundle/import';
+import { CATEGORY_ORDER, storeDefaults, storeFields, type ApplyResult, type PlanItem, type StoreSettings } from '@/lib/catalog-bundle/import';
 import { bundleRootLabel } from '@/lib/catalog-bundle/tree-root';
-import { buttonClass, dialogClass, inputClass, labelClass, primaryButtonClass } from '@/lib/ui';
+import { CATEGORY_LABEL } from '@/lib/catalog-bundle/labels';
+import type { UndoResult } from '@/lib/catalog-bundle/snapshot';
+import { undoSnapshot, UndoResults } from '@/components/catalog-snapshots';
+import { buttonClass, dangerButtonClass, dialogClass, inputClass, labelClass, primaryButtonClass } from '@/lib/ui';
 import { useServers } from '@/components/servers/server-store';
 import { k } from '@/lib/i18n/format';
 import { tr, useT } from '@/lib/i18n/client';
@@ -116,10 +119,6 @@ export function BundleImportHost() {
   return open ? <ImportDialog key={`${open.serverId}|${open.workspace}|${open.source.bundle.createdAt}|${open.source.label}`} open={open} /> : null;
 }
 
-export const CATEGORY_LABEL: Record<PlanCategory, string> = {
-  workspace: k('워크스페이스'), style: k('스타일'), datastore: k('데이터스토어'), coveragestore: k('커버리지스토어'),
-  featuretype: k('피처 타입'), coverage: k('커버리지'), layer: k('레이어'), layergroup: k('레이어 그룹'),
-};
 const ACTION_LABEL: Record<PlanItem['action'], string> = { create: k('만들기'), update: k('바꾸기'), skip: k('건너뜀'), blocked: k('막힘') };
 const ACTION_TONE: Record<PlanItem['action'], string> = {
   create: 'text-[var(--ok)]', update: 'text-accent', skip: 'text-muted', blocked: 'text-danger',
@@ -146,6 +145,11 @@ function ImportDialog({ open }: { open: NonNullable<ImportOpen> }) {
   const [results, setResults] = useState<ApplyResult[] | null>(null);
   const [applying, setApplying] = useState(false);
   const [applyError, setApplyError] = useState<string | null>(null);
+  // 적용하며 남긴 스냅샷 — 바로 되돌릴 수 있다(가져오기 기록에서도).
+  const [snapshotId, setSnapshotId] = useState<string | null>(null);
+  const [undoState, setUndoState] = useState<'idle' | 'confirm' | 'running'>('idle');
+  const [undone, setUndone] = useState<UndoResult[] | null>(null);
+  const [undoError, setUndoError] = useState<string | null>(null);
   const sequence = useRef(0);
   // 연결 정보를 받을 저장소 — 만들거나 바꿀 것, 정보가 모자라 막힌 것. 한 번 보인 칸은 값을 넣어도 남긴다.
   const [shown, setShown] = useState<string[]>([]);
@@ -205,8 +209,8 @@ function ImportDialog({ open }: { open: NonNullable<ImportOpen> }) {
     try {
       const response = await fetch('/api/bundle/import', { method: 'POST', headers: { 'content-type': 'application/json' }, body, cache: 'no-store' });
       if (!response.ok) { setApplyError(await errorOf(response)); return; }
-      const payload = await response.json() as { plan: PlanItem[]; results: ApplyResult[] };
-      setPlan(payload.plan); setResults(payload.results);
+      const payload = await response.json() as { plan: PlanItem[]; results: ApplyResult[]; snapshotId?: string | null };
+      setPlan(payload.plan); setResults(payload.results); setSnapshotId(payload.snapshotId ?? null);
       open.onDone?.();
     } catch (error) {
       setApplyError(error instanceof Error ? error.message : String(error));
@@ -300,8 +304,28 @@ function ImportDialog({ open }: { open: NonNullable<ImportOpen> }) {
 
           {applyError ? <p role="alert" className="text-sm text-danger">{applyError}</p> : null}
           {finished ? <p className={`text-sm ${failed ? 'text-danger' : 'text-muted'}`}>{failed ? t('{0}개는 했고 {1}개는 못 했습니다.', results.length - failed, failed) : t('{0}개 모두 했습니다.', results.length)}</p> : null}
+          {undone ? <section aria-label={t('되돌리기 결과')}><UndoResults results={undone} /></section> : null}
+          {undoError ? <p role="alert" className="text-sm text-danger">{undoError}</p> : null}
 
           <div className="flex justify-end gap-2">
+            {finished && snapshotId && !undone ? (undoState === 'idle' ? (
+              <button type="button" onClick={() => setUndoState('confirm')} className={dangerButtonClass}><Undo2 size={14} aria-hidden="true" />{t('되돌리기…')}</button>
+            ) : (
+              <button
+                type="button"
+                disabled={undoState === 'running'}
+                onClick={() => {
+                  setUndoState('running'); setUndoError(null);
+                  void undoSnapshot(snapshotId).then((outcome) => {
+                    if ('error' in outcome) { setUndoError(outcome.error); setUndoState('idle'); return; }
+                    setUndone(outcome.results); open.onDone?.();
+                  });
+                }}
+                className={dangerButtonClass}
+              >
+                {undoState === 'running' ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Undo2 size={14} aria-hidden="true" />}{t('정말 되돌리기')}
+              </button>
+            )) : null}
             {finished ? <button type="button" onClick={closeImport} className={primaryButtonClass}>{t('닫기')}</button> : (
               <>
                 <button type="button" onClick={closeImport} disabled={applying} className={buttonClass}>{t('취소')}</button>

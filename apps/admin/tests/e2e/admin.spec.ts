@@ -266,8 +266,18 @@ test('트리 메뉴로 워크스페이스 설정을 복사해 다른 워크스�
   await expect(dialog.getByText('sf:styles-1')).toBeVisible();
   await apply.click();
   await expect(dialog).toContainText('모두 했습니다');
+  // 적용하며 스냅샷을 남겼다 — 바로 되돌리고, 연결의 가져오기 기록에서도 본다.
+  await dialog.getByRole('button', { name: '되돌리기…' }).click();
+  await dialog.getByRole('button', { name: '정말 되돌리기' }).click();
+  await expect(dialog.getByRole('region', { name: '되돌리기 결과' })).toContainText(/되돌렸습니다|되돌렸고/);
   await dialog.getByRole('button', { name: '닫기' }).last().click();
   await expect(dialog).toHaveCount(0);
+  await tree.locator('[data-server]').first().click({ button: 'right' });
+  await page.getByRole('menuitem', { name: '가져오기 기록…' }).click();
+  const history = page.getByRole('dialog', { name: /가져오기 기록/ });
+  await expect(history.getByRole('list', { name: '가져오기 기록' }).locator('li').first()).toContainText('되돌림');
+  await history.getByRole('button', { name: '그 뒤로 달라진 것' }).first().click();
+  await expect(history).toContainText(/바꾼 것 \d+개 가운데/);
 });
 
 test('서버 비교의 설정 차이 — 같은 모의 서버 두 연결은 옮길 차이가 없다', async ({ page }) => {

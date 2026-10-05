@@ -1,7 +1,7 @@
 import { requireApiUser } from '@/lib/tastegeo/auth';
 import { connectionById } from '@/lib/servers/compare-server';
-import { tasteGeoRequest } from '@/lib/tastegeo/client';
-import { exportBundle, type RestReader } from '@/lib/catalog-bundle/export';
+import { readerFor } from '@/lib/catalog-bundle/connection-rest';
+import { exportBundle } from '@/lib/catalog-bundle/export';
 import type { BundleRoot } from '@/lib/catalog-bundle/model';
 import { translatorFor } from '@/lib/i18n/server';
 
@@ -36,10 +36,6 @@ export async function POST(request: Request) {
   if (!connection) return Response.json({ status: 404, code: 'NO_SERVER', message: t('연결을 찾지 못했습니다.'), details: [] }, { status: 404 });
   const root = rootOf(body?.root);
   if (!root) return Response.json({ status: 400, code: 'INVALID_ROOT', message: t('내보낼 노드가 올바르지 않습니다.'), details: [] }, { status: 400 });
-  const reader: RestReader = {
-    json: async (path) => { const text = await (await tasteGeoRequest(path, { headers: { accept: 'application/json' } }, undefined, connection)).text(); return text.trim() ? JSON.parse(text) : null; },
-    text: async (path) => (await tasteGeoRequest(path, { headers: { accept: 'application/vnd.ogc.sld+xml, application/xml' } }, undefined, connection)).text(),
-  };
-  const bundle = await exportBundle(reader, { name: connection.name, kind: connection.kind === 'geoserver' ? 'geoserver' : 'tastegeo' }, root);
+  const bundle = await exportBundle(readerFor(connection), { name: connection.name, kind: connection.kind === 'geoserver' ? 'geoserver' : 'tastegeo' }, root);
   return Response.json(bundle, { headers: { 'cache-control': 'no-store' } });
 }

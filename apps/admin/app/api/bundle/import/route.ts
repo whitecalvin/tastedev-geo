@@ -1,7 +1,12 @@
 import { audited, requireApiUser } from '@/lib/tastegeo/auth';
 import { connectionById } from '@/lib/servers/compare-server';
-import { TasteGeoClientError, tasteGeoRequest } from '@/lib/tastegeo/client';
-import { applyImport, planImport, type ImportOptions, type RestTarget, type StoreSettings } from '@/lib/catalog-bundle/import';
+import { TasteGeoClientError } from '@/lib/tastegeo/client';
+import { getAdminSession } from '@/lib/auth/session';
+import { readerFor, targetFor } from '@/lib/catalog-bundle/connection-rest';
+import { captureBefore, createdItems, type SnapshotRecord } from '@/lib/catalog-bundle/snapshot';
+import { newSnapshotId, saveSnapshot } from '@/lib/catalog-bundle/snapshot-store';
+import { bundleRootLabel } from '@/lib/catalog-bundle/tree-root';
+import { applyImport, planImport, type ImportOptions, type StoreSettings } from '@/lib/catalog-bundle/import';
 import { bundleWorkspaces, parseBundle, retargetWorkspace } from '@/lib/catalog-bundle/model';
 import { translatorFor } from '@/lib/i18n/server';
 
@@ -30,6 +35,7 @@ function optionsOf(value: unknown): ImportOptions {
 // 설정 가져오기 — 중립 묶음을 고른 연결(GeoServer · TASTEGEO)에 쓴다. ?dryRun=true 는 미리 보기(대상에 있는지 읽기만).
 // 본문 {server, bundle, options:{conflict, stores}, targetWorkspace?} — targetWorkspace 는 워크스페이스 하나짜리 묶음을
 // 다른 워크스페이스로 붙여넣을 때. 저장소 비밀번호는 감사 기록에서 가려진다(lib/auth/audit.ts).
+// 적용하면 스냅샷(lib/catalog-bundle/snapshot.ts)을 남기고 그 id 를 돌려준다 — /api/bundle/snapshots 로 되돌린다.
 export const POST = audited(async (request: Request) => {
   const t = translatorFor(request);
   const denied = await requireApiUser(request); if (denied) return denied;
@@ -48,26 +54,23 @@ export const POST = audited(async (request: Request) => {
   }
   const target = connection.kind === 'geoserver' ? 'geoserver' as const : 'tastegeo' as const;
   const options = optionsOf(body?.options);
-  const rest: RestTarget = {
-    exists: async (path) => {
-      try { await tasteGeoRequest(path, { headers: { accept: 'application/json' } }, undefined, connection); return true; }
-      catch (error) { if (error instanceof TasteGeoClientError && error.body.status === 404) return false; throw error; }
-    },
-    send: async (method, path, text, contentType) => {
-      try {
-        const response = await tasteGeoRequest(path, { method, body: text, headers: { 'content-type': contentType, accept: 'application/json' } }, undefined, connection);
-        return { ok: true, status: response.status, message: '' };
-      } catch (error) {
-        if (error instanceof TasteGeoClientError) return { ok: false, status: error.body.status, message: error.body.message };
-        throw error;
-      }
-    },
-  };
+  const rest = targetFor(connection);
   try {
     const plan = await planImport(bundle, target, options, rest);
     if (dryRun) return Response.json({ target, bundle: { source: bundle.source, root: bundle.root, workspaces: bundleWorkspaces(bundle) }, plan }, { headers: { 'cache-control': 'no-store' } });
+    // 적용 직전 스냅샷 — 바꿀 것의 지금 상태를 읽어 두고, 적용 뒤 만든 것과 함께 남긴다(되돌리기 · 기록).
+    const before = await captureBefore(bundle, plan, readerFor(connection), { name: connection.name, kind: target });
     const results = await applyImport(bundle, target, options, plan, rest);
-    return Response.json({ target, plan, results }, { headers: { 'cache-control': 'no-store' } });
+    const record: SnapshotRecord = {
+      id: newSnapshotId(), createdAt: new Date().toISOString(), user: (await getAdminSession())?.username ?? null,
+      server: { id: connection.id, name: connection.name, kind: target },
+      label: `${bundle.source.name} › ${bundleRootLabel(bundle.root)}`,
+      created: createdItems(bundle, results), before,
+      summary: { ok: results.filter((one) => one.ok).length, failed: results.filter((one) => !one.ok).length },
+      undoneAt: null,
+    };
+    const saved = results.some((one) => one.ok) ? await saveSnapshot(record).catch(() => false) : false;
+    return Response.json({ target, plan, results, snapshotId: saved ? record.id : null }, { headers: { 'cache-control': 'no-store' } });
   } catch (error) {
     const message = error instanceof TasteGeoClientError ? error.body.message : error instanceof Error ? error.message : String(error);
     return Response.json({ status: 502, code: 'IMPORT_FAILED', message, details: [] }, { status: 502 });

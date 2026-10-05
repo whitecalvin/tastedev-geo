@@ -4,7 +4,7 @@ import { createElement, useEffect, useId, useMemo, useRef, useState, useSyncExte
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
-  BookOpen, Boxes, ChevronRight, ChevronsDownUp, ChevronsUpDown, Copy, Database, ExternalLink, Folder, FolderOpen, Globe, Image as ImageIcon, Layers3, LoaderCircle, Map as MapIcon, Pencil, Plus, RefreshCw, ScrollText, Search, ServerCog, Settings, Settings2, ShieldCheck, Table2, Trash2, Wrench, X, Server, Activity, Cog, Grid3x3, Group, HardDrive, LayoutDashboard, Mountain, Network, Palette, Shapes, ClipboardPaste, CopyPlus, CircleCheck, Wand2, Grid2x2, Logs, ChartLine, GitCompare, DatabaseBackup, ClipboardCheck, FileDown, FileUp, ClipboardCopy,
+  BookOpen, Boxes, ChevronRight, ChevronsDownUp, ChevronsUpDown, Copy, Database, ExternalLink, Folder, FolderOpen, Globe, Image as ImageIcon, Layers3, LoaderCircle, Map as MapIcon, Pencil, Plus, RefreshCw, ScrollText, Search, ServerCog, Settings, Settings2, ShieldCheck, Table2, Trash2, Wrench, X, Server, Activity, Cog, Grid3x3, Group, HardDrive, LayoutDashboard, Mountain, Network, Palette, Shapes, ClipboardPaste, CopyPlus, CircleCheck, Wand2, Grid2x2, Logs, ChartLine, GitCompare, DatabaseBackup, ClipboardCheck, FileDown, FileUp, ClipboardCopy, History,
 } from 'lucide-react';
 import { KIND_LABELS } from '@/lib/servers/kinds';
 import type { TreeNode, TreeNodeKind } from '@/lib/servers/tree';
@@ -20,6 +20,7 @@ import { styleEditorHref } from '@/lib/tastegeo/sld-editor';
 import { useT, tr } from '@/lib/i18n/client';
 import { bundleToPaste, copyBundle, exportBundleFile, openBundleImport, pickBundleFile, type CopiedBundle } from '@/components/catalog-bundle';
 import { bundleRootOfPath } from '@/lib/catalog-bundle/tree-root';
+import { openSnapshots } from '@/components/catalog-snapshots';
 import type { BundleRoot } from '@/lib/catalog-bundle/model';
 
 /**
@@ -847,6 +848,7 @@ export function ServerExplorer() {
                     { label: t('주소 복사'), icon: Copy, onSelect: () => copyText(one.baseUrl) },
                     'separator',
                     ...bundleEntries(one.id, { kind: 'server' }, null, offline),
+                    { label: t('가져오기 기록…'), icon: History, onSelect: () => openSnapshots({ serverId: one.id }) },
                     'separator',
                     { label: t('연결 수정…'), icon: Settings2, disabled: !servers.editable, onSelect: () => router.push(`/admin/servers?action=edit&id=${encodeURIComponent(one.id)}`) },
           ];
