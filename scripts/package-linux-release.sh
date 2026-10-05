@@ -178,6 +178,10 @@ install -m 0644 "${source_dir}/packaging/linux/tastegeo-admin.service.in" "${pac
 install -m 0644 "${source_dir}/packaging/linux/README-LINUX.txt" "${package_root}/README-LINUX.txt"
 install -m 0644 "${source_dir}/apps/admin/scripts/hash-admin-password.mjs" "${package_root}/hash-admin-password.mjs"
 install -m 0644 "${source_dir}/docs/native-config.example.json" "${package_root}/native-config.example.json"
+# 샘플 데이터 — 처음 설치 때 빈 data 폴더에 넣는다(init-tastegeo-config.sh).
+cp -R -- "${source_dir}/packaging/sample-data" "${package_root}/sample-data"
+find "${package_root}/sample-data" -type d -exec chmod 0755 {} +
+find "${package_root}/sample-data" -type f -exec chmod 0644 {} +
 printf '%s\n' "$version" >"${package_root}/release-version.txt"
 printf '%s\n' 'tastegeo' >"${package_root}/service-name.txt"
 
@@ -263,10 +267,12 @@ install -m 0644 "$node_license" "${deb_root}/usr/share/doc/tastegeo/node-LICENSE
 printf '%s\n' "$node_version" >"${deb_root}/usr/lib/tastegeo/node/VERSION"
 chmod 0644 "${deb_root}/usr/lib/tastegeo/node/VERSION"
 install -m 0644 "${source_dir}/docs/native-config.example.json" "${deb_root}/usr/share/doc/tastegeo/examples/native.json"
+install -d -m 0755 "${deb_root}/usr/share/tastegeo"
+cp -R -- "${package_root}/sample-data" "${deb_root}/usr/share/tastegeo/sample-data"
 cat >"${deb_root}/DEBIAN/postinst" <<'EOF'
 #!/bin/sh
 set -e
-/usr/libexec/tastegeo/init-config /usr/lib/tastegeo/node/bin/node /usr/libexec/tastegeo/hash-admin-password.mjs
+/usr/libexec/tastegeo/init-config /usr/lib/tastegeo/node/bin/node /usr/libexec/tastegeo/hash-admin-password.mjs /usr/share/tastegeo/sample-data
 /usr/libexec/tastegeo/apply-package-services
 if command -v update-desktop-database >/dev/null 2>&1; then
   update-desktop-database -q /usr/share/applications || true

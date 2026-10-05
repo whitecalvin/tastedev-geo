@@ -43,6 +43,11 @@ Settings and data
   /var/lib/tastegeo            runtime state, /var/cache/tastegeo tile cache
 
 These files are created only when missing; upgrades keep them. Logs: journalctl -u tastegeo -u tastegeo-admin
+
+Sample data: like GeoServer, a first installation copies the sample workspaces topp, sf, tiger, nurc
+and ne (/usr/share/tastegeo/sample-data, or sample-data/ in the tar.gz) into an empty /srv/tastegeo/data.
+Existing servers (a non-empty data directory or /var/lib/tastegeo/runtime-state.json) are left alone.
+Delete the workspaces in the admin console when you no longer need them. Sources: SOURCES.rst there.
 Both services listen on 127.0.0.1 only. Put a reverse proxy (nginx, Caddy) in front to publish them.
 
 Operators, roles and audit

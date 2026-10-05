@@ -2,7 +2,10 @@
 # TASTEGEO 처음 설정 — 사용자 · 폴더 · 설정 파일 · 비밀 값을 만든다. 이미 있는 파일은 건드리지 않는다(업그레이드 · 재설치).
 # DEB postinst 와 tar.gz 의 install-tastegeo.sh 가 부른다(root).
 #
-#   init-tastegeo-config <node 실행 파일> <hash-admin-password.mjs>
+#   init-tastegeo-config <node 실행 파일> <hash-admin-password.mjs> [샘플 데이터 폴더]
+#
+#   샘플 데이터(GeoServer 와 같은 topp · sf · tiger · nurc · ne)는 처음 설치 때 빈 /srv/tastegeo/data 에만 넣는다
+#   (상태 파일 /var/lib/tastegeo/runtime-state.json 이 있거나 data 에 무엇이든 있으면 건드리지 않는다).
 #
 #   /etc/tastegeo/native.json   서버 설정(127.0.0.1:8081, data_dir /srv/tastegeo/data)
 #   /etc/tastegeo/server.env    서버 bearer 토큰(읽기 · 관리)
@@ -12,6 +15,7 @@ set -eu
 
 node_binary="${1:?usage: init-tastegeo-config NODE HASH_SCRIPT}"
 hash_script="${2:?usage: init-tastegeo-config NODE HASH_SCRIPT}"
+sample_data="${3:-}"
 if [ "$(id -u)" -ne 0 ]; then
   echo 'root privileges are required' >&2
   exit 1
@@ -30,6 +34,13 @@ install -d -m 0700 -o root -g root /var/lib/tastegeo/setup
 install -d -m 0700 -o tastegeo -g tastegeo /var/lib/tastegeo/admin
 install -d -m 0755 -o root -g root /srv/tastegeo
 install -d -m 0750 -o root -g tastegeo /srv/tastegeo/data
+if [ -n "$sample_data" ] && [ -d "$sample_data" ] && [ ! -e /var/lib/tastegeo/runtime-state.json ] &&
+  [ -z "$(ls -A /srv/tastegeo/data)" ]; then
+  cp -R -- "$sample_data"/. /srv/tastegeo/data/
+  chown -R root:tastegeo /srv/tastegeo/data
+  find /srv/tastegeo/data -type d -exec chmod 0750 {} +
+  find /srv/tastegeo/data -type f -exec chmod 0640 {} +
+fi
 
 random_token() {
   "$node_binary" -e "process.stdout.write(require('node:crypto').randomBytes(Number(process.argv[1])).toString('base64url'))" "$1"

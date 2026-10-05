@@ -1,3 +1,4 @@
 crates/server/schemas/** -whitespace
 docs/release-component-policy.json text eol=lf
 external-evidence/differential-compatibility/** text eol=lf
+packaging/sample-data/** -text

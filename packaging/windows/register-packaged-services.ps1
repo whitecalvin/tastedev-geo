@@ -175,6 +175,16 @@ if (-not (Test-Path -LiteralPath $nativeConfig -PathType Leaf)) {
     [IO.File]::WriteAllText($nativeConfig, ($config | ConvertTo-Json -Depth 10), (New-Object Text.UTF8Encoding($false)))
 }
 
+# 샘플 데이터 — GeoServer 처럼 처음 설치 때 빈 data 폴더에 topp · sf · tiger · nurc · ne 워크스페이스를 넣는다.
+# 이미 쓰던 서버(상태 파일이 있거나 data 폴더에 무엇이든 있으면)는 건드리지 않는다. 필요 없으면 관리 콘솔에서 워크스페이스를 지운다.
+$sampleData = Join-Path $installPath 'sample-data'
+$runtimeState = Join-Path $stateDirectory 'runtime-state.json'
+if ((Test-Path -LiteralPath $sampleData -PathType Container) -and
+    -not (Test-Path -LiteralPath $runtimeState) -and
+    -not (Get-ChildItem -LiteralPath $dataDirectory -Force | Select-Object -First 1)) {
+    Copy-Item -Path (Join-Path $sampleData '*') -Destination $dataDirectory -Recurse -Force
+}
+
 # 서버 환경 — 읽기 토큰과 관리 토큰. 관리자 웹은 관리 토큰으로 REST 를 부른다.
 $serverEnvironment = Join-Path $configurationRoot 'server.env'
 if (-not (Test-Path -LiteralPath $serverEnvironment -PathType Leaf)) {

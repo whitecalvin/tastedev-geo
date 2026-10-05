@@ -1,0 +1,27 @@
+//! The sample data directory shipped with the installers (`packaging/sample-data`, taken from
+//! `GeoServer`'s release data) must import cleanly, so a fresh install shows the same sample
+//! workspaces, layers and layer groups as `GeoServer`.
+
+use std::path::Path;
+
+#[test]
+fn sample_data_dir_imports_geoserver_samples() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packaging/sample-data");
+    let imported = tastegeo_catalog::import_geoserver_data_dir(&root, 1024 * 1024).unwrap();
+    assert!(imported.issues.is_empty(), "{:?}", imported.issues);
+    let catalog = &imported.catalog;
+    assert_eq!(
+        catalog.workspaces.keys().collect::<Vec<_>>(),
+        ["ne", "nurc", "sf", "tiger", "topp"]
+    );
+    assert_eq!(catalog.stores.len(), 10);
+    assert_eq!(catalog.layers.len(), 24);
+    for layer in ["topp:states", "sf:sfdem", "tiger:tiger_roads", "nurc:mosaic", "ne:countries"] {
+        assert!(catalog.layers.contains_key(layer), "{layer}");
+    }
+    assert_eq!(
+        catalog.layer_groups.keys().collect::<Vec<_>>(),
+        ["ne:world", "spearfish", "tasmania", "tiger-ny"]
+    );
+    assert_eq!(catalog.styles.len(), 29);
+}

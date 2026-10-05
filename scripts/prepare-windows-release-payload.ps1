@@ -71,6 +71,12 @@ foreach ($mapping in @(
     if (-not (Test-Path -LiteralPath $source -PathType Leaf)) { throw "Windows payload source is missing: $source" }
     Copy-Item -LiteralPath $source -Destination (Join-Path $payloadRoot $mapping.Destination) -Force
 }
+# 샘플 데이터(GeoServer 와 같은 topp · sf · tiger · nurc · ne) — 처음 설치 때 빈 data 폴더에만 넣는다(register-packaged-services.ps1).
+$sampleSource = Join-Path $repositoryRoot 'packaging\sample-data'
+if (-not (Test-Path -LiteralPath $sampleSource -PathType Container)) { throw "Windows payload source is missing: $sampleSource" }
+$sampleStage = Join-Path $payloadRoot 'sample-data'
+if (Test-Path -LiteralPath $sampleStage) { Remove-Item -LiteralPath $sampleStage -Recurse -Force }
+Copy-Item -LiteralPath $sampleSource -Destination $sampleStage -Recurse -Force
 
 [IO.File]::WriteAllText((Join-Path $payloadRoot 'release-version.txt'), $Version, [Text.Encoding]::ASCII)
 [IO.File]::WriteAllText((Join-Path $payloadRoot 'service-name.txt'), $serviceName, [Text.Encoding]::ASCII)

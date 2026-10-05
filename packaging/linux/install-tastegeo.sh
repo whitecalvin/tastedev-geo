@@ -47,7 +47,8 @@ if [[ -d /opt/tastegeo/admin ]]; then mv -- /opt/tastegeo/admin /opt/tastegeo/ad
 mv -- /opt/tastegeo/admin.new /opt/tastegeo/admin
 rm -rf -- /opt/tastegeo/admin.old
 
-/usr/local/libexec/tastegeo/init-config "$node_binary" /usr/local/libexec/tastegeo/hash-admin-password.mjs
+/usr/local/libexec/tastegeo/init-config "$node_binary" /usr/local/libexec/tastegeo/hash-admin-password.mjs \
+  "${package_root}/sample-data"
 
 sed 's|@TASTEGEO_BINARY@|/usr/local/bin/tastegeo-server|g' "${package_root}/tastegeo.service.in" \
   >/etc/systemd/system/tastegeo.service

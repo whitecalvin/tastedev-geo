@@ -667,22 +667,24 @@ impl RasterStore for ImageMosaicStore {
             else {
                 continue;
             };
-            let x0 = pixel_floor(
+            // Each output pixel belongs to the tile holding its centre, so neighbouring tiles whose
+            // edges fall inside a pixel neither overlap nor leave a gap.
+            let x0 = pixel_edge(
                 intersection.min_x - query.envelope.min_x,
                 pixel_width,
                 query.width,
             );
-            let x1 = pixel_ceil(
+            let x1 = pixel_edge(
                 intersection.max_x - query.envelope.min_x,
                 pixel_width,
                 query.width,
             );
-            let y0 = pixel_floor(
+            let y0 = pixel_edge(
                 query.envelope.max_y - intersection.max_y,
                 pixel_height,
                 query.height,
             );
-            let y1 = pixel_ceil(
+            let y1 = pixel_edge(
                 query.envelope.max_y - intersection.min_y,
                 pixel_height,
                 query.height,
@@ -732,14 +734,13 @@ fn intersect_envelopes(left: Envelope, right: Envelope) -> Option<Envelope> {
     (envelope.min_x < envelope.max_x && envelope.min_y < envelope.max_y).then_some(envelope)
 }
 
+/// First output pixel whose centre lies at or after `offset` (a tile edge measured from the
+/// query origin).
 #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-fn pixel_floor(offset: f64, resolution: f64, limit: u32) -> u32 {
-    (offset / resolution).floor().clamp(0.0, f64::from(limit)) as u32
-}
-
-#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-fn pixel_ceil(offset: f64, resolution: f64, limit: u32) -> u32 {
-    (offset / resolution).ceil().clamp(0.0, f64::from(limit)) as u32
+fn pixel_edge(offset: f64, resolution: f64, limit: u32) -> u32 {
+    (offset / resolution - 0.5)
+        .ceil()
+        .clamp(0.0, f64::from(limit)) as u32
 }
 
 fn decoder_limits(max_source_bytes: usize) -> Limits {
@@ -1151,6 +1152,32 @@ mod tests {
             [255, 0, 0, 0, 255, 0]
         );
         assert!(ImageMosaicStore::open(directory.path(), "mosaic", 4096, 1).is_err());
+
+        // Three output pixels over two one-unit tiles: the tile edge falls inside the middle
+        // pixel, whose centre (x = 1.0) belongs to the second tile only.
+        let query = RasterQuery {
+            coverage_name: "mosaic".into(),
+            envelope: store.schema.envelope,
+            crs: store.schema.crs,
+            width: 3,
+            height: 1,
+            bands: vec![0],
+            resampling: ResamplingMethod::Nearest,
+        };
+        let chunks = store
+            .query_raster(&QueryContext::new("mosaic", 0).with_max_pixels(3), query)
+            .await
+            .unwrap()
+            .try_collect::<Vec<_>>()
+            .await
+            .unwrap();
+        assert_eq!(
+            chunks
+                .iter()
+                .map(|chunk| (chunk.x, chunk.width))
+                .collect::<Vec<_>>(),
+            [(0, 1), (1, 2)]
+        );
     }
 
     #[test]

@@ -39440,6 +39440,155 @@ mod tests {
         );
     }
 
+    /// The sample data the installers put into an empty data directory (GeoServer's release
+    /// samples, `packaging/sample-data`) boots without issues, advertises every sample layer and
+    /// group, and draws each layer.
+    #[tokio::test]
+    #[allow(clippy::too_many_lines)]
+    async fn sample_data_dir_boots_and_draws_every_layer() {
+        let root =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packaging/sample-data");
+        let bootstrap = bootstrap_ows_from_data_dir_with_runtime_backends(
+            &root,
+            "https://example.invalid/ows".into(),
+            1024 * 1024,
+            &OwsBootstrapLimits::default(),
+            None,
+            None,
+            None,
+        )
+        .await
+        .unwrap();
+        assert!(
+            bootstrap.catalog_issues.is_empty(),
+            "{:?}",
+            bootstrap.catalog_issues
+        );
+        assert!(
+            bootstrap.store_issues.is_empty(),
+            "{:?}",
+            bootstrap.store_issues
+        );
+        let handler = Arc::new(ReloadableOwsHandler::new(bootstrap.handler));
+        let policy = Policy::new(
+            ["WMS", "WFS", "WMTS", "WCS"]
+                .into_iter()
+                .map(|service| tastegeo_security::Grant {
+                    role: "reader".into(),
+                    action: Action::Read,
+                    resource: SecuredResource {
+                        service: service.into(),
+                        workspace: None,
+                        layer: None,
+                    },
+                })
+                .collect(),
+        );
+        // Unoptimised test builds label Natural Earth countries far slower than a release build.
+        let state = AppState::new(RequestLimits {
+            timeout: Duration::from_secs(300),
+            ..RequestLimits::default()
+        })
+        .with_security(Arc::new(TestAuthenticator), Arc::new(policy))
+        .with_ows_handler(handler);
+        state.set_ready(true);
+        let app = router(state);
+        let get = |uri: String| {
+            let app = app.clone();
+            async move {
+                let response = app
+                    .oneshot(Request::get(uri).body(Body::empty()).unwrap())
+                    .await
+                    .unwrap();
+                let status = response.status();
+                let kind = response
+                    .headers()
+                    .get("content-type")
+                    .and_then(|value| value.to_str().ok())
+                    .unwrap_or_default()
+                    .to_owned();
+                let body = to_bytes(response.into_body(), 16 * 1024 * 1024)
+                    .await
+                    .unwrap();
+                (status, kind, body)
+            }
+        };
+
+        let (status, _, body) =
+            get("/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.1.1".into()).await;
+        assert_eq!(status, StatusCode::OK);
+        let capabilities = String::from_utf8(body.to_vec()).unwrap();
+        let samples = [
+            "ne:boundary_lines",
+            "ne:coastlines",
+            "ne:countries",
+            "ne:disputed_areas",
+            "ne:populated_places",
+            "nurc:Arc_Sample",
+            "nurc:Img_Sample",
+            "nurc:Pk50095",
+            "nurc:mosaic",
+            "sf:archsites",
+            "sf:bugsites",
+            "sf:restricted",
+            "sf:roads",
+            "sf:sfdem",
+            "sf:streams",
+            "tiger:giant_polygon",
+            "tiger:poi",
+            "tiger:poly_landmarks",
+            "tiger:tiger_roads",
+            "topp:states",
+            "topp:tasmania_cities",
+            "topp:tasmania_roads",
+            "topp:tasmania_state_boundaries",
+            "topp:tasmania_water_bodies",
+            "ne:world",
+            "spearfish",
+            "tasmania",
+            "tiger-ny",
+        ];
+        let mut failures = Vec::new();
+        for name in samples {
+            let Some(at) = capabilities.find(&format!("<Name>{name}</Name>")) else {
+                failures.push(format!("{name}: not advertised"));
+                continue;
+            };
+            // The first LatLonBoundingBox after the name belongs to that layer.
+            let rest = &capabilities[at..];
+            let bbox = rest.find("<LatLonBoundingBox").and_then(|start| {
+                let element = &rest[start..start + rest[start..].find("/>")?];
+                let value = |key: &str| {
+                    let from = element.find(&format!("{key}=\""))? + key.len() + 2;
+                    element[from..from + element[from..].find('"')?]
+                        .parse::<f64>()
+                        .ok()
+                };
+                Some([
+                    value("minx")?,
+                    value("miny")?,
+                    value("maxx")?,
+                    value("maxy")?,
+                ])
+            });
+            let Some([west, south, east, north]) = bbox else {
+                failures.push(format!("{name}: no bounding box"));
+                continue;
+            };
+            let (status, kind, body) = get(format!(
+                "/wms?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS={name}&STYLES=&SRS=EPSG:4326&BBOX={west},{south},{east},{north}&WIDTH=96&HEIGHT=64&FORMAT=image/png"
+            ))
+            .await;
+            if status != StatusCode::OK || kind != "image/png" || !body.starts_with(b"\x89PNG") {
+                failures.push(format!(
+                    "{name}: {status} {kind} {}",
+                    String::from_utf8_lossy(&body[..body.len().min(300)])
+                ));
+            }
+        }
+        assert!(failures.is_empty(), "{failures:#?}");
+    }
+
     #[tokio::test]
     #[allow(clippy::too_many_lines)]
     async fn rest_global_layer_groups_take_layers_from_any_workspace() {

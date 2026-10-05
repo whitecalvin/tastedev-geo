@@ -49,6 +49,11 @@ Uninstalling removes the services and program files but keeps %ProgramData%\TAST
 To publish your own GeoServer data directory, set data_dir in config\native.json and restart
 the tastegeo_server_<version> service.
 
+Sample data: like GeoServer, a first installation copies the sample workspaces topp, sf, tiger,
+nurc and ne (sample-data\ in the program folder) into an empty data\ folder. Existing servers
+(a non-empty data\ folder or state\runtime-state.json) are left alone. Delete the workspaces in
+the admin console when you no longer need them. Sources: sample-data\SOURCES.rst.
+
 Operators, roles, audit and SSO
 -------------------------------
 The admin.env administrator can add operators (viewer, editor, admin) in Admin > Operators.
