@@ -62,7 +62,7 @@
             "memberPath": "tastegeo-service.exe"
           }
         ],
-        "expectedSubjectContains": "O=지엑스소프트",
+        "expectedSubjectContains": "O=GXSOFT",
         "requireTimestamp": true
       }
     },
@@ -76,7 +76,7 @@
       "verification": {
         "type": "authenticode",
         "files": ["artifacts/release/windows-x86_64/tastegeo_0.1.15_windows_x64.msi"],
-        "expectedSubjectContains": "O=지엑스소프트",
+        "expectedSubjectContains": "O=GXSOFT",
         "requireTimestamp": true
       }
     },
@@ -90,7 +90,7 @@
       "verification": {
         "type": "authenticode",
         "files": ["artifacts/release/windows-x86_64/tastegeo_0.1.15_windows_x64-setup.exe"],
-        "expectedSubjectContains": "O=지엑스소프트",
+        "expectedSubjectContains": "O=GXSOFT",
         "requireTimestamp": true
       }
     },

@@ -23,7 +23,7 @@ $signatures = @($signedArtifacts | ForEach-Object { Get-AuthenticodeSignature -L
 $publisherMatches = @($signatures | Where-Object {
     $_.Status -ne [System.Management.Automation.SignatureStatus]::Valid -or
     $null -eq $_.SignerCertificate -or
-    -not $_.SignerCertificate.Subject.Contains('O=지엑스소프트', [StringComparison]::OrdinalIgnoreCase)
+    -not $_.SignerCertificate.Subject.Contains('O=GXSOFT', [StringComparison]::OrdinalIgnoreCase)
 }).Count -eq 0
 $timestamped = @($signatures | Where-Object { $null -eq $_.TimeStamperCertificate }).Count -eq 0
 if ($RequireCodeSigning -and (-not $publisherMatches -or -not $timestamped)) {
@@ -70,7 +70,7 @@ $entry = [ordered]@{
     signing = [ordered]@{
         type = 'authenticode'
         codeSigned = [bool]($publisherMatches -and $timestamped)
-        signaturePublisher = '지엑스소프트'
+        signaturePublisher = 'GXSOFT'
         timestamped = [bool]$timestamped
     }
 }

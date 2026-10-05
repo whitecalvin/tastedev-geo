@@ -312,7 +312,7 @@ if (-not $Plan -and
         $signature.Status -eq [System.Management.Automation.SignatureStatus]::Valid -and
         $null -ne $signature.SignerCertificate -and
         $signature.SignerCertificate.Subject.Contains(
-            'O=지엑스소프트', [StringComparison]::OrdinalIgnoreCase
+            'O=GXSOFT', [StringComparison]::OrdinalIgnoreCase
         ) -and $null -ne $signature.TimeStamperCertificate
     $finalizeConfigRepair = $checkpointCandidate.configSha256 -cne $windowsConfigHash -and
         $changedPaths -contains 'release.windows.json'

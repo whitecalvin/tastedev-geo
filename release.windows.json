@@ -50,7 +50,7 @@
         "-CertificateProfileName", "gxsoft-public",
         "-ModuleVersion", "0.1.4",
         "-Description", "TasteGeo",
-        "-ExpectedSubjectContains", "O=지엑스소프트"
+        "-ExpectedSubjectContains", "O=GXSOFT"
       ]
     },
     "finalize": [
@@ -80,7 +80,7 @@
           "-CertificateProfileName", "gxsoft-public",
           "-ModuleVersion", "0.1.4",
           "-Description", "TasteGeo",
-          "-ExpectedSubjectContains", "O=지엑스소프트"
+          "-ExpectedSubjectContains", "O=GXSOFT"
         ],
         "requiredPaths": [
           "artifacts/release/windows-x86_64/tastegeo_{version}_windows_x64.msi"
@@ -109,7 +109,7 @@
           "-CertificateProfileName", "gxsoft-public",
           "-ModuleVersion", "0.1.4",
           "-Description", "TasteGeo",
-          "-ExpectedSubjectContains", "O=지엑스소프트"
+          "-ExpectedSubjectContains", "O=GXSOFT"
         ],
         "requiredPaths": [
           "artifacts/release/windows-x86_64/tastegeo_{version}_windows_x64-setup.exe"
@@ -144,7 +144,7 @@
     "artifacts": [
       "artifacts/release/windows-x86_64/tastegeo-server.exe"
     ],
-    "expectedSubjectContains": "O=지엑스소프트",
+    "expectedSubjectContains": "O=GXSOFT",
     "requireTimestamp": true
   },
   "archives": [
