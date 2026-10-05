@@ -61,6 +61,20 @@ function Invoke-Sc([string[]]$Arguments) {
     }
 }
 
+function Set-ServiceConfiguration([string]$Name, [string]$BinaryPath, [string]$StartMode, [string]$DisplayName) {
+    # sc.exe config <이름> binPath= ""C:\Program Files\..." ..." 는 Windows PowerShell 5.1(MSI · NSIS 가 부름)이 값 안의 따옴표를
+    # 그대로 넘겨 공백 든 경로가 'C:\Program' 에서 갈라진다(TASTEMAIL 0.1.15 의 schtasks 와 같은 까닭). 업그레이드 때 서비스 경로 ·
+    # 시작 방식 · 표시 이름은 WMI(Win32_Service.Change)로 바꾼다. StartMode 는 Automatic · Manual.
+    $service = Get-CimInstance -ClassName Win32_Service -Filter "Name='$Name'"
+    if ($null -eq $service) { throw "Service not found: $Name" }
+    $result = Invoke-CimMethod -InputObject $service -MethodName Change -Arguments @{
+        PathName = $BinaryPath; StartMode = $StartMode; DisplayName = $DisplayName
+    }
+    if ($result.ReturnValue -ne 0) {
+        throw "Failed to update service $Name (Win32_Service.Change returned $($result.ReturnValue))."
+    }
+}
+
 function Remove-PackagedService([string]$Name) {
     $service = Get-Service -Name $Name -ErrorAction SilentlyContinue
     if ($null -eq $service) { return }
@@ -301,7 +315,7 @@ foreach ($definition in $definitions) {
             -Description $definition.Description -StartupType Automatic | Out-Null
     }
     else {
-        Invoke-Sc @('config', $definition.Name, 'binPath=', $definition.BinaryPath, 'start=', 'auto', 'DisplayName=', $definition.DisplayName)
+        Set-ServiceConfiguration -Name $definition.Name -BinaryPath $definition.BinaryPath -StartMode 'Automatic' -DisplayName $definition.DisplayName
         Invoke-Sc @('description', $definition.Name, $definition.Description)
     }
     Set-LocalServiceAccount $definition.Name
