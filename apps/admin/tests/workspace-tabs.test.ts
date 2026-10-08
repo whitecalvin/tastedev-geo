@@ -11,28 +11,20 @@ describe('workspace tabs', () => {
     assert.equal(tabKey('', '/admin/servers', new URLSearchParams()).key, '|/admin/servers');
   });
 
-  it('replaces the preview tab, keeps pinned and dirty ones, and reuses an open tab', () => {
+  it('opens every screen in a new tab, reuses an open one, and drops the oldest clean tab past 24', () => {
     let state = openLocation([], '', next('a'));
-    assert.deepEqual(state.tabs.map((one) => one.key), ['a']);
     state = openLocation(state.tabs, state.active, next('b'));
-    assert.deepEqual(state.tabs.map((one) => one.key), ['b'], 'preview tab a is replaced');
-    state = openLocation([tab('a', { pinned: true })], 'a', next('b'));
-    assert.deepEqual(state.tabs.map((one) => one.key), ['a', 'b'], 'pinned a stays');
-    state = openLocation([tab('a', { dirty: true })], 'a', next('b'));
-    assert.deepEqual(state.tabs.map((one) => one.key), ['a', 'b'], 'dirty a stays');
-    state = openLocation([tab('a', { pinned: true }), tab('b')], 'b', next('a'));
+    assert.deepEqual(state.tabs.map((one) => [one.key, one.pinned]), [['a', true], ['b', true]]);
+    state = openLocation(state.tabs, state.active, next('a'));
     assert.deepEqual([state.tabs.length, state.active], [2, 'a'], 'open tab is reused');
-  });
-
-  it('opens each picked layer or style in a new pinned tab, keeping the list tab', () => {
     const layer = (name: string) => ({ ...next(`s|/admin/catalog/layers/view?workspace=tiger&name=${name}`), section: 'layer' });
-    let state = openLocation([], '', next('s|/admin/catalog/layers?workspace=tiger'));
     state = openLocation(state.tabs, state.active, layer('giant_polygon'));
     state = openLocation(state.tabs, state.active, layer('poly_landmarks'));
-    assert.deepEqual(state.tabs.map((one) => [one.title.split('name=')[1] ?? 'list', one.pinned]), [['list', false], ['giant_polygon', true], ['poly_landmarks', true]]);
-    assert.equal(state.active, 's|/admin/catalog/layers/view?workspace=tiger&name=poly_landmarks');
-    const style = { ...next('s|/admin/catalog/styles/edit?name=point'), section: 'style' };
-    assert.equal(openLocation(state.tabs, state.active, style).tabs.length, 4);
+    assert.equal(state.tabs.length, 4);
+    let many = [tab('dirty', { dirty: true, pinned: true }), ...Array.from({ length: 23 }, (_, index) => tab(`t${index}`, { pinned: true }))];
+    many = openLocation(many, 't22', next('new')).tabs;
+    assert.equal(many.length, 24);
+    assert.deepEqual([many[0].key, many[1].key, many.at(-1)?.key], ['dirty', 't1', 'new'], 'oldest clean tab t0 is closed, the dirty one stays');
   });
 
   it('names tabs from the address', () => {

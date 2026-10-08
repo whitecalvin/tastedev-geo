@@ -15,9 +15,8 @@ const KOREAN = createTranslator('ko', null);
 /**
  * 본문 위의 탭 줄 — 여러 화면(레이어 · 스타일 · 카탈로그 …)을 열어 두고 오간다(관리 화면 고도화 2단계).
  *
- * - 화면을 열면(트리 · 링크 · Ctrl+K) 탭이 된다. VS Code 처럼 처음엔 미리보기 탭(기울임)이라 다른 화면을 열면 그 자리가 바뀌고,
- *   탭을 두 번 누르거나 그 화면에서 고치기 시작하면 고정된다.
- * - 레이어 · 스타일 상세(목록에서 고른 하나)는 고를 때마다 새 고정 탭으로 연다 — 목록 탭은 그대로 남는다.
+ * - 화면을 열면(트리 · 링크 · Ctrl+K) 언제나 새 탭이 된다(이미 열린 같은 화면이면 그 탭으로). 사용자 결정 2026-10-08.
+ *   탭이 24개를 넘으면 저장하지 않은 고침이 없는 가장 오래된 탭부터 닫는다.
  * - 탭은 연결에 딸린다. 다른 연결의 탭을 누르면 그 연결로 바꾸고 연다.
  * - 저장하지 않은 고침은 ●(useTabDirty) — 닫을 때 한 번 묻는다. 편집기는 초안을 따로 남기므로 탭을 오가도 고친 것이 남는다.
  * - 탭 목록은 이 브라우저 탭(sessionStorage)에 남는다. 가운데 단추로 닫고, 끌어서 차례를 바꾼다.
@@ -86,24 +85,14 @@ export function tabKey(serverId: string, pathname: string, search: URLSearchPara
   return { key: `${serverId}|${href}`, href };
 }
 
-/** 고를 때마다 새 탭으로 여는 상세 화면 — 레이어 · 스타일. */
-const DETAIL_SECTIONS = new Set(['layer', 'style']);
-
-/** 주소가 바뀌면 그 화면을 탭으로 — 있으면 그 탭, 상세 화면은 새 고정 탭, 아니면 미리보기 탭 자리를 바꾸거나 새로. 순수 함수(시험용). */
-export function openLocation(current: WorkspaceTab[], activeKey: string, next: Omit<WorkspaceTab, 'pinned' | 'dirty'>): { tabs: WorkspaceTab[]; active: string } {
+/** 주소가 바뀌면 그 화면을 탭으로 — 이미 열려 있으면 그 탭, 아니면 새 탭. 순수 함수(시험용). */
+export function openLocation(current: WorkspaceTab[], _activeKey: string, next: Omit<WorkspaceTab, 'pinned' | 'dirty'>): { tabs: WorkspaceTab[]; active: string } {
   if (current.some((one) => one.key === next.key)) return { tabs: current, active: next.key };
-  const detail = DETAIL_SECTIONS.has(next.section);
-  const fresh: WorkspaceTab = { ...next, pinned: detail, dirty: false };
-  const preview = detail ? -1 : current.findIndex((one) => one.key === activeKey && !one.pinned && !one.dirty);
-  if (preview >= 0) {
-    const list = current.slice();
-    list[preview] = fresh;
-    return { tabs: list, active: fresh.key };
-  }
+  const fresh: WorkspaceTab = { ...next, pinned: true, dirty: false };
   const list = [...current, fresh];
-  // 너무 많으면 고정하지 않은 가장 오래된 것부터 뺀다.
+  // 너무 많으면 고침이 남지 않은 가장 오래된 것부터 뺀다.
   while (list.length > MAX_TABS) {
-    const drop = list.findIndex((one) => !one.pinned && !one.dirty && one.key !== fresh.key);
+    const drop = list.findIndex((one) => !one.dirty && one.key !== fresh.key);
     if (drop < 0) break;
     list.splice(drop, 1);
   }
