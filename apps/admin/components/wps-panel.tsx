@@ -11,7 +11,7 @@ import { useServers } from '@/components/servers/server-store';
 import { useT } from '@/lib/i18n/client';
 
 // WPS — 고른 서버의 공정(TASTEGEO 의 JTS: 기하 공정)을 골라 입력을 넣고 실행해 본다(app/api/tastegeo/wps).
-// 기하는 WKT 나 GeoJSON 으로 넣고, 여러 개 받는 입력은 한 줄에 하나씩 쓴다.
+// 기하는 WKT 나 GeoJSON 으로 넣고, 여러 개 받는 입력은 한 줄에 하나씩 쓴다. 피처 입력(vec:)은 레이어 이름을 쓴다.
 
 async function errorOf(response: Response): Promise<string> {
   const text = await response.text().catch(() => '');
@@ -103,7 +103,13 @@ export function WpsPanel() {
                       {input.id}{input.min === 0 ? ` ${t('(선택)')}` : ''} — {input.title}
                       {input.kind === 'literal' && input.dataType ? ` · ${input.dataType}` : ''}
                     </span>
-                    {input.kind === 'geometry' ? (
+                    {input.kind === 'features' ? (
+                      <>
+                        <input className={`${fieldClass} font-mono`} placeholder="topp:states" spellCheck={false}
+                          value={values[input.id] ?? ''} onChange={(event) => setValues((current) => ({ ...current, [input.id]: event.target.value }))} />
+                        <span className="text-xs text-muted">{t('레이어 이름(작업공간:레이어) — 서버가 내 권한으로 그 레이어의 피처를 읽어 씁니다.')}</span>
+                      </>
+                    ) : input.kind === 'geometry' ? (
                       <textarea className={`${fieldClass} font-mono`} rows={input.max === 1 ? 3 : 5} spellCheck={false}
                         placeholder={input.max === 1 ? 'POLYGON((0 0, 2 0, 2 2, 0 2, 0 0))' : 'POLYGON((0 0, 2 0, 2 2, 0 2, 0 0))\nPOLYGON((1 1, 3 1, 3 3, 1 3, 1 1))'}
                         value={values[input.id] ?? ''} onChange={(event) => setValues((current) => ({ ...current, [input.id]: event.target.value }))} />

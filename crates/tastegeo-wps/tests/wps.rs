@@ -211,8 +211,85 @@ fn xml_execute_overlays_polygons_and_answers_in_documents() {
     assert_eq!(text(&execute("JTS:isValid", &bowtie, raw)), "false");
 
     let gml = r#"<wps:Input><ows:Identifier>geom</ows:Identifier><wps:Data><wps:ComplexData mimeType="text/xml; subtype=gml/3.1.1"><gml:Point xmlns:gml="http://www.opengis.net/gml"><gml:pos>0 0</gml:pos></gml:Point></wps:ComplexData></wps:Data></wps:Input>"#;
-    assert!(text(&execute("JTS:area", gml, raw)).contains("GML"));
+    assert_eq!(text(&execute("JTS:area", gml, raw)), "0");
+    let gml_square = r#"<wps:Input><ows:Identifier>geom</ows:Identifier><wps:Data><wps:ComplexData mimeType="text/xml; subtype=gml/3.1.1"><gml:Polygon xmlns:gml="http://www.opengis.net/gml"><gml:exterior><gml:LinearRing><gml:posList>0 0 2 0 2 2 0 2 0 0</gml:posList></gml:LinearRing></gml:exterior></gml:Polygon></wps:ComplexData></wps:Data></wps:Input>"#;
+    assert_eq!(text(&execute("JTS:area", gml_square, raw)), "4");
     let reference = r#"<wps:Input><ows:Identifier>geom</ows:Identifier><wps:Reference xlink:href="http://169.254.169.254/" xmlns:xlink="http://www.w3.org/1999/xlink"/></wps:Input>"#;
     assert!(text(&execute("JTS:area", reference, raw)).contains("references to other servers"));
     assert!(text(&xml("<!DOCTYPE x [<!ENTITY a \"b\">]><wps:Execute/>")).contains("document type"));
+}
+
+#[test]
+fn vec_processes_read_referenced_layers() {
+    use tastegeo_geometry::{Coordinate, Geometry};
+    use tastegeo_wps::{FeatureInputs, handle_with_features, layer_references};
+
+    let point = |x: f64, y: f64| Geometry::Point(Some(Coordinate { x, y, z: None }));
+    let body = |identifier: &str, reference: &str| {
+        format!(
+            r#"<wps:Execute service="WPS" version="1.0.0" xmlns:wps="http://www.opengis.net/wps/1.0.0" xmlns:ows="http://www.opengis.net/ows/1.1" xmlns:xlink="http://www.w3.org/1999/xlink"><ows:Identifier>{identifier}</ows:Identifier><wps:DataInputs><wps:Input><ows:Identifier>features</ows:Identifier>{reference}</wps:Input></wps:DataInputs><wps:RawDataOutput><ows:Identifier>result</ows:Identifier></wps:RawDataOutput></wps:Execute>"#
+        )
+    };
+    let get = r#"<wps:Reference mimeType="text/xml" xlink:href="http://geoserver/wfs?service=WFS&amp;request=GetFeature&amp;typeName=topp:states&amp;CQL_FILTER=PERSONS%3E1"/>"#;
+    let post = r#"<wps:Reference mimeType="text/xml" xlink:href="http://geoserver/wfs" method="POST"><wps:Body><wfs:GetFeature service="WFS" version="1.0.0" xmlns:wfs="http://www.opengis.net/wfs"><wfs:Query typeName="tiger:poi"/></wfs:GetFeature></wps:Body></wps:Reference>"#;
+
+    let run = |identifier: &str, reference: &str, features: &[Geometry]| {
+        let request = parse_xml(
+            body(identifier, reference).as_bytes(),
+            &WpsLimits::default(),
+        )
+        .unwrap();
+        let references = layer_references(&request).unwrap();
+        assert_eq!(references.len(), 1);
+        let mut inputs = FeatureInputs::default();
+        inputs.insert(&references[0], features.to_vec());
+        (
+            references[0].clone(),
+            handle_with_features(&request, ONLINE, &WpsLimits::default(), &inputs),
+        )
+    };
+
+    let (reference, count) = run("vec:Count", get, &[point(0.0, 0.0), point(4.0, 2.0)]);
+    assert_eq!(reference.type_name, "topp:states");
+    assert_eq!(reference.cql_filter.as_deref(), Some("PERSONS>1"));
+    assert_eq!(text(&count), "2");
+
+    let (reference, bounds) = run("vec:Bounds", post, &[point(0.0, 0.0), point(4.0, 2.0)]);
+    assert_eq!(reference.type_name, "tiger:poi");
+    assert_eq!(reference.cql_filter, None);
+    assert!(
+        (wkt_area(&text(&bounds)) - 8.0).abs() < 1e-9,
+        "{}",
+        text(&bounds)
+    );
+
+    let (_, collected) = run("vec:CollectGeometries", get, &[point(1.0, 2.0)]);
+    assert!(
+        text(&collected).starts_with("GEOMETRYCOLLECTION"),
+        "{}",
+        text(&collected)
+    );
+
+    // Without the features read by the caller the process answers with an exception.
+    let request = parse_xml(body("vec:Count", get).as_bytes(), &WpsLimits::default()).unwrap();
+    assert!(text(&handle(&request, ONLINE, &WpsLimits::default())).contains("were not read"));
+
+    let outside = r#"<wps:Reference xlink:href="http://geoserver.example.com/wfs?typeName=a:b"/>"#;
+    let request = parse_xml(body("vec:Count", outside).as_bytes(), &WpsLimits::default()).unwrap();
+    assert!(
+        layer_references(&request)
+            .unwrap_err()
+            .message
+            .contains("references to other servers")
+    );
+    let two = r#"<wps:Reference xlink:href="http://geoserver/wfs?typeName=a:b,c:d"/>"#;
+    let request = parse_xml(body("vec:Count", two).as_bytes(), &WpsLimits::default()).unwrap();
+    assert!(layer_references(&request).is_err());
+
+    let describe = kvp("service=WPS&request=DescribeProcess&identifier=vec:Count");
+    assert!(
+        text(&describe).contains("subtype=wfs-collection/1.0"),
+        "{}",
+        text(&describe)
+    );
 }

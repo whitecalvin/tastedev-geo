@@ -11,6 +11,7 @@ chrono.workspace = true
 form_urlencoded.workspace = true
 geo.workspace = true
 quick-xml.workspace = true
+tastegeo-filter = { path = "../tastegeo-filter", version = "0.1.0" }
 tastegeo-geometry = { path = "../tastegeo-geometry", version = "0.1.0" }
 thiserror.workspace = true
 

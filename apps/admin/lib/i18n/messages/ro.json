@@ -489,6 +489,7 @@
   "레이어 설정": "Setări strat",
   "레이어 없음": "Niciun strat",
   "레이어 이름": "Nume strat",
+  "레이어 이름(작업공간:레이어) — 서버가 내 권한으로 그 레이어의 피처를 읽어 씁니다.": "Numele stratului (spațiu de lucru:strat) — serverul citește entitățile stratului cu permisiunile dvs.",
   "레이어 이름으로 거르기": "Filtrare după numele stratului",
   "레이어 이름은 워크스페이스:이름 꼴이어야 합니다.": "Numele stratului trebuie să aibă forma spațiu_de_lucru:nume.",
   "레이어 정보를 불러오지 못했습니다.": "Informațiile stratului nu au putut fi încărcate.",

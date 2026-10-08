@@ -24425,7 +24425,14 @@ async fn ows(
     body: axum::body::Bytes,
 ) -> Response {
     if is_wps_request(query.as_deref(), &body) {
-        return wps_endpoint(State(state), headers, RawQuery(query), body).await;
+        return Box::pin(wps_endpoint(
+            State(state),
+            client_ip,
+            headers,
+            RawQuery(query),
+            body,
+        ))
+        .await;
     }
     dispatch_ows(state, client_ip, headers, query, body, None).await
 }
@@ -24452,6 +24459,7 @@ fn is_wps_request(query: Option<&str>, body: &[u8]) -> bool {
 
 async fn wps_endpoint(
     State(state): State<AppState>,
+    client_ip: Option<Extension<ResolvedClientIp>>,
     headers: HeaderMap,
     RawQuery(query): RawQuery,
     body: axum::body::Bytes,
@@ -24511,14 +24519,119 @@ async fn wps_endpoint(
                 .unwrap_or("localhost");
             format!("http://{host}/wps")
         });
+    // Layers named by `wps:Reference` are read through the WFS as this caller.
+    let references = match tastegeo_wps::layer_references(&request) {
+        Ok(references) => references,
+        Err(exception) => return wps_http_response(exception.response()),
+    };
+    let mut features = tastegeo_wps::FeatureInputs::default();
+    for reference in &references {
+        match wps_layer_geometries(&state, client_ip, &headers, reference).await {
+            Ok(geometries) => features.insert(reference, geometries),
+            Err(response) => return *response,
+        }
+    }
     match tokio::task::spawn_blocking(move || {
-        tastegeo_wps::handle(&request, &online_resource, &limits)
+        tastegeo_wps::handle_with_features(&request, &online_resource, &limits, &features)
     })
     .await
     {
         Ok(response) => wps_http_response(response),
         Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
     }
+}
+
+/// Most features a `vec:` process reads from one referenced layer.
+const WPS_MAX_FEATURES: usize = 100_000;
+
+/// Reads the geometries of a layer a WPS process references, as a WFS `GetFeature` sent with the
+/// caller's own headers, so layer grants and data rules apply exactly as to any WFS request.
+async fn wps_layer_geometries(
+    state: &AppState,
+    client_ip: Option<Extension<ResolvedClientIp>>,
+    headers: &HeaderMap,
+    reference: &tastegeo_wps::LayerReference,
+) -> Result<Vec<tastegeo_geometry::Geometry>, Box<Response>> {
+    let failed = |message: String| {
+        Box::new(wps_http_response(
+            tastegeo_wps::WpsException {
+                code: "NoApplicableCode",
+                locator: Some(reference.input.clone()),
+                message,
+            }
+            .response(),
+        ))
+    };
+    let query = {
+        let mut query = form_urlencoded::Serializer::new(String::new());
+        query
+            .append_pair("service", "WFS")
+            .append_pair("version", "1.1.0")
+            .append_pair("request", "GetFeature")
+            .append_pair("typeName", &reference.type_name)
+            .append_pair("outputFormat", "application/json")
+            .append_pair("maxFeatures", &WPS_MAX_FEATURES.to_string());
+        if let Some(filter) = &reference.cql_filter {
+            query.append_pair("CQL_FILTER", filter);
+        }
+        query.finish()
+    };
+    let response = Box::pin(dispatch_ows(
+        state.clone(),
+        client_ip,
+        headers.clone(),
+        Some(query),
+        axum::body::Bytes::new(),
+        Some(tastegeo_ogc_common::Service::Wfs),
+    ))
+    .await;
+    let status = response.status();
+    if matches!(status, StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN) {
+        return Err(Box::new(status.into_response()));
+    }
+    let Ok(body) = axum::body::to_bytes(response.into_body(), state.limits.max_output_bytes).await
+    else {
+        return Err(failed(format!(
+            "the features of {} are too large",
+            reference.type_name
+        )));
+    };
+    let collection = serde_json::from_slice::<serde_json::Value>(&body)
+        .ok()
+        .filter(|_| status.is_success())
+        .and_then(|value| {
+            value
+                .get("features")
+                .and_then(serde_json::Value::as_array)
+                .cloned()
+        });
+    let Some(collection) = collection else {
+        return Err(failed(format!(
+            "the features of {} could not be read",
+            reference.type_name
+        )));
+    };
+    let limits = tastegeo_geometry::GeometryLimits {
+        max_input_bytes: state.limits.max_output_bytes,
+        ..tastegeo_geometry::GeometryLimits::default()
+    };
+    collection
+        .iter()
+        .filter_map(|feature| {
+            feature
+                .get("geometry")
+                .filter(|geometry| !geometry.is_null())
+        })
+        .map(|geometry| {
+            let bytes = serde_json::to_vec(geometry).unwrap_or_default();
+            tastegeo_geometry::from_geojson_structure(&bytes, limits).map_err(|error| {
+                failed(format!(
+                    "a geometry of {} could not be read: {error}",
+                    reference.type_name
+                ))
+            })
+        })
+        .collect()
 }
 
 fn wps_http_response(response: tastegeo_wps::WpsResponse) -> Response {
@@ -43722,6 +43835,89 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    }
+
+    /// `vec:` processes read layers referenced as `http://geoserver/wfs` through the WFS, with the
+    /// caller's own grants: without a WFS grant the layer stays closed.
+    #[tokio::test]
+    async fn wps_reads_referenced_layers_through_wfs_grants() {
+        let root =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packaging/sample-data");
+        let bootstrap = bootstrap_ows_from_data_dir_with_runtime_backends(
+            &root,
+            "https://example.invalid/ows".into(),
+            1024 * 1024,
+            &OwsBootstrapLimits::default(),
+            None,
+            None,
+            None,
+        )
+        .await
+        .unwrap();
+        let handler = Arc::new(ReloadableOwsHandler::new(bootstrap.handler));
+        let app = |services: &[&str]| {
+            let policy = Policy::new(
+                services
+                    .iter()
+                    .map(|service| tastegeo_security::Grant {
+                        role: "reader".into(),
+                        action: Action::Read,
+                        resource: SecuredResource {
+                            service: (*service).into(),
+                            workspace: None,
+                            layer: None,
+                        },
+                    })
+                    .collect(),
+            );
+            let state = AppState::new(RequestLimits::default())
+                .with_security(Arc::new(TestAuthenticator), Arc::new(policy))
+                .with_ows_handler(handler.clone());
+            state.set_ready(true);
+            router(state)
+        };
+        let execute = |identifier: &str, href: &str| {
+            Request::post("/wps")
+                .header("content-type", "application/xml")
+                .body(Body::from(format!(
+                    r#"<wps:Execute service="WPS" version="1.0.0" xmlns:wps="http://www.opengis.net/wps/1.0.0" xmlns:ows="http://www.opengis.net/ows/1.1" xmlns:xlink="http://www.w3.org/1999/xlink"><ows:Identifier>{identifier}</ows:Identifier><wps:DataInputs><wps:Input><ows:Identifier>features</ows:Identifier><wps:Reference mimeType="text/xml" xlink:href="{href}"/></wps:Input></wps:DataInputs><wps:ResponseForm><wps:RawDataOutput><ows:Identifier>result</ows:Identifier></wps:RawDataOutput></wps:ResponseForm></wps:Execute>"#
+                )))
+                .unwrap()
+        };
+        let call = |app: Router, request: Request<Body>| async move {
+            let response = app.oneshot(request).await.unwrap();
+            let status = response.status();
+            let body = to_bytes(response.into_body(), 4 * 1024 * 1024)
+                .await
+                .unwrap();
+            (status, String::from_utf8_lossy(&body).into_owned())
+        };
+        let granted = app(&["WPS", "WFS"]);
+        let all_states = "http://geoserver/wfs?request=GetFeature&amp;typeName=topp:states";
+        let (status, body) = call(granted.clone(), execute("vec:Count", all_states)).await;
+        assert_eq!((status, body.as_str()), (StatusCode::OK, "49"));
+        let texas =
+            "http://geoserver/wfs?typeName=topp:states&amp;CQL_FILTER=STATE_NAME%3D%27Texas%27";
+        let (status, body) = call(granted.clone(), execute("vec:Count", texas)).await;
+        assert_eq!((status, body.as_str()), (StatusCode::OK, "1"));
+        let (status, body) = call(granted.clone(), execute("vec:Bounds", texas)).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert!(body.starts_with("POLYGON"), "{body}");
+
+        let (status, body) = call(
+            granted,
+            execute(
+                "vec:Count",
+                "http://169.254.169.254/latest?typeName=topp:states",
+            ),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+        assert!(body.contains("references to other servers"), "{body}");
+
+        // WPS alone does not open the layer the process reads.
+        let (status, _) = call(app(&["WPS"]), execute("vec:Count", all_states)).await;
+        assert_eq!(status, StatusCode::FORBIDDEN);
     }
 
     /// `GeoServer` CSS and YSLD styles posted over REST are stored and served as SLD.

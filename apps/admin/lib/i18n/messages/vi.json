@@ -489,6 +489,7 @@
   "레이어 설정": "Cài đặt lớp",
   "레이어 없음": "Không có lớp",
   "레이어 이름": "Tên lớp",
+  "레이어 이름(작업공간:레이어) — 서버가 내 권한으로 그 레이어의 피처를 읽어 씁니다.": "Tên lớp (không gian làm việc:lớp) — máy chủ đọc các đối tượng của lớp đó bằng quyền của bạn.",
   "레이어 이름으로 거르기": "Lọc theo tên lớp",
   "레이어 이름은 워크스페이스:이름 꼴이어야 합니다.": "Tên lớp phải có dạng không_gian_làm_việc:tên.",
   "레이어 정보를 불러오지 못했습니다.": "Không thể tải thông tin lớp.",

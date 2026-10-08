@@ -1,10 +1,12 @@
 #![doc = "A `GeoServer`-compatible WPS 1.0.0 with the `JTS:` geometry processes."]
 #![forbid(unsafe_code)]
 
-//! `GetCapabilities`, `DescribeProcess` and `Execute` over KVP and XML. Geometry inputs are WKT or
-//! `GeoJSON` given inline; references to other servers (`wps:Reference`) are refused, so a request
-//! cannot make this server fetch anything. Results come back raw (`RawDataOutput`) or in an
-//! `ExecuteResponse` document.
+//! `GetCapabilities`, `DescribeProcess` and `Execute` over KVP and XML. Geometry inputs are WKT,
+//! `GeoJSON` or GML given inline. Feature inputs (`vec:` processes) name a layer of this server the
+//! way `GeoServer` does, by a `wps:Reference` to its internal WFS (`http://geoserver/wfs`); the
+//! caller reads those features ([`layer_references`]) with its own permissions and hands them to
+//! [`handle_with_features`]. References to any other address are refused, so a request cannot make
+//! this server fetch anything. Results come back raw (`RawDataOutput`) or in an `ExecuteResponse`.
 
 use std::fmt::Write as _;
 
@@ -132,6 +134,40 @@ pub enum InputValue {
         mime_type: Option<String>,
         text: String,
     },
+    /// A `wps:Reference`: its address and the type names its request body asks for.
+    Reference {
+        href: String,
+        type_names: Vec<String>,
+    },
+}
+
+/// A layer a `vec:` process reads: the input it fills, the type name and an optional CQL filter.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LayerReference {
+    pub input: String,
+    pub type_name: String,
+    pub cql_filter: Option<String>,
+}
+
+impl LayerReference {
+    fn key(&self) -> String {
+        format!(
+            "{}|{}",
+            self.type_name,
+            self.cql_filter.as_deref().unwrap_or_default()
+        )
+    }
+}
+
+/// Geometries of the referenced layers, by [`LayerReference`] (see [`handle_with_features`]).
+#[derive(Clone, Debug, Default)]
+pub struct FeatureInputs(std::collections::BTreeMap<String, Vec<Geometry>>);
+
+impl FeatureInputs {
+    /// Records the geometries read for `reference`.
+    pub fn insert(&mut self, reference: &LayerReference, geometries: Vec<Geometry>) {
+        self.0.insert(reference.key(), geometries);
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -147,6 +183,8 @@ pub enum OutputForm {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Kind {
     Geometry,
+    /// Features of a layer of this server (`wps:Reference` to `http://geoserver/wfs`).
+    Features,
     Double,
     Integer,
     Text,
@@ -192,6 +230,13 @@ const B: InputDef = InputDef {
     max: Some(1),
 };
 const PAIR: &[InputDef] = &[A, B];
+const FEATURES: InputDef = InputDef {
+    id: "features",
+    title: "Input feature collection (a layer of this server)",
+    kind: Kind::Features,
+    min: 1,
+    max: Some(1),
+};
 
 const PROCESSES: &[ProcessDef] = &[
     ProcessDef {
@@ -338,6 +383,27 @@ const PROCESSES: &[ProcessDef] = &[
         output: Kind::Double,
     },
     ProcessDef {
+        id: "vec:Count",
+        title: "Count Features",
+        abstract_text: "Computes the number of features in a feature collection.",
+        inputs: &[FEATURES],
+        output: Kind::Integer,
+    },
+    ProcessDef {
+        id: "vec:Bounds",
+        title: "Bounds",
+        abstract_text: "Computes the bounding box of the input features, as a polygon.",
+        inputs: &[FEATURES],
+        output: Kind::Geometry,
+    },
+    ProcessDef {
+        id: "vec:CollectGeometries",
+        title: "Collect Geometries",
+        abstract_text: "Collects the default geometries of the input features into one geometry collection.",
+        inputs: &[FEATURES],
+        output: Kind::Geometry,
+    },
+    ProcessDef {
         id: "JTS:isValid",
         title: "Is Valid",
         abstract_text: "Tests if a geometry is topologically valid.",
@@ -376,30 +442,30 @@ fn data_inputs(text: &str) -> Result<Vec<(String, InputValue)>, WpsException> {
             )
         })?;
         let mut mime_type = None;
+        let mut href = None;
         for attribute in parts {
-            if let Some((key, value)) = attribute.split_once('=')
-                && (key.eq_ignore_ascii_case("mimeType") || key.eq_ignore_ascii_case("format"))
-            {
-                mime_type = Some(value.to_owned());
-            }
-            if attribute.to_ascii_lowercase().starts_with("href=")
-                || attribute.to_ascii_lowercase().starts_with("xlink:href=")
-            {
-                return Err(WpsException::invalid(
-                    "DataInputs",
-                    "references to other servers are not accepted",
-                ));
+            if let Some((key, value)) = attribute.split_once('=') {
+                if key.eq_ignore_ascii_case("mimeType") || key.eq_ignore_ascii_case("format") {
+                    mime_type = Some(value.to_owned());
+                }
+                if key.eq_ignore_ascii_case("href") || key.eq_ignore_ascii_case("xlink:href") {
+                    href = Some(value.to_owned());
+                }
             }
         }
         let name = name.trim().to_owned();
         inputs.push((
             name,
-            match mime_type {
-                Some(mime_type) => InputValue::Complex {
+            match (href, mime_type) {
+                (Some(href), _) => InputValue::Reference {
+                    href,
+                    type_names: Vec::new(),
+                },
+                (None, Some(mime_type)) => InputValue::Complex {
                     mime_type: Some(mime_type),
                     text: value.to_owned(),
                 },
-                None => InputValue::Literal(value.to_owned()),
+                (None, None) => InputValue::Literal(value.to_owned()),
             },
         ));
     }
@@ -488,8 +554,11 @@ fn local(name: &[u8]) -> String {
 
 fn attribute(element: &quick_xml::events::BytesStart<'_>, wanted: &str) -> Option<String> {
     element.attributes().flatten().find_map(|attribute| {
-        (local(attribute.key.as_ref()) == wanted)
-            .then(|| String::from_utf8_lossy(attribute.value.as_ref()).into_owned())
+        (local(attribute.key.as_ref()) == wanted).then(|| {
+            let raw = String::from_utf8_lossy(attribute.value.as_ref());
+            quick_xml::escape::unescape(&raw)
+                .map_or_else(|_| raw.to_string(), std::borrow::Cow::into_owned)
+        })
     })
 }
 
@@ -521,6 +590,9 @@ pub fn parse_xml(body: &[u8], limits: &WpsLimits) -> Result<WpsRequest, WpsExcep
     let mut inputs = Vec::new();
     let mut current_input = None::<String>;
     let mut complex_mime = None::<String>;
+    // Where the content of the open ComplexData starts, to keep embedded XML (GML) as written.
+    let mut complex_start = None::<usize>;
+    let mut reference = None::<(String, Vec<String>)>;
     let mut text = String::new();
     let mut output = OutputForm::Document { mime_type: None };
     loop {
@@ -536,20 +608,25 @@ pub fn parse_xml(body: &[u8], limits: &WpsLimits) -> Result<WpsRequest, WpsExcep
                 if root.is_none() {
                     root = Some(name.clone());
                 }
-                if stack.iter().any(|parent| parent == "ComplexData") {
-                    return Err(WpsException::invalid(
-                        "DataInputs",
-                        "embedded XML (GML) inputs are not supported; send WKT or GeoJSON",
-                    ));
-                }
-                match name.as_str() {
-                    "Reference" => {
-                        return Err(WpsException::invalid(
-                            "DataInputs",
-                            "references to other servers are not accepted",
-                        ));
+                // Inside a reference body (a WFS GetFeature), note the type names it asks for.
+                if let Some((_, names)) = reference.as_mut() {
+                    for key in ["typeName", "typeNames"] {
+                        if let Some(value) = attribute(&element, key) {
+                            names.extend(value.split(',').map(|name| name.trim().to_owned()));
+                        }
                     }
-                    "ComplexData" => complex_mime = attribute(&element, "mimeType"),
+                }
+                let in_complex = stack.iter().any(|parent| parent == "ComplexData");
+                match name.as_str() {
+                    _ if in_complex => {}
+                    "Reference" => {
+                        reference =
+                            Some((attribute(&element, "href").unwrap_or_default(), Vec::new()));
+                    }
+                    "ComplexData" => {
+                        complex_mime = attribute(&element, "mimeType");
+                        complex_start = usize::try_from(reader.buffer_position()).ok();
+                    }
                     "RawDataOutput" => {
                         output = OutputForm::Raw {
                             mime_type: attribute(&element, "mimeType"),
@@ -575,11 +652,24 @@ pub fn parse_xml(body: &[u8], limits: &WpsLimits) -> Result<WpsRequest, WpsExcep
                 if root.is_none() {
                     root = Some(name.clone());
                 }
+                if let Some((_, names)) = reference.as_mut() {
+                    for key in ["typeName", "typeNames"] {
+                        if let Some(value) = attribute(&element, key) {
+                            names.extend(value.split(',').map(|name| name.trim().to_owned()));
+                        }
+                    }
+                }
                 match name.as_str() {
                     "Reference" => {
-                        return Err(WpsException::invalid(
-                            "DataInputs",
-                            "references to other servers are not accepted",
+                        let name = current_input
+                            .clone()
+                            .ok_or_else(|| WpsException::missing("Input/Identifier"))?;
+                        inputs.push((
+                            name,
+                            InputValue::Reference {
+                                href: attribute(&element, "href").unwrap_or_default(),
+                                type_names: Vec::new(),
+                            },
                         ));
                     }
                     "RawDataOutput" => {
@@ -610,9 +700,34 @@ pub fn parse_xml(body: &[u8], limits: &WpsLimits) -> Result<WpsRequest, WpsExcep
                     _ => return Err(WpsException::invalid("request", "unknown entity")),
                 });
             }
-            Event::End(_) => {
+            Event::End(end) => {
                 let name = stack.pop().unwrap_or_default();
                 let parent = stack.last().map(String::as_str);
+                if name == "Reference"
+                    && let Some((href, type_names)) = reference.take()
+                {
+                    let input = current_input
+                        .clone()
+                        .ok_or_else(|| WpsException::missing("Input/Identifier"))?;
+                    inputs.push((input, InputValue::Reference { href, type_names }));
+                }
+                // Embedded XML (GML) is kept as written, between the ComplexData tags.
+                if name == "ComplexData"
+                    && let Some(start) = complex_start.take()
+                {
+                    let close = end.name().as_ref().len() + 3;
+                    let stop = usize::try_from(reader.buffer_position())
+                        .unwrap_or(0)
+                        .saturating_sub(close);
+                    if let Some(raw) = body.get(start..stop)
+                        && raw.contains(&b'<')
+                        && !String::from_utf8_lossy(raw)
+                            .trim_start()
+                            .starts_with("<![CDATA[")
+                    {
+                        text = String::from_utf8_lossy(raw).into_owned();
+                    }
+                }
                 match (name.as_str(), parent) {
                     ("Identifier", Some("Execute" | "DescribeProcess")) => {
                         identifier = Some(text.trim().to_owned());
@@ -657,12 +772,88 @@ pub fn parse_xml(body: &[u8], limits: &WpsLimits) -> Result<WpsRequest, WpsExcep
     }
 }
 
+// ── Layer references ───────────────────────────────────────────────────────────────────────────
+
+/// `GeoServer`'s address for its own WFS inside a WPS request — the only reference accepted.
+const INTERNAL_WFS: &str = "http://geoserver/wfs";
+
+/// The layer and filter a `wps:Reference` input names; anything but the internal WFS is refused.
+fn layer_reference(input: &str, value: &InputValue) -> Result<LayerReference, WpsException> {
+    let InputValue::Reference { href, type_names } = value else {
+        return Err(WpsException::invalid(
+            input,
+            "a feature collection is given by a reference to a layer (http://geoserver/wfs)",
+        ));
+    };
+    let lower = href.trim().to_ascii_lowercase();
+    let internal = lower == INTERNAL_WFS
+        || lower.starts_with(&format!("{INTERNAL_WFS}?"))
+        || lower.starts_with(&format!("{INTERNAL_WFS}/"));
+    if !internal {
+        return Err(WpsException::invalid(
+            input,
+            "references to other servers are not accepted",
+        ));
+    }
+    let query = href.split_once('?').map_or("", |(_, query)| query);
+    let pairs = form_urlencoded::parse(query.as_bytes())
+        .map(|(key, value)| (key.to_ascii_lowercase(), value.into_owned()))
+        .collect::<Vec<_>>();
+    let get = |key: &str| {
+        pairs
+            .iter()
+            .find(|(name, _)| name == key)
+            .map(|(_, value)| value.clone())
+    };
+    let mut names = type_names.clone();
+    if let Some(value) = get("typenames").or_else(|| get("typename")) {
+        names.extend(value.split(',').map(|name| name.trim().to_owned()));
+    }
+    names.retain(|name| !name.is_empty());
+    names.dedup();
+    let [type_name] = names.as_slice() else {
+        return Err(WpsException::invalid(
+            input,
+            "the reference names exactly one layer (typeName)",
+        ));
+    };
+    if type_name.len() > 256
+        || type_name
+            .chars()
+            .any(|character| character.is_control() || matches!(character, '&' | '?' | '#'))
+    {
+        return Err(WpsException::invalid(input, "invalid layer name"));
+    }
+    Ok(LayerReference {
+        input: input.to_owned(),
+        type_name: type_name.clone(),
+        cql_filter: get("cql_filter").filter(|filter| !filter.trim().is_empty()),
+    })
+}
+
+/// The layers an `Execute` request reads, for the caller to fetch with its own permissions.
+///
+/// # Errors
+/// Returns an OWS exception for a reference to another server or one naming no single layer.
+pub fn layer_references(request: &WpsRequest) -> Result<Vec<LayerReference>, WpsException> {
+    let WpsRequest::Execute(execute) = request else {
+        return Ok(Vec::new());
+    };
+    execute
+        .inputs
+        .iter()
+        .filter(|(_, value)| matches!(value, InputValue::Reference { .. }))
+        .map(|(name, value)| layer_reference(name, value))
+        .collect()
+}
+
 // ── Execution ──────────────────────────────────────────────────────────────────────────────────
 
 #[derive(Clone, Debug, PartialEq)]
 enum Value {
     Geometry(Geometry),
     Double(f64),
+    Integer(u64),
     Boolean(bool),
 }
 
@@ -674,7 +865,30 @@ fn decode_geometry(
     let (mime_type, text) = match value {
         InputValue::Literal(text) => (None, text.as_str()),
         InputValue::Complex { mime_type, text } => (mime_type.as_deref(), text.as_str()),
+        InputValue::Reference { .. } => {
+            // A reference to another server is refused as such first.
+            layer_reference(name, value)?;
+            return Err(WpsException::invalid(
+                name,
+                "a geometry is given inline (WKT, GeoJSON or GML), not by reference",
+            ));
+        }
     };
+    let gml = mime_type.is_some_and(|mime| {
+        let mime = mime.to_ascii_lowercase();
+        mime.contains("gml") || mime.starts_with("text/xml") || mime.starts_with("application/xml")
+    }) || (mime_type.is_none() && text.trim_start().starts_with('<'));
+    if gml {
+        let limits = tastegeo_filter::FilterLimits {
+            max_input_bytes: limits.geometry.max_input_bytes,
+            ..tastegeo_filter::FilterLimits::default()
+        };
+        return tastegeo_filter::parse_gml_geometry(text.trim().as_bytes(), limits)
+            .map(|(geometry, _)| geometry)
+            .map_err(|error| {
+                WpsException::invalid(name, format!("not a valid GML geometry: {error}"))
+            });
+    }
     let base = mime_type.map(|mime| {
         mime.split(';')
             .next()
@@ -689,7 +903,7 @@ fn decode_geometry(
             return Err(WpsException::invalid(
                 name,
                 format!(
-                    "{other} geometries are not supported; send application/wkt or application/json"
+                    "{other} geometries are not supported; send application/wkt, application/json or GML"
                 ),
             ));
         }
@@ -704,7 +918,7 @@ fn decode_geometry(
 }
 
 fn number(name: &str, value: &InputValue) -> Result<f64, WpsException> {
-    let InputValue::Literal(text) = value else {
+    let (InputValue::Literal(text) | InputValue::Complex { text, .. }) = value else {
         return Err(WpsException::invalid(name, "a number is expected"));
     };
     text.trim()
@@ -747,7 +961,12 @@ fn multipolygon(value: geo::MultiPolygon<f64>) -> Geometry {
 }
 
 #[allow(clippy::too_many_lines)]
-fn run(process: &ProcessDef, execute: &Execute, limits: &WpsLimits) -> Result<Value, WpsException> {
+fn run(
+    process: &ProcessDef,
+    execute: &Execute,
+    limits: &WpsLimits,
+    features: &FeatureInputs,
+) -> Result<Value, WpsException> {
     for (name, _) in &execute.inputs {
         if !process.inputs.iter().any(|input| input.id == name) {
             return Err(WpsException::invalid(
@@ -785,7 +1004,43 @@ fn run(process: &ProcessDef, execute: &Execute, limits: &WpsLimits) -> Result<Va
     };
     let pair =
         || -> Result<(Geometry, Geometry), WpsException> { Ok((geometry("a")?, geometry("b")?)) };
+    let layer = |name: &str| -> Result<&Vec<Geometry>, WpsException> {
+        let value = value(name).ok_or_else(|| WpsException::missing(name))?;
+        let reference = layer_reference(name, value)?;
+        features
+            .0
+            .get(&reference.key())
+            .ok_or_else(|| WpsException {
+                code: "NoApplicableCode",
+                locator: Some(name.to_owned()),
+                message: format!("the features of {} were not read", reference.type_name),
+            })
+    };
     Ok(match process.id {
+        "vec:Count" => Value::Integer(u64::try_from(layer("features")?.len()).unwrap_or(u64::MAX)),
+        "vec:Bounds" => {
+            let envelope = layer("features")?
+                .iter()
+                .filter_map(Geometry::envelope)
+                .reduce(|left, right| {
+                    left.expand(right.min_x, right.min_y)
+                        .expand(right.max_x, right.max_y)
+                })
+                .ok_or_else(|| {
+                    WpsException::invalid("features", "the features have no geometry")
+                })?;
+            let corner = |x: f64, y: f64| Coordinate { x, y, z: None };
+            Value::Geometry(Geometry::Polygon(vec![vec![
+                corner(envelope.min_x, envelope.min_y),
+                corner(envelope.max_x, envelope.min_y),
+                corner(envelope.max_x, envelope.max_y),
+                corner(envelope.min_x, envelope.max_y),
+                corner(envelope.min_x, envelope.min_y),
+            ]]))
+        }
+        "vec:CollectGeometries" => {
+            Value::Geometry(Geometry::GeometryCollection(layer("features")?.clone()))
+        }
         "JTS:area" => Value::Double(to_geo(&geometry("geom")?).unsigned_area()),
         "JTS:length" => Value::Double(segments_length(&geometry("geom")?)),
         "JTS:centroid" => {
@@ -827,6 +1082,12 @@ fn run(process: &ProcessDef, execute: &Execute, limits: &WpsLimits) -> Result<Va
             let angle = std::f64::consts::FRAC_PI_2 / segments;
             let cap = match value("capStyle") {
                 None => LineCap::Round(angle),
+                Some(InputValue::Reference { .. }) => {
+                    return Err(WpsException::invalid(
+                        "capStyle",
+                        "capStyle is a literal value",
+                    ));
+                }
                 Some(InputValue::Literal(text) | InputValue::Complex { text, .. }) => {
                     match text.trim().to_ascii_lowercase().as_str() {
                         "round" => LineCap::Round(angle),
@@ -913,10 +1174,23 @@ fn run(process: &ProcessDef, execute: &Execute, limits: &WpsLimits) -> Result<Va
 /// Runs one WPS request and writes its response; `online_resource` is this service's URL.
 #[must_use]
 pub fn handle(request: &WpsRequest, online_resource: &str, limits: &WpsLimits) -> WpsResponse {
+    handle_with_features(request, online_resource, limits, &FeatureInputs::default())
+}
+
+/// [`handle`] with the geometries of the layers the request references ([`layer_references`]).
+#[must_use]
+pub fn handle_with_features(
+    request: &WpsRequest,
+    online_resource: &str,
+    limits: &WpsLimits,
+    features: &FeatureInputs,
+) -> WpsResponse {
     let result = match request {
         WpsRequest::GetCapabilities => Ok(xml(capabilities(online_resource))),
         WpsRequest::DescribeProcess(identifiers) => describe(identifiers).map(xml),
-        WpsRequest::Execute(execute) => execute_response(execute, online_resource, limits),
+        WpsRequest::Execute(execute) => {
+            execute_response(execute, online_resource, limits, features)
+        }
     };
     result.unwrap_or_else(|exception| exception.response())
 }
@@ -933,9 +1207,10 @@ fn execute_response(
     execute: &Execute,
     online_resource: &str,
     limits: &WpsLimits,
+    features: &FeatureInputs,
 ) -> Result<WpsResponse, WpsException> {
     let process = process(&execute.identifier)?;
-    let value = run(process, execute, limits)?;
+    let value = run(process, execute, limits, features)?;
     let requested = match &execute.output {
         OutputForm::Raw { mime_type } | OutputForm::Document { mime_type } => mime_type.as_deref(),
     };
@@ -969,6 +1244,7 @@ fn execute_response(
             (if geojson { GEOJSON } else { WKT }, text)
         }
         Value::Double(number) => ("text/plain", number.to_string()),
+        Value::Integer(number) => ("text/plain", number.to_string()),
         Value::Boolean(flag) => ("text/plain", flag.to_string()),
     };
     if text.len() > limits.max_output_bytes {
@@ -992,6 +1268,9 @@ fn execute_response(
         ),
         Value::Double(_) => {
             format!("<wps:LiteralData dataType=\"xs:double\">{text}</wps:LiteralData>")
+        }
+        Value::Integer(_) => {
+            format!("<wps:LiteralData dataType=\"xs:int\">{text}</wps:LiteralData>")
         }
         Value::Boolean(_) => {
             format!("<wps:LiteralData dataType=\"xs:boolean\">{text}</wps:LiteralData>")
@@ -1048,11 +1327,13 @@ fn literal_type(kind: Kind) -> (&'static str, &'static str) {
         Kind::Double => ("xs:double", "Double"),
         Kind::Integer => ("xs:int", "Integer"),
         Kind::Boolean => ("xs:boolean", "Boolean"),
-        Kind::Text | Kind::Geometry => ("xs:string", "String"),
+        Kind::Text | Kind::Geometry | Kind::Features => ("xs:string", "String"),
     }
 }
 
 const GEOMETRY_FORMATS: &str = "<Default><Format><MimeType>application/wkt</MimeType></Format></Default><Supported><Format><MimeType>application/wkt</MimeType></Format><Format><MimeType>application/json</MimeType></Format></Supported>";
+
+const FEATURE_FORMATS: &str = "<Default><Format><MimeType>text/xml; subtype=wfs-collection/1.0</MimeType></Format></Default><Supported><Format><MimeType>text/xml; subtype=wfs-collection/1.0</MimeType></Format><Format><MimeType>application/json</MimeType></Format></Supported>";
 
 fn describe(identifiers: &[String]) -> Result<String, WpsException> {
     let wanted = if identifiers
@@ -1091,7 +1372,9 @@ fn describe(identifiers: &[String]) -> Result<String, WpsException> {
                 input.id,
                 escape(input.title)
             );
-            if input.kind == Kind::Geometry {
+            if input.kind == Kind::Features {
+                let _ = write!(out, "<ComplexData>{FEATURE_FORMATS}</ComplexData>");
+            } else if input.kind == Kind::Geometry {
                 let _ = write!(out, "<ComplexData>{GEOMETRY_FORMATS}</ComplexData>");
             } else {
                 let (reference, name) = literal_type(input.kind);

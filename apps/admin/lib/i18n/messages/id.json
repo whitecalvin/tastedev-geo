@@ -489,6 +489,7 @@
   "레이어 설정": "Pengaturan lapisan",
   "레이어 없음": "Tidak ada lapisan",
   "레이어 이름": "Nama lapisan",
+  "레이어 이름(작업공간:레이어) — 서버가 내 권한으로 그 레이어의 피처를 읽어 씁니다.": "Nama layer (workspace:layer) — server membaca fitur layer itu dengan izin Anda.",
   "레이어 이름으로 거르기": "Saring berdasarkan nama lapisan",
   "레이어 이름은 워크스페이스:이름 꼴이어야 합니다.": "Nama lapisan harus berbentuk ruang_kerja:nama.",
   "레이어 정보를 불러오지 못했습니다.": "Gagal memuat informasi lapisan.",

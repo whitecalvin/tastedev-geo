@@ -28,6 +28,8 @@ describe('WPS documents', () => {
       { id: 'distance', title: 'Distance', kind: 'literal', dataType: 'Double', min: 0, max: 1 },
     ]);
     assert.equal(parseDescription('<nothing/>'), null);
+    const count = parseDescription(description.replace('application/wkt', 'text/xml; subtype=wfs-collection/1.0'));
+    assert.equal(count?.inputs[0].kind, 'features');
   });
 
   it('writes Execute requests and reads exceptions', () => {
@@ -47,5 +49,9 @@ describe('WPS documents', () => {
     assert.match(executeXml('JTS:area', [{ input: geom, value: 'a]]>b' }], 'wkt'), /a]]]]><!\[CDATA\[>b/);
     assert.equal(exceptionText('<ows:ExceptionReport><ows:Exception exceptionCode="InvalidParameterValue"><ows:ExceptionText>distance is required</ows:ExceptionText></ows:Exception></ows:ExceptionReport>'), 'distance is required');
     assert.equal(exceptionText('12.5'), '12.5');
+    const features = { id: 'features', title: '', kind: 'features' as const, dataType: '', min: 1, max: 1 };
+    const count = executeXml('vec:Count', [{ input: features, value: ' topp:states ' }], 'wkt');
+    assert.match(count, /xmlns:xlink="http:\/\/www.w3.org\/1999\/xlink"/);
+    assert.match(count, /<wps:Reference mimeType="text\/xml; subtype=wfs-collection\/1.0" xlink:href="http:\/\/geoserver\/wfs\?service=WFS&amp;request=GetFeature&amp;typeName=topp%3Astates" method="GET"\/>/);
   });
 });

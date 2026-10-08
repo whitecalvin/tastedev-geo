@@ -489,6 +489,7 @@
   "레이어 설정": "Katman ayarları",
   "레이어 없음": "Katman yok",
   "레이어 이름": "Katman adı",
+  "레이어 이름(작업공간:레이어) — 서버가 내 권한으로 그 레이어의 피처를 읽어 씁니다.": "Katman adı (çalışma alanı:katman) — sunucu bu katmanın detaylarını sizin izinlerinizle okur.",
   "레이어 이름으로 거르기": "Katman adına göre filtrele",
   "레이어 이름은 워크스페이스:이름 꼴이어야 합니다.": "Katman adı çalışma_alanı:ad biçiminde olmalıdır.",
   "레이어 정보를 불러오지 못했습니다.": "Katman bilgileri yüklenemedi.",
