@@ -33,7 +33,15 @@ test('SLD 편집기는 서버의 SLD 를 불러온다', async ({ page }) => {
   await login(page);
   await chooseConnection(page);
   await page.goto('/admin/catalog/styles/edit?name=point');
-  await expect(page.getByRole('textbox').first()).toHaveValue(/StyledLayerDescriptor/);
+  const code = page.getByLabel('SLD 코드');
+  await expect(code).toHaveValue(/StyledLayerDescriptor/);
+  // 서식 있는 편집: 뒤에 깐 구문 강조가 태그를 칠하고, 편집 칸은 글자만 투명하다.
+  await expect(page.locator('pre .xml-tag').first()).toBeVisible();
+  expect(await code.evaluate((element) => getComputedStyle(element).color)).toBe('rgba(0, 0, 0, 0)');
+  // 높이는 화면(스크롤 영역) 아래 끝 가까이까지 채운다.
+  const box = await code.boundingBox();
+  const viewport = page.viewportSize();
+  expect(box && viewport && box.y + box.height).toBeGreaterThan((viewport?.height ?? 0) - 140);
 });
 
 test('읽기 전용 운영자는 바꾸지 못하고, 감사 기록에 남는다', async ({ page, browser }) => {

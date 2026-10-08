@@ -218,3 +218,11 @@
   background-size: cover;
   box-shadow: 0 0 0 1px rgb(16 42 76 / 12%);
 }
+
+/* SLD 편집기의 구문 강조(lib/xml-highlight.ts) — 셸 색만 써서 밝은 · 어두운 테마 모두 맞는다. */
+.xml-tag { color: var(--accent); }
+.xml-attr { color: var(--warn); }
+.xml-value { color: var(--good); }
+.xml-comment,
+.xml-cdata { color: var(--muted); font-style: italic; }
+.xml-punct { color: var(--muted); }

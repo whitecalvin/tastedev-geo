@@ -790,7 +790,7 @@ export function ServerExplorer() {
   ];
 
   return (
-    <div className="relative mb-2 border-b border-line pb-2 pt-1.5">
+    <div className="relative mb-2 pt-1.5">
       <TreeSearch names={new Map(rows.map((one) => [one.id, one.name]))} offline={new Set(rows.filter((one) => servers.statuses[one.id]?.state === 'offline').map((one) => one.id))} />
       {!servers.loaded ? <p className="px-2 py-1 text-xs text-muted">{t('불러오는 중…')}</p> : null}
       {servers.error ? <p role="alert" className="px-2 py-1 text-xs text-danger">{servers.error}</p> : null}

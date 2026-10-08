@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AlignLeft, Crosshair, Eye, FileUp, List, LoaderCircle, RotateCcw, Save, Wand } from 'lucide-react';
 import type { ApiErrorBody, NamedResource } from '@/lib/tastegeo/types';
@@ -10,6 +10,7 @@ import { extractResourceList } from '@/lib/tastegeo/resources';
 import { findCapabilitiesLayer } from '@/lib/tastegeo/layer-detail';
 import { PREVIEW_STYLE, SLD_TEMPLATES, formatXml, guessGeometry, needsFormatting, sldProblem, styleEditorHref, styleNameProblem } from '@/lib/tastegeo/sld-editor';
 import { wmsImageLoader } from '@/lib/map/wms-image';
+import { highlightXml } from '@/lib/xml-highlight';
 import { PageHeader } from '@/components/ui/page-header';
 import { Section } from '@/components/ui/section';
 import { Notice } from '@/components/ui/notice';
@@ -172,7 +173,33 @@ export function SldEditor() {
   );
 }
 
-/** 코드 칸 — 줄 번호 · Tab 들여쓰기 · 단축키 · 템플릿 · 파일 열기. */
+/**
+ * `ref` 의 위쪽부터 그것을 담은 스크롤 영역(없으면 창)의 아래까지 남은 높이 — 아래 안내 한 줄 몫(3rem)을 뺀다.
+ * 창 · 영역 크기가 바뀌면 다시 잰다. 너무 좁으면 16rem 을 지킨다.
+ */
+function useFitHeight(ref: React.RefObject<HTMLElement | null>): number {
+  const [height, setHeight] = useState(480);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    let container: HTMLElement | null = element.parentElement;
+    while (container && !/(auto|scroll)/.test(getComputedStyle(container).overflowY)) container = container.parentElement;
+    const measure = () => {
+      // 영역을 맨 위로 올렸을 때의 편집기 위쪽 — 스크롤한 만큼을 되돌려 잰다.
+      const top = element.getBoundingClientRect().top + (container ? container.scrollTop : window.scrollY);
+      const bottom = container ? container.getBoundingClientRect().bottom : window.innerHeight;
+      setHeight(Math.max(256, Math.floor(bottom - top - 48)));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    if (container) observer.observe(container);
+    window.addEventListener('resize', measure);
+    return () => { observer.disconnect(); window.removeEventListener('resize', measure); };
+  }, [ref]);
+  return height;
+}
+
+/** 코드 칸 — 구문 강조 · 줄 번호 · Tab 들여쓰기 · 단축키 · 템플릿 · 파일 열기. */
 function CodePane({ text, onChange, disabled, onSave, onTemplate, onFile, onRevert }: {
   text: string; onChange: (value: string) => void; disabled: boolean; onSave: () => void;
   onTemplate: (id: (typeof SLD_TEMPLATES)[number]['id']) => void; onFile: (file: File) => void; onRevert: (() => void) | null;
@@ -180,6 +207,10 @@ function CodePane({ text, onChange, disabled, onSave, onTemplate, onFile, onReve
   const t = useT();
   const areaRef = useRef<HTMLTextAreaElement>(null);
   const gutterRef = useRef<HTMLDivElement>(null);
+  const highlightRef = useRef<HTMLPreElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const height = useFitHeight(frameRef);
+  const highlighted = useMemo(() => highlightXml(text), [text]);
   const [cursor, setCursor] = useState({ line: 1, column: 1 });
   const lines = text.split('\n').length;
   const [check, setCheck] = useState<string | null>(null);
@@ -224,24 +255,35 @@ function CodePane({ text, onChange, disabled, onSave, onTemplate, onFile, onReve
         <button type="button" disabled={disabled || !text} onClick={() => onChange(formatXml(text))} className={`${buttonClass} !h-8 !px-2.5 text-xs`} title={t('요소마다 한 줄 · 두 칸 들여쓰기')}><AlignLeft size={13} aria-hidden="true" />{t('줄 맞춤')}</button>
         {onRevert ? <button type="button" onClick={onRevert} className={`${buttonClass} !h-8 !px-2.5 text-xs`}><RotateCcw size={13} aria-hidden="true" />{t('저장한 내용으로')}</button> : null}
       </div>
-      <div className="flex h-[min(70vh,44rem)] overflow-hidden rounded-md border border-line bg-[var(--bg-deep)] font-mono text-xs leading-5">
+      {/* 높이는 편집기를 담은 스크롤 영역의 남은 높이에 맞춘다(useFitHeight). */}
+      <div ref={frameRef} style={{ height }} className="flex overflow-hidden rounded-md border border-line bg-[var(--bg-deep)] font-mono text-xs leading-5">
         <div ref={gutterRef} aria-hidden="true" className="select-none overflow-hidden border-r border-line px-2 py-2 text-right text-muted">
           {Array.from({ length: lines }, (_, index) => <div key={index}>{index + 1}</div>)}
         </div>
-        <textarea
-          ref={areaRef}
-          value={text}
-          disabled={disabled}
-          onChange={(event) => { onChange(event.target.value); track(); }}
-          onKeyDown={onKeyDown}
-          onKeyUp={track}
-          onClick={track}
-          onScroll={(event) => { if (gutterRef.current) gutterRef.current.scrollTop = event.currentTarget.scrollTop; }}
-          spellCheck={false}
-          wrap="off"
-          aria-label={t('SLD 코드')}
-          className="min-w-0 flex-1 resize-none bg-transparent px-3 py-2 text-[var(--ink-soft)] outline-none"
-        />
+        {/* 서식 있는 편집: 구문 강조(lib/xml-highlight.ts)를 뒤에 깔고, 위의 편집 칸은 글자만 투명하게 둔다. */}
+        <div className="relative min-w-0 flex-1">
+          <pre ref={highlightRef} aria-hidden="true"
+            className="pointer-events-none absolute inset-0 m-0 overflow-hidden whitespace-pre px-3 py-2 text-[var(--ink-soft)] [tab-size:2]"
+            dangerouslySetInnerHTML={{ __html: `${highlighted}\n ` }} />
+          <textarea
+            ref={areaRef}
+            value={text}
+            disabled={disabled}
+            onChange={(event) => { onChange(event.target.value); track(); }}
+            onKeyDown={onKeyDown}
+            onKeyUp={track}
+            onClick={track}
+            onScroll={(event) => {
+              const { scrollTop, scrollLeft } = event.currentTarget;
+              if (gutterRef.current) gutterRef.current.scrollTop = scrollTop;
+              if (highlightRef.current) { highlightRef.current.scrollTop = scrollTop; highlightRef.current.scrollLeft = scrollLeft; }
+            }}
+            spellCheck={false}
+            wrap="off"
+            aria-label={t('SLD 코드')}
+            className="absolute inset-0 h-full w-full resize-none overflow-auto whitespace-pre bg-transparent px-3 py-2 text-transparent caret-[var(--ink)] outline-none [tab-size:2] selection:bg-accent/30 selection:text-transparent"
+          />
+        </div>
       </div>
       <p className={`mt-2 text-xs ${check ? 'text-danger' : 'text-muted'}`}>{disabled ? t('불러오는 중…') : check ?? t('XML 꼴이 올바릅니다. 서버가 저장 · 미리보기할 때 SLD 를 다시 검사합니다.')}</p>
     </Section>
