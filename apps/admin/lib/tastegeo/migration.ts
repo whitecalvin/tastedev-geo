@@ -100,7 +100,7 @@ export function classifyStyle(name: string, style: unknown): MigrationItem {
   const format = String((style as { style?: { format?: unknown } } | null)?.style?.format ?? 'sld').toLowerCase();
   if (format === 'sld') return { kind: 'style', name, type: 'SLD', verdict: 'supported', reason: k('그대로 옮겨집니다(styles 폴더의 .sld).') };
   if (format === 'css' || format === 'ysld') {
-    return { kind: 'style', name, type: format.toUpperCase(), verdict: 'partial', reason: k('SLD 로 바꿔 받습니다. 그래픽 채우기 · z-index · 렌더링 변환은 빠지니 지도 미리보기로 확인하세요.') };
+    return { kind: 'style', name, type: format.toUpperCase(), verdict: 'partial', reason: k('SLD 로 바꿔 받습니다. z-index · 렌더링 변환은 빠지니 지도 미리보기로 확인하세요.') };
   }
   return { kind: 'style', name, type: format.toUpperCase(), verdict: 'unsupported', reason: kf('{0} 스타일은 그리지 않습니다. GeoServer 에서 SLD 로 내보내 바꾸세요.', format.toUpperCase()) };
 }
@@ -140,7 +140,7 @@ export const ISSUE_TEXT: Record<string, string> = {
   'style-metadata-source-unavailable': k('스타일 설정이 가리키는 SLD 파일이 없음'),
   'style-metadata-id-or-name-missing': k('스타일 설정에 id · 이름이 없음'),
   'invalid-style-metadata': k('읽을 수 없는 스타일 설정'),
-  'style-converted-with-warnings': k('CSS · YSLD 스타일을 SLD 로 바꾸며 일부(그래픽 채우기 · z-index 등)를 뺌'),
+  'style-converted-with-warnings': k('CSS · YSLD 스타일을 SLD 로 바꾸며 일부(z-index · 렌더링 변환 등)를 뺌'),
   'style-conversion-failed': k('CSS · YSLD 스타일을 SLD 로 바꾸지 못함'),
   'missing-style-source': k('스타일 설정이 가리키는 파일이 없음'),
   'invalid-style-name': k('쓸 수 없는 스타일 이름'),

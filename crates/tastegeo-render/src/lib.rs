@@ -8,7 +8,7 @@ use tastegeo_datastore_api::{
 };
 use tastegeo_filter::evaluate;
 use tastegeo_geometry::{Coordinate, Envelope, Geometry, GeometryLimits};
-use tastegeo_style::{Color, Style, StyleParameter, SymbolizerKind};
+use tastegeo_style::{Color, GraphicPattern, Style, StyleParameter, SymbolizerKind};
 use thiserror::Error;
 
 pub const COMPONENT: &str = "render";
@@ -1161,34 +1161,60 @@ pub fn rasterize_with_label_obstacles(
                 limits,
                 &mut operations,
             )?,
-            SymbolizerKind::Line => draw_lines(
-                &mut rgba,
-                plan.viewport,
-                world,
-                &command.geometry,
-                paint(command, true),
-                limits,
-                &mut operations,
-            )?,
+            SymbolizerKind::Line => {
+                stroke_command(
+                    &mut rgba,
+                    plan.viewport,
+                    world,
+                    command,
+                    limits,
+                    &mut operations,
+                )?;
+            }
             SymbolizerKind::Polygon => {
-                fill_polygons(
-                    &mut rgba,
-                    plan.viewport,
-                    world,
-                    &command.geometry,
-                    paint(command, false),
-                    limits,
-                    &mut operations,
-                )?;
-                draw_lines(
-                    &mut rgba,
-                    plan.viewport,
-                    world,
-                    &command.geometry,
-                    paint(command, true),
-                    limits,
-                    &mut operations,
-                )?;
+                // A pattern replaces the flat fill; without a Fill element nothing is filled.
+                if let Some(pattern) = graphic_fill(command) {
+                    let tile = pattern_size(pattern);
+                    let (stroke_paint, fill_paint) = pattern_paints(pattern);
+                    fill_polygons_with(
+                        &mut rgba,
+                        plan.viewport,
+                        world,
+                        &command.geometry,
+                        limits,
+                        &mut operations,
+                        |x, y| {
+                            let local = |value: i32| {
+                                f64::from(value.rem_euclid(tile)) + 0.5 - f64::from(tile) / 2.0
+                            };
+                            match pattern_hit(pattern, local(x), local(y), f64::from(tile)) {
+                                Some(Hit::Stroke) => Some(stroke_paint),
+                                Some(Hit::Fill) => Some(fill_paint),
+                                None => None,
+                            }
+                        },
+                    )?;
+                } else if has_fill(command) {
+                    fill_polygons(
+                        &mut rgba,
+                        plan.viewport,
+                        world,
+                        &command.geometry,
+                        paint(command, false),
+                        limits,
+                        &mut operations,
+                    )?;
+                }
+                if has_stroke(command) {
+                    stroke_command(
+                        &mut rgba,
+                        plan.viewport,
+                        world,
+                        command,
+                        limits,
+                        &mut operations,
+                    )?;
+                }
             }
             SymbolizerKind::Text => {}
             SymbolizerKind::Raster => {
@@ -1376,10 +1402,16 @@ impl Write for LimitedWriter {
 }
 
 fn paint(command: &DrawCommand, stroke: bool) -> ([u8; 3], u8) {
+    // GeoServer's defaults: a black stroke and label, a grey fill of polygons and marks.
+    let grey = if stroke || command.symbolizer == SymbolizerKind::Text {
+        0
+    } else {
+        0x80
+    };
     let mut color = Color {
-        red: 0,
-        green: 0,
-        blue: 0,
+        red: grey,
+        green: grey,
+        blue: grey,
     };
     let mut opacity = 1.0;
     for parameter in &command.parameters {
@@ -1489,6 +1521,27 @@ fn fill_polygons(
     limits: RasterLimits,
     operations: &mut u64,
 ) -> Result<(), RenderError> {
+    fill_polygons_with(
+        buffer,
+        viewport,
+        world,
+        geometry,
+        limits,
+        operations,
+        |_, _| Some(paint),
+    )
+}
+
+/// Fills polygon interiors (even-odd), asking `shade` for each covered pixel's paint.
+fn fill_polygons_with(
+    buffer: &mut [u8],
+    viewport: Viewport,
+    world: Envelope,
+    geometry: &Geometry,
+    limits: RasterLimits,
+    operations: &mut u64,
+    mut shade: impl FnMut(i32, i32) -> Option<([u8; 3], u8)>,
+) -> Result<(), RenderError> {
     let mut result = Ok(());
     visit_polygons(geometry, &mut |polygon| {
         if result.is_err() || polygon.is_empty() {
@@ -1526,10 +1579,366 @@ fn fill_polygons(
                     .count()
                     % 2
                     == 1
+                    && let Some(paint) = shade(x, y)
                 {
                     blend(buffer, viewport.width, x, y, paint);
                 }
             }
+        }
+    });
+    result
+}
+
+// ── Fill · stroke presence, widths and graphic patterns ─────────────────────────────────────
+
+fn has_fill(command: &DrawCommand) -> bool {
+    command.parameters.iter().any(|parameter| {
+        matches!(
+            parameter,
+            StyleParameter::HasFill | StyleParameter::FillColor(_) | StyleParameter::FillOpacity(_)
+        )
+    })
+}
+
+fn has_stroke(command: &DrawCommand) -> bool {
+    command.parameters.iter().any(|parameter| {
+        matches!(
+            parameter,
+            StyleParameter::HasStroke
+                | StyleParameter::StrokeColor(_)
+                | StyleParameter::StrokeWidth(_)
+                | StyleParameter::StrokeOpacity(_)
+                | StyleParameter::StrokeDashArray(_)
+                | StyleParameter::GraphicStroke(_)
+        )
+    })
+}
+
+fn graphic_fill(command: &DrawCommand) -> Option<&GraphicPattern> {
+    command
+        .parameters
+        .iter()
+        .find_map(|parameter| match parameter {
+            StyleParameter::GraphicFill(pattern) => Some(pattern),
+            _ => None,
+        })
+}
+
+fn graphic_stroke(command: &DrawCommand) -> Option<&GraphicPattern> {
+    command
+        .parameters
+        .iter()
+        .find_map(|parameter| match parameter {
+            StyleParameter::GraphicStroke(pattern) => Some(pattern),
+            _ => None,
+        })
+}
+
+/// Pattern tile or mark size in pixels (`GeoServer` draws marks 16 pixels wide by default).
+fn pattern_size(pattern: &GraphicPattern) -> i32 {
+    #[allow(clippy::cast_possible_truncation)]
+    let size = pattern.size.unwrap_or(16.0).round().clamp(2.0, 256.0) as i32;
+    size
+}
+
+fn opacity_byte(value: f64) -> u8 {
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let alpha = (value.clamp(0.0, 1.0) * 255.0).round() as u8;
+    alpha
+}
+
+/// Stroke and fill paints of a pattern's mark: black stroke, grey fill by default.
+fn pattern_paints(pattern: &GraphicPattern) -> (([u8; 3], u8), ([u8; 3], u8)) {
+    let opacity = pattern.opacity.unwrap_or(1.0);
+    let rgb = |color: Option<Color>, grey: u8| {
+        color.map_or([grey, grey, grey], |color| {
+            [color.red, color.green, color.blue]
+        })
+    };
+    (
+        (
+            rgb(pattern.stroke, 0),
+            opacity_byte(opacity * pattern.stroke_opacity.unwrap_or(1.0)),
+        ),
+        (
+            rgb(pattern.fill, 0x80),
+            opacity_byte(opacity * pattern.fill_opacity.unwrap_or(1.0)),
+        ),
+    )
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Hit {
+    Stroke,
+    Fill,
+}
+
+/// Whether a point `(x, y)` (pixels from the mark centre, y down) falls on a pattern's mark of
+/// `size` pixels: `shape://` hatch marks are stroked lines, well-known marks are filled and
+/// outlined.
+fn pattern_hit(pattern: &GraphicPattern, x: f64, y: f64, size: f64) -> Option<Hit> {
+    let half = size / 2.0;
+    if x.abs() > half || y.abs() > half {
+        return None;
+    }
+    let width = pattern.stroke_width.unwrap_or(1.0).max(0.5) / 2.0;
+    let diagonal = |value: f64| value.abs() / std::f64::consts::SQRT_2 <= width;
+    let mark = pattern
+        .mark
+        .as_deref()
+        .unwrap_or("square")
+        .trim()
+        .to_ascii_lowercase();
+    let line = |hit: bool| hit.then_some(Hit::Stroke);
+    match mark.as_str() {
+        "shape://slash" => line(diagonal(x + y)),
+        "shape://backslash" => line(diagonal(x - y)),
+        "shape://horline" => line(y.abs() <= width),
+        "shape://vertline" => line(x.abs() <= width),
+        "shape://plus" => line(x.abs() <= width || y.abs() <= width),
+        "shape://times" => line(diagonal(x + y) || diagonal(x - y)),
+        "shape://dot" => {
+            (x * x + y * y <= width.max(1.0).powi(2) * 2.0).then_some(if pattern.fill.is_some() {
+                Hit::Fill
+            } else {
+                Hit::Stroke
+            })
+        }
+        name => {
+            let inside = |radius: f64| mark_contains(name, x, y, radius);
+            if !inside(half) {
+                return None;
+            }
+            let outlined = pattern.stroke.is_some() || pattern.stroke_width.is_some();
+            if outlined && !inside(half - width * 2.0) {
+                return Some(Hit::Stroke);
+            }
+            (pattern.fill.is_some() || !outlined).then_some(Hit::Fill)
+        }
+    }
+}
+
+/// Well-known mark shapes in continuous coordinates around their centre.
+fn mark_contains(mark: &str, x: f64, y: f64, radius: f64) -> bool {
+    if radius <= 0.0 {
+        return false;
+    }
+    let thin = (radius / 4.0).max(0.75);
+    match mark {
+        "circle" => x * x + y * y <= radius * radius,
+        "triangle" => y.abs() <= radius && x.abs() <= f64::midpoint(y, radius),
+        "cross" => (x.abs() <= thin && y.abs() <= radius) || (y.abs() <= thin && x.abs() <= radius),
+        "x" => (x.abs() - y.abs()).abs() <= thin && x.abs() <= radius,
+        "star" => {
+            (x.abs() <= thin || y.abs() <= thin || (x.abs() - y.abs()).abs() <= thin)
+                && x * x + y * y <= radius * radius
+        }
+        // square and anything this renderer does not draw.
+        _ => x.abs() <= radius && y.abs() <= radius,
+    }
+}
+
+/// A line's stroke: marks along it (`GraphicStroke`) or a flat line of `stroke-width` pixels.
+fn stroke_command(
+    buffer: &mut [u8],
+    viewport: Viewport,
+    world: Envelope,
+    command: &DrawCommand,
+    limits: RasterLimits,
+    operations: &mut u64,
+) -> Result<(), RenderError> {
+    if let Some(pattern) = graphic_stroke(command) {
+        return stroke_marks(
+            buffer,
+            viewport,
+            world,
+            &command.geometry,
+            pattern,
+            limits,
+            operations,
+        );
+    }
+    let width = command
+        .parameters
+        .iter()
+        .find_map(|parameter| match parameter {
+            StyleParameter::StrokeWidth(width) => Some(*width),
+            _ => None,
+        })
+        .unwrap_or(1.0);
+    let paint = paint(command, true);
+    if width <= 1.5 {
+        return draw_lines(
+            buffer,
+            viewport,
+            world,
+            &command.geometry,
+            paint,
+            limits,
+            operations,
+        );
+    }
+    draw_wide_lines(
+        buffer,
+        viewport,
+        world,
+        &command.geometry,
+        paint,
+        width,
+        limits,
+        operations,
+    )
+}
+
+fn project_float(coordinate: &Coordinate, viewport: Viewport, world: Envelope) -> (f64, f64) {
+    (
+        (coordinate.x - world.min_x) / (world.max_x - world.min_x) * f64::from(viewport.width),
+        (world.max_y - coordinate.y) / (world.max_y - world.min_y) * f64::from(viewport.height),
+    )
+}
+
+/// Lines `width` pixels wide: a round brush along each segment, each pixel painted once so
+/// translucent strokes do not darken where they overlap.
+#[allow(clippy::too_many_arguments, clippy::cast_possible_truncation)]
+fn draw_wide_lines(
+    buffer: &mut [u8],
+    viewport: Viewport,
+    world: Envelope,
+    geometry: &Geometry,
+    paint: ([u8; 3], u8),
+    width: f64,
+    limits: RasterLimits,
+    operations: &mut u64,
+) -> Result<(), RenderError> {
+    let radius = (width / 2.0).min(f64::from(limits.max_symbol_size));
+    let (columns, rows) = (
+        i32::try_from(viewport.width).unwrap_or(i32::MAX),
+        i32::try_from(viewport.height).unwrap_or(i32::MAX),
+    );
+    let mut covered = vec![
+        0u64;
+        (usize::try_from(viewport.width).unwrap_or(0)
+            * usize::try_from(viewport.height).unwrap_or(0))
+        .div_ceil(64)
+    ];
+    let mut painted = Vec::<(i32, i32)>::new();
+    let mut result = Ok(());
+    visit_geometry_lines(geometry, &mut |line| {
+        if result.is_err() {
+            return;
+        }
+        for pair in line.windows(2) {
+            let start = project_float(&pair[0], viewport, world);
+            let end = project_float(&pair[1], viewport, world);
+            let (min_x, max_x) = (start.0.min(end.0) - radius, start.0.max(end.0) + radius);
+            let (min_y, max_y) = (start.1.min(end.1) - radius, start.1.max(end.1) + radius);
+            if max_x < 0.0 || max_y < 0.0 || min_x > f64::from(columns) || min_y > f64::from(rows) {
+                continue;
+            }
+            let (dx, dy) = (end.0 - start.0, end.1 - start.1);
+            let length_squared = dx * dx + dy * dy;
+            for y in (min_y.floor() as i32).max(0)..=(max_y.ceil() as i32).min(rows - 1) {
+                for x in (min_x.floor() as i32).max(0)..=(max_x.ceil() as i32).min(columns - 1) {
+                    *operations += 1;
+                    if *operations > limits.max_pixel_operations {
+                        result = Err(RenderError::WorkLimit);
+                        return;
+                    }
+                    let (px, py) = (f64::from(x) + 0.5, f64::from(y) + 0.5);
+                    let along = if length_squared > 0.0 {
+                        (((px - start.0) * dx + (py - start.1) * dy) / length_squared)
+                            .clamp(0.0, 1.0)
+                    } else {
+                        0.0
+                    };
+                    let (nx, ny) = (start.0 + along * dx - px, start.1 + along * dy - py);
+                    if nx * nx + ny * ny > radius * radius {
+                        continue;
+                    }
+                    let Ok(index) = usize::try_from(y * columns + x) else {
+                        continue;
+                    };
+                    let (slot, mask) = (index / 64, 1u64 << (index % 64));
+                    if covered[slot] & mask == 0 {
+                        covered[slot] |= mask;
+                        painted.push((x, y));
+                    }
+                }
+            }
+        }
+    });
+    result?;
+    for (x, y) in painted {
+        blend(buffer, viewport.width, x, y, paint);
+    }
+    Ok(())
+}
+
+/// Marks repeated along each line, `size + gap` pixels apart and turned with the line.
+#[allow(clippy::cast_possible_truncation)]
+fn stroke_marks(
+    buffer: &mut [u8],
+    viewport: Viewport,
+    world: Envelope,
+    geometry: &Geometry,
+    pattern: &GraphicPattern,
+    limits: RasterLimits,
+    operations: &mut u64,
+) -> Result<(), RenderError> {
+    let size = f64::from(pattern_size(pattern));
+    let step = size + pattern.gap.unwrap_or(0.0).max(0.0);
+    let (stroke_paint, fill_paint) = pattern_paints(pattern);
+    let reach = (size * std::f64::consts::FRAC_1_SQRT_2).ceil() as i32 + 1;
+    let mut result = Ok(());
+    visit_geometry_lines(geometry, &mut |line| {
+        if result.is_err() {
+            return;
+        }
+        let points = line
+            .iter()
+            .map(|point| project_float(point, viewport, world))
+            .collect::<Vec<_>>();
+        let mut next = size / 2.0;
+        let mut travelled = 0.0;
+        for pair in points.windows(2) {
+            let (start, end) = (pair[0], pair[1]);
+            let (dx, dy) = (end.0 - start.0, end.1 - start.1);
+            let length = dx.hypot(dy);
+            if length <= f64::EPSILON {
+                continue;
+            }
+            let (cos, sin) = (dx / length, dy / length);
+            while next <= travelled + length {
+                let along = next - travelled;
+                let (cx, cy) = (start.0 + cos * along, start.1 + sin * along);
+                next += step;
+                if cx < -size
+                    || cy < -size
+                    || cx > f64::from(viewport.width) + size
+                    || cy > f64::from(viewport.height) + size
+                {
+                    continue;
+                }
+                let (ox, oy) = (cx.round() as i32, cy.round() as i32);
+                for y in oy - reach..=oy + reach {
+                    for x in ox - reach..=ox + reach {
+                        *operations += 1;
+                        if *operations > limits.max_pixel_operations {
+                            result = Err(RenderError::WorkLimit);
+                            return;
+                        }
+                        let (px, py) = (f64::from(x) + 0.5 - cx, f64::from(y) + 0.5 - cy);
+                        // Into the mark's own frame: x along the line, y across it.
+                        let (local_x, local_y) = (px * cos + py * sin, -px * sin + py * cos);
+                        match pattern_hit(pattern, local_x, local_y, size) {
+                            Some(Hit::Stroke) => blend(buffer, viewport.width, x, y, stroke_paint),
+                            Some(Hit::Fill) => blend(buffer, viewport.width, x, y, fill_paint),
+                            None => {}
+                        }
+                    }
+                }
+            }
+            travelled += length;
         }
     });
     result
@@ -2142,6 +2551,213 @@ mod tests {
         );
     }
 
+    fn draw(
+        geometry: Geometry,
+        symbolizer: SymbolizerKind,
+        parameters: Vec<StyleParameter>,
+        size: u32,
+    ) -> RasterImage {
+        let plan = RenderPlan {
+            viewport: Viewport {
+                width: size,
+                height: size,
+                scale_denominator: 1.0,
+            },
+            commands: vec![DrawCommand {
+                feature_id: "f".into(),
+                geometry,
+                symbolizer,
+                parameters,
+            }],
+        };
+        rasterize(
+            &plan,
+            tastegeo_geometry::Envelope::new(0.0, 0.0, f64::from(size), f64::from(size)),
+            [255; 4],
+            RasterLimits::default(),
+        )
+        .unwrap()
+    }
+
+    fn pixel(image: &RasterImage, x: u32, y: u32) -> [u8; 4] {
+        let index = usize::try_from((y * image.width + x) * 4).unwrap();
+        image.rgba[index..index + 4].try_into().unwrap()
+    }
+
+    fn square(size: f64) -> Geometry {
+        Geometry::Polygon(vec![vec![
+            Coordinate::xy(0.0, 0.0),
+            Coordinate::xy(size, 0.0),
+            Coordinate::xy(size, size),
+            Coordinate::xy(0.0, size),
+            Coordinate::xy(0.0, 0.0),
+        ]])
+    }
+
+    const RED: Color = Color {
+        red: 255,
+        green: 0,
+        blue: 0,
+    };
+    const BLUE: Color = Color {
+        red: 0,
+        green: 0,
+        blue: 255,
+    };
+
+    #[test]
+    fn polygons_fill_and_outline_only_what_the_style_asks_for() {
+        let inner = Geometry::Polygon(vec![vec![
+            Coordinate::xy(4.0, 4.0),
+            Coordinate::xy(16.0, 4.0),
+            Coordinate::xy(16.0, 16.0),
+            Coordinate::xy(4.0, 16.0),
+            Coordinate::xy(4.0, 4.0),
+        ]]);
+        // Stroke only: the inside stays empty.
+        let outline = draw(
+            inner.clone(),
+            SymbolizerKind::Polygon,
+            vec![StyleParameter::HasStroke, StyleParameter::StrokeColor(RED)],
+            20,
+        );
+        assert_eq!(pixel(&outline, 10, 10), [255; 4]);
+        assert_eq!(pixel(&outline, 4, 10), [255, 0, 0, 255]);
+        // A Fill without colour is GeoServer grey, and without Stroke there is no outline.
+        let filled = draw(
+            inner.clone(),
+            SymbolizerKind::Polygon,
+            vec![StyleParameter::HasFill],
+            20,
+        );
+        assert_eq!(pixel(&filled, 10, 10), [0x80, 0x80, 0x80, 255]);
+        assert_eq!(pixel(&filled, 4, 10), [0x80, 0x80, 0x80, 255]);
+        // Nothing asked, nothing drawn.
+        let nothing = draw(inner, SymbolizerKind::Polygon, Vec::new(), 20);
+        assert!(nothing.rgba.iter().all(|value| *value == 255));
+    }
+
+    #[test]
+    fn graphic_fill_hatches_polygons_with_the_pattern_mark() {
+        let hatch = draw(
+            square(32.0),
+            SymbolizerKind::Polygon,
+            vec![
+                StyleParameter::HasFill,
+                StyleParameter::GraphicFill(GraphicPattern {
+                    mark: Some("shape://slash".into()),
+                    size: Some(8.0),
+                    stroke: Some(BLUE),
+                    ..GraphicPattern::default()
+                }),
+            ],
+            32,
+        );
+        // Slashes run where (x mod 8) + (y mod 8) = 7; the rest shows the background.
+        assert_eq!(pixel(&hatch, 7, 0), [0, 0, 255, 255]);
+        assert_eq!(pixel(&hatch, 0, 7), [0, 0, 255, 255]);
+        assert_eq!(pixel(&hatch, 15, 8), [0, 0, 255, 255]);
+        assert_eq!(pixel(&hatch, 0, 0), [255; 4]);
+        assert_eq!(pixel(&hatch, 3, 3), [255; 4]);
+        let blue = hatch
+            .rgba
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .filter(|value| **value == [0, 0, 255, 255])
+            .count();
+        assert!((100..400).contains(&blue), "{blue}");
+
+        let dots = draw(
+            square(32.0),
+            SymbolizerKind::Polygon,
+            vec![StyleParameter::GraphicFill(GraphicPattern {
+                mark: Some("circle".into()),
+                size: Some(8.0),
+                fill: Some(RED),
+                ..GraphicPattern::default()
+            })],
+            32,
+        );
+        assert_eq!(pixel(&dots, 4, 4), [255, 0, 0, 255]);
+        assert_eq!(pixel(&dots, 0, 0), [255; 4]);
+    }
+
+    #[test]
+    fn strokes_follow_their_width_and_paint_overlaps_once() {
+        let line =
+            Geometry::LineString(vec![Coordinate::xy(0.0, 10.0), Coordinate::xy(20.0, 10.0)]);
+        let wide = draw(
+            line.clone(),
+            SymbolizerKind::Line,
+            vec![
+                StyleParameter::StrokeColor(RED),
+                StyleParameter::StrokeWidth(5.0),
+            ],
+            20,
+        );
+        for y in 8..=11 {
+            assert_eq!(pixel(&wide, 10, y), [255, 0, 0, 255], "row {y}");
+        }
+        assert_eq!(pixel(&wide, 10, 5), [255; 4]);
+        assert_eq!(pixel(&wide, 10, 14), [255; 4]);
+        // A translucent wide line folding back on itself is painted once where it overlaps.
+        let folded = Geometry::LineString(vec![
+            Coordinate::xy(2.0, 10.0),
+            Coordinate::xy(18.0, 10.0),
+            Coordinate::xy(2.0, 10.0),
+        ]);
+        let translucent = draw(
+            folded,
+            SymbolizerKind::Line,
+            vec![
+                StyleParameter::StrokeColor(RED),
+                StyleParameter::StrokeWidth(4.0),
+                StyleParameter::StrokeOpacity(0.5),
+            ],
+            20,
+        );
+        let single = draw(
+            line,
+            SymbolizerKind::Line,
+            vec![
+                StyleParameter::StrokeColor(RED),
+                StyleParameter::StrokeWidth(4.0),
+                StyleParameter::StrokeOpacity(0.5),
+            ],
+            20,
+        );
+        assert_eq!(pixel(&translucent, 10, 10), pixel(&single, 10, 10));
+    }
+
+    #[test]
+    fn graphic_stroke_repeats_marks_along_the_line() {
+        let line =
+            Geometry::LineString(vec![Coordinate::xy(0.0, 29.5), Coordinate::xy(40.0, 29.5)]);
+        let marks = draw(
+            line,
+            SymbolizerKind::Line,
+            vec![
+                StyleParameter::HasStroke,
+                StyleParameter::GraphicStroke(GraphicPattern {
+                    mark: Some("circle".into()),
+                    size: Some(4.0),
+                    fill: Some(RED),
+                    gap: Some(4.0),
+                    ..GraphicPattern::default()
+                }),
+            ],
+            40,
+        );
+        // World y 29.5 is pixel row 10.5 (y grows down). Centres at 2, 10, 18, 26, 34 pixels; nothing halfway.
+        for x in [2, 10, 18, 26, 34] {
+            assert_eq!(pixel(&marks, x, 10), [255, 0, 0, 255], "mark at {x}");
+        }
+        for x in [6, 14, 22] {
+            assert_eq!(pixel(&marks, x, 10), [255; 4], "gap at {x}");
+        }
+    }
+
     #[test]
     fn applies_bounded_well_known_point_marks_and_rejects_unknown_mark() {
         let command = |mark: &str, size: f64| DrawCommand {
@@ -2174,7 +2790,7 @@ mod tests {
                 .as_chunks::<4>()
                 .0
                 .iter()
-                .filter(|pixel| **pixel == [0, 0, 0, 255])
+                .filter(|pixel| **pixel == [0x80, 0x80, 0x80, 255])
                 .count(),
             9
         );

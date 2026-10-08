@@ -109,8 +109,33 @@ pub enum RasterContrastEnhancement {
     Gamma(f64),
 }
 
+/// A repeated graphic: the `Mark` of a `GraphicFill` (pattern inside a polygon) or a
+/// `GraphicStroke` (marks along a line). Absent values take `GeoServer`'s defaults when drawn.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct GraphicPattern {
+    /// Well-known name: `circle`, `square`, …, or `shape://slash`, `shape://horline`, ….
+    pub mark: Option<String>,
+    pub size: Option<f64>,
+    pub fill: Option<Color>,
+    pub fill_opacity: Option<f64>,
+    pub stroke: Option<Color>,
+    pub stroke_width: Option<f64>,
+    pub stroke_opacity: Option<f64>,
+    pub opacity: Option<f64>,
+    /// Extra space between marks along a line (`GraphicStroke`).
+    pub gap: Option<f64>,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum StyleParameter {
+    /// The symbolizer has a `Fill` element (drawn even without a colour, in `GeoServer` grey).
+    HasFill,
+    /// The symbolizer has a `Stroke` element.
+    HasStroke,
+    /// `Fill` › `GraphicFill`: a pattern instead of a flat colour.
+    GraphicFill(GraphicPattern),
+    /// `Stroke` › `GraphicStroke`: marks repeated along the line instead of a flat line.
+    GraphicStroke(GraphicPattern),
     StrokeColor(Color),
     FillColor(Color),
     StrokeWidth(f64),
@@ -123,7 +148,10 @@ pub enum StyleParameter {
     WellKnownName(String),
     Label(String),
     ColorMapEntry(RasterColorMapEntry),
-    RasterChannel { channel: RasterChannel, band: usize },
+    RasterChannel {
+        channel: RasterChannel,
+        band: usize,
+    },
     RasterContrastEnhancement(RasterContrastEnhancement),
 }
 
@@ -213,6 +241,7 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                     continue;
                 }
                 containers.push(name.clone());
+                note_container(&mut rule, &name, &containers[..containers.len() - 1]);
                 match name.as_str() {
                     "Rule" => rule = Some(Rule::default()),
                     "Name"
@@ -223,7 +252,8 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                     | "Opacity"
                     | "Label"
                     | "SourceChannelName"
-                    | "GammaValue" => {
+                    | "GammaValue"
+                    | "Gap" => {
                         capture = Some(name);
                         capture_text.clear();
                     }
@@ -276,6 +306,8 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                     | "Service"
                     | "Graphic"
                     | "GraphicFill"
+                    | "GraphicStroke"
+                    | "InitialGap"
                     | "ExternalGraphic"
                     | "OnlineResource"
                     | "Format"
@@ -381,10 +413,11 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                             })?
                             .else_filter = true;
                     }
-                    "Stroke"
-                    | "Fill"
-                    | "Graphic"
+                    "Stroke" | "Fill" => note_container(&mut rule, &name, &containers),
+                    "Graphic"
                     | "GraphicFill"
+                    | "GraphicStroke"
+                    | "InitialGap"
                     | "ExternalGraphic"
                     | "OnlineResource"
                     | "Format"
@@ -820,6 +853,12 @@ fn assign_parameter(
             element: format!("{field} outside symbolizer"),
             position: 0,
         })?;
+    if containers
+        .iter()
+        .any(|value| value == "GraphicFill" || value == "GraphicStroke")
+    {
+        return assign_graphic(symbolizer, field, value, containers);
+    }
     let in_stroke = containers.iter().any(|value| value == "Stroke");
     let in_fill = containers.iter().any(|value| value == "Fill");
     let in_font = containers.iter().any(|value| value == "Font");
@@ -918,6 +957,91 @@ fn assign_parameter(
         });
     }
     symbolizer.parameters.push(parameter);
+    Ok(())
+}
+
+/// Records the `Fill` and `Stroke` of a symbolizer and opens a `GraphicFill` / `GraphicStroke`
+/// pattern; those inside a graphic (mark, halo) belong to the graphic, not the symbolizer.
+fn note_container(rule: &mut Option<Rule>, name: &str, parents: &[String]) {
+    let Some(symbolizer) = rule.as_mut().and_then(|rule| rule.symbolizers.last_mut()) else {
+        return;
+    };
+    let in_graphic = parents.iter().any(|parent| {
+        matches!(
+            parent.as_str(),
+            "Graphic" | "Mark" | "Halo" | "GraphicFill" | "GraphicStroke" | "LegendGraphic"
+        )
+    });
+    if in_graphic {
+        return;
+    }
+    let parent = parents.last().map(String::as_str);
+    let parameter = match (name, parent) {
+        ("Fill", _) => StyleParameter::HasFill,
+        ("Stroke", _) => StyleParameter::HasStroke,
+        ("GraphicFill", Some("Fill")) => StyleParameter::GraphicFill(GraphicPattern::default()),
+        ("GraphicStroke", Some("Stroke")) => {
+            StyleParameter::GraphicStroke(GraphicPattern::default())
+        }
+        _ => return,
+    };
+    symbolizer.parameters.push(parameter);
+}
+
+/// A value inside a `GraphicFill` / `GraphicStroke` goes to that pattern (dropped when the pattern is
+/// one this renderer does not draw, such as a graphic fill of a stroke).
+fn assign_graphic(
+    symbolizer: &mut Symbolizer,
+    field: &str,
+    value: &str,
+    containers: &[String],
+) -> Result<(), StyleError> {
+    let stroke_kind = containers
+        .iter()
+        .rev()
+        .find(|container| *container == "GraphicFill" || *container == "GraphicStroke")
+        .is_some_and(|container| container == "GraphicStroke");
+    let Some(pattern) =
+        symbolizer
+            .parameters
+            .iter_mut()
+            .rev()
+            .find_map(|parameter| match parameter {
+                StyleParameter::GraphicFill(pattern) if !stroke_kind => Some(pattern),
+                StyleParameter::GraphicStroke(pattern) if stroke_kind => Some(pattern),
+                _ => None,
+            })
+    else {
+        return Ok(());
+    };
+    let in_mark = containers.iter().any(|container| container == "Mark");
+    let in_stroke = in_mark
+        && containers
+            .iter()
+            .rev()
+            .take_while(|container| *container != "Mark")
+            .any(|container| container == "Stroke");
+    let in_fill = in_mark
+        && containers
+            .iter()
+            .rev()
+            .take_while(|container| *container != "Mark")
+            .any(|container| container == "Fill");
+    match field.to_ascii_lowercase().as_str() {
+        "wellknownname" => pattern.mark = Some(value.trim().to_owned()),
+        "size" => pattern.size = value.trim().parse::<f64>().ok().filter(|size| *size > 0.0),
+        "gap" => pattern.gap = value.trim().parse::<f64>().ok().filter(|gap| *gap >= 0.0),
+        "fill" => pattern.fill = Some(parse_color_or_expression_fallback(field, value)?),
+        "stroke" => pattern.stroke = Some(parse_color_or_expression_fallback(field, value)?),
+        "stroke-width" => pattern.stroke_width = Some(parse_number(field, value)?),
+        "fill-opacity" => pattern.fill_opacity = Some(parse_unit(field, value)?),
+        "stroke-opacity" => pattern.stroke_opacity = Some(parse_unit(field, value)?),
+        "opacity" if in_stroke => pattern.stroke_opacity = Some(parse_unit(field, value)?),
+        "opacity" if in_fill => pattern.fill_opacity = Some(parse_unit(field, value)?),
+        "opacity" => pattern.opacity = Some(parse_unit(field, value)?),
+        // Line joins, caps, dashes and rotation of a mark are not drawn.
+        _ => {}
+    }
     Ok(())
 }
 
@@ -1060,7 +1184,7 @@ mod tests {
             vec![
                 Symbolizer {
                     kind: SymbolizerKind::Line,
-                    parameters: vec![]
+                    parameters: vec![StyleParameter::HasStroke]
                 },
                 Symbolizer {
                     kind: SymbolizerKind::Text,
@@ -1077,12 +1201,14 @@ mod tests {
         assert_eq!(
             style.rules[0].symbolizers[0].parameters,
             vec![
+                StyleParameter::HasFill,
                 StyleParameter::FillColor(Color {
                     red: 0x12,
                     green: 0xab,
                     blue: 0xef
                 }),
                 StyleParameter::FillOpacity(0.5),
+                StyleParameter::HasStroke,
                 StyleParameter::StrokeColor(Color {
                     red: 0,
                     green: 0,
@@ -1099,15 +1225,70 @@ mod tests {
         let style = parse_sld(xml, ParseLimits::default()).unwrap();
         assert_eq!(style.rules.len(), 1);
         assert_eq!(style.rules[0].symbolizers.len(), 1);
-        assert!(
-            style.rules[0].symbolizers[0]
-                .parameters
-                .contains(&StyleParameter::Size(10.0))
+        // The mark of a graphic fill is the pattern's, not the polygon's own fill.
+        assert_eq!(
+            style.rules[0].symbolizers[0].parameters,
+            vec![
+                StyleParameter::HasFill,
+                StyleParameter::GraphicFill(GraphicPattern {
+                    mark: Some("circle".into()),
+                    size: Some(10.0),
+                    fill: Some(Color {
+                        red: 0xff,
+                        green: 0xff,
+                        blue: 0
+                    }),
+                    ..GraphicPattern::default()
+                })
+            ]
         );
-        assert!(
-            style.rules[0].symbolizers[0]
-                .parameters
-                .contains(&StyleParameter::WellKnownName("circle".into()))
+    }
+
+    #[test]
+    fn graphic_fills_and_strokes_keep_their_marks_apart_from_the_symbolizer() {
+        // GeoServer's topp:states "pophatch": slashes in a polygon, outlined in grey.
+        let xml = br#"<StyledLayerDescriptor><NamedLayer><UserStyle><FeatureTypeStyle><Rule><PolygonSymbolizer><Fill><GraphicFill><Graphic><Mark><WellKnownName>shape://slash</WellKnownName><Stroke><CssParameter name="stroke">#0000FF</CssParameter><CssParameter name="stroke-width">2</CssParameter></Stroke></Mark><Size>8</Size></Graphic></GraphicFill></Fill><Stroke><CssParameter name="stroke">#808080</CssParameter></Stroke></PolygonSymbolizer><LineSymbolizer><Stroke><GraphicStroke><Graphic><Mark><WellKnownName>circle</WellKnownName><Fill><CssParameter name="fill">#FF0000</CssParameter></Fill></Mark><Size>6</Size></Graphic><Gap>4</Gap></GraphicStroke></Stroke></LineSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>"#;
+        let style = parse_sld(xml, ParseLimits::default()).unwrap();
+        let symbolizers = &style.rules[0].symbolizers;
+        assert_eq!(
+            symbolizers[0].parameters,
+            vec![
+                StyleParameter::HasFill,
+                StyleParameter::GraphicFill(GraphicPattern {
+                    mark: Some("shape://slash".into()),
+                    size: Some(8.0),
+                    stroke: Some(Color {
+                        red: 0,
+                        green: 0,
+                        blue: 0xff
+                    }),
+                    stroke_width: Some(2.0),
+                    ..GraphicPattern::default()
+                }),
+                StyleParameter::HasStroke,
+                StyleParameter::StrokeColor(Color {
+                    red: 0x80,
+                    green: 0x80,
+                    blue: 0x80
+                })
+            ]
+        );
+        assert_eq!(
+            symbolizers[1].parameters,
+            vec![
+                StyleParameter::HasStroke,
+                StyleParameter::GraphicStroke(GraphicPattern {
+                    mark: Some("circle".into()),
+                    size: Some(6.0),
+                    fill: Some(Color {
+                        red: 0xff,
+                        green: 0,
+                        blue: 0
+                    }),
+                    gap: Some(4.0),
+                    ..GraphicPattern::default()
+                })
+            ]
         );
     }
 

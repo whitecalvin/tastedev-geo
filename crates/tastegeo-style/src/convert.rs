@@ -2,7 +2,7 @@
 //! one SLD path (parser, renderer, REST, export).
 //!
 //! Both converters build the small model below and write it with [`write_sld`]. Features the
-//! renderer does not draw (graphic fills, rendering transformations, z-index, ...) are skipped and
+//! renderer does not draw (rendering transformations, z-index, external images, ...) are skipped and
 //! reported as warnings rather than failing the whole style.
 
 use std::fmt::Write as _;
@@ -52,6 +52,8 @@ pub(crate) struct RuleOut {
 pub(crate) struct Paint {
     pub color: Option<String>,
     pub opacity: Option<String>,
+    /// A `GraphicFill` pattern instead of the flat colour.
+    pub graphic: Option<Graphic>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -63,6 +65,10 @@ pub(crate) struct Stroke {
     pub linecap: Option<String>,
     pub dasharray: Option<String>,
     pub dashoffset: Option<String>,
+    /// Marks repeated along the line (`GraphicStroke`) instead of the flat line, and the space
+    /// between them.
+    pub graphic: Option<Graphic>,
+    pub gap: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -336,6 +342,11 @@ fn css(out: &mut String, name: &str, value: Option<&String>) {
 
 fn write_fill(out: &mut String, fill: &Paint) {
     out.push_str("<Fill>");
+    if let Some(graphic) = &fill.graphic {
+        out.push_str("<GraphicFill>");
+        write_graphic(out, graphic);
+        out.push_str("</GraphicFill>");
+    }
     css(out, "fill", fill.color.as_ref());
     css(out, "fill-opacity", fill.opacity.as_ref());
     out.push_str("</Fill>");
@@ -343,6 +354,14 @@ fn write_fill(out: &mut String, fill: &Paint) {
 
 fn write_stroke(out: &mut String, stroke: &Stroke) {
     out.push_str("<Stroke>");
+    if let Some(graphic) = &stroke.graphic {
+        out.push_str("<GraphicStroke>");
+        write_graphic(out, graphic);
+        if let Some(gap) = &stroke.gap {
+            element(out, "Gap", gap);
+        }
+        out.push_str("</GraphicStroke>");
+    }
     css(out, "stroke", stroke.color.as_ref());
     css(out, "stroke-width", stroke.width.as_ref());
     css(out, "stroke-opacity", stroke.opacity.as_ref());
@@ -387,41 +406,47 @@ fn write_symbolizer(out: &mut String, symbolizer: &Sym) {
         Sym::Point { geometry, graphic } => {
             out.push_str("<PointSymbolizer>");
             write_geometry(out, geometry.as_ref());
-            out.push_str("<Graphic>");
-            if let Some((url, format)) = &graphic.external {
-                let _ = write!(
-                    out,
-                    "<ExternalGraphic><OnlineResource xlink:type=\"simple\" xlink:href=\"{}\"/>",
-                    escape(url)
-                );
-                element(out, "Format", format);
-                out.push_str("</ExternalGraphic>");
-            }
-            for mark in &graphic.marks {
-                out.push_str("<Mark>");
-                element(out, "WellKnownName", &mark.shape);
-                if let Some(fill) = &mark.fill {
-                    write_fill(out, fill);
-                }
-                if let Some(stroke) = &mark.stroke {
-                    write_stroke(out, stroke);
-                }
-                out.push_str("</Mark>");
-            }
-            for (name, value) in [
-                ("Opacity", &graphic.opacity),
-                ("Size", &graphic.size),
-                ("Rotation", &graphic.rotation),
-            ] {
-                if let Some(value) = value {
-                    element(out, name, value);
-                }
-            }
-            out.push_str("</Graphic></PointSymbolizer>");
+            write_graphic(out, graphic);
+            out.push_str("</PointSymbolizer>");
         }
         Sym::Text { geometry, text } => write_text(out, geometry.as_ref(), text),
         Sym::Raster(raster) => write_raster(out, raster),
     }
+}
+
+/// A `Graphic`: external image, marks, opacity, size and rotation.
+fn write_graphic(out: &mut String, graphic: &Graphic) {
+    out.push_str("<Graphic>");
+    if let Some((url, format)) = &graphic.external {
+        let _ = write!(
+            out,
+            "<ExternalGraphic><OnlineResource xlink:type=\"simple\" xlink:href=\"{}\"/>",
+            escape(url)
+        );
+        element(out, "Format", format);
+        out.push_str("</ExternalGraphic>");
+    }
+    for mark in &graphic.marks {
+        out.push_str("<Mark>");
+        element(out, "WellKnownName", &mark.shape);
+        if let Some(fill) = &mark.fill {
+            write_fill(out, fill);
+        }
+        if let Some(stroke) = &mark.stroke {
+            write_stroke(out, stroke);
+        }
+        out.push_str("</Mark>");
+    }
+    for (name, value) in [
+        ("Opacity", &graphic.opacity),
+        ("Size", &graphic.size),
+        ("Rotation", &graphic.rotation),
+    ] {
+        if let Some(value) = value {
+            element(out, name, value);
+        }
+    }
+    out.push_str("</Graphic>");
 }
 
 fn write_text(out: &mut String, geometry: Option<&String>, text: &Text) {

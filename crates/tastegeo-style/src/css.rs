@@ -417,6 +417,8 @@ fn parse_selector(text: &str) -> Result<Selector, ConvertError> {
             let base = pseudo.split('(').next().unwrap_or(pseudo);
             selector.pseudo = Some(match base {
                 "mark" | "symbol" | "nth-mark" | "nth-symbol" => "mark".to_owned(),
+                "fill" | "nth-fill" => "fill".to_owned(),
+                "stroke" | "nth-stroke" => "stroke".to_owned(),
                 other => other.to_owned(),
             });
             rest = after[end..].trim_start();
@@ -534,7 +536,7 @@ impl Converter {
                 let selector = parse_selector(text)?;
                 type_names.extend(selector.type_names.iter().cloned());
                 if let Some(pseudo) = &selector.pseudo
-                    && pseudo != "mark"
+                    && !matches!(pseudo.as_str(), "mark" | "fill" | "stroke")
                 {
                     self.warn(format!(
                         ":{pseudo} styling is not supported and was left out"
@@ -546,11 +548,11 @@ impl Converter {
                 {
                     continue;
                 }
-                let prefix = if selector.pseudo.is_some() {
-                    "mark:"
-                } else {
-                    ""
-                };
+                // `:mark` / `:symbol` → "mark:fill", `:fill` → "fill:fill", `:stroke` → "stroke:fill".
+                let prefix = selector
+                    .pseudo
+                    .as_ref()
+                    .map_or_else(String::new, |pseudo| format!("{pseudo}:"));
                 entries.push(Entry {
                     properties: rule
                         .properties
@@ -816,7 +818,52 @@ impl Converter {
                     .map(|parts| parts.join(" "))
             }),
             dashoffset: self.number_at(properties, &key("stroke-dashoffset"), index),
+            graphic: None,
+            gap: None,
         }
+    }
+
+    /// The graphic of `fill: symbol(...)` / `stroke: symbol(...)`: its size from `fill-size` /
+    /// `stroke-size`, the mark's paint from `:fill` / `:stroke` rules, else from `:symbol` ones.
+    fn symbol_graphic(
+        &mut self,
+        properties: &BTreeMap<String, String>,
+        value: &str,
+        kind: &str,
+        index: usize,
+    ) -> Option<Graphic> {
+        let mut graphic = Graphic {
+            size: self.number_at(properties, &format!("{kind}-size"), index),
+            rotation: self.number_at(properties, &format!("{kind}-rotation"), index),
+            ..Graphic::default()
+        };
+        if let Some(shape) = value
+            .strip_prefix("symbol(")
+            .and_then(|rest| rest.strip_suffix(')'))
+        {
+            let own = format!("{kind}:");
+            let prefix = if properties.keys().any(|key| key.starts_with(&own)) {
+                own
+            } else {
+                "mark:".to_owned()
+            };
+            let fill = Paint {
+                color: self.color_at(properties, &format!("{prefix}fill"), index),
+                opacity: self.number_at(properties, &format!("{prefix}fill-opacity"), index),
+                graphic: None,
+            };
+            let stroke = self.stroke(properties, &prefix, index);
+            graphic.marks.push(Mark {
+                shape: unquote(shape).to_owned(),
+                fill: (fill != Paint::default()).then_some(fill),
+                stroke: (stroke != Stroke::default()).then_some(stroke),
+            });
+            return Some(graphic);
+        }
+        self.warn(format!(
+            "{kind} images ({value}) are not drawn; use a symbol(...) mark instead"
+        ));
+        None
     }
 
     fn geometry(&mut self, properties: &BTreeMap<String, String>) -> Option<String> {
@@ -874,6 +921,10 @@ impl Converter {
             "raster-gamma",
             "geometry",
             "z-index",
+            "fill-size",
+            "stroke-size",
+            "fill-rotation",
+            "stroke-rotation",
         ];
         const VENDOR: &[(&str, &str)] = &[
             ("label-follow-line", "followLine"),
@@ -888,7 +939,10 @@ impl Converter {
             ("label-all-group", "allGroup"),
         ];
         for key in properties.keys() {
-            let plain = key.strip_prefix("mark:").unwrap_or(key);
+            let plain = ["mark:", "fill:", "stroke:"]
+                .iter()
+                .find_map(|prefix| key.strip_prefix(prefix))
+                .unwrap_or(key);
             if !KNOWN.contains(&plain) && !VENDOR.iter().any(|(name, _)| *name == plain) {
                 self.warn(format!(
                     "property {plain:?} is not supported and was left out"
@@ -963,27 +1017,42 @@ impl Converter {
         }
 
         for (index, value) in Self::values(properties, "fill").iter().enumerate() {
-            if value.starts_with("symbol(") || value.starts_with("url(") {
-                self.warn("graphic fills are not supported and were left out");
-                continue;
-            }
-            out.push(Sym::Polygon {
-                geometry: geometry.clone(),
-                fill: Some(Paint {
+            let fill = if value.starts_with("symbol(") || value.starts_with("url(") {
+                let Some(graphic) = self.symbol_graphic(properties, value, "fill", index) else {
+                    continue;
+                };
+                Paint {
+                    graphic: Some(graphic),
+                    ..Paint::default()
+                }
+            } else {
+                Paint {
                     color: self.color_at(properties, "fill", index),
                     opacity: self.number_at(properties, "fill-opacity", index),
-                }),
+                    graphic: None,
+                }
+            };
+            out.push(Sym::Polygon {
+                geometry: geometry.clone(),
+                fill: Some(fill),
                 stroke: None,
             });
         }
         for (index, value) in Self::values(properties, "stroke").iter().enumerate() {
-            if value.starts_with("symbol(") || value.starts_with("url(") {
-                self.warn("graphic strokes are not supported and were left out");
-                continue;
-            }
+            let stroke = if value.starts_with("symbol(") || value.starts_with("url(") {
+                let Some(graphic) = self.symbol_graphic(properties, value, "stroke", index) else {
+                    continue;
+                };
+                Stroke {
+                    graphic: Some(graphic),
+                    ..Stroke::default()
+                }
+            } else {
+                self.stroke(properties, "", index)
+            };
             out.push(Sym::Line {
                 geometry: geometry.clone(),
-                stroke: self.stroke(properties, "", index),
+                stroke,
             });
         }
         for (index, value) in Self::values(properties, "mark").iter().enumerate() {
@@ -1000,6 +1069,7 @@ impl Converter {
                 let fill = Paint {
                     color: self.color_at(properties, "mark:fill", index),
                     opacity: self.number_at(properties, "mark:fill-opacity", index),
+                    graphic: None,
                 };
                 let stroke = self.stroke(properties, "mark:", index);
                 graphic.marks.push(Mark {
@@ -1059,12 +1129,14 @@ impl Converter {
                 let fill = Paint {
                     color: self.color_at(properties, "font-fill", 0),
                     opacity: self.number_at(properties, "font-opacity", 0),
+                    graphic: None,
                 };
                 text.fill = (fill != Paint::default()).then_some(fill);
                 text.halo_radius = self.number_at(properties, "halo-radius", 0);
                 let halo = Paint {
                     color: self.color_at(properties, "halo-color", 0),
                     opacity: self.number_at(properties, "halo-opacity", 0),
+                    graphic: None,
                 };
                 text.halo_fill = (halo != Paint::default()).then_some(halo);
                 let pair = |value: Option<&String>| {

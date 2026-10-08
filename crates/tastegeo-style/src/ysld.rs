@@ -291,11 +291,10 @@ impl Converter {
                     if !self.stroke_key(&mut stroke, &key, &value)? {
                         match key.as_str() {
                             "geometry" => geometry = self.geometry(&value)?,
-                            "uom"
-                            | "perpendicular-offset"
-                            | "offset"
-                            | "stroke-graphic"
-                            | "stroke-graphic-fill" => {
+                            "stroke-graphic" => {
+                                stroke.graphic = self.graphic(&value, "stroke-graphic")?;
+                            }
+                            "uom" | "perpendicular-offset" | "offset" | "stroke-graphic-fill" => {
                                 self.warn(format!("line {key} is not supported and was left out"));
                             }
                             key if key.starts_with("x-") => {}
@@ -317,7 +316,11 @@ impl Converter {
                     }
                     match key.as_str() {
                         "geometry" => geometry = self.geometry(&value)?,
-                        "fill-graphic" | "stroke-graphic" | "offset" | "displacement" | "uom" => {
+                        "fill-graphic" => fill.graphic = self.graphic(&value, "fill-graphic")?,
+                        "stroke-graphic" => {
+                            stroke.graphic = self.graphic(&value, "stroke-graphic")?;
+                        }
+                        "offset" | "displacement" | "uom" => {
                             self.warn(format!("polygon {key} is not supported and was left out"));
                         }
                         key if key.starts_with("x-") => {}
@@ -410,6 +413,28 @@ impl Converter {
             _ => return Ok(false),
         }
         Ok(true)
+    }
+
+    /// A `fill-graphic` / `stroke-graphic`: `size`, `symbols` and, for strokes, `gap`. One without
+    /// a drawable symbol is left out.
+    fn graphic(&mut self, node: &Yaml, what: &str) -> Result<Option<Graphic>, ConvertError> {
+        let mut graphic = Graphic::default();
+        for (key, value) in entries(node) {
+            match key.as_str() {
+                "size" => graphic.size = self.number(&value, what)?,
+                "rotation" => graphic.rotation = self.number(&value, what)?,
+                "opacity" => graphic.opacity = self.number(&value, what)?,
+                "symbols" => self.symbols(&mut graphic, &value)?,
+                "gap" => {}
+                key if key.starts_with("x-") => {}
+                other => self.warn(format!("unknown {what} key {other:?} was ignored")),
+            }
+        }
+        if graphic.marks.is_empty() {
+            self.warn(format!("{what} without a mark symbol was left out"));
+            return Ok(None);
+        }
+        Ok(Some(graphic))
     }
 
     fn symbols(&mut self, graphic: &mut Graphic, value: &Yaml) -> Result<(), ConvertError> {

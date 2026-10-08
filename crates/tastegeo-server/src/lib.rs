@@ -42881,6 +42881,54 @@ mod tests {
             }
         }
         assert!(failures.is_empty(), "{failures:#?}");
+
+        // GeoServer's "pophatch" style hatches the states with grey slashes instead of filling them.
+        let (status, _, body) = get(
+            "/wms?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=topp:states&STYLES=pophatch&SRS=EPSG:4326&BBOX=-124.73,24.96,-66.97,49.37&WIDTH=240&HEIGHT=120&FORMAT=image/png&TRANSPARENT=true"
+                .into(),
+        )
+        .await;
+        assert_eq!(
+            status,
+            StatusCode::OK,
+            "{}",
+            String::from_utf8_lossy(&body[..body.len().min(300)])
+        );
+        let mut reader = png::Decoder::new(std::io::Cursor::new(body.to_vec()))
+            .read_info()
+            .unwrap();
+        let mut pixels = vec![0; reader.output_buffer_size()];
+        let info = reader.next_frame(&mut pixels).unwrap();
+        let channels = info.color_type.samples();
+        let rgba = pixels[..info.buffer_size()]
+            .chunks_exact(channels)
+            .map(|pixel| {
+                (
+                    pixel[0],
+                    pixel[1],
+                    pixel[2],
+                    if channels == 4 { pixel[3] } else { 255 },
+                )
+            })
+            .collect::<Vec<_>>();
+        let hatch = rgba
+            .iter()
+            .filter(|pixel| **pixel == (0xaa, 0xaa, 0xaa, 255))
+            .count();
+        let black = rgba
+            .iter()
+            .filter(|pixel| pixel.0 < 40 && pixel.1 < 40 && pixel.2 < 40 && pixel.3 == 255)
+            .count();
+        let empty = rgba.iter().filter(|pixel| pixel.3 == 0).count();
+        assert!(hatch > 500, "hatch {hatch} black {black} empty {empty}");
+        assert!(
+            black * 10 < rgba.len(),
+            "hatch {hatch} black {black} empty {empty}"
+        );
+        assert!(
+            empty > hatch,
+            "the hatch leaves the inside between slashes open"
+        );
     }
 
     /// Managed users, groups and roles over the `GeoServer` REST paths: Basic sign-in with

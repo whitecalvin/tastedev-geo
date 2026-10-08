@@ -115,7 +115,7 @@ rules:
         converted.warnings,
         [
             "unknown YSLD key \"define\" was ignored",
-            "polygon fill-graphic is not supported and was left out"
+            "fill-graphic without a mark symbol was left out"
         ]
     );
     let style = parse_sld(converted.sld.as_bytes(), ParseLimits::default()).unwrap();
@@ -221,9 +221,14 @@ places [@sd > 1000] { mark: symbol('circle'); mark-size: 6; }
 ",
     )
     .unwrap();
-    assert_eq!(
-        converted.warnings,
-        ["graphic fills are not supported and were left out"]
+    // `fill: symbol(...)` becomes a GraphicFill pattern of that mark.
+    assert!(converted.warnings.is_empty(), "{:?}", converted.warnings);
+    assert!(
+        converted
+            .sld
+            .contains("<GraphicFill><Graphic><Mark><WellKnownName>shape://slash</WellKnownName>"),
+        "{}",
+        converted.sld
     );
     let style = parse_sld(converted.sld.as_bytes(), ParseLimits::default()).unwrap();
     let marked = style
