@@ -89,6 +89,13 @@ export function tabKey(serverId: string, pathname: string, search: URLSearchPara
 export function openLocation(current: WorkspaceTab[], _activeKey: string, next: Omit<WorkspaceTab, 'pinned' | 'dirty'>): { tabs: WorkspaceTab[]; active: string } {
   if (current.some((one) => one.key === next.key)) return { tabs: current, active: next.key };
   const fresh: WorkspaceTab = { ...next, pinned: true, dirty: false };
+  // 연결을 고르기 전에 연 같은 화면(연결 없음)은 고른 뒤의 탭이 그 자리를 이어받는다 — 같은 화면이 둘 생기지 않게.
+  const unbound = current.findIndex((one) => one.href === next.href && (one.serverId === '' || next.serverId === '') && !one.dirty);
+  if (unbound >= 0) {
+    const list = current.slice();
+    list[unbound] = fresh;
+    return { tabs: list, active: fresh.key };
+  }
   const list = [...current, fresh];
   // 너무 많으면 고침이 남지 않은 가장 오래된 것부터 뺀다.
   while (list.length > MAX_TABS) {

@@ -2,7 +2,7 @@
 
 // tastedev-etl packages/shell/src/tabs.tsx 를 옮겨 와 늘린 것(관리 화면 탭 — 미리보기 탭 · 고침 표시 · 두 번 눌러 고정 · 가운데 단추로 닫기).
 // 탭 줄 — 열어 둔 것들과, 오른쪽에 지금 탭에서 할 수 있는 일(자식).
-// 탭이 많아 띠에서 밀려 보이지 않을 때를 위해 띠 오른쪽 끝의 「▾」가 열린 탭 전체를 드롭다운으로 보인다.
+// 탭이 많아 띠가 가로로 밀리게(스크롤) 되면 띠 오른쪽 끝에 「▾」가 나타나 열린 탭 전체를 드롭다운으로 보인다.
 // 탭을 끌어 다른 탭 위에 놓으면 그 자리로 옮겨진다(`onReorder`) — 차례는 부르는 쪽이 남긴다.
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -30,6 +30,18 @@ export function TabBar({ tabs, active, onActive, onClose, onReorder, onPin, chil
   const [over, setOver] = useState<string | null>(null);
   const strip = useRef<HTMLDivElement>(null);
   const more = useRef<HTMLDivElement>(null);
+  // 띠가 넘치는지 — 넘칠 때만 「▾」 목록 단추를 둔다. 탭 수 · 창 크기가 바뀌면 다시 잰다.
+  const [overflowing, setOverflowing] = useState(false);
+  useEffect(() => {
+    const element = strip.current;
+    if (!element) return;
+    const measure = () => setOverflowing(element.scrollWidth > element.clientWidth + 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    for (const child of Array.from(element.children)) observer.observe(child);
+    return () => observer.disconnect();
+  }, [tabs]);
 
   // 바깥을 누르거나 Esc 면 닫힌다.
   useEffect(() => {
@@ -114,7 +126,7 @@ export function TabBar({ tabs, active, onActive, onClose, onReorder, onPin, chil
         </button>
       ))}
       </div>
-      {tabs.length > 0 ? (
+      {overflowing || listing ? (
         <div className="tabs-more" ref={more}>
           <button type="button" className={listing ? "on" : undefined} aria-label={t('열린 탭 {0}개 목록', tabs.length)} title={t('열린 탭 {0}개 — 목록에서 고릅니다', tabs.length)} aria-haspopup="menu" aria-expanded={listing} onClick={() => setListing((was) => !was)}>
             ▾<span className="count">{tabs.length}</span>

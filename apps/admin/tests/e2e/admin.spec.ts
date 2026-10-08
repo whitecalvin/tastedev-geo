@@ -377,3 +377,20 @@ test('보안 화면은 사용자 · 그룹 · 역할을 보이고 사용자를 �
   await section.getByRole('button', { name: '사용자 만들기' }).click();
   await expect(section.getByRole('status')).toContainText('kim');
 });
+
+test('탭이 넘쳐 밀리면 끝에 열린 탭 목록(▾)이 나타난다', async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 800 });
+  await login(page);
+  await chooseConnection(page);
+  await page.goto('/admin/dashboard');
+  await expect(page.getByRole('tablist')).toBeVisible();
+  await expect(page.getByRole('button', { name: /열린 탭 \d+개 목록/ })).toHaveCount(0);
+  // 화면마다 새 탭 — 띠가 넘칠 만큼 연다.
+  for (const path of ['/admin/catalog/workspaces', '/admin/catalog/styles', '/admin/catalog/layer-groups', '/admin/services/wms', '/admin/services/wfs', '/admin/services/wmts', '/admin/services/wcs', '/admin/system/status', '/admin/system/settings', '/admin/system/logs', '/admin/servers']) {
+    await page.goto(path);
+  }
+  const list = page.getByRole('button', { name: /열린 탭 \d+개 목록/ });
+  await expect(list).toBeVisible();
+  await list.click();
+  await expect(page.getByRole('menu').getByRole('menuitem', { name: /대시보드/ })).toBeVisible();
+});

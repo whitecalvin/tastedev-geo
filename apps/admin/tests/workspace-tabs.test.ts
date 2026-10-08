@@ -21,6 +21,8 @@ describe('workspace tabs', () => {
     state = openLocation(state.tabs, state.active, layer('giant_polygon'));
     state = openLocation(state.tabs, state.active, layer('poly_landmarks'));
     assert.equal(state.tabs.length, 4);
+    const unbound = openLocation([tab('|/admin/dashboard', { serverId: '' })], '|/admin/dashboard', { ...next('g|/admin/dashboard'), href: '/admin/dashboard', serverId: 'g' });
+    assert.deepEqual(unbound.tabs.map((one) => one.key), ['g|/admin/dashboard'], 'the tab opened before choosing a connection is taken over');
     let many = [tab('dirty', { dirty: true, pinned: true }), ...Array.from({ length: 23 }, (_, index) => tab(`t${index}`, { pinned: true }))];
     many = openLocation(many, 't22', next('new')).tabs;
     assert.equal(many.length, 24);
