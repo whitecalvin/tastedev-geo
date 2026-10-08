@@ -16,7 +16,9 @@ import { useT } from '@/lib/i18n/client';
 type Cluster = {
   enabled: boolean; durable?: boolean; node?: string; intervalSeconds?: number; revision?: number | null; fileRevision?: number | null;
   lastCheck?: number | null; lastApplied?: number | null; applied?: number; lastError?: string | null;
+  version?: string; mixedVersions?: boolean; nodes?: ClusterNode[];
 };
+type ClusterNode = { node: string; version: string; revision: number; checked: number; responding: boolean };
 
 async function errorOf(response: Response): Promise<string> {
   const text = await response.text().catch(() => '');
@@ -83,6 +85,8 @@ export function ClusterStatus() {
         ) : (
           <>
             {cluster.lastError ? <Notice tone="warning">{t('마지막 확인이 실패했습니다: {0}', cluster.lastError)}</Notice> : null}
+            {cluster.mixedVersions ? <Notice tone="warning">{t('서버마다 TASTEGEO 판이 다릅니다. 같은 판으로 올리기 전에는 설정이 맞춰지지 않을 수 있습니다.')}</Notice> : null}
+            {cluster.nodes?.some((one) => !one.responding) ? <Notice tone="warning">{t('응답이 끊긴 서버가 있습니다: {0}', cluster.nodes.filter((one) => !one.responding).map((one) => one.node).join(', '))}</Notice> : null}
             <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
               <dt className="text-muted">{t('이 서버')}</dt><dd>{cluster.node}</dd>
               <dt className="text-muted">{t('적용한 판 / 파일의 판')}</dt>
@@ -91,6 +95,21 @@ export function ClusterStatus() {
               <dt className="text-muted">{t('마지막 확인')}</dt><dd>{when(cluster.lastCheck)}</dd>
               <dt className="text-muted">{t('마지막으로 받음')}</dt><dd>{when(cluster.lastApplied)}{cluster.applied ? ` · ${t('{0}번', cluster.applied)}` : ''}</dd>
             </dl>
+            {cluster.nodes?.length ? (
+              <table className="w-full text-left text-sm">
+                <thead className="text-xs text-muted"><tr><th className="py-1 font-normal">{t('서버')}</th><th className="font-normal">{t('판')}</th><th className="font-normal">{t('적용한 판')}</th><th className="font-normal">{t('마지막 확인')}</th></tr></thead>
+                <tbody>
+                  {cluster.nodes.map((one) => (
+                    <tr key={one.node} className="border-t border-line">
+                      <td className="py-1">{one.node}{one.node === cluster.node ? <span className="ml-1 text-xs text-muted">{t('(이 서버)')}</span> : null}</td>
+                      <td className={one.version !== cluster.version ? 'text-warning' : undefined}>{one.version}</td>
+                      <td>{one.revision}</td>
+                      <td className={one.responding ? undefined : 'text-warning'}>{when(one.checked)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : null}
             <div>
               <button type="button" onClick={() => void sync()} disabled={busy} className={primaryButtonClass}>
                 {busy ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <RefreshCw size={14} aria-hidden="true" />}

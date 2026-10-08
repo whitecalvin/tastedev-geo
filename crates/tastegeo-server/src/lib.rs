@@ -508,6 +508,31 @@ pub struct DurableRestStateStore {
     stale_signal: Option<Arc<tokio::sync::Notify>>,
 }
 
+tokio::task_local! {
+    /// Set when a save in this request met a revision another server wrote; the request's failure
+    /// then answers 409 instead of its own error status (see `stale_state_conflict`).
+    static STATE_STALE: std::cell::Cell<bool>;
+}
+
+/// Answers 409 for a failed request whose save was refused because another server changed the
+/// shared state first, whatever error the handler mapped that to.
+async fn stale_state_conflict(request: axum::extract::Request, next: Next) -> Response {
+    let (response, stale) = STATE_STALE
+        .scope(std::cell::Cell::new(false), async {
+            let response = next.run(request).await;
+            (response, STATE_STALE.with(std::cell::Cell::get))
+        })
+        .await;
+    if stale && !response.status().is_success() {
+        return (
+            StatusCode::CONFLICT,
+            "the configuration was changed by another server; it is being applied, try again in a moment",
+        )
+            .into_response();
+    }
+    response
+}
+
 /// A lock file older than this is left over from a stopped server and is taken over.
 const STATE_LOCK_STALE_AFTER: Duration = Duration::from_secs(30);
 /// How long a save waits for another server's lock.
@@ -716,6 +741,7 @@ impl DurableRestStateStore {
             if let Some(signal) = &self.stale_signal {
                 signal.notify_one();
             }
+            let _ = STATE_STALE.try_with(|stale| stale.set(true));
             return Err(DurableRestStateError::Stale);
         }
         let mut next = state.clone();
@@ -12634,6 +12660,7 @@ pub fn router(state: AppState) -> Router {
             axum::routing::post(admin_migration_report),
         )
         .with_state(state.clone())
+        .layer(axum::middleware::from_fn(stale_state_conflict))
         .layer(from_fn_with_state(state, global_concurrency))
         .layer(
             ServiceBuilder::new()
@@ -14495,12 +14522,103 @@ pub async fn sync_cluster_state(state: &AppState) -> Result<Option<u64>, Cluster
     Ok(Some(next))
 }
 
+/// Servers that have not checked in for this long are reported as not responding.
+const CLUSTER_NODE_SILENT_AFTER: Duration = Duration::from_secs(30);
+/// At most this many server records are read from the shared folder.
+const CLUSTER_MAX_NODES: usize = 64;
+
+/// The shared folder next to the state file where each server records its last check.
+fn cluster_nodes_dir(store: &DurableRestStateStore) -> Option<PathBuf> {
+    let mut name = store.path().file_name()?.to_os_string();
+    name.push(".nodes");
+    Some(store.path().with_file_name(name))
+}
+
+fn cluster_node_file_name(node: &str) -> String {
+    let safe = node
+        .chars()
+        .map(|character| {
+            if character.is_ascii_alphanumeric() || matches!(character, '.' | '-' | '_') {
+                character
+            } else {
+                '_'
+            }
+        })
+        .collect::<String>();
+    format!("{}.json", safe.trim_start_matches('.'))
+}
+
+/// Records this server's name, version, applied revision and check time for the others to see.
+fn write_cluster_heartbeat(store: &DurableRestStateStore, cluster: &ClusterSync) {
+    let Some(directory) = cluster_nodes_dir(store) else {
+        return;
+    };
+    let document = serde_json::json!({
+        "node": cluster.node,
+        "version": env!("CARGO_PKG_VERSION"),
+        "revision": store.seen_revision(),
+        "checked": unix_seconds(Some(std::time::SystemTime::now())),
+        "intervalSeconds": cluster.interval.as_secs(),
+    });
+    let Ok(bytes) = serde_json::to_vec(&document) else {
+        return;
+    };
+    if std::fs::create_dir_all(&directory).is_ok() {
+        let _ = atomic_state_replace(
+            &directory.join(cluster_node_file_name(&cluster.node)),
+            &bytes,
+        );
+    }
+}
+
+/// Every server's last record in the shared folder, newest version first.
+fn read_cluster_nodes(store: &DurableRestStateStore) -> Vec<serde_json::Value> {
+    let Some(directory) = cluster_nodes_dir(store) else {
+        return Vec::new();
+    };
+    let Ok(entries) = std::fs::read_dir(directory) else {
+        return Vec::new();
+    };
+    let now = unix_seconds(Some(std::time::SystemTime::now())).unwrap_or(0);
+    let mut nodes = entries
+        .filter_map(Result::ok)
+        .filter(|entry| {
+            entry
+                .path()
+                .extension()
+                .is_some_and(|extension| extension == "json")
+        })
+        .take(CLUSTER_MAX_NODES)
+        .filter_map(|entry| {
+            let bytes = std::fs::read(entry.path())
+                .ok()
+                .filter(|bytes| bytes.len() <= 4096)?;
+            let mut node = serde_json::from_slice::<serde_json::Value>(&bytes).ok()?;
+            let checked = node["checked"].as_u64()?;
+            let interval = node["intervalSeconds"].as_u64().unwrap_or(0);
+            let silent_after = (interval * 3).max(CLUSTER_NODE_SILENT_AFTER.as_secs());
+            node["responding"] =
+                serde_json::Value::Bool(now.saturating_sub(checked) <= silent_after);
+            Some(node)
+        })
+        .collect::<Vec<_>>();
+    nodes.sort_by(|left, right| left["node"].as_str().cmp(&right["node"].as_str()));
+    nodes
+}
+
 /// One cluster check with its status and log line.
 async fn cluster_check(
     state: &AppState,
     cluster: &ClusterSync,
 ) -> Result<Option<u64>, ClusterSyncError> {
     let result = sync_cluster_state(state).await;
+    if let Some(store) = state
+        .rest_catalog
+        .as_ref()
+        .and_then(|runtime| runtime.durable_store())
+    {
+        write_cluster_heartbeat(store, cluster);
+    }
     let now = std::time::SystemTime::now();
     {
         let mut status = cluster
@@ -14576,8 +14694,16 @@ fn cluster_document(state: &AppState, cluster: Option<&ClusterSync>) -> serde_js
     let file_revision = store
         .and_then(|store| store.load().ok().flatten())
         .map(|document| document.revision);
+    let nodes = store.map(read_cluster_nodes).unwrap_or_default();
+    let versions = nodes
+        .iter()
+        .filter_map(|node| node["version"].as_str())
+        .collect::<std::collections::BTreeSet<_>>();
     serde_json::json!({
         "enabled": true,
+        "version": env!("CARGO_PKG_VERSION"),
+        "nodes": nodes,
+        "mixedVersions": versions.len() > 1,
         "durable": store.is_some(),
         "node": cluster.node,
         "intervalSeconds": cluster.interval.as_secs(),
@@ -30843,12 +30969,9 @@ mod tests {
         }
     }
 
-    /// `GeoServer` `ArcGrid` and `WorldImage` coverage stores import from a data directory and draw.
-    #[tokio::test]
-    #[allow(clippy::too_many_lines)]
-    async fn arc_grid_and_world_image_coverages_import_and_draw() {
-        let directory = tempfile::tempdir().unwrap();
-        let root = directory.path();
+    /// A `GeoServer` data directory with an `ArcGrid` coverage `demo:dem` (style `dem`) and a
+    /// `WorldImage` PNG coverage `demo:photo` (style `photo`), both in EPSG:4326 around 126–128 E.
+    fn write_raster_formats_data_dir(root: &std::path::Path) {
         let workspace = root.join("workspaces/demo");
         for folder in ["grid/dem", "photo/photo", "styles"] {
             std::fs::create_dir_all(workspace.join(folder)).unwrap();
@@ -30918,6 +31041,15 @@ mod tests {
             root.join("data/photo.pgw"),
             "0.5\n0\n0\n-0.5\n126.25\n37.75\n",
         );
+    }
+
+    /// `GeoServer` `ArcGrid` and `WorldImage` coverage stores import from a data directory and draw.
+    #[tokio::test]
+    #[allow(clippy::too_many_lines)]
+    async fn arc_grid_and_world_image_coverages_import_and_draw() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path();
+        write_raster_formats_data_dir(root);
 
         let bootstrap = bootstrap_ows_from_data_dir_with_runtime_backends(
             root,
@@ -38444,6 +38576,108 @@ mod tests {
         std::fs::remove_file(state_dir.path().join("rest-state.json.lock")).unwrap();
     }
 
+    /// A style changed on another server clears this server's cached tiles of that layer when the
+    /// cluster sync applies it.
+    #[tokio::test]
+    #[allow(clippy::too_many_lines)]
+    async fn cluster_sync_clears_tiles_of_layers_changed_elsewhere() {
+        let data = tempfile::tempdir().unwrap();
+        write_raster_formats_data_dir(data.path());
+        let state_dir = tempfile::tempdir().unwrap();
+        let cache_dir = tempfile::tempdir().unwrap();
+        let cache = Arc::new(
+            tastegeo_tile_cache::FileTileCache::open(
+                cache_dir.path(),
+                4 * 1024 * 1024,
+                64 * 1024 * 1024,
+            )
+            .unwrap(),
+        );
+        let bootstrap = bootstrap_ows_from_data_dir_with_runtime_backends(
+            data.path(),
+            "https://example.invalid/ows".into(),
+            64 * 1024,
+            &OwsBootstrapLimits::default(),
+            None,
+            None,
+            Some(cache.clone()),
+        )
+        .await
+        .unwrap();
+        let catalog = bootstrap.catalog.clone();
+        let writer = durable_store(state_dir.path(), data.path(), 4 * 1024 * 1024);
+        writer
+            .save(&DurableRestState::new(catalog.clone()))
+            .unwrap();
+        let store = durable_store(state_dir.path(), data.path(), 4 * 1024 * 1024);
+        store.load_recovering().unwrap();
+        let runtime = Arc::new(
+            ReloadableOwsHandler::new_with_catalog(bootstrap.handler, catalog.clone())
+                .with_durable_store(store),
+        );
+        let policy = Policy::new(
+            ["WMTS", "WMS"]
+                .map(|service| tastegeo_security::Grant {
+                    role: "reader".into(),
+                    action: Action::Read,
+                    resource: SecuredResource {
+                        service: service.into(),
+                        workspace: None,
+                        layer: None,
+                    },
+                })
+                .to_vec(),
+        );
+        let state = AppState::new(RequestLimits::default())
+            .with_security(Arc::new(TestAuthenticator), Arc::new(policy))
+            .with_ows_handler(runtime.clone())
+            .with_rest_catalog(runtime.clone())
+            .with_catalog_rebuilder(Arc::new(
+                CatalogRebuilder::new(
+                    "https://example.invalid/ows".to_owned(),
+                    OwsBootstrapLimits::default(),
+                )
+                .with_tile_cache(cache.clone()),
+            ))
+            .with_cluster_sync(
+                "geo-b".to_owned(),
+                Duration::from_secs(3600),
+                Arc::new(tokio::sync::Notify::new()),
+            );
+        state.set_ready(true);
+        let app = router(state.clone());
+        let tile = "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=demo%3Adem&STYLE=&FORMAT=image%2Fpng&TILEMATRIXSET=EPSG%3A4326&TILEMATRIX=EPSG%3A4326%3A0&TILEROW=0&TILECOL=1";
+        let response = app
+            .clone()
+            .oneshot(Request::get(tile).body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        let status = response.status();
+        let body = to_bytes(response.into_body(), 4 * 1024 * 1024)
+            .await
+            .unwrap();
+        assert_eq!(status, StatusCode::OK, "{}", String::from_utf8_lossy(&body));
+        assert!(cache.layer_bytes("demo:dem").unwrap() > 0);
+        assert_eq!(cache.layer_bytes("demo:photo").unwrap(), 0);
+
+        // Another server recolours the elevation style; this one applies it and drops the old tiles.
+        let mut changed = catalog;
+        let style = changed
+            .styles
+            .values_mut()
+            .find(|style| style.source.contains("ColorMapEntry"))
+            .unwrap();
+        style.source = style.source.replace("#ffffff", "#ff0000");
+        writer.save(&DurableRestState::new(changed)).unwrap();
+        assert!(sync_cluster_state(&state).await.unwrap().is_some());
+        assert_eq!(cache.layer_bytes("demo:dem").unwrap(), 0);
+        let response = app
+            .oneshot(Request::get(tile).body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+    }
+
     /// Two servers on one shared state file pick up each other's changes.
     #[tokio::test]
     #[allow(clippy::too_many_lines)]
@@ -38515,15 +38749,15 @@ mod tests {
                 .status(),
             StatusCode::CREATED
         );
-        // The other server has not applied revision 1 yet, so its own change is refused.
-        assert_ne!(
+        // The other server has not applied revision 1 yet, so its own change is refused with 409.
+        assert_eq!(
             second_app
                 .clone()
                 .oneshot(create("rivers"))
                 .await
                 .unwrap()
                 .status(),
-            StatusCode::CREATED
+            StatusCode::CONFLICT
         );
         let mut rules = tastegeo_security::LayerRules::default();
         rules.set("roads.*.r", "reader").unwrap();
@@ -38576,6 +38810,12 @@ mod tests {
         assert_eq!(body["node"], "geo-a");
         assert_eq!(body["revision"], body["fileRevision"]);
         assert_eq!(body["revision"], 3);
+        assert_eq!(body["mixedVersions"], false);
+        let nodes = body["nodes"].as_array().unwrap();
+        assert_eq!(nodes.len(), 1, "{nodes:?}");
+        assert_eq!(nodes[0]["node"], "geo-b");
+        assert_eq!(nodes[0]["version"], env!("CARGO_PKG_VERSION"));
+        assert_eq!(nodes[0]["responding"], true);
     }
 
     #[tokio::test]

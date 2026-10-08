@@ -62,8 +62,10 @@ same data_dir and a state_path on a shared disk in config\native.json (for examp
   TASTEGEO_CLUSTER_SYNC_SECONDS=5     how often each server checks the shared state file
   TASTEGEO_NODE_NAME=geo-a            optional, shown in Admin > System > Operations
 A change made on one server reaches the others within that interval; a change on a server that has
-not applied a newer one yet is refused until it has. Run the same TASTEGEO version on every server.
-Tile caches stay per server.
+not applied a newer one yet is refused (HTTP 409) until it has. Run the same TASTEGEO version on
+every server; the admin card warns about mixed versions and silent servers (each server records its
+last check in the runtime-state.json.nodes folder next to the state file). Tile caches stay per
+server and drop the tiles of layers changed elsewhere.
 
 Operators, roles, audit and SSO
 -------------------------------
