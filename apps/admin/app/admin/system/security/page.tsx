@@ -1,7 +1,10 @@
 import type { Metadata } from 'next';
 import { getT } from '@/lib/i18n/server';
 import { SystemPanel } from '@/components/system-panel';
-export default function Page() { return <SystemPanel section="security" />; }
+import { LayerRules } from '@/components/layer-rules';
+
+// 보안 — 카탈로그 접근 모드 · 역할(위)과 데이터 접근 규칙(아래).
+export default function Page() { return <div className="flex flex-col gap-8"><SystemPanel section="security" /><LayerRules /></div>; }
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();

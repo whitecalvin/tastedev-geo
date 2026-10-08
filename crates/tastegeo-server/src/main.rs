@@ -73,7 +73,7 @@ async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
     )
     .await
     .map_err(|_| std::io::Error::other("OWS bootstrap failed"))?;
-    let (bootstrap, durable_store) = recover_durable_runtime(
+    let (bootstrap, durable_store, layer_rules) = recover_durable_runtime(
         &data_dir,
         native.state_path,
         imported,
@@ -84,7 +84,8 @@ async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
     .await?;
     let durable_mode = durable_store.is_some();
     let mut reloadable =
-        ReloadableOwsHandler::new_with_catalog(bootstrap.handler, bootstrap.catalog);
+        ReloadableOwsHandler::new_with_catalog(bootstrap.handler, bootstrap.catalog)
+            .with_layer_rules(layer_rules);
     if let Some(store) = durable_store {
         reloadable = reloadable.with_durable_store(store);
     }
@@ -320,9 +321,13 @@ async fn recover_durable_runtime(
     online_resource: String,
     limits: &OwsBootstrapLimits,
     backends: &NativeRuntimeBackends,
-) -> std::io::Result<(OwsBootstrap, Option<DurableRestStateStore>)> {
+) -> std::io::Result<(
+    OwsBootstrap,
+    Option<DurableRestStateStore>,
+    tastegeo_security::LayerRules,
+)> {
     let Some(path) = state_path else {
-        return Ok((imported, None));
+        return Ok((imported, None, tastegeo_security::LayerRules::default()));
     };
     let store = DurableRestStateStore::new(path.into(), data_dir, 16 * 1024 * 1024)
         .map_err(|_| std::io::Error::other("runtime state path validation failed"))?;
@@ -330,8 +335,14 @@ async fn recover_durable_runtime(
         .load_recovering()
         .map_err(|_| std::io::Error::other("runtime state recovery failed"))?;
     let Some(state) = recovery.state else {
-        return Ok((imported, Some(store)));
+        return Ok((
+            imported,
+            Some(store),
+            tastegeo_security::LayerRules::default(),
+        ));
     };
+    let layer_rules = tastegeo_security::LayerRules::from_map(&state.layer_rules)
+        .map_err(|_| std::io::Error::other("runtime state layer rules are invalid"))?;
     let mut recovered = bootstrap_ows_from_catalog_with_runtime_backends(
         state.catalog.clone(),
         online_resource,
@@ -361,7 +372,7 @@ async fn recover_durable_runtime(
             .map_err(|_| std::io::Error::other("runtime state repair failed"))?;
     }
     recovered.catalog = state.catalog;
-    Ok((recovered, Some(store)))
+    Ok((recovered, Some(store), layer_rules))
 }
 
 fn file_tile_cache(
@@ -704,6 +715,7 @@ mod tests {
             &NativeRuntimeBackends::default(),
         )
         .await
+        .map(|(bootstrap, store, _rules)| (bootstrap, store))
     }
 
     #[test]

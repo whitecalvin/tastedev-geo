@@ -194,9 +194,12 @@ export async function planImport(bundle: CatalogBundle, target: ServerKindName, 
     plan.push({ category: 'tilelayer', key: one.layer, action, ...(reason ? { reason } : {}) });
   }
   if (bundle.dataRules.length) {
-    const current = target === 'geoserver' ? parseRules(await rest.read?.('/rest/security/acl/layers.json')) : {};
+    // 접근 규칙(/rest/security/acl/layers) — GeoServer 와 새 TASTEGEO 가 받는다. 읽지 못하면(옛 TASTEGEO 의 404) 막는다.
+    const text = await rest.read?.('/rest/security/acl/layers.json').catch(() => null);
+    const supported = text !== null && text !== undefined;
+    const current = parseRules(text);
     for (const one of bundle.dataRules) {
-      if (target === 'tastegeo') { plan.push({ category: 'datarule', key: one.rule, action: 'blocked', reason: k('TASTEGEO 는 레이어별 데이터 접근 규칙을 받지 않습니다. 보안 설정에서 역할로 다시 정하세요.') }); continue; }
+      if (!supported) { plan.push({ category: 'datarule', key: one.rule, action: 'blocked', reason: k('대상 서버가 데이터 접근 규칙을 받지 않습니다(옛 TASTEGEO). 서버를 새 판으로 올리세요.') }); continue; }
       const action = decide(one.rule in current, true);
       plan.push({ category: 'datarule', key: one.rule, action, ...already(action) });
     }

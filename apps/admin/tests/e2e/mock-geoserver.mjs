@@ -19,6 +19,13 @@ createServer((request, response) => {
     if (!(key in tree)) return json(response, 404, { error: 'missing' });
     return json(response, 200, { ResourceDirectory: { name: key || '/', children: { child: tree[key].map((name) => name.endsWith('/') ? { name: name.slice(0, -1), link: { type: 'application/json' } } : { name, link: { type: 'application/octet-stream' } }) } } });
   }
+  // 데이터 접근 규칙(/rest/security/acl/layers) — 목록과 더하기(받은 것을 찍고 200).
+  if (request.method === 'GET' && path === '/rest/security/acl/layers.json') return json(response, 200, { '*.*.r': '*', 'topp.*.r': 'ROLE_AUTHENTICATED' });
+  if (request.method === 'POST' && path === '/rest/security/acl/layers.json') {
+    let body = ''; request.on('data', (chunk) => { body += chunk; });
+    request.on('end', () => { console.log('ACL', body); response.writeHead(200); response.end(); });
+    return;
+  }
   if (request.method === 'POST' && path.startsWith('/rest/workspaces/')) {
     let body = ''; request.on('data', (chunk) => { body += chunk; });
     request.on('end', () => { console.log('POST', path, body.slice(0, 160).replace(/\s+/g, ' ')); if (path.includes('/styles')) globalThis.previewMade = true; response.writeHead(201); response.end(); });

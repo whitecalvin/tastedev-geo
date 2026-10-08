@@ -2905,8 +2905,193 @@ pub fn coverage_list(
     }
 }
 
+/// Most layer data-access rules one document may carry.
+pub const MAX_LAYER_RULE_DOCUMENT_ENTRIES: usize = 10_000;
+
+/// Parses `GeoServer` layer data-access rules JSON: `{"ws.layer.r": "ROLE_A,ROLE_B"}`.
+///
+/// # Errors
+/// Returns [`ContractError::InvalidDocument`] for empty, oversized, non-object, non-string or
+/// too many entries. Rule and role syntax is checked by the security crate.
+pub fn parse_layer_rules_json(
+    input: &[u8],
+    max_bytes: usize,
+) -> Result<BTreeMap<String, String>, ContractError> {
+    if input.is_empty() || input.len() > max_bytes {
+        return Err(ContractError::InvalidDocument);
+    }
+    let document = serde_json::from_slice::<serde_json::Map<String, serde_json::Value>>(input)
+        .map_err(|_| ContractError::InvalidDocument)?;
+    if document.len() > MAX_LAYER_RULE_DOCUMENT_ENTRIES {
+        return Err(ContractError::InvalidDocument);
+    }
+    document
+        .into_iter()
+        .map(|(rule, roles)| match roles {
+            serde_json::Value::String(roles) => Ok((rule, roles)),
+            _ => Err(ContractError::InvalidDocument),
+        })
+        .collect()
+}
+
+/// Parses `GeoServer` layer data-access rules XML:
+/// `<rules><rule resource="ws.layer.r">ROLE_A,ROLE_B</rule></rules>`.
+///
+/// # Errors
+/// Returns [`ContractError::InvalidDocument`] for malformed, unsafe, oversized, unknown,
+/// duplicate or too many entries.
+pub fn parse_layer_rules_xml(
+    input: &[u8],
+    max_bytes: usize,
+) -> Result<BTreeMap<String, String>, ContractError> {
+    if input.is_empty() || input.len() > max_bytes {
+        return Err(ContractError::InvalidDocument);
+    }
+    let mut reader = Reader::from_reader(input);
+    reader.config_mut().trim_text(true);
+    let mut rules = BTreeMap::new();
+    let mut in_root = false;
+    let mut current: Option<(String, String)> = None;
+    let mut root_closed = false;
+    loop {
+        match reader
+            .read_event()
+            .map_err(|_| ContractError::InvalidDocument)?
+        {
+            Event::Decl(_) | Event::Comment(_) if !in_root && current.is_none() => {}
+            Event::Start(element)
+                if !in_root && !root_closed && element.name().as_ref() == b"rules" =>
+            {
+                in_root = true;
+            }
+            Event::Empty(element)
+                if !in_root && !root_closed && element.name().as_ref() == b"rules" =>
+            {
+                root_closed = true;
+            }
+            Event::Start(element)
+                if in_root && current.is_none() && element.name().as_ref() == b"rule" =>
+            {
+                let mut resource = None;
+                for attribute in element.attributes() {
+                    let attribute = attribute.map_err(|_| ContractError::InvalidDocument)?;
+                    if attribute.key.as_ref() != b"resource" || resource.is_some() {
+                        return Err(ContractError::InvalidDocument);
+                    }
+                    let value = attribute
+                        .decoded_and_normalized_value(
+                            quick_xml::XmlVersion::Implicit1_0,
+                            reader.decoder(),
+                        )
+                        .map_err(|_| ContractError::InvalidDocument)?;
+                    resource = Some(value.into_owned());
+                }
+                current = Some((
+                    resource.ok_or(ContractError::InvalidDocument)?,
+                    String::new(),
+                ));
+            }
+            Event::Text(text) if current.is_some() => {
+                let text = text.decode().map_err(|_| ContractError::InvalidDocument)?;
+                if let Some((_, roles)) = current.as_mut() {
+                    roles.push_str(&text);
+                }
+            }
+            Event::GeneralRef(reference) if current.is_some() => {
+                let reference = reference
+                    .decode()
+                    .map_err(|_| ContractError::InvalidDocument)?;
+                let value = match reference.as_ref() {
+                    "amp" => "&",
+                    "lt" => "<",
+                    "gt" => ">",
+                    "apos" => "'",
+                    "quot" => "\"",
+                    _ => return Err(ContractError::InvalidDocument),
+                };
+                if let Some((_, roles)) = current.as_mut() {
+                    roles.push_str(value);
+                }
+            }
+            Event::End(element) if current.is_some() && element.name().as_ref() == b"rule" => {
+                let Some((rule, role_list)) = current.take() else {
+                    return Err(ContractError::InvalidDocument);
+                };
+                if rules.insert(rule, role_list).is_some()
+                    || rules.len() > MAX_LAYER_RULE_DOCUMENT_ENTRIES
+                {
+                    return Err(ContractError::InvalidDocument);
+                }
+            }
+            Event::End(element)
+                if in_root && current.is_none() && element.name().as_ref() == b"rules" =>
+            {
+                in_root = false;
+                root_closed = true;
+            }
+            Event::Eof if root_closed => return Ok(rules),
+            _ => return Err(ContractError::InvalidDocument),
+        }
+    }
+}
+
+/// Encodes layer data-access rules in `GeoServer` XML shape.
+///
+/// # Errors
+/// Returns [`ContractError::OutputLimit`] when the response exceeds the limit.
+pub fn layer_rules_xml(
+    rules: &BTreeMap<String, String>,
+    max_bytes: usize,
+) -> Result<Vec<u8>, ContractError> {
+    let mut document = String::from("<rules>");
+    for (rule, roles) in rules {
+        let _ = write!(
+            document,
+            "<rule resource=\"{}\">{}</rule>",
+            xml_escape(rule),
+            xml_escape(roles)
+        );
+    }
+    document.push_str("</rules>");
+    bounded_xml_document(document, max_bytes)
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn layer_rules_round_trip_json_and_xml() {
+        use super::{BTreeMap, layer_rules_xml, parse_layer_rules_json, parse_layer_rules_xml};
+        let json = br#"{"topp.*.r":"ROLE_A,ROLE_B","*.*.r":"*"}"#;
+        let rules = parse_layer_rules_json(json, 1024).unwrap();
+        assert_eq!(rules["topp.*.r"], "ROLE_A,ROLE_B");
+        let xml = String::from_utf8(layer_rules_xml(&rules, 1024).unwrap()).unwrap();
+        assert_eq!(
+            xml,
+            "<rules><rule resource=\"*.*.r\">*</rule><rule resource=\"topp.*.r\">ROLE_A,ROLE_B</rule></rules>"
+        );
+        assert_eq!(parse_layer_rules_xml(xml.as_bytes(), 1024).unwrap(), rules);
+        assert_eq!(
+            parse_layer_rules_xml(b"<?xml version=\"1.0\"?><rules/>", 1024).unwrap(),
+            BTreeMap::new()
+        );
+        for bad in [
+            b"[1]".as_slice(),
+            br#"{"a.b.r":1}"#.as_slice(),
+            b"<rules><rule>x</rule></rules>".as_slice(),
+            b"<rules><rule resource=\"a\" other=\"b\">x</rule></rules>".as_slice(),
+            b"<rules><rule resource=\"a\">x</rule><rule resource=\"a\">y</rule></rules>".as_slice(),
+            b"<!DOCTYPE rules><rules/>".as_slice(),
+            b"<rules><other/></rules>".as_slice(),
+        ] {
+            assert!(
+                parse_layer_rules_json(bad, 1024).is_err()
+                    && parse_layer_rules_xml(bad, 1024).is_err(),
+                "{}",
+                String::from_utf8_lossy(bad)
+            );
+        }
+    }
+
     use super::{
         BasicServiceSettingsView, ContractError, CoverageStoreView, CoverageView, FeatureTypeView,
         RegexUrlCheckView, WfsSettingsView, WfsStoreView, WmsLayerView, WmsSettingsView,

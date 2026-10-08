@@ -26,6 +26,7 @@ const ADMIN_ONLY: Array<[RegExp, RegExp]> = [
   [/^(POST|PUT|DELETE|PATCH)$/, /^\/api\/system\/service$/],
   [/^(POST|PUT|DELETE|PATCH)$/, /^\/api\/tastegeo\/state$/],
   [/^(POST|PUT|DELETE|PATCH)$/, /^\/api\/tastegeo\/system\/[^/]+$/],
+  [/^(POST|PUT|DELETE|PATCH)$/, /^\/api\/tastegeo\/security\/layer-rules$/],
   [/^(POST|PUT|DELETE|PATCH)$/, /^\/api\/alerts(?:\/test)?$/],
   [/^.*$/, /^\/api\/users(?:\/.*)?$/],
   [/^.*$/, /^\/api\/audit(?:\/.*)?$/],

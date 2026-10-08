@@ -430,6 +430,10 @@ pub struct DurableRestState {
     pub wfs: Option<RuntimeServiceSettings>,
     pub wmts: Option<RuntimeServiceSettings>,
     pub wcs: Option<RuntimeServiceSettings>,
+    /// GeoServer-style layer data-access rules (`ws.layer.r` → `ROLE_A,ROLE_B`); absent in older
+    /// state files.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub layer_rules: std::collections::BTreeMap<String, String>,
 }
 
 impl DurableRestState {
@@ -442,6 +446,7 @@ impl DurableRestState {
             wfs: None,
             wmts: None,
             wcs: None,
+            layer_rules: std::collections::BTreeMap::new(),
         }
     }
 
@@ -463,6 +468,8 @@ impl DurableRestState {
                     .map_err(|_| DurableRestStateError::InvalidDocument)?;
             }
         }
+        tastegeo_security::LayerRules::from_map(&self.layer_rules)
+            .map_err(|_| DurableRestStateError::InvalidDocument)?;
         Ok(())
     }
 }
@@ -760,12 +767,16 @@ struct RuntimeSnapshot {
 pub struct ReloadableOwsHandler {
     active: std::sync::RwLock<RuntimeSnapshot>,
     durable_store: Option<DurableRestStateStore>,
+    /// Layer data-access rules. Locked after `active` whenever both are held.
+    layer_rules: std::sync::RwLock<tastegeo_security::LayerRules>,
 }
 
 pub struct StagedCatalogMutation {
     expected_generation: u64,
     catalog: tastegeo_catalog::Catalog,
     settings: [Option<RuntimeServiceSettings>; 4],
+    /// Replacement layer rules (state restore); `None` keeps the current rules.
+    layer_rules: Option<tastegeo_security::LayerRules>,
 }
 
 struct WmsLayerUpdate<'a> {
@@ -805,6 +816,7 @@ impl ReloadableOwsHandler {
                 generation: 0,
             }),
             durable_store: None,
+            layer_rules: std::sync::RwLock::default(),
         }
     }
 
@@ -820,6 +832,7 @@ impl ReloadableOwsHandler {
                 generation: 0,
             }),
             durable_store: None,
+            layer_rules: std::sync::RwLock::default(),
         }
     }
 
@@ -830,9 +843,86 @@ impl ReloadableOwsHandler {
         self
     }
 
+    /// Starts with the layer rules recovered from durable state.
+    #[must_use]
+    pub fn with_layer_rules(self, rules: tastegeo_security::LayerRules) -> Self {
+        *self
+            .layer_rules
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = rules;
+        self
+    }
+
+    /// The current layer data-access rules.
+    #[must_use]
+    pub fn layer_rules(&self) -> tastegeo_security::LayerRules {
+        self.layer_rules
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
+    }
+
+    fn layer_rules_map(&self) -> std::collections::BTreeMap<String, String> {
+        self.layer_rules
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .to_map()
+    }
+
+    /// Whether `principal` may use every layer in `names` in `mode` under the layer rules.
+    #[must_use]
+    pub fn layer_rules_permit(
+        &self,
+        principal: Option<&Principal>,
+        names: &[(Option<String>, String)],
+        mode: tastegeo_security::LayerRuleMode,
+    ) -> bool {
+        let rules = self
+            .layer_rules
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if rules.is_empty() {
+            return true;
+        }
+        let empty = std::collections::BTreeSet::new();
+        let principal_roles = principal.map_or(&empty, |principal| &principal.roles);
+        names.iter().all(|(workspace, layer)| {
+            rules.permits(principal_roles, workspace.as_deref(), layer, mode)
+        })
+    }
+
+    /// Persists, then publishes, new layer rules. Changes no catalog generation.
+    ///
+    /// # Errors
+    /// Returns a persistence error and keeps the current rules.
+    pub fn replace_layer_rules(
+        &self,
+        rules: tastegeo_security::LayerRules,
+    ) -> Result<(), DurableRestStateError> {
+        let active = self
+            .active
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let (Some(store), Some(catalog)) = (&self.durable_store, &active.catalog) {
+            let mut state = Self::durable_state(
+                &active,
+                catalog.as_ref().clone(),
+                std::collections::BTreeMap::new(),
+            );
+            state.layer_rules = rules.to_map();
+            store.save(&state)?;
+        }
+        *self
+            .layer_rules
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = rules;
+        Ok(())
+    }
+
     fn durable_state(
         active: &RuntimeSnapshot,
         catalog: tastegeo_catalog::Catalog,
+        layer_rules: std::collections::BTreeMap<String, String>,
     ) -> DurableRestState {
         DurableRestState {
             schema_version: REST_STATE_SCHEMA_VERSION,
@@ -849,6 +939,7 @@ impl ReloadableOwsHandler {
             wcs: active
                 .handler
                 .service_settings(tastegeo_ogc_common::Service::Wcs),
+            layer_rules,
         }
     }
 
@@ -858,7 +949,11 @@ impl ReloadableOwsHandler {
         catalog: &tastegeo_catalog::Catalog,
     ) -> Result<(), DurableRestStateError> {
         if let Some(store) = &self.durable_store {
-            store.save(&Self::durable_state(active, catalog.clone()))?;
+            store.save(&Self::durable_state(
+                active,
+                catalog.clone(),
+                self.layer_rules_map(),
+            ))?;
         }
         Ok(())
     }
@@ -916,6 +1011,7 @@ impl ReloadableOwsHandler {
             expected_generation,
             catalog,
             settings,
+            layer_rules: None,
         })
     }
 
@@ -951,6 +1047,7 @@ impl ReloadableOwsHandler {
                     .handler
                     .service_settings(tastegeo_ogc_common::Service::Wcs),
             ],
+            layer_rules: None,
         })
     }
 
@@ -966,6 +1063,10 @@ impl ReloadableOwsHandler {
         if active.generation != staged.expected_generation {
             return Err(CatalogCommitError::Stale);
         }
+        let layer_rules = staged.layer_rules.as_ref().map_or_else(
+            || self.layer_rules_map(),
+            tastegeo_security::LayerRules::to_map,
+        );
         if let Some(store) = &self.durable_store {
             store
                 .save(&DurableRestState {
@@ -975,8 +1076,15 @@ impl ReloadableOwsHandler {
                     wfs: handler.service_settings(tastegeo_ogc_common::Service::Wfs),
                     wmts: handler.service_settings(tastegeo_ogc_common::Service::Wmts),
                     wcs: handler.service_settings(tastegeo_ogc_common::Service::Wcs),
+                    layer_rules,
                 })
                 .map_err(|_| CatalogCommitError::Persistence)?;
+        }
+        if let Some(rules) = staged.layer_rules {
+            *self
+                .layer_rules
+                .write()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) = rules;
         }
         active.handler = handler;
         active.catalog = Some(Arc::new(staged.catalog));
@@ -1064,7 +1172,8 @@ impl ReloadableOwsHandler {
         }
         validate_runtime_service_settings(service, &settings)?;
         if let (Some(store), Some(catalog)) = (&self.durable_store, &active.catalog) {
-            let mut state = Self::durable_state(&active, catalog.as_ref().clone());
+            let mut state =
+                Self::durable_state(&active, catalog.as_ref().clone(), self.layer_rules_map());
             match service {
                 tastegeo_ogc_common::Service::Wms => state.wms = Some(settings.clone()),
                 tastegeo_ogc_common::Service::Wfs => state.wfs = Some(settings.clone()),
@@ -11267,6 +11376,10 @@ fn extend_administrator_rest_grants(grants: &mut Vec<tastegeo_security::Grant>) 
         grants.push(administrator_rest_grant(Action::Write, collection));
     }
     grants.push(administrator_rest_grant(Action::Administer, "catalog-mode"));
+    grants.push(administrator_rest_grant(
+        Action::Administer,
+        LAYER_RULES_COLLECTION,
+    ));
     grants.push(administrator_rest_grant(Action::Administer, "groups"));
     grants.push(administrator_rest_grant(Action::Administer, "roles"));
     grants.push(administrator_rest_grant(Action::Administer, "users"));
@@ -11588,6 +11701,28 @@ pub fn router(state: AppState) -> Router {
         .route(
             "/rest/security/acl/catalog.xml",
             get(rest_security_catalog_mode).put(rest_update_security_catalog_mode),
+        )
+        .route(
+            "/rest/security/acl/layers",
+            get(rest_layer_rules)
+                .post(rest_add_layer_rules)
+                .put(rest_update_layer_rules),
+        )
+        .route(
+            "/rest/security/acl/layers.json",
+            get(rest_layer_rules)
+                .post(rest_add_layer_rules)
+                .put(rest_update_layer_rules),
+        )
+        .route(
+            "/rest/security/acl/layers.xml",
+            get(rest_layer_rules)
+                .post(rest_add_layer_rules)
+                .put(rest_update_layer_rules),
+        )
+        .route(
+            "/rest/security/acl/layers/{rule}",
+            axum::routing::delete(rest_delete_layer_rule),
         )
         .route("/rest/security/roles", get(rest_security_roles))
         .route("/rest/security/roles.json", get(rest_security_roles))
@@ -13328,7 +13463,7 @@ fn negotiated_about_representation(path: &str, headers: &HeaderMap) -> AboutRepr
 ///
 /// `GeoServer` discovers these from Spring's route registry. Keeping a reviewed static list avoids
 /// exposing templated resource paths or non-REST operational endpoints through runtime reflection.
-const REST_INDEX_LINKS: [&str; 61] = [
+const REST_INDEX_LINKS: [&str; 64] = [
     "about/manifest",
     "about/manifest.json",
     "about/manifest.xml",
@@ -13355,6 +13490,9 @@ const REST_INDEX_LINKS: [&str; 61] = [
     "security/acl/catalog",
     "security/acl/catalog.json",
     "security/acl/catalog.xml",
+    "security/acl/layers",
+    "security/acl/layers.json",
+    "security/acl/layers.xml",
     "security/roles",
     "security/roles.json",
     "security/roles.xml",
@@ -13593,6 +13731,7 @@ async fn admin_state_export(State(state): State<AppState>, headers: HeaderMap) -
         wfs: runtime.service_settings(tastegeo_ogc_common::Service::Wfs),
         wmts: runtime.service_settings(tastegeo_ogc_common::Service::Wmts),
         wcs: runtime.service_settings(tastegeo_ogc_common::Service::Wcs),
+        layer_rules: runtime.layer_rules().to_map(),
     };
     let Ok(body) = serde_json::to_vec_pretty(&document) else {
         return (
@@ -13651,6 +13790,13 @@ async fn admin_state_restore(
             .into_response();
     };
     let summary = catalog_summary(&document.catalog);
+    let Ok(restored_rules) = tastegeo_security::LayerRules::from_map(&document.layer_rules) else {
+        return (
+            StatusCode::BAD_REQUEST,
+            "layer rules in the document are invalid",
+        )
+            .into_response();
+    };
     let _guard = state.catalog_mutation_gate.lock().await;
     let Some((generation, _)) = runtime.catalog_snapshot() else {
         return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
@@ -13670,6 +13816,7 @@ async fn admin_state_restore(
             staged.settings[slot] = settings;
         }
     }
+    staged.layer_rules = Some(restored_rules);
     let Ok(handler) = rebuilder.rebuild(&staged).await else {
         return (
             StatusCode::UNPROCESSABLE_ENTITY,
@@ -15548,6 +15695,170 @@ async fn rest_logging(
         emit_rest_success(&state, &headers, &principal, Action::Read, "logging-read");
     }
     response
+}
+
+// ── Layer data-access rules (/rest/security/acl/layers) ──────────────────────────────────
+//
+// GeoServer-compatible: GET the `{"ws.layer.r": "ROLE_A,ROLE_B"}` map (or `<rules>` XML), POST
+// new rules (409 when one exists), PUT existing rules (409 when one is unknown), DELETE
+// /rest/security/acl/layers/{rule}. Rules persist with the durable runtime state and only narrow
+// what the service policy allows (see `LayerRules`); administrators only.
+
+const LAYER_RULES_COLLECTION: &str = "acl-layers";
+
+async fn rest_layer_rules(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    headers: HeaderMap,
+) -> Response {
+    let principal = rest_principal!(
+        &state,
+        &headers,
+        Action::Administer,
+        authorize_rest_collection(&state, &headers, Action::Administer, LAYER_RULES_COLLECTION)
+    );
+    let Some(runtime) = &state.rest_catalog else {
+        return (StatusCode::SERVICE_UNAVAILABLE, "runtime unavailable").into_response();
+    };
+    let rules = runtime.layer_rules().to_map();
+    emit_rest_success(
+        &state,
+        &headers,
+        &principal,
+        Action::Administer,
+        "layer-rules-read",
+    );
+    match service_settings_representation(uri.path()) {
+        RestRepresentation::Json => bounded_json(&rules, state.limits.max_output_bytes),
+        RestRepresentation::Xml => rest_xml_response(tastegeo_rest_api::layer_rules_xml(
+            &rules,
+            state.limits.max_output_bytes,
+        )),
+    }
+}
+
+async fn rest_add_layer_rules(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    headers: HeaderMap,
+    body: axum::body::Bytes,
+) -> Response {
+    write_layer_rules(state, &uri, headers, &body, true).await
+}
+
+async fn rest_update_layer_rules(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    headers: HeaderMap,
+    body: axum::body::Bytes,
+) -> Response {
+    write_layer_rules(state, &uri, headers, &body, false).await
+}
+
+async fn write_layer_rules(
+    state: AppState,
+    uri: &axum::http::Uri,
+    headers: HeaderMap,
+    body: &[u8],
+    adding: bool,
+) -> Response {
+    let principal = rest_principal!(
+        &state,
+        &headers,
+        Action::Administer,
+        authorize_rest_collection(&state, &headers, Action::Administer, LAYER_RULES_COLLECTION)
+    );
+    let representation = service_settings_representation(uri.path());
+    if !rest_request_media_matches(&headers, representation) {
+        return StatusCode::UNSUPPORTED_MEDIA_TYPE.into_response();
+    }
+    let document = match representation {
+        RestRepresentation::Json => {
+            tastegeo_rest_api::parse_layer_rules_json(body, state.limits.max_body_bytes)
+        }
+        RestRepresentation::Xml => {
+            tastegeo_rest_api::parse_layer_rules_xml(body, state.limits.max_body_bytes)
+        }
+    };
+    let Ok(document) = document else {
+        return (StatusCode::BAD_REQUEST, "invalid layer rules document").into_response();
+    };
+    let Some(runtime) = &state.rest_catalog else {
+        return (StatusCode::SERVICE_UNAVAILABLE, "runtime unavailable").into_response();
+    };
+    let _guard = state.catalog_mutation_gate.lock().await;
+    let mut rules = runtime.layer_rules();
+    for (rule, roles) in &document {
+        if rules.contains(rule) == adding {
+            return (
+                StatusCode::CONFLICT,
+                if adding {
+                    "layer rule already exists"
+                } else {
+                    "layer rule does not exist"
+                },
+            )
+                .into_response();
+        }
+        if let Err(error) = rules.set(rule, roles) {
+            return (StatusCode::BAD_REQUEST, error.to_string()).into_response();
+        }
+    }
+    if runtime.replace_layer_rules(rules).is_err() {
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            "layer rules could not be saved",
+        )
+            .into_response();
+    }
+    emit_rest_success(
+        &state,
+        &headers,
+        &principal,
+        Action::Administer,
+        if adding {
+            "layer-rules-added"
+        } else {
+            "layer-rules-updated"
+        },
+    );
+    StatusCode::OK.into_response()
+}
+
+async fn rest_delete_layer_rule(
+    State(state): State<AppState>,
+    axum::extract::Path(rule): axum::extract::Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let principal = rest_principal!(
+        &state,
+        &headers,
+        Action::Administer,
+        authorize_rest_collection(&state, &headers, Action::Administer, LAYER_RULES_COLLECTION)
+    );
+    let Some(runtime) = &state.rest_catalog else {
+        return (StatusCode::SERVICE_UNAVAILABLE, "runtime unavailable").into_response();
+    };
+    let _guard = state.catalog_mutation_gate.lock().await;
+    let mut rules = runtime.layer_rules();
+    if !rules.remove(&rule) {
+        return StatusCode::NOT_FOUND.into_response();
+    }
+    if runtime.replace_layer_rules(rules).is_err() {
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            "layer rules could not be saved",
+        )
+            .into_response();
+    }
+    emit_rest_success(
+        &state,
+        &headers,
+        &principal,
+        Action::Administer,
+        "layer-rule-deleted",
+    );
+    StatusCode::OK.into_response()
 }
 
 async fn rest_security_catalog_mode(
@@ -22766,13 +23077,30 @@ async fn dispatch_ows(
                 None => None,
             };
             let action = operation_action(&context.operation);
-            let decision = authorize_request_with_names(
+            let mut decision = authorize_request_with_names(
                 &state.policy,
                 principal.as_ref(),
                 action,
                 &context,
                 authorization_resource_names.as_deref(),
             );
+            // Layer data-access rules (/rest/security/acl/layers) only narrow what the policy allows.
+            let mut layer_rule_denied = false;
+            if decision == Decision::Allow
+                && let Some(runtime) = &state.rest_catalog
+                && !runtime.layer_rules_permit(
+                    principal.as_ref(),
+                    &layer_rule_names(&context, authorization_resource_names.as_deref()),
+                    if action == Action::Write {
+                        tastegeo_security::LayerRuleMode::Write
+                    } else {
+                        tastegeo_security::LayerRuleMode::Read
+                    },
+                )
+            {
+                decision = Decision::Deny(DenyReason::NoMatchingGrant);
+                layer_rule_denied = true;
+            }
             match decision {
                 Decision::Allow => emit_audit(
                     &state,
@@ -22791,7 +23119,11 @@ async fn dispatch_ows(
                         &context,
                         principal.as_ref(),
                         AuditOutcome::Denied,
-                        deny_reason(reason),
+                        if layer_rule_denied {
+                            "layer-rule"
+                        } else {
+                            deny_reason(reason)
+                        },
                     );
                     return observed_response(
                         &state,
@@ -23499,6 +23831,58 @@ fn authorize_request_with_names(
         .map(|resource| policy.authorize(principal, action, resource))
         .find(|decision| matches!(decision, Decision::Deny(_)))
         .unwrap_or(Decision::Allow)
+}
+
+/// Layers a request touches, as `(workspace, layer)`, for layer data-access rules: the names the
+/// service policy checks plus WMTS / legend `LAYER`, `GetFeatureInfo` `QUERY_LAYERS` and WCS
+/// coverage identifiers (`ws__name` in WCS 2.0). Unqualified names take the `WORKSPACE` of a
+/// virtual service, or stay global.
+fn layer_rule_names(
+    context: &RequestContext,
+    canonical_names: Option<&[String]>,
+) -> Vec<(Option<String>, String)> {
+    let mut names = request_resources_with_names(context, canonical_names)
+        .map(|resources| {
+            resources
+                .into_iter()
+                .filter_map(|resource| resource.layer)
+                .map(|layer| (layer, false))
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
+    for (key, coverage) in [
+        ("LAYER", false),
+        ("QUERY_LAYERS", false),
+        ("COVERAGEID", true),
+        ("COVERAGE", true),
+        ("IDENTIFIER", true),
+        ("IDENTIFIERS", true),
+    ] {
+        for value in context.parameters.values(key) {
+            for name in value
+                .split(',')
+                .map(str::trim)
+                .filter(|name| !name.is_empty())
+            {
+                names.push((name.to_owned(), coverage));
+            }
+        }
+    }
+    let workspace = context.parameters.first("WORKSPACE");
+    let mut out: Vec<(Option<String>, String)> = Vec::with_capacity(names.len());
+    for (name, coverage) in names {
+        let split = name
+            .split_once(':')
+            .or_else(|| coverage.then(|| name.split_once("__")).flatten())
+            .map_or_else(
+                || (workspace.map(ToOwned::to_owned), name.clone()),
+                |(workspace, layer)| (Some(workspace.to_owned()), layer.to_owned()),
+            );
+        if !out.contains(&split) {
+            out.push(split);
+        }
+    }
+    out
 }
 
 fn stored_query_type_name(context: &RequestContext) -> Option<&str> {
@@ -36196,6 +36580,10 @@ mod tests {
             StatusCode::CREATED
         );
 
+        // Layer data-access rules travel with the backup.
+        let mut rules = tastegeo_security::LayerRules::default();
+        rules.set("roads.*.r", "reader").unwrap();
+        runtime.replace_layer_rules(rules).unwrap();
         let exported = app
             .clone()
             .oneshot(Request::get("/admin/state").body(Body::empty()).unwrap())
@@ -36212,6 +36600,10 @@ mod tests {
         let document = serde_json::from_slice::<serde_json::Value>(&backup).unwrap();
         assert_eq!(document["schema_version"], 1);
         assert!(document["catalog"]["workspaces"]["roads"].is_object());
+        assert_eq!(document["layer_rules"]["roads.*.r"], "reader");
+        runtime
+            .replace_layer_rules(tastegeo_security::LayerRules::default())
+            .unwrap();
 
         assert_eq!(
             app.clone()
@@ -36257,6 +36649,7 @@ mod tests {
         let catalog = runtime.catalog_snapshot().unwrap().1;
         assert!(catalog.workspaces.contains_key("roads"));
         assert!(!catalog.workspaces.contains_key("rivers"));
+        assert_eq!(runtime.layer_rules().to_map()["roads.*.r"], "reader");
 
         let rejected = app
             .clone()
@@ -39607,6 +40000,167 @@ mod tests {
             }
         }
         assert!(failures.is_empty(), "{failures:#?}");
+    }
+
+    /// GeoServer-compatible `/rest/security/acl/layers`: create, conflict, update, read as JSON and
+    /// XML, delete, persist with the durable state, and narrow OGC access by layer.
+    #[tokio::test]
+    #[allow(clippy::too_many_lines)]
+    async fn layer_rules_rest_persists_and_narrows_ogc_access() {
+        let source = tempfile::tempdir().unwrap();
+        let state_dir = tempfile::tempdir().unwrap();
+        let runtime = Arc::new(
+            ReloadableOwsHandler::new_with_catalog(
+                Arc::new(NamedOwsHandler("map")),
+                tastegeo_catalog::Catalog::default(),
+            )
+            .with_durable_store(durable_store(
+                state_dir.path(),
+                source.path(),
+                1024 * 1024,
+            )),
+        );
+        let grant = |action, service: &str, layer: Option<&str>| tastegeo_security::Grant {
+            role: "reader".to_owned(),
+            action,
+            resource: SecuredResource {
+                service: service.to_owned(),
+                workspace: None,
+                layer: layer.map(ToOwned::to_owned),
+            },
+        };
+        let policy = Policy::new(vec![
+            grant(Action::Administer, "REST", Some(LAYER_RULES_COLLECTION)),
+            grant(Action::Read, "WMS", None),
+            grant(Action::Read, "WMTS", None),
+            grant(Action::Read, "WCS", None),
+        ]);
+        let app = router(
+            AppState::new(RequestLimits::default())
+                .with_security(Arc::new(TestAuthenticator), Arc::new(policy))
+                .with_ows_handler(runtime.clone())
+                .with_rest_catalog(runtime.clone()),
+        );
+        let send = |method: &str, uri: &str, content_type: &str, body: &str| {
+            let app = app.clone();
+            let request = Request::builder()
+                .method(method)
+                .uri(uri)
+                .header("content-type", content_type)
+                .body(Body::from(body.to_owned()))
+                .unwrap();
+            async move {
+                let response = app.oneshot(request).await.unwrap();
+                let status = response.status();
+                let body = to_bytes(response.into_body(), 64 * 1024).await.unwrap();
+                (status, String::from_utf8_lossy(&body).into_owned())
+            }
+        };
+        let json = "application/json";
+
+        assert_eq!(
+            send("GET", "/rest/security/acl/layers.json", "", "").await,
+            (StatusCode::OK, "{}".to_owned())
+        );
+        let (status, _) = send(
+            "POST",
+            "/rest/security/acl/layers.json",
+            json,
+            r#"{"topp.states.r":"analyst","topp.*.r":"reader, analyst"}"#,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        let (status, _) = send(
+            "POST",
+            "/rest/security/acl/layers.json",
+            json,
+            r#"{"topp.states.r":"reader"}"#,
+        )
+        .await;
+        assert_eq!(status, StatusCode::CONFLICT, "POST does not overwrite");
+        let (status, _) = send(
+            "PUT",
+            "/rest/security/acl/layers.json",
+            json,
+            r#"{"sf.*.r":"reader"}"#,
+        )
+        .await;
+        assert_eq!(status, StatusCode::CONFLICT, "PUT does not create");
+        let (status, _) = send(
+            "POST",
+            "/rest/security/acl/layers.json",
+            json,
+            r#"{"*.states.r":"reader"}"#,
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        let (status, body) = send("GET", "/rest/security/acl/layers.xml", "", "").await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(
+            body,
+            "<rules><rule resource=\"topp.*.r\">analyst,reader</rule><rule resource=\"topp.states.r\">analyst</rule></rules>"
+        );
+
+        // The reader may draw other topp layers but not topp:states, whose rule names analyst only.
+        let get_map = |layers: &str| {
+            format!(
+                "/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS={layers}&STYLES=&CRS=EPSG:4326&BBOX=0,0,1,1&WIDTH=8&HEIGHT=8&FORMAT=image/png"
+            )
+        };
+        assert_eq!(
+            send("GET", &get_map("topp:roads"), "", "").await.0,
+            StatusCode::OK
+        );
+        assert_eq!(
+            send("GET", &get_map("topp:roads,topp:states"), "", "")
+                .await
+                .0,
+            StatusCode::FORBIDDEN
+        );
+        assert_eq!(
+            send("GET", "/gwc/service/wmts?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetTile&LAYER=topp:states&STYLE=&TILEMATRIXSET=EPSG:4326&TILEMATRIX=0&TILEROW=0&TILECOL=0&FORMAT=image/png", "", "").await.0,
+            StatusCode::FORBIDDEN,
+            "WMTS LAYER is checked too"
+        );
+        assert_eq!(
+            send(
+                "GET",
+                "/wcs?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCoverage&COVERAGEID=topp__states",
+                "",
+                ""
+            )
+            .await
+            .0,
+            StatusCode::FORBIDDEN,
+            "WCS ws__name coverage ids are checked too"
+        );
+
+        let (status, _) = send(
+            "PUT",
+            "/rest/security/acl/layers.xml",
+            "application/xml",
+            "<rules><rule resource=\"topp.states.r\">*</rule></rules>",
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(
+            send("GET", &get_map("topp:states"), "", "").await.0,
+            StatusCode::OK
+        );
+
+        // Persisted with the durable state.
+        let saved = durable_store(state_dir.path(), source.path(), 1024 * 1024)
+            .load()
+            .unwrap()
+            .unwrap();
+        assert_eq!(saved.layer_rules["topp.states.r"], "*");
+        assert_eq!(saved.layer_rules["topp.*.r"], "analyst,reader");
+
+        let (status, _) = send("DELETE", "/rest/security/acl/layers/topp.states.r", "", "").await;
+        assert_eq!(status, StatusCode::OK);
+        let (status, _) = send("DELETE", "/rest/security/acl/layers/topp.states.r", "", "").await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+        assert_eq!(runtime.layer_rules().to_map().len(), 1);
     }
 
     #[tokio::test]

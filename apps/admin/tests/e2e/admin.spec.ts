@@ -314,3 +314,19 @@ test('전역 레이어 그룹은 트리 · 카탈로그 화면에서 보이고 �
   await page.goto('/admin/catalog/global-layer-groups');
   await expect(page.getByRole('main').getByRole('button', { name: 'overview', exact: true })).toBeVisible();
 });
+
+test('보안 화면은 데이터 접근 규칙을 보이고 더한다(모의 서버에만)', async ({ page }) => {
+  await login(page);
+  await chooseConnection(page);
+  await page.goto('/admin/system/security');
+  const section = page.locator('section[aria-labelledby="layer-rules"]');
+  const table = section.getByRole('region', { name: '데이터 접근 규칙' });
+  await expect(table.getByText('topp.*.r')).toBeVisible();
+  await expect(table.getByText('ROLE_AUTHENTICATED')).toBeVisible();
+  await section.getByLabel('워크스페이스').fill('sf');
+  await section.getByLabel('레이어').fill('roads');
+  await section.getByLabel('역할(쉼표로, 모두는 *)').fill('ROLE_ANALYST');
+  await expect(section.getByText('만들 규칙: sf.roads.r')).toBeVisible();
+  await section.getByRole('button', { name: '규칙 더하기' }).click();
+  await expect(section.getByRole('status')).toContainText('sf.roads.r');
+});

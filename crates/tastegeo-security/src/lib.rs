@@ -705,8 +705,263 @@ pub enum OutboundEndpointError {
     Downgrade,
 }
 
+/// Maximum number of layer data-access rules kept by one server.
+pub const MAX_LAYER_RULES: usize = 10_000;
+/// Role that layer rules never restrict.
+pub const LAYER_RULE_ADMIN_ROLE: &str = "administrator";
+
+/// Access mode of a `GeoServer`-style layer data-access rule (`ws.layer.r`, `.w` or `.a`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum LayerRuleMode {
+    Read,
+    Write,
+    Admin,
+}
+
+impl LayerRuleMode {
+    const fn suffix(self) -> char {
+        match self {
+            Self::Read => 'r',
+            Self::Write => 'w',
+            Self::Admin => 'a',
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Error, PartialEq, Eq)]
+pub enum LayerRuleError {
+    #[error("layer rule must look like workspace.layer.r|w|a")]
+    InvalidRule,
+    #[error("layer rule needs at least one valid role")]
+    InvalidRoles,
+    #[error("too many layer rules")]
+    TooMany,
+}
+
+/// `GeoServer`-compatible layer data-access rules (`/rest/security/acl/layers`).
+///
+/// Rules only narrow what the service policy already allows: the most specific rule for the
+/// requested workspace, layer and mode (`ws.layer`, then `ws.*`, then `*.*`) decides, a layer
+/// without any matching rule stays as the policy says, `*` admits every role and the
+/// administrator role always passes.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct LayerRules {
+    rules: BTreeMap<String, BTreeSet<String>>,
+}
+
+fn valid_rule_name_part(value: &str) -> bool {
+    !value.is_empty()
+        && value.len() <= 256
+        && !value.chars().any(|character| {
+            character.is_control()
+                || character.is_whitespace()
+                || matches!(character, '.' | ',' | '=')
+        })
+}
+
+/// Splits and checks a rule key. `*.layer` is refused, as in `GeoServer`.
+fn parse_rule_key(rule: &str) -> Result<(), LayerRuleError> {
+    let mut parts = rule.split('.');
+    let (Some(workspace), Some(layer), Some(mode), None) =
+        (parts.next(), parts.next(), parts.next(), parts.next())
+    else {
+        return Err(LayerRuleError::InvalidRule);
+    };
+    if !valid_rule_name_part(workspace)
+        || !valid_rule_name_part(layer)
+        || !matches!(mode, "r" | "w" | "a")
+        || (workspace == "*" && layer != "*")
+    {
+        return Err(LayerRuleError::InvalidRule);
+    }
+    Ok(())
+}
+
+/// Parses `ROLE_A, ROLE_B` (or `*`) into a non-empty set of role names.
+///
+/// # Errors
+/// Returns [`LayerRuleError::InvalidRoles`] for an empty list or an invalid role name.
+pub fn parse_layer_rule_roles(value: &str) -> Result<BTreeSet<String>, LayerRuleError> {
+    let roles = value
+        .split(',')
+        .map(str::trim)
+        .filter(|role| !role.is_empty())
+        .map(|role| {
+            (role.len() <= 128
+                && role.chars().all(|character| {
+                    character.is_ascii_alphanumeric() || matches!(character, '_' | '-' | '.' | '*')
+                }))
+            .then(|| role.to_owned())
+            .ok_or(LayerRuleError::InvalidRoles)
+        })
+        .collect::<Result<BTreeSet<_>, _>>()?;
+    if roles.is_empty() {
+        return Err(LayerRuleError::InvalidRoles);
+    }
+    Ok(roles)
+}
+
+impl LayerRules {
+    /// Builds rules from a `GeoServer` `{"ws.layer.r": "ROLE_A,ROLE_B"}` map.
+    ///
+    /// # Errors
+    /// Returns a rule, role or size error for the first invalid entry.
+    pub fn from_map(map: &BTreeMap<String, String>) -> Result<Self, LayerRuleError> {
+        if map.len() > MAX_LAYER_RULES {
+            return Err(LayerRuleError::TooMany);
+        }
+        let mut rules = BTreeMap::new();
+        for (rule, roles) in map {
+            parse_rule_key(rule)?;
+            rules.insert(rule.clone(), parse_layer_rule_roles(roles)?);
+        }
+        Ok(Self { rules })
+    }
+
+    /// The rules as a `GeoServer` map (roles joined with commas, sorted).
+    #[must_use]
+    pub fn to_map(&self) -> BTreeMap<String, String> {
+        self.rules
+            .iter()
+            .map(|(rule, roles)| {
+                (
+                    rule.clone(),
+                    roles.iter().cloned().collect::<Vec<_>>().join(","),
+                )
+            })
+            .collect()
+    }
+
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.rules.is_empty()
+    }
+
+    #[must_use]
+    pub fn contains(&self, rule: &str) -> bool {
+        self.rules.contains_key(rule)
+    }
+
+    /// Adds or replaces one rule.
+    ///
+    /// # Errors
+    /// Returns a rule, role or size error and leaves the rules unchanged.
+    pub fn set(&mut self, rule: &str, roles: &str) -> Result<(), LayerRuleError> {
+        parse_rule_key(rule)?;
+        let roles = parse_layer_rule_roles(roles)?;
+        if !self.rules.contains_key(rule) && self.rules.len() >= MAX_LAYER_RULES {
+            return Err(LayerRuleError::TooMany);
+        }
+        self.rules.insert(rule.to_owned(), roles);
+        Ok(())
+    }
+
+    /// Removes one rule; `false` when it did not exist.
+    pub fn remove(&mut self, rule: &str) -> bool {
+        self.rules.remove(rule).is_some()
+    }
+
+    /// Whether `roles` may use `layer` (in `workspace`, or a global name when `workspace` is
+    /// `None`) in `mode`.
+    #[must_use]
+    pub fn permits(
+        &self,
+        roles: &BTreeSet<String>,
+        workspace: Option<&str>,
+        layer: &str,
+        mode: LayerRuleMode,
+    ) -> bool {
+        if self.rules.is_empty() || roles.contains(LAYER_RULE_ADMIN_ROLE) {
+            return true;
+        }
+        let suffix = mode.suffix();
+        let candidates = workspace
+            .map(|workspace| {
+                [
+                    format!("{workspace}.{layer}.{suffix}"),
+                    format!("{workspace}.*.{suffix}"),
+                ]
+            })
+            .into_iter()
+            .flatten()
+            .chain(std::iter::once(format!("*.*.{suffix}")));
+        for key in candidates {
+            if let Some(allowed) = self.rules.get(&key) {
+                return allowed.contains("*") || allowed.iter().any(|role| roles.contains(role));
+            }
+        }
+        true
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn layer_rules_narrow_access_most_specific_first() {
+        let map = BTreeMap::from([
+            ("*.*.r".to_owned(), "*".to_owned()),
+            ("topp.*.r".to_owned(), "reader, analyst".to_owned()),
+            ("topp.states.r".to_owned(), "analyst".to_owned()),
+            ("topp.states.w".to_owned(), "editor".to_owned()),
+        ]);
+        let rules = LayerRules::from_map(&map).unwrap();
+        let reader = BTreeSet::from(["reader".to_owned()]);
+        let analyst = BTreeSet::from(["analyst".to_owned()]);
+        let admin = BTreeSet::from([LAYER_RULE_ADMIN_ROLE.to_owned()]);
+        assert!(!rules.permits(&reader, Some("topp"), "states", LayerRuleMode::Read));
+        assert!(rules.permits(&analyst, Some("topp"), "states", LayerRuleMode::Read));
+        assert!(rules.permits(&reader, Some("topp"), "roads", LayerRuleMode::Read));
+        assert!(
+            rules.permits(&reader, Some("sf"), "roads", LayerRuleMode::Read),
+            "*.*.r admits all"
+        );
+        assert!(rules.permits(&reader, None, "spearfish", LayerRuleMode::Read));
+        assert!(!rules.permits(&analyst, Some("topp"), "states", LayerRuleMode::Write));
+        assert!(
+            rules.permits(&reader, Some("sf"), "roads", LayerRuleMode::Write),
+            "no write rule: unchanged"
+        );
+        assert!(rules.permits(&admin, Some("topp"), "states", LayerRuleMode::Write));
+        assert_eq!(rules.to_map()["topp.*.r"], "analyst,reader");
+        assert!(LayerRules::default().permits(
+            &reader,
+            Some("topp"),
+            "states",
+            LayerRuleMode::Read
+        ));
+    }
+
+    #[test]
+    fn layer_rules_reject_malformed_entries() {
+        for rule in [
+            "topp.states",
+            "topp.states.x",
+            "*.states.r",
+            "topp..r",
+            "to pp.states.r",
+            "a.b.c.r",
+        ] {
+            assert_eq!(
+                LayerRules::from_map(&BTreeMap::from([(rule.to_owned(), "*".to_owned())])),
+                Err(LayerRuleError::InvalidRule),
+                "{rule}"
+            );
+        }
+        for roles in ["", " , ", "ROLE A", "ROLE;B"] {
+            assert_eq!(
+                LayerRules::from_map(&BTreeMap::from([("topp.*.r".to_owned(), roles.to_owned())])),
+                Err(LayerRuleError::InvalidRoles),
+                "{roles:?}"
+            );
+        }
+        let mut rules = LayerRules::default();
+        rules.set("topp.*.r", "ROLE_A").unwrap();
+        assert!(rules.contains("topp.*.r"));
+        assert_eq!(rules.set("bad", "ROLE_A"), Err(LayerRuleError::InvalidRule));
+        assert!(rules.remove("topp.*.r"));
+        assert!(!rules.remove("topp.*.r"));
+    }
+
     use std::collections::BTreeMap;
 
     use super::*;

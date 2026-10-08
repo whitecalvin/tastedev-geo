@@ -210,7 +210,8 @@ async function addExtras(reader: RestReader, bundle: CatalogBundle, root: Bundle
     if (policy) bundle.tileLayers.push(policy);
   });
   bundle.tileLayers.sort((a, b) => a.layer.localeCompare(b.layer));
-  if (geoserver) {
+  {
+    // 접근 규칙 — GeoServer 와 새 TASTEGEO(옛 TASTEGEO 는 404 라 빈 목록).
     const rules = await reader.json('/rest/security/acl/layers.json').catch(() => null);
     const filter = root.kind === 'server' ? {} : root.kind === 'workspace' ? { workspace: root.workspace } : { layers: bundle.layers.map((one) => `${one.workspace}:${one.name}`) };
     bundle.dataRules.push(...dataRulesFromRest(rules, filter));

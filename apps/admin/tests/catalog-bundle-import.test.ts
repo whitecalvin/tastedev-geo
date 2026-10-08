@@ -181,7 +181,21 @@ describe('settings beyond the catalog on import', () => {
   });
   const overwrite = (stores: ImportOptions['stores'] = {}): ImportOptions => ({ conflict: 'overwrite', stores });
 
-  it('writes services, gridsets and tile policies into TASTEGEO, and blocks data rules there', async () => {
+  it('takes data rules into a TASTEGEO that serves /rest/security/acl/layers', async () => {
+    const sent: Array<{ method: string; path: string; body: string }> = [];
+    const rest: RestTarget = {
+      exists: async () => false,
+      read: async (path) => (path === '/rest/security/acl/layers.json' ? '{}' : null),
+      send: async (method, path, body) => { sent.push({ method, path, body }); return { ok: true, status: 200, message: '' }; },
+    };
+    const bundle: CatalogBundle = { ...emptyBundle({ name: 'gs', kind: 'geoserver' }, { kind: 'server' }), dataRules: [{ rule: 'topp.roads.r', roles: ['ROLE_A'] }] };
+    const plan = await planImport(bundle, 'tastegeo', overwrite(), rest);
+    assert.deepEqual(actions(plan), ['datarule topp.roads.r create']);
+    await applyImport(bundle, 'tastegeo', overwrite(), plan, rest);
+    assert.deepEqual(sent.map((one) => [one.method, one.path, JSON.parse(one.body)]), [['POST', '/rest/security/acl/layers.json', { 'topp.roads.r': 'ROLE_A' }]]);
+  });
+
+  it('writes services, gridsets and tile policies into TASTEGEO, and blocks data rules on an old one', async () => {
     const { rest, sent } = target();
     const options = overwrite({ [storeKeyOf('datastore', 'topp', 'pg')]: { secretReference: 'TOPP_PG' } });
     const plan = await planImport(extras(), 'tastegeo', options, rest);

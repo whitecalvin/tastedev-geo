@@ -4,7 +4,7 @@
 //   서비스      /rest/services/<wms|wfs|wmts|wcs>/settings.json — GeoServer 는 abstract 를 abstrct 로 적는다
 //   타일 격자   TASTEGEO /gwc/rest/gridsets/<이름>.json(원점 · 0단 해상도 · 단마다 반) ↔ GeoServer(GWC) XML(범위 · 해상도 목록)
 //   타일 정책   /gwc/rest/layers/<ws:이름> — 만료(expireCache)는 둘 다, 용량 한도(quotaBytes)는 TASTEGEO 만
-//   접근 규칙   GeoServer /rest/security/acl/layers.json {"ws.layer.r": "ROLE_A,ROLE_B"} — TASTEGEO 에는 없다
+//   접근 규칙   /rest/security/acl/layers.json {"ws.layer.r": "ROLE_A,ROLE_B"} — GeoServer · TASTEGEO 같은 꼴
 
 export type ServiceId = 'wms' | 'wfs' | 'wmts' | 'wcs';
 export const SERVICES: ServiceId[] = ['wms', 'wfs', 'wmts', 'wcs'];
