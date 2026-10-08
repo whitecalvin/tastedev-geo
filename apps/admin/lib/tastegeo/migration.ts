@@ -77,7 +77,7 @@ export function classifyCoverageStore(name: string, store: unknown): MigrationIt
   if (lower.includes('geotiff') || lower.includes('cog') || lower.includes('imagemosaic') || lower.includes('arcgrid') || lower.includes('worldimage')) {
     const url = typeof record.url === 'string' ? record.url : null;
     return insideDataDir(url)
-      ? { kind: 'coveragestore', name, type, verdict: lower.includes('imagemosaic') ? 'partial' : 'supported', reason: lower.includes('imagemosaic') ? k('ImageMosaic 는 GeoTIFF 조각만 읽습니다 — 색인 · 시간 차원 설정을 확인하세요.') : k('data_dir 안의 파일 — 그대로 옮겨집니다.') }
+      ? { kind: 'coveragestore', name, type, verdict: lower.includes('imagemosaic') ? 'partial' : 'supported', reason: lower.includes('imagemosaic') ? k('ImageMosaic 는 GeoTIFF 조각과 파일 이름의 시간 · 높이(indexer.properties)를 읽습니다 — 색인 DB(datastore.properties)로만 시간을 두었다면 확인하세요.') : k('data_dir 안의 파일 — 그대로 옮겨집니다.') }
       : { kind: 'coveragestore', name, type, verdict: 'partial', reason: kf('파일이 data_dir 밖에 있습니다({0}). data_dir 안으로 옮기세요.', url ?? k('경로 없음')) };
   }
   return { kind: 'coveragestore', name, type, verdict: 'unsupported', reason: k('이 래스터 형식은 가져오지 않습니다. GeoTIFF(COG 권장)로 바꾸세요.') };

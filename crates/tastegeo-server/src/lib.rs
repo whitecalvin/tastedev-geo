@@ -5826,11 +5826,14 @@ impl OwsHandler for WmsOwsHandler {
             if self.vector_stores.is_empty() && self.raster_stores.is_empty() {
                 return Err(tastegeo_wms::WmsError::InvalidLayerInput.to_ogc_exception());
             }
-            let query_context = tastegeo_datastore_api::QueryContext::new(
-                context.request_id.clone(),
-                self.max_features,
-            )
-            .with_max_scan_features(self.max_scan_features);
+            let query_context = with_raster_dimensions(
+                tastegeo_datastore_api::QueryContext::new(
+                    context.request_id.clone(),
+                    self.max_features,
+                )
+                .with_max_scan_features(self.max_scan_features),
+                context,
+            );
             let response = tastegeo_wms::execute_get_map_from_store_registries(
                 &plan,
                 &self.catalog,
@@ -5853,12 +5856,15 @@ impl OwsHandler for WmsOwsHandler {
             let plan =
                 tastegeo_wms::plan_feature_info(context, &self.catalog, self.feature_info_limits)
                     .map_err(|error| error.to_ogc_exception())?;
-            let query_context = tastegeo_datastore_api::QueryContext::new(
-                context.request_id.clone(),
-                self.max_features,
-            )
-            .with_max_scan_features(self.max_scan_features)
-            .with_max_pixels(self.map_limits.max_pixels);
+            let query_context = with_raster_dimensions(
+                tastegeo_datastore_api::QueryContext::new(
+                    context.request_id.clone(),
+                    self.max_features,
+                )
+                .with_max_scan_features(self.max_scan_features)
+                .with_max_pixels(self.map_limits.max_pixels),
+                context,
+            );
             let raster_resources = plan
                 .query_layers
                 .iter()
@@ -6846,11 +6852,14 @@ impl WcsOwsHandler {
                 message: "WCS coverage encoding is not implemented".to_owned(),
             });
         }
-        let query_context = tastegeo_datastore_api::QueryContext::new(
-            context.request_id.clone(),
-            u64::from(schema.width) * u64::from(schema.height),
-        )
-        .with_max_pixels(self.max_pixels);
+        let query_context = with_raster_dimensions(
+            tastegeo_datastore_api::QueryContext::new(
+                context.request_id.clone(),
+                u64::from(schema.width) * u64::from(schema.height),
+            )
+            .with_max_pixels(self.max_pixels),
+            context,
+        );
         let mut query_bands = Vec::with_capacity(selected_bands.len());
         for band in &selected_bands {
             if !query_bands.contains(band) {
@@ -9950,7 +9959,8 @@ pub async fn bootstrap_ows_from_data_dir_with_runtime_backends(
     let namespace_imports = source_wfs_namespace_imports(&imported.catalog);
     let assembly = assemble_vector_stores(&imported.catalog).await?;
     let store_issues = assembly.issues.clone();
-    let active_catalog = active_catalog(&imported.catalog, &assembly)?;
+    let mut active_catalog = active_catalog(&imported.catalog, &assembly)?;
+    annotate_raster_dimensions(&mut active_catalog, &assembly, limits).await;
     let handler = build_catalog_ows_handler(
         active_catalog.clone(),
         assembly,
@@ -9998,7 +10008,8 @@ pub async fn bootstrap_ows_from_catalog_with_runtime_backends(
     let namespace_imports = source_wfs_namespace_imports(&source);
     let assembly = assemble_vector_stores(&source).await?;
     let store_issues = assembly.issues.clone();
-    let active_catalog = active_catalog(&source, &assembly)?;
+    let mut active_catalog = active_catalog(&source, &assembly)?;
+    annotate_raster_dimensions(&mut active_catalog, &assembly, limits).await;
     let handler = build_catalog_ows_handler(
         active_catalog.clone(),
         assembly,
@@ -10350,6 +10361,70 @@ fn active_catalog(
     });
     active.validate()?;
     Ok(active)
+}
+
+/// Records the time and elevation of indexed mosaics in the resource metadata, so WMS
+/// capabilities advertise them.
+async fn annotate_raster_dimensions(
+    catalog: &mut tastegeo_catalog::Catalog,
+    assembly: &StoreAssembly,
+    limits: &OwsBootstrapLimits,
+) {
+    let context =
+        tastegeo_datastore_api::QueryContext::new("bootstrap-dimensions", limits.max_features);
+    let coverages = catalog
+        .resources
+        .iter()
+        .filter(|(_, resource)| resource.kind == tastegeo_catalog::ResourceKind::Coverage)
+        .map(|(key, resource)| (key.clone(), resource.store.clone(), resource.name.clone()))
+        .collect::<Vec<_>>();
+    for (key, store, name) in coverages {
+        let Some(store) = assembly.raster_stores.get(&store) else {
+            continue;
+        };
+        let Ok(dimensions) = store.coverage_dimensions(&context, &name).await else {
+            continue;
+        };
+        if dimensions.is_empty() {
+            continue;
+        }
+        let title = catalog
+            .layers
+            .values()
+            .find(|layer| layer.resource == key)
+            .map_or_else(|| name.clone(), |layer| layer.name.clone());
+        catalog
+            .resource_metadata
+            .entry(key)
+            .or_insert_with(|| tastegeo_catalog::ResourceMetadata {
+                title,
+                ..tastegeo_catalog::ResourceMetadata::default()
+            })
+            .dimensions = dimensions
+            .into_iter()
+            .map(|dimension| tastegeo_catalog::ResourceDimension {
+                name: dimension.name,
+                units: dimension.units,
+                unit_symbol: dimension.unit_symbol,
+                default_value: dimension.default_value,
+                values: dimension.values,
+            })
+            .collect();
+    }
+}
+
+/// Carries the request's `TIME` and `ELEVATION` to the raster stores (indexed mosaics).
+fn with_raster_dimensions(
+    query: tastegeo_datastore_api::QueryContext,
+    context: &RequestContext,
+) -> tastegeo_datastore_api::QueryContext {
+    let mut query = query;
+    for name in ["TIME", "ELEVATION"] {
+        if let [value] = context.parameters.values(name) {
+            query = query.with_dimension(name, value.clone());
+        }
+    }
+    query
 }
 
 struct RuntimeBackends {
@@ -38623,6 +38698,128 @@ mod tests {
         assert_eq!(second.save(&state), Err(DurableRestStateError::Busy));
         assert!(started.elapsed() >= STATE_LOCK_WAIT);
         std::fs::remove_file(state_dir.path().join("rest-state.json.lock")).unwrap();
+    }
+
+    /// A time-indexed `GeoServer` `ImageMosaic` advertises its times and draws the requested one.
+    #[tokio::test]
+    #[allow(clippy::too_many_lines)]
+    async fn image_mosaic_time_dimension_is_advertised_and_selects_granules() {
+        let data = tempfile::tempdir().unwrap();
+        let root = data.path();
+        let workspace = root.join("workspaces/demo");
+        for folder in ["sst/sst", "styles"] {
+            std::fs::create_dir_all(workspace.join(folder)).unwrap();
+        }
+        let mosaic = root.join("data/sst");
+        std::fs::create_dir_all(&mosaic).unwrap();
+        write_test_geotiff(&mosaic.join("sst_20081031.tif"), &[10, 10]);
+        write_test_geotiff(&mosaic.join("sst_20081101.tif"), &[200, 200]);
+        std::fs::write(
+            mosaic.join("indexer.properties"),
+            "TimeAttribute=ingestion\nPropertyCollectors=TimestampFileNameExtractorSPI[timeregex](ingestion)\n",
+        )
+        .unwrap();
+        std::fs::write(mosaic.join("timeregex.properties"), "regex=[0-9]{8}\n").unwrap();
+        let write = |path: std::path::PathBuf, text: &str| std::fs::write(path, text).unwrap();
+        write(
+            workspace.join("workspace.xml"),
+            "<workspace><name>demo</name></workspace>",
+        );
+        write(
+            workspace.join("namespace.xml"),
+            "<namespace><prefix>demo</prefix><uri>urn:demo</uri></namespace>",
+        );
+        write(
+            workspace.join("sst/coveragestore.xml"),
+            "<coverageStore><name>sst</name><type>ImageMosaic</type><url>file:data/sst</url></coverageStore>",
+        );
+        write(
+            workspace.join("sst/sst/coverage.xml"),
+            "<coverage><name>sst</name><nativeName>sst</nativeName><srs>EPSG:4326</srs></coverage>",
+        );
+        write(
+            workspace.join("sst/sst/layer.xml"),
+            "<layer><defaultStyle><name>gray</name></defaultStyle></layer>",
+        );
+        write(
+            workspace.join("styles/gray.sld"),
+            "<StyledLayerDescriptor><Rule><RasterSymbolizer/></Rule></StyledLayerDescriptor>",
+        );
+        let bootstrap = bootstrap_ows_from_data_dir_with_runtime_backends(
+            root,
+            "https://example.invalid/ows".into(),
+            64 * 1024,
+            &OwsBootstrapLimits::default(),
+            None,
+            None,
+            None,
+        )
+        .await
+        .unwrap();
+        assert!(
+            bootstrap.catalog_issues.is_empty(),
+            "{:?}",
+            bootstrap.catalog_issues
+        );
+        assert!(
+            bootstrap.store_issues.is_empty(),
+            "{:?}",
+            bootstrap.store_issues
+        );
+        let policy = Policy::new(vec![tastegeo_security::Grant {
+            role: "reader".into(),
+            action: Action::Read,
+            resource: SecuredResource {
+                service: "WMS".into(),
+                workspace: None,
+                layer: None,
+            },
+        }]);
+        let state = AppState::new(RequestLimits::default())
+            .with_security(Arc::new(TestAuthenticator), Arc::new(policy))
+            .with_ows_handler(Arc::new(ReloadableOwsHandler::new(bootstrap.handler)));
+        state.set_ready(true);
+        let app = router(state);
+        let get = |uri: String| {
+            let app = app.clone();
+            async move {
+                let response = app
+                    .oneshot(Request::get(uri).body(Body::empty()).unwrap())
+                    .await
+                    .unwrap();
+                let status = response.status();
+                let body = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
+                (status, body)
+            }
+        };
+        let (status, body) =
+            get("/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetCapabilities".to_owned()).await;
+        assert_eq!(status, StatusCode::OK);
+        let xml = String::from_utf8_lossy(&body);
+        assert!(
+            xml.contains("<Dimension name=\"time\" units=\"ISO8601\" default=\"2008-11-01T00:00:00.000Z\">2008-10-31T00:00:00.000Z,2008-11-01T00:00:00.000Z</Dimension>"),
+            "{xml}"
+        );
+        let shade = |time: Option<&'static str>| {
+            let get = &get;
+            async move {
+                let mut uri = "/wms?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=demo:sst&STYLES=&SRS=EPSG:4326&BBOX=5,5,7,6&WIDTH=2&HEIGHT=1&FORMAT=image/png".to_owned();
+                if let Some(time) = time {
+                    uri.push_str("&TIME=");
+                    uri.push_str(time);
+                }
+                let (status, body) = get(uri).await;
+                assert_eq!(status, StatusCode::OK, "{}", String::from_utf8_lossy(&body));
+                let decoder = png::Decoder::new(std::io::Cursor::new(body.to_vec()));
+                let mut reader = decoder.read_info().unwrap();
+                let mut pixels = vec![0; reader.output_buffer_size()];
+                reader.next_frame(&mut pixels).unwrap();
+                pixels[0]
+            }
+        };
+        assert_eq!(shade(None).await, 200);
+        assert_eq!(shade(Some("2008-10-31T00:00:00.000Z")).await, 10);
+        assert_eq!(shade(Some("2008-11-01")).await, 200);
     }
 
     /// `GeoServer` CSS and YSLD styles in a data directory are converted to SLD and draw.

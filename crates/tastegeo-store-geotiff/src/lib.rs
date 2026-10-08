@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 
 mod http_range;
+mod mosaic_index;
 mod world;
 
 pub use world::{open_arc_grid, open_raster_file, open_world_image};
@@ -45,6 +46,49 @@ pub struct GeoTiffStore {
 pub struct ImageMosaicStore {
     schema: CoverageSchema,
     tiles: Vec<GeoTiffStore>,
+    /// Time and elevation of each tile, from the `GeoServer` indexer configuration.
+    granules: Vec<Granule>,
+    has_time: bool,
+    has_elevation: bool,
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+struct Granule {
+    time: Option<chrono::DateTime<chrono::Utc>>,
+    elevation: Option<f64>,
+}
+
+/// A requested dimension value: the default, listed values, or an inclusive range.
+enum Selection<T> {
+    Default,
+    Values(Vec<T>),
+    Range(T, T),
+}
+
+fn selection<T>(
+    requested: Option<&String>,
+    parse: impl Fn(&str) -> Option<T>,
+) -> Result<Selection<T>, StoreError> {
+    let Some(text) = requested.map(|text| text.trim()) else {
+        return Ok(Selection::Default);
+    };
+    if text.is_empty() || text.eq_ignore_ascii_case("current") {
+        return Ok(Selection::Default);
+    }
+    if text.contains('/') {
+        // start/end or start/end/period; the period is not needed to pick granules.
+        let parts = text.split('/').collect::<Vec<_>>();
+        if !(2..=3).contains(&parts.len()) {
+            return Err(StoreError::InvalidQuery);
+        }
+        let start = parse(parts[0]).ok_or(StoreError::InvalidQuery)?;
+        let end = parse(parts[1]).ok_or(StoreError::InvalidQuery)?;
+        return Ok(Selection::Range(start, end));
+    }
+    text.split(',')
+        .map(|part| parse(part).ok_or(StoreError::InvalidQuery))
+        .collect::<Result<Vec<_>, _>>()
+        .map(Selection::Values)
 }
 
 impl ImageMosaicStore {
@@ -54,6 +98,7 @@ impl ImageMosaicStore {
     ///
     /// Returns a schema/backend error for an empty or oversized directory, unsafe entries,
     /// incompatible CRS/bands/resolution, or invalid tile metadata.
+    #[allow(clippy::too_many_lines)]
     pub fn open(
         directory: impl Into<PathBuf>,
         coverage_name: impl Into<String>,
@@ -88,10 +133,43 @@ impl ImageMosaicStore {
             return Err(StoreError::InvalidSchema);
         }
         let coverage_name = coverage_name.into();
+        let indexer = mosaic_index::read_indexer(&directory)?;
+        let mut granules = Vec::with_capacity(paths.len());
+        for path in &paths {
+            let file_name = path
+                .file_name()
+                .and_then(std::ffi::OsStr::to_str)
+                .ok_or(StoreError::InvalidSchema)?;
+            let mut granule = Granule::default();
+            if let Some(indexer) = &indexer {
+                if let Some(time) = &indexer.time {
+                    granule.time = Some(time.time(file_name).ok_or(StoreError::InvalidSchema)?);
+                }
+                if let Some(elevation) = &indexer.elevation {
+                    granule.elevation = Some(
+                        elevation
+                            .elevation(file_name)
+                            .ok_or(StoreError::InvalidSchema)?,
+                    );
+                }
+            }
+            granules.push(granule);
+        }
         let mut tiles = paths
             .into_iter()
             .map(|path| GeoTiffStore::open(path, coverage_name.clone(), max_source_bytes))
             .collect::<Result<Vec<_>, _>>()?;
+        // Older granules first, so where they overlap the newest is drawn last, on top.
+        let mut order = (0..tiles.len()).collect::<Vec<_>>();
+        order.sort_by_key(|index| granules[*index].time);
+        let mut sorted_tiles = Vec::with_capacity(tiles.len());
+        let mut sorted_granules = Vec::with_capacity(tiles.len());
+        for index in order {
+            sorted_tiles.push(tiles[index].clone());
+            sorted_granules.push(granules[index]);
+        }
+        tiles = sorted_tiles;
+        let granules = sorted_granules;
         let mut schema = tiles[0].schema.clone();
         let resolution_x = envelope_width(schema.envelope) / f64::from(schema.width);
         let resolution_y = envelope_height(schema.envelope) / f64::from(schema.height);
@@ -117,7 +195,101 @@ impl ImageMosaicStore {
         schema.height = rounded_dimension(envelope_height(schema.envelope), resolution_y)?;
         schema.validate()?;
         tiles.shrink_to_fit();
-        Ok(Self { schema, tiles })
+        let has_time = indexer
+            .as_ref()
+            .is_some_and(|indexer| indexer.time.is_some());
+        let has_elevation = indexer
+            .as_ref()
+            .is_some_and(|indexer| indexer.elevation.is_some());
+        Ok(Self {
+            schema,
+            tiles,
+            granules,
+            has_time,
+            has_elevation,
+        })
+    }
+
+    fn times(&self) -> Vec<chrono::DateTime<chrono::Utc>> {
+        let mut times = self
+            .granules
+            .iter()
+            .filter_map(|granule| granule.time)
+            .collect::<Vec<_>>();
+        times.sort();
+        times.dedup();
+        times
+    }
+
+    fn elevations(&self) -> Vec<f64> {
+        let mut elevations = self
+            .granules
+            .iter()
+            .filter_map(|granule| granule.elevation)
+            .collect::<Vec<_>>();
+        elevations.sort_by(f64::total_cmp);
+        elevations.dedup();
+        elevations
+    }
+
+    /// Indexes of the tiles the request's `TIME` and `ELEVATION` select; without them, the
+    /// newest time and the lowest elevation, as `GeoServer` defaults.
+    fn selected_tiles(&self, context: &QueryContext) -> Result<Vec<usize>, StoreError> {
+        let time = if self.has_time {
+            match selection(context.dimensions.get("TIME"), |text| {
+                mosaic_index::parse_instant(text, None)
+            })? {
+                Selection::Default => self
+                    .times()
+                    .last()
+                    .copied()
+                    .map(|latest| Selection::Values(vec![latest])),
+                other => Some(other),
+            }
+        } else {
+            None
+        };
+        let elevation = if self.has_elevation {
+            match selection(context.dimensions.get("ELEVATION"), |text| {
+                text.trim()
+                    .parse::<f64>()
+                    .ok()
+                    .filter(|value| value.is_finite())
+            })? {
+                Selection::Default => self
+                    .elevations()
+                    .first()
+                    .copied()
+                    .map(|lowest| Selection::Values(vec![lowest])),
+                other => Some(other),
+            }
+        } else {
+            None
+        };
+        Ok((0..self.tiles.len())
+            .filter(|index| {
+                let granule = self.granules[*index];
+                let time_matches = match (&time, granule.time) {
+                    (None, _) | (Some(Selection::Default), Some(_)) => true,
+                    (Some(_), None) => false,
+                    (Some(Selection::Values(values)), Some(value)) => values.contains(&value),
+                    (Some(Selection::Range(start, end)), Some(value)) => {
+                        *start <= value && value <= *end
+                    }
+                };
+                let elevation_matches = match (&elevation, granule.elevation) {
+                    (None, _) | (Some(Selection::Default), Some(_)) => true,
+                    (Some(_), None) => false,
+                    (Some(Selection::Values(values)), Some(value)) => {
+                        values.iter().any(|wanted| (wanted - value).abs() <= 1e-9)
+                    }
+                    (Some(Selection::Range(low, high)), Some(value)) => {
+                        *low <= value && value <= *high
+                    }
+                };
+                time_matches && elevation_matches
+            })
+            .collect())
     }
 }
 
@@ -688,6 +860,43 @@ impl RasterStore for ImageMosaicStore {
             .ok_or(StoreError::TypeNotFound)
     }
 
+    async fn coverage_dimensions(
+        &self,
+        context: &QueryContext,
+        name: &str,
+    ) -> Result<Vec<tastegeo_datastore_api::RasterDimension>, StoreError> {
+        cancelled(context)?;
+        if name != self.schema.name {
+            return Err(StoreError::TypeNotFound);
+        }
+        let mut dimensions = Vec::new();
+        let times = self.times();
+        if let Some(latest) = times.last() {
+            dimensions.push(tastegeo_datastore_api::RasterDimension {
+                name: "time".into(),
+                units: "ISO8601".into(),
+                unit_symbol: None,
+                default_value: mosaic_index::format_instant(*latest),
+                values: times
+                    .iter()
+                    .copied()
+                    .map(mosaic_index::format_instant)
+                    .collect(),
+            });
+        }
+        let elevations = self.elevations();
+        if let Some(lowest) = elevations.first() {
+            dimensions.push(tastegeo_datastore_api::RasterDimension {
+                name: "elevation".into(),
+                units: "EPSG:5030".into(),
+                unit_symbol: Some("m".into()),
+                default_value: lowest.to_string(),
+                values: elevations.iter().map(f64::to_string).collect(),
+            });
+        }
+        Ok(dimensions)
+    }
+
     async fn query_raster(
         &self,
         context: &QueryContext,
@@ -695,10 +904,11 @@ impl RasterStore for ImageMosaicStore {
     ) -> Result<RasterStream, StoreError> {
         cancelled(context)?;
         query.validate(&self.schema, context)?;
+        let selected = self.selected_tiles(context)?;
         let pixel_width = envelope_width(query.envelope) / f64::from(query.width);
         let pixel_height = envelope_height(query.envelope) / f64::from(query.height);
         let mut chunks = Vec::new();
-        for tile in &self.tiles {
+        for tile in selected.iter().map(|index| &self.tiles[*index]) {
             let Some(intersection) = intersect_envelopes(query.envelope, tile.schema.envelope)
             else {
                 continue;
@@ -1157,6 +1367,124 @@ mod tests {
             )
             .unwrap();
         image.write_data(&color).unwrap();
+    }
+
+    /// `GeoServer` `ImageMosaic` time and elevation from file names select the granules drawn.
+    #[tokio::test]
+    #[allow(clippy::too_many_lines)]
+    async fn image_mosaic_time_and_elevation_select_granules() {
+        let directory = tempdir().unwrap();
+        let root = directory.path();
+        for (name, color) in [
+            ("sst_20081031T000000_0.tif", [10, 0, 0]),
+            ("sst_20081101T000000_0.tif", [20, 0, 0]),
+            ("sst_20081101T000000_100.tif", [30, 0, 0]),
+        ] {
+            write_rgb_tile(&root.join(name), 0.0, color);
+        }
+        std::fs::write(
+            root.join("indexer.properties"),
+            "# GeoServer indexer\nTimeAttribute=ingestion\nElevationAttribute=elevation\nSchema=*the_geom:Polygon,location:String,ingestion:java.util.Date,elevation:Double\nPropertyCollectors=TimestampFileNameExtractorSPI[timeregex](ingestion),DoubleFileNameExtractorSPI[elevationregex](elevation)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("timeregex.properties"),
+            "regex=[0-9]{8}T[0-9]{6},format=yyyyMMdd'T'HHmmss\n",
+        )
+        .unwrap();
+        // A look-behind, as GeoServer examples write it.
+        std::fs::write(
+            root.join("elevationregex.properties"),
+            "regex=(?<=T[0-9]{6}_)[0-9]+\n",
+        )
+        .unwrap();
+        let store = ImageMosaicStore::open(root, "sst", 4096, 8).unwrap();
+        let context = QueryContext::new("sst", 0).with_max_pixels(4);
+        let dimensions = store.coverage_dimensions(&context, "sst").await.unwrap();
+        assert_eq!(dimensions.len(), 2);
+        assert_eq!(dimensions[0].name, "time");
+        assert_eq!(
+            dimensions[0].values,
+            ["2008-10-31T00:00:00.000Z", "2008-11-01T00:00:00.000Z"]
+        );
+        assert_eq!(dimensions[0].default_value, "2008-11-01T00:00:00.000Z");
+        assert_eq!(dimensions[1].name, "elevation");
+        assert_eq!(dimensions[1].values, ["0", "100"]);
+        assert_eq!(dimensions[1].default_value, "0");
+
+        let red = |context: QueryContext| {
+            let store = store.clone();
+            async move {
+                let query = RasterQuery {
+                    coverage_name: "sst".into(),
+                    envelope: store.schema.envelope,
+                    crs: store.schema.crs,
+                    width: 1,
+                    height: 1,
+                    bands: vec![0],
+                    resampling: ResamplingMethod::Nearest,
+                };
+                store
+                    .query_raster(&context, query)
+                    .await
+                    .map(TryStreamExt::try_collect::<Vec<_>>)
+            }
+        };
+        let values = |context: QueryContext| {
+            let red = &red;
+            async move {
+                red(context)
+                    .await
+                    .unwrap()
+                    .await
+                    .unwrap()
+                    .iter()
+                    .map(|chunk| chunk.data[0])
+                    .collect::<Vec<_>>()
+            }
+        };
+        // No TIME and ELEVATION: the newest time at the lowest elevation.
+        assert_eq!(values(context.clone()).await, [20]);
+        assert_eq!(
+            values(context.clone().with_dimension("time", "2008-10-31")).await,
+            [10]
+        );
+        assert_eq!(
+            values(
+                context
+                    .clone()
+                    .with_dimension("TIME", "2008-11-01T00:00:00.000Z")
+                    .with_dimension("ELEVATION", "100")
+            )
+            .await,
+            [30]
+        );
+        // A range keeps both times, older first so the newest is drawn on top.
+        assert_eq!(
+            values(
+                context
+                    .clone()
+                    .with_dimension("TIME", "2008-10-01/2008-12-01/P1D")
+            )
+            .await,
+            [10, 20]
+        );
+        assert_eq!(
+            values(context.clone().with_dimension("TIME", "1999-01-01")).await,
+            Vec::<u8>::new()
+        );
+        assert!(matches!(
+            red(context.clone().with_dimension("TIME", "not a time")).await,
+            Err(StoreError::InvalidQuery)
+        ));
+
+        // Without an indexer the mosaic has no dimensions and draws every granule.
+        std::fs::remove_file(root.join("indexer.properties")).unwrap();
+        let plain = ImageMosaicStore::open(root, "sst", 4096, 8).unwrap();
+        assert_eq!(
+            plain.coverage_dimensions(&context, "sst").await.unwrap(),
+            Vec::new()
+        );
     }
 
     #[tokio::test]

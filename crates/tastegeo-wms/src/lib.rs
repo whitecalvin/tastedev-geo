@@ -3768,6 +3768,9 @@ fn append_capability_layer(
         append_native_bounds(xml, crs_element, bounds, declared_crs);
     }
     if let Some(metadata) = metadata {
+        append_dimensions(xml, &metadata.dimensions, version);
+    }
+    if let Some(metadata) = metadata {
         for metadata_link in &metadata.metadata_links {
             append_metadata_url(xml, metadata_link, version);
         }
@@ -3794,6 +3797,45 @@ fn append_capability_layer(
         );
     }
     xml.push_str("</Layer>");
+}
+
+/// WMS 1.3 `Dimension` elements with their values, or WMS 1.1 `Dimension` and `Extent` pairs.
+fn append_dimensions(
+    xml: &mut String,
+    dimensions: &[tastegeo_catalog::ResourceDimension],
+    version: Version,
+) {
+    let legacy = version.major == 1 && version.minor < 3;
+    for dimension in dimensions {
+        let name = escape_xml(&dimension.name);
+        let values = escape_xml(&dimension.values.join(","));
+        let default_value = escape_xml(&dimension.default_value);
+        xml.push_str("<Dimension name=\"");
+        xml.push_str(&name);
+        xml.push_str("\" units=\"");
+        xml.push_str(&escape_xml(&dimension.units));
+        xml.push('"');
+        if let Some(symbol) = &dimension.unit_symbol {
+            xml.push_str(" unitSymbol=\"");
+            xml.push_str(&escape_xml(symbol));
+            xml.push('"');
+        }
+        if legacy {
+            xml.push_str("/><Extent name=\"");
+            xml.push_str(&name);
+            xml.push_str("\" default=\"");
+            xml.push_str(&default_value);
+            xml.push_str("\">");
+            xml.push_str(&values);
+            xml.push_str("</Extent>");
+        } else {
+            xml.push_str(" default=\"");
+            xml.push_str(&default_value);
+            xml.push_str("\">");
+            xml.push_str(&values);
+            xml.push_str("</Dimension>");
+        }
+    }
 }
 
 fn append_layer_style(
@@ -4594,6 +4636,7 @@ mod tests {
                 }),
                 metadata_links: Vec::new(),
                 declared_attributes: Vec::new(),
+                dimensions: Vec::new(),
             },
         );
         let response = get_capabilities(
@@ -4665,6 +4708,24 @@ mod tests {
                     location: "https://example.invalid/roads?kind=metadata&safe=true".into(),
                 }],
                 declared_attributes: Vec::new(),
+                dimensions: Vec::new(),
+            },
+        );
+        catalog.resource_metadata.insert(
+            "coverage-resource".into(),
+            ResourceMetadata {
+                title: "coverage".into(),
+                dimensions: vec![tastegeo_catalog::ResourceDimension {
+                    name: "time".into(),
+                    units: "ISO8601".into(),
+                    unit_symbol: None,
+                    default_value: "2008-11-01T00:00:00.000Z".into(),
+                    values: vec![
+                        "2008-10-31T00:00:00.000Z".into(),
+                        "2008-11-01T00:00:00.000Z".into(),
+                    ],
+                }],
+                ..ResourceMetadata::default()
             },
         );
         catalog.resources.insert(
@@ -4704,6 +4765,7 @@ mod tests {
         ));
         assert!(xml.contains("<MetadataURL type=\"Other\"><Format>text/html</Format><OnlineResource xlink:type=\"simple\" xlink:href=\"https://example.invalid/roads?kind=metadata&amp;safe=true\"/></MetadataURL>"));
         assert!(xml.contains("<Name>coverage</Name><Title>coverage</Title><Abstract></Abstract>"));
+        assert!(xml.contains("<Dimension name=\"time\" units=\"ISO8601\" default=\"2008-11-01T00:00:00.000Z\">2008-10-31T00:00:00.000Z,2008-11-01T00:00:00.000Z</Dimension>"));
 
         let response = get_capabilities(
             &context(b"SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.1.1"),
@@ -4714,6 +4776,7 @@ mod tests {
         .unwrap();
         let xml = String::from_utf8(response.body).unwrap();
         assert_eq!(xml.matches("<LatLonBoundingBox ").count(), 3);
+        assert!(xml.contains("<Dimension name=\"time\" units=\"ISO8601\"/><Extent name=\"time\" default=\"2008-11-01T00:00:00.000Z\">2008-10-31T00:00:00.000Z,2008-11-01T00:00:00.000Z</Extent>"));
         assert!(xml.contains(
             "<BoundingBox SRS=\"EPSG:4326\" minx=\"1\" miny=\"2\" maxx=\"3\" maxy=\"4\"/>"
         ));

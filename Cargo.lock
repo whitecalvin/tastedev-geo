@@ -2811,8 +2811,10 @@ name = "tastegeo-store-geotiff"
 version = "0.1.0"
 dependencies = [
  "async-trait",
+ "chrono",
  "futures-util",
  "png 0.17.16",
+ "regex",
  "reqwest",
  "tastegeo-crs",
  "tastegeo-datastore-api",

@@ -1432,7 +1432,7 @@
   "IdP 설정을 읽지 못했습니다(HTTP {0}).": "無法讀取 IdP 設定（HTTP {0}）。",
   "IdP 설정이 올바르지 않습니다(issuer 가 다르거나 주소가 빠짐).": "IdP 設定無效（issuer 不一致或缺少位址）。",
   "IdP 응답에 id_token 이 없습니다.": "IdP 回應中沒有 id_token。",
-  "ImageMosaic 는 GeoTIFF 조각만 읽습니다 — 색인 · 시간 차원 설정을 확인하세요.": "ImageMosaic 僅讀取 GeoTIFF 切片 — 請檢查索引 · 時間維度設定。",
+  "ImageMosaic 는 GeoTIFF 조각과 파일 이름의 시간 · 높이(indexer.properties)를 읽습니다 — 색인 DB(datastore.properties)로만 시간을 두었다면 확인하세요.": "ImageMosaic 讀取 GeoTIFF 圖塊，以及檔名中的時間與高程(indexer.properties)——若時間只存在索引資料庫(datastore.properties)，請確認。",
   "JNDI 연결은 옮겨지지 않습니다. TASTEGEO 는 PostGIS 를 비밀 값 POSTGIS_URL(접속 문자열)로 엽니다 — 서버 환경에 넣으세요.": "JNDI 連線不會移轉。TASTEGEO 透過機密值 POSTGIS_URL（連線字串）開啟 PostGIS — 請將其加入伺服器環境。",
   "JSON 없이 저장소를 만들고 레이어를 게시합니다 — {0}.": "無需 JSON 即可建立儲存區並發布圖層 — {0}。",
   "JSON 으로 등록": "透過 JSON 註冊",

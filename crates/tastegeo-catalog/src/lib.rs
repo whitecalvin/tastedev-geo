@@ -116,6 +116,20 @@ pub struct ResourceMetadata {
     pub metadata_links: Vec<MetadataLink>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub declared_attributes: Vec<ResourceAttributeMetadata>,
+    /// Time and elevation of an indexed mosaic, read from its store when the server starts;
+    /// never stored.
+    #[serde(skip)]
+    pub dimensions: Vec<ResourceDimension>,
+}
+
+/// A WMS dimension of a resource (`time` in ISO 8601, `elevation` in metres).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ResourceDimension {
+    pub name: String,
+    pub units: String,
+    pub unit_symbol: Option<String>,
+    pub default_value: String,
+    pub values: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -2054,9 +2068,15 @@ fn coverage_endpoint(root: &Path, source: &str, image_mosaic: bool) -> Option<St
             let Ok(candidate) = root.join(candidate).canonicalize() else {
                 continue;
             };
-            if candidate.is_file() && candidate.starts_with(&canonical_root) {
+            // A mosaic URL names its directory or a file inside it (the index shapefile).
+            let usable = candidate.is_file() || (image_mosaic && candidate.is_dir());
+            if usable && candidate.starts_with(&canonical_root) {
                 let endpoint = if image_mosaic {
-                    let directory = candidate.parent()?.canonicalize().ok()?;
+                    let directory = if candidate.is_dir() {
+                        candidate.clone()
+                    } else {
+                        candidate.parent()?.canonicalize().ok()?
+                    };
                     let tile_count = fs::read_dir(&directory)
                         .ok()?
                         .filter_map(Result::ok)
@@ -2447,6 +2467,7 @@ fn parse_resource_metadata(
         geographic_bounds: parsed_bounds(parsed.geographic)?,
         metadata_links: parsed.metadata_links,
         declared_attributes: parsed.declared_attributes,
+        dimensions: Vec::new(),
     };
     validate_resource_metadata(&metadata).map_err(CatalogImportError::Catalog)?;
     Ok(metadata)

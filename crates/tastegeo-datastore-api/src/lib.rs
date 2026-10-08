@@ -1735,6 +1735,8 @@ pub struct QueryContext {
     pub max_features: u64,
     pub max_scan_features: u64,
     pub max_pixels: u64,
+    /// Requested raster dimension values by upper-case name (`TIME`, `ELEVATION`), as sent.
+    pub dimensions: BTreeMap<String, String>,
 }
 
 impl QueryContext {
@@ -1746,7 +1748,16 @@ impl QueryContext {
             max_features,
             max_scan_features: max_features.max(max_features.saturating_mul(100).min(1_000_000)),
             max_pixels: 100_000_000,
+            dimensions: BTreeMap::new(),
         }
+    }
+
+    /// Selects a raster dimension value (`TIME`, `ELEVATION`) for the coverages that have it.
+    #[must_use]
+    pub fn with_dimension(mut self, name: &str, value: impl Into<String>) -> Self {
+        self.dimensions
+            .insert(name.to_ascii_uppercase(), value.into());
+        self
     }
 
     #[must_use]
@@ -2496,6 +2507,15 @@ impl Transaction for RoutedTransaction {
 pub trait RasterStore: Send + Sync {
     fn capabilities(&self) -> Capabilities;
 
+    /// The time and elevation dimensions of a coverage (an indexed mosaic); none by default.
+    async fn coverage_dimensions(
+        &self,
+        _context: &QueryContext,
+        _name: &str,
+    ) -> Result<Vec<RasterDimension>, StoreError> {
+        Ok(Vec::new())
+    }
+
     async fn coverage_types(
         &self,
         context: &QueryContext,
@@ -2545,6 +2565,17 @@ struct RasterRoute {
 }
 
 /// Routes public catalog coverage names to bounded raster backends.
+/// A WMS-style raster dimension: its values (ISO 8601 instants for `time`, numbers for
+/// `elevation`) and the value used when a request names none.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RasterDimension {
+    pub name: String,
+    pub units: String,
+    pub unit_symbol: Option<String>,
+    pub default_value: String,
+    pub values: Vec<String>,
+}
+
 #[derive(Clone, Default)]
 pub struct RoutedRasterStore {
     routes: BTreeMap<String, RasterRoute>,
@@ -2632,6 +2663,18 @@ impl RasterStore for RoutedRasterStore {
             .await?;
         name.clone_into(&mut schema.name);
         Ok(schema)
+    }
+
+    async fn coverage_dimensions(
+        &self,
+        context: &QueryContext,
+        name: &str,
+    ) -> Result<Vec<RasterDimension>, StoreError> {
+        let route = self.routes.get(name).ok_or(StoreError::TypeNotFound)?;
+        route
+            .store
+            .coverage_dimensions(context, &route.native_coverage)
+            .await
     }
 
     async fn query_raster(
