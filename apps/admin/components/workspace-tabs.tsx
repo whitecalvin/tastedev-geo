@@ -17,6 +17,7 @@ const KOREAN = createTranslator('ko', null);
  *
  * - 화면을 열면(트리 · 링크 · Ctrl+K) 탭이 된다. VS Code 처럼 처음엔 미리보기 탭(기울임)이라 다른 화면을 열면 그 자리가 바뀌고,
  *   탭을 두 번 누르거나 그 화면에서 고치기 시작하면 고정된다.
+ * - 레이어 · 스타일 상세(목록에서 고른 하나)는 고를 때마다 새 고정 탭으로 연다 — 목록 탭은 그대로 남는다.
  * - 탭은 연결에 딸린다. 다른 연결의 탭을 누르면 그 연결로 바꾸고 연다.
  * - 저장하지 않은 고침은 ●(useTabDirty) — 닫을 때 한 번 묻는다. 편집기는 초안을 따로 남기므로 탭을 오가도 고친 것이 남는다.
  * - 탭 목록은 이 브라우저 탭(sessionStorage)에 남는다. 가운데 단추로 닫고, 끌어서 차례를 바꾼다.
@@ -85,11 +86,15 @@ export function tabKey(serverId: string, pathname: string, search: URLSearchPara
   return { key: `${serverId}|${href}`, href };
 }
 
-/** 주소가 바뀌면 그 화면을 탭으로 — 있으면 그 탭, 아니면 미리보기 탭 자리를 바꾸거나 새로. 순수 함수(시험용). */
+/** 고를 때마다 새 탭으로 여는 상세 화면 — 레이어 · 스타일. */
+const DETAIL_SECTIONS = new Set(['layer', 'style']);
+
+/** 주소가 바뀌면 그 화면을 탭으로 — 있으면 그 탭, 상세 화면은 새 고정 탭, 아니면 미리보기 탭 자리를 바꾸거나 새로. 순수 함수(시험용). */
 export function openLocation(current: WorkspaceTab[], activeKey: string, next: Omit<WorkspaceTab, 'pinned' | 'dirty'>): { tabs: WorkspaceTab[]; active: string } {
   if (current.some((one) => one.key === next.key)) return { tabs: current, active: next.key };
-  const fresh: WorkspaceTab = { ...next, pinned: false, dirty: false };
-  const preview = current.findIndex((one) => one.key === activeKey && !one.pinned && !one.dirty);
+  const detail = DETAIL_SECTIONS.has(next.section);
+  const fresh: WorkspaceTab = { ...next, pinned: detail, dirty: false };
+  const preview = detail ? -1 : current.findIndex((one) => one.key === activeKey && !one.pinned && !one.dirty);
   if (preview >= 0) {
     const list = current.slice();
     list[preview] = fresh;

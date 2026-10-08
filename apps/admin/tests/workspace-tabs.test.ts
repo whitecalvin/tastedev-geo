@@ -24,6 +24,17 @@ describe('workspace tabs', () => {
     assert.deepEqual([state.tabs.length, state.active], [2, 'a'], 'open tab is reused');
   });
 
+  it('opens each picked layer or style in a new pinned tab, keeping the list tab', () => {
+    const layer = (name: string) => ({ ...next(`s|/admin/catalog/layers/view?workspace=tiger&name=${name}`), section: 'layer' });
+    let state = openLocation([], '', next('s|/admin/catalog/layers?workspace=tiger'));
+    state = openLocation(state.tabs, state.active, layer('giant_polygon'));
+    state = openLocation(state.tabs, state.active, layer('poly_landmarks'));
+    assert.deepEqual(state.tabs.map((one) => [one.title.split('name=')[1] ?? 'list', one.pinned]), [['list', false], ['giant_polygon', true], ['poly_landmarks', true]]);
+    assert.equal(state.active, 's|/admin/catalog/layers/view?workspace=tiger&name=poly_landmarks');
+    const style = { ...next('s|/admin/catalog/styles/edit?name=point'), section: 'style' };
+    assert.equal(openLocation(state.tabs, state.active, style).tabs.length, 4);
+  });
+
   it('names tabs from the address', () => {
     assert.equal(describeLocation('/admin/catalog/layers/view', new URLSearchParams('workspace=sf&name=roads')).title, 'roads');
     assert.equal(describeLocation('/admin/catalog/layers/view', new URLSearchParams('workspace=sf&name=roads')).section, 'layer');

@@ -189,7 +189,8 @@
 .shell .tabs .tabs-list .tabs-list-name { display: inline-flex; align-items: center; gap: 8px; overflow: hidden; text-overflow: ellipsis; }
 .shell .tabs .tabs-list .close { color: var(--muted); padding: 0 4px; }
 .shell .tabs .tabs-list .close:hover { color: var(--bad); }
-.shell .tabs { height: 34px; font-size: 12.5px; }
+/* 높이는 34px 고정 — 세로 flex(.stage-column) 안에서 본문이 길어도 눌려 줄지 않게(flex: none). */
+.shell .tabs { height: 34px; flex: none; font-size: 12.5px; }
 .shell .tabs .tab .title.preview { font-style: italic; }
 .shell .tabs .tab .dirty { color: var(--accent); font-size: 9px; }
 .shell .tabs .tab .close { opacity: 0; }
