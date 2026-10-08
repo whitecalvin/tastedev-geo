@@ -48,6 +48,8 @@ Sample data: like GeoServer, a first installation copies the sample workspaces t
 and ne (/usr/share/tastegeo/sample-data, or sample-data/ in the tar.gz) into an empty /srv/tastegeo/data.
 Existing servers (a non-empty data directory or /var/lib/tastegeo/runtime-state.json) are left alone.
 Delete the workspaces in the admin console when you no longer need them. Sources: SOURCES.rst there.
+On a server already in use, add them any time from Admin > System > Operations > GeoServer sample data
+(registered from the read-only sample folder; existing workspaces are left alone).
 Both services listen on 127.0.0.1 only. Put a reverse proxy (nginx, Caddy) in front to publish them.
 
 Operators, roles and audit

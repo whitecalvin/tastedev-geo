@@ -53,6 +53,8 @@ Sample data: like GeoServer, a first installation copies the sample workspaces t
 nurc and ne (sample-data\ in the program folder) into an empty data\ folder. Existing servers
 (a non-empty data\ folder or state\runtime-state.json) are left alone. Delete the workspaces in
 the admin console when you no longer need them. Sources: sample-data\SOURCES.rst.
+On a server already in use, add them any time from Admin > System > Operations > GeoServer sample data
+(registered from the read-only sample-data folder; existing workspaces are left alone).
 
 Operators, roles, audit and SSO
 -------------------------------

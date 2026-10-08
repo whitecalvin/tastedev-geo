@@ -16,7 +16,7 @@ done
 systemctl daemon-reload || true
 rule=/etc/polkit-1/rules.d/50-tastegeo-admin.rules
 if [[ -e "$rule" ]] && grep -Fq 'Managed by the TASTEGEO package' "$rule"; then rm -f -- "$rule"; fi
-rm -rf -- /opt/tastegeo/admin /usr/local/libexec/tastegeo
+rm -rf -- /opt/tastegeo/admin /usr/local/libexec/tastegeo /usr/local/share/tastegeo
 rm -f -- /usr/local/bin/tastegeo-server
 rmdir -- /opt/tastegeo 2>/dev/null || true
 echo 'TASTEGEO removed. Settings in /etc/tastegeo and data in /srv/tastegeo and /var/lib/tastegeo are kept.'

@@ -124,6 +124,10 @@ install -d -o tastegeo -g tastegeo -m 0750 /var/lib/tastegeo/migration
 if ! grep -q '^TASTEGEO_MIGRATION_ROOT=' /etc/tastegeo/server.env; then
   echo 'TASTEGEO_MIGRATION_ROOT=/var/lib/tastegeo/migration' >>/etc/tastegeo/server.env
 fi
+# 관리 콘솔의 「샘플 넣기」 — 설치본의 GeoServer 샘플(읽기 전용)을 쓰는 중인 서버에도 등록한다.
+if [ -n "$sample_data" ] && [ -d "$sample_data" ] && ! grep -q '^TASTEGEO_SAMPLE_DATA_DIR=' /etc/tastegeo/server.env; then
+  echo "TASTEGEO_SAMPLE_DATA_DIR=$sample_data" >>/etc/tastegeo/server.env
+fi
 if ! grep -q '^TASTEGEO_SERVICE_CONTROL=' /etc/tastegeo/admin.env; then
   # 대시보드의 서버 시작 · 종료 — 관리자 웹이 이 장비의 tastegeo-server.service 를 systemctl 로 다룬다(apps/admin/lib/system/service.ts).
   printf '%s\n' 'TASTEGEO_SERVICE_CONTROL=systemd' 'TASTEGEO_SERVICE_NAME=tastegeo-server.service' >>/etc/tastegeo/admin.env

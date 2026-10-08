@@ -47,8 +47,18 @@ if [[ -d /opt/tastegeo/admin ]]; then mv -- /opt/tastegeo/admin /opt/tastegeo/ad
 mv -- /opt/tastegeo/admin.new /opt/tastegeo/admin
 rm -rf -- /opt/tastegeo/admin.old
 
+# 샘플 데이터는 고정된 곳에 둔다 — 풀어 놓은 이 폴더는 나중에 지워질 수 있다.
+if [[ -d "${package_root}/sample-data" ]]; then
+  rm -rf -- /usr/local/share/tastegeo/sample-data.new
+  install -d -m 0755 /usr/local/share/tastegeo
+  cp -R -- "${package_root}/sample-data" /usr/local/share/tastegeo/sample-data.new
+  find /usr/local/share/tastegeo/sample-data.new -type d -exec chmod 0755 {} +
+  find /usr/local/share/tastegeo/sample-data.new -type f -exec chmod 0644 {} +
+  rm -rf -- /usr/local/share/tastegeo/sample-data
+  mv -- /usr/local/share/tastegeo/sample-data.new /usr/local/share/tastegeo/sample-data
+fi
 /usr/local/libexec/tastegeo/init-config "$node_binary" /usr/local/libexec/tastegeo/hash-admin-password.mjs \
-  "${package_root}/sample-data"
+  /usr/local/share/tastegeo/sample-data
 
 # 예전 이름 유닛(tastegeo.service, 이 패키지가 만든 것)은 멈추고 지운다 — tastegeo-server.service 가 이어받는다.
 if [[ -e /etc/systemd/system/tastegeo.service ]]; then

@@ -138,6 +138,17 @@ async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
     {
         state = state.with_migration_root(PathBuf::from(root.trim()));
     }
+    // 설치본의 GeoServer 샘플(읽기 전용) — 관리 콘솔의 「샘플 넣기」(/admin/samples)가 쓰는 곳. 없으면 그 기능만 꺼진다.
+    if let Some(root) =
+        optional_environment("TASTEGEO_SAMPLE_DATA_DIR")?.filter(|root| !root.trim().is_empty())
+    {
+        match state.clone().with_sample_data_root(Path::new(root.trim())) {
+            Ok(next) => state = next,
+            Err(_) => {
+                eprintln!("TASTEGEO_SAMPLE_DATA_DIR is not a directory; sample install is off");
+            }
+        }
+    }
     state = configure_security(state)?;
     state.set_ready(true);
     // 이어 한 수 · 건너뛴 수는 서버 로그에 남는다.

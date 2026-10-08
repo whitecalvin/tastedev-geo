@@ -434,6 +434,12 @@ pub struct DurableRestState {
     /// state files.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub layer_rules: std::collections::BTreeMap<String, String>,
+    /// Users, groups and roles managed over REST (Argon2id hashes only); absent in older files.
+    #[serde(
+        default,
+        skip_serializing_if = "tastegeo_security::SecurityDirectory::is_empty"
+    )]
+    pub security: tastegeo_security::SecurityDirectory,
 }
 
 impl DurableRestState {
@@ -447,6 +453,7 @@ impl DurableRestState {
             wmts: None,
             wcs: None,
             layer_rules: std::collections::BTreeMap::new(),
+            security: tastegeo_security::SecurityDirectory::default(),
         }
     }
 
@@ -469,6 +476,9 @@ impl DurableRestState {
             }
         }
         tastegeo_security::LayerRules::from_map(&self.layer_rules)
+            .map_err(|_| DurableRestStateError::InvalidDocument)?;
+        self.security
+            .validate()
             .map_err(|_| DurableRestStateError::InvalidDocument)?;
         Ok(())
     }
@@ -769,6 +779,9 @@ pub struct ReloadableOwsHandler {
     durable_store: Option<DurableRestStateStore>,
     /// Layer data-access rules. Locked after `active` whenever both are held.
     layer_rules: std::sync::RwLock<tastegeo_security::LayerRules>,
+    /// Managed users, groups and roles, shared with the directory authenticator. Locked after
+    /// `active` and `layer_rules`.
+    security: Arc<std::sync::RwLock<tastegeo_security::SecurityDirectory>>,
 }
 
 pub struct StagedCatalogMutation {
@@ -777,6 +790,8 @@ pub struct StagedCatalogMutation {
     settings: [Option<RuntimeServiceSettings>; 4],
     /// Replacement layer rules (state restore); `None` keeps the current rules.
     layer_rules: Option<tastegeo_security::LayerRules>,
+    /// Replacement security directory (state restore); `None` keeps the current one.
+    security: Option<tastegeo_security::SecurityDirectory>,
 }
 
 struct WmsLayerUpdate<'a> {
@@ -817,6 +832,7 @@ impl ReloadableOwsHandler {
             }),
             durable_store: None,
             layer_rules: std::sync::RwLock::default(),
+            security: Arc::default(),
         }
     }
 
@@ -833,6 +849,7 @@ impl ReloadableOwsHandler {
             }),
             durable_store: None,
             layer_rules: std::sync::RwLock::default(),
+            security: Arc::default(),
         }
     }
 
@@ -860,6 +877,65 @@ impl ReloadableOwsHandler {
             .read()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .clone()
+    }
+
+    /// Starts with the security directory recovered from durable state.
+    #[must_use]
+    pub fn with_security_directory(self, directory: tastegeo_security::SecurityDirectory) -> Self {
+        *self
+            .security
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = directory;
+        self
+    }
+
+    /// The shared directory the authenticator reads.
+    #[must_use]
+    pub fn security_directory_handle(
+        &self,
+    ) -> Arc<std::sync::RwLock<tastegeo_security::SecurityDirectory>> {
+        self.security.clone()
+    }
+
+    /// A copy of the managed users, groups and roles.
+    #[must_use]
+    pub fn security_directory(&self) -> tastegeo_security::SecurityDirectory {
+        self.security
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
+    }
+
+    /// Persists, then publishes, a new security directory.
+    ///
+    /// # Errors
+    /// Returns a validation or persistence error and keeps the current directory.
+    pub fn replace_security_directory(
+        &self,
+        directory: tastegeo_security::SecurityDirectory,
+    ) -> Result<(), DurableRestStateError> {
+        directory
+            .validate()
+            .map_err(|_| DurableRestStateError::InvalidDocument)?;
+        let active = self
+            .active
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let (Some(store), Some(catalog)) = (&self.durable_store, &active.catalog) {
+            let mut state = Self::durable_state(
+                &active,
+                catalog.as_ref().clone(),
+                self.layer_rules_map(),
+                tastegeo_security::SecurityDirectory::default(),
+            );
+            state.security = directory.clone();
+            store.save(&state)?;
+        }
+        *self
+            .security
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = directory;
+        Ok(())
     }
 
     fn layer_rules_map(&self) -> std::collections::BTreeMap<String, String> {
@@ -908,6 +984,7 @@ impl ReloadableOwsHandler {
                 &active,
                 catalog.as_ref().clone(),
                 std::collections::BTreeMap::new(),
+                self.security_directory(),
             );
             state.layer_rules = rules.to_map();
             store.save(&state)?;
@@ -923,6 +1000,7 @@ impl ReloadableOwsHandler {
         active: &RuntimeSnapshot,
         catalog: tastegeo_catalog::Catalog,
         layer_rules: std::collections::BTreeMap<String, String>,
+        security: tastegeo_security::SecurityDirectory,
     ) -> DurableRestState {
         DurableRestState {
             schema_version: REST_STATE_SCHEMA_VERSION,
@@ -940,6 +1018,7 @@ impl ReloadableOwsHandler {
                 .handler
                 .service_settings(tastegeo_ogc_common::Service::Wcs),
             layer_rules,
+            security,
         }
     }
 
@@ -953,6 +1032,7 @@ impl ReloadableOwsHandler {
                 active,
                 catalog.clone(),
                 self.layer_rules_map(),
+                self.security_directory(),
             ))?;
         }
         Ok(())
@@ -1012,6 +1092,7 @@ impl ReloadableOwsHandler {
             catalog,
             settings,
             layer_rules: None,
+            security: None,
         })
     }
 
@@ -1048,6 +1129,7 @@ impl ReloadableOwsHandler {
                     .service_settings(tastegeo_ogc_common::Service::Wcs),
             ],
             layer_rules: None,
+            security: None,
         })
     }
 
@@ -1077,8 +1159,18 @@ impl ReloadableOwsHandler {
                     wmts: handler.service_settings(tastegeo_ogc_common::Service::Wmts),
                     wcs: handler.service_settings(tastegeo_ogc_common::Service::Wcs),
                     layer_rules,
+                    security: staged
+                        .security
+                        .clone()
+                        .unwrap_or_else(|| self.security_directory()),
                 })
                 .map_err(|_| CatalogCommitError::Persistence)?;
+        }
+        if let Some(directory) = staged.security {
+            *self
+                .security
+                .write()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) = directory;
         }
         if let Some(rules) = staged.layer_rules {
             *self
@@ -1172,8 +1264,12 @@ impl ReloadableOwsHandler {
         }
         validate_runtime_service_settings(service, &settings)?;
         if let (Some(store), Some(catalog)) = (&self.durable_store, &active.catalog) {
-            let mut state =
-                Self::durable_state(&active, catalog.as_ref().clone(), self.layer_rules_map());
+            let mut state = Self::durable_state(
+                &active,
+                catalog.as_ref().clone(),
+                self.layer_rules_map(),
+                self.security_directory(),
+            );
             match service {
                 tastegeo_ogc_common::Service::Wms => state.wms = Some(settings.clone()),
                 tastegeo_ogc_common::Service::Wfs => state.wfs = Some(settings.clone()),
@@ -11417,6 +11513,8 @@ pub struct AppState {
     catalog_rebuilder: Option<Arc<CatalogRebuilder>>,
     catalog_mutation_gate: Arc<Mutex<()>>,
     data_dir_root: Option<Arc<std::path::PathBuf>>,
+    /// Read-only sample data directory shipped with the installers (`TASTEGEO_SAMPLE_DATA_DIR`).
+    sample_data_root: Option<Arc<std::path::PathBuf>>,
     reload_trigger: Option<Arc<dyn ReloadTrigger>>,
 }
 
@@ -11442,6 +11540,7 @@ impl AppState {
             catalog_rebuilder: None,
             catalog_mutation_gate: Arc::new(Mutex::new(())),
             data_dir_root: None,
+            sample_data_root: None,
             reload_trigger: None,
         }
     }
@@ -11547,6 +11646,19 @@ impl AppState {
             return Err(std::io::Error::other("data directory is not a directory"));
         }
         self.data_dir_root = Some(Arc::new(root));
+        Ok(self)
+    }
+
+    /// Offers the installed sample data directory to `/admin/samples`.
+    ///
+    /// # Errors
+    /// Returns an I/O error when the path is not an existing directory.
+    pub fn with_sample_data_root(mut self, root: &std::path::Path) -> std::io::Result<Self> {
+        let root = root.canonicalize()?;
+        if !root.is_dir() {
+            return Err(std::io::Error::other("sample data path is not a directory"));
+        }
+        self.sample_data_root = Some(Arc::new(root));
         Ok(self)
     }
 
@@ -12076,6 +12188,10 @@ pub fn router(state: AppState) -> Router {
         .route(
             "/admin/state",
             get(admin_state_export).post(admin_state_restore),
+        )
+        .route(
+            "/admin/samples",
+            get(admin_samples).post(admin_install_samples),
         )
         .route("/admin/migration/sources", get(admin_migration_sources))
         .route(
@@ -13732,6 +13848,7 @@ async fn admin_state_export(State(state): State<AppState>, headers: HeaderMap) -
         wmts: runtime.service_settings(tastegeo_ogc_common::Service::Wmts),
         wcs: runtime.service_settings(tastegeo_ogc_common::Service::Wcs),
         layer_rules: runtime.layer_rules().to_map(),
+        security: runtime.security_directory(),
     };
     let Ok(body) = serde_json::to_vec_pretty(&document) else {
         return (
@@ -13817,6 +13934,7 @@ async fn admin_state_restore(
         }
     }
     staged.layer_rules = Some(restored_rules);
+    staged.security = Some(document.security);
     let Ok(handler) = rebuilder.rebuild(&staged).await else {
         return (
             StatusCode::UNPROCESSABLE_ENTITY,
@@ -13854,6 +13972,228 @@ async fn admin_state_restore(
     bounded_json(
         &serde_json::json!({ "dryRun": false, "generation": next, "summary": summary }),
         state.limits.max_output_bytes,
+    )
+}
+
+// ── GeoServer sample data (/admin/samples) ────────────────────────────────────────────────
+//
+// GET  /admin/samples  whether the installed sample directory exists, its workspaces and which of
+//                      them the running catalog already has.
+// POST /admin/samples  registers the sample workspaces (topp, sf, tiger, nurc, ne) that are not in
+//                      the catalog yet, with their stores, layers, styles and layer groups, as a
+//                      GeoServer data directory would. Files stay in the read-only sample directory;
+//                      nothing existing is replaced. Same permission as state restore.
+
+fn sample_catalog(root: &std::path::Path) -> Result<tastegeo_catalog::Catalog, Box<Response>> {
+    tastegeo_catalog::import_geoserver_data_dir(root, 1024 * 1024)
+        .map(|imported| imported.catalog)
+        .map_err(|_| {
+            Box::new(
+                (
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    "the sample data directory could not be read",
+                )
+                    .into_response(),
+            )
+        })
+}
+
+/// Adds every entry of `sample` whose key the current catalog lacks, for the sample workspaces
+/// not present yet (and global styles and groups those need). Returns the merged catalog and the
+/// workspaces added.
+fn merge_sample_catalog(
+    current: &tastegeo_catalog::Catalog,
+    sample: &tastegeo_catalog::Catalog,
+) -> Option<(tastegeo_catalog::Catalog, Vec<String>)> {
+    let added = sample
+        .workspaces
+        .keys()
+        .filter(|workspace| !current.workspaces.contains_key(*workspace))
+        .cloned()
+        .collect::<Vec<_>>();
+    if added.is_empty() {
+        return Some((current.clone(), added));
+    }
+    let keep = |key: &str| {
+        key.split_once(':')
+            .is_none_or(|(workspace, _)| added.iter().any(|one| one == workspace))
+    };
+    let mut merged = serde_json::to_value(current).ok()?;
+    let sample = serde_json::to_value(sample).ok()?;
+    let (Some(merged_fields), Some(sample_fields)) = (merged.as_object_mut(), sample.as_object())
+    else {
+        return None;
+    };
+    for (field, entries) in sample_fields {
+        let Some(entries) = entries.as_object() else {
+            continue;
+        };
+        let target = merged_fields
+            .entry(field.clone())
+            .or_insert_with(|| serde_json::Value::Object(serde_json::Map::new()));
+        let Some(target) = target.as_object_mut() else {
+            continue;
+        };
+        for (key, value) in entries {
+            // Namespaces are keyed by prefix: only those of the workspaces being added.
+            let wanted = if field == "namespaces" {
+                added.iter().any(|one| one == key)
+            } else {
+                keep(key)
+            };
+            if wanted && !target.contains_key(key) {
+                target.insert(key.clone(), value.clone());
+            }
+        }
+    }
+    let mut merged = serde_json::from_value::<tastegeo_catalog::Catalog>(merged).ok()?;
+    // A sample global group joins only when all its layers are there (e.g. not tasmania when the
+    // existing topp workspace lacks the sample layers).
+    let missing_layers = merged
+        .layer_groups
+        .iter()
+        .filter(|(key, group)| {
+            !current.layer_groups.contains_key(*key)
+                && group
+                    .layers
+                    .iter()
+                    .any(|layer| !merged.layers.contains_key(layer))
+        })
+        .map(|(key, _)| key.clone())
+        .collect::<Vec<_>>();
+    for key in missing_layers {
+        merged.layer_groups.remove(&key);
+    }
+    merged.validate().ok()?;
+    Some((merged, added))
+}
+
+async fn admin_samples(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let principal = rest_principal!(
+        &state,
+        &headers,
+        Action::Read,
+        authorize_rest_collection(&state, &headers, Action::Read, BACKUP_COLLECTION)
+    );
+    let Some(root) = state.sample_data_root.clone() else {
+        return bounded_json(
+            &serde_json::json!({ "available": false, "workspaces": [], "installed": [] }),
+            64 * 1024,
+        );
+    };
+    let sample = match tokio::task::spawn_blocking(move || sample_catalog(&root)).await {
+        Ok(Ok(catalog)) => catalog,
+        Ok(Err(response)) => return *response,
+        Err(_) => return StatusCode::SERVICE_UNAVAILABLE.into_response(),
+    };
+    let current = state
+        .rest_catalog
+        .as_ref()
+        .and_then(|runtime| runtime.catalog_snapshot())
+        .map(|(_, catalog)| catalog);
+    let workspaces = sample.workspaces.keys().cloned().collect::<Vec<_>>();
+    let installed = workspaces
+        .iter()
+        .filter(|workspace| {
+            current
+                .as_ref()
+                .is_some_and(|catalog| catalog.workspaces.contains_key(*workspace))
+        })
+        .cloned()
+        .collect::<Vec<_>>();
+    emit_rest_success(&state, &headers, &principal, Action::Read, "samples-read");
+    bounded_json(
+        &serde_json::json!({
+            "available": true,
+            "workspaces": workspaces,
+            "installed": installed,
+            "layers": sample.layers.len(),
+            "layerGroups": sample.layer_groups.len(),
+            "styles": sample.styles.len(),
+        }),
+        64 * 1024,
+    )
+}
+
+async fn admin_install_samples(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let principal = rest_principal!(
+        &state,
+        &headers,
+        Action::Write,
+        authorize_rest_collection(&state, &headers, Action::Write, BACKUP_COLLECTION)
+    );
+    let Some(root) = state.sample_data_root.clone() else {
+        return (
+            StatusCode::NOT_FOUND,
+            "no sample data directory is installed (TASTEGEO_SAMPLE_DATA_DIR)",
+        )
+            .into_response();
+    };
+    let (Some(runtime), Some(rebuilder)) = (
+        state.rest_catalog.as_ref(),
+        state.catalog_rebuilder.as_ref(),
+    ) else {
+        return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
+    };
+    let sample = match tokio::task::spawn_blocking(move || sample_catalog(&root)).await {
+        Ok(Ok(catalog)) => catalog,
+        Ok(Err(response)) => return *response,
+        Err(_) => return StatusCode::SERVICE_UNAVAILABLE.into_response(),
+    };
+    let _guard = state.catalog_mutation_gate.lock().await;
+    let Some((generation, current)) = runtime.catalog_snapshot() else {
+        return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
+    };
+    let Some((merged, added)) = merge_sample_catalog(&current, &sample) else {
+        return (
+            StatusCode::CONFLICT,
+            "the sample data conflicts with the current catalog",
+        )
+            .into_response();
+    };
+    if added.is_empty() {
+        return bounded_json(
+            &serde_json::json!({ "added": added, "generation": generation }),
+            64 * 1024,
+        );
+    }
+    let Ok(staged) = runtime.stage_catalog_replacement(generation, merged) else {
+        return (
+            StatusCode::CONFLICT,
+            "the catalog changed meanwhile; try again",
+        )
+            .into_response();
+    };
+    let Ok(handler) = rebuilder.rebuild(&staged).await else {
+        return (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "the sample catalog could not be activated",
+        )
+            .into_response();
+    };
+    let Ok(next) = runtime.commit_staged_catalog(staged, handler) else {
+        return (
+            StatusCode::CONFLICT,
+            "the catalog changed meanwhile; try again",
+        )
+            .into_response();
+    };
+    if let Some(log) = &state.log_buffer {
+        log.server(
+            LogLevel::Info,
+            format!("sample workspaces added: {}", added.join(", ")),
+        );
+    }
+    emit_rest_success(
+        &state,
+        &headers,
+        &principal,
+        Action::Write,
+        "samples-installed",
+    );
+    bounded_json(
+        &serde_json::json!({ "added": added, "generation": next }),
+        64 * 1024,
     )
 }
 
@@ -36676,6 +37016,122 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    }
+
+    /// Registers the installed `GeoServer` samples into a running catalog, keeps what exists and
+    /// draws a sample layer afterwards.
+    #[tokio::test]
+    #[allow(clippy::too_many_lines)]
+    async fn admin_samples_register_geoserver_samples_into_a_running_catalog() {
+        let samples =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packaging/sample-data");
+        let mut initial = tastegeo_catalog::Catalog::default();
+        initial.workspaces.insert(
+            "topp".to_owned(),
+            tastegeo_catalog::Workspace {
+                name: "topp".to_owned(),
+            },
+        );
+        let runtime = Arc::new(ReloadableOwsHandler::new_with_catalog(
+            Arc::new(NamedOwsHandler("ows")),
+            initial,
+        ));
+        let grants = [Action::Read, Action::Write]
+            .into_iter()
+            .map(|action| tastegeo_security::Grant {
+                role: "reader".to_owned(),
+                action,
+                resource: SecuredResource {
+                    service: "REST".to_owned(),
+                    workspace: None,
+                    layer: Some("backup".to_owned()),
+                },
+            })
+            .chain(std::iter::once(tastegeo_security::Grant {
+                role: "reader".to_owned(),
+                action: Action::Read,
+                resource: SecuredResource {
+                    service: "WMS".to_owned(),
+                    workspace: None,
+                    layer: None,
+                },
+            }))
+            .collect();
+        let app = router(
+            AppState::new(RequestLimits::default())
+                .with_security(Arc::new(TestAuthenticator), Arc::new(Policy::new(grants)))
+                .with_ows_handler(runtime.clone())
+                .with_rest_catalog(runtime.clone())
+                .with_catalog_rebuilder(Arc::new(CatalogRebuilder::new(
+                    "http://localhost/ows".to_owned(),
+                    OwsBootstrapLimits::default(),
+                )))
+                .with_sample_data_root(&samples)
+                .unwrap(),
+        );
+        let call = |method: &str, uri: &str| {
+            let app = app.clone();
+            let request = Request::builder()
+                .method(method)
+                .uri(uri)
+                .body(Body::empty())
+                .unwrap();
+            async move {
+                let response = app.oneshot(request).await.unwrap();
+                let status = response.status();
+                let body = to_bytes(response.into_body(), 16 * 1024 * 1024)
+                    .await
+                    .unwrap();
+                (status, body)
+            }
+        };
+        let (status, body) = call("GET", "/admin/samples").await;
+        assert_eq!(status, StatusCode::OK);
+        let listing = serde_json::from_slice::<serde_json::Value>(&body).unwrap();
+        assert_eq!(listing["available"], true);
+        assert_eq!(listing["installed"], serde_json::json!(["topp"]));
+        assert_eq!(listing["layers"], 24);
+
+        let (status, body) = call("POST", "/admin/samples").await;
+        assert_eq!(status, StatusCode::OK, "{}", String::from_utf8_lossy(&body));
+        let result = serde_json::from_slice::<serde_json::Value>(&body).unwrap();
+        assert_eq!(
+            result["added"],
+            serde_json::json!(["ne", "nurc", "sf", "tiger"]),
+            "topp was there already"
+        );
+        let catalog = runtime.catalog_snapshot().unwrap().1;
+        assert!(catalog.layers.contains_key("sf:roads"));
+        assert!(catalog.layers.contains_key("nurc:mosaic"));
+        assert!(
+            !catalog.layers.contains_key("topp:states"),
+            "existing workspaces stay as they are"
+        );
+        assert!(catalog.layer_groups.contains_key("spearfish"));
+        assert!(
+            !catalog.layer_groups.contains_key("tasmania"),
+            "it needs topp layers"
+        );
+        let (status, body) = call(
+            "GET",
+            "/wms?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=sf:roads&STYLES=&SRS=EPSG:26713&BBOX=589434,4914006,609527,4928063&WIDTH=64&HEIGHT=48&FORMAT=image/png",
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(
+            body.starts_with(b"\x89PNG"),
+            "{}",
+            String::from_utf8_lossy(&body[..body.len().min(200)])
+        );
+
+        let (status, body) = call("POST", "/admin/samples").await;
+        assert_eq!(status, StatusCode::OK);
+        let again = serde_json::from_slice::<serde_json::Value>(&body).unwrap();
+        assert_eq!(
+            again["added"],
+            serde_json::json!([]),
+            "a second install adds nothing"
+        );
     }
 
     #[tokio::test]

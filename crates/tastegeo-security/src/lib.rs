@@ -705,6 +705,372 @@ pub enum OutboundEndpointError {
     Downgrade,
 }
 
+/// Roles every server knows; a security directory may assign them but never removes them.
+pub const BUILTIN_ROLES: [&str; 3] = ["administrator", "reader", "anonymous-reader"];
+const MAX_DIRECTORY_GROUPS: usize = 1_000;
+const MAX_DIRECTORY_ROLES: usize = 1_000;
+
+/// One user managed at runtime (`/rest/security/usergroup`). Only an Argon2id hash is kept.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DirectoryUser {
+    pub password_hash: String,
+    pub enabled: bool,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub roles: BTreeSet<String>,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub groups: BTreeSet<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DirectoryGroup {
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub roles: BTreeSet<String>,
+}
+
+#[derive(Debug, Clone, Copy, Error, PartialEq, Eq)]
+pub enum DirectoryError {
+    #[error("name is invalid")]
+    InvalidName,
+    #[error("password is invalid")]
+    InvalidPassword,
+    #[error("already exists")]
+    Conflict,
+    #[error("not found")]
+    NotFound,
+    #[error("built-in role cannot be removed")]
+    BuiltinRole,
+    #[error("directory is full")]
+    TooMany,
+    #[error("password hashing failed")]
+    HashingFailed,
+}
+
+/// Users, groups and roles managed over REST and kept in the server's durable state, the
+/// `GeoServer` user/group and role services in one place.
+///
+/// A directory user's effective roles are its own roles, its groups' roles, and `reader` plus
+/// `anonymous-reader`, so a signed-in user can read what anonymous or token readers may, and
+/// layer data-access rules narrow it by role.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SecurityDirectory {
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub users: BTreeMap<String, DirectoryUser>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub groups: BTreeMap<String, DirectoryGroup>,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub roles: BTreeSet<String>,
+}
+
+fn valid_directory_name(value: &str, maximum: usize) -> bool {
+    !value.is_empty()
+        && value.len() <= maximum
+        && !value.chars().any(|character| {
+            character.is_control()
+                || character.is_whitespace()
+                || matches!(character, '/' | '\\' | ':' | ',')
+        })
+}
+
+impl SecurityDirectory {
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.users.is_empty() && self.groups.is_empty() && self.roles.is_empty()
+    }
+
+    fn knows_role(&self, role: &str) -> bool {
+        BUILTIN_ROLES.contains(&role) || self.roles.contains(role)
+    }
+
+    /// Checks names, references and stored hashes.
+    ///
+    /// # Errors
+    /// Returns the first invalid name, dangling reference or weak hash.
+    pub fn validate(&self) -> Result<(), DirectoryError> {
+        if self.users.len() > MAX_LOCAL_USERS
+            || self.groups.len() > MAX_DIRECTORY_GROUPS
+            || self.roles.len() > MAX_DIRECTORY_ROLES
+        {
+            return Err(DirectoryError::TooMany);
+        }
+        for role in &self.roles {
+            if !valid_directory_name(role, MAX_ROLE_BYTES) || BUILTIN_ROLES.contains(&role.as_str())
+            {
+                return Err(DirectoryError::InvalidName);
+            }
+        }
+        for (name, group) in &self.groups {
+            if !valid_directory_name(name, MAX_SUBJECT_BYTES)
+                || group.roles.len() > MAX_ROLES_PER_USER
+                || group.roles.iter().any(|role| !self.knows_role(role))
+            {
+                return Err(DirectoryError::InvalidName);
+            }
+        }
+        for (name, user) in &self.users {
+            if !valid_directory_name(name, MAX_SUBJECT_BYTES)
+                || user.roles.len() > MAX_ROLES_PER_USER
+                || user.roles.iter().any(|role| !self.knows_role(role))
+                || user
+                    .groups
+                    .iter()
+                    .any(|group| !self.groups.contains_key(group))
+            {
+                return Err(DirectoryError::InvalidName);
+            }
+            validate_argon2id_hash(&user.password_hash)
+                .map_err(|_| DirectoryError::InvalidPassword)?;
+        }
+        Ok(())
+    }
+
+    /// Roles a user acts with (own, groups', `reader` and `anonymous-reader`); `None` for an
+    /// unknown or disabled user.
+    #[must_use]
+    pub fn effective_roles(&self, user: &str) -> Option<BTreeSet<String>> {
+        let entry = self.users.get(user).filter(|entry| entry.enabled)?;
+        let mut roles = entry.roles.clone();
+        for group in &entry.groups {
+            if let Some(group) = self.groups.get(group) {
+                roles.extend(group.roles.iter().cloned());
+            }
+        }
+        roles.insert("reader".to_owned());
+        roles.insert("anonymous-reader".to_owned());
+        Some(roles)
+    }
+
+    /// Verifies a directory user's password. `None` when the user is not in the directory, so
+    /// the caller can try other authenticators; disabled users and wrong passwords fail.
+    #[must_use]
+    pub fn verify(
+        &self,
+        user: &str,
+        password: &SecretValue,
+    ) -> Option<Result<Principal, DirectoryError>> {
+        let entry = self.users.get(user)?;
+        let checked = (|| {
+            let hash = PasswordHash::new(&entry.password_hash)
+                .map_err(|_| DirectoryError::InvalidPassword)?;
+            local_argon2()
+                .verify_password(password.expose().as_bytes(), &hash)
+                .map_err(|_| DirectoryError::InvalidPassword)?;
+            let roles = self
+                .effective_roles(user)
+                .ok_or(DirectoryError::InvalidPassword)?;
+            Ok(Principal::authenticated(user, roles))
+        })();
+        Some(checked)
+    }
+
+    /// Adds a user with an Argon2id hash of `password`.
+    ///
+    /// # Errors
+    /// Returns a name, password, conflict, capacity or hashing error.
+    pub fn add_user(
+        &mut self,
+        name: &str,
+        password: &SecretValue,
+        enabled: bool,
+    ) -> Result<(), DirectoryError> {
+        if !valid_directory_name(name, MAX_SUBJECT_BYTES) {
+            return Err(DirectoryError::InvalidName);
+        }
+        if self.users.contains_key(name) {
+            return Err(DirectoryError::Conflict);
+        }
+        if self.users.len() >= MAX_LOCAL_USERS {
+            return Err(DirectoryError::TooMany);
+        }
+        let password_hash = hash_directory_password(password)?;
+        self.users.insert(
+            name.to_owned(),
+            DirectoryUser {
+                password_hash,
+                enabled,
+                roles: BTreeSet::new(),
+                groups: BTreeSet::new(),
+            },
+        );
+        Ok(())
+    }
+
+    /// Changes a user's password and/or enabled flag.
+    ///
+    /// # Errors
+    /// Returns a not-found, password or hashing error.
+    pub fn update_user(
+        &mut self,
+        name: &str,
+        password: Option<&SecretValue>,
+        enabled: Option<bool>,
+    ) -> Result<(), DirectoryError> {
+        let password_hash = password.map(hash_directory_password).transpose()?;
+        let user = self.users.get_mut(name).ok_or(DirectoryError::NotFound)?;
+        if let Some(password_hash) = password_hash {
+            user.password_hash = password_hash;
+        }
+        if let Some(enabled) = enabled {
+            user.enabled = enabled;
+        }
+        Ok(())
+    }
+
+    /// Removes a user.
+    ///
+    /// # Errors
+    /// Returns [`DirectoryError::NotFound`] for an unknown user.
+    pub fn remove_user(&mut self, name: &str) -> Result<(), DirectoryError> {
+        self.users
+            .remove(name)
+            .map(|_| ())
+            .ok_or(DirectoryError::NotFound)
+    }
+
+    /// Adds an empty group.
+    ///
+    /// # Errors
+    /// Returns a name, conflict or capacity error.
+    pub fn add_group(&mut self, name: &str) -> Result<(), DirectoryError> {
+        if !valid_directory_name(name, MAX_SUBJECT_BYTES) {
+            return Err(DirectoryError::InvalidName);
+        }
+        if self.groups.contains_key(name) {
+            return Err(DirectoryError::Conflict);
+        }
+        if self.groups.len() >= MAX_DIRECTORY_GROUPS {
+            return Err(DirectoryError::TooMany);
+        }
+        self.groups
+            .insert(name.to_owned(), DirectoryGroup::default());
+        Ok(())
+    }
+
+    /// Removes a group and its memberships.
+    ///
+    /// # Errors
+    /// Returns [`DirectoryError::NotFound`] for an unknown group.
+    pub fn remove_group(&mut self, name: &str) -> Result<(), DirectoryError> {
+        self.groups.remove(name).ok_or(DirectoryError::NotFound)?;
+        for user in self.users.values_mut() {
+            user.groups.remove(name);
+        }
+        Ok(())
+    }
+
+    /// Adds a role name.
+    ///
+    /// # Errors
+    /// Returns a name, conflict (also for built-in roles) or capacity error.
+    pub fn add_role(&mut self, name: &str) -> Result<(), DirectoryError> {
+        if !valid_directory_name(name, MAX_ROLE_BYTES) {
+            return Err(DirectoryError::InvalidName);
+        }
+        if self.knows_role(name) {
+            return Err(DirectoryError::Conflict);
+        }
+        if self.roles.len() >= MAX_DIRECTORY_ROLES {
+            return Err(DirectoryError::TooMany);
+        }
+        self.roles.insert(name.to_owned());
+        Ok(())
+    }
+
+    /// Removes a role and every assignment of it.
+    ///
+    /// # Errors
+    /// Returns a built-in or not-found error.
+    pub fn remove_role(&mut self, name: &str) -> Result<(), DirectoryError> {
+        if BUILTIN_ROLES.contains(&name) {
+            return Err(DirectoryError::BuiltinRole);
+        }
+        if !self.roles.remove(name) {
+            return Err(DirectoryError::NotFound);
+        }
+        for user in self.users.values_mut() {
+            user.roles.remove(name);
+        }
+        for group in self.groups.values_mut() {
+            group.roles.remove(name);
+        }
+        Ok(())
+    }
+
+    /// Gives a user (`group == false`) or a group a role, or takes it away (`assign == false`).
+    ///
+    /// # Errors
+    /// Returns a not-found error for an unknown role, user or group, or too many roles.
+    pub fn set_role(
+        &mut self,
+        role: &str,
+        member: &str,
+        group: bool,
+        assign: bool,
+    ) -> Result<(), DirectoryError> {
+        if !self.knows_role(role) {
+            return Err(DirectoryError::NotFound);
+        }
+        let roles = if group {
+            &mut self
+                .groups
+                .get_mut(member)
+                .ok_or(DirectoryError::NotFound)?
+                .roles
+        } else {
+            &mut self
+                .users
+                .get_mut(member)
+                .ok_or(DirectoryError::NotFound)?
+                .roles
+        };
+        if assign {
+            if !roles.contains(role) && roles.len() >= MAX_ROLES_PER_USER {
+                return Err(DirectoryError::TooMany);
+            }
+            roles.insert(role.to_owned());
+        } else {
+            roles.remove(role);
+        }
+        Ok(())
+    }
+
+    /// Adds a user to a group or removes it.
+    ///
+    /// # Errors
+    /// Returns a not-found error for an unknown user or group.
+    pub fn set_membership(
+        &mut self,
+        user: &str,
+        group: &str,
+        member: bool,
+    ) -> Result<(), DirectoryError> {
+        if !self.groups.contains_key(group) {
+            return Err(DirectoryError::NotFound);
+        }
+        let entry = self.users.get_mut(user).ok_or(DirectoryError::NotFound)?;
+        if member {
+            entry.groups.insert(group.to_owned());
+        } else {
+            entry.groups.remove(group);
+        }
+        Ok(())
+    }
+}
+
+fn hash_directory_password(password: &SecretValue) -> Result<String, DirectoryError> {
+    let value = password.expose();
+    if value.len() < 8 || value.len() > MAX_PASSWORD_BYTES {
+        return Err(DirectoryError::InvalidPassword);
+    }
+    let salt = SaltString::generate(&mut OsRng);
+    local_argon2()
+        .hash_password(value.as_bytes(), &salt)
+        .map(|hash| hash.to_string())
+        .map_err(|_| DirectoryError::HashingFailed)
+}
+
 /// Maximum number of layer data-access rules kept by one server.
 pub const MAX_LAYER_RULES: usize = 10_000;
 /// Role that layer rules never restrict.
@@ -896,6 +1262,96 @@ impl LayerRules {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn security_directory_manages_users_groups_roles_and_verifies() {
+        let secret = |value: &str| SecretValue::from_owned(value.to_owned()).unwrap();
+        let mut directory = SecurityDirectory::default();
+        directory.add_role("ROLE_ANALYST").unwrap();
+        assert_eq!(directory.add_role("reader"), Err(DirectoryError::Conflict));
+        directory.add_group("analysts").unwrap();
+        directory
+            .set_role("ROLE_ANALYST", "analysts", true, true)
+            .unwrap();
+        directory
+            .add_user("kim", &secret("long-password-1"), true)
+            .unwrap();
+        assert_eq!(
+            directory.add_user("kim", &secret("long-password-1"), true),
+            Err(DirectoryError::Conflict)
+        );
+        assert_eq!(
+            directory.add_user("lee", &secret("short"), true),
+            Err(DirectoryError::InvalidPassword)
+        );
+        assert_eq!(
+            directory.add_user("bad name", &secret("long-password-1"), true),
+            Err(DirectoryError::InvalidName)
+        );
+        directory.set_membership("kim", "analysts", true).unwrap();
+        directory.validate().unwrap();
+
+        let principal = directory
+            .verify("kim", &secret("long-password-1"))
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            principal.roles,
+            BTreeSet::from([
+                "ROLE_ANALYST".to_owned(),
+                "anonymous-reader".to_owned(),
+                "reader".to_owned()
+            ])
+        );
+        assert!(
+            directory
+                .verify("kim", &secret("wrong-password"))
+                .unwrap()
+                .is_err()
+        );
+        assert!(
+            directory
+                .verify("nobody", &secret("long-password-1"))
+                .is_none(),
+            "others fall through"
+        );
+        directory.update_user("kim", None, Some(false)).unwrap();
+        assert!(
+            directory
+                .verify("kim", &secret("long-password-1"))
+                .unwrap()
+                .is_err(),
+            "disabled"
+        );
+        assert_eq!(directory.effective_roles("kim"), None);
+
+        assert_eq!(
+            directory.remove_role("reader"),
+            Err(DirectoryError::BuiltinRole)
+        );
+        directory.remove_role("ROLE_ANALYST").unwrap();
+        assert!(directory.groups["analysts"].roles.is_empty());
+        directory.remove_group("analysts").unwrap();
+        assert!(directory.users["kim"].groups.is_empty());
+        assert!(
+            !directory.users["kim"]
+                .password_hash
+                .contains("long-password-1")
+        );
+        assert!(
+            directory.users["kim"]
+                .password_hash
+                .starts_with("$argon2id$")
+        );
+        let mut broken = directory.clone();
+        broken
+            .users
+            .get_mut("kim")
+            .unwrap()
+            .roles
+            .insert("ROLE_MISSING".to_owned());
+        assert_eq!(broken.validate(), Err(DirectoryError::InvalidName));
+    }
+
     #[test]
     fn layer_rules_narrow_access_most_specific_first() {
         let map = BTreeMap::from([

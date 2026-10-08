@@ -226,6 +226,11 @@ New-Item -ItemType Directory -Force -Path $migrationRoot | Out-Null
 if ($null -eq (Read-EnvironmentValue $serverEnvironment 'TASTEGEO_MIGRATION_ROOT')) {
     [IO.File]::AppendAllText($serverEnvironment, "TASTEGEO_MIGRATION_ROOT=$migrationRoot`r`n", (New-Object Text.UTF8Encoding($false)))
 }
+# 관리 콘솔의 「샘플 넣기」 — 설치 폴더의 GeoServer 샘플(읽기 전용)을 쓰는 중인 서버에도 등록한다.
+if ((Test-Path -LiteralPath $sampleData -PathType Container) -and
+    $null -eq (Read-EnvironmentValue $serverEnvironment 'TASTEGEO_SAMPLE_DATA_DIR')) {
+    [IO.File]::AppendAllText($serverEnvironment, "TASTEGEO_SAMPLE_DATA_DIR=$sampleData`r`n", (New-Object Text.UTF8Encoding($false)))
+}
 
 # 관리자 웹 환경 — 첫 관리자 비밀번호는 setup\initial-admin-password 에만 평문으로 남는다(관리자만 읽음).
 $adminEnvironment = Join-Path $configurationRoot 'admin.env'
