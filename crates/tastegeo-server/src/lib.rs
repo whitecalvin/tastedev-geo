@@ -440,6 +440,15 @@ pub struct DurableRestState {
         skip_serializing_if = "tastegeo_security::SecurityDirectory::is_empty"
     )]
     pub security: tastegeo_security::SecurityDirectory,
+    /// Save counter of the shared state file; servers in a cluster read newer revisions written by
+    /// the others and refuse to overwrite them. Assigned on save; absent in older files.
+    #[serde(default, skip_serializing_if = "is_zero_revision")]
+    pub revision: u64,
+}
+
+#[allow(clippy::trivially_copy_pass_by_ref)] // serde's skip_serializing_if passes a reference.
+fn is_zero_revision(revision: &u64) -> bool {
+    *revision == 0
 }
 
 impl DurableRestState {
@@ -454,6 +463,7 @@ impl DurableRestState {
             wcs: None,
             layer_rules: std::collections::BTreeMap::new(),
             security: tastegeo_security::SecurityDirectory::default(),
+            revision: 0,
         }
     }
 
@@ -485,9 +495,64 @@ impl DurableRestState {
 }
 
 /// Bounded, atomic storage for REST-managed runtime state.
+///
+/// Several servers may share one state file (cluster configuration sync). Each save takes a
+/// sibling `.lock` file, and is refused with [`DurableRestStateError::Stale`] when the file holds
+/// a revision this server has not applied yet, so no server overwrites another's change.
 pub struct DurableRestStateStore {
     path: PathBuf,
     max_bytes: usize,
+    /// Revision of the document this server last loaded, applied or wrote.
+    seen: AtomicU64,
+    /// Woken when a save meets a newer revision, so the cluster sync applies it at once.
+    stale_signal: Option<Arc<tokio::sync::Notify>>,
+}
+
+/// A lock file older than this is left over from a stopped server and is taken over.
+const STATE_LOCK_STALE_AFTER: Duration = Duration::from_secs(30);
+/// How long a save waits for another server's lock.
+const STATE_LOCK_WAIT: Duration = Duration::from_secs(5);
+
+struct StateLock(PathBuf);
+
+impl StateLock {
+    fn acquire(path: PathBuf) -> Result<Self, DurableRestStateError> {
+        let started = Instant::now();
+        loop {
+            match std::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&path)
+            {
+                Ok(mut file) => {
+                    let _ = write!(file, "{}", std::process::id());
+                    return Ok(Self(path));
+                }
+                Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
+                    let abandoned = std::fs::metadata(&path)
+                        .and_then(|metadata| metadata.modified())
+                        .ok()
+                        .and_then(|modified| modified.elapsed().ok())
+                        .is_some_and(|age| age > STATE_LOCK_STALE_AFTER);
+                    if abandoned {
+                        let _ = std::fs::remove_file(&path);
+                        continue;
+                    }
+                    if started.elapsed() > STATE_LOCK_WAIT {
+                        return Err(DurableRestStateError::Busy);
+                    }
+                    std::thread::sleep(Duration::from_millis(25));
+                }
+                Err(_) => return Err(DurableRestStateError::Io),
+            }
+        }
+    }
+}
+
+impl Drop for StateLock {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -519,7 +584,45 @@ impl DurableRestStateStore {
         if canonical_parent.starts_with(&canonical_source) {
             return Err(DurableRestStateError::UnsafePath);
         }
-        Ok(Self { path, max_bytes })
+        Ok(Self {
+            path,
+            max_bytes,
+            seen: AtomicU64::new(0),
+            stale_signal: None,
+        })
+    }
+
+    /// Wakes `signal` whenever a save meets a revision written by another server.
+    #[must_use]
+    pub fn with_stale_signal(mut self, signal: Arc<tokio::sync::Notify>) -> Self {
+        self.stale_signal = Some(signal);
+        self
+    }
+
+    /// The state file this store writes.
+    #[must_use]
+    pub fn path(&self) -> &std::path::Path {
+        &self.path
+    }
+
+    /// Revision of the document this server last loaded, applied or wrote.
+    #[must_use]
+    pub fn seen_revision(&self) -> u64 {
+        self.seen.load(Ordering::SeqCst)
+    }
+
+    fn mark_seen(&self, revision: u64) {
+        self.seen.store(revision, Ordering::SeqCst);
+    }
+
+    /// The state file's document when another server wrote a revision this one has not seen.
+    ///
+    /// # Errors
+    /// Returns a stable I/O, size, syntax, schema, or validation error.
+    pub fn load_newer(&self) -> Result<Option<DurableRestState>, DurableRestStateError> {
+        Ok(self
+            .load()?
+            .filter(|state| state.revision > self.seen_revision()))
     }
 
     /// Loads and validates a bounded state document. Missing state is not an error.
@@ -535,6 +638,14 @@ impl DurableRestStateStore {
     /// # Errors
     /// Returns the primary error when no valid backup is available.
     pub fn load_recovering(&self) -> Result<DurableRestRecovery, DurableRestStateError> {
+        let recovery = self.load_recovering_document()?;
+        if let Some(state) = &recovery.state {
+            self.mark_seen(state.revision);
+        }
+        Ok(recovery)
+    }
+
+    fn load_recovering_document(&self) -> Result<DurableRestRecovery, DurableRestStateError> {
         match self.load() {
             Ok(Some(state)) => Ok(DurableRestRecovery {
                 state: Some(state),
@@ -596,17 +707,31 @@ impl DurableRestStateStore {
     /// Returns a stable validation, size, serialization, or I/O error.
     pub fn save(&self, state: &DurableRestState) -> Result<(), DurableRestStateError> {
         state.validate()?;
+        let mut lock_path = self.path.as_os_str().to_os_string();
+        lock_path.push(".lock");
+        let _lock = StateLock::acquire(lock_path.into())?;
+        let previous = self.load().ok().flatten();
+        let current = previous.as_ref().map_or(0, |previous| previous.revision);
+        if current > self.seen_revision() {
+            if let Some(signal) = &self.stale_signal {
+                signal.notify_one();
+            }
+            return Err(DurableRestStateError::Stale);
+        }
+        let mut next = state.clone();
+        next.revision = current.max(self.seen_revision()) + 1;
         let bytes =
-            serde_json::to_vec_pretty(state).map_err(|_| DurableRestStateError::Serialization)?;
+            serde_json::to_vec_pretty(&next).map_err(|_| DurableRestStateError::Serialization)?;
         if bytes.len() > self.max_bytes {
             return Err(DurableRestStateError::TooLarge);
         }
-        if let Ok(Some(previous)) = self.load() {
+        if let Some(previous) = previous {
             let backup = serde_json::to_vec_pretty(&previous)
                 .map_err(|_| DurableRestStateError::Serialization)?;
             atomic_state_replace(&self.backup_path(), &backup)?;
         }
         atomic_state_replace(&self.path, &bytes)?;
+        self.mark_seen(next.revision);
         Ok(())
     }
 }
@@ -657,6 +782,10 @@ pub enum DurableRestStateError {
     Serialization,
     #[error("runtime state I/O failed")]
     Io,
+    #[error("runtime state was changed by another server; it is applied shortly")]
+    Stale,
+    #[error("runtime state is locked by another server")]
+    Busy,
 }
 
 #[derive(Clone, Copy, Debug, Error, PartialEq, Eq)]
@@ -1019,6 +1148,7 @@ impl ReloadableOwsHandler {
                 .service_settings(tastegeo_ogc_common::Service::Wcs),
             layer_rules,
             security,
+            revision: 0,
         }
     }
 
@@ -1163,9 +1293,43 @@ impl ReloadableOwsHandler {
                         .security
                         .clone()
                         .unwrap_or_else(|| self.security_directory()),
+                    revision: 0,
                 })
-                .map_err(|_| CatalogCommitError::Persistence)?;
+                .map_err(|error| match error {
+                    DurableRestStateError::Stale => CatalogCommitError::Stale,
+                    _ => CatalogCommitError::Persistence,
+                })?;
         }
+        Ok(self.install_staged(&mut active, staged, handler))
+    }
+
+    /// Publishes a state another server wrote to the shared state file, without writing it back.
+    fn commit_synced_catalog(
+        &self,
+        staged: StagedCatalogMutation,
+        handler: Arc<dyn OwsHandler>,
+        revision: u64,
+    ) -> Result<u64, CatalogCommitError> {
+        let mut active = self
+            .active
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if active.generation != staged.expected_generation {
+            return Err(CatalogCommitError::Stale);
+        }
+        let generation = self.install_staged(&mut active, staged, handler);
+        if let Some(store) = &self.durable_store {
+            store.mark_seen(revision);
+        }
+        Ok(generation)
+    }
+
+    fn install_staged(
+        &self,
+        active: &mut RuntimeSnapshot,
+        staged: StagedCatalogMutation,
+        handler: Arc<dyn OwsHandler>,
+    ) -> u64 {
         if let Some(directory) = staged.security {
             *self
                 .security
@@ -1181,7 +1345,13 @@ impl ReloadableOwsHandler {
         active.handler = handler;
         active.catalog = Some(Arc::new(staged.catalog));
         active.generation += 1;
-        Ok(active.generation)
+        active.generation
+    }
+
+    /// The shared state file store, when this server runs on durable state.
+    #[must_use]
+    pub fn durable_store(&self) -> Option<&DurableRestStateStore> {
+        self.durable_store.as_ref()
     }
 
     /// Atomically publishes a completely constructed handler snapshot.
@@ -11709,6 +11879,8 @@ pub struct AppState {
     /// Read-only sample data directory shipped with the installers (`TASTEGEO_SAMPLE_DATA_DIR`).
     sample_data_root: Option<Arc<std::path::PathBuf>>,
     reload_trigger: Option<Arc<dyn ReloadTrigger>>,
+    /// Cluster configuration sync over a shared state file (`/admin/cluster`).
+    cluster: Option<Arc<ClusterSync>>,
 }
 
 impl AppState {
@@ -11735,7 +11907,27 @@ impl AppState {
             data_dir_root: None,
             sample_data_root: None,
             reload_trigger: None,
+            cluster: None,
         }
+    }
+
+    /// Turns on cluster configuration sync: this server, named `node`, checks the shared state
+    /// file every `interval` (and at once when `wake` is notified) and applies what other servers
+    /// wrote. Needs durable state and a catalog rebuilder.
+    #[must_use]
+    pub fn with_cluster_sync(
+        mut self,
+        node: String,
+        interval: Duration,
+        wake: Arc<tokio::sync::Notify>,
+    ) -> Self {
+        self.cluster = Some(Arc::new(ClusterSync {
+            node,
+            interval,
+            wake,
+            status: StdMutex::new(ClusterStatus::default()),
+        }));
+        self
     }
 
     #[must_use]
@@ -12430,6 +12622,11 @@ pub fn router(state: AppState) -> Router {
         .route(
             "/admin/samples",
             get(admin_samples).post(admin_install_samples),
+        )
+        .route("/admin/cluster", get(admin_cluster))
+        .route(
+            "/admin/cluster/sync",
+            axum::routing::post(admin_cluster_sync),
         )
         .route("/admin/migration/sources", get(admin_migration_sources))
         .route(
@@ -14087,6 +14284,7 @@ async fn admin_state_export(State(state): State<AppState>, headers: HeaderMap) -
         wcs: runtime.service_settings(tastegeo_ogc_common::Service::Wcs),
         layer_rules: runtime.layer_rules().to_map(),
         security: runtime.security_directory(),
+        revision: 0,
     };
     let Ok(body) = serde_json::to_vec_pretty(&document) else {
         return (
@@ -14211,6 +14409,231 @@ async fn admin_state_restore(
         &serde_json::json!({ "dryRun": false, "generation": next, "summary": summary }),
         state.limits.max_output_bytes,
     )
+}
+
+// ── Cluster configuration sync (/admin/cluster) ───────────────────────────────────────────
+//
+// Servers behind one load balancer share a state file (TASTEGEO_STATE_PATH on a shared disk).
+// Every save raises the file's revision under a lock file; each server checks the file every few
+// seconds and, when another server wrote a newer revision, rebuilds and publishes it like a state
+// restore (catalog, service settings, layer rules, users). A save that meets an unapplied revision
+// is refused and wakes the sync, so nobody overwrites another server's change.
+//
+// GET  /admin/cluster       this server's name, applied revision, the file's revision, last check.
+// POST /admin/cluster/sync  checks the shared file now.
+
+pub struct ClusterSync {
+    node: String,
+    interval: Duration,
+    wake: Arc<tokio::sync::Notify>,
+    status: StdMutex<ClusterStatus>,
+}
+
+#[derive(Clone, Debug, Default)]
+struct ClusterStatus {
+    last_check: Option<std::time::SystemTime>,
+    last_applied: Option<std::time::SystemTime>,
+    applied: u64,
+    last_error: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, Error, PartialEq, Eq)]
+pub enum ClusterSyncError {
+    #[error("cluster sync needs durable runtime state")]
+    Unavailable,
+    #[error("the shared state file could not be read")]
+    Read,
+    #[error("the shared state could not be activated on this server")]
+    Activation,
+    #[error("the catalog changed meanwhile; retried on the next check")]
+    Changed,
+}
+
+fn unix_seconds(time: Option<std::time::SystemTime>) -> Option<u64> {
+    time.and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|elapsed| elapsed.as_secs())
+}
+
+/// Applies a newer revision of the shared state file, if another server wrote one.
+/// Returns the new runtime generation when something was applied.
+///
+/// # Errors
+/// Returns a stable error and keeps the running configuration.
+pub async fn sync_cluster_state(state: &AppState) -> Result<Option<u64>, ClusterSyncError> {
+    let (Some(runtime), Some(rebuilder)) = (
+        state.rest_catalog.as_ref(),
+        state.catalog_rebuilder.as_ref(),
+    ) else {
+        return Err(ClusterSyncError::Unavailable);
+    };
+    let Some(store) = runtime.durable_store() else {
+        return Err(ClusterSyncError::Unavailable);
+    };
+    let _guard = state.catalog_mutation_gate.lock().await;
+    let Some(document) = store.load_newer().map_err(|_| ClusterSyncError::Read)? else {
+        return Ok(None);
+    };
+    let revision = document.revision;
+    let rules = tastegeo_security::LayerRules::from_map(&document.layer_rules)
+        .map_err(|_| ClusterSyncError::Read)?;
+    let Some((generation, _)) = runtime.catalog_snapshot() else {
+        return Err(ClusterSyncError::Unavailable);
+    };
+    let mut staged = runtime
+        .stage_catalog_replacement(generation, document.catalog)
+        .map_err(|_| ClusterSyncError::Read)?;
+    staged.settings = [document.wms, document.wfs, document.wmts, document.wcs];
+    staged.layer_rules = Some(rules);
+    staged.security = Some(document.security);
+    let handler = rebuilder
+        .rebuild(&staged)
+        .await
+        .map_err(|_| ClusterSyncError::Activation)?;
+    let next = runtime
+        .commit_synced_catalog(staged, handler, revision)
+        .map_err(|_| ClusterSyncError::Changed)?;
+    Ok(Some(next))
+}
+
+/// One cluster check with its status and log line.
+async fn cluster_check(
+    state: &AppState,
+    cluster: &ClusterSync,
+) -> Result<Option<u64>, ClusterSyncError> {
+    let result = sync_cluster_state(state).await;
+    let now = std::time::SystemTime::now();
+    {
+        let mut status = cluster
+            .status
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        status.last_check = Some(now);
+        match &result {
+            Ok(Some(_)) => {
+                status.last_applied = Some(now);
+                status.applied += 1;
+                status.last_error = None;
+            }
+            Ok(None) => status.last_error = None,
+            Err(error) => status.last_error = Some(error.to_string()),
+        }
+    }
+    if let Some(log) = &state.log_buffer {
+        let revision = state
+            .rest_catalog
+            .as_ref()
+            .and_then(|runtime| runtime.durable_store())
+            .map_or(0, DurableRestStateStore::seen_revision);
+        match &result {
+            Ok(Some(generation)) => log.server(
+                LogLevel::Info,
+                format!(
+                    "cluster: applied shared state revision {revision} (generation {generation})"
+                ),
+            ),
+            Err(error) => log.server(LogLevel::Warn, format!("cluster: {error}")),
+            Ok(None) => {}
+        }
+    }
+    result
+}
+
+/// Checks the shared state file every interval, or at once when woken, until `shutdown` turns true.
+pub async fn run_cluster_sync(state: AppState, mut shutdown: tokio::sync::watch::Receiver<bool>) {
+    let Some(cluster) = state.cluster.clone() else {
+        return;
+    };
+    loop {
+        tokio::select! {
+            () = tokio::time::sleep(cluster.interval) => {}
+            () = cluster.wake.notified() => {}
+            _ = shutdown.changed() => {}
+        }
+        if *shutdown.borrow() {
+            return;
+        }
+        let _ = cluster_check(&state, &cluster).await;
+    }
+}
+
+fn cluster_document(state: &AppState, cluster: Option<&ClusterSync>) -> serde_json::Value {
+    let store = state
+        .rest_catalog
+        .as_ref()
+        .and_then(|runtime| runtime.durable_store());
+    let Some(cluster) = cluster else {
+        return serde_json::json!({
+            "enabled": false,
+            "durable": store.is_some(),
+            "revision": store.map(DurableRestStateStore::seen_revision),
+        });
+    };
+    let status = cluster
+        .status
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .clone();
+    let file_revision = store
+        .and_then(|store| store.load().ok().flatten())
+        .map(|document| document.revision);
+    serde_json::json!({
+        "enabled": true,
+        "durable": store.is_some(),
+        "node": cluster.node,
+        "intervalSeconds": cluster.interval.as_secs(),
+        "revision": store.map(DurableRestStateStore::seen_revision),
+        "fileRevision": file_revision,
+        "lastCheck": unix_seconds(status.last_check),
+        "lastApplied": unix_seconds(status.last_applied),
+        "applied": status.applied,
+        "lastError": status.last_error,
+    })
+}
+
+async fn admin_cluster(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let principal = rest_principal!(
+        &state,
+        &headers,
+        Action::Read,
+        authorize_rest_collection(&state, &headers, Action::Read, BACKUP_COLLECTION)
+    );
+    let cluster = state.cluster.clone();
+    let document = tokio::task::spawn_blocking({
+        let state = state.clone();
+        move || cluster_document(&state, cluster.as_deref())
+    })
+    .await
+    .unwrap_or_else(|_| serde_json::json!({ "enabled": false }));
+    emit_rest_success(&state, &headers, &principal, Action::Read, "cluster-read");
+    bounded_json(&document, 64 * 1024)
+}
+
+async fn admin_cluster_sync(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let principal = rest_principal!(
+        &state,
+        &headers,
+        Action::Write,
+        authorize_rest_collection(&state, &headers, Action::Write, BACKUP_COLLECTION)
+    );
+    let Some(cluster) = state.cluster.clone() else {
+        return (
+            StatusCode::NOT_FOUND,
+            "cluster sync is off (TASTEGEO_CLUSTER_SYNC_SECONDS)",
+        )
+            .into_response();
+    };
+    let result = cluster_check(&state, &cluster).await;
+    emit_rest_success(&state, &headers, &principal, Action::Write, "cluster-sync");
+    match result {
+        Ok(generation) => bounded_json(
+            &serde_json::json!({ "applied": generation.is_some(), "generation": generation }),
+            64 * 1024,
+        ),
+        Err(ClusterSyncError::Changed) => {
+            (StatusCode::CONFLICT, ClusterSyncError::Changed.to_string()).into_response()
+        }
+        Err(error) => (StatusCode::UNPROCESSABLE_ENTITY, error.to_string()).into_response(),
+    }
 }
 
 // ── GeoServer sample data (/admin/samples) ────────────────────────────────────────────────
@@ -25906,7 +26329,14 @@ mod tests {
 
         let first = DurableRestState::new(tastegeo_catalog::Catalog::default());
         store.save(&first).unwrap();
-        assert_eq!(store.load().unwrap(), Some(first));
+        // Each save raises the file's revision.
+        assert_eq!(
+            store.load().unwrap(),
+            Some(DurableRestState {
+                revision: 1,
+                ..first
+            })
+        );
 
         let mut second = DurableRestState::new(tastegeo_catalog::Catalog::default());
         second.wms = Some(RuntimeServiceSettings {
@@ -25917,7 +26347,13 @@ mod tests {
             max_features: None,
         });
         store.save(&second).unwrap();
-        assert_eq!(store.load().unwrap(), Some(second));
+        assert_eq!(
+            store.load().unwrap(),
+            Some(DurableRestState {
+                revision: 2,
+                ..second
+            })
+        );
     }
 
     #[test]
@@ -25940,7 +26376,10 @@ mod tests {
         assert_eq!(
             store.load_recovering().unwrap(),
             DurableRestRecovery {
-                state: Some(first),
+                state: Some(DurableRestState {
+                    revision: 1,
+                    ..first
+                }),
                 used_backup: true,
             }
         );
@@ -37976,6 +38415,167 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(read(response).await["configured"], false);
+    }
+
+    #[test]
+    fn shared_state_file_refuses_saves_over_unseen_revisions() {
+        let state_dir = tempfile::tempdir().unwrap();
+        let source = tempfile::tempdir().unwrap();
+        let first = durable_store(state_dir.path(), source.path(), 1024 * 1024);
+        let signal = Arc::new(tokio::sync::Notify::new());
+        let second = durable_store(state_dir.path(), source.path(), 1024 * 1024)
+            .with_stale_signal(signal.clone());
+        let state = DurableRestState::new(tastegeo_catalog::Catalog::default());
+        first.save(&state).unwrap();
+        assert_eq!(first.seen_revision(), 1);
+        assert_eq!(second.save(&state), Err(DurableRestStateError::Stale));
+        assert_eq!(second.load_newer().unwrap().unwrap().revision, 1);
+        assert!(first.load_newer().unwrap().is_none());
+        second.mark_seen(1);
+        second.save(&state).unwrap();
+        assert_eq!(second.seen_revision(), 2);
+        assert_eq!(first.save(&state), Err(DurableRestStateError::Stale));
+        assert!(!state_dir.path().join("rest-state.json.lock").exists());
+        // A lock left by a stopped server is taken over once it is old; a fresh one waits.
+        std::fs::write(state_dir.path().join("rest-state.json.lock"), "1").unwrap();
+        let started = Instant::now();
+        assert_eq!(second.save(&state), Err(DurableRestStateError::Busy));
+        assert!(started.elapsed() >= STATE_LOCK_WAIT);
+        std::fs::remove_file(state_dir.path().join("rest-state.json.lock")).unwrap();
+    }
+
+    /// Two servers on one shared state file pick up each other's changes.
+    #[tokio::test]
+    #[allow(clippy::too_many_lines)]
+    async fn cluster_servers_sync_configuration_through_the_shared_state_file() {
+        let state_dir = tempfile::tempdir().unwrap();
+        let source = tempfile::tempdir().unwrap();
+        let grants = [Action::Read, Action::Write]
+            .into_iter()
+            .flat_map(|action| {
+                ["workspaces", "backup"].map(|collection| tastegeo_security::Grant {
+                    role: "reader".to_owned(),
+                    action,
+                    resource: SecuredResource {
+                        service: "REST".to_owned(),
+                        workspace: None,
+                        layer: Some(collection.to_owned()),
+                    },
+                })
+            })
+            .collect::<Vec<_>>();
+        let node = |name: &str| {
+            let runtime = Arc::new(
+                ReloadableOwsHandler::new_with_catalog(
+                    Arc::new(NamedOwsHandler("ows")),
+                    tastegeo_catalog::Catalog::default(),
+                )
+                .with_durable_store(durable_store(
+                    state_dir.path(),
+                    source.path(),
+                    1024 * 1024,
+                )),
+            );
+            let state = AppState::new(RequestLimits::default())
+                .with_security(
+                    Arc::new(TestAuthenticator),
+                    Arc::new(Policy::new(grants.clone())),
+                )
+                .with_ows_handler(runtime.clone())
+                .with_rest_catalog(runtime.clone())
+                .with_catalog_rebuilder(Arc::new(CatalogRebuilder::new(
+                    "http://localhost/ows".to_owned(),
+                    OwsBootstrapLimits::default(),
+                )))
+                .with_cluster_sync(
+                    name.to_owned(),
+                    Duration::from_secs(3600),
+                    Arc::new(tokio::sync::Notify::new()),
+                );
+            (runtime, state)
+        };
+        let (first, first_state) = node("geo-a");
+        let (second, second_state) = node("geo-b");
+        let first_app = router(first_state.clone());
+        let second_app = router(second_state.clone());
+        let create = |name: &str| {
+            Request::post("/rest/workspaces.json")
+                .header("content-type", "application/json")
+                .body(Body::from(format!(
+                    r#"{{"workspace":{{"name":"{name}"}}}}"#
+                )))
+                .unwrap()
+        };
+        assert_eq!(
+            first_app
+                .clone()
+                .oneshot(create("roads"))
+                .await
+                .unwrap()
+                .status(),
+            StatusCode::CREATED
+        );
+        // The other server has not applied revision 1 yet, so its own change is refused.
+        assert_ne!(
+            second_app
+                .clone()
+                .oneshot(create("rivers"))
+                .await
+                .unwrap()
+                .status(),
+            StatusCode::CREATED
+        );
+        let mut rules = tastegeo_security::LayerRules::default();
+        rules.set("roads.*.r", "reader").unwrap();
+        assert_eq!(
+            second.replace_layer_rules(rules.clone()),
+            Err(DurableRestStateError::Stale)
+        );
+
+        let response = second_app
+            .clone()
+            .oneshot(
+                Request::post("/admin/cluster/sync")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = to_bytes(response.into_body(), 64 * 1024).await.unwrap();
+        let body = serde_json::from_slice::<serde_json::Value>(&body).unwrap();
+        assert_eq!(body["applied"], true);
+        let (_, catalog) = second.catalog_snapshot().unwrap();
+        assert!(catalog.workspaces.contains_key("roads"));
+        assert_eq!(sync_cluster_state(&second_state).await, Ok(None));
+
+        // Now the second server writes, and the first one follows.
+        assert_eq!(
+            second_app
+                .clone()
+                .oneshot(create("rivers"))
+                .await
+                .unwrap()
+                .status(),
+            StatusCode::CREATED
+        );
+        second.replace_layer_rules(rules).unwrap();
+        assert!(sync_cluster_state(&first_state).await.unwrap().is_some());
+        let (_, catalog) = first.catalog_snapshot().unwrap();
+        assert!(catalog.workspaces.contains_key("rivers"));
+        assert_eq!(first.layer_rules().to_map()["roads.*.r"], "reader");
+
+        let response = first_app
+            .oneshot(Request::get("/admin/cluster").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = to_bytes(response.into_body(), 64 * 1024).await.unwrap();
+        let body = serde_json::from_slice::<serde_json::Value>(&body).unwrap();
+        assert_eq!(body["enabled"], true);
+        assert_eq!(body["node"], "geo-a");
+        assert_eq!(body["revision"], body["fileRevision"]);
+        assert_eq!(body["revision"], 3);
     }
 
     #[tokio::test]

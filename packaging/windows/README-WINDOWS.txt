@@ -56,6 +56,15 @@ the admin console when you no longer need them. Sources: sample-data\SOURCES.rst
 On a server already in use, add them any time from Admin > System > Operations > GeoServer sample data
 (registered from the read-only sample-data folder; existing workspaces are left alone).
 
+Cluster (configuration sync): to run several servers behind one load balancer, give every server the
+same data_dir and a state_path on a shared disk in config\native.json (for example
+"\\\\fileserver\\tastegeo\\runtime-state.json"), and add to config\server.env:
+  TASTEGEO_CLUSTER_SYNC_SECONDS=5     how often each server checks the shared state file
+  TASTEGEO_NODE_NAME=geo-a            optional, shown in Admin > System > Operations
+A change made on one server reaches the others within that interval; a change on a server that has
+not applied a newer one yet is refused until it has. Run the same TASTEGEO version on every server.
+Tile caches stay per server.
+
 Operators, roles, audit and SSO
 -------------------------------
 The admin.env administrator can add operators (viewer, editor, admin) in Admin > Operators.

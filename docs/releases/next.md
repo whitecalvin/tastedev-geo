@@ -12,3 +12,4 @@
 - TASTEGEO 서버에 로그인할 사용자 · 그룹 · 역할을 GeoServer 와 같은 REST(/rest/security/usergroup · /rest/security/roles)와 관리 콘솔 「시스템 › 보안」에서 만들고 이을 수 있습니다. 사용자는 Basic 으로 로그인해 자기 역할 · 그룹 역할을 받고, 데이터 접근 규칙이 그 역할로 레이어를 좁힙니다. 비밀번호는 해시로만 저장합니다.
 - GetCapabilities(WMS · WFS · WMTS · WCS)가 요청한 사용자가 쓸 수 있는 레이어만 보입니다. 데이터 접근 규칙이나 레이어 · 워크스페이스로 좁힌 서비스 권한에 막힌 레이어는 목록에서 빠집니다.
 - GeoServer 의 ArcGrid(.asc, 옆의 .prj 로 좌표계) · WorldImage(PNG · TIFF 와 월드 파일) 커버리지 저장소를 data_dir · REST · 설정 옮기기로 받아 WMS · WCS 로 냅니다. JPEG WorldImage 는 아직 받지 않습니다.
+- 여러 TASTEGEO 서버를 부하 분산기 뒤에 두고 설정을 맞출 수 있습니다. 공유 디스크의 상태 파일(state_path)과 TASTEGEO_CLUSTER_SYNC_SECONDS 를 주면, 한 서버에서 바꾼 카탈로그 · 서비스 설정 · 데이터 접근 규칙 · 사용자를 다른 서버가 몇 초 안에 받고, 아직 받지 않은 변경 위에는 덮어쓰지 않습니다. 상태는 「시스템 › 운영 작업 › 클러스터 설정 맞추기」에서 봅니다.

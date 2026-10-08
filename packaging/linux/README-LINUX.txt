@@ -50,6 +50,15 @@ Existing servers (a non-empty data directory or /var/lib/tastegeo/runtime-state.
 Delete the workspaces in the admin console when you no longer need them. Sources: SOURCES.rst there.
 On a server already in use, add them any time from Admin > System > Operations > GeoServer sample data
 (registered from the read-only sample folder; existing workspaces are left alone).
+
+Cluster (configuration sync): to run several servers behind one load balancer, give every server the
+same data directory and a state_path on a shared disk in native.json (for example
+"/mnt/shared/tastegeo/runtime-state.json"), and add to /etc/tastegeo/server.env:
+  TASTEGEO_CLUSTER_SYNC_SECONDS=5     how often each server checks the shared state file
+  TASTEGEO_NODE_NAME=geo-a            optional, shown in Admin > System > Operations
+A change made on one server reaches the others within that interval; a change on a server that has
+not applied a newer one yet is refused until it has. Run the same TASTEGEO version on every server.
+Tile caches stay per server.
 Both services listen on 127.0.0.1 only. Put a reverse proxy (nginx, Caddy) in front to publish them.
 
 Operators, roles and audit

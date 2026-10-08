@@ -83,6 +83,15 @@ async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
     )
     .await?;
     let durable_mode = durable_store.is_some();
+    // 클러스터 설정 맞추기 — 여러 서버가 공유 디스크의 상태 파일 하나를 보고, 다른 서버가 쓴 새 판을 받는다.
+    let cluster_interval = cluster_sync_interval()?;
+    if cluster_interval.is_some() && !durable_mode {
+        return Err(std::io::Error::other(
+            "TASTEGEO_CLUSTER_SYNC_SECONDS needs a runtime state path (GEOSERVER_RS_STATE_PATH or state_path) on a shared disk",
+        ));
+    }
+    let cluster_wake = Arc::new(tokio::sync::Notify::new());
+    let durable_store = durable_store.map(|store| store.with_stale_signal(cluster_wake.clone()));
     let mut reloadable =
         ReloadableOwsHandler::new_with_catalog(bootstrap.handler, bootstrap.catalog)
             .with_layer_rules(layer_rules)
@@ -154,6 +163,9 @@ async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
     state = configure_security(state)?;
     // 관리 디렉터리의 사용자 · 그룹 · 역할(REST /rest/security/usergroup · roles) — Basic 으로 로그인하고 역할을 받는다.
     state = state.with_security_directory(security_directory);
+    if let Some(interval) = cluster_interval {
+        state = state.with_cluster_sync(cluster_node_name()?, interval, cluster_wake);
+    }
     state.set_ready(true);
     // 이어 한 수 · 건너뛴 수는 서버 로그에 남는다.
     let _ = resume_seeds(&state);
@@ -166,6 +178,12 @@ async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
         ));
     }
     let (shutdown_sender, shutdown_receiver) = tokio::sync::watch::channel(false);
+    let cluster_task = cluster_interval.map(|_| {
+        tokio::spawn(tastegeo_server::run_cluster_sync(
+            state.clone(),
+            shutdown_receiver.clone(),
+        ))
+    });
     let watcher = watch_enabled.then(|| {
         let trigger = reload_trigger.expect("watch requires a source reload trigger");
         tokio::spawn(watch_data_dir_changes(
@@ -199,6 +217,9 @@ async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
             format!("server stopped: {error}"),
         );
     }
+    if let Some(task) = cluster_task {
+        let _ = task.await;
+    }
     if let Some(watcher) = watcher {
         watcher
             .await
@@ -206,6 +227,36 @@ async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
             .map_err(|_| std::io::Error::other("watch task failed"))?;
     }
     result
+}
+
+/// How often a cluster server checks the shared state file — `TASTEGEO_CLUSTER_SYNC_SECONDS`,
+/// 1 to 3 600; unset or 0 keeps cluster sync off.
+fn cluster_sync_interval() -> std::io::Result<Option<Duration>> {
+    match optional_environment("TASTEGEO_CLUSTER_SYNC_SECONDS")? {
+        None => Ok(None),
+        Some(value) => match value.trim().parse::<u64>() {
+            Ok(0) => Ok(None),
+            Ok(seconds) if seconds <= 3_600 => Ok(Some(Duration::from_secs(seconds))),
+            _ => Err(std::io::Error::other(
+                "TASTEGEO_CLUSTER_SYNC_SECONDS must be between 0 and 3600",
+            )),
+        },
+    }
+}
+
+/// This server's name in `/admin/cluster` — `TASTEGEO_NODE_NAME`, else the host name.
+fn cluster_node_name() -> std::io::Result<String> {
+    let name = optional_environment("TASTEGEO_NODE_NAME")?
+        .or_else(|| std::env::var("COMPUTERNAME").ok())
+        .or_else(|| std::env::var("HOSTNAME").ok())
+        .or_else(|| {
+            std::fs::read_to_string("/etc/hostname")
+                .ok()
+                .map(|name| name.trim().to_owned())
+        })
+        .filter(|name| !name.trim().is_empty())
+        .unwrap_or_else(|| "tastegeo".to_owned());
+    Ok(name.trim().chars().take(64).collect())
 }
 
 /// Lines kept for `/admin/logs` — `TASTEGEO_LOG_BUFFER_LINES`, 100 to 100 000, default 5 000.
