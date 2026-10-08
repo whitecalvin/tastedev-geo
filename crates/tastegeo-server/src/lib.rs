@@ -11256,6 +11256,191 @@ impl Authenticator for LocalBasicAuthenticator {
     }
 }
 
+/// Reads `Authorization: Basic` credentials. `None` without a Basic header (other schemes are
+/// left to the configured authenticator).
+fn basic_credentials(
+    headers: &HeaderMap,
+) -> Option<Result<(String, zeroize::Zeroizing<String>), AuthenticationError>> {
+    use base64::Engine as _;
+
+    let mut values = headers.get_all(http::header::AUTHORIZATION).iter();
+    let value = values.next()?;
+    if values.next().is_some() {
+        return None;
+    }
+    let value = value.to_str().ok()?;
+    let (scheme, encoded) = value.split_once(' ')?;
+    if !scheme.eq_ignore_ascii_case("Basic") {
+        return None;
+    }
+    Some((|| {
+        if encoded.is_empty() || encoded.len() > 8192 {
+            return Err(AuthenticationError::Failed);
+        }
+        let decoded = base64::engine::general_purpose::STANDARD
+            .decode(encoded)
+            .map_err(|_| AuthenticationError::Failed)?;
+        let decoded = zeroize::Zeroizing::new(
+            String::from_utf8(decoded).map_err(|_| AuthenticationError::Failed)?,
+        );
+        let (subject, password) = decoded.split_once(':').ok_or(AuthenticationError::Failed)?;
+        Ok((
+            subject.to_owned(),
+            zeroize::Zeroizing::new(password.to_owned()),
+        ))
+    })())
+}
+
+/// Authenticates users of the managed security directory over HTTP Basic (with the same
+/// lockout as local users) and defers everything else to the configured authenticator. Its
+/// role, user and group metadata includes the directory, so the existing REST listings show it.
+pub struct DirectoryAuthenticator {
+    inner: Arc<dyn Authenticator>,
+    directory: Arc<std::sync::RwLock<tastegeo_security::SecurityDirectory>>,
+    failures: StdMutex<std::collections::BTreeMap<String, LocalAuthFailure>>,
+    lockout: LocalAuthLockoutPolicy,
+}
+
+impl DirectoryAuthenticator {
+    #[must_use]
+    pub fn new(
+        inner: Arc<dyn Authenticator>,
+        directory: Arc<std::sync::RwLock<tastegeo_security::SecurityDirectory>>,
+    ) -> Self {
+        Self {
+            inner,
+            directory,
+            failures: StdMutex::new(std::collections::BTreeMap::new()),
+            lockout: LocalAuthLockoutPolicy::default(),
+        }
+    }
+
+    fn read(&self) -> std::sync::RwLockReadGuard<'_, tastegeo_security::SecurityDirectory> {
+        self.directory
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    fn locked(&self, subject: &str, now: Instant) -> bool {
+        let mut failures = self
+            .failures
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        match failures.get(subject).copied() {
+            Some(failure) if failure.locked_until.is_some_and(|until| until > now) => true,
+            Some(failure) if failure.locked_until.is_some() => {
+                failures.remove(subject);
+                false
+            }
+            _ => false,
+        }
+    }
+
+    fn record(&self, subject: &str, now: Instant, success: bool) {
+        let mut failures = self
+            .failures
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if success {
+            failures.remove(subject);
+            return;
+        }
+        failures.retain(|_, failure| failure.locked_until.is_none_or(|until| until > now));
+        if !failures.contains_key(subject) && failures.len() >= self.lockout.maximum_subjects {
+            return;
+        }
+        let failure = failures
+            .entry(subject.to_owned())
+            .or_insert(LocalAuthFailure {
+                failures: 0,
+                locked_until: None,
+            });
+        failure.failures = failure.failures.saturating_add(1);
+        if failure.failures >= self.lockout.maximum_failures {
+            failure.locked_until = now.checked_add(self.lockout.lockout_duration);
+        }
+    }
+}
+
+impl Authenticator for DirectoryAuthenticator {
+    fn authenticate(&self, headers: &HeaderMap) -> Result<Option<Principal>, AuthenticationError> {
+        if let Some(credentials) = basic_credentials(headers) {
+            let (subject, password) = credentials?;
+            if self.read().users.contains_key(&subject) {
+                let now = Instant::now();
+                if self.locked(&subject, now) {
+                    return Err(AuthenticationError::Failed);
+                }
+                let password = tastegeo_security::SecretValue::from_owned(password.to_string())
+                    .map_err(|_| AuthenticationError::Failed)?;
+                let verified = self
+                    .read()
+                    .verify(&subject, &password)
+                    .unwrap_or(Err(tastegeo_security::DirectoryError::NotFound));
+                self.record(&subject, now, verified.is_ok());
+                return verified.map(Some).map_err(|_| AuthenticationError::Failed);
+            }
+        }
+        self.inner.authenticate(headers)
+    }
+
+    fn role_names(&self) -> std::collections::BTreeSet<String> {
+        let mut roles = self.inner.role_names();
+        roles.extend(self.read().roles.iter().cloned());
+        roles
+    }
+
+    fn roles_for_subject(&self, subject: &str) -> Option<std::collections::BTreeSet<String>> {
+        let directory = self.read();
+        if let Some(user) = directory.users.get(subject) {
+            let mut roles = user.roles.clone();
+            for group in &user.groups {
+                if let Some(group) = directory.groups.get(group) {
+                    roles.extend(group.roles.iter().cloned());
+                }
+            }
+            return Some(roles);
+        }
+        drop(directory);
+        self.inner.roles_for_subject(subject)
+    }
+
+    fn subject_names(&self) -> std::collections::BTreeSet<String> {
+        let mut subjects = self.inner.subject_names();
+        subjects.extend(self.read().users.keys().cloned());
+        subjects
+    }
+
+    fn group_names(&self) -> std::collections::BTreeSet<String> {
+        let mut groups = self.inner.group_names();
+        groups.extend(self.read().groups.keys().cloned());
+        groups
+    }
+
+    fn groups_for_subject(&self, subject: &str) -> Option<std::collections::BTreeSet<String>> {
+        if let Some(user) = self.read().users.get(subject) {
+            return Some(user.groups.clone());
+        }
+        self.inner.groups_for_subject(subject)
+    }
+
+    fn subjects_for_group(&self, group: &str) -> Option<std::collections::BTreeSet<String>> {
+        let directory = self.read();
+        if directory.groups.contains_key(group) {
+            return Some(
+                directory
+                    .users
+                    .iter()
+                    .filter(|(_, user)| user.groups.contains(group))
+                    .map(|(name, _)| name.clone())
+                    .collect(),
+            );
+        }
+        drop(directory);
+        self.inner.subjects_for_group(group)
+    }
+}
+
 fn constant_time_equal(left: &[u8], right: &[u8]) -> bool {
     let maximum = left.len().max(right.len());
     let mut difference = left.len() ^ right.len();
@@ -11649,6 +11834,20 @@ impl AppState {
         Ok(self)
     }
 
+    /// Wraps the configured authenticator so managed directory users sign in too. Call after
+    /// [`AppState::with_security`].
+    #[must_use]
+    pub fn with_security_directory(
+        mut self,
+        directory: Arc<std::sync::RwLock<tastegeo_security::SecurityDirectory>>,
+    ) -> Self {
+        self.authenticator = Arc::new(DirectoryAuthenticator::new(
+            self.authenticator.clone(),
+            directory,
+        ));
+        self
+    }
+
     /// Offers the installed sample data directory to `/admin/samples`.
     ///
     /// # Errors
@@ -11836,6 +12035,34 @@ pub fn router(state: AppState) -> Router {
             "/rest/security/acl/layers/{rule}",
             axum::routing::delete(rest_delete_layer_rule),
         )
+        .route(
+            "/rest/security/roles/role/{role}",
+            axum::routing::post(rest_add_role).delete(rest_remove_role),
+        )
+        .route(
+            "/rest/security/roles/role/{role}/user/{user}",
+            axum::routing::post(rest_assign_user_role).delete(rest_unassign_user_role),
+        )
+        .route(
+            "/rest/security/roles/role/{role}/group/{group}",
+            axum::routing::post(rest_assign_group_role).delete(rest_unassign_group_role),
+        )
+        .route(
+            "/rest/security/roles/group/{group}",
+            get(rest_security_group_roles),
+        )
+        .route(
+            "/rest/security/usergroup/user/{user}",
+            axum::routing::post(rest_update_user).delete(rest_remove_user),
+        )
+        .route(
+            "/rest/security/usergroup/user/{user}/group/{group}",
+            axum::routing::post(rest_add_user_to_group).delete(rest_remove_user_from_group),
+        )
+        .route(
+            "/rest/security/usergroup/group/{group}",
+            axum::routing::post(rest_add_group).delete(rest_remove_group),
+        )
         .route("/rest/security/roles", get(rest_security_roles))
         .route("/rest/security/roles.json", get(rest_security_roles))
         .route("/rest/security/roles.xml", get(rest_security_roles))
@@ -11843,14 +12070,17 @@ pub fn router(state: AppState) -> Router {
             "/rest/security/roles/user/{user}",
             get(rest_security_user_roles),
         )
-        .route("/rest/security/usergroup/users", get(rest_security_users))
+        .route(
+            "/rest/security/usergroup/users",
+            get(rest_security_users).post(rest_add_user),
+        )
         .route(
             "/rest/security/usergroup/users.json",
-            get(rest_security_users),
+            get(rest_security_users).post(rest_add_user),
         )
         .route(
             "/rest/security/usergroup/users.xml",
-            get(rest_security_users),
+            get(rest_security_users).post(rest_add_user),
         )
         .route("/rest/security/usergroup/groups", get(rest_security_groups))
         .route(
@@ -16274,6 +16504,428 @@ async fn rest_update_security_catalog_mode(
         "catalog-mode-unchanged",
     );
     StatusCode::OK.into_response()
+}
+
+// ── Managed users, groups and roles (GeoServer user/group and role REST) ─────────────────
+//
+// POST   /rest/security/usergroup/users                 {"user":{"userName","password","enabled"}}
+// POST   /rest/security/usergroup/user/{user}           change password and/or enabled
+// DELETE /rest/security/usergroup/user/{user}
+// POST · DELETE /rest/security/usergroup/group/{group}
+// POST · DELETE /rest/security/usergroup/user/{user}/group/{group}
+// POST · DELETE /rest/security/roles/role/{role}
+// POST · DELETE /rest/security/roles/role/{role}/user/{user} · /group/{group}
+// GET    /rest/security/roles/group/{group}
+// Changes persist with the durable state (Argon2id hashes only) and need the administrator
+// grants on "users", "groups" or "roles".
+
+struct UserDocument {
+    name: Option<String>,
+    password: Option<zeroize::Zeroizing<String>>,
+    enabled: Option<bool>,
+}
+
+fn parse_user_document(headers: &HeaderMap, body: &[u8], max_bytes: usize) -> Option<UserDocument> {
+    if body.is_empty() || body.len() > max_bytes {
+        return None;
+    }
+    let xml = headers
+        .get(http::header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| value.to_ascii_lowercase().contains("xml"));
+    if !xml {
+        let document = serde_json::from_slice::<serde_json::Value>(body).ok()?;
+        let user = document.get("user")?.as_object()?;
+        return Some(UserDocument {
+            name: user
+                .get("userName")
+                .and_then(|value| value.as_str())
+                .map(ToOwned::to_owned),
+            password: user
+                .get("password")
+                .and_then(|value| value.as_str())
+                .map(|value| zeroize::Zeroizing::new(value.to_owned())),
+            enabled: match user.get("enabled") {
+                None => None,
+                Some(serde_json::Value::Bool(value)) => Some(*value),
+                Some(serde_json::Value::String(value)) => Some(value == "true"),
+                Some(_) => return None,
+            },
+        });
+    }
+    // <user><userName>…</userName><password>…</password><enabled>true</enabled></user>
+    let mut reader = quick_xml::Reader::from_reader(body);
+    reader.config_mut().trim_text(true);
+    let mut field: Option<String> = None;
+    let mut root = false;
+    let mut document = UserDocument {
+        name: None,
+        password: None,
+        enabled: None,
+    };
+    loop {
+        match reader.read_event().ok()? {
+            quick_xml::events::Event::Start(element) => {
+                let name = String::from_utf8(element.name().as_ref().to_vec()).ok()?;
+                if !root && name == "user" {
+                    root = true;
+                } else if root
+                    && field.is_none()
+                    && matches!(name.as_str(), "userName" | "password" | "enabled")
+                {
+                    field = Some(name);
+                } else {
+                    return None;
+                }
+            }
+            quick_xml::events::Event::Text(text) => {
+                let value = text.decode().ok()?.into_owned();
+                match field.as_deref() {
+                    Some("userName") => document.name = Some(value),
+                    Some("password") => document.password = Some(zeroize::Zeroizing::new(value)),
+                    Some("enabled") => document.enabled = Some(value.trim() == "true"),
+                    _ => return None,
+                }
+            }
+            quick_xml::events::Event::End(_) => {
+                if field.take().is_none() {
+                    root = false;
+                }
+            }
+            quick_xml::events::Event::Decl(_) | quick_xml::events::Event::Comment(_) => {}
+            quick_xml::events::Event::Eof => return Some(document),
+            _ => return None,
+        }
+    }
+}
+
+fn directory_error_response(error: tastegeo_security::DirectoryError) -> Response {
+    use tastegeo_security::DirectoryError as E;
+    let status = match error {
+        E::InvalidName | E::InvalidPassword | E::TooMany => StatusCode::BAD_REQUEST,
+        E::Conflict => StatusCode::CONFLICT,
+        E::NotFound => StatusCode::NOT_FOUND,
+        E::BuiltinRole => StatusCode::FORBIDDEN,
+        E::HashingFailed => StatusCode::INTERNAL_SERVER_ERROR,
+    };
+    (status, error.to_string()).into_response()
+}
+
+/// Applies one change to the managed directory, persists it and answers `success`.
+async fn change_directory(
+    state: &AppState,
+    headers: &HeaderMap,
+    collection: &'static str,
+    event: &'static str,
+    success: StatusCode,
+    change: impl FnOnce(
+        &mut tastegeo_security::SecurityDirectory,
+    ) -> Result<(), tastegeo_security::DirectoryError>,
+) -> Response {
+    let principal = rest_principal!(
+        state,
+        headers,
+        Action::Administer,
+        authorize_rest_collection(state, headers, Action::Administer, collection)
+    );
+    let Some(runtime) = &state.rest_catalog else {
+        return (StatusCode::SERVICE_UNAVAILABLE, "runtime unavailable").into_response();
+    };
+    let _guard = state.catalog_mutation_gate.lock().await;
+    let mut directory = runtime.security_directory();
+    if let Err(error) = change(&mut directory) {
+        return directory_error_response(error);
+    }
+    if runtime.replace_security_directory(directory).is_err() {
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            "security directory could not be saved",
+        )
+            .into_response();
+    }
+    emit_rest_success(state, headers, &principal, Action::Administer, event);
+    success.into_response()
+}
+
+fn secret(
+    value: &zeroize::Zeroizing<String>,
+) -> Result<tastegeo_security::SecretValue, tastegeo_security::DirectoryError> {
+    tastegeo_security::SecretValue::from_owned(value.to_string())
+        .map_err(|_| tastegeo_security::DirectoryError::InvalidPassword)
+}
+
+async fn rest_add_user(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    body: axum::body::Bytes,
+) -> Response {
+    let Some(document) = parse_user_document(&headers, &body, state.limits.max_body_bytes) else {
+        return (StatusCode::BAD_REQUEST, "invalid user document").into_response();
+    };
+    let (Some(name), Some(password)) = (document.name, document.password) else {
+        return (
+            StatusCode::BAD_REQUEST,
+            "userName and password are required",
+        )
+            .into_response();
+    };
+    let enabled = document.enabled.unwrap_or(true);
+    change_directory(
+        &state,
+        &headers,
+        "users",
+        "user-added",
+        StatusCode::CREATED,
+        |directory| directory.add_user(&name, &secret(&password)?, enabled),
+    )
+    .await
+}
+
+async fn rest_update_user(
+    State(state): State<AppState>,
+    AxumPath(user): AxumPath<String>,
+    headers: HeaderMap,
+    body: axum::body::Bytes,
+) -> Response {
+    let Some(document) = parse_user_document(&headers, &body, state.limits.max_body_bytes) else {
+        return (StatusCode::BAD_REQUEST, "invalid user document").into_response();
+    };
+    if document.name.as_deref().is_some_and(|name| name != user) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    change_directory(
+        &state,
+        &headers,
+        "users",
+        "user-updated",
+        StatusCode::OK,
+        |directory| {
+            let password = document.password.as_ref().map(secret).transpose()?;
+            directory.update_user(&user, password.as_ref(), document.enabled)
+        },
+    )
+    .await
+}
+
+async fn rest_remove_user(
+    State(state): State<AppState>,
+    AxumPath(user): AxumPath<String>,
+    headers: HeaderMap,
+) -> Response {
+    change_directory(
+        &state,
+        &headers,
+        "users",
+        "user-removed",
+        StatusCode::OK,
+        |directory| directory.remove_user(&user),
+    )
+    .await
+}
+
+async fn rest_add_group(
+    State(state): State<AppState>,
+    AxumPath(group): AxumPath<String>,
+    headers: HeaderMap,
+) -> Response {
+    change_directory(
+        &state,
+        &headers,
+        "groups",
+        "group-added",
+        StatusCode::CREATED,
+        |directory| directory.add_group(&group),
+    )
+    .await
+}
+
+async fn rest_remove_group(
+    State(state): State<AppState>,
+    AxumPath(group): AxumPath<String>,
+    headers: HeaderMap,
+) -> Response {
+    change_directory(
+        &state,
+        &headers,
+        "groups",
+        "group-removed",
+        StatusCode::OK,
+        |directory| directory.remove_group(&group),
+    )
+    .await
+}
+
+async fn rest_add_user_to_group(
+    State(state): State<AppState>,
+    AxumPath((user, group)): AxumPath<(String, String)>,
+    headers: HeaderMap,
+) -> Response {
+    change_directory(
+        &state,
+        &headers,
+        "groups",
+        "group-member-added",
+        StatusCode::OK,
+        |directory| directory.set_membership(&user, &group, true),
+    )
+    .await
+}
+
+async fn rest_remove_user_from_group(
+    State(state): State<AppState>,
+    AxumPath((user, group)): AxumPath<(String, String)>,
+    headers: HeaderMap,
+) -> Response {
+    change_directory(
+        &state,
+        &headers,
+        "groups",
+        "group-member-removed",
+        StatusCode::OK,
+        |directory| directory.set_membership(&user, &group, false),
+    )
+    .await
+}
+
+async fn rest_add_role(
+    State(state): State<AppState>,
+    AxumPath(role): AxumPath<String>,
+    headers: HeaderMap,
+) -> Response {
+    change_directory(
+        &state,
+        &headers,
+        "roles",
+        "role-added",
+        StatusCode::CREATED,
+        |directory| directory.add_role(&role),
+    )
+    .await
+}
+
+async fn rest_remove_role(
+    State(state): State<AppState>,
+    AxumPath(role): AxumPath<String>,
+    headers: HeaderMap,
+) -> Response {
+    change_directory(
+        &state,
+        &headers,
+        "roles",
+        "role-removed",
+        StatusCode::OK,
+        |directory| directory.remove_role(&role),
+    )
+    .await
+}
+
+async fn rest_assign_user_role(
+    State(state): State<AppState>,
+    AxumPath((role, user)): AxumPath<(String, String)>,
+    headers: HeaderMap,
+) -> Response {
+    change_directory(
+        &state,
+        &headers,
+        "roles",
+        "role-assigned",
+        StatusCode::OK,
+        |directory| directory.set_role(&role, &user, false, true),
+    )
+    .await
+}
+
+async fn rest_unassign_user_role(
+    State(state): State<AppState>,
+    AxumPath((role, user)): AxumPath<(String, String)>,
+    headers: HeaderMap,
+) -> Response {
+    change_directory(
+        &state,
+        &headers,
+        "roles",
+        "role-unassigned",
+        StatusCode::OK,
+        |directory| directory.set_role(&role, &user, false, false),
+    )
+    .await
+}
+
+async fn rest_assign_group_role(
+    State(state): State<AppState>,
+    AxumPath((role, group)): AxumPath<(String, String)>,
+    headers: HeaderMap,
+) -> Response {
+    change_directory(
+        &state,
+        &headers,
+        "roles",
+        "role-assigned",
+        StatusCode::OK,
+        |directory| directory.set_role(&role, &group, true, true),
+    )
+    .await
+}
+
+async fn rest_unassign_group_role(
+    State(state): State<AppState>,
+    AxumPath((role, group)): AxumPath<(String, String)>,
+    headers: HeaderMap,
+) -> Response {
+    change_directory(
+        &state,
+        &headers,
+        "roles",
+        "role-unassigned",
+        StatusCode::OK,
+        |directory| directory.set_role(&role, &group, true, false),
+    )
+    .await
+}
+
+async fn rest_security_group_roles(
+    State(state): State<AppState>,
+    AxumPath(group): AxumPath<String>,
+    OriginalUri(uri): OriginalUri,
+    headers: HeaderMap,
+) -> Response {
+    let principal = rest_principal!(
+        &state,
+        &headers,
+        Action::Administer,
+        authorize_rest_collection(&state, &headers, Action::Administer, "roles")
+    );
+    let Some(runtime) = &state.rest_catalog else {
+        return (StatusCode::SERVICE_UNAVAILABLE, "runtime unavailable").into_response();
+    };
+    let extension = std::path::Path::new(&group)
+        .extension()
+        .and_then(std::ffi::OsStr::to_str)
+        .filter(|extension| {
+            extension.eq_ignore_ascii_case("json") || extension.eq_ignore_ascii_case("xml")
+        })
+        .map_or(0, |extension| extension.len() + 1);
+    let name = &group[..group.len() - extension];
+    let Some(roles) = runtime
+        .security_directory()
+        .groups
+        .get(name)
+        .map(|group| group.roles.clone())
+    else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    emit_rest_success(
+        &state,
+        &headers,
+        &principal,
+        Action::Administer,
+        "group-roles-read",
+    );
+    security_roles_response(
+        &roles,
+        security_roles_representation(uri.path(), &headers),
+        state.limits.max_output_bytes,
+    )
 }
 
 async fn rest_security_roles(
@@ -40456,6 +41108,278 @@ mod tests {
             }
         }
         assert!(failures.is_empty(), "{failures:#?}");
+    }
+
+    /// Managed users, groups and roles over the `GeoServer` REST paths: Basic sign-in with
+    /// directory roles, layer rules narrowing by those roles, disabling, built-in role guard and
+    /// persistence as hashes only.
+    #[tokio::test]
+    #[allow(clippy::too_many_lines)]
+    async fn security_directory_rest_signs_users_in_with_their_roles() {
+        use base64::Engine as _;
+        let source = tempfile::tempdir().unwrap();
+        let state_dir = tempfile::tempdir().unwrap();
+        let runtime = Arc::new(
+            ReloadableOwsHandler::new_with_catalog(
+                Arc::new(NamedOwsHandler("map")),
+                tastegeo_catalog::Catalog::default(),
+            )
+            .with_durable_store(durable_store(
+                state_dir.path(),
+                source.path(),
+                1024 * 1024,
+            )),
+        );
+        let grant = |action, service: &str, layer: Option<&str>| tastegeo_security::Grant {
+            role: "reader".to_owned(),
+            action,
+            resource: SecuredResource {
+                service: service.to_owned(),
+                workspace: None,
+                layer: layer.map(ToOwned::to_owned),
+            },
+        };
+        let policy = Policy::new(vec![
+            grant(Action::Administer, "REST", Some("users")),
+            grant(Action::Administer, "REST", Some("groups")),
+            grant(Action::Administer, "REST", Some("roles")),
+            grant(Action::Read, "WMS", None),
+        ]);
+        let app = router(
+            AppState::new(RequestLimits::default())
+                .with_security(Arc::new(TestAuthenticator), Arc::new(policy))
+                .with_security_directory(runtime.security_directory_handle())
+                .with_ows_handler(runtime.clone())
+                .with_rest_catalog(runtime.clone()),
+        );
+        let send =
+            |method: &str, uri: &str, content_type: &str, body: &str, basic: Option<&str>| {
+                let app = app.clone();
+                let mut request = Request::builder()
+                    .method(method)
+                    .uri(uri)
+                    .header("content-type", content_type);
+                if let Some(credentials) = basic {
+                    request = request.header(
+                        "authorization",
+                        format!(
+                            "Basic {}",
+                            base64::engine::general_purpose::STANDARD.encode(credentials)
+                        ),
+                    );
+                }
+                let request = request.body(Body::from(body.to_owned())).unwrap();
+                async move {
+                    let response = app.oneshot(request).await.unwrap();
+                    let status = response.status();
+                    let body = to_bytes(response.into_body(), 64 * 1024).await.unwrap();
+                    (status, String::from_utf8_lossy(&body).into_owned())
+                }
+            };
+        let json = "application/json";
+        let status = |pair: (StatusCode, String)| pair.0;
+
+        assert_eq!(
+            status(
+                send(
+                    "POST",
+                    "/rest/security/roles/role/ROLE_ANALYST",
+                    "",
+                    "",
+                    None
+                )
+                .await
+            ),
+            StatusCode::CREATED
+        );
+        assert_eq!(
+            status(
+                send(
+                    "POST",
+                    "/rest/security/usergroup/group/analysts",
+                    "",
+                    "",
+                    None
+                )
+                .await
+            ),
+            StatusCode::CREATED
+        );
+        assert_eq!(
+            status(
+                send(
+                    "POST",
+                    "/rest/security/usergroup/users",
+                    json,
+                    r#"{"user":{"userName":"kim","password":"kim-password-1","enabled":true}}"#,
+                    None
+                )
+                .await
+            ),
+            StatusCode::CREATED
+        );
+        assert_eq!(
+            status(
+                send(
+                    "POST",
+                    "/rest/security/usergroup/users",
+                    json,
+                    r#"{"user":{"userName":"kim","password":"kim-password-1"}}"#,
+                    None
+                )
+                .await
+            ),
+            StatusCode::CONFLICT
+        );
+        assert_eq!(
+            status(send("POST", "/rest/security/usergroup/users", "application/xml", "<user><userName>lee</userName><password>lee-password-1</password><enabled>true</enabled></user>", None).await),
+            StatusCode::CREATED
+        );
+        assert_eq!(
+            status(
+                send(
+                    "POST",
+                    "/rest/security/roles/role/ROLE_ANALYST/group/analysts",
+                    "",
+                    "",
+                    None
+                )
+                .await
+            ),
+            StatusCode::OK
+        );
+        assert_eq!(
+            status(
+                send(
+                    "POST",
+                    "/rest/security/usergroup/user/kim/group/analysts",
+                    "",
+                    "",
+                    None
+                )
+                .await
+            ),
+            StatusCode::OK
+        );
+        assert_eq!(
+            status(
+                send(
+                    "POST",
+                    "/rest/security/roles/role/ROLE_MISSING/user/kim",
+                    "",
+                    "",
+                    None
+                )
+                .await
+            ),
+            StatusCode::NOT_FOUND
+        );
+
+        // The existing listings show the directory.
+        let (_, roles) = send("GET", "/rest/security/roles.json", "", "", None).await;
+        assert!(roles.contains("ROLE_ANALYST"), "{roles}");
+        let (_, users) = send("GET", "/rest/security/usergroup/users.json", "", "", None).await;
+        assert!(users.contains("kim") && users.contains("lee"), "{users}");
+        let (_, members) = send(
+            "GET",
+            "/rest/security/usergroup/group/analysts/users.json",
+            "",
+            "",
+            None,
+        )
+        .await;
+        assert!(
+            members.contains("kim") && !members.contains("lee"),
+            "{members}"
+        );
+        let (_, kim_roles) = send("GET", "/rest/security/roles/user/kim.json", "", "", None).await;
+        assert!(kim_roles.contains("ROLE_ANALYST"), "{kim_roles}");
+        let (_, group_roles) = send(
+            "GET",
+            "/rest/security/roles/group/analysts.json",
+            "",
+            "",
+            None,
+        )
+        .await;
+        assert!(group_roles.contains("ROLE_ANALYST"), "{group_roles}");
+
+        // A layer rule names the role; kim (through the group) may draw, lee may not.
+        let mut layer_rules = tastegeo_security::LayerRules::default();
+        layer_rules.set("topp.states.r", "ROLE_ANALYST").unwrap();
+        runtime.replace_layer_rules(layer_rules).unwrap();
+        let get_map = "/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=topp:states&STYLES=&CRS=EPSG:4326&BBOX=0,0,1,1&WIDTH=8&HEIGHT=8&FORMAT=image/png";
+        assert_eq!(
+            status(send("GET", get_map, "", "", Some("kim:kim-password-1")).await),
+            StatusCode::OK
+        );
+        assert_eq!(
+            status(send("GET", get_map, "", "", Some("lee:lee-password-1")).await),
+            StatusCode::FORBIDDEN
+        );
+        assert_eq!(
+            status(send("GET", get_map, "", "", Some("kim:wrong-password")).await),
+            StatusCode::UNAUTHORIZED
+        );
+
+        assert_eq!(
+            status(
+                send(
+                    "POST",
+                    "/rest/security/usergroup/user/kim",
+                    json,
+                    r#"{"user":{"enabled":false}}"#,
+                    None
+                )
+                .await
+            ),
+            StatusCode::OK
+        );
+        assert_eq!(
+            status(send("GET", get_map, "", "", Some("kim:kim-password-1")).await),
+            StatusCode::UNAUTHORIZED
+        );
+        assert_eq!(
+            status(send("DELETE", "/rest/security/roles/role/reader", "", "", None).await),
+            StatusCode::FORBIDDEN
+        );
+
+        let saved = durable_store(state_dir.path(), source.path(), 1024 * 1024)
+            .load()
+            .unwrap()
+            .unwrap();
+        assert!(
+            saved.security.users["kim"]
+                .password_hash
+                .starts_with("$argon2id$")
+        );
+        assert!(!saved.security.users["kim"].enabled);
+        assert_eq!(saved.security.users["kim"].groups.len(), 1);
+        let text = std::fs::read_to_string(state_dir.path().join("rest-state.json")).unwrap();
+        assert!(!text.contains("kim-password-1") && !text.contains("lee-password-1"));
+
+        assert_eq!(
+            status(
+                send(
+                    "DELETE",
+                    "/rest/security/usergroup/group/analysts",
+                    "",
+                    "",
+                    None
+                )
+                .await
+            ),
+            StatusCode::OK
+        );
+        assert!(runtime.security_directory().users["kim"].groups.is_empty());
+        assert_eq!(
+            status(send("DELETE", "/rest/security/usergroup/user/lee", "", "", None).await),
+            StatusCode::OK
+        );
+        assert_eq!(
+            status(send("DELETE", "/rest/security/usergroup/user/lee", "", "", None).await),
+            StatusCode::NOT_FOUND
+        );
     }
 
     /// GeoServer-compatible `/rest/security/acl/layers`: create, conflict, update, read as JSON and

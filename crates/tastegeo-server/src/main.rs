@@ -73,7 +73,7 @@ async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
     )
     .await
     .map_err(|_| std::io::Error::other("OWS bootstrap failed"))?;
-    let (bootstrap, durable_store, layer_rules) = recover_durable_runtime(
+    let (bootstrap, durable_store, layer_rules, directory) = recover_durable_runtime(
         &data_dir,
         native.state_path,
         imported,
@@ -85,11 +85,13 @@ async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
     let durable_mode = durable_store.is_some();
     let mut reloadable =
         ReloadableOwsHandler::new_with_catalog(bootstrap.handler, bootstrap.catalog)
-            .with_layer_rules(layer_rules);
+            .with_layer_rules(layer_rules)
+            .with_security_directory(directory);
     if let Some(store) = durable_store {
         reloadable = reloadable.with_durable_store(store);
     }
     let reloadable = std::sync::Arc::new(reloadable);
+    let security_directory = reloadable.security_directory_handle();
     let catalog_rebuilder =
         catalog_rebuilder(online_resource.clone(), &bootstrap_limits, &backends);
     // 관리 콘솔의 로그 보기(/admin/logs)가 읽는 최근 로그. 경고 · 오류는 표준 오류로도 내보내 서비스 관리자 기록에 남긴다.
@@ -150,6 +152,8 @@ async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
         }
     }
     state = configure_security(state)?;
+    // 관리 디렉터리의 사용자 · 그룹 · 역할(REST /rest/security/usergroup · roles) — Basic 으로 로그인하고 역할을 받는다.
+    state = state.with_security_directory(security_directory);
     state.set_ready(true);
     // 이어 한 수 · 건너뛴 수는 서버 로그에 남는다.
     let _ = resume_seeds(&state);
@@ -336,9 +340,15 @@ async fn recover_durable_runtime(
     OwsBootstrap,
     Option<DurableRestStateStore>,
     tastegeo_security::LayerRules,
+    tastegeo_security::SecurityDirectory,
 )> {
     let Some(path) = state_path else {
-        return Ok((imported, None, tastegeo_security::LayerRules::default()));
+        return Ok((
+            imported,
+            None,
+            tastegeo_security::LayerRules::default(),
+            tastegeo_security::SecurityDirectory::default(),
+        ));
     };
     let store = DurableRestStateStore::new(path.into(), data_dir, 16 * 1024 * 1024)
         .map_err(|_| std::io::Error::other("runtime state path validation failed"))?;
@@ -350,6 +360,7 @@ async fn recover_durable_runtime(
             imported,
             Some(store),
             tastegeo_security::LayerRules::default(),
+            tastegeo_security::SecurityDirectory::default(),
         ));
     };
     let layer_rules = tastegeo_security::LayerRules::from_map(&state.layer_rules)
@@ -383,7 +394,7 @@ async fn recover_durable_runtime(
             .map_err(|_| std::io::Error::other("runtime state repair failed"))?;
     }
     recovered.catalog = state.catalog;
-    Ok((recovered, Some(store), layer_rules))
+    Ok((recovered, Some(store), layer_rules, state.security))
 }
 
 fn file_tile_cache(
@@ -726,7 +737,7 @@ mod tests {
             &NativeRuntimeBackends::default(),
         )
         .await
-        .map(|(bootstrap, store, _rules)| (bootstrap, store))
+        .map(|(bootstrap, store, _rules, _directory)| (bootstrap, store))
     }
 
     #[test]

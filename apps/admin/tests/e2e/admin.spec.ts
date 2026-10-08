@@ -354,3 +354,18 @@ test('직접 고친 레이어도 가져오기 기록에 남고 되돌린다(모�
   await entry.getByRole('button', { name: '정말 되돌리기' }).click();
   await expect(entry).toContainText(/되돌렸습니다/);
 });
+
+test('보안 화면은 사용자 · 그룹 · 역할을 보이고 사용자를 만든다(모의 서버에만)', async ({ page }) => {
+  await login(page);
+  await chooseConnection(page);
+  await page.goto('/admin/system/security');
+  const section = page.locator('section[aria-labelledby="security-directory"]');
+  const users = section.getByRole('region', { name: '사용자' });
+  await expect(users.getByText('admin', { exact: true })).toBeVisible();
+  await expect(users.getByText('ADMIN', { exact: true })).toBeVisible();
+  await expect(section.getByRole('list', { name: '그룹' })).toContainText('ROLE_ANALYST');
+  await section.getByLabel('사용자 이름').fill('kim');
+  await section.getByLabel('비밀번호(8자 이상)').fill('kim-password-1');
+  await section.getByRole('button', { name: '사용자 만들기' }).click();
+  await expect(section.getByRole('status')).toContainText('kim');
+});

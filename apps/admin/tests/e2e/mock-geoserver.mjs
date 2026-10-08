@@ -19,6 +19,18 @@ createServer((request, response) => {
     if (!(key in tree)) return json(response, 404, { error: 'missing' });
     return json(response, 200, { ResourceDirectory: { name: key || '/', children: { child: tree[key].map((name) => name.endsWith('/') ? { name: name.slice(0, -1), link: { type: 'application/json' } } : { name, link: { type: 'application/octet-stream' } }) } } });
   }
+  // 사용자 · 그룹 · 역할(/rest/security/usergroup · roles) — 목록과 바꾸기(받은 것을 찍고 201).
+  if (request.method === 'GET' && path === '/rest/security/roles.json') return json(response, 200, { roles: ['ADMIN', 'ROLE_ANALYST'] });
+  if (request.method === 'GET' && path === '/rest/security/usergroup/users.json') return json(response, 200, { users: [{ userName: 'admin', enabled: true }] });
+  if (request.method === 'GET' && path === '/rest/security/usergroup/groups.json') return json(response, 200, { groups: ['analysts'] });
+  if (request.method === 'GET' && path === '/rest/security/roles/user/admin.json') return json(response, 200, { roles: ['ADMIN'] });
+  if (request.method === 'GET' && path === '/rest/security/usergroup/user/admin/groups.json') return json(response, 200, { groups: [] });
+  if (request.method === 'GET' && path === '/rest/security/roles/group/analysts.json') return json(response, 200, { roles: ['ROLE_ANALYST'] });
+  if (request.method === 'POST' && (path.startsWith('/rest/security/usergroup/') || path.startsWith('/rest/security/roles/'))) {
+    let body = ''; request.on('data', (chunk) => { body += chunk; });
+    request.on('end', () => { console.log('SECURITY', path, body.replace(/"password":"[^"]*"/, '"password":"…"')); response.writeHead(201); response.end(); });
+    return;
+  }
   // 데이터 접근 규칙(/rest/security/acl/layers) — 목록과 더하기(받은 것을 찍고 200).
   if (request.method === 'GET' && path === '/rest/security/acl/layers.json') return json(response, 200, { '*.*.r': '*', 'topp.*.r': 'ROLE_AUTHENTICATED' });
   if (request.method === 'POST' && path === '/rest/security/acl/layers.json') {
