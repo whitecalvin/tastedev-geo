@@ -39,7 +39,9 @@ describe('migration check', () => {
     assert.equal(classifyLayerGroup('tree', { layerGroup: { mode: 'CONTAINER' } }).verdict, 'unsupported');
     assert.equal(classifyStyle('line', { style: { format: 'sld' } }).verdict, 'supported');
     assert.equal(classifyStyle('css', { style: { format: 'css' } }).type, 'CSS');
-    assert.equal(classifyStyle('css', { style: { format: 'css' } }).verdict, 'unsupported');
+    assert.equal(classifyStyle('css', { style: { format: 'css' } }).verdict, 'partial');
+    assert.equal(classifyStyle('ysld', { style: { format: 'ysld' } }).verdict, 'partial');
+    assert.equal(classifyStyle('mb', { style: { format: 'mbstyle' } }).verdict, 'unsupported');
   });
 
   it('reads REST lists and counts verdicts', () => {
@@ -47,7 +49,7 @@ describe('migration check', () => {
     assert.deepEqual(namesOf({ dataStores: '' }, 'dataStores', 'dataStore'), []);
     assert.deepEqual(namesOf({ styles: { style: { name: 'only' } } }, 'styles', 'style'), ['only']);
     const items = [classifyStyle('a', null), classifyStyle('b', { style: { format: 'ysld' } })];
-    assert.deepEqual(verdictCounts(items), { supported: 1, partial: 0, unsupported: 1 });
+    assert.deepEqual(verdictCounts(items), { supported: 1, partial: 1, unsupported: 0 });
     assert.match(issueText('unsupported-datastore-type'), /PostGIS/);
     assert.equal(issueText('brand-new-code'), 'brand-new-code');
   });

@@ -20923,18 +20923,64 @@ fn validated_sld(body: &[u8], max_body_bytes: usize) -> Result<String, (StatusCo
     Ok(source.to_owned())
 }
 
-fn has_sld_content_type(headers: &HeaderMap) -> bool {
-    headers
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum StyleFormat {
+    Sld,
+    Css,
+    Ysld,
+}
+
+/// The style language of a REST style body, from its content type (as `GeoServer` names them).
+fn style_format(headers: &HeaderMap) -> Option<StyleFormat> {
+    let value = headers
         .get(axum::http::header::CONTENT_TYPE)
         .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.split(';').next())
-        .is_some_and(|value| {
-            value
-                .trim()
-                .eq_ignore_ascii_case("application/vnd.ogc.sld+xml")
-                || value.trim().eq_ignore_ascii_case("application/xml")
-                || value.trim().eq_ignore_ascii_case("text/xml")
-        })
+        .and_then(|value| value.split(';').next())?
+        .trim()
+        .to_ascii_lowercase();
+    match value.as_str() {
+        "application/vnd.ogc.sld+xml" | "application/xml" | "text/xml" => Some(StyleFormat::Sld),
+        "application/vnd.geoserver.geocss+css" | "text/css" => Some(StyleFormat::Css),
+        "application/vnd.geoserver.ysld+yaml"
+        | "application/x-yaml"
+        | "application/yaml"
+        | "text/yaml" => Some(StyleFormat::Ysld),
+        _ => None,
+    }
+}
+
+/// A REST style body as SLD: SLD is validated, `GeoServer` CSS and YSLD are converted.
+fn style_document(
+    headers: &HeaderMap,
+    body: &[u8],
+    name: &str,
+    max_body_bytes: usize,
+) -> Result<String, (StatusCode, String)> {
+    let format = style_format(headers).ok_or_else(|| {
+        (
+            StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            "unsupported style format".to_owned(),
+        )
+    })?;
+    if format == StyleFormat::Sld {
+        return validated_sld(body, max_body_bytes)
+            .map_err(|(status, text)| (status, text.to_owned()));
+    }
+    if body.len() > max_body_bytes {
+        return Err((
+            StatusCode::PAYLOAD_TOO_LARGE,
+            "style document too large".to_owned(),
+        ));
+    }
+    let text = std::str::from_utf8(body)
+        .map_err(|_| (StatusCode::BAD_REQUEST, "style must be UTF-8".to_owned()))?;
+    let converted = if format == StyleFormat::Css {
+        tastegeo_style::css_to_sld(name, text)
+    } else {
+        tastegeo_style::ysld_to_sld(name, text)
+    }
+    .map_err(|error| (StatusCode::BAD_REQUEST, error.to_string()))?;
+    Ok(converted.sld)
 }
 
 async fn rest_create_global_style(
@@ -20969,7 +21015,7 @@ async fn style_create(
         Action::Write,
         authorize_styles(&state, &headers, Action::Write, &workspace)
     );
-    if !has_sld_content_type(&headers) {
+    if style_format(&headers).is_none() {
         return StatusCode::UNSUPPORTED_MEDIA_TYPE.into_response();
     }
     let Some(name) = query
@@ -20981,7 +21027,7 @@ async fn style_create(
     if name.is_empty() || name.contains('&') || name.contains('%') {
         return (StatusCode::BAD_REQUEST, "invalid style name").into_response();
     }
-    let source = match validated_sld(&body, state.limits.max_body_bytes) {
+    let source = match style_document(&headers, &body, name, state.limits.max_body_bytes) {
         Ok(source) => source,
         Err(error) => return error.into_response(),
     };
@@ -21031,7 +21077,10 @@ async fn style_update(
     headers: HeaderMap,
     body: axum::body::Bytes,
 ) -> Response {
-    let Some(name) = name.strip_suffix(".sld") else {
+    let Some(name) = [".sld", ".css", ".ysld", ".yaml"]
+        .iter()
+        .find_map(|suffix| name.strip_suffix(suffix))
+    else {
         return StatusCode::NOT_FOUND.into_response();
     };
     let principal = rest_principal!(
@@ -21040,10 +21089,10 @@ async fn style_update(
         Action::Write,
         authorize_styles(&state, &headers, Action::Write, &workspace)
     );
-    if !has_sld_content_type(&headers) {
+    if style_format(&headers).is_none() {
         return StatusCode::UNSUPPORTED_MEDIA_TYPE.into_response();
     }
-    let source = match validated_sld(&body, state.limits.max_body_bytes) {
+    let source = match style_document(&headers, &body, name, state.limits.max_body_bytes) {
         Ok(source) => source,
         Err(error) => return error.into_response(),
     };
@@ -38576,6 +38625,94 @@ mod tests {
         std::fs::remove_file(state_dir.path().join("rest-state.json.lock")).unwrap();
     }
 
+    /// `GeoServer` CSS and YSLD styles in a data directory are converted to SLD and draw.
+    #[tokio::test]
+    async fn data_dir_css_and_ysld_styles_import_and_draw() {
+        let data = tempfile::tempdir().unwrap();
+        let root = data.path();
+        write_raster_formats_data_dir(root);
+        let styles = root.join("workspaces/demo/styles");
+        std::fs::write(
+            styles.join("relief.xml"),
+            "<style><id>style-relief</id><name>relief</name><format>css</format><filename>relief.css</filename></style>",
+        )
+        .unwrap();
+        std::fs::write(
+            styles.join("relief.css"),
+            "@styleTitle 'Relief';\n/* @title Elevation */\n* { raster-channels: auto; raster-color-map: color-map-entry(#00ff00, 0) color-map-entry(#0000ff, 100); }",
+        )
+        .unwrap();
+        std::fs::write(
+            styles.join("shade.xml"),
+            "<style><id>style-shade</id><name>shade</name><format>ysld</format><filename>shade.yaml</filename></style>",
+        )
+        .unwrap();
+        std::fs::write(
+            styles.join("shade.yaml"),
+            "title: Shade\nsymbolizers:\n- raster:\n    opacity: 0.5\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("workspaces/demo/grid/dem/layer.xml"),
+            "<layer><defaultStyle><name>relief</name></defaultStyle></layer>",
+        )
+        .unwrap();
+        let bootstrap = bootstrap_ows_from_data_dir_with_runtime_backends(
+            root,
+            "https://example.invalid/ows".into(),
+            64 * 1024,
+            &OwsBootstrapLimits::default(),
+            None,
+            None,
+            None,
+        )
+        .await
+        .unwrap();
+        assert!(
+            bootstrap.catalog_issues.is_empty(),
+            "{:?}",
+            bootstrap.catalog_issues
+        );
+        assert_eq!(
+            bootstrap.catalog.styles["demo:relief"].title.as_deref(),
+            Some("Relief")
+        );
+        assert!(
+            bootstrap.catalog.styles["demo:relief"]
+                .source
+                .contains("<ColorMap>")
+        );
+        assert_eq!(
+            bootstrap.catalog.styles["demo:shade"].title.as_deref(),
+            Some("Shade")
+        );
+        let policy = Policy::new(vec![tastegeo_security::Grant {
+            role: "reader".into(),
+            action: Action::Read,
+            resource: SecuredResource {
+                service: "WMS".into(),
+                workspace: None,
+                layer: None,
+            },
+        }]);
+        let state = AppState::new(RequestLimits::default())
+            .with_security(Arc::new(TestAuthenticator), Arc::new(policy))
+            .with_ows_handler(Arc::new(ReloadableOwsHandler::new(bootstrap.handler)));
+        state.set_ready(true);
+        let response = router(state)
+            .oneshot(
+                Request::get("/wms?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=demo:dem&STYLES=&SRS=EPSG:4326&BBOX=126,36,128,37&WIDTH=32&HEIGHT=16&FORMAT=image/png")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let status = response.status();
+        let body = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
+        assert_eq!(status, StatusCode::OK, "{}", String::from_utf8_lossy(&body));
+        assert!(body.starts_with(b"\x89PNG"));
+    }
+
     /// A style changed on another server clears this server's cached tiles of that layer when the
     /// cluster sync applies it.
     #[tokio::test]
@@ -43032,6 +43169,108 @@ mod tests {
                 .is_empty()
         );
     }
+    /// `GeoServer` CSS and YSLD styles posted over REST are stored and served as SLD.
+    #[tokio::test]
+    async fn rest_styles_accept_css_and_ysld() {
+        let runtime = Arc::new(ReloadableOwsHandler::new_with_catalog(
+            Arc::new(NamedOwsHandler("ows")),
+            tastegeo_catalog::Catalog::default(),
+        ));
+        let grants = [Action::Read, Action::Write]
+            .into_iter()
+            .map(|action| tastegeo_security::Grant {
+                role: "reader".to_owned(),
+                action,
+                resource: SecuredResource {
+                    service: "REST".to_owned(),
+                    workspace: None,
+                    layer: Some("styles".to_owned()),
+                },
+            })
+            .collect();
+        let app = router(
+            AppState::new(RequestLimits::default())
+                .with_security(Arc::new(TestAuthenticator), Arc::new(Policy::new(grants)))
+                .with_rest_catalog(runtime.clone()),
+        );
+        let send = |method: &str, uri: &str, content_type: &str, body: &str| {
+            Request::builder()
+                .method(method)
+                .uri(uri)
+                .header("content-type", content_type)
+                .body(Body::from(body.to_owned()))
+                .unwrap()
+        };
+        let css = "[type = 'highway'] { stroke: red; stroke-width: 3; } * { stroke: black; }";
+        let response = app
+            .clone()
+            .oneshot(send(
+                "POST",
+                "/rest/styles?name=roads",
+                "application/vnd.geoserver.geocss+css",
+                css,
+            ))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::CREATED);
+        let ysld = "symbolizers:\n- point:\n    size: 6\n    symbols:\n    - mark: {shape: circle, fill-color: '#ff0000'}\n";
+        let response = app
+            .clone()
+            .oneshot(send(
+                "POST",
+                "/rest/styles?name=places",
+                "application/vnd.geoserver.ysld+yaml",
+                ysld,
+            ))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::CREATED);
+        let catalog = runtime.catalog_snapshot().unwrap().1;
+        assert!(catalog.styles["roads"].source.contains("<LineSymbolizer>"));
+        assert!(catalog.styles["roads"].source.contains("<ogc:Not>"));
+        assert!(
+            catalog.styles["places"]
+                .source
+                .contains("<WellKnownName>circle</WellKnownName>")
+        );
+
+        // Updates take CSS too; broken CSS is refused with the reason.
+        let response = app
+            .clone()
+            .oneshot(send(
+                "PUT",
+                "/rest/styles/roads.css",
+                "text/css",
+                "* { stroke: blue; }",
+            ))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        assert!(
+            runtime.catalog_snapshot().unwrap().1.styles["roads"]
+                .source
+                .contains("#0000ff")
+        );
+        let response = app
+            .clone()
+            .oneshot(send(
+                "PUT",
+                "/rest/styles/roads.css",
+                "text/css",
+                "* { stroke: blue;",
+            ))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+        let body = to_bytes(response.into_body(), 64 * 1024).await.unwrap();
+        assert!(String::from_utf8_lossy(&body).contains("missing '}'"));
+        let response = app
+            .oneshot(send("POST", "/rest/styles?name=x", "text/plain", css))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::UNSUPPORTED_MEDIA_TYPE);
+    }
+
     #[tokio::test]
     #[allow(clippy::too_many_lines)]
     async fn rest_global_styles_list_get_update_and_delete() {

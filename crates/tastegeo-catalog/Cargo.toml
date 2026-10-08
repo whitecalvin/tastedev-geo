@@ -9,6 +9,7 @@ publish.workspace = true
 [dependencies]
 arc-swap.workspace = true
 tastegeo-config = { path = "../tastegeo-config", version = "0.1.0" }
+tastegeo-style = { path = "../tastegeo-style", version = "0.1.0" }
 quick-xml.workspace = true
 regex.workspace = true
 serde.workspace = true

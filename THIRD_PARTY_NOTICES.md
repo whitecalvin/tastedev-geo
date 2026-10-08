@@ -14,6 +14,7 @@ GeoServer는 동작 호환성의 기준 구현으로만 사용한다. 기준 소
 - `jpeg-encoder` 0.6.1 — `(MIT OR Apache-2.0) AND IJG`; JPEG 인코딩
 - `png` 0.17.16 — MIT OR Apache-2.0; PNG 인코딩
 - `tiff` 0.11.3 — MIT; bounded GeoTIFF/로컬 COG 디코딩
+- `yaml-rust2` 0.11.1 — MIT OR Apache-2.0; GeoServer YSLD 스타일 읽기(의존: `hashlink` 0.11.1, `arraydeque` 0.5.1 — MIT OR Apache-2.0)
 - `reqwest` 0.13.4 — MIT OR Apache-2.0; allowlisted HTTPS COG byte-range 전송과 rustls TLS
 
 ## Release requirements

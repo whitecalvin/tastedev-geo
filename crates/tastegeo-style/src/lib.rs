@@ -8,6 +8,14 @@ use quick_xml::{
 use tastegeo_filter::{Expression, FilterLimits, parse_filter_xml};
 use thiserror::Error;
 
+mod convert;
+mod css;
+mod ysld;
+
+pub use convert::{ConvertError, ConvertedStyle};
+pub use css::css_to_sld;
+pub use ysld::ysld_to_sld;
+
 pub const COMPONENT: &str = "style";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

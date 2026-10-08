@@ -9,6 +9,7 @@ publish.workspace = true
 [dependencies]
 tastegeo-filter = { path = "../tastegeo-filter", version = "0.1.0" }
 quick-xml.workspace = true
+yaml-rust2.workspace = true
 thiserror.workspace = true
 
 [lints]

@@ -1428,6 +1428,7 @@ fn bounded_service_text(value: Option<&String>, max_bytes: usize) -> Option<Stri
         .map(str::to_owned)
 }
 
+#[allow(clippy::too_many_lines)]
 fn import_styles(
     root: &Path,
     analysis: &tastegeo_config::DataDirAnalysis,
@@ -1436,6 +1437,13 @@ fn import_styles(
     issues: &mut Vec<CatalogImportIssue>,
 ) -> Result<(), CatalogImportError> {
     let mut declared_names = BTreeMap::<String, String>::new();
+    // GeoServer CSS and YSLD styles, converted to SLD after the SLD files are read.
+    let mut converted = Vec::<(
+        &tastegeo_config::DataDirEntry,
+        String,
+        String,
+        std::path::PathBuf,
+    )>::new();
     for entry in &analysis.entries {
         let path = Path::new(&entry.relative_path);
         if !path
@@ -1459,11 +1467,14 @@ fn import_styles(
             continue;
         };
         let filename_path = Path::new(filename);
+        let extension = filename_path
+            .extension()
+            .and_then(std::ffi::OsStr::to_str)
+            .map(str::to_ascii_lowercase)
+            .unwrap_or_default();
+        let convertible = matches!(extension.as_str(), "css" | "ysld" | "yaml" | "yml");
         if filename_path.file_name().and_then(std::ffi::OsStr::to_str) != Some(filename)
-            || !filename_path
-                .extension()
-                .and_then(std::ffi::OsStr::to_str)
-                .is_some_and(|extension| extension.eq_ignore_ascii_case("sld"))
+            || (extension != "sld" && !convertible)
             || !valid_catalog_name(local_name)
             || local_name.contains(':')
         {
@@ -1478,6 +1489,10 @@ fn import_styles(
             .parent()
             .ok_or(CatalogImportError::InvalidName)?
             .join(filename);
+        if convertible {
+            converted.push((entry, name, extension, source_path));
+            continue;
+        }
         let source_key = source_path.to_string_lossy().replace('\\', "/");
         if declared_names.insert(source_key, name).is_some() {
             issues.push(issue(entry, "duplicate-style-source"));
@@ -1526,6 +1541,44 @@ fn import_styles(
                 title,
                 abstract_text,
                 source,
+            },
+        );
+    }
+    for (entry, name, extension, source_path) in converted {
+        // Older GeoServer CSS styles keep the generated SLD next to the CSS; that SLD wins.
+        if catalog.styles.contains_key(&name) {
+            continue;
+        }
+        let Ok(bytes) = read_bounded(&root.join(&source_path), max_bytes) else {
+            issues.push(issue(entry, "missing-style-source"));
+            continue;
+        };
+        let Ok(text) = String::from_utf8(bytes) else {
+            issues.push(issue(entry, "style-conversion-failed"));
+            continue;
+        };
+        let local_name = name.rsplit(':').next().unwrap_or(&name);
+        let result = if extension == "css" {
+            tastegeo_style::css_to_sld(local_name, &text)
+        } else {
+            tastegeo_style::ysld_to_sld(local_name, &text)
+        };
+        let Ok(result) = result else {
+            issues.push(issue(entry, "style-conversion-failed"));
+            continue;
+        };
+        if !result.warnings.is_empty() {
+            issues.push(issue(entry, "style-converted-with-warnings"));
+        }
+        let title = parse_sld_metadata(result.sld.as_bytes(), "Title", 1_024, false)?;
+        let abstract_text = parse_sld_metadata(result.sld.as_bytes(), "Abstract", 8_192, true)?;
+        catalog.styles.insert(
+            name.clone(),
+            Style {
+                name,
+                title,
+                abstract_text,
+                source: result.sld,
             },
         );
     }
