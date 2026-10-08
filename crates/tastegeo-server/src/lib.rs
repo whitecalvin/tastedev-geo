@@ -24154,10 +24154,17 @@ async fn dispatch_ows(
                         return response;
                     }
                     Ok(response) if response.body.len() <= state.limits.max_output_bytes => {
+                        // Capabilities list only the layers this caller may use.
+                        let body = filter_capabilities_for(
+                            &state,
+                            &context,
+                            principal.as_ref(),
+                            response.body,
+                        );
                         let mut http_response = (
                             response.status,
                             [("content-type", response.content_type)],
-                            response.body,
+                            body,
                         )
                             .into_response();
                         apply_ows_download_headers(&context, &mut http_response);
@@ -24823,6 +24830,189 @@ fn authorize_request_with_names(
         .map(|resource| policy.authorize(principal, action, resource))
         .find(|decision| matches!(decision, Decision::Deny(_)))
         .unwrap_or(Decision::Allow)
+}
+
+/// Removes layers the caller may not use from a `GetCapabilities` document: entries the service
+/// policy does not grant (workspace- or layer-scoped grants) or a layer data-access rule denies.
+/// Documents pass through untouched when neither kind of restriction exists.
+fn filter_capabilities_for(
+    state: &AppState,
+    context: &RequestContext,
+    principal: Option<&Principal>,
+    body: Vec<u8>,
+) -> Vec<u8> {
+    if !context.operation.eq_ignore_ascii_case("GetCapabilities") {
+        return body;
+    }
+    let service = context.service.to_string();
+    let rules = state
+        .rest_catalog
+        .as_ref()
+        .map(|runtime| runtime.layer_rules());
+    let rules_active = rules.as_ref().is_some_and(|rules| !rules.is_empty());
+    if !rules_active && !state.policy.has_scoped_grants(&service) {
+        return body;
+    }
+    let (entries, keys): (&[&str], &[&str]) = match context.service {
+        tastegeo_ogc_common::Service::Wms => (&["Layer"], &["Name"]),
+        tastegeo_ogc_common::Service::Wfs => (&["FeatureType"], &["Name"]),
+        tastegeo_ogc_common::Service::Wmts => (&["Layer"], &["Identifier"]),
+        tastegeo_ogc_common::Service::Wcs => (
+            &["CoverageSummary", "CoverageOfferingBrief"],
+            &["CoverageId", "Identifier", "name"],
+        ),
+    };
+    let coverage = context.service == tastegeo_ogc_common::Service::Wcs;
+    let workspace = context.parameters.first("WORKSPACE").map(ToOwned::to_owned);
+    let empty = std::collections::BTreeSet::new();
+    let caller_roles = principal.map_or(&empty, |principal| &principal.roles);
+    let allowed = |name: &str| {
+        let resource = SecuredResource {
+            service: service.clone(),
+            workspace: workspace.clone(),
+            layer: Some(name.to_owned()),
+        };
+        if state.policy.authorize(principal, Action::Read, &resource) != Decision::Allow {
+            return false;
+        }
+        let Some(rules) = rules.as_ref() else {
+            return true;
+        };
+        let (rule_workspace, layer) = name
+            .split_once(':')
+            .or_else(|| coverage.then(|| name.split_once("__")).flatten())
+            .map_or((workspace.as_deref(), name), |(workspace, layer)| {
+                (Some(workspace), layer)
+            });
+        rules.permits(
+            caller_roles,
+            rule_workspace,
+            layer,
+            tastegeo_security::LayerRuleMode::Read,
+        )
+    };
+    filter_capabilities_xml(&body, entries, keys, &allowed).unwrap_or(body)
+}
+
+/// Streams a capabilities document, dropping each `entries` element whose direct `keys` child
+/// names a layer `allowed` refuses (with everything inside it). Entries without a name (a root
+/// or category layer) stay. `None` when the document cannot be read; the caller keeps it as is.
+#[allow(clippy::too_many_lines)]
+fn filter_capabilities_xml(
+    xml: &[u8],
+    entries: &[&str],
+    keys: &[&str],
+    allowed: &dyn Fn(&str) -> bool,
+) -> Option<Vec<u8>> {
+    use quick_xml::events::Event;
+
+    struct Pending {
+        depth: usize,
+        events: Vec<Event<'static>>,
+        reading_name: bool,
+        name: String,
+    }
+    let local = |name: &[u8]| -> String {
+        let name = std::str::from_utf8(name).unwrap_or_default();
+        name.rsplit_once(':')
+            .map_or(name, |(_, local)| local)
+            .to_owned()
+    };
+    let mut reader = quick_xml::Reader::from_reader(xml);
+    let mut writer = quick_xml::Writer::new(Vec::with_capacity(xml.len()));
+    let mut depth = 0_usize;
+    let mut pending: Option<Pending> = None;
+    let mut skip_until: Option<usize> = None;
+    loop {
+        let event = reader.read_event().ok()?.into_owned();
+        if matches!(event, Event::Eof) {
+            break;
+        }
+        // Inside a dropped entry: only follow depth until it closes.
+        if let Some(until) = skip_until {
+            match &event {
+                Event::Start(_) => depth += 1,
+                Event::End(_) => {
+                    depth -= 1;
+                    if depth == until {
+                        skip_until = None;
+                    }
+                }
+                _ => {}
+            }
+            continue;
+        }
+        let entry_start = matches!(&event, Event::Start(element) if entries.contains(&local(element.name().as_ref()).as_str()));
+        // A nested entry, or the end of an entry, settles an undecided one as kept.
+        if let Some(open) = pending.as_mut() {
+            let closes = matches!(event, Event::End(_)) && depth == open.depth + 1;
+            if entry_start || (closes && !open.reading_name) {
+                let open = pending.take()?;
+                for buffered in open.events {
+                    writer.write_event(buffered).ok()?;
+                }
+            }
+        }
+        match &event {
+            Event::Start(element) => {
+                depth += 1;
+                if entry_start {
+                    pending = Some(Pending {
+                        depth: depth - 1,
+                        events: vec![event],
+                        reading_name: false,
+                        name: String::new(),
+                    });
+                    continue;
+                }
+                if let Some(open) = pending.as_mut()
+                    && depth == open.depth + 2
+                    && keys.contains(&local(element.name().as_ref()).as_str())
+                {
+                    open.reading_name = true;
+                }
+            }
+            Event::End(_) => {
+                depth = depth.checked_sub(1)?;
+                if let Some(open) = pending.as_mut()
+                    && open.reading_name
+                    && depth == open.depth + 1
+                {
+                    // The entry's name is complete: keep the entry or drop it with its children.
+                    open.reading_name = false;
+                    let name = open.name.trim().to_owned();
+                    if allowed(&name) {
+                        let open = pending.take()?;
+                        for buffered in open.events {
+                            writer.write_event(buffered).ok()?;
+                        }
+                        writer.write_event(event).ok()?;
+                    } else {
+                        skip_until = Some(open.depth);
+                        pending = None;
+                    }
+                    continue;
+                }
+            }
+            Event::Text(text) => {
+                if let Some(open) = pending.as_mut()
+                    && open.reading_name
+                {
+                    open.name.push_str(&text.decode().ok()?);
+                }
+            }
+            _ => {}
+        }
+        if let Some(open) = pending.as_mut() {
+            open.events.push(event);
+        } else {
+            writer.write_event(event).ok()?;
+        }
+    }
+    if pending.is_some() || skip_until.is_some() {
+        return None;
+    }
+    Some(writer.into_inner())
 }
 
 /// Layers a request touches, as `(workspace, layer)`, for layer data-access rules: the names the
@@ -26777,6 +26967,125 @@ mod tests {
                     context.service, context.operation
                 )
                 .into_bytes(),
+                stream: None,
+                cancellation: None,
+            })
+        }
+    }
+
+    #[test]
+    fn capabilities_filter_drops_refused_layers_with_their_children() {
+        let wms = br#"<?xml version="1.0"?><WMS_Capabilities><Capability><Layer><Title>root</Title><Layer queryable="1"><Name>topp:states</Name><Title>States</Title></Layer><Layer><Name>tasmania</Name><Title>group</Title><Layer><Name>topp:tasmania_roads</Name></Layer></Layer><Layer><Name>sf:roads</Name><Style><Name>line</Name></Style></Layer></Layer></Capability></WMS_Capabilities>"#;
+        let allowed = |name: &str| name != "topp:states" && name != "tasmania";
+        let filtered = String::from_utf8(
+            filter_capabilities_xml(wms, &["Layer"], &["Name"], &allowed).unwrap(),
+        )
+        .unwrap();
+        assert!(
+            !filtered.contains("topp:states") && !filtered.contains("tasmania"),
+            "{filtered}"
+        );
+        assert!(
+            filtered.contains("<Title>root</Title>"),
+            "unnamed root layer stays"
+        );
+        assert!(
+            filtered.contains("<Name>sf:roads</Name><Style><Name>line</Name></Style>"),
+            "{filtered}"
+        );
+        assert!(filtered.starts_with("<?xml"));
+
+        let tiles = b"<Capabilities><Contents><Layer><ows:Title>a</ows:Title><ows:Identifier>topp:states</ows:Identifier><Style><ows:Identifier>default</ows:Identifier></Style></Layer><Layer><ows:Identifier>sf:roads</ows:Identifier></Layer><TileMatrixSet><ows:Identifier>EPSG:4326</ows:Identifier></TileMatrixSet></Contents></Capabilities>";
+        let only_sf = |name: &str| name.starts_with("sf:");
+        let filtered = String::from_utf8(
+            filter_capabilities_xml(tiles, &["Layer"], &["Identifier"], &only_sf).unwrap(),
+        )
+        .unwrap();
+        assert!(
+            !filtered.contains("topp:states")
+                && filtered.contains("sf:roads")
+                && filtered.contains("EPSG:4326"),
+            "{filtered}"
+        );
+        assert!(filter_capabilities_xml(b"<a><b></a>", &["Layer"], &["Name"], &only_sf).is_none());
+    }
+
+    /// Capabilities hide a layer a data-access rule denies the caller and list it for a role
+    /// the rule names.
+    #[tokio::test]
+    async fn capabilities_follow_layer_rules_per_caller() {
+        let runtime = Arc::new(ReloadableOwsHandler::new_with_catalog(
+            Arc::new(CapabilitiesOwsHandler),
+            tastegeo_catalog::Catalog::default(),
+        ));
+        let policy = Policy::new(vec![tastegeo_security::Grant {
+            role: "reader".to_owned(),
+            action: Action::Read,
+            resource: SecuredResource {
+                service: "WMS".to_owned(),
+                workspace: None,
+                layer: None,
+            },
+        }]);
+        let app = router(
+            AppState::new(RequestLimits::default())
+                .with_security(Arc::new(TestAuthenticator), Arc::new(policy))
+                .with_ows_handler(runtime.clone())
+                .with_rest_catalog(runtime.clone()),
+        );
+        let capabilities = || async {
+            let response = app
+                .clone()
+                .oneshot(
+                    Request::get("/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0")
+                        .body(Body::empty())
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            String::from_utf8(
+                to_bytes(response.into_body(), 64 * 1024)
+                    .await
+                    .unwrap()
+                    .to_vec(),
+            )
+            .unwrap()
+        };
+        assert!(
+            capabilities().await.contains("topp:states"),
+            "no rules: unchanged"
+        );
+        let mut layer_rules = tastegeo_security::LayerRules::default();
+        layer_rules.set("topp.states.r", "ROLE_ANALYST").unwrap();
+        runtime.replace_layer_rules(layer_rules).unwrap();
+        let hidden = capabilities().await;
+        assert!(
+            !hidden.contains("topp:states") && hidden.contains("sf:roads"),
+            "{hidden}"
+        );
+        let mut layer_rules = tastegeo_security::LayerRules::default();
+        layer_rules.set("topp.states.r", "reader").unwrap();
+        runtime.replace_layer_rules(layer_rules).unwrap();
+        assert!(
+            capabilities().await.contains("topp:states"),
+            "the reader role is named"
+        );
+    }
+
+    struct CapabilitiesOwsHandler;
+
+    #[async_trait]
+    impl OwsHandler for CapabilitiesOwsHandler {
+        async fn handle(
+            &self,
+            _context: &RequestContext,
+            _body: &[u8],
+            _principal: Option<&Principal>,
+        ) -> Result<OwsServiceResponse, OgcException> {
+            Ok(OwsServiceResponse {
+                status: StatusCode::OK,
+                content_type: "text/xml",
+                body: b"<WMS_Capabilities><Capability><Layer><Title>root</Title><Layer><Name>topp:states</Name></Layer><Layer><Name>sf:roads</Name></Layer></Layer></Capability></WMS_Capabilities>".to_vec(),
                 stream: None,
                 cancellation: None,
             })

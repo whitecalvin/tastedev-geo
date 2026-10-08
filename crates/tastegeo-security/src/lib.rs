@@ -307,6 +307,25 @@ impl Policy {
         Self { grants }
     }
 
+    /// Whether a grant for `service` is limited to a workspace or layer, so a capabilities
+    /// document may list layers some callers cannot use.
+    #[must_use]
+    pub fn has_scoped_grants(&self, service: &str) -> bool {
+        self.grants.iter().any(|grant| {
+            grant.resource.service.eq_ignore_ascii_case(service)
+                && (grant
+                    .resource
+                    .workspace
+                    .as_deref()
+                    .is_some_and(|value| value != "*")
+                    || grant
+                        .resource
+                        .layer
+                        .as_deref()
+                        .is_some_and(|value| value != "*"))
+        })
+    }
+
     /// Evaluates a request with default-deny semantics.
     #[must_use]
     pub fn authorize(
