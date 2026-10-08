@@ -1,6 +1,6 @@
 //! Raster formats beyond `GeoTIFF` that `GeoServer` data directories commonly use: Esri `ArcGrid`
-//! ASCII (`.asc`) and world-file images (`.png` or a plain `.tif` beside a `.pgw` / `.tfw` /
-//! `.wld`). Each opens by decoding the file once into an in-memory `GeoTIFF` with the same
+//! ASCII (`.asc`) and world-file images (`.png`, `.jpg` or a plain `.tif` beside a `.pgw` /
+//! `.jgw` / `.tfw` / `.wld`). Each opens by decoding the file once into an in-memory `GeoTIFF` with the same
 //! georeferencing, so every read, band and resampling path is the `GeoTIFF` store's own.
 //!
 //! The CRS comes from a sibling `.prj` (its EPSG authority) or else from the coverage's declared
@@ -16,7 +16,7 @@ use tiff::tags::Tag;
 
 use crate::GeoTiffStore;
 
-/// Opens a raster file by its extension: `.asc` as `ArcGrid`, `.png` as a world image, and a
+/// Opens a raster file by its extension: `.asc` as `ArcGrid`, `.png` / `.jpg` as a world image, and a
 /// `.tif` as `GeoTIFF` (or a world image when it has no `GeoTIFF` georeferencing but a world file).
 ///
 /// # Errors
@@ -39,7 +39,9 @@ pub fn open_raster_file(
         "asc" | "arc" | "grd" => {
             open_arc_grid(&path, coverage_name, max_source_bytes, declared_crs)
         }
-        "png" => open_world_image(&path, coverage_name, max_source_bytes, declared_crs),
+        "png" | "jpg" | "jpeg" => {
+            open_world_image(&path, coverage_name, max_source_bytes, declared_crs)
+        }
         _ => match GeoTiffStore::open(&path, coverage_name.clone(), max_source_bytes) {
             Err(StoreError::InvalidSchema) if world_file(&path).is_some() => {
                 open_world_image(&path, coverage_name, max_source_bytes, declared_crs)
@@ -141,8 +143,8 @@ pub fn open_arc_grid(
     GeoTiffStore::open_memory(bytes, coverage_name, max_source_bytes)
 }
 
-/// A world-file image: an 8-bit PNG (palette and 16-bit samples are reduced to 8 bits) or a plain
-/// TIFF, georeferenced by the six lines of its world file (no rotation).
+/// A world-file image: an 8-bit PNG (palette and 16-bit samples are reduced to 8 bits), a JPEG or a
+/// plain TIFF, georeferenced by the six lines of its world file (no rotation).
 ///
 /// # Errors
 ///
@@ -188,14 +190,15 @@ pub fn open_world_image(
     if usize::try_from(metadata.len()).map_or(true, |length| length > max_source_bytes) {
         return Err(StoreError::Backend);
     }
-    let is_png = path
+    let extension = path
         .extension()
         .and_then(|value| value.to_str())
-        .is_some_and(|value| value.eq_ignore_ascii_case("png"));
-    let (width, height, samples, data) = if is_png {
-        decode_png(path, max_source_bytes)?
-    } else {
-        decode_plain_tiff(path, max_source_bytes)?
+        .map(str::to_ascii_lowercase)
+        .unwrap_or_default();
+    let (width, height, samples, data) = match extension.as_str() {
+        "png" => decode_png(path, max_source_bytes)?,
+        "jpg" | "jpeg" => decode_jpeg(path, max_source_bytes)?,
+        _ => decode_plain_tiff(path, max_source_bytes)?,
     };
     let bytes = match samples {
         1 => encode::<colortype::Gray8>(width, height, &data, &geo, None)?,
@@ -302,6 +305,37 @@ fn decode_png(
     Ok((frame.width, frame.height, samples, data))
 }
 
+/// A baseline or progressive JPEG as 8-bit gray or RGB (CMYK and YCCK come out as RGB).
+fn decode_jpeg(
+    path: &Path,
+    max_source_bytes: usize,
+) -> Result<(u32, u32, usize, Vec<u8>), StoreError> {
+    let bytes = fs::read(path).map_err(|_| StoreError::Backend)?;
+    let mut decoder = zune_jpeg::JpegDecoder::new(Cursor::new(&bytes));
+    decoder
+        .decode_headers()
+        .map_err(|_| StoreError::InvalidSchema)?;
+    let info = decoder.info().ok_or(StoreError::InvalidSchema)?;
+    let (width, height) = (usize::from(info.width), usize::from(info.height));
+    if width == 0
+        || height == 0
+        || width.saturating_mul(height).saturating_mul(3) > max_source_bytes
+    {
+        return Err(StoreError::Backend);
+    }
+    let pixels = decoder.decode().map_err(|_| StoreError::InvalidSchema)?;
+    let samples = pixels.len() / (width * height);
+    if !matches!(samples, 1 | 3) || pixels.len() != samples * width * height {
+        return Err(StoreError::InvalidSchema);
+    }
+    Ok((
+        u32::from(info.width),
+        u32::from(info.height),
+        samples,
+        pixels,
+    ))
+}
+
 fn decode_plain_tiff(
     path: &Path,
     max_source_bytes: usize,
@@ -325,11 +359,13 @@ fn decode_plain_tiff(
     Ok((width, height, samples, data))
 }
 
-/// `name.pgw` / `name.pngw` / `name.tfw` / `name.tifw` / `name.wld` beside the image, any case.
+/// `name.pgw` / `name.pngw` / `name.jgw` / `name.jpgw` / `name.tfw` / `name.tifw` / `name.wld` beside
+/// the image, any case.
 fn world_file(path: &Path) -> Option<PathBuf> {
     let extension = path.extension()?.to_str()?.to_ascii_lowercase();
     let candidates: &[&str] = match extension.as_str() {
         "png" => &["pgw", "pngw", "wld"],
+        "jpg" | "jpeg" => &["jgw", "jpgw", "jpegw", "wld"],
         "tif" | "tiff" => &["tfw", "tifw", "tiffw", "wld"],
         _ => &["wld"],
     };
@@ -519,5 +555,59 @@ mod tests {
             .is_err(),
             "rotation is refused"
         );
+    }
+
+    #[tokio::test]
+    async fn world_image_jpeg_opens_from_its_world_file() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("photo.JPG");
+        let pixels = [200_u8, 30, 30].repeat(16 * 8);
+        let mut bytes = Vec::new();
+        image::codecs::jpeg::JpegEncoder::new_with_quality(&mut bytes, 95)
+            .encode(&pixels, 16, 8, image::ExtendedColorType::Rgb8)
+            .unwrap();
+        fs::write(&path, &bytes).unwrap();
+        fs::write(
+            directory.path().join("photo.jgw"),
+            "1
+0
+0
+-1
+100.5
+49.5
+",
+        )
+        .unwrap();
+        fs::write(
+            directory.path().join("photo.prj"),
+            "GEOGCS[\"WGS 84\",AUTHORITY[\"EPSG\",\"4326\"]]",
+        )
+        .unwrap();
+        let store = open_raster_file(&path, "grid", 1 << 20, None).unwrap();
+        let schema = store
+            .coverage_schema(&QueryContext::new("t", 0), "grid")
+            .await
+            .unwrap();
+        assert_eq!(schema.crs, tastegeo_crs::CrsId::Epsg(4326));
+        assert_eq!(
+            (schema.width, schema.height, schema.bands.len()),
+            (16, 8, 3)
+        );
+        assert_eq!(
+            schema.envelope,
+            tastegeo_geometry::Envelope::new(100.0, 42.0, 116.0, 50.0)
+        );
+        let data = read_all(&store).await;
+        assert_eq!(data.len(), 16 * 8 * 3);
+        // Band by band; lossy, but every sample stays close to the encoded red.
+        let (red, rest) = data.split_at(16 * 8);
+        assert!(red.iter().all(|value| *value > 180), "{red:?}");
+        assert!(rest.iter().all(|value| *value < 60), "{rest:?}");
+        assert!(
+            open_raster_file(&path, "grid", 100, None).is_err(),
+            "decoded size over the limit"
+        );
+        fs::write(&path, b"not a jpeg").unwrap();
+        assert!(open_raster_file(&path, "grid", 1 << 20, None).is_err());
     }
 }

@@ -2814,6 +2814,7 @@ dependencies = [
  "async-trait",
  "chrono",
  "futures-util",
+ "image",
  "png 0.17.16",
  "regex",
  "reqwest",
@@ -2825,6 +2826,7 @@ dependencies = [
  "thiserror",
  "tiff",
  "tokio",
+ "zune-jpeg",
 ]
 
 [[package]]

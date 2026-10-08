@@ -8,3 +8,4 @@
 - ImageMosaic 의 시간 · 높이를 색인 shapefile 에서도 읽고, WMTS 타일 · GetFeatureInfo 에도 TIME · ELEVATION 을 적용합니다.
 - 시간 · 높이가 있는 레이어는 관리 콘솔의 레이어 지도와 지도 미리보기에서 그릴 시간 · 높이를 고를 수 있습니다.
 - WPS 에 레이어를 읽는 vec:Count · vec:Bounds · vec:CollectGeometries 를 더했고, 기하 입력으로 GML 도 받습니다.
+- WorldImage 커버리지 저장소가 PNG · TIFF 에 더해 JPEG(.jpg · .jgw)도 엽니다.
