@@ -47,6 +47,7 @@ zeroize.workspace = true
 tastegeo-wfs = { path = "../tastegeo-wfs", version = "0.1.0" }
 tastegeo-wms = { path = "../tastegeo-wms", version = "0.1.0" }
 tastegeo-wmts = { path = "../tastegeo-wmts", version = "0.1.0" }
+tastegeo-wps = { path = "../tastegeo-wps", version = "0.1.0" }
 tastegeo-wcs = { path = "../tastegeo-wcs", version = "0.1.0" }
 tastegeo-style = { path = "../tastegeo-style", version = "0.1.0" }
 tastegeo-store-geopackage = { path = "../tastegeo-store-geopackage", version = "0.1.0" }

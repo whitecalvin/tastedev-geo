@@ -2769,6 +2769,7 @@ dependencies = [
  "tastegeo-wfs",
  "tastegeo-wms",
  "tastegeo-wmts",
+ "tastegeo-wps",
  "tempfile",
  "thiserror",
  "tiff",
@@ -2959,6 +2960,18 @@ dependencies = [
  "tastegeo-crs",
  "tastegeo-geometry",
  "tastegeo-ogc-common",
+]
+
+[[package]]
+name = "tastegeo-wps"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "form_urlencoded",
+ "geo",
+ "quick-xml",
+ "tastegeo-geometry",
+ "thiserror",
 ]
 
 [[package]]

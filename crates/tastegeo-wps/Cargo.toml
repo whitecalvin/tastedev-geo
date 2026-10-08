@@ -1,0 +1,18 @@
+[package]
+name = "tastegeo-wps"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+publish.workspace = true
+[dependencies]
+chrono.workspace = true
+form_urlencoded.workspace = true
+geo.workspace = true
+quick-xml.workspace = true
+tastegeo-geometry = { path = "../tastegeo-geometry", version = "0.1.0" }
+thiserror.workspace = true
+
+[lints]
+workspace = true

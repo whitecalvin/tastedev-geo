@@ -11,7 +11,7 @@ pub use wkb::{
     DecodedWkb, OutputDimension, WkbByteOrder, WkbOptions, from_wkb, to_wkb, to_wkb_structural,
 };
 mod wkt;
-pub use wkt::{DecodedWkt, WktOptions, from_wkt, to_wkt};
+pub use wkt::{DecodedWkt, WktOptions, from_wkt, from_wkt_structure, to_wkt};
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Coordinate {
@@ -140,6 +140,57 @@ impl Geometry {
 fn round_grid(value: f64, scale: f64) -> f64 {
     let value = (value * scale).round() / scale;
     if value == 0.0 { 0.0 } else { value }
+}
+
+/// The geometry as a `geo` geometry, for the `geo` algorithms (WPS processes).
+#[must_use]
+pub fn to_geo(value: &Geometry) -> geo::Geometry<f64> {
+    to_geo_geometry(value)
+}
+
+/// A `geo` geometry back as a TASTEGEO geometry (rectangles and triangles become polygons).
+#[must_use]
+pub fn from_geo(value: &geo::Geometry<f64>) -> Geometry {
+    fn coords(line: &geo::LineString<f64>) -> LineString {
+        line.0
+            .iter()
+            .map(|coord| Coordinate::xy(coord.x, coord.y))
+            .collect()
+    }
+    fn polygon(value: &geo::Polygon<f64>) -> Polygon {
+        if value.exterior().0.is_empty() {
+            return Vec::new();
+        }
+        std::iter::once(coords(value.exterior()))
+            .chain(value.interiors().iter().map(coords))
+            .collect()
+    }
+    match value {
+        geo::Geometry::Point(point) => Geometry::Point(Some(Coordinate::xy(point.x(), point.y()))),
+        geo::Geometry::Line(line) => Geometry::LineString(vec![
+            Coordinate::xy(line.start.x, line.start.y),
+            Coordinate::xy(line.end.x, line.end.y),
+        ]),
+        geo::Geometry::LineString(line) => Geometry::LineString(coords(line)),
+        geo::Geometry::Polygon(value) => Geometry::Polygon(polygon(value)),
+        geo::Geometry::MultiPoint(points) => Geometry::MultiPoint(
+            points
+                .iter()
+                .map(|point| Some(Coordinate::xy(point.x(), point.y())))
+                .collect(),
+        ),
+        geo::Geometry::MultiLineString(lines) => {
+            Geometry::MultiLineString(lines.iter().map(coords).collect())
+        }
+        geo::Geometry::MultiPolygon(polygons) => {
+            Geometry::MultiPolygon(polygons.iter().map(polygon).collect())
+        }
+        geo::Geometry::GeometryCollection(items) => {
+            Geometry::GeometryCollection(items.iter().map(from_geo).collect())
+        }
+        geo::Geometry::Rect(rect) => Geometry::Polygon(polygon(&rect.to_polygon())),
+        geo::Geometry::Triangle(triangle) => Geometry::Polygon(polygon(&triangle.to_polygon())),
+    }
 }
 
 fn to_geo_geometry(value: &Geometry) -> geo::Geometry<f64> {
@@ -391,6 +442,25 @@ pub fn from_geojson(input: &[u8], limits: GeometryLimits) -> Result<Geometry, Ge
         serde_json::from_slice(input).map_err(|_| GeometryError::MalformedGeoJson)?;
     let geometry = decode_geojson(&value, 0, limits)?;
     geometry.validate(limits)?;
+    Ok(geometry)
+}
+
+/// Decodes bounded `GeoJSON` checking only its structure, so topologically invalid geometries
+/// (self-intersecting rings) are kept, as processes that test validity need.
+///
+/// # Errors
+/// Returns an error for malformed or oversized input.
+pub fn from_geojson_structure(
+    input: &[u8],
+    limits: GeometryLimits,
+) -> Result<Geometry, GeometryError> {
+    if input.len() > limits.max_input_bytes {
+        return Err(GeometryError::InputLimitExceeded);
+    }
+    let value: Value =
+        serde_json::from_slice(input).map_err(|_| GeometryError::MalformedGeoJson)?;
+    let geometry = decode_geojson(&value, 0, limits)?;
+    geometry.validate_structure(limits)?;
     Ok(geometry)
 }
 

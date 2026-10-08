@@ -55,6 +55,13 @@ async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
     let online_resource = native
         .online_resource
         .unwrap_or_else(|| "http://127.0.0.1:8081/ows".to_owned());
+    // WPS 의 GetCapabilities 에 쓰는 주소 — 공개 OWS 주소(…/ows) 옆의 …/wps.
+    let wps_online_resource = format!(
+        "{}/wps",
+        online_resource
+            .strip_suffix("/ows")
+            .unwrap_or(online_resource.trim_end_matches('/'))
+    );
     let bootstrap_limits = ows_bootstrap_limits_from_environment()?;
     let backends = native_runtime_backends(
         &data_dir,
@@ -160,6 +167,7 @@ async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
             }
         }
     }
+    state = state.with_wps_online_resource(wps_online_resource);
     state = configure_security(state)?;
     // 관리 디렉터리의 사용자 · 그룹 · 역할(REST /rest/security/usergroup · roles) — Basic 으로 로그인하고 역할을 받는다.
     state = state.with_security_directory(security_directory);

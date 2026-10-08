@@ -50,7 +50,7 @@ export type TreeNode = {
 };
 
 const SERVICES = [
-  { id: 'wms', label: 'WMS' }, { id: 'wfs', label: 'WFS' }, { id: 'wmts', label: 'WMTS' }, { id: 'wcs', label: 'WCS' },
+  { id: 'wms', label: 'WMS' }, { id: 'wfs', label: 'WFS' }, { id: 'wmts', label: 'WMTS' }, { id: 'wcs', label: 'WCS' }, { id: 'wps', label: 'WPS' },
 ] as const;
 
 const SYSTEM_PAGES = [

@@ -11242,6 +11242,16 @@ pub fn anonymous_read_security() -> (Arc<dyn Authenticator>, Arc<Policy>) {
                     layer: None,
                 },
             })
+            .chain(std::iter::once(tastegeo_security::Grant {
+                // Signed-in directory users (role reader) may run WPS; anonymous callers may not.
+                role: "reader".to_owned(),
+                action: Action::Read,
+                resource: SecuredResource {
+                    service: "WPS".to_owned(),
+                    workspace: None,
+                    layer: None,
+                },
+            }))
             .collect(),
     );
     (Arc::new(PublicReadAuthenticator), Arc::new(policy))
@@ -11750,7 +11760,7 @@ pub fn bearer_read_security_from_environment(
         std::collections::BTreeSet::from(["reader".to_owned()]),
     )?;
     let policy = Policy::new(
-        ["WMS", "WFS", "WMTS", "WCS"]
+        ["WMS", "WFS", "WMTS", "WCS", "WPS"]
             .into_iter()
             .map(|service| tastegeo_security::Grant {
                 role: "reader".to_owned(),
@@ -11808,7 +11818,7 @@ pub fn bearer_read_admin_security_from_environment(
 }
 
 fn read_service_grants() -> Vec<tastegeo_security::Grant> {
-    ["WMS", "WFS", "WMTS", "WCS"]
+    ["WMS", "WFS", "WMTS", "WCS", "WPS"]
         .into_iter()
         .map(|service| tastegeo_security::Grant {
             role: "reader".to_owned(),
@@ -11852,17 +11862,19 @@ pub fn local_basic_security(
     let mut grants = Vec::new();
     for role in roles {
         if role == "reader" || role == "administrator" {
-            grants.extend(["WMS", "WFS", "WMTS", "WCS"].into_iter().map(|service| {
-                tastegeo_security::Grant {
-                    role: role.clone(),
-                    action: Action::Read,
-                    resource: SecuredResource {
-                        service: service.to_owned(),
-                        workspace: None,
-                        layer: None,
-                    },
-                }
-            }));
+            grants.extend(
+                ["WMS", "WFS", "WMTS", "WCS", "WPS"]
+                    .into_iter()
+                    .map(|service| tastegeo_security::Grant {
+                        role: role.clone(),
+                        action: Action::Read,
+                        resource: SecuredResource {
+                            service: service.to_owned(),
+                            workspace: None,
+                            layer: None,
+                        },
+                    }),
+            );
         }
     }
     if roles.contains("administrator") {
@@ -11982,6 +11994,8 @@ pub struct AppState {
     reload_trigger: Option<Arc<dyn ReloadTrigger>>,
     /// Cluster configuration sync over a shared state file (`/admin/cluster`).
     cluster: Option<Arc<ClusterSync>>,
+    /// Public URL of the WPS endpoint, for its capabilities (`…/wps`).
+    wps_online_resource: Option<Arc<String>>,
 }
 
 impl AppState {
@@ -12009,7 +12023,15 @@ impl AppState {
             sample_data_root: None,
             reload_trigger: None,
             cluster: None,
+            wps_online_resource: None,
         }
+    }
+
+    /// Names the public WPS URL written in its capabilities; without it the request's host is used.
+    #[must_use]
+    pub fn with_wps_online_resource(mut self, url: String) -> Self {
+        self.wps_online_resource = Some(Arc::new(url));
+        self
     }
 
     /// Turns on cluster configuration sync: this server, named `node`, checks the shared state
@@ -12222,6 +12244,7 @@ pub fn router(state: AppState) -> Router {
             get(wmts_rest_feature_info),
         )
         .route("/wcs", get(wcs_endpoint).post(wcs_endpoint))
+        .route("/wps", get(wps_endpoint).post(wps_endpoint))
         .route("/rest", get(rest_index))
         .route("/rest.html", get(rest_index))
         .route("/rest/index", get(rest_index))
@@ -24374,7 +24397,110 @@ async fn ows(
     RawQuery(query): RawQuery,
     body: axum::body::Bytes,
 ) -> Response {
+    if is_wps_request(query.as_deref(), &body) {
+        return wps_endpoint(State(state), headers, RawQuery(query), body).await;
+    }
     dispatch_ows(state, client_ip, headers, query, body, None).await
+}
+
+/// `SERVICE=WPS`, or an XML body in the WPS namespace, sent to the shared `/ows` endpoint.
+fn is_wps_request(query: Option<&str>, body: &[u8]) -> bool {
+    let kvp_service = |bytes: &[u8]| {
+        form_urlencoded::parse(bytes).any(|(key, value)| {
+            key.eq_ignore_ascii_case("service") && value.eq_ignore_ascii_case("WPS")
+        })
+    };
+    if query.is_some_and(|query| kvp_service(query.as_bytes())) {
+        return true;
+    }
+    let head = &body[..body.len().min(4096)];
+    kvp_service(head) || String::from_utf8_lossy(head).contains("http://www.opengis.net/wps/1.0.0")
+}
+
+// ── WPS (/wps) ─────────────────────────────────────────────────────────────────────────────
+//
+// GeoServer's JTS geometry processes over WPS 1.0.0 (see tastegeo-wps). Requests need a grant on
+// the service "WPS" — given to signed-in readers and administrators, not to the anonymous read
+// profile — and run off the async workers since buffers and overlays can take a while.
+
+async fn wps_endpoint(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    RawQuery(query): RawQuery,
+    body: axum::body::Bytes,
+) -> Response {
+    let limits = tastegeo_wps::WpsLimits {
+        max_request_bytes: state.limits.max_body_bytes,
+        max_output_bytes: state.limits.max_output_bytes,
+        ..tastegeo_wps::WpsLimits::default()
+    };
+    let form = headers
+        .get(axum::http::header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| value.starts_with("application/x-www-form-urlencoded"));
+    let parsed = if body.is_empty() {
+        tastegeo_wps::parse_kvp(query.unwrap_or_default().as_bytes())
+    } else if form {
+        tastegeo_wps::parse_kvp(&body)
+    } else {
+        tastegeo_wps::parse_xml(&body, &limits)
+    };
+    let request = match parsed {
+        Ok(request) => request,
+        Err(exception) => return wps_http_response(exception.response()),
+    };
+    let Ok(principal) = state.authenticator.authenticate(&headers) else {
+        return StatusCode::UNAUTHORIZED.into_response();
+    };
+    let resource = SecuredResource {
+        service: "WPS".to_owned(),
+        workspace: None,
+        layer: None,
+    };
+    match state
+        .policy
+        .authorize(principal.as_ref(), Action::Read, &resource)
+    {
+        Decision::Allow => {}
+        Decision::Deny(DenyReason::Unauthenticated) => {
+            return StatusCode::UNAUTHORIZED.into_response();
+        }
+        Decision::Deny(_) => return StatusCode::FORBIDDEN.into_response(),
+    }
+    let online_resource = state
+        .wps_online_resource
+        .as_deref()
+        .cloned()
+        .unwrap_or_else(|| {
+            let host = headers
+                .get(axum::http::header::HOST)
+                .and_then(|value| value.to_str().ok())
+                .filter(|host| {
+                    host.chars().all(|character| {
+                        character.is_ascii_alphanumeric()
+                            || matches!(character, '.' | ':' | '-' | '[' | ']')
+                    })
+                })
+                .unwrap_or("localhost");
+            format!("http://{host}/wps")
+        });
+    match tokio::task::spawn_blocking(move || {
+        tastegeo_wps::handle(&request, &online_resource, &limits)
+    })
+    .await
+    {
+        Ok(response) => wps_http_response(response),
+        Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+    }
+}
+
+fn wps_http_response(response: tastegeo_wps::WpsResponse) -> Response {
+    (
+        StatusCode::from_u16(response.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+        [(axum::http::header::CONTENT_TYPE, response.content_type)],
+        response.body,
+    )
+        .into_response()
 }
 
 async fn wms(
@@ -43366,6 +43492,92 @@ mod tests {
                 .is_empty()
         );
     }
+    /// WPS answers on `/wps` and on `/ows` with `SERVICE=WPS` or a WPS XML body, for callers granted
+    /// the WPS service only.
+    #[tokio::test]
+    async fn wps_runs_jts_processes_for_granted_callers() {
+        let grant = |service: &str| tastegeo_security::Grant {
+            role: "reader".into(),
+            action: Action::Read,
+            resource: SecuredResource {
+                service: service.into(),
+                workspace: None,
+                layer: None,
+            },
+        };
+        let app = router(
+            AppState::new(RequestLimits::default())
+                .with_security(
+                    Arc::new(TestAuthenticator),
+                    Arc::new(Policy::new(vec![grant("WPS")])),
+                )
+                .with_wps_online_resource("https://maps.example.invalid/geoserver/wps".into()),
+        );
+        let call = |request: Request<Body>| {
+            let app = app.clone();
+            async move {
+                let response = app.oneshot(request).await.unwrap();
+                let status = response.status();
+                let body = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
+                (status, String::from_utf8_lossy(&body).into_owned())
+            }
+        };
+        let (status, body) = call(
+            Request::get("/wps?service=WPS&version=1.0.0&request=Execute&identifier=JTS:area&DataInputs=geom%3DPOLYGON((0%200,2%200,2%203,0%203,0%200))&RawDataOutput=result")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!((status, body.as_str()), (StatusCode::OK, "6"));
+        let (status, body) = call(
+            Request::get("/ows?service=WPS&request=GetCapabilities")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(body.contains("<ows:Identifier>JTS:buffer</ows:Identifier>"));
+        assert!(body.contains("xlink:href=\"https://maps.example.invalid/geoserver/wps?\""));
+        let (status, body) = call(
+            Request::post("/ows")
+                .header("content-type", "application/xml")
+                .body(Body::from(
+                    r#"<wps:Execute service="WPS" version="1.0.0" xmlns:wps="http://www.opengis.net/wps/1.0.0" xmlns:ows="http://www.opengis.net/ows/1.1"><ows:Identifier>JTS:distance</ows:Identifier><wps:DataInputs><wps:Input><ows:Identifier>a</ows:Identifier><wps:Data><wps:ComplexData mimeType="application/wkt">POINT(0 0)</wps:ComplexData></wps:Data></wps:Input><wps:Input><ows:Identifier>b</ows:Identifier><wps:Data><wps:ComplexData mimeType="application/wkt">POINT(6 8)</wps:ComplexData></wps:Data></wps:Input></wps:DataInputs><wps:ResponseForm><wps:RawDataOutput><ows:Identifier>result</ows:Identifier></wps:RawDataOutput></wps:ResponseForm></wps:Execute>"#,
+                ))
+                .unwrap(),
+        )
+        .await;
+        assert_eq!((status, body.as_str()), (StatusCode::OK, "10"));
+
+        // Without a WPS grant the processes are refused.
+        let denied = router(AppState::new(RequestLimits::default()).with_security(
+            Arc::new(TestAuthenticator),
+            Arc::new(Policy::new(vec![grant("WMS")])),
+        ));
+        let response = denied
+            .oneshot(
+                Request::get("/wps?service=WPS&request=GetCapabilities")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::FORBIDDEN);
+        // The anonymous read profile leaves WPS closed to anonymous callers.
+        let (authenticator, policy) = anonymous_read_security();
+        let anonymous =
+            router(AppState::new(RequestLimits::default()).with_security(authenticator, policy));
+        let response = anonymous
+            .oneshot(
+                Request::get("/wps?service=WPS&request=GetCapabilities")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    }
+
     /// `GeoServer` CSS and YSLD styles posted over REST are stored and served as SLD.
     #[tokio::test]
     async fn rest_styles_accept_css_and_ysld() {

@@ -51,6 +51,34 @@ pub fn from_wkt(input: &str, limits: GeometryLimits) -> Result<DecodedWkt, Geome
     Ok(DecodedWkt { geometry, srid })
 }
 
+/// Decodes bounded `WKT` or `EWKT` checking only its structure, so topologically invalid
+/// geometries are kept, as processes that test validity need.
+///
+/// # Errors
+/// Returns an error for malformed text, unsupported dimensions or types, or an exceeded limit.
+pub fn from_wkt_structure(
+    input: &str,
+    limits: GeometryLimits,
+) -> Result<DecodedWkt, GeometryError> {
+    if input.len() > limits.max_input_bytes {
+        return Err(GeometryError::InputLimitExceeded);
+    }
+    let tokens = tokenize(input)?;
+    let mut parser = Parser {
+        tokens: &tokens,
+        position: 0,
+        limits,
+        coordinates: 0,
+    };
+    let srid = parser.srid()?;
+    let geometry = parser.geometry(0)?;
+    if parser.position != tokens.len() {
+        return Err(GeometryError::MalformedWkt);
+    }
+    geometry.validate_structure(limits)?;
+    Ok(DecodedWkt { geometry, srid })
+}
+
 /// Encodes a validated geometry as `WKT` or SRID-prefixed `EWKT`.
 ///
 /// # Errors
