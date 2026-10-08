@@ -6001,7 +6001,7 @@ fn valid_unsigned_finite_wkt_number(value: &str, allow_zero: bool) -> bool {
         .as_bytes()
         .first()
         .is_some_and(|byte| byte.is_ascii_digit() || *byte == b'.')
-        && value.parse::<f64>().ok().is_some_and(|number| {
+        && value.parse::<f64>().is_ok_and(|number| {
             number.is_finite() && (number > 0.0 || (allow_zero && number == 0.0))
         })
 }
@@ -10468,8 +10468,8 @@ fn geopackage_binary(bytes: &[u8], expected_srid: u32) -> Result<GeoPackageBinar
             return Err(StoreError::Backend);
         }
         let mut extra_min = None;
-        for (index, extra) in envelope_bytes[32..].chunks_exact(8).enumerate() {
-            let raw: [u8; 8] = extra.try_into().map_err(|_| StoreError::Backend)?;
+        for (index, extra) in envelope_bytes[32..].as_chunks::<8>().0.iter().enumerate() {
+            let raw = *extra;
             let value = if flags & 0x01 == 0 {
                 f64::from_be_bytes(raw)
             } else {
@@ -14718,7 +14718,7 @@ mod tests {
             .try_collect::<Vec<_>>()
             .await
             .unwrap();
-        assert!(result.is_empty());
+        assert_eq!(result, [] as [tastegeo_datastore_api::Feature; 0]);
 
         let arithmetic = store
             .query(

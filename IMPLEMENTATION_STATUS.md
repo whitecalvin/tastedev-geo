@@ -9,6 +9,10 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
 
 ## Verified current state
 
+- 2026-10-08 Rust 개발 툴체인 고정값을 1.99.0으로 변경했다. OCI 빌더도 공식
+  `rust:1.99.0-bookworm` 이미지의 불변 index digest로 맞추고 관련 소스 정책 검사를 통과했다.
+  로컬 Cargo metadata는 통과했지만, 이 새 툴체인으로 제품 전체 빌드·테스트 및 릴리스 후보의
+  재자격 검증은 아직 수행하지 않았다. 이전 v0.1.3 산출물·검증 기록은 변경 전 후보의 이력이다.
 - 2026-10-03 Per-server object tree in the admin explorer (DB tool style): server > workspaces > datastores >
   feature types / coverage stores > coverages / layers / styles / layer groups, and server > services. Children load
   lazily per server through `GET /api/servers/<id>/tree?path=` (works for servers that are not selected; a missing
@@ -2804,3 +2808,12 @@ represented as PASS.
   Windows Service, rollout and recovery results without rerunning any unchanged gate.
 - Classified exact-candidate signing, independent audit and production observation as release-stage
   work. They do not reopen the completed core functional profile.
+
+## Rust 1.99.0 compatibility and allocation optimization — 2026-10-08
+
+- Status: DEV_VERIFIED for this local Windows Rust work unit; overall release readiness is unchanged.
+- All 29 crates inherit workspace rust-version 1.99.0. Deprecated atomic updates, fixed-size chunk parsing, condition/Result checks, time units and test diagnostics are migrated; async-trait-generated duplicate must_use diagnostics have narrow documented expectations.
+- LIKE matching reuses two DP rows. New Unicode/escape/wildcard boundary regression and 320,000 exact old/new comparisons PASS; standalone optimized benchmark median improves 210160us to 141430us (32.7 percent), not whole-server throughput.
+- Full Debug884/Release884 PASS, zero failures, existing21 environment-dependent ignores in each mode. Workspace all-target/all-feature Clippy (zero warnings), fmt and workspace Release build PASS. Frozen161 input hashes and19 Release executable hashes verified.
+- Evidence: resources/verification/dev-01/tasks/tastedev-geo/rust-1-99-optimization-20261008/{RESULT.md,checkpoint.json}. Existing Docker/toolchain/script edits preserved; Cargo.lock/version unchanged.
+- Official OGC, external DB/production, other OS, installer/GUI, packaging/signing/release and commit/push not run. This uncommitted work is not READY_FOR_QA.

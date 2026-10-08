@@ -162,7 +162,7 @@ fn saturating_increment(counter: &AtomicU64) {
 }
 
 fn saturating_add(counter: &AtomicU64, increment: u64) {
-    let _ = counter.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |value| {
+    let _ = counter.try_update(Ordering::Relaxed, Ordering::Relaxed, |value| {
         Some(value.saturating_add(increment))
     });
 }
@@ -240,6 +240,10 @@ impl From<OutboundEndpointError> for OutboundHttpError {
 }
 
 #[async_trait]
+#[expect(
+    clippy::double_must_use,
+    reason = "async-trait generates must_use on boxed Future methods"
+)]
 pub trait OutboundTransport: Send + Sync {
     async fn resolve(&self, host: &str, port: u16) -> Result<Vec<IpAddr>, OutboundHttpError>;
 

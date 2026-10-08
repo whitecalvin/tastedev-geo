@@ -1386,7 +1386,7 @@ mod tests {
             .try_collect::<Vec<_>>()
             .await
             .unwrap();
-        assert!(unknown.is_empty());
+        assert_eq!(unknown, [] as [tastegeo_datastore_api::Feature; 0]);
     }
 
     #[tokio::test]
@@ -1465,7 +1465,7 @@ mod tests {
             .try_collect::<Vec<_>>()
             .await
             .unwrap();
-        assert!(!filtered.is_empty());
+        assert_ne!(filtered, [] as [tastegeo_datastore_api::Feature; 0]);
 
         let geometry = match &features[0].values[GEOMETRY_COLUMN] {
             Value::Geometry(geometry) => geometry.clone(),
@@ -1494,7 +1494,7 @@ mod tests {
             .try_collect::<Vec<_>>()
             .await
             .unwrap();
-        assert!(!spatial.is_empty());
+        assert_ne!(spatial, [] as [tastegeo_datastore_api::Feature; 0]);
         assert!(!spatial[0].values.contains_key(GEOMETRY_COLUMN));
 
         let limited = QueryContext::new("shape-limit", 1);

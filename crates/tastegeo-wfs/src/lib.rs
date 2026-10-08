@@ -2674,6 +2674,10 @@ const MUTATION_PERMIT_DURATION: Duration = Duration::from_secs(60);
 
 /// Backend boundary for replaceable process-local or durable feature leases.
 #[async_trait]
+#[expect(
+    clippy::double_must_use,
+    reason = "async-trait generates must_use on boxed Future methods"
+)]
 pub trait FeatureLockBackend: Send + Sync {
     /// Acquires all requested features or the available subset according to `action`.
     ///
@@ -2908,7 +2912,7 @@ impl FeatureLockManager {
         }
         let sequence = self
             .next_token
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |value| {
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |value| {
                 value.checked_add(1)
             })
             .map_err(|_| WfsError::InvalidQuery)?;
@@ -3244,7 +3248,7 @@ impl FeatureLockBackend for FeatureLockManager {
         }
         let sequence = self
             .next_token
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |value| {
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |value| {
                 value.checked_add(1)
             })
             .map_err(|_| WfsError::InvalidQuery)?;
@@ -14913,7 +14917,7 @@ mod tests {
             TransactionXmlLimits::default(),
         )
         .unwrap();
-        assert!(empty_release.operations.is_empty());
+        assert_eq!(empty_release.operations, [] as [TransactionOperation; 0]);
         assert_eq!(
             empty_release.lock_id.as_deref(),
             Some("lock-0000000000000001")
@@ -14985,7 +14989,7 @@ mod tests {
             TransactionXmlLimits::default(),
         )
         .unwrap();
-        assert!(refresh.queries.is_empty());
+        assert_eq!(refresh.queries, [] as [tastegeo_datastore_api::Query; 0]);
         assert_eq!(refresh.lock_id.as_deref(), Some("lock-0000000000000001"));
 
         let defaulted = parse_lock_feature_xml(
@@ -15814,7 +15818,10 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(result.resource_ids, vec!["roads.1", "roads.2"]);
-        assert!(result.not_locked_resource_ids.is_empty());
+        assert_eq!(
+            result.not_locked_resource_ids,
+            [] as [std::string::String; 0]
+        );
         assert!(manager.validates(
             &result.lock_id,
             "owner-a",
@@ -15837,7 +15844,7 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(refreshed.lock_id, result.lock_id);
-        assert!(refreshed.resource_ids.is_empty());
+        assert_eq!(refreshed.resource_ids, [] as [std::string::String; 0]);
         assert!(
             execute_lock_feature(&store, &manager, &context, "owner-b", &plan)
                 .await
@@ -15848,7 +15855,7 @@ mod tests {
         let partial = execute_lock_feature(&store, &manager, &context, "owner-b", &some_plan)
             .await
             .unwrap();
-        assert!(partial.resource_ids.is_empty());
+        assert_eq!(partial.resource_ids, [] as [std::string::String; 0]);
         assert_eq!(partial.not_locked_resource_ids, ["roads.1", "roads.2"]);
         let partial_response = lock_feature_response(&partial, 4096).unwrap();
         assert!(
@@ -18160,10 +18167,9 @@ mod tests {
             manager.resolve("demo:roads", "roads.1", FeatureVersionNavigation::Exact)[0].state,
             FeatureVersionState::Superseded
         );
-        assert!(
-            manager
-                .resolve("demo:roads", &last[0].rid, FeatureVersionNavigation::Next)
-                .is_empty()
+        assert_eq!(
+            manager.resolve("demo:roads", &last[0].rid, FeatureVersionNavigation::Next),
+            [] as [FeatureVersionRecord; 0]
         );
         assert_eq!(
             manager.resolve(

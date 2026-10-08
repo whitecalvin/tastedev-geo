@@ -1404,6 +1404,7 @@
   "TASTEGEO 는 줌과 상관없이 이 레이어의 캐시를 모두 지웁니다": "TASTEGEO deletes all cache for this layer regardless of zoom",
   "TASTEGEO 는 GeoTIFF 커버리지 저장소만 받습니다.": "TASTEGEO accepts only GeoTIFF coverage stores.",
   "TASTEGEO 는 SINGLE · NAMED 만 그립니다. 구성원은 트리에서 끌어 놓아 바꿉니다.": "TASTEGEO renders only SINGLE · NAMED. Reorder members by dragging them in the tree.",
+  "TASTEGEO 는 SINGLE · NAMED 만 그립니다. 구성원은 JSON 편집에서 ws:레이어 이름으로 바꿉니다.": "TASTEGEO renders only SINGLE · NAMED. Change members in the JSON editor using ws:layer names.",
   "TASTEGEO 런타임과 의존성 상태를 확인합니다.": "Checks the TASTEGEO runtime and dependency status.",
   "TASTEGEO 레이어 그룹은 같은 워크스페이스의 레이어만 담습니다.": "TASTEGEO layer groups contain only layers from the same workspace.",
   "TasteGeo 서버가 HTTP {0} 응답을 반환했습니다.": "The TasteGeo server returned HTTP {0}.",

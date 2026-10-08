@@ -1197,7 +1197,9 @@ fn xml_coordinate_list(input: &str) -> Result<Vec<tastegeo_geometry::Coordinate>
         return Err(FilterError::Syntax);
     }
     Ok(values
-        .chunks_exact(2)
+        .as_chunks::<2>()
+        .0
+        .iter()
         .map(|value| tastegeo_geometry::Coordinate::xy(value[0], value[1]))
         .collect())
 }

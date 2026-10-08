@@ -67,7 +67,7 @@ bash /workspace/tools/hosted-build-trace.sh summarize /build-target/build-trace 
         '--tmpfs', '/tmp:rw,nosuid,nodev,size=256m',
         '-e', 'CARGO_HOME=/cargo-home',
         '-e', 'CARGO_TARGET_DIR=/build-target',
-        '-e', 'RUSTUP_TOOLCHAIN=1.88.0',
+        '-e', 'RUSTUP_TOOLCHAIN=1.99.0',
         '--mount', "type=bind,source=$rust,target=/workspace,readonly",
         '--mount', "type=bind,source=$buildTarget,target=/build-target",
         '-w', '/workspace',

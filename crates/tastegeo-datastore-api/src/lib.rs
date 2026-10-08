@@ -709,9 +709,11 @@ fn sql_like_matches(value: &str, pattern: &str, case_sensitive: bool) -> bool {
         tokens.push(Some('\\'));
     }
     let mut previous = vec![false; value.len() + 1];
+    // 토큰마다 재할당하지 않고 두 행을 교환한다. 모든 칸은 매번 덮어쓴다.
+    let mut current = vec![false; value.len() + 1];
     previous[0] = true;
     for token in tokens {
-        let mut current = vec![false; value.len() + 1];
+        current[0] = token.is_none() && previous[0];
         if let Some(expected) = token {
             for index in 1..=value.len() {
                 current[index] =
@@ -723,7 +725,7 @@ fn sql_like_matches(value: &str, pattern: &str, case_sensitive: bool) -> bool {
                 current[index] = previous[index] || current[index - 1];
             }
         }
-        previous = current;
+        std::mem::swap(&mut previous, &mut current);
     }
     previous[value.len()]
 }
@@ -2155,6 +2157,10 @@ pub enum SchemaTypeHint {
 pub type SchemaTypeHints = BTreeMap<String, SchemaTypeHint>;
 
 #[async_trait]
+#[expect(
+    clippy::double_must_use,
+    reason = "async-trait generates must_use on boxed Future methods"
+)]
 pub trait VectorStore: Send + Sync {
     fn capabilities(&self) -> Capabilities;
 
@@ -2483,6 +2489,10 @@ impl Transaction for RoutedTransaction {
 }
 
 #[async_trait]
+#[expect(
+    clippy::double_must_use,
+    reason = "async-trait generates must_use on boxed Future methods"
+)]
 pub trait RasterStore: Send + Sync {
     fn capabilities(&self) -> Capabilities;
 
@@ -2681,6 +2691,10 @@ impl RasterStore for RoutedRasterStore {
 }
 
 #[async_trait]
+#[expect(
+    clippy::double_must_use,
+    reason = "async-trait generates must_use on boxed Future methods"
+)]
 pub trait Transaction: Send {
     async fn query(
         &mut self,
@@ -2746,6 +2760,35 @@ mod tests {
     use futures_util::{StreamExt, TryStreamExt, stream};
 
     use super::*;
+
+    #[test]
+    fn like_reused_rows_preserve_empty_wildcard_and_escape_boundaries() {
+        for (value, pattern, expected) in [
+            ("", "", true),
+            ("", "%", true),
+            ("", "%_", false),
+            ("abc", "%b%", true),
+            ("abc", "%d%", false),
+            ("abc", "a%%_", true),
+            ("abc", "a%_d", false),
+            ("a%b", r"a\%b", true),
+            ("a_b", r"a\_b", true),
+            ("a\\", "a\\", true),
+            ("한글", "_글", true),
+            ("İ", "_", true),
+            ("İ", "__", false),
+        ] {
+            assert_eq!(
+                sql_like_matches(value, pattern, true),
+                expected,
+                "{value:?} {pattern:?}"
+            );
+        }
+        assert!(sql_like_matches("ABC", "a%c", false));
+        // 소문자 변환으로 늘어난 Unicode 코드포인트도 기존 LIKE 의미를 유지한다.
+        assert!(sql_like_matches("İ", "__", false));
+        assert!(!sql_like_matches("İ", "_", false));
+    }
 
     #[derive(Clone)]
     struct MockStore {

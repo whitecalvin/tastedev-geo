@@ -25,7 +25,7 @@ export function validateResourcePayload(resource: ResourceId, value: unknown): u
   if (isStyleResource(resource)) return z.string().min(40).max(512_000).refine((text) => /<StyledLayerDescriptor\b/.test(text), k('SLD 루트 요소가 필요합니다.')).parse(value);
   const wrapper: Record<ResourceId, string> = {
     workspaces: 'workspace', namespaces: 'namespace', datastores: 'dataStore', 'feature-types': 'featureType',
-    layers: 'layer', styles: 'style', 'global-styles': 'style', 'layer-groups': 'layerGroup', 'coverage-stores': 'coverageStore', coverages: 'coverage',
+    layers: 'layer', styles: 'style', 'global-styles': 'style', 'layer-groups': 'layerGroup', 'global-layer-groups': 'layerGroup', 'coverage-stores': 'coverageStore', coverages: 'coverage',
   };
   return jsonObject.refine((object) => object[wrapper[resource]] && typeof object[wrapper[resource]] === 'object', kf('{0} wrapper가 필요합니다.', wrapper[resource])).parse(value);
 }

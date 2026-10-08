@@ -3699,7 +3699,7 @@ mod tests {
         )
         .unwrap();
         let imported = import_geoserver_data_dir(directory.path(), 4096).unwrap();
-        assert!(imported.issues.is_empty());
+        assert_eq!(imported.issues, [] as [CatalogImportIssue; 0]);
         assert!(imported.catalog.workspaces.contains_key("demo"));
         assert!(imported.catalog.stores.contains_key("demo:pg"));
         assert!(imported.catalog.resources.contains_key("demo:roads"));
@@ -3979,7 +3979,7 @@ mod tests {
         .unwrap();
 
         let imported = import_geoserver_data_dir(directory.path(), 4096).unwrap();
-        assert!(imported.issues.is_empty());
+        assert_eq!(imported.issues, [] as [CatalogImportIssue; 0]);
         assert_eq!(
             imported.catalog.stores["demo:package"].endpoint,
             StoreEndpoint::File {
@@ -4059,7 +4059,7 @@ mod tests {
             ["WCS & coverage", "raster"]
         );
         assert!(imported.service_metadata["WCS"].provider.is_some());
-        assert!(imported.issues.is_empty());
+        assert_eq!(imported.issues, [] as [CatalogImportIssue; 0]);
 
         fs::write(
             directory.path().join("wms.xml"),
@@ -4215,8 +4215,8 @@ mod tests {
         else {
             unreachable!();
         };
-        assert!(discovered_layers.is_empty());
-        assert!(disabled_layers.is_empty());
+        assert_eq!(discovered_layers, [] as [std::string::String; 0]);
+        assert_eq!(disabled_layers, [] as [std::string::String; 0]);
 
         let mut catalog = Catalog::default();
         catalog.workspaces.insert(

@@ -27,6 +27,7 @@ export const navGroups: NavGroup[] = [
     { href: '/admin/catalog/styles/edit?new=1', label: k('새 스타일(편집기)'), icon: FileCode2 },
     { href: '/admin/catalog/global-styles', label: k('전역 스타일'), icon: FileCode2 },
     { href: '/admin/catalog/layer-groups', label: k('레이어 그룹'), icon: Grid2x2 },
+    { href: '/admin/catalog/global-layer-groups', label: k('전역 레이어 그룹'), icon: Grid2x2 },
     { href: '/admin/catalog/coverage-stores', label: k('커버리지스토어'), icon: Database },
     { href: '/admin/catalog/coverages', label: k('커버리지'), icon: ImageIcon },
   ] },

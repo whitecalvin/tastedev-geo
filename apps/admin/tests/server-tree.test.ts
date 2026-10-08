@@ -24,7 +24,7 @@ describe('server object tree', () => {
   it('starts with the connection pages and folders, and lists services and system pages without asking the server', async () => {
     const asked = serve({});
     const root = await treeChildren(geoserver, '');
-    assert.deepEqual(root.map((node) => node.path), ['dashboard', 'map', 'workspaces', 'namespaces', 'styles', 'services', 'system']);
+    assert.deepEqual(root.map((node) => node.path), ['dashboard', 'map', 'workspaces', 'namespaces', 'styles', 'layergroups', 'services', 'system']);
     assert.deepEqual(root.filter((node) => !node.expandable).map((node) => node.href), ['/admin/dashboard', '/admin/map-preview']);
     const system = await treeChildren(geoserver, 'system');
     assert.deepEqual(system.map((node) => node.href), ['/admin/system/status', '/admin/system/monitor', '/admin/system/settings', '/admin/system/logging', '/admin/system/logs', '/admin/system/security', '/admin/system/backup', '/admin/system/operations']);

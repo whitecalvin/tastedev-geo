@@ -183,6 +183,7 @@ function sectionOf(pathname: string): string | null {
   if (pathname.startsWith('/admin/services/') || pathname === '/admin/tile-cache') return 'services';
   if (pathname === '/admin/catalog/namespaces') return 'namespaces';
   if (pathname === '/admin/catalog/global-styles') return 'styles';
+  if (pathname === '/admin/catalog/global-layer-groups') return 'layergroups';
   if (pathname.startsWith('/admin/catalog/')) return 'workspaces';
   if (pathname === '/admin/servers') return null;
   return '';

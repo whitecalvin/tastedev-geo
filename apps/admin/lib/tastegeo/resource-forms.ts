@@ -77,6 +77,12 @@ export const RESOURCE_FORMS: Partial<Record<ResourceId, FieldSpec[]>> = {
     { id: 'abstract', path: ['layerGroup', 'abstractTxt'], label: k('요약'), kind: 'textarea' },
     { id: 'mode', path: ['layerGroup', 'mode'], label: k('모드'), kind: 'select', options: ['SINGLE', 'NAMED', 'CONTAINER', 'EO'], help: k('TASTEGEO 는 SINGLE · NAMED 만 그립니다. 구성원은 트리에서 끌어 놓아 바꿉니다.') },
   ],
+  'global-layer-groups': [
+    name('layerGroup'),
+    { id: 'title', path: ['layerGroup', 'title'], label: k('제목'), kind: 'text' },
+    { id: 'abstract', path: ['layerGroup', 'abstractTxt'], label: k('요약'), kind: 'textarea' },
+    { id: 'mode', path: ['layerGroup', 'mode'], label: k('모드'), kind: 'select', options: ['SINGLE', 'NAMED', 'CONTAINER', 'EO'], help: k('TASTEGEO 는 SINGLE · NAMED 만 그립니다. 구성원은 JSON 편집에서 ws:레이어 이름으로 바꿉니다.') },
+  ],
 };
 
 export type FormValues = Record<string, string | boolean>;

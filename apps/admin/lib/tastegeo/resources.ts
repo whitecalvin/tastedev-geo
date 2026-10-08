@@ -3,7 +3,7 @@ import { k, kf } from '@/lib/i18n/format';
 
 export type ResourceId =
   | 'workspaces' | 'namespaces' | 'datastores' | 'feature-types' | 'layers'
-  | 'styles' | 'global-styles' | 'layer-groups' | 'coverage-stores' | 'coverages';
+  | 'styles' | 'global-styles' | 'layer-groups' | 'global-layer-groups' | 'coverage-stores' | 'coverages';
 
 export type ResourceScope = 'none' | 'workspace' | 'workspace-store';
 
@@ -28,6 +28,8 @@ export const resourceDefinitions: Record<ResourceId, ResourceDefinition> = {
   // 전역 스타일 — 워크스페이스에 딸리지 않은 /rest/styles(GeoServer 의 기본 스타일 point · line · polygon 등).
   'global-styles': { id: 'global-styles', label: k('전역 스타일'), singular: k('스타일'), scope: 'none', canCreate: true, wrapperPath: ['styles', 'style'], itemPath: ['style'], sample: () => '<?xml version="1.0" encoding="UTF-8"?>\n<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><Name>sample</Name><UserStyle><Title>Sample</Title><FeatureTypeStyle /></UserStyle></NamedLayer></StyledLayerDescriptor>' },
   'layer-groups': { id: 'layer-groups', label: k('레이어 그룹'), singular: k('레이어 그룹'), scope: 'workspace', canCreate: true, wrapperPath: ['layerGroups', 'layerGroup'], itemPath: ['layerGroup'], sample: ({ workspace }) => ({ layerGroup: { name: 'transport', workspace: { name: workspace ?? 'sample' }, publishables: { published: [] }, styles: { style: [] } } }) },
+  // 전역 레이어 그룹 — 워크스페이스에 딸리지 않은 /rest/layergroups. 어느 워크스페이스의 레이어든(ws:이름) 담는다.
+  'global-layer-groups': { id: 'global-layer-groups', label: k('전역 레이어 그룹'), singular: k('레이어 그룹'), scope: 'none', canCreate: true, wrapperPath: ['layerGroups', 'layerGroup'], itemPath: ['layerGroup'], sample: () => ({ layerGroup: { name: 'overview', publishables: { published: [{ name: 'workspace:layer' }] }, styles: { style: [null] } } }) },
   'coverage-stores': { id: 'coverage-stores', label: k('커버리지스토어'), singular: k('커버리지스토어'), scope: 'workspace', canCreate: true, wrapperPath: ['coverageStores', 'coverageStore'], itemPath: ['coverageStore'], sample: ({ workspace }) => ({ coverageStore: { name: 'elevation', workspace: { name: workspace ?? 'sample' }, type: 'GeoTIFF', url: 'file:data/elevation.tif' } }) },
   coverages: { id: 'coverages', label: k('커버리지'), singular: k('커버리지'), scope: 'workspace-store', canCreate: true, wrapperPath: ['coverages', 'coverage'], itemPath: ['coverage'], sample: ({ store }) => ({ coverage: { name: 'elevation', nativeName: 'elevation', srs: 'EPSG:4326', store: { name: store ?? 'elevation' } } }) },
 };
@@ -52,6 +54,7 @@ export function resourcePath(
   if (id === 'workspaces') base = '/rest/workspaces';
   else if (id === 'namespaces') base = '/rest/namespaces';
   else if (id === 'global-styles') base = '/rest/styles';
+  else if (id === 'global-layer-groups') base = '/rest/layergroups';
   else {
     const workspace = segment(scope.workspace ?? '', k('워크스페이스'));
     if (id === 'datastores') base = `/rest/workspaces/${workspace}/datastores`;

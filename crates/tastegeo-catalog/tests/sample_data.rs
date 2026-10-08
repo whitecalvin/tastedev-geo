@@ -16,7 +16,13 @@ fn sample_data_dir_imports_geoserver_samples() {
     );
     assert_eq!(catalog.stores.len(), 10);
     assert_eq!(catalog.layers.len(), 24);
-    for layer in ["topp:states", "sf:sfdem", "tiger:tiger_roads", "nurc:mosaic", "ne:countries"] {
+    for layer in [
+        "topp:states",
+        "sf:sfdem",
+        "tiger:tiger_roads",
+        "nurc:mosaic",
+        "ne:countries",
+    ] {
         assert!(catalog.layers.contains_key(layer), "{layer}");
     }
     assert_eq!(

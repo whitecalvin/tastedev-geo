@@ -2,6 +2,7 @@
 name = "tastegeo-windows-service"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 description = "Windows SCM host that runs the TASTEGEO server and admin web processes as native services"

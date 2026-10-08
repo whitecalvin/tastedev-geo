@@ -300,3 +300,17 @@ test('서버 비교의 설정 차이 — 같은 모의 서버 두 연결은 옮�
   await expect(section.getByRole('region', { name: '설정 차이' }).getByText('topp:layers-1')).toBeVisible();
   await expect(section.getByRole('button', { name: '고른 0개 옮기기…' })).toBeDisabled();
 });
+
+test('전역 레이어 그룹은 트리 · 카탈로그 화면에서 보이고 구성원(여러 워크스페이스)을 펼친다', async ({ page }) => {
+  await login(page);
+  await chooseConnection(page);
+  const tree = page.getByRole('tree', { name: '연결 트리' });
+  await tree.locator('[data-node][data-tree-label="전역 레이어 그룹"]').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: '펼치기' }).click();
+  await tree.locator('[data-node][data-tree-label="overview"]').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: '펼치기' }).click();
+  await expect(tree.locator('[data-node][data-tree-label="topp:layers-1"]')).toBeVisible();
+  await expect(tree.locator('[data-node][data-tree-label="sf:layers-2"]')).toBeVisible();
+  await page.goto('/admin/catalog/global-layer-groups');
+  await expect(page.getByRole('main').getByRole('button', { name: 'overview', exact: true })).toBeVisible();
+});

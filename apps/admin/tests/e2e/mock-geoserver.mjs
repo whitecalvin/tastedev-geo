@@ -53,6 +53,9 @@ createServer((request, response) => {
     return json(response, 200, { type: 'FeatureCollection', numberMatched: 42, features: [{ type: 'Feature', id: 'layers-1.1', properties: { name: '강변북로', lanes: 4 }, geometry: { type: 'LineString', coordinates: [] } }, { type: 'Feature', id: 'layers-1.2', properties: { name: '올림픽대로', lanes: 6, toll: false }, geometry: { type: 'LineString', coordinates: [] } }] });
   }
   if (path === '/rest/styles.json') return json(response, 200, { styles: { style: [{ name: 'point' }, { name: 'line' }, { name: 'polygon' }] } });
+  // 전역 레이어 그룹(/rest/layergroups) — 여러 워크스페이스의 레이어를 담는다.
+  if (path === '/rest/layergroups.json') return json(response, 200, { layerGroups: { layerGroup: [{ name: 'overview' }] } });
+  if (path === '/rest/layergroups/overview.json') return json(response, 200, { layerGroup: { name: 'overview', title: '전체 보기', publishables: { published: [{ '@type': 'layer', name: 'topp:layers-1' }, { '@type': 'layer', name: 'sf:layers-2' }] }, styles: { style: ['', ''] } } });
   if (path === '/rest/workspaces.json') return json(response, 200, { workspaces: { workspace: [{ name: 'topp', href: 'x' }, { name: 'sf', href: 'y' }] } });
   if (/^\/rest\/workspaces\/[^/]+\/(datastores|layers|styles)\.json$/.test(path)) {
     const kind = path.split('/')[4].replace('.json', '');

@@ -860,10 +860,8 @@ fn resource_regression_decision(
             > u64::from(policy.maximum_filter_pushdown_loss_basis_points)
     {
         "filter-pushdown-threshold"
-    } else if let Some(reason) = cache_regression_reason(policy, evidence, &metrics.cache) {
-        reason
     } else {
-        return None;
+        cache_regression_reason(policy, evidence, &metrics.cache)?
     };
     Some((ReleaseGateDecision::Fail, reason))
 }
@@ -2436,7 +2434,9 @@ fn geotiff_crs_code(keys: Option<&[u16]>) -> Option<(u16, u16)> {
     let keys = keys?;
     let count = usize::from(*keys.get(3)?);
     keys.get(4..)?
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .take(count)
         .find_map(|entry| {
             let key = entry[0];

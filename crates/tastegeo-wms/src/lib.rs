@@ -4890,7 +4890,9 @@ mod tests {
         let info = reader.next_frame(&mut pixels).unwrap();
         assert!(
             pixels[..info.buffer_size()]
-                .chunks_exact(4)
+                .as_chunks::<4>()
+                .0
+                .iter()
                 .all(|pixel| pixel[3] == 0)
         );
 
@@ -4923,13 +4925,15 @@ mod tests {
         let info = reader.next_frame(&mut pixels).unwrap();
         assert_eq!((info.width, info.height), (256, 40));
         let pixels = &pixels[..info.buffer_size()];
-        assert!(pixels.chunks_exact(4).any(|pixel| pixel == [0, 0, 0, 255]));
+        assert!(pixels.as_chunks::<4>().0.contains(&[0, 0, 0, 255]));
+        assert!(pixels.as_chunks::<4>().0.contains(&[255, 255, 255, 255]));
         assert!(
             pixels
-                .chunks_exact(4)
-                .any(|pixel| pixel == [255, 255, 255, 255])
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .all(|pixel| pixel[3] == 255)
         );
-        assert!(pixels.chunks_exact(4).all(|pixel| pixel[3] == 255));
 
         assert!(matches!(
             inimage_exception_image(&request, &exception, map_limits(), 8),
@@ -5525,7 +5529,9 @@ mod tests {
         let frame = reader.next_frame(&mut pixels).unwrap();
         assert!(
             pixels[..frame.buffer_size()]
-                .chunks_exact(4)
+                .as_chunks::<4>()
+                .0
+                .iter()
                 .all(|pixel| pixel[3] == 0)
         );
 

@@ -577,8 +577,10 @@ pub fn composite_image(
     }
     for (destination, source) in canvas
         .rgba
-        .chunks_exact_mut(4)
-        .zip(overlay.rgba.chunks_exact(4))
+        .as_chunks_mut::<4>()
+        .0
+        .iter_mut()
+        .zip(overlay.rgba.as_chunks::<4>().0.iter())
     {
         let source_alpha = u32::from(source[3]);
         let destination_alpha = u32::from(destination[3]);
@@ -1318,7 +1320,7 @@ pub fn encode_jpeg(
         return Err(RenderError::Encoding);
     }
     let mut rgb = Vec::with_capacity(expected / 4 * 3);
-    for pixel in image.rgba.chunks_exact(4) {
+    for pixel in image.rgba.as_chunks::<4>().0 {
         let alpha = u16::from(pixel[3]);
         let inverse = 255 - alpha;
         for (&source, &target) in pixel[..3].iter().zip(&background) {
@@ -1894,7 +1896,7 @@ mod tests {
             RenderLimits::default(),
         )
         .unwrap();
-        assert!(inactive.commands.is_empty());
+        assert_eq!(inactive.commands, [] as [DrawCommand; 0]);
         assert_eq!(
             build_plan(
                 &style,
@@ -2119,8 +2121,10 @@ mod tests {
         assert_eq!(
             image
                 .rgba
-                .chunks_exact(4)
-                .filter(|pixel| *pixel == [0, 0, 0, 255])
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .filter(|pixel| **pixel == [0, 0, 0, 255])
                 .count(),
             5
         );
@@ -2167,8 +2171,10 @@ mod tests {
         assert_eq!(
             image
                 .rgba
-                .chunks_exact(4)
-                .filter(|pixel| *pixel == [0, 0, 0, 255])
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .filter(|pixel| **pixel == [0, 0, 0, 255])
                 .count(),
             9
         );
@@ -2187,7 +2193,14 @@ mod tests {
                 RasterLimits::default(),
             )
             .unwrap();
-            assert!(marked.rgba.chunks_exact(4).any(|pixel| pixel[3] != 0));
+            assert!(
+                marked
+                    .rgba
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
+                    .any(|pixel| pixel[3] != 0)
+            );
         }
         plan.commands[0] = command("unknown", 3.0);
         assert_eq!(
@@ -2246,12 +2259,7 @@ mod tests {
             RasterLimits::default(),
         )
         .unwrap();
-        assert!(
-            image
-                .rgba
-                .chunks_exact(4)
-                .any(|pixel| pixel == [0, 0, 0, 255])
-        );
+        assert!(image.rgba.as_chunks::<4>().0.contains(&[0, 0, 0, 255]));
         assert_eq!(
             place_labels(
                 &plan,

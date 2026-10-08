@@ -105,6 +105,7 @@ export async function treeChildren(connection: ServerConnection, path: string): 
       { path: 'workspaces', label: k('워크스페이스'), kind: 'folder', expandable: true, href: PAGE_OF.workspaces },
       { path: 'namespaces', label: k('네임스페이스'), kind: 'folder', expandable: true, href: PAGE_OF.namespaces },
       { path: 'styles', label: k('전역 스타일'), kind: 'folder', expandable: true, href: PAGE_OF['global-styles'] },
+      { path: 'layergroups', label: k('전역 레이어 그룹'), kind: 'folder', expandable: true, href: PAGE_OF['global-layer-groups'] },
       { path: 'services', label: k('서비스'), kind: 'folder', expandable: true },
       { path: 'system', label: k('시스템'), kind: 'folder', expandable: true },
     ];
@@ -128,6 +129,35 @@ export async function treeChildren(connection: ServerConnection, path: string): 
     return (await list(connection, 'global-styles', {})).map((name) => ({
       path: `styles/${encode(name)}`, label: name, kind: 'style', expandable: false, href: styleEditorHref({ name }),
     }));
+  }
+  // 전역 레이어 그룹(/rest/layergroups) — 펼치면 구성원(ws:레이어). 옛 TASTEGEO 처럼 목록이 없으면(404) 빈 폴더.
+  if (parts[0] === 'layergroups' && parts.length === 1) {
+    let names: string[];
+    try { names = await list(connection, 'global-layer-groups', {}); } catch (error) {
+      if (error instanceof TasteGeoClientError && error.body.status === 404) return [];
+      throw error;
+    }
+    return names.map((name) => ({
+      path: `layergroups/${encode(name)}`, label: name, kind: 'layergroup', expandable: true, href: catalogHref('global-layer-groups', { name }),
+    }));
+  }
+  if (parts[0] === 'layergroups' && parts.length === 2) {
+    let document: unknown;
+    try {
+      document = await tasteGeoJson<unknown>(resourcePath('global-layer-groups', {}, parts[1]), undefined, undefined, connection);
+    } catch (error) {
+      if (error instanceof TasteGeoClientError && error.body.status === 404) return [];
+      throw error;
+    }
+    return (parseLayerGroup(document)?.members ?? []).map((member) => {
+      const bar = member.name.indexOf(':');
+      const memberWorkspace = bar > 0 ? member.name.slice(0, bar) : '';
+      const local = bar > 0 ? member.name.slice(bar + 1) : member.name;
+      return {
+        path: `layergroups/${encode(parts[1])}/${encode(member.name)}`, label: member.name, kind: 'layer' as const, expandable: false,
+        ...(memberWorkspace ? { href: layerViewHref(memberWorkspace, local) } : {}),
+      };
+    });
   }
   if (parts[0] !== 'workspaces') throw new TreePathError(k('알 수 없는 노드입니다.'));
 

@@ -1404,6 +1404,7 @@
   "TASTEGEO 는 줌과 상관없이 이 레이어의 캐시를 모두 지웁니다": "TASTEGEO 會刪除此圖層的全部快取，與縮放層級無關",
   "TASTEGEO 는 GeoTIFF 커버리지 저장소만 받습니다.": "TASTEGEO 僅接受 GeoTIFF 覆蓋存放區。",
   "TASTEGEO 는 SINGLE · NAMED 만 그립니다. 구성원은 트리에서 끌어 놓아 바꿉니다.": "TASTEGEO 僅繪製 SINGLE · NAMED。可在樹狀結構中拖放以調整成員。",
+  "TASTEGEO 는 SINGLE · NAMED 만 그립니다. 구성원은 JSON 편집에서 ws:레이어 이름으로 바꿉니다.": "TASTEGEO 僅繪製 SINGLE · NAMED。請在 JSON 編輯中以 ws:圖層 名稱變更成員。",
   "TASTEGEO 런타임과 의존성 상태를 확인합니다.": "檢查 TASTEGEO 執行階段及相依項目狀態。",
   "TASTEGEO 레이어 그룹은 같은 워크스페이스의 레이어만 담습니다.": "TASTEGEO 圖層群組只能包含同一工作區的圖層。",
   "TasteGeo 서버가 HTTP {0} 응답을 반환했습니다.": "TasteGeo 伺服器傳回了 HTTP {0} 回應。",

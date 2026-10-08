@@ -527,7 +527,7 @@ struct ActiveCall<'a>(&'a AtomicUsize);
 impl<'a> ActiveCall<'a> {
     fn acquire(counter: &'a AtomicUsize, limit: usize) -> Result<Self, PluginError> {
         counter
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |current| {
+            .try_update(Ordering::AcqRel, Ordering::Acquire, |current| {
                 (current < limit).then_some(current + 1)
             })
             .map_err(|_| PluginError::LimitExceeded)?;

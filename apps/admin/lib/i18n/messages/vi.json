@@ -1404,6 +1404,7 @@
   "TASTEGEO 는 줌과 상관없이 이 레이어의 캐시를 모두 지웁니다": "TASTEGEO xóa toàn bộ bộ nhớ đệm của lớp này bất kể mức thu phóng",
   "TASTEGEO 는 GeoTIFF 커버리지 저장소만 받습니다.": "TASTEGEO chỉ nhận kho coverage GeoTIFF.",
   "TASTEGEO 는 SINGLE · NAMED 만 그립니다. 구성원은 트리에서 끌어 놓아 바꿉니다.": "TASTEGEO chỉ vẽ SINGLE · NAMED. Sắp xếp lại thành viên bằng cách kéo thả trong cây.",
+  "TASTEGEO 는 SINGLE · NAMED 만 그립니다. 구성원은 JSON 편집에서 ws:레이어 이름으로 바꿉니다.": "TASTEGEO chỉ vẽ SINGLE · NAMED. Thay đổi thành viên trong phần sửa JSON bằng tên dạng ws:lớp.",
   "TASTEGEO 런타임과 의존성 상태를 확인합니다.": "Kiểm tra trạng thái runtime và các phụ thuộc của TASTEGEO.",
   "TASTEGEO 레이어 그룹은 같은 워크스페이스의 레이어만 담습니다.": "Nhóm lớp TASTEGEO chỉ chứa các lớp trong cùng không gian làm việc.",
   "TasteGeo 서버가 HTTP {0} 응답을 반환했습니다.": "Máy chủ TasteGeo trả về phản hồi HTTP {0}.",

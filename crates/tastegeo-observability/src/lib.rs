@@ -461,10 +461,11 @@ impl RingLog {
             message,
             request_id,
         };
-        if self.echo && level >= LogLevel::Warn {
-            if let Ok(line) = serde_json::to_string(&entry) {
-                eprintln!("{line}");
-            }
+        if self.echo
+            && level >= LogLevel::Warn
+            && let Ok(line) = serde_json::to_string(&entry)
+        {
+            eprintln!("{line}");
         }
         if state.lines.len() == self.capacity {
             state.lines.pop_front();

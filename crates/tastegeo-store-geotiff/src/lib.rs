@@ -792,7 +792,12 @@ fn geotiff_crs(keys: &[u16]) -> Result<tastegeo_crs::CrsId, StoreError> {
     if keys.len() < 4 || keys[0] != 1 || keys[1] != 1 || keys.len() < 4 + usize::from(keys[3]) * 4 {
         return Err(StoreError::InvalidSchema);
     }
-    for key in keys[4..].chunks_exact(4).take(usize::from(keys[3])) {
+    for key in keys[4..]
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .take(usize::from(keys[3]))
+    {
         if matches!(key[0], 2048 | 3072) && key[1] == 0 && key[2] == 1 {
             return Ok(tastegeo_crs::CrsId::Epsg(u32::from(key[3])));
         }

@@ -924,7 +924,9 @@ impl<T: OutboundTransport> ExternalWmsStore<T> {
             .iter()
             .map(|&band| {
                 let data = rgba
-                    .chunks_exact(4)
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
                     .map(|pixel| pixel[band])
                     .collect::<Vec<_>>();
                 Ok(RasterChunk {
@@ -1254,12 +1256,12 @@ fn decode_png_rgba(body: &[u8], width: u32, height: u32) -> Result<Vec<u8>, Stor
             }
         }
         png::ColorType::GrayscaleAlpha => {
-            for pixel in source.chunks_exact(2) {
+            for pixel in source.as_chunks::<2>().0 {
                 rgba.extend_from_slice(&[pixel[0], pixel[0], pixel[0], pixel[1]]);
             }
         }
         png::ColorType::Rgb => {
-            for pixel in source.chunks_exact(3) {
+            for pixel in source.as_chunks::<3>().0 {
                 rgba.extend_from_slice(&[pixel[0], pixel[1], pixel[2], 255]);
             }
         }
@@ -1308,7 +1310,7 @@ fn decode_jpeg_rgba(body: &[u8], width: u32, height: u32) -> Result<Vec<u8>, Sto
         return Err(StoreError::Backend);
     }
     let mut rgba = Vec::with_capacity(rgba_size);
-    for pixel in rgb.chunks_exact(3) {
+    for pixel in rgb.as_chunks::<3>().0 {
         rgba.extend_from_slice(&[pixel[0], pixel[1], pixel[2], 255]);
     }
     Ok(rgba)

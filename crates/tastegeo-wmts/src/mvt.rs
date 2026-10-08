@@ -576,6 +576,6 @@ mod tests {
         assert_eq!(feature_id("roads.12"), Some(12));
         assert_eq!(feature_id("roads"), None);
         // An empty layer is still a tile.
-        assert!(!encode_tile("empty", &[]).is_empty());
+        assert_ne!(encode_tile("empty", &[]), [] as [u8; 0]);
     }
 }

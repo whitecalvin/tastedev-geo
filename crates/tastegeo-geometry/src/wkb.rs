@@ -603,10 +603,9 @@ mod tests {
             to_wkb(&bow_tie, WkbOptions::default(), GeometryLimits::default()),
             Err(GeometryError::InvalidTopology)
         );
-        assert!(
-            !to_wkb_structural(&bow_tie, WkbOptions::default(), GeometryLimits::default())
-                .unwrap()
-                .is_empty()
+        assert_ne!(
+            to_wkb_structural(&bow_tie, WkbOptions::default(), GeometryLimits::default()).unwrap(),
+            [] as [u8; 0]
         );
     }
 

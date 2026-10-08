@@ -683,6 +683,10 @@ fn validate_runtime_service_settings(
 }
 
 #[async_trait]
+#[expect(
+    clippy::double_must_use,
+    reason = "async-trait generates must_use on boxed Future methods"
+)]
 pub trait OwsHandler: Send + Sync {
     /// Executes one already authenticated and authorized OWS request.
     ///
@@ -4115,7 +4119,7 @@ impl WfsOwsHandler {
             locks: Arc::new(tastegeo_wfs::FeatureLockManager::new(
                 usize::try_from(max_features).unwrap_or(usize::MAX),
                 usize::try_from(max_features.saturating_mul(10)).unwrap_or(usize::MAX),
-                Duration::from_secs(60 * 60),
+                Duration::from_hours(1),
             )),
             versions: transactional.then(|| {
                 Arc::new(tastegeo_wfs::FeatureVersionManager::new(
@@ -5991,11 +5995,15 @@ fn cut_metatile(
     let rgba: Vec<u8> = match info.color_type {
         png::ColorType::Rgba => pixels.to_vec(),
         png::ColorType::Rgb => pixels
-            .chunks_exact(3)
+            .as_chunks::<3>()
+            .0
+            .iter()
             .flat_map(|pixel| [pixel[0], pixel[1], pixel[2], 255])
             .collect(),
         png::ColorType::GrayscaleAlpha => pixels
-            .chunks_exact(2)
+            .as_chunks::<2>()
+            .0
+            .iter()
             .flat_map(|pixel| [pixel[0], pixel[0], pixel[0], pixel[1]])
             .collect(),
         png::ColorType::Grayscale => pixels
@@ -9185,6 +9193,10 @@ pub struct ReloadTriggerMetrics {
 }
 
 #[async_trait]
+#[expect(
+    clippy::double_must_use,
+    reason = "async-trait generates must_use on boxed Future methods"
+)]
 pub trait ReloadTrigger: Send + Sync {
     async fn reload(&self) -> Result<u64, ReloadTriggerError>;
 
@@ -9296,7 +9308,7 @@ impl ReloadTrigger for DataDirReloadTrigger {
 }
 
 fn increment_saturating(counter: &AtomicU64) {
-    let _ = counter.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |value| {
+    let _ = counter.try_update(Ordering::Relaxed, Ordering::Relaxed, |value| {
         Some(value.saturating_add(1))
     });
 }
@@ -14395,7 +14407,7 @@ const MAX_SEED_THREADS: usize = 4;
 /// File name of the seed journal inside the tile cache directory (see [`AppState::with_seed_journal`]).
 pub const SEED_JOURNAL_FILE: &str = "seed-queue.json";
 /// Finished tasks stay listed this long so a viewer sees how they ended.
-const SEED_HISTORY: Duration = Duration::from_secs(10 * 60);
+const SEED_HISTORY: Duration = Duration::from_mins(10);
 
 const SEED_ABORTED: i64 = -1;
 const SEED_PENDING: i64 = 0;
@@ -24529,7 +24541,7 @@ mod tests {
         .await
         .unwrap();
         assert!(bootstrap.catalog.layers.contains_key("demo:elevation"));
-        assert!(bootstrap.store_issues.is_empty());
+        assert_eq!(bootstrap.store_issues, [] as [StoreAssemblyIssue; 0]);
         let context = RequestContext::from_query_with_service_hint(
             "durable-wcs".to_owned(),
             b"SERVICE=WCS&REQUEST=GetCapabilities&VERSION=2.0.1",
@@ -27391,7 +27403,7 @@ mod tests {
         )
         .await
         .unwrap();
-        assert!(bootstrap.store_issues.is_empty());
+        assert_eq!(bootstrap.store_issues, [] as [StoreAssemblyIssue; 0]);
         assert!(bootstrap.catalog.layers.contains_key("demo:roads"));
         let runtime = Arc::new(ReloadableOwsHandler::new_with_catalog(
             bootstrap.handler,
@@ -27686,7 +27698,7 @@ mod tests {
             );
         }
         let assembly = assemble_vector_stores(&catalog).await.unwrap();
-        assert!(assembly.issues.is_empty());
+        assert_eq!(assembly.issues, [] as [StoreAssemblyIssue; 0]);
         let first = assembly.vector_stores.get("demo:pg-first").unwrap();
         let second = assembly.vector_stores.get("demo:pg-second").unwrap();
         assert!(Arc::ptr_eq(first, second));
@@ -27772,7 +27784,7 @@ mod tests {
             );
         }
         let assembly = assemble_vector_stores(&catalog).await.unwrap();
-        assert!(assembly.issues.is_empty());
+        assert_eq!(assembly.issues, [] as [StoreAssemblyIssue; 0]);
         assert!(assembly.vector_stores.is_empty());
         let store = assembly.raster_stores.get("demo:raster").unwrap();
         let context = tastegeo_datastore_api::QueryContext::new("raster-assembly", 1);
@@ -28821,8 +28833,11 @@ mod tests {
         )
         .await
         .unwrap();
-        assert!(bootstrap.catalog_issues.is_empty());
-        assert!(bootstrap.store_issues.is_empty());
+        assert_eq!(
+            bootstrap.catalog_issues,
+            [] as [tastegeo_catalog::CatalogImportIssue; 0]
+        );
+        assert_eq!(bootstrap.store_issues, [] as [StoreAssemblyIssue; 0]);
         let reloadable = Arc::new(ReloadableOwsHandler::new(bootstrap.handler));
         let limits = OwsBootstrapLimits::default();
         let report = reload_ows_from_data_dir_with_lock_backend(
@@ -28840,8 +28855,11 @@ mod tests {
         .await
         .unwrap();
         assert_eq!(report.generation, 1);
-        assert!(report.catalog_issues.is_empty());
-        assert!(report.store_issues.is_empty());
+        assert_eq!(
+            report.catalog_issues,
+            [] as [tastegeo_catalog::CatalogImportIssue; 0]
+        );
+        assert_eq!(report.store_issues, [] as [StoreAssemblyIssue; 0]);
         let policy = Policy::new(
             ["WMS", "WFS", "WMTS", "WCS"]
                 .into_iter()
@@ -29611,8 +29629,11 @@ mod tests {
 
         assert_eq!(bootstrap.source_counts, CatalogCounts::default());
         assert_eq!(bootstrap.active_counts, CatalogCounts::default());
-        assert!(bootstrap.catalog_issues.is_empty());
-        assert!(bootstrap.store_issues.is_empty());
+        assert_eq!(
+            bootstrap.catalog_issues,
+            [] as [tastegeo_catalog::CatalogImportIssue; 0]
+        );
+        assert_eq!(bootstrap.store_issues, [] as [StoreAssemblyIssue; 0]);
 
         let (authenticator, policy) = anonymous_read_security();
         let state = AppState::new(RequestLimits::default())
@@ -30086,7 +30107,7 @@ mod tests {
         .await
         .unwrap();
         assert_eq!(raster_feature_info.content_type, "text/plain");
-        assert!(!raster_feature_info.body.is_empty());
+        assert_ne!(raster_feature_info.body, [] as [u8; 0]);
 
         let group_context = RequestContext::from_query(
             "actual-mixed-group-feature-info".into(),
@@ -30185,7 +30206,7 @@ mod tests {
                 context.service,
                 response.content_type
             );
-            assert!(!response.body.is_empty());
+            assert_ne!(response.body, [] as [u8; 0]);
         }
     }
 
@@ -30396,7 +30417,7 @@ mod tests {
             .unwrap();
         assert_eq!(map.status, StatusCode::OK);
         assert_eq!(map.content_type, "image/png");
-        assert!(!map.body.is_empty());
+        assert_ne!(map.body, [] as [u8; 0]);
 
         let feature_info_context = RequestContext::from_query(
             "cite-wms-feature-info".into(),
@@ -32249,7 +32270,10 @@ mod tests {
         )
         .await
         .unwrap();
-        assert!(direct_partial.locked_features.is_empty());
+        assert_eq!(
+            direct_partial.locked_features,
+            [] as [tastegeo_wfs::FeatureLockKey; 0]
+        );
         assert_eq!(direct_partial.not_locked_features[0].feature_id, "1");
         assert!(
             tastegeo_wfs::FeatureLockBackend::release_token(
@@ -33765,8 +33789,9 @@ mod tests {
         assert_eq!((info.width, info.height), (128, 24));
         assert!(
             pixels[..info.buffer_size()]
-                .chunks_exact(4)
-                .any(|pixel| pixel == [0, 0, 0, 255])
+                .as_chunks::<4>()
+                .0
+                .contains(&[0, 0, 0, 255])
         );
 
         let response = app
@@ -36827,7 +36852,7 @@ mod tests {
         }
         let jobs: Vec<serde_json::Value> =
             serde_json::from_slice(&std::fs::read(&journal).unwrap()).unwrap();
-        assert!(jobs.is_empty());
+        assert_eq!(jobs, [] as [serde_json::Value; 0]);
     }
 
     #[tokio::test]
@@ -38350,14 +38375,9 @@ mod tests {
             .unwrap();
         assert_eq!(deleted.status(), StatusCode::OK);
         assert_eq!(runtime.generation(), 3);
-        assert!(
-            runtime
-                .catalog_snapshot()
-                .unwrap()
-                .1
-                .url_checks
-                .checks
-                .is_empty()
+        assert_eq!(
+            runtime.catalog_snapshot().unwrap().1.url_checks.checks,
+            [] as [tastegeo_catalog::UrlCheck; 0]
         );
 
         let read_only = router(
@@ -39330,7 +39350,7 @@ mod tests {
     }
 
     /// Replays the requests the admin console's settings import sends when it copies a
-    /// GeoServer workspace into TASTEGEO (`apps/admin/tests/fixtures/import-into-tastegeo.json`,
+    /// `GeoServer` workspace into TASTEGEO (`apps/admin/tests/fixtures/import-into-tastegeo.json`,
     /// regenerated by the admin unit tests), so both sides stay compatible.
     #[tokio::test]
     #[allow(clippy::too_many_lines)]
@@ -39440,7 +39460,7 @@ mod tests {
         );
     }
 
-    /// The sample data the installers put into an empty data directory (GeoServer's release
+    /// The sample data the installers put into an empty data directory (`GeoServer`'s release
     /// samples, `packaging/sample-data`) boots without issues, advertises every sample layer and
     /// group, and draws each layer.
     #[tokio::test]
@@ -41625,7 +41645,7 @@ mod tests {
         else {
             unreachable!();
         };
-        assert!(disabled_layers.is_empty());
+        assert_eq!(disabled_layers.as_slice(), [] as [String; 0]);
         assert_eq!(layer_runtime.generation(), 3);
         let created = router(
             AppState::new(RequestLimits::default())
@@ -41660,7 +41680,7 @@ mod tests {
         else {
             unreachable!();
         };
-        assert!(disabled_layers.is_empty());
+        assert_eq!(disabled_layers.as_slice(), [] as [String; 0]);
         assert_eq!(layer_runtime.generation(), 4);
     }
 

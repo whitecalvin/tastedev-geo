@@ -616,7 +616,7 @@ async fn durable_feature_locks(
         max_features,
         max_features.saturating_mul(10),
         max_features,
-        Duration::from_secs(60 * 60),
+        Duration::from_hours(1),
     )
     .await
     .map_err(|_| std::io::Error::other("feature-lock backend bootstrap failed"))?;

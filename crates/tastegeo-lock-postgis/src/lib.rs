@@ -947,8 +947,14 @@ mod tests {
             .acquire_feature_keys("owner-empty", &[], Duration::from_secs(30), LockAction::All)
             .await
             .unwrap();
-        assert!(empty.locked_features.is_empty());
-        assert!(empty.not_locked_features.is_empty());
+        assert_eq!(
+            empty.locked_features,
+            [] as [tastegeo_wfs::FeatureLockKey; 0]
+        );
+        assert_eq!(
+            empty.not_locked_features,
+            [] as [tastegeo_wfs::FeatureLockKey; 0]
+        );
         assert!(backend.release_token(&empty.token, "owner-empty").await);
         let first = backend
             .acquire_features(

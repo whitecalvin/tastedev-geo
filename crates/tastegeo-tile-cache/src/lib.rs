@@ -32,7 +32,7 @@ const MAX_LOCK_TIMEOUT: Duration = Duration::from_secs(60);
 pub const REVISION_DIMENSION: &str = "__geoserver_rs_catalog_revision";
 
 fn increment(counter: &AtomicU64) {
-    let _ = counter.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |value| {
+    let _ = counter.try_update(Ordering::Relaxed, Ordering::Relaxed, |value| {
         Some(value.saturating_add(1))
     });
 }
@@ -508,7 +508,7 @@ impl FileTileCache {
             if Some(path.as_path()) != keep && remove_file_if_present(&path)? {
                 used = used.saturating_sub(bytes);
                 increment(&self.evictions);
-                let _ = self.occupancy_bytes.fetch_update(
+                let _ = self.occupancy_bytes.try_update(
                     Ordering::Relaxed,
                     Ordering::Relaxed,
                     |current| Some(current.saturating_sub(bytes)),
@@ -656,11 +656,11 @@ impl FileTileCache {
         let _filesystem_lock = lock_exclusive(&self.mutation_lock, self.lock_timeout)?;
         let bytes = file_bytes(path)?;
         if remove_file_if_present(path)? {
-            let _ = self.occupancy_bytes.fetch_update(
-                Ordering::Relaxed,
-                Ordering::Relaxed,
-                |current| Some(current.saturating_sub(bytes)),
-            );
+            let _ =
+                self.occupancy_bytes
+                    .try_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+                        Some(current.saturating_sub(bytes))
+                    });
         }
         Ok(())
     }
@@ -762,7 +762,7 @@ fn load_revision_manifest(root: &Path) -> Result<BTreeMap<[u8; 32], [u8; 32]>, C
         return Err(CacheError::Unavailable);
     }
     let mut revisions = BTreeMap::new();
-    for record in bytes[12..checksum_offset].chunks_exact(64) {
+    for record in bytes[12..checksum_offset].as_chunks::<64>().0 {
         let layer = record[..32]
             .try_into()
             .map_err(|_| CacheError::Unavailable)?;
