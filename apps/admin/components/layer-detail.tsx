@@ -6,7 +6,8 @@ import { useSearchParams } from 'next/navigation';
 import { Crosshair, ExternalLink, List, LoaderCircle, Map as MapIcon, Pencil } from 'lucide-react';
 import type { ApiErrorBody } from '@/lib/tastegeo/types';
 import { catalogHref } from '@/lib/servers/catalog-links';
-import { findCapabilitiesLayer, parseFeatureSample, parseLayerRest, type CapabilitiesLayer, type FeatureSample, type LayerRestInfo } from '@/lib/tastegeo/layer-detail';
+import { findCapabilitiesLayer, parseFeatureSample, parseLayerRest, type CapabilitiesLayer, type FeatureSample, type LayerDimension, type LayerRestInfo } from '@/lib/tastegeo/layer-detail';
+import { DimensionPicker, dimensionParameters } from '@/components/dimension-picker';
 import { wmsImageLoader } from '@/lib/map/wms-image';
 import { styleEditorHref } from '@/lib/tastegeo/sld-editor';
 import { PageHeader } from '@/components/ui/page-header';
@@ -109,7 +110,7 @@ export function LayerDetail() {
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
         <div className="flex min-w-0 flex-col gap-6">
-          <LayerMap layer={qualified} bbox={layerCaps?.bbox ?? null} />
+          <LayerMap layer={qualified} bbox={layerCaps?.bbox ?? null} dimensions={layerCaps?.dimensions ?? NO_DIMENSIONS} />
           <VectorTilePreview layer={qualified} bbox={layerCaps?.bbox ?? null} />
 
           <Section
@@ -184,12 +185,16 @@ export function LayerDetail() {
   );
 }
 
-/** 그 레이어만 그리는 지도 — 경위도 범위가 있으면 거기로 맞추고, 누르면 GetFeatureInfo. */
-function LayerMap({ layer, bbox }: { layer: string; bbox: [number, number, number, number] | null }) {
+const NO_DIMENSIONS: LayerDimension[] = [];
+
+/** 그 레이어만 그리는 지도 — 경위도 범위가 있으면 거기로 맞추고, 누르면 GetFeatureInfo. 시간 · 높이가 있으면 고른다. */
+function LayerMap({ layer, bbox, dimensions }: { layer: string; bbox: [number, number, number, number] | null; dimensions: LayerDimension[] }) {
   const t = useT();
   const element = useRef<HTMLDivElement>(null);
   const mapRef = useRef<import('ol/Map').default | null>(null);
   const fitRef = useRef<((box: [number, number, number, number]) => void) | null>(null);
+  const sourceRef = useRef<import('ol/source/ImageWMS').default | null>(null);
+  const [chosen, setChosen] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [info, setInfo] = useState<unknown>(null);
@@ -201,6 +206,7 @@ function LayerMap({ layer, bbox }: { layer: string; bbox: [number, number, numbe
       if (disposed || !element.current) return;
       const source = new ImageWMSModule.default({ url: '/api/tastegeo/map', params: { LAYERS: layer, QUERY_LAYERS: layer, STYLES: '', FORMAT: 'image/png', TRANSPARENT: true }, ratio: 1, serverType: 'geoserver' });
       source.setImageLoadFunction(wmsImageLoader((message) => { if (!disposed) setError(message); }));
+      sourceRef.current = source;
       source.on('imageloadstart', () => { setLoading(true); setError(''); });
       source.on('imageloadend', () => setLoading(false));
       source.on('imageloaderror', () => setLoading(false));
@@ -223,9 +229,12 @@ function LayerMap({ layer, bbox }: { layer: string; bbox: [number, number, numbe
   }, [layer, t]);
 
   useEffect(() => { if (ready && bbox) fitRef.current?.(bbox); }, [ready, bbox]);
+  // 고른 시간 · 높이(없으면 기본값)를 지도와 GetFeatureInfo 요청에 싣는다.
+  useEffect(() => { if (ready && dimensions.length) sourceRef.current?.updateParams(dimensionParameters(dimensions, chosen)); }, [ready, dimensions, chosen]);
 
   return (
     <Section title={t('지도')} aside={loading ? t('그리는 중…') : undefined}>
+      <DimensionPicker dimensions={dimensions} chosen={chosen} onChange={(name, value) => setChosen((current) => ({ ...current, [name]: value }))} />
       <div className="relative">
         <div ref={element} className="h-[24rem] w-full overflow-hidden rounded border border-line bg-[var(--bg-deep)]" aria-label={t('{0} 지도', layer)} />
         {bbox ? (

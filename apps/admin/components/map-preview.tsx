@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Crosshair, Eye, EyeOff, Layers3, RefreshCw } from 'lucide-react';
 import type { NamedResource } from '@/lib/tastegeo/types';
 import { extractResourceList } from '@/lib/tastegeo/resources';
@@ -10,6 +10,8 @@ import { Notice } from '@/components/ui/notice';
 import { buttonClass, inputClass, labelClass } from '@/lib/ui';
 import { JsonViewer } from './json-viewer';
 import { wmsImageLoader } from '@/lib/map/wms-image';
+import { findCapabilitiesLayer } from '@/lib/tastegeo/layer-detail';
+import { DimensionPicker, dimensionParameters } from '@/components/dimension-picker';
 import { useT } from '@/lib/i18n/client';
 
 export function MapPreview() {
@@ -25,6 +27,15 @@ export function MapPreview() {
   const [layers, setLayers] = useState<NamedResource[]>([]);
   const [styles, setStyles] = useState<NamedResource[]>([]);
   const [layer, setLayer] = useState(''); const [style, setStyle] = useState(''); const [opacity, setOpacity] = useState(100); const [visible, setVisible] = useState(true); const [loading, setLoading] = useState(true); const [mapError, setMapError] = useState(''); const [featureInfo, setFeatureInfo] = useState<unknown>(null); const [requestUrl, setRequestUrl] = useState('');
+
+  // 시간 · 높이처럼 차원이 있는 레이어 — WMS Capabilities 를 한 번 받아 고른 레이어의 차원을 찾는다.
+  const [capabilities, setCapabilities] = useState('');
+  // 고른 값은 레이어마다 — 다른 레이어로 바꾸면 그 레이어의 기본값부터.
+  const [picked, setPicked] = useState<{ layer: string; values: Record<string, string> }>({ layer: '', values: {} });
+  useEffect(() => { fetch('/api/tastegeo/services/wms?view=capabilities', { cache: 'no-store' }).then((response) => (response.ok ? response.text() : '')).then(setCapabilities).catch(() => setCapabilities('')); }, []);
+  const dimensions = useMemo(() => (capabilities && workspace && layer ? findCapabilitiesLayer(capabilities, workspace, layer, new DOMParser())?.dimensions ?? [] : []), [capabilities, workspace, layer]);
+  const qualifiedLayer = workspace && layer ? `${workspace}:${layer}` : '';
+  const chosen = useMemo(() => (picked.layer === qualifiedLayer ? picked.values : {}), [picked, qualifiedLayer]);
 
   useEffect(() => { fetch('/api/tastegeo/workspaces').then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.json() as Promise<NamedResource[]>; }).then((value) => { const items = Array.isArray(value) ? value : []; setWorkspaces(items); if (items[0]?.name) setWorkspace(items[0].name); }).catch(() => setMapError(t('워크스페이스를 불러오지 못했습니다.'))); }, [t]);
   useEffect(() => {
@@ -60,10 +71,10 @@ export function MapPreview() {
 
   useEffect(() => {
     const qualified = workspace && layer ? `${workspace}:${layer}` : '';
-    sourceRef.current?.updateParams({ LAYERS: qualified, QUERY_LAYERS: qualified, STYLES: style, FORMAT: 'image/png', TRANSPARENT: true });
+    sourceRef.current?.updateParams({ LAYERS: qualified, QUERY_LAYERS: qualified, STYLES: style, FORMAT: 'image/png', TRANSPARENT: true, ...dimensionParameters(dimensions, chosen) });
     // 레이어를 고르기 전에는 묻지 않는다(빈 LAYERS 는 늘 오류 응답).
     layerRef.current?.setOpacity(opacity / 100); layerRef.current?.setVisible(visible && qualified !== '');
-  }, [workspace, layer, style, opacity, visible, mapReady]);
+  }, [workspace, layer, style, opacity, visible, mapReady, dimensions, chosen]);
 
   const resetView = () => { mapRef.current?.getView().setCenter([14135126, 4518366]); mapRef.current?.getView().setZoom(7); sourceRef.current?.refresh(); };
 
@@ -77,6 +88,7 @@ export function MapPreview() {
           <label className={labelClass}>{t('워크스페이스')}<select value={workspace} onChange={(event) => setWorkspace(event.target.value)} className={inputClass}><option value="">{t('선택')}</option>{workspaces.map((item) => <option key={item.name}>{item.name}</option>)}</select></label>
           <label className={labelClass}>{t('레이어')}<select value={layer} onChange={(event) => setLayer(event.target.value)} className={inputClass}><option value="">{t('선택')}</option>{layers.map((item) => <option key={item.name}>{item.name}</option>)}</select></label>
           <label className={labelClass}>{t('스타일')}<select value={style} onChange={(event) => setStyle(event.target.value)} className={inputClass}><option value="">{t('기본 스타일')}</option>{styles.map((item) => <option key={item.name}>{item.name}</option>)}</select></label>
+          {dimensions.length ? <div className="flex flex-col gap-1"><DimensionPicker dimensions={dimensions} chosen={chosen} onChange={(name, value) => setPicked({ layer: qualifiedLayer, values: { ...chosen, [name]: value } })} /></div> : null}
           <label className={labelClass}><span className="flex justify-between">{t('투명도')}<span className="num font-mono font-normal text-muted">{opacity}%</span></span><input type="range" min="0" max="100" value={opacity} onChange={(event) => setOpacity(Number(event.target.value))} className="w-full accent-[var(--accent)]" /></label>
           <div className="grid grid-cols-2 gap-2">
             <button type="button" onClick={() => setVisible((value) => !value)} aria-pressed={visible} className={buttonClass}>{visible ? <Eye size={14} aria-hidden="true" /> : <EyeOff size={14} aria-hidden="true" />}{visible ? t('보임') : t('숨김')}</button>

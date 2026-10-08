@@ -394,3 +394,16 @@ test('탭이 넘쳐 밀리면 끝에 열린 탭 목록(▾)이 나타난다', as
   await list.click();
   await expect(page.getByRole('menu').getByRole('menuitem', { name: /대시보드/ })).toBeVisible();
 });
+
+test('시간이 있는 레이어는 지도 위에서 시간을 고르고, 지도 요청에 TIME 이 실린다', async ({ page }) => {
+  await login(page);
+  await chooseConnection(page);
+  const first = page.waitForRequest((request) => request.url().includes('/api/tastegeo/map') && request.url().includes('TIME=2026-10-02'));
+  await page.goto('/admin/catalog/layers/view?workspace=topp&name=layers-1');
+  await first;
+  const time = page.getByLabel('시간 고르기');
+  await expect(time).toHaveValue('2026-10-02T00:00:00.000Z');
+  const older = page.waitForRequest((request) => request.url().includes('/api/tastegeo/map') && request.url().includes('TIME=2026-10-01'));
+  await time.selectOption('2026-10-01T00:00:00.000Z');
+  await older;
+});

@@ -74,7 +74,11 @@ export type CapabilitiesLayer = {
   bbox: [number, number, number, number] | null;
   styles: Array<{ name: string; title: string | null }>;
   queryable: boolean;
+  /** WMS 차원(시간 · 높이 …) — 값 목록과 기본값. 없으면 빈 목록. */
+  dimensions: LayerDimension[];
 };
+
+export type LayerDimension = { name: string; units: string; defaultValue: string; values: string[] };
 
 /** WMS 1.3.0 GetCapabilities 에서 레이어 하나를 찾는다(이름은 ws:이름 또는 이름). DOMParser 가 있는 곳(브라우저)에서 부른다. */
 export function findCapabilitiesLayer(xml: string, workspace: string, name: string, parser: { parseFromString(source: string, type: 'application/xml'): Document }): CapabilitiesLayer | null {
@@ -98,6 +102,12 @@ export function findCapabilitiesLayer(xml: string, workspace: string, name: stri
     bbox: bbox && bbox.every(Number.isFinite) ? bbox : null,
     styles: own(target, 'Style').map((style) => ({ name: text(own(style, 'Name')[0]?.textContent) ?? '', title: text(own(style, 'Title')[0]?.textContent) })).filter((one) => one.name),
     queryable: target.getAttribute('queryable') === '1' || target.getAttribute('queryable') === 'true',
+    dimensions: own(target, 'Dimension').map((element) => ({
+      name: element.getAttribute('name')?.trim().toLowerCase() ?? '',
+      units: element.getAttribute('units') ?? '',
+      defaultValue: element.getAttribute('default') ?? '',
+      values: (element.textContent ?? '').split(',').map((one) => one.trim()).filter(Boolean).slice(0, 10_000),
+    })).filter((one) => one.name && one.values.length),
   };
 }
 
