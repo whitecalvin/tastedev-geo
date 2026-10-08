@@ -25,6 +25,8 @@ export type SnapshotRecord = {
   before: CatalogBundle;
   summary: { ok: number; failed: number };
   undoneAt: string | null;
+  /** 직접 고친 것(카탈로그 화면 · 서비스 설정)의 스냅샷 — 없으면 설정 가져오기. */
+  edit?: { kind: 'create' | 'update' | 'delete'; category: PlanCategory; key: string };
 };
 export type SnapshotSummary = Omit<SnapshotRecord, 'before'> & { changed: number };
 export type UndoResult = { category: PlanCategory; key: string; step: 'delete' | 'restore'; ok: boolean; status?: number; message?: string };

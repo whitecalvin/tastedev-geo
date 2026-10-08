@@ -257,9 +257,11 @@ test('트리 메뉴로 워크스페이스 설정을 복사해 다른 워크스�
   await page.getByRole('menuitem', { name: '설정 붙여넣기…' }).click();
   const dialog = page.getByRole('dialog', { name: /설정 가져오기/ });
   await expect(dialog).toContainText('topp 의 것을 sf 에 붙여넣습니다');
-  // 모의 서버는 무엇이든 있다고 답한다 — 건너뛰기면 쓸 것이 없고, 덮어쓰기면 스타일 · 레이어를 바꾼다.
+  // 모의 서버는 카탈로그는 무엇이든 있다고 답한다 — 건너뛰기면 sf 로 바뀐 접근 규칙(sf.*.r)만 새로 만들고,
+  // 덮어쓰기면 스타일 · 레이어도 바꾼다.
   await expect(dialog.getByText(/만들기 \d+ · 바꾸기 \d+ · 건너뜀 \d+ · 막힘 \d+/)).toBeVisible();
-  await expect(dialog.getByRole('button', { name: '0개 가져오기' })).toBeDisabled();
+  await expect(dialog.getByRole('button', { name: '1개 가져오기' })).toBeEnabled();
+  await expect(dialog.locator('li').filter({ hasText: 'sf.*.r' })).toContainText('만들기');
   await dialog.getByLabel('덮어쓰기').check();
   const apply = dialog.getByRole('button', { name: /^[1-9]\d*개 가져오기$/ });
   await expect(apply).toBeEnabled();
@@ -329,4 +331,26 @@ test('보안 화면은 데이터 접근 규칙을 보이고 더한다(모의 서
   await expect(section.getByText('만들 규칙: sf.roads.r')).toBeVisible();
   await section.getByRole('button', { name: '규칙 더하기' }).click();
   await expect(section.getByRole('status')).toContainText('sf.roads.r');
+});
+
+test('직접 고친 레이어도 가져오기 기록에 남고 되돌린다(모의 서버에만)', async ({ page }) => {
+  await login(page);
+  await chooseConnection(page);
+  await page.goto('/admin/catalog/layers?workspace=topp');
+  await page.getByRole('main').getByRole('button', { name: 'layers-1', exact: true }).click();
+  await page.getByRole('button', { name: '수정', exact: true }).click();
+  const form = page.getByRole('dialog');
+  await form.getByLabel('기본 스타일').fill('polygon');
+  await form.getByRole('button', { name: '저장', exact: true }).click();
+  await expect(page.getByText('레이어을(를) 저장했습니다.')).toBeVisible();
+
+  const tree = page.getByRole('tree', { name: '연결 트리' });
+  await tree.locator('[data-server]').first().click({ button: 'right' });
+  await page.getByRole('menuitem', { name: '가져오기 기록…' }).click();
+  const history = page.getByRole('dialog', { name: /가져오기 기록/ });
+  const entry = history.getByRole('list', { name: '가져오기 기록' }).locator('li').filter({ hasText: '직접 고침' }).first();
+  await expect(entry).toContainText('topp:layers-1');
+  await entry.getByRole('button', { name: '되돌리기…' }).click();
+  await entry.getByRole('button', { name: '정말 되돌리기' }).click();
+  await expect(entry).toContainText(/되돌렸습니다/);
 });

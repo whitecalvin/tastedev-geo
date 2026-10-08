@@ -28,6 +28,7 @@ export async function undoSnapshot(id: string): Promise<{ results: UndoResult[] 
 }
 
 const STEP_LABEL: Record<UndoResult['step'], string> = { delete: k('지움'), restore: k('되돌림') };
+const EDIT_LABEL: Record<NonNullable<SnapshotRecord['edit']>['kind'], string> = { create: k('직접 만듦'), update: k('직접 고침'), delete: k('직접 지움') };
 
 /** 되돌리기 결과 목록. */
 export function UndoResults({ results }: { results: UndoResult[] }) {
@@ -135,9 +136,11 @@ function SnapshotsDialog({ serverId }: { serverId: string }) {
                 <li key={one.id} className="flex flex-col gap-2 px-3 py-2">
                   <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                     <span className="tabular-nums">{new Date(one.createdAt).toLocaleString(currentTag())}</span>
-                    <span className="break-all font-mono text-xs">{one.label}</span>
+                    {one.edit ? (
+                      <span className="text-xs"><span className="font-semibold">{t(EDIT_LABEL[one.edit.kind])}</span> · {t(CATEGORY_LABEL[one.edit.category])} <span className="break-all font-mono">{one.edit.key}</span></span>
+                    ) : <span className="break-all font-mono text-xs">{one.label}</span>}
                     {one.user ? <span className="text-xs text-muted">{one.user}</span> : null}
-                    <span className="text-xs text-muted">{t('만든 것 {0} · 바꾼 것 {1} · 실패 {2}', one.created.length, one.changed, one.summary.failed)}</span>
+                    {!one.edit ? <span className="text-xs text-muted">{t('만든 것 {0} · 바꾼 것 {1} · 실패 {2}', one.created.length, one.changed, one.summary.failed)}</span> : null}
                     {one.undoneAt ? <span className="text-xs font-semibold text-muted">{t('되돌림 {0}', new Date(one.undoneAt).toLocaleString(currentTag()))}</span> : null}
                   </div>
                   <div className="flex flex-wrap gap-2">

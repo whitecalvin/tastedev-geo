@@ -4,6 +4,7 @@ import { tasteGeoRequest } from '@/lib/tastegeo/client';
 import { z } from 'zod';
 import { translatorFor } from '@/lib/i18n/server';
 import { k } from '@/lib/i18n/format';
+import { captureServiceEdit, recordServiceEdit } from '@/lib/catalog-bundle/edit-snapshot';
 
 export const dynamic = 'force-dynamic';
 const settingsSchema = z.record(z.string(), z.unknown()).refine((value) => Object.keys(value).length === 1, k('서비스 wrapper가 필요합니다.'));
@@ -29,7 +30,9 @@ async function putHandler(request: Request, context: { params: Promise<{ service
     const { service } = await context.params;
     if (!isServiceId(service)) return Response.json({ status: 404, code: 'NOT_FOUND', message: t('지원하지 않는 서비스입니다.'), details: [] }, { status: 404 });
     const payload = settingsSchema.parse(await request.json());
+    const captured = await captureServiceEdit(service);
     const response = await tasteGeoRequest(`/rest/services/${service}/settings.json`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
+    await recordServiceEdit(service, captured);
     return new Response(response.body, { status: response.status, headers: { 'content-type': response.headers.get('content-type') ?? 'application/json' } });
   } catch (error) { return apiErrorResponse(error); }
 }

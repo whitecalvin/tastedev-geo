@@ -3,6 +3,7 @@ import { createResourcePath, isResourceId, isStyleResource, resourcePath, resour
 import { scopeSchema, validateResourceName, validateResourcePayload } from '@/lib/tastegeo/schemas';
 import { tasteGeoRequest } from '@/lib/tastegeo/client';
 import { translatorFor } from '@/lib/i18n/server';
+import { captureEdit, recordEdit } from '@/lib/catalog-bundle/edit-snapshot';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,7 +34,13 @@ async function postHandler(request: Request, context: { params: Promise<{ resour
     const name = isStyleResource(resource) ? validateResourceName(body.name) : body.name;
     const target = createResourcePath(resource, scopeFrom(request), name);
     const isStyle = isStyleResource(resource);
+    // 만든 것의 이름 — 스타일은 ?name=, 그 밖은 문서 안의 name. 스냅샷(되돌리면 지움)에 쓴다.
+    const scope = scopeFrom(request);
+    const wrapper = resourceDefinitions[resource].itemPath[0];
+    const created = isStyle ? name : (payload as Record<string, { name?: unknown } | undefined>)?.[wrapper]?.name;
+    const captured = typeof created === 'string' && created ? await captureEdit('create', resource, scope, created) : null;
     const response = await tasteGeoRequest(target.path, { method: 'POST', headers: { 'content-type': isStyle ? 'application/vnd.ogc.sld+xml' : 'application/json' }, body: isStyle ? String(payload) : JSON.stringify(payload) }, target.query);
+    if (typeof created === 'string' && created) await recordEdit('create', resource, scope, created, captured);
     return new Response(response.body, { status: response.status, headers: { 'content-type': response.headers.get('content-type') ?? 'application/json' } });
   } catch (error) { return apiErrorResponse(error); }
 }

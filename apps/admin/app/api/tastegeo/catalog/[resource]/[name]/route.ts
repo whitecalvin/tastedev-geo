@@ -3,6 +3,7 @@ import { isResourceId, resourcePath, isStyleResource } from '@/lib/tastegeo/reso
 import { scopeSchema, validateResourceName, validateResourcePayload } from '@/lib/tastegeo/schemas';
 import { tasteGeoRequest } from '@/lib/tastegeo/client';
 import { translatorFor } from '@/lib/i18n/server';
+import { captureEdit, recordEdit } from '@/lib/catalog-bundle/edit-snapshot';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,7 +38,11 @@ async function forward(request: Request, context: { params: Promise<{ resource: 
         auditBefore(request, await before.text());
       } catch { /* 없거나 못 읽음 */ }
     }
+    // 스냅샷(가져오기 기록에서 되돌림) — 고치기는 그 항목, 지우기는 그 아래 전부의 이전 상태.
+    const kind = method === 'PUT' ? 'update' as const : 'delete' as const;
+    const captured = method === 'GET' ? null : await captureEdit(kind, resource, scope, name);
     const response = await tasteGeoRequest(resourcePath(resource, scope, name, rawStyle), init, query);
+    if (method !== 'GET') await recordEdit(kind, resource, scope, name, captured);
     return new Response(response.body, { status: response.status, headers: { 'content-type': response.headers.get('content-type') ?? (rawStyle ? 'application/xml' : 'application/json'), 'cache-control': 'no-store' } });
   } catch (error) { return apiErrorResponse(error); }
 }
