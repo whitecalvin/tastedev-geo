@@ -1167,6 +1167,10 @@ impl GetTilePlan {
                     "false"
                 },
             );
+        // The chosen TIME, ELEVATION and other dimensions draw the matching granules of the source.
+        for (name, value) in &self.dimensions {
+            serializer.append_pair(name, value);
+        }
         serializer.finish()
     }
 }
@@ -1935,7 +1939,7 @@ mod tests {
     }
 
     #[test]
-    fn sample_dimensions_are_advertised_validated_and_kept_out_of_wms_lowering() {
+    fn sample_dimensions_are_advertised_validated_and_passed_to_wms_rendering() {
         let mut dimensioned = layer();
         dimensioned.dimensions = vec![
             SampleDimension {
@@ -1976,7 +1980,9 @@ mod tests {
         .unwrap();
         assert_eq!(defaulted.dimensions["TIME"], "2026-01-01");
         assert_eq!(defaulted.dimensions["ELEVATION"], "0");
-        assert!(!defaulted.wms_query().contains("TIME="));
+        // The chosen values reach the WMS rendering, so time-indexed sources draw that time.
+        assert!(defaulted.wms_query().contains("TIME=2026-01-01"));
+        assert!(defaulted.wms_query().contains("ELEVATION=0"));
         assert!(defaulted.wms_query().contains("STYLES="));
         assert!(!defaulted.wms_query().contains("STYLES=default"));
 

@@ -10797,18 +10797,39 @@ fn wmts_sample_dimensions(
     catalog: &tastegeo_catalog::Catalog,
     layer: &str,
 ) -> Vec<tastegeo_wmts::SampleDimension> {
+    if let Some(configured) = catalog.wmts_sample_dimensions.get(layer) {
+        return configured
+            .iter()
+            .map(|dimension| tastegeo_wmts::SampleDimension {
+                identifier: dimension.identifier.clone(),
+                values: dimension.values.clone(),
+                default: dimension.default.clone(),
+                current: dimension.current,
+            })
+            .collect();
+    }
+    // Without a tile-layer setting, an indexed mosaic's own time and elevation become WMTS
+    // dimensions, as GeoWebCache offers them for a layer with WMS dimensions.
     catalog
-        .wmts_sample_dimensions
+        .layers
         .get(layer)
-        .into_iter()
-        .flatten()
-        .map(|dimension| tastegeo_wmts::SampleDimension {
-            identifier: dimension.identifier.clone(),
-            values: dimension.values.clone(),
-            default: dimension.default.clone(),
-            current: dimension.current,
+        .and_then(|layer| catalog.resource_metadata.get(&layer.resource))
+        .map(|metadata| {
+            metadata
+                .dimensions
+                .iter()
+                .filter(|dimension| {
+                    !dimension.values.is_empty() && dimension.values.len() <= 10_000
+                })
+                .map(|dimension| tastegeo_wmts::SampleDimension {
+                    identifier: dimension.name.to_ascii_uppercase(),
+                    values: dimension.values.clone(),
+                    default: Some(dimension.default_value.clone()),
+                    current: false,
+                })
+                .collect()
         })
-        .collect()
+        .unwrap_or_default()
 }
 
 fn wmts_dimensioned_feature_bounds(
@@ -38915,15 +38936,19 @@ mod tests {
             "{:?}",
             bootstrap.store_issues
         );
-        let policy = Policy::new(vec![tastegeo_security::Grant {
-            role: "reader".into(),
-            action: Action::Read,
-            resource: SecuredResource {
-                service: "WMS".into(),
-                workspace: None,
-                layer: None,
-            },
-        }]);
+        let policy = Policy::new(
+            ["WMS", "WMTS"]
+                .map(|service| tastegeo_security::Grant {
+                    role: "reader".into(),
+                    action: Action::Read,
+                    resource: SecuredResource {
+                        service: service.into(),
+                        workspace: None,
+                        layer: None,
+                    },
+                })
+                .to_vec(),
+        );
         let state = AppState::new(RequestLimits::default())
             .with_security(Arc::new(TestAuthenticator), Arc::new(policy))
             .with_ows_handler(Arc::new(ReloadableOwsHandler::new(bootstrap.handler)));
@@ -38969,6 +38994,56 @@ mod tests {
         assert_eq!(shade(None).await, 200);
         assert_eq!(shade(Some("2008-10-31T00:00:00.000Z")).await, 10);
         assert_eq!(shade(Some("2008-11-01")).await, 200);
+
+        // GetFeatureInfo reads the granule of the requested time.
+        let info = |time: &'static str| {
+            let get = &get;
+            async move {
+                let (status, body) = get(format!(
+                    "/wms?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetFeatureInfo&LAYERS=demo:sst&QUERY_LAYERS=demo:sst&STYLES=&SRS=EPSG:4326&BBOX=5,5,7,6&WIDTH=2&HEIGHT=1&X=0&Y=0&FORMAT=image/png&INFO_FORMAT=application/json{time}"
+                ))
+                .await;
+                assert_eq!(status, StatusCode::OK, "{}", String::from_utf8_lossy(&body));
+                String::from_utf8_lossy(&body).into_owned()
+            }
+        };
+        let newest = info("").await;
+        let oldest = info("&TIME=2008-10-31T00:00:00.000Z").await;
+        assert!(newest.contains("200"), "{newest}");
+        assert!(oldest.contains("10") && !oldest.contains("200"), "{oldest}");
+
+        // WMTS offers the mosaic's times as a TIME dimension and draws the chosen one.
+        let (status, body) =
+            get("/gwc/service/wmts?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetCapabilities".to_owned())
+                .await;
+        assert_eq!(status, StatusCode::OK);
+        let tiles = String::from_utf8_lossy(&body);
+        assert!(
+            tiles.contains("<ows:Identifier>TIME</ows:Identifier>"),
+            "{tiles}"
+        );
+        assert!(tiles.contains("2008-10-31T00:00:00.000Z"), "{tiles}");
+        // Level 7 of EPSG:4326 has 1.40625-degree tiles; column 131, row 60 covers 4.2–5.6° E · N,
+        // and pixel (197, 59) lies at about 5.3° E, 5.3° N, inside the granules.
+        let tile_shade = |time: &'static str| {
+            let get = &get;
+            async move {
+                let (status, body) = get(format!(
+                    "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=demo:sst&STYLE=&FORMAT=image/png&TILEMATRIXSET=EPSG:4326&TILEMATRIX=EPSG:4326:7&TILEROW=60&TILECOL=131{time}"
+                ))
+                .await;
+                assert_eq!(status, StatusCode::OK, "{}", String::from_utf8_lossy(&body));
+                let mut reader = png::Decoder::new(std::io::Cursor::new(body.to_vec()))
+                    .read_info()
+                    .unwrap();
+                let mut pixels = vec![0; reader.output_buffer_size()];
+                let frame = reader.next_frame(&mut pixels).unwrap();
+                let channels = frame.color_type.samples();
+                pixels[(59 * 256 + 197) * channels]
+            }
+        };
+        assert_eq!(tile_shade("").await, 200);
+        assert_eq!(tile_shade("&TIME=2008-10-31T00:00:00.000Z").await, 10);
     }
 
     /// `GeoServer` CSS and YSLD styles in a data directory are converted to SLD and draw.

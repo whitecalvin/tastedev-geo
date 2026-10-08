@@ -4,7 +4,12 @@
 //! `ElevationAttribute` and the `PropertyCollectors` that fill them, for example
 //! `TimestampFileNameExtractorSPI[timeregex](ingestion)`; `timeregex.properties` then holds
 //! `regex=[0-9]{8}T[0-9]{6}` and optionally `format=yyyyMMdd'T'HHmmss`.
+//!
+//! An attribute without a collector is read from the mosaic's index shapefile instead (its `.dbf`,
+//! one row per granule, matched by the `LocationAttribute`, `location` by default), as a mosaic
+//! harvested into `GeoServer` keeps it.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 
@@ -22,9 +27,107 @@ pub(crate) struct Extractor {
     format: Option<String>,
 }
 
+/// Where a granule's time or elevation comes from.
+pub(crate) enum Source {
+    FileName(Extractor),
+    /// A column of the index table.
+    Index(String),
+}
+
 pub(crate) struct MosaicIndexer {
-    pub time: Option<Extractor>,
-    pub elevation: Option<Extractor>,
+    pub time: Option<Source>,
+    pub elevation: Option<Source>,
+    /// Index rows by granule file name (lower case), columns by lower-case name.
+    index: BTreeMap<String, BTreeMap<String, String>>,
+}
+
+const MAX_INDEX_BYTES: u64 = 64 * 1024 * 1024;
+const MAX_INDEX_ROWS: usize = 100_000;
+
+/// The rows of a dBASE table (`.dbf`) as text, deleted rows left out.
+fn read_dbf(path: &Path) -> Result<Vec<BTreeMap<String, String>>, StoreError> {
+    let metadata = fs::metadata(path).map_err(|_| StoreError::Backend)?;
+    if metadata.len() > MAX_INDEX_BYTES {
+        return Err(StoreError::InvalidSchema);
+    }
+    let bytes = fs::read(path).map_err(|_| StoreError::Backend)?;
+    if bytes.len() < 33 {
+        return Err(StoreError::InvalidSchema);
+    }
+    let records = usize::try_from(u32::from_le_bytes([bytes[4], bytes[5], bytes[6], bytes[7]]))
+        .map_err(|_| StoreError::InvalidSchema)?;
+    let header = usize::from(u16::from_le_bytes([bytes[8], bytes[9]]));
+    let record = usize::from(u16::from_le_bytes([bytes[10], bytes[11]]));
+    if header > bytes.len() || record == 0 {
+        return Err(StoreError::InvalidSchema);
+    }
+    let mut fields = Vec::new();
+    let mut at = 32;
+    while at + 32 <= header && bytes[at] != 0x0d {
+        let name = bytes[at..at + 11]
+            .iter()
+            .take_while(|byte| **byte != 0)
+            .map(|byte| char::from(*byte))
+            .collect::<String>()
+            .to_ascii_lowercase();
+        fields.push((name, usize::from(bytes[at + 16])));
+        at += 32;
+    }
+    let mut rows = Vec::new();
+    for index in 0..records.min(MAX_INDEX_ROWS) {
+        let start = header + index * record;
+        let Some(row) = bytes.get(start..start + record) else {
+            break;
+        };
+        if row[0] == b'*' {
+            continue;
+        }
+        let mut values = BTreeMap::new();
+        let mut cursor = 1;
+        for (name, length) in &fields {
+            let Some(raw) = row.get(cursor..cursor + length) else {
+                break;
+            };
+            values.insert(name.clone(), String::from_utf8_lossy(raw).trim().to_owned());
+            cursor += length;
+        }
+        rows.push(values);
+    }
+    Ok(rows)
+}
+
+/// The index table of a mosaic directory: the `.dbf` that has the location column, keyed by the
+/// granule's file name.
+fn read_index(
+    directory: &Path,
+    location: &str,
+) -> Result<BTreeMap<String, BTreeMap<String, String>>, StoreError> {
+    let mut tables = fs::read_dir(directory)
+        .map_err(|_| StoreError::Backend)?
+        .filter_map(Result::ok)
+        .map(|entry| entry.path())
+        .filter(|path| {
+            path.extension()
+                .and_then(std::ffi::OsStr::to_str)
+                .is_some_and(|extension| extension.eq_ignore_ascii_case("dbf"))
+        })
+        .collect::<Vec<_>>();
+    tables.sort();
+    for table in tables {
+        let rows = read_dbf(&table)?;
+        if rows.first().is_none_or(|row| !row.contains_key(location)) {
+            continue;
+        }
+        return Ok(rows
+            .into_iter()
+            .filter_map(|mut row| {
+                let path = row.remove(location)?;
+                let name = path.rsplit(['/', '\\']).next()?.to_ascii_lowercase();
+                Some((name, row))
+            })
+            .collect());
+    }
+    Ok(BTreeMap::new())
 }
 
 /// `key=value` lines of a Java properties file (comments, `:` separators and escapes handled).
@@ -198,6 +301,7 @@ pub(crate) fn read_indexer(directory: &Path) -> Result<Option<MosaicIndexer>, St
     let mut indexer = MosaicIndexer {
         time: None,
         elevation: None,
+        index: BTreeMap::new(),
     };
     for collector in collectors
         .split(',')
@@ -221,18 +325,92 @@ pub(crate) fn read_indexer(directory: &Path) -> Result<Option<MosaicIndexer>, St
             .as_deref()
             .is_some_and(|attribute| attribute.eq_ignore_ascii_case(target))
         {
-            indexer.time = Some(extractor(directory, file)?);
+            indexer.time = Some(Source::FileName(extractor(directory, file)?));
         } else if elevation_attribute
             .as_deref()
             .is_some_and(|attribute| attribute.eq_ignore_ascii_case(target))
         {
-            indexer.elevation = Some(extractor(directory, file)?);
+            indexer.elevation = Some(Source::FileName(extractor(directory, file)?));
+        }
+    }
+    // Attributes without a collector come from the index table.
+    if (indexer.time.is_none() && time_attribute.is_some())
+        || (indexer.elevation.is_none() && elevation_attribute.is_some())
+    {
+        let location = value(&entries, "LocationAttribute")
+            .unwrap_or("location")
+            .trim()
+            .to_ascii_lowercase();
+        indexer.index = read_index(directory, &location)?;
+        let column = |attribute: &Option<String>| {
+            attribute
+                .as_ref()
+                .map(|name| name.to_ascii_lowercase())
+                .filter(|name| {
+                    indexer
+                        .index
+                        .values()
+                        .next()
+                        .is_some_and(|row| row.contains_key(name))
+                })
+        };
+        if indexer.time.is_none() {
+            indexer.time = column(&time_attribute).map(Source::Index);
+        }
+        if indexer.elevation.is_none() {
+            indexer.elevation = column(&elevation_attribute).map(Source::Index);
         }
     }
     if indexer.time.is_none() && indexer.elevation.is_none() {
         return Ok(None);
     }
     Ok(Some(indexer))
+}
+
+impl MosaicIndexer {
+    /// A granule's time and elevation. `Ok(None)`: the granule is not in the index table and is
+    /// left out of the mosaic, as `GeoServer` draws only indexed granules.
+    ///
+    /// # Errors
+    /// A file name the configured expression cannot read.
+    #[allow(clippy::type_complexity)]
+    pub fn granule(
+        &self,
+        file_name: &str,
+    ) -> Result<Option<(Option<DateTime<Utc>>, Option<f64>)>, StoreError> {
+        let row = self.index.get(&file_name.to_ascii_lowercase());
+        let indexed = matches!(self.time, Some(Source::Index(_)))
+            || matches!(self.elevation, Some(Source::Index(_)));
+        if indexed && row.is_none() {
+            return Ok(None);
+        }
+        let time = match &self.time {
+            None => None,
+            Some(Source::FileName(extractor)) => {
+                Some(extractor.time(file_name).ok_or(StoreError::InvalidSchema)?)
+            }
+            Some(Source::Index(column)) => Some(
+                row.and_then(|row| row.get(column))
+                    .and_then(|value| parse_instant(value, None))
+                    .ok_or(StoreError::InvalidSchema)?,
+            ),
+        };
+        let elevation = match &self.elevation {
+            None => None,
+            Some(Source::FileName(extractor)) => Some(
+                extractor
+                    .elevation(file_name)
+                    .ok_or(StoreError::InvalidSchema)?,
+            ),
+            Some(Source::Index(column)) => Some(
+                row.and_then(|row| row.get(column))
+                    .and_then(|value| value.parse::<f64>().ok())
+                    .filter(|value| value.is_finite())
+                    .ok_or(StoreError::InvalidSchema)?,
+            ),
+        };
+        Ok(Some((time, elevation)))
+    }
 }
 
 impl Extractor {

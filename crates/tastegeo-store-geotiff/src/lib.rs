@@ -135,26 +135,27 @@ impl ImageMosaicStore {
         let coverage_name = coverage_name.into();
         let indexer = mosaic_index::read_indexer(&directory)?;
         let mut granules = Vec::with_capacity(paths.len());
-        for path in &paths {
+        let mut kept = Vec::with_capacity(paths.len());
+        for path in paths {
             let file_name = path
                 .file_name()
                 .and_then(std::ffi::OsStr::to_str)
                 .ok_or(StoreError::InvalidSchema)?;
             let mut granule = Granule::default();
             if let Some(indexer) = &indexer {
-                if let Some(time) = &indexer.time {
-                    granule.time = Some(time.time(file_name).ok_or(StoreError::InvalidSchema)?);
-                }
-                if let Some(elevation) = &indexer.elevation {
-                    granule.elevation = Some(
-                        elevation
-                            .elevation(file_name)
-                            .ok_or(StoreError::InvalidSchema)?,
-                    );
-                }
+                let Some((time, elevation)) = indexer.granule(file_name)? else {
+                    continue;
+                };
+                granule.time = time;
+                granule.elevation = elevation;
             }
             granules.push(granule);
+            kept.push(path);
         }
+        if kept.is_empty() {
+            return Err(StoreError::InvalidSchema);
+        }
+        let paths = kept;
         let mut tiles = paths
             .into_iter()
             .map(|path| GeoTiffStore::open(path, coverage_name.clone(), max_source_bytes))
@@ -1484,6 +1485,112 @@ mod tests {
         assert_eq!(
             plain.coverage_dimensions(&context, "sst").await.unwrap(),
             Vec::new()
+        );
+    }
+
+    /// A dBASE table with text, date and number columns, as `GeoServer` writes a mosaic index.
+    fn write_dbf(path: &std::path::Path, fields: &[(&str, u8, u8)], rows: &[&[&str]]) {
+        let record = 1 + fields
+            .iter()
+            .map(|field| usize::from(field.2))
+            .sum::<usize>();
+        let header = 32 + 32 * fields.len() + 1;
+        let mut bytes = vec![3u8, 126, 10, 9];
+        bytes.extend(u32::try_from(rows.len()).unwrap().to_le_bytes());
+        bytes.extend(u16::try_from(header).unwrap().to_le_bytes());
+        bytes.extend(u16::try_from(record).unwrap().to_le_bytes());
+        bytes.resize(32, 0);
+        for (name, kind, length) in fields {
+            let mut descriptor = [0u8; 32];
+            descriptor[..name.len()].copy_from_slice(name.as_bytes());
+            descriptor[11] = *kind;
+            descriptor[16] = *length;
+            bytes.extend(descriptor);
+        }
+        bytes.push(0x0d);
+        for row in rows {
+            bytes.push(b' ');
+            for ((_, _, length), value) in fields.iter().zip(row.iter()) {
+                let mut cell = value.as_bytes().to_vec();
+                cell.resize(usize::from(*length), b' ');
+                bytes.extend(cell);
+            }
+        }
+        bytes.push(0x1a);
+        std::fs::write(path, bytes).unwrap();
+    }
+
+    /// Times and elevations kept in the mosaic's index table instead of file names.
+    #[tokio::test]
+    async fn image_mosaic_reads_time_and_elevation_from_its_index_table() {
+        let directory = tempdir().unwrap();
+        let root = directory.path();
+        write_rgb_tile(&root.join("a.tif"), 0.0, [10, 0, 0]);
+        write_rgb_tile(&root.join("b.tif"), 0.0, [20, 0, 0]);
+        write_rgb_tile(&root.join("stray.tif"), 0.0, [99, 0, 0]);
+        std::fs::write(
+            root.join("indexer.properties"),
+            "TimeAttribute=ingestion\nElevationAttribute=elevation\nSchema=*the_geom:Polygon,location:String,ingestion:java.util.Date,elevation:Double\n",
+        )
+        .unwrap();
+        write_dbf(
+            &root.join("sst.dbf"),
+            &[
+                ("location", b'C', 40),
+                ("ingestion", b'D', 8),
+                ("elevation", b'N', 10),
+            ],
+            &[
+                &["a.tif", "20081031", "0"],
+                &["sub/b.tif", "20081101", "100"],
+            ],
+        );
+        let store = ImageMosaicStore::open(root, "sst", 4096, 8).unwrap();
+        // The granule missing from the index is not part of the mosaic.
+        assert_eq!(store.tiles.len(), 2);
+        let context = QueryContext::new("sst", 0).with_max_pixels(4);
+        let dimensions = store.coverage_dimensions(&context, "sst").await.unwrap();
+        assert_eq!(
+            dimensions[0].values,
+            ["2008-10-31T00:00:00.000Z", "2008-11-01T00:00:00.000Z"]
+        );
+        assert_eq!(dimensions[1].values, ["0", "100"]);
+        let query = RasterQuery {
+            coverage_name: "sst".into(),
+            envelope: store.schema.envelope,
+            crs: store.schema.crs,
+            width: 1,
+            height: 1,
+            bands: vec![0],
+            resampling: ResamplingMethod::Nearest,
+        };
+        let red = |context: QueryContext| {
+            let store = store.clone();
+            let query = query.clone();
+            async move {
+                store
+                    .query_raster(&context, query)
+                    .await
+                    .unwrap()
+                    .try_collect::<Vec<_>>()
+                    .await
+                    .unwrap()
+                    .iter()
+                    .map(|chunk| chunk.data[0])
+                    .collect::<Vec<_>>()
+            }
+        };
+        assert_eq!(
+            red(context.clone().with_dimension("TIME", "2008-10-31")).await,
+            [10]
+        );
+        assert_eq!(
+            red(context
+                .clone()
+                .with_dimension("TIME", "2008-11-01")
+                .with_dimension("ELEVATION", "100"))
+            .await,
+            [20]
         );
     }
 
