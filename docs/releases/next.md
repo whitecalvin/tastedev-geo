@@ -8,3 +8,4 @@
 - GeoServer 의 CSS · YSLD 스타일을 SLD 로 바꿔 받습니다(그래픽 채우기 · z-index 는 빠짐).
 - ImageMosaic 의 시간 · 높이 차원을 GetCapabilities 에 알리고 TIME · ELEVATION 으로 그립니다.
 - WPS 를 냅니다: 버퍼 · 교차 · 합치기 · 면적 등 GeoServer 의 JTS 공정, 관리 콘솔 「서비스 › WPS」.
+- 관리자 토큰으로 타일 캐시 · 백업 · 샘플 · 서버 로그 · 마이그레이션 점검이 403 으로 막히던 문제를 고쳤습니다.

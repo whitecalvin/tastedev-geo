@@ -11906,7 +11906,9 @@ fn extend_administrator_wfs_write_grants(grants: &mut Vec<tastegeo_security::Gra
 }
 
 fn extend_administrator_rest_grants(grants: &mut Vec<tastegeo_security::Grant>) {
-    const READ_WRITE_COLLECTIONS: [&str; 15] = [
+    // gwc · backup · logs · migration: the tile cache, backup and restore (also samples and
+    // cluster status), server log and migration screens of the admin console.
+    const READ_WRITE_COLLECTIONS: [&str; 17] = [
         "workspaces",
         "namespaces",
         "datastores",
@@ -11922,8 +11924,10 @@ fn extend_administrator_rest_grants(grants: &mut Vec<tastegeo_security::Grant>) 
         "wfs-settings",
         "wmts-settings",
         "wcs-settings",
+        GWC_COLLECTION,
+        BACKUP_COLLECTION,
     ];
-    const READ_ONLY_COLLECTIONS: [&str; 11] = [
+    const READ_ONLY_COLLECTIONS: [&str; 13] = [
         "about-status",
         "about-version",
         "about-manifest",
@@ -11935,6 +11939,8 @@ fn extend_administrator_rest_grants(grants: &mut Vec<tastegeo_security::Grant>) 
         "resource",
         "settings",
         "templates",
+        LOG_COLLECTION,
+        MIGRATION_COLLECTION,
     ];
     for action in [Action::Read, Action::Write] {
         for collection in READ_WRITE_COLLECTIONS {
@@ -27502,6 +27508,8 @@ mod tests {
             "resource",
             "settings",
             "templates",
+            "logs",
+            "migration",
         ] {
             let resource = SecuredResource {
                 service: "REST".to_owned(),
@@ -27516,6 +27524,21 @@ mod tests {
                 policy.authorize(Some(&principal), Action::Write, &resource),
                 Decision::Deny(_)
             ));
+        }
+        // The admin console's tile cache, backup, samples and cluster screens read and change these.
+        for collection in ["gwc", "backup"] {
+            let resource = SecuredResource {
+                service: "REST".to_owned(),
+                workspace: None,
+                layer: Some(collection.to_owned()),
+            };
+            for action in [Action::Read, Action::Write] {
+                assert_eq!(
+                    policy.authorize(Some(&principal), action, &resource),
+                    Decision::Allow,
+                    "{collection}"
+                );
+            }
         }
         for collection in ["reload", "reset"] {
             let resource = SecuredResource {
