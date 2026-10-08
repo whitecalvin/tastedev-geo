@@ -66,12 +66,15 @@ export function classifyDataStore(name: string, store: unknown): MigrationItem {
   return { kind: 'datastore', name, type, verdict: 'unsupported', reason: k('이 종류의 저장소는 가져오지 않습니다. 데이터를 PostGIS · GeoPackage · Shapefile 로 옮기세요.') };
 }
 
-/** 커버리지 저장소 — GeoTIFF · COG · ImageMosaic 만. */
+/** 커버리지 저장소 — GeoTIFF · COG · ImageMosaic · ArcGrid · WorldImage(PNG · TIFF) 만. */
 export function classifyCoverageStore(name: string, store: unknown): MigrationItem {
   const record = (store as { coverageStore?: Record<string, unknown> } | null)?.coverageStore ?? {};
   const type = typeof record.type === 'string' ? record.type : k('알 수 없음');
   const lower = type.toLowerCase();
-  if (lower.includes('geotiff') || lower.includes('cog') || lower.includes('imagemosaic')) {
+  if (lower.includes('worldimage') && typeof record.url === 'string' && !/\.(png|tiff?)$/i.test(record.url)) {
+    return { kind: 'coveragestore', name, type, verdict: 'unsupported', reason: k('WorldImage 는 PNG · TIFF 만 읽습니다 — JPEG 는 GeoTIFF 나 PNG 로 바꾸세요.') };
+  }
+  if (lower.includes('geotiff') || lower.includes('cog') || lower.includes('imagemosaic') || lower.includes('arcgrid') || lower.includes('worldimage')) {
     const url = typeof record.url === 'string' ? record.url : null;
     return insideDataDir(url)
       ? { kind: 'coveragestore', name, type, verdict: lower.includes('imagemosaic') ? 'partial' : 'supported', reason: lower.includes('imagemosaic') ? k('ImageMosaic 는 GeoTIFF 조각만 읽습니다 — 색인 · 시간 차원 설정을 확인하세요.') : k('data_dir 안의 파일 — 그대로 옮겨집니다.') }
@@ -117,7 +120,7 @@ export function verdictCounts(items: MigrationItem[]): Record<Verdict, number> {
 /** data_dir 점검의 문제 코드(tastegeo-catalog 가져오기)를 사람 말로. */
 export const ISSUE_TEXT: Record<string, string> = {
   'unsupported-datastore-type': k('가져오지 않는 데이터 저장소 종류(PostGIS · Shapefile · GeoPackage 만)'),
-  'unsupported-coverage-store-type': k('가져오지 않는 래스터 형식(GeoTIFF · COG · ImageMosaic 만)'),
+  'unsupported-coverage-store-type': k('가져오지 않는 래스터 형식(GeoTIFF · COG · ImageMosaic · ArcGrid · WorldImage 만)'),
   'unsupported-layer-group-mode': k('NAMED · SINGLE 이 아닌 레이어 그룹'),
   'unsupported-namespace-mapping': k('워크스페이스와 이름이 다른 네임스페이스'),
   'unsafe-or-unavailable-datastore-url': k('저장소 파일이 data_dir 밖이거나 없음 — data_dir 안으로 옮기세요'),

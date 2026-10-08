@@ -3870,11 +3870,19 @@ async fn assemble_raster_stores(catalog: &tastegeo_catalog::Catalog, assembly: &
                     )
                     .map(|store| Arc::new(store) as Arc<dyn tastegeo_datastore_api::RasterStore>)
                 }
+                // GeoTIFF, ArcGrid (.asc) or a world-file image, by extension; the declared CRS
+                // stands in when the file carries none.
                 tastegeo_catalog::StoreEndpoint::File { root } => {
-                    tastegeo_store_geotiff::GeoTiffStore::open(root, native_name, MAX_SOURCE_BYTES)
-                        .map(|store| {
-                            Arc::new(store) as Arc<dyn tastegeo_datastore_api::RasterStore>
-                        })
+                    tastegeo_store_geotiff::open_raster_file(
+                        root,
+                        native_name,
+                        MAX_SOURCE_BYTES,
+                        resource
+                            .native_crs
+                            .as_deref()
+                            .and_then(|crs| crs.parse::<tastegeo_crs::CrsId>().ok()),
+                    )
+                    .map(|store| Arc::new(store) as Arc<dyn tastegeo_datastore_api::RasterStore>)
                 }
                 tastegeo_catalog::StoreEndpoint::Remote {
                     endpoint,
@@ -20734,11 +20742,11 @@ async fn rest_create_coverage_store(
     {
         return StatusCode::FORBIDDEN.into_response();
     }
-    if !document
-        .store_type
-        .as_deref()
-        .is_some_and(|value| value.eq_ignore_ascii_case("geotiff"))
-    {
+    if !document.store_type.as_deref().is_some_and(|value| {
+        ["geotiff", "arcgrid", "worldimage"]
+            .iter()
+            .any(|kind| value.eq_ignore_ascii_case(kind))
+    }) {
         return (StatusCode::BAD_REQUEST, "unsupported coverage store type").into_response();
     }
     let Some(coverage_url) = document.url else {
@@ -20751,10 +20759,10 @@ async fn rest_create_coverage_store(
     else {
         return (StatusCode::BAD_REQUEST, "unsafe coverage URL").into_response();
     };
-    if tastegeo_store_geotiff::GeoTiffStore::open(&source, &document.name, 512 * 1024 * 1024)
+    if tastegeo_store_geotiff::open_raster_file(&source, &document.name, 512 * 1024 * 1024, None)
         .is_err()
     {
-        return (StatusCode::BAD_REQUEST, "invalid GeoTIFF source").into_response();
+        return (StatusCode::BAD_REQUEST, "invalid raster source").into_response();
     }
     match apply_catalog_mutation(&state, runtime, |staged| {
         staged.create_coverage_store(&workspace, &document.name, source)
@@ -20844,7 +20852,7 @@ async fn rest_update_coverage_store(
         if tastegeo_store_geotiff::GeoTiffStore::open(&source, &document.name, 512 * 1024 * 1024)
             .is_err()
         {
-            return (StatusCode::BAD_REQUEST, "invalid GeoTIFF source").into_response();
+            return (StatusCode::BAD_REQUEST, "invalid raster source").into_response();
         }
         Some(source)
     } else {
@@ -30393,6 +30401,139 @@ mod tests {
             )
             .unwrap();
             assert!(wcs_output_crs(&context, &schema).is_err());
+        }
+    }
+
+    /// `GeoServer` `ArcGrid` and `WorldImage` coverage stores import from a data directory and draw.
+    #[tokio::test]
+    #[allow(clippy::too_many_lines)]
+    async fn arc_grid_and_world_image_coverages_import_and_draw() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path();
+        let workspace = root.join("workspaces/demo");
+        for folder in ["grid/dem", "photo/photo", "styles"] {
+            std::fs::create_dir_all(workspace.join(folder)).unwrap();
+        }
+        std::fs::create_dir_all(root.join("data")).unwrap();
+        let write = |path: std::path::PathBuf, text: &str| std::fs::write(path, text).unwrap();
+        write(
+            workspace.join("workspace.xml"),
+            "<workspace><name>demo</name></workspace>",
+        );
+        write(
+            workspace.join("namespace.xml"),
+            "<namespace><prefix>demo</prefix><uri>urn:demo</uri></namespace>",
+        );
+        write(
+            workspace.join("grid/coveragestore.xml"),
+            "<coverageStore><name>grid</name><type>ArcGrid</type><url>file:data/dem.asc</url></coverageStore>",
+        );
+        write(
+            workspace.join("grid/dem/coverage.xml"),
+            "<coverage><name>dem</name><nativeName>dem</nativeName><srs>EPSG:4326</srs></coverage>",
+        );
+        write(
+            workspace.join("grid/dem/layer.xml"),
+            "<layer><defaultStyle><name>dem</name></defaultStyle></layer>",
+        );
+        write(
+            workspace.join("photo/coveragestore.xml"),
+            "<coverageStore><name>photo</name><type>WorldImage</type><url>file:data/photo.png</url></coverageStore>",
+        );
+        write(
+            workspace.join("photo/photo/coverage.xml"),
+            "<coverage><name>photo</name><nativeName>photo</nativeName><srs>EPSG:4326</srs></coverage>",
+        );
+        write(
+            workspace.join("photo/photo/layer.xml"),
+            "<layer><defaultStyle><name>photo</name></defaultStyle></layer>",
+        );
+        write(
+            workspace.join("styles/photo.sld"),
+            "<StyledLayerDescriptor><Rule><RasterSymbolizer/></Rule></StyledLayerDescriptor>",
+        );
+        write(
+            workspace.join("styles/dem.sld"),
+            "<StyledLayerDescriptor><Rule><RasterSymbolizer><ColorMap><ColorMapEntry color=\"#000000\" quantity=\"0\"/><ColorMapEntry color=\"#ffffff\" quantity=\"100\"/></ColorMap></RasterSymbolizer></Rule></StyledLayerDescriptor>",
+        );
+        write(
+            root.join("data/dem.asc"),
+            "ncols 4\nnrows 2\nxllcorner 126\nyllcorner 36\ncellsize 0.5\nNODATA_value -9999\n0 25 50 75\n100 -9999 50 0\n",
+        );
+        write(
+            root.join("data/dem.prj"),
+            "GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563]],AUTHORITY[\"EPSG\",\"4326\"]]",
+        );
+        {
+            let file = std::fs::File::create(root.join("data/photo.png")).unwrap();
+            let mut encoder = png::Encoder::new(file, 2, 2);
+            encoder.set_color(png::ColorType::Rgb);
+            encoder.set_depth(png::BitDepth::Eight);
+            encoder
+                .write_header()
+                .unwrap()
+                .write_image_data(&[255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255])
+                .unwrap();
+        }
+        write(
+            root.join("data/photo.pgw"),
+            "0.5\n0\n0\n-0.5\n126.25\n37.75\n",
+        );
+
+        let bootstrap = bootstrap_ows_from_data_dir_with_runtime_backends(
+            root,
+            "https://example.invalid/ows".into(),
+            64 * 1024,
+            &OwsBootstrapLimits::default(),
+            None,
+            None,
+            None,
+        )
+        .await
+        .unwrap();
+        assert!(
+            bootstrap.catalog_issues.is_empty(),
+            "{:?}",
+            bootstrap.catalog_issues
+        );
+        assert!(
+            bootstrap.store_issues.is_empty(),
+            "{:?}",
+            bootstrap.store_issues
+        );
+        let policy = Policy::new(vec![tastegeo_security::Grant {
+            role: "reader".into(),
+            action: Action::Read,
+            resource: SecuredResource {
+                service: "WMS".into(),
+                workspace: None,
+                layer: None,
+            },
+        }]);
+        let state = AppState::new(RequestLimits::default())
+            .with_security(Arc::new(TestAuthenticator), Arc::new(policy))
+            .with_ows_handler(Arc::new(ReloadableOwsHandler::new(bootstrap.handler)));
+        state.set_ready(true);
+        let app = router(state);
+        for layer in ["demo:dem", "demo:photo"] {
+            let response = app
+                .clone()
+                .oneshot(
+                    Request::get(format!(
+                        "/wms?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS={layer}&STYLES=&SRS=EPSG:4326&BBOX=126,36,128,37&WIDTH=32&HEIGHT=16&FORMAT=image/png"
+                    ))
+                    .body(Body::empty())
+                    .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(response.status(), StatusCode::OK, "{layer}");
+            let body = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
+            assert!(
+                body.starts_with(b"\x89PNG"),
+                "{layer}: {}",
+                String::from_utf8_lossy(&body[..body.len().min(300)])
+            );
         }
     }
 

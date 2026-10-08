@@ -11,6 +11,7 @@ async-trait.workspace = true
 tastegeo-crs = { path = "../tastegeo-crs", version = "0.1.0" }
 tastegeo-datastore-api = { path = "../tastegeo-datastore-api", version = "0.1.0" }
 futures-util.workspace = true
+png.workspace = true
 tastegeo-geometry = { path = "../tastegeo-geometry", version = "0.1.0" }
 reqwest.workspace = true
 tastegeo-security = { path = "../tastegeo-security", version = "0.1.0" }

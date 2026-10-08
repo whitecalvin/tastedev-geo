@@ -1960,7 +1960,10 @@ fn import_coverage_stores(
             .get("type")
             .map(|value| value.to_ascii_lowercase())
             .unwrap_or_default();
-        if !kind.contains("geotiff") && !kind.contains("cog") && !kind.contains("imagemosaic") {
+        if !["geotiff", "cog", "imagemosaic", "arcgrid", "worldimage"]
+            .iter()
+            .any(|known| kind.contains(known))
+        {
             issues.push(issue(entry, "unsupported-coverage-store-type"));
             continue;
         }

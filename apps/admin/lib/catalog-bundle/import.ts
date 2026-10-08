@@ -66,7 +66,7 @@ export function storeNeeds(store: BundleDataStore, target: ServerKindName, setti
 }
 
 export function coverageStoreNeeds(store: BundleCoverageStore, target: ServerKindName, settings: StoreSettings): Array<keyof StoreSettings> | null {
-  if (target === 'tastegeo' && store.type.toLowerCase() !== 'geotiff') return null;
+  if (target === 'tastegeo' && !['geotiff', 'arcgrid', 'worldimage'].includes(store.type.toLowerCase())) return null;
   const url = settings.url ?? store.url ?? undefined;
   if (target === 'tastegeo') return relativeFile(url) ? [] : ['url'];
   return url ? [] : ['url'];
@@ -126,7 +126,7 @@ export async function planImport(bundle: CatalogBundle, target: ServerKindName, 
     let action = decide(exists, true);
     const needs = action === 'skip' ? [] : coverageStoreNeeds(one, target, settings);
     let reason: string | undefined = action === 'skip' ? k('대상에 이미 있습니다.') : undefined;
-    if (needs === null) { action = exists ? 'skip' : 'blocked'; reason = k('TASTEGEO 는 GeoTIFF 커버리지 저장소만 받습니다.'); }
+    if (needs === null) { action = exists ? 'skip' : 'blocked'; reason = k('TASTEGEO 는 GeoTIFF · ArcGrid · WorldImage 커버리지 저장소만 받습니다.'); }
     else if (needs.length) { action = exists ? 'skip' : 'blocked'; reason = k('대상 서버에 맞는 연결 정보를 넣으세요.'); }
     storeState.set(`cov|${one.workspace}:${one.name}`, exists ? 'present' : action);
     plan.push({ category: 'coveragestore', key: `${one.workspace}:${one.name}`, action, reason, storeKey, ...(needs?.length && action === 'blocked' ? { needs } : {}) });

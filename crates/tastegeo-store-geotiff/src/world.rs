@@ -1,0 +1,523 @@
+//! Raster formats beyond `GeoTIFF` that `GeoServer` data directories commonly use: Esri `ArcGrid`
+//! ASCII (`.asc`) and world-file images (`.png` or a plain `.tif` beside a `.pgw` / `.tfw` /
+//! `.wld`). Each opens by decoding the file once into an in-memory `GeoTIFF` with the same
+//! georeferencing, so every read, band and resampling path is the `GeoTIFF` store's own.
+//!
+//! The CRS comes from a sibling `.prj` (its EPSG authority) or else from the coverage's declared
+//! CRS.
+
+use std::fs;
+use std::io::Cursor;
+use std::path::{Path, PathBuf};
+
+use tastegeo_datastore_api::StoreError;
+use tiff::encoder::{TiffEncoder, colortype};
+use tiff::tags::Tag;
+
+use crate::GeoTiffStore;
+
+/// Opens a raster file by its extension: `.asc` as `ArcGrid`, `.png` as a world image, and a
+/// `.tif` as `GeoTIFF` (or a world image when it has no `GeoTIFF` georeferencing but a world file).
+///
+/// # Errors
+///
+/// Returns a backend or schema error for unreadable, ungeoreferenced or over-limit sources.
+pub fn open_raster_file(
+    path: impl Into<PathBuf>,
+    coverage_name: impl Into<String>,
+    max_source_bytes: usize,
+    declared_crs: Option<tastegeo_crs::CrsId>,
+) -> Result<GeoTiffStore, StoreError> {
+    let path = path.into();
+    let coverage_name = coverage_name.into();
+    let extension = path
+        .extension()
+        .and_then(|value| value.to_str())
+        .map(str::to_ascii_lowercase)
+        .unwrap_or_default();
+    match extension.as_str() {
+        "asc" | "arc" | "grd" => {
+            open_arc_grid(&path, coverage_name, max_source_bytes, declared_crs)
+        }
+        "png" => open_world_image(&path, coverage_name, max_source_bytes, declared_crs),
+        _ => match GeoTiffStore::open(&path, coverage_name.clone(), max_source_bytes) {
+            Err(StoreError::InvalidSchema) if world_file(&path).is_some() => {
+                open_world_image(&path, coverage_name, max_source_bytes, declared_crs)
+            }
+            other => other,
+        },
+    }
+}
+
+/// Esri `ArcGrid` ASCII: a header (`ncols`, `nrows`, `xllcorner`/`xllcenter`,
+/// `yllcorner`/`yllcenter`, `cellsize`, optional `NODATA_value`) and rows of numbers, north first.
+///
+/// # Errors
+///
+/// Returns a schema error for a malformed header or value count, or a backend error when the
+/// file cannot be read.
+pub fn open_arc_grid(
+    path: &Path,
+    coverage_name: String,
+    max_source_bytes: usize,
+    declared_crs: Option<tastegeo_crs::CrsId>,
+) -> Result<GeoTiffStore, StoreError> {
+    let metadata = fs::metadata(path).map_err(|_| StoreError::Backend)?;
+    if usize::try_from(metadata.len()).map_or(true, |length| length > max_source_bytes) {
+        return Err(StoreError::Backend);
+    }
+    let text = fs::read_to_string(path).map_err(|_| StoreError::Backend)?;
+    let mut tokens = text.split_ascii_whitespace().peekable();
+    let mut header = std::collections::BTreeMap::new();
+    while let Some(key) = tokens.peek().copied() {
+        if !key.starts_with(|character: char| character.is_ascii_alphabetic()) {
+            break;
+        }
+        tokens.next();
+        let value = tokens
+            .next()
+            .and_then(|value| value.parse::<f64>().ok())
+            .filter(|value| value.is_finite())
+            .ok_or(StoreError::InvalidSchema)?;
+        header.insert(key.to_ascii_lowercase(), value);
+    }
+    let whole = |key: &str| {
+        header
+            .get(key)
+            .copied()
+            .filter(|value| *value >= 1.0 && value.fract() == 0.0 && *value <= f64::from(u32::MAX))
+            .and_then(|value| format!("{value:.0}").parse::<u32>().ok())
+    };
+    let (Some(columns), Some(rows), Some(cell)) = (
+        whole("ncols"),
+        whole("nrows"),
+        header.get("cellsize").copied(),
+    ) else {
+        return Err(StoreError::InvalidSchema);
+    };
+    if cell <= 0.0 {
+        return Err(StoreError::InvalidSchema);
+    }
+    let (min_x, min_y) = match (
+        header.get("xllcorner"),
+        header.get("yllcorner"),
+        header.get("xllcenter"),
+        header.get("yllcenter"),
+    ) {
+        (Some(x), Some(y), _, _) => (*x, *y),
+        (_, _, Some(x), Some(y)) => (x - cell / 2.0, y - cell / 2.0),
+        _ => return Err(StoreError::InvalidSchema),
+    };
+    let count = usize::try_from(u64::from(columns) * u64::from(rows))
+        .map_err(|_| StoreError::InvalidSchema)?;
+    if count.saturating_mul(4) > max_source_bytes {
+        return Err(StoreError::Backend);
+    }
+    let mut values = Vec::with_capacity(count);
+    for token in tokens {
+        let value = token
+            .parse::<f32>()
+            .map_err(|_| StoreError::InvalidSchema)?;
+        values.push(value);
+        if values.len() > count {
+            return Err(StoreError::InvalidSchema);
+        }
+    }
+    if values.len() != count {
+        return Err(StoreError::InvalidSchema);
+    }
+    let crs = sibling_crs(path)
+        .or(declared_crs)
+        .ok_or(StoreError::InvalidSchema)?;
+    let geo = Georeference {
+        min_x,
+        max_y: min_y + f64::from(rows) * cell,
+        pixel_x: cell,
+        pixel_y: cell,
+        crs,
+    };
+    let no_data = header.get("nodata_value").copied();
+    let bytes = encode::<colortype::Gray32Float>(columns, rows, &values, &geo, no_data)?;
+    GeoTiffStore::open_memory(bytes, coverage_name, max_source_bytes)
+}
+
+/// A world-file image: an 8-bit PNG (palette and 16-bit samples are reduced to 8 bits) or a plain
+/// TIFF, georeferenced by the six lines of its world file (no rotation).
+///
+/// # Errors
+///
+/// Returns a schema error without a usable world file or CRS, or a backend error for an
+/// unreadable or over-limit image.
+pub fn open_world_image(
+    path: &Path,
+    coverage_name: String,
+    max_source_bytes: usize,
+    declared_crs: Option<tastegeo_crs::CrsId>,
+) -> Result<GeoTiffStore, StoreError> {
+    let world = world_file(path).ok_or(StoreError::InvalidSchema)?;
+    let lines = fs::read_to_string(&world)
+        .map_err(|_| StoreError::Backend)?
+        .split_ascii_whitespace()
+        .map(str::parse::<f64>)
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|_| StoreError::InvalidSchema)?;
+    // Lines: x pixel size, y rotation, x rotation, y pixel size, x and y of the upper-left centre.
+    let [size_x, rotation_y, rotation_x, size_y, centre_x, centre_y] = lines[..] else {
+        return Err(StoreError::InvalidSchema);
+    };
+    if lines.iter().any(|value| !value.is_finite())
+        || rotation_y != 0.0
+        || rotation_x != 0.0
+        || size_x <= 0.0
+        || size_y >= 0.0
+    {
+        return Err(StoreError::InvalidSchema);
+    }
+    let crs = sibling_crs(path)
+        .or(declared_crs)
+        .ok_or(StoreError::InvalidSchema)?;
+    // The world file names the centre of the upper-left pixel.
+    let geo = Georeference {
+        min_x: centre_x - size_x / 2.0,
+        max_y: centre_y - size_y / 2.0,
+        pixel_x: size_x,
+        pixel_y: -size_y,
+        crs,
+    };
+    let metadata = fs::metadata(path).map_err(|_| StoreError::Backend)?;
+    if usize::try_from(metadata.len()).map_or(true, |length| length > max_source_bytes) {
+        return Err(StoreError::Backend);
+    }
+    let is_png = path
+        .extension()
+        .and_then(|value| value.to_str())
+        .is_some_and(|value| value.eq_ignore_ascii_case("png"));
+    let (width, height, samples, data) = if is_png {
+        decode_png(path, max_source_bytes)?
+    } else {
+        decode_plain_tiff(path, max_source_bytes)?
+    };
+    let bytes = match samples {
+        1 => encode::<colortype::Gray8>(width, height, &data, &geo, None)?,
+        3 => encode::<colortype::RGB8>(width, height, &data, &geo, None)?,
+        4 => encode::<colortype::RGBA8>(width, height, &data, &geo, None)?,
+        _ => return Err(StoreError::InvalidSchema),
+    };
+    GeoTiffStore::open_memory(bytes, coverage_name, max_source_bytes)
+}
+
+struct Georeference {
+    min_x: f64,
+    max_y: f64,
+    pixel_x: f64,
+    pixel_y: f64,
+    crs: tastegeo_crs::CrsId,
+}
+
+fn encode<C>(
+    width: u32,
+    height: u32,
+    data: &[C::Inner],
+    geo: &Georeference,
+    no_data: Option<f64>,
+) -> Result<Vec<u8>, StoreError>
+where
+    C: colortype::ColorType,
+    [C::Inner]: tiff::encoder::TiffValue,
+{
+    let tastegeo_crs::CrsId::Epsg(code) = geo.crs else {
+        return Err(StoreError::InvalidSchema);
+    };
+    let code = u16::try_from(code).map_err(|_| StoreError::InvalidSchema)?;
+    let mut buffer = Cursor::new(Vec::new());
+    {
+        let mut encoder = TiffEncoder::new(&mut buffer).map_err(|_| StoreError::Backend)?;
+        let mut image = encoder
+            .new_image::<C>(width, height)
+            .map_err(|_| StoreError::Backend)?;
+        let tags = image.encoder();
+        tags.write_tag(
+            Tag::ModelPixelScaleTag,
+            &[geo.pixel_x, geo.pixel_y, 0.0][..],
+        )
+        .map_err(|_| StoreError::Backend)?;
+        tags.write_tag(
+            Tag::ModelTiepointTag,
+            &[0.0, 0.0, 0.0, geo.min_x, geo.max_y, 0.0][..],
+        )
+        .map_err(|_| StoreError::Backend)?;
+        // GeoKeyDirectory: version 1.1.0, one key — the projected (3072) or geographic (2048) EPSG code.
+        let key = if code == 4326 || (4000..5000).contains(&code) {
+            2048
+        } else {
+            3072
+        };
+        tags.write_tag(
+            Tag::GeoKeyDirectoryTag,
+            &[1_u16, 1, 0, 1, key, 0, 1, code][..],
+        )
+        .map_err(|_| StoreError::Backend)?;
+        if let Some(no_data) = no_data {
+            tags.write_tag(Tag::Unknown(42113), no_data.to_string().as_str())
+                .map_err(|_| StoreError::Backend)?;
+        }
+        image.write_data(data).map_err(|_| StoreError::Backend)?;
+    }
+    Ok(buffer.into_inner())
+}
+
+fn decode_png(
+    path: &Path,
+    max_source_bytes: usize,
+) -> Result<(u32, u32, usize, Vec<u8>), StoreError> {
+    let file = fs::File::open(path).map_err(|_| StoreError::Backend)?;
+    let mut decoder = png::Decoder::new(std::io::BufReader::new(file));
+    decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
+    let mut reader = decoder.read_info().map_err(|_| StoreError::Backend)?;
+    let size = reader.output_buffer_size();
+    if size > max_source_bytes {
+        return Err(StoreError::Backend);
+    }
+    let mut buffer = vec![0; size];
+    let frame = reader
+        .next_frame(&mut buffer)
+        .map_err(|_| StoreError::Backend)?;
+    buffer.truncate(frame.buffer_size());
+    let (samples, data) = match frame.color_type {
+        png::ColorType::Grayscale => (1, buffer),
+        png::ColorType::Rgb => (3, buffer),
+        png::ColorType::Rgba => (4, buffer),
+        // Gray + alpha becomes RGBA so the alpha band keeps its meaning.
+        png::ColorType::GrayscaleAlpha => (
+            4,
+            buffer
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .flat_map(|&[gray, alpha]| [gray, gray, gray, alpha])
+                .collect(),
+        ),
+        png::ColorType::Indexed => return Err(StoreError::InvalidSchema),
+    };
+    Ok((frame.width, frame.height, samples, data))
+}
+
+fn decode_plain_tiff(
+    path: &Path,
+    max_source_bytes: usize,
+) -> Result<(u32, u32, usize, Vec<u8>), StoreError> {
+    let file = fs::File::open(path).map_err(|_| StoreError::Backend)?;
+    let mut decoder = tiff::decoder::Decoder::new(std::io::BufReader::new(file))
+        .map_err(|_| StoreError::Backend)?
+        .with_limits(crate::decoder_limits(max_source_bytes));
+    let (width, height) = decoder.dimensions().map_err(|_| StoreError::Backend)?;
+    let samples = match decoder.colortype().map_err(|_| StoreError::Backend)? {
+        tiff::ColorType::Gray(8) => 1,
+        tiff::ColorType::RGB(8) => 3,
+        tiff::ColorType::RGBA(8) => 4,
+        _ => return Err(StoreError::InvalidSchema),
+    };
+    let tiff::decoder::DecodingResult::U8(data) =
+        decoder.read_image().map_err(|_| StoreError::Backend)?
+    else {
+        return Err(StoreError::InvalidSchema);
+    };
+    Ok((width, height, samples, data))
+}
+
+/// `name.pgw` / `name.pngw` / `name.tfw` / `name.tifw` / `name.wld` beside the image, any case.
+fn world_file(path: &Path) -> Option<PathBuf> {
+    let extension = path.extension()?.to_str()?.to_ascii_lowercase();
+    let candidates: &[&str] = match extension.as_str() {
+        "png" => &["pgw", "pngw", "wld"],
+        "tif" | "tiff" => &["tfw", "tifw", "tiffw", "wld"],
+        _ => &["wld"],
+    };
+    candidates
+        .iter()
+        .flat_map(|candidate| [candidate.to_string(), candidate.to_ascii_uppercase()])
+        .map(|candidate| path.with_extension(candidate))
+        .find(|candidate| candidate.is_file())
+}
+
+/// EPSG code of a sibling `.prj` (the last `AUTHORITY["EPSG","…"]`, i.e. the outermost CRS).
+fn sibling_crs(path: &Path) -> Option<tastegeo_crs::CrsId> {
+    let text = ["prj", "PRJ"]
+        .iter()
+        .find_map(|extension| fs::read_to_string(path.with_extension(extension)).ok())?;
+    let marker = "AUTHORITY[\"EPSG\",\"";
+    let start = text.rfind(marker)? + marker.len();
+    let code = text[start..].split('"').next()?.parse::<u32>().ok()?;
+    Some(tastegeo_crs::CrsId::Epsg(code))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use futures_util::TryStreamExt;
+    use tastegeo_datastore_api::{QueryContext, RasterQuery, RasterStore, ResamplingMethod};
+
+    async fn read_all(store: &GeoTiffStore) -> Vec<u8> {
+        let schema = store
+            .coverage_schema(&QueryContext::new("t", 0), "grid")
+            .await
+            .unwrap();
+        let query = RasterQuery {
+            coverage_name: "grid".into(),
+            envelope: schema.envelope,
+            crs: schema.crs,
+            width: schema.width,
+            height: schema.height,
+            bands: (0..schema.bands.len()).collect(),
+            resampling: ResamplingMethod::Nearest,
+        };
+        store
+            .query_raster(&QueryContext::new("t", 0).with_max_pixels(1_000_000), query)
+            .await
+            .unwrap()
+            .try_collect::<Vec<_>>()
+            .await
+            .unwrap()
+            .into_iter()
+            .flat_map(|chunk| chunk.data)
+            .collect()
+    }
+
+    #[tokio::test]
+    async fn arc_grid_opens_with_georeferencing_no_data_and_values() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("grid.asc");
+        fs::write(
+            &path,
+            "ncols 3\nnrows 2\nxllcorner 100\nyllcorner 200\ncellsize 10\nNODATA_value -9999\n1 2 3\n4 -9999 6\n",
+        )
+        .unwrap();
+        fs::write(directory.path().join("grid.prj"), "PROJCS[\"Korea 2000\",GEOGCS[\"GRS 80\",AUTHORITY[\"EPSG\",\"4737\"]],AUTHORITY[\"EPSG\",\"5186\"]]").unwrap();
+        let store = open_raster_file(&path, "grid", 1 << 20, None).unwrap();
+        let schema = store
+            .coverage_schema(&QueryContext::new("t", 0), "grid")
+            .await
+            .unwrap();
+        assert_eq!(
+            schema.crs,
+            tastegeo_crs::CrsId::Epsg(5186),
+            "outermost .prj authority"
+        );
+        assert_eq!((schema.width, schema.height), (3, 2));
+        assert_eq!(
+            schema.envelope,
+            tastegeo_geometry::Envelope::new(100.0, 200.0, 130.0, 220.0)
+        );
+        assert_eq!(schema.bands[0].no_data, Some(-9999.0));
+        let values = read_all(&store)
+            .await
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|bytes| f32::from_le_bytes(*bytes))
+            .collect::<Vec<_>>();
+        assert_eq!(values, [1.0, 2.0, 3.0, 4.0, -9999.0, 6.0]);
+
+        fs::write(
+            &path,
+            "ncols 3\nnrows 2\nxllcenter 105\nyllcenter 205\ncellsize 10\n1 2 3 4 5\n",
+        )
+        .unwrap();
+        assert!(
+            open_raster_file(&path, "grid", 1 << 20, None).is_err(),
+            "too few values"
+        );
+        fs::write(
+            &path,
+            "ncols 1\nnrows 1\nxllcenter 105\nyllcenter 205\ncellsize 10\n7\n",
+        )
+        .unwrap();
+        fs::remove_file(directory.path().join("grid.prj")).unwrap();
+        assert!(
+            open_raster_file(&path, "grid", 1 << 20, None).is_err(),
+            "no CRS"
+        );
+        let store = open_raster_file(
+            &path,
+            "grid",
+            1 << 20,
+            Some(tastegeo_crs::CrsId::Epsg(4326)),
+        )
+        .unwrap();
+        let schema = store
+            .coverage_schema(&QueryContext::new("t", 0), "grid")
+            .await
+            .unwrap();
+        assert_eq!(
+            schema.envelope,
+            tastegeo_geometry::Envelope::new(100.0, 200.0, 110.0, 210.0),
+            "cell centres"
+        );
+    }
+
+    #[tokio::test]
+    async fn world_image_png_opens_from_its_world_file() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("grid.png");
+        {
+            let file = fs::File::create(&path).unwrap();
+            let mut encoder = png::Encoder::new(file, 2, 1);
+            encoder.set_color(png::ColorType::Rgb);
+            encoder.set_depth(png::BitDepth::Eight);
+            encoder
+                .write_header()
+                .unwrap()
+                .write_image_data(&[255, 0, 0, 0, 0, 255])
+                .unwrap();
+        }
+        assert!(
+            open_raster_file(
+                &path,
+                "grid",
+                1 << 20,
+                Some(tastegeo_crs::CrsId::Epsg(4326))
+            )
+            .is_err(),
+            "no world file"
+        );
+        fs::write(
+            directory.path().join("grid.pgw"),
+            "0.5\n0\n0\n-0.5\n10.25\n20.75\n",
+        )
+        .unwrap();
+        let store = open_raster_file(
+            &path,
+            "grid",
+            1 << 20,
+            Some(tastegeo_crs::CrsId::Epsg(4326)),
+        )
+        .unwrap();
+        let schema = store
+            .coverage_schema(&QueryContext::new("t", 0), "grid")
+            .await
+            .unwrap();
+        assert_eq!(
+            schema.envelope,
+            tastegeo_geometry::Envelope::new(10.0, 20.5, 11.0, 21.0)
+        );
+        assert_eq!(schema.bands.len(), 3);
+        let data = read_all(&store).await;
+        assert_eq!(data.len(), 6);
+        assert!(data.contains(&255));
+        fs::write(
+            directory.path().join("grid.pgw"),
+            "0.5\n0.1\n0\n-0.5\n10.25\n20.75\n",
+        )
+        .unwrap();
+        assert!(
+            open_raster_file(
+                &path,
+                "grid",
+                1 << 20,
+                Some(tastegeo_crs::CrsId::Epsg(4326))
+            )
+            .is_err(),
+            "rotation is refused"
+        );
+    }
+}

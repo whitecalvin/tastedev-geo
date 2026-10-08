@@ -11,3 +11,4 @@
 - 이미 쓰고 있는 서버에도 「시스템 › 운영 작업 › GeoServer 샘플 데이터」에서 GeoServer 와 같은 샘플 워크스페이스(topp · sf · tiger · nurc · ne, 레이어 · 스타일 · 레이어 그룹)를 넣을 수 있습니다. 이미 있는 워크스페이스는 건드리지 않습니다.
 - TASTEGEO 서버에 로그인할 사용자 · 그룹 · 역할을 GeoServer 와 같은 REST(/rest/security/usergroup · /rest/security/roles)와 관리 콘솔 「시스템 › 보안」에서 만들고 이을 수 있습니다. 사용자는 Basic 으로 로그인해 자기 역할 · 그룹 역할을 받고, 데이터 접근 규칙이 그 역할로 레이어를 좁힙니다. 비밀번호는 해시로만 저장합니다.
 - GetCapabilities(WMS · WFS · WMTS · WCS)가 요청한 사용자가 쓸 수 있는 레이어만 보입니다. 데이터 접근 규칙이나 레이어 · 워크스페이스로 좁힌 서비스 권한에 막힌 레이어는 목록에서 빠집니다.
+- GeoServer 의 ArcGrid(.asc, 옆의 .prj 로 좌표계) · WorldImage(PNG · TIFF 와 월드 파일) 커버리지 저장소를 data_dir · REST · 설정 옮기기로 받아 WMS · WCS 로 냅니다. JPEG WorldImage 는 아직 받지 않습니다.

@@ -2,9 +2,13 @@
 #![forbid(unsafe_code)]
 
 mod http_range;
+mod world;
+
+pub use world::{open_arc_grid, open_raster_file, open_world_image};
 
 pub use http_range::CogHttpPolicy;
 
+use std::sync::Arc;
 use std::{
     collections::BTreeSet,
     fs,
@@ -144,12 +148,23 @@ fn envelope_height(envelope: Envelope) -> f64 {
 #[derive(Clone, Debug)]
 enum Source {
     Local(PathBuf),
+    /// A `GeoTIFF` built in memory from another raster format (see `world`).
+    Memory(Arc<[u8]>),
     Http {
         url: String,
         allowed_hosts: BTreeSet<String>,
         policy: CogHttpPolicy,
         allow_test_http_and_private: bool,
     },
+}
+
+#[derive(Clone, Debug)]
+struct MemoryBytes(Arc<[u8]>);
+
+impl AsRef<[u8]> for MemoryBytes {
+    fn as_ref(&self) -> &[u8] {
+        &self.0
+    }
 }
 
 trait ReadSeek: Read + Seek {}
@@ -159,6 +174,7 @@ impl Source {
     fn open(&self) -> Result<Box<dyn ReadSeek + Send>, StoreError> {
         match self {
             Self::Local(path) => Ok(Box::new(File::open(path).map_err(|_| StoreError::Backend)?)),
+            Self::Memory(bytes) => Ok(Box::new(std::io::Cursor::new(MemoryBytes(bytes.clone())))),
             Self::Http {
                 url,
                 allowed_hosts,
@@ -207,6 +223,26 @@ impl GeoTiffStore {
     ) -> Result<Self, StoreError> {
         Self::open_source(
             Source::Local(path.into()),
+            coverage_name.into(),
+            max_source_bytes,
+        )
+    }
+
+    /// Opens a `GeoTIFF` held in memory (built from `ArcGrid` or a world-file image).
+    ///
+    /// # Errors
+    ///
+    /// Returns a backend or schema error for unreadable or over-limit data.
+    pub fn open_memory(
+        bytes: Vec<u8>,
+        coverage_name: impl Into<String>,
+        max_source_bytes: usize,
+    ) -> Result<Self, StoreError> {
+        if bytes.len() > max_source_bytes {
+            return Err(StoreError::Backend);
+        }
+        Self::open_source(
+            Source::Memory(Arc::from(bytes)),
             coverage_name.into(),
             max_source_bytes,
         )
