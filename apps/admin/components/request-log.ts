@@ -5,7 +5,7 @@ import { tr } from '@/lib/i18n/client';
 
 // 요청 기록 — 이 관리 화면이 서버(관리 API)에 보낸 요청을 아래 서랍(components/bottom-drawer.tsx)에 보인다.
 // window.fetch 를 한 번 감싸 /api/tastegeo · /api/servers · /api/auth/password 요청만 적는다(최근 300개, 이 탭의 메모리에만).
-// 보낸 문서에서 비밀번호 · 토큰은 가린다. 응답 본문은 실패한 것만 앞부분을 남긴다.
+// 보낸 문서와 주소에서 비밀번호 · 토큰 · 인증 키(authkey)는 가린다. 응답 본문은 실패한 것만 앞부분을 남긴다.
 
 export type RequestEntry = {
   id: number;
@@ -24,7 +24,7 @@ export type RequestEntry = {
 
 const LIMIT = 300;
 const WATCHED = /^\/api\/(?:tastegeo|servers|auth\/password)(?:\/|\?|$)/;
-const SECRET_KEYS = /("(?:secret|password|passwd|currentPassword|newPassword|confirmPassword|token)"\s*:\s*)"(?:[^"\\]|\\.)*"/gi;
+const SECRET_KEYS = /("(?:secret|password|passwd|currentPassword|newPassword|confirmPassword|token|authkey)"\s*:\s*)"(?:[^"\\]|\\.)*"/gi;
 
 let entries: RequestEntry[] = [];
 let nextId = 1;
@@ -40,12 +40,18 @@ export function redactBody(text: string): string {
   return text.replace(SECRET_KEYS, '$1"••••"');
 }
 
+/** 주소의 물음에서 비밀 값(이름에 pass · secret · token · key 가 든 것, authkey 포함)을 가린다. 시험용으로 내보낸다. */
+export function redactUrl(url: URL): string {
+  const query = [...url.searchParams].map(([key, value]) => `${encodeURIComponent(key)}=${/pass|secret|token|key/i.test(key) ? '••••' : encodeURIComponent(value)}`).join('&');
+  return `${url.pathname}${query ? `?${query}` : ''}`;
+}
+
 function pathOf(input: RequestInfo | URL): string | null {
   const raw = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
   try {
     const url = new URL(raw, window.location.origin);
     if (url.origin !== window.location.origin) return null;
-    return `${url.pathname}${url.search}`;
+    return redactUrl(url);
   } catch { return null; }
 }
 

@@ -2719,6 +2719,7 @@ dependencies = [
  "argon2",
  "rand_core 0.6.4",
  "serde",
+ "sha2 0.10.9",
  "tastegeo-config",
  "thiserror",
  "url",

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { redactBody } from '@/components/request-log';
+import { redactBody, redactUrl } from '@/components/request-log';
 import { flattenProperties, resourceOfHref } from '@/components/property-panel';
 
 describe('request log', () => {
@@ -10,6 +10,13 @@ describe('request log', () => {
     assert.doesNotMatch(hidden, /p\\"ass|"x"|tkn|old/);
     assert.match(hidden, /"secret":"••••"/);
     assert.match(hidden, /"username":"admin"/);
+  });
+
+  it('hides authentication keys in logged addresses and bodies', () => {
+    const url = redactUrl(new URL('http://admin.invalid/api/tastegeo/map?layers=a%3Ab&AuthKey=abc123&apiKey=z'));
+    assert.equal(url, '/api/tastegeo/map?layers=a%3Ab&AuthKey=••••&apiKey=••••');
+    assert.equal(redactUrl(new URL('http://admin.invalid/api/tastegeo/wps')), '/api/tastegeo/wps');
+    assert.match(redactBody('{"authkey":"abc123"}'), /"authkey":"••••"/);
   });
 });
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Plus, Trash2, X } from 'lucide-react';
+import { KeyRound, Plus, Trash2, X } from 'lucide-react';
 import type { ApiErrorBody } from '@/lib/tastegeo/types';
 import { Section, EmptyState } from '@/components/ui/section';
 import { Notice } from '@/components/ui/notice';
@@ -14,7 +14,7 @@ import { useT } from '@/lib/i18n/client';
 // TASTEGEO 의 관리 사용자는 Basic 으로 로그인하고, 자기 역할 · 그룹 역할에 reader · anonymous-reader 를 더해 쓴다.
 // 데이터 접근 규칙(아래 구역)이 그 역할로 레이어를 좁힌다.
 
-type Directory = { users: Array<{ name: string; enabled: boolean; roles: string[]; groups: string[] }>; groups: Array<{ name: string; roles: string[] }>; roles: string[]; truncated?: boolean };
+type Directory = { users: Array<{ name: string; enabled: boolean; roles: string[]; groups: string[]; authKey?: boolean }>; groups: Array<{ name: string; roles: string[] }>; roles: string[]; truncated?: boolean };
 const BUILTIN = new Set(['administrator', 'reader', 'anonymous-reader']);
 
 async function errorOf(response: Response): Promise<string> {
@@ -44,6 +44,8 @@ export function SecurityDirectory() {
   const [groupName, setGroupName] = useState('');
   const [roleName, setRoleName] = useState('');
   const [confirm, setConfirm] = useState<string | null>(null);
+  // 방금 발급한 인증 키 — 서버는 해시만 남기므로 이때 한 번만 보여 준다.
+  const [issued, setIssued] = useState<{ user: string; key: string } | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
@@ -70,6 +72,16 @@ export function SecurityDirectory() {
       return true;
     } finally { setBusy(false); }
   };
+  const issueKey = async (user: string) => {
+    setBusy(true); setError(null); setNotice(null); setIssued(null);
+    try {
+      const response = await fetch('/api/tastegeo/security/directory', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'issueKey', name: user }) });
+      if (!response.ok) { setError(await errorOf(response)); return; }
+      setIssued({ user, key: (await response.json() as { authkey: string }).authkey });
+      setConfirm(null);
+      await load();
+    } finally { setBusy(false); }
+  };
   const allRoles = [...new Set([...(tastegeo ? [...BUILTIN] : []), ...(directory?.roles ?? [])])].sort();
 
   return (
@@ -83,6 +95,12 @@ export function SecurityDirectory() {
       <div className="flex flex-col gap-5">
         {error ? <Notice tone="danger" onClose={() => setError(null)}>{t(error)}</Notice> : null}
         {notice ? <Notice tone="ok" onClose={() => setNotice(null)}>{notice}</Notice> : null}
+        {issued ? (
+          <Notice tone="warning" title={t('{0} 의 인증 키', issued.user)} onClose={() => setIssued(null)}>
+            <p>{t('이 키는 지금 한 번만 보입니다. 복사해 두세요. 주소 끝에 ?authkey=키 를 붙이거나 X-Auth-Key 헤더로 보내면 이 사용자로 로그인합니다.')}</p>
+            <input readOnly value={issued.key} onFocus={(event) => event.target.select()} aria-label={t('인증 키')} className={`${inputClass} mt-2 w-full font-mono text-xs`} />
+          </Notice>
+        ) : null}
         {directory === null ? <p className="text-sm text-muted">{t('불러오는 중…')}</p> : (
           <>
             <div className="flex flex-col gap-2">
@@ -94,7 +112,7 @@ export function SecurityDirectory() {
               </div>
               {directory.users.length === 0 ? <EmptyState>{t('사용자가 없습니다.')}</EmptyState> : (
                 <TableWrap label={t('사용자')}>
-                  <thead><tr><Th>{t('사용자')}</Th><Th>{t('켜짐')}</Th><Th>{t('그룹')}</Th><Th>{t('역할')}</Th><Th className="w-40" /></tr></thead>
+                  <thead><tr><Th>{t('사용자')}</Th><Th>{t('켜짐')}</Th><Th>{t('그룹')}</Th><Th>{t('역할')}</Th>{tastegeo ? <Th>{t('인증 키')}</Th> : null}<Th className="w-40" /></tr></thead>
                   <tbody>
                     {directory.users.map((user) => (
                       <tr key={user.name}>
@@ -118,6 +136,14 @@ export function SecurityDirectory() {
                             </select>
                           </div>
                         </Td>
+                        {tastegeo ? (
+                          <Td label={t('인증 키')} className="whitespace-nowrap">
+                            <button type="button" disabled={busy} onClick={() => { void issueKey(user.name); }} className={`${buttonClass} !h-8`} title={user.authKey ? t('새 키를 발급하면 이전 키는 더 쓸 수 없습니다.') : undefined}><KeyRound size={13} aria-hidden="true" />{user.authKey ? t('다시 발급') : t('발급')}</button>
+                            {user.authKey ? (confirm === `key:${user.name}` ? (
+                              <button type="button" disabled={busy} onClick={() => { void act({ action: 'revokeKey', name: user.name }, t('{0} 의 인증 키를 폐기했습니다.', user.name)); }} className={`${dangerButtonClass} !h-8 ml-1`}>{t('정말 폐기')}</button>
+                            ) : <button type="button" onClick={() => setConfirm(`key:${user.name}`)} className={`${dangerButtonClass} !h-8 ml-1`}>{t('폐기')}</button>) : null}
+                          </Td>
+                        ) : null}
                         <Td label="" className="whitespace-nowrap text-right">
                           <button type="button" disabled={busy} onClick={() => { const next = window.prompt(t('{0} 의 새 비밀번호(8자 이상)', user.name)); if (next && next.length >= 8) void act({ action: 'updateUser', name: user.name, password: next }, t('{0} 의 비밀번호를 바꿨습니다.', user.name)); }} className={`${buttonClass} !h-8`}>{t('비밀번호')}</button>
                           {confirm === `user:${user.name}` ? (

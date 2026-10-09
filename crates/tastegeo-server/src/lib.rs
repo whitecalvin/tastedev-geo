@@ -12016,6 +12016,16 @@ impl DirectoryAuthenticator {
 
 impl Authenticator for DirectoryAuthenticator {
     fn authenticate(&self, headers: &HeaderMap) -> Result<Option<Principal>, AuthenticationError> {
+        // An authentication key (`?authkey=`, moved to this header by `strip_auth_key`) signs its
+        // directory user in; an unknown or revoked key is refused rather than read as anonymous.
+        if let Some(key) = headers.get(&AUTH_KEY_HEADER) {
+            let key = key.to_str().map_err(|_| AuthenticationError::Failed)?;
+            return self
+                .read()
+                .verify_auth_key(key)
+                .map(Some)
+                .map_err(|_| AuthenticationError::Failed);
+        }
         if let Some(credentials) = basic_credentials(headers) {
             let (subject, password) = credentials?;
             if self.read().users.contains_key(&subject) {
@@ -12595,6 +12605,75 @@ where
         .map_err(|_| E::unavailable())
 }
 
+/// Header carrying an authentication key: sent by clients directly, or filled from `?authkey=`.
+static AUTH_KEY_HEADER: axum::http::HeaderName = axum::http::HeaderName::from_static("x-auth-key");
+
+/// Moves `?authkey=` out of the request address into [`AUTH_KEY_HEADER`] before anything reads
+/// the address, so the key never reaches handlers, echoed URLs (capabilities, exceptions,
+/// `statusLocation`), logs or audit records.
+async fn strip_auth_key(
+    mut request: axum::http::Request<axum::body::Body>,
+) -> axum::http::Request<axum::body::Body> {
+    let Some(query) = request.uri().query() else {
+        return request;
+    };
+    let is_key = |pair: &str| {
+        let name = pair.split('=').next().unwrap_or_default();
+        form_urlencoded::parse(name.as_bytes())
+            .next()
+            .is_some_and(|(name, _)| name.eq_ignore_ascii_case("authkey"))
+            || name.eq_ignore_ascii_case("authkey")
+    };
+    if !query.split('&').any(is_key) {
+        return request;
+    }
+    let mut key = None;
+    let kept = query
+        .split('&')
+        .filter(|pair| {
+            if is_key(pair) {
+                key = form_urlencoded::parse(pair.as_bytes())
+                    .next()
+                    .map(|(_, value)| value.into_owned());
+                false
+            } else {
+                true
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("&");
+    let path = request.uri().path().to_owned();
+    let path_and_query = if kept.is_empty() {
+        path
+    } else {
+        format!("{path}?{kept}")
+    };
+    let mut parts = request.uri().clone().into_parts();
+    parts.path_and_query = path_and_query.parse().ok();
+    if let Ok(uri) = axum::http::Uri::from_parts(parts) {
+        *request.uri_mut() = uri.clone();
+        request
+            .extensions_mut()
+            .insert(axum::extract::OriginalUri(uri));
+    }
+    match key
+        .filter(|key| !key.is_empty())
+        .and_then(|key| axum::http::HeaderValue::from_str(&key).ok())
+    {
+        Some(value) => {
+            request.headers_mut().insert(AUTH_KEY_HEADER.clone(), value);
+        }
+        // An empty or unusable key still signs nobody in.
+        None => {
+            request.headers_mut().insert(
+                AUTH_KEY_HEADER.clone(),
+                axum::http::HeaderValue::from_static("-"),
+            );
+        }
+    }
+    request
+}
+
 #[allow(clippy::too_many_lines)]
 pub fn router(state: AppState) -> Router {
     let limits = state.limits;
@@ -12813,6 +12892,10 @@ pub fn router(state: AppState) -> Router {
         .route(
             "/rest/security/usergroup/user/{user}",
             axum::routing::post(rest_update_user).delete(rest_remove_user),
+        )
+        .route(
+            "/rest/security/usergroup/user/{user}/authkey",
+            axum::routing::post(rest_issue_auth_key).delete(rest_revoke_auth_key),
         )
         .route(
             "/rest/security/usergroup/user/{user}/group/{group}",
@@ -13213,6 +13296,7 @@ pub fn router(state: AppState) -> Router {
                 .layer(RequestBodyLimitLayer::new(limits.max_upload_bytes)),
         )
         .layer(axum::middleware::from_fn(stale_state_conflict))
+        .layer(axum::middleware::map_request(strip_auth_key))
         .layer(from_fn_with_state(state, global_concurrency))
         .layer(
             ServiceBuilder::new()
@@ -17908,6 +17992,58 @@ async fn rest_update_user(
     .await
 }
 
+/// `POST …/user/{user}/authkey` (a TASTEGEO addition, like `GeoServer`'s authkey module): issues a
+/// new authentication key for a directory user, replacing the old one, and returns it once as
+/// `{"authkey": "…"}`; only its hash is kept.
+async fn rest_issue_auth_key(
+    State(state): State<AppState>,
+    AxumPath(user): AxumPath<String>,
+    headers: HeaderMap,
+) -> Response {
+    let mut issued = None;
+    let response = change_directory(
+        &state,
+        &headers,
+        "users",
+        "user-authkey-issued",
+        StatusCode::OK,
+        |directory| {
+            issued = Some(directory.issue_auth_key(&user)?);
+            Ok(())
+        },
+    )
+    .await;
+    match issued {
+        Some(key) if response.status().is_success() => (
+            StatusCode::OK,
+            [
+                (axum::http::header::CONTENT_TYPE, "application/json"),
+                (axum::http::header::CACHE_CONTROL, "no-store"),
+            ],
+            serde_json::json!({ "authkey": key.expose() }).to_string(),
+        )
+            .into_response(),
+        _ => response,
+    }
+}
+
+/// `DELETE …/user/{user}/authkey`: revokes the user's authentication key.
+async fn rest_revoke_auth_key(
+    State(state): State<AppState>,
+    AxumPath(user): AxumPath<String>,
+    headers: HeaderMap,
+) -> Response {
+    change_directory(
+        &state,
+        &headers,
+        "users",
+        "user-authkey-revoked",
+        StatusCode::OK,
+        |directory| directory.revoke_auth_key(&user).map(|_| ()),
+    )
+    .await
+}
+
 async fn rest_remove_user(
     State(state): State<AppState>,
     AxumPath(user): AxumPath<String>,
@@ -18266,8 +18402,22 @@ async fn rest_security_users(
         authorize_rest_collection(&state, &headers, Action::Administer, "users")
     );
     let subjects = state.authenticator.subject_names();
+    let with_keys = state
+        .rest_catalog
+        .as_ref()
+        .map(|runtime| {
+            runtime
+                .security_directory()
+                .users
+                .into_iter()
+                .filter(|(_, user)| user.auth_key_hash.is_some())
+                .map(|(name, _)| name)
+                .collect()
+        })
+        .unwrap_or_default();
     let response = security_users_response(
         &subjects,
+        &with_keys,
         security_roles_representation(uri.path(), &headers),
         state.limits.max_output_bytes,
     );
@@ -18285,14 +18435,22 @@ async fn rest_security_users(
 
 fn security_users_response(
     subjects: &std::collections::BTreeSet<String>,
+    with_keys: &std::collections::BTreeSet<String>,
     representation: RestRepresentation,
     max_bytes: usize,
 ) -> Response {
     match representation {
         RestRepresentation::Json => {
+            // `authKey`: whether the user has an authentication key (never the key itself).
             let users = subjects
                 .iter()
-                .map(|subject| serde_json::json!({ "enabled": true, "userName": subject }))
+                .map(|subject| {
+                    serde_json::json!({
+                        "enabled": true,
+                        "userName": subject,
+                        "authKey": with_keys.contains(subject),
+                    })
+                })
                 .collect::<Vec<_>>();
             bounded_json(&serde_json::json!({ "users": users }), max_bytes)
         }
@@ -18397,6 +18555,7 @@ async fn rest_security_group_users(
     };
     let response = security_users_response(
         &subjects,
+        &std::collections::BTreeSet::new(),
         security_roles_representation(uri.path(), &headers),
         state.limits.max_output_bytes,
     );
@@ -39281,8 +39440,8 @@ mod tests {
             value,
             serde_json::json!({
                 "users": [
-                    { "enabled": true, "userName": "admin-user" },
-                    { "enabled": true, "userName": "reader-user" }
+                    { "enabled": true, "userName": "admin-user", "authKey": false },
+                    { "enabled": true, "userName": "reader-user", "authKey": false }
                 ]
             })
         );
@@ -44111,6 +44270,163 @@ mod tests {
     /// Managed users, groups and roles over the `GeoServer` REST paths: Basic sign-in with
     /// directory roles, layer rules narrowing by those roles, disabling, built-in role guard and
     /// persistence as hashes only.
+    /// `?authkey=` leaves the request address before any handler sees it and travels as the key
+    /// header instead.
+    #[tokio::test]
+    async fn auth_key_query_parameter_moves_into_a_header() {
+        let request = Request::get("/wms?SERVICE=WMS&AuthKey=abc%2B1&REQUEST=GetMap")
+            .body(Body::empty())
+            .unwrap();
+        let request = strip_auth_key(request).await;
+        assert_eq!(request.uri().to_string(), "/wms?SERVICE=WMS&REQUEST=GetMap");
+        assert_eq!(request.headers()[&AUTH_KEY_HEADER], "abc+1");
+        assert_eq!(
+            request
+                .extensions()
+                .get::<axum::extract::OriginalUri>()
+                .unwrap()
+                .0
+                .to_string(),
+            "/wms?SERVICE=WMS&REQUEST=GetMap"
+        );
+        let only = strip_auth_key(Request::get("/ows?authkey=").body(Body::empty()).unwrap()).await;
+        assert_eq!(only.uri().to_string(), "/ows");
+        assert_eq!(
+            only.headers()[&AUTH_KEY_HEADER],
+            "-",
+            "an empty key signs nobody in"
+        );
+        let untouched =
+            strip_auth_key(Request::get("/ows?keyword=1").body(Body::empty()).unwrap()).await;
+        assert!(untouched.headers().get(&AUTH_KEY_HEADER).is_none());
+    }
+
+    /// An administrator issues and revokes a directory user's authentication key over REST; the
+    /// key signs the user in from the query string or the header, and only its hash is stored.
+    #[tokio::test]
+    #[allow(clippy::too_many_lines)]
+    async fn auth_keys_are_issued_and_revoked_over_rest() {
+        let source = tempfile::tempdir().unwrap();
+        let state_dir = tempfile::tempdir().unwrap();
+        let runtime = Arc::new(
+            ReloadableOwsHandler::new_with_catalog(
+                Arc::new(NamedOwsHandler("map")),
+                tastegeo_catalog::Catalog::default(),
+            )
+            .with_durable_store(durable_store(
+                state_dir.path(),
+                source.path(),
+                1024 * 1024,
+            )),
+        );
+        let grant = |action, service: &str, layer: Option<&str>| tastegeo_security::Grant {
+            role: "reader".to_owned(),
+            action,
+            resource: SecuredResource {
+                service: service.to_owned(),
+                workspace: None,
+                layer: layer.map(ToOwned::to_owned),
+            },
+        };
+        let policy = Policy::new(vec![
+            grant(Action::Administer, "REST", Some("users")),
+            grant(Action::Read, "WMS", None),
+        ]);
+        let app = router(
+            AppState::new(RequestLimits::default())
+                .with_security(Arc::new(TestAuthenticator), Arc::new(policy))
+                .with_security_directory(runtime.security_directory_handle())
+                .with_ows_handler(runtime.clone())
+                .with_rest_catalog(runtime.clone()),
+        );
+        let send = |method: &str, uri: &str, body: &str, key: Option<&str>| {
+            let app = app.clone();
+            let mut request = Request::builder()
+                .method(method)
+                .uri(uri)
+                .header("content-type", "application/json");
+            if let Some(key) = key {
+                request = request.header("x-auth-key", key);
+            }
+            let request = request.body(Body::from(body.to_owned())).unwrap();
+            async move {
+                let response = app.oneshot(request).await.unwrap();
+                let status = response.status();
+                let body = to_bytes(response.into_body(), 64 * 1024).await.unwrap();
+                (status, String::from_utf8_lossy(&body).into_owned())
+            }
+        };
+        let (status, _) = send(
+            "POST",
+            "/rest/security/usergroup/users.json",
+            r#"{"user":{"userName":"alice","password":"long-enough-password","enabled":true}}"#,
+            None,
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED);
+        let (status, issued) = send(
+            "POST",
+            "/rest/security/usergroup/user/alice/authkey",
+            "",
+            None,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{issued}");
+        let key = serde_json::from_str::<serde_json::Value>(&issued).unwrap()["authkey"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        let stored = std::fs::read_dir(state_dir.path())
+            .unwrap()
+            .flatten()
+            .map(|entry| std::fs::read_to_string(entry.path()).unwrap_or_default())
+            .collect::<String>();
+        assert!(!stored.contains(&key), "the key itself is not stored");
+
+        let (status, users) = send("GET", "/rest/security/usergroup/users.json", "", None).await;
+        assert_eq!(status, StatusCode::OK, "{users}");
+        let users = serde_json::from_str::<serde_json::Value>(&users).unwrap();
+        let alice = users["users"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|user| user["userName"] == "alice")
+            .unwrap()
+            .clone();
+        assert_eq!(alice["authKey"], true);
+        // The key signs alice in to the map services, from the query string or the header.
+        let map = "/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetCapabilities";
+        let (status, body) = send("GET", &format!("{map}&authkey={key}"), "", None).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let (status, _) = send("GET", map, "", Some(&key)).await;
+        assert_eq!(status, StatusCode::OK);
+        let (status, _) = send("GET", &format!("{map}&authkey=wrong"), "", None).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+
+        let (status, _) = send(
+            "DELETE",
+            "/rest/security/usergroup/user/alice/authkey",
+            "",
+            None,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        let (status, _) = send("GET", map, "", Some(&key)).await;
+        assert_eq!(
+            status,
+            StatusCode::UNAUTHORIZED,
+            "a revoked key signs nobody in"
+        );
+        let (status, _) = send(
+            "POST",
+            "/rest/security/usergroup/user/nobody/authkey",
+            "",
+            None,
+        )
+        .await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+    }
+
     #[tokio::test]
     #[allow(clippy::too_many_lines)]
     async fn security_directory_rest_signs_users_in_with_their_roles() {

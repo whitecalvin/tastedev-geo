@@ -739,6 +739,10 @@ pub struct DirectoryUser {
     pub roles: BTreeSet<String>,
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub groups: BTreeSet<String>,
+    /// SHA-256 (hex) of the user's authentication key (`?authkey=` / `X-Auth-Key`), if issued.
+    /// The key itself is shown once when issued and never kept.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub auth_key_hash: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -841,6 +845,14 @@ impl SecurityDirectory {
             }
             validate_argon2id_hash(&user.password_hash)
                 .map_err(|_| DirectoryError::InvalidPassword)?;
+            if user.auth_key_hash.as_deref().is_some_and(|hash| {
+                hash.len() != 64
+                    || !hash
+                        .bytes()
+                        .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+            }) {
+                return Err(DirectoryError::InvalidPassword);
+            }
         }
         Ok(())
     }
@@ -911,6 +923,7 @@ impl SecurityDirectory {
                 enabled,
                 roles: BTreeSet::new(),
                 groups: BTreeSet::new(),
+                auth_key_hash: None,
             },
         );
         Ok(())
@@ -935,6 +948,59 @@ impl SecurityDirectory {
             user.enabled = enabled;
         }
         Ok(())
+    }
+
+    /// Issues a new authentication key for a user (replacing any earlier one) and returns it; only
+    /// its hash is kept.
+    ///
+    /// # Errors
+    /// Returns [`DirectoryError::NotFound`] for an unknown user.
+    pub fn issue_auth_key(&mut self, name: &str) -> Result<SecretValue, DirectoryError> {
+        use argon2::password_hash::rand_core::RngCore as _;
+        let user = self.users.get_mut(name).ok_or(DirectoryError::NotFound)?;
+        let mut bytes = [0_u8; 24];
+        OsRng.fill_bytes(&mut bytes);
+        let key = hex(&bytes);
+        bytes.zeroize();
+        user.auth_key_hash = Some(auth_key_hash(&key));
+        SecretValue::from_owned(key).map_err(|_| DirectoryError::HashingFailed)
+    }
+
+    /// Revokes a user's authentication key; `false` when it had none.
+    ///
+    /// # Errors
+    /// Returns [`DirectoryError::NotFound`] for an unknown user.
+    pub fn revoke_auth_key(&mut self, name: &str) -> Result<bool, DirectoryError> {
+        let user = self.users.get_mut(name).ok_or(DirectoryError::NotFound)?;
+        Ok(user.auth_key_hash.take().is_some())
+    }
+
+    /// The user an authentication key belongs to. Unknown keys and disabled users fail.
+    ///
+    /// # Errors
+    /// Returns [`DirectoryError::InvalidPassword`] for a key that signs nobody in.
+    pub fn verify_auth_key(&self, key: &str) -> Result<Principal, DirectoryError> {
+        let wanted = auth_key_hash(key.trim());
+        // Every stored hash is compared in full, so the time does not tell which one is close.
+        let mut found = None;
+        for (name, user) in &self.users {
+            if let Some(hash) = &user.auth_key_hash {
+                let difference = hash
+                    .bytes()
+                    .zip(wanted.bytes())
+                    .fold(hash.len() ^ wanted.len(), |acc, (left, right)| {
+                        acc | usize::from(left ^ right)
+                    });
+                if difference == 0 {
+                    found = Some(name);
+                }
+            }
+        }
+        let name = found.ok_or(DirectoryError::InvalidPassword)?;
+        let roles = self
+            .effective_roles(name)
+            .ok_or(DirectoryError::InvalidPassword)?;
+        Ok(Principal::authenticated(name, roles))
     }
 
     /// Removes a user.
@@ -1279,8 +1345,50 @@ impl LayerRules {
     }
 }
 
+/// SHA-256 of an authentication key, as lowercase hex.
+fn auth_key_hash(key: &str) -> String {
+    use sha2::Digest as _;
+    hex(&sha2::Sha256::digest(key.as_bytes()))
+}
+
+/// Lowercase hex of `bytes`.
+fn hex(bytes: &[u8]) -> String {
+    use std::fmt::Write as _;
+    bytes
+        .iter()
+        .fold(String::with_capacity(bytes.len() * 2), |mut out, byte| {
+            let _ = write!(out, "{byte:02x}");
+            out
+        })
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn auth_keys_sign_their_user_in_until_revoked() {
+        let mut directory = super::SecurityDirectory::default();
+        let password = super::SecretValue::from_owned("long-enough-password".into()).unwrap();
+        directory.add_user("alice", &password, true).unwrap();
+        let key = directory.issue_auth_key("alice").unwrap();
+        assert_eq!(key.expose().len(), 48);
+        let stored = directory.users["alice"].auth_key_hash.clone().unwrap();
+        assert!(!stored.contains(key.expose()), "only the hash is kept");
+        directory.validate().unwrap();
+        let principal = directory.verify_auth_key(key.expose()).unwrap();
+        assert_eq!(principal.subject, "alice");
+        assert!(directory.verify_auth_key("wrong").is_err());
+        // A new key replaces the old one; a disabled user cannot sign in with it.
+        let second = directory.issue_auth_key("alice").unwrap();
+        assert!(directory.verify_auth_key(key.expose()).is_err());
+        directory.update_user("alice", None, Some(false)).unwrap();
+        assert!(directory.verify_auth_key(second.expose()).is_err());
+        directory.update_user("alice", None, Some(true)).unwrap();
+        assert!(directory.revoke_auth_key("alice").unwrap());
+        assert!(directory.verify_auth_key(second.expose()).is_err());
+        assert!(!directory.revoke_auth_key("alice").unwrap());
+        assert!(directory.issue_auth_key("nobody").is_err());
+    }
+
     #[test]
     fn security_directory_manages_users_groups_roles_and_verifies() {
         let secret = |value: &str| SecretValue::from_owned(value.to_owned()).unwrap();

@@ -376,6 +376,8 @@ test('보안 화면은 사용자 · 그룹 · 역할을 보이고 사용자를 �
   await section.getByLabel('비밀번호(8자 이상)').fill('kim-password-1');
   await section.getByRole('button', { name: '사용자 만들기' }).click();
   await expect(section.getByRole('status')).toContainText('kim');
+  // 인증 키(?authkey=)는 TASTEGEO 서버에만 있다 — GeoServer 연결에는 열이 없다.
+  await expect(users.getByRole('button', { name: '발급' })).toHaveCount(0);
 });
 
 test('탭이 넘쳐 밀리면 끝에 열린 탭 목록(▾)이 나타난다', async ({ page }) => {

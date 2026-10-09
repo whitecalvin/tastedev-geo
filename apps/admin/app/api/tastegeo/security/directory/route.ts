@@ -5,10 +5,11 @@ import { translatorFor } from '@/lib/i18n/server';
 export const dynamic = 'force-dynamic';
 
 // 사용자 · 그룹 · 역할 — 고른 연결의 GeoServer 꼴 보안 REST(/rest/security/usergroup · /rest/security/roles)를 잇는다.
-//   GET   {users:[{name, roles, groups}], groups:[{name, roles}], roles:[…]}
+//   GET   {users:[{name, roles, groups, authKey}], groups:[{name, roles}], roles:[…]}
 //   POST  {action, …} — addUser{name,password,enabled} · updateUser{name,password?,enabled?} · removeUser{name}
 //         addGroup{name} · removeGroup{name} · addRole{name} · removeRole{name}
 //         assignRole{role,user|group} · unassignRole{role,user|group} · addMember{user,group} · removeMember{user,group}
+//         issueKey{name} → {authkey}(한 번만 보인다) · revokeKey{name} — 인증 키(?authkey=, TASTEGEO)
 // 바꾸기는 관리자만(lib/auth/roles.ts), 비밀번호는 감사 기록에서 가려진다.
 
 const NAME = /^[^/\\?#:,\s]{1,256}$/;
@@ -36,10 +37,13 @@ export async function GET(request: Request) {
   try {
     const [rolesDocument, usersDocument, groupsDocument] = await Promise.all([json('/rest/security/roles.json'), json('/rest/security/usergroup/users.json'), json('/rest/security/usergroup/groups.json')]);
     const userNames = list(usersDocument, 'users').slice(0, MAX_USERS);
-    const enabled = new Map(((usersDocument as { users?: Array<{ userName?: string; enabled?: unknown }> } | null)?.users ?? []).map((one) => [one.userName, one.enabled !== false]));
+    const listed = (usersDocument as { users?: Array<{ userName?: string; enabled?: unknown; authKey?: unknown }> } | null)?.users ?? [];
+    const enabled = new Map(listed.map((one) => [one.userName, one.enabled !== false]));
+    const withKey = new Set(listed.filter((one) => one.authKey === true).map((one) => one.userName));
     const users = await pool(userNames, async (name) => ({
       name,
       enabled: enabled.get(name) ?? true,
+      authKey: withKey.has(name),
       roles: list(await json(`/rest/security/roles/user/${enc(name)}.json`), 'roles'),
       groups: list(await json(`/rest/security/usergroup/user/${enc(name)}/groups.json`), 'groups'),
     }));
@@ -68,6 +72,9 @@ export const POST = audited(async (request: Request) => {
     case 'addUser': if (name && password) call = { method: 'POST', path: '/rest/security/usergroup/users', body: JSON.stringify({ user: { userName: name, password, enabled: enabled ?? true } }) }; break;
     case 'updateUser': if (name && (password || enabled !== undefined)) call = { method: 'POST', path: `/rest/security/usergroup/user/${enc(name)}`, body: JSON.stringify({ user: { ...(password ? { password } : {}), ...(enabled !== undefined ? { enabled } : {}) } }) }; break;
     case 'removeUser': if (name) call = { method: 'DELETE', path: `/rest/security/usergroup/user/${enc(name)}` }; break;
+    case 'issueKey': case 'revokeKey':
+      if (name) call = { method: body.action === 'issueKey' ? 'POST' : 'DELETE', path: `/rest/security/usergroup/user/${enc(name)}/authkey` };
+      break;
     case 'addGroup': if (name) call = { method: 'POST', path: `/rest/security/usergroup/group/${enc(name)}` }; break;
     case 'removeGroup': if (name) call = { method: 'DELETE', path: `/rest/security/usergroup/group/${enc(name)}` }; break;
     case 'addRole': if (name) call = { method: 'POST', path: `/rest/security/roles/role/${enc(name)}` }; break;
@@ -82,6 +89,12 @@ export const POST = audited(async (request: Request) => {
   if (!call) return bad();
   try {
     const response = await tasteGeoRequest(call.path, { method: call.method, ...(call.body ? { body: call.body, headers: { 'content-type': 'application/json' } } : {}) });
+    // 새 인증 키는 화면에 한 번만 넘긴다(감사 기록에는 요청만 남고 응답은 남지 않는다).
+    if (body.action === 'issueKey') {
+      const issued = await response.json().catch(() => null) as { authkey?: unknown } | null;
+      if (typeof issued?.authkey !== 'string') return Response.json({ status: 502, code: 'NO_AUTHKEY', message: t('서버가 인증 키를 돌려주지 않았습니다.'), details: [] }, { status: 502 });
+      return Response.json({ authkey: issued.authkey }, { headers: { 'cache-control': 'no-store' } });
+    }
     return new Response(null, { status: response.status === 201 ? 201 : 200 });
   } catch (error) { return apiErrorResponse(error); }
 });
