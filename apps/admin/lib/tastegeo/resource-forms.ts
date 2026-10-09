@@ -23,9 +23,12 @@ export type FieldSpec = {
 const NAME = /^[A-Za-z_][\w.-]{0,159}$/;
 const IDENTIFIER = /^[A-Za-z_]\w{0,62}$/;
 
-/** GeoServer 가 SQL 뷰를 담는 메타데이터 키와, 피처 타입 문서 안의 경로. */
+/** GeoServer 가 SQL 뷰를 담는 메타데이터 키와, 피처 타입 문서 안의 경로. 경로의 `entry@키` 는 metadata.entry 중 @key 가 그 키인 항목이다. */
 export const VIRTUAL_TABLE_KEY = 'JDBC_VIRTUAL_TABLE';
-const VIRTUAL_TABLE = ['featureType', 'metadata', 'entry', 'virtualTable'];
+const ENTRY = 'entry@';
+const VIRTUAL_TABLE = ['featureType', 'metadata', `${ENTRY}${VIRTUAL_TABLE_KEY}`, 'virtualTable'];
+/** 시간 · 높이 차원(GeoServer 의 time · elevation 메타데이터 항목). */
+const dimension = (key: 'time' | 'elevation') => ['featureType', 'metadata', `${ENTRY}${key}`, 'dimensionInfo'];
 
 export type ViewParameter = { name: string; defaultValue?: string; regexpValidator?: string };
 
@@ -82,6 +85,10 @@ export const RESOURCE_FORMS: Partial<Record<ResourceId, FieldSpec[]>> = {
     { id: 'viewGeometryType', path: [...VIRTUAL_TABLE, 'geometry', 'type'], label: k('도형 종류'), kind: 'select', options: ['Geometry', 'Point', 'LineString', 'Polygon', 'MultiPoint', 'MultiLineString', 'MultiPolygon'] },
     { id: 'viewSrid', path: [...VIRTUAL_TABLE, 'geometry', 'srid'], label: 'SRID', kind: 'text', help: k('예: 4326 — 비우면 첫 행에서 읽습니다.') },
     { id: 'viewParameters', path: [...VIRTUAL_TABLE, 'parameter'], label: k('뷰 매개변수'), kind: 'viewparams', help: k('한 줄에 하나: 이름 | 기본값 | 검사식. 검사식을 비우면 영문 · 숫자 · 공백만 받습니다.') },
+    // 시간 · 높이 차원 — WMS 요청의 TIME · ELEVATION 으로 피처를 거른다. 컬럼을 비우면 그 차원을 끈다.
+    { id: 'timeAttribute', path: [...dimension('time'), 'attribute'], label: k('시간 컬럼'), kind: 'text', help: k('날짜 · 시각 값이 든 컬럼 — WMS 의 TIME 으로 거르고, 지정하지 않으면 가장 늦은 시각을 보입니다. 비우면 시간 차원을 끕니다.') },
+    { id: 'timeEndAttribute', path: [...dimension('time'), 'endAttribute'], label: k('시간 끝 컬럼'), kind: 'text', help: k('피처마다 기간(시작~끝)이 있을 때만 씁니다.') },
+    { id: 'elevationAttribute', path: [...dimension('elevation'), 'attribute'], label: k('높이 컬럼'), kind: 'text', help: k('숫자 컬럼 — WMS 의 ELEVATION 으로 거르고, 지정하지 않으면 가장 낮은 값을 보입니다. 비우면 높이 차원을 끕니다.') },
   ],
   'coverage-stores': [
     name('coverageStore'),
@@ -124,18 +131,36 @@ export function hasForm(resource: ResourceId): boolean {
   return Boolean(RESOURCE_FORMS[resource]);
 }
 
-/** 메타데이터 entry 는 객체 하나이거나 목록 — 목록이면 SQL 뷰 항목을 고른다. */
-function pick(value: unknown): unknown {
-  return Array.isArray(value) ? value.find((one) => one && typeof one === 'object' && (one as Record<string, unknown>)['@key'] === VIRTUAL_TABLE_KEY) : value;
+/** 메타데이터 entry 는 객체 하나이거나 목록. */
+function entriesOf(value: unknown): Array<Record<string, unknown>> {
+  const list = Array.isArray(value) ? value : value && typeof value === 'object' ? [value] : [];
+  return list.filter((one): one is Record<string, unknown> => Boolean(one) && typeof one === 'object');
+}
+
+/** @key 가 key 인 항목(@key 가 없는 SQL 뷰 항목도 SQL 뷰로 본다). */
+function pick(value: unknown, key: string): Record<string, unknown> | undefined {
+  return entriesOf(value).find((one) => (one['@key'] ?? ('virtualTable' in one ? VIRTUAL_TABLE_KEY : undefined)) === key);
 }
 
 function read(document: unknown, path: string[]): unknown {
   let value: unknown = document;
   for (const key of path) {
-    const next = value && typeof value === 'object' ? (value as Record<string, unknown>)[key] : undefined;
-    value = key === 'entry' ? pick(next) : next;
+    const holder = value && typeof value === 'object' ? (value as Record<string, unknown>) : undefined;
+    value = key.startsWith(ENTRY) ? pick(holder?.entry, key.slice(ENTRY.length)) : holder?.[key];
   }
   return value;
+}
+
+/** 시간 · 높이 항목 — 컬럼이 비면 끈 상태(enabled false)로 보내 서버가 차원을 지우게 한다. */
+function settleDimensions(document: Record<string, unknown>) {
+  const metadata = (document.featureType as Record<string, unknown> | undefined)?.metadata as Record<string, unknown> | undefined;
+  if (!metadata || typeof metadata !== 'object') return;
+  for (const one of entriesOf(metadata.entry)) {
+    if (one['@key'] !== 'time' && one['@key'] !== 'elevation') continue;
+    const info = (one.dimensionInfo && typeof one.dimensionInfo === 'object' ? one.dimensionInfo : {}) as Record<string, unknown>;
+    if (!String(info.attribute ?? '').trim()) one.dimensionInfo = { enabled: false };
+    else one.dimensionInfo = { presentation: 'LIST', ...info, enabled: true };
+  }
 }
 
 /** SQL 이 비면 SQL 뷰 항목을 지우고, 있으면 @key 를 붙인다. */
@@ -185,14 +210,15 @@ export function applyForm(resource: ResourceId, document: unknown, values: FormV
     const empty = value === '' || (Array.isArray(value) && value.length === 0);
     let holder = next;
     for (const key of field.path.slice(0, -1)) {
-      // entry 목록이면 SQL 뷰 항목(없으면 새로 붙인다).
-      if (key === 'entry' && Array.isArray(holder[key])) {
-        const list = holder[key] as Array<Record<string, unknown>>;
-        let found = pick(list) as Record<string, unknown> | undefined;
+      // entry@키 — metadata.entry 의 그 항목(없으면 새로 붙인다).
+      if (key.startsWith(ENTRY)) {
+        const entryKey = key.slice(ENTRY.length);
+        let found = pick(holder.entry, entryKey);
         if (!found) {
           if (empty) { holder = {}; break; }
-          found = { '@key': VIRTUAL_TABLE_KEY };
-          list.push(found);
+          found = { '@key': entryKey };
+          const list = [...entriesOf(holder.entry), found];
+          holder.entry = list.length === 1 ? found : list;
         }
         holder = found;
         continue;
@@ -207,14 +233,17 @@ export function applyForm(resource: ResourceId, document: unknown, values: FormV
     if (empty && field.kind !== 'boolean') delete holder[last];
     else holder[last] = value;
   }
-  if (resource === 'feature-types') settleVirtualTable(next);
+  if (resource === 'feature-types') {
+    settleVirtualTable(next);
+    settleDimensions(next);
+  }
   return next;
 }
 
 /** 양식 값에서 SQL 뷰 정의(virtualTable)만 꺼낸다 — SQL 미리 실행에 보낸다. SQL 이 비면 null. */
 export function sqlViewOf(values: FormValues): Record<string, unknown> | null {
   const document = applyForm('feature-types', {}, values) as { featureType?: { metadata?: { entry?: unknown } } };
-  const entry = pick(document.featureType?.metadata?.entry) as { virtualTable?: Record<string, unknown> } | undefined;
+  const entry = pick(document.featureType?.metadata?.entry, VIRTUAL_TABLE_KEY) as { virtualTable?: Record<string, unknown> } | undefined;
   return entry?.virtualTable && String(entry.virtualTable.sql ?? '').trim() ? entry.virtualTable : null;
 }
 
@@ -231,7 +260,7 @@ export function formProblems(resource: ResourceId, values: FormValues, mode: 'cr
     if (field.kind === 'url' && !/^[a-z][a-z0-9+.-]*:\S+$/i.test(text)) problems.push({ field: field.id, message: k('주소 꼴이 아닙니다(예: https://example.com/ns).') });
     if (field.kind === 'srs' && !/^(EPSG|CRS|urn:ogc:def:crs:EPSG::?)[:\d]/i.test(text)) problems.push({ field: field.id, message: k('좌표계는 EPSG:번호 꼴입니다.') });
     if (field.kind === 'select' && field.options && !field.options.includes(text)) problems.push({ field: field.id, message: k('목록에 있는 값을 고르세요.') });
-    if ((field.id === 'viewName' || field.id === 'viewKey' || field.id === 'viewGeometry') && !IDENTIFIER.test(text)) problems.push({ field: field.id, message: k('영문 · 숫자 · _ 만, 첫 글자는 영문이나 _ 로(63자까지).') });
+    if (['viewName', 'viewKey', 'viewGeometry', 'timeAttribute', 'timeEndAttribute', 'elevationAttribute'].includes(field.id) && !IDENTIFIER.test(text)) problems.push({ field: field.id, message: k('영문 · 숫자 · _ 만, 첫 글자는 영문이나 _ 로(63자까지).') });
     if (field.id === 'viewSrid' && !/^\d{1,9}$/.test(text)) problems.push({ field: field.id, message: k('SRID 는 숫자입니다.') });
     if (field.kind === 'viewparams' && parseViewParameters(text).some((one) => !IDENTIFIER.test(one.name))) problems.push({ field: field.id, message: k('매개변수 이름은 영문 · 숫자 · _ 만 씁니다.') });
   }
@@ -241,6 +270,7 @@ export function formProblems(resource: ResourceId, values: FormValues, mode: 'cr
     const viewSql = String(values.viewSql ?? '').trim();
     if (viewSql && !viewName) problems.push({ field: 'viewName', message: k('SQL 뷰 이름이 필요합니다.') });
     if (viewName && !viewSql) problems.push({ field: 'viewSql', message: k('SQL 뷰 질의가 필요합니다.') });
+    if (String(values.timeEndAttribute ?? '').trim() && !String(values.timeAttribute ?? '').trim()) problems.push({ field: 'timeAttribute', message: k('시간 끝 컬럼은 시간 컬럼과 함께 씁니다.') });
   }
   return problems;
 }

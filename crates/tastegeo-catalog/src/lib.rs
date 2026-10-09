@@ -123,6 +123,40 @@ pub struct ResourceMetadata {
     /// A `PostGIS` SQL view behind this feature type (`GeoServer`'s `JDBC_VIRTUAL_TABLE`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub virtual_table: Option<VirtualTable>,
+    /// Time and elevation of a feature type, taken from its attributes (`GeoServer`'s `time` and
+    /// `elevation` metadata entries).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub vector_dimensions: Vec<VectorDimension>,
+}
+
+/// A WMS dimension of a feature type: `time` or `elevation`, read from an attribute (and, for a
+/// range per feature, an end attribute).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct VectorDimension {
+    pub name: String,
+    pub attribute: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub end_attribute: Option<String>,
+}
+
+impl VectorDimension {
+    /// Checks the name (`time` or `elevation`) and attribute names.
+    ///
+    /// # Errors
+    /// Returns a catalog error for another name or an unsafe attribute name.
+    pub fn validate(&self) -> Result<(), CatalogError> {
+        let attribute = |value: &str| valid_native_identifier(value) && value.len() <= 128;
+        if !matches!(self.name.as_str(), "time" | "elevation")
+            || !attribute(&self.attribute)
+            || self
+                .end_attribute
+                .as_deref()
+                .is_some_and(|end| !attribute(end))
+        {
+            return Err(CatalogError::InvalidName("vector dimension"));
+        }
+        Ok(())
+    }
 }
 
 /// A feature type defined by SQL (`GeoServer` "SQL view"): `%name%` placeholders are filled per
@@ -640,6 +674,15 @@ fn validate_store_endpoint(store: &Store) -> Result<(), CatalogError> {
 fn validate_resource_metadata(metadata: &ResourceMetadata) -> Result<(), CatalogError> {
     if let Some(virtual_table) = &metadata.virtual_table {
         virtual_table.validate()?;
+    }
+    for dimension in &metadata.vector_dimensions {
+        dimension.validate()?;
+    }
+    if metadata.vector_dimensions.len() > 2
+        || metadata.vector_dimensions.len() == 2
+            && metadata.vector_dimensions[0].name == metadata.vector_dimensions[1].name
+    {
+        return Err(CatalogError::InvalidName("vector dimension"));
     }
     if metadata.title.trim().is_empty()
         || metadata.title.len() > 1_024
@@ -2036,6 +2079,15 @@ fn import_feature_types(
             }
             metadata.virtual_table = Some(table);
         }
+        let dimensions = parse_vector_dimensions(&root.join(&entry.relative_path), max_bytes)?;
+        if dimensions
+            .iter()
+            .any(|dimension| dimension.validate().is_err())
+        {
+            issues.push(issue(entry, "invalid-vector-dimension"));
+            continue;
+        }
+        metadata.vector_dimensions = dimensions;
         catalog.resources.insert(
             name.clone(),
             Resource {
@@ -2455,6 +2507,10 @@ struct PendingResourceAttribute {
     nillable: Option<bool>,
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "one pass reads every metadata field and the element bounds"
+)]
 fn parse_resource_metadata(
     path: &Path,
     max_bytes: usize,
@@ -2525,7 +2581,12 @@ fn parse_resource_metadata(
                 if stack.last().is_some_and(|name| name == "metadataLink") {
                     finish_metadata_link(&mut parsed)?;
                 }
-                if stack.last().is_some_and(|name| name == "attribute") {
+                // Only declared attributes (`<attributes><attribute>`); a dimension's `<attribute>`
+                // in the metadata map names a column instead.
+                if let [.., parent, name] = stack.as_slice()
+                    && parent == "attributes"
+                    && name == "attribute"
+                {
                     finish_resource_attribute(&mut parsed)?;
                 }
                 stack.pop().ok_or(CatalogImportError::MalformedXml)?;
@@ -2554,6 +2615,7 @@ fn parse_resource_metadata(
         declared_attributes: parsed.declared_attributes,
         dimensions: Vec::new(),
         virtual_table: None,
+        vector_dimensions: Vec::new(),
     };
     validate_resource_metadata(&metadata).map_err(CatalogImportError::Catalog)?;
     Ok(metadata)
@@ -3157,6 +3219,90 @@ fn xml_leaf_values(
         return Err(CatalogImportError::MalformedXml);
     }
     Ok(values)
+}
+
+/// The enabled `time` and `elevation` metadata entries of a `featuretype.xml`
+/// (`<entry key="time"><dimensionInfo><enabled>true</enabled><attribute>…`).
+fn parse_vector_dimensions(
+    path: &Path,
+    max_bytes: usize,
+) -> Result<Vec<VectorDimension>, CatalogImportError> {
+    let bytes = read_safe_xml(path, max_bytes)?;
+    let mut reader = Reader::from_reader(bytes.as_slice());
+    reader.config_mut().trim_text(true);
+    let mut stack = Vec::<String>::new();
+    let mut current = None::<(VectorDimension, bool)>;
+    let mut dimensions = Vec::new();
+    let mut text = String::new();
+    loop {
+        match reader
+            .read_event()
+            .map_err(|_| CatalogImportError::MalformedXml)?
+        {
+            Event::Start(element) => {
+                if stack.len() >= 32 {
+                    return Err(CatalogImportError::LimitExceeded);
+                }
+                let name = local_name(element.name().as_ref())?;
+                if name == "entry" && stack.last().is_some_and(|parent| parent == "metadata") {
+                    let key = element
+                        .attributes()
+                        .flatten()
+                        .find(|attribute| attribute.key.local_name().as_ref() == b"key")
+                        .map(|attribute| {
+                            String::from_utf8_lossy(attribute.value.as_ref()).into_owned()
+                        });
+                    current = key
+                        .filter(|key| key == "time" || key == "elevation")
+                        .map(|key| {
+                            (
+                                VectorDimension {
+                                    name: key,
+                                    ..VectorDimension::default()
+                                },
+                                false,
+                            )
+                        });
+                }
+                stack.push(name);
+                text.clear();
+            }
+            Event::Text(value) => text.push_str(
+                &value
+                    .decode()
+                    .map_err(|_| CatalogImportError::MalformedXml)?,
+            ),
+            Event::End(_) => {
+                let name = stack.pop().ok_or(CatalogImportError::MalformedXml)?;
+                let parent = stack.last().map(String::as_str);
+                if let Some((dimension, enabled)) = current.as_mut()
+                    && parent == Some("dimensionInfo")
+                {
+                    let value = text.trim();
+                    match name.as_str() {
+                        "enabled" => *enabled = value.eq_ignore_ascii_case("true"),
+                        "attribute" => value.clone_into(&mut dimension.attribute),
+                        "endAttribute" if !value.is_empty() => {
+                            dimension.end_attribute = Some(value.to_owned());
+                        }
+                        _ => {}
+                    }
+                }
+                if name == "entry"
+                    && let Some((dimension, enabled)) = current.take()
+                    && enabled
+                    && !dimension.attribute.is_empty()
+                {
+                    dimensions.push(dimension);
+                }
+                text.clear();
+            }
+            Event::Eof => break,
+            Event::PI(_) | Event::DocType(_) => return Err(CatalogImportError::MalformedXml),
+            _ => {}
+        }
+    }
+    Ok(dimensions)
 }
 
 /// The `JDBC_VIRTUAL_TABLE` metadata entry of a `featuretype.xml`, if it has one.
@@ -3926,6 +4072,32 @@ mod tests {
             resolve_implicit_default_style("demo", &catalog, "generic").as_deref(),
             Some("demo:generic")
         );
+    }
+
+    #[test]
+    fn imports_vector_time_and_elevation_dimensions() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("featuretype.xml");
+        fs::write(
+            &path,
+            br#"<featureType><name>quakes</name><metadata><entry key="cachingEnabled">false</entry><entry key="time"><dimensionInfo><enabled>true</enabled><attribute>obs_date</attribute><endAttribute>end_date</endAttribute><presentation>LIST</presentation></dimensionInfo></entry><entry key="elevation"><dimensionInfo><enabled>false</enabled><attribute>depth</attribute></dimensionInfo></entry></metadata></featureType>"#,
+        )
+        .unwrap();
+        assert_eq!(
+            parse_vector_dimensions(&path, 4096).unwrap(),
+            [VectorDimension {
+                name: "time".into(),
+                attribute: "obs_date".into(),
+                end_attribute: Some("end_date".into()),
+            }],
+            "a disabled dimension is skipped"
+        );
+        let bad = VectorDimension {
+            name: "colour".into(),
+            attribute: "c".into(),
+            end_attribute: None,
+        };
+        assert!(bad.validate().is_err());
     }
 
     #[test]

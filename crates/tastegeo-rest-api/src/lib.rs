@@ -183,7 +183,7 @@ pub struct FeatureTypeView {
     pub enabled: bool,
     pub store: WorkspaceName,
     pub namespace: WorkspaceName,
-    /// `GeoServer`'s metadata map; only the SQL view entry is kept.
+    /// `GeoServer`'s metadata map; only the SQL view and the time and elevation entries are kept.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub metadata: Option<FeatureTypeMetadata>,
 }
@@ -196,21 +196,119 @@ pub struct FeatureTypeMetadata {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct FeatureTypeMetadataEntry {
     #[serde(rename = "@key")]
-    pub key: &'static str,
-    #[serde(rename = "virtualTable")]
-    pub virtual_table: VirtualTableDocument,
+    pub key: String,
+    #[serde(rename = "virtualTable", skip_serializing_if = "Option::is_none")]
+    pub virtual_table: Option<VirtualTableDocument>,
+    #[serde(rename = "dimensionInfo", skip_serializing_if = "Option::is_none")]
+    pub dimension_info: Option<DimensionInfoDocument>,
 }
 
 impl FeatureTypeMetadata {
     #[must_use]
     pub fn virtual_table(table: VirtualTableDocument) -> Self {
-        Self {
-            entry: vec![FeatureTypeMetadataEntry {
-                key: VIRTUAL_TABLE_KEY,
-                virtual_table: table,
-            }],
+        Self::of(Some(table), &[])
+    }
+
+    /// The metadata map of a SQL view and time and elevation dimensions; `None` when empty.
+    #[must_use]
+    pub fn new(
+        table: Option<VirtualTableDocument>,
+        dimensions: &[VectorDimensionDocument],
+    ) -> Option<Self> {
+        (table.is_some() || !dimensions.is_empty()).then(|| Self::of(table, dimensions))
+    }
+
+    fn of(table: Option<VirtualTableDocument>, dimensions: &[VectorDimensionDocument]) -> Self {
+        let mut entry = Vec::new();
+        if let Some(table) = table {
+            entry.push(FeatureTypeMetadataEntry {
+                key: VIRTUAL_TABLE_KEY.to_owned(),
+                virtual_table: Some(table),
+                dimension_info: None,
+            });
+        }
+        for dimension in dimensions {
+            entry.push(FeatureTypeMetadataEntry {
+                key: dimension.name.clone(),
+                virtual_table: None,
+                dimension_info: Some(DimensionInfoDocument {
+                    enabled: true,
+                    attribute: dimension.attribute.clone(),
+                    end_attribute: dimension.end_attribute.clone(),
+                    presentation: "LIST",
+                }),
+            });
+        }
+        Self { entry }
+    }
+}
+
+/// A `time` or `elevation` dimension read from a feature type's attributes.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct VectorDimensionDocument {
+    pub name: String,
+    pub attribute: String,
+    pub end_attribute: Option<String>,
+}
+
+/// `GeoServer`'s `dimensionInfo` metadata value.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct DimensionInfoDocument {
+    pub enabled: bool,
+    pub attribute: String,
+    #[serde(rename = "endAttribute", skip_serializing_if = "Option::is_none")]
+    pub end_attribute: Option<String>,
+    pub presentation: &'static str,
+}
+
+/// Reads the `time` and `elevation` entries of `metadata.entry`. `None` when neither is present
+/// (keep the current dimensions); a disabled entry or one without an attribute is left out of the
+/// list (removes that dimension).
+fn vector_dimensions_from_json(
+    metadata: &serde_json::Value,
+) -> Result<Option<Vec<VectorDimensionDocument>>, ContractError> {
+    use serde_json::Value;
+    let entries = match metadata.get("entry") {
+        None | Some(Value::Null) => Vec::new(),
+        Some(Value::Array(items)) => items.clone(),
+        Some(item) => vec![item.clone()],
+    };
+    let text = |value: Option<&Value>| match value {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(text)) => {
+            Ok(Some(text.trim().to_owned()).filter(|text| !text.is_empty()))
+        }
+        Some(Value::Bool(flag)) => Ok(Some(flag.to_string())),
+        Some(_) => Err(ContractError::InvalidDocument),
+    };
+    let mut found = false;
+    let mut dimensions = Vec::<VectorDimensionDocument>::new();
+    for entry in &entries {
+        let Some(name) = entry
+            .get("@key")
+            .and_then(Value::as_str)
+            .filter(|key| matches!(*key, "time" | "elevation"))
+        else {
+            continue;
+        };
+        found = true;
+        let Some(info) = entry.get("dimensionInfo").filter(|info| info.is_object()) else {
+            return Err(ContractError::InvalidDocument);
+        };
+        let enabled =
+            text(info.get("enabled"))?.is_some_and(|flag| flag.eq_ignore_ascii_case("true"));
+        if let Some(attribute) = text(info.get("attribute"))?.filter(|_| enabled) {
+            if dimensions.iter().any(|dimension| dimension.name == name) {
+                return Err(ContractError::InvalidDocument);
+            }
+            dimensions.push(VectorDimensionDocument {
+                name: name.to_owned(),
+                attribute,
+                end_attribute: text(info.get("endAttribute"))?,
+            });
         }
     }
+    Ok(found.then_some(dimensions))
 }
 
 /// The metadata key `GeoServer` keeps SQL view definitions under.
@@ -404,6 +502,9 @@ pub struct FeatureTypeInput {
     /// A SQL view definition from `metadata` (JSON documents only).
     #[serde(skip)]
     pub virtual_table: Option<VirtualTableDocument>,
+    /// Time and elevation from `metadata` (JSON documents only); `None` keeps the current ones.
+    #[serde(skip)]
+    pub vector_dimensions: Option<Vec<VectorDimensionDocument>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -1824,16 +1925,19 @@ pub fn parse_feature_type_json(
     }
     let raw: serde_json::Value =
         serde_json::from_slice(input).map_err(|_| ContractError::InvalidDocument)?;
-    let virtual_table = raw
+    let metadata = raw
         .get("featureType")
-        .and_then(|feature_type| feature_type.get("metadata"))
-        .map(virtual_table_from_json)
+        .and_then(|feature_type| feature_type.get("metadata"));
+    let virtual_table = metadata.map(virtual_table_from_json).transpose()?.flatten();
+    let vector_dimensions = metadata
+        .map(vector_dimensions_from_json)
         .transpose()?
         .flatten();
     let body: FeatureTypeInputBody =
         serde_json::from_value(raw).map_err(|_| ContractError::InvalidDocument)?;
     Ok(FeatureTypeInput {
         virtual_table,
+        vector_dimensions,
         ..body.feature_type
     })
 }
@@ -1876,6 +1980,7 @@ pub fn parse_feature_type_xml(
         store: reference("store")?,
         namespace: reference("namespace")?,
         virtual_table,
+        vector_dimensions: None,
     })
 }
 
@@ -2061,12 +2166,48 @@ pub fn feature_type_xml(
             feature_type
                 .metadata
                 .as_ref()
-                .and_then(|metadata| metadata.entry.first())
-                .map(|entry| virtual_table_xml(&entry.virtual_table))
+                .map(metadata_xml)
                 .unwrap_or_default()
         ),
         max_bytes,
     )
+}
+
+/// `<metadata>` with the SQL view and the time and elevation entries.
+fn metadata_xml(metadata: &FeatureTypeMetadata) -> String {
+    use std::fmt::Write as _;
+    let mut xml = String::new();
+    for entry in &metadata.entry {
+        if let Some(table) = &entry.virtual_table {
+            // `virtual_table_xml` writes a whole `<metadata>` element around the SQL view.
+            let inner = virtual_table_xml(table);
+            xml.push_str(
+                inner
+                    .strip_prefix("<metadata>")
+                    .and_then(|rest| rest.strip_suffix("</metadata>"))
+                    .unwrap_or(&inner),
+            );
+        }
+        if let Some(info) = &entry.dimension_info {
+            let _ = write!(
+                xml,
+                "<entry key=\"{}\"><dimensionInfo><enabled>{}</enabled><attribute>{}</attribute>{}<presentation>{}</presentation></dimensionInfo></entry>",
+                xml_escape(&entry.key),
+                info.enabled,
+                xml_escape(&info.attribute),
+                info.end_attribute
+                    .as_deref()
+                    .map(|end| format!("<endAttribute>{}</endAttribute>", xml_escape(end)))
+                    .unwrap_or_default(),
+                info.presentation,
+            );
+        }
+    }
+    if xml.is_empty() {
+        xml
+    } else {
+        format!("<metadata>{xml}</metadata>")
+    }
 }
 
 /// Encodes scalar feature-type collection members in `GeoServer` XML shape.
@@ -3470,11 +3611,35 @@ mod tests {
     }
 
     #[test]
+    fn feature_type_json_reads_time_and_elevation() {
+        let body = br#"{"featureType":{"name":"quakes","metadata":{"entry":[{"@key":"time","dimensionInfo":{"enabled":true,"attribute":"obs","endAttribute":"until"}},{"@key":"elevation","dimensionInfo":{"enabled":false,"attribute":"depth"}}]}}}"#;
+        let parsed = super::parse_feature_type_json(body, 4096).unwrap();
+        assert_eq!(
+            parsed.vector_dimensions,
+            Some(vec![super::VectorDimensionDocument {
+                name: "time".into(),
+                attribute: "obs".into(),
+                end_attribute: Some("until".into()),
+            }]),
+            "a disabled dimension is left out"
+        );
+        let metadata =
+            super::FeatureTypeMetadata::new(None, &parsed.vector_dimensions.unwrap()).unwrap();
+        assert_eq!(
+            super::metadata_xml(&metadata),
+            "<metadata><entry key=\"time\"><dimensionInfo><enabled>true</enabled><attribute>obs</attribute><endAttribute>until</endAttribute><presentation>LIST</presentation></dimensionInfo></entry></metadata>"
+        );
+        let missing = br#"{"featureType":{"name":"quakes","metadata":{"entry":{"@key":"time"}}}}"#;
+        assert!(super::parse_feature_type_json(missing, 4096).is_err());
+    }
+
+    #[test]
     fn feature_type_json_reads_sql_views() {
         let body = br#"{"featureType":{"name":"big_cities","srs":"EPSG:4326","metadata":{"entry":{"@key":"JDBC_VIRTUAL_TABLE","virtualTable":{"name":"big_cities_view","sql":"select 1","escapeSql":false,"keyColumn":"id","geometry":{"name":"geom","type":"Point","srid":"4326"},"parameter":{"name":"low","defaultValue":"1000"}}}}}}"#;
         let raw: serde_json::Value = serde_json::from_slice(body).unwrap();
         let metadata = &raw["featureType"]["metadata"];
         let table = super::virtual_table_from_json(metadata).unwrap().unwrap();
+        assert_eq!(super::vector_dimensions_from_json(metadata).unwrap(), None);
         assert_eq!(table.name, "big_cities_view");
         assert_eq!(table.geometry.unwrap().srid, Some(4326));
         let parsed = super::parse_feature_type_json(body, 1 << 20).unwrap();

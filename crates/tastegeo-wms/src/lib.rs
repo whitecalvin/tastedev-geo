@@ -6,6 +6,7 @@ use futures_util::TryStreamExt;
 use tastegeo_catalog::Catalog;
 use tastegeo_crs::{AxisOrder, CrsId, OgcProtocol, ProtocolVersion, TransformLimits};
 mod contour;
+pub mod dimension;
 mod transform;
 
 use tastegeo_datastore_api::{
@@ -1126,6 +1127,16 @@ async fn load_vector_layer<S: VectorStore + ?Sized>(
         .try_collect::<Vec<_>>()
         .await
         .map_err(|error| store_error(&error))?;
+    // Time and elevation of the feature type: only the requested (or default) values are drawn.
+    let features = match catalog.resource_metadata.get(&layer.resource) {
+        Some(metadata) if !metadata.vector_dimensions.is_empty() => dimension::filter_features(
+            features,
+            &metadata.vector_dimensions,
+            &metadata.dimensions,
+            &context.dimensions,
+        ),
+        _ => features,
+    };
     Ok(LayerRenderInput {
         layer_name: requested.name.clone(),
         style_name: requested.style.clone(),
@@ -5080,6 +5091,7 @@ mod tests {
                 declared_attributes: Vec::new(),
                 dimensions: Vec::new(),
                 virtual_table: None,
+                vector_dimensions: Vec::new(),
             },
         );
         let response = get_capabilities(
@@ -5153,6 +5165,7 @@ mod tests {
                 declared_attributes: Vec::new(),
                 dimensions: Vec::new(),
                 virtual_table: None,
+                vector_dimensions: Vec::new(),
             },
         );
         catalog.resource_metadata.insert(

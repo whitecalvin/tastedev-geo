@@ -5,10 +5,27 @@ import { applyForm, formProblems, formValues, hasForm, sqlViewOf } from '@/lib/t
 describe('catalog forms', () => {
   it('reads form values from REST documents', () => {
     const doc = { featureType: { name: 'roads', nativeName: 'road_table', title: '도로', srs: 'EPSG:5186', keywords: { string: ['roads', '도로'] }, enabled: true, attributes: { attribute: [{ name: 'geom' }] } } };
-    const noView = { viewName: '', viewSql: '', viewKey: '', viewGeometry: '', viewGeometryType: '', viewSrid: '', viewParameters: '' };
+    const noView = { viewName: '', viewSql: '', viewKey: '', viewGeometry: '', viewGeometryType: '', viewSrid: '', viewParameters: '', timeAttribute: '', timeEndAttribute: '', elevationAttribute: '' };
     assert.deepEqual(formValues('feature-types', doc), { name: 'roads', nativeName: 'road_table', title: '도로', abstract: '', srs: 'EPSG:5186', keywords: 'roads, 도로', enabled: true, ...noView });
     assert.deepEqual(formValues('layers', { layer: { defaultStyle: { name: 'topp:line' }, queryable: true } }), { defaultStyle: 'topp:line', queryable: true, opaque: false, enabled: false });
     assert.ok(hasForm('workspaces') && !hasForm('styles'));
+  });
+
+  it('reads and writes time and elevation next to a SQL view', () => {
+    const doc = { featureType: { name: 'quakes', metadata: { entry: [{ '@key': 'JDBC_VIRTUAL_TABLE', virtualTable: { name: 'v', sql: 'select 1' } }, { '@key': 'time', dimensionInfo: { enabled: true, attribute: 'obs', presentation: 'LIST' } }] } } };
+    const values = formValues('feature-types', doc);
+    assert.equal(values.timeAttribute, 'obs');
+    assert.equal(values.viewSql, 'select 1');
+    const added = applyForm('feature-types', doc, { ...values, elevationAttribute: 'depth' }) as { featureType: { metadata: { entry: Array<Record<string, unknown>> } } };
+    assert.deepEqual(added.featureType.metadata.entry.map((one) => one['@key']), ['JDBC_VIRTUAL_TABLE', 'time', 'elevation']);
+    assert.deepEqual(added.featureType.metadata.entry[2].dimensionInfo, { presentation: 'LIST', attribute: 'depth', enabled: true });
+    // 컬럼을 비우면 끈 상태로 보내 서버가 지운다. SQL 뷰를 비우면 그 항목만 빠진다.
+    const cleared = applyForm('feature-types', doc, { ...values, timeAttribute: '', viewSql: '' }) as { featureType: { metadata: { entry: unknown } } };
+    assert.deepEqual(cleared.featureType.metadata.entry, [{ '@key': 'time', dimensionInfo: { enabled: false } }]);
+    // 새 문서 — 항목 하나는 객체로 붙는다.
+    const fresh = applyForm('feature-types', { featureType: { name: 'q' } }, { timeAttribute: 'obs' }) as { featureType: { metadata: { entry: unknown } } };
+    assert.deepEqual(fresh.featureType.metadata.entry, { '@key': 'time', dimensionInfo: { presentation: 'LIST', attribute: 'obs', enabled: true } });
+    assert.deepEqual(formProblems('feature-types', { name: 'q', timeEndAttribute: 'until', elevationAttribute: 'bad name' }, 'create').map((one) => one.field), ['elevationAttribute', 'timeAttribute']);
   });
 
   it('writes only its own paths and keeps the rest of the document', () => {

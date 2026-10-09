@@ -2815,6 +2815,52 @@ impl ReloadableOwsHandler {
         Ok(active.generation)
     }
 
+    /// Replaces a feature type's time and elevation dimensions (an empty list removes them).
+    ///
+    /// # Errors
+    /// Returns a stable availability, not-found, or validation error.
+    pub fn set_vector_dimensions(
+        &self,
+        workspace: &str,
+        store_name: &str,
+        local_name: &str,
+        dimensions: Vec<tastegeo_catalog::VectorDimension>,
+    ) -> Result<u64, FeatureTypeMutationError> {
+        let mut active = self
+            .active
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let Some(current) = &active.catalog else {
+            return Err(FeatureTypeMutationError::Unavailable);
+        };
+        let qualified = format!("{workspace}:{local_name}");
+        let Some(resource) = current.resources.get(&qualified) else {
+            return Err(FeatureTypeMutationError::NotFound);
+        };
+        if resource.kind != tastegeo_catalog::ResourceKind::Feature
+            || resource.store != format!("{workspace}:{store_name}")
+        {
+            return Err(FeatureTypeMutationError::NotFound);
+        }
+        let mut next = current.as_ref().clone();
+        let metadata = next.resource_metadata.entry(qualified).or_insert_with(|| {
+            tastegeo_catalog::ResourceMetadata {
+                title: local_name.to_owned(),
+                ..tastegeo_catalog::ResourceMetadata::default()
+            }
+        });
+        if dimensions.is_empty() {
+            // The values found at the last rebuild go with the definitions.
+            metadata.dimensions.clear();
+        }
+        metadata.vector_dimensions = dimensions;
+        next.validate()
+            .map_err(|_| FeatureTypeMutationError::Invalid)?;
+        self.publish_catalog(&mut active, next)?;
+        active.generation += 1;
+        Ok(active.generation)
+    }
+
     /// Removes a feature resource, optionally removing its publishing layers.
     ///
     /// # Errors
@@ -10035,6 +10081,7 @@ pub async fn bootstrap_ows_from_data_dir_with_runtime_backends(
     let store_issues = assembly.issues.clone();
     let mut active_catalog = active_catalog(&imported.catalog, &assembly)?;
     annotate_raster_dimensions(&mut active_catalog, &assembly, limits).await;
+    annotate_vector_dimensions(&mut active_catalog, &assembly, limits).await;
     let handler = build_catalog_ows_handler(
         active_catalog.clone(),
         assembly,
@@ -10084,6 +10131,7 @@ pub async fn bootstrap_ows_from_catalog_with_runtime_backends(
     let store_issues = assembly.issues.clone();
     let mut active_catalog = active_catalog(&source, &assembly)?;
     annotate_raster_dimensions(&mut active_catalog, &assembly, limits).await;
+    annotate_vector_dimensions(&mut active_catalog, &assembly, limits).await;
     let handler = build_catalog_ows_handler(
         active_catalog.clone(),
         assembly,
@@ -10437,6 +10485,72 @@ fn active_catalog(
     Ok(active)
 }
 
+/// Records the values of feature types' time and elevation attributes (their vector dimensions)
+/// in the resource metadata, so WMS capabilities and requests use them.
+async fn annotate_vector_dimensions(
+    catalog: &mut tastegeo_catalog::Catalog,
+    assembly: &StoreAssembly,
+    limits: &OwsBootstrapLimits,
+) {
+    let context =
+        tastegeo_datastore_api::QueryContext::new("bootstrap-dimensions", limits.max_features);
+    let wanted = catalog
+        .resource_metadata
+        .iter()
+        .filter(|(_, metadata)| !metadata.vector_dimensions.is_empty())
+        .filter_map(|(key, metadata)| {
+            catalog
+                .resources
+                .get(key)
+                .filter(|resource| resource.kind == tastegeo_catalog::ResourceKind::Feature)
+                .map(|resource| {
+                    (
+                        key.clone(),
+                        resource.name.clone(),
+                        resource.store.clone(),
+                        metadata.vector_dimensions.clone(),
+                    )
+                })
+        })
+        .collect::<Vec<_>>();
+    for (key, type_name, store, dimensions) in wanted {
+        let Some(store) = assembly.vector_stores.get(&store) else {
+            continue;
+        };
+        let properties = dimensions
+            .iter()
+            .flat_map(|dimension| {
+                std::iter::once(dimension.attribute.clone()).chain(dimension.end_attribute.clone())
+            })
+            .collect::<Vec<_>>();
+        let query = tastegeo_datastore_api::Query {
+            type_name,
+            properties: Some(properties),
+            predicate: None,
+            bbox: None,
+            sort: Vec::new(),
+            offset: 0,
+            limit: Some(limits.max_features),
+        };
+        let Ok(stream) = store.query(&context, query).await else {
+            continue;
+        };
+        let Ok(features) = tastegeo_datastore_api::BoundedFeatureStream::new(stream, &context)
+            .try_collect::<Vec<_>>()
+            .await
+        else {
+            continue;
+        };
+        let resolved = dimensions
+            .iter()
+            .filter_map(|dimension| tastegeo_wms::dimension::resolve(dimension, &features))
+            .collect::<Vec<_>>();
+        if let Some(metadata) = catalog.resource_metadata.get_mut(&key) {
+            metadata.dimensions = resolved;
+        }
+    }
+}
+
 /// Records the time and elevation of indexed mosaics in the resource metadata, so WMS
 /// capabilities advertise them.
 async fn annotate_raster_dimensions(
@@ -10516,6 +10630,39 @@ fn catalog_virtual_table(
 }
 
 /// Catalog SQL view metadata as a REST document.
+fn catalog_vector_dimensions(
+    documents: &[tastegeo_rest_api::VectorDimensionDocument],
+) -> Vec<tastegeo_catalog::VectorDimension> {
+    documents
+        .iter()
+        .map(|document| tastegeo_catalog::VectorDimension {
+            name: document.name.clone(),
+            attribute: document.attribute.clone(),
+            end_attribute: document.end_attribute.clone(),
+        })
+        .collect()
+}
+
+/// The REST `metadata` map of a feature type: its SQL view and time and elevation dimensions.
+fn feature_type_metadata_document(
+    metadata: Option<&tastegeo_catalog::ResourceMetadata>,
+) -> Option<tastegeo_rest_api::FeatureTypeMetadata> {
+    let metadata = metadata?;
+    let dimensions = metadata
+        .vector_dimensions
+        .iter()
+        .map(|dimension| tastegeo_rest_api::VectorDimensionDocument {
+            name: dimension.name.clone(),
+            attribute: dimension.attribute.clone(),
+            end_attribute: dimension.end_attribute.clone(),
+        })
+        .collect::<Vec<_>>();
+    tastegeo_rest_api::FeatureTypeMetadata::new(
+        metadata.virtual_table.as_ref().map(virtual_table_document),
+        &dimensions,
+    )
+}
+
 fn virtual_table_document(
     table: &tastegeo_catalog::VirtualTable,
 ) -> tastegeo_rest_api::VirtualTableDocument {
@@ -24092,15 +24239,7 @@ async fn rest_feature_type(
             namespace: tastegeo_rest_api::WorkspaceName {
                 name: workspace.clone(),
             },
-            metadata: catalog
-                .resource_metadata
-                .get(&resource.name)
-                .and_then(|metadata| metadata.virtual_table.as_ref())
-                .map(|table| {
-                    tastegeo_rest_api::FeatureTypeMetadata::virtual_table(virtual_table_document(
-                        table,
-                    ))
-                }),
+            metadata: feature_type_metadata_document(catalog.resource_metadata.get(&resource.name)),
         },
     };
     emit_rest_success(
@@ -24119,6 +24258,10 @@ async fn rest_feature_type(
     }
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "one handler checks the document, the store and the SQL view and dimensions"
+)]
 async fn rest_create_feature_type(
     State(state): State<AppState>,
     axum::extract::Path((workspace, store)): axum::extract::Path<(String, String)>,
@@ -24184,15 +24327,25 @@ async fn rest_create_feature_type(
     else {
         return (StatusCode::BAD_REQUEST, "invalid srs").into_response();
     };
+    let dimensions = document
+        .vector_dimensions
+        .as_deref()
+        .map(catalog_vector_dimensions);
     match apply_catalog_mutation(&state, runtime, |staged| {
-        staged.create_feature_type(
+        let generation = staged.create_feature_type(
             &workspace,
             &store,
             &document.name,
             native_name,
             srs,
             virtual_table,
-        )
+        )?;
+        match dimensions {
+            Some(dimensions) if !dimensions.is_empty() => {
+                staged.set_vector_dimensions(&workspace, &store, &document.name, dimensions)
+            }
+            _ => Ok(generation),
+        }
     })
     .await
     {
@@ -24273,8 +24426,12 @@ async fn rest_update_feature_type(
         },
         None => None,
     };
+    let dimensions = document
+        .vector_dimensions
+        .as_deref()
+        .map(catalog_vector_dimensions);
     match apply_catalog_mutation(&state, runtime, |staged| {
-        staged.update_feature_type(
+        let generation = staged.update_feature_type(
             &workspace,
             &store,
             name,
@@ -24282,7 +24439,11 @@ async fn rest_update_feature_type(
             document.native_name,
             srs,
             document.virtual_table.as_ref().map(catalog_virtual_table),
-        )
+        )?;
+        match dimensions {
+            Some(dimensions) => staged.set_vector_dimensions(&workspace, &store, name, dimensions),
+            None => Ok(generation),
+        }
     })
     .await
     {
@@ -31823,6 +31984,187 @@ mod tests {
         write(
             root.join("data/photo.pgw"),
             "0.5\n0\n0\n-0.5\n126.25\n37.75\n",
+        );
+    }
+
+    /// A feature type with a `time` dimension advertises its dates and draws only the requested
+    /// (or latest) date's features.
+    #[tokio::test]
+    #[allow(clippy::too_many_lines)]
+    async fn vector_time_dimension_filters_the_map() {
+        let root = tempfile::tempdir().unwrap();
+        let workspace = root.path().join("workspaces/demo");
+        for folder in ["quakes/quakes", "styles"] {
+            std::fs::create_dir_all(workspace.join(folder)).unwrap();
+        }
+        std::fs::create_dir_all(root.path().join("data")).unwrap();
+        let write = |path: std::path::PathBuf, text: &str| std::fs::write(path, text).unwrap();
+        write(
+            workspace.join("workspace.xml"),
+            "<workspace><name>demo</name></workspace>",
+        );
+        write(
+            workspace.join("namespace.xml"),
+            "<namespace><prefix>demo</prefix><uri>urn:demo</uri></namespace>",
+        );
+        write(
+            workspace.join("quakes/datastore.xml"),
+            r#"<dataStore><name>quakes</name><type>Shapefile</type><connectionParameters><entry key="url">file:data/quakes.shp</entry></connectionParameters></dataStore>"#,
+        );
+        write(
+            workspace.join("quakes/quakes/featuretype.xml"),
+            r#"<featureType><name>quakes</name><nativeName>quakes</nativeName><srs>EPSG:4326</srs><metadata><entry key="time"><dimensionInfo><enabled>true</enabled><attribute>obs</attribute></dimensionInfo></entry></metadata></featureType>"#,
+        );
+        write(
+            workspace.join("quakes/quakes/layer.xml"),
+            "<layer><defaultStyle><name>dot</name></defaultStyle></layer>",
+        );
+        write(
+            workspace.join("styles/dot.sld"),
+            "<StyledLayerDescriptor><Rule><PointSymbolizer><Graphic><Mark><WellKnownName>square</WellKnownName><Fill><CssParameter name=\"fill\">#FF0000</CssParameter></Fill></Mark><Size>6</Size></Graphic></PointSymbolizer></Rule></StyledLayerDescriptor>",
+        );
+        // Three points at longitudes 1, 2, 3 (latitude 1), observed on three days.
+        let points = [(1.0_f64, "20260101"), (2.0, "20260102"), (3.0, "20260103")];
+        let mut shp = Vec::new();
+        let mut shx = Vec::new();
+        let header = |length_words: i32| {
+            let mut out = Vec::new();
+            out.extend_from_slice(&9994_i32.to_be_bytes());
+            out.extend_from_slice(&[0; 20]);
+            out.extend_from_slice(&length_words.to_be_bytes());
+            out.extend_from_slice(&1000_i32.to_le_bytes());
+            out.extend_from_slice(&1_i32.to_le_bytes());
+            for value in [1.0_f64, 1.0, 3.0, 1.0, 0.0, 0.0, 0.0, 0.0] {
+                out.extend_from_slice(&value.to_le_bytes());
+            }
+            out
+        };
+        let count = i32::try_from(points.len()).unwrap();
+        shp.extend(header(50 + count * 14));
+        shx.extend(header(50 + count * 4));
+        for (index, (x, _)) in points.iter().enumerate() {
+            let number = i32::try_from(index).unwrap();
+            shx.extend_from_slice(&(50 + number * 14).to_be_bytes());
+            shx.extend_from_slice(&10_i32.to_be_bytes());
+            shp.extend_from_slice(&(number + 1).to_be_bytes());
+            shp.extend_from_slice(&10_i32.to_be_bytes());
+            shp.extend_from_slice(&1_i32.to_le_bytes());
+            shp.extend_from_slice(&x.to_le_bytes());
+            shp.extend_from_slice(&1.0_f64.to_le_bytes());
+        }
+        let mut dbf = vec![3, 126, 1, 1];
+        dbf.extend_from_slice(&u32::try_from(points.len()).unwrap().to_le_bytes());
+        dbf.extend_from_slice(&65_u16.to_le_bytes());
+        dbf.extend_from_slice(&9_u16.to_le_bytes());
+        dbf.extend_from_slice(&[0; 20]);
+        let mut field = b"obs".to_vec();
+        field.resize(11, 0);
+        dbf.extend_from_slice(&field);
+        dbf.push(b'D');
+        dbf.extend_from_slice(&[0; 4]);
+        dbf.push(8);
+        dbf.push(0);
+        dbf.extend_from_slice(&[0; 14]);
+        dbf.push(0x0d);
+        for (_, date) in points {
+            dbf.push(b' ');
+            dbf.extend_from_slice(date.as_bytes());
+        }
+        dbf.push(0x1a);
+        std::fs::write(root.path().join("data/quakes.shp"), shp).unwrap();
+        std::fs::write(root.path().join("data/quakes.shx"), shx).unwrap();
+        std::fs::write(root.path().join("data/quakes.dbf"), dbf).unwrap();
+        write(
+            root.path().join("data/quakes.prj"),
+            "GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563]],AUTHORITY[\"EPSG\",\"4326\"]]",
+        );
+
+        let bootstrap = bootstrap_ows_from_data_dir_with_runtime_backends(
+            root.path(),
+            "https://example.invalid/ows".into(),
+            1024 * 1024,
+            &OwsBootstrapLimits::default(),
+            None,
+            None,
+            None,
+        )
+        .await
+        .unwrap();
+        assert!(
+            bootstrap.store_issues.is_empty(),
+            "{:?}",
+            bootstrap.store_issues
+        );
+        let policy = Policy::new(vec![tastegeo_security::Grant {
+            role: "reader".into(),
+            action: Action::Read,
+            resource: SecuredResource {
+                service: "WMS".into(),
+                workspace: None,
+                layer: None,
+            },
+        }]);
+        let state = AppState::new(RequestLimits::default())
+            .with_security(Arc::new(TestAuthenticator), Arc::new(policy))
+            .with_ows_handler(Arc::new(ReloadableOwsHandler::new(bootstrap.handler)));
+        state.set_ready(true);
+        let app = router(state);
+        let get = |uri: String| {
+            let app = app.clone();
+            async move {
+                let response = app
+                    .oneshot(Request::get(uri).body(Body::empty()).unwrap())
+                    .await
+                    .unwrap();
+                let status = response.status();
+                (
+                    status,
+                    to_bytes(response.into_body(), 4 * 1024 * 1024)
+                        .await
+                        .unwrap()
+                        .to_vec(),
+                )
+            }
+        };
+        let (status, capabilities) =
+            get("/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetCapabilities".into()).await;
+        let capabilities = String::from_utf8_lossy(&capabilities).into_owned();
+        assert_eq!(status, StatusCode::OK);
+        assert!(
+            capabilities.contains(
+                "2026-01-01T00:00:00.000Z,2026-01-02T00:00:00.000Z,2026-01-03T00:00:00.000Z"
+            ),
+            "{capabilities}"
+        );
+        assert!(
+            capabilities.contains("default=\"2026-01-03T00:00:00.000Z\""),
+            "{capabilities}"
+        );
+
+        let red = |png: &[u8], x: usize| {
+            let mut reader = png::Decoder::new(png).read_info().unwrap();
+            let mut pixels = vec![0; reader.output_buffer_size()];
+            reader.next_frame(&mut pixels).unwrap();
+            let at = (10 * 40 + x) * 4;
+            pixels[at] == 255 && pixels[at + 1] == 0 && pixels[at + 3] == 255
+        };
+        let map = "/wms?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=demo:quakes&STYLES=&SRS=EPSG:4326&BBOX=0,0,4,2&WIDTH=40&HEIGHT=20&FORMAT=image/png&TRANSPARENT=TRUE";
+        let (status, png) = get(map.into()).await;
+        assert_eq!(status, StatusCode::OK, "{}", String::from_utf8_lossy(&png));
+        assert_eq!(
+            [red(&png, 10), red(&png, 20), red(&png, 30)],
+            [false, false, true],
+            "the latest day by default"
+        );
+        let (_, png) = get(format!("{map}&TIME=2026-01-01")).await;
+        assert_eq!(
+            [red(&png, 10), red(&png, 20), red(&png, 30)],
+            [true, false, false]
+        );
+        let (_, png) = get(format!("{map}&TIME=2026-01-01/2026-01-02")).await;
+        assert_eq!(
+            [red(&png, 10), red(&png, 20), red(&png, 30)],
+            [true, true, false]
         );
     }
 
@@ -42988,6 +43330,49 @@ mod tests {
         assert_eq!(
             catalog.resources["demo:big_cities"].native_name.as_deref(),
             Some("cities_view_2")
+        );
+
+        // Time and elevation come in as `dimensionInfo` entries next to the SQL view.
+        let (status, body) = send(
+            "PUT",
+            "/rest/workspaces/demo/datastores/postgis/featuretypes/big_cities.json",
+            r#"{"featureType":{"name":"big_cities","metadata":{"entry":[{"@key":"time","dimensionInfo":{"enabled":true,"attribute":"founded"}}]}}}"#,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let catalog = runtime.catalog_snapshot().unwrap().1;
+        let metadata = &catalog.resource_metadata["demo:big_cities"];
+        assert_eq!(metadata.vector_dimensions[0].attribute, "founded");
+        assert!(metadata.virtual_table.is_some(), "the SQL view stays");
+        let (_, xml) = send(
+            "GET",
+            "/rest/workspaces/demo/datastores/postgis/featuretypes/big_cities.xml",
+            "",
+        )
+        .await;
+        assert!(xml.contains("</virtualTable></entry><entry key=\"time\"><dimensionInfo><enabled>true</enabled><attribute>founded</attribute>"), "{xml}");
+        let (status, _) = send(
+            "PUT",
+            "/rest/workspaces/demo/datastores/postgis/featuretypes/big_cities.json",
+            r#"{"featureType":{"name":"big_cities","metadata":{"entry":{"@key":"time","dimensionInfo":{"enabled":false}}}}}"#,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        let catalog = runtime.catalog_snapshot().unwrap().1;
+        assert_eq!(
+            catalog.resource_metadata["demo:big_cities"].vector_dimensions,
+            Vec::new()
+        );
+        let (status, _) = send(
+            "PUT",
+            "/rest/workspaces/demo/datastores/postgis/featuretypes/big_cities.json",
+            r#"{"featureType":{"name":"big_cities","metadata":{"entry":{"@key":"time","dimensionInfo":{"enabled":true,"attribute":"bad name"}}}}}"#,
+        )
+        .await;
+        assert_eq!(
+            status,
+            StatusCode::BAD_REQUEST,
+            "an unsafe column name is refused"
         );
         // GeoServer XML documents carry the view in their metadata too.
         let xml = app
