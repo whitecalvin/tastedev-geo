@@ -5,3 +5,4 @@
      내부 호스트 · IP · 경로 · 계획 번호 · chore/docs/test 류는 적지 않는다(적어도 출시 도구가 뺀다). 비어 있으면 절을 넣지 않는다. -->
 - 관리 콘솔 「데이터 올리기」에서 Shapefile(zip) · GeoPackage · GeoTIFF 를 올리면 저장소와 레이어를 바로 만듭니다.
 - 피처 타입에 시간 · 높이 컬럼을 지정하면 WMS 의 TIME · ELEVATION 으로 피처를 거르고, 능력 문서에 값 목록을 알립니다.
+- 스타일에 MBStyle(Mapbox GL 스타일 JSON)을 올리거나 관리 콘솔에 붙여 넣으면 SLD 로 바꿔 저장합니다.

@@ -10,10 +10,12 @@ use thiserror::Error;
 
 mod convert;
 mod css;
+mod mbstyle;
 mod ysld;
 
 pub use convert::{ConvertError, ConvertedStyle};
 pub use css::css_to_sld;
+pub use mbstyle::mbstyle_to_sld;
 pub use ysld::ysld_to_sld;
 
 pub const COMPONENT: &str = "style";

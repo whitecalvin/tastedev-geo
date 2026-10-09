@@ -2,6 +2,7 @@ import { audited, requireApiUser, apiErrorResponse } from '@/lib/tastegeo/auth';
 import { createResourcePath, isResourceId, isStyleResource, resourcePath, resourceDefinitions } from '@/lib/tastegeo/resources';
 import { scopeSchema, validateResourceName, validateResourcePayload } from '@/lib/tastegeo/schemas';
 import { tasteGeoRequest } from '@/lib/tastegeo/client';
+import { STYLE_CONTENT_TYPE, styleFormatOf } from '@/lib/tastegeo/style-format';
 import { translatorFor } from '@/lib/i18n/server';
 import { captureEdit, recordEdit } from '@/lib/catalog-bundle/edit-snapshot';
 
@@ -39,7 +40,7 @@ async function postHandler(request: Request, context: { params: Promise<{ resour
     const wrapper = resourceDefinitions[resource].itemPath[0];
     const created = isStyle ? name : (payload as Record<string, { name?: unknown } | undefined>)?.[wrapper]?.name;
     const captured = typeof created === 'string' && created ? await captureEdit('create', resource, scope, created) : null;
-    const response = await tasteGeoRequest(target.path, { method: 'POST', headers: { 'content-type': isStyle ? 'application/vnd.ogc.sld+xml' : 'application/json' }, body: isStyle ? String(payload) : JSON.stringify(payload) }, target.query);
+    const response = await tasteGeoRequest(target.path, { method: 'POST', headers: { 'content-type': isStyle ? STYLE_CONTENT_TYPE[styleFormatOf(String(payload))] : 'application/json' }, body: isStyle ? String(payload) : JSON.stringify(payload) }, target.query);
     if (typeof created === 'string' && created) await recordEdit('create', resource, scope, created, captured);
     return new Response(response.body, { status: response.status, headers: { 'content-type': response.headers.get('content-type') ?? 'application/json' } });
   } catch (error) { return apiErrorResponse(error); }

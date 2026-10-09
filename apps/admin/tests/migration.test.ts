@@ -41,6 +41,7 @@ describe('migration check', () => {
     assert.equal(classifyStyle('css', { style: { format: 'css' } }).type, 'CSS');
     assert.equal(classifyStyle('css', { style: { format: 'css' } }).verdict, 'partial');
     assert.equal(classifyStyle('ysld', { style: { format: 'ysld' } }).verdict, 'partial');
+    assert.equal(classifyStyle('glow', { style: { format: 'mbstyle' } }).verdict, 'partial');
     assert.equal(classifyStyle('mb', { style: { format: 'mbstyle' } }).verdict, 'unsupported');
   });
 

@@ -95,11 +95,11 @@ export function classifyLayerGroup(name: string, group: unknown): MigrationItem 
     : { kind: 'layergroup', name, type: mode, verdict: 'unsupported', reason: kf('{0} 모드는 가져오지 않습니다. NAMED 나 SINGLE 로 바꾸세요.', mode) };
 }
 
-/** 스타일 — SLD 는 그대로, GeoServer CSS · YSLD 는 SLD 로 바꿔 받는다. */
+/** 스타일 — SLD 는 그대로, GeoServer CSS · YSLD · MBStyle 은 SLD 로 바꿔 받는다. */
 export function classifyStyle(name: string, style: unknown): MigrationItem {
   const format = String((style as { style?: { format?: unknown } } | null)?.style?.format ?? 'sld').toLowerCase();
   if (format === 'sld') return { kind: 'style', name, type: 'SLD', verdict: 'supported', reason: k('그대로 옮겨집니다(styles 폴더의 .sld).') };
-  if (format === 'css' || format === 'ysld') {
+  if (format === 'css' || format === 'ysld' || format === 'mbstyle') {
     return { kind: 'style', name, type: format.toUpperCase(), verdict: 'partial', reason: k('SLD 로 바꿔 받습니다. z-index · 렌더링 변환은 빠지니 지도 미리보기로 확인하세요.') };
   }
   return { kind: 'style', name, type: format.toUpperCase(), verdict: 'unsupported', reason: kf('{0} 스타일은 그리지 않습니다. GeoServer 에서 SLD 로 내보내 바꾸세요.', format.toUpperCase()) };

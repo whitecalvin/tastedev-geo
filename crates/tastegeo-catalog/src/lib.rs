@@ -1605,7 +1605,7 @@ fn import_styles(
             .and_then(std::ffi::OsStr::to_str)
             .map(str::to_ascii_lowercase)
             .unwrap_or_default();
-        let convertible = matches!(extension.as_str(), "css" | "ysld" | "yaml" | "yml");
+        let convertible = matches!(extension.as_str(), "css" | "ysld" | "yaml" | "yml" | "json");
         if filename_path.file_name().and_then(std::ffi::OsStr::to_str) != Some(filename)
             || (extension != "sld" && !convertible)
             || !valid_catalog_name(local_name)
@@ -1691,10 +1691,11 @@ fn import_styles(
             continue;
         };
         let local_name = name.rsplit(':').next().unwrap_or(&name);
-        let result = if extension == "css" {
-            tastegeo_style::css_to_sld(local_name, &text)
-        } else {
-            tastegeo_style::ysld_to_sld(local_name, &text)
+        let result = match extension.as_str() {
+            "css" => tastegeo_style::css_to_sld(local_name, &text),
+            // `GeoServer` keeps MBStyle styles as `.json`.
+            "json" => tastegeo_style::mbstyle_to_sld(local_name, &text),
+            _ => tastegeo_style::ysld_to_sld(local_name, &text),
         };
         let Ok(result) = result else {
             issues.push(issue(entry, "style-conversion-failed"));

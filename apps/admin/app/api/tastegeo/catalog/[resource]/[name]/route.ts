@@ -2,6 +2,7 @@ import { audited, auditBefore, requireApiUser, apiErrorResponse } from '@/lib/ta
 import { isResourceId, resourcePath, isStyleResource } from '@/lib/tastegeo/resources';
 import { scopeSchema, validateResourceName, validateResourcePayload } from '@/lib/tastegeo/schemas';
 import { tasteGeoRequest } from '@/lib/tastegeo/client';
+import { STYLE_CONTENT_TYPE, styleFormatOf } from '@/lib/tastegeo/style-format';
 import { translatorFor } from '@/lib/i18n/server';
 import { captureEdit, recordEdit } from '@/lib/catalog-bundle/edit-snapshot';
 
@@ -28,7 +29,7 @@ async function forward(request: Request, context: { params: Promise<{ resource: 
     if (method === 'PUT') {
       const body = await request.json() as { payload?: unknown };
       const payload = validateResourcePayload(resource, body.payload);
-      init.headers = { ...init.headers, 'content-type': rawStyle ? 'application/vnd.ogc.sld+xml' : 'application/json' };
+      init.headers = { ...init.headers, 'content-type': rawStyle ? STYLE_CONTENT_TYPE[styleFormatOf(String(payload))] : 'application/json' };
       init.body = rawStyle ? String(payload) : JSON.stringify(payload);
     }
     if (method !== 'GET') {

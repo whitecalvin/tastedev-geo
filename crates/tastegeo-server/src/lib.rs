@@ -21562,6 +21562,7 @@ enum StyleFormat {
     Sld,
     Css,
     Ysld,
+    MbStyle,
 }
 
 /// The style language of a REST style body, from its content type (as `GeoServer` names them).
@@ -21579,11 +21580,12 @@ fn style_format(headers: &HeaderMap) -> Option<StyleFormat> {
         | "application/x-yaml"
         | "application/yaml"
         | "text/yaml" => Some(StyleFormat::Ysld),
+        "application/vnd.geoserver.mbstyle+json" => Some(StyleFormat::MbStyle),
         _ => None,
     }
 }
 
-/// A REST style body as SLD: SLD is validated, `GeoServer` CSS and YSLD are converted.
+/// A REST style body as SLD: SLD is validated, `GeoServer` CSS, YSLD and `MBStyle` are converted.
 fn style_document(
     headers: &HeaderMap,
     body: &[u8],
@@ -21608,10 +21610,10 @@ fn style_document(
     }
     let text = std::str::from_utf8(body)
         .map_err(|_| (StatusCode::BAD_REQUEST, "style must be UTF-8".to_owned()))?;
-    let converted = if format == StyleFormat::Css {
-        tastegeo_style::css_to_sld(name, text)
-    } else {
-        tastegeo_style::ysld_to_sld(name, text)
+    let converted = match format {
+        StyleFormat::Css => tastegeo_style::css_to_sld(name, text),
+        StyleFormat::MbStyle => tastegeo_style::mbstyle_to_sld(name, text),
+        StyleFormat::Ysld | StyleFormat::Sld => tastegeo_style::ysld_to_sld(name, text),
     }
     .map_err(|error| (StatusCode::BAD_REQUEST, error.to_string()))?;
     Ok(converted.sld)
@@ -21711,7 +21713,7 @@ async fn style_update(
     headers: HeaderMap,
     body: axum::body::Bytes,
 ) -> Response {
-    let Some(name) = [".sld", ".css", ".ysld", ".yaml"]
+    let Some(name) = [".sld", ".css", ".ysld", ".yaml", ".mbstyle"]
         .iter()
         .find_map(|suffix| name.strip_suffix(suffix))
     else {
@@ -39887,7 +39889,7 @@ mod tests {
 
     /// `GeoServer` CSS and YSLD styles in a data directory are converted to SLD and draw.
     #[tokio::test]
-    async fn data_dir_css_and_ysld_styles_import_and_draw() {
+    async fn data_dir_css_ysld_and_mbstyle_styles_import_and_draw() {
         let data = tempfile::tempdir().unwrap();
         let root = data.path();
         write_raster_formats_data_dir(root);
@@ -39910,6 +39912,16 @@ mod tests {
         std::fs::write(
             styles.join("shade.yaml"),
             "title: Shade\nsymbolizers:\n- raster:\n    opacity: 0.5\n",
+        )
+        .unwrap();
+        std::fs::write(
+            styles.join("glow.xml"),
+            "<style><id>style-glow</id><name>glow</name><format>mbstyle</format><filename>glow.json</filename></style>",
+        )
+        .unwrap();
+        std::fs::write(
+            styles.join("glow.json"),
+            r#"{"version":8,"name":"Glow","layers":[{"id":"dem","type":"raster","paint":{"raster-opacity":0.7}}]}"#,
         )
         .unwrap();
         std::fs::write(
@@ -39945,6 +39957,10 @@ mod tests {
         assert_eq!(
             bootstrap.catalog.styles["demo:shade"].title.as_deref(),
             Some("Shade")
+        );
+        assert_eq!(
+            bootstrap.catalog.styles["demo:glow"].title.as_deref(),
+            Some("Glow")
         );
         let policy = Policy::new(vec![tastegeo_security::Grant {
             role: "reader".into(),
@@ -45596,7 +45612,8 @@ mod tests {
 
     /// `GeoServer` CSS and YSLD styles posted over REST are stored and served as SLD.
     #[tokio::test]
-    async fn rest_styles_accept_css_and_ysld() {
+    #[allow(clippy::too_many_lines)]
+    async fn rest_styles_accept_css_ysld_and_mbstyle() {
         let runtime = Arc::new(ReloadableOwsHandler::new_with_catalog(
             Arc::new(NamedOwsHandler("ows")),
             tastegeo_catalog::Catalog::default(),
@@ -45650,8 +45667,25 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(response.status(), StatusCode::CREATED);
+        let mbstyle = r##"{"version":8,"name":"Parks","layers":[{"id":"parks","type":"fill","paint":{"fill-color":"#00aa00"}}]}"##;
+        let response = app
+            .clone()
+            .oneshot(send(
+                "POST",
+                "/rest/styles?name=parks",
+                "application/vnd.geoserver.mbstyle+json",
+                mbstyle,
+            ))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::CREATED);
         let catalog = runtime.catalog_snapshot().unwrap().1;
         assert!(catalog.styles["roads"].source.contains("<LineSymbolizer>"));
+        assert!(
+            catalog.styles["parks"]
+                .source
+                .contains("<CssParameter name=\"fill\">#00aa00</CssParameter>")
+        );
         assert!(catalog.styles["roads"].source.contains("<ogc:Not>"));
         assert!(
             catalog.styles["places"]

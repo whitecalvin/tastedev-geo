@@ -2880,6 +2880,7 @@ version = "0.1.0"
 dependencies = [
  "quick-xml",
  "regex",
+ "serde_json",
  "tastegeo-filter",
  "thiserror",
  "yaml-rust2",
