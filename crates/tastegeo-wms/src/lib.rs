@@ -1812,6 +1812,10 @@ pub fn execute_feature_info(
     )
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "one bounded loop checks every layer's hits under shared limits"
+)]
 fn collect_vector_feature_info_hits(
     plan: &FeatureInfoPlan,
     inputs: &[LayerRenderInput],
@@ -1843,6 +1847,24 @@ fn collect_vector_feature_info_hits(
             || input.schema.crs != Some(input.source_crs)
         {
             return Err(WmsError::InvalidLayerInput);
+        }
+        // A transformed layer answers with what the map draws: stacked points, or the heat value.
+        if let Some(transformation) = input
+            .style
+            .rules
+            .iter()
+            .find_map(|rule| rule.transformation.as_ref())
+        {
+            hits.extend(transformed_feature_info_hits(
+                plan,
+                input,
+                transformation,
+                viewport,
+                limits,
+                &mut render_work,
+                render_pixels,
+            )?);
+            continue;
         }
         let geometry_attribute = input
             .schema
@@ -1910,6 +1932,121 @@ fn collect_vector_feature_info_hits(
                 if layer_count == plan.feature_count {
                     break;
                 }
+            }
+        }
+    }
+    Ok(hits)
+}
+
+/// `GetFeatureInfo` on a layer drawn through a rendering transformation: the stacked point under
+/// the click (with `count`), or the heat map's value (0–1) at the clicked pixel.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the hit test's shared limits and work counters"
+)]
+fn transformed_feature_info_hits(
+    plan: &FeatureInfoPlan,
+    input: &LayerRenderInput,
+    transformation: &tastegeo_style::Transformation,
+    viewport: tastegeo_render::Viewport,
+    limits: FeatureInfoLimits,
+    render_work: &mut u64,
+    render_pixels: u64,
+) -> Result<Vec<FeatureInfoHit>, WmsError> {
+    if !transform::supported(transformation) {
+        return Err(WmsError::RenderFailure);
+    }
+    let geometry_attribute = input
+        .schema
+        .geometry_attribute
+        .as_ref()
+        .ok_or(WmsError::InvalidLayerInput)?;
+    let mut features = Vec::with_capacity(input.features.len());
+    for feature in &input.features {
+        let Some(Value::Geometry(geometry)) = feature.values.get(geometry_attribute) else {
+            continue;
+        };
+        let projected = tastegeo_render::reproject_geometry_for_map(
+            geometry,
+            input.source_crs,
+            plan.map.crs,
+            limits.max_coordinates,
+        )
+        .map_err(|_| WmsError::RenderFailure)?;
+        features.push(tastegeo_render::RenderFeature {
+            feature: feature.clone(),
+            geometry: projected,
+        });
+    }
+    let frame = transform::MapFrame {
+        bbox: plan.map.bbox,
+        width: plan.map.width,
+        height: plan.map.height,
+    };
+    if transform::is_heatmap(transformation) {
+        let surface = transform::heatmap(transformation, &features, frame);
+        let at = usize::try_from(plan.pixel_y)
+            .ok()
+            .zip(usize::try_from(plan.pixel_x).ok())
+            .and_then(|(row, column)| {
+                surface.get(row * usize::try_from(plan.map.width).ok()? + column)
+            })
+            .copied()
+            .unwrap_or(0.0);
+        if at <= 0.0 {
+            return Ok(Vec::new());
+        }
+        let span_x = plan.map.bbox.max_x - plan.map.bbox.min_x;
+        let span_y = plan.map.bbox.max_y - plan.map.bbox.min_y;
+        let point = tastegeo_geometry::Geometry::Point(Some(tastegeo_geometry::Coordinate::xy(
+            plan.map.bbox.min_x
+                + (f64::from(plan.pixel_x) + 0.5) / f64::from(plan.map.width) * span_x,
+            plan.map.bbox.max_y
+                - (f64::from(plan.pixel_y) + 0.5) / f64::from(plan.map.height) * span_y,
+        )));
+        return Ok(vec![FeatureInfoHit {
+            layer: input.layer_name.clone(),
+            feature: Feature {
+                id: format!("{}.heatmap", input.layer_name),
+                values: std::collections::BTreeMap::from([
+                    ("geom".to_owned(), Value::Geometry(point.clone())),
+                    ("value".to_owned(), Value::Float64(f64::from(at))),
+                ]),
+            },
+            geometry: point,
+            geometry_attribute: "geom".into(),
+        }]);
+    }
+    let (mut schema, stacked) = transform::point_stacker(transformation, &features, frame);
+    schema.crs = Some(plan.map.crs);
+    let stacked_input = LayerRenderInput {
+        layer_name: input.layer_name.clone(),
+        style_name: input.style_name.clone(),
+        schema,
+        features: Vec::new(),
+        style: input.style.clone(),
+        source_crs: plan.map.crs,
+    };
+    let mut hits = Vec::new();
+    for stack in stacked {
+        if rendered_feature_hits(
+            &stacked_input,
+            &stack.feature,
+            &stack.geometry,
+            viewport,
+            plan,
+            limits,
+            render_work,
+            render_pixels,
+        )? {
+            hits.push(FeatureInfoHit {
+                layer: input.layer_name.clone(),
+                feature: stack.feature,
+                geometry: stack.geometry,
+                geometry_attribute: "geom".into(),
+            });
+            if hits.len() == plan.feature_count {
+                break;
             }
         }
     }
@@ -5623,6 +5760,7 @@ mod tests {
     /// `vec:Heatmap` colours the density with the rule's colour map and `vec:PointStacker` draws one
     /// point per cell, styled by its `count`.
     #[test]
+    #[allow(clippy::too_many_lines)]
     fn draws_heatmap_and_point_stacker_transformations() {
         let point = |id: &str, x: f64, y: f64| Feature {
             id: id.into(),
@@ -5686,6 +5824,64 @@ mod tests {
         );
         assert_eq!(at(3, 28), [0, 0, 255, 255], "the lone point is blue");
         assert_eq!(at(31, 0)[3], 0);
+
+        // GetFeatureInfo answers with what the map shows: the heat value, or the stacked point.
+        let limits = FeatureInfoLimits {
+            map: map_limits(),
+            max_feature_count: 10,
+            max_features_per_layer: 100,
+            max_buffer: 16,
+            max_output_bytes: 64 * 1024,
+            max_coordinates: 10_000,
+            max_render_pixel_operations: 1_000_000,
+            render: execution_limits().render,
+            raster: execution_limits().raster,
+        };
+        let info = |sld: &str, i: u32, j: u32| {
+            let query = format!(
+                "SERVICE=WMS&REQUEST=GetFeatureInfo&VERSION=1.3.0&LAYERS=roads&STYLES=&QUERY_LAYERS=roads&CRS=CRS:84&BBOX=0,0,10,10&WIDTH=32&HEIGHT=32&FORMAT=image/png&INFO_FORMAT=application/json&I={i}&J={j}&FEATURE_COUNT=5"
+            );
+            let plan = plan_feature_info(&context(query.as_bytes()), &catalog(), limits).unwrap();
+            let response = execute_feature_info(&plan, &[input(sld)], limits).unwrap();
+            serde_json::from_slice::<serde_json::Value>(&response.body).unwrap()
+        };
+        let hot = info(heat, 16, 16);
+        assert!(
+            hot["features"][0]["properties"]["value"].as_f64().unwrap() > 0.9,
+            "{hot}"
+        );
+        assert_eq!(info(heat, 31, 0)["features"].as_array().unwrap().len(), 0);
+        let stack = info(stacked, 16, 16);
+        assert_eq!(stack["features"].as_array().unwrap().len(), 1, "{stack}");
+        assert_eq!(stack["features"][0]["properties"]["count"], 2);
+        assert_eq!(
+            info(stacked, 3, 28)["features"][0]["properties"]["count"],
+            1
+        );
+
+        // The heat map's legend is its colour map; the stacker's legend shows its marks.
+        let legend_plan = plan_legend(
+            &context(b"SERVICE=WMS&REQUEST=GetLegendGraphic&VERSION=1.1.1&LAYER=roads&FORMAT=image/png&WIDTH=32&HEIGHT=24&SCALE=1000"),
+            &catalog(),
+            legend_limits(),
+        )
+        .unwrap();
+        for sld in [heat, stacked] {
+            let legend = execute_legend(&legend_plan, &input(sld).style, legend_limits()).unwrap();
+            let mut reader = png::Decoder::new(legend.body.as_slice())
+                .read_info()
+                .unwrap();
+            let mut pixels = vec![0; reader.output_buffer_size()];
+            let frame = reader.next_frame(&mut pixels).unwrap();
+            let pixels = &pixels[..frame.buffer_size()];
+            let channels = pixels.len() / (32 * 24);
+            assert!(
+                pixels
+                    .chunks(channels)
+                    .any(|pixel| pixel[0] > 200 && pixel[1] < 60),
+                "a red swatch in the legend"
+            );
+        }
 
         // A transformation this server does not run fails the map instead of drawing raw data.
         let contour = stacked.replace("vec:PointStacker", "ras:Contour");
