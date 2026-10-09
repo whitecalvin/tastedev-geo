@@ -58,8 +58,9 @@ export function parseDescription(xml: string): WpsDescription | null {
   };
 }
 
-/** Execute 요청 XML — 결과는 RawDataOutput(WKT 또는 GeoJSON). 비운 선택 입력은 빠진다. */
-export function executeXml(identifier: string, values: Array<{ input: WpsInput; value: string }>, format: 'wkt' | 'json'): string {
+/** Execute 요청 XML — 결과는 RawDataOutput(WKT 또는 GeoJSON). 비운 선택 입력은 빠진다.
+ *  stored 면 서버가 백그라운드에서 돌리고 상태 주소(statusLocation)를 바로 돌려준다(ResponseDocument storeExecuteResponse · status). */
+export function executeXml(identifier: string, values: Array<{ input: WpsInput; value: string }>, format: 'wkt' | 'json', stored = false): string {
   const inputs = values.filter(({ value }) => value.trim() !== '').map(({ input, value }) => {
     if (input.kind === 'features') {
       const href = `http://geoserver/wfs?service=WFS&request=GetFeature&typeName=${encodeURIComponent(value.trim())}`;
@@ -74,10 +75,67 @@ export function executeXml(identifier: string, values: Array<{ input: WpsInput; 
   return '<?xml version="1.0" encoding="UTF-8"?>'
     + '<wps:Execute version="1.0.0" service="WPS" xmlns:wps="http://www.opengis.net/wps/1.0.0" xmlns:ows="http://www.opengis.net/ows/1.1" xmlns:xlink="http://www.w3.org/1999/xlink">'
     + `<ows:Identifier>${escape(identifier)}</ows:Identifier><wps:DataInputs>${inputs}</wps:DataInputs>`
-    + `<wps:ResponseForm><wps:RawDataOutput mimeType="${mime}"><ows:Identifier>result</ows:Identifier></wps:RawDataOutput></wps:ResponseForm></wps:Execute>`;
+    + (stored
+      ? `<wps:ResponseForm><wps:ResponseDocument storeExecuteResponse="true" status="true"><wps:Output mimeType="${mime}"><ows:Identifier>result</ows:Identifier></wps:Output></wps:ResponseDocument></wps:ResponseForm></wps:Execute>`
+      : `<wps:ResponseForm><wps:RawDataOutput mimeType="${mime}"><ows:Identifier>result</ows:Identifier></wps:RawDataOutput></wps:ResponseForm></wps:Execute>`);
 }
 
 /** OWS 예외 문서의 설명(ows:ExceptionText), 아니면 그대로. */
 export function exceptionText(text: string): string {
   return /ExceptionReport/.test(text) ? leaf(text, 'ExceptionText') || text : text;
+}
+
+/** 백그라운드 실행 하나(서버 REST /rest/wps/executions). */
+export type WpsExecution = {
+  id: string;
+  process: string;
+  owner: string | null;
+  status: 'accepted' | 'running' | 'succeeded' | 'failed' | 'dismissed';
+  percent: number;
+  message: string | null;
+  created: string;
+  finished: string | null;
+};
+
+export type WpsExecutionStatus = { executionId: string | null; status: WpsExecution['status']; percent: number; result: string | null; message: string | null };
+
+/** ExecuteResponse(상태 문서) 읽기 — 실행 번호(statusLocation 의 executionId), 단계, 진행률, 끝났으면 결과나 실패 까닭. */
+export function parseExecutionStatus(xml: string): WpsExecutionStatus {
+  const location = decode(/statusLocation="([^"]*)"/.exec(xml)?.[1] ?? '');
+  const executionId = /[?&]executionId=([\w-]+)/i.exec(location)?.[1] ?? null;
+  const percent = Number(/percentCompleted="(\d+)"/.exec(xml)?.[1] ?? '0');
+  if (/<(?:[\w-]+:)?ProcessSucceeded[\s>]/.test(xml)) {
+    const data = blocks(xml, 'Data')[0] ?? '';
+    const result = leaf(data, 'ComplexData') || leaf(data, 'LiteralData');
+    return { executionId, status: 'succeeded', percent: 100, result, message: null };
+  }
+  if (/<(?:[\w-]+:)?ProcessFailed[\s>]/.test(xml)) return { executionId, status: 'failed', percent: 100, result: null, message: leaf(xml, 'ExceptionText') || null };
+  if (/<(?:[\w-]+:)?ProcessStarted[\s>]/.test(xml)) return { executionId, status: 'running', percent, result: null, message: null };
+  return { executionId, status: 'accepted', percent: 0, result: null, message: /ExceptionReport/.test(xml) ? exceptionText(xml) : null };
+}
+
+/** REST 목록 문서({executions:[…]})를 화면 행으로. 모르는 값은 버린다. */
+export function parseExecutions(value: unknown): WpsExecution[] {
+  const list = (value as { executions?: unknown } | null)?.executions;
+  if (!Array.isArray(list)) return [];
+  const statuses: WpsExecution['status'][] = ['accepted', 'running', 'succeeded', 'failed', 'dismissed'];
+  return list.flatMap((item) => {
+    const one = item as Record<string, unknown>;
+    if (typeof one.id !== 'string' || typeof one.process !== 'string' || !statuses.includes(one.status as WpsExecution['status'])) return [];
+    return [{
+      id: one.id,
+      process: one.process,
+      owner: typeof one.owner === 'string' ? one.owner : null,
+      status: one.status as WpsExecution['status'],
+      percent: typeof one.percent === 'number' ? Math.max(0, Math.min(100, one.percent)) : 0,
+      message: typeof one.message === 'string' ? one.message : null,
+      created: typeof one.created === 'string' ? one.created : '',
+      finished: typeof one.finished === 'string' ? one.finished : null,
+    }];
+  });
+}
+
+/** 실행 번호 꼴(서버가 만든 16진수-16진수). */
+export function validExecutionId(id: string): boolean {
+  return /^[\w-]{1,64}$/.test(id);
 }

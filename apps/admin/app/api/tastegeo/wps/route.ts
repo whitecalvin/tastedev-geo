@@ -1,6 +1,6 @@
 import { apiErrorResponse, audited, requireApiUser } from '@/lib/tastegeo/auth';
 import { TasteGeoClientError, tasteGeoRequest } from '@/lib/tastegeo/client';
-import { exceptionText, executeXml, parseDescription, parseProcesses, type WpsInput } from '@/lib/tastegeo/wps';
+import { exceptionText, executeXml, parseDescription, parseExecutionStatus, parseProcesses, type WpsInput } from '@/lib/tastegeo/wps';
 
 export const dynamic = 'force-dynamic';
 
@@ -8,6 +8,7 @@ export const dynamic = 'force-dynamic';
 //   GET                 공정 목록 [{id, title, abstract}]
 //   GET ?identifier=ID  그 공정의 입력 · 결과 종류
 //   POST {identifier, inputs:[{input, value}], format:'wkt'|'json'}  실행 → {contentType, result}
+//   POST {…, stored:true}  백그라운드 실행 → {executionId} (진행은 /api/tastegeo/wps/executions)
 // 계산만 하고 아무것도 바꾸지 않아 보기 권한으로도 쓸 수 있다.
 
 const fail = (error: unknown) => {
@@ -29,7 +30,7 @@ export async function GET(request: Request) {
   } catch (error) { return fail(error); }
 }
 
-type Run = { identifier?: unknown; inputs?: unknown; format?: unknown };
+type Run = { identifier?: unknown; inputs?: unknown; format?: unknown; stored?: unknown };
 
 export const POST = audited(async (request: Request) => {
   const denied = await requireApiUser(request); if (denied) return denied;
@@ -43,8 +44,13 @@ export const POST = audited(async (request: Request) => {
     const response = await tasteGeoRequest('/wps', {
       method: 'POST',
       headers: { 'content-type': 'application/xml', accept: '*/*' },
-      body: executeXml(identifier, values, body?.format === 'json' ? 'json' : 'wkt'),
+      body: executeXml(identifier, values, body?.format === 'json' ? 'json' : 'wkt', body?.stored === true),
     });
+    if (body?.stored === true) {
+      const status = parseExecutionStatus(await response.text());
+      if (!status.executionId) return Response.json({ status: 502, code: 'NO_EXECUTION', message: status.message ?? 'the server did not keep the execution', details: [] }, { status: 502 });
+      return Response.json({ executionId: status.executionId });
+    }
     const result = (await response.text()).slice(0, 2 * 1024 * 1024);
     return Response.json({ contentType: response.headers.get('content-type') ?? 'text/plain', result: exceptionText(result) });
   } catch (error) { return fail(error); }

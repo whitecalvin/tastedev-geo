@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { exceptionText, executeXml, parseDescription, parseProcesses } from '../lib/tastegeo/wps.ts';
+import { exceptionText, executeXml, parseDescription, parseExecutionStatus, parseExecutions, parseProcesses, validExecutionId } from '../lib/tastegeo/wps.ts';
 
 const capabilities = '<wps:Capabilities xmlns:wps="http://www.opengis.net/wps/1.0.0" xmlns:ows="http://www.opengis.net/ows/1.1"><wps:ProcessOfferings>'
   + '<wps:Process wps:processVersion="1.0.0"><ows:Identifier>JTS:buffer</ows:Identifier><ows:Title>Buffer</ows:Title><ows:Abstract>Grows &amp; rounds</ows:Abstract></wps:Process>'
@@ -57,5 +57,30 @@ describe('WPS documents', () => {
     const count = executeXml('vec:Count', [{ input: features, value: ' topp:states ' }], 'wkt');
     assert.match(count, /xmlns:xlink="http:\/\/www.w3.org\/1999\/xlink"/);
     assert.match(count, /<wps:Reference mimeType="text\/xml; subtype=wfs-collection\/1.0" xlink:href="http:\/\/geoserver\/wfs\?service=WFS&amp;request=GetFeature&amp;typeName=topp%3Astates" method="GET"\/>/);
+  });
+
+  it('asks for a stored execution and reads its status documents', () => {
+    const input = { id: 'geom', title: 'Geometry', kind: 'geometry' as const, dataType: '', min: 1, max: 1 };
+    const xml = executeXml('JTS:area', [{ input, value: 'POINT(0 0)' }], 'wkt', true);
+    assert.match(xml, /<wps:ResponseDocument storeExecuteResponse="true" status="true"><wps:Output mimeType="application\/wkt">/);
+    assert.doesNotMatch(xml, /RawDataOutput/);
+    const head = '<wps:ExecuteResponse xmlns:wps="http://www.opengis.net/wps/1.0.0" xmlns:ows="http://www.opengis.net/ows/1.1" statusLocation="https://x.invalid/wps?service=WPS&amp;request=GetExecutionStatus&amp;executionId=1f-00ab">';
+    assert.deepEqual(parseExecutionStatus(`${head}<wps:Status><wps:ProcessAccepted>ok</wps:ProcessAccepted></wps:Status></wps:ExecuteResponse>`), { executionId: '1f-00ab', status: 'accepted', percent: 0, result: null, message: null });
+    assert.equal(parseExecutionStatus(`${head}<wps:Status><wps:ProcessStarted percentCompleted="40">go</wps:ProcessStarted></wps:Status></wps:ExecuteResponse>`).percent, 40);
+    const done = parseExecutionStatus(`${head}<wps:Status><wps:ProcessSucceeded>ok</wps:ProcessSucceeded></wps:Status><wps:ProcessOutputs><wps:Output><wps:Data><wps:ComplexData mimeType="application/wkt">POLYGON((0 0, 1 0, 0 0))</wps:ComplexData></wps:Data></wps:Output></wps:ProcessOutputs></wps:ExecuteResponse>`);
+    assert.deepEqual([done.status, done.result], ['succeeded', 'POLYGON((0 0, 1 0, 0 0))']);
+    const failed = parseExecutionStatus(`${head}<wps:Status><wps:ProcessFailed><ows:ExceptionReport><ows:Exception exceptionCode="NoApplicableCode"><ows:ExceptionText>bad &amp; broken</ows:ExceptionText></ows:Exception></ows:ExceptionReport></wps:ProcessFailed></wps:Status></wps:ExecuteResponse>`);
+    assert.deepEqual([failed.status, failed.message], ['failed', 'bad & broken']);
+  });
+
+  it('reads the execution list and checks ids', () => {
+    const rows = parseExecutions({ executions: [
+      { id: 'a-1', process: 'JTS:area', owner: 'admin', status: 'running', percent: 140, created: '2026-10-09T00:00:00Z', finished: null },
+      { id: 'b-2', process: 'JTS:area', status: 'unknown' },
+    ] });
+    assert.deepEqual(rows.map((one) => [one.id, one.percent, one.owner]), [['a-1', 100, 'admin']]);
+    assert.deepEqual(parseExecutions(null), []);
+    assert.equal(validExecutionId('1f-00ab'), true);
+    assert.equal(validExecutionId('../x'), false);
   });
 });

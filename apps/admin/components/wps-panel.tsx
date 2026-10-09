@@ -1,12 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { LoaderCircle, Play } from 'lucide-react';
+import { Eye, LoaderCircle, Play, RefreshCw, Square } from 'lucide-react';
 import type { ApiErrorBody } from '@/lib/tastegeo/types';
-import type { WpsDescription, WpsProcess } from '@/lib/tastegeo/wps';
+import type { WpsDescription, WpsExecution, WpsExecutionStatus, WpsProcess } from '@/lib/tastegeo/wps';
 import { Section } from '@/components/ui/section';
 import { Notice } from '@/components/ui/notice';
-import { primaryButtonClass } from '@/lib/ui';
+import { Badge, type BadgeTone } from '@/components/ui/badge';
+import { TableWrap, Td, Th } from '@/components/ui/table';
+import { buttonClass, iconButtonClass, primaryButtonClass } from '@/lib/ui';
+import { k } from '@/lib/i18n/format';
 import { useServers } from '@/components/servers/server-store';
 import { useT } from '@/lib/i18n/client';
 
@@ -20,6 +23,16 @@ async function errorOf(response: Response): Promise<string> {
 
 const fieldClass = 'w-full border border-line bg-surface px-2 py-1 text-sm text-ink';
 
+const STATUS: Record<WpsExecution['status'], { label: string; tone: BadgeTone }> = {
+  accepted: { label: k('대기'), tone: 'neutral' },
+  running: { label: k('실행 중'), tone: 'accent' },
+  succeeded: { label: k('완료'), tone: 'ok' },
+  failed: { label: k('실패'), tone: 'danger' },
+  dismissed: { label: k('중지됨'), tone: 'warning' },
+};
+
+const unfinished = (one: WpsExecution) => one.status === 'accepted' || one.status === 'running';
+
 export function WpsPanel() {
   const t = useT();
   const servers = useServers();
@@ -31,6 +44,40 @@ export function WpsPanel() {
   const [result, setResult] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // 백그라운드 실행(storeExecuteResponse) — 목록은 끝나지 않은 것이 있으면 2초마다 새로 읽는다.
+  const [stored, setStored] = useState(false);
+  const [executions, setExecutions] = useState<WpsExecution[] | null>(null);
+  const [viewing, setViewing] = useState<(WpsExecutionStatus & { id: string }) | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const loadExecutions = useCallback(async () => {
+    const response = await fetch('/api/tastegeo/wps/executions', { cache: 'no-store' }).catch(() => null);
+    if (!response?.ok) { setExecutions([]); return; }
+    setExecutions(await response.json() as WpsExecution[]);
+  }, []);
+  useEffect(() => {
+    let alive = true;
+    void (async () => { if (alive) await loadExecutions(); })();
+    return () => { alive = false; };
+  }, [loadExecutions, servers.activeId]);
+  const polling = executions?.some(unfinished) ?? false;
+  useEffect(() => {
+    if (!polling) return;
+    const timer = window.setInterval(() => void loadExecutions(), 2000);
+    return () => window.clearInterval(timer);
+  }, [polling, loadExecutions]);
+
+  const view = async (id: string) => {
+    const response = await fetch(`/api/tastegeo/wps/executions/${encodeURIComponent(id)}`, { cache: 'no-store' }).catch(() => null);
+    if (!response?.ok) { setError(response ? await errorOf(response) : t('서버에 연결할 수 없습니다.')); return; }
+    setViewing({ ...(await response.json() as WpsExecutionStatus), id });
+  };
+  const stop = async (id: string) => {
+    const response = await fetch(`/api/tastegeo/wps/executions/${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(() => null);
+    if (!response?.ok) { setError(response ? await errorOf(response) : t('서버에 연결할 수 없습니다.')); return; }
+    if (viewing?.id === id) setViewing(null);
+    await loadExecutions();
+  };
 
   const load = useCallback(async () => {
     setError(null); setProcesses(null);
@@ -62,7 +109,7 @@ export function WpsPanel() {
 
   const run = async () => {
     if (!description) return;
-    setBusy(true); setError(null); setResult(null);
+    setBusy(true); setError(null); setResult(null); setNotice(null);
     try {
       const inputs = description.inputs.flatMap((input) => {
         const value = values[input.id] ?? '';
@@ -71,8 +118,13 @@ export function WpsPanel() {
         const parts = input.max === 1 ? [value] : input.kind === 'geometry' ? value.split('\n').filter((line) => line.trim()) : input.kind === 'literal' ? value.split(',').map((one) => one.trim()).filter(Boolean) : [value];
         return parts.map((part) => ({ input, value: part }));
       });
-      const response = await fetch('/api/tastegeo/wps', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ identifier: description.id, inputs, format: description.output === 'features' ? 'json' : format }) });
+      const response = await fetch('/api/tastegeo/wps', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ identifier: description.id, inputs, format: description.output === 'features' ? 'json' : format, stored }) });
       if (!response.ok) { setError(await errorOf(response)); return; }
+      if (stored) {
+        setNotice(t('백그라운드에서 실행을 시작했습니다. 아래 목록에서 진행을 확인합니다.'));
+        await loadExecutions();
+        return;
+      }
       setResult((await response.json() as { result: string }).result);
     } finally { setBusy(false); }
   };
@@ -85,6 +137,7 @@ export function WpsPanel() {
     >
       <div className="flex flex-col gap-3">
         {error ? <Notice tone="danger" onClose={() => setError(null)}>{error}</Notice> : null}
+        {notice ? <Notice tone="ok" onClose={() => setNotice(null)}>{notice}</Notice> : null}
         {processes === null ? <p className="text-sm text-muted">{t('불러오는 중…')}</p> : processes.length === 0 ? (
           <Notice tone="warning">{t('이 서버는 WPS 공정을 내놓지 않습니다(권한이 없거나 WPS 가 꺼져 있음).')}</Notice>
         ) : (
@@ -129,6 +182,10 @@ export function WpsPanel() {
                       </select>
                     </label>
                   ) : null}
+                  <label className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" checked={stored} onChange={(event) => setStored(event.target.checked)} />
+                    <span>{t('백그라운드에서 실행')}</span>
+                  </label>
                   <button type="button" onClick={() => void run()} disabled={busy} className={primaryButtonClass}>
                     {busy ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
                     {t('실행')}
@@ -144,6 +201,56 @@ export function WpsPanel() {
             ) : null}
           </>
         )}
+        <div className="flex flex-col gap-2 border-t border-line pt-3">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold">{t('백그라운드 실행')}</h3>
+            <button type="button" onClick={() => void loadExecutions()} className={iconButtonClass} aria-label={t('새로 고침')} title={t('새로 고침')}><RefreshCw size={16} aria-hidden="true" /></button>
+          </div>
+          {executions === null ? <p className="text-sm text-muted">{t('불러오는 중…')}</p> : executions.length === 0 ? (
+            <p className="text-sm text-muted">{t('백그라운드 실행이 없습니다. 끝난 실행은 1시간 동안 남습니다.')}</p>
+          ) : (
+            <TableWrap label={t('백그라운드 실행')}>
+              <thead><tr><Th>{t('공정')}</Th><Th>{t('상태')}</Th><Th>{t('진행')}</Th><Th>{t('시작')}</Th><Th>{t('실행한 사용자')}</Th><Th className="w-24" /></tr></thead>
+              <tbody>
+                {executions.map((one) => (
+                  <tr key={one.id}>
+                    <Td label={t('공정')} className="font-mono text-xs">{one.process}</Td>
+                    <Td label={t('상태')}><span title={one.message ?? undefined}><Badge tone={STATUS[one.status].tone}>{t(STATUS[one.status].label)}</Badge></span></Td>
+                    <Td label={t('진행')}>
+                      <div className="flex items-center gap-2">
+                        <div className="h-1.5 w-24 overflow-hidden rounded bg-head" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={one.percent} aria-label={t('진행')}>
+                          <div className="h-full bg-primary" style={{ width: `${one.percent}%` }} />
+                        </div>
+                        <span className="text-xs text-muted">{one.percent}%</span>
+                      </div>
+                    </Td>
+                    <Td label={t('시작')} className="whitespace-nowrap text-xs">{one.created ? new Date(one.created).toLocaleString() : ''}</Td>
+                    <Td label={t('실행한 사용자')} className="text-xs">{one.owner ?? ''}</Td>
+                    <Td className="text-right">
+                      <div className="inline-flex gap-1">
+                        {one.status === 'succeeded' || one.status === 'failed' ? (
+                          <button type="button" onClick={() => void view(one.id)} className={iconButtonClass} aria-label={t('결과 보기')} title={t('결과 보기')}><Eye size={16} aria-hidden="true" /></button>
+                        ) : null}
+                        <button type="button" onClick={() => void stop(one.id)} className={iconButtonClass} aria-label={unfinished(one) ? t('중지') : t('목록에서 지우기')} title={unfinished(one) ? t('중지') : t('목록에서 지우기')}><Square size={16} aria-hidden="true" /></button>
+                      </div>
+                    </Td>
+                  </tr>
+                ))}
+              </tbody>
+            </TableWrap>
+          )}
+          {viewing ? (
+            <div className="flex flex-col gap-1 text-sm">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted">{t('실행 결과')} · <span className="font-mono text-xs">{viewing.id}</span></span>
+                <button type="button" onClick={() => setViewing(null)} className={buttonClass}>{t('닫기')}</button>
+              </div>
+              {viewing.status === 'failed' ? <Notice tone="danger">{viewing.message ?? t('실패')}</Notice> : (
+                <pre className="max-h-80 overflow-auto whitespace-pre-wrap break-all border border-line bg-surface p-2 font-mono text-xs">{viewing.result ?? ''}</pre>
+              )}
+            </div>
+          ) : null}
+        </div>
       </div>
     </Section>
   );

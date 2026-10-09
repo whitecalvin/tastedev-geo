@@ -392,3 +392,76 @@ fn vec_query_clip_and_buffer_return_feature_collections() {
         text(&describe)
     );
 }
+
+#[test]
+fn stored_executions_are_read_from_xml_and_kvp_and_get_status_documents() {
+    let body = r#"<?xml version="1.0"?><wps:Execute version="1.0.0" service="WPS" xmlns:wps="http://www.opengis.net/wps/1.0.0" xmlns:ows="http://www.opengis.net/ows/1.1"><ows:Identifier>JTS:area</ows:Identifier><wps:DataInputs><wps:Input><ows:Identifier>geom</ows:Identifier><wps:Data><wps:ComplexData mimeType="application/wkt">POLYGON((0 0,2 0,2 2,0 2,0 0))</wps:ComplexData></wps:Data></wps:Input></wps:DataInputs><wps:ResponseForm><wps:ResponseDocument storeExecuteResponse="true" status="true"><wps:Output><ows:Identifier>result</ows:Identifier></wps:Output></wps:ResponseDocument></wps:ResponseForm></wps:Execute>"#;
+    let WpsRequest::Execute(execute) = parse_xml(body.as_bytes(), &WpsLimits::default()).unwrap()
+    else {
+        panic!("an Execute request");
+    };
+    assert!(execute.store && execute.status);
+    assert!(tastegeo_wps::check_stored(&execute).is_ok());
+
+    let WpsRequest::Execute(raw) = parse_kvp(
+        b"service=WPS&request=Execute&identifier=JTS:area&RawDataOutput=result&storeExecuteResponse=true",
+    )
+    .unwrap() else {
+        panic!("an Execute request");
+    };
+    assert!(raw.store && !raw.status);
+    assert!(
+        tastegeo_wps::check_stored(&raw).is_err(),
+        "a raw result cannot be stored"
+    );
+    assert_eq!(
+        parse_kvp(b"service=WPS&request=GetExecutionStatus&executionId=abc-12").unwrap(),
+        WpsRequest::GetExecutionStatus("abc-12".into())
+    );
+    assert_eq!(
+        parse_kvp(b"service=WPS&request=Dismiss&executionId=abc-12").unwrap(),
+        WpsRequest::Dismiss("abc-12".into())
+    );
+    assert!(parse_kvp(b"service=WPS&request=GetExecutionStatus&executionId=../x").is_err());
+
+    let location =
+        "https://example.invalid/wps?service=WPS&request=GetExecutionStatus&executionId=abc-12";
+    let started = text(&tastegeo_wps::execution_status(
+        "JTS:area",
+        ONLINE,
+        location,
+        tastegeo_wps::ExecutionPhase::Started { percent: 40 },
+    ));
+    assert!(started.contains("statusLocation=\"https://example.invalid/wps?service=WPS&amp;request=GetExecutionStatus&amp;executionId=abc-12\""), "{started}");
+    assert!(
+        started.contains("<wps:ProcessStarted percentCompleted=\"40\">"),
+        "{started}"
+    );
+    let failed = text(&tastegeo_wps::execution_failed(
+        "JTS:area",
+        ONLINE,
+        location,
+        &tastegeo_wps::WpsException {
+            code: "NoApplicableCode",
+            locator: None,
+            message: "gone".into(),
+        },
+    ));
+    assert!(
+        failed.contains("<wps:ProcessFailed><ows:ExceptionReport"),
+        "{failed}"
+    );
+    let done = xml(&body.replace(" storeExecuteResponse=\"true\" status=\"true\"", ""));
+    let done = String::from_utf8(tastegeo_wps::with_status_location(&done.body, location)).unwrap();
+    assert!(
+        done.contains("<wps:ExecuteResponse statusLocation=")
+            && done.contains("<wps:ProcessSucceeded>"),
+        "{done}"
+    );
+    assert!(
+        text(&kvp(
+            "service=WPS&request=DescribeProcess&identifier=JTS:area"
+        ))
+        .contains("statusSupported=\"true\" storeSupported=\"true\"")
+    );
+}

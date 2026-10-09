@@ -121,6 +121,10 @@ pub enum WpsRequest {
     GetCapabilities,
     DescribeProcess(Vec<String>),
     Execute(Execute),
+    /// `GeoServer`'s `GetExecutionStatus` for a stored execution (its `statusLocation`).
+    GetExecutionStatus(String),
+    /// `GeoServer`'s `Dismiss`: stops a stored execution and forgets it.
+    Dismiss(String),
 }
 
 /// An `Execute` request: the process, its inputs and how the result is returned.
@@ -129,6 +133,17 @@ pub struct Execute {
     pub identifier: String,
     pub inputs: Vec<(String, InputValue)>,
     pub output: OutputForm,
+    /// `storeExecuteResponse="true"`: run in the background and answer with a `statusLocation`.
+    pub store: bool,
+    /// `status="true"`: report progress at the `statusLocation` while it runs.
+    pub status: bool,
+}
+
+/// Where a stored execution stands, for its status document.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ExecutionPhase {
+    Accepted,
+    Started { percent: u8 },
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -598,6 +613,25 @@ pub fn parse_kvp(query: &[u8]) -> Result<WpsRequest, WpsException> {
                     .collect(),
             ))
         }
+        "getexecutionstatus" | "dismiss" => {
+            let id = get("executionid").ok_or_else(|| WpsException::missing("executionId"))?;
+            if id.is_empty()
+                || id.len() > 64
+                || !id
+                    .chars()
+                    .all(|character| character.is_ascii_alphanumeric() || character == '-')
+            {
+                return Err(WpsException::invalid(
+                    "executionId",
+                    "not an execution identifier",
+                ));
+            }
+            Ok(if request.eq_ignore_ascii_case("dismiss") {
+                WpsRequest::Dismiss(id.to_owned())
+            } else {
+                WpsRequest::GetExecutionStatus(id.to_owned())
+            })
+        }
         "execute" => {
             let identifier =
                 get("identifier").ok_or_else(|| WpsException::missing("identifier"))?;
@@ -614,10 +648,13 @@ pub fn parse_kvp(query: &[u8]) -> Result<WpsRequest, WpsException> {
                 },
                 (None, None) => OutputForm::Document { mime_type: None },
             };
+            let flag = |key: &str| get(key).is_some_and(|value| value.eq_ignore_ascii_case("true"));
             Ok(WpsRequest::Execute(Execute {
                 identifier: identifier.to_owned(),
                 inputs,
                 output,
+                store: flag("storeexecuteresponse"),
+                status: flag("status"),
             }))
         }
         _ => Err(WpsException {
@@ -676,6 +713,11 @@ pub fn parse_xml(body: &[u8], limits: &WpsLimits) -> Result<WpsRequest, WpsExcep
     let mut reference = None::<(String, Vec<String>)>;
     let mut text = String::new();
     let mut output = OutputForm::Document { mime_type: None };
+    let mut store = false;
+    let mut status = false;
+    let flag = |element: &quick_xml::events::BytesStart<'_>, name: &str| {
+        attribute(element, name).is_some_and(|value| value.eq_ignore_ascii_case("true"))
+    };
     loop {
         match reader.read_event().map_err(malformed)? {
             Event::Start(element) => {
@@ -712,6 +754,10 @@ pub fn parse_xml(body: &[u8], limits: &WpsLimits) -> Result<WpsRequest, WpsExcep
                         output = OutputForm::Raw {
                             mime_type: attribute(&element, "mimeType"),
                         };
+                    }
+                    "ResponseDocument" => {
+                        store = flag(&element, "storeExecuteResponse");
+                        status = flag(&element, "status");
                     }
                     "Output"
                         if stack
@@ -848,6 +894,8 @@ pub fn parse_xml(body: &[u8], limits: &WpsLimits) -> Result<WpsRequest, WpsExcep
             identifier: identifier.ok_or_else(|| WpsException::missing("Identifier"))?,
             inputs,
             output,
+            store,
+            status,
         })),
         _ => Err(WpsException::invalid("request", "not a WPS request")),
     }
@@ -1461,6 +1509,12 @@ pub fn handle_with_features(
         WpsRequest::Execute(execute) => {
             execute_response(execute, online_resource, limits, features)
         }
+        // Stored executions live in the server that runs them.
+        WpsRequest::GetExecutionStatus(_) | WpsRequest::Dismiss(_) => Err(WpsException {
+            code: "OperationNotSupported",
+            locator: Some("request".into()),
+            message: "this service keeps no stored executions".into(),
+        }),
     };
     result.unwrap_or_else(|exception| exception.response())
 }
@@ -1575,6 +1629,104 @@ fn execute_response(
     )))
 }
 
+/// The status document of a stored execution that has not finished: `ProcessAccepted` or
+/// `ProcessStarted` with its `percentCompleted`, and the `statusLocation` to ask again.
+#[must_use]
+pub fn execution_status(
+    identifier: &str,
+    online_resource: &str,
+    status_location: &str,
+    phase: ExecutionPhase,
+) -> WpsResponse {
+    let status = match phase {
+        ExecutionPhase::Accepted => {
+            "<wps:ProcessAccepted>Process accepted.</wps:ProcessAccepted>".to_owned()
+        }
+        ExecutionPhase::Started { percent } => format!(
+            "<wps:ProcessStarted percentCompleted=\"{}\">Process started.</wps:ProcessStarted>",
+            percent.min(99)
+        ),
+    };
+    xml(status_document(
+        identifier,
+        online_resource,
+        status_location,
+        &status,
+    ))
+}
+
+/// The status document of a stored execution that failed: `ProcessFailed` with the exception.
+#[must_use]
+pub fn execution_failed(
+    identifier: &str,
+    online_resource: &str,
+    status_location: &str,
+    exception: &WpsException,
+) -> WpsResponse {
+    let report = String::from_utf8_lossy(&exception.response().body).into_owned();
+    let report = report
+        .strip_prefix("<?xml version=\"1.0\" encoding=\"UTF-8\"?>")
+        .unwrap_or(&report)
+        .to_owned();
+    xml(status_document(
+        identifier,
+        online_resource,
+        status_location,
+        &format!("<wps:ProcessFailed>{report}</wps:ProcessFailed>"),
+    ))
+}
+
+/// A finished `ExecuteResponse` document with the `statusLocation` it is kept at.
+#[must_use]
+pub fn with_status_location(document: &[u8], status_location: &str) -> Vec<u8> {
+    let text = String::from_utf8_lossy(document);
+    text.replacen(
+        "<wps:ExecuteResponse ",
+        &format!(
+            "<wps:ExecuteResponse statusLocation=\"{}\" ",
+            escape(status_location)
+        ),
+        1,
+    )
+    .into_bytes()
+}
+
+/// The error of a stored execution: when it names no process this service offers, or asks for
+/// the raw result (which a status document cannot hold).
+///
+/// # Errors
+/// Returns the OWS exception to answer instead of storing the execution.
+pub fn check_stored(execute: &Execute) -> Result<(), WpsException> {
+    process(&execute.identifier)?;
+    if matches!(execute.output, OutputForm::Raw { .. }) {
+        return Err(WpsException::invalid(
+            "storeExecuteResponse",
+            "a stored execution answers with a ResponseDocument, not RawDataOutput",
+        ));
+    }
+    Ok(())
+}
+
+fn status_document(
+    identifier: &str,
+    online_resource: &str,
+    status_location: &str,
+    status: &str,
+) -> String {
+    let title = process(identifier).map_or(identifier, |process| process.title);
+    format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><wps:ExecuteResponse xmlns:wps=\"{WPS_NS}\" xmlns:ows=\"{OWS_NS}\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" service=\"WPS\" version=\"1.0.0\" xml:lang=\"en\" serviceInstance=\"{}\" statusLocation=\"{}\"><wps:Process wps:processVersion=\"1.0.0\"><ows:Identifier>{}</ows:Identifier><ows:Title>{}</ows:Title></wps:Process><wps:Status creationTime=\"{}\">{status}</wps:Status></wps:ExecuteResponse>",
+        escape(&format!(
+            "{online_resource}?service=WPS&request=GetCapabilities"
+        )),
+        escape(status_location),
+        escape(identifier),
+        escape(title),
+        chrono::DateTime::<chrono::Utc>::from(std::time::SystemTime::now())
+            .format("%Y-%m-%dT%H:%M:%S%.3fZ"),
+    )
+}
+
 // ── Documents ──────────────────────────────────────────────────────────────────────────────────
 
 fn escape(text: &str) -> String {
@@ -1643,7 +1795,7 @@ fn describe(identifiers: &[String]) -> Result<String, WpsException> {
     for process in wanted {
         let _ = write!(
             out,
-            "<ProcessDescription wps:processVersion=\"1.0.0\" statusSupported=\"false\" storeSupported=\"false\"><ows:Identifier>{}</ows:Identifier><ows:Title>{}</ows:Title><ows:Abstract>{}</ows:Abstract><DataInputs>",
+            "<ProcessDescription wps:processVersion=\"1.0.0\" statusSupported=\"true\" storeSupported=\"true\"><ows:Identifier>{}</ows:Identifier><ows:Title>{}</ows:Title><ows:Abstract>{}</ows:Abstract><DataInputs>",
             process.id,
             escape(process.title),
             escape(process.abstract_text)

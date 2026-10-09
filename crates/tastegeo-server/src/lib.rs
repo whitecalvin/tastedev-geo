@@ -4,6 +4,7 @@
 mod ogc_features;
 mod ogc_tiles;
 mod upload;
+mod wps_jobs;
 
 use std::fs::File;
 use std::future::Future;
@@ -12364,6 +12365,8 @@ pub struct AppState {
     cluster: Option<Arc<ClusterSync>>,
     /// Public URL of the WPS endpoint, for its capabilities (`…/wps`).
     wps_online_resource: Option<Arc<String>>,
+    /// Stored WPS executions (`storeExecuteResponse`), running in the background.
+    wps_jobs: Arc<wps_jobs::WpsJobs>,
 }
 
 impl AppState {
@@ -12392,6 +12395,7 @@ impl AppState {
             reload_trigger: None,
             cluster: None,
             wps_online_resource: None,
+            wps_jobs: Arc::new(wps_jobs::WpsJobs::default()),
         }
     }
 
@@ -12720,6 +12724,12 @@ pub fn router(state: AppState) -> Router {
         .route(
             "/gwc/rest/layers/{layer}",
             get(gwc_layer).put(gwc_layer_update).post(gwc_layer_update),
+        )
+        .route("/rest/wps/executions", get(wps_jobs::rest_executions))
+        .route("/rest/wps/executions.json", get(wps_jobs::rest_executions))
+        .route(
+            "/rest/wps/executions/{id}",
+            get(wps_jobs::rest_execution).delete(wps_jobs::rest_dismiss_execution),
         )
         .route("/gwc/rest/seed", get(gwc_seed_tasks).post(gwc_kill_all))
         .route("/gwc/rest/seed.json", get(gwc_seed_tasks))
@@ -25047,23 +25057,30 @@ async fn wps_endpoint(
         }
         Decision::Deny(_) => return StatusCode::FORBIDDEN.into_response(),
     }
-    let online_resource = state
-        .wps_online_resource
-        .as_deref()
-        .cloned()
-        .unwrap_or_else(|| {
-            let host = headers
-                .get(axum::http::header::HOST)
-                .and_then(|value| value.to_str().ok())
-                .filter(|host| {
-                    host.chars().all(|character| {
-                        character.is_ascii_alphanumeric()
-                            || matches!(character, '.' | ':' | '-' | '[' | ']')
-                    })
-                })
-                .unwrap_or("localhost");
-            format!("http://{host}/wps")
-        });
+    let online_resource = wps_online_resource(&state, &headers);
+    let owner = principal
+        .as_ref()
+        .map(|principal| principal.subject.clone());
+    match &request {
+        tastegeo_wps::WpsRequest::GetExecutionStatus(id) => {
+            return wps_jobs::status(&state, owner.as_deref(), id, &online_resource);
+        }
+        tastegeo_wps::WpsRequest::Dismiss(id) => {
+            return wps_jobs::dismiss(&state, owner.as_deref(), id, &online_resource);
+        }
+        tastegeo_wps::WpsRequest::Execute(execute) if execute.store => {
+            return wps_jobs::submit(
+                &state,
+                client_ip,
+                &headers,
+                request,
+                online_resource,
+                limits,
+                owner,
+            );
+        }
+        _ => {}
+    }
     // Layers named by `wps:Reference` are read through the WFS as this caller.
     let references = match tastegeo_wps::layer_references(&request) {
         Ok(references) => references,
@@ -25091,6 +25108,27 @@ async fn wps_endpoint(
         Ok(response) => wps_http_response(response),
         Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
     }
+}
+
+/// The public WPS URL: the configured one, else `http://{Host}/wps`.
+fn wps_online_resource(state: &AppState, headers: &HeaderMap) -> String {
+    state
+        .wps_online_resource
+        .as_deref()
+        .cloned()
+        .unwrap_or_else(|| {
+            let host = headers
+                .get(axum::http::header::HOST)
+                .and_then(|value| value.to_str().ok())
+                .filter(|host| {
+                    host.chars().all(|character| {
+                        character.is_ascii_alphanumeric()
+                            || matches!(character, '.' | ':' | '-' | '[' | ']')
+                    })
+                })
+                .unwrap_or("localhost");
+            format!("http://{host}/wps")
+        })
 }
 
 /// Most features a `vec:` process reads from one referenced layer.
@@ -44702,6 +44740,165 @@ mod tests {
                 .is_empty()
         );
     }
+    /// A stored WPS execution answers at once with its `statusLocation`, runs in the background
+    /// and is listed, read and dismissed over REST.
+    #[tokio::test]
+    #[allow(clippy::too_many_lines)]
+    async fn wps_stored_executions_run_in_the_background() {
+        let grant = |service: &str, action: Action, layer: Option<&str>| tastegeo_security::Grant {
+            role: "reader".into(),
+            action,
+            resource: SecuredResource {
+                service: service.into(),
+                workspace: None,
+                layer: layer.map(str::to_owned),
+            },
+        };
+        let state = AppState::new(RequestLimits::default())
+            .with_security(
+                Arc::new(TestAuthenticator),
+                Arc::new(Policy::new(vec![
+                    grant("WPS", Action::Read, None),
+                    grant("REST", Action::Read, Some("wps")),
+                    grant("REST", Action::Write, Some("wps")),
+                ])),
+            )
+            .with_wps_online_resource("https://maps.example.invalid/wps".into());
+        let app = router(state.clone());
+        let call = |request: Request<Body>| {
+            let app = app.clone();
+            async move {
+                let response = app.oneshot(request).await.unwrap();
+                let status = response.status();
+                let body = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
+                (status, String::from_utf8_lossy(&body).into_owned())
+            }
+        };
+        let execute = r#"<wps:Execute service="WPS" version="1.0.0" xmlns:wps="http://www.opengis.net/wps/1.0.0" xmlns:ows="http://www.opengis.net/ows/1.1"><ows:Identifier>JTS:area</ows:Identifier><wps:DataInputs><wps:Input><ows:Identifier>geom</ows:Identifier><wps:Data><wps:ComplexData mimeType="application/wkt">POLYGON((0 0,2 0,2 3,0 3,0 0))</wps:ComplexData></wps:Data></wps:Input></wps:DataInputs><wps:ResponseForm><wps:ResponseDocument storeExecuteResponse="true" status="true"><wps:Output><ows:Identifier>result</ows:Identifier></wps:Output></wps:ResponseDocument></wps:ResponseForm></wps:Execute>"#;
+        let (status, accepted) = call(
+            Request::post("/wps")
+                .header("content-type", "application/xml")
+                .body(Body::from(execute))
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{accepted}");
+        assert!(accepted.contains("<wps:ProcessAccepted>"), "{accepted}");
+        let id = accepted
+            .split("executionId=")
+            .nth(1)
+            .and_then(|rest| rest.split('"').next())
+            .unwrap()
+            .to_owned();
+        let status_uri = format!("/wps?service=WPS&request=GetExecutionStatus&executionId={id}");
+        let mut done = String::new();
+        for _ in 0..200 {
+            let (_, body) = call(Request::get(&status_uri).body(Body::empty()).unwrap()).await;
+            if body.contains("ProcessSucceeded") {
+                done = body;
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+        assert!(
+            done.contains("<wps:LiteralData dataType=\"xs:double\">6</wps:LiteralData>"),
+            "{done}"
+        );
+        assert!(done.contains("statusLocation=\"https://maps.example.invalid/wps?service=WPS&amp;version=1.0.0&amp;request=GetExecutionStatus&amp;executionId="), "{done}");
+        // Another caller does not see it.
+        let other = wps_jobs::status(&state, Some("someone-else"), &id, "https://x.invalid/wps");
+        assert_eq!(other.status(), StatusCode::BAD_REQUEST);
+
+        let (status, list) = call(
+            Request::get("/rest/wps/executions.json")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{list}");
+        let list = serde_json::from_str::<serde_json::Value>(&list).unwrap();
+        assert_eq!(list["executions"][0]["id"], id.as_str());
+        assert_eq!(list["executions"][0]["status"], "succeeded");
+        assert_eq!(list["executions"][0]["process"], "JTS:area");
+        assert_eq!(list["executions"][0]["owner"], "test-user");
+        let (status, document) = call(
+            Request::get(format!("/rest/wps/executions/{id}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(document.contains("ProcessSucceeded"));
+        let (status, _) = call(
+            Request::delete(format!("/rest/wps/executions/{id}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        let (_, gone) = call(Request::get(&status_uri).body(Body::empty()).unwrap()).await;
+        assert!(gone.contains("no execution"), "{gone}");
+
+        // A raw result cannot be stored, and an unknown process is refused before it is kept.
+        let (status, _) = call(
+            Request::get("/wps?service=WPS&request=Execute&identifier=JTS:area&DataInputs=geom%3DPOINT(0%200)&RawDataOutput=result&storeExecuteResponse=true")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        let (status, _) = call(
+            Request::get(
+                "/wps?service=WPS&request=Execute&identifier=JTS:nothing&storeExecuteResponse=true",
+            )
+            .body(Body::empty())
+            .unwrap(),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+
+        // A failing process is reported as failed, and Dismiss over WPS answers with the status.
+        let (_, accepted) = call(
+            Request::get("/wps?service=WPS&request=Execute&identifier=JTS:area&DataInputs=geom%3DNOT-WKT&storeExecuteResponse=true&status=true")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        let id = accepted
+            .split("executionId=")
+            .nth(1)
+            .and_then(|rest| rest.split('"').next())
+            .unwrap()
+            .to_owned();
+        let mut failed = String::new();
+        for _ in 0..200 {
+            let (_, body) = call(
+                Request::get(format!(
+                    "/wps?service=WPS&request=GetExecutionStatus&executionId={id}"
+                ))
+                .body(Body::empty())
+                .unwrap(),
+            )
+            .await;
+            if body.contains("ProcessFailed") {
+                failed = body;
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+        assert!(
+            failed.contains("<wps:ProcessFailed><ows:ExceptionReport"),
+            "{failed}"
+        );
+        let (status, dismissed) = call(
+            Request::get(format!("/wps?service=WPS&request=Dismiss&executionId={id}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{dismissed}");
+    }
+
     /// WPS answers on `/wps` and on `/ows` with `SERVICE=WPS` or a WPS XML body, for callers granted
     /// the WPS service only.
     #[tokio::test]
