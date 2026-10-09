@@ -5,7 +5,8 @@ import { applyForm, formProblems, formValues, hasForm } from '@/lib/tastegeo/res
 describe('catalog forms', () => {
   it('reads form values from REST documents', () => {
     const doc = { featureType: { name: 'roads', nativeName: 'road_table', title: '도로', srs: 'EPSG:5186', keywords: { string: ['roads', '도로'] }, enabled: true, attributes: { attribute: [{ name: 'geom' }] } } };
-    assert.deepEqual(formValues('feature-types', doc), { name: 'roads', nativeName: 'road_table', title: '도로', abstract: '', srs: 'EPSG:5186', keywords: 'roads, 도로', enabled: true });
+    const noView = { viewName: '', viewSql: '', viewKey: '', viewGeometry: '', viewGeometryType: '', viewSrid: '', viewParameters: '' };
+    assert.deepEqual(formValues('feature-types', doc), { name: 'roads', nativeName: 'road_table', title: '도로', abstract: '', srs: 'EPSG:5186', keywords: 'roads, 도로', enabled: true, ...noView });
     assert.deepEqual(formValues('layers', { layer: { defaultStyle: { name: 'topp:line' }, queryable: true } }), { defaultStyle: 'topp:line', queryable: true, opaque: false, enabled: false });
     assert.ok(hasForm('workspaces') && !hasForm('styles'));
   });
@@ -21,6 +22,25 @@ describe('catalog forms', () => {
     assert.equal(doc.featureType.title, 'old');
     const layer = applyForm('layers', {}, { defaultStyle: 'point', queryable: false }) as { layer: { defaultStyle: { name: string }; queryable: boolean } };
     assert.deepEqual(layer, { layer: { defaultStyle: { name: 'point' }, queryable: false } });
+  });
+
+  it('reads and writes SQL views (GeoServer virtual tables) in feature type metadata', () => {
+    const doc = { featureType: { name: 'big', srs: 'EPSG:4326', metadata: { entry: [{ '@key': 'cachingEnabled', '$': 'false' }, { '@key': 'JDBC_VIRTUAL_TABLE', virtualTable: { name: 'big_view', sql: 'select * from c where p > %low%', keyColumn: 'id', geometry: { name: 'geom', type: 'Point', srid: 4326 }, parameter: [{ name: 'low', defaultValue: '1000', regexpValidator: '^\\d+$' }, { name: 'state' }] } }] } } };
+    const values = formValues('feature-types', doc);
+    assert.equal(values.viewName, 'big_view');
+    assert.equal(values.viewSrid, '4326');
+    assert.equal(values.viewParameters, 'low | 1000 | ^\\d+$\nstate');
+    const next = applyForm('feature-types', doc, { ...values, viewSql: 'select * from c where p > %low% and s = %state%', viewParameters: 'low | 5\nstate | | ^[A-Z]+$' }) as { featureType: { metadata: { entry: Array<Record<string, unknown>> } } };
+    const entries = next.featureType.metadata.entry;
+    assert.equal(entries[0]['@key'], 'cachingEnabled', 'other metadata stays');
+    assert.deepEqual(entries[1], { '@key': 'JDBC_VIRTUAL_TABLE', virtualTable: { name: 'big_view', sql: 'select * from c where p > %low% and s = %state%', keyColumn: 'id', geometry: { name: 'geom', type: 'Point', srid: 4326 }, parameter: [{ name: 'low', defaultValue: '5' }, { name: 'state', regexpValidator: '^[A-Z]+$' }] } });
+    // Emptying the SQL removes the view entry only.
+    const cleared = applyForm('feature-types', doc, { ...values, viewSql: '' }) as { featureType: { metadata: { entry: unknown[] } } };
+    assert.equal(cleared.featureType.metadata.entry.length, 1);
+    // A new feature type gets one entry object with its key.
+    const created = applyForm('feature-types', {}, { name: 'v', srs: 'EPSG:4326', viewName: 'v_view', viewSql: 'select 1', viewSrid: '5186', viewGeometry: 'geom' }) as { featureType: { metadata: { entry: Record<string, unknown> } } };
+    assert.deepEqual(created.featureType.metadata.entry, { '@key': 'JDBC_VIRTUAL_TABLE', virtualTable: { name: 'v_view', sql: 'select 1', geometry: { name: 'geom', srid: 5186 } } });
+    assert.deepEqual(formProblems('feature-types', { name: 'v', srs: 'EPSG:4326', viewSql: 'select 1', viewParameters: 'bad name' }, 'create').map((one) => one.field), ['viewParameters', 'viewName']);
   });
 
   it('checks names, addresses, coordinate systems and choices', () => {

@@ -183,6 +183,182 @@ pub struct FeatureTypeView {
     pub enabled: bool,
     pub store: WorkspaceName,
     pub namespace: WorkspaceName,
+    /// `GeoServer`'s metadata map; only the SQL view entry is kept.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub metadata: Option<FeatureTypeMetadata>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct FeatureTypeMetadata {
+    pub entry: Vec<FeatureTypeMetadataEntry>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct FeatureTypeMetadataEntry {
+    #[serde(rename = "@key")]
+    pub key: &'static str,
+    #[serde(rename = "virtualTable")]
+    pub virtual_table: VirtualTableDocument,
+}
+
+impl FeatureTypeMetadata {
+    #[must_use]
+    pub fn virtual_table(table: VirtualTableDocument) -> Self {
+        Self {
+            entry: vec![FeatureTypeMetadataEntry {
+                key: VIRTUAL_TABLE_KEY,
+                virtual_table: table,
+            }],
+        }
+    }
+}
+
+/// The metadata key `GeoServer` keeps SQL view definitions under.
+pub const VIRTUAL_TABLE_KEY: &str = "JDBC_VIRTUAL_TABLE";
+
+/// A `GeoServer` SQL view (`virtualTable`) as REST documents carry it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct VirtualTableDocument {
+    pub name: String,
+    pub sql: String,
+    #[serde(rename = "escapeSql")]
+    pub escape_sql: bool,
+    #[serde(rename = "keyColumn", skip_serializing_if = "Option::is_none")]
+    pub key_column: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub geometry: Option<VirtualTableGeometryDocument>,
+    #[serde(rename = "parameter", skip_serializing_if = "Vec::is_empty")]
+    pub parameters: Vec<VirtualTableParameterDocument>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct VirtualTableGeometryDocument {
+    pub name: String,
+    #[serde(rename = "type")]
+    pub geometry_type: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub srid: Option<u32>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct VirtualTableParameterDocument {
+    pub name: String,
+    #[serde(rename = "defaultValue", skip_serializing_if = "Option::is_none")]
+    pub default_value: Option<String>,
+    #[serde(rename = "regexpValidator", skip_serializing_if = "Option::is_none")]
+    pub regexp_validator: Option<String>,
+}
+
+/// Reads `metadata.entry` (one object or a list) for the `JDBC_VIRTUAL_TABLE` entry. `parameter`
+/// may be one object or a list and `srid` a number or a string, as `GeoServer` writes them.
+fn virtual_table_from_json(
+    metadata: &serde_json::Value,
+) -> Result<Option<VirtualTableDocument>, ContractError> {
+    use serde_json::Value;
+    let list = |value: Option<&Value>| match value {
+        None | Some(Value::Null) => Vec::new(),
+        Some(Value::Array(items)) => items.clone(),
+        Some(item) => vec![item.clone()],
+    };
+    let text = |value: Option<&Value>| -> Result<Option<String>, ContractError> {
+        match value {
+            None | Some(Value::Null) => Ok(None),
+            Some(Value::String(text)) => Ok(Some(text.clone())),
+            Some(Value::Number(number)) => Ok(Some(number.to_string())),
+            Some(Value::Bool(flag)) => Ok(Some(flag.to_string())),
+            Some(_) => Err(ContractError::InvalidDocument),
+        }
+    };
+    let Some(entry) = list(metadata.get("entry"))
+        .into_iter()
+        .find(|entry| entry.get("@key").and_then(Value::as_str) == Some(VIRTUAL_TABLE_KEY))
+    else {
+        return Ok(None);
+    };
+    let table = entry
+        .get("virtualTable")
+        .ok_or(ContractError::InvalidDocument)?;
+    let geometry = match table.get("geometry") {
+        None | Some(Value::Null) => None,
+        Some(geometry) => Some(VirtualTableGeometryDocument {
+            name: text(geometry.get("name"))?.ok_or(ContractError::InvalidDocument)?,
+            geometry_type: text(geometry.get("type"))?.unwrap_or_else(|| "Geometry".to_owned()),
+            srid: text(geometry.get("srid"))?
+                .map(|srid| {
+                    srid.trim()
+                        .parse::<u32>()
+                        .map_err(|_| ContractError::InvalidDocument)
+                })
+                .transpose()?,
+        }),
+    };
+    let parameters = list(table.get("parameter"))
+        .iter()
+        .map(|parameter| {
+            Ok(VirtualTableParameterDocument {
+                name: text(parameter.get("name"))?.ok_or(ContractError::InvalidDocument)?,
+                default_value: text(parameter.get("defaultValue"))?,
+                regexp_validator: text(parameter.get("regexpValidator"))?
+                    .filter(|pattern| !pattern.is_empty()),
+            })
+        })
+        .collect::<Result<Vec<_>, ContractError>>()?;
+    if parameters.len() > 64 {
+        return Err(ContractError::InvalidDocument);
+    }
+    Ok(Some(VirtualTableDocument {
+        name: text(table.get("name"))?.ok_or(ContractError::InvalidDocument)?,
+        sql: text(table.get("sql"))?.ok_or(ContractError::InvalidDocument)?,
+        escape_sql: text(table.get("escapeSql"))?
+            .is_some_and(|flag| flag.eq_ignore_ascii_case("true")),
+        key_column: text(table.get("keyColumn"))?.filter(|key| !key.is_empty()),
+        geometry,
+        parameters,
+    }))
+}
+
+fn virtual_table_xml(table: &VirtualTableDocument) -> String {
+    let mut xml = format!(
+        "<metadata><entry key=\"{VIRTUAL_TABLE_KEY}\"><virtualTable><name>{}</name><sql>{}</sql><escapeSql>{}</escapeSql>",
+        xml_escape(&table.name),
+        xml_escape(&table.sql),
+        table.escape_sql
+    );
+    if let Some(key) = &table.key_column {
+        let _ = write!(xml, "<keyColumn>{}</keyColumn>", xml_escape(key));
+    }
+    if let Some(geometry) = &table.geometry {
+        let _ = write!(
+            xml,
+            "<geometry><name>{}</name><type>{}</type>",
+            xml_escape(&geometry.name),
+            xml_escape(&geometry.geometry_type)
+        );
+        if let Some(srid) = geometry.srid {
+            let _ = write!(xml, "<srid>{srid}</srid>");
+        }
+        xml.push_str("</geometry>");
+    }
+    for parameter in &table.parameters {
+        let _ = write!(
+            xml,
+            "<parameter><name>{}</name>",
+            xml_escape(&parameter.name)
+        );
+        if let Some(value) = &parameter.default_value {
+            let _ = write!(xml, "<defaultValue>{}</defaultValue>", xml_escape(value));
+        }
+        if let Some(value) = &parameter.regexp_validator {
+            let _ = write!(
+                xml,
+                "<regexpValidator>{}</regexpValidator>",
+                xml_escape(value)
+            );
+        }
+        xml.push_str("</parameter>");
+    }
+    xml.push_str("</virtualTable></entry></metadata>");
+    xml
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -202,6 +378,9 @@ pub struct FeatureTypeInput {
     pub store: Option<WorkspaceInput>,
     #[serde(default)]
     pub namespace: Option<WorkspaceInput>,
+    /// A SQL view definition from `metadata` (JSON documents only).
+    #[serde(skip)]
+    pub virtual_table: Option<VirtualTableDocument>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -1620,9 +1799,20 @@ pub fn parse_feature_type_json(
     if input.len() > max_bytes {
         return Err(ContractError::InvalidDocument);
     }
-    let body: FeatureTypeInputBody =
+    let raw: serde_json::Value =
         serde_json::from_slice(input).map_err(|_| ContractError::InvalidDocument)?;
-    Ok(body.feature_type)
+    let virtual_table = raw
+        .get("featureType")
+        .and_then(|feature_type| feature_type.get("metadata"))
+        .map(virtual_table_from_json)
+        .transpose()?
+        .flatten();
+    let body: FeatureTypeInputBody =
+        serde_json::from_value(raw).map_err(|_| ContractError::InvalidDocument)?;
+    Ok(FeatureTypeInput {
+        virtual_table,
+        ..body.feature_type
+    })
 }
 
 /// Parses a bounded feature-type XML document without resolving entities.
@@ -1657,6 +1847,7 @@ pub fn parse_feature_type_xml(
         srs: optional_leaf(&root, "srs")?,
         store: reference("store")?,
         namespace: reference("namespace")?,
+        virtual_table: None,
     })
 }
 
@@ -1670,13 +1861,19 @@ pub fn feature_type_xml(
 ) -> Result<Vec<u8>, ContractError> {
     bounded_xml_document(
         format!(
-            "<featureType><name>{}</name><nativeName>{}</nativeName><srs>{}</srs><enabled>{}</enabled><store><name>{}</name></store><namespace><name>{}</name></namespace></featureType>",
+            "<featureType><name>{}</name><nativeName>{}</nativeName><srs>{}</srs><enabled>{}</enabled><store><name>{}</name></store><namespace><name>{}</name></namespace>{}</featureType>",
             xml_escape(&feature_type.name),
             xml_escape(&feature_type.native_name),
             xml_escape(&feature_type.srs),
             feature_type.enabled,
             xml_escape(&feature_type.store.name),
-            xml_escape(&feature_type.namespace.name)
+            xml_escape(&feature_type.namespace.name),
+            feature_type
+                .metadata
+                .as_ref()
+                .and_then(|metadata| metadata.entry.first())
+                .map(|entry| virtual_table_xml(&entry.virtual_table))
+                .unwrap_or_default()
         ),
         max_bytes,
     )
@@ -3059,6 +3256,23 @@ pub fn layer_rules_xml(
 #[cfg(test)]
 mod tests {
     #[test]
+    fn feature_type_json_reads_sql_views() {
+        let body = br#"{"featureType":{"name":"big_cities","srs":"EPSG:4326","metadata":{"entry":{"@key":"JDBC_VIRTUAL_TABLE","virtualTable":{"name":"big_cities_view","sql":"select 1","escapeSql":false,"keyColumn":"id","geometry":{"name":"geom","type":"Point","srid":"4326"},"parameter":{"name":"low","defaultValue":"1000"}}}}}}"#;
+        let raw: serde_json::Value = serde_json::from_slice(body).unwrap();
+        let metadata = &raw["featureType"]["metadata"];
+        let table = super::virtual_table_from_json(metadata).unwrap().unwrap();
+        assert_eq!(table.name, "big_cities_view");
+        assert_eq!(table.geometry.unwrap().srid, Some(4326));
+        let parsed = super::parse_feature_type_json(body, 1 << 20).unwrap();
+        assert_eq!(
+            parsed.virtual_table.unwrap().parameters[0]
+                .default_value
+                .as_deref(),
+            Some("1000")
+        );
+    }
+
+    #[test]
     fn layer_rules_round_trip_json_and_xml() {
         use super::{BTreeMap, layer_rules_xml, parse_layer_rules_json, parse_layer_rules_xml};
         let json = br#"{"topp.*.r":"ROLE_A,ROLE_B","*.*.r":"*"}"#;
@@ -3371,6 +3585,7 @@ mod tests {
             namespace: WorkspaceName {
                 name: "demo".to_owned(),
             },
+            metadata: None,
         };
         let output = String::from_utf8(feature_type_xml(&view, 512).unwrap()).unwrap();
         assert!(output.contains("<nativeName>roads_native</nativeName>"));

@@ -5,7 +5,7 @@
 import { k } from '@/lib/i18n/format';
 import type { ResourceId } from './resources';
 
-export type FieldKind = 'text' | 'textarea' | 'boolean' | 'select' | 'list' | 'url' | 'srs' | 'style';
+export type FieldKind = 'text' | 'textarea' | 'boolean' | 'select' | 'list' | 'url' | 'srs' | 'style' | 'sql' | 'viewparams';
 
 export type FieldSpec = {
   id: string;
@@ -21,6 +21,31 @@ export type FieldSpec = {
 };
 
 const NAME = /^[A-Za-z_][\w.-]{0,159}$/;
+const IDENTIFIER = /^[A-Za-z_]\w{0,62}$/;
+
+/** GeoServer 가 SQL 뷰를 담는 메타데이터 키와, 피처 타입 문서 안의 경로. */
+export const VIRTUAL_TABLE_KEY = 'JDBC_VIRTUAL_TABLE';
+const VIRTUAL_TABLE = ['featureType', 'metadata', 'entry', 'virtualTable'];
+
+export type ViewParameter = { name: string; defaultValue?: string; regexpValidator?: string };
+
+/** 「이름 | 기본값 | 검사식」 줄들 ↔ 매개변수 목록. */
+export function parseViewParameters(text: string): ViewParameter[] {
+  return text.split('\n').map((line) => line.split('|').map((part) => part.trim())).filter(([name]) => name).map(([name, defaultValue, regexpValidator]) => ({
+    name,
+    ...(defaultValue ? { defaultValue } : {}),
+    ...(regexpValidator ? { regexpValidator } : {}),
+  }));
+}
+export function formatViewParameters(value: unknown): string {
+  const list = Array.isArray(value) ? value : value && typeof value === 'object' ? [value] : [];
+  return list.map((one) => {
+    const parameter = one as Record<string, unknown>;
+    const parts = [parameter.name, parameter.defaultValue, parameter.regexpValidator].map((part) => (part === undefined || part === null ? '' : String(part)));
+    while (parts.length > 1 && !parts[parts.length - 1]) parts.pop();
+    return parts.join(' | ');
+  }).join('\n');
+}
 
 const name = (root: string): FieldSpec => ({ id: 'name', path: [root, 'name'], label: k('이름'), kind: 'text', required: true, createOnly: true });
 const enabled = (root: string): FieldSpec => ({ id: 'enabled', path: [root, 'enabled'], label: k('켬'), kind: 'boolean' });
@@ -49,6 +74,14 @@ export const RESOURCE_FORMS: Partial<Record<ResourceId, FieldSpec[]>> = {
     { id: 'srs', path: ['featureType', 'srs'], label: k('좌표계'), kind: 'srs', help: k('예: EPSG:4326, EPSG:5186') },
     keywords('featureType'),
     enabled('featureType'),
+    // SQL 뷰(GeoServer 가상 테이블) — PostGIS 저장소에서 표 대신 SELECT 로 레이어를 만든다. SQL 을 비우면 뷰가 빠진다.
+    { id: 'viewName', path: [...VIRTUAL_TABLE, 'name'], label: k('SQL 뷰 이름'), kind: 'text', help: k('PostGIS 저장소에서 표 대신 SQL 로 레이어를 만들 때만 씁니다. 영문 · 숫자 · _ 만.') },
+    { id: 'viewSql', path: [...VIRTUAL_TABLE, 'sql'], label: k('SQL 뷰 질의'), kind: 'sql', help: k('SELECT 하나. %이름% 자리는 요청의 VIEWPARAMS(이름:값;…) 나 기본값으로 채웁니다.') },
+    { id: 'viewKey', path: [...VIRTUAL_TABLE, 'keyColumn'], label: k('키 컬럼'), kind: 'text', help: k('값이 겹치지 않는 컬럼 — 비우면 행 번호를 씁니다.') },
+    { id: 'viewGeometry', path: [...VIRTUAL_TABLE, 'geometry', 'name'], label: k('도형 컬럼'), kind: 'text' },
+    { id: 'viewGeometryType', path: [...VIRTUAL_TABLE, 'geometry', 'type'], label: k('도형 종류'), kind: 'select', options: ['Geometry', 'Point', 'LineString', 'Polygon', 'MultiPoint', 'MultiLineString', 'MultiPolygon'] },
+    { id: 'viewSrid', path: [...VIRTUAL_TABLE, 'geometry', 'srid'], label: 'SRID', kind: 'text', help: k('예: 4326 — 비우면 첫 행에서 읽습니다.') },
+    { id: 'viewParameters', path: [...VIRTUAL_TABLE, 'parameter'], label: k('뷰 매개변수'), kind: 'viewparams', help: k('한 줄에 하나: 이름 | 기본값 | 검사식. 검사식을 비우면 영문 · 숫자 · 공백만 받습니다.') },
   ],
   'coverage-stores': [
     name('coverageStore'),
@@ -91,10 +124,38 @@ export function hasForm(resource: ResourceId): boolean {
   return Boolean(RESOURCE_FORMS[resource]);
 }
 
+/** 메타데이터 entry 는 객체 하나이거나 목록 — 목록이면 SQL 뷰 항목을 고른다. */
+function pick(value: unknown): unknown {
+  return Array.isArray(value) ? value.find((one) => one && typeof one === 'object' && (one as Record<string, unknown>)['@key'] === VIRTUAL_TABLE_KEY) : value;
+}
+
 function read(document: unknown, path: string[]): unknown {
   let value: unknown = document;
-  for (const key of path) value = value && typeof value === 'object' ? (value as Record<string, unknown>)[key] : undefined;
+  for (const key of path) {
+    const next = value && typeof value === 'object' ? (value as Record<string, unknown>)[key] : undefined;
+    value = key === 'entry' ? pick(next) : next;
+  }
   return value;
+}
+
+/** SQL 이 비면 SQL 뷰 항목을 지우고, 있으면 @key 를 붙인다. */
+function settleVirtualTable(document: Record<string, unknown>) {
+  const metadata = (document.featureType as Record<string, unknown> | undefined)?.metadata as Record<string, unknown> | undefined;
+  if (!metadata || typeof metadata !== 'object') return;
+  const entries = Array.isArray(metadata.entry) ? metadata.entry as Array<Record<string, unknown>> : metadata.entry ? [metadata.entry as Record<string, unknown>] : [];
+  const index = entries.findIndex((one) => one && typeof one === 'object' && ('virtualTable' in one));
+  if (index < 0) return;
+  const table = entries[index].virtualTable as Record<string, unknown> | undefined;
+  if (!table || !String(table.sql ?? '').trim()) entries.splice(index, 1);
+  else {
+    entries[index]['@key'] = VIRTUAL_TABLE_KEY;
+    const geometry = table.geometry as Record<string, unknown> | undefined;
+    if (geometry && !geometry.name) delete table.geometry;
+    else if (geometry && /^\d+$/.test(String(geometry.srid ?? ''))) geometry.srid = Number(geometry.srid);
+  }
+  if (entries.length === 0) delete metadata.entry;
+  else metadata.entry = Array.isArray(metadata.entry) ? entries : entries[0];
+  if (Object.keys(metadata).length === 0) delete (document.featureType as Record<string, unknown>).metadata;
 }
 
 /** 문서에서 양식 값을 읽는다(없는 칸은 빈 글 · false). */
@@ -104,6 +165,7 @@ export function formValues(resource: ResourceId, document: unknown): FormValues 
     const raw = read(document, field.path);
     if (field.kind === 'boolean') values[field.id] = raw === true || raw === 'true';
     else if (field.kind === 'list') values[field.id] = (Array.isArray(raw) ? raw : raw === undefined || raw === null ? [] : [raw]).map(String).join(', ');
+    else if (field.kind === 'viewparams') values[field.id] = formatViewParameters(raw);
     else values[field.id] = raw === undefined || raw === null ? '' : String(raw);
   }
   return values;
@@ -118,10 +180,23 @@ export function applyForm(resource: ResourceId, document: unknown, values: FormV
     let value: unknown;
     if (field.kind === 'boolean') value = raw === true;
     else if (field.kind === 'list') value = String(raw).split(',').map((one) => one.trim()).filter(Boolean);
+    else if (field.kind === 'viewparams') value = parseViewParameters(String(raw));
     else value = String(raw).trim();
     const empty = value === '' || (Array.isArray(value) && value.length === 0);
     let holder = next;
     for (const key of field.path.slice(0, -1)) {
+      // entry 목록이면 SQL 뷰 항목(없으면 새로 붙인다).
+      if (key === 'entry' && Array.isArray(holder[key])) {
+        const list = holder[key] as Array<Record<string, unknown>>;
+        let found = pick(list) as Record<string, unknown> | undefined;
+        if (!found) {
+          if (empty) { holder = {}; break; }
+          found = { '@key': VIRTUAL_TABLE_KEY };
+          list.push(found);
+        }
+        holder = found;
+        continue;
+      }
       if (!holder[key] || typeof holder[key] !== 'object') {
         if (empty) { holder = {}; break; }
         holder[key] = {};
@@ -132,6 +207,7 @@ export function applyForm(resource: ResourceId, document: unknown, values: FormV
     if (empty && field.kind !== 'boolean') delete holder[last];
     else holder[last] = value;
   }
+  if (resource === 'feature-types') settleVirtualTable(next);
   return next;
 }
 
@@ -148,6 +224,16 @@ export function formProblems(resource: ResourceId, values: FormValues, mode: 'cr
     if (field.kind === 'url' && !/^[a-z][a-z0-9+.-]*:\S+$/i.test(text)) problems.push({ field: field.id, message: k('주소 꼴이 아닙니다(예: https://example.com/ns).') });
     if (field.kind === 'srs' && !/^(EPSG|CRS|urn:ogc:def:crs:EPSG::?)[:\d]/i.test(text)) problems.push({ field: field.id, message: k('좌표계는 EPSG:번호 꼴입니다.') });
     if (field.kind === 'select' && field.options && !field.options.includes(text)) problems.push({ field: field.id, message: k('목록에 있는 값을 고르세요.') });
+    if ((field.id === 'viewName' || field.id === 'viewKey' || field.id === 'viewGeometry') && !IDENTIFIER.test(text)) problems.push({ field: field.id, message: k('영문 · 숫자 · _ 만, 첫 글자는 영문이나 _ 로(63자까지).') });
+    if (field.id === 'viewSrid' && !/^\d{1,9}$/.test(text)) problems.push({ field: field.id, message: k('SRID 는 숫자입니다.') });
+    if (field.kind === 'viewparams' && parseViewParameters(text).some((one) => !IDENTIFIER.test(one.name))) problems.push({ field: field.id, message: k('매개변수 이름은 영문 · 숫자 · _ 만 씁니다.') });
+  }
+  // SQL 뷰는 이름과 질의가 함께 있어야 한다.
+  if (resource === 'feature-types') {
+    const viewName = String(values.viewName ?? '').trim();
+    const viewSql = String(values.viewSql ?? '').trim();
+    if (viewSql && !viewName) problems.push({ field: 'viewName', message: k('SQL 뷰 이름이 필요합니다.') });
+    if (viewName && !viewSql) problems.push({ field: 'viewSql', message: k('SQL 뷰 질의가 필요합니다.') });
   }
   return problems;
 }

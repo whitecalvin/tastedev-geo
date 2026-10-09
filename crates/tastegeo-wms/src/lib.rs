@@ -4637,6 +4637,7 @@ mod tests {
                 metadata_links: Vec::new(),
                 declared_attributes: Vec::new(),
                 dimensions: Vec::new(),
+                virtual_table: None,
             },
         );
         let response = get_capabilities(
@@ -4709,6 +4710,7 @@ mod tests {
                 }],
                 declared_attributes: Vec::new(),
                 dimensions: Vec::new(),
+                virtual_table: None,
             },
         );
         catalog.resource_metadata.insert(

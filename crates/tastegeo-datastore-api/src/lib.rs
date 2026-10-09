@@ -1737,6 +1737,8 @@ pub struct QueryContext {
     pub max_pixels: u64,
     /// Requested raster dimension values by upper-case name (`TIME`, `ELEVATION`), as sent.
     pub dimensions: BTreeMap<String, String>,
+    /// The request's `VIEWPARAMS` for SQL view layers, by parameter name.
+    pub view_parameters: BTreeMap<String, String>,
 }
 
 impl QueryContext {
@@ -1749,7 +1751,15 @@ impl QueryContext {
             max_scan_features: max_features.max(max_features.saturating_mul(100).min(1_000_000)),
             max_pixels: 100_000_000,
             dimensions: BTreeMap::new(),
+            view_parameters: BTreeMap::new(),
         }
+    }
+
+    /// Fills SQL view placeholders (`%name%`) with the request's `VIEWPARAMS`.
+    #[must_use]
+    pub fn with_view_parameters(mut self, parameters: BTreeMap<String, String>) -> Self {
+        self.view_parameters = parameters;
+        self
     }
 
     /// Selects a raster dimension value (`TIME`, `ELEVATION`) for the coverages that have it.

@@ -2666,6 +2666,7 @@ impl ReloadableOwsHandler {
         local_name: &str,
         native_name: String,
         native_crs: String,
+        virtual_table: Option<tastegeo_catalog::VirtualTable>,
     ) -> Result<u64, FeatureTypeMutationError> {
         let mut active = self
             .active
@@ -2691,7 +2692,25 @@ impl ReloadableOwsHandler {
         if native_name.trim().is_empty() || native_crs.trim().is_empty() {
             return Err(FeatureTypeMutationError::Invalid);
         }
+        // SQL views run on PostGIS only.
+        if virtual_table.is_some()
+            && !matches!(
+                store_definition.endpoint,
+                tastegeo_catalog::StoreEndpoint::Database { .. }
+            )
+        {
+            return Err(FeatureTypeMutationError::UnsupportedStore);
+        }
         let mut next = current.as_ref().clone();
+        if let Some(table) = virtual_table {
+            next.resource_metadata
+                .entry(qualified.clone())
+                .or_insert_with(|| tastegeo_catalog::ResourceMetadata {
+                    title: local_name.to_owned(),
+                    ..tastegeo_catalog::ResourceMetadata::default()
+                })
+                .virtual_table = Some(table);
+        }
         next.resources.insert(
             qualified.clone(),
             tastegeo_catalog::Resource {
@@ -2722,6 +2741,10 @@ impl ReloadableOwsHandler {
     ///
     /// # Errors
     /// Returns a stable availability, not-found, identity, scope, or validation error.
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "each argument is one optional field of the REST document"
+    )]
     pub fn update_feature_type(
         &self,
         workspace: &str,
@@ -2730,6 +2753,7 @@ impl ReloadableOwsHandler {
         document_name: &str,
         native_name: Option<String>,
         native_crs: Option<String>,
+        virtual_table: Option<tastegeo_catalog::VirtualTable>,
     ) -> Result<u64, FeatureTypeMutationError> {
         if path_name != document_name {
             return Err(FeatureTypeMutationError::IdentityChange);
@@ -2763,6 +2787,19 @@ impl ReloadableOwsHandler {
                 return Err(FeatureTypeMutationError::Invalid);
             }
             resource.native_crs = Some(value);
+        }
+        // A new SQL view definition replaces the old one; the view name is the native name.
+        if let Some(table) = virtual_table {
+            let Some(metadata) = next.resource_metadata.get_mut(&qualified) else {
+                return Err(FeatureTypeMutationError::Invalid);
+            };
+            if metadata.virtual_table.is_none() {
+                return Err(FeatureTypeMutationError::Invalid);
+            }
+            if let Some(resource) = next.resources.get_mut(&qualified) {
+                resource.native_name = Some(table.name.clone());
+            }
+            metadata.virtual_table = Some(table);
         }
         next.validate()
             .map_err(|_| FeatureTypeMutationError::Invalid)?;
@@ -3673,18 +3710,15 @@ pub async fn assemble_vector_stores(
                     && resource.kind == tastegeo_catalog::ResourceKind::Feature
             })
             .collect::<Vec<_>>();
-        let native_names = resources
-            .iter()
-            .filter_map(|resource| resource.native_name.clone())
-            .collect::<std::collections::BTreeSet<_>>()
-            .into_iter()
-            .collect::<Vec<_>>();
-        let Ok(backend) = tastegeo_store_postgis::PostgisCatalogStore::connect_named_relations(
-            secret.expose(),
-            &native_schema,
-            &native_names,
-        )
-        .await
+        let (native_names, views) = postgis_relations(catalog, &resources).unwrap_or_default();
+        let Ok(backend) =
+            tastegeo_store_postgis::PostgisCatalogStore::connect_named_relations_and_views(
+                secret.expose(),
+                &native_schema,
+                &native_names,
+                &views,
+            )
+            .await
         else {
             for store_name in store_names {
                 assembly.issues.push(StoreAssemblyIssue {
@@ -3769,22 +3803,23 @@ pub async fn assemble_vector_stores(
                     continue;
                 };
                 let mut routed = tastegeo_datastore_api::RoutedVectorStore::new();
-                let native_names = resources
-                    .iter()
-                    .map(|resource| resource.native_name.clone())
-                    .collect::<Option<Vec<_>>>();
-                let Some(native_names) = native_names else {
+                let Some((tables, views)) = postgis_relations(catalog, &resources) else {
                     assembly.issues.push(StoreAssemblyIssue {
                         store: store_name.clone(),
                         code: "postgis-relation-unavailable",
                     });
                     continue;
                 };
+                let native_names = resources
+                    .iter()
+                    .filter_map(|resource| resource.native_name.clone())
+                    .collect::<Vec<_>>();
                 let Ok(backend) =
-                    tastegeo_store_postgis::PostgisCatalogStore::connect_named_relations(
+                    tastegeo_store_postgis::PostgisCatalogStore::connect_named_relations_and_views(
                         secret.expose(),
                         native_schema,
-                        &native_names,
+                        &tables,
+                        &views,
                     )
                     .await
                 else {
@@ -4950,9 +4985,11 @@ impl OwsHandler for WfsOwsHandler {
                 .store
                 .as_ref()
                 .ok_or_else(|| wfs_exception(&tastegeo_wfs::WfsError::InvalidQuery))?;
-            let query_context =
-                tastegeo_datastore_api::QueryContext::new(context.request_id.clone(), max_features)
-                    .with_max_scan_features(self.max_scan_features);
+            let query_context = with_view_parameters(
+                tastegeo_datastore_api::QueryContext::new(context.request_id.clone(), max_features),
+                context,
+            )
+            .with_max_scan_features(self.max_scan_features);
             let response = tastegeo_wfs::execute_get_property_value_stream(
                 store.as_ref(),
                 &query_context,
@@ -4979,9 +5016,12 @@ impl OwsHandler for WfsOwsHandler {
                     .store
                     .as_ref()
                     .ok_or_else(|| wfs_exception(&tastegeo_wfs::WfsError::InvalidQuery))?;
-                let query_context = tastegeo_datastore_api::QueryContext::new(
-                    context.request_id.clone(),
-                    max_features,
+                let query_context = with_view_parameters(
+                    tastegeo_datastore_api::QueryContext::new(
+                        context.request_id.clone(),
+                        max_features,
+                    ),
+                    context,
                 )
                 .with_max_scan_features(self.max_scan_features);
                 if plan.hits_only {
@@ -5041,9 +5081,12 @@ impl OwsHandler for WfsOwsHandler {
                     .store
                     .as_ref()
                     .ok_or_else(|| wfs_exception(&tastegeo_wfs::WfsError::InvalidQuery))?;
-                let query_context = tastegeo_datastore_api::QueryContext::new(
-                    context.request_id.clone(),
-                    max_features,
+                let query_context = with_view_parameters(
+                    tastegeo_datastore_api::QueryContext::new(
+                        context.request_id.clone(),
+                        max_features,
+                    ),
+                    context,
                 )
                 .with_max_scan_features(self.max_scan_features);
                 if plan.hits_only {
@@ -5134,9 +5177,11 @@ impl OwsHandler for WfsOwsHandler {
                 .store
                 .as_ref()
                 .ok_or_else(|| wfs_exception(&tastegeo_wfs::WfsError::InvalidQuery))?;
-            let query_context =
-                tastegeo_datastore_api::QueryContext::new(context.request_id.clone(), max_features)
-                    .with_max_scan_features(self.max_scan_features);
+            let query_context = with_view_parameters(
+                tastegeo_datastore_api::QueryContext::new(context.request_id.clone(), max_features),
+                context,
+            )
+            .with_max_scan_features(self.max_scan_features);
             if !plan.hits_only && plan.output_format.streams() {
                 let response = tastegeo_wfs::execute_get_feature_stream(
                     store.as_ref(),
@@ -5188,9 +5233,11 @@ impl OwsHandler for WfsOwsHandler {
                 .store
                 .as_ref()
                 .ok_or_else(|| wfs_exception(&tastegeo_wfs::WfsError::InvalidQuery))?;
-            let query_context =
-                tastegeo_datastore_api::QueryContext::new(context.request_id.clone(), max_features)
-                    .with_max_scan_features(self.max_scan_features);
+            let query_context = with_view_parameters(
+                tastegeo_datastore_api::QueryContext::new(context.request_id.clone(), max_features),
+                context,
+            )
+            .with_max_scan_features(self.max_scan_features);
             tastegeo_wfs::execute_get_feature_with_lock(
                 store.as_ref(),
                 self.locks.as_ref(),
@@ -5216,9 +5263,11 @@ impl OwsHandler for WfsOwsHandler {
                 .store
                 .as_ref()
                 .ok_or_else(|| wfs_exception(&tastegeo_wfs::WfsError::InvalidQuery))?;
-            let query_context =
-                tastegeo_datastore_api::QueryContext::new(context.request_id.clone(), max_features)
-                    .with_max_scan_features(self.max_scan_features);
+            let query_context = with_view_parameters(
+                tastegeo_datastore_api::QueryContext::new(context.request_id.clone(), max_features),
+                context,
+            )
+            .with_max_scan_features(self.max_scan_features);
             let summary = if self.locking {
                 let owner = principal
                     .map(|principal| principal.subject.as_str())
@@ -5291,9 +5340,11 @@ impl OwsHandler for WfsOwsHandler {
                 .store
                 .as_ref()
                 .ok_or_else(|| wfs_exception(&tastegeo_wfs::WfsError::InvalidQuery))?;
-            let query_context =
-                tastegeo_datastore_api::QueryContext::new(context.request_id.clone(), max_features)
-                    .with_max_scan_features(self.max_scan_features);
+            let query_context = with_view_parameters(
+                tastegeo_datastore_api::QueryContext::new(context.request_id.clone(), max_features),
+                context,
+            )
+            .with_max_scan_features(self.max_scan_features);
             let result = tastegeo_wfs::execute_lock_feature(
                 store.as_ref(),
                 self.locks.as_ref(),
@@ -10406,12 +10457,126 @@ async fn annotate_raster_dimensions(
     }
 }
 
-/// Carries the request's `TIME` and `ELEVATION` to the raster stores (indexed mosaics).
+/// A REST SQL view document as catalog metadata.
+fn catalog_virtual_table(
+    document: &tastegeo_rest_api::VirtualTableDocument,
+) -> tastegeo_catalog::VirtualTable {
+    tastegeo_catalog::VirtualTable {
+        name: document.name.clone(),
+        sql: document.sql.clone(),
+        escape_sql: document.escape_sql,
+        key_column: document.key_column.clone(),
+        geometry: document.geometry.as_ref().map(|geometry| {
+            tastegeo_catalog::VirtualTableGeometry {
+                name: geometry.name.clone(),
+                geometry_type: geometry.geometry_type.clone(),
+                srid: geometry.srid,
+            }
+        }),
+        parameters: document
+            .parameters
+            .iter()
+            .map(|parameter| tastegeo_catalog::VirtualTableParameter {
+                name: parameter.name.clone(),
+                default_value: parameter.default_value.clone(),
+                regexp_validator: parameter.regexp_validator.clone(),
+            })
+            .collect(),
+    }
+}
+
+/// Catalog SQL view metadata as a REST document.
+fn virtual_table_document(
+    table: &tastegeo_catalog::VirtualTable,
+) -> tastegeo_rest_api::VirtualTableDocument {
+    tastegeo_rest_api::VirtualTableDocument {
+        name: table.name.clone(),
+        sql: table.sql.clone(),
+        escape_sql: table.escape_sql,
+        key_column: table.key_column.clone(),
+        geometry: table.geometry.as_ref().map(|geometry| {
+            tastegeo_rest_api::VirtualTableGeometryDocument {
+                name: geometry.name.clone(),
+                geometry_type: geometry.geometry_type.clone(),
+                srid: geometry.srid,
+            }
+        }),
+        parameters: table
+            .parameters
+            .iter()
+            .map(
+                |parameter| tastegeo_rest_api::VirtualTableParameterDocument {
+                    name: parameter.name.clone(),
+                    default_value: parameter.default_value.clone(),
+                    regexp_validator: parameter.regexp_validator.clone(),
+                },
+            )
+            .collect(),
+    }
+}
+
+/// A `PostGIS` store's feature types as table names and SQL views (`GeoServer` virtual tables).
+/// `None` when a table resource has no native name.
+fn postgis_relations(
+    catalog: &tastegeo_catalog::Catalog,
+    resources: &[&tastegeo_catalog::Resource],
+) -> Option<(Vec<String>, Vec<tastegeo_store_postgis::SqlView>)> {
+    let mut tables = std::collections::BTreeSet::new();
+    let mut views = Vec::new();
+    for resource in resources {
+        match catalog
+            .resource_metadata
+            .get(&resource.name)
+            .and_then(|metadata| metadata.virtual_table.as_ref())
+        {
+            Some(table) => views.push(tastegeo_store_postgis::SqlView {
+                name: table.name.clone(),
+                sql: table.sql.clone(),
+                escape_sql: table.escape_sql,
+                key_column: table.key_column.clone(),
+                geometry: table.geometry.as_ref().map(|geometry| {
+                    tastegeo_store_postgis::SqlViewGeometry {
+                        name: geometry.name.clone(),
+                        geometry_type: geometry.geometry_type.clone(),
+                        srid: geometry.srid,
+                    }
+                }),
+                parameters: table
+                    .parameters
+                    .iter()
+                    .map(|parameter| tastegeo_store_postgis::SqlViewParameter {
+                        name: parameter.name.clone(),
+                        default_value: parameter.default_value.clone(),
+                        validator: parameter.regexp_validator.clone(),
+                    })
+                    .collect(),
+            }),
+            None => {
+                tables.insert(resource.native_name.clone()?);
+            }
+        }
+    }
+    Some((tables.into_iter().collect(), views))
+}
+
+/// Carries the request's `VIEWPARAMS` to SQL view layers.
+fn with_view_parameters(
+    query: tastegeo_datastore_api::QueryContext,
+    context: &RequestContext,
+) -> tastegeo_datastore_api::QueryContext {
+    match context.parameters.values("VIEWPARAMS") {
+        [value] => query.with_view_parameters(tastegeo_store_postgis::parse_view_parameters(value)),
+        _ => query,
+    }
+}
+
+/// Carries the request's `TIME` and `ELEVATION` to the raster stores (indexed mosaics), and its
+/// `VIEWPARAMS` to SQL view layers.
 fn with_raster_dimensions(
     query: tastegeo_datastore_api::QueryContext,
     context: &RequestContext,
 ) -> tastegeo_datastore_api::QueryContext {
-    let mut query = query;
+    let mut query = with_view_parameters(query, context);
     for name in ["TIME", "ELEVATION"] {
         if let [value] = context.parameters.values(name) {
             query = query.with_dimension(name, value.clone());
@@ -23723,6 +23888,15 @@ async fn rest_feature_type(
             namespace: tastegeo_rest_api::WorkspaceName {
                 name: workspace.clone(),
             },
+            metadata: catalog
+                .resource_metadata
+                .get(&resource.name)
+                .and_then(|metadata| metadata.virtual_table.as_ref())
+                .map(|table| {
+                    tastegeo_rest_api::FeatureTypeMetadata::virtual_table(virtual_table_document(
+                        table,
+                    ))
+                }),
         },
     };
     emit_rest_success(
@@ -23791,8 +23965,11 @@ async fn rest_create_feature_type(
     {
         return StatusCode::FORBIDDEN.into_response();
     }
-    let native_name = document
-        .native_name
+    let virtual_table = document.virtual_table.as_ref().map(catalog_virtual_table);
+    let native_name = virtual_table
+        .as_ref()
+        .map(|table| table.name.clone())
+        .or(document.native_name)
         .unwrap_or_else(|| document.name.clone());
     let Some(srs) = document.srs else {
         return (StatusCode::BAD_REQUEST, "srs required").into_response();
@@ -23804,7 +23981,14 @@ async fn rest_create_feature_type(
         return (StatusCode::BAD_REQUEST, "invalid srs").into_response();
     };
     match apply_catalog_mutation(&state, runtime, |staged| {
-        staged.create_feature_type(&workspace, &store, &document.name, native_name, srs)
+        staged.create_feature_type(
+            &workspace,
+            &store,
+            &document.name,
+            native_name,
+            srs,
+            virtual_table,
+        )
     })
     .await
     {
@@ -23893,6 +24077,7 @@ async fn rest_update_feature_type(
             &document.name,
             document.native_name,
             srs,
+            document.virtual_table.as_ref().map(catalog_virtual_table),
         )
     })
     .await
@@ -42503,6 +42688,124 @@ mod tests {
         assert_eq!(runtime.generation(), 1);
     }
 
+    /// A `GeoServer` SQL view posted over REST (JSON `metadata.entry` `JDBC_VIRTUAL_TABLE`) is stored
+    /// with the view name as native name and returned by GET in JSON and XML.
+    #[tokio::test]
+    #[allow(clippy::too_many_lines)]
+    async fn rest_feature_type_accepts_sql_views() {
+        let runtime = Arc::new(ReloadableOwsHandler::new_with_catalog(
+            Arc::new(NamedOwsHandler("ows")),
+            tastegeo_catalog::Catalog::default(),
+        ));
+        assert_eq!(runtime.create_workspace("demo".to_owned()), Ok(1));
+        assert_eq!(
+            runtime.create_data_store(
+                "demo",
+                "postgis",
+                "TEST_DATABASE_URL",
+                Some("public".into())
+            ),
+            Ok(2)
+        );
+        let grants = [Action::Read, Action::Write].map(|action| tastegeo_security::Grant {
+            role: "reader".to_owned(),
+            action,
+            resource: SecuredResource {
+                service: "REST".to_owned(),
+                workspace: Some("demo".to_owned()),
+                layer: Some("featuretypes".to_owned()),
+            },
+        });
+        let app = router(
+            AppState::new(RequestLimits::default())
+                .with_security(
+                    Arc::new(TestAuthenticator),
+                    Arc::new(Policy::new(grants.to_vec())),
+                )
+                .with_rest_catalog(runtime.clone()),
+        );
+        let send = |method: &str, uri: &str, body: &str| {
+            let app = app.clone();
+            let request = Request::builder()
+                .method(method)
+                .uri(uri)
+                .header("content-type", "application/json")
+                .body(Body::from(body.to_owned()))
+                .unwrap();
+            async move {
+                let response = app.oneshot(request).await.unwrap();
+                let status = response.status();
+                let body = to_bytes(response.into_body(), 64 * 1024).await.unwrap();
+                (status, String::from_utf8_lossy(&body).into_owned())
+            }
+        };
+        let (status, created) = send(
+            "POST",
+            "/rest/workspaces/demo/datastores/postgis/featuretypes.json",
+            r#"{"featureType":{"name":"big_cities","srs":"EPSG:4326","metadata":{"entry":{"@key":"JDBC_VIRTUAL_TABLE","virtualTable":{"name":"big_cities_view","sql":"select id, name, geom from cities where population > %low%","escapeSql":false,"keyColumn":"id","geometry":{"name":"geom","type":"Point","srid":"4326"},"parameter":{"name":"low","defaultValue":"1000","regexpValidator":"^[\\d]+$"}}}}}}"#,
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED, "{created}");
+        let catalog = runtime.catalog_snapshot().unwrap().1;
+        assert_eq!(
+            catalog.resources["demo:big_cities"].native_name.as_deref(),
+            Some("big_cities_view")
+        );
+        let table = catalog.resource_metadata["demo:big_cities"]
+            .virtual_table
+            .clone()
+            .unwrap();
+        assert_eq!(table.geometry.unwrap().srid, Some(4326));
+        assert_eq!(
+            table.parameters[0].regexp_validator.as_deref(),
+            Some(r"^[\d]+$")
+        );
+
+        let (status, body) = send(
+            "GET",
+            "/rest/workspaces/demo/datastores/postgis/featuretypes/big_cities.json",
+            "",
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        let value = serde_json::from_str::<serde_json::Value>(&body).unwrap();
+        let entry = &value["featureType"]["metadata"]["entry"][0];
+        assert_eq!(entry["@key"], "JDBC_VIRTUAL_TABLE");
+        assert_eq!(
+            entry["virtualTable"]["parameter"][0]["defaultValue"],
+            "1000"
+        );
+        let (_, xml) = send(
+            "GET",
+            "/rest/workspaces/demo/datastores/postgis/featuretypes/big_cities.xml",
+            "",
+        )
+        .await;
+        assert!(xml.contains("<entry key=\"JDBC_VIRTUAL_TABLE\"><virtualTable><name>big_cities_view</name><sql>select id, name, geom from cities where population &gt; %low%</sql>"), "{xml}");
+
+        // A new definition replaces the old one.
+        let (status, _) = send(
+            "PUT",
+            "/rest/workspaces/demo/datastores/postgis/featuretypes/big_cities.json",
+            r#"{"featureType":{"name":"big_cities","metadata":{"entry":[{"@key":"JDBC_VIRTUAL_TABLE","virtualTable":{"name":"cities_view_2","sql":"select * from cities"}}]}}}"#,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        let catalog = runtime.catalog_snapshot().unwrap().1;
+        assert_eq!(
+            catalog.resources["demo:big_cities"].native_name.as_deref(),
+            Some("cities_view_2")
+        );
+        // An unsafe view name is refused.
+        let (status, _) = send(
+            "POST",
+            "/rest/workspaces/demo/datastores/postgis/featuretypes.json",
+            r#"{"featureType":{"name":"bad","srs":"EPSG:4326","metadata":{"entry":{"@key":"JDBC_VIRTUAL_TABLE","virtualTable":{"name":"bad name","sql":"select 1"}}}}}"#,
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+    }
+
     #[tokio::test]
     #[allow(clippy::too_many_lines)]
     async fn rest_feature_type_crud_publishes_layer_and_requires_recursive_delete() {
@@ -42623,7 +42926,7 @@ mod tests {
         assert_eq!(value["featureType"]["srs"], "EPSG:4326");
 
         assert_eq!(
-            runtime.update_feature_type("demo", "postgis", "roads", "other", None, None),
+            runtime.update_feature_type("demo", "postgis", "roads", "other", None, None, None),
             Err(FeatureTypeMutationError::IdentityChange)
         );
         assert_eq!(runtime.generation(), 3);
@@ -42700,6 +43003,7 @@ mod tests {
                 "roads",
                 "roads_native".into(),
                 "EPSG:4326".into(),
+                None,
             ),
             Ok(3)
         );
@@ -44353,6 +44657,7 @@ mod tests {
                 "roads",
                 "roads".into(),
                 "EPSG:4326".into(),
+                None,
             ),
             Ok(3)
         );
@@ -44511,6 +44816,7 @@ mod tests {
                     name,
                     name.into(),
                     "EPSG:4326".into(),
+                    None,
                 ),
                 Ok(generation)
             );

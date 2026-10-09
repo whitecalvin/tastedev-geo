@@ -56,12 +56,14 @@ export function ResourceForm({ resource, values, onChange, mode, workspace, prob
           );
         }
         const common = { value: String(value ?? ''), disabled: locked, 'aria-invalid': Boolean(problem) || undefined };
-        const wide = field.kind === 'textarea' || field.kind === 'list' || field.id === 'url' || field.id === 'uri';
+        const wide = field.kind === 'textarea' || field.kind === 'list' || field.kind === 'sql' || field.kind === 'viewparams' || field.id === 'url' || field.id === 'uri';
         return (
           <label key={field.id} className={`${labelClass} ${wide ? 'sm:col-span-2' : ''}`}>
             {label}
             {field.kind === 'textarea' ? (
               <textarea {...common} rows={3} onChange={(event) => set(field, event.target.value)} className={`${inputClass} h-auto py-2`} />
+            ) : field.kind === 'sql' || field.kind === 'viewparams' ? (
+              <textarea {...common} rows={field.kind === 'sql' ? 6 : 3} spellCheck={false} placeholder={field.kind === 'sql' ? 'select id, name, geom from cities where population > %low%' : 'low | 1000 | ^\\d+$'} onChange={(event) => set(field, event.target.value)} className={`${inputClass} h-auto py-2 font-mono text-xs`} />
             ) : field.kind === 'select' ? (
               <select {...common} onChange={(event) => set(field, event.target.value)} className={inputClass}>
                 {String(value ?? '') && !field.options?.includes(String(value)) ? <option value={String(value)}>{String(value)}</option> : null}

@@ -25,6 +25,15 @@ use tokio_postgres::types::ToSql;
 use tokio_postgres::{Client, Row, RowStream};
 use zeroize::Zeroizing;
 
+mod view;
+
+pub use view::{
+    DEFAULT_VALIDATOR, SqlView, SqlViewGeometry, SqlViewParameter, parse_view_parameters,
+};
+
+/// The row number a SQL view without a key column uses as its feature id.
+const VIEW_ROW_ID: &str = "__tastegeo_row";
+
 const STATEMENT_TIMEOUT_MS: u32 = 30_000;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -32,6 +41,8 @@ pub struct Relation {
     schema: String,
     table: String,
     id_column: String,
+    /// A SQL view instead of a table (read-only).
+    view: Option<Arc<SqlView>>,
 }
 
 impl Relation {
@@ -48,11 +59,57 @@ impl Relation {
             schema: schema.to_owned(),
             table: table.to_owned(),
             id_column: id_column.to_owned(),
+            view: None,
+        })
+    }
+
+    /// A read-only relation over a SQL view; its id is the key column or the row number.
+    ///
+    /// # Errors
+    ///
+    /// Returns an invalid-schema error for an unsafe view definition.
+    pub fn sql_view(schema: &str, view: SqlView) -> Result<Self, StoreError> {
+        validate_identifier(schema)?;
+        view.validate()?;
+        Ok(Self {
+            schema: schema.to_owned(),
+            table: view.name.clone(),
+            id_column: view
+                .key_column
+                .clone()
+                .unwrap_or_else(|| VIEW_ROW_ID.to_owned()),
+            view: Some(Arc::new(view)),
         })
     }
 
     fn qualified(&self) -> String {
         format!("{}.{}", quote(&self.schema), quote(&self.table))
+    }
+
+    /// What a `SELECT` reads from: the table, or the view's SQL filled with the request's values.
+    fn source(&self, view_parameters: &BTreeMap<String, String>) -> Result<String, StoreError> {
+        let Some(view) = &self.view else {
+            return Ok(self.qualified());
+        };
+        let sql = view.substitute(view_parameters)?;
+        Ok(if view.key_column.is_some() {
+            format!("({sql}) AS {}", quote(&self.table))
+        } else {
+            format!(
+                "(SELECT *, row_number() OVER () AS {} FROM ({sql}) AS \"__tastegeo_view\") AS {}",
+                quote(VIEW_ROW_ID),
+                quote(&self.table)
+            )
+        })
+    }
+
+    /// Views cannot be written or joined.
+    fn require_table(&self) -> Result<(), StoreError> {
+        if self.view.is_some() {
+            Err(StoreError::InvalidQuery)
+        } else {
+            Ok(())
+        }
     }
 
     #[must_use]
@@ -217,8 +274,24 @@ impl PostgisCatalogStore {
         schema: &str,
         tables: &[String],
     ) -> Result<Self, StoreError> {
+        Self::connect_named_relations_and_views(connection_url, schema, tables, &[]).await
+    }
+
+    /// [`Self::connect_named_relations`] with SQL views beside the tables (`GeoServer` virtual
+    /// tables). Each view's columns are discovered by running it with its default parameters.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::connect_named_relations`], and when a view is unsafe or does not run.
+    pub async fn connect_named_relations_and_views(
+        connection_url: &str,
+        schema: &str,
+        tables: &[String],
+        views: &[SqlView],
+    ) -> Result<Self, StoreError> {
         const MAX_RELATIONS: usize = 256;
-        if tables.is_empty() || tables.len() > MAX_RELATIONS {
+        let count = tables.len() + views.len();
+        if count == 0 || count > MAX_RELATIONS {
             return Err(StoreError::InvalidSchema);
         }
         validate_identifier(schema)?;
@@ -229,6 +302,15 @@ impl PostgisCatalogStore {
                 continue;
             }
             let (relation, discovered) = discover_named_relation(&client, schema, table).await?;
+            if relations
+                .insert(discovered.name.clone(), (relation, discovered))
+                .is_some()
+            {
+                return Err(StoreError::InvalidSchema);
+            }
+        }
+        for view in views {
+            let (relation, discovered) = discover_sql_view(&client, schema, view).await?;
             if relations
                 .insert(discovered.name.clone(), (relation, discovered))
                 .is_some()
@@ -266,6 +348,104 @@ async fn discover_named_relation(
     let relation = Relation::new(schema, table, &id)?;
     let discovered = discover_schema(client, &relation).await?;
     Ok((relation, discovered))
+}
+
+/// The columns of a SQL view, from its result description with the default parameters. Columns of
+/// types the store does not map are left out; geometry type and SRID come from the definition,
+/// else from the first row.
+async fn discover_sql_view(
+    client: &Client,
+    schema: &str,
+    view: &SqlView,
+) -> Result<(Relation, FeatureType), StoreError> {
+    let relation = Relation::sql_view(schema, view.clone())?;
+    let source = relation.source(&BTreeMap::new())?;
+    let statement = client
+        .prepare(&format!("SELECT * FROM {source} LIMIT 0"))
+        .await
+        .map_err(|_| StoreError::InvalidSchema)?;
+    let mut attributes = Vec::new();
+    for column in statement.columns() {
+        if column.name() == VIEW_ROW_ID {
+            continue;
+        }
+        validate_identifier(column.name())?;
+        let data_type = match column.type_().name() {
+            "bool" => DataType::Boolean,
+            "int2" | "int4" => DataType::Int32,
+            "int8" => DataType::Int64,
+            "float4" | "float8" | "numeric" => DataType::Float64,
+            "date" => DataType::Date,
+            "timestamp" | "timestamptz" => DataType::DateTime,
+            "bytea" => DataType::Binary,
+            "varchar" | "bpchar" | "text" | "name" | "uuid" => DataType::String,
+            "geometry" => DataType::Geometry,
+            "geography" => DataType::Geography,
+            _ => continue,
+        };
+        attributes.push(AttributeDescriptor {
+            name: column.name().to_owned(),
+            data_type,
+            nullable: true,
+            write_mode: AttributeWriteMode::GeneratedAlways,
+        });
+    }
+    if view
+        .key_column
+        .as_ref()
+        .is_some_and(|key| !attributes.iter().any(|attribute| attribute.name == *key))
+    {
+        return Err(StoreError::InvalidSchema);
+    }
+    let spatial = |attribute: &&AttributeDescriptor| {
+        matches!(
+            attribute.data_type,
+            DataType::Geometry | DataType::Geography
+        )
+    };
+    let geometry_attribute = view
+        .geometry
+        .as_ref()
+        .and_then(|geometry| {
+            attributes
+                .iter()
+                .filter(spatial)
+                .find(|attribute| attribute.name == geometry.name)
+        })
+        .or_else(|| attributes.iter().find(spatial))
+        .map(|attribute| attribute.name.clone());
+    let declared = view
+        .geometry
+        .as_ref()
+        .filter(|geometry| Some(&geometry.name) == geometry_attribute.as_ref())
+        .and_then(|geometry| geometry.srid);
+    let crs = match (&geometry_attribute, declared) {
+        (_, Some(srid)) => Some(CrsId::Epsg(srid)),
+        (Some(name), None) => client
+            .query_opt(
+                &format!(
+                    "SELECT ST_SRID({}::geometry) FROM {source} WHERE {} IS NOT NULL LIMIT 1",
+                    quote(name),
+                    quote(name)
+                ),
+                &[],
+            )
+            .await
+            .map_err(|_| StoreError::InvalidSchema)?
+            .and_then(|row| row.try_get::<_, i32>(0).ok())
+            .and_then(|srid| u32::try_from(srid).ok())
+            .filter(|srid| *srid > 0)
+            .map(CrsId::Epsg),
+        (None, None) => None,
+    };
+    let schema = FeatureType {
+        name: view.name.clone(),
+        attributes,
+        geometry_attribute,
+        crs,
+    };
+    schema.validate()?;
+    Ok((relation, schema))
 }
 
 async fn connect_client(
@@ -513,6 +693,7 @@ pub fn plan_join_query(
         let (relation, schema) = relations
             .get(&source.type_name)
             .ok_or(StoreError::TypeNotFound)?;
+        relation.require_table()?;
         let alias = quote(&source.alias);
         from.push(format!("{} AS {alias}", relation.qualified()));
         let id_column_alias = format!("__j{source_index}_id");
@@ -818,6 +999,7 @@ pub fn plan_update(
     query: &Query,
     values: &BTreeMap<String, Value>,
 ) -> Result<MutationPlan, StoreError> {
+    relation.require_table()?;
     validate_mutation_query(schema, query)?;
     if values.is_empty() || values.contains_key(&relation.id_column) {
         return Err(StoreError::InvalidQuery);
@@ -855,6 +1037,7 @@ pub fn plan_insert(
     schema: &FeatureType,
     feature: &Feature,
 ) -> Result<MutationPlan, StoreError> {
+    relation.require_table()?;
     let mut materialized = None;
     let id_descriptor = schema
         .attributes
@@ -919,6 +1102,7 @@ pub fn plan_delete(
     schema: &FeatureType,
     query: &Query,
 ) -> Result<MutationPlan, StoreError> {
+    relation.require_table()?;
     validate_mutation_query(schema, query)?;
     let mut parameters = Vec::new();
     let predicate = query.predicate.as_ref().ok_or(StoreError::InvalidQuery)?;
@@ -1064,14 +1248,27 @@ impl SqlParameter {
 /// # Errors
 ///
 /// Returns a stable schema, query, capability, or limit error.
-#[allow(
-    clippy::too_many_lines,
-    reason = "the planner keeps SQL clause order and parameter numbering visible for security review"
-)]
 pub fn plan_query(
     relation: &Relation,
     schema: &FeatureType,
     query: &Query,
+) -> Result<QueryPlan, StoreError> {
+    plan_query_with_view_parameters(relation, schema, query, &BTreeMap::new())
+}
+
+/// [`plan_query`] for a request carrying `VIEWPARAMS` (used by SQL view relations).
+///
+/// # Errors
+/// As [`plan_query`], and an invalid-query error when a view parameter is missing or invalid.
+#[allow(
+    clippy::too_many_lines,
+    reason = "the planner keeps SQL clause order and parameter numbering visible for security review"
+)]
+pub fn plan_query_with_view_parameters(
+    relation: &Relation,
+    schema: &FeatureType,
+    query: &Query,
+    view_parameters: &BTreeMap<String, String>,
 ) -> Result<QueryPlan, StoreError> {
     query.validate(schema)?;
     query.negotiate(&PostgisStore::capability_set())?;
@@ -1127,7 +1324,7 @@ pub fn plan_query(
         sql: format!(
             "SELECT {} FROM {}",
             selections.join(", "),
-            relation.qualified()
+            relation.source(view_parameters)?
         ),
         parameters: Vec::new(),
         projected,
@@ -1717,10 +1914,19 @@ impl VectorStore for PostgisCatalogStore {
         type_name: &str,
     ) -> Result<SchemaTypeHints, StoreError> {
         check_cancelled(context)?;
-        let (relation, _) = self
+        let (relation, schema) = self
             .relations
             .get(type_name)
             .ok_or(StoreError::TypeNotFound)?;
+        if let Some(view) = &relation.view {
+            let mut hints = SchemaTypeHints::new();
+            if let (Some(geometry), Some(name)) = (&view.geometry, &schema.geometry_attribute)
+                && let Some(hint) = postgis_geometry_type_hint(&geometry.geometry_type)
+            {
+                hints.insert(name.clone(), hint);
+            }
+            return Ok(hints);
+        }
         discover_schema_type_hints(&self.client, relation).await
     }
 
@@ -1837,7 +2043,7 @@ async fn execute_query(
     query: Query,
 ) -> Result<FeatureStream, StoreError> {
     check_cancelled(context)?;
-    let plan = plan_query(relation, schema, &query)?;
+    let plan = plan_query_with_view_parameters(relation, schema, &query, &context.view_parameters)?;
     let parameters = plan
         .parameters
         .iter()

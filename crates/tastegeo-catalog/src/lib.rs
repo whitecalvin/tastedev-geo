@@ -120,6 +120,79 @@ pub struct ResourceMetadata {
     /// never stored.
     #[serde(skip)]
     pub dimensions: Vec<ResourceDimension>,
+    /// A `PostGIS` SQL view behind this feature type (`GeoServer`'s `JDBC_VIRTUAL_TABLE`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub virtual_table: Option<VirtualTable>,
+}
+
+/// A feature type defined by SQL (`GeoServer` "SQL view"): `%name%` placeholders are filled per
+/// request from `VIEWPARAMS`, checked by each parameter's validator.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct VirtualTable {
+    pub name: String,
+    pub sql: String,
+    #[serde(default)]
+    pub escape_sql: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key_column: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub geometry: Option<VirtualTableGeometry>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub parameters: Vec<VirtualTableParameter>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct VirtualTableGeometry {
+    pub name: String,
+    /// `Point`, `LineString`, `Polygon`, `MultiPolygon`, … or `Geometry`.
+    pub geometry_type: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub srid: Option<u32>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct VirtualTableParameter {
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default_value: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub regexp_validator: Option<String>,
+}
+
+impl VirtualTable {
+    /// Bounds sizes and names; the `PostGIS` store checks the SQL and validators when it opens.
+    ///
+    /// # Errors
+    /// Returns a catalog error for an empty or oversized definition or an unsafe name.
+    pub fn validate(&self) -> Result<(), CatalogError> {
+        let identifier = |value: &str| valid_native_identifier(value) && value.len() <= 63;
+        if !identifier(&self.name)
+            || self.sql.trim().is_empty()
+            || self.sql.len() > 64 * 1024
+            || self.parameters.len() > 64
+            || self
+                .key_column
+                .as_deref()
+                .is_some_and(|key| !identifier(key))
+            || self.geometry.as_ref().is_some_and(|geometry| {
+                !identifier(&geometry.name) || geometry.geometry_type.len() > 64
+            })
+            || self.parameters.iter().any(|parameter| {
+                !identifier(&parameter.name)
+                    || parameter
+                        .default_value
+                        .as_ref()
+                        .is_some_and(|value| value.len() > 1024)
+                    || parameter
+                        .regexp_validator
+                        .as_ref()
+                        .is_some_and(|value| value.len() > 1024)
+            })
+        {
+            return Err(CatalogError::InvalidName("virtual table"));
+        }
+        Ok(())
+    }
 }
 
 /// A WMS dimension of a resource (`time` in ISO 8601, `elevation` in metres).
@@ -565,6 +638,9 @@ fn validate_store_endpoint(store: &Store) -> Result<(), CatalogError> {
 }
 
 fn validate_resource_metadata(metadata: &ResourceMetadata) -> Result<(), CatalogError> {
+    if let Some(virtual_table) = &metadata.virtual_table {
+        virtual_table.validate()?;
+    }
     if metadata.title.trim().is_empty()
         || metadata.title.len() > 1_024
         || metadata
@@ -1941,16 +2017,25 @@ fn import_feature_types(
             .get("srs")
             .or_else(|| values.get("nativeCRS"))
             .cloned();
-        let native_name = values
-            .get("nativeName")
-            .cloned()
+        let virtual_table = parse_virtual_table(&root.join(&entry.relative_path), max_bytes)?;
+        let native_name = virtual_table
+            .as_ref()
+            .map(|table| table.name.clone())
+            .or_else(|| values.get("nativeName").cloned())
             .unwrap_or_else(|| local_name.clone());
         if !valid_native_identifier(&native_name) {
             issues.push(issue(entry, "invalid-native-feature-type-name"));
             continue;
         }
-        let metadata =
+        let mut metadata =
             parse_resource_metadata(&root.join(&entry.relative_path), max_bytes, &local_name)?;
+        if let Some(table) = virtual_table {
+            if table.validate().is_err() {
+                issues.push(issue(entry, "invalid-virtual-table"));
+                continue;
+            }
+            metadata.virtual_table = Some(table);
+        }
         catalog.resources.insert(
             name.clone(),
             Resource {
@@ -2468,6 +2553,7 @@ fn parse_resource_metadata(
         metadata_links: parsed.metadata_links,
         declared_attributes: parsed.declared_attributes,
         dimensions: Vec::new(),
+        virtual_table: None,
     };
     validate_resource_metadata(&metadata).map_err(CatalogImportError::Catalog)?;
     Ok(metadata)
@@ -3071,6 +3157,132 @@ fn xml_leaf_values(
         return Err(CatalogImportError::MalformedXml);
     }
     Ok(values)
+}
+
+/// The `JDBC_VIRTUAL_TABLE` metadata entry of a `featuretype.xml`, if it has one.
+#[allow(
+    clippy::too_many_lines,
+    reason = "one pass over the XML maps every virtualTable field"
+)]
+fn parse_virtual_table(
+    path: &Path,
+    max_bytes: usize,
+) -> Result<Option<VirtualTable>, CatalogImportError> {
+    let bytes = read_safe_xml(path, max_bytes)?;
+    let mut reader = Reader::from_reader(bytes.as_slice());
+    let mut stack = Vec::<String>::new();
+    let mut table = None::<VirtualTable>;
+    let mut text = String::new();
+    loop {
+        match reader
+            .read_event()
+            .map_err(|_| CatalogImportError::MalformedXml)?
+        {
+            Event::Start(element) => {
+                if stack.len() >= 32 {
+                    return Err(CatalogImportError::LimitExceeded);
+                }
+                let name = local_name(element.name().as_ref())?;
+                let parent = stack.last().map(String::as_str);
+                match (parent, name.as_str()) {
+                    (Some("entry"), "virtualTable") => table = Some(VirtualTable::default()),
+                    (Some("virtualTable"), "geometry") => {
+                        if let Some(table) = table.as_mut() {
+                            table.geometry = Some(VirtualTableGeometry::default());
+                        }
+                    }
+                    (Some("virtualTable"), "parameter") => {
+                        if let Some(table) = table.as_mut() {
+                            if table.parameters.len() >= 64 {
+                                return Err(CatalogImportError::LimitExceeded);
+                            }
+                            table.parameters.push(VirtualTableParameter::default());
+                        }
+                    }
+                    _ => {}
+                }
+                stack.push(name);
+                text.clear();
+            }
+            Event::Text(value) => text.push_str(
+                &value
+                    .decode()
+                    .map_err(|_| CatalogImportError::MalformedXml)?,
+            ),
+            Event::CData(value) => text.push_str(
+                &value
+                    .decode()
+                    .map_err(|_| CatalogImportError::MalformedXml)?,
+            ),
+            Event::GeneralRef(reference) => {
+                let reference = reference
+                    .decode()
+                    .map_err(|_| CatalogImportError::MalformedXml)?;
+                text.push(
+                    decode_xml_reference(reference.as_ref())
+                        .ok_or(CatalogImportError::MalformedXml)?,
+                );
+            }
+            Event::End(_) => {
+                if text.len() > 64 * 1024 {
+                    return Err(CatalogImportError::LimitExceeded);
+                }
+                let name = stack.pop().ok_or(CatalogImportError::MalformedXml)?;
+                let parent = stack.last().map(String::as_str);
+                if let Some(table) = table
+                    .as_mut()
+                    .filter(|_| stack.iter().any(|one| one == "virtualTable"))
+                {
+                    let value = text.trim().to_owned();
+                    match (parent, name.as_str()) {
+                        (Some("virtualTable"), "name") => table.name = value,
+                        (Some("virtualTable"), "sql") => table.sql = value,
+                        (Some("virtualTable"), "escapeSql") => {
+                            table.escape_sql = value.eq_ignore_ascii_case("true");
+                        }
+                        (Some("virtualTable"), "keyColumn") => {
+                            table.key_column = Some(value).filter(|key| !key.is_empty());
+                        }
+                        (Some("geometry"), field) => {
+                            if let Some(geometry) = table.geometry.as_mut() {
+                                match field {
+                                    "name" => geometry.name = value,
+                                    "type" => geometry.geometry_type = value,
+                                    "srid" => {
+                                        geometry.srid = value
+                                            .parse::<i64>()
+                                            .ok()
+                                            .and_then(|srid| u32::try_from(srid).ok())
+                                            .filter(|srid| *srid > 0);
+                                    }
+                                    _ => {}
+                                }
+                            }
+                        }
+                        (Some("parameter"), field) => {
+                            if let Some(parameter) = table.parameters.last_mut() {
+                                match field {
+                                    "name" => parameter.name = value,
+                                    "defaultValue" => parameter.default_value = Some(value),
+                                    "regexpValidator" => {
+                                        parameter.regexp_validator =
+                                            Some(value).filter(|pattern| !pattern.is_empty());
+                                    }
+                                    _ => {}
+                                }
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+                text.clear();
+            }
+            Event::Empty(_) | Event::Decl(_) | Event::Comment(_) => {}
+            Event::Eof => break,
+            Event::PI(_) | Event::DocType(_) => return Err(CatalogImportError::MalformedXml),
+        }
+    }
+    Ok(table.filter(|table| !table.name.is_empty()))
 }
 
 fn read_safe_xml(path: &Path, max_bytes: usize) -> Result<Vec<u8>, CatalogImportError> {
@@ -3714,6 +3926,68 @@ mod tests {
             resolve_implicit_default_style("demo", &catalog, "generic").as_deref(),
             Some("demo:generic")
         );
+    }
+
+    #[test]
+    fn imports_sql_view_feature_types() {
+        let directory = tempfile::tempdir().unwrap();
+        let workspace = directory.path().join("workspaces/demo");
+        fs::create_dir_all(workspace.join("pg/big_cities")).unwrap();
+        fs::write(
+            workspace.join("workspace.xml"),
+            b"<workspace><name>demo</name></workspace>",
+        )
+        .unwrap();
+        fs::write(
+            workspace.join("namespace.xml"),
+            b"<namespace><prefix>demo</prefix><uri>urn:demo</uri></namespace>",
+        )
+        .unwrap();
+        fs::write(
+            workspace.join("pg/datastore.xml"),
+            b"<dataStore><name>pg</name><connectionParameters><entry key=\"dbtype\">postgis</entry><entry key=\"schema\">public</entry></connectionParameters></dataStore>",
+        )
+        .unwrap();
+        fs::write(
+            workspace.join("pg/big_cities/featuretype.xml"),
+            br#"<featureType><name>big_cities</name><nativeName>big_cities</nativeName><srs>EPSG:4326</srs><metadata><entry key="JDBC_VIRTUAL_TABLE"><virtualTable><name>big_cities_view</name><sql>select id, name, geom from cities where population &gt; %low%
+and name like 'A%'</sql><escapeSql>false</escapeSql><keyColumn>id</keyColumn><geometry><name>geom</name><type>Point</type><srid>4326</srid></geometry><parameter><name>low</name><defaultValue>1000</defaultValue><regexpValidator>^[\d]+$</regexpValidator></parameter></virtualTable></entry></metadata></featureType>"#,
+        )
+        .unwrap();
+        let imported = import_geoserver_data_dir(directory.path(), 4096).unwrap();
+        assert_eq!(imported.issues, [] as [CatalogImportIssue; 0]);
+        let resource = &imported.catalog.resources["demo:big_cities"];
+        assert_eq!(resource.native_name.as_deref(), Some("big_cities_view"));
+        let table = imported.catalog.resource_metadata["demo:big_cities"]
+            .virtual_table
+            .clone()
+            .unwrap();
+        assert_eq!(
+            table,
+            VirtualTable {
+                name: "big_cities_view".into(),
+                sql:
+                    "select id, name, geom from cities where population > %low%\nand name like 'A%'"
+                        .into(),
+                escape_sql: false,
+                key_column: Some("id".into()),
+                geometry: Some(VirtualTableGeometry {
+                    name: "geom".into(),
+                    geometry_type: "Point".into(),
+                    srid: Some(4326),
+                }),
+                parameters: vec![VirtualTableParameter {
+                    name: "low".into(),
+                    default_value: Some("1000".into()),
+                    regexp_validator: Some(r"^[\d]+$".into()),
+                }],
+            }
+        );
+        // The definition survives the catalog's own JSON state.
+        let json =
+            serde_json::to_string(&imported.catalog.resource_metadata["demo:big_cities"]).unwrap();
+        let back: ResourceMetadata = serde_json::from_str(&json).unwrap();
+        assert_eq!(back.virtual_table, Some(table));
     }
 
     #[test]

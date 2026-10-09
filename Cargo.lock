@@ -2837,6 +2837,7 @@ dependencies = [
  "async-trait",
  "futures-core",
  "futures-util",
+ "regex",
  "tastegeo-crs",
  "tastegeo-datastore-api",
  "tastegeo-geometry",
