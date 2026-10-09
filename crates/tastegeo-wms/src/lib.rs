@@ -5,6 +5,7 @@ use font8x8::{BASIC_FONTS, UnicodeFonts};
 use futures_util::TryStreamExt;
 use tastegeo_catalog::Catalog;
 use tastegeo_crs::{AxisOrder, CrsId, OgcProtocol, ProtocolVersion, TransformLimits};
+mod contour;
 mod transform;
 
 use tastegeo_datastore_api::{
@@ -325,6 +326,41 @@ fn render_raster_map_image(
         || input.query.envelope != plan.bbox
     {
         return Err(WmsError::InvalidLayerInput);
+    }
+    // A rendering transformation turns the raster into features the rules draw (contours).
+    if let Some(transformation) = input
+        .style
+        .rules
+        .iter()
+        .find_map(|rule| rule.transformation.as_ref())
+    {
+        if !contour::is_contour(transformation) {
+            return Err(WmsError::RenderFailure);
+        }
+        let (schema, features) = contour::contour(
+            transformation,
+            &input.schema,
+            &input.chunks,
+            plan.bbox,
+            plan.width,
+            plan.height,
+        );
+        let viewport = tastegeo_render::Viewport {
+            width: plan.width,
+            height: plan.height,
+            scale_denominator: scale_denominator(plan)?,
+        };
+        let render_plan =
+            tastegeo_render::build_plan(&input.style, &schema, features, viewport, limits.render)
+                .map_err(|_| WmsError::RenderFailure)?;
+        return tastegeo_render::rasterize_with_label_obstacles(
+            &render_plan,
+            plan.bbox,
+            [0, 0, 0, 0],
+            limits.raster,
+            &mut Vec::new(),
+        )
+        .map_err(|_| WmsError::RenderFailure);
     }
     if input.chunks.is_empty() {
         let pixels = usize::try_from(u64::from(plan.width) * u64::from(plan.height))
@@ -5508,6 +5544,80 @@ mod tests {
             ),
             Err(WmsError::InvalidParameter("BBOX"))
         );
+    }
+
+    /// `ras:Contour` draws the levels of a raster band with the style's line rule.
+    #[test]
+    fn draws_contours_of_a_raster_band() {
+        let plan = plan_get_map(
+            &context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=roads&STYLES=&CRS=CRS:84&BBOX=0,0,32,32&WIDTH=32&HEIGHT=32&FORMAT=image/png&TRANSPARENT=TRUE"),
+            &catalog(), map_limits(),
+        ).unwrap();
+        let schema = CoverageSchema {
+            name: "dem".into(),
+            crs: plan.crs,
+            envelope: plan.bbox,
+            width: 32,
+            height: 32,
+            bands: vec![tastegeo_datastore_api::RasterBand {
+                name: "height".into(),
+                data_type: RasterDataType::Float32,
+                no_data: None,
+            }],
+        };
+        let query = RasterQuery {
+            coverage_name: "dem".into(),
+            envelope: plan.bbox,
+            crs: plan.crs,
+            width: 32,
+            height: 32,
+            bands: vec![0],
+            resampling: ResamplingMethod::Nearest,
+        };
+        // Heights rise by one per column.
+        let mut data = Vec::new();
+        for _ in 0..32 {
+            for x in 0..32_u8 {
+                data.extend_from_slice(&f32::from(x).to_le_bytes());
+            }
+        }
+        let sld = r#"<StyledLayerDescriptor xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><UserStyle><FeatureTypeStyle>
+<Transformation><ogc:Function name="ras:Contour"><ogc:Function name="parameter"><ogc:Literal>data</ogc:Literal></ogc:Function><ogc:Function name="parameter"><ogc:Literal>levels</ogc:Literal><ogc:Literal>10</ogc:Literal><ogc:Literal>20</ogc:Literal></ogc:Function></ogc:Function></Transformation>
+<Rule><LineSymbolizer><Stroke><CssParameter name="stroke">#FF0000</CssParameter><CssParameter name="stroke-width">1</CssParameter></Stroke></LineSymbolizer></Rule>
+</FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>"#;
+        let input = RasterRenderInput {
+            layer_name: "roads".into(),
+            style_name: "default".into(),
+            schema,
+            query,
+            chunks: vec![RasterChunk {
+                x: 0,
+                y: 0,
+                width: 32,
+                height: 32,
+                band: 0,
+                data_type: RasterDataType::Float32,
+                data,
+            }],
+            style: tastegeo_style::parse_sld(
+                sld.as_bytes(),
+                tastegeo_style::ParseLimits::default(),
+            )
+            .unwrap(),
+        };
+        let png = execute_raster_get_map(&plan, &input, execution_limits()).unwrap();
+        let mut reader = png::Decoder::new(png.body.as_slice()).read_info().unwrap();
+        let mut pixels = vec![0; reader.output_buffer_size()];
+        reader.next_frame(&mut pixels).unwrap();
+        let alpha = |x: usize, y: usize| pixels[(y * 32 + x) * 4 + 3];
+        let red = |x: usize, y: usize| pixels[(y * 32 + x) * 4];
+        // The 10 and 20 lines run down the columns whose centres hold those heights.
+        for x in [10, 20] {
+            assert!(alpha(x, 16) > 0 && red(x, 16) == 255, "column {x}");
+        }
+        for x in [5, 15, 25] {
+            assert_eq!(alpha(x, 16), 0, "column {x}");
+        }
     }
 
     /// `vec:Heatmap` colours the density with the rule's colour map and `vec:PointStacker` draws one

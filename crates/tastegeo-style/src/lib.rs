@@ -269,11 +269,16 @@ fn parse_transformation(xml: &[u8]) -> Result<Transformation, StyleError> {
                         env_literals.clear();
                     }
                     if function == "parameter" && functions.len() == 1 {
-                        if let [key, value, ..] = literals.as_slice() {
+                        // Several values (as `levels`) are kept as a comma-separated list.
+                        if let [key, values @ ..] = literals.as_slice()
+                            && !values.is_empty()
+                        {
                             if transformation.parameters.len() >= 32 {
                                 return Err(StyleError::StructuralLimit);
                             }
-                            transformation.parameters.insert(key.clone(), value.clone());
+                            transformation
+                                .parameters
+                                .insert(key.clone(), values.join(","));
                         }
                         literals.clear();
                     }
