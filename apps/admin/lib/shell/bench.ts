@@ -28,3 +28,23 @@ export function closed<T extends { key: string }>(tabs: T[], active: string, key
   const neighbour = rest[Math.min(at, rest.length - 1)];
   return { tabs: rest, active: neighbour ? neighbour.key : "" };
 }
+
+/** 탭 오른쪽 클릭 메뉴의 「닫기」 갈래. */
+export type CloseScope = "one" | "others" | "right" | "left" | "saved" | "all";
+
+/** `key` 탭에서 고른 갈래로 닫을 탭들의 열쇠(차례대로). 「저장된 탭」은 고침(dirty)이 없는 것. */
+export function closeTargets<T extends { key: string; dirty?: boolean }>(tabs: T[], key: string, scope: CloseScope): string[] {
+  const at = tabs.findIndex((tab) => tab.key === key);
+  if (at < 0 && scope !== "all" && scope !== "saved") return [];
+  const pick = (tab: T, index: number) => {
+    switch (scope) {
+      case "one": return index === at;
+      case "others": return index !== at;
+      case "right": return index > at;
+      case "left": return index < at;
+      case "saved": return !tab.dirty;
+      case "all": return true;
+    }
+  };
+  return tabs.filter(pick).map((tab) => tab.key);
+}

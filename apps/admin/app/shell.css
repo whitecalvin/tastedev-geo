@@ -189,6 +189,9 @@
 .shell .tabs .tabs-list .tabs-list-name { display: inline-flex; align-items: center; gap: 8px; overflow: hidden; text-overflow: ellipsis; }
 .shell .tabs .tabs-list .close { color: var(--muted); padding: 0 4px; }
 .shell .tabs .tabs-list .close:hover { color: var(--bad); }
+/* 탭 오른쪽 클릭 메뉴 — 누른 자리에 뜬다. */
+.shell .tabs .tabs-context { position: fixed; min-width: 240px; }
+.shell .menu-list button:disabled { color: var(--muted); opacity: 0.6; cursor: default; }
 /* 높이는 34px 고정 — 세로 flex(.stage-column) 안에서 본문이 길어도 눌려 줄지 않게(flex: none). */
 .shell .tabs { height: 34px; flex: none; font-size: 12.5px; }
 .shell .tabs .tab .title.preview { font-style: italic; }

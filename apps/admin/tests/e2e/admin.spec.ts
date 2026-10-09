@@ -395,6 +395,27 @@ test('탭이 넘쳐 밀리면 끝에 열린 탭 목록(▾)이 나타난다', as
   await expect(page.getByRole('menu').getByRole('menuitem', { name: /대시보드/ })).toBeVisible();
 });
 
+test('탭 오른쪽 클릭 메뉴로 오른쪽 · 다른 탭을 닫는다', async ({ page }) => {
+  await login(page);
+  await chooseConnection(page);
+  for (const path of ['/admin/dashboard', '/admin/catalog/workspaces', '/admin/catalog/styles', '/admin/catalog/layer-groups']) {
+    await page.goto(path);
+  }
+  const tabs = page.getByRole('tablist').getByRole('tab');
+  await expect(tabs).toHaveCount(4);
+  await tabs.nth(1).click({ button: 'right' });
+  const menu = page.getByRole('menu');
+  await menu.getByRole('menuitem', { name: /오른쪽 탭 닫기/ }).click();
+  await expect(tabs).toHaveCount(2);
+  // 지금 탭(레이어 그룹)이 닫혔으므로 메뉴를 연 탭으로 간다.
+  await expect(page).toHaveURL(/\/admin\/catalog\/workspaces/);
+  await tabs.nth(1).press('Shift+F10');
+  await expect(menu.getByRole('menuitem', { name: /오른쪽 탭 닫기/ })).toBeDisabled();
+  await menu.getByRole('menuitem', { name: /다른 탭 닫기/ }).click();
+  await expect(tabs).toHaveCount(1);
+  await expect(page.getByRole('menu')).toHaveCount(0);
+});
+
 test('시간이 있는 레이어는 지도 위에서 시간을 고르고, 지도 요청에 TIME 이 실린다', async ({ page }) => {
   await login(page);
   await chooseConnection(page);

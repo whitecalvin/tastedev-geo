@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { describeLocation, openLocation, tabKey, type WorkspaceTab } from '@/components/workspace-tabs';
+import { closedMany, describeLocation, openLocation, tabKey, type WorkspaceTab } from '@/components/workspace-tabs';
+import { closeTargets } from '@/lib/shell/bench';
 
 const tab = (key: string, extra: Partial<WorkspaceTab> = {}): WorkspaceTab => ({ key, href: key.split('|')[1] ?? key, serverId: 's', title: key, hint: '', section: 'page', pinned: false, dirty: false, ...extra });
 const next = (key: string) => ({ key, href: key, serverId: 's', title: key, hint: '', section: 'page' });
@@ -27,6 +28,24 @@ describe('workspace tabs', () => {
     many = openLocation(many, 't22', next('new')).tabs;
     assert.equal(many.length, 24);
     assert.deepEqual([many[0].key, many[1].key, many.at(-1)?.key], ['dirty', 't1', 'new'], 'oldest clean tab t0 is closed, the dirty one stays');
+  });
+
+  it('closes others, right, left, saved and all from the tab menu', () => {
+    const list = [tab('a'), tab('b', { dirty: true }), tab('c'), tab('d')];
+    assert.deepEqual(closeTargets(list, 'b', 'one'), ['b']);
+    assert.deepEqual(closeTargets(list, 'b', 'others'), ['a', 'c', 'd']);
+    assert.deepEqual(closeTargets(list, 'b', 'right'), ['c', 'd']);
+    assert.deepEqual(closeTargets(list, 'b', 'left'), ['a']);
+    assert.deepEqual(closeTargets(list, 'b', 'saved'), ['a', 'c', 'd']);
+    assert.deepEqual(closeTargets(list, 'b', 'all'), ['a', 'b', 'c', 'd']);
+    assert.deepEqual(closeTargets(list, 'd', 'right'), [], 'nothing to the right of the last tab');
+    assert.deepEqual(closeTargets(list, 'gone', 'others'), []);
+
+    // The active tab closing moves to the tab the menu was opened on, else the nearest kept one.
+    assert.deepEqual(closedMany(list, 'd', new Set(['c', 'd']), 'b'), { tabs: [list[0], list[1]], active: 'b' });
+    assert.deepEqual(closedMany(list, 'd', new Set(['b', 'c', 'd']), 'b'), { tabs: [list[0]], active: 'a' });
+    assert.deepEqual(closedMany(list, 'a', new Set(['c']), 'b').active, 'a', 'active tab kept');
+    assert.deepEqual(closedMany(list, 'a', new Set(['a', 'b', 'c', 'd']), 'b'), { tabs: [], active: '' });
   });
 
   it('names tabs from the address', () => {

@@ -20,6 +20,7 @@ const KOREAN = createTranslator('ko', null);
  * - 탭은 연결에 딸린다. 다른 연결의 탭을 누르면 그 연결로 바꾸고 연다.
  * - 저장하지 않은 고침은 ●(useTabDirty) — 닫을 때 한 번 묻는다. 편집기는 초안을 따로 남기므로 탭을 오가도 고친 것이 남는다.
  * - 탭 목록은 이 브라우저 탭(sessionStorage)에 남는다. 가운데 단추로 닫고, 끌어서 차례를 바꾼다.
+ * - 오른쪽 클릭 메뉴로 다른 탭 · 오른쪽 · 왼쪽 · 저장된 탭 · 모두를 한 번에 닫는다(고침이 있으면 한 번만 묻는다).
  */
 
 export type WorkspaceTab = { key: string; href: string; serverId: string; title: string; hint: string; section: string; pinned: boolean; dirty: boolean };
@@ -106,6 +107,17 @@ export function openLocation(current: WorkspaceTab[], _activeKey: string, next: 
   return { tabs: list, active: fresh.key };
 }
 
+/** 여러 탭을 닫는다. 지금 탭이 닫히면 메뉴를 연 탭(`focus`)으로, 그것도 닫히면 가까운 왼쪽 · 오른쪽 탭으로. 순수 함수(시험용). */
+export function closedMany(current: WorkspaceTab[], activeKey: string, closing: Set<string>, focus: string): { tabs: WorkspaceTab[]; active: string } {
+  const rest = current.filter((one) => !closing.has(one.key));
+  if (!closing.has(activeKey)) return { tabs: rest, active: activeKey };
+  if (rest.some((one) => one.key === focus)) return { tabs: rest, active: focus };
+  const at = current.findIndex((one) => one.key === activeKey);
+  const left = current.slice(0, at).reverse().find((one) => !closing.has(one.key));
+  const right = current.slice(at + 1).find((one) => !closing.has(one.key));
+  return { tabs: rest, active: (left ?? right)?.key ?? '' };
+}
+
 const ICONS: Record<string, typeof FileText> = { style: Code2, layer: Layers3, wizard: Wand2, catalog: FileText, page: CircleGauge };
 
 /** 화면이 「저장하지 않은 고침」을 알린다 — 그 화면의 탭에 ● 를 달고 고정한다. */
@@ -162,6 +174,23 @@ export function WorkspaceTabs() {
       if (neighbour) go(neighbour); else router.push('/admin/dashboard');
     }
   };
+  const onCloseMany = (keys: string[], focus: string) => {
+    const doomed = tabs.filter((one) => keys.includes(one.key));
+    const dirty = doomed.filter((one) => one.dirty);
+    // 고침이 있는 탭은 한 번에 묻고, 아니라면 그것들은 남긴다.
+    const dropDirty = dirty.length > 0 && window.confirm(t('저장하지 않은 고침이 있는 탭 {0}개도 닫을까요? (초안은 지웁니다)', dirty.length));
+    const closing = new Set(doomed.filter((one) => !one.dirty || dropDirty).map((one) => one.key));
+    if (closing.size === 0) return;
+    if (dropDirty) for (const one of dirty) { try { sessionStorage.removeItem(`tastegeo-admin.draft:${one.serverId}|${one.href}`); } catch { /* 없음 */ } }
+    const next = closedMany(tabs, active, closing, focus);
+    const activeChanged = next.active !== active;
+    tabs = next.tabs; active = next.active;
+    emit();
+    if (activeChanged) {
+      const shown = tabs.find((one) => one.key === active);
+      if (shown) go(shown); else router.push('/admin/dashboard');
+    }
+  };
   const onPin = (key: string) => { tabs = tabs.map((one) => (one.key === key ? { ...one, pinned: true } : one)); emit(); };
   const onReorder = (from: string, to: string) => { tabs = reordered(tabs, from, to); emit(); };
 
@@ -175,6 +204,7 @@ export function WorkspaceTabs() {
       active={state.active}
       onActive={onActive}
       onClose={onClose}
+      onCloseMany={onCloseMany}
       onPin={onPin}
       onReorder={onReorder}
     />
