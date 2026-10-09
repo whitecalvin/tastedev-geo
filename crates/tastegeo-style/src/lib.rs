@@ -1343,12 +1343,27 @@ mod tests {
             ("SIZE".to_owned(), "12".to_owned()),
         ]);
         let filled = apply_env(sld, &env);
-        assert!(filled.contains(r#"<CssParameter name="fill"><ogc:Literal>#FF0000</ogc:Literal></CssParameter>"#), "{filled}");
-        assert!(filled.contains("<Size><Literal>12</Literal></Size>"), "{filled}");
-        assert!(filled.contains(r#"<ogc:Function name="env"><ogc:Literal>other</ogc:Literal>"#), "names not given are kept");
-        let unsafe_value = std::collections::BTreeMap::from([("color".to_owned(), "</x><y>".to_owned())]);
+        assert!(
+            filled.contains(
+                r#"<CssParameter name="fill"><ogc:Literal>#FF0000</ogc:Literal></CssParameter>"#
+            ),
+            "{filled}"
+        );
+        assert!(
+            filled.contains("<Size><Literal>12</Literal></Size>"),
+            "{filled}"
+        );
+        assert!(
+            filled.contains(r#"<ogc:Function name="env"><ogc:Literal>other</ogc:Literal>"#),
+            "names not given are kept"
+        );
+        let unsafe_value =
+            std::collections::BTreeMap::from([("color".to_owned(), "</x><y>".to_owned())]);
         assert!(apply_env(sld, &unsafe_value).contains("&lt;/x&gt;&lt;y&gt;"));
-        assert!(matches!(apply_env(sld, &std::collections::BTreeMap::new()), std::borrow::Cow::Borrowed(_)));
+        assert!(matches!(
+            apply_env(sld, &std::collections::BTreeMap::new()),
+            std::borrow::Cow::Borrowed(_)
+        ));
     }
 
     #[test]
