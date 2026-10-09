@@ -8398,6 +8398,38 @@ pub async fn execute_get_feature<S: VectorStore + ?Sized>(
     }
 }
 
+/// A `BBOX` given in another CRS than the layer's, as the layer CRS envelope of its corners.
+fn bbox_in_layer_crs(
+    (envelope, crs): (Envelope, tastegeo_crs::CrsId),
+    layer: Option<tastegeo_crs::CrsId>,
+) -> Result<(Envelope, tastegeo_crs::CrsId), WfsError> {
+    let Some(layer) = layer.filter(|layer| *layer != crs) else {
+        return Ok((envelope, crs));
+    };
+    if !tastegeo_crs::supports_transform(crs, layer) {
+        return Ok((envelope, crs));
+    }
+    let corners = [
+        tastegeo_geometry::Coordinate::xy(envelope.min_x, envelope.min_y),
+        tastegeo_geometry::Coordinate::xy(envelope.max_x, envelope.min_y),
+        tastegeo_geometry::Coordinate::xy(envelope.max_x, envelope.max_y),
+        tastegeo_geometry::Coordinate::xy(envelope.min_x, envelope.max_y),
+    ];
+    let moved = tastegeo_crs::transform_coordinates(
+        &corners,
+        crs,
+        layer,
+        tastegeo_crs::TransformLimits::default(),
+    )
+    .map_err(|_| WfsError::InvalidParameter("BBOX"))?;
+    let first = moved.first().ok_or(WfsError::InvalidParameter("BBOX"))?;
+    let envelope = moved.iter().fold(
+        Envelope::new(first.x, first.y, first.x, first.y),
+        |envelope, point| envelope.expand(point.x, point.y),
+    );
+    Ok((envelope, layer))
+}
+
 async fn prepare_get_feature<S: VectorStore + ?Sized>(
     store: &S,
     context: &QueryContext,
@@ -8456,7 +8488,10 @@ async fn prepare_get_feature<S: VectorStore + ?Sized>(
             })
         }),
         predicate,
-        bbox: plan.bbox,
+        bbox: plan
+            .bbox
+            .map(|bbox| bbox_in_layer_crs(bbox, schema.crs))
+            .transpose()?,
         sort: plan.sort.clone(),
         offset: plan.offset,
         limit: plan.limit,
@@ -12106,6 +12141,23 @@ mod tests {
     use tastegeo_geometry::{Coordinate, Geometry};
 
     use super::*;
+
+    #[test]
+    fn bbox_in_another_crs_moves_to_the_layer_crs() {
+        let box84 = (
+            Envelope::new(-1.0, 50.0, 1.0, 51.0),
+            tastegeo_crs::CrsId::Crs84,
+        );
+        let (envelope, crs) =
+            bbox_in_layer_crs(box84, Some(tastegeo_crs::CrsId::Epsg(4326))).unwrap();
+        assert_eq!((envelope, crs), (box84.0, tastegeo_crs::CrsId::Epsg(4326)));
+        let (envelope, crs) =
+            bbox_in_layer_crs(box84, Some(tastegeo_crs::CrsId::Epsg(3857))).unwrap();
+        assert_eq!(crs, tastegeo_crs::CrsId::Epsg(3857));
+        assert!((envelope.max_x - 111_319.49).abs() < 1.0, "{envelope:?}");
+        assert!(envelope.min_y > 6_400_000.0 && envelope.max_y < 6_700_000.0);
+        assert_eq!(bbox_in_layer_crs(box84, None).unwrap(), box84);
+    }
 
     fn context(query: &[u8]) -> RequestContext {
         RequestContext::from_query("wfs-test".into(), query).unwrap()

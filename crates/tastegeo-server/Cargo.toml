@@ -6,6 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 [dependencies]
+chrono = { workspace = true, features = ["clock"] }
 async-trait.workspace = true
 base64.workspace = true
 axum.workspace = true

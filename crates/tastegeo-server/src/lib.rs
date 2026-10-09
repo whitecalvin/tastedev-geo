@@ -1,6 +1,8 @@
 #![doc = "Bounded HTTP lifecycle and application assembly for GeoServer-Rust."]
 #![forbid(unsafe_code)]
 
+mod ogc_features;
+
 use std::fs::File;
 use std::future::Future;
 use std::io::{Read, Seek, SeekFrom, Write};
@@ -12430,6 +12432,27 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/wcs", get(wcs_endpoint).post(wcs_endpoint))
         .route("/wps", get(wps_endpoint).post(wps_endpoint))
+        .route("/ogc/features/v1", get(ogc_features::landing))
+        .route(
+            "/ogc/features/v1/conformance",
+            get(ogc_features::conformance),
+        )
+        .route(
+            "/ogc/features/v1/collections",
+            get(ogc_features::collections),
+        )
+        .route(
+            "/ogc/features/v1/collections/{collection}",
+            get(ogc_features::collection),
+        )
+        .route(
+            "/ogc/features/v1/collections/{collection}/items",
+            get(ogc_features::items),
+        )
+        .route(
+            "/ogc/features/v1/collections/{collection}/items/{feature}",
+            get(ogc_features::item),
+        )
         .route("/rest", get(rest_index))
         .route("/rest.html", get(rest_index))
         .route("/rest/index", get(rest_index))
@@ -44287,6 +44310,227 @@ mod tests {
         let first = kml.split("<coordinates>").nth(1).unwrap();
         let longitude: f64 = first.split(',').next().unwrap().parse().unwrap();
         assert!((-180.0..-60.0).contains(&longitude), "{longitude}");
+    }
+
+    /// OGC API – Features answers from the WFS with the caller's grants: landing, collections, pages
+    /// of items with next links, cql2-text filters, bbox and single features.
+    #[tokio::test]
+    #[allow(clippy::too_many_lines)]
+    async fn ogc_api_features_serves_collections_and_items() {
+        let root =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packaging/sample-data");
+        let bootstrap = bootstrap_ows_from_data_dir_with_runtime_backends(
+            &root,
+            "https://example.invalid/ows".into(),
+            1024 * 1024,
+            &OwsBootstrapLimits::default(),
+            None,
+            None,
+            None,
+        )
+        .await
+        .unwrap();
+        let handler = Arc::new(ReloadableOwsHandler::new(bootstrap.handler));
+        let app = |services: &[&str]| {
+            let policy = Policy::new(
+                services
+                    .iter()
+                    .map(|service| tastegeo_security::Grant {
+                        role: "reader".into(),
+                        action: Action::Read,
+                        resource: SecuredResource {
+                            service: (*service).into(),
+                            workspace: None,
+                            layer: None,
+                        },
+                    })
+                    .collect(),
+            );
+            let state = AppState::new(RequestLimits::default())
+                .with_security(Arc::new(TestAuthenticator), Arc::new(policy))
+                .with_ows_handler(handler.clone());
+            state.set_ready(true);
+            router(state)
+        };
+        let granted = app(&["WFS"]);
+        let get = |app: Router, uri: &str| {
+            let request = Request::get(uri)
+                .header("host", "maps.example")
+                .body(Body::empty())
+                .unwrap();
+            async move {
+                let response = app.oneshot(request).await.unwrap();
+                let status = response.status();
+                let kind = response
+                    .headers()
+                    .get("content-type")
+                    .and_then(|value| value.to_str().ok())
+                    .unwrap_or_default()
+                    .to_owned();
+                let body = to_bytes(response.into_body(), 16 * 1024 * 1024)
+                    .await
+                    .unwrap();
+                let value = serde_json::from_slice::<serde_json::Value>(&body).unwrap_or_default();
+                (status, kind, value)
+            }
+        };
+
+        let (status, _, landing) = get(granted.clone(), "/ogc/features/v1").await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(
+            landing["links"][2]["href"],
+            "http://maps.example/ogc/features/v1/collections"
+        );
+        let (_, _, conformance) = get(granted.clone(), "/ogc/features/v1/conformance").await;
+        assert!(
+            conformance["conformsTo"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|one| one == "http://www.opengis.net/spec/ogcapi-features-1/1.0/conf/geojson")
+        );
+
+        let (status, _, collections) = get(granted.clone(), "/ogc/features/v1/collections").await;
+        assert_eq!(status, StatusCode::OK);
+        let states_collection = collections["collections"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|one| one["id"] == "topp:states")
+            .unwrap()
+            .clone();
+        assert!(
+            states_collection["extent"]["spatial"]["bbox"][0][0]
+                .as_f64()
+                .unwrap()
+                < -100.0
+        );
+        let (status, _, single) =
+            get(granted.clone(), "/ogc/features/v1/collections/topp:states").await;
+        assert_eq!(
+            (status, &single["id"]),
+            (StatusCode::OK, &states_collection["id"])
+        );
+
+        let (status, kind, page) = get(
+            granted.clone(),
+            "/ogc/features/v1/collections/topp:states/items?limit=20",
+        )
+        .await;
+        assert_eq!(
+            (status, kind.as_str()),
+            (StatusCode::OK, "application/geo+json")
+        );
+        assert_eq!(page["numberMatched"], 49);
+        assert_eq!(page["numberReturned"], 20);
+        let next = page["links"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|one| one["rel"] == "next")
+            .unwrap();
+        assert_eq!(
+            next["href"],
+            "http://maps.example/ogc/features/v1/collections/topp:states/items?limit=20&offset=20"
+        );
+        let (_, _, last) = get(
+            granted.clone(),
+            "/ogc/features/v1/collections/topp:states/items?limit=20&offset=40",
+        )
+        .await;
+        assert_eq!(last["numberReturned"], 9);
+        assert!(
+            !last["links"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|one| one["rel"] == "next")
+        );
+
+        let (_, _, big) = get(
+            granted.clone(),
+            "/ogc/features/v1/collections/topp:states/items?filter=PERSONS%20%3E%2015000000&filter-lang=cql2-text&properties=STATE_NAME",
+        )
+        .await;
+        let mut names = big["features"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|one| one["properties"]["STATE_NAME"].as_str().unwrap().to_owned())
+            .collect::<Vec<_>>();
+        names.sort();
+        assert_eq!(names, ["California", "New York", "Texas"]);
+        assert!(
+            big["features"][0]["properties"].get("PERSONS").is_none(),
+            "only the asked property"
+        );
+
+        // Colorado lies between 109°W and 102°W, 37°N and 41°N; longitude first in CRS84.
+        let (_, _, boxed) = get(
+            granted.clone(),
+            "/ogc/features/v1/collections/topp:states/items?bbox=-106,38,-104,39.5",
+        )
+        .await;
+        let boxed_names = boxed["features"]
+            .as_array()
+            .unwrap_or_else(|| panic!("{boxed}"))
+            .iter()
+            .map(|one| one["properties"]["STATE_NAME"].clone())
+            .collect::<Vec<_>>();
+        assert_eq!(boxed_names, [serde_json::json!("Colorado")]);
+        let first = &boxed["features"][0];
+        assert!(
+            first["geometry"]["coordinates"][0][0][0][0]
+                .as_f64()
+                .unwrap()
+                < -100.0,
+            "longitude first"
+        );
+
+        let id = first["id"].as_str().unwrap().to_owned();
+        let (status, _, feature) = get(
+            granted.clone(),
+            &format!("/ogc/features/v1/collections/topp:states/items/{id}"),
+        )
+        .await;
+        assert_eq!(
+            (status, &feature["type"]),
+            (StatusCode::OK, &serde_json::json!("Feature"))
+        );
+        assert_eq!(feature["properties"]["STATE_NAME"], "Colorado");
+
+        let (status, _, _) = get(
+            granted.clone(),
+            "/ogc/features/v1/collections/topp:nothing/items",
+        )
+        .await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+        let (status, _, _) = get(
+            granted.clone(),
+            "/ogc/features/v1/collections/topp:states/items/states.999999",
+        )
+        .await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+        let (status, _, problem) = get(
+            granted.clone(),
+            "/ogc/features/v1/collections/topp:states/items?bbox=1,2",
+        )
+        .await;
+        assert_eq!(
+            (status, &problem["code"]),
+            (
+                StatusCode::BAD_REQUEST,
+                &serde_json::json!("InvalidParameterValue")
+            )
+        );
+
+        // Without a WFS grant nothing is served.
+        let (status, _, _) = get(
+            app(&["WMS"]),
+            "/ogc/features/v1/collections/topp:states/items",
+        )
+        .await;
+        assert_eq!(status, StatusCode::FORBIDDEN);
     }
 
     /// `vec:` processes read layers referenced as `http://geoserver/wfs` through the WFS, with the
