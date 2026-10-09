@@ -2238,6 +2238,7 @@ mod tests {
                 filter: None,
                 geometry_dimension: None,
                 else_filter: false,
+                transformation: None,
                 symbolizers: vec![
                     Symbolizer {
                         kind: SymbolizerKind::Polygon,
@@ -2287,6 +2288,7 @@ mod tests {
                 filter: None,
                 geometry_dimension: None,
                 else_filter: false,
+                transformation: None,
                 symbolizers: vec![Symbolizer {
                     kind: SymbolizerKind::Point,
                     parameters: vec![],
@@ -2354,6 +2356,7 @@ mod tests {
                 }),
                 geometry_dimension: None,
                 else_filter: false,
+                transformation: None,
                 symbolizers: vec![Symbolizer {
                     kind: SymbolizerKind::Line,
                     parameters: vec![],

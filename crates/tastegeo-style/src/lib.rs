@@ -56,6 +56,17 @@ pub struct Rule {
     pub geometry_dimension: Option<u8>,
     pub else_filter: bool,
     pub symbolizers: Vec<Symbolizer>,
+    /// The rendering transformation of the rule's `FeatureTypeStyle` (`vec:Heatmap`, …).
+    pub transformation: Option<Transformation>,
+}
+
+/// A `GeoServer` rendering transformation: a process run on the layer's data before the rules
+/// draw it. Parameters are the literal values of its `parameter(...)` arguments; `env(...)`
+/// values (map size and extent) are filled by the renderer.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Transformation {
+    pub process: String,
+    pub parameters: std::collections::BTreeMap<String, String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -179,6 +190,110 @@ pub enum StyleError {
     InvalidFilter(String),
 }
 
+/// Reads `<Transformation><Function name="vec:Heatmap"><Function name="parameter">…` into the
+/// process name and its literal parameters (`parameter(name)` alone, as for `data`, is skipped;
+/// `env(...)` arguments are left for the renderer).
+fn parse_transformation(xml: &[u8]) -> Result<Transformation, StyleError> {
+    let mut reader = Reader::from_reader(xml);
+    reader.config_mut().trim_text(true);
+    let mut functions = Vec::<String>::new();
+    let mut transformation = Transformation::default();
+    // The literals of the `parameter` function being read, and whether an `env` sits inside it.
+    let mut literals = Vec::<String>::new();
+    // The literals of an `env(name, default)` inside a parameter: its default becomes the value.
+    let mut env_literals = Vec::<String>::new();
+    let mut in_literal = false;
+    loop {
+        match reader.read_event() {
+            Ok(Event::Start(event)) => {
+                let name = local_name(event.name().as_ref());
+                if name == "Function" {
+                    let function = event
+                        .attributes()
+                        .flatten()
+                        .find_map(|attribute| {
+                            (local_name(attribute.key.as_ref()) == "name").then(|| {
+                                String::from_utf8_lossy(attribute.value.as_ref()).into_owned()
+                            })
+                        })
+                        .unwrap_or_default();
+                    if functions.is_empty() {
+                        transformation.process.clone_from(&function);
+                    } else if function == "parameter" && functions.len() == 1 {
+                        literals.clear();
+                    } else if function == "env" && functions.len() == 2 {
+                        env_literals.clear();
+                    }
+                    functions.push(function);
+                    if functions.len() > 8 {
+                        return Err(StyleError::StructuralLimit);
+                    }
+                } else if name == "Literal" {
+                    in_literal = true;
+                    if functions.len() == 2 && functions[1] == "parameter" {
+                        literals.push(String::new());
+                    } else if functions.len() == 3 && functions[2] == "env" {
+                        env_literals.push(String::new());
+                    }
+                }
+            }
+            Ok(Event::Text(text)) => {
+                let target = if functions.len() == 2 && functions[1] == "parameter" {
+                    literals.last_mut()
+                } else if functions.len() == 3 && functions[2] == "env" {
+                    env_literals.last_mut()
+                } else {
+                    None
+                };
+                if in_literal && let Some(last) = target {
+                    last.push_str(
+                        &text
+                            .decode()
+                            .map_err(|error| StyleError::InvalidXml(error.to_string()))?,
+                    );
+                    if last.len() > 1024 {
+                        return Err(StyleError::StructuralLimit);
+                    }
+                }
+            }
+            Ok(Event::End(event)) => {
+                let name = local_name(event.name().as_ref());
+                if name == "Literal" {
+                    in_literal = false;
+                } else if name == "Function" {
+                    let function = functions.pop().unwrap_or_default();
+                    if function == "env" && functions.len() == 2 {
+                        if let [_, default, ..] = env_literals.as_slice() {
+                            literals.push(default.clone());
+                        }
+                        env_literals.clear();
+                    }
+                    if function == "parameter" && functions.len() == 1 {
+                        if let [key, value, ..] = literals.as_slice() {
+                            if transformation.parameters.len() >= 32 {
+                                return Err(StyleError::StructuralLimit);
+                            }
+                            transformation.parameters.insert(key.clone(), value.clone());
+                        }
+                        literals.clear();
+                    }
+                }
+            }
+            Ok(Event::Eof) => break,
+            Ok(Event::DocType(_)) => return Err(StyleError::ForbiddenXml),
+            Ok(_) => {}
+            Err(error) => return Err(StyleError::InvalidXml(error.to_string())),
+        }
+    }
+    if transformation.process.is_empty() || transformation.process.len() > 128 {
+        return Err(StyleError::Unsupported {
+            element: "Transformation".into(),
+            position: 0,
+        });
+    }
+    Ok(transformation)
+}
+
 /// Parses a bounded SLD/SE document into the stable style IR.
 ///
 /// # Errors
@@ -207,6 +322,9 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
     let mut capture_text = String::new();
     let mut containers = Vec::<String>::new();
     let mut filter_region: Option<(usize, usize)> = None;
+    // A `<Transformation>` is read whole when it closes and applies to the rules after it.
+    let mut transformation_region: Option<(usize, usize)> = None;
+    let mut transformation: Option<Transformation> = None;
     let mut namespaces = std::collections::BTreeMap::<String, String>::new();
 
     loop {
@@ -218,9 +336,22 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                     return Err(StyleError::StructuralLimit);
                 }
                 let name = local_name(event.name().as_ref());
-                if let Some((_, nested)) = filter_region.as_mut() {
+                if let Some((_, nested)) = filter_region.as_mut().or(transformation_region.as_mut())
+                {
                     *nested += 1;
                     continue;
+                }
+                if name == "Transformation" {
+                    let end = usize::try_from(reader.buffer_position())
+                        .map_err(|_| StyleError::StructuralLimit)?;
+                    let start = end.checked_sub(event.as_ref().len() + 2).ok_or_else(|| {
+                        StyleError::InvalidXml("invalid transformation position".into())
+                    })?;
+                    transformation_region = Some((start, 1));
+                    continue;
+                }
+                if name == "FeatureTypeStyle" {
+                    transformation = None;
                 }
                 record_style_namespaces(&reader, &event, &mut namespaces)?;
                 if name == "Literal"
@@ -243,7 +374,12 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                 containers.push(name.clone());
                 note_container(&mut rule, &name, &containers[..containers.len() - 1]);
                 match name.as_str() {
-                    "Rule" => rule = Some(Rule::default()),
+                    "Rule" => {
+                        rule = Some(Rule {
+                            transformation: transformation.clone(),
+                            ..Rule::default()
+                        });
+                    }
                     "Name"
                     | "MinScaleDenominator"
                     | "MaxScaleDenominator"
@@ -364,12 +500,15 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                 if elements > limits.max_elements {
                     return Err(StyleError::StructuralLimit);
                 }
-                if filter_region.is_some() {
+                if filter_region.is_some() || transformation_region.is_some() {
                     continue;
                 }
                 let name = local_name(event.name().as_ref());
                 match name.as_str() {
-                    "Rule" => style.rules.push(Rule::default()),
+                    "Rule" => style.rules.push(Rule {
+                        transformation: transformation.clone(),
+                        ..Rule::default()
+                    }),
                     "PointSymbolizer" => {
                         push_symbolizer(
                             &mut rule,
@@ -466,7 +605,7 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                 if text.len() > limits.max_text_bytes {
                     return Err(StyleError::StructuralLimit);
                 }
-                if filter_region.is_some() {
+                if filter_region.is_some() || transformation_region.is_some() {
                     continue;
                 }
                 if capture.is_some() {
@@ -482,6 +621,18 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
             }
             Ok(Event::End(event)) => {
                 let name = local_name(event.name().as_ref());
+                if let Some((start, nested)) = transformation_region.as_mut() {
+                    *nested = nested.saturating_sub(1);
+                    if *nested == 0 {
+                        let start = *start;
+                        let end = usize::try_from(reader.buffer_position())
+                            .map_err(|_| StyleError::StructuralLimit)?;
+                        transformation = Some(parse_transformation(&input[start..end])?);
+                        transformation_region = None;
+                    }
+                    depth = depth.saturating_sub(1);
+                    continue;
+                }
                 if let Some((start, nested)) = filter_region.as_mut() {
                     *nested = nested.saturating_sub(1);
                     if *nested == 0 {
@@ -1132,6 +1283,30 @@ fn parse_number_or_expression_fallback(element: &str, value: &str) -> Result<f64
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_rendering_transformations_per_feature_type_style() {
+        let xml = br#"<StyledLayerDescriptor xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><UserStyle>
+<FeatureTypeStyle><Transformation><ogc:Function name="vec:Heatmap"><ogc:Function name="parameter"><ogc:Literal>data</ogc:Literal></ogc:Function><ogc:Function name="parameter"><ogc:Literal>weightAttr</ogc:Literal><ogc:Literal>pop2000</ogc:Literal></ogc:Function><ogc:Function name="parameter"><ogc:Literal>radiusPixels</ogc:Literal><ogc:Function name="env"><ogc:Literal>radius</ogc:Literal><ogc:Literal>100</ogc:Literal></ogc:Function></ogc:Function><ogc:Function name="parameter"><ogc:Literal>outputWidth</ogc:Literal><ogc:Function name="env"><ogc:Literal>wms_width</ogc:Literal></ogc:Function></ogc:Function></ogc:Function></Transformation>
+<Rule><RasterSymbolizer><Opacity>0.6</Opacity></RasterSymbolizer></Rule></FeatureTypeStyle>
+<FeatureTypeStyle><Rule><PointSymbolizer/></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>"#;
+        let style = parse_sld(xml, ParseLimits::default()).unwrap();
+        assert_eq!(style.rules.len(), 2);
+        let transformation = style.rules[0].transformation.as_ref().unwrap();
+        assert_eq!(transformation.process, "vec:Heatmap");
+        // `data` alone and `env(...)` without a default are not parameters; an env default is.
+        assert_eq!(
+            transformation.parameters,
+            std::collections::BTreeMap::from([
+                ("radiusPixels".to_owned(), "100".to_owned()),
+                ("weightAttr".to_owned(), "pop2000".to_owned()),
+            ])
+        );
+        assert_eq!(
+            style.rules[1].transformation, None,
+            "the next FeatureTypeStyle has none"
+        );
+    }
 
     #[test]
     fn component_identifier_is_stable() {

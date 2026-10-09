@@ -5,6 +5,8 @@ use font8x8::{BASIC_FONTS, UnicodeFonts};
 use futures_util::TryStreamExt;
 use tastegeo_catalog::Catalog;
 use tastegeo_crs::{AxisOrder, CrsId, OgcProtocol, ProtocolVersion, TransformLimits};
+mod transform;
+
 use tastegeo_datastore_api::{
     BoundedFeatureStream, BoundedRasterStream, Capability, CoverageSchema, Feature, FeatureType,
     Query, QueryContext, RasterChunk, RasterDataType, RasterFeatureInfoFormat,
@@ -1225,6 +1227,8 @@ fn render_vector_map_image(
         scale_denominator: scale_denominator(plan)?,
     };
     let mut commands = Vec::new();
+    // What earlier layers drew, when a heat map had to be composited between them.
+    let mut base: Option<tastegeo_render::RasterImage> = None;
     let tolerance = ((plan.bbox.max_x - plan.bbox.min_x) / f64::from(plan.width))
         .max((plan.bbox.max_y - plan.bbox.min_y) / f64::from(plan.height))
         * 0.25;
@@ -1281,27 +1285,167 @@ fn render_vector_map_image(
                 geometry: simplified,
             });
         }
-        let layer_plan = tastegeo_render::build_plan(
-            &input.style,
-            &input.schema,
-            render_features,
-            viewport,
-            limits.render,
-        )
+        let frame = transform::MapFrame {
+            bbox: plan.bbox,
+            width: plan.width,
+            height: plan.height,
+        };
+        let transformation = input
+            .style
+            .rules
+            .iter()
+            .find_map(|rule| rule.transformation.as_ref());
+        let layer_plan = match transformation {
+            Some(transformation) if !transform::supported(transformation) => {
+                return Err(WmsError::RenderFailure);
+            }
+            // A heat map is a picture: draw what came before it, then the surface over it.
+            Some(transformation) if transform::is_heatmap(transformation) => {
+                let surface = transform::heatmap(transformation, &render_features, frame);
+                let heat = heatmap_image(plan, &input.style, &surface, limits)?;
+                let mut below = tastegeo_render::rasterize_with_label_obstacles(
+                    &tastegeo_render::RenderPlan {
+                        viewport,
+                        commands: std::mem::take(&mut commands),
+                    },
+                    plan.bbox,
+                    if base.is_some() {
+                        [0, 0, 0, 0]
+                    } else {
+                        background
+                    },
+                    limits.raster,
+                    occupied_labels,
+                )
+                .map_err(|_| WmsError::RenderFailure)?;
+                tastegeo_render::composite_image(
+                    &mut below,
+                    &heat,
+                    limits.raster.max_pixel_operations,
+                )
+                .map_err(|_| WmsError::RenderFailure)?;
+                base = Some(match base.take() {
+                    Some(mut base) => {
+                        tastegeo_render::composite_image(
+                            &mut base,
+                            &below,
+                            limits.raster.max_pixel_operations,
+                        )
+                        .map_err(|_| WmsError::RenderFailure)?;
+                        base
+                    }
+                    None => below,
+                });
+                continue;
+            }
+            Some(transformation) => {
+                let (schema, stacked) =
+                    transform::point_stacker(transformation, &render_features, frame);
+                tastegeo_render::build_plan(&input.style, &schema, stacked, viewport, limits.render)
+            }
+            None => tastegeo_render::build_plan(
+                &input.style,
+                &input.schema,
+                render_features,
+                viewport,
+                limits.render,
+            ),
+        }
         .map_err(|_| WmsError::RenderFailure)?;
         if commands.len().saturating_add(layer_plan.commands.len()) > limits.render.max_commands {
             return Err(WmsError::RenderFailure);
         }
         commands.extend(layer_plan.commands);
     }
-    tastegeo_render::rasterize_with_label_obstacles(
+    let top = tastegeo_render::rasterize_with_label_obstacles(
         &tastegeo_render::RenderPlan { viewport, commands },
         plan.bbox,
-        background,
+        if base.is_some() {
+            [0, 0, 0, 0]
+        } else {
+            background
+        },
         limits.raster,
         occupied_labels,
     )
-    .map_err(|_| WmsError::RenderFailure)
+    .map_err(|_| WmsError::RenderFailure)?;
+    match base {
+        Some(mut base) => {
+            tastegeo_render::composite_image(&mut base, &top, limits.raster.max_pixel_operations)
+                .map_err(|_| WmsError::RenderFailure)?;
+            Ok(base)
+        }
+        None => Ok(top),
+    }
+}
+
+/// Colours a `vec:Heatmap` surface (0–1 per map pixel) with the style's `RasterSymbolizer`.
+fn heatmap_image(
+    plan: &GetMapPlan,
+    style: &tastegeo_style::Style,
+    surface: &[f32],
+    limits: MapExecutionLimits,
+) -> Result<tastegeo_render::RasterImage, WmsError> {
+    let scale = scale_denominator(plan)?;
+    let symbolizer = style
+        .rules
+        .iter()
+        .filter(|rule| {
+            rule.min_scale.is_none_or(|minimum| scale >= minimum)
+                && rule.max_scale.is_none_or(|maximum| scale < maximum)
+        })
+        .flat_map(|rule| &rule.symbolizers)
+        .find(|symbolizer| symbolizer.kind == tastegeo_style::SymbolizerKind::Raster)
+        .ok_or(WmsError::RenderFailure)?;
+    let schema = CoverageSchema {
+        name: "heatmap".into(),
+        crs: plan.crs,
+        envelope: plan.bbox,
+        width: plan.width,
+        height: plan.height,
+        bands: vec![tastegeo_datastore_api::RasterBand {
+            name: "value".into(),
+            data_type: tastegeo_datastore_api::RasterDataType::Float32,
+            no_data: None,
+        }],
+    };
+    let query = RasterQuery {
+        coverage_name: "heatmap".into(),
+        envelope: plan.bbox,
+        crs: plan.crs,
+        width: plan.width,
+        height: plan.height,
+        bands: vec![0],
+        resampling: tastegeo_datastore_api::ResamplingMethod::Nearest,
+    };
+    let chunk = tastegeo_datastore_api::RasterChunk {
+        x: 0,
+        y: 0,
+        width: plan.width,
+        height: plan.height,
+        band: 0,
+        data_type: tastegeo_datastore_api::RasterDataType::Float32,
+        data: surface
+            .iter()
+            .flat_map(|value| value.to_le_bytes())
+            .collect(),
+    };
+    let (model, opacity, contrast) = raster_symbolizer_model(symbolizer, &schema, &query)?;
+    tastegeo_render::render_raster_chunks_with_contrast(
+        &schema,
+        &query,
+        &[chunk],
+        &model,
+        opacity,
+        contrast,
+        limits.raster.max_pixel_operations,
+    )
+    .map_err(|error| match error {
+        tastegeo_render::RenderError::PixelLimit | tastegeo_render::RenderError::WorkLimit => {
+            WmsError::ImageLimit
+        }
+        error => WmsError::RasterFailure(error),
+    })
 }
 
 fn map_background(plan: &GetMapPlan) -> [u8; 4] {
@@ -4505,6 +4649,7 @@ mod tests {
                 filter: None,
                 geometry_dimension: None,
                 else_filter: false,
+                transformation: None,
                 symbolizers: vec![tastegeo_style::Symbolizer {
                     kind: tastegeo_style::SymbolizerKind::Point,
                     parameters: vec![
@@ -5362,6 +5507,81 @@ mod tests {
                 map_limits()
             ),
             Err(WmsError::InvalidParameter("BBOX"))
+        );
+    }
+
+    /// `vec:Heatmap` colours the density with the rule's colour map and `vec:PointStacker` draws one
+    /// point per cell, styled by its `count`.
+    #[test]
+    fn draws_heatmap_and_point_stacker_transformations() {
+        let point = |id: &str, x: f64, y: f64| Feature {
+            id: id.into(),
+            values: BTreeMap::from([(
+                "geom".into(),
+                Value::Geometry(Geometry::Point(Some(Coordinate::xy(x, y)))),
+            )]),
+        };
+        let input = |sld: &str| {
+            let mut input = layer_input();
+            input.features = vec![
+                point("a", 5.0, 5.0),
+                point("b", 5.1, 5.1),
+                point("c", 1.0, 1.0),
+            ];
+            input.style =
+                tastegeo_style::parse_sld(sld.as_bytes(), tastegeo_style::ParseLimits::default())
+                    .unwrap();
+            input
+        };
+        let plan = plan_get_map(
+            &context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=roads&STYLES=&CRS=CRS:84&BBOX=0,0,10,10&WIDTH=32&HEIGHT=32&FORMAT=image/png&TRANSPARENT=TRUE"),
+            &catalog(), map_limits(),
+        ).unwrap();
+        let pixels = |response: MapResponse| {
+            let mut reader = png::Decoder::new(response.body.as_slice())
+                .read_info()
+                .unwrap();
+            let mut pixels = vec![0; reader.output_buffer_size()];
+            let info = reader.next_frame(&mut pixels).unwrap();
+            assert_eq!(info.color_type, png::ColorType::Rgba);
+            move |x: usize, y: usize| -> [u8; 4] {
+                let at = (y * 32 + x) * 4;
+                [pixels[at], pixels[at + 1], pixels[at + 2], pixels[at + 3]]
+            }
+        };
+
+        let heat = r##"<StyledLayerDescriptor xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><UserStyle><FeatureTypeStyle>
+<Transformation><ogc:Function name="vec:Heatmap"><ogc:Function name="parameter"><ogc:Literal>data</ogc:Literal></ogc:Function><ogc:Function name="parameter"><ogc:Literal>radiusPixels</ogc:Literal><ogc:Function name="env"><ogc:Literal>radius</ogc:Literal><ogc:Literal>6</ogc:Literal></ogc:Function></ogc:Function></ogc:Function></Transformation>
+<Rule><RasterSymbolizer><ColorMap type="ramp"><ColorMapEntry color="#FFFFFF" quantity="0" opacity="0"/><ColorMapEntry color="#FF0000" quantity="1" opacity="1"/></ColorMap></RasterSymbolizer></Rule>
+</FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>"##;
+        let at = pixels(execute_get_map(&plan, &[input(heat)], execution_limits()).unwrap());
+        let hot = at(16, 16);
+        assert!(hot[0] > 200 && hot[1] < 80 && hot[3] > 200, "{hot:?}");
+        assert!(
+            at(3, 28)[3] > 0 && at(3, 28)[3] < hot[3],
+            "the single point is cooler"
+        );
+        assert_eq!(at(31, 0)[3], 0, "far from every point stays clear");
+
+        let stacked = r#"<StyledLayerDescriptor xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><UserStyle><FeatureTypeStyle>
+<Transformation><ogc:Function name="vec:PointStacker"><ogc:Function name="parameter"><ogc:Literal>data</ogc:Literal></ogc:Function><ogc:Function name="parameter"><ogc:Literal>cellSize</ogc:Literal><ogc:Literal>10</ogc:Literal></ogc:Function></ogc:Function></Transformation>
+<Rule><ogc:Filter><ogc:PropertyIsGreaterThan><ogc:PropertyName>count</ogc:PropertyName><ogc:Literal>1</ogc:Literal></ogc:PropertyIsGreaterThan></ogc:Filter><PointSymbolizer><Graphic><Mark><WellKnownName>square</WellKnownName><Fill><CssParameter name="fill">#FF0000</CssParameter></Fill></Mark><Size>8</Size></Graphic></PointSymbolizer></Rule>
+<Rule><ogc:Filter><ogc:PropertyIsEqualTo><ogc:PropertyName>count</ogc:PropertyName><ogc:Literal>1</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Filter><PointSymbolizer><Graphic><Mark><WellKnownName>square</WellKnownName><Fill><CssParameter name="fill">#0000FF</CssParameter></Fill></Mark><Size>8</Size></Graphic></PointSymbolizer></Rule>
+</FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>"#;
+        let at = pixels(execute_get_map(&plan, &[input(stacked)], execution_limits()).unwrap());
+        assert_eq!(
+            at(16, 16),
+            [255, 0, 0, 255],
+            "two points stacked into one red mark"
+        );
+        assert_eq!(at(3, 28), [0, 0, 255, 255], "the lone point is blue");
+        assert_eq!(at(31, 0)[3], 0);
+
+        // A transformation this server does not run fails the map instead of drawing raw data.
+        let contour = stacked.replace("vec:PointStacker", "ras:Contour");
+        assert_eq!(
+            execute_get_map(&plan, &[input(&contour)], execution_limits()),
+            Err(WmsError::RenderFailure)
         );
     }
 
