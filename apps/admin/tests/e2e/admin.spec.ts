@@ -430,6 +430,19 @@ test('피처 타입 양식에서 SQL 뷰를 저장 전에 미리 실행한다', 
   await expect(dialog.getByRole('button', { name: '저장', exact: true })).toBeInViewport();
 });
 
+test('OGC API 화면은 주소 · 컬렉션 · 스타일을 보이고 피처를 시험으로 받는다', async ({ page }) => {
+  await login(page);
+  await chooseConnection(page);
+  await page.goto('/admin/services/ogc');
+  await expect(page.getByRole('link', { name: 'http://mock/ogc/tiles/v1' })).toBeVisible();
+  const table = page.getByRole('region', { name: 'OGC API 컬렉션' });
+  await expect(table).toContainText('USA Population');
+  await expect(table).toContainText('http://mock/ogc/tiles/v1/collections/topp:states/tiles/WebMercatorQuad/{tileMatrix}/{tileRow}/{tileCol}?f=mvt');
+  await page.getByRole('button', { name: 'topp:states 피처 5개 받기' }).click();
+  await expect(page.getByText('Illinois')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'population' })).toHaveAttribute('href', 'http://mock/ogc/styles/v1/styles/population?f=sld10');
+});
+
 test('탭 오른쪽 클릭 메뉴로 오른쪽 · 다른 탭을 닫는다', async ({ page }) => {
   await login(page);
   await chooseConnection(page);

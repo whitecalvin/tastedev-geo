@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 
 mod ogc_features;
+mod ogc_tiles;
 
 use std::fs::File;
 use std::future::Future;
@@ -12459,6 +12460,42 @@ pub fn router(state: AppState) -> Router {
             "/ogc/features/v1/collections/{collection}/items/{feature}",
             get(ogc_features::item),
         )
+        .route("/ogc/tiles/v1", get(ogc_tiles::tiles_landing))
+        .route(
+            "/ogc/tiles/v1/conformance",
+            get(ogc_tiles::tiles_conformance),
+        )
+        .route(
+            "/ogc/tiles/v1/tileMatrixSets",
+            get(ogc_tiles::tile_matrix_sets),
+        )
+        .route(
+            "/ogc/tiles/v1/tileMatrixSets/{set}",
+            get(ogc_tiles::tile_matrix_set),
+        )
+        .route(
+            "/ogc/tiles/v1/collections",
+            get(ogc_tiles::tiles_collections),
+        )
+        .route(
+            "/ogc/tiles/v1/collections/{collection}/tiles",
+            get(ogc_tiles::tilesets),
+        )
+        .route(
+            "/ogc/tiles/v1/collections/{collection}/tiles/{set}",
+            get(ogc_tiles::tileset),
+        )
+        .route(
+            "/ogc/tiles/v1/collections/{collection}/tiles/{set}/{level}/{row}/{column}",
+            get(ogc_tiles::tile),
+        )
+        .route("/ogc/styles/v1", get(ogc_tiles::styles_landing))
+        .route(
+            "/ogc/styles/v1/conformance",
+            get(ogc_tiles::styles_conformance),
+        )
+        .route("/ogc/styles/v1/styles", get(ogc_tiles::styles))
+        .route("/ogc/styles/v1/styles/{style}", get(ogc_tiles::style))
         .route("/rest", get(rest_index))
         .route("/rest.html", get(rest_index))
         .route("/rest/index", get(rest_index))
@@ -44460,6 +44497,142 @@ mod tests {
         let first = kml.split("<coordinates>").nth(1).unwrap();
         let longitude: f64 = first.split(',').next().unwrap().parse().unwrap();
         assert!((-180.0..-60.0).contains(&longitude), "{longitude}");
+    }
+
+    /// OGC API – Tiles serves the WMTS tiles of readable layers in `WebMercatorQuad` and
+    /// `WorldCRS84Quad`; OGC API – Styles lists the styles of the WMS capabilities and gives SLD.
+    #[tokio::test]
+    #[allow(clippy::too_many_lines)]
+    async fn ogc_api_tiles_and_styles_serve_tiles_and_sld() {
+        let root =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packaging/sample-data");
+        let bootstrap = bootstrap_ows_from_data_dir_with_runtime_backends(
+            &root,
+            "https://example.invalid/ows".into(),
+            1024 * 1024,
+            &OwsBootstrapLimits::default(),
+            None,
+            None,
+            None,
+        )
+        .await
+        .unwrap();
+        let runtime = Arc::new(ReloadableOwsHandler::new_with_catalog(
+            bootstrap.handler,
+            bootstrap.catalog,
+        ));
+        let policy = Policy::new(
+            ["WFS", "WMS", "WMTS"]
+                .into_iter()
+                .map(|service| tastegeo_security::Grant {
+                    role: "reader".into(),
+                    action: Action::Read,
+                    resource: SecuredResource {
+                        service: service.into(),
+                        workspace: None,
+                        layer: None,
+                    },
+                })
+                .collect(),
+        );
+        let state = AppState::new(RequestLimits {
+            timeout: Duration::from_secs(300),
+            ..RequestLimits::default()
+        })
+        .with_security(Arc::new(TestAuthenticator), Arc::new(policy))
+        .with_ows_handler(runtime.clone())
+        .with_rest_catalog(runtime);
+        state.set_ready(true);
+        let app = router(state);
+        let get = |uri: String| {
+            let app = app.clone();
+            let request = Request::get(uri)
+                .header("host", "maps.example")
+                .body(Body::empty())
+                .unwrap();
+            async move {
+                let response = app.oneshot(request).await.unwrap();
+                let status = response.status();
+                let kind = response
+                    .headers()
+                    .get("content-type")
+                    .and_then(|value| value.to_str().ok())
+                    .unwrap_or_default()
+                    .to_owned();
+                let body = to_bytes(response.into_body(), 16 * 1024 * 1024)
+                    .await
+                    .unwrap();
+                (status, kind, body.to_vec())
+            }
+        };
+        let json = |body: &[u8]| serde_json::from_slice::<serde_json::Value>(body).unwrap();
+
+        let (status, _, body) = get("/ogc/tiles/v1".into()).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(
+            json(&body)["links"][2]["href"],
+            "http://maps.example/ogc/tiles/v1/tileMatrixSets"
+        );
+        let (_, _, body) = get("/ogc/tiles/v1/tileMatrixSets/WebMercatorQuad".into()).await;
+        assert_eq!(json(&body)["tileMatrices"][2]["matrixWidth"], 4);
+        let (status, _, _) = get("/ogc/tiles/v1/tileMatrixSets/Nope".into()).await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+
+        let (status, _, body) = get("/ogc/tiles/v1/collections/topp:states/tiles".into()).await;
+        assert_eq!(status, StatusCode::OK);
+        let item = json(&body)["tilesets"][0]["links"][2]["href"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        assert_eq!(
+            item,
+            "http://maps.example/ogc/tiles/v1/collections/topp:states/tiles/WebMercatorQuad/{tileMatrix}/{tileRow}/{tileCol}?f=mvt"
+        );
+
+        // Level 3, row 3, column 1 covers most of the United States.
+        let (status, kind, tile) =
+            get("/ogc/tiles/v1/collections/topp:states/tiles/WebMercatorQuad/3/3/1".into()).await;
+        assert_eq!(
+            (status, kind.as_str()),
+            (StatusCode::OK, "application/vnd.mapbox-vector-tile"),
+            "{}",
+            String::from_utf8_lossy(&tile)
+        );
+        assert!(tile.len() > 100);
+        let (status, kind, png) =
+            get("/ogc/tiles/v1/collections/topp:states/tiles/WebMercatorQuad/3/3/1?f=png".into())
+                .await;
+        assert_eq!((status, kind.as_str()), (StatusCode::OK, "image/png"));
+        assert_eq!(&png[..4], b"\x89PNG");
+        let (status, _, _) =
+            get("/ogc/tiles/v1/collections/topp:states/tiles/WorldCRS84Quad/1/0/1".into()).await;
+        assert_eq!(status, StatusCode::OK);
+        let (status, _, _) =
+            get("/ogc/tiles/v1/collections/topp:states/tiles/WebMercatorQuad/3/8/1".into()).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "row 8 is outside level 3");
+        let (status, _, _) = get("/ogc/tiles/v1/collections/topp:nothing/tiles".into()).await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+
+        let (status, _, body) = get("/ogc/styles/v1/styles".into()).await;
+        assert_eq!(status, StatusCode::OK);
+        let styles = json(&body);
+        let names = styles["styles"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|style| style["id"].as_str().unwrap().to_owned())
+            .collect::<Vec<_>>();
+        assert!(names.iter().any(|name| name == "population"), "{names:?}");
+        let (status, kind, sld) = get("/ogc/styles/v1/styles/population?f=sld10".into()).await;
+        assert_eq!(
+            (status, kind.as_str()),
+            (StatusCode::OK, "application/vnd.ogc.sld+xml;version=1.0")
+        );
+        assert!(String::from_utf8_lossy(&sld).contains("StyledLayerDescriptor"));
+        let (status, _, _) = get("/ogc/styles/v1/styles/nope".into()).await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+        let (status, _, _) = get("/ogc/styles/v1/styles/population?f=mapbox".into()).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
     }
 
     /// OGC API – Features answers from the WFS with the caller's grants: landing, collections, pages

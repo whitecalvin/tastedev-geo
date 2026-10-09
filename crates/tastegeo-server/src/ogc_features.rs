@@ -23,14 +23,18 @@ const CRS84: &str = "http://www.opengis.net/def/crs/OGC/1.3/CRS84";
 const DEFAULT_LIMIT: u64 = 10;
 const MAX_LIMIT: u64 = 10_000;
 
-type ClientIp = Option<Extension<ResolvedClientIp>>;
+pub(crate) type ClientIp = Option<Extension<ResolvedClientIp>>;
 
-/// The public address of the API: the configured service address, else this request's host.
+/// The public address of the Features API.
 fn base(state: &AppState, headers: &HeaderMap) -> String {
+    format!("{}{PREFIX}", public_root(state, headers))
+}
+
+/// The public address of the server: the configured service address, else this request's host.
+pub(crate) fn public_root(state: &AppState, headers: &HeaderMap) -> String {
     if let Some(configured) = state.wps_online_resource.as_deref() {
         let root = configured.trim_end_matches('/');
-        let root = root.strip_suffix("/wps").unwrap_or(root);
-        return format!("{root}{PREFIX}");
+        return root.strip_suffix("/wps").unwrap_or(root).to_owned();
     }
     let host = headers
         .get(axum::http::header::HOST)
@@ -47,10 +51,14 @@ fn base(state: &AppState, headers: &HeaderMap) -> String {
         .and_then(|value| value.to_str().ok())
         .filter(|scheme| matches!(*scheme, "http" | "https"))
         .unwrap_or("http");
-    format!("{scheme}://{host}{PREFIX}")
+    format!("{scheme}://{host}")
 }
 
-fn json_response(status: StatusCode, content_type: &'static str, body: &Value) -> Response {
+pub(crate) fn json_response(
+    status: StatusCode,
+    content_type: &'static str,
+    body: &Value,
+) -> Response {
     let mut response = (status, body.to_string()).into_response();
     response
         .headers_mut()
@@ -58,7 +66,7 @@ fn json_response(status: StatusCode, content_type: &'static str, body: &Value) -
     response
 }
 
-fn problem(status: StatusCode, code: &str, description: &str) -> Response {
+pub(crate) fn problem(status: StatusCode, code: &str, description: &str) -> Response {
     json_response(
         status,
         "application/json",
@@ -66,7 +74,7 @@ fn problem(status: StatusCode, code: &str, description: &str) -> Response {
     )
 }
 
-fn link(href: impl Into<String>, rel: &str, kind: &str, title: &str) -> Value {
+pub(crate) fn link(href: impl Into<String>, rel: &str, kind: &str, title: &str) -> Value {
     let href = href.into();
     json!({ "href": href, "rel": rel, "type": kind, "title": title })
 }
@@ -78,11 +86,30 @@ async fn wfs(
     headers: &HeaderMap,
     pairs: &[(&str, &str)],
 ) -> Result<(StatusCode, Vec<u8>), Response> {
+    let mut all = vec![("SERVICE", "WFS"), ("VERSION", "2.0.0")];
+    all.extend_from_slice(pairs);
+    internal(
+        state,
+        client_ip,
+        headers,
+        tastegeo_ogc_common::Service::Wfs,
+        &all,
+    )
+    .await
+    .map(|(status, _, body)| (status, body))
+}
+
+/// One internal OWS request as this caller (its headers, so its grants and data rules): the
+/// status, content type and body. Refusals pass through as they are.
+pub(crate) async fn internal(
+    state: &AppState,
+    client_ip: ClientIp,
+    headers: &HeaderMap,
+    service: tastegeo_ogc_common::Service,
+    pairs: &[(&str, &str)],
+) -> Result<(StatusCode, String, Vec<u8>), Response> {
     let query = {
         let mut query = form_urlencoded::Serializer::new(String::new());
-        query
-            .append_pair("SERVICE", "WFS")
-            .append_pair("VERSION", "2.0.0");
         for (key, value) in pairs {
             query.append_pair(key, value);
         }
@@ -94,10 +121,16 @@ async fn wfs(
         headers.clone(),
         Some(query),
         axum::body::Bytes::new(),
-        Some(tastegeo_ogc_common::Service::Wfs),
+        Some(service),
     ))
     .await;
     let status = response.status();
+    let content_type = response
+        .headers()
+        .get("content-type")
+        .and_then(|value| value.to_str().ok())
+        .unwrap_or_default()
+        .to_owned();
     if matches!(status, StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN) {
         return Err(status.into_response());
     }
@@ -110,14 +143,14 @@ async fn wfs(
                 "the answer is larger than this server returns",
             )
         })?;
-    Ok((status, body.to_vec()))
+    Ok((status, content_type, body.to_vec()))
 }
 
 /// A feature type the caller may read, from the WFS capabilities.
 #[derive(Debug, Default, Clone, PartialEq)]
-struct Collection {
-    id: String,
-    title: Option<String>,
+pub(crate) struct Collection {
+    pub(crate) id: String,
+    pub(crate) title: Option<String>,
     description: Option<String>,
     default_crs: Option<String>,
     bbox: Option<[f64; 4]>,
@@ -188,7 +221,7 @@ fn parse_collections(xml: &[u8]) -> Vec<Collection> {
     collections
 }
 
-async fn collections_of(
+pub(crate) async fn collections_of(
     state: &AppState,
     client_ip: ClientIp,
     headers: &HeaderMap,

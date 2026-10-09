@@ -38,6 +38,13 @@ createServer((request, response) => {
     request.on('end', () => { console.log('ACL', body); response.writeHead(200); response.end(); });
     return;
   }
+  // OGC API(TASTEGEO) — 화면 시험용 최소 문서.
+  if (path === '/ogc/features/v1') return json(response, 200, { links: [{ href: 'http://mock/ogc/features/v1', rel: 'self' }] });
+  if (path === '/ogc/tiles/v1') return json(response, 200, { links: [{ href: 'http://mock/ogc/tiles/v1', rel: 'self' }] });
+  if (path === '/ogc/styles/v1') return json(response, 200, { links: [{ href: 'http://mock/ogc/styles/v1', rel: 'self' }] });
+  if (path === '/ogc/features/v1/collections') return json(response, 200, { collections: [{ id: 'topp:states', title: 'USA Population', extent: { spatial: { bbox: [[-124.7, 24.9, -66.9, 49.3]] } } }] });
+  if (path === '/ogc/styles/v1/styles') return json(response, 200, { styles: [{ id: 'population' }, { id: 'polygon' }] });
+  if (path === '/ogc/features/v1/collections/topp:states/items') return json(response, 200, { type: 'FeatureCollection', numberMatched: 49, features: [{ type: 'Feature', id: 'states.1', properties: { STATE_NAME: 'Illinois' }, geometry: null }] });
   // SQL 미리 실행(TASTEGEO 확장) — SQL 에 missing 이 들어 있으면 DB 오류처럼 400.
   if (request.method === 'POST' && path.endsWith('/sqlview-preview.json')) {
     let body = ''; request.on('data', (chunk) => { body += chunk; });
