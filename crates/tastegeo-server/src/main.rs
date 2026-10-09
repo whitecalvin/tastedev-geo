@@ -115,13 +115,16 @@ async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
         log_buffer_lines()?,
         true,
     ));
-    let mut state = AppState::new(RequestLimits::default())
-        .with_log_buffer(log.clone())
-        .with_tile_cache_metrics(backends.tile_cache.clone())
-        .with_ows_handler(reloadable.clone())
-        .with_rest_catalog(reloadable.clone())
-        .with_catalog_rebuilder(catalog_rebuilder)
-        .with_data_dir_root(&data_dir)?;
+    let mut state = AppState::new(RequestLimits {
+        max_upload_bytes: max_upload_bytes()?,
+        ..RequestLimits::default()
+    })
+    .with_log_buffer(log.clone())
+    .with_tile_cache_metrics(backends.tile_cache.clone())
+    .with_ows_handler(reloadable.clone())
+    .with_rest_catalog(reloadable.clone())
+    .with_catalog_rebuilder(catalog_rebuilder)
+    .with_data_dir_root(&data_dir)?;
     // 타일 미리 만들기 작업 일지 — 캐시 폴더에 두고, 지난 실행에서 끝나지 않은 작업을 시작할 때 다시 줄 세운다.
     if let Some(cache_dir) = native.tile_cache_dir.as_deref()
         && backends.tile_cache.is_some()
@@ -268,6 +271,22 @@ fn cluster_node_name() -> std::io::Result<String> {
 }
 
 /// Lines kept for `/admin/logs` — `TASTEGEO_LOG_BUFFER_LINES`, 100 to 100 000, default 5 000.
+/// Largest data file a REST upload takes (`TASTEGEO_MAX_UPLOAD_MB`, 512 by default).
+fn max_upload_bytes() -> std::io::Result<usize> {
+    match optional_environment("TASTEGEO_MAX_UPLOAD_MB")? {
+        None => Ok(512 * 1024 * 1024),
+        Some(value) => value
+            .trim()
+            .parse::<usize>()
+            .ok()
+            .filter(|megabytes| (1..=16_384).contains(megabytes))
+            .map(|megabytes| megabytes * 1024 * 1024)
+            .ok_or_else(|| {
+                std::io::Error::other("TASTEGEO_MAX_UPLOAD_MB must be between 1 and 16384")
+            }),
+    }
+}
+
 fn log_buffer_lines() -> std::io::Result<usize> {
     match optional_environment("TASTEGEO_LOG_BUFFER_LINES")? {
         None => Ok(5_000),

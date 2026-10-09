@@ -443,6 +443,20 @@ test('OGC API 화면은 주소 · 컬렉션 · 스타일을 보이고 피처를 
   await expect(page.getByRole('link', { name: 'population' })).toHaveAttribute('href', 'http://mock/ogc/styles/v1/styles/population?f=sld10');
 });
 
+test('데이터 올리기는 파일 종류에 맞는 REST 로 보내고 만든 레이어를 보인다', async ({ page }) => {
+  await login(page);
+  await chooseConnection(page);
+  await page.goto('/admin/catalog/upload');
+  await page.getByLabel('올릴 파일').setInputFiles({ name: 'seoul roads.zip', mimeType: 'application/zip', buffer: Buffer.from('PK fake zip') });
+  await expect(page.getByLabel('저장소 이름')).toHaveValue('seoul_roads');
+  await page.getByRole('button', { name: '올리기' }).click();
+  await expect(page.getByRole('status')).toContainText('seoul_roads');
+  await expect(page.getByRole('link', { name: /:roads$/ })).toBeVisible();
+  await page.getByLabel('올릴 파일').setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('x') });
+  await expect(page.getByText('.zip(Shapefile) · .gpkg · .tif 파일만 올릴 수 있습니다.')).toBeVisible();
+  await expect(page.getByRole('button', { name: '올리기' })).toBeDisabled();
+});
+
 test('탭 오른쪽 클릭 메뉴로 오른쪽 · 다른 탭을 닫는다', async ({ page }) => {
   await login(page);
   await chooseConnection(page);

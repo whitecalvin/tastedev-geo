@@ -3,6 +3,7 @@
 
 mod ogc_features;
 mod ogc_tiles;
+mod upload;
 
 use std::fs::File;
 use std::future::Future;
@@ -80,6 +81,8 @@ pub fn validate_catalog_outbound_endpoint(
 #[derive(Debug, Clone, Copy)]
 pub struct RequestLimits {
     pub max_body_bytes: usize,
+    /// Bodies of data file uploads (`…/file.shp`, `file.gpkg`, `file.geotiff`).
+    pub max_upload_bytes: usize,
     pub max_output_bytes: usize,
     pub timeout: Duration,
     pub max_concurrency: usize,
@@ -89,6 +92,7 @@ impl Default for RequestLimits {
     fn default() -> Self {
         Self {
             max_body_bytes: 1024 * 1024,
+            max_upload_bytes: 512 * 1024 * 1024,
             max_output_bytes: 16 * 1024 * 1024,
             timeout: Duration::from_secs(30),
             max_concurrency: 256,
@@ -13036,6 +13040,21 @@ pub fn router(state: AppState) -> Router {
             axum::routing::post(admin_migration_report),
         )
         .with_state(state.clone())
+        .layer(RequestBodyLimitLayer::new(limits.max_body_bytes))
+        // Data file uploads take bodies far larger than any other request.
+        .merge(
+            Router::new()
+                .route(
+                    "/rest/workspaces/{workspace}/datastores/{store}/{file}",
+                    axum::routing::put(upload::upload_data_store_file),
+                )
+                .route(
+                    "/rest/workspaces/{workspace}/coveragestores/{store}/{file}",
+                    axum::routing::put(upload::upload_coverage_store_file),
+                )
+                .with_state(state.clone())
+                .layer(RequestBodyLimitLayer::new(limits.max_upload_bytes)),
+        )
         .layer(axum::middleware::from_fn(stale_state_conflict))
         .layer(from_fn_with_state(state, global_concurrency))
         .layer(
@@ -13047,7 +13066,6 @@ pub fn router(state: AppState) -> Router {
                 .layer(PropagateRequestIdLayer::new(REQUEST_ID_HEADER.clone()))
                 .layer(CatchPanicLayer::new())
                 .layer(CompressionLayer::new())
-                .layer(RequestBodyLimitLayer::new(limits.max_body_bytes))
                 .layer(TimeoutLayer::with_status_code(
                     StatusCode::REQUEST_TIMEOUT,
                     limits.timeout,
@@ -29336,6 +29354,7 @@ mod tests {
     fn test_app() -> (AppState, Router) {
         let state = AppState::new(RequestLimits {
             max_body_bytes: 32,
+            max_upload_bytes: 512 * 1024 * 1024,
             max_output_bytes: 4096,
             timeout: Duration::from_secs(1),
             max_concurrency: 2,
@@ -29456,6 +29475,7 @@ mod tests {
     async fn wfs_adapter_serves_capabilities_through_http_dispatch() {
         let state = AppState::new(RequestLimits {
             max_body_bytes: 1024,
+            max_upload_bytes: 512 * 1024 * 1024,
             max_output_bytes: 64 * 1024,
             timeout: Duration::from_secs(1),
             max_concurrency: 2,
@@ -29610,6 +29630,7 @@ mod tests {
         };
         let state = AppState::new(RequestLimits {
             max_body_bytes: 4096,
+            max_upload_bytes: 512 * 1024 * 1024,
             max_output_bytes: 64 * 1024,
             timeout: Duration::from_secs(1),
             max_concurrency: 2,
@@ -33892,6 +33913,7 @@ mod tests {
         let (authenticator, policy) = anonymous_read_security();
         let state = AppState::new(RequestLimits {
             max_body_bytes: 8 * 1024 * 1024,
+            max_upload_bytes: 512 * 1024 * 1024,
             max_output_bytes: 64 * 1024 * 1024,
             timeout: Duration::from_secs(30),
             max_concurrency: 2,
@@ -34074,6 +34096,7 @@ mod tests {
         let observed_max_scan = Arc::new(AtomicU64::new(0));
         let state = AppState::new(RequestLimits {
             max_body_bytes: 4096,
+            max_upload_bytes: 512 * 1024 * 1024,
             max_output_bytes: 64 * 1024,
             timeout: Duration::from_secs(1),
             max_concurrency: 2,
@@ -34269,6 +34292,7 @@ mod tests {
         };
         let state = AppState::new(RequestLimits {
             max_body_bytes: 16 * 1024,
+            max_upload_bytes: 512 * 1024 * 1024,
             max_output_bytes: 64 * 1024,
             timeout: Duration::from_secs(1),
             max_concurrency: 2,
@@ -35005,6 +35029,7 @@ mod tests {
     async fn wfs_transaction_xml_is_denied_at_write_boundary_before_execution() {
         let state = AppState::new(RequestLimits {
             max_body_bytes: 4096,
+            max_upload_bytes: 512 * 1024 * 1024,
             max_output_bytes: 4096,
             timeout: Duration::from_secs(1),
             max_concurrency: 2,
@@ -35072,6 +35097,7 @@ mod tests {
         .unwrap();
         let state = AppState::new(RequestLimits {
             max_body_bytes: 4096,
+            max_upload_bytes: 512 * 1024 * 1024,
             max_output_bytes: 64 * 1024,
             timeout: Duration::from_secs(1),
             max_concurrency: 2,
@@ -35177,6 +35203,7 @@ mod tests {
         let committed = Arc::new(Mutex::new(vec![feature, second_feature]));
         let state = AppState::new(RequestLimits {
             max_body_bytes: 4096,
+            max_upload_bytes: 512 * 1024 * 1024,
             max_output_bytes: 64 * 1024,
             timeout: Duration::from_secs(1),
             max_concurrency: 2,
@@ -36317,6 +36344,7 @@ mod tests {
     async fn malformed_wfs_200_xml_uses_ows_11_before_request_context_exists() {
         let state = AppState::new(RequestLimits {
             max_body_bytes: 4096,
+            max_upload_bytes: 512 * 1024 * 1024,
             max_output_bytes: 4096,
             timeout: Duration::from_secs(1),
             max_concurrency: 2,
@@ -44521,6 +44549,185 @@ mod tests {
         let first = kml.split("<coordinates>").nth(1).unwrap();
         let longitude: f64 = first.split(',').next().unwrap().parse().unwrap();
         assert!((-180.0..-60.0).contains(&longitude), "{longitude}");
+    }
+
+    /// Data files uploaded over REST (`file.shp` zip, `file.gpkg`, `file.geotiff`) are written under
+    /// the data directory and published as stores with their layers; bad files leave nothing.
+    #[tokio::test]
+    #[allow(clippy::too_many_lines)]
+    async fn rest_uploads_publish_shapefile_geopackage_and_geotiff_stores() {
+        let samples =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packaging/sample-data");
+        // A GeoPackage of the sample states, made by this server's WFS.
+        let bootstrap = bootstrap_ows_from_data_dir_with_runtime_backends(
+            &samples,
+            "https://example.invalid/ows".into(),
+            1024 * 1024,
+            &OwsBootstrapLimits::default(),
+            None,
+            None,
+            None,
+        )
+        .await
+        .unwrap();
+        let wfs_policy = Policy::new(vec![tastegeo_security::Grant {
+            role: "reader".into(),
+            action: Action::Read,
+            resource: SecuredResource {
+                service: "WFS".into(),
+                workspace: None,
+                layer: None,
+            },
+        }]);
+        let source = AppState::new(RequestLimits::default())
+            .with_security(Arc::new(TestAuthenticator), Arc::new(wfs_policy))
+            .with_ows_handler(Arc::new(ReloadableOwsHandler::new(bootstrap.handler)));
+        source.set_ready(true);
+        let gpkg = router(source)
+            .oneshot(
+                Request::get("/wfs?service=WFS&version=1.0.0&request=GetFeature&typeName=topp:states&outputFormat=geopackage")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let gpkg = to_bytes(gpkg.into_body(), 64 * 1024 * 1024).await.unwrap();
+
+        let data_dir = tempfile::tempdir().unwrap();
+        let runtime = Arc::new(ReloadableOwsHandler::new_with_catalog(
+            Arc::new(NamedOwsHandler("ows")),
+            tastegeo_catalog::Catalog::default(),
+        ));
+        assert_eq!(runtime.create_workspace("demo".to_owned()), Ok(1));
+        let grants = ["datastores", "coveragestores"]
+            .into_iter()
+            .map(|collection| tastegeo_security::Grant {
+                role: "reader".to_owned(),
+                action: Action::Write,
+                resource: SecuredResource {
+                    service: "REST".to_owned(),
+                    workspace: Some("demo".to_owned()),
+                    layer: Some(collection.to_owned()),
+                },
+            })
+            .collect();
+        let app = router(
+            AppState::new(RequestLimits::default())
+                .with_security(Arc::new(TestAuthenticator), Arc::new(Policy::new(grants)))
+                .with_rest_catalog(runtime.clone())
+                .with_data_dir_root(data_dir.path())
+                .unwrap(),
+        );
+        let put = |uri: &str, body: Vec<u8>| {
+            let app = app.clone();
+            let request = Request::put(uri).body(Body::from(body)).unwrap();
+            async move {
+                let response = app.oneshot(request).await.unwrap();
+                let status = response.status();
+                let body = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
+                (status, String::from_utf8_lossy(&body).into_owned())
+            }
+        };
+        let read = |name: &str| std::fs::read(samples.join("data/shapefiles").join(name)).unwrap();
+        let zip = upload::tests::zip(&[
+            ("states/states.shp", &read("states.shp")),
+            ("states/states.shx", &read("states.shx")),
+            ("states/states.dbf", &read("states.dbf")),
+            ("states/states.prj", &read("states.prj")),
+            ("states/readme.txt", b"skipped"),
+        ]);
+        let (status, body) =
+            put("/rest/workspaces/demo/datastores/usa/file.shp", zip.clone()).await;
+        assert_eq!(status, StatusCode::CREATED, "{body}");
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&body).unwrap()["featureTypes"],
+            serde_json::json!(["states"])
+        );
+        let catalog = runtime.catalog_snapshot().unwrap().1;
+        assert!(catalog.layers.contains_key("demo:states"));
+        assert_eq!(
+            catalog.resources["demo:states"].native_crs.as_deref(),
+            Some("EPSG:4326")
+        );
+        let written = data_dir.path().join("data/demo/usa");
+        assert!(written.join("states.shp").is_file() && !written.join("readme.txt").exists());
+
+        let (status, _) = put("/rest/workspaces/demo/datastores/usa/file.shp", zip).await;
+        assert_eq!(status, StatusCode::CONFLICT);
+        let (status, body) = put(
+            "/rest/workspaces/demo/datastores/empty/file.shp",
+            upload::tests::zip(&[("a.txt", b"x")]),
+        )
+        .await;
+        assert_eq!(
+            (status, body.as_str()),
+            (StatusCode::BAD_REQUEST, "the zip holds no .shp file")
+        );
+        assert!(
+            !data_dir.path().join("data/demo/empty").exists(),
+            "nothing is left behind"
+        );
+        let (status, _) = put(
+            "/rest/workspaces/demo/datastores/broken/file.shp",
+            b"not a zip".to_vec(),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        let (status, _) = put("/rest/workspaces/demo/datastores/x/file.exe", b"x".to_vec()).await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+
+        let (status, body) = put(
+            "/rest/workspaces/demo/datastores/usa_gpkg/file.gpkg?configure=none",
+            gpkg.to_vec(),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED, "{body}");
+        let catalog = runtime.catalog_snapshot().unwrap().1;
+        assert!(catalog.stores.contains_key("demo:usa_gpkg"));
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&body).unwrap()["featureTypes"],
+            serde_json::json!([]),
+            "configure=none publishes the store only"
+        );
+
+        let tiff =
+            std::fs::read(samples.join("coverages/mosaic_sample/global_mosaic_0.tif")).unwrap();
+        let (status, body) = put(
+            "/rest/workspaces/demo/coveragestores/world/file.geotiff",
+            tiff,
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED, "{body}");
+        let catalog = runtime.catalog_snapshot().unwrap().1;
+        assert!(catalog.layers.contains_key("demo:world"));
+        let (status, _) = put(
+            "/rest/workspaces/demo/coveragestores/bad/file.geotiff",
+            b"II*\0nope".to_vec(),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        assert!(!data_dir.path().join("data/demo/bad").exists());
+
+        // Without the right to write stores nothing is uploaded.
+        let reader = router(
+            AppState::new(RequestLimits::default())
+                .with_security(
+                    Arc::new(TestAuthenticator),
+                    Arc::new(Policy::new(Vec::new())),
+                )
+                .with_rest_catalog(runtime.clone())
+                .with_data_dir_root(data_dir.path())
+                .unwrap(),
+        );
+        let response = reader
+            .oneshot(
+                Request::put("/rest/workspaces/demo/datastores/other/file.shp")
+                    .body(Body::from(vec![1]))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::FORBIDDEN);
     }
 
     /// OGC API – Tiles serves the WMTS tiles of readable layers in `WebMercatorQuad` and

@@ -45,6 +45,17 @@ createServer((request, response) => {
   if (path === '/ogc/features/v1/collections') return json(response, 200, { collections: [{ id: 'topp:states', title: 'USA Population', extent: { spatial: { bbox: [[-124.7, 24.9, -66.9, 49.3]] } } }] });
   if (path === '/ogc/styles/v1/styles') return json(response, 200, { styles: [{ id: 'population' }, { id: 'polygon' }] });
   if (path === '/ogc/features/v1/collections/topp:states/items') return json(response, 200, { type: 'FeatureCollection', numberMatched: 49, features: [{ type: 'Feature', id: 'states.1', properties: { STATE_NAME: 'Illinois' }, geometry: null }] });
+  // 데이터 올리기 — 올린 파일 크기와 경로를 찍고 만든 저장소 · 레이어를 돌려준다.
+  if (request.method === 'PUT' && /\/file\.(shp|gpkg|geotiff)$/.test(path)) {
+    let size = 0; request.on('data', (chunk) => { size += chunk.length; });
+    request.on('end', () => {
+      console.log('UPLOAD', path, size);
+      const store = path.split('/')[5];
+      if (path.includes('/coveragestores/')) return json(response, 201, { store, coverages: [store] });
+      json(response, 201, { store, featureTypes: ['roads'] });
+    });
+    return;
+  }
   // SQL 미리 실행(TASTEGEO 확장) — SQL 에 missing 이 들어 있으면 DB 오류처럼 400.
   if (request.method === 'POST' && path.endsWith('/sqlview-preview.json')) {
     let body = ''; request.on('data', (chunk) => { body += chunk; });

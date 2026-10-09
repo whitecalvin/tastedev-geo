@@ -190,7 +190,7 @@ export function StoreWizard() {
             )}
           </Section>
         ) : (
-          <Section title={input.choice === 'shapefile' ? t('폴더 고르기') : t('파일 고르기')} description={t('서버의 데이터 폴더 안에서 고릅니다. 파일을 올리는 기능은 없으니, 데이터 폴더에 먼저 넣어 두세요.')}>
+          <Section title={input.choice === 'shapefile' ? t('폴더 고르기') : t('파일 고르기')} description={t('서버의 데이터 폴더 안에서 고릅니다. 내 컴퓨터의 파일은 「데이터 올리기」에서 올립니다.')}>
             <FilePicker
               choice={input.choice}
               extensions={choice.extensions}
