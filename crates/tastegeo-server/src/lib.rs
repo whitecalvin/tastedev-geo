@@ -5137,14 +5137,7 @@ impl OwsHandler for WfsOwsHandler {
             let query_context =
                 tastegeo_datastore_api::QueryContext::new(context.request_id.clone(), max_features)
                     .with_max_scan_features(self.max_scan_features);
-            if !plan.hits_only
-                && matches!(
-                    plan.output_format,
-                    tastegeo_wfs::FeatureOutputFormat::GeoJson
-                        | tastegeo_wfs::FeatureOutputFormat::Csv
-                        | tastegeo_wfs::FeatureOutputFormat::Gml
-                )
-            {
+            if !plan.hits_only && plan.output_format.streams() {
                 let response = tastegeo_wfs::execute_get_feature_stream(
                     store.as_ref(),
                     &query_context,
@@ -25378,23 +25371,36 @@ fn raw_xml_is_wfs_200(
 fn apply_ows_download_headers(context: &RequestContext, response: &mut Response) {
     if context.service != tastegeo_ogc_common::Service::Wfs
         || !context.operation.eq_ignore_ascii_case("GetFeature")
-        || response
-            .headers()
-            .get("content-type")
-            .and_then(|value| value.to_str().ok())
-            != Some("text/csv")
     {
         return;
     }
-    let filename = csv_download_filename(context).unwrap_or_else(|| "features.csv".to_owned());
+    // Download formats are saved under the layer name, as GeoServer names them.
+    let extension = match response
+        .headers()
+        .get("content-type")
+        .and_then(|value| value.to_str().ok())
+    {
+        Some("text/csv") => "csv",
+        Some("application/vnd.google-earth.kml+xml") => "kml",
+        Some("application/zip") => "zip",
+        Some("application/geopackage+sqlite3") => "gpkg",
+        _ => return,
+    };
+    let filename = format!(
+        "{}.{extension}",
+        download_stem(context).unwrap_or_else(|| "features".to_owned())
+    );
     let Ok(value) = HeaderValue::from_str(&format!("attachment; filename={filename}")) else {
         return;
     };
     response.headers_mut().insert("content-disposition", value);
 }
 
-fn csv_download_filename(context: &RequestContext) -> Option<String> {
-    let values = context.parameters.values("TYPENAMES");
+fn download_stem(context: &RequestContext) -> Option<String> {
+    let mut values = context.parameters.values("TYPENAMES");
+    if values.is_empty() {
+        values = context.parameters.values("TYPENAME");
+    }
     let first = values.first()?;
     let selected = if values.len() > 1 {
         vec![first.as_str()]
@@ -25430,7 +25436,7 @@ fn csv_download_filename(context: &RequestContext) -> Option<String> {
         }
         stem.push_str(local);
     }
-    (!stem.is_empty()).then(|| format!("{stem}.csv"))
+    (!stem.is_empty()).then_some(stem)
 }
 
 fn wms_exception_response(
@@ -43835,6 +43841,170 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    }
+
+    /// WFS `GetFeature` downloads as `SHAPE-ZIP`, `GeoPackage` and KML, named after the layer, and
+    /// the shapefile and `GeoPackage` read back through the datastores with every feature.
+    #[tokio::test]
+    #[allow(clippy::too_many_lines)]
+    async fn wfs_downloads_shape_zip_geopackage_and_kml() {
+        use tastegeo_datastore_api::VectorStore as _;
+        let root =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packaging/sample-data");
+        let bootstrap = bootstrap_ows_from_data_dir_with_runtime_backends(
+            &root,
+            "https://example.invalid/ows".into(),
+            1024 * 1024,
+            &OwsBootstrapLimits::default(),
+            None,
+            None,
+            None,
+        )
+        .await
+        .unwrap();
+        let policy = Policy::new(vec![tastegeo_security::Grant {
+            role: "reader".into(),
+            action: Action::Read,
+            resource: SecuredResource {
+                service: "WFS".into(),
+                workspace: None,
+                layer: None,
+            },
+        }]);
+        let state = AppState::new(RequestLimits::default())
+            .with_security(Arc::new(TestAuthenticator), Arc::new(policy))
+            .with_ows_handler(Arc::new(ReloadableOwsHandler::new(bootstrap.handler)));
+        state.set_ready(true);
+        let app = router(state);
+        let download = |format: &str| {
+            let app = app.clone();
+            let uri = format!(
+                "/wfs?service=WFS&version=1.0.0&request=GetFeature&typeName=topp:states&outputFormat={format}"
+            );
+            async move {
+                let response = app
+                    .oneshot(Request::get(uri).body(Body::empty()).unwrap())
+                    .await
+                    .unwrap();
+                let header = |name: &str| {
+                    response
+                        .headers()
+                        .get(name)
+                        .and_then(|value| value.to_str().ok())
+                        .unwrap_or_default()
+                        .to_owned()
+                };
+                let (status, kind, disposition) = (
+                    response.status(),
+                    header("content-type"),
+                    header("content-disposition"),
+                );
+                let body = to_bytes(response.into_body(), 64 * 1024 * 1024)
+                    .await
+                    .unwrap();
+                assert_eq!(status, StatusCode::OK, "{}", String::from_utf8_lossy(&body));
+                (kind, disposition, body.to_vec())
+            }
+        };
+        let context = tastegeo_datastore_api::QueryContext::new("t", 1000);
+        let everything = |type_name: &str| tastegeo_datastore_api::Query {
+            type_name: type_name.to_owned(),
+            properties: None,
+            predicate: None,
+            bbox: None,
+            sort: Vec::new(),
+            offset: 0,
+            limit: None,
+        };
+
+        let (kind, disposition, zip) = download("SHAPE-ZIP").await;
+        assert_eq!(kind, "application/zip");
+        assert_eq!(disposition, "attachment; filename=states.zip");
+        let directory = tempfile::tempdir().unwrap();
+        let mut names = Vec::new();
+        let mut at = 0;
+        while zip[at..].starts_with(&[0x50, 0x4b, 0x03, 0x04]) {
+            let word = |offset: usize| u16::from_le_bytes([zip[at + offset], zip[at + offset + 1]]);
+            let packed = u32::from_le_bytes(zip[at + 18..at + 22].try_into().unwrap()) as usize;
+            let (name_length, extra) = (usize::from(word(26)), usize::from(word(28)));
+            let name = String::from_utf8(zip[at + 30..at + 30 + name_length].to_vec()).unwrap();
+            let start = at + 30 + name_length + extra;
+            let mut plain = Vec::new();
+            std::io::Read::read_to_end(
+                &mut flate2::read::DeflateDecoder::new(&zip[start..start + packed]),
+                &mut plain,
+            )
+            .unwrap();
+            std::fs::write(directory.path().join(&name), plain).unwrap();
+            names.push(name);
+            at = start + packed;
+        }
+        assert_eq!(
+            names,
+            [
+                "states.shp",
+                "states.shx",
+                "states.dbf",
+                "states.prj",
+                "states.cpg"
+            ]
+        );
+        let shapefile = tastegeo_store_shapefile::ShapefileStore::open_within(
+            directory.path(),
+            directory.path().join("states.shp"),
+        )
+        .unwrap();
+        let types = shapefile.feature_types(&context).await.unwrap();
+        let schema = &types[0];
+        assert!(
+            schema
+                .attributes
+                .iter()
+                .any(|attribute| attribute.name == "STATE_NAME")
+        );
+        assert_eq!(schema.crs, Some(tastegeo_crs::CrsId::Epsg(4326)));
+        let features = shapefile
+            .query(&context, everything(&schema.name))
+            .await
+            .unwrap()
+            .try_collect::<Vec<_>>()
+            .await
+            .unwrap();
+        assert_eq!(features.len(), 49);
+        assert!(
+            features
+                .iter()
+                .any(|feature| feature.values.get("STATE_NAME")
+                    == Some(&tastegeo_datastore_api::Value::String("Texas".into())))
+        );
+
+        let (kind, disposition, gpkg) = download("application/geopackage%2Bsqlite3").await;
+        assert_eq!(kind, "application/geopackage+sqlite3");
+        assert_eq!(disposition, "attachment; filename=states.gpkg");
+        let path = directory.path().join("states.gpkg");
+        std::fs::write(&path, gpkg).unwrap();
+        let geopackage = tastegeo_store_geopackage::GeoPackageStore::open(&path).unwrap();
+        let types = geopackage.feature_types(&context).await.unwrap();
+        assert_eq!(types[0].crs, Some(tastegeo_crs::CrsId::Epsg(4326)));
+        let features = geopackage
+            .query(&context, everything(&types[0].name))
+            .await
+            .unwrap()
+            .try_collect::<Vec<_>>()
+            .await
+            .unwrap();
+        assert_eq!(features.len(), 49);
+
+        let (kind, disposition, kml) = download("kml").await;
+        assert_eq!(kind, "application/vnd.google-earth.kml+xml");
+        assert_eq!(disposition, "attachment; filename=states.kml");
+        let kml = String::from_utf8(kml).unwrap();
+        assert_eq!(kml.matches("<Placemark ").count(), 49);
+        assert!(kml.contains("<Data name=\"STATE_NAME\"><value>Texas</value></Data>"));
+        // Longitude first: the United States lie west of Greenwich.
+        let first = kml.split("<coordinates>").nth(1).unwrap();
+        let longitude: f64 = first.split(',').next().unwrap().parse().unwrap();
+        assert!((-180.0..-60.0).contains(&longitude), "{longitude}");
     }
 
     /// `vec:` processes read layers referenced as `http://geoserver/wfs` through the WFS, with the

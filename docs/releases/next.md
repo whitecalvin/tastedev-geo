@@ -10,3 +10,4 @@
 - WPS 에 레이어를 읽는 vec:Count · vec:Bounds · vec:CollectGeometries 를 더했고, 기하 입력으로 GML 도 받습니다.
 - WorldImage 커버리지 저장소가 PNG · TIFF 에 더해 JPEG(.jpg · .jgw)도 엽니다.
 - 관리 콘솔 탭을 오른쪽 클릭하면 다른 탭 · 오른쪽 · 왼쪽 · 저장된 탭 · 모두 닫기와 탭 고정을 고를 수 있습니다.
+- WFS 가 Shapefile(SHAPE-ZIP) · KML · GeoPackage 로도 피처를 내고, 관리 콘솔 레이어 화면에서 형식을 골라 내려받습니다.

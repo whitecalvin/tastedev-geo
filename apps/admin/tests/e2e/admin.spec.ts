@@ -395,6 +395,19 @@ test('탭이 넘쳐 밀리면 끝에 열린 탭 목록(▾)이 나타난다', as
   await expect(page.getByRole('menu').getByRole('menuitem', { name: /대시보드/ })).toBeVisible();
 });
 
+test('레이어 상세에서 형식을 골라 피처를 내려받는다', async ({ page }) => {
+  await login(page);
+  await chooseConnection(page);
+  await page.goto('/admin/catalog/layers/view?workspace=topp&name=layers-1');
+  const link = page.getByRole('link', { name: '내려받기' });
+  await expect(link).toHaveAttribute('href', /format=shape-zip/);
+  await page.getByLabel('내려받을 형식').selectOption('geopackage');
+  await expect(link).toHaveAttribute('href', '/api/tastegeo/features/download?layer=topp%3Alayers-1&format=geopackage');
+  const response = await page.request.get('/api/tastegeo/features/download?layer=topp%3Alayers-1&format=kml');
+  expect(response.headers()['content-disposition']).toBe('attachment; filename=layers-1.kml');
+  expect((await page.request.get('/api/tastegeo/features/download?layer=topp%3Alayers-1&format=exe')).status()).toBe(400);
+});
+
 test('탭 오른쪽 클릭 메뉴로 오른쪽 · 다른 탭을 닫는다', async ({ page }) => {
   await login(page);
   await chooseConnection(page);

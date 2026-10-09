@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Crosshair, ExternalLink, List, LoaderCircle, Map as MapIcon, Pencil } from 'lucide-react';
+import { Crosshair, Download, ExternalLink, List, LoaderCircle, Map as MapIcon, Pencil } from 'lucide-react';
 import type { ApiErrorBody } from '@/lib/tastegeo/types';
 import { catalogHref } from '@/lib/servers/catalog-links';
 import { findCapabilitiesLayer, parseFeatureSample, parseLayerRest, type CapabilitiesLayer, type FeatureSample, type LayerDimension, type LayerRestInfo } from '@/lib/tastegeo/layer-detail';
@@ -14,7 +14,8 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Section } from '@/components/ui/section';
 import { Notice } from '@/components/ui/notice';
 import { TableWrap, Th, Td } from '@/components/ui/table';
-import { buttonClass } from '@/lib/ui';
+import { buttonClass, inputClass } from '@/lib/ui';
+import { FEATURE_FORMATS, featureDownloadHref, type FeatureFormatKey } from '@/lib/tastegeo/feature-download';
 import { JsonViewer } from './json-viewer';
 import { VectorTilePreview } from './vector-tile-preview';
 import { currentTag, useT } from '@/lib/i18n/client';
@@ -153,6 +154,8 @@ export function LayerDetail() {
             </dl>
           </Section>
 
+          {vector !== false ? <FeatureDownload layer={qualified} /> : null}
+
           <Section title={t('범례')}>
             {/* 서버가 범례를 못 그리면(래스터 · 스타일 없음 등) 그림을 감춘다. */}
             {/* eslint-disable-next-line @next/next/no-img-element -- 관리 API 를 거치는 WMS 범례 그림 */}
@@ -186,6 +189,22 @@ export function LayerDetail() {
 }
 
 const NO_DIMENSIONS: LayerDimension[] = [];
+
+/** 피처 내려받기 — 형식을 골라 레이어의 피처를 파일로 받는다(서버의 개수 · 크기 한도 안에서). */
+function FeatureDownload({ layer }: { layer: string }) {
+  const t = useT();
+  const [format, setFormat] = useState<FeatureFormatKey>('shape-zip');
+  return (
+    <Section title={t('피처 내려받기')} description={t('레이어의 피처를 파일로 받습니다. 서버의 피처 개수 · 응답 크기 한도가 걸립니다.')}>
+      <div className="flex flex-wrap items-center gap-2">
+        <select value={format} onChange={(event) => setFormat(event.target.value as FeatureFormatKey)} className={`${inputClass} !h-9 min-w-0 flex-1`} aria-label={t('내려받을 형식')}>
+          {FEATURE_FORMATS.map((one) => <option key={one.key} value={one.key}>{one.label}</option>)}
+        </select>
+        <a href={featureDownloadHref(layer, format)} download className={`${buttonClass} !h-9`}><Download size={14} aria-hidden="true" />{t('내려받기')}</a>
+      </div>
+    </Section>
+  );
+}
 
 /** 그 레이어만 그리는 지도 — 경위도 범위가 있으면 거기로 맞추고, 누르면 GetFeatureInfo. 시간 · 높이가 있으면 고른다. */
 function LayerMap({ layer, bbox, dimensions }: { layer: string; bbox: [number, number, number, number] | null; dimensions: LayerDimension[] }) {

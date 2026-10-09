@@ -57,6 +57,7 @@ tastegeo-store-geotiff = { path = "../tastegeo-store-geotiff", version = "0.1.0"
 png.workspace = true
 
 [dev-dependencies]
+flate2 = "1"
 http-body-util.workspace = true
 rusqlite.workspace = true
 

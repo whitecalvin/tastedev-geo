@@ -12,11 +12,14 @@ chrono = { workspace = true, features = ["clock"] }
 tastegeo-crs = { path = "../tastegeo-crs", version = "0.1.0" }
 tastegeo-datastore-api = { path = "../tastegeo-datastore-api", version = "0.1.0" }
 tastegeo-filter = { path = "../tastegeo-filter", version = "0.1.0" }
+crc32fast = "1"
+flate2 = "1"
 form_urlencoded.workspace = true
 futures-util.workspace = true
 tastegeo-geometry = { path = "../tastegeo-geometry", version = "0.1.0" }
 tastegeo-ogc-common = { path = "../tastegeo-ogc-common", version = "0.1.0" }
 quick-xml.workspace = true
+rusqlite.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true
