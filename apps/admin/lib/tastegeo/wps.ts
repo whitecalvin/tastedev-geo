@@ -4,7 +4,7 @@
 
 export type WpsProcess = { id: string; title: string; abstract: string };
 export type WpsInput = { id: string; title: string; kind: 'geometry' | 'features' | 'literal'; dataType: string; min: number; max: number | null };
-export type WpsDescription = WpsProcess & { inputs: WpsInput[]; output: 'geometry' | 'literal' };
+export type WpsDescription = WpsProcess & { inputs: WpsInput[]; output: 'geometry' | 'features' | 'literal' };
 
 const decode = (text: string) => text
   .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
@@ -53,7 +53,8 @@ export function parseDescription(xml: string): WpsDescription | null {
     title: leaf(head, 'Title'),
     abstract: leaf(head, 'Abstract'),
     inputs,
-    output: /<(?:[\w-]+:)?ComplexOutput[\s/>]/.test(outputsBlock) ? 'geometry' : 'literal',
+    // 복합 출력 중 WKT 를 못 내는 것은 피처 묶음(GeoJSON).
+    output: /<(?:[\w-]+:)?ComplexOutput[\s/>]/.test(outputsBlock) ? (/application\/wkt/.test(outputsBlock) || !/ComplexOutput>/.test(outputsBlock) ? 'geometry' : 'features') : 'literal',
   };
 }
 

@@ -23,6 +23,10 @@ use tastegeo_geometry::{
 };
 use thiserror::Error;
 
+mod features;
+
+pub use features::Layer;
+
 const WPS_NS: &str = "http://www.opengis.net/wps/1.0.0";
 const OWS_NS: &str = "http://www.opengis.net/ows/1.1";
 const WKT: &str = "application/wkt";
@@ -159,14 +163,34 @@ impl LayerReference {
     }
 }
 
-/// Geometries of the referenced layers, by [`LayerReference`] (see [`handle_with_features`]).
+/// Features of the referenced layers, by [`LayerReference`] (see [`handle_with_features`]).
 #[derive(Clone, Debug, Default)]
-pub struct FeatureInputs(std::collections::BTreeMap<String, Vec<Geometry>>);
+pub struct FeatureInputs(std::collections::BTreeMap<String, Layer>);
 
 impl FeatureInputs {
-    /// Records the geometries read for `reference`.
+    /// Records bare geometries read for `reference`.
     pub fn insert(&mut self, reference: &LayerReference, geometries: Vec<Geometry>) {
-        self.0.insert(reference.key(), geometries);
+        self.0
+            .insert(reference.key(), Layer::of_geometries(geometries));
+    }
+
+    /// Records the `GeoJSON` `FeatureCollection` the WFS returned for `reference`.
+    ///
+    /// # Errors
+    /// Returns an OWS exception when the document is not a readable feature collection.
+    pub fn insert_geojson(
+        &mut self,
+        reference: &LayerReference,
+        body: &[u8],
+        limits: GeometryLimits,
+    ) -> Result<(), WpsException> {
+        let layer = features::from_geojson(body, limits).map_err(|message| WpsException {
+            code: "NoApplicableCode",
+            locator: Some(reference.input.clone()),
+            message: format!("{}: {message}", reference.type_name),
+        })?;
+        self.0.insert(reference.key(), layer);
+        Ok(())
     }
 }
 
@@ -235,6 +259,42 @@ const FEATURES: InputDef = InputDef {
     title: "Input feature collection (a layer of this server)",
     kind: Kind::Features,
     min: 1,
+    max: Some(1),
+};
+
+const ATTRIBUTE: InputDef = InputDef {
+    id: "attribute",
+    title: "Attribute to keep (repeat for several; all when none)",
+    kind: Kind::Text,
+    min: 0,
+    max: None,
+};
+const FILTER: InputDef = InputDef {
+    id: "filter",
+    title: "CQL filter the features must pass",
+    kind: Kind::Text,
+    min: 0,
+    max: Some(1),
+};
+const CLIP: InputDef = InputDef {
+    id: "clip",
+    title: "Polygon to clip to",
+    kind: Kind::Geometry,
+    min: 1,
+    max: Some(1),
+};
+const DISTANCE: InputDef = InputDef {
+    id: "distance",
+    title: "Buffer distance, in the units of the features",
+    kind: Kind::Double,
+    min: 1,
+    max: Some(1),
+};
+const DISTANCE_ATTRIBUTE: InputDef = InputDef {
+    id: "attributeName",
+    title: "Attribute holding each feature's own distance",
+    kind: Kind::Text,
+    min: 0,
     max: Some(1),
 };
 
@@ -402,6 +462,27 @@ const PROCESSES: &[ProcessDef] = &[
         abstract_text: "Collects the default geometries of the input features into one geometry collection.",
         inputs: &[FEATURES],
         output: Kind::Geometry,
+    },
+    ProcessDef {
+        id: "vec:Query",
+        title: "Query",
+        abstract_text: "Keeps the features that pass a CQL filter, with only the attributes asked for.",
+        inputs: &[FEATURES, ATTRIBUTE, FILTER],
+        output: Kind::Features,
+    },
+    ProcessDef {
+        id: "vec:Clip",
+        title: "Clip",
+        abstract_text: "Clips the features to a polygon; features outside it are dropped.",
+        inputs: &[FEATURES, CLIP],
+        output: Kind::Features,
+    },
+    ProcessDef {
+        id: "vec:BufferFeatureCollection",
+        title: "Buffer Features",
+        abstract_text: "Buffers every feature by a distance, or by the value of an attribute.",
+        inputs: &[FEATURES, DISTANCE, DISTANCE_ATTRIBUTE],
+        output: Kind::Features,
     },
     ProcessDef {
         id: "JTS:isValid",
@@ -852,6 +933,7 @@ pub fn layer_references(request: &WpsRequest) -> Result<Vec<LayerReference>, Wps
 #[derive(Clone, Debug, PartialEq)]
 enum Value {
     Geometry(Geometry),
+    Features(Layer),
     Double(f64),
     Integer(u64),
     Boolean(bool),
@@ -960,6 +1042,119 @@ fn multipolygon(value: geo::MultiPolygon<f64>) -> Geometry {
     from_geo(&geo::Geometry::MultiPolygon(value))
 }
 
+/// `vec:Query`: the features passing `filter` (CQL), with only `attributes` (all when empty).
+fn query_layer(
+    source: &Layer,
+    attributes: &[String],
+    filter: Option<&str>,
+) -> Result<Layer, WpsException> {
+    for name in attributes {
+        if !source.schema.attributes.iter().any(|one| one.name == *name) {
+            return Err(WpsException::invalid(
+                "attribute",
+                format!("the features have no attribute {name}"),
+            ));
+        }
+    }
+    let expression = filter
+        .filter(|text| !text.is_empty())
+        .map(|text| {
+            tastegeo_filter::parse_cql(text, tastegeo_filter::FilterLimits::default())
+                .map_err(|error| WpsException::invalid("filter", error.to_string()))
+        })
+        .transpose()?;
+    let mut layer = source.clone();
+    if let Some(expression) = &expression {
+        let mut kept = Vec::with_capacity(layer.features.len());
+        for feature in layer.features {
+            if tastegeo_filter::evaluate(expression, &feature, &source.schema)
+                .map_err(|error| WpsException::invalid("filter", error.to_string()))?
+            {
+                kept.push(feature);
+            }
+        }
+        layer.features = kept;
+    }
+    if !attributes.is_empty() {
+        let keep =
+            |name: &str| name == features::GEOMETRY || attributes.iter().any(|one| one == name);
+        layer
+            .schema
+            .attributes
+            .retain(|attribute| keep(&attribute.name));
+        for feature in &mut layer.features {
+            feature.values.retain(|name, _| keep(name));
+        }
+    }
+    Ok(layer)
+}
+
+/// The layer with every geometry replaced; features whose geometry maps to `None` are dropped.
+fn map_geometries(
+    source: &Layer,
+    mut map: impl FnMut(&Geometry) -> Result<Option<Geometry>, WpsException>,
+) -> Result<Layer, WpsException> {
+    let mut layer = source.clone();
+    let mut kept = Vec::with_capacity(layer.features.len());
+    for mut feature in layer.features {
+        let Some(tastegeo_datastore_api::Value::Geometry(geometry)) =
+            feature.values.get(features::GEOMETRY)
+        else {
+            continue;
+        };
+        if let Some(mapped) = map(geometry)? {
+            feature.values.insert(
+                features::GEOMETRY.to_owned(),
+                tastegeo_datastore_api::Value::Geometry(mapped),
+            );
+            kept.push(feature);
+        }
+    }
+    layer.features = kept;
+    Ok(layer)
+}
+
+/// The part of `geometry` inside `clip`, or `None` when nothing is left.
+fn clip_geometry(geometry: &Geometry, clip: &geo::MultiPolygon<f64>) -> Option<Geometry> {
+    use geo::Contains as _;
+    let clipped = match to_geo(geometry) {
+        geo::Geometry::Polygon(polygon) => {
+            geo::Geometry::MultiPolygon(geo::MultiPolygon::new(vec![polygon]).intersection(clip))
+        }
+        geo::Geometry::MultiPolygon(polygons) => {
+            geo::Geometry::MultiPolygon(polygons.intersection(clip))
+        }
+        geo::Geometry::LineString(line) => {
+            geo::Geometry::MultiLineString(clip.clip(&geo::MultiLineString::new(vec![line]), false))
+        }
+        geo::Geometry::MultiLineString(lines) => {
+            geo::Geometry::MultiLineString(clip.clip(&lines, false))
+        }
+        geo::Geometry::Point(point) => {
+            if clip.contains(&point) {
+                geo::Geometry::Point(point)
+            } else {
+                return None;
+            }
+        }
+        geo::Geometry::MultiPoint(points) => geo::Geometry::MultiPoint(geo::MultiPoint::new(
+            points
+                .0
+                .into_iter()
+                .filter(|point| clip.contains(point))
+                .collect(),
+        )),
+        _ => return None,
+    };
+    let empty = match &clipped {
+        geo::Geometry::MultiPolygon(value) => value.0.is_empty(),
+        geo::Geometry::MultiLineString(value) => value.0.is_empty(),
+        geo::Geometry::MultiPoint(value) => value.0.is_empty(),
+        _ => false,
+    };
+    (!empty).then(|| from_geo(&clipped))
+}
+
 #[allow(clippy::too_many_lines)]
 fn run(
     process: &ProcessDef,
@@ -1004,7 +1199,7 @@ fn run(
     };
     let pair =
         || -> Result<(Geometry, Geometry), WpsException> { Ok((geometry("a")?, geometry("b")?)) };
-    let layer = |name: &str| -> Result<&Vec<Geometry>, WpsException> {
+    let layer = |name: &str| -> Result<&Layer, WpsException> {
         let value = value(name).ok_or_else(|| WpsException::missing(name))?;
         let reference = layer_reference(name, value)?;
         features
@@ -1017,10 +1212,85 @@ fn run(
             })
     };
     Ok(match process.id {
-        "vec:Count" => Value::Integer(u64::try_from(layer("features")?.len()).unwrap_or(u64::MAX)),
+        "vec:Count" => {
+            Value::Integer(u64::try_from(layer("features")?.features.len()).unwrap_or(u64::MAX))
+        }
+        "vec:Query" => {
+            let texts = |name: &str| {
+                execute
+                    .inputs
+                    .iter()
+                    .filter(move |(input, _)| input == name)
+                    .map(|(_, value)| match value {
+                        InputValue::Literal(text) | InputValue::Complex { text, .. } => {
+                            Ok(text.trim().to_owned())
+                        }
+                        InputValue::Reference { .. } => {
+                            Err(WpsException::invalid(name, "a literal value is expected"))
+                        }
+                    })
+                    .collect::<Result<Vec<_>, _>>()
+            };
+            Value::Features(query_layer(
+                layer("features")?,
+                &texts("attribute")?,
+                texts("filter")?.first().map(String::as_str),
+            )?)
+        }
+        "vec:Clip" => {
+            let clip = polygons("clip", &geometry("clip")?)?;
+            Value::Features(map_geometries(layer("features")?, |geometry| {
+                Ok(clip_geometry(geometry, &clip))
+            })?)
+        }
+        "vec:BufferFeatureCollection" => {
+            let distance = number(
+                "distance",
+                value("distance").ok_or_else(|| WpsException::missing("distance"))?,
+            )?;
+            let attribute = match value("attributeName") {
+                Some(InputValue::Literal(text) | InputValue::Complex { text, .. })
+                    if !text.trim().is_empty() =>
+                {
+                    Some(text.trim().to_owned())
+                }
+                _ => None,
+            };
+            let source = layer("features")?;
+            if let Some(name) = &attribute
+                && !source.schema.attributes.iter().any(|one| one.name == *name)
+            {
+                return Err(WpsException::invalid(
+                    "attributeName",
+                    format!("the features have no attribute {name}"),
+                ));
+            }
+            let mut buffered = source.clone();
+            for feature in &mut buffered.features {
+                let own = attribute
+                    .as_ref()
+                    .and_then(|name| match feature.values.get(name) {
+                        Some(tastegeo_datastore_api::Value::Int32(value)) => {
+                            Some(f64::from(*value))
+                        }
+                        #[allow(clippy::cast_precision_loss, reason = "distances")]
+                        Some(tastegeo_datastore_api::Value::Int64(value)) => Some(*value as f64),
+                        Some(tastegeo_datastore_api::Value::Float64(value)) => Some(*value),
+                        _ => None,
+                    });
+                let width = own.unwrap_or(distance);
+                if let Some(tastegeo_datastore_api::Value::Geometry(geometry)) =
+                    feature.values.get_mut(features::GEOMETRY)
+                {
+                    let style = BufferStyle::new(width);
+                    *geometry = multipolygon(to_geo(geometry).buffer_with_style(style));
+                }
+            }
+            Value::Features(buffered)
+        }
         "vec:Bounds" => {
             let envelope = layer("features")?
-                .iter()
+                .geometries()
                 .filter_map(Geometry::envelope)
                 .reduce(|left, right| {
                     left.expand(right.min_x, right.min_y)
@@ -1038,9 +1308,9 @@ fn run(
                 corner(envelope.min_x, envelope.min_y),
             ]]))
         }
-        "vec:CollectGeometries" => {
-            Value::Geometry(Geometry::GeometryCollection(layer("features")?.clone()))
-        }
+        "vec:CollectGeometries" => Value::Geometry(Geometry::GeometryCollection(
+            layer("features")?.geometries().cloned().collect(),
+        )),
         "JTS:area" => Value::Double(to_geo(&geometry("geom")?).unsigned_area()),
         "JTS:length" => Value::Double(segments_length(&geometry("geom")?)),
         "JTS:centroid" => {
@@ -1243,6 +1513,23 @@ fn execute_response(
             })?;
             (if geojson { GEOJSON } else { WKT }, text)
         }
+        Value::Features(layer) => {
+            if let Some(mime) = requested
+                && !mime.to_ascii_lowercase().contains("json")
+            {
+                return Err(WpsException::invalid(
+                    "mimeType",
+                    format!("feature collections are given as {GEOJSON}, not {mime}"),
+                ));
+            }
+            let text =
+                features::to_geojson(layer, limits.geometry).map_err(|message| WpsException {
+                    code: "NoApplicableCode",
+                    locator: None,
+                    message,
+                })?;
+            (GEOJSON, text)
+        }
         Value::Double(number) => ("text/plain", number.to_string()),
         Value::Integer(number) => ("text/plain", number.to_string()),
         Value::Boolean(flag) => ("text/plain", flag.to_string()),
@@ -1262,7 +1549,7 @@ fn execute_response(
         });
     }
     let data = match &value {
-        Value::Geometry(_) => format!(
+        Value::Geometry(_) | Value::Features(_) => format!(
             "<wps:ComplexData mimeType=\"{mime_type}\">{}</wps:ComplexData>",
             escape(&text)
         ),
@@ -1386,7 +1673,12 @@ fn describe(identifiers: &[String]) -> Result<String, WpsException> {
             out.push_str("</Input>");
         }
         out.push_str("</DataInputs><ProcessOutputs><Output><ows:Identifier>result</ows:Identifier><ows:Title>result</ows:Title>");
-        if process.output == Kind::Geometry {
+        if process.output == Kind::Features {
+            let _ = write!(
+                out,
+                "<ComplexOutput><Default><Format><MimeType>{GEOJSON}</MimeType></Format></Default><Supported><Format><MimeType>{GEOJSON}</MimeType></Format></Supported></ComplexOutput>"
+            );
+        } else if process.output == Kind::Geometry {
             let _ = write!(out, "<ComplexOutput>{GEOMETRY_FORMATS}</ComplexOutput>");
         } else {
             let (reference, name) = literal_type(process.output);

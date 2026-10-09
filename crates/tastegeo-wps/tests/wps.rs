@@ -293,3 +293,102 @@ fn vec_processes_read_referenced_layers() {
         text(&describe)
     );
 }
+
+#[test]
+fn vec_query_clip_and_buffer_return_feature_collections() {
+    use tastegeo_wps::{FeatureInputs, handle_with_features, layer_references};
+
+    let layer = br#"{"type":"FeatureCollection","features":[
+{"type":"Feature","id":"s.1","geometry":{"type":"Polygon","coordinates":[[[0,0],[4,0],[4,4],[0,4],[0,0]]]},"properties":{"name":"big","persons":100}},
+{"type":"Feature","id":"s.2","geometry":{"type":"Point","coordinates":[10,10]},"properties":{"name":"far","persons":5}},
+{"type":"Feature","id":"s.3","geometry":{"type":"LineString","coordinates":[[-1,1],[5,1]]},"properties":{"name":"road","persons":50}}]}"#;
+    let run = |identifier: &str, extra: &str, output: &str| {
+        let body = format!(
+            r#"<wps:Execute service="WPS" version="1.0.0" xmlns:wps="http://www.opengis.net/wps/1.0.0" xmlns:ows="http://www.opengis.net/ows/1.1" xmlns:xlink="http://www.w3.org/1999/xlink"><ows:Identifier>{identifier}</ows:Identifier><wps:DataInputs><wps:Input><ows:Identifier>features</ows:Identifier><wps:Reference xlink:href="http://geoserver/wfs?typeName=topp:states"/></wps:Input>{extra}</wps:DataInputs><wps:ResponseForm><wps:RawDataOutput{output}><ows:Identifier>result</ows:Identifier></wps:RawDataOutput></wps:ResponseForm></wps:Execute>"#
+        );
+        let request = parse_xml(body.as_bytes(), &WpsLimits::default()).unwrap();
+        let references = layer_references(&request).unwrap();
+        let mut inputs = FeatureInputs::default();
+        inputs
+            .insert_geojson(
+                &references[0],
+                layer,
+                tastegeo_geometry::GeometryLimits::default(),
+            )
+            .unwrap();
+        handle_with_features(&request, ONLINE, &WpsLimits::default(), &inputs)
+    };
+    let literal = |name: &str, value: &str| {
+        format!(
+            r"<wps:Input><ows:Identifier>{name}</ows:Identifier><wps:Data><wps:LiteralData>{value}</wps:LiteralData></wps:Data></wps:Input>"
+        )
+    };
+    let collection = |response: &WpsResponse| -> serde_json::Value {
+        assert_eq!(response.status, 200, "{}", text(response));
+        assert_eq!(response.content_type, "application/json");
+        serde_json::from_slice(&response.body).unwrap()
+    };
+
+    let queried = collection(&run(
+        "vec:Query",
+        &(literal("filter", "persons &gt; 10") + &literal("attribute", "name")),
+        "",
+    ));
+    let features = queried["features"].as_array().unwrap();
+    assert_eq!(features.len(), 2);
+    assert_eq!(
+        features[0]["properties"],
+        serde_json::json!({ "name": "big" })
+    );
+    assert_eq!(features[1]["id"], "s.3");
+    assert!(
+        text(&run("vec:Query", &literal("attribute", "nope"), "")).contains("no attribute nope")
+    );
+    assert!(
+        text(&run("vec:Query", &literal("filter", "persons &gt;"), ""))
+            .contains("locator=\"filter\"")
+    );
+    assert!(
+        text(&run("vec:Query", "", r#" mimeType="text/xml""#))
+            .contains("feature collections are given as application/json")
+    );
+
+    let clip = r#"<wps:Input><ows:Identifier>clip</ows:Identifier><wps:Data><wps:ComplexData mimeType="application/wkt">POLYGON((2 -1,6 -1,6 6,2 6,2 -1))</wps:ComplexData></wps:Data></wps:Input>"#;
+    let clipped = collection(&run("vec:Clip", clip, ""));
+    let features = clipped["features"].as_array().unwrap();
+    assert_eq!(features.len(), 2, "the far point is dropped");
+    assert_eq!(features[0]["geometry"]["type"], "MultiPolygon");
+    assert_eq!(
+        features[0]["geometry"]["coordinates"][0][0]
+            .as_array()
+            .unwrap()
+            .len(),
+        5
+    );
+    assert_eq!(
+        features[1]["geometry"]["coordinates"],
+        serde_json::json!([[[2.0, 1.0], [5.0, 1.0]]])
+    );
+
+    let buffered = collection(&run(
+        "vec:BufferFeatureCollection",
+        &literal("distance", "1"),
+        "",
+    ));
+    assert_eq!(buffered["features"].as_array().unwrap().len(), 3);
+    assert!(
+        buffered["features"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|one| one["geometry"]["type"] == "MultiPolygon")
+    );
+    assert_eq!(buffered["features"][1]["properties"]["persons"], 5);
+
+    let describe = kvp("service=WPS&request=DescribeProcess&identifier=vec:Query");
+    assert!(
+        text(&describe).contains("<ComplexOutput><Default><Format><MimeType>application/json"),
+        "{}",
+        text(&describe)
+    );
+}

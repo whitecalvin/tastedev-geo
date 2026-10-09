@@ -2977,6 +2977,8 @@ dependencies = [
  "form_urlencoded",
  "geo",
  "quick-xml",
+ "serde_json",
+ "tastegeo-datastore-api",
  "tastegeo-filter",
  "tastegeo-geometry",
  "thiserror",

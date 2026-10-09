@@ -67,10 +67,11 @@ export function WpsPanel() {
       const inputs = description.inputs.flatMap((input) => {
         const value = values[input.id] ?? '';
         // 여러 개 받는 기하 입력은 한 줄에 하나씩.
-        const parts = input.kind === 'geometry' && input.max !== 1 ? value.split('\n').filter((line) => line.trim()) : [value];
+        // 여러 개 받는 입력: 기하는 한 줄에 하나, 글자 값은 쉼표로 나눈다(vec:Query 의 attribute 등).
+        const parts = input.max === 1 ? [value] : input.kind === 'geometry' ? value.split('\n').filter((line) => line.trim()) : input.kind === 'literal' ? value.split(',').map((one) => one.trim()).filter(Boolean) : [value];
         return parts.map((part) => ({ input, value: part }));
       });
-      const response = await fetch('/api/tastegeo/wps', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ identifier: description.id, inputs, format }) });
+      const response = await fetch('/api/tastegeo/wps', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ identifier: description.id, inputs, format: description.output === 'features' ? 'json' : format }) });
       if (!response.ok) { setError(await errorOf(response)); return; }
       setResult((await response.json() as { result: string }).result);
     } finally { setBusy(false); }

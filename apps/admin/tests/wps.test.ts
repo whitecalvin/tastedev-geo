@@ -28,6 +28,10 @@ describe('WPS documents', () => {
       { id: 'distance', title: 'Distance', kind: 'literal', dataType: 'Double', min: 0, max: 1 },
     ]);
     assert.equal(parseDescription('<nothing/>'), null);
+    const query = parseDescription(description.replace('<ComplexOutput/>', '<ComplexOutput><Default><Format><MimeType>application/json</MimeType></Format></Default></ComplexOutput>'));
+    assert.equal(query?.output, 'features', 'a feature collection output (GeoJSON only)');
+    const geometry = parseDescription(description.replace('<ComplexOutput/>', '<ComplexOutput><Default><Format><MimeType>application/wkt</MimeType></Format></Default></ComplexOutput>'));
+    assert.equal(geometry?.output, 'geometry');
     const count = parseDescription(description.replace('application/wkt', 'text/xml; subtype=wfs-collection/1.0'));
     assert.equal(count?.inputs[0].kind, 'features');
   });

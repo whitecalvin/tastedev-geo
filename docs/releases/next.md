@@ -13,3 +13,4 @@
 - WFS 가 Shapefile(SHAPE-ZIP) · KML · GeoPackage 로도 피처를 내고, 관리 콘솔 레이어 화면에서 형식을 골라 내려받습니다.
 - PostGIS 저장소에 SQL 뷰(가상 테이블) 레이어를 만들 수 있고, 요청의 VIEWPARAMS 로 %이름% 값을 바꿔 넣습니다(검사식으로 확인).
 - 스타일의 렌더링 변환 중 열지도(vec:Heatmap)와 점 겹침(vec:PointStacker)을 그립니다. 다른 변환은 원본을 그리지 않고 오류로 알립니다.
+- WPS 에 vec:Query(속성 · CQL 필터) · vec:Clip · vec:BufferFeatureCollection 을 더했고, 피처 묶음은 GeoJSON 으로 냅니다.

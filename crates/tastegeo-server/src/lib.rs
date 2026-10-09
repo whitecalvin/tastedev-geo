@@ -24704,9 +24704,16 @@ async fn wps_endpoint(
     };
     let mut features = tastegeo_wps::FeatureInputs::default();
     for reference in &references {
-        match wps_layer_geometries(&state, client_ip, &headers, reference).await {
-            Ok(geometries) => features.insert(reference, geometries),
+        let body = match wps_layer_features(&state, client_ip, &headers, reference).await {
+            Ok(body) => body,
             Err(response) => return *response,
+        };
+        let geometry_limits = tastegeo_geometry::GeometryLimits {
+            max_input_bytes: state.limits.max_output_bytes,
+            ..tastegeo_geometry::GeometryLimits::default()
+        };
+        if let Err(exception) = features.insert_geojson(reference, &body, geometry_limits) {
+            return wps_http_response(exception.response());
         }
     }
     match tokio::task::spawn_blocking(move || {
@@ -24722,14 +24729,14 @@ async fn wps_endpoint(
 /// Most features a `vec:` process reads from one referenced layer.
 const WPS_MAX_FEATURES: usize = 100_000;
 
-/// Reads the geometries of a layer a WPS process references, as a WFS `GetFeature` sent with the
-/// caller's own headers, so layer grants and data rules apply exactly as to any WFS request.
-async fn wps_layer_geometries(
+/// Reads the features of a layer a WPS process references (`GeoJSON`), as a WFS `GetFeature` sent
+/// with the caller's own headers, so layer grants and data rules apply exactly as to any WFS request.
+async fn wps_layer_features(
     state: &AppState,
     client_ip: Option<Extension<ResolvedClientIp>>,
     headers: &HeaderMap,
     reference: &tastegeo_wps::LayerReference,
-) -> Result<Vec<tastegeo_geometry::Geometry>, Box<Response>> {
+) -> Result<Vec<u8>, Box<Response>> {
     let failed = |message: String| {
         Box::new(wps_http_response(
             tastegeo_wps::WpsException {
@@ -24774,42 +24781,13 @@ async fn wps_layer_geometries(
             reference.type_name
         )));
     };
-    let collection = serde_json::from_slice::<serde_json::Value>(&body)
-        .ok()
-        .filter(|_| status.is_success())
-        .and_then(|value| {
-            value
-                .get("features")
-                .and_then(serde_json::Value::as_array)
-                .cloned()
-        });
-    let Some(collection) = collection else {
+    if !status.is_success() {
         return Err(failed(format!(
             "the features of {} could not be read",
             reference.type_name
         )));
-    };
-    let limits = tastegeo_geometry::GeometryLimits {
-        max_input_bytes: state.limits.max_output_bytes,
-        ..tastegeo_geometry::GeometryLimits::default()
-    };
-    collection
-        .iter()
-        .filter_map(|feature| {
-            feature
-                .get("geometry")
-                .filter(|geometry| !geometry.is_null())
-        })
-        .map(|geometry| {
-            let bytes = serde_json::to_vec(geometry).unwrap_or_default();
-            tastegeo_geometry::from_geojson_structure(&bytes, limits).map_err(|error| {
-                failed(format!(
-                    "a geometry of {} could not be read: {error}",
-                    reference.type_name
-                ))
-            })
-        })
-        .collect()
+    }
+    Ok(body.to_vec())
 }
 
 fn wps_http_response(response: tastegeo_wps::WpsResponse) -> Response {
@@ -44379,7 +44357,7 @@ mod tests {
         assert!(body.starts_with("POLYGON"), "{body}");
 
         let (status, body) = call(
-            granted,
+            granted.clone(),
             execute(
                 "vec:Count",
                 "http://169.254.169.254/latest?typeName=topp:states",
@@ -44388,6 +44366,30 @@ mod tests {
         .await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
         assert!(body.contains("references to other servers"), "{body}");
+
+        // vec:Query returns the layer's own features with their attributes.
+        let request = Request::post("/wps")
+            .header("content-type", "application/xml")
+            .body(Body::from(format!(
+                r#"<wps:Execute service="WPS" version="1.0.0" xmlns:wps="http://www.opengis.net/wps/1.0.0" xmlns:ows="http://www.opengis.net/ows/1.1" xmlns:xlink="http://www.w3.org/1999/xlink"><ows:Identifier>vec:Query</ows:Identifier><wps:DataInputs><wps:Input><ows:Identifier>features</ows:Identifier><wps:Reference mimeType="text/xml" xlink:href="{all_states}"/></wps:Input><wps:Input><ows:Identifier>filter</ows:Identifier><wps:Data><wps:LiteralData>PERSONS &gt; 15000000</wps:LiteralData></wps:Data></wps:Input><wps:Input><ows:Identifier>attribute</ows:Identifier><wps:Data><wps:LiteralData>STATE_NAME</wps:LiteralData></wps:Data></wps:Input></wps:DataInputs><wps:ResponseForm><wps:RawDataOutput><ows:Identifier>result</ows:Identifier></wps:RawDataOutput></wps:ResponseForm></wps:Execute>"#
+            )))
+            .unwrap();
+        let (status, body) = call(granted.clone(), request).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let value = serde_json::from_str::<serde_json::Value>(&body).unwrap();
+        let mut names = value["features"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|feature| {
+                feature["properties"]["STATE_NAME"]
+                    .as_str()
+                    .unwrap()
+                    .to_owned()
+            })
+            .collect::<Vec<_>>();
+        names.sort();
+        assert_eq!(names, ["California", "New York", "Texas"]);
 
         // WPS alone does not open the layer the process reads.
         let (status, _) = call(app(&["WPS"]), execute("vec:Count", all_states)).await;
