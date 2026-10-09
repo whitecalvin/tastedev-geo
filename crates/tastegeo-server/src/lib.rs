@@ -5868,30 +5868,53 @@ impl OwsHandler for WmsOwsHandler {
                     message: "missing or invalid requested map size".to_owned(),
                 });
             }
-            let plan = tastegeo_wms::plan_get_map(context, &self.catalog, self.map_limits)
-                .map_err(|error| error.to_ogc_exception())?;
-            if self.vector_stores.is_empty() && self.raster_stores.is_empty() {
-                return Err(tastegeo_wms::WmsError::InvalidLayerInput.to_ogc_exception());
-            }
-            let query_context = with_raster_dimensions(
-                tastegeo_datastore_api::QueryContext::new(
-                    context.request_id.clone(),
-                    self.max_features,
+            // KML (GeoServer's KML reflector): the same map as a PNG laid over the earth.
+            if context
+                .parameters
+                .first("FORMAT")
+                .is_some_and(tastegeo_wms::is_kml_format)
+            {
+                let mut png = context.clone();
+                png.parameters = context.parameters.with_value("FORMAT", "image/png");
+                let plan = tastegeo_wms::plan_get_map(&png, &self.catalog, self.map_limits)
+                    .map_err(|error| error.to_ogc_exception())?;
+                let online_resource = self
+                    .settings
+                    .read()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .metadata
+                    .online_resource
+                    .clone();
+                let response =
+                    tastegeo_wms::kml_ground_overlay(&plan, &online_resource, &png.parameters)
+                        .map_err(|error| error.to_ogc_exception())?;
+                (response.content_type, response.body)
+            } else {
+                let plan = tastegeo_wms::plan_get_map(context, &self.catalog, self.map_limits)
+                    .map_err(|error| error.to_ogc_exception())?;
+                if self.vector_stores.is_empty() && self.raster_stores.is_empty() {
+                    return Err(tastegeo_wms::WmsError::InvalidLayerInput.to_ogc_exception());
+                }
+                let query_context = with_raster_dimensions(
+                    tastegeo_datastore_api::QueryContext::new(
+                        context.request_id.clone(),
+                        self.max_features,
+                    )
+                    .with_max_scan_features(self.max_scan_features),
+                    context,
+                );
+                let response = tastegeo_wms::execute_get_map_from_store_registries(
+                    &plan,
+                    &self.catalog,
+                    &self.vector_stores,
+                    &self.raster_stores,
+                    &query_context,
+                    self.execution_limits,
                 )
-                .with_max_scan_features(self.max_scan_features),
-                context,
-            );
-            let response = tastegeo_wms::execute_get_map_from_store_registries(
-                &plan,
-                &self.catalog,
-                &self.vector_stores,
-                &self.raster_stores,
-                &query_context,
-                self.execution_limits,
-            )
-            .await
-            .map_err(|error| error.to_ogc_exception())?;
-            (response.content_type, response.body)
+                .await
+                .map_err(|error| error.to_ogc_exception())?;
+                (response.content_type, response.body)
+            }
         } else if context.operation.eq_ignore_ascii_case("GetFeatureInfo") {
             if context.parameters.values("QUERY_LAYERS").is_empty() {
                 return Err(OgcException {
@@ -33226,6 +33249,7 @@ mod tests {
                     transparent: true,
                     background: [255, 255, 255],
                     dpi: 90,
+                    env: std::collections::BTreeMap::new(),
                 },
                 query_layers: vec!["nurc:Img_Sample".into()],
                 format: tastegeo_wms::InfoFormat::Text,
@@ -44633,6 +44657,21 @@ mod tests {
         assert_eq!(status, StatusCode::NOT_FOUND);
         let (status, _, _) = get("/ogc/styles/v1/styles/population?f=mapbox".into()).await;
         assert_eq!(status, StatusCode::BAD_REQUEST);
+
+        // WMS KML: the same map as a PNG laid over the earth.
+        let (status, kind, kml) = get("/wms?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=topp:states&STYLES=&SRS=EPSG:4326&BBOX=-125,24,-66,50&WIDTH=512&HEIGHT=256&FORMAT=application/vnd.google-earth.kml%2Bxml".into()).await;
+        let kml = String::from_utf8_lossy(&kml).into_owned();
+        assert_eq!(
+            (status, kind.as_str()),
+            (StatusCode::OK, "application/vnd.google-earth.kml+xml"),
+            "{kml}"
+        );
+        assert!(
+            kml.contains("<GroundOverlay><name>topp:states</name>"),
+            "{kml}"
+        );
+        assert!(kml.contains("FORMAT=image%2Fpng"), "{kml}");
+        assert!(kml.contains("<west>-125</west>"), "{kml}");
     }
 
     /// OGC API – Features answers from the WFS with the caller's grants: landing, collections, pages

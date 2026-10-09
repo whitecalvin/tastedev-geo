@@ -2878,6 +2878,7 @@ name = "tastegeo-style"
 version = "0.1.0"
 dependencies = [
  "quick-xml",
+ "regex",
  "tastegeo-filter",
  "thiserror",
  "yaml-rust2",
@@ -2945,6 +2946,7 @@ dependencies = [
  "async-trait",
  "chrono",
  "font8x8",
+ "form_urlencoded",
  "futures-util",
  "png 0.17.16",
  "serde_json",

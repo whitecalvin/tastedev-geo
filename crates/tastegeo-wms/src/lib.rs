@@ -246,6 +246,8 @@ pub struct GetMapPlan {
     pub transparent: bool,
     pub background: [u8; 3],
     pub dpi: u16,
+    /// The request's `ENV` values, filled into the styles' `env()` functions.
+    pub env: std::collections::BTreeMap<String, String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1019,7 +1021,7 @@ pub async fn execute_get_map_from_store_registries(
                     .get(&requested.style)
                     .ok_or_else(|| WmsError::StyleNotDefined(requested.style.clone()))?;
                 let parsed_style = tastegeo_style::parse_sld(
-                    style_source.source.as_bytes(),
+                    tastegeo_style::apply_env(&style_source.source, &plan.env).as_bytes(),
                     tastegeo_style::ParseLimits::default(),
                 )
                 .map_err(|_| WmsError::RenderFailure)?;
@@ -1069,7 +1071,7 @@ async fn load_vector_layer<S: VectorStore + ?Sized>(
         .get(&requested.style)
         .ok_or_else(|| WmsError::StyleNotDefined(requested.style.clone()))?;
     let mut parsed_style = tastegeo_style::parse_sld(
-        style_source.source.as_bytes(),
+        tastegeo_style::apply_env(&style_source.source, &plan.env).as_bytes(),
         tastegeo_style::ParseLimits::default(),
     )
     .map_err(|_| WmsError::RenderFailure)?;
@@ -3394,7 +3396,129 @@ pub fn plan_get_map(
         transparent,
         background,
         dpi,
+        env: parse_env(context.parameters.first("ENV").unwrap_or_default()),
     })
+}
+
+/// Whether a `GetMap` `FORMAT` asks for KML (`GeoServer`'s KML reflector).
+#[must_use]
+pub fn is_kml_format(format: &str) -> bool {
+    matches!(
+        format.trim().to_ascii_lowercase().as_str(),
+        "application/vnd.google-earth.kml+xml" | "application/vnd.google-earth.kml xml" | "kml"
+    )
+}
+
+/// A KML document that lays the PNG of the same map over the earth (a `GroundOverlay`), as
+/// `GeoServer`'s KML reflector does for maps: the image is this request with `FORMAT=image/png`,
+/// and its extent is the map's corners in longitude and latitude.
+///
+/// # Errors
+///
+/// Returns an error when the map's CRS cannot be turned into longitude and latitude.
+pub fn kml_ground_overlay(
+    plan: &GetMapPlan,
+    online_resource: &str,
+    parameters: &tastegeo_ogc_common::KvpParameters,
+) -> Result<MapResponse, WmsError> {
+    let bbox = plan.bbox;
+    let corners = [
+        Coordinate::xy(bbox.min_x, bbox.min_y),
+        Coordinate::xy(bbox.max_x, bbox.min_y),
+        Coordinate::xy(bbox.max_x, bbox.max_y),
+        Coordinate::xy(bbox.min_x, bbox.max_y),
+    ];
+    let corners = tastegeo_crs::transform_coordinates(
+        &corners,
+        plan.crs,
+        CrsId::Crs84,
+        tastegeo_crs::TransformLimits::default(),
+    )
+    .map_err(|_| WmsError::InvalidParameter("CRS"))?;
+    let (west, east) = corners
+        .iter()
+        .fold((f64::INFINITY, f64::NEG_INFINITY), |(low, high), point| {
+            (low.min(point.x), high.max(point.x))
+        });
+    let (south, north) = corners
+        .iter()
+        .fold((f64::INFINITY, f64::NEG_INFINITY), |(low, high), point| {
+            (low.min(point.y), high.max(point.y))
+        });
+    let mut query = form_urlencoded::Serializer::new(String::new());
+    for (name, values) in parameters.iter() {
+        if matches!(name, "FORMAT" | "TRANSPARENT") {
+            continue;
+        }
+        if let Some(value) = values.first() {
+            query.append_pair(name, value);
+        }
+    }
+    query
+        .append_pair("FORMAT", "image/png")
+        .append_pair("TRANSPARENT", "TRUE");
+    let separator = if online_resource.contains('?') {
+        '&'
+    } else {
+        '?'
+    };
+    let href = format!("{online_resource}{separator}{}", query.finish());
+    let name = plan
+        .layers
+        .iter()
+        .map(|layer| layer.name.as_str())
+        .collect::<Vec<_>>()
+        .join(",");
+    let escape = |text: &str| {
+        text.replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;")
+    };
+    let body = format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><kml xmlns=\"http://www.opengis.net/kml/2.2\"><Document><name>{name}</name><GroundOverlay><name>{name}</name><Icon><href>{href}</href><viewRefreshMode>never</viewRefreshMode></Icon><LatLonBox><north>{north}</north><south>{south}</south><east>{east}</east><west>{west}</west></LatLonBox></GroundOverlay></Document></kml>",
+        name = escape(&name),
+        href = escape(&href),
+    );
+    Ok(MapResponse {
+        content_type: "application/vnd.google-earth.kml+xml",
+        body: body.into_bytes(),
+    })
+}
+
+/// A request's `ENV`: `name:value` pairs joined by `;`, with `\` escaping `:`, `;` and `\`.
+#[must_use]
+pub fn parse_env(text: &str) -> std::collections::BTreeMap<String, String> {
+    let mut values = std::collections::BTreeMap::new();
+    let mut characters = text.chars();
+    let (mut name, mut value) = (String::new(), None::<String>);
+    while let Some(character) = characters.next() {
+        match character {
+            '\\' => {
+                if let Some(next) = characters.next() {
+                    value.as_mut().unwrap_or(&mut name).push(next);
+                }
+            }
+            ':' if value.is_none() => value = Some(String::new()),
+            ';' => {
+                if let Some(value) = value.take()
+                    && !name.trim().is_empty()
+                {
+                    values.insert(name.trim().to_owned(), value);
+                }
+                name.clear();
+            }
+            other => value.as_mut().unwrap_or(&mut name).push(other),
+        }
+        if values.len() > 64 {
+            break;
+        }
+    }
+    if let Some(value) = value
+        && !name.trim().is_empty()
+    {
+        values.insert(name.trim().to_owned(), value);
+    }
+    values
 }
 
 fn append_map_layers(
@@ -5892,6 +6016,66 @@ mod tests {
     }
 
     #[test]
+    fn env_values_restyle_the_map_and_kml_lays_the_map_over_the_earth() {
+        assert_eq!(
+            parse_env("color:FF0000;size:4;note:a\\:b"),
+            std::collections::BTreeMap::from([
+                ("color".to_owned(), "FF0000".to_owned()),
+                ("note".to_owned(), "a:b".to_owned()),
+                ("size".to_owned(), "4".to_owned()),
+            ])
+        );
+        let sld = r#"<StyledLayerDescriptor xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><UserStyle><FeatureTypeStyle><Rule><PointSymbolizer><Graphic><Mark><WellKnownName>square</WellKnownName><Fill><CssParameter name="fill"><ogc:Function name="env"><ogc:Literal>color</ogc:Literal><ogc:Literal>#0000FF</ogc:Literal></ogc:Function></CssParameter></Fill></Mark><Size>6</Size></Graphic></PointSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>"#;
+        let mut input = layer_input();
+        let mut pixel = |query: &[u8]| {
+            let plan = plan_get_map(&context(query), &catalog(), map_limits()).unwrap();
+            input.style = tastegeo_style::parse_sld(
+                tastegeo_style::apply_env(sld, &plan.env).as_bytes(),
+                tastegeo_style::ParseLimits::default(),
+            )
+            .unwrap();
+            let png =
+                execute_get_map(&plan, std::slice::from_ref(&input), execution_limits()).unwrap();
+            let mut reader = png::Decoder::new(png.body.as_slice()).read_info().unwrap();
+            let mut pixels = vec![0; reader.output_buffer_size()];
+            reader.next_frame(&mut pixels).unwrap();
+            let at = (16 * 32 + 16) * 4;
+            [pixels[at], pixels[at + 1], pixels[at + 2]]
+        };
+        let base = "SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=roads&STYLES=&CRS=CRS:84&BBOX=0,0,10,10&WIDTH=32&HEIGHT=32&FORMAT=image/png&TRANSPARENT=TRUE";
+        assert_eq!(pixel(base.as_bytes()), [0, 0, 255], "the env default");
+        assert_eq!(
+            pixel(format!("{base}&ENV=color:%23FF0000").as_bytes()),
+            [255, 0, 0]
+        );
+
+        assert!(is_kml_format("application/vnd.google-earth.kml+xml") && is_kml_format("KML"));
+        let request = context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=roads&STYLES=&CRS=EPSG:3857&BBOX=0,0,1113194.9,1118890&WIDTH=256&HEIGHT=256&FORMAT=image/png");
+        let plan = plan_get_map(&request, &catalog(), map_limits()).unwrap();
+        let kml =
+            kml_ground_overlay(&plan, "https://maps.example/ows", &request.parameters).unwrap();
+        assert_eq!(kml.content_type, "application/vnd.google-earth.kml+xml");
+        let text = String::from_utf8(kml.body).unwrap();
+        assert!(text.contains("<href>https://maps.example/ows?BBOX=0%2C0%2C1113194.9%2C1118890&amp;CRS=EPSG%3A3857"), "{text}");
+        assert!(
+            text.contains("FORMAT=image%2Fpng&amp;TRANSPARENT=TRUE</href>"),
+            "{text}"
+        );
+        let number = |tag: &str| -> f64 {
+            text.split(&format!("<{tag}>"))
+                .nth(1)
+                .unwrap()
+                .split('<')
+                .next()
+                .unwrap()
+                .parse()
+                .unwrap()
+        };
+        assert!((number("east") - 10.0).abs() < 1e-3 && number("west").abs() < 1e-9);
+        assert!((number("north") - 10.0).abs() < 1e-2 && number("south").abs() < 1e-9);
+    }
+
+    #[test]
     fn executes_get_map_through_feature_style_render_and_image_encoders() {
         let png_plan = plan_get_map(
             &context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=roads&STYLES=&CRS=EPSG:4326&BBOX=0,0,10,10&WIDTH=32&HEIGHT=32&FORMAT=image/png&TRANSPARENT=TRUE"),
@@ -6604,6 +6788,7 @@ mod tests {
                 transparent: true,
                 background: [255, 255, 255],
                 dpi: 90,
+                env: std::collections::BTreeMap::new(),
             },
             query_layers: vec!["coverage".to_owned()],
             format: InfoFormat::Json,

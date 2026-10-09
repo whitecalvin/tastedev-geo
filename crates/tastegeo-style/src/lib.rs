@@ -190,6 +190,52 @@ pub enum StyleError {
     InvalidFilter(String),
 }
 
+/// An SLD with every `env(name)` / `env(name, default)` function whose name is in `env` replaced by
+/// a literal holding the request's value (`GeoServer`'s `ENV` request parameter). Other `env`
+/// functions are kept, so their defaults still apply. Values are written XML-escaped.
+///
+/// # Panics
+///
+/// Never: the pattern is a fixed, valid regular expression.
+#[must_use]
+pub fn apply_env<'a>(
+    sld: &'a str,
+    env: &std::collections::BTreeMap<String, String>,
+) -> std::borrow::Cow<'a, str> {
+    static ENV: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+    if env.is_empty() || !sld.contains("env") {
+        return std::borrow::Cow::Borrowed(sld);
+    }
+    let pattern = ENV.get_or_init(|| {
+        regex::Regex::new(concat!(
+            r#"<(?:[A-Za-z_][\w.-]*:)?Function\s+name\s*=\s*["']env["']\s*>\s*"#,
+            r"<(?P<prefix>[A-Za-z_][\w.-]*:)?Literal>\s*(?P<name>[^<]*?)\s*</(?:[A-Za-z_][\w.-]*:)?Literal>",
+            r"(?:\s*<(?:[A-Za-z_][\w.-]*:)?Literal>[^<]*</(?:[A-Za-z_][\w.-]*:)?Literal>)?",
+            r"\s*</(?:[A-Za-z_][\w.-]*:)?Function>",
+        ))
+        .expect("the env pattern is valid")
+    });
+    pattern.replace_all(sld, |captures: &regex::Captures<'_>| {
+        let name = &captures["name"];
+        let value = env.get(name).or_else(|| {
+            env.iter()
+                .find(|(key, _)| key.eq_ignore_ascii_case(name))
+                .map(|(_, value)| value)
+        });
+        match value {
+            Some(value) => {
+                let prefix = captures.name("prefix").map_or("", |prefix| prefix.as_str());
+                let escaped = value
+                    .replace('&', "&amp;")
+                    .replace('<', "&lt;")
+                    .replace('>', "&gt;");
+                format!("<{prefix}Literal>{escaped}</{prefix}Literal>")
+            }
+            None => captures[0].to_owned(),
+        }
+    })
+}
+
 /// Reads `<Transformation><Function name="vec:Heatmap"><Function name="parameter">…` into the
 /// process name and its literal parameters (`parameter(name)` alone, as for `data`, is skipped;
 /// `env(...)` arguments are left for the renderer).
@@ -1288,6 +1334,22 @@ fn parse_number_or_expression_fallback(element: &str, value: &str) -> Result<f64
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fills_env_functions_from_the_request() {
+        let sld = r#"<Fill><CssParameter name="fill"><ogc:Function name="env"><ogc:Literal>color</ogc:Literal><ogc:Literal>#0000FF</ogc:Literal></ogc:Function></CssParameter></Fill><Size><Function name="env"><Literal>size</Literal></Function></Size><X><ogc:Function name="env"><ogc:Literal>other</ogc:Literal><ogc:Literal>1</ogc:Literal></ogc:Function></X>"#;
+        let env = std::collections::BTreeMap::from([
+            ("color".to_owned(), "#FF0000".to_owned()),
+            ("SIZE".to_owned(), "12".to_owned()),
+        ]);
+        let filled = apply_env(sld, &env);
+        assert!(filled.contains(r#"<CssParameter name="fill"><ogc:Literal>#FF0000</ogc:Literal></CssParameter>"#), "{filled}");
+        assert!(filled.contains("<Size><Literal>12</Literal></Size>"), "{filled}");
+        assert!(filled.contains(r#"<ogc:Function name="env"><ogc:Literal>other</ogc:Literal>"#), "names not given are kept");
+        let unsafe_value = std::collections::BTreeMap::from([("color".to_owned(), "</x><y>".to_owned())]);
+        assert!(apply_env(sld, &unsafe_value).contains("&lt;/x&gt;&lt;y&gt;"));
+        assert!(matches!(apply_env(sld, &std::collections::BTreeMap::new()), std::borrow::Cow::Borrowed(_)));
+    }
 
     #[test]
     fn reads_rendering_transformations_per_feature_type_style() {

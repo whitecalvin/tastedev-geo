@@ -156,6 +156,21 @@ impl KvpParameters {
             .get(&name.to_ascii_uppercase())
             .map_or(&[], Vec::as_slice)
     }
+
+    /// A copy with `name` set to the single `value` (what was there is replaced).
+    #[must_use]
+    pub fn with_value(&self, name: &str, value: &str) -> Self {
+        let mut values = self.0.clone();
+        values.insert(name.to_ascii_uppercase(), vec![value.to_owned()]);
+        Self(values)
+    }
+
+    /// The parameters by upper-case name, in name order.
+    pub fn iter(&self) -> impl Iterator<Item = (&str, &[String])> {
+        self.0
+            .iter()
+            .map(|(name, values)| (name.as_str(), values.as_slice()))
+    }
 }
 
 /// Trusted transport shape assigned by the protocol adapter rather than request parameters.
