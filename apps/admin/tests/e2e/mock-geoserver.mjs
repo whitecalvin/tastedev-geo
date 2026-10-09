@@ -38,6 +38,15 @@ createServer((request, response) => {
     request.on('end', () => { console.log('ACL', body); response.writeHead(200); response.end(); });
     return;
   }
+  // SQL 미리 실행(TASTEGEO 확장) — SQL 에 missing 이 들어 있으면 DB 오류처럼 400.
+  if (request.method === 'POST' && path.endsWith('/sqlview-preview.json')) {
+    let body = ''; request.on('data', (chunk) => { body += chunk; });
+    request.on('end', () => {
+      if (body.includes('missing')) return json(response, 400, { message: 'column "missing" does not exist' });
+      json(response, 200, { columns: [{ name: 'name', type: 'text' }, { name: 'geom', type: 'geometry' }], rows: [['Seoul', 'POINT(127 37.5)'], ['Busan', null]] });
+    });
+    return;
+  }
   if (request.method === 'POST' && path.startsWith('/rest/workspaces/')) {
     let body = ''; request.on('data', (chunk) => { body += chunk; });
     request.on('end', () => { console.log('POST', path, body.slice(0, 160).replace(/\s+/g, ' ')); if (path.includes('/styles')) globalThis.previewMade = true; response.writeHead(201); response.end(); });

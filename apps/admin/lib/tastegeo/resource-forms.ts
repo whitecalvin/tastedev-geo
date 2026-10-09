@@ -211,6 +211,13 @@ export function applyForm(resource: ResourceId, document: unknown, values: FormV
   return next;
 }
 
+/** 양식 값에서 SQL 뷰 정의(virtualTable)만 꺼낸다 — SQL 미리 실행에 보낸다. SQL 이 비면 null. */
+export function sqlViewOf(values: FormValues): Record<string, unknown> | null {
+  const document = applyForm('feature-types', {}, values) as { featureType?: { metadata?: { entry?: unknown } } };
+  const entry = pick(document.featureType?.metadata?.entry) as { virtualTable?: Record<string, unknown> } | undefined;
+  return entry?.virtualTable && String(entry.virtualTable.sql ?? '').trim() ? entry.virtualTable : null;
+}
+
 /** 칸 검사 — 틀리면 「칸 이름: 까닭」 목록(원문 한국어, 화면이 번역). */
 export function formProblems(resource: ResourceId, values: FormValues, mode: 'create' | 'edit'): Array<{ field: string; message: string }> {
   const problems: Array<{ field: string; message: string }> = [];

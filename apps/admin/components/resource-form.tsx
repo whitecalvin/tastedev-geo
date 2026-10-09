@@ -1,10 +1,54 @@
 'use client';
 
 import { useEffect, useId, useState } from 'react';
+import { LoaderCircle, Play } from 'lucide-react';
 import { useT } from '@/lib/i18n/client';
-import { RESOURCE_FORMS, type FieldSpec, type FormValues } from '@/lib/tastegeo/resource-forms';
+import { RESOURCE_FORMS, sqlViewOf, type FieldSpec, type FormValues } from '@/lib/tastegeo/resource-forms';
 import { extractResourceList, type ResourceId } from '@/lib/tastegeo/resources';
-import { inputClass, labelClass } from '@/lib/ui';
+import { buttonClass, inputClass, labelClass } from '@/lib/ui';
+
+type Preview = { columns: Array<{ name: string; type: string }>; rows: Array<Array<string | null>> };
+
+/** SQL 미리 실행 — 저장 전에 SQL 뷰를 기본값으로 실행해 컬럼과 처음 10행을 본다(PostGIS 저장소). */
+function SqlViewPreview({ values, workspace, store }: { values: FormValues; workspace?: string; store?: string }) {
+  const t = useT();
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<Preview | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const view = sqlViewOf(values);
+  if (!view) return null;
+  const run = async () => {
+    setBusy(true); setError(null); setResult(null);
+    try {
+      const response = await fetch('/api/tastegeo/catalog/sqlview-preview', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ workspace, store, virtualTable: view }) });
+      const payload = await response.json().catch(() => null) as (Preview & { message?: string }) | null;
+      if (!response.ok || !payload) setError(payload?.message ?? `HTTP ${response.status}`);
+      else setResult(payload);
+    } catch { setError(t('서버에 연결할 수 없습니다.')); } finally { setBusy(false); }
+  };
+  return (
+    <div className="flex flex-col gap-2 sm:col-span-2">
+      <div>
+        <button type="button" onClick={() => void run()} disabled={busy || !workspace || !store} className={`${buttonClass} !h-9`}>
+          {busy ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}{t('SQL 미리 실행')}
+        </button>
+        <span className="ml-2 text-xs text-muted">{t('매개변수 기본값으로 실행해 컬럼과 처음 10행을 봅니다. 저장하지 않습니다.')}</span>
+      </div>
+      {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
+      {result ? (
+        <div className="max-h-72 overflow-auto rounded border border-line">
+          <table className="w-full text-xs" aria-label={t('SQL 미리 실행 결과')}>
+            <thead className="sticky top-0 bg-head"><tr>{result.columns.map((column) => <th key={column.name} className="px-2 py-1 text-left font-semibold">{column.name}<span className="ml-1 font-normal text-muted">{column.type}</span></th>)}</tr></thead>
+            <tbody>
+              {result.rows.length === 0 ? <tr><td colSpan={result.columns.length} className="px-2 py-1 text-muted">{t('행이 없습니다.')}</td></tr> : null}
+              {result.rows.map((row, index) => <tr key={index} className="border-t border-line">{row.map((cell, at) => <td key={at} className="max-w-[14rem] truncate px-2 py-1 font-mono">{cell ?? ''}</td>)}</tr>)}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 /** 레이어 기본 스타일 고르기 — 워크스페이스 스타일(ws:이름)과 전역 스타일을 제안한다(직접 써도 된다). */
 function useStyleChoices(enabled: boolean, workspace: string | undefined): string[] {
@@ -25,12 +69,14 @@ function useStyleChoices(enabled: boolean, workspace: string | undefined): strin
 /**
  * 카탈로그 양식 — lib/tastegeo/resource-forms.ts 의 칸을 그린다. 만들기 전용 칸은 고칠 때 잠긴다. 틀린 칸 아래에 까닭을 보인다.
  */
-export function ResourceForm({ resource, values, onChange, mode, workspace, problems }: {
+export function ResourceForm({ resource, values, onChange, mode, workspace, store, problems }: {
   resource: ResourceId;
   values: FormValues;
   onChange: (values: FormValues) => void;
   mode: 'create' | 'edit';
   workspace?: string;
+  /** 피처 타입의 저장소 — SQL 미리 실행에 쓴다. */
+  store?: string;
   problems: Array<{ field: string; message: string }>;
 }) {
   const t = useT();
@@ -84,6 +130,7 @@ export function ResourceForm({ resource, values, onChange, mode, workspace, prob
           </label>
         );
       })}
+      {resource === 'feature-types' ? <SqlViewPreview values={values} workspace={workspace} store={store} /> : null}
     </div>
   );
 }

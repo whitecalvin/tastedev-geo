@@ -408,6 +408,28 @@ test('레이어 상세에서 형식을 골라 피처를 내려받는다', async 
   expect((await page.request.get('/api/tastegeo/features/download?layer=topp%3Alayers-1&format=exe')).status()).toBe(400);
 });
 
+test('피처 타입 양식에서 SQL 뷰를 저장 전에 미리 실행한다', async ({ page }) => {
+  await login(page);
+  await chooseConnection(page);
+  await page.goto('/admin/catalog/feature-types?workspace=topp');
+  await page.getByRole('textbox', { name: '데이터스토어' }).fill('pg');
+  await page.getByRole('button', { name: '피처 타입 등록' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('button', { name: 'SQL 미리 실행' })).toHaveCount(0);
+  await dialog.getByLabel('SQL 뷰 이름').fill('cities_view');
+  await dialog.getByLabel('SQL 뷰 질의').fill('select name, geom from cities');
+  await dialog.getByRole('button', { name: 'SQL 미리 실행' }).click();
+  const table = dialog.getByRole('table', { name: 'SQL 미리 실행 결과' });
+  await expect(table).toContainText('Seoul');
+  await expect(table).toContainText('geometry');
+  await dialog.getByLabel('SQL 뷰 질의').fill('select missing from cities');
+  await dialog.getByRole('button', { name: 'SQL 미리 실행' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('column "missing" does not exist');
+  // 긴 양식도 창 안에서 내려 저장 단추까지 닿는다.
+  await dialog.getByRole('button', { name: '저장', exact: true }).scrollIntoViewIfNeeded();
+  await expect(dialog.getByRole('button', { name: '저장', exact: true })).toBeInViewport();
+});
+
 test('탭 오른쪽 클릭 메뉴로 오른쪽 · 다른 탭을 닫는다', async ({ page }) => {
   await login(page);
   await chooseConnection(page);

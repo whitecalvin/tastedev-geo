@@ -264,7 +264,8 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
     </div> : null}
 
     {editor ? <div className="fixed inset-0 z-[55] grid place-items-center bg-black/55 p-4" onMouseDown={() => setEditor(null)}>
-      <section role="dialog" aria-modal="true" aria-label={`${t(definition.singular)} ${editor.mode === 'create' ? t('등록') : t('수정')}`} className={`${dialogClass} w-[min(48rem,calc(100vw-2rem))] border-line-strong`} onMouseDown={(event) => event.stopPropagation()}>
+      <section role="dialog" aria-modal="true" aria-label={`${t(definition.singular)} ${editor.mode === 'create' ? t('등록') : t('수정')}`} className={`${dialogClass} w-[min(48rem,calc(100vw-2rem))] max-h-[calc(100vh-2rem)] overflow-y-auto border-line-strong`} onMouseDown={(event) => event.stopPropagation()}>
+        {/* 긴 양식(SQL 뷰 칸 등)도 화면 안에서 끝까지 내려 저장할 수 있게 창 안에서 스크롤한다. */}
         <div className="flex flex-col gap-4 p-5">
           <h2 className="text-lg font-bold tracking-[-0.01em]">{t(definition.singular)} {editor.mode === 'create' ? t('등록') : t('수정')}{editor.mode === 'edit' ? <span className="ml-2 font-mono text-sm font-normal text-muted">{editor.name}</span> : null}</h2>
           {hasForm(resource) ? (
@@ -291,7 +292,7 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
           {editor.mode === 'create' && editor.view === 'json' ? <label className={labelClass}>{t('이름')}<input value={editor.name} onChange={(event) => setEditor({ ...editor, name: event.target.value })} className={inputClass} /></label> : null}
           {editor.view === 'form' ? (
             <div onKeyDown={(event) => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); if (!saving) void save(); } else if (event.key === 'Escape') setEditor(null); }}>
-              <ResourceForm resource={resource} values={editor.values} onChange={(values) => setEditor({ ...editor, values })} mode={editor.mode} workspace={scope.workspace} problems={formIssues} />
+              <ResourceForm resource={resource} values={editor.values} onChange={(values) => setEditor({ ...editor, values })} mode={editor.mode} workspace={scope.workspace} store={scope.store} problems={formIssues} />
             </div>
           ) : null}
           {isStyleResource(resource) ? <label className={`${buttonClass} w-fit cursor-pointer`}><FileUp size={14} aria-hidden="true" />{t('SLD 파일 열기')}<input type="file" accept=".sld,.xml,application/xml,text/xml" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file) file.text().then((text) => setEditor((current) => current ? { ...current, text } : current)); }} /></label> : null}

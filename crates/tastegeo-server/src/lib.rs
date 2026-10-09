@@ -10517,6 +10517,33 @@ fn virtual_table_document(
     }
 }
 
+/// Catalog SQL view metadata as the `PostGIS` store's view definition.
+fn sql_view_of(table: &tastegeo_catalog::VirtualTable) -> tastegeo_store_postgis::SqlView {
+    tastegeo_store_postgis::SqlView {
+        name: table.name.clone(),
+        sql: table.sql.clone(),
+        escape_sql: table.escape_sql,
+        key_column: table.key_column.clone(),
+        geometry: table
+            .geometry
+            .as_ref()
+            .map(|geometry| tastegeo_store_postgis::SqlViewGeometry {
+                name: geometry.name.clone(),
+                geometry_type: geometry.geometry_type.clone(),
+                srid: geometry.srid,
+            }),
+        parameters: table
+            .parameters
+            .iter()
+            .map(|parameter| tastegeo_store_postgis::SqlViewParameter {
+                name: parameter.name.clone(),
+                default_value: parameter.default_value.clone(),
+                validator: parameter.regexp_validator.clone(),
+            })
+            .collect(),
+    }
+}
+
 /// A `PostGIS` store's feature types as table names and SQL views (`GeoServer` virtual tables).
 /// `None` when a table resource has no native name.
 fn postgis_relations(
@@ -10531,28 +10558,7 @@ fn postgis_relations(
             .get(&resource.name)
             .and_then(|metadata| metadata.virtual_table.as_ref())
         {
-            Some(table) => views.push(tastegeo_store_postgis::SqlView {
-                name: table.name.clone(),
-                sql: table.sql.clone(),
-                escape_sql: table.escape_sql,
-                key_column: table.key_column.clone(),
-                geometry: table.geometry.as_ref().map(|geometry| {
-                    tastegeo_store_postgis::SqlViewGeometry {
-                        name: geometry.name.clone(),
-                        geometry_type: geometry.geometry_type.clone(),
-                        srid: geometry.srid,
-                    }
-                }),
-                parameters: table
-                    .parameters
-                    .iter()
-                    .map(|parameter| tastegeo_store_postgis::SqlViewParameter {
-                        name: parameter.name.clone(),
-                        default_value: parameter.default_value.clone(),
-                        validator: parameter.regexp_validator.clone(),
-                    })
-                    .collect(),
-            }),
+            Some(table) => views.push(sql_view_of(table)),
             None => {
                 tables.insert(resource.native_name.clone()?);
             }
@@ -12755,6 +12761,10 @@ pub fn router(state: AppState) -> Router {
             get(rest_feature_types).post(rest_create_feature_type),
         )
         .route(
+            "/rest/workspaces/{workspace}/datastores/{store}/sqlview-preview.json",
+            axum::routing::post(rest_sql_view_preview),
+        )
+        .route(
             "/rest/workspaces/{workspace}/datastores/{store}/featuretypes.xml",
             get(rest_feature_types).post(rest_create_feature_type),
         )
@@ -13359,6 +13369,99 @@ macro_rules! rest_principal {
             Err(denial) => return rest_denial($state, $headers, $action, denial),
         }
     };
+}
+
+/// `POST …/datastores/{store}/sqlview-preview.json` (a TASTEGEO addition): runs a SQL view of a
+/// `PostGIS` store with its default parameters and returns its columns and first ten rows, so an
+/// editor can check the SQL before saving it. Needs the right to write feature types.
+async fn rest_sql_view_preview(
+    State(state): State<AppState>,
+    axum::extract::Path((workspace, store)): axum::extract::Path<(String, String)>,
+    headers: HeaderMap,
+    body: axum::body::Bytes,
+) -> Response {
+    let principal = rest_principal!(
+        &state,
+        &headers,
+        Action::Write,
+        authorize_rest_workspace_collection(
+            &state,
+            &headers,
+            Action::Write,
+            &workspace,
+            "featuretypes"
+        )
+    );
+    let Some((_, catalog)) = state
+        .rest_catalog
+        .as_ref()
+        .and_then(|runtime| runtime.catalog_snapshot())
+    else {
+        return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
+    };
+    let Some(definition) = catalog.stores.get(&format!("{workspace}:{store}")) else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let tastegeo_catalog::StoreEndpoint::Database { connection } = &definition.endpoint else {
+        return (StatusCode::BAD_REQUEST, "SQL views run on PostGIS stores").into_response();
+    };
+    let Some(native_schema) = definition.native_schema.clone() else {
+        return (StatusCode::BAD_REQUEST, "the store has no schema").into_response();
+    };
+    let Ok(document) =
+        tastegeo_rest_api::parse_virtual_table_json(&body, state.limits.max_body_bytes)
+    else {
+        return (StatusCode::BAD_REQUEST, "invalid SQL view document").into_response();
+    };
+    let table = catalog_virtual_table(&document);
+    if table.validate().is_err() {
+        return (StatusCode::BAD_REQUEST, "invalid SQL view document").into_response();
+    }
+    let resolver = tastegeo_security::SecretResolver::new(tastegeo_security::ProcessEnvironment);
+    let Ok(secret) = resolver.resolve(connection) else {
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            "database secret unavailable",
+        )
+            .into_response();
+    };
+    let preview = tokio::time::timeout(
+        Duration::from_secs(30),
+        tastegeo_store_postgis::preview_sql_view(
+            secret.expose(),
+            &native_schema,
+            &sql_view_of(&table),
+            10,
+        ),
+    )
+    .await
+    .unwrap_or_else(|_| Err("the query took too long".to_owned()));
+    emit_rest_success(
+        &state,
+        &headers,
+        &principal,
+        Action::Write,
+        "sqlview-preview",
+    );
+    match preview {
+        Ok(preview) => bounded_json(
+            &serde_json::json!({
+                "columns": preview
+                    .columns
+                    .iter()
+                    .map(|(name, kind)| serde_json::json!({ "name": name, "type": kind }))
+                    .collect::<Vec<_>>(),
+                "rows": preview.rows,
+            }),
+            state.limits.max_output_bytes,
+        ),
+        Err(message) => (
+            StatusCode::BAD_REQUEST,
+            [(axum::http::header::CONTENT_TYPE, "application/json")],
+            serde_json::json!({ "message": message }).to_string(),
+        )
+            .into_response(),
+    }
 }
 
 async fn rest_wms_settings(
@@ -42797,6 +42900,53 @@ mod tests {
             catalog.resources["demo:big_cities"].native_name.as_deref(),
             Some("cities_view_2")
         );
+        // GeoServer XML documents carry the view in their metadata too.
+        let xml = app
+            .clone()
+            .oneshot(
+                Request::post("/rest/workspaces/demo/datastores/postgis/featuretypes.xml")
+                    .header("content-type", "application/xml")
+                    .body(Body::from(
+                        r#"<featureType><name>small_cities</name><srs>EPSG:4326</srs><metadata><entry key="JDBC_VIRTUAL_TABLE"><virtualTable><name>small_view</name><sql>select * from cities where population &lt; 1000</sql></virtualTable></entry></metadata></featureType>"#,
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(xml.status(), StatusCode::CREATED);
+        let catalog = runtime.catalog_snapshot().unwrap().1;
+        assert_eq!(
+            catalog.resource_metadata["demo:small_cities"]
+                .virtual_table
+                .as_ref()
+                .unwrap()
+                .sql,
+            "select * from cities where population < 1000"
+        );
+        // The preview runs on the store's database: a bad document is refused before it, and an
+        // unresolved connection secret answers 503.
+        let (status, _) = send(
+            "POST",
+            "/rest/workspaces/demo/datastores/postgis/sqlview-preview.json",
+            r#"{"virtualTable":{"name":"bad name","sql":"select 1"}}"#,
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        let (status, _) = send(
+            "POST",
+            "/rest/workspaces/demo/datastores/postgis/sqlview-preview.json",
+            r#"{"virtualTable":{"name":"v","sql":"select 1"}}"#,
+        )
+        .await;
+        assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+        let (status, _) = send(
+            "POST",
+            "/rest/workspaces/demo/datastores/missing/sqlview-preview.json",
+            r#"{"virtualTable":{"name":"v","sql":"select 1"}}"#,
+        )
+        .await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+
         // An unsafe view name is refused.
         let (status, _) = send(
             "POST",

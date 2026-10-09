@@ -317,6 +317,29 @@ fn virtual_table_from_json(
     }))
 }
 
+/// Parses a bounded `{"virtualTable": {...}}` document (a SQL view to run before saving it).
+///
+/// # Errors
+/// Returns [`ContractError::InvalidDocument`] for oversized or malformed input.
+pub fn parse_virtual_table_json(
+    input: &[u8],
+    max_bytes: usize,
+) -> Result<VirtualTableDocument, ContractError> {
+    if input.len() > max_bytes {
+        return Err(ContractError::InvalidDocument);
+    }
+    let raw: serde_json::Value =
+        serde_json::from_slice(input).map_err(|_| ContractError::InvalidDocument)?;
+    let table = raw
+        .get("virtualTable")
+        .ok_or(ContractError::InvalidDocument)?
+        .clone();
+    virtual_table_from_json(&serde_json::json!({
+        "entry": { "@key": VIRTUAL_TABLE_KEY, "virtualTable": table }
+    }))?
+    .ok_or(ContractError::InvalidDocument)
+}
+
 fn virtual_table_xml(table: &VirtualTableDocument) -> String {
     let mut xml = format!(
         "<metadata><entry key=\"{VIRTUAL_TABLE_KEY}\"><virtualTable><name>{}</name><sql>{}</sql><escapeSql>{}</escapeSql>",
@@ -1823,7 +1846,12 @@ pub fn parse_feature_type_xml(
     input: &[u8],
     max_bytes: usize,
 ) -> Result<FeatureTypeInput, ContractError> {
-    let root = parse_bounded_xml_tree(input, max_bytes, 3, 20)?;
+    if input.len() > max_bytes {
+        return Err(ContractError::InvalidDocument);
+    }
+    // The metadata map has attributes (`<entry key="…">`); read the SQL view from it on its own.
+    let (rest, virtual_table) = split_feature_type_metadata(input)?;
+    let root = parse_bounded_xml_tree(&rest, max_bytes, 3, 20)?;
     if root.name != "featureType" {
         return Err(ContractError::InvalidDocument);
     }
@@ -1847,8 +1875,170 @@ pub fn parse_feature_type_xml(
         srs: optional_leaf(&root, "srs")?,
         store: reference("store")?,
         namespace: reference("namespace")?,
-        virtual_table: None,
+        virtual_table,
     })
+}
+
+/// The feature type document without its `<metadata>` element, and the SQL view
+/// (`<entry key="JDBC_VIRTUAL_TABLE"><virtualTable>`) that element holds, if any.
+#[allow(
+    clippy::too_many_lines,
+    reason = "one pass reads every virtualTable field and the element bounds"
+)]
+fn split_feature_type_metadata(
+    input: &[u8],
+) -> Result<(Vec<u8>, Option<VirtualTableDocument>), ContractError> {
+    let lowercase = input.to_ascii_lowercase();
+    if lowercase.windows(9).any(|window| window == b"<!doctype")
+        || lowercase.windows(8).any(|window| window == b"<!entity")
+    {
+        return Err(ContractError::InvalidDocument);
+    }
+    let mut reader = Reader::from_reader(input);
+    let mut stack = Vec::<String>::new();
+    let mut region = None::<(usize, usize)>;
+    let mut table = None::<VirtualTableDocument>;
+    let mut in_view_entry = false;
+    let mut text = String::new();
+    loop {
+        let before = usize::try_from(reader.buffer_position())
+            .map_err(|_| ContractError::InvalidDocument)?;
+        match reader
+            .read_event()
+            .map_err(|_| ContractError::InvalidDocument)?
+        {
+            Event::Start(element) => {
+                let name = String::from_utf8_lossy(element.local_name().as_ref()).into_owned();
+                if stack.len() == 1 && name == "metadata" {
+                    region = Some((before, before));
+                }
+                if name == "entry" && stack.last().is_some_and(|parent| parent == "metadata") {
+                    in_view_entry = element.attributes().flatten().any(|attribute| {
+                        attribute.key.local_name().as_ref() == b"key"
+                            && attribute.value.as_ref() == VIRTUAL_TABLE_KEY.as_bytes()
+                    });
+                }
+                if in_view_entry {
+                    match (stack.last().map(String::as_str), name.as_str()) {
+                        (Some("entry"), "virtualTable") => {
+                            table = Some(VirtualTableDocument::default());
+                        }
+                        (Some("virtualTable"), "geometry") => {
+                            if let Some(table) = table.as_mut() {
+                                table.geometry = Some(VirtualTableGeometryDocument::default());
+                            }
+                        }
+                        (Some("virtualTable"), "parameter") => {
+                            if let Some(table) = table.as_mut() {
+                                if table.parameters.len() >= 64 {
+                                    return Err(ContractError::InvalidDocument);
+                                }
+                                table
+                                    .parameters
+                                    .push(VirtualTableParameterDocument::default());
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+                if stack.len() >= 16 {
+                    return Err(ContractError::InvalidDocument);
+                }
+                stack.push(name);
+                text.clear();
+            }
+            Event::Text(value) => {
+                text.push_str(&value.decode().map_err(|_| ContractError::InvalidDocument)?);
+            }
+            Event::CData(value) => {
+                text.push_str(&value.decode().map_err(|_| ContractError::InvalidDocument)?);
+            }
+            Event::GeneralRef(reference) => {
+                let name = String::from_utf8_lossy(reference.as_ref()).into_owned();
+                text.push_str(match name.as_str() {
+                    "lt" => "<",
+                    "gt" => ">",
+                    "amp" => "&",
+                    "quot" => "\"",
+                    "apos" => "'",
+                    _ => return Err(ContractError::InvalidDocument),
+                });
+            }
+            Event::End(_) => {
+                let name = stack.pop().ok_or(ContractError::InvalidDocument)?;
+                let parent = stack.last().map(String::as_str);
+                if in_view_entry && let Some(table) = table.as_mut() {
+                    let value = text.trim().to_owned();
+                    match (parent, name.as_str()) {
+                        (Some("virtualTable"), "name") => table.name = value,
+                        (Some("virtualTable"), "sql") => table.sql = value,
+                        (Some("virtualTable"), "escapeSql") => {
+                            table.escape_sql = value.eq_ignore_ascii_case("true");
+                        }
+                        (Some("virtualTable"), "keyColumn") if !value.is_empty() => {
+                            table.key_column = Some(value);
+                        }
+                        (Some("geometry"), field) => {
+                            if let Some(geometry) = table.geometry.as_mut() {
+                                match field {
+                                    "name" => geometry.name = value,
+                                    "type" => geometry.geometry_type = value,
+                                    "srid" => {
+                                        geometry.srid = Some(
+                                            value
+                                                .parse()
+                                                .map_err(|_| ContractError::InvalidDocument)?,
+                                        );
+                                    }
+                                    _ => {}
+                                }
+                            }
+                        }
+                        (Some("parameter"), field) => {
+                            if let Some(parameter) = table.parameters.last_mut() {
+                                match field {
+                                    "name" => parameter.name = value,
+                                    "defaultValue" => parameter.default_value = Some(value),
+                                    "regexpValidator" if !value.is_empty() => {
+                                        parameter.regexp_validator = Some(value);
+                                    }
+                                    _ => {}
+                                }
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+                if name == "entry" {
+                    in_view_entry = false;
+                }
+                if stack.len() == 1
+                    && name == "metadata"
+                    && let Some((start, _)) = region
+                {
+                    let end = usize::try_from(reader.buffer_position())
+                        .map_err(|_| ContractError::InvalidDocument)?;
+                    region = Some((start, end));
+                }
+                text.clear();
+            }
+            Event::Eof => break,
+            Event::DocType(_) => return Err(ContractError::InvalidDocument),
+            _ => {}
+        }
+    }
+    let mut rest = input.to_vec();
+    if let Some((start, end)) = region.filter(|(start, end)| end > start) {
+        rest.drain(start..end);
+    }
+    let table = table.filter(|table| !table.name.is_empty() || !table.sql.is_empty());
+    if table
+        .as_ref()
+        .is_some_and(|table| table.name.is_empty() || table.sql.is_empty())
+    {
+        return Err(ContractError::InvalidDocument);
+    }
+    Ok((rest, table))
 }
 
 /// Encodes a bounded feature-type XML response.
@@ -3255,6 +3445,30 @@ pub fn layer_rules_xml(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn feature_type_xml_reads_sql_views_from_metadata() {
+        let body = br#"<featureType><name>big</name><srs>EPSG:4326</srs><metadata><entry key="cachingEnabled">false</entry><entry key="JDBC_VIRTUAL_TABLE"><virtualTable><name>big_view</name><sql>select * from c where p &gt; %low%</sql><escapeSql>true</escapeSql><geometry><name>geom</name><type>Point</type><srid>4326</srid></geometry><parameter><name>low</name><defaultValue>10</defaultValue></parameter></virtualTable></entry></metadata></featureType>"#;
+        let parsed = super::parse_feature_type_xml(body, 1 << 20).unwrap();
+        assert_eq!(parsed.name, "big");
+        let table = parsed.virtual_table.unwrap();
+        assert_eq!(table.sql, "select * from c where p > %low%");
+        assert!(table.escape_sql);
+        assert_eq!(table.geometry.unwrap().srid, Some(4326));
+        assert_eq!(table.parameters[0].default_value.as_deref(), Some("10"));
+        // Without metadata the document reads as before; a view without SQL is refused.
+        let plain =
+            super::parse_feature_type_xml(b"<featureType><name>roads</name></featureType>", 4096)
+                .unwrap();
+        assert_eq!(plain.virtual_table, None);
+        assert!(super::parse_feature_type_xml(br#"<featureType><name>x</name><metadata><entry key="JDBC_VIRTUAL_TABLE"><virtualTable><name>v</name></virtualTable></entry></metadata></featureType>"#, 4096).is_err());
+        let view = super::parse_virtual_table_json(
+            br#"{"virtualTable":{"name":"v","sql":"select 1"}}"#,
+            4096,
+        )
+        .unwrap();
+        assert_eq!(view.sql, "select 1");
+    }
+
     #[test]
     fn feature_type_json_reads_sql_views() {
         let body = br#"{"featureType":{"name":"big_cities","srs":"EPSG:4326","metadata":{"entry":{"@key":"JDBC_VIRTUAL_TABLE","virtualTable":{"name":"big_cities_view","sql":"select 1","escapeSql":false,"keyColumn":"id","geometry":{"name":"geom","type":"Point","srid":"4326"},"parameter":{"name":"low","defaultValue":"1000"}}}}}}"#;

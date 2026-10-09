@@ -448,6 +448,91 @@ async fn discover_sql_view(
     Ok((relation, schema))
 }
 
+/// What a SQL view returns, for an editor to check it before saving: its columns (name and
+/// `PostgreSQL` type) and its first rows as text (geometries as WKT, cut to 200 characters).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SqlViewPreview {
+    pub columns: Vec<(String, String)>,
+    pub rows: Vec<Vec<Option<String>>>,
+}
+
+/// Runs a SQL view with its default parameters and returns its columns and first `limit` rows.
+///
+/// # Errors
+///
+/// Returns a message for an unsafe definition, a missing parameter default or the database's
+/// own error (its message only, never connection details).
+pub async fn preview_sql_view(
+    connection_url: &str,
+    schema: &str,
+    view: &SqlView,
+    limit: usize,
+) -> Result<SqlViewPreview, String> {
+    let relation = Relation::sql_view(schema, view.clone())
+        .map_err(|_| "the view name, key column or SQL is not accepted".to_owned())?;
+    let source = relation
+        .source(&BTreeMap::new())
+        .map_err(|_| "a parameter used by the SQL has no default value".to_owned())?;
+    let (client, _) = connect_client(connection_url)
+        .await
+        .map_err(|_| "the database could not be reached".to_owned())?;
+    let database_error = |error: tokio_postgres::Error| {
+        error.as_db_error().map_or_else(
+            || "the query failed".to_owned(),
+            |error| error.message().to_owned(),
+        )
+    };
+    let statement = client
+        .prepare(&format!("SELECT * FROM {source} LIMIT 0"))
+        .await
+        .map_err(database_error)?;
+    let columns = statement
+        .columns()
+        .iter()
+        .filter(|column| column.name() != VIEW_ROW_ID)
+        .map(|column| (column.name().to_owned(), column.type_().name().to_owned()))
+        .collect::<Vec<_>>();
+    if columns.is_empty() {
+        return Ok(SqlViewPreview {
+            columns,
+            rows: Vec::new(),
+        });
+    }
+    let selections = columns
+        .iter()
+        .map(|(name, kind)| match kind.as_str() {
+            "geometry" | "geography" => {
+                format!("left(ST_AsText({}::geometry), 200)", quote_identifier(name))
+            }
+            _ => format!("left({}::text, 200)", quote_identifier(name)),
+        })
+        .collect::<Vec<_>>();
+    let rows = client
+        .query(
+            &format!(
+                "SELECT {} FROM {source} LIMIT {}",
+                selections.join(", "),
+                limit.clamp(1, 100)
+            ),
+            &[],
+        )
+        .await
+        .map_err(database_error)?
+        .iter()
+        .map(|row| {
+            (0..columns.len())
+                .map(|index| row.try_get::<_, Option<String>>(index).ok().flatten())
+                .collect()
+        })
+        .collect();
+    Ok(SqlViewPreview { columns, rows })
+}
+
+/// A quoted identifier for any column name a view returns.
+fn quote_identifier(name: &str) -> String {
+    format!("\"{}\"", name.replace('"', "\"\""))
+}
+
 async fn connect_client(
     connection_url: &str,
 ) -> Result<(Arc<Client>, TransportPolicy), StoreError> {

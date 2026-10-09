@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { applyForm, formProblems, formValues, hasForm } from '@/lib/tastegeo/resource-forms';
+import { applyForm, formProblems, formValues, hasForm, sqlViewOf } from '@/lib/tastegeo/resource-forms';
 
 describe('catalog forms', () => {
   it('reads form values from REST documents', () => {
@@ -41,6 +41,11 @@ describe('catalog forms', () => {
     const created = applyForm('feature-types', {}, { name: 'v', srs: 'EPSG:4326', viewName: 'v_view', viewSql: 'select 1', viewSrid: '5186', viewGeometry: 'geom' }) as { featureType: { metadata: { entry: Record<string, unknown> } } };
     assert.deepEqual(created.featureType.metadata.entry, { '@key': 'JDBC_VIRTUAL_TABLE', virtualTable: { name: 'v_view', sql: 'select 1', geometry: { name: 'geom', srid: 5186 } } });
     assert.deepEqual(formProblems('feature-types', { name: 'v', srs: 'EPSG:4326', viewSql: 'select 1', viewParameters: 'bad name' }, 'create').map((one) => one.field), ['viewParameters', 'viewName']);
+  });
+
+  it('takes the SQL view out of the form for a preview run', () => {
+    assert.equal(sqlViewOf({ name: 'v', viewSql: '' }), null);
+    assert.deepEqual(sqlViewOf({ name: 'v', viewName: 'v_view', viewSql: 'select 1', viewParameters: 'low | 5' }), { name: 'v_view', sql: 'select 1', parameter: [{ name: 'low', defaultValue: '5' }] });
   });
 
   it('checks names, addresses, coordinate systems and choices', () => {
