@@ -403,8 +403,11 @@ test('레이어 상세에서 형식을 골라 피처를 내려받는다', async 
   await page.goto('/admin/catalog/layers/view?workspace=topp&name=layers-1');
   const link = page.getByRole('link', { name: '내려받기' });
   await expect(link).toHaveAttribute('href', /format=shape-zip/);
-  await page.getByLabel('내려받을 형식').selectOption('geopackage');
-  await expect(link).toHaveAttribute('href', '/api/tastegeo/features/download?layer=topp%3Alayers-1&format=geopackage');
+  // 수화가 끝나기 전에 고른 값은 다시 그릴 때 되돌아갈 수 있다 — 고른 값이 들 때까지 다시 고른다.
+  await expect(async () => {
+    await page.getByLabel('내려받을 형식').selectOption('geopackage');
+    await expect(link).toHaveAttribute('href', '/api/tastegeo/features/download?layer=topp%3Alayers-1&format=geopackage', { timeout: 1000 });
+  }).toPass();
   const response = await page.request.get('/api/tastegeo/features/download?layer=topp%3Alayers-1&format=kml');
   expect(response.headers()['content-disposition']).toBe('attachment; filename=layers-1.kml');
   expect((await page.request.get('/api/tastegeo/features/download?layer=topp%3Alayers-1&format=exe')).status()).toBe(400);
@@ -491,4 +494,28 @@ test('시간이 있는 레이어는 지도 위에서 시간을 고르고, 지도
   const older = page.waitForRequest((request) => request.url().includes('/api/tastegeo/map') && request.url().includes('TIME=2026-10-01'));
   await time.selectOption('2026-10-01T00:00:00.000Z');
   await older;
+});
+
+test('탭을 오가도 화면에서 고른 값이 그대로 남는다(지도 미리보기)', async ({ page }) => {
+  await login(page);
+  await chooseConnection(page);
+  await page.goto('/admin/dashboard');
+  await page.goto('/admin/map-preview');
+  const workspace = page.getByRole('combobox', { name: '워크스페이스', exact: true });
+  const layer = page.getByRole('combobox', { name: '레이어', exact: true });
+  await expect(workspace).toHaveValue('topp');
+  await workspace.selectOption('sf');
+  await expect(layer).toHaveValue('layers-1');
+  await layer.selectOption('layers-2');
+  const tabs = page.getByRole('tablist').getByRole('tab');
+  await tabs.nth(0).click();
+  await expect(page).toHaveURL(/\/admin\/dashboard/);
+  await tabs.nth(1).click();
+  await expect(page).toHaveURL(/\/admin\/map-preview/);
+  await expect(workspace).toHaveValue('sf');
+  await expect(layer).toHaveValue('layers-2');
+  // 새로 고쳐도(이 브라우저 탭 안에서는) 남는다.
+  await page.reload();
+  await expect(workspace).toHaveValue('sf');
+  await expect(layer).toHaveValue('layers-2');
 });

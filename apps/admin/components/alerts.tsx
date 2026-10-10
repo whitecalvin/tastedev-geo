@@ -10,6 +10,7 @@ import { Notice } from '@/components/ui/notice';
 import { TableWrap, Th, Td } from '@/components/ui/table';
 import { buttonClass, iconButtonClass, inputClass, labelClass, primaryButtonClass } from '@/lib/ui';
 import { currentTag, useT } from '@/lib/i18n/client';
+import { useTabState } from '@/lib/tab-state';
 
 export type AlertsResponse = {
   canEdit: boolean;
@@ -36,24 +37,36 @@ const time = (at: number) => new Date(at).toLocaleString(currentTag());
 export function Alerts() {
   const t = useT();
   const [data, setData] = useState<AlertsResponse | null>(null);
-  const [draft, setDraft] = useState<AlertSettings | null>(null);
+  // 고치던 규칙은 탭에 남긴다 — 고치기 시작할 때 받은 규칙(base)과 함께 두고, 돌아왔을 때 서버 규칙이 그사이 바뀌었으면 버린다.
+  // 웹훅 주소는 토큰이 들어 있을 수 있어 남기지 않는다(돌아오면 저장된 값으로 다시 시작).
+  const [rulesDraft, setRulesDraft] = useTabState<{ base: AlertRule[]; rules: AlertRule[] } | null>('alerts.rules', null);
+  const [webhookUrl, setWebhookUrl] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ tone: 'ok' | 'danger'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async (resetDraft: boolean) => {
+  // resetDraft: 'keep' 은 처음 열 때(남은 고침을 서버 규칙이 그대로면 살린다), true 는 저장 뒤(서버 값으로 다시 시작).
+  const load = useCallback(async (resetDraft: boolean | 'keep') => {
     const response = await fetch('/api/alerts', { cache: 'no-store' }).catch(() => null);
     if (!response?.ok) { setNotice({ tone: 'danger', text: response ? await messageOf(response) : t('관리 콘솔에 닿지 못했습니다.') }); return; }
     const next = await response.json() as AlertsResponse;
     setData(next);
-    if (resetDraft) setDraft(next.settings);
-  }, [t]);
-  useEffect(() => { queueMicrotask(() => void load(true)); }, [load]);
+    if (!resetDraft) return;
+    const fresh = { base: next.settings.rules, rules: next.settings.rules };
+    setRulesDraft((current) => (resetDraft === 'keep' && current && JSON.stringify(current.base) === JSON.stringify(next.settings.rules) ? current : fresh));
+    setWebhookUrl(next.settings.webhookUrl);
+  }, [t, setRulesDraft]);
+  useEffect(() => { queueMicrotask(() => void load('keep')); }, [load]);
   useEffect(() => {
     const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void load(false); }, 15_000);
     return () => window.clearInterval(timer);
   }, [load]);
 
+  const draft: AlertSettings | null = rulesDraft && webhookUrl !== null ? { rules: rulesDraft.rules, webhookUrl } : null;
   if (!data || !draft) return <p className="text-sm text-muted">{t('불러오는 중…')}</p>;
+  const setDraft = (next: AlertSettings) => {
+    setRulesDraft((current) => ({ base: current?.base ?? data.settings.rules, rules: next.rules }));
+    setWebhookUrl(next.webhookUrl);
+  };
   const serverName = (id: string) => data.servers.find((one) => one.id === id)?.name ?? id;
   const ruleOf = (id: string) => data.settings.rules.find((rule) => rule.id === id);
   const editable = data.canEdit;

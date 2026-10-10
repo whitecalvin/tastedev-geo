@@ -6,6 +6,7 @@ import { hasVectorTiles, vectorTileTemplate } from '@/lib/tastegeo/vector-tile';
 import { Section } from '@/components/ui/section';
 import { TableWrap, Th, Td } from '@/components/ui/table';
 import { useT } from '@/lib/i18n/client';
+import { useTabState } from '@/lib/tab-state';
 
 /**
  * 벡터 타일 미리보기 — 서버가 이 레이어를 Mapbox 벡터 타일(MVT)로 줄 때만(타일 캐시의 형식 목록) 보인다.
@@ -14,7 +15,8 @@ import { useT } from '@/lib/i18n/client';
 export function VectorTilePreview({ layer, bbox }: { layer: string; bbox: [number, number, number, number] | null }) {
   const t = useT();
   const [available, setAvailable] = useState(false);
-  const [picked, setPicked] = useState<Array<[string, string]> | null>(null);
+  // 누른 피처의 속성은 레이어마다 탭에 남는다.
+  const [picked, setPicked] = useTabState<Array<[string, string]> | null>(`vectorTile.picked.${layer}`, null);
   const [failed, setFailed] = useState(false);
   const target = useRef<HTMLDivElement>(null);
   // 배열은 그릴 때마다 새로 오므로 값으로 비교한다.
@@ -54,7 +56,7 @@ export function VectorTilePreview({ layer, bbox }: { layer: string; bbox: [numbe
       },
     );
     return () => { disposed = true; map?.setTarget(undefined); };
-  }, [available, layer, bboxKey]);
+  }, [available, layer, bboxKey, setPicked]);
 
   if (!available) return null;
   return (

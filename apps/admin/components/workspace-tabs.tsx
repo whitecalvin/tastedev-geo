@@ -8,6 +8,7 @@ import { closed, reordered } from '@/lib/shell/bench';
 import { TabBar } from '@/lib/shell/tabs';
 import { selectServer, useServers } from '@/components/servers/server-store';
 import { useT } from '@/lib/i18n/client';
+import { pruneTabState } from '@/lib/tab-state';
 import { createTranslator, type Translate } from '@/lib/i18n/format';
 
 const KOREAN = createTranslator('ko', null);
@@ -19,6 +20,7 @@ const KOREAN = createTranslator('ko', null);
  *   탭이 24개를 넘으면 저장하지 않은 고침이 없는 가장 오래된 탭부터 닫는다.
  * - 탭은 연결에 딸린다. 다른 연결의 탭을 누르면 그 연결로 바꾸고 연다.
  * - 저장하지 않은 고침은 ●(useTabDirty) — 닫을 때 한 번 묻는다. 편집기는 초안을 따로 남기므로 탭을 오가도 고친 것이 남는다.
+ * - 탭마다 화면 상태(고른 값 · 입력 · 지도 위치)는 lib/tab-state.ts 가 남겨, 탭을 오가도 그대로 보인다.
  * - 탭 목록은 이 브라우저 탭(sessionStorage)에 남는다. 가운데 단추로 닫고, 끌어서 차례를 바꾼다.
  * - 오른쪽 클릭 메뉴로 다른 탭 · 오른쪽 · 왼쪽 · 저장된 탭 · 모두를 한 번에 닫는다(고침이 있으면 한 번만 묻는다).
  */
@@ -37,6 +39,8 @@ let snapshot = { tabs, active };
 function emit() {
   snapshot = { tabs, active };
   try { sessionStorage.setItem(STORAGE, JSON.stringify(snapshot)); } catch { /* 남기지 못해도 이번 화면은 그대로 */ }
+  // 닫히거나 밀려난 탭의 화면 상태(lib/tab-state.ts)를 지운다.
+  pruneTabState(tabs.map((one) => one.key));
   for (const listen of listeners) listen();
 }
 function subscribe(listen: () => void) { listeners.add(listen); return () => listeners.delete(listen); }

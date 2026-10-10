@@ -15,6 +15,7 @@ import { LayerStatsPanel } from '@/components/layer-stats';
 import { buttonClass, inputClass } from '@/lib/ui';
 import { activeServer, useServers } from '@/components/servers/server-store';
 import { currentTag, useT } from '@/lib/i18n/client';
+import { useTabState } from '@/lib/tab-state';
 
 const COLORS: Record<MonitorService, string> = { wms: 'var(--color-accent)', wfs: 'var(--color-ok)', wmts: 'var(--color-warning)', wcs: 'var(--color-danger)' };
 const INTERVALS = [2, 5, 10, 30] as const;
@@ -73,8 +74,8 @@ export function Monitor() {
   const server = activeServer(servers);
   const [points, setPoints] = useState<MonitorPoint[]>([]);
   const [latest, setLatest] = useState<MetricsSnapshot | null>(null);
-  const [interval, setIntervalSeconds] = useState<(typeof INTERVALS)[number]>(5);
-  const [running, setRunning] = useState(true);
+  const [interval, setIntervalSeconds] = useTabState<(typeof INTERVALS)[number]>('monitor.interval', 5);
+  const [running, setRunning] = useTabState('monitor.running', true);
   const [unsupported, setUnsupported] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const previous = useRef<MetricsSnapshot | null>(null);

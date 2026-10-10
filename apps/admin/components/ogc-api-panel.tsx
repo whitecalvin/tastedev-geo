@@ -9,6 +9,7 @@ import { TableWrap, Th, Td } from '@/components/ui/table';
 import { buttonClass } from '@/lib/ui';
 import { useServers } from '@/components/servers/server-store';
 import { useT } from '@/lib/i18n/client';
+import { useTabState } from '@/lib/tab-state';
 import { linkOf, ogcUrl, parseCollections, parseStyles, tileTemplate, type OgcCollection } from '@/lib/tastegeo/ogc-api';
 import { JsonViewer } from './json-viewer';
 
@@ -28,7 +29,8 @@ export function OgcApiPanel() {
   const servers = useServers();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState(false);
-  const [sample, setSample] = useState<{ id: string; value: unknown } | null>(null);
+  // 마지막으로 받아 본 피처는 탭에 남는다.
+  const [sample, setSample] = useTabState<{ id: string; value: unknown } | null>('ogcApi.sample', null);
   const [busy, setBusy] = useState<string | null>(null);
 
   useEffect(() => {

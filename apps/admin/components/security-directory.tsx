@@ -9,6 +9,7 @@ import { TableWrap, Th, Td } from '@/components/ui/table';
 import { buttonClass, dangerButtonClass, inputClass, labelClass, primaryButtonClass } from '@/lib/ui';
 import { activeServer, useServers } from '@/components/servers/server-store';
 import { useT } from '@/lib/i18n/client';
+import { useTabState } from '@/lib/tab-state';
 
 // 사용자 · 그룹 · 역할 — 고른 연결의 보안 REST(app/api/tastegeo/security/directory)로 만들고 지우고 잇는다.
 // TASTEGEO 의 관리 사용자는 Basic 으로 로그인하고, 자기 역할 · 그룹 역할에 reader · anonymous-reader 를 더해 쓴다.
@@ -39,10 +40,11 @@ export function SecurityDirectory() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [userName, setUserName] = useState('');
+  // 입력 중인 이름은 탭에 남긴다. 비밀번호와 발급한 인증 키는 남기지 않는다.
+  const [userName, setUserName] = useTabState('securityDirectory.userName', '');
   const [password, setPassword] = useState('');
-  const [groupName, setGroupName] = useState('');
-  const [roleName, setRoleName] = useState('');
+  const [groupName, setGroupName] = useTabState('securityDirectory.groupName', '');
+  const [roleName, setRoleName] = useTabState('securityDirectory.roleName', '');
   const [confirm, setConfirm] = useState<string | null>(null);
   // 방금 발급한 인증 키 — 서버는 해시만 남기므로 이때 한 번만 보여 준다.
   const [issued, setIssued] = useState<{ user: string; key: string } | null>(null);

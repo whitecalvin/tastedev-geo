@@ -7,6 +7,7 @@ import { TableWrap, Th, Td } from '@/components/ui/table';
 import { inputClass } from '@/lib/ui';
 import { currentTag, useT } from '@/lib/i18n/client';
 import { k } from '@/lib/i18n/format';
+import { useTabState } from '@/lib/tab-state';
 
 const SHOWN = 50;
 const SORTS: Array<{ key: LayerSort; label: string }> = [
@@ -28,8 +29,9 @@ export function LayerStatsPanel({ interval, running, serverId }: { interval: num
   const t = useT();
   const [report, setReport] = useState<LayerStatsReport | null>(null);
   const [unsupported, setUnsupported] = useState(false);
-  const [sort, setSort] = useState<LayerSort>('requests');
-  const [filter, setFilter] = useState('');
+  // 정렬과 거르기 글은 탭에 남는다.
+  const [sort, setSort] = useTabState<LayerSort>('layerStats.sort', 'requests');
+  const [filter, setFilter] = useTabState('layerStats.filter', '');
 
   const load = useCallback(async () => {
     const response = await fetch('/api/tastegeo/stats', { cache: 'no-store' }).catch(() => null);

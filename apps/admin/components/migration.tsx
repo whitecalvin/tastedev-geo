@@ -17,6 +17,7 @@ import { TableWrap, Th, Td } from '@/components/ui/table';
 import { inputClass, labelClass, primaryButtonClass } from '@/lib/ui';
 import { activeServer, useServers } from '@/components/servers/server-store';
 import { currentTag, useT } from '@/lib/i18n/client';
+import { useTabState } from '@/lib/tab-state';
 
 const TONE: Record<Verdict, BadgeTone> = { supported: 'ok', partial: 'warning', unsupported: 'danger' };
 
@@ -40,11 +41,13 @@ function RestCheck() {
   const t = useT();
   const servers = useServers();
   const geoservers = servers.servers.filter((one) => one.kind === 'geoserver');
-  const [server, setServer] = useState(geoservers[0]?.id ?? '');
+  const [picked, setServer] = useTabState('migration.restServer', geoservers[0]?.id ?? '');
+  // 남아 있던 연결이 그사이 지워졌으면 첫 GeoServer 로.
+  const server = geoservers.some((one) => one.id === picked) ? picked : (geoservers[0]?.id ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [report, setReport] = useState<RestMigrationReport | null>(null);
-  const [filter, setFilter] = useState<Verdict | 'all' | 'problems'>('problems');
+  const [report, setReport] = useTabState<RestMigrationReport | null>('migration.restReport', null);
+  const [filter, setFilter] = useTabState<Verdict | 'all' | 'problems'>('migration.restFilter', 'problems');
 
   const run = async () => {
     setBusy(true); setError(null); setReport(null);
@@ -130,10 +133,10 @@ function DataDirCheck() {
   const server = activeServer(servers);
   const tastegeo = server?.kind === 'tastegeo';
   const [sources, setSources] = useState<{ configured: boolean; sources: string[] } | null>(null);
-  const [source, setSource] = useState('');
+  const [source, setSource] = useTabState('migration.dataDirSource', '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [report, setReport] = useState<DataDirReport | null>(null);
+  const [report, setReport] = useTabState<DataDirReport | null>('migration.dataDirReport', null);
 
   useEffect(() => {
     if (!tastegeo) return;
@@ -142,10 +145,10 @@ function DataDirCheck() {
       if (!alive) return;
       if (!response.ok) { setError(response.status === 404 ? t('이 TASTEGEO 서버에는 마이그레이션 보고 API 가 없습니다(새 판으로 올리세요).') : await errorOf(response)); return; }
       const body = await response.json() as { configured: boolean; sources: string[] };
-      setSources(body); setSource(body.sources[0] ?? '');
+      setSources(body); setSource((current) => (body.sources.includes(current) ? current : body.sources[0] ?? ''));
     }).catch(() => undefined);
     return () => { alive = false; };
-  }, [tastegeo, server?.id, t]);
+  }, [tastegeo, server?.id, t, setSource]);
 
   const run = async () => {
     setBusy(true); setError(null); setReport(null);

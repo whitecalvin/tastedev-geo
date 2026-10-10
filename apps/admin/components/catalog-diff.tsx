@@ -13,6 +13,7 @@ import { diffBundles, entryId, pickBundle, type DiffEntry, type DiffState } from
 import { bundleSize, type BundleRoot, type CatalogBundle } from '@/lib/catalog-bundle/model';
 import { k } from '@/lib/i18n/format';
 import { useT } from '@/lib/i18n/client';
+import { useTabState } from '@/lib/tab-state';
 
 // 설정 차이 · 골라 옮기기 — 두 연결의 같은 범위(서버 전체 · 워크스페이스 하나)를 내보내(읽기만) 맞대고,
 // 원본에만 있는 것 · 다른 것을 골라 대상에 가져온다(lib/catalog-bundle/diff.ts → 가져오기 창). GeoServer ↔ TASTEGEO 어느 쪽이든.
@@ -27,14 +28,15 @@ export function CatalogDiff() {
   const t = useT();
   const servers = useServers();
   const current = activeServer(servers);
-  const [sourceId, setSourceId] = useState(current?.id ?? servers.servers[0]?.id ?? '');
-  const [targetId, setTargetId] = useState(() => servers.servers.find((one) => one.id !== (current?.id ?? servers.servers[0]?.id))?.id ?? '');
-  const [workspace, setWorkspace] = useState('');
+  // 고른 원본 · 대상 · 범위 · 보기 선택은 탭에 남는다. 비교 결과(두 설정 묶음)는 클 수 있어 남기지 않는다.
+  const [sourceId, setSourceId] = useTabState('catalogDiff.source', current?.id ?? servers.servers[0]?.id ?? '');
+  const [targetId, setTargetId] = useTabState('catalogDiff.target', servers.servers.find((one) => one.id !== (current?.id ?? servers.servers[0]?.id))?.id ?? '');
+  const [workspace, setWorkspace] = useTabState('catalogDiff.workspace', '');
   const [workspaces, setWorkspaces] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
-  const [all, setAll] = useState(false);
+  const [all, setAll] = useTabState('catalogDiff.all', false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
   // 범위 고르기 도움 — 원본 연결의 레이어 이름에서 워크스페이스를 뽑는다(읽기만).

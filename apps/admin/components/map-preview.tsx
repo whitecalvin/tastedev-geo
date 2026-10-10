@@ -13,6 +13,7 @@ import { wmsImageLoader } from '@/lib/map/wms-image';
 import { findCapabilitiesLayer } from '@/lib/tastegeo/layer-detail';
 import { DimensionPicker, dimensionParameters } from '@/components/dimension-picker';
 import { useT } from '@/lib/i18n/client';
+import { useTabState } from '@/lib/tab-state';
 
 export function MapPreview() {
   const t = useT();
@@ -23,28 +24,34 @@ export function MapPreview() {
   // 지도가 만들어진 뒤 레이어 설정 효과를 한 번 더 돌린다(그 전에 고른 레이어도 켜지게).
   const [mapReady, setMapReady] = useState(false);
   const [workspaces, setWorkspaces] = useState<NamedResource[]>([]);
-  const [workspace, setWorkspace] = useState('');
+  // 고른 것 · 지도 위치 · 조회 결과는 탭에 남는다(다른 탭에 갔다 와도 그대로).
+  const [workspace, setWorkspace] = useTabState('workspace', '');
   const [layers, setLayers] = useState<NamedResource[]>([]);
   const [styles, setStyles] = useState<NamedResource[]>([]);
-  const [layer, setLayer] = useState(''); const [style, setStyle] = useState(''); const [opacity, setOpacity] = useState(100); const [visible, setVisible] = useState(true); const [loading, setLoading] = useState(true); const [mapError, setMapError] = useState(''); const [featureInfo, setFeatureInfo] = useState<unknown>(null); const [requestUrl, setRequestUrl] = useState('');
+  const [layer, setLayer] = useTabState('layer', ''); const [style, setStyle] = useTabState('style', ''); const [opacity, setOpacity] = useTabState('opacity', 100); const [visible, setVisible] = useTabState('visible', true); const [loading, setLoading] = useState(true); const [mapError, setMapError] = useState(''); const [featureInfo, setFeatureInfo] = useTabState<unknown>('featureInfo', null); const [requestUrl, setRequestUrl] = useTabState('requestUrl', '');
+  const [view, setView] = useTabState<{ center: number[]; zoom: number } | null>('view', null);
+  const viewRef = useRef(view);
+  useEffect(() => { viewRef.current = view; }, [view]);
 
   // 시간 · 높이처럼 차원이 있는 레이어 — WMS Capabilities 를 한 번 받아 고른 레이어의 차원을 찾는다.
   const [capabilities, setCapabilities] = useState('');
   // 고른 값은 레이어마다 — 다른 레이어로 바꾸면 그 레이어의 기본값부터.
-  const [picked, setPicked] = useState<{ layer: string; values: Record<string, string> }>({ layer: '', values: {} });
+  const [picked, setPicked] = useTabState<{ layer: string; values: Record<string, string> }>('dimensions', { layer: '', values: {} });
   useEffect(() => { fetch('/api/tastegeo/services/wms?view=capabilities', { cache: 'no-store' }).then((response) => (response.ok ? response.text() : '')).then(setCapabilities).catch(() => setCapabilities('')); }, []);
   const dimensions = useMemo(() => (capabilities && workspace && layer ? findCapabilitiesLayer(capabilities, workspace, layer, new DOMParser())?.dimensions ?? [] : []), [capabilities, workspace, layer]);
   const qualifiedLayer = workspace && layer ? `${workspace}:${layer}` : '';
   const chosen = useMemo(() => (picked.layer === qualifiedLayer ? picked.values : {}), [picked, qualifiedLayer]);
 
-  useEffect(() => { fetch('/api/tastegeo/workspaces').then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.json() as Promise<NamedResource[]>; }).then((value) => { const items = Array.isArray(value) ? value : []; setWorkspaces(items); if (items[0]?.name) setWorkspace(items[0].name); }).catch(() => setMapError(t('워크스페이스를 불러오지 못했습니다.'))); }, [t]);
+  useEffect(() => { fetch('/api/tastegeo/workspaces').then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.json() as Promise<NamedResource[]>; }).then((value) => { const items = Array.isArray(value) ? value : []; setWorkspaces(items); setWorkspace((current) => (current && items.some((item) => item.name === current) ? current : items[0]?.name ?? '')); }).catch(() => setMapError(t('워크스페이스를 불러오지 못했습니다.'))); }, [t, setWorkspace]);
   useEffect(() => {
     if (!workspace) return;
     Promise.all([
       fetch(`/api/tastegeo/catalog/layers?workspace=${encodeURIComponent(workspace)}`).then((response) => response.json()),
       fetch(`/api/tastegeo/catalog/styles?workspace=${encodeURIComponent(workspace)}`).then((response) => response.json()),
-    ]).then(([layerPayload, stylePayload]) => { const layerItems = extractResourceList('layers', layerPayload); setLayer(''); setStyle(''); setFeatureInfo(null); setLayers(layerItems); setStyles(extractResourceList('styles', stylePayload)); if (layerItems[0]?.name) setLayer(layerItems[0].name); }).catch(() => setMapError(t('레이어 정보를 불러오지 못했습니다.')));
-  }, [workspace, t]);
+    ]).then(([layerPayload, stylePayload]) => { const layerItems = extractResourceList('layers', layerPayload); const styleItems = extractResourceList('styles', stylePayload); setLayers(layerItems); setStyles(styleItems);
+      // 남은 고른 값이 이 워크스페이스에 있으면 그대로, 없으면 첫 레이어 · 기본 스타일.
+      setLayer((current) => (current && layerItems.some((item) => item.name === current) ? current : layerItems[0]?.name ?? '')); setStyle((current) => (current && styleItems.some((item) => item.name === current) ? current : '')); }).catch(() => setMapError(t('레이어 정보를 불러오지 못했습니다.')));
+  }, [workspace, t, setLayer, setStyle]);
 
   useEffect(() => {
     let disposed = false;
@@ -57,7 +64,8 @@ export function MapPreview() {
       source.on('imageloadstart', () => { setLoading(true); setMapError(''); });
       source.on('imageloadend', () => setLoading(false));
       source.on('imageloaderror', () => { setLoading(false); setMapError(t('WMS 지도를 불러오지 못했습니다. 서비스 상태와 레이어 CRS를 확인하세요.')); });
-      const map = new MapModule.default({ target: mapElement.current, layers: [imageLayer], view: new ViewModule.default({ center: [14135126, 4518366], zoom: 7, projection: 'EPSG:3857' }), controls: controlModule.defaults({ attribution: false, rotate: false }) });
+      const map = new MapModule.default({ target: mapElement.current, layers: [imageLayer], view: new ViewModule.default({ center: viewRef.current?.center ?? [14135126, 4518366], zoom: viewRef.current?.zoom ?? 7, projection: 'EPSG:3857' }), controls: controlModule.defaults({ attribution: false, rotate: false }) });
+      map.on('moveend', () => { const center = map.getView().getCenter(); const zoom = map.getView().getZoom(); if (center && zoom !== undefined) setView({ center: [...center], zoom }); });
       map.on('singleclick', async (event) => {
         const url = source.getFeatureInfoUrl(event.coordinate, map.getView().getResolution() ?? 1, 'EPSG:3857', { INFO_FORMAT: 'application/json', FEATURE_COUNT: 10 });
         if (!url) return;
@@ -67,7 +75,7 @@ export function MapPreview() {
       mapRef.current = map; sourceRef.current = source; layerRef.current = imageLayer; setLoading(false); setMapReady(true);
     });
     return () => { disposed = true; mapRef.current?.setTarget(undefined); mapRef.current = null; };
-  }, [t]);
+  }, [t, setView, setFeatureInfo, setRequestUrl]);
 
   useEffect(() => {
     const qualified = workspace && layer ? `${workspace}:${layer}` : '';
@@ -85,7 +93,7 @@ export function MapPreview() {
     <div className="grid gap-8 xl:grid-cols-[260px_minmax(0,1fr)]">
       <Section title={t('레이어 설정')}>
         <div className="flex flex-col gap-4">
-          <label className={labelClass}>{t('워크스페이스')}<select value={workspace} onChange={(event) => setWorkspace(event.target.value)} className={inputClass}><option value="">{t('선택')}</option>{workspaces.map((item) => <option key={item.name}>{item.name}</option>)}</select></label>
+          <label className={labelClass}>{t('워크스페이스')}<select value={workspace} onChange={(event) => { setWorkspace(event.target.value); setFeatureInfo(null); setRequestUrl(''); }} className={inputClass}><option value="">{t('선택')}</option>{workspaces.map((item) => <option key={item.name}>{item.name}</option>)}</select></label>
           <label className={labelClass}>{t('레이어')}<select value={layer} onChange={(event) => setLayer(event.target.value)} className={inputClass}><option value="">{t('선택')}</option>{layers.map((item) => <option key={item.name}>{item.name}</option>)}</select></label>
           <label className={labelClass}>{t('스타일')}<select value={style} onChange={(event) => setStyle(event.target.value)} className={inputClass}><option value="">{t('기본 스타일')}</option>{styles.map((item) => <option key={item.name}>{item.name}</option>)}</select></label>
           {dimensions.length ? <div className="flex flex-col gap-1"><DimensionPicker dimensions={dimensions} chosen={chosen} onChange={(name, value) => setPicked({ layer: qualifiedLayer, values: { ...chosen, [name]: value } })} /></div> : null}

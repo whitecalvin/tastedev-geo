@@ -19,6 +19,7 @@ import { FEATURE_FORMATS, featureDownloadHref, type FeatureFormatKey } from '@/l
 import { JsonViewer } from './json-viewer';
 import { VectorTilePreview } from './vector-tile-preview';
 import { currentTag, useT } from '@/lib/i18n/client';
+import { useTabState } from '@/lib/tab-state';
 
 /**
  * 레이어 상세 — 지도(그 레이어의 범위로) · 속성 표(처음 20개) · 좌표계와 범위 · 스타일과 범례 · Capabilities 항목을 한 화면에.
@@ -193,7 +194,7 @@ const NO_DIMENSIONS: LayerDimension[] = [];
 /** 피처 내려받기 — 형식을 골라 레이어의 피처를 파일로 받는다(서버의 개수 · 크기 한도 안에서). */
 function FeatureDownload({ layer }: { layer: string }) {
   const t = useT();
-  const [format, setFormat] = useState<FeatureFormatKey>('shape-zip');
+  const [format, setFormat] = useTabState<FeatureFormatKey>('layerDetail.format', 'shape-zip');
   return (
     <Section title={t('피처 내려받기')} description={t('레이어의 피처를 파일로 받습니다. 서버의 피처 개수 · 응답 크기 한도가 걸립니다.')}>
       <div className="flex flex-wrap items-center gap-2">
@@ -213,11 +214,17 @@ function LayerMap({ layer, bbox, dimensions }: { layer: string; bbox: [number, n
   const mapRef = useRef<import('ol/Map').default | null>(null);
   const fitRef = useRef<((box: [number, number, number, number]) => void) | null>(null);
   const sourceRef = useRef<import('ol/source/ImageWMS').default | null>(null);
-  const [chosen, setChosen] = useState<Record<string, string>>({});
+  // 고른 시간 · 높이, 피처 정보 결과, 지도 위치는 탭에 남는다(다른 탭에 갔다 와도 그대로).
+  const [chosen, setChosen] = useTabState<Record<string, string>>('layerDetail.dimensions', {});
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
-  const [info, setInfo] = useState<unknown>(null);
+  const [info, setInfo] = useTabState<unknown>('layerDetail.info', null);
   const [ready, setReady] = useState(false);
+  const [view, setView] = useTabState<{ center: number[]; zoom: number } | null>('layerDetail.view', null);
+  const viewRef = useRef(view);
+  useEffect(() => { viewRef.current = view; }, [view]);
+  // 남은 지도 위치로 다시 열었으면 레이어 범위로 맞추지 않는다(범위 단추로는 맞출 수 있다).
+  const restoredRef = useRef(false);
 
   useEffect(() => {
     let disposed = false;
@@ -229,8 +236,10 @@ function LayerMap({ layer, bbox, dimensions }: { layer: string; bbox: [number, n
       source.on('imageloadstart', () => { setLoading(true); setError(''); });
       source.on('imageloadend', () => setLoading(false));
       source.on('imageloaderror', () => setLoading(false));
-      const view = new ViewModule.default({ center: [14135126, 4518366], zoom: 7, projection: 'EPSG:3857' });
+      restoredRef.current = viewRef.current !== null;
+      const view = new ViewModule.default({ center: viewRef.current?.center ?? [14135126, 4518366], zoom: viewRef.current?.zoom ?? 7, projection: 'EPSG:3857' });
       const map = new MapModule.default({ target: element.current, layers: [new ImageLayerModule.default({ source })], view, controls: controlModule.defaults({ attribution: false, rotate: false }) });
+      map.on('moveend', () => { const center = view.getCenter(); const zoom = view.getZoom(); if (center && zoom !== undefined) setView({ center: [...center], zoom }); });
       map.on('singleclick', async (event) => {
         const url = source.getFeatureInfoUrl(event.coordinate, view.getResolution() ?? 1, 'EPSG:3857', { INFO_FORMAT: 'application/json', FEATURE_COUNT: 5 });
         if (!url) return;
@@ -245,9 +254,9 @@ function LayerMap({ layer, bbox, dimensions }: { layer: string; bbox: [number, n
       setReady(true);
     });
     return () => { disposed = true; mapRef.current?.setTarget(undefined); mapRef.current = null; };
-  }, [layer, t]);
+  }, [layer, t, setInfo, setView]);
 
-  useEffect(() => { if (ready && bbox) fitRef.current?.(bbox); }, [ready, bbox]);
+  useEffect(() => { if (ready && bbox && !restoredRef.current) fitRef.current?.(bbox); }, [ready, bbox]);
   // 고른 시간 · 높이(없으면 기본값)를 지도와 GetFeatureInfo 요청에 싣는다.
   useEffect(() => { if (ready && dimensions.length) sourceRef.current?.updateParams(dimensionParameters(dimensions, chosen)); }, [ready, dimensions, chosen]);
 

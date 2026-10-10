@@ -14,6 +14,7 @@ import { TableWrap, Th, Td } from '@/components/ui/table';
 import { buttonClass, inputClass, labelClass, primaryButtonClass } from '@/lib/ui';
 import { activeServer, useServers } from '@/components/servers/server-store';
 import { currentTag, useT } from '@/lib/i18n/client';
+import { useTabState } from '@/lib/tab-state';
 
 type Result = { left: CompareSide; right: CompareSide; layer: string };
 
@@ -109,9 +110,9 @@ function MapDiff({ result }: { result: Result }) {
   );
 }
 
-function DiffTable({ title, rows }: { title: string; rows: DiffRow[] }) {
+function DiffTable({ name, title, rows }: { name: string; title: string; rows: DiffRow[] }) {
   const t = useT();
-  const [all, setAll] = useState(false);
+  const [all, setAll] = useTabState(`compare.${name}.all`, false);
   const differing = rows.filter((row) => !row.same);
   const shown = all ? rows : differing;
   return (
@@ -142,13 +143,13 @@ export function ServerCompare() {
   const t = useT();
   const servers = useServers();
   const current = activeServer(servers);
-  const [left, setLeft] = useState(current?.id ?? servers.servers[0]?.id ?? '');
-  const [right, setRight] = useState(() => servers.servers.find((one) => one.id !== (current?.id ?? servers.servers[0]?.id))?.id ?? '');
-  const [layer, setLayer] = useState('');
+  const [left, setLeft] = useTabState('compare.left', current?.id ?? servers.servers[0]?.id ?? '');
+  const [right, setRight] = useTabState('compare.right', servers.servers.find((one) => one.id !== (current?.id ?? servers.servers[0]?.id))?.id ?? '');
+  const [layer, setLayer] = useTabState('compare.layer', '');
   const [names, setNames] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<Result | null>(null);
+  const [result, setResult] = useTabState<Result | null>('compare.result', null);
 
   useEffect(() => {
     if (!left) return;
@@ -218,8 +219,8 @@ export function ServerCompare() {
             </TableWrap>
           </Section>
           <Section title={t('그린 지도')}><MapDiff result={result} /></Section>
-          <DiffTable title={t('레이어 설정')} rows={layerRows} />
-          <DiffTable title={t('원본 설정(피처 타입 · 커버리지)')} rows={resourceRows} />
+          <DiffTable name="layer" title={t('레이어 설정')} rows={layerRows} />
+          <DiffTable name="resource" title={t('원본 설정(피처 타입 · 커버리지)')} rows={resourceRows} />
         </>
       ) : !busy ? <EmptyState>{t('두 연결과 레이어를 고르고 「비교」를 누르세요.')}</EmptyState> : null}
     </div>

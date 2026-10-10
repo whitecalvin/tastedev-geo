@@ -11,6 +11,7 @@ import { EmptyState, Section } from '@/components/ui/section';
 import { TableWrap, Th, Td } from '@/components/ui/table';
 import { buttonClass, iconButtonClass, inputClass, labelClass, primaryButtonClass } from '@/lib/ui';
 import { currentTag, useT } from '@/lib/i18n/client';
+import { useTabState } from '@/lib/tab-state';
 
 const MAX_SHOWN = 30;
 
@@ -28,7 +29,8 @@ const gwc = (path: string, init?: RequestInit) => fetch(`/api/tastegeo/gwc/${pat
 export function GridSets({ editable, onNotice }: { editable: boolean; onNotice: (notice: { tone: 'ok' | 'danger'; text: string }) => void }) {
   const t = useT();
   const [grids, setGrids] = useState<GridSet[] | null>(null);
-  const [form, setForm] = useState<{ mode: 'create' | 'edit'; input: GridSetInput } | null>(null);
+  // 더하거나 고치던 격자 입력은 탭에 남는다.
+  const [form, setForm] = useTabState<{ mode: 'create' | 'edit'; input: GridSetInput } | null>('gridsets.form', null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 

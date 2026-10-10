@@ -13,6 +13,7 @@ import { Notice } from '@/components/ui/notice';
 import { buttonClass, inputClass } from '@/lib/ui';
 import { activeServer, useServers } from '@/components/servers/server-store';
 import { currentTag, tr, useT } from '@/lib/i18n/client';
+import { useTabState } from '@/lib/tab-state';
 
 const LEVEL_TONE: Record<LogLevel, string> = { info: 'text-muted', warn: 'text-warning', error: 'text-danger' };
 const FOLLOW_MS = 2000;
@@ -32,9 +33,9 @@ export function ServerLog() {
   const servers = useServers();
   const server = activeServer(servers);
   const [lines, setLines] = useState<LogLine[]>([]);
-  const [filter, setFilter] = useState<LogFilter>({ level: 'info', text: '' });
-  const [text, setText] = useState('');
-  const [following, setFollowing] = useState(true);
+  const [filter, setFilter] = useTabState<LogFilter>('log.filter', { level: 'info', text: '' });
+  const [text, setText] = useTabState('log.text', '');
+  const [following, setFollowing] = useTabState('log.following', true);
   const [loading, setLoading] = useState(true);
   const [unsupported, setUnsupported] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -69,7 +70,7 @@ export function ServerLog() {
   useEffect(() => {
     const timer = window.setTimeout(() => setFilter((current) => (current.text === text ? current : { ...current, text })), 300);
     return () => window.clearTimeout(timer);
-  }, [text]);
+  }, [text, setFilter]);
 
   // 따라가기 — 화면이 보일 때 2초마다 마지막 seq 뒤의 줄만.
   useEffect(() => {

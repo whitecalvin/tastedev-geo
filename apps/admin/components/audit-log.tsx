@@ -13,6 +13,7 @@ import { TableWrap, Th, Td } from '@/components/ui/table';
 import { buttonClass, inputClass } from '@/lib/ui';
 import { currentTag, tr, useT } from '@/lib/i18n/client';
 import { k } from '@/lib/i18n/format';
+import { useTabState } from '@/lib/tab-state';
 import { diffDocuments } from '@/lib/tastegeo/compare';
 
 const ACTION_LABEL: Record<string, string> = { LOGIN: k('로그인'), PASSWORD: k('비밀번호'), POST: k('만들기 · 실행'), PUT: k('고치기'), DELETE: k('지우기'), PATCH: k('고치기') };
@@ -78,9 +79,9 @@ export function AuditLog() {
   const t = useT();
   const [entries, setEntries] = useState<AuditEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState('');
-  const [failedOnly, setFailedOnly] = useState(false);
-  const [open, setOpen] = useState<string | null>(null);
+  const [filter, setFilter] = useTabState('audit.filter', '');
+  const [failedOnly, setFailedOnly] = useTabState('audit.failedOnly', false);
+  const [open, setOpen] = useTabState<string | null>('audit.open', null);
 
   const load = useCallback(async () => {
     setError(null);
@@ -124,7 +125,9 @@ export function AuditLog() {
               <thead><tr><Th>{t('때')}</Th><Th>{t('사람')}</Th><Th>{t('동작')}</Th><Th>{t('대상')}</Th><Th>{t('결과')}</Th></tr></thead>
               <tbody>
                 {shown.map((entry, index) => {
+                  // 펼친 행은 탭에 남으므로 새 기록이 앞에 들어와도 같은 행을 가리키도록 순번 대신 기록 내용으로 구분한다.
                   const key = `${entry.at}-${index}`;
+                  const id = `${entry.at}|${entry.user}|${entry.action}|${entry.target}`;
                   return (
                   <Fragment key={key}>
                   <tr>
@@ -134,14 +137,14 @@ export function AuditLog() {
                     <Td label={t('대상')}>
                       <span className="block text-sm">{describeTarget(entry.target)}</span>{describeTarget(entry.target) !== entry.target ? <span className="break-all font-mono text-[11px] text-muted">{entry.target}</span> : null}
                       {entry.detail ? (
-                        <button type="button" onClick={() => setOpen(open === key ? null : key)} aria-expanded={open === key} className="mt-1 inline-flex items-center gap-1 text-xs text-accent hover:underline">
-                          {open === key ? <ChevronDown size={12} aria-hidden="true" /> : <ChevronRight size={12} aria-hidden="true" />}{t('바뀐 내용')}
+                        <button type="button" onClick={() => setOpen(open === id ? null : id)} aria-expanded={open === id} className="mt-1 inline-flex items-center gap-1 text-xs text-accent hover:underline">
+                          {open === id ? <ChevronDown size={12} aria-hidden="true" /> : <ChevronRight size={12} aria-hidden="true" />}{t('바뀐 내용')}
                         </button>
                       ) : null}
                     </Td>
                     <Td label={t('결과')}>{entry.ok ? <Badge tone="ok">{entry.status}</Badge> : <Badge tone={entry.status === 403 || entry.status === 401 ? 'warning' : 'danger'}>{entry.status === 403 ? t('거부') : entry.status === 401 ? t('실패') : entry.status}</Badge>}</Td>
                   </tr>
-                  {open === key && entry.detail ? (
+                  {open === id && entry.detail ? (
                     <tr><td colSpan={5} className="border-b border-line bg-head/40 px-3 py-2"><ChangeDetail detail={entry.detail} /></td></tr>
                   ) : null}
                   </Fragment>

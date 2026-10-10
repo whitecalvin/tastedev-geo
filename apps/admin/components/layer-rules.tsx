@@ -10,6 +10,7 @@ import { buttonClass, dangerButtonClass, inputClass, labelClass, primaryButtonCl
 import { activeServer, useServers } from '@/components/servers/server-store';
 import { k } from '@/lib/i18n/format';
 import { useT } from '@/lib/i18n/client';
+import { useTabState } from '@/lib/tab-state';
 
 // 데이터 접근 규칙 — 고른 연결의 /rest/security/acl/layers(GeoServer · 새 TASTEGEO)를 보고 고친다(app/api/tastegeo/security/layer-rules).
 // 규칙 이름은 워크스페이스.레이어.모드(r 읽기 · w 쓰기 · a 관리), * 는 모두. TASTEGEO 는 서비스 권한이 허락한 것을 규칙으로 좁히기만 한다.
@@ -30,11 +31,12 @@ export function LayerRules() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [workspace, setWorkspace] = useState('*');
-  const [layer, setLayer] = useState('*');
-  const [mode, setMode] = useState('r');
-  const [roles, setRoles] = useState('');
-  const [editing, setEditing] = useState<{ rule: string; roles: string } | null>(null);
+  // 새 규칙 입력 칸과 고치던 규칙은 탭에 남는다(다른 탭에 갔다 와도 그대로).
+  const [workspace, setWorkspace] = useTabState('layerRules.workspace', '*');
+  const [layer, setLayer] = useTabState('layerRules.layer', '*');
+  const [mode, setMode] = useTabState('layerRules.mode', 'r');
+  const [roles, setRoles] = useTabState('layerRules.roles', '');
+  const [editing, setEditing] = useTabState<{ rule: string; roles: string } | null>('layerRules.editing', null);
   const [confirm, setConfirm] = useState<string | null>(null);
 
   const load = useCallback(async () => {

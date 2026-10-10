@@ -11,6 +11,7 @@ import type { ApiErrorBody, NamedResource } from '@/lib/tastegeo/types';
 import { catalogHref } from '@/lib/servers/catalog-links';
 import { suggestStoreName, uploadApiUrl, uploadKindOf, validName } from '@/lib/tastegeo/data-upload';
 import { useT } from '@/lib/i18n/client';
+import { useTabState } from '@/lib/tab-state';
 
 // 데이터 올리기 — Shapefile(zip) · GeoPackage · GeoTIFF 파일을 끌어 놓거나 골라 올리면, 서버가 데이터 폴더에 저장하고
 // 저장소와 레이어를 만든다(GeoServer REST 의 file.shp · file.gpkg · file.geotiff).
@@ -20,23 +21,24 @@ const KIND_LABEL = { shapefile: 'Shapefile (zip)', geopackage: 'GeoPackage', geo
 export function DataUpload() {
   const t = useT();
   const [workspaces, setWorkspaces] = useState<NamedResource[]>([]);
-  const [workspace, setWorkspace] = useState('');
+  // 워크스페이스 · 저장소 이름 · 레이어 만들기 선택 · 올린 결과는 탭에 남는다. 고른 파일(File)은 남길 수 없어 다시 고른다.
+  const [workspace, setWorkspace] = useTabState('dataUpload.workspace', '');
   const [file, setFile] = useState<File | null>(null);
-  const [store, setStore] = useState('');
-  const [publish, setPublish] = useState(true);
+  const [store, setStore] = useTabState('dataUpload.store', '');
+  const [publish, setPublish] = useTabState('dataUpload.publish', true);
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const [result, setResult] = useState<{ store: string; layers: string[] } | null>(null);
+  const [result, setResult] = useTabState<{ store: string; layers: string[] } | null>('dataUpload.result', null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
     void fetch('/api/tastegeo/workspaces', { cache: 'no-store' })
       .then((response) => (response.ok ? response.json() as Promise<NamedResource[]> : []))
-      .then((list) => { if (alive) { setWorkspaces(list); setWorkspace((current) => current || list[0]?.name || ''); } })
+      .then((list) => { if (alive) { setWorkspaces(list); setWorkspace((current) => (current && list.some((one) => one.name === current) ? current : list[0]?.name || '')); } })
       .catch(() => undefined);
     return () => { alive = false; };
-  }, []);
+  }, [setWorkspace]);
 
   const kind = file ? uploadKindOf(file.name) : null;
   const choose = (picked: File | null | undefined) => {

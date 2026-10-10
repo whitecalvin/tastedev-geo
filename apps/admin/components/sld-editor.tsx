@@ -18,6 +18,7 @@ import { buttonClass, inputClass, labelClass, primaryButtonClass } from '@/lib/u
 import { useServers } from '@/components/servers/server-store';
 import { tabKey, useTabDirty } from '@/components/workspace-tabs';
 import { useT } from '@/lib/i18n/client';
+import { useTabState } from '@/lib/tab-state';
 
 /**
  * SLD 스타일 편집기 — 왼쪽은 코드, 오른쪽은 고른 레이어로 그린 지도와 범례(관리 화면 고도화 1단계).
@@ -48,8 +49,9 @@ export function SldEditor() {
   const initialWorkspace = params.get('workspace')?.slice(0, 160) || null;
   const initialName = params.get('name')?.slice(0, 160) ?? '';
 
-  const [workspace, setWorkspace] = useState<string | null>(initialWorkspace);
-  const [name, setName] = useState(initialName);
+  // 새 스타일의 이름 · 둘 곳은 탭에 남는다(코드는 아래 초안으로 남는다).
+  const [workspace, setWorkspace] = useTabState<string | null>('sldEditor.workspace', initialWorkspace);
+  const [name, setName] = useTabState('sldEditor.name', initialName);
   const [text, setText] = useState('');
   const [original, setOriginal] = useState<string | null>(create ? '' : null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -63,7 +65,11 @@ export function SldEditor() {
   // 새 스타일은 템플릿으로 시작한다.
   useEffect(() => {
     if (!create) return;
-    queueMicrotask(() => { const first = SLD_TEMPLATES[1].sld(initialName || 'new_style'); setText(first); setOriginal(''); });
+    // 다른 탭에 갔다 돌아왔으면 남은 초안부터.
+    let draft: string | null = null;
+    try { draft = sessionStorage.getItem(draftKey); } catch { draft = null; }
+    queueMicrotask(() => { const first = SLD_TEMPLATES[1].sld(initialName || 'new_style'); setText(draft || first); setOriginal(''); });
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 새 스타일을 열 때만(초안 열쇠는 그때의 것)
   }, [create, initialName]);
 
   // 있는 스타일은 SLD 원문을 받는다.
@@ -293,9 +299,10 @@ function CodePane({ text, onChange, disabled, onSave, onTemplate, onFile, onReve
 /** 미리보기 — 고른 레이어를 편집 중인 SLD(임시 스타일)로 그린 지도와 범례. */
 function PreviewPane({ text, styleWorkspace, workspaces }: { text: string; styleWorkspace: string | null; workspaces: NamedResource[] }) {
   const t = useT();
-  const [workspace, setWorkspace] = useState<string>(styleWorkspace ?? '');
+  // 미리볼 워크스페이스 · 레이어는 탭에 남는다. 임시 스타일은 화면을 떠나면 지우므로 미리보기 판(version)은 남기지 않는다.
+  const [workspace, setWorkspace] = useTabState<string>('sldEditor.previewWorkspace', styleWorkspace ?? '');
   const [layers, setLayers] = useState<NamedResource[]>([]);
-  const [layer, setLayer] = useState('');
+  const [layer, setLayer] = useTabState('sldEditor.previewLayer', '');
   const [bbox, setBbox] = useState<[number, number, number, number] | null>(null);
   const [version, setVersion] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -305,7 +312,7 @@ function PreviewPane({ text, styleWorkspace, workspaces }: { text: string; style
   // 임시 스타일이 올라간 워크스페이스(그리기용 — ref 는 정리용).
   const [previewAt, setPreviewAt] = useState<string | null>(null);
 
-  useEffect(() => { if (!workspace && workspaces[0]) queueMicrotask(() => setWorkspace(styleWorkspace ?? workspaces[0].name)); }, [workspace, workspaces, styleWorkspace]);
+  useEffect(() => { if (!workspace && workspaces[0]) queueMicrotask(() => setWorkspace(styleWorkspace ?? workspaces[0].name)); }, [workspace, workspaces, styleWorkspace, setWorkspace]);
 
   useEffect(() => {
     if (!workspace) return;
@@ -320,7 +327,7 @@ function PreviewPane({ text, styleWorkspace, workspaces }: { text: string; style
       })
       .catch(() => { if (alive) setLayers([]); });
     return () => { alive = false; };
-  }, [workspace]);
+  }, [workspace, setLayer]);
 
   // 범위는 WMS Capabilities 에서(레이어 상세와 같은 규칙).
   useEffect(() => {

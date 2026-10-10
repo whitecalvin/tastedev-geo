@@ -19,6 +19,7 @@ import { Loading, Notice } from '@/components/ui/notice';
 import { buttonClass, codeAreaClass, dangerButtonClass, dangerSolidButtonClass, dialogClass, iconButtonClass, inputClass, labelClass, primaryButtonClass } from '@/lib/ui';
 import { JsonViewer } from './json-viewer';
 import { useT } from '@/lib/i18n/client';
+import { useTabState } from '@/lib/tab-state';
 
 type Scope = { workspace?: string; store?: string };
 const PAGE_SIZE = 20;
@@ -35,21 +36,25 @@ function apiUrl(resource: ResourceId, scope: Scope, name?: string, extra?: Recor
 export function ResourceManager({ resource }: { resource: ResourceId }) {
   const t = useT();
   const definition = resourceDefinitions[resource];
-  const [scope, setScope] = useState<Scope>({});
+  // 범위 · 찾기 · 쪽 · 고른 줄 · 체크 · 열린 편집 창은 탭에 남는다(다른 탭에 갔다 와도 그대로).
+  const [scope, setScope] = useTabState<Scope>('resource.scope', {});
   const [workspaces, setWorkspaces] = useState<NamedResource[]>([]);
   const [items, setItems] = useState<NamedResource[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<ApiErrorBody | null>(null);
-  const [query, setQuery] = useState('');
-  const [page, setPage] = useState(1);
+  const [query, setQuery] = useTabState('resource.query', '');
+  const [page, setPage] = useTabState('resource.page', 1);
   const [selected, setSelected] = useState<{ name: string; value: unknown } | null>(null);
   // 트리에서 고른 항목 — 상세 창을 덮어 띄우지 않고 표에서 그 줄을 칠해 보인다(속성은 오른쪽 속성 판). 상세 창은 이름을 누를 때만.
-  const [focused, setFocused] = useState<string | null>(null);
+  const [focused, setFocused] = useTabState<string | null>('resource.focused', null);
   // 묶음 작업 — 체크 칸으로 여러 개 고르고 한 번에 지우기 · (레이어) 기본 스타일 바꾸기(components/bulk-actions.tsx).
-  const [checked, setChecked] = useState<Set<string>>(new Set());
+  // 탭 상태는 JSON 으로 남기므로 배열로 두고, 화면에서는 Set 으로 쓴다.
+  const [checkedList, setCheckedList] = useTabState<string[]>('resource.checked', []);
+  const checked = useMemo(() => new Set(checkedList), [checkedList]);
+  const setChecked = useCallback((next: Set<string> | ((current: Set<string>) => Set<string>)) => setCheckedList((current) => [...(typeof next === 'function' ? next(new Set(current)) : next)]), [setCheckedList]);
   const servers = useServers();
   // 편집 — view 가 form 이면 양식 칸(values)이, json 이면 글(text)이 지금 값이다. 바꿀 때 서로 옮긴다.
-  const [editor, setEditor] = useState<{ mode: 'create' | 'edit'; name: string; text: string; view: 'form' | 'json'; values: FormValues } | null>(null);
+  const [editor, setEditor] = useTabState<{ mode: 'create' | 'edit'; name: string; text: string; view: 'form' | 'json'; values: FormValues } | null>('resource.editor', null);
   const [formIssues, setFormIssues] = useState<Array<{ field: string; message: string }>>([]);
   const [danger, setDanger] = useState<{ name: string; confirmation: string; recurse: boolean } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -65,12 +70,20 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
   const queryAction = rawAction === 'create' || rawAction === 'edit' || rawAction === 'delete' ? rawAction : null;
   const [pending, setPending] = useState<{ name: string | null; action: 'open' | 'create' | 'edit' | 'delete' } | null>(null);
   const firstQuery = useRef(true);
+  // 이 탭에서 주소의 범위 · 이름을 이미 받았으면(다른 탭에 갔다 돌아옴) 남은 범위 · 고른 줄을 덮어쓰지 않는다.
+  const [appliedQuery, setAppliedQuery] = useTabState('resource.appliedQuery', '');
+  const appliedQueryRef = useRef(appliedQuery);
+  useEffect(() => { appliedQueryRef.current = appliedQuery; }, [appliedQuery]);
   useEffect(() => {
     const initial = firstQuery.current;
     firstQuery.current = false;
     if (!initial && !queryAction) { queueMicrotask(() => setFocused(queryName)); return; }
+    const queryKey = JSON.stringify([queryWorkspace ?? '', queryStore ?? '', queryName ?? '']);
+    const restored = !queryAction && appliedQueryRef.current === queryKey;
     queueMicrotask(() => {
-      if (queryWorkspace || queryStore) setScope({ workspace: queryWorkspace, store: queryStore });
+      if (restored) return;
+      setAppliedQuery(queryKey);
+      if (queryWorkspace || queryStore) { setScope({ workspace: queryWorkspace, store: queryStore }); setChecked(new Set()); }
       if (queryAction) setPending({ name: queryName, action: queryAction });
       else if (queryName) setPending({ name: queryName, action: 'open' });
     });
@@ -80,11 +93,10 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
       const text = next.toString();
       window.history.replaceState(null, '', `${window.location.pathname}${text ? `?${text}` : ''}`);
     }
-  }, [queryWorkspace, queryStore, queryName, queryAction, rawAction]);
+  }, [queryWorkspace, queryStore, queryName, queryAction, rawAction, setFocused, setScope, setChecked, setAppliedQuery]);
 
-  useEffect(() => { queueMicrotask(() => setChecked(new Set())); }, [scope.workspace, scope.store]);
   const scopeReady = definition.scope === 'none' || Boolean(scope.workspace && (definition.scope !== 'workspace-store' || scope.store));
-  useEffect(() => { fetch('/api/tastegeo/workspaces').then((response) => response.ok ? response.json() as Promise<NamedResource[]> : Promise.resolve([] as NamedResource[])).then((value) => { setWorkspaces(value); if (value[0]?.name) setScope((current) => (current.workspace ? current : { ...current, workspace: value[0].name })); }).catch(() => undefined); }, [scope.workspace]);
+  useEffect(() => { fetch('/api/tastegeo/workspaces').then((response) => response.ok ? response.json() as Promise<NamedResource[]> : Promise.resolve([] as NamedResource[])).then((value) => { setWorkspaces(value); if (value[0]?.name) setScope((current) => (current.workspace ? current : { ...current, workspace: value[0].name })); }).catch(() => undefined); }, [scope.workspace, setScope]);
 
   const load = useCallback(async () => {
     if (!scopeReady) { setItems([]); return; }
@@ -109,7 +121,7 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
       setPage(Math.floor(index / PAGE_SIZE) + 1);
       window.setTimeout(() => document.querySelector(`[data-row="${CSS.escape(focused)}"]`)?.scrollIntoView({ block: 'nearest' }), 0);
     });
-  }, [focused, filtered]);
+  }, [focused, filtered, setPage]);
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const pageItems = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
@@ -208,8 +220,8 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
 
     <section aria-label={t('{0} 목록', definition.label)} className="min-w-0">
       <div className="flex flex-col gap-3 border-b border-line pb-3 sm:flex-row sm:flex-wrap sm:items-end">
-        {definition.scope !== 'none' ? <label className={labelClass}><span className="text-xs font-normal text-muted">{t('워크스페이스')}</span><select value={scope.workspace ?? ''} onChange={(event) => { setPage(1); setScope({ workspace: event.target.value, store: undefined }); }} className={`${inputClass} min-w-44`}><option value="">{t('선택')}</option>{workspaces.map((item) => <option value={item.name} key={item.name}>{item.name}</option>)}</select></label> : null}
-        {definition.scope === 'workspace-store' ? <label className={labelClass}><span className="text-xs font-normal text-muted">{storeLabel}</span><input value={scope.store ?? ''} onChange={(event) => { setPage(1); setScope((current) => ({ ...current, store: event.target.value })); }} placeholder={t('{0} 이름', storeLabel)} className={`${inputClass} min-w-52`} /></label> : null}
+        {definition.scope !== 'none' ? <label className={labelClass}><span className="text-xs font-normal text-muted">{t('워크스페이스')}</span><select value={scope.workspace ?? ''} onChange={(event) => { setPage(1); setChecked(new Set()); setScope({ workspace: event.target.value, store: undefined }); }} className={`${inputClass} min-w-44`}><option value="">{t('선택')}</option>{workspaces.map((item) => <option value={item.name} key={item.name}>{item.name}</option>)}</select></label> : null}
+        {definition.scope === 'workspace-store' ? <label className={labelClass}><span className="text-xs font-normal text-muted">{storeLabel}</span><input value={scope.store ?? ''} onChange={(event) => { setPage(1); setChecked(new Set()); setScope((current) => ({ ...current, store: event.target.value })); }} placeholder={t('{0} 이름', storeLabel)} className={`${inputClass} min-w-52`} /></label> : null}
         <label className={`${labelClass} sm:ml-auto sm:w-72`}><span className="text-xs font-normal text-muted">{t('이름 찾기')}</span><span className="relative"><Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" /><input value={query} onChange={(event) => { setPage(1); setQuery(event.target.value); }} placeholder={t('이름')} className={`${inputClass} w-full pl-8`} /></span></label>
       </div>
 

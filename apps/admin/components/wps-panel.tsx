@@ -12,6 +12,7 @@ import { buttonClass, iconButtonClass, primaryButtonClass } from '@/lib/ui';
 import { k } from '@/lib/i18n/format';
 import { useServers } from '@/components/servers/server-store';
 import { useT } from '@/lib/i18n/client';
+import { useTabState } from '@/lib/tab-state';
 
 // WPS — 고른 서버의 공정(TASTEGEO 의 JTS: 기하 공정)을 골라 입력을 넣고 실행해 본다(app/api/tastegeo/wps).
 // 기하는 WKT 나 GeoJSON 으로 넣고, 여러 개 받는 입력은 한 줄에 하나씩 쓴다. 피처 입력(vec:)은 레이어 이름을 쓴다.
@@ -37,15 +38,20 @@ export function WpsPanel() {
   const t = useT();
   const servers = useServers();
   const [processes, setProcesses] = useState<WpsProcess[] | null>(null);
-  const [selected, setSelected] = useState('');
+  // 고른 공정 · 입력값 · 결과 형식 · 마지막 결과는 탭에 남는다. 입력값과 결과는 공정마다(다른 공정을 고르면 빈 값부터).
+  const [selected, setSelected] = useTabState('wps.process', '');
   const [description, setDescription] = useState<WpsDescription | null>(null);
-  const [values, setValues] = useState<Record<string, string>>({});
-  const [format, setFormat] = useState<'wkt' | 'json'>('wkt');
-  const [result, setResult] = useState<string | null>(null);
+  const [inputs, setInputs] = useTabState<{ process: string; values: Record<string, string> }>('wps.values', { process: '', values: {} });
+  const values = inputs.process === selected ? inputs.values : {};
+  const setValue = (id: string, value: string) => setInputs((current) => ({ process: selected, values: { ...(current.process === selected ? current.values : {}), [id]: value } }));
+  const [format, setFormat] = useTabState<'wkt' | 'json'>('wps.format', 'wkt');
+  const [output, setOutput] = useTabState<{ process: string; text: string } | null>('wps.result', null);
+  const result = output && output.process === selected ? output.text : null;
+  const setResult = (text: string | null) => setOutput(text === null ? null : { process: selected, text });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // 백그라운드 실행(storeExecuteResponse) — 목록은 끝나지 않은 것이 있으면 2초마다 새로 읽는다.
-  const [stored, setStored] = useState(false);
+  const [stored, setStored] = useTabState('wps.stored', false);
   const [executions, setExecutions] = useState<WpsExecution[] | null>(null);
   const [viewing, setViewing] = useState<(WpsExecutionStatus & { id: string }) | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -87,7 +93,7 @@ export function WpsPanel() {
     const list = await response.json() as WpsProcess[];
     setProcesses(list);
     setSelected((current) => (list.some((one) => one.id === current) ? current : list[0]?.id ?? ''));
-  }, [t]);
+  }, [t, setSelected]);
   useEffect(() => {
     let alive = true;
     void (async () => { if (alive) await load(); })();
@@ -101,8 +107,8 @@ export function WpsPanel() {
       const response = await fetch(`/api/tastegeo/wps?identifier=${encodeURIComponent(selected)}`, { cache: 'no-store' }).catch(() => null);
       if (!alive) return;
       if (!response?.ok) { setDescription(null); if (response) setError(await errorOf(response)); return; }
+      // 입력값 · 결과는 공정마다 따로 남으므로 여기서 지우지 않는다(돌아왔을 때 그대로 보이게).
       setDescription(await response.json() as WpsDescription);
-      setValues({}); setResult(null);
     })();
     return () => { alive = false; };
   }, [selected]);
@@ -160,15 +166,15 @@ export function WpsPanel() {
                     {input.kind === 'features' ? (
                       <>
                         <input className={`${fieldClass} font-mono`} placeholder="topp:states" spellCheck={false}
-                          value={values[input.id] ?? ''} onChange={(event) => setValues((current) => ({ ...current, [input.id]: event.target.value }))} />
+                          value={values[input.id] ?? ''} onChange={(event) => setValue(input.id, event.target.value)} />
                         <span className="text-xs text-muted">{t('레이어 이름(작업공간:레이어) — 서버가 내 권한으로 그 레이어의 피처를 읽어 씁니다.')}</span>
                       </>
                     ) : input.kind === 'geometry' ? (
                       <textarea className={`${fieldClass} font-mono`} rows={input.max === 1 ? 3 : 5} spellCheck={false}
                         placeholder={input.max === 1 ? 'POLYGON((0 0, 2 0, 2 2, 0 2, 0 0))' : 'POLYGON((0 0, 2 0, 2 2, 0 2, 0 0))\nPOLYGON((1 1, 3 1, 3 3, 1 3, 1 1))'}
-                        value={values[input.id] ?? ''} onChange={(event) => setValues((current) => ({ ...current, [input.id]: event.target.value }))} />
+                        value={values[input.id] ?? ''} onChange={(event) => setValue(input.id, event.target.value)} />
                     ) : (
-                      <input className={fieldClass} value={values[input.id] ?? ''} onChange={(event) => setValues((current) => ({ ...current, [input.id]: event.target.value }))} />
+                      <input className={fieldClass} value={values[input.id] ?? ''} onChange={(event) => setValue(input.id, event.target.value)} />
                     )}
                   </label>
                 ))}

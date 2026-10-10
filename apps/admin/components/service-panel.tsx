@@ -11,6 +11,7 @@ import { buttonClass, codeAreaClass, iconButtonClass, primaryButtonClass } from 
 import { JsonViewer } from './json-viewer';
 import { StatusBadge } from './status-badge';
 import { useT } from '@/lib/i18n/client';
+import { useTabState } from '@/lib/tab-state';
 
 export function ServicePanel({ service }: { service: ServiceId }) {
   const t = useT();
@@ -19,8 +20,9 @@ export function ServicePanel({ service }: { service: ServiceId }) {
   const [capabilities, setCapabilities] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [editing, setEditing] = useState(false);
-  const [text, setText] = useState('');
+  // 수정 중인지와 고치던 설정 JSON 은 탭에 남는다(다시 불러와도 고치던 글은 덮어쓰지 않는다).
+  const [editing, setEditing] = useTabState('servicePanel.editing', false);
+  const [text, setText] = useTabState('servicePanel.draft', '');
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<{ tone: 'ok' | 'warning' | 'danger'; text: string } | null>(null);
 
@@ -34,7 +36,7 @@ export function ServicePanel({ service }: { service: ServiceId }) {
       const settingsBody = await settingsResponse.text();
       const capabilityBody = await capabilityResponse.text();
       if (!settingsResponse.ok) { let parsed; try { parsed = JSON.parse(settingsBody); } catch {} throw new Error(parsed?.message ?? settingsBody); }
-      setSettings(JSON.parse(settingsBody)); setText(JSON.stringify(JSON.parse(settingsBody), null, 2));
+      setSettings(JSON.parse(settingsBody));
       setCapabilities(capabilityResponse.ok ? capabilityBody : '');
       if (!capabilityResponse.ok) setNotice({ tone: 'warning', text: t('Capabilities 를 가져오지 못했습니다. 설정 조회는 쓸 수 있습니다.') });
     } catch (caught) { setError(caught instanceof Error ? caught.message : t('서비스 정보를 불러오지 못했습니다.')); }
@@ -70,7 +72,7 @@ export function ServicePanel({ service }: { service: ServiceId }) {
 
       {loading ? <Loading /> : error ? <Notice tone="danger" title={t('서비스 사용 불가')}>{t(error)}</Notice> : (
         <div className="grid gap-8 xl:grid-cols-[.9fr_1.1fr]">
-          <Section title={t('서비스 설정')} aside={editing ? null : <button type="button" onClick={() => setEditing(true)} className="inline-flex items-center gap-1 text-accent hover:underline"><Pencil size={12} aria-hidden="true" />{t('수정')}</button>}>
+          <Section title={t('서비스 설정')} aside={editing ? null : <button type="button" onClick={() => { setText(JSON.stringify(settings, null, 2)); setEditing(true); }} className="inline-flex items-center gap-1 text-accent hover:underline"><Pencil size={12} aria-hidden="true" />{t('수정')}</button>}>
             {editing ? (
               <div className="flex flex-col gap-3">
                 <textarea value={text} onChange={(event) => setText(event.target.value)} onKeyDown={(event) => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); if (!saving) void save(); } }} title={t('Ctrl+S 저장')} spellCheck={false} aria-label={t('{0} 설정 JSON', config.label)} className={`${codeAreaClass} h-[430px]`} />

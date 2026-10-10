@@ -13,6 +13,7 @@ import { Notice } from '@/components/ui/notice';
 import { buttonClass, dangerSolidButtonClass, dialogClass, inputClass, labelClass, primaryButtonClass } from '@/lib/ui';
 import { activeServer, refreshServers, useServers } from '@/components/servers/server-store';
 import { currentTag, useT } from '@/lib/i18n/client';
+import { useTabState } from '@/lib/tab-state';
 
 type Tone = { tone: 'ok' | 'danger' | 'warning'; text: string };
 
@@ -42,8 +43,8 @@ export function Backup() {
   const servers = useServers();
   const server = activeServer(servers);
   const tastegeo = server?.kind === 'tastegeo';
-  const [withState, setWithState] = useState(true);
-  const [withConnections, setWithConnections] = useState(true);
+  const [withState, setWithState] = useTabState('backup.withState', true);
+  const [withConnections, setWithConnections] = useTabState('backup.withConnections', true);
   const [busy, setBusy] = useState<'download' | 'check' | 'restore' | null>(null);
   const [notice, setNotice] = useState<Tone | null>(null);
   const [loaded, setLoaded] = useState<{ name: string; bundle: BackupBundle } | null>(null);

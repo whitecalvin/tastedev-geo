@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ArrowLeft, ArrowRight, Check, ChevronRight, CircleAlert, Database, File, FileBox, Folder, FolderOpen, Image as ImageIcon, LoaderCircle, Plus, Trash2 } from 'lucide-react';
 import type { ApiErrorBody, NamedResource } from '@/lib/tastegeo/types';
@@ -18,6 +18,7 @@ import { activeServer, useServers } from '@/components/servers/server-store';
 import { refreshServerTree } from '@/components/servers/server-explorer';
 import { useT } from '@/lib/i18n/client';
 import { k } from '@/lib/i18n/format';
+import { useTabState } from '@/lib/tab-state';
 
 /**
  * 저장소 마법사 — JSON 을 쓰지 않고 데이터스토어 · 커버리지스토어를 만들고 레이어를 게시한다(관리 화면 고도화 1단계).
@@ -47,27 +48,34 @@ export function StoreWizard() {
   const server = activeServer(servers);
   const serverKind = server?.kind ?? 'tastegeo';
 
-  const [step, setStep] = useState(0);
+  // 단계 · 입력 · 게시할 레이어 · 만들기 결과는 탭에 남는다. 비밀번호는 남기지 않는다(이 화면에만 둔다).
+  const [step, setStep] = useTabState('storeWizard.step', 0);
   const [workspaces, setWorkspaces] = useState<NamedResource[] | null>(null);
-  const [input, setInput] = useState<WizardInput>({
+  const [saved, setSaved] = useTabState<WizardInput>('storeWizard.input', {
     serverKind, choice: params.get('kind') === 'raster' ? 'geotiff' : 'shapefile', workspace: params.get('workspace') ?? '', storeName: '', path: '', postgis: EMPTY_POSTGIS,
   });
-  const [shapefiles, setShapefiles] = useState<string[]>([]);
-  const [items, setItems] = useState<Array<PublishItem & { include: boolean }>>([]);
+  const [password, setPassword] = useState('');
+  const input = useMemo<WizardInput>(() => ({ ...saved, postgis: { ...saved.postgis, password } }), [saved, password]);
+  const [shapefiles, setShapefiles] = useTabState<string[]>('storeWizard.shapefiles', []);
+  const [items, setItems] = useTabState<Array<PublishItem & { include: boolean }>>('storeWizard.items', []);
   const [problems, setProblems] = useState<string[]>([]);
-  const [run, setRun] = useState<RunState[] | null>(null);
+  const [run, setRun] = useTabState<RunState[] | null>('storeWizard.run', null);
   const [running, setRunning] = useState(false);
 
   useEffect(() => {
     fetch('/api/tastegeo/workspaces', { cache: 'no-store' })
       .then((response) => (response.ok ? response.json() as Promise<NamedResource[]> : Promise.resolve([])))
-      .then((list) => { setWorkspaces(list); setInput((current) => (current.workspace || !list[0] ? current : { ...current, workspace: list[0].name })); })
+      .then((list) => { setWorkspaces(list); setSaved((current) => (current.workspace || !list[0] ? current : { ...current, workspace: list[0].name })); })
       .catch(() => setWorkspaces([]));
-  }, []);
+  }, [setSaved]);
 
   const full = { ...input, serverKind };
   const choice = STORE_CHOICES.find((one) => one.id === input.choice)!;
-  const set = (patch: Partial<WizardInput>) => { setInput((current) => ({ ...current, ...patch })); setProblems([]); };
+  const set = (patch: Partial<WizardInput>) => {
+    // 비밀번호는 탭 상태에서 빼고 이 화면의 상태로만 둔다.
+    if (patch.postgis) { setPassword(patch.postgis.password); patch = { ...patch, postgis: { ...patch.postgis, password: '' } }; }
+    setSaved((current) => ({ ...current, ...patch })); setProblems([]);
+  };
 
   const next = () => {
     if (step === 0 && !input.workspace) { setProblems([t('워크스페이스를 고르세요. 없으면 워크스페이스부터 만드세요.')]); return; }

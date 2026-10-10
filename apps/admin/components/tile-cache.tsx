@@ -16,6 +16,7 @@ import { activeServer, useServers } from '@/components/servers/server-store';
 import { GridSets } from '@/components/gridsets';
 import { currentTag, useT } from '@/lib/i18n/client';
 import { k } from '@/lib/i18n/format';
+import { useTabState } from '@/lib/tab-state';
 
 /**
  * 타일 캐시 — GeoWebCache REST 로 캐시하는 레이어를 보고, 타일을 미리 만들고(seed) · 다시 만들고(reseed) · 비운다(truncate).
@@ -45,9 +46,10 @@ export function TileCache() {
   const [unsupported, setUnsupported] = useState<string | null>(null);
   const [quota, setQuota] = useState<DiskQuota | null>(null);
   const [tasks, setTasks] = useState<SeedTask[]>([]);
-  const [filter, setFilter] = useState('');
-  const [page, setPage] = useState(1);
-  const [open, setOpen] = useState<string | null>(null);
+  // 거르기 · 쪽 · 펼친 레이어는 탭에 남는다(다른 탭에 갔다 와도 그대로).
+  const [filter, setFilter] = useTabState('tileCache.filter', '');
+  const [page, setPage] = useTabState('tileCache.page', 1);
+  const [open, setOpen] = useTabState<string | null>('tileCache.open', null);
   const [configs, setConfigs] = useState<Record<string, CachedLayerConfig | 'loading' | string>>({});
   const [dialog, setDialog] = useState<{ layer: string; mode: SeedType | 'mass' } | null>(null);
   const [notice, setNotice] = useState<{ tone: 'ok' | 'danger'; text: string } | null>(null);
@@ -75,14 +77,20 @@ export function TileCache() {
     return () => window.clearInterval(timer);
   }, [loadTasks, unsupported]);
 
-  const openConfig = async (layer: string) => {
-    setOpen((current) => (current === layer ? null : layer));
-    if (configs[layer] && typeof configs[layer] !== 'string') return;
+  const fetchConfig = useCallback(async (layer: string) => {
     setConfigs((current) => ({ ...current, [layer]: 'loading' }));
     const response = await gwc(`layers/${encodeURIComponent(layer)}.json`);
     const parsed = response.ok ? parseLayerConfig(await response.json().catch(() => null)) : null;
     setConfigs((current) => ({ ...current, [layer]: parsed ?? (response.ok ? t('설정을 읽지 못했습니다.') : `HTTP ${response.status}`) }));
+  }, [t]);
+  const openConfig = async (layer: string) => {
+    setOpen((current) => (current === layer ? null : layer));
+    if (configs[layer] && typeof configs[layer] !== 'string') return;
+    await fetchConfig(layer);
   };
+  // 탭에 돌아와 펼친 레이어가 남아 있으면 그 설정을 다시 받는다.
+  const restoredOpen = open !== null && configs[open] === undefined ? open : null;
+  useEffect(() => { if (restoredOpen) queueMicrotask(() => void fetchConfig(restoredOpen)); }, [restoredOpen, fetchConfig]);
 
   const reloadConfig = async (layer: string) => {
     const response = await gwc(`layers/${encodeURIComponent(layer)}.json`);
@@ -223,8 +231,10 @@ export function TileCache() {
 /** 레이어 만료 · 용량 한도(TASTEGEO) — 펼친 레이어 줄 안에서 고친다. 0 이면 없음. */
 function LayerSettings({ layer, config, onSaved, onFailed }: { layer: string; config: CachedLayerConfig; onSaved: (text: string) => void; onFailed: (text: string) => void }) {
   const t = useT();
-  const [hours, setHours] = useState(String(expireHours(config.expireCache ?? 0)));
-  const [megabytes, setMegabytes] = useState(String(Math.round(((config.quotaBytes ?? 0) / 1024 / 1024) * 100) / 100));
+  // 고치던 값은 레이어 · 저장된 설정마다 탭에 남는다(설정이 바뀌면 새 값부터).
+  const version = `${layer}|${config.expireCache ?? 0}|${config.quotaBytes ?? 0}`;
+  const [hours, setHours] = useTabState(`tileCache.hours.${version}`, String(expireHours(config.expireCache ?? 0)));
+  const [megabytes, setMegabytes] = useTabState(`tileCache.megabytes.${version}`, String(Math.round(((config.quotaBytes ?? 0) / 1024 / 1024) * 100) / 100));
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const save = async () => {
