@@ -512,6 +512,11 @@ test('탭을 오가도 화면에서 고른 값이 그대로 남는다(지도 미
   await expect(page).toHaveURL(/\/admin\/dashboard/);
   await tabs.nth(1).click();
   await expect(page).toHaveURL(/\/admin\/map-preview/);
+  // 돌아온 바로 그때도 고른 레이어가 칸에 있고, 「고르세요」 안내가 잠깐도 보이지 않는다.
+  for (let check = 0; check < 10; check += 1) {
+    expect(await page.getByText('미리 볼 레이어를 고르세요').isVisible()).toBe(false);
+    await page.waitForTimeout(50);
+  }
   await expect(workspace).toHaveValue('sf');
   await expect(layer).toHaveValue('layers-2');
   // 새로 고쳐도(이 브라우저 탭 안에서는) 남는다.

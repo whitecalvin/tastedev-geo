@@ -23,12 +23,17 @@ export function MapPreview() {
   const layerRef = useRef<import('ol/layer/Image').default<import('ol/source/ImageWMS').default> | null>(null);
   // 지도가 만들어진 뒤 레이어 설정 효과를 한 번 더 돌린다(그 전에 고른 레이어도 켜지게).
   const [mapReady, setMapReady] = useState(false);
-  const [workspaces, setWorkspaces] = useState<NamedResource[]>([]);
+  // 목록도 마지막으로 받은 것을 탭에 남겨, 돌아왔을 때 다시 받는 동안 빈 칸 · 안내가 번쩍이지 않게 한다.
+  const [workspaces, setWorkspaces] = useTabState<NamedResource[]>('mapPreview.workspaces', []);
   // 고른 것 · 지도 위치 · 조회 결과는 탭에 남는다(다른 탭에 갔다 와도 그대로).
   const [workspace, setWorkspace] = useTabState('workspace', '');
-  const [layers, setLayers] = useState<NamedResource[]>([]);
-  const [styles, setStyles] = useState<NamedResource[]>([]);
+  const [layers, setLayers] = useTabState<{ workspace: string; items: NamedResource[] } | null>('mapPreview.layers', null);
+  const [styles, setStyles] = useTabState<NamedResource[]>('mapPreview.styles', []);
   const [layer, setLayer] = useTabState('layer', ''); const [style, setStyle] = useTabState('style', ''); const [opacity, setOpacity] = useTabState('opacity', 100); const [visible, setVisible] = useTabState('visible', true); const [loading, setLoading] = useState(true); const [mapError, setMapError] = useState(''); const [featureInfo, setFeatureInfo] = useTabState<unknown>('featureInfo', null); const [requestUrl, setRequestUrl] = useTabState('requestUrl', '');
+  // 고른 워크스페이스의 레이어 목록을 받았는지 — 받기 전에는 「고르세요」 안내를 보이지 않는다.
+  const layersLoaded = layers?.workspace === workspace;
+  // 받기 전에도 고른 레이어는 칸에 보이게 그 이름을 넣어 둔다.
+  const layerOptions = layersLoaded ? layers.items : layer ? [{ name: layer }] : [];
   const [view, setView] = useTabState<{ center: number[]; zoom: number } | null>('view', null);
   const viewRef = useRef(view);
   useEffect(() => { viewRef.current = view; }, [view]);
@@ -42,16 +47,16 @@ export function MapPreview() {
   const qualifiedLayer = workspace && layer ? `${workspace}:${layer}` : '';
   const chosen = useMemo(() => (picked.layer === qualifiedLayer ? picked.values : {}), [picked, qualifiedLayer]);
 
-  useEffect(() => { fetch('/api/tastegeo/workspaces').then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.json() as Promise<NamedResource[]>; }).then((value) => { const items = Array.isArray(value) ? value : []; setWorkspaces(items); setWorkspace((current) => (current && items.some((item) => item.name === current) ? current : items[0]?.name ?? '')); }).catch(() => setMapError(t('워크스페이스를 불러오지 못했습니다.'))); }, [t, setWorkspace]);
+  useEffect(() => { fetch('/api/tastegeo/workspaces').then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.json() as Promise<NamedResource[]>; }).then((value) => { const items = Array.isArray(value) ? value : []; setWorkspaces(items); setWorkspace((current) => (current && items.some((item) => item.name === current) ? current : items[0]?.name ?? '')); }).catch(() => setMapError(t('워크스페이스를 불러오지 못했습니다.'))); }, [t, setWorkspace, setWorkspaces]);
   useEffect(() => {
     if (!workspace) return;
     Promise.all([
       fetch(`/api/tastegeo/catalog/layers?workspace=${encodeURIComponent(workspace)}`).then((response) => response.json()),
       fetch(`/api/tastegeo/catalog/styles?workspace=${encodeURIComponent(workspace)}`).then((response) => response.json()),
-    ]).then(([layerPayload, stylePayload]) => { const layerItems = extractResourceList('layers', layerPayload); const styleItems = extractResourceList('styles', stylePayload); setLayers(layerItems); setStyles(styleItems);
+    ]).then(([layerPayload, stylePayload]) => { const layerItems = extractResourceList('layers', layerPayload); const styleItems = extractResourceList('styles', stylePayload); setLayers({ workspace, items: layerItems }); setStyles(styleItems);
       // 남은 고른 값이 이 워크스페이스에 있으면 그대로, 없으면 첫 레이어 · 기본 스타일.
       setLayer((current) => (current && layerItems.some((item) => item.name === current) ? current : layerItems[0]?.name ?? '')); setStyle((current) => (current && styleItems.some((item) => item.name === current) ? current : '')); }).catch(() => setMapError(t('레이어 정보를 불러오지 못했습니다.')));
-  }, [workspace, t, setLayer, setStyle]);
+  }, [workspace, t, setLayer, setStyle, setLayers, setStyles]);
 
   useEffect(() => {
     let disposed = false;
@@ -94,7 +99,7 @@ export function MapPreview() {
       <Section title={t('레이어 설정')}>
         <div className="flex flex-col gap-4">
           <label className={labelClass}>{t('워크스페이스')}<select value={workspace} onChange={(event) => { setWorkspace(event.target.value); setFeatureInfo(null); setRequestUrl(''); }} className={inputClass}><option value="">{t('선택')}</option>{workspaces.map((item) => <option key={item.name}>{item.name}</option>)}</select></label>
-          <label className={labelClass}>{t('레이어')}<select value={layer} onChange={(event) => setLayer(event.target.value)} className={inputClass}><option value="">{t('선택')}</option>{layers.map((item) => <option key={item.name}>{item.name}</option>)}</select></label>
+          <label className={labelClass}>{t('레이어')}<select value={layer} onChange={(event) => setLayer(event.target.value)} className={inputClass}><option value="">{t('선택')}</option>{layerOptions.map((item) => <option key={item.name}>{item.name}</option>)}</select></label>
           <label className={labelClass}>{t('스타일')}<select value={style} onChange={(event) => setStyle(event.target.value)} className={inputClass}><option value="">{t('기본 스타일')}</option>{styles.map((item) => <option key={item.name}>{item.name}</option>)}</select></label>
           {dimensions.length ? <div className="flex flex-col gap-1"><DimensionPicker dimensions={dimensions} chosen={chosen} onChange={(name, value) => setPicked({ layer: qualifiedLayer, values: { ...chosen, [name]: value } })} /></div> : null}
           <label className={labelClass}><span className="flex justify-between">{t('투명도')}<span className="num font-mono font-normal text-muted">{opacity}%</span></span><input type="range" min="0" max="100" value={opacity} onChange={(event) => setOpacity(Number(event.target.value))} className="w-full accent-[var(--accent)]" /></label>
@@ -108,7 +113,7 @@ export function MapPreview() {
       <Section title={layer ? `${workspace}:${layer}` : t('레이어를 고르세요')} aside={<span className="inline-flex items-center gap-2">{loading ? <span className="text-accent">{t('불러오는 중…')}</span> : null}EPSG:3857 · PNG · WMS 1.3.0</span>}>
         <div className="relative h-[min(64vh,680px)] min-h-[440px] border border-line bg-[var(--bg-deep)]">
           <div ref={mapElement} className="h-full w-full" />
-          {!layer ? <div className="pointer-events-none absolute inset-0 grid place-items-center bg-[var(--bg-deep)]/80 text-center"><div><Layers3 className="mx-auto text-muted" aria-hidden="true" /><p className="mt-3 text-sm font-semibold">{t('미리 볼 레이어를 고르세요')}</p></div></div> : null}
+          {!layer && layersLoaded ? <div className="pointer-events-none absolute inset-0 grid place-items-center bg-[var(--bg-deep)]/80 text-center"><div><Layers3 className="mx-auto text-muted" aria-hidden="true" /><p className="mt-3 text-sm font-semibold">{t('미리 볼 레이어를 고르세요')}</p></div></div> : null}
           {mapError ? <div className="absolute bottom-4 left-4 right-4"><Notice tone="danger">{t(mapError)}</Notice></div> : null}
         </div>
       </Section>
