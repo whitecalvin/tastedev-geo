@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Crosshair, Download, ExternalLink, List, LoaderCircle, Map as MapIcon, Pencil } from 'lucide-react';
+import { Crosshair, Download, ExternalLink, List, LoaderCircle, Map as MapIcon, Pencil, PencilRuler } from 'lucide-react';
 import type { ApiErrorBody } from '@/lib/tastegeo/types';
 import { catalogHref } from '@/lib/servers/catalog-links';
 import { findCapabilitiesLayer, parseFeatureSample, parseLayerRest, type CapabilitiesLayer, type FeatureSample, type LayerDimension, type LayerRestInfo } from '@/lib/tastegeo/layer-detail';
@@ -18,6 +18,7 @@ import { buttonClass, inputClass } from '@/lib/ui';
 import { FEATURE_FORMATS, featureDownloadHref, type FeatureFormatKey } from '@/lib/tastegeo/feature-download';
 import { JsonViewer } from './json-viewer';
 import { VectorTilePreview } from './vector-tile-preview';
+import { FeatureEditor } from './feature-editor';
 import { currentTag, useT } from '@/lib/i18n/client';
 import { useTabState } from '@/lib/tab-state';
 
@@ -112,7 +113,7 @@ export function LayerDetail() {
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
         <div className="flex min-w-0 flex-col gap-6">
-          <LayerMap layer={qualified} bbox={layerCaps?.bbox ?? null} dimensions={layerCaps?.dimensions ?? NO_DIMENSIONS} />
+          <LayerMap layer={qualified} bbox={layerCaps?.bbox ?? null} dimensions={layerCaps?.dimensions ?? NO_DIMENSIONS} editable={vector === true} />
           <VectorTilePreview layer={qualified} bbox={layerCaps?.bbox ?? null} />
 
           <Section
@@ -207,8 +208,8 @@ function FeatureDownload({ layer }: { layer: string }) {
   );
 }
 
-/** 그 레이어만 그리는 지도 — 경위도 범위가 있으면 거기로 맞추고, 누르면 GetFeatureInfo. 시간 · 높이가 있으면 고른다. */
-function LayerMap({ layer, bbox, dimensions }: { layer: string; bbox: [number, number, number, number] | null; dimensions: LayerDimension[] }) {
+/** 그 레이어만 그리는 지도 — 경위도 범위가 있으면 거기로 맞추고, 누르면 GetFeatureInfo. 시간 · 높이가 있으면 고른다. 벡터 레이어는 피처를 편집한다. */
+function LayerMap({ layer, bbox, dimensions, editable }: { layer: string; bbox: [number, number, number, number] | null; dimensions: LayerDimension[]; editable: boolean }) {
   const t = useT();
   const element = useRef<HTMLDivElement>(null);
   const mapRef = useRef<import('ol/Map').default | null>(null);
@@ -220,6 +221,10 @@ function LayerMap({ layer, bbox, dimensions }: { layer: string; bbox: [number, n
   const [loading, setLoading] = useState(true);
   const [info, setInfo] = useTabState<unknown>('layerDetail.info', null);
   const [ready, setReady] = useState(false);
+  const [mapObject, setMapObject] = useState<import('ol/Map').default | null>(null);
+  const [editing, setEditing] = useTabState('layerDetail.editing', false);
+  const editingRef = useRef(editing);
+  useEffect(() => { editingRef.current = editing; }, [editing]);
   const [view, setView] = useTabState<{ center: number[]; zoom: number } | null>('layerDetail.view', null);
   const viewRef = useRef(view);
   useEffect(() => { viewRef.current = view; }, [view]);
@@ -241,6 +246,7 @@ function LayerMap({ layer, bbox, dimensions }: { layer: string; bbox: [number, n
       const map = new MapModule.default({ target: element.current, layers: [new ImageLayerModule.default({ source })], view, controls: controlModule.defaults({ attribution: false, rotate: false }) });
       map.on('moveend', () => { const center = view.getCenter(); const zoom = view.getZoom(); if (center && zoom !== undefined) setView({ center: [...center], zoom }); });
       map.on('singleclick', async (event) => {
+        if (editingRef.current) return;
         const url = source.getFeatureInfoUrl(event.coordinate, view.getResolution() ?? 1, 'EPSG:3857', { INFO_FORMAT: 'application/json', FEATURE_COUNT: 5 });
         if (!url) return;
         try { const response = await fetch(url); const text = await response.text(); if (!response.ok) throw new Error(text); try { setInfo(JSON.parse(text)); } catch { setInfo({ response: text }); } }
@@ -251,9 +257,10 @@ function LayerMap({ layer, bbox, dimensions }: { layer: string; bbox: [number, n
         if (extent.every(Number.isFinite) && extent[2] > extent[0] && extent[3] > extent[1]) view.fit(extent, { padding: [24, 24, 24, 24], maxZoom: 18 });
       };
       mapRef.current = map;
+      setMapObject(map);
       setReady(true);
     });
-    return () => { disposed = true; mapRef.current?.setTarget(undefined); mapRef.current = null; };
+    return () => { disposed = true; mapRef.current?.setTarget(undefined); mapRef.current = null; setMapObject(null); };
   }, [layer, t, setInfo, setView]);
 
   useEffect(() => { if (ready && bbox && !restoredRef.current) fitRef.current?.(bbox); }, [ready, bbox]);
@@ -261,7 +268,15 @@ function LayerMap({ layer, bbox, dimensions }: { layer: string; bbox: [number, n
   useEffect(() => { if (ready && dimensions.length) sourceRef.current?.updateParams(dimensionParameters(dimensions, chosen)); }, [ready, dimensions, chosen]);
 
   return (
-    <Section title={t('지도')} aside={loading ? t('그리는 중…') : undefined}>
+    <Section
+      title={t('지도')}
+      aside={(
+        <span className="flex items-center gap-3">
+          {loading ? <span>{t('그리는 중…')}</span> : null}
+          {editable ? <button type="button" onClick={() => setEditing(!editing)} aria-pressed={editing} className={`${buttonClass} !h-8 ${editing ? '!border-accent text-accent' : ''}`}><PencilRuler size={14} aria-hidden="true" />{editing ? t('편집 끝내기') : t('피처 편집')}</button> : null}
+        </span>
+      )}
+    >
       <DimensionPicker dimensions={dimensions} chosen={chosen} onChange={(name, value) => setChosen((current) => ({ ...current, [name]: value }))} />
       <div className="relative">
         <div ref={element} className="h-[24rem] w-full overflow-hidden rounded border border-line bg-[var(--bg-deep)]" aria-label={t('{0} 지도', layer)} />
@@ -272,8 +287,12 @@ function LayerMap({ layer, bbox, dimensions }: { layer: string; bbox: [number, n
         ) : null}
       </div>
       {error ? <Notice tone="danger">{t(error)}</Notice> : null}
-      <p className="mt-2 text-xs text-muted">{t('지도를 누르면 그 자리의 피처 정보(GetFeatureInfo)가 아래에 나옵니다.')}</p>
-      {info ? <JsonViewer value={info} className="mt-2 max-h-64" /> : null}
+      {editing && editable && mapObject ? <FeatureEditor map={mapObject} layer={layer} onSaved={() => sourceRef.current?.updateParams({ _: Date.now() })} /> : (
+        <>
+          <p className="mt-2 text-xs text-muted">{t('지도를 누르면 그 자리의 피처 정보(GetFeatureInfo)가 아래에 나옵니다.')}</p>
+          {info ? <JsonViewer value={info} className="mt-2 max-h-64" /> : null}
+        </>
+      )}
     </Section>
   );
 }

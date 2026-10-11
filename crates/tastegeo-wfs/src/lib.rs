@@ -2346,10 +2346,19 @@ fn transaction_value(
             },
         )
         .map_err(|_| WfsError::InvalidQuery)?;
-        if crs.is_some() && crs != schema_crs {
-            return Err(WfsError::InvalidQuery);
-        }
-        return Ok(Value::Geometry(geometry));
+        // A geometry in another known system is moved into the layer's own; unknown pairs are refused.
+        return match (crs, schema_crs) {
+            (Some(source), Some(target)) if source != target => tastegeo_crs::transform_geometry(
+                &geometry,
+                source,
+                target,
+                tastegeo_crs::TransformLimits::default(),
+            )
+            .map(Value::Geometry)
+            .map_err(|_| WfsError::InvalidQuery),
+            (Some(_), None) => Err(WfsError::InvalidQuery),
+            _ => Ok(Value::Geometry(geometry)),
+        };
     }
     if !node.children.is_empty() {
         return Err(WfsError::InvalidQuery);
@@ -2419,8 +2428,9 @@ fn parse_transaction_xml_tree(
     {
         return Err(WfsError::InvalidQuery);
     }
+    // Text is trimmed once per element (at its end), so spaces next to `&lt;` and friends stay.
     let mut reader = Reader::from_reader(input);
-    reader.config_mut().trim_text(true);
+    reader.config_mut().trim_text(false);
     let mut stack = Vec::<TransactionXmlNode>::new();
     let mut root = None;
     let mut nodes = 0_usize;
@@ -2446,8 +2456,20 @@ fn parse_transaction_xml_tree(
                 )?;
             }
             Event::End(_) => {
-                let node = stack.pop().ok_or(WfsError::InvalidQuery)?;
+                let mut node = stack.pop().ok_or(WfsError::InvalidQuery)?;
+                let end = node.text.trim_end().len();
+                node.text.truncate(end);
+                let start = node.text.len() - node.text.trim_start().len();
+                node.text.drain(..start);
                 attach_transaction_node(node, &mut stack, &mut root)?;
+            }
+            Event::GeneralRef(reference) => {
+                let character = general_reference_char(&reference)?;
+                let node = stack.last_mut().ok_or(WfsError::InvalidQuery)?;
+                if node.text.len().saturating_add(character.len_utf8()) > limits.max_value_bytes {
+                    return Err(WfsError::InvalidQuery);
+                }
+                node.text.push(character);
             }
             Event::Text(text) => {
                 let value = text.decode().map_err(|_| WfsError::InvalidQuery)?;
@@ -2472,7 +2494,7 @@ fn parse_transaction_xml_tree(
             Event::Decl(_) if !declaration_seen && stack.is_empty() && root.is_none() => {
                 declaration_seen = true;
             }
-            Event::Decl(_) | Event::PI(_) | Event::DocType(_) | Event::GeneralRef(_) => {
+            Event::Decl(_) | Event::PI(_) | Event::DocType(_) => {
                 return Err(WfsError::InvalidQuery);
             }
             Event::Eof => break,
@@ -2482,6 +2504,23 @@ fn parse_transaction_xml_tree(
         return Err(WfsError::InvalidQuery);
     }
     root.ok_or(WfsError::InvalidQuery)
+}
+
+/// The five predefined entities and character references (`&lt;`, `&#39;`) in text; any other
+/// entity is refused.
+fn general_reference_char(reference: &quick_xml::events::BytesRef<'_>) -> Result<char, WfsError> {
+    let name = reference.decode().map_err(|_| WfsError::InvalidQuery)?;
+    Ok(match name.as_ref() {
+        "lt" => '<',
+        "gt" => '>',
+        "amp" => '&',
+        "quot" => '"',
+        "apos" => '\'',
+        _ => reference
+            .resolve_char_ref()
+            .map_err(|_| WfsError::InvalidQuery)?
+            .ok_or(WfsError::InvalidQuery)?,
+    })
 }
 
 fn transaction_xml_node(
@@ -3946,7 +3985,10 @@ async fn execute_transaction_internal<S: VectorStore + ?Sized>(
                     summary.inserted = summary
                         .inserted
                         .saturating_add(u64::try_from(ids.len()).unwrap_or(u64::MAX));
-                    summary.inserted_ids.extend(ids.iter().cloned());
+                    // Ids as GetFeature shows them (`type.id`), so a later filter finds them.
+                    summary
+                        .inserted_ids
+                        .extend(ids.iter().map(|id| public_feature_id(type_name, id)));
                     if versions.is_some() {
                         inserted_version_targets.push((type_name.clone(), ids.clone()));
                         for (index, id) in ids.into_iter().enumerate() {
@@ -5200,8 +5242,11 @@ fn mutation_request_context(
                 depth = depth.checked_sub(1).ok_or(WfsError::InvalidQuery)?;
             }
             Event::Text(_) | Event::Comment(_) | Event::Decl(_) => {}
+            Event::GeneralRef(reference) => {
+                general_reference_char(&reference)?;
+            }
             Event::Eof => break,
-            Event::CData(_) | Event::PI(_) | Event::DocType(_) | Event::GeneralRef(_) => {
+            Event::CData(_) | Event::PI(_) | Event::DocType(_) => {
                 return Err(WfsError::InvalidQuery);
             }
         }
@@ -15055,6 +15100,56 @@ mod tests {
     }
 
     #[test]
+    fn transaction_geometry_in_another_system_moves_into_the_layer_system() {
+        let xml = br#"<wfs:Transaction xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:demo="urn:demo" service="WFS" version="2.0.0"><wfs:Insert><demo:roads><demo:geom><gml:Point srsName="EPSG:3857"><gml:pos>14137575.330745745 4439106.787250583</gml:pos></gml:Point></demo:geom><demo:name>Mercator</demo:name></demo:roads></wfs:Insert></wfs:Transaction>"#;
+        let plan = parse_transaction_xml(xml, &catalog(), TransactionXmlLimits::default()).unwrap();
+        let TransactionOperation::Insert { features, .. } = &plan.operations[0] else {
+            panic!("insert expected");
+        };
+        let Some(Value::Geometry(Geometry::Point(Some(point)))) = features[0].values.get("geom")
+        else {
+            panic!("point expected");
+        };
+        assert!(
+            (point.x - 127.0).abs() < 1e-6 && (point.y - 37.0).abs() < 1e-6,
+            "{point:?}"
+        );
+    }
+
+    /// The admin console's feature editor sends this shape (map coordinates, empty values as nil).
+    #[test]
+    fn parses_the_admin_feature_editor_transaction() {
+        let xml = br#"<?xml version="1.0" encoding="UTF-8"?><wfs:Transaction xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:f="urn:demo&amp;roads" service="WFS" version="2.0.0" handle="tastegeo-admin"><wfs:Delete typeName="f:roads"><fes:Filter><fes:ResourceId rid="roads.2"/></fes:Filter></wfs:Delete><wfs:Update typeName="f:roads"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName="EPSG:3857"><gml:pos>14137575.330745745 4439106.787250583</gml:pos></gml:Point></wfs:Value></wfs:Property><wfs:Property><wfs:ValueReference>name</wfs:ValueReference><wfs:Value xsi:nil="true"/></wfs:Property><fes:Filter><fes:ResourceId rid="roads.1"/></fes:Filter></wfs:Update><wfs:Insert><f:roads><f:geom><gml:Point srsName="EPSG:3857"><gml:pos>14137575.330745745 4439106.787250583</gml:pos></gml:Point></f:geom><f:name>New &lt;road&gt;</f:name></f:roads></wfs:Insert></wfs:Transaction>"#;
+        let context = request_context_from_xml("admin-edit".into(), xml, 16_384).unwrap();
+        let plan = parse_transaction_xml_with_context(
+            xml,
+            &catalog(),
+            Some(&context),
+            TransactionXmlLimits::default(),
+        )
+        .unwrap();
+        assert_eq!(plan.operations.len(), 3);
+        let TransactionOperation::Update { query, values } = &plan.operations[1] else {
+            panic!("update expected");
+        };
+        assert!(
+            matches!(query.predicate, Some(tastegeo_datastore_api::Predicate::ResourceId(ref id)) if id == "1")
+        );
+        assert_eq!(values.get("name"), Some(&Value::Null));
+        let Some(Value::Geometry(Geometry::Point(Some(point)))) = values.get("geom") else {
+            panic!("point expected");
+        };
+        assert!((point.x - 127.0).abs() < 1e-6 && (point.y - 37.0).abs() < 1e-6);
+        let TransactionOperation::Insert { features, .. } = &plan.operations[2] else {
+            panic!("insert expected");
+        };
+        assert_eq!(
+            features[0].values.get("name"),
+            Some(&Value::String("New <road>".into()))
+        );
+    }
+
+    #[test]
     fn parses_one_insert_containing_multiple_feature_types_as_atomic_groups() {
         let mut mixed_catalog = catalog();
         let mut lakes = mixed_catalog.feature_types[0].clone();
@@ -15146,7 +15241,7 @@ mod tests {
             br#"<Transaction service="WFS" version="2.0.0"><?xml version="1.0"?></Transaction>"#.as_slice(),
             br#"<Transaction service="WFS" version="2.0.0"><Delete typeName="demo:roads"/></Transaction>"#.as_slice(),
             br#"<Transaction service="WFS" version="2.0.0"><Update typeName="demo:roads"><Property><ValueReference>missing</ValueReference><Value>x</Value></Property><Filter><ResourceId rid="roads.1"/></Filter></Update></Transaction>"#.as_slice(),
-            br#"<Transaction service="WFS" version="2.0.0"><Insert><roads><geom><Point srsName="EPSG:3857"><pos>0 0</pos></Point></geom></roads></Insert></Transaction>"#.as_slice(),
+            br#"<Transaction service="WFS" version="2.0.0"><Insert><roads><geom><Point srsName="EPSG:2154"><pos>0 0</pos></Point></geom></roads></Insert></Transaction>"#.as_slice(),
             br#"<Transaction service="WFS" version="2.0.0" lockId="unsafe/token"><Delete typeName="demo:roads"><Filter><ResourceId rid="roads.1"/></Filter></Delete></Transaction>"#.as_slice(),
         ] {
             assert!(parse_transaction_xml(xml, &catalog(), TransactionXmlLimits::default()).is_err());
@@ -17570,7 +17665,7 @@ mod tests {
             .unwrap();
         assert_eq!(summary.inserted, 1);
         assert_eq!(summary.updated, 2);
-        assert_eq!(summary.inserted_ids, vec!["2"]);
+        assert_eq!(summary.inserted_ids, vec!["roads.2"]);
         assert_eq!(committed.lock().unwrap().len(), 2);
         assert!(committed.lock().unwrap().iter().all(|feature| {
             feature.values.get("name") == Some(&Value::String("Committed".into()))

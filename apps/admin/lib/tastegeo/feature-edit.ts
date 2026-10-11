@@ -1,0 +1,348 @@
+// 피처 편집(WFS-T) — 레이어 상세 지도에서 고친 속성 · 도형을 대기 목록에 모았다가 WFS 2.0 Transaction 하나로 저장한다.
+// 스키마는 DescribeFeatureType(XSD)에서, 피처는 GetFeature(GeoJSON, EPSG:3857)에서 읽는다. 도형은 지도 좌표계(EPSG:3857)로
+// 보내고 서버가 레이어 좌표계로 바꾼다. 브라우저 · 서버 모두에서 쓰므로 DOM 이나 node 모듈을 쓰지 않는다.
+
+import { k, kf } from '@/lib/i18n/format';
+
+export const EDIT_SRS = 'EPSG:3857';
+/** 지도 범위에서 편집용으로 읽는 피처 수 상한. */
+export const EDIT_FEATURE_LIMIT = 500;
+const UNDO_LIMIT = 50;
+
+export type FieldType = 'string' | 'integer' | 'number' | 'boolean' | 'date' | 'dateTime' | 'binary';
+export type FeatureField = { name: string; type: FieldType; nillable: boolean; required: boolean };
+export type GeometryKind = 'Point' | 'LineString' | 'Polygon' | 'MultiPoint' | 'MultiLineString' | 'MultiPolygon' | 'Geometry';
+export type FeatureSchema = { namespace: string; typeName: string; geometry: { name: string; kind: GeometryKind } | null; fields: FeatureField[] };
+
+export type Geometry = { type: string; coordinates: unknown };
+export type EditFeature = { id: string; geometry: Geometry | null; properties: Record<string, unknown> };
+export type Change =
+  | { kind: 'insert'; id: string; geometry: Geometry | null; properties: Record<string, unknown> }
+  | { kind: 'update'; id: string; geometry?: Geometry | null; properties?: Record<string, unknown>; original: EditFeature }
+  | { kind: 'delete'; id: string; original: EditFeature };
+export type EditState = { changes: Change[]; undo: Change[][]; nextId: number };
+export const EMPTY_EDIT_STATE: EditState = { changes: [], undo: [], nextId: 1 };
+
+// ── 스키마(DescribeFeatureType XSD) ─────────────────────────────────────────────────────────────
+
+function attributesOf(tag: string): Record<string, string> {
+  const found: Record<string, string> = {};
+  for (const match of tag.matchAll(/([\w:.-]+)\s*=\s*"([^"]*)"/g)) found[match[1]] = match[2];
+  return found;
+}
+
+function geometryKind(type: string): GeometryKind {
+  const local = type.split(':').pop() ?? type;
+  if (/^MultiPoint/.test(local)) return 'MultiPoint';
+  if (/^(MultiCurve|MultiLineString)/.test(local)) return 'MultiLineString';
+  if (/^(MultiSurface|MultiPolygon)/.test(local)) return 'MultiPolygon';
+  if (/^Point/.test(local)) return 'Point';
+  if (/^(Curve|LineString)/.test(local)) return 'LineString';
+  if (/^(Surface|Polygon)/.test(local)) return 'Polygon';
+  return 'Geometry';
+}
+
+function fieldType(type: string): FieldType | null {
+  const local = (type.split(':').pop() ?? type).toLowerCase();
+  if (['int', 'integer', 'long', 'short', 'byte', 'unsignedint', 'unsignedlong', 'unsignedshort', 'nonnegativeinteger', 'positiveinteger'].includes(local)) return 'integer';
+  if (['double', 'float', 'decimal'].includes(local)) return 'number';
+  if (local === 'boolean') return 'boolean';
+  if (local === 'date') return 'date';
+  if (local === 'datetime') return 'dateTime';
+  if (local === 'base64binary') return 'binary';
+  if (local === 'string' || local === 'anyuri' || local === 'time') return 'string';
+  return null;
+}
+
+/** DescribeFeatureType 의 XSD 에서 피처 타입 하나의 속성 · 도형 칸을 읽는다. 타입이 없으면 null. */
+export function parseFeatureSchema(xsd: string, typeName: string): FeatureSchema | null {
+  const local = typeName.split(':').pop() ?? typeName;
+  const root = xsd.match(/<(?:\w+:)?schema\b[^>]*>/)?.[0] ?? '';
+  const namespace = attributesOf(root).targetNamespace ?? '';
+  // 피처 요소가 가리키는 complexType(보통 「이름Type」).
+  const element = [...xsd.matchAll(/<(?:\w+:)?element\b[^>]*>/g)].map((match) => attributesOf(match[0])).find((one) => one.name === local && one.substitutionGroup);
+  const complexName = element?.type?.split(':').pop() ?? `${local}Type`;
+  const escaped = complexName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const block = xsd.match(new RegExp(`<(\\w+:)?complexType\\b[^>]*name="${escaped}"[^>]*>([\\s\\S]*?)</\\1?complexType>`))?.[2];
+  if (block === undefined) return null;
+  let geometry: FeatureSchema['geometry'] = null;
+  const fields: FeatureField[] = [];
+  for (const match of block.matchAll(/<(?:\w+:)?element\b[^>]*>/g)) {
+    const attributes = attributesOf(match[0]);
+    const name = attributes.name;
+    const type = attributes.type ?? '';
+    if (!name) continue;
+    if (/^gml:/i.test(type) || /PropertyType$/.test(type)) {
+      if (!geometry) geometry = { name, kind: geometryKind(type) };
+      continue;
+    }
+    const kind = fieldType(type) ?? 'string';
+    const nillable = attributes.nillable === 'true';
+    fields.push({ name, type: kind, nillable, required: attributes.minOccurs !== '0' && !nillable });
+  }
+  return { namespace, typeName: local, geometry, fields };
+}
+
+// ── 대기 목록 ──────────────────────────────────────────────────────────────────────────────────
+
+function push(state: EditState, changes: Change[]): EditState {
+  return { ...state, changes, undo: [...state.undo, state.changes].slice(-UNDO_LIMIT) };
+}
+
+/** 새 피처 번호(저장 전 임시 ID). */
+export function newFeatureId(state: EditState): { id: string; state: EditState } {
+  return { id: `new-${state.nextId}`, state: { ...state, nextId: state.nextId + 1 } };
+}
+
+/** 변경 하나를 대기 목록에 더한다 — 같은 피처의 변경은 하나로 합친다(새 피처를 지우면 목록에서 빠진다). */
+export function withChange(state: EditState, change: Change): EditState {
+  const index = state.changes.findIndex((one) => one.id === change.id);
+  const existing = index >= 0 ? state.changes[index] : undefined;
+  const replace = (next: Change | null) => {
+    const changes = [...state.changes];
+    if (next) changes.splice(index, 1, next); else changes.splice(index, 1);
+    return push(state, changes);
+  };
+  if (!existing) return change.kind === 'update' && change.geometry === undefined && !change.properties ? state : push(state, [...state.changes, change]);
+  if (change.kind === 'delete') return replace(existing.kind === 'insert' ? null : { kind: 'delete', id: change.id, original: existing.original });
+  if (change.kind === 'update') {
+    if (existing.kind === 'delete') return state;
+    if (existing.kind === 'insert') {
+      return replace({ ...existing, geometry: change.geometry === undefined ? existing.geometry : change.geometry, properties: { ...existing.properties, ...change.properties } });
+    }
+    return replace({
+      ...existing,
+      ...(change.geometry !== undefined ? { geometry: change.geometry } : {}),
+      ...(change.properties || existing.properties ? { properties: { ...existing.properties, ...change.properties } } : {}),
+    });
+  }
+  return push(state, [...state.changes, change]);
+}
+
+export function undoChange(state: EditState): EditState {
+  if (!state.undo.length) return state;
+  return { ...state, changes: state.undo[state.undo.length - 1], undo: state.undo.slice(0, -1) };
+}
+
+/** 한 피처의 변경을 버린다. */
+export function revertChange(state: EditState, id: string): EditState {
+  return state.changes.some((one) => one.id === id) ? push(state, state.changes.filter((one) => one.id !== id)) : state;
+}
+
+/** 읽은 피처에 대기 변경을 입혀 지도와 속성 칸에 보일 피처를 만든다. */
+export function applyChanges(features: EditFeature[], changes: Change[]): EditFeature[] {
+  const byId = new Map(changes.map((one) => [one.id, one]));
+  const shown: EditFeature[] = [];
+  for (const feature of features) {
+    const change = byId.get(feature.id);
+    if (change?.kind === 'delete') continue;
+    if (change?.kind === 'update') {
+      shown.push({ id: feature.id, geometry: change.geometry === undefined ? feature.geometry : change.geometry, properties: { ...feature.properties, ...change.properties } });
+    } else shown.push(feature);
+  }
+  for (const change of changes) if (change.kind === 'insert') shown.push({ id: change.id, geometry: change.geometry, properties: change.properties });
+  // 지금 범위에서 읽지 않았어도 고친 피처는 보인다.
+  const loaded = new Set(features.map((one) => one.id));
+  for (const change of changes) {
+    if (change.kind === 'update' && !loaded.has(change.id)) {
+      shown.push({ id: change.id, geometry: change.geometry === undefined ? change.original.geometry : change.geometry, properties: { ...change.original.properties, ...change.properties } });
+    }
+  }
+  return shown;
+}
+
+/** GeoJSON FeatureCollection → 편집 피처(ID 없는 피처는 고칠 수 없으므로 뺀다). */
+export function parseEditFeatures(value: unknown): EditFeature[] {
+  const features = (value as { features?: unknown })?.features;
+  if (!Array.isArray(features)) return [];
+  return features.flatMap((one) => {
+    const feature = one as { id?: unknown; geometry?: unknown; properties?: unknown };
+    if (typeof feature.id !== 'string' && typeof feature.id !== 'number') return [];
+    const geometry = feature.geometry && typeof feature.geometry === 'object' && typeof (feature.geometry as Geometry).type === 'string' ? feature.geometry as Geometry : null;
+    const properties = feature.properties && typeof feature.properties === 'object' ? { ...(feature.properties as Record<string, unknown>) } : {};
+    return [{ id: String(feature.id), geometry, properties }];
+  });
+}
+
+// ── 값 검사 ────────────────────────────────────────────────────────────────────────────────────
+
+/** 입력 칸의 글자 → 저장할 값(빈 칸은 null). */
+export function fieldValue(field: FeatureField, text: string): unknown {
+  const value = text.trim();
+  if (!value) return null;
+  if (field.type === 'integer' || field.type === 'number') return Number(value);
+  if (field.type === 'boolean') return value === 'true' || value === '1';
+  return text;
+}
+
+/** 값 하나의 문제(한국어 원문) — 맞으면 null. */
+export function fieldProblem(field: FeatureField, value: unknown): string | null {
+  if (value === null || value === undefined || value === '') return field.required ? kf('{0} 값이 필요합니다.', field.name) : null;
+  const text = String(value);
+  if (field.type === 'integer' && !/^-?\d{1,19}$/.test(text)) return kf('{0} 은(는) 정수입니다.', field.name);
+  if (field.type === 'number' && !Number.isFinite(Number(text))) return kf('{0} 은(는) 숫자입니다.', field.name);
+  if (field.type === 'boolean' && !['true', 'false', '1', '0'].includes(text)) return kf('{0} 은(는) true 나 false 입니다.', field.name);
+  if (field.type === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(text)) return kf('{0} 은(는) 날짜(YYYY-MM-DD)입니다.', field.name);
+  if (field.type === 'dateTime' && !/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/.test(text)) return kf('{0} 은(는) 날짜와 시각(YYYY-MM-DDTHH:MM:SS)입니다.', field.name);
+  return null;
+}
+
+/** 저장 전 검사 — 문제가 있는 첫 변경의 까닭, 없으면 null. */
+export function changesProblem(schema: FeatureSchema, changes: Change[]): string | null {
+  for (const change of changes) {
+    if (change.kind === 'delete') continue;
+    if (schema.geometry && change.kind === 'insert' && !change.geometry) return kf('새 피처 {0} 에 도형이 없습니다.', change.id);
+    for (const field of schema.fields) {
+      const value = change.properties?.[field.name];
+      if (change.kind === 'update' && !(change.properties && field.name in change.properties)) continue;
+      const problem = fieldProblem(field, value);
+      if (problem) return problem;
+    }
+  }
+  return null;
+}
+
+// ── Transaction XML ────────────────────────────────────────────────────────────────────────────
+
+function escapeXml(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// 빈 값 — Property 는 이름과 값 둘을 갖는다.
+const NIL = '<wfs:Value xsi:nil="true"/>';
+const NAME = /^[A-Za-z_][\w.-]{0,127}$/;
+const RESOURCE_ID = /^[A-Za-z0-9_.:-]{1,512}$/;
+
+function positions(coordinates: unknown): string {
+  if (!Array.isArray(coordinates)) throw new Error(k('도형 좌표가 올바르지 않습니다.'));
+  return coordinates.map((pair) => {
+    if (!Array.isArray(pair) || pair.length < 2 || !pair.slice(0, 2).every((one) => typeof one === 'number' && Number.isFinite(one))) throw new Error(k('도형 좌표가 올바르지 않습니다.'));
+    return `${pair[0]} ${pair[1]}`;
+  }).join(' ');
+}
+
+function polygonGml(rings: unknown): string {
+  if (!Array.isArray(rings) || !rings.length) throw new Error(k('도형 좌표가 올바르지 않습니다.'));
+  const ring = (coordinates: unknown) => `<gml:LinearRing><gml:posList>${positions(coordinates)}</gml:posList></gml:LinearRing>`;
+  return `<gml:Polygon><gml:exterior>${ring(rings[0])}</gml:exterior>${rings.slice(1).map((one) => `<gml:interior>${ring(one)}</gml:interior>`).join('')}</gml:Polygon>`;
+}
+
+/** 스키마가 다중 도형이면 단일 도형을 감싼다. */
+export function toSchemaGeometry(geometry: Geometry, kind: GeometryKind): Geometry {
+  if (kind === 'MultiPoint' && geometry.type === 'Point') return { type: 'MultiPoint', coordinates: [geometry.coordinates] };
+  if (kind === 'MultiLineString' && geometry.type === 'LineString') return { type: 'MultiLineString', coordinates: [geometry.coordinates] };
+  if (kind === 'MultiPolygon' && geometry.type === 'Polygon') return { type: 'MultiPolygon', coordinates: [geometry.coordinates] };
+  return geometry;
+}
+
+/** GeoJSON 도형 → GML 3.2(좌표는 x y 순서). */
+export function geometryGml(geometry: Geometry, srsName = EDIT_SRS): string {
+  const srs = ` srsName="${escapeXml(srsName)}"`;
+  const c = geometry.coordinates;
+  switch (geometry.type) {
+    case 'Point': return `<gml:Point${srs}><gml:pos>${positions([c])}</gml:pos></gml:Point>`;
+    case 'LineString': return `<gml:LineString${srs}><gml:posList>${positions(c)}</gml:posList></gml:LineString>`;
+    case 'Polygon': return polygonGml(c).replace('<gml:Polygon>', `<gml:Polygon${srs}>`);
+    case 'MultiPoint': return `<gml:MultiPoint${srs}>${(c as unknown[]).map((one) => `<gml:pointMember><gml:Point><gml:pos>${positions([one])}</gml:pos></gml:Point></gml:pointMember>`).join('')}</gml:MultiPoint>`;
+    case 'MultiLineString': return `<gml:MultiCurve${srs}>${(c as unknown[]).map((one) => `<gml:curveMember><gml:LineString><gml:posList>${positions(one)}</gml:posList></gml:LineString></gml:curveMember>`).join('')}</gml:MultiCurve>`;
+    case 'MultiPolygon': return `<gml:MultiSurface${srs}>${(c as unknown[]).map((one) => `<gml:surfaceMember>${polygonGml(one)}</gml:surfaceMember>`).join('')}</gml:MultiSurface>`;
+    default: throw new Error(kf('이 도형 종류는 저장할 수 없습니다: {0}', geometry.type));
+  }
+}
+
+function valueText(field: FeatureField, value: unknown): string {
+  if (field.type === 'boolean') return value === true || value === 'true' || value === '1' ? 'true' : 'false';
+  return escapeXml(String(value));
+}
+
+/** 대기 목록 → WFS 2.0 Transaction. 지우기 · 고치기를 차례로, 새 피처는 Insert 하나로 묶는다. */
+export function transactionXml(schema: FeatureSchema, changes: Change[]): string {
+  if (!NAME.test(schema.typeName)) throw new Error(k('피처 타입 이름이 올바르지 않습니다.'));
+  const prefix = schema.namespace ? 'f:' : '';
+  const qualified = `${prefix}${schema.typeName}`;
+  const fields = new Map(schema.fields.map((one) => [one.name, one]));
+  const geometryName = schema.geometry?.name;
+  const filter = (id: string) => {
+    if (!RESOURCE_ID.test(id)) throw new Error(kf('피처 ID 가 올바르지 않습니다: {0}', id));
+    return `<fes:Filter><fes:ResourceId rid="${escapeXml(id)}"/></fes:Filter>`;
+  };
+  const geometryXml = (geometry: Geometry) => geometryGml(schema.geometry ? toSchemaGeometry(geometry, schema.geometry.kind) : geometry);
+  const actions: string[] = [];
+  const inserts: string[] = [];
+  for (const change of changes) {
+    if (change.kind === 'delete') { actions.push(`<wfs:Delete typeName="${qualified}">${filter(change.id)}</wfs:Delete>`); continue; }
+    if (change.kind === 'insert') {
+      const parts: string[] = [];
+      if (geometryName && change.geometry) parts.push(`<${prefix}${geometryName}>${geometryXml(change.geometry)}</${prefix}${geometryName}>`);
+      for (const field of schema.fields) {
+        const value = change.properties[field.name];
+        if (value === null || value === undefined || value === '') continue;
+        parts.push(`<${prefix}${field.name}>${valueText(field, value)}</${prefix}${field.name}>`);
+      }
+      inserts.push(`<${qualified}>${parts.join('')}</${qualified}>`);
+      continue;
+    }
+    const properties: string[] = [];
+    if (geometryName && change.geometry !== undefined) {
+      properties.push(change.geometry
+        ? `<wfs:Property><wfs:ValueReference>${geometryName}</wfs:ValueReference><wfs:Value>${geometryXml(change.geometry)}</wfs:Value></wfs:Property>`
+        : `<wfs:Property><wfs:ValueReference>${geometryName}</wfs:ValueReference>${NIL}</wfs:Property>`);
+    }
+    for (const [name, value] of Object.entries(change.properties ?? {})) {
+      const field = fields.get(name);
+      if (!field) continue;
+      properties.push(value === null || value === undefined || value === ''
+        ? `<wfs:Property><wfs:ValueReference>${name}</wfs:ValueReference>${NIL}</wfs:Property>`
+        : `<wfs:Property><wfs:ValueReference>${name}</wfs:ValueReference><wfs:Value>${valueText(field, value)}</wfs:Value></wfs:Property>`);
+    }
+    if (properties.length) actions.push(`<wfs:Update typeName="${qualified}">${properties.join('')}${filter(change.id)}</wfs:Update>`);
+  }
+  if (inserts.length) actions.push(`<wfs:Insert>${inserts.join('')}</wfs:Insert>`);
+  const namespace = schema.namespace ? ` xmlns:f="${escapeXml(schema.namespace)}"` : '';
+  return `<?xml version="1.0" encoding="UTF-8"?><wfs:Transaction xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"${namespace} service="WFS" version="2.0.0" handle="tastegeo-admin">${actions.join('')}</wfs:Transaction>`;
+}
+
+export type TransactionResult = { inserted: number; updated: number; deleted: number; insertedIds: string[] } | { error: string };
+
+/** TransactionResponse(또는 예외 보고서)를 읽는다. */
+export function parseTransactionResponse(xml: string): TransactionResult {
+  const exception = xml.match(/<(?:\w+:)?ExceptionText[^>]*>([\s\S]*?)<\//)?.[1];
+  if (exception !== undefined || /ExceptionReport/.test(xml)) {
+    const code = xml.match(/exceptionCode="([^"]*)"/)?.[1];
+    return { error: (exception ?? code ?? k('서버가 저장하지 않았습니다.')).replace(/\s+/g, ' ').trim().slice(0, 400) };
+  }
+  if (!/TransactionResponse/.test(xml)) return { error: k('서버의 응답을 읽지 못했습니다.') };
+  const total = (name: string) => Number(xml.match(new RegExp(`<(?:\\w+:)?${name}>\\s*(\\d+)\\s*<`))?.[1] ?? 0);
+  const insertResults = xml.match(/<(?:\w+:)?InsertResults>([\s\S]*?)<\/(?:\w+:)?InsertResults>/)?.[1] ?? '';
+  const insertedIds = [...insertResults.matchAll(/(?:rid|fid)="([^"]*)"/g)].map((match) => match[1]);
+  return { inserted: total('totalInserted'), updated: total('totalUpdated') + total('totalReplaced'), deleted: total('totalDeleted'), insertedIds };
+}
+
+// ── 충돌 확인 ─────────────────────────────────────────────────────────────────────────────────
+
+function canonical(value: unknown): unknown {
+  if (typeof value === 'number') return Math.round(value * 1000) / 1000;
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value && typeof value === 'object') return Object.fromEntries(Object.keys(value).sort().map((key) => [key, canonical((value as Record<string, unknown>)[key])]));
+  return value;
+}
+
+function same(left: unknown, right: unknown): boolean {
+  return JSON.stringify(canonical(left ?? null)) === JSON.stringify(canonical(right ?? null));
+}
+
+/** 고치거나 지울 피처 중 읽은 뒤에 서버에서 바뀌거나 없어진 피처의 ID. */
+export function conflictingIds(changes: Change[], current: EditFeature[]): string[] {
+  const byId = new Map(current.map((one) => [one.id, one]));
+  return changes.flatMap((change) => {
+    if (change.kind === 'insert') return [];
+    const now = byId.get(change.id);
+    if (!now) return [change.id];
+    return same(now.properties, change.original.properties) && same(now.geometry, change.original.geometry) ? [] : [change.id];
+  });
+}
+
+/** 고치거나 지울 피처 ID(충돌 확인에 다시 읽을 것). */
+export function changedIds(changes: Change[]): string[] {
+  return changes.filter((one) => one.kind !== 'insert').map((one) => one.id);
+}

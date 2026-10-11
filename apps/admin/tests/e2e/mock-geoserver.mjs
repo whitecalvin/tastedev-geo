@@ -106,6 +106,30 @@ createServer((request, response) => {
   if (path === '/rest/workspaces/topp/layers/layers-1.json') return json(response, 200, { layer: { name: 'layers-1', type: 'VECTOR', defaultStyle: { name: 'line' }, styles: { style: [{ name: 'topp:thick' }] }, resource: { '@class': 'featureType', name: 'topp:layers-1' }, queryable: true } });
   if (path === '/wms' && q.REQUEST === 'GetCapabilities') { response.writeHead(200, { 'content-type': 'application/xml' }); return response.end('<WMS_Capabilities version="1.3.0" xmlns="http://www.opengis.net/wms"><Capability><Layer><Title>root</Title><Layer queryable="1"><Name>topp:layers-1</Name><Title>도로망</Title><Abstract>시험용 도로 레이어</Abstract><KeywordList><Keyword>roads</Keyword><Keyword>도로</Keyword></KeywordList><CRS>EPSG:4326</CRS><CRS>EPSG:3857</CRS><CRS>EPSG:5186</CRS><EX_GeographicBoundingBox><westBoundLongitude>126.8</westBoundLongitude><eastBoundLongitude>127.2</eastBoundLongitude><southBoundLatitude>37.4</southBoundLatitude><northBoundLatitude>37.7</northBoundLatitude></EX_GeographicBoundingBox><Dimension name="time" units="ISO8601" default="2026-10-02T00:00:00.000Z">2026-10-01T00:00:00.000Z,2026-10-02T00:00:00.000Z</Dimension><Style><Name>line</Name><Title>기본 선</Title></Style></Layer></Layer></Capability></WMS_Capabilities>'); }
   if (path === '/wms' && (q.REQUEST === 'GetMap' || q.REQUEST === 'GetLegendGraphic')) { response.writeHead(200, { 'content-type': 'image/png' }); return response.end(png); }
+  // 피처 편집(WFS-T) 확인용: 스키마(XSD) · 지도 좌표계 피처 · Transaction(받은 것을 찍고 개수를 센다).
+  if (path === '/wfs' && request.method === 'POST') {
+    let body = ''; request.on('data', (chunk) => { body += chunk; });
+    request.on('end', () => {
+      console.log('WFST', body);
+      const count = (name) => (body.match(new RegExp(`<wfs:${name}[ >]`, 'g')) ?? []).length;
+      const inserted = (body.match(/<wfs:Insert>([\s\S]*?)<\/wfs:Insert>/)?.[1].match(/<f:layers-1>/g) ?? []).length;
+      response.writeHead(200, { 'content-type': 'application/xml' });
+      response.end(`<wfs:TransactionResponse xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" version="2.0.0"><wfs:TransactionSummary><wfs:totalInserted>${inserted}</wfs:totalInserted><wfs:totalUpdated>${count('Update')}</wfs:totalUpdated><wfs:totalReplaced>0</wfs:totalReplaced><wfs:totalDeleted>${count('Delete')}</wfs:totalDeleted></wfs:TransactionSummary></wfs:TransactionResponse>`);
+    });
+    return;
+  }
+  if (path === '/wfs' && q.REQUEST === 'DescribeFeatureType' && q.TYPENAMES === 'topp:layers-1') {
+    response.writeHead(200, { 'content-type': 'application/gml+xml; version=3.2' });
+    return response.end('<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:topp="http://www.openplans.org/topp" targetNamespace="http://www.openplans.org/topp" elementFormDefault="qualified"><xsd:complexType name="layers-1Type"><xsd:complexContent><xsd:extension base="gml:AbstractFeatureType"><xsd:sequence><xsd:element maxOccurs="1" minOccurs="0" name="the_geom" nillable="true" type="gml:MultiLineStringPropertyType"/><xsd:element maxOccurs="1" minOccurs="0" name="name" nillable="true" type="xsd:string"/><xsd:element maxOccurs="1" minOccurs="0" name="lanes" nillable="true" type="xsd:int"/><xsd:element maxOccurs="1" minOccurs="0" name="toll" nillable="true" type="xsd:boolean"/></xsd:sequence></xsd:extension></xsd:complexContent></xsd:complexType><xsd:element name="layers-1" substitutionGroup="gml:AbstractFeature" type="topp:layers-1Type"/></xsd:schema>');
+  }
+  if (path === '/wfs' && q.REQUEST === 'GetFeature' && q.SRSNAME === 'EPSG:3857') {
+    const features = [
+      { type: 'Feature', id: 'layers-1.1', properties: { name: '강변북로', lanes: 4 }, geometry: { type: 'MultiLineString', coordinates: [[[14126443.382, 4516049.501], [14148707.28, 4516049.501]]] } },
+      { type: 'Feature', id: 'layers-1.2', properties: { name: '올림픽대로', lanes: 6, toll: false }, geometry: { type: 'MultiLineString', coordinates: [[[14132009.356, 4509031.393], [14143141.305, 4509031.393]]] } },
+    ];
+    const ids = q.RESOURCEID ? q.RESOURCEID.split(',') : null;
+    return json(response, 200, { type: 'FeatureCollection', features: ids ? features.filter((one) => ids.includes(one.id)) : features });
+  }
   if (path === '/wfs' && q.REQUEST === 'GetFeature') {
     if (q.TYPENAMES !== 'topp:layers-1') { response.writeHead(400, { 'content-type': 'application/xml' }); return response.end('<ows:ExceptionReport><ows:Exception><ows:ExceptionText>Unknown type</ows:ExceptionText></ows:Exception></ows:ExceptionReport>'); }
     return json(response, 200, { type: 'FeatureCollection', numberMatched: 42, features: [{ type: 'Feature', id: 'layers-1.1', properties: { name: '강변북로', lanes: 4 }, geometry: { type: 'LineString', coordinates: [] } }, { type: 'Feature', id: 'layers-1.2', properties: { name: '올림픽대로', lanes: 6, toll: false }, geometry: { type: 'LineString', coordinates: [] } }] });

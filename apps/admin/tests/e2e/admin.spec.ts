@@ -413,6 +413,45 @@ test('레이어 상세에서 형식을 골라 피처를 내려받는다', async 
   expect((await page.request.get('/api/tastegeo/features/download?layer=topp%3Alayers-1&format=exe')).status()).toBe(400);
 });
 
+test('레이어 상세 지도에서 피처를 골라 속성을 고치고 Transaction 으로 저장한다', async ({ page }) => {
+  await login(page);
+  await chooseConnection(page);
+  await page.goto('/admin/catalog/layers/view?workspace=topp&name=layers-1');
+  await expect(async () => {
+    await page.getByRole('button', { name: '피처 편집' }).click();
+    await expect(page.getByRole('button', { name: '편집 끝내기' })).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await expect(page.getByText('지도 범위의 피처 2개')).toBeVisible();
+  // 지도 가운데를 지나는 강변북로를 누른다.
+  const map = page.getByLabel('topp:layers-1 지도');
+  const box = await map.boundingBox();
+  if (!box) throw new Error('map has no box');
+  await expect(async () => {
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(page.getByRole('heading', { name: '피처 layers-1.1' })).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  const name = page.getByLabel(/^name/);
+  await expect(name).toHaveValue('강변북로');
+  await name.fill('강변북로 <새 이름>');
+  await page.getByLabel(/^lanes/).fill('넷');
+  await page.getByRole('button', { name: '속성 적용' }).click();
+  await expect(page.getByRole('region', { name: '지도' }).getByRole('alert')).toContainText('lanes 은(는) 정수입니다.');
+  await page.getByLabel(/^lanes/).fill('5');
+  await page.getByRole('button', { name: '속성 적용' }).click();
+  const pending = page.getByRole('list', { name: '저장 대기 목록' });
+  await expect(pending).toContainText('수정');
+  await expect(pending).toContainText('layers-1.1');
+  await page.getByRole('button', { name: '피처 삭제' }).click();
+  await expect(pending).toContainText('삭제');
+  await page.getByRole('button', { name: '되돌리기' }).click();
+  await expect(pending).toContainText('수정');
+  await page.getByRole('button', { name: '저장', exact: true }).click();
+  await expect(page.getByText('저장했습니다 — 추가 0, 수정 1, 삭제 0')).toBeVisible();
+  await expect(page.getByText('아직 바꾼 것이 없습니다.')).toBeVisible();
+  // 저장 API 는 레이어 이름과 변경을 검사한다.
+  expect((await page.request.post('/api/tastegeo/features/transaction', { data: { layer: 'nope', changes: [] } })).status()).toBe(400);
+});
+
 test('피처 타입 양식에서 SQL 뷰를 저장 전에 미리 실행한다', async ({ page }) => {
   await login(page);
   await chooseConnection(page);
