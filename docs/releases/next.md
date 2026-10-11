@@ -9,3 +9,4 @@
 - 타일 캐시 화면의 「타일 패키지」로 레이어 타일을 MBTiles · PMTiles 파일로 내보내 내려받고, 서버의 /tiles/이름/{z}/{x}/{y} 로 XYZ 타일을 제공합니다.
 - 관리 콘솔 「데이터 추출」로 레이어를 지도에서 그린 영역 · 조건으로 골라 좌표계 · 형식을 바꿔 받습니다(WPS gs:Download).
 - CQL 에서 INTERSECTS 같은 공간 조건을 AND · OR · NOT 과 함께 쓸 수 있습니다.
+- 보안 화면의 「SSO(JWT · OpenID Connect)」로 Keycloak · Azure AD 등이 서명한 Bearer 토큰으로 사용자가 들어오고, 토큰의 역할을 서버 역할에 맞춥니다.

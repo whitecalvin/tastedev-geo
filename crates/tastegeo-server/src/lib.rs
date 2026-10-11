@@ -11952,6 +11952,8 @@ fn basic_credentials(
 pub struct DirectoryAuthenticator {
     inner: Arc<dyn Authenticator>,
     directory: Arc<std::sync::RwLock<tastegeo_security::SecurityDirectory>>,
+    /// The provider keys fetched from the JWT settings' `jwksUri` (see [`refresh_jwt_keys`]).
+    jwt_keys: Arc<std::sync::RwLock<Option<(String, tastegeo_security::jwt::JwtKeys)>>>,
     failures: StdMutex<std::collections::BTreeMap<String, LocalAuthFailure>>,
     lockout: LocalAuthLockoutPolicy,
 }
@@ -11962,9 +11964,19 @@ impl DirectoryAuthenticator {
         inner: Arc<dyn Authenticator>,
         directory: Arc<std::sync::RwLock<tastegeo_security::SecurityDirectory>>,
     ) -> Self {
+        Self::with_jwt_keys(inner, directory, Arc::default())
+    }
+
+    #[must_use]
+    pub fn with_jwt_keys(
+        inner: Arc<dyn Authenticator>,
+        directory: Arc<std::sync::RwLock<tastegeo_security::SecurityDirectory>>,
+        jwt_keys: Arc<std::sync::RwLock<Option<(String, tastegeo_security::jwt::JwtKeys)>>>,
+    ) -> Self {
         Self {
             inner,
             directory,
+            jwt_keys,
             failures: StdMutex::new(std::collections::BTreeMap::new()),
             lockout: LocalAuthLockoutPolicy::default(),
         }
@@ -12019,6 +12031,22 @@ impl DirectoryAuthenticator {
 
 impl Authenticator for DirectoryAuthenticator {
     fn authenticate(&self, headers: &HeaderMap) -> Result<Option<Principal>, AuthenticationError> {
+        // A bearer JWT from the configured OpenID Connect provider signs its user in; a bad token is
+        // refused. Other bearer tokens go to the configured authenticator.
+        if let Some(token) = headers
+            .get(axum::http::header::AUTHORIZATION)
+            .and_then(|value| value.to_str().ok())
+            .and_then(|value| value.strip_prefix("Bearer "))
+            .map(str::trim)
+            .filter(|token| tastegeo_security::jwt::looks_like_jwt(token))
+        {
+            let settings = self.read().jwt.clone().filter(|settings| settings.enabled);
+            if let Some(settings) = settings {
+                return jwt_principal(token, &settings, &self.jwt_keys)
+                    .map(Some)
+                    .map_err(|_| AuthenticationError::Failed);
+            }
+        }
         // An authentication key (`?authkey=`, moved to this header by `strip_auth_key`) signs its
         // directory user in; an unknown or revoked key is refused rather than read as anonymous.
         if let Some(key) = headers.get(&AUTH_KEY_HEADER) {
@@ -12382,6 +12410,10 @@ pub struct AppState {
     wps_jobs: Arc<wps_jobs::WpsJobs>,
     /// Tile package (`MBTiles` · `PMTiles`) exports.
     tile_packages: Arc<tile_packages::TilePackages>,
+    /// The security directory the authenticator reads (JWT settings for [`refresh_jwt_keys`]).
+    security_directory: Option<Arc<std::sync::RwLock<tastegeo_security::SecurityDirectory>>>,
+    /// Provider keys for bearer JWTs, fetched from the settings' `jwksUri`.
+    jwt_keys: Arc<std::sync::RwLock<Option<(String, tastegeo_security::jwt::JwtKeys)>>>,
 }
 
 impl AppState {
@@ -12412,6 +12444,8 @@ impl AppState {
             wps_online_resource: None,
             wps_jobs: Arc::new(wps_jobs::WpsJobs::default()),
             tile_packages: Arc::new(tile_packages::TilePackages::default()),
+            security_directory: None,
+            jwt_keys: Arc::default(),
         }
     }
 
@@ -12552,10 +12586,12 @@ impl AppState {
         mut self,
         directory: Arc<std::sync::RwLock<tastegeo_security::SecurityDirectory>>,
     ) -> Self {
-        self.authenticator = Arc::new(DirectoryAuthenticator::new(
+        self.authenticator = Arc::new(DirectoryAuthenticator::with_jwt_keys(
             self.authenticator.clone(),
-            directory,
+            directory.clone(),
+            self.jwt_keys.clone(),
         ));
+        self.security_directory = Some(directory);
         self
     }
 
@@ -12817,6 +12853,16 @@ pub fn router(state: AppState) -> Router {
         .route(
             "/rest/tilepackages",
             get(tile_packages::rest_list).post(tile_packages::rest_create),
+        )
+        .route(
+            "/rest/security/jwt.json",
+            get(rest_jwt_settings)
+                .put(rest_put_jwt_settings)
+                .delete(rest_delete_jwt_settings),
+        )
+        .route(
+            "/rest/security/jwt/test.json",
+            axum::routing::post(rest_test_jwt),
         )
         .route("/rest/tilepackages.json", get(tile_packages::rest_list))
         .route(
@@ -17908,6 +17954,240 @@ fn parse_user_document(headers: &HeaderMap, body: &[u8], max_bytes: usize) -> Op
             _ => return None,
         }
     }
+}
+
+/// A bearer JWT's principal, with the inline keys of the settings or the fetched ones.
+fn jwt_principal(
+    token: &str,
+    settings: &tastegeo_security::jwt::JwtSettings,
+    fetched: &std::sync::RwLock<Option<(String, tastegeo_security::jwt::JwtKeys)>>,
+) -> Result<Principal, tastegeo_security::jwt::JwtError> {
+    use tastegeo_security::jwt::{JwtError, JwtKeys};
+    let keys = match (&settings.jwks, &settings.jwks_uri) {
+        (Some(inline), _) => JwtKeys::parse(inline.as_bytes())?,
+        (None, Some(uri)) => fetched
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .as_ref()
+            .filter(|(from, _)| from == uri)
+            .map(|(_, keys)| keys.clone())
+            .ok_or(JwtError::UnknownKey)?,
+        (None, None) => return Err(JwtError::Settings),
+    };
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| elapsed.as_secs());
+    tastegeo_security::jwt::verify(token, settings, &keys, now)
+}
+
+/// Fetches the JWT provider keys from the settings' `jwksUri` (a JWKS document or the provider's
+/// `.well-known/openid-configuration`, which names its `jwks_uri`). Returns how many keys were read.
+///
+/// # Errors
+/// Returns why the keys could not be fetched; the keys fetched before stay.
+pub async fn refresh_jwt_keys(state: &AppState) -> Result<usize, String> {
+    let Some(directory) = &state.security_directory else {
+        return Ok(0);
+    };
+    let settings = directory
+        .read()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .jwt
+        .clone();
+    let Some(uri) = settings.and_then(|settings| settings.jwks_uri) else {
+        *state
+            .jwt_keys
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+        return Ok(0);
+    };
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(10))
+        .build()
+        .map_err(|error| error.to_string())?;
+    let fetch = |location: String| {
+        let client = client.clone();
+        async move {
+            let response = client
+                .get(&location)
+                .send()
+                .await
+                .map_err(|error| error.to_string())?;
+            if !response.status().is_success() {
+                return Err(format!("{location}: HTTP {}", response.status()));
+            }
+            let bytes = response.bytes().await.map_err(|error| error.to_string())?;
+            if bytes.len() > 256 * 1024 {
+                return Err(format!("{location}: too large"));
+            }
+            Ok::<_, String>(bytes)
+        }
+    };
+    let mut document = fetch(uri.clone()).await?;
+    // A discovery document names the key set.
+    if let Ok(discovery) = serde_json::from_slice::<serde_json::Value>(&document)
+        && discovery.get("keys").is_none()
+        && let Some(jwks_uri) = discovery["jwks_uri"].as_str()
+    {
+        document = fetch(jwks_uri.to_owned()).await?;
+    }
+    let keys = tastegeo_security::jwt::JwtKeys::parse(&document)
+        .map_err(|_| format!("{uri}: not a key set with RSA or P-256 keys"))?;
+    let count = keys.len();
+    *state
+        .jwt_keys
+        .write()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = Some((uri, keys));
+    Ok(count)
+}
+
+/// Refreshes the JWT provider keys now and every ten minutes (providers rotate their keys).
+pub async fn refresh_jwt_keys_periodically(state: AppState) {
+    loop {
+        if let Err(error) = refresh_jwt_keys(&state).await
+            && let Some(log) = &state.log_buffer
+        {
+            log.server(
+                tastegeo_observability::LogLevel::Warn,
+                format!("JWT provider keys could not be fetched: {error}"),
+            );
+        }
+        tokio::time::sleep(Duration::from_secs(600)).await;
+    }
+}
+
+// ── Single sign-on (JWT) ──────────────────────────────────────────────────────────────────────
+//
+//   GET    /rest/security/jwt.json       the JWT settings ({"enabled": false} when none)
+//   PUT    /rest/security/jwt.json       replaces them (and fetches the provider keys)
+//   DELETE /rest/security/jwt.json       removes them
+//   POST   /rest/security/jwt/test.json  {"token"} → {"valid", "user", "roles"} or {"valid", "error"}
+// A TASTEGEO addition; all need the right to administer users.
+
+fn jwt_settings_of(state: &AppState) -> Option<tastegeo_security::jwt::JwtSettings> {
+    state.security_directory.as_ref().and_then(|directory| {
+        directory
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .jwt
+            .clone()
+    })
+}
+
+async fn rest_jwt_settings(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let principal = rest_principal!(
+        &state,
+        &headers,
+        Action::Administer,
+        authorize_rest_collection(&state, &headers, Action::Administer, "users")
+    );
+    if state.security_directory.is_none() {
+        return (StatusCode::SERVICE_UNAVAILABLE, "no security directory").into_response();
+    }
+    let settings = jwt_settings_of(&state).map_or_else(
+        || serde_json::json!({ "enabled": false }),
+        |settings| serde_json::to_value(settings).unwrap_or_default(),
+    );
+    emit_rest_success(&state, &headers, &principal, Action::Administer, "jwt-read");
+    bounded_json(&settings, state.limits.max_output_bytes)
+}
+
+async fn rest_put_jwt_settings(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    body: axum::body::Bytes,
+) -> Response {
+    let Ok(settings) = serde_json::from_slice::<tastegeo_security::jwt::JwtSettings>(&body) else {
+        return (StatusCode::BAD_REQUEST, "invalid JWT settings document").into_response();
+    };
+    if settings.validate().is_err() {
+        return (
+            StatusCode::BAD_REQUEST,
+            "invalid JWT settings: the issuer and key URLs must be http(s), claims plain names, and inline keys a JWKS with RSA or P-256 keys",
+        )
+            .into_response();
+    }
+    let response = change_directory(
+        &state,
+        &headers,
+        "users",
+        "jwt-settings",
+        StatusCode::OK,
+        |directory| {
+            directory.jwt = Some(settings);
+            Ok(())
+        },
+    )
+    .await;
+    if response.status().is_success() {
+        // Fetch the provider keys now; a failure is reported by the next request or test.
+        let _ = refresh_jwt_keys(&state).await;
+    }
+    response
+}
+
+async fn rest_delete_jwt_settings(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let response = change_directory(
+        &state,
+        &headers,
+        "users",
+        "jwt-removed",
+        StatusCode::OK,
+        |directory| {
+            directory.jwt = None;
+            Ok(())
+        },
+    )
+    .await;
+    if response.status().is_success() {
+        let _ = refresh_jwt_keys(&state).await;
+    }
+    response
+}
+
+async fn rest_test_jwt(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    body: axum::body::Bytes,
+) -> Response {
+    let principal = rest_principal!(
+        &state,
+        &headers,
+        Action::Administer,
+        authorize_rest_collection(&state, &headers, Action::Administer, "users")
+    );
+    let token = serde_json::from_slice::<serde_json::Value>(&body)
+        .ok()
+        .and_then(|value| value["token"].as_str().map(|token| token.trim().to_owned()))
+        .unwrap_or_default();
+    let Some(settings) = jwt_settings_of(&state) else {
+        return (StatusCode::BAD_REQUEST, "no JWT settings").into_response();
+    };
+    let mut error = None;
+    if settings.jwks.is_none()
+        && state
+            .jwt_keys
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .is_none()
+        && let Err(message) = refresh_jwt_keys(&state).await
+    {
+        error = Some(message);
+    }
+    emit_rest_success(&state, &headers, &principal, Action::Administer, "jwt-test");
+    let result = match jwt_principal(&token, &settings, &state.jwt_keys) {
+        Ok(found) => serde_json::json!({
+            "valid": true,
+            "user": found.subject,
+            "roles": found.roles,
+            "enabled": settings.enabled,
+        }),
+        Err(failure) => serde_json::json!({
+            "valid": false,
+            "error": error.unwrap_or_else(|| failure.to_string()),
+        }),
+    };
+    bounded_json(&result, state.limits.max_output_bytes)
 }
 
 fn directory_error_response(error: tastegeo_security::DirectoryError) -> Response {
@@ -44647,6 +44927,170 @@ mod tests {
     /// Managed users, groups and roles over the `GeoServer` REST paths: Basic sign-in with
     /// directory roles, layer rules narrowing by those roles, disabling, built-in role guard and
     /// persistence as hashes only.
+    /// Single sign-on: JWT settings saved over REST make bearer tokens from the provider sign users
+    /// in with mapped roles, with keys given inline or fetched from the provider.
+    #[tokio::test]
+    #[allow(clippy::too_many_lines)]
+    async fn jwt_bearer_tokens_sign_users_in() {
+        // A test-only RSA key and a token it signed for `kim` (role gis-editor), valid until 2100.
+        const RSA_N: &str = "qjUEwqqWOie1d-S8dby6CrGM0F6Fu3MRYGkuTSCuXHYIep060h9nw8t4tuyeEe1OY11bkLGGRN9OGVNN1IhlSSgpEZ5OxkTWfguyD-0YA6djjMI4oRMjW5gPTV2ItAZQNpiTqEfC_Az1Tday3JsiqWHQE0s0a_WKfpfDdjCu2uYIpLoOIdMUpDklgJToljTQRYX_QaymNqkGkPXHwU58M8dv18THxUklPP_r-jNwAORo6QuANrl3wi7XucAhfV5dCQ4iv9MMOOECMGDl1Z-0d6T1B-SKIX7u1ZjEJgynmKHpKWXCI9X6ARNOzIooCtUMvI4_dEeBuXeUL1Z9ttyK_Q";
+        const RSA_TOKEN: &str = "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InJzYS0xIn0.eyJpc3MiOiJodHRwczovL2lkcC5leGFtcGxlLmludmFsaWQvcmVhbG1zL2RlbW8iLCJhdWQiOlsiYWNjb3VudCIsInRhc3RlZ2VvIl0sInByZWZlcnJlZF91c2VybmFtZSI6ImtpbSIsInJlYWxtX2FjY2VzcyI6eyJyb2xlcyI6WyJnaXMtZWRpdG9yIiwib2ZmbGluZV9hY2Nlc3MiXX0sImV4cCI6NDEwMjQ0NDgwMCwiaWF0IjoxNzYwMDAwMDAwfQ.MArWkWwGTQYGH60rwefZbNF6jaGQ-HTfMp5mAWY2v6pBmV2uzV0XLOWr2HUYnurUS-PoBIBQ2BxbGuv-2ZhZBmDhzBcs_KbE4g-tvqBaT8Jd8zCOxXRC8zM5DOQB3XsJFZay5fWgxt5EACLxdts-tI5fC86sxpljqqPAXg1t7MeOMXi2AcyasGQdv_SL2dTy6BgYfu_5Okh8FFNGRI0eSGzwDDWYu3LRKXnaqdADsMjRa2ANypOGra3niRVlWugQ_FRFBE_kE--Kv9sMWJKJGQwDmtAoCEjvDe4NrGfsre7Ur0rt2Reco4erjtRaG1HAT8wBTwku3l6VD_KC7QND_g";
+        let jwks =
+            format!(r#"{{"keys":[{{"kty":"RSA","kid":"rsa-1","n":"{RSA_N}","e":"AQAB"}}]}}"#);
+        let source = tempfile::tempdir().unwrap();
+        let state_dir = tempfile::tempdir().unwrap();
+        let runtime = Arc::new(
+            ReloadableOwsHandler::new_with_catalog(
+                Arc::new(NamedOwsHandler("map")),
+                tastegeo_catalog::Catalog::default(),
+            )
+            .with_durable_store(durable_store(
+                state_dir.path(),
+                source.path(),
+                1024 * 1024,
+            )),
+        );
+        let grant =
+            |role: &str, action, service: &str, layer: Option<&str>| tastegeo_security::Grant {
+                role: role.to_owned(),
+                action,
+                resource: SecuredResource {
+                    service: service.to_owned(),
+                    workspace: None,
+                    layer: layer.map(ToOwned::to_owned),
+                },
+            };
+        let policy = Policy::new(vec![
+            grant("reader", Action::Administer, "REST", Some("users")),
+            grant("editor", Action::Read, "WMS", None),
+        ]);
+        let app = router(
+            AppState::new(RequestLimits::default())
+                .with_security(Arc::new(TestAuthenticator), Arc::new(policy))
+                .with_security_directory(runtime.security_directory_handle())
+                .with_ows_handler(runtime.clone())
+                .with_rest_catalog(runtime.clone()),
+        );
+        let send = |method: &str, uri: &str, body: String, bearer: Option<&str>| {
+            let app = app.clone();
+            let mut request = Request::builder()
+                .method(method)
+                .uri(uri)
+                .header("content-type", "application/json");
+            if let Some(token) = bearer {
+                request = request.header("authorization", format!("Bearer {token}"));
+            }
+            let request = request.body(Body::from(body)).unwrap();
+            async move {
+                let response = app.oneshot(request).await.unwrap();
+                let status = response.status();
+                let body = to_bytes(response.into_body(), 64 * 1024).await.unwrap();
+                (status, String::from_utf8_lossy(&body).into_owned())
+            }
+        };
+        let settings = |keys: serde_json::Value| {
+            let mut document = serde_json::json!({
+                "enabled": true,
+                "issuer": "https://idp.example.invalid/realms/demo",
+                "audience": "tastegeo",
+                "rolesClaim": "realm_access.roles",
+                "roleMap": { "gis-editor": "editor" },
+            });
+            for (key, value) in keys.as_object().unwrap() {
+                document[key] = value.clone();
+            }
+            document.to_string()
+        };
+        let map = "/wms?SERVICE=WMS&REQUEST=GetCapabilities";
+
+        let (status, _) = send("GET", map, String::new(), Some(RSA_TOKEN)).await;
+        // Without JWT settings the token goes to the configured authenticator (here a test user
+        // without the editor role).
+        assert_eq!(status, StatusCode::FORBIDDEN);
+        let (status, body) = send(
+            "PUT",
+            "/rest/security/jwt.json",
+            settings(serde_json::json!({ "jwks": jwks })),
+            None,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let (_, read) = send("GET", "/rest/security/jwt.json", String::new(), None).await;
+        let read = serde_json::from_str::<serde_json::Value>(&read).unwrap();
+        assert_eq!(read["issuer"], "https://idp.example.invalid/realms/demo");
+        assert_eq!(read["userClaim"], "preferred_username");
+
+        let (_, tested) = send(
+            "POST",
+            "/rest/security/jwt/test.json",
+            serde_json::json!({ "token": RSA_TOKEN }).to_string(),
+            None,
+        )
+        .await;
+        let tested = serde_json::from_str::<serde_json::Value>(&tested).unwrap();
+        assert_eq!(tested["valid"], true, "{tested}");
+        assert_eq!(tested["user"], "kim");
+        assert!(
+            tested["roles"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|role| role == "editor")
+        );
+        let (status, body) = send("GET", map, String::new(), Some(RSA_TOKEN)).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let forged = format!("{RSA_TOKEN}x");
+        let (status, _) = send("GET", map, String::new(), Some(&forged)).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+        let (status, _) = send(
+            "PUT",
+            "/rest/security/jwt.json",
+            settings(serde_json::json!({ "issuer": "ftp://x", "jwks": jwks })),
+            None,
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+
+        // Keys fetched from the provider (a discovery document naming the key set).
+        let provider = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = provider.local_addr().unwrap();
+        let served = jwks.clone();
+        let discovery =
+            serde_json::json!({ "jwks_uri": format!("http://{address}/certs") }).to_string();
+        tokio::spawn(async move {
+            let routes = axum::Router::new()
+                .route(
+                    "/.well-known/openid-configuration",
+                    get(move || async move { discovery }),
+                )
+                .route("/certs", get(move || async move { served }));
+            axum::serve(provider, routes).await.unwrap();
+        });
+        let (status, body) = send(
+            "PUT",
+            "/rest/security/jwt.json",
+            settings(serde_json::json!({ "jwksUri": format!("http://{address}/.well-known/openid-configuration") })),
+            None,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let (status, body) = send("GET", map, String::new(), Some(RSA_TOKEN)).await;
+        assert_eq!(
+            status,
+            StatusCode::OK,
+            "keys fetched from the provider: {body}"
+        );
+
+        let (status, _) = send("DELETE", "/rest/security/jwt.json", String::new(), None).await;
+        assert_eq!(status, StatusCode::OK);
+        let (status, _) = send("GET", map, String::new(), Some(RSA_TOKEN)).await;
+        assert_eq!(
+            status,
+            StatusCode::FORBIDDEN,
+            "the token no longer gives the editor role"
+        );
+    }
+
     /// `?authkey=` leaves the request address before any handler sees it and travels as the key
     /// header instead.
     #[tokio::test]

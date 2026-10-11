@@ -2727,8 +2727,11 @@ name = "tastegeo-security"
 version = "0.1.0"
 dependencies = [
  "argon2",
+ "base64",
  "rand_core 0.6.4",
+ "ring",
  "serde",
+ "serde_json",
  "sha2 0.10.9",
  "tastegeo-config",
  "thiserror",
@@ -2756,6 +2759,7 @@ dependencies = [
  "png 0.17.16",
  "quick-xml",
  "regex",
+ "reqwest",
  "rusqlite",
  "serde",
  "serde_json",

@@ -14,6 +14,8 @@ use tastegeo_config::SecretReference;
 use thiserror::Error;
 use zeroize::Zeroize;
 
+pub mod jwt;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Principal {
     pub subject: String,
@@ -785,6 +787,9 @@ pub struct SecurityDirectory {
     pub groups: BTreeMap<String, DirectoryGroup>,
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub roles: BTreeSet<String>,
+    /// Bearer JWTs from an `OpenID Connect` provider (single sign-on).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub jwt: Option<jwt::JwtSettings>,
 }
 
 fn valid_directory_name(value: &str, maximum: usize) -> bool {
@@ -800,7 +805,10 @@ fn valid_directory_name(value: &str, maximum: usize) -> bool {
 impl SecurityDirectory {
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        self.users.is_empty() && self.groups.is_empty() && self.roles.is_empty()
+        self.users.is_empty()
+            && self.groups.is_empty()
+            && self.roles.is_empty()
+            && self.jwt.is_none()
     }
 
     fn knows_role(&self, role: &str) -> bool {
@@ -845,6 +853,15 @@ impl SecurityDirectory {
             }
             validate_argon2id_hash(&user.password_hash)
                 .map_err(|_| DirectoryError::InvalidPassword)?;
+        }
+        if self
+            .jwt
+            .as_ref()
+            .is_some_and(|settings| settings.validate().is_err())
+        {
+            return Err(DirectoryError::InvalidName);
+        }
+        for user in self.users.values() {
             if user.auth_key_hash.as_deref().is_some_and(|hash| {
                 hash.len() != 64
                     || !hash

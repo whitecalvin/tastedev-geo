@@ -6,6 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 [dependencies]
+reqwest.workspace = true
 rusqlite.workspace = true
 flate2 = "1"
 chrono = { workspace = true, features = ["clock"] }

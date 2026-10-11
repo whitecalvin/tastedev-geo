@@ -178,6 +178,10 @@ async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
         state = state.with_cluster_sync(cluster_node_name()?, interval, cluster_wake);
     }
     state.set_ready(true);
+    // SSO(JWT) 제공자의 공개 키 — 지금 받고 10분마다 다시 받는다(설정이 없으면 아무것도 하지 않는다).
+    tokio::spawn(tastegeo_server::refresh_jwt_keys_periodically(
+        state.clone(),
+    ));
     // 이어 한 수 · 건너뛴 수는 서버 로그에 남는다.
     let _ = resume_seeds(&state);
     let listener =
