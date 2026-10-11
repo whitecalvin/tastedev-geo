@@ -125,6 +125,58 @@ pub enum WpsRequest {
     GetExecutionStatus(String),
     /// `GeoServer`'s `Dismiss`: stops a stored execution and forgets it.
     Dismiss(String),
+    /// `GeoServer`'s `GetExecutionResult`: the file a stored execution produced (`gs:Download`).
+    GetExecutionResult(String),
+}
+
+/// `GeoServer`'s `gs:Download`: a layer's features cut by a filter and a region, reprojected and
+/// written in a download format. The server runs it, since it reads the layer as the caller.
+pub const DOWNLOAD_PROCESS: &str = "gs:Download";
+
+/// Download formats `gs:Download` writes: (`outputFormat` names, WFS `outputFormat`, extension).
+pub const DOWNLOAD_FORMATS: &[(&[&str], &str, &str)] = &[
+    (&["application/zip", "shape-zip"], "SHAPE-ZIP", "zip"),
+    (
+        &["application/json", "json", "geojson"],
+        "application/json",
+        "json",
+    ),
+    (
+        &["application/geopackage+sqlite3", "geopackage", "gpkg"],
+        "geopackage",
+        "gpkg",
+    ),
+    (
+        &[
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "excel2007",
+            "xlsx",
+        ],
+        "excel2007",
+        "xlsx",
+    ),
+    (&["application/dxf", "dxf"], "dxf", "dxf"),
+    (
+        &["application/flatgeobuf", "flatgeobuf", "fgb"],
+        "application/flatgeobuf",
+        "fgb",
+    ),
+    (
+        &["application/vnd.google-earth.kml+xml", "kml"],
+        "application/vnd.google-earth.kml+xml",
+        "kml",
+    ),
+    (&["text/csv", "csv"], "csv", "csv"),
+];
+
+/// The WFS `outputFormat` and file extension of a `gs:Download` `outputFormat`.
+#[must_use]
+pub fn download_format(requested: &str) -> Option<(&'static str, &'static str)> {
+    let requested = requested.trim().to_ascii_lowercase();
+    DOWNLOAD_FORMATS
+        .iter()
+        .find(|(names, _, _)| names.contains(&requested.as_str()))
+        .map(|(_, wfs, extension)| (*wfs, *extension))
 }
 
 /// An `Execute` request: the process, its inputs and how the result is returned.
@@ -228,6 +280,8 @@ enum Kind {
     Integer,
     Text,
     Boolean,
+    /// A file in one of [`DOWNLOAD_FORMATS`] (`gs:Download`).
+    File,
 }
 
 struct InputDef {
@@ -313,7 +367,49 @@ const DISTANCE_ATTRIBUTE: InputDef = InputDef {
     max: Some(1),
 };
 
+const fn text(id: &'static str, title: &'static str, min: u8) -> InputDef {
+    InputDef {
+        id,
+        title,
+        kind: Kind::Text,
+        min,
+        max: Some(1),
+    }
+}
+
 const PROCESSES: &[ProcessDef] = &[
+    ProcessDef {
+        id: DOWNLOAD_PROCESS,
+        title: "Download",
+        abstract_text: "Downloads the features of a layer of this server, filtered by CQL and by a region of interest, optionally reprojected, as a shapefile zip, GeoJSON, GeoPackage, Excel, DXF, FlatGeobuf, KML or CSV file.",
+        inputs: &[
+            text("layerName", "Layer to download (workspace:name)", 1),
+            FILTER,
+            text(
+                "outputFormat",
+                "Format of the file (for example application/zip, application/geopackage+sqlite3, excel2007)",
+                1,
+            ),
+            text(
+                "targetCRS",
+                "Coordinate system of the file (for example EPSG:4326); the layer's when missing",
+                0,
+            ),
+            InputDef {
+                id: "ROI",
+                title: "Region of interest: only features intersecting it",
+                kind: Kind::Geometry,
+                min: 0,
+                max: Some(1),
+            },
+            text(
+                "roiCRS",
+                "Coordinate system of the region of interest (EPSG:4326 when missing)",
+                0,
+            ),
+        ],
+        output: Kind::File,
+    },
     ProcessDef {
         id: "JTS:area",
         title: "Area",
@@ -613,7 +709,7 @@ pub fn parse_kvp(query: &[u8]) -> Result<WpsRequest, WpsException> {
                     .collect(),
             ))
         }
-        "getexecutionstatus" | "dismiss" => {
+        "getexecutionstatus" | "dismiss" | "getexecutionresult" => {
             let id = get("executionid").ok_or_else(|| WpsException::missing("executionId"))?;
             if id.is_empty()
                 || id.len() > 64
@@ -626,10 +722,10 @@ pub fn parse_kvp(query: &[u8]) -> Result<WpsRequest, WpsException> {
                     "not an execution identifier",
                 ));
             }
-            Ok(if request.eq_ignore_ascii_case("dismiss") {
-                WpsRequest::Dismiss(id.to_owned())
-            } else {
-                WpsRequest::GetExecutionStatus(id.to_owned())
+            Ok(match request.to_ascii_lowercase().as_str() {
+                "dismiss" => WpsRequest::Dismiss(id.to_owned()),
+                "getexecutionresult" => WpsRequest::GetExecutionResult(id.to_owned()),
+                _ => WpsRequest::GetExecutionStatus(id.to_owned()),
             })
         }
         "execute" => {
@@ -1203,13 +1299,15 @@ fn clip_geometry(geometry: &Geometry, clip: &geo::MultiPolygon<f64>) -> Option<G
     (!empty).then(|| from_geo(&clipped))
 }
 
-#[allow(clippy::too_many_lines)]
-fn run(
-    process: &ProcessDef,
-    execute: &Execute,
-    limits: &WpsLimits,
-    features: &FeatureInputs,
-) -> Result<Value, WpsException> {
+/// Checks that an `Execute` names a known process and gives each input as often as allowed.
+///
+/// # Errors
+/// Returns an OWS exception for an unknown process or input, or a missing or repeated one.
+pub fn check_inputs(execute: &Execute) -> Result<(), WpsException> {
+    check_process_inputs(process(&execute.identifier)?, execute)
+}
+
+fn check_process_inputs(process: &ProcessDef, execute: &Execute) -> Result<(), WpsException> {
     for (name, _) in &execute.inputs {
         if !process.inputs.iter().any(|input| input.id == name) {
             return Err(WpsException::invalid(
@@ -1231,6 +1329,17 @@ fn run(
             return Err(WpsException::invalid(input.id, "too many values"));
         }
     }
+    Ok(())
+}
+
+#[allow(clippy::too_many_lines)]
+fn run(
+    process: &ProcessDef,
+    execute: &Execute,
+    limits: &WpsLimits,
+    features: &FeatureInputs,
+) -> Result<Value, WpsException> {
+    check_process_inputs(process, execute)?;
     let value = |name: &str| {
         execute
             .inputs
@@ -1260,6 +1369,13 @@ fn run(
             })
     };
     Ok(match process.id {
+        DOWNLOAD_PROCESS => {
+            return Err(WpsException {
+                code: "OperationNotSupported",
+                locator: Some("Identifier".into()),
+                message: "gs:Download runs on the server".into(),
+            });
+        }
         "vec:Count" => {
             Value::Integer(u64::try_from(layer("features")?.features.len()).unwrap_or(u64::MAX))
         }
@@ -1510,7 +1626,9 @@ pub fn handle_with_features(
             execute_response(execute, online_resource, limits, features)
         }
         // Stored executions live in the server that runs them.
-        WpsRequest::GetExecutionStatus(_) | WpsRequest::Dismiss(_) => Err(WpsException {
+        WpsRequest::GetExecutionStatus(_)
+        | WpsRequest::Dismiss(_)
+        | WpsRequest::GetExecutionResult(_) => Err(WpsException {
             code: "OperationNotSupported",
             locator: Some("request".into()),
             message: "this service keeps no stored executions".into(),
@@ -1676,6 +1794,48 @@ pub fn execution_failed(
     ))
 }
 
+/// The `ExecuteResponse` of a finished `gs:Download`: the file inline (base64) or, for a stored
+/// execution, a reference to fetch it (`GetExecutionResult`).
+#[must_use]
+pub fn download_document(
+    online_resource: &str,
+    file: DownloadFile<'_>,
+    status_location: Option<&str>,
+) -> WpsResponse {
+    use base64::Engine as _;
+    let data = match file {
+        DownloadFile::Inline { mime_type, bytes } => format!(
+            "<wps:Data><wps:ComplexData mimeType=\"{}\" encoding=\"base64\">{}</wps:ComplexData></wps:Data>",
+            escape(mime_type),
+            base64::engine::general_purpose::STANDARD.encode(bytes)
+        ),
+        DownloadFile::Reference { mime_type, href } => format!(
+            "<wps:Reference href=\"{}\" mimeType=\"{}\"/>",
+            escape(href),
+            escape(mime_type)
+        ),
+    };
+    xml(format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><wps:ExecuteResponse xmlns:wps=\"{WPS_NS}\" xmlns:ows=\"{OWS_NS}\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" service=\"WPS\" version=\"1.0.0\" xml:lang=\"en\" serviceInstance=\"{}\"{}><wps:Process wps:processVersion=\"1.0.0\"><ows:Identifier>{DOWNLOAD_PROCESS}</ows:Identifier><ows:Title>Download</ows:Title></wps:Process><wps:Status creationTime=\"{}\"><wps:ProcessSucceeded>Process succeeded.</wps:ProcessSucceeded></wps:Status><wps:ProcessOutputs><wps:Output><ows:Identifier>result</ows:Identifier><ows:Title>result</ows:Title>{data}</wps:Output></wps:ProcessOutputs></wps:ExecuteResponse>",
+        escape(&format!(
+            "{online_resource}?service=WPS&request=GetCapabilities"
+        )),
+        status_location.map_or_else(String::new, |location| format!(
+            " statusLocation=\"{}\"",
+            escape(location)
+        )),
+        chrono::DateTime::<chrono::Utc>::from(std::time::SystemTime::now())
+            .format("%Y-%m-%dT%H:%M:%S%.3fZ"),
+    ))
+}
+
+/// The file of a `gs:Download` result in its `ExecuteResponse`.
+#[derive(Clone, Copy, Debug)]
+pub enum DownloadFile<'a> {
+    Inline { mime_type: &'a str, bytes: &'a [u8] },
+    Reference { mime_type: &'a str, href: &'a str },
+}
+
 /// A finished `ExecuteResponse` document with the `statusLocation` it is kept at.
 #[must_use]
 pub fn with_status_location(document: &[u8], status_location: &str) -> Vec<u8> {
@@ -1766,7 +1926,7 @@ fn literal_type(kind: Kind) -> (&'static str, &'static str) {
         Kind::Double => ("xs:double", "Double"),
         Kind::Integer => ("xs:int", "Integer"),
         Kind::Boolean => ("xs:boolean", "Boolean"),
-        Kind::Text | Kind::Geometry | Kind::Features => ("xs:string", "String"),
+        Kind::Text | Kind::Geometry | Kind::Features | Kind::File => ("xs:string", "String"),
     }
 }
 
@@ -1825,7 +1985,17 @@ fn describe(identifiers: &[String]) -> Result<String, WpsException> {
             out.push_str("</Input>");
         }
         out.push_str("</DataInputs><ProcessOutputs><Output><ows:Identifier>result</ows:Identifier><ows:Title>result</ows:Title>");
-        if process.output == Kind::Features {
+        if process.output == Kind::File {
+            out.push_str("<ComplexOutput><Default><Format><MimeType>application/zip</MimeType></Format></Default><Supported>");
+            for (names, _, _) in DOWNLOAD_FORMATS {
+                let _ = write!(
+                    out,
+                    "<Format><MimeType>{}</MimeType></Format>",
+                    escape(names[0])
+                );
+            }
+            out.push_str("</Supported></ComplexOutput>");
+        } else if process.output == Kind::Features {
             let _ = write!(
                 out,
                 "<ComplexOutput><Default><Format><MimeType>{GEOJSON}</MimeType></Format></Default><Supported><Format><MimeType>{GEOJSON}</MimeType></Format></Supported></ComplexOutput>"

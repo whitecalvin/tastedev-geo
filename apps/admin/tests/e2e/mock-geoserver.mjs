@@ -57,6 +57,17 @@ createServer((request, response) => {
     return;
   }
   // SQL 미리 실행(TASTEGEO 확장) — SQL 에 missing 이 들어 있으면 DB 오류처럼 400.
+  // 데이터 추출(WPS gs:Download) — 백그라운드 실행을 받고, 끝난 상태와 파일을 돌려준다.
+  if (request.method === 'POST' && path === '/wps') {
+    let body = ''; request.on('data', (chunk) => { body += chunk; });
+    request.on('end', () => {
+      if (!body.includes('gs:Download')) { response.writeHead(400); response.end(); return; }
+      response.writeHead(200, { 'content-type': 'application/xml' });
+      response.end('<wps:ExecuteResponse xmlns:wps="http://www.opengis.net/wps/1.0.0" statusLocation="http://mock/wps?service=WPS&amp;request=GetExecutionStatus&amp;executionId=ex-1"><wps:Status><wps:ProcessAccepted>ok</wps:ProcessAccepted></wps:Status></wps:ExecuteResponse>');
+    });
+    return;
+  }
+  if (path === '/rest/wps/executions/ex-1') { response.writeHead(200, { 'content-type': 'application/xml' }); return response.end('<wps:ExecuteResponse xmlns:wps="http://www.opengis.net/wps/1.0.0" statusLocation="http://mock/wps?executionId=ex-1"><wps:Status><wps:ProcessSucceeded>ok</wps:ProcessSucceeded></wps:Status></wps:ExecuteResponse>'); }
   if (request.method === 'POST' && path.endsWith('/sqlview-preview.json')) {
     let body = ''; request.on('data', (chunk) => { body += chunk; });
     request.on('end', () => {
@@ -91,6 +102,7 @@ createServer((request, response) => {
   // 레이어 상세 확인용: 레이어 문서 · WMS Capabilities · WFS GeoJSON · 지도/범례 그림
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
   const q = Object.fromEntries([...url.searchParams].map(([k, v]) => [k.toUpperCase(), v]));
+  if (path === '/wps' && q.REQUEST === 'GetExecutionResult') { response.writeHead(200, { 'content-type': 'application/zip', 'content-disposition': 'attachment; filename=layers-1.zip' }); return response.end('PK-mock'); }
   if (path === '/rest/workspaces/topp/layers/layers-1.json') return json(response, 200, { layer: { name: 'layers-1', type: 'VECTOR', defaultStyle: { name: 'line' }, styles: { style: [{ name: 'topp:thick' }] }, resource: { '@class': 'featureType', name: 'topp:layers-1' }, queryable: true } });
   if (path === '/wms' && q.REQUEST === 'GetCapabilities') { response.writeHead(200, { 'content-type': 'application/xml' }); return response.end('<WMS_Capabilities version="1.3.0" xmlns="http://www.opengis.net/wms"><Capability><Layer><Title>root</Title><Layer queryable="1"><Name>topp:layers-1</Name><Title>도로망</Title><Abstract>시험용 도로 레이어</Abstract><KeywordList><Keyword>roads</Keyword><Keyword>도로</Keyword></KeywordList><CRS>EPSG:4326</CRS><CRS>EPSG:3857</CRS><CRS>EPSG:5186</CRS><EX_GeographicBoundingBox><westBoundLongitude>126.8</westBoundLongitude><eastBoundLongitude>127.2</eastBoundLongitude><southBoundLatitude>37.4</southBoundLatitude><northBoundLatitude>37.7</northBoundLatitude></EX_GeographicBoundingBox><Dimension name="time" units="ISO8601" default="2026-10-02T00:00:00.000Z">2026-10-01T00:00:00.000Z,2026-10-02T00:00:00.000Z</Dimension><Style><Name>line</Name><Title>기본 선</Title></Style></Layer></Layer></Capability></WMS_Capabilities>'); }
   if (path === '/wms' && (q.REQUEST === 'GetMap' || q.REQUEST === 'GetLegendGraphic')) { response.writeHead(200, { 'content-type': 'image/png' }); return response.end(png); }

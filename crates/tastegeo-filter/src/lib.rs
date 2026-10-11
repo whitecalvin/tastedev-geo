@@ -184,22 +184,109 @@ pub fn parse_cql(input: &str, limits: FilterLimits) -> Result<Expression, Filter
     if input.len() > limits.max_input_bytes {
         return Err(FilterError::LimitExceeded);
     }
-    if let Some(expression) = parse_spatial_cql(input, limits)? {
-        return Ok(expression);
-    }
-    let tokens = tokenize(input, limits)?;
+    // Spatial predicates (alone or inside a larger expression) are read on their own and stand in
+    // the token stream as placeholder words.
+    let (input, spatial) = extract_spatial_predicates(input, limits)?;
+    let tokens = tokenize(&input, limits)?;
     let mut parser = Parser {
         tokens: &tokens,
         position: 0,
         nodes: 0,
         depth: 0,
         limits,
+        spatial: &spatial,
     };
     let expression = parser.parse_or()?;
     if parser.position != tokens.len() {
         return Err(FilterError::Syntax);
     }
     Ok(expression)
+}
+
+const SPATIAL_PLACEHOLDER: &str = "__tastegeo_spatial_";
+const SPATIAL_OPERATORS: [&str; 4] = ["INTERSECTS", "DISJOINT", "WITHIN", "CONTAINS"];
+
+/// Replaces each spatial predicate (`INTERSECTS(geom, POINT(1 1))`, …) outside quotes with a
+/// placeholder word (`__tastegeo_spatial_0__`) and returns the predicates in order.
+fn extract_spatial_predicates(
+    input: &str,
+    limits: FilterLimits,
+) -> Result<(String, Vec<Expression>), FilterError> {
+    let bytes = input.as_bytes();
+    let mut out = String::with_capacity(input.len());
+    let mut predicates = Vec::new();
+    let mut index = 0;
+    let mut copied = 0;
+    while index < bytes.len() {
+        match bytes[index] {
+            quote @ (b'\'' | b'"') => {
+                index += 1;
+                while index < bytes.len() {
+                    if bytes[index] == quote {
+                        // A doubled quote stays inside the string.
+                        if bytes.get(index + 1) == Some(&quote) {
+                            index += 2;
+                            continue;
+                        }
+                        break;
+                    }
+                    index += 1;
+                }
+                index += 1;
+            }
+            byte if byte.is_ascii_alphabetic()
+                && (index == 0
+                    || !(bytes[index - 1].is_ascii_alphanumeric() || bytes[index - 1] == b'_')) =>
+            {
+                let end = bytes[index..]
+                    .iter()
+                    .position(|byte| !(byte.is_ascii_alphanumeric() || *byte == b'_'))
+                    .map_or(bytes.len(), |length| index + length);
+                let word = &input[index..end];
+                let open = end
+                    + bytes[end..]
+                        .iter()
+                        .take_while(|byte| byte.is_ascii_whitespace())
+                        .count();
+                if SPATIAL_OPERATORS
+                    .iter()
+                    .any(|operator| operator.eq_ignore_ascii_case(word))
+                    && bytes.get(open) == Some(&b'(')
+                {
+                    let mut depth = 0_usize;
+                    let mut close = None;
+                    for (offset, byte) in bytes[open..].iter().enumerate() {
+                        match byte {
+                            b'(' => depth += 1,
+                            b')' => {
+                                depth -= 1;
+                                if depth == 0 {
+                                    close = Some(open + offset);
+                                    break;
+                                }
+                            }
+                            _ => {}
+                        }
+                    }
+                    let close = close.ok_or(FilterError::Syntax)?;
+                    let expression = parse_spatial_cql(&input[index..=close], limits)?
+                        .ok_or(FilterError::Syntax)?;
+                    out.push_str(&input[copied..index]);
+                    out.push_str(SPATIAL_PLACEHOLDER);
+                    out.push_str(&predicates.len().to_string());
+                    out.push_str("__");
+                    predicates.push(expression);
+                    index = close + 1;
+                    copied = index;
+                } else {
+                    index = end;
+                }
+            }
+            _ => index += 1,
+        }
+    }
+    out.push_str(&input[copied..]);
+    Ok((out, predicates))
 }
 
 fn parse_spatial_cql(input: &str, limits: FilterLimits) -> Result<Option<Expression>, FilterError> {
@@ -1991,6 +2078,8 @@ struct Parser<'a> {
     nodes: usize,
     depth: usize,
     limits: FilterLimits,
+    /// Spatial predicates standing in the tokens as placeholder words.
+    spatial: &'a [Expression],
 }
 
 impl Parser<'_> {
@@ -2045,6 +2134,16 @@ impl Parser<'_> {
         }
         if self.peek_word("BBOX") {
             return self.parse_bbox();
+        }
+        if let Some(Token::Word(word)) = self.tokens.get(self.position)
+            && let Some(index) = word
+                .strip_prefix(SPATIAL_PLACEHOLDER)
+                .and_then(|rest| rest.strip_suffix("__"))
+                .and_then(|index| index.parse::<usize>().ok())
+            && let Some(expression) = self.spatial.get(index)
+        {
+            self.position += 1;
+            return self.node(expression.clone());
         }
         if matches!(self.tokens.get(self.position), Some(Token::Word(_)))
             && self.tokens.get(self.position + 1) == Some(&Token::Left)
@@ -2529,6 +2628,28 @@ mod tests {
         assert!(!plan.sql().contains("OR 1=1"));
         assert_eq!(
             parse_cql("name = 'x' garbage", FilterLimits::default()),
+            Err(FilterError::Syntax)
+        );
+    }
+
+    #[test]
+    fn combines_spatial_predicates_with_other_conditions() {
+        let parse = |text: &str| parse_cql(text, FilterLimits::default());
+        let combined =
+            parse("(A > 1) AND INTERSECTS(geom, SRID=4326;POLYGON((0 0,1 0,1 1,0 0)))").unwrap();
+        let Expression::And(children) = combined else {
+            panic!("an AND of two conditions");
+        };
+        assert!(
+            matches!(children[1], Expression::Spatial { ref property, operator: SpatialOperator::Intersects, crs: Some(CrsId::Epsg(4326)), .. } if property == "geom")
+        );
+        assert!(matches!(
+            parse("NOT WITHIN(geom, POINT(1 1)) OR name = 'INTERSECTS(x, POINT(1 1))'").unwrap(),
+            Expression::Or(_)
+        ));
+        assert!(parse("CONTAINS (geom, POINT(1 1)) AND A = 1").is_ok());
+        assert_eq!(
+            parse("A = 1 AND INTERSECTS(geom, POINT(1 1)"),
             Err(FilterError::Syntax)
         );
     }

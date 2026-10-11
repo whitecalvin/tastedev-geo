@@ -2990,6 +2990,7 @@ dependencies = [
 name = "tastegeo-wps"
 version = "0.1.0"
 dependencies = [
+ "base64",
  "chrono",
  "form_urlencoded",
  "geo",

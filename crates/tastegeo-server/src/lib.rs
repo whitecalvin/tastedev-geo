@@ -6,6 +6,7 @@ mod ogc_features;
 mod ogc_tiles;
 mod tile_packages;
 mod upload;
+mod wps_download;
 mod wps_jobs;
 
 use std::fs::File;
@@ -25252,6 +25253,15 @@ async fn wps_endpoint(
         tastegeo_wps::WpsRequest::Dismiss(id) => {
             return wps_jobs::dismiss(&state, owner.as_deref(), id, &online_resource);
         }
+        tastegeo_wps::WpsRequest::GetExecutionResult(id) => {
+            return wps_jobs::result(&state, owner.as_deref(), id);
+        }
+        tastegeo_wps::WpsRequest::Execute(execute)
+            if execute.identifier == tastegeo_wps::DOWNLOAD_PROCESS && !execute.store =>
+        {
+            return wps_download::respond(&state, client_ip, &headers, execute, &online_resource)
+                .await;
+        }
         tastegeo_wps::WpsRequest::Execute(execute) if execute.store => {
             return wps_jobs::submit(
                 &state,
@@ -45423,6 +45433,179 @@ mod tests {
                 .is_empty()
         );
     }
+    /// `gs:Download` writes a layer's features, filtered by a region and CQL, as a file — directly,
+    /// in a base64 document, or stored and fetched with `GetExecutionResult`.
+    #[tokio::test]
+    #[allow(clippy::too_many_lines)]
+    async fn wps_download_writes_filtered_files() {
+        let samples =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packaging/sample-data");
+        let bootstrap = bootstrap_ows_from_data_dir_with_runtime_backends(
+            &samples,
+            "https://example.invalid/ows".into(),
+            1024 * 1024,
+            &OwsBootstrapLimits::default(),
+            None,
+            None,
+            None,
+        )
+        .await
+        .unwrap();
+        let grant = |service: &str| tastegeo_security::Grant {
+            role: "reader".into(),
+            action: Action::Read,
+            resource: SecuredResource {
+                service: service.into(),
+                workspace: None,
+                layer: None,
+            },
+        };
+        let state = AppState::new(RequestLimits::default())
+            .with_security(
+                Arc::new(TestAuthenticator),
+                Arc::new(Policy::new(vec![grant("WPS"), grant("WFS")])),
+            )
+            .with_ows_handler(Arc::new(ReloadableOwsHandler::new(bootstrap.handler)))
+            .with_wps_online_resource("https://maps.example.invalid/wps".into());
+        state.set_ready(true);
+        let app = router(state);
+        let call = |request: Request<Body>| {
+            let app = app.clone();
+            async move {
+                let response = app.oneshot(request).await.unwrap();
+                let status = response.status();
+                let header = |name: &str| {
+                    response
+                        .headers()
+                        .get(name)
+                        .and_then(|value| value.to_str().ok())
+                        .unwrap_or_default()
+                        .to_owned()
+                };
+                let (kind, disposition) = (header("content-type"), header("content-disposition"));
+                let body = to_bytes(response.into_body(), 64 * 1024 * 1024)
+                    .await
+                    .unwrap();
+                (status, kind, disposition, body.to_vec())
+            }
+        };
+        // Directly as a shapefile zip.
+        let (status, kind, disposition, zip) = call(
+            Request::get("/wps?service=WPS&request=Execute&identifier=gs:Download&DataInputs=layerName%3Dtopp:states%3BoutputFormat%3Dapplication/zip&RawDataOutput=result")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{}", String::from_utf8_lossy(&zip));
+        assert_eq!(
+            (kind.as_str(), disposition.as_str()),
+            ("application/zip", "attachment; filename=states.zip")
+        );
+        assert!(zip.starts_with(b"PK"));
+
+        // A region around Texas and a CQL filter, as GeoJSON in EPSG:3857.
+        let execute = |form: &str| {
+            format!(
+                r#"<wps:Execute service="WPS" version="1.0.0" xmlns:wps="http://www.opengis.net/wps/1.0.0" xmlns:ows="http://www.opengis.net/ows/1.1"><ows:Identifier>gs:Download</ows:Identifier><wps:DataInputs><wps:Input><ows:Identifier>layerName</ows:Identifier><wps:Data><wps:LiteralData>topp:states</wps:LiteralData></wps:Data></wps:Input><wps:Input><ows:Identifier>outputFormat</ows:Identifier><wps:Data><wps:LiteralData>application/json</wps:LiteralData></wps:Data></wps:Input><wps:Input><ows:Identifier>filter</ows:Identifier><wps:Data><wps:LiteralData>PERSONS &gt; 1000000</wps:LiteralData></wps:Data></wps:Input><wps:Input><ows:Identifier>targetCRS</ows:Identifier><wps:Data><wps:LiteralData>EPSG:3857</wps:LiteralData></wps:Data></wps:Input><wps:Input><ows:Identifier>ROI</ows:Identifier><wps:Data><wps:ComplexData mimeType="application/wkt">POLYGON((-100 30,-99 30,-99 31,-100 31,-100 30))</wps:ComplexData></wps:Data></wps:Input></wps:DataInputs><wps:ResponseForm>{form}</wps:ResponseForm></wps:Execute>"#
+            )
+        };
+        let post = |body: String| {
+            Request::post("/wps")
+                .header("content-type", "application/xml")
+                .body(Body::from(body))
+                .unwrap()
+        };
+        let (status, kind, _, geojson) = call(post(execute(
+            r#"<wps:RawDataOutput mimeType="application/json"><ows:Identifier>result</ows:Identifier></wps:RawDataOutput>"#,
+        )))
+        .await;
+        assert_eq!(
+            status,
+            StatusCode::OK,
+            "{}",
+            String::from_utf8_lossy(&geojson)
+        );
+        assert!(kind.starts_with("application/json"), "{kind}");
+        let value = serde_json::from_slice::<serde_json::Value>(&geojson).unwrap();
+        let names = value["features"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|feature| {
+                feature["properties"]["STATE_NAME"]
+                    .as_str()
+                    .unwrap()
+                    .to_owned()
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(names, ["Texas"]);
+        let x = value["features"][0]["geometry"]["coordinates"][0][0][0][0]
+            .as_f64()
+            .unwrap();
+        assert!(x.abs() > 1_000_000.0, "reprojected to metres: {x}");
+
+        // Inline in an ExecuteResponse, base64 encoded.
+        let (status, _, _, document) = call(post(execute(
+            r"<wps:ResponseDocument><wps:Output><ows:Identifier>result</ows:Identifier></wps:Output></wps:ResponseDocument>",
+        )))
+        .await;
+        let document = String::from_utf8(document).unwrap();
+        assert_eq!(status, StatusCode::OK, "{document}");
+        assert!(document.contains("encoding=\"base64\""), "{document}");
+
+        // Stored: the status document references the file, fetched with GetExecutionResult.
+        let (_, _, _, accepted) = call(post(execute(
+            r#"<wps:ResponseDocument storeExecuteResponse="true" status="true"><wps:Output><ows:Identifier>result</ows:Identifier></wps:Output></wps:ResponseDocument>"#,
+        )))
+        .await;
+        let accepted = String::from_utf8(accepted).unwrap();
+        let id = accepted
+            .split("executionId=")
+            .nth(1)
+            .and_then(|rest| rest.split('"').next())
+            .unwrap()
+            .to_owned();
+        let mut done = String::new();
+        for _ in 0..300 {
+            let (_, _, _, body) = call(
+                Request::get(format!(
+                    "/wps?service=WPS&request=GetExecutionStatus&executionId={id}"
+                ))
+                .body(Body::empty())
+                .unwrap(),
+            )
+            .await;
+            let body = String::from_utf8(body).unwrap();
+            if body.contains("ProcessSucceeded") || body.contains("ProcessFailed") {
+                done = body;
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+        assert!(done.contains("<wps:Reference href=\"https://maps.example.invalid/wps?service=WPS&amp;version=1.0.0&amp;request=GetExecutionResult&amp;executionId="), "{done}");
+        let (status, kind, _, file) = call(
+            Request::get(format!(
+                "/wps?service=WPS&request=GetExecutionResult&executionId={id}&outputId=result.json"
+            ))
+            .body(Body::empty())
+            .unwrap(),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(kind.starts_with("application/json"));
+        let stored = serde_json::from_slice::<serde_json::Value>(&file).unwrap();
+        assert_eq!(stored["features"], value["features"]);
+
+        // Unknown formats and layers are refused.
+        let (status, _, _, _) = call(
+            Request::get("/wps?service=WPS&request=Execute&identifier=gs:Download&DataInputs=layerName%3Dtopp:states%3BoutputFormat%3Dimage/gif&RawDataOutput=result")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+    }
+
     /// A stored WPS execution answers at once with its `statusLocation`, runs in the background
     /// and is listed, read and dismissed over REST.
     #[tokio::test]

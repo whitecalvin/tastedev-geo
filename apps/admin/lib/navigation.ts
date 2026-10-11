@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Activity, BellRing, BookOpen, Boxes, Cable, ChartLine, CircleGauge, ClipboardCheck, Database, DatabaseBackup, FileCode2, FolderTree, GitCompare, Globe, Grid2x2, History, Image as ImageIcon, KeyRound, Layers3, Logs, Map, ScrollText, Server, ServerCog, Settings, ShieldCheck, Upload, Users, Wand2, Wrench } from 'lucide-react';
+import { Activity, BellRing, BookOpen, Boxes, Cable, ChartLine, CircleGauge, ClipboardCheck, Database, DatabaseBackup, Download, FileCode2, FolderTree, GitCompare, Globe, Grid2x2, History, Image as ImageIcon, KeyRound, Layers3, Logs, Map, ScrollText, Server, ServerCog, Settings, ShieldCheck, Upload, Users, Wand2, Wrench } from 'lucide-react';
 import { k } from '@/lib/i18n/format';
 
 // 관리 메뉴 — 레일의 묶음과 왼쪽 판의 화면 나무(tastedev-admin lib/navigation.ts 와 같은 꼴).
@@ -22,6 +22,7 @@ export const navGroups: NavGroup[] = [
     { href: '/admin/catalog/datastores', label: k('데이터스토어'), icon: Database },
     { href: '/admin/catalog/new-store', label: k('저장소 마법사'), icon: Wand2 },
     { href: '/admin/catalog/upload', label: k('데이터 올리기'), icon: Upload },
+    { href: '/admin/catalog/extract', label: k('데이터 추출'), icon: Download },
     { href: '/admin/catalog/feature-types', label: k('피처 타입'), icon: FolderTree },
     { href: '/admin/catalog/layers', label: k('레이어'), icon: Layers3 },
     { href: '/admin/catalog/styles', label: k('스타일'), icon: FileCode2 },

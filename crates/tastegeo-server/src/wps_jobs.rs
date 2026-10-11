@@ -65,6 +65,8 @@ pub(crate) struct WpsJob {
     created: SystemTime,
     state: Mutex<(Phase, Option<SystemTime>)>,
     task: Mutex<Option<tokio::task::AbortHandle>>,
+    /// The file a stored `gs:Download` produced, for `GetExecutionResult`.
+    file: Mutex<Option<Arc<super::wps_download::DownloadResult>>>,
 }
 
 impl WpsJob {
@@ -89,7 +91,13 @@ impl WpsJob {
     }
 
     fn result_bytes(&self) -> usize {
-        match &self.state.lock().unwrap_or_else(PoisonError::into_inner).0 {
+        let file = self
+            .file
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .as_ref()
+            .map_or(0, |file| file.bytes.len());
+        file + match &self.state.lock().unwrap_or_else(PoisonError::into_inner).0 {
             Phase::Succeeded(body) => body.len(),
             _ => 0,
         }
@@ -130,6 +138,7 @@ impl WpsJobs {
             created: SystemTime::now(),
             state: Mutex::new((Phase::Accepted, None)),
             task: Mutex::new(None),
+            file: Mutex::new(None),
         });
         jobs.push(job.clone());
         Some(job)
@@ -328,6 +337,46 @@ async fn run(
         return;
     }
     job.set(Phase::Running(5));
+    // gs:Download reads the layer through the WFS and keeps the file for GetExecutionResult.
+    if let tastegeo_wps::WpsRequest::Execute(execute) = &request
+        && execute.identifier == tastegeo_wps::DOWNLOAD_PROCESS
+    {
+        job.set(Phase::Running(20));
+        match super::wps_download::run_download(&state, client_ip, &headers, execute).await {
+            Ok(result) => {
+                let extension = result
+                    .filename
+                    .rsplit_once('.')
+                    .map_or("bin", |(_, extension)| extension)
+                    .to_owned();
+                let href = format!(
+                    "{online_resource}?service=WPS&version=1.0.0&request=GetExecutionResult&executionId={}&outputId=result.{extension}&mimetype={}",
+                    job.id,
+                    form_urlencoded::byte_serialize(result.content_type.as_bytes())
+                        .collect::<String>()
+                );
+                let document = tastegeo_wps::download_document(
+                    &online_resource,
+                    tastegeo_wps::DownloadFile::Reference {
+                        mime_type: &result.content_type,
+                        href: &href,
+                    },
+                    None,
+                );
+                *job.file.lock().unwrap_or_else(PoisonError::into_inner) = Some(Arc::new(result));
+                job.set(Phase::Succeeded(Arc::new(document.body)));
+            }
+            Err(super::wps_download::DownloadFailure::Status(status)) => {
+                job.set(Phase::Failed(format!(
+                    "the layer may not be read ({status})"
+                )));
+            }
+            Err(super::wps_download::DownloadFailure::Exception(exception)) => {
+                job.set(Phase::Failed(exception.message));
+            }
+        }
+        return;
+    }
     let references = match tastegeo_wps::layer_references(&request) {
         Ok(references) => references,
         Err(error) => return job.set(Phase::Failed(error.message)),
@@ -390,6 +439,28 @@ pub(crate) fn status(
             "InvalidParameterValue",
             "executionId",
             format!("no execution {id}"),
+        ),
+    }
+}
+
+/// `GetExecutionResult` over WPS: the file a stored `gs:Download` produced, for its owner.
+pub(crate) fn result(state: &AppState, owner: Option<&str>, id: &str) -> Response {
+    let file = state
+        .wps_jobs
+        .get(id)
+        .filter(|job| job.owner.as_deref() == owner)
+        .and_then(|job| {
+            job.file
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .clone()
+        });
+    match file {
+        Some(file) => super::wps_download::file_response(&file),
+        None => exception(
+            "InvalidParameterValue",
+            "executionId",
+            format!("no result for execution {id}"),
         ),
     }
 }

@@ -542,3 +542,16 @@ test('스타일 편집기에서 속성을 계급으로 나눠 주제도 SLD 를 
   await page.getByRole('button', { name: '편집기에 넣기' }).click();
   await expect(code).toHaveValue(/class-2/);
 });
+
+test('데이터 추출은 백그라운드로 gs:Download 를 돌리고 파일을 내려받게 한다', async ({ page }) => {
+  await login(page);
+  await chooseConnection(page);
+  await page.goto('/admin/catalog/extract');
+  await expect(page.getByRole('combobox', { name: '레이어', exact: true })).toHaveValue('layers-1');
+  await page.getByRole('combobox', { name: '파일 형식' }).selectOption('shape-zip');
+  await page.getByRole('button', { name: '추출하기' }).click();
+  const link = page.getByRole('link', { name: '내려받기' });
+  await expect(link).toHaveAttribute('href', '/api/tastegeo/extract/ex-1');
+  const response = await page.request.get('/api/tastegeo/extract/ex-1');
+  expect(response.headers()['content-disposition']).toBe('attachment; filename=layers-1.zip');
+});
