@@ -11,6 +11,10 @@ describe('feature download', () => {
     assert.equal(shape?.filename, 'states.zip');
     assert.equal(featureDownload('topp:states', 'geopackage')?.filename, 'states.gpkg');
     assert.equal(featureDownload('topp:states', 'kml')?.query.get('OUTPUTFORMAT'), 'application/vnd.google-earth.kml+xml');
+    assert.equal(featureDownload('topp:states', 'excel')?.filename, 'states.xlsx');
+    assert.equal(featureDownload('topp:states', 'excel')?.query.get('OUTPUTFORMAT'), 'excel2007');
+    assert.equal(featureDownload('topp:states', 'dxf')?.filename, 'states.dxf');
+    assert.equal(featureDownload('topp:states', 'flatgeobuf')?.query.get('OUTPUTFORMAT'), 'application/flatgeobuf');
     assert.equal(featureDownload('topp:states', 'exe'), null);
     assert.equal(featureDownloadHref('topp:states', 'csv'), '/api/tastegeo/features/download?layer=topp%3Astates&format=csv');
   });

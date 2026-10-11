@@ -31,6 +31,7 @@ use tastegeo_ogc_common::{RequestContext, RequestEncoding, Service, Version};
 use thiserror::Error;
 
 mod export;
+mod formats;
 
 pub const COMPONENT: &str = "wfs";
 
@@ -165,13 +166,22 @@ pub enum FeatureOutputFormat {
     ShapeZip,
     /// A `GeoPackage` file, built from the whole bounded result.
     GeoPackage,
+    /// An Excel workbook (`excel2007`), built from the whole bounded result.
+    Excel,
+    /// An R12 DXF drawing (geometries only), built from the whole bounded result.
+    Dxf,
+    /// A `FlatGeobuf` file without a spatial index, built from the whole bounded result.
+    FlatGeobuf,
 }
 
 impl FeatureOutputFormat {
     /// Formats written one feature at a time (the others need the whole result).
     #[must_use]
     pub const fn streams(self) -> bool {
-        !matches!(self, Self::ShapeZip | Self::GeoPackage)
+        !matches!(
+            self,
+            Self::ShapeZip | Self::GeoPackage | Self::Excel | Self::Dxf | Self::FlatGeobuf
+        )
     }
 }
 
@@ -188,6 +198,13 @@ fn download_output_format(requested: &str) -> Option<FeatureOutputFormat> {
         | "gpkg"
         | "application/geopackage+sqlite3"
         | "application/x-gpkg" => FeatureOutputFormat::GeoPackage,
+        "excel2007"
+        | "xlsx"
+        | "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" => {
+            FeatureOutputFormat::Excel
+        }
+        "dxf" | "application/dxf" => FeatureOutputFormat::Dxf,
+        "flatgeobuf" | "fgb" | "application/flatgeobuf" => FeatureOutputFormat::FlatGeobuf,
         _ => return None,
     })
 }
@@ -8652,7 +8669,10 @@ pub async fn execute_get_feature_join_stream<S: VectorStore + ?Sized>(
                         }
                         FeatureOutputFormat::Kml
                         | FeatureOutputFormat::ShapeZip
-                        | FeatureOutputFormat::GeoPackage => unreachable!("rejected above"),
+                        | FeatureOutputFormat::GeoPackage
+                        | FeatureOutputFormat::Excel
+                        | FeatureOutputFormat::Dxf
+                        | FeatureOutputFormat::FlatGeobuf => unreachable!("rejected above"),
                     }
                 }
                 StreamingStage::Features => {
@@ -8689,7 +8709,10 @@ pub async fn execute_get_feature_join_stream<S: VectorStore + ?Sized>(
                             }
                             FeatureOutputFormat::Kml
                             | FeatureOutputFormat::ShapeZip
-                            | FeatureOutputFormat::GeoPackage => unreachable!("rejected above"),
+                            | FeatureOutputFormat::GeoPackage
+                            | FeatureOutputFormat::Excel
+                            | FeatureOutputFormat::Dxf
+                            | FeatureOutputFormat::FlatGeobuf => unreachable!("rejected above"),
                         }
                     } else {
                         state.stage = StreamingStage::Suffix;
@@ -8706,7 +8729,10 @@ pub async fn execute_get_feature_join_stream<S: VectorStore + ?Sized>(
                         }
                         FeatureOutputFormat::Kml
                         | FeatureOutputFormat::ShapeZip
-                        | FeatureOutputFormat::GeoPackage => unreachable!("rejected above"),
+                        | FeatureOutputFormat::GeoPackage
+                        | FeatureOutputFormat::Excel
+                        | FeatureOutputFormat::Dxf
+                        | FeatureOutputFormat::FlatGeobuf => unreachable!("rejected above"),
                     }
                 }
                 StreamingStage::Done => return Ok(None),
@@ -8726,7 +8752,10 @@ pub async fn execute_get_feature_join_stream<S: VectorStore + ?Sized>(
             FeatureOutputFormat::GeoJson => "application/json",
             FeatureOutputFormat::Kml
             | FeatureOutputFormat::ShapeZip
-            | FeatureOutputFormat::GeoPackage => unreachable!("rejected above"),
+            | FeatureOutputFormat::GeoPackage
+            | FeatureOutputFormat::Excel
+            | FeatureOutputFormat::Dxf
+            | FeatureOutputFormat::FlatGeobuf => unreachable!("rejected above"),
         },
         body: Box::pin(body),
     })
@@ -9095,7 +9124,11 @@ pub async fn execute_get_feature_stream<S: VectorStore + ?Sized>(
         FeatureOutputFormat::Gml if plan.version == V110 => "text/xml; subtype=gml/3.1.1",
         FeatureOutputFormat::Gml => "text/xml",
         FeatureOutputFormat::Kml => export::KML_CONTENT_TYPE,
-        FeatureOutputFormat::ShapeZip | FeatureOutputFormat::GeoPackage => {
+        FeatureOutputFormat::ShapeZip
+        | FeatureOutputFormat::GeoPackage
+        | FeatureOutputFormat::Excel
+        | FeatureOutputFormat::Dxf
+        | FeatureOutputFormat::FlatGeobuf => {
             unreachable!("rejected above")
         }
     };
@@ -9133,7 +9166,11 @@ pub async fn execute_get_feature_stream<S: VectorStore + ?Sized>(
                         FeatureOutputFormat::Kml => {
                             export::kml_prefix(&state.plan.type_name).into_bytes()
                         }
-                        FeatureOutputFormat::ShapeZip | FeatureOutputFormat::GeoPackage => {
+                        FeatureOutputFormat::ShapeZip
+                        | FeatureOutputFormat::GeoPackage
+                        | FeatureOutputFormat::Excel
+                        | FeatureOutputFormat::Dxf
+                        | FeatureOutputFormat::FlatGeobuf => {
                             unreachable!("rejected above")
                         }
                     }
@@ -9169,7 +9206,11 @@ pub async fn execute_get_feature_stream<S: VectorStore + ?Sized>(
                                 export::kml_placemark(&state.validation_schema, &feature)?
                                     .into_bytes()
                             }
-                            FeatureOutputFormat::ShapeZip | FeatureOutputFormat::GeoPackage => {
+                            FeatureOutputFormat::ShapeZip
+                            | FeatureOutputFormat::GeoPackage
+                            | FeatureOutputFormat::Excel
+                            | FeatureOutputFormat::Dxf
+                            | FeatureOutputFormat::FlatGeobuf => {
                                 unreachable!("rejected above")
                             }
                         };
@@ -9197,7 +9238,11 @@ pub async fn execute_get_feature_stream<S: VectorStore + ?Sized>(
                             gml_stream_suffix(&state.plan).as_bytes().to_vec()
                         }
                         FeatureOutputFormat::Kml => export::KML_SUFFIX.as_bytes().to_vec(),
-                        FeatureOutputFormat::ShapeZip | FeatureOutputFormat::GeoPackage => {
+                        FeatureOutputFormat::ShapeZip
+                        | FeatureOutputFormat::GeoPackage
+                        | FeatureOutputFormat::Excel
+                        | FeatureOutputFormat::Dxf
+                        | FeatureOutputFormat::FlatGeobuf => {
                             unreachable!("rejected above")
                         }
                     }
@@ -9511,7 +9556,10 @@ pub async fn execute_get_feature_query_set_stream<S: VectorStore + ?Sized>(
         FeatureOutputFormat::Csv
         | FeatureOutputFormat::Kml
         | FeatureOutputFormat::ShapeZip
-        | FeatureOutputFormat::GeoPackage => unreachable!("handled above"),
+        | FeatureOutputFormat::GeoPackage
+        | FeatureOutputFormat::Excel
+        | FeatureOutputFormat::Dxf
+        | FeatureOutputFormat::FlatGeobuf => unreachable!("handled above"),
     };
     let mut response_plan = plan.clone();
     response_plan.limit = Some(
@@ -9550,7 +9598,10 @@ pub async fn execute_get_feature_query_set_stream<S: VectorStore + ?Sized>(
                         FeatureOutputFormat::Csv
                         | FeatureOutputFormat::Kml
                         | FeatureOutputFormat::ShapeZip
-                        | FeatureOutputFormat::GeoPackage => unreachable!("handled above"),
+                        | FeatureOutputFormat::GeoPackage
+                        | FeatureOutputFormat::Excel
+                        | FeatureOutputFormat::Dxf
+                        | FeatureOutputFormat::FlatGeobuf => unreachable!("handled above"),
                     }
                 }
                 StreamingStage::Features => {
@@ -9581,7 +9632,10 @@ pub async fn execute_get_feature_query_set_stream<S: VectorStore + ?Sized>(
                             FeatureOutputFormat::Csv
                             | FeatureOutputFormat::Kml
                             | FeatureOutputFormat::ShapeZip
-                            | FeatureOutputFormat::GeoPackage => unreachable!("handled above"),
+                            | FeatureOutputFormat::GeoPackage
+                            | FeatureOutputFormat::Excel
+                            | FeatureOutputFormat::Dxf
+                            | FeatureOutputFormat::FlatGeobuf => unreachable!("handled above"),
                         };
                         if state.response_plan.output_format == FeatureOutputFormat::GeoJson
                             && state.returned > 0
@@ -9610,7 +9664,10 @@ pub async fn execute_get_feature_query_set_stream<S: VectorStore + ?Sized>(
                         FeatureOutputFormat::Csv
                         | FeatureOutputFormat::Kml
                         | FeatureOutputFormat::ShapeZip
-                        | FeatureOutputFormat::GeoPackage => unreachable!("handled above"),
+                        | FeatureOutputFormat::GeoPackage
+                        | FeatureOutputFormat::Excel
+                        | FeatureOutputFormat::Dxf
+                        | FeatureOutputFormat::FlatGeobuf => unreachable!("handled above"),
                     }
                 }
                 StreamingStage::Done => return Ok(None),
@@ -10063,6 +10120,24 @@ fn serialize_features(
         FeatureOutputFormat::ShapeZip => Ok(FeatureResponse {
             content_type: export::SHAPE_ZIP_CONTENT_TYPE,
             body: export::shape_zip(
+                &plan.type_name,
+                schema,
+                features,
+                plan.output_crs.or(schema.crs),
+                max_output_bytes,
+            )?,
+        }),
+        FeatureOutputFormat::Excel => Ok(FeatureResponse {
+            content_type: formats::XLSX_CONTENT_TYPE,
+            body: formats::xlsx(&plan.type_name, schema, features, max_output_bytes)?,
+        }),
+        FeatureOutputFormat::Dxf => Ok(FeatureResponse {
+            content_type: formats::DXF_CONTENT_TYPE,
+            body: formats::dxf(&plan.type_name, schema, features, max_output_bytes)?,
+        }),
+        FeatureOutputFormat::FlatGeobuf => Ok(FeatureResponse {
+            content_type: formats::FLATGEOBUF_CONTENT_TYPE,
+            body: formats::flatgeobuf(
                 &plan.type_name,
                 schema,
                 features,
@@ -11186,7 +11261,7 @@ fn write_wfs_operation_parameters(xml: &mut String, operation: &str, corrigendum
         "DescribeFeatureType" => xml.push_str("<ows:Parameter name=\"outputFormat\"><ows:AllowedValues><ows:Value>application/gml+xml; version=3.2</ows:Value></ows:AllowedValues></ows:Parameter>"),
         "ListStoredQueries" | "DropStoredQuery" => {}
         "DescribeStoredQueries" => xml.push_str("<ows:Parameter name=\"storedQueryId\"><ows:AnyValue/></ows:Parameter>"),
-        "GetFeature" => xml.push_str("<ows:Parameter name=\"resultType\"><ows:AllowedValues><ows:Value>results</ows:Value><ows:Value>hits</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"outputFormat\"><ows:AllowedValues><ows:Value>application/gml+xml</ows:Value><ows:Value>application/gml+xml; version=3.2</ows:Value><ows:Value>application/json</ows:Value><ows:Value>csv</ows:Value><ows:Value>gml2</ows:Value><ows:Value>gml3</ows:Value><ows:Value>json</ows:Value><ows:Value>text/csv</ows:Value><ows:Value>text/xml</ows:Value><ows:Value>application/vnd.google-earth.kml+xml</ows:Value><ows:Value>SHAPE-ZIP</ows:Value><ows:Value>application/geopackage+sqlite3</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"resolve\"><ows:AllowedValues><ows:Value>none</ows:Value><ows:Value>local</ows:Value></ows:AllowedValues></ows:Parameter><ows:Constraint name=\"PagingIsTransactionSafe\"><ows:NoValues/><ows:DefaultValue>FALSE</ows:DefaultValue></ows:Constraint>"),
+        "GetFeature" => xml.push_str("<ows:Parameter name=\"resultType\"><ows:AllowedValues><ows:Value>results</ows:Value><ows:Value>hits</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"outputFormat\"><ows:AllowedValues><ows:Value>application/gml+xml</ows:Value><ows:Value>application/gml+xml; version=3.2</ows:Value><ows:Value>application/json</ows:Value><ows:Value>csv</ows:Value><ows:Value>gml2</ows:Value><ows:Value>gml3</ows:Value><ows:Value>json</ows:Value><ows:Value>text/csv</ows:Value><ows:Value>text/xml</ows:Value><ows:Value>application/vnd.google-earth.kml+xml</ows:Value><ows:Value>SHAPE-ZIP</ows:Value><ows:Value>application/geopackage+sqlite3</ows:Value><ows:Value>excel2007</ows:Value><ows:Value>dxf</ows:Value><ows:Value>application/flatgeobuf</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"resolve\"><ows:AllowedValues><ows:Value>none</ows:Value><ows:Value>local</ows:Value></ows:AllowedValues></ows:Parameter><ows:Constraint name=\"PagingIsTransactionSafe\"><ows:NoValues/><ows:DefaultValue>FALSE</ows:DefaultValue></ows:Constraint>"),
         "GetPropertyValue" => xml.push_str("<ows:Parameter name=\"resolve\"><ows:AllowedValues><ows:Value>none</ows:Value><ows:Value>local</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"outputFormat\"><ows:AllowedValues><ows:Value>application/gml+xml; version=3.2</ows:Value></ows:AllowedValues></ows:Parameter>"),
         "Transaction" => xml.push_str("<ows:Parameter name=\"inputFormat\"><ows:AllowedValues><ows:Value>application/gml+xml; version=3.2</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"releaseAction\"><ows:AllowedValues><ows:Value>ALL</ows:Value><ows:Value>SOME</ows:Value></ows:AllowedValues></ows:Parameter>"),
         "GetFeatureWithLock" => xml.push_str("<ows:Parameter name=\"outputFormat\"><ows:AllowedValues><ows:Value>application/gml+xml; version=3.2</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"lockAction\"><ows:AllowedValues><ows:Value>ALL</ows:Value><ows:Value>SOME</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"resolve\"><ows:AllowedValues><ows:Value>none</ows:Value><ows:Value>local</ows:Value></ows:AllowedValues></ows:Parameter><ows:Parameter name=\"count\"><ows:AnyValue/></ows:Parameter><ows:Parameter name=\"startIndex\"><ows:AnyValue/></ows:Parameter>"),

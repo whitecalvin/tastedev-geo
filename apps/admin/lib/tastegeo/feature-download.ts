@@ -8,6 +8,9 @@ export const FEATURE_FORMATS = [
   { key: 'kml', label: 'KML', outputFormat: 'application/vnd.google-earth.kml+xml', extension: 'kml' },
   { key: 'shape-zip', label: 'Shapefile (ZIP)', outputFormat: 'SHAPE-ZIP', extension: 'zip' },
   { key: 'geopackage', label: 'GeoPackage', outputFormat: 'geopackage', extension: 'gpkg' },
+  { key: 'excel', label: 'Excel (xlsx)', outputFormat: 'excel2007', extension: 'xlsx' },
+  { key: 'dxf', label: 'DXF', outputFormat: 'dxf', extension: 'dxf' },
+  { key: 'flatgeobuf', label: 'FlatGeobuf', outputFormat: 'application/flatgeobuf', extension: 'fgb' },
 ] as const;
 
 export type FeatureFormatKey = (typeof FEATURE_FORMATS)[number]['key'];

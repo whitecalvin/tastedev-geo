@@ -26116,6 +26116,9 @@ fn apply_ows_download_headers(context: &RequestContext, response: &mut Response)
         Some("application/vnd.google-earth.kml+xml") => "kml",
         Some("application/zip") => "zip",
         Some("application/geopackage+sqlite3") => "gpkg",
+        Some("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") => "xlsx",
+        Some("application/dxf") => "dxf",
+        Some("application/flatgeobuf") => "fgb",
         _ => return,
     };
     let filename = format!(
@@ -45482,7 +45485,7 @@ mod tests {
     /// the shapefile and `GeoPackage` read back through the datastores with every feature.
     #[tokio::test]
     #[allow(clippy::too_many_lines)]
-    async fn wfs_downloads_shape_zip_geopackage_and_kml() {
+    async fn wfs_downloads_shape_zip_geopackage_kml_excel_dxf_and_flatgeobuf() {
         use tastegeo_datastore_api::VectorStore as _;
         let root =
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packaging/sample-data");
@@ -45640,6 +45643,39 @@ mod tests {
         let first = kml.split("<coordinates>").nth(1).unwrap();
         let longitude: f64 = first.split(',').next().unwrap().parse().unwrap();
         assert!((-180.0..-60.0).contains(&longitude), "{longitude}");
+
+        let (kind, disposition, xlsx) = download("excel2007").await;
+        assert_eq!(
+            kind,
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        );
+        assert_eq!(disposition, "attachment; filename=states.xlsx");
+        assert!(xlsx.starts_with(b"PK"));
+        let (kind, disposition, dxf) = download("dxf").await;
+        assert_eq!(
+            (kind.as_str(), disposition.as_str()),
+            ("application/dxf", "attachment; filename=states.dxf")
+        );
+        let dxf = String::from_utf8(dxf).unwrap();
+        assert!(
+            dxf.contains(
+                "0
+POLYLINE
+8
+STATES
+"
+            ) && dxf.ends_with(
+                "0
+EOF
+"
+            )
+        );
+        let (kind, disposition, fgb) = download("application/flatgeobuf").await;
+        assert_eq!(
+            (kind.as_str(), disposition.as_str()),
+            ("application/flatgeobuf", "attachment; filename=states.fgb")
+        );
+        assert_eq!(&fgb[..4], b"fgb");
     }
 
     /// Data files uploaded over REST (`file.shp` zip, `file.gpkg`, `file.geotiff`) are written under

@@ -29,7 +29,7 @@ macro_rules! korea2000 {
 }
 
 /// WKT 1 of the CRSs the built-in transform engine knows, for `.prj` files and `GeoPackage`.
-fn crs_wkt(crs: CrsId) -> Option<&'static str> {
+pub(crate) fn crs_wkt(crs: CrsId) -> Option<&'static str> {
     Some(match crs {
         CrsId::Crs84 | CrsId::Epsg(4326) => wgs84!(),
         CrsId::Epsg(3857) => concat!(
@@ -75,7 +75,10 @@ pub(crate) fn file_base(type_name: &str) -> String {
 }
 
 /// The geometry a feature is drawn with: the schema's geometry attribute, else its first geometry.
-fn feature_geometry<'a>(schema: &FeatureType, feature: &'a Feature) -> Option<&'a Geometry> {
+pub(crate) fn feature_geometry<'a>(
+    schema: &FeatureType,
+    feature: &'a Feature,
+) -> Option<&'a Geometry> {
     let named = schema
         .geometry_attribute
         .as_ref()
@@ -91,7 +94,7 @@ fn feature_geometry<'a>(schema: &FeatureType, feature: &'a Feature) -> Option<&'
 }
 
 /// Attributes written as plain columns (no geometry or binary).
-fn plain_attributes(
+pub(crate) fn plain_attributes(
     schema: &FeatureType,
 ) -> impl Iterator<Item = &tastegeo_datastore_api::AttributeDescriptor> {
     schema.attributes.iter().filter(|attribute| {
@@ -219,7 +222,7 @@ fn kml_geometry(xml: &mut String, geometry: &Geometry) {
 // ── Zip ──────────────────────────────────────────────────────────────────────────────────────
 
 /// A small deflating zip writer (no zip64: every entry and the archive stay under 4 GiB).
-struct ZipWriter {
+pub(crate) struct ZipWriter {
     out: Vec<u8>,
     central: Vec<u8>,
     entries: u16,
@@ -227,7 +230,7 @@ struct ZipWriter {
 }
 
 impl ZipWriter {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         use chrono::{Datelike as _, Timelike as _};
         let now = chrono::Utc::now();
         let year = u16::try_from(now.year().clamp(1980, 2107) - 1980).unwrap_or(0);
@@ -245,7 +248,7 @@ impl ZipWriter {
         }
     }
 
-    fn add(&mut self, name: &str, data: &[u8]) -> Result<(), WfsError> {
+    pub(crate) fn add(&mut self, name: &str, data: &[u8]) -> Result<(), WfsError> {
         let mut encoder =
             flate2::write::DeflateEncoder::new(Vec::new(), flate2::Compression::default());
         encoder.write_all(data).map_err(|_| WfsError::OutputLimit)?;
@@ -289,7 +292,7 @@ impl ZipWriter {
         Ok(())
     }
 
-    fn finish(mut self) -> Result<Vec<u8>, WfsError> {
+    pub(crate) fn finish(mut self) -> Result<Vec<u8>, WfsError> {
         let size = |value: usize| u32::try_from(value).map_err(|_| WfsError::OutputLimit);
         let (offset, length) = (size(self.out.len())?, size(self.central.len())?);
         self.out.append(&mut self.central);
