@@ -1,6 +1,7 @@
 #![doc = "Bounded HTTP lifecycle and application assembly for GeoServer-Rust."]
 #![forbid(unsafe_code)]
 
+mod classify;
 mod ogc_features;
 mod ogc_tiles;
 mod upload;
@@ -12803,6 +12804,10 @@ pub fn router(state: AppState) -> Router {
         .route(
             "/gwc/rest/layers/{layer}",
             get(gwc_layer).put(gwc_layer_update).post(gwc_layer_update),
+        )
+        .route(
+            "/rest/sldservice/{layer}/{file}",
+            get(classify::rest_classify),
         )
         .route("/rest/wps/executions", get(wps_jobs::rest_executions))
         .route("/rest/wps/executions.json", get(wps_jobs::rest_executions))
@@ -32184,6 +32189,178 @@ mod tests {
             root.join("data/photo.pgw"),
             "0.5\n0\n0\n-0.5\n126.25\n37.75\n",
         );
+    }
+
+    /// The sldService classifies a layer's attribute into a thematic style (rules or the whole SLD),
+    /// reading the features through the WFS as the caller.
+    #[tokio::test]
+    #[allow(clippy::too_many_lines)]
+    async fn sldservice_classifies_a_layer_attribute() {
+        let root = tempfile::tempdir().unwrap();
+        let workspace = root.path().join("workspaces/demo");
+        std::fs::create_dir_all(workspace.join("towns/towns")).unwrap();
+        std::fs::create_dir_all(root.path().join("data")).unwrap();
+        let write = |path: std::path::PathBuf, text: &str| std::fs::write(path, text).unwrap();
+        write(
+            workspace.join("workspace.xml"),
+            "<workspace><name>demo</name></workspace>",
+        );
+        write(
+            workspace.join("namespace.xml"),
+            "<namespace><prefix>demo</prefix><uri>urn:demo</uri></namespace>",
+        );
+        write(
+            workspace.join("towns/datastore.xml"),
+            r#"<dataStore><name>towns</name><type>Shapefile</type><connectionParameters><entry key="url">file:data/towns.shp</entry></connectionParameters></dataStore>"#,
+        );
+        write(
+            workspace.join("towns/towns/featuretype.xml"),
+            "<featureType><name>towns</name><nativeName>towns</nativeName><srs>EPSG:4326</srs></featureType>",
+        );
+        write(workspace.join("towns/towns/layer.xml"), "<layer></layer>");
+        // Six points with a numeric `pop` field.
+        let points = [
+            (1.0_f64, 10),
+            (2.0, 20),
+            (3.0, 30),
+            (4.0, 400),
+            (5.0, 500),
+            (6.0, 600),
+        ];
+        let header = |length_words: i32| {
+            let mut out = Vec::new();
+            out.extend_from_slice(&9994_i32.to_be_bytes());
+            out.extend_from_slice(&[0; 20]);
+            out.extend_from_slice(&length_words.to_be_bytes());
+            out.extend_from_slice(&1000_i32.to_le_bytes());
+            out.extend_from_slice(&1_i32.to_le_bytes());
+            for value in [1.0_f64, 1.0, 6.0, 1.0, 0.0, 0.0, 0.0, 0.0] {
+                out.extend_from_slice(&value.to_le_bytes());
+            }
+            out
+        };
+        let count = i32::try_from(points.len()).unwrap();
+        let mut shp = header(50 + count * 14);
+        let mut shx = header(50 + count * 4);
+        for (index, (x, _)) in points.iter().enumerate() {
+            let number = i32::try_from(index).unwrap();
+            shx.extend_from_slice(&(50 + number * 14).to_be_bytes());
+            shx.extend_from_slice(&10_i32.to_be_bytes());
+            shp.extend_from_slice(&(number + 1).to_be_bytes());
+            shp.extend_from_slice(&10_i32.to_be_bytes());
+            shp.extend_from_slice(&1_i32.to_le_bytes());
+            shp.extend_from_slice(&x.to_le_bytes());
+            shp.extend_from_slice(&1.0_f64.to_le_bytes());
+        }
+        let mut dbf = vec![3, 126, 1, 1];
+        dbf.extend_from_slice(&u32::try_from(points.len()).unwrap().to_le_bytes());
+        dbf.extend_from_slice(&65_u16.to_le_bytes());
+        dbf.extend_from_slice(&9_u16.to_le_bytes());
+        dbf.extend_from_slice(&[0; 20]);
+        let mut field = b"pop".to_vec();
+        field.resize(11, 0);
+        dbf.extend_from_slice(&field);
+        dbf.push(b'N');
+        dbf.extend_from_slice(&[0; 4]);
+        dbf.push(8);
+        dbf.push(0);
+        dbf.extend_from_slice(&[0; 14]);
+        dbf.push(0x0d);
+        for (_, pop) in points {
+            dbf.push(b' ');
+            dbf.extend_from_slice(format!("{pop:>8}").as_bytes());
+        }
+        dbf.push(0x1a);
+        std::fs::write(root.path().join("data/towns.shp"), shp).unwrap();
+        std::fs::write(root.path().join("data/towns.shx"), shx).unwrap();
+        std::fs::write(root.path().join("data/towns.dbf"), dbf).unwrap();
+        write(
+            root.path().join("data/towns.prj"),
+            "GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563]],AUTHORITY[\"EPSG\",\"4326\"]]",
+        );
+        let bootstrap = bootstrap_ows_from_data_dir_with_runtime_backends(
+            root.path(),
+            "https://example.invalid/ows".into(),
+            1024 * 1024,
+            &OwsBootstrapLimits::default(),
+            None,
+            None,
+            None,
+        )
+        .await
+        .unwrap();
+        assert!(
+            bootstrap.store_issues.is_empty(),
+            "{:?}",
+            bootstrap.store_issues
+        );
+        let grant = |service: &str, layer: Option<&str>| tastegeo_security::Grant {
+            role: "reader".into(),
+            action: Action::Read,
+            resource: SecuredResource {
+                service: service.into(),
+                workspace: None,
+                layer: layer.map(str::to_owned),
+            },
+        };
+        let state = AppState::new(RequestLimits::default())
+            .with_security(
+                Arc::new(TestAuthenticator),
+                Arc::new(Policy::new(vec![
+                    grant("WFS", None),
+                    grant("REST", Some("styles")),
+                ])),
+            )
+            .with_ows_handler(Arc::new(ReloadableOwsHandler::new(bootstrap.handler)));
+        state.set_ready(true);
+        let app = router(state);
+        let get = |uri: &str| {
+            let app = app.clone();
+            let request = Request::get(uri).body(Body::empty()).unwrap();
+            async move {
+                let response = app.oneshot(request).await.unwrap();
+                let status = response.status();
+                let body = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
+                (status, String::from_utf8_lossy(&body).into_owned())
+            }
+        };
+        let (status, body) = get("/rest/sldservice/demo:towns/classify.json?attribute=pop&method=jenks&intervals=2&ramp=blue").await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let value = serde_json::from_str::<serde_json::Value>(&body).unwrap();
+        assert_eq!(value["geometry"], "point");
+        assert_eq!(value["rules"].as_array().unwrap().len(), 2);
+        assert_eq!(value["rules"][0]["count"], 3);
+        assert_eq!(value["rules"][1]["count"], 3);
+        assert_eq!(value["rules"][0]["color"], "#eff3ff");
+        assert!(
+            value["sld"]
+                .as_str()
+                .unwrap()
+                .contains("<WellKnownName>circle</WellKnownName>")
+        );
+
+        let (status, rules) = get(
+            "/rest/sldservice/demo:towns/classify.xml?attribute=pop&method=quantile&intervals=3",
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{rules}");
+        assert!(
+            rules.contains("<Rules") && rules.matches("<Rule>").count() == 3,
+            "{rules}"
+        );
+        let (_, full) = get("/rest/sldservice/demo:towns/classify.xml?attribute=pop&method=uniqueInterval&ramp=random&fullSLD=true").await;
+        assert!(
+            full.contains("<StyledLayerDescriptor") && full.matches("<Rule>").count() == 6,
+            "{full}"
+        );
+
+        let (status, _) = get("/rest/sldservice/demo:towns/classify.json?attribute=missing").await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        let (status, _) =
+            get("/rest/sldservice/demo:towns/classify.json?attribute=pop&method=nope").await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        let (status, _) = get("/rest/sldservice/demo:nothing/classify.json?attribute=pop").await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
     }
 
     /// A feature type with a `time` dimension advertises its dates and draws only the requested

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { AlignLeft, Crosshair, Eye, FileUp, List, LoaderCircle, RotateCcw, Save, Wand } from 'lucide-react';
+import { AlignLeft, Crosshair, Eye, FileUp, List, LoaderCircle, Palette, RotateCcw, Save, Wand } from 'lucide-react';
 import type { ApiErrorBody, NamedResource } from '@/lib/tastegeo/types';
 import { catalogHref } from '@/lib/servers/catalog-links';
 import { extractResourceList } from '@/lib/tastegeo/resources';
@@ -19,6 +19,7 @@ import { useServers } from '@/components/servers/server-store';
 import { tabKey, useTabDirty } from '@/components/workspace-tabs';
 import { useT } from '@/lib/i18n/client';
 import { useTabState } from '@/lib/tab-state';
+import { CLASS_METHODS, RAMPS, attributeNames, classifyQuery, parseClassifyResult, type ClassMethodId, type ClassifyResult, type RampId } from '@/lib/tastegeo/classify';
 
 /**
  * SLD 스타일 편집기 — 왼쪽은 코드, 오른쪽은 고른 레이어로 그린 지도와 범례(관리 화면 고도화 1단계).
@@ -58,6 +59,7 @@ export function SldEditor() {
   const [notice, setNotice] = useState<{ tone: 'ok' | 'danger'; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [workspaces, setWorkspaces] = useState<NamedResource[]>([]);
+  const [thematic, setThematic] = useTabState('sldEditor.thematicOpen', false);
   // 초안 열쇠 — 탭 열쇠와 같은 꼴(연결 + 주소). 탭을 닫을 때 components/workspace-tabs.tsx 가 지운다.
   const servers = useServers();
   const draftKey = `tastegeo-admin.draft:${tabKey(servers.activeId ?? '', '/admin/catalog/styles/edit', new URLSearchParams(params.toString())).key}`;
@@ -145,6 +147,7 @@ export function SldEditor() {
     <div className="flex flex-col gap-6">
       <PageHeader eyebrow={workspace ? t('카탈로그 › 스타일 · {0}', workspace) : t('카탈로그 › 전역 스타일')} title={`${title}${dirty ? ' •' : ''}`} description={t('SLD 를 고치고 오른쪽 지도에서 바로 확인합니다. Ctrl+S 저장 · Ctrl+Enter 미리보기.')}>
         <Link href={listHref} className={buttonClass}><List size={14} aria-hidden="true" />{t('목록')}</Link>
+        <button type="button" onClick={() => setThematic((open) => !open)} aria-pressed={thematic} className={buttonClass}><Palette size={14} aria-hidden="true" />{t('주제도 만들기')}</button>
         <button type="button" onClick={() => void save()} disabled={saving || (!dirty && !create) || original === null} className={primaryButtonClass}>
           {saving ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Save size={14} aria-hidden="true" />}{t('저장')}</button>
       </PageHeader>
@@ -161,6 +164,17 @@ export function SldEditor() {
             </select>
           </label>
         </div>
+      ) : null}
+
+      {thematic ? (
+        <ThematicPanel
+          disabled={original === null}
+          onApply={(sld) => {
+            setText(sld);
+            setNotice({ tone: 'ok', text: t('주제도 SLD 를 편집기에 넣었습니다. 저장하기 전에 미리보기로 확인하세요.') });
+            window.setTimeout(() => window.dispatchEvent(new Event('sld-preview')), 0);
+          }}
+        />
       ) : null}
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
@@ -292,6 +306,119 @@ function CodePane({ text, onChange, disabled, onSave, onTemplate, onFile, onReve
         </div>
       </div>
       <p className={`mt-2 text-xs ${check ? 'text-danger' : 'text-muted'}`}>{disabled ? t('불러오는 중…') : check ?? t('XML 꼴이 올바릅니다. 서버가 저장 · 미리보기할 때 SLD 를 다시 검사합니다.')}</p>
+    </Section>
+  );
+}
+
+/**
+ * 주제도 만들기 — 미리보기에서 고른 레이어의 속성 하나를 계급으로 나눠(서버 sldService) 계급별 색을 칠한 SLD 를 만든다.
+ * 고른 조건과 결과는 탭에 남고, 「편집기에 넣기」로 지금 코드를 바꾼다(저장 전이면 「저장한 내용으로」로 되돌린다).
+ */
+function ThematicPanel({ disabled, onApply }: { disabled: boolean; onApply: (sld: string) => void }) {
+  const t = useT();
+  const [previewWorkspace] = useTabState<string>('sldEditor.previewWorkspace', '');
+  const [previewLayer] = useTabState('sldEditor.previewLayer', '');
+  const layer = previewWorkspace && previewLayer ? `${previewWorkspace}:${previewLayer}` : '';
+  const [attributes, setAttributes] = useState<string[] | null>(null);
+  const [attribute, setAttribute] = useTabState('sldEditor.thematic.attribute', '');
+  const [method, setMethod] = useTabState<ClassMethodId>('sldEditor.thematic.method', 'equalInterval');
+  const [intervals, setIntervals] = useTabState('sldEditor.thematic.intervals', 5);
+  const [ramp, setRamp] = useTabState<RampId>('sldEditor.thematic.ramp', 'red');
+  const [startColor, setStartColor] = useTabState('sldEditor.thematic.start', '#ffffcc');
+  const [endColor, setEndColor] = useTabState('sldEditor.thematic.end', '#800026');
+  const [reverse, setReverse] = useTabState('sldEditor.thematic.reverse', false);
+  const [result, setResult] = useTabState<(ClassifyResult & { layer: string }) | null>('sldEditor.thematic.result', null);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  // 고른 레이어의 속성 — 견본 피처에서 이름을 모은다(숫자 속성이 앞).
+  useEffect(() => {
+    if (!layer) return;
+    let alive = true;
+    fetch(`/api/tastegeo/features?${new URLSearchParams({ layer, count: '50' })}`, { cache: 'no-store' })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((value: unknown) => {
+        if (!alive) return;
+        const names = attributeNames(value);
+        setAttributes(names);
+        setAttribute((current) => (current && names.includes(current) ? current : names[0] ?? ''));
+      })
+      .catch(() => { if (alive) setAttributes([]); });
+    return () => { alive = false; };
+  }, [layer, setAttribute]);
+
+  const run = async () => {
+    const query = classifyQuery({ layer, attribute, method, intervals, ramp, reverse, startColor, endColor });
+    if (!query) { setProblem(t('분류 조건이 올바르지 않습니다.')); return; }
+    setBusy(true); setProblem(null);
+    try {
+      query.set('layer', layer);
+      const response = await fetch(`/api/tastegeo/sldservice?${query}`, { cache: 'no-store' });
+      if (!response.ok) { setProblem(await readError(response)); return; }
+      const parsed = parseClassifyResult(await response.json());
+      if (!parsed) { setProblem(t('서버의 분류 결과를 읽지 못했습니다.')); return; }
+      setResult({ ...parsed, layer });
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : String(error));
+    } finally { setBusy(false); }
+  };
+
+  const unique = method === 'uniqueInterval';
+  return (
+    <Section title={t('주제도 만들기')} description={t('미리보기에서 고른 레이어의 속성 값을 계급으로 나눠 계급마다 색을 칠한 SLD 를 만듭니다. 서버가 그 레이어의 피처(최대 10만 개)를 읽어 나눕니다.')}>
+      {!layer ? <Notice tone="warning">{t('오른쪽 미리보기에서 워크스페이스와 레이어를 먼저 고르세요.')}</Notice> : (
+        <div className="flex flex-col gap-4">
+          {problem ? <Notice tone="danger" onClose={() => setProblem(null)}>{t(problem)}</Notice> : null}
+          <div className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]">
+            <label className={labelClass}>{t('속성')} <span className="font-mono text-xs font-normal text-muted">{layer}</span>
+              <select value={attribute} onChange={(event) => setAttribute(event.target.value)} className={`${inputClass} font-mono`} disabled={!attributes?.length}>
+                {attributes === null ? <option value="">{t('불러오는 중…')}</option> : attributes.length === 0 ? <option value="">{t('속성이 없습니다')}</option> : attributes.map((name) => <option key={name} value={name}>{name}</option>)}
+              </select>
+            </label>
+            <label className={labelClass}>{t('나누는 방법')}
+              <select value={method} onChange={(event) => setMethod(event.target.value as ClassMethodId)} className={inputClass}>
+                {CLASS_METHODS.map((one) => <option key={one.id} value={one.id}>{t(one.label)}</option>)}
+              </select>
+            </label>
+            <label className={labelClass}>{t('계급 수')}
+              <input type="number" min={1} max={20} value={intervals} disabled={unique} onChange={(event) => setIntervals(Math.min(20, Math.max(1, Number.parseInt(event.target.value, 10) || 1)))} className={inputClass} title={unique ? t('고유값은 값마다 한 계급입니다(최대 64개).') : undefined} />
+            </label>
+            <label className={labelClass}>{t('색 단계')}
+              <select value={ramp} onChange={(event) => setRamp(event.target.value as RampId)} className={inputClass}>
+                {RAMPS.map((one) => <option key={one.id} value={one.id}>{t(one.label)}</option>)}
+              </select>
+            </label>
+            <button type="button" onClick={() => void run()} disabled={busy || disabled || !attribute} className={primaryButtonClass}>
+              {busy ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Palette size={14} aria-hidden="true" />}{t('분류하기')}
+            </button>
+          </div>
+          <div className="flex flex-wrap items-center gap-4 text-sm">
+            {ramp === 'custom' ? (
+              <>
+                <label className="flex items-center gap-2">{t('시작 색')}<input type="color" value={startColor} onChange={(event) => setStartColor(event.target.value)} aria-label={t('시작 색')} /></label>
+                <label className="flex items-center gap-2">{t('끝 색')}<input type="color" value={endColor} onChange={(event) => setEndColor(event.target.value)} aria-label={t('끝 색')} /></label>
+              </>
+            ) : null}
+            <label className="flex items-center gap-2"><input type="checkbox" checked={reverse} onChange={(event) => setReverse(event.target.checked)} />{t('색 순서 뒤집기')}</label>
+          </div>
+          {result && result.layer === layer ? (
+            <div className="flex flex-col gap-2">
+              <ul aria-label={t('계급')} className="flex flex-col divide-y divide-line rounded-md border border-line text-sm">
+                {result.rules.map((rule) => (
+                  <li key={rule.filter} className="flex items-center gap-3 px-3 py-1.5">
+                    <span aria-hidden="true" className="size-4 shrink-0 rounded-sm border border-line" style={{ background: rule.color }} />
+                    <span className="min-w-0 flex-1 truncate font-mono text-xs">{rule.title}</span>
+                    <span className="num text-xs text-muted">{t('{0}개', rule.count)}</span>
+                  </li>
+                ))}
+              </ul>
+              <div>
+                <button type="button" onClick={() => onApply(result.sld)} disabled={disabled} className={buttonClass}><Wand size={14} aria-hidden="true" />{t('편집기에 넣기')}</button>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      )}
     </Section>
   );
 }

@@ -524,3 +524,21 @@ test('탭을 오가도 화면에서 고른 값이 그대로 남는다(지도 미
   await expect(workspace).toHaveValue('sf');
   await expect(layer).toHaveValue('layers-2');
 });
+
+test('스타일 편집기에서 속성을 계급으로 나눠 주제도 SLD 를 만든다', async ({ page }) => {
+  await login(page);
+  await chooseConnection(page);
+  await page.goto('/admin/catalog/styles/edit?name=point');
+  const code = page.getByLabel('SLD 코드');
+  await expect(code).toHaveValue(/StyledLayerDescriptor/);
+  await page.getByRole('button', { name: '주제도 만들기' }).click();
+  const attribute = page.getByRole('combobox', { name: /속성/ });
+  await expect(attribute).toHaveValue('lanes');
+  await page.getByRole('combobox', { name: '나누는 방법' }).selectOption('jenks');
+  await page.getByRole('button', { name: '분류하기' }).click();
+  const classes = page.getByRole('list', { name: '계급' }).getByRole('listitem');
+  await expect(classes).toHaveCount(2);
+  await expect(classes.first()).toContainText('4 – 5');
+  await page.getByRole('button', { name: '편집기에 넣기' }).click();
+  await expect(code).toHaveValue(/class-2/);
+});

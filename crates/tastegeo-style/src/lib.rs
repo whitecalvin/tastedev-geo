@@ -8,6 +8,7 @@ use quick_xml::{
 use tastegeo_filter::{Expression, FilterLimits, parse_filter_xml};
 use thiserror::Error;
 
+pub mod classify;
 mod convert;
 mod css;
 mod mbstyle;

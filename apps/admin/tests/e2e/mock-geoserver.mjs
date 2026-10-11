@@ -98,6 +98,11 @@ createServer((request, response) => {
     if (q.TYPENAMES !== 'topp:layers-1') { response.writeHead(400, { 'content-type': 'application/xml' }); return response.end('<ows:ExceptionReport><ows:Exception><ows:ExceptionText>Unknown type</ows:ExceptionText></ows:Exception></ows:ExceptionReport>'); }
     return json(response, 200, { type: 'FeatureCollection', numberMatched: 42, features: [{ type: 'Feature', id: 'layers-1.1', properties: { name: '강변북로', lanes: 4 }, geometry: { type: 'LineString', coordinates: [] } }, { type: 'Feature', id: 'layers-1.2', properties: { name: '올림픽대로', lanes: 6, toll: false }, geometry: { type: 'LineString', coordinates: [] } }] });
   }
+  // 주제도 분류(sldService) — 두 계급으로 나눈 결과.
+  if (/^\/rest\/sldservice\/[^/]+\/classify\.json$/.test(path)) {
+    const sld = '<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><Name>layers-1_lanes</Name><UserStyle><Name>layers-1_lanes</Name><FeatureTypeStyle><Rule><Name>class-1</Name><LineSymbolizer><Stroke><CssParameter name="stroke">#fee5d9</CssParameter></Stroke></LineSymbolizer></Rule><Rule><Name>class-2</Name><LineSymbolizer><Stroke><CssParameter name="stroke">#a50f15</CssParameter></Stroke></LineSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>';
+    return json(response, 200, { attribute: q.attribute, method: q.method, geometry: 'line', rules: [{ title: '4 – 5', filter: '"lanes" >= 4 AND "lanes" < 5', color: '#fee5d9', count: 1 }, { title: '5 – 6', filter: '"lanes" >= 5 AND "lanes" <= 6', color: '#a50f15', count: 1 }], sld });
+  }
   if (path === '/rest/styles.json') return json(response, 200, { styles: { style: [{ name: 'point' }, { name: 'line' }, { name: 'polygon' }] } });
   // 전역 레이어 그룹(/rest/layergroups) — 여러 워크스페이스의 레이어를 담는다.
   if (path === '/rest/layergroups.json') return json(response, 200, { layerGroups: { layerGroup: [{ name: 'overview' }] } });

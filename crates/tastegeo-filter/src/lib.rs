@@ -333,7 +333,9 @@ struct XmlNode {
 
 fn parse_xml_tree(input: &[u8], limits: FilterLimits) -> Result<XmlNode, FilterError> {
     let mut reader = NsReader::from_reader(input);
-    reader.config_mut().trim_text(true);
+    // Text is gathered untrimmed (entity references split it into pieces) and trimmed once when
+    // its element ends; whitespace between child elements is dropped.
+    reader.config_mut().trim_text(false);
     let mut buffer = Vec::new();
     let mut stack: Vec<XmlNode> = Vec::new();
     let mut root = None;
@@ -359,14 +361,31 @@ fn parse_xml_tree(input: &[u8], limits: FilterLimits) -> Result<XmlNode, FilterE
                 append_xml_node(xml_node(&reader, &event, namespace)?, &mut stack, &mut root)?;
             }
             Event::End(_) => {
-                let node = stack.pop().ok_or(FilterError::Syntax)?;
+                let mut node = stack.pop().ok_or(FilterError::Syntax)?;
+                let end = node.text.trim_end().len();
+                node.text.truncate(end);
+                let start = node.text.len() - node.text.trim_start().len();
+                node.text.drain(..start);
                 append_xml_node(node, &mut stack, &mut root)?;
             }
             Event::Text(event) => {
                 let decoded = event.decode().map_err(|_| FilterError::Syntax)?;
                 let text =
                     quick_xml::escape::unescape(&decoded).map_err(|_| FilterError::Syntax)?;
-                let current = stack.last_mut().ok_or(FilterError::Syntax)?;
+                let Some(current) = stack.last_mut() else {
+                    // Whitespace around the root element.
+                    if text.trim().is_empty() {
+                        buffer.clear();
+                        continue;
+                    }
+                    return Err(FilterError::Syntax);
+                };
+                if text.trim().is_empty()
+                    && (current.text.is_empty() || !current.children.is_empty())
+                {
+                    buffer.clear();
+                    continue;
+                }
                 if current.text.len().saturating_add(text.len()) > limits.max_literal_bytes {
                     return Err(FilterError::LimitExceeded);
                 }
@@ -383,7 +402,28 @@ fn parse_xml_tree(input: &[u8], limits: FilterLimits) -> Result<XmlNode, FilterE
                 record_text_qname_namespace(&reader, current)?;
             }
             Event::Decl(_) | Event::Comment(_) => {}
-            Event::DocType(_) | Event::PI(_) | Event::GeneralRef(_) => {
+            // The predefined entities and character references (`&apos;`, `&#39;`) in literals; any
+            // other entity is refused.
+            Event::GeneralRef(reference) => {
+                let name = reference.decode().map_err(|_| FilterError::Syntax)?;
+                let text = match name.as_ref() {
+                    "lt" => '<',
+                    "gt" => '>',
+                    "amp" => '&',
+                    "quot" => '"',
+                    "apos" => '\'',
+                    _ => reference
+                        .resolve_char_ref()
+                        .map_err(|_| FilterError::Syntax)?
+                        .ok_or(FilterError::Security)?,
+                };
+                let current = stack.last_mut().ok_or(FilterError::Syntax)?;
+                if current.text.len().saturating_add(text.len_utf8()) > limits.max_literal_bytes {
+                    return Err(FilterError::LimitExceeded);
+                }
+                current.text.push(text);
+            }
+            Event::DocType(_) | Event::PI(_) => {
                 return Err(FilterError::Security);
             }
             Event::Eof => break,
@@ -2490,6 +2530,24 @@ mod tests {
         assert_eq!(
             parse_cql("name = 'x' garbage", FilterLimits::default()),
             Err(FilterError::Syntax)
+        );
+    }
+
+    #[test]
+    fn reads_predefined_entities_in_literals_and_refuses_others() {
+        let xml = br#"<Filter xmlns="http://www.opengis.net/fes/2.0"><PropertyIsEqualTo><ValueReference>name</ValueReference><Literal>Tom &amp; Jerry&apos;s &#45824;</Literal></PropertyIsEqualTo></Filter>"#;
+        assert_eq!(
+            parse_filter_xml(xml, FilterLimits::default()).unwrap(),
+            Expression::Compare {
+                property: "name".to_owned(),
+                operator: ComparisonOperator::Equal,
+                literal: LiteralValue::String("Tom & Jerry's 대".to_owned()),
+            }
+        );
+        let custom = br#"<Filter xmlns="http://www.opengis.net/fes/2.0"><PropertyIsEqualTo><ValueReference>name</ValueReference><Literal>&secret;</Literal></PropertyIsEqualTo></Filter>"#;
+        assert_eq!(
+            parse_filter_xml(custom, FilterLimits::default()),
+            Err(FilterError::Security)
         );
     }
 
