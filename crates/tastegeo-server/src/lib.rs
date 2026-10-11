@@ -4,6 +4,7 @@
 mod classify;
 mod ogc_features;
 mod ogc_tiles;
+mod tile_packages;
 mod upload;
 mod wps_jobs;
 
@@ -12378,6 +12379,8 @@ pub struct AppState {
     wps_online_resource: Option<Arc<String>>,
     /// Stored WPS executions (`storeExecuteResponse`), running in the background.
     wps_jobs: Arc<wps_jobs::WpsJobs>,
+    /// Tile package (`MBTiles` · `PMTiles`) exports.
+    tile_packages: Arc<tile_packages::TilePackages>,
 }
 
 impl AppState {
@@ -12407,6 +12410,7 @@ impl AppState {
             cluster: None,
             wps_online_resource: None,
             wps_jobs: Arc::new(wps_jobs::WpsJobs::default()),
+            tile_packages: Arc::new(tile_packages::TilePackages::default()),
         }
     }
 
@@ -12809,6 +12813,21 @@ pub fn router(state: AppState) -> Router {
             "/rest/sldservice/{layer}/{file}",
             get(classify::rest_classify),
         )
+        .route(
+            "/rest/tilepackages",
+            get(tile_packages::rest_list).post(tile_packages::rest_create),
+        )
+        .route("/rest/tilepackages.json", get(tile_packages::rest_list))
+        .route(
+            "/rest/tilepackages/{file}",
+            get(tile_packages::rest_download).delete(tile_packages::rest_delete),
+        )
+        .route(
+            "/rest/tilepackages/jobs/{id}",
+            axum::routing::delete(tile_packages::rest_stop),
+        )
+        .route("/tiles/{file}", get(tile_packages::serve_tilejson))
+        .route("/tiles/{name}/{z}/{x}/{y}", get(tile_packages::serve_tile))
         .route("/rest/wps/executions", get(wps_jobs::rest_executions))
         .route("/rest/wps/executions.json", get(wps_jobs::rest_executions))
         .route(
@@ -17030,6 +17049,7 @@ fn plan_seed(
     state: &AppState,
     layer: &str,
     request: &serde_json::Value,
+    require_cache: bool,
 ) -> Result<SeedPlan, Box<Response>> {
     let grid = match request["gridSetId"].as_str() {
         None => tastegeo_wmts::MatrixSet::web_mercator(),
@@ -17094,7 +17114,7 @@ fn plan_seed(
         Ok(bounds) => bounds,
         Err(message) => return Err((StatusCode::BAD_REQUEST, message).into_response().into()),
     };
-    if state.tile_cache_metrics.is_none() {
+    if require_cache && state.tile_cache_metrics.is_none() {
         return Err(gwc_cache_unavailable().into());
     }
     let Some(handler) = state.ows_handler.clone() else {
@@ -17213,7 +17233,7 @@ pub fn resume_seeds(state: &AppState) -> usize {
             handler,
             mut walk,
             total,
-        }) = plan_seed(state, layer, &job["request"])
+        }) = plan_seed(state, layer, &job["request"], true)
         else {
             skipped += 1;
             continue;
@@ -17328,7 +17348,7 @@ async fn gwc_seed_layer(
         handler,
         walk,
         total,
-    } = match plan_seed(&state, &layer, request) {
+    } = match plan_seed(&state, &layer, request, true) {
         Ok(plan) => plan,
         Err(response) => return *response,
     };
@@ -32364,6 +32384,173 @@ mod tests {
         assert_eq!(status, StatusCode::BAD_REQUEST);
         let (status, _) = get("/rest/sldservice/demo:nothing/classify.json?attribute=pop").await;
         assert_eq!(status, StatusCode::NOT_FOUND);
+    }
+
+    /// A layer's tiles are exported in the background to `MBTiles` and `PMTiles` packages, which
+    /// are listed, served as XYZ tiles and `TileJSON`, downloaded and removed.
+    #[tokio::test]
+    #[allow(clippy::too_many_lines)]
+    async fn tile_packages_export_serve_and_remove() {
+        let samples =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packaging/sample-data");
+        let cache_dir = tempfile::tempdir().unwrap();
+        let cache = Arc::new(
+            tastegeo_tile_cache::FileTileCache::open(
+                cache_dir.path(),
+                4 * 1024 * 1024,
+                64 * 1024 * 1024,
+            )
+            .unwrap(),
+        );
+        let bootstrap = bootstrap_ows_from_data_dir_with_runtime_backends(
+            &samples,
+            "https://example.invalid/ows".into(),
+            1024 * 1024,
+            &OwsBootstrapLimits::default(),
+            None,
+            None,
+            Some(cache),
+        )
+        .await
+        .unwrap();
+        let grant = |service: &str, action: Action, layer: Option<&str>| tastegeo_security::Grant {
+            role: "reader".into(),
+            action,
+            resource: SecuredResource {
+                service: service.into(),
+                workspace: None,
+                layer: layer.map(str::to_owned),
+            },
+        };
+        let data = tempfile::tempdir().unwrap();
+        let state = AppState::new(RequestLimits::default())
+            .with_security(
+                Arc::new(TestAuthenticator),
+                Arc::new(Policy::new(vec![
+                    grant("WMTS", Action::Read, None),
+                    grant("REST", Action::Read, Some("gwc")),
+                    grant("REST", Action::Write, Some("gwc")),
+                ])),
+            )
+            .with_ows_handler(Arc::new(ReloadableOwsHandler::new(bootstrap.handler)))
+            .with_data_dir_root(data.path())
+            .unwrap();
+        state.set_ready(true);
+        let app = router(state);
+        let call = |method: &str, uri: &str, body: &str| {
+            let app = app.clone();
+            let request = Request::builder()
+                .method(method)
+                .uri(uri)
+                .header("content-type", "application/json")
+                .body(Body::from(body.to_owned()))
+                .unwrap();
+            async move {
+                let response = app.oneshot(request).await.unwrap();
+                let status = response.status();
+                let kind = response
+                    .headers()
+                    .get("content-type")
+                    .and_then(|value| value.to_str().ok())
+                    .unwrap_or_default()
+                    .to_owned();
+                let body = to_bytes(response.into_body(), 64 * 1024 * 1024)
+                    .await
+                    .unwrap();
+                (status, kind, body.to_vec())
+            }
+        };
+        // Raster tiles in MBTiles, vector tiles in PMTiles.
+        for (package, format, extension) in [
+            ("mbtiles", "image/png", "png"),
+            ("pmtiles", "application/vnd.mapbox-vector-tile", "pbf"),
+        ] {
+            let (status, _, body) = call(
+                "POST",
+                "/rest/tilepackages",
+                &format!(r#"{{"name":"states","layer":"topp:states","package":"{package}","format":"{format}","zoomStart":0,"zoomStop":2}}"#),
+            )
+            .await;
+            assert_eq!(
+                status,
+                StatusCode::ACCEPTED,
+                "{}",
+                String::from_utf8_lossy(&body)
+            );
+            let mut finished = serde_json::Value::Null;
+            for _ in 0..600 {
+                let (_, _, list) = call("GET", "/rest/tilepackages.json", "").await;
+                let list = serde_json::from_slice::<serde_json::Value>(&list).unwrap();
+                let export = list["exports"][0].clone();
+                if matches!(
+                    export["status"].as_str(),
+                    Some("done" | "failed" | "stopped")
+                ) {
+                    finished = list;
+                    break;
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+            }
+            assert_eq!(finished["exports"][0]["status"], "done", "{finished}");
+            let file = format!("states.{package}");
+            let listed = finished["packages"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|one| one["file"] == file.as_str())
+                .unwrap()
+                .clone();
+            assert_eq!(listed["layer"], "topp:states");
+            assert_eq!(
+                (listed["minZoom"].as_u64(), listed["maxZoom"].as_u64()),
+                (Some(0), Some(2))
+            );
+
+            let (status, kind, tile) =
+                call("GET", &format!("/tiles/states/1/0/0.{extension}"), "").await;
+            assert_eq!((status, kind.as_str()), (StatusCode::OK, format));
+            if extension == "png" {
+                assert!(tile.starts_with(b"\x89PNG"));
+            } else {
+                assert!(
+                    tile.starts_with(&[0x1f, 0x8b]),
+                    "vector tiles are stored gzip compressed"
+                );
+            }
+            let (_, _, tilejson) = call("GET", "/tiles/states.json", "").await;
+            let tilejson = serde_json::from_slice::<serde_json::Value>(&tilejson).unwrap();
+            assert_eq!(tilejson["maxzoom"], 2);
+            assert!(
+                tilejson["tiles"][0]
+                    .as_str()
+                    .unwrap()
+                    .ends_with(&format!("/tiles/states/{{z}}/{{x}}/{{y}}.{extension}"))
+            );
+            let (status, _, downloaded) =
+                call("GET", &format!("/rest/tilepackages/{file}"), "").await;
+            assert_eq!(status, StatusCode::OK);
+            if let Ok(keep) = std::env::var("TASTEGEO_FORMATS_DIR") {
+                std::fs::write(std::path::Path::new(&keep).join(&file), &downloaded).unwrap();
+            }
+            let (status, _, _) = call("DELETE", &format!("/rest/tilepackages/{file}"), "").await;
+            assert_eq!(status, StatusCode::OK);
+        }
+        let (status, _, _) = call("GET", "/tiles/states/1/0/0.png", "").await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "both packages were removed");
+        let (status, _, _) = call(
+            "POST",
+            "/rest/tilepackages",
+            r#"{"name":"bad name","layer":"topp:states","package":"mbtiles","zoomStart":0,"zoomStop":1}"#,
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        let (status, _, _) = call(
+            "POST",
+            "/rest/tilepackages",
+            r#"{"name":"x","layer":"topp:states","package":"mbtiles","gridSetId":"EPSG:4326","zoomStart":0,"zoomStop":1}"#,
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "only web mercator");
     }
 
     /// A feature type with a `time` dimension advertises its dates and draws only the requested
