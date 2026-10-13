@@ -21,6 +21,7 @@ tokio-util.workspace = true
 zeroize.workspace = true
 
 [dev-dependencies]
+tastegeo-lock-postgis = { path = "../tastegeo-lock-postgis", version = "0.1.0" }
 tastegeo-ogc-common = { path = "../tastegeo-ogc-common", version = "0.1.0" }
 tastegeo-wfs = { path = "../tastegeo-wfs", version = "0.1.0" }
 

@@ -1,5 +1,11 @@
 # TasteGeo implementation plan
 
+## Current isolated PostGIS work unit — 2026-10-13
+
+The user-authorized actual DB editing/rollback/concurrency work is locally complete at version 0.2.3: eight live cases pass in Debug/Release, affected store/WFS/server tests and required static/build gates pass, and the owned cluster is stopped with fixtures retained. Both PostGIS transaction implementations now reject aborted-commit success reporting.
+
+Checkpoint and remaining integration boundaries: [postgis-edit-20261013](../../../resources/verification/dev-01/tasks/tastedev-geo/postgis-edit-20261013/RESULT.ko.md). Preserve existing success evidence; the next integration scope is installed native HTTP/Admin against an owned DB or actual external IdP QA when requested. Do not infer approval for production DB changes, publication or historical official-suite retries.
+
 ## Active 0.2.2 work unit — 2026-10-13
 
 User-authorized scope: inventory current functionality and verification, execute recent-feature business scenarios, preserve existing changes and fix reproduced defects. No release or official conformance execution is included.

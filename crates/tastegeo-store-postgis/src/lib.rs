@@ -2320,10 +2320,7 @@ impl Transaction for PostgisTransaction {
     }
 
     async fn commit(self: Box<Self>) -> Result<(), StoreError> {
-        self.client
-            .batch_execute("COMMIT")
-            .await
-            .map_err(|error| classify_transaction_error(&error))
+        commit_transaction(&self.client).await
     }
 
     async fn rollback(self: Box<Self>) -> Result<(), StoreError> {
@@ -2418,10 +2415,7 @@ impl Transaction for PostgisCatalogTransaction {
     }
 
     async fn commit(self: Box<Self>) -> Result<(), StoreError> {
-        self.client
-            .batch_execute("COMMIT")
-            .await
-            .map_err(|error| classify_transaction_error(&error))
+        commit_transaction(&self.client).await
     }
 
     async fn rollback(self: Box<Self>) -> Result<(), StoreError> {
@@ -2481,6 +2475,17 @@ async fn execute_insert(
             Err(StoreError::Cancelled)
         }
     }
+}
+
+async fn commit_transaction(client: &Client) -> Result<(), StoreError> {
+    // 실패 상태의 COMMIT은 PostgreSQL에서 ROLLBACK으로 끝나도 프로토콜 오류가 없다.
+    // 같은 요청 안의 SELECT가 그 상태를 거부하게 하여 실제 커밋 없이 성공을 보고하지 않는다.
+    let result = client.batch_execute("SELECT 1; COMMIT").await;
+    if result.is_err() {
+        // 오류 반환 전에 잔여 row lock을 해제한다. 연결 종료도 마지막 rollback 경계다.
+        let _ = client.batch_execute("ROLLBACK").await;
+    }
+    result.map_err(|error| classify_transaction_error(&error))
 }
 
 fn classify_transaction_error(error: &tokio_postgres::Error) -> StoreError {

@@ -1,5 +1,13 @@
 # TasteGeo release readiness
 
+## 0.2.3 isolated PostGIS development checkpoint — 2026-10-13
+
+The current uncommitted PostGIS commit guard and integration tests are DEV_VERIFIED_ISOLATED_POSTGIS. Eight actual DB scenarios pass in both configurations, store/WFS/server tests pass (388 each; explicit ignore accounting), and Clippy/fmt/optimized server build pass. The dedicated cluster has been stopped and the fixture preserved; operational data and installed services were not used.
+
+This advances the isolated datastore/WFS-executor verification boundary only. Installed Server+Admin, actual provider authentication, official conformance, package/signature identity and final release acceptance remain independently assessed. Revision conditions or valid WFS leases are required for the tested concurrent-edit protection; Admin pre-read comparison alone is not an atomic datastore guard.
+
+Evidence: [PostGIS result and scenario matrix](../../../resources/verification/dev-01/tasks/tastedev-geo/postgis-edit-20261013/RESULT.ko.md). The following 0.2.2 and 0.1.3 records retain their original source/artifact identities.
+
 ## Current 0.2.2 working-tree assessment — 2026-10-13
 
 The Cargo/Admin version is 0.2.2, but HEAD `54d96ff` and the preserved map-printing work include changes after release-preparation commit `44b31bf`. The current development source and the existing published packages must be assessed separately.

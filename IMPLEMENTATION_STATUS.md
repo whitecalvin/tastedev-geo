@@ -1,5 +1,15 @@
 # TasteGeo implementation status
 
+## Current 0.2.3 isolated PostGIS editing verification — 2026-10-13
+
+- Basis: `d5ab94c1b2ad9219dd2cb861d6019b3c8ba4eab1` plus the focused working-tree fix; version 0.2.3 remains unchanged. The tree was clean at task start.
+- Created an owned disposable PostgreSQL 18.6/PostGIS 3.6.2 cluster, verified its data-directory/system identity before each live gate, and never used the operational DSN, DB, configuration or installed services.
+- Eight actual PostGIS scenarios PASS in both Debug and Release: WFS insert/update/delete/requery, failed-batch atomicity, single/catalog aborted commit, explicit rollback, guarded concurrent edits, persistent owner-bound WFS leases, deadlock/cancellation.
+- Fixed one shared commit-reporting defect in both PostGIS stores: an aborted transaction could rollback while `commit()` returned success. A shared guarded commit now detects that state and preserves the stable error/rollback boundary.
+- Full impacted store/WFS/server tests PASS in both modes: 388 passing / 21 default ignores; eight directly related ignored DB cases were executed separately and the other 13 remain unrun. Full workspace Clippy, fmt and server Release build PASS.
+- Test cluster stopped, listener/pid absent, successful and failed fixtures preserved. This is datastore/WFS-executor evidence on an actual isolated DB; installed HTTP/Admin browser, operational DB, official OGC and release qualification remain separate.
+- Evidence: [isolated PostGIS result](../../../resources/verification/dev-01/tasks/tastedev-geo/postgis-edit-20261013/RESULT.ko.md), exact inputs/logs/artifact identity and scenario matrix in the same task directory. Status: DEV_VERIFIED_ISOLATED_POSTGIS, uncommitted source.
+
 ## Current 0.2.2 development baseline — 2026-10-13
 
 - Source: `54d96ffbb1a8dbbeb71b163c3bacc7c0373d68a8` plus the preserved working tree and the fixes documented below. Cargo and Admin package versions remain `0.2.2`; the current inventory contains 30 Rust crates and 71 Admin API route files.
