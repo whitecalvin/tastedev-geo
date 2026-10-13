@@ -1,10 +1,16 @@
 # TasteGeo implementation plan
 
-## Current Server/Admin/PostGIS work unit — 2026-10-14
+## Current isolated SSO work unit — 2026-10-14
+
+Verify the actual isolated Keycloak lifecycle on baseline `ef556e4` / 0.2.4, repair reproduced Admin callback/logout defects and preserve operational state. The [current task result](resources/verification/dev-01/tasks/tastedev-geo/sso-idp-20261014/RESULT.ko.md) binds exact source inputs, reused native artifact and rebuilt Admin production output. Retain successful unit/lint/build/browser evidence; resume only failed or invalidated gates.
+
+Keep local RP logout, configured RP-session expiration, native bearer expiration and provider-wide logout distinct. Next separately authorized scopes are customer IdP/federation/MFA, installed package/service QA and candidate-bound release acceptance. Product-only resources are migrated with hash/link verification; shared workspace originals and integrated records remain shared. No automatic official-suite retry, operational data change, commit, push or publication is part of this unit.
+
+## Historical Server/Admin/PostGIS work unit — 2026-10-14
 
 Baseline `04bb1f3` / 0.2.4 plus focused local fixes: the authorized isolated runtime editing/concurrency task is DEV_VERIFIED_SERVER_ADMIN_POSTGIS. Preserve the twelve business scenario results, separate light/dark observations, related Debug/Release/static/build evidence and owned fixture. Admin saves now lock before comparing/writing; generated IDs are omitted and readonly. No operational configuration was changed to enable locking.
 
-Evidence and exact resume boundaries: [server-admin-edit-20261014](../../../resources/verification/dev-01/tasks/tastedev-geo/server-admin-edit-20261014/RESULT.ko.md). Existing-feature editing requires an explicitly configured WFS lock backend and operator-created lease tables. The isolated task uses its own `edit_locks` schema; do not apply its fixture DDL to operational data. Native settings are `GEOSERVER_RS_LOCK_SCHEMA` and `GEOSERVER_RS_LOCK_PREFIX` with the existing operator-managed PostGIS secret reference. Missing/contended locks fail safely with drafts retained.
+Evidence and exact resume boundaries: [server-admin-edit-20261014](resources/verification/dev-01/tasks/tastedev-geo/server-admin-edit-20261014/RESULT.ko.md). Existing-feature editing requires an explicitly configured WFS lock backend and operator-created lease tables. The isolated task uses its own `edit_locks` schema; do not apply its fixture DDL to operational data. Native settings are `GEOSERVER_RS_LOCK_SCHEMA` and `GEOSERVER_RS_LOCK_PREFIX` with the existing operator-managed PostGIS secret reference. Missing/contended locks fail safely with drafts retained.
 
 Remaining separate integration scopes are installed package/service lifecycle, actual external IdP, consuming GIS/file/print clients and candidate-bound release acceptance. Do not rerun unchanged successful gates or historical official-suite attempts as an automatic continuation.
 
@@ -12,13 +18,13 @@ Remaining separate integration scopes are installed package/service lifecycle, a
 
 The user-authorized actual DB editing/rollback/concurrency work is locally complete at version 0.2.3: eight live cases pass in Debug/Release, affected store/WFS/server tests and required static/build gates pass, and the owned cluster is stopped with fixtures retained. Both PostGIS transaction implementations now reject aborted-commit success reporting.
 
-Checkpoint and remaining integration boundaries: [postgis-edit-20261013](../../../resources/verification/dev-01/tasks/tastedev-geo/postgis-edit-20261013/RESULT.ko.md). Preserve existing success evidence; the next integration scope is installed native HTTP/Admin against an owned DB or actual external IdP QA when requested. Do not infer approval for production DB changes, publication or historical official-suite retries.
+Checkpoint and remaining integration boundaries: [postgis-edit-20261013](resources/verification/dev-01/tasks/tastedev-geo/postgis-edit-20261013/RESULT.ko.md). Preserve existing success evidence; the next integration scope is installed native HTTP/Admin against an owned DB or actual external IdP QA when requested. Do not infer approval for production DB changes, publication or historical official-suite retries.
 
 ## Historical 0.2.2 work unit — 2026-10-13
 
 User-authorized scope: inventory current functionality and verification, execute recent-feature business scenarios, preserve existing changes and fix reproduced defects. No release or official conformance execution is included.
 
-The current task record is [v022-scenarios-20261013](../../../resources/verification/dev-01/tasks/tastedev-geo/v022-scenarios-20261013/RESULT.ko.md). Resume only a failed or invalidated current checkpoint gate; do not execute the old numbered attempts below as the next development action.
+The current task record is [v022-scenarios-20261013](resources/verification/dev-01/tasks/tastedev-geo/v022-scenarios-20261013/RESULT.ko.md). Resume only a failed or invalidated current checkpoint gate; do not execute the old numbered attempts below as the next development action.
 
 Follow-up integration work requires exact source/artifact/environment identity: isolated writable PostGIS insert/update/delete and rollback; actual IdP code/PKCE/role/key-rotation login; packaged Server+Admin lifecycle; exported files in their consuming applications; Korean-font print inspection. The current task documents their unexecuted status and does not substitute historical qualification for them.
 

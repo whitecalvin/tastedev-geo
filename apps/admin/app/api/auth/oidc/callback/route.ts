@@ -36,7 +36,9 @@ export async function GET(request: NextRequest) {
     audit(true, `${config.issuer}`);
     const { token, maxAge } = createSsoSessionToken({ subject: claims.sub, username: identity.username, displayName: identity.displayName, role });
     const response = NextResponse.redirect(new URL(transient.returnTo, request.url), 303);
-    response.cookies.set(ADMIN_SESSION_COOKIE, token, adminSessionCookieOptions(maxAge));
+    // The IdP return is a cross-site navigation. Lax permits the following top-level
+    // GET to carry the newly issued session; write routes still enforce same origin.
+    response.cookies.set(ADMIN_SESSION_COOKIE, token, { ...adminSessionCookieOptions(maxAge), sameSite: 'lax' });
     response.cookies.delete({ name: OIDC_COOKIE, path: '/api/auth/oidc' });
     response.headers.set('cache-control', 'no-store');
     return response;

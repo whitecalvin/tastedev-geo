@@ -47,6 +47,6 @@
 | `../pwa/*` | favicon · PWA 아이콘 · 공유 카드 |
 | `../platform/windows/tastegeo.ico`, `../platform/macos/tastegeo.icns`, `../platform/linux/<크기>/tastegeo.png` | 설치본 아이콘 |
 
-원본과 생성 스크립트는 TASTEDEV 작업 공간의 `resources/branding/tastedev-geo-soft-type-20261002/` 입니다 —
+원본과 생성 스크립트는 TASTEGEO 제품 루트의 `resources/branding/tastedev-geo-soft-type-20261002/` 입니다 —
 `make-geo-brand.py`(마크 · 대문자 워드마크 · 아이콘) 다음 `make-geo-family.py`(제품군 꼴 로고 · 인증 로고 · 공유 카드 · 히어로 · 브랜드 보드).
 웹 관리자(`apps/admin`)는 같은 파일을 `public/brand` · `public/icons` · `app/` 에 복사해 씁니다.

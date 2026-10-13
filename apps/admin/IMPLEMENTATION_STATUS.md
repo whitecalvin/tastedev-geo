@@ -1,11 +1,17 @@
 # TasteGeo Admin Implementation Status
 
-## 0.2.2 current source verification — 2026-10-13
+## Current 0.2.4 actual isolated IdP verification — 2026-10-14
+
+- Baseline `ef556e4` plus uncommitted SSO callback/logout fixes. Actual Keycloak PKCE login now lands in the Admin dashboard; logout clears pending OIDC state as well as the RP session.
+- Viewer catalog and feature writes are denied with 403; editor catalog writes succeed while admin-only requests are denied; unmapped roles cannot authenticate. Normal/pending logout, actual 300-second RP expiry and automatic JWKS refresh with a new provider key are verified in production Chromium.
+- Admin unit 228, lint and production build/TypeScript PASS. [Exact result and retained fixture](../../resources/verification/dev-01/tasks/tastedev-geo/sso-idp-20261014/RESULT.ko.md). The RP session and IdP/native-token lifetimes remain independent; local logout does not claim provider-wide logout. Operational or installed-service acceptance is outside this checkpoint.
+
+## Historical 0.2.2 source verification — 2026-10-13
 
 - Version: 0.2.2; source HEAD `54d96ff` plus preserved map-printing work and this task's focused fixes. Recent features were committed after the 0.2.2 release-preparation commit; published-package qualification is not inferred.
 - Recent functionality: thematic SLD classification, extra feature downloads, tile packages, WPS extraction, OIDC SSO and WFS-T feature editing. Map printing remains preserved working-tree functionality.
 - Fixed malformed/incomplete save acknowledgment, numeric attribute conflict detection, OIDC key/algorithm policy, and Node-only instrumentation imports. Regression tests retain normal edit/SSO behavior and preserve pending edits after interrupted responses.
-- Evidence: [current feature/scenario report](../../../../../resources/verification/dev-01/tasks/tastedev-geo/v022-scenarios-20261013/RESULT.ko.md). Unit/lint/type/build and five selected Chromium tests have separate gate logs and input bindings. Browser upstream is a loopback mock, not a live GeoServer/PostGIS/IdP.
+- Evidence: [current feature/scenario report](../../resources/verification/dev-01/tasks/tastedev-geo/v022-scenarios-20261013/RESULT.ko.md). Unit/lint/type/build and five selected Chromium tests have separate gate logs and input bindings. Browser upstream is a loopback mock, not a live GeoServer/PostGIS/IdP.
 - The records below describe their original implementation dates. Their completed phase labels, runtime dependency observations and missing-screen lists must not be used as a current exhaustive feature matrix.
 
 ## Historical MVP / runtime-transition record

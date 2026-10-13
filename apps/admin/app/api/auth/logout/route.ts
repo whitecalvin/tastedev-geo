@@ -12,6 +12,7 @@ export async function POST(request: NextRequest) {
   }
   const response = NextResponse.redirect(new URL('/login', request.url), 303);
   response.cookies.set(ADMIN_SESSION_COOKIE, '', adminSessionCookieOptions(0));
+  response.cookies.delete({ name: 'tastegeo_oidc', path: '/api/auth/oidc' });
   response.headers.set('cache-control', 'no-store');
   return response;
 }

@@ -20,5 +20,11 @@ hs_err_pid*.log
 /artifacts/
 /.codex-hosted-verify-*/
 
+# Owned verification runtimes, logs and retained synthetic fixtures.
+/resources/verification/
+/resources/tmp/
+/resources/guides/resource-migration-*/*.manifest.json
+/resources/guides/resource-migration-*/verification-after-manifest.json
+
 # 공용 빌드 · 출시 도구 — PC 마다 두는 설정
 /release.build.env

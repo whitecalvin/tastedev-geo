@@ -1,0 +1,18 @@
+{
+  "brand": "TASTEGEO",
+  "repository": "tastedev-geo",
+  "productSlug": "geo",
+  "date": "2026-10-04",
+  "version": "0.1.9",
+  "chapters": [
+    { "id": "01-getting-started", "source": "ko/01-getting-started.md", "order": 1 },
+    { "id": "02-services", "source": "ko/02-services.md", "order": 2 },
+    { "id": "03-data-stores", "source": "ko/03-data-stores.md", "order": 3 },
+    { "id": "04-security", "source": "ko/04-security.md", "order": 4 },
+    { "id": "05-state-and-recovery", "source": "ko/05-state-and-recovery.md", "order": 5 },
+    { "id": "06-migrate-from-geoserver", "source": "ko/06-migrate-from-geoserver.md", "order": 6 },
+    { "id": "07-license", "source": "ko/07-license.md", "order": 7 },
+    { "id": "08-troubleshooting", "source": "ko/08-troubleshooting.md", "order": 8 },
+    { "id": "09-scope", "source": "ko/09-scope.md", "order": 9 }
+  ]
+}

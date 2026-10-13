@@ -1,0 +1,41 @@
+{
+  "brand": "TASTEGEO",
+  "repository": "tastedev-geo",
+  "productSlug": "geo",
+  "date": "2026-10-08",
+  "version": "next",
+  "basedOn": "../../product-user-guides-20261004/geo",
+  "note": "0.1.9 다음 판의 새 장 초안. 판을 올릴 때 01~09 장과 합쳐 새 날짜 폴더로 옮기고 web 세션에 알린다. 01 의 '관리 화면 둘러보기' · 06 의 점검 안내 · 09 의 범위도 함께 고친다. 15 장(설정 옮기기)과 13 장의 샘플 데이터 · 새 서비스 이름(tastegeo-server)은 2026-10-08 에 더했다.",
+  "chapters": [
+    {
+      "id": "10-admin-workbench",
+      "source": "ko/10-admin-workbench.md",
+      "order": 10
+    },
+    {
+      "id": "11-tile-cache",
+      "source": "ko/11-tile-cache.md",
+      "order": 11
+    },
+    {
+      "id": "12-operators",
+      "source": "ko/12-operators.md",
+      "order": 12
+    },
+    {
+      "id": "13-operations",
+      "source": "ko/13-operations.md",
+      "order": 13
+    },
+    {
+      "id": "14-migration-check",
+      "source": "ko/14-migration-check.md",
+      "order": 14
+    },
+    {
+      "id": "15-move-settings",
+      "source": "ko/15-move-settings.md",
+      "order": 15
+    }
+  ]
+}

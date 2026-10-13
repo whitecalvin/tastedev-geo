@@ -1,0 +1,12 @@
+{
+  "source": "D:/works/projects/GXSOFT/TASTEDEV/resources/verification/dev-01/tasks/tastedev-geo",
+  "destination": "D:/works/projects/GXSOFT/TASTEDEV/sources/v1.0/tastedev-geo/resources/verification/dev-01/tasks/tastedev-geo",
+  "status": "MOVED_HASH_LINK_VERIFIED",
+  "entries": 96260,
+  "files": 86739,
+  "links": 8,
+  "afterManifestSha256": "a4483201541aae93c8fa0849700ac0675cbe355b3636a53c2c4276f29fa8a86f",
+  "linkRestoration": "restored-links.json",
+  "dependencyRestoration": "same-volume directory rename restored original apps/admin/node_modules; no dependency bytes edited",
+  "at": "2026-10-13T20:28:01.006Z"
+}

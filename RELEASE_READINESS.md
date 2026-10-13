@@ -1,6 +1,12 @@
 # TasteGeo release readiness
 
-## Current 0.2.4 isolated runtime checkpoint — 2026-10-14
+## Current 0.2.4 isolated SSO checkpoint — 2026-10-14
+
+Baseline `ef556e4` plus focused uncommitted SSO callback/logout fixes is assessed by [actual isolated IdP evidence](resources/verification/dev-01/tasks/tastedev-geo/sso-idp-20261014/RESULT.ko.md). Actual Keycloak/browser role checks, viewer write refusal, token and RP-session expiration, logout cancellation and key rotation are development verification. Admin unit/lint/production gates pass; unchanged native artifact/input hashes reuse earlier Rust verification. No version, package, signature, publication or installed service is changed.
+
+RP-session TTL, IdP session and bearer-token expiry are independent. Local logout does not perform provider-wide logout. Native key retirement takes effect after explicit/periodic key refresh; Admin refreshes JWKS on a new signing key. Customer IdP federation/MFA, operational key procedures, independent QA and final release-candidate acceptance remain separate gates. Product evidence paths now resolve under product resources; historical logs preserve their original identities.
+
+## Historical 0.2.4 isolated runtime checkpoint — 2026-10-14
 
 Baseline `04bb1f3` plus uncommitted Admin atomic-edit and WFS generated-field fixes is DEV_VERIFIED_SERVER_ADMIN_POSTGIS. Twelve business scenarios pass against an owned actual PostGIS cluster through native HTTP and production Admin with two independent Chromium browsers. Applicable WFS/server Debug/Release (364 each, 8 ignored), Clippy/fmt, Admin unit coverage (228 unique with scoped reuse/resume), lint/final TypeScript, native optimized build and final Admin standalone build pass. Input and artifact identities are bound to the task checkpoint.
 
@@ -8,7 +14,7 @@ The earlier 0.2.3 datastore fix is already committed in `04bb1f3`. Its original 
 
 Existing-feature saves require WFS locking; compare/requery occurs under that lease, including explicit overwrite. Missing or contended locking does not allow an unprotected fallback. Operational backend configuration/DDL is unchanged. These guarantees do not cover external direct SQL writers or prove multi-node deployment qualification.
 
-Evidence and retained fixtures: [runtime result](../../../resources/verification/dev-01/tasks/tastedev-geo/server-admin-edit-20261014/RESULT.ko.md). Installed-service QA, actual IdP, official conformance, package/signature identity, operational recovery and final acceptance remain separate gates; this checkpoint does not promote their status.
+Evidence and retained fixtures: [runtime result](resources/verification/dev-01/tasks/tastedev-geo/server-admin-edit-20261014/RESULT.ko.md). Installed-service QA, actual IdP, official conformance, package/signature identity, operational recovery and final acceptance remain separate gates; this checkpoint does not promote their status.
 
 ## Historical 0.2.3 isolated PostGIS development checkpoint — 2026-10-13
 
@@ -16,7 +22,7 @@ The current uncommitted PostGIS commit guard and integration tests are DEV_VERIF
 
 This advances the isolated datastore/WFS-executor verification boundary only. Installed Server+Admin, actual provider authentication, official conformance, package/signature identity and final release acceptance remain independently assessed. Revision conditions or valid WFS leases are required for the tested concurrent-edit protection; Admin pre-read comparison alone is not an atomic datastore guard.
 
-Evidence: [PostGIS result and scenario matrix](../../../resources/verification/dev-01/tasks/tastedev-geo/postgis-edit-20261013/RESULT.ko.md). The following 0.2.2 and 0.1.3 records retain their original source/artifact identities.
+Evidence: [PostGIS result and scenario matrix](resources/verification/dev-01/tasks/tastedev-geo/postgis-edit-20261013/RESULT.ko.md). The following 0.2.2 and 0.1.3 records retain their original source/artifact identities.
 
 ## Historical 0.2.2 working-tree assessment — 2026-10-13
 
@@ -33,7 +39,7 @@ The Cargo/Admin version is 0.2.2, but HEAD `54d96ff` and the preserved map-print
 | Packaging / signing / published identity | NOT VERIFIED BY THIS TASK | Version equality and historical logs do not establish artifact equality |
 | Final release acceptance | HOLD | Local source verification does not promote the current working tree or an existing package |
 
-Current evidence and executable follow-up scenarios: [0.2.2 result](../../../resources/verification/dev-01/tasks/tastedev-geo/v022-scenarios-20261013/RESULT.ko.md). The current checkpoint controls development status; the table below is preserved historical evidence.
+Current evidence and executable follow-up scenarios: [0.2.2 result](resources/verification/dev-01/tasks/tastedev-geo/v022-scenarios-20261013/RESULT.ko.md). The current checkpoint controls development status; the table below is preserved historical evidence.
 
 ## Historical v0.1.3 readiness — original candidate bindings
 
