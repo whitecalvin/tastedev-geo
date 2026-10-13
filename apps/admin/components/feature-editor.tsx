@@ -9,14 +9,14 @@ import { buttonClass, dangerButtonClass, inputClass, labelClass, primaryButtonCl
 import { useT } from '@/lib/i18n/client';
 import { useTabState } from '@/lib/tab-state';
 import {
-  EDIT_FEATURE_LIMIT, EDIT_SRS, EMPTY_EDIT_STATE, applyChanges, changedIds, conflictingIds, fieldProblem, fieldValue, newFeatureId, parseEditFeatures,
+  EDIT_FEATURE_LIMIT, EDIT_SRS, EMPTY_EDIT_STATE, applyChanges, fieldProblem, fieldValue, newFeatureId, parseEditFeatures,
   revertChange, undoChange, withChange, type EditFeature, type EditState, type FeatureSchema, type Geometry, type GeometryKind,
 } from '@/lib/tastegeo/feature-edit';
 
 /**
  * 피처 편집(WFS-T) — 레이어 상세 지도에서 피처를 골라 속성을 고치고, 도형을 그리거나 옮기거나 지운다.
  * 변경은 대기 목록에 모였다가(되돌리기 · 하나씩 버리기) 「저장」 때 Transaction 하나로 서버에 간다. 저장 직전에 고친 피처를
- * 서버에서 다시 읽어 다른 사람이 먼저 바꿨으면 알린다. 대기 목록은 탭에 남는다(다른 탭에 갔다 와도 그대로).
+ * 서버 API가 잠금 아래 원본을 다시 읽어 다른 사람이 먼저 바꿨으면 알린다. 대기 목록은 탭에 남는다(다른 탭에 갔다 와도 그대로).
  */
 
 type Tool = 'select' | 'draw';
@@ -214,18 +214,15 @@ export function FeatureEditor({ map, layer, onSaved }: { map: OlMap; layer: stri
     if (!edit.changes.length) return;
     setBusy(true); setError(''); setNotice('');
     try {
-      const ids = changedIds(edit.changes);
-      if (ids.length && !force) {
-        const query = new URLSearchParams({ layer, count: String(EDIT_FEATURE_LIMIT), srsName: EDIT_SRS, ids: ids.join(',') });
-        const response = await fetch(`/api/tastegeo/features?${query}`, { cache: 'no-store' });
-        if (!response.ok) throw new Error(await readError(response));
-        const found = conflictingIds(edit.changes, parseEditFeatures(await response.json()));
-        if (found.length) { setConflicts(found); return; }
-      }
       setConflicts([]);
-      const response = await fetch('/api/tastegeo/features/transaction', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ layer, changes: edit.changes }) });
+      const response = await fetch('/api/tastegeo/features/transaction', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ layer, changes: edit.changes, overwrite: force }) });
       if (!response.ok) {
-        const message = await readError(response);
+        const failure = await response.json().catch(() => null) as ApiErrorBody | null;
+        if (failure?.code === 'FEATURE_CONFLICT' && Array.isArray(failure.details)) {
+          setConflicts(failure.details.filter((id): id is string => typeof id === 'string'));
+          return;
+        }
+        const message = failure?.message || `HTTP ${response.status}`;
         setError(/OperationNotSupported/i.test(message) ? t('이 레이어는 서버에서 편집(WFS-T)을 받지 않습니다. TASTEGEO 는 PostGIS 저장소의 레이어만 고칠 수 있습니다.') : message);
         return;
       }
@@ -318,11 +315,11 @@ function AttributeForm({ schema, feature, onApply, onDelete }: { schema: Feature
           <label key={field.name} className={labelClass}>
             <span className="flex items-center gap-1 font-mono text-xs">{field.name}<span className="font-sans font-normal text-muted">{field.type}{field.required ? ' *' : ''}</span></span>
             {field.type === 'boolean' ? (
-              <select value={draft[field.name] ?? ''} onChange={(event) => setDraft((current) => ({ ...current, [field.name]: event.target.value }))} className={`${inputClass} !h-9`}>
+              <select disabled={field.generated} value={draft[field.name] ?? ''} onChange={(event) => setDraft((current) => ({ ...current, [field.name]: event.target.value }))} className={`${inputClass} !h-9`}>
                 <option value="">{t('(빈 값)')}</option><option value="true">true</option><option value="false">false</option>
               </select>
             ) : (
-              <input value={draft[field.name] ?? ''} onChange={(event) => setDraft((current) => ({ ...current, [field.name]: event.target.value }))} inputMode={field.type === 'integer' || field.type === 'number' ? 'decimal' : undefined} placeholder={field.type === 'date' ? 'YYYY-MM-DD' : field.type === 'dateTime' ? 'YYYY-MM-DDTHH:MM:SS' : undefined} className={`${inputClass} !h-9`} />
+              <input disabled={field.generated} value={draft[field.name] ?? ''} onChange={(event) => setDraft((current) => ({ ...current, [field.name]: event.target.value }))} inputMode={field.type === 'integer' || field.type === 'number' ? 'decimal' : undefined} placeholder={field.generated ? t('자동 생성') : field.type === 'date' ? 'YYYY-MM-DD' : field.type === 'dateTime' ? 'YYYY-MM-DDTHH:MM:SS' : undefined} className={`${inputClass} !h-9`} />
             )}
           </label>
         ))}

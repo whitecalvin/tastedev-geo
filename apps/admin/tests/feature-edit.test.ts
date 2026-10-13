@@ -19,6 +19,15 @@ const XSD = `<?xml version="1.0"?><xsd:schema xmlns:xsd="http://www.w3.org/2001/
 const road = (id: string, name: string): EditFeature => ({ id, geometry: { type: 'MultiLineString', coordinates: [[[0, 0], [1, 1]]] }, properties: { name, lanes: 2 } });
 
 describe('feature editing', () => {
+  it('allows generated nonnullable IDs to be omitted and rejects explicit generated edits', () => {
+    const xsd = XSD.replace('<xsd:element name="lanes" type="xsd:int" maxOccurs="1" minOccurs="0" nillable="true"/>', '<xsd:element name="id" type="xsd:long" maxOccurs="1" minOccurs="0" nillable="false"><xsd:annotation><xsd:appinfo source="urn:tastegeo:attribute-write-mode">GeneratedAlways</xsd:appinfo></xsd:annotation></xsd:element>');
+    const schema = parseFeatureSchema(xsd, 'demo:roads'); assert.ok(schema);
+    assert.deepEqual(schema.fields.find((field) => field.name === 'id'), { name: 'id', type: 'integer', nillable: false, required: false, generated: true });
+    const insert = { kind: 'insert' as const, id: 'new-1', geometry: road('x', '').geometry, properties: { name: 'new' } };
+    assert.equal(changesProblem(schema, [insert]), null);
+    assert.ok(changesProblem(schema, [{ ...insert, properties: { name: 'new', id: 1 } }]));
+    assert.doesNotMatch(transactionXml(schema, [insert]), /<f:id>/);
+  });
   it('reads the editable schema from DescribeFeatureType', () => {
     const schema = parseFeatureSchema(XSD, 'demo:roads');
     assert.ok(schema);

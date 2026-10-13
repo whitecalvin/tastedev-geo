@@ -111,6 +111,12 @@ createServer((request, response) => {
     let body = ''; request.on('data', (chunk) => { body += chunk; });
     request.on('end', () => {
       // 끊긴 상류 응답에서도 화면이 저장 대기 목록을 보존하는지 확인한다.
+      // 실제 잠금 경쟁은 격리 PostGIS 시나리오에서 검증한다. 이 fixture는 응답 손상 UI 회귀의 lease 요청을 받는다.
+      if (body.includes('<wfs:LockFeature')) {
+        response.writeHead(200, { 'content-type': 'application/xml' });
+        response.end('<wfs:LockFeatureResponse xmlns:wfs="http://www.opengis.net/wfs/2.0" lockId="mock-edit-lease"><wfs:FeaturesLocked/></wfs:LockFeatureResponse>');
+        return;
+      }
       if (body.includes('__truncated_save__')) {
         response.writeHead(200, { 'content-type': 'application/xml' });
         response.end('<wfs:TransactionResponse><wfs:TransactionSummary><wfs:totalUpdated>1</wfs:totalUpdated>');

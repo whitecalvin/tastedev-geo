@@ -1,6 +1,16 @@
 # TasteGeo implementation status
 
-## Current 0.2.3 isolated PostGIS editing verification — 2026-10-13
+## Current 0.2.4 Server/Admin/PostGIS integration — 2026-10-14
+
+- Source baseline: `04bb1f30d4995386ae44e28a2f3784851455eccb` on main, clean at task start, plus the focused uncommitted fixes below. Cargo/Admin versions remain 0.2.4. The earlier aborted-commit fix and tests were included in that baseline commit; the 0.2.3 and 0.2.2 task records below describe their original verification times.
+- Owned loopback PostgreSQL 18.6/PostGIS 3.6.2, native Release Server and production Admin standalone were connected end to end. Operational environment files, DSNs, installed services and data were not used or changed.
+- Twelve business scenarios PASS: two independent Chromium browsers with a scheduled read/save race; explicit overwrite; reload/relogin requery; failed-batch atomicity; map drawing/insert with generated ID and geometry requery; UI deletion; deletion versus stale update; conflict discard; UI failure preserving two pending changes and DB data; active-lease denial; retry after lease release. The affected readonly ID field and configured WMS preview were also observed in light/dark themes.
+- Fixed the Admin read/compare/save race: the server API acquires an owner-bound WFS lease before requerying/comparing originals, sends one Transaction with that lease, and cleans up on conflict or failure. The browser retains drafts and shows conflicting IDs. Explicit overwrite still requires a lease; deleted targets are rejected. A server without locking support refuses protected existing-feature edits instead of silently using unprotected writes; inserts remain independent of existing-feature locks.
+- Fixed generated-ID insertion: DescribeFeatureType now marks defaulted/generated values omittable without changing nullability, adds standard XSD appinfo for GeneratedAlways, and Admin disables/omits those generated fields. Required writable fields and datastore validation remain enforced.
+- Related WFS/server Debug and Release each cover 364 passing tests / 8 environment-dependent ignores. Debug reuses 214 passing server tests and resumes only 19 sandbox filesystem/socket failures, followed by previously unexecuted server binaries/WFS tests. Applicable Clippy and fmt PASS. Admin has 228 unique passing unit cases with input-scoped reuse/resume, ESLint and final TypeScript PASS, and a final production standalone build PASS. Rust has no rebuild for the initial integration; the later XSD code change invalidated and rebuilt the final native Server once.
+- Evidence, input/log/artifact hashes, scenario accounting and stopped-runtime receipt: [Server/Admin editing result](../../../resources/verification/dev-01/tasks/tastedev-geo/server-admin-edit-20261014/RESULT.ko.md). Status: DEV_VERIFIED_SERVER_ADMIN_POSTGIS. This is local isolated runtime evidence, not installed-service/installer, external IdP, operational DB, official OGC, signing/publication or independent QA acceptance. Concurrent-edit protection covers cooperating WFS mutations using the same backend; unrelated direct SQL writers are outside the tested lease contract.
+
+## Historical 0.2.3 isolated PostGIS editing verification — 2026-10-13
 
 - Basis: `d5ab94c1b2ad9219dd2cb861d6019b3c8ba4eab1` plus the focused working-tree fix; version 0.2.3 remains unchanged. The tree was clean at task start.
 - Created an owned disposable PostgreSQL 18.6/PostGIS 3.6.2 cluster, verified its data-directory/system identity before each live gate, and never used the operational DSN, DB, configuration or installed services.
@@ -10,7 +20,7 @@
 - Test cluster stopped, listener/pid absent, successful and failed fixtures preserved. This is datastore/WFS-executor evidence on an actual isolated DB; installed HTTP/Admin browser, operational DB, official OGC and release qualification remain separate.
 - Evidence: [isolated PostGIS result](../../../resources/verification/dev-01/tasks/tastedev-geo/postgis-edit-20261013/RESULT.ko.md), exact inputs/logs/artifact identity and scenario matrix in the same task directory. Status: DEV_VERIFIED_ISOLATED_POSTGIS, uncommitted source.
 
-## Current 0.2.2 development baseline — 2026-10-13
+## Historical 0.2.2 development baseline — 2026-10-13
 
 - Source: `54d96ffbb1a8dbbeb71b163c3bacc7c0373d68a8` plus the preserved working tree and the fixes documented below. Cargo and Admin package versions remain `0.2.2`; the current inventory contains 30 Rust crates and 71 Admin API route files.
 - The `44b31bf` release-preparation commit predates the recent thematic classification, WFS export formats, tile packages, WPS extraction, SSO and WFS-T editor commits. A matching version string does not bind these newer sources to an already published package.

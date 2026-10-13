@@ -11846,10 +11846,26 @@ pub fn describe_feature_type(
                     version,
                 ));
                 xml.push_str("\" maxOccurs=\"1\" minOccurs=\"");
-                xml.push_str(if attribute.nullable { "0" } else { "1" });
+                // DB 기본값/자동 생성 속성은 INSERT에서 생략 가능하지만 NULL 허용과는 다르다.
+                xml.push_str(
+                    if attribute.nullable
+                        || attribute.write_mode
+                            != tastegeo_datastore_api::AttributeWriteMode::Required
+                    {
+                        "0"
+                    } else {
+                        "1"
+                    },
+                );
                 xml.push_str("\" nillable=\"");
                 xml.push_str(if attribute.nullable { "true" } else { "false" });
-                xml.push_str("\"/>");
+                if attribute.write_mode
+                    == tastegeo_datastore_api::AttributeWriteMode::GeneratedAlways
+                {
+                    xml.push_str("\"><xsd:annotation><xsd:appinfo source=\"urn:tastegeo:attribute-write-mode\">GeneratedAlways</xsd:appinfo></xsd:annotation></xsd:element>");
+                } else {
+                    xml.push_str("\"/>");
+                }
             }
         }
         xml.push_str("</xsd:sequence></xsd:extension></xsd:complexContent></xsd:complexType>");
@@ -12940,6 +12956,41 @@ mod tests {
             "name=\"CountDefault\"><ows:NoValues/><ows:DefaultValue>257</ows:DefaultValue>"
         ));
         assert_eq!(actual.matches("name=\"CountDefault\"").count(), 1);
+    }
+
+    #[test]
+    fn describes_generated_and_defaulted_nonnull_attributes_as_omittable() {
+        use tastegeo_datastore_api::AttributeWriteMode;
+        for write_mode in [
+            AttributeWriteMode::GeneratedAlways,
+            AttributeWriteMode::Defaulted,
+        ] {
+            let mut described = catalog();
+            let attribute = described.feature_types[0]
+                .schema
+                .attributes
+                .iter_mut()
+                .find(|attribute| attribute.name == "name")
+                .unwrap();
+            attribute.nullable = false;
+            attribute.write_mode = write_mode;
+            let xml = String::from_utf8(
+                describe_feature_type(
+                    &context(b"SERVICE=WFS&REQUEST=DescribeFeatureType&VERSION=2.0.0"),
+                    &described,
+                    "https://example.invalid/wfs",
+                    64 * 1024,
+                )
+                .unwrap(),
+            )
+            .unwrap();
+            assert!(xml.contains("name=\"name\" type=\"xsd:string\" maxOccurs=\"1\" minOccurs=\"0\" nillable=\"false\""));
+            assert_eq!(
+                xml.contains("urn:tastegeo:attribute-write-mode"),
+                write_mode == AttributeWriteMode::GeneratedAlways
+            );
+            assert!(xml.contains("name=\"geom\" type=\"gml:GeometryPropertyType\" maxOccurs=\"1\" minOccurs=\"1\" nillable=\"false\""));
+        }
     }
 
     #[test]

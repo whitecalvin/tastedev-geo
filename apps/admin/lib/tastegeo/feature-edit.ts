@@ -10,7 +10,7 @@ export const EDIT_FEATURE_LIMIT = 500;
 const UNDO_LIMIT = 50;
 
 export type FieldType = 'string' | 'integer' | 'number' | 'boolean' | 'date' | 'dateTime' | 'binary';
-export type FeatureField = { name: string; type: FieldType; nillable: boolean; required: boolean };
+export type FeatureField = { name: string; type: FieldType; nillable: boolean; required: boolean; generated?: boolean };
 export type GeometryKind = 'Point' | 'LineString' | 'Polygon' | 'MultiPoint' | 'MultiLineString' | 'MultiPolygon' | 'Geometry';
 export type FeatureSchema = { namespace: string; typeName: string; geometry: { name: string; kind: GeometryKind } | null; fields: FeatureField[] };
 
@@ -78,7 +78,9 @@ export function parseFeatureSchema(xsd: string, typeName: string): FeatureSchema
     }
     const kind = fieldType(type) ?? 'string';
     const nillable = attributes.nillable === 'true';
-    fields.push({ name, type: kind, nillable, required: attributes.minOccurs !== '0' && !nillable });
+    const tail = block.slice((match.index ?? 0) + match[0].length);
+    const generated = !match[0].endsWith('/>') && /^\s*<(?:\w+:)?annotation>\s*<(?:\w+:)?appinfo\b[^>]*source="urn:tastegeo:attribute-write-mode"[^>]*>\s*GeneratedAlways\s*<\//.test(tail);
+    fields.push({ name, type: kind, nillable, required: attributes.minOccurs !== '0' && !nillable, ...(generated ? { generated: true } : {}) });
   }
   return { namespace, typeName: local, geometry, fields };
 }
@@ -194,6 +196,10 @@ export function changesProblem(schema: FeatureSchema, changes: Change[]): string
     if (schema.geometry && change.kind === 'insert' && !change.geometry) return kf('새 피처 {0} 에 도형이 없습니다.', change.id);
     for (const field of schema.fields) {
       const value = change.properties?.[field.name];
+      if (field.generated) {
+        if (value !== null && value !== undefined && value !== '') return k('서버가 자동 생성하는 속성은 직접 변경할 수 없습니다.');
+        continue;
+      }
       if (change.kind === 'update' && !(change.properties && field.name in change.properties)) continue;
       const problem = fieldProblem(field, value);
       if (problem) return problem;
@@ -256,7 +262,7 @@ function valueText(field: FeatureField, value: unknown): string {
 }
 
 /** 대기 목록 → WFS 2.0 Transaction. 지우기 · 고치기를 차례로, 새 피처는 Insert 하나로 묶는다. */
-export function transactionXml(schema: FeatureSchema, changes: Change[]): string {
+export function transactionXml(schema: FeatureSchema, changes: Change[], lockId?: string): string {
   if (!NAME.test(schema.typeName)) throw new Error(k('피처 타입 이름이 올바르지 않습니다.'));
   const prefix = schema.namespace ? 'f:' : '';
   const qualified = `${prefix}${schema.typeName}`;
@@ -275,6 +281,7 @@ export function transactionXml(schema: FeatureSchema, changes: Change[]): string
       const parts: string[] = [];
       if (geometryName && change.geometry) parts.push(`<${prefix}${geometryName}>${geometryXml(change.geometry)}</${prefix}${geometryName}>`);
       for (const field of schema.fields) {
+        if (field.generated) continue;
         const value = change.properties[field.name];
         if (value === null || value === undefined || value === '') continue;
         parts.push(`<${prefix}${field.name}>${valueText(field, value)}</${prefix}${field.name}>`);
@@ -290,7 +297,7 @@ export function transactionXml(schema: FeatureSchema, changes: Change[]): string
     }
     for (const [name, value] of Object.entries(change.properties ?? {})) {
       const field = fields.get(name);
-      if (!field) continue;
+      if (!field || field.generated) continue;
       properties.push(value === null || value === undefined || value === ''
         ? `<wfs:Property><wfs:ValueReference>${name}</wfs:ValueReference>${NIL}</wfs:Property>`
         : `<wfs:Property><wfs:ValueReference>${name}</wfs:ValueReference><wfs:Value>${valueText(field, value)}</wfs:Value></wfs:Property>`);
@@ -299,7 +306,16 @@ export function transactionXml(schema: FeatureSchema, changes: Change[]): string
   }
   if (inserts.length) actions.push(`<wfs:Insert>${inserts.join('')}</wfs:Insert>`);
   const namespace = schema.namespace ? ` xmlns:f="${escapeXml(schema.namespace)}"` : '';
-  return `<?xml version="1.0" encoding="UTF-8"?><wfs:Transaction xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"${namespace} service="WFS" version="2.0.0" handle="tastegeo-admin">${actions.join('')}</wfs:Transaction>`;
+  const lock = lockId ? ` lockId="${escapeXml(lockId)}" releaseAction="ALL"` : '';
+  return `<?xml version="1.0" encoding="UTF-8"?><wfs:Transaction xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"${namespace} service="WFS" version="2.0.0" handle="tastegeo-admin"${lock}>${actions.join('')}</wfs:Transaction>`;
+}
+
+/** 저장할 기존 피처만 잠근다. 잠금 없는 원본 비교는 읽기와 쓰기 사이의 경쟁을 막지 못한다. */
+export function featureLockXml(schema: FeatureSchema, ids: string[]): string {
+  if (!NAME.test(schema.typeName) || !ids.length || !ids.every((id) => RESOURCE_ID.test(id))) throw new Error(k('요청이 올바르지 않습니다.'));
+  const namespace = schema.namespace ? ` xmlns:f="${escapeXml(schema.namespace)}"` : '';
+  const name = `${schema.namespace ? 'f:' : ''}${schema.typeName}`;
+  return `<wfs:LockFeature xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0"${namespace} service="WFS" version="2.0.0" expiry="5" lockAction="ALL"><wfs:Query typeNames="${name}"><fes:Filter>${ids.map((id) => `<fes:ResourceId rid="${escapeXml(id)}"/>`).join('')}</fes:Filter></wfs:Query></wfs:LockFeature>`;
 }
 
 export type TransactionResult = { inserted: number; updated: number; deleted: number; insertedIds: string[] } | { error: string };

@@ -1,6 +1,16 @@
 # TasteGeo release readiness
 
-## 0.2.3 isolated PostGIS development checkpoint — 2026-10-13
+## Current 0.2.4 isolated runtime checkpoint — 2026-10-14
+
+Baseline `04bb1f3` plus uncommitted Admin atomic-edit and WFS generated-field fixes is DEV_VERIFIED_SERVER_ADMIN_POSTGIS. Twelve business scenarios pass against an owned actual PostGIS cluster through native HTTP and production Admin with two independent Chromium browsers. Applicable WFS/server Debug/Release (364 each, 8 ignored), Clippy/fmt, Admin unit coverage (228 unique with scoped reuse/resume), lint/final TypeScript, native optimized build and final Admin standalone build pass. Input and artifact identities are bound to the task checkpoint.
+
+The earlier 0.2.3 datastore fix is already committed in `04bb1f3`. Its original evidence remains historical; current version equality does not rebind older packages to the new local edits. The initial 0.2.4 ZIP-matching native artifact was reused until the XSD fix changed Rust input, then only invalidated components were rebuilt. The final isolated Server/Admin artifacts are development outputs and have not been signed, packaged, installed or published by this task.
+
+Existing-feature saves require WFS locking; compare/requery occurs under that lease, including explicit overwrite. Missing or contended locking does not allow an unprotected fallback. Operational backend configuration/DDL is unchanged. These guarantees do not cover external direct SQL writers or prove multi-node deployment qualification.
+
+Evidence and retained fixtures: [runtime result](../../../resources/verification/dev-01/tasks/tastedev-geo/server-admin-edit-20261014/RESULT.ko.md). Installed-service QA, actual IdP, official conformance, package/signature identity, operational recovery and final acceptance remain separate gates; this checkpoint does not promote their status.
+
+## Historical 0.2.3 isolated PostGIS development checkpoint — 2026-10-13
 
 The current uncommitted PostGIS commit guard and integration tests are DEV_VERIFIED_ISOLATED_POSTGIS. Eight actual DB scenarios pass in both configurations, store/WFS/server tests pass (388 each; explicit ignore accounting), and Clippy/fmt/optimized server build pass. The dedicated cluster has been stopped and the fixture preserved; operational data and installed services were not used.
 
@@ -8,7 +18,7 @@ This advances the isolated datastore/WFS-executor verification boundary only. In
 
 Evidence: [PostGIS result and scenario matrix](../../../resources/verification/dev-01/tasks/tastedev-geo/postgis-edit-20261013/RESULT.ko.md). The following 0.2.2 and 0.1.3 records retain their original source/artifact identities.
 
-## Current 0.2.2 working-tree assessment — 2026-10-13
+## Historical 0.2.2 working-tree assessment — 2026-10-13
 
 The Cargo/Admin version is 0.2.2, but HEAD `54d96ff` and the preserved map-printing work include changes after release-preparation commit `44b31bf`. The current development source and the existing published packages must be assessed separately.
 
