@@ -14,8 +14,8 @@ foreach ($path in @($install, $remove)) {
 $installText = Get-Content -LiteralPath $install -Raw -Encoding UTF8
 $removeText = Get-Content -LiteralPath $remove -Raw -Encoding UTF8
 $requiredInstallContracts = @(
-    'tastegeo_server_',
-    'tastegeo_admin_',
+    "`$serverServiceName = 'tastegeo-server'",
+    "`$adminServiceName = 'tastegeo-admin'",
     'DependOnService',
     'NT AUTHORITY\LocalService',
     'SERVICE_AUTO_START',

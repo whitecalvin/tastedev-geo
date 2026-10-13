@@ -36,12 +36,22 @@ if (-not (Test-Path -LiteralPath $NssmPath -PathType Leaf)) {
 
 $suffix = $Version -replace '[^A-Za-z0-9]', '_'
 $expected = [ordered]@{
+    'tastegeo-admin' = (Resolve-Path -LiteralPath $ExpectedNodePath).Path
+    'tastegeo-server' = (Resolve-Path -LiteralPath $ExpectedServerBinaryPath).Path
+}
+# 이전 도구가 만든 해당 버전의 서비스도 소유 실행 파일 검사 후 정리한다.
+$legacyExpected = [ordered]@{
     "tastegeo_admin_$suffix" = (Resolve-Path -LiteralPath $ExpectedNodePath).Path
     "tastegeo_server_$suffix" = (Resolve-Path -LiteralPath $ExpectedServerBinaryPath).Path
 }
+foreach ($entry in $legacyExpected.GetEnumerator()) {
+    if (Get-Service -Name $entry.Key -ErrorAction SilentlyContinue) { $expected[$entry.Key] = $entry.Value }
+}
 foreach ($entry in $expected.GetEnumerator()) {
     if (-not (Get-Service -Name $entry.Key -ErrorAction SilentlyContinue)) {
-        throw 'versioned TasteGeo service is unavailable'
+        if ($legacyExpected.Contains($entry.Key)) { continue }
+        if (@($legacyExpected.Keys | Where-Object { Get-Service -Name $_ -ErrorAction SilentlyContinue }).Count) { continue }
+        throw 'TASTEGEO service is unavailable'
     }
     $application = (& $NssmPath get $entry.Key Application 2>$null | Out-String).Trim()
     if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($application) -or
@@ -57,6 +67,7 @@ if (-not $Apply) { exit 0 }
 if (-not (Test-Administrator)) { throw 'administrator token required for service removal' }
 
 foreach ($serviceName in $expected.Keys) {
+    if (-not (Get-Service -Name $serviceName -ErrorAction SilentlyContinue)) { continue }
     $service = Get-Service -Name $serviceName -ErrorAction Stop
     if ($service.Status -ne [ServiceProcess.ServiceControllerStatus]::Stopped) {
         Stop-Service -Name $serviceName -ErrorAction Stop

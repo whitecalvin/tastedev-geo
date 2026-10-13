@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$ServiceName = 'TasteGeo', [switch]$Start)
+param([string]$ServiceName = 'tastegeo-server', [switch]$Start)
 $ErrorActionPreference = 'Stop'
 $packageRoot = [IO.Path]::GetFullPath($PSScriptRoot)
 $programData = Join-Path $env:ProgramData 'TasteGeo'

@@ -44,7 +44,12 @@ JSON
     chmod 0640 /etc/tastegeo/native.json
   fi
 fi
-install -o root -g root -m 0644 "$package_root/packaging/tastegeo.service" /etc/systemd/system/tastegeo.service
+install -o root -g root -m 0644 "$package_root/packaging/tastegeo.service" /etc/systemd/system/tastegeo-server.service
+if [[ -f /etc/systemd/system/tastegeo.service ]]; then
+  grep -Fxq 'ExecStart=/opt/tastegeo/bin/tastegeo-server' /etc/systemd/system/tastegeo.service || { echo 'Legacy service ownership mismatch' >&2; exit 1; }
+  systemctl disable --now tastegeo.service
+  rm -f -- /etc/systemd/system/tastegeo.service
+fi
 systemctl daemon-reload
-systemctl enable tastegeo.service
-echo 'TasteGeo daemon registered. Validate /etc/tastegeo/native.json, then run: systemctl start tastegeo'
+systemctl enable tastegeo-server.service
+echo 'TASTEGEO daemon registered. Validate /etc/tastegeo/native.json, then run: systemctl start tastegeo-server'

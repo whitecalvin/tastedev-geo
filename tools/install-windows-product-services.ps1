@@ -141,12 +141,11 @@ $serverEnvironment += "GEOSERVER_RS_CONFIG_FILE=$($serverConfig.FullName)"
 $null = Get-EnvironmentEntries $AdminEnvironmentPath @('PORT', 'HOST')
 $adminEnvironment = @("PORT=$AdminPort", 'HOST=127.0.0.1')
 
-$suffix = $Version -replace '[^A-Za-z0-9]', '_'
-$serverServiceName = "tastegeo_server_$suffix"
-$adminServiceName = "tastegeo_admin_$suffix"
+$serverServiceName = 'tastegeo-server'
+$adminServiceName = 'tastegeo-admin'
 foreach ($serviceName in @($serverServiceName, $adminServiceName)) {
     if (Get-Service -Name $serviceName -ErrorAction SilentlyContinue) {
-        throw 'a versioned TasteGeo service already exists'
+        throw 'TASTEGEO service already exists; use the packaged installer to upgrade it.'
     }
 }
 
@@ -171,7 +170,7 @@ try {
 
     Invoke-Nssm @('install', $serverServiceName, $serverBinary.FullName)
     $installed.Add($serverServiceName)
-    Invoke-Nssm @('set', $serverServiceName, 'DisplayName', "TasteGeo Server $Version")
+    Invoke-Nssm @('set', $serverServiceName, 'DisplayName', $serverServiceName)
     Invoke-Nssm @('set', $serverServiceName, 'AppDirectory', $serverBinary.DirectoryName)
     Invoke-Nssm @('set', $serverServiceName, 'ObjectName', $ServiceAccount)
     Invoke-Nssm @('set', $serverServiceName, 'Start', 'SERVICE_AUTO_START')
@@ -190,7 +189,7 @@ try {
     $nodeArguments = '--env-file="{0}" "{1}"' -f `
         (Get-RegularFile $AdminEnvironmentPath 'TasteGeo Admin environment' 1MB).FullName,
         $adminServer.FullName
-    Invoke-Nssm @('set', $adminServiceName, 'DisplayName', "TasteGeo Admin $Version")
+    Invoke-Nssm @('set', $adminServiceName, 'DisplayName', $adminServiceName)
     Invoke-Nssm @('set', $adminServiceName, 'AppDirectory', $adminRoot)
     Invoke-Nssm @('set', $adminServiceName, 'AppParameters', $nodeArguments)
     Invoke-Nssm @('set', $adminServiceName, 'ObjectName', $ServiceAccount)

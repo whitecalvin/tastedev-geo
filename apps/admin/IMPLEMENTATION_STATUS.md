@@ -1,6 +1,10 @@
 # TasteGeo Admin Implementation Status
 
-## Current 0.2.4 actual isolated IdP verification — 2026-10-14
+## Current 0.2.4 recovered SSO evidence — 2026-10-14
+
+Source `7940443` contains the SSO fixes. Original browser result JSON/logs, lint log, gate metadata and Admin input manifests are restored with exact pre-deletion SHA-256 matches. Original raw unit/build logs and the earlier runtime artifact are unavailable. Only the Admin production artifact required for new current-state captures and the missing RP-expiry record is regenerated. [Recovery result](../../resources/guides/evidence-recovery-20261014/RESULT.ko.md) records historical reuse and new evidence separately; no unrelated tests or native rebuild are repeated.
+
+## Historical 0.2.4 actual isolated IdP verification — 2026-10-14
 
 - Baseline `ef556e4` plus uncommitted SSO callback/logout fixes. Actual Keycloak PKCE login now lands in the Admin dashboard; logout clears pending OIDC state as well as the RP session.
 - Viewer catalog and feature writes are denied with 403; editor catalog writes succeed while admin-only requests are denied; unmapped roles cannot authenticate. Normal/pending logout, actual 300-second RP expiry and automatic JWKS refresh with a new provider key are verified in production Chromium.

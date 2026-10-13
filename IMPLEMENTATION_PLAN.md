@@ -1,6 +1,10 @@
 # TasteGeo implementation plan
 
-## Current isolated SSO work unit — 2026-10-14
+## Current SSO evidence recovery work unit — 2026-10-14
+
+Preserve baseline `7940443`, use product resources only, prove the deletion cause, restore recoverable original bytes using the preserved migration SHA-256 manifest, and reacquire only unrecoverable SSO evidence. Forty-one historical assertions and original input identities are recovered; reuse them. Rebuild only the deleted Admin runtime required for current captures and the actual 300-second RP expiry gate. Do not regenerate historical DB fixtures or rerun unaffected key rotation/unit/lint/Rust gates. Exact accounting is in the [recovery result](resources/guides/evidence-recovery-20261014/RESULT.ko.md).
+
+## Historical isolated SSO work unit — 2026-10-14
 
 Verify the actual isolated Keycloak lifecycle on baseline `ef556e4` / 0.2.4, repair reproduced Admin callback/logout defects and preserve operational state. The [current task result](resources/verification/dev-01/tasks/tastedev-geo/sso-idp-20261014/RESULT.ko.md) binds exact source inputs, reused native artifact and rebuilt Admin production output. Retain successful unit/lint/build/browser evidence; resume only failed or invalidated gates.
 

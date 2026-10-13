@@ -1,0 +1,32 @@
+[
+  {
+    "name": "admin-unit-final.result.json",
+    "sha256": "8F5674845B6CDE836AE21BBE651DFBE5CF93053DA36B5D2849191F7A3C227695",
+    "originalBytesVerified": true
+  },
+  {
+    "name": "admin-production-final.result.json",
+    "sha256": "196B55AA58457D3C1A696EE2D5AC1FB7C17DC0C09AAC3DDD7CC2D50EBDCFEFC7",
+    "originalBytesVerified": true
+  },
+  {
+    "name": "admin-lint-final.result.json",
+    "sha256": "1321B5313DCE3A2CF7D3EEF9887160C14B1E4FFB6F06FDE29DD1572DD132BE1C",
+    "originalBytesVerified": true
+  },
+  {
+    "name": "browser-sso-final.result.json",
+    "sha256": "3C2562D618159644129E432BCF714CECD682DA039745E11AB3E141D376CA17A5",
+    "originalBytesVerified": true
+  },
+  {
+    "name": "browser-lifecycle-final.result.json",
+    "sha256": "CA40DC3882728FC941CA3F7BA10C39EBF22CE3FF76E97C25E6082D4F4697D630",
+    "originalBytesVerified": true
+  },
+  {
+    "name": "browser-sso-before-fix.json",
+    "sha256": "7797EF5FD2F65552F3A21990AF678847238AC467739D6C3CDCAE3F00938F0471",
+    "originalBytesVerified": true
+  }
+]

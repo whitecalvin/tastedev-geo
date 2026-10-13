@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$ServiceName = 'TasteGeo')
+param([string]$ServiceName = 'tastegeo-server')
 $ErrorActionPreference = 'Stop'
 $packageRoot = [IO.Path]::GetFullPath($PSScriptRoot)
 & (Join-Path $packageRoot 'remove-windows-native-service.ps1') `

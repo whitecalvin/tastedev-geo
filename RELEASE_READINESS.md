@@ -1,6 +1,10 @@
 # TasteGeo release readiness
 
-## Current 0.2.4 isolated SSO checkpoint — 2026-10-14
+## Current SSO evidence availability — 2026-10-14
+
+Source `7940443` retains the committed SSO fixes. [Recovery result](resources/guides/evidence-recovery-20261014/RESULT.ko.md) distinguishes original records restored by SHA-256 from new RP-expiry and screenshot evidence. Current source inputs and unchanged native artifact identities are verified against original records. The deleted Admin runtime is regenerated once with identical source inputs; recovered successful gates are reused. No release/package/signature/publication/installed-service acceptance is promoted by this recovery. Missing older DB fixtures and raw unit/build logs remain explicitly unavailable.
+
+## Historical 0.2.4 isolated SSO checkpoint — 2026-10-14
 
 Baseline `ef556e4` plus focused uncommitted SSO callback/logout fixes is assessed by [actual isolated IdP evidence](resources/verification/dev-01/tasks/tastedev-geo/sso-idp-20261014/RESULT.ko.md). Actual Keycloak/browser role checks, viewer write refusal, token and RP-session expiration, logout cancellation and key rotation are development verification. Admin unit/lint/production gates pass; unchanged native artifact/input hashes reuse earlier Rust verification. No version, package, signature, publication or installed service is changed.
 

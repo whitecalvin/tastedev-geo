@@ -42,6 +42,16 @@ function Read-ServiceName([string]$Path, [string]$Expected) {
 }
 
 function Remove-LegacyServices {
+    # 옛 ZIP/NSSM 설치가 만든 TasteGeo는 실행 파일 소유권이 맞을 때만 정리한다.
+    if (Get-Service -Name 'TasteGeo' -ErrorAction SilentlyContinue) {
+        $legacyApplication = [string](Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\TasteGeo\Parameters' -Name Application -ErrorAction Stop).Application
+        $expectedApplication = Join-Path $installPath 'tastegeo-server.exe'
+        if (-not [IO.Path]::IsPathRooted($legacyApplication) -or
+            [IO.Path]::GetFullPath($legacyApplication) -ine $expectedApplication) {
+            throw 'Legacy TasteGeo service ownership does not match this installation.'
+        }
+        Remove-PackagedService 'TasteGeo'
+    }
     foreach ($pattern in @('tastegeo_admin_*', 'tastegeo_server_*')) {
         foreach ($legacy in @(Get-Service -Name $pattern -ErrorAction SilentlyContinue)) {
             Remove-PackagedService $legacy.Name

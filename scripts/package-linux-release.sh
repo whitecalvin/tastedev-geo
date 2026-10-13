@@ -183,7 +183,8 @@ cp -R -- "${source_dir}/packaging/sample-data" "${package_root}/sample-data"
 find "${package_root}/sample-data" -type d -exec chmod 0755 {} +
 find "${package_root}/sample-data" -type f -exec chmod 0644 {} +
 printf '%s\n' "$version" >"${package_root}/release-version.txt"
-printf '%s\n' 'tastegeo' >"${package_root}/service-name.txt"
+printf '%s\n' 'tastegeo-server' >"${package_root}/service-name.txt"
+printf '%s\n' 'tastegeo-admin' >"${package_root}/admin-service-name.txt"
 
 tar --sort=name --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeric-owner \
   -C "$stage_dir" -cf - "$package_base" | gzip -n -9 >"$temporary_package"

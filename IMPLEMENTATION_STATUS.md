@@ -1,6 +1,20 @@
 # TasteGeo implementation status
 
-## Current 0.2.4 isolated SSO/IdP verification — 2026-10-14
+## GEO cross-platform service naming — 2026-10-14
+
+- Windows registration/display names and Linux unit basenames are `tastegeo-server` and `tastegeo-admin`. Corrected remaining manual/NSSM installer defaults and Linux package metadata; legacy names remain only for compatibility removal with ownership checks.
+- Existing configuration/data paths and service accounts are unchanged. PowerShell naming/product contracts, Linux Bash syntax and isolated legacy-transition/repeat-install/foreign-service-refusal tests pass. Actual SCM/systemd installation, package/signing/publication and application rebuild were not performed.
+- Evidence: `resources/verification/service-naming-20261014/RESULT.md`. Other sessions' work is preserved; this work is GEO-only, with no commit/push.
+
+## Current 0.2.4 SSO evidence recovery — 2026-10-14
+
+- Current source baseline is `79404430792d97aed2fa572da29aab722b65bac1`; the SSO callback/logout fixes are committed. No product source, dependency, version, operational IdP or data change is part of this recovery task.
+- Resource relocation succeeded. A later separate whole-product verification deletion in the `tastedev-ftp` chat included this product's resources/verification. The observed deletion command and GEO `Remaining:false` result are retained in [deletion provenance](resources/guides/evidence-recovery-20261014/deletion-provenance.json).
+- Forty-one valid historical SSO assertions, the pre-fix failures, two browser logs, lint log, gate metadata and original Admin input manifests are recovered against the preserved pre-deletion SHA-256 manifest. Current Admin inputs match that manifest; the existing native executable also matches its original SHA-256. Reuse refers to these verified recovered records, not to missing raw logs or screenshots.
+- Missing actual RP-expiry evidence and current-state screenshots are reacquired in an owned actual Keycloak/H2, native Server and production Admin environment under this product resources. Only the deleted Admin runtime artifact is rebuilt; successful recovered tests, lint, key rotation and Rust gates are not repeated. See [recovery result and exact boundary](resources/guides/evidence-recovery-20261014/RESULT.ko.md).
+- Old PostGIS/other task fixture recovery is outside this SSO request. VSS could not be inspected without Windows administrator rights. The original H2 state, old runtime artifact and unverified historical screenshots are not reported as restored. Critical hash-verified records are additionally retained in one small product guide document.
+
+## Historical 0.2.4 isolated SSO/IdP verification — 2026-10-14
 
 - Commit-preparation refresh: the prior product resources/verification directory is currently absent. The runtime results below retain their original execution date but their local logs/fixtures cannot currently be verified or reused. Current Admin unit tests (228 PASS) and lint are freshly checked for this commit; see [commit preparation record](resources/guides/commit-check-20261014/RESULT.ko.md).
 
