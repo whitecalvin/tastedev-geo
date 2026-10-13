@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Crosshair, Eye, EyeOff, Layers3, RefreshCw } from 'lucide-react';
+import { Crosshair, Eye, EyeOff, Layers3, Printer, RefreshCw } from 'lucide-react';
 import type { NamedResource } from '@/lib/tastegeo/types';
 import { extractResourceList } from '@/lib/tastegeo/resources';
 import { PageHeader } from '@/components/ui/page-header';
@@ -14,6 +14,8 @@ import { findCapabilitiesLayer } from '@/lib/tastegeo/layer-detail';
 import { DimensionPicker, dimensionParameters } from '@/components/dimension-picker';
 import { useT } from '@/lib/i18n/client';
 import { useTabState } from '@/lib/tab-state';
+import { activeServer, useServers } from '@/components/servers/server-store';
+import { PrintFrameOverlay, PrintPanel, usePrintFrame, usePrintOptions } from './map-print';
 
 export function MapPreview() {
   const t = useT();
@@ -23,6 +25,11 @@ export function MapPreview() {
   const layerRef = useRef<import('ol/layer/Image').default<import('ol/source/ImageWMS').default> | null>(null);
   // 지도가 만들어진 뒤 레이어 설정 효과를 한 번 더 돌린다(그 전에 고른 레이어도 켜지게).
   const [mapReady, setMapReady] = useState(false);
+  const [mapObject, setMapObject] = useState<import('ol/Map').default | null>(null);
+  // 지도 인쇄(TASTEGEO 의 /rest/print) — 켜면 지도 위에 인쇄 틀이 나온다.
+  const tastegeo = activeServer(useServers())?.kind === 'tastegeo';
+  const [printing, setPrinting] = useTabState('mapPreview.printing', false);
+  const [printOptions, setPrintOptions] = usePrintOptions();
   // 목록도 마지막으로 받은 것을 탭에 남겨, 돌아왔을 때 다시 받는 동안 빈 칸 · 안내가 번쩍이지 않게 한다.
   const [workspaces, setWorkspaces] = useTabState<NamedResource[]>('mapPreview.workspaces', []);
   // 고른 것 · 지도 위치 · 조회 결과는 탭에 남는다(다른 탭에 갔다 와도 그대로).
@@ -77,9 +84,9 @@ export function MapPreview() {
         try { const response = await fetch(url); const text = await response.text(); setRequestUrl(url); if (!response.ok) throw new Error(text); try { setFeatureInfo(JSON.parse(text)); } catch { setFeatureInfo({ response: text }); } }
         catch (caught) { setFeatureInfo({ error: caught instanceof Error ? caught.message : t('GetFeatureInfo 요청 실패') }); }
       });
-      mapRef.current = map; sourceRef.current = source; layerRef.current = imageLayer; setLoading(false); setMapReady(true);
+      mapRef.current = map; sourceRef.current = source; layerRef.current = imageLayer; setLoading(false); setMapReady(true); setMapObject(map);
     });
-    return () => { disposed = true; mapRef.current?.setTarget(undefined); mapRef.current = null; };
+    return () => { disposed = true; mapRef.current?.setTarget(undefined); mapRef.current = null; setMapObject(null); };
   }, [t, setView, setFeatureInfo, setRequestUrl]);
 
   useEffect(() => {
@@ -89,6 +96,7 @@ export function MapPreview() {
     layerRef.current?.setOpacity(opacity / 100); layerRef.current?.setVisible(visible && qualified !== '');
   }, [workspace, layer, style, opacity, visible, mapReady, dimensions, chosen]);
 
+  const printFrame = usePrintFrame(mapObject, printOptions, printing && tastegeo && Boolean(layer));
   const resetView = () => { mapRef.current?.getView().setCenter([14135126, 4518366]); mapRef.current?.getView().setZoom(7); sourceRef.current?.refresh(); };
 
   const displayRequestUrl = requestUrl || (workspace && layer ? `/api/tastegeo/map?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=${encodeURIComponent(`${workspace}:${layer}`)}&STYLES=${encodeURIComponent(style)}&CRS=EPSG%3A3857&FORMAT=image%2Fpng` : '');
@@ -110,12 +118,14 @@ export function MapPreview() {
           <p className="flex gap-2 text-xs leading-relaxed text-muted"><Crosshair size={14} className="mt-0.5 shrink-0" aria-hidden="true" />{t('지도를 누르면 GetFeatureInfo 결과가 아래에 나옵니다.')}</p>
         </div>
       </Section>
-      <Section title={layer ? `${workspace}:${layer}` : t('레이어를 고르세요')} aside={<span className="inline-flex items-center gap-2">{loading ? <span className="text-accent">{t('불러오는 중…')}</span> : null}EPSG:3857 · PNG · WMS 1.3.0</span>}>
-        <div className="relative h-[min(64vh,680px)] min-h-[440px] border border-line bg-[var(--bg-deep)]">
+      <Section title={layer ? `${workspace}:${layer}` : t('레이어를 고르세요')} aside={<span className="inline-flex items-center gap-2">{loading ? <span className="text-accent">{t('불러오는 중…')}</span> : null}EPSG:3857 · PNG · WMS 1.3.0{tastegeo && layer ? <button type="button" onClick={() => setPrinting(!printing)} aria-pressed={printing} className={`${buttonClass} !h-8 ${printing ? '!border-accent text-accent' : ''}`}><Printer size={14} aria-hidden="true" />{t('인쇄')}</button> : null}</span>}>
+        <div className="relative h-[min(64vh,680px)] min-h-[440px] overflow-hidden border border-line bg-[var(--bg-deep)]">
           <div ref={mapElement} className="h-full w-full" />
+          <PrintFrameOverlay frame={printFrame} />
           {!layer && layersLoaded ? <div className="pointer-events-none absolute inset-0 grid place-items-center bg-[var(--bg-deep)]/80 text-center"><div><Layers3 className="mx-auto text-muted" aria-hidden="true" /><p className="mt-3 text-sm font-semibold">{t('미리 볼 레이어를 고르세요')}</p></div></div> : null}
           {mapError ? <div className="absolute bottom-4 left-4 right-4"><Notice tone="danger">{t(mapError)}</Notice></div> : null}
         </div>
+        {printing && tastegeo && layer ? <PrintPanel layer={qualifiedLayer} style={style} time={dimensionParameters(dimensions, chosen).TIME} frame={printFrame} options={printOptions} onChange={setPrintOptions} /> : null}
       </Section>
     </div>
     <div className="grid gap-8 xl:grid-cols-2">

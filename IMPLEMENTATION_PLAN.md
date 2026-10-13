@@ -1,5 +1,15 @@
 # TasteGeo implementation plan
 
+## Active 0.2.2 work unit — 2026-10-13
+
+User-authorized scope: inventory current functionality and verification, execute recent-feature business scenarios, preserve existing changes and fix reproduced defects. No release or official conformance execution is included.
+
+The current task record is [v022-scenarios-20261013](../../../resources/verification/dev-01/tasks/tastedev-geo/v022-scenarios-20261013/RESULT.ko.md). Resume only a failed or invalidated current checkpoint gate; do not execute the old numbered attempts below as the next development action.
+
+Follow-up integration work requires exact source/artifact/environment identity: isolated writable PostGIS insert/update/delete and rollback; actual IdP code/PKCE/role/key-rotation login; packaged Server+Admin lifecycle; exported files in their consuming applications; Korean-font print inspection. The current task documents their unexecuted status and does not substitute historical qualification for them.
+
+## Historical implementation / qualification plan — v0.1.3
+
 Re-audited on 2026-09-20 against candidate source revision
 `b7ee4f716657e377f19c4648353cde2d631a0173`, qualification implementation revision
 `61d12fb29577407863f0aae4061ba864f5225d74` and current release revision

@@ -110,6 +110,12 @@ createServer((request, response) => {
   if (path === '/wfs' && request.method === 'POST') {
     let body = ''; request.on('data', (chunk) => { body += chunk; });
     request.on('end', () => {
+      // 끊긴 상류 응답에서도 화면이 저장 대기 목록을 보존하는지 확인한다.
+      if (body.includes('__truncated_save__')) {
+        response.writeHead(200, { 'content-type': 'application/xml' });
+        response.end('<wfs:TransactionResponse><wfs:TransactionSummary><wfs:totalUpdated>1</wfs:totalUpdated>');
+        return;
+      }
       console.log('WFST', body);
       const count = (name) => (body.match(new RegExp(`<wfs:${name}[ >]`, 'g')) ?? []).length;
       const inserted = (body.match(/<wfs:Insert>([\s\S]*?)<\/wfs:Insert>/)?.[1].match(/<f:layers-1>/g) ?? []).length;

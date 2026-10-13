@@ -1,5 +1,15 @@
 # TasteGeo Admin Implementation Status
 
+## 0.2.2 current source verification — 2026-10-13
+
+- Version: 0.2.2; source HEAD `54d96ff` plus preserved map-printing work and this task's focused fixes. Recent features were committed after the 0.2.2 release-preparation commit; published-package qualification is not inferred.
+- Recent functionality: thematic SLD classification, extra feature downloads, tile packages, WPS extraction, OIDC SSO and WFS-T feature editing. Map printing remains preserved working-tree functionality.
+- Fixed malformed/incomplete save acknowledgment, numeric attribute conflict detection, OIDC key/algorithm policy, and Node-only instrumentation imports. Regression tests retain normal edit/SSO behavior and preserve pending edits after interrupted responses.
+- Evidence: [current feature/scenario report](../../../../../resources/verification/dev-01/tasks/tastedev-geo/v022-scenarios-20261013/RESULT.ko.md). Unit/lint/type/build and five selected Chromium tests have separate gate logs and input bindings. Browser upstream is a loopback mock, not a live GeoServer/PostGIS/IdP.
+- The records below describe their original implementation dates. Their completed phase labels, runtime dependency observations and missing-screen lists must not be used as a current exhaustive feature matrix.
+
+## Historical MVP / runtime-transition record
+
 ## 현재 상태
 
 - Phase 0: 완료 — 실제 Rust route와 REST DTO 조사, capability matrix 작성

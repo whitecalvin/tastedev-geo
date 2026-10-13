@@ -1,7 +1,7 @@
 import { apiErrorResponse, audited, requireApiUser } from '@/lib/tastegeo/auth';
 import { tasteGeoRequest } from '@/lib/tastegeo/client';
 import { fetchFeatureSchema, LAYER_NAME } from '@/lib/tastegeo/feature-edit-server';
-import { changesProblem, parseTransactionResponse, transactionXml, type Change } from '@/lib/tastegeo/feature-edit';
+import { changesProblem, parseTransactionResponse, transactionResultProblem, transactionXml, type Change } from '@/lib/tastegeo/feature-edit';
 import { translatorFor } from '@/lib/i18n/server';
 
 export const dynamic = 'force-dynamic';
@@ -30,6 +30,8 @@ export const POST = audited(async (request: Request) => {
     const response = await tasteGeoRequest('/wfs', { method: 'POST', headers: { 'content-type': 'application/xml', accept: 'application/xml' }, body: xml });
     const result = parseTransactionResponse(await response.text());
     if ('error' in result) return Response.json({ status: 409, code: 'TRANSACTION_FAILED', message: result.error, details: [] }, { status: 409 });
+    const incomplete = transactionResultProblem(changes, result);
+    if (incomplete) return Response.json({ status: 409, code: 'TRANSACTION_INCOMPLETE', message: incomplete, details: [] }, { status: 409 });
     return Response.json(result);
   } catch (error) { return apiErrorResponse(error); }
 });

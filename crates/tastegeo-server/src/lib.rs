@@ -4,6 +4,7 @@
 mod classify;
 mod ogc_features;
 mod ogc_tiles;
+mod print;
 mod tile_packages;
 mod upload;
 mod wps_download;
@@ -12331,7 +12332,9 @@ fn extend_administrator_rest_grants(grants: &mut Vec<tastegeo_security::Grant>) 
         GWC_COLLECTION,
         BACKUP_COLLECTION,
     ];
-    const READ_ONLY_COLLECTIONS: [&str; 13] = [
+    // print: map printing (`POST /rest/print`) draws with the caller's own map rights.
+    const READ_ONLY_COLLECTIONS: [&str; 14] = [
+        "print",
         "about-status",
         "about-version",
         "about-manifest",
@@ -12864,6 +12867,7 @@ pub fn router(state: AppState) -> Router {
             "/rest/security/jwt/test.json",
             axum::routing::post(rest_test_jwt),
         )
+        .route("/rest/print", axum::routing::post(print::rest_print))
         .route("/rest/tilepackages.json", get(tile_packages::rest_list))
         .route(
             "/rest/tilepackages/{file}",
@@ -32841,6 +32845,205 @@ mod tests {
         )
         .await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "only web mercator");
+    }
+
+    /// Map printing draws the layer through the WMS into a page and answers with a PDF or PNG.
+    #[tokio::test]
+    #[allow(clippy::too_many_lines)]
+    async fn rest_print_draws_the_map_page() {
+        let root = tempfile::tempdir().unwrap();
+        let workspace = root.path().join("workspaces/demo");
+        for folder in ["quakes/quakes", "styles"] {
+            std::fs::create_dir_all(workspace.join(folder)).unwrap();
+        }
+        std::fs::create_dir_all(root.path().join("data")).unwrap();
+        let write = |path: std::path::PathBuf, text: &str| std::fs::write(path, text).unwrap();
+        write(
+            workspace.join("workspace.xml"),
+            "<workspace><name>demo</name></workspace>",
+        );
+        write(
+            workspace.join("namespace.xml"),
+            "<namespace><prefix>demo</prefix><uri>urn:demo</uri></namespace>",
+        );
+        write(
+            workspace.join("quakes/datastore.xml"),
+            r#"<dataStore><name>quakes</name><type>Shapefile</type><connectionParameters><entry key="url">file:data/quakes.shp</entry></connectionParameters></dataStore>"#,
+        );
+        write(
+            workspace.join("quakes/quakes/featuretype.xml"),
+            "<featureType><name>quakes</name><nativeName>quakes</nativeName><srs>EPSG:4326</srs></featureType>",
+        );
+        write(
+            workspace.join("quakes/quakes/layer.xml"),
+            "<layer><defaultStyle><name>dot</name></defaultStyle></layer>",
+        );
+        write(
+            workspace.join("styles/dot.sld"),
+            "<StyledLayerDescriptor><Rule><PointSymbolizer><Graphic><Mark><WellKnownName>square</WellKnownName><Fill><CssParameter name=\"fill\">#FF0000</CssParameter></Fill></Mark><Size>12</Size></Graphic></PointSymbolizer></Rule></StyledLayerDescriptor>",
+        );
+        // Three points at longitudes 1, 2, 3 (latitude 1).
+        let points = [1.0_f64, 2.0, 3.0];
+        let header = |length_words: i32| {
+            let mut out = Vec::new();
+            out.extend_from_slice(&9994_i32.to_be_bytes());
+            out.extend_from_slice(&[0; 20]);
+            out.extend_from_slice(&length_words.to_be_bytes());
+            out.extend_from_slice(&1000_i32.to_le_bytes());
+            out.extend_from_slice(&1_i32.to_le_bytes());
+            for value in [1.0_f64, 1.0, 3.0, 1.0, 0.0, 0.0, 0.0, 0.0] {
+                out.extend_from_slice(&value.to_le_bytes());
+            }
+            out
+        };
+        let count = i32::try_from(points.len()).unwrap();
+        let mut shp = header(50 + count * 14);
+        let mut shx = header(50 + count * 4);
+        for (index, x) in points.iter().enumerate() {
+            let number = i32::try_from(index).unwrap();
+            shx.extend_from_slice(&(50 + number * 14).to_be_bytes());
+            shx.extend_from_slice(&10_i32.to_be_bytes());
+            shp.extend_from_slice(&(number + 1).to_be_bytes());
+            shp.extend_from_slice(&10_i32.to_be_bytes());
+            shp.extend_from_slice(&1_i32.to_le_bytes());
+            shp.extend_from_slice(&x.to_le_bytes());
+            shp.extend_from_slice(&1.0_f64.to_le_bytes());
+        }
+        let mut dbf = vec![3, 126, 1, 1];
+        dbf.extend_from_slice(&u32::try_from(points.len()).unwrap().to_le_bytes());
+        dbf.extend_from_slice(&65_u16.to_le_bytes());
+        dbf.extend_from_slice(&5_u16.to_le_bytes());
+        dbf.extend_from_slice(&[0; 20]);
+        let mut field = b"id".to_vec();
+        field.resize(11, 0);
+        dbf.extend_from_slice(&field);
+        dbf.push(b'N');
+        dbf.extend_from_slice(&[0; 4]);
+        dbf.push(4);
+        dbf.push(0);
+        dbf.extend_from_slice(&[0; 14]);
+        dbf.push(0x0d);
+        for index in 0..points.len() {
+            dbf.push(b' ');
+            dbf.extend_from_slice(format!("{index:>4}").as_bytes());
+        }
+        dbf.push(0x1a);
+        std::fs::write(root.path().join("data/quakes.shp"), shp).unwrap();
+        std::fs::write(root.path().join("data/quakes.shx"), shx).unwrap();
+        std::fs::write(root.path().join("data/quakes.dbf"), dbf).unwrap();
+        write(
+            root.path().join("data/quakes.prj"),
+            "GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563]],AUTHORITY[\"EPSG\",\"4326\"]]",
+        );
+        let bootstrap = bootstrap_ows_from_data_dir_with_runtime_backends(
+            root.path(),
+            "https://example.invalid/ows".into(),
+            1024 * 1024,
+            &OwsBootstrapLimits::default(),
+            None,
+            None,
+            None,
+        )
+        .await
+        .unwrap();
+        assert!(
+            bootstrap.store_issues.is_empty(),
+            "{:?}",
+            bootstrap.store_issues
+        );
+        let grant = |action, service: &str, layer: Option<&str>| tastegeo_security::Grant {
+            role: "reader".into(),
+            action,
+            resource: SecuredResource {
+                service: service.into(),
+                workspace: None,
+                layer: layer.map(ToOwned::to_owned),
+            },
+        };
+        let policy = Policy::new(vec![
+            grant(Action::Read, "WMS", None),
+            grant(Action::Read, "REST", Some("print")),
+        ]);
+        let state = AppState::new(RequestLimits::default())
+            .with_security(Arc::new(TestAuthenticator), Arc::new(policy))
+            .with_ows_handler(Arc::new(ReloadableOwsHandler::new(bootstrap.handler)));
+        state.set_ready(true);
+        let app = router(state);
+        let print = |body: serde_json::Value| {
+            let app = app.clone();
+            async move {
+                let response = app
+                    .oneshot(
+                        Request::post("/rest/print")
+                            .header("content-type", "application/json")
+                            .body(Body::from(body.to_string()))
+                            .unwrap(),
+                    )
+                    .await
+                    .unwrap();
+                let status = response.status();
+                let headers = response.headers().clone();
+                let body = to_bytes(response.into_body(), 64 * 1024 * 1024)
+                    .await
+                    .unwrap()
+                    .to_vec();
+                (status, headers, body)
+            }
+        };
+
+        let (status, headers, body) = print(serde_json::json!({
+            "layers": ["demo:quakes"],
+            "bbox": [0.0, 0.0, 4.0, 2.0],
+            "crs": "EPSG:4326",
+            "dpi": 72,
+            "title": "Quakes",
+            "format": "png",
+        }))
+        .await;
+        assert_eq!(status, StatusCode::OK, "{}", String::from_utf8_lossy(&body));
+        assert_eq!(headers["content-type"], "image/png");
+        assert!(headers.contains_key("x-print-scale"));
+        let mut reader = png::Decoder::new(std::io::Cursor::new(&body))
+            .read_info()
+            .unwrap();
+        let mut pixels = vec![0; reader.output_buffer_size()];
+        let info = reader.next_frame(&mut pixels).unwrap();
+        assert_eq!((info.width, info.height), (595, 842), "A4 at 72 DPI");
+        let red = pixels[..info.buffer_size()]
+            .as_chunks::<3>()
+            .0
+            .iter()
+            .filter(|pixel| pixel[0] > 200 && pixel[1] < 60 && pixel[2] < 60)
+            .count();
+        assert!(
+            red > 30,
+            "the three red points are on the page ({red} red pixels)"
+        );
+
+        let (status, headers, body) = print(serde_json::json!({
+            "layers": ["demo:quakes"],
+            "bbox": [0.0, 0.0, 4.0, 2.0],
+            "crs": "EPSG:4326",
+            "scale": 50_000_000,
+            "paper": "A3",
+            "orientation": "landscape",
+            "dpi": 72,
+        }))
+        .await;
+        assert_eq!(status, StatusCode::OK, "{}", String::from_utf8_lossy(&body));
+        assert_eq!(headers["content-type"], "application/pdf");
+        assert_eq!(headers["x-print-scale"], "50000000");
+        assert!(body.starts_with(b"%PDF-1.4"));
+        assert!(String::from_utf8_lossy(&body).contains("/MediaBox [0 0 1190.551 841.890]"));
+
+        let (status, _, _) = print(serde_json::json!({ "layers": ["demo:missing"], "bbox": [0, 0, 4, 2], "crs": "EPSG:4326" })).await;
+        assert_eq!(
+            status,
+            StatusCode::BAD_REQUEST,
+            "an unknown layer is refused by the map"
+        );
+        let (status, _, _) = print(serde_json::json!({ "layers": [], "bbox": [0, 0, 4, 2] })).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
     }
 
     /// A feature type with a `time` dimension advertises its dates and draws only the requested

@@ -311,24 +311,49 @@ export function parseTransactionResponse(xml: string): TransactionResult {
     const code = xml.match(/exceptionCode="([^"]*)"/)?.[1];
     return { error: (exception ?? code ?? k('서버가 저장하지 않았습니다.')).replace(/\s+/g, ' ').trim().slice(0, 400) };
   }
-  if (!/TransactionResponse/.test(xml)) return { error: k('서버의 응답을 읽지 못했습니다.') };
-  const total = (name: string) => Number(xml.match(new RegExp(`<(?:\\w+:)?${name}>\\s*(\\d+)\\s*<`))?.[1] ?? 0);
-  const insertResults = xml.match(/<(?:\w+:)?InsertResults>([\s\S]*?)<\/(?:\w+:)?InsertResults>/)?.[1] ?? '';
+  const unreadable = { error: k('서버의 응답을 읽지 못했습니다.') };
+  // 끊긴 응답이나 빠진 합계를 0건 성공으로 바꾸면 화면이 대기 변경을 버린다.
+  const response = xml.match(/^\s*(?:<\?xml\s[^?]*\?>\s*)?<((?:\w+:)?TransactionResponse)\b[^>]*>([\s\S]*)<\/\1>\s*$/)?.[2];
+  if (response === undefined) return unreadable;
+  const summaries = [...response.matchAll(/<((?:\w+:)?TransactionSummary)\b[^>]*>([\s\S]*?)<\/\1>/g)];
+  if (summaries.length !== 1) return unreadable;
+  const total = (name: string): number | null => {
+    const matches = [...summaries[0][2].matchAll(new RegExp(`<((?:\\w+:)?${name})\\b[^>]*>\\s*(\\d+)\\s*</\\1>`, 'g'))];
+    const elements = [...summaries[0][2].matchAll(new RegExp(`<(?:\\w+:)?${name}\\b`, 'g'))];
+    // WFS 2.0 의 합계 요소는 minOccurs=0 이다. 실제 저장 건수는 요청과 따로 대조한다.
+    if (elements.length === 0) return 0;
+    if (elements.length !== 1 || matches.length !== 1) return null;
+    const value = Number(matches[0][2]);
+    return Number.isSafeInteger(value) ? value : null;
+  };
+  const inserted = total('totalInserted');
+  const updated = total('totalUpdated');
+  const replaced = total('totalReplaced');
+  const deleted = total('totalDeleted');
+  if (inserted === null || updated === null || replaced === null || deleted === null || !Number.isSafeInteger(updated + replaced)) return unreadable;
+  const insertResults = response.match(/<(?:\w+:)?InsertResults\b[^>]*>([\s\S]*?)<\/(?:\w+:)?InsertResults>/)?.[1] ?? '';
   const insertedIds = [...insertResults.matchAll(/(?:rid|fid)="([^"]*)"/g)].map((match) => match[1]);
-  return { inserted: total('totalInserted'), updated: total('totalUpdated') + total('totalReplaced'), deleted: total('totalDeleted'), insertedIds };
+  return { inserted, updated: updated + replaced, deleted, insertedIds };
+}
+
+/** 성공 응답이어도 요청한 편집이 모두 반영됐는지 확인한다. 0건/일부 저장을 성공으로 알리지 않는다. */
+export function transactionResultProblem(changes: Change[], result: Exclude<TransactionResult, { error: string }>): string | null {
+  const count = (kind: Change['kind']) => changes.filter((change) => change.kind === kind).length;
+  return result.inserted === count('insert') && result.updated === count('update') && result.deleted === count('delete')
+    ? null : k('서버가 저장하지 않았습니다.');
 }
 
 // ── 충돌 확인 ─────────────────────────────────────────────────────────────────────────────────
 
-function canonical(value: unknown): unknown {
-  if (typeof value === 'number') return Math.round(value * 1000) / 1000;
-  if (Array.isArray(value)) return value.map(canonical);
-  if (value && typeof value === 'object') return Object.fromEntries(Object.keys(value).sort().map((key) => [key, canonical((value as Record<string, unknown>)[key])]));
+function canonical(value: unknown, roundCoordinates: boolean): unknown {
+  if (roundCoordinates && typeof value === 'number') return Math.round(value * 1000) / 1000;
+  if (Array.isArray(value)) return value.map((one) => canonical(one, roundCoordinates));
+  if (value && typeof value === 'object') return Object.fromEntries(Object.keys(value).sort().map((key) => [key, canonical((value as Record<string, unknown>)[key], roundCoordinates)]));
   return value;
 }
 
-function same(left: unknown, right: unknown): boolean {
-  return JSON.stringify(canonical(left ?? null)) === JSON.stringify(canonical(right ?? null));
+function same(left: unknown, right: unknown, roundCoordinates = false): boolean {
+  return JSON.stringify(canonical(left ?? null, roundCoordinates)) === JSON.stringify(canonical(right ?? null, roundCoordinates));
 }
 
 /** 고치거나 지울 피처 중 읽은 뒤에 서버에서 바뀌거나 없어진 피처의 ID. */
@@ -338,7 +363,8 @@ export function conflictingIds(changes: Change[], current: EditFeature[]): strin
     if (change.kind === 'insert') return [];
     const now = byId.get(change.id);
     if (!now) return [change.id];
-    return same(now.properties, change.original.properties) && same(now.geometry, change.original.geometry) ? [] : [change.id];
+    // 좌표의 직렬화 오차만 허용한다. 측량값 등 숫자 속성은 정확히 비교한다.
+    return same(now.properties, change.original.properties) && same(now.geometry, change.original.geometry, true) ? [] : [change.id];
   });
 }
 

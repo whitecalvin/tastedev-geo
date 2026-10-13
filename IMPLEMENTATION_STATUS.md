@@ -1,5 +1,20 @@
 # TasteGeo implementation status
 
+## Current 0.2.2 development baseline — 2026-10-13
+
+- Source: `54d96ffbb1a8dbbeb71b163c3bacc7c0373d68a8` plus the preserved working tree and the fixes documented below. Cargo and Admin package versions remain `0.2.2`; the current inventory contains 30 Rust crates and 71 Admin API route files.
+- The `44b31bf` release-preparation commit predates the recent thematic classification, WFS export formats, tile packages, WPS extraction, SSO and WFS-T editor commits. A matching version string does not bind these newer sources to an already published package.
+- Existing map-printing changes (nine files including Cargo.lock) are preserved byte-for-byte. They are included in local verification as working-tree functionality, not promoted to published-release or QA status.
+- Current feature/scenario inventory and evidence: [0.2.2 verification task](../../../resources/verification/dev-01/tasks/tastedev-geo/v022-scenarios-20261013/RESULT.ko.md), with `feature-verification.json`, input hashes, gate logs and `checkpoint.json` in the same directory.
+- Fixed reproducible Admin defects: malformed WFS transaction responses accepted as success; incomplete transaction counts clearing pending edits; numeric property rounding hiding concurrent changes; OIDC signature algorithm/key-policy mismatch; Node-only alert initialization leaking into the webpack Edge bundle.
+- Rust Debug/Release workspace tests each cover 992 passing tests with 21 explicit environment-dependent ignores; Debug is assembled from its preserved catalog PASS and the failed-gate continuation. Full Clippy and fmt PASS. Native optimized build and Admin production-build results are recorded in the checkpoint.
+- Admin unit verification reuses unchanged successful tests and resumes only the filesystem-permission failures. Five selected Chromium workflows pass with a loopback mock upstream; this is browser behavior evidence, not live PostGIS/IdP or installed Server+Admin QA.
+- Current status is scoped local development verification. No commit/push, version/tag change, official CITE rerun, production traffic, external IdP, real PostGIS, signing, packaging, publication or installation was performed by this task.
+
+## Historical qualification baseline — 2026-09-21 (v0.1.3)
+
+The following observations retain their original candidate identities. They are not current 0.2.2 release qualification and must not trigger the historical retry instructions automatically.
+
 Status date: 2026-09-21
 Verified functional source revision: `80611105ed20de31a9fb45d413dab787aaaace5b`
 Current release revision: `0fed47ab71a924cd43fa3e6509f0f9bcfd810401` (`v0.1.3`)

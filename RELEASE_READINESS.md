@@ -1,5 +1,24 @@
 # TasteGeo release readiness
 
+## Current 0.2.2 working-tree assessment — 2026-10-13
+
+The Cargo/Admin version is 0.2.2, but HEAD `54d96ff` and the preserved map-printing work include changes after release-preparation commit `44b31bf`. The current development source and the existing published packages must be assessed separately.
+
+| Gate | Current 0.2.2 state | Evidence / remaining work |
+|---|---|---|
+| Source inventory | RECORDED | 30 Rust crates, Admin API routes and recent feature scenarios are inventoried in the current verification task |
+| Local Rust development gates | PASS | Debug/Release tests, Clippy, fmt and optimized native build are recorded with exact inputs; ignored external-fixture tests remain unexecuted |
+| Local Admin gates | RECORDED | Unit tests, lint, production TypeScript/build and selected Chromium workflows have individual checkpoint records |
+| Server handlers / file formats | PASS (local) | HTTP router tests cover classification, export formats, packages, JWT, WPS extraction and printing |
+| Real deployment integrations | NOT VERIFIED BY THIS TASK | Exact installed Server+Admin, real PostGIS writes, external IdP, QGIS/client and physical PDF/print validation remain separate |
+| Official OGC / differential / endurance | HISTORICAL ONLY | Earlier candidate-bound results are preserved; no rebinding to these newer sources or official rerun was performed |
+| Packaging / signing / published identity | NOT VERIFIED BY THIS TASK | Version equality and historical logs do not establish artifact equality |
+| Final release acceptance | HOLD | Local source verification does not promote the current working tree or an existing package |
+
+Current evidence and executable follow-up scenarios: [0.2.2 result](../../../resources/verification/dev-01/tasks/tastedev-geo/v022-scenarios-20261013/RESULT.ko.md). The current checkpoint controls development status; the table below is preserved historical evidence.
+
+## Historical v0.1.3 readiness — original candidate bindings
+
 Re-audited on 2026-09-21 for functional source revision
 `80611105ed20de31a9fb45d413dab787aaaace5b` and current `v0.1.3` release revision
 `0fed47ab71a924cd43fa3e6509f0f9bcfd810401`.

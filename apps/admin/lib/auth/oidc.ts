@@ -112,10 +112,10 @@ export function openTransient<T>(token: string | undefined, secret: string): T |
   }
 }
 
-const ALGORITHMS: Record<string, { hash: string; options?: { padding?: number; dsaEncoding?: 'ieee-p1363' } }> = {
-  RS256: { hash: 'sha256' }, RS384: { hash: 'sha384' }, RS512: { hash: 'sha512' },
-  PS256: { hash: 'sha256', options: { padding: 6 } }, PS384: { hash: 'sha384', options: { padding: 6 } },
-  ES256: { hash: 'sha256', options: { dsaEncoding: 'ieee-p1363' } }, ES384: { hash: 'sha384', options: { dsaEncoding: 'ieee-p1363' } },
+const ALGORITHMS: Record<string, { hash: string; keyType: string; curve?: string; options?: { padding?: number; dsaEncoding?: 'ieee-p1363' } }> = {
+  RS256: { hash: 'sha256', keyType: 'RSA' }, RS384: { hash: 'sha384', keyType: 'RSA' }, RS512: { hash: 'sha512', keyType: 'RSA' },
+  PS256: { hash: 'sha256', keyType: 'RSA', options: { padding: 6 } }, PS384: { hash: 'sha384', keyType: 'RSA', options: { padding: 6 } },
+  ES256: { hash: 'sha256', keyType: 'EC', curve: 'P-256', options: { dsaEncoding: 'ieee-p1363' } }, ES384: { hash: 'sha384', keyType: 'EC', curve: 'P-384', options: { dsaEncoding: 'ieee-p1363' } },
 };
 
 export type IdClaims = Record<string, unknown> & { iss: string; sub: string; aud: string | string[]; exp: number; nonce?: string };
@@ -127,7 +127,12 @@ export function verifyIdToken(token: string, keys: JsonWebKey[], expected: { iss
   const header = JSON.parse(Buffer.from(rawHeader, 'base64url').toString('utf8')) as { alg?: string; kid?: string };
   const algorithm = header.alg ? ALGORITHMS[header.alg] : undefined;
   if (!algorithm) throw new Error(kf('받지 않는 서명 방식입니다({0}).', header.alg ?? k('없음')));
-  const candidates = keys.filter((key) => (!header.kid || (key as { kid?: string }).kid === header.kid) && (!(key as { use?: string }).use || (key as { use?: string }).use === 'sig'));
+  // crypto.verify 는 키 종류로 실제 연산을 고른다. JWT alg 와 JWK 정책도 먼저 일치시켜야 한다.
+  const candidates = keys.filter((key) => (!header.kid || key.kid === header.kid)
+    && (!key.use || key.use === 'sig') && key.kty === algorithm.keyType
+    && (!algorithm.curve || key.crv === algorithm.curve)
+    && (!key.alg || key.alg === header.alg)
+    && (!key.key_ops || (Array.isArray(key.key_ops) && key.key_ops.includes('verify'))));
   const signed = Buffer.from(`${rawHeader}.${rawPayload}`);
   const signature = Buffer.from(rawSignature, 'base64url');
   const valid = candidates.some((jwk) => {
