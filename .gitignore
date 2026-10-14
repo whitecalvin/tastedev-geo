@@ -28,3 +28,16 @@ hs_err_pid*.log
 
 # 공용 빌드 · 출시 도구 — PC 마다 두는 설정
 /release.build.env
+
+# BEGIN TASTEDEV REQUIRED RESOURCES
+!/resources/
+/resources/**
+!/resources/branding/
+!/resources/branding/tastedev-geo-soft-type-20261002/
+!/resources/branding/tastedev-geo-soft-type-20261002/make-geo-brand.py
+# END TASTEDEV REQUIRED RESOURCES
+
+# Source-bound session recovery evidence summary; raw runtime evidence remains ignored.
+!/resources/guides/
+!/resources/guides/edit-session-recovery-20261015/
+!/resources/guides/edit-session-recovery-20261015/**

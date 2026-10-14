@@ -4,6 +4,7 @@ import { describeRequest, recordAudit, redactBody } from '@/lib/auth/audit';
 import { normalizeClientError } from './client';
 import type { ApiErrorBody } from './types';
 import { k } from '@/lib/i18n/format';
+import { draftOwner } from '@/lib/auth/draft-owner';
 
 /**
  * 로그인했는지, 그리고 요청이 바꾸는 일이면 그 일을 할 역할인지 본다(lib/auth/roles.ts 의 requiredRole).
@@ -16,6 +17,10 @@ export async function requireApiUser(request?: Request): Promise<Response | null
     return Response.json(body, { status: 401 });
   }
   if (request) {
+    const owner = request.headers.get('x-tastegeo-draft-owner');
+    if (owner !== null && owner !== draftOwner(user.userId, process.env.TASTEGEO_OIDC_ISSUER)) {
+      return Response.json({ status: 409, code: 'ACCOUNT_CHANGED', message: k('로그인 계정이 바뀌었습니다. 화면을 다시 여세요.'), details: [] }, { status: 409 });
+    }
     const url = new URL(request.url);
     const needed = requiredRole(request.method, url.pathname, url.search);
     if (!roleAtLeast(user.role, needed)) {

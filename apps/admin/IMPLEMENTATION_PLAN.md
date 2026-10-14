@@ -1,5 +1,9 @@
 # TasteGeo Admin Implementation Plan
 
+## Current 0.2.5 bounded recovery work unit — 2026-10-15
+
+DEV_VERIFIED_EDIT_SESSION_RECOVERY: authenticated account/issuer scopes, session-expiry return-path login, pending/raw field restoration with original values, stale-account transaction refusal, and explicit field/all/conflict discard. [Result and source-bound checkpoint](../../resources/guides/edit-session-recovery-20261015/RESULT.ko.md) separate actual-time expiry evidence from the supplementary cookie-removal login boundary and final discard/UI verification. Reuse unaffected green gates; retain owned fixtures, earlier artifacts and pre-existing changes. No installer or production scope is implied. Next candidate is uncertain-save status/duplicate-insert prevention under a separately approved contract.
+
 ## Phase 0 — 조사와 계약
 
 - TasteGeo-Rust 필수 문서와 Axum routes 조사

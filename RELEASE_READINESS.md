@@ -1,6 +1,12 @@
 # TasteGeo release readiness
 
-## Current isolated Windows installation integration — 2026-10-14
+## Current 0.2.5 Admin edit-session recovery evidence — 2026-10-15
+
+`483fe31` plus uncommitted source hashes has DEV_VERIFIED_EDIT_SESSION_RECOVERY [evidence](resources/guides/edit-session-recovery-20261015/RESULT.ko.md): account-separated pending/raw drafts, actual RP expiry/relogin, restored conflict/explicit resolution, scoped discard and stale-account write refusal. Final Admin unit coverage 231, ESLint, TypeScript and optimized production build pass. Ten primary cases bind to the preserved first build; six final-build cases qualify the later discard changes while unchanged primary boundaries are reused.
+
+Current source version is 0.2.5; the integration reuses a hash-verified 0.2.4 native Server with unchanged runtime implementation. This does not qualify the 0.2.5 Server package, installed services, signed/published candidate, independent QA or final release. All owned runtimes are stopped and fixtures retained. Existing staged branding deletions/ignore edits are preserved and not accepted as release qualification by this task. Source changes are uncommitted. Installer generation/testing is user-owned and not an agent completion prerequisite. Historical 0.2.4 records below retain their original source/artifact scope.
+
+## Historical isolated Windows installation integration — 2026-10-14
 
 Baseline `5e3e179` / 0.2.4 plus the current service-host/installer fixes has [source/artifact-bound development evidence](resources/guides/windows-integrated-20261014/RESULT.ko.md) for actual SCM registration, restart, same-version reinstall, foreign ownership refusal, removal and file/DB preservation, with installed editing/conflict/expiry/relogin workflows. Only the changed service host is rebuilt; unchanged native/Admin and verified historical SSO records are reused. Initial ambient file catalog reads were an isolation failure with no operational writes and are excluded from success evidence; the fixed host uses an owned qa catalog. Owned runtimes are shut down and fixtures preserved.
 

@@ -1,6 +1,14 @@
 # TasteGeo Admin Implementation Status
 
-## Current 0.2.4 installed isolated integration — 2026-10-14
+## Current 0.2.5 edit-session recovery — 2026-10-15
+
+Baseline `483fe31` plus uncommitted source hashes is DEV_VERIFIED_EDIT_SESSION_RECOVERY. Owner/issuer/connection/page-scoped sessionStorage retains changes, originals, selection and unapplied attribute fields. RP expiry redirects to the same page's login return path; actual SSO renewal restores the work. Account changes hide/reload the UI, and stale scoped writes return ACCOUNT_CHANGED without mutation. Original values survive restoration so existing locked WFS conflict handling remains authoritative. Field/all/conflict discard clears raw drafts; raw-only input has its own discard control. Storage failures warn instead of silently implying persistence.
+
+Admin 231 distinct unit cases PASS with unchanged-case reuse, seven permission failures resumed and changed owner/transitive-tab cases rerun; final ESLint has zero warnings, TypeScript and production build PASS. New actual isolated PostGIS/Keycloak plus a reused 0.2.4 native Server verify ten primary production-browser cases (actual 303.77-second expiry, expired-cookie 401, account-separated restore, stale-account 409, restored conflict/overwrite) and six final-build cases (raw-only restoration/conflict, discard, light-theme keyboard input discard, focus-triggered live account change). [Self-contained result/checkpoint](../../resources/guides/edit-session-recovery-20261015/RESULT.ko.md) binds first/final sources and artifacts separately.
+
+Runtimes stopped, owned ports closed, fixture/evidence and pre-existing changes preserved. Scope is same browser tab, not profile restart/cross-device durability or browser-profile encryption; failed storage persistence is not guaranteed. The fixture's missing WMS default style excludes map-rendering qualification. This is development verification, not independent QA, installation/package or release qualification; installation work remains user-owned.
+
+## Historical 0.2.4 installed isolated integration — 2026-10-14
 
 Baseline `5e3e179` retains unchanged Admin source. Original production inputs 396/396 and the reused standalone entry hash match; no Admin rebuild or duplicate unit/lint suite is required. Actual LocalService-hosted Admin with owned native/PostGIS/Keycloak verifies drawing/attribute apply/save, two separate browser processes' conflict warning/draft retention/explicit overwrite/discard, viewer write refusal, atomic rollback and real 300-second expiry with an explicitly sent stale cookie followed by SSO relogin. Dark/light conflict captures and exact source/artifact identities are in the [integration result/checkpoint](../../resources/guides/windows-integrated-20261014/RESULT.ko.md).
 

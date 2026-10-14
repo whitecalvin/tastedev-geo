@@ -1,6 +1,12 @@
 # TasteGeo implementation plan
 
-## Current isolated Windows service integration work unit — 2026-10-14
+## Current edit-session recovery work unit — 2026-10-15
+
+Baseline `483fe31` / 0.2.5 plus source-manifest-bound uncommitted Admin changes is DEV_VERIFIED_EDIT_SESSION_RECOVERY. Authenticated account/issuer/connection/page scopes retain pending and unapplied drafts, protect account transitions, and preserve the original used for WFS conflict checks after actual RP expiry/relogin. Explicit discard clears associated raw input. [Result and exact gates](resources/guides/edit-session-recovery-20261015/RESULT.ko.md) distinguish ten primary production-browser scenarios from six final-build supplement scenarios, 231 distinct Admin unit cases, lint/types/build and native artifact reuse. Preserve successful receipts, old builds, owned fixtures and all pre-existing changes.
+
+Next product scope is uncertain-save outcome recovery and duplicate-insert prevention; it requires its own confirmed failure/response-loss cases and transaction receipt/idempotency contract. Browser/profile restart or cross-device draft recovery is a separate product decision. Do not automatically start these next scopes. Installer/package generation and installation/upgrade/rollback testing belong to the user under workspace policy; the historical installer recommendations below are not agent continuation authorization.
+
+## Historical isolated Windows service integration work unit — 2026-10-14
 
 Baseline `5e3e179` / 0.2.4 plus source-bound service-host and installer fixes is DEV_VERIFIED_ISOLATED_WINDOWS_SERVICE_INTEGRATION. Actual SCM registration/restart/reinstall/removal, independent-browser editing/conflict resolution, actual PostGIS rollback, actual Keycloak login and 300-second RP expiry/relogin are verified. Preserve the [result and checkpoint](resources/guides/windows-integrated-20261014/RESULT.ko.md); unchanged Server/Admin builds and hash-verified SSO evidence are reused. Only the changed Windows service host is rebuilt and tested.
 

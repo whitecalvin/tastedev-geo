@@ -7,7 +7,8 @@ import type { ApiErrorBody } from '@/lib/tastegeo/types';
 import { Notice } from '@/components/ui/notice';
 import { buttonClass, dangerButtonClass, inputClass, labelClass, primaryButtonClass } from '@/lib/ui';
 import { useT } from '@/lib/i18n/client';
-import { useTabState } from '@/lib/tab-state';
+import { discardEditFields, useTabState } from '@/lib/tab-state';
+import { useEditSession } from '@/components/edit-session';
 import {
   EDIT_FEATURE_LIMIT, EDIT_SRS, EMPTY_EDIT_STATE, applyChanges, fieldProblem, fieldValue, newFeatureId, parseEditFeatures,
   revertChange, undoChange, withChange, type EditFeature, type EditState, type FeatureSchema, type Geometry, type GeometryKind,
@@ -49,19 +50,27 @@ function textOf(value: unknown): string {
 
 export function FeatureEditor({ map, layer, onSaved }: { map: OlMap; layer: string; onSaved: () => void }) {
   const t = useT();
+  const { owner, check, expired } = useEditSession();
   const [schema, setSchema] = useState<FeatureSchema | null>(null);
   const [schemaError, setSchemaError] = useState('');
   const [loaded, setLoaded] = useState<EditFeature[]>([]);
   const [loading, setLoading] = useState(false);
   const [capped, setCapped] = useState(false);
-  const [edit, setEdit] = useTabState<EditState>('layerDetail.edit', EMPTY_EDIT_STATE);
-  const [selected, setSelected] = useTabState<string | null>('layerDetail.editSelected', null);
-  const [tool, setTool] = useTabState<Tool>('layerDetail.editTool', 'select');
-  const [freeKind, setFreeKind] = useTabState<'Point' | 'LineString' | 'Polygon'>('layerDetail.editKind', 'Polygon');
+  const [edit, setEdit] = useTabState<EditState>('layerDetail.edit', EMPTY_EDIT_STATE, owner);
+  const [selected, setSelected] = useTabState<string | null>('layerDetail.editSelected', null, owner);
+  const [tool, setTool] = useTabState<Tool>('layerDetail.editTool', 'select', owner);
+  const [freeKind, setFreeKind] = useTabState<'Point' | 'LineString' | 'Polygon'>('layerDetail.editKind', 'Polygon', owner);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [conflicts, setConflicts] = useState<string[]>([]);
+  useEffect(() => {
+    const failed = (event: Event) => {
+      if (String((event as CustomEvent).detail).includes(owner)) setError(t('초안을 브라우저에 보관하지 못했습니다. 이 화면을 떠나면 변경이 사라질 수 있습니다.'));
+    };
+    window.addEventListener('tastegeo-draft-storage-failed', failed);
+    return () => window.removeEventListener('tastegeo-draft-storage-failed', failed);
+  }, [owner, t]);
 
   const shown = useMemo(() => applyChanges(loaded, edit.changes), [loaded, edit.changes]);
   const selectedFeature = shown.find((one) => one.id === selected) ?? null;
@@ -75,12 +84,13 @@ export function FeatureEditor({ map, layer, onSaved }: { map: OlMap; layer: stri
     let alive = true;
     fetch(`/api/tastegeo/features/schema?${new URLSearchParams({ layer })}`, { cache: 'no-store' })
       .then(async (response) => {
+        if (response.status === 401) { expired(); return; }
         if (!response.ok) throw new Error(await readError(response));
         if (alive) setSchema(await response.json() as FeatureSchema);
       })
       .catch((caught: unknown) => { if (alive) setSchemaError(caught instanceof Error ? caught.message : t('스키마를 읽지 못했습니다.')); });
     return () => { alive = false; };
-  }, [layer, t]);
+  }, [layer, t, expired]);
 
   // 지도 범위의 피처(지도 좌표계로) — 지도를 옮길 때마다 다시 읽는다.
   const loadFeatures = useCallback(async () => {
@@ -90,13 +100,14 @@ export function FeatureEditor({ map, layer, onSaved }: { map: OlMap; layer: stri
     try {
       const query = new URLSearchParams({ layer, count: String(EDIT_FEATURE_LIMIT), srsName: EDIT_SRS, bbox: extent.map((one) => one.toFixed(3)).join(',') });
       const response = await fetch(`/api/tastegeo/features?${query}`, { cache: 'no-store' });
+      if (response.status === 401) { expired(); return; }
       if (!response.ok) throw new Error(await readError(response));
       const features = parseEditFeatures(await response.json());
       setLoaded(features);
       setCapped(features.length >= EDIT_FEATURE_LIMIT);
     } catch (caught) { setError(caught instanceof Error ? caught.message : t('피처를 읽지 못했습니다.')); }
     finally { setLoading(false); }
-  }, [map, layer, t]);
+  }, [map, layer, t, expired]);
   useEffect(() => {
     queueMicrotask(() => { void loadFeatures(); });
     const key = map.on('moveend', () => { void loadFeatures(); });
@@ -191,18 +202,19 @@ export function FeatureEditor({ map, layer, onSaved }: { map: OlMap; layer: stri
     return () => { map.removeInteraction(draw); };
   }, [olReady, tool, schema, freeKind, map, setEdit, setSelected, setTool]);
 
-  const applyAttributes = (draft: Record<string, string>) => {
-    if (!schema || !selectedFeature) return;
+  const applyAttributes = (draft: Record<string, string>, original: EditFeature) => {
+    if (!schema || !selectedFeature) return false;
     const properties: Record<string, unknown> = {};
     for (const field of schema.fields) {
       const value = fieldValue(field, draft[field.name] ?? '');
       const problem = fieldProblem(field, value);
-      if (problem) { setError(t(problem)); return; }
-      if (textOf(value) !== textOf(selectedFeature.properties[field.name] ?? null)) properties[field.name] = value;
+      if (problem) { setError(t(problem)); return false; }
+      if (textOf(value) !== textOf(original.properties[field.name] ?? null)) properties[field.name] = value;
     }
     setError('');
-    if (!Object.keys(properties).length) return;
-    setEdit((current) => withChange(current, { kind: 'update', id: selectedFeature.id, properties, original: originalOf(selectedFeature.id, loaded, current) }));
+    if (!Object.keys(properties).length) return true;
+    setEdit((current) => withChange(current, { kind: 'update', id: selectedFeature.id, properties, original: current.changes.some((one) => one.id === selectedFeature.id) ? originalOf(selectedFeature.id, loaded, current) : original }));
+    return true;
   };
   const removeSelected = () => {
     if (!selectedFeature) return;
@@ -214,10 +226,13 @@ export function FeatureEditor({ map, layer, onSaved }: { map: OlMap; layer: stri
     if (!edit.changes.length) return;
     setBusy(true); setError(''); setNotice('');
     try {
+      if (!await check()) { setError(t('로그인 상태를 확인하지 못했습니다. 다시 시도하세요.')); return; }
       setConflicts([]);
-      const response = await fetch('/api/tastegeo/features/transaction', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ layer, changes: edit.changes, overwrite: force }) });
+      const response = await fetch('/api/tastegeo/features/transaction', { method: 'POST', headers: { 'content-type': 'application/json', 'x-tastegeo-draft-owner': owner }, body: JSON.stringify({ layer, changes: edit.changes, overwrite: force }) });
+      if (response.status === 401) { expired(); return; }
       if (!response.ok) {
         const failure = await response.json().catch(() => null) as ApiErrorBody | null;
+        if (failure?.code === 'ACCOUNT_CHANGED') { await check(); return; }
         if (failure?.code === 'FEATURE_CONFLICT' && Array.isArray(failure.details)) {
           setConflicts(failure.details.filter((id): id is string => typeof id === 'string'));
           return;
@@ -236,6 +251,7 @@ export function FeatureEditor({ map, layer, onSaved }: { map: OlMap; layer: stri
     finally { setBusy(false); }
   };
   const dropConflicts = () => {
+    discardEditFields(owner, conflicts);
     setEdit((current) => conflicts.reduce((state, id) => revertChange(state, id), current));
     setConflicts([]);
     void loadFeatures();
@@ -289,14 +305,14 @@ export function FeatureEditor({ map, layer, onSaved }: { map: OlMap; layer: stri
                 <li key={change.id} className="flex items-center gap-2 border-b border-line px-2 py-1.5 last:border-b-0">
                   <span className={`rounded px-1.5 py-0.5 font-semibold ${change.kind === 'insert' ? 'bg-ok-soft text-ok' : change.kind === 'delete' ? 'bg-danger-soft text-danger' : 'bg-head text-accent'}`}>{kindLabel[change.kind]}</span>
                   <button type="button" onClick={() => setSelected(change.kind === 'delete' ? null : change.id)} className="min-w-0 flex-1 truncate text-left font-mono">{change.id}</button>
-                  <button type="button" onClick={() => setEdit((current) => revertChange(current, change.id))} className="text-muted hover:text-ink" title={t('이 변경 버리기')} aria-label={t('{0} 변경 버리기', change.id)}><X size={13} aria-hidden="true" /></button>
+                  <button type="button" onClick={() => { discardEditFields(owner, [change.id]); setEdit((current) => revertChange(current, change.id)); }} className="text-muted hover:text-ink" title={t('이 변경 버리기')} aria-label={t('{0} 변경 버리기', change.id)}><X size={13} aria-hidden="true" /></button>
                 </li>
               ))}
             </ul>
           ) : <p className="text-xs text-muted">{t('아직 바꾼 것이 없습니다.')}</p>}
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => void save(false)} disabled={busy || !edit.changes.length} className={`${primaryButtonClass} !h-9`}>{busy ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Save size={14} aria-hidden="true" />}{t('저장')}</button>
-            <button type="button" onClick={() => { setEdit((current) => ({ ...EMPTY_EDIT_STATE, nextId: current.nextId })); setSelected(null); setConflicts([]); }} disabled={busy || !edit.changes.length} className={`${buttonClass} !h-9`}><RotateCcw size={14} aria-hidden="true" />{t('모두 버리기')}</button>
+            <button type="button" onClick={() => { discardEditFields(owner); setEdit((current) => ({ ...EMPTY_EDIT_STATE, nextId: current.nextId })); setSelected(null); setConflicts([]); }} disabled={busy || !edit.changes.length} className={`${buttonClass} !h-9`}><RotateCcw size={14} aria-hidden="true" />{t('모두 버리기')}</button>
           </div>
         </div>
       </div>
@@ -305,9 +321,12 @@ export function FeatureEditor({ map, layer, onSaved }: { map: OlMap; layer: stri
 }
 
 /** 고른 피처의 속성 칸 — 피처나 그 값이 바뀌면 새로 그린다(key). */
-function AttributeForm({ schema, feature, onApply, onDelete }: { schema: FeatureSchema; feature: EditFeature; onApply: (draft: Record<string, string>) => void; onDelete: () => void }) {
+function AttributeForm({ schema, feature, onApply, onDelete }: { schema: FeatureSchema; feature: EditFeature; onApply: (draft: Record<string, string>, original: EditFeature) => boolean; onDelete: () => void }) {
   const t = useT();
-  const [draft, setDraft] = useState<Record<string, string>>(() => Object.fromEntries(schema.fields.map((field) => [field.name, textOf(feature.properties[field.name])])));
+  const { owner } = useEditSession();
+  const [kept, setKept] = useTabState<{ original: EditFeature; fields: Record<string, string> } | null>(`layerDetail.attributes.${feature.id}`, null, owner);
+  const draft = kept?.fields ?? Object.fromEntries(schema.fields.map((field) => [field.name, textOf(feature.properties[field.name])]));
+  const setDraft = (next: (current: Record<string, string>) => Record<string, string>) => setKept((current) => ({ original: current?.original ?? feature, fields: next(current?.fields ?? draft) }));
   return (
     <>
       <div className="grid gap-2 sm:grid-cols-2">
@@ -325,8 +344,9 @@ function AttributeForm({ schema, feature, onApply, onDelete }: { schema: Feature
         ))}
       </div>
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => onApply(draft)} className={`${buttonClass} !h-9`}>{t('속성 적용')}</button>
-        <button type="button" onClick={onDelete} className={`${dangerButtonClass} !h-9`}><Trash2 size={14} aria-hidden="true" />{t('피처 삭제')}</button>
+        <button type="button" onClick={() => { if (onApply(draft, kept?.original ?? feature)) setKept(null); }} className={`${buttonClass} !h-9`}>{t('속성 적용')}</button>
+        <button type="button" onClick={() => setKept(null)} disabled={!kept} className={`${buttonClass} !h-9`}>{t('입력 버리기')}</button>
+        <button type="button" onClick={() => { setKept(null); onDelete(); }} className={`${dangerButtonClass} !h-9`}><Trash2 size={14} aria-hidden="true" />{t('피처 삭제')}</button>
       </div>
     </>
   );

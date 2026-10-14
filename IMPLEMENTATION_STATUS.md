@@ -1,6 +1,13 @@
 # TasteGeo implementation status
 
-## Current 0.2.4 isolated Windows service integration — 2026-10-14
+## Current 0.2.5 edit-session recovery — 2026-10-15
+
+- Baseline `483fe31` plus uncommitted source identified in the [result/checkpoint](resources/guides/edit-session-recovery-20261015/RESULT.ko.md) is DEV_VERIFIED_EDIT_SESSION_RECOVERY. Account/issuer-scoped browser-tab drafts preserve pending changes, originals, selection and unapplied fields across RP expiration/relogin. Old unowned drafts are preserved without automatic adoption. Account changes hide/reload the UI; scoped stale writes are refused before WFS processing.
+- New owned PostGIS/Keycloak and production Admin with the hash-verified 0.2.4 native Server verify 10 primary scenarios including actual 303.77-second RP expiry and expired-cookie 401, account separation/409, relogin restoration and conflict/overwrite/DB readback. Six final-build scenarios verify raw-only recovery/original conflict, conflict/all/input discard, light-theme keyboard action and live account change on focus. The fixture has no WMS default style; captures do not qualify map/legend rendering.
+- Admin distinct unit coverage 231 PASS assembled with valid unchanged cases, failed temp-permission cases resumed only, and changed owner/transitive-tab cases rerun. Final ESLint/TypeScript/production build PASS. Initial and final builds/evidence are retained; final discard changes do not invalidate the unchanged primary expiry boundary. No unrelated Rust recompilation or installer gate was run.
+- Owned processes are stopped and five ports closed, DB/IdP fixtures retained, operational data untouched and pre-existing Git/branding changes preserved. Current Admin is 0.2.5; reused Server is explicitly 0.2.4, with runtime sources unchanged except package-version metadata and unused service-host changes. This is not qualification of a 0.2.5 Server package, independent QA or release acceptance. Browser/profile restart durability and storage-failure recovery are not asserted. Installation packages/tests remain user-owned.
+
+## Historical 0.2.4 isolated Windows service integration — 2026-10-14
 
 - Baseline `5e3e179` plus current source hashes in the [integration checkpoint](resources/guides/windows-integrated-20261014/checkpoint.json) is DEV_VERIFIED_ISOLATED_WINDOWS_SERVICE_INTEGRATION. Actual SCM services use a qa-only suffix, owned resources paths, LocalService and loopback ports; operational service names are not changed.
 - Fixed service ownership preflight, running-service restart during reinstall, and inherited application environment contamination. Initial existing file catalog reads occurred without operational writes; that failed isolation receipt/state is preserved and excluded from successful editing evidence. The fixed host starts with the owned qa catalog.

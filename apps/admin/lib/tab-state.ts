@@ -3,6 +3,7 @@
 import { useCallback, useSyncExternalStore, type Dispatch, type SetStateAction } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { currentActiveId, useServers } from '@/components/servers/server-store';
+import { editStorageKey, isEditFieldKey } from '@/lib/edit-storage';
 
 // 탭마다의 화면 상태 — 탭을 오가면 화면이 새로 그려지므로(페이지가 내려갔다 올라옴), 고른 값 · 입력한 값을 탭 열쇠
 // (연결 + 주소, components/workspace-tabs.tsx 의 tabKey)별로 메모리와 sessionStorage 에 남겨 돌아오면 그대로 보인다.
@@ -39,6 +40,7 @@ function load(storageKey: string): unknown {
 
 /** 연결이 아직 정해지지 않았을 때(첫 화면) 고른 값의 열쇠 — 연결이 정해지면 그 연결의 열쇠로 옮긴다. */
 function pendingKey(storageKey: string): string | null {
+  if (!storageKey.startsWith(PREFIX)) return null;
   const rest = storageKey.slice(PREFIX.length);
   const cut = rest.indexOf('|');
   return cut > 0 ? `${PREFIX}${rest.slice(cut)}` : null;
@@ -64,10 +66,20 @@ function write(storageKey: string, value: unknown) {
   values.set(storageKey, value);
   try {
     const text = JSON.stringify(value);
-    if (text === undefined || text.length > MAX_VALUE_CHARS) sessionStorage.removeItem(storageKey);
+    if (text === undefined || text.length > MAX_VALUE_CHARS) {
+      sessionStorage.removeItem(storageKey);
+      if (text !== undefined) window.dispatchEvent(new CustomEvent('tastegeo-draft-storage-failed', { detail: storageKey }));
+    }
     else sessionStorage.setItem(storageKey, text);
-  } catch { /* 남기지 못해도 이번 화면은 그대로 */ }
+  } catch { window.dispatchEvent(new CustomEvent('tastegeo-draft-storage-failed', { detail: storageKey })); }
   emit(storageKey);
+}
+
+export function discardEditFields(owner: string, ids?: readonly string[]) {
+  const tab = tabStateKey(currentActiveId() ?? '', window.location.pathname, new URLSearchParams(window.location.search));
+  const keys = new Set(values.keys());
+  try { for (let i = 0; i < sessionStorage.length; i++) { const key = sessionStorage.key(i); if (key) keys.add(key); } } catch { /* memory still applies */ }
+  for (const key of keys) if (isEditFieldKey(key, owner, tab, ids)) write(key, null);
 }
 
 /** 열린 탭 열쇠에 없는 탭의 상태를 지운다(탭을 닫거나 오래된 탭이 밀려났을 때). */
@@ -81,7 +93,7 @@ export function pruneTabState(openKeys: Iterable<string>) {
     const cut = rest.lastIndexOf('#');
     return open.has(cut < 0 ? rest : rest.slice(0, cut));
   };
-  for (const storageKey of [...values.keys()]) if (!belongs(storageKey)) values.delete(storageKey);
+  for (const storageKey of [...values.keys()]) if (storageKey.startsWith(PREFIX) && !belongs(storageKey)) values.delete(storageKey);
   try {
     const stale: string[] = [];
     for (let index = 0; index < sessionStorage.length; index += 1) {
@@ -96,11 +108,15 @@ export function pruneTabState(openKeys: Iterable<string>) {
  * useState 와 같은 꼴이되 값이 이 탭에 남는다 — 다른 탭에 갔다 돌아와도 그대로. name 은 화면 안에서 겹치지 않게.
  * 처음 그릴 때(서버 · 수화)는 initial, 그 뒤 남은 값이 있으면 그 값.
  */
-export function useTabState<T>(name: string, initial: T): [T, Dispatch<SetStateAction<T>>] {
+export function useTabState<T>(name: string, initial: T, owner?: string): [T, Dispatch<SetStateAction<T>>] {
   const pathname = usePathname();
   const search = useSearchParams();
   const servers = useServers();
-  const storageKey = `${PREFIX}${tabStateKey(servers.activeId ?? '', pathname, new URLSearchParams(search.toString()))}#${name}`;
+  const makeKey = (server: string, query: string) => {
+    const tab = tabStateKey(server, pathname, new URLSearchParams(query));
+    return owner ? editStorageKey(owner, tab, name) : `${PREFIX}${tab}#${name}`;
+  };
+  const storageKey = makeKey(servers.activeId ?? '', search.toString());
   const subscribe = useCallback((listen: () => void) => subscribeKey(storageKey, listen), [storageKey]);
   const stored = useSyncExternalStore(subscribe, () => read(storageKey), () => undefined);
   const value = stored === undefined ? initial : stored as T;
@@ -111,7 +127,8 @@ export function useTabState<T>(name: string, initial: T): [T, Dispatch<SetStateA
     // 그때만 지금 주소와 연결로 열쇠를 정한다 — 늦게 끝난 요청이 다른 탭에 쓰지 않도록 평소에는 그린 때의 열쇠.
     let key = storageKey;
     if (typeof window !== 'undefined' && window.location.pathname === pathname && (!renderedServer || (!renderedQuery && window.location.search))) {
-      key = `${PREFIX}${tabStateKey(renderedServer || currentActiveId() || '', pathname, new URLSearchParams(window.location.search))}#${name}`;
+      const tab = tabStateKey(renderedServer || currentActiveId() || '', pathname, new URLSearchParams(window.location.search));
+      key = owner ? editStorageKey(owner, tab, name) : `${PREFIX}${tab}#${name}`;
     }
     const current = read(key);
     const base = current === undefined ? initial : current as T;
@@ -120,6 +137,6 @@ export function useTabState<T>(name: string, initial: T): [T, Dispatch<SetStateA
     write(key, resolved);
   // initial 은 처음 값으로만 쓴다(바뀌어도 남은 값이 앞선다).
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [storageKey, pathname, renderedServer, renderedQuery, name]);
+  }, [storageKey, pathname, renderedServer, renderedQuery, name, owner]);
   return [value, setValue];
 }
