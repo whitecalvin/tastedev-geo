@@ -1,0 +1,13 @@
+{
+  "native": {
+    "path": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\windows-integrated-20261014\\payload\\tastegeo-server.exe",
+    "sha256": "e23525f234b5283f093296960e3318fbee234a10a4fac488726d9c5a532b0d0c",
+    "baselineVersion": "0.2.4",
+    "unchangedRuntimeReused": true
+  },
+  "admin": {
+    "path": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\apps\\admin\\.runtime\\edit-session-final-20261015\\standalone\\server.js",
+    "sha256": "c932bce551ea3b0fe74a4ebad5f021b43636a37ead7a6171667d2f3a0f907536",
+    "version": "0.2.5"
+  }
+}

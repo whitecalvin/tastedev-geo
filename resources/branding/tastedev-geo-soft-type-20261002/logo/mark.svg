@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-labelledby="t">
-  <title id="t">TASTEGEO</title>
-  <polygon points="112,296 512,82 912,296 512,510" fill="#4099F0" stroke="#4099F0" stroke-width="100" stroke-linejoin="round"/>
-  <polyline points="112,492 512,706 912,492" fill="none" stroke="#0E2B51" stroke-width="100" stroke-linecap="round" stroke-linejoin="round"/>
-  <polyline points="112,688 512,902 912,688" fill="none" stroke="#0E2B51" stroke-width="100" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>

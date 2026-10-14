@@ -1,0 +1,45 @@
+[
+  {
+    "name": "pending and unapplied attribute draft persisted",
+    "pass": true
+  },
+  {
+    "name": "stale account write refused without DB mutation",
+    "pass": true,
+    "status": 409
+  },
+  {
+    "name": "other SSO account cannot render previous pending or raw draft",
+    "pass": true
+  },
+  {
+    "name": "original account recovers unchanged pending and raw fields after switch",
+    "pass": true
+  },
+  {
+    "name": "independent browser commits intervening change",
+    "pass": true
+  },
+  {
+    "name": "real RP expiry redirects and retains draft bytes",
+    "pass": true,
+    "elapsedSeconds": 303.772,
+    "expiredCookieStatus": 401
+  },
+  {
+    "name": "actual SSO relogin restores pending, selection and unapplied input",
+    "pass": true
+  },
+  {
+    "name": "restored draft preserves original and conflicts under WFS lease",
+    "pass": true
+  },
+  {
+    "name": "restored raw input still refuses intervening server change",
+    "pass": true
+  },
+  {
+    "name": "explicit conflict resolution saves once and clears recovered draft",
+    "pass": true
+  }
+]

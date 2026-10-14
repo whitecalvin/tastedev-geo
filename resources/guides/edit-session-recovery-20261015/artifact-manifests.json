@@ -1,0 +1,16 @@
+[
+  {
+    "name": "primary",
+    "base": "apps\\admin\\.runtime\\edit-session-20261015\\standalone",
+    "manifest": "primary-artifact-manifest.json",
+    "sha256": "43dd2afe923df72c3338e7060596e538565730b2572fe97ca60446096c26110c",
+    "files": 4414
+  },
+  {
+    "name": "final",
+    "base": "apps\\admin\\.runtime\\edit-session-final-20261015\\standalone",
+    "manifest": "final-artifact-manifest.json",
+    "sha256": "586d994fe69ffb6ae394895f6ec8856286cf242c16f3d8321efdedf4b97c1f85",
+    "files": 4415
+  }
+]

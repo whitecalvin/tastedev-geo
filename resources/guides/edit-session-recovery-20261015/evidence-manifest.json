@@ -1,0 +1,274 @@
+[
+  {
+    "path": "admin-lint-discard.log",
+    "sha256": "9e6f4e4e01e6a565b234f5a716d807eb6a3ff0549af1fd4505706736db114552"
+  },
+  {
+    "path": "admin-lint-final.log",
+    "sha256": "9e6f4e4e01e6a565b234f5a716d807eb6a3ff0549af1fd4505706736db114552"
+  },
+  {
+    "path": "admin-lint.log",
+    "sha256": "1ca94f68ceca175e35dfa892666f680fcc5ea1f92ab34e5fb1fe3159d437fc28"
+  },
+  {
+    "path": "admin-production-build-final.log",
+    "sha256": "09204befb401ec15cf4ea36d04322f41825b3d253136f6936d14e844972bda4e"
+  },
+  {
+    "path": "admin-production-build-resume.log",
+    "sha256": "1991fc7525fe5ad1506a544797e64e97a8fe1f1239b9dec7c7dcdcd3e082f50c"
+  },
+  {
+    "path": "admin-production-build.log",
+    "sha256": "d95151b37426f9c68a5cf6f9c332d0bd0105ef4a5fac722fcb0b1b1401072bf2"
+  },
+  {
+    "path": "admin-server-test.log",
+    "sha256": "d0f327549a8094ecac0fd19a46805aff3f199bc6009729a47a053af52c3cb153"
+  },
+  {
+    "path": "admin-switch.json",
+    "sha256": "a54957cd82e133d78074b3eeb2c0ea2e558f66a64eedc1a4b63abb14fd7c1397"
+  },
+  {
+    "path": "admin-test-resume-remaining.log",
+    "sha256": "595bdea1924298e5f44403d6c50d803e7c2681373ac9c6870f42f87f45d76736"
+  },
+  {
+    "path": "admin-test-resume.log",
+    "sha256": "2141e5be117e38a90373a6ac3286cd6f188028707ea5332d8a2a8c347f1f3750"
+  },
+  {
+    "path": "admin-test.log",
+    "sha256": "3d95beeae3f597257dfd0dc7d28040e94b4d85dd3a94eb21f1681ed436e6783f"
+  },
+  {
+    "path": "admin-typecheck.log",
+    "sha256": "02022b4cfd4963044a635afc9d57c64322bd7af16a78648bdf9633497723b544"
+  },
+  {
+    "path": "admin.error.log",
+    "sha256": "d1988826bf91b7929cac3ea38a34ad8ed150e9a098df912d1251efd141f4d61d"
+  },
+  {
+    "path": "admin.log",
+    "sha256": "4c3683005ec334160863b33a50df8863ffd00c33f40cfdaa05b428a2c9cfba2a"
+  },
+  {
+    "path": "artifact-manifests.json",
+    "sha256": "69a6cddf3442610e86dd1b1d71fbf46018012f402038e693732080eb374b91a8"
+  },
+  {
+    "path": "artifact-reuse.json",
+    "sha256": "d10a307eb447cbe4156d8a340d3e46ab2e64800ff07037b4f85f72ecb96c92a7"
+  },
+  {
+    "path": "browser-complete.json",
+    "sha256": "4730ae51defe9f0d2ee4a019f02e5d6152e757acefa424dc2090af2312aae98f"
+  },
+  {
+    "path": "browser-failure.json",
+    "sha256": "edb0979c3dbb74097a16b62c9f036c19ba9c48d96200d4ae7f45a678cd53fc70"
+  },
+  {
+    "path": "browser-results.json",
+    "sha256": "7c620f02a0ad8f93034ec7d89b05c157c76cb772e15433ac274a20c7b777b7a6"
+  },
+  {
+    "path": "browser.log",
+    "sha256": "0ac70e9b3949f09d01e4200fc7cdcdc7a01b529f1bc35ae76a6a4e8885ef94c1"
+  },
+  {
+    "path": "createdb.log",
+    "sha256": "3666562c8aaf2607157b2b503874b29b64aceefdfd5d1ac236392e18380b6fad"
+  },
+  {
+    "path": "edit-owner-final-test.log",
+    "sha256": "4c4ddbd46aad4dcc385517dd7dd312dbb1360b135c3978d3ec2333a099444a7f"
+  },
+  {
+    "path": "editor-wait-browser-failure.json",
+    "sha256": "edb0979c3dbb74097a16b62c9f036c19ba9c48d96200d4ae7f45a678cd53fc70"
+  },
+  {
+    "path": "editor-wait-browser.log",
+    "sha256": "932cbc4faa27ca8e1c83e7ac936e39bfd2e2205cd06c23ff2b0e74b55532677f"
+  },
+  {
+    "path": "editor-wait-failure-0.png",
+    "sha256": "1ea8427d5f3acdb97a63eb8e9b9aaf408648f47b61c0c5e50630def414c40d9d"
+  },
+  {
+    "path": "editor-wait-failure-1.png",
+    "sha256": "cc91f58f9ee02bbf422f96d68af0917ad7efd304dedb2a4549c56568fcd2f650"
+  },
+  {
+    "path": "expired-with-draft.png",
+    "sha256": "c91def9c176c599811086c9d8f335ec9eeb1f65b3a640df72ce48ea848295014"
+  },
+  {
+    "path": "expiry-pending.json",
+    "sha256": "6d663518a939f33df141cb70201a68179d561403cd06264d5e5a276021dc5fae"
+  },
+  {
+    "path": "failure-0.png",
+    "sha256": "1ea8427d5f3acdb97a63eb8e9b9aaf408648f47b61c0c5e50630def414c40d9d"
+  },
+  {
+    "path": "failure-1.png",
+    "sha256": "cc91f58f9ee02bbf422f96d68af0917ad7efd304dedb2a4549c56568fcd2f650"
+  },
+  {
+    "path": "final-artifact-manifest.json",
+    "sha256": "586d994fe69ffb6ae394895f6ec8856286cf242c16f3d8321efdedf4b97c1f85"
+  },
+  {
+    "path": "final-artifacts.json",
+    "sha256": "b0a0a7927dbca264fe7c3072da55ea388a0b23b25487c861d7c9f4b81c31fde6"
+  },
+  {
+    "path": "final-db-rows.json",
+    "sha256": "6b4628556a56fef10d6dfab61e271df2990f3214863caa6b95cc3b16f2f3fdcf"
+  },
+  {
+    "path": "fixture.log",
+    "sha256": "e0d7a6bb2097fea6e5dd19f56cb59b5d7cc5bb28ec64ef8cad35a83abcd5b775"
+  },
+  {
+    "path": "followup-complete.json",
+    "sha256": "2f8ac8fa8f32878a7ab94388903fc05083d9fb345b88598a82cf4451437736e4"
+  },
+  {
+    "path": "followup-conflict-dark.png",
+    "sha256": "ccbb0c7339e82cfabbe6b1b8f100c37b459f9c3d556e213e6c7a3d49f9f20336"
+  },
+  {
+    "path": "followup-discard-light.png",
+    "sha256": "8499b2eb6eb11120579416501a12c57b1b6e66ff8fd2a55ddcd593b5786e214a"
+  },
+  {
+    "path": "followup-discard-map.png",
+    "sha256": "19a5ca787b52230d6e01c93e646e4b5324bdf8091f6af8ab2b18489324950734"
+  },
+  {
+    "path": "followup-focus-account-switch.png",
+    "sha256": "27150a11d8b4c143578bc6837eb1855cf80a117196de3743d7d6f0b4e67654e6"
+  },
+  {
+    "path": "followup-map.png",
+    "sha256": "c00814171b02e6c1bcddc3dbc56710416218a2019e82b7efbf0ab3790353354e"
+  },
+  {
+    "path": "followup-results.json",
+    "sha256": "e20b589c16e5de6c464f8bf869c97079d3e7c1115f4489af27f1388342baf867"
+  },
+  {
+    "path": "followup.log",
+    "sha256": "01e780e708022206a41d4b314b76dbb978d76a9f8b93d4f87c27ca5784505ca7"
+  },
+  {
+    "path": "idp.error.log",
+    "sha256": "7e67ca5ff7e63ce30b1912fe936d224b6e8274c6b575354408dcb11f1e8dc43b"
+  },
+  {
+    "path": "idp.log",
+    "sha256": "6df0b3cb2bb529568ee46f22edfafba703794fae6efe3862e7414cbeb29db490"
+  },
+  {
+    "path": "initdb.log",
+    "sha256": "dcfb99dc698e3be76abc7e85120fc2184bfcc64f32c8fbb25c8384e2cd1ccb3c"
+  },
+  {
+    "path": "initial-setup-browser-failure.json",
+    "sha256": "380fc4ee022fc3ffdedff1387a681940900419b767c972f202c30ec12e61a2fc"
+  },
+  {
+    "path": "initial-setup-browser.log",
+    "sha256": "138e069c3bbae2e4c983729c53da6333026e81785be8a63e50979d3b015af4c0"
+  },
+  {
+    "path": "initial-setup-failure-0.png",
+    "sha256": "8384fbc34a1fdbdea052e5e57b8ab829993cf337305eb13d403b0255b0031986"
+  },
+  {
+    "path": "login-wait-browser-failure.json",
+    "sha256": "4071a039ec595ea661dfcfda64e1c2dfab62150013c0b94afa0cfe5368e7a776"
+  },
+  {
+    "path": "login-wait-browser.log",
+    "sha256": "5d820356caea2e11a1704287a3a9cb2b40f117a5091ab0bfb63fda712e667e5b"
+  },
+  {
+    "path": "login-wait-failure-0.png",
+    "sha256": "0afb1117fd85ada4dcd7e0b912c233be0f58c0d8c6bad37e22a8eceae2e0d896"
+  },
+  {
+    "path": "map-before-selection.png",
+    "sha256": "13471ca9d730bf2e76a66e2509b53ad2694f493cb8e958a239129770efddc2dd"
+  },
+  {
+    "path": "other-account-no-draft.png",
+    "sha256": "b4dc9c83962dfb66dc5ae9c280b43e1bf9f96d50af8b87466836afa034dfe00f"
+  },
+  {
+    "path": "pg-start-resume.log",
+    "sha256": "b834ce1aa4365d246ac0fc230891d3861ebbae5d9b7315e28cdae60860616a44"
+  },
+  {
+    "path": "pg-stop.error.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "pg-stop.log",
+    "sha256": "3589d2bd01f8295cc7c9ec3f5e07625fcd347ccb6f33f2d80edafe5f5217c1fb"
+  },
+  {
+    "path": "postgis-restart.log",
+    "sha256": "78052108bfc2428015fcf9863461bfeb35464a03faebd2f455f86803a4e5c96b"
+  },
+  {
+    "path": "postgis.log",
+    "sha256": "0ccfce65f49d878fd9a298fb4d930f4b921fbce9924144818add4cd02a91b2bc"
+  },
+  {
+    "path": "primary-artifact-manifest.json",
+    "sha256": "43dd2afe923df72c3338e7060596e538565730b2572fe97ca60446096c26110c"
+  },
+  {
+    "path": "primary-source-inputs.json",
+    "sha256": "75c547c05c9c7c8bb686282a71012caf589e130cf1b5524b5b80b3611ca68e96"
+  },
+  {
+    "path": "processes.json",
+    "sha256": "24baeed8852c65050a36c6de57aa7c796665326cab6a19870603b4eb669cea35"
+  },
+  {
+    "path": "restored-conflict.png",
+    "sha256": "11f3f7a0e7770497521722abac485695d4e552ecb906623a9e958f0eec5fb004"
+  },
+  {
+    "path": "same-account-restored.png",
+    "sha256": "ab714d20da5da7b1811df2c9866f562a05c9a16f0b57e1d2a7d0c3468ac6c497"
+  },
+  {
+    "path": "server.error.log",
+    "sha256": "a2944bf5dd2b92d6e5856ac1004f1c522ca138a68091e1c92c2049d8daa3708d"
+  },
+  {
+    "path": "server.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "shutdown.json",
+    "sha256": "13f54513025e8c92714e2bd2a71ed19b58948a02e23fb5b09b9668d0a1478c6d"
+  },
+  {
+    "path": "source-inputs.json",
+    "sha256": "e6d4838b7d5fa35f6957574ae385b14d394248cbaf395472bec3af43382693d8"
+  },
+  {
+    "path": "workspace-tabs-final-test.log",
+    "sha256": "a9a0fb4ee0c6f23fabd1c9f0b3bcf144639dea539e0cf324a9d025d45712ee4d"
+  }
+]

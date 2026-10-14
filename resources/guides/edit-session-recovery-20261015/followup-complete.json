@@ -1,0 +1,6 @@
+{
+  "pass": true,
+  "scenarios": 6,
+  "sessionCookieRemoval": "Supplemental unauthenticated-boundary test; actual 300-second expiry remains primary evidence",
+  "operationalWrites": false
+}

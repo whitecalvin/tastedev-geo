@@ -1,0 +1,15 @@
+{
+  "pass": true,
+  "head": "f6a06811c2428467787551be14aa505f2207ed51",
+  "version": "0.2.6",
+  "verifiedSourceVersion": "0.2.5",
+  "unchangedInputs": 716,
+  "metadataOnlyChanges": [
+    "Cargo.toml",
+    "Cargo.lock",
+    "apps/admin/package.json",
+    "apps/admin/package-lock.json"
+  ],
+  "testReuse": true,
+  "productionArtifactVersionUnchanged": "0.2.5; not a 0.2.6 artifact qualification"
+}
