@@ -41,3 +41,7 @@ hs_err_pid*.log
 !/resources/guides/
 !/resources/guides/edit-session-recovery-20261015/
 !/resources/guides/edit-session-recovery-20261015/**
+
+# REST help implementation receipts and reproducible isolated checks.
+!/resources/guides/rest-help-20261015/
+!/resources/guides/rest-help-20261015/**

@@ -1,0 +1,374 @@
+# TASTEGEO 0.2.6 REST API
+
+선택한 서버의 기본 URL 아래 경로입니다. JSON 요청은 Content-Type: application/json, 응답은 Accept: application/json을 사용합니다.
+
+인증: Server에서 설정한 Basic 또는 Bearer. Admin 로그인 쿠키는 Server API 인증 토큰이 아닙니다.
+
+| 그룹 | 메서드 | 경로 |
+| --- | --- | --- |
+| 시스템 | GET | `/rest` |
+| 시스템 | GET | `/rest.html` |
+| 시스템 | GET | `/rest/index` |
+| 시스템 | GET | `/rest/index.html` |
+| 시스템 | GET | `/rest/about/status` |
+| 시스템 | GET | `/rest/about/status.json` |
+| 시스템 | GET | `/rest/about/status.xml` |
+| 시스템 | GET | `/rest/about/status/{target}` |
+| 시스템 | GET | `/rest/about/version` |
+| 시스템 | GET | `/rest/about/version.json` |
+| 시스템 | GET | `/rest/about/version.xml` |
+| 시스템 | GET | `/rest/about/manifest` |
+| 시스템 | GET | `/rest/about/manifest.json` |
+| 시스템 | GET | `/rest/about/manifest.xml` |
+| 시스템 | GET | `/rest/about/system-status` |
+| 시스템 | GET | `/rest/about/system-status.json` |
+| 시스템 | GET | `/rest/about/system-status.xml` |
+| 시스템 | GET | `/rest/about/system-status.html` |
+| 시스템 | GET | `/rest/crs.json` |
+| 시스템 | GET | `/rest/crs/authorities` |
+| 시스템 | GET | `/rest/crs/{definition}` |
+| 시스템 | GET | `/rest/fonts` |
+| 시스템 | GET | `/rest/fonts.json` |
+| 시스템 | GET | `/rest/fonts.xml` |
+| 시스템 | GET | `/rest/logging` |
+| 시스템 | GET | `/rest/logging.html` |
+| 시스템 | GET | `/rest/logging.json` |
+| 시스템 | GET | `/rest/logging.xml` |
+| 시스템 | GET | `/rest/settings` |
+| 시스템 | GET | `/rest/settings.html` |
+| 시스템 | GET | `/rest/settings.json` |
+| 시스템 | GET | `/rest/settings.xml` |
+| 시스템 | GET | `/rest/templates` |
+| 시스템 | GET | `/rest/templates.html` |
+| 시스템 | GET | `/rest/templates.json` |
+| 시스템 | GET | `/rest/templates.xml` |
+| 시스템 | GET | `/rest/templates/{template}` |
+| 시스템 | POST, PUT | `/rest/reload` |
+| 시스템 | POST, PUT | `/rest/reset` |
+| 타일 | GET | `/gwc/rest/layers` |
+| 타일 | GET | `/gwc/rest/layers.json` |
+| 타일 | GET, PUT, POST | `/gwc/rest/layers/{layer}` |
+| 시스템 | GET | `/rest/sldservice/{layer}/{file}` |
+| 타일 | GET, POST | `/rest/tilepackages` |
+| 보안 | GET, PUT, DELETE | `/rest/security/jwt.json` |
+| 보안 | POST | `/rest/security/jwt/test.json` |
+| 작업 | POST | `/rest/print` |
+| 타일 | GET | `/rest/tilepackages.json` |
+| 타일 | GET, DELETE | `/rest/tilepackages/{file}` |
+| 타일 | DELETE | `/rest/tilepackages/jobs/{id}` |
+| 작업 | GET | `/rest/wps/executions` |
+| 작업 | GET | `/rest/wps/executions.json` |
+| 작업 | GET, DELETE | `/rest/wps/executions/{id}` |
+| 타일 | GET, POST | `/gwc/rest/seed` |
+| 타일 | GET | `/gwc/rest/seed.json` |
+| 타일 | GET, POST | `/gwc/rest/seed/{layer}` |
+| 타일 | POST | `/gwc/rest/masstruncate` |
+| 타일 | GET | `/gwc/rest/diskquota` |
+| 타일 | GET | `/gwc/rest/diskquota.json` |
+| 타일 | GET | `/gwc/rest/gridsets` |
+| 타일 | GET | `/gwc/rest/gridsets.json` |
+| 타일 | GET, PUT, POST, DELETE | `/gwc/rest/gridsets/{name}` |
+| 시스템 | GET, HEAD | `/rest/resource` |
+| 시스템 | GET, HEAD | `/rest/resource/{*resource_path}` |
+| 보안 | GET, PUT | `/rest/security/acl/catalog` |
+| 보안 | GET, PUT | `/rest/security/acl/catalog.json` |
+| 보안 | GET, PUT | `/rest/security/acl/catalog.xml` |
+| 보안 | GET, POST, PUT | `/rest/security/acl/layers` |
+| 보안 | GET, POST, PUT | `/rest/security/acl/layers.json` |
+| 보안 | GET, POST, PUT | `/rest/security/acl/layers.xml` |
+| 보안 | DELETE | `/rest/security/acl/layers/{rule}` |
+| 보안 | POST, DELETE | `/rest/security/roles/role/{role}` |
+| 보안 | POST, DELETE | `/rest/security/roles/role/{role}/user/{user}` |
+| 보안 | POST, DELETE | `/rest/security/roles/role/{role}/group/{group}` |
+| 보안 | GET | `/rest/security/roles/group/{group}` |
+| 보안 | POST, DELETE | `/rest/security/usergroup/user/{user}` |
+| 보안 | POST, DELETE | `/rest/security/usergroup/user/{user}/authkey` |
+| 보안 | POST, DELETE | `/rest/security/usergroup/user/{user}/group/{group}` |
+| 보안 | POST, DELETE | `/rest/security/usergroup/group/{group}` |
+| 보안 | GET | `/rest/security/roles` |
+| 보안 | GET | `/rest/security/roles.json` |
+| 보안 | GET | `/rest/security/roles.xml` |
+| 보안 | GET | `/rest/security/roles/user/{user}` |
+| 보안 | GET, POST | `/rest/security/usergroup/users` |
+| 보안 | GET, POST | `/rest/security/usergroup/users.json` |
+| 보안 | GET, POST | `/rest/security/usergroup/users.xml` |
+| 보안 | GET | `/rest/security/usergroup/groups` |
+| 보안 | GET | `/rest/security/usergroup/groups.json` |
+| 보안 | GET | `/rest/security/usergroup/groups.xml` |
+| 보안 | GET, POST | `/rest/urlchecks` |
+| 보안 | GET | `/rest/urlchecks.json` |
+| 보안 | GET | `/rest/urlchecks.xml` |
+| 보안 | GET | `/rest/urlchecks.html` |
+| 보안 | GET, PUT, DELETE | `/rest/urlchecks/{name}` |
+| 보안 | GET | `/rest/security/usergroup/user/{user}/groups` |
+| 보안 | GET | `/rest/security/usergroup/user/{user}/groups.json` |
+| 보안 | GET | `/rest/security/usergroup/user/{user}/groups.xml` |
+| 보안 | GET | `/rest/security/usergroup/group/{group}/users` |
+| 보안 | GET | `/rest/security/usergroup/group/{group}/users.json` |
+| 보안 | GET | `/rest/security/usergroup/group/{group}/users.xml` |
+| 서비스 | GET, PUT | `/rest/services/wms/settings.json` |
+| 서비스 | GET, PUT | `/rest/services/wms/settings.xml` |
+| 서비스 | GET, PUT | `/rest/services/wms/settings` |
+| 서비스 | GET, PUT | `/rest/services/wfs/settings.json` |
+| 서비스 | GET, PUT | `/rest/services/wfs/settings.xml` |
+| 서비스 | GET, PUT | `/rest/services/wfs/settings` |
+| 서비스 | GET, PUT | `/rest/services/wmts/settings.json` |
+| 서비스 | GET, PUT | `/rest/services/wmts/settings.xml` |
+| 서비스 | GET, PUT | `/rest/services/wmts/settings` |
+| 서비스 | GET, PUT | `/rest/services/wcs/settings.json` |
+| 서비스 | GET, PUT | `/rest/services/wcs/settings.xml` |
+| 서비스 | GET, PUT | `/rest/services/wcs/settings` |
+| 카탈로그 | GET, POST | `/rest/workspaces.json` |
+| 카탈로그 | GET, POST | `/rest/workspaces.xml` |
+| 카탈로그 | GET, PUT, DELETE | `/rest/workspaces/{name}` |
+| 카탈로그 | GET, POST | `/rest/namespaces.json` |
+| 카탈로그 | GET, POST | `/rest/namespaces.xml` |
+| 카탈로그 | GET, PUT, DELETE | `/rest/namespaces/{prefix}` |
+| 카탈로그 | GET, POST | `/rest/workspaces/{workspace}/datastores.json` |
+| 카탈로그 | GET, POST | `/rest/workspaces/{workspace}/datastores.xml` |
+| 카탈로그 | GET, PUT, DELETE | `/rest/workspaces/{workspace}/datastores/{name}` |
+| 카탈로그 | GET, POST | `/rest/workspaces/{workspace}/datastores/{store}/featuretypes.json` |
+| 카탈로그 | POST | `/rest/workspaces/{workspace}/datastores/{store}/sqlview-preview.json` |
+| 카탈로그 | GET, POST | `/rest/workspaces/{workspace}/datastores/{store}/featuretypes.xml` |
+| 카탈로그 | GET, PUT, DELETE | `/rest/workspaces/{workspace}/datastores/{store}/featuretypes/{name}` |
+| 카탈로그 | GET | `/rest/workspaces/{workspace}/layers.json` |
+| 카탈로그 | GET | `/rest/workspaces/{workspace}/layers.xml` |
+| 카탈로그 | GET, PUT, DELETE | `/rest/workspaces/{workspace}/layers/{name}` |
+| 카탈로그 | POST | `/rest/styles` |
+| 카탈로그 | GET | `/rest/styles.json` |
+| 카탈로그 | GET | `/rest/styles.xml` |
+| 카탈로그 | GET, PUT, DELETE | `/rest/styles/{name}` |
+| 카탈로그 | GET | `/rest/workspaces/{workspace}/styles.json` |
+| 카탈로그 | GET | `/rest/workspaces/{workspace}/styles.xml` |
+| 카탈로그 | POST | `/rest/workspaces/{workspace}/styles` |
+| 카탈로그 | GET, PUT, DELETE | `/rest/workspaces/{workspace}/styles/{name}` |
+| 카탈로그 | GET, POST | `/rest/layergroups.json` |
+| 카탈로그 | GET, POST | `/rest/layergroups.xml` |
+| 카탈로그 | GET, PUT, DELETE | `/rest/layergroups/{name}` |
+| 카탈로그 | GET, POST | `/rest/workspaces/{workspace}/layergroups.json` |
+| 카탈로그 | GET, POST | `/rest/workspaces/{workspace}/layergroups.xml` |
+| 카탈로그 | GET, PUT, DELETE | `/rest/workspaces/{workspace}/layergroups/{name}` |
+| 카탈로그 | GET | `/rest/workspaces/{workspace}/settings` |
+| 카탈로그 | GET | `/rest/workspaces/{workspace}/settings.json` |
+| 카탈로그 | GET | `/rest/workspaces/{workspace}/settings.xml` |
+| 카탈로그 | GET | `/rest/workspaces/{workspace}/settings.html` |
+| 카탈로그 | GET | `/rest/workspaces/{workspace}/templates` |
+| 카탈로그 | GET | `/rest/workspaces/{workspace}/templates.html` |
+| 카탈로그 | GET | `/rest/workspaces/{workspace}/templates.json` |
+| 카탈로그 | GET | `/rest/workspaces/{workspace}/templates.xml` |
+| 카탈로그 | GET | `/rest/workspaces/{workspace}/templates/{template}` |
+| 카탈로그 | GET, POST | `/rest/workspaces/{workspace}/coveragestores.json` |
+| 카탈로그 | GET, POST | `/rest/workspaces/{workspace}/coveragestores.xml` |
+| 카탈로그 | GET, PUT, DELETE | `/rest/workspaces/{workspace}/coveragestores/{name}` |
+| 카탈로그 | GET, POST | `/rest/workspaces/{workspace}/coveragestores/{store}/coverages.json` |
+| 카탈로그 | GET, POST | `/rest/workspaces/{workspace}/coveragestores/{store}/coverages.xml` |
+| 카탈로그 | GET, PUT, DELETE | `/rest/workspaces/{workspace}/coveragestores/{store}/coverages/{name}` |
+| 카탈로그 | GET, POST | `/rest/workspaces/{workspace}/wmsstores.json` |
+| 카탈로그 | GET, POST | `/rest/workspaces/{workspace}/wmsstores.xml` |
+| 카탈로그 | GET, PUT, DELETE | `/rest/workspaces/{workspace}/wmsstores/{name}` |
+| 카탈로그 | GET, POST | `/rest/workspaces/{workspace}/wmslayers.json` |
+| 카탈로그 | GET, POST | `/rest/workspaces/{workspace}/wmslayers.xml` |
+| 카탈로그 | GET, PUT, DELETE | `/rest/workspaces/{workspace}/wmslayers/{name}` |
+| 카탈로그 | GET, POST | `/rest/workspaces/{workspace}/wmsstores/{store}/wmslayers.json` |
+| 카탈로그 | GET, POST | `/rest/workspaces/{workspace}/wmsstores/{store}/wmslayers.xml` |
+| 카탈로그 | GET, PUT, DELETE | `/rest/workspaces/{workspace}/wmsstores/{store}/wmslayers/{name}` |
+| 카탈로그 | GET, POST | `/rest/workspaces/{workspace}/wfsstores.json` |
+| 카탈로그 | GET, POST | `/rest/workspaces/{workspace}/wfsstores.xml` |
+| 카탈로그 | GET, PUT, DELETE | `/rest/workspaces/{workspace}/wfsstores/{name}` |
+| 카탈로그 | PUT | `/rest/workspaces/{workspace}/datastores/{store}/{file}` |
+| 카탈로그 | PUT | `/rest/workspaces/{workspace}/coveragestores/{store}/{file}` |
+
+## 실행 샘플
+- GET /rest/about/version.json: 서버 버전 — JSON 문서를 조회합니다.
+- GET /rest/about/status.json: 서버 상태 — JSON 문서를 조회합니다.
+- GET /rest/workspaces.json: 워크스페이스 목록 — workspaces.workspace 배열을 반환합니다.
+- GET /rest/workspaces/{workspace}.json: 워크스페이스 상세 — JSON 문서를 조회합니다.
+- GET /rest/namespaces.json: 네임스페이스 목록 — JSON 문서를 조회합니다.
+- GET /rest/workspaces/{workspace}/datastores.json: 데이터스토어 목록 — JSON 문서를 조회합니다.
+- GET /rest/workspaces/{workspace}/datastores/{store}/featuretypes.json: 피처 타입 목록 — JSON 문서를 조회합니다.
+- GET /rest/workspaces/{workspace}/layers.json: 레이어 목록 — JSON 문서를 조회합니다.
+- GET /rest/workspaces/{workspace}/layers/{name}.json: 레이어 상세 — JSON 문서를 조회합니다.
+- GET /rest/workspaces/{workspace}/styles.json: 스타일 목록 — JSON 문서를 조회합니다.
+- GET /rest/styles.json: 전역 스타일 목록 — JSON 문서를 조회합니다.
+- GET /rest/workspaces/{workspace}/layergroups.json: 레이어 그룹 목록 — JSON 문서를 조회합니다.
+- GET /rest/workspaces/{workspace}/coveragestores.json: 커버리지스토어 목록 — JSON 문서를 조회합니다.
+- GET /rest/workspaces/{workspace}/coveragestores/{store}/coverages.json: 커버리지 목록 — JSON 문서를 조회합니다.
+- GET /rest/workspaces/{workspace}/wmsstores.json: 원격 WMS 저장소 목록 — JSON 문서를 조회합니다.
+- GET /rest/workspaces/{workspace}/wfsstores.json: 원격 WFS 저장소 목록 — JSON 문서를 조회합니다.
+- GET /rest/services/wms/settings.json: WMS 설정 — JSON 문서를 조회합니다.
+- GET /rest/services/wfs/settings.json: WFS 설정 — JSON 문서를 조회합니다.
+- GET /rest/services/wmts/settings.json: WMTS 설정 — JSON 문서를 조회합니다.
+- GET /rest/services/wcs/settings.json: WCS 설정 — JSON 문서를 조회합니다.
+- GET /rest/settings.json: 전역 설정 — JSON 문서를 조회합니다.
+- GET /rest/logging.json: 로깅 설정 — JSON 문서를 조회합니다.
+- GET /rest/crs.json: 좌표계 목록 — JSON 문서를 조회합니다.
+- GET /rest/tilepackages.json: 타일 패키지 목록 — JSON 문서를 조회합니다.
+- GET /rest/wps/executions.json: WPS 작업 목록 — JSON 문서를 조회합니다.
+- POST /rest/workspaces.json: 샘플 워크스페이스 생성 — workspace.name으로 새 워크스페이스를 생성합니다. 같은 이름이 있으면 409이며 덮어쓰지 않습니다.
+- PUT /rest/workspaces/{workspace}.json: 샘플 워크스페이스 이름 변경 — 기존 이름과 새 이름을 지정합니다. 참조 중인 리소스 등 서버 제약에 따라 409가 발생할 수 있습니다.
+- DELETE /rest/workspaces/{workspace}.json: 샘플 워크스페이스 삭제 — 지정한 워크스페이스를 삭제합니다. 소속 리소스가 남아 있으면 409입니다. 재귀 삭제는 하지 않습니다.
+
+## 워크스페이스 응답
+```json
+{"workspaces":{"workspace":[{"name":"rest_sample"}]}}
+{"workspace":{"name":"rest_sample"}}
+```
+
+## 워크스페이스
+목록 응답: workspaces.workspace / 상세 응답: workspace
+```json
+{
+  "workspace": {
+    "name": "sample"
+  }
+}
+```
+## 네임스페이스
+목록 응답: namespaces.namespace / 상세 응답: namespace
+```json
+{
+  "namespace": {
+    "prefix": "sample",
+    "uri": "https://example.com/sample"
+  }
+}
+```
+## 데이터스토어
+목록 응답: dataStores.dataStore / 상세 응답: dataStore
+```json
+{
+  "dataStore": {
+    "name": "postgis",
+    "workspace": {
+      "name": "rest_sample"
+    },
+    "type": "PostGIS",
+    "connectionParameters": {
+      "secretReference": {
+        "string": "POSTGIS_URL"
+      }
+    }
+  }
+}
+```
+## 피처 타입
+목록 응답: featureTypes.featureType / 상세 응답: featureType
+```json
+{
+  "featureType": {
+    "name": "roads",
+    "nativeName": "roads",
+    "srs": "EPSG:4326",
+    "store": {
+      "name": "postgis"
+    }
+  }
+}
+```
+## 레이어
+목록 응답: layers.layer / 상세 응답: layer
+```json
+{
+  "layer": {
+    "queryable": true,
+    "defaultStyle": {
+      "name": "default"
+    }
+  }
+}
+```
+## 스타일
+목록 응답: styles.style / 상세 응답: style
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><Name>sample</Name><UserStyle><Title>Sample</Title><FeatureTypeStyle /></UserStyle></NamedLayer></StyledLayerDescriptor>
+```
+## 전역 스타일
+목록 응답: styles.style / 상세 응답: style
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><Name>sample</Name><UserStyle><Title>Sample</Title><FeatureTypeStyle /></UserStyle></NamedLayer></StyledLayerDescriptor>
+```
+## 레이어 그룹
+목록 응답: layerGroups.layerGroup / 상세 응답: layerGroup
+```json
+{
+  "layerGroup": {
+    "name": "transport",
+    "workspace": {
+      "name": "rest_sample"
+    },
+    "publishables": {
+      "published": []
+    },
+    "styles": {
+      "style": []
+    }
+  }
+}
+```
+## 전역 레이어 그룹
+목록 응답: layerGroups.layerGroup / 상세 응답: layerGroup
+```json
+{
+  "layerGroup": {
+    "name": "overview",
+    "publishables": {
+      "published": [
+        {
+          "name": "workspace:layer"
+        }
+      ]
+    },
+    "styles": {
+      "style": [
+        null
+      ]
+    }
+  }
+}
+```
+## 커버리지스토어
+목록 응답: coverageStores.coverageStore / 상세 응답: coverageStore
+```json
+{
+  "coverageStore": {
+    "name": "elevation",
+    "workspace": {
+      "name": "rest_sample"
+    },
+    "type": "GeoTIFF",
+    "url": "file:data/elevation.tif"
+  }
+}
+```
+## 커버리지
+목록 응답: coverages.coverage / 상세 응답: coverage
+```json
+{
+  "coverage": {
+    "name": "elevation",
+    "nativeName": "elevation",
+    "srs": "EPSG:4326",
+    "store": {
+      "name": "postgis"
+    }
+  }
+}
+```
+
+SLD 생성은 /rest/styles 또는 /rest/workspaces/{workspace}/styles?name=sample에 application/vnd.ogc.sld+xml을 사용합니다. layers 목록에는 POST가 없으며 피처 타입/커버리지 게시로 레이어를 만듭니다.
+
+## 오류
+- 400: 형식·이름·요청 본문 오류
+- 401: 인증 필요 또는 세션 만료
+- 403: 역할·서버 권한 부족
+- 404: 경로 또는 리소스 없음
+- 405: 지원하지 않는 HTTP 메서드
+- 409: 이름 중복·참조 중인 리소스·카탈로그 충돌
+- 413: 요청 크기 한도 초과
+- 415: Content-Type 불일치
+- 429: 요청 속도 제한
+- 503 / 504: 서버·카탈로그 이용 불가 또는 응답 시간 초과
+
+읽기 기본 샘플은 데이터를 변경하지 않습니다. 생성·이름 변경·삭제 샘플은 실제 선택한 서버를 변경하며 편집자 이상과 명시적인 변경 확인이 필요합니다. 취소는 이미 도착한 쓰기의 롤백을 의미하지 않습니다.

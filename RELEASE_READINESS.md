@@ -1,6 +1,10 @@
 # TasteGeo release readiness
 
-## Current 0.2.5 Admin edit-session recovery evidence — 2026-10-15
+## Current 0.2.6 REST help evidence — 2026-10-15
+
+The bounded REST help implementation is DEV_VERIFIED_REST_HELP: 171 source-matched routes, common API contracts, Markdown document, 28 selected-connection samples and 12 actual isolated browser scenarios. Admin 236 distinct unit cases, applicable lint and final production build/types pass. [Evidence and exact reuse](resources/guides/rest-help-20261015/RESULT.ko.md) distinguish earlier successful REST operations from final responsive UI verification. Owned fixture/runtimes are preserved/stopped. This does not qualify all REST endpoints, all sample/backend combinations, an installed/signed/published 0.2.6 package or independent QA; native integration reuses an explicitly identified 0.2.4 artifact. Installer generation/testing remains user-owned. No release or Git action is included.
+
+## Historical 0.2.5 Admin edit-session recovery evidence — 2026-10-15
 
 `483fe31` plus uncommitted source hashes has DEV_VERIFIED_EDIT_SESSION_RECOVERY [evidence](resources/guides/edit-session-recovery-20261015/RESULT.ko.md): account-separated pending/raw drafts, actual RP expiry/relogin, restored conflict/explicit resolution, scoped discard and stale-account write refusal. Final Admin unit coverage 231, ESLint, TypeScript and optimized production build pass. Ten primary cases bind to the preserved first build; six final-build cases qualify the later discard changes while unchanged primary boundaries are reused.
 

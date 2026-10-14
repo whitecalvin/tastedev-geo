@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { LogOut, Menu, Moon, Search, Sun, X } from 'lucide-react';
+import { BookOpen, LogOut, Menu, Moon, Search, Sun, X } from 'lucide-react';
 import { groupOfPath, isActivePath, itemOfPath, navGroups, navItems } from '@/lib/navigation';
 import { ROLE_LABEL, type Role } from '@/lib/auth/roles';
 import { useTheme } from '@/lib/shell/rail';
@@ -206,6 +206,7 @@ function Shell({ children, user }: Omit<Props, 'initialServers'>) {
         <span className="grow" />
         <AnnouncementBell />
         <LanguagePicker />
+        <Link href="/admin/help" title={t('도움말')} aria-label={t('도움말')} className="grid size-[30px] place-items-center rounded-md text-muted hover:bg-[var(--bg-row)] hover:text-ink"><BookOpen size={15} aria-hidden="true" /></Link>
         <button type="button" onClick={toggleTheme} title={theme === 'light' ? t('어두운 테마로') : t('밝은 테마로')} aria-label={theme === 'light' ? t('어두운 테마로') : t('밝은 테마로')} className="grid size-[30px] place-items-center rounded-md text-muted hover:bg-[var(--bg-row)] hover:text-ink">
           {theme === 'light' ? <Moon size={15} aria-hidden="true" /> : <Sun size={15} aria-hidden="true" />}
         </button>
@@ -220,8 +221,8 @@ function Shell({ children, user }: Omit<Props, 'initialServers'>) {
             {/* eslint-disable-next-line @next/next/no-img-element -- 정적 브랜드 이미지 */}
             <img src="/brand/mark-64-reverse.png" alt="" width={64} height={64} className="size-7" />
           </Link>
-          <p className="min-w-0 truncate text-[15px] font-semibold">{current ? t(current.label) : t('관리자')}</p>
-          <span className="ml-auto flex items-center gap-1">
+          <p className="hidden min-w-0 truncate text-[15px] font-semibold sm:block">{current ? t(current.label) : t('관리자')}</p>
+          <span className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-1">
             <ServerSwitcher status={serverStatus} compact />
             <AnnouncementBell />
             <button type="button" onClick={palette.open} aria-label={t('화면 찾기')} className="flex size-11 items-center justify-center text-muted hover:text-ink"><Search size={18} /></button>

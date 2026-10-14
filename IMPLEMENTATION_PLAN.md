@@ -1,6 +1,10 @@
 # TasteGeo implementation plan
 
-## Current edit-session recovery work unit — 2026-10-15
+## Current REST help work unit — 2026-10-15
+
+DEV_VERIFIED_REST_HELP on `de00bcc` / 0.2.6 plus source-bound changes. Admin help documents the current native REST route/method registry, payload/error/authentication contracts, searchable reference and Markdown download. The bounded sample runner provides 25 reads and explicit workspace CRUD with role/owner/connection checks. [Result/checkpoint](resources/guides/rest-help-20261015/RESULT.ko.md) records 236 distinct Admin unit cases, changed-file lint, production builds/types and 12 real isolated browser scenarios, including corrected JSON suffixes and narrow UI. Runtimes are stopped and receipts/fixtures/earlier outputs retained. Future native router changes require registry generation/check; additional executable write examples need their own permission/payload contracts and owned verification. No automatic continuation into installer, operational, publication or all-endpoint acceptance work.
+
+## Historical edit-session recovery work unit — 2026-10-15
 
 Baseline `483fe31` / 0.2.5 plus source-manifest-bound uncommitted Admin changes is DEV_VERIFIED_EDIT_SESSION_RECOVERY. Authenticated account/issuer/connection/page scopes retain pending and unapplied drafts, protect account transitions, and preserve the original used for WFS conflict checks after actual RP expiry/relogin. Explicit discard clears associated raw input. [Result and exact gates](resources/guides/edit-session-recovery-20261015/RESULT.ko.md) distinguish ten primary production-browser scenarios from six final-build supplement scenarios, 231 distinct Admin unit cases, lint/types/build and native artifact reuse. Preserve successful receipts, old builds, owned fixtures and all pre-existing changes.
 

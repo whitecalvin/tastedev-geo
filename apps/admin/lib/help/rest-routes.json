@@ -1,0 +1,1307 @@
+{
+  "source": "crates/tastegeo-server/src/lib.rs::router",
+  "sourceSha256": "97cc771e3a13956b52f44a6703bd888bb0a172b317e17fd52b368aabf69b4baa",
+  "routes": [
+    {
+      "path": "/rest",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest.html",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/index",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/index.html",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/about/status",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/about/status.json",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/about/status.xml",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/about/status/{target}",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/about/version",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/about/version.json",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/about/version.xml",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/about/manifest",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/about/manifest.json",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/about/manifest.xml",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/about/system-status",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/about/system-status.json",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/about/system-status.xml",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/about/system-status.html",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/crs.json",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/crs/authorities",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/crs/{definition}",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/fonts",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/fonts.json",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/fonts.xml",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/logging",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/logging.html",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/logging.json",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/logging.xml",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/settings",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/settings.html",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/settings.json",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/settings.xml",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/templates",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/templates.html",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/templates.json",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/templates.xml",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/templates/{template}",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/reload",
+      "methods": [
+        "POST",
+        "PUT"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/reset",
+      "methods": [
+        "POST",
+        "PUT"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/gwc/rest/layers",
+      "methods": [
+        "GET"
+      ],
+      "group": "타일"
+    },
+    {
+      "path": "/gwc/rest/layers.json",
+      "methods": [
+        "GET"
+      ],
+      "group": "타일"
+    },
+    {
+      "path": "/gwc/rest/layers/{layer}",
+      "methods": [
+        "GET",
+        "PUT",
+        "POST"
+      ],
+      "group": "타일"
+    },
+    {
+      "path": "/rest/sldservice/{layer}/{file}",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/tilepackages",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "타일"
+    },
+    {
+      "path": "/rest/security/jwt.json",
+      "methods": [
+        "GET",
+        "PUT",
+        "DELETE"
+      ],
+      "group": "보안"
+    },
+    {
+      "path": "/rest/security/jwt/test.json",
+      "methods": [
+        "POST"
+      ],
+      "group": "보안"
+    },
+    {
+      "path": "/rest/print",
+      "methods": [
+        "POST"
+      ],
+      "group": "작업"
+    },
+    {
+      "path": "/rest/tilepackages.json",
+      "methods": [
+        "GET"
+      ],
+      "group": "타일"
+    },
+    {
+      "path": "/rest/tilepackages/{file}",
+      "methods": [
+        "GET",
+        "DELETE"
+      ],
+      "group": "타일"
+    },
+    {
+      "path": "/rest/tilepackages/jobs/{id}",
+      "methods": [
+        "DELETE"
+      ],
+      "group": "타일"
+    },
+    {
+      "path": "/rest/wps/executions",
+      "methods": [
+        "GET"
+      ],
+      "group": "작업"
+    },
+    {
+      "path": "/rest/wps/executions.json",
+      "methods": [
+        "GET"
+      ],
+      "group": "작업"
+    },
+    {
+      "path": "/rest/wps/executions/{id}",
+      "methods": [
+        "GET",
+        "DELETE"
+      ],
+      "group": "작업"
+    },
+    {
+      "path": "/gwc/rest/seed",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "타일"
+    },
+    {
+      "path": "/gwc/rest/seed.json",
+      "methods": [
+        "GET"
+      ],
+      "group": "타일"
+    },
+    {
+      "path": "/gwc/rest/seed/{layer}",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "타일"
+    },
+    {
+      "path": "/gwc/rest/masstruncate",
+      "methods": [
+        "POST"
+      ],
+      "group": "타일"
+    },
+    {
+      "path": "/gwc/rest/diskquota",
+      "methods": [
+        "GET"
+      ],
+      "group": "타일"
+    },
+    {
+      "path": "/gwc/rest/diskquota.json",
+      "methods": [
+        "GET"
+      ],
+      "group": "타일"
+    },
+    {
+      "path": "/gwc/rest/gridsets",
+      "methods": [
+        "GET"
+      ],
+      "group": "타일"
+    },
+    {
+      "path": "/gwc/rest/gridsets.json",
+      "methods": [
+        "GET"
+      ],
+      "group": "타일"
+    },
+    {
+      "path": "/gwc/rest/gridsets/{name}",
+      "methods": [
+        "GET",
+        "PUT",
+        "POST",
+        "DELETE"
+      ],
+      "group": "타일"
+    },
+    {
+      "path": "/rest/resource",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/resource/{*resource_path}",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/security/acl/catalog",
+      "methods": [
+        "GET",
+        "PUT"
+      ],
+      "group": "보안"
+    },
+    {
+      "path": "/rest/security/acl/catalog.json",
+      "methods": [
+        "GET",
+        "PUT"
+      ],
+      "group": "보안"
+    },
+    {
+      "path": "/rest/security/acl/catalog.xml",
+      "methods": [
+        "GET",
+        "PUT"
+      ],
+      "group": "보안"
+    },
+    {
+      "path": "/rest/security/acl/layers",
+      "methods": [
+        "GET",
+        "POST",
+        "PUT"
+      ],
+      "group": "보안"
+    },
+    {
+      "path": "/rest/security/acl/layers.json",
+      "methods": [
+        "GET",
+        "POST",
+        "PUT"
+      ],
+      "group": "보안"
+    },
+    {
+      "path": "/rest/security/acl/layers.xml",
+      "methods": [
+        "GET",
+        "POST",
+        "PUT"
+      ],
+      "group": "보안"
+    },
+    {
+      "path": "/rest/security/acl/layers/{rule}",
+      "methods": [
+        "DELETE"
+      ],
+      "group": "보안"
+    },
+    {
+      "path": "/rest/security/roles/role/{role}",
+      "methods": [
+        "POST",
+        "DELETE"
+      ],
+      "group": "보안"
+    },
+    {
+      "path": "/rest/security/roles/role/{role}/user/{user}",
+      "methods": [
+        "POST",
+        "DELETE"
+      ],
+      "group": "보안"
+    },
+    {
+      "path": "/rest/security/roles/role/{role}/group/{group}",
+      "methods": [
+        "POST",
+        "DELETE"
+      ],
+      "group": "보안"
+    },
+    {
+      "path": "/rest/security/roles/group/{group}",
+      "methods": [
+        "GET"
+      ],
+      "group": "보안"
+    },
+    {
+      "path": "/rest/security/usergroup/user/{user}",
+      "methods": [
+        "POST",
+        "DELETE"
+      ],
+      "group": "보안"
+    },
+    {
+      "path": "/rest/security/usergroup/user/{user}/authkey",
+      "methods": [
+        "POST",
+        "DELETE"
+      ],
+      "group": "보안"
+    },
+    {
+      "path": "/rest/security/usergroup/user/{user}/group/{group}",
+      "methods": [
+        "POST",
+        "DELETE"
+      ],
+      "group": "보안"
+    },
+    {
+      "path": "/rest/security/usergroup/group/{group}",
+      "methods": [
+        "POST",
+        "DELETE"
+      ],
+      "group": "보안"
+    },
+    {
+      "path": "/rest/security/roles",
+      "methods": [
+        "GET"
+      ],
+      "group": "보안"
+    },
+    {
+      "path": "/rest/security/roles.json",
+      "methods": [
+        "GET"
+      ],
+      "group": "보안"
+    },
+    {
+      "path": "/rest/security/roles.xml",
+      "methods": [
+        "GET"
+      ],
+      "group": "보안"
+    },
+    {
+      "path": "/rest/security/roles/user/{user}",
+      "methods": [
+        "GET"
+      ],
+      "group": "보안"
+    },
+    {
+      "path": "/rest/security/usergroup/users",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "보안"
+    },
+    {
+      "path": "/rest/security/usergroup/users.json",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "보안"
+    },
+    {
+      "path": "/rest/security/usergroup/users.xml",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "보안"
+    },
+    {
+      "path": "/rest/security/usergroup/groups",
+      "methods": [
+        "GET"
+      ],
+      "group": "보안"
+    },
+    {
+      "path": "/rest/security/usergroup/groups.json",
+      "methods": [
+        "GET"
+      ],
+      "group": "보안"
+    },
+    {
+      "path": "/rest/security/usergroup/groups.xml",
+      "methods": [
+        "GET"
+      ],
+      "group": "보안"
+    },
+    {
+      "path": "/rest/urlchecks",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "보안"
+    },
+    {
+      "path": "/rest/urlchecks.json",
+      "methods": [
+        "GET"
+      ],
+      "group": "보안"
+    },
+    {
+      "path": "/rest/urlchecks.xml",
+      "methods": [
+        "GET"
+      ],
+      "group": "보안"
+    },
+    {
+      "path": "/rest/urlchecks.html",
+      "methods": [
+        "GET"
+      ],
+      "group": "보안"
+    },
+    {
+      "path": "/rest/urlchecks/{name}",
+      "methods": [
+        "GET",
+        "PUT",
+        "DELETE"
+      ],
+      "group": "보안"
+    },
+    {
+      "path": "/rest/security/usergroup/user/{user}/groups",
+      "methods": [
+        "GET"
+      ],
+      "group": "보안"
+    },
+    {
+      "path": "/rest/security/usergroup/user/{user}/groups.json",
+      "methods": [
+        "GET"
+      ],
+      "group": "보안"
+    },
+    {
+      "path": "/rest/security/usergroup/user/{user}/groups.xml",
+      "methods": [
+        "GET"
+      ],
+      "group": "보안"
+    },
+    {
+      "path": "/rest/security/usergroup/group/{group}/users",
+      "methods": [
+        "GET"
+      ],
+      "group": "보안"
+    },
+    {
+      "path": "/rest/security/usergroup/group/{group}/users.json",
+      "methods": [
+        "GET"
+      ],
+      "group": "보안"
+    },
+    {
+      "path": "/rest/security/usergroup/group/{group}/users.xml",
+      "methods": [
+        "GET"
+      ],
+      "group": "보안"
+    },
+    {
+      "path": "/rest/services/wms/settings.json",
+      "methods": [
+        "GET",
+        "PUT"
+      ],
+      "group": "서비스"
+    },
+    {
+      "path": "/rest/services/wms/settings.xml",
+      "methods": [
+        "GET",
+        "PUT"
+      ],
+      "group": "서비스"
+    },
+    {
+      "path": "/rest/services/wms/settings",
+      "methods": [
+        "GET",
+        "PUT"
+      ],
+      "group": "서비스"
+    },
+    {
+      "path": "/rest/services/wfs/settings.json",
+      "methods": [
+        "GET",
+        "PUT"
+      ],
+      "group": "서비스"
+    },
+    {
+      "path": "/rest/services/wfs/settings.xml",
+      "methods": [
+        "GET",
+        "PUT"
+      ],
+      "group": "서비스"
+    },
+    {
+      "path": "/rest/services/wfs/settings",
+      "methods": [
+        "GET",
+        "PUT"
+      ],
+      "group": "서비스"
+    },
+    {
+      "path": "/rest/services/wmts/settings.json",
+      "methods": [
+        "GET",
+        "PUT"
+      ],
+      "group": "서비스"
+    },
+    {
+      "path": "/rest/services/wmts/settings.xml",
+      "methods": [
+        "GET",
+        "PUT"
+      ],
+      "group": "서비스"
+    },
+    {
+      "path": "/rest/services/wmts/settings",
+      "methods": [
+        "GET",
+        "PUT"
+      ],
+      "group": "서비스"
+    },
+    {
+      "path": "/rest/services/wcs/settings.json",
+      "methods": [
+        "GET",
+        "PUT"
+      ],
+      "group": "서비스"
+    },
+    {
+      "path": "/rest/services/wcs/settings.xml",
+      "methods": [
+        "GET",
+        "PUT"
+      ],
+      "group": "서비스"
+    },
+    {
+      "path": "/rest/services/wcs/settings",
+      "methods": [
+        "GET",
+        "PUT"
+      ],
+      "group": "서비스"
+    },
+    {
+      "path": "/rest/workspaces.json",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces.xml",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{name}",
+      "methods": [
+        "GET",
+        "PUT",
+        "DELETE"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/namespaces.json",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/namespaces.xml",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/namespaces/{prefix}",
+      "methods": [
+        "GET",
+        "PUT",
+        "DELETE"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/datastores.json",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/datastores.xml",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/datastores/{name}",
+      "methods": [
+        "GET",
+        "PUT",
+        "DELETE"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/datastores/{store}/featuretypes.json",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/datastores/{store}/sqlview-preview.json",
+      "methods": [
+        "POST"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/datastores/{store}/featuretypes.xml",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/datastores/{store}/featuretypes/{name}",
+      "methods": [
+        "GET",
+        "PUT",
+        "DELETE"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/layers.json",
+      "methods": [
+        "GET"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/layers.xml",
+      "methods": [
+        "GET"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/layers/{name}",
+      "methods": [
+        "GET",
+        "PUT",
+        "DELETE"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/styles",
+      "methods": [
+        "POST"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/styles.json",
+      "methods": [
+        "GET"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/styles.xml",
+      "methods": [
+        "GET"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/styles/{name}",
+      "methods": [
+        "GET",
+        "PUT",
+        "DELETE"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/styles.json",
+      "methods": [
+        "GET"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/styles.xml",
+      "methods": [
+        "GET"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/styles",
+      "methods": [
+        "POST"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/styles/{name}",
+      "methods": [
+        "GET",
+        "PUT",
+        "DELETE"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/layergroups.json",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/layergroups.xml",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/layergroups/{name}",
+      "methods": [
+        "GET",
+        "PUT",
+        "DELETE"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/layergroups.json",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/layergroups.xml",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/layergroups/{name}",
+      "methods": [
+        "GET",
+        "PUT",
+        "DELETE"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/settings",
+      "methods": [
+        "GET"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/settings.json",
+      "methods": [
+        "GET"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/settings.xml",
+      "methods": [
+        "GET"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/settings.html",
+      "methods": [
+        "GET"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/templates",
+      "methods": [
+        "GET"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/templates.html",
+      "methods": [
+        "GET"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/templates.json",
+      "methods": [
+        "GET"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/templates.xml",
+      "methods": [
+        "GET"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/templates/{template}",
+      "methods": [
+        "GET"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/coveragestores.json",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/coveragestores.xml",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/coveragestores/{name}",
+      "methods": [
+        "GET",
+        "PUT",
+        "DELETE"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/coveragestores/{store}/coverages.json",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/coveragestores/{store}/coverages.xml",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/coveragestores/{store}/coverages/{name}",
+      "methods": [
+        "GET",
+        "PUT",
+        "DELETE"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/wmsstores.json",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/wmsstores.xml",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/wmsstores/{name}",
+      "methods": [
+        "GET",
+        "PUT",
+        "DELETE"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/wmslayers.json",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/wmslayers.xml",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/wmslayers/{name}",
+      "methods": [
+        "GET",
+        "PUT",
+        "DELETE"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/wmsstores/{store}/wmslayers.json",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/wmsstores/{store}/wmslayers.xml",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/wmsstores/{store}/wmslayers/{name}",
+      "methods": [
+        "GET",
+        "PUT",
+        "DELETE"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/wfsstores.json",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/wfsstores.xml",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/wfsstores/{name}",
+      "methods": [
+        "GET",
+        "PUT",
+        "DELETE"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/datastores/{store}/{file}",
+      "methods": [
+        "PUT"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/coveragestores/{store}/{file}",
+      "methods": [
+        "PUT"
+      ],
+      "group": "카탈로그"
+    }
+  ]
+}

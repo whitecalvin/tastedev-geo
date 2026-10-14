@@ -1,6 +1,12 @@
 # TasteGeo implementation status
 
-## Current 0.2.5 edit-session recovery — 2026-10-15
+## Current 0.2.6 REST help and sample testing — 2026-10-15
+
+Baseline `de00bcc` plus uncommitted source-bound changes is DEV_VERIFIED_REST_HELP. Admin help exposes 171 native REST/GWC REST route/method definitions, authentication, resource examples, response/error guidance and Markdown download. Twenty-five read and three explicit workspace CRUD samples use the selected connection with server-side role, owner, connection, name and size checks. Fixed JSON detail suffixes, control accessibility names and mobile header/response-grid overflow.
+
+Admin 236 distinct unit cases PASS with unchanged-case reuse and failed/changed cases resumed; full lint plus changed-file lint and final production build/TypeScript PASS. Twelve real isolated native/production-Admin browser cases verify actual CRUD/errors, viewer denial, connection/input/size guards, help/search/download and dark/light/390px rendering. Owned processes stopped and fixtures/evidence preserved. The reused native artifact is explicitly 0.2.4; current Admin/source is 0.2.6. Router presence is not live acceptance of all 171 routes or all 28 samples. [Exact result/checkpoint](resources/guides/rest-help-20261015/RESULT.ko.md). No installer/package, operational, independent QA, Git or release action.
+
+## Historical 0.2.5 edit-session recovery — 2026-10-15
 
 - Baseline `483fe31` plus uncommitted source identified in the [result/checkpoint](resources/guides/edit-session-recovery-20261015/RESULT.ko.md) is DEV_VERIFIED_EDIT_SESSION_RECOVERY. Account/issuer-scoped browser-tab drafts preserve pending changes, originals, selection and unapplied fields across RP expiration/relogin. Old unowned drafts are preserved without automatic adoption. Account changes hide/reload the UI; scoped stale writes are refused before WFS processing.
 - New owned PostGIS/Keycloak and production Admin with the hash-verified 0.2.4 native Server verify 10 primary scenarios including actual 303.77-second RP expiry and expired-cookie 401, account separation/409, relogin restoration and conflict/overwrite/DB readback. Six final-build scenarios verify raw-only recovery/original conflict, conflict/all/input discard, light-theme keyboard action and live account change on focus. The fixture has no WMS default style; captures do not qualify map/legend rendering.

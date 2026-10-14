@@ -52,6 +52,10 @@ export const navGroups: NavGroup[] = [
     { href: '/admin/system/backup', label: k('백업 · 복원'), icon: DatabaseBackup },
     { href: '/admin/system/operations', label: k('운영 작업'), icon: Wrench },
   ] },
+  { key: 'help', label: k('도움말'), icon: BookOpen, scope: 'app', items: [
+    { href: '/admin/help', label: k('도움말'), icon: BookOpen },
+    { href: '/admin/help/rest-api', label: k('REST API 문서'), icon: FileCode2 },
+  ] },
 ];
 
 /** 앱 단위 화면(연결과 상관없음) — 레일 맨 아래 단추. 주소는 그대로 /admin/system/account. */
@@ -78,5 +82,5 @@ export function groupOfPath(pathname: string) {
 }
 
 export function itemOfPath(pathname: string) {
-  return navItems.find((item) => isActivePath(item.href, pathname));
+  return [...navItems].sort((a, b) => b.href.length - a.href.length).find((item) => isActivePath(item.href, pathname));
 }

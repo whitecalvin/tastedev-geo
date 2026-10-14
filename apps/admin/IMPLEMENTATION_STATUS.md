@@ -1,6 +1,12 @@
 # TasteGeo Admin Implementation Status
 
-## Current 0.2.5 edit-session recovery — 2026-10-15
+## Current 0.2.6 REST help — 2026-10-15
+
+DEV_VERIFIED_REST_HELP on `de00bcc` plus uncommitted source hashes: toolbar/menu/palette help, searchable native REST reference (171 routes), authentication/request/response/error guidance and Markdown export. Samples are 25 reads and workspace POST/PUT/DELETE, with explicit mutation confirmation, server-side roles/owner/connection/validated parameters, bounded request/response and credential-safe display. JSON detail suffix, select accessible names and narrow header/grid defects are fixed.
+
+Admin 236 distinct unit cases, applicable lint and final production build/types PASS with change-scoped reuse. Twelve actual isolated native/production-Admin browser cases include viewer direct write refusal, CRUD/409/404, bad/stale/oversized/unconfirmed requests, download and dark/light/390px. Native 0.2.4 is reused separately from current 0.2.6 Admin. Actual operation evidence covers those scenarios, not every registry entry/sample/backend. Runtimes stopped, owned fixture/evidence preserved; no operational/package/installer/QA/Git scope. [Result and input/artifact identities](../../resources/guides/rest-help-20261015/RESULT.ko.md).
+
+## Historical 0.2.5 edit-session recovery — 2026-10-15
 
 Baseline `483fe31` plus uncommitted source hashes is DEV_VERIFIED_EDIT_SESSION_RECOVERY. Owner/issuer/connection/page-scoped sessionStorage retains changes, originals, selection and unapplied attribute fields. RP expiry redirects to the same page's login return path; actual SSO renewal restores the work. Account changes hide/reload the UI, and stale scoped writes return ACCOUNT_CHANGED without mutation. Original values survive restoration so existing locked WFS conflict handling remains authoritative. Field/all/conflict discard clears raw drafts; raw-only input has its own discard control. Storage failures warn instead of silently implying persistence.
 

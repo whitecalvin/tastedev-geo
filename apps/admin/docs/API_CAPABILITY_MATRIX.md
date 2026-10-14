@@ -1,5 +1,11 @@
 # TasteGeo-Rust API Capability Matrix
 
+## Current REST help — 2026-10-15
+
+현재 정본 라우터는 저장소 루트 `crates/tastegeo-server/src/lib.rs::router`입니다. [REST API 문서](REST_API.ko.md)와 Admin `/admin/help/rest-api`에서 현재 171개 REST/GWC REST 경로·메서드, 요청·응답·인증·오류를 확인할 수 있습니다. `scripts/generate-rest-reference.mjs --check`로 라우터와 목록을 대조합니다. 실행 샘플은 조회 25개와 워크스페이스 생성·이름 변경·삭제 3개로 제한하고 실제 연결에서 명시적으로 실행합니다. 아래 2026-08-27 표는 당시 MVP 범위의 역사 기록이며 현재 전체 API 범위 판정에 사용하지 않습니다.
+
+## Historical MVP matrix — 2026-08-27
+
 정본: `rust/crates/server/src/lib.rs`의 Axum route와 `rust/crates/rest-api/src/lib.rs`의 JSON 계약. 2026-08-27 현재 소스 기준입니다.
 
 | 영역 | TasteGeo-Rust 경로 | Method | Admin 기능 | 상태 |

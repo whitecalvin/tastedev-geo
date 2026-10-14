@@ -34,18 +34,18 @@ export function ServerSwitcher({ status, compact = false }: { status: ServerStat
   }, [open]);
 
   return (
-    <div className="relative" ref={areaRef}>
+    <div className={compact ? 'relative min-w-0 flex-1' : 'relative'} ref={areaRef}>
       <button
         type="button"
         onClick={() => setOpen((was) => !was)}
         aria-haspopup="listbox"
         aria-expanded={open}
         title={current ? t('{0} · {1} — 눌러 연결 바꾸기', current.name, current.baseUrl) : t('연결 고르기')}
-        className={`flex items-center gap-2 rounded-md border border-[var(--line-soft)] bg-[var(--bg)] px-2.5 text-[13px] ${compact ? 'h-9' : 'h-[28px]'} hover:border-muted`}
+        className={`flex items-center gap-2 rounded-md border border-[var(--line-soft)] bg-[var(--bg)] px-2.5 text-[13px] ${compact ? 'h-9 w-full min-w-0' : 'h-[28px]'} hover:border-muted`}
       >
         <StatusDot status={status} />
         {current ? <KindIcon kind={current.kind} size={14} /> : null}
-        <span className={`truncate ${compact ? 'max-w-[9rem]' : 'max-w-[14rem]'}`}>{current?.name ?? t('연결')}</span>
+        <span className={`truncate ${compact ? 'min-w-0 flex-1 text-left' : 'max-w-[14rem]'}`}>{current?.name ?? t('연결')}</span>
         <ChevronDown size={13} aria-hidden="true" className="text-muted" />
       </button>
       {open ? (
