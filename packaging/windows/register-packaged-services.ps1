@@ -6,7 +6,16 @@ param(
 
     [string]$InstallRoot = $PSScriptRoot,
 
-    [string]$DataRoot = (Join-Path $env:ProgramData 'TASTEGEO')
+    [string]$DataRoot = (Join-Path $env:ProgramData 'TASTEGEO'),
+
+    [ValidatePattern('^[a-z0-9][a-z0-9-]{2,31}$')]
+    [string]$IsolationId,
+
+    [ValidateRange(1024, 65535)]
+    [int]$AdminPort = 6740,
+
+    [ValidatePattern('^127\.0\.0\.1:[0-9]{4,5}$')]
+    [string]$ServerListen = '127.0.0.1:8081'
 )
 
 # TASTEGEO 설치본의 Windows 서비스 두 개를 등록 · 해제한다. MSI(WiX CustomAction) · NSIS(nsExec) 설치 프로그램이 부르고,
@@ -20,8 +29,6 @@ param(
 # 이미 있는 설정은 건드리지 않는다(업그레이드 · 재설치). Windows PowerShell 5.1 에서도 돌아야 한다(MSI 가 powershell.exe 로 부른다).
 
 $ErrorActionPreference = 'Stop'
-$AdminPort = 6740
-$ServerListen = '127.0.0.1:8081'
 
 function Assert-Administrator {
     $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
@@ -42,6 +49,7 @@ function Read-ServiceName([string]$Path, [string]$Expected) {
 }
 
 function Remove-LegacyServices {
+    if ($IsolationId) { return }
     # 옛 ZIP/NSSM 설치가 만든 TasteGeo는 실행 파일 소유권이 맞을 때만 정리한다.
     if (Get-Service -Name 'TasteGeo' -ErrorAction SilentlyContinue) {
         $legacyApplication = [string](Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\TasteGeo\Parameters' -Name Application -ErrorAction Stop).Application
@@ -54,9 +62,31 @@ function Remove-LegacyServices {
     }
     foreach ($pattern in @('tastegeo_admin_*', 'tastegeo_server_*')) {
         foreach ($legacy in @(Get-Service -Name $pattern -ErrorAction SilentlyContinue)) {
+            Assert-ServiceOwnership $legacy.Name
             Remove-PackagedService $legacy.Name
         }
     }
+}
+
+function Assert-ServiceOwnership([string]$Name) {
+    if (-not (Get-Service -Name $Name -ErrorAction SilentlyContinue)) { return }
+    $record = Get-CimInstance Win32_Service -Filter "Name='$Name'" -ErrorAction Stop
+    $role = if ($Name -match 'admin') { 'admin' } else { 'server' }
+    $expectedHost = Join-Path $installPath 'tastegeo-service.exe'
+    $expectedSpec = Join-Path (Join-Path $dataPath 'services') ($role + '.json')
+    $expectedCommand = '"{0}" __windows-service "{1}"' -f $expectedHost, $expectedSpec
+    if ([string]$record.PathName -ieq $expectedCommand) { return }
+    # NSSM legacy ownership must include the installation directory for Node too.
+    if (-not $IsolationId -and ($Name -eq 'TasteGeo' -or $Name -match '^tastegeo_(admin|server)_')) {
+        $parameters = Get-ItemProperty -LiteralPath "HKLM:\SYSTEM\CurrentControlSet\Services\$Name\Parameters" -ErrorAction Stop
+        if ($role -eq 'server' -and [string]$parameters.Application -ieq (Join-Path $installPath 'tastegeo-server.exe')) { return }
+        $nodePath = (Get-Command node.exe -ErrorAction Stop | Select-Object -First 1).Source
+        $adminArguments = '^(?:--env-file="[^"]+"\s+)?"' + [regex]::Escape((Join-Path $installPath 'admin\server.js')) + '"$'
+        if ($role -eq 'admin' -and [string]$parameters.Application -ieq $nodePath -and
+            [string]$parameters.AppDirectory -ieq (Join-Path $installPath 'admin') -and
+            [string]$parameters.AppParameters -match $adminArguments) { return }
+    }
+    throw "Service ownership does not match this installation: $Name"
 }
 
 function Set-LocalServiceAccount([string]$Name) {
@@ -95,6 +125,7 @@ function Set-ServiceConfiguration([string]$Name, [string]$BinaryPath, [string]$S
 }
 
 function Remove-PackagedService([string]$Name) {
+    Assert-ServiceOwnership $Name
     $service = Get-Service -Name $Name -ErrorAction SilentlyContinue
     if ($null -eq $service) { return }
     if ($service.Status -ne [System.ServiceProcess.ServiceControllerStatus]::Stopped) {
@@ -151,6 +182,21 @@ foreach ($requiredPath in @($serverNameFile, $adminNameFile)) {
 }
 $serverServiceName = Read-ServiceName $serverNameFile 'tastegeo-server'
 $adminServiceName = Read-ServiceName $adminNameFile 'tastegeo-admin'
+if ($IsolationId) {
+    if ($dataPath -ieq [IO.Path]::GetFullPath((Join-Path $env:ProgramData 'TASTEGEO')) -or
+        $AdminPort -eq 6740 -or $ServerListen -eq '127.0.0.1:8081') {
+        throw 'Isolated installation requires a separate DataRoot and explicit non-production ports.'
+    }
+    $serverServiceName += '-' + $IsolationId
+    $adminServiceName += '-' + $IsolationId
+}
+# Validate every candidate before any service, configuration or ACL mutation.
+$candidates = @($serverServiceName, $adminServiceName)
+if (-not $IsolationId) {
+    $candidates += 'TasteGeo'
+    $candidates += @(Get-Service -Name 'tastegeo_admin_*', 'tastegeo_server_*' -ErrorAction SilentlyContinue | ForEach-Object { $_.Name })
+}
+foreach ($candidate in $candidates) { Assert-ServiceOwnership $candidate }
 
 if ($Action -eq 'Uninstall') {
     Remove-PackagedService $adminServiceName
@@ -183,6 +229,14 @@ if (-not (Test-Path -LiteralPath $nodeExecutable -PathType Leaf) -or
 }
 
 # 폴더 — 설정 · 첫 설정은 관리자만 고치고, 데이터 · 캐시 · 상태 · 기록은 서비스 계정(LocalService)이 쓴다.
+# Running services must release the old payload before an upgrade is configured.
+foreach ($name in @($adminServiceName, $serverServiceName)) {
+    $existing = Get-Service -Name $name -ErrorAction SilentlyContinue
+    if ($existing -and $existing.Status -ne [System.ServiceProcess.ServiceControllerStatus]::Stopped) {
+        Stop-Service -Name $name -ErrorAction Stop
+        $existing.WaitForStatus([System.ServiceProcess.ServiceControllerStatus]::Stopped, [TimeSpan]::FromSeconds(30))
+    }
+}
 $configurationRoot = Join-Path $dataPath 'config'
 $serviceRoot = Join-Path $dataPath 'services'
 $logRoot = Join-Path $dataPath 'logs'

@@ -1,6 +1,12 @@
 # TasteGeo Admin Implementation Status
 
-## Current 0.2.4 recovered SSO evidence — 2026-10-14
+## Current 0.2.4 installed isolated integration — 2026-10-14
+
+Baseline `5e3e179` retains unchanged Admin source. Original production inputs 396/396 and the reused standalone entry hash match; no Admin rebuild or duplicate unit/lint suite is required. Actual LocalService-hosted Admin with owned native/PostGIS/Keycloak verifies drawing/attribute apply/save, two separate browser processes' conflict warning/draft retention/explicit overwrite/discard, viewer write refusal, atomic rollback and real 300-second expiry with an explicitly sent stale cookie followed by SSO relogin. Dark/light conflict captures and exact source/artifact identities are in the [integration result/checkpoint](../../resources/guides/windows-integrated-20261014/RESULT.ko.md).
+
+The service host initially inherited a machine data-directory override and read an existing file catalog; no operational writes occurred. Host environment filtering fixes that isolation failure, and successful editing uses the qa-only catalog. Owned services are removed and DB/IdP stopped with fixture/config/data hashes retained. MSI/NSIS UI, different-version upgrades and release/QA approval are not asserted.
+
+## Historical 0.2.4 recovered SSO evidence — 2026-10-14
 
 Source `7940443` contains the SSO fixes. Original browser result JSON/logs, lint log, gate metadata and Admin input manifests are restored with exact pre-deletion SHA-256 matches. Original raw unit/build logs and the earlier runtime artifact are unavailable. Only the Admin production artifact required for new current-state captures and the missing RP-expiry record is regenerated. [Recovery result](../../resources/guides/evidence-recovery-20261014/RESULT.ko.md) records historical reuse and new evidence separately; no unrelated tests or native rebuild are repeated.
 

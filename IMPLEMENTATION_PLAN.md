@@ -1,6 +1,12 @@
 # TasteGeo implementation plan
 
-## Current SSO evidence recovery work unit — 2026-10-14
+## Current isolated Windows service integration work unit — 2026-10-14
+
+Baseline `5e3e179` / 0.2.4 plus source-bound service-host and installer fixes is DEV_VERIFIED_ISOLATED_WINDOWS_SERVICE_INTEGRATION. Actual SCM registration/restart/reinstall/removal, independent-browser editing/conflict resolution, actual PostGIS rollback, actual Keycloak login and 300-second RP expiry/relogin are verified. Preserve the [result and checkpoint](resources/guides/windows-integrated-20261014/RESULT.ko.md); unchanged Server/Admin builds and hash-verified SSO evidence are reused. Only the changed Windows service host is rebuilt and tested.
+
+The initial inherited ambient file catalog read is a diagnosed isolation failure, with no operational writes; its state and backup are retained. Product environment inheritance is now filtered and the successful editing gates use only the owned qa catalog. Owned services are removed, test DB/IdP stopped and fixtures preserved. Next separate scopes are MSI/NSIS UI and version-to-version installer migration, exact signed candidate QA, consuming GIS/print clients and release acceptance. Do not repeat successful current gates or restart historical official suites automatically.
+
+## Historical SSO evidence recovery work unit — 2026-10-14
 
 Preserve baseline `7940443`, use product resources only, prove the deletion cause, restore recoverable original bytes using the preserved migration SHA-256 manifest, and reacquire only unrecoverable SSO evidence. Forty-one historical assertions and original input identities are recovered; reuse them. Rebuild only the deleted Admin runtime required for current captures and the actual 300-second RP expiry gate. Do not regenerate historical DB fixtures or rerun unaffected key rotation/unit/lint/Rust gates. Exact accounting is in the [recovery result](resources/guides/evidence-recovery-20261014/RESULT.ko.md).
 

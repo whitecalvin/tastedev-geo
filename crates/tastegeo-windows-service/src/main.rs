@@ -15,6 +15,38 @@ use serde::Deserialize;
 
 const SERVICE_ARGUMENT: &str = "__windows-service";
 
+fn application_environment(name: &std::ffi::OsStr) -> bool {
+    let name = name.to_string_lossy().to_ascii_uppercase();
+    [
+        "GEOSERVER_",
+        "TASTEGEO_",
+        "POSTGIS_",
+        "NEXT_PUBLIC_",
+        "KC_",
+        "PG",
+    ]
+    .iter()
+    .any(|prefix| name.starts_with(prefix))
+        || matches!(
+            name.as_str(),
+            "DATABASE_URL" | "NODE_ENV" | "NODE_OPTIONS" | "PORT" | "HOSTNAME"
+        )
+}
+
+fn configure_child_environment(
+    command: &mut std::process::Command,
+    entries: Vec<(String, String)>,
+) {
+    // Keep Windows infrastructure (PATH/SystemRoot), but only the service's own
+    // environment file may select product data, databases and authentication.
+    for (name, _) in std::env::vars_os() {
+        if application_environment(&name) {
+            command.env_remove(name);
+        }
+    }
+    command.envs(entries);
+}
+
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct WindowsServiceSpec {
@@ -166,7 +198,7 @@ mod host {
         service_dispatcher,
     };
 
-    use super::{WindowsServiceSpec, parse_environment_file};
+    use super::{WindowsServiceSpec, configure_child_environment, parse_environment_file};
 
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     const SERVICE_TYPE: ServiceType = ServiceType::OWN_PROCESS;
@@ -223,11 +255,11 @@ mod host {
             .stdout(Stdio::from(stdout))
             .stderr(Stdio::from(stderr))
             .creation_flags(CREATE_NO_WINDOW);
-        if let Some(environment_file) = &spec.environment_file {
-            for (name, value) in parse_environment_file(&fs::read_to_string(environment_file)?)? {
-                command.env(name, value);
-            }
-        }
+        let entries = spec.environment_file.as_ref().map_or_else(
+            || Ok(Vec::new()),
+            |path| parse_environment_file(&fs::read_to_string(path)?),
+        )?;
+        configure_child_environment(&mut command, entries);
         let mut child = command.spawn()?;
         status_handle.set_service_status(service_status(
             ServiceState::Running,
@@ -326,9 +358,51 @@ mod host {
 
 #[cfg(test)]
 mod tests {
-    use super::{WindowsServiceSpec, parse_environment_file, validate_spec};
+    use super::{
+        WindowsServiceSpec, application_environment, configure_child_environment,
+        parse_environment_file, validate_spec,
+    };
     use std::{fs, path::PathBuf};
     use tempfile::tempdir;
+
+    #[test]
+    fn product_environment_is_removed_without_removing_windows_infrastructure() {
+        for name in [
+            "GEOSERVER_DATA_DIR",
+            "geoserver_rs_config_file",
+            "POSTGIS_URL",
+            "TASTEGEO_OIDC_ISSUER",
+            "PGPASSWORD",
+            "NEXT_PUBLIC_SITE_URL",
+            "NODE_OPTIONS",
+        ] {
+            assert!(application_environment(std::ffi::OsStr::new(name)));
+        }
+        for name in ["PATH", "SystemRoot", "ProgramData", "TEMP", "USERPROFILE"] {
+            assert!(!application_environment(std::ffi::OsStr::new(name)));
+        }
+    }
+
+    #[test]
+    fn explicit_service_environment_is_applied_after_inherited_removals() {
+        let mut command = std::process::Command::new("unused.exe");
+        configure_child_environment(
+            &mut command,
+            vec![("GEOSERVER_DATA_DIR".to_owned(), "owned-data".to_owned())],
+        );
+        let found = command
+            .get_envs()
+            .find(|(name, _)| *name == "GEOSERVER_DATA_DIR");
+        assert_eq!(
+            found.map(|(_, value)| value),
+            Some(Some(std::ffi::OsStr::new("owned-data")))
+        );
+        for (name, value) in command.get_envs() {
+            if name != "GEOSERVER_DATA_DIR" && application_environment(name) {
+                assert!(value.is_none());
+            }
+        }
+    }
 
     #[test]
     fn accepts_existing_absolute_service_paths() {

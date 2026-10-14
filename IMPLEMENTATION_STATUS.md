@@ -1,5 +1,13 @@
 # TasteGeo implementation status
 
+## Current 0.2.4 isolated Windows service integration — 2026-10-14
+
+- Baseline `5e3e179` plus current source hashes in the [integration checkpoint](resources/guides/windows-integrated-20261014/checkpoint.json) is DEV_VERIFIED_ISOLATED_WINDOWS_SERVICE_INTEGRATION. Actual SCM services use a qa-only suffix, owned resources paths, LocalService and loopback ports; operational service names are not changed.
+- Fixed service ownership preflight, running-service restart during reinstall, and inherited application environment contamination. Initial existing file catalog reads occurred without operational writes; that failed isolation receipt/state is preserved and excluded from successful editing evidence. The fixed host starts with the owned qa catalog.
+- Installed Server/Admin/PostGIS/Keycloak verify editing CRUD, stale-save 409, explicit overwrite, atomic rollback, actual UI drawing/saving, two-browser conflict/draft/overwrite/discard in dark/light observations, actual 300-second expired-cookie refusal and SSO relogin. Actual foreign-path uninstall refuses mutation; removal preserves 14 file hashes and exact DB row bytes. Owned services and DB/IdP are stopped/removed; fixtures remain.
+- Admin inputs 396/396, original critical SSO record hashes and unchanged native/Admin artifact identities support reuse. Only tastegeo-windows-service is rebuilt: Debug/Release 5/5 each, Clippy and Release build pass; PowerShell contracts/ownership regression pass. See [result and limitations](resources/guides/windows-integrated-20261014/RESULT.ko.md).
+- Scripted SCM and same-version replacement/reinstall are development verified. MSI/NSIS UI, different-version installer migration, signed candidate packaging/publication and independent QA remain separate. Version remains 0.2.4; no commit/push is part of this work unit.
+
 ## GEO cross-platform service naming — 2026-10-14
 
 - Windows registration/display names and Linux unit basenames are `tastegeo-server` and `tastegeo-admin`. Corrected remaining manual/NSSM installer defaults and Linux package metadata; legacy names remain only for compatibility removal with ownership checks.

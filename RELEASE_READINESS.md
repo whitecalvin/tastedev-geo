@@ -1,6 +1,12 @@
 # TasteGeo release readiness
 
-## Current SSO evidence availability — 2026-10-14
+## Current isolated Windows installation integration — 2026-10-14
+
+Baseline `5e3e179` / 0.2.4 plus the current service-host/installer fixes has [source/artifact-bound development evidence](resources/guides/windows-integrated-20261014/RESULT.ko.md) for actual SCM registration, restart, same-version reinstall, foreign ownership refusal, removal and file/DB preservation, with installed editing/conflict/expiry/relogin workflows. Only the changed service host is rebuilt; unchanged native/Admin and verified historical SSO records are reused. Initial ambient file catalog reads were an isolation failure with no operational writes and are excluded from success evidence; the fixed host uses an owned qa catalog. Owned runtimes are shut down and fixtures preserved.
+
+This does not qualify MSI/NSIS UI or different-version installer migration, a signed/published package, independent QA, operational data procedures or final release acceptance. New host bytes require their own future package/signature binding. Version remains 0.2.4 and historical packages are not promoted by version equality.
+
+## Historical SSO evidence availability — 2026-10-14
 
 Source `7940443` retains the committed SSO fixes. [Recovery result](resources/guides/evidence-recovery-20261014/RESULT.ko.md) distinguishes original records restored by SHA-256 from new RP-expiry and screenshot evidence. Current source inputs and unchanged native artifact identities are verified against original records. The deleted Admin runtime is regenerated once with identical source inputs; recovered successful gates are reused. No release/package/signature/publication/installed-service acceptance is promoted by this recovery. Missing older DB fixtures and raw unit/build logs remain explicitly unavailable.
 
