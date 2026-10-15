@@ -1,6 +1,12 @@
 # TasteGeo Admin Implementation Status
 
-## Current 0.2.6 REST help — 2026-10-15
+## Current 0.2.7 REST publication help — 2026-10-15
+
+DEV_VERIFIED_REST_PUBLICATION on `bf3714b` plus current source hashes. REST help adds six PostGIS publication steps and actual request previews, explicit confirmation per step, durable per-account/connection records, same-account relogin recovery, per-record revision/file-lease conflicts, baseline review before style application and actual WFS/PNG checks. Native layer If-Match protects style application; Native datastore ETags catch hidden schema edits that public redaction conceals. Existing or ambiguous resources are refused, never adopted/deleted automatically. Missing Native support and legacy records without a datastore fingerprint fail closed.
+
+244 distinct Admin cases (229 unchanged cases + final 13 targeted + 2 server) and full/changed-file ESLint, final TypeScript/optimized build PASS. Thirteen real isolated browser cases include 300-second expiry, two browser processes, Native 200/412 conflict, viewer/stale account denial, intermediate failure recovery, final UI publication/map and account switching. Dark/light/390px UI evidence is retained against unchanged UI inputs. [Exact input/artifact/reuse boundaries](../../resources/guides/rest-publication-20261015/RESULT.ko.md). New Native and Admin 0.2.7 artifacts are separately bound; no installation/operational/independent QA/release/Git scope.
+
+## Historical 0.2.6 REST help — 2026-10-15
 
 DEV_VERIFIED_REST_HELP on `de00bcc` plus uncommitted source hashes: toolbar/menu/palette help, searchable native REST reference (171 routes), authentication/request/response/error guidance and Markdown export. Samples are 25 reads and workspace POST/PUT/DELETE, with explicit mutation confirmation, server-side roles/owner/connection/validated parameters, bounded request/response and credential-safe display. JSON detail suffix, select accessible names and narrow header/grid defects are fixed.
 

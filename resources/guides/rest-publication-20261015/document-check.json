@@ -1,0 +1,8 @@
+{
+  "pass": true,
+  "newScopeLinks": 13,
+  "scriptsSyntax": "PASS",
+  "powershellParse": "PASS",
+  "changedTextWhitespace": "PASS",
+  "scope": "Current/new sections only; historical missing SSO evidence links retained under their original historical availability notes"
+}

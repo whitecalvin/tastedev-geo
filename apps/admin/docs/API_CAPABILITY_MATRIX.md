@@ -2,6 +2,8 @@
 
 ## Current REST help — 2026-10-15
 
+0.2.7 구현: [단계별 PostGIS 레이어 발행](REST_PUBLICATION.ko.md). Admin 도움말에서 새 워크스페이스·저장소·피처 타입·스타일·조건부 레이어 갱신·WFS/WMS 확인을 실행하며 계정/연결별 발행 기록을 보존합니다. 실제 검증 범위는 제품 발행 작업 checkpoint를 따릅니다.
+
 현재 정본 라우터는 저장소 루트 `crates/tastegeo-server/src/lib.rs::router`입니다. [REST API 문서](REST_API.ko.md)와 Admin `/admin/help/rest-api`에서 현재 171개 REST/GWC REST 경로·메서드, 요청·응답·인증·오류를 확인할 수 있습니다. `scripts/generate-rest-reference.mjs --check`로 라우터와 목록을 대조합니다. 실행 샘플은 조회 25개와 워크스페이스 생성·이름 변경·삭제 3개로 제한하고 실제 연결에서 명시적으로 실행합니다. 아래 2026-08-27 표는 당시 MVP 범위의 역사 기록이며 현재 전체 API 범위 판정에 사용하지 않습니다.
 
 ## Historical MVP matrix — 2026-08-27

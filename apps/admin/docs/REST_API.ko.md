@@ -1,4 +1,6 @@
-# TASTEGEO 0.2.6 REST API
+# TASTEGEO 0.2.7 REST API
+
+Admin 도움말의 새 [REST 레이어 발행 흐름](REST_PUBLICATION.ko.md)은 PostGIS 등록부터 스타일 적용·피처 조회·지도 확인까지 단계별 실행, 충돌 처리 및 재로그인 복구를 제공합니다. 아래 기본 API 참고와 구분되는 업무 시나리오입니다.
 
 선택한 서버의 기본 URL 아래 경로입니다. JSON 요청은 Content-Type: application/json, 응답은 Accept: application/json을 사용합니다.
 

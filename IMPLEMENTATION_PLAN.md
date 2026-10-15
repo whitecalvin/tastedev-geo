@@ -1,6 +1,12 @@
 # TasteGeo implementation plan
 
-## Current REST help work unit — 2026-10-15
+## Current REST publication work unit — 2026-10-15
+
+DEV_VERIFIED_REST_PUBLICATION on `bf3714b` / 0.2.7 plus source hashes. Six explicit PostGIS REST publication stages, account/connection-bound durable progress, revision/file-lease conflict refusal, Native atomic layer If-Match, redacted datastore ETag comparison and failure/relogin recovery are implemented. Thirteen bounded isolated browser scenarios and applicable Native/Admin gates are recorded in [result/checkpoint](resources/guides/rest-publication-20261015/RESULT.ko.md). Existing resources and original DB rows are preserved; ambiguous create results and crashed leases require review instead of automatic adoption/removal. Owned runtimes stopped. No automatic installer/release/operational continuation.
+
+The current sample contract uses existing EPSG:4326 PostGIS tables and point/line/polygon SLD templates; actual backend/render qualification here uses points. Further CRS/backend, geometry, source-table migration, multi-node and crash/power-loss qualification require separate scoped evidence. Any later protocol/UI/source change invalidates only affected gates.
+
+## Historical REST help work unit — 2026-10-15
 
 DEV_VERIFIED_REST_HELP on `de00bcc` / 0.2.6 plus source-bound changes. Admin help documents the current native REST route/method registry, payload/error/authentication contracts, searchable reference and Markdown download. The bounded sample runner provides 25 reads and explicit workspace CRUD with role/owner/connection checks. [Result/checkpoint](resources/guides/rest-help-20261015/RESULT.ko.md) records 236 distinct Admin unit cases, changed-file lint, production builds/types and 12 real isolated browser scenarios, including corrected JSON suffixes and narrow UI. Runtimes are stopped and receipts/fixtures/earlier outputs retained. Future native router changes require registry generation/check; additional executable write examples need their own permission/payload contracts and owned verification. No automatic continuation into installer, operational, publication or all-endpoint acceptance work.
 

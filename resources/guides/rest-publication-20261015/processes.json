@@ -1,0 +1,25 @@
+{
+  "processes": [
+    {
+      "name": "server",
+      "file": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\rest-publication-20261015\\payload\\tastegeo-server-connection.exe",
+      "args": [],
+      "pid": 79012,
+      "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\rest-publication-20261015"
+    },
+    {
+      "name": "admin",
+      "file": "C:\\Program Files\\nodejs\\node.exe",
+      "args": [
+        "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\apps\\admin\\.runtime\\rest-publication-connection-20261015\\standalone\\server.cjs"
+      ],
+      "pid": 21712,
+      "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\apps\\admin\\.runtime\\rest-publication-connection-20261015\\standalone"
+    }
+  ],
+  "nativeSha256": "41fa2087efad03c599dc868e0b255df9651424949c3c0a19fda803eaed9dc8fa",
+  "nativeVersion": "0.2.7",
+  "adminEntry": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\apps\\admin\\.runtime\\rest-publication-connection-20261015\\standalone\\server.cjs",
+  "adminEntrySha256": "409df82732eb023e42b77f547c0416464c671e8d98ce53659b9a73fbb38fdf22",
+  "operationalDataUsed": false
+}

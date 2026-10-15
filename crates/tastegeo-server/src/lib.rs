@@ -12637,6 +12637,19 @@ where
     F: FnOnce(&ReloadableOwsHandler) -> Result<u64, E>,
 {
     let _guard = state.catalog_mutation_gate.lock().await;
+    apply_catalog_mutation_locked(state, runtime, mutation).await
+}
+
+// The caller must hold catalog_mutation_gate, including its precondition check.
+async fn apply_catalog_mutation_locked<E, F>(
+    state: &AppState,
+    runtime: &Arc<ReloadableOwsHandler>,
+    mutation: F,
+) -> Result<u64, E>
+where
+    E: MutationUnavailable,
+    F: FnOnce(&ReloadableOwsHandler) -> Result<u64, E>,
+{
     let Some(rebuilder) = &state.catalog_rebuilder else {
         return mutation(runtime);
     };
@@ -21207,13 +21220,19 @@ async fn rest_data_store(
         },
     };
     emit_rest_success(&state, &headers, &principal, Action::Read, "datastore-get");
-    match representation {
+    let mut response = match representation {
         RestRepresentation::Json => bounded_json(&body, state.limits.max_output_bytes),
         RestRepresentation::Xml => rest_xml_response(tastegeo_rest_api::data_store_xml(
             &body.data_store,
             state.limits.max_output_bytes,
         )),
+    };
+    // The public body hides connection parameters; its hash alone cannot detect schema changes.
+    let bytes = serde_json::to_vec(store).unwrap_or_default();
+    if let Ok(value) = format!("\"{:x}\"", Sha256::digest(bytes)).parse() {
+        response.headers_mut().insert("etag", value);
     }
+    response
 }
 
 async fn rest_create_data_store(
@@ -25042,6 +25061,11 @@ async fn rest_layers(
     response
 }
 
+fn layer_etag(layer: &tastegeo_catalog::Layer) -> String {
+    let bytes = serde_json::to_vec(layer).unwrap_or_default();
+    format!("\"{:x}\"", Sha256::digest(bytes))
+}
+
 async fn rest_layer(
     State(state): State<AppState>,
     axum::extract::Path((workspace, name)): axum::extract::Path<(String, String)>,
@@ -25080,13 +25104,17 @@ async fn rest_layer(
         },
     };
     emit_rest_success(&state, &headers, &principal, Action::Read, "layer-get");
-    match representation {
+    let mut response = match representation {
         RestRepresentation::Json => bounded_json(&body, state.limits.max_output_bytes),
         RestRepresentation::Xml => rest_xml_response(tastegeo_rest_api::layer_xml(
             &body.layer,
             state.limits.max_output_bytes,
         )),
+    };
+    if let Ok(value) = layer_etag(layer).parse() {
+        response.headers_mut().insert("etag", value);
     }
+    response
 }
 
 async fn rest_update_layer(
@@ -25125,7 +25153,32 @@ async fn rest_update_layer(
         .default_style
         .as_ref()
         .map(tastegeo_rest_api::WorkspaceInput::name);
-    match apply_catalog_mutation(&state, runtime, |staged| {
+    let _guard = state.catalog_mutation_gate.lock().await;
+    if let Some(expected) = headers.get("if-match") {
+        let Some(expected) = expected.to_str().ok().filter(|value| {
+            value.is_ascii()
+                && value.len() == 66
+                && value.starts_with('"')
+                && value.ends_with('"')
+                && value[1..65].bytes().all(|byte| byte.is_ascii_hexdigit())
+        }) else {
+            return (StatusCode::BAD_REQUEST, "invalid catalog ETag").into_response();
+        };
+        let Some((_, catalog)) = runtime.catalog_snapshot() else {
+            return StatusCode::SERVICE_UNAVAILABLE.into_response();
+        };
+        let Some(layer) = catalog.layers.get(&format!("{workspace}:{name}")) else {
+            return StatusCode::NOT_FOUND.into_response();
+        };
+        if expected != layer_etag(layer) {
+            return (
+                StatusCode::PRECONDITION_FAILED,
+                "catalog changed; read layer again",
+            )
+                .into_response();
+        }
+    }
+    match apply_catalog_mutation_locked(&state, runtime, |staged| {
         staged.update_layer(
             &workspace,
             name,
@@ -44034,6 +44087,7 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(fetched.status(), StatusCode::OK);
+        assert_eq!(fetched.headers().get("etag").unwrap().as_bytes().len(), 66);
         let body = to_bytes(fetched.into_body(), 4096).await.unwrap();
         assert!(!String::from_utf8_lossy(&body).contains("TEST_DATABASE_URL"));
         let value = serde_json::from_slice::<serde_json::Value>(&body).unwrap();
@@ -44722,11 +44776,22 @@ mod tests {
                 )
                 .with_rest_catalog(runtime.clone()),
         );
+        let original = app
+            .clone()
+            .oneshot(
+                Request::get("/rest/workspaces/demo/layers/roads.json")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let etag = original.headers().get("etag").unwrap().clone();
         let updated = app
             .clone()
             .oneshot(
                 Request::put("/rest/workspaces/demo/layers/roads.xml")
                     .header("content-type", "application/xml")
+                    .header("if-match", etag.clone())
                     .body(Body::from(
                         "<layer><name>roads</name><defaultStyle><name>basic</name></defaultStyle><queryable>false</queryable></layer>",
                     ))
@@ -44735,6 +44800,30 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(updated.status(), StatusCode::OK);
+        let stale = app
+            .clone()
+            .oneshot(
+                Request::put("/rest/workspaces/demo/layers/roads.json")
+                    .header("content-type", "application/json")
+                    .header("if-match", etag)
+                    .body(Body::from(r#"{"layer":{"queryable":true}}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(stale.status(), StatusCode::PRECONDITION_FAILED);
+        let malformed = app
+            .clone()
+            .oneshot(
+                Request::put("/rest/workspaces/demo/layers/roads.json")
+                    .header("content-type", "application/json")
+                    .header("if-match", "*")
+                    .body(Body::from(r#"{"layer":{"queryable":true}}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(malformed.status(), StatusCode::BAD_REQUEST);
         let fetched = app
             .clone()
             .oneshot(

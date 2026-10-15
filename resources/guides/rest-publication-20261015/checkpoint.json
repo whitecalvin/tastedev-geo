@@ -1,0 +1,96 @@
+{
+  "status": "DEV_VERIFIED_REST_PUBLICATION",
+  "baseline": "bf3714b562c5517752e173a28a5fd6c457fecdd9",
+  "version": "0.2.7",
+  "uncommitted": true,
+  "scope": "Six-stage REST PostGIS publication, account/connection-bound receipts, revision leases, atomic layer If-Match and hidden datastore fingerprint validation",
+  "sourceInputs": {
+    "path": "source-inputs.json",
+    "files": 537,
+    "sha256": "f0b345b89b131b9295e0e882d8624a9740520939bdf931ea38e8f3cc96cdbee7"
+  },
+  "artifacts": {
+    "path": "artifact-manifest.json",
+    "entries": 8872,
+    "sha256": "0ae4cb68449fc4b979c87c9ded434854975a7121bc78ab51ca64cde04d735eab",
+    "firstNative": "aad2e1e6a5afe0500f4958b03acded38f9b6d39ad4877838c89aedd4d1018ea6",
+    "finalNative": "41fa2087efad03c599dc868e0b255df9651424949c3c0a19fda803eaed9dc8fa",
+    "firstAdmin": "05a246b096f87fda44db7507cf2eb60b1367a0cf6cad215c7247ce2306a8d15b",
+    "finalAdmin": "409df82732eb023e42b77f547c0416464c671e8d98ce53659b9a73fbb38fdf22"
+  },
+  "gates": {
+    "adminDistinctCases": 244,
+    "unchangedAdminCasesReused": 229,
+    "finalTargetedCases": 13,
+    "adminServerCases": 2,
+    "nativeDebugDistinctCases": 250,
+    "nativeReleaseDistinctCases": 250,
+    "nativeIgnoredEach": 8,
+    "lint": "PASS full plus final changed inputs",
+    "fmt": "PASS",
+    "productionBuildTypes": "PASS",
+    "nativeReleaseBuild": "PASS",
+    "browserCases": 13
+  },
+  "reuse": {
+    "native": "First full library/binary Debug/Release results retained. Socket-denied Debug cases resumed individually. Only datastore JSON/XML affected by final Native ETag edit; those two rerun in Debug/Release. Layer If-Match and other behavior unchanged.",
+    "admin": "Initial full root tests 240 plus server tests 2; subsequent changed publication tests and registry cases rerun (final 13). Two added regressions bring final distinct coverage to 244. Final lint covers changed modules; final optimized build/type gate is fresh.",
+    "browser": "First 10 artifact-bound successes retained; final 3 qualify actual six-stage UI/map, datastore ETag refusal and account-switch hiding. Same account expires/relogs on initial receipt; auth/workspace/UI behavior unchanged in final edits.",
+    "tsconfig": "Next temporary .runtime includes and formatting restored; compilerOptions/exclude identical to tracked input."
+  },
+  "environment": {
+    "root": "resources/verification/rest-publication-20261015",
+    "ports": [
+      3265,
+      6865,
+      5565
+    ],
+    "postgres": "18.0",
+    "postgis": "3.6",
+    "nativeVersion": "0.2.7",
+    "adminVersion": "0.2.7",
+    "toolchain": "1.99.0-x86_64-pc-windows-msvc",
+    "node": "v24.11.1",
+    "ownedCatalog": true,
+    "syntheticLocalRoles": [
+      "viewer",
+      "editor",
+      "other-editor"
+    ],
+    "operationalDataUsed": false
+  },
+  "shutdown": {
+    "servicesInstalled": false,
+    "portsClosed": [
+      3265,
+      6865,
+      5565
+    ],
+    "fixturesPreserved": true,
+    "at": "2026-10-15T00:06:32.6145957Z",
+    "postgisOwnershipChecked": true,
+    "operationalDataUsed": false,
+    "pass": true
+  },
+  "confirmedFixes": [
+    "Layer external edits need atomic If-Match",
+    "Hidden datastore schema edit invisible in redacted body needs resource ETag",
+    "Map verification failure state must be failed rather than applied",
+    "Notice/environment TypeScript contracts"
+  ],
+  "preservedFailures": [
+    "Sandbox socket permissions",
+    "Build EPERM",
+    "Next Korean code-frame panic while reporting type errors",
+    "Missing relation registers metadata but actual WFS fails (not success acceptance)",
+    "Empty PGSERVICE test environment",
+    "Pre-fix hidden datastore edit escaped body-only guard"
+  ],
+  "limitations": [
+    "Only EPSG:4326 points qualified against real PostGIS; line/polygon templates covered structurally",
+    "Datastore/resource checks are stage preflight, not a distributed multi-request transaction",
+    "No direct SQL/file/environment-change guard, crash/power-loss or multi-node qualification",
+    "Ambiguous creations and crashed leases need operator review; no auto adoption/deletion",
+    "No operational IdP/data, installer/package/signing/publication, independent QA or commit/push"
+  ]
+}

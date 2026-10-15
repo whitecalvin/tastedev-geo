@@ -1,0 +1,84 @@
+import { randomUUID } from 'node:crypto';
+import { readdir } from 'node:fs/promises';
+import { getAdminSession } from '@/lib/auth/session';
+import { draftOwner } from '@/lib/auth/draft-owner';
+import { requireApiUser, auditRequest } from '@/lib/tastegeo/auth';
+import { activeConnection } from '@/lib/servers/active';
+import { tasteGeoRequest, TasteGeoClientError } from '@/lib/tastegeo/client';
+import { publicationConfig, publicPublication, PublicationError, type PublicationRecord } from '@/lib/help/publication';
+import { publicationDirectory, publicationTarget, readPublication, savePublication, withPublicationLock } from '@/lib/help/publication-store';
+import { publicationLayerPath, publicationSnapshot, runPublication, type PublicationTransport } from '@/lib/help/publication-runner';
+import { safeSampleText } from '@/lib/help/rest-api';
+
+export const dynamic = 'force-dynamic';
+async function bytes(response: Request | Response, limit: number) {
+  const reader = response.body?.getReader(); if (!reader) return Buffer.alloc(0);
+  const parts: Uint8Array[] = []; let total = 0;
+  try { while (true) { const { value, done } = await reader.read(); if (done) break; total += value.length; if (total > limit) { await reader.cancel(); throw new PublicationError(413, '발행 요청 또는 응답 크기 한도를 초과했습니다.'); } parts.push(value); } }
+  finally { reader.releaseLock(); }
+  return Buffer.concat(parts);
+}
+async function handle(request: Request): Promise<Response> {
+  const denied = await requireApiUser(request); if (denied) return denied;
+  const user = await getAdminSession(); if (!user) throw new PublicationError(401, '로그인이 필요합니다.');
+  const owner = draftOwner(user.userId, process.env.TASTEGEO_OIDC_ISSUER);
+  if (request.headers.get('x-tastegeo-draft-owner') !== owner) throw new PublicationError(409, '로그인 계정이 바뀌었습니다. 화면을 다시 여세요.');
+  const connection = await activeConnection();
+  if (!connection || request.headers.get('x-tastegeo-server-id') !== connection.id) throw new PublicationError(409, '선택한 연결이 바뀌었습니다.');
+  if (connection.kind !== 'tastegeo') throw new PublicationError(409, '이 발행 흐름은 TASTEGEO 연결에서 지원합니다.');
+  const directory = publicationDirectory(), target = publicationTarget(connection);
+  const transport: PublicationTransport = async (path, init) => {
+    try {
+      const response = await tasteGeoRequest(path, { method: init?.method ?? 'GET', body: init?.body, headers: { ...(init?.body ? { 'content-type': init.media ?? 'application/json' } : {}), ...(init?.etag ? { 'if-match': init.etag } : {}) } }, undefined, connection);
+      const body = await bytes(response, 1_048_576);
+      if (response.headers.get('content-type')?.startsWith('image/png') && body.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) return { status: response.status, text: '', image: body.toString('base64') };
+      return { status: response.status, text: safeSampleText(body.toString('utf8')), etag: response.headers.get('etag') ?? undefined };
+    } catch (error) { if (error instanceof TasteGeoClientError) return { status: error.body.status, text: safeSampleText(error.message) }; throw error; }
+  };
+  if (request.method === 'GET') {
+    const id = new URL(request.url).searchParams.get('id');
+    if (id) {
+      const record = await readPublication(directory, id, owner, connection.id);
+      if (record.target !== target) throw new PublicationError(409, '연결 설정이 바뀌었습니다. 발행 기록의 연결을 확인하세요.');
+      const layer = record.layerSnapshot ? await transport(publicationLayerPath(record)) : undefined;
+      return Response.json({ record: publicPublication(record), currentLayer: layer?.status === 200 ? layer.text : undefined }, { headers: { 'cache-control': 'no-store' } });
+    }
+    const names = await readdir(directory).catch((error: NodeJS.ErrnoException) => { if (error.code === 'ENOENT') return []; throw error; });
+    const records = [];
+    for (const name of names.filter(name => /^[0-9a-f-]{36}\.json$/.test(name))) {
+      try { const record = await readPublication(directory, name.slice(0, -5), owner, connection.id); records.push(publicPublication(record)); } catch (error) { if (!(error instanceof PublicationError && error.status === 404)) throw error; }
+    }
+    return Response.json({ records: records.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 100) }, { headers: { 'cache-control': 'no-store' } });
+  }
+  let input;
+  try { input = JSON.parse((await bytes(request, 8_192)).toString('utf8')); } catch (error) { if (error instanceof PublicationError) throw error; throw new PublicationError(400, '요청 JSON을 확인하세요.'); }
+  if (!input || input.confirm !== true) throw new PublicationError(400, '실제 서버 변경을 확인하세요.');
+  if (input.action === 'create') {
+    const record: PublicationRecord = { id: randomUUID(), owner, serverId: connection.id, target, config: publicationConfig(input.config), revision: 0, createdAt: new Date().toISOString(), steps: {} };
+    await savePublication(directory, record);
+    return Response.json({ record: publicPublication(record) }, { status: 201, headers: { 'cache-control': 'no-store' } });
+  }
+  if (!['next', 'refresh-layer'].includes(input.action) || typeof input.id !== 'string' || !Number.isSafeInteger(input.revision)) throw new PublicationError(400, '발행 기록과 버전을 확인하세요.');
+  return withPublicationLock(directory, input.id, async () => {
+    const record = await readPublication(directory, input.id, owner, connection.id);
+    if (record.target !== target || record.revision !== input.revision) throw new PublicationError(409, '다른 실행 또는 연결 변경이 있습니다. 기록을 다시 조회하세요.');
+    if (input.action === 'refresh-layer') {
+      if (record.steps.featuretype?.state !== 'done' || record.steps.apply?.state === 'done') throw new PublicationError(409, '스타일 적용 전 레이어만 기준을 갱신할 수 있습니다.');
+      const layer = await transport(publicationLayerPath(record));
+      if (layer.status !== 200) throw new PublicationError(layer.status, '현재 레이어를 조회하지 못했습니다.');
+      record.layerSnapshot = publicationSnapshot(layer.text); record.revision++; await savePublication(directory, record);
+      return Response.json({ record: publicPublication(record), currentLayer: layer.text }, { headers: { 'cache-control': 'no-store' } });
+    }
+    const result = await runPublication(record, transport, () => savePublication(directory, record));
+    return Response.json({ record: publicPublication(record), ...result }, { headers: { 'cache-control': 'no-store' } });
+  });
+}
+async function run(request: Request) {
+  let response: Response;
+  try { response = await handle(request); }
+  catch (error) { const status = error instanceof PublicationError ? error.status : 500; response = Response.json({ message: error instanceof PublicationError ? error.message : '발행 기록을 처리하지 못했습니다.' }, { status, headers: { 'cache-control': 'no-store' } }); }
+  if (request.method === 'POST') auditRequest(request, await getAdminSession().catch(() => null), response.status);
+  return response;
+}
+export const GET = run;
+export const POST = run;

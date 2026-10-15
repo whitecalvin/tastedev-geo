@@ -45,3 +45,7 @@ hs_err_pid*.log
 # REST help implementation receipts and reproducible isolated checks.
 !/resources/guides/rest-help-20261015/
 !/resources/guides/rest-help-20261015/**
+
+# Source-bound REST publication development evidence and isolated reproduction tools.
+!/resources/guides/rest-publication-20261015/
+!/resources/guides/rest-publication-20261015/**

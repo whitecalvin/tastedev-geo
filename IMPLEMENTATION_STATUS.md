@@ -1,6 +1,14 @@
 # TasteGeo implementation status
 
-## Current 0.2.6 REST help and sample testing — 2026-10-15
+## Current 0.2.7 REST layer publication — 2026-10-15
+
+`bf3714b` plus current uncommitted input hashes is DEV_VERIFIED_REST_PUBLICATION. Admin REST help provides explicit workspace → PostGIS datastore → feature type/layer → SLD → conditional style application → WFS/PNG verification. Account/issuer/connection-bound durable receipts, per-record file leases and revision checks support relogin and failed-stage recovery without adopting/deleting existing resources. Native layer GET/PUT now provides an opaque content ETag and optional If-Match checked under the catalog mutation gate. Native datastore ETags detect hidden connection/schema edits despite identical redacted JSON.
+
+Thirteen actual isolated Chromium scenarios pass with phase/artifact-bound reuse: viewer denial, stale account/connection/input guards, two independent browsers, Native concurrent 200/412, explicit conflict resolution, PostGIS publication/map, intermediate style collision, missing-table read failure/recovery, real 300-second expiry/relogin, completed datastore change refusal, account-switch hiding and dark/light/390px UI. Admin coverage is 244 distinct cases (229 unchanged + final 13 targeted + 2 server), lint and final production build/types PASS. Native Debug/Release coverage is 250 each with 8 ignored in each configuration: failed socket-permission cases and subsequent changed datastore cases are resumed only; unchanged cases are reused. Final Clippy/fmt and changed Native Release build PASS.
+
+Both final Server and Admin are source-version 0.2.7 development artifacts, not the old 0.2.4 executable. Exact hashes, reused/invalidated gates, original failures and shutdown are in [result/checkpoint](resources/guides/rest-publication-20261015/RESULT.ko.md). All three owned ports are closed; DB/catalog/receipts/builds remain. Operational data, packages/installers, signing/publication, independent QA and whole-product conformance are outside this work. Datastore checks are stage preflight checks; the workflow is not a distributed multi-request transaction or protection against direct SQL/file/environment changes.
+
+## Historical 0.2.6 REST help and sample testing — 2026-10-15
 
 Baseline `de00bcc` plus uncommitted source-bound changes is DEV_VERIFIED_REST_HELP. Admin help exposes 171 native REST/GWC REST route/method definitions, authentication, resource examples, response/error guidance and Markdown download. Twenty-five read and three explicit workspace CRUD samples use the selected connection with server-side role, owner, connection, name and size checks. Fixed JSON detail suffixes, control accessibility names and mobile header/response-grid overflow.
 

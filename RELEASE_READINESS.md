@@ -1,6 +1,12 @@
 # TasteGeo release readiness
 
-## Current 0.2.6 REST help evidence — 2026-10-15
+## Current 0.2.7 REST publication development evidence — 2026-10-15
+
+DEV_VERIFIED_REST_PUBLICATION is bound to `bf3714b` plus uncommitted source hashes and newly built 0.2.7 Native/production Admin artifacts. Thirteen isolated Server/Admin/PostGIS browser scenarios, Admin 244 distinct cases, Native 250 Debug/Release cases each (8 ignored each), relevant lint/fmt and final builds/types PASS with input-scoped reuse. [Evidence](resources/guides/rest-publication-20261015/RESULT.ko.md) distinguishes first-phase retained artifacts/cases from final datastore-fingerprint follow-up and actual session expiry. Owned DB/catalog/receipts are retained and all three listeners stopped.
+
+This qualifies the stated development workflow only: no all-REST/OGC, customer IdP, arbitrary table/CRS/backend, multi-node, process-crash/power-loss, independent QA or signed/published package acceptance. Installer generation/testing remains user-owned and is not automatically started. Historical package results do not bind to these new Native/JS bytes, nor does version equality establish that binding. No version/tag/Git/release action is part of this work unit.
+
+## Historical 0.2.6 REST help evidence — 2026-10-15
 
 The bounded REST help implementation is DEV_VERIFIED_REST_HELP: 171 source-matched routes, common API contracts, Markdown document, 28 selected-connection samples and 12 actual isolated browser scenarios. Admin 236 distinct unit cases, applicable lint and final production build/types pass. [Evidence and exact reuse](resources/guides/rest-help-20261015/RESULT.ko.md) distinguish earlier successful REST operations from final responsive UI verification. Owned fixture/runtimes are preserved/stopped. This does not qualify all REST endpoints, all sample/backend combinations, an installed/signed/published 0.2.6 package or independent QA; native integration reuses an explicitly identified 0.2.4 artifact. Installer generation/testing remains user-owned. No release or Git action is included.
 

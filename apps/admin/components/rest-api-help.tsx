@@ -13,6 +13,7 @@ import { buttonClass, inputClass, labelClass, primaryButtonClass } from '@/lib/u
 import { prepareRestSample, restReference, restSamples, sampleCurl } from '@/lib/help/rest-api';
 import { resourceDefinitions } from '@/lib/tastegeo/resources';
 import packageInfo from '@/package.json';
+import { RestPublicationHelp } from '@/components/rest-publication-help';
 
 type Result = { serverId: string; method: string; path: string; upstreamStatus: number; elapsedMs: number; headers: Record<string, string>; text: string; truncated: boolean };
 const titles: Record<string, string> = { workspace: '워크스페이스', store: '저장소', name: '리소스 이름', newName: '새 워크스페이스 이름' };
@@ -69,6 +70,7 @@ export function RestApiHelp({ role }: { role: Role }) {
     <PageHeader title="REST API 문서" description={t('TASTEGEO {0}의 관리 API 경로·요청·응답을 확인하고 샘플을 실행합니다.', packageInfo.version)}>
       <button type="button" onClick={download} className={buttonClass}><Download size={14} aria-hidden="true" />{t('문서 내려받기')}</button>
     </PageHeader>
+    <RestPublicationHelp role={role} />
     <Section title="연결과 인증">
       <p className="text-sm">{t('현재 연결')}: <strong>{connection?.name ?? t('연결을 고르세요')}</strong>{connection ? <span className="ml-2 break-all font-mono text-xs text-muted">{connection.baseUrl}</span> : null}</p>
       <div className="mt-2 space-y-2 text-sm text-muted">
