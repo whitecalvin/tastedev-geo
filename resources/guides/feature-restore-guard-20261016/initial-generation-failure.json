@@ -1,0 +1,1 @@
+{"status":400,"stage":"generation preparation","code":"UPSTREAM_ERROR","locator":"TYPENAMES","cause":"empty Transaction does not identify a layer in existing WFS parser","mutations":0,"fix":"generation-only descriptor with layer; no execute"}

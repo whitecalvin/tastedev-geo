@@ -1,0 +1,15 @@
+{
+  "generation": "11111111-1111-4111-8111-111111111111",
+  "database": "geo_edit_recovery",
+  "cases": [
+    "generation preparation validates configured fence and database",
+    "lost committed reply is recoverable read-only and duplicate execute commits once",
+    "own list and detail are account isolated and viewer cannot write",
+    "uncommitted task lookup and missing metadata never execute a write",
+    "operator generation transition waits for in-flight feature transaction",
+    "legacy and changed generation requests are refused without writes",
+    "own operation UI light dark mobile and same-context account change isolation"
+  ],
+  "source": "environment startup initial fixture SQL; before any restore or generation change",
+  "postgisRoot": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\feature-restore-guard-20261016\\postgis"
+}

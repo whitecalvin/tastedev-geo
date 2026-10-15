@@ -1,0 +1,7 @@
+{
+  "pass": true,
+  "routesUnchanged": 173,
+  "beforeSourceSha256": "9a19340a6efb5d5a45f70bc17fee37ac28eb4078b03e90fdf1e83071d4971af9",
+  "afterSourceSha256": "c4b20a7296ce0dd83d230c544957f941a8ebc964222f6bbe9ca3bc2dfce8a9a2",
+  "runtimeContract": "Only reference.routes is consumed by REST help list and download. sourceSha256 provenance metadata correction does not alter application runtime behavior; no application rebuild."
+}

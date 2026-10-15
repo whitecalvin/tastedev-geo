@@ -1,0 +1,10 @@
+{
+  "pass": true,
+  "compilerOptionsUnchanged": true,
+  "excludeUnchanged": true,
+  "generatedIncludeOnly": [
+    ".runtime/feature-restore-guard-20261016/types/**/*.ts",
+    ".runtime/feature-restore-guard-20261016/dev/types/**/*.ts"
+  ],
+  "restoredAfterLatestBuild": true
+}

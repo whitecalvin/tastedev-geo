@@ -1,0 +1,14 @@
+{
+  "pass": true,
+  "newTextFiles": 47,
+  "localLinks": 14,
+  "harnessSyntax": "All Node MJS syntax and both PowerShell AST checks PASS",
+  "manifestReadback": {
+    "sources": 927,
+    "artifacts": 7416,
+    "evidence": 170,
+    "harness": 16
+  },
+  "gitWhitespace": "tracked diff and cached diff passed before immutable untracked evidence checks",
+  "at": "2026-10-15T19:09:05.485Z"
+}

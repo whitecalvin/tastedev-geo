@@ -1,0 +1,752 @@
+[
+  {
+    "name": "admin-build-fixed",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "node_modules/next/dist/bin/next",
+      "build"
+    ],
+    "started": "2026-10-15T18:18:58.928Z",
+    "ended": "2026-10-15T18:21:37.726Z",
+    "exit": 0,
+    "sha256": "33c1cf767ed016837acdc075100c986952fd4a6793c2b2b2c0da43515f0cb6ae"
+  },
+  {
+    "name": "admin-build-resume",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "node_modules/next/dist/bin/next",
+      "build"
+    ],
+    "started": "2026-10-15T18:16:21.061Z",
+    "ended": "2026-10-15T18:18:34.746Z",
+    "exit": 1,
+    "sha256": "be60b36a97fb5c42d005065d399be6e1dc641fb71151ec897b95c60d90c5299f"
+  },
+  {
+    "name": "admin-build",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "node_modules/next/dist/bin/next",
+      "build"
+    ],
+    "started": "2026-10-15T18:10:53.639Z",
+    "ended": "2026-10-15T18:16:05.701Z",
+    "exit": 4294967295,
+    "sha256": "d38bd28fe43280916ac4f2c082395a5cd70063361a3a0dd868f20c38761cddb0"
+  },
+  {
+    "name": "admin-component-lint",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "node_modules/eslint/bin/eslint.js",
+      "components/feature-operations.tsx"
+    ],
+    "started": "2026-10-15T18:23:41.655Z",
+    "ended": "2026-10-15T18:23:59.356Z",
+    "exit": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "name": "admin-generation-build-resume",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "node_modules/next/dist/bin/next",
+      "build"
+    ],
+    "started": "2026-10-15T18:26:24.129Z",
+    "ended": "2026-10-15T18:27:58.030Z",
+    "exit": 0,
+    "sha256": "d76ec85f49dd08eae4f52fb6f0f613f0e766c140601bd3f656e099318171aa32"
+  },
+  {
+    "name": "admin-generation-build",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "node_modules/next/dist/bin/next",
+      "build"
+    ],
+    "started": "2026-10-15T18:25:28.342Z",
+    "ended": "2026-10-15T18:25:34.322Z",
+    "exit": 1,
+    "sha256": "25f89e021c1d1651eba582a9f25fc47b9bd77b1e0395432e26f86eab023b3a92"
+  },
+  {
+    "name": "admin-generation-lint",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "node_modules/eslint/bin/eslint.js",
+      "app/api/tastegeo/features/operations/route.ts"
+    ],
+    "started": "2026-10-15T18:25:22.702Z",
+    "ended": "2026-10-15T18:25:28.128Z",
+    "exit": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "name": "admin-inspection-build",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "node_modules/next/dist/bin/next",
+      "build"
+    ],
+    "started": "2026-10-15T18:45:21.520Z",
+    "ended": "2026-10-15T18:48:34.355Z",
+    "exit": 0,
+    "sha256": "0c03510b5809335bae4909b9432225191820a65589e31bd04bec6afd6d9fdd70"
+  },
+  {
+    "name": "admin-lint",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "node_modules/eslint/bin/eslint.js",
+      ".",
+      "--ignore-pattern",
+      ".runtime",
+      "--ignore-pattern",
+      ".next",
+      "--ignore-pattern",
+      ".next-verify",
+      "--ignore-pattern",
+      ".next-e2e",
+      "--ignore-pattern",
+      "test-results",
+      "--ignore-pattern",
+      "playwright-report"
+    ],
+    "started": "2026-10-15T18:10:53.660Z",
+    "ended": "2026-10-15T18:12:35.776Z",
+    "exit": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "name": "admin-tests-resume",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "--import",
+      "tsx",
+      "--test",
+      "tests/feature-save-intent.test.ts",
+      "tests/feature-transaction.test.ts"
+    ],
+    "started": "2026-10-15T18:10:31.138Z",
+    "ended": "2026-10-15T18:10:32.383Z",
+    "exit": 0,
+    "sha256": "baa5d2f8127cb490de7ffc38e27eb0f8ca6efdbe9a9ca5c4dd93d84e6739c546"
+  },
+  {
+    "name": "admin-tests",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "--import",
+      "tsx",
+      "--test",
+      "tests/*.test.ts"
+    ],
+    "started": "2026-10-15T18:09:11.249Z",
+    "ended": "2026-10-15T18:09:36.931Z",
+    "exit": 1,
+    "sha256": "a6ec5d0c85bebc0ee3ef869371e962b7c1af8dd53086a1498e5da9b53fb66144"
+  },
+  {
+    "name": "backup-receipt-resume",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "resources/guides/feature-restore-guard-20261016/restore.mjs",
+      "backup-receipt-resume"
+    ],
+    "started": "2026-10-15T18:45:40.045Z",
+    "ended": "2026-10-15T18:45:47.277Z",
+    "exit": 0,
+    "sha256": "fd9739ec46ecf777f72a9c54791de9565c9e435750b38e6d16f343e29d1274e2"
+  },
+  {
+    "name": "backup",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "resources/guides/feature-restore-guard-20261016/restore.mjs",
+      "backup"
+    ],
+    "started": "2026-10-15T18:42:39.415Z",
+    "ended": "2026-10-15T18:42:40.706Z",
+    "exit": 0,
+    "sha256": "bea6568f5f72c93d67ca69f8b73d225466a1a7eff972e15bfb30b3acdfcf2936"
+  },
+  {
+    "name": "browser-admin-mismatch",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "resources/guides/feature-restore-guard-20261016/browser.mjs",
+      "admin-mismatch"
+    ],
+    "started": "2026-10-15T18:52:57.368Z",
+    "ended": "2026-10-15T18:53:06.191Z",
+    "exit": 0,
+    "sha256": "7d052b7a89a1fda0bd2d2f696e66d6feef1b246db4c3f5b77150a936df7557b9"
+  },
+  {
+    "name": "browser-baseline",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "resources/guides/feature-restore-guard-20261016/browser.mjs",
+      "baseline"
+    ],
+    "started": "2026-10-15T18:28:25.678Z",
+    "ended": "2026-10-15T18:28:50.959Z",
+    "exit": 0,
+    "sha256": "a2518d488cb38488e399c40f49392aa7fca5e166e3d51f85037db9100b1625a1"
+  },
+  {
+    "name": "browser-blocked-ui",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "resources/guides/feature-restore-guard-20261016/browser.mjs",
+      "blocked-ui"
+    ],
+    "started": "2026-10-15T18:50:15.310Z",
+    "ended": "2026-10-15T18:50:23.657Z",
+    "exit": 0,
+    "sha256": "165c483d8e3e5547408e4af575be2e2c3d10f0da031c18111a1651a23052d9ea"
+  },
+  {
+    "name": "browser-consistent",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "resources/guides/feature-restore-guard-20261016/browser.mjs",
+      "consistent"
+    ],
+    "started": "2026-10-15T18:50:04.762Z",
+    "ended": "2026-10-15T18:50:15.084Z",
+    "exit": 0,
+    "sha256": "dcdc4e6c5540510c37e8dc690715736c9b1165f97c652c58a1bd00136a9e587e"
+  },
+  {
+    "name": "browser-incomplete",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "resources/guides/feature-restore-guard-20261016/browser.mjs",
+      "missing-receipts"
+    ],
+    "started": "2026-10-15T18:53:16.872Z",
+    "ended": "2026-10-15T18:53:21.214Z",
+    "exit": 0,
+    "sha256": "f2dfe3b1f8fdeb4f247643e41d5992b59772ea879ff9e77c0a088eec3df6e3f4"
+  },
+  {
+    "name": "browser-mismatch",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "resources/guides/feature-restore-guard-20261016/browser.mjs",
+      "mismatch"
+    ],
+    "started": "2026-10-15T18:49:18.609Z",
+    "ended": "2026-10-15T18:49:43.068Z",
+    "exit": 0,
+    "sha256": "fc06472d409096442c4d70e5107dd66779f88311cd0fbd0637bae028a8a692ee"
+  },
+  {
+    "name": "browser-repaired-results",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "resources/guides/feature-restore-guard-20261016/browser.mjs",
+      "repaired-results"
+    ],
+    "started": "2026-10-15T18:53:54.732Z",
+    "ended": "2026-10-15T18:54:00.917Z",
+    "exit": 0,
+    "sha256": "a32175e15dfe127f67ba3076cf8474b542acfd82c730e688c13270a409eb2eb8"
+  },
+  {
+    "name": "browser-restart",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "resources/guides/feature-restore-guard-20261016/browser.mjs",
+      "restart"
+    ],
+    "started": "2026-10-15T18:42:29.570Z",
+    "ended": "2026-10-15T18:42:39.031Z",
+    "exit": 0,
+    "sha256": "3cffb9ebf4b1b4e237b95ed499bfa4a1296d54f5d355a5ea5ca80e27168b1e0b"
+  },
+  {
+    "name": "browser-ui-resume",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "resources/guides/feature-restore-guard-20261016/browser.mjs",
+      "ui"
+    ],
+    "started": "2026-10-15T18:30:20.137Z",
+    "ended": "2026-10-15T18:30:32.065Z",
+    "exit": 0,
+    "sha256": "a22db1afbbcd0ad2c85a262f57811892fc1c656540ed232d3cc7de681b9e91fc"
+  },
+  {
+    "name": "browser-ui",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "resources/guides/feature-restore-guard-20261016/browser.mjs",
+      "ui"
+    ],
+    "started": "2026-10-15T18:29:11.787Z",
+    "ended": "2026-10-15T18:29:52.942Z",
+    "exit": 1,
+    "sha256": "d09c205977af7e44d356e191f15151a8d1ff8652352887a9600e8f86b3c848b4"
+  },
+  {
+    "name": "database-check",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "resources/guides/feature-restore-guard-20261016/database-check.mjs"
+    ],
+    "started": "2026-10-15T18:54:01.319Z",
+    "ended": "2026-10-15T18:54:05.125Z",
+    "exit": 0,
+    "sha256": "bc8e061106275f78c900c6990224e3135cf237e4b23a3b8a013855126a1efee2"
+  },
+  {
+    "name": "debug-catalog-bin",
+    "file": "target/debug/deps/catalog_diagnostics-f6cdc4f872535ea9.exe",
+    "args": [],
+    "started": "2026-10-15T18:20:16.139Z",
+    "ended": "2026-10-15T18:20:16.260Z",
+    "exit": 0,
+    "sha256": "98e7fb38b96e8fe336bcd939c7e78d240dc7ccfb4ed457889afca247af0cb0ac"
+  },
+  {
+    "name": "debug-fixture-bin",
+    "file": "target/debug/deps/postgis_fixture-fe3c1c2c1cc6c13a.exe",
+    "args": [],
+    "started": "2026-10-15T18:20:14.251Z",
+    "ended": "2026-10-15T18:20:14.366Z",
+    "exit": 0,
+    "sha256": "cb961d3a68169f44c04ebe1756a56f7701388180b83243895d2d273e49c49bb9"
+  },
+  {
+    "name": "debug-isolated-ignored",
+    "file": "target/debug/deps/isolated_edit-73ec61cbaae1bdf3.exe",
+    "args": [],
+    "started": "2026-10-15T18:20:13.762Z",
+    "ended": "2026-10-15T18:20:13.891Z",
+    "exit": 0,
+    "sha256": "377ffafdd31a6d12e3043aceb830b7af6efc1abb423abf8d4024ac93ce59e8c4"
+  },
+  {
+    "name": "debug-jwt-resume",
+    "file": "target/debug/deps/tastegeo_server-c9bc9786f9df0171.exe",
+    "args": [
+      "--exact",
+      "tests::jwt_bearer_tokens_sign_users_in"
+    ],
+    "started": "2026-10-15T18:18:31.656Z",
+    "ended": "2026-10-15T18:18:32.052Z",
+    "exit": 0,
+    "sha256": "6161b35f3cc90ad2d141cb12450b0c11a779cb9171332d536cf85ea3636fadea"
+  },
+  {
+    "name": "debug-postgis",
+    "file": "target/debug/deps/tastegeo_store_postgis-d5b819a0a899e3c5.exe",
+    "args": [],
+    "started": "2026-10-15T18:20:09.345Z",
+    "ended": "2026-10-15T18:20:09.554Z",
+    "exit": 0,
+    "sha256": "20c46823c0e5a3a929b35f1ed123f955b799b198a284e39be2554b10a6175d58"
+  },
+  {
+    "name": "debug-server-bin",
+    "file": "target/debug/deps/tastegeo_server-097456013a7228a4.exe",
+    "args": [],
+    "started": "2026-10-15T18:20:15.124Z",
+    "ended": "2026-10-15T18:20:15.355Z",
+    "exit": 0,
+    "sha256": "fd2a46b69dcb5e794eaab8f59920cdd5772a7abe8d5e5bf21665f5d88c17776b"
+  },
+  {
+    "name": "debug-shutdown-resume",
+    "file": "target/debug/deps/tastegeo_server-c9bc9786f9df0171.exe",
+    "args": [
+      "--exact",
+      "tests::graceful_shutdown_completes_server_task"
+    ],
+    "started": "2026-10-15T18:18:30.023Z",
+    "ended": "2026-10-15T18:18:30.733Z",
+    "exit": 0,
+    "sha256": "1149ee148bf5737a044ef9b0b8a7293e9e6ee94e2316df6f8c4ce10f8fca66c9"
+  },
+  {
+    "name": "debug-tcp-resume",
+    "file": "target/debug/deps/tastegeo_server-c9bc9786f9df0171.exe",
+    "args": [
+      "--exact",
+      "tests::disconnected_http_client_is_bounded_by_stream_deadline"
+    ],
+    "started": "2026-10-15T18:18:25.960Z",
+    "ended": "2026-10-15T18:18:26.532Z",
+    "exit": 0,
+    "sha256": "920993c866b75e8067754347d8b6e4d14fcd39232a9447d2ba22fb5c030e07f2"
+  },
+  {
+    "name": "debug-wfs",
+    "file": "target/debug/deps/tastegeo_wfs-0db8459b2a81ab22.exe",
+    "args": [],
+    "started": "2026-10-15T18:20:11.592Z",
+    "ended": "2026-10-15T18:20:13.061Z",
+    "exit": 0,
+    "sha256": "5f0161f58669e9d7f5a2b3a45cb83140a7825515dd735bf113ccfc2139492801"
+  },
+  {
+    "name": "inspection-lint",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "node_modules/eslint/bin/eslint.js",
+      "app/api/tastegeo/features/operations/route.ts",
+      "lib/tastegeo/feature-transaction.ts",
+      "tests/feature-operation-inspection.test.ts"
+    ],
+    "started": "2026-10-15T18:44:12.645Z",
+    "ended": "2026-10-15T18:44:33.118Z",
+    "exit": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "name": "inspection-tests",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "--import",
+      "tsx",
+      "--test",
+      "tests/feature-operation-inspection.test.ts",
+      "tests/feature-transaction.test.ts"
+    ],
+    "started": "2026-10-15T18:44:07.688Z",
+    "ended": "2026-10-15T18:44:12.135Z",
+    "exit": 0,
+    "sha256": "627c05026f274089b81ac7e3fa4de0c67052705f4bc31741791078cfb3078187"
+  },
+  {
+    "name": "lock-clippy",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "clippy",
+      "-p",
+      "tastegeo-lock-postgis",
+      "-p",
+      "tastegeo-server",
+      "--all-targets",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "started": "2026-10-15T18:37:10.208Z",
+    "ended": "2026-10-15T18:37:23.574Z",
+    "exit": 0,
+    "sha256": "05b83b549e8f39312454c5be3b865fea2c6aeee2cd2a116cd3414321c4c26901"
+  },
+  {
+    "name": "lock-debug",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "test",
+      "-p",
+      "tastegeo-lock-postgis"
+    ],
+    "started": "2026-10-15T18:35:38.831Z",
+    "ended": "2026-10-15T18:36:06.702Z",
+    "exit": 0,
+    "sha256": "a257a21ee45a4edb34e1a7c6ff9d5acc9c8224ad1595915b5cebacbf61698d9b"
+  },
+  {
+    "name": "lock-release",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "test",
+      "--release",
+      "-p",
+      "tastegeo-lock-postgis"
+    ],
+    "started": "2026-10-15T18:36:06.980Z",
+    "ended": "2026-10-15T18:37:10.077Z",
+    "exit": 0,
+    "sha256": "38012da1ee3e6c07976567b405551f4127765aef691c61c6d779978aae0f20c2"
+  },
+  {
+    "name": "native-build",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "build",
+      "--release",
+      "-p",
+      "tastegeo-server",
+      "--bin",
+      "tastegeo-server"
+    ],
+    "started": "2026-10-15T18:23:56.825Z",
+    "ended": "2026-10-15T18:24:35.628Z",
+    "exit": 0,
+    "sha256": "ffd21dc359bd12aeefdc2701c630ac16e63c39c11c0d16300f67f7a3845f36ed"
+  },
+  {
+    "name": "native-clippy",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "clippy",
+      "-p",
+      "tastegeo-datastore-api",
+      "-p",
+      "tastegeo-store-postgis",
+      "-p",
+      "tastegeo-wfs",
+      "-p",
+      "tastegeo-server",
+      "--all-targets",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "started": "2026-10-15T18:23:07.559Z",
+    "ended": "2026-10-15T18:23:56.492Z",
+    "exit": 0,
+    "sha256": "55c91bd860c2bc154370c30dbb4fa3f923c1af55940bf5b1d76bedc0445504d9"
+  },
+  {
+    "name": "native-debug",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "test",
+      "-p",
+      "tastegeo-datastore-api",
+      "-p",
+      "tastegeo-store-postgis",
+      "-p",
+      "tastegeo-wfs",
+      "-p",
+      "tastegeo-server"
+    ],
+    "started": "2026-10-15T18:08:58.728Z",
+    "ended": "2026-10-15T18:14:56.551Z",
+    "exit": 101,
+    "sha256": "c0577deeb5603f5b5c37397aff50acdc00436055d675015b02e23484098d696d"
+  },
+  {
+    "name": "native-fmt",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "fmt",
+      "--all",
+      "--",
+      "--check"
+    ],
+    "started": "2026-10-15T18:38:25.550Z",
+    "ended": "2026-10-15T18:38:46.359Z",
+    "exit": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "name": "native-reconnect-build",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "build",
+      "--release",
+      "-p",
+      "tastegeo-server",
+      "--bin",
+      "tastegeo-server"
+    ],
+    "started": "2026-10-15T18:37:23.817Z",
+    "ended": "2026-10-15T18:41:09.761Z",
+    "exit": 0,
+    "sha256": "97dfd24864cf55351a74a4f165efa39140ed88e03151464af96519aa35a26c97"
+  },
+  {
+    "name": "native-release",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "test",
+      "--release",
+      "-p",
+      "tastegeo-datastore-api",
+      "-p",
+      "tastegeo-store-postgis",
+      "-p",
+      "tastegeo-wfs",
+      "-p",
+      "tastegeo-server"
+    ],
+    "started": "2026-10-15T18:14:28.741Z",
+    "ended": "2026-10-15T18:22:36.398Z",
+    "exit": 0,
+    "sha256": "02f944889d644845d54fc11fff3ec0a8cf0c863b2d9a3637b770917ccb2346ac"
+  },
+  {
+    "name": "pg-crash-inflight",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "resources/guides/feature-restore-guard-20261016/crash.mjs"
+    ],
+    "started": "2026-10-15T18:31:16.046Z",
+    "ended": "2026-10-15T18:33:19.181Z",
+    "exit": 1,
+    "sha256": "6a509b6ac2d16b9eaab54895975a6db61d8e24a27bf0c7c5a3956d7ed41b6d19"
+  },
+  {
+    "name": "pg-crash-reconnect",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "resources/guides/feature-restore-guard-20261016/crash.mjs"
+    ],
+    "started": "2026-10-15T18:42:01.417Z",
+    "ended": "2026-10-15T18:42:29.312Z",
+    "exit": 0,
+    "sha256": "8f88bab500eae1227d721cb67ab4733560445aa6073ee61d0a9eb421a8b04390"
+  },
+  {
+    "name": "pg-crash-resume",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "resources/guides/feature-restore-guard-20261016/crash.mjs",
+      "resume"
+    ],
+    "started": "2026-10-15T18:33:37.962Z",
+    "ended": "2026-10-15T18:33:50.597Z",
+    "exit": 1,
+    "sha256": "eaa103a80a126988e0f16c6ddc9defeff128c9acb6bf159ad4ef9b2ff038b2fc"
+  },
+  {
+    "name": "repair-results",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "resources/guides/feature-restore-guard-20261016/repair-results.mjs"
+    ],
+    "started": "2026-10-15T18:53:53.547Z",
+    "ended": "2026-10-15T18:53:54.554Z",
+    "exit": 0,
+    "sha256": "3171f8be2c1e45fe5c7c41372df6567fe80210413e8c459a36562b036ab8b351"
+  },
+  {
+    "name": "restore-consistent",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "resources/guides/feature-restore-guard-20261016/restore.mjs",
+      "consistent"
+    ],
+    "started": "2026-10-15T18:49:58.146Z",
+    "ended": "2026-10-15T18:50:04.058Z",
+    "exit": 0,
+    "sha256": "35cd9f530bda6629204d7e51030e8193cac481b7f7400192ff432a7814e11e42"
+  },
+  {
+    "name": "restore-incomplete",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "resources/guides/feature-restore-guard-20261016/restore.mjs",
+      "incomplete"
+    ],
+    "started": "2026-10-15T18:53:13.947Z",
+    "ended": "2026-10-15T18:53:16.492Z",
+    "exit": 0,
+    "sha256": "9ad4bab4e6555130d10a7894e4ecbb3448d4df8f1b5e0916321d6f4828802af8"
+  },
+  {
+    "name": "server-reconnect-debug",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "test",
+      "-p",
+      "tastegeo-server"
+    ],
+    "started": "2026-10-15T18:37:18.218Z",
+    "ended": "2026-10-15T18:41:11.212Z",
+    "exit": 0,
+    "sha256": "d07524bebc38cd4178c6c721b1519c7bdfe215d91e15f1dbe0df039dbd56621e"
+  },
+  {
+    "name": "server-reconnect-release",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "test",
+      "--release",
+      "-p",
+      "tastegeo-server"
+    ],
+    "started": "2026-10-15T18:41:11.473Z",
+    "ended": "2026-10-15T18:45:55.840Z",
+    "exit": 0,
+    "sha256": "46fbaadd6ce1a9a3f67c06bd879bd71805f97d41f873b86c55986c14de6c4ff9"
+  },
+  {
+    "name": "stop-owned",
+    "file": "powershell.exe",
+    "args": [
+      "-NoProfile",
+      "-ExecutionPolicy",
+      "Bypass",
+      "-File",
+      "resources/guides/feature-restore-guard-20261016/stop.ps1"
+    ],
+    "started": "2026-10-15T18:54:05.316Z",
+    "ended": "2026-10-15T18:54:42.144Z",
+    "exit": 0,
+    "sha256": "bef23e8cdc09c1733a98d5f9e4f4cbde70aa9318441833e2a248491140183f1c"
+  },
+  {
+    "name": "workspace-allfeatures-clippy",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "clippy",
+      "--workspace",
+      "--all-targets",
+      "--all-features",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "started": "2026-10-15T19:02:10.864Z",
+    "ended": "2026-10-15T19:03:28.121Z",
+    "exit": 0,
+    "sha256": "107584ed4d9342ba40ac9c8c4d1d68a67466917a97e4a4eaec06c09cfdb83d69"
+  },
+  {
+    "name": "workspace-debug-remainder",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "test",
+      "--workspace",
+      "--exclude",
+      "tastegeo-datastore-api",
+      "--exclude",
+      "tastegeo-server",
+      "--exclude",
+      "tastegeo-store-postgis",
+      "--exclude",
+      "tastegeo-wfs",
+      "--exclude",
+      "tastegeo-lock-postgis"
+    ],
+    "started": "2026-10-15T18:55:22.216Z",
+    "ended": "2026-10-15T18:58:48.890Z",
+    "exit": 0,
+    "sha256": "0b5e66027b5b35e43f75e88004d001a119338ab44b89dbd5295a9607169a1c14"
+  },
+  {
+    "name": "workspace-release-remainder",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "test",
+      "--release",
+      "--workspace",
+      "--exclude",
+      "tastegeo-datastore-api",
+      "--exclude",
+      "tastegeo-server",
+      "--exclude",
+      "tastegeo-store-postgis",
+      "--exclude",
+      "tastegeo-wfs",
+      "--exclude",
+      "tastegeo-lock-postgis"
+    ],
+    "started": "2026-10-15T18:58:49.778Z",
+    "ended": "2026-10-15T19:02:10.453Z",
+    "exit": 0,
+    "sha256": "4448af2a7bb662ee87f197fdc2946e254f15683f8a471678f21f5b81029ad6b0"
+  }
+]

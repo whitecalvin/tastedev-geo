@@ -1,0 +1,66 @@
+[
+  {
+    "path": "browser.mjs",
+    "sha256": "926569f8fd5eb209387bcb2a9a495e45311a0947007116308cd8b46c1e65d94f"
+  },
+  {
+    "path": "crash-first-attempt.mjs",
+    "sha256": "c3b76ac4b6d5a3c5a4f1b3256dacedc4d72155733d151f95261fa628e0fe4bb7"
+  },
+  {
+    "path": "crash.mjs",
+    "sha256": "d6c413b11a440408e96228358b428ff52d5ad9f134c301680eff5b1510f91bb4"
+  },
+  {
+    "path": "database-check.mjs",
+    "sha256": "78fbd2eb7e4ce99f7976843ba5b3e5c9c5ab3b682348f6f25bfcca381812ada4"
+  },
+  {
+    "path": "environment.mjs",
+    "sha256": "1a16352802a8eb044890e19ad43efd1ef78a1cd04fd4ce3d0eb2dc268686a691"
+  },
+  {
+    "path": "finalize.mjs",
+    "sha256": "4174bd107e47dd0286c9a8e51d7195cd255ab7f3096aa4cc23b1e9822c04a148"
+  },
+  {
+    "path": "gate.mjs",
+    "sha256": "8a52d72fafbb07840ca6fe445bd38919b50ad83247f87ec8744d6a73b154437b"
+  },
+  {
+    "path": "lock-schema.sql",
+    "sha256": "2b914038ca11faeae943c6df8dff9c4d367f8c9a83bb09c63c2e994bdc94ace7"
+  },
+  {
+    "path": "proxy.mjs",
+    "sha256": "4423aca0a14ec70e6948520480bddc1d76cb2cda142050b1862dba648240f290"
+  },
+  {
+    "path": "receipt-schema.sql",
+    "sha256": "37f4a301ded3b4928f056cd0ff3dba1a6edf3fd60cf84b3c6fb6935b71211245"
+  },
+  {
+    "path": "recovery-schema.sql",
+    "sha256": "8354fc61675926a82bc1039aba502fe9698bb5566b22c466e06865743d02f6c2"
+  },
+  {
+    "path": "repair-results.mjs",
+    "sha256": "7ca971bb17f79281566373d65a37a619af4ecf2622ddbe6d1c33b508e3fdd692"
+  },
+  {
+    "path": "restore.mjs",
+    "sha256": "4713d74f28ecb4f7a8e6195a8025c9bafc22e4da5820f790650ba986e7d46245"
+  },
+  {
+    "path": "stop-app.ps1",
+    "sha256": "8557fc114cf117a8dbf9a78b34ef6b8b23821d793729b61354f67f7d97273128"
+  },
+  {
+    "path": "stop.ps1",
+    "sha256": "456dcfb7bd473240ba03e457612abcf434b381408cc13f6c24c575baddb216d7"
+  },
+  {
+    "path": "write-status.mjs",
+    "sha256": "eb24983085b680d45a796331259a7753fd4fbf7c7863f024c45028418bba5c86"
+  }
+]

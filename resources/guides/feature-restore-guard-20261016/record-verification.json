@@ -1,0 +1,13 @@
+{
+  "pass": true,
+  "cases": 15,
+  "sources": 927,
+  "artifacts": 7416,
+  "evidence": 170,
+  "gates": 56,
+  "harness": 16,
+  "firstNative": "8dfad454628fa378acbf953558e3cb578d61f74efda40b1dfdc6737c5a859ac5",
+  "finalNative": "ecea01b33f05111baf93268d1b52759818918f0a565a0f63d2c8c757d626c324",
+  "adminEntry": "135482bef2ba7e219f5dbb62c78fdcd6c93e057f60af3c336fc8a9e95823e8e6",
+  "at": "2026-10-15T19:05:58.128Z"
+}
