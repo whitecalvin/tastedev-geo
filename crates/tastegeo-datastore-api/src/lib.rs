@@ -2469,6 +2469,9 @@ impl RoutedTransaction {
 
 #[async_trait]
 impl Transaction for RoutedTransaction {
+    async fn edit_generation(&mut self, expected: &str) -> Result<(), StoreError> {
+        self.inner.edit_generation(expected).await
+    }
     async fn edit_receipt(&mut self, key: &str) -> Result<Option<EditReceipt>, StoreError> {
         self.inner.edit_receipt(key).await
     }
@@ -2759,6 +2762,7 @@ impl RasterStore for RoutedRasterStore {
 /// Authenticated identity and content fingerprint for a recoverable edit.
 #[derive(Clone, Debug)]
 pub struct EditIntent {
+    pub generation: String,
     pub key: String,
     pub scope: String,
     pub digest: String,
@@ -2778,6 +2782,10 @@ pub struct EditReceipt {
     reason = "async-trait generates must_use on boxed Future methods"
 )]
 pub trait Transaction: Send {
+    /// Validates the operator-installed recovery fence in this transaction.
+    async fn edit_generation(&mut self, _expected: &str) -> Result<(), StoreError> {
+        Err(StoreError::TransactionFailed)
+    }
     /// Reads a committed result without acquiring a mutation claim.
     async fn edit_receipt(&mut self, _key: &str) -> Result<Option<EditReceipt>, StoreError> {
         Err(StoreError::TransactionFailed)

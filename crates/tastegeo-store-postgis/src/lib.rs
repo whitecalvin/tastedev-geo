@@ -2262,6 +2262,9 @@ impl Drop for PendingQueryCancellation {
 
 #[async_trait]
 impl Transaction for PostgisTransaction {
+    async fn edit_generation(&mut self, expected: &str) -> Result<(), StoreError> {
+        edit_receipts::generation(&self.client, expected).await
+    }
     async fn edit_receipt(
         &mut self,
         key: &str,
@@ -2367,6 +2370,9 @@ struct PostgisCatalogTransaction {
 
 #[async_trait]
 impl Transaction for PostgisCatalogTransaction {
+    async fn edit_generation(&mut self, expected: &str) -> Result<(), StoreError> {
+        edit_receipts::generation(&self.client, expected).await
+    }
     async fn edit_receipt(
         &mut self,
         key: &str,

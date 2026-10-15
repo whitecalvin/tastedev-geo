@@ -1,6 +1,15 @@
 # TasteGeo implementation status
 
-## Current 0.2.8 feature-save recovery — 2026-10-15
+## Current 0.2.8 feature restore guard — 2026-10-16
+
+기준 main 360257a + 현재 미커밋 입력은 DEV_VERIFIED_FEATURE_RESTORE_GUARD입니다. 외부 Native 설정·PostGIS·Admin/브라우저 의도에 복구 세대를 고정하고 옛/불일치 요청을 차단합니다. Admin의 본인 작업 목록과 읽기 전용 상태/결과 조회를 추가했으며, 실제 PG crash 후 durable WFS 잠금 Client가 닫힌 채 남는 결함을 제한 시간 내 재연결로 수정했습니다. SQL/COMMIT 자동 재실행은 없습니다.
+
+Rust workspace Debug/Release 각각 distinct999 PASS·28 ignored(유효한 영향5개412 + 추가587 재사용/합산), all-targets/all-features Clippy/fmt와 최종 Native Release build PASS. Admin distinct259 PASS·전체/변경 lint·최종 production build/TypeScript PASS. 실제 격리15개 사례로 PG crash/재시작·일관/불일치 복원·과거 Admin 기록·계정 격리·세대 변경 경합·실제 blocked UI를 검증했습니다. 이전/최종 산출물과 전체 Admin BUILD_ID/파일을 보존해 정확한 단계로 연결합니다.
+
+[현재 결과/제한](resources/guides/feature-restore-guard-20261016/RESULT.ko.md)과 checkpoint가 정본입니다. source/consistent/incomplete DB 원본 행 보존·source 전체 snapshot 불변·활성 잠금0·소유4개 프로세스/포트 종료. 복원 전에 외부 설정과 DB의 세대를 새 UUID로 바꾸고 데이터/결과를 함께 복원해야 합니다. 같은 옛 외부 설정까지 되돌린 복원의 자동 탐지·손상/PITR/다중노드·고객 IdP·독립 QA·설치/출시 합격은 주장하지 않습니다. 버전0.2.8과 설치 자산 유지, 설치 패키지 작업은 사용자 담당입니다.
+
+
+## Historical 0.2.8 feature-save recovery — 2026-10-15
 
 Baseline `5477eacbe281d77dd703e3b4f195d9cf86a45374` + 미커밋 입력 manifest는 DEV_VERIFIED_FEATURE_SAVE_RECOVERY입니다. Admin의 계정/연결/본문에 묶인 영속 의도와 브라우저 탭 저장 키, Native의 PostGIS 데이터·처리 결과 동일 트랜잭션 커밋 및 결과 우선 조회를 연결했습니다. 동일 키는 최초 생성 ID/개수를 복구하고 다른 계정·연결·내용은 거부합니다. 미확정 저장 중 편집/버리기/되돌리기를 고정해 재삽입을 막았습니다.
 

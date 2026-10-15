@@ -3,7 +3,7 @@ use super::*;
 use axum::extract::Path;
 use tastegeo_datastore_api::{EditIntent, QueryContext, TransactionMode, VectorStore};
 
-tokio::task_local! { pub(super) static INTENT: (EditIntent, bool); }
+tokio::task_local! { pub(super) static INTENT: (EditIntent, u8); }
 
 pub(super) async fn handle(
     State(state): State<AppState>,
@@ -28,24 +28,41 @@ pub(super) async fn handle(
     else {
         return StatusCode::BAD_REQUEST.into_response();
     };
-    let lookup = match headers
+    let mode = match headers
         .get("x-tastegeo-edit-mode")
         .and_then(|s| s.to_str().ok())
     {
-        Some("lookup") => true,
-        Some("execute") => false,
+        Some("lookup") => 1,
+        Some("generation") => 2,
+        Some("execute") => 0,
         _ => return StatusCode::BAD_REQUEST.into_response(),
     };
+    // Kept in operator configuration outside the restored database backup.
+    let Ok(generation) = std::env::var("TASTEGEO_EDIT_RECOVERY_GENERATION") else {
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    };
+    if uuid::Uuid::parse_str(&generation).is_err() || generation.len() != 36 {
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    }
+    if mode != 2
+        && headers
+            .get("x-tastegeo-edit-generation")
+            .and_then(|s| s.to_str().ok())
+            != Some(generation.as_str())
+    {
+        return (StatusCode::CONFLICT, "EDIT_GENERATION_MISMATCH").into_response();
+    }
     let Ok(xml) = std::str::from_utf8(&body) else {
         return StatusCode::BAD_REQUEST.into_response();
     };
     let intent = EditIntent {
+        generation: generation.clone(),
         key,
         scope: format!(
             "{:x}",
             Sha256::digest(format!("{}:{owner}", principal.subject))
         ),
-        digest: content_digest(digest, xml),
+        digest: content_digest(&format!("{generation}:{digest}"), xml),
     };
     let context = tastegeo_wfs::request_context_from_xml(
         "edit-intent".to_owned(),
@@ -61,7 +78,7 @@ pub(super) async fn handle(
     );
     let mut response = INTENT
         .scope(
-            (intent, lookup),
+            (intent, mode),
             dispatch_ows(
                 state,
                 client_ip,
@@ -84,12 +101,28 @@ pub(super) async fn lookup(
     context: &QueryContext,
     intent: &EditIntent,
     limit: usize,
+    generation_only: bool,
 ) -> OwsServiceResponse {
     let mut status = StatusCode::SERVICE_UNAVAILABLE;
     let mut body = Vec::new();
     if let Ok(mut tx) = store.begin(context, TransactionMode::ReadOnly).await {
-        let receipt = tx.edit_receipt(&intent.key).await;
+        let validated = tx.edit_generation(&intent.generation).await.is_ok();
+        let receipt = if validated && !generation_only {
+            tx.edit_receipt(&intent.key).await
+        } else {
+            Err(tastegeo_datastore_api::StoreError::TransactionFailed)
+        };
         if tx.rollback().await.is_ok() {
+            if validated && generation_only {
+                return OwsServiceResponse {
+                    status: StatusCode::OK,
+                    content_type: "application/json",
+                    body: serde_json::to_vec(&serde_json::json!({"generation": intent.generation}))
+                        .unwrap_or_default(),
+                    stream: None,
+                    cancellation: None,
+                };
+            }
             match receipt {
                 Ok(None) => {
                     status = StatusCode::ACCEPTED;

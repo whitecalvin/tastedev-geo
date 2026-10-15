@@ -13,7 +13,7 @@ export async function saveFeatureChanges(schema: FeatureSchema, layer: string, c
   if (lookup) {
     const response = await lookup();
     if (response.status !== 202) {
-      if (!response.ok) throw new Error('저장 처리 결과를 확인하지 못했습니다. 같은 요청으로 다시 확인하세요.');
+      if (!response.ok) return {status: response.status === 409 ? 409 : 503,code:response.status === 409 ? 'EDIT_GENERATION_MISMATCH' : 'EDIT_RESULT_UNAVAILABLE',message:k('저장 복구 세대 또는 처리 결과를 확인하지 못했습니다. 재전송하지 않았습니다.'),details:[]} as Failure;
       const result = parseTransactionResponse(await response.text());
       if ('error' in result) return failure('TRANSACTION_RESULT_INVALID', result.error);
       const problem = transactionResultProblem(changes, result);
@@ -49,4 +49,18 @@ export async function saveFeatureChanges(schema: FeatureSchema, layer: string, c
       console.warn('Feature edit lock cleanup could not be confirmed; upstream expiry applies.');
     });
   }
+}
+
+/** Read-only status inspection also handles the shared client's thrown HTTP failures. */
+export async function inspectFeatureOperation(lookup: () => Promise<Response>) {
+  const blocked=()=>({state:'blocked' as const,message:k('복구 세대 또는 저장 기록이 달라 재전송을 차단했습니다.')});
+  const unavailable=()=>({state:'unavailable' as const,message:k('저장 결과를 확인하지 못했습니다.')});
+  try {
+    const response=await lookup();
+    if(response.status===202) return {state:'unconfirmed' as const,message:k('완료 결과가 없습니다. 이 조회는 쓰기를 실행하지 않습니다.')};
+    if(response.status===409) return blocked();
+    if(!response.ok) return unavailable();
+    const result=parseTransactionResponse(await response.text());
+    return 'error' in result?unavailable():{state:'completed' as const,result};
+  } catch(error) {return (error as {body?:{status?:number}}|null)?.body?.status===409?blocked():unavailable();}
 }

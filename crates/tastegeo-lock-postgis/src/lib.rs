@@ -9,7 +9,7 @@ use tastegeo_wfs::{
     FeatureLockBackend, FeatureLockKey, FeatureMutationPermit, LockAction, LockLeaseAcquisition,
     WfsError,
 };
-use tokio::sync::Mutex;
+use tokio::sync::{Mutex, MutexGuard};
 use tokio_postgres::Client;
 #[cfg(test)]
 use tokio_postgres::NoTls;
@@ -81,6 +81,7 @@ impl LockTableNames {
 
 pub struct PostgisFeatureLockBackend {
     client: Arc<Mutex<Client>>,
+    connection_url: Option<String>,
     tables: LockTableNames,
     max_features_per_lock: usize,
     max_active_features: usize,
@@ -117,12 +118,39 @@ impl PostgisFeatureLockBackend {
         verify_tables(&client, &tables).await?;
         Ok(Self {
             client: Arc::new(Mutex::new(client)),
+            connection_url: Some(connection_url.to_owned()),
             tables,
             max_features_per_lock,
             max_active_features,
             max_active_tokens,
             max_duration,
         })
+    }
+
+    // Reconnect only before a new operation, never replay an ambiguous SQL/COMMIT.
+    async fn lock_client(&self) -> Result<MutexGuard<'_, Client>, WfsError> {
+        let mut client = self.client.lock().await;
+        if client.is_closed() {
+            let url = self
+                .connection_url
+                .as_deref()
+                .ok_or(WfsError::InvalidQuery)?;
+            let replacement = tokio::time::timeout(Duration::from_secs(5), async {
+                let (replacement, _) = tastegeo_postgis_transport::connect(url)
+                    .await
+                    .map_err(|_| WfsError::InvalidQuery)?;
+                replacement
+                    .batch_execute(&format!("SET statement_timeout = {STATEMENT_TIMEOUT_MS}"))
+                    .await
+                    .map_err(|_| WfsError::InvalidQuery)?;
+                verify_tables(&replacement, &self.tables).await?;
+                Ok::<_, WfsError>(replacement)
+            })
+            .await
+            .map_err(|_| WfsError::InvalidQuery)??;
+            *client = replacement;
+        }
+        Ok(client)
     }
 
     #[cfg(test)]
@@ -136,6 +164,7 @@ impl PostgisFeatureLockBackend {
     ) -> Self {
         Self {
             client: Arc::new(Mutex::new(client)),
+            connection_url: None,
             tables,
             max_features_per_lock,
             max_active_features,
@@ -169,7 +198,7 @@ impl FeatureLockBackend for PostgisFeatureLockBackend {
         let tokens = self.tables.tokens();
         let features = self.tables.features();
         let mutations = self.tables.mutations();
-        let mut client = self.client.lock().await;
+        let mut client = self.lock_client().await?;
         begin(&client).await?;
         let result = async {
             serialize_lock_operations(&client, &self.tables).await?;
@@ -241,7 +270,9 @@ impl FeatureLockBackend for PostgisFeatureLockBackend {
         let tokens = self.tables.tokens();
         let features = self.tables.features();
         let mutations = self.tables.mutations();
-        let mut client = self.client.lock().await;
+        let Ok(mut client) = self.lock_client().await else {
+            return false;
+        };
         if begin(&client).await.is_err() {
             return false;
         }
@@ -284,7 +315,7 @@ impl FeatureLockBackend for PostgisFeatureLockBackend {
         let mutations = self.tables.mutations();
         let row_limit = i64::try_from(self.max_features_per_lock.saturating_add(1))
             .map_err(|_| WfsError::InvalidQuery)?;
-        let mut client = self.client.lock().await;
+        let mut client = self.lock_client().await?;
         begin(&client).await?;
         let result = async {
             serialize_lock_operations(&client, &self.tables).await?;
@@ -340,7 +371,9 @@ impl FeatureLockBackend for PostgisFeatureLockBackend {
         let tokens = self.tables.tokens();
         let features = self.tables.features();
         let mutations = self.tables.mutations();
-        let mut client = self.client.lock().await;
+        let Ok(mut client) = self.lock_client().await else {
+            return false;
+        };
         if begin(&client).await.is_err() {
             return false;
         }
@@ -413,7 +446,7 @@ impl FeatureLockBackend for PostgisFeatureLockBackend {
         let tokens = self.tables.tokens();
         let features = self.tables.features();
         let mutations = self.tables.mutations();
-        let mut client = self.client.lock().await;
+        let mut client = self.lock_client().await?;
         begin(&client).await?;
         let result = async {
             serialize_lock_operations(&client, &self.tables).await?;
@@ -475,7 +508,7 @@ impl FeatureLockBackend for PostgisFeatureLockBackend {
             return Err(WfsError::InvalidQuery);
         }
         let mutations = self.tables.mutations();
-        let client = self.client.lock().await;
+        let client = self.lock_client().await?;
         client
             .execute(
                 &format!("DELETE FROM {mutations} WHERE permit_id = $1"),
@@ -497,7 +530,7 @@ impl FeatureLockBackend for PostgisFeatureLockBackend {
             return Ok(false);
         }
         let tokens = self.tables.tokens();
-        let client = self.client.lock().await;
+        let client = self.lock_client().await?;
         client
             .execute(
                 &format!("DELETE FROM {tokens} WHERE token = $1 AND owner = $2"),
@@ -526,7 +559,7 @@ impl FeatureLockBackend for PostgisFeatureLockBackend {
         let tokens = self.tables.tokens();
         let features = self.tables.features();
         let mutations = self.tables.mutations();
-        let mut client = self.client.lock().await;
+        let mut client = self.lock_client().await?;
         begin(&client).await?;
         let result = async {
             serialize_lock_operations(&client, &self.tables).await?;

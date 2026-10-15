@@ -109,7 +109,9 @@ describe('recoverable save result lookup', () => {
   it('does not write when receipt lookup is unavailable or unauthorized', async () => {
     for (const status of [403,404,409,503]) {
       let calls = 0;
-      await assert.rejects(saveFeatureChanges(schema, 'edit:features', changes, async () => { calls++; return response(success); }, false, async () => new Response(null, {status})));
+      const result=await saveFeatureChanges(schema, 'edit:features', changes, async () => { calls++; return response(success); }, false, async () => new Response(null, {status}));
+      assert.equal('status' in result && result.status,status===409?409:503);
+      assert.equal('code' in result && result.code,status===409?'EDIT_GENERATION_MISMATCH':'EDIT_RESULT_UNAVAILABLE');
       assert.equal(calls, 0);
     }
   });

@@ -5327,13 +5327,14 @@ impl OwsHandler for WfsOwsHandler {
                 context,
             )
             .with_max_scan_features(self.max_scan_features);
-            if let Ok((intent, lookup)) = edit_operations::INTENT.try_with(Clone::clone) {
-                if lookup {
+            if let Ok((intent, mode)) = edit_operations::INTENT.try_with(Clone::clone) {
+                if mode != 0 {
                     return Ok(edit_operations::lookup(
                         store.as_ref(),
                         &query_context,
                         &intent,
                         self.max_output_bytes,
+                        mode == 2,
                     )
                     .await);
                 }

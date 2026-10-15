@@ -59,3 +59,7 @@
 - global settings와 logging은 소스에서 GET만 확인되어 read-only입니다.
 - Security ACL PUT는 서버에 존재하지만 위험도를 고려해 MVP UI는 조회만 제공합니다.
 - remote WMS/WFS store API는 존재하지만 본 MVP의 핵심 9개 catalog 화면 밖이며 후속으로 표시합니다.
+
+## 피처 저장 복원 보호 (0.2.8 개발 검증)
+
+복구 세대 준비·옛 요청 차단·본인 저장 작업의 GET 목록/상태/결과 조회를 추가했습니다. 읽기 전용 조회는 결과가 없어도 쓰지 않습니다. 실제15개 격리 사례와 적용 조건은 [복원 보호 결과](../../../resources/guides/feature-restore-guard-20261016/RESULT.ko.md)를 따릅니다. Native REST 경로 수173은 그대로이며 Admin 전용 GET API와 구분합니다.

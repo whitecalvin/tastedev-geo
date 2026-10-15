@@ -385,4 +385,6 @@ SLD 생성은 /rest/styles 또는 /rest/workspaces/{workspace}/styles?name=sampl
 
 ## 피처 편집 저장 결과 복구 (0.2.8)
 
-`POST /rest/feature-edit-operations/{key}`는 인증·쓰기 정책·레이어 ACL을 유지한 WFS Transaction XML broker입니다. lookup/execute 모드로 같은 PostGIS 트랜잭션의 결과를 복구합니다. Admin 저장 API는 `operationKey` UUID를 요구하며 계정·연결·본문을 먼저 영속 기록합니다. lookup은 lockId 없는 동일 변경 XML을 사용합니다. 준비되지 않은 저장소에 기존 WFS 쓰기로 자동 대체하지 않습니다. [프로토콜과 DB 준비](../../../resources/guides/feature-save-recovery-20261015/PROTOCOL.ko.md), [사용 안내](FEATURE_SAVE_RECOVERY.ko.md)를 참조하세요.
+`POST /rest/feature-edit-operations/{key}`는 인증·쓰기 정책·레이어 ACL을 유지한 WFS Transaction XML broker입니다. generation/lookup/execute 모드로 복구 세대를 검증하고 같은 PostGIS 트랜잭션의 결과를 복구합니다. Admin 저장 API는 `operationKey` UUID와 `generation`을 요구하며 계정·연결·본문을 먼저 영속 기록합니다. lookup은 lockId 없는 동일 변경 XML을 사용합니다. 준비되지 않은 저장소에 기존 WFS 쓰기로 자동 대체하지 않습니다. [프로토콜과 DB 준비](../../../resources/guides/feature-save-recovery-20261015/PROTOCOL.ko.md), [사용 안내](FEATURE_SAVE_RECOVERY.ko.md)를 참조하세요.
+
+현재 복구 세대 준비·백업 복원 및 본인 작업 읽기 전용 조회는 [복원 보호 계약](../../../resources/guides/feature-restore-guard-20261016/PROTOCOL.ko.md)을 따릅니다.

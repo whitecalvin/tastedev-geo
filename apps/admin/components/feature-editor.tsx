@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LoaderCircle, MousePointer2, PenLine, RotateCcw, Save, Trash2, Undo2, X } from 'lucide-react';
 import type OlMap from 'ol/Map';
 import type { ApiErrorBody } from '@/lib/tastegeo/types';
+import { FeatureOperations } from '@/components/feature-operations';
 import { Notice } from '@/components/ui/notice';
 import { buttonClass, dangerButtonClass, inputClass, labelClass, primaryButtonClass } from '@/lib/ui';
 import { useT } from '@/lib/i18n/client';
@@ -21,7 +22,7 @@ import {
  */
 
 type Tool = 'select' | 'draw';
-type SaveIntent = { key: string; changes: Change[]; overwrite: boolean };
+type SaveIntent = { generation: string; key: string; changes: Change[]; overwrite: boolean };
 type SaveResult = { inserted: number; updated: number; deleted: number };
 
 async function readError(response: Response): Promise<string> {
@@ -235,9 +236,16 @@ export function FeatureEditor({ map, layer, onSaved }: { map: OlMap; layer: stri
     try {
       if (!await check()) { setError(t('로그인 상태를 확인하지 못했습니다. 다시 시도하세요.')); return; }
       setConflicts([]);
-      const intent = pendingSave ?? { key: crypto.randomUUID(), changes: structuredClone(edit.changes), overwrite: force };
+      let intent = pendingSave;
+      if (!intent) {
+        const prepared = await fetch('/api/tastegeo/features/operations?'+new URLSearchParams({prepare:'true',layer}),{headers:{'x-tastegeo-draft-owner':owner},cache:'no-store'});
+        if (!prepared.ok) throw new Error(await readError(prepared));
+        const {generation} = await prepared.json();
+        if(typeof generation!=='string') throw new Error(t('복구 세대를 확인하지 못했습니다.'));
+        intent={generation,key:crypto.randomUUID(),changes:structuredClone(edit.changes),overwrite:force};
+      }
       if (!pendingSave) setPendingSave(intent); // Strict sessionStorage commit precedes dispatch.
-      const response = await fetch('/api/tastegeo/features/transaction', { method: 'POST', headers: { 'content-type': 'application/json', 'x-tastegeo-draft-owner': owner }, body: JSON.stringify({ layer, changes: intent.changes, overwrite: intent.overwrite, operationKey: intent.key }) });
+      const response = await fetch('/api/tastegeo/features/transaction', { method: 'POST', headers: { 'content-type': 'application/json', 'x-tastegeo-draft-owner': owner }, body: JSON.stringify({ layer, changes: intent.changes, overwrite: intent.overwrite, operationKey: intent.key, generation: intent.generation }) });
       if (response.status === 401) { expired(); return; }
       if (!response.ok) {
         const failure = await response.json().catch(() => null) as ApiErrorBody | null;
@@ -273,6 +281,7 @@ export function FeatureEditor({ map, layer, onSaved }: { map: OlMap; layer: stri
 
   return (
     <div className="mt-3 flex flex-col gap-3 border-t border-line pt-3">
+      <FeatureOperations key={owner} owner={owner} />
       {schemaError ? <Notice tone="danger" title={t('편집할 수 없습니다')}>{t(schemaError)}</Notice> : null}
       {error ? <Notice tone="danger" onClose={() => setError('')}>{t(error)}</Notice> : null}
       {pendingSave ? <Notice tone="warning">{t('저장 결과가 확정되지 않았습니다. 같은 계정과 연결에서 저장 결과 확인을 눌러 완료 여부를 확인하세요. 결과 확인 전에는 편집·되돌리기·버리기를 잠시 보류합니다.')}</Notice> : null}
