@@ -11,7 +11,7 @@ import { discardEditFields, useTabState } from '@/lib/tab-state';
 import { useEditSession } from '@/components/edit-session';
 import {
   EDIT_FEATURE_LIMIT, EDIT_SRS, EMPTY_EDIT_STATE, applyChanges, fieldProblem, fieldValue, newFeatureId, parseEditFeatures,
-  revertChange, undoChange, withChange, type EditFeature, type EditState, type FeatureSchema, type Geometry, type GeometryKind,
+  revertChange, undoChange, withChange, type Change, type EditFeature, type EditState, type FeatureSchema, type Geometry, type GeometryKind,
 } from '@/lib/tastegeo/feature-edit';
 
 /**
@@ -21,6 +21,7 @@ import {
  */
 
 type Tool = 'select' | 'draw';
+type SaveIntent = { key: string; changes: Change[]; overwrite: boolean };
 type SaveResult = { inserted: number; updated: number; deleted: number };
 
 async function readError(response: Response): Promise<string> {
@@ -57,10 +58,14 @@ export function FeatureEditor({ map, layer, onSaved }: { map: OlMap; layer: stri
   const [loading, setLoading] = useState(false);
   const [capped, setCapped] = useState(false);
   const [edit, setEdit] = useTabState<EditState>('layerDetail.edit', EMPTY_EDIT_STATE, owner);
+  const [pendingSave, setPendingSave] = useTabState<SaveIntent | null>('layerDetail.editSave', null, owner, true);
   const [selected, setSelected] = useTabState<string | null>('layerDetail.editSelected', null, owner);
   const [tool, setTool] = useTabState<Tool>('layerDetail.editTool', 'select', owner);
   const [freeKind, setFreeKind] = useTabState<'Point' | 'LineString' | 'Polygon'>('layerDetail.editKind', 'Polygon', owner);
   const [busy, setBusy] = useState(false);
+  const frozen = busy || pendingSave !== null;
+  const frozenRef = useRef(false);
+  useEffect(() => { frozenRef.current = frozen; }, [frozen]);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [conflicts, setConflicts] = useState<string[]>([]);
@@ -150,6 +155,7 @@ export function FeatureEditor({ map, layer, onSaved }: { map: OlMap; layer: stri
       const modify = new ModifyModule.default({ features: modified });
       const format = new GeoJSONModule.default();
       modify.on('modifyend', (event) => {
+        if (frozenRef.current) return;
         const feature = event.features.item(0);
         const geometry = feature?.getGeometry();
         if (!feature || !geometry) return;
@@ -181,13 +187,13 @@ export function FeatureEditor({ map, layer, onSaved }: { map: OlMap; layer: stri
     const features = ol.format.readFeatures({ type: 'FeatureCollection', features: shown.filter((one) => one.geometry).map((one) => ({ type: 'Feature', id: one.id, geometry: one.geometry, properties: {} })) });
     ol.source.addFeatures(features);
     const chosen = features.find((one) => String(one.getId()) === selected);
-    if (chosen && tool === 'select') ol.modified.push(chosen);
-  }, [olReady, shown, selected, tool]);
+    if (chosen && tool === 'select' && !frozen) ol.modified.push(chosen);
+  }, [olReady, shown, selected, tool, frozen]);
 
   // 그리기 도구 — 다 그리면 새 피처로 대기 목록에 넣고 고른다.
   useEffect(() => {
     const ol = olRef.current;
-    if (!olReady || !ol || tool !== 'draw' || !schema?.geometry) return;
+    if (frozen || !olReady || !ol || tool !== 'draw' || !schema?.geometry) return;
     const draw = new ol.modules.Draw({ type: drawType(schema.geometry.kind, freeKind) });
     draw.on('drawend', (event) => {
       const geometry = event.feature.getGeometry();
@@ -200,10 +206,10 @@ export function FeatureEditor({ map, layer, onSaved }: { map: OlMap; layer: stri
     });
     map.addInteraction(draw);
     return () => { map.removeInteraction(draw); };
-  }, [olReady, tool, schema, freeKind, map, setEdit, setSelected, setTool]);
+  }, [olReady, tool, schema, freeKind, map, setEdit, setSelected, setTool, frozen]);
 
   const applyAttributes = (draft: Record<string, string>, original: EditFeature) => {
-    if (!schema || !selectedFeature) return false;
+    if (frozen || !schema || !selectedFeature) return false;
     const properties: Record<string, unknown> = {};
     for (const field of schema.fields) {
       const value = fieldValue(field, draft[field.name] ?? '');
@@ -217,23 +223,27 @@ export function FeatureEditor({ map, layer, onSaved }: { map: OlMap; layer: stri
     return true;
   };
   const removeSelected = () => {
-    if (!selectedFeature) return;
+    if (frozen || !selectedFeature) return;
     setEdit((current) => withChange(current, { kind: 'delete', id: selectedFeature.id, original: originalOf(selectedFeature.id, loaded, current) }));
     setSelected(null);
   };
 
   const save = async (force: boolean) => {
-    if (!edit.changes.length) return;
+    if (!edit.changes.length && !pendingSave) return;
+    frozenRef.current = true;
     setBusy(true); setError(''); setNotice('');
     try {
       if (!await check()) { setError(t('로그인 상태를 확인하지 못했습니다. 다시 시도하세요.')); return; }
       setConflicts([]);
-      const response = await fetch('/api/tastegeo/features/transaction', { method: 'POST', headers: { 'content-type': 'application/json', 'x-tastegeo-draft-owner': owner }, body: JSON.stringify({ layer, changes: edit.changes, overwrite: force }) });
+      const intent = pendingSave ?? { key: crypto.randomUUID(), changes: structuredClone(edit.changes), overwrite: force };
+      if (!pendingSave) setPendingSave(intent); // Strict sessionStorage commit precedes dispatch.
+      const response = await fetch('/api/tastegeo/features/transaction', { method: 'POST', headers: { 'content-type': 'application/json', 'x-tastegeo-draft-owner': owner }, body: JSON.stringify({ layer, changes: intent.changes, overwrite: intent.overwrite, operationKey: intent.key }) });
       if (response.status === 401) { expired(); return; }
       if (!response.ok) {
         const failure = await response.json().catch(() => null) as ApiErrorBody | null;
         if (failure?.code === 'ACCOUNT_CHANGED') { await check(); return; }
         if (failure?.code === 'FEATURE_CONFLICT' && Array.isArray(failure.details)) {
+          setPendingSave(null);
           setConflicts(failure.details.filter((id): id is string => typeof id === 'string'));
           return;
         }
@@ -244,6 +254,7 @@ export function FeatureEditor({ map, layer, onSaved }: { map: OlMap; layer: stri
       const result = await response.json() as SaveResult;
       setNotice(t('저장했습니다 — 추가 {0}, 수정 {1}, 삭제 {2}', result.inserted, result.updated, result.deleted));
       setEdit((current) => ({ ...EMPTY_EDIT_STATE, nextId: current.nextId }));
+      setPendingSave(null);
       setSelected(null);
       onSaved();
       await loadFeatures();
@@ -264,6 +275,7 @@ export function FeatureEditor({ map, layer, onSaved }: { map: OlMap; layer: stri
     <div className="mt-3 flex flex-col gap-3 border-t border-line pt-3">
       {schemaError ? <Notice tone="danger" title={t('편집할 수 없습니다')}>{t(schemaError)}</Notice> : null}
       {error ? <Notice tone="danger" onClose={() => setError('')}>{t(error)}</Notice> : null}
+      {pendingSave ? <Notice tone="warning">{t('저장 결과가 확정되지 않았습니다. 같은 계정과 연결에서 저장 결과 확인을 눌러 완료 여부를 확인하세요. 결과 확인 전에는 편집·되돌리기·버리기를 잠시 보류합니다.')}</Notice> : null}
       {notice ? <Notice tone="ok" onClose={() => setNotice('')}>{notice}</Notice> : null}
       {conflicts.length ? (
         <Notice tone="warning" title={t('다른 사용자가 먼저 바꾼 피처가 있습니다')}>
@@ -276,8 +288,8 @@ export function FeatureEditor({ map, layer, onSaved }: { map: OlMap; layer: stri
       ) : null}
 
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => setTool('select')} aria-pressed={tool === 'select'} className={`${buttonClass} !h-9 ${tool === 'select' ? '!border-accent text-accent' : ''}`}><MousePointer2 size={14} aria-hidden="true" />{t('고르기 · 옮기기')}</button>
-        <button type="button" onClick={() => setTool('draw')} aria-pressed={tool === 'draw'} disabled={!schema?.geometry} className={`${buttonClass} !h-9 ${tool === 'draw' ? '!border-accent text-accent' : ''}`}><PenLine size={14} aria-hidden="true" />{t('새 피처 그리기')}</button>
+        <button type="button" disabled={frozen} onClick={() => setTool('select')} aria-pressed={tool === 'select'} className={`${buttonClass} !h-9 ${tool === 'select' ? '!border-accent text-accent' : ''}`}><MousePointer2 size={14} aria-hidden="true" />{t('고르기 · 옮기기')}</button>
+        <button type="button" disabled={frozen || !schema?.geometry} onClick={() => setTool('draw')} aria-pressed={tool === 'draw'} className={`${buttonClass} !h-9 ${tool === 'draw' ? '!border-accent text-accent' : ''}`}><PenLine size={14} aria-hidden="true" />{t('새 피처 그리기')}</button>
         {geometryKind === 'Geometry' ? (
           <select value={freeKind} onChange={(event) => setFreeKind(event.target.value as typeof freeKind)} className={`${inputClass} !h-9`} aria-label={t('그릴 도형')}>
             <option value="Point">{t('점')}</option><option value="LineString">{t('선')}</option><option value="Polygon">{t('면')}</option>
@@ -293,7 +305,7 @@ export function FeatureEditor({ map, layer, onSaved }: { map: OlMap; layer: stri
         <div className="flex flex-col gap-2">
           <h3 className="text-[13px] font-semibold">{selectedFeature ? t('피처 {0}', selectedFeature.id) : t('고른 피처 없음')}</h3>
           {selectedFeature && schema ? (
-            <AttributeForm key={`${selectedFeature.id}|${JSON.stringify(selectedFeature.properties)}`} schema={schema} feature={selectedFeature} onApply={applyAttributes} onDelete={removeSelected} />
+            <fieldset disabled={frozen}><AttributeForm key={`${selectedFeature.id}|${JSON.stringify(selectedFeature.properties)}`} schema={schema} feature={selectedFeature} onApply={applyAttributes} onDelete={removeSelected} /></fieldset>
           ) : <p className="text-xs text-muted">{t('지도에서 피처를 누르세요.')}</p>}
         </div>
 
@@ -305,14 +317,14 @@ export function FeatureEditor({ map, layer, onSaved }: { map: OlMap; layer: stri
                 <li key={change.id} className="flex items-center gap-2 border-b border-line px-2 py-1.5 last:border-b-0">
                   <span className={`rounded px-1.5 py-0.5 font-semibold ${change.kind === 'insert' ? 'bg-ok-soft text-ok' : change.kind === 'delete' ? 'bg-danger-soft text-danger' : 'bg-head text-accent'}`}>{kindLabel[change.kind]}</span>
                   <button type="button" onClick={() => setSelected(change.kind === 'delete' ? null : change.id)} className="min-w-0 flex-1 truncate text-left font-mono">{change.id}</button>
-                  <button type="button" onClick={() => { discardEditFields(owner, [change.id]); setEdit((current) => revertChange(current, change.id)); }} className="text-muted hover:text-ink" title={t('이 변경 버리기')} aria-label={t('{0} 변경 버리기', change.id)}><X size={13} aria-hidden="true" /></button>
+                  <button type="button" disabled={frozen} onClick={() => { discardEditFields(owner, [change.id]); setEdit((current) => revertChange(current, change.id)); }} className="text-muted hover:text-ink" title={t('이 변경 버리기')} aria-label={t('{0} 변경 버리기', change.id)}><X size={13} aria-hidden="true" /></button>
                 </li>
               ))}
             </ul>
           ) : <p className="text-xs text-muted">{t('아직 바꾼 것이 없습니다.')}</p>}
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => void save(false)} disabled={busy || !edit.changes.length} className={`${primaryButtonClass} !h-9`}>{busy ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Save size={14} aria-hidden="true" />}{t('저장')}</button>
-            <button type="button" onClick={() => { discardEditFields(owner); setEdit((current) => ({ ...EMPTY_EDIT_STATE, nextId: current.nextId })); setSelected(null); setConflicts([]); }} disabled={busy || !edit.changes.length} className={`${buttonClass} !h-9`}><RotateCcw size={14} aria-hidden="true" />{t('모두 버리기')}</button>
+            <button type="button" onClick={() => void save(false)} disabled={busy || (!edit.changes.length && !pendingSave)} className={`${primaryButtonClass} !h-9`}>{busy ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Save size={14} aria-hidden="true" />}{t(pendingSave ? '저장 결과 확인' : '저장')}</button>
+            <button type="button" onClick={() => { discardEditFields(owner); setEdit((current) => ({ ...EMPTY_EDIT_STATE, nextId: current.nextId })); setSelected(null); setConflicts([]); }} disabled={frozen || !edit.changes.length} className={`${buttonClass} !h-9`}><RotateCcw size={14} aria-hidden="true" />{t('모두 버리기')}</button>
           </div>
         </div>
       </div>

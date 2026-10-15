@@ -1,6 +1,12 @@
 # TasteGeo Admin Implementation Status
 
-## Current 0.2.7 REST publication recovery — 2026-10-15
+## Current 0.2.8 feature-save recovery — 2026-10-15
+
+DEV_VERIFIED_FEATURE_SAVE_RECOVERY: baseline `5477eac` + current input manifest. The tab persists an owner/connection/page-scoped save intent before dispatch; storage failure sends no mutation. Admin atomically binds each key to account/connection/body on disk and queries the Native receipt before locks or original-value comparison. Pending edits remain frozen until confirmation, survive same-account relogin, and remain hidden after account changes.
+
+255 distinct Admin unit cases PASS (250 existing +3 new admission +2 verified server cases reused), full/changed lint and final production build/types PASS. Eighteen actual isolated cases include one artifact pair with bounded environment reuse, SQL/receipt rollback, real process kills, two browser processes, stale/foreign-account and changed-connection refusal, UI relogin/storage failure and actual light/dark/390px screens. [Exact evidence](../../resources/guides/feature-save-recovery-20261015/RESULT.ko.md). Prior actual expiry is reused under unchanged auth inputs; this task's401 is deliberately unauthenticated followed by real login. No new IdP/installer/release/independent QA claim.
+
+## Historical 0.2.7 REST publication recovery — 2026-10-15
 
 Baseline `54a8733` plus source manifest is DEV_VERIFIED_REST_PUBLICATION_RECOVERY. Admin persists a UUID and original ETag before dispatch, retries the same Native operation after ambiguous responses/restarts, verifies commit-time fingerprints before adoption, and recovers only proven dead same-host leases after owner checks. Public records omit private operation keys and owner scope. Actual writes use Native `/rest/publication-operations/{key}`; displayed per-resource requests are equivalent previews.
 

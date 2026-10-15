@@ -1,6 +1,10 @@
 # TasteGeo implementation plan
 
-## Current REST publication recovery completion — 2026-10-15
+## Current feature-save recovery completion — 2026-10-15
+
+승인된 편집 저장 응답 유실·중복·프로세스 중단 복구를 DEV 범위에서 완료했습니다. 브라우저의 안정 키/초안, Admin의 원자적 계정·연결·본문 admission, Native/PostGIS의 같은 트랜잭션 처리 결과와 피처 쓰기를 연결했습니다. 결과 조회가 잠금 재획득/원본 비교보다 먼저이며 기존 충돌/명시적 덮어쓰기를 유지합니다. [현재 결과와 제한](resources/guides/feature-save-recovery-20261015/RESULT.ko.md) 및 checkpoint가 정본입니다. 이전 문서의 uncertain-save 후속 제안은 이 범위에서 처리됐으며 과거 제안으로 새 작업을 자동 시작하지 않습니다.
+
+## Historical REST publication recovery completion — 2026-10-15
 
 승인된 응답 유실·중복 재시도·프로세스 중단 복구 구현 및 DEV 범위 검증을 완료했습니다. Native 결과 기록과 카탈로그의 원자적 커밋, Admin 안정 키와 결과 지문 확인, 계정/연결 격리, 커널 잠금 및 증명 가능한 종료 PID 잠금 복구를 적용했습니다. [13개 실제 격리 사례와 재사용 범위](resources/guides/rest-publication-recovery-20261015/RESULT.ko.md)가 현재 정본입니다. 다음 작업은 별도 승인 범위이며 이 문서의 과거 제안으로 자동 시작하지 않습니다. 설치 패키지 작업은 사용자 담당입니다.
 

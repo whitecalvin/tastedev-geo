@@ -1,6 +1,12 @@
 # TasteGeo release readiness
 
-## Current 0.2.7 REST publication recovery development evidence — 2026-10-15
+## Current 0.2.8 feature-save recovery development evidence — 2026-10-15
+
+DEV_VERIFIED_FEATURE_SAVE_RECOVERY on `5477eac` plus source/artifact manifests. Native 적용 4개 컴포넌트 Debug/Release 각각 distinct410 PASS·21 ignored, Admin distinct255 PASS(기존250 + 신규3 + 해시 확인한 server2 재사용), 전체/변경 범위 lint·fmt·최종 Native Release 및 Admin production build/TypeScript PASS. 실패/무효화된 게이트만 재개하고 성공 결과는 입력 범위에 맞춰 재사용했습니다. [18개 실제 격리 사례와 정확한 범위](resources/guides/feature-save-recovery-20261015/RESULT.ko.md)가 현재 근거입니다. Native/Admin 모두0.2.8 새 개발 산출물이며 기존 설치/출시 자산의 합격을 뜻하지 않습니다. 버전·태그·패키지·운영 DB를 변경하지 않았습니다.
+
+편집 DB의 결과 테이블과 기존 durable WFS 잠금 테이블/설정을 운영자가 명시적으로 준비해야 합니다. 런타임 DDL/안전하지 않은 자동 재전송은 없습니다. Admin 의도·DB 결과·데이터를 일관되게 보존해야 하며 키/결과 자동 만료는 없습니다. 준비되지 않은 DB, 다른 계정/연결/본문은 실패로 처리합니다. 설치 패키지 생성/시험은 사용자 담당입니다. 단일 Native Server·PostGIS의 프로세스 종료 경계를 검증했으며 독립 QA·PG crash/power loss·손상/백업 롤백·다중 DB/노드 qualification은 별도입니다.
+
+## Historical 0.2.7 REST publication recovery development evidence — 2026-10-15
 
 DEV_VERIFIED_REST_PUBLICATION_RECOVERY: baseline `54a8733` plus source hashes. Native Debug/Release 각각 253개 통과·8개 ignored, Admin 248개 distinct 사례 통과. 전체 및 변경 범위 lint, fmt, 최종 Native Release build와 Admin production build/TypeScript 통과. 최초 실패와 입력 변경 뒤 재개한 검증은 원본 로그로 보존하며, 유효한 성공 결과는 재사용했습니다. 최종 동일 Native/Admin 산출물로 격리된 실제 장애·계정·동시성 사례 13개 통과. [근거와 제한](resources/guides/rest-publication-recovery-20261015/RESULT.ko.md) 및 checkpoint가 현재 범위의 정본입니다.
 

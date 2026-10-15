@@ -1,4 +1,4 @@
-# TASTEGEO 0.2.7 REST API
+# TASTEGEO 0.2.8 REST API
 
 Admin 도움말의 새 [REST 레이어 발행 흐름](REST_PUBLICATION.ko.md)은 PostGIS 등록부터 스타일 적용·피처 조회·지도 확인까지 단계별 실행, 충돌 처리 및 재로그인 복구를 제공합니다. 아래 기본 API 참고와 구분되는 업무 시나리오입니다.
 
@@ -382,3 +382,7 @@ SLD 생성은 /rest/styles 또는 /rest/workspaces/{workspace}/styles?name=sampl
 생성 성공은 HTTP 201, apply는 200이며 `{status, revision, replayed, resultFingerprint}`를 반환합니다. 동일 키·동일 범위·동일 본문은 원래 결과를 반환하고 replayed=true입니다. 원래 ETag가 현재와 달라도 이미 커밋된 결과를 먼저 확인합니다. 새 apply의 조건 불일치는 412, 키의 다른 본문은 409, 다른 범위/없는 조회 키는 404입니다. `GET /rest/publication-operations/{key}`는 자신의 결과를 200으로 조회합니다. 응답은 no-store이며 소유 해시·요청 digest를 노출하지 않습니다. 권한 거부는 403, 유효한 영속 저장소 부재는 503입니다.
 
 영수증과 카탈로그는 한 파일에 원자적으로 커밋됩니다. 최대 4096개 결과를 자동 삭제하지 않으며 저장 실패/한도 도달 시 변경을 거부합니다. 단계마다 별도 커밋이고 전체 발행을 하나의 DB 트랜잭션으로 만들지 않습니다. 복구 절차와 버전/저장소 제한은 [발행 도움말](REST_PUBLICATION.ko.md)을 참조하세요.
+
+## 피처 편집 저장 결과 복구 (0.2.8)
+
+`POST /rest/feature-edit-operations/{key}`는 인증·쓰기 정책·레이어 ACL을 유지한 WFS Transaction XML broker입니다. lookup/execute 모드로 같은 PostGIS 트랜잭션의 결과를 복구합니다. Admin 저장 API는 `operationKey` UUID를 요구하며 계정·연결·본문을 먼저 영속 기록합니다. lookup은 lockId 없는 동일 변경 XML을 사용합니다. 준비되지 않은 저장소에 기존 WFS 쓰기로 자동 대체하지 않습니다. [프로토콜과 DB 준비](../../../resources/guides/feature-save-recovery-20261015/PROTOCOL.ko.md), [사용 안내](FEATURE_SAVE_RECOVERY.ko.md)를 참조하세요.

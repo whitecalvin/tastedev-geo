@@ -1,0 +1,112 @@
+{
+  "status": "DEV_VERIFIED_FEATURE_SAVE_RECOVERY",
+  "baseline": "5477eacbe281d77dd703e3b4f195d9cf86a45374",
+  "version": "0.2.8",
+  "uncommitted": true,
+  "sourceInputs": {
+    "file": "source-inputs.json",
+    "files": 543,
+    "sha256": "f7d2fcb69184728510342e750d5901df9b2e5a326a51ade744e42cc25f38e9c5"
+  },
+  "artifacts": {
+    "file": "artifact-manifest.json",
+    "entries": 4436,
+    "sha256": "569d2ec9653fd2b4e78621cbc61a87d53278712c1637d8a0212a656d5fbab659",
+    "native": "a13692429cfc3727ff212e8ef019f88fe5f76e15ceb18828deb9a0eb274c40d2",
+    "adminEntry": "64aaa691ee328896d061353d99aebe34be770160d2ca73452fb26b19e6e55ac2"
+  },
+  "gates": {
+    "nativeDebugDistinct": 410,
+    "nativeReleaseDistinct": 410,
+    "nativeIgnoredEach": 21,
+    "adminDistinct": 255,
+    "adminRootInitial": 250,
+    "adminNewAdmissionCases": 3,
+    "adminServerReused": 2,
+    "browserDistinct": 18,
+    "initialNoLockCases": 5,
+    "configuredLockCases": 13,
+    "lint": "PASS full plus invalidated inputs",
+    "fmt": "PASS",
+    "nativeReleaseBuild": "PASS",
+    "adminProductionTypesBuild": "PASS",
+    "restRegistry": 173
+  },
+  "reuse": {
+    "native": "API17 and Server233 initial Debug successes retained;3 socket/JWT fixture failures individually resumed outside sandbox; missing PG25/WFS114 and Server bins17 run once. Full Release409/21 ignored passed; final root-attribute normalization adds1 targeted Debug/Release case and changed Server lint/build. Unchanged cases retained.",
+    "admin": "Initial250 full root cases pass. New admission3 pass after sandbox hardlink/temp and async assert harness failures; unchanged250 and verified prior server2 retained. Full lint plus changed editor/admission lint and latest production build/types pass.",
+    "browser": "Same final artifact pair in all18. First5 receipts/privacy/connection cases lack durable-lock config; omission causes update LockFeature400. Add operator-created lock tables/settings without rebuild, then new locked insert fault+concurrency case and12 remaining cases qualify configured environment. No passed case is silently promoted across an affected environment boundary.",
+    "auth": "7 matching auth/session/connection inputs and equivalent dependency graph after root package version metadata removal. Earlier actual300s expiry retained; new401 deliberately uses absent cookies, followed by real same-tab login and account switching.",
+    "tsconfig": "Only Next-generated .runtime includes/formatting restored; compiler options/exclude unchanged."
+  },
+  "environment": {
+    "root": "resources/verification/feature-save-recovery-20261015",
+    "ports": [
+      3267,
+      6868,
+      6869,
+      5567
+    ],
+    "postgres": "18.0",
+    "postgis": "3.6 USE_GEOS=1 USE_PROJ=1 USE_STATS=1",
+    "node": "v24.11.1",
+    "toolchain": "1.99.0-x86_64-pc-windows-msvc",
+    "lockBackend": "PostGIS edit_locks.qa",
+    "operationalDataUsed": false
+  },
+  "database": {
+    "file": "database-outcomes.json",
+    "rows": 13,
+    "receipts": 16,
+    "activeLocks": 0,
+    "originalPreserved": true
+  },
+  "shutdown": {
+    "servicesInstalled": false,
+    "operationalDataUsed": false,
+    "portsClosed": [
+      3267,
+      6868,
+      6869,
+      5567
+    ],
+    "postgisOwnershipChecked": true,
+    "pass": true,
+    "at": "2026-10-15T14:08:12.9837722Z",
+    "fixturesPreserved": true
+  },
+  "fixes": [
+    "SQL data and immutable outcome in same transaction with per-key advisory serialization",
+    "Account/connection/content admission is atomically published before any upstream request",
+    "Result lookup precedes leases and optimistic original comparison",
+    "Only actual root lockId/default releaseAction are normalized; payload and original/overwrite remain bound",
+    "Pending intent persistence fails before dispatch; unknown outcome freezes edit/undo/discard and survives relogin"
+  ],
+  "preservedFailures": [
+    "Initial compiler wiring/type and Clippy findings fixed; failed stages resumed",
+    "Sandbox TCP and file EPERM, async assert harness misuse retained separately",
+    "Native scope probe initially lacks required geometry; fixture fixed only",
+    "Initial integration fixture omits existing WFS durable lock settings; same bytes reused with configured backend",
+    "emulateMedia did not change app theme; incorrectly named light capture excluded; actual theme button and390px follow-up pass"
+  ],
+  "limits": [
+    "Single Native Server and one PostGIS DB; no independent multi-DB transaction or multi-node qualification",
+    "No PostgreSQL process crash, power-loss, storage corruption or whole-DB backup rollback test",
+    "Stable identity/issuer/Admin secret/connection and consistent Admin admission plus DB receipts/data retention required; no automatic pruning",
+    "Browser tab/sessionStorage recovery only; profile/device migration, forced cancellation and rollback of committed edits are not included",
+    "Atomic scope is feature writes plus result counts/IDs; existing post-commit history/metrics are not claimed atomic",
+    "Direct Native clients use lookup with lockId omitted before retrying expired-token execution; ordinary /wfs stays compatible and does not silently gain idempotency",
+    "No operational DB/IdP, installer/package/signing/publication, independent QA or commit/push"
+  ],
+  "visual": {
+    "qualified": [
+      "pending-relogin-dark.png",
+      "pending-relogin-light.png",
+      "pending-mobile-light.png"
+    ],
+    "excludedAsLight": [
+      "editor-light.png"
+    ],
+    "note": "editor-light.png is actually dark because media emulation did not change the application theme; preserved without false qualification"
+  }
+}

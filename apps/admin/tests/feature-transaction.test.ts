@@ -94,3 +94,28 @@ describe('protected feature save', () => {
     assert.match(transactionXml(schema, [], 'lease"&'), /lockId="lease&quot;&amp;"/);
   });
 });
+
+describe('recoverable save result lookup', () => {
+  it('returns committed results before taking a new lock or comparing changed source rows', async () => {
+    let calls = 0;
+    const result = await saveFeatureChanges(schema, 'edit:features', changes, async () => { calls++; throw new Error('must not mutate'); }, false, async () => response(success));
+    assert.equal('updated' in result && result.updated, 1); assert.equal(calls, 0);
+  });
+  it('only an explicit pending response permits a new mutation', async () => {
+    let calls = 0;
+    const result = await saveFeatureChanges(schema, 'edit:features', changes, async () => { calls++; return response(calls === 1 ? lock : calls === 2 ? features() : success); }, false, async () => new Response(null, {status:202}));
+    assert.equal('updated' in result && result.updated, 1); assert.equal(calls, 3);
+  });
+  it('does not write when receipt lookup is unavailable or unauthorized', async () => {
+    for (const status of [403,404,409,503]) {
+      let calls = 0;
+      await assert.rejects(saveFeatureChanges(schema, 'edit:features', changes, async () => { calls++; return response(success); }, false, async () => new Response(null, {status})));
+      assert.equal(calls, 0);
+    }
+  });
+  it('rejects a truncated or wrong-count stored result without repeating the transaction', async () => {
+    let calls=0;
+    const result=await saveFeatureChanges(schema,'edit:features',changes,async()=>{calls++;return response(success);},false,async()=>response('<wfs:TransactionResponse/>'));
+    assert.equal('status' in result && result.status,409);assert.equal(calls,0);
+  });
+});

@@ -1,6 +1,16 @@
 # TasteGeo implementation status
 
-## Current 0.2.7 REST publication recovery — 2026-10-15
+## Current 0.2.8 feature-save recovery — 2026-10-15
+
+Baseline `5477eacbe281d77dd703e3b4f195d9cf86a45374` + 미커밋 입력 manifest는 DEV_VERIFIED_FEATURE_SAVE_RECOVERY입니다. Admin의 계정/연결/본문에 묶인 영속 의도와 브라우저 탭 저장 키, Native의 PostGIS 데이터·처리 결과 동일 트랜잭션 커밋 및 결과 우선 조회를 연결했습니다. 동일 키는 최초 생성 ID/개수를 복구하고 다른 계정·연결·내용은 거부합니다. 미확정 저장 중 편집/버리기/되돌리기를 고정해 재삽입을 막았습니다.
+
+Native 적용 4개 컴포넌트 Debug/Release 각각 distinct410 PASS·21 ignored, Admin distinct255 PASS(기존250 + 신규3 + 해시 확인한 server2 재사용), 전체/변경 범위 lint·fmt·최종 Native Release 및 Admin production build/TypeScript PASS. 실패/무효화된 게이트만 재개하고 성공 결과는 입력 범위에 맞춰 재사용했습니다.
+
+실제 격리 Server/Admin/PostGIS/proxy와 독립 Chromium 2개의 distinct18 사례 PASS. 최초5건은 잠금 미설정 환경의 영수증/계정/연결 경계이며, 환경 누락을 확인한 뒤 동일 산출물에 기존 durable PostGIS 잠금을 설정했습니다. 새 삽입 장애/동시성 사례를 포함한 후속13건이 그 환경에 결합됩니다. [현재 근거](resources/guides/feature-save-recovery-20261015/RESULT.ko.md)는 정확한 단계/산출물/실패/재사용을 구분합니다. 실제 앱 테마 단추로 밝은 테마와390px 검증을 보완했으며, 초기 이름만 light였던 어두운 캡처는 밝은 테마 근거에서 제외했습니다.
+
+최종 원본 id1 행은 그대로이고 활성 token/feature/mutation 잠금은0, 처리 결과16건과 DB13행은 보존했습니다. 네 포트와 소유 프로세스를 종료했습니다. 인증 입력7개/의존성 동일성을 확인해 기존 실제300초 만료 근거를 재사용했고, 이번에는 인증 없는401 및 재로그인·계정 전환 후 저장 복구를 새로 검증했습니다. 운영 DB/IdP·설치/패키지·독립 QA·배포 승인으로 확대하지 않습니다. PG 프로세스/전원 단절·전체 DB 롤백·다중 독립 DB·브라우저 프로필 이관은 미검증입니다.
+
+## Historical 0.2.7 REST publication recovery — 2026-10-15
 
 Baseline `54a8733665a44350956a28764fad554bc9c67e49`와 미커밋 소스 해시를 기준으로 DEV_VERIFIED_REST_PUBLICATION_RECOVERY입니다. 단계별 UUID 의도를 먼저 보존하고 Native 카탈로그와 결과 영수증을 같은 원자적 상태 파일에 저장합니다. 같은 소유자·연결·요청의 재시도는 기존 결과를 반환하며 다른 본문은 409, 다른 소유자는 404입니다. 커밋 시점 지문과 현재 리소스가 다르면 자동 채택/덮어쓰기를 거부합니다.
 

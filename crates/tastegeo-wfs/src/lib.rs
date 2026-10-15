@@ -2590,7 +2590,7 @@ fn write_transaction_node(output: &mut String, node: &TransactionXmlNode) {
     output.push('>');
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct TransactionSummary {
     pub inserted: u64,
     pub updated: u64,
@@ -2611,7 +2611,7 @@ pub struct TransactionSummary {
     pub mutation_permit_release_deferred: bool,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct TransactionVersionResult {
     pub rid: String,
     pub previous_rid: Option<String>,
@@ -3953,6 +3953,37 @@ async fn execute_transaction_internal<S: VectorStore + ?Sized>(
         .begin(context, TransactionMode::ReadWrite)
         .await
         .map_err(|_| WfsError::InvalidQuery)?;
+    if let Some(intent) = &context.edit_intent {
+        let claim = transaction.claim_edit(intent).await;
+        match claim {
+            Ok(Some(receipt)) => {
+                transaction
+                    .rollback()
+                    .await
+                    .map_err(|_| WfsError::InvalidQuery)?;
+                if receipt.scope != intent.scope {
+                    return Err(WfsError::InvalidParameter("EDIT_SCOPE"));
+                }
+                if receipt.digest != intent.digest {
+                    return Err(WfsError::InvalidParameter("EDIT_DIGEST"));
+                }
+                let mut summary: TransactionSummary =
+                    serde_json::from_str(&receipt.result).map_err(|_| WfsError::InvalidQuery)?;
+                if let (Some((locks, owner)), Some(token)) =
+                    (lock_authorization, plan.lock_id.as_deref())
+                    && !matches!(release_token_bounded(locks, token, owner).await, Ok(true))
+                {
+                    summary.lock_release_deferred = true;
+                }
+                return Ok(summary);
+            }
+            Ok(None) => {}
+            Err(_) => {
+                let _ = transaction.rollback().await;
+                return Err(WfsError::InvalidQuery);
+            }
+        }
+    }
     let mutation_permit = match begin_transaction_mutation_permit(
         transaction.as_mut(),
         context,
@@ -4170,6 +4201,17 @@ async fn execute_transaction_internal<S: VectorStore + ?Sized>(
             };
             if rollback_result.is_err() || permit_result.is_err() {
                 return Err(WfsError::InvalidQuery);
+            }
+            return Err(WfsError::InvalidQuery);
+        }
+    }
+    if let Some(intent) = &context.edit_intent {
+        let result = serde_json::to_string(&summary).map_err(|_| WfsError::InvalidQuery)?;
+        if transaction.record_edit(intent, &result).await.is_err() {
+            let _ = transaction.rollback().await;
+            if let (Some((locks, _)), Some(guard)) = (lock_authorization, mutation_permit.as_ref())
+            {
+                let _ = end_mutation_bounded(locks, &guard.permit).await;
             }
             return Err(WfsError::InvalidQuery);
         }

@@ -5322,11 +5322,23 @@ impl OwsHandler for WfsOwsHandler {
                 .store
                 .as_ref()
                 .ok_or_else(|| wfs_exception(&tastegeo_wfs::WfsError::InvalidQuery))?;
-            let query_context = with_view_parameters(
+            let mut query_context = with_view_parameters(
                 tastegeo_datastore_api::QueryContext::new(context.request_id.clone(), max_features),
                 context,
             )
             .with_max_scan_features(self.max_scan_features);
+            if let Ok((intent, lookup)) = edit_operations::INTENT.try_with(Clone::clone) {
+                if lookup {
+                    return Ok(edit_operations::lookup(
+                        store.as_ref(),
+                        &query_context,
+                        &intent,
+                        self.max_output_bytes,
+                    )
+                    .await);
+                }
+                query_context.edit_intent = Some(intent);
+            }
             let summary = if self.locking {
                 let owner = principal
                     .map(|principal| principal.subject.as_str())
@@ -12848,6 +12860,10 @@ pub fn router(state: AppState) -> Router {
         .route("/rest/settings.html", get(rest_global_settings))
         .route("/rest/settings.json", get(rest_global_settings))
         .route("/rest/settings.xml", get(rest_global_settings))
+        .route(
+            "/rest/feature-edit-operations/{key}",
+            axum::routing::post(edit_operations::handle),
+        )
         .route("/rest/templates", get(rest_templates))
         .route("/rest/templates.html", get(rest_templates))
         .route("/rest/templates.json", get(rest_templates))
@@ -13783,6 +13799,7 @@ macro_rules! rest_principal {
     };
 }
 
+mod edit_operations;
 pub mod publication_operations;
 
 /// `POST …/datastores/{store}/sqlview-preview.json` (a TASTEGEO addition): runs a SQL view of a

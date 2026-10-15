@@ -1,0 +1,40 @@
+[
+  {
+    "name": "lost insert response and duplicate retries retain one row and original inserted ID",
+    "pass": true,
+    "at": "2026-10-15T13:57:23.803Z",
+    "nativeSha256": "a13692429cfc3727ff212e8ef019f88fe5f76e15ceb18828deb9a0eb274c40d2",
+    "adminEntrySha256": "64aaa691ee328896d061353d99aebe34be770160d2ca73452fb26b19e6e55ac2",
+    "insertedIds": [
+      "points.2"
+    ]
+  },
+  {
+    "name": "same key rejects changed body and foreign account; viewer and stale owner cannot write",
+    "pass": true,
+    "at": "2026-10-15T13:57:23.975Z",
+    "nativeSha256": "a13692429cfc3727ff212e8ef019f88fe5f76e15ceb18828deb9a0eb274c40d2",
+    "adminEntrySha256": "64aaa691ee328896d061353d99aebe34be770160d2ca73452fb26b19e6e55ac2"
+  },
+  {
+    "name": "Native result lookup enforces broker account scope and viewer write policy",
+    "pass": true,
+    "at": "2026-10-15T13:58:23.405Z",
+    "nativeSha256": "a13692429cfc3727ff212e8ef019f88fe5f76e15ceb18828deb9a0eb274c40d2",
+    "adminEntrySha256": "64aaa691ee328896d061353d99aebe34be770160d2ca73452fb26b19e6e55ac2"
+  },
+  {
+    "name": "a retained key cannot be redirected to another selected connection",
+    "pass": true,
+    "at": "2026-10-15T13:58:24.454Z",
+    "nativeSha256": "a13692429cfc3727ff212e8ef019f88fe5f76e15ceb18828deb9a0eb274c40d2",
+    "adminEntrySha256": "64aaa691ee328896d061353d99aebe34be770160d2ca73452fb26b19e6e55ac2"
+  },
+  {
+    "name": "concurrent insert retries across two browser processes commit once",
+    "pass": true,
+    "at": "2026-10-15T13:58:25.865Z",
+    "nativeSha256": "a13692429cfc3727ff212e8ef019f88fe5f76e15ceb18828deb9a0eb274c40d2",
+    "adminEntrySha256": "64aaa691ee328896d061353d99aebe34be770160d2ca73452fb26b19e6e55ac2"
+  }
+]

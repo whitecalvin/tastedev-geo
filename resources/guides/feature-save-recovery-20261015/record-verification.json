@@ -1,0 +1,13 @@
+{
+  "pass": true,
+  "at": "2026-10-15T14:14:09.284Z",
+  "sources": 543,
+  "artifacts": 4436,
+  "evidence": 109,
+  "exactLogs": 51,
+  "gateRecords": 32,
+  "admissions": 17,
+  "browser18SameFinalArtifacts": true,
+  "originalAndLocksVerified": true,
+  "shutdown": true
+}

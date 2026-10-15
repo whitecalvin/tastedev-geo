@@ -1730,6 +1730,8 @@ impl Capabilities {
 
 #[derive(Debug, Clone)]
 pub struct QueryContext {
+    /// Optional, authenticated edit intent bound to one database transaction.
+    pub edit_intent: Option<EditIntent>,
     pub request_id: String,
     pub cancellation: CancellationToken,
     pub max_features: u64,
@@ -1746,6 +1748,7 @@ impl QueryContext {
     pub fn new(request_id: impl Into<String>, max_features: u64) -> Self {
         Self {
             request_id: request_id.into(),
+            edit_intent: None,
             cancellation: CancellationToken::new(),
             max_features,
             max_scan_features: max_features.max(max_features.saturating_mul(100).min(1_000_000)),
@@ -2466,6 +2469,16 @@ impl RoutedTransaction {
 
 #[async_trait]
 impl Transaction for RoutedTransaction {
+    async fn edit_receipt(&mut self, key: &str) -> Result<Option<EditReceipt>, StoreError> {
+        self.inner.edit_receipt(key).await
+    }
+    async fn claim_edit(&mut self, intent: &EditIntent) -> Result<Option<EditReceipt>, StoreError> {
+        self.inner.claim_edit(intent).await
+    }
+    async fn record_edit(&mut self, intent: &EditIntent, result: &str) -> Result<(), StoreError> {
+        self.inner.record_edit(intent, result).await
+    }
+
     async fn query(
         &mut self,
         context: &QueryContext,
@@ -2743,12 +2756,44 @@ impl RasterStore for RoutedRasterStore {
     }
 }
 
+/// Authenticated identity and content fingerprint for a recoverable edit.
+#[derive(Clone, Debug)]
+pub struct EditIntent {
+    pub key: String,
+    pub scope: String,
+    pub digest: String,
+}
+
+/// Private result stored alongside feature writes. Scope is never returned to a client.
+#[derive(Clone, Debug)]
+pub struct EditReceipt {
+    pub scope: String,
+    pub digest: String,
+    pub result: String,
+}
+
 #[async_trait]
 #[expect(
     clippy::double_must_use,
     reason = "async-trait generates must_use on boxed Future methods"
 )]
 pub trait Transaction: Send {
+    /// Reads a committed result without acquiring a mutation claim.
+    async fn edit_receipt(&mut self, _key: &str) -> Result<Option<EditReceipt>, StoreError> {
+        Err(StoreError::TransactionFailed)
+    }
+    /// Serializes one key until commit or rollback and reads its prior receipt.
+    async fn claim_edit(
+        &mut self,
+        _intent: &EditIntent,
+    ) -> Result<Option<EditReceipt>, StoreError> {
+        Err(StoreError::TransactionFailed)
+    }
+    /// Stages a result in the same transaction as feature writes.
+    async fn record_edit(&mut self, _intent: &EditIntent, _result: &str) -> Result<(), StoreError> {
+        Err(StoreError::TransactionFailed)
+    }
+
     async fn query(
         &mut self,
         context: &QueryContext,

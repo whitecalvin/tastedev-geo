@@ -25,6 +25,7 @@ use tokio_postgres::types::ToSql;
 use tokio_postgres::{Client, Row, RowStream};
 use zeroize::Zeroizing;
 
+mod edit_receipts;
 mod view;
 
 pub use view::{
@@ -2261,6 +2262,32 @@ impl Drop for PendingQueryCancellation {
 
 #[async_trait]
 impl Transaction for PostgisTransaction {
+    async fn edit_receipt(
+        &mut self,
+        key: &str,
+    ) -> Result<Option<tastegeo_datastore_api::EditReceipt>, StoreError> {
+        edit_receipts::lookup(&self.client, key).await
+    }
+    async fn claim_edit(
+        &mut self,
+        intent: &tastegeo_datastore_api::EditIntent,
+    ) -> Result<Option<tastegeo_datastore_api::EditReceipt>, StoreError> {
+        if !self.writable {
+            return Err(StoreError::TransactionFailed);
+        }
+        edit_receipts::claim(&self.client, intent).await
+    }
+    async fn record_edit(
+        &mut self,
+        intent: &tastegeo_datastore_api::EditIntent,
+        result: &str,
+    ) -> Result<(), StoreError> {
+        if !self.writable {
+            return Err(StoreError::TransactionFailed);
+        }
+        edit_receipts::record(&self.client, intent, result).await
+    }
+
     async fn query(
         &mut self,
         context: &QueryContext,
@@ -2340,6 +2367,32 @@ struct PostgisCatalogTransaction {
 
 #[async_trait]
 impl Transaction for PostgisCatalogTransaction {
+    async fn edit_receipt(
+        &mut self,
+        key: &str,
+    ) -> Result<Option<tastegeo_datastore_api::EditReceipt>, StoreError> {
+        edit_receipts::lookup(&self.client, key).await
+    }
+    async fn claim_edit(
+        &mut self,
+        intent: &tastegeo_datastore_api::EditIntent,
+    ) -> Result<Option<tastegeo_datastore_api::EditReceipt>, StoreError> {
+        if !self.writable {
+            return Err(StoreError::TransactionFailed);
+        }
+        edit_receipts::claim(&self.client, intent).await
+    }
+    async fn record_edit(
+        &mut self,
+        intent: &tastegeo_datastore_api::EditIntent,
+        result: &str,
+    ) -> Result<(), StoreError> {
+        if !self.writable {
+            return Err(StoreError::TransactionFailed);
+        }
+        edit_receipts::record(&self.client, intent, result).await
+    }
+
     async fn query(
         &mut self,
         context: &QueryContext,

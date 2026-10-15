@@ -62,7 +62,14 @@ function read(storageKey: string): unknown {
   return value;
 }
 
-function write(storageKey: string, value: unknown) {
+function write(storageKey: string, value: unknown, strict = false) {
+  if (strict) {
+    const text = JSON.stringify(value);
+    if (text === undefined || text.length > MAX_VALUE_CHARS) throw new Error('저장 의도 보관 한도를 초과했습니다. 변경을 나누어 저장하세요.');
+    try { sessionStorage.setItem(storageKey, text); }
+    catch { throw new Error('저장 의도를 브라우저에 보관하지 못했습니다. 저장 요청을 보내지 않았습니다.'); }
+    values.set(storageKey, value); emit(storageKey); return;
+  }
   values.set(storageKey, value);
   try {
     const text = JSON.stringify(value);
@@ -108,7 +115,7 @@ export function pruneTabState(openKeys: Iterable<string>) {
  * useState 와 같은 꼴이되 값이 이 탭에 남는다 — 다른 탭에 갔다 돌아와도 그대로. name 은 화면 안에서 겹치지 않게.
  * 처음 그릴 때(서버 · 수화)는 initial, 그 뒤 남은 값이 있으면 그 값.
  */
-export function useTabState<T>(name: string, initial: T, owner?: string): [T, Dispatch<SetStateAction<T>>] {
+export function useTabState<T>(name: string, initial: T, owner?: string, strict = false): [T, Dispatch<SetStateAction<T>>] {
   const pathname = usePathname();
   const search = useSearchParams();
   const servers = useServers();
@@ -134,9 +141,9 @@ export function useTabState<T>(name: string, initial: T, owner?: string): [T, Di
     const base = current === undefined ? initial : current as T;
     const resolved = typeof next === 'function' ? (next as (previous: T) => T)(base) : next;
     if (Object.is(resolved, base)) return;
-    write(key, resolved);
+    write(key, resolved, strict);
   // initial 은 처음 값으로만 쓴다(바뀌어도 남은 값이 앞선다).
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [storageKey, pathname, renderedServer, renderedQuery, name, owner]);
+  }, [storageKey, pathname, renderedServer, renderedQuery, name, owner, strict]);
   return [value, setValue];
 }

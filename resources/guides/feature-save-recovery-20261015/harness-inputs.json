@@ -1,0 +1,42 @@
+[
+  {
+    "path": "browser.mjs",
+    "sha256": "ac8b35c7f5562ced0d9842c371a17fcbf96325b56394b72ba7588fd95d14f3e8"
+  },
+  {
+    "path": "environment.mjs",
+    "sha256": "d82a8bf3f3da7fc23d76878a19c12723a5d9803dc9f05727d4bdee1fa05acfe9"
+  },
+  {
+    "path": "finalize.mjs",
+    "sha256": "85975d8458feaebdadf53e59b68add47f190435ffa44c3425d7e3bb8a5c4edf6"
+  },
+  {
+    "path": "fixture.sql",
+    "sha256": "a8931f0fc79d3b6f97179dd5a23a11a02149a5371441a0e3d1736abeb85b0d2c"
+  },
+  {
+    "path": "gate.mjs",
+    "sha256": "9394c376cf1708d086f7997c6f2b3e1ec32b4b0cf715ec56569a22711b16212f"
+  },
+  {
+    "path": "lock-schema.sql",
+    "sha256": "43ce68382fad77ba9c60a2f1309a32983b37b2554ec05ed1b0f0798897533105"
+  },
+  {
+    "path": "proxy.mjs",
+    "sha256": "42cef94c0213fe7e7d57e30770a29ca14068d48bfbe4534fba9a876f68e69bab"
+  },
+  {
+    "path": "receipt-schema.sql",
+    "sha256": "fdefdb815ea05f68a0209a01487996f75621f59b909e4a9e79c5308d08ebaafd"
+  },
+  {
+    "path": "stop-app.ps1",
+    "sha256": "c98f448f21c5e16cc33b8b7225ba3ae28f8c42f1feb30ede8b6450a6a9d51be5"
+  },
+  {
+    "path": "stop.ps1",
+    "sha256": "3c281d7219e654225472359a749b2b1a4786aedb6607d1a4e4205a48a6ffd338"
+  }
+]

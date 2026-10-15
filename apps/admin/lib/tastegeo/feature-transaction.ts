@@ -5,11 +5,21 @@ type WfsRequest = (body: string | URLSearchParams) => Promise<Response>;
 type Failure = { status: number; code: string; message: string; details: string[] };
 
 /** 잠금은 요청마다 새로 얻는다. 같은 upstream 계정으로 접속하는 서로 다른 Admin 브라우저도 경합한다. */
-export async function saveFeatureChanges(schema: FeatureSchema, layer: string, changes: Change[], requestWfs: WfsRequest, overwrite = false) {
+export async function saveFeatureChanges(schema: FeatureSchema, layer: string, changes: Change[], requestWfs: WfsRequest, overwrite = false, lookup?: () => Promise<Response>) {
   const failure = (code: string, message: string, details: string[] = []): Failure => ({ status: 409, code, message, details });
   // ID/도형 직렬화 오류는 upstream 요청 전에 400으로 돌린다. 잠금을 잡은 뒤 500으로 바뀌지 않게 한다.
   try { transactionXml(schema, changes); }
   catch (error) { return { status: 400, code: 'INVALID_REQUEST', message: error instanceof Error ? error.message : k('요청이 올바르지 않습니다.'), details: [] } as Failure; }
+  if (lookup) {
+    const response = await lookup();
+    if (response.status !== 202) {
+      if (!response.ok) throw new Error('저장 처리 결과를 확인하지 못했습니다. 같은 요청으로 다시 확인하세요.');
+      const result = parseTransactionResponse(await response.text());
+      if ('error' in result) return failure('TRANSACTION_RESULT_INVALID', result.error);
+      const problem = transactionResultProblem(changes, result);
+      return problem ? failure('TRANSACTION_RESULT_INVALID', problem) : result;
+    }
+  }
   const ids = [...new Set(changedIds(changes))];
   let lockId: string | undefined;
   try {

@@ -53,3 +53,7 @@ hs_err_pid*.log
 # Source-bound idempotency and interrupted-publication recovery evidence.
 !/resources/guides/rest-publication-recovery-20261015/
 !/resources/guides/rest-publication-recovery-20261015/**
+
+# Source-bound feature-save recovery fixtures and verification records.
+!/resources/guides/feature-save-recovery-20261015/
+!/resources/guides/feature-save-recovery-20261015/**
