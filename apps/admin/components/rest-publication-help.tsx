@@ -53,7 +53,8 @@ export function RestPublicationHelp({ role }: { role: Role }) {
   return <Section title="REST 레이어 발행" description="새 워크스페이스에 PostGIS 레이어를 단계별로 발행합니다. 기존 DB 테이블의 데이터와 기존 카탈로그는 보존합니다.">
     <div className="space-y-3 text-sm">
       <p>Server에 POSTGIS_URL 연결 참조가 설정돼 있어야 합니다. 비밀번호·연결 문자열은 입력하지 않습니다. 기존 테이블의 EPSG:4326 공간 데이터를 사용하며 원본 테이블을 생성·수정·삭제하지 않습니다.</p>
-      <p>발행 기록은 계정·연결별로 서버에 저장합니다. 재로그인 후 기록을 조회해 이어갈 수 있습니다. 중간 실패·응답 취소는 완료된 리소스를 자동 삭제하지 않습니다. 같은 이름의 기존 리소스를 자동 채택하지 않습니다.</p>
+      <p>발행 기록은 계정·연결별로 서버에 저장합니다. 재로그인 후 기록을 조회해 이어갈 수 있습니다. 응답 유실·프로세스 재시작 후에는 같은 멱등성 키로 원래 결과를 확인하고 재시도합니다. 완료된 리소스를 자동 삭제하거나 같은 이름만으로 채택하지 않습니다. 중단된 같은 장비의 실행 잠금은 프로세스 종료를 확인한 경우에만 복구합니다.</p>
+      <p>미리보기는 각 단계와 동등한 REST 요청입니다. 실제 쓰기는 Server의 /rest/publication-operations/{'{key}'}에서 변경과 처리 결과를 함께 저장합니다. 멱등성 키와 계정 범위는 서버가 관리합니다.</p>
       <div className="flex flex-wrap gap-2">
         <button className={buttonClass} disabled={busy || !serverId} onClick={() => void load()}>발행 기록 목록</button>
         {shown ? <button className={buttonClass} disabled={busy} onClick={() => void load(shown.id)}>현재 기록 다시 조회</button> : null}
@@ -65,6 +66,7 @@ export function RestPublicationHelp({ role }: { role: Role }) {
         </div>
       </> : <>
         <p className="break-all font-mono text-xs" data-testid="publication-id">{shown.id} · 버전 {shown.revision} · {shown.config.workspace}:{shown.config.layer}</p>
+        {shown.lockRecoveries ? <p>중단된 실행 잠금 복구: {shown.lockRecoveries}회</p> : null}
         <ol className="space-y-1" aria-label="발행 진행 상태">{publicationSteps.map(step => <li key={step}>{publicationLabels[step]}: <strong>{shown.steps[step]?.state ?? '대기'}</strong>{shown.steps[step]?.message ? <span className="ml-2 text-muted">{shown.steps[step]?.message}</span> : null}</li>)}</ol>
         {preview ? <pre className="overflow-auto border border-line p-3 text-xs">{preview.method} {preview.path}{preview.body ? `\nContent-Type: ${preview.media}\n\n${preview.body}` : ''}{next === 'apply' ? '\nIf-Match: 현재 레이어의 ETag (서버에서 자동 첨부)' : ''}</pre> : <Notice tone="ok">발행과 조회·지도 확인이 완료됐습니다.</Notice>}
         {currentLayer ? <details open><summary>현재 레이어 내용</summary><pre className="overflow-auto whitespace-pre-wrap break-all text-xs">{currentLayer}</pre></details> : null}

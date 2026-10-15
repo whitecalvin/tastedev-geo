@@ -6,7 +6,7 @@ import { itemOfPath } from '@/lib/navigation';
 const params = { workspace: 'rest_sample', store: 'postgis', name: 'features', newName: 'rest_sample_renamed' };
 describe('REST help contracts', () => {
   it('binds every executable sample to a registered native route and method', () => {
-    assert.equal(restReference.routes.length, 171);
+    assert.equal(restReference.routes.length, 172);
     assert.equal(new Set(restSamples.map(one => one.id)).size, restSamples.length);
     const pattern = (path: string) => path.replace(/\{\w+\}(?:\.json)?/g, '{parameter}');
     for (const sample of restSamples) assert(restReference.routes.some(route => pattern(route.path) === pattern(sample.path) && route.methods.includes(sample.method)), sample.id);

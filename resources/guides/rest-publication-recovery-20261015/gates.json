@@ -1,0 +1,384 @@
+[
+  {
+    "name": "admin-unit",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "--import",
+      "tsx",
+      "--test",
+      "tests/*.test.ts"
+    ],
+    "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\apps\\admin",
+    "started": "2026-10-15T09:29:09.988Z",
+    "ended": "2026-10-15T09:29:18.727Z",
+    "exit": 0,
+    "sha256": "1fc6b664c0e37b8913295e94ce01a0205708d88417d7c9526473be8792e67775"
+  },
+  {
+    "name": "admin-server-unit",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "--conditions=react-server",
+      "--import",
+      "tsx",
+      "--test",
+      "tests/server/*.test.ts"
+    ],
+    "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\apps\\admin",
+    "started": "2026-10-15T09:29:18.732Z",
+    "ended": "2026-10-15T09:29:19.233Z",
+    "exit": 0,
+    "sha256": "6433af1cbd16a2d776ba30c964fb455a888220e976872524637779399d90ceba"
+  },
+  {
+    "name": "admin-lint",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "node_modules/eslint/bin/eslint.js",
+      ".",
+      "--ignore-pattern",
+      ".runtime",
+      "--ignore-pattern",
+      ".next",
+      "--ignore-pattern",
+      ".next-verify",
+      "--ignore-pattern",
+      ".next-e2e",
+      "--ignore-pattern",
+      "test-results",
+      "--ignore-pattern",
+      "playwright-report"
+    ],
+    "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\apps\\admin",
+    "started": "2026-10-15T09:29:19.234Z",
+    "ended": "2026-10-15T09:29:57.022Z",
+    "exit": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "name": "server-debug-new",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "test",
+      "-p",
+      "tastegeo-server",
+      "--lib",
+      "publication_recovery"
+    ],
+    "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo",
+    "started": "2026-10-15T09:29:14.241Z",
+    "ended": "2026-10-15T09:30:49.735Z",
+    "exit": 0,
+    "sha256": "f69477b41dcd012ca3386b8c17bce608780eaf281d56f2c7e767638ade57c2a6"
+  },
+  {
+    "name": "server-debug-failed",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "test",
+      "-p",
+      "tastegeo-server",
+      "--lib",
+      "shared_state_file_refuses_saves_over_unseen_revisions"
+    ],
+    "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo",
+    "started": "2026-10-15T09:30:49.745Z",
+    "ended": "2026-10-15T09:30:56.072Z",
+    "exit": 0,
+    "sha256": "dd9f644f5eef36dbe92cf1263e137e3b550ef78b8630dabc173d6bf951e078aa"
+  },
+  {
+    "name": "server-debug-bins",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "test",
+      "-p",
+      "tastegeo-server",
+      "--bins"
+    ],
+    "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo",
+    "started": "2026-10-15T09:30:56.074Z",
+    "ended": "2026-10-15T09:32:19.064Z",
+    "exit": 0,
+    "sha256": "1d9ed5b555545027cc341872385789e7a91fd5af81fc4881d064cedb2fd8f3d4"
+  },
+  {
+    "name": "admin-production",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "node_modules/next/dist/bin/next",
+      "build",
+      "--webpack"
+    ],
+    "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\apps\\admin",
+    "started": "2026-10-15T09:29:57.023Z",
+    "ended": "2026-10-15T09:32:22.015Z",
+    "exit": 0,
+    "sha256": "cc3c86a21a549ef6b71f497c7aef9009a8965236aa006c2d4cf9dcf3bd747422"
+  },
+  {
+    "name": "admin-publication-final-test",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "--import",
+      "tsx",
+      "--test",
+      "tests/publication.test.ts",
+      "tests/rest-help.test.ts"
+    ],
+    "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\apps\\admin",
+    "started": "2026-10-15T09:32:51.213Z",
+    "ended": "2026-10-15T09:32:52.126Z",
+    "exit": 0,
+    "sha256": "f8ed381f9493a95ed1b6afb058f8b1f5d1f5f0462fab9a6b597896ade36454eb"
+  },
+  {
+    "name": "server-clippy",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "clippy",
+      "-p",
+      "tastegeo-server",
+      "--all-targets",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo",
+    "started": "2026-10-15T09:32:19.065Z",
+    "ended": "2026-10-15T09:32:56.356Z",
+    "exit": 101,
+    "sha256": "053b6cb4829cd144cb185293a1c0a2f11199bab1481d1c865ed5abab3fbc41b6"
+  },
+  {
+    "name": "admin-publication-final-lint",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "node_modules/eslint/bin/eslint.js",
+      "lib/help/publication-store.ts"
+    ],
+    "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\apps\\admin",
+    "started": "2026-10-15T09:32:52.131Z",
+    "ended": "2026-10-15T09:32:59.871Z",
+    "exit": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "name": "server-clippy-final",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "clippy",
+      "-p",
+      "tastegeo-server",
+      "--all-targets",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo",
+    "started": "2026-10-15T09:33:41.146Z",
+    "ended": "2026-10-15T09:34:19.234Z",
+    "exit": 0,
+    "sha256": "31d1e0d1183555c2f73a4d5b6ff9492928fde93c2e5efad29d5866e7187fe8b0"
+  },
+  {
+    "name": "admin-production-final",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "node_modules/next/dist/bin/next",
+      "build",
+      "--webpack"
+    ],
+    "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\apps\\admin",
+    "started": "2026-10-15T09:32:59.872Z",
+    "ended": "2026-10-15T09:35:20.170Z",
+    "exit": 0,
+    "sha256": "da682bfe3ae9717196ffedcc489603fc589ceb454d4417ef9316948ee2a8eaf2"
+  },
+  {
+    "name": "server-release-tests",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "test",
+      "-p",
+      "tastegeo-server",
+      "--release"
+    ],
+    "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo",
+    "started": "2026-10-15T09:34:19.239Z",
+    "ended": "2026-10-15T09:38:36.106Z",
+    "exit": 0,
+    "sha256": "fd59ead41ff0ec81bdf816f5479589d4fdf6911165c447fee4714f33b9719640"
+  },
+  {
+    "name": "server-release-build",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "build",
+      "-p",
+      "tastegeo-server",
+      "--release"
+    ],
+    "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo",
+    "started": "2026-10-15T09:38:36.108Z",
+    "ended": "2026-10-15T09:39:05.097Z",
+    "exit": 0,
+    "sha256": "f394250b274cb8012a61fa20ed33453c17d62f3682848e6e215f5ae1302e7b81"
+  },
+  {
+    "name": "receipt-admin-test",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "--import",
+      "tsx",
+      "--test",
+      "tests/publication.test.ts",
+      "tests/rest-help.test.ts"
+    ],
+    "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\apps\\admin",
+    "started": "2026-10-15T09:41:52.042Z",
+    "ended": "2026-10-15T09:41:52.839Z",
+    "exit": 0,
+    "sha256": "a9885bd36d1081114a840549af863e0c4e52ed75147133446ed52bc2e13c03e8"
+  },
+  {
+    "name": "receipt-admin-lint",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "node_modules/eslint/bin/eslint.js",
+      "lib/help/publication-runner.ts",
+      "app/api/help/publication/route.ts",
+      "tests/publication.test.ts"
+    ],
+    "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\apps\\admin",
+    "started": "2026-10-15T09:41:52.843Z",
+    "ended": "2026-10-15T09:41:57.724Z",
+    "exit": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "name": "receipt-debug",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "test",
+      "-p",
+      "tastegeo-server",
+      "--lib",
+      "publication_recovery"
+    ],
+    "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo",
+    "started": "2026-10-15T09:41:50.820Z",
+    "ended": "2026-10-15T09:43:09.215Z",
+    "exit": 0,
+    "sha256": "d358db53dc302be121158fbf672f1f7e19365f3565806a21c2af82a07c12c650"
+  },
+  {
+    "name": "receipt-clippy",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "clippy",
+      "-p",
+      "tastegeo-server",
+      "--all-targets",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo",
+    "started": "2026-10-15T09:43:09.224Z",
+    "ended": "2026-10-15T09:43:33.667Z",
+    "exit": 101,
+    "sha256": "3d5eaebc42a34bbac8a93e16343eed8f5f2a95d1111e656dc97d255a69020e91"
+  },
+  {
+    "name": "receipt-admin-build",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "node_modules/next/dist/bin/next",
+      "build",
+      "--webpack"
+    ],
+    "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\apps\\admin",
+    "started": "2026-10-15T09:41:57.726Z",
+    "ended": "2026-10-15T09:44:54.275Z",
+    "exit": 0,
+    "sha256": "b276432674ccd266a02bb2c5256082e058c022a1fce9e6d05943095eb42a21f5"
+  },
+  {
+    "name": "publication-ui-lint",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "node_modules/eslint/bin/eslint.js",
+      "components/rest-publication-help.tsx"
+    ],
+    "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\apps\\admin",
+    "started": "2026-10-15T09:45:23.102Z",
+    "ended": "2026-10-15T09:45:35.186Z",
+    "exit": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "name": "native-complete-clippy",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "clippy",
+      "-p",
+      "tastegeo-server",
+      "--all-targets",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo",
+    "started": "2026-10-15T09:46:14.042Z",
+    "ended": "2026-10-15T09:46:27.708Z",
+    "exit": 0,
+    "sha256": "c0efbf0a6e259488bfff660cde4b8cf49ec47f56263588e8ed0d17e7b60335e8"
+  },
+  {
+    "name": "publication-complete-build",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "node_modules/next/dist/bin/next",
+      "build",
+      "--webpack"
+    ],
+    "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\apps\\admin",
+    "started": "2026-10-15T09:45:35.191Z",
+    "ended": "2026-10-15T09:48:28.156Z",
+    "exit": 0,
+    "sha256": "3869af49088cc441dc17807780d7dcc076c957aa59dd4cc5770e38bae09c8906"
+  },
+  {
+    "name": "native-complete-release",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "test",
+      "-p",
+      "tastegeo-server",
+      "--lib",
+      "--release",
+      "publication_recovery"
+    ],
+    "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo",
+    "started": "2026-10-15T09:46:27.711Z",
+    "ended": "2026-10-15T09:49:40.656Z",
+    "exit": 0,
+    "sha256": "effcca1dcaf4879f9bd1abc65f07c4e3e7073ff97450e5b57cdd260f1134ff22"
+  },
+  {
+    "name": "native-complete-build",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "build",
+      "-p",
+      "tastegeo-server",
+      "--release"
+    ],
+    "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo",
+    "started": "2026-10-15T09:49:40.657Z",
+    "ended": "2026-10-15T09:51:34.617Z",
+    "exit": 0,
+    "sha256": "3bca746563d76fb4fcfc02e2beef3a828755c31237a9a50b8a2b2532d9002b4a"
+  }
+]

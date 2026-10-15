@@ -1,6 +1,12 @@
 # TasteGeo Admin Implementation Status
 
-## Current 0.2.7 REST publication help — 2026-10-15
+## Current 0.2.7 REST publication recovery — 2026-10-15
+
+Baseline `54a8733` plus source manifest is DEV_VERIFIED_REST_PUBLICATION_RECOVERY. Admin persists a UUID and original ETag before dispatch, retries the same Native operation after ambiguous responses/restarts, verifies commit-time fingerprints before adoption, and recovers only proven dead same-host leases after owner checks. Public records omit private operation keys and owner scope. Actual writes use Native `/rest/publication-operations/{key}`; displayed per-resource requests are equivalent previews.
+
+248 distinct Admin unit cases pass (229 unchanged + final 17 targeted + 2 server), full/changed lint and final production build/types pass. Thirteen actual isolated cases bind to one final Native/Admin artifact pair, including two independent editor browsers, process kills, lost PUT replies, account isolation and dark/light/390px map. [Current evidence](../../resources/guides/rest-publication-recovery-20261015/RESULT.ko.md) records exact hashes/reuse and shutdown. Unchanged authentication inputs are verified, prior expiry evidence is reused; no new customer IdP/installer/release/independent QA claim.
+
+## Historical 0.2.7 REST publication help — 2026-10-15
 
 DEV_VERIFIED_REST_PUBLICATION on `bf3714b` plus current source hashes. REST help adds six PostGIS publication steps and actual request previews, explicit confirmation per step, durable per-account/connection records, same-account relogin recovery, per-record revision/file-lease conflicts, baseline review before style application and actual WFS/PNG checks. Native layer If-Match protects style application; Native datastore ETags catch hidden schema edits that public redaction conceals. Existing or ambiguous resources are refused, never adopted/deleted automatically. Missing Native support and legacy records without a datastore fingerprint fail closed.
 

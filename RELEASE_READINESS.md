@@ -1,6 +1,12 @@
 # TasteGeo release readiness
 
-## Current 0.2.7 REST publication development evidence — 2026-10-15
+## Current 0.2.7 REST publication recovery development evidence — 2026-10-15
+
+DEV_VERIFIED_REST_PUBLICATION_RECOVERY: baseline `54a8733` plus source hashes. Native Debug/Release 각각 253개 통과·8개 ignored, Admin 248개 distinct 사례 통과. 전체 및 변경 범위 lint, fmt, 최종 Native Release build와 Admin production build/TypeScript 통과. 최초 실패와 입력 변경 뒤 재개한 검증은 원본 로그로 보존하며, 유효한 성공 결과는 재사용했습니다. 최종 동일 Native/Admin 산출물로 격리된 실제 장애·계정·동시성 사례 13개 통과. [근거와 제한](resources/guides/rest-publication-recovery-20261015/RESULT.ko.md) 및 checkpoint가 현재 범위의 정본입니다.
+
+이는 유효한 상태 파일과 동일 인증/연결 범위를 유지한 단일 Windows 호스트의 개발 검증입니다. 중단된 Admin 잠금은 같은 호스트에서 PID 종료가 확인될 때만 복구하고 Native 잠금은 커널 해제를 사용합니다. 알 수 없는/살아 있는/다른 호스트 잠금은 거부합니다. 4096개 영수증 한도는 자동 삭제 없이 실패합니다. 운영·다중 노드·전원 단절·상태 백업 롤백·구버전 혼용·독립 QA·서명/배포 승인으로 확대하지 않습니다. 버전 0.2.7과 기존 설치 자산은 유지했고 설치 패키지 생성/시험은 사용자 담당입니다.
+
+## Historical 0.2.7 REST publication development evidence — 2026-10-15
 
 DEV_VERIFIED_REST_PUBLICATION is bound to `bf3714b` plus uncommitted source hashes and newly built 0.2.7 Native/production Admin artifacts. Thirteen isolated Server/Admin/PostGIS browser scenarios, Admin 244 distinct cases, Native 250 Debug/Release cases each (8 ignored each), relevant lint/fmt and final builds/types PASS with input-scoped reuse. [Evidence](resources/guides/rest-publication-20261015/RESULT.ko.md) distinguishes first-phase retained artifacts/cases from final datastore-fingerprint follow-up and actual session expiry. Owned DB/catalog/receipts are retained and all three listeners stopped.
 

@@ -1,0 +1,81 @@
+{
+  "status": "DEV_VERIFIED_REST_PUBLICATION_RECOVERY",
+  "baseline": "54a8733665a44350956a28764fad554bc9c67e49",
+  "version": "0.2.7",
+  "uncommitted": true,
+  "sourceInputs": {
+    "file": "source-inputs.json",
+    "files": 539,
+    "sha256": "c4c0733bbad321363faa4c30ba0dd4e575164b3bb77ef49b1d63827262a7d6c0"
+  },
+  "artifacts": {
+    "file": "artifact-manifest.json",
+    "entries": 4436,
+    "sha256": "954da8fab87e72aa2b98733d56896e9b48dbf7bef40d92adf147d1f741e93a3b",
+    "native": "1c04f657a33c747ac6b2a956114ef5c8c00088fc84af1c4d89fdb1d5e9842c9c",
+    "adminEntry": "b15a2ca5d05875f6ef6f675070314e2bf701062ed22c9c1991ba8798ef3e0b8a"
+  },
+  "gates": {
+    "nativeDebugDistinct": 253,
+    "nativeReleaseDistinct": 253,
+    "nativeIgnoredEach": 8,
+    "adminDistinct": 248,
+    "adminUnchangedReused": 229,
+    "adminFinalTargeted": 17,
+    "adminServer": 2,
+    "browserActual": 13,
+    "lint": "PASS full plus changed scope",
+    "fmt": "PASS",
+    "nativeReleaseBuild": "PASS",
+    "adminProductionTypesBuild": "PASS"
+  },
+  "reuse": {
+    "native": "Initial Debug 232 pass/1 old-lock-expectation failure/8 ignored; changed failed lock case resumed, 3 new cases plus 17 bin cases pass. Full Release253 pass/8 ignored. Final receipt changes rerun related3 Debug/Release and lint/build; unchanged250 retained.",
+    "admin": "Initial245 root plus2 server pass. One added changed-readback regression produces248 distinct cases. Final17 publication/registry cases pass; unchanged229+2 server reused. Final changed lint and production build pass.",
+    "browser": "All13 bind to same final artifact pair. Persisted successful cases retained; only new boundary cases appended.",
+    "authentication": "8 unchanged source/dependency hashes match prior source-bound evidence; prior real expiry/relogin and IdP evidence retained, not rerun.",
+    "tsconfig": "Only Next-generated temporary runtime includes/formatting restored; compiler options/exclude unchanged."
+  },
+  "environment": {
+    "native": "0.2.7",
+    "admin": "0.2.7",
+    "postgres": "18.0",
+    "postgis": "3.6",
+    "ports": [
+      3266,
+      6866,
+      6867,
+      5566
+    ],
+    "toolchain": "1.99.0-x86_64-pc-windows-msvc",
+    "node": "v24.11.1",
+    "isolated": true,
+    "operationalDataUsed": false
+  },
+  "shutdown": {
+    "portsClosed": [
+      3266,
+      6866,
+      6867,
+      5566
+    ],
+    "servicesInstalled": false,
+    "pass": true,
+    "fixturesPreserved": true,
+    "at": "2026-10-15T10:04:42.1633241Z",
+    "operationalDataUsed": false,
+    "postgisOwnershipChecked": true
+  },
+  "limits": [
+    "Valid retained durable state and stable account/connection/Admin secret/Native subject required",
+    "Single Windows host; no shared/network FS, distributed hosts, mixed legacy binary/downgrade qualification",
+    "No storage corruption, power-loss or full snapshot rollback guarantee",
+    "No automatic receipt pruning; cap4096 fails closed; unknown/live/foreign leases refused",
+    "Real PostGIS EPSG4326 point fixture; not all geometry/CRS/backends/routes",
+    "No operating data/IdP, installer/package, independent QA, signing/publication or commit/push"
+  ],
+  "preservedFailures": [
+    "Old timestamp-marker lock test expectation updated to actual kernel lock semantics",
+    "Clippy let-else and function-length failures fixed then failed gates resumed; intermediate logs/artifacts retained"
+  ]
+}

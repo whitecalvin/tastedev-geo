@@ -2,7 +2,7 @@ export const publicationSteps = ['workspace', 'datastore', 'featuretype', 'style
 export type PublicationStep = typeof publicationSteps[number];
 export const publicationLabels: Record<PublicationStep, string> = { workspace: '워크스페이스 생성', datastore: 'PostGIS 저장소 등록', featuretype: '피처 타입·레이어 발행', style: 'SLD 스타일 생성', apply: '레이어 스타일 적용', verify: '피처 조회·지도 확인' };
 export type PublicationConfig = { workspace: string; store: string; layer: string; schema: string; table: string; geometry: 'point' | 'line' | 'polygon' };
-export type PublicationRecord = { id: string; owner: string; serverId: string; target: string; config: PublicationConfig; revision: number; createdAt: string; steps: Partial<Record<PublicationStep, { state: 'pending' | 'applied' | 'done' | 'failed'; status?: number; message?: string; snapshot?: string; etag?: string }>>; layerSnapshot?: string };
+export type PublicationRecord = { id: string; owner: string; serverId: string; target: string; config: PublicationConfig; revision: number; createdAt: string; steps: Partial<Record<PublicationStep, { state: 'pending' | 'applied' | 'done' | 'failed'; status?: number; message?: string; snapshot?: string; etag?: string; operationKey?: string; operationEtag?: string }>>; layerSnapshot?: string; lockRecoveries?: number };
 export class PublicationError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }

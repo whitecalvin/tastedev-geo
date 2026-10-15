@@ -1,0 +1,11 @@
+{
+  "pass": true,
+  "at": "2026-10-15T10:09:24.054Z",
+  "sources": 539,
+  "artifacts": 4436,
+  "evidence": 70,
+  "exactLogs": 47,
+  "priorInputs": 8,
+  "all13SameFinalArtifacts": true,
+  "shutdown": true
+}

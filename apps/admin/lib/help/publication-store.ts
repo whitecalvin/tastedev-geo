@@ -1,6 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdir, open, readFile, rename, unlink, writeFile } from 'node:fs/promises';
+import { mkdir, open, readFile, realpath, rename, unlink, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join } from 'node:path';
+import { hostname } from 'node:os';
+import { createServer } from 'node:net';
 import { PublicationError, type PublicationRecord } from './publication';
 
 export function publicationDirectory(environment: Record<string, string | undefined> = process.env): string {
@@ -28,12 +30,32 @@ export async function savePublication(directory: string, record: PublicationReco
   finally { await file.close(); }
   await rename(temporary, path);
 }
-/** Exclusive file lease across Admin workers. A crashed worker's lease is never stolen automatically. */
-export async function withPublicationLock<T>(directory: string, id: string, run: () => Promise<T>): Promise<T> {
+/** Local OS socket serializes acquisition/recovery; only a provably dead same-host PID is reclaimed. */
+export async function withPublicationLock<T>(directory: string, id: string, run: (recovered: boolean) => Promise<T>): Promise<T> {
   if (!validId(id)) throw new PublicationError(404, '발행 기록이 없습니다.');
   await mkdir(directory, { recursive: true, mode: 0o700 });
-  const path = join(directory, id + '.lock');
-  try { await writeFile(path, JSON.stringify({ pid: process.pid, at: new Date().toISOString() }), { flag: 'wx', mode: 0o600 }); }
-  catch (error) { if ((error as NodeJS.ErrnoException).code === 'EEXIST') throw new PublicationError(409, '다른 실행이 진행 중입니다. 기록을 다시 조회하세요. 중단된 실행의 잠금은 운영자가 확인해야 합니다.'); throw error; }
-  try { return await run(); } finally { await unlink(path); }
+  const path = join(await realpath(directory), id + '.lock');
+  const gate = createServer(socket => socket.destroy());
+  const port = 40000 + createHash('sha256').update(path.toLowerCase()).digest().readUInt16BE(0) % 20000;
+  await new Promise<void>((ok, fail) => { gate.once('error', () => fail(new PublicationError(409, '다른 실행이 진행 중이거나 로컬 잠금을 사용할 수 없습니다.'))); gate.listen({ port, host: '127.0.0.1', exclusive: true }, ok); });
+  let acquired = false, recovered = false;
+  const nonce = randomUUID();
+  try {
+    let previous: string | undefined;
+    try { previous = await readFile(path, 'utf8'); } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
+    if (previous) {
+      let lease;
+      try { lease = JSON.parse(previous); } catch { throw new PublicationError(409, '확인할 수 없는 잠금입니다. 운영자가 확인해야 합니다.'); }
+      if (lease.host !== hostname() || !Number.isSafeInteger(lease.pid) || lease.pid <= 0 || typeof lease.nonce !== 'string') throw new PublicationError(409, '다른 장비 또는 이전 형식의 잠금은 자동 복구하지 않습니다.');
+      let dead = false;
+      try { process.kill(lease.pid, 0); } catch (error) { dead = (error as NodeJS.ErrnoException).code === 'ESRCH'; }
+      if (!dead || await readFile(path, 'utf8') !== previous) throw new PublicationError(409, '실행 중이거나 소유권을 확인할 수 없는 잠금입니다.');
+      await unlink(path); recovered = true;
+    }
+    await writeFile(path, JSON.stringify({ pid: process.pid, host: hostname(), nonce, at: new Date().toISOString() }), { flag: 'wx', mode: 0o600 }); acquired = true;
+    return await run(recovered);
+  } finally {
+    try { if (acquired) { const lease = JSON.parse(await readFile(path, 'utf8')); if (lease.nonce === nonce) await unlink(path); } }
+    finally { await new Promise<void>((ok, fail) => gate.close(error => error ? fail(error) : ok())); }
+  }
 }

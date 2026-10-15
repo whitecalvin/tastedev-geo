@@ -1,0 +1,231 @@
+{
+  "revision": 27,
+  "count": 25,
+  "receipts": [
+    {
+      "key": "0b0df256-1844-4fd0-80c6-082cc7b6f664",
+      "digest": "53f35361684a7566252c230ace3849169a874dfd89974bf30b971ecc9fa8e421",
+      "status": 201,
+      "revision": 7,
+      "resource_kind": "workspace",
+      "resource_key": "recovery_changed",
+      "result_fingerprint": "9bbb765a593909fa28dfafe19657989d3c75039771c825a3e1b729885de18b82"
+    },
+    {
+      "key": "1074b88b-1bb1-441d-9dd3-6eb1429f74c5",
+      "digest": "9c9a65103bf1a95a55c1c71e97baf9c58fc15cafc7fb9b28df76a40064582faa",
+      "status": 201,
+      "revision": 24,
+      "resource_kind": "style",
+      "resource_key": "recovery_apply_foreign:points_sample",
+      "result_fingerprint": "17a94baf8ab6e966318c125d17b71d612b159cab889dfbf64e77738b0e1ed4bb"
+    },
+    {
+      "key": "241cebd2-b51b-40ca-8d7d-08290b6699da",
+      "digest": "d688a1b100fdf5a8ad5c3b99657837ddbbfa28161dcd10f8804fb4e4a9a4e548",
+      "status": 201,
+      "revision": 21,
+      "resource_kind": "workspace",
+      "resource_key": "recovery_apply_foreign",
+      "result_fingerprint": "6158f2df17d529e698d2aa22c3a36e31096453cff894b380e3542f53c11f0867"
+    },
+    {
+      "key": "2e061390-2008-47b3-9e76-061b1f4365cf",
+      "digest": "1c74b700ee35bfb535d9950c93e2015304447a6bc96f21f0baf4196c5065febe",
+      "status": 201,
+      "revision": 2,
+      "resource_kind": "workspace",
+      "resource_key": "recovery_admin_crash",
+      "result_fingerprint": "a7202b2b9e24379094d2d57f84ef5cfd5e5abcd6098db52ed1ff1b40f3cfedde"
+    },
+    {
+      "key": "2edbbfc9-7508-4162-9cf1-a185291e8147",
+      "digest": "892088d4c55029de73ab2b36e123fe8ad71085d6ae9268057772ec464d77f221",
+      "status": 201,
+      "revision": 3,
+      "resource_kind": "workspace",
+      "resource_key": "recovery_server_before",
+      "result_fingerprint": "6b072a4a4af3aaac647d86e49031763d11e006def8efae94b3e7d44f3a167d73"
+    },
+    {
+      "key": "48f879f2-e6f3-4d33-8249-bcd9614205c0",
+      "digest": "f6daab8112a87f67d592a18698018c3166e93779a82ab181090cd4acc371dbfd",
+      "status": 201,
+      "revision": 5,
+      "resource_kind": "workspace",
+      "resource_key": "recovery_kernel",
+      "result_fingerprint": "cf7c25207980e5d38d64c6cbec2d78d6fd1fbecd262541b4ad61c4ef93755428"
+    },
+    {
+      "key": "5285f0cc-74a7-4144-a504-e7abaf219dfc",
+      "digest": "16ea724e62a9d126baf615b2581f9f8a83ffbef51c1a21e5138990128318b0aa",
+      "status": 200,
+      "revision": 25,
+      "resource_kind": "apply",
+      "resource_key": "recovery_apply_foreign:points",
+      "result_fingerprint": "\"f97d0bd11dea9b1fb583d7120c15c82cf2e782180f0376f3da818238079dc771\""
+    },
+    {
+      "key": "5c34d8ab-b36f-4ec7-b05b-16dcb5c4a0c0",
+      "digest": "be939e0b0b096edc796e1c303bda9f647aa0ce9db49900b6689467dad671c9bc",
+      "status": 201,
+      "revision": 16,
+      "resource_kind": "workspace",
+      "resource_key": "recovery_apply_lost",
+      "result_fingerprint": "428b9307be6c075c42c94af5d4986edf5f98a33b159f3a50a66fc24dbede700a"
+    },
+    {
+      "key": "5cd38fa1-4eae-45bc-9d37-8788b50b0356",
+      "digest": "cfbe6ac31cd7393bbd1aff284ab2972c3ddcc0aacb7d2f9cb4114ca2fd16485b",
+      "status": 201,
+      "revision": 22,
+      "resource_kind": "datastore",
+      "resource_key": "recovery_apply_foreign:postgis",
+      "result_fingerprint": "\"3847c3e8cbc91036bacdb26561354ba06c58758ccb86ea40a1e5b931d28d0b72\""
+    },
+    {
+      "key": "62f08940-4e73-4f72-9c27-c0d1016a65ea",
+      "digest": "3c10de6e2e6da0ee2a5b2896b1239f35ec789b2e7c6c4898e88cbc003e1c90a9",
+      "status": 201,
+      "revision": 6,
+      "resource_kind": "workspace",
+      "resource_key": "recovery_native_race",
+      "result_fingerprint": "25adf6e8295a8f0b1339d458c3c6e64211d6668dace082b47d67106edf545a07"
+    },
+    {
+      "key": "640409c8-e7fc-41cd-aa0b-efe4619ea197",
+      "digest": "df76ee32d72c8f2399d90f4767d83b34938a1690eb69a03c343bc9c1e363d4c0",
+      "status": 201,
+      "revision": 11,
+      "resource_kind": "datastore",
+      "resource_key": "recovery_map:postgis",
+      "result_fingerprint": "\"8e5e000f2c9e5d270ab62e380b4fdace77d83cb8ca7bde87b3a7b45997408451\""
+    },
+    {
+      "key": "660f3927-9d56-48c6-940c-3265054b3826",
+      "digest": "a6c26c11286c9a4a8ad3e7d9be915db43133a87af024ddb6555abe085265b0b9",
+      "status": 201,
+      "revision": 27,
+      "resource_kind": "workspace",
+      "resource_key": "recovery_admin_race",
+      "result_fingerprint": "2e96e6c582392b5ce935f55c22c1ad89816091c5071fdf919a0c63ea265a250d"
+    },
+    {
+      "key": "6847a2ff-ec67-4872-9ae7-584413f4bfc4",
+      "digest": "0cc24a40965cfa506f4d2a7ddf0a22e70817e78c3a75c9c34a39237169b71cba",
+      "status": 201,
+      "revision": 4,
+      "resource_kind": "workspace",
+      "resource_key": "recovery_server_after",
+      "result_fingerprint": "3724bfe51c80e7c0f9ed3515d214044f9d058f9a4b59fbf16252a762f924faf0"
+    },
+    {
+      "key": "68941793-1397-4204-b106-dbe1fa4fb278",
+      "digest": "49055a5661d8b9416233a01f38009a71802ef8f51632fbb80100c21afcb0d225",
+      "status": 201,
+      "revision": 17,
+      "resource_kind": "datastore",
+      "resource_key": "recovery_apply_lost:postgis",
+      "result_fingerprint": "\"28f25135f7524e53e1fc09c4bae945bb03a8e528cef709858819840369fe0ed7\""
+    },
+    {
+      "key": "7323663e-5eca-4318-a366-d42812a9c2af",
+      "digest": "ed6c8d77a4d17dd70c38ae1202db56b61271cda110f3dde77b180f64aec5cdee",
+      "status": 201,
+      "revision": 10,
+      "resource_kind": "workspace",
+      "resource_key": "recovery_map",
+      "result_fingerprint": "83d23211ec253fcd3249b2f8bd4f03187f9ffbe3f9053445e8f78cac510cedc2"
+    },
+    {
+      "key": "851d1887-dbb8-4225-bb2d-faeb55abb87e",
+      "digest": "6f48f3f7a2c2a30de854d3f2387674a2a5b9d9f87eedbc89acadfea5fe55d85d",
+      "status": 201,
+      "revision": 1,
+      "resource_kind": "workspace",
+      "resource_key": "recovery_lost",
+      "result_fingerprint": "db78832410711801075732db92d436596722123c82e09a1852ccbceae8b56970"
+    },
+    {
+      "key": "9513302e-1af0-40d3-93a3-60539a3ed490",
+      "digest": "dbb5b8e5732cc6ed139a4dc87c0ce7f4d211c17d871f9d45ac3e6443d84854e1",
+      "status": 201,
+      "revision": 19,
+      "resource_kind": "style",
+      "resource_key": "recovery_apply_lost:points_sample",
+      "result_fingerprint": "17a94baf8ab6e966318c125d17b71d612b159cab889dfbf64e77738b0e1ed4bb"
+    },
+    {
+      "key": "956e1e95-e987-48ce-8ba1-3a75b6fa96e3",
+      "digest": "a449e0b37adf2341a60b5a09f593ea0bca93fefc88d8605cdd2877b3b04fc4a7",
+      "status": 201,
+      "revision": 15,
+      "resource_kind": "workspace",
+      "resource_key": "recovery_admin_before",
+      "result_fingerprint": "746d6bb485e6a6e8f7fd6da96ddb28bffc65cbaa1c3871147e117c985151ab4a"
+    },
+    {
+      "key": "a79aa948-0a57-4f96-8482-c16d079ae149",
+      "digest": "d839f3c3902136f1c230cfaa27312bffc441b977c76d93a18090410c74bc4b1c",
+      "status": 201,
+      "revision": 8,
+      "resource_kind": "datastore",
+      "resource_key": "recovery_changed:postgis",
+      "result_fingerprint": "\"388444d4c44eaba624ba31f5cfd47b69bb8ee13d1ff8512d0db44ebeff099b92\""
+    },
+    {
+      "key": "b54ff767-8583-4c1f-af11-fece39b60ba0",
+      "digest": "015cdff7f880ccbafd20cefb80c760d0199bfc504ece9bd2defd3d307d1870d6",
+      "status": 200,
+      "revision": 20,
+      "resource_kind": "apply",
+      "resource_key": "recovery_apply_lost:points",
+      "result_fingerprint": "\"ef8b30640a248acce9cb9d6c1f596c36ccbd15adb885739321bad7890d7a89fd\""
+    },
+    {
+      "key": "cbcd5729-fe18-4c1e-845e-56e85c8c0061",
+      "digest": "fff062681f015cb041c94005fd1422d4607c85d4d455901e7c635d9848bdefa7",
+      "status": 201,
+      "revision": 23,
+      "resource_kind": "featuretype",
+      "resource_key": "recovery_apply_foreign:points",
+      "result_fingerprint": "\"bf483253d3bb2e8000285c9a7861235200f96d6f8b6207a005160829479317d2\""
+    },
+    {
+      "key": "cdeacdbd-25c5-40fd-8d14-11206fe997f9",
+      "digest": "aab06a591095415b232e63cb23948c79f6f654c13205c3c83ad96803fdf0596b",
+      "status": 201,
+      "revision": 18,
+      "resource_kind": "featuretype",
+      "resource_key": "recovery_apply_lost:points",
+      "result_fingerprint": "\"fc5b78b838c2e8e811b04da0594b4662930f05d243e71cf2963ec5525cbe7d4e\""
+    },
+    {
+      "key": "e1e7c81e-479b-4775-9e43-b3c21781c43e",
+      "digest": "b4170ffe0c277f4b79fcfc80fe6e0d00e477a91d426941e71e30493bc0e08222",
+      "status": 201,
+      "revision": 13,
+      "resource_kind": "style",
+      "resource_key": "recovery_map:points_sample",
+      "result_fingerprint": "17a94baf8ab6e966318c125d17b71d612b159cab889dfbf64e77738b0e1ed4bb"
+    },
+    {
+      "key": "f859974c-10e2-4567-b435-eb5e3c1d1828",
+      "digest": "5f4fb4fc9102c5cd0219c2d584c44f4eca7b9e5ea8528935a3bd68028d1008bf",
+      "status": 200,
+      "revision": 14,
+      "resource_kind": "apply",
+      "resource_key": "recovery_map:points",
+      "result_fingerprint": "\"64eea5bbebac59f4d669226cc71a1cb9807969faa7217cc2557c6d19ab206185\""
+    },
+    {
+      "key": "fc47cd98-c107-4ac9-b1b9-8c045db06b5d",
+      "digest": "eb08dbc415884df5cfaaabf353437b4f1077aeabe5c487da659b8f0508ad71f2",
+      "status": 201,
+      "revision": 12,
+      "resource_kind": "featuretype",
+      "resource_key": "recovery_map:points",
+      "result_fingerprint": "\"c0cefdc9d1772d180d812e49ada28262b967a1df3ff0528118e598656263e5d6\""
+    }
+  ]
+}

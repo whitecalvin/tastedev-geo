@@ -1,10 +1,12 @@
 # TasteGeo-Rust API Capability Matrix
 
-## Current REST help — 2026-10-15
+## Current REST publication recovery — 2026-10-15
+
+`GET/POST /rest/publication-operations/{key}`는 소유자 범위·본문 결합 멱등성, 카탈로그와 원자적 결과 저장 및 원래 결과 재조회/재실행을 제공합니다. 응답 유실·중단·중복·타 계정·동시 변경의 실제 격리 검증은 [현재 근거](../../../resources/guides/rest-publication-recovery-20261015/RESULT.ko.md)를 따릅니다. 모든 172개 경로의 실제 수용 검증을 뜻하지 않습니다.
 
 0.2.7 구현: [단계별 PostGIS 레이어 발행](REST_PUBLICATION.ko.md). Admin 도움말에서 새 워크스페이스·저장소·피처 타입·스타일·조건부 레이어 갱신·WFS/WMS 확인을 실행하며 계정/연결별 발행 기록을 보존합니다. 실제 검증 범위는 제품 발행 작업 checkpoint를 따릅니다.
 
-현재 정본 라우터는 저장소 루트 `crates/tastegeo-server/src/lib.rs::router`입니다. [REST API 문서](REST_API.ko.md)와 Admin `/admin/help/rest-api`에서 현재 171개 REST/GWC REST 경로·메서드, 요청·응답·인증·오류를 확인할 수 있습니다. `scripts/generate-rest-reference.mjs --check`로 라우터와 목록을 대조합니다. 실행 샘플은 조회 25개와 워크스페이스 생성·이름 변경·삭제 3개로 제한하고 실제 연결에서 명시적으로 실행합니다. 아래 2026-08-27 표는 당시 MVP 범위의 역사 기록이며 현재 전체 API 범위 판정에 사용하지 않습니다.
+현재 정본 라우터는 저장소 루트 `crates/tastegeo-server/src/lib.rs::router`입니다. [REST API 문서](REST_API.ko.md)와 Admin `/admin/help/rest-api`에서 현재 172개 REST/GWC REST 경로·메서드, 요청·응답·인증·오류를 확인할 수 있습니다. `scripts/generate-rest-reference.mjs --check`로 라우터와 목록을 대조합니다. 실행 샘플은 조회 25개와 워크스페이스 생성·이름 변경·삭제 3개로 제한하고 실제 연결에서 명시적으로 실행합니다. 아래 2026-08-27 표는 당시 MVP 범위의 역사 기록이며 현재 전체 API 범위 판정에 사용하지 않습니다.
 
 ## Historical MVP matrix — 2026-08-27
 

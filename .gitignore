@@ -49,3 +49,7 @@ hs_err_pid*.log
 # Source-bound REST publication development evidence and isolated reproduction tools.
 !/resources/guides/rest-publication-20261015/
 !/resources/guides/rest-publication-20261015/**
+
+# Source-bound idempotency and interrupted-publication recovery evidence.
+!/resources/guides/rest-publication-recovery-20261015/
+!/resources/guides/rest-publication-recovery-20261015/**

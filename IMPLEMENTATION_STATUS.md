@@ -1,6 +1,16 @@
 # TasteGeo implementation status
 
-## Current 0.2.7 REST layer publication — 2026-10-15
+## Current 0.2.7 REST publication recovery — 2026-10-15
+
+Baseline `54a8733665a44350956a28764fad554bc9c67e49`와 미커밋 소스 해시를 기준으로 DEV_VERIFIED_REST_PUBLICATION_RECOVERY입니다. 단계별 UUID 의도를 먼저 보존하고 Native 카탈로그와 결과 영수증을 같은 원자적 상태 파일에 저장합니다. 같은 소유자·연결·요청의 재시도는 기존 결과를 반환하며 다른 본문은 409, 다른 소유자는 404입니다. 커밋 시점 지문과 현재 리소스가 다르면 자동 채택/덮어쓰기를 거부합니다.
+
+Native Debug/Release 각각 253개 통과·8개 ignored, Admin 248개 distinct 사례 통과. 전체 및 변경 범위 lint, fmt, 최종 Native Release build와 Admin production build/TypeScript 통과. 최초 실패와 입력 변경 뒤 재개한 검증은 원본 로그로 보존하며, 유효한 성공 결과는 재사용했습니다.
+
+동일한 최종 0.2.7 실행 파일로 실제 격리 Server·Admin·PostGIS·응답 제어 proxy의 13개 사례를 검증했습니다. 응답 유실, Admin/Server 중단 전후 복구, 두 브라우저 충돌, 실제 커널 잠금 보유/종료, 계정 격리, 조건부 PUT 재시도 및 외부 변경 거부, WFS/PNG와 밝은/어두운/390px UI가 포함됩니다. [현재 근거](resources/guides/rest-publication-recovery-20261015/RESULT.ko.md)에 소스·산출물·실패/재개·재사용 해시를 기록했습니다. 네 포트는 종료했고 원본 PostGIS 1행과 격리 상태를 보존했습니다.
+
+기존 인증/연결/의존성 8개 입력의 해시를 재확인해 이전 세션 만료 검증을 재사용했습니다. 이번 실행은 고객 IdP·운영 데이터·설치/패키지·독립 QA·출시 검증이 아닙니다. 여러 호스트/이전 바이너리 혼용, 저장장치 손상·전원 단절·전체 상태 되돌리기는 검증하지 않았습니다.
+
+## Historical 0.2.7 REST layer publication — 2026-10-15
 
 `bf3714b` plus current uncommitted input hashes is DEV_VERIFIED_REST_PUBLICATION. Admin REST help provides explicit workspace → PostGIS datastore → feature type/layer → SLD → conditional style application → WFS/PNG verification. Account/issuer/connection-bound durable receipts, per-record file leases and revision checks support relogin and failed-stage recovery without adopting/deleting existing resources. Native layer GET/PUT now provides an opaque content ETag and optional If-Match checked under the catalog mutation gate. Native datastore ETags detect hidden connection/schema edits despite identical redacted JSON.
 

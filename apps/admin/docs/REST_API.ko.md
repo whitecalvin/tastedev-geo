@@ -374,3 +374,11 @@ SLD 생성은 /rest/styles 또는 /rest/workspaces/{workspace}/styles?name=sampl
 - 503 / 504: 서버·카탈로그 이용 불가 또는 응답 시간 초과
 
 읽기 기본 샘플은 데이터를 변경하지 않습니다. 생성·이름 변경·삭제 샘플은 실제 선택한 서버를 변경하며 편집자 이상과 명시적인 변경 확인이 필요합니다. 취소는 이미 도착한 쓰기의 롤백을 의미하지 않습니다.
+
+## 재시도 가능한 발행 작업 (0.2.7)
+
+`POST /rest/publication-operations/{key}`는 UUID 키와 JSON `{step, config: {workspace, store, layer, schema, table, geometry}, etag?}`를 받습니다. step은 workspace/datastore/featuretype/style/apply, geometry는 point/line/polygon입니다. 식별자는 영문/밑줄로 시작하는 영숫자/밑줄 63자 이하입니다. apply의 etag는 최초 승인한 강한 레이어 ETag입니다. 기존 REST 인증과 쓰기 권한에 더해 64자리 16진수 `x-tastegeo-publication-owner` 범위를 요구합니다. Admin은 비밀 키로 계정/연결 HMAC을 계산해 서버에서만 전달합니다. 직접 호출자는 인증 주체와 이 범위를 안정적으로 유지해야 합니다.
+
+생성 성공은 HTTP 201, apply는 200이며 `{status, revision, replayed, resultFingerprint}`를 반환합니다. 동일 키·동일 범위·동일 본문은 원래 결과를 반환하고 replayed=true입니다. 원래 ETag가 현재와 달라도 이미 커밋된 결과를 먼저 확인합니다. 새 apply의 조건 불일치는 412, 키의 다른 본문은 409, 다른 범위/없는 조회 키는 404입니다. `GET /rest/publication-operations/{key}`는 자신의 결과를 200으로 조회합니다. 응답은 no-store이며 소유 해시·요청 digest를 노출하지 않습니다. 권한 거부는 403, 유효한 영속 저장소 부재는 503입니다.
+
+영수증과 카탈로그는 한 파일에 원자적으로 커밋됩니다. 최대 4096개 결과를 자동 삭제하지 않으며 저장 실패/한도 도달 시 변경을 거부합니다. 단계마다 별도 커밋이고 전체 발행을 하나의 DB 트랜잭션으로 만들지 않습니다. 복구 절차와 버전/저장소 제한은 [발행 도움말](REST_PUBLICATION.ko.md)을 참조하세요.

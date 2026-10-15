@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
 import { randomUUID } from 'node:crypto';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdtemp, rm, writeFile, readFile } from 'node:fs/promises';
+import { tmpdir, hostname } from 'node:os';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { join } from 'node:path';
 import { publicationConfig, publicationRequest, type PublicationRecord } from '@/lib/help/publication';
 import { publicationDirectory, readPublication, savePublication, withPublicationLock } from '@/lib/help/publication-store';
 import { publicationSnapshot, runPublication, type PublicationTransport } from '@/lib/help/publication-runner';
+import { publicPublication } from '@/lib/help/publication';
 
 const config = publicationConfig({ workspace: 'new_work', store: 'pg', layer: 'roads', schema: 'public', table: 'roads', geometry: 'point' });
 const fresh = (): PublicationRecord => ({ id: randomUUID(), owner: 'account-a', serverId: 'server-a', target: 'target', config, revision: 0, createdAt: new Date().toISOString(), steps: {} });
@@ -95,4 +98,54 @@ it('detects hidden datastore changes even when the redacted JSON body is identic
   delete record.steps.datastore.etag;
   await assert.rejects(runPublication(record, async () => ({ status: 200, text }), async () => {}), { status: 409 });
   assert.equal(writes, 0);
+});
+it('reuses the durable operation key after a committed response disappears; no duplicate create', async () => {
+  const record = fresh(), receipts = new Map<string, string>(); let writes = 0, lose = true;
+  const keys: string[] = [];
+  const transport: PublicationTransport = async (_path, init) => {
+    if (!init?.method) return { status: writes ? 200 : 404, text: '{"workspace":{"name":"new_work"}}' };
+    assert(init.operationKey); keys.push(init.operationKey);
+    const payload = JSON.stringify(init.operation);
+    if (receipts.has(init.operationKey)) assert.equal(receipts.get(init.operationKey), payload);
+    else { receipts.set(init.operationKey, payload); writes++; }
+    if (lose) { lose = false; throw Error('response lost after commit'); }
+    return { status: 201, text: '' };
+  };
+  let persisted = '';
+  await assert.rejects(runPublication(record, transport, async () => { persisted = JSON.stringify(record); }), { status: 503 });
+  const restored = JSON.parse(persisted) as PublicationRecord;
+  await runPublication(restored, transport, async () => {});
+  assert.equal(restored.steps.workspace?.state, 'done'); assert.equal(writes, 1); assert.equal(keys[0], keys[1]);
+  assert(!JSON.stringify(publicPublication(restored)).includes(keys[0]));
+});
+it('never sends a mutation when intent cannot be saved', async () => {
+  let writes = 0;
+  await assert.rejects(runPublication(fresh(), async (_path, init) => { if (init?.method) writes++; return { status: 404, text: '' }; }, async () => { throw Error('disk unavailable'); }));
+  assert.equal(writes, 0);
+});
+it('refuses changed readback after a committed operation instead of adopting it', async () => {
+  const record = fresh(); let created = false;
+  await assert.rejects(runPublication(record, async (_path, init) => {
+    if (init?.method) { created = true; return { status: 201, text: '', resultFingerprint: publicationSnapshot('{"name":"new_work"}') }; }
+    return { status: created ? 200 : 404, text: '{"workspace":{"name":"foreign"}}' };
+  }, async () => {}), { status: 409 });
+  assert.equal(record.steps.workspace?.state, 'applied'); assert(record.steps.workspace?.operationKey);
+});
+it('recovers only dead same-host leases and refuses live, foreign and unverifiable leases', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'geo-lease-')), id = randomUUID(), path = join(directory, id + '.lock');
+  const child = spawn(process.execPath, ['-e', 'setInterval(()=>{},1000)'], { windowsHide: true, stdio: 'ignore' });
+  try {
+    await once(child, 'spawn'); const pid = child.pid!;
+    const lease = { pid, host: hostname(), nonce: randomUUID(), at: '2000-01-01T00:00:00Z' };
+    await writeFile(path, JSON.stringify(lease));
+    await assert.rejects(withPublicationLock(directory, id, async () => {}), { status: 409 });
+    child.kill(); await once(child, 'exit');
+    await withPublicationLock(directory, id, async recovered => { assert(recovered); });
+    assert.equal(await readFile(path).catch(() => null), null);
+    for (const entry of [{ ...lease, host: 'foreign-host' }, { pid }, { ...lease, pid: process.pid }]) {
+      await writeFile(path, JSON.stringify(entry));
+      await assert.rejects(withPublicationLock(directory, id, async () => {}), { status: 409 });
+      assert.deepEqual(JSON.parse(await readFile(path, 'utf8')), entry);
+    }
+  } finally { if (child.exitCode === null) child.kill(); await rm(directory, { recursive: true }); }
 });

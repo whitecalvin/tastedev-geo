@@ -1,7 +1,15 @@
 {
   "source": "crates/tastegeo-server/src/lib.rs::router",
-  "sourceSha256": "07cd8d3f55b9e8232f0288b3a28f7a9b61d5f377027041f65bf96575fed8c51c",
+  "sourceSha256": "91b3a10046f0453e32d32ae8f0bbf769b71fedf72a41aa0400f452bac3395386",
   "routes": [
+    {
+      "path": "/rest/publication-operations/{key}",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "시스템"
+    },
     {
       "path": "/rest",
       "methods": [

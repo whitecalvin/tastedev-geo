@@ -436,6 +436,9 @@ const REST_STATE_SCHEMA_VERSION: u32 = 1;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DurableRestState {
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub publication_operations:
+        std::collections::BTreeMap<String, publication_operations::PublicationReceipt>,
     pub schema_version: u32,
     pub catalog: tastegeo_catalog::Catalog,
     pub wms: Option<RuntimeServiceSettings>,
@@ -468,6 +471,7 @@ impl DurableRestState {
     pub fn new(catalog: tastegeo_catalog::Catalog) -> Self {
         Self {
             schema_version: REST_STATE_SCHEMA_VERSION,
+            publication_operations: std::collections::BTreeMap::new(),
             catalog,
             wms: None,
             wfs: None,
@@ -545,36 +549,25 @@ async fn stale_state_conflict(request: axum::extract::Request, next: Next) -> Re
     response
 }
 
-/// A lock file older than this is left over from a stopped server and is taken over.
-const STATE_LOCK_STALE_AFTER: Duration = Duration::from_secs(30);
 /// How long a save waits for another server's lock.
 const STATE_LOCK_WAIT: Duration = Duration::from_secs(5);
 
-struct StateLock(PathBuf);
+struct StateLock(std::fs::File);
 
 impl StateLock {
     fn acquire(path: PathBuf) -> Result<Self, DurableRestStateError> {
         let started = Instant::now();
+        let file = std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(path)
+            .map_err(|_| DurableRestStateError::Io)?;
         loop {
-            match std::fs::OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .open(&path)
-            {
-                Ok(mut file) => {
-                    let _ = write!(file, "{}", std::process::id());
-                    return Ok(Self(path));
-                }
-                Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
-                    let abandoned = std::fs::metadata(&path)
-                        .and_then(|metadata| metadata.modified())
-                        .ok()
-                        .and_then(|modified| modified.elapsed().ok())
-                        .is_some_and(|age| age > STATE_LOCK_STALE_AFTER);
-                    if abandoned {
-                        let _ = std::fs::remove_file(&path);
-                        continue;
-                    }
+            match file.try_lock() {
+                Ok(()) => return Ok(Self(file)),
+                Err(std::fs::TryLockError::WouldBlock) => {
                     if started.elapsed() > STATE_LOCK_WAIT {
                         return Err(DurableRestStateError::Busy);
                     }
@@ -588,7 +581,7 @@ impl StateLock {
 
 impl Drop for StateLock {
     fn drop(&mut self) {
-        let _ = std::fs::remove_file(&self.0);
+        let _ = self.0.unlock();
     }
 }
 
@@ -747,7 +740,7 @@ impl DurableRestStateStore {
         let mut lock_path = self.path.as_os_str().to_os_string();
         lock_path.push(".lock");
         let _lock = StateLock::acquire(lock_path.into())?;
-        let previous = self.load().ok().flatten();
+        let previous = self.load_recovering_document()?.state;
         let current = previous.as_ref().map_or(0, |previous| previous.revision);
         if current > self.seen_revision() {
             if let Some(signal) = &self.stale_signal {
@@ -758,6 +751,12 @@ impl DurableRestStateStore {
         }
         let mut next = state.clone();
         next.revision = current.max(self.seen_revision()) + 1;
+        next.publication_operations = previous
+            .as_ref()
+            .map_or_else(std::collections::BTreeMap::new, |state| {
+                state.publication_operations.clone()
+            });
+        publication_operations::attach_receipt(&mut next)?;
         let bytes =
             serde_json::to_vec_pretty(&next).map_err(|_| DurableRestStateError::Serialization)?;
         if bytes.len() > self.max_bytes {
@@ -1171,6 +1170,7 @@ impl ReloadableOwsHandler {
     ) -> DurableRestState {
         DurableRestState {
             schema_version: REST_STATE_SCHEMA_VERSION,
+            publication_operations: std::collections::BTreeMap::new(),
             catalog,
             wms: active
                 .handler
@@ -1321,6 +1321,7 @@ impl ReloadableOwsHandler {
             store
                 .save(&DurableRestState {
                     schema_version: REST_STATE_SCHEMA_VERSION,
+                    publication_operations: std::collections::BTreeMap::new(),
                     catalog: staged.catalog.clone(),
                     wms: handler.service_settings(tastegeo_ogc_common::Service::Wms),
                     wfs: handler.service_settings(tastegeo_ogc_common::Service::Wfs),
@@ -12736,6 +12737,10 @@ async fn strip_auth_key(
 pub fn router(state: AppState) -> Router {
     let limits = state.limits;
     Router::new()
+        .route(
+            "/rest/publication-operations/{key}",
+            get(publication_operations::get_receipt).post(publication_operations::execute),
+        )
         .route("/health/live", get(live))
         .route("/health/ready", get(ready))
         .route("/metrics", get(metrics))
@@ -13777,6 +13782,8 @@ macro_rules! rest_principal {
         }
     };
 }
+
+pub mod publication_operations;
 
 /// `POST …/datastores/{store}/sqlview-preview.json` (a TASTEGEO addition): runs a SQL view of a
 /// `PostGIS` store with its default parameters and returns its columns and first ten rows, so an
@@ -15120,6 +15127,7 @@ async fn admin_state_export(State(state): State<AppState>, headers: HeaderMap) -
     };
     let document = DurableRestState {
         schema_version: REST_STATE_SCHEMA_VERSION,
+        publication_operations: std::collections::BTreeMap::new(),
         catalog: catalog.as_ref().clone(),
         wms: runtime.service_settings(tastegeo_ogc_common::Service::Wms),
         wfs: runtime.service_settings(tastegeo_ogc_common::Service::Wfs),
@@ -27508,6 +27516,9 @@ pub async fn serve(
 
 #[cfg(test)]
 mod tests {
+    mod publication_recovery {
+        include!("publication_operations_tests.rs");
+    }
     use super::*;
     use axum::body::Body;
     use axum::body::to_bytes;
@@ -40812,13 +40823,15 @@ mod tests {
         second.save(&state).unwrap();
         assert_eq!(second.seen_revision(), 2);
         assert_eq!(first.save(&state), Err(DurableRestStateError::Stale));
-        assert!(!state_dir.path().join("rest-state.json.lock").exists());
-        // A lock left by a stopped server is taken over once it is old; a fresh one waits.
-        std::fs::write(state_dir.path().join("rest-state.json.lock"), "1").unwrap();
+        // Keep the inode; only a live kernel lock blocks writes, never a marker's age.
+        assert!(state_dir.path().join("rest-state.json.lock").exists());
+        let held = StateLock::acquire(state_dir.path().join("rest-state.json.lock")).unwrap();
         let started = Instant::now();
         assert_eq!(second.save(&state), Err(DurableRestStateError::Busy));
         assert!(started.elapsed() >= STATE_LOCK_WAIT);
-        std::fs::remove_file(state_dir.path().join("rest-state.json.lock")).unwrap();
+        drop(held);
+        second.save(&state).unwrap();
+        assert_eq!(second.seen_revision(), 3);
     }
 
     /// A time-indexed `GeoServer` `ImageMosaic` advertises its times and draws the requested one.

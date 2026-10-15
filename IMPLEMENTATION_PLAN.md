@@ -1,6 +1,10 @@
 # TasteGeo implementation plan
 
-## Current REST publication work unit — 2026-10-15
+## Current REST publication recovery completion — 2026-10-15
+
+승인된 응답 유실·중복 재시도·프로세스 중단 복구 구현 및 DEV 범위 검증을 완료했습니다. Native 결과 기록과 카탈로그의 원자적 커밋, Admin 안정 키와 결과 지문 확인, 계정/연결 격리, 커널 잠금 및 증명 가능한 종료 PID 잠금 복구를 적용했습니다. [13개 실제 격리 사례와 재사용 범위](resources/guides/rest-publication-recovery-20261015/RESULT.ko.md)가 현재 정본입니다. 다음 작업은 별도 승인 범위이며 이 문서의 과거 제안으로 자동 시작하지 않습니다. 설치 패키지 작업은 사용자 담당입니다.
+
+## Historical REST publication work unit — 2026-10-15
 
 DEV_VERIFIED_REST_PUBLICATION on `bf3714b` / 0.2.7 plus source hashes. Six explicit PostGIS REST publication stages, account/connection-bound durable progress, revision/file-lease conflict refusal, Native atomic layer If-Match, redacted datastore ETag comparison and failure/relogin recovery are implemented. Thirteen bounded isolated browser scenarios and applicable Native/Admin gates are recorded in [result/checkpoint](resources/guides/rest-publication-20261015/RESULT.ko.md). Existing resources and original DB rows are preserved; ambiguous create results and crashed leases require review instead of automatic adoption/removal. Owned runtimes stopped. No automatic installer/release/operational continuation.
 
