@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LoaderCircle, MousePointer2, PenLine, RotateCcw, Save, Trash2, Undo2, X } from 'lucide-react';
 import type OlMap from 'ol/Map';
 import type { ApiErrorBody } from '@/lib/tastegeo/types';
+import { RecoveryMaintenance } from '@/components/recovery-maintenance';
+import { BlockedDraftComparison } from '@/components/blocked-draft-comparison';
 import { FeatureOperations } from '@/components/feature-operations';
 import { Notice } from '@/components/ui/notice';
 import { buttonClass, dangerButtonClass, inputClass, labelClass, primaryButtonClass } from '@/lib/ui';
@@ -60,6 +62,7 @@ export function FeatureEditor({ map, layer, onSaved }: { map: OlMap; layer: stri
   const [capped, setCapped] = useState(false);
   const [edit, setEdit] = useTabState<EditState>('layerDetail.edit', EMPTY_EDIT_STATE, owner);
   const [pendingSave, setPendingSave] = useTabState<SaveIntent | null>('layerDetail.editSave', null, owner, true);
+  const [archivedSaves, setArchivedSaves] = useTabState<SaveIntent[]>('layerDetail.editSaveArchive', [], owner, true);
   const [selected, setSelected] = useTabState<string | null>('layerDetail.editSelected', null, owner);
   const [tool, setTool] = useTabState<Tool>('layerDetail.editTool', 'select', owner);
   const [freeKind, setFreeKind] = useTabState<'Point' | 'LineString' | 'Polygon'>('layerDetail.editKind', 'Polygon', owner);
@@ -282,6 +285,14 @@ export function FeatureEditor({ map, layer, onSaved }: { map: OlMap; layer: stri
   return (
     <div className="mt-3 flex flex-col gap-3 border-t border-line pt-3">
       <FeatureOperations key={owner} owner={owner} />
+      <RecoveryMaintenance key={'recovery:'+owner} owner={owner} layer={layer}/>
+      {pendingSave?<BlockedDraftComparison key={pendingSave.key} owner={owner} layer={layer} generation={pendingSave.generation} operationKey={pendingSave.key} changes={pendingSave.changes} disabled={busy} onAdopt={(changes,generation)=>{
+        if(archivedSaves.length>=100) throw new Error(t('보존된 요청이 많습니다. 운영자에게 문의하세요.'));
+        setArchivedSaves([...archivedSaves,structuredClone(pendingSave)]);
+        setPendingSave({generation,key:crypto.randomUUID(),changes:structuredClone(changes),overwrite:false});
+        setEdit(current=>({...current,changes:structuredClone(changes)}));
+        setNotice(t('이전 요청을 보존하고 새 요청을 준비했습니다. 저장 결과 확인을 눌러 전송하세요.'));
+      }}/>:null}
       {schemaError ? <Notice tone="danger" title={t('편집할 수 없습니다')}>{t(schemaError)}</Notice> : null}
       {error ? <Notice tone="danger" onClose={() => setError('')}>{t(error)}</Notice> : null}
       {pendingSave ? <Notice tone="warning">{t('저장 결과가 확정되지 않았습니다. 같은 계정과 연결에서 저장 결과 확인을 눌러 완료 여부를 확인하세요. 결과 확인 전에는 편집·되돌리기·버리기를 잠시 보류합니다.')}</Notice> : null}

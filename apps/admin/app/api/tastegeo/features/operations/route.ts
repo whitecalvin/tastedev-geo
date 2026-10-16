@@ -21,11 +21,14 @@ export async function GET(request: Request) {
   const scope=createHmac('sha256',secret).update(JSON.stringify([owner,connection])).digest('hex');
   try {
     if(params.get('prepare')==='true') {
+      const previous=params.get('previous');
+      const prior=previous?await readEditQuery(editIntentDirectory(),previous,owner,target):null;
       if(!layer || !LAYER_NAME.test(layer)) return reply({message:'레이어 이름을 확인하세요.'},400);
       const found=await fetchFeatureSchema(layer,connection); if(!('schema' in found)) return reply(found,found.status);
       const response=await tasteGeoRequest('/rest/feature-edit-operations/'+randomUUID(),{method:'POST',headers:{'content-type':'application/xml','x-tastegeo-edit-owner':scope,'x-tastegeo-edit-digest':'0'.repeat(64),'x-tastegeo-edit-mode':'generation'},body:transactionXml(found.schema,[{kind:'delete',id:found.schema.typeName+'.0',original:{id:found.schema.typeName+'.0',geometry:null,properties:{}}}])},undefined,connection);
       if(!response.ok) return reply({message:'복구 세대와 DB 상태를 확인하지 못했습니다.'},503);
       const result=await response.json(); if(!validGeneration(result.generation)) return reply({message:'복구 세대를 확인하지 못했습니다.'},503);
+      if(prior && (prior.layer!==layer || prior.generation===result.generation)) return reply({message:'같은 연결의 차단된 이전 세대 요청만 비교할 수 있습니다.'},409);
       return reply({generation:result.generation});
     }
     if(!key) return reply(await listEditQueries(editIntentDirectory(),owner,target,params.get('after')??''));

@@ -1730,6 +1730,8 @@ impl Capabilities {
 
 #[derive(Debug, Clone)]
 pub struct QueryContext {
+    /// Native-configured recovery fence also covers direct WFS writes.
+    pub recovery_generation: Option<String>,
     /// Optional, authenticated edit intent bound to one database transaction.
     pub edit_intent: Option<EditIntent>,
     pub request_id: String,
@@ -1749,6 +1751,7 @@ impl QueryContext {
         Self {
             request_id: request_id.into(),
             edit_intent: None,
+            recovery_generation: None,
             cancellation: CancellationToken::new(),
             max_features,
             max_scan_features: max_features.max(max_features.saturating_mul(100).min(1_000_000)),
@@ -2469,6 +2472,13 @@ impl RoutedTransaction {
 
 #[async_trait]
 impl Transaction for RoutedTransaction {
+    async fn edit_recovery(
+        &mut self,
+        command: &EditRecoveryCommand,
+    ) -> Result<EditRecoveryState, StoreError> {
+        self.inner.edit_recovery(command).await
+    }
+
     async fn edit_generation(&mut self, expected: &str) -> Result<(), StoreError> {
         self.inner.edit_generation(expected).await
     }
@@ -2768,6 +2778,24 @@ pub struct EditIntent {
     pub digest: String,
 }
 
+/// Durable database maintenance state with a compare-and-swap revision.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct EditRecoveryState {
+    pub generation: String,
+    pub phase: String,
+    pub revision: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct EditRecoveryCommand {
+    pub next_revision: String,
+    pub action: String,
+    pub revision: String,
+    pub generation: String,
+    pub actor: String,
+    pub external_generation: String,
+}
+
 /// Private result stored alongside feature writes. Scope is never returned to a client.
 #[derive(Clone, Debug)]
 pub struct EditReceipt {
@@ -2783,6 +2811,12 @@ pub struct EditReceipt {
 )]
 pub trait Transaction: Send {
     /// Validates the operator-installed recovery fence in this transaction.
+    async fn edit_recovery(
+        &mut self,
+        _command: &EditRecoveryCommand,
+    ) -> Result<EditRecoveryState, StoreError> {
+        Err(StoreError::TransactionFailed)
+    }
     async fn edit_generation(&mut self, _expected: &str) -> Result<(), StoreError> {
         Err(StoreError::TransactionFailed)
     }

@@ -61,3 +61,7 @@ hs_err_pid*.log
 # Restore guard evidence.
 !/resources/guides/feature-restore-guard-20261016/
 !/resources/guides/feature-restore-guard-20261016/**
+
+# Recovery maintenance evidence.
+!/resources/guides/recovery-maintenance-20261016/
+!/resources/guides/recovery-maintenance-20261016/**

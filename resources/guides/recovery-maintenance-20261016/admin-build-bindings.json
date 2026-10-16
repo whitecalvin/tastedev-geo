@@ -1,0 +1,79 @@
+{
+  "priorBuildId": "ExakrSF5Cnie3ToVOeIqT",
+  "priorFullArtifact": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-maintenance-20261016\\admin-before-comparison-layout",
+  "finalBuildId": "R8Og5G_Ln73KhAKHrjoA2",
+  "finalFullArtifact": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\apps\\admin\\.runtime\\recovery-maintenance-20261016\\standalone",
+  "bindings": [
+    {
+      "name": "permissions: anonymous viewer editor and native reader cannot control recovery",
+      "buildId": "ExakrSF5Cnie3ToVOeIqT",
+      "nativeSha256": "9f26529812ea3625dacea8169b583a387cee0244850ebe959f0190cad85c2d83"
+    },
+    {
+      "name": "initial maintenance blocks saves and requires matching external generation",
+      "buildId": "ExakrSF5Cnie3ToVOeIqT",
+      "nativeSha256": "9f26529812ea3625dacea8169b583a387cee0244850ebe959f0190cad85c2d83"
+    },
+    {
+      "name": "restart retains closed state; missing receipt table prevents verification",
+      "buildId": "ExakrSF5Cnie3ToVOeIqT",
+      "nativeSha256": "9f26529812ea3625dacea8169b583a387cee0244850ebe959f0190cad85c2d83"
+    },
+    {
+      "name": "lost maintenance response and Native restart preserve durable closure",
+      "buildId": "ExakrSF5Cnie3ToVOeIqT",
+      "nativeSha256": "9f26529812ea3625dacea8169b583a387cee0244850ebe959f0190cad85c2d83"
+    },
+    {
+      "name": "two operators rotate with CAS; old generations and reused generations stay blocked",
+      "buildId": "ExakrSF5Cnie3ToVOeIqT",
+      "nativeSha256": "9f26529812ea3625dacea8169b583a387cee0244850ebe959f0190cad85c2d83"
+    },
+    {
+      "name": "status token rejects changed connection layer revision and account before mutation",
+      "buildId": "ExakrSF5Cnie3ToVOeIqT",
+      "nativeSha256": "9f26529812ea3625dacea8169b583a387cee0244850ebe959f0190cad85c2d83"
+    },
+    {
+      "name": "audit failure rolls back maintenance state and revision atomically",
+      "buildId": "ExakrSF5Cnie3ToVOeIqT",
+      "nativeSha256": "9f26529812ea3625dacea8169b583a387cee0244850ebe959f0190cad85c2d83"
+    },
+    {
+      "name": "comparison is read-only and prior operation scope prevents account/connection adoption",
+      "buildId": "ExakrSF5Cnie3ToVOeIqT",
+      "nativeSha256": "9f26529812ea3625dacea8169b583a387cee0244850ebe959f0190cad85c2d83"
+    },
+    {
+      "name": "actual browser compares blocked draft and prepares explicit new request without writing",
+      "buildId": "ExakrSF5Cnie3ToVOeIqT",
+      "nativeSha256": "9f26529812ea3625dacea8169b583a387cee0244850ebe959f0190cad85c2d83"
+    },
+    {
+      "name": "rebased update is checked against later concurrent edits and old draft stays archived",
+      "buildId": "ExakrSF5Cnie3ToVOeIqT",
+      "nativeSha256": "9f26529812ea3625dacea8169b583a387cee0244850ebe959f0190cad85c2d83"
+    },
+    {
+      "name": "operator UI dark light narrow and keyboard; editor control stays denied",
+      "buildId": "ExakrSF5Cnie3ToVOeIqT",
+      "nativeSha256": "9f26529812ea3625dacea8169b583a387cee0244850ebe959f0190cad85c2d83"
+    },
+    {
+      "name": "maintenance drains actual in-flight SQL before closing writes",
+      "buildId": "ExakrSF5Cnie3ToVOeIqT",
+      "nativeSha256": "9f26529812ea3625dacea8169b583a387cee0244850ebe959f0190cad85c2d83"
+    },
+    {
+      "name": "focused narrow operator capture and blocked comparison dark light keyboard without writes",
+      "buildId": "ExakrSF5Cnie3ToVOeIqT",
+      "nativeSha256": "9f26529812ea3625dacea8169b583a387cee0244850ebe959f0190cad85c2d83"
+    },
+    {
+      "name": "comparison layout displays original requested current attributes in both themes and narrow width",
+      "buildId": "R8Og5G_Ln73KhAKHrjoA2",
+      "nativeSha256": "9f26529812ea3625dacea8169b583a387cee0244850ebe959f0190cad85c2d83"
+    }
+  ],
+  "scope": "13 cases on prior bound Admin; layout-only reverse hash proof permits reuse; final layout case on final Admin; all cases on same Native"
+}

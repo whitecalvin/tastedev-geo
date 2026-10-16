@@ -1,0 +1,14 @@
+﻿{
+    "at":  "2026-10-16T00:45:19.0998345Z",
+    "postgisOwnershipChecked":  true,
+    "pass":  true,
+    "fixturesPreserved":  true,
+    "operationalDataUsed":  false,
+    "servicesInstalled":  false,
+    "portsClosed":  [
+                        3277,
+                        6878,
+                        6879,
+                        5568
+                    ]
+}

@@ -22,6 +22,7 @@ export function roleAtLeast(role: Role, minimum: Role): boolean {
 
 /** 관리자만 — 연결 · 서비스 제어 · 복원 · 운영 작업 · 계정. */
 const ADMIN_ONLY: Array<[RegExp, RegExp]> = [
+  [/^.*$/, /^\/api\/tastegeo\/features\/recovery$/],
   [/^(POST|PUT|DELETE|PATCH)$/, /^\/api\/servers(?:\/(?!select$)[^/]+(?:\/copy)?)?$/],
   [/^(POST|PUT|DELETE|PATCH)$/, /^\/api\/system\/service$/],
   [/^(POST|PUT|DELETE|PATCH)$/, /^\/api\/tastegeo\/state$/],

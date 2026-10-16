@@ -1,0 +1,10 @@
+{
+  "priorSourceSha256": "c6bf4ff36d601a429a234c58a3d8f178dd9f38b230d304ef629c7d12b2588068",
+  "currentSourceSha256": "ab142bdc41aa276cbecec89b055fbdbcf7318351c88ac8750ede8bd7fad8d7ca",
+  "reversePresentationMatchesPriorSource": true,
+  "lineEnding": [
+    "CRLF"
+  ],
+  "unchanged": "all request, selection, error and onAdopt logic; only value presentation and layout changed",
+  "reuse": "core API/transaction cases keep prior full Admin build; new layout verified on final Admin build"
+}

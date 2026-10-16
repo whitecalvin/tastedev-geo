@@ -14,7 +14,7 @@ const IDS = /^[A-Za-z0-9_.:-]{1,512}(?:,[A-Za-z0-9_.:-]{1,512}){0,199}$/;
 // 피처 편집은 bbox(지도 범위) · srsName(지도 좌표계) · ids(충돌 확인용 피처 ID)를 더 보낸다.
 export async function GET(request: Request) {
   const t = translatorFor(request);
-  const denied = await requireApiUser(); if (denied) return denied;
+  const denied = await requireApiUser(request); if (denied) return denied;
   const params = new URL(request.url).searchParams;
   const layer = params.get('layer') ?? '';
   const count = Math.min(Math.max(Number.parseInt(params.get('count') ?? '20', 10) || 20, 1), 500);

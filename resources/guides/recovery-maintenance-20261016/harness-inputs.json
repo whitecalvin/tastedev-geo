@@ -1,0 +1,66 @@
+[
+  {
+    "path": "browser.mjs",
+    "sha256": "809ea6b27ef0d6d0fdf24fdad4942a4bf0618037ab70b7de2b5ca569650d4a2e"
+  },
+  {
+    "path": "debug-final.mjs",
+    "sha256": "8d78bd48db700207e0827bd07c3d5e65b01798a1d29bab6453dd21ea91d89653"
+  },
+  {
+    "path": "environment.mjs",
+    "sha256": "4624bb2df379cf3daa3b508f811e5379bcd557d973918b80b80836f84aa5c3ce"
+  },
+  {
+    "path": "finalize.py",
+    "sha256": "8f5e8e7d6130ab7f4def927666ffc251b85c2c3f9e9d75bc8e93a13955f190bb"
+  },
+  {
+    "path": "gate.mjs",
+    "sha256": "956fade414917d6d5500a8dd79696a6262b844e6dfe8e71830e674d7030005f8"
+  },
+  {
+    "path": "lock-schema.sql",
+    "sha256": "2b914038ca11faeae943c6df8dff9c4d367f8c9a83bb09c63c2e994bdc94ace7"
+  },
+  {
+    "path": "maintenance-schema.sql",
+    "sha256": "a972bf23fc58bc6df5084511f1531e7c7f10bcf9e96fbd2dfcd70026d5ba0363"
+  },
+  {
+    "path": "proxy.mjs",
+    "sha256": "13961683211a496ad658657a0f54562112f73f2bbf5f7fe80e7d79ca9cb61d82"
+  },
+  {
+    "path": "receipt-schema.sql",
+    "sha256": "37f4a301ded3b4928f056cd0ff3dba1a6edf3fd60cf84b3c6fb6935b71211245"
+  },
+  {
+    "path": "recovery-schema.sql",
+    "sha256": "8354fc61675926a82bc1039aba502fe9698bb5566b22c466e06865743d02f6c2"
+  },
+  {
+    "path": "release-final.mjs",
+    "sha256": "90c36110b2033540219b07c08f8441faeb1eb168a2385b793593dce96de0adfe"
+  },
+  {
+    "path": "remaining-gates.mjs",
+    "sha256": "df225c40fb7f1f37ba5e3a4b12dd2039b699cab77a10f8faacecb2dd4bd0d458"
+  },
+  {
+    "path": "stop-app.ps1",
+    "sha256": "d8e12bcc4f9cd5a86c75f041da8cd0aab9edbbcd279a6a79858a5df2350ab277"
+  },
+  {
+    "path": "stop.ps1",
+    "sha256": "27a59816176125a167533ad4376ee6ae3301cccdb6cf80b3a902d040800deeb4"
+  },
+  {
+    "path": "ui-evidence.mjs",
+    "sha256": "90f8be7928397d2df9881f12744ebacfe840aa714d509e86aa33d6aedea6ab70"
+  },
+  {
+    "path": "ui-layout.mjs",
+    "sha256": "a19b1e0dbfd4dc34afab490c3d85e4751831c102e6a65fd2704f1847a2bb96fb"
+  }
+]

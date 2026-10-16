@@ -1,0 +1,157 @@
+[
+  {
+    "name": "permissions: anonymous viewer editor and native reader cannot control recovery",
+    "pass": true,
+    "at": "2026-10-16T00:40:27.374Z",
+    "nativeSha256": "9f26529812ea3625dacea8169b583a387cee0244850ebe959f0190cad85c2d83",
+    "adminEntrySha256": "ccd612e9785ae8001cbcc3fae827d2e1ab93fccd6f8ebf26a0a36f050ce8173c",
+    "adminBuildId": "ExakrSF5Cnie3ToVOeIqT",
+    "lockBackend": "PostGIS edit_locks.qa",
+    "generation": "11111111-1111-4111-8111-111111111111",
+    "database": "geo_maintenance"
+  },
+  {
+    "name": "initial maintenance blocks saves and requires matching external generation",
+    "pass": true,
+    "at": "2026-10-16T00:40:28.022Z",
+    "nativeSha256": "9f26529812ea3625dacea8169b583a387cee0244850ebe959f0190cad85c2d83",
+    "adminEntrySha256": "ccd612e9785ae8001cbcc3fae827d2e1ab93fccd6f8ebf26a0a36f050ce8173c",
+    "adminBuildId": "ExakrSF5Cnie3ToVOeIqT",
+    "lockBackend": "PostGIS edit_locks.qa",
+    "generation": "11111111-1111-4111-8111-111111111111",
+    "database": "geo_maintenance"
+  },
+  {
+    "name": "restart retains closed state; missing receipt table prevents verification",
+    "pass": true,
+    "at": "2026-10-16T00:40:39.909Z",
+    "nativeSha256": "9f26529812ea3625dacea8169b583a387cee0244850ebe959f0190cad85c2d83",
+    "adminEntrySha256": "ccd612e9785ae8001cbcc3fae827d2e1ab93fccd6f8ebf26a0a36f050ce8173c",
+    "adminBuildId": "ExakrSF5Cnie3ToVOeIqT",
+    "lockBackend": "PostGIS edit_locks.qa",
+    "generation": "22222222-2222-4222-8222-222222222222",
+    "database": "geo_maintenance"
+  },
+  {
+    "name": "lost maintenance response and Native restart preserve durable closure",
+    "pass": true,
+    "at": "2026-10-16T00:40:50.591Z",
+    "nativeSha256": "9f26529812ea3625dacea8169b583a387cee0244850ebe959f0190cad85c2d83",
+    "adminEntrySha256": "ccd612e9785ae8001cbcc3fae827d2e1ab93fccd6f8ebf26a0a36f050ce8173c",
+    "adminBuildId": "ExakrSF5Cnie3ToVOeIqT",
+    "lockBackend": "PostGIS edit_locks.qa",
+    "generation": "22222222-2222-4222-8222-222222222222",
+    "database": "geo_maintenance"
+  },
+  {
+    "name": "two operators rotate with CAS; old generations and reused generations stay blocked",
+    "pass": true,
+    "at": "2026-10-16T00:41:00.128Z",
+    "nativeSha256": "9f26529812ea3625dacea8169b583a387cee0244850ebe959f0190cad85c2d83",
+    "adminEntrySha256": "ccd612e9785ae8001cbcc3fae827d2e1ab93fccd6f8ebf26a0a36f050ce8173c",
+    "adminBuildId": "ExakrSF5Cnie3ToVOeIqT",
+    "lockBackend": "PostGIS edit_locks.qa",
+    "generation": "33333333-3333-4333-8333-333333333333",
+    "database": "geo_maintenance"
+  },
+  {
+    "name": "status token rejects changed connection layer revision and account before mutation",
+    "pass": true,
+    "at": "2026-10-16T00:41:00.508Z",
+    "nativeSha256": "9f26529812ea3625dacea8169b583a387cee0244850ebe959f0190cad85c2d83",
+    "adminEntrySha256": "ccd612e9785ae8001cbcc3fae827d2e1ab93fccd6f8ebf26a0a36f050ce8173c",
+    "adminBuildId": "ExakrSF5Cnie3ToVOeIqT",
+    "lockBackend": "PostGIS edit_locks.qa",
+    "generation": "33333333-3333-4333-8333-333333333333",
+    "database": "geo_maintenance"
+  },
+  {
+    "name": "audit failure rolls back maintenance state and revision atomically",
+    "pass": true,
+    "at": "2026-10-16T00:41:01.064Z",
+    "nativeSha256": "9f26529812ea3625dacea8169b583a387cee0244850ebe959f0190cad85c2d83",
+    "adminEntrySha256": "ccd612e9785ae8001cbcc3fae827d2e1ab93fccd6f8ebf26a0a36f050ce8173c",
+    "adminBuildId": "ExakrSF5Cnie3ToVOeIqT",
+    "lockBackend": "PostGIS edit_locks.qa",
+    "generation": "33333333-3333-4333-8333-333333333333",
+    "database": "geo_maintenance"
+  },
+  {
+    "name": "comparison is read-only and prior operation scope prevents account/connection adoption",
+    "pass": true,
+    "at": "2026-10-16T00:41:01.462Z",
+    "nativeSha256": "9f26529812ea3625dacea8169b583a387cee0244850ebe959f0190cad85c2d83",
+    "adminEntrySha256": "ccd612e9785ae8001cbcc3fae827d2e1ab93fccd6f8ebf26a0a36f050ce8173c",
+    "adminBuildId": "ExakrSF5Cnie3ToVOeIqT",
+    "lockBackend": "PostGIS edit_locks.qa",
+    "generation": "33333333-3333-4333-8333-333333333333",
+    "database": "geo_maintenance"
+  },
+  {
+    "name": "actual browser compares blocked draft and prepares explicit new request without writing",
+    "pass": true,
+    "at": "2026-10-16T00:41:04.009Z",
+    "nativeSha256": "9f26529812ea3625dacea8169b583a387cee0244850ebe959f0190cad85c2d83",
+    "adminEntrySha256": "ccd612e9785ae8001cbcc3fae827d2e1ab93fccd6f8ebf26a0a36f050ce8173c",
+    "adminBuildId": "ExakrSF5Cnie3ToVOeIqT",
+    "lockBackend": "PostGIS edit_locks.qa",
+    "generation": "33333333-3333-4333-8333-333333333333",
+    "database": "geo_maintenance"
+  },
+  {
+    "name": "rebased update is checked against later concurrent edits and old draft stays archived",
+    "pass": true,
+    "at": "2026-10-16T00:41:06.504Z",
+    "nativeSha256": "9f26529812ea3625dacea8169b583a387cee0244850ebe959f0190cad85c2d83",
+    "adminEntrySha256": "ccd612e9785ae8001cbcc3fae827d2e1ab93fccd6f8ebf26a0a36f050ce8173c",
+    "adminBuildId": "ExakrSF5Cnie3ToVOeIqT",
+    "lockBackend": "PostGIS edit_locks.qa",
+    "generation": "33333333-3333-4333-8333-333333333333",
+    "database": "geo_maintenance"
+  },
+  {
+    "name": "operator UI dark light narrow and keyboard; editor control stays denied",
+    "pass": true,
+    "at": "2026-10-16T00:41:07.840Z",
+    "nativeSha256": "9f26529812ea3625dacea8169b583a387cee0244850ebe959f0190cad85c2d83",
+    "adminEntrySha256": "ccd612e9785ae8001cbcc3fae827d2e1ab93fccd6f8ebf26a0a36f050ce8173c",
+    "adminBuildId": "ExakrSF5Cnie3ToVOeIqT",
+    "lockBackend": "PostGIS edit_locks.qa",
+    "generation": "33333333-3333-4333-8333-333333333333",
+    "database": "geo_maintenance"
+  },
+  {
+    "name": "maintenance drains actual in-flight SQL before closing writes",
+    "pass": true,
+    "at": "2026-10-16T00:41:44.912Z",
+    "nativeSha256": "9f26529812ea3625dacea8169b583a387cee0244850ebe959f0190cad85c2d83",
+    "adminEntrySha256": "ccd612e9785ae8001cbcc3fae827d2e1ab93fccd6f8ebf26a0a36f050ce8173c",
+    "adminBuildId": "ExakrSF5Cnie3ToVOeIqT",
+    "lockBackend": "PostGIS edit_locks.qa",
+    "generation": "55555555-5555-4555-8555-555555555555",
+    "database": "geo_maintenance",
+    "waitedForCommit": true
+  },
+  {
+    "name": "focused narrow operator capture and blocked comparison dark light keyboard without writes",
+    "pass": true,
+    "at": "2026-10-16T00:43:24.557Z",
+    "nativeSha256": "9f26529812ea3625dacea8169b583a387cee0244850ebe959f0190cad85c2d83",
+    "adminEntrySha256": "ccd612e9785ae8001cbcc3fae827d2e1ab93fccd6f8ebf26a0a36f050ce8173c",
+    "adminBuildId": "ExakrSF5Cnie3ToVOeIqT",
+    "lockBackend": "PostGIS edit_locks.qa",
+    "generation": "55555555-5555-4555-8555-555555555555",
+    "database": "geo_maintenance"
+  },
+  {
+    "name": "comparison layout displays original requested current attributes in both themes and narrow width",
+    "pass": true,
+    "at": "2026-10-16T00:50:05.372Z",
+    "nativeSha256": "9f26529812ea3625dacea8169b583a387cee0244850ebe959f0190cad85c2d83",
+    "adminEntrySha256": "ccd612e9785ae8001cbcc3fae827d2e1ab93fccd6f8ebf26a0a36f050ce8173c",
+    "adminBuildId": "R8Og5G_Ln73KhAKHrjoA2",
+    "lockBackend": "PostGIS edit_locks.qa",
+    "generation": "55555555-5555-4555-8555-555555555555",
+    "database": "geo_maintenance"
+  }
+]

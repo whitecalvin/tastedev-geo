@@ -63,3 +63,7 @@
 ## 피처 저장 복원 보호 (0.2.8 개발 검증)
 
 복구 세대 준비·옛 요청 차단·본인 저장 작업의 GET 목록/상태/결과 조회를 추가했습니다. 읽기 전용 조회는 결과가 없어도 쓰지 않습니다. 실제15개 격리 사례와 적용 조건은 [복원 보호 결과](../../../resources/guides/feature-restore-guard-20261016/RESULT.ko.md)를 따릅니다. Native REST 경로 수173은 그대로이며 Admin 전용 GET API와 구분합니다.
+
+## Recovery maintenance extension — 2026-10-16
+
+`GET/POST /api/tastegeo/features/recovery` is administrator-only. Native uses its existing feature-edit broker in recovery mode, requires the administrator role and normal WFS authorization, and never executes the descriptor. Revision CAS, owner/connection/layer status binding, durable DB state/audit, and explicit verify/resume apply to the configured single-DB profile. This is a TASTEGEO extension, not GeoServer REST parity or automatic backup integrity certification. See [contract and evidence](../../../resources/guides/recovery-maintenance-20261016/RESULT.ko.md).

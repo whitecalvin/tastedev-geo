@@ -5328,6 +5328,10 @@ impl OwsHandler for WfsOwsHandler {
             )
             .with_max_scan_features(self.max_scan_features);
             if let Ok((intent, mode)) = edit_operations::INTENT.try_with(Clone::clone) {
+                if mode == 3 {
+                    return Ok(edit_operations::recovery(store.as_ref(), &query_context).await);
+                }
+
                 if mode != 0 {
                     return Ok(edit_operations::lookup(
                         store.as_ref(),
@@ -5340,6 +5344,9 @@ impl OwsHandler for WfsOwsHandler {
                 }
                 query_context.edit_intent = Some(intent);
             }
+            // Opt-in Native recovery configuration also fences direct WFS transactions.
+            query_context.recovery_generation =
+                std::env::var("TASTEGEO_EDIT_RECOVERY_GENERATION").ok();
             let summary = if self.locking {
                 let owner = principal
                     .map(|principal| principal.subject.as_str())

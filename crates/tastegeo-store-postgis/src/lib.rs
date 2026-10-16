@@ -1951,6 +1951,11 @@ impl VectorStore for PostgisStore {
             .batch_execute(begin)
             .await
             .map_err(|_| StoreError::TransactionFailed)?;
+        if mode == TransactionMode::ReadWrite
+            && let Some(expected) = &context.recovery_generation
+        {
+            edit_receipts::generation(&client, expected).await?;
+        }
         Ok(Box::new(PostgisTransaction {
             client,
             transport_policy,
@@ -2056,6 +2061,11 @@ impl VectorStore for PostgisCatalogStore {
             .batch_execute(begin)
             .await
             .map_err(|_| StoreError::TransactionFailed)?;
+        if mode == TransactionMode::ReadWrite
+            && let Some(expected) = &context.recovery_generation
+        {
+            edit_receipts::generation(&client, expected).await?;
+        }
         Ok(Box::new(PostgisCatalogTransaction {
             client,
             transport_policy,
@@ -2262,6 +2272,16 @@ impl Drop for PendingQueryCancellation {
 
 #[async_trait]
 impl Transaction for PostgisTransaction {
+    async fn edit_recovery(
+        &mut self,
+        command: &tastegeo_datastore_api::EditRecoveryCommand,
+    ) -> Result<tastegeo_datastore_api::EditRecoveryState, StoreError> {
+        if !self.writable && command.action != "status" {
+            return Err(StoreError::TransactionFailed);
+        }
+        edit_receipts::recovery(&self.client, command).await
+    }
+
     async fn edit_generation(&mut self, expected: &str) -> Result<(), StoreError> {
         edit_receipts::generation(&self.client, expected).await
     }
@@ -2370,6 +2390,16 @@ struct PostgisCatalogTransaction {
 
 #[async_trait]
 impl Transaction for PostgisCatalogTransaction {
+    async fn edit_recovery(
+        &mut self,
+        command: &tastegeo_datastore_api::EditRecoveryCommand,
+    ) -> Result<tastegeo_datastore_api::EditRecoveryState, StoreError> {
+        if !self.writable && command.action != "status" {
+            return Err(StoreError::TransactionFailed);
+        }
+        edit_receipts::recovery(&self.client, command).await
+    }
+
     async fn edit_generation(&mut self, expected: &str) -> Result<(), StoreError> {
         edit_receipts::generation(&self.client, expected).await
     }

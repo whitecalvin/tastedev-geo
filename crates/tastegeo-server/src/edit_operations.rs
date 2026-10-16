@@ -4,6 +4,7 @@ use axum::extract::Path;
 use tastegeo_datastore_api::{EditIntent, QueryContext, TransactionMode, VectorStore};
 
 tokio::task_local! { pub(super) static INTENT: (EditIntent, u8); }
+tokio::task_local! { pub(super) static CONTROL: tastegeo_datastore_api::EditRecoveryCommand; }
 
 pub(super) async fn handle(
     State(state): State<AppState>,
@@ -34,6 +35,7 @@ pub(super) async fn handle(
     {
         Some("lookup") => 1,
         Some("generation") => 2,
+        Some("recovery") => 3,
         Some("execute") => 0,
         _ => return StatusCode::BAD_REQUEST.into_response(),
     };
@@ -44,7 +46,7 @@ pub(super) async fn handle(
     if uuid::Uuid::parse_str(&generation).is_err() || generation.len() != 36 {
         return StatusCode::SERVICE_UNAVAILABLE.into_response();
     }
-    if mode != 2
+    if mode < 2
         && headers
             .get("x-tastegeo-edit-generation")
             .and_then(|s| s.to_str().ok())
@@ -52,6 +54,14 @@ pub(super) async fn handle(
     {
         return (StatusCode::CONFLICT, "EDIT_GENERATION_MISMATCH").into_response();
     }
+    let control = if mode == 3 {
+        match recovery_command(&principal, &headers, &generation, owner) {
+            Ok(command) => Some(command),
+            Err(status) => return status.into_response(),
+        }
+    } else {
+        None
+    };
     let Ok(xml) = std::str::from_utf8(&body) else {
         return StatusCode::BAD_REQUEST.into_response();
     };
@@ -76,19 +86,22 @@ pub(super) async fn handle(
         "content-type",
         axum::http::HeaderValue::from_static("application/xml"),
     );
-    let mut response = INTENT
-        .scope(
-            (intent, mode),
-            dispatch_ows(
-                state,
-                client_ip,
-                headers,
-                None,
-                body,
-                Some(tastegeo_ogc_common::Service::Wfs),
-            ),
-        )
-        .await;
+    let dispatch = INTENT.scope(
+        (intent, mode),
+        dispatch_ows(
+            state,
+            client_ip,
+            headers,
+            None,
+            body,
+            Some(tastegeo_ogc_common::Service::Wfs),
+        ),
+    );
+    let mut response = if let Some(command) = control {
+        CONTROL.scope(command, dispatch).await
+    } else {
+        dispatch.await
+    };
     response.headers_mut().insert(
         "cache-control",
         axum::http::HeaderValue::from_static("no-store"),
@@ -195,6 +208,94 @@ fn content_digest(intent: &str, xml: &str) -> String {
     )
 }
 
+pub(super) async fn recovery(
+    store: &dyn VectorStore,
+    context: &QueryContext,
+) -> OwsServiceResponse {
+    let command = CONTROL.with(Clone::clone);
+    let mut status = StatusCode::SERVICE_UNAVAILABLE;
+    let mut body = Vec::new();
+    let mode = if command.action == "status" {
+        TransactionMode::ReadOnly
+    } else {
+        TransactionMode::ReadWrite
+    };
+    if let Ok(mut tx) = store.begin(context, mode).await {
+        match tx.edit_recovery(&command).await {
+            Ok(state) => {
+                let matched = state.generation == command.external_generation;
+                let serialized = serde_json::json!({"generation":state.generation,"phase":state.phase,"revision":state.revision,"externalMatches":matched});
+                let finished = if command.action == "status" {
+                    tx.rollback().await
+                } else {
+                    tx.commit().await
+                };
+                if finished.is_ok() {
+                    status = StatusCode::OK;
+                    body = serde_json::to_vec(&serialized).unwrap_or_default();
+                }
+            }
+            Err(error) => {
+                let _ = tx.rollback().await;
+                if matches!(error, tastegeo_datastore_api::StoreError::InvalidQuery) {
+                    status = StatusCode::CONFLICT;
+                }
+            }
+        }
+    }
+    OwsServiceResponse {
+        status,
+        content_type: "application/json",
+        body,
+        stream: None,
+        cancellation: None,
+    }
+}
+
+fn recovery_command(
+    principal: &tastegeo_security::Principal,
+    headers: &HeaderMap,
+    generation: &str,
+    owner: &str,
+) -> Result<tastegeo_datastore_api::EditRecoveryCommand, StatusCode> {
+    if !principal.roles.contains("administrator") {
+        return Err(StatusCode::FORBIDDEN);
+    }
+    let get = |name| {
+        headers
+            .get(name)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("")
+            .to_owned()
+    };
+    let action = get("x-tastegeo-recovery-action");
+    let revision = get("x-tastegeo-recovery-revision");
+    let next_generation = get("x-tastegeo-recovery-generation");
+    if !matches!(
+        action.as_str(),
+        "status" | "begin" | "rotate" | "verify" | "resume"
+    ) || (action != "status" && uuid::Uuid::parse_str(&revision).is_err())
+        || (action == "rotate"
+            && (next_generation.len() != 36
+                || uuid::Uuid::parse_str(&next_generation).is_err()
+                || next_generation.to_ascii_lowercase() != next_generation))
+    {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    Ok(tastegeo_datastore_api::EditRecoveryCommand {
+        action,
+        revision,
+        next_revision: uuid::Uuid::new_v4().to_string(),
+        generation: next_generation,
+        actor: format!(
+            "{:x}",
+            Sha256::digest(format!("{}:{owner}", principal.subject))
+        ),
+        external_generation: generation.to_owned(),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::content_digest;
@@ -240,5 +341,42 @@ mod tests {
             content_digest("intent", &handle),
             content_digest("intent", &handle.replace("data", "different"))
         );
+    }
+    #[test]
+    fn recovery_control_requires_native_administrator_and_valid_cas_input() {
+        use super::*;
+        let mut headers = HeaderMap::new();
+        headers.insert("x-tastegeo-recovery-action", "status".parse().unwrap());
+        let mut principal = tastegeo_security::Principal::authenticated(
+            "operator",
+            std::collections::BTreeSet::default(),
+        );
+        assert_eq!(
+            recovery_command(&principal, &headers, "generation", "owner").unwrap_err(),
+            StatusCode::FORBIDDEN
+        );
+        principal.roles.insert("administrator".into());
+        assert_eq!(
+            recovery_command(&principal, &headers, "generation", "owner")
+                .unwrap()
+                .action,
+            "status"
+        );
+        headers.insert("x-tastegeo-recovery-action", "rotate".parse().unwrap());
+        assert_eq!(
+            recovery_command(&principal, &headers, "generation", "owner").unwrap_err(),
+            StatusCode::BAD_REQUEST
+        );
+        headers.insert(
+            "x-tastegeo-recovery-revision",
+            "11111111-1111-4111-8111-111111111111".parse().unwrap(),
+        );
+        headers.insert(
+            "x-tastegeo-recovery-generation",
+            "22222222-2222-4222-8222-222222222222".parse().unwrap(),
+        );
+        let c = recovery_command(&principal, &headers, "generation", "owner").unwrap();
+        assert_eq!(c.generation, "22222222-2222-4222-8222-222222222222");
+        assert_eq!(c.actor.len(), 64);
     }
 }
