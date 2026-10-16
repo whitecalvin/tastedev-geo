@@ -1,0 +1,11 @@
+import {spawn} from 'node:child_process';
+import {readFileSync,writeFileSync,openSync} from 'node:fs';
+import {resolve,join} from 'node:path';
+import {createServer} from 'node:net';
+const root=resolve(import.meta.dirname,'../../verification/restore-consistency-20261017-exact');
+await new Promise((ok,fail)=>{const s=createServer();s.on('error',fail);s.listen(6899,'127.0.0.1',()=>s.close(ok));});
+const env={...process.env};for(const k of Object.keys(env))if(/^(TASTEGEO|GEOSERVER|POSTGIS|PG|DATABASE|NEXT_PUBLIC|KC_|NODE_OPTIONS)/i.test(k))delete env[k];
+const args=[join(import.meta.dirname,'proxy.mjs')],file=process.execPath;
+const child=spawn(file,args,{cwd:root,env,detached:true,windowsHide:true,stdio:['ignore',openSync(join(root,'proxy.log'),'a'),openSync(join(root,'proxy.error.log'),'a')]});child.unref();
+const p=join(root,'processes.json'),r=JSON.parse(readFileSync(p));r.processes=r.processes.filter(p=>p.name!=='proxy');r.processes.push({name:'proxy',file,args,pid:child.pid,cwd:root});writeFileSync(p,JSON.stringify(r,null,2));
+console.log('Owned proxy refreshed; no application rebuild');

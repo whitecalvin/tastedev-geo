@@ -1,0 +1,74 @@
+[
+  {
+    "path": "browser.mjs",
+    "sha256": "7160dd5e75478e15f53929a7d6178a8fa691b3c01579ad3124ea14b08a6ef3d8"
+  },
+  {
+    "path": "consistency-schema.sql",
+    "sha256": "54deb246d9e9bfe12155bed03118d373c74f5637048e9926fd5312ea87dd56ec"
+  },
+  {
+    "path": "database-outcomes.mjs",
+    "sha256": "6ca11d65855eb31c9677633281cfadb2e5c955d029599d093ef54536be0daf96"
+  },
+  {
+    "path": "environment.mjs",
+    "sha256": "90e55dc408094a130f0af9e1aa6e30d1796da47bfe574bdf18aea3b1123e2e8b"
+  },
+  {
+    "path": "finalize.py",
+    "sha256": "44941395d26c1e1edbf44a026326e16982507bf9cb792b1d64ff5648617acce4"
+  },
+  {
+    "path": "gate.mjs",
+    "sha256": "fb7259b7468b953c2f339a28b18bf7d4a3c8e579eeb1095a7de50ce8583e8b03"
+  },
+  {
+    "path": "lock-schema.sql",
+    "sha256": "2b914038ca11faeae943c6df8dff9c4d367f8c9a83bb09c63c2e994bdc94ace7"
+  },
+  {
+    "path": "maintenance-schema.sql",
+    "sha256": "a972bf23fc58bc6df5084511f1531e7c7f10bcf9e96fbd2dfcd70026d5ba0363"
+  },
+  {
+    "path": "minimum-role.sql",
+    "sha256": "a90451a01fc6510291d1794d89b5951c4e51837e60873d182c9a12e870d27589"
+  },
+  {
+    "path": "proxy-refresh.mjs",
+    "sha256": "575c37690ac1789445f3812a2388649fc696803263b1c8e1b95421cbc92581ef"
+  },
+  {
+    "path": "proxy.mjs",
+    "sha256": "72d14c8cc68d5f47d2309bfda3ad22a8a3ec18b51db739794eb4111dc22d9b3a"
+  },
+  {
+    "path": "receipt-schema.sql",
+    "sha256": "37f4a301ded3b4928f056cd0ff3dba1a6edf3fd60cf84b3c6fb6935b71211245"
+  },
+  {
+    "path": "recovery-schema.sql",
+    "sha256": "8354fc61675926a82bc1039aba502fe9698bb5566b22c466e06865743d02f6c2"
+  },
+  {
+    "path": "remaining-gates.mjs",
+    "sha256": "40e72d873356a0b94924bd024c414453249e282a066f61a3475822023468901a"
+  },
+  {
+    "path": "stop-app.ps1",
+    "sha256": "384e8733e4d78f2329096f0de82b01f4b108f9a648c1505ce2e66738f1a931e9"
+  },
+  {
+    "path": "stop-pg-only.ps1",
+    "sha256": "ae4d76ba2208e88c28462a9376a6694f1026612a5561ea5a09abfadec2c4115a"
+  },
+  {
+    "path": "stop.ps1",
+    "sha256": "d837af1035a4ab1122efe0727328893d6abc4f42e38a5d0de7365ebbe814fc72"
+  },
+  {
+    "path": "ui-stable.mjs",
+    "sha256": "ffe38783c1913e3fd4fe7f8c6a4c27e7f34baf6e0c95d1d6ef15181410747fdc"
+  }
+]

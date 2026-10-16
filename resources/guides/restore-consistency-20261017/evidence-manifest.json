@@ -1,0 +1,1598 @@
+[
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "admin-build-error-final.json",
+    "bytes": 330,
+    "sha256": "5a437784c47a8ef37f72a99c6883851fc35be479f75969aa0c130e417099b793"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "admin-build-error-final.log",
+    "bytes": 5593,
+    "sha256": "e262faeda010e3110c21bfee8538e8e91ed14e625e882426f0af2cf9fe24aad7"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "admin-build-error-message.json",
+    "bytes": 332,
+    "sha256": "47e1d8d9c6716bbe4129106b7b90d3310b280ca61a941f2876b3e5d61e1e5f0c"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "admin-build-error-message.log",
+    "bytes": 418,
+    "sha256": "838042f9112c643d7f91acee8763a850145dfd79bd401e4263e73ada41bcd766"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "admin-build-resume.json",
+    "bytes": 325,
+    "sha256": "71b9f5043aba0f273437a25c1fdca496cf1ec96f8a6397246623832603763dde"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "admin-build-resume.log",
+    "bytes": 5582,
+    "sha256": "2bd5651bfdf279ffcb0d7236172d4b158c5cfee843edae5129c2b703dd7b1cd1"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "admin-build-uncertain-result.json",
+    "bytes": 335,
+    "sha256": "f6b9e2fdd5b062814c0f05c45d463f84f6a53bb55fd1a4224d7a93e49ed87e02"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "admin-build-uncertain-result.log",
+    "bytes": 5594,
+    "sha256": "c4b1e4c015033598e90beb2df0c3119eb03e2dcaef3a6f03dd6dc667859d9add"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "admin-build.json",
+    "bytes": 318,
+    "sha256": "e2613de3a592672fe85ae422b4dcac1525dd54dc2ae6e1956aa7efd864e010f2"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "admin-build.log",
+    "bytes": 4672,
+    "sha256": "b3fc96cf73392be59d049ae872d51b9e5c92d828dbf36df053ed2e39f008eb06"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "admin-error-lint.json",
+    "bytes": 363,
+    "sha256": "91174bb8f2fabb358417c5c3ae1fa54ebd2b418c16abfa5b56114eed7b8cf409"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "admin-error-lint.log",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "admin-lint.json",
+    "bytes": 570,
+    "sha256": "23cb2ef7effaee1f6fa723ad51547fba040a3c01d06169bfdba74629b2c21a17"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "admin-lint.log",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "admin-server-tests.json",
+    "bytes": 377,
+    "sha256": "6d038e0bbbd024825766549f7b969a71366750e302001c24652a77f2cc6322cc"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "admin-server-tests.log",
+    "bytes": 369,
+    "sha256": "b8b9ecbd6ac28a5416e2e1baa7d9b649d88bef29311723e35d20b036390b663e"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "admin-tests-resume.json",
+    "bytes": 355,
+    "sha256": "68bd76472e336db69aee09cb874908a0f3176b9826acabb14c440454694eb047"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "admin-tests-resume.log",
+    "bytes": 771,
+    "sha256": "ed4d796107f058673fef2e9e569d44311fa7b0058bf6de0be2094b229c9d5b8d"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "admin-tests.json",
+    "bytes": 330,
+    "sha256": "ce2797e82d21543f59a20a18b1a09b51ee50f87794d04ebf6c2130bb520de938"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "admin-tests.log",
+    "bytes": 27671,
+    "sha256": "6bfcdb95c6e2bd81db37879781ac91a390d2184cb474927b74ccbbb9db314898"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "admin-uncertain-result-lint.json",
+    "bytes": 374,
+    "sha256": "903e53db91609d07e22d1566f19e099619be303066bd504d923b603908e16f49"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "admin-uncertain-result-lint.log",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "admin.error.log",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "admin.log",
+    "bytes": 342,
+    "sha256": "45da02aa6c004ff085d00446ab584d5d14f89de06fee5baad231399570ffd77e"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "blocking-writer.log",
+    "bytes": 68,
+    "sha256": "e23e1ccb5d9c7fa16a14a9742e2422f35bf8eb9aa8de04a8a787686c34e57b32"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "bounded_restore-restore.log",
+    "bytes": 868,
+    "sha256": "895beec3b22fe4de16a19f953725ddcbb3139468fb79a9972f75f774d248cd0b"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "browser-failure-1792165261869.json",
+    "bytes": 1169,
+    "sha256": "ce7f45a0ed6a018aa865ced90e88dc1299b48a9c602840049d4db95b6facd68c"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "browser-failure-1792165682288.json",
+    "bytes": 351,
+    "sha256": "59f11d4cf4101d10595671ffbb674ce6fae6ee8c2e057d475eae4219f70cdb7d"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "browser-results.json",
+    "bytes": 9399,
+    "sha256": "44647daf28f3e3f244979fe33a519db47190b8cbfa491c8abedaf52f9dc97da0"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "business-browser-json-cast.json",
+    "bytes": 343,
+    "sha256": "c6df9fbc6dc301668e3c3e01cbddfa41824374ce59847bfe424af37aa0f3f5ad"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "business-browser-json-cast.log",
+    "bytes": 740,
+    "sha256": "a5f7e03668decea4c5c5ffc2f074ba9a0f9ab9dabb64891d19eeaf58b9bf223f"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "business-browser-resume-input-browser.mjs",
+    "bytes": 25872,
+    "sha256": "cd473ea2f7c4d7ccf5fca9aeb1189c96c0c528890a8536ecbc10607b6db2b4d4"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "business-browser-resume.json",
+    "bytes": 789,
+    "sha256": "45be2e349842ba665df23ae7505bff98ee175fa54f095ec3ca7828e050c0cd7e"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "business-browser-resume.log",
+    "bytes": 506,
+    "sha256": "19095377451eb1399686374a518d9a95bdd53f8b18786c5d2297370013072104"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "business-browser.json",
+    "bytes": 333,
+    "sha256": "896e1705863c45bc20e69ce38991e8d042de440a71846f4e9babf163ea0797c2"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "business-browser.log",
+    "bytes": 956,
+    "sha256": "6c1b0219e0140b794c531f2a9166dd08b87a2311bdbbb177f89de61d6b75b726"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "catalog-compat-doc.json",
+    "bytes": 382,
+    "sha256": "f167855f748f1a7a8a85fff9086899efcfd6f1727fd6a8e1f2e78de7e11d40d5"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "catalog-compat-doc.log",
+    "bytes": 862,
+    "sha256": "3af14cbbaa37390420ca4bb81928720f1ea1edb638620956c20e47808da621ba"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "changed_after_verify-restore.log",
+    "bytes": 868,
+    "sha256": "895beec3b22fe4de16a19f953725ddcbb3139468fb79a9972f75f774d248cd0b"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "cluster-ownership.log",
+    "bytes": 298,
+    "sha256": "f7c9f2ccfa55421e470f88f29f3801a7acdeb38756ebe884b14cd0384fb18476"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "compat-bins.json",
+    "bytes": 342,
+    "sha256": "131503b7ee9ddca0f5cb148a62c9b1463800b022954f8238594577955a5ae94d"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "compat-bins.log",
+    "bytes": 5746,
+    "sha256": "0945f433f7986f6035a5375c979ff95e7ac60f97452d0ecbe7a368c5820c7e33"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "compat-symlink-file.json",
+    "bytes": 485,
+    "sha256": "bbd5d98213b831c24e1eb158e67b1c51f96f7bc5a480ab0d0d7058e64d778017"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "compat-symlink-file.log",
+    "bytes": 218,
+    "sha256": "bb25db4cf140bf984e39336c94da9eada5215490c04c3c86cbd52b2d5ab63726"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "compat-symlink-output.json",
+    "bytes": 477,
+    "sha256": "4e92faa76e9be97855cd86e4231d9b20304a836d9ec8e33a5fcfc4302810f6dc"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "compat-symlink-output.log",
+    "bytes": 208,
+    "sha256": "ca1e31da2a1125803efe713df973e6a00ee23f1ef4f3cfafe353da8b224b2280"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "compat-symlink-parent.json",
+    "bytes": 469,
+    "sha256": "d4302234e5dbb770c1488b694e247736346569ea6db5014f8091d294c6d9a580"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "compat-symlink-parent.log",
+    "bytes": 200,
+    "sha256": "f404de15e1505b07753283b5044d2d6625ccb59b5020650ab9fe606d487a1545"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "consistency-dark-stable.png",
+    "bytes": 60821,
+    "sha256": "7d7b0c8af820e54cd88914a0066d57104b28e660663702af393b5146508d86d6"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "consistency-dark.png",
+    "bytes": 61011,
+    "sha256": "e3b656589bd24aca9ebf0711a515207a0f454a0a881fe7b2c85d8a21b59eb2cf"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "consistency-light-stable.png",
+    "bytes": 64179,
+    "sha256": "459e6c59f3f084b75e6763ec873da0a711f4bef6c65fbc5e18ee5e28f91d2283"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "consistency-light.png",
+    "bytes": 64632,
+    "sha256": "ebf533b21beaddcce8742da82bf1462ed9ee778cac6897eb6f586f09c055c642"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "consistency-mobile-stable.png",
+    "bytes": 61519,
+    "sha256": "b05e9152a8126a216778bfe3414e40c57847869fe94bd6d7137c22fdbf704777"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "consistency-mobile.png",
+    "bytes": 61516,
+    "sha256": "bd523e138a5f5bee70c6e0c3e5c17467d5187e580540f9b48f9718a8f5862e32"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "consistent.sql",
+    "bytes": 17463,
+    "sha256": "03fa619c1f4228c219b28e097af30b2b65bbeaf3c850e8600fb412ffe836180b"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "consistent_restore-restore.log",
+    "bytes": 868,
+    "sha256": "895beec3b22fe4de16a19f953725ddcbb3139468fb79a9972f75f774d248cd0b"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "createdb.log",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "data_only_restore-restore.log",
+    "bytes": 868,
+    "sha256": "895beec3b22fe4de16a19f953725ddcbb3139468fb79a9972f75f774d248cd0b"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "external-manifest.json",
+    "bytes": 2842,
+    "sha256": "1eaa6fe3fa8731d919745c84b4da16588767f9e0121d61dfbfacb355c3a5d169"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "external_mismatch-restore.log",
+    "bytes": 868,
+    "sha256": "895beec3b22fe4de16a19f953725ddcbb3139468fb79a9972f75f774d248cd0b"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "final-database.json",
+    "bytes": 3284,
+    "sha256": "44bac7fd7c722458d09f0295a3ed181bec57940c588bb2b44a6b5df4c7b595fe"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "fixture.log",
+    "bytes": 1114,
+    "sha256": "8732e1d01980e56bdd13eabf098ff85f80b2048503a8a642d65cdf30f6825ec3"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "fixture.sql",
+    "bytes": 7239,
+    "sha256": "b244462645dbb47d10fcb2d97c5ac43da1e17f43b1a916779dbc3a9fb7d0dfb3"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "geometry-fingerprint-probe-values.json",
+    "bytes": 814,
+    "sha256": "aef9dc6467c234e8dd042d4374736ea72add2a1f3417aaab1c8ea44caa2b0e12"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "geometry-fingerprint-probe-values.log",
+    "bytes": 329,
+    "sha256": "c5a168e0b9206d014d266638bb11f0c01612fc6af653127f385868ae81ce3813"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "geometry-fingerprint-probe.json",
+    "bytes": 849,
+    "sha256": "7de2fa49ea44767f32c197943d8aa13f4954f64675372e420f8150bd6c1bdd4f"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "geometry-fingerprint-probe.log",
+    "bytes": 155,
+    "sha256": "6aecc1a0b711f5cbd803372f7d85c2baa931435cfb32d60de0e6dcea86cbb534"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "geometry-measure-probe.json",
+    "bytes": 809,
+    "sha256": "82bf6cec101783a0cbdf98962f588397e61131d1634a7c6b5808d4df1111093c"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "geometry-measure-probe.log",
+    "bytes": 346,
+    "sha256": "10cf14348d965e2d61a547484d3a7468ab7e0df5a0dd4617ce61b663f8a70dc2"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "initdb.log",
+    "bytes": 1197,
+    "sha256": "d0dd58a2647c992f3600e0b6100670fc216090b11374be59d9066b453253eccf"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "initial-admin-artifact-limit.json",
+    "bytes": 328,
+    "sha256": "2e0ffb9b74ed986ea7cedddf07fe0679ec97e27d015e26017746ceb9e7730600"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "interrupted_restore-restore.log",
+    "bytes": 868,
+    "sha256": "895beec3b22fe4de16a19f953725ddcbb3139468fb79a9972f75f774d248cd0b"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "layout-cluster-ownership.log",
+    "bytes": 121,
+    "sha256": "6ab6e5b73e06ea750c41b5ad0f298f7479dbbd2b78f2afefbd544d6989d3c8a1"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "lost_resume_restore-restore.log",
+    "bytes": 868,
+    "sha256": "895beec3b22fe4de16a19f953725ddcbb3139468fb79a9972f75f774d248cd0b"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "minimum-role-preflight.json",
+    "bytes": 634,
+    "sha256": "65ec6372a994d619a153cf3c3c5b5a4d966cc392a3230e5fa793240265080770"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "minimum-role-preflight.log",
+    "bytes": 197,
+    "sha256": "443de85412cdfdf4fd59a399f3e77d026c553e0514c3b617b998ea86e5e63096"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "native-build-json-cast.json",
+    "bytes": 387,
+    "sha256": "1286962a8bd63c6f812012645bf8fd8e3da1a78f86bd3226fff2421a22df40b6"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "native-build-json-cast.log",
+    "bytes": 320,
+    "sha256": "d9735fffa788f525dd22ba81ff2e87248f37bc12ab4b1ecf8288594c52f139b6"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "native-build.json",
+    "bytes": 377,
+    "sha256": "86a7489e6426586ea3d8632480b3f946b8c8dcd9fcedbb786534ad2ab7fdb750"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "native-build.log",
+    "bytes": 1975,
+    "sha256": "af0a3ffd63dd9cd56c80d8dad1583a996d4242d11d43d9aa6fa0c34181073548"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "pg-layout-resume.log",
+    "bytes": 54,
+    "sha256": "46038efb813fbca18a92272496901190638dea3f97b51f7af0daa1ca2eb13818"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "pg-restart.log",
+    "bytes": 126,
+    "sha256": "b834ce1aa4365d246ac0fc230891d3861ebbae5d9b7315e28cdae60860616a44"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "pg-start.log",
+    "bytes": 54,
+    "sha256": "46038efb813fbca18a92272496901190638dea3f97b51f7af0daa1ca2eb13818"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "postgis-clippy-json-cast.json",
+    "bytes": 423,
+    "sha256": "10144ed3c20a7098c92e36ebae2dfc3d6e31ca28b1f7cd6a311f48f371541a72"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "postgis-clippy-json-cast.log",
+    "bytes": 1224,
+    "sha256": "183376aff6647127427da0437a81a93dda7b81252e88acffa2352f02d9244942"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "postgis-debug-final.json",
+    "bytes": 337,
+    "sha256": "a3604dcc12f19093ac389870d75a800d814de4ac365ee7e0cb2dda4a7fb66c80"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "postgis-debug-final.log",
+    "bytes": 9245,
+    "sha256": "e33c70f827c2625a600a9eaaf8fc1537344ebc3087cde838fc1f0891ab7e997f"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "postgis-debug-json-cast.json",
+    "bytes": 341,
+    "sha256": "b0185c519a0343f2ff6bf38a8d9e2027d1688299f6fe4c63914795bf232962f8"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "postgis-debug-json-cast.log",
+    "bytes": 8740,
+    "sha256": "17ed11e5a7bfb639002e73e46d4a34df8d4ca0ef0185ca1543ee433a4fb72448"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "postgis-release-final.json",
+    "bytes": 356,
+    "sha256": "5b6c8e21275e4a93a14d217dce78c19232cd8d7fdda753d7b016e91863516f19"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "postgis-release-final.log",
+    "bytes": 5600,
+    "sha256": "3276a7ee3075eea20baa5ec665aa054121f8a839790629a78925979d589953d1"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "postgis-release-json-cast.json",
+    "bytes": 360,
+    "sha256": "06dee9b595d6b96e796197f746c66e708703b46cecfb93fd72fe7ac0957fe0cb"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "postgis-release-json-cast.log",
+    "bytes": 5042,
+    "sha256": "931ad93e0c54fe230355d12ec1a1700cc3a492a3a06989801bc41faf568f05b7"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "postgis.log",
+    "bytes": 17712,
+    "sha256": "34c02b5c71cdcf3964719dfa5f509194ae83c047113ae78041e4df552e6fc594"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "privilege_restore-restore.log",
+    "bytes": 868,
+    "sha256": "895beec3b22fe4de16a19f953725ddcbb3139468fb79a9972f75f774d248cd0b"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "processes-first.json",
+    "bytes": 1787,
+    "sha256": "f150cbfa731f9190666c86601f77d70e04d3676dfbde2f9ff9c1d0bbb7199fcb"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "processes.json",
+    "bytes": 1817,
+    "sha256": "fb72a158d9bb5ae87eb4da8930007615ae477240eac081b3df85ba4e6f090a66"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "proxy-control.json",
+    "bytes": 15,
+    "sha256": "b1d86edfdeb8fcef0cc042f8234c8b9422dd4634ea030b4297a5193653425e45"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "proxy-trace.jsonl",
+    "bytes": 815,
+    "sha256": "cb53ef9cf7ea50ec97df3f87576bdea8b2b172083813911c44ac11320355c7f6"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "proxy.error.log",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "proxy.log",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "recovery-manifest-before-row-encoding.rs",
+    "bytes": 6440,
+    "sha256": "d5eba9aaac5a972e918c5cf614cecff63a8990436e3d6cca94d9ae0059554db8"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "registration_restore-restore.log",
+    "bytes": 868,
+    "sha256": "895beec3b22fe4de16a19f953725ddcbb3139468fb79a9972f75f774d248cd0b"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "results_only_restore-restore.log",
+    "bytes": 868,
+    "sha256": "895beec3b22fe4de16a19f953725ddcbb3139468fb79a9972f75f774d248cd0b"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "rust-clippy-final.json",
+    "bytes": 395,
+    "sha256": "6e388fadc99eb9ab68fc1f04c335d7e4eca4b72818636e753205216b6f26a9f8"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "rust-clippy-final.log",
+    "bytes": 3901,
+    "sha256": "7a8e7cd03bf18d114bcd1cdd4c7c611a6cfe0c63d7e75d11cfe1a1538840d79d"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "rust-debug-remainder.json",
+    "bytes": 404,
+    "sha256": "57acf780eeb9790060b18592572a40ec94e82f062d10422dc2839056148817bf"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "rust-debug-remainder.log",
+    "bytes": 88952,
+    "sha256": "3c64c973d2a64e4d3ea1e2121ad47ddf66b972ce4abfa879a3cbc5ca40221586"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "rust-debug.json",
+    "bytes": 309,
+    "sha256": "59259a30d42c989086721e22f9264fa502fa6c2e6a75d251018037af8e8fb098"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "rust-debug.log",
+    "bytes": 28572,
+    "sha256": "4ec13b9deda1fee830dcc182ff1c274c488dd3441777374eba0d21a506243574"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "rust-fmt-check.json",
+    "bytes": 329,
+    "sha256": "1b22cdf4b58685dd59dcaf11f35267756f5467a5810ec08798cf3ea4297fcdc5"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "rust-fmt-check.log",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "rust-fmt.json",
+    "bytes": 293,
+    "sha256": "980a72b59fe0b0ed0504fc99a416b62c894c941f6502a57d56a02756bfe0a6c5"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "rust-fmt.log",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "rust-release.json",
+    "bytes": 326,
+    "sha256": "991609137717426b3cc972e2feca05390c93d13a4802ded6f29e8f8e8cf5a38f"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "rust-release.log",
+    "bytes": 97462,
+    "sha256": "9475bb89ea7acfef864ebccfcfc1c3f55323f19ef056ea7047d6032b3e3bc90f"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "scenario-state.json",
+    "bytes": 1416,
+    "sha256": "3b1d806820aa353288e73e3162596d38dfa5e89351d420d6f35502a56df85929"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "schema_restore-restore.log",
+    "bytes": 868,
+    "sha256": "895beec3b22fe4de16a19f953725ddcbb3139468fb79a9972f75f774d248cd0b"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "sequence_restore-restore.log",
+    "bytes": 868,
+    "sha256": "895beec3b22fe4de16a19f953725ddcbb3139468fb79a9972f75f774d248cd0b"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "server.error.log",
+    "bytes": 2703,
+    "sha256": "9896aedb26c44420acc8f1c066283afc2017cc26dbb57fab1f34036d4bfdb489"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "server.log",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "shutdown-after-probe.json",
+    "bytes": 164,
+    "sha256": "02a1dfa553742f44ce101b6e707965995385368d4cee69a70275b4c89f0e4e03"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "shutdown-before-visual.json",
+    "bytes": 384,
+    "sha256": "b2e2550befdeba929f20099735d121454a769d7ae298e599985e6d441666497c"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "shutdown.json",
+    "bytes": 384,
+    "sha256": "d178b2bb0f43ad2a040e7c20f7d1505f90b332adbae881ad8bdc72327ef168b8"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stable-theme-browser-input-ui-stable.mjs",
+    "bytes": 13260,
+    "sha256": "8e384542c8a9709963e98c5a06c46be4138cab183e8366d19e37a91aaa1d79ff"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stable-theme-browser.json",
+    "bytes": 789,
+    "sha256": "df417130468ac64147d5d2c50e0a5822c186eb5fff59d9755457aac495acbf52"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stable-theme-browser.log",
+    "bytes": 70,
+    "sha256": "6b74ef7abf36e748d21198753c98a7bf1bb3c9b026d07390735deaadd1fb50c6"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stable-theme-details.json",
+    "bytes": 1570,
+    "sha256": "f9b6e38c86b62e5ff50f676c51aabd6eb59089fea59dba002d2619f4687a43bf"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stopped-admin-20261016T154327197.json",
+    "bytes": 148,
+    "sha256": "21e13e632f360d26a7d22fbba34fad15421da9c5ac20825b1fc87f18138dfd58"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stopped-admin-20261016T155111921.json",
+    "bytes": 147,
+    "sha256": "e17267a5bc9a667714650af2ceab926b7c271be4f6448ead9f694321bf23421f"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stopped-admin-20261016T155241912.json",
+    "bytes": 148,
+    "sha256": "4bfc6d328edd905e6aa8e5c09e48c6412374bc9d64c1c0e6e6754714b918650b"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stopped-proxy-20261016T154854098.json",
+    "bytes": 148,
+    "sha256": "601a10e14271e20900ccd2e3df460598238436e77fcb2bf87440c01754c06ab1"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stopped-proxy-20261016T155119152.json",
+    "bytes": 148,
+    "sha256": "5e9e1bd0e9c541aa55463ef13c497cbc1653ad420cb98cba65f4bc8147ccce35"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stopped-proxy-20261016T155248568.json",
+    "bytes": 148,
+    "sha256": "0741798929d2a2073de46a44f5543924191aa38ccffb588dc9ed1a2944087136"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stopped-server-20261016T154544234.json",
+    "bytes": 149,
+    "sha256": "b7735dd0ceccfb3aeefc268aa55391a1b4e93a3f033740acad016026beac8226"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stopped-server-20261016T154645124.json",
+    "bytes": 148,
+    "sha256": "8428f2416edbb3397629007c4056aac137a82fc9013be6e5589e8ff128f82fc7"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stopped-server-20261016T154651302.json",
+    "bytes": 149,
+    "sha256": "f1ff98e93ca54a842b108792137d96252fc89486db675edae1e6d576082afd08"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stopped-server-20261016T154656772.json",
+    "bytes": 148,
+    "sha256": "9d482fbf14d226e82213fbab2be6a2d88ccb2a3d34040eb6fdb35a73613f5944"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stopped-server-20261016T154702448.json",
+    "bytes": 149,
+    "sha256": "cc9fd11f3655879eb93faa67bafed39ee788dd1d5a5713823581fba1727f716c"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stopped-server-20261016T154708129.json",
+    "bytes": 149,
+    "sha256": "303807f1112e79758cb2846635872fea2a6dbaa389ba2ecda0be4ecb76b1ac43"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stopped-server-20261016T154713047.json",
+    "bytes": 149,
+    "sha256": "1024aa6be26014bd36c55fdf6b404d09d62498bf819bf7db75d3ddc6f6f9c7a3"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stopped-server-20261016T154718461.json",
+    "bytes": 149,
+    "sha256": "ba54f5f15468705aad97f64b737dbfebf55166305bbcc39accda933d81ef61fd"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stopped-server-20261016T154723461.json",
+    "bytes": 149,
+    "sha256": "fdced07458d46c3e4b337deca8e63d3913c4567e8aaaf66491750780f80255c2"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stopped-server-20261016T154729103.json",
+    "bytes": 149,
+    "sha256": "077932d49939995193c12223ad1e70eb63d0a2eacae1340b3aafbd358fef7c67"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stopped-server-20261016T154734245.json",
+    "bytes": 149,
+    "sha256": "b7ee0b0df5b01f593e7f36f0b92dd4c7d3e1c113340f0216793f716d7cea7c0f"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stopped-server-20261016T154739642.json",
+    "bytes": 149,
+    "sha256": "3d28a49f43216742a25c4a8ace67a4a93b24fe61e4ef54024e922f3dc0da6e87"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stopped-server-20261016T154744909.json",
+    "bytes": 148,
+    "sha256": "5dea616a529feb5be2f53c26db27c8e7ebe16f1f3799280b23fc8130afbc1d3a"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stopped-server-20261016T154750490.json",
+    "bytes": 149,
+    "sha256": "5972ecd5a43716ff6bf035353f888438eb1a2b7f532d1f11022bf9dff602b058"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stopped-server-20261016T154755552.json",
+    "bytes": 148,
+    "sha256": "3011fd7cf656068cd3d00240fac75eef7e13576873f63966e6f15a101ba56bdb"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stopped-server-20261016T154801771.json",
+    "bytes": 149,
+    "sha256": "8fcf84ec9bfb3b8d16274af828e83a9153891bbb7b4dfe9d20102ae43855caf7"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stopped-server-20261016T154903085.json",
+    "bytes": 149,
+    "sha256": "a508b3c3a3c9f1b12f566858015f8383298789594057701e7af770e9ae0176ec"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stopped-server-20261016T154908660.json",
+    "bytes": 149,
+    "sha256": "2d534a97a19e1589266cbf4db83c95745f6d3ab5a3749b1314dfbbd35766d917"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stopped-server-20261016T154914074.json",
+    "bytes": 149,
+    "sha256": "a62c7ed9d5f3ec11a233d138ffe608be6e9ea311147ddbd2ed5626095727a5e8"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stopped-server-20261016T154920513.json",
+    "bytes": 148,
+    "sha256": "f727931bd732d5a8f16b1f115728a40be9488ba7f50815e4cbf1d95753f36b56"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stopped-server-20261016T154926220.json",
+    "bytes": 149,
+    "sha256": "1c06fbe50de4eb12bda0dab59d01c029fe3ac096c68d71dff6422a8788dc8ab0"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stopped-server-20261016T154932174.json",
+    "bytes": 149,
+    "sha256": "d362339e59c802f6a9efcbfd42f2ec1817c5175ab59ced221ce8726a9de6ed3d"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stopped-server-20261016T154937733.json",
+    "bytes": 149,
+    "sha256": "67c4b2ee636eb4cfe171e69ac6982a196906c2f3b4e75269c4bb36c09a214452"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stopped-server-20261016T154943815.json",
+    "bytes": 149,
+    "sha256": "bbcd2da2ce68fce511fda207050908e6b71839e406c942f7ad642d2e912e1022"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stopped-server-20261016T154949048.json",
+    "bytes": 149,
+    "sha256": "cbb30ae8190f7e3cb5f675049be67712a4014c74c567353afa4923678e46d04b"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stopped-server-20261016T154954997.json",
+    "bytes": 148,
+    "sha256": "73d165574e393eb99e3c2561e4133547d058c16dce0cf7f56cd57ec1857f03d0"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stopped-server-20261016T155000558.json",
+    "bytes": 149,
+    "sha256": "8df4bd2804b62b437baee432719caea20d6f544d0dba0302d9967297ba0cc7bd"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stopped-server-20261016T155006039.json",
+    "bytes": 149,
+    "sha256": "1633c5fc16b2515a1a9594d516a78b66cbb90fb1cb4f7e0d9338bd6ae81e4ada"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stopped-server-20261016T155012298.json",
+    "bytes": 148,
+    "sha256": "ea53655a18f3bb74017ec160432e5e3f24505f3bc4dfd1886f7c7083d41fa1e5"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stopped-server-20261016T155017398.json",
+    "bytes": 148,
+    "sha256": "aac85805eb201e7518f91c44d73d06242f587a0402ef73732793b7158435505c"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stopped-server-20261016T155115605.json",
+    "bytes": 149,
+    "sha256": "99186f74dfd32b80ca4e0b319c87316fef2d7ebc04911d7094adf28dcab1ef93"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "stopped-server-20261016T155245366.json",
+    "bytes": 149,
+    "sha256": "2f6b4f5b7c9e6aed84375fd3532fb1f3c1d868cefdcf5aec3fd7b1eaa286e6ee"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017",
+    "path": "ui-export.json",
+    "bytes": 2842,
+    "sha256": "1eaa6fe3fa8731d919745c84b4da16588767f9e0121d61dfbfacb355c3a5d169"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "admin.error.log",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "admin.log",
+    "bytes": 114,
+    "sha256": "20cbc93a061289ab198e686cbd1a0f1b6f392a0f9325963b396863e7d08f8d6e"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "blocking-writer.log",
+    "bytes": 68,
+    "sha256": "e23e1ccb5d9c7fa16a14a9742e2422f35bf8eb9aa8de04a8a787686c34e57b32"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "bounded_restore-restore.log",
+    "bytes": 923,
+    "sha256": "520b72707d0ec2dd253cd0ea9ca4bdbe532551b4e2835802ac8fc4062b6e4c9f"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "browser-results.json",
+    "bytes": 9192,
+    "sha256": "acee43f68286fa333f163f1d2af63e9bc4ce46ad616888b8ff097513332e1197"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "business-exact-input-browser.mjs",
+    "bytes": 26101,
+    "sha256": "7160dd5e75478e15f53929a7d6178a8fa691b3c01579ad3124ea14b08a6ef3d8"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "business-exact.json",
+    "bytes": 777,
+    "sha256": "63a942d0085c352f7a27ce881c32b06fab2dba3afbc5a27bcde132c4e07298f0"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "business-exact.log",
+    "bytes": 804,
+    "sha256": "e80fed60a3e47b2cebb8553dbe60a448ccb7919862af3b11465c722d86f8918c"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "changed_after_verify-restore.log",
+    "bytes": 923,
+    "sha256": "520b72707d0ec2dd253cd0ea9ca4bdbe532551b4e2835802ac8fc4062b6e4c9f"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "cluster-ownership.log",
+    "bytes": 127,
+    "sha256": "9e256ea59d168edf845c5ad6dd8c528917cc9af7ec92843b2d439f20fbab11be"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "consistency-dark-stable.png",
+    "bytes": 63029,
+    "sha256": "96b2553da1e40c2283bd1aede36a9ab5a8ffe108e6ba742c7087a9a8e1e15751"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "consistency-dark.png",
+    "bytes": 63217,
+    "sha256": "ab9ea22d43afccaa298fe463abce67b29085bfae7b891151f0315752a88776c4"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "consistency-light-stable.png",
+    "bytes": 66285,
+    "sha256": "7865ffec0eade0069281fc51b4c713fc251541d9f5a9dbeb71d1fcf9e47b5be0"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "consistency-light.png",
+    "bytes": 66774,
+    "sha256": "4dadac9c6cced9645fdc1a39d654d596a3303a74b2638d3e7287f1a1aa6c9f21"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "consistency-mobile-stable.png",
+    "bytes": 62785,
+    "sha256": "af9cdcf2725e5b5ff3253cb287050ee2709ce45fc1ae3ddf22895240b146d981"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "consistency-mobile.png",
+    "bytes": 62781,
+    "sha256": "8bee1c5ad802c665cf4098486374c7c499241bff4802879109e14aa5eb0078a3"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "consistent.sql",
+    "bytes": 19275,
+    "sha256": "97c045c86fcd7119be1f55404c0c8bcdfc7383c8796fcab43e4fcaa394613b3f"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "consistent_restore-restore.log",
+    "bytes": 923,
+    "sha256": "520b72707d0ec2dd253cd0ea9ca4bdbe532551b4e2835802ac8fc4062b6e4c9f"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "createdb.log",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "data_only_restore-restore.log",
+    "bytes": 923,
+    "sha256": "520b72707d0ec2dd253cd0ea9ca4bdbe532551b4e2835802ac8fc4062b6e4c9f"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "database-outcomes-exact-input-database-outcomes.mjs",
+    "bytes": 3106,
+    "sha256": "6ca11d65855eb31c9677633281cfadb2e5c955d029599d093ef54536be0daf96"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "database-outcomes-exact.json",
+    "bytes": 825,
+    "sha256": "01b62bdbc1f156359ce93ee59551ee9c191f7360d5de61be899d9d67681d6ccd"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "database-outcomes-exact.log",
+    "bytes": 63,
+    "sha256": "14140fc9add625ee43b65b50f4761cc3bb2fa3524928ee8e805cd0c6d80802a4"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "database-outcomes.json",
+    "bytes": 105995,
+    "sha256": "4ca51da5000b3c4243b2f8e8c646c5b349f45e0b0bab9c3041e7ec71e255b9db"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "external-manifest.json",
+    "bytes": 3640,
+    "sha256": "361f0f5109ab4c78688d42ed18f7686bb57702b108419a83e39027ccea9a60c0"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "external_mismatch-restore.log",
+    "bytes": 923,
+    "sha256": "520b72707d0ec2dd253cd0ea9ca4bdbe532551b4e2835802ac8fc4062b6e4c9f"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "final-database.json",
+    "bytes": 4128,
+    "sha256": "a0b962ccfcf41b82189762f0cfc2cef5e22671df11af2e142f4cedc46535c973"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "fixture.log",
+    "bytes": 1195,
+    "sha256": "d0e3a1814a9a566f75d65926cb4413955917eac8a60b287fdca92e80a7fc1c46"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "fixture.sql",
+    "bytes": 7627,
+    "sha256": "f12e2f01c94ed7f053995676bbb50b18d7a40f31e2a996229a4f1b52e614a191"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "fmt-exact.json",
+    "bytes": 343,
+    "sha256": "1c99bac37a6f385c38104e49326a71eb3ceb424a25cc0b0bb25e56e7f0a04d76"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "fmt-exact.log",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "initdb.log",
+    "bytes": 1211,
+    "sha256": "967abfdff57cfb81da09ea5baffd2b065c0275e1f3e8dfc87252b47c05c4705f"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "interrupted_restore-restore.log",
+    "bytes": 923,
+    "sha256": "520b72707d0ec2dd253cd0ea9ca4bdbe532551b4e2835802ac8fc4062b6e4c9f"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "lost_resume_restore-restore.log",
+    "bytes": 923,
+    "sha256": "520b72707d0ec2dd253cd0ea9ca4bdbe532551b4e2835802ac8fc4062b6e4c9f"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "measure_restore-restore.log",
+    "bytes": 923,
+    "sha256": "520b72707d0ec2dd253cd0ea9ca4bdbe532551b4e2835802ac8fc4062b6e4c9f"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "native-build-exact.json",
+    "bytes": 402,
+    "sha256": "65ac972dd80d0a63936476d5c57cdc6d63ddfb8e0825cbe45f4eab5f4b171efd"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "native-build-exact.log",
+    "bytes": 320,
+    "sha256": "a65d74eaf12756314b5fe880e77c875590155e260ead192337ab917108a03b0c"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "pg-start.log",
+    "bytes": 54,
+    "sha256": "46038efb813fbca18a92272496901190638dea3f97b51f7af0daa1ca2eb13818"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "postgis-clippy-exact.json",
+    "bytes": 438,
+    "sha256": "97633588a1cf2c878166a65fc210527afed89f4226e4671c7f92c221c0ddc014"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "postgis-clippy-exact.log",
+    "bytes": 2297,
+    "sha256": "fb89963fd058f80376cd1e77d8b8d91888bcbc3e5b976cc66f48be4c84d5705b"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "postgis-debug-exact.json",
+    "bytes": 356,
+    "sha256": "e10b9d2bf4f5d8a6321126f6801c5b5b43fbaeec2968b46849639a2174c9ee50"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "postgis-debug-exact.log",
+    "bytes": 8740,
+    "sha256": "894452bf311cc6777fa99ab25474b8f9fc75291a4db36429632c02324d9b6641"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "postgis-release-exact.json",
+    "bytes": 375,
+    "sha256": "fba9a227fc74167b1c487909423b511756351cb4eee22d9efd4ed9daeff19f87"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "postgis-release-exact.log",
+    "bytes": 5042,
+    "sha256": "e21a5abef377afeb3d68a004bf2ce975b9bf6a7862f1b36849b27a750b9d5a4e"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "postgis.log",
+    "bytes": 12595,
+    "sha256": "788e286ec438560bf868472ac7def61554f4cc835a70a03f7dcc5702587d0554"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "privilege_restore-restore.log",
+    "bytes": 923,
+    "sha256": "520b72707d0ec2dd253cd0ea9ca4bdbe532551b4e2835802ac8fc4062b6e4c9f"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "processes-first.json",
+    "bytes": 1832,
+    "sha256": "28cd3910099b2f9bd2dde80407c229199aab09773f53892cf50352220efa2d89"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "processes.json",
+    "bytes": 1824,
+    "sha256": "70d0a8e34c4af7cedff994d32cca5b813a8491beac40d5eb60685fde146519f7"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "proxy-control.json",
+    "bytes": 15,
+    "sha256": "b1d86edfdeb8fcef0cc042f8234c8b9422dd4634ea030b4297a5193653425e45"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "proxy-trace.jsonl",
+    "bytes": 657,
+    "sha256": "1b86e820c7ef5a4e3541f90878d4bb8af1dc6e1eb41569d8414ebf29d7eb2806"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "proxy.error.log",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "proxy.log",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "registration_restore-restore.log",
+    "bytes": 923,
+    "sha256": "520b72707d0ec2dd253cd0ea9ca4bdbe532551b4e2835802ac8fc4062b6e4c9f"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "results_only_restore-restore.log",
+    "bytes": 923,
+    "sha256": "520b72707d0ec2dd253cd0ea9ca4bdbe532551b4e2835802ac8fc4062b6e4c9f"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "scenario-state.json",
+    "bytes": 1589,
+    "sha256": "6f751414f57859d6f6c08ae8e57bcb9329a9313dae5ee5f88e0da6a575216ca3"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "schema_restore-restore.log",
+    "bytes": 923,
+    "sha256": "520b72707d0ec2dd253cd0ea9ca4bdbe532551b4e2835802ac8fc4062b6e4c9f"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "sequence_restore-restore.log",
+    "bytes": 923,
+    "sha256": "520b72707d0ec2dd253cd0ea9ca4bdbe532551b4e2835802ac8fc4062b6e4c9f"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "server.error.log",
+    "bytes": 2537,
+    "sha256": "1406c4f50109f01138be7eb85850b93df045dbf0a34f15a48cfe8e46443b3968"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "server.log",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "shutdown-after-readback.json",
+    "bytes": 384,
+    "sha256": "f05f0040cb9fc8d4922958655278efe9e8cb9d61ea44d5726f55823ed2435d6a"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "shutdown-before-readback.json",
+    "bytes": 384,
+    "sha256": "d8268c2808b3804c0896e11cf6ecc19e1d42bf2a512ad9185ed4258c5b3bd5a1"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "shutdown.json",
+    "bytes": 384,
+    "sha256": "d8268c2808b3804c0896e11cf6ecc19e1d42bf2a512ad9185ed4258c5b3bd5a1"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "stable-theme-details.json",
+    "bytes": 1570,
+    "sha256": "f9b6e38c86b62e5ff50f676c51aabd6eb59089fea59dba002d2619f4687a43bf"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "stable-theme-exact-input-ui-stable.mjs",
+    "bytes": 13284,
+    "sha256": "ffe38783c1913e3fd4fe7f8c6a4c27e7f34baf6e0c95d1d6ef15181410747fdc"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "stable-theme-exact.json",
+    "bytes": 791,
+    "sha256": "a4ee5fc1632766b84d6e0105475cada4ef313b80a6aa95f164d5974c10729519"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "stable-theme-exact.log",
+    "bytes": 70,
+    "sha256": "6b74ef7abf36e748d21198753c98a7bf1bb3c9b026d07390735deaadd1fb50c6"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "stopped-admin-20261016T160953579.json",
+    "bytes": 148,
+    "sha256": "b4aff8d027164da3e180b6e78752a2f1e892a22668f297f09916f2077c134a5a"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "stopped-proxy-20261016T161000854.json",
+    "bytes": 148,
+    "sha256": "c9ebfe2f15ba0ef1c7cbb7cae76915464106015b94421ee4f9cb948fe3819c41"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "stopped-server-20261016T160715394.json",
+    "bytes": 149,
+    "sha256": "53c5bdca3aad469de9144840eb6029c23aba34a7a473697719e14c7f1ba550a6"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "stopped-server-20261016T160721177.json",
+    "bytes": 149,
+    "sha256": "60f7d31c1140d4e12a7308bbf55fd2107f701f5afd84306d5140ca77472d519a"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "stopped-server-20261016T160726507.json",
+    "bytes": 149,
+    "sha256": "bfd8104dacd527d01b5ab5f3586289b2622f277b0cac8231758d568caa92f1f4"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "stopped-server-20261016T160731719.json",
+    "bytes": 149,
+    "sha256": "c62b65ea08f73008398d3c1dcee59376a351c06da8ac53edad0ac114cb583a78"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "stopped-server-20261016T160737263.json",
+    "bytes": 149,
+    "sha256": "b273075c5bdebc89e8d3c128b7ce579115f02598d7d6653607ed87e1b50b2094"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "stopped-server-20261016T160742133.json",
+    "bytes": 149,
+    "sha256": "2f18dc9c577ee8d6faed3f961e8a695f59488acc7a6a7a2deb9ad2932fe17ce4"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "stopped-server-20261016T160747444.json",
+    "bytes": 148,
+    "sha256": "164d8c72b04e429485613597c55440339888b2da5dbc1c94bd2d32e1d1e988ed"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "stopped-server-20261016T160752277.json",
+    "bytes": 149,
+    "sha256": "ece85e4572e2c2fbcb1e19b9f6c5c8819dd02f2a8d266ccacd94afbe4569692b"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "stopped-server-20261016T160757586.json",
+    "bytes": 147,
+    "sha256": "8e7d43dd3b5f7954daf9ed497656b68eb0fdd743c63e492a43765d564d834958"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "stopped-server-20261016T160802726.json",
+    "bytes": 149,
+    "sha256": "21ad35fbda509998f95287b3dfc41ef0fdf69b068499b954697d64728ccd3ff1"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "stopped-server-20261016T160808232.json",
+    "bytes": 149,
+    "sha256": "feac5617daa7d23948cc1786747cf5512c4d8ee545c7db8f60c4878dcdbdca63"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "stopped-server-20261016T160813228.json",
+    "bytes": 149,
+    "sha256": "89c77c15768d93ee62f5065d31f740c7f7c1e52df282f2b75cbe9b4b66813aee"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "stopped-server-20261016T160818721.json",
+    "bytes": 149,
+    "sha256": "d203f7f81109287bb13ad39b2c383a928cf7a33a5ed2b00eff54a38f5bf65919"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "stopped-server-20261016T160823711.json",
+    "bytes": 149,
+    "sha256": "dce631bc276941f06afdd3d8ba07655af1d31feac177f94dc34f753cc7f0abf0"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "stopped-server-20261016T160829192.json",
+    "bytes": 149,
+    "sha256": "c416ca2a6bb173939246a1f36fb9a20bbf8c7a9d6c28aecf906396c662e389f6"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "stopped-server-20261016T160834043.json",
+    "bytes": 149,
+    "sha256": "a1c7233f8ec4324500b1392981693ab6d9aeb5ead4a9a5814d6e7a2f1a4f03b0"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "stopped-server-20261016T160839547.json",
+    "bytes": 149,
+    "sha256": "59b9666b9e000ae491728c89335b02c2090e18df419af428c0a1b3be7443dcc9"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "stopped-server-20261016T160844593.json",
+    "bytes": 149,
+    "sha256": "d89f31b759b22e706577650f26400d09d5b059711daf86e3f3da3f61bf25a3bb"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "stopped-server-20261016T160850379.json",
+    "bytes": 148,
+    "sha256": "15609b011365f34ae192595e98ebd0e916c6f7c32f56aedb1ad284f0be18459e"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "stopped-server-20261016T160855747.json",
+    "bytes": 149,
+    "sha256": "338d7065a8292c41e005be906a7440070f6743e996ba33bd759d0f9948dd43c0"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "stopped-server-20261016T160901731.json",
+    "bytes": 149,
+    "sha256": "3da535746f4f94e420fd3733b8adedd3d3e327902cf57ea504362c54d13f6154"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "stopped-server-20261016T160906874.json",
+    "bytes": 149,
+    "sha256": "5b0669f1309f9bf12e387c89167b1e9ec64b15791b67789170f6a66e857ba091"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "stopped-server-20261016T160912352.json",
+    "bytes": 149,
+    "sha256": "b2bdc0252734432360b2dc4404ea26a74685185ebedd297070f16633d3663526"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "stopped-server-20261016T160917780.json",
+    "bytes": 148,
+    "sha256": "0d260b23f0237b7a1482be7b5a2c552824d00ec8a8f5d61f680775361820f870"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "stopped-server-20261016T160923285.json",
+    "bytes": 148,
+    "sha256": "e43f16ae09608638024679b842c0a069c2f382c037fe02efad05180805016e3a"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "stopped-server-20261016T160928365.json",
+    "bytes": 149,
+    "sha256": "43ceab7c2e7f08f6c9adca98daea2407da31117d616fc0fe44ecb515a55bb257"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "stopped-server-20261016T160933254.json",
+    "bytes": 148,
+    "sha256": "43584702949981651453285e52058f0e9d052a21fd10a153f5e6f66595338669"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "stopped-server-20261016T160938866.json",
+    "bytes": 149,
+    "sha256": "a0d9ae5991ddc0c98415abb739a6bf8b58acb2f87cb2e7edbeaff4c5da86f5c9"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "stopped-server-20261016T160943928.json",
+    "bytes": 149,
+    "sha256": "48b67d56dbd1f6cdcaf521c55ca236fe2cf4d66330029b0ca47399b1cb6f8fee"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "stopped-server-20261016T160957185.json",
+    "bytes": 148,
+    "sha256": "49e33eeb41498edadddc84fce421603ca451975b7c9cb520d1aece2191699f5d"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\restore-consistency-20261017-exact",
+    "path": "ui-export.json",
+    "bytes": 3640,
+    "sha256": "361f0f5109ab4c78688d42ed18f7686bb57702b108419a83e39027ccea9a60c0"
+  }
+]

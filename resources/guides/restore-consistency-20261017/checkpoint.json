@@ -1,0 +1,48 @@
+{
+  "status": "DEV_VERIFIED_RESTORE_CONSISTENCY",
+  "baseline": "2c40677a913ce57f91e413924bf9dd31867efddf",
+  "version": "0.2.10",
+  "initialDirty": false,
+  "at": "2026-10-16T16:16:09.921856+00:00",
+  "next": "User review or explicit commit/push; independent QA, installation and release remain separate.",
+  "currentHead": "2c40677a913ce57f91e413924bf9dd31867efddf",
+  "uncommitted": true,
+  "nativeSha256": "2526c26ee8eb1fc0747afb86fb0365658de3be09afa11386cc5e30054b9657b1",
+  "adminBuildId": "AAuZewU8N5ouOaYkn_AvI",
+  "debug": {
+    "pass": 1003,
+    "ignored": 28
+  },
+  "release": {
+    "pass": 1003,
+    "ignored": 28
+  },
+  "adminTests": 265,
+  "currentBuildCases": 17,
+  "priorArtifacts": 7445,
+  "priorEvidence": 129,
+  "shutdown": {
+    "at": "2026-10-16T16:11:03.1586553Z",
+    "postgisOwnershipChecked": true,
+    "pass": true,
+    "fixturesPreserved": true,
+    "operationalDataUsed": false,
+    "servicesInstalled": false,
+    "portsClosed": [
+      3297,
+      6898,
+      6899,
+      5579
+    ]
+  },
+  "previousCurrentBuildCasesHistorical": 16,
+  "rowEncoding": "postgres-record-text-v2",
+  "manifestVersion": 2,
+  "manifests": {
+    "sources": 1126,
+    "artifacts": 6831,
+    "evidence": 266,
+    "gates": 45,
+    "harness": 18
+  }
+}
