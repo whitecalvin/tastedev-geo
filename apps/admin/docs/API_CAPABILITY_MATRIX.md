@@ -67,3 +67,5 @@
 ## Recovery maintenance extension — 2026-10-16
 
 `GET/POST /api/tastegeo/features/recovery` is administrator-only. Native uses its existing feature-edit broker in recovery mode, requires the administrator role and normal WFS authorization, and never executes the descriptor. Revision CAS, owner/connection/layer status binding, durable DB state/audit, and explicit verify/resume apply to the configured single-DB profile. This is a TASTEGEO extension, not GeoServer REST parity or automatic backup integrity certification. See [contract and evidence](../../../resources/guides/recovery-maintenance-20261016/RESULT.ko.md).
+
+복원 일관성 확장(0.2.10): 기존 관리자 feature recovery 경로의 capture와 외부 expectedManifest를 추가했습니다. verify/resume은 등록 대상의 명세를 재검사하며 내용 불일치는 needs_verification으로 닫힙니다. GeoServer 호환 백업 API가 아닙니다. 계약은 `resources/guides/restore-consistency-20261017/PROTOCOL.ko.md`에 기록합니다.

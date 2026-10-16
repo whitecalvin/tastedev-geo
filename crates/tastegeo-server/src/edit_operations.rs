@@ -224,7 +224,7 @@ pub(super) async fn recovery(
         match tx.edit_recovery(&command).await {
             Ok(state) => {
                 let matched = state.generation == command.external_generation;
-                let serialized = serde_json::json!({"generation":state.generation,"phase":state.phase,"revision":state.revision,"externalMatches":matched});
+                let serialized = serde_json::json!({"generation":state.generation,"phase":state.phase,"revision":state.revision,"externalMatches":matched,"manifest":state.manifest.and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok()),"manifestDigest":state.manifest_digest,"observedManifest":state.observed_manifest.and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok()),"check":state.check});
                 let finished = if command.action == "status" {
                     tx.rollback().await
                 } else {
@@ -240,6 +240,7 @@ pub(super) async fn recovery(
                 if matches!(error, tastegeo_datastore_api::StoreError::InvalidQuery) {
                     status = StatusCode::CONFLICT;
                 }
+                body = serde_json::to_vec(&serde_json::json!({"code":"RECOVERY_CHECK_UNAVAILABLE","message":"Recovery check failed; keep writes closed. Check target registration, limits, schema and database privileges; refresh status before retry."})).unwrap_or_default();
             }
         }
     }
@@ -273,7 +274,7 @@ fn recovery_command(
     let next_generation = get("x-tastegeo-recovery-generation");
     if !matches!(
         action.as_str(),
-        "status" | "begin" | "rotate" | "verify" | "resume"
+        "status" | "begin" | "capture" | "rotate" | "verify" | "resume"
     ) || (action != "status" && uuid::Uuid::parse_str(&revision).is_err())
         || (action == "rotate"
             && (next_generation.len() != 36
@@ -293,6 +294,7 @@ fn recovery_command(
             Sha256::digest(format!("{}:{owner}", principal.subject))
         ),
         external_generation: generation.to_owned(),
+        expected_manifest: get("x-tastegeo-recovery-manifest"),
     })
 }
 

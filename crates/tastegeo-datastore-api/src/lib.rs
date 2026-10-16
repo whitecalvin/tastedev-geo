@@ -2784,6 +2784,10 @@ pub struct EditRecoveryState {
     pub generation: String,
     pub phase: String,
     pub revision: String,
+    pub manifest: Option<String>,
+    pub manifest_digest: Option<String>,
+    pub observed_manifest: Option<String>,
+    pub check: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -2794,6 +2798,7 @@ pub struct EditRecoveryCommand {
     pub generation: String,
     pub actor: String,
     pub external_generation: String,
+    pub expected_manifest: String,
 }
 
 /// Private result stored alongside feature writes. Scope is never returned to a client.

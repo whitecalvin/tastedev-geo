@@ -13,14 +13,18 @@ pub(super) async fn recovery(
         .await
         .map_err(|_| StoreError::TransactionFailed)?;
     let row = client.query_one(if command.action == "status" {
-        "SELECT generation,phase,revision FROM tastegeo_edit.recovery WHERE singleton=true"
+        "SELECT generation,phase,revision,manifest,manifest_digest,observed_manifest,check_result FROM tastegeo_edit.recovery WHERE singleton=true"
     } else {
-        "SELECT generation,phase,revision FROM tastegeo_edit.recovery WHERE singleton=true FOR UPDATE"
+        "SELECT generation,phase,revision,manifest,manifest_digest,observed_manifest,check_result FROM tastegeo_edit.recovery WHERE singleton=true FOR UPDATE"
     }, &[]).await.map_err(|_| StoreError::TransactionFailed)?;
-    let state = EditRecoveryState {
+    let mut state = EditRecoveryState {
         generation: row.get(0),
         phase: row.get(1),
         revision: row.get(2),
+        manifest: row.get(3),
+        manifest_digest: row.get(4),
+        observed_manifest: row.get(5),
+        check: row.get(6),
     };
     if command.action == "status" {
         return Ok(state);
@@ -40,15 +44,36 @@ pub(super) async fn recovery(
     {
         return Err(StoreError::InvalidQuery);
     }
-    let next = transition(&state.phase, &state.generation, command)?;
-    if command.action == "verify" || command.action == "resume" {
-        client
-            .query(
-                "SELECT key,scope,digest,result FROM tastegeo_edit.operations LIMIT 0",
-                &[],
-            )
-            .await
-            .map_err(|_| StoreError::TransactionFailed)?;
+    let mut next = transition(&state.phase, &state.generation, command)?;
+    if command.action == "capture" || command.action == "verify" || command.action == "resume" {
+        let (manifest, digest) = tokio::time::timeout(
+            std::time::Duration::from_secs(20),
+            crate::recovery_manifest::snapshot(client),
+        )
+        .await
+        .map_err(|_| StoreError::TransactionFailed)??;
+        if command.action == "capture" {
+            state.manifest = Some(manifest);
+            state.manifest_digest = Some(digest);
+            state.observed_manifest = None;
+            state.check = Some("CAPTURED_KEEP_EXTERNALLY".into());
+        } else {
+            state.observed_manifest = Some(manifest.clone());
+            let result = consistency_check(
+                state.manifest.as_deref(),
+                state.manifest_digest.as_deref(),
+                &command.expected_manifest,
+                &manifest,
+                &digest,
+            );
+            state.check = Some(result.into());
+            if result != "MATCH" {
+                next = "needs_verification";
+            }
+        }
+    } else {
+        state.observed_manifest = None;
+        state.check = None;
     }
     let generation = if command.action == "rotate" {
         &command.generation
@@ -56,13 +81,43 @@ pub(super) async fn recovery(
         &state.generation
     };
     let revision = command.next_revision.clone();
-    client.execute("UPDATE tastegeo_edit.recovery SET generation=$1,phase=$2,revision=$3 WHERE singleton=true", &[generation,&next,&revision]).await.map_err(|_| StoreError::TransactionFailed)?;
+    client.execute("UPDATE tastegeo_edit.recovery SET generation=$1,phase=$2,revision=$3,manifest=$4,manifest_digest=$5,observed_manifest=$6,check_result=$7 WHERE singleton=true", &[generation,&next,&revision,&state.manifest,&state.manifest_digest,&state.observed_manifest,&state.check]).await.map_err(|_| StoreError::TransactionFailed)?;
     client.execute("INSERT INTO tastegeo_edit.recovery_events(revision,actor,action,generation,phase) VALUES($1,$2,$3,$4,$5)", &[&revision,&command.actor,&command.action,generation,&next]).await.map_err(|_| StoreError::TransactionFailed)?;
     Ok(EditRecoveryState {
         generation: generation.clone(),
         phase: next.to_owned(),
         revision,
+        manifest: state.manifest,
+        manifest_digest: state.manifest_digest,
+        observed_manifest: state.observed_manifest,
+        check: state.check,
     })
+}
+
+fn consistency_check(
+    baseline: Option<&str>,
+    captured: Option<&str>,
+    expected: &str,
+    observed: &str,
+    digest: &str,
+) -> &'static str {
+    if baseline.is_none() || captured.is_none() {
+        return "MISSING_MANIFEST";
+    }
+    if expected.len() != 64
+        || !expected
+            .bytes()
+            .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+    {
+        return "EXTERNAL_MANIFEST_REQUIRED";
+    }
+    if captured != Some(expected) {
+        return "BASELINE_MISMATCH";
+    }
+    if expected != digest || baseline != Some(observed) {
+        return "CONTENT_MISMATCH";
+    }
+    "MATCH"
 }
 
 fn transition<'a>(
@@ -72,6 +127,7 @@ fn transition<'a>(
 ) -> Result<&'a str, StoreError> {
     match command.action.as_str() {
         "begin" if phase == "normal" || phase == "verified" => Ok("maintenance"),
+        "capture" if phase == "maintenance" => Ok("maintenance"),
         "rotate" if phase == "maintenance" || phase == "needs_verification" => {
             if command.generation != generation
                 && command.generation.len() == 36
@@ -172,6 +228,30 @@ pub(super) async fn generation(client: &Client, expected: &str) -> Result<(), St
 mod recovery_tests {
     use super::*;
     #[test]
+    fn never_accepts_missing_untrusted_or_changed_snapshot() {
+        let hash = "a".repeat(64);
+        assert_eq!(
+            consistency_check(None, None, &hash, "same", &hash),
+            "MISSING_MANIFEST"
+        );
+        assert_eq!(
+            consistency_check(Some("same"), Some(&hash), "", "same", &hash),
+            "EXTERNAL_MANIFEST_REQUIRED"
+        );
+        assert_eq!(
+            consistency_check(Some("same"), Some(&hash), &"b".repeat(64), "same", &hash),
+            "BASELINE_MISMATCH"
+        );
+        assert_eq!(
+            consistency_check(Some("old"), Some(&hash), &hash, "changed", &hash),
+            "CONTENT_MISMATCH"
+        );
+        assert_eq!(
+            consistency_check(Some("same"), Some(&hash), &hash, "same", &hash),
+            "MATCH"
+        );
+    }
+    #[test]
     fn requires_rotation_verification_and_external_generation() {
         let old = "11111111-1111-4111-8111-111111111111";
         let new = "22222222-2222-4222-8222-222222222222";
@@ -182,6 +262,7 @@ mod recovery_tests {
             generation: new.into(),
             actor: "admin".into(),
             external_generation: old.into(),
+            expected_manifest: String::new(),
         };
         assert_eq!(transition("normal", old, &c).unwrap(), "maintenance");
         c.action = "resume".into();

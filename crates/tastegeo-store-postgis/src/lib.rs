@@ -26,6 +26,7 @@ use tokio_postgres::{Client, Row, RowStream};
 use zeroize::Zeroizing;
 
 mod edit_receipts;
+mod recovery_manifest;
 mod view;
 
 pub use view::{

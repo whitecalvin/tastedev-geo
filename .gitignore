@@ -65,3 +65,7 @@ hs_err_pid*.log
 # Recovery maintenance evidence.
 !/resources/guides/recovery-maintenance-20261016/
 !/resources/guides/recovery-maintenance-20261016/**
+
+# Bounded logical restore consistency evidence.
+!/resources/guides/restore-consistency-20261017/
+!/resources/guides/restore-consistency-20261017/**
