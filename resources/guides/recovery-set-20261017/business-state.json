@@ -1,0 +1,12 @@
+{
+  "keys": {
+    "workspace": "01f547b4-2f6f-4af1-bde5-c618b7ffa1a3",
+    "datastore": "8140dcd1-081f-4a33-8b2e-bb02c9eaf051",
+    "featuretype": "cb22cd32-6bff-4da5-9312-6a983207e3b9",
+    "style": "a7925435-da63-43d1-a9f7-98edb86e5cb0",
+    "apply": "0cb5ed91-c6af-4cb8-b875-7a765b386a9b"
+  },
+  "etag": "\"79f37f1b8a8daa22e9b97ac88a1a76658e29823029b4c2d1b9f013817ee2898a\"",
+  "bootstrap": true,
+  "digest": "4b539c7a5f6dbf13c28f2b00d73a2d86f7033b99e61868d348a6dac5c470402e"
+}

@@ -1,0 +1,23 @@
+{
+  "pass": true,
+  "sources": 1141,
+  "artifacts": 3735,
+  "evidence": 116,
+  "harness": 15,
+  "gates": 23,
+  "actualCases": 12,
+  "priorPreservation": {
+    "artifact-manifest.json": 3731,
+    "evidence-manifest.json": 110,
+    "harness-inputs.json": 15
+  },
+  "manifestSha256": {
+    "source-inputs.json": "c18db42f4bd614d8ba968fd7ea02d2cf2a070af49b67dfcfe307d7cd29b02aa8",
+    "artifact-manifest.json": "fc933e99e6a6babeb74a81cac4ffaffcea18c3c15f92ce319e0c2f54c2e55cb3",
+    "evidence-manifest.json": "4cbea1aa382673e72d2af14032cb92b47448a2c315cb809721fdb4cd13e627de",
+    "harness-inputs.json": "1e3c62d4a7d11bf97036267a25a6e2f7e6d877a42d2dfa1b72c946b768adb40b",
+    "gates.json": "75d2215f50e3bed12c5d3a87eec1eaf2a457691bdca8edda07ff42d17e723cdb",
+    "gate-records.json": "d7ff56385051567d88d8367e9b84b0235b091d0d720e9d7b8eca9537a4b5f3c7"
+  },
+  "at": "2026-10-17T04:15:51.093240+00:00"
+}

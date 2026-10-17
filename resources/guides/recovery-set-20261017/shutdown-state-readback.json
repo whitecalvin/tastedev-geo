@@ -1,0 +1,14 @@
+{
+  "operationalDataUsed": false,
+  "shutdownCommand": "shutdown.json",
+  "portsClosed": [
+    3308,
+    6910,
+    6911,
+    5590
+  ],
+  "at": "2026-10-17T04:07:45.9649468Z",
+  "fixturesPreserved": true,
+  "servicesInstalled": false,
+  "pass": true
+}

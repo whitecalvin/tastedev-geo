@@ -1,0 +1,17 @@
+{
+  "pass": true,
+  "sealedManifests": 6,
+  "verified": {
+    "source-inputs.json": 1141,
+    "artifact-manifest.json": 3735,
+    "evidence-manifest.json": 116,
+    "harness-inputs.json": 15,
+    "gate-records.json": 23
+  },
+  "fixtureGzipSha256": "01f1e3583ae6dd9d5a9355d8bcb11553130acc37bf3d5f96c964be358d22142f",
+  "decompressedBackupSha256": "7674b699f9cb411c95115d3d8030b916407a7edafeeac5935049ade3a513634b",
+  "localLinks": 18,
+  "newFilesWhitespace": 53,
+  "trackedWhitespace": "PASS",
+  "applicationRebuildsDuringFinalReadback": 0
+}

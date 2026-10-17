@@ -1,0 +1,18 @@
+[
+  {
+    "path": "IMPLEMENTATION_PLAN.md",
+    "sha256": "201e2f6c27849451360c97da10926ae6ab169402fbbcf5e86c385fccdd2d77d3"
+  },
+  {
+    "path": "IMPLEMENTATION_STATUS.md",
+    "sha256": "4aaeee3ae2c08d35f8a801cf7ff7e53b40663ed9d1737aff4d078eb4ea9cb838"
+  },
+  {
+    "path": "RELEASE_READINESS.md",
+    "sha256": "b7d41652e38d4cc42ba5a008cfb22a974efa7f4d2a26c7849f95148008a0c371"
+  },
+  {
+    "path": "apps/admin/IMPLEMENTATION_STATUS.md",
+    "sha256": "e109d4a157962210a161c330af6688fabdd6b24c713fa540bbdfca96967cbb94"
+  }
+]

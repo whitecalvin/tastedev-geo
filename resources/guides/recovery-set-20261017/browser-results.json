@@ -1,0 +1,139 @@
+[
+  {
+    "name": "authorization-minimum-role-and-closed-missing-anchor",
+    "pass": true,
+    "details": {
+      "check": "RECOVERY_SET_ANCHOR_REQUIRED",
+      "minimumRole": true,
+      "anonymous": 401,
+      "viewer": 403,
+      "editor": 403
+    },
+    "at": "2026-10-17T03:47:44.552Z"
+  },
+  {
+    "name": "trusted-source-capture-real-backup-and-read-only-set-tool",
+    "pass": true,
+    "details": {
+      "backupSha256": "7674b699f9cb411c95115d3d8030b916407a7edafeeac5935049ade3a513634b",
+      "setSha256": "e57dd44509ed7e8808835f28f20ed44c968da9a088861d801dfb920da54cfd82",
+      "manifest": "4b539c7a5f6dbf13c28f2b00d73a2d86f7033b99e61868d348a6dac5c470402e",
+      "sourcePreserved": "geo_set_original",
+      "wrongBytesRejected": true
+    },
+    "at": "2026-10-17T03:47:54.814Z"
+  },
+  {
+    "name": "actual-consistent-version3-restore-resume-and-save",
+    "pass": true,
+    "details": {
+      "phase": "normal",
+      "saved": 1,
+      "receipt": 1
+    },
+    "at": "2026-10-17T03:48:06.767Z"
+  },
+  {
+    "name": "tampered-missing-set-wrong-backup-and-recapture-denied",
+    "pass": true,
+    "details": {
+      "missing": "RECOVERY_SET_REQUIRED",
+      "tampered": "RECOVERY_SET_UNTRUSTED",
+      "backup": "BACKUP_CONFIRMATION_REQUIRED",
+      "capture": "SOURCE_CAPTURE_FORBIDDEN"
+    },
+    "at": "2026-10-17T03:48:15.508Z"
+  },
+  {
+    "name": "restored-baseline-does-not-match-trusted-set",
+    "pass": true,
+    "details": {
+      "check": "RECOVERY_SET_BASELINE_MISMATCH"
+    },
+    "at": "2026-10-17T03:48:22.893Z"
+  },
+  {
+    "name": "actual-restore-data-and-receipt-inconsistency-refuses-resume",
+    "pass": true,
+    "details": [
+      {
+        "kind": "data",
+        "check": "CONTENT_MISMATCH"
+      },
+      {
+        "kind": "receipt",
+        "check": "CONTENT_MISMATCH"
+      }
+    ],
+    "at": "2026-10-17T03:48:47.463Z"
+  },
+  {
+    "name": "actual-restore-catalog-inconsistency-refuses-resume",
+    "pass": true,
+    "details": {
+      "check": "CATALOG_CHANGED"
+    },
+    "at": "2026-10-17T03:48:59.854Z"
+  },
+  {
+    "name": "lost-confirmation-response-and-restart-recover-durable-state",
+    "pass": true,
+    "details": {
+      "lostResponse": 503,
+      "check": "BACKUP_CONFIRMED",
+      "confirmedAfterRestart": true
+    },
+    "at": "2026-10-17T03:49:11.619Z"
+  },
+  {
+    "name": "process-stop-before-commit-remains-closed-and-can-retry",
+    "pass": true,
+    "details": {
+      "response": 503,
+      "unchangedRevision": true,
+      "retryConfirmed": true
+    },
+    "at": "2026-10-17T03:52:51.695Z"
+  },
+  {
+    "name": "two-browser-concurrent-resume-and-old-generation-refusal",
+    "pass": true,
+    "details": {
+      "resume": [
+        200,
+        409
+      ],
+      "oldGeneration": 409
+    },
+    "at": "2026-10-17T03:53:16.332Z"
+  },
+  {
+    "name": "admin-file-hash-confirm-progress-and-theme-narrow",
+    "pass": true,
+    "details": {
+      "browserBackupHash": "7674b699f9cb411c95115d3d8030b916407a7edafeeac5935049ade3a513634b",
+      "durableAfterReload": true,
+      "captures": [
+        {
+          "theme": "light",
+          "sha256": "300c14197084593c5e5fd717c485fa60624661e7553197a01d7f9a97516c8a65"
+        },
+        {
+          "theme": "dark",
+          "sha256": "fc0fd34333aa0b15108de696638e7e2883459cfe3a2d771973f98b853d9299cc"
+        }
+      ],
+      "width": 390
+    },
+    "at": "2026-10-17T03:53:31.579Z"
+  },
+  {
+    "name": "changed-external-anchor-blocks-already-verified-resume",
+    "pass": true,
+    "details": {
+      "check": "RECOVERY_SET_UNTRUSTED",
+      "setTrusted": false
+    },
+    "at": "2026-10-17T03:58:29.161Z"
+  }
+]
