@@ -46,29 +46,41 @@ pub(super) async fn recovery(
     }
     let mut next = transition(&state.phase, &state.generation, command)?;
     if command.action == "capture" || command.action == "verify" || command.action == "resume" {
-        let (manifest, digest) = tokio::time::timeout(
+        let (manifest, digest, coverage) = tokio::time::timeout(
             std::time::Duration::from_secs(20),
-            crate::recovery_manifest::snapshot(client),
+            crate::recovery_manifest::snapshot(client, command),
         )
         .await
         .map_err(|_| StoreError::TransactionFailed)??;
-        if command.action == "capture" {
+        if command.action == "capture" && coverage == "MATCH" {
             state.manifest = Some(manifest);
             state.manifest_digest = Some(digest);
             state.observed_manifest = None;
             state.check = Some("CAPTURED_KEEP_EXTERNALLY".into());
         } else {
             state.observed_manifest = Some(manifest.clone());
-            let result = consistency_check(
+            let mut result = consistency_check(
                 state.manifest.as_deref(),
                 state.manifest_digest.as_deref(),
                 &command.expected_manifest,
                 &manifest,
                 &digest,
             );
+            if coverage != "MATCH" {
+                result = &coverage;
+            } else if result == "CONTENT_MISMATCH" {
+                let same: bool = client.query_one("SELECT ($1::text::jsonb->'catalog') IS NOT DISTINCT FROM ($2::text::jsonb->'catalog')", &[&state.manifest, &manifest]).await.map_err(|_| StoreError::TransactionFailed)?.get(0);
+                if !same {
+                    result = "CATALOG_CHANGED";
+                }
+            }
             state.check = Some(result.into());
             if result != "MATCH" {
-                next = "needs_verification";
+                next = if command.action == "capture" {
+                    "maintenance"
+                } else {
+                    "needs_verification"
+                };
             }
         }
     } else {
@@ -263,6 +275,9 @@ mod recovery_tests {
             actor: "admin".into(),
             external_generation: old.into(),
             expected_manifest: String::new(),
+            catalog: "{}".into(),
+            required_targets: Vec::new(),
+            catalog_error: None,
         };
         assert_eq!(transition("normal", old, &c).unwrap(), "maintenance");
         c.action = "resume".into();

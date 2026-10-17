@@ -11,7 +11,10 @@ fn ident(value: &str) -> String {
 }
 
 /// Lock in a deterministic order before reading any content. Requires SELECT only.
-pub(super) async fn snapshot(client: &Client) -> Result<(String, String), StoreError> {
+pub(super) async fn snapshot(
+    client: &Client,
+    command: &tastegeo_datastore_api::EditRecoveryCommand,
+) -> Result<(String, String, String), StoreError> {
     client.batch_execute("SET LOCAL timezone='UTC'; SET LOCAL datestyle='ISO, YMD'; SET LOCAL extra_float_digits=3; SET LOCAL bytea_output='hex'").await.map_err(failed)?;
     // Registration and logical identity are immutable to the application role.
     client
@@ -51,11 +54,32 @@ pub(super) async fn snapshot(client: &Client) -> Result<(String, String), StoreE
             return Err(StoreError::InvalidQuery);
         }
     }
+    let missing: Vec<String> = command
+        .required_targets
+        .iter()
+        .map(|(schema, table)| format!("{}.{}", ident(schema), ident(table)))
+        .filter(|name| !names.contains(name))
+        .collect();
+    let coverage = command.catalog_error.clone().unwrap_or_else(|| {
+        if missing.is_empty() {
+            "MATCH".into()
+        } else {
+            "TARGETS_MISSING".into()
+        }
+    });
+    let missing_json: String = client
+        .query_one(
+            "SELECT coalesce(jsonb_agg(v),'[]')::text FROM unnest($1::text[]) v",
+            &[&missing],
+        )
+        .await
+        .map_err(failed)?
+        .get(0);
     let mut targets = Vec::new();
     for table in names {
         targets.push(table_snapshot(client, &table).await?);
     }
-    let manifest: String = client.query_one("SELECT jsonb_build_object('version',2,'rowEncoding','postgres-record-text-v2','databaseIdentity',$1::text,'targets',$2::text::jsonb)::text", &[&identity,&format!("[{}]",targets.join(","))]).await.map_err(failed)?.get(0);
+    let manifest: String = client.query_one("SELECT jsonb_build_object('version',3,'catalog',$3::text::jsonb,'coverageMissing',$4::text::jsonb,'rowEncoding','postgres-record-text-v2','databaseIdentity',$1::text,'targets',$2::text::jsonb)::text", &[&identity,&format!("[{}]",targets.join(",")),&command.catalog,&missing_json]).await.map_err(failed)?.get(0);
     if manifest.len() > 262_144 {
         return Err(StoreError::InvalidQuery);
     }
@@ -67,7 +91,7 @@ pub(super) async fn snapshot(client: &Client) -> Result<(String, String), StoreE
         .await
         .map_err(failed)?
         .get(0);
-    Ok((manifest, digest))
+    Ok((manifest, digest, coverage))
 }
 
 async fn table_snapshot(client: &Client, table: &str) -> Result<String, StoreError> {

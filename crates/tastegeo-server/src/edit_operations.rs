@@ -29,15 +29,8 @@ pub(super) async fn handle(
     else {
         return StatusCode::BAD_REQUEST.into_response();
     };
-    let mode = match headers
-        .get("x-tastegeo-edit-mode")
-        .and_then(|s| s.to_str().ok())
-    {
-        Some("lookup") => 1,
-        Some("generation") => 2,
-        Some("recovery") => 3,
-        Some("execute") => 0,
-        _ => return StatusCode::BAD_REQUEST.into_response(),
+    let Some(mode) = edit_mode(&headers) else {
+        return StatusCode::BAD_REQUEST.into_response();
     };
     // Kept in operator configuration outside the restored database backup.
     let Ok(generation) = std::env::var("TASTEGEO_EDIT_RECOVERY_GENERATION") else {
@@ -54,6 +47,12 @@ pub(super) async fn handle(
     {
         return (StatusCode::CONFLICT, "EDIT_GENERATION_MISMATCH").into_response();
     }
+    let gate = Arc::clone(&state.catalog_mutation_gate);
+    let catalog_guard = if mode == 3 {
+        Some(gate.lock_owned().await)
+    } else {
+        None
+    };
     let control = if mode == 3 {
         match recovery_command(&principal, &headers, &generation, owner) {
             Ok(command) => Some(command),
@@ -98,7 +97,7 @@ pub(super) async fn handle(
         ),
     );
     let mut response = if let Some(command) = control {
-        CONTROL.scope(command, dispatch).await
+        detached_recovery(command, dispatch, catalog_guard).await
     } else {
         dispatch.await
     };
@@ -107,6 +106,36 @@ pub(super) async fn handle(
         axum::http::HeaderValue::from_static("no-store"),
     );
     response
+}
+
+fn edit_mode(headers: &HeaderMap) -> Option<u8> {
+    match headers
+        .get("x-tastegeo-edit-mode")
+        .and_then(|value| value.to_str().ok())
+    {
+        Some("lookup") => Some(1),
+        Some("generation") => Some(2),
+        Some("recovery") => Some(3),
+        Some("execute") => Some(0),
+        _ => None,
+    }
+}
+
+// Keep the lease through COMMIT even when the caller drops its join handle.
+async fn detached_recovery(
+    command: tastegeo_datastore_api::EditRecoveryCommand,
+    dispatch: impl std::future::Future<Output = Response> + Send + 'static,
+    lease: Option<tokio::sync::OwnedMutexGuard<()>>,
+) -> Response {
+    match tokio::spawn(async move {
+        let _lease = lease;
+        CONTROL.scope(command, dispatch).await
+    })
+    .await
+    {
+        Ok(response) => response,
+        Err(_) => StatusCode::SERVICE_UNAVAILABLE.into_response(),
+    }
 }
 
 pub(super) async fn lookup(
@@ -295,6 +324,9 @@ fn recovery_command(
         ),
         external_generation: generation.to_owned(),
         expected_manifest: get("x-tastegeo-recovery-manifest"),
+        catalog: "{}".into(),
+        required_targets: Vec::new(),
+        catalog_error: Some("CATALOG_UNAVAILABLE".into()),
     })
 }
 

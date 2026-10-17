@@ -69,3 +69,7 @@ hs_err_pid*.log
 # Bounded logical restore consistency evidence.
 !/resources/guides/restore-consistency-20261017/
 !/resources/guides/restore-consistency-20261017/**
+
+# Catalog recovery coverage evidence.
+!/resources/guides/recovery-coverage-20261017/
+!/resources/guides/recovery-coverage-20261017/**

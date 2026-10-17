@@ -13,3 +13,10 @@ test('every failed consistency result gives a concrete action and keeps writes c
   assert.match(recoveryCheckMessage('EXTERNAL_MANIFEST_REQUIRED'),/외부/);
   assert.match(recoveryCheckMessage('future-code'),/재개하지/);
 });
+
+test('catalog and missing registration are reported without row contents or credentials',()=>{
+ const before:RecoveryManifest={...base,catalog:{fingerprint:'old',layers:[]}};
+ const after:RecoveryManifest={...base,catalog:{fingerprint:'new',layers:[]},coverageMissing:['"public"."new_points"']};
+ assert.deepEqual(changedRecoveryTargets(before,after),['catalog','"public"."new_points"']);
+ for(const code of ['TARGETS_MISSING','CATALOG_CHANGED','CATALOG_UNAVAILABLE','CATALOG_CONNECTION_SCOPE_UNSUPPORTED'])assert.match(recoveryCheckMessage(code),/확인|등록|복원/);
+});

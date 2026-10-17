@@ -941,7 +941,9 @@ struct RuntimeSnapshot {
 }
 
 pub struct ReloadableOwsHandler {
-    active: std::sync::RwLock<RuntimeSnapshot>,
+    /// Shared by REST mutation, recovery and asynchronous data-directory reload.
+    mutation_gate: Arc<Mutex<()>>,
+    active: Arc<std::sync::RwLock<RuntimeSnapshot>>,
     durable_store: Option<DurableRestStateStore>,
     /// Layer data-access rules. Locked after `active` whenever both are held.
     layer_rules: std::sync::RwLock<tastegeo_security::LayerRules>,
@@ -991,11 +993,12 @@ impl ReloadableOwsHandler {
     #[must_use]
     pub fn new(initial: Arc<dyn OwsHandler>) -> Self {
         Self {
-            active: std::sync::RwLock::new(RuntimeSnapshot {
+            mutation_gate: Arc::new(Mutex::new(())),
+            active: Arc::new(std::sync::RwLock::new(RuntimeSnapshot {
                 handler: initial,
                 catalog: None,
                 generation: 0,
-            }),
+            })),
             durable_store: None,
             layer_rules: std::sync::RwLock::default(),
             security: Arc::default(),
@@ -1008,11 +1011,12 @@ impl ReloadableOwsHandler {
         catalog: tastegeo_catalog::Catalog,
     ) -> Self {
         Self {
-            active: std::sync::RwLock::new(RuntimeSnapshot {
+            mutation_gate: Arc::new(Mutex::new(())),
+            active: Arc::new(std::sync::RwLock::new(RuntimeSnapshot {
                 handler: initial,
                 catalog: Some(Arc::new(catalog)),
                 generation: 0,
-            }),
+            })),
             durable_store: None,
             layer_rules: std::sync::RwLock::default(),
             security: Arc::default(),
@@ -3615,6 +3619,20 @@ impl OwsHandler for ReloadableOwsHandler {
         body: &[u8],
         principal: Option<&Principal>,
     ) -> Result<OwsServiceResponse, OgcException> {
+        if let (Ok(command), Ok(intent)) = (
+            edit_operations::CONTROL.try_with(Clone::clone),
+            edit_operations::INTENT.try_with(Clone::clone),
+        ) {
+            return recovery_catalog::dispatch(
+                Arc::clone(&self.active),
+                context.clone(),
+                body.to_vec(),
+                principal.cloned(),
+                command,
+                intent,
+            )
+            .await;
+        }
         self.snapshot().handle(context, body, principal).await
     }
 
@@ -10233,6 +10251,7 @@ async fn reload_ows_from_data_dir_with_lock_backend(
     limits: &OwsBootstrapLimits,
     backends: RuntimeBackends,
 ) -> Result<OwsReloadReport, BootstrapError> {
+    let _guard = target.mutation_gate.lock().await;
     let previous_catalog = target.catalog_snapshot().map(|(_, catalog)| catalog);
     let tile_cache = backends.tile_cache.clone();
     let bootstrap = bootstrap_ows_from_data_dir_with_runtime_backends(
@@ -12580,6 +12599,7 @@ impl AppState {
 
     #[must_use]
     pub fn with_rest_catalog(mut self, catalog: Arc<ReloadableOwsHandler>) -> Self {
+        self.catalog_mutation_gate = Arc::clone(&catalog.mutation_gate);
         self.rest_catalog = Some(catalog);
         self
     }
@@ -13809,6 +13829,7 @@ macro_rules! rest_principal {
 
 mod edit_operations;
 pub mod publication_operations;
+mod recovery_catalog;
 
 /// `POST …/datastores/{store}/sqlview-preview.json` (a TASTEGEO addition): runs a SQL view of a
 /// `PostGIS` store with its default parameters and returns its columns and first ten rows, so an

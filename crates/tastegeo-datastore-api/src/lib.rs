@@ -2799,6 +2799,10 @@ pub struct EditRecoveryCommand {
     pub actor: String,
     pub external_generation: String,
     pub expected_manifest: String,
+    /// Server-derived catalog only; never accepted from HTTP headers.
+    pub catalog: String,
+    pub required_targets: Vec<(String, String)>,
+    pub catalog_error: Option<String>,
 }
 
 /// Private result stored alongside feature writes. Scope is never returned to a client.

@@ -29,6 +29,8 @@ export function RecoveryMaintenance({owner,layer}:{owner:string;layer:string}) {
     {state?<><p className="break-all" role="status">{t(labels[state.phase]??state.phase)} · {state.generation} · {t(state.externalMatches?'외부 세대 일치':'외부 세대 불일치')}</p>
     {state.check?<Notice tone={state.check==='MATCH'?'ok':'warning'}>{t(recoveryCheckMessage(state.check))}</Notice>:null}
     {state.manifestDigest?<><p className="break-all">SHA-256: {state.manifestDigest}</p><button type="button" className={buttonClass} onClick={download}>{t('점검 명세 내려받기')}</button><ul className="list-inside list-disc break-all">{state.manifest?.targets.map(target=><li key={target.table}>{target.table} · {target.rows}</li>)}</ul></>:null}
+    {state.observedManifest?.coverageMissing?.length?<p className="break-all" role="alert">{t('보호 대상 등록 누락')}: {state.observedManifest.coverageMissing.join(', ')}</p>:null}
+    {state.observedManifest?.catalog?.layers.length?<ul className="list-inside list-disc break-all">{state.observedManifest.catalog.layers.map(item=><li key={item.layer}>{item.layer} → {item.schema}.{item.table}</li>)}</ul>:null}
     {changes.length?<p className="break-all" role="alert">{t('불일치 대상')}: {changes.join(', ')}</p>:null}
     <div className="flex flex-wrap gap-2">
       {state.phase==='normal'||state.phase==='verified'?<button type="button" className={buttonClass} disabled={busy} onClick={()=>void run('begin')}>{t('쓰기 중단')}</button>:null}
