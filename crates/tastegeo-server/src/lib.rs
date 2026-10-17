@@ -13830,6 +13830,7 @@ macro_rules! rest_principal {
 mod edit_operations;
 pub mod publication_operations;
 mod recovery_catalog;
+mod recovery_set;
 
 /// `POST …/datastores/{store}/sqlview-preview.json` (a TASTEGEO addition): runs a SQL view of a
 /// `PostGIS` store with its default parameters and returns its columns and first ten rows, so an

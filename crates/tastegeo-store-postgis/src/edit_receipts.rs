@@ -7,25 +7,11 @@ pub(super) async fn recovery(
     client: &Client,
     command: &tastegeo_datastore_api::EditRecoveryCommand,
 ) -> Result<tastegeo_datastore_api::EditRecoveryState, StoreError> {
-    use tastegeo_datastore_api::EditRecoveryState;
     client
         .batch_execute("SET LOCAL lock_timeout='5s'; SET LOCAL statement_timeout='10s'")
         .await
         .map_err(|_| StoreError::TransactionFailed)?;
-    let row = client.query_one(if command.action == "status" {
-        "SELECT generation,phase,revision,manifest,manifest_digest,observed_manifest,check_result FROM tastegeo_edit.recovery WHERE singleton=true"
-    } else {
-        "SELECT generation,phase,revision,manifest,manifest_digest,observed_manifest,check_result FROM tastegeo_edit.recovery WHERE singleton=true FOR UPDATE"
-    }, &[]).await.map_err(|_| StoreError::TransactionFailed)?;
-    let mut state = EditRecoveryState {
-        generation: row.get(0),
-        phase: row.get(1),
-        revision: row.get(2),
-        manifest: row.get(3),
-        manifest_digest: row.get(4),
-        observed_manifest: row.get(5),
-        check: row.get(6),
-    };
+    let mut state = load_state(client, command.action == "status").await?;
     if command.action == "status" {
         return Ok(state);
     }
@@ -45,7 +31,19 @@ pub(super) async fn recovery(
         return Err(StoreError::InvalidQuery);
     }
     let mut next = transition(&state.phase, &state.generation, command)?;
-    if command.action == "capture" || command.action == "verify" || command.action == "resume" {
+    let set_error = crate::recovery_sets::prepare(client, &mut state, command).await?;
+    if let Some(error) = set_error {
+        next = if command.action == "resume" || command.action == "verify" {
+            "needs_verification"
+        } else {
+            "maintenance"
+        };
+        state.check = Some(error.into());
+        state.observed_manifest = None;
+    } else if command.action == "capture"
+        || command.action == "verify"
+        || command.action == "resume"
+    {
         let (manifest, digest, coverage) = tokio::time::timeout(
             std::time::Duration::from_secs(20),
             crate::recovery_manifest::snapshot(client, command),
@@ -85,17 +83,17 @@ pub(super) async fn recovery(
         }
     } else {
         state.observed_manifest = None;
-        state.check = None;
+        state.check = (command.action == "confirm_restore").then(|| "BACKUP_CONFIRMED".into());
     }
-    let generation = if command.action == "rotate" {
+    let generation = if command.action == "rotate" && set_error.is_none() {
         &command.generation
     } else {
         &state.generation
     };
     let revision = command.next_revision.clone();
-    client.execute("UPDATE tastegeo_edit.recovery SET generation=$1,phase=$2,revision=$3,manifest=$4,manifest_digest=$5,observed_manifest=$6,check_result=$7 WHERE singleton=true", &[generation,&next,&revision,&state.manifest,&state.manifest_digest,&state.observed_manifest,&state.check]).await.map_err(|_| StoreError::TransactionFailed)?;
+    client.execute("UPDATE tastegeo_edit.recovery SET generation=$1,phase=$2,revision=$3,manifest=$4,manifest_digest=$5,observed_manifest=$6,check_result=$7,recovery_set=$8,restore_confirmed=$9 WHERE singleton=true", &[generation,&next,&revision,&state.manifest,&state.manifest_digest,&state.observed_manifest,&state.check,&state.recovery_set,&state.restore_confirmed]).await.map_err(|_| StoreError::TransactionFailed)?;
     client.execute("INSERT INTO tastegeo_edit.recovery_events(revision,actor,action,generation,phase) VALUES($1,$2,$3,$4,$5)", &[&revision,&command.actor,&command.action,generation,&next]).await.map_err(|_| StoreError::TransactionFailed)?;
-    Ok(EditRecoveryState {
+    Ok(tastegeo_datastore_api::EditRecoveryState {
         generation: generation.clone(),
         phase: next.to_owned(),
         revision,
@@ -103,6 +101,30 @@ pub(super) async fn recovery(
         manifest_digest: state.manifest_digest,
         observed_manifest: state.observed_manifest,
         check: state.check,
+        recovery_set: state.recovery_set,
+        restore_confirmed: state.restore_confirmed,
+    })
+}
+
+async fn load_state(
+    client: &Client,
+    readonly: bool,
+) -> Result<tastegeo_datastore_api::EditRecoveryState, StoreError> {
+    let row = client.query_one(if readonly {
+        "SELECT generation,phase,revision,manifest,manifest_digest,observed_manifest,check_result,recovery_set,restore_confirmed FROM tastegeo_edit.recovery WHERE singleton=true"
+    } else {
+        "SELECT generation,phase,revision,manifest,manifest_digest,observed_manifest,check_result,recovery_set,restore_confirmed FROM tastegeo_edit.recovery WHERE singleton=true FOR UPDATE"
+    }, &[]).await.map_err(|_| StoreError::TransactionFailed)?;
+    Ok(tastegeo_datastore_api::EditRecoveryState {
+        generation: row.get(0),
+        phase: row.get(1),
+        revision: row.get(2),
+        manifest: row.get(3),
+        manifest_digest: row.get(4),
+        observed_manifest: row.get(5),
+        check: row.get(6),
+        recovery_set: row.get(7),
+        restore_confirmed: row.get(8),
     })
 }
 
@@ -139,7 +161,7 @@ fn transition<'a>(
 ) -> Result<&'a str, StoreError> {
     match command.action.as_str() {
         "begin" if phase == "normal" || phase == "verified" => Ok("maintenance"),
-        "capture" if phase == "maintenance" => Ok("maintenance"),
+        "capture" | "confirm_restore" if phase == "maintenance" => Ok("maintenance"),
         "rotate" if phase == "maintenance" || phase == "needs_verification" => {
             if command.generation != generation
                 && command.generation.len() == 36
@@ -275,6 +297,10 @@ mod recovery_tests {
             actor: "admin".into(),
             external_generation: old.into(),
             expected_manifest: String::new(),
+            recovery_set: String::new(),
+            trusted_set_digest: String::new(),
+            observed_backup_digest: String::new(),
+            restore_completed: false,
             catalog: "{}".into(),
             required_targets: Vec::new(),
             catalog_error: None,

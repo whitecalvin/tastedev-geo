@@ -73,3 +73,7 @@ hs_err_pid*.log
 # Catalog recovery coverage evidence.
 !/resources/guides/recovery-coverage-20261017/
 !/resources/guides/recovery-coverage-20261017/**
+
+# Recovery set source-bound evidence.
+!/resources/guides/recovery-set-20261017/
+!/resources/guides/recovery-set-20261017/**

@@ -27,6 +27,7 @@ use zeroize::Zeroizing;
 
 mod edit_receipts;
 mod recovery_manifest;
+mod recovery_sets;
 mod view;
 
 pub use view::{

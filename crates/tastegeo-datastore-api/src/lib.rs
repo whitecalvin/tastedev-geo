@@ -2788,6 +2788,8 @@ pub struct EditRecoveryState {
     pub manifest_digest: Option<String>,
     pub observed_manifest: Option<String>,
     pub check: Option<String>,
+    pub recovery_set: Option<String>,
+    pub restore_confirmed: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -2799,6 +2801,11 @@ pub struct EditRecoveryCommand {
     pub actor: String,
     pub external_generation: String,
     pub expected_manifest: String,
+    pub recovery_set: String,
+    /// Trusted operator setting outside the restored database.
+    pub trusted_set_digest: String,
+    pub observed_backup_digest: String,
+    pub restore_completed: bool,
     /// Server-derived catalog only; never accepted from HTTP headers.
     pub catalog: String,
     pub required_targets: Vec<(String, String)>,

@@ -253,7 +253,7 @@ pub(super) async fn recovery(
         match tx.edit_recovery(&command).await {
             Ok(state) => {
                 let matched = state.generation == command.external_generation;
-                let serialized = serde_json::json!({"generation":state.generation,"phase":state.phase,"revision":state.revision,"externalMatches":matched,"manifest":state.manifest.and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok()),"manifestDigest":state.manifest_digest,"observedManifest":state.observed_manifest.and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok()),"check":state.check});
+                let serialized = serde_json::json!({"generation":state.generation,"phase":state.phase,"revision":state.revision,"externalMatches":matched,"manifestText":state.manifest.clone(),"manifest":state.manifest.and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok()),"manifestDigest":state.manifest_digest,"observedManifest":state.observed_manifest.and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok()),"check":state.check,"recoverySet":state.recovery_set.as_ref().and_then(|s|serde_json::from_str::<serde_json::Value>(s).ok()),"restoreConfirmed":state.restore_confirmed,"setTrusted":state.recovery_set.as_ref().is_some_and(|s|format!("{:x}",Sha256::digest(s.as_bytes()))==command.trusted_set_digest),"setAnchorConfigured":!command.trusted_set_digest.is_empty()});
                 let finished = if command.action == "status" {
                     tx.rollback().await
                 } else {
@@ -303,7 +303,7 @@ fn recovery_command(
     let next_generation = get("x-tastegeo-recovery-generation");
     if !matches!(
         action.as_str(),
-        "status" | "begin" | "capture" | "rotate" | "verify" | "resume"
+        "status" | "begin" | "capture" | "confirm_restore" | "rotate" | "verify" | "resume"
     ) || (action != "status" && uuid::Uuid::parse_str(&revision).is_err())
         || (action == "rotate"
             && (next_generation.len() != 36
@@ -324,6 +324,10 @@ fn recovery_command(
         ),
         external_generation: generation.to_owned(),
         expected_manifest: get("x-tastegeo-recovery-manifest"),
+        recovery_set: crate::recovery_set::decode(headers)?,
+        trusted_set_digest: std::env::var("TASTEGEO_EDIT_RECOVERY_SET_SHA256").unwrap_or_default(),
+        observed_backup_digest: get("x-tastegeo-recovery-backup"),
+        restore_completed: get("x-tastegeo-recovery-restored") == "yes",
         catalog: "{}".into(),
         required_targets: Vec::new(),
         catalog_error: Some("CATALOG_UNAVAILABLE".into()),
