@@ -1,0 +1,37 @@
+{
+  "processes": [
+    {
+      "name": "server",
+      "file": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017\\payload\\tastegeo-server.exe",
+      "args": [],
+      "pid": 13832,
+      "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017"
+    },
+    {
+      "name": "proxy",
+      "file": "C:\\Program Files\\nodejs\\node.exe",
+      "args": [
+        "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\guides\\recovery-coverage-20261017\\proxy.mjs"
+      ],
+      "pid": 48124,
+      "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017"
+    },
+    {
+      "name": "admin",
+      "file": "C:\\Program Files\\nodejs\\node.exe",
+      "args": [
+        "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\apps\\admin\\.runtime\\recovery-coverage-20261017\\standalone\\server.cjs"
+      ],
+      "pid": 49180,
+      "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\apps\\admin\\.runtime\\recovery-coverage-20261017\\standalone"
+    }
+  ],
+  "nativeSha256": "ce655bad68574a84edd576b487eed703af110a7b4af83b3fd40920ccebe33920",
+  "nativeVersion": "0.2.11",
+  "lockBackend": "PostGIS edit_locks.qa",
+  "adminEntry": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\apps\\admin\\.runtime\\recovery-coverage-20261017\\standalone\\server.cjs",
+  "adminEntrySha256": "bef5b3b3e113bf5c84777d671c306c007e2be3d4bc3df716965e9008db140024",
+  "operationalDataUsed": false,
+  "generation": "11111111-1111-4111-8111-111111111111",
+  "database": "geo_coverage_owner"
+}

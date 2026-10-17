@@ -1,0 +1,484 @@
+[
+  {
+    "name": "admin-build",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "node_modules/next/dist/bin/next",
+      "build"
+    ],
+    "snapshots": [],
+    "started": "2026-10-16T23:47:52.510Z",
+    "ended": "2026-10-16T23:48:46.607Z",
+    "exit": 0,
+    "sha256": "c1ae9185988849148570cc975cc18409ce836406bf943a727dde778ca2fef3ab"
+  },
+  {
+    "name": "admin-hardlink-retry",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "--import",
+      "tsx",
+      "--test",
+      "tests/feature-save-intent.test.ts"
+    ],
+    "snapshots": [],
+    "started": "2026-10-16T23:47:52.027Z",
+    "ended": "2026-10-16T23:47:52.419Z",
+    "exit": 0,
+    "sha256": "35f587399f97512d5aa4306db6d8fc8f692b0ff387fa5f3e511db285a46be767"
+  },
+  {
+    "name": "admin-lint",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "node_modules/eslint/bin/eslint.js",
+      ".",
+      "--ignore-pattern",
+      ".runtime",
+      "--ignore-pattern",
+      ".next",
+      "--ignore-pattern",
+      ".next-verify",
+      "--ignore-pattern",
+      ".next-e2e",
+      "--ignore-pattern",
+      "test-results",
+      "--ignore-pattern",
+      "playwright-report"
+    ],
+    "snapshots": [],
+    "started": "2026-10-16T23:47:21.876Z",
+    "ended": "2026-10-16T23:47:49.842Z",
+    "exit": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "name": "admin-server-tests",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "--conditions=react-server",
+      "--import",
+      "tsx",
+      "--test",
+      "tests/server/*.test.ts"
+    ],
+    "snapshots": [],
+    "started": "2026-10-16T23:47:21.189Z",
+    "ended": "2026-10-16T23:47:21.810Z",
+    "exit": 0,
+    "sha256": "957199a92153129ca3eb8733074016f79001dd5618c636948931261a3285805a"
+  },
+  {
+    "name": "admin-tests",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "--import",
+      "tsx",
+      "--test",
+      "tests/*.test.ts"
+    ],
+    "snapshots": [],
+    "started": "2026-10-16T23:47:15.156Z",
+    "ended": "2026-10-16T23:47:21.094Z",
+    "exit": 1,
+    "sha256": "3a258dd99e85fdf3f641020ce49289d89251722061b937f3f5841d7b454d744b"
+  },
+  {
+    "name": "business-resume-owner",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "../../resources/guides/recovery-coverage-20261017/business.mjs"
+    ],
+    "snapshots": [
+      {
+        "source": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\guides\\recovery-coverage-20261017\\business.mjs",
+        "target": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017\\business-resume-owner-input-business.mjs",
+        "sha256": "c493983d72337c71218b373d910e6ecaa4d6534e522ee4d1370af4465c8c65c7"
+      }
+    ],
+    "started": "2026-10-17T00:14:34.113Z",
+    "ended": "2026-10-17T00:14:43.170Z",
+    "exit": 1,
+    "sha256": "abb1a8843d2e82445afd3148722f19b05a9366a73eb9f3a54a2bcea6242d659e"
+  },
+  {
+    "name": "business-resume-sequence",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "../../resources/guides/recovery-coverage-20261017/business.mjs"
+    ],
+    "snapshots": [
+      {
+        "source": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\guides\\recovery-coverage-20261017\\business.mjs",
+        "target": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017\\business-resume-sequence-input-business.mjs",
+        "sha256": "b5e5979a7c988e2c8b09bffb8d1950961dede9327c4f944ce4edfe6a15b4cd3f"
+      }
+    ],
+    "started": "2026-10-17T00:15:18.376Z",
+    "ended": "2026-10-17T00:16:26.042Z",
+    "exit": 1,
+    "sha256": "c764f43cd48abefd175d1f6f533dafb135443adb28fb5201747d4a58c15f22e3"
+  },
+  {
+    "name": "business-resume-ui",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "../../resources/guides/recovery-coverage-20261017/business.mjs"
+    ],
+    "snapshots": [
+      {
+        "source": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\guides\\recovery-coverage-20261017\\business.mjs",
+        "target": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017\\business-resume-ui-input-business.mjs",
+        "sha256": "f8ae7737d132229d881dab28d30cada3a85f72fba35b93ef9c26758a70dd3061"
+      }
+    ],
+    "started": "2026-10-17T00:17:47.785Z",
+    "ended": "2026-10-17T00:17:53.745Z",
+    "exit": 0,
+    "sha256": "d35c23f547104241476f55c4b63455d6a747d5df555890316e007228220beef4"
+  },
+  {
+    "name": "business",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "../../resources/guides/recovery-coverage-20261017/business.mjs"
+    ],
+    "snapshots": [
+      {
+        "source": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\guides\\recovery-coverage-20261017\\business.mjs",
+        "target": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017\\business-input-business.mjs",
+        "sha256": "24dfbfee6493a840a6b4c1c4c1d8cc02d1b258dcd917e9bbc9eebe503ca9cb1a"
+      }
+    ],
+    "started": "2026-10-17T00:13:04.123Z",
+    "ended": "2026-10-17T00:13:22.446Z",
+    "exit": 1,
+    "sha256": "7dfa47fa04ef5538abd434faa4c56e42b2ac93a839057d6c1dcfb3cc295f3466"
+  },
+  {
+    "name": "coverage-debug-final",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "test",
+      "-p",
+      "tastegeo-server",
+      "--lib",
+      "recovery_catalog::tests"
+    ],
+    "snapshots": [],
+    "started": "2026-10-17T00:00:35.593Z",
+    "ended": "2026-10-17T00:01:35.500Z",
+    "exit": 0,
+    "sha256": "8ea132f6286d53f22a55319360bd92b0cc5e63a653f791a66472c062a2f4b2cc"
+  },
+  {
+    "name": "native-build-async-gate",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "build",
+      "--release",
+      "-p",
+      "tastegeo-server",
+      "--bin",
+      "tastegeo-server"
+    ],
+    "snapshots": [],
+    "started": "2026-10-17T00:04:36.935Z",
+    "ended": "2026-10-17T00:05:44.989Z",
+    "exit": 0,
+    "sha256": "dabee4912309b44054f536f7d9fa51d3bae73c6b7c93116946e9ab4782cef1de"
+  },
+  {
+    "name": "native-build-final",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "build",
+      "--release",
+      "-p",
+      "tastegeo-server",
+      "--bin",
+      "tastegeo-server"
+    ],
+    "snapshots": [],
+    "started": "2026-10-16T23:59:18.706Z",
+    "ended": "2026-10-17T00:05:44.164Z",
+    "exit": 0,
+    "sha256": "6b0f5617ecf4a8145cbfafc03ea0f3203d017d86f3405ac28e18f5d43ca4360e"
+  },
+  {
+    "name": "native-build-ready",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "build",
+      "--release",
+      "-p",
+      "tastegeo-server",
+      "--bin",
+      "tastegeo-server"
+    ],
+    "snapshots": [],
+    "started": "2026-10-17T00:10:15.367Z",
+    "ended": "2026-10-17T00:12:41.077Z",
+    "exit": 0,
+    "sha256": "09c12bce0ad9a3a82a37e1d9a7af7a2ef2de4080f351915fdedf1882beff7992"
+  },
+  {
+    "name": "native-build",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "build",
+      "--release",
+      "-p",
+      "tastegeo-server",
+      "--bin",
+      "tastegeo-server"
+    ],
+    "snapshots": [],
+    "started": "2026-10-16T23:51:09.752Z",
+    "ended": "2026-10-16T23:57:17.029Z",
+    "exit": 0,
+    "sha256": "569bdd853dc6a4dc79f67083982b115e07664201bd007d3fbe8d898dcf5b839d"
+  },
+  {
+    "name": "native-coverage-debug-ready",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "test",
+      "-p",
+      "tastegeo-server",
+      "--lib",
+      "recovery_catalog::tests"
+    ],
+    "snapshots": [],
+    "started": "2026-10-17T00:15:31.224Z",
+    "ended": "2026-10-17T00:15:32.128Z",
+    "exit": 0,
+    "sha256": "42419306390f23acd04dae18a15cc13709b9e8047a009a46a48133d9f3db5dc3"
+  },
+  {
+    "name": "native-debug-async-gate",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "test",
+      "-p",
+      "tastegeo-server"
+    ],
+    "snapshots": [],
+    "started": "2026-10-17T00:05:45.131Z",
+    "ended": "2026-10-17T00:10:42.847Z",
+    "exit": 0,
+    "sha256": "07686456547a3d06eb76fc005cd45179dacb5c6d8987205a552bff2215452692"
+  },
+  {
+    "name": "native-debug-bins",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "test",
+      "-p",
+      "tastegeo-server",
+      "--bins"
+    ],
+    "snapshots": [],
+    "started": "2026-10-16T23:57:23.746Z",
+    "ended": "2026-10-17T00:00:29.792Z",
+    "exit": 0,
+    "sha256": "84806c22ef2df273dcd811c41b56397b29a728aa62dd7342d97727e2ab4c265a"
+  },
+  {
+    "name": "native-debug-doc",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "test",
+      "-p",
+      "tastegeo-server",
+      "--doc"
+    ],
+    "snapshots": [],
+    "started": "2026-10-17T00:00:30.133Z",
+    "ended": "2026-10-17T00:00:34.952Z",
+    "exit": 0,
+    "sha256": "497b6dd5b4a1975a08b082326027875271b542cd775dca3bea6fce622b8fb097"
+  },
+  {
+    "name": "native-debug-other",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "test",
+      "-p",
+      "tastegeo-server",
+      "--bins",
+      "--tests",
+      "--exclude",
+      "tastegeo-server"
+    ],
+    "snapshots": [],
+    "started": "2026-10-16T23:54:41.123Z",
+    "ended": "2026-10-16T23:54:41.646Z",
+    "exit": 101,
+    "sha256": "47a06a7bf5b29a9d405436de7a5d3817c98c0aeb0498c748875d2151f05c482b"
+  },
+  {
+    "name": "native-debug-retry",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "test",
+      "-p",
+      "tastegeo-server",
+      "--lib"
+    ],
+    "snapshots": [],
+    "started": "2026-10-16T23:46:58.589Z",
+    "ended": "2026-10-16T23:54:29.803Z",
+    "exit": 0,
+    "sha256": "8ea6391a9898da7dac7d766385863def00b9580aea99097ef2d0dcfe072a4e1c"
+  },
+  {
+    "name": "native-recovery-debug-final",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "test",
+      "-p",
+      "tastegeo-server",
+      "--lib",
+      "edit_operations::tests"
+    ],
+    "snapshots": [],
+    "started": "2026-10-17T00:14:33.827Z",
+    "ended": "2026-10-17T00:15:31.146Z",
+    "exit": 0,
+    "sha256": "eee2f2213fd5dde73e874d8fa0644c9a4c6ef0be920430c64530e7ed3eb7d18a"
+  },
+  {
+    "name": "native-release-async-gate",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "test",
+      "-p",
+      "tastegeo-server",
+      "--release"
+    ],
+    "snapshots": [],
+    "started": "2026-10-17T00:10:42.946Z",
+    "ended": "2026-10-17T00:17:42.260Z",
+    "exit": 0,
+    "sha256": "40abfe08fff40de5adfbbec5c6f79830b1389068af25775e8ec1d6c98883cf17"
+  },
+  {
+    "name": "rust-clippy-remainder",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "clippy",
+      "--workspace",
+      "--exclude",
+      "tastegeo-server",
+      "--all-targets",
+      "--all-features",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "snapshots": [],
+    "started": "2026-10-17T00:14:03.674Z",
+    "ended": "2026-10-17T00:14:33.720Z",
+    "exit": 0,
+    "sha256": "09f44c7172bffddb81b117e907591ddac063de52c660bec5c6093dc0d341bb9e"
+  },
+  {
+    "name": "rust-clippy",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "clippy",
+      "--workspace",
+      "--all-targets",
+      "--all-features",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "snapshots": [],
+    "started": "2026-10-17T00:03:04.684Z",
+    "ended": "2026-10-17T00:03:43.369Z",
+    "exit": 101,
+    "sha256": "cc49c56260aae883d711b0b4c5b0c8df4a50d779e5abb1bfb5caf3b6bc3e8442"
+  },
+  {
+    "name": "rust-debug-remainder",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "test",
+      "--workspace",
+      "--exclude",
+      "tastegeo-server"
+    ],
+    "snapshots": [],
+    "started": "2026-10-16T23:49:39.794Z",
+    "ended": "2026-10-16T23:54:40.757Z",
+    "exit": 0,
+    "sha256": "d44e35e280dd8cd8b078817c93bea93247a5e5d8207f250cf9e9a1332097bd4e"
+  },
+  {
+    "name": "rust-debug",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "test",
+      "--workspace"
+    ],
+    "snapshots": [],
+    "started": "2026-10-16T23:45:43.806Z",
+    "ended": "2026-10-16T23:46:51.850Z",
+    "exit": 101,
+    "sha256": "6be9dcdaafea679fa6ad1771a9beeb82420838e976fe83b17ef398b574b470d1"
+  },
+  {
+    "name": "rust-release",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "test",
+      "--workspace",
+      "--release"
+    ],
+    "snapshots": [],
+    "started": "2026-10-16T23:55:34.306Z",
+    "ended": "2026-10-17T00:03:04.478Z",
+    "exit": 0,
+    "sha256": "a882de7b4597721868c5b167ce4e8a1d1c1c769099c15c1e28a4a9bf2f4ec029"
+  },
+  {
+    "name": "server-clippy-final",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "clippy",
+      "-p",
+      "tastegeo-server",
+      "--all-targets",
+      "--all-features",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "snapshots": [],
+    "started": "2026-10-17T00:06:19.314Z",
+    "ended": "2026-10-17T00:08:36.314Z",
+    "exit": 101,
+    "sha256": "c1da76214281cc5efa2d37f9e9e77b48ed50cec82a34834b4feb24a7528924a1"
+  },
+  {
+    "name": "server-clippy-ready",
+    "file": "C:\\Users\\whitecalvin\\.cargo\\bin\\cargo.exe",
+    "args": [
+      "clippy",
+      "-p",
+      "tastegeo-server",
+      "--all-targets",
+      "--all-features",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "snapshots": [],
+    "started": "2026-10-17T00:09:48.725Z",
+    "ended": "2026-10-17T00:10:15.257Z",
+    "exit": 0,
+    "sha256": "44bd57b629058275fff017e51a80a9d2d21a0ca26c64afc731521b27550a633e"
+  }
+]

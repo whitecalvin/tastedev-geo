@@ -1,0 +1,62 @@
+[
+  {
+    "path": "business.mjs",
+    "sha256": "f8ae7737d132229d881dab28d30cada3a85f72fba35b93ef9c26758a70dd3061"
+  },
+  {
+    "path": "consistency-schema.sql",
+    "sha256": "54deb246d9e9bfe12155bed03118d373c74f5637048e9926fd5312ea87dd56ec"
+  },
+  {
+    "path": "edit-operations-before-lint.rs",
+    "sha256": "3f4651a5ac42bff1a52a001e391d4af0038e0006ba4d521dd07b31dca59cc55b"
+  },
+  {
+    "path": "environment.mjs",
+    "sha256": "bf0c41023f90fa14278c89c3c6b865a824a8b24635e64058115442e856ceb4ca"
+  },
+  {
+    "path": "finalize.py",
+    "sha256": "dba170f1f51fdee247a44002b2907b5fcaedb403f99755240de33ffd5234ead1"
+  },
+  {
+    "path": "gate.mjs",
+    "sha256": "6a528f8a87276816be976972507546d16dd4dae5c68e8a3fb202dbb37a01b7b1"
+  },
+  {
+    "path": "lock-schema.sql",
+    "sha256": "2b914038ca11faeae943c6df8dff9c4d367f8c9a83bb09c63c2e994bdc94ace7"
+  },
+  {
+    "path": "maintenance-schema.sql",
+    "sha256": "a972bf23fc58bc6df5084511f1531e7c7f10bcf9e96fbd2dfcd70026d5ba0363"
+  },
+  {
+    "path": "minimum-role.sql",
+    "sha256": "e90505102797f1d91192cee8f1a86f514e321369a2d29b0a69b8752c8e019571"
+  },
+  {
+    "path": "proxy.mjs",
+    "sha256": "361ddf527869c7e7fc40cf5a3a07387e07fff078583ba15e36ac4c726ed3e25a"
+  },
+  {
+    "path": "receipt-schema.sql",
+    "sha256": "37f4a301ded3b4928f056cd0ff3dba1a6edf3fd60cf84b3c6fb6935b71211245"
+  },
+  {
+    "path": "recovery-schema.sql",
+    "sha256": "8354fc61675926a82bc1039aba502fe9698bb5566b22c466e06865743d02f6c2"
+  },
+  {
+    "path": "stop-app.ps1",
+    "sha256": "f286ec7f5633819a0a1df494f3e66fe9abb62d60ef31fb54784312b7184978d4"
+  },
+  {
+    "path": "stop-pg-only.ps1",
+    "sha256": "dff02ab54da09be93f55ac7463d033aa471bd1775c2266602af5742bcae53621"
+  },
+  {
+    "path": "stop.ps1",
+    "sha256": "f15dfc91b0810975539af08c30847d105ca8bc65c0722d44db513e680face1bf"
+  }
+]

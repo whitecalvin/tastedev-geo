@@ -1,0 +1,144 @@
+[
+  {
+    "name": "least-privilege-and-control-authorization",
+    "pass": true,
+    "details": {
+      "viewer": 403,
+      "editor": 403,
+      "foreignOwner": 409,
+      "anonymous": 401,
+      "nativeReader": 403,
+      "superuser": false,
+      "registryUpdate": false
+    },
+    "at": "2026-10-17T00:14:40.226Z"
+  },
+  {
+    "name": "missing-new-edit-layer-registration-and-admin-diagnostics",
+    "pass": true,
+    "details": {
+      "check": "TARGETS_MISSING",
+      "missing": [
+        "\"qa_publish\".\"extra\""
+      ],
+      "phase": "maintenance"
+    },
+    "at": "2026-10-17T00:14:41.861Z"
+  },
+  {
+    "name": "wfs-resource-without-map-layer-remains-protected",
+    "pass": true,
+    "details": {
+      "mapLayerRemoved": true,
+      "wfsStillPublished": true,
+      "check": "TARGETS_MISSING"
+    },
+    "at": "2026-10-17T00:14:42.561Z"
+  },
+  {
+    "name": "registered-alias-and-original-data-preservation",
+    "pass": true,
+    "details": {
+      "version": 3,
+      "layers": 3,
+      "physicalPointsTargets": 1,
+      "check": "MATCH"
+    },
+    "at": "2026-10-17T00:15:28.405Z"
+  },
+  {
+    "name": "catalog-changed-after-verification-refuses-resume",
+    "pass": true,
+    "details": {
+      "check": "CATALOG_CHANGED",
+      "phase": "needs_verification",
+      "restoredCheck": "MATCH"
+    },
+    "at": "2026-10-17T00:15:30.219Z"
+  },
+  {
+    "name": "connection-reference-change-refuses-resume",
+    "pass": true,
+    "details": {
+      "sameDatabaseAliasChanged": true,
+      "check": "CATALOG_CHANGED",
+      "phase": "needs_verification"
+    },
+    "at": "2026-10-17T00:15:30.842Z"
+  },
+  {
+    "name": "resolved-connection-settings-change-refuses-resume",
+    "pass": true,
+    "details": {
+      "catalogUnchanged": true,
+      "resolvedConnectionChanged": true,
+      "check": "CATALOG_CHANGED"
+    },
+    "at": "2026-10-17T00:15:39.407Z"
+  },
+  {
+    "name": "unregistered-publication-after-verify-refuses-resume",
+    "pass": true,
+    "details": {
+      "check": "TARGETS_MISSING",
+      "missing": [
+        "\"qa_publish\".\"extra_two\""
+      ],
+      "phase": "needs_verification"
+    },
+    "at": "2026-10-17T00:15:40.642Z"
+  },
+  {
+    "name": "two-browser-concurrent-resume-cas",
+    "pass": true,
+    "details": {
+      "statuses": [
+        200,
+        409
+      ],
+      "independentBrowsers": 2
+    },
+    "at": "2026-10-17T00:15:41.154Z"
+  },
+  {
+    "name": "cancelled-native-recovery-keeps-catalog-lease-until-commit",
+    "pass": true,
+    "details": {
+      "requestAborted": true,
+      "publicationWaited": true,
+      "resolvedPhase": "normal"
+    },
+    "at": "2026-10-17T00:15:46.287Z"
+  },
+  {
+    "name": "concurrent-publication-waits-for-recovery-commit",
+    "pass": true,
+    "details": {
+      "publicationWaited": true,
+      "recoveryPhase": "normal",
+      "publicationStatus": 201,
+      "fixtureBlockerPid": 34808
+    },
+    "at": "2026-10-17T00:15:51.434Z"
+  },
+  {
+    "name": "admin-light-dark-narrow-and-keyboard",
+    "pass": true,
+    "details": {
+      "captures": [
+        {
+          "theme": "light",
+          "sha256": "42798197e3120193ba1a7998587124bd273f4cc1ae80ee3e862a9cf2244582eb"
+        },
+        {
+          "theme": "dark",
+          "sha256": "82f2709aaf766a223ee677f914f6034755ec9cd97d148c7c6fa0c9f85f254041"
+        }
+      ],
+      "width": 390,
+      "overflow": false,
+      "check": "CATALOG_CHANGED"
+    },
+    "at": "2026-10-17T00:17:52.853Z"
+  }
+]

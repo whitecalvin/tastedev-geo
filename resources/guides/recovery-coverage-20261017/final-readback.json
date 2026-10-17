@@ -1,0 +1,11 @@
+{
+  "pass": true,
+  "sealedManifests": 6,
+  "artifactReadback": 3731,
+  "evidenceReadback": 110,
+  "decodedGateLogs": 29,
+  "harnessReadback": 15,
+  "localLinks": 31,
+  "whitespace": "PASS",
+  "at": "2026-10-17T00:29:53.903496+00:00"
+}

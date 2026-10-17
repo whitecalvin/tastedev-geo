@@ -1,0 +1,662 @@
+[
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "admin-build.json",
+    "bytes": 337,
+    "sha256": "b8eb8e9b41244f255724d89f74fdf409cf9e24a17e79c180514d2c460cffa5bc"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "admin-build.log",
+    "bytes": 5577,
+    "sha256": "c1ae9185988849148570cc975cc18409ce836406bf943a727dde778ca2fef3ab"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "admin-hardlink-retry.json",
+    "bytes": 376,
+    "sha256": "2e31076d16b706c7e16048e5c337af6298ee6fbcdfdc8b2fb0bc97153a875bda"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "admin-hardlink-retry.log",
+    "bytes": 771,
+    "sha256": "35f587399f97512d5aa4306db6d8fc8f692b0ff387fa5f3e511db285a46be767"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "admin-lint.json",
+    "bytes": 589,
+    "sha256": "2728b8334191b3a2e29797d280a7e43617b9624c337194bb48a4c6985463f0ca"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "admin-lint.log",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "admin-server-tests.json",
+    "bytes": 396,
+    "sha256": "0215e3f4ae39cbe94974de5441ff466e1c6b554e2e533c5c5dd5fbae2971a10f"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "admin-server-tests.log",
+    "bytes": 369,
+    "sha256": "957199a92153129ca3eb8733074016f79001dd5618c636948931261a3285805a"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "admin-tests.json",
+    "bytes": 349,
+    "sha256": "57961bf28d42690748a6b2c467eab73f2b9104beaa3c679fca1660367095d15a"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "admin-tests.log",
+    "bytes": 27755,
+    "sha256": "3a258dd99e85fdf3f641020ce49289d89251722061b937f3f5841d7b454d744b"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "admin.error.log",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "admin.log",
+    "bytes": 114,
+    "sha256": "dd8b1852f1a7e1fe4dd6babf11af3c3c945d126e77990147e4cecf0a847f47f2"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "browser-results.json",
+    "bytes": 3449,
+    "sha256": "af01c1bed692f90b4686012887bd8ed7e03027a52b40c19aee91a9dd1d6aa1e9"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "business-input-business.mjs",
+    "bytes": 20194,
+    "sha256": "24dfbfee6493a840a6b4c1c4c1d8cc02d1b258dcd917e9bbc9eebe503ca9cb1a"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "business-resume-owner-input-business.mjs",
+    "bytes": 20469,
+    "sha256": "c493983d72337c71218b373d910e6ecaa4d6534e522ee4d1370af4465c8c65c7"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "business-resume-owner.json",
+    "bytes": 791,
+    "sha256": "0e288417d8d9c754ba30a9edbd09ae2ed77e3ced847cab9f5983f0121254bea6"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "business-resume-owner.log",
+    "bytes": 1521,
+    "sha256": "abb1a8843d2e82445afd3148722f19b05a9366a73eb9f3a54a2bcea6242d659e"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "business-resume-sequence-input-business.mjs",
+    "bytes": 20825,
+    "sha256": "b5e5979a7c988e2c8b09bffb8d1950961dede9327c4f944ce4edfe6a15b4cd3f"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "business-resume-sequence.json",
+    "bytes": 797,
+    "sha256": "c5bd6ed19b19feeee25b137a9f2f5296fc37897828ae8f4a1536c1baa1b12157"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "business-resume-sequence.log",
+    "bytes": 1403,
+    "sha256": "c764f43cd48abefd175d1f6f533dafb135443adb28fb5201747d4a58c15f22e3"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "business-resume-ui-input-business.mjs",
+    "bytes": 20982,
+    "sha256": "f8ae7737d132229d881dab28d30cada3a85f72fba35b93ef9c26758a70dd3061"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "business-resume-ui.json",
+    "bytes": 785,
+    "sha256": "5f03abcee74c5b5b9bae5f5acb43f3fe3ea6e2b5831070f49d4db1b879d8f1fb"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "business-resume-ui.log",
+    "bytes": 42,
+    "sha256": "d35c23f547104241476f55c4b63455d6a747d5df555890316e007228220beef4"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "business-state.json",
+    "bytes": 480,
+    "sha256": "48efe46d2277c4e09355f365f32683bbcae195fb6bbf336d8dd984894f1d180a"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "business.json",
+    "bytes": 765,
+    "sha256": "1d5d2c2515053dfbea26d33a8bc2c1f36cc9bf4b92a2b4a286b9b2ecf0ea0cdf"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "business.log",
+    "bytes": 485,
+    "sha256": "7dfa47fa04ef5538abd434faa4c56e42b2ac93a839057d6c1dcfb3cc295f3466"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "cancelled-fixture-blocker.log",
+    "bytes": 68,
+    "sha256": "e23e1ccb5d9c7fa16a14a9742e2422f35bf8eb9aa8de04a8a787686c34e57b32"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "catalog-changed.png",
+    "bytes": 140267,
+    "sha256": "aec7e588e26ad730fa96f2a8650ebf29fca09bf621ff2f2ddf81dc60d7a5ef07"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "cluster-ownership.log",
+    "bytes": 119,
+    "sha256": "bdec16c66dfc2f12c4794a2c5095fa6662899bb7b5006049d36897a1f3e95a39"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "connection-variant.txt",
+    "bytes": 8,
+    "sha256": "0682c5f2076f099c34cfdd15a9e063849ed437a49677e6fcc5b4198c76575be5"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "coverage-dark.png",
+    "bytes": 145270,
+    "sha256": "82f2709aaf766a223ee677f914f6034755ec9cd97d148c7c6fa0c9f85f254041"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "coverage-debug-final.json",
+    "bytes": 394,
+    "sha256": "a84f25ae7533e916681265a3bbebbce9d483962df9c1b41ae11e830795aca4d1"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "coverage-debug-final.log",
+    "bytes": 826,
+    "sha256": "8ea132f6286d53f22a55319360bd92b0cc5e63a653f791a66472c062a2f4b2cc"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "coverage-light.png",
+    "bytes": 146632,
+    "sha256": "42798197e3120193ba1a7998587124bd273f4cc1ae80ee3e862a9cf2244582eb"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "coverage-mobile.png",
+    "bytes": 69684,
+    "sha256": "5a7f776679ec9c4b9c7b4a4b75e8a4099dc2539d060dedb75fa3ec846aeeb620"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "createdb.log",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "database-outcomes.json",
+    "bytes": 191,
+    "sha256": "31fc794cda3f2f093cae4d3485fd3d14549aff1444d9507c8a6c44f4f66e1ca4"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "database.txt",
+    "bytes": 18,
+    "sha256": "875ab5c2aa1f38b44cbd53ef820bc9b9d36cf47f9979249d05c57e38720e6049"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "environment-used.mjs",
+    "bytes": 10996,
+    "sha256": "eefeb97009668a3b498bda358bb033e64fa1d72a05f5df3357c91cd3d567476b"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "final-fixture.sql",
+    "bytes": 24505,
+    "sha256": "b9200131f6f94d04c098a9f86566d9552aa673e131351477162cf169e8cdd521"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "fixture-blocker.log",
+    "bytes": 68,
+    "sha256": "e23e1ccb5d9c7fa16a14a9742e2422f35bf8eb9aa8de04a8a787686c34e57b32"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "fixture.log",
+    "bytes": 1144,
+    "sha256": "f2f93a126b6c77130a81643d40909ea091904ec2c4a13023ec3bcd341c05435c"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "fixture.sql",
+    "bytes": 7519,
+    "sha256": "f12aacaca47ea770b41e07282308620aba408178944bbbb5cda97484c46b47f5"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "generation.txt",
+    "bytes": 36,
+    "sha256": "49a8f8c848a0332a0327be031415915ad9c5ff41edae4a1b36a8801d9e26c74e"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "initdb.log",
+    "bytes": 1194,
+    "sha256": "ee02c7087eb863f60e8934753effe1424770f20f9a78cb03786989dc26eaa4b1"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "last-recovery-request.json",
+    "bytes": 918,
+    "sha256": "147a5c8ed02a76e6e82e12495d762413e1ad77027f02fc71e2a67596cca2fb09"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "manifest-61d1eab9-3002-4c1b-96b1-ecbab9d619e4.json",
+    "bytes": 5605,
+    "sha256": "60261850e57940ef174d3ca61b124f0ad1166f3e6fcb63f2df22c4bf971b468c"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "manifest-87391327-c035-427c-9680-6dd8a0bcbdf9.json",
+    "bytes": 5605,
+    "sha256": "c1c044f7a4d77c834180e88d6ee3419f2fbc4dad28c8605388f29be1fb7b4bec"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "manifest-b6295be5-a3f2-4081-ae69-d89e7ddfdc0f.json",
+    "bytes": 5605,
+    "sha256": "60261850e57940ef174d3ca61b124f0ad1166f3e6fcb63f2df22c4bf971b468c"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "manifest-fb45e165-442a-46d7-b311-7c143b1e9754.json",
+    "bytes": 5605,
+    "sha256": "c2724447c215842190b0433214d7792f4b67238c31b582efb4b4276a33c53834"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "missing-registration.png",
+    "bytes": 132285,
+    "sha256": "e8b13b85c47c4d265daeda402f092adf9fc459c48f40b5c80cfedbf96668255f"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "native-build-async-gate.json",
+    "bytes": 407,
+    "sha256": "e2ceca8994f1853bfb8a85a7b069f3bbced677198c64855993e2cd3184ef237b"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "native-build-async-gate.log",
+    "bytes": 117,
+    "sha256": "dabee4912309b44054f536f7d9fa51d3bae73c6b7c93116946e9ab4782cef1de"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "native-build-final.json",
+    "bytes": 402,
+    "sha256": "276c888f002c0ecffb57ae2f6a993ff8f2c1391b66e78aa60586a782e23d6d95"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "native-build-final.log",
+    "bytes": 239,
+    "sha256": "6b0f5617ecf4a8145cbfafc03ea0f3203d017d86f3405ac28e18f5d43ca4360e"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "native-build-ready.json",
+    "bytes": 402,
+    "sha256": "0370e0a4651dd06770d6116cd1bf61d5eb2cf23d9e84b7c654c893358c2e59d7"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "native-build-ready.log",
+    "bytes": 185,
+    "sha256": "09c12bce0ad9a3a82a37e1d9a7af7a2ef2de4080f351915fdedf1882beff7992"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "native-build.json",
+    "bytes": 396,
+    "sha256": "70e0fe39aa88ac8bacc2686c367c87ecec69ac603cb7553c12518e0bc9b3e4b0"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "native-build.log",
+    "bytes": 1975,
+    "sha256": "569bdd853dc6a4dc79f67083982b115e07664201bd007d3fbe8d898dcf5b839d"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "native-coverage-debug-ready.json",
+    "bytes": 401,
+    "sha256": "a06cd2b9ddbdf5b3553c467ffdb70a8b6ade54efc095c0c6feb000207a690808"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "native-coverage-debug-ready.log",
+    "bytes": 777,
+    "sha256": "42419306390f23acd04dae18a15cc13709b9e8047a009a46a48133d9f3db5dc3"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "native-debug-async-gate.json",
+    "bytes": 353,
+    "sha256": "4cb15bf41182126c3bb049c7881dcea43d23e9c545565c87295a139999601db4"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "native-debug-async-gate.log",
+    "bytes": 22737,
+    "sha256": "07686456547a3d06eb76fc005cd45179dacb5c6d8987205a552bff2215452692"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "native-debug-bins.json",
+    "bytes": 361,
+    "sha256": "8ab6e6d8e58f9e51dca01101c623e17c8a8d9cbf02177f37d848e4d339ff63e8"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "native-debug-bins.log",
+    "bytes": 2043,
+    "sha256": "84806c22ef2df273dcd811c41b56397b29a728aa62dd7342d97727e2ab4c265a"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "native-debug-doc.json",
+    "bytes": 359,
+    "sha256": "a8657d7a10bbf859f2b14560d4b9c2bafb47615cc3b7185c82d26170d780ca46"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "native-debug-doc.log",
+    "bytes": 215,
+    "sha256": "497b6dd5b4a1975a08b082326027875271b542cd775dca3bea6fce622b8fb097"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "native-debug-other.json",
+    "bytes": 419,
+    "sha256": "a7df313aecb95c83916b71c269dc9c6eb0b66705ba2ebca1fac294d8f43c1779"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "native-debug-other.log",
+    "bytes": 60,
+    "sha256": "47a06a7bf5b29a9d405436de7a5d3817c98c0aeb0498c748875d2151f05c482b"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "native-debug-retry.json",
+    "bytes": 361,
+    "sha256": "0a4e16a504a0488dc72fec63cd7781eadf7d666976bb151ba349465074a26853"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "native-debug-retry.log",
+    "bytes": 22257,
+    "sha256": "8ea6391a9898da7dac7d766385863def00b9580aea99097ef2d0dcfe072a4e1c"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "native-recovery-debug-final.json",
+    "bytes": 400,
+    "sha256": "25cb1e66bf38e412d1beb6574a56d0ea0acef65ad677663eccb1f23f64a1a357"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "native-recovery-debug-final.log",
+    "bytes": 598,
+    "sha256": "eee2f2213fd5dde73e874d8fa0644c9a4c6ef0be920430c64530e7ed3eb7d18a"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "native-release-async-gate.json",
+    "bytes": 372,
+    "sha256": "537993040191c056471aa2107c1e02b3376d25839d50e919f3532adb82399731"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "native-release-async-gate.log",
+    "bytes": 22692,
+    "sha256": "40abfe08fff40de5adfbbec5c6f79830b1389068af25775e8ec1d6c98883cf17"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "pg-start.log",
+    "bytes": 54,
+    "sha256": "46038efb813fbca18a92272496901190638dea3f97b51f7af0daa1ca2eb13818"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "postgis.log",
+    "bytes": 5022,
+    "sha256": "199dfcda8f6279fb14f11f95817776161423d91ba024fddf28d564015fdb5761"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "processes-first.json",
+    "bytes": 1767,
+    "sha256": "c1dfaf168ae6f1c5dca99c9071c8f526959962add536278a7f0e01d4f258ef8b"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "processes.json",
+    "bytes": 1767,
+    "sha256": "5f737983fdefd09160157b3976d724aaf8647bef271d2b01ad6aa17b3f0944cc"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "proxy-control.json",
+    "bytes": 15,
+    "sha256": "b1d86edfdeb8fcef0cc042f8234c8b9422dd4634ea030b4297a5193653425e45"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "proxy-trace.jsonl",
+    "bytes": 78,
+    "sha256": "4766e904355bcfd7e21c4aa02b66b5d2f7629ef9220e3ec2981fc7822acc7db4"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "proxy.error.log",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "proxy.log",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "rust-clippy-remainder.json",
+    "bytes": 458,
+    "sha256": "8d4d28c6b96ade7efe55f7e998b72e0bfd69c06eb6f8df3aa0184109bc0c932b"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "rust-clippy-remainder.log",
+    "bytes": 3558,
+    "sha256": "09f44c7172bffddb81b117e907591ddac063de52c660bec5c6093dc0d341bb9e"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "rust-clippy.json",
+    "bytes": 410,
+    "sha256": "5015f2e14e6b9ca3143386fddadc4f1c5e6d36c35461667510f8d905414d81fe"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "rust-clippy.log",
+    "bytes": 5399,
+    "sha256": "cc49c56260aae883d711b0b4c5b0c8df4a50d779e5abb1bfb5caf3b6bc3e8442"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "rust-debug-remainder.json",
+    "bytes": 376,
+    "sha256": "8cb588c62ea84529bf468302e9c8ed23d4da233986dff0f308520065341b53d5"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "rust-debug-remainder.log",
+    "bytes": 75419,
+    "sha256": "d44e35e280dd8cd8b078817c93bea93247a5e5d8207f250cf9e9a1332097bd4e"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "rust-debug.json",
+    "bytes": 328,
+    "sha256": "49d7cc0a2bf44d4988783dbe5eb624ce8b5278db6cfa205a082f451f1407cae0"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "rust-debug.log",
+    "bytes": 17236,
+    "sha256": "6be9dcdaafea679fa6ad1771a9beeb82420838e976fe83b17ef398b574b470d1"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "rust-release.json",
+    "bytes": 345,
+    "sha256": "b87a5c7cfd6bcbc77d44dbe6d289aeecf7d38b713bbea056e29645e9e69910ac"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "rust-release.log",
+    "bytes": 97940,
+    "sha256": "a882de7b4597721868c5b167ce4e8a1d1c1c769099c15c1e28a4a9bf2f4ec029"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "server-clippy-final.json",
+    "bytes": 432,
+    "sha256": "7bd4cbe3a0a686602dd8742f55afb31d86189948288865aab589e3d981ce27df"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "server-clippy-final.log",
+    "bytes": 3508,
+    "sha256": "c1da76214281cc5efa2d37f9e9e77b48ed50cec82a34834b4feb24a7528924a1"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "server-clippy-ready.json",
+    "bytes": 430,
+    "sha256": "b04e7a2b35e231e2eec2e4327c4df22ef96c7bd842d897ed4af6868c8f171fd1"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "server-clippy-ready.log",
+    "bytes": 195,
+    "sha256": "44bd57b629058275fff017e51a80a9d2d21a0ca26c64afc731521b27550a633e"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "server.error.log",
+    "bytes": 1016,
+    "sha256": "18426ffb405d27b3e5c7d18dd7091b5ced6fd254d234c319482bed9d2e49cf4a"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "server.log",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "shutdown.json",
+    "bytes": 262,
+    "sha256": "74d07ead49cfd87ee8f51edb39e889fd0ba9cc4347287e3211367b8b09cc1ee6"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "stopped-admin-20261017T001906670.json",
+    "bytes": 129,
+    "sha256": "22c3c176077bd022a134f5964cb8193be008aff95ccaaf62c77979475b584efa"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "stopped-proxy-20261017T001910730.json",
+    "bytes": 129,
+    "sha256": "ec1ce4d81b27a9294327993da83c32cb73dad7e97d975b34ee72d37ea6a0cf98"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "stopped-server-20261017T001527394.json",
+    "bytes": 148,
+    "sha256": "3e22d06731736e13a666ac8d149ac8da85423d0843c1a29bbdad94199d57e1a8"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "stopped-server-20261017T001534821.json",
+    "bytes": 148,
+    "sha256": "6360ce216d556ca4b205c72a16fc51af063f43f846ca8ca33396d4f7abbb06ed"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "stopped-server-20261017T001538969.json",
+    "bytes": 148,
+    "sha256": "9f69a211237a8383b5a8ae7f1034eb737f23c1320dfcdeecd5732ef37f393e00"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "stopped-server-20261017T001544748.json",
+    "bytes": 148,
+    "sha256": "e3230f5f6489d663aad3784db0d593d2850468d5ac35bf2c47e00451139ffd33"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "stopped-server-20261017T001550167.json",
+    "bytes": 148,
+    "sha256": "b047d4a09236ecde0e1038fcd011de45d108d23a21a9cd582d53e1a9d0167bd9"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "stopped-server-20261017T001555001.json",
+    "bytes": 148,
+    "sha256": "79d250b923676987074f57517dde0a43b37a745cad256a04b3b32e348f186e45"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "stopped-server-20261017T001908772.json",
+    "bytes": 130,
+    "sha256": "6bf1590fe1b0edef160cc1c5a908b7dc8e02525817ea36da8759e331ced1b6c6"
+  },
+  {
+    "base": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-coverage-20261017",
+    "path": "ui-export.json",
+    "bytes": 5605,
+    "sha256": "c2724447c215842190b0433214d7792f4b67238c31b582efb4b4276a33c53834"
+  }
+]

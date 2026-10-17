@@ -1,0 +1,14 @@
+{
+  "portsClosed": [
+    3307,
+    6908,
+    6909,
+    5589
+  ],
+  "fixturesPreserved": true,
+  "pass": true,
+  "at": "2026-10-17T00:19:13.8628715Z",
+  "servicesInstalled": false,
+  "postgisOwnershipChecked": true,
+  "operationalDataUsed": false
+}
