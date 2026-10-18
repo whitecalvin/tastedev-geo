@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
+import { localAuthRedirect } from '@/lib/auth/redirect';
 import { getAdminAuthConfig } from '@/lib/auth/config';
 import { recordAudit } from '@/lib/auth/audit';
 import { discover, exchangeCode, identityFromClaims, oidcConfig, openTransient, roleFromClaims } from '@/lib/auth/oidc';
@@ -16,7 +17,7 @@ export async function GET(request: NextRequest) {
   const config = oidcConfig();
   const params = request.nextUrl.searchParams;
   const fail = (code: string) => {
-    const response = NextResponse.redirect(new URL(`/login?error=${code}`, request.url), 303);
+    const response = localAuthRedirect(`/login?error=${code}`);
     response.cookies.delete({ name: OIDC_COOKIE, path: '/api/auth/oidc' });
     return response;
   };
@@ -35,7 +36,7 @@ export async function GET(request: NextRequest) {
     if (!role) { audit(false, t('역할에 맞는 그룹 · 역할 값이 없음')); return fail('sso-role'); }
     audit(true, `${config.issuer}`);
     const { token, maxAge } = createSsoSessionToken({ subject: claims.sub, username: identity.username, displayName: identity.displayName, role });
-    const response = NextResponse.redirect(new URL(transient.returnTo, request.url), 303);
+    const response = localAuthRedirect(transient.returnTo);
     // The IdP return is a cross-site navigation. Lax permits the following top-level
     // GET to carry the newly issued session; write routes still enforce same origin.
     response.cookies.set(ADMIN_SESSION_COOKIE, token, { ...adminSessionCookieOptions(maxAge), sameSite: 'lax' });

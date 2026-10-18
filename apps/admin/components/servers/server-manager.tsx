@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { CircleCheck, ClipboardPaste, CopyPlus, ClipboardCheck, GitCompare, Pencil, PlugZap, Plus, RefreshCw, RotateCcw, Trash2, CircleAlert } from 'lucide-react';
 import { AUTH_LABELS, AUTH_MODES, KIND_LABELS, SERVER_KINDS, URL_EXAMPLES, type AuthMode, type ServerConnectionView, type ServerKind } from '@/lib/servers/kinds';
@@ -35,7 +35,7 @@ async function send(path: string, method: string, body?: unknown): Promise<{ ok:
   return { ok: response.ok, body: parsed as Record<string, unknown> };
 }
 
-/** 연결 관리 — DB 도구의 "접속 관리자": 등록 · 수정 · 연결 시험 · 지우기 · 사용. 기본 연결은 수정(화면 값으로 덮어쓰기) · 되돌리기(admin.env 값). */
+/** 연결 관리 — 사용자 연결은 편집 가능, 기본 연결과 기존 override는 읽기 전용. */
 export function ServerManager() {
   const t = useT();
   const router = useRouter();
@@ -53,18 +53,24 @@ export function ServerManager() {
 
   const open = (next: Draft) => { setDraft(next); setTestResult(null); setFormError(null); };
 
-  // 탐색기의 「연결 더하기」(?action=add) · 서버 메뉴의 「연결 수정」(?action=edit&id=) — 목록이 온 뒤 창을 열고 action 은 주소에서 지운다.
+  // 탐색기의 「연결 더하기」(?action=add) · 서버 메뉴의 「연결 수정」(?action=edit&id=) — 목록이 온 뒤 해당 명령을 한 번만 처리한다.
   const searchParams = useSearchParams();
   const queryAction = searchParams.get('action');
   const queryId = searchParams.get('id');
+  const handledAction = useRef('');
   useEffect(() => {
     if (!queryAction || !servers.loaded) return;
+    const key = `${queryAction}|${queryId ?? ''}`;
+    if (handledAction.current === key) return;
     const target = queryAction === 'edit' ? servers.servers.find((one) => one.id === queryId) : undefined;
+    if (queryAction === 'edit' && !target) return;
+    handledAction.current = key;
     queueMicrotask(() => {
       if (queryAction === 'add' && servers.editable) open(EMPTY);
-      else if (target && servers.editable) open(draftFrom(target));
+      else if (target && !target.builtin && servers.editable) open(draftFrom(target));
     });
-    window.history.replaceState(null, '', window.location.pathname);
+    // Keep the action URL while editing: clearing it remounts the keyed main
+    // in AdminShell and discards the just-opened dialog. Handle each link once.
   }, [queryAction, queryId, servers.loaded, servers.servers, servers.editable]);
   const input = (current: Draft) => ({ name: current.name, kind: current.kind, baseUrl: current.baseUrl, authMode: current.authMode, username: current.username, secret: current.secret, timeoutMs: current.timeoutMs });
 
@@ -179,9 +185,9 @@ export function ServerManager() {
                         <button type="button" disabled={chosen} onClick={() => { void selectServer(one.id, router); }} className={`${iconButtonClass} ${chosen ? '!text-accent' : ''}`} aria-label={t('{0} 사용', one.name)} title={chosen ? t('사용 중') : t('이 연결 사용')}><CircleCheck size={15} /></button>
                         <button type="button" onClick={() => { void probeServer(one.id); }} className={iconButtonClass} aria-label={t('{0} 연결 시험', one.name)} title={t('연결 시험')}><PlugZap size={15} /></button>
                         <button type="button" onClick={() => copy(one)} className={iconButtonClass} aria-label={t('{0} 복사', one.name)} title={t('복사 (Ctrl+C) — 붙여넣으면 같은 설정의 사본')}><CopyPlus size={15} /></button>
-                        <button type="button" disabled={!servers.editable} onClick={() => open(draftFrom(one))} className={iconButtonClass} aria-label={t('{0} 수정', one.name)} title={one.builtin ? t('수정 — 저장하면 admin.env 값 대신 화면 설정을 사용합니다') : t('수정')}><Pencil size={15} /></button>
+                        <button type="button" disabled={one.builtin || !servers.editable} onClick={() => open(draftFrom(one))} className={iconButtonClass} aria-label={t('{0} 수정', one.name)} title={one.builtin ? t('기본 연결은 운영자 설정에서 관리합니다') : t('수정')}><Pencil size={15} /></button>
                         {one.builtin ? (
-                          <button type="button" disabled={!one.overridden || !servers.editable} onClick={() => setRemoving(one)} className={iconButtonClass} aria-label={t('{0} 되돌리기', one.name)} title={one.overridden ? t('admin.env 값으로 되돌리기') : t('admin.env 값을 사용하는 중')}><RotateCcw size={15} /></button>
+                          <button type="button" disabled={true} onClick={() => setRemoving(one)} className={iconButtonClass} aria-label={t('{0} 되돌리기', one.name)} title={t('기본 연결은 운영자 설정에서 관리합니다')}><RotateCcw size={15} /></button>
                         ) : (
                           <button type="button" disabled={!servers.editable} onClick={() => setRemoving(one)} className={`${iconButtonClass} hover:text-danger`} aria-label={t('{0} 지우기', one.name)} title={t('지우기')}><Trash2 size={15} /></button>
                         )}

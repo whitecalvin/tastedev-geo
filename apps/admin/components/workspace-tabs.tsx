@@ -67,7 +67,7 @@ export function describeLocation(pathname: string, search: URLSearchParams, t: T
   const workspace = search.get('workspace');
   const special: Record<string, string> = {
     '/admin/catalog/new-store': t('저장소 마법사'), '/admin/catalog/layers/view': t('레이어'), '/admin/catalog/styles/edit': t('스타일'),
-    '/admin/servers': t('연결 관리'), '/admin/servers/compare': t('서버 비교'), '/admin/servers/migration': t('마이그레이션 점검'), '/admin/system/account': t('관리자 계정'), '/admin/system/users': t('운영자 계정'), '/admin/system/audit': t('감사 기록'),
+    '/admin/servers': t('연결 관리'), '/admin/servers/view': t('서버 연결 요약'), '/admin/servers/compare': t('서버 비교'), '/admin/servers/migration': t('마이그레이션 점검'), '/admin/system/account': t('관리자 계정'), '/admin/system/users': t('운영자 계정'), '/admin/system/audit': t('감사 기록'),
   };
   const kind = special[pathname] ?? (item ? t(item.label) : t('화면'));
   const section = pathname.startsWith('/admin/catalog/styles/edit') ? 'style'
@@ -87,7 +87,8 @@ export function tabKey(serverId: string, pathname: string, search: URLSearchPara
   params.delete('action');
   const query = params.toString();
   const href = `${pathname}${query ? `?${query}` : ''}`;
-  return { key: `${serverId}|${href}`, href };
+  const owner = pathname === '/admin/servers/view' ? params.get('id') || serverId : serverId;
+  return { key: `${owner}|${href}`, href };
 }
 
 /** 주소가 바뀌면 그 화면을 탭으로 — 이미 열려 있으면 그 탭, 아니면 새 탭. 순수 함수(시험용). */
@@ -150,10 +151,11 @@ export function WorkspaceTabs() {
   useEffect(() => {
     restore();
     const params = new URLSearchParams(search.toString());
-    const { key, href } = tabKey(servers.activeId ?? '', pathname, params);
+    const owner = pathname === '/admin/servers/view' ? params.get('id') || servers.activeId || '' : servers.activeId || '';
+    const { key, href } = tabKey(owner, pathname, params);
     const { title, hint, section } = describeLocation(pathname, params, t);
-    const serverName = servers.servers.find((one) => one.id === servers.activeId)?.name;
-    const next = openLocation(tabs, active, { key, href, serverId: servers.activeId ?? '', title, hint: serverName ? t('{0}\n연결: {1}', hint, serverName) : hint, section });
+    const serverName = servers.servers.find((one) => one.id === owner)?.name;
+    const next = openLocation(tabs, active, { key, href, serverId: owner, title: pathname === '/admin/servers/view' && serverName ? `${title} · ${serverName}` : title, hint: serverName ? t('{0}\n연결: {1}', hint, serverName) : hint, section });
     tabs = next.tabs; active = next.active;
     emit();
   }, [pathname, search, servers.activeId, servers.servers, t]);

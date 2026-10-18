@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, it, mock } from 'node:test';
 import {
+  toView,
   buildServerUrl,
   connectionInputSchema,
   defaultConnection,
@@ -59,33 +60,36 @@ describe('server connection store', () => {
     assert.throws(() => store.remove('default'), ServerStoreError);
   });
 
-  it('overrides the built-in server from the screen and resets it to admin.env', () => {
+  it('refuses built-in writes and preserves existing overrides across other connection edits', () => {
     const path = join(directory, 'state', 'override.json');
     const store = serverStore({ path, sessionSecret: secret, environment });
-    const other = store.add(connectionInputSchema.parse({ name: 'GIS', kind: 'geoserver', baseUrl: 'http://gis:8080/geoserver', authMode: 'none' }));
-
-    // 비밀 값을 비워 두면(같은 인증) admin.env 의 토큰을 그대로 봉인해 둔다.
-    const renamed = store.update('default', connectionInputSchema.parse({ name: '로컬', kind: 'tastegeo', baseUrl: 'http://127.0.0.1:9090', authMode: 'bearer', secret: '' }));
-    assert.equal(renamed.id, 'default');
-    assert.equal(renamed.builtin, true);
-    assert.equal(renamed.overridden, true);
-    assert.equal(renamed.baseUrl, 'http://127.0.0.1:9090');
-    assert.equal(store.get('default')?.secret, 'local-token');
-    assert.doesNotMatch(readFileSync(path, 'utf8'), /local-token/);
-
-    const basic = store.update('default', connectionInputSchema.parse({ name: '로컬', kind: 'geoserver', baseUrl: 'http://127.0.0.1:8080/geoserver', authMode: 'basic', username: 'admin', secret: 'geoserver' }));
-    assert.equal(basic.username, 'admin');
-    assert.equal(store.get('default')?.secret, 'geoserver');
-    assert.throws(() => store.update('default', connectionInputSchema.parse({ name: 'GIS', kind: 'tastegeo', baseUrl: 'http://h:1', authMode: 'none' })), /같은 이름/);
-
-    // 다른 연결을 더하고 지워도 덮어쓴 값은 남는다.
+    const input = connectionInputSchema.parse({ name: 'GIS', kind: 'geoserver', baseUrl: 'http://gis:8080/geoserver', authMode: 'none' });
+    const other = store.add(input);
+    const legacy = { name: '로컬', kind: 'tastegeo', baseUrl: 'http://127.0.0.1:9090', authMode: 'bearer', username: '', secret: sealSecret('legacy-token', secret), timeoutMs: 10000 };
+    const kept = JSON.parse(readFileSync(path, 'utf8'));
+    writeFileSync(path, JSON.stringify({ ...kept, defaultOverride: legacy }));
+    const before = readFileSync(path, 'utf8');
+    assert.equal(store.get('default')?.secret, 'legacy-token');
+    assert.equal(store.get('default')?.overridden, true);
+    assert.throws(() => store.update('default', input), /기본 연결/);
+    assert.throws(() => store.resetDefault(), /기본 연결/);
+    assert.throws(() => store.remove('default'), /기본 서버/);
+    assert.equal(readFileSync(path, 'utf8'), before);
+    store.update(other.id, { ...input, name: 'GIS updated' });
+    assert.deepEqual(JSON.parse(readFileSync(path, 'utf8')).defaultOverride, legacy);
     store.remove(other.id);
-    assert.equal(store.get('default')?.name, '로컬');
+    assert.deepEqual(JSON.parse(readFileSync(path, 'utf8')).defaultOverride, legacy);
+  });
 
-    const reset = store.resetDefault();
-    assert.equal(reset.overridden, undefined);
-    assert.equal(reset.baseUrl, 'http://127.0.0.1:8081');
-    assert.equal(store.get('default')?.secret, 'local-token');
+  it('exports only public fields and strips credentials from legacy addresses', () => {
+    const original = { ...defaultConnection(environment), baseUrl: 'https://user:password@host/geoserver?token=query-secret#fragment', secret: 'stored-token', clientSecret: 'future-secret' };
+    const view = toView(original);
+    assert.equal(view.baseUrl, 'https://host/geoserver');
+    assert.equal(view.hasSecret, true);
+    assert.equal('secret' in view, false);
+    assert.equal('clientSecret' in view, false);
+    assert.doesNotMatch(JSON.stringify(view), /password|query-secret|stored-token|future-secret/);
+    assert.equal(toView({ ...original, baseUrl: 'malformed:password' }).baseUrl, '—');
   });
 
   it('adds, updates (keeping a blank secret) and removes connections, encrypting secrets at rest', () => {

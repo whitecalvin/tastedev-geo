@@ -10,6 +10,8 @@ describe('workspace tabs', () => {
   it('keys tabs by connection and address, without ?action=', () => {
     assert.deepEqual(tabKey('g', '/admin/catalog/layers', new URLSearchParams('workspace=sf&action=edit&name=a')), { key: 'g|/admin/catalog/layers?workspace=sf&name=a', href: '/admin/catalog/layers?workspace=sf&name=a' });
     assert.equal(tabKey('', '/admin/servers', new URLSearchParams()).key, '|/admin/servers');
+    assert.equal(tabKey('other', '/admin/servers/view', new URLSearchParams('id=default')).key, 'default|/admin/servers/view?id=default');
+    assert.equal(describeLocation('/admin/servers/view', new URLSearchParams('id=default')).title, '서버 연결 요약');
   });
 
   it('opens every screen in a new tab, reuses an open one, and drops the oldest clean tab past 24', () => {

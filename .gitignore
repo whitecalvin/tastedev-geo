@@ -77,3 +77,15 @@ hs_err_pid*.log
 # Recovery set source-bound evidence.
 !/resources/guides/recovery-set-20261017/
 !/resources/guides/recovery-set-20261017/**
+
+# Public-origin authentication redirect evidence.
+!/resources/guides/auth-public-origin-20261019/
+!/resources/guides/auth-public-origin-20261019/**
+
+# Same-route tree selection regression evidence.
+!/resources/guides/tree-selection-20261019/
+!/resources/guides/tree-selection-20261019/**
+
+# Server connection summary evidence.
+!/resources/guides/server-summary-20261019/
+!/resources/guides/server-summary-20261019/**

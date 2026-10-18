@@ -7,7 +7,7 @@ import { createContext, useContext, useEffect, useSyncExternalStore } from 'reac
 import type { ServerConnectionView } from '@/lib/servers/kinds';
 import { tr } from '@/lib/i18n/client';
 
-export type ServerStatus = { state: 'checking' | 'online' | 'offline'; message: string; version: string | null; ms: number | null };
+export type ServerStatus = { state: 'checking' | 'online' | 'offline'; message: string; version: string | null; ms: number | null; checkedAt?: number };
 
 type State = {
   loaded: boolean;
@@ -108,16 +108,16 @@ export async function probeServer(id: string): Promise<void> {
   if (probing.has(id)) return;
   probing.add(id);
   const before = state.statuses[id];
-  set({ statuses: { ...state.statuses, [id]: { state: 'checking', message: tr('확인 중…'), version: before?.version ?? null, ms: before?.ms ?? null } } });
+  set({ statuses: { ...state.statuses, [id]: { state: 'checking', message: tr('확인 중…'), version: before?.version ?? null, ms: before?.ms ?? null, checkedAt: before?.checkedAt } } });
   try {
     const response = await fetch('/api/servers/test', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }) });
     const body = await response.json();
     const status: ServerStatus = response.ok
-      ? { state: body.ok ? 'online' : 'offline', message: body.message, version: body.version, ms: body.ms }
-      : { state: 'offline', message: body?.message ?? tr('확인하지 못했습니다.'), version: null, ms: null };
+      ? { state: body.ok ? 'online' : 'offline', message: body.message, version: body.version, ms: body.ms, checkedAt: Date.now() }
+      : { state: 'offline', message: body?.message ?? tr('확인하지 못했습니다.'), version: null, ms: null, checkedAt: Date.now() };
     set({ statuses: { ...state.statuses, [id]: status } });
   } catch {
-    set({ statuses: { ...state.statuses, [id]: { state: 'offline', message: tr('확인하지 못했습니다.'), version: null, ms: null } } });
+    set({ statuses: { ...state.statuses, [id]: { state: 'offline', message: tr('확인하지 못했습니다.'), version: null, ms: null, checkedAt: Date.now() } } });
   } finally {
     probing.delete(id);
   }

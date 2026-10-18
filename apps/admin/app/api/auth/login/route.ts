@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
+import { localAuthRedirect } from '@/lib/auth/redirect';
 import { getAdminAuthConfig } from '@/lib/auth/config';
 import { secureStringEqual, verifyPassword } from '@/lib/auth/crypto';
 import { safeReturnPath } from '@/lib/auth/navigation';
@@ -77,17 +78,17 @@ export async function POST(request: NextRequest) {
   clearLoginFailures(attemptKey);
   audit(true, builtin ? t('주 관리자') : t('운영자'));
   const { token, maxAge } = createAdminSessionToken(Date.now(), builtin ? undefined : stored);
-  const response = NextResponse.redirect(new URL(returnTo, request.url), 303);
+  const response = localAuthRedirect(returnTo);
   response.cookies.set(ADMIN_SESSION_COOKIE, token, adminSessionCookieOptions(maxAge));
   response.headers.set('cache-control', 'no-store');
   return response;
 }
 
 function redirectToLogin(request: NextRequest, returnTo: string, error: string) {
-  const url = new URL('/login', request.url);
+  const url = new URL('/login', 'https://tastegeo.invalid');
   url.searchParams.set('error', error);
   url.searchParams.set('returnTo', returnTo);
-  const response = NextResponse.redirect(url, 303);
+  const response = localAuthRedirect(`${url.pathname}${url.search}`);
   response.headers.set('cache-control', 'no-store');
   return response;
 }

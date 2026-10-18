@@ -1,6 +1,24 @@
 # TasteGeo Admin Implementation Status
 
-## Current 0.2.11 recovery set management — 2026-10-17
+## Current 0.2.13 server connection summary — 2026-10-19
+
+**DEV_VERIFIED_SERVER_CONNECTION_SUMMARY** · baseline23e63c0 + 앞선 auth/tree와 현재 미커밋 입력. 서버 노드→연결별 요약, 하위 대시보드 별도 이동, URL/선택/탭 연결 ID 일치를 구현했습니다. 기본 연결의 UI/API 수정·되돌리기는 차단하며 기존 override를 보존하고 공개 필드/hasSecret만 전달합니다. 일반 연결 수정 시 override 누락과 편집 창 remount 소멸도 수정했습니다.
+
+Admin고유271·전체/변경범위lint·최종production build/TypeScript PASS. 전용3316의 실제 브라우저12개로 두 서버 선택/본문전환·기본 PUT/DELETE403/파일불변·API/RSC/DOM 비밀값비노출·일반수정/조회권한·양테마390px를 검증했습니다. 상태 probe만 fixture이며 Native/DB 합격은 아닙니다. 이전 auth12입력해시 보존, 기존 변경/근거 보존, 소유runtime종료. 운영/설치본/배포/패키징/커푸 미실행. [결과·정확한 범위](../../resources/guides/server-summary-20261019/RESULT.ko.md).
+
+## Related 0.2.13 same-route tree selection — 2026-10-19
+
+**DEV_VERIFIED_TREE_SAME_ROUTE_SELECTION** · 서버 노드를 선택한 뒤 이미 열린 대시보드를 다시 눌러도 선택이 바뀌도록 수정했습니다. URL effect에만 의존하던 연결 선택을 노드/검색 활성화에서 해제하고 aria-selected를 맞췄습니다. 이전 빌드 실제 재현과 최종 클릭/Enter/Space/검색·양 테마 브라우저 확인, 전체lint/production build/TypeScript PASS. 변경 없는 Admin270 unit은 입력·로그 확인 후 재사용했습니다. 앞선 로그인 수정 보존, 운영/설치본/배포/커밋 미실행입니다. [결과](../../resources/guides/tree-selection-20261019/RESULT.ko.md).
+
+## Related 0.2.13 public-origin authentication redirect — 2026-10-19
+
+**DEV_VERIFIED_AUTH_PUBLIC_ORIGIN** · baseline23e63c0 + 현재 미커밋 입력. request.url의 내부 localhost 주소가 로그인 후 Location에 반영되는 결함을 공통 상대경로303 응답으로 수정했습니다. 로그인 성공/실패·로그아웃·SSO 내부 반환에 적용하고 CSRF/외부returnTo거부/cookie/IdP 설정 계약을 유지했습니다.
+
+Admin고유270·전체ESLint·production build/TypeScript, 전용3312에서 공개origin/내부Host localhost:6740 조건의 실제HTTP7흐름 PASS. Rust/DB는 무영향이라 실행하지 않았습니다. 운영 서비스·실제 IdP/공개 로그인·설치/패키징·출시·Git게시 미실행입니다. [결과와 정확한 범위](../../resources/guides/auth-public-origin-20261019/RESULT.ko.md).
+
+아래 미커밋/버전 표기는 이전 검증 당시 기록이며 현재 설치/출시 상태를 대신하지 않습니다.
+
+## Historical 0.2.11 recovery set management — 2026-10-17
 
 **DEV_VERIFIED_RECOVERY_SET** · baseline main `86e8ada` + 현재 미커밋 입력. 실제 백업 SHA·version3 명세 원문 SHA·카탈로그/대상/DB 식별자를 세트로 묶고 DB 밖 Native anchor로 신뢰를 고정합니다. 복원 확인/CAS/audit를 같은 트랜잭션에 기록하며 확인 없는 전환·잘못된 조합·복원 환경 재capture·검증 후 anchor 변경의 재개를 차단합니다. Admin 단계 안내·로컬 파일 해시·진행 재조회와 운영자 migration을 추가했습니다.
 

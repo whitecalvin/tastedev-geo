@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { localAuthRedirect } from '@/lib/auth/redirect';
 import { randomBytes } from 'node:crypto';
 import { getAdminAuthConfig } from '@/lib/auth/config';
 import { safeReturnPath } from '@/lib/auth/navigation';
@@ -12,7 +13,7 @@ const OIDC_COOKIE = 'tastegeo_oidc';
 // SSO 시작 — state · nonce · PKCE 검증자를 봉한 쿠키(10분)에 두고 IdP 로그인 화면으로 보낸다(lib/auth/oidc.ts).
 export async function GET(request: NextRequest) {
   const config = oidcConfig();
-  const fail = (code: string) => NextResponse.redirect(new URL(`/login?error=${code}`, request.url), 303);
+  const fail = (code: string) => localAuthRedirect(`/login?error=${code}`);
   if (!config) return fail('sso-off');
   try {
     const discovery = await discover(config.issuer);

@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { getServerStore } from '@/lib/servers/active';
-import { failure, guard } from '@/lib/servers/api';
+import { failure, guard, problem } from '@/lib/servers/api';
 import { audited } from '@/lib/tastegeo/auth';
 import { connectionInputSchema, toView } from '@/lib/servers/connections';
 import { DEFAULT_SERVER_ID } from '@/lib/servers/kinds';
@@ -8,11 +8,12 @@ import { DEFAULT_SERVER_ID } from '@/lib/servers/kinds';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-// 연결 하나 — PUT: 수정(비밀 값을 비워 두면 앞의 값 그대로), DELETE: 지우기. 기본 서버는 PUT 이 화면 값으로 덮어쓰기, DELETE 가 admin.env 값으로 되돌리기.
+// 사용자 연결만 수정/삭제한다. 기본 연결과 기존 override는 보존하며 쓰기를 거부한다.
 async function putHandler(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   const denied = await guard(request, true); if (denied) return denied;
   try {
     const { id } = await context.params;
+    if (id === DEFAULT_SERVER_ID) return problem(403, 'BUILTIN_READ_ONLY', '기본 연결은 화면에서 수정하거나 되돌릴 수 없습니다. 운영자 설정을 사용하세요.');
     const updated = getServerStore().update(id, connectionInputSchema.parse(await request.json()));
     return Response.json({ server: toView(updated) }, { headers: { 'cache-control': 'no-store' } });
   } catch (error) {
@@ -24,8 +25,7 @@ async function deleteHandler(request: NextRequest, context: { params: Promise<{ 
   const denied = await guard(request, true); if (denied) return denied;
   try {
     const { id } = await context.params;
-    // 기본 서버는 지울 수 없고, DELETE 는 「admin.env 값으로 되돌리기」다.
-    if (id === DEFAULT_SERVER_ID) return Response.json({ server: toView(getServerStore().resetDefault()) }, { headers: { 'cache-control': 'no-store' } });
+    if (id === DEFAULT_SERVER_ID) return problem(403, 'BUILTIN_READ_ONLY', '기본 연결은 화면에서 수정하거나 되돌릴 수 없습니다. 운영자 설정을 사용하세요.');
     getServerStore().remove(id);
     return new Response(null, { status: 204 });
   } catch (error) {

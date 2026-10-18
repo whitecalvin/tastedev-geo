@@ -114,7 +114,7 @@ function iconOf(node: TreeNode): typeof Folder {
 
 /** 지금 보는 화면 — 사용 중인 서버의 마디 중 주소가 같은 것을 칠한다(주소의 ?workspace= … 까지 같아야). */
 let here = { path: '', search: '' };
-/** 고른 연결 노드 — 연결 줄을 누르면 그 줄이 선택되고, 화면을 옮기면(주소가 바뀌면) 지금 화면의 노드로 선택이 돌아간다. 칠하는 것은 늘 하나. */
+/** 고른 연결 노드 — 연결 줄을 누르면 그 줄이 선택되고, 하위 화면을 누르거나 주소가 바뀌면 지금 화면의 노드로 선택이 돌아간다. 칠하는 것은 늘 하나. */
 let pickedConnection: string | null = null;
 function pickConnection(id: string | null) { pickedConnection = id; emit(); }
 
@@ -414,7 +414,7 @@ function TreeRow({ serverId, node, depth, active, offline, siblings, index, pare
   const open = !offline && expanded.has(keyOf(serverId, node.path));
   const count = loaded.get(keyOf(serverId, node.path));
   return (
-    <li role="treeitem" aria-expanded={node.expandable ? open : undefined} aria-selected={false}>
+    <li role="treeitem" aria-expanded={node.expandable ? open : undefined} aria-selected={chosen || marked}>
       <div
         className={`group flex items-center rounded ${offline ? 'opacity-45' : marked ? 'bg-[var(--bg-row)] ring-1 ring-inset ring-[var(--accent)]' : chosen ? 'bg-[var(--bg-chosen)]' : ''} ${dropTarget === keyOf(serverId, node.path) ? (node.member ? 'shadow-[inset_0_2px_0_var(--accent)]' : 'ring-2 ring-inset ring-[var(--accent)]') : ''}`}
         style={{ paddingLeft: 4 + depth * 14 }}
@@ -432,7 +432,7 @@ function TreeRow({ serverId, node, depth, active, offline, siblings, index, pare
           data-node={keyOf(serverId, node.path)}
           data-tree-row
           data-tree-label={t(node.label)}
-          onClick={(event) => { if (pick(event)) return; selectNode({ serverId, node }); if (node.href) void selectServer(serverId, router, node.href); else if (node.expandable) toggle(serverId, node.path); }}
+          onClick={(event) => { if (pick(event)) return; if (node.href) pickConnection(null); selectNode({ serverId, node }); if (node.href) void selectServer(serverId, router, node.href); else if (node.expandable) toggle(serverId, node.path); }}
           onDoubleClick={() => node.expandable && toggle(serverId, node.path)}
           disabled={offline}
           {...menuTriggers(node.label, () => nodeMenu(serverId, node, router, active, offline))}
@@ -645,7 +645,7 @@ function TreeSearch({ names, offline }: { names: Map<string, string>; offline: S
     }
     saveExpanded();
     emit();
-    if (hit.node.href) void selectServer(hit.serverId, router, hit.node.href);
+    if (hit.node.href) { pickConnection(null); selectNode({ serverId: hit.serverId, node: hit.node }); void selectServer(hit.serverId, router, hit.node.href); }
     setText('');
     closeTreeSearch(false);
     window.setTimeout(() => {
@@ -715,6 +715,7 @@ export function ServerExplorer() {
   useTreeVersion();
   const pathname = usePathname();
   const search = useSearchParams().toString();
+  const summaryId = pathname === '/admin/servers/view' ? new URLSearchParams(search).get('id') : null;
   useEffect(() => { here = { path: pathname, search }; pickedConnection = null; emit(); }, [pathname, search]);
   // 지금 화면이 든 마디가 보이게 — 쓰는 중인 서버와 그 화면의 첫 단 폴더를 펼친다(접어 둔 것은 다시 펼치지 않고 열기만).
   useEffect(() => {
@@ -851,12 +852,12 @@ export function ServerExplorer() {
                     ...bundleEntries(one.id, { kind: 'server' }, null, offline),
                     { label: t('가져오기 기록…'), icon: History, onSelect: () => openSnapshots({ serverId: one.id }) },
                     'separator',
-                    { label: t('연결 수정…'), icon: Settings2, disabled: !servers.editable, onSelect: () => router.push(`/admin/servers?action=edit&id=${encodeURIComponent(one.id)}`) },
+                    { label: t('연결 수정…'), icon: Settings2, disabled: one.builtin || !servers.editable, onSelect: () => router.push(`/admin/servers?action=edit&id=${encodeURIComponent(one.id)}`) },
           ];
           return (
-            <li key={one.id} role="treeitem" aria-expanded={open} aria-selected={pickedConnection === one.id}>
+            <li key={one.id} role="treeitem" aria-expanded={open} aria-selected={(pickedConnection ?? summaryId) === one.id}>
               {/* 칠하기는 늘 하나 — 누른 연결 줄, 아니면 지금 화면의 노드. 쓰는 연결은 파란 굵은 이름으로도 알린다. */}
-              <div className={`group flex items-center rounded ${pickedConnection === one.id ? 'bg-[var(--bg-chosen)]' : ''}`} style={{ paddingLeft: 14 }}>
+              <div className={`group flex items-center rounded ${(pickedConnection ?? summaryId) === one.id ? 'bg-[var(--bg-chosen)]' : ''}`} style={{ paddingLeft: 14 }}>
                 <button type="button" data-tree-toggle tabIndex={-1} onClick={() => toggle(one.id, '')} aria-label={open ? t('{0} 접기', one.name) : t('{0} 펼치기', one.name)} className="grid size-6 shrink-0 place-items-center text-muted hover:text-ink">
                   <ChevronRight size={14} aria-hidden="true" className={`transition-transform ${open ? 'rotate-90' : ''}`} />
                 </button>
@@ -865,12 +866,12 @@ export function ServerExplorer() {
                   data-server={one.id}
                   data-tree-row
                   data-tree-label={one.name}
-                  onClick={() => { pickConnection(one.id); selectNode({ serverId: one.id, node: null }); void selectServer(one.id, router); }}
+                  onClick={() => { pickConnection(one.id); selectNode({ serverId: one.id, node: null }); void selectServer(one.id, router, `/admin/servers/view?id=${encodeURIComponent(one.id)}`); }}
                   {...menuTriggers(one.name, connectionMenu)}
                   onKeyDown={(event) => {
                     if (event.key === 'F2' && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
                       event.preventDefault();
-                      if (servers.editable) router.push(`/admin/servers?action=edit&id=${encodeURIComponent(one.id)}`);
+                      if (servers.editable && !one.builtin) router.push(`/admin/servers?action=edit&id=${encodeURIComponent(one.id)}`);
                       return;
                     }
                     clipboardKeys(one)(event);
