@@ -1,0 +1,15 @@
+{
+  "pass": true,
+  "verified": {
+    "source-inputs.json": 23,
+    "artifact-manifest.json": 3747,
+    "first-artifact-manifest.json": 3747,
+    "gate-records.json": 14
+  },
+  "newFilesWhitespace": 55,
+  "trackedWhitespace": "PASS",
+  "localLinks": "PASS",
+  "priorAuthSourcesPreserved": 12,
+  "port3316Closed": true,
+  "productionTouched": false
+}

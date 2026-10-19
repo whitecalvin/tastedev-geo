@@ -1,0 +1,6 @@
+{
+  "pass": true,
+  "unchangedSourceHashes": 12,
+  "baseline": "23e63c0",
+  "previousTreeBehavior": "Existing child selection fix retained; root navigation intentionally changes to summary per user instruction."
+}

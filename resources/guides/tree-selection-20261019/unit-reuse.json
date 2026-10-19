@@ -1,0 +1,9 @@
+{
+  "pass": true,
+  "distinctAdminTests": 270,
+  "priorSourceHashesVerified": 12,
+  "previousResults": "auth-public-origin-20261019/gates.json: root266 incl4 storage retries + new helper2 + server2",
+  "changedComponent": "apps/admin/components/servers/server-explorer.tsx",
+  "testDependencyUnchanged": "No existing unit test imports server-explorer; all lib/test/auth/config files match baseline HEAD plus verified previous auth changes. Browser regression exercises the changed component.",
+  "rustAndDatastoreUnchanged": true
+}

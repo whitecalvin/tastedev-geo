@@ -1,0 +1,1 @@
+Fix login redirects exposing localhost behind a reverse proxy. Return local303 Location headers for internal auth navigation while preserving CSRF, safe return paths and cookies. Admin270 plus7 isolated production HTTP cases; no production deployment/IdP acceptance.

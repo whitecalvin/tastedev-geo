@@ -1,0 +1,3 @@
+Open a connection-specific summary when selecting a server node; keep the dashboard as its child page. Make built-in connection changes read-only in both UI and Admin API, preserving legacy overrides. Serialize explicit public fields and remove private address components. Fix override loss on custom connection updates and edit dialogs disappearing during query cleanup.
+
+Validation: Admin271, full/scoped lint and final production build/typecheck;12 real browser cases for selection/navigation, read-only writes, public-only DTO, custom edit/viewer permissions and both themes/mobile. Probe status is a fixture; no Native/DB/installed-service acceptance or deployment.

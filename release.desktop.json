@@ -1,6 +1,7 @@
 {
   "$schema": "../tools/cross-platform-release/release-desktop.schema.json",
   "schemaVersion": 1,
+  "artifactDirectory": "artifacts",
   "product": {
     "id": "geo",
     "name": "TASTEGEO",

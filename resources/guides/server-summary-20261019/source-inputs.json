@@ -1,0 +1,94 @@
+[
+  {
+    "path": "apps/admin/app/admin/servers/view/page.tsx",
+    "sha256": "fdbd4ec1e614a871f4b7cbd4de22ab316bf042c4edc54bc3a12e248d22f33f46"
+  },
+  {
+    "path": "apps/admin/app/api/auth/login/route.ts",
+    "sha256": "ce58940195eb510081517e242cf2571f7882c87ce42f29d4f8dc92a0bd38a8ef"
+  },
+  {
+    "path": "apps/admin/app/api/auth/logout/route.ts",
+    "sha256": "cff2a09da11453a68a49f22baefa40e2152353bb834a42610423e2136de525e7"
+  },
+  {
+    "path": "apps/admin/app/api/auth/oidc/callback/route.ts",
+    "sha256": "dc102c4ad8d59c7e80fab7040f3e8578d1c06e6094d6a278c96e2cae3745484d"
+  },
+  {
+    "path": "apps/admin/app/api/auth/oidc/start/route.ts",
+    "sha256": "145151c73afe99e0d6a6a7c5ec14ab67742bdb1c454a1b04e4675c52d373b321"
+  },
+  {
+    "path": "apps/admin/app/api/servers/[id]/route.ts",
+    "sha256": "6c56f6bd9d37009d5b5d0bb3fdd39de96acdbd3d6a0b9dc21bc6eac6c16824fb"
+  },
+  {
+    "path": "apps/admin/components/servers/server-explorer.tsx",
+    "sha256": "f0b245f3537c8601184d3985d5502c08c92c68273fa39170f7163f7ee1409249"
+  },
+  {
+    "path": "apps/admin/components/servers/server-manager.tsx",
+    "sha256": "bc276d63d24f779d33181493ac2db5e0136396bdc43332ff013ac6d85922e77c"
+  },
+  {
+    "path": "apps/admin/components/servers/server-store.ts",
+    "sha256": "24da67b4cca7f45ae95ac11a875b19b69e6f0b71ef4b0964baba661a9cee39ca"
+  },
+  {
+    "path": "apps/admin/components/servers/server-summary.tsx",
+    "sha256": "936fbb199ffe4dc03f5f1fa8ddb6d81704daf3cb0e5d927e94c84475fa0b4ee2"
+  },
+  {
+    "path": "apps/admin/components/workspace-tabs.tsx",
+    "sha256": "ee854947716137667184a07520e75f916421e4fdb99846e193e0c2dbe229ac4d"
+  },
+  {
+    "path": "apps/admin/lib/auth/navigation.ts",
+    "sha256": "58d0af6c8f2b4f9c5dfb3f94a4f9dbb81bc48e293a26cdffde00116854f89d01"
+  },
+  {
+    "path": "apps/admin/lib/auth/redirect.ts",
+    "sha256": "55e6155cf04bd8f2f648c1fa4da93ca1461d89aeb6403ea826f3cb3e6253ee25"
+  },
+  {
+    "path": "apps/admin/lib/auth/request.ts",
+    "sha256": "72fce2327c685e68010ef1f4037fbf29d137b59f34f3f35de9a00cb04328974f"
+  },
+  {
+    "path": "apps/admin/lib/servers/connections.ts",
+    "sha256": "bb04d754a1e52aee5509123d9ac1e482dbc99041f1b7dce45d4cf284adb88f33"
+  },
+  {
+    "path": "apps/admin/lib/servers/kinds.ts",
+    "sha256": "0e56bbac4494219a8be5d7c426bbd672bd7d83b26217235a34d31cd85de13895"
+  },
+  {
+    "path": "apps/admin/next.config.ts",
+    "sha256": "1af216297b997e2c696bfa292b09254cc9a141e6ddc7cec407413a945f619c78"
+  },
+  {
+    "path": "apps/admin/package-lock.json",
+    "sha256": "0f06750bc1fa688bb64a994c812c136e704ce36954ab311caa62a15e26a89f37"
+  },
+  {
+    "path": "apps/admin/package.json",
+    "sha256": "5cbb8ca08f593a749ec1d1887724a90254f59af001ba98b5fa754a55473af594"
+  },
+  {
+    "path": "apps/admin/tests/auth-redirect.test.ts",
+    "sha256": "ec4d320ff6be4d96665b4a2785cf5c871f548a36b08555397c1023de7aa5c915"
+  },
+  {
+    "path": "apps/admin/tests/servers.test.ts",
+    "sha256": "e555d0a9ccda2001ab8cebf2950c2c7f105f1e79daaa5d8091cc816c3748e4d5"
+  },
+  {
+    "path": "apps/admin/tests/workspace-tabs.test.ts",
+    "sha256": "2a27865211fd0c3775c7b3571be8ee63e4817d4f2eb9c2597502041667e3d3e3"
+  },
+  {
+    "path": "apps/admin/tsconfig.json",
+    "sha256": "262c8f01c2ec58e3faed3391fa91fb8fad844057903016d34c2ee18d0551eb24"
+  }
+]

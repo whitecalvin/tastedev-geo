@@ -1,0 +1,77 @@
+[
+  {
+    "name": "admin-build",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "node_modules/next/dist/bin/next",
+      "build"
+    ],
+    "snapshots": [],
+    "started": "2026-10-18T16:13:02.977Z",
+    "ended": "2026-10-18T16:13:25.279Z",
+    "exit": 0,
+    "sha256": "704d8f7037a3d3e731baabb07fd8edd48ee698467da78fd1da7eeca3991b1e72"
+  },
+  {
+    "name": "admin-lint",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "node_modules/eslint/bin/eslint.js",
+      ".",
+      "--ignore-pattern",
+      ".runtime",
+      "--ignore-pattern",
+      ".next",
+      "--ignore-pattern",
+      ".next-verify",
+      "--ignore-pattern",
+      ".next-e2e",
+      "--ignore-pattern",
+      "test-results",
+      "--ignore-pattern",
+      "playwright-report"
+    ],
+    "snapshots": [],
+    "started": "2026-10-18T16:12:50.515Z",
+    "ended": "2026-10-18T16:13:06.175Z",
+    "exit": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "name": "browser-baseline",
+    "file": "node",
+    "args": [
+      "resources/guides/tree-selection-20261019/tree-smoke.mjs",
+      "baseline"
+    ],
+    "snapshots": [
+      {
+        "source": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\guides\\tree-selection-20261019\\tree-smoke.mjs",
+        "target": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\tree-selection-20261019\\browser-baseline-input-tree-smoke.mjs",
+        "sha256": "3493ddaf8b468b52dd4a680941008e3b06e5a966e597a6bb3450df151f34ffe4"
+      }
+    ],
+    "started": "2026-10-18T16:12:33.597Z",
+    "ended": "2026-10-18T16:12:37.148Z",
+    "exit": 0,
+    "sha256": "2a3c1d922c49fec162a28135bacb4c83246f021b1895f22f7048778fc0ecb861"
+  },
+  {
+    "name": "browser-final",
+    "file": "node",
+    "args": [
+      "resources/guides/tree-selection-20261019/tree-smoke.mjs"
+    ],
+    "snapshots": [
+      {
+        "source": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\guides\\tree-selection-20261019\\tree-smoke.mjs",
+        "target": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\tree-selection-20261019\\browser-final-input-tree-smoke.mjs",
+        "sha256": "3493ddaf8b468b52dd4a680941008e3b06e5a966e597a6bb3450df151f34ffe4"
+      }
+    ],
+    "started": "2026-10-18T16:13:56.574Z",
+    "ended": "2026-10-18T16:13:59.533Z",
+    "exit": 0,
+    "sha256": "a29991eeaa3be38dec4e1e78788dafc0cec5505a67cec0c354c238f31a6936b6"
+  }
+]

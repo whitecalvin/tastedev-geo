@@ -1,0 +1,119 @@
+[
+  {
+    "name": "admin-build",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "node_modules/next/dist/bin/next",
+      "build"
+    ],
+    "snapshots": [],
+    "started": "2026-10-18T16:06:24.819Z",
+    "ended": "2026-10-18T16:06:48.749Z",
+    "exit": 0,
+    "sha256": "107628b01736f5d9061300a6d97ce4ef4b2d7e140c983b740f39c8e3ddefa8b2"
+  },
+  {
+    "name": "admin-lint",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "node_modules/eslint/bin/eslint.js",
+      ".",
+      "--ignore-pattern",
+      ".runtime",
+      "--ignore-pattern",
+      ".next",
+      "--ignore-pattern",
+      ".next-verify",
+      "--ignore-pattern",
+      ".next-e2e",
+      "--ignore-pattern",
+      "test-results",
+      "--ignore-pattern",
+      "playwright-report"
+    ],
+    "snapshots": [],
+    "started": "2026-10-18T16:06:07.125Z",
+    "ended": "2026-10-18T16:06:22.693Z",
+    "exit": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "name": "admin-server-tests",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "--conditions=react-server",
+      "--import",
+      "tsx",
+      "--test",
+      "tests/server/*.test.ts"
+    ],
+    "snapshots": [],
+    "started": "2026-10-18T16:05:30.843Z",
+    "ended": "2026-10-18T16:05:32.263Z",
+    "exit": 1,
+    "sha256": "5163656a49cd7703b395af909a127e580e5585fa54aab78b3aee0c4698d094a5"
+  },
+  {
+    "name": "admin-tests",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "--import",
+      "tsx",
+      "--test",
+      "tests/*.test.ts"
+    ],
+    "snapshots": [],
+    "started": "2026-10-18T16:05:26.549Z",
+    "ended": "2026-10-18T16:05:30.100Z",
+    "exit": 1,
+    "sha256": "80498f28aba139356026f247595d31566bc6279bc6375b972c298575303bf415"
+  },
+  {
+    "name": "http-smoke",
+    "file": "node",
+    "args": [
+      "resources/guides/auth-public-origin-20261019/http-smoke.mjs"
+    ],
+    "snapshots": [
+      {
+        "source": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\guides\\auth-public-origin-20261019\\http-smoke.mjs",
+        "target": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\auth-public-origin-20261019\\http-smoke-input-http-smoke.mjs",
+        "sha256": "6be33d09b7e8b6726427c5da3d131d4115006671e4d56215a52bcb5d05b4452a"
+      }
+    ],
+    "started": "2026-10-18T16:07:56.680Z",
+    "ended": "2026-10-18T16:07:57.974Z",
+    "exit": 0,
+    "sha256": "f49067666874ce65a118093b7fe8a80c4f702cc9b429148cb12a75fa6f1cf3e7"
+  },
+  {
+    "name": "redirect-unit",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "--import",
+      "tsx",
+      "--test",
+      "tests/auth-redirect.test.ts"
+    ],
+    "snapshots": [],
+    "started": "2026-10-18T16:06:06.694Z",
+    "ended": "2026-10-18T16:06:07.047Z",
+    "exit": 0,
+    "sha256": "95a0916c1c13a30dba55836559f6323c49a2ef9f8787c6ab6909b65961033cd0"
+  },
+  {
+    "name": "storage-tests-resume",
+    "file": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "--import",
+      "tsx",
+      "--test",
+      "tests/feature-save-intent.test.ts"
+    ],
+    "snapshots": [],
+    "started": "2026-10-18T16:06:20.956Z",
+    "ended": "2026-10-18T16:06:21.216Z",
+    "exit": 0,
+    "sha256": "9d6a28ba549806dac57b0d50b897230a0233057f33567a825cf5f3a9790fc242"
+  }
+]

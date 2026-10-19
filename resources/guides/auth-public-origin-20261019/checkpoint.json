@@ -1,0 +1,13 @@
+{
+  "status": "DEV_VERIFIED_AUTH_PUBLIC_ORIGIN",
+  "baseline": "23e63c0",
+  "version": "0.2.13",
+  "uncommitted": true,
+  "adminDistinctTests": 270,
+  "httpCases": 7,
+  "buildId": "7O16mOmjRltStTJQUfci8",
+  "entrySha256": "248c609f200deb29492ee1dbdc93b25eefb75c71541d0850f6908956abca0165",
+  "productionServiceTouched": false,
+  "realIdpTested": false,
+  "next": "User review/explicit commit; installed service and public-site acceptance not performed"
+}

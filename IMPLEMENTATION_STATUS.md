@@ -1,5 +1,13 @@
 # TasteGeo implementation status
 
+## Artifact-root correction — 2026-10-19
+
+사용자 지정 기준은 제품 루트의 `artifacts`입니다. 앞선 `resources/artifacts` 통일 결정을 정정하여 현재 출시·게시 설정 및 관련 스크립트를 `<제품>/artifacts`로 맞춥니다. 기존 산출물은 해시를 대조하여 이동하고 이전 근거는 보존합니다. 앱 빌드·패키지 생성·설치 시험·게시는 실행하지 않습니다. 최종 이동 근거는 `resources/verification/artifacts-root-correction-20261019/migration.json`입니다.
+
+## Common artifact-root unification — 2026-10-19
+
+공용 출시 설정과 관련 스크립트의 산출물 루트를 `resources/artifacts`로 통일했습니다. 기존 로컬 산출물 326개는 이동 전후 SHA256을 대조했으며, 패키지·체크포인트·과거 근거의 내용은 변경하지 않았습니다. 이전 경로와 파일별 해시는 `resources/verification/artifacts-unification-20261019/migration.json`에 보존합니다. 이 변경은 경로·오케스트레이션 작업이며 앱 빌드·설치 시험·게시·운영 검증은 수행하지 않았습니다.
+
 ## Current 0.2.13 server connection summary — 2026-10-19
 
 **DEV_VERIFIED_SERVER_CONNECTION_SUMMARY** · baseline23e63c0 + 앞선 auth/tree와 현재 미커밋 입력. 서버 노드→연결별 요약, 하위 대시보드 별도 이동, URL/선택/탭 연결 ID 일치를 구현했습니다. 기본 연결의 UI/API 수정·되돌리기는 차단하며 기존 override를 보존하고 공개 필드/hasSecret만 전달합니다. 일반 연결 수정 시 override 누락과 편집 창 remount 소멸도 수정했습니다.
