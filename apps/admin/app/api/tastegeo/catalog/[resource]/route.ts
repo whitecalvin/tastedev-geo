@@ -1,3 +1,4 @@
+import { catalogGuard, catalogueHeaders } from '@/lib/tastegeo/catalog-guard';
 import { audited, requireApiUser, apiErrorResponse } from '@/lib/tastegeo/auth';
 import { createResourcePath, isResourceId, isStyleResource, resourcePath, resourceDefinitions } from '@/lib/tastegeo/resources';
 import { scopeSchema, validateResourceName, validateResourcePayload } from '@/lib/tastegeo/schemas';
@@ -15,12 +16,12 @@ function scopeFrom(request: Request) {
 
 export async function GET(request: Request, context: { params: Promise<{ resource: string }> }) {
   const t = translatorFor(request);
-  const denied = await requireApiUser(); if (denied) return denied;
+  const denied = await requireApiUser(request); if (denied) return denied;
   try {
     const { resource } = await context.params;
     if (!isResourceId(resource)) return Response.json({ status: 404, code: 'NOT_FOUND', message: t('지원하지 않는 리소스입니다.'), details: [] }, { status: 404 });
     const response = await tasteGeoRequest(resourcePath(resource, scopeFrom(request)));
-    return new Response(response.body, { status: response.status, headers: { 'content-type': response.headers.get('content-type') ?? 'application/json', 'cache-control': 'no-store' } });
+    return new Response(response.body, { status: response.status, headers: { 'content-type': response.headers.get('content-type') ?? 'application/json', ...catalogueHeaders(response) } });
   } catch (error) { return apiErrorResponse(error); }
 }
 
@@ -35,12 +36,14 @@ async function postHandler(request: Request, context: { params: Promise<{ resour
     const name = isStyleResource(resource) ? validateResourceName(body.name) : body.name;
     const target = createResourcePath(resource, scopeFrom(request), name);
     const isStyle = isStyleResource(resource);
+    const guarded = await catalogGuard(request, resourcePath(resource, scopeFrom(request)));
+    if (guarded instanceof Response) return guarded;
     // 만든 것의 이름 — 스타일은 ?name=, 그 밖은 문서 안의 name. 스냅샷(되돌리면 지움)에 쓴다.
     const scope = scopeFrom(request);
     const wrapper = resourceDefinitions[resource].itemPath[0];
     const created = isStyle ? name : (payload as Record<string, { name?: unknown } | undefined>)?.[wrapper]?.name;
     const captured = typeof created === 'string' && created ? await captureEdit('create', resource, scope, created) : null;
-    const response = await tasteGeoRequest(target.path, { method: 'POST', headers: { 'content-type': isStyle ? STYLE_CONTENT_TYPE[styleFormatOf(String(payload))] : 'application/json' }, body: isStyle ? String(payload) : JSON.stringify(payload) }, target.query);
+    const response = await tasteGeoRequest(target.path, { method: 'POST', headers: { ...Object.fromEntries(guarded.headers), 'content-type': isStyle ? STYLE_CONTENT_TYPE[styleFormatOf(String(payload))] : 'application/json' }, body: isStyle ? String(payload) : JSON.stringify(payload) }, target.query, guarded.connection);
     if (typeof created === 'string' && created) await recordEdit('create', resource, scope, created, captured);
     return new Response(response.body, { status: response.status, headers: { 'content-type': response.headers.get('content-type') ?? 'application/json' } });
   } catch (error) { return apiErrorResponse(error); }

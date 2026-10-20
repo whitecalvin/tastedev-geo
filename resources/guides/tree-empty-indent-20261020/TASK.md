@@ -1,0 +1,1 @@
+Correct shared empty tree labels to child text alignment; preserve prior catalogue draft work. Completed scoped lint/production build and actual isolated Admin rendering with tree fixtures, light/dark. See RESULT.ko.md and results.json.

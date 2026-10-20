@@ -1,0 +1,19 @@
+{
+  "name": "rust-debug-compat-bins",
+  "file": "cargo.exe",
+  "args": [
+    "test",
+    "-p",
+    "tastegeo-compat-tests",
+    "--bins",
+    "--offline"
+  ],
+  "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo",
+  "start": "2026-10-20T10:54:38.114Z",
+  "end": "2026-10-20T10:56:21.997Z",
+  "exit": 0,
+  "sha256": "8c9c118ea47d1614c694751e72a040e53566a858e6941dfd44865daf11a6d20f",
+  "rawSha256": "3623b608df6664b0718fb8e7cf1f80c6b9fed891553650dfdb44151839133909",
+  "rawSourceLog": "resources/verification/catalog-drafts-20261020/rust-debug-compat-bins.log",
+  "normalization": "UTF-8, LF, tabs expanded, trailing whitespace/extra EOF lines removed; raw bytes preserved"
+}

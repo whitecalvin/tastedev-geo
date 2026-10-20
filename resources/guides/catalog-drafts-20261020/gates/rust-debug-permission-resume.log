@@ -1,0 +1,29 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.64s
+     Running unittests src\lib.rs (target\debug\deps\tastegeo_compat_tests-76641ff48040fd0f.exe)
+
+running 23 tests
+test bounded_evidence_file::tests::final_bundle_syncs_complete_directory_tree_before_ready ... ok
+test bounded_evidence_file::tests::final_release_gates_revalidate_all_sources_before_output ... ok
+test bounded_evidence_file::tests::final_bundle_assembly_revalidates_every_materialized_write ... ok
+test bounded_evidence_file::tests::final_bundle_sync_failure_uses_identity_safe_cleanup ... ok
+test bounded_evidence_file::tests::final_bundle_assembly_uses_the_shared_intake ... ok
+test bounded_evidence_file::tests::all_production_release_gate_sources_use_the_shared_intake ... ok
+test bounded_evidence_file::tests::final_and_component_verifiers_use_shared_intake_and_digest ... ok
+test bounded_evidence_file::tests::aggregate_acceptance_and_local_rollout_use_the_shared_intake ... ok
+test bounded_evidence_file::tests::every_release_gate_uses_the_verified_create_new_writer ... ok
+test bounded_evidence_file::tests::verified_writer_syncs_parent_directory_after_cleanup ... ok
+test bounded_evidence_file::tests::verified_writer_syncs_parent_directory_on_success ... ok
+test bounded_evidence_file::tests::reads_one_bounded_regular_file_without_exposing_its_path ... ok
+test bounded_evidence_file::tests::rejects_same_length_content_mutation_during_intake ... ok
+test bounded_evidence_file::tests::rejects_same_length_content_mutation_during_digest ... ok
+test bounded_evidence_file::tests::rejects_same_byte_path_replacement_during_digest ... ok
+test bounded_evidence_file::tests::rejects_empty_oversized_and_non_regular_evidence_inputs ... ok
+test bounded_evidence_file::tests::rejects_same_byte_path_replacement_during_intake ... ok
+test bounded_evidence_file::tests::verified_writer_rejects_post_sync_mutation_and_removes_partial_output ... ok
+test bounded_evidence_file::tests::verified_writer_is_create_new_and_preserves_existing_output ... ok
+test bounded_evidence_file::tests::verified_writer_rejects_path_replacement_without_deleting_replacement ... ok
+test bounded_evidence_file::tests::verified_writer_rejects_a_symlinked_output_directory ... ok
+test bounded_evidence_file::tests::rejects_evidence_below_a_symlinked_directory ... ok
+test bounded_evidence_file::tests::rejects_a_symlink_even_when_its_target_is_a_valid_regular_file ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 62 filtered out; finished in 0.07s

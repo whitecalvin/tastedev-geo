@@ -7,7 +7,7 @@ import { ChevronLeft, ChevronRight, FileUp, Pencil, Plus, RefreshCw, Search, Tra
 import { extractResourceList, isStyleResource, resourceDefinitions, type ResourceId } from '@/lib/tastegeo/resources';
 import { layerViewHref } from '@/lib/tastegeo/layer-detail';
 import { styleEditorHref } from '@/lib/tastegeo/sld-editor';
-import { applyForm, formProblems, formValues, hasForm, type FormValues } from '@/lib/tastegeo/resource-forms';
+import { applyForm, formProblems, formValues, hasForm } from '@/lib/tastegeo/resource-forms';
 import { ResourceForm } from '@/components/resource-form';
 import { openBulk } from '@/components/bulk-actions';
 import { useServers } from '@/components/servers/server-store';
@@ -19,6 +19,11 @@ import { Loading, Notice } from '@/components/ui/notice';
 import { buttonClass, codeAreaClass, dangerButtonClass, dangerSolidButtonClass, dialogClass, iconButtonClass, inputClass, labelClass, primaryButtonClass } from '@/lib/ui';
 import { JsonViewer } from './json-viewer';
 import { useT } from '@/lib/i18n/client';
+import { useCatalogDraft } from '@/components/catalog-draft';
+import { useEditSession } from '@/components/edit-session';
+import { useTabDirty } from '@/components/workspace-tabs';
+import { CATALOG_VERSION, hasPrivatePlaceholder, sanitizeCatalogText } from '@/lib/catalog-draft';
+import { loginPath } from '@/lib/auth/navigation';
 import { useTabState } from '@/lib/tab-state';
 
 type Scope = { workspace?: string; store?: string };
@@ -35,6 +40,7 @@ function apiUrl(resource: ResourceId, scope: Scope, name?: string, extra?: Recor
 
 export function ResourceManager({ resource }: { resource: ResourceId }) {
   const t = useT();
+  const { owner, check: checkSession, expired } = useEditSession();
   const definition = resourceDefinitions[resource];
   // 범위 · 찾기 · 쪽 · 고른 줄 · 체크 · 열린 편집 창은 탭에 남는다(다른 탭에 갔다 와도 그대로).
   const [scope, setScope] = useTabState<Scope>('resource.scope', {});
@@ -54,9 +60,11 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
   const setChecked = useCallback((next: Set<string> | ((current: Set<string>) => Set<string>)) => setCheckedList((current) => [...(typeof next === 'function' ? next(new Set(current)) : next)]), [setCheckedList]);
   const servers = useServers();
   // 편집 — view 가 form 이면 양식 칸(values)이, json 이면 글(text)이 지금 값이다. 바꿀 때 서로 옮긴다.
-  const [editor, setEditor] = useTabState<{ mode: 'create' | 'edit'; name: string; text: string; view: 'form' | 'json'; values: FormValues } | null>('resource.editor', null);
+  const { editor, setEditor, restored } = useCatalogDraft(owner);
+  useTabDirty(editor !== null);
+  const [comparison, setComparison] = useState<{ body: string; version: string | null; missing: boolean } | null>(null);
   const [formIssues, setFormIssues] = useState<Array<{ field: string; message: string }>>([]);
-  const [danger, setDanger] = useState<{ name: string; confirmation: string; recurse: boolean } | null>(null);
+  const [danger, setDanger] = useState<{ name: string; confirmation: string; recurse: boolean; version: string | null } | null>(null);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
   // 객체 나무(components/servers/server-explorer.tsx)에서 열면 ?workspace=&store=&name=&action= — 범위를 미리 고르고
@@ -116,7 +124,8 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
     if (!scopeReady) { setItems([]); setLoading(false); setError(null); return; }
     setLoading(true); setError(null);
     try {
-      const response = await fetch(apiUrl(resource, { workspace, store }), { cache: 'no-store', signal });
+      const response = await fetch(apiUrl(resource, { workspace, store }), { cache: 'no-store', signal, headers: { 'x-tastegeo-draft-owner': owner } });
+      if (response.status === 401) { expired(); return; }
       const payload = await response.json();
       if (request !== requestNumber.current || signal?.aborted) return;
       if (!response.ok) throw payload;
@@ -126,7 +135,7 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
     } finally {
       if (request === requestNumber.current && !signal?.aborted) setLoading(false);
     }
-  }, [resource, workspace, store, scopeReady]);
+  }, [resource, workspace, store, scopeReady, owner, expired]);
   useEffect(() => {
     const controller = new AbortController();
     queueMicrotask(() => { if (!controller.signal.aborted) void load(controller.signal); });
@@ -154,24 +163,32 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
   };
 
   const openEditor = async (mode: 'create' | 'edit', name = '') => {
-    setNotice(null);
+    if (!(await checkSession())) return;
+    setNotice(null); setComparison(null);
     setFormIssues([]);
     const view = hasForm(resource) ? 'form' as const : 'json' as const;
     if (mode === 'create') {
+      const response = await fetch(apiUrl(resource, scope), { cache: 'no-store', headers: { 'x-tastegeo-draft-owner': owner } });
+      if (response.status === 401) { expired(); return; }
+      if (!response.ok) { setNotice({ kind: 'error', text: t('현재 데이터를 확인하지 못했습니다.') }); return; }
+      await response.body?.cancel();
       const sample = definition.sample(scope);
-      setEditor({ mode, name: '', text: typeof sample === 'string' ? sample : JSON.stringify(sample, null, 2), view, values: typeof sample === 'string' ? {} : formValues(resource, sample) });
+      setEditor({ version: response.headers.get(CATALOG_VERSION), baseline: '', serverId: servers.activeId ?? '', scope: { ...scope }, mode, name: '', text: typeof sample === 'string' ? sample : JSON.stringify(sample, null, 2), view, values: typeof sample === 'string' ? {} : formValues(resource, sample) });
       return;
     }
     try {
       const isStyle = isStyleResource(resource);
-      const response = await fetch(apiUrl(resource, scope, name, isStyle ? { format: 'sld' } : undefined), { cache: 'no-store' });
+      const response = await fetch(apiUrl(resource, scope, name, isStyle ? { format: 'sld' } : undefined), { cache: 'no-store', headers: { 'x-tastegeo-draft-owner': owner } });
+      if (response.status === 401) { expired(); return; }
       const value = isStyle ? await response.text() : await response.json();
       if (!response.ok) throw (isStyle ? { message: value } : value);
-      setEditor({ mode, name, text: isStyle ? value as string : JSON.stringify(value, null, 2), view, values: isStyle ? {} : formValues(resource, value) });
+      setEditor({ version: response.headers.get(CATALOG_VERSION), baseline: isStyle ? value as string : JSON.stringify(value, null, 2), serverId: servers.activeId ?? '', scope: { ...scope }, mode, name, text: isStyle ? value as string : JSON.stringify(value, null, 2), view, values: isStyle ? {} : formValues(resource, value) });
     } catch (caught) { setNotice({ kind: 'error', text: (caught as ApiErrorBody).message ?? t('수정할 데이터를 불러오지 못했습니다.') }); }
   };
   const save = async () => {
-    if (!editor) return;
+    if (!editor || !(await checkSession())) return;
+    if (editor.serverId !== servers.activeId || editor.scope.workspace !== scope.workspace || editor.scope.store !== scope.store) { setNotice({ kind: 'error', text: t('초안의 서버와 조회 범위가 현재 화면과 다릅니다. 원래 화면에서 복구하세요.') }); return; }
+    if (!editor.version) { setNotice({ kind: 'error', text: t('현재 데이터 비교와 서버의 안전한 저장 지원이 필요합니다.') }); return; }
     setSaving(true); setNotice(null);
     try {
       let payload: unknown = editor.text;
@@ -186,18 +203,49 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
         if (editor.mode === 'create') saveName = String(editor.values.name ?? editor.values.prefix ?? '').trim();
       }
       if (editor.mode === 'create' && !saveName) throw new Error(t('{0} 이름이 필요합니다.', definition.singular));
-      const response = await fetch(apiUrl(resource, scope, editor.mode === 'edit' ? editor.name : undefined), { method: editor.mode === 'create' ? 'POST' : 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: saveName, payload }) });
+      if (hasPrivatePlaceholder(payload)) throw new Error(t('초안에 보관하지 않은 비밀 값을 다시 입력하세요.'));
+      const response = await fetch(apiUrl(resource, scope, editor.mode === 'edit' ? editor.name : undefined), { method: editor.mode === 'create' ? 'POST' : 'PUT', headers: { 'content-type': 'application/json', 'x-tastegeo-draft-owner': owner, 'x-tastegeo-catalog-draft': '1', [CATALOG_VERSION]: editor.version }, body: JSON.stringify({ name: saveName, payload }) });
+      if (response.status === 401) { expired(); return; }
       const body = await response.text();
+      if (response.status === 409) { let code = ''; try { code = JSON.parse(body).code; } catch {} if (code === 'ACCOUNT_CHANGED') { await checkSession(); return; } }
+      if ([404, 409, 412, 428].includes(response.status)) throw new Error(t('서버 데이터가 바뀌었거나 삭제됐습니다. 초안을 보존했습니다. 현재 데이터를 비교하세요.'));
       if (!response.ok) { let parsed: ApiErrorBody | null = null; try { parsed = JSON.parse(body); } catch {} throw new Error(parsed?.message ?? body ?? t('저장하지 못했습니다.')); }
       setEditor(null); setSelected(null); setNotice({ kind: 'success', text: t('{0}을(를) 저장했습니다.', definition.singular) }); await load();
     } catch (caught) { setNotice({ kind: 'error', text: caught instanceof Error ? caught.message : t('저장하지 못했습니다.') }); }
     finally { setSaving(false); }
   };
+  const compareCurrent = async () => {
+    if (!editor || !(await checkSession())) return;
+    if (editor.serverId !== servers.activeId || editor.scope.workspace !== scope.workspace || editor.scope.store !== scope.store) { setNotice({ kind: 'error', text: t('초안의 서버와 조회 범위가 현재 화면과 다릅니다. 원래 화면에서 복구하세요.') }); return; }
+    try {
+      const response = await fetch(apiUrl(resource, editor.scope, editor.mode === 'edit' ? editor.name : undefined, isStyleResource(resource) && editor.mode === 'edit' ? { format: 'sld' } : undefined), { cache: 'no-store', headers: { 'x-tastegeo-draft-owner': owner } });
+      if (response.status === 401) { expired(); return; }
+      if (response.status === 404) { setComparison({ missing: true, body: '', version: null }); return; }
+      if (!response.ok) throw new Error(t('현재 데이터를 확인하지 못했습니다.'));
+      const text = await response.text();
+      setComparison({ missing: false, body: sanitizeCatalogText(text), version: response.headers.get(CATALOG_VERSION) });
+    } catch (caught) { setNotice({ kind: 'error', text: caught instanceof Error ? caught.message : t('현재 데이터를 확인하지 못했습니다.') }); }
+  };
+  const closeEditor = () => {
+    if (editor && !window.confirm(t('보관한 초안을 버릴까요?'))) return;
+    setEditor(null); setComparison(null);
+  };
+  const prepareDelete = async (name: string) => {
+    if (!(await checkSession())) return;
+    try {
+      const response = await fetch(apiUrl(resource, scope, name), { cache: 'no-store', headers: { 'x-tastegeo-draft-owner': owner } });
+      if (response.status === 401) { expired(); return; }
+      if (!response.ok) throw new Error(t('현재 데이터를 확인하지 못했습니다.'));
+      setDanger({ name, confirmation: '', recurse: false, version: response.headers.get(CATALOG_VERSION) });
+    } catch (caught) { setNotice({ kind: 'error', text: caught instanceof Error ? caught.message : t('현재 데이터를 확인하지 못했습니다.') }); }
+  };
   const remove = async () => {
-    if (!danger || danger.confirmation !== danger.name) return;
+    if (!danger || danger.confirmation !== danger.name || !(await checkSession())) return;
+    if (!danger.version) { setNotice({ kind: 'error', text: t('서버의 안전한 저장 지원과 현재 데이터 확인이 필요합니다.') }); return; }
     setSaving(true); setNotice(null);
     try {
-      const response = await fetch(apiUrl(resource, scope, danger.name, danger.recurse ? { recurse: 'true' } : undefined), { method: 'DELETE' });
+      const response = await fetch(apiUrl(resource, scope, danger.name, danger.recurse ? { recurse: 'true' } : undefined), { method: 'DELETE', headers: { 'x-tastegeo-draft-owner': owner, 'x-tastegeo-catalog-draft': '1', [CATALOG_VERSION]: danger.version } });
+      if (response.status === 401) { expired(); return; }
       const body = await response.text(); if (!response.ok) { let parsed: ApiErrorBody | null = null; try { parsed = JSON.parse(body); } catch {} throw new Error(parsed?.message ?? body ?? t('삭제하지 못했습니다.')); }
       setDanger(null); setSelected(null); setNotice({ kind: 'success', text: t('{0}을(를) 삭제했습니다.', definition.singular) }); await load();
     } catch (caught) { setNotice({ kind: 'error', text: caught instanceof Error ? caught.message : t('삭제하지 못했습니다.') }); }
@@ -217,7 +265,7 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
     queueMicrotask(() => {
       setPending(null);
       if (action === 'edit') void openEditor('edit', name);
-      else if (action === 'delete') setDanger({ name, confirmation: '', recurse: false });
+      else if (action === 'delete') void prepareDelete(name);
       else setFocused(name);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- openDetail · openEditor 는 매번 새로 만들어지지만 범위(scope)만 본다
@@ -273,7 +321,7 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
                   <Td label={t('번호')} className="num font-mono text-muted">{(page - 1) * PAGE_SIZE + index + 1}</Td>
                   <Td label={t('이름')}><button type="button" onClick={() => void openDetail(item.name)} className="font-semibold text-accent hover:underline">{item.name}</button></Td>
                   <Td label={t('REST 리소스')} className="max-w-md truncate font-mono text-xs text-muted">{item.href ?? t('상세 조회 가능')}</Td>
-                  <Td className="text-right"><span className="inline-flex justify-end gap-0.5"><button type="button" onClick={() => void openEditor('edit', item.name)} className={iconButtonClass} aria-label={t('{0} 수정', item.name)}><Pencil size={15} /></button><button type="button" onClick={() => setDanger({ name: item.name, confirmation: '', recurse: false })} className={`${iconButtonClass} hover:text-danger`} aria-label={t('{0} 삭제', item.name)}><Trash2 size={15} /></button></span></Td>
+                  <Td className="text-right"><span className="inline-flex justify-end gap-0.5"><button type="button" onClick={() => void openEditor('edit', item.name)} className={iconButtonClass} aria-label={t('{0} 수정', item.name)}><Pencil size={15} /></button><button type="button" onClick={() => void prepareDelete(item.name)} className={`${iconButtonClass} hover:text-danger`} aria-label={t('{0} 삭제', item.name)}><Trash2 size={15} /></button></span></Td>
                 </tr>
               ))}
             </tbody>
@@ -292,16 +340,32 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
           <div className="min-w-0"><p className="text-xs text-muted">{t(definition.singular)} {t('상세')}</p><h2 className="mt-0.5 text-lg font-bold break-all">{selected.name}</h2></div>
           <button type="button" onClick={() => setSelected(null)} className={iconButtonClass} aria-label={t('닫기')}><X size={18} /></button>
         </header>
-        <div className="flex gap-2 px-5 pt-4">{resource === 'layers' && scope.workspace ? <Link href={layerViewHref(scope.workspace, selected.name)} className={buttonClass}><MapIcon size={14} aria-hidden="true" />{t('상세 화면')}</Link> : null}{isStyleResource(resource) ? <Link href={styleEditorHref({ workspace: resource === 'styles' ? scope.workspace : null, name: selected.name })} className={buttonClass}><Code2 size={14} aria-hidden="true" />{t('편집기로 열기')}</Link> : null}<button type="button" onClick={() => void openEditor('edit', selected.name)} className={buttonClass}><Pencil size={14} aria-hidden="true" />{t('수정')}</button><button type="button" onClick={() => setDanger({ name: selected.name, confirmation: '', recurse: false })} className={dangerButtonClass}><Trash2 size={14} aria-hidden="true" />{t('삭제')}</button></div>
+        <div className="flex gap-2 px-5 pt-4">{resource === 'layers' && scope.workspace ? <Link href={layerViewHref(scope.workspace, selected.name)} className={buttonClass}><MapIcon size={14} aria-hidden="true" />{t('상세 화면')}</Link> : null}{isStyleResource(resource) ? <Link href={styleEditorHref({ workspace: resource === 'styles' ? scope.workspace : null, name: selected.name })} className={buttonClass}><Code2 size={14} aria-hidden="true" />{t('편집기로 열기')}</Link> : null}<button type="button" onClick={() => void openEditor('edit', selected.name)} className={buttonClass}><Pencil size={14} aria-hidden="true" />{t('수정')}</button><button type="button" onClick={() => void prepareDelete(selected.name)} className={dangerButtonClass}><Trash2 size={14} aria-hidden="true" />{t('삭제')}</button></div>
         <div className="min-h-0 flex-1 p-5"><JsonViewer value={selected.value} className="h-full" /></div>
       </aside>
     </div> : null}
 
-    {editor ? <div className="fixed inset-0 z-[55] grid place-items-center bg-black/55 p-4" onMouseDown={() => setEditor(null)}>
+    {editor ? <div className="fixed inset-0 z-[55] grid place-items-center bg-black/55 p-4" onMouseDown={closeEditor}>
       <section role="dialog" aria-modal="true" aria-label={`${t(definition.singular)} ${editor.mode === 'create' ? t('등록') : t('수정')}`} className={`${dialogClass} w-[min(48rem,calc(100vw-2rem))] max-h-[calc(100vh-2rem)] overflow-y-auto border-line-strong`} onMouseDown={(event) => event.stopPropagation()}>
         {/* 긴 양식(SQL 뷰 칸 등)도 화면 안에서 끝까지 내려 저장할 수 있게 창 안에서 스크롤한다. */}
         <div className="flex flex-col gap-4 p-5">
           <h2 className="text-lg font-bold tracking-[-0.01em]">{t(definition.singular)} {editor.mode === 'create' ? t('등록') : t('수정')}{editor.mode === 'edit' ? <span className="ml-2 font-mono text-sm font-normal text-muted">{editor.name}</span> : null}</h2>
+          {notice ? <Notice tone={notice.kind === 'error' ? 'danger' : 'ok'}>{t(notice.text)}</Notice> : null}
+          {restored ? <Notice tone="accent">{t('본인 계정의 보관된 초안입니다. 현재 데이터와 비교한 뒤 저장하세요.')}</Notice> : null}
+          {!editor.version ? <Notice tone="danger">{t('이 초안은 서버 버전 확인 전에는 저장할 수 없습니다.')}</Notice> : null}
+          {hasPrivatePlaceholder({ text: editor.text, values: editor.values }) ? <Notice tone="danger">{t('비밀 값은 초안에 보관하지 않습니다. 필요한 값을 다시 입력하세요.')}</Notice> : null}
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={buttonClass} onClick={() => void compareCurrent()}>{t('현재 데이터 비교')}</button>
+            <button type="button" className={buttonClass} onClick={() => window.location.assign(loginPath(window.location.pathname + window.location.search))}>{t('재로그인')}</button>
+          </div>
+          {comparison ? <section aria-label={t('현재 서버 데이터')} className="space-y-3">
+            {comparison.missing ? <Notice tone="danger">{t('서버에서 삭제된 항목입니다. 이 초안으로 다시 만들거나 덮어쓰지 않습니다.')}</Notice> : <>
+              <p className="text-sm text-muted">{t('현재 서버 데이터와 초안을 확인하세요. 다시 준비한 뒤에도 저장 시점의 동시 변경은 차단합니다.')}</p>
+              <pre className="max-h-48 overflow-auto whitespace-pre-wrap text-xs">{comparison.body}</pre>
+              <button type="button" className={buttonClass} disabled={!comparison.version} onClick={() => { setEditor({ ...editor, version: comparison.version, baseline: comparison.body }); setComparison(null); setNotice(null); }}>{t('현재 기준으로 초안 다시 준비')}</button>
+              {!comparison.version ? <Notice tone="danger">{t('이 서버는 복구 초안의 안전한 저장을 지원하지 않습니다.')}</Notice> : null}
+            </>}
+          </section> : null}
           {hasForm(resource) ? (
             <div role="tablist" aria-label={t('편집 방식')} className="flex gap-1 border-b border-line">
               {(['form', 'json'] as const).map((view) => (
@@ -325,14 +389,14 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
           ) : null}
           {editor.mode === 'create' && editor.view === 'json' ? <label className={labelClass}>{t('이름')}<input value={editor.name} onChange={(event) => setEditor({ ...editor, name: event.target.value })} className={inputClass} /></label> : null}
           {editor.view === 'form' ? (
-            <div onKeyDown={(event) => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); if (!saving) void save(); } else if (event.key === 'Escape') setEditor(null); }}>
+            <div onKeyDown={(event) => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); if (!saving) void save(); } else if (event.key === 'Escape') closeEditor(); }}>
               <ResourceForm resource={resource} values={editor.values} onChange={(values) => setEditor({ ...editor, values })} mode={editor.mode} workspace={scope.workspace} store={scope.store} problems={formIssues} />
             </div>
           ) : null}
           {isStyleResource(resource) ? <label className={`${buttonClass} w-fit cursor-pointer`}><FileUp size={14} aria-hidden="true" />{t('스타일 파일 열기(SLD · MBStyle)')}<input type="file" accept=".sld,.xml,.json,application/xml,text/xml,application/json" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file) file.text().then((text) => setEditor((current) => current ? { ...current, text } : current)); }} /></label> : null}
-          {editor.view === 'json' ? <label className={labelClass}>{isStyleResource(resource) ? t('SLD/XML 또는 MBStyle(JSON, SLD 로 바꿔 저장)') : 'JSON'}<textarea value={editor.text} onChange={(event) => setEditor({ ...editor, text: event.target.value })} onKeyDown={(event) => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); if (!saving) void save(); } else if (event.key === 'Escape') setEditor(null); }} title={t('Ctrl+S 저장 · Esc 닫기')} spellCheck={false} className={`${codeAreaClass} h-[min(48vh,440px)] resize-y font-normal`} /></label> : null}
+          {editor.view === 'json' ? <label className={labelClass}>{isStyleResource(resource) ? t('SLD/XML 또는 MBStyle(JSON, SLD 로 바꿔 저장)') : 'JSON'}<textarea value={editor.text} onChange={(event) => setEditor({ ...editor, text: event.target.value })} onKeyDown={(event) => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); if (!saving) void save(); } else if (event.key === 'Escape') closeEditor(); }} title={t('Ctrl+S 저장 · Esc 닫기')} spellCheck={false} className={`${codeAreaClass} h-[min(48vh,440px)] resize-y font-normal`} /></label> : null}
           <p className="text-xs text-muted">{editor.view === 'form' ? t('양식에 없는 설정은 그대로 둡니다. 더 자세한 설정은 고급(JSON) 탭에서 고칩니다.') : t('서버가 지원하는 필드와 wrapper 만 보냅니다. 자격 증명 원문은 넣지 마세요.')}</p>
-          <div className="flex flex-wrap justify-end gap-2"><button type="button" onClick={() => setEditor(null)} className={buttonClass}>{t('취소')}</button><button type="button" onClick={() => void save()} disabled={saving} className={primaryButtonClass}>{saving ? t('저장 중…') : t('저장')}</button></div>
+          <div className="flex flex-wrap justify-end gap-2"><button type="button" onClick={closeEditor} className={buttonClass}>{t('취소')}</button><button type="button" onClick={() => void save()} disabled={saving} className={primaryButtonClass}>{saving ? t('저장 중…') : t('저장')}</button></div>
         </div>
       </section>
     </div> : null}
@@ -342,6 +406,7 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
         <div className="flex flex-col gap-4 p-5">
           <h2 className="text-lg font-bold tracking-[-0.01em]">{danger.name} {t('삭제')}</h2>
           <p className="text-sm text-muted">{t('이 작업은 되돌리기 어렵습니다.')}</p>
+          {notice ? <Notice tone="danger">{t(notice.text)}</Notice> : null}
           <label className={labelClass}><span>{t('확인을 위해')} <code className="break-all rounded-sm bg-head px-1 font-mono">{danger.name}</code> {t('를 입력하세요')}</span><input value={danger.confirmation} onChange={(event) => setDanger({ ...danger, confirmation: event.target.value })} autoComplete="off" className={`${inputClass} font-mono`} /></label>
           <label className="flex items-center gap-2 text-sm text-muted"><input type="checkbox" checked={danger.recurse} onChange={(event) => setDanger({ ...danger, recurse: event.target.checked })} />{t('참조 리소스까지 함께 지우기(recurse)')}</label>
           <div className="flex flex-wrap justify-end gap-2"><button type="button" onClick={() => setDanger(null)} className={buttonClass}>{t('취소')}</button><button type="button" onClick={() => void remove()} disabled={danger.confirmation !== danger.name || saving} className={dangerSolidButtonClass}>{t('삭제')}</button></div>

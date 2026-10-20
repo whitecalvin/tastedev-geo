@@ -1,0 +1,28 @@
+{
+  "pass": true,
+  "cases": [
+    {
+      "name": "workspace-and-namespace-empty-match-child-label",
+      "pass": true,
+      "childX": 91,
+      "parentX": 77,
+      "positions": [
+        91,
+        91,
+        105
+      ]
+    },
+    {
+      "name": "nested-empty-adds-one-tree-level",
+      "pass": true
+    },
+    {
+      "name": "light-dark-tree-render",
+      "pass": true
+    }
+  ],
+  "buildId": "cZRdVj5XjKlfddt1tuib6",
+  "sourceSha256": "d48121184370ec620f8713c7915e8dd81a8e47358889d6474644b4fd6b11e2e6",
+  "scope": "Actual isolated Admin production rendering/auth; tree/status fixtures, no backend mutations",
+  "productionTouched": false
+}

@@ -1,10 +1,26 @@
 # TasteGeo implementation status
 
-## Source and evidence handoff — 2026-10-20
+## Commit handoff — 2026-10-20
+
+이번 커밋은 카탈로그 초안 복구와 트리 빈 상태 들여쓰기 소스·검증 근거를 함께 포함합니다. 아래 미커밋/커푸 미실행은 검증 당시 기록입니다. 입력·산출물·원본 로그를 다시 해시 대조했고 각 근거의 COMMIT_CONTEXT.json에 범위와 재사용을 기록했습니다. 설치·패키징·배포는 실행하지 않았습니다.
+
+## Tree empty-state indentation — 2026-10-20
+
+공통 트리의 없음 표시를 실제 자식 라벨과 같은 깊이로 수정했습니다. 네임스페이스·워크스페이스·중첩 폴더의 좌표(x91/x91/x105, 부모x77)와 양테마를 격리 production Admin/Chromium에서 확인했습니다(tree/status fixture). 변경파일lint/새build·TypeScript PASS, 입력 불변 Admin285 unit·Rust 성공근거 재사용. 앞선 초안 구현·근거 보존, 운영/설치/커푸 없음. [근거](resources/guides/tree-empty-indent-20261020/RESULT.ko.md).
+
+## Current 0.2.15 account-bound catalogue drafts — 2026-10-20
+
+**DEV_VERIFIED_CATALOG_DRAFT_RECOVERY** · main3197f3f + 이번 미커밋 소스. 공통 ResourceManager 편집창을 owner·연결·화면별 초안으로 전환하고 만료·재로그인 복원/타 계정 비노출/인식 가능한 비밀 값 보관 제외를 구현했습니다. 현재 데이터 비교와 명시적 기준 전환 후에도 Native mutation gate가 generation/incarnation을 원자적으로 검사해 동시 수정·삭제·재시작 전 요청을 차단합니다. 미지원 연결은 보호 저장428로 거부합니다.
+
+Rust 전체 Debug/Release 고유각1014 PASS·28 ignored, 최종 범위Debug4/전체Clippy/fmt/Native Release build PASS. Admin285/전체+최종범위lint/최종production build·TypeScript PASS. 실제 격리 Native6920·Admin3322·두 Chromium 컨텍스트23고유사례 PASS(응답mock 없음): 세션401/owner409/readonly403/경합412/삭제404/미지원428·재로그인·비밀값·재시작·양테마390px. 성공 범위는 재사용하고 권한/하네스 선택자 실패만 재개했습니다.
+
+전체 카탈로그 version으로 보수적으로 충돌합니다. 전용 SLD 편집기·발행 마법사·일괄 작업의 초안 UI 전환, 모든 리소스 실제CRUD, 즉각적인 다른 탭 소거, 실제IdP/DB/운영/QA/설치/출시는 별도 범위입니다. 기존 무조건 REST 연동은 호환성을 유지합니다. 기존 소스·운영 데이터·근거 보존, 소유 프로세스/포트 종료, 커밋·푸시·배포 없음. [결과·정확한 검증 범위](resources/guides/catalog-drafts-20261020/RESULT.ko.md).
+
+## Historical source and evidence handoff — 2026-10-20
 
 구현 소스는 다른 세션의 `106fb3a`(0.2.15)에 이미 커밋됐습니다. 아래0.2.14/미커밋/커푸 미실행 표기는 당시 검증 기록입니다. 현재 카탈로그 검증 입력407개 중 package/package-lock의 version 필드만 달라졌으며 나머지 입력은 해시가 일치합니다. 이번 인계 커밋은 두 검증 근거 폴더와 이 안내를 추적하며, 앱 재컴파일·설치·운영 검증을 추가로 주장하지 않습니다. 각 근거 폴더의 COMMIT_CONTEXT.json에서 연결을 확인할 수 있습니다.
 
-## Current 0.2.14 catalog loading and application tabs — 2026-10-20
+## Related 0.2.14 catalog loading and application tabs — 2026-10-20
 
 **DEV_VERIFIED_CATALOG_LOADING_AND_APP_TABS** · baseline `72b0a39` + 기존 연결 전환 미커밋 변경 보존. 기존 운영 빌드에서 네임스페이스 1.2초483회 반복 조회와 삭제된 서버 ID에 묶인 연결 관리 탭 이동 실패를 재현했습니다. 공통 useTabState의 객체/배열 초기값 참조를 고정하고 ResourceManager 조회를 범위 값에만 의존하도록 했으며 이전 요청 취소·늦은 결과 배제를 추가했습니다. 연결 관리/비교/마이그레이션 탭은 앱 소유로 통일하고 기존 중복 탭을 병합합니다.
 

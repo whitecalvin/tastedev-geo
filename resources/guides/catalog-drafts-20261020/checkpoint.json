@@ -1,0 +1,23 @@
+{
+  "status": "DEV_VERIFIED_CATALOG_DRAFT_RECOVERY",
+  "baseline": "3197f3f",
+  "version": "0.2.15",
+  "uncommitted": true,
+  "rustDebugUniquePass": 1014,
+  "rustReleasePass": 1014,
+  "rustIgnoredEach": 28,
+  "adminTests": 285,
+  "actualBusinessUniqueCases": 23,
+  "mockedResponses": false,
+  "nativeSha256": "138e22d55bfc196979be646303a27261f927d57dc7adfd1af52f95c3d1bb0d2c",
+  "adminBuildId": "yR1Rk87ZvbAHdhvE7imNf",
+  "adminEntrySha256": "cc8c54df0d1faff9022ecadf9bf80907f43cfadcbf4e165b43358feff5a2cd13",
+  "productionTouched": false,
+  "ports": [
+    6920,
+    3322
+  ],
+  "shutdown": "Owned processes stopped; no listeners confirmed",
+  "scope": "Common ResourceManager editors; actual single Native; specialized SLD editor/wizard/bulk state not migrated",
+  "next": "Review; commit/push only when requested; installation/QA/production separate"
+}

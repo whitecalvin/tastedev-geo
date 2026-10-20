@@ -168,7 +168,8 @@ function Branch({ serverId, path, depth, active, offline }: { serverId: string; 
     );
   }
   const visible = entry.nodes;
-  if (visible.length === 0) return <p className="py-1 text-xs text-muted" style={pad}>{t('없음')}</p>;
+  // Match a child row's label: row inset + depth + toggle + icon + gap.
+  if (visible.length === 0) return <p className="py-1 text-xs text-muted" style={{ paddingLeft: 4 + depth * 14 + 20 + 13 + 6 }}>{t('없음')}</p>;
   return (
     <ul className="m-0 list-none p-0" role="group">
       {visible.map((node, index) => <TreeRow key={node.path} serverId={serverId} node={node} depth={depth} active={active} offline={offline} siblings={visible} index={index} parent={path} />)}

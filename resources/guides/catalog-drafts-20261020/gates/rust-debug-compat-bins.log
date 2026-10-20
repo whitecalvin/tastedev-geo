@@ -1,0 +1,119 @@
+    Blocking waiting for file lock on build directory
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 35s
+     Running unittests src\bin\acceptance-binding-gate.rs (target\debug\deps\acceptance_binding_gate-b98f762961444f81.exe)
+
+running 3 tests
+test tests::acceptance_binding_gate_report_is_create_new_and_synced ... ok
+test tests::rejects_previous_missing_and_duplicate_schema ... ok
+test tests::acceptance_binding_gate_rejects_empty_oversized_and_non_regular_inputs ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running unittests src\bin\assemble-final-acceptance-bundle.rs (target\debug\deps\assemble_final_acceptance_bundle-140e44c60acaadf7.exe)
+
+running 7 tests
+test tests::creates_unique_portable_deterministic_paths ... ok
+test tests::rejects_cross_bound_component_signature_result ... ok
+test tests::rejects_previous_missing_duplicate_and_unknown_schema ... ok
+test tests::rejects_unsafe_paths_and_existing_output ... ok
+test tests::final_bundle_stream_copy_never_writes_beyond_its_ceiling ... ok
+test tests::identity_safe_cleanup_preserves_a_replacement_directory ... ok
+test tests::assembles_complete_exact_bundle_and_detects_source_mutation ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.16s
+
+     Running unittests src\bin\component-evidence-gate.rs (target\debug\deps\component_evidence_gate-47b35d1ed5f14eb2.exe)
+
+running 2 tests
+test tests::pass_report_is_create_new_and_hold_report_is_not_persisted ... ok
+test tests::exact_inventory_rejects_extra_and_mutated_artifacts ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running unittests src\bin\final-acceptance-gate.rs (target\debug\deps\final_acceptance_gate-d32b73f879c99f3e.exe)
+
+running 6 tests
+test tests::binds_signature_verification_result_to_component_and_signature ... ok
+test tests::binds_component_report_to_the_materialized_fixed_policy ... ok
+test tests::rejects_previous_missing_and_duplicate_schema ... ok
+test tests::rejects_unbound_directories_and_file_directory_aliases ... ok
+test tests::persists_only_passing_report ... ok
+test tests::verifies_exact_confined_artifact_bytes ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+     Running unittests src\bin\http-load-sampler.rs (target\debug\deps\http_load_sampler-9fe9b4029f3f3bb3.exe)
+
+running 4 tests
+test tests::arguments_enforce_request_timeout_and_response_bounds ... ok
+test tests::endpoint_rejects_credentials_fragments_and_non_http_schemes ... ok
+test tests::sampler_records_bounded_bytes_and_fails_oversized_responses ... ok
+test tests::concurrent_sampler_collects_exactly_the_requested_results ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+     Running unittests src\bin\migration-recovery-gate.rs (target\debug\deps\migration_recovery_gate-4ab26a8ca76ecdd2.exe)
+
+running 1 test
+test tests::persists_only_pass_without_overwrite ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running unittests src\bin\native-ffi-audit-gate.rs (target\debug\deps\native_ffi_audit_gate-f6a5302ece58b7a0.exe)
+
+running 1 test
+test tests::persists_only_a_passing_report_without_overwrite ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running unittests src\bin\native-final-acceptance-gate.rs (target\debug\deps\native_final_acceptance_gate-e70d5493eaee4bbf.exe)
+
+running 1 test
+test tests::persists_only_pass_without_overwrite ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running unittests src\bin\oci-runtime-gate.rs (target\debug\deps\oci_runtime_gate-97f933ed5732d9b3.exe)
+
+running 1 test
+test tests::persists_only_pass_without_overwrite ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running unittests src\bin\production-distributed-gate.rs (target\debug\deps\production_distributed_gate-f3a2ad3ce28f8feb.exe)
+
+running 2 tests
+test tests::checked_in_operator_template_is_hold_and_creates_no_report ... ok
+test tests::persists_only_a_passing_report_without_overwrite ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running unittests src\bin\production-rollout-gate.rs (target\debug\deps\production_rollout_gate-8cbc9a19627c772c.exe)
+
+running 1 test
+test tests::persists_only_pass_without_overwrite ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running unittests src\bin\release-evidence-gate.rs (target\debug\deps\release_evidence_gate-256a8bf95ab308ac.exe)
+
+running 3 tests
+test tests::rejects_previous_missing_and_duplicate_schema_before_evaluation ... ok
+test tests::release_evidence_gate_persists_only_a_passing_report_without_overwrite ... ok
+test tests::release_evidence_gate_rejects_empty_oversized_and_non_regular_inputs ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running unittests src\bin\rollout-gate.rs (target\debug\deps\rollout_gate-b757b3db6d67deda.exe)
+
+running 2 tests
+test tests::rollout_gate_report_is_create_new_and_synced ... ok
+test tests::rollout_gate_rejects_empty_oversized_and_non_regular_inputs ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running unittests src\main.rs (target\debug\deps\tastegeo_compat_tests-46c599378ecb4b8d.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

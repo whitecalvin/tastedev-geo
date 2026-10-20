@@ -1,0 +1,124 @@
+{
+  "pass": true,
+  "uniqueCases": 23,
+  "cases": [
+    {
+      "source": "actual-2/progress.json",
+      "name": "real-native-admin-readiness",
+      "pass": true
+    },
+    {
+      "source": "actual-2/progress.json",
+      "name": "native-version-advertised",
+      "pass": true,
+      "versionPresent": true
+    },
+    {
+      "source": "actual-2/progress.json",
+      "name": "legacy-unowned-editor-not-adopted",
+      "pass": true
+    },
+    {
+      "source": "actual-2/progress.json",
+      "name": "same-account-reload-preserves-unsaved-draft",
+      "pass": true
+    },
+    {
+      "source": "actual-2/progress.json",
+      "name": "two-browsers-stale-save-rejected-and-draft-preserved",
+      "pass": true
+    },
+    {
+      "source": "actual-2/progress.json",
+      "name": "change-after-explicit-compare-still-atomically-rejected",
+      "pass": true
+    },
+    {
+      "source": "actual-2/progress.json",
+      "name": "explicit-compare-rebase-and-save",
+      "pass": true
+    },
+    {
+      "source": "actual-2/progress.json",
+      "name": "real-admin-native-concurrent-updates-one-winner",
+      "pass": true
+    },
+    {
+      "source": "actual-2/progress.json",
+      "name": "actually-expired-encrypted-session-401-relogin-restores-draft",
+      "pass": true
+    },
+    {
+      "source": "actual-2/progress.json",
+      "name": "same-browser-account-switch-hides-other-owner-and-return-restores",
+      "pass": true
+    },
+    {
+      "source": "actual-2/progress.json",
+      "name": "wrong-owner-header-rejected-before-mutation",
+      "pass": true
+    },
+    {
+      "source": "actual-3/progress.json",
+      "name": "private-values-not-persisted-and-restored-placeholders-block-save",
+      "pass": true
+    },
+    {
+      "source": "actual-3/progress.json",
+      "name": "deleted-object-stays-deleted-after-recovered-save",
+      "pass": true
+    },
+    {
+      "source": "actual-3/progress.json",
+      "name": "native-restart-invalidates-old-token-and-explicit-comparison-recovers",
+      "pass": true
+    },
+    {
+      "source": "actual-3/progress.json",
+      "name": "readonly-account-cannot-write-recovered-editor",
+      "pass": true
+    },
+    {
+      "source": "actual-3/progress.json",
+      "name": "light-dark-mobile",
+      "pass": true
+    },
+    {
+      "source": "actual-4/progress.json",
+      "name": "actual-workspace-protected-create",
+      "pass": true
+    },
+    {
+      "source": "actual-4/progress.json",
+      "name": "actual-concurrent-protected-creates-one-winner",
+      "pass": true
+    },
+    {
+      "source": "actual-4/progress.json",
+      "name": "actual-raw-sld-create-read-and-concurrent-update",
+      "pass": true
+    },
+    {
+      "source": "actual-4/progress.json",
+      "name": "actual-admin-stale-delete-rejected",
+      "pass": true
+    },
+    {
+      "source": "actual-4/progress.json",
+      "name": "protected-request-cannot-omit-version",
+      "pass": true
+    },
+    {
+      "source": "actual-4/progress.json",
+      "name": "unsupported-connection-kind-fails-closed-without-mutation",
+      "pass": true
+    },
+    {
+      "source": "actual-4/progress.json",
+      "name": "restored-comparison-editor-light-dark-mobile",
+      "pass": true
+    }
+  ],
+  "failedAttemptsPreserved": true,
+  "mockedResponses": false
+}

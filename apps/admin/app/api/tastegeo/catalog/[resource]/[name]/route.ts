@@ -1,3 +1,4 @@
+import { catalogGuard, catalogueHeaders } from '@/lib/tastegeo/catalog-guard';
 import { audited, auditBefore, requireApiUser, apiErrorResponse } from '@/lib/tastegeo/auth';
 import { isResourceId, resourcePath, isStyleResource } from '@/lib/tastegeo/resources';
 import { scopeSchema, validateResourceName, validateResourcePayload } from '@/lib/tastegeo/schemas';
@@ -25,6 +26,8 @@ async function forward(request: Request, context: { params: Promise<{ resource: 
     const name = validateResourceName(rawName);
     const { scope, query } = scopeAndQuery(request);
     const rawStyle = isStyleResource(resource) && (method === 'PUT' || new URL(request.url).searchParams.get('format') === 'sld');
+    const guarded = method === 'GET' ? { headers: new Headers(), connection: undefined } : await catalogGuard(request, resourcePath(resource, scope, name, rawStyle), query);
+    if (guarded instanceof Response) return guarded;
     const init: RequestInit = { method, headers: { accept: rawStyle ? 'application/vnd.ogc.sld+xml' : 'application/json' } };
     if (method === 'PUT') {
       const body = await request.json() as { payload?: unknown };
@@ -32,6 +35,9 @@ async function forward(request: Request, context: { params: Promise<{ resource: 
       init.headers = { ...init.headers, 'content-type': rawStyle ? STYLE_CONTENT_TYPE[styleFormatOf(String(payload))] : 'application/json' };
       init.body = rawStyle ? String(payload) : JSON.stringify(payload);
     }
+    const outgoing = new Headers(init.headers);
+    for (const [key, value] of guarded.headers) outgoing.set(key, value);
+    init.headers = outgoing;
     if (method !== 'GET') {
       // 감사 기록의 「전」 — 바꾸기 전 서버의 문서(스타일 고치기는 SLD 원문). 못 받아도 바꾸기는 그대로 한다.
       try {
@@ -42,9 +48,9 @@ async function forward(request: Request, context: { params: Promise<{ resource: 
     // 스냅샷(가져오기 기록에서 되돌림) — 고치기는 그 항목, 지우기는 그 아래 전부의 이전 상태.
     const kind = method === 'PUT' ? 'update' as const : 'delete' as const;
     const captured = method === 'GET' ? null : await captureEdit(kind, resource, scope, name);
-    const response = await tasteGeoRequest(resourcePath(resource, scope, name, rawStyle), init, query);
+    const response = await tasteGeoRequest(resourcePath(resource, scope, name, rawStyle), init, query, guarded.connection);
     if (method !== 'GET') await recordEdit(kind, resource, scope, name, captured);
-    return new Response(response.body, { status: response.status, headers: { 'content-type': response.headers.get('content-type') ?? (rawStyle ? 'application/xml' : 'application/json'), 'cache-control': 'no-store' } });
+    return new Response(response.body, { status: response.status, headers: { 'content-type': response.headers.get('content-type') ?? (rawStyle ? 'application/xml' : 'application/json'), ...catalogueHeaders(response) } });
   } catch (error) { return apiErrorResponse(error); }
 }
 

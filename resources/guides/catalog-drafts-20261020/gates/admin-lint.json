@@ -1,0 +1,28 @@
+{
+  "name": "admin-lint",
+  "file": "C:\\Program Files\\nodejs\\node.exe",
+  "args": [
+    "node_modules/eslint/bin/eslint.js",
+    ".",
+    "--ignore-pattern",
+    ".runtime",
+    "--ignore-pattern",
+    ".next",
+    "--ignore-pattern",
+    ".next-verify",
+    "--ignore-pattern",
+    ".next-e2e",
+    "--ignore-pattern",
+    "test-results",
+    "--ignore-pattern",
+    "playwright-report"
+  ],
+  "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\apps\\admin",
+  "start": "2026-10-20T10:38:41.173Z",
+  "end": "2026-10-20T10:39:12.002Z",
+  "exit": 0,
+  "sha256": "48aa0b864f70dd4ce2f36aad68edfb70f18b18c34a223e4984f39e1ade77118a",
+  "rawSha256": "587a044fcd42526ecf6b79eee55d89ab6abe77a0d067116c25cee69c1fca1e92",
+  "rawSourceLog": "resources/verification/catalog-drafts-20261020/admin-lint.log",
+  "normalization": "UTF-8, LF, tabs expanded, trailing whitespace/extra EOF lines removed; raw bytes preserved"
+}

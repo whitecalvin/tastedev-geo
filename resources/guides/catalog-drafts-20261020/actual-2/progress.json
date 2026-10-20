@@ -1,0 +1,47 @@
+[
+  {
+    "name": "real-native-admin-readiness",
+    "pass": true
+  },
+  {
+    "name": "native-version-advertised",
+    "pass": true,
+    "versionPresent": true
+  },
+  {
+    "name": "legacy-unowned-editor-not-adopted",
+    "pass": true
+  },
+  {
+    "name": "same-account-reload-preserves-unsaved-draft",
+    "pass": true
+  },
+  {
+    "name": "two-browsers-stale-save-rejected-and-draft-preserved",
+    "pass": true
+  },
+  {
+    "name": "change-after-explicit-compare-still-atomically-rejected",
+    "pass": true
+  },
+  {
+    "name": "explicit-compare-rebase-and-save",
+    "pass": true
+  },
+  {
+    "name": "real-admin-native-concurrent-updates-one-winner",
+    "pass": true
+  },
+  {
+    "name": "actually-expired-encrypted-session-401-relogin-restores-draft",
+    "pass": true
+  },
+  {
+    "name": "same-browser-account-switch-hides-other-owner-and-return-restores",
+    "pass": true
+  },
+  {
+    "name": "wrong-owner-header-rejected-before-mutation",
+    "pass": true
+  }
+]

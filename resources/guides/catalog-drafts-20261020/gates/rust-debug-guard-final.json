@@ -1,0 +1,20 @@
+{
+  "name": "rust-debug-guard-final",
+  "file": "cargo.exe",
+  "args": [
+    "test",
+    "-p",
+    "tastegeo-server",
+    "--lib",
+    "catalog_draft_concurrency",
+    "--offline"
+  ],
+  "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo",
+  "start": "2026-10-20T10:51:58.321Z",
+  "end": "2026-10-20T10:56:13.241Z",
+  "exit": 0,
+  "sha256": "63bb4a8be7744140fc77dc78808bc58a694959fafa18c535f894d7847f0fc610",
+  "rawSha256": "e3e1b7c54b6d8fd81fff36ef1b22c85d4a14ef345afff2af59b69901f802129a",
+  "rawSourceLog": "resources/verification/catalog-drafts-20261020/rust-debug-guard-final.log",
+  "normalization": "UTF-8, LF, tabs expanded, trailing whitespace/extra EOF lines removed; raw bytes preserved"
+}

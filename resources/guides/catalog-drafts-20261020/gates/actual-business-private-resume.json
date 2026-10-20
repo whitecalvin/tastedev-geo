@@ -1,0 +1,18 @@
+{
+  "name": "actual-business-private-resume",
+  "file": "C:\\Program Files\\nodejs\\node.exe",
+  "args": [
+    "--import",
+    "tsx",
+    "../../resources/verification/catalog-drafts-20261020/business-private-resume.mjs",
+    "actual-3"
+  ],
+  "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\apps\\admin",
+  "start": "2026-10-20T10:51:51.220Z",
+  "end": "2026-10-20T10:52:02.085Z",
+  "exit": 0,
+  "sha256": "0241ee4bb0c2cca0eee76df8bed3b5653261c01bdef924018108c3e4648fae90",
+  "rawSha256": "0241ee4bb0c2cca0eee76df8bed3b5653261c01bdef924018108c3e4648fae90",
+  "rawSourceLog": "resources/verification/catalog-drafts-20261020/actual-business-private-resume.log",
+  "normalization": "UTF-8, LF, tabs expanded, trailing whitespace/extra EOF lines removed; raw bytes preserved"
+}

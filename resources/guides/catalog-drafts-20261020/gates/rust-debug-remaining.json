@@ -1,0 +1,21 @@
+{
+  "name": "rust-debug-remaining",
+  "file": "cargo.exe",
+  "args": [
+    "test",
+    "--workspace",
+    "--exclude",
+    "tastegeo-catalog",
+    "--exclude",
+    "tastegeo-compat-tests",
+    "--offline"
+  ],
+  "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo",
+  "start": "2026-10-20T10:35:52.561Z",
+  "end": "2026-10-20T10:40:16.234Z",
+  "exit": 0,
+  "sha256": "2874bd352a7dbe12580f2eb1bd7cddcf6984786f680c0c163f4980e375fedaa4",
+  "rawSha256": "b571114534162d5b9582794da330340173400b7880ced4e6b021124731ec61b9",
+  "rawSourceLog": "resources/verification/catalog-drafts-20261020/rust-debug-remaining.log",
+  "normalization": "UTF-8, LF, tabs expanded, trailing whitespace/extra EOF lines removed; raw bytes preserved"
+}

@@ -1,6 +1,7 @@
 #![doc = "Bounded HTTP lifecycle and application assembly for GeoServer-Rust."]
 #![forbid(unsafe_code)]
 
+mod catalog_preconditions;
 mod classify;
 mod ogc_features;
 mod ogc_tiles;
@@ -12441,6 +12442,7 @@ pub struct AppState {
     rest_catalog: Option<Arc<ReloadableOwsHandler>>,
     catalog_rebuilder: Option<Arc<CatalogRebuilder>>,
     catalog_mutation_gate: Arc<Mutex<()>>,
+    catalog_incarnation: Arc<str>,
     data_dir_root: Option<Arc<std::path::PathBuf>>,
     /// Read-only sample data directory shipped with the installers (`TASTEGEO_SAMPLE_DATA_DIR`).
     sample_data_root: Option<Arc<std::path::PathBuf>>,
@@ -12480,6 +12482,7 @@ impl AppState {
             rest_catalog: None,
             catalog_rebuilder: None,
             catalog_mutation_gate: Arc::new(Mutex::new(())),
+            catalog_incarnation: uuid::Uuid::new_v4().to_string().into(),
             data_dir_root: None,
             sample_data_root: None,
             reload_trigger: None,
@@ -12691,6 +12694,9 @@ where
     E: MutationUnavailable,
     F: FnOnce(&ReloadableOwsHandler) -> Result<u64, E>,
 {
+    if !catalog_preconditions::matches(state) {
+        return Err(E::unavailable());
+    }
     let Some(rebuilder) = &state.catalog_rebuilder else {
         return mutation(runtime);
     };
@@ -13432,6 +13438,10 @@ pub fn router(state: AppState) -> Router {
                 .with_state(state.clone())
                 .layer(RequestBodyLimitLayer::new(limits.max_upload_bytes)),
         )
+        .layer(from_fn_with_state(
+            state.clone(),
+            catalog_preconditions::guard,
+        ))
         .layer(axum::middleware::from_fn(stale_state_conflict))
         .layer(axum::middleware::map_request(strip_auth_key))
         .layer(from_fn_with_state(state, global_concurrency))
@@ -27563,6 +27573,9 @@ pub async fn serve(
 
 #[cfg(test)]
 mod tests {
+    mod catalog_draft_concurrency {
+        include!("catalog_preconditions_tests.rs");
+    }
     mod publication_recovery {
         include!("publication_operations_tests.rs");
     }

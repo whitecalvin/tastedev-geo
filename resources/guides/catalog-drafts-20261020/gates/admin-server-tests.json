@@ -1,0 +1,19 @@
+{
+  "name": "admin-server-tests",
+  "file": "C:\\Program Files\\nodejs\\node.exe",
+  "args": [
+    "--conditions=react-server",
+    "--import",
+    "tsx",
+    "--test",
+    "tests/server/*.test.ts"
+  ],
+  "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\apps\\admin",
+  "start": "2026-10-20T10:38:41.162Z",
+  "end": "2026-10-20T10:38:42.167Z",
+  "exit": 0,
+  "sha256": "2e753adda6069582865846043ea85b21e7c01d2ffb916ea5dce444f8c7e0881f",
+  "rawSha256": "2e753adda6069582865846043ea85b21e7c01d2ffb916ea5dce444f8c7e0881f",
+  "rawSourceLog": "resources/verification/catalog-drafts-20261020/admin-server-tests.log",
+  "normalization": "UTF-8, LF, tabs expanded, trailing whitespace/extra EOF lines removed; raw bytes preserved"
+}

@@ -1,0 +1,17 @@
+{
+  "name": "actual-business",
+  "file": "C:\\Program Files\\nodejs\\node.exe",
+  "args": [
+    "--import",
+    "tsx",
+    "../../resources/verification/catalog-drafts-20261020/business.mjs"
+  ],
+  "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\apps\\admin",
+  "start": "2026-10-20T10:48:05.518Z",
+  "end": "2026-10-20T10:48:43.107Z",
+  "exit": 1,
+  "sha256": "6982eab3aad5d0ca2e71c65f52c401762284c8c8dcc433e03257a6572e7d5a79",
+  "rawSha256": "24a3df3a231b1e5db93f9bf6a0058c25a3610d8ecc42d0f42ab650c6377a6c0e",
+  "rawSourceLog": "resources/verification/catalog-drafts-20261020/actual-business.log",
+  "normalization": "UTF-8, LF, tabs expanded, trailing whitespace/extra EOF lines removed; raw bytes preserved"
+}
