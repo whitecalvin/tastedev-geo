@@ -1,0 +1,54 @@
+{
+  "status": "DEV_VERIFIED",
+  "baseCommit": "eed0bb52c8200832f05e232ff535d818fa741a0d",
+  "uncommitted": true,
+  "adminVersion": "0.2.18",
+  "source": "apps/admin/components/servers/server-explorer.tsx",
+  "sourceSha256": "37d958feb277ef9735d0de91b09d4a96639eb17029452320f23e5c579da7ff73",
+  "buildId": "nscSqRWB97L7N3jew1QSW",
+  "adminEntrySha256": "301422040844350dd867f931cb85f3cc2ce8acb05b8697fd6a7008a300e1799a",
+  "unitTestsUnique": 296,
+  "browserCases": 7,
+  "gateSummary": [
+    {
+      "name": "unit",
+      "exit": 0,
+      "sha256": "895e25d578110042b84cc3494294509da07d84c59f7b5055dced467c7f526b3f",
+      "rawSha256": "895e25d578110042b84cc3494294509da07d84c59f7b5055dced467c7f526b3f"
+    },
+    {
+      "name": "server-unit",
+      "exit": 0,
+      "sha256": "fd4ddda3fd9f535828e76da720a6293f16dc1f9204a43f9f651d6a3b4977d3c6",
+      "rawSha256": "fd4ddda3fd9f535828e76da720a6293f16dc1f9204a43f9f651d6a3b4977d3c6"
+    },
+    {
+      "name": "lint",
+      "exit": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "build",
+      "exit": 0,
+      "sha256": "3b9c86da190f129ee818a083f691d400a5f83f46e095c48bcc3d28ffaf7cfe5a",
+      "rawSha256": "cc5d48ee6c91728a8e7358ed0a4b4d47e9a65bf4c94a90a7584aa44ac6b752f9"
+    },
+    {
+      "name": "browser",
+      "exit": 0,
+      "sha256": "af798655ea2cd895ba146fdc95ef5ae41bf731c7771e193d2600923454afd83c",
+      "rawSha256": "af798655ea2cd895ba146fdc95ef5ae41bf731c7771e193d2600923454afd83c"
+    },
+    {
+      "name": "visual",
+      "exit": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "port": 3354,
+  "productionTouched": false,
+  "scope": "Admin layout only; probe/tree fixtures; no Native/PostGIS/installer/release claim",
+  "next": "User review; no commit/push requested"
+}

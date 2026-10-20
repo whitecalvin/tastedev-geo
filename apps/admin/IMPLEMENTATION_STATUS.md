@@ -1,5 +1,9 @@
 # TasteGeo Admin Implementation Status
 
+## Tree hierarchy alignment — 2026-10-21
+
+DEV_VERIFIED · main41f518a + 미커밋 변경 / Admin0.2.18. 서버·분류·항목의 단계당20px, 화살표/아이콘/글자 칸을 통일하고 없음·로딩·오류를 자식 위치에 정렬했습니다. Admin296·전체lint·production build/TypeScript·실제 Chromium7 PASS. 트리/상태는 fixture이며 운영/Native/DB/설치/QA 합격이 아닙니다. 기존 스테이징 자료/변경 보존, 커밋·푸시 없음. [근거](../../resources/guides/tree-hierarchy-20261021/RESULT.ko.md).
+
 ## Current 0.2.17 workspace draft isolation
 
 **DEV_VERIFIED_WORKSPACE_DRAFTS** · main ead4a0f + 미커밋 변경. 작업 탭/카탈로그 창 닫기와 초안 삭제를 분리하고 탭·선택 상태를 계정별로 저장합니다. 빈 작업 영역에서 본인·현재 연결의 카탈로그/SLD/피처/발행 초안을 원래 서버·주소·버전으로 복원합니다. 미확정 피처/발행 키는 목록에서 삭제하지 않습니다.

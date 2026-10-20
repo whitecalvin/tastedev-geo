@@ -1,0 +1,14 @@
+{
+  "name": "browser",
+  "file": "C:\\Program Files\\nodejs\\node.exe",
+  "args": [
+    "resources/verification/tree-hierarchy-20261021/browser.mjs"
+  ],
+  "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo",
+  "start": "2026-10-20T22:01:24.498Z",
+  "end": "2026-10-20T22:01:31.238Z",
+  "exit": 0,
+  "sha256": "af798655ea2cd895ba146fdc95ef5ae41bf731c7771e193d2600923454afd83c",
+  "rawSha256": "af798655ea2cd895ba146fdc95ef5ae41bf731c7771e193d2600923454afd83c",
+  "rawSourceLog": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\tree-hierarchy-20261021\\browser.log"
+}

@@ -1,0 +1,15 @@
+{
+  "name": "build",
+  "file": "C:\\Program Files\\nodejs\\node.exe",
+  "args": [
+    "node_modules/next/dist/bin/next",
+    "build"
+  ],
+  "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo/apps/admin",
+  "start": "2026-10-20T21:59:58.113Z",
+  "end": "2026-10-20T22:01:10.113Z",
+  "exit": 0,
+  "sha256": "3b9c86da190f129ee818a083f691d400a5f83f46e095c48bcc3d28ffaf7cfe5a",
+  "rawSha256": "cc5d48ee6c91728a8e7358ed0a4b4d47e9a65bf4c94a90a7584aa44ac6b752f9",
+  "rawSourceLog": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\tree-hierarchy-20261021\\build.log"
+}

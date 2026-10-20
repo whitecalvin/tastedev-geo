@@ -1,0 +1,52 @@
+{
+  "pass": true,
+  "cases": [
+    {
+      "name": "root-server-category-resource-uniform-20px",
+      "pass": true,
+      "rootX": 50,
+      "serverX": 70,
+      "categoryX": 90,
+      "childX": 110
+    },
+    {
+      "name": "empty-status-aligns-child-label-at-each-depth",
+      "pass": true,
+      "emptyX": [
+        110,
+        110,
+        130
+      ]
+    },
+    {
+      "name": "loading-and-failure-align-child-label",
+      "pass": true
+    },
+    {
+      "name": "two-servers-and-deep-branches-share-lanes",
+      "pass": true,
+      "deepX": [
+        90,
+        110,
+        130,
+        150
+      ]
+    },
+    {
+      "name": "keyboard-collapse-expand-retains-indent",
+      "pass": true
+    },
+    {
+      "name": "server-selection-still-opens-summary",
+      "pass": true
+    },
+    {
+      "name": "light-dark-no-page-overflow-or-runtime-errors",
+      "pass": true
+    }
+  ],
+  "buildId": "nscSqRWB97L7N3jew1QSW",
+  "sourceSha256": "37d958feb277ef9735d0de91b09d4a96639eb17029452320f23e5c579da7ff73",
+  "scope": "Actual isolated production Admin rendering/auth/connection selection; tree and probe fixtures, no Native or DB mutations",
+  "productionTouched": false
+}

@@ -150,14 +150,19 @@ function isHere(href: string | undefined): boolean {
   return [...want.keys()].length === nowKeys.length && [...want].every(([key, value]) => now.get(key) === value);
 }
 
+// Shared lanes: 20px toggle, 14px icon, 6px label gap; one 20px step per level.
+const TREE_STEP = 20;
+const treeInset = (depth: number) => 4 + depth * TREE_STEP;
+const treeLabelInset = (depth: number) => treeInset(depth) + 20 + 14 + 6;
+
 function Branch({ serverId, path, depth, active, offline }: { serverId: string; path: string; depth: number; active: boolean; offline: boolean }) {
   const t = useT();
   useTreeVersion();
   const entry = loaded.get(keyOf(serverId, path));
-  const pad = { paddingLeft: 8 + depth * 14 };
+  const pad = { paddingLeft: treeLabelInset(depth) };
   if (offline && path !== '') return null;
   if (!entry || (entry.state === 'loading' && entry.nodes.length === 0)) {
-    return <p className="flex items-center gap-1.5 py-1 text-xs text-muted" style={pad}><LoaderCircle size={12} className="animate-spin" aria-hidden="true" />{t('받는 중…')}</p>;
+    return <p className="flex items-center gap-1.5 py-1 text-xs text-muted" style={{ paddingLeft: treeInset(depth) + 20 }}><LoaderCircle size={14} className="shrink-0 animate-spin" aria-hidden="true" />{t('받는 중…')}</p>;
   }
   if (entry.state === 'failed') {
     return (
@@ -168,8 +173,7 @@ function Branch({ serverId, path, depth, active, offline }: { serverId: string; 
     );
   }
   const visible = entry.nodes;
-  // Match a child row's label: row inset + depth + toggle + icon + gap.
-  if (visible.length === 0) return <p className="py-1 text-xs text-muted" style={{ paddingLeft: 4 + depth * 14 + 20 + 13 + 6 }}>{t('없음')}</p>;
+  if (visible.length === 0) return <p className="py-1 text-xs text-muted" style={pad}>{t('없음')}</p>;
   return (
     <ul className="m-0 list-none p-0" role="group">
       {visible.map((node, index) => <TreeRow key={node.path} serverId={serverId} node={node} depth={depth} active={active} offline={offline} siblings={visible} index={index} parent={path} />)}
@@ -418,7 +422,7 @@ function TreeRow({ serverId, node, depth, active, offline, siblings, index, pare
     <li role="treeitem" aria-expanded={node.expandable ? open : undefined} aria-selected={chosen || marked}>
       <div
         className={`group flex items-center rounded ${offline ? 'opacity-45' : marked ? 'bg-[var(--bg-row)] ring-1 ring-inset ring-[var(--accent)]' : chosen ? 'bg-[var(--bg-chosen)]' : ''} ${dropTarget === keyOf(serverId, node.path) ? (node.member ? 'shadow-[inset_0_2px_0_var(--accent)]' : 'ring-2 ring-inset ring-[var(--accent)]') : ''}`}
-        style={{ paddingLeft: 4 + depth * 14 }}
+        style={{ paddingLeft: treeInset(depth) }}
         onContextMenu={menuTriggers(node.label, () => nodeMenu(serverId, node, router, active, offline)).onContextMenu}
         {...dragProps(serverId, node, offline)}
         title={node.layer ? t('끌어서 레이어 그룹에 넣거나, 구성원 위에 놓아 차례를 바꿉니다') : undefined}
@@ -451,7 +455,7 @@ function TreeRow({ serverId, node, depth, active, offline, siblings, index, pare
           aria-current={chosen ? 'page' : undefined}
           className={`flex min-w-0 flex-1 items-center gap-1.5 py-[2px] pr-1 text-left text-[12.5px] ${offline ? 'cursor-not-allowed text-muted' : chosen ? 'font-semibold text-accent' : 'text-[var(--ink-soft)] group-hover:text-ink'}`}
         >
-          {createElement(iconOf(node), { size: 13, 'aria-hidden': true, className: `shrink-0 ${chosen ? 'text-accent' : 'text-muted'}` })}
+          {createElement(iconOf(node), { size: 14, 'aria-hidden': true, className: `shrink-0 ${chosen ? 'text-accent' : 'text-muted'}` })}
           <span className="truncate">{t(node.label)}</span>
           {node.kind === 'folder' && count?.state === 'ready' ? <span className="ml-auto pl-1 text-[10.5px] text-muted">{count.nodes.length}</span> : null}
         </button>
@@ -801,8 +805,8 @@ export function ServerExplorer() {
       <ul ref={treeRef} aria-label={t('연결 트리')} role="tree" onKeyDown={treeKeys} className="m-0 list-none p-0">
         {/* 뿌리 마디: {아이콘} 서버 (연결 N개) ……… {찾기} + — 고르면 연결 관리 화면, 그 화면에서는 다른 마디처럼 칠한다. */}
         <li role="treeitem" aria-expanded={rootOpen} aria-selected={managing}>
-          <div className={`group flex items-center rounded ${managing && pickedConnection === null ? 'bg-[var(--bg-chosen)]' : ''}`}>
-            <button type="button" data-tree-toggle tabIndex={-1} onClick={toggleRoot} aria-label={rootOpen ? t('서버 접기') : t('서버 펼치기')} className="grid size-6 shrink-0 place-items-center text-muted hover:text-ink">
+          <div className={`group flex items-center rounded ${managing && pickedConnection === null ? 'bg-[var(--bg-chosen)]' : ''}`} style={{ paddingLeft: treeInset(0) }}>
+            <button type="button" data-tree-toggle tabIndex={-1} onClick={toggleRoot} aria-label={rootOpen ? t('서버 접기') : t('서버 펼치기')} className="grid h-6 w-5 shrink-0 place-items-center text-muted hover:text-ink">
               <ChevronRight size={14} aria-hidden="true" className={`transition-transform ${rootOpen ? 'rotate-90' : ''}`} />
             </button>
             <Link
@@ -813,7 +817,7 @@ export function ServerExplorer() {
               onContextMenu={menuTriggers(t('서버'), rootMenu).onContextMenu}
               onKeyDown={(event) => { clipboardKeys(null)(event); menuTriggers(t('서버'), rootMenu).onKeyDown(event); }}
               title={t('연결 관리')}
-              className={`flex min-w-0 flex-1 items-center gap-2 py-0.5 pr-1 text-left no-underline ${managing ? 'font-semibold text-accent' : 'text-[var(--ink-soft)] group-hover:text-ink'}`}
+              className={`flex min-w-0 flex-1 items-center gap-1.5 py-0.5 pr-1 text-left no-underline ${managing ? 'font-semibold text-accent' : 'text-[var(--ink-soft)] group-hover:text-ink'}`}
             >
               <Server size={14} aria-hidden="true" className={`shrink-0 ${managing ? 'text-accent' : 'text-muted'}`} />
               <span className="truncate">{t('서버 (연결 {0}개)', rows.length)}</span>
@@ -860,8 +864,8 @@ export function ServerExplorer() {
           return (
             <li key={one.id} role="treeitem" aria-expanded={open} aria-selected={(pickedConnection ?? summaryId) === one.id}>
               {/* 칠하기는 늘 하나 — 누른 연결 줄, 아니면 지금 화면의 노드. 쓰는 연결은 파란 굵은 이름으로도 알린다. */}
-              <div className={`group flex items-center rounded ${(pickedConnection ?? summaryId) === one.id ? 'bg-[var(--bg-chosen)]' : ''}`} style={{ paddingLeft: 14 }}>
-                <button type="button" data-tree-toggle tabIndex={-1} onClick={() => toggle(one.id, '')} aria-label={open ? t('{0} 접기', one.name) : t('{0} 펼치기', one.name)} className="grid size-6 shrink-0 place-items-center text-muted hover:text-ink">
+              <div className={`group flex items-center rounded ${(pickedConnection ?? summaryId) === one.id ? 'bg-[var(--bg-chosen)]' : ''}`} style={{ paddingLeft: treeInset(1) }}>
+                <button type="button" data-tree-toggle tabIndex={-1} onClick={() => toggle(one.id, '')} aria-label={open ? t('{0} 접기', one.name) : t('{0} 펼치기', one.name)} className="grid h-6 w-5 shrink-0 place-items-center text-muted hover:text-ink">
                   <ChevronRight size={14} aria-hidden="true" className={`transition-transform ${open ? 'rotate-90' : ''}`} />
                 </button>
                 <button
@@ -882,9 +886,9 @@ export function ServerExplorer() {
                   }}
                   aria-current={chosen ? 'true' : undefined}
                   title={t('{0} · {1} · {2}{3}\n누르면 이 연결을 사용합니다', one.name, KIND_LABELS[one.kind], one.baseUrl, status ? `\n${t(status.message)}` : '')}
-                  className={`flex min-w-0 flex-1 items-center gap-2 py-0.5 pr-1 text-left ${chosen ? 'text-ink' : 'text-[var(--ink-soft)] group-hover:text-ink'}`}
+                  className={`flex min-w-0 flex-1 items-center gap-1.5 py-0.5 pr-1 text-left ${chosen ? 'text-ink' : 'text-[var(--ink-soft)] group-hover:text-ink'}`}
                 >
-                  <KindIcon kind={one.kind} />
+                  <KindIcon kind={one.kind} size={14} />
                   {/* 한 줄 — 이름 뒤에 흐린 주소(넘치면 주소부터 줄어든다, 전체는 title). */}
                   <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
                     <span className={`max-w-full shrink-0 truncate ${chosen ? 'font-semibold text-accent' : ''}`}>{one.name}</span>

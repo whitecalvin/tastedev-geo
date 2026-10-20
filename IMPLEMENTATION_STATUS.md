@@ -1,5 +1,16 @@
 # TasteGeo implementation status
 
+## Rust toolchain 1.99.1 — 2026-10-21
+
+도구·설정 전용 변경: Windows/102에 Rust·Cargo 1.99.1 실행 및 clippy/rustfmt 구성 요소 확인.
+제품 pin과 OCI builder의 공식 이미지 digest·검사 설정을 1.99.1로 맞췄다.
+공용 툴체인 탐색·구문·소스 정책 검사는 수행하며 앱/OCI 빌드·패키징·설치·게시는 실행하지 않는다.
+기존 실행 작업·패키지·체크포인트·검증 근거는 보존하며 이전 컴파일러의 앱 합격을 새 버전 합격으로 승격하지 않는다.
+
+## Tree hierarchy alignment — 2026-10-21
+
+DEV_VERIFIED · main41f518a + 미커밋 변경 / Admin0.2.18. 서버·분류·항목의 단계당20px, 화살표/아이콘/글자 칸을 통일하고 없음·로딩·오류를 자식 위치에 정렬했습니다. Admin296·전체lint·production build/TypeScript·실제 Chromium7 PASS. 트리/상태는 fixture이며 운영/Native/DB/설치/QA 합격이 아닙니다. 기존 스테이징 자료/변경 보존, 커밋·푸시 없음. [근거](resources/guides/tree-hierarchy-20261021/RESULT.ko.md).
+
 ## Linux build source path — 2026-10-21
 
 설정 전용 변경: 공용 정책에 따라 Linux sourceRoot를 /mnt/data/build/tastedev-release-sources로 통일.

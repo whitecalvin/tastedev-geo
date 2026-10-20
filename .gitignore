@@ -144,3 +144,7 @@ hs_err_pid*.log
 # Account-scoped workspace draft recovery evidence.
 !/resources/guides/workspace-drafts-20261020/
 !/resources/guides/workspace-drafts-20261020/**
+
+# Tree hierarchy layout evidence.
+!/resources/guides/tree-hierarchy-20261021/
+!/resources/guides/tree-hierarchy-20261021/**

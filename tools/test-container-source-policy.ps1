@@ -8,7 +8,7 @@ $productionMountProbe = Join-Path $rust 'tools\hosted-production-mount-probe.sh'
 $localRollbackGate = Join-Path $rust 'tools\test-local-oci-image-state-rollback.ps1'
 $localRolloutGate = Join-Path $rust 'tools\test-shadow-canary-rollback.ps1'
 $expected = @(
-    'FROM rust:1.99.0-bookworm@sha256:114c7a4425406451c2866b6aafe69fe29b1b298832db1277d411ac73c82d04d6 AS builder',
+    'FROM rust:1.99.1-bookworm@sha256:e12566d5abc17a0da741628782cdb504b68b8961f5bfcf677936bf3e8b32de29 AS builder',
     'FROM debian:bookworm-slim@sha256:abd67ffcfa541b485a3dff59865ab629aa048a6c613e639d36e7456b0b229241 AS runtime'
 )
 
