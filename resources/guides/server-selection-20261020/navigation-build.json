@@ -1,0 +1,14 @@
+{
+  "name": "navigation-build",
+  "args": [
+    "node_modules/next/dist/bin/next",
+    "build"
+  ],
+  "start": "2026-10-20T08:52:55.449Z",
+  "end": "2026-10-20T08:53:25.876Z",
+  "exit": 0,
+  "sha256": "e5c281636194bb3dddb0cf258042f60561237750e2f96a2f36e29b77e813635b",
+  "rawSha256": "b4a6ce194593c889b806719ebd088ff5957676a87ac49d7743d77489931cef6b",
+  "rawSourceLog": "resources/verification/server-selection-20261020/navigation-build.log",
+  "normalization": "Guide copy normalizes indentation/trailing whitespace/EOF; original raw bytes unchanged"
+}

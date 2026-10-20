@@ -1,0 +1,14 @@
+{
+  "name": "final-imported-tests",
+  "args": [
+    "--import",
+    "tsx",
+    "--test",
+    "tests/workspace-tabs.test.ts",
+    "tests/panels.test.ts"
+  ],
+  "start": "2026-10-20T08:57:04.911Z",
+  "end": "2026-10-20T08:57:05.715Z",
+  "exit": 0,
+  "sha256": "7e903e16b7e2ab7ffb0e5739698f1d1b94a96ddf0bf6776b76d751e88e83e2e8"
+}

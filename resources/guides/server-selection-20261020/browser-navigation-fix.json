@@ -1,0 +1,10 @@
+{
+  "name": "browser-navigation-fix",
+  "args": [
+    "../../resources/verification/server-selection-20261020/browser-navigation-fix.mjs"
+  ],
+  "start": "2026-10-20T08:53:45.609Z",
+  "end": "2026-10-20T08:54:03.808Z",
+  "exit": 0,
+  "sha256": "fc8f48d8ea2c301c8eec120a227945e5055ae0c7d65cb94eeabce6a40e2c78a0"
+}

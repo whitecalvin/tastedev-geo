@@ -1,0 +1,18 @@
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: A failed newer switch must not expose the old page while the confirmed B route is still pending
+
+true !== false
+
+    at file:///D:/works/projects/GXSOFT/TASTEDEV/sources/v1.0/tastedev-geo/resources/verification/server-selection-20261020/browser-pending-route.mjs:47:9 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: true,
+  expected: false,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.11.1

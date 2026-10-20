@@ -1,0 +1,12 @@
+{
+  "changedGuideCopies": [
+    "browser-history-resume.log",
+    "browser-pending-route.log",
+    "browser-resume.log",
+    "browser.log",
+    "build-permission-resume.log",
+    "final-build.log",
+    "navigation-build.log"
+  ],
+  "rawSourcesUnchanged": true
+}

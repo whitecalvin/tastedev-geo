@@ -1,5 +1,9 @@
 # TasteGeo Admin Implementation Status
 
+## Source and evidence handoff — 2026-10-20
+
+구현 소스는 다른 세션의 `106fb3a`(0.2.15)에 이미 커밋됐습니다. 아래0.2.14/미커밋/커푸 미실행 표기는 당시 검증 기록입니다. 현재 카탈로그 검증 입력407개 중 package/package-lock의 version 필드만 달라졌으며 나머지 입력은 해시가 일치합니다. 이번 인계 커밋은 두 검증 근거 폴더와 이 안내를 추적하며, 앱 재컴파일·설치·운영 검증을 추가로 주장하지 않습니다. 각 근거 폴더의 COMMIT_CONTEXT.json에서 연결을 확인할 수 있습니다.
+
 ## Current 0.2.14 catalog loading and application tabs — 2026-10-20
 
 **DEV_VERIFIED_CATALOG_LOADING_AND_APP_TABS** · baseline `72b0a39` + 기존 연결 전환 미커밋 변경 보존. 기존 운영 빌드에서 네임스페이스 1.2초483회 반복 조회와 삭제된 서버 ID에 묶인 연결 관리 탭 이동 실패를 재현했습니다. 공통 useTabState의 객체/배열 초기값 참조를 고정하고 ResourceManager 조회를 범위 값에만 의존하도록 했으며 이전 요청 취소·늦은 결과 배제를 추가했습니다. 연결 관리/비교/마이그레이션 탭은 앱 소유로 통일하고 기존 중복 탭을 병합합니다.

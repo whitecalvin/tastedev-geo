@@ -1,0 +1,13 @@
+{
+  "name": "browser-history-resume",
+  "args": [
+    "../../resources/verification/server-selection-20261020/browser-resume2.mjs"
+  ],
+  "start": "2026-10-20T08:51:38.789Z",
+  "end": "2026-10-20T08:52:18.636Z",
+  "exit": 1,
+  "sha256": "2ffd4ff52e560692437fb8fea21e146c28010cd828e9379fa62a3da262f604be",
+  "rawSha256": "2ffd4ff52e560692437fb8fea21e146c28010cd828e9379fa62a3da262f604be",
+  "rawSourceLog": "resources/verification/server-selection-20261020/browser-history-resume.log",
+  "normalization": "Guide copy normalizes indentation/trailing whitespace/EOF; original raw bytes unchanged"
+}

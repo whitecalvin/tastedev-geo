@@ -1,0 +1,14 @@
+{
+  "name": "final-build",
+  "args": [
+    "node_modules/next/dist/bin/next",
+    "build"
+  ],
+  "start": "2026-10-20T08:56:25.055Z",
+  "end": "2026-10-20T08:56:57.878Z",
+  "exit": 0,
+  "sha256": "61b7d0111eae8a841c2a28d8c7d8a1dd4622d623b3175180caeb8443f4b95b1c",
+  "rawSha256": "0606e2081495fd38d5015c490173362472669a1ecbb0c4753a1f75d35d332024",
+  "rawSourceLog": "resources/verification/server-selection-20261020/final-build.log",
+  "normalization": "Guide copy normalizes indentation/trailing whitespace/EOF; original raw bytes unchanged"
+}

@@ -1,0 +1,10 @@
+[
+  {
+    "path": "apps/admin/.env.example",
+    "sha256": "4bd43d280009abf695e994660a9af6565ee2731044f64af59c68c5a5e77affeb"
+  },
+  {
+    "path": "apps/admin/.env.local",
+    "sha256": "4806a6281d36b740bd04639178cffd0fbce98a46ee657dc27711461ff604ab7b"
+  }
+]

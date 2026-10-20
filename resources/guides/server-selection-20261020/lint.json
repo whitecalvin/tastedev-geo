@@ -1,0 +1,23 @@
+{
+  "name": "lint",
+  "args": [
+    "node_modules/eslint/bin/eslint.js",
+    ".",
+    "--ignore-pattern",
+    ".runtime",
+    "--ignore-pattern",
+    ".next",
+    "--ignore-pattern",
+    ".next-verify",
+    "--ignore-pattern",
+    ".next-e2e",
+    "--ignore-pattern",
+    "test-results",
+    "--ignore-pattern",
+    "playwright-report"
+  ],
+  "start": "2026-10-20T08:46:13.602Z",
+  "end": "2026-10-20T08:46:43.413Z",
+  "exit": 0,
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

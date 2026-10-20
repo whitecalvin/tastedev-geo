@@ -1,0 +1,25 @@
+{
+  "status": "DEV_VERIFIED_SERVER_SELECTION_CONSISTENCY",
+  "baseline": "72b0a39",
+  "version": "0.2.14",
+  "uncommitted": true,
+  "buildId": "Yy0zjb-fYc_KmEefnp6Vs",
+  "adminDistinctPass": 279,
+  "newQueueTests": 8,
+  "browserDistinctCases": 20,
+  "sourceInputs": 406,
+  "artifactFiles": 6432,
+  "priorAuthInputsPreservedAgainstCurrentBaseline": 12,
+  "historicalAuthHashDifferences": [
+    "apps/admin/package.json",
+    "apps/admin/package-lock.json"
+  ],
+  "scope": "Single-tab selection queue/rollback/navigation; actual isolated Admin routes and cookies; fixture status probe",
+  "excluded": [
+    "cross-tab simultaneous selection arbitration",
+    "Native/PostGIS/IdP acceptance",
+    "production deployment",
+    "installer/package/release"
+  ],
+  "next": "Review changes; commit/push on user instruction"
+}

@@ -1,0 +1,10 @@
+{
+  "name": "browser-extra",
+  "args": [
+    "../../resources/verification/server-selection-20261020/browser-extra.mjs"
+  ],
+  "start": "2026-10-20T08:55:05.141Z",
+  "end": "2026-10-20T08:55:10.188Z",
+  "exit": 0,
+  "sha256": "f0e0e41b7252ac6dfec6e6b06ebbe6d8bb0a3b0781d6d7ee6e0d69c91ae4913c"
+}

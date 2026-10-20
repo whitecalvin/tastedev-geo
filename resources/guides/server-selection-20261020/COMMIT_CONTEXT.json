@@ -1,0 +1,13 @@
+{
+  "implementationAlreadyCommitted": "106fb3a",
+  "currentAdminVersion": "0.2.15",
+  "catalogueTestedVersion": "0.2.14",
+  "currentDifferencesFromCatalogueVerification": [
+    "apps/admin/package-lock.json",
+    "apps/admin/package.json"
+  ],
+  "differences": "Version fields only; all other407-entry source inputs match",
+  "retainedEvidence": "Historical baseline/version/uncommitted fields are original verification-time facts",
+  "checks": "All JSON parse,35 gate log hashes, guide trailing whitespace; no application recompile for evidence/document-only commit",
+  "newInstallerOrProductionAcceptance": false
+}

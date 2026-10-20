@@ -1,0 +1,63 @@
+{
+  "cases": [
+    {
+      "name": "anonymous-summary-requires-login",
+      "status": 307
+    },
+    {
+      "name": "stable-list-workspaces",
+      "requests": 1,
+      "pass": true
+    },
+    {
+      "name": "stable-list-namespaces",
+      "requests": 1,
+      "pass": true
+    },
+    {
+      "name": "stable-list-datastores",
+      "requests": 1,
+      "pass": true
+    },
+    {
+      "name": "stable-list-feature-types",
+      "requests": 1,
+      "pass": true
+    },
+    {
+      "name": "stable-list-layers",
+      "requests": 1,
+      "pass": true
+    },
+    {
+      "name": "stable-list-styles",
+      "requests": 1,
+      "pass": true
+    },
+    {
+      "name": "stable-list-global-styles",
+      "requests": 1,
+      "pass": true
+    },
+    {
+      "name": "stable-list-layer-groups",
+      "requests": 1,
+      "pass": true
+    },
+    {
+      "name": "stable-list-global-layer-groups",
+      "requests": 1,
+      "pass": true
+    },
+    {
+      "name": "stable-list-coverage-stores",
+      "requests": 1,
+      "pass": true
+    },
+    {
+      "name": "stable-list-coverages",
+      "requests": 1,
+      "pass": true
+    }
+  ]
+}

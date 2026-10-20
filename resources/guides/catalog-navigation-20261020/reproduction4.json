@@ -1,0 +1,10 @@
+{
+  "name": "reproduction4",
+  "args": [
+    "../../resources/verification/catalog-navigation-20261020/reproduce4.mjs"
+  ],
+  "start": "2026-10-20T09:07:52.966Z",
+  "end": "2026-10-20T09:07:58.963Z",
+  "exit": 0,
+  "sha256": "7efca494fd4aacb42c785c55571bbd417b2ee48c31bef602d7532b3577a5ccaa"
+}

@@ -1,0 +1,14 @@
+{
+  "name": "server-tests",
+  "args": [
+    "--conditions=react-server",
+    "--import",
+    "tsx",
+    "--test",
+    "tests/server/*.test.ts"
+  ],
+  "start": "2026-10-20T09:09:12.755Z",
+  "end": "2026-10-20T09:09:13.680Z",
+  "exit": 0,
+  "sha256": "be06dffee551cf27263cb17dc9d12adce23ffce8da9f1c0c278a229879d36b77"
+}

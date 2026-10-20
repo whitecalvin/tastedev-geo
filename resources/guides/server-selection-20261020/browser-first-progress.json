@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "name": "anonymous-summary-requires-login",
+      "status": 307
+    },
+    {
+      "name": "initial-summary-cookie-selection",
+      "pass": true
+    },
+    {
+      "name": "delayed-A-B-A-serial-cookie-last-choice-no-intermediate-selection",
+      "pass": true
+    },
+    {
+      "name": "failed-selection-preserves-page-and-root-cookie",
+      "pass": true
+    },
+    {
+      "name": "real-cookie-write-response-loss-restores-baseline",
+      "pass": true
+    },
+    {
+      "name": "successful-switch-reload",
+      "pass": true
+    }
+  ]
+}

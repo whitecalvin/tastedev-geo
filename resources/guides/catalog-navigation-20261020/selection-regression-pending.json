@@ -1,0 +1,10 @@
+{
+  "name": "selection-regression-pending",
+  "args": [
+    "../../resources/verification/catalog-navigation-20261020/selection-regression-pending.mjs"
+  ],
+  "start": "2026-10-20T09:12:18.684Z",
+  "end": "2026-10-20T09:12:22.845Z",
+  "exit": 0,
+  "sha256": "f9b271199f3585b0bb9e6f036157bc6356252754fa332f1583cc277d85e63527"
+}

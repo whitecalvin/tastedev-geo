@@ -1,0 +1,11 @@
+{
+  "name": "build",
+  "args": [
+    "node_modules/next/dist/bin/next",
+    "build"
+  ],
+  "start": "2026-10-20T08:46:13.616Z",
+  "end": "2026-10-20T08:49:12.180Z",
+  "exit": 4294967295,
+  "sha256": "d38bd28fe43280916ac4f2c082395a5cd70063361a3a0dd868f20c38761cddb0"
+}

@@ -1,0 +1,11 @@
+{
+  "changedGuideCopies": [
+    "browser.log",
+    "build.log",
+    "lint.log",
+    "reproduction.log",
+    "reproduction2.log",
+    "reproduction3.log"
+  ],
+  "rawSourcesUnchanged": true
+}

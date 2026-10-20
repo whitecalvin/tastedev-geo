@@ -1,0 +1,13 @@
+{
+  "name": "tests",
+  "args": [
+    "--import",
+    "tsx",
+    "--test",
+    "tests/*.test.ts"
+  ],
+  "start": "2026-10-20T09:09:12.740Z",
+  "end": "2026-10-20T09:09:18.305Z",
+  "exit": 0,
+  "sha256": "a02746198b8b7627ee7914a1a4ed2ab9535e2bb502ce0bd37ef224c0dca27e52"
+}

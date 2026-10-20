@@ -1,0 +1,10 @@
+{
+  "name": "selection-regression-extra",
+  "args": [
+    "../../resources/verification/catalog-navigation-20261020/selection-regression-extra.mjs"
+  ],
+  "start": "2026-10-20T09:12:14.385Z",
+  "end": "2026-10-20T09:12:18.683Z",
+  "exit": 0,
+  "sha256": "f0e0e41b7252ac6dfec6e6b06ebbe6d8bb0a3b0781d6d7ee6e0d69c91ae4913c"
+}
