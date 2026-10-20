@@ -10,12 +10,17 @@ export const dynamic = 'force-dynamic';
 export async function POST(request: NextRequest) {
   const t = translatorFor(request);
   const denied = await guard(request, true); if (denied) return denied;
-  let id = '';
+  let id: string | null = '';
   try {
     const body = (await request.json()) as { id?: unknown };
-    id = typeof body.id === 'string' ? body.id : '';
+    id = body.id === null ? null : typeof body.id === 'string' ? body.id : '';
   } catch {
     return problem(400, 'INVALID_JSON', t('요청 형식이 올바르지 않습니다.'));
+  }
+  if (id === null) {
+    const response = NextResponse.json({ activeId: null }, { headers: { 'cache-control': 'no-store' } });
+    response.cookies.set(SERVER_COOKIE, '', { ...serverCookieOptions(), maxAge: 0 });
+    return response;
   }
   const server = getServerStore().get(id);
   if (!server) return problem(404, 'NOT_FOUND', t('그 연결이 없습니다.'));

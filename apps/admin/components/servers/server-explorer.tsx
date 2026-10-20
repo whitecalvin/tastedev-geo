@@ -432,7 +432,7 @@ function TreeRow({ serverId, node, depth, active, offline, siblings, index, pare
           data-node={keyOf(serverId, node.path)}
           data-tree-row
           data-tree-label={t(node.label)}
-          onClick={(event) => { if (pick(event)) return; if (node.href) pickConnection(null); selectNode({ serverId, node }); if (node.href) void selectServer(serverId, router, node.href); else if (node.expandable) toggle(serverId, node.path); }}
+          onClick={(event) => { if (pick(event)) return; if (node.href) void selectServer(serverId, router, node.href, () => { pickConnection(null); selectNode({ serverId, node }); }); else { selectNode({ serverId, node }); if (node.expandable) toggle(serverId, node.path); } }}
           onDoubleClick={() => node.expandable && toggle(serverId, node.path)}
           disabled={offline}
           {...menuTriggers(node.label, () => nodeMenu(serverId, node, router, active, offline))}
@@ -645,7 +645,7 @@ function TreeSearch({ names, offline }: { names: Map<string, string>; offline: S
     }
     saveExpanded();
     emit();
-    if (hit.node.href) { pickConnection(null); selectNode({ serverId: hit.serverId, node: hit.node }); void selectServer(hit.serverId, router, hit.node.href); }
+    if (hit.node.href) { void selectServer(hit.serverId, router, hit.node.href, () => { pickConnection(null); selectNode({ serverId: hit.serverId, node: hit.node }); }); }
     setText('');
     closeTreeSearch(false);
     window.setTimeout(() => {
@@ -794,6 +794,8 @@ export function ServerExplorer() {
     <div className="relative mb-2 pt-1.5">
       <TreeSearch names={new Map(rows.map((one) => [one.id, one.name]))} offline={new Set(rows.filter((one) => servers.statuses[one.id]?.state === 'offline').map((one) => one.id))} />
       {!servers.loaded ? <p className="px-2 py-1 text-xs text-muted">{t('불러오는 중…')}</p> : null}
+      {servers.switchingId ? <p role="status" className="px-2 py-1 text-xs text-muted">{t('연결을 바꾸는 중…')}</p> : null}
+      {servers.selectionError ? <p role="alert" className="px-2 py-1 text-xs text-danger">{t(servers.selectionError)}</p> : null}
       {servers.error ? <p role="alert" className="px-2 py-1 text-xs text-danger">{servers.error}</p> : null}
       <ul ref={treeRef} aria-label={t('연결 트리')} role="tree" onKeyDown={treeKeys} className="m-0 list-none p-0">
         {/* 뿌리 마디: {아이콘} 서버 (연결 N개) ……… {찾기} + — 고르면 연결 관리 화면, 그 화면에서는 다른 마디처럼 칠한다. */}
@@ -866,7 +868,7 @@ export function ServerExplorer() {
                   data-server={one.id}
                   data-tree-row
                   data-tree-label={one.name}
-                  onClick={() => { pickConnection(one.id); selectNode({ serverId: one.id, node: null }); void selectServer(one.id, router, `/admin/servers/view?id=${encodeURIComponent(one.id)}`); }}
+                  onClick={() => { void selectServer(one.id, router, `/admin/servers/view?id=${encodeURIComponent(one.id)}`, () => { pickConnection(one.id); selectNode({ serverId: one.id, node: null }); }); }}
                   {...menuTriggers(one.name, connectionMenu)}
                   onKeyDown={(event) => {
                     if (event.key === 'F2' && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {

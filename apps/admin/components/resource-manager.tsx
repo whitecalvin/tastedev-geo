@@ -96,20 +96,42 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
   }, [queryWorkspace, queryStore, queryName, queryAction, rawAction, setFocused, setScope, setChecked, setAppliedQuery]);
 
   const scopeReady = definition.scope === 'none' || Boolean(scope.workspace && (definition.scope !== 'workspace-store' || scope.store));
-  useEffect(() => { fetch('/api/tastegeo/workspaces').then((response) => response.ok ? response.json() as Promise<NamedResource[]> : Promise.resolve([] as NamedResource[])).then((value) => { setWorkspaces(value); if (value[0]?.name) setScope((current) => (current.workspace ? current : { ...current, workspace: value[0].name })); }).catch(() => undefined); }, [scope.workspace, setScope]);
+  useEffect(() => {
+    if (definition.scope === 'none') return;
+    const controller = new AbortController();
+    fetch('/api/tastegeo/workspaces', { signal: controller.signal })
+      .then((response) => response.ok ? response.json() as Promise<NamedResource[]> : Promise.resolve([] as NamedResource[]))
+      .then((value) => {
+        if (controller.signal.aborted) return;
+        setWorkspaces(value);
+        if (value[0]?.name) setScope((current) => current.workspace ? current : { ...current, workspace: value[0].name });
+      }).catch(() => undefined);
+    return () => controller.abort();
+  }, [definition.scope, setScope]);
 
-  const load = useCallback(async () => {
-    if (!scopeReady) { setItems([]); return; }
+  const requestNumber = useRef(0);
+  const workspace = scope.workspace, store = scope.store;
+  const load = useCallback(async (signal?: AbortSignal) => {
+    const request = ++requestNumber.current;
+    if (!scopeReady) { setItems([]); setLoading(false); setError(null); return; }
     setLoading(true); setError(null);
     try {
-      const response = await fetch(apiUrl(resource, scope), { cache: 'no-store' });
+      const response = await fetch(apiUrl(resource, { workspace, store }), { cache: 'no-store', signal });
       const payload = await response.json();
+      if (request !== requestNumber.current || signal?.aborted) return;
       if (!response.ok) throw payload;
       setItems(extractResourceList(resource, payload));
-    } catch (caught) { setError(caught as ApiErrorBody); }
-    finally { setLoading(false); }
-  }, [resource, scope, scopeReady]);
-  useEffect(() => { queueMicrotask(() => void load()); }, [load]);
+    } catch (caught) {
+      if (request === requestNumber.current && !signal?.aborted) setError(caught as ApiErrorBody);
+    } finally {
+      if (request === requestNumber.current && !signal?.aborted) setLoading(false);
+    }
+  }, [resource, workspace, store, scopeReady]);
+  useEffect(() => {
+    const controller = new AbortController();
+    queueMicrotask(() => { if (!controller.signal.aborted) void load(controller.signal); });
+    return () => { controller.abort(); requestNumber.current += 1; };
+  }, [load]);
 
   const filtered = useMemo(() => items.filter((item) => item.name.toLowerCase().includes(query.toLowerCase())), [items, query]);
   // 칠한 줄이 있는 쪽으로 넘기고 그 줄이 보이게 한다.

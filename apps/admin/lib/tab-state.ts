@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useSyncExternalStore, type Dispatch, type SetStateAction } from 'react';
+import { useCallback, useState, useSyncExternalStore, type Dispatch, type SetStateAction } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { currentActiveId, useServers } from '@/components/servers/server-store';
 import { editStorageKey, isEditFieldKey } from '@/lib/edit-storage';
@@ -116,6 +116,7 @@ export function pruneTabState(openKeys: Iterable<string>) {
  * 처음 그릴 때(서버 · 수화)는 initial, 그 뒤 남은 값이 있으면 그 값.
  */
 export function useTabState<T>(name: string, initial: T, owner?: string, strict = false): [T, Dispatch<SetStateAction<T>>] {
+  const [fallback] = useState(() => initial);
   const pathname = usePathname();
   const search = useSearchParams();
   const servers = useServers();
@@ -126,7 +127,7 @@ export function useTabState<T>(name: string, initial: T, owner?: string, strict 
   const storageKey = makeKey(servers.activeId ?? '', search.toString());
   const subscribe = useCallback((listen: () => void) => subscribeKey(storageKey, listen), [storageKey]);
   const stored = useSyncExternalStore(subscribe, () => read(storageKey), () => undefined);
-  const value = stored === undefined ? initial : stored as T;
+  const value = stored === undefined ? fallback : stored as T;
   const renderedServer = servers.activeId ?? '';
   const renderedQuery = search.toString();
   const setValue = useCallback<Dispatch<SetStateAction<T>>>((next) => {
@@ -138,12 +139,11 @@ export function useTabState<T>(name: string, initial: T, owner?: string, strict 
       key = owner ? editStorageKey(owner, tab, name) : `${PREFIX}${tab}#${name}`;
     }
     const current = read(key);
-    const base = current === undefined ? initial : current as T;
+    const base = current === undefined ? fallback : current as T;
     const resolved = typeof next === 'function' ? (next as (previous: T) => T)(base) : next;
     if (Object.is(resolved, base)) return;
     write(key, resolved, strict);
   // initial 은 처음 값으로만 쓴다(바뀌어도 남은 값이 앞선다).
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [storageKey, pathname, renderedServer, renderedQuery, name, owner, strict]);
+  }, [storageKey, pathname, renderedServer, renderedQuery, name, owner, strict, fallback]);
   return [value, setValue];
 }

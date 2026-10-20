@@ -112,3 +112,11 @@ hs_err_pid*.log
 
 # Unified product build and publication outputs
 /artifacts/
+
+# Server-selection development evidence (raw runtime state remains ignored).
+!/resources/guides/server-selection-20261020/
+!/resources/guides/server-selection-20261020/**
+
+# Shared catalog loading and application tabs development evidence.
+!/resources/guides/catalog-navigation-20261020/
+!/resources/guides/catalog-navigation-20261020/**

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { closedMany, describeLocation, openLocation, tabKey, type WorkspaceTab } from '@/components/workspace-tabs';
+import { closedMany, normalizeAppTabs, describeLocation, openLocation, tabKey, type WorkspaceTab } from '@/components/workspace-tabs';
 import { closeTargets } from '@/lib/shell/bench';
 
 const tab = (key: string, extra: Partial<WorkspaceTab> = {}): WorkspaceTab => ({ key, href: key.split('|')[1] ?? key, serverId: 's', title: key, hint: '', section: 'page', pinned: false, dirty: false, ...extra });
@@ -57,5 +57,23 @@ describe('workspace tabs', () => {
     assert.equal(describeLocation('/admin/catalog/datastores', new URLSearchParams('workspace=sf')).title, '데이터스토어 · sf');
     assert.equal(describeLocation('/admin/dashboard', new URLSearchParams()).title, '대시보드');
     assert.equal(describeLocation('/admin/catalog/new-store', new URLSearchParams('workspace=sf')).section, 'wizard');
+  });
+});
+
+
+describe('application connection tabs', () => {
+  it('uses one global management key, while summaries and catalogs retain owners', () => {
+    assert.equal(tabKey('deleted', '/admin/servers', new URLSearchParams()).key, '|/admin/servers');
+    assert.equal(tabKey('other', '/admin/servers/compare', new URLSearchParams()).key, '|/admin/servers/compare');
+    assert.equal(tabKey('other', '/admin/servers/view', new URLSearchParams('id=default')).key, 'default|/admin/servers/view?id=default');
+    assert.equal(tabKey('a', '/admin/catalog/namespaces', new URLSearchParams()).key, 'a|/admin/catalog/namespaces');
+  });
+  it('migrates and merges legacy management tabs, preserving active, pinned and dirty state', () => {
+    const old = [tab('deleted|/admin/servers', { serverId: 'deleted', pinned: true }), tab('a|/admin/servers', { serverId: 'a', dirty: true }), tab('a|/admin/catalog/namespaces', { serverId: 'a' })];
+    const migrated = normalizeAppTabs(old, 'a|/admin/servers');
+    assert.equal(migrated.active, '|/admin/servers'); assert.equal(migrated.tabs.length, 2);
+    assert.equal(migrated.tabs[0].serverId, ''); assert.equal(migrated.tabs[0].pinned, true); assert.equal(migrated.tabs[0].dirty, true);
+    assert.deepEqual(normalizeAppTabs(migrated.tabs, migrated.active), migrated);
+    assert.equal(old[0].key, 'deleted|/admin/servers');
   });
 });

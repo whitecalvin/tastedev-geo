@@ -53,8 +53,8 @@ function restore() {
   try {
     const kept = JSON.parse(sessionStorage.getItem(STORAGE) ?? 'null') as { tabs?: WorkspaceTab[]; active?: string } | null;
     if (kept && Array.isArray(kept.tabs)) {
-      tabs = kept.tabs.filter((one) => typeof one?.key === 'string' && typeof one.href === 'string').slice(0, MAX_TABS).map((one) => ({ ...one, dirty: false }));
-      active = typeof kept.active === 'string' ? kept.active : '';
+      const restoredTabs = normalizeAppTabs(kept.tabs.filter((one) => typeof one?.key === 'string' && typeof one.href === 'string').slice(0, MAX_TABS).map((one) => ({ ...one, dirty: false })), typeof kept.active === 'string' ? kept.active : '');
+      tabs = restoredTabs.tabs; active = restoredTabs.active;
     }
   } catch { /* 처음처럼 */ }
 }
@@ -87,8 +87,28 @@ export function tabKey(serverId: string, pathname: string, search: URLSearchPara
   params.delete('action');
   const query = params.toString();
   const href = `${pathname}${query ? `?${query}` : ''}`;
-  const owner = pathname === '/admin/servers/view' ? params.get('id') || serverId : serverId;
+  const owner = appLocation(pathname) ? '' : pathname === '/admin/servers/view' ? params.get('id') || serverId : serverId;
   return { key: `${owner}|${href}`, href };
+}
+
+/** Connection management belongs to the application, independently of a chosen server. */
+function appLocation(pathname: string): boolean {
+  return pathname === '/admin/servers' || (pathname.startsWith('/admin/servers/') && pathname !== '/admin/servers/view');
+}
+
+/** Migrate previously server-bound management tabs without losing pin/dirty state. */
+export function normalizeAppTabs(current: WorkspaceTab[], activeKey: string): { tabs: WorkspaceTab[]; active: string } {
+  const result: WorkspaceTab[] = [];
+  let selected = activeKey;
+  for (const tab of current) {
+    const [pathname, query = ''] = tab.href.split('?');
+    const next = appLocation(pathname) ? { ...tab, ...tabKey('', pathname, new URLSearchParams(query)), serverId: '' } : tab;
+    if (tab.key === activeKey) selected = next.key;
+    const existing = result.find((one) => one.key === next.key);
+    if (existing) { existing.pinned ||= next.pinned; existing.dirty ||= next.dirty; }
+    else result.push(next);
+  }
+  return { tabs: result, active: selected };
 }
 
 /** 주소가 바뀌면 그 화면을 탭으로 — 이미 열려 있으면 그 탭, 아니면 새 탭. 순수 함수(시험용). */
@@ -131,12 +151,13 @@ export function useTabDirty(dirty: boolean) {
   const search = useSearchParams();
   const servers = useServers();
   useEffect(() => {
+    if (servers.switchingId || servers.awaitingId || servers.selectionBlocked) return;
     const { key } = tabKey(servers.activeId ?? '', pathname, new URLSearchParams(search.toString()));
     const index = tabs.findIndex((one) => one.key === key);
     if (index < 0 || tabs[index].dirty === dirty) return;
     tabs = tabs.map((one, at) => (at === index ? { ...one, dirty, pinned: one.pinned || dirty } : one));
     emit();
-  }, [dirty, pathname, search, servers.activeId]);
+  }, [dirty, pathname, search, servers.activeId, servers.switchingId, servers.awaitingId, servers.selectionBlocked]);
 }
 
 export function WorkspaceTabs() {
@@ -149,19 +170,20 @@ export function WorkspaceTabs() {
 
   // 지금 주소를 탭으로.
   useEffect(() => {
+    if (servers.switchingId || servers.awaitingId || servers.selectionBlocked) return;
     restore();
     const params = new URLSearchParams(search.toString());
-    const owner = pathname === '/admin/servers/view' ? params.get('id') || servers.activeId || '' : servers.activeId || '';
+    const owner = appLocation(pathname) ? '' : pathname === '/admin/servers/view' ? params.get('id') || servers.activeId || '' : servers.activeId || '';
     const { key, href } = tabKey(owner, pathname, params);
     const { title, hint, section } = describeLocation(pathname, params, t);
     const serverName = servers.servers.find((one) => one.id === owner)?.name;
     const next = openLocation(tabs, active, { key, href, serverId: owner, title: pathname === '/admin/servers/view' && serverName ? `${title} · ${serverName}` : title, hint: serverName ? t('{0}\n연결: {1}', hint, serverName) : hint, section });
     tabs = next.tabs; active = next.active;
     emit();
-  }, [pathname, search, servers.activeId, servers.servers, t]);
+  }, [pathname, search, servers.activeId, servers.servers, servers.switchingId, servers.awaitingId, servers.selectionBlocked, t]);
 
   const go = (tab: WorkspaceTab) => {
-    if (tab.serverId && tab.serverId !== servers.activeId && servers.servers.some((one) => one.id === tab.serverId)) void selectServer(tab.serverId, router, tab.href);
+    if (tab.serverId && !appLocation(tab.href.split('?')[0])) void selectServer(tab.serverId, router, tab.href);
     else router.push(tab.href);
   };
 

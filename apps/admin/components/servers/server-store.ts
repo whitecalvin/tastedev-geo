@@ -5,6 +5,7 @@
 
 import { createContext, useContext, useEffect, useSyncExternalStore } from 'react';
 import type { ServerConnectionView } from '@/lib/servers/kinds';
+import { createSelectionQueue } from '@/lib/servers/selection';
 import { tr } from '@/lib/i18n/client';
 
 export type ServerStatus = { state: 'checking' | 'online' | 'offline'; message: string; version: string | null; ms: number | null; checkedAt?: number };
@@ -14,6 +15,11 @@ type State = {
   servers: ServerConnectionView[];
   /** 고른 연결 — 고르기 전이면 null(어느 서버에도 묻지 않는다). */
   activeId: string | null;
+  switchingId: string | null;
+  awaitingId: string | null;
+  awaitingHref: string | null;
+  selectionError: string | null;
+  selectionBlocked: boolean;
   editable: boolean;
   statuses: Record<string, ServerStatus>;
   error: string | null;
@@ -21,10 +27,11 @@ type State = {
   copied: { id: string; name: string } | null;
 };
 
-const INITIAL: State = { loaded: false, servers: [], activeId: null, editable: false, statuses: {}, error: null, copied: null };
+const INITIAL: State = { switchingId: null, awaitingId: null, awaitingHref: null, selectionError: null, selectionBlocked: false, loaded: false, servers: [], activeId: null, editable: false, statuses: {}, error: null, copied: null };
 let state: State = INITIAL;
 const listeners = new Set<() => void>();
 let loading: Promise<void> | null = null;
+let selectionRevision = 0;
 
 function set(next: Partial<State>) {
   state = { ...state, ...next };
@@ -47,6 +54,9 @@ export function initialState(initial: InitialServers): State {
 export function useSeedServers(seed: State) {
   useEffect(() => {
     if (!state.loaded) set({ loaded: true, servers: seed.servers, activeId: seed.activeId, editable: seed.editable });
+    else if (!state.switchingId && !state.awaitingHref && state.awaitingId === seed.activeId) {
+      set({ servers: seed.servers, activeId: seed.activeId, editable: seed.editable, awaitingId: null });
+    }
   }, [seed]);
 }
 
@@ -88,9 +98,11 @@ export function refreshServers(): Promise<void> {
   if (loading) return loading;
   loading = (async () => {
     try {
+      const revision = selectionRevision;
       const response = await fetch('/api/servers', { cache: 'no-store' });
       const body = await response.json();
       if (!response.ok) throw new Error(body?.message ?? tr('연결 목록을 받지 못했습니다.'));
+      if (revision !== selectionRevision || state.switchingId || state.awaitingId || state.selectionBlocked) return;
       set({ loaded: true, servers: body.servers, activeId: body.activeId, editable: body.editable, error: null });
     } catch (error) {
       set({ loaded: true, error: error instanceof Error ? error.message : tr('연결 목록을 받지 못했습니다.') });
@@ -129,21 +141,49 @@ export function probeAllServers(): void {
 
 type Navigator = { push: (href: string) => void; refresh: () => void };
 
-/**
- * 쓸 서버를 바꾼다 — 이 브라우저에서만. 페이지를 새로 읽지 않고 앱 안에서 옮긴다:
- * 본문은 쓰는 서버가 바뀌면 다시 그려진다(components/admin-shell.tsx 의 main key) — 화면들이 새 서버로 다시 받는다.
- * 서버 쪽 화면도 새 쿠키로 다시 그리도록 refresh 한다. 이미 그 서버면 `href` 로만 간다(객체 나무에서 누른 항목).
- */
-export async function selectServer(id: string, router: Navigator, href?: string): Promise<string | null> {
-  if (id !== state.activeId) {
-    const response = await fetch('/api/servers/select', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }) });
-    const body = await response.json().catch(() => ({}));
-    if (!response.ok) return body?.message ?? tr('연결을 바꾸지 못했습니다.');
-    set({ activeId: id });
+type SelectionTarget = { router: Navigator; href?: string; committed?: () => void };
+const enqueueSelection = createSelectionQueue<SelectionTarget>({
+  current: () => state.activeId,
+  write: async (id) => {
+    const response = await fetch('/api/servers/select', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }),
+    });
+    if (response.status === 401) throw new Error(tr('로그인이 필요합니다.'));
+    if (response.status === 404) throw new Error(tr('그 연결이 없습니다.'));
+    if (!response.ok) throw new Error(tr('연결을 바꾸지 못했습니다.'));
+    const body = await response.json();
+    if (body.activeId !== id) throw new Error(tr('연결을 바꾸지 못했습니다.'));
+  },
+  pending: (id) => {
+    selectionRevision += 1;
+    set({ switchingId: id, ...(id ? { selectionError: null } : {}) });
+  },
+  commit: (id, { router, href, committed }) => {
+    set({ activeId: id, awaitingId: id, awaitingHref: href ?? null, selectionError: null, selectionBlocked: false });
+    committed?.();
     if (href) router.push(href);
+    else router.refresh();
+  },
+  fail: (error, blocked) => {
+    set({ selectionError: error instanceof Error ? error.message : tr('연결을 바꾸지 못했습니다.'), selectionBlocked: blocked, ...(blocked ? { awaitingId: null, awaitingHref: null } : {}) });
+  },
+});
+
+/** Serialize cookie writes, coalesce pending choices, and commit only the last
+ * successful choice. Failures restore the previously confirmed connection. */
+export async function selectServer(id: string, router: Navigator, href?: string, committed?: () => void): Promise<string | null> {
+  await enqueueSelection(id, { router, href, committed });
+  return state.selectionError;
+}
+
+/** Refresh only after push has committed its URL. Starting both transitions in
+ * one turn can replace the intended history entry and reuse the old route. */
+export function useSelectionNavigation(router: Navigator, pathname: string, search: string) {
+  const current = useServers();
+  useEffect(() => {
+    if (current.switchingId || !current.awaitingHref) return;
+    if (`${pathname}${search ? `?${search}` : ''}` !== current.awaitingHref) return;
+    set({ awaitingHref: null });
     router.refresh();
-    return null;
-  }
-  if (href) router.push(href);
-  return null;
+  }, [current.switchingId, current.awaitingHref, pathname, search, router]);
 }

@@ -19,7 +19,7 @@ import { BulkHost } from '@/components/bulk-actions';
 import { BundleImportHost } from '@/components/catalog-bundle';
 import { SnapshotsHost } from '@/components/catalog-snapshots';
 import { ServerSwitcher } from '@/components/servers/server-switcher';
-import { activeServer, useServers, type ServerStatus, initialState, InitialServersContext, type InitialServers, useSeedServers } from '@/components/servers/server-store';
+import { activeServer, useServers, useSelectionNavigation, type ServerStatus, initialState, InitialServersContext, type InitialServers, useSeedServers } from '@/components/servers/server-store';
 import { AnnouncementPreferenceToggle } from '@/components/announcements/announcement-preference-toggle';
 import { AnnouncementStrip } from '@/components/announcements/announcement-strip';
 import { useT } from '@/lib/i18n/client';
@@ -155,6 +155,9 @@ function Shell({ children, user }: Omit<Props, 'initialServers'>) {
   const t = useT();
   const pathname = usePathname();
   const servers = useServers();
+  const selectionRouter = useRouter();
+  const selectionSearch = useSearchParams().toString();
+  useSelectionNavigation(selectionRouter, pathname, selectionSearch);
   const server = useServerState(servers.activeId);
   // 본문은 쓰는 서버나 주소의 물음(?workspace= …)이 바뀌면 새로 그린다 — 앱 안에서 옮겨도 화면들이 새로 받는다(페이지를 다시 읽지 않고).
   // ?action=(만들기 · 수정 · 삭제 창 열기)은 같은 화면 안의 일이므로 다시 그리지 않는다.
@@ -247,7 +250,12 @@ function Shell({ children, user }: Omit<Props, 'initialServers'>) {
           <main key={`${servers.activeId}|${query}`} id="main" tabIndex={-1} className="stage min-w-0 px-4 py-5 outline-none sm:px-6 lg:px-8 lg:py-6 lg:pb-10">
             {/* 앱 안 공지 띠(규격 2-13) — 보일 공지가 없으면 아무것도 그리지 않는다. */}
             <AnnouncementStrip />
-            {children}
+            {servers.selectionBlocked ? <div role="alert">
+              <p>{t('연결 상태를 확인하지 못했습니다. 연결을 다시 고르거나 로그인해 주세요.')}</p>
+              <Link href="/login">{t('로그인')}</Link>
+            </div> : null}
+            {servers.switchingId || servers.awaitingId ? <p role="status">{t('연결을 바꾸는 중…')}</p> : null}
+            <div inert={Boolean(servers.switchingId || servers.awaitingId || servers.selectionBlocked)} hidden={Boolean(servers.switchingId || servers.awaitingId || servers.selectionBlocked)}>{children}</div>
           </main>
           <BottomDrawer shut={!drawerOpen} onToggle={toggleDrawer} />
         </div>

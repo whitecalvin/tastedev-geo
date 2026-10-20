@@ -1,6 +1,20 @@
 # TasteGeo Admin Implementation Status
 
-## Current 0.2.13 server connection summary — 2026-10-19
+## Current 0.2.14 catalog loading and application tabs — 2026-10-20
+
+**DEV_VERIFIED_CATALOG_LOADING_AND_APP_TABS** · baseline `72b0a39` + 기존 연결 전환 미커밋 변경 보존. 기존 운영 빌드에서 네임스페이스 1.2초483회 반복 조회와 삭제된 서버 ID에 묶인 연결 관리 탭 이동 실패를 재현했습니다. 공통 useTabState의 객체/배열 초기값 참조를 고정하고 ResourceManager 조회를 범위 값에만 의존하도록 했으며 이전 요청 취소·늦은 결과 배제를 추가했습니다. 연결 관리/비교/마이그레이션 탭은 앱 소유로 통일하고 기존 중복 탭을 병합합니다.
+
+Admin전체282PASS(새 회귀3 포함), 전체ESLint+불필요한 주석 제거 후 해당 파일lint PASS, 새production build/TypeScript PASS. 공통 목록11종은 최초1회 후 추가 요청 없이 안정됐고, 목록/공통탭18사례와 기존 연결 전환20사례를 같은 운영 빌드에서 검증했습니다(공통 익명 인증1개를 제외한 고유37). 첫 하네스의 제목 기대값 오류 후 통과한 목록11종은 재사용하고 나머지만 재개했습니다. 상태/카탈로그 응답은 브라우저 fixture이며 실제 Admin 인증·쿠키·라우팅·저장을 사용했습니다. Native/PostGIS/운영·설치 합격과 구분합니다. 소유3320종료, 기존 변경/근거/운영 데이터 보존, 커밋·푸시 미실행. [결과·정확한 범위](../../resources/guides/catalog-navigation-20261020/RESULT.ko.md).
+
+## Related 0.2.14 server selection consistency — 2026-10-20
+
+**DEV_VERIFIED_SERVER_SELECTION_CONSISTENCY** · baseline `72b0a39` + 현재 미커밋 입력. 연결 선택의 쿠키 쓰기를 탭 안에서 직렬화하고 대기를 마지막 요청으로 합칩니다. 최종 성공 후 노드·속성·본문을 확정하며 실패·응답 유실 시 이전 연결을 복구합니다. 복구 실패는 본문을 차단하고 재선택·로그인을 안내합니다. 오래된 목록 응답과 전환 중 잘못된 탭 등록을 막습니다.
+
+push/refresh 동시 실행의 뒤로가기 결함과 화면 로딩 중 후속 선택 실패 시 이전 본문 노출을 실제 재현·수정했습니다. Admin고유279(새 큐8 포함)·전체+변경범위ESLint·최종production build/TypeScript PASS. 전용3318 최종브라우저20고유사례 PASS. 실패한 임시파일 권한 게이트만 경로·권한을 바로잡아 재개했고, 이후 import가 바뀐8개만 재검사했습니다. Node/tsx에는 별도 Debug/Release 모드가 없어 중복 구성을 만들지 않았으며 운영 빌드 브라우저 검사를 구분했습니다.
+
+상태 probe는 fixture이며 Native/PostGIS/실제IdP/다중탭 동시선택/운영·설치·배포 합격은 아닙니다. 기존 auth 관련12입력은 현재 기준커밋과 비교해 보존했습니다. 과거0.2.13 기록과 패키지 메타데이터 차이는 별도로 기록했으며 과거 빌드 재사용을 주장하지 않습니다. 운영 데이터·기존 근거 보존, 커밋·푸시 미실행. [결과·근거](../../resources/guides/server-selection-20261020/RESULT.ko.md).
+
+## Related 0.2.13 server connection summary — 2026-10-19
 
 **DEV_VERIFIED_SERVER_CONNECTION_SUMMARY** · baseline23e63c0 + 앞선 auth/tree와 현재 미커밋 입력. 서버 노드→연결별 요약, 하위 대시보드 별도 이동, URL/선택/탭 연결 ID 일치를 구현했습니다. 기본 연결의 UI/API 수정·되돌리기는 차단하며 기존 override를 보존하고 공개 필드/hasSecret만 전달합니다. 일반 연결 수정 시 override 누락과 편집 창 remount 소멸도 수정했습니다.
 
