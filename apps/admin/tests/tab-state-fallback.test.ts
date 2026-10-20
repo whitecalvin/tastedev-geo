@@ -5,6 +5,7 @@ import { renderHook, act, cleanup } from '@testing-library/react';
 import { JSDOM } from 'jsdom';
 import { PathnameContext, SearchParamsContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime.js';
 import { useTabState } from '@/lib/tab-state';
+import { EditSessionProvider } from '@/components/edit-session';
 
 test('object and array fallbacks and setters remain stable across renders until stored', () => {
   const dom = new JSDOM('<html><body></body></html>', { url: 'http://localhost/admin/catalog/namespaces' });
@@ -17,7 +18,7 @@ test('object and array fallbacks and setters remain stable across renders until 
     IS_REACT_ACT_ENVIRONMENT: { configurable: true, value: true, writable: true },
   });
   const search = new URLSearchParams();
-  const wrapper = ({ children }: { children: ReactNode }) => createElement(PathnameContext.Provider, { value: '/admin/catalog/namespaces' }, createElement(SearchParamsContext.Provider, { value: search }, children));
+  const wrapper = ({ children }: { children: ReactNode }) => createElement(EditSessionProvider, { owner: 'fallback-test' } as Parameters<typeof EditSessionProvider>[0], createElement(PathnameContext.Provider, { value: '/admin/catalog/namespaces' }, createElement(SearchParamsContext.Provider, { value: search }, children)));
   try {
     const hook = renderHook(() => ({ object: useTabState('test.scope', {} as { workspace?: string }), array: useTabState<string[]>('test.checked', []) }), { wrapper });
     const first = hook.result.current;

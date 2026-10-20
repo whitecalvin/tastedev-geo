@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { nextPublicationStep, publicationRequest, PublicationError, type PublicationRecord } from './publication';
 
 export type PublicationReply = { status: number; text: string; etag?: string; image?: string; resultFingerprint?: string };
-export type PublicationTransport = (path: string, init?: { method?: string; body?: string; media?: string; etag?: string; operationKey?: string; operation?: { step: string; config: PublicationRecord['config']; etag?: string } }) => Promise<PublicationReply>;
+export type PublicationTransport = (path: string, init?: { method?: string; body?: string; media?: string; etag?: string; operationKey?: string; lookup?: boolean; operation?: { step: string; config: PublicationRecord['config']; etag?: string } }) => Promise<PublicationReply>;
 export function publicationSnapshot(text: string): string {
   const sort = (value: unknown): unknown => Array.isArray(value) ? value.map(sort) : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, item]) => [key, sort(item)])) : value;
   let canonical = text;
@@ -51,7 +51,13 @@ export async function runPublication(record: PublicationRecord, transport: Publi
   record.steps[step] = { state: 'pending', operationKey, operationEtag: etag, message: '같은 멱등성 키로 처리 결과를 확인하고 안전하게 재시도합니다.' };
   await save(); // Failure here means no upstream write.
   let response: PublicationReply;
-  try { response = await transport(request.path, { method: request.method, body: request.body, media: request.media, etag, operationKey, ...(operationKey ? { operation: { step, config: record.config, ...(etag ? { etag } : {}) } } : {}) }); }
+  try {
+    const operation = operationKey ? { step, config: record.config, ...(etag ? { etag } : {}) } : undefined;
+    // Reconcile the original receipt before another dispatch. Only a definite
+    // 404 permits the same-key retry; lookup failures never become blind writes.
+    const receipt = previous?.operationKey ? await transport(request.path, { method: 'GET', operationKey, operation, lookup: true }) : undefined;
+    response = receipt && receipt.status !== 404 ? receipt : await transport(request.path, { method: request.method, body: request.body, media: request.media, etag, operationKey, ...(operation ? { operation } : {}) });
+  }
   catch { record.steps[step] = { state: 'pending', operationKey, operationEtag: etag, message: '응답이 불명확합니다. 기록을 조회하고 같은 키로 결과를 확인하세요.' }; await save(); throw new PublicationError(503, '응답이 불명확합니다. 기록을 다시 조회하세요.'); }
   if (response.status < 200 || response.status >= 300) {
     record.steps[step] = { state: response.status >= 500 ? 'pending' : 'failed', operationKey, operationEtag: etag, status: response.status, message: `HTTP ${response.status}. 완료된 단계는 보존됩니다. 같은 키로 이 단계부터 재시도하세요.` };

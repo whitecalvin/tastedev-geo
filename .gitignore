@@ -132,3 +132,15 @@ hs_err_pid*.log
 # Dedicated SLD draft recovery evidence.
 !/resources/guides/sld-drafts-20261020/
 !/resources/guides/sld-drafts-20261020/**
+
+# Account-bound publication wizard evidence.
+!/resources/guides/publication-wizard-20261020/
+!/resources/guides/publication-wizard-20261020/**
+
+# Empty workspace development evidence.
+!/resources/guides/empty-workspace-20261020/
+!/resources/guides/empty-workspace-20261020/**
+
+# Account-scoped workspace draft recovery evidence.
+!/resources/guides/workspace-drafts-20261020/
+!/resources/guides/workspace-drafts-20261020/**

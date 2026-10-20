@@ -30,6 +30,31 @@ export async function savePublication(directory: string, record: PublicationReco
   finally { await file.close(); }
   await rename(temporary, path);
 }
+
+/** A client intent id survives a lost create response. Never overwrite an
+ * existing owner/target/config, including when a record cannot be decoded. */
+export async function createPublication(directory: string, record: PublicationRecord) {
+  if (!validId(record.id)) throw new PublicationError(404, '발행 기록이 없습니다.');
+  const existing = async () => {
+    let text: string;
+    try { text = await readFile(join(directory, record.id + '.json'), 'utf8'); }
+    catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null; throw error; }
+    let previous: PublicationRecord;
+    try { previous = JSON.parse(text); } catch { throw new PublicationError(409, '발행 기록을 확인할 수 없습니다. 기존 파일을 보존했습니다.'); }
+    if (previous.owner !== record.owner || previous.serverId !== record.serverId) throw new PublicationError(404, '발행 기록이 없습니다.');
+    if (previous.target !== record.target || JSON.stringify(previous.config) !== JSON.stringify(record.config)) throw new PublicationError(409, '발행 의도의 연결 또는 입력이 바뀌었습니다. 기존 기록을 확인하세요.');
+    return previous;
+  };
+  // Ownership is checked before recovering a previous process's lease.
+  const found = await existing();
+  if (found) return { record: found, created: false };
+  return withPublicationLock(directory, record.id, async () => {
+    const previous = await existing();
+    if (previous) return { record: previous, created: false };
+    await savePublication(directory, record);
+    return { record, created: true };
+  });
+}
 /** Local OS socket serializes acquisition/recovery; only a provably dead same-host PID is reclaimed. */
 export async function withPublicationLock<T>(directory: string, id: string, run: (recovered: boolean) => Promise<T>): Promise<T> {
   if (!validId(id)) throw new PublicationError(404, '발행 기록이 없습니다.');

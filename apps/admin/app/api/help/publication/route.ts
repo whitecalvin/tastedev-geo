@@ -6,7 +6,7 @@ import { requireApiUser, auditRequest } from '@/lib/tastegeo/auth';
 import { activeConnection } from '@/lib/servers/active';
 import { tasteGeoRequest, TasteGeoClientError } from '@/lib/tastegeo/client';
 import { publicationConfig, publicPublication, PublicationError, type PublicationRecord } from '@/lib/help/publication';
-import { publicationDirectory, publicationTarget, readPublication, savePublication, withPublicationLock } from '@/lib/help/publication-store';
+import { createPublication, publicationDirectory, publicationTarget, readPublication, savePublication, withPublicationLock } from '@/lib/help/publication-store';
 import { publicationLayerPath, publicationSnapshot, runPublication, type PublicationTransport } from '@/lib/help/publication-runner';
 import { safeSampleText } from '@/lib/help/rest-api';
 
@@ -27,16 +27,20 @@ async function handle(request: Request): Promise<Response> {
   if (!connection || request.headers.get('x-tastegeo-server-id') !== connection.id) throw new PublicationError(409, '선택한 연결이 바뀌었습니다.');
   if (connection.kind !== 'tastegeo') throw new PublicationError(409, '이 발행 흐름은 TASTEGEO 연결에서 지원합니다.');
   const directory = publicationDirectory(), target = publicationTarget(connection);
+  const targetRevision = createHmac('sha256', process.env.TASTEGEO_ADMIN_SESSION_SECRET ?? '').update(target).digest('hex');
+  if (request.method !== 'GET' && request.headers.get('x-tastegeo-publication-target') !== null && request.headers.get('x-tastegeo-publication-target') !== targetRevision) throw new PublicationError(409, '연결 설정이 바뀌었습니다. 현재 연결과 기록을 다시 확인하세요.');
+  if (request.method !== 'GET' && request.headers.get('x-tastegeo-publication-wizard') === '1' && request.headers.get('x-tastegeo-publication-target') !== targetRevision) throw new PublicationError(409, '발행 대상 확인이 필요합니다. 기록을 다시 조회하세요.');
   const operationScope = createHmac('sha256', process.env.TASTEGEO_ADMIN_SESSION_SECRET ?? '').update(JSON.stringify([owner, target])).digest('hex');
   const transport: PublicationTransport = async (path, init) => {
     try {
       const operation = init?.operationKey && init.operation;
-      const response = await tasteGeoRequest(operation ? `/rest/publication-operations/${init!.operationKey}` : path, { method: operation ? 'POST' : init?.method ?? 'GET', body: operation ? JSON.stringify(operation) : init?.body, headers: { ...(operation ? { 'content-type': 'application/json', 'x-tastegeo-publication-owner': operationScope } : init?.body ? { 'content-type': init.media ?? 'application/json' } : {}), ...(init?.etag && !operation ? { 'if-match': init.etag } : {}) } }, undefined, connection);
+      const response = await tasteGeoRequest(operation ? `/rest/publication-operations/${init!.operationKey}` : path, { method: operation ? init?.lookup ? 'GET' : 'POST' : init?.method ?? 'GET', body: operation ? init?.lookup ? undefined : JSON.stringify(operation) : init?.body, headers: { ...(operation ? { 'content-type': 'application/json', 'x-tastegeo-publication-owner': operationScope } : init?.body ? { 'content-type': init.media ?? 'application/json' } : {}), ...(init?.etag && !operation ? { 'if-match': init.etag } : {}) } }, undefined, connection);
       const body = await bytes(response, 1_048_576);
       if (operation) {
         const result = JSON.parse(body.toString('utf8'));
         if (typeof result.resultFingerprint !== 'string' || !/^(?:"[0-9a-f]{64}"|[0-9a-f]{64})$/.test(result.resultFingerprint)) throw new PublicationError(502, '서버의 처리 결과 지문을 확인하지 못했습니다. 같은 키로 다시 확인하세요.');
-        return { status: response.status, text: '', resultFingerprint: result.resultFingerprint };
+        if (init?.lookup && (!Number.isInteger(result.status) || result.status < 200 || result.status >= 300)) throw new PublicationError(502, '원래 처리 결과의 상태를 확인하지 못했습니다.');
+        return { status: init?.lookup ? result.status : response.status, text: '', resultFingerprint: result.resultFingerprint };
       }
       if (response.headers.get('content-type')?.startsWith('image/png') && body.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) return { status: response.status, text: '', image: body.toString('base64') };
       return { status: response.status, text: safeSampleText(body.toString('utf8')), etag: response.headers.get('etag') ?? undefined };
@@ -48,22 +52,28 @@ async function handle(request: Request): Promise<Response> {
       const record = await readPublication(directory, id, owner, connection.id);
       if (record.target !== target) throw new PublicationError(409, '연결 설정이 바뀌었습니다. 발행 기록의 연결을 확인하세요.');
       const layer = record.layerSnapshot ? await transport(publicationLayerPath(record)) : undefined;
-      return Response.json({ record: publicPublication(record), currentLayer: layer?.status === 200 ? layer.text : undefined }, { headers: { 'cache-control': 'no-store' } });
+      const operationResults: Record<string, { status: number; found: boolean }> = {};
+      for (const [step, receipt] of Object.entries(record.steps)) if (receipt.operationKey && receipt.state !== 'done') {
+        const result = await transport('', { lookup: true, operationKey: receipt.operationKey, operation: { step, config: record.config, etag: receipt.operationEtag } });
+        operationResults[step] = { status: result.status, found: result.status >= 200 && result.status < 300 };
+      }
+      return Response.json({ record: publicPublication(record), targetRevision, operationResults, currentLayer: layer?.status === 200 ? layer.text : undefined }, { headers: { 'cache-control': 'no-store' } });
     }
     const names = await readdir(directory).catch((error: NodeJS.ErrnoException) => { if (error.code === 'ENOENT') return []; throw error; });
     const records = [];
     for (const name of names.filter(name => /^[0-9a-f-]{36}\.json$/.test(name))) {
-      try { const record = await readPublication(directory, name.slice(0, -5), owner, connection.id); records.push(publicPublication(record)); } catch (error) { if (!(error instanceof PublicationError && error.status === 404)) throw error; }
+      try { const record = await readPublication(directory, name.slice(0, -5), owner, connection.id); if (record.target === target) records.push(publicPublication(record)); } catch (error) { if (!(error instanceof PublicationError && error.status === 404)) throw error; }
     }
-    return Response.json({ records: records.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 100) }, { headers: { 'cache-control': 'no-store' } });
+    return Response.json({ records: records.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 100), targetRevision }, { headers: { 'cache-control': 'no-store' } });
   }
   let input;
   try { input = JSON.parse((await bytes(request, 8_192)).toString('utf8')); } catch (error) { if (error instanceof PublicationError) throw error; throw new PublicationError(400, '요청 JSON을 확인하세요.'); }
   if (!input || input.confirm !== true) throw new PublicationError(400, '실제 서버 변경을 확인하세요.');
   if (input.action === 'create') {
-    const record: PublicationRecord = { id: randomUUID(), owner, serverId: connection.id, target, config: publicationConfig(input.config), revision: 0, createdAt: new Date().toISOString(), steps: {} };
-    await savePublication(directory, record);
-    return Response.json({ record: publicPublication(record) }, { status: 201, headers: { 'cache-control': 'no-store' } });
+    if (input.createKey !== undefined && (typeof input.createKey !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(input.createKey))) throw new PublicationError(400, '발행 의도 키를 확인하세요.');
+    const record: PublicationRecord = { id: input.createKey ?? randomUUID(), owner, serverId: connection.id, target, config: publicationConfig(input.config), revision: 0, createdAt: new Date().toISOString(), steps: {} };
+    const result = await createPublication(directory, record);
+    return Response.json({ record: publicPublication(result.record), targetRevision }, { status: result.created ? 201 : 200, headers: { 'cache-control': 'no-store' } });
   }
   if (!['next', 'refresh-layer'].includes(input.action) || typeof input.id !== 'string' || !Number.isSafeInteger(input.revision)) throw new PublicationError(400, '발행 기록과 버전을 확인하세요.');
   // Check ownership before any attempt to recover another process's lease.

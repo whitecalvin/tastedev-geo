@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { CircleGauge, Code2, FileText, Layers3, Wand2 } from 'lucide-react';
 import { itemOfPath } from '@/lib/navigation';
 import { closed, reordered } from '@/lib/shell/bench';
 import { TabBar } from '@/lib/shell/tabs';
 import { selectServer, useServers } from '@/components/servers/server-store';
+import { useEditSession } from '@/components/edit-session';
 import { useT } from '@/lib/i18n/client';
 import { pruneTabState } from '@/lib/tab-state';
 import { createTranslator, type Translate } from '@/lib/i18n/format';
@@ -27,36 +28,36 @@ const KOREAN = createTranslator('ko', null);
 
 export type WorkspaceTab = { key: string; href: string; serverId: string; title: string; hint: string; section: string; pinned: boolean; dirty: boolean };
 
-const STORAGE = 'tastegeo-admin.tabs';
 const MAX_TABS = 24;
-
-let tabs: WorkspaceTab[] = [];
-let active = '';
-let restored = false;
-const listeners = new Set<() => void>();
-let snapshot = { tabs, active };
-
-function emit() {
-  snapshot = { tabs, active };
-  try { sessionStorage.setItem(STORAGE, JSON.stringify(snapshot)); } catch { /* 남기지 못해도 이번 화면은 그대로 */ }
-  // 닫히거나 밀려난 탭의 화면 상태(lib/tab-state.ts)를 지운다.
-  pruneTabState(tabs.map((one) => one.key));
-  for (const listen of listeners) listen();
-}
-function subscribe(listen: () => void) { listeners.add(listen); return () => listeners.delete(listen); }
 const EMPTY = { tabs: [] as WorkspaceTab[], active: '' };
-function useTabs() { return useSyncExternalStore(subscribe, () => snapshot, () => EMPTY); }
-
-function restore() {
-  if (restored) return;
-  restored = true;
+type TabStore = { storage: string; restored: boolean; snapshot: typeof EMPTY; listeners: Set<() => void> };
+const stores = new Map<string, TabStore>();
+function storeFor(owner: string): TabStore {
+  let store = stores.get(owner);
+  if (!store) { store = { storage: `tastegeo-admin.tabs:${owner}`, restored: false, snapshot: EMPTY, listeners: new Set() }; stores.set(owner, store); }
+  return store;
+}
+function publish(store: TabStore, tabs: WorkspaceTab[], active: string) {
+  store.snapshot = { tabs, active };
+  try { sessionStorage.setItem(store.storage, JSON.stringify(store.snapshot)); } catch { /* Memory still applies. */ }
+  pruneTabState(tabs.map(one => one.key));
+  for (const listen of store.listeners) listen();
+}
+function useTabs(owner: string) {
+  const store = storeFor(owner);
+  const state = useSyncExternalStore(listen => { store.listeners.add(listen); return () => { store.listeners.delete(listen); }; }, () => store.snapshot, () => EMPTY);
+  return { store, state };
+}
+function restore(store: TabStore) {
+  if (store.restored) return;
+  store.restored = true;
   try {
-    const kept = JSON.parse(sessionStorage.getItem(STORAGE) ?? 'null') as { tabs?: WorkspaceTab[]; active?: string } | null;
+    // Never adopt the legacy unowned tab list into the currently signed-in account.
+    const kept = JSON.parse(sessionStorage.getItem(store.storage) ?? 'null') as { tabs?: WorkspaceTab[]; active?: string } | null;
     if (kept && Array.isArray(kept.tabs)) {
-      const restoredTabs = normalizeAppTabs(kept.tabs.filter((one) => typeof one?.key === 'string' && typeof one.href === 'string').slice(0, MAX_TABS).map((one) => ({ ...one, dirty: false })), typeof kept.active === 'string' ? kept.active : '');
-      tabs = restoredTabs.tabs; active = restoredTabs.active;
+      store.snapshot = normalizeAppTabs(kept.tabs.filter(one => typeof one?.key === 'string' && typeof one.href === 'string' && one.href.startsWith('/admin/') && !one.href.includes('\\')).slice(0, MAX_TABS).map(one => ({ ...one, dirty: false })), typeof kept.active === 'string' ? kept.active : '');
     }
-  } catch { /* 처음처럼 */ }
+  } catch { /* Start empty. */ }
 }
 
 /** 주소에서 탭 이름 · 설명 · 묶음을 정한다(이름 매개변수가 있으면 그 이름). */
@@ -66,13 +67,13 @@ export function describeLocation(pathname: string, search: URLSearchParams, t: T
   const name = search.get('name');
   const workspace = search.get('workspace');
   const special: Record<string, string> = {
-    '/admin/catalog/new-store': t('저장소 마법사'), '/admin/catalog/layers/view': t('레이어'), '/admin/catalog/styles/edit': t('스타일'),
+    '/admin/catalog/new-store': t('저장소 마법사'), '/admin/catalog/publish': t('레이어 발행 마법사'), '/admin/catalog/layers/view': t('레이어'), '/admin/catalog/styles/edit': t('스타일'),
     '/admin/servers': t('연결 관리'), '/admin/servers/view': t('서버 연결 요약'), '/admin/servers/compare': t('서버 비교'), '/admin/servers/migration': t('마이그레이션 점검'), '/admin/system/account': t('관리자 계정'), '/admin/system/users': t('운영자 계정'), '/admin/system/audit': t('감사 기록'),
   };
   const kind = special[pathname] ?? (item ? t(item.label) : t('화면'));
   const section = pathname.startsWith('/admin/catalog/styles/edit') ? 'style'
     : pathname.startsWith('/admin/catalog/layers/view') ? 'layer'
-      : pathname === '/admin/catalog/new-store' ? 'wizard'
+      : ['/admin/catalog/new-store', '/admin/catalog/publish'].includes(pathname) ? 'wizard'
         : pathname.startsWith('/admin/catalog/') ? 'catalog' : 'page';
   const title = pathname === '/admin/catalog/styles/edit' && search.get('new') === '1' ? t('새 스타일')
     : name ? name
@@ -150,14 +151,16 @@ export function useTabDirty(dirty: boolean) {
   const pathname = usePathname();
   const search = useSearchParams();
   const servers = useServers();
+  const { owner } = useEditSession();
+  const { store, state } = useTabs(owner);
   useEffect(() => {
+    const { tabs, active } = store.snapshot;
     if (servers.switchingId || servers.awaitingId || servers.selectionBlocked) return;
     const { key } = tabKey(servers.activeId ?? '', pathname, new URLSearchParams(search.toString()));
     const index = tabs.findIndex((one) => one.key === key);
     if (index < 0 || tabs[index].dirty === dirty) return;
-    tabs = tabs.map((one, at) => (at === index ? { ...one, dirty, pinned: one.pinned || dirty } : one));
-    emit();
-  }, [dirty, pathname, search, servers.activeId, servers.switchingId, servers.awaitingId, servers.selectionBlocked]);
+    publish(store, tabs.map((one, at) => (at === index ? { ...one, dirty, pinned: one.pinned || dirty } : one)), active);
+  }, [store, state.tabs, dirty, pathname, search, servers.activeId, servers.switchingId, servers.awaitingId, servers.selectionBlocked]);
 }
 
 export function WorkspaceTabs() {
@@ -166,61 +169,73 @@ export function WorkspaceTabs() {
   const pathname = usePathname();
   const search = useSearchParams();
   const servers = useServers();
-  const state = useTabs();
+  const { owner, check } = useEditSession();
+  const { store, state } = useTabs(owner);
+  const leaving = useRef<string | null>(null);
+  const location = pathname + '?' + search.toString();
 
   // 지금 주소를 탭으로.
   useEffect(() => {
     if (servers.switchingId || servers.awaitingId || servers.selectionBlocked) return;
-    restore();
+    restore(store);
+    const { tabs, active } = store.snapshot;
+    // Closing must not register the outgoing screen again while navigation settles.
+    if (leaving.current === location) return;
+    leaving.current = null;
+    if (pathname === '/admin/workspace') {
+      publish(store, tabs, '');
+      return;
+    }
     const params = new URLSearchParams(search.toString());
     const owner = appLocation(pathname) ? '' : pathname === '/admin/servers/view' ? params.get('id') || servers.activeId || '' : servers.activeId || '';
     const { key, href } = tabKey(owner, pathname, params);
     const { title, hint, section } = describeLocation(pathname, params, t);
     const serverName = servers.servers.find((one) => one.id === owner)?.name;
     const next = openLocation(tabs, active, { key, href, serverId: owner, title: pathname === '/admin/servers/view' && serverName ? `${title} · ${serverName}` : title, hint: serverName ? t('{0}\n연결: {1}', hint, serverName) : hint, section });
-    tabs = next.tabs; active = next.active;
-    emit();
-  }, [pathname, search, servers.activeId, servers.servers, servers.switchingId, servers.awaitingId, servers.selectionBlocked, t]);
+    publish(store, next.tabs, next.active);
+  }, [store, pathname, search, location, servers.activeId, servers.servers, servers.switchingId, servers.awaitingId, servers.selectionBlocked, t]);
 
   const go = (tab: WorkspaceTab) => {
     if (tab.serverId && !appLocation(tab.href.split('?')[0])) void selectServer(tab.serverId, router, tab.href);
     else router.push(tab.href);
   };
 
-  const onActive = (key: string) => { const tab = tabs.find((one) => one.key === key); if (tab && key !== active) go(tab); };
-  const onClose = (key: string) => {
+  const onActive = async (key: string) => { if (!await check()) return; const { tabs, active } = store.snapshot; const tab = tabs.find((one) => one.key === key); if (tab && key !== active) go(tab); };
+  const onClose = async (key: string) => {
+    if (!await check()) return;
+    const { tabs, active } = store.snapshot;
     const tab = tabs.find((one) => one.key === key);
     if (!tab) return;
-    if (tab.dirty && !window.confirm(t('「{0}」에 저장하지 않은 고침이 있습니다. 닫을까요? (초안은 지웁니다)', tab.title))) return;
-    if (tab.dirty) { try { sessionStorage.removeItem(`tastegeo-admin.draft:${tab.serverId}|${tab.href}`); } catch { /* 없음 */ } }
+    if (tab.dirty && !window.confirm(t('「{0}」에 저장하지 않은 고침이 있습니다. 닫을까요? (초안은 보존합니다)', tab.title))) return;
     const wasActive = key === active;
+    if (wasActive) leaving.current = location;
     const next = closed(tabs, active, key);
-    tabs = next.tabs; active = next.active;
-    emit();
+    publish(store, next.tabs, next.active);
     if (wasActive) {
-      const neighbour = tabs.find((one) => one.key === active);
-      if (neighbour) go(neighbour); else router.push('/admin/dashboard');
+      const neighbour = next.tabs.find((one) => one.key === next.active);
+      if (neighbour) go(neighbour); else router.replace('/admin/workspace');
     }
   };
-  const onCloseMany = (keys: string[], focus: string) => {
+  const onCloseMany = async (keys: string[], focus: string) => {
+    if (!await check()) return;
+    const { tabs, active } = store.snapshot;
     const doomed = tabs.filter((one) => keys.includes(one.key));
     const dirty = doomed.filter((one) => one.dirty);
     // 고침이 있는 탭은 한 번에 묻고, 아니라면 그것들은 남긴다.
-    const dropDirty = dirty.length > 0 && window.confirm(t('저장하지 않은 고침이 있는 탭 {0}개도 닫을까요? (초안은 지웁니다)', dirty.length));
+    const dropDirty = dirty.length > 0 && window.confirm(t('저장하지 않은 고침이 있는 탭 {0}개도 닫을까요? (초안은 보존합니다)', dirty.length));
     const closing = new Set(doomed.filter((one) => !one.dirty || dropDirty).map((one) => one.key));
     if (closing.size === 0) return;
-    if (dropDirty) for (const one of dirty) { try { sessionStorage.removeItem(`tastegeo-admin.draft:${one.serverId}|${one.href}`); } catch { /* 없음 */ } }
     const next = closedMany(tabs, active, closing, focus);
     const activeChanged = next.active !== active;
-    tabs = next.tabs; active = next.active;
-    emit();
+    if (activeChanged) leaving.current = location;
+    publish(store, next.tabs, next.active);
     if (activeChanged) {
-      const shown = tabs.find((one) => one.key === active);
-      if (shown) go(shown); else router.push('/admin/dashboard');
+      const shown = next.tabs.find((one) => one.key === next.active);
+      if (shown) go(shown); else router.replace('/admin/workspace');
     }
   };
-  const onPin = (key: string) => { tabs = tabs.map((one) => (one.key === key ? { ...one, pinned: true } : one)); emit(); };
-  const onReorder = (from: string, to: string) => { tabs = reordered(tabs, from, to); emit(); };
+  const onPin = (key: string) => { const { tabs, active } = store.snapshot; publish(store, tabs.map((one) => (one.key === key ? { ...one, pinned: true } : one)), active); };
+  const onReorder = (from: string, to: string) => { const { tabs, active } = store.snapshot; publish(store, reordered(tabs, from, to), active); };
 
   if (state.tabs.length === 0) return null;
   return (

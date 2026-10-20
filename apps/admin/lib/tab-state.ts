@@ -3,6 +3,7 @@
 import { useCallback, useState, useSyncExternalStore, type Dispatch, type SetStateAction } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { currentActiveId, useServers } from '@/components/servers/server-store';
+import { useEditSession } from '@/components/edit-session';
 import { editStorageKey, isEditFieldKey } from '@/lib/edit-storage';
 
 // 탭마다의 화면 상태 — 탭을 오가면 화면이 새로 그려지므로(페이지가 내려갔다 올라옴), 고른 값 · 입력한 값을 탭 열쇠
@@ -89,6 +90,15 @@ export function discardEditFields(owner: string, ids?: readonly string[]) {
   for (const key of keys) if (isEditFieldKey(key, owner, tab, ids)) write(key, null);
 }
 
+/** Explicit draft removal must clear both persistence and the mounted app's cache. */
+export function removeDraftKeys(keys: readonly string[]) {
+  for (const key of keys) {
+    sessionStorage.removeItem(key);
+    values.delete(key);
+    emit(key);
+  }
+}
+
 /** 열린 탭 열쇠에 없는 탭의 상태를 지운다(탭을 닫거나 오래된 탭이 밀려났을 때). */
 export function pruneTabState(openKeys: Iterable<string>) {
   const open = new Set(openKeys);
@@ -115,7 +125,9 @@ export function pruneTabState(openKeys: Iterable<string>) {
  * useState 와 같은 꼴이되 값이 이 탭에 남는다 — 다른 탭에 갔다 돌아와도 그대로. name 은 화면 안에서 겹치지 않게.
  * 처음 그릴 때(서버 · 수화)는 initial, 그 뒤 남은 값이 있으면 그 값.
  */
-export function useTabState<T>(name: string, initial: T, owner?: string, strict = false): [T, Dispatch<SetStateAction<T>>] {
+export function useTabState<T>(name: string, initial: T, requestedOwner?: string, strict = false): [T, Dispatch<SetStateAction<T>>] {
+  const session = useEditSession();
+  const owner = requestedOwner ?? session.owner;
   const [fallback] = useState(() => initial);
   const pathname = usePathname();
   const search = useSearchParams();

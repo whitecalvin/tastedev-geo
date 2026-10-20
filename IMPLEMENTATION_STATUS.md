@@ -1,10 +1,35 @@
 # TasteGeo implementation status
 
-## SLD commit handoff — 2026-10-20
+## Linux build source path — 2026-10-21
+
+설정 전용 변경: 공용 정책에 따라 Linux sourceRoot를 /mnt/data/build/tastedev-release-sources로 통일.
+102의 기존 소스·패키징 출력·검증 근거는 checksum/메타데이터 검증 후 이전했다.
+제품 버전·실행 코드·서비스·공개 패키지는 변경하지 않았으며 앱 빌드·설치 시험은 실행하지 않았다.
+공용 경로·스키마·orchestration 검사 통과. 기존 동시 작업과 근거는 보존했다.
+
+## Current 0.2.17 workspace draft isolation
+
+**DEV_VERIFIED_WORKSPACE_DRAFTS** · main ead4a0f + 미커밋 변경. 작업 탭/카탈로그 창 닫기와 초안 삭제를 분리하고 탭·선택 상태를 계정별로 저장합니다. 빈 작업 영역에서 본인·현재 연결의 카탈로그/SLD/피처/발행 초안을 원래 서버·주소·버전으로 복원합니다. 미확정 피처/발행 키는 목록에서 삭제하지 않습니다.
+
+Admin 고유296 단위·전체/영향 lint·최종 production build/TypeScript PASS. 실제 격리 Native6980/Admin3350·두 Chromium 컨텍스트 고유18 PASS(성공응답 mock 없음): 모두 닫기·새로고침·계정/연결 전환·실제 만료401/재로그인·복원 후 수정412/삭제404·명시 비교 후200·초안 삭제/캐시 제거·SLD 이름 격리·양 테마/390px. 피처/발행 목록의 미확정 의도 보호는 단위 범위이며 전체 PostGIS/발행 업무를 재인증하지 않습니다. Native0.2.15 hash 재사용/Admin0.2.17 조합으로 운영/설치/독립QA/실제IdP 합격이 아닙니다. 기존 변경과 근거 보존, 소유2포트 종료, 커밋·푸시 없음. [상세 결과·범위·실패 재개](resources/guides/workspace-drafts-20261020/RESULT.ko.md).
+
+## Related 0.2.17 empty workspace — 2026-10-20
+
+DEV_VERIFIED · ead4a0f + 미커밋 변경. 마지막/모든 탭을 닫으면 빈 작업 영역을 유지하고 대시보드는 명시적으로 엽니다. Admin292·lint·production build/TypeScript·격리 실제 Chromium6 PASS. 연결/트리는 fixture이며 Native/DB/설치/QA 검증은 별도입니다. 기존 발행 변경 보존. [결과와 근거](resources/guides/empty-workspace-20261020/RESULT.ko.md).
+
+## Related 0.2.17 publication wizard recovery — 2026-10-20
+
+**DEV_VERIFIED_PUBLICATION_WIZARD_RECOVERY** · 초기f26f0bc + 현재ead4a0f/이번 미커밋 변경. 새 /admin/catalog/publish와 기존 REST 도움말에 계정·연결별 입력/선택기록/생성 의도 복구를 연결했습니다. 생성 응답 유실은 원래 ID로 조회하고 미확정 단계는 Native receipt GET 후 확정404일 때만 원래 키로 재시도합니다. 연결 지문·owner/서버 ID·revision/lease·완료 리소스/저장소ETag로 잘못된 대상·중복 실행·동시 변경을 차단합니다.
+
+Admin고유292/전체+새파일lint/production build·TypeScript PASS. 실제 격리 Native6960·Admin3340·PostGIS5578·장애프록시6961·두 독립 Chromium22고유 PASS(성공응답mock 없음): 만료/재로그인·계정/연결·생성/커밋응답유실·Admin중단·중간실패/동시단계/수동레이어변경·readonly·양테마390px·원본checksum보존. 성공단계 재사용과 하네스/외부DB메타데이터 조건 수정 뒤 남은 검사 재개를 기록했습니다.
+
+Admin0.2.17/Native0.2.15 실행 조합입니다. Rust 동작소스/의존성은 같고 제품버전 메타데이터만 달라 기존 실행파일/검증을 재사용했으며 Native0.2.17 산출물 합격이 아닙니다. 새 워크스페이스/단일PostGIS·EPSG:4326 기존테이블 계약이며 기존 파일/GeoServer 저장소 마법사 전체·외부 스키마 자동갱신·다중장비/실제IdP/운영/설치/QA/출시는 별도입니다. 별도 릴리스ead4a0f·운영데이터·기존근거 보존, 소유4포트 종료, 커밋·푸시 없음. [결과·계약·근거](resources/guides/publication-wizard-20261020/RESULT.ko.md).
+
+## Historical SLD commit handoff — 2026-10-20
 
 이번 커밋은 전용 SLD 편집기의 계정별 초안 복구·조건부 저장과 검증 근거를 함께 포함합니다. 아래 미커밋/커푸 미실행은 검증 당시 기록입니다. COMMIT_CONTEXT.json에 입력·산출물·로그 재대조와 Admin0.2.16/Native0.2.15 검증 조합을 기록했습니다. 기존 릴리스 준비0140712를 보존했으며 설치·패키징·배포는 실행하지 않았습니다.
 
-## Current 0.2.16 dedicated SLD draft recovery — 2026-10-20
+## Related 0.2.16 dedicated SLD draft recovery — 2026-10-20
 
 **DEV_VERIFIED_SLD_DRAFT_RECOVERY** · main0140712 + 이번 미커밋 변경. 전용 SLD 초안을 owner·서버·화면별로 분리하고 원래 baseline/version을 보관해 만료·재로그인 후 복원합니다. 현재 스타일 비교와 명시적 기준 갱신, 조건부 POST/PUT으로 동시 수정·삭제·재시작 전 요청을 차단합니다. 알려진 비밀 값 보관 제외/표시자 저장 차단, quota 실패 안내, 미리보기·주제도 선택의 계정 분리와 임시 이름 분리를 적용했습니다.
 

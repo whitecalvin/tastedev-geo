@@ -60,7 +60,14 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
   const setChecked = useCallback((next: Set<string> | ((current: Set<string>) => Set<string>)) => setCheckedList((current) => [...(typeof next === 'function' ? next(new Set(current)) : next)]), [setCheckedList]);
   const servers = useServers();
   // 편집 — view 가 form 이면 양식 칸(values)이, json 이면 글(text)이 지금 값이다. 바꿀 때 서로 옮긴다.
-  const { editor, setEditor, restored } = useCatalogDraft(owner);
+  const { editor, setEditor, restored, visible: editorVisible, suspend: suspendEditor } = useCatalogDraft(owner);
+  const recoveredScope = useRef(false);
+  useEffect(() => {
+    if (recoveredScope.current || !restored || !editor || editor.serverId !== servers.activeId) return;
+    recoveredScope.current = true;
+    // Recover only this account's original scope, never legacy unowned view state.
+    setScope(editor.scope);
+  }, [restored, editor, servers.activeId, setScope]);
   useTabDirty(editor !== null);
   const [comparison, setComparison] = useState<{ body: string; version: string | null; missing: boolean } | null>(null);
   const [formIssues, setFormIssues] = useState<Array<{ field: string; message: string }>>([]);
@@ -227,7 +234,10 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
     } catch (caught) { setNotice({ kind: 'error', text: caught instanceof Error ? caught.message : t('현재 데이터를 확인하지 못했습니다.') }); }
   };
   const closeEditor = () => {
-    if (editor && !window.confirm(t('보관한 초안을 버릴까요?'))) return;
+    suspendEditor(); setComparison(null);
+  };
+  const discardEditor = async () => {
+    if (!await checkSession() || !window.confirm(t('보관한 초안을 삭제할까요? 이 동작은 되돌릴 수 없습니다.'))) return;
     setEditor(null); setComparison(null);
   };
   const prepareDelete = async (name: string) => {
@@ -276,6 +286,7 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
   return <div className="flex flex-col gap-8">
     <PageHeader eyebrow={t('카탈로그')} title={t(definition.label)} description={t('TASTEGEO 카탈로그의 {0} 목록과 설정을 관리합니다.', definition.label)}>
       <button type="button" onClick={() => void load()} className={buttonClass}><RefreshCw size={14} aria-hidden="true" />{t('새로고침')}</button>
+      {resource === 'layers' || resource === 'workspaces' ? <Link href="/admin/catalog/publish" className={buttonClass}><Wand2 size={14} aria-hidden="true" />{t('레이어 발행 마법사')}</Link> : null}
       {isStyleResource(resource) ? (
         <Link href={styleEditorHref({ workspace: resource === 'styles' ? scope.workspace : null, create: true })} className={buttonClass}><Code2 size={14} aria-hidden="true" />{t('새 스타일(편집기)')}</Link>
       ) : null}
@@ -345,7 +356,7 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
       </aside>
     </div> : null}
 
-    {editor ? <div className="fixed inset-0 z-[55] grid place-items-center bg-black/55 p-4" onMouseDown={closeEditor}>
+    {editor && editorVisible ? <div className="fixed inset-0 z-[55] grid place-items-center bg-black/55 p-4" onMouseDown={closeEditor}>
       <section role="dialog" aria-modal="true" aria-label={`${t(definition.singular)} ${editor.mode === 'create' ? t('등록') : t('수정')}`} className={`${dialogClass} w-[min(48rem,calc(100vw-2rem))] max-h-[calc(100vh-2rem)] overflow-y-auto border-line-strong`} onMouseDown={(event) => event.stopPropagation()}>
         {/* 긴 양식(SQL 뷰 칸 등)도 화면 안에서 끝까지 내려 저장할 수 있게 창 안에서 스크롤한다. */}
         <div className="flex flex-col gap-4 p-5">
@@ -396,7 +407,7 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
           {isStyleResource(resource) ? <label className={`${buttonClass} w-fit cursor-pointer`}><FileUp size={14} aria-hidden="true" />{t('스타일 파일 열기(SLD · MBStyle)')}<input type="file" accept=".sld,.xml,.json,application/xml,text/xml,application/json" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file) file.text().then((text) => setEditor((current) => current ? { ...current, text } : current)); }} /></label> : null}
           {editor.view === 'json' ? <label className={labelClass}>{isStyleResource(resource) ? t('SLD/XML 또는 MBStyle(JSON, SLD 로 바꿔 저장)') : 'JSON'}<textarea value={editor.text} onChange={(event) => setEditor({ ...editor, text: event.target.value })} onKeyDown={(event) => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); if (!saving) void save(); } else if (event.key === 'Escape') closeEditor(); }} title={t('Ctrl+S 저장 · Esc 닫기')} spellCheck={false} className={`${codeAreaClass} h-[min(48vh,440px)] resize-y font-normal`} /></label> : null}
           <p className="text-xs text-muted">{editor.view === 'form' ? t('양식에 없는 설정은 그대로 둡니다. 더 자세한 설정은 고급(JSON) 탭에서 고칩니다.') : t('서버가 지원하는 필드와 wrapper 만 보냅니다. 자격 증명 원문은 넣지 마세요.')}</p>
-          <div className="flex flex-wrap justify-end gap-2"><button type="button" onClick={closeEditor} className={buttonClass}>{t('취소')}</button><button type="button" onClick={() => void save()} disabled={saving} className={primaryButtonClass}>{saving ? t('저장 중…') : t('저장')}</button></div>
+          <div className="flex flex-wrap justify-end gap-2"><button type="button" onClick={() => void discardEditor()} disabled={saving} className={buttonClass}>{t('초안 삭제')}</button><button type="button" onClick={closeEditor} disabled={saving} className={buttonClass}>{t('닫기 (초안 보존)')}</button><button type="button" onClick={() => void save()} disabled={saving} className={primaryButtonClass}>{saving ? t('저장 중…') : t('저장')}</button></div>
         </div>
       </section>
     </div> : null}

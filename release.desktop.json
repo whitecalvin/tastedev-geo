@@ -64,7 +64,7 @@
     "host": "192.168.0.102",
     "user": "whitecalvin",
     "cargoPath": "/home/whitecalvin/.cargo/bin/cargo",
-    "sourceRoot": "/home/whitecalvin/tastedev-release-sources",
+    "sourceRoot": "/mnt/data/build/tastedev-release-sources",
     "icon": "packaging/linux/tastegeo.png",
     "desktopCategories": "Network;Science;Geography;",
     "packageFormats": ["deb", "appimage", "rpm"],
