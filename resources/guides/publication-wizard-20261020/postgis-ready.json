@@ -1,0 +1,9 @@
+{
+  "port": 5578,
+  "cluster": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\publication-wizard-20261020\\postgis",
+  "owned": true,
+  "readerRole": "wizard_reader",
+  "table": "qa_publish.points",
+  "rows": 1,
+  "productionTouched": false
+}

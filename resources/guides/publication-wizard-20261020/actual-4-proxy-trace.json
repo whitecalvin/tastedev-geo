@@ -1,0 +1,44 @@
+[
+  {
+    "method": "POST",
+    "keyHash": "bc028b0a2250b4ca7761e64efbe0e6310ca31fe23bf7c2e28bf79e0d1dcb8503",
+    "step": "workspace",
+    "status": 201
+  },
+  {
+    "method": "POST",
+    "keyHash": "df324f0eec3a48509c659cb8ea12e23fb71a5048666e1321eb17c28bc8b57f7d",
+    "step": "datastore",
+    "status": 201
+  },
+  {
+    "method": "POST",
+    "keyHash": "c2b288b42ddcc4e3c11d694a7688a41313b321887ff93e352175785edd8c66bb",
+    "step": "featuretype",
+    "status": 201
+  },
+  {
+    "method": "POST",
+    "keyHash": "359e14222861978d4177a23209f3ce34043231f88192cbd12aeec9cfe1a2f751",
+    "step": "style",
+    "status": 201
+  },
+  {
+    "method": "POST",
+    "keyHash": "09306a5a782ef34bb37202718e6e27d0a29c86838a67122f9048fc2047494a81",
+    "step": "apply",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "keyHash": "c2c5b4e7f00dd60fbd63d77607e16b692a3137ee46a13ee0f211fb6ede0ae45f",
+    "step": "workspace",
+    "status": 201
+  },
+  {
+    "method": "POST",
+    "keyHash": "f5fe2e35cd1f68586c1a83d6129186c333d4e8edf4ad9e5681a9578a3f1be165",
+    "step": "datastore",
+    "status": 201
+  }
+]

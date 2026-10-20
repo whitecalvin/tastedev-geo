@@ -1,0 +1,15 @@
+{
+  "name": "browser-final",
+  "file": "C:\\Program Files\\nodejs\\node.exe",
+  "args": [
+    "resources/verification/empty-workspace-20261020/browser.mjs",
+    "final"
+  ],
+  "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo",
+  "start": "2026-10-20T14:06:27.113Z",
+  "end": "2026-10-20T14:06:33.463Z",
+  "exit": 1,
+  "sha256": "a88dba3572c6eb4b4b32fd3a7231a2d4f86bcab5beabf58f5afe8748c21935ba",
+  "rawSha256": "4b0bd5f6f1edcf251c9c37ccca4c48607c093584c7e3a24a33b91a1d84835991",
+  "rawSourceLog": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\empty-workspace-20261020\\browser-final.log"
+}

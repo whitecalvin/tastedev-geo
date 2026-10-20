@@ -1,0 +1,19 @@
+{
+  "name": "server-tests",
+  "file": "C:\\Program Files\\nodejs\\node.exe",
+  "args": [
+    "--conditions=react-server",
+    "--import",
+    "tsx",
+    "--test",
+    "tests/server/announcements-server.test.ts"
+  ],
+  "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo/apps/admin",
+  "start": "2026-10-20T13:35:17.881Z",
+  "end": "2026-10-20T13:35:19.392Z",
+  "exit": 0,
+  "sha256": "25ac2a7fb567934e640082cdebea398e30197ea1f9e2fb985be9e6826b521f36",
+  "rawSha256": "25ac2a7fb567934e640082cdebea398e30197ea1f9e2fb985be9e6826b521f36",
+  "rawSourceLog": "resources/verification/publication-wizard-20261020/server-tests.log",
+  "normalization": "UTF-8/LF; tabs expanded; trailing whitespace/extra EOF removed; raw bytes preserved"
+}

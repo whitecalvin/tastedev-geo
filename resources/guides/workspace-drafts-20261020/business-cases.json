@@ -1,0 +1,94 @@
+{
+  "pass": true,
+  "cases": [
+    {
+      "name": "real-native-admin-startup-reused-native-sha",
+      "pass": true
+    },
+    {
+      "name": "catalog-dialog-close-preserves-exact-draft",
+      "pass": true
+    },
+    {
+      "name": "close-all-cancel-retains-dirty-tab",
+      "pass": true
+    },
+    {
+      "name": "close-all-preserves-draft-without-server-write",
+      "pass": true
+    },
+    {
+      "name": "empty-reload-retains-owned-recovery-list",
+      "pass": true
+    },
+    {
+      "name": "same-browser-account-switch-hides-drafts-and-workspace-tabs",
+      "pass": true
+    },
+    {
+      "name": "same-owner-relogin-and-explicit-restore-original-input",
+      "pass": true
+    },
+    {
+      "name": "restored-draft-real-two-browser-stale-save412",
+      "pass": true
+    },
+    {
+      "name": "explicit-comparison-save-clears-recovery-entry",
+      "pass": true
+    },
+    {
+      "name": "actually-expired-session-blocks-restore-then-relogin-recovers",
+      "pass": true
+    },
+    {
+      "name": "actual-tree-connection-switch-hides-other-target-draft",
+      "pass": true
+    },
+    {
+      "name": "original-connection-restores-only-original-recovery-list",
+      "pass": true
+    },
+    {
+      "name": "explicit-discard-cancel-accept-clears-storage-and-live-cache",
+      "pass": true
+    },
+    {
+      "name": "restored-deleted-resource-not-recreated404",
+      "pass": true
+    },
+    {
+      "name": "sld-last-tab-close-preserves-and-indexes-original-route",
+      "pass": true
+    },
+    {
+      "name": "other-account-does-not-see-private-resource-tab-title",
+      "pass": true
+    },
+    {
+      "name": "returning-owner-retains-own-tab-list",
+      "pass": true
+    },
+    {
+      "name": "light-dark-mobile-and-no-runtime-errors",
+      "pass": true
+    }
+  ],
+  "sources": [
+    {
+      "path": "actual-3/progress.json",
+      "sha256": "11d248c2f7c90344049e824753aa0dd4fd32037dfe582144ac00063f5a987cdf",
+      "acceptedCases": 12
+    },
+    {
+      "path": "actual-4/results.json",
+      "sha256": "678a83b7e2e7f607cbd3632f55c2386926d8026cd4b5070238773edd3037cfbd",
+      "acceptedCases": 6
+    },
+    {
+      "path": "actual-5/results.json",
+      "sha256": "640a82dd8410e7fce34ae2b4fea0f20c0e443d6adbdd07f7e5f32daa8286cbd1",
+      "replaces": "transitioning screenshots only"
+    }
+  ]
+}

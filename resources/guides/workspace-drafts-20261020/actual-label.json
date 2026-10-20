@@ -1,0 +1,17 @@
+{
+  "name": "actual-label",
+  "file": "C:\\Program Files\\nodejs\\node.exe",
+  "args": [
+    "--import",
+    "./apps/admin/node_modules/tsx/dist/loader.mjs",
+    "resources/verification/workspace-drafts-20261020/business.mjs",
+    "actual-3"
+  ],
+  "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo",
+  "start": "2026-10-20T14:54:45.292Z",
+  "end": "2026-10-20T14:54:54.774Z",
+  "exit": 1,
+  "sha256": "5556fcf00f07b6f3e5cb1966b584d5267ebfcf4d0db5ad5cad85864ea30d30e9",
+  "rawSha256": "c0d39d43769349aa054e50987ef6f146b6f60b3031f68ff0a58a0d3f340fef69",
+  "rawSourceLog": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\workspace-drafts-20261020\\actual-label.log"
+}

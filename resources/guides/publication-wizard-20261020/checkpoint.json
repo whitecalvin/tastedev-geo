@@ -1,0 +1,28 @@
+{
+  "status": "DEV_VERIFIED_PUBLICATION_WIZARD_RECOVERY",
+  "initialBaseline": "f26f0bc",
+  "baseline": "ead4a0f",
+  "version": "0.2.17",
+  "uncommitted": true,
+  "preservedConcurrentRelease": true,
+  "adminUniqueTests": 292,
+  "actualBusinessUniqueCases": 22,
+  "mockedResponses": false,
+  "independentChromiumProcesses": 2,
+  "nativeRuntimeVersion": "0.2.15",
+  "nativeCurrent017Qualification": false,
+  "nativeSha256": "138e22d55bfc196979be646303a27261f927d57dc7adfd1af52f95c3d1bb0d2c",
+  "adminBuildId": "FQrZsKxhzSrTaJ0GAbpd2",
+  "adminEntrySha256": "bde6a270a6e9292cc9b26d4365b7a1ed29caeb85446c944e42924dcc66fa1954",
+  "sourceChecksumPreserved": true,
+  "readonlyDBRole": true,
+  "ports": [
+    6960,
+    6961,
+    3340,
+    5578
+  ],
+  "runtimeStopped": true,
+  "productionTouched": false,
+  "next": "Review; explicit commit/push only; installation/QA/release separate"
+}

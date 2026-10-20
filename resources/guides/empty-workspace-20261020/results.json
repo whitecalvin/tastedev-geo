@@ -1,0 +1,32 @@
+{
+  "pass": true,
+  "cases": [
+    {
+      "name": "last-tab-close-stays-empty",
+      "pass": true
+    },
+    {
+      "name": "empty-reload-does-not-register-tab",
+      "pass": true
+    },
+    {
+      "name": "closing-active-retains-neighbour",
+      "pass": true
+    },
+    {
+      "name": "close-all-menu-stays-empty",
+      "pass": true
+    },
+    {
+      "name": "dashboard-opens-only-on-explicit-action",
+      "pass": true
+    },
+    {
+      "name": "light-dark-mobile-no-runtime-errors",
+      "pass": true
+    }
+  ],
+  "buildId": "t55UQB49SyHTPNKLMtUzZ",
+  "scope": "Actual isolated Admin production rendering and authentication; connection probe/tree fixtures, no Native or DB mutations",
+  "productionTouched": false
+}

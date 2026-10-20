@@ -1,0 +1,18 @@
+{
+  "name": "business-final",
+  "file": "C:\\Program Files\\nodejs\\node.exe",
+  "args": [
+    "--import",
+    "./apps/admin/node_modules/tsx/dist/loader.mjs",
+    "resources/verification/publication-wizard-20261020/business-final.mjs",
+    "actual-4"
+  ],
+  "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo",
+  "start": "2026-10-20T13:47:57.443Z",
+  "end": "2026-10-20T13:48:16.580Z",
+  "exit": 0,
+  "sha256": "6afb3d3651f7da355ff84df9e2a536a809fc00ee0943b2b60e8bee3c6d965a84",
+  "rawSha256": "6afb3d3651f7da355ff84df9e2a536a809fc00ee0943b2b60e8bee3c6d965a84",
+  "rawSourceLog": "resources/verification/publication-wizard-20261020/business-final.log",
+  "normalization": "UTF-8/LF; tabs expanded; trailing whitespace/extra EOF removed; raw bytes preserved"
+}

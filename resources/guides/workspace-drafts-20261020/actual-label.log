@@ -1,0 +1,11 @@
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+dialog.accept: Cannot accept dialog which is already handled!
+    at _Page.<anonymous> (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\resources\verification\workspace-drafts-20261020\business.mjs:78:214) {
+  log: [],
+  name: 'Error'
+}
+
+Node.js v24.11.1

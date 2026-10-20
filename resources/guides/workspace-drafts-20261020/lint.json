@@ -1,0 +1,27 @@
+{
+  "name": "lint",
+  "file": "C:\\Program Files\\nodejs\\node.exe",
+  "args": [
+    "node_modules/eslint/bin/eslint.js",
+    ".",
+    "--ignore-pattern",
+    ".runtime",
+    "--ignore-pattern",
+    ".next",
+    "--ignore-pattern",
+    ".next-verify",
+    "--ignore-pattern",
+    ".next-e2e",
+    "--ignore-pattern",
+    "test-results",
+    "--ignore-pattern",
+    "playwright-report"
+  ],
+  "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo/apps/admin",
+  "start": "2026-10-20T14:47:15.180Z",
+  "end": "2026-10-20T14:47:40.805Z",
+  "exit": 0,
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "rawSourceLog": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\workspace-drafts-20261020\\lint.log"
+}

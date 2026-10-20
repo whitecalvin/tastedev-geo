@@ -1,0 +1,16 @@
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.fill: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('dialog', { name: '네임스페이스 수정', exact: true }).getByLabel('URI', { exact: true })[22m
+
+    at D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\resources\verification\workspace-drafts-20261020\business.mjs:59:73 {
+  log: [
+    "  - waiting for getByRole('dialog', { name: '네임스페이스 수정', exact: true }).getByLabel('URI', { exact: true })"
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.11.1

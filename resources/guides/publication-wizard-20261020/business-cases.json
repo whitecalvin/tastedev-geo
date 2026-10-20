@@ -1,0 +1,119 @@
+{
+  "pass": true,
+  "uniqueCases": 22,
+  "cases": [
+    {
+      "source": "actual-1-progress.json",
+      "name": "actual-isolated-native-admin-postgis-readonly-fixture",
+      "pass": true
+    },
+    {
+      "source": "actual-1-progress.json",
+      "name": "account-input-progress-restores-without-confirmation",
+      "pass": true
+    },
+    {
+      "source": "actual-1-progress.json",
+      "name": "actual-expired-session401-relogin-preserves-wizard-input",
+      "pass": true
+    },
+    {
+      "source": "actual-1-progress.json",
+      "name": "account-switch-hides-other-owner-and-return-recovers",
+      "pass": true
+    },
+    {
+      "source": "actual-2-progress.json",
+      "name": "record-create-response-loss-reloads-original-id-and-retry200",
+      "pass": true
+    },
+    {
+      "source": "actual-2-progress.json",
+      "name": "upstream-commit-response-loss-recovers-via-receipt-get-no-second-post",
+      "pass": true
+    },
+    {
+      "source": "actual-2-progress.json",
+      "name": "admin-crash-after-native-commit-reopens-record-and-keeps-original-key",
+      "pass": true
+    },
+    {
+      "source": "actual-2-progress.json",
+      "name": "two-browser-same-revision-concurrent-step-one-winner",
+      "pass": true
+    },
+    {
+      "source": "actual-2-progress.json",
+      "name": "manual-layer-conflict409-explicit-current-layer-rebase-and-real-map-verification",
+      "pass": true
+    },
+    {
+      "source": "actual-3-progress.json",
+      "name": "middle-network-failure-receipt404-retries-original-key-and-keeps-completed-store",
+      "pass": true
+    },
+    {
+      "source": "actual-4-progress.json",
+      "name": "missing-db-table-verification-recovers-after-native-reload-with-completed-steps-preserved",
+      "pass": true
+    },
+    {
+      "source": "actual-4-progress.json",
+      "name": "cross-account-record-and-list-isolation404-owner409",
+      "pass": true
+    },
+    {
+      "source": "actual-4-progress.json",
+      "name": "readonly-account-write403",
+      "pass": true
+    },
+    {
+      "source": "actual-4-progress.json",
+      "name": "create-key-reuse-with-different-payload409-preserves-original",
+      "pass": true
+    },
+    {
+      "source": "actual-4-progress.json",
+      "name": "pre-dispatch-create-loss404-resumes-with-original-create-intent-id",
+      "pass": true
+    },
+    {
+      "source": "actual-4-progress.json",
+      "name": "local-progress-write-failure-prevents-dispatch",
+      "pass": true
+    },
+    {
+      "source": "actual-4-progress.json",
+      "name": "connection-scope-isolation-and-same-id-target-change409-with-list-filtering",
+      "pass": true
+    },
+    {
+      "source": "actual-4-progress.json",
+      "name": "other-tab-active-connection-cookie-mismatch409-prevents-wrong-target",
+      "pass": true
+    },
+    {
+      "source": "actual-4-progress.json",
+      "name": "return-original-connection-restores-only-its-progress",
+      "pass": true
+    },
+    {
+      "source": "actual-4-progress.json",
+      "name": "completed-datastore-connection-change-blocks-reuse-and-preserves-receipt",
+      "pass": true
+    },
+    {
+      "source": "actual-4-progress.json",
+      "name": "restored-publication-progress-light-dark-mobile",
+      "pass": true
+    },
+    {
+      "source": "actual-4-progress.json",
+      "name": "source-postgis-checksum-preserved-and-reader-has-no-dml",
+      "pass": true
+    }
+  ],
+  "mockedResponses": false,
+  "realFaultInjection": true,
+  "independentChromiumProcesses": 2
+}

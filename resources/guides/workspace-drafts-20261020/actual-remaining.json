@@ -1,0 +1,17 @@
+{
+  "name": "actual-remaining",
+  "file": "C:\\Program Files\\nodejs\\node.exe",
+  "args": [
+    "--import",
+    "./apps/admin/node_modules/tsx/dist/loader.mjs",
+    "resources/verification/workspace-drafts-20261020/business-remaining.mjs",
+    "actual-4"
+  ],
+  "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo",
+  "start": "2026-10-20T14:56:24.956Z",
+  "end": "2026-10-20T14:56:31.152Z",
+  "exit": 0,
+  "sha256": "3dbe27a79a981b8ef6d08523cb6fe17b295f5be149d92c7306486d4f90b2bfdb",
+  "rawSha256": "3dbe27a79a981b8ef6d08523cb6fe17b295f5be149d92c7306486d4f90b2bfdb",
+  "rawSourceLog": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\workspace-drafts-20261020\\actual-remaining.log"
+}

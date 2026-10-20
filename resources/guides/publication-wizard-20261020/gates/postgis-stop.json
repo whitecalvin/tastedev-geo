@@ -1,0 +1,16 @@
+{
+  "name": "postgis-stop",
+  "file": "C:\\Program Files\\nodejs\\node.exe",
+  "args": [
+    "resources/verification/publication-wizard-20261020/postgis.mjs",
+    "stop"
+  ],
+  "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo",
+  "start": "2026-10-20T13:51:33.503Z",
+  "end": "2026-10-20T13:51:33.764Z",
+  "exit": 0,
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "rawSourceLog": "resources/verification/publication-wizard-20261020/postgis-stop.log",
+  "normalization": "UTF-8/LF; tabs expanded; trailing whitespace/extra EOF removed; raw bytes preserved"
+}

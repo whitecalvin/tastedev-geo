@@ -1,0 +1,16 @@
+{
+  "name": "actual",
+  "file": "C:\\Program Files\\nodejs\\node.exe",
+  "args": [
+    "--import",
+    "tsx",
+    "resources/verification/workspace-drafts-20261020/business.mjs"
+  ],
+  "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo",
+  "start": "2026-10-20T14:52:13.915Z",
+  "end": "2026-10-20T14:52:14.095Z",
+  "exit": 1,
+  "sha256": "ade2b93ec7e91a1e242920eb037336615010f351fe905e97547fd54ff969b3b1",
+  "rawSha256": "a8374c9e2fb6dc32112af2fd56de678fa3cf0a97ac1f7ccc947599c43d9da7c8",
+  "rawSourceLog": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\workspace-drafts-20261020\\actual.log"
+}

@@ -1,0 +1,18 @@
+{
+  "name": "server-unit",
+  "file": "C:\\Program Files\\nodejs\\node.exe",
+  "args": [
+    "--conditions=react-server",
+    "--import",
+    "tsx",
+    "--test",
+    "tests/server/announcements-server.test.ts"
+  ],
+  "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo/apps/admin",
+  "start": "2026-10-20T14:47:15.163Z",
+  "end": "2026-10-20T14:47:15.605Z",
+  "exit": 0,
+  "sha256": "7626c74decd435604a8090285fa838305e920c5c8c5e5941aa72e3e140836412",
+  "rawSha256": "7626c74decd435604a8090285fa838305e920c5c8c5e5941aa72e3e140836412",
+  "rawSourceLog": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\workspace-drafts-20261020\\server-unit.log"
+}

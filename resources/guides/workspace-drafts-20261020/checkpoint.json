@@ -1,0 +1,120 @@
+{
+  "status": "DEV_VERIFIED",
+  "baseCommit": "ead4a0fff137f6f9068e34e2243b2c3fb4188653",
+  "uncommitted": true,
+  "adminVersion": "0.2.17",
+  "nativeVersion": "0.2.15",
+  "nativeSha256": "138e22d55bfc196979be646303a27261f927d57dc7adfd1af52f95c3d1bb0d2c",
+  "buildId": "rxuip9VATUlGdHrAeqF35",
+  "adminEntrySha256": "66de52ee82910e64df7c3265b378865b2f0807a7d7b1a63d3c982358233c8e80",
+  "unitTestsUnique": 296,
+  "actualCasesUnique": 18,
+  "gates": [
+    {
+      "name": "actual-label",
+      "exit": 1,
+      "sha256": "5556fcf00f07b6f3e5cb1966b584d5267ebfcf4d0db5ad5cad85864ea30d30e9",
+      "rawSha256": "c0d39d43769349aa054e50987ef6f146b6f60b3031f68ff0a58a0d3f340fef69"
+    },
+    {
+      "name": "actual-loader",
+      "exit": 1,
+      "sha256": "45033b8cf666c9cd09ebab980eedfdbce47a41eed012d27f4f67bc77a46daffb",
+      "rawSha256": "0533fea01592f07663cc3e522776163aef673359d350af59a5ded6440da6b7db"
+    },
+    {
+      "name": "actual-observed",
+      "exit": 1,
+      "sha256": "dc18f0d9bb1b68c5a0b7a7fa339cea4bed007a01e9c4ce94ff9f8c39df15ded3",
+      "rawSha256": "0f6754fe08925f275d67bc1d054d84a27b6e9facd3a31e5358dc439e46fd2ab4"
+    },
+    {
+      "name": "actual-remaining",
+      "exit": 0,
+      "sha256": "3dbe27a79a981b8ef6d08523cb6fe17b295f5be149d92c7306486d4f90b2bfdb",
+      "rawSha256": "3dbe27a79a981b8ef6d08523cb6fe17b295f5be149d92c7306486d4f90b2bfdb"
+    },
+    {
+      "name": "actual",
+      "exit": 1,
+      "sha256": "ade2b93ec7e91a1e242920eb037336615010f351fe905e97547fd54ff969b3b1",
+      "rawSha256": "a8374c9e2fb6dc32112af2fd56de678fa3cf0a97ac1f7ccc947599c43d9da7c8"
+    },
+    {
+      "name": "build-final",
+      "exit": 0,
+      "sha256": "bf7c46a8cdf9c87ef632de4a2039fae290658470bba8156fb62680a0e7a94e49",
+      "rawSha256": "b98c8a10f8436dd39554e08161b1315ada746f96e8855ee2da7d92c8d5ff795e"
+    },
+    {
+      "name": "build",
+      "exit": 0,
+      "sha256": "e90801e4f170c0712be84cb3e6331ec41635c9aa255d4d9476765dd5cb5fab8a",
+      "rawSha256": "21e205c9218e79e05c1ce6ca2edaa97aa4b152484aa1401e88fbc004f4ca85b5"
+    },
+    {
+      "name": "catalog-lint",
+      "exit": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "lint",
+      "exit": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "server-unit",
+      "exit": 0,
+      "sha256": "7626c74decd435604a8090285fa838305e920c5c8c5e5941aa72e3e140836412",
+      "rawSha256": "7626c74decd435604a8090285fa838305e920c5c8c5e5941aa72e3e140836412"
+    },
+    {
+      "name": "test-lint-final",
+      "exit": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "test-lint",
+      "exit": 1,
+      "sha256": "243a06f89f79eaedca125f84e8a1434a4eba98d8e571e371f3bcf91f05056d91",
+      "rawSha256": "943c35b47e04613366519dd483eaa497a5d11a609eafc9ba1318fb3ef9783d2f"
+    },
+    {
+      "name": "unit-provider-final",
+      "exit": 0,
+      "sha256": "0e1e876816b6b38f9b49f77f2b0565d1b428ae3582f2fc2f8e8d4cf67bb582c1",
+      "rawSha256": "0e1e876816b6b38f9b49f77f2b0565d1b428ae3582f2fc2f8e8d4cf67bb582c1"
+    },
+    {
+      "name": "unit-provider",
+      "exit": 0,
+      "sha256": "2cc1fda35b063c7db19e07893d2dc471c790098938a0caaa4f6d0ecec3a63937",
+      "rawSha256": "2cc1fda35b063c7db19e07893d2dc471c790098938a0caaa4f6d0ecec3a63937"
+    },
+    {
+      "name": "unit",
+      "exit": 1,
+      "sha256": "57ebe2391a6cbe5bdb20baa9b34a296c12372c009f1069da112e1476cf2dd8cc",
+      "rawSha256": "57ebe2391a6cbe5bdb20baa9b34a296c12372c009f1069da112e1476cf2dd8cc"
+    },
+    {
+      "name": "visual-settled",
+      "exit": 0,
+      "sha256": "b69dbc181356c4dab0761b1add7ab694a8ef7d43a1ff09268d76f787a709510b",
+      "rawSha256": "b69dbc181356c4dab0761b1add7ab694a8ef7d43a1ff09268d76f787a709510b"
+    }
+  ],
+  "sourceInputs": 588,
+  "artifactInputs": 6523,
+  "productionTouched": false,
+  "ports": [
+    6980,
+    3350
+  ],
+  "ownedListenersStopped": true,
+  "next": "User review; commit/push only when requested",
+  "scope": "Catalog conflict/auth account and connection restoration actual; SLD restoration actual; feature/publication index guards unit only; no installer/production/QA claim"
+}

@@ -1,0 +1,50 @@
+[
+  {
+    "name": "real-native-admin-startup-reused-native-sha",
+    "pass": true
+  },
+  {
+    "name": "catalog-dialog-close-preserves-exact-draft",
+    "pass": true
+  },
+  {
+    "name": "close-all-cancel-retains-dirty-tab",
+    "pass": true
+  },
+  {
+    "name": "close-all-preserves-draft-without-server-write",
+    "pass": true
+  },
+  {
+    "name": "empty-reload-retains-owned-recovery-list",
+    "pass": true
+  },
+  {
+    "name": "same-browser-account-switch-hides-drafts-and-workspace-tabs",
+    "pass": true
+  },
+  {
+    "name": "same-owner-relogin-and-explicit-restore-original-input",
+    "pass": true
+  },
+  {
+    "name": "restored-draft-real-two-browser-stale-save412",
+    "pass": true
+  },
+  {
+    "name": "explicit-comparison-save-clears-recovery-entry",
+    "pass": true
+  },
+  {
+    "name": "actually-expired-session-blocks-restore-then-relogin-recovers",
+    "pass": true
+  },
+  {
+    "name": "actual-tree-connection-switch-hides-other-target-draft",
+    "pass": true
+  },
+  {
+    "name": "original-connection-restores-only-original-recovery-list",
+    "pass": true
+  }
+]

@@ -1,0 +1,72 @@
+{
+  "status": "DEV_VERIFIED",
+  "baseCommit": "ead4a0fff137f6f9068e34e2243b2c3fb4188653",
+  "uncommitted": true,
+  "scope": "Admin workspace close navigation only; prior publication changes preserved",
+  "gates": [
+    {
+      "name": "unit",
+      "exit": 0,
+      "sha256": "2af1dd3115f2b4469ae26c4d6d48c2d0f9aeaba6d5348b77a3bfb8bccb04c9c0",
+      "rawSha256": "2af1dd3115f2b4469ae26c4d6d48c2d0f9aeaba6d5348b77a3bfb8bccb04c9c0"
+    },
+    {
+      "name": "server-unit",
+      "exit": 0,
+      "sha256": "1fe87d9394590087d3ccb8f809dbf187c98c173980980a022406cef8c9445f58",
+      "rawSha256": "1fe87d9394590087d3ccb8f809dbf187c98c173980980a022406cef8c9445f58"
+    },
+    {
+      "name": "lint",
+      "exit": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "page-lint",
+      "exit": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "build",
+      "exit": 0,
+      "sha256": "1f7570363935d1949efe9477853a4e2f0a8f079ba21bc2022352130c616459e4",
+      "rawSha256": "73e3abdeb84470ad42f70d60a2e06839cb1c4bd4b79906744c4a9bd4c7345f4c"
+    },
+    {
+      "name": "build-final",
+      "exit": 0,
+      "sha256": "2156ce87bf6eab563aa53c3cb2d7c0ee1832f623459f818bb22739b62b65d09f",
+      "rawSha256": "5c9644d840346e284b70f38dd07c5cd1740afe399418f239c085c992d8522f37"
+    },
+    {
+      "name": "browser",
+      "exit": 1,
+      "sha256": "49d70e53208979074b2e6ed678b6f16a16ba37bec122728793a475867caff62d",
+      "rawSha256": "d9f6d747c46b438d5860ade50c56ad970bde20755ff48360fb06d79aebc6359b"
+    },
+    {
+      "name": "browser-final",
+      "exit": 1,
+      "sha256": "a88dba3572c6eb4b4b32fd3a7231a2d4f86bcab5beabf58f5afe8748c21935ba",
+      "rawSha256": "4b0bd5f6f1edcf251c9c37ccca4c48607c093584c7e3a24a33b91a1d84835991"
+    },
+    {
+      "name": "browser-settled",
+      "exit": 0,
+      "sha256": "99a47c5341b54e102f7dfde9149b5fddc9db3fbe19b9d129f8b0348a300817ea",
+      "rawSha256": "99a47c5341b54e102f7dfde9149b5fddc9db3fbe19b9d129f8b0348a300817ea"
+    }
+  ],
+  "unitTests": 292,
+  "browserCases": 6,
+  "buildId": "t55UQB49SyHTPNKLMtUzZ",
+  "serverSha256": "3a60ad9c9fc1ba60c02043795e50236398a14e43bbe42b3c61ebd37e30ab883b",
+  "sourceInputs": 584,
+  "productionTouched": false,
+  "installerRun": false,
+  "port": 3344,
+  "next": "User review; commit/push only when authorized",
+  "resume": "First browser failed on a span treated as a button; second failed on checking tab count before React effect completed. Harness corrected; unchanged final build reused. First build superseded only for common button styling; unit/lint results preserved and page lint rerun."
+}
