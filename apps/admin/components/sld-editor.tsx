@@ -19,6 +19,10 @@ import { useServers } from '@/components/servers/server-store';
 import { tabKey, useTabDirty } from '@/components/workspace-tabs';
 import { useT } from '@/lib/i18n/client';
 import { useTabState } from '@/lib/tab-state';
+import { useEditSession } from '@/components/edit-session';
+import { CATALOG_VERSION, hasPrivatePlaceholder, sanitizeCatalogText } from '@/lib/catalog-draft';
+import { encodeSldDraft, parseSldDraft, sldDraftKey, type SldDraft, type SldDraftScope } from '@/lib/sld-draft';
+import { loginPath } from '@/lib/auth/navigation';
 import { CLASS_METHODS, RAMPS, attributeNames, classifyQuery, parseClassifyResult, type ClassMethodId, type ClassifyResult, type RampId } from '@/lib/tastegeo/classify';
 
 /**
@@ -43,6 +47,13 @@ const styleApi = (workspace: string | null, name?: string) => {
 };
 
 export function SldEditor() {
+  const { owner } = useEditSession();
+  const servers = useServers();
+  const params = useSearchParams();
+  return <BoundSldEditor key={JSON.stringify([owner, servers.activeId, params.toString()])} />;
+}
+
+function BoundSldEditor() {
   const t = useT();
   const params = useSearchParams();
   const router = useRouter();
@@ -50,93 +61,127 @@ export function SldEditor() {
   const initialWorkspace = params.get('workspace')?.slice(0, 160) || null;
   const initialName = params.get('name')?.slice(0, 160) ?? '';
 
-  // 새 스타일의 이름 · 둘 곳은 탭에 남는다(코드는 아래 초안으로 남는다).
-  const [workspace, setWorkspace] = useTabState<string | null>('sldEditor.workspace', initialWorkspace);
-  const [name, setName] = useTabState('sldEditor.name', initialName);
-  const [text, setText] = useState('');
-  const [original, setOriginal] = useState<string | null>(create ? '' : null);
+  const { owner, check: checkSession, expired } = useEditSession();
+  const servers = useServers();
+  const [workspace, setWorkspaceState] = useState<string | null>(initialWorkspace);
+  const [name, setNameState] = useState(initialName);
+  const [text, setTextState] = useState('');
+  const [original, setOriginal] = useState<string | null>(null);
+  const [version, setVersion] = useState<string | null>(null);
+  const [restored, setRestored] = useState(false);
+  const [comparison, setComparison] = useState<{ body: string; version: string | null; missing: boolean } | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ tone: 'ok' | 'danger'; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [workspaces, setWorkspaces] = useState<NamedResource[]>([]);
-  const [thematic, setThematic] = useTabState('sldEditor.thematicOpen', false);
-  // 초안 열쇠 — 탭 열쇠와 같은 꼴(연결 + 주소). 탭을 닫을 때 components/workspace-tabs.tsx 가 지운다.
-  const servers = useServers();
-  const draftKey = `tastegeo-admin.draft:${tabKey(servers.activeId ?? '', '/admin/catalog/styles/edit', new URLSearchParams(params.toString())).key}`;
+  const [thematic, setThematic] = useTabState('sldEditor.thematicOpen', false, owner);
+  const scope: SldDraftScope = { owner, serverId: servers.activeId ?? '', route: tabKey('', '/admin/catalog/styles/edit', new URLSearchParams(params.toString())).key, create };
+  const draftKey = sldDraftKey(scope);
+  const headers = useMemo(() => ({ 'x-tastegeo-draft-owner': owner }), [owner]);
+  const readUrl = (place: string | null, style?: string) => {
+    const url = styleApi(place, style);
+    return style ? `${url}${url.includes('?') ? '&' : '?'}format=sld` : url;
+  };
+  const persist = (overrides: Partial<SldDraft> = {}) => {
+    if (original === null) return;
+    const draft: SldDraft = { ...scope, workspace, name, text, baseline: original, version, ...overrides };
+    try { sessionStorage.setItem(draftKey, encodeSldDraft(draft)); }
+    catch { setNotice({ tone: 'danger', text: t('초안을 브라우저에 보관하지 못했습니다. 떠나기 전에 내용을 별도 파일로 보관하세요.') }); }
+  };
+  // Persist edits synchronously, including the original version. Reopening must
+  // never silently relabel an old draft with the latest server version.
+  const setText = (value: string) => { setTextState(value); persist({ text: value }); };
+  const setName = (value: string) => { setNameState(value); persist({ name: value }); };
+  const setWorkspace = (value: string | null) => { setWorkspaceState(value); setVersion(null); setComparison(null); persist({ workspace: value, version: null }); };
+  const discard = () => {
+    try { sessionStorage.removeItem(draftKey); } catch { /* current memory still resets */ }
+    setTextState(original ?? ''); setRestored(false); setComparison(null);
+  };
 
-  // 새 스타일은 템플릿으로 시작한다.
   useEffect(() => {
-    if (!create) return;
-    // 다른 탭에 갔다 돌아왔으면 남은 초안부터.
-    let draft: string | null = null;
-    try { draft = sessionStorage.getItem(draftKey); } catch { draft = null; }
-    queueMicrotask(() => { const first = SLD_TEMPLATES[1].sld(initialName || 'new_style'); setText(draft || first); setOriginal(''); });
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- 새 스타일을 열 때만(초안 열쇠는 그때의 것)
-  }, [create, initialName]);
-
-  // 있는 스타일은 SLD 원문을 받는다.
-  useEffect(() => {
-    if (create || !initialName) return;
+    if (!servers.activeId) return;
     let alive = true;
-    const query = new URLSearchParams({ format: 'sld', ...(initialWorkspace ? { workspace: initialWorkspace } : {}) });
-    fetch(`${initialWorkspace ? '/api/tastegeo/catalog/styles' : '/api/tastegeo/catalog/global-styles'}/${encodeURIComponent(initialName)}?${query}`, { cache: 'no-store' })
-      .then(async (response) => { if (!response.ok) throw new Error(await readError(response)); return response.text(); })
-      // GeoServer 는 SLD 를 한 줄로 준다 — 열 때 줄 맞춤(들여쓰기만 바뀌므로 고친 것으로 치지 않는다).
-      .then((value) => {
+    const initialize = async () => {
+      try {
+        const draft = parseSldDraft(sessionStorage.getItem(draftKey), scope);
+        if (draft) {
+          if (!alive) return;
+          setWorkspaceState(draft.workspace); setNameState(draft.name); setTextState(draft.text);
+          setOriginal(draft.baseline); setVersion(draft.version); setRestored(true);
+          return;
+        }
+      } catch { /* Storage disabled: loading still works, edits report persistence failures. */ }
+      try {
+        const response = await fetch(readUrl(initialWorkspace, create ? undefined : initialName), { cache: 'no-store', headers });
+        if (response.status === 401) { expired(); return; }
+        if (!response.ok) throw new Error(await readError(response));
+        const value = create ? '' : await response.text();
         if (!alive) return;
         const shown = needsFormatting(value) ? formatXml(value) : value;
-        let draft: string | null = null;
-        try { draft = sessionStorage.getItem(draftKey); } catch { draft = null; }
-        setText(draft && draft !== shown ? draft : shown);
-        setOriginal(shown);
-      })
-      .catch((error: unknown) => { if (alive) setLoadError(error instanceof Error ? error.message : t('스타일을 불러오지 못했습니다.')); });
+        setTextState(create ? SLD_TEMPLATES[1].sld(initialName || 'new_style') : shown);
+        setOriginal(shown); setVersion(response.headers.get(CATALOG_VERSION));
+      } catch (error) { if (alive) setLoadError(error instanceof Error ? error.message : t('스타일을 불러오지 못했습니다.')); }
+    };
+    void initialize();
     return () => { alive = false; };
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- 스타일이 바뀔 때만 다시 받는다(초안 열쇠는 그때의 것)
-  }, [create, initialName, initialWorkspace]);
+  // This instance is keyed by owner/server/route; initialization runs once.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftKey, servers.activeId]);
 
   useEffect(() => {
-    fetch('/api/tastegeo/workspaces', { cache: 'no-store' })
-      .then((response) => (response.ok ? response.json() as Promise<NamedResource[]> : []))
-      .then((list) => setWorkspaces(list))
-      .catch(() => undefined);
-  }, []);
+    let alive = true;
+    fetch('/api/tastegeo/workspaces', { cache: 'no-store', headers })
+      .then((response) => { if (response.status === 401) expired(); return response.ok ? response.json() as Promise<NamedResource[]> : []; })
+      .then((list) => { if (alive) setWorkspaces(list); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [headers, expired]);
 
   const dirty = original !== null && text !== original;
-  // 탭에 ● — 그리고 초안을 이 브라우저 탭에 남겨, 다른 탭에 갔다 와도 고친 것이 남는다(저장 · 되돌리면 지운다).
   useTabDirty(dirty);
-  useEffect(() => {
-    if (original === null) return;
-    const timer = window.setTimeout(() => {
-      try { if (dirty) sessionStorage.setItem(draftKey, text); else sessionStorage.removeItem(draftKey); } catch { /* 남기지 못해도 그대로 */ }
-    }, 300);
-    return () => window.clearTimeout(timer);
-  }, [dirty, text, original, draftKey]);
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); };
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
-
-  const save = useCallback(async () => {
+  const compare = async () => {
+    if (!(await checkSession())) return;
+    try {
+      const response = await fetch(readUrl(workspace, create ? undefined : name), { cache: 'no-store', headers });
+      if (response.status === 401) { expired(); return; }
+      if (response.status === 409) { await checkSession(); return; }
+      if (response.status === 404) { setComparison({ missing: true, body: '', version: null }); return; }
+      if (!response.ok) throw new Error(await readError(response));
+      const value = await response.text();
+      setComparison({ missing: false, body: sanitizeCatalogText(create ? value : needsFormatting(value) ? formatXml(value) : value), version: response.headers.get(CATALOG_VERSION) });
+    } catch (error) { setNotice({ tone: 'danger', text: error instanceof Error ? error.message : t('현재 데이터를 확인하지 못했습니다.') }); }
+  };
+  const rebase = () => {
+    if (!comparison?.version || comparison.missing) return;
+    const baseline = create ? '' : comparison.body;
+    setOriginal(baseline); setVersion(comparison.version); setComparison(null);
+    persist({ baseline, version: comparison.version });
+    setNotice({ tone: 'ok', text: t('현재 기준으로 초안을 다시 준비했습니다. 저장 시점에 다시 검사합니다.') });
+  };
+  const save = async () => {
+    if (saving || !(await checkSession())) return;
+    if (!version) { setNotice({ tone: 'danger', text: t('현재 데이터를 비교하고 안전한 저장 기준을 확인하세요.') }); return; }
+    if (hasPrivatePlaceholder(text)) { setNotice({ tone: 'danger', text: t('초안에 보관하지 않은 비밀 값을 다시 입력하세요.') }); return; }
     const problem = (create ? styleNameProblem(name) : null) ?? sldProblem(text, new DOMParser());
     if (problem) { setNotice({ tone: 'danger', text: problem }); return; }
     setSaving(true); setNotice(null);
     try {
-      const response = create
-        ? await fetch(styleApi(workspace), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: name.trim(), payload: text }) })
-        : await fetch(styleApi(workspace, name), { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ payload: text }) });
+      const response = await fetch(styleApi(workspace, create ? undefined : name), {
+        method: create ? 'POST' : 'PUT',
+        headers: { ...headers, 'content-type': 'application/json', 'x-tastegeo-catalog-draft': '1', [CATALOG_VERSION]: version },
+        body: JSON.stringify({ ...(create ? { name: name.trim() } : {}), payload: text }),
+      });
+      if (response.status === 401) { expired(); return; }
+      if (response.status === 409) { if (!(await checkSession())) return; }
+      if ([404, 409, 412, 428].includes(response.status)) throw new Error(t('서버 데이터가 바뀌었거나 삭제됐습니다. 초안을 보존했습니다. 현재 스타일을 비교하세요.'));
       if (!response.ok) throw new Error(await readError(response));
-      setOriginal(text);
-      setNotice({ tone: 'ok', text: t('스타일 {0}{1} 을(를) 저장했습니다.', workspace ? `${workspace}:` : '', name.trim()) });
+      setOriginal(text); setVersion(null); setRestored(false); setComparison(null);
+      try { sessionStorage.removeItem(draftKey); } catch { /* no raw secret is persisted */ }
+      setNotice({ tone: 'ok', text: t('스타일 {0}{1} 을(를) 저장했습니다. 추가 편집 전 현재 데이터를 비교하세요.', workspace ? `${workspace}:` : '', name.trim()) });
       if (create) router.replace(styleEditorHref({ workspace, name: name.trim() }));
     } catch (error) {
       setNotice({ tone: 'danger', text: error instanceof Error ? t('저장하지 못했습니다 — {0}', error.message) : t('저장하지 못했습니다.') });
-    } finally {
-      setSaving(false);
-    }
-  }, [create, name, text, workspace, router, t]);
+    } finally { setSaving(false); }
+  };
 
   const loadFile = (file: File) => { void file.text().then((value) => setText(value)); };
 
@@ -152,6 +197,18 @@ export function SldEditor() {
           {saving ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Save size={14} aria-hidden="true" />}{t('저장')}</button>
       </PageHeader>
 
+      {restored ? <Notice tone="warning">{t('본인 계정의 SLD 초안을 복원했습니다. 현재 스타일과 비교한 뒤 저장하세요.')}</Notice> : null}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={() => void compare()} disabled={saving || original === null} className={buttonClass}>{t('현재 스타일 비교')}</button>
+        <button type="button" onClick={() => router.push(loginPath(window.location.pathname + window.location.search))} className={buttonClass}>{t('재로그인')}</button>
+      </div>
+      {comparison ? <Section title={t('현재 서버 스타일')}>
+        {comparison.missing ? <Notice tone="danger">{t('서버에서 스타일이 삭제됐습니다. 초안을 자동으로 재생성하지 않습니다.')}</Notice> : <>
+          <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all text-xs">{comparison.body}</pre>
+          <button type="button" onClick={rebase} disabled={!comparison.version || saving} className={buttonClass}>{t('현재 기준으로 초안 다시 준비')}</button>
+          {!comparison.version ? <Notice tone="warning">{t('이 서버는 안전한 저장 기준을 제공하지 않습니다.')}</Notice> : null}
+        </>}
+      </Section> : null}
       {loadError ? <Notice tone="danger" title={t('스타일을 불러오지 못했습니다')}>{loadError}</Notice> : null}
       {notice ? <Notice tone={notice.tone} onClose={() => setNotice(null)}>{t(notice.text)}</Notice> : null}
 
@@ -168,7 +225,7 @@ export function SldEditor() {
 
       {thematic ? (
         <ThematicPanel
-          disabled={original === null}
+          disabled={original === null || saving}
           onApply={(sld) => {
             setText(sld);
             setNotice({ tone: 'ok', text: t('주제도 SLD 를 편집기에 넣었습니다. 저장하기 전에 미리보기로 확인하세요.') });
@@ -181,11 +238,11 @@ export function SldEditor() {
         <CodePane
           text={text}
           onChange={setText}
-          disabled={original === null}
+          disabled={original === null || saving}
           onSave={() => void save()}
           onTemplate={(id) => setText(SLD_TEMPLATES.find((one) => one.id === id)!.sld(name.trim() || initialName || 'style'))}
           onFile={loadFile}
-          onRevert={original !== null && dirty ? () => setText(original) : null}
+          onRevert={original !== null && dirty ? discard : null}
         />
         <PreviewPane text={text} styleWorkspace={workspace} workspaces={workspaces} />
       </div>
@@ -315,19 +372,20 @@ function CodePane({ text, onChange, disabled, onSave, onTemplate, onFile, onReve
  * 고른 조건과 결과는 탭에 남고, 「편집기에 넣기」로 지금 코드를 바꾼다(저장 전이면 「저장한 내용으로」로 되돌린다).
  */
 function ThematicPanel({ disabled, onApply }: { disabled: boolean; onApply: (sld: string) => void }) {
+  const { owner } = useEditSession();
   const t = useT();
-  const [previewWorkspace] = useTabState<string>('sldEditor.previewWorkspace', '');
-  const [previewLayer] = useTabState('sldEditor.previewLayer', '');
+  const [previewWorkspace] = useTabState<string>('sldEditor.previewWorkspace', '', owner);
+  const [previewLayer] = useTabState('sldEditor.previewLayer', '', owner);
   const layer = previewWorkspace && previewLayer ? `${previewWorkspace}:${previewLayer}` : '';
   const [attributes, setAttributes] = useState<string[] | null>(null);
-  const [attribute, setAttribute] = useTabState('sldEditor.thematic.attribute', '');
-  const [method, setMethod] = useTabState<ClassMethodId>('sldEditor.thematic.method', 'equalInterval');
-  const [intervals, setIntervals] = useTabState('sldEditor.thematic.intervals', 5);
-  const [ramp, setRamp] = useTabState<RampId>('sldEditor.thematic.ramp', 'red');
-  const [startColor, setStartColor] = useTabState('sldEditor.thematic.start', '#ffffcc');
-  const [endColor, setEndColor] = useTabState('sldEditor.thematic.end', '#800026');
-  const [reverse, setReverse] = useTabState('sldEditor.thematic.reverse', false);
-  const [result, setResult] = useTabState<(ClassifyResult & { layer: string }) | null>('sldEditor.thematic.result', null);
+  const [attribute, setAttribute] = useTabState('sldEditor.thematic.attribute', '', owner);
+  const [method, setMethod] = useTabState<ClassMethodId>('sldEditor.thematic.method', 'equalInterval', owner);
+  const [intervals, setIntervals] = useTabState('sldEditor.thematic.intervals', 5, owner);
+  const [ramp, setRamp] = useTabState<RampId>('sldEditor.thematic.ramp', 'red', owner);
+  const [startColor, setStartColor] = useTabState('sldEditor.thematic.start', '#ffffcc', owner);
+  const [endColor, setEndColor] = useTabState('sldEditor.thematic.end', '#800026', owner);
+  const [reverse, setReverse] = useTabState('sldEditor.thematic.reverse', false, owner);
+  const [result, setResult] = useTabState<(ClassifyResult & { layer: string }) | null>('sldEditor.thematic.result', null, owner);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -425,11 +483,14 @@ function ThematicPanel({ disabled, onApply }: { disabled: boolean; onApply: (sld
 
 /** 미리보기 — 고른 레이어를 편집 중인 SLD(임시 스타일)로 그린 지도와 범례. */
 function PreviewPane({ text, styleWorkspace, workspaces }: { text: string; styleWorkspace: string | null; workspaces: NamedResource[] }) {
+  const { owner, check: checkSession, expired } = useEditSession();
+  const previewNameRef = useRef<string | null>(null);
+  const [previewName, setPreviewName] = useState('');
   const t = useT();
   // 미리볼 워크스페이스 · 레이어는 탭에 남는다. 임시 스타일은 화면을 떠나면 지우므로 미리보기 판(version)은 남기지 않는다.
-  const [workspace, setWorkspace] = useTabState<string>('sldEditor.previewWorkspace', styleWorkspace ?? '');
+  const [workspace, setWorkspace] = useTabState<string>('sldEditor.previewWorkspace', styleWorkspace ?? '', owner);
   const [layers, setLayers] = useState<NamedResource[]>([]);
-  const [layer, setLayer] = useTabState('sldEditor.previewLayer', '');
+  const [layer, setLayer] = useTabState('sldEditor.previewLayer', '', owner);
   const [bbox, setBbox] = useState<[number, number, number, number] | null>(null);
   const [version, setVersion] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -473,8 +534,8 @@ function PreviewPane({ text, styleWorkspace, workspaces }: { text: string; style
     if (!where) return;
     uploaded.current = null;
     setPreviewAt(null);
-    void fetch(styleApi(where, PREVIEW_STYLE), { method: 'DELETE', keepalive }).catch(() => undefined);
-  }, []);
+    if (previewNameRef.current) void fetch(styleApi(where, previewNameRef.current), { method: 'DELETE', keepalive, headers: { 'x-tastegeo-draft-owner': owner } }).catch(() => undefined);
+  }, [owner]);
   useEffect(() => {
     const leave = () => removeUploaded(true);
     window.addEventListener('pagehide', leave);
@@ -483,17 +544,23 @@ function PreviewPane({ text, styleWorkspace, workspaces }: { text: string; style
   useEffect(() => { if (uploaded.current && uploaded.current !== workspace) removeUploaded(); }, [workspace, removeUploaded]);
 
   const preview = useCallback(async () => {
+    if (!(await checkSession())) return;
+    const target = previewNameRef.current ?? `${PREVIEW_STYLE}-${crypto.randomUUID()}`;
+    previewNameRef.current = target;
     const found = sldProblem(text, new DOMParser());
     if (found) { setProblem(found); return; }
     if (!workspace || !layer) { setProblem(t('미리볼 레이어를 고르세요.')); return; }
     setBusy(true); setProblem(null);
     try {
-      let response = await fetch(styleApi(workspace, PREVIEW_STYLE), { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ payload: text }) });
+      let response = await fetch(styleApi(workspace, target), { method: 'PUT', headers: { 'content-type': 'application/json', 'x-tastegeo-draft-owner': owner }, body: JSON.stringify({ payload: text }) });
       if (response.status === 404) {
-        response = await fetch(styleApi(workspace), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: PREVIEW_STYLE, payload: text }) });
+        response = await fetch(styleApi(workspace), { method: 'POST', headers: { 'content-type': 'application/json', 'x-tastegeo-draft-owner': owner }, body: JSON.stringify({ name: target, payload: text }) });
       }
+      if (response.status === 401) { expired(); return; }
+      if (response.status === 409 && !(await checkSession())) return;
       if (!response.ok) throw new Error(await readError(response));
       uploaded.current = workspace;
+      setPreviewName(target);
       setPreviewAt(workspace);
       setVersion((current) => current + 1);
     } catch (error) {
@@ -501,7 +568,7 @@ function PreviewPane({ text, styleWorkspace, workspaces }: { text: string; style
     } finally {
       setBusy(false);
     }
-  }, [text, workspace, layer, t]);
+  }, [text, workspace, layer, t, owner, checkSession, expired]);
 
   useEffect(() => {
     const run = () => { void preview(); };
@@ -510,7 +577,7 @@ function PreviewPane({ text, styleWorkspace, workspaces }: { text: string; style
   }, [preview]);
 
   const qualified = workspace && layer ? `${workspace}:${layer}` : '';
-  const style = version > 0 && previewAt ? `${previewAt}:${PREVIEW_STYLE}` : '';
+  const style = version > 0 && previewAt ? `${previewAt}:${previewName}` : '';
   const hint = guessGeometry(text);
 
   return (
@@ -545,7 +612,7 @@ function PreviewPane({ text, styleWorkspace, workspaces }: { text: string; style
           />
         </div>
       ) : null}
-      <p className="mt-3 text-xs text-muted">{t('미리보기는 워크스페이스에 임시 스타일')} <code className="font-mono">{PREVIEW_STYLE}</code> {t('을 잠깐 올려 그리고, 화면을 떠나면 지웁니다.')}</p>
+      <p className="mt-3 text-xs text-muted">{t('미리보기는 워크스페이스에 임시 스타일')} <code className="font-mono break-all">{previewName || PREVIEW_STYLE}</code> {t('을 잠깐 올려 그리고, 화면을 떠나면 지웁니다.')}</p>
     </Section>
   );
 }

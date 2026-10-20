@@ -1,0 +1,16 @@
+{
+  "name": "build-final",
+  "file": "C:\\Program Files\\nodejs\\node.exe",
+  "args": [
+    "node_modules/next/dist/bin/next",
+    "build"
+  ],
+  "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo/apps/admin",
+  "start": "2026-10-20T12:23:51.004Z",
+  "end": "2026-10-20T12:24:43.593Z",
+  "exit": 0,
+  "sha256": "b077139e999c977539434ad2b7f84c6fb08cf8be2b4763e0885536ecbdc0f436",
+  "rawSha256": "06762983e610d20466a1f401054d63741dd69e4fbccc6a0d859e3e85e0a01da3",
+  "rawSourceLog": "resources/verification/sld-drafts-20261020/build-final.log",
+  "normalization": "UTF-8/LF, tabs expanded, trailing whitespace/extra EOF lines removed; raw preserved"
+}

@@ -1,0 +1,17 @@
+{
+  "name": "lint-final",
+  "file": "C:\\Program Files\\nodejs\\node.exe",
+  "args": [
+    "node_modules/eslint/bin/eslint.js",
+    "lib/sld-draft.ts",
+    "tests/sld-draft.test.ts"
+  ],
+  "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo/apps/admin",
+  "start": "2026-10-20T12:23:50.989Z",
+  "end": "2026-10-20T12:23:59.710Z",
+  "exit": 0,
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "rawSourceLog": "resources/verification/sld-drafts-20261020/lint-final.log",
+  "normalization": "UTF-8/LF, tabs expanded, trailing whitespace/extra EOF lines removed; raw preserved"
+}

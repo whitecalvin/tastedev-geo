@@ -1,6 +1,18 @@
 # TasteGeo implementation status
 
-## Commit handoff — 2026-10-20
+## SLD commit handoff — 2026-10-20
+
+이번 커밋은 전용 SLD 편집기의 계정별 초안 복구·조건부 저장과 검증 근거를 함께 포함합니다. 아래 미커밋/커푸 미실행은 검증 당시 기록입니다. COMMIT_CONTEXT.json에 입력·산출물·로그 재대조와 Admin0.2.16/Native0.2.15 검증 조합을 기록했습니다. 기존 릴리스 준비0140712를 보존했으며 설치·패키징·배포는 실행하지 않았습니다.
+
+## Current 0.2.16 dedicated SLD draft recovery — 2026-10-20
+
+**DEV_VERIFIED_SLD_DRAFT_RECOVERY** · main0140712 + 이번 미커밋 변경. 전용 SLD 초안을 owner·서버·화면별로 분리하고 원래 baseline/version을 보관해 만료·재로그인 후 복원합니다. 현재 스타일 비교와 명시적 기준 갱신, 조건부 POST/PUT으로 동시 수정·삭제·재시작 전 요청을 차단합니다. 알려진 비밀 값 보관 제외/표시자 저장 차단, quota 실패 안내, 미리보기·주제도 선택의 계정 분리와 임시 이름 분리를 적용했습니다.
+
+Admin고유288/전체+최종범위lint/최종production build·TypeScript PASS. 실제 격리 Native6940·Admin3330·두 Chromium 컨텍스트22고유 PASS(응답mock 없음):200/201·401·403·404·409·412·428/재로그인/계정·연결/삭제·재시작/양테마390px. Native 동작 소스/로그/실행파일 해시를 확인하고 제품 버전 메타데이터 차이를 기록해 D/R각1014·28ignored와 lint/fmt/build를 재사용했습니다. 이번 실행 조합은 Admin0.2.16·Native0.2.15이며 Native0.2.16 산출물 검증은 별도입니다. 실패·입력 수정 게이트만 재개했습니다.
+
+전체 카탈로그 version이며 저장 성공 후 추가 편집은 현재 기준을 다시 확인합니다. sessionStorage 한도/계정감지 지연·미지원 연결/임시 정리 실패의 한계를 기록했습니다. 실제 지도·주제도 전체 흐름, 발행마법사/일괄·실제IdP·운영/설치/QA/출시는 별도 범위입니다. 기존 변경·근거·운영 데이터 보존, 소유 프로세스 종료, 커밋·푸시 없음. [결과와 근거](resources/guides/sld-drafts-20261020/RESULT.ko.md).
+
+## Historical commit handoff — 2026-10-20
 
 이번 커밋은 카탈로그 초안 복구와 트리 빈 상태 들여쓰기 소스·검증 근거를 함께 포함합니다. 아래 미커밋/커푸 미실행은 검증 당시 기록입니다. 입력·산출물·원본 로그를 다시 해시 대조했고 각 근거의 COMMIT_CONTEXT.json에 범위와 재사용을 기록했습니다. 설치·패키징·배포는 실행하지 않았습니다.
 
@@ -8,7 +20,7 @@
 
 공통 트리의 없음 표시를 실제 자식 라벨과 같은 깊이로 수정했습니다. 네임스페이스·워크스페이스·중첩 폴더의 좌표(x91/x91/x105, 부모x77)와 양테마를 격리 production Admin/Chromium에서 확인했습니다(tree/status fixture). 변경파일lint/새build·TypeScript PASS, 입력 불변 Admin285 unit·Rust 성공근거 재사용. 앞선 초안 구현·근거 보존, 운영/설치/커푸 없음. [근거](resources/guides/tree-empty-indent-20261020/RESULT.ko.md).
 
-## Current 0.2.15 account-bound catalogue drafts — 2026-10-20
+## Related 0.2.15 account-bound catalogue drafts — 2026-10-20
 
 **DEV_VERIFIED_CATALOG_DRAFT_RECOVERY** · main3197f3f + 이번 미커밋 소스. 공통 ResourceManager 편집창을 owner·연결·화면별 초안으로 전환하고 만료·재로그인 복원/타 계정 비노출/인식 가능한 비밀 값 보관 제외를 구현했습니다. 현재 데이터 비교와 명시적 기준 전환 후에도 Native mutation gate가 generation/incarnation을 원자적으로 검사해 동시 수정·삭제·재시작 전 요청을 차단합니다. 미지원 연결은 보호 저장428로 거부합니다.
 

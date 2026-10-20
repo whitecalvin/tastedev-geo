@@ -1,0 +1,74 @@
+[
+  {
+    "name": "actual-native-admin-readiness",
+    "pass": true
+  },
+  {
+    "name": "legacy-unowned-sld-draft-not-adopted",
+    "pass": true
+  },
+  {
+    "name": "same-account-reload-preserves-text-baseline-and-version",
+    "pass": true
+  },
+  {
+    "name": "two-browsers-stale-save412-preserves-draft-and-server-winner",
+    "pass": true
+  },
+  {
+    "name": "change-after-explicit-rebase-is-still-rejected412",
+    "pass": true
+  },
+  {
+    "name": "explicit-comparison-rebase-and-save200",
+    "pass": true
+  },
+  {
+    "name": "simultaneous-browser-save-exactly-one-winner",
+    "pass": true,
+    "statuses": [
+      200,
+      412
+    ]
+  },
+  {
+    "name": "actual-expired-encrypted-session401-relogin-recovers-sld",
+    "pass": true
+  },
+  {
+    "name": "same-browser-account-switch-hides-other-owner-and-return-restores",
+    "pass": true
+  },
+  {
+    "name": "wrong-owner-write409",
+    "pass": true
+  },
+  {
+    "name": "deleted-style-recovery404-no-recreate-or-rebase",
+    "pass": true
+  },
+  {
+    "name": "native-restart-old-version412-explicit-rebase-recovers",
+    "pass": true
+  },
+  {
+    "name": "private-content-not-persisted-and-placeholder-blocks-save",
+    "pass": true
+  },
+  {
+    "name": "workspace-style-guarded-save200",
+    "pass": true
+  },
+  {
+    "name": "new-style-name-and-content-recovery-guarded-create201",
+    "pass": true
+  },
+  {
+    "name": "readonly-recovered-editor-write403",
+    "pass": true
+  },
+  {
+    "name": "restored-sld-comparison-light-dark-mobile",
+    "pass": true
+  }
+]

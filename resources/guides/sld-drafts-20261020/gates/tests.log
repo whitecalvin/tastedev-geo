@@ -1,0 +1,479 @@
+▶ alert rules
+  ✔ measures error rate and response time between two reads (0.959ms)
+  ✔ checks settings and webhook addresses (27.1428ms)
+  ✔ fires once, sends the webhook, and resolves when the value drops (1.6527ms)
+✔ alert rules (30.9473ms)
+▶ announcement memory
+  ✔ lists every announcement urgent first, then update, then info in server order (1.7757ms)
+  ✔ treats any remembered id as dismissed (urgent only gets there through more info) (0.2592ms)
+  ✔ serves images through the app server with a cache key that follows the image (0.5057ms)
+  ✔ counts unread as neither read nor dismissed from the strip (0.2002ms)
+  ✔ marks everything read keeping at most 50 ids (0.3156ms)
+  ✔ forgets a dismissed id so the strip shows it again (0.1739ms)
+  ✔ names the bell with the unread count (0.1739ms)
+  ✔ formats the period in local time (1.7233ms)
+✔ announcement memory (6.4002ms)
+▶ administrator password change storage
+  ✔ uses the installer hash until a changed hash is stored, then the stored one (110.8676ms)
+  ✔ ignores an unreadable or malformed stored file and falls back to the installer hash (3.8318ms)
+  ✔ refuses relative paths and anything that is not a password hash (0.3602ms)
+  ✔ accepts the same hash written with ":" for development .env files (99.5047ms)
+  ✔ checks the new password in Korean (20.4273ms)
+  ✔ ties sessions to the password so a change ends the earlier ones (1.2103ms)
+✔ administrator password change storage (237.8959ms)
+▶ administrator password hashing
+  ✔ verifies the password without accepting a different value (81.7209ms)
+  ✔ compares administrator identifiers without direct string comparison (0.5149ms)
+✔ administrator password hashing (88.7053ms)
+▶ administrator sessions
+  ✔ round-trips an encrypted payload and rejects tampering (2.1421ms)
+  ✔ rejects expired sessions (0.3707ms)
+✔ administrator sessions (2.7247ms)
+▶ authentication navigation
+  ✔ allows only internal non-authentication return paths (0.2957ms)
+✔ authentication navigation (0.4115ms)
+✔ keeps domain and localhost browsers on their own origin with a relative auth Location (3.2834ms)
+✔ refuses external and protocol-relative auth redirect destinations (0.4833ms)
+▶ backup
+  ✔ bundles the catalog and connections without secrets or the built-in connection (3.1007ms)
+  ✔ reads its own bundle and a bare server state document, and rejects others (0.4888ms)
+  ✔ counts the catalog and skips connections whose names exist (0.4743ms)
+✔ backup (5.1993ms)
+▶ bulk actions
+  ✔ only groups items of one kind (0.8162ms)
+  ✔ builds delete and default-style requests for the admin API (1.3521ms)
+  ✔ lists workspace styles first, then global ones, without duplicates (12.2253ms)
+✔ bulk actions (15.4836ms)
+▶ catalog bundle diff
+  ✔ tells missing, changed, same and extra apart across server kinds (5.1678ms)
+  ✔ picks the chosen items with only the dependencies the target lacks (1.4341ms)
+✔ catalog bundle diff (8.1299ms)
+▶ settings beyond the catalog
+  ✔ maps service settings, including GeoServer's abstrct spelling (2.0649ms)
+  ✔ round-trips a gridset between TASTEGEO JSON and GWC XML (1.3903ms)
+  ✔ refuses gridsets TASTEGEO cannot draw (0.6461ms)
+  ✔ carries tile cache expiry both ways and quota only to TASTEGEO (0.5729ms)
+  ✔ reads and writes GeoServer data access rules (11.4769ms)
+✔ settings beyond the catalog (17.6444ms)
+▶ catalog bundle import
+  ✔ blocks a GeoServer PostGIS store on TASTEGEO until a secret reference is given (4.2444ms)
+  ✔ writes a GeoServer bundle into TASTEGEO in dependency order (4.1821ms)
+  ✔ writes a TASTEGEO bundle into GeoServer with connection entries (1.6453ms)
+  ✔ skips or overwrites what already exists (1.1127ms)
+  ✔ blocks mixed-workspace groups on TASTEGEO and skips children of a failed store (1.1436ms)
+✔ catalog bundle import (13.6764ms)
+▶ TASTEGEO replay fixture
+  ✔ matches what the import writes (35.5661ms)
+✔ TASTEGEO replay fixture (35.7269ms)
+▶ settings beyond the catalog on import
+  ✔ takes data rules into a TASTEGEO that serves /rest/security/acl/layers (2.3591ms)
+  ✔ writes services, gridsets and tile policies into TASTEGEO, and blocks data rules on an old one (1.4025ms)
+  ✔ writes a TASTEGEO bundle's extras into GeoServer: GWC XML, expiry only, rules (1.2416ms)
+✔ settings beyond the catalog on import (5.4043ms)
+▶ import snapshots
+  ✔ captures what an overwrite changes and records what it creates (10.3366ms)
+  ✔ undoes: deletes what was created (dependents first), then restores the rest (2.4193ms)
+  ✔ reports changes since the snapshot (1.9098ms)
+  ✔ keeps snapshots on disk, newest first, per connection (352.2324ms)
+✔ import snapshots (368.2851ms)
+▶ bundle root of a tree node
+  ✔ maps catalog nodes and leaves folders out (1.9904ms)
+✔ bundle root of a tree node (2.94ms)
+▶ catalog bundle
+  ✔ reads GeoServer and TASTEGEO store documents without secrets (1.9507ms)
+  ✔ exports a whole GeoServer with styles, stores, types, layers and groups (16.7833ms)
+  ✔ exports one layer with its resource, store and styles, and retargets it to another workspace (3.5762ms)
+  ✔ keeps going when a read fails and checks bundle files (1.7842ms)
+✔ catalog bundle (25.5083ms)
+✔ draft storage separates accounts and cannot adopt legacy unowned editors (1.1713ms)
+✔ persisted drafts redact structured private values while preserving live edits and version binding (1.6371ms)
+✔ incomplete JSON and credential addresses cannot leak private input into persisted text (0.266ms)
+▶ thematic classification
+  ✔ builds the sldService query and refuses bad input (1.2504ms)
+  ✔ lists attributes with numeric ones first and reads results (12.4924ms)
+✔ thematic classification (14.9759ms)
+▶ TasteGeo server client
+  ✔ rejects non-root-relative and cross-origin paths (8.6087ms)
+  ✔ adds authorization only to the server-side upstream call (4.6454ms)
+  ✔ does not contact any server before a connection is chosen (1.3646ms)
+  ✔ redacts credential-bearing upstream error text (22.3428ms)
+✔ TasteGeo server client (38.4435ms)
+▶ server compare
+  ✔ flattens documents and lists differing paths, ignoring addresses (13.2417ms)
+  ✔ reads WFS hits, bounds and layer lists from both servers (0.5906ms)
+  ✔ draws both maps over one extent and counts differing pixels (0.7093ms)
+✔ server compare (15.7888ms)
+▶ data upload
+  ✔ picks the REST upload by file kind and names the store after the file (1.4809ms)
+✔ data upload (2.5441ms)
+✔ keeps renewal stable while separating users and identity providers (1.3667ms)
+✔ explicit field discard is confined to the authenticated account, tab and selected conflicts (0.4491ms)
+✔ isolates account, connection, layer and form state without ambiguous delimiters (0.17ms)
+▶ data extract
+  ✔ checks requests and writes a stored gs:Download (1.5428ms)
+✔ data extract (2.6092ms)
+▶ feature download
+  ✔ asks WFS GetFeature for the chosen format and names the file after the layer (1.05ms)
+✔ feature download (1.929ms)
+▶ feature editing save and concurrent changes
+  ✔ accepts omitted zero totals but checks that every requested edit was saved (2.558ms)
+  ✔ does not accept a truncated or unrelated transaction response as a saved edit (0.6276ms)
+  ✔ does not accept unsafe counts or duplicate totals (0.3557ms)
+  ✔ detects a small numeric attribute change while tolerating map coordinate rounding (1.9011ms)
+✔ feature editing save and concurrent changes (6.7635ms)
+▶ feature editing
+  ✔ allows generated nonnullable IDs to be omitted and rejects explicit generated edits (3.4726ms)
+  ✔ reads the editable schema from DescribeFeatureType (0.8678ms)
+  ✔ merges pending changes per feature and undoes them (0.6529ms)
+  ✔ shows loaded features with the pending changes applied (0.5793ms)
+  ✔ checks values against the schema (0.8179ms)
+  ✔ writes one WFS 2.0 Transaction with GML 3.2 geometries (1.1679ms)
+  ✔ reads the transaction response and server errors (1.57ms)
+  ✔ finds features changed on the server since they were read (0.4936ms)
+✔ feature editing (11.0935ms)
+✔ maps thrown HTTP409 to blocked and other lookup failures to unavailable (1.4192ms)
+✔ a missing result stays unconfirmed without any execute callback or retry (26.0368ms)
+✔ compares without mutation and rebases only explicitly selected changes on current originals (2.157ms)
+✔ rejects missing, duplicate and unknown selections; maintenance endpoints require admin (0.6508ms)
+▶ durable edit intent admission
+  ✔ preserves the first complete binding across concurrent retries and process-level reloads (372.5606ms)
+  ✔ refuses another account or changed target/body without overwriting the first binding (530.955ms)
+  ✔ requires an explicit absolute storage contract (0.9377ms)
+✔ durable edit intent admission (907.7993ms)
+▶ restore fencing and private operation inspection
+  ✔ refuses generation replacement and legacy admission without changing bytes (569.7729ms)
+  ✔ lists and reads only this account and target without exposing XML in the list (594.712ms)
+✔ restore fencing and private operation inspection (1165.1844ms)
+▶ protected feature save
+  ✔ rejects invalid IDs and geometry as input errors before acquiring a lease (2.2493ms)
+  ✔ locks before comparing and carries the lease to the single transaction (36.4955ms)
+  ✔ rejects a changed original without writing and releases its lease (1.9532ms)
+  ✔ explicit overwrite still acquires the lease (1.6408ms)
+  ✔ overwrite cannot turn a deleted target into a partial batch success (1.1386ms)
+  ✔ does not fall back to unlocked writes when locking is unsupported or malformed (0.8503ms)
+  ✔ releases after a failed transaction (0.8015ms)
+  ✔ reports locking refusal without attempting an unprotected write (0.3503ms)
+  ✔ releases after an upstream requery exception (1.1338ms)
+  ✔ inserts need no existing-feature lease and XML identifiers remain validated (0.9187ms)
+✔ protected feature save (49.2318ms)
+▶ recoverable save result lookup
+  ✔ returns committed results before taking a new lock or comparing changed source rows (0.6933ms)
+  ✔ only an explicit pending response permits a new mutation (0.8794ms)
+  ✔ does not write when receipt lookup is unavailable or unauthorized (0.353ms)
+  ✔ rejects a truncated or wrong-count stored result without repeating the transaction (0.4091ms)
+✔ recoverable save result lookup (2.6458ms)
+▶ first password hint
+  ✔ shows the command for the server operating system while the first password is in use (1.7746ms)
+  ✔ hides once the password changed or outside an installed package (0.2328ms)
+✔ first password hint (3.3906ms)
+▶ tile gridsets
+  ✔ reads gridset lists and documents (1.774ms)
+  ✔ checks gridset input like the server (0.6651ms)
+  ✔ opens gridset changes through the proxy (0.3565ms)
+✔ tile gridsets (4.0341ms)
+▶ service health routes
+  ✔ reports the Admin process as live without an upstream request (6.0945ms)
+  ✔ reports ready only after the TasteGeo server is ready (4.7772ms)
+  ✔ fails closed without forwarding upstream error details (2.9587ms)
+✔ service health routes (15.4702ms)
+▶ screen languages
+  ✔ has the same 25 languages as TASTEFILES and a catalog for each translation (146.7753ms)
+  ✔ picks the language from the cookie, then the browser (0.693ms)
+  ✔ fills placeholders and plural forms, falling back to the Korean source (29.9723ms)
+✔ screen languages (178.5752ms)
+▶ SSO (JWT) settings
+  ✔ reads, checks and writes settings (1.95ms)
+  ✔ turns role map lines into a map and back (0.3828ms)
+✔ SSO (JWT) settings (3.3669ms)
+▶ layer detail
+  ✔ reads TASTEGEO and GeoServer layer documents (1.7831ms)
+  ✔ turns a GeoJSON sample into an attribute table (0.6789ms)
+  ✔ links to the detail screen (0.2549ms)
+✔ layer detail (4.1508ms)
+▶ layer dimensions
+  ✔ reads time and elevation values with their defaults from WMS capabilities (9.987ms)
+✔ layer dimensions (10.7047ms)
+▶ layer group members
+  ✔ reads TASTEGEO and GeoServer layer group documents (2.0042ms)
+  ✔ places, moves and removes members (0.5781ms)
+  ✔ writes the document each server expects (0.4521ms)
+✔ layer group members (4.3808ms)
+▶ layer statistics
+  ✔ reads averages, maxima and cache hit rates (1.8686ms)
+  ✔ sorts busy, slow, failing and poorly cached layers first (15.3344ms)
+✔ layer statistics (18.4177ms)
+▶ Prometheus parser
+  ✔ ignores comments and malformed values while aggregating labels (1.8671ms)
+✔ Prometheus parser (3.0477ms)
+▶ migration check
+  ✔ reads GeoServer connection parameters and data_dir relative paths (1.2991ms)
+  ✔ classifies stores, groups and styles like the TASTEGEO importer (1.9459ms)
+  ✔ reads REST lists and counts verdicts (0.3225ms)
+✔ migration check (4.7169ms)
+▶ monitor
+  ✔ reads labelled Prometheus samples (2.8908ms)
+  ✔ turns two snapshots into rates, error share, latency and cache hits (1.0933ms)
+  ✔ keeps a bounded series and picks a readable axis (0.3644ms)
+✔ monitor (5.5293ms)
+▶ OGC API screen
+  ✔ reads links, collections and styles from the API documents (1.8666ms)
+✔ OGC API screen (2.8383ms)
+▶ SSO signature key policy
+  ✔ rejects an EC signature labeled as RSA (3.1851ms)
+  ✔ honors the algorithm and operations declared by the identity provider key (5.8799ms)
+✔ SSO signature key policy (10.9359ms)
+▶ sso (OpenID Connect)
+  ✔ is off until issuer, client and redirect are set (2.8277ms)
+  ✔ accepts only a correctly signed id_token for this client, issuer and nonce (45.6246ms)
+  ✔ maps groups or nested roles to the strongest role, or refuses (0.6463ms)
+  ✔ seals the short-lived state cookie and exchanges the code with PKCE (46.8751ms)
+✔ sso (OpenID Connect) (97.7841ms)
+▶ operating system language
+  ✔ reads the admin setting, locale variables, Linux locale files and the system locale (1.5993ms)
+  ✔ puts the chosen language first, then the operating system, then the browser (0.4094ms)
+✔ operating system language (3.4245ms)
+▶ request log
+  ✔ hides secrets in logged request bodies (2.2296ms)
+  ✔ hides authentication keys in logged addresses and bodies (1.1972ms)
+✔ request log (4.7942ms)
+▶ property panel
+  ✔ reads the catalog resource behind a tree node address (1.2935ms)
+  ✔ flattens a REST document into rows (18.0321ms)
+✔ property panel (19.585ms)
+▶ map printing
+  ✔ lays out the map frame like the server (1.8881ms)
+  ✔ fits the frame to the map or sizes it at the chosen scale (0.611ms)
+  ✔ checks the options and writes the server document (30.0921ms)
+✔ map printing (33.8155ms)
+✔ rejects credentials/path injection and produces PostGIS reference/SLD requests (2.4719ms)
+✔ persists account/connection isolation and refuses overlapping cross-worker leases (449.3485ms)
+✔ durably records intent before dispatch and resumes failed step without repeating completed writes (1.9947ms)
+✔ never adopts existing or ambiguous resources and detects edits to completed resources (0.4288ms)
+✔ refuses unprotected layer updates and sends the read ETag on protected updates (0.6806ms)
+✔ recovers successful create readback without a second POST (1.0815ms)
+✔ does not report a failed map verification as applied or repeat prior catalog writes (1.146ms)
+✔ detects hidden datastore changes even when the redacted JSON body is identical (0.7659ms)
+✔ reuses the durable operation key after a committed response disappears; no duplicate create (1.5002ms)
+✔ never sends a mutation when intent cannot be saved (0.6012ms)
+✔ refuses changed readback after a committed operation instead of adopting it (3.3126ms)
+✔ recovers only dead same-host leases and refuses live, foreign and unverifiable leases (1781.2256ms)
+✔ binds operator actions to the status account, full connection, layer and revision (1.6521ms)
+✔ rejects malformed or missing tokens without a comparison exception (0.3812ms)
+✔ reports changed, missing and foreign restore targets without displaying row contents (2.3974ms)
+✔ every failed consistency result gives a concrete action and keeps writes closed (0.5881ms)
+✔ catalog and missing registration are reported without row contents or credentials (0.3705ms)
+✔ accepts only a bounded complete public recovery set (2.9699ms)
+✔ restores progress from durable confirmation, generation and check state (0.3358ms)
+▶ catalog forms
+  ✔ reads form values from REST documents (1.9005ms)
+  ✔ reads and writes time and elevation next to a SQL view (1.8607ms)
+  ✔ writes only its own paths and keeps the rest of the document (0.3958ms)
+  ✔ reads and writes SQL views (GeoServer virtual tables) in feature type metadata (1.4193ms)
+  ✔ takes the SQL view out of the form for a preview run (0.4217ms)
+  ✔ checks names, addresses, coordinate systems and choices (0.5962ms)
+✔ catalog forms (8.42ms)
+▶ resource paths
+  ✔ encodes every dynamic segment (1.2989ms)
+  ✔ uses the raw SLD suffix only when explicitly requested (0.2634ms)
+  ✔ extracts the exact Rust REST wrapper (1.0643ms)
+✔ resource paths (4.002ms)
+▶ REST help contracts
+  ✔ binds every executable sample to a registered native route and method (10.64ms)
+  ✔ allows viewer reads but refuses mutations and unsupported methods/targets (1.5822ms)
+  ✔ encodes valid resource names and rejects traversal, URL and shell injection (2.4695ms)
+  ✔ redacts nested credentials, GeoServer key/value entries and partial JSON (0.7645ms)
+  ✔ uses environment placeholders instead of any connection secret in curl (0.2167ms)
+✔ REST help contracts (16.9742ms)
+▶ operator roles
+  ✔ needs viewer to read, editor to change the catalog and admin for connections, control and accounts (2.0315ms)
+✔ operator roles (3.2568ms)
+▶ operator accounts
+  ✔ stores accounts next to the credentials file and rejects clashing names (14.7707ms)
+✔ operator accounts (14.977ms)
+▶ audit trail
+  ✔ keeps what was sent with secrets hidden and long bodies cut (0.9808ms)
+  ✔ appends JSONL, reads newest first and keeps secrets out of targets (81.7247ms)
+✔ audit trail (83.0066ms)
+▶ mutation validation
+  ✔ accepts only the documented danger confirmations (3.4774ms)
+  ✔ requires the exact resource wrapper (2.9321ms)
+  ✔ rejects non-SLD style text (1.0614ms)
+  ✔ rejects resource names that could alter an upstream path or query (26.2431ms)
+✔ mutation validation (35.1572ms)
+▶ server log
+  ✔ parses the /admin/logs page and skips broken lines (1.1597ms)
+  ✔ asks only what changed and lets through only known query keys (0.87ms)
+  ✔ appends new lines once and keeps a bounded view (1.2445ms)
+✔ server log (4.5609ms)
+✔ selection commits only after cookie-writing response completes (2.4392ms)
+✔ A -> B -> A serializes the final A cookie write, suppressing intermediate navigation (6.7419ms)
+✔ queued requests coalesce to the most recent target and page (2.3284ms)
+✔ lost response restores baseline before returning the old page to use (13.5755ms)
+✔ failure after intermediate success restores the original baseline (1.713ms)
+✔ failed rollback blocks stale data and a subsequent selection can recover (1.1407ms)
+✔ initial unselected connection restores a cleared cookie (1.1427ms)
+✔ a choice made during rollback waits for that cookie write before continuing (1.3729ms)
+▶ server object tree
+  ✔ starts with the connection pages and folders, and lists services and system pages without asking the server (3.1606ms)
+  ✔ lists workspaces sorted and unique, then the folders under one workspace (16.3996ms)
+  ✔ opens stores into feature types and keeps names with slashes in their own segment (1.7044ms)
+  ✔ lists global styles from /rest/styles under the styles folder (1.3305ms)
+  ✔ opens a layer group into its members, marked for drag and drop (40.6904ms)
+  ✔ treats layers, styles and layer groups as leaves (20.3916ms)
+  ✔ refuses unknown or malformed paths (2.7833ms)
+  ✔ builds catalog links with only the given scope (0.3052ms)
+✔ server object tree (89.0566ms)
+▶ server connection addresses
+  ✔ keeps a path prefix such as /geoserver and never leaves it (1.7781ms)
+  ✔ accepts only clean http(s) addresses in the form (7.3512ms)
+  ✔ checks health on the paths each kind has (0.9487ms)
+✔ server connection addresses (11.4261ms)
+▶ server connection store
+  ✔ lists the admin.env server first and cannot remove it (2.4695ms)
+  ✔ refuses built-in writes and preserves existing overrides across other connection edits (431.0925ms)
+  ✔ exports only public fields and strips credentials from legacy addresses (0.7707ms)
+  ✔ adds, updates (keeping a blank secret) and removes connections, encrypting secrets at rest (120.7771ms)
+  ✔ copies a connection with its secret and a fresh unique name, including the built-in one (149.6653ms)
+  ✔ refuses to add when no file is configured (0.4331ms)
+  ✔ cannot open a secret sealed with another session secret (0.6281ms)
+✔ server connection store (706.4933ms)
+▶ connection test
+  ✔ reports a reachable GeoServer with its version, and an authentication refusal clearly (7.3958ms)
+✔ connection test (7.5705ms)
+▶ service control
+  ✔ is off unless the package turns it on, and checks the service name (2.3365ms)
+  ✔ builds fixed commands without a shell (0.5077ms)
+  ✔ reads systemctl show and sc queryex (2.857ms)
+  ✔ enables only actions that make sense now (0.3214ms)
+✔ service control (7.572ms)
+✖ SLD recovery retains original baseline/version and validates exact owner/server/route/mode (5.5728ms)
+✔ SLD draft parsing rejects legacy/raw, malformed and incomplete values (0.609ms)
+✖ SLD persistent copy removes recognizable private content and enforces storage budget (1.1903ms)
+▶ sld editor
+  ✔ ships four templates that pass the quick check and name the style safely (3.1701ms)
+  ✔ checks names and SLD text before sending (0.7631ms)
+  ✔ links to the editor for workspace, global and new styles (0.2705ms)
+✔ sld editor (5.3891ms)
+▶ sld formatting
+  ✔ spreads a one-line SLD into indented lines and keeps value elements on one line (1.1912ms)
+✔ sld formatting (1.5859ms)
+▶ store wizard
+  ✔ keeps file paths inside the data directory (1.6296ms)
+  ✔ builds TASTEGEO documents: env variable name for PostGIS, file URL for files (1.3858ms)
+  ✔ builds GeoServer documents with connectionParameters entries (0.3931ms)
+  ✔ checks each step before sending (32.1954ms)
+  ✔ prepares publish rows and requests (0.5872ms)
+  ✔ reads TASTEGEO and GeoServer directory listings (0.4062ms)
+✔ store wizard (37.9661ms)
+▶ style formats
+  ✔ tells MBStyle JSON from SLD (0.7918ms)
+  ✔ accepts SLD or MBStyle as a style payload (2.5498ms)
+✔ style formats (4.3509ms)
+✔ object and array fallbacks and setters remain stable across renders until stored (71.3795ms)
+✔ 응답을 읽고 서버 순서를 지킨다 (2.8302ms)
+✔ 잘못된 입력은 버린다 (10.4304ms)
+✔ 최대 5건 (0.4846ms)
+✔ 앱 25개 언어를 API 언어로 (0.4948ms)
+✔ 요청 주소에는 제품과 언어만 (1.3184ms)
+✔ 닫은 공지는 최근 50개 (1.3925ms)
+✔ 긴급이 먼저, 긴급은 닫을 수 없다 (0.3996ms)
+✔ 가져오기 실패는 조용히 빈 목록 (1.7927ms)
+✔ 서버 캐시는 5분 (30.8162ms)
+✔ 띠: 긴급 먼저 · 닫기 없음 · 자세히 보기 링크 · 1/3 (24.4638ms)
+✔ 띠: 닫은 업데이트는 빠지고 안내에는 닫기가 있다, 없으면 그리지 않는다 (1.7134ms)
+✔ 띠: 긴 본문은 더 보기, 문구는 앱이 넘긴다 (1.4145ms)
+✔ 방식 · 이미지 읽기: 모르는 방식은 banner, 상대 이미지는 기준 호스트, 이미지가 없으면 imageOnly 아님 (0.585ms)
+✔ 방식별 고르기: 띠 · 토스트 3건, 팝업 · 아래 띠는 가장 최근 1건, 뺀 자리는 채우지 않는다 (5.7947ms)
+✔ 누름 규칙: 긴급 ✕ 는 이번 실행만, 자세히 보기는 읽음 + 다시 안 띄움, 팝업은 오늘 하루 (47.9586ms)
+✔ 이미지 받기: png · jpeg · webp 만, 2MB 까지, 실패는 null (49.214ms)
+✔ 띠: session 을 넘기면 긴급에도 닫기, 넘기지 않으면 예전 그대로 (3.2475ms)
+✔ 띠: imageSrc 를 넘기면 작은 그림, imageOnly 면 그림만(제목은 대체 글, 링크는 그림 전체) (3.3725ms)
+✔ 나눔: announcements.ts 는 React 없이 순수, announcements-view.ts 는 "use client" 로 시작 (1.3233ms)
+✔ React 없는 서버 공지 계약이 공통 원본과 같다 (0.7804ms)
+▶ tile cache
+  ✔ opens only the GeoWebCache paths the screen needs (1.3484ms)
+  ✔ reads and builds the layer expiry and quota (TASTEGEO) (1.2925ms)
+  ✔ reads cached layers, layer settings and seed tasks in either shape (28.9266ms)
+  ✔ builds seed and truncate requests and checks their input (0.9816ms)
+  ✔ reads parameter filters (WMTS dimensions) and sends the chosen values (0.4211ms)
+  ✔ turns several chosen dimension values into one seed per combination (0.344ms)
+✔ tile cache (35.1327ms)
+▶ tile packages
+  ✔ checks export requests (1.1018ms)
+  ✔ reads the package list and names files (1.0476ms)
+✔ tile packages (3.32ms)
+▶ vector tile preview
+  ✔ finds the MVT format and builds the tile template (0.9031ms)
+  ✔ turns z/x/y into a WMTS GetTile and refuses tiles outside the matrix (0.5119ms)
+✔ vector tile preview (2.4897ms)
+▶ workspace tabs
+  ✔ keys tabs by connection and address, without ?action= (2.8095ms)
+  ✔ opens every screen in a new tab, reuses an open one, and drops the oldest clean tab past 24 (1.3989ms)
+  ✔ closes others, right, left, saved and all from the tab menu (0.8275ms)
+  ✔ names tabs from the address (0.6879ms)
+✔ workspace tabs (7.1556ms)
+▶ application connection tabs
+  ✔ uses one global management key, while summaries and catalogs retain owners (0.3399ms)
+  ✔ migrates and merges legacy management tabs, preserving active, pinned and dirty state (0.4216ms)
+✔ application connection tabs (0.9974ms)
+▶ WPS documents
+  ✔ reads processes and their inputs (3.8012ms)
+  ✔ writes Execute requests and reads exceptions (0.9215ms)
+  ✔ asks for a stored execution and reads its status documents (1.118ms)
+  ✔ reads the execution list and checks ids (0.5282ms)
+✔ WPS documents (7.6019ms)
+▶ XML highlight
+  ✔ colours tags, attributes, values and comments without changing the text (1.6902ms)
+  ✔ keeps unfinished input intact while typing (0.384ms)
+✔ XML highlight (3.1343ms)
+ℹ tests 286
+ℹ suites 71
+ℹ pass 284
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7134.8052
+
+✖ failing tests:
+
+test at tests\sld-draft.test.ts:1:406
+✖ SLD recovery retains original baseline/version and validates exact owner/server/route/mode (5.5728ms)
+  AssertionError [ERR_ASSERTION]: Expected "actual" to be strictly unequal to:
+
+  'tastegeo-admin.edit:["alice","native||/admin/catalog/styles/edit?name=roads","sld.editor.v1"]'
+      at TestContext.<anonymous> (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\tests\sld-draft.test.ts:13:12)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.start (node:internal/test_runner/test:1003:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'tastegeo-admin.edit:["alice","native||/admin/catalog/styles/edit?name=roads","sld.editor.v1"]',
+    expected: 'tastegeo-admin.edit:["alice","native||/admin/catalog/styles/edit?name=roads","sld.editor.v1"]',
+    operator: 'notStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\sld-draft.test.ts:1:1148
+✖ SLD persistent copy removes recognizable private content and enforces storage budget (1.1903ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + undefined
+  - '[비밀 값 재입력 필요]'
+
+      at TestContext.<anonymous> (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\tests\sld-draft.test.ts:23:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: '[비밀 값 재입력 필요]',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,27 @@
+{
+  "inputManifest": "../catalog-drafts-20261020/source-inputs.json",
+  "matchedNativeSha256": "138e22d55bfc196979be646303a27261f927d57dc7adfd1af52f95c3d1bb0d2c",
+  "debugUniquePass": 1014,
+  "releasePass": 1014,
+  "ignoredEach": 28,
+  "behaviorSourceChanged": false,
+  "metadataDifferences": [
+    {
+      "path": "Cargo.lock",
+      "beforeSha256": "8f163d969b6ed7671bd2fccb525b3b52489d706721ac0db0b92534e832a1befb",
+      "currentSha256": "ed860dc2bdcbdeca3c60e0bad9edd073dfed0105c90ab6de667c603e696d71a4",
+      "difference": "internal product versions0.2.15 ->0.2.16 only; dependencies unchanged"
+    },
+    {
+      "path": "Cargo.toml",
+      "beforeSha256": "2f4e7a5459d19da613152a0f47afd5c5d1a2910527a9126f59a097f0720fa8d0",
+      "currentSha256": "04cb8c24c5f5be82f33d34369dc7d4d68dad31fa3d42ec76a52d4cf144ae8fea",
+      "difference": "internal product versions0.2.15 ->0.2.16 only; dependencies unchanged"
+    }
+  ],
+  "nativeRuntimeVersion": "0.2.15",
+  "native016Qualification": false,
+  "verifiedRawLogs": 10,
+  "checkedRustInputs": 133,
+  "exactRustInputMatches": 131
+}

@@ -1,5 +1,7 @@
 # 공통 카탈로그 편집 초안 복구 계약
 
+전용 SLD 편집기의 후속 구현은 [별도 계약](SLD_DRAFT_RECOVERY.ko.md)을 따른다. 아래는 공통 ResourceManager 계약의 범위다.
+
 ## 적용 범위
 
 ResourceManager를 공유하는 일반 카탈로그 편집창에 적용한다. 네임스페이스 양식/JSON UI와 실제 Native API의 워크스페이스 생성·SLD 원문 저장 경로를 검증했다. 전용 SLD 편집기, 다단계 발행 마법사, 일괄 작업은 이 초안 UI 전환의 대상이 아니다. 모든 리소스 유형의 실제 CRUD를 검증했다는 뜻도 아니다.
