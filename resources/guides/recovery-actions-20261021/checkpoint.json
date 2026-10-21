@@ -1,0 +1,117 @@
+{
+  "status": "DEV_VERIFIED",
+  "baseCommit": "70614a35dbc7bec3b105b9a45a8449cbe6726b08",
+  "uncommitted": true,
+  "adminVersion": "0.2.19",
+  "nativeVersion": "0.2.15",
+  "buildId": "O1AuGn98EeXwM-rAQOVyE",
+  "adminEntrySha256": "268534df19956ebf12c7142ab485522e99f69bf00a75d53e21b68f47e19b991c",
+  "nativeSha256": "138e22d55bfc196979be646303a27261f927d57dc7adfd1af52f95c3d1bb0d2c",
+  "unitTestsUnique": 301,
+  "browserCasesUnique": 17,
+  "initialBuildAcceptedCases": 11,
+  "finalBuildAcceptedCases": 6,
+  "gates": [
+    {
+      "name": "actual-final-loader",
+      "exit": 1,
+      "sha256": "a1d792291dded1628b89bc03908a8ab2a9d3504537fd237fe37846e012ade1f7",
+      "rawSha256": "8d32887b7c040b7920b5529acaf98d612f1356a1a4e9bba5f2929617c69527bf"
+    },
+    {
+      "name": "actual-final",
+      "exit": 1,
+      "sha256": "de4aff64bfab15e24e2aca8a605429a8c48da365b5e575fb4f05b0476c5aa4bc",
+      "rawSha256": "0fe3ef2e00e1d3fcfeca1dab3a73d8130aab9adeed77812e2f57cbaff4db23da"
+    },
+    {
+      "name": "actual-observe",
+      "exit": 0,
+      "sha256": "e7b4e7c30655eaf9065db944192f6ecbd4a99a455b3ff195d6f07964d8c114ed",
+      "rawSha256": "e7b4e7c30655eaf9065db944192f6ecbd4a99a455b3ff195d6f07964d8c114ed"
+    },
+    {
+      "name": "actual-publication-final",
+      "exit": 1,
+      "sha256": "6332a2c23c9250503464527bd9d8c2affa840749255cd01a7c694eeb50916141",
+      "rawSha256": "c687ff934047a3b698bebeaa51e89320c2196a4e499504a935b0636345c48384"
+    },
+    {
+      "name": "actual-remaining",
+      "exit": 0,
+      "sha256": "1ccb9624802669980d78382451f68dce0de1c1c4f37f61edba045502a4767bff",
+      "rawSha256": "1ccb9624802669980d78382451f68dce0de1c1c4f37f61edba045502a4767bff"
+    },
+    {
+      "name": "actual-start",
+      "exit": 1,
+      "sha256": "86ff41b70837cec5877553510c3bdc1477b3a78f75e6923b6be9b774d618d789",
+      "rawSha256": "0b85d2483d4445aebfe693b99ad4b7acb4d96d6e8faeeced1b446a2f1bdf7c4d"
+    },
+    {
+      "name": "actual",
+      "exit": 1,
+      "sha256": "c45b7267d7a9842b6cec321d34b8ff9d8e8f36bc4a6e7701fcaa9eee8ac769dc",
+      "rawSha256": "5c0d0914b5d4139483da8aa96dc26c3e70acf0b0bcc7e05fd1aa5b88e5bdf1e2"
+    },
+    {
+      "name": "build-final",
+      "exit": 0,
+      "sha256": "1facb47b7b8cc8e84c701496ba9ab620e1819ee7b618ff52656fb327ba3de89c",
+      "rawSha256": "85bbfd6b4e4d92249d2784e6deeaab9baee841732fba011a9fd338a518018fb6"
+    },
+    {
+      "name": "build",
+      "exit": 0,
+      "sha256": "001617bb06c26771b4a54b39b464e3132e53ad6e7d16b20c4fb671f4008f022e",
+      "rawSha256": "2de0aac281e08d6012b146dd965d9ac5b359ad34c78b8f12db5ca541b0ef710a"
+    },
+    {
+      "name": "changed-lint",
+      "exit": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "changed-unit",
+      "exit": 0,
+      "sha256": "726c71b21bd8ce694f14e7c2a885a7006e387cd33507374bd6215812a3cd2e07",
+      "rawSha256": "726c71b21bd8ce694f14e7c2a885a7006e387cd33507374bd6215812a3cd2e07"
+    },
+    {
+      "name": "lint",
+      "exit": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "postgis-start",
+      "exit": 0,
+      "sha256": "5c01a682d3bd0d7795816f7e3828aed5303fd1d64dfb80b0aa668d1226c28144",
+      "rawSha256": "5c01a682d3bd0d7795816f7e3828aed5303fd1d64dfb80b0aa668d1226c28144"
+    },
+    {
+      "name": "server-unit",
+      "exit": 0,
+      "sha256": "27fd624cc1826e13813d0c9e7e852e68654618e1841bc6fff8412286ec41bb50",
+      "rawSha256": "27fd624cc1826e13813d0c9e7e852e68654618e1841bc6fff8412286ec41bb50"
+    },
+    {
+      "name": "unit",
+      "exit": 0,
+      "sha256": "6afd53614479f17b740d1380b455bc66e51a0e729890c1cd32de90f5b0dba869",
+      "rawSha256": "6afd53614479f17b740d1380b455bc66e51a0e729890c1cd32de90f5b0dba869"
+    }
+  ],
+  "sourceInputs": 591,
+  "artifactInputs": 6528,
+  "productionTouched": false,
+  "ports": [
+    5584,
+    6990,
+    6991,
+    3360
+  ],
+  "ownedPortsStopped": true,
+  "next": "User review; no commit/push requested"
+}

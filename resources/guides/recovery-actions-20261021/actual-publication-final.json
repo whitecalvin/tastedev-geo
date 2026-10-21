@@ -1,0 +1,17 @@
+{
+  "name": "actual-publication-final",
+  "file": "C:\\Program Files\\nodejs\\node.exe",
+  "args": [
+    "resources/verification/recovery-actions-20261021/run-final.mjs",
+    "actual-4",
+    "business-publication-final.mjs"
+  ],
+  "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo",
+  "start": "2026-10-21T00:20:22.156Z",
+  "end": "2026-10-21T00:21:39.377Z",
+  "exit": 1,
+  "sha256": "6332a2c23c9250503464527bd9d8c2affa840749255cd01a7c694eeb50916141",
+  "rawSha256": "c687ff934047a3b698bebeaa51e89320c2196a4e499504a935b0636345c48384",
+  "rawSourceLog": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-actions-20261021\\actual-publication-final.log",
+  "normalization": "auth-cookie/header redaction and whitespace only"
+}

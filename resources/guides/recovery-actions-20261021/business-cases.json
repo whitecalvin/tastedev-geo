@@ -1,0 +1,92 @@
+{
+  "pass": true,
+  "uniqueCases": 17,
+  "cases": [
+    {
+      "name": "actual-native-admin-postgis-with-original-protected",
+      "pass": true,
+      "source": "actual-2/results.json"
+    },
+    {
+      "name": "feature-response-loss-list-get-confirms-once-without-write",
+      "pass": true,
+      "source": "actual-2/results.json"
+    },
+    {
+      "name": "feature-expiry-relogin-restores-key-and-readonly-editor-reconciliation",
+      "pass": true,
+      "source": "actual-2/results.json"
+    },
+    {
+      "name": "feature-result-account-and-connection-denial",
+      "pass": true,
+      "source": "actual-2/results.json"
+    },
+    {
+      "name": "restored-feature-concurrent-modification409-keeps-winner",
+      "pass": true,
+      "source": "actual-2/results.json"
+    },
+    {
+      "name": "restored-feature-deletion-conflict-does-not-recreate",
+      "pass": true,
+      "source": "actual-2/results.json"
+    },
+    {
+      "name": "publication-native-response-loss-list-receipt-get-only",
+      "pass": true,
+      "source": "actual-2/results.json"
+    },
+    {
+      "name": "publication-relogin-preserves-id-and-finishes-original-step-without-replay",
+      "pass": true,
+      "source": "actual-2/results.json"
+    },
+    {
+      "name": "publication-completion-state-and-followup",
+      "pass": true,
+      "source": "actual-2/results.json"
+    },
+    {
+      "name": "actual-connection-switch-hides-pointers-and-other-account-record404",
+      "pass": true,
+      "source": "actual-2/results.json"
+    },
+    {
+      "name": "themes-mobile-and-original-table-unchanged",
+      "pass": true,
+      "source": "actual-2/results.json"
+    },
+    {
+      "name": "unconfirmed-lookup-never-sends-a-write",
+      "pass": true,
+      "source": "actual-3/progress.json"
+    },
+    {
+      "name": "explicit-retry-uses-original-feature-key-exactly-once",
+      "pass": true,
+      "source": "actual-3/progress.json"
+    },
+    {
+      "name": "publication-restored-concurrent-layer-change-shown-and-blocked409",
+      "pass": true,
+      "source": "actual-4/progress.json"
+    },
+    {
+      "name": "publication-explicit-current-baseline-then-completes",
+      "pass": true,
+      "source": "actual-5/results.json"
+    },
+    {
+      "name": "same-browser-account-switch-hides-cached-status-and-original-pointer",
+      "pass": true,
+      "source": "actual-5/results.json"
+    },
+    {
+      "name": "final-publication-deletion-state-remains-conflict",
+      "pass": true,
+      "source": "actual-5/results.json"
+    }
+  ],
+  "deduplication": "Initial deletion check replaced by final-build deletion evidence; prerequisite setup repetitions not counted."
+}

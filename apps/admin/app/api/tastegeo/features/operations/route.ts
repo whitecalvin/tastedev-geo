@@ -15,6 +15,7 @@ export async function GET(request: Request) {
   const user=await getAdminSession(),connection=await activeConnection();
   const reply=(body: unknown,status=200)=>Response.json(body,{status,headers:{'cache-control':'no-store'}});
   if(!user || !connection || connection.kind!=='tastegeo') return reply({message:'TASTEGEO 연결이 필요합니다.'},400);
+  if(request.headers.has('x-tastegeo-server-id') && request.headers.get('x-tastegeo-server-id')!==connection.id) return reply({message:'선택한 연결이 바뀌었습니다.'},409);
   const owner=draftOwner(user.userId,process.env.TASTEGEO_OIDC_ISSUER),target=createHash('sha256').update(JSON.stringify(connection)).digest('hex');
   const secret=process.env.TASTEGEO_ADMIN_SESSION_SECRET; if(!secret) return reply({message:'저장 복구 설정이 필요합니다.'},503);
   const params=new URL(request.url).searchParams,key=params.get('key'),layer=params.get('layer');
@@ -33,6 +34,7 @@ export async function GET(request: Request) {
     }
     if(!key) return reply(await listEditQueries(editIntentDirectory(),owner,target,params.get('after')??''));
     const query=await readEditQuery(editIntentDirectory(),key,owner,target);
+    if(layer && query.layer!==layer || params.has('generation') && query.generation!==params.get('generation')) return reply({message:'원래 저장 대상과 복구 세대를 확인하세요.'},409);
     const status=await inspectFeatureOperation(()=>tasteGeoRequest('/rest/feature-edit-operations/'+key,{method:'POST',headers:{'content-type':'application/xml','x-tastegeo-edit-owner':scope,'x-tastegeo-edit-digest':query.digest,'x-tastegeo-edit-generation':query.generation,'x-tastegeo-edit-mode':'lookup'},body:query.xml},undefined,connection));
     return reply({key,...status},status.state==='unavailable'?503:200);
   } catch(error) { if(error instanceof EditIntentError) return reply({message:error.message},error.status); return apiErrorResponse(error); }

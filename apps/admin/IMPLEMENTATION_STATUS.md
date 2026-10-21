@@ -1,5 +1,11 @@
 # TasteGeo Admin Implementation Status
 
+## Current recovery actions — 2026-10-21
+
+**DEV_VERIFIED_RECOVERY_ACTIONS** · main70614a3 + 미커밋 변경 / Admin0.2.19·Native0.2.15 실행. 피처/발행 복구 목록의 상태 조회(GET)와 후속 조치를 연결하고, 피처 결과 조회/명시적 동일 키 재시도를 분리했습니다. 발행 레이어 수정/삭제도 원래snapshot과 비교합니다. owner/연결·원래키·세대·완료단계를 보존합니다.
+
+Admin301·전체/영향lint·최종 production build/TypeScript PASS. 실제 격리 Server/Admin/PostGIS·두 Chromium17종(초기빌드11·최종6, 입력/해시별 재사용) PASS: 모두 닫기·만료/재로그인·유실 후 GET/무중복·복원 후 수정/삭제409·발행 기준 갱신·계정/연결격리·양테마/390px·원본 checksum 보존. 소유4포트 종료, 운영/설치/실제IdP/독립QA/신규Rust컴파일러·Native0.2.19 합격은 별도. 커밋·푸시 없음. [결과·근거·재사용 범위](../../resources/guides/recovery-actions-20261021/RESULT.ko.md).
+
 ## Tree hierarchy alignment — 2026-10-21
 
 DEV_VERIFIED · main41f518a + 미커밋 변경 / Admin0.2.18. 서버·분류·항목의 단계당20px, 화살표/아이콘/글자 칸을 통일하고 없음·로딩·오류를 자식 위치에 정렬했습니다. Admin296·전체lint·production build/TypeScript·실제 Chromium7 PASS. 트리/상태는 fixture이며 운영/Native/DB/설치/QA 합격이 아닙니다. 기존 스테이징 자료/변경 보존, 커밋·푸시 없음. [근거](../../resources/guides/tree-hierarchy-20261021/RESULT.ko.md).

@@ -1,0 +1,13 @@
+✔ recovery requests use only original keys, owner and connection; never a prepare or action endpoint (2.9702ms)
+✔ feature result handling preserves ambiguity and rejects invalid or mismatched completion (0.5573ms)
+✔ pending feature pointer wins regardless of storage enumeration order (1.7068ms)
+✔ publication classifies original record progress, confirmed pending receipts and all completed steps (0.4704ms)
+✔ publication blocks target changes and deleted/current unavailable resources without exposing raw messages (0.264ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1305.9413

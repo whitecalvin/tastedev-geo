@@ -148,3 +148,7 @@ hs_err_pid*.log
 # Tree hierarchy layout evidence.
 !/resources/guides/tree-hierarchy-20261021/
 !/resources/guides/tree-hierarchy-20261021/**
+
+# Feature/publication recovery action evidence.
+!/resources/guides/recovery-actions-20261021/
+!/resources/guides/recovery-actions-20261021/**

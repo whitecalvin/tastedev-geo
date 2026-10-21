@@ -1,0 +1,16 @@
+{
+  "name": "build",
+  "file": "C:\\Program Files\\nodejs\\node.exe",
+  "args": [
+    "node_modules/next/dist/bin/next",
+    "build"
+  ],
+  "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo/apps/admin",
+  "start": "2026-10-21T00:10:01.830Z",
+  "end": "2026-10-21T00:10:52.822Z",
+  "exit": 0,
+  "sha256": "001617bb06c26771b4a54b39b464e3132e53ad6e7d16b20c4fb671f4008f022e",
+  "rawSha256": "2de0aac281e08d6012b146dd965d9ac5b359ad34c78b8f12db5ca541b0ef710a",
+  "rawSourceLog": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-actions-20261021\\build.log",
+  "normalization": "auth-cookie/header redaction and whitespace only"
+}

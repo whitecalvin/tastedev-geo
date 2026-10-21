@@ -1,0 +1,17 @@
+{
+  "name": "actual-remaining",
+  "file": "C:\\Program Files\\nodejs\\node.exe",
+  "args": [
+    "resources/verification/recovery-actions-20261021/run-final.mjs",
+    "actual-5",
+    "business-remaining.mjs"
+  ],
+  "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo",
+  "start": "2026-10-21T00:22:43.733Z",
+  "end": "2026-10-21T00:23:58.775Z",
+  "exit": 0,
+  "sha256": "1ccb9624802669980d78382451f68dce0de1c1c4f37f61edba045502a4767bff",
+  "rawSha256": "1ccb9624802669980d78382451f68dce0de1c1c4f37f61edba045502a4767bff",
+  "rawSourceLog": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-actions-20261021\\actual-remaining.log",
+  "normalization": "auth-cookie/header redaction and whitespace only"
+}

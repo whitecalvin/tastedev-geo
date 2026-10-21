@@ -1,0 +1,10 @@
+[
+  {
+    "name": "unconfirmed-lookup-never-sends-a-write",
+    "pass": true
+  },
+  {
+    "name": "explicit-retry-uses-original-feature-key-exactly-once",
+    "pass": true
+  }
+]

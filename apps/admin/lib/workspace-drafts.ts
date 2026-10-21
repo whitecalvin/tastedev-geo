@@ -4,7 +4,8 @@ import { publicationProgress } from './help/publication-progress';
 
 const PREFIX = 'tastegeo-admin.edit:';
 type StorageReader = Pick<Storage, 'length' | 'key' | 'getItem'>;
-export type WorkspaceDraft = { id: string; href: string; label: string; name: string; keys: string[]; snapshots: string[]; canDiscard: boolean };
+export type RecoveryPointer = { kind: 'feature'; layer: string; key?: string; generation?: string } | { kind: 'publication'; id: string | null; targetRevision: string | null };
+export type WorkspaceDraft = { id: string; href: string; label: string; name: string; keys: string[]; snapshots: string[]; canDiscard: boolean; recovery?: RecoveryPointer };
 
 /** Read only the current owner's known editor contracts; never adopt legacy/unbound data. */
 export function workspaceDrafts(storage: StorageReader, owner: string, serverId: string): WorkspaceDraft[] {
@@ -23,12 +24,14 @@ export function workspaceDrafts(storage: StorageReader, owner: string, serverId:
       const value = JSON.parse(raw);
       if (!value || typeof value !== 'object') continue;
       let href = tab.slice(serverId.length + 1), label = '', name = '', canDiscard = true;
+      let recovery: RecoveryPointer | undefined;
       if (field === 'publication.wizard.v1' && href === 'publication') {
         const progress = publicationProgress(value, owner, serverId);
         if (!progress) continue;
         href = '/admin/catalog/publish'; label = '레이어 발행 마법사'; name = progress.config.layer;
         // Removing the only pointer to an uncertain server operation would defeat recovery.
         canDiscard = !progress.createKey && !progress.recordId;
+        recovery = { kind: 'publication', id: progress.recordId ?? progress.createKey, targetRevision: progress.targetRevision };
       } else {
         const sldRoute = href;
         if (field.startsWith('sld.editor.v1:') && href.startsWith('|')) href = href.slice(1);
@@ -55,13 +58,16 @@ export function workspaceDrafts(storage: StorageReader, owner: string, serverId:
             || field.startsWith('layerDetail.attributes.') && value.fields && value.original;
           if (!meaningful) continue;
           label = '피처 편집'; name = url.searchParams.get('name') ?? '';
+          const workspace = url.searchParams.get('workspace');
+          recovery = { kind: 'feature', layer: workspace && !name.includes(':') ? `${workspace}:${name}` : name,
+            ...(field === 'layerDetail.editSave' ? { key: value.key, generation: value.generation } : {}) };
           canDiscard = field !== 'layerDetail.editSave';
         } else continue;
       }
       const id = `${serverId}|${href}`;
       const previous = groups.get(id);
-      if (previous) { previous.keys.push(key); previous.snapshots.push(raw); previous.canDiscard &&= canDiscard; }
-      else groups.set(id, { id, href, label, name: name.slice(0, 160), keys: [key], snapshots: [raw], canDiscard });
+      if (previous) { previous.keys.push(key); previous.snapshots.push(raw); previous.canDiscard &&= canDiscard; if (recovery?.kind === 'feature' && recovery.key) previous.recovery = recovery; }
+      else groups.set(id, { id, href, label, name: name.slice(0, 160), keys: [key], snapshots: [raw], canDiscard, recovery });
     } catch { /* Corrupt/unrecognized drafts must not break or become executable navigation. */ }
   }
   return [...groups.values()].sort((a, b) => a.href.localeCompare(b.href));

@@ -1,0 +1,22 @@
+{
+  "pass": true,
+  "cases": [
+    {
+      "name": "publication-explicit-current-baseline-then-completes",
+      "pass": true
+    },
+    {
+      "name": "same-browser-account-switch-hides-cached-status-and-original-pointer",
+      "pass": true
+    },
+    {
+      "name": "final-publication-deletion-state-remains-conflict",
+      "pass": true
+    }
+  ],
+  "nativeSha256": "138e22d55bfc196979be646303a27261f927d57dc7adfd1af52f95c3d1bb0d2c",
+  "buildId": "O1AuGn98EeXwM-rAQOVyE",
+  "adminEntrySha256": "268534df19956ebf12c7142ab485522e99f69bf00a75d53e21b68f47e19b991c",
+  "productionTouched": false,
+  "mockedSuccessResponses": false
+}

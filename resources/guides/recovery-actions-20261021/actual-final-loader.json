@@ -1,0 +1,15 @@
+{
+  "name": "actual-final-loader",
+  "file": "C:\\Program Files\\nodejs\\node.exe",
+  "args": [
+    "resources/verification/recovery-actions-20261021/run-final.mjs"
+  ],
+  "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo",
+  "start": "2026-10-21T00:19:33.999Z",
+  "end": "2026-10-21T00:19:46.071Z",
+  "exit": 1,
+  "sha256": "a1d792291dded1628b89bc03908a8ab2a9d3504537fd237fe37846e012ade1f7",
+  "rawSha256": "8d32887b7c040b7920b5529acaf98d612f1356a1a4e9bba5f2929617c69527bf",
+  "rawSourceLog": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-actions-20261021\\actual-final-loader.log",
+  "normalization": "auth-cookie/header redaction and whitespace only"
+}

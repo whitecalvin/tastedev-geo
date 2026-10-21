@@ -1,0 +1,15 @@
+{
+  "initialBuild": "W96lJIUdZ3Csumbm-UWEz",
+  "finalBuild": "O1AuGn98EeXwM-rAQOVyE",
+  "changedInputsAfterFirstBrowserPass": [
+    "apps/admin/app/api/help/publication/route.ts",
+    "apps/admin/lib/workspace-recovery.ts",
+    "apps/admin/tests/workspace-recovery.test.ts"
+  ],
+  "unchangedFeatureAndClientFilesVerified": true,
+  "initialNativeSha256": "138e22d55bfc196979be646303a27261f927d57dc7adfd1af52f95c3d1bb0d2c",
+  "finalNativeSha256": "138e22d55bfc196979be646303a27261f927d57dc7adfd1af52f95c3d1bb0d2c",
+  "initialBrowserAcceptedCases": 11,
+  "finalBrowserAcceptedCases": 6,
+  "finalPublicationDeleteReplacesInitialDelete": true
+}

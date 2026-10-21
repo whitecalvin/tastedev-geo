@@ -1,0 +1,17 @@
+{
+  "name": "actual-start",
+  "file": "C:\\Program Files\\nodejs\\node.exe",
+  "args": [
+    "--import",
+    "./apps/admin/node_modules/tsx/dist/loader.mjs",
+    "resources/verification/recovery-actions-20261021/business.mjs"
+  ],
+  "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo",
+  "start": "2026-10-21T00:13:23.861Z",
+  "end": "2026-10-21T00:13:38.966Z",
+  "exit": 1,
+  "sha256": "86ff41b70837cec5877553510c3bdc1477b3a78f75e6923b6be9b774d618d789",
+  "rawSha256": "0b85d2483d4445aebfe693b99ad4b7acb4d96d6e8faeeced1b446a2f1bdf7c4d",
+  "rawSourceLog": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\recovery-actions-20261021\\actual-start.log",
+  "normalization": "auth-cookie/header redaction and whitespace only"
+}
