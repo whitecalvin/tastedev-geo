@@ -13,6 +13,7 @@ import { buttonClass } from '@/lib/ui';
 import { StatusBadge } from './status-badge';
 import { JsonViewer } from './json-viewer';
 import { ServiceControl } from './service-control';
+import { RuntimeDiagnostics } from './runtime-diagnostics';
 import { ActiveAlerts } from './active-alerts';
 import { DEFAULT_SERVER_ID } from '@/lib/servers/kinds';
 import { useLang, useT } from '@/lib/i18n/client';
@@ -84,7 +85,7 @@ export function DashboardView({ initial }: { initial: DashboardSnapshot }) {
             </FieldGrid>
           </Section>
           {/* 기본 연결은 이 장비의 서버다 — 그때만 서비스 시작 · 종료를 보인다(components/service-control.tsx). */}
-          {snapshot.server.id === DEFAULT_SERVER_ID ? <ServiceControl onSettled={() => void refresh()} /> : null}
+          {snapshot.server.id === DEFAULT_SERVER_ID ? <><ServiceControl onSettled={() => void refresh()} /><RuntimeDiagnostics /></> : null}
         </div>
       </div>
 

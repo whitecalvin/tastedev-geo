@@ -81,7 +81,7 @@ export function parseSystemdShow(output: string): Pick<ServiceStatus, 'state' | 
     detail: active ? `${active}${sub ? ` (${sub})` : ''}` : k('알 수 없음'),
     pid: Number.isInteger(pid) && pid > 0 ? pid : null,
     since: Number.isFinite(parsed) ? new Date(parsed).toISOString() : null,
-    missing: values.get('LoadState') === 'not-found',
+    missing: values.get('LoadState') === 'not-found' && active !== 'active' && active !== 'activating' && pid <= 0,
   };
 }
 

@@ -253,6 +253,7 @@ sed -e "s|@NODE_BINARY@|${bundled_node_path}|g" -e 's|@ADMIN_SERVER@|/opt/tasteg
 chmod 0644 "${deb_root}/lib/systemd/system/tastegeo-server.service" "${deb_root}/lib/systemd/system/tastegeo-admin.service"
 install -m 0755 "${source_dir}/packaging/linux/init-tastegeo-config.sh" "${deb_root}/usr/libexec/tastegeo/init-config"
 install -m 0755 "${source_dir}/packaging/linux/apply-package-services.sh" "${deb_root}/usr/libexec/tastegeo/apply-package-services"
+install -m 0644 "${source_dir}/packaging/linux/transition-services.mjs" "${deb_root}/usr/libexec/tastegeo/transition-services.mjs"
 install -m 0644 "${source_dir}/apps/admin/scripts/hash-admin-password.mjs" "${deb_root}/usr/libexec/tastegeo/hash-admin-password.mjs"
 install -m 0755 "${source_dir}/packaging/linux/open-admin.sh" "${deb_root}/usr/bin/tastegeo-open"
 cp -a -- "${package_root}/admin/." "${deb_root}/opt/tastegeo/admin/"
