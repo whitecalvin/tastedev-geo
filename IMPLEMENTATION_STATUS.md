@@ -1,5 +1,15 @@
 # TasteGeo implementation status
 
+## Current boundary line dash rendering — 2026-10-21
+
+**DEV_VERIFIED_BOUNDARY_DASHES** · main `bca8aaa` + 미커밋 변경. GeoServer 샘플 SLD의 `stroke-dasharray`는 파싱되지만 렌더러에서 무시되어 실선으로 그려지던 결함을 수정했습니다. 네 축척의 점선/간격, 꼭짓점·화면 밖 위상 유지, 독립 선 조각, 홀수/0/소수 배열과 작업 한도를 검증했습니다. SLD·샘플 원본은 변경하지 않았습니다.
+
+2026-10-22 사용자용 다음 판 원고 `docs/releases/next.md`에 이 수정의 한국어 원문과 지원 번역 24개를 반영했습니다. 원고 갱신은 출시/운영 반영을 뜻하지 않으며 문서 계약·공백만 검사했습니다.
+
+Rust1.99.1 Windows Debug 고유1,018 PASS/28 ignored(렌더러25 재사용 + 나머지993), 렌더러 Release25·Release 라이브러리 빌드·전체 Clippy/fmt·Native0.2.20 Debug 빌드 PASS. 전후 실행 파일의 실제 WMS 세계·아시아·한반도 PNG6개를 비교하고 수정 후 점선 표시와 원본/복사본242파일 불변을 확인했습니다. 디스크 부족·PDB 실패 단계만 재개했으며 캐시 보존/복원 상태를 근거에 기록합니다.
+
+Admin/탭 개선·운영103/사이트 적용·새 Native Release·설치/배포·GeoServer 전체 픽셀 동등성·독립QA를 인증하지 않습니다. 기존 변경과 서비스 진단 근거를 보존하고 커밋·푸시하지 않았습니다. [결과·이미지·정확한 범위](resources/guides/boundary-dashes-20261021/RESULT.ko.md).
+
 ## Current Linux service transition and runtime diagnostics — 2026-10-21
 
 **DEV_VERIFIED_LINUX_SERVICE_DIAGNOSTICS** · main16ae9d4 + 최종 서비스 전환 보완/근거 문서. 동시 세션의 0.2.20 준비 커밋을 보존했습니다. Admin0.2.20 Linux production build/TypeScript PASS, 실제 서버는 해시 확인한 기존 Native0.2.19를 재사용했습니다. 아래 날짜별 기록은 당시 입력·실행 범위로 보존합니다.

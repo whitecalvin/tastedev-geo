@@ -1767,7 +1767,15 @@ fn stroke_command(
         })
         .unwrap_or(1.0);
     let paint = paint(command, true);
-    if width <= 1.5 {
+    let dash = command
+        .parameters
+        .iter()
+        .find_map(|parameter| match parameter {
+            StyleParameter::StrokeDashArray(values) => Some(values.as_slice()),
+            _ => None,
+        });
+    let dash = dash.map(DashPattern::new).transpose()?;
+    if width <= 1.5 && dash.is_none() {
         return draw_lines(
             buffer,
             viewport,
@@ -1785,9 +1793,51 @@ fn stroke_command(
         &command.geometry,
         paint,
         width,
+        dash.as_ref(),
         limits,
         operations,
     )
+}
+
+/// Device-pixel dash lengths. Odd arrays repeat twice, alternating paint and gap.
+struct DashPattern<'a> {
+    lengths: &'a [f64],
+    period: f64,
+}
+
+impl<'a> DashPattern<'a> {
+    fn new(lengths: &'a [f64]) -> Result<Self, RenderError> {
+        let sum: f64 = lengths.iter().sum();
+        let period = sum
+            * if lengths.len().is_multiple_of(2) {
+                1.0
+            } else {
+                2.0
+            };
+        if lengths.is_empty()
+            || lengths.len() > 32
+            || lengths
+                .iter()
+                .any(|length| !length.is_finite() || *length < 0.0)
+            || !period.is_finite()
+            || period <= 0.0
+        {
+            return Err(RenderError::UnsupportedSymbolizer);
+        }
+        Ok(Self { lengths, period })
+    }
+
+    fn painted(&self, distance: f64) -> bool {
+        let mut phase = distance.rem_euclid(self.period);
+        for index in 0..self.lengths.len() * 2 {
+            let length = self.lengths[index % self.lengths.len()];
+            if phase < length {
+                return index.is_multiple_of(2);
+            }
+            phase -= length;
+        }
+        false
+    }
 }
 
 fn project_float(coordinate: &Coordinate, viewport: Viewport, world: Envelope) -> (f64, f64) {
@@ -1807,10 +1857,13 @@ fn draw_wide_lines(
     geometry: &Geometry,
     paint: ([u8; 3], u8),
     width: f64,
+    dash: Option<&DashPattern<'_>>,
     limits: RasterLimits,
     operations: &mut u64,
 ) -> Result<(), RenderError> {
-    let radius = (width / 2.0).min(f64::from(limits.max_symbol_size));
+    let radius = (width / 2.0)
+        .max(0.5)
+        .min(f64::from(limits.max_symbol_size));
     let (columns, rows) = (
         i32::try_from(viewport.width).unwrap_or(i32::MAX),
         i32::try_from(viewport.height).unwrap_or(i32::MAX),
@@ -1827,16 +1880,22 @@ fn draw_wide_lines(
         if result.is_err() {
             return;
         }
+        let mut distance = 0.0;
         for pair in line.windows(2) {
             let start = project_float(&pair[0], viewport, world);
             let end = project_float(&pair[1], viewport, world);
+            let (dx, dy) = (end.0 - start.0, end.1 - start.1);
+            let length_squared = dx * dx + dy * dy;
+            let length = dx.hypot(dy);
+            let segment_distance = distance;
+            if let Some(dash) = dash {
+                distance = (distance + length.rem_euclid(dash.period)).rem_euclid(dash.period);
+            }
             let (min_x, max_x) = (start.0.min(end.0) - radius, start.0.max(end.0) + radius);
             let (min_y, max_y) = (start.1.min(end.1) - radius, start.1.max(end.1) + radius);
             if max_x < 0.0 || max_y < 0.0 || min_x > f64::from(columns) || min_y > f64::from(rows) {
                 continue;
             }
-            let (dx, dy) = (end.0 - start.0, end.1 - start.1);
-            let length_squared = dx * dx + dy * dy;
             for y in (min_y.floor() as i32).max(0)..=(max_y.ceil() as i32).min(rows - 1) {
                 for x in (min_x.floor() as i32).max(0)..=(max_x.ceil() as i32).min(columns - 1) {
                     *operations += 1;
@@ -1853,6 +1912,9 @@ fn draw_wide_lines(
                     };
                     let (nx, ny) = (start.0 + along * dx - px, start.1 + along * dy - py);
                     if nx * nx + ny * ny > radius * radius {
+                        continue;
+                    }
+                    if dash.is_some_and(|dash| !dash.painted(segment_distance + along * length)) {
                         continue;
                     }
                     let Ok(index) = usize::try_from(y * columns + x) else {
@@ -2684,6 +2746,151 @@ mod tests {
         );
         assert_eq!(pixel(&dots, 4, 4), [255, 0, 0, 255]);
         assert_eq!(pixel(&dots, 0, 0), [255; 4]);
+    }
+
+    #[test]
+    fn dashed_strokes_keep_gaps_and_phase_across_vertices_and_clipping() {
+        let parameters = vec![
+            StyleParameter::StrokeColor(RED),
+            StyleParameter::StrokeWidth(1.0),
+            StyleParameter::StrokeDashArray(vec![4.0, 2.0]),
+        ];
+        // Start five pixels offscreen; splitting the path must not restart its pattern.
+        let line = Geometry::LineString(vec![
+            Coordinate::xy(-5.0, 10.5),
+            Coordinate::xy(3.0, 10.5),
+            Coordinate::xy(20.0, 10.5),
+        ]);
+        let image = draw(line, SymbolizerKind::Line, parameters.clone(), 20);
+        for x in 0..20 {
+            let on = (f64::from(x) + 5.5) % 6.0 < 4.0;
+            assert_eq!(
+                pixel(&image, x, 9),
+                if on { [255, 0, 0, 255] } else { [255; 4] },
+                "x={x}"
+            );
+        }
+        let unsplit = draw(
+            Geometry::LineString(vec![Coordinate::xy(-5.0, 10.5), Coordinate::xy(20.0, 10.5)]),
+            SymbolizerKind::Line,
+            parameters,
+            20,
+        );
+        assert_eq!(image, unsplit);
+    }
+
+    #[test]
+    fn imported_boundary_sld_renders_dashes_at_each_scale() {
+        let style = tastegeo_style::parse_sld(
+            include_bytes!(
+                "../../../packaging/sample-data/workspaces/ne/styles/boundary_lines.sld"
+            ),
+            tastegeo_style::ParseLimits::default(),
+        )
+        .unwrap();
+        for (scale, expected) in [
+            (80_000_000.0, vec![2.0, 1.0]),
+            (50_000_000.0, vec![3.0, 1.5]),
+            (25_000_000.0, vec![4.0, 2.0]),
+            (10_000_000.0, vec![6.0, 3.0]),
+        ] {
+            let mut feature = feature("boundary");
+            feature.geometry =
+                Geometry::LineString(vec![Coordinate::xy(0.0, 10.5), Coordinate::xy(60.0, 10.5)]);
+            let plan = build_plan(
+                &style,
+                &schema(),
+                [feature],
+                Viewport {
+                    width: 60,
+                    height: 20,
+                    scale_denominator: scale,
+                },
+                RenderLimits::default(),
+            )
+            .unwrap();
+            assert_eq!(plan.commands.len(), 1);
+            assert!(
+                plan.commands[0]
+                    .parameters
+                    .contains(&StyleParameter::StrokeDashArray(expected.clone()))
+            );
+            let image = rasterize(
+                &plan,
+                Envelope::new(0.0, 0.0, 60.0, 20.0),
+                [255; 4],
+                RasterLimits::default(),
+            )
+            .unwrap();
+            for x in 0..60 {
+                let on = (f64::from(x) + 0.5) % expected.iter().sum::<f64>() < expected[0];
+                assert_eq!(pixel(&image, x, 9) != [255; 4], on, "scale={scale}, x={x}");
+            }
+            assert_eq!(
+                rasterize(
+                    &plan,
+                    Envelope::new(0.0, 0.0, 60.0, 20.0),
+                    [255; 4],
+                    RasterLimits {
+                        max_pixel_operations: 1,
+                        ..RasterLimits::default()
+                    }
+                ),
+                Err(RenderError::WorkLimit)
+            );
+        }
+    }
+
+    #[test]
+    fn dashed_strokes_handle_odd_zero_fractional_and_invalid_arrays() {
+        let odd = DashPattern::new(&[2.0, 1.0, 3.0]).unwrap();
+        for (distance, on) in [
+            (0.5, true),
+            (2.5, false),
+            (4.5, true),
+            (6.5, false),
+            (8.5, true),
+            (10.5, false),
+            (12.5, true),
+        ] {
+            assert_eq!(odd.painted(distance), on);
+        }
+        let zero = DashPattern::new(&[0.0, 2.0, 1.5, 0.0]).unwrap();
+        assert!(!zero.painted(0.5));
+        assert!(zero.painted(2.5));
+        for invalid in [
+            vec![],
+            vec![0.0, 0.0],
+            vec![-1.0, 2.0],
+            vec![f64::NAN],
+            vec![f64::INFINITY],
+            vec![f64::MAX],
+            vec![1.0; 33],
+        ] {
+            assert!(DashPattern::new(&invalid).is_err());
+        }
+    }
+
+    #[test]
+    fn dashed_strokes_restart_for_each_component_and_keep_wide_gaps() {
+        let image = draw(
+            Geometry::MultiLineString(vec![
+                vec![Coordinate::xy(0.0, 15.5), Coordinate::xy(5.0, 15.5)],
+                vec![Coordinate::xy(0.0, 5.5), Coordinate::xy(20.0, 5.5)],
+            ]),
+            SymbolizerKind::Line,
+            vec![
+                StyleParameter::StrokeColor(RED),
+                StyleParameter::StrokeWidth(3.0),
+                StyleParameter::StrokeDashArray(vec![4.0, 2.0]),
+                StyleParameter::StrokeOpacity(0.5),
+            ],
+            20,
+        );
+        assert_eq!(pixel(&image, 0, 14), [255, 127, 127, 255]);
+        assert_eq!(pixel(&image, 4, 14), [255; 4]);
+        assert_eq!(pixel(&image, 6, 14), [255, 127, 127, 255]);
+        assert_eq!(pixel(&image, 6, 12), [255; 4]);
     }
 
     #[test]

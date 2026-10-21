@@ -156,3 +156,7 @@ hs_err_pid*.log
 # Isolated Linux service transition and Admin diagnostics evidence.
 !/resources/guides/service-diagnostics-20261021/
 !/resources/guides/service-diagnostics-20261021/**
+
+# Boundary SLD dash rendering regression evidence.
+!/resources/guides/boundary-dashes-20261021/
+!/resources/guides/boundary-dashes-20261021/**
