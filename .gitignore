@@ -152,3 +152,7 @@ hs_err_pid*.log
 # Feature/publication recovery action evidence.
 !/resources/guides/recovery-actions-20261021/
 !/resources/guides/recovery-actions-20261021/**
+
+# Isolated Linux service transition and Admin diagnostics evidence.
+!/resources/guides/service-diagnostics-20261021/
+!/resources/guides/service-diagnostics-20261021/**

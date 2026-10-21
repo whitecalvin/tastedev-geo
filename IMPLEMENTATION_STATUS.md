@@ -1,5 +1,13 @@
 # TasteGeo implementation status
 
+## Current Linux service transition and runtime diagnostics — 2026-10-21
+
+**DEV_VERIFIED_LINUX_SERVICE_DIAGNOSTICS** · main16ae9d4 + 최종 서비스 전환 보완/근거 문서. 동시 세션의 0.2.20 준비 커밋을 보존했습니다. Admin0.2.20 Linux production build/TypeScript PASS, 실제 서버는 해시 확인한 기존 Native0.2.19를 재사용했습니다. 아래 날짜별 기록은 당시 입력·실행 범위로 보존합니다.
+
+구 유닛 파일 유실/구 실행파일 잔존, 현재 서비스의 실행파일 교체, 포트 충돌, 중지 실패, 시작 지연, 동시 실행/중단 후 재개를 보호합니다. Admin 관리자 전용 로컬 진단은 설치·응답 버전과 샘플 파일/설정/등록 상태의 원인·조치를 표시하며 외부 오류 본문·비밀 값·내부 경로를 반환하지 않습니다.
+
+Admin 단위304개(샌드박스 EPERM 실패 파일만 재개, 유효 성공 재사용)·lint·현재 Linux build/TypeScript, 전환 단위10개, 실제 격리 systemd/Native/wrapper11개, Chromium 업무10개+실제 양테마2개 PASS. 원본242개 파일 해시 보존, 소유 컨테이너/네트워크/중계 종료. 운영103 변경·제품 패키지 생성/설치 시험·추가 커밋/푸시 없음. 신규 Rust1.99.1/Native0.2.20 빌드 및 독립 QA 합격으로 승격하지 않습니다. [근거와 재사용 범위](resources/guides/service-diagnostics-20261021/RESULT.ko.md).
+
 ## Current recovery actions — 2026-10-21
 
 **DEV_VERIFIED_RECOVERY_ACTIONS** · main70614a3 + 미커밋 변경 / Admin0.2.19·Native0.2.15 실행. 피처/발행 복구 목록의 상태 조회(GET)와 후속 조치를 연결하고, 피처 결과 조회/명시적 동일 키 재시도를 분리했습니다. 발행 레이어 수정/삭제도 원래snapshot과 비교합니다. owner/연결·원래키·세대·완료단계를 보존합니다.

@@ -46,25 +46,28 @@ export async function transition({ run = command, owns = ownedProcess, uid, port
     await checked(['disable', legacy], 'LEGACY_DISABLE_FAILED');
   }
   const rowsForPort = (text) => text.split('\n').filter((line) => new RegExp(`:${port}\\s`).test(line));
-  const ownedRows = async (rows, state) => {
-    if (!await owns(state.MainPID, server, uid, executables)) return false;
+  const ownedRows = async (rows, state, allowDeleted = false) => {
+    if (!await owns(state.MainPID, server, uid, executables, allowDeleted)) return false;
     return rows.every((row) => { const pids = [...row.matchAll(/pid=(\d+),/g)]; return pids.length && pids.every((match) => match[1] === state.MainPID); });
   };
   const listeners = await run('ss', ['-H', '-ltnp']);
   if (listeners.code !== 0) fail('PORT_STATUS_UNAVAILABLE');
   const rows = rowsForPort(listeners.stdout);
-  if (rows.length && !await ownedRows(rows, await show(server))) fail('PORT_IN_USE');
+  if (rows.length && !await ownedRows(rows, await show(server), true)) fail('PORT_IN_USE');
   await checked(['daemon-reload'], 'SERVICE_RELOAD_FAILED');
   await checked(['enable', server, admin], 'SERVICE_ENABLE_FAILED');
   await checked(['restart', server], 'SERVER_START_FAILED');
-  let running;
-  for (let attempt = 0; attempt < 10; attempt++) {
+  let running, ready = false;
+  for (let attempt = 0; attempt < 20; attempt++) {
     running = await show(server);
-    if (running.ActiveState === 'active' && running.SubState === 'running' && await owns(running.MainPID, server, uid, executables)) break;
     if (running.ActiveState === 'failed') fail('SERVER_START_FAILED');
+    const listeners = await run('ss', ['-H', '-ltnp']);
+    if (listeners.code !== 0) fail('PORT_STATUS_UNAVAILABLE');
+    const rows = rowsForPort(listeners.stdout);
+    if (running.ActiveState === 'active' && running.SubState === 'running' && rows.length && await ownedRows(rows, running)) { ready = true; break; }
     await wait(500);
   }
-  if (!running || running.ActiveState !== 'active' || running.SubState !== 'running') fail('SERVER_NOT_READY');
+  if (!ready) fail('SERVER_NOT_READY');
   await wait(1000);
   const stable = await show(server);
   const listening = await run('ss', ['-H', '-ltnp']);

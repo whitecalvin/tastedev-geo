@@ -1,5 +1,13 @@
 # TasteGeo Admin Implementation Status
 
+## Current Linux service transition and runtime diagnostics — 2026-10-21
+
+**DEV_VERIFIED_LINUX_SERVICE_DIAGNOSTICS** · main16ae9d4 + 최종 서비스 helper/문서 보완. 현재 Admin0.2.20의 Linux production build/TypeScript와 실제 Native0.2.19 응답으로 검증했습니다. 동시 세션 변경과 아래 과거 검증의 당시 버전·범위를 보존합니다.
+
+대시보드의 설치·실행 점검은 관리자·기본 loopback TASTEGEO 연결에만 제공됩니다. 설치/응답 버전 불일치, 구 서비스/교체된 실행파일/포트 점유 불일치, 샘플 파일 미확인·경로 미사용·일부 미등록·조회 불가를 구분하고 조치를 표시합니다. 조회는 자동 등록·종료·복원으로 바뀌지 않으며 원본 서버 오류·비밀 값·내부 경로를 노출하지 않습니다.
+
+Admin 단위304개·lint·현재 Linux build/TypeScript PASS(유효 결과 재사용/실패 파일 재개). 실제 Linux 서비스11개, Chromium 업무10개와 밝음/어두움2개 PASS. 원본242개 파일 보존 및 소유 시험 환경 정리 확인. 운영 서버·제품 패키지 생성·설치 시험·신규 Rust/Native0.2.20 검증은 범위 밖입니다. [상세 근거](../../resources/guides/service-diagnostics-20261021/RESULT.ko.md).
+
 ## Current recovery actions — 2026-10-21
 
 **DEV_VERIFIED_RECOVERY_ACTIONS** · main70614a3 + 미커밋 변경 / Admin0.2.19·Native0.2.15 실행. 피처/발행 복구 목록의 상태 조회(GET)와 후속 조치를 연결하고, 피처 결과 조회/명시적 동일 키 재시도를 분리했습니다. 발행 레이어 수정/삭제도 원래snapshot과 비교합니다. owner/연결·원래키·세대·완료단계를 보존합니다.

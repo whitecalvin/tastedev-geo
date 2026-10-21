@@ -309,6 +309,12 @@ fi
 exit 0
 EOF
 rm -f -- "${deb_root}/DEBIAN/md5sums"
+# The service transition checks port ownership (ss) and serializes actions (flock).
+if grep -q '^Depends:' "${deb_root}/DEBIAN/control"; then
+  sed -i '/^Depends:/s/$/, systemd, iproute2, util-linux/' "${deb_root}/DEBIAN/control"
+else
+  sed -i '1i Depends: systemd, iproute2, util-linux' "${deb_root}/DEBIAN/control"
+fi
 chmod 0755 "${deb_root}/DEBIAN/postinst" "${deb_root}/DEBIAN/prerm" "${deb_root}/DEBIAN/postrm"
 rebuilt_deb="${output_dir}/.${package_base}.deb.new"
 SOURCE_DATE_EPOCH=0 dpkg-deb --root-owner-group --build "$deb_root" "$rebuilt_deb"
@@ -385,6 +391,8 @@ BuildArch: x86_64
 # 관리자 웹 node_modules 안의 스크립트 머리줄 · 네이티브 모듈 때문에 엉뚱한 의존성이 붙지 않게 자동 탐지를 끈다.
 AutoReqProv: no
 Requires: systemd
+Requires: iproute
+Requires: util-linux
 Source0: rootfs.tar.gz
 %global debug_package %{nil}
 %global __os_install_post %{nil}

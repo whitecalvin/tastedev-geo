@@ -13,4 +13,4 @@ if [ ! -x "$node" ]; then node=$(command -v node) || exit 1; fi
 command -v flock >/dev/null 2>&1 || { echo 'TASTEGEO SERVICE_LOCK_UNAVAILABLE' >&2; exit 1; }
 helper=$(dirname "$0")/transition-services.mjs
 # Concurrent transitions fail safely; interruption releases the kernel-managed lock.
-exec flock -n /run/lock/tastegeo-service-transition.lock "$node" "$helper"
+exec flock -n -F /run/tastegeo-service-transition.lock "$node" "$helper"
