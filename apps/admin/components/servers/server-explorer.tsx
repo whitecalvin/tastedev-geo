@@ -1,6 +1,6 @@
 'use client';
 
-import { createElement, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { createElement, useEffect, useLayoutEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -721,7 +721,7 @@ export function ServerExplorer() {
   const pathname = usePathname();
   const search = useSearchParams().toString();
   const summaryId = pathname === '/admin/servers/view' ? new URLSearchParams(search).get('id') : null;
-  useEffect(() => { here = { path: pathname, search }; pickedConnection = null; emit(); }, [pathname, search]);
+  useLayoutEffect(() => { here = { path: pathname, search }; pickedConnection = null; emit(); }, [pathname, search]);
   // 지금 화면이 든 마디가 보이게 — 쓰는 중인 서버와 그 화면의 첫 단 폴더를 펼친다(접어 둔 것은 다시 펼치지 않고 열기만).
   useEffect(() => {
     if (!servers.loaded || !servers.activeId) return;
@@ -799,7 +799,7 @@ export function ServerExplorer() {
     <div className="relative mb-2 pt-1.5">
       <TreeSearch names={new Map(rows.map((one) => [one.id, one.name]))} offline={new Set(rows.filter((one) => servers.statuses[one.id]?.state === 'offline').map((one) => one.id))} />
       {!servers.loaded ? <p className="px-2 py-1 text-xs text-muted">{t('불러오는 중…')}</p> : null}
-      {servers.switchingId ? <p role="status" className="px-2 py-1 text-xs text-muted">{t('연결을 바꾸는 중…')}</p> : null}
+      {servers.switchingId && !servers.keepView ? <p role="status" className="sr-only">{t('연결을 바꾸는 중…')}</p> : null}
       {servers.selectionError ? <p role="alert" className="px-2 py-1 text-xs text-danger">{t(servers.selectionError)}</p> : null}
       {servers.error ? <p role="alert" className="px-2 py-1 text-xs text-danger">{servers.error}</p> : null}
       <ul ref={treeRef} aria-label={t('연결 트리')} role="tree" onKeyDown={treeKeys} className="m-0 list-none p-0">

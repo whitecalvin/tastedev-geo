@@ -1,5 +1,10 @@
 # TasteGeo implementation status
 
+## Current Admin tree selection stability — 2026-10-22
+
+**DEV_VERIFIED_ADMIN_TREE_SELECTION** · base 3720a42 + 미커밋 Admin 수정. 같은 연결의 트리 노드 선택 때 안내 줄 삽입·본문 숨김·중복 refresh로 인한 깜박임을 수정했습니다. 선택 쿠키 직렬화·응답 유실 복구·실제 서버 전환 차단은 유지합니다. Admin 고유308검사·ESLint·프로덕션 빌드/TypeScript와 격리 Windows Chromium 6사례 PASS. 원본/복사 샘플 242파일 불변, 기존 배포용 Native 해시 고정 재사용. 아래 과거 기록은 당시 범위로 보존합니다. 운영 브라우저·배포·설치·새 Rust 빌드는 인증하지 않습니다. 지원25언어 다음 판 원고 갱신. [근거와 정확한 범위](resources/guides/tree-selection-flicker-20261022/RESULT.ko.md).
+
+
 ## Current boundary line dash rendering — 2026-10-21
 
 **DEV_VERIFIED_BOUNDARY_DASHES** · main `bca8aaa` + 미커밋 변경. GeoServer 샘플 SLD의 `stroke-dasharray`는 파싱되지만 렌더러에서 무시되어 실선으로 그려지던 결함을 수정했습니다. 네 축척의 점선/간격, 꼭짓점·화면 밖 위상 유지, 독립 선 조각, 홀수/0/소수 배열과 작업 한도를 검증했습니다. SLD·샘플 원본은 변경하지 않았습니다.

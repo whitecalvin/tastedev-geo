@@ -16,6 +16,8 @@ type State = {
   /** 고른 연결 — 고르기 전이면 null(어느 서버에도 묻지 않는다). */
   activeId: string | null;
   switchingId: string | null;
+  /** Keep trusted same-connection content visible, but inert, during navigation. */
+  keepView: boolean;
   awaitingId: string | null;
   awaitingHref: string | null;
   selectionError: string | null;
@@ -27,7 +29,7 @@ type State = {
   copied: { id: string; name: string } | null;
 };
 
-const INITIAL: State = { switchingId: null, awaitingId: null, awaitingHref: null, selectionError: null, selectionBlocked: false, loaded: false, servers: [], activeId: null, editable: false, statuses: {}, error: null, copied: null };
+const INITIAL: State = { switchingId: null, keepView: false, awaitingId: null, awaitingHref: null, selectionError: null, selectionBlocked: false, loaded: false, servers: [], activeId: null, editable: false, statuses: {}, error: null, copied: null };
 let state: State = INITIAL;
 const listeners = new Set<() => void>();
 let loading: Promise<void> | null = null;
@@ -144,6 +146,7 @@ type Navigator = { push: (href: string) => void; refresh: () => void };
 type SelectionTarget = { router: Navigator; href?: string; committed?: () => void };
 const enqueueSelection = createSelectionQueue<SelectionTarget>({
   current: () => state.activeId,
+  keepView: (_id, { href }) => Boolean(href) && state.loaded && !state.selectionBlocked && (!state.awaitingId || state.keepView),
   write: async (id) => {
     const response = await fetch('/api/servers/select', {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }),
@@ -154,9 +157,9 @@ const enqueueSelection = createSelectionQueue<SelectionTarget>({
     const body = await response.json();
     if (body.activeId !== id) throw new Error(tr('연결을 바꾸지 못했습니다.'));
   },
-  pending: (id) => {
+  pending: (id, keepView) => {
     selectionRevision += 1;
-    set({ switchingId: id, ...(id ? { selectionError: null } : {}) });
+    set({ switchingId: id, ...(id ? { selectionError: null, keepView } : {}) });
   },
   commit: (id, { router, href, committed }) => {
     set({ activeId: id, awaitingId: id, awaitingHref: href ?? null, selectionError: null, selectionBlocked: false });
@@ -165,7 +168,7 @@ const enqueueSelection = createSelectionQueue<SelectionTarget>({
     else router.refresh();
   },
   fail: (error, blocked) => {
-    set({ selectionError: error instanceof Error ? error.message : tr('연결을 바꾸지 못했습니다.'), selectionBlocked: blocked, ...(blocked ? { awaitingId: null, awaitingHref: null } : {}) });
+    set({ keepView: false, selectionError: error instanceof Error ? error.message : tr('연결을 바꾸지 못했습니다.'), selectionBlocked: blocked, ...(blocked ? { awaitingId: null, awaitingHref: null } : {}) });
   },
 });
 
@@ -183,7 +186,10 @@ export function useSelectionNavigation(router: Navigator, pathname: string, sear
   useEffect(() => {
     if (current.switchingId || !current.awaitingHref) return;
     if (`${pathname}${search ? `?${search}` : ''}` !== current.awaitingHref) return;
-    set({ awaitingHref: null });
-    router.refresh();
-  }, [current.switchingId, current.awaitingHref, pathname, search, router]);
+    if (current.keepView) set({ awaitingHref: null, awaitingId: null, keepView: false });
+    else {
+      set({ awaitingHref: null });
+      router.refresh();
+    }
+  }, [current.switchingId, current.awaitingHref, current.keepView, pathname, search, router]);
 }

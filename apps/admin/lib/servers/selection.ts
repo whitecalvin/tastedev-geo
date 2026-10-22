@@ -3,13 +3,15 @@
 export function createSelectionQueue<T>(options: {
   current: () => string | null;
   write: (id: string | null) => Promise<void>;
-  pending: (id: string | null) => void;
+  keepView?: (id: string, target: T) => boolean;
+  pending: (id: string | null, keepView: boolean) => void;
   commit: (id: string, target: T) => void;
   fail: (error: unknown, blocked: boolean) => void;
 }) {
   type Intent = { id: string; target: T; resolve: () => void };
   let latest: Intent | null = null;
   let running = false;
+  let keepingView = false;
   async function drain() {
     running = true;
     const baseline = options.current();
@@ -32,16 +34,18 @@ export function createSelectionQueue<T>(options: {
         options.commit(intent.id, intent.target);
       }
       latest = null;
-      options.pending(null);
+      options.pending(null, keepingView);
       intent.resolve();
     }
     running = false;
+    keepingView = false;
   }
   return (id: string, target: T): Promise<void> => new Promise((resolve) => {
     // Coalesce intents not yet written, resolving their callers without effects.
+    keepingView = (!running || keepingView) && id === options.current() && Boolean(options.keepView?.(id, target));
     latest?.resolve();
     latest = { id, target, resolve };
-    options.pending(id);
+    options.pending(id, keepingView);
     if (!running) void drain();
   });
 }

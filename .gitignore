@@ -160,3 +160,7 @@ hs_err_pid*.log
 # Boundary SLD dash rendering regression evidence.
 !/resources/guides/boundary-dashes-20261021/
 !/resources/guides/boundary-dashes-20261021/**
+
+# Admin tree selection stability evidence.
+!/resources/guides/tree-selection-flicker-20261022/
+!/resources/guides/tree-selection-flicker-20261022/**

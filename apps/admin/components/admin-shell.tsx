@@ -254,8 +254,8 @@ function Shell({ children, user }: Omit<Props, 'initialServers'>) {
               <p>{t('연결 상태를 확인하지 못했습니다. 연결을 다시 고르거나 로그인해 주세요.')}</p>
               <Link href="/login">{t('로그인')}</Link>
             </div> : null}
-            {servers.switchingId || servers.awaitingId ? <p role="status">{t('연결을 바꾸는 중…')}</p> : null}
-            <div inert={Boolean(servers.switchingId || servers.awaitingId || servers.selectionBlocked)} hidden={Boolean(servers.switchingId || servers.awaitingId || servers.selectionBlocked)}>{children}</div>
+            {(servers.switchingId || servers.awaitingId) && !servers.keepView ? <p role="status">{t('연결을 바꾸는 중…')}</p> : null}
+            <div inert={Boolean(servers.switchingId || servers.awaitingId || servers.selectionBlocked)} hidden={Boolean(servers.selectionBlocked || ((servers.switchingId || servers.awaitingId) && !servers.keepView))}>{children}</div>
           </main>
           <BottomDrawer shut={!drawerOpen} onToggle={toggleDrawer} />
         </div>

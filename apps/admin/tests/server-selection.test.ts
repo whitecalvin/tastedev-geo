@@ -3,20 +3,52 @@ import { test } from 'node:test';
 import { createSelectionQueue } from '../lib/servers/selection';
 
 const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
+
+test('same-connection navigation retains its view but still confirms the cookie', async () => {
+  const f = fixture(); const done = f.choose('a', 'namespaces');
+  assert.deepEqual(f.kept, [true]);
+  assert.deepEqual(f.writes.map((x) => x.id), ['a']);
+  assert.deepEqual(f.commits, []);
+  f.writes[0].resolve(); await done;
+  assert.deepEqual(f.commits, ['namespaces']);
+});
+
+test('rapid same-connection choices retain the view and commit only the last page', async () => {
+  const f = fixture(); const first = f.choose('a', 'workspaces'); const last = f.choose('a', 'namespaces');
+  assert.deepEqual(f.kept, [true, true]);
+  f.writes[0].resolve(); await tick(); f.writes[1].resolve(); await Promise.all([first, last]);
+  assert.deepEqual(f.commits, ['namespaces']);
+});
+
+test('a cross-connection intent disables retained presentation for the entire pending wave', async () => {
+  const f = fixture(); const jobs = [f.choose('a', 'first'), f.choose('b', 'other'), f.choose('a', 'last')];
+  assert.deepEqual(f.kept, [true, false, false]);
+  f.writes[0].resolve(); await tick(); f.writes[1].resolve(); await Promise.all(jobs);
+  assert.deepEqual(f.kept, [true, false, false, false]);
+  const next = f.choose('a', 'next'); assert.equal(f.kept.at(-1), true);
+  f.writes[2].resolve(); await next;
+});
+
+test('refresh-only selections retain the blocking presentation even on the current connection', async () => {
+  const f = fixture(); const done = f.choose('a', 'refresh');
+  assert.deepEqual(f.kept, [false]); f.writes[0].resolve(); await done;
+});
 function fixture(initial: string | null = 'a') {
   let active = initial;
   const writes: Array<{ id: string | null; resolve: () => void; reject: (error: Error) => void }> = [];
   const commits: string[] = [];
   const failures: boolean[] = [];
   const pending: Array<string | null> = [];
+  const kept: boolean[] = [];
   const choose = createSelectionQueue<string>({
     current: () => active,
     write: (id) => new Promise<void>((resolve, reject) => writes.push({ id, resolve, reject })),
-    pending: (id) => pending.push(id),
+    keepView: (_id, target) => target !== 'refresh',
+    pending: (id, keepView) => { pending.push(id); kept.push(keepView); },
     commit: (id, target) => { active = id; commits.push(target); },
     fail: (_error, blocked) => failures.push(blocked),
   });
-  return { choose, writes, commits, failures, pending, active: () => active };
+  return { choose, writes, commits, failures, pending, kept, active: () => active };
 }
 
 test('selection commits only after cookie-writing response completes', async () => {
