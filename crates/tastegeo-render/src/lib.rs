@@ -8,7 +8,7 @@ use tastegeo_datastore_api::{
 };
 use tastegeo_filter::evaluate;
 use tastegeo_geometry::{Coordinate, Envelope, Geometry, GeometryLimits};
-use tastegeo_style::{Color, GraphicPattern, Style, StyleParameter, SymbolizerKind};
+use tastegeo_style::{Color, GraphicPattern, StrokeLineCap, Style, StyleParameter, SymbolizerKind};
 use thiserror::Error;
 
 pub const COMPONENT: &str = "render";
@@ -149,11 +149,48 @@ pub fn build_plan(
                 if commands.len() == limits.max_commands {
                     return Err(RenderError::CommandLimit);
                 }
+                let parameters: Vec<_> = symbolizer
+                    .parameters
+                    .iter()
+                    .map(|parameter| {
+                        if let StyleParameter::LabelProperty(name) = parameter {
+                            StyleParameter::Label(match feature.feature.values.get(name) {
+                                Some(
+                                    tastegeo_datastore_api::Value::String(value)
+                                    | tastegeo_datastore_api::Value::Date(value)
+                                    | tastegeo_datastore_api::Value::DateTime(value),
+                                ) => value.clone(),
+                                Some(tastegeo_datastore_api::Value::Int32(value)) => {
+                                    value.to_string()
+                                }
+                                Some(tastegeo_datastore_api::Value::Int64(value)) => {
+                                    value.to_string()
+                                }
+                                Some(tastegeo_datastore_api::Value::Float64(value)) => {
+                                    value.to_string()
+                                }
+                                Some(tastegeo_datastore_api::Value::Boolean(value)) => {
+                                    value.to_string()
+                                }
+                                _ => String::new(),
+                            })
+                        } else {
+                            parameter.clone()
+                        }
+                    })
+                    .collect();
+                if symbolizer.kind == SymbolizerKind::Text
+                    && parameters
+                        .iter()
+                        .any(|p| matches!(p, StyleParameter::Label(text) if text.is_empty()))
+                {
+                    continue;
+                }
                 commands.push(DrawCommand {
                     feature_id: feature.feature.id.clone(),
                     geometry: feature.geometry.clone(),
                     symbolizer: symbolizer.kind,
-                    parameters: symbolizer.parameters.clone(),
+                    parameters,
                 });
             }
         }
@@ -991,6 +1028,7 @@ fn unit_to_byte(value: f64) -> Result<u8, RenderError> {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RasterLimits {
+    pub antialias: bool,
     pub max_pixel_operations: u64,
     pub max_symbol_size: u32,
     pub max_labels: usize,
@@ -1013,6 +1051,7 @@ pub struct PlacedLabel {
 impl Default for RasterLimits {
     fn default() -> Self {
         Self {
+            antialias: false,
             max_pixel_operations: 100_000_000,
             max_symbol_size: 1024,
             max_labels: 100_000,
@@ -1475,36 +1514,68 @@ fn draw_points(
     }
     let mut result = Ok(());
     visit_geometry_points(&command.geometry, &mut |coordinate| {
-        if let Some((x, y)) = project(coordinate, viewport, world) {
-            let radius = i32::try_from(size / 2).unwrap_or(i32::MAX);
-            for offset_y in -radius..=radius {
-                for offset_x in -radius..=radius {
-                    let inside = match mark {
-                        "circle" => offset_x * offset_x + offset_y * offset_y <= radius * radius,
-                        "square" => true,
-                        "triangle" => offset_x.abs() <= (offset_y + radius).max(0) / 2,
-                        "cross" => offset_x == 0 || offset_y == 0,
-                        "x" => offset_x.abs() == offset_y.abs(),
-                        "star" => {
-                            offset_x == 0 || offset_y == 0 || offset_x.abs() == offset_y.abs()
+        if result.is_err() {
+            return;
+        }
+        let (cx, cy) = project_float(coordinate, viewport, world);
+        let radius = f64::from(size) / 2.0;
+        let stroke = if has_stroke(command) {
+            command
+                .parameters
+                .iter()
+                .find_map(|parameter| match parameter {
+                    StyleParameter::StrokeWidth(value) => Some(*value),
+                    _ => None,
+                })
+                .unwrap_or(1.0)
+        } else {
+            0.0
+        };
+        let fill = has_fill(command) || !has_stroke(command);
+        let reach = radius + stroke / 2.0;
+        let columns = i32::try_from(viewport.width).unwrap_or(i32::MAX);
+        let rows = i32::try_from(viewport.height).unwrap_or(i32::MAX);
+        #[allow(clippy::cast_possible_truncation)]
+        let bounds = (
+            (cx - reach).floor() as i32,
+            (cy - reach).floor() as i32,
+            (cx + reach).ceil() as i32,
+            (cy + reach).ceil() as i32,
+        );
+        let samples = if limits.antialias { 8 } else { 1 };
+        for y in bounds.1.max(0)..bounds.3.min(rows) {
+            for x in bounds.0.max(0)..bounds.2.min(columns) {
+                let mut fill_hits = 0u32;
+                let mut stroke_hits = 0u32;
+                for sy in 0..samples {
+                    for sx in 0..samples {
+                        *operations += 1;
+                        if *operations > limits.max_pixel_operations {
+                            result = Err(RenderError::WorkLimit);
+                            return;
                         }
-                        _ => false,
-                    };
-                    if !inside {
-                        continue;
+                        let px = f64::from(x) + (f64::from(sx) + 0.5) / f64::from(samples) - cx;
+                        let py = f64::from(y) + (f64::from(sy) + 0.5) / f64::from(samples) - cy;
+                        if stroke > 0.0
+                            && mark_contains(mark, px, py, reach)
+                            && !mark_contains(mark, px, py, (radius - stroke / 2.0).max(0.0))
+                        {
+                            stroke_hits += 1;
+                        } else if fill && mark_contains(mark, px, py, radius) {
+                            fill_hits += 1;
+                        }
                     }
-                    *operations += 1;
-                    if *operations > limits.max_pixel_operations {
-                        result = Err(RenderError::WorkLimit);
-                        return;
+                }
+                let total = u32::try_from(samples * samples).unwrap_or(64);
+                for (hits, ink) in [
+                    (fill_hits, paint(command, false)),
+                    (stroke_hits, paint(command, true)),
+                ] {
+                    if hits > 0 {
+                        let alpha = u8::try_from((u32::from(ink.1) * hits + total / 2) / total)
+                            .unwrap_or(255);
+                        blend(buffer, viewport.width, x, y, (ink.0, alpha));
                     }
-                    blend(
-                        buffer,
-                        viewport.width,
-                        x + offset_x,
-                        y + offset_y,
-                        paint(command, false),
-                    );
                 }
             }
         }
@@ -1547,41 +1618,89 @@ fn fill_polygons_with(
         if result.is_err() || polygon.is_empty() {
             return;
         }
-        let rings: Vec<Vec<(i32, i32)>> = polygon
+        // Keep the same continuous world-to-device transform as the outline. Rounding
+        // vertices before filling shifts the interior and destroys subpixel polygons.
+        let rings: Vec<Vec<(f64, f64)>> = polygon
             .iter()
             .map(|ring| {
                 ring.iter()
-                    .map(|point| project_unclipped(point, viewport, world))
+                    .map(|point| project_float(point, viewport, world))
                     .collect()
             })
             .collect();
-        let Some((minimum_y, maximum_y)) = rings
+        let samples = if limits.antialias { 8 } else { 1 };
+        let columns = i32::try_from(viewport.width).unwrap_or(i32::MAX);
+        let rows = i32::try_from(viewport.height).unwrap_or(i32::MAX);
+        let mut hits = vec![0u32; usize::try_from(viewport.width).unwrap_or(0)];
+        let minimum_y = rings
             .iter()
             .flatten()
             .map(|point| point.1)
-            .min()
-            .zip(rings.iter().flatten().map(|point| point.1).max())
-        else {
-            return;
-        };
-        let start_y = minimum_y.max(0);
-        let end_y = maximum_y.min(i32::try_from(viewport.height).unwrap_or(i32::MAX) - 1);
-        for y in start_y..=end_y {
-            for x in 0..i32::try_from(viewport.width).unwrap_or(i32::MAX) {
-                *operations += 1;
-                if *operations > limits.max_pixel_operations {
-                    result = Err(RenderError::WorkLimit);
-                    return;
+            .fold(f64::INFINITY, f64::min);
+        let maximum_y = rings
+            .iter()
+            .flatten()
+            .map(|point| point.1)
+            .fold(f64::NEG_INFINITY, f64::max);
+        #[allow(clippy::cast_possible_truncation)]
+        let (start_y, end_y) = (
+            (minimum_y.floor() as i32).max(0),
+            (maximum_y.ceil() as i32).min(rows),
+        );
+        for y in start_y..end_y {
+            hits.fill(0);
+            for sy in 0..samples {
+                let py = f64::from(y) + (f64::from(sy) + 0.5) / f64::from(samples);
+                let mut crossings = Vec::new();
+                for ring in &rings {
+                    for pair in ring.windows(2) {
+                        *operations += 1;
+                        if *operations > limits.max_pixel_operations {
+                            result = Err(RenderError::WorkLimit);
+                            return;
+                        }
+                        let ((ax, ay), (bx, by)) = (pair[0], pair[1]);
+                        if (ay > py) != (by > py) {
+                            crossings.push((bx - ax) * (py - ay) / (by - ay) + ax);
+                        }
+                    }
                 }
-                if rings
-                    .iter()
-                    .filter(|ring| point_in_ring(x, y, ring))
-                    .count()
-                    % 2
-                    == 1
-                    && let Some(paint) = shade(x, y)
+                crossings.sort_by(f64::total_cmp);
+                for pair in crossings.chunks_exact(2) {
+                    #[allow(clippy::cast_possible_truncation)]
+                    let (left, right) = (
+                        (pair[0].floor() as i32).max(0),
+                        (pair[1].ceil() as i32).min(columns),
+                    );
+                    for x in left..right {
+                        for sx in 0..samples {
+                            *operations += 1;
+                            if *operations > limits.max_pixel_operations {
+                                result = Err(RenderError::WorkLimit);
+                                return;
+                            }
+                            let px = f64::from(x) + (f64::from(sx) + 0.5) / f64::from(samples);
+                            if px >= pair[0] && px < pair[1] {
+                                hits[usize::try_from(x).unwrap_or(0)] += 1;
+                            }
+                        }
+                    }
+                }
+            }
+            let total = u32::try_from(samples * samples).unwrap_or(64);
+            for (x, &count) in hits.iter().enumerate() {
+                if count > 0
+                    && let Some(ink) = shade(i32::try_from(x).unwrap_or(0), y)
                 {
-                    blend(buffer, viewport.width, x, y, paint);
+                    let alpha =
+                        u8::try_from((u32::from(ink.1) * count + total / 2) / total).unwrap_or(255);
+                    blend(
+                        buffer,
+                        viewport.width,
+                        i32::try_from(x).unwrap_or(0),
+                        y,
+                        (ink.0, alpha),
+                    );
                 }
             }
         }
@@ -1775,7 +1894,15 @@ fn stroke_command(
             _ => None,
         });
     let dash = dash.map(DashPattern::new).transpose()?;
-    if width <= 1.5 && dash.is_none() {
+    let cap = command
+        .parameters
+        .iter()
+        .find_map(|parameter| match parameter {
+            StyleParameter::StrokeLineCap(cap) => Some(*cap),
+            _ => None,
+        })
+        .unwrap_or(StrokeLineCap::Butt);
+    if !limits.antialias && width <= 1.5 && dash.is_none() {
         return draw_lines(
             buffer,
             viewport,
@@ -1794,6 +1921,7 @@ fn stroke_command(
         paint,
         width,
         dash.as_ref(),
+        cap,
         limits,
         operations,
     )
@@ -1838,6 +1966,60 @@ impl<'a> DashPattern<'a> {
         }
         false
     }
+
+    fn gap_distance(&self, distance: f64) -> f64 {
+        let mut phase = distance.rem_euclid(self.period);
+        for index in 0..self.lengths.len() * 2 {
+            let length = self.lengths[index % self.lengths.len()];
+            if phase < length {
+                return if index.is_multiple_of(2) {
+                    0.0
+                } else {
+                    phase.min(length - phase)
+                };
+            }
+            phase -= length;
+        }
+        self.period
+    }
+}
+
+struct StrokeSegment {
+    start: (f64, f64),
+    delta: (f64, f64),
+    length: f64,
+    phase: f64,
+}
+
+impl StrokeSegment {
+    fn covers(
+        &self,
+        point: (f64, f64),
+        radius: f64,
+        dash: Option<&DashPattern<'_>>,
+        cap: StrokeLineCap,
+    ) -> bool {
+        if self.length == 0.0 {
+            return false;
+        }
+        let offset = (point.0 - self.start.0, point.1 - self.start.1);
+        let along = (offset.0 * self.delta.0 + offset.1 * self.delta.1) / self.length;
+        let perpendicular = (offset.0 * self.delta.1 - offset.1 * self.delta.0).abs() / self.length;
+        let nearest = along.clamp(0.0, self.length);
+        let gap = dash.map_or(0.0, |pattern| pattern.gap_distance(self.phase + nearest));
+        let outside = (along - nearest).abs();
+        match cap {
+            StrokeLineCap::Butt => {
+                outside == 0.0
+                    && dash.is_none_or(|pattern| pattern.painted(self.phase + nearest))
+                    && perpendicular <= radius
+            }
+            StrokeLineCap::Square => outside + gap < radius && perpendicular <= radius,
+            StrokeLineCap::Round => {
+                (outside + gap).powi(2) + perpendicular.powi(2) <= radius * radius
+            }
+        }
+    }
 }
 
 fn project_float(coordinate: &Coordinate, viewport: Viewport, world: Envelope) -> (f64, f64) {
@@ -1849,7 +2031,11 @@ fn project_float(coordinate: &Coordinate, viewport: Viewport, world: Envelope) -
 
 /// Lines `width` pixels wide: a round brush along each segment, each pixel painted once so
 /// translucent strokes do not darken where they overlap.
-#[allow(clippy::too_many_arguments, clippy::cast_possible_truncation)]
+#[allow(
+    clippy::too_many_arguments,
+    clippy::cast_possible_truncation,
+    clippy::too_many_lines
+)]
 fn draw_wide_lines(
     buffer: &mut [u8],
     viewport: Viewport,
@@ -1858,11 +2044,12 @@ fn draw_wide_lines(
     paint: ([u8; 3], u8),
     width: f64,
     dash: Option<&DashPattern<'_>>,
+    cap: StrokeLineCap,
     limits: RasterLimits,
     operations: &mut u64,
 ) -> Result<(), RenderError> {
     let radius = (width / 2.0)
-        .max(0.5)
+        .max(0.0)
         .min(f64::from(limits.max_symbol_size));
     let (columns, rows) = (
         i32::try_from(viewport.width).unwrap_or(i32::MAX),
@@ -1875,6 +2062,15 @@ fn draw_wide_lines(
         .div_ceil(64)
     ];
     let mut painted = Vec::<(i32, i32)>::new();
+    let mut coverage = if limits.antialias {
+        vec![
+            0u8;
+            usize::try_from(viewport.width).unwrap_or(0)
+                * usize::try_from(viewport.height).unwrap_or(0)
+        ]
+    } else {
+        Vec::new()
+    };
     let mut result = Ok(());
     visit_geometry_lines(geometry, &mut |line| {
         if result.is_err() {
@@ -1885,14 +2081,24 @@ fn draw_wide_lines(
             let start = project_float(&pair[0], viewport, world);
             let end = project_float(&pair[1], viewport, world);
             let (dx, dy) = (end.0 - start.0, end.1 - start.1);
-            let length_squared = dx * dx + dy * dy;
             let length = dx.hypot(dy);
             let segment_distance = distance;
+            let segment = StrokeSegment {
+                start,
+                delta: (dx, dy),
+                length,
+                phase: segment_distance,
+            };
             if let Some(dash) = dash {
                 distance = (distance + length.rem_euclid(dash.period)).rem_euclid(dash.period);
             }
-            let (min_x, max_x) = (start.0.min(end.0) - radius, start.0.max(end.0) + radius);
-            let (min_y, max_y) = (start.1.min(end.1) - radius, start.1.max(end.1) + radius);
+            let extent = if cap == StrokeLineCap::Square {
+                radius * std::f64::consts::SQRT_2
+            } else {
+                radius
+            };
+            let (min_x, max_x) = (start.0.min(end.0) - extent, start.0.max(end.0) + extent);
+            let (min_y, max_y) = (start.1.min(end.1) - extent, start.1.max(end.1) + extent);
             if max_x < 0.0 || max_y < 0.0 || min_x > f64::from(columns) || min_y > f64::from(rows) {
                 continue;
             }
@@ -1904,22 +2110,44 @@ fn draw_wide_lines(
                         return;
                     }
                     let (px, py) = (f64::from(x) + 0.5, f64::from(y) + 0.5);
-                    let along = if length_squared > 0.0 {
-                        (((px - start.0) * dx + (py - start.1) * dy) / length_squared)
-                            .clamp(0.0, 1.0)
-                    } else {
-                        0.0
-                    };
-                    let (nx, ny) = (start.0 + along * dx - px, start.1 + along * dy - py);
-                    if nx * nx + ny * ny > radius * radius {
+                    if !limits.antialias && !segment.covers((px, py), radius, dash, cap) {
                         continue;
                     }
-                    if dash.is_some_and(|dash| !dash.painted(segment_distance + along * length)) {
+                    let amount = if limits.antialias {
+                        let Some(next) = operations.checked_add(64) else {
+                            result = Err(RenderError::WorkLimit);
+                            return;
+                        };
+                        if next > limits.max_pixel_operations {
+                            result = Err(RenderError::WorkLimit);
+                            return;
+                        }
+                        *operations = next;
+                        let mut hits = 0u32;
+                        for sy in 0..8 {
+                            for sx in 0..8 {
+                                let (px, py) = (
+                                    f64::from(x) + (f64::from(sx) + 0.5) / 8.0,
+                                    f64::from(y) + (f64::from(sy) + 0.5) / 8.0,
+                                );
+                                if segment.covers((px, py), radius, dash, cap) {
+                                    hits += 1;
+                                }
+                            }
+                        }
+                        u8::try_from((hits * 255 + 32) / 64).unwrap_or(255)
+                    } else {
+                        255
+                    };
+                    if amount == 0 {
                         continue;
                     }
                     let Ok(index) = usize::try_from(y * columns + x) else {
                         continue;
                     };
+                    if limits.antialias {
+                        coverage[index] = coverage[index].max(amount);
+                    }
                     let (slot, mask) = (index / 64, 1u64 << (index % 64));
                     if covered[slot] & mask == 0 {
                         covered[slot] |= mask;
@@ -1931,7 +2159,14 @@ fn draw_wide_lines(
     });
     result?;
     for (x, y) in painted {
-        blend(buffer, viewport.width, x, y, paint);
+        let alpha = if limits.antialias {
+            let index = usize::try_from(y * columns + x).map_err(|_| RenderError::PixelLimit)?;
+            u8::try_from((u32::from(paint.1) * u32::from(coverage[index]) + 127) / 255)
+                .unwrap_or(255)
+        } else {
+            paint.1
+        };
+        blend(buffer, viewport.width, x, y, (paint.0, alpha));
     }
     Ok(())
 }
@@ -2004,20 +2239,6 @@ fn stroke_marks(
         }
     });
     result
-}
-
-#[allow(clippy::cast_precision_loss)]
-fn point_in_ring(x: i32, y: i32, ring: &[(i32, i32)]) -> bool {
-    let (x, y) = (f64::from(x) + 0.5, f64::from(y) + 0.5);
-    let mut inside = false;
-    for pair in ring.windows(2) {
-        let ((x1, y1), (x2, y2)) = (pair[0], pair[1]);
-        let (x1, y1, x2, y2) = (f64::from(x1), f64::from(y1), f64::from(x2), f64::from(y2));
-        if (y1 > y) != (y2 > y) && x < (x2 - x1) * (y - y1) / (y2 - y1) + x1 {
-            inside = !inside;
-        }
-    }
-    inside
 }
 
 fn draw_lines(
@@ -2174,6 +2395,9 @@ fn blend(buffer: &mut [u8], width: u32, x: i32, y: i32, paint: ([u8; 3], u8)) {
     let (Ok(x), Ok(y)) = (u32::try_from(x), u32::try_from(y)) else {
         return;
     };
+    if x >= width {
+        return;
+    }
     let Some(index) = usize::try_from((u64::from(y) * u64::from(width) + u64::from(x)) * 4).ok()
     else {
         return;
@@ -2181,15 +2405,19 @@ fn blend(buffer: &mut [u8], width: u32, x: i32, y: i32, paint: ([u8; 3], u8)) {
     if index + 3 >= buffer.len() {
         return;
     }
-    let alpha = u16::from(paint.1);
+    let alpha = u32::from(paint.1);
     let inverse = 255 - alpha;
-    for (target, source) in buffer[index..index + 3].iter_mut().zip(paint.0) {
-        *target =
-            u8::try_from((u16::from(source) * alpha + u16::from(*target) * inverse + 127) / 255)
-                .unwrap_or(255);
+    let destination_alpha = u32::from(buffer[index + 3]);
+    let alpha_numerator = alpha * 255 + destination_alpha * inverse;
+    if alpha_numerator == 0 {
+        return;
     }
-    buffer[index + 3] =
-        u8::try_from(alpha + (u16::from(buffer[index + 3]) * inverse + 127) / 255).unwrap_or(255);
+    for (target, source) in buffer[index..index + 3].iter_mut().zip(paint.0) {
+        let numerator =
+            u32::from(source) * alpha * 255 + u32::from(*target) * destination_alpha * inverse;
+        *target = u8::try_from((numerator + alpha_numerator / 2) / alpha_numerator).unwrap_or(255);
+    }
+    buffer[index + 3] = u8::try_from((alpha_numerator + 127) / 255).unwrap_or(255);
 }
 
 fn visit_geometry_points(geometry: &Geometry, visitor: &mut impl FnMut(&Coordinate)) {
@@ -2242,6 +2470,58 @@ mod tests {
     #[test]
     fn component_identifier_is_stable() {
         assert_eq!(COMPONENT, "render");
+    }
+
+    #[test]
+    fn imported_property_labels_resolve_values_without_reinterpreting_literals() {
+        let style = tastegeo_style::parse_sld(br"<StyledLayerDescriptor xmlns:ogc='http://www.opengis.net/ogc'><NamedLayer><UserStyle><FeatureTypeStyle><Rule><TextSymbolizer><Label><ogc:PropertyName>class</ogc:PropertyName></Label></TextSymbolizer><TextSymbolizer><Label><ogc:Literal>class</ogc:Literal></Label></TextSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>", tastegeo_style::ParseLimits::default()).unwrap();
+        let viewport = Viewport {
+            width: 32,
+            height: 32,
+            scale_denominator: 1.0,
+        };
+        let plan = build_plan(
+            &style,
+            &schema(),
+            [feature("WA")],
+            viewport,
+            RenderLimits::default(),
+        )
+        .unwrap();
+        assert_eq!(
+            plan.commands[0].parameters,
+            [StyleParameter::Label("WA".into())]
+        );
+        assert_eq!(
+            plan.commands[1].parameters,
+            [StyleParameter::Label("class".into())]
+        );
+        let mut empty = feature("WA");
+        empty.feature.values.insert("class".into(), Value::Null);
+        let plan = build_plan(
+            &style,
+            &schema(),
+            [empty],
+            viewport,
+            RenderLimits::default(),
+        )
+        .unwrap();
+        assert_eq!(plan.commands.len(), 1);
+        assert_eq!(
+            plan.commands[0].parameters,
+            [StyleParameter::Label("class".into())]
+        );
+    }
+
+    #[test]
+    fn transparent_paints_keep_straight_rgb_through_repeated_compositing() {
+        let mut buffer = [0; 4];
+        blend(&mut buffer, 1, 0, 0, ([255, 0, 0], 128));
+        assert_eq!(buffer, [255, 0, 0, 128]);
+        blend(&mut buffer, 1, 0, 0, ([0, 0, 255], 128));
+        assert_eq!(buffer, [85, 0, 170, 192]);
+        blend(&mut buffer, 1, 0, 0, ([0, 255, 0], 0));
+        assert_eq!(buffer, [85, 0, 170, 192]);
     }
 
     #[test]
@@ -2566,6 +2846,7 @@ mod tests {
                     max_pixel_operations: 1,
                     max_symbol_size: 10,
                     max_labels: 10,
+                    antialias: false,
                 }
             ),
             Err(RenderError::WorkLimit)
@@ -2777,6 +3058,100 @@ mod tests {
             20,
         );
         assert_eq!(image, unsplit);
+    }
+
+    #[test]
+    fn antialias_covers_fractional_line_edges_with_a_bounded_budget() {
+        let plan = RenderPlan {
+            viewport: Viewport {
+                width: 20,
+                height: 20,
+                scale_denominator: 1.0,
+            },
+            commands: vec![DrawCommand {
+                feature_id: "diagonal".into(),
+                geometry: Geometry::LineString(vec![
+                    Coordinate::xy(2.0, 3.0),
+                    Coordinate::xy(18.0, 14.0),
+                ]),
+                symbolizer: SymbolizerKind::Line,
+                parameters: vec![
+                    StyleParameter::StrokeColor(RED),
+                    StyleParameter::StrokeWidth(1.0),
+                ],
+            }],
+        };
+        let bounds = Envelope::new(0.0, 0.0, 20.0, 20.0);
+        let limits = RasterLimits {
+            antialias: true,
+            ..RasterLimits::default()
+        };
+        let image = rasterize(&plan, bounds, [0; 4], limits).unwrap();
+        assert!(
+            image
+                .rgba
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .any(|pixel| pixel[3] > 0 && pixel[3] < 255)
+        );
+        let solid = rasterize(&plan, bounds, [0; 4], RasterLimits::default()).unwrap();
+        assert!(
+            solid
+                .rgba
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .all(|pixel| pixel[3] == 0 || pixel[3] == 255)
+        );
+        assert_eq!(
+            rasterize(
+                &plan,
+                bounds,
+                [0; 4],
+                RasterLimits {
+                    max_pixel_operations: 100,
+                    ..limits
+                }
+            ),
+            Err(RenderError::WorkLimit)
+        );
+    }
+
+    #[test]
+    fn square_round_and_butt_caps_apply_to_line_and_dash_ends() {
+        let line =
+            Geometry::LineString(vec![Coordinate::xy(4.0, 10.0), Coordinate::xy(16.0, 10.0)]);
+        let image = |cap, dashed| {
+            draw(
+                line.clone(),
+                SymbolizerKind::Line,
+                {
+                    let mut parameters = vec![
+                        StyleParameter::StrokeWidth(4.0),
+                        StyleParameter::StrokeColor(RED),
+                        StyleParameter::StrokeLineCap(cap),
+                    ];
+                    if dashed {
+                        parameters.push(StyleParameter::StrokeDashArray(vec![4.0, 4.0]));
+                    }
+                    parameters
+                },
+                20,
+            )
+        };
+        let square = image(StrokeLineCap::Square, false);
+        let round = image(StrokeLineCap::Round, false);
+        let butt = image(StrokeLineCap::Butt, false);
+        assert_eq!(pixel(&square, 2, 8), [255, 0, 0, 255]);
+        assert_eq!(pixel(&round, 2, 8), [255; 4]);
+        assert_eq!(pixel(&butt, 2, 9), [255; 4]);
+        assert_eq!(pixel(&round, 2, 9), [255, 0, 0, 255]);
+        assert_eq!(
+            pixel(&image(StrokeLineCap::Square, true), 8, 9),
+            [255, 0, 0, 255]
+        );
+        assert_eq!(pixel(&image(StrokeLineCap::Butt, true), 8, 9), [255; 4]);
     }
 
     #[test]

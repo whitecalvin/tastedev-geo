@@ -902,7 +902,7 @@ fn polygon_geometry_with<T>(
 
 fn field_value(value: &FieldValue, data_type: DataType) -> Result<Value, StoreError> {
     let value = match value {
-        FieldValue::Character(value) => value.clone().map_or(Value::Null, Value::String),
+        FieldValue::Character(value) => Value::String(value.clone().unwrap_or_default()),
         FieldValue::Numeric(value) if data_type == DataType::Int64 => value.map_or_else(
             || Ok(Value::Null),
             |value| exact_dbf_int64(value).map(Value::Int64),

@@ -164,3 +164,11 @@ hs_err_pid*.log
 # Admin tree selection stability evidence.
 !/resources/guides/tree-selection-flicker-20261022/
 !/resources/guides/tree-selection-flicker-20261022/**
+
+# Read-only live WMS map/feature-info parity diagnosis.
+!/resources/guides/map-parity-20261022/
+!/resources/guides/map-parity-20261022/**
+
+# GeoServer sample result parity fixes and explicitly open rendering gaps.
+!/resources/guides/sample-parity-20261022/
+!/resources/guides/sample-parity-20261022/**

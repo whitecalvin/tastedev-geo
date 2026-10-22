@@ -161,6 +161,7 @@ pub enum StyleParameter {
     Size(f64),
     WellKnownName(String),
     Label(String),
+    LabelProperty(String),
     ColorMapEntry(RasterColorMapEntry),
     RasterChannel {
         channel: RasterChannel,
@@ -374,6 +375,7 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
     let mut rule: Option<Rule> = None;
     let mut capture: Option<String> = None;
     let mut capture_text = String::new();
+    let mut label_property = false;
     let mut containers = Vec::<String>::new();
     let mut filter_region: Option<(usize, usize)> = None;
     // A `<Transformation>` is read whole when it closes and applies to the rules after it.
@@ -424,6 +426,15 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                         .ok_or_else(|| StyleError::InvalidXml("invalid filter position".into()))?;
                     filter_region = Some((start, 1));
                     continue;
+                }
+                if name == "PropertyName"
+                    && capture.as_deref() == Some("Label")
+                    && containers.last().is_some_and(|parent| parent == "Label")
+                {
+                    label_property = true;
+                }
+                if name == "Label" {
+                    label_property = false;
                 }
                 containers.push(name.clone());
                 note_container(&mut rule, &name, &containers[..containers.len() - 1]);
@@ -726,7 +737,11 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                     assign_text(
                         &mut style,
                         rule.as_mut(),
-                        &field,
+                        if field == "Label" && label_property {
+                            "label-property"
+                        } else {
+                            &field
+                        },
                         std::mem::take(&mut capture_text),
                         &containers,
                     )?;
@@ -1110,6 +1125,7 @@ fn assign_parameter(
         "font-family" | "font-style" | "font-weight" if in_font => return Ok(()),
         "wellknownname" => StyleParameter::WellKnownName(value.to_owned()),
         "label" => StyleParameter::Label(value.to_owned()),
+        "label-property" => StyleParameter::LabelProperty(value.to_owned()),
         "sourcechannelname" => {
             let channel = containers
                 .iter()

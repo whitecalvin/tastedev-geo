@@ -9555,6 +9555,9 @@ fn quote(value: &str) -> String {
 
 #[async_trait]
 impl VectorStore for GeoPackageStore {
+    fn identifier_attribute(&self, type_name: &str) -> Option<String> {
+        self.id_columns.get(type_name).cloned()
+    }
     fn capabilities(&self) -> Capabilities {
         let values = vec![
             Capability::SchemaDiscovery,

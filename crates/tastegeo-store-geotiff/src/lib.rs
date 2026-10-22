@@ -693,17 +693,12 @@ impl GeoTiffStore {
             .rev()
             .copied()
             .find(|overview| {
-                f64::from(overview.width) * fraction_x >= minimum_factor * f64::from(query.width)
-                    && f64::from(overview.height) * fraction_y
+                f64::from(overview.width) * fraction_x + 1.0e-9
+                    >= minimum_factor * f64::from(query.width)
+                    && f64::from(overview.height) * fraction_y + 1.0e-9
                         >= minimum_factor * f64::from(query.height)
             })
-            .unwrap_or_else(|| {
-                if query.resampling == ResamplingMethod::NearestGrid {
-                    self.overviews[0]
-                } else {
-                    self.overviews[self.overviews.len() - 1]
-                }
-            }))
+            .unwrap_or(self.overviews[0]))
     }
 
     fn warp_grid_dimensions(&self) -> (u32, u32) {
@@ -833,6 +828,9 @@ impl RasterStore for GeoTiffStore {
 
 #[async_trait]
 impl RasterStore for ImageMosaicStore {
+    fn generated_alpha_band(&self, _coverage_name: &str) -> Option<String> {
+        (self.schema.bands.len() == 3).then(|| "ALPHA_BAND".to_owned())
+    }
     fn capabilities(&self) -> Capabilities {
         Capabilities::new([
             Capability::RasterWindow,
@@ -2147,6 +2145,31 @@ mod tests {
             chunks.iter().map(|chunk| chunk.data[0]).collect::<Vec<_>>(),
             vec![0, 255, 0]
         );
+
+        // A source-cell inspection or magnified request must never fall back
+        // to the thumbnail, including floating-point roundoff at one cell.
+        for cell_width in [0.5, 1.0 - 1.0e-12] {
+            let query = RasterQuery {
+                coverage_name: "overview".into(),
+                envelope: Envelope::new(0.0, 4.0 - cell_width, cell_width, 4.0),
+                crs: store.schema.crs,
+                width: 1,
+                height: 1,
+                bands: vec![0, 1, 2],
+                resampling: ResamplingMethod::Nearest,
+            };
+            let chunks = store
+                .query_raster(&context, query)
+                .await
+                .unwrap()
+                .try_collect::<Vec<_>>()
+                .await
+                .unwrap();
+            assert_eq!(
+                chunks.iter().map(|chunk| chunk.data[0]).collect::<Vec<_>>(),
+                vec![255, 0, 0]
+            );
+        }
 
         let grid_query = RasterQuery {
             coverage_name: "overview".into(),

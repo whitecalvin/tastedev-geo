@@ -116,6 +116,8 @@ pub struct ResourceMetadata {
     pub metadata_links: Vec<MetadataLink>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub declared_attributes: Vec<ResourceAttributeMetadata>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub coverage_band_names: Vec<String>,
     /// Time and elevation of an indexed mosaic, read from its store when the server starts;
     /// never stored.
     #[serde(skip)]
@@ -703,6 +705,11 @@ fn validate_resource_metadata(metadata: &ResourceMetadata) -> Result<(), Catalog
             .geographic_bounds
             .as_ref()
             .is_some_and(|bounds| !valid_catalog_bounds(bounds))
+        || metadata.coverage_band_names.len() > 256
+        || metadata
+            .coverage_band_names
+            .iter()
+            .any(|name| name.is_empty() || name.len() > 256 || name.chars().any(char::is_control))
         || metadata.metadata_links.len() > 64
         || metadata.metadata_links.iter().any(|link| {
             link.mime_type != "text/html"
@@ -2458,6 +2465,7 @@ fn resolve_layer_styles(
 
 #[derive(Clone, Copy)]
 enum ResourceMetadataField {
+    CoverageBandName,
     Title,
     Abstract,
     Keyword,
@@ -2482,6 +2490,7 @@ enum ResourceMetadataField {
 
 #[derive(Default)]
 struct ParsedResourceMetadata {
+    coverage_band_names: Vec<String>,
     title: Option<String>,
     abstract_text: Option<String>,
     keywords: Vec<String>,
@@ -2607,6 +2616,7 @@ fn parse_resource_metadata(
         return Err(CatalogImportError::MalformedXml);
     }
     let metadata = ResourceMetadata {
+        coverage_band_names: parsed.coverage_band_names,
         title: parsed.title.unwrap_or_else(|| fallback_title.to_owned()),
         abstract_text: parsed.abstract_text,
         keywords: parsed.keywords,
@@ -2661,6 +2671,7 @@ fn resource_metadata_field(stack: &[String]) -> Option<ResourceMetadataField> {
         ("metadataLink", "type") => Some(ResourceMetadataField::MetadataLinkType),
         ("metadataLink", "metadataType") => Some(ResourceMetadataField::MetadataType),
         ("metadataLink", "content") => Some(ResourceMetadataField::MetadataContent),
+        ("coverageDimension", "name") => Some(ResourceMetadataField::CoverageBandName),
         ("attribute", "name") => Some(ResourceMetadataField::AttributeName),
         ("attribute", "minOccurs") => Some(ResourceMetadataField::AttributeMinOccurs),
         ("attribute", "maxOccurs") => Some(ResourceMetadataField::AttributeMaxOccurs),
@@ -2678,6 +2689,12 @@ fn store_resource_metadata_field(
         return Err(CatalogImportError::LimitExceeded);
     }
     match field {
+        ResourceMetadataField::CoverageBandName => {
+            if parsed.coverage_band_names.len() >= 256 || value.len() > 256 || value.is_empty() {
+                return Err(CatalogImportError::LimitExceeded);
+            }
+            parsed.coverage_band_names.push(value.replace(' ', "_"));
+        }
         ResourceMetadataField::Title => parsed.title = Some(value.to_owned()),
         ResourceMetadataField::Abstract => parsed.abstract_text = Some(value.to_owned()),
         ResourceMetadataField::Keyword => {

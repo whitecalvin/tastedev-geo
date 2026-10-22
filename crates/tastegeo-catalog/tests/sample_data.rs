@@ -30,4 +30,18 @@ fn sample_data_dir_imports_geoserver_samples() {
         ["ne:world", "spearfish", "tasmania", "tiger-ny"]
     );
     assert_eq!(catalog.styles.len(), 29);
+    for (layer, expected) in [
+        ("nurc:Arc_Sample", vec!["precip30min"]),
+        (
+            "nurc:Img_Sample",
+            vec!["Red_band", "Green_band", "Blue_band"],
+        ),
+        ("nurc:mosaic", vec!["RED_BAND", "GREEN_BAND", "BLUE_BAND"]),
+    ] {
+        let resource = &catalog.layers[layer].resource;
+        assert_eq!(
+            catalog.resource_metadata[resource].coverage_band_names,
+            expected
+        );
+    }
 }

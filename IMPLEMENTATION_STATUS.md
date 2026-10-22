@@ -1,5 +1,17 @@
 # TasteGeo implementation status
 
+## Current sample WMS query fixes and rendering gaps — 2026-10-22
+
+**API_RESULTS_VERIFIED_RENDER_PARITY_OPEN** · source `9f4c7fc` + 미커밋 수정, Native/Admin 0.2.21. GeoServer 2.27.1을 기준으로 공통 추가 샘플 27개와 기존 경계선 대조군을 비교했습니다. 클릭 격자/검색 범위·원본 래스터 셀/밴드·NAD27 변환·ID/CRS/형상 직렬화·날짜변경선·그룹 수 제한·점 심볼 조회를 수정했습니다. Admin은 BUFFER/FORMAT_OPTIONS를 보존하고, 속성 라벨/투명 색상 합성/선 AA와 명시적 cap도 수정했습니다.
+
+유효 조회 60개에서 피처 수·ID·업무 속성·래스터 값·형상 구조 일치. 추가 샘플 투영 좌표 36,110개 최대 차이 0.0001558764m이며 비트 단위 일치는 주장하지 않습니다. 극점을 포함하여 GeoServer도 오류를 반환한 4개는 제외하고 EPSG:4326 양성 대조군 2개를 추가했습니다. 지도 33개는 1개만 가시 픽셀이 정확히 같고 32개는 차이가 남아 **지도/GeoServer 전체 동등성은 미완료**입니다. 폰트·라벨 배치·래스터 재투영/리샘플링·스트로크/AA의 후속 분리가 필요합니다.
+
+Rust 1.99.1 Windows Debug/Release 각각 고유 1,023 PASS·기존 28 ignored, 전체 Clippy·최종 Native Release build PASS. Admin 고유 310검사·ESLint·production build/TypeScript PASS. 변경 전 유효 검사와 기준 응답을 재사용하고 변경된 의존성/요청만 갱신했습니다. 샌드박스 파일/통신 제한은 실패 단계만 격리 fixture로 재개했습니다. 원본/복사 샘플 242개 해시 보존·추가 파일 0·소유 포트 반환 확인. 지원 25언어 다음 판 노트 갱신. 운영 변경·배포·설치/패키지·커밋/푸시·독립 QA는 수행하지 않았습니다. [실제 범위·응답·검사·남은 차이](resources/guides/sample-parity-20261022/RESULT.ko.md). 아래 기록은 당시 범위로 보존합니다.
+
+## Live WMS map and GetFeatureInfo parity diagnosis — 2026-10-22
+
+**DIAGNOSED_LIVE_WMS_PARITY_GAPS** · source 9f4c7fc, actual TASTEGEO0.2.21 / GeoServer2.27.1. 103의 실제 두 연결에 동일 GET을 전송했습니다. GeoPackage·SLD SHA동일, 전체390피처의 업무 속성/형상 구조 동일. GetFeatureInfo 기본/0 버퍼는1개 대3개, 명시5는같은3개이나 ID/CRS/스키마 직렬화 차이가 남습니다. 지도 주요 차이는 안티앨리어싱이며 끄면 점선 표시차365→11픽셀, 실선54픽셀 잔여. Admin BUFFER 중계 누락도 소스에서 확인했습니다. 제품 수정·운영 반영·픽셀 동등성 합격이 아닌 진단 결과입니다. 기존 운영/소스/근거는 보존했습니다. [조건·원인·원문응답·이미지](resources/guides/map-parity-20261022/RESULT.ko.md). 아래 과거 통과는 당시 검증 범위로 보존합니다.
+
 ## Current Admin tree selection stability — 2026-10-22
 
 **DEV_VERIFIED_ADMIN_TREE_SELECTION** · base 3720a42 + 미커밋 Admin 수정. 같은 연결의 트리 노드 선택 때 안내 줄 삽입·본문 숨김·중복 refresh로 인한 깜박임을 수정했습니다. 선택 쿠키 직렬화·응답 유실 복구·실제 서버 전환 차단은 유지합니다. Admin 고유308검사·ESLint·프로덕션 빌드/TypeScript와 격리 Windows Chromium 6사례 PASS. 원본/복사 샘플 242파일 불변, 기존 배포용 Native 해시 고정 재사용. 아래 과거 기록은 당시 범위로 보존합니다. 운영 브라우저·배포·설치·새 Rust 빌드는 인증하지 않습니다. 지원25언어 다음 판 원고 갱신. [근거와 정확한 범위](resources/guides/tree-selection-flicker-20261022/RESULT.ko.md).

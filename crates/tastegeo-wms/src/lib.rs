@@ -237,6 +237,7 @@ pub struct MapLayer {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct GetMapPlan {
+    pub antialias: bool,
     pub version: Version,
     pub layers: Vec<MapLayer>,
     pub crs: CrsId,
@@ -262,6 +263,7 @@ pub struct GetMapLimits {
 
 #[derive(Clone, Debug)]
 pub struct LayerRenderInput {
+    pub identifier_attribute: Option<String>,
     pub layer_name: String,
     pub style_name: String,
     pub schema: FeatureType,
@@ -278,6 +280,16 @@ pub struct MapExecutionLimits {
     pub simplify: tastegeo_render::SimplifyLimits,
     pub max_output_bytes: usize,
     pub jpeg_quality: u8,
+}
+
+fn map_raster_limits(
+    plan: &GetMapPlan,
+    limits: tastegeo_render::RasterLimits,
+) -> tastegeo_render::RasterLimits {
+    tastegeo_render::RasterLimits {
+        antialias: plan.antialias,
+        ..limits
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -360,7 +372,7 @@ fn render_raster_map_image(
             &render_plan,
             plan.bbox,
             [0, 0, 0, 0],
-            limits.raster,
+            map_raster_limits(plan, limits.raster),
             &mut Vec::new(),
         )
         .map_err(|_| WmsError::RenderFailure);
@@ -529,8 +541,34 @@ fn raster_source_query(
     if envelope.min_x >= envelope.max_x || envelope.min_y >= envelope.max_y {
         return Ok(None);
     }
+    // Read a source-cell-aligned window before projecting. Resizing this window to
+    // the destination dimensions first performs two nearest-neighbour selections,
+    // losing source cells and changing texture when the CRSs or extents differ.
+    let cell_x = (schema.envelope.max_x - schema.envelope.min_x) / f64::from(schema.width);
+    let cell_y = (schema.envelope.max_y - schema.envelope.min_y) / f64::from(schema.height);
+    let first_x = ((envelope.min_x - schema.envelope.min_x) / cell_x)
+        .floor()
+        .max(0.0);
+    let last_x = ((envelope.max_x - schema.envelope.min_x) / cell_x)
+        .ceil()
+        .min(f64::from(schema.width));
+    let first_y = ((schema.envelope.max_y - envelope.max_y) / cell_y)
+        .floor()
+        .max(0.0);
+    let last_y = ((schema.envelope.max_y - envelope.min_y) / cell_y)
+        .ceil()
+        .min(f64::from(schema.height));
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let (width, height) = ((last_x - first_x) as u32, (last_y - first_y) as u32);
     let query = RasterQuery {
-        envelope,
+        envelope: Envelope::new(
+            schema.envelope.min_x + first_x * cell_x,
+            schema.envelope.max_y - last_y * cell_y,
+            schema.envelope.min_x + last_x * cell_x,
+            schema.envelope.max_y - first_y * cell_y,
+        ),
+        width,
+        height,
         crs: schema.crs,
         ..output.clone()
     };
@@ -1100,7 +1138,15 @@ async fn load_vector_layer<S: VectorStore + ?Sized>(
     // case no transformed BBOX can represent the request safely. Omit the
     // pushdown and rely on the bounded feature/scan limits; rendering still
     // reprojects every returned geometry into the requested map CRS.
-    let query_bbox = transform_query_envelope(plan.bbox, plan.crs, source_crs).ok();
+    let query_bbox = transform_query_envelope(plan.bbox, plan.crs, source_crs)
+        .ok()
+        .map(|mut bbox| {
+            if let Some(wrapped) = wrapped_query_envelope(plan.bbox, plan.crs, source_crs) {
+                bbox.min_x = bbox.min_x.min(wrapped.min_x);
+                bbox.max_x = bbox.max_x.max(wrapped.max_x);
+            }
+            bbox
+        });
     let query = Query {
         type_name: resource.name.clone(),
         properties: None,
@@ -1138,6 +1184,7 @@ async fn load_vector_layer<S: VectorStore + ?Sized>(
         _ => features,
     };
     Ok(LayerRenderInput {
+        identifier_attribute: store.identifier_attribute(&resource.name),
         layer_name: requested.name.clone(),
         style_name: requested.style.clone(),
         schema,
@@ -1224,13 +1271,20 @@ fn vector_source_crs(
 }
 
 fn transform_query_envelope(
-    envelope: Envelope,
+    mut envelope: Envelope,
     source: CrsId,
     target: CrsId,
 ) -> Result<Envelope, WmsError> {
     const SEGMENTS: u32 = 16;
     if source == target {
         return Ok(envelope);
+    }
+    if source == CrsId::Epsg(3857) {
+        const LIMIT: f64 = 20_037_508.342_789_244;
+        envelope.min_x = envelope.min_x.clamp(-LIMIT, LIMIT);
+        envelope.max_x = envelope.max_x.clamp(-LIMIT, LIMIT);
+        envelope.min_y = envelope.min_y.clamp(-LIMIT, LIMIT);
+        envelope.max_y = envelope.max_y.clamp(-LIMIT, LIMIT);
     }
     let mut boundary = Vec::with_capacity(68);
     for index in 0..=SEGMENTS {
@@ -1363,7 +1417,7 @@ fn render_vector_map_image(
                     } else {
                         background
                     },
-                    limits.raster,
+                    map_raster_limits(plan, limits.raster),
                     occupied_labels,
                 )
                 .map_err(|_| WmsError::RenderFailure)?;
@@ -1414,7 +1468,7 @@ fn render_vector_map_image(
         } else {
             background
         },
-        limits.raster,
+        map_raster_limits(plan, limits.raster),
         occupied_labels,
     )
     .map_err(|_| WmsError::RenderFailure)?;
@@ -1654,6 +1708,7 @@ pub enum InfoFormat {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct FeatureInfoPlan {
+    pub coverage_band_names: std::collections::BTreeMap<String, Vec<String>>,
     pub map: GetMapPlan,
     pub query_layers: Vec<String>,
     pub format: InfoFormat,
@@ -1688,6 +1743,10 @@ pub struct FeatureInfoResponse {
 /// # Errors
 ///
 /// Returns a stable parameter, layer, format, or resource-limit error.
+#[allow(
+    clippy::too_many_lines,
+    reason = "bounded WMS query and coverage metadata validation"
+)]
 pub fn plan_feature_info(
     context: &RequestContext,
     catalog: &Catalog,
@@ -1769,6 +1828,11 @@ pub fn plan_feature_info(
         .ok()
         .filter(|buffer| *buffer <= limits.max_buffer)
         .ok_or(WmsError::InvalidParameter("BUFFER"))?;
+    let buffer = if buffer == 0 {
+        3.min(limits.max_buffer)
+    } else {
+        buffer
+    };
     let property_names = match optional_parameter(context, "PROPERTYNAME", "")? {
         "" => Vec::new(),
         value => {
@@ -1780,6 +1844,15 @@ pub fn plan_feature_info(
         }
     };
     Ok(FeatureInfoPlan {
+        coverage_band_names: query_layers
+            .iter()
+            .filter_map(|name| {
+                let layer = catalog.layers.get(name)?;
+                let metadata = catalog.resource_metadata.get(&layer.resource)?;
+                (!metadata.coverage_band_names.is_empty())
+                    .then(|| (name.clone(), metadata.coverage_band_names.clone()))
+            })
+            .collect(),
         map,
         query_layers,
         format,
@@ -1798,6 +1871,8 @@ fn parse_dimension_zero(context: &RequestContext, name: &'static str) -> Result<
 }
 
 struct FeatureInfoHit {
+    identifier_attribute: Option<String>,
+    raster: bool,
     layer: String,
     feature: Feature,
     geometry: tastegeo_geometry::Geometry,
@@ -1818,6 +1893,7 @@ pub fn execute_feature_info(
     let hits = collect_vector_feature_info_hits(plan, inputs, limits)?;
     encode_feature_info_response(
         plan.format,
+        plan.map.crs,
         &hits,
         &plan.property_names,
         limits.max_coordinates,
@@ -1841,17 +1917,17 @@ fn collect_vector_feature_info_hits(
     };
     let span_x = plan.map.bbox.max_x - plan.map.bbox.min_x;
     let span_y = plan.map.bbox.max_y - plan.map.bbox.min_y;
-    let x =
-        plan.map.bbox.min_x + (f64::from(plan.pixel_x) + 0.5) / f64::from(plan.map.width) * span_x;
-    let y =
-        plan.map.bbox.max_y - (f64::from(plan.pixel_y) + 0.5) / f64::from(plan.map.height) * span_y;
+    let x = plan.map.bbox.min_x + f64::from(plan.pixel_x) / f64::from(plan.map.width) * span_x;
+    let y = plan.map.bbox.max_y - f64::from(plan.pixel_y) / f64::from(plan.map.height) * span_y;
     let radius_x = f64::from(plan.buffer) / f64::from(plan.map.width) * span_x;
     let radius_y = f64::from(plan.buffer) / f64::from(plan.map.height) * span_y;
-    let query = Envelope::new(x - radius_x, y - radius_y, x + radius_x, y + radius_y);
     let mut hits = Vec::new();
     let render_pixels = u64::from(plan.map.width) * u64::from(plan.map.height);
     let mut render_work = 0_u64;
     for layer in &plan.query_layers {
+        if hits.len() >= plan.feature_count {
+            break;
+        }
         let input = inputs
             .iter()
             .find(|input| input.layer_name == *layer)
@@ -1884,6 +1960,39 @@ fn collect_vector_feature_info_hits(
             .geometry_attribute
             .as_ref()
             .ok_or(WmsError::InvalidLayerInput)?;
+        let symbol_radius = input
+            .style
+            .rules
+            .iter()
+            .filter(|rule| {
+                rule.min_scale
+                    .is_none_or(|s| viewport.scale_denominator >= s)
+                    && rule
+                        .max_scale
+                        .is_none_or(|s| viewport.scale_denominator < s)
+            })
+            .flat_map(|rule| &rule.symbolizers)
+            .filter(|symbol| symbol.kind == tastegeo_style::SymbolizerKind::Point)
+            .map(|symbol| {
+                symbol
+                    .parameters
+                    .iter()
+                    .find_map(|parameter| match parameter {
+                        tastegeo_style::StyleParameter::Size(size) => Some(*size / 2.0),
+                        _ => None,
+                    })
+                    .unwrap_or(3.0)
+            })
+            .fold(0.0_f64, f64::max)
+            .min(f64::from(limits.raster.max_symbol_size));
+        let padding_x = symbol_radius / f64::from(plan.map.width) * span_x;
+        let padding_y = symbol_radius / f64::from(plan.map.height) * span_y;
+        let query = Envelope::new(
+            x - radius_x - padding_x,
+            y - radius_y - padding_y,
+            x + radius_x + padding_x,
+            y + radius_y + padding_y,
+        );
         if plan.property_names.iter().any(|requested| {
             !input
                 .schema
@@ -1894,7 +2003,7 @@ fn collect_vector_feature_info_hits(
             return Err(WmsError::InvalidParameter("PROPERTYNAME"));
         }
         let source_query = transform_query_envelope(query, plan.map.crs, input.source_crs)?;
-        let mut layer_count = 0;
+        let wrapped_query = wrapped_query_envelope(query, plan.map.crs, input.source_crs);
         for feature in &input.features {
             feature
                 .validate_structure(
@@ -1908,10 +2017,10 @@ fn collect_vector_feature_info_hits(
             let Some(Value::Geometry(geometry)) = feature.values.get(geometry_attribute) else {
                 return Err(WmsError::InvalidFeatureData);
             };
-            if geometry
-                .envelope()
-                .is_none_or(|envelope| !envelope.intersects(source_query))
-            {
+            if geometry.envelope().is_none_or(|envelope| {
+                !envelope.intersects(source_query)
+                    && wrapped_query.is_none_or(|wrapped| !envelope.intersects(wrapped))
+            }) {
                 continue;
             }
             let projected = tastegeo_render::reproject_geometry_for_map(
@@ -1921,40 +2030,152 @@ fn collect_vector_feature_info_hits(
                 limits.max_coordinates,
             )
             .map_err(|_| WmsError::RenderFailure)?;
-            if projected
-                .envelope()
-                .is_some_and(|envelope| envelope.intersects(query))
-                && rendered_feature_hits(
+            let intersects = feature_info_geometry_matches(input, feature, source_query)?
+                || match wrapped_query {
+                    Some(wrapped) => feature_info_geometry_matches(input, feature, wrapped)?,
+                    None => false,
+                };
+            let visible = if matches!(
+                geometry,
+                tastegeo_geometry::Geometry::Point(_) | tastegeo_geometry::Geometry::MultiPoint(_)
+            ) {
+                if intersects {
+                    rendered_feature_hits(
+                        input,
+                        feature,
+                        &projected,
+                        viewport,
+                        plan,
+                        limits,
+                        &mut render_work,
+                        render_pixels,
+                    )?
+                } else {
+                    false
+                }
+            } else if intersects {
+                active_feature_info_rule(
                     input,
                     feature,
                     &projected,
                     viewport,
-                    plan,
                     limits,
                     &mut render_work,
-                    render_pixels,
                 )?
-            {
+            } else {
+                false
+            };
+            if visible {
                 hits.push(FeatureInfoHit {
+                    identifier_attribute: input.identifier_attribute.clone(),
+                    raster: false,
                     layer: layer.clone(),
                     feature: feature.clone(),
                     geometry: projected,
                     geometry_attribute: geometry_attribute.clone(),
                 });
-                layer_count += 1;
-                if layer_count == plan.feature_count {
+                if hits.len() >= plan.feature_count {
                     break;
                 }
             }
         }
     }
+    hits.truncate(plan.feature_count);
     Ok(hits)
+}
+
+fn wrapped_query_envelope(query: Envelope, crs: CrsId, target: CrsId) -> Option<Envelope> {
+    let edge = match crs {
+        CrsId::Epsg(3857) => 20_037_508.342_789_244,
+        CrsId::Epsg(4326) | CrsId::Crs84 => 180.0,
+        CrsId::Epsg(_) => return None,
+    };
+    if query.max_x - query.min_x >= edge * 2.0 {
+        return None;
+    }
+    let shift = if query.max_x > edge {
+        -edge * 2.0
+    } else if query.min_x < -edge {
+        edge * 2.0
+    } else {
+        return None;
+    };
+    transform_query_envelope(
+        Envelope::new(
+            query.min_x + shift,
+            query.min_y,
+            query.max_x + shift,
+            query.max_y,
+        ),
+        crs,
+        target,
+    )
+    .ok()
+}
+
+fn feature_info_geometry_matches(
+    input: &LayerRenderInput,
+    feature: &Feature,
+    query: Envelope,
+) -> Result<bool, WmsError> {
+    use tastegeo_datastore_api::{Predicate, SpatialRelation, evaluate_predicate};
+    let geometry = tastegeo_geometry::Geometry::Polygon(vec![vec![
+        Coordinate::xy(query.min_x, query.min_y),
+        Coordinate::xy(query.max_x, query.min_y),
+        Coordinate::xy(query.max_x, query.max_y),
+        Coordinate::xy(query.min_x, query.max_y),
+        Coordinate::xy(query.min_x, query.min_y),
+    ]]);
+    evaluate_predicate(
+        &Predicate::Spatial {
+            property: input
+                .schema
+                .geometry_attribute
+                .clone()
+                .ok_or(WmsError::InvalidLayerInput)?,
+            relation: SpatialRelation::Intersects,
+            geometry,
+            crs: input.source_crs,
+        },
+        feature,
+        &input.schema,
+    )
+    .map_err(|_| WmsError::InvalidFeatureData)
+}
+
+fn active_feature_info_rule(
+    input: &LayerRenderInput,
+    feature: &Feature,
+    geometry: &tastegeo_geometry::Geometry,
+    viewport: tastegeo_render::Viewport,
+    limits: FeatureInfoLimits,
+    work: &mut u64,
+) -> Result<bool, WmsError> {
+    *work = work
+        .checked_add(u64::from(viewport.width) * u64::from(viewport.height))
+        .filter(|work| *work <= limits.max_render_pixel_operations)
+        .ok_or(WmsError::ImageLimit)?;
+    // GeoServer's vector identifier intersects the query polygon and applies active
+    // rule filters; a symbol's painted pixels do not decide whether the feature exists.
+    let rendered = tastegeo_render::build_plan(
+        &input.style,
+        &input.schema,
+        [tastegeo_render::RenderFeature {
+            feature: feature.clone(),
+            geometry: geometry.clone(),
+        }],
+        viewport,
+        limits.render,
+    )
+    .map_err(|_| WmsError::RenderFailure)?;
+    Ok(!rendered.commands.is_empty())
 }
 
 /// `GetFeatureInfo` on a layer drawn through a rendering transformation: the stacked point under
 /// the click (with `count`), or the heat map's value (0–1) at the clicked pixel.
 #[allow(
     clippy::too_many_arguments,
+    clippy::too_many_lines,
     reason = "the hit test's shared limits and work counters"
 )]
 fn transformed_feature_info_hits(
@@ -2018,6 +2239,8 @@ fn transformed_feature_info_hits(
                 - (f64::from(plan.pixel_y) + 0.5) / f64::from(plan.map.height) * span_y,
         )));
         return Ok(vec![FeatureInfoHit {
+            identifier_attribute: None,
+            raster: false,
             layer: input.layer_name.clone(),
             feature: Feature {
                 id: format!("{}.heatmap", input.layer_name),
@@ -2033,6 +2256,7 @@ fn transformed_feature_info_hits(
     let (mut schema, stacked) = transform::point_stacker(transformation, &features, frame);
     schema.crs = Some(plan.map.crs);
     let stacked_input = LayerRenderInput {
+        identifier_attribute: None,
         layer_name: input.layer_name.clone(),
         style_name: input.style_name.clone(),
         schema,
@@ -2053,6 +2277,8 @@ fn transformed_feature_info_hits(
             render_pixels,
         )? {
             hits.push(FeatureInfoHit {
+                identifier_attribute: None,
+                raster: false,
                 layer: input.layer_name.clone(),
                 feature: stack.feature,
                 geometry: stack.geometry,
@@ -2068,6 +2294,7 @@ fn transformed_feature_info_hits(
 
 fn encode_feature_info_response(
     format: InfoFormat,
+    crs: CrsId,
     hits: &[FeatureInfoHit],
     property_names: &[String],
     max_coordinates: usize,
@@ -2078,7 +2305,7 @@ fn encode_feature_info_response(
         InfoFormat::Html => ("text/html", encode_feature_info_html(hits, property_names)),
         InfoFormat::Json => (
             "application/json",
-            encode_feature_info_json(hits, property_names, max_coordinates)?,
+            encode_feature_info_json(hits, property_names, max_coordinates, crs)?,
         ),
         InfoFormat::Gml => (
             "application/vnd.ogc.gml",
@@ -2268,8 +2495,10 @@ pub async fn execute_mixed_feature_info_from_store_registries(
             .position(|layer| layer == &hit.layer)
             .unwrap_or(usize::MAX)
     });
+    hits.truncate(plan.feature_count);
     encode_feature_info_response(
         plan.format,
+        plan.map.crs,
         &hits,
         &plan.property_names,
         limits.max_coordinates,
@@ -2380,6 +2609,7 @@ async fn execute_local_raster_feature_info<S: RasterStore + ?Sized>(
     let hits = collect_local_raster_feature_info_hits(plan, coverage_names, store, context).await?;
     encode_feature_info_response(
         plan.format,
+        plan.map.crs,
         &hits,
         &plan.property_names,
         1,
@@ -2404,7 +2634,9 @@ async fn collect_local_raster_feature_info_hits<S: RasterStore + ?Sized>(
     let pixel_height = (plan.map.bbox.max_y - plan.map.bbox.min_y) / f64::from(plan.map.height);
     let min_x = plan.map.bbox.min_x + f64::from(plan.pixel_x) * pixel_width;
     let max_y = plan.map.bbox.max_y - f64::from(plan.pixel_y) * pixel_height;
-    let pixel_envelope = Envelope::new(min_x, max_y - pixel_height, min_x + pixel_width, max_y);
+    // GeoServer maps the requested pixel index through its grid transform;
+    // adding another half map pixel selects a different source cell when zoomed out.
+    let point = Coordinate::xy(min_x, max_y);
     let mut hits = Vec::with_capacity(coverage_names.len());
     for (layer, coverage_name) in plan.query_layers.iter().zip(coverage_names) {
         let schema = store
@@ -2412,24 +2644,59 @@ async fn collect_local_raster_feature_info_hits<S: RasterStore + ?Sized>(
             .await
             .map_err(|error| store_error(&error))?;
         schema.validate().map_err(|error| store_error(&error))?;
-        if plan
-            .property_names
+        let band_names: Vec<_> = schema
+            .bands
             .iter()
-            .any(|requested| !schema.bands.iter().any(|band| band.name == *requested))
-        {
+            .enumerate()
+            .map(|(index, band)| {
+                plan.coverage_band_names
+                    .get(layer)
+                    .and_then(|names| names.get(index))
+                    .unwrap_or(&band.name)
+            })
+            .collect();
+        let alpha_band = store.generated_alpha_band(coverage_name);
+        if plan.property_names.iter().any(|requested| {
+            !band_names.contains(&requested) && alpha_band.as_ref() != Some(requested)
+        }) {
             return Err(WmsError::InvalidParameter("PROPERTYNAME"));
         }
-        let output_query = RasterQuery {
+        let source_point = match tastegeo_crs::transform_coordinates(
+            &[point],
+            plan.map.crs,
+            schema.crs,
+            TransformLimits { max_coordinates: 1 },
+        ) {
+            Ok(points) => points[0],
+            Err(tastegeo_crs::CrsError::CoordinateOutsideDomain) => continue,
+            Err(_) => return Err(WmsError::InvalidLayerInput),
+        };
+        if source_point.x < schema.envelope.min_x
+            || source_point.x > schema.envelope.max_x
+            || source_point.y < schema.envelope.min_y
+            || source_point.y > schema.envelope.max_y
+        {
+            continue;
+        }
+        let cell_width = (schema.envelope.max_x - schema.envelope.min_x) / f64::from(schema.width);
+        let cell_height =
+            (schema.envelope.max_y - schema.envelope.min_y) / f64::from(schema.height);
+        let column = ((source_point.x - schema.envelope.min_x) / cell_width)
+            .floor()
+            .clamp(0.0, f64::from(schema.width - 1));
+        let row = ((schema.envelope.max_y - source_point.y) / cell_height)
+            .floor()
+            .clamp(0.0, f64::from(schema.height - 1));
+        let left = schema.envelope.min_x + column * cell_width;
+        let top = schema.envelope.max_y - row * cell_height;
+        let source_query = RasterQuery {
             coverage_name: coverage_name.clone(),
-            envelope: pixel_envelope,
-            crs: plan.map.crs,
+            envelope: Envelope::new(left, top - cell_height, left + cell_width, top),
+            crs: schema.crs,
             width: 1,
             height: 1,
             bands: (0..schema.bands.len()).collect(),
             resampling: ResamplingMethod::Nearest,
-        };
-        let Some(source_query) = raster_source_query(&output_query, &schema, context)? else {
-            continue;
         };
         let stream = store
             .query_raster(context, source_query.clone())
@@ -2439,16 +2706,9 @@ async fn collect_local_raster_feature_info_hits<S: RasterStore + ?Sized>(
             .try_collect::<Vec<_>>()
             .await
             .map_err(|error| store_error(&error))?;
-        let chunks = if source_query == output_query {
-            source_chunks
-        } else {
-            reproject_raster_chunks(&source_query, &output_query, &source_chunks)?
-        };
+        let chunks = source_chunks;
         let mut bands = Vec::with_capacity(schema.bands.len());
         for (band_index, band) in schema.bands.iter().enumerate() {
-            if !plan.property_names.is_empty() && !plan.property_names.contains(&band.name) {
-                continue;
-            }
             let Some(chunk) = chunks.iter().find(|chunk| {
                 chunk.band == band_index
                     && chunk.x == 0
@@ -2465,7 +2725,12 @@ async fn collect_local_raster_feature_info_hits<S: RasterStore + ?Sized>(
             {
                 continue;
             }
-            bands.push((band.name.clone(), value));
+            let name = plan
+                .coverage_band_names
+                .get(layer)
+                .and_then(|names| names.get(band_index))
+                .unwrap_or(&band.name);
+            bands.push((name.clone(), value));
         }
         if !bands.is_empty() {
             let geometry_attribute = "geometry".to_owned();
@@ -2475,13 +2740,23 @@ async fn collect_local_raster_feature_info_hits<S: RasterStore + ?Sized>(
             )));
             let mut values = bands
                 .into_iter()
+                .filter(|(name, _)| {
+                    plan.property_names.is_empty() || plan.property_names.contains(name)
+                })
                 .map(|(name, value)| (name, Value::Float64(value)))
                 .collect::<std::collections::BTreeMap<_, _>>();
+            if let Some(alpha) = alpha_band
+                && (plan.property_names.is_empty() || plan.property_names.contains(&alpha))
+            {
+                values.insert(alpha, Value::Float64(255.0));
+            }
             values.insert(
                 geometry_attribute.clone(),
                 Value::Geometry(geometry.clone()),
             );
             hits.push(FeatureInfoHit {
+                identifier_attribute: None,
+                raster: true,
                 layer: layer.clone(),
                 feature: Feature {
                     id: format!("{layer}.1"),
@@ -2547,9 +2822,13 @@ fn rendered_feature_hits(
     if render_plan.commands.is_empty() {
         return Ok(false);
     }
-    let image =
-        tastegeo_render::rasterize(&render_plan, plan.map.bbox, [0, 0, 0, 0], limits.raster)
-            .map_err(|_| WmsError::RenderFailure)?;
+    let image = tastegeo_render::rasterize(
+        &render_plan,
+        plan.map.bbox,
+        [0, 0, 0, 0],
+        map_raster_limits(&plan.map, limits.raster),
+    )
+    .map_err(|_| WmsError::RenderFailure)?;
     let min_x = plan.pixel_x.saturating_sub(plan.buffer);
     let min_y = plan.pixel_y.saturating_sub(plan.buffer);
     let max_x = plan
@@ -2590,6 +2869,7 @@ fn encode_feature_info_json(
     hits: &[FeatureInfoHit],
     property_names: &[String],
     max_coordinates: usize,
+    crs: CrsId,
 ) -> Result<Vec<u8>, WmsError> {
     let mut features = Vec::with_capacity(hits.len());
     for hit in hits {
@@ -2601,18 +2881,34 @@ fn encode_feature_info_json(
             },
         )
         .map_err(|_| WmsError::RenderFailure)?;
-        let geometry: serde_json::Value =
+        let mut geometry: serde_json::Value =
             serde_json::from_slice(&geometry).map_err(|_| WmsError::RenderFailure)?;
+        feature_info_geometry_2d(&mut geometry);
         let mut properties = serde_json::Map::new();
-        properties.insert("layer".into(), serde_json::Value::String(hit.layer.clone()));
         for (name, value) in &hit.feature.values {
             if name != &hit.geometry_attribute
+                && hit.identifier_attribute.as_ref() != Some(name)
                 && (property_names.is_empty() || property_names.contains(name))
             {
                 properties.insert(name.clone(), value_json(value));
             }
         }
-        features.push(serde_json::json!({"type":"Feature","id":hit.feature.id,"geometry":geometry,"properties":properties}));
+        let type_name = hit.layer.rsplit(':').next().unwrap_or(&hit.layer);
+        let prefix = format!("{type_name}.");
+        let id = if hit.raster {
+            String::new()
+        } else if hit.feature.id.starts_with(&prefix) {
+            hit.feature.id.clone()
+        } else {
+            format!("{prefix}{}", hit.feature.id)
+        };
+        let mut document = serde_json::json!({"type":"Feature","id":id,"geometry":geometry,"properties":properties});
+        if hit.raster {
+            document["geometry"] = serde_json::Value::Null;
+        } else {
+            document["geometry_name"] = hit.geometry_attribute.clone().into();
+        }
+        features.push(document);
     }
     let number_returned = features.len();
     serde_json::to_vec(&serde_json::json!({
@@ -2621,9 +2917,36 @@ fn encode_feature_info_json(
         "totalFeatures":"unknown",
         "numberReturned":number_returned,
         "timeStamp":chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
-        "crs":serde_json::Value::Null
+        "crs": if hits.iter().any(|hit| !hit.raster) {
+            let name = match crs {
+                CrsId::Epsg(code) => format!("urn:ogc:def:crs:EPSG::{code}"),
+                CrsId::Crs84 => "urn:ogc:def:crs:OGC:1.3:CRS84".to_owned(),
+            };
+            serde_json::json!({"type":"name","properties":{"name":name}})
+        } else { serde_json::Value::Null }
     }))
     .map_err(|_| WmsError::RenderFailure)
+}
+
+fn feature_info_geometry_2d(geometry: &mut serde_json::Value) {
+    fn coordinates(value: &mut serde_json::Value) {
+        if let Some(items) = value.as_array_mut() {
+            if items.first().is_some_and(serde_json::Value::is_number) {
+                items.truncate(2);
+            } else {
+                items.iter_mut().for_each(coordinates);
+            }
+        }
+    }
+    if let Some(value) = geometry.get_mut("coordinates") {
+        coordinates(value);
+    }
+    if let Some(items) = geometry
+        .get_mut("geometries")
+        .and_then(serde_json::Value::as_array_mut)
+    {
+        items.iter_mut().for_each(feature_info_geometry_2d);
+    }
 }
 
 fn encode_feature_info_html(hits: &[FeatureInfoHit], property_names: &[String]) -> Vec<u8> {
@@ -3397,6 +3720,17 @@ pub fn plan_get_map(
         .filter(|dpi| *dpi > 0 && *dpi <= limits.max_dpi)
         .ok_or(WmsError::InvalidParameter("DPI"))?;
     Ok(GetMapPlan {
+        antialias: !context
+            .parameters
+            .first("FORMAT_OPTIONS")
+            .unwrap_or_default()
+            .split(';')
+            .any(|option| {
+                option.split_once(':').is_some_and(|(key, value)| {
+                    key.eq_ignore_ascii_case("antialias")
+                        && matches!(value.to_ascii_lowercase().as_str(), "none" | "text")
+                })
+            }),
         version,
         layers,
         crs,
@@ -4893,6 +5227,7 @@ mod tests {
                 max_commands: 1000,
             },
             raster: tastegeo_render::RasterLimits {
+                antialias: false,
                 max_pixel_operations: 1_000_000,
                 max_symbol_size: 64,
                 max_labels: 100,
@@ -4972,6 +5307,7 @@ mod tests {
             }],
         };
         LayerRenderInput {
+            identifier_attribute: None,
             layer_name: "roads".into(),
             style_name: "default".into(),
             schema,
@@ -5089,6 +5425,7 @@ mod tests {
                 }),
                 metadata_links: Vec::new(),
                 declared_attributes: Vec::new(),
+                coverage_band_names: Vec::new(),
                 dimensions: Vec::new(),
                 virtual_table: None,
                 vector_dimensions: Vec::new(),
@@ -5135,6 +5472,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::too_many_lines)]
     fn capabilities_publish_bounded_resource_metadata_for_both_versions() {
         let mut catalog = catalog();
         catalog.resource_metadata.insert(
@@ -5163,6 +5501,7 @@ mod tests {
                     location: "https://example.invalid/roads?kind=metadata&safe=true".into(),
                 }],
                 declared_attributes: Vec::new(),
+                coverage_band_names: Vec::new(),
                 dimensions: Vec::new(),
                 virtual_table: None,
                 vector_dimensions: Vec::new(),
@@ -5824,7 +6163,7 @@ mod tests {
     #[test]
     fn draws_contours_of_a_raster_band() {
         let plan = plan_get_map(
-            &context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=roads&STYLES=&CRS=CRS:84&BBOX=0,0,32,32&WIDTH=32&HEIGHT=32&FORMAT=image/png&TRANSPARENT=TRUE"),
+            &context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=roads&STYLES=&CRS=CRS:84&BBOX=0,0,32,32&WIDTH=32&HEIGHT=32&FORMAT=image/png&TRANSPARENT=TRUE&FORMAT_OPTIONS=antialias:none"),
             &catalog(), map_limits(),
         ).unwrap();
         let schema = CoverageSchema {
@@ -6787,7 +7126,9 @@ mod tests {
     #[allow(clippy::items_after_statements, clippy::too_many_lines)]
     async fn delegates_single_raster_feature_info_with_bounded_protocol_context() {
         let plan = FeatureInfoPlan {
+            coverage_band_names: std::collections::BTreeMap::new(),
             map: GetMapPlan {
+                antialias: true,
                 version: V130,
                 layers: vec![MapLayer {
                     name: "coverage".to_owned(),
@@ -6952,6 +7293,23 @@ mod tests {
         assert_eq!(value["type"], "FeatureCollection");
         assert_eq!(value["features"][0]["id"], "roads.1");
         assert_eq!(value["features"][0]["properties"]["name"], "Main & First");
+        assert_eq!(value["features"][0]["geometry_name"], "geom");
+        assert!(value["features"][0]["properties"].get("layer").is_none());
+        assert_eq!(
+            value["crs"]["properties"]["name"],
+            "urn:ogc:def:crs:EPSG::4326"
+        );
+        for suffix in ["", "&BUFFER=0"] {
+            let request = format!(
+                "SERVICE=WMS&REQUEST=GetFeatureInfo&VERSION=1.3.0&LAYERS=roads&STYLES=&QUERY_LAYERS=roads&CRS=EPSG:4326&BBOX=0,0,10,10&WIDTH=10&HEIGHT=10&FORMAT=image/png&INFO_FORMAT=application/json&I=5&J=4{suffix}"
+            );
+            assert_eq!(
+                plan_feature_info(&context(request.as_bytes()), &catalog(), limits)
+                    .unwrap()
+                    .buffer,
+                3
+            );
+        }
 
         let mut scale_filtered = layer_input();
         scale_filtered.style.rules[0].min_scale = Some(1.0e20);

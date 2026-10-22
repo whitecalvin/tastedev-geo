@@ -287,6 +287,14 @@ fn transform_coordinate(
     {
         return Ok(coordinate);
     }
+    if source == CrsId::Epsg(26713) {
+        let geographic = transverse_mercator_inverse(coordinate, projection(source)?)?;
+        return transform_coordinate(nad27_wgs84(geographic, false), CrsId::Epsg(4326), target);
+    }
+    if target == CrsId::Epsg(26713) {
+        let geographic = transform_coordinate(coordinate, source, CrsId::Epsg(4326))?;
+        return transverse_mercator_forward(nad27_wgs84(geographic, true), projection(target)?);
+    }
     match (source, target) {
         (CrsId::Epsg(4326) | CrsId::Crs84, CrsId::Epsg(3857)) => {
             if !(-180.0..=180.0).contains(&coordinate.x)
@@ -345,6 +353,8 @@ fn transform_coordinate(
 
 #[derive(Debug, Clone, Copy)]
 struct TransverseMercator {
+    semi_major: f64,
+    flattening: f64,
     latitude_origin: f64,
     longitude_origin: f64,
     scale: f64,
@@ -355,6 +365,8 @@ struct TransverseMercator {
 fn projection(crs: CrsId) -> Result<TransverseMercator, CrsError> {
     match crs {
         CrsId::Epsg(5179) => Ok(TransverseMercator {
+            semi_major: GRS80_A,
+            flattening: GRS80_F,
             latitude_origin: 38.0,
             longitude_origin: 127.5,
             scale: 0.9996,
@@ -362,6 +374,8 @@ fn projection(crs: CrsId) -> Result<TransverseMercator, CrsError> {
             false_northing: 2_000_000.0,
         }),
         CrsId::Epsg(5186) => Ok(TransverseMercator {
+            semi_major: GRS80_A,
+            flattening: GRS80_F,
             latitude_origin: 38.0,
             longitude_origin: 127.0,
             scale: 1.0,
@@ -369,6 +383,8 @@ fn projection(crs: CrsId) -> Result<TransverseMercator, CrsError> {
             false_northing: 600_000.0,
         }),
         CrsId::Epsg(26713) => Ok(TransverseMercator {
+            semi_major: 6_378_206.4,
+            flattening: 1.0 / 294.978_698_213_898_2,
             latitude_origin: 0.0,
             longitude_origin: -105.0,
             scale: 0.9996,
@@ -376,6 +392,8 @@ fn projection(crs: CrsId) -> Result<TransverseMercator, CrsError> {
             false_northing: 0.0,
         }),
         CrsId::Epsg(32615 | 32633) => Ok(TransverseMercator {
+            semi_major: GRS80_A,
+            flattening: 1.0 / 298.257_223_563,
             latitude_origin: 0.0,
             longitude_origin: if crs == CrsId::Epsg(32615) {
                 -93.0
@@ -393,6 +411,74 @@ fn projection(crs: CrsId) -> Result<TransverseMercator, CrsError> {
 const GRS80_A: f64 = 6_378_137.0;
 const GRS80_F: f64 = 1.0 / 298.257_222_101;
 
+// GeoTools 33.1's EPSG authority operation for NAD27 -> WGS84, coordinate-frame
+// convention. Keep the 2-D operation independent of preserved Z ordinates.
+fn nad27_wgs84(coordinate: Coordinate, inverse: bool) -> Coordinate {
+    let clarke = (6_378_206.4, 1.0 / 294.978_698_213_898_2);
+    let wgs = (GRS80_A, 1.0 / 298.257_223_563);
+    let (source, target) = if inverse {
+        (wgs, clarke)
+    } else {
+        (clarke, wgs)
+    };
+    let (longitude, latitude) = (coordinate.x.to_radians(), coordinate.y.to_radians());
+    let eccentricity = source.1 * (2.0 - source.1);
+    let radius = source.0 / (1.0 - eccentricity * latitude.sin().powi(2)).sqrt();
+    let (mut x, mut y, mut z) = (
+        radius * latitude.cos() * longitude.cos(),
+        radius * latitude.cos() * longitude.sin(),
+        radius * (1.0 - eccentricity) * latitude.sin(),
+    );
+    let (rx, ry, rz) = (
+        (-0.526_f64 / 3600.0).to_radians(),
+        (-0.498_f64 / 3600.0).to_radians(),
+        (0.501_f64 / 3600.0).to_radians(),
+    );
+    let scale = 1.0 + 0.685e-6;
+    if inverse {
+        x = (x - 2.478) / scale;
+        y = (y - 149.752) / scale;
+        z = (z - 197.726) / scale;
+        let dot = rx * x + ry * y + rz * z;
+        let denominator = 1.0 + rx * rx + ry * ry + rz * rz;
+        (x, y, z) = (
+            (x - rz * y + ry * z + rx * dot) / denominator,
+            (y + rz * x - rx * z + ry * dot) / denominator,
+            (z - ry * x + rx * y + rz * dot) / denominator,
+        );
+    } else {
+        (x, y, z) = (
+            2.478 + scale * (x + rz * y - ry * z),
+            149.752 + scale * (y - rz * x + rx * z),
+            197.726 + scale * (z + ry * x - rx * y),
+        );
+    }
+    let eccentricity = target.1 * (2.0 - target.1);
+    let horizontal = x.hypot(y);
+    // Toms (1996) / Bowring estimate used by GeoTools 33.1. Keeping the same
+    // geocentric inverse matters for concatenated projected-coordinate results.
+    let auxiliary = (z * 1.0026).atan2(horizontal);
+    let semi_minor = target.0 * (1.0 - target.1);
+    let vertical = z + semi_minor * eccentricity / (1.0 - eccentricity) * auxiliary.sin().powi(3);
+    let radial = horizontal - target.0 * eccentricity * auxiliary.cos().powi(3);
+    let latitude = vertical.atan2(radial);
+    let mut result = Coordinate {
+        x: y.atan2(x).to_degrees(),
+        y: latitude.to_degrees(),
+        z: coordinate.z,
+    };
+    if inverse {
+        // Invert the same bounded approximation rather than accumulate its
+        // latitude error on each edit/reprojection round trip.
+        for _ in 0..2 {
+            let forward = nad27_wgs84(result, false);
+            result.x += coordinate.x - forward.x;
+            result.y += coordinate.y - forward.y;
+        }
+    }
+    result
+}
+
 fn transverse_mercator_forward(
     coordinate: Coordinate,
     projection: TransverseMercator,
@@ -400,21 +486,22 @@ fn transverse_mercator_forward(
     if !(-180.0..=180.0).contains(&coordinate.x) || !(-90.0..=90.0).contains(&coordinate.y) {
         return Err(CrsError::CoordinateOutsideDomain);
     }
-    let eccentricity_squared = GRS80_F * (2.0 - GRS80_F);
+    let eccentricity_squared = projection.flattening * (2.0 - projection.flattening);
     let second_eccentricity_squared = eccentricity_squared / (1.0 - eccentricity_squared);
     let latitude = coordinate.y.to_radians();
     let longitude_delta = (coordinate.x - projection.longitude_origin).to_radians();
     let sine = latitude.sin();
     let cosine = latitude.cos();
     let tangent = latitude.tan();
-    let radius = GRS80_A / (1.0 - eccentricity_squared * sine * sine).sqrt();
+    let radius = projection.semi_major / (1.0 - eccentricity_squared * sine * sine).sqrt();
     let tangent_squared = tangent * tangent;
     let curvature = second_eccentricity_squared * cosine * cosine;
     let series_term = longitude_delta * cosine;
-    let meridian = meridian_arc(latitude, eccentricity_squared);
+    let meridian = meridian_arc(latitude, eccentricity_squared, projection.semi_major);
     let origin = meridian_arc(
         projection.latitude_origin.to_radians(),
         eccentricity_squared,
+        projection.semi_major,
     );
     let easting = projection.false_easting
         + projection.scale
@@ -457,17 +544,18 @@ fn transverse_mercator_inverse(
     coordinate: Coordinate,
     projection: TransverseMercator,
 ) -> Result<Coordinate, CrsError> {
-    let eccentricity_squared = GRS80_F * (2.0 - GRS80_F);
+    let eccentricity_squared = projection.flattening * (2.0 - projection.flattening);
     let second_eccentricity_squared = eccentricity_squared / (1.0 - eccentricity_squared);
     let origin = meridian_arc(
         projection.latitude_origin.to_radians(),
         eccentricity_squared,
+        projection.semi_major,
     );
     let meridian = origin + (coordinate.y - projection.false_northing) / projection.scale;
     let e1 =
         (1.0 - (1.0 - eccentricity_squared).sqrt()) / (1.0 + (1.0 - eccentricity_squared).sqrt());
     let mu = meridian
-        / (GRS80_A
+        / (projection.semi_major
             * (1.0
                 - eccentricity_squared / 4.0
                 - 3.0 * eccentricity_squared.powi(2) / 64.0
@@ -482,8 +570,8 @@ fn transverse_mercator_inverse(
     let tangent = footpoint.tan();
     let c1 = second_eccentricity_squared * cosine * cosine;
     let t1 = tangent * tangent;
-    let n1 = GRS80_A / (1.0 - eccentricity_squared * sine * sine).sqrt();
-    let r1 = GRS80_A * (1.0 - eccentricity_squared)
+    let n1 = projection.semi_major / (1.0 - eccentricity_squared * sine * sine).sqrt();
+    let r1 = projection.semi_major * (1.0 - eccentricity_squared)
         / (1.0 - eccentricity_squared * sine * sine).powf(1.5);
     let d = (coordinate.x - projection.false_easting) / (n1 * projection.scale);
     let latitude = footpoint
@@ -521,8 +609,8 @@ fn transverse_mercator_inverse(
     }
 }
 
-fn meridian_arc(latitude: f64, eccentricity_squared: f64) -> f64 {
-    GRS80_A
+fn meridian_arc(latitude: f64, eccentricity_squared: f64, semi_major: f64) -> f64 {
+    semi_major
         * ((1.0
             - eccentricity_squared / 4.0
             - 3.0 * eccentricity_squared.powi(2) / 64.0
@@ -744,13 +832,11 @@ mod tests {
     #[test]
     fn cite_utm_profiles_match_origins_and_round_trip() {
         for (code, longitude) in [(26713, -105.0), (32615, -93.0), (32633, 15.0)] {
-            let projected = transform_coordinates(
-                &[Coordinate::xy(longitude, 0.0)],
-                CrsId::Epsg(4326),
-                CrsId::Epsg(code),
-                TransformLimits::default(),
+            let projected = transverse_mercator_forward(
+                Coordinate::xy(longitude, 0.0),
+                projection(CrsId::Epsg(code)).unwrap(),
             )
-            .unwrap()[0];
+            .unwrap();
             assert!((projected.x - 500_000.0).abs() < 1.0e-6);
             assert!(projected.y.abs() < 1.0e-6);
 
@@ -772,6 +858,36 @@ mod tests {
             assert!((restored.x - original.x).abs() < 1.0e-8);
             assert!((restored.y - original.y).abs() < 1.0e-8);
         }
+    }
+
+    #[test]
+    fn nad27_utm_uses_clarke1866_like_geoserver_sample() {
+        let point = transform_coordinates(
+            &[Coordinate::xy(593_493.0, 4_914_730.0)],
+            CrsId::Epsg(26713),
+            CrsId::Epsg(4326),
+            TransformLimits { max_coordinates: 1 },
+        )
+        .unwrap()[0];
+        assert!(
+            (point.x - -103.826_753_061_113_37).abs() < 1.0e-9,
+            "{point:?}"
+        );
+        assert!(
+            (point.y - 44.381_713_138_224_83).abs() < 1.0e-9,
+            "{point:?}"
+        );
+        let projected = transform_coordinates(
+            &[point],
+            CrsId::Epsg(4326),
+            CrsId::Epsg(3857),
+            TransformLimits::default(),
+        )
+        .unwrap()[0];
+        assert!(
+            (projected.y - 5_524_704.448_543_961).abs() < 0.001,
+            "{projected:?}"
+        );
     }
 
     #[test]

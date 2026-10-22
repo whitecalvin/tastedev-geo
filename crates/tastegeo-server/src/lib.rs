@@ -34777,7 +34777,9 @@ mod tests {
             .unwrap();
         let raster_feature_info = tastegeo_wms::execute_raster_feature_info_batch_from_store(
             &tastegeo_wms::FeatureInfoPlan {
+                coverage_band_names: std::collections::BTreeMap::new(),
                 map: tastegeo_wms::GetMapPlan {
+                    antialias: true,
                     version: tastegeo_ogc_common::Version {
                         major: 1,
                         minor: 3,

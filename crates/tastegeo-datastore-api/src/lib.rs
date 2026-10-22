@@ -2191,6 +2191,11 @@ pub type SchemaTypeHints = BTreeMap<String, SchemaTypeHint>;
 pub trait VectorStore: Send + Sync {
     fn capabilities(&self) -> Capabilities;
 
+    /// Backend identity column, distinct from public feature attributes.
+    fn identifier_attribute(&self, _type_name: &str) -> Option<String> {
+        None
+    }
+
     async fn feature_types(&self, context: &QueryContext) -> Result<Vec<FeatureType>, StoreError>;
 
     async fn schema(
@@ -2320,6 +2325,10 @@ fn safe_type_name(name: &str) -> bool {
 
 #[async_trait]
 impl VectorStore for RoutedVectorStore {
+    fn identifier_attribute(&self, type_name: &str) -> Option<String> {
+        let route = self.routes.get(type_name)?;
+        route.store.identifier_attribute(&route.native_type)
+    }
     fn capabilities(&self) -> Capabilities {
         let Some(first) = self.routes.values().next() else {
             return Capabilities::default();
@@ -2541,6 +2550,10 @@ impl Transaction for RoutedTransaction {
     reason = "async-trait generates must_use on boxed Future methods"
 )]
 pub trait RasterStore: Send + Sync {
+    /// Opaque coverage mask synthesized by an RGB image mosaic for valid samples.
+    fn generated_alpha_band(&self, _coverage_name: &str) -> Option<String> {
+        None
+    }
     fn capabilities(&self) -> Capabilities;
 
     /// The time and elevation dimensions of a coverage (an indexed mosaic); none by default.
@@ -2660,6 +2673,10 @@ impl RoutedRasterStore {
 
 #[async_trait]
 impl RasterStore for RoutedRasterStore {
+    fn generated_alpha_band(&self, coverage_name: &str) -> Option<String> {
+        let route = self.routes.get(coverage_name)?;
+        route.store.generated_alpha_band(&route.native_coverage)
+    }
     fn capabilities(&self) -> Capabilities {
         let Some(first) = self.routes.values().next() else {
             return Capabilities::default();
