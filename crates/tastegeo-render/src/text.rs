@@ -101,6 +101,7 @@ pub(super) fn draw(
         let mut spacing = 0.0;
         let mut space_around = 0.0;
         let mut wrap = 0.0;
+        let mut max_displacement = 0.0;
         let (mut size, mut ax, mut ay, mut dx, mut dy, mut halo) = (10.0, 0.0, 0.5, 0.0, 0.0, 0.0);
         let mut halo_ink = ([255, 255, 255], 255);
         for parameter in &command.parameters {
@@ -110,6 +111,7 @@ pub(super) fn draw(
                 StyleParameter::LabelCharSpacing(value) => spacing = *value,
                 StyleParameter::LabelSpaceAround(value) => space_around = *value,
                 StyleParameter::LabelAutoWrap(value) => wrap = *value,
+                StyleParameter::LabelMaxDisplacement(value) => max_displacement = *value,
                 StyleParameter::Size(value) => size = *value,
                 StyleParameter::TextAnchorX(value) => ax = *value,
                 StyleParameter::TextAnchorY(value) => ay = *value,
@@ -219,7 +221,6 @@ pub(super) fn draw(
         };
         let (cx, cy) = project_float(&center, plan.viewport, world);
         let width = layout.width;
-        let x = cx + dx - ax * f64::from(width);
         if !visual_min.is_finite() || !visual_max.is_finite() {
             visual_min = -scaled.ascent();
             visual_max = -scaled.descent();
@@ -227,182 +228,244 @@ pub(super) fn draw(
         // GeoTools uses logical horizontal advance but the glyphs' visual
         // vertical bounds for anchoring, fit checks, and collision rectangles.
         let height = visual_max - visual_min;
-        let anchor_height = if ay <= 0.0 {
-            layout
-                .lines
-                .last()
-                .map(|line| f64::from(line[3] - line[1]))
-                .unwrap_or_default()
-        } else if ay >= 1.0 {
-            layout
-                .lines
-                .first()
-                .map(|line| f64::from(line[3] - line[1]))
-                .unwrap_or_default()
-        } else {
-            #[allow(clippy::cast_precision_loss)]
-            {
-                layout
-                    .lines
-                    .iter()
-                    .map(|line| f64::from(line[3] - line[1]))
-                    .sum::<f64>()
-                    / layout.lines.len() as f64
-            }
-        };
-        let baseline = cy - dy
-            + ay * f64::from(height)
-            + if layout.lines.len() > 1 {
-                anchor_height - f64::from(height)
-            } else {
-                0.0
-            };
-        let exact_bounds = [
-            x - halo,
-            (baseline + f64::from(visual_min)) - halo,
-            (x + f64::from(width)) + halo,
-            (baseline + f64::from(visual_max)) + halo,
-        ];
-        let obstacle_bounds = [
-            exact_bounds[0] - space_around.max(0.0),
-            exact_bounds[1] - space_around.max(0.0),
-            exact_bounds[2] + space_around.max(0.0),
-            exact_bounds[3] + space_around.max(0.0),
-        ];
-        let bounds = [
-            (x - halo).floor() as i32,
-            ((baseline + f64::from(visual_min)) - halo).floor() as i32,
-            ((x + f64::from(width)) + halo).ceil() as i32,
-            ((baseline + f64::from(visual_max)) + halo).ceil() as i32,
-        ];
-        // The reference label cache disables partial labels by default.
-        // Reject the whole candidate before reserving a collision rectangle.
-        if exact_bounds[0] < 0.0
-            || exact_bounds[1] < 0.0
-            || exact_bounds[2] > f64::from(columns - 1)
-            || exact_bounds[3] > f64::from(rows - 1)
-        {
-            continue;
-        }
-        if bounds[2] <= 0
-            || bounds[3] <= 0
-            || bounds[0] >= columns
-            || bounds[1] >= rows
-            || (space_around >= 0.0
-                && occupied
-                    .iter()
-                    .any(|existing| rectangles_intersect_float(*existing, obstacle_bounds)))
-        {
-            continue;
-        }
-        if let Some(polygon) = polygon.as_ref().and_then(label_polygon) {
-            // Sample a common label rectangle, including spaces between lines.
-            let hits = (1..=layout.lines.len())
-                .map(|row| {
-                    #[allow(clippy::cast_precision_loss)]
-                    let fraction = row as f64 / (layout.lines.len() + 1) as f64;
-                    let py = baseline + f64::from(visual_min) - halo.round()
-                        + (f64::from(height) + 2.0 * halo.round()) * fraction;
-                    (1..=10)
-                        .filter(|sample| {
-                            let px = x - halo.round()
-                                + (f64::from(width) + 2.0 * halo.round()) * f64::from(*sample)
-                                    / 11.0;
-                            polygon.contains(&geo::Point::new(
-                                world.min_x
-                                    + px / f64::from(plan.viewport.width)
-                                        * (world.max_x - world.min_x),
-                                world.max_y
-                                    - py / f64::from(plan.viewport.height)
-                                        * (world.max_y - world.min_y),
-                            ))
-                        })
-                        .count()
-                })
-                .sum::<usize>();
-            #[allow(clippy::cast_precision_loss)]
-            if (hits as f64) / (10.0 * layout.lines.len() as f64) < goodness {
-                continue;
-            }
-        }
-        if placed_labels >= limits.max_labels {
-            return Err(RenderError::WorkLimit);
-        }
-        // Clip masks to the label, not the whole viewport. Memory and work grow
-        // with glyph area; many small country labels must not exhaust a map budget.
-        let left = bounds[0].max(0);
-        let top = bounds[1].max(0);
-        let right = bounds[2].min(columns);
-        let bottom = bounds[3].min(rows);
-        let frame = TextFrame {
-            left,
-            top,
-            width: usize::try_from(right - left).map_err(|_| RenderError::PixelLimit)?,
-            height: usize::try_from(bottom - top).map_err(|_| RenderError::PixelLimit)?,
-        };
-        let width = frame.width;
-        let pixels = width
-            .checked_mul(frame.height)
-            .ok_or(RenderError::PixelLimit)?;
-        let mask_work = u64::try_from(pixels)
-            .map_err(|_| RenderError::PixelLimit)?
-            .saturating_mul(if halo > 0.0 { 4 } else { 2 });
-        *operations = operations.saturating_add(mask_work);
+        // GeoTools 33.1 LineInfo reports no positive ascent here; its label
+        // search consequently uses the minimum two-device-pixel radius step.
+        let candidates =
+            placement_candidates([ax, ay, dx, dy], max_displacement, 2.0, polygon.is_some());
+        *operations = operations.saturating_add(candidates.len() as u64 * 16);
         if *operations > limits.max_pixel_operations {
             return Err(RenderError::WorkLimit);
         }
-        let mut coverage = vec![0u8; pixels];
-        let outline = frame.outline_coverage(
-            &face,
-            &layout.glyphs,
-            (x, baseline),
-            &mut coverage,
-            limits,
-            operations,
-        )?;
-        if halo > 0.0 {
-            let viewport = super::Viewport {
-                width: u32::try_from(frame.width).map_err(|_| RenderError::PixelLimit)?,
-                height: u32::try_from(frame.height).map_err(|_| RenderError::PixelLimit)?,
-                scale_denominator: 1.0,
+        for [ax, ay, dx, dy] in candidates {
+            let x = cx + dx - ax * f64::from(width);
+            let anchor_height = if ay <= 0.0 {
+                layout
+                    .lines
+                    .last()
+                    .map(|line| f64::from(line[3] - line[1]))
+                    .unwrap_or_default()
+            } else if ay >= 1.0 {
+                layout
+                    .lines
+                    .first()
+                    .map(|line| f64::from(line[3] - line[1]))
+                    .unwrap_or_default()
+            } else {
+                #[allow(clippy::cast_precision_loss)]
+                {
+                    layout
+                        .lines
+                        .iter()
+                        .map(|line| f64::from(line[3] - line[1]))
+                        .sum::<f64>()
+                        / layout.lines.len() as f64
+                }
             };
-            let world = Envelope::new(
-                0.0,
-                -f64::from(viewport.height),
-                f64::from(viewport.width),
-                0.0,
-            );
-            let mut stroke = vec![0; pixels.checked_mul(4).ok_or(RenderError::PixelLimit)?];
-            let halo_geometry = super::font_stroke::geometry(&outline, halo, limits, operations)?;
-            super::fill_polygons_with(
-                &mut stroke,
-                viewport,
-                world,
-                &halo_geometry,
+            let baseline = cy - dy
+                + ay * f64::from(height)
+                + if layout.lines.len() > 1 {
+                    anchor_height - f64::from(height)
+                } else {
+                    0.0
+                };
+            let exact_bounds = [
+                x - halo.round(),
+                (baseline + f64::from(visual_min)) - halo.round(),
+                (x + f64::from(width)) + halo.round(),
+                (baseline + f64::from(visual_max)) + halo.round(),
+            ];
+            let obstacle_bounds = [
+                exact_bounds[0] - space_around.max(0.0),
+                exact_bounds[1] - space_around.max(0.0),
+                exact_bounds[2] + space_around.max(0.0),
+                exact_bounds[3] + space_around.max(0.0),
+            ];
+            let bounds = [
+                (x - halo).floor() as i32,
+                ((baseline + f64::from(visual_min)) - halo).floor() as i32,
+                ((x + f64::from(width)) + halo).ceil() as i32,
+                ((baseline + f64::from(visual_max)) + halo).ceil() as i32,
+            ];
+            // The reference label cache disables partial labels by default.
+            // Reject the whole candidate before reserving a collision rectangle.
+            if exact_bounds[0] < 0.0
+                || exact_bounds[1] < 0.0
+                || exact_bounds[2] > f64::from(columns - 1)
+                || exact_bounds[3] > f64::from(rows - 1)
+            {
+                continue;
+            }
+            if bounds[2] <= 0
+                || bounds[3] <= 0
+                || bounds[0] >= columns
+                || bounds[1] >= rows
+                || (space_around >= 0.0
+                    && occupied
+                        .iter()
+                        .any(|existing| rectangles_intersect_float(*existing, obstacle_bounds)))
+            {
+                continue;
+            }
+            if let Some(polygon) = polygon.as_ref().and_then(label_polygon) {
+                // Sample a common label rectangle, including spaces between lines.
+                let hits = (1..=layout.lines.len())
+                    .map(|row| {
+                        #[allow(clippy::cast_precision_loss)]
+                        let fraction = row as f64 / (layout.lines.len() + 1) as f64;
+                        let py = baseline + f64::from(visual_min) - halo.round()
+                            + (f64::from(height) + 2.0 * halo.round()) * fraction;
+                        (1..=10)
+                            .filter(|sample| {
+                                let px = x - halo.round()
+                                    + (f64::from(width) + 2.0 * halo.round()) * f64::from(*sample)
+                                        / 11.0;
+                                polygon.contains(&geo::Point::new(
+                                    world.min_x
+                                        + px / f64::from(plan.viewport.width)
+                                            * (world.max_x - world.min_x),
+                                    world.max_y
+                                        - py / f64::from(plan.viewport.height)
+                                            * (world.max_y - world.min_y),
+                                ))
+                            })
+                            .count()
+                    })
+                    .sum::<usize>();
+                #[allow(clippy::cast_precision_loss)]
+                if (hits as f64) / (10.0 * layout.lines.len() as f64) < goodness {
+                    continue;
+                }
+            }
+            if placed_labels >= limits.max_labels {
+                return Err(RenderError::WorkLimit);
+            }
+            // Clip masks to the label, not the whole viewport. Memory and work grow
+            // with glyph area; many small country labels must not exhaust a map budget.
+            let left = bounds[0].max(0);
+            let top = bounds[1].max(0);
+            let right = bounds[2].min(columns);
+            let bottom = bounds[3].min(rows);
+            let frame = TextFrame {
+                left,
+                top,
+                width: usize::try_from(right - left).map_err(|_| RenderError::PixelLimit)?,
+                height: usize::try_from(bottom - top).map_err(|_| RenderError::PixelLimit)?,
+            };
+            let width = frame.width;
+            let pixels = width
+                .checked_mul(frame.height)
+                .ok_or(RenderError::PixelLimit)?;
+            let mask_work = u64::try_from(pixels)
+                .map_err(|_| RenderError::PixelLimit)?
+                .saturating_mul(if halo > 0.0 { 4 } else { 2 });
+            *operations = operations.saturating_add(mask_work);
+            if *operations > limits.max_pixel_operations {
+                return Err(RenderError::WorkLimit);
+            }
+            let mut coverage = vec![0u8; pixels];
+            let outline = frame.outline_coverage(
+                &face,
+                &layout.glyphs,
+                (x, baseline),
+                &mut coverage,
                 limits,
                 operations,
-                |_, _| Some(([255; 3], 255)),
             )?;
-            let mask = stroke
-                .as_chunks::<4>()
-                .0
-                .iter()
-                .map(|pixel| pixel[3])
-                .collect::<Vec<_>>();
-            frame.paint(buffer, plan.viewport.width, &mask, halo_ink);
-        }
-        frame.paint(
-            buffer,
-            plan.viewport.width,
-            &coverage,
-            paint(command, false),
-        );
-        placed_labels += 1;
-        if space_around >= 0.0 {
-            occupied.push(obstacle_bounds);
+            if halo > 0.0 {
+                let viewport = super::Viewport {
+                    width: u32::try_from(frame.width).map_err(|_| RenderError::PixelLimit)?,
+                    height: u32::try_from(frame.height).map_err(|_| RenderError::PixelLimit)?,
+                    scale_denominator: 1.0,
+                };
+                let world = Envelope::new(
+                    0.0,
+                    -f64::from(viewport.height),
+                    f64::from(viewport.width),
+                    0.0,
+                );
+                let mut stroke = vec![0; pixels.checked_mul(4).ok_or(RenderError::PixelLimit)?];
+                let halo_geometry =
+                    super::font_stroke::geometry(&outline, halo, limits, operations)?;
+                super::fill_polygons_with(
+                    &mut stroke,
+                    viewport,
+                    world,
+                    &halo_geometry,
+                    limits,
+                    operations,
+                    |_, _| Some(([255; 3], 255)),
+                )?;
+                let mask = stroke
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
+                    .map(|pixel| pixel[3])
+                    .collect::<Vec<_>>();
+                frame.paint(buffer, plan.viewport.width, &mask, halo_ink);
+            }
+            frame.paint(
+                buffer,
+                plan.viewport.width,
+                &coverage,
+                paint(command, false),
+            );
+            placed_labels += 1;
+            // The query adds this label's clearance once. Stored labels retain
+            // their actual bounds, including labels that skip their own check.
+            occupied.push(exact_bounds);
+            break;
         }
     }
     Ok(())
+}
+
+#[allow(clippy::cast_possible_truncation)]
+fn placement_candidates(base: [f64; 4], maximum: f64, step: f64, polygon: bool) -> Vec<[f64; 4]> {
+    let mut result = vec![base];
+    if !maximum.is_finite() || maximum <= 0.0 {
+        return result;
+    }
+    let step = step.max(2.0);
+    let maximum = maximum.min(1024.0);
+    let start = ((base[3].atan2(base[2]).to_degrees() / 45.0).round() as i32) * 45;
+    let mut radius = if polygon {
+        step
+    } else {
+        base[2].hypot(base[3])
+    };
+    if polygon {
+        result[0] = [0.5, 0.5, 0.0, 0.0];
+    }
+    while if polygon {
+        radius < maximum
+    } else {
+        radius <= maximum
+    } {
+        let mut angle = start;
+        for offset in (45..=360).step_by(45) {
+            let candidate_angle = if polygon { offset - 45 } else { angle };
+            let radians = f64::from(candidate_angle).to_radians();
+            let (dx, dy) = (radius * radians.cos(), radius * radians.sin());
+            if polygon {
+                result.push([0.5, 0.5, dx, dy]);
+            } else {
+                let anchors = match candidate_angle.rem_euclid(360) {
+                    0..=89 | 271..=359 => [(0.0, 0.5), (0.0, 0.0), (0.0, 1.0)],
+                    91..=269 => [(1.0, 0.5), (1.0, 0.0), (1.0, 1.0)],
+                    _ => [(0.5, 0.5), (0.0, 0.5), (1.0, 0.5)],
+                };
+                result.extend(anchors.map(|(ax, ay)| [ax, ay, dx, dy]));
+            }
+            // Alternate clockwise and counterclockwise around the starting angle.
+            if angle <= start {
+                angle += offset;
+            } else {
+                angle -= offset;
+            }
+        }
+        radius += step;
+    }
+    result
 }
 
 fn label_polygon(geometry: &geo::Geometry) -> Option<&geo::Polygon> {
@@ -743,6 +806,45 @@ mod tests {
                         StyleParameter::FontFamily("SansSerif".into()),
                         StyleParameter::FontWeight("Bold".into()),
                         StyleParameter::Size(14.0),
+                    ],
+                })
+                .collect(),
+        };
+        let mut occupied = Vec::new();
+        super::super::rasterize_with_label_obstacles(
+            &plan,
+            Envelope::new(0.0, 0.0, 128.0, 64.0),
+            [0; 4],
+            RasterLimits {
+                antialias: true,
+                ..RasterLimits::default()
+            },
+            &mut occupied,
+        )
+        .unwrap();
+        assert_eq!(occupied.len(), 2);
+    }
+
+    #[test]
+    fn label_clearance_is_applied_once_against_stored_ink_bounds() {
+        let plan = RenderPlan {
+            viewport: Viewport {
+                width: 128,
+                height: 64,
+                scale_denominator: 1.0,
+            },
+            commands: [40.2, 65.8]
+                .into_iter()
+                .map(|x| DrawCommand {
+                    feature_id: format!("gap-{x}"),
+                    geometry: Geometry::Point(Some(Coordinate::xy(x, 32.0))),
+                    symbolizer: SymbolizerKind::Text,
+                    parameters: vec![
+                        StyleParameter::Label("HH".into()),
+                        StyleParameter::FontFamily("SansSerif".into()),
+                        StyleParameter::FontWeight("Bold".into()),
+                        StyleParameter::Size(14.0),
+                        StyleParameter::LabelSpaceAround(3.0),
                     ],
                 })
                 .collect(),

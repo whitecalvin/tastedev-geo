@@ -342,6 +342,16 @@ pub(super) fn geometry(
                 let side = -turn.signum();
                 let a = add(center, mul(normal(incoming), radius * side));
                 let b = add(center, mul(normal(outgoing), radius * side));
+                // Marlin omits joins whose arc height is below one vertical
+                // subpixel (1/8 pixel): the squared chord threshold is radius.
+                let chord = sub(a, b);
+                if chord.0 * chord.0 + chord.1 * chord.1 < radius {
+                    ring(vec![center, a, b], &mut rings);
+                    continue;
+                }
+                // The reverse stroke outline is emitted backwards. Adaptive
+                // curve chords must be generated in that same direction.
+                let (a, b) = if turn < 0.0 { (b, a) } else { (a, b) };
                 ring(
                     super::curves::round_sector(center, a, b, limits, operations)?,
                     &mut rings,
@@ -350,4 +360,66 @@ pub(super) fn geometry(
         }
     }
     Ok(Geometry::GeometryCollection(vec![Geometry::Polygon(rings)]))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn serif_halo_matches_reference_subpixel_joins() {
+        let bytes: &'static [u8] =
+            include_bytes!("../../../resources/fonts/noto-serif-cjk/NotoSerifCJK-Bold.ttc");
+        let library = freetype::Library::init().unwrap();
+        let face = library.new_memory_face2(bytes, 1).unwrap();
+        face.set_char_size(0, 14 * 64, 72, 72).unwrap();
+        let layout =
+            super::super::font_outline::layout(&face, bytes, 1, 14.0, "art stock", 0.0).unwrap();
+        let limits = RasterLimits {
+            antialias: true,
+            ..RasterLimits::default()
+        };
+        let mut operations = 0;
+        let outline = super::super::font_outline::geometry(
+            &face,
+            &layout.glyphs,
+            (10.25, 30.125),
+            limits,
+            &mut operations,
+        )
+        .unwrap();
+        let halo = geometry(&outline, 2.0, limits, &mut operations).unwrap();
+        let plan = super::super::RenderPlan {
+            viewport: super::super::Viewport {
+                width: 128,
+                height: 48,
+                scale_denominator: 1.0,
+            },
+            commands: vec![super::super::DrawCommand {
+                feature_id: "halo".into(),
+                geometry: halo,
+                symbolizer: tastegeo_style::SymbolizerKind::Polygon,
+                parameters: vec![tastegeo_style::StyleParameter::FillColor(
+                    tastegeo_style::Color {
+                        red: 255,
+                        green: 255,
+                        blue: 255,
+                    },
+                )],
+            }],
+        };
+        let image = super::super::rasterize(
+            &plan,
+            tastegeo_geometry::Envelope::new(0.0, -48.0, 128.0, 0.0),
+            [0; 4],
+            limits,
+        )
+        .unwrap();
+        assert_eq!(
+            image.rgba.as_slice(),
+            include_bytes!(
+                "../../../resources/guides/map-remainder-20261023/fixtures/halo-serif-art-stock.rgba"
+            )
+        );
+    }
 }

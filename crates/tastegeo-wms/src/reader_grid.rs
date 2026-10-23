@@ -44,8 +44,9 @@ pub(super) fn window_coordinates(
     output: &RasterQuery,
     schema: &CoverageSchema,
     window: &RasterQuery,
+    tile: Option<u32>,
 ) -> Result<Vec<super::Coordinate>, WmsError> {
-    world_image::logical_coordinates_for_window(output, schema, window)
+    world_image::logical_coordinates_for_window_with_tile(output, schema, window, tile)
 }
 
 #[cfg(test)]
@@ -119,18 +120,18 @@ pub(super) fn decimated_window(
     let bounds = schema.envelope;
     let span = [bounds.max_x - bounds.min_x, bounds.max_y - bounds.min_y];
     let first = [
-        ((window.envelope.min_x - bounds.min_x) / span[0] * f64::from(size[0]))
+        cell_boundary((window.envelope.min_x - bounds.min_x) / span[0] * f64::from(size[0]))
             .floor()
             .max(0.0) as u32,
-        ((bounds.max_y - window.envelope.max_y) / span[1] * f64::from(size[1]))
+        cell_boundary((bounds.max_y - window.envelope.max_y) / span[1] * f64::from(size[1]))
             .floor()
             .max(0.0) as u32,
     ];
     let last = [
-        ((window.envelope.max_x - bounds.min_x) / span[0] * f64::from(size[0]))
+        cell_boundary((window.envelope.max_x - bounds.min_x) / span[0] * f64::from(size[0]))
             .ceil()
             .min(f64::from(size[0])) as u32,
-        ((bounds.max_y - window.envelope.min_y) / span[1] * f64::from(size[1]))
+        cell_boundary((bounds.max_y - window.envelope.min_y) / span[1] * f64::from(size[1]))
             .ceil()
             .min(f64::from(size[1])) as u32,
     ];
@@ -170,6 +171,18 @@ pub(super) fn decimated_window(
         ..window.clone()
     };
     Ok((read, sampled))
+}
+
+// Source windows are already aligned to integer cell edges. Reversing their
+// world-coordinate affine transform can put an edge a few ULPs below/above
+// that integer; flooring/ceiling it again must not enlarge the crop by a cell.
+fn cell_boundary(value: f64) -> f64 {
+    let integer = value.round();
+    if (value - integer).abs() <= value.abs().max(1.0) * f64::EPSILON * 32.0 {
+        integer
+    } else {
+        value
+    }
 }
 
 #[cfg(test)]
@@ -213,7 +226,7 @@ mod tests {
             height: 290,
             ..output.clone()
         };
-        let points = window_coordinates(&output, &schema, &window).unwrap();
+        let points = window_coordinates(&output, &schema, &window, None).unwrap();
         for (x, y, column, row) in [
             (0, 0, 155, 120),
             (319, 0, 474, 115),

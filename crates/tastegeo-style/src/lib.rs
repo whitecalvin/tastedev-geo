@@ -10,6 +10,7 @@ use thiserror::Error;
 
 pub mod classify;
 mod convert;
+mod inline_expression;
 mod label_expression;
 pub use label_expression::{LabelExpression, LabelFunction};
 mod css;
@@ -170,9 +171,12 @@ pub enum StyleParameter {
     SymbolOpacity(f64),
     Size(f64),
     WellKnownName(String),
+    WellKnownNameExpression(LabelExpression),
     Label(String),
     LabelProperty(String),
     LabelExpression(LabelExpression),
+    LabelMaxDisplacement(f64),
+    LabelObstacle(bool),
     FontFamily(String),
     FontWeight(String),
     TextAnchorX(f64),
@@ -579,6 +583,8 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                                 && matches!(
                                     attribute.value.as_ref(),
                                     b"inclusion"
+                                        | b"maxDisplacement"
+                                        | b"labelObstacle"
                                         | b"goodnessOfFit"
                                         | b"charSpacing"
                                         | b"spaceAround"
@@ -1251,7 +1257,13 @@ fn assign_parameter(
             }
         })?),
         "goodnessoffit" => StyleParameter::LabelGoodnessOfFit(parse_unit(field, value)?),
-        "autowrap" => {
+        "labelobstacle" => StyleParameter::LabelObstacle(value.trim().parse().map_err(|_| {
+            StyleError::Unsupported {
+                element: "labelObstacle".into(),
+                position: 0,
+            }
+        })?),
+        "autowrap" | "maxdisplacement" => {
             let number = value
                 .parse::<f64>()
                 .map_err(|_| StyleError::InvalidNumber {
@@ -1262,7 +1274,16 @@ fn assign_parameter(
                     element: field.to_owned(),
                 });
             }
-            StyleParameter::LabelAutoWrap(number)
+            if field.eq_ignore_ascii_case("maxdisplacement") {
+                if number > 1024.0 {
+                    return Err(StyleError::InvalidNumber {
+                        element: field.to_owned(),
+                    });
+                }
+                StyleParameter::LabelMaxDisplacement(number)
+            } else {
+                StyleParameter::LabelAutoWrap(number)
+            }
         }
         "charspacing" | "spacearound" => {
             let number = value
@@ -1363,6 +1384,12 @@ fn assign_parameter(
         "font-family" if in_font => StyleParameter::FontFamily(value.to_owned()),
         "font-weight" if in_font => StyleParameter::FontWeight(value.to_owned()),
         "font-style" if in_font => return Ok(()),
+        "wellknownname" if value.starts_with("${") => StyleParameter::WellKnownNameExpression(
+            inline_expression::parse(value).ok_or_else(|| StyleError::Unsupported {
+                element: "mark expression".into(),
+                position: 0,
+            })?,
+        ),
         "wellknownname" => StyleParameter::WellKnownName(value.to_owned()),
         "label" => StyleParameter::Label(value.to_owned()),
         "label-property" => StyleParameter::LabelProperty(value.to_owned()),

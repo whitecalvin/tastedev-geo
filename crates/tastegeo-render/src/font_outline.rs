@@ -63,9 +63,7 @@ pub(super) fn wrapped_layout(
     if lines.len() <= 1 {
         return Ok(whole);
     }
-    let font = rustybuzz::Face::from_slice(bytes, index).ok_or(RenderError::InvalidLabel)?;
-    let descent = (f64::from(-font.descender() + font.line_gap()) * size
-        / f64::from(font.units_per_em())) as f32;
+    let descent = line_descent(face)?;
     let width = lines.iter().map(|line| line.width).fold(0.0_f32, f32::max);
     let mut result = Layout {
         glyphs: Vec::new(),
@@ -104,6 +102,21 @@ pub(super) fn wrapped_layout(
     }
     Ok(result)
 }
+// The reference uses FreeType's rounded 16.16 size scale for line metrics,
+// with float operations. Scaling raw font units by the requested size instead
+// shifts wrapped baselines across antialias sample boundaries.
+#[allow(clippy::cast_precision_loss)]
+fn line_descent(face: &freetype::Face<&'static [u8]>) -> Result<f32, RenderError> {
+    let scale = face
+        .size_metrics()
+        .ok_or(RenderError::InvalidLabel)?
+        .y_scale as f32;
+    let scaled = |value: i16| f32::from(value) * scale / 65_536.0 / 64.0;
+    let descent = -scaled(face.descender());
+    let leading = scaled(face.height()) - scaled(face.ascender()) - descent;
+    Ok(descent + leading)
+}
+
 #[allow(clippy::cast_precision_loss, clippy::cast_possible_truncation)]
 pub(super) fn layout(
     face: &freetype::Face<&'static [u8]>,
@@ -300,4 +313,26 @@ pub(super) fn geometry(
         geometry: Geometry::GeometryCollection(vec![Geometry::Polygon(rings)]),
         contours,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn wrapped_line_metrics_match_reference_freetype_scale() {
+        let bytes: &'static [u8] =
+            include_bytes!("../../../resources/fonts/noto-serif-cjk/NotoSerifCJK-Bold.ttc");
+        let library = freetype::Library::init().unwrap();
+        let face = library.new_memory_face2(bytes, 1).unwrap();
+        face.set_char_size(0, 14 * 64, 72, 72).unwrap();
+        let layout =
+            super::wrapped_layout(&face, bytes, 1, 14.0, "Upper New York Bay", 0.0, 100.0).unwrap();
+        assert_eq!(
+            (layout.visual_max - layout.visual_min).to_bits(),
+            33.269_608_f32.to_bits()
+        );
+        assert_eq!(
+            super::line_descent(&face).unwrap().to_bits(),
+            4.003_982_5_f32.to_bits()
+        );
+    }
 }

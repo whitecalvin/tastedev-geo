@@ -11,11 +11,14 @@ use super::WmsError;
 
 const TOLERANCE: f64 = 0.333;
 const MAX_PROBES: usize = 65_536;
-// GeoTools' default image layout uses 512-pixel tiles. JAI starts a new
-// single-precision scan at every destination tile, even inside one warp cell.
-const TILE_WIDTH: u32 = 512;
+// The WMS destination layout limits square tiles to the viewport's short edge.
+// JAI restarts its float scan at each tile, even inside one warp grid cell.
+fn tile_width(width: u32, height: u32) -> u32 {
+    width.min(height).clamp(1, 512)
+}
 
 struct Mapping<'a> {
+    tile_width: u32,
     output: &'a RasterQuery,
     schema: &'a CoverageSchema,
     factors: [u32; 2],
@@ -109,27 +112,47 @@ pub(super) fn coordinates(
     output: &RasterQuery,
     schema: &CoverageSchema,
 ) -> Result<Vec<Coordinate>, WmsError> {
-    coordinates_impl(output, schema, false, None, false)
+    coordinates_impl(output, schema, false, None, false, None)
 }
 
+#[cfg(test)]
 pub(super) fn coordinates_for_window(
     output: &RasterQuery,
     schema: &CoverageSchema,
     window: &RasterQuery,
 ) -> Result<Vec<Coordinate>, WmsError> {
+    coordinates_for_window_with_tile(output, schema, window, None)
+}
+
+pub(super) fn coordinates_for_window_with_tile(
+    output: &RasterQuery,
+    schema: &CoverageSchema,
+    window: &RasterQuery,
+    tile: Option<u32>,
+) -> Result<Vec<Coordinate>, WmsError> {
     let factors = read_factors(output, schema);
     let oversampling = output.width > window.width.div_ceil(factors[0])
         || output.height > window.height.div_ceil(factors[1]);
-    coordinates_impl(output, schema, oversampling, Some(window), false)
+    coordinates_impl(output, schema, oversampling, Some(window), false, tile)
 }
 
+#[cfg(test)]
 pub(super) fn logical_coordinates_for_window(
     output: &RasterQuery,
     schema: &CoverageSchema,
     window: &RasterQuery,
 ) -> Result<Vec<Coordinate>, WmsError> {
+    logical_coordinates_for_window_with_tile(output, schema, window, None)
+}
+
+pub(super) fn logical_coordinates_for_window_with_tile(
+    output: &RasterQuery,
+    schema: &CoverageSchema,
+    window: &RasterQuery,
+    tile: Option<u32>,
+) -> Result<Vec<Coordinate>, WmsError> {
     let oversampling = output.width > window.width || output.height > window.height;
-    coordinates_impl(output, schema, oversampling, Some(window), true)
+    coordinates_impl(output, schema, oversampling, Some(window), true, tile)
 }
 
 #[allow(clippy::cast_possible_truncation)]
@@ -139,9 +162,13 @@ fn coordinates_impl(
     exact: bool,
     window: Option<&RasterQuery>,
     logical: bool,
+    tile: Option<u32>,
 ) -> Result<Vec<Coordinate>, WmsError> {
     let factors = read_factors(output, schema);
     let mut mapping = Mapping {
+        tile_width: tile
+            .unwrap_or_else(|| tile_width(output.width, output.height))
+            .max(1),
         output,
         schema,
         factors,
@@ -256,6 +283,7 @@ pub(super) fn read_resolution(output: &RasterQuery, schema: &CoverageSchema) -> 
             }
         }
         let mapping = Mapping {
+            tile_width: tile_width(output.width, output.height),
             output,
             schema,
             factors: [1, 1],
@@ -312,6 +340,7 @@ pub(super) fn warp_domain_for_query(
     let factors = read_factors(output, schema);
     warp_domain(
         &Mapping {
+            tile_width: tile_width(output.width, output.height),
             output,
             schema,
             factors,
@@ -441,6 +470,7 @@ fn linearized(mapping: &Mapping<'_>, domain: [i32; 4]) -> Option<Vec<Coordinate>
 
 #[allow(clippy::cast_precision_loss, clippy::cast_possible_truncation)]
 fn affine_scan(mapping: &Mapping<'_>, bounds: [i32; 4]) -> Option<Vec<Coordinate>> {
+    let tile_width = mapping.tile_width;
     let [x0, y0, x1, y1] = bounds.map(f64::from);
     let anchors = mapping
         .grid(&[
@@ -462,15 +492,16 @@ fn affine_scan(mapping: &Mapping<'_>, bounds: [i32; 4]) -> Option<Vec<Coordinate
     let b = coefficients(|p| p.y);
     let mut result = Vec::new();
     for y in 0..mapping.output.height {
-        let cy = f64::from(y) + 0.5;
+        let cy = y as f32 + 0.5;
         let mut x = 0;
         while x < mapping.output.width {
-            let cx = f64::from(x) + 0.5;
-            let mut px =
-                (f64::from(a[0]) + f64::from(a[1]) * cx + f64::from(a[2]) * cy - 0.5) as f32;
-            let mut py =
-                (f64::from(b[0]) + f64::from(b[1]) * cx + f64::from(b[2]) * cy - 0.5) as f32;
-            let end = ((x / TILE_WIDTH + 1) * TILE_WIDTH).min(mapping.output.width);
+            let cx = x as f32 + 0.5;
+            // WarpAffine rounds each multiply/add to float, including the
+            // initial scanline coordinate; casting a double sum only at the
+            // end can select the neighbouring row at a half-cell boundary.
+            let mut px = a[0] + a[1] * cx + a[2] * cy - 0.5;
+            let mut py = b[0] + b[1] * cx + b[2] * cy - 0.5;
+            let end = ((x / tile_width + 1) * tile_width).min(mapping.output.width);
             while x < end {
                 result.push(Coordinate::xy(f64::from(px + 0.5), f64::from(py + 0.5)));
                 px += a[1];
@@ -501,6 +532,7 @@ fn scan_rows(
     nodes: &[Coordinate],
     mapping: &Mapping<'_>,
 ) -> Option<Vec<Coordinate>> {
+    let tile_width = mapping.tile_width;
     let positions = (0..height)
         .flat_map(|y| {
             (0..width).map(move |x| Coordinate::xy(f64::from(x) + 0.5, f64::from(y) + 0.5))
@@ -545,7 +577,7 @@ fn scan_rows(
             let (mut py, dy) = axis(corners.map(|point| point.y));
             let end = (i64::from(origin[0]) + i64::from((cell_x + 1) * sx))
                 .clamp(0, i64::from(end_x)) as u32;
-            let end = end.min((x / TILE_WIDTH + 1) * TILE_WIDTH);
+            let end = end.min((x / tile_width + 1) * tile_width);
             while x < end {
                 result[(y * width + x) as usize] =
                     Coordinate::xy(f64::from((px - 0.5) + 0.5), f64::from((py - 0.5) + 0.5));
@@ -679,6 +711,7 @@ mod tests {
         let (query, schema) = fixture();
         assert_eq!(read_factors(&query, &schema), [1, 2]);
         let mapping = Mapping {
+            tile_width: tile_width(query.width, query.height),
             output: &query,
             schema: &schema,
             factors: [1, 2],

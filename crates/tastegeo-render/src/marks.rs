@@ -49,6 +49,42 @@ fn contour(name: &str) -> Vec<(f64, f64)> {
     }
 }
 
+#[allow(clippy::cast_possible_truncation)]
+pub(super) fn bounds(center: (f64, f64), size: f64, mark: &str) -> [f64; 4] {
+    let (cx, cy) = (f64::from(center.0 as f32), f64::from(center.1 as f32));
+    if matches!(mark, "star" | "cross" | "x" | "triangle") {
+        // WellKnownMarkFactory uses an explicit (-.5, .5, 1, 1) box for
+        // these marks. Its transformed obstacle differs from the ink bounds.
+        return [
+            cx - size / 2.0,
+            cy - size * 1.5,
+            cx + size / 2.0,
+            cy - size / 2.0,
+        ];
+    }
+    if mark == "circle" {
+        return [
+            cx - size / 2.0,
+            cy - size / 2.0,
+            cx + size / 2.0,
+            cy + size / 2.0,
+        ];
+    }
+    contour(mark).into_iter().fold(
+        [
+            f64::INFINITY,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            f64::NEG_INFINITY,
+        ],
+        |b, (x, y)| {
+            let x = cx + f64::from(x as f32) * size;
+            let y = cy - f64::from(y as f32) * size;
+            [b[0].min(x), b[1].min(y), b[2].max(x), b[3].max(y)]
+        },
+    )
+}
+
 #[allow(clippy::too_many_arguments, clippy::cast_possible_truncation)]
 pub(super) fn draw(
     buffer: &mut [u8],
@@ -106,11 +142,21 @@ pub(super) fn draw(
         )?;
     }
     if stroke > 0.0 {
+        // The factory paths repeat their first coordinate but do not emit
+        // SEG_CLOSE. Keep their butt caps instead of adding a closing join.
+        let stroke_geometry = if matches!(mark, "star" | "cross" | "x" | "triangle") {
+            let Geometry::Polygon(rings) = &geometry else {
+                return Err(RenderError::InvalidMark);
+            };
+            Geometry::LineString(rings[0].clone())
+        } else {
+            geometry.clone()
+        };
         scanline::stroke(
             buffer,
             viewport,
             world,
-            &geometry,
+            &stroke_geometry,
             paint(command, true),
             stroke / 2.0,
             StrokeLineCap::Butt,
@@ -249,6 +295,77 @@ fn circle(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn small_star_miter_outline_matches_reference() {
+        let viewport = super::Viewport {
+            width: 64,
+            height: 64,
+            scale_denominator: 1.0,
+        };
+        let mut rgba = vec![0; 64 * 64 * 4];
+        let command = super::DrawCommand {
+            feature_id: "star".into(),
+            geometry: super::Geometry::Point(None),
+            symbolizer: tastegeo_style::SymbolizerKind::Point,
+            parameters: vec![
+                tastegeo_style::StyleParameter::FillColor(tastegeo_style::Color {
+                    red: 153,
+                    green: 153,
+                    blue: 153,
+                }),
+                tastegeo_style::StyleParameter::StrokeColor(tastegeo_style::Color {
+                    red: 102,
+                    green: 102,
+                    blue: 102,
+                }),
+            ],
+        };
+        super::draw(
+            &mut rgba,
+            viewport,
+            (18.704_245_059_630_01, 30.632_446_289_062_5),
+            8.0,
+            "star",
+            &command,
+            1.5,
+            true,
+            super::RasterLimits {
+                antialias: true,
+                ..super::RasterLimits::default()
+            },
+            &mut 0,
+        )
+        .unwrap();
+        let expected = include_bytes!(
+            "../../../resources/guides/map-remainder-20261023/fixtures/small-star.rgba"
+        );
+        let bad: Vec<_> = rgba
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .zip(expected.as_chunks::<4>().0)
+            .enumerate()
+            .filter(|(_, (a, b))| a != b)
+            .map(|(i, (a, b))| (i % 64, i / 64, a, b))
+            .collect();
+        assert!(
+            bad.is_empty(),
+            "{}: {:?}",
+            bad.len(),
+            bad.iter().take(10).collect::<Vec<_>>()
+        );
+    }
+    #[test]
+    fn obstacle_bounds_match_reference_explicit_mark_boxes() {
+        assert_eq!(
+            super::bounds((20.0, 30.0), 8.0, "star"),
+            [16.0, 18.0, 24.0, 26.0]
+        );
+        assert_eq!(
+            super::bounds((20.0, 30.0), 6.0, "circle"),
+            [17.0, 27.0, 23.0, 33.0]
+        );
+    }
     use super::*;
     use crate::{StyleParameter, SymbolizerKind};
     use tastegeo_style::Color;
@@ -407,7 +524,7 @@ mod tests {
             .unwrap();
             let expected: &[u8] = if outlined {
                 include_bytes!(
-                    "../../../resources/guides/render-parity-continuation-20261022/fixtures/star-java-alpha.bin"
+                    "../../../resources/guides/map-remainder-20261023/fixtures/star-large-factory-alpha.bin"
                 )
             } else {
                 include_bytes!(

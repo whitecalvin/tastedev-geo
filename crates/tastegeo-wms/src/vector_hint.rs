@@ -91,6 +91,34 @@ pub(super) fn apply(
     Ok(())
 }
 
+fn visible_for_style(
+    style: &tastegeo_style::Style,
+    schema: &tastegeo_datastore_api::FeatureType,
+    feature: &tastegeo_datastore_api::Feature,
+    scale: f64,
+) -> Result<bool, WmsError> {
+    style
+        .rules
+        .iter()
+        .filter(|rule| {
+            rule.min_scale.is_none_or(|min| scale >= min)
+                && rule.max_scale.is_none_or(|max| scale < max)
+                && rule.symbolizers.iter().any(|s| {
+                    !s.parameters
+                        .contains(&tastegeo_style::StyleParameter::LegendOnly)
+                })
+        })
+        .try_fold(false, |matched, rule| {
+            if matched {
+                return Ok(true);
+            }
+            rule.filter.as_ref().map_or(Ok(true), |expression| {
+                tastegeo_filter::evaluate(expression, feature, schema)
+                    .map_err(|_| WmsError::InvalidFeatureData)
+            })
+        })
+}
+
 fn prepare(
     input: &mut LayerRenderInput,
     plan: &GetMapPlan,
@@ -111,6 +139,15 @@ fn prepare(
     let mut occupied = std::collections::BTreeSet::new();
     let mut result = Ok(());
     input.features.retain_mut(|feature| {
+        // Apply the reader's active style filter before claiming screen cells.
+        match visible_for_style(&input.style, &input.schema, feature, scale) {
+            Ok(false) => return false,
+            Err(error) => {
+                result = Err(error);
+                return false;
+            }
+            Ok(true) => {}
+        }
         let Some(Value::Geometry(geometry)) = feature.values.get_mut(attribute) else {
             return true;
         };

@@ -542,13 +542,21 @@ async fn load_raster_layer<S: RasterStore + ?Sized>(
         .try_collect::<Vec<_>>()
         .await
         .map_err(|error| store_error(&error))?;
+    // The streaming mixed-layer renderer bases its layout on the decoded
+    // coverage window; the single-raster fast path uses the map viewport.
+    let tile =
+        (plan.layers.len() > 1).then(|| source_query.width.min(source_query.height).clamp(1, 512));
     let chunks = if world_image {
-        let coordinates =
-            world_image::coordinates_for_window(&output_query, &schema, &sampling_window)?;
+        let coordinates = world_image::coordinates_for_window_with_tile(
+            &output_query,
+            &schema,
+            &sampling_window,
+            tile,
+        )?;
         reproject_raster_coordinates(&source_query, &output_query, &source_chunks, &coordinates)?
     } else if exact_reader {
         let coordinates =
-            reader_grid::window_coordinates(&output_query, &read_schema, &source_query)?;
+            reader_grid::window_coordinates(&output_query, &read_schema, &source_query, tile)?;
         reproject_raster_coordinates(&source_query, &output_query, &source_chunks, &coordinates)?
     } else if source_query == output_query {
         source_chunks
@@ -1571,16 +1579,17 @@ fn map_generalization_spans(plan: &GetMapPlan, source: CrsId) -> [f64; 2] {
 }
 
 fn map_spans_with_padding(plan: &GetMapPlan, source: CrsId, padding: f64) -> [f64; 2] {
+    // Use the inverse affine coefficients before evaluating each probe. Moving
+    // division after the probe multiplication changes threshold ties for tiny rings.
+    let pixel_x = (plan.bbox.max_x - plan.bbox.min_x) / f64::from(plan.width);
+    let pixel_y = (plan.bbox.max_y - plan.bbox.min_y) / f64::from(plan.height);
     let mut positions = Vec::new();
     for x in [-padding, f64::from(plan.width) / 2.0] {
         for y in [-padding, f64::from(plan.height) / 2.0] {
             for delta in [-0.5, 0.5] {
                 positions.push(Coordinate::xy(
-                    plan.bbox.min_x
-                        + (x + delta) / f64::from(plan.width) * (plan.bbox.max_x - plan.bbox.min_x),
-                    plan.bbox.max_y
-                        - (y + delta) / f64::from(plan.height)
-                            * (plan.bbox.max_y - plan.bbox.min_y),
+                    plan.bbox.min_x + (x + delta) * pixel_x,
+                    plan.bbox.max_y - (y + delta) * pixel_y,
                 ));
             }
         }
@@ -2044,8 +2053,10 @@ pub fn execute_mixed_get_map(
 }
 
 fn scale_denominator(plan: &GetMapPlan) -> Result<f64, WmsError> {
-    let resolution = ((plan.bbox.max_x - plan.bbox.min_x) / f64::from(plan.width))
-        .max((plan.bbox.max_y - plan.bbox.min_y) / f64::from(plan.height));
+    // GeoTools' OGC scale uses the horizontal extent and image width even
+    // when WMS requests non-square pixels. The larger axis selects different
+    // scale-dependent symbols and stroke widths in tall or wide map requests.
+    let resolution = (plan.bbox.max_x - plan.bbox.min_x) / f64::from(plan.width);
     let metres = match plan.crs.coordinate_unit() {
         Some(tastegeo_crs::CoordinateUnit::Metre) => resolution,
         Some(tastegeo_crs::CoordinateUnit::Degree) => resolution * 111_319.490_793_273_58,
@@ -2456,7 +2467,15 @@ fn wrapped_query_envelope(query: Envelope, crs: CrsId, target: CrsId) -> Option<
         CrsId::Epsg(_) => return None,
     };
     if query.max_x - query.min_x >= edge * 2.0 {
-        return None;
+        // A shifted full-world view may start inside the canonical world and
+        // end beyond its east seam. Clamping that one envelope loses western
+        // features which must be repeated in the visible world copy.
+        return transform_query_envelope(
+            Envelope::new(-edge, query.min_y, edge, query.max_y),
+            crs,
+            target,
+        )
+        .ok();
     }
     let shift = if query.max_x > edge {
         -edge * 2.0
@@ -5838,6 +5857,55 @@ mod tests {
     }
 
     #[test]
+    fn invisible_points_do_not_claim_a_visible_city_screen_cell() {
+        let mut catalog = catalog();
+        catalog.stores.insert(
+            "store".into(),
+            tastegeo_catalog::Store {
+                name: "store".into(),
+                workspace: "test".into(),
+                endpoint: tastegeo_catalog::StoreEndpoint::File {
+                    root: "isolated.gpkg".into(),
+                },
+                kind: tastegeo_catalog::StoreKind::Vector,
+                native_schema: None,
+            },
+        );
+        let plan=plan_get_map(&context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=roads&STYLES=&SRS=EPSG:4326&BBOX=0,0,10,10&WIDTH=10&HEIGHT=10&FORMAT=image/png"),&catalog,map_limits()).unwrap();
+        let mut input = layer_input();
+        input.schema.attributes.push(AttributeDescriptor {
+            name: "min_zoom".into(),
+            data_type: DataType::Float64,
+            nullable: false,
+            write_mode: tastegeo_datastore_api::AttributeWriteMode::Required,
+        });
+        input.style=tastegeo_style::parse_sld(br"<StyledLayerDescriptor><Rule><Filter><PropertyIsLessThan><PropertyName>min_zoom</PropertyName><Literal>2</Literal></PropertyIsLessThan></Filter><PointSymbolizer><Graphic><Size>3</Size></Graphic></PointSymbolizer></Rule></StyledLayerDescriptor>",tastegeo_style::ParseLimits::default()).unwrap();
+        let mut invisible = input.features[0].clone();
+        invisible.id = "invisible".into();
+        invisible.values.insert(
+            "geom".into(),
+            Value::Geometry(Geometry::Point(Some(Coordinate::xy(2.1, 2.1)))),
+        );
+        invisible
+            .values
+            .insert("min_zoom".into(), Value::Float64(5.6));
+        let mut visible = invisible.clone();
+        visible.id = "city".into();
+        visible
+            .values
+            .insert("min_zoom".into(), Value::Float64(1.7));
+        visible.values.insert(
+            "geom".into(),
+            Value::Geometry(Geometry::Point(Some(Coordinate::xy(2.2, 2.2)))),
+        );
+        input.features = vec![invisible, visible];
+        let mut inputs = vec![input];
+        vector_hint::apply(&mut inputs, &plan, &catalog, execution_limits().simplify).unwrap();
+        assert_eq!(inputs[0].features.len(), 1);
+        assert_eq!(inputs[0].features[0].id, "city");
+    }
+
+    #[test]
     fn shapefile_screen_occupancy_does_not_expand_anisotropic_reader_features() {
         let mut catalog = catalog();
         catalog.stores.insert(
@@ -7558,6 +7626,124 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn raster_boundary_cells_match_actual_reference_warp() {
+        let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!(
+            "../../../resources/guides/map-remainder-20261023/raster-boundary-cells.json"
+        ))
+        .unwrap();
+        for case in cases {
+            let bounds: [f64; 4] = serde_json::from_value(case["bounds"].clone()).unwrap();
+            let size: [u32; 2] = serde_json::from_value(case["size"].clone()).unwrap();
+            let view: [f64; 4] = serde_json::from_value(case["view"].clone()).unwrap();
+            let output_size: [u32; 2] = serde_json::from_value(case["output"].clone()).unwrap();
+            let schema = CoverageSchema {
+                name: "boundary".into(),
+                crs: CrsId::Epsg(case["epsg"].as_u64().unwrap().try_into().unwrap()),
+                envelope: Envelope::new(bounds[0], bounds[1], bounds[2], bounds[3]),
+                width: size[0],
+                height: size[1],
+                bands: vec![tastegeo_datastore_api::RasterBand {
+                    name: "gray".into(),
+                    data_type: RasterDataType::UInt8,
+                    no_data: None,
+                }],
+            };
+            let output = RasterQuery {
+                coverage_name: schema.name.clone(),
+                crs: CrsId::Epsg(3857),
+                envelope: Envelope::new(view[0], view[1], view[2], view[3]),
+                width: output_size[0],
+                height: output_size[1],
+                bands: vec![0],
+                resampling: ResamplingMethod::Nearest,
+            };
+            let query = raster_source_query(&output, &schema, &QueryContext::new("boundary", 1))
+                .unwrap()
+                .unwrap();
+            let query = if schema.crs == CrsId::Epsg(4326) {
+                query
+            } else {
+                reader_grid::decimated_window(&query, &output, &schema)
+                    .unwrap()
+                    .1
+            };
+            let tile = case["tileWidth"]
+                .as_u64()
+                .map(|v| u32::try_from(v).unwrap());
+            let points = if schema.crs == CrsId::Epsg(4326) {
+                world_image::coordinates_for_window_with_tile(&output, &schema, &query, tile)
+                    .unwrap()
+            } else {
+                world_image::logical_coordinates_for_window_with_tile(
+                    &output, &schema, &query, tile,
+                )
+                .unwrap()
+            };
+            let cells: Vec<[u32; 4]> = serde_json::from_value(case["cells"].clone()).unwrap();
+            let mut mismatches = Vec::new();
+            for [x, y, col, row] in cells {
+                let p = points[usize::try_from(y * output.width + x).unwrap()];
+                let px = (p.x - bounds[0]) / (bounds[2] - bounds[0]) * f64::from(size[0]) - 0.5;
+                let py = (bounds[3] - p.y) / (bounds[3] - bounds[1]) * f64::from(size[1]) - 0.5;
+                if (px - f64::from(col)).abs() > 1e-6 || (py - f64::from(row)).abs() > 1e-6 {
+                    mismatches.push((x, y, px, py, col, row));
+                }
+            }
+            assert!(
+                mismatches.is_empty(),
+                "{}: {} mismatches, first {:?}; window {:?}",
+                case["id"],
+                mismatches.len(),
+                &mismatches[..mismatches.len().min(12)],
+                query
+            );
+        }
+    }
+
+    #[test]
+    fn non_square_pixels_retain_the_horizontal_ogc_style_scale() {
+        let plan=plan_get_map(&context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=roads&STYLES=&SRS=EPSG:3857&BBOX=0,0,8960,1000000&WIDTH=320&HEIGHT=240&FORMAT=image/png"),&catalog(),map_limits()).unwrap();
+        assert!((scale_denominator(&plan).unwrap() - 100_000.0).abs() < 1e-6);
+        let mut taller = plan.clone();
+        taller.height = 480;
+        assert_eq!(
+            scale_denominator(&plan).unwrap(),
+            scale_denominator(&taller).unwrap()
+        );
+    }
+
+    #[test]
+    fn generalization_probes_use_reference_inverse_affine_rounding() {
+        let plan=plan_get_map(&context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=roads&STYLES=&SRS=EPSG:3857&BBOX=-13104530.456184167,-25234295.313655183,26970486.22939432,13177576.4618676&WIDTH=640&HEIGHT=360&FORMAT=image/png"),&catalog(),map_limits()).unwrap();
+        for padding in [0.0, 1.0] {
+            let spans = map_spans_with_padding(&plan, CrsId::Epsg(4326), padding);
+            assert_eq!(spans[0].to_bits(), 0.449_999_999_999_971_6_f64.to_bits());
+        }
+    }
+
+    #[test]
+    fn shifted_full_world_queries_include_the_wrapped_western_features() {
+        let query = Envelope::new(
+            -13_104_530.447_675_664,
+            -25_234_295.313_655_183,
+            26_970_486.287_084_92,
+            13_177_576.461_867_6,
+        );
+        let bbox = wrapped_query_envelope(query, CrsId::Epsg(3857), CrsId::Epsg(4326)).unwrap();
+        assert!(bbox.min_x <= -179.999 && bbox.max_x >= 179.999);
+        let shifted = Envelope::new(
+            query.min_x - 40_075_016.685_578_49,
+            query.min_y,
+            query.max_x - 40_075_016.685_578_49,
+            query.max_y,
+        );
+        assert_eq!(
+            wrapped_query_envelope(shifted, CrsId::Epsg(3857), CrsId::Epsg(4326)).unwrap(),
+            bbox
+        );
     }
 
     #[test]

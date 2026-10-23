@@ -199,3 +199,8 @@ hs_err_pid*.log
 # Admin header menu layering regression evidence.
 !/resources/guides/header-dropdown-20261023/
 !/resources/guides/header-dropdown-20261023/**
+
+# Remaining isolated map parity evidence.
+!/resources/guides/map-remainder-20261023/
+!/resources/guides/map-remainder-20261023/**
+/resources/guides/map-remainder-20261023/__pycache__/

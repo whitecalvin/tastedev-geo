@@ -42,7 +42,7 @@ pub(super) fn flatten(
         if points.len() == 4 {
             while step < 1.0
                 && ((1.0 - t) / step).rem_euclid(2.0) <= f64::EPSILON
-                && error(step) <= 0.2
+                && error(step) <= f64::from(0.2_f32)
             {
                 step *= 2.0;
             }

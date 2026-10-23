@@ -85,6 +85,27 @@ fn line(points: &[Coordinate], bounds: Envelope) -> Geometry {
     if current.len() > 1 {
         parts.push(Geometry::LineString(current));
     }
+    // A clipped cyclic line can have its final and initial fragments meet at
+    // the original start vertex. Keep that vertex inside one path, rather
+    // than introducing two caps (and a dash restart) there.
+    if points.len() > 2 && points.first() == points.last() && parts.len() > 1 {
+        let Geometry::LineString(first) = &parts[0] else {
+            unreachable!()
+        };
+        let Geometry::LineString(last) = parts.last().unwrap() else {
+            unreachable!()
+        };
+        if last.last() == first.first() {
+            let Geometry::LineString(first) = parts.remove(0) else {
+                unreachable!()
+            };
+            let Geometry::LineString(mut last) = parts.pop().unwrap() else {
+                unreachable!()
+            };
+            last.extend(first.into_iter().skip(1));
+            parts.insert(0, Geometry::LineString(last));
+        }
+    }
     assemble(parts)
 }
 
@@ -253,5 +274,33 @@ pub(super) fn clip(geometry: &Geometry, bounds: Envelope) -> Geometry {
             assemble(parts.iter().map(|part| clip(part, bounds)).collect())
         }
         Geometry::Point(_) => geometry.clone(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn clipped_cyclic_line_rejoins_at_original_start_without_new_caps() {
+        let points = [
+            (1., 1.),
+            (3., 1.),
+            (3., 3.),
+            (-3., 3.),
+            (-3., -3.),
+            (1., -3.),
+            (1., 1.),
+        ]
+        .map(|(x, y)| Coordinate::xy(x, y));
+        let expected = Geometry::LineString(vec![
+            Coordinate::xy(1., 0.),
+            Coordinate::xy(1., 1.),
+            Coordinate::xy(2., 1.),
+        ]);
+        assert_eq!(line(&points, Envelope::new(0., 0., 2., 2.)), expected);
+        assert_eq!(
+            line(&points, Envelope::new(-4., -4., 4., 4.)),
+            Geometry::LineString(points.to_vec())
+        );
     }
 }

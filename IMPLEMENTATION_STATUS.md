@@ -1,10 +1,18 @@
 # TasteGeo implementation status
 
-## Header dropdown layering — 2026-10-23
+## Current sample map remainder parity — 2026-10-24
+
+**SCOPED_MAP_PARITY_VERIFIED** · 0.2.23 · main `613f60d40290d7c6fac6aae3e9cfc69db06caeeb` + 미커밋 변경, candidate31. 이전 미완료 17건을 모두 해결했습니다. 고정 지도33/33·확장 지도108/108의 보이는 원본 RGB/알파 차이0, 유효 GetFeatureInfo110/110 의미 일치, 제품 유효251/251 및 기존 성공234/234 보존입니다. `--product-strict --preservation-strict` 종료0입니다. 양쪽 투영 거부8건·환경 대조33건과 숨은 투명 RGB 차이10건을 별도로 보존하며 전체 RGBA 바이트 동일성으로 확대하지 않습니다.
+
+읽기 crop·float Warp 타일, 배율·세계 조회·역 affine 작은 도형, 조건부 도시 기호·표시 공간, 라벨 충돌/후광/FreeType 줄 간격, 순환 선의 잘린 조각 이음과 짧은 선분의 화면 변환을 수정했습니다. 최종 Release HTTP259개를 갱신했습니다. 영향 범위 고유 Debug/Release 각각452 PASS·기존8 ignored: 현재 Render88/WMS64/Server266 + 입력 불변 Style34 재사용. Clippy all-targets·fmt·Native Release build PASS, 래스터 경계483셀 포함. 원본·복사·pristine 샘플242파일과 원본 GeoServer288 JAR SHA 보존, 예상 밖 데이터 변경0, 소유 격리 프로세스·터널 종료입니다.
+
+Admin/브라우저·설치/패키지·운영 배포·커밋/푸시는 이번 작업에서 실행하지 않았습니다. 지원25언어 다음 판 노트를 갱신했습니다. [결과·범위](resources/guides/map-remainder-20261023/RESULT.ko.md), [입력·검사 SHA](resources/guides/map-remainder-20261023/input-manifest.json), [checkpoint](resources/guides/map-remainder-20261023/checkpoint.json). 아래의 17개 미완료·0.2.22 표현은 당시 검증 시점의 기록으로 보존합니다.
+
+## Historical header dropdown layering — 2026-10-23
 
 **DEV_BROWSER_VERIFIED** · main `9049526` + 미커밋 변경. 상단 메뉴 잘림·본문 뒤 겹침과 모바일 연결·공지 메뉴의 화면 밖 배치를 수정했습니다. 실제 샘플 지도 위 1600/1100/390px·양 테마 16건, 원래 잘림 재현, 연결 관리 이동, Esc/바깥 클릭, pageerror 0을 확인했습니다. Admin 단위 고유 310 PASS(샌드박스 rename 실패 13건만 재개), 전체 lint 및 변경 파일 lint, 최종 production build/TypeScript PASS. Native·기존 지도 검증은 변경하지 않았고 GeoServer 동등성 미완료 17개 상태는 유지합니다. 운영 배포·패키지·설치 시험 없음. [근거와 제한](resources/guides/header-dropdown-20261023/RESULT.ko.md).
 
-## Current map interaction parity — 2026-10-23
+## Historical map interaction parity — 2026-10-23
 
 **INTERACTION_VERIFIED_PARITY_OPEN** · 0.2.22 · main `9049526bf440d113571c5b8e809394bdf8b5e8a0` + 미커밋 수정, candidate16. 고정 지도 33/33과 유효 조회 110/110이 일치합니다. 확장 지도는 91/108로 **17개 미완료**이며 전체 GeoServer 동등성 게이트는 실패입니다. 제품 유효 234/251, 기존 성공 보존 234/234, `--product-strict` 종료 1 / `--preservation-strict` 종료 0입니다. 양쪽 투영 예외 8개와 TIFF IFD가 다른 이전 환경 대조를 성공 수와 분리합니다.
 

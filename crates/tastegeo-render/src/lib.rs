@@ -265,6 +265,9 @@ fn resolve_style_expression(
     feature: &Feature,
 ) -> Option<StyleParameter> {
     match parameter {
+        StyleParameter::WellKnownNameExpression(expression) => {
+            evaluate_label(expression, feature, 0).map(StyleParameter::WellKnownName)
+        }
         StyleParameter::LabelExpression(expression) => Some(StyleParameter::Label(
             evaluate_label(expression, feature, 0).unwrap_or_default(),
         )),
@@ -533,14 +536,20 @@ pub fn wrap_geometry_for_map(
     if offsets.is_empty() {
         return Ok(geometry.clone());
     }
+    let include_original = first <= 0.0 && last >= 0.0;
     if geometry
         .coordinate_count()
-        .saturating_mul(offsets.len() + 1)
+        .saturating_mul(offsets.len() + usize::from(include_original))
         > max_coordinates
     {
         return Err(RenderError::WorkLimit);
     }
-    let parts = std::iter::once(geometry.clone())
+    // Keeping an invisible original alongside a visible point copy puts the
+    // label anchor halfway between worlds. Only visible copies belong in the
+    // render geometry; the caller's source geometry remains unchanged.
+    let parts = include_original
+        .then(|| geometry.clone())
+        .into_iter()
         .chain(offsets.into_iter().map(|offset| {
             map_geometry_coordinates(geometry, &mut |point| Coordinate {
                 x: point.x + f64::from(offset) * PERIOD,
@@ -1679,6 +1688,59 @@ fn polygon_command(
     Ok(())
 }
 
+fn reserve_label_obstacles(
+    plan: &RenderPlan,
+    world: Envelope,
+    limits: RasterLimits,
+    occupied_labels: &mut Vec<[f64; 4]>,
+) {
+    for command in plan
+        .commands
+        .iter()
+        .filter(|c| c.parameters.contains(&StyleParameter::LabelObstacle(true)))
+    {
+        if command.symbolizer == SymbolizerKind::Point {
+            let size = command
+                .parameters
+                .iter()
+                .find_map(|p| match p {
+                    StyleParameter::Size(v) => Some(*v),
+                    _ => None,
+                })
+                .unwrap_or(6.0);
+            let mark = command
+                .parameters
+                .iter()
+                .find_map(|p| match p {
+                    StyleParameter::WellKnownName(v) => Some(v.as_str()),
+                    _ => None,
+                })
+                .unwrap_or("circle");
+            visit_geometry_points(&command.geometry, &mut |p| {
+                if occupied_labels.len() <= limits.max_labels {
+                    occupied_labels.push(marks::bounds(
+                        project_float(p, plan.viewport, world),
+                        size,
+                        mark,
+                    ));
+                }
+            });
+        } else if let Some(bounds) = command.geometry.envelope() {
+            let a = project_float(
+                &Coordinate::xy(bounds.min_x, bounds.max_y),
+                plan.viewport,
+                world,
+            );
+            let b = project_float(
+                &Coordinate::xy(bounds.max_x, bounds.min_y),
+                plan.viewport,
+                world,
+            );
+            occupied_labels.push([a.0, a.1, b.0, b.1]);
+        }
+    }
+}
+
 fn draw_labels(
     buffer: &mut [u8],
     plan: &RenderPlan,
@@ -1687,6 +1749,7 @@ fn draw_labels(
     operations: &mut u64,
     occupied_labels: &mut Vec<[f64; 4]>,
 ) -> Result<(), RenderError> {
+    reserve_label_obstacles(plan, world, limits, occupied_labels);
     if occupied_labels.len() > limits.max_labels {
         return Err(RenderError::WorkLimit);
     }
@@ -1917,11 +1980,7 @@ fn draw_points(
         })
         .unwrap_or("circle")
         .to_ascii_lowercase();
-    let mark = if mark.starts_with("${") {
-        "circle"
-    } else {
-        mark.as_str()
-    };
+    let mark = mark.as_str();
     if !matches!(
         mark,
         "circle" | "square" | "star" | "triangle" | "cross" | "x"
@@ -2551,9 +2610,13 @@ impl StrokeSegment {
 }
 
 fn project_float(coordinate: &Coordinate, viewport: Viewport, world: Envelope) -> (f64, f64) {
+    let sx = f64::from(viewport.width) / (world.max_x - world.min_x);
+    let sy = -f64::from(viewport.height) / (world.max_y - world.min_y);
+    // Match the reference world-to-screen affine operation order. Repeated
+    // division/multiplication can collapse a short nonzero device-space edge.
     (
-        (coordinate.x - world.min_x) / (world.max_x - world.min_x) * f64::from(viewport.width),
-        (world.max_y - coordinate.y) / (world.max_y - world.min_y) * f64::from(viewport.height),
+        coordinate.x * sx - world.min_x * sx,
+        coordinate.y * sy - world.max_y * sy,
     )
 }
 
@@ -2806,7 +2869,9 @@ impl StrokeJoinShape {
         let (u, w) = ((v.0 - a.0, v.1 - a.1), (b.0 - v.0, b.1 - v.1));
         let (ul, wl) = (u.0.hypot(u.1), w.0.hypot(w.1));
         let cross = u.0 * w.1 - u.1 * w.0;
-        if ul <= f64::EPSILON || wl <= f64::EPSILON || cross.abs() < 1.0e-12 {
+        // A very short nonzero edge can still turn sharply. An absolute
+        // cross-product cutoff discards its bevel and changes dash endpoints.
+        if ul <= f64::EPSILON || wl <= f64::EPSILON || cross == 0.0 {
             return None;
         }
         let side = -cross.signum();
@@ -3257,6 +3322,36 @@ mod tests {
         for xml in [br#"<StyledLayerDescriptor><Rule><TextSymbolizer><Label><Function name="exec"><Literal>anything</Literal></Function></Label></TextSymbolizer></Rule></StyledLayerDescriptor>"#.as_slice(),
             br#"<StyledLayerDescriptor><Rule><TextSymbolizer><Label><Function name="if_then_else"><Literal>true</Literal></Function></Label></TextSymbolizer></Rule></StyledLayerDescriptor>"#.as_slice()] {
             assert!(tastegeo_style::parse_sld(xml,tastegeo_style::ParseLimits::default()).is_err());
+        }
+    }
+
+    #[test]
+    fn sample_city_marks_resolve_the_shape_for_each_feature() {
+        let style = tastegeo_style::parse_sld(
+            include_bytes!(
+                "../../../packaging/sample-data/workspaces/ne/styles/populated_places.sld"
+            ),
+            tastegeo_style::ParseLimits::default(),
+        )
+        .unwrap();
+        let expressions: Vec<_> = style
+            .rules
+            .iter()
+            .flat_map(|r| &r.symbolizers)
+            .flat_map(|s| &s.parameters)
+            .filter(|p| matches!(p, StyleParameter::WellKnownNameExpression(_)))
+            .collect();
+        assert_eq!(expressions.len(), 2);
+        let mut city = feature("capital").feature;
+        for expression in expressions {
+            for (class, shape) in [("Admin-0 capital", "star"), ("Populated place", "circle")] {
+                city.values
+                    .insert("featurecla".into(), Value::String(class.into()));
+                assert_eq!(
+                    resolve_style_expression(expression, &city),
+                    Some(StyleParameter::WellKnownName(shape.into()))
+                );
+            }
         }
     }
 
@@ -4712,13 +4807,7 @@ mod tests {
                 .count(),
             9
         );
-        for mark in [
-            "triangle",
-            "star",
-            "cross",
-            "x",
-            "${if_then_else(true,'star','circle')}",
-        ] {
+        for mark in ["triangle", "star", "cross", "x"] {
             plan.commands[0] = command(mark, 3.0);
             let marked = rasterize(
                 &plan,
@@ -5015,6 +5104,26 @@ mod tests {
         assert_eq!(
             wrap_geometry_for_map(&geometry, tastegeo_crs::CrsId::Epsg(3857), view, 3),
             Err(RenderError::WorkLimit)
+        );
+    }
+
+    #[test]
+    fn an_invisible_original_does_not_move_a_visible_world_copy_label() {
+        let source = Geometry::Point(Some(Coordinate::xy(-19_800_000.0, 0.0)));
+        let wrapped = wrap_geometry_for_map(
+            &source,
+            tastegeo_crs::CrsId::Epsg(3857),
+            Envelope::new(19_000_000.0, -100.0, 21_000_000.0, 100.0),
+            1,
+        )
+        .unwrap();
+        assert_eq!(wrapped.coordinate_count(), 1);
+        let bounds = wrapped.envelope().unwrap();
+        assert!(bounds.min_x > 20_000_000.0);
+        assert_eq!(bounds.min_x.to_bits(), bounds.max_x.to_bits());
+        assert_eq!(
+            source,
+            Geometry::Point(Some(Coordinate::xy(-19_800_000.0, 0.0)))
         );
     }
 
@@ -5410,5 +5519,78 @@ mod tests {
             composite_image(&mut canvas, &mismatched, 2),
             Err(RenderError::InvalidRaster)
         );
+    }
+
+    #[test]
+    fn dash_masks_preserve_short_nonzero_tangents() {
+        const CASES: [(&str, &[u8]); 2] = [
+            (
+                include_str!(
+                    "../../../resources/guides/map-remainder-20261023/fixtures/boundary-short-tail-2.wkt"
+                ),
+                include_bytes!(
+                    "../../../resources/guides/map-remainder-20261023/fixtures/boundary-short-tail-2.png"
+                ),
+            ),
+            (
+                include_str!(
+                    "../../../resources/guides/map-remainder-20261023/fixtures/boundary-short-tail-3.wkt"
+                ),
+                include_bytes!(
+                    "../../../resources/guides/map-remainder-20261023/fixtures/boundary-short-tail-3.png"
+                ),
+            ),
+        ];
+        for (wkt, expected) in CASES {
+            let geometry = tastegeo_geometry::from_wkt_structure(wkt, GeometryLimits::default())
+                .unwrap()
+                .geometry;
+            let geometry = map_geometry_coordinates(&geometry, &mut |p| Coordinate::xy(p.x, -p.y));
+            let image = rasterize(
+                &RenderPlan {
+                    viewport: Viewport {
+                        width: 640,
+                        height: 360,
+                        scale_denominator: 1.0,
+                    },
+                    commands: vec![DrawCommand {
+                        feature_id: "dash".into(),
+                        geometry,
+                        symbolizer: SymbolizerKind::Line,
+                        parameters: vec![
+                            StyleParameter::StrokeColor(Color {
+                                red: 255,
+                                green: 255,
+                                blue: 255,
+                            }),
+                            StyleParameter::StrokeWidth(0.5),
+                            StyleParameter::StrokeDashArray(vec![2.0, 1.0]),
+                        ],
+                    }],
+                },
+                Envelope::new(0.0, -360.0, 640.0, 0.0),
+                [0; 4],
+                RasterLimits {
+                    antialias: true,
+                    ..RasterLimits::default()
+                },
+            )
+            .unwrap();
+            let decoder = png::Decoder::new(std::io::Cursor::new(expected));
+            let mut reader = decoder.read_info().unwrap();
+            let mut pixels = vec![0; reader.output_buffer_size()];
+            let info = reader.next_frame(&mut pixels).unwrap();
+            assert_eq!(info.color_type, png::ColorType::Rgba);
+            assert_eq!(image.rgba.len(), info.buffer_size());
+            assert_eq!(
+                image
+                    .rgba
+                    .iter()
+                    .zip(&pixels)
+                    .filter(|(a, b)| a != b)
+                    .count(),
+                0
+            );
+        }
     }
 }
