@@ -1,0 +1,41 @@
+[
+  {
+    "name": "Img-original",
+    "size": [
+      320,
+      240
+    ],
+    "differentPixels": 0,
+    "reused": false
+  },
+  {
+    "name": "Img-extra-0",
+    "size": [
+      320,
+      240
+    ],
+    "differentPixels": 0,
+    "reused": true,
+    "reuseReason": "Only vector-label visual bounds changed after these reads; raster read, warp, palette and source hashes are unchanged."
+  },
+  {
+    "name": "Img-extra-1",
+    "size": [
+      640,
+      480
+    ],
+    "differentPixels": 271,
+    "reused": true,
+    "reuseReason": "Only vector-label visual bounds changed after these reads; raster read, warp, palette and source hashes are unchanged."
+  },
+  {
+    "name": "DEM-palette",
+    "size": [
+      64,
+      1
+    ],
+    "differentPixels": 0,
+    "reused": true,
+    "reuseReason": "Only vector-label visual bounds changed after these reads; raster read, warp, palette and source hashes are unchanged."
+  }
+]

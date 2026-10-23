@@ -1,0 +1,9 @@
+PASS real systemd missing legacy unit file and replaced executable transition to real Native
+PASS real Native reports sample root unconfigured before explicit fixture configuration
+PASS repeat transition is safe and starts the same installed Native
+PASS owned current service with replaced executable can upgrade safely
+PASS foreign port owner blocks transition and is preserved
+PASS real systemd refusal to stop blocks new service
+PASS concurrent transition refused and interrupted holder releases flock
+PASS real Native reads the configured sample catalog
+PASS all original catalog file hashes preserved

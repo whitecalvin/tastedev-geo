@@ -1,0 +1,31 @@
+   Compiling windows-sys v0.61.2
+   Compiling tempfile v3.27.0
+   Compiling tastegeo-tile-cache v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-tile-cache)
+    Finished `release` profile [optimized] target(s) in 3.51s
+     Running unittests src\lib.rs (target\release-gate\release\deps\tastegeo_tile_cache-a6e85f65795bbcbd.exe)
+
+running 16 tests
+test tests::canonical_key_separates_fields_and_sorted_dimensions ... ok
+test tests::rejects_unsafe_unbounded_and_empty_keys ... ok
+test tests::subprocess_lock_holder ... ok
+test tests::quota_exhaustion_is_fail_closed_and_observable ... ok
+test tests::corrupt_entry_is_removed_and_can_be_repopulated ... ok
+test tests::layer_bytes_reports_one_layer_and_limits_are_exposed ... ok
+test tests::file_cache_round_trips_enforces_quota_and_invalidates_one_layer ... ok
+test tests::revision_manifest_reclaims_stale_entries_after_restart_and_rejects_corruption ... ok
+test tests::revision_activation_removes_stale_entries_and_blocks_late_publication ... ok
+test tests::concurrent_publication_never_exceeds_aggregate_quota ... ok
+test tests::quota_evicts_oldest_published_entry_and_tracks_occupancy ... ok
+test tests::shared_root_lock_suppresses_stale_process_and_serializes_quota ... ok
+test tests::windows_write_acl_denial_is_fail_closed_and_recoverable ... ok
+test tests::subprocess_lock_wait_times_out_then_recovers ... ok
+test tests::subprocess_crash_releases_lock_and_cache_recovers ... ok
+test tests::layer_policies_expire_tiles_trim_the_layer_and_persist ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.19s
+
+   Doc-tests tastegeo_tile_cache
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

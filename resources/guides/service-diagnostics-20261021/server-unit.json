@@ -1,0 +1,13 @@
+{
+  "name": "server-unit",
+  "args": [
+    "--conditions=react-server",
+    "--import",
+    "tsx",
+    "--test",
+    "tests/server/announcements-server.test.ts"
+  ],
+  "start": "2026-10-21T08:49:46.753Z",
+  "end": "2026-10-21T08:49:46.991Z",
+  "exit": 0
+}

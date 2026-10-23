@@ -1,0 +1,18 @@
+{
+  "name": "failed-unit-resume",
+  "args": [
+    "--import",
+    "tsx",
+    "--test",
+    "tests/auth-credentials.test.ts",
+    "tests/catalog-bundle-snapshot.test.ts",
+    "tests/feature-save-intent.test.ts",
+    "tests/publication-wizard.test.ts",
+    "tests/publication.test.ts",
+    "tests/roles.test.ts",
+    "tests/servers.test.ts"
+  ],
+  "start": "2026-10-21T08:49:46.149Z",
+  "end": "2026-10-21T08:49:46.751Z",
+  "exit": 0
+}

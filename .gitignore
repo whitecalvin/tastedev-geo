@@ -172,3 +172,23 @@ hs_err_pid*.log
 # GeoServer sample result parity fixes and explicitly open rendering gaps.
 !/resources/guides/sample-parity-20261022/
 !/resources/guides/sample-parity-20261022/**
+
+# Source-bound deterministic rendering fonts and parity evidence.
+!/resources/fonts/
+!/resources/fonts/dejavu/
+!/resources/fonts/dejavu/**
+!/resources/fonts/noto-sans-cjk/
+!/resources/fonts/noto-sans-cjk/**
+!/resources/fonts/noto-serif-cjk/
+!/resources/fonts/noto-serif-cjk/**
+!/resources/guides/render-parity-20261022/
+!/resources/guides/render-parity-20261022/**
+!/resources/guides/render-parity-continuation-20261022/
+!/resources/guides/render-parity-continuation-20261022/**
+!/resources/guides/render-parity-20261023/
+!/resources/guides/render-parity-20261023/**
+
+# Pinned portable FreeType sources and build-script correction.
+!/resources/vendor/
+!/resources/vendor/freetype-sys/
+!/resources/vendor/freetype-sys/**

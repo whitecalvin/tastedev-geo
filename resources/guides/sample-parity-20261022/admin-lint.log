@@ -1,0 +1,3 @@
+
+> tastegeo-admin@0.2.21 lint
+> eslint . --ignore-pattern .runtime --ignore-pattern .next --ignore-pattern .next-verify --ignore-pattern .next-e2e --ignore-pattern test-results --ignore-pattern playwright-report

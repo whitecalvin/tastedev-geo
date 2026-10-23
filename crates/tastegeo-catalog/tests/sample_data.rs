@@ -30,6 +30,18 @@ fn sample_data_dir_imports_geoserver_samples() {
         ["ne:world", "spearfish", "tasmania", "tiger-ny"]
     );
     assert_eq!(catalog.styles.len(), 29);
+    let image_resource = &catalog.layers["nurc:Img_Sample"].resource;
+    assert_eq!(
+        catalog.resource_metadata[image_resource]
+            .coverage_native_format
+            .as_deref(),
+        Some("WorldImage")
+    );
+    let mosaic_resource = &catalog.layers["nurc:mosaic"].resource;
+    assert_eq!(
+        catalog.resource_metadata[mosaic_resource].coverage_output_transparent_color,
+        Some([0, 0, 0])
+    );
     for (layer, expected) in [
         ("nurc:Arc_Sample", vec!["precip30min"]),
         (

@@ -1,0 +1,674 @@
+
+> tastegeo-admin@0.2.21 test
+> node --import tsx --test tests/*.test.ts && node --conditions=react-server --import tsx --test tests/server/*.test.ts
+
+▶ alert rules
+  ✔ measures error rate and response time between two reads (1.3048ms)
+  ✔ checks settings and webhook addresses (34.1052ms)
+  ✔ fires once, sends the webhook, and resolves when the value drops (3.5689ms)
+✔ alert rules (40.7924ms)
+▶ announcement memory
+  ✔ lists every announcement urgent first, then update, then info in server order (2.7555ms)
+  ✔ treats any remembered id as dismissed (urgent only gets there through more info) (0.3818ms)
+  ✔ serves images through the app server with a cache key that follows the image (1.8507ms)
+  ✔ counts unread as neither read nor dismissed from the strip (0.3579ms)
+  ✔ marks everything read keeping at most 50 ids (0.4274ms)
+  ✔ forgets a dismissed id so the strip shows it again (0.1999ms)
+  ✔ names the bell with the unread count (0.2303ms)
+  ✔ formats the period in local time (4.3563ms)
+✔ announcement memory (12.551ms)
+▶ administrator password change storage
+  ✖ uses the installer hash until a changed hash is stored, then the stored one (270.5968ms)
+  ✔ ignores an unreadable or malformed stored file and falls back to the installer hash (15.3447ms)
+  ✔ refuses relative paths and anything that is not a password hash (1.2016ms)
+  ✖ accepts the same hash written with ":" for development .env files (173.4431ms)
+  ✔ checks the new password in Korean (94.6393ms)
+  ✔ ties sessions to the password so a change ends the earlier ones (2.7261ms)
+✖ administrator password change storage (561.1993ms)
+▶ administrator password hashing
+  ✔ verifies the password without accepting a different value (242.2979ms)
+  ✔ compares administrator identifiers without direct string comparison (2.3383ms)
+✔ administrator password hashing (263.7966ms)
+▶ administrator sessions
+  ✔ round-trips an encrypted payload and rejects tampering (51.5246ms)
+  ✔ rejects expired sessions (0.5275ms)
+✔ administrator sessions (53.0771ms)
+▶ authentication navigation
+  ✔ allows only internal non-authentication return paths (0.3423ms)
+✔ authentication navigation (0.4871ms)
+✔ keeps domain and localhost browsers on their own origin with a relative auth Location (4.2003ms)
+✔ refuses external and protocol-relative auth redirect destinations (0.9786ms)
+▶ backup
+  ✔ bundles the catalog and connections without secrets or the built-in connection (7.6992ms)
+  ✔ reads its own bundle and a bare server state document, and rejects others (0.648ms)
+  ✔ counts the catalog and skips connections whose names exist (0.5583ms)
+✔ backup (10.4607ms)
+▶ bulk actions
+  ✔ only groups items of one kind (1.358ms)
+  ✔ builds delete and default-style requests for the admin API (2.1066ms)
+  ✔ lists workspace styles first, then global ones, without duplicates (12.1485ms)
+✔ bulk actions (17.2281ms)
+▶ catalog bundle diff
+  ✔ tells missing, changed, same and extra apart across server kinds (5.596ms)
+  ✔ picks the chosen items with only the dependencies the target lacks (1.7629ms)
+✔ catalog bundle diff (8.8149ms)
+▶ settings beyond the catalog
+  ✔ maps service settings, including GeoServer's abstrct spelling (2.7832ms)
+  ✔ round-trips a gridset between TASTEGEO JSON and GWC XML (1.5199ms)
+  ✔ refuses gridsets TASTEGEO cannot draw (0.7305ms)
+  ✔ carries tile cache expiry both ways and quota only to TASTEGEO (0.6302ms)
+  ✔ reads and writes GeoServer data access rules (181.5595ms)
+✔ settings beyond the catalog (189.1644ms)
+▶ catalog bundle import
+  ✔ blocks a GeoServer PostGIS store on TASTEGEO until a secret reference is given (5.5569ms)
+  ✔ writes a GeoServer bundle into TASTEGEO in dependency order (62.4121ms)
+  ✔ writes a TASTEGEO bundle into GeoServer with connection entries (2.2744ms)
+  ✔ skips or overwrites what already exists (1.8618ms)
+  ✔ blocks mixed-workspace groups on TASTEGEO and skips children of a failed store (3.9025ms)
+✔ catalog bundle import (77.9639ms)
+▶ TASTEGEO replay fixture
+  ✔ matches what the import writes (5.8303ms)
+✔ TASTEGEO replay fixture (6.1322ms)
+▶ settings beyond the catalog on import
+  ✔ takes data rules into a TASTEGEO that serves /rest/security/acl/layers (4.4421ms)
+  ✔ writes services, gridsets and tile policies into TASTEGEO, and blocks data rules on an old one (2.0747ms)
+  ✔ writes a TASTEGEO bundle's extras into GeoServer: GWC XML, expiry only, rules (2.6095ms)
+✔ settings beyond the catalog on import (9.76ms)
+▶ import snapshots
+  ✔ captures what an overwrite changes and records what it creates (13.2591ms)
+  ✔ undoes: deletes what was created (dependents first), then restores the rest (173.3345ms)
+  ✔ reports changes since the snapshot (229.1178ms)
+  ✖ keeps snapshots on disk, newest first, per connection (30.0853ms)
+✖ import snapshots (912.3735ms)
+▶ bundle root of a tree node
+  ✔ maps catalog nodes and leaves folders out (2.2618ms)
+✔ bundle root of a tree node (3.5109ms)
+▶ catalog bundle
+  ✔ reads GeoServer and TASTEGEO store documents without secrets (5.8096ms)
+  ✔ exports a whole GeoServer with styles, stores, types, layers and groups (35.0162ms)
+  ✔ exports one layer with its resource, store and styles, and retargets it to another workspace (2.593ms)
+  ✔ keeps going when a read fails and checks bundle files (1.7872ms)
+✔ catalog bundle (47.104ms)
+✔ draft storage separates accounts and cannot adopt legacy unowned editors (1.5748ms)
+✔ persisted drafts redact structured private values while preserving live edits and version binding (2.4705ms)
+✔ incomplete JSON and credential addresses cannot leak private input into persisted text (0.4938ms)
+▶ thematic classification
+  ✔ builds the sldService query and refuses bad input (3.5124ms)
+  ✔ lists attributes with numeric ones first and reads results (135.7791ms)
+✔ thematic classification (140.886ms)
+▶ TasteGeo server client
+  ✔ rejects non-root-relative and cross-origin paths (62.147ms)
+  ✔ adds authorization only to the server-side upstream call (7.0704ms)
+  ✔ does not contact any server before a connection is chosen (1.5351ms)
+  ✔ redacts credential-bearing upstream error text (178.3393ms)
+✔ TasteGeo server client (252.5449ms)
+▶ server compare
+  ✔ flattens documents and lists differing paths, ignoring addresses (174.6613ms)
+  ✔ reads WFS hits, bounds and layer lists from both servers (0.8659ms)
+  ✔ draws both maps over one extent and counts differing pixels (2.22ms)
+✔ server compare (179.4188ms)
+▶ data upload
+  ✔ picks the REST upload by file kind and names the store after the file (4.3759ms)
+✔ data upload (6.2773ms)
+✔ keeps renewal stable while separating users and identity providers (1.6387ms)
+✔ explicit field discard is confined to the authenticated account, tab and selected conflicts (0.5205ms)
+✔ isolates account, connection, layer and form state without ambiguous delimiters (0.2071ms)
+▶ data extract
+  ✔ checks requests and writes a stored gs:Download (1.5791ms)
+✔ data extract (2.7267ms)
+▶ feature download
+  ✔ asks WFS GetFeature for the chosen format and names the file after the layer (1.4813ms)
+✔ feature download (3.0845ms)
+▶ feature editing save and concurrent changes
+  ✔ accepts omitted zero totals but checks that every requested edit was saved (3.0563ms)
+  ✔ does not accept a truncated or unrelated transaction response as a saved edit (1.4883ms)
+  ✔ does not accept unsafe counts or duplicate totals (0.4781ms)
+  ✔ detects a small numeric attribute change while tolerating map coordinate rounding (1.3747ms)
+✔ feature editing save and concurrent changes (13.8332ms)
+▶ feature editing
+  ✔ allows generated nonnullable IDs to be omitted and rejects explicit generated edits (6.468ms)
+  ✔ reads the editable schema from DescribeFeatureType (4.8336ms)
+  ✔ merges pending changes per feature and undoes them (0.8585ms)
+  ✔ shows loaded features with the pending changes applied (0.6734ms)
+  ✔ checks values against the schema (1.3869ms)
+  ✔ writes one WFS 2.0 Transaction with GML 3.2 geometries (2.0374ms)
+  ✔ reads the transaction response and server errors (3.5398ms)
+  ✔ finds features changed on the server since they were read (2.4801ms)
+✔ feature editing (24.6369ms)
+✔ maps thrown HTTP409 to blocked and other lookup failures to unavailable (2.3202ms)
+✔ a missing result stays unconfirmed without any execute callback or retry (132.5021ms)
+✔ compares without mutation and rebases only explicitly selected changes on current originals (3.5893ms)
+✔ rejects missing, duplicate and unknown selections; maintenance endpoints require admin (0.755ms)
+▶ durable edit intent admission
+  ✖ preserves the first complete binding across concurrent retries and process-level reloads (545.6852ms)
+  ✖ refuses another account or changed target/body without overwriting the first binding (30.9619ms)
+  ✔ requires an explicit absolute storage contract (3.7727ms)
+✖ durable edit intent admission (582.5735ms)
+▶ restore fencing and private operation inspection
+  ✖ refuses generation replacement and legacy admission without changing bytes (913.2356ms)
+  ✖ lists and reads only this account and target without exposing XML in the list (746.2519ms)
+✖ restore fencing and private operation inspection (1663.1536ms)
+▶ protected feature save
+  ✔ rejects invalid IDs and geometry as input errors before acquiring a lease (5.3077ms)
+  ✔ locks before comparing and carries the lease to the single transaction (109.4347ms)
+  ✔ rejects a changed original without writing and releases its lease (2.5371ms)
+  ✔ explicit overwrite still acquires the lease (3.2747ms)
+  ✔ overwrite cannot turn a deleted target into a partial batch success (2.498ms)
+  ✔ does not fall back to unlocked writes when locking is unsupported or malformed (1.5531ms)
+  ✔ releases after a failed transaction (1.0096ms)
+  ✔ reports locking refusal without attempting an unprotected write (0.4239ms)
+  ✔ releases after an upstream requery exception (3.8572ms)
+  ✔ inserts need no existing-feature lease and XML identifiers remain validated (1.5151ms)
+✔ protected feature save (134.7135ms)
+▶ recoverable save result lookup
+  ✔ returns committed results before taking a new lock or comparing changed source rows (1.4287ms)
+  ✔ only an explicit pending response permits a new mutation (1.4638ms)
+  ✔ does not write when receipt lookup is unavailable or unauthorized (0.7358ms)
+  ✔ rejects a truncated or wrong-count stored result without repeating the transaction (1.0023ms)
+✔ recoverable save result lookup (5.3343ms)
+▶ first password hint
+  ✔ shows the command for the server operating system while the first password is in use (2.3947ms)
+  ✔ hides once the password changed or outside an installed package (0.489ms)
+✔ first password hint (5.1996ms)
+▶ tile gridsets
+  ✔ reads gridset lists and documents (2.3752ms)
+  ✔ checks gridset input like the server (112.2224ms)
+  ✔ opens gridset changes through the proxy (0.6394ms)
+✔ tile gridsets (116.7904ms)
+▶ service health routes
+  ✔ reports the Admin process as live without an upstream request (9.4298ms)
+  ✔ reports ready only after the TasteGeo server is ready (7.4537ms)
+  ✔ fails closed without forwarding upstream error details (3.5737ms)
+✔ service health routes (22.2759ms)
+▶ screen languages
+  ✔ has the same 25 languages as TASTEFILES and a catalog for each translation (333.2746ms)
+  ✔ picks the language from the cookie, then the browser (0.9581ms)
+  ✔ fills placeholders and plural forms, falling back to the Korean source (121.2559ms)
+✔ screen languages (456.9699ms)
+▶ SSO (JWT) settings
+  ✔ reads, checks and writes settings (5.8195ms)
+  ✔ turns role map lines into a map and back (1.8235ms)
+✔ SSO (JWT) settings (142.4398ms)
+▶ layer detail
+  ✔ reads TASTEGEO and GeoServer layer documents (2.0286ms)
+  ✔ turns a GeoJSON sample into an attribute table (0.7285ms)
+  ✔ links to the detail screen (0.2209ms)
+✔ layer detail (4.2556ms)
+▶ layer dimensions
+  ✔ reads time and elevation values with their defaults from WMS capabilities (18.8232ms)
+✔ layer dimensions (20.1852ms)
+▶ layer group members
+  ✔ reads TASTEGEO and GeoServer layer group documents (3.5386ms)
+  ✔ places, moves and removes members (0.9548ms)
+  ✔ writes the document each server expects (0.9795ms)
+✔ layer group members (8.0986ms)
+▶ layer statistics
+  ✔ reads averages, maxima and cache hit rates (2.1192ms)
+  ✔ sorts busy, slow, failing and poorly cached layers first (15.9293ms)
+✔ layer statistics (19.3284ms)
+✔ map proxy preserves identical click, buffer and rendering controls (2.1942ms)
+✔ map proxy defaults and value bounds remain enforced (1.3315ms)
+▶ Prometheus parser
+  ✔ ignores comments and malformed values while aggregating labels (5.4837ms)
+✔ Prometheus parser (6.7965ms)
+▶ migration check
+  ✔ reads GeoServer connection parameters and data_dir relative paths (5.8827ms)
+  ✔ classifies stores, groups and styles like the TASTEGEO importer (99.6935ms)
+  ✔ reads REST lists and counts verdicts (0.6289ms)
+✔ migration check (221.5909ms)
+▶ monitor
+  ✔ reads labelled Prometheus samples (3.265ms)
+  ✔ turns two snapshots into rates, error share, latency and cache hits (10.8224ms)
+  ✔ keeps a bounded series and picks a readable axis (1.2773ms)
+✔ monitor (106.7317ms)
+▶ OGC API screen
+  ✔ reads links, collections and styles from the API documents (2.8603ms)
+✔ OGC API screen (4.1963ms)
+▶ SSO signature key policy
+  ✔ rejects an EC signature labeled as RSA (6.7086ms)
+  ✔ honors the algorithm and operations declared by the identity provider key (3.42ms)
+✔ SSO signature key policy (11.734ms)
+▶ sso (OpenID Connect)
+  ✔ is off until issuer, client and redirect are set (3.1383ms)
+  ✔ accepts only a correctly signed id_token for this client, issuer and nonce (252.5798ms)
+  ✔ maps groups or nested roles to the strongest role, or refuses (1.1051ms)
+  ✔ seals the short-lived state cookie and exchanges the code with PKCE (71.2063ms)
+✔ sso (OpenID Connect) (330.2054ms)
+▶ operating system language
+  ✔ reads the admin setting, locale variables, Linux locale files and the system locale (1.8257ms)
+  ✔ puts the chosen language first, then the operating system, then the browser (0.8256ms)
+✔ operating system language (4.0983ms)
+▶ request log
+  ✔ hides secrets in logged request bodies (1.8656ms)
+  ✔ hides authentication keys in logged addresses and bodies (1.4267ms)
+✔ request log (5.2652ms)
+▶ property panel
+  ✔ reads the catalog resource behind a tree node address (1.3358ms)
+  ✔ flattens a REST document into rows (101.8471ms)
+✔ property panel (103.4658ms)
+▶ map printing
+  ✔ lays out the map frame like the server (1.8058ms)
+  ✔ fits the frame to the map or sizes it at the chosen scale (0.8269ms)
+  ✔ checks the options and writes the server document (24.3768ms)
+✔ map printing (28.4359ms)
+✔ publication progress isolates owner/connection, rejects credentials and strips foreign fields (1.9914ms)
+✖ record creation replay returns the original progress and never overwrites another intent (795.6373ms)
+✔ pending receipt lookup recovers committed result without a second write (8.8208ms)
+✔ unavailable receipt lookup never falls through to mutation; only404 permits same-key retry (1.8474ms)
+✔ rejects credentials/path injection and produces PostGIS reference/SLD requests (5.5731ms)
+✖ persists account/connection isolation and refuses overlapping cross-worker leases (1005.9489ms)
+✔ durably records intent before dispatch and resumes failed step without repeating completed writes (66.9834ms)
+✔ never adopts existing or ambiguous resources and detects edits to completed resources (9.5864ms)
+✔ refuses unprotected layer updates and sends the read ETag on protected updates (1.5896ms)
+✔ recovers successful create readback without a second POST (0.7553ms)
+✔ does not report a failed map verification as applied or repeat prior catalog writes (1.2914ms)
+✔ detects hidden datastore changes even when the redacted JSON body is identical (0.8ms)
+✔ reuses the durable operation key after a committed response disappears; no duplicate create (1.134ms)
+✔ never sends a mutation when intent cannot be saved (0.5036ms)
+✔ refuses changed readback after a committed operation instead of adopting it (0.4547ms)
+✔ recovers only dead same-host leases and refuses live, foreign and unverifiable leases (1043.6907ms)
+✔ binds operator actions to the status account, full connection, layer and revision (2.7186ms)
+✔ rejects malformed or missing tokens without a comparison exception (0.8068ms)
+✔ reports changed, missing and foreign restore targets without displaying row contents (4.2121ms)
+✔ every failed consistency result gives a concrete action and keeps writes closed (0.8819ms)
+✔ catalog and missing registration are reported without row contents or credentials (0.4224ms)
+✔ accepts only a bounded complete public recovery set (3.6413ms)
+✔ restores progress from durable confirmation, generation and check state (0.3981ms)
+▶ catalog forms
+  ✔ reads form values from REST documents (2.6745ms)
+  ✔ reads and writes time and elevation next to a SQL view (121.9894ms)
+  ✔ writes only its own paths and keeps the rest of the document (10.3775ms)
+  ✔ reads and writes SQL views (GeoServer virtual tables) in feature type metadata (3.2919ms)
+  ✔ takes the SQL view out of the form for a preview run (0.7283ms)
+  ✔ checks names, addresses, coordinate systems and choices (0.7231ms)
+✔ catalog forms (144.6986ms)
+▶ resource paths
+  ✔ encodes every dynamic segment (10.2893ms)
+  ✔ uses the raw SLD suffix only when explicitly requested (0.4525ms)
+  ✔ extracts the exact Rust REST wrapper (2.5928ms)
+✔ resource paths (22.8182ms)
+▶ REST help contracts
+  ✔ binds every executable sample to a registered native route and method (5.8185ms)
+  ✔ allows viewer reads but refuses mutations and unsupported methods/targets (1.9194ms)
+  ✔ encodes valid resource names and rejects traversal, URL and shell injection (2.7635ms)
+  ✔ redacts nested credentials, GeoServer key/value entries and partial JSON (1.0395ms)
+  ✔ uses environment placeholders instead of any connection secret in curl (0.2768ms)
+✔ REST help contracts (13.4086ms)
+▶ operator roles
+  ✔ needs viewer to read, editor to change the catalog and admin for connections, control and accounts (2.476ms)
+✔ operator roles (3.8636ms)
+▶ operator accounts
+  ✖ stores accounts next to the credentials file and rejects clashing names (87.5759ms)
+✖ operator accounts (87.8884ms)
+▶ audit trail
+  ✔ keeps what was sent with secrets hidden and long bodies cut (2.2905ms)
+  ✔ appends JSONL, reads newest first and keeps secrets out of targets (15.4708ms)
+✔ audit trail (18.2623ms)
+▶ runtime diagnostics
+  ✔ detects a running legacy unit even when its unit file is missing (2.6935ms)
+  ✔ distinguishes missing files, missing configuration, registration and malformed responses (0.7578ms)
+  ✔ returns fixed messages and sanitized versions, never raw server messages or secrets (1.0199ms)
+✔ runtime diagnostics (6.3964ms)
+▶ mutation validation
+  ✔ accepts only the documented danger confirmations (10.2837ms)
+  ✔ requires the exact resource wrapper (2.7033ms)
+  ✔ rejects non-SLD style text (1.6384ms)
+  ✔ rejects resource names that could alter an upstream path or query (41.6918ms)
+✔ mutation validation (58.4963ms)
+▶ server log
+  ✔ parses the /admin/logs page and skips broken lines (1.3631ms)
+  ✔ asks only what changed and lets through only known query keys (1.2211ms)
+  ✔ appends new lines once and keeps a bounded view (2.1501ms)
+✔ server log (6.3688ms)
+✔ same-connection navigation retains its view but still confirms the cookie (3.8969ms)
+✔ rapid same-connection choices retain the view and commit only the last page (12.1985ms)
+✔ a cross-connection intent disables retained presentation for the entire pending wave (2.3567ms)
+✔ refresh-only selections retain the blocking presentation even on the current connection (0.3126ms)
+✔ selection commits only after cookie-writing response completes (0.2275ms)
+✔ A -> B -> A serializes the final A cookie write, suppressing intermediate navigation (2.0465ms)
+✔ queued requests coalesce to the most recent target and page (0.7916ms)
+✔ lost response restores baseline before returning the old page to use (2.1328ms)
+✔ failure after intermediate success restores the original baseline (5.464ms)
+✔ failed rollback blocks stale data and a subsequent selection can recover (1.6855ms)
+✔ initial unselected connection restores a cleared cookie (1.3999ms)
+✔ a choice made during rollback waits for that cookie write before continuing (12.2191ms)
+▶ server object tree
+  ✔ starts with the connection pages and folders, and lists services and system pages without asking the server (11.4515ms)
+  ✔ lists workspaces sorted and unique, then the folders under one workspace (187.5966ms)
+  ✔ opens stores into feature types and keeps names with slashes in their own segment (3.9853ms)
+  ✔ lists global styles from /rest/styles under the styles folder (3.2003ms)
+  ✔ opens a layer group into its members, marked for drag and drop (4.963ms)
+  ✔ treats layers, styles and layer groups as leaves (2.0998ms)
+  ✔ refuses unknown or malformed paths (2.5476ms)
+  ✔ builds catalog links with only the given scope (0.3017ms)
+✔ server object tree (219.7749ms)
+▶ server connection addresses
+  ✔ keeps a path prefix such as /geoserver and never leaves it (2.7009ms)
+  ✔ accepts only clean http(s) addresses in the form (4.6692ms)
+  ✔ checks health on the paths each kind has (2.6258ms)
+✔ server connection addresses (12.4765ms)
+▶ server connection store
+  ✔ lists the admin.env server first and cannot remove it (3.5228ms)
+  ✖ refuses built-in writes and preserves existing overrides across other connection edits (10.4015ms)
+  ✔ exports only public fields and strips credentials from legacy addresses (0.8021ms)
+  ✖ adds, updates (keeping a blank secret) and removes connections, encrypting secrets at rest (31.4536ms)
+  ✖ copies a connection with its secret and a fresh unique name, including the built-in one (7.4021ms)
+  ✔ refuses to add when no file is configured (0.7202ms)
+  ✔ cannot open a secret sealed with another session secret (1.0602ms)
+✖ server connection store (56.355ms)
+▶ connection test
+  ✔ reports a reachable GeoServer with its version, and an authentication refusal clearly (63.9087ms)
+✔ connection test (64.372ms)
+▶ service control
+  ✔ is off unless the package turns it on, and checks the service name (7.7403ms)
+  ✔ builds fixed commands without a shell (0.722ms)
+  ✔ reads systemctl show and sc queryex (5.2851ms)
+  ✔ enables only actions that make sense now (0.3491ms)
+✔ service control (16.2978ms)
+✔ SLD recovery retains original baseline/version and validates exact owner/server/route/mode (2.6775ms)
+✔ SLD draft parsing rejects legacy/raw, malformed and incomplete values (0.3814ms)
+✔ SLD persistent copy removes recognizable private content and enforces storage budget (0.7731ms)
+▶ sld editor
+  ✔ ships four templates that pass the quick check and name the style safely (5.404ms)
+  ✔ checks names and SLD text before sending (1.3923ms)
+  ✔ links to the editor for workspace, global and new styles (0.5354ms)
+✔ sld editor (9.3521ms)
+▶ sld formatting
+  ✔ spreads a one-line SLD into indented lines and keeps value elements on one line (3.8051ms)
+✔ sld formatting (4.3084ms)
+▶ store wizard
+  ✔ keeps file paths inside the data directory (2.0946ms)
+  ✔ builds TASTEGEO documents: env variable name for PostGIS, file URL for files (1.6926ms)
+  ✔ builds GeoServer documents with connectionParameters entries (0.4839ms)
+  ✔ checks each step before sending (104.0536ms)
+  ✔ prepares publish rows and requests (0.6289ms)
+  ✔ reads TASTEGEO and GeoServer directory listings (0.4499ms)
+✔ store wizard (111.3456ms)
+▶ style formats
+  ✔ tells MBStyle JSON from SLD (1.4454ms)
+  ✔ accepts SLD or MBStyle as a style payload (4.763ms)
+✔ style formats (8.3015ms)
+✔ object and array fallbacks and setters remain stable across renders until stored (324.3194ms)
+✔ 응답을 읽고 서버 순서를 지킨다 (4.0586ms)
+✔ 잘못된 입력은 버린다 (1.9989ms)
+✔ 최대 5건 (1.265ms)
+✔ 앱 25개 언어를 API 언어로 (0.7154ms)
+✔ 요청 주소에는 제품과 언어만 (0.4279ms)
+✔ 닫은 공지는 최근 50개 (0.9035ms)
+✔ 긴급이 먼저, 긴급은 닫을 수 없다 (0.4321ms)
+✔ 가져오기 실패는 조용히 빈 목록 (1.1989ms)
+✔ 서버 캐시는 5분 (0.8974ms)
+✔ 띠: 긴급 먼저 · 닫기 없음 · 자세히 보기 링크 · 1/3 (20.6012ms)
+✔ 띠: 닫은 업데이트는 빠지고 안내에는 닫기가 있다, 없으면 그리지 않는다 (2.4755ms)
+✔ 띠: 긴 본문은 더 보기, 문구는 앱이 넘긴다 (2.3968ms)
+✔ 방식 · 이미지 읽기: 모르는 방식은 banner, 상대 이미지는 기준 호스트, 이미지가 없으면 imageOnly 아님 (3.0293ms)
+✔ 방식별 고르기: 띠 · 토스트 3건, 팝업 · 아래 띠는 가장 최근 1건, 뺀 자리는 채우지 않는다 (4.4403ms)
+✔ 누름 규칙: 긴급 ✕ 는 이번 실행만, 자세히 보기는 읽음 + 다시 안 띄움, 팝업은 오늘 하루 (2.3831ms)
+✔ 이미지 받기: png · jpeg · webp 만, 2MB 까지, 실패는 null (41.9872ms)
+✔ 띠: session 을 넘기면 긴급에도 닫기, 넘기지 않으면 예전 그대로 (5.7326ms)
+✔ 띠: imageSrc 를 넘기면 작은 그림, imageOnly 면 그림만(제목은 대체 글, 링크는 그림 전체) (16.3345ms)
+✔ 나눔: announcements.ts 는 React 없이 순수, announcements-view.ts 는 "use client" 로 시작 (37.6706ms)
+✔ React 없는 서버 공지 계약이 공통 원본과 같다 (5.7025ms)
+▶ tile cache
+  ✔ opens only the GeoWebCache paths the screen needs (2.6742ms)
+  ✔ reads and builds the layer expiry and quota (TASTEGEO) (2.341ms)
+  ✔ reads cached layers, layer settings and seed tasks in either shape (17.9914ms)
+  ✔ builds seed and truncate requests and checks their input (0.859ms)
+  ✔ reads parameter filters (WMTS dimensions) and sends the chosen values (0.4302ms)
+  ✔ turns several chosen dimension values into one seed per combination (0.4165ms)
+✔ tile cache (27.332ms)
+▶ tile packages
+  ✔ checks export requests (1.1959ms)
+  ✔ reads the package list and names files (4.8902ms)
+✔ tile packages (7.43ms)
+▶ vector tile preview
+  ✔ finds the MVT format and builds the tile template (1.1058ms)
+  ✔ turns z/x/y into a WMTS GetTile and refuses tiles outside the matrix (1.1111ms)
+✔ vector tile preview (3.7733ms)
+▶ workspace draft recovery index
+  ✔ filters account, connection, legacy, corrupt and executable destinations (3.3004ms)
+  ✔ keeps exact SLD owner/server/route and refuses clean or mismatched contracts (1.0545ms)
+  ✔ groups feature buffers and prevents deleting an unresolved save pointer (0.4239ms)
+  ✔ preserves publication operation identity instead of permitting accidental duplicate creation (0.6183ms)
+✔ workspace draft recovery index (6.8679ms)
+✔ recovery requests use only original keys, owner and connection; never a prepare or action endpoint (3.0605ms)
+✔ feature result handling preserves ambiguity and rejects invalid or mismatched completion (1.558ms)
+✔ pending feature pointer wins regardless of storage enumeration order (1.2499ms)
+✔ publication classifies original record progress, confirmed pending receipts and all completed steps (0.469ms)
+✔ publication blocks target changes and deleted/current unavailable resources without exposing raw messages (0.3062ms)
+▶ workspace tabs
+  ✔ keys tabs by connection and address, without ?action= (2.6574ms)
+  ✔ opens every screen in a new tab, reuses an open one, and drops the oldest clean tab past 24 (16.4083ms)
+  ✔ closes others, right, left, saved and all from the tab menu (1.2833ms)
+  ✔ names tabs from the address (48.6185ms)
+✔ workspace tabs (70.7966ms)
+▶ application connection tabs
+  ✔ uses one global management key, while summaries and catalogs retain owners (0.3629ms)
+  ✔ migrates and merges legacy management tabs, preserving active, pinned and dirty state (0.4613ms)
+✔ application connection tabs (1.0495ms)
+▶ WPS documents
+  ✔ reads processes and their inputs (5.2363ms)
+  ✔ writes Execute requests and reads exceptions (1.4088ms)
+  ✔ asks for a stored execution and reads its status documents (1.3506ms)
+  ✔ reads the execution list and checks ids (0.5994ms)
+✔ WPS documents (10.1954ms)
+▶ XML highlight
+  ✔ colours tags, attributes, values and comments without changing the text (2.6549ms)
+  ✔ keeps unfinished input intact while typing (1.0303ms)
+✔ XML highlight (5.3073ms)
+ℹ tests 308
+ℹ suites 73
+ℹ pass 295
+ℹ fail 13
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 42263.5976
+
+✖ failing tests:
+
+test at tests\auth-credentials.test.ts:1:622
+✖ uses the installer hash until a changed hash is stored, then the stored one (270.5968ms)
+  Error: EPERM: operation not permitted, rename 'C:\Users\whitecalvin\AppData\Local\Packages\sandbox.{b6d60772-52e0-4ad7-b7a1-ab225cd18421}\AC\Temp\tastegeo-credentials-U9Lbpp\state\admin-credentials.145132.1792643270356.tmp' -> 'C:\Users\whitecalvin\AppData\Local\Packages\sandbox.{b6d60772-52e0-4ad7-b7a1-ab225cd18421}\AC\Temp\tastegeo-credentials-U9Lbpp\state\admin-credentials'
+      at renameSync (node:fs:1019:11)
+      at writeStoredPasswordHash (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\lib\auth\credentials.ts:50:5)
+      at TestContext.<anonymous> (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\tests\auth-credentials.test.ts:26:5)
+      at async Test.run (node:internal/test_runner/test:1113:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1518:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    errno: -4048,
+    code: 'EPERM',
+    syscall: 'rename',
+    path: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{b6d60772-52e0-4ad7-b7a1-ab225cd18421}\\AC\\Temp\\tastegeo-credentials-U9Lbpp\\state\\admin-credentials.145132.1792643270356.tmp',
+    dest: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{b6d60772-52e0-4ad7-b7a1-ab225cd18421}\\AC\\Temp\\tastegeo-credentials-U9Lbpp\\state\\admin-credentials'
+  }
+
+test at tests\auth-credentials.test.ts:2:968
+✖ accepts the same hash written with ":" for development .env files (173.4431ms)
+  Error: EPERM: operation not permitted, rename 'C:\Users\whitecalvin\AppData\Local\Packages\sandbox.{b6d60772-52e0-4ad7-b7a1-ab225cd18421}\AC\Temp\tastegeo-credentials-U9Lbpp\colon.145132.1792643270452.tmp' -> 'C:\Users\whitecalvin\AppData\Local\Packages\sandbox.{b6d60772-52e0-4ad7-b7a1-ab225cd18421}\AC\Temp\tastegeo-credentials-U9Lbpp\colon'
+      at renameSync (node:fs:1019:11)
+      at writeStoredPasswordHash (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\lib\auth\credentials.ts:50:5)
+      at TestContext.<anonymous> (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\tests\auth-credentials.test.ts:54:5)
+      at async Test.run (node:internal/test_runner/test:1113:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    errno: -4048,
+    code: 'EPERM',
+    syscall: 'rename',
+    path: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{b6d60772-52e0-4ad7-b7a1-ab225cd18421}\\AC\\Temp\\tastegeo-credentials-U9Lbpp\\colon.145132.1792643270452.tmp',
+    dest: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{b6d60772-52e0-4ad7-b7a1-ab225cd18421}\\AC\\Temp\\tastegeo-credentials-U9Lbpp\\colon'
+  }
+
+test at tests\catalog-bundle-snapshot.test.ts:1:6051
+✖ keeps snapshots on disk, newest first, per connection (30.0853ms)
+  Error: EPERM: operation not permitted, rename 'C:\Users\whitecalvin\AppData\Local\Packages\sandbox.{b6d60772-52e0-4ad7-b7a1-ab225cd18421}\AC\Temp\tastegeo-snapshots-yjbt8K\0000000001000-01719fea.json.a31c2b24.tmp' -> 'C:\Users\whitecalvin\AppData\Local\Packages\sandbox.{b6d60772-52e0-4ad7-b7a1-ab225cd18421}\AC\Temp\tastegeo-snapshots-yjbt8K\0000000001000-01719fea.json'
+      at async rename (node:internal/fs/promises:787:10)
+      at async writeAtomic (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\lib\catalog-bundle\snapshot-store.ts:26:3)
+      at async saveSnapshot (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\lib\catalog-bundle\snapshot-store.ts:32:3)
+      at async TestContext.<anonymous> (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\tests\catalog-bundle-snapshot.test.ts:105:20)
+      at async Test.run (node:internal/test_runner/test:1113:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    errno: -4048,
+    code: 'EPERM',
+    syscall: 'rename',
+    path: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{b6d60772-52e0-4ad7-b7a1-ab225cd18421}\\AC\\Temp\\tastegeo-snapshots-yjbt8K\\0000000001000-01719fea.json.a31c2b24.tmp',
+    dest: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{b6d60772-52e0-4ad7-b7a1-ab225cd18421}\\AC\\Temp\\tastegeo-snapshots-yjbt8K\\0000000001000-01719fea.json'
+  }
+
+test at tests\feature-save-intent.test.ts:1:537
+✖ preserves the first complete binding across concurrent retries and process-level reloads (545.6852ms)
+  Error: 저장 복구 기록을 보관하지 못했습니다.
+      at bindEditIntent (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\lib\tastegeo\feature-save-intent.ts:24:77)
+      at async Promise.all (index 3)
+      at async TestContext.<anonymous> (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\tests\feature-save-intent.test.ts:12:11)
+      at async Test.run (node:internal/test_runner/test:1113:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1518:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    status: 503
+  }
+
+test at tests\feature-save-intent.test.ts:1:1010
+✖ refuses another account or changed target/body without overwriting the first binding (30.9619ms)
+  Error: 저장 복구 기록을 보관하지 못했습니다.
+      at bindEditIntent (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\lib\tastegeo\feature-save-intent.ts:24:77)
+      at async TestContext.<anonymous> (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\tests\feature-save-intent.test.ts:17:11)
+      at async Test.run (node:internal/test_runner/test:1113:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    status: 503
+  }
+
+test at tests\feature-save-intent.test.ts:1:1979
+✖ refuses generation replacement and legacy admission without changing bytes (913.2356ms)
+  Error: 저장 복구 기록을 보관하지 못했습니다.
+      at bindEditIntent (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\lib\tastegeo\feature-save-intent.ts:24:77)
+      at async TestContext.<anonymous> (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\tests\feature-save-intent.test.ts:28:10)
+      at async Test.run (node:internal/test_runner/test:1113:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1518:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    status: 503
+  }
+
+test at tests\feature-save-intent.test.ts:1:2702
+✖ lists and reads only this account and target without exposing XML in the list (746.2519ms)
+  Error: 저장 복구 기록을 보관하지 못했습니다.
+      at bindEditIntent (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\lib\tastegeo\feature-save-intent.ts:24:77)
+      at async storeEditQuery (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\lib\tastegeo\feature-save-intent.ts:38:3)
+      at async TestContext.<anonymous> (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\tests\feature-save-intent.test.ts:33:10)
+      at async Test.run (node:internal/test_runner/test:1113:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    status: 503
+  }
+
+test at tests\publication-wizard.test.ts:1:1836
+✖ record creation replay returns the original progress and never overwrites another intent (795.6373ms)
+  Error: EPERM: operation not permitted, rename 'C:\Users\whitecalvin\AppData\Local\Packages\sandbox.{b6d60772-52e0-4ad7-b7a1-ab225cd18421}\AC\Temp\geo-wizard-5iMBrT\04027cd7-cdea-42fb-9f39-a479fc47f8b1.json.530c9996-fe62-4978-a0f0-2a37ecbd2a5e.tmp' -> 'C:\Users\whitecalvin\AppData\Local\Packages\sandbox.{b6d60772-52e0-4ad7-b7a1-ab225cd18421}\AC\Temp\geo-wizard-5iMBrT\04027cd7-cdea-42fb-9f39-a479fc47f8b1.json'
+      at async rename (node:internal/fs/promises:787:10)
+      at async savePublication (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\lib\help\publication-store.ts:31:3)
+      at async <anonymous> (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\lib\help\publication-store.ts:54:5)
+      at async withPublicationLock (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\lib\help\publication-store.ts:81:12)
+      at async TestContext.<anonymous> (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\tests\publication-wizard.test.ts:28:19)
+      at async Test.run (node:internal/test_runner/test:1113:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    errno: -4048,
+    code: 'EPERM',
+    syscall: 'rename',
+    path: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{b6d60772-52e0-4ad7-b7a1-ab225cd18421}\\AC\\Temp\\geo-wizard-5iMBrT\\04027cd7-cdea-42fb-9f39-a479fc47f8b1.json.530c9996-fe62-4978-a0f0-2a37ecbd2a5e.tmp',
+    dest: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{b6d60772-52e0-4ad7-b7a1-ab225cd18421}\\AC\\Temp\\geo-wizard-5iMBrT\\04027cd7-cdea-42fb-9f39-a479fc47f8b1.json'
+  }
+
+test at tests\publication.test.ts:1:1695
+✖ persists account/connection isolation and refuses overlapping cross-worker leases (1005.9489ms)
+  Error: EPERM: operation not permitted, rename 'C:\Users\whitecalvin\AppData\Local\Packages\sandbox.{b6d60772-52e0-4ad7-b7a1-ab225cd18421}\AC\Temp\geo-publication-KpOnCg\d95e02fe-676b-4ad3-9012-6551a444d182.json.ff6356a4-34b9-4624-978d-a72ff01f964d.tmp' -> 'C:\Users\whitecalvin\AppData\Local\Packages\sandbox.{b6d60772-52e0-4ad7-b7a1-ab225cd18421}\AC\Temp\geo-publication-KpOnCg\d95e02fe-676b-4ad3-9012-6551a444d182.json'
+      at async rename (node:internal/fs/promises:787:10)
+      at async savePublication (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\lib\help\publication-store.ts:31:3)
+      at async TestContext.<anonymous> (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\tests\publication.test.ts:28:29)
+      at async Test.run (node:internal/test_runner/test:1113:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    errno: -4048,
+    code: 'EPERM',
+    syscall: 'rename',
+    path: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{b6d60772-52e0-4ad7-b7a1-ab225cd18421}\\AC\\Temp\\geo-publication-KpOnCg\\d95e02fe-676b-4ad3-9012-6551a444d182.json.ff6356a4-34b9-4624-978d-a72ff01f964d.tmp',
+    dest: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{b6d60772-52e0-4ad7-b7a1-ab225cd18421}\\AC\\Temp\\geo-publication-KpOnCg\\d95e02fe-676b-4ad3-9012-6551a444d182.json'
+  }
+
+test at tests\roles.test.ts:1:2180
+✖ stores accounts next to the credentials file and rejects clashing names (87.5759ms)
+  Error: EPERM: operation not permitted, rename 'C:\Users\whitecalvin\AppData\Local\Packages\sandbox.{b6d60772-52e0-4ad7-b7a1-ab225cd18421}\AC\Temp\tastegeo-users-6qfcGK\users.json.63524.1792643291220.tmp' -> 'C:\Users\whitecalvin\AppData\Local\Packages\sandbox.{b6d60772-52e0-4ad7-b7a1-ab225cd18421}\AC\Temp\tastegeo-users-6qfcGK\users.json'
+      at renameSync (node:fs:1019:11)
+      at writeUsers (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\lib\auth\users.ts:57:5)
+      at TestContext.<anonymous> (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\tests\roles.test.ts:54:7)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.start (node:internal/test_runner/test:1003:17)
+      at node:internal/test_runner/test:1516:71
+      at node:internal/per_context/primordials:464:82
+      at new Promise (<anonymous>)
+      at new SafePromise (node:internal/per_context/primordials:433:3) {
+    errno: -4048,
+    code: 'EPERM',
+    syscall: 'rename',
+    path: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{b6d60772-52e0-4ad7-b7a1-ab225cd18421}\\AC\\Temp\\tastegeo-users-6qfcGK\\users.json.63524.1792643291220.tmp',
+    dest: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{b6d60772-52e0-4ad7-b7a1-ab225cd18421}\\AC\\Temp\\tastegeo-users-6qfcGK\\users.json'
+  }
+
+test at tests\servers.test.ts:1:2713
+✖ refuses built-in writes and preserves existing overrides across other connection edits (10.4015ms)
+  Error: EPERM: operation not permitted, rename 'C:\Users\whitecalvin\AppData\Local\Packages\sandbox.{b6d60772-52e0-4ad7-b7a1-ab225cd18421}\AC\Temp\tastegeo-servers-3cW0W9\state\override.json.145312.1792643295986.tmp' -> 'C:\Users\whitecalvin\AppData\Local\Packages\sandbox.{b6d60772-52e0-4ad7-b7a1-ab225cd18421}\AC\Temp\tastegeo-servers-3cW0W9\state\override.json'
+      at renameSync (node:fs:1019:11)
+      at writeStored (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\lib\servers\connections.ts:176:5)
+      at Object.add (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\lib\servers\connections.ts:235:7)
+      at TestContext.<anonymous> (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\tests\servers.test.ts:67:25)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Promise.all (index 0) {
+    errno: -4048,
+    code: 'EPERM',
+    syscall: 'rename',
+    path: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{b6d60772-52e0-4ad7-b7a1-ab225cd18421}\\AC\\Temp\\tastegeo-servers-3cW0W9\\state\\override.json.145312.1792643295986.tmp',
+    dest: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{b6d60772-52e0-4ad7-b7a1-ab225cd18421}\\AC\\Temp\\tastegeo-servers-3cW0W9\\state\\override.json'
+  }
+
+test at tests\servers.test.ts:1:4580
+✖ adds, updates (keeping a blank secret) and removes connections, encrypting secrets at rest (31.4536ms)
+  Error: EPERM: operation not permitted, rename 'C:\Users\whitecalvin\AppData\Local\Packages\sandbox.{b6d60772-52e0-4ad7-b7a1-ab225cd18421}\AC\Temp\tastegeo-servers-3cW0W9\state\servers.json.145312.1792643295997.tmp' -> 'C:\Users\whitecalvin\AppData\Local\Packages\sandbox.{b6d60772-52e0-4ad7-b7a1-ab225cd18421}\AC\Temp\tastegeo-servers-3cW0W9\state\servers.json'
+      at renameSync (node:fs:1019:11)
+      at writeStored (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\lib\servers\connections.ts:176:5)
+      at Object.add (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\lib\servers\connections.ts:235:7)
+      at TestContext.<anonymous> (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\tests\servers.test.ts:98:25)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    errno: -4048,
+    code: 'EPERM',
+    syscall: 'rename',
+    path: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{b6d60772-52e0-4ad7-b7a1-ab225cd18421}\\AC\\Temp\\tastegeo-servers-3cW0W9\\state\\servers.json.145312.1792643295997.tmp',
+    dest: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{b6d60772-52e0-4ad7-b7a1-ab225cd18421}\\AC\\Temp\\tastegeo-servers-3cW0W9\\state\\servers.json'
+  }
+
+test at tests\servers.test.ts:1:6081
+✖ copies a connection with its secret and a fresh unique name, including the built-in one (7.4021ms)
+  Error: EPERM: operation not permitted, rename 'C:\Users\whitecalvin\AppData\Local\Packages\sandbox.{b6d60772-52e0-4ad7-b7a1-ab225cd18421}\AC\Temp\tastegeo-servers-3cW0W9\state\copies.json.145312.1792643296027.tmp' -> 'C:\Users\whitecalvin\AppData\Local\Packages\sandbox.{b6d60772-52e0-4ad7-b7a1-ab225cd18421}\AC\Temp\tastegeo-servers-3cW0W9\state\copies.json'
+      at renameSync (node:fs:1019:11)
+      at writeStored (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\lib\servers\connections.ts:176:5)
+      at Object.add (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\lib\servers\connections.ts:235:7)
+      at TestContext.<anonymous> (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\tests\servers.test.ts:122:25)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    errno: -4048,
+    code: 'EPERM',
+    syscall: 'rename',
+    path: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{b6d60772-52e0-4ad7-b7a1-ab225cd18421}\\AC\\Temp\\tastegeo-servers-3cW0W9\\state\\copies.json.145312.1792643296027.tmp',
+    dest: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{b6d60772-52e0-4ad7-b7a1-ab225cd18421}\\AC\\Temp\\tastegeo-servers-3cW0W9\\state\\copies.json'
+  }

@@ -1,0 +1,12 @@
+[
+  {
+    "theme": "light",
+    "background": "#f6f7f9",
+    "passed": true
+  },
+  {
+    "theme": "dark",
+    "background": "#161a1f",
+    "passed": true
+  }
+]

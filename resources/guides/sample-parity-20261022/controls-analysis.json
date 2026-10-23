@@ -1,0 +1,134 @@
+[
+  {
+    "name": "tiger:giant_polygon-geographic",
+    "count": 1,
+    "equal": true,
+    "differences": []
+  },
+  {
+    "name": "tiger-ny-geographic",
+    "count": 1,
+    "equal": true,
+    "differences": []
+  },
+  {
+    "name": "user-tastegeo-position-info",
+    "count": 0,
+    "equal": true,
+    "differences": []
+  },
+  {
+    "name": "user-tastegeo-position-map",
+    "map": true,
+    "size": [
+      101,
+      101
+    ],
+    "differingPixels": 0,
+    "alphaDifferingPixels": 0,
+    "totalPixels": 10201,
+    "exact": true
+  },
+  {
+    "name": "user-geoserver-position-info",
+    "count": 0,
+    "equal": true,
+    "differences": []
+  },
+  {
+    "name": "user-geoserver-position-map",
+    "map": true,
+    "size": [
+      101,
+      101
+    ],
+    "differingPixels": 305,
+    "alphaDifferingPixels": 305,
+    "totalPixels": 10201,
+    "exact": false
+  },
+  {
+    "name": "korea-overview-info",
+    "count": 0,
+    "equal": true,
+    "differences": []
+  },
+  {
+    "name": "korea-overview-map",
+    "map": true,
+    "size": [
+      960,
+      600
+    ],
+    "differingPixels": 1958,
+    "alphaDifferingPixels": 1981,
+    "totalPixels": 576000,
+    "exact": false
+  },
+  {
+    "name": "reference-feature-positive-control-info",
+    "count": 3,
+    "equal": true,
+    "differences": []
+  },
+  {
+    "name": "reference-feature-positive-control-map",
+    "map": true,
+    "size": [
+      101,
+      101
+    ],
+    "differingPixels": 399,
+    "alphaDifferingPixels": 407,
+    "totalPixels": 10201,
+    "exact": false
+  },
+  {
+    "name": "style-default-buffer-0",
+    "count": 3,
+    "equal": true,
+    "differences": []
+  },
+  {
+    "name": "style-default-buffer-5",
+    "count": 3,
+    "equal": true,
+    "differences": []
+  },
+  {
+    "name": "style-line-buffer-0",
+    "count": 3,
+    "equal": true,
+    "differences": []
+  },
+  {
+    "name": "style-line-buffer-5",
+    "count": 3,
+    "equal": true,
+    "differences": []
+  },
+  {
+    "name": "map-default",
+    "map": true,
+    "size": [
+      101,
+      101
+    ],
+    "differingPixels": 399,
+    "alphaDifferingPixels": 407,
+    "totalPixels": 10201,
+    "exact": false
+  },
+  {
+    "name": "map-line",
+    "map": true,
+    "size": [
+      101,
+      101
+    ],
+    "differingPixels": 459,
+    "alphaDifferingPixels": 459,
+    "totalPixels": 10201,
+    "exact": false
+  }
+]

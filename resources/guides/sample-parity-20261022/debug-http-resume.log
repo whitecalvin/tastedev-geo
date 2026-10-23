@@ -1,0 +1,6 @@
+
+running 2 tests
+test tests::sampler_records_bounded_bytes_and_fails_oversized_responses ... ok
+test tests::concurrent_sampler_collects_exactly_the_requested_results ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.03s

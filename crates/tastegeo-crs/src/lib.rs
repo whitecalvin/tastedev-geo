@@ -171,6 +171,31 @@ pub fn transform_coordinates(
         .collect()
 }
 
+/// Reference-compatible inverse coordinates for discrete raster cell selection.
+/// The generic transform retains its forward-consistent inverse for editing;
+/// raster readers use the authority operation's unrefined 2-D datum inverse.
+/// A millimetre correction can otherwise select a different nearest cell.
+///
+/// # Errors
+/// Uses the same domain, finite-coordinate, CRS and work-limit checks as
+/// [`transform_coordinates`].
+pub fn transform_coordinates_for_raster_sampling(
+    coordinates: &[Coordinate],
+    source: CrsId,
+    target: CrsId,
+    limits: TransformLimits,
+) -> Result<Vec<Coordinate>, CrsError> {
+    if target != CrsId::Epsg(26713) || source == target {
+        return transform_coordinates(coordinates, source, target, limits);
+    }
+    let geographic = transform_coordinates(coordinates, source, CrsId::Epsg(4326), limits)?;
+    let projection = projection(target)?;
+    geographic
+        .into_iter()
+        .map(|point| transverse_mercator_forward(nad27_wgs84_raw(point, true), projection))
+        .collect()
+}
+
 /// Returns whether the built-in transform engine supports a CRS pair.
 #[must_use]
 pub fn supports_transform(source: CrsId, target: CrsId) -> bool {
@@ -414,6 +439,19 @@ const GRS80_F: f64 = 1.0 / 298.257_222_101;
 // GeoTools 33.1's EPSG authority operation for NAD27 -> WGS84, coordinate-frame
 // convention. Keep the 2-D operation independent of preserved Z ordinates.
 fn nad27_wgs84(coordinate: Coordinate, inverse: bool) -> Coordinate {
+    let mut result = nad27_wgs84_raw(coordinate, inverse);
+    if inverse {
+        // Keep the existing forward-consistent edit/reprojection round trip.
+        for _ in 0..2 {
+            let forward = nad27_wgs84_raw(result, false);
+            result.x += coordinate.x - forward.x;
+            result.y += coordinate.y - forward.y;
+        }
+    }
+    result
+}
+
+fn nad27_wgs84_raw(coordinate: Coordinate, inverse: bool) -> Coordinate {
     let clarke = (6_378_206.4, 1.0 / 294.978_698_213_898_2);
     let wgs = (GRS80_A, 1.0 / 298.257_223_563);
     let (source, target) = if inverse {
@@ -462,21 +500,11 @@ fn nad27_wgs84(coordinate: Coordinate, inverse: bool) -> Coordinate {
     let vertical = z + semi_minor * eccentricity / (1.0 - eccentricity) * auxiliary.sin().powi(3);
     let radial = horizontal - target.0 * eccentricity * auxiliary.cos().powi(3);
     let latitude = vertical.atan2(radial);
-    let mut result = Coordinate {
+    Coordinate {
         x: y.atan2(x).to_degrees(),
         y: latitude.to_degrees(),
         z: coordinate.z,
-    };
-    if inverse {
-        // Invert the same bounded approximation rather than accumulate its
-        // latitude error on each edit/reprojection round trip.
-        for _ in 0..2 {
-            let forward = nad27_wgs84(result, false);
-            result.x += coordinate.x - forward.x;
-            result.y += coordinate.y - forward.y;
-        }
     }
-    result
 }
 
 fn transverse_mercator_forward(
@@ -560,11 +588,20 @@ fn transverse_mercator_inverse(
                 - eccentricity_squared / 4.0
                 - 3.0 * eccentricity_squared.powi(2) / 64.0
                 - 5.0 * eccentricity_squared.powi(3) / 256.0));
-    let footpoint = mu
+    let mut footpoint = mu
         + (3.0 * e1 / 2.0 - 27.0 * e1.powi(3) / 32.0) * (2.0 * mu).sin()
         + (21.0 * e1.powi(2) / 16.0 - 55.0 * e1.powi(4) / 32.0) * (4.0 * mu).sin()
         + 151.0 * e1.powi(3) / 96.0 * (6.0 * mu).sin()
         + 1097.0 * e1.powi(4) / 512.0 * (8.0 * mu).sin();
+    // Refine the series seed against the meridian integral. The e^6-only
+    // seed otherwise leaves a systematic sub-millimetre northing error.
+    for _ in 0..2 {
+        let radius = projection.semi_major * (1.0 - eccentricity_squared)
+            / (1.0 - eccentricity_squared * footpoint.sin().powi(2)).powf(1.5);
+        footpoint -= (meridian_arc(footpoint, eccentricity_squared, projection.semi_major)
+            - meridian)
+            / radius;
+    }
     let sine = footpoint.sin();
     let cosine = footpoint.cos();
     let tangent = footpoint.tan();
@@ -609,21 +646,38 @@ fn transverse_mercator_inverse(
     }
 }
 
-fn meridian_arc(latitude: f64, eccentricity_squared: f64, semi_major: f64) -> f64 {
+fn meridian_arc(latitude: f64, e: f64, semi_major: f64) -> f64 {
+    // Fourier expansion of a(1-e) integral (1-e sin^2(phi))^(-3/2) dphi,
+    // through e^6 (eccentricity^12), derived from the binomial series.
+    let a0 = 1.0
+        - e * (1.0 / 4.0
+            + e * (3.0 / 64.0
+                + e * (5.0 / 256.0
+                    + e * (175.0 / 16_384.0 + e * (441.0 / 65_536.0 + e * 4851.0 / 1_048_576.0)))));
+    let a2 = -e
+        * (3.0 / 8.0
+            + e * (3.0 / 32.0
+                + e * (45.0 / 1024.0
+                    + e * (105.0 / 4096.0 + e * (2205.0 / 131_072.0 + e * 6237.0 / 524_288.0)))));
+    let a4 = e.powi(2)
+        * (15.0 / 256.0
+            + e * (45.0 / 1024.0
+                + e * (525.0 / 16_384.0 + e * (1575.0 / 65_536.0 + e * 155_925.0 / 8_388_608.0))));
+    let a6 = -e.powi(3)
+        * (35.0 / 3072.0
+            + e * (175.0 / 12_288.0 + e * (3675.0 / 262_144.0 + e * 13_475.0 / 1_048_576.0)));
+    let a8 =
+        e.powi(4) * (315.0 / 131_072.0 + e * (2205.0 / 524_288.0 + e * 43_659.0 / 8_388_608.0));
+    let a10 = -e.powi(5) * (693.0 / 1_310_720.0 + e * 6237.0 / 5_242_880.0);
+    let a12 = e.powi(6) * 1001.0 / 8_388_608.0;
     semi_major
-        * ((1.0
-            - eccentricity_squared / 4.0
-            - 3.0 * eccentricity_squared.powi(2) / 64.0
-            - 5.0 * eccentricity_squared.powi(3) / 256.0)
-            * latitude
-            - (3.0 * eccentricity_squared / 8.0
-                + 3.0 * eccentricity_squared.powi(2) / 32.0
-                + 45.0 * eccentricity_squared.powi(3) / 1024.0)
-                * (2.0 * latitude).sin()
-            + (15.0 * eccentricity_squared.powi(2) / 256.0
-                + 45.0 * eccentricity_squared.powi(3) / 1024.0)
-                * (4.0 * latitude).sin()
-            - 35.0 * eccentricity_squared.powi(3) / 3072.0 * (6.0 * latitude).sin())
+        * (a0 * latitude
+            + a2 * (2.0 * latitude).sin()
+            + a4 * (4.0 * latitude).sin()
+            + a6 * (6.0 * latitude).sin()
+            + a8 * (8.0 * latitude).sin()
+            + a10 * (10.0 * latitude).sin()
+            + a12 * (12.0 * latitude).sin())
 }
 
 #[derive(Debug, Clone, Copy, Error, PartialEq, Eq)]
@@ -643,6 +697,44 @@ pub enum CrsError {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sf_sample_projected_vertices_match_reference_below_ten_micrometres() {
+        for (input, expected) in [
+            (
+                (591_502.95, 4_925_258.5),
+                (-11_560_514.946_982_15, 5_539_516.791_084_69),
+            ),
+            (
+                (590_662.07, 4_925_787.39),
+                (-11_561_681.399_097_23, 5_540_276.056_314_91),
+            ),
+            (
+                (589_489.75, 4_924_121.76),
+                (-11_563_354.219_204_5, 5_537_959.979_160_72),
+            ),
+            (
+                (591_732.227_973_44, 4_920_183.458_326_11),
+                (-11_560_294.142_128_29, 5_532_388.394_709_66),
+            ),
+            (
+                (592_705.944_961_5, 4_921_320.699_353_21),
+                (-11_558_909.904_841_92, 5_533_964.913_441_95),
+            ),
+        ] {
+            let actual = transform_coordinates(
+                &[Coordinate::xy(input.0, input.1)],
+                CrsId::Epsg(26713),
+                CrsId::Epsg(3857),
+                TransformLimits::default(),
+            )
+            .unwrap()[0];
+            assert!(
+                (actual.x - expected.0).abs() < 0.00001 && (actual.y - expected.1).abs() < 0.00001,
+                "{input:?}: {actual:?} vs {expected:?}"
+            );
+        }
+    }
 
     #[test]
     fn normalizes_supported_identifier_forms() {
@@ -887,6 +979,58 @@ mod tests {
         assert!(
             (projected.y - 5_524_704.448_543_961).abs() < 0.001,
             "{projected:?}"
+        );
+    }
+
+    #[test]
+    fn raster_cell_sampling_matches_authority_inverse_and_preserves_edit_transform() {
+        let mut point = Coordinate::xy(
+            -11_562_876.515_046_77 + 34.5 / 320.0 * 26_903.652_701_586_485,
+            5_543_397.104_921_527 - 51.5 / 240.0 * 20_487.754_427_726_38,
+        );
+        point.z = Some(25.0);
+        let source = CrsId::Epsg(3857);
+        let target = CrsId::Epsg(26713);
+        let limits = TransformLimits { max_coordinates: 1 };
+        let actual =
+            transform_coordinates_for_raster_sampling(&[point], source, target, limits).unwrap()[0];
+        assert!(
+            (actual.x - 591_893.203_334_191_9).abs() < 0.001,
+            "{actual:?}"
+        );
+        assert!(
+            (actual.y - 4_924_896.533_515_225).abs() < 0.001,
+            "{actual:?}"
+        );
+        assert_eq!(actual.z, Some(25.0));
+        let editing = transform_coordinates(&[point], source, target, limits).unwrap()[0];
+        let restored = transform_coordinates(&[editing], target, source, limits).unwrap()[0];
+        assert!(
+            (restored.x - point.x).abs() < 0.0001,
+            "{restored:?} vs {point:?}"
+        );
+        assert!(
+            (restored.y - point.y).abs() < 0.0001,
+            "{restored:?} vs {point:?}"
+        );
+        assert_eq!(editing.z, point.z);
+        assert!(
+            transform_coordinates_for_raster_sampling(
+                &[point],
+                source,
+                target,
+                TransformLimits { max_coordinates: 0 }
+            )
+            .is_err()
+        );
+        assert!(
+            transform_coordinates_for_raster_sampling(
+                &[Coordinate::xy(f64::NAN, 0.0)],
+                source,
+                target,
+                limits
+            )
+            .is_err()
         );
     }
 

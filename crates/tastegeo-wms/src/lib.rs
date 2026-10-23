@@ -7,7 +7,10 @@ use tastegeo_catalog::Catalog;
 use tastegeo_crs::{AxisOrder, CrsId, OgcProtocol, ProtocolVersion, TransformLimits};
 mod contour;
 pub mod dimension;
+mod reader_grid;
 mod transform;
+mod vector_hint;
+mod world_image;
 
 use tastegeo_datastore_api::{
     BoundedFeatureStream, BoundedRasterStream, Capability, CoverageSchema, Feature, FeatureType,
@@ -248,6 +251,8 @@ pub struct GetMapPlan {
     pub transparent: bool,
     pub background: [u8; 3],
     pub dpi: u16,
+    /// Optional request locale used by SLD label `language()`. Missing stays null.
+    pub language: Option<String>,
     /// The request's `ENV` values, filled into the styles' `env()` functions.
     pub env: std::collections::BTreeMap<String, String>,
 }
@@ -365,8 +370,9 @@ fn render_raster_map_image(
             height: plan.height,
             scale_denominator: scale_denominator(plan)?,
         };
+        let request_style = request_label_style(&input.style, plan.language.as_deref());
         let render_plan =
-            tastegeo_render::build_plan(&input.style, &schema, features, viewport, limits.render)
+            tastegeo_render::build_plan(&request_style, &schema, features, viewport, limits.render)
                 .map_err(|_| WmsError::RenderFailure)?;
         return tastegeo_render::rasterize_with_label_obstacles(
             &render_plan,
@@ -404,7 +410,7 @@ fn render_raster_map_image(
         .raster
         .max_pixel_operations
         .min(limits.render.max_pixels.saturating_mul(4));
-    tastegeo_render::render_raster_chunks_with_contrast(
+    let mut image = tastegeo_render::render_raster_chunks_with_contrast(
         &input.schema,
         &input.query,
         &input.chunks,
@@ -418,7 +424,29 @@ fn render_raster_map_image(
             WmsError::ImageLimit
         }
         error => WmsError::RasterFailure(error),
-    })
+    })?;
+    apply_raster_transparent_color(&mut image, symbolizer);
+    Ok(image)
+}
+
+fn apply_raster_transparent_color(
+    image: &mut tastegeo_render::RasterImage,
+    symbolizer: &tastegeo_style::Symbolizer,
+) {
+    if let Some(color) = symbolizer
+        .parameters
+        .iter()
+        .find_map(|parameter| match parameter {
+            tastegeo_style::StyleParameter::RasterTransparentColor(color) => Some(color),
+            _ => None,
+        })
+    {
+        for pixel in image.rgba.as_chunks_mut::<4>().0 {
+            if pixel[..3] == *color {
+                pixel[3] = 0;
+            }
+        }
+    }
 }
 
 /// Acquires one coverage through the capability-negotiated bounded store stream and renders it.
@@ -438,7 +466,8 @@ pub async fn execute_raster_get_map_from_store<S: RasterStore>(
     let [requested] = plan.layers.as_slice() else {
         return Err(WmsError::InvalidLayerInput);
     };
-    let input = load_raster_layer(plan, requested, store, coverage_name, style, context).await?;
+    let input =
+        load_raster_layer(plan, requested, store, coverage_name, style, context, None).await?;
     execute_raster_get_map(plan, &input, limits)
 }
 
@@ -449,11 +478,18 @@ async fn load_raster_layer<S: RasterStore + ?Sized>(
     coverage_name: &str,
     style: tastegeo_style::Style,
     context: &QueryContext,
+    native_format: Option<&str>,
 ) -> Result<RasterRenderInput, WmsError> {
     let schema = store
         .coverage_schema(context, coverage_name)
         .await
         .map_err(|error| store_error(&error))?;
+    let image_reader = native_format.is_some_and(|format| {
+        format.eq_ignore_ascii_case("WorldImage") || format.eq_ignore_ascii_case("ArcGrid")
+    });
+    let world_image = image_reader && matches!(schema.crs, CrsId::Epsg(4326) | CrsId::Crs84);
+    let exact_reader = native_format.is_some_and(|format| format.eq_ignore_ascii_case("GeoTIFF"))
+        || (image_reader && !world_image);
     let output_query = RasterQuery {
         coverage_name: coverage_name.into(),
         envelope: plan.bbox,
@@ -463,7 +499,7 @@ async fn load_raster_layer<S: RasterStore + ?Sized>(
         bands: (0..schema.bands.len()).collect(),
         resampling: ResamplingMethod::Nearest,
     };
-    let Some(source_query) = raster_source_query(&output_query, &schema, context)? else {
+    let Some(mut source_query) = raster_source_query(&output_query, &schema, context)? else {
         return Ok(RasterRenderInput {
             layer_name: requested.name.clone(),
             style_name: requested.style.clone(),
@@ -473,15 +509,36 @@ async fn load_raster_layer<S: RasterStore + ?Sized>(
             style,
         });
     };
+    // WorldImage readers retain the full image extent when decimating. The
+    // aligned original samples remain bounded by the normal raster query limits.
+    if world_image {
+        source_query.envelope = schema.envelope;
+        source_query.width = schema.width;
+        source_query.height = schema.height;
+        source_query
+            .validate(&schema, context)
+            .map_err(|error| store_error(&error))?;
+    }
+    let (read_query, source_query) = if exact_reader {
+        reader_grid::decimated_window(&source_query, &output_query, &schema)?
+    } else {
+        (source_query.clone(), source_query)
+    };
     let stream = store
-        .query_raster(context, source_query.clone())
+        .query_raster(context, read_query.clone())
         .await
         .map_err(|error| store_error(&error))?;
-    let source_chunks = BoundedRasterStream::new(stream, context, source_query.clone())
+    let source_chunks = BoundedRasterStream::new(stream, context, read_query)
         .try_collect::<Vec<_>>()
         .await
         .map_err(|error| store_error(&error))?;
-    let chunks = if source_query == output_query {
+    let chunks = if world_image {
+        let coordinates = world_image::coordinates(&output_query, &schema)?;
+        reproject_raster_coordinates(&source_query, &output_query, &source_chunks, &coordinates)?
+    } else if exact_reader {
+        let coordinates = reader_grid::coordinates(&output_query, &schema)?;
+        reproject_raster_coordinates(&source_query, &output_query, &source_chunks, &coordinates)?
+    } else if source_query == output_query {
         source_chunks
     } else {
         reproject_raster_chunks(&source_query, &output_query, &source_chunks)?
@@ -608,6 +665,15 @@ fn reproject_raster_chunks(
         },
     )
     .map_err(|_| WmsError::InvalidLayerInput)?;
+    reproject_raster_coordinates(source, output, chunks, &transformed)
+}
+
+fn reproject_raster_coordinates(
+    source: &RasterQuery,
+    output: &RasterQuery,
+    chunks: &[RasterChunk],
+    transformed: &[Coordinate],
+) -> Result<Vec<RasterChunk>, WmsError> {
     source
         .bands
         .iter()
@@ -617,7 +683,7 @@ fn reproject_raster_chunks(
                 output,
                 chunks,
                 band,
-                &transformed,
+                transformed,
             )?);
             Ok(result)
         })
@@ -826,7 +892,30 @@ fn raster_symbolizer_model(
             .or_else(|| query.bands.first().copied())
             .ok_or(WmsError::InvalidLayerInput)?;
         return Ok((
-            tastegeo_render::RasterColorModel::ColorMap { band, entries },
+            tastegeo_render::RasterColorModel::ColorMap {
+                band,
+                palette_steps: Some(
+                    ((if symbolizer.parameters.iter().any(|parameter| {
+                        matches!(
+                            parameter,
+                            tastegeo_style::StyleParameter::RasterExtendedColors(true)
+                        )
+                    }) || entries.len() >= 256
+                    {
+                        65_536u32
+                    } else {
+                        256u32
+                    }) - 2)
+                        .checked_div(
+                            u32::try_from(entries.len().saturating_sub(1))
+                                .map_err(|_| WmsError::InvalidLayerInput)?,
+                        )
+                        .unwrap_or(2)
+                        .saturating_sub(1)
+                        .max(1),
+                ),
+                entries,
+            },
             opacity,
             None,
         ));
@@ -923,7 +1012,8 @@ pub fn execute_get_map(
     limits: MapExecutionLimits,
 ) -> Result<MapResponse, WmsError> {
     let background = map_background(plan);
-    let image = render_vector_map_image(plan, inputs, limits, background, &mut Vec::new())?;
+    let inputs = inputs.iter().collect::<Vec<_>>();
+    let image = render_vector_map_image(plan, &inputs, limits, background, None, &mut Vec::new())?;
     encode_map_image(plan, &image, limits)
 }
 
@@ -954,6 +1044,7 @@ pub async fn execute_vector_get_map_from_store<S: VectorStore + ?Sized>(
             .await?,
         );
     }
+    vector_hint::apply(&mut inputs, plan, catalog, limits.simplify)?;
     execute_get_map(plan, &inputs, limits)
 }
 
@@ -995,6 +1086,7 @@ pub async fn execute_vector_get_map_from_stores(
             .await?,
         );
     }
+    vector_hint::apply(&mut inputs, plan, catalog, limits.simplify)?;
     execute_get_map(plan, &inputs, limits)
 }
 
@@ -1059,11 +1151,29 @@ pub async fn execute_get_map_from_store_registries(
                     .styles
                     .get(&requested.style)
                     .ok_or_else(|| WmsError::StyleNotDefined(requested.style.clone()))?;
-                let parsed_style = tastegeo_style::parse_sld(
+                let mut parsed_style = tastegeo_style::parse_sld(
                     tastegeo_style::apply_env(&style_source.source, &plan.env).as_bytes(),
                     tastegeo_style::ParseLimits::default(),
                 )
                 .map_err(|_| WmsError::RenderFailure)?;
+                if let Some(color) = catalog
+                    .resource_metadata
+                    .get(&resource.name)
+                    .and_then(|metadata| metadata.coverage_output_transparent_color)
+                {
+                    for symbolizer in parsed_style
+                        .rules
+                        .iter_mut()
+                        .flat_map(|rule| &mut rule.symbolizers)
+                        .filter(|symbolizer| {
+                            symbolizer.kind == tastegeo_style::SymbolizerKind::Raster
+                        })
+                    {
+                        symbolizer.parameters.push(
+                            tastegeo_style::StyleParameter::RasterTransparentColor(color),
+                        );
+                    }
+                }
                 raster_inputs.push(
                     load_raster_layer(
                         plan,
@@ -1072,6 +1182,10 @@ pub async fn execute_get_map_from_store_registries(
                         &resource.name,
                         parsed_style,
                         context,
+                        catalog
+                            .resource_metadata
+                            .get(&resource.name)
+                            .and_then(|metadata| metadata.coverage_native_format.as_deref()),
                     )
                     .await?,
                 );
@@ -1079,6 +1193,7 @@ pub async fn execute_get_map_from_store_registries(
             }
         }
     }
+    vector_hint::apply(&mut vector_inputs, plan, catalog, limits.simplify)?;
     let inputs = order
         .iter()
         .map(|slot| match slot {
@@ -1138,10 +1253,19 @@ async fn load_vector_layer<S: VectorStore + ?Sized>(
     // case no transformed BBOX can represent the request safely. Omit the
     // pushdown and rely on the bounded feature/scan limits; rendering still
     // reprojects every returned geometry into the requested map CRS.
-    let query_bbox = transform_query_envelope(plan.bbox, plan.crs, source_crs)
+    let padding = vector_hint::rendering_buffer(&parsed_style, scale_denominator(plan)?);
+    let dx = (plan.bbox.max_x - plan.bbox.min_x) / f64::from(plan.width) * padding;
+    let dy = (plan.bbox.max_y - plan.bbox.min_y) / f64::from(plan.height) * padding;
+    let query_area = Envelope::new(
+        plan.bbox.min_x - dx,
+        plan.bbox.min_y - dy,
+        plan.bbox.max_x + dx,
+        plan.bbox.max_y + dy,
+    );
+    let query_bbox = transform_query_envelope(query_area, plan.crs, source_crs)
         .ok()
         .map(|mut bbox| {
-            if let Some(wrapped) = wrapped_query_envelope(plan.bbox, plan.crs, source_crs) {
+            if let Some(wrapped) = wrapped_query_envelope(query_area, plan.crs, source_crs) {
                 bbox.min_x = bbox.min_x.min(wrapped.min_x);
                 bbox.max_x = bbox.max_x.max(wrapped.max_x);
             }
@@ -1316,13 +1440,116 @@ fn transform_query_envelope(
     Ok(output)
 }
 
+fn parse_label_language(value: Option<&str>) -> Result<Option<String>, WmsError> {
+    let Some(value) = value.map(str::trim).filter(|value| !value.is_empty()) else {
+        return Ok(None);
+    };
+    if value.len() > 64
+        || !value
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_' | b','))
+    {
+        return Err(WmsError::InvalidParameter("LANGUAGE"));
+    }
+    Ok(Some(value.to_owned()))
+}
+
+fn request_label_style<'a>(
+    style: &'a tastegeo_style::Style,
+    language: Option<&str>,
+) -> std::borrow::Cow<'a, tastegeo_style::Style> {
+    use tastegeo_style::{LabelExpression, LabelFunction, StyleParameter};
+    fn bind(expression: &mut LabelExpression, language: &str) {
+        if let LabelExpression::Function(function, args) = expression {
+            if *function == LabelFunction::Language {
+                *expression = LabelExpression::Literal(language.to_owned());
+            } else {
+                for arg in args {
+                    bind(arg, language);
+                }
+            }
+        }
+    }
+    let Some(language) = language else {
+        return std::borrow::Cow::Borrowed(style);
+    };
+    let mut style = style.clone();
+    for parameter in style
+        .rules
+        .iter_mut()
+        .flat_map(|r| &mut r.symbolizers)
+        .flat_map(|s| &mut s.parameters)
+    {
+        if let StyleParameter::LabelExpression(expression) = parameter {
+            bind(expression, language);
+        }
+    }
+    std::borrow::Cow::Owned(style)
+}
+
+fn map_generalization_spans(plan: &GetMapPlan, source: CrsId) -> [f64; 2] {
+    map_spans_with_padding(plan, source, 0.0)
+}
+
+fn map_spans_with_padding(plan: &GetMapPlan, source: CrsId, padding: f64) -> [f64; 2] {
+    let mut positions = Vec::new();
+    for x in [-padding, f64::from(plan.width) / 2.0] {
+        for y in [-padding, f64::from(plan.height) / 2.0] {
+            for delta in [-0.5, 0.5] {
+                positions.push(Coordinate::xy(
+                    plan.bbox.min_x
+                        + (x + delta) / f64::from(plan.width) * (plan.bbox.max_x - plan.bbox.min_x),
+                    plan.bbox.max_y
+                        - (y + delta) / f64::from(plan.height)
+                            * (plan.bbox.max_y - plan.bbox.min_y),
+                ));
+            }
+        }
+    }
+    // Derivative probes extend half a screen pixel beyond the viewport.
+    // GeoTools extrapolates inverse Mercator there; strict data-coordinate
+    // validation must not accidentally disable generalization at +/-180 degrees.
+    let transformed =
+        if plan.crs == CrsId::Epsg(3857) && matches!(source, CrsId::Epsg(4326) | CrsId::Crs84) {
+            Ok(positions
+                .iter()
+                .map(|point| {
+                    Coordinate::xy(
+                        (point.x / 6_378_137.0).to_degrees(),
+                        (2.0 * (point.y / 6_378_137.0).exp().atan() - std::f64::consts::FRAC_PI_2)
+                            .to_degrees(),
+                    )
+                })
+                .collect::<Vec<_>>())
+        } else {
+            tastegeo_crs::transform_coordinates(
+                &positions,
+                plan.crs,
+                source,
+                tastegeo_crs::TransformLimits {
+                    max_coordinates: positions.len(),
+                },
+            )
+        };
+    let Ok(points) = transformed else {
+        return [0.0; 2];
+    };
+    let mut spans = [f64::INFINITY; 2];
+    for pair in points.as_chunks::<2>().0 {
+        spans[0] = spans[0].min((pair[0].x - pair[1].x).abs());
+        spans[1] = spans[1].min((pair[0].y - pair[1].y).abs());
+    }
+    spans.map(|span| if span.is_finite() { span * 0.8 } else { 0.0 })
+}
+
 #[allow(clippy::too_many_lines)]
 fn render_vector_map_image(
     plan: &GetMapPlan,
-    inputs: &[LayerRenderInput],
+    inputs: &[&LayerRenderInput],
     limits: MapExecutionLimits,
     background: [u8; 4],
-    occupied_labels: &mut Vec<[i32; 4]>,
+    initial_canvas: Option<tastegeo_render::RasterImage>,
+    occupied_labels: &mut Vec<[f64; 4]>,
 ) -> Result<tastegeo_render::RasterImage, WmsError> {
     let viewport = tastegeo_render::Viewport {
         width: plan.width,
@@ -1331,10 +1558,7 @@ fn render_vector_map_image(
     };
     let mut commands = Vec::new();
     // What earlier layers drew, when a heat map had to be composited between them.
-    let mut base: Option<tastegeo_render::RasterImage> = None;
-    let tolerance = ((plan.bbox.max_x - plan.bbox.min_x) / f64::from(plan.width))
-        .max((plan.bbox.max_y - plan.bbox.min_y) / f64::from(plan.height))
-        * 0.25;
+    let mut base = initial_canvas;
     for requested in &plan.layers {
         let input = inputs
             .iter()
@@ -1358,6 +1582,7 @@ fn render_vector_map_image(
             .ok_or(WmsError::InvalidLayerInput)?
             .nullable;
         let mut render_features = Vec::with_capacity(input.features.len());
+        let spans = map_generalization_spans(plan, input.source_crs);
         for feature in &input.features {
             feature
                 .validate_structure(
@@ -1373,21 +1598,47 @@ fn render_vector_map_image(
                 None | Some(Value::Null) if geometry_nullable => continue,
                 None | Some(_) => return Err(WmsError::InvalidFeatureData),
             };
-            let projected = tastegeo_render::reproject_geometry_for_map(
+            let clipped = tastegeo_render::clip_geometry_for_map(
                 geometry,
                 input.source_crs,
                 plan.crs,
                 limits.simplify.max_coordinates,
             )
             .map_err(|_| WmsError::RenderFailure)?;
-            let simplified =
-                tastegeo_render::simplify_geometry(&projected, tolerance, limits.simplify)
+            if clipped.envelope().is_none() {
+                continue;
+            }
+            let generalized =
+                tastegeo_render::generalize_geometry(&clipped, spans, limits.simplify)
                     .map_err(|_| WmsError::RenderFailure)?;
+            let projected = tastegeo_render::reproject_geometry_for_map(
+                &generalized,
+                input.source_crs,
+                plan.crs,
+                limits.simplify.max_coordinates,
+            )
+            .map_err(|_| WmsError::RenderFailure)?;
+            let padding = vector_hint::rendering_buffer(&input.style, viewport.scale_denominator);
+            let dx = (plan.bbox.max_x - plan.bbox.min_x) / f64::from(plan.width) * padding;
+            let dy = (plan.bbox.max_y - plan.bbox.min_y) / f64::from(plan.height) * padding;
+            let projected = tastegeo_render::wrap_geometry_for_map(
+                &projected,
+                plan.crs,
+                Envelope::new(
+                    plan.bbox.min_x - dx,
+                    plan.bbox.min_y - dy,
+                    plan.bbox.max_x + dx,
+                    plan.bbox.max_y + dy,
+                ),
+                limits.simplify.max_coordinates,
+            )
+            .map_err(|_| WmsError::RenderFailure)?;
             render_features.push(tastegeo_render::RenderFeature {
                 feature: feature.clone(),
-                geometry: simplified,
+                geometry: projected,
             });
         }
+        let request_style = request_label_style(&input.style, plan.language.as_deref());
         let frame = transform::MapFrame {
             bbox: plan.bbox,
             width: plan.width,
@@ -1398,56 +1649,47 @@ fn render_vector_map_image(
             .rules
             .iter()
             .find_map(|rule| rule.transformation.as_ref());
-        let layer_plan = match transformation {
+        let mut layer_plan = match transformation {
             Some(transformation) if !transform::supported(transformation) => {
                 return Err(WmsError::RenderFailure);
             }
             // A heat map is a picture: draw what came before it, then the surface over it.
             Some(transformation) if transform::is_heatmap(transformation) => {
                 let surface = transform::heatmap(transformation, &render_features, frame);
-                let heat = heatmap_image(plan, &input.style, &surface, limits)?;
-                let mut below = tastegeo_render::rasterize_with_label_obstacles(
+                let heat = heatmap_image(plan, &request_style, &surface, limits)?;
+                let mut below = render_vector_stage(
                     &tastegeo_render::RenderPlan {
                         viewport,
                         commands: std::mem::take(&mut commands),
                     },
                     plan.bbox,
-                    if base.is_some() {
-                        [0, 0, 0, 0]
-                    } else {
-                        background
-                    },
+                    background,
+                    base.take(),
                     map_raster_limits(plan, limits.raster),
                     occupied_labels,
-                )
-                .map_err(|_| WmsError::RenderFailure)?;
+                )?;
                 tastegeo_render::composite_image(
                     &mut below,
                     &heat,
                     limits.raster.max_pixel_operations,
                 )
                 .map_err(|_| WmsError::RenderFailure)?;
-                base = Some(match base.take() {
-                    Some(mut base) => {
-                        tastegeo_render::composite_image(
-                            &mut base,
-                            &below,
-                            limits.raster.max_pixel_operations,
-                        )
-                        .map_err(|_| WmsError::RenderFailure)?;
-                        base
-                    }
-                    None => below,
-                });
+                base = Some(below);
                 continue;
             }
             Some(transformation) => {
                 let (schema, stacked) =
                     transform::point_stacker(transformation, &render_features, frame);
-                tastegeo_render::build_plan(&input.style, &schema, stacked, viewport, limits.render)
+                tastegeo_render::build_plan(
+                    &request_style,
+                    &schema,
+                    stacked,
+                    viewport,
+                    limits.render,
+                )
             }
             None => tastegeo_render::build_plan(
-                &input.style,
+                &request_style,
                 &input.schema,
                 render_features,
                 viewport,
@@ -1455,31 +1697,58 @@ fn render_vector_map_image(
             ),
         }
         .map_err(|_| WmsError::RenderFailure)?;
+        // Clip paint geometry before generating dashes. Labels keep the original
+        // geometry so a viewport edge cannot move their placement anchors.
+        let padding =
+            vector_hint::rendering_buffer(&input.style, viewport.scale_denominator) + 10.0;
+        let dx = (plan.bbox.max_x - plan.bbox.min_x) / f64::from(plan.width) * padding;
+        let dy = (plan.bbox.max_y - plan.bbox.min_y) / f64::from(plan.height) * padding;
+        let paint_bounds = Envelope::new(
+            plan.bbox.min_x - dx,
+            plan.bbox.min_y - dy,
+            plan.bbox.max_x + dx,
+            plan.bbox.max_y + dy,
+        );
+        for command in &mut layer_plan.commands {
+            if command.symbolizer != tastegeo_style::SymbolizerKind::Text {
+                command.geometry = tastegeo_render::clip_geometry_for_rendering(
+                    &command.geometry,
+                    paint_bounds,
+                    limits.simplify.max_coordinates,
+                )
+                .map_err(|_| WmsError::RenderFailure)?;
+            }
+        }
         if commands.len().saturating_add(layer_plan.commands.len()) > limits.render.max_commands {
             return Err(WmsError::RenderFailure);
         }
         commands.extend(layer_plan.commands);
     }
-    let top = tastegeo_render::rasterize_with_label_obstacles(
+    render_vector_stage(
         &tastegeo_render::RenderPlan { viewport, commands },
         plan.bbox,
-        if base.is_some() {
-            [0, 0, 0, 0]
-        } else {
-            background
-        },
+        background,
+        base,
         map_raster_limits(plan, limits.raster),
         occupied_labels,
     )
-    .map_err(|_| WmsError::RenderFailure)?;
-    match base {
-        Some(mut base) => {
-            tastegeo_render::composite_image(&mut base, &top, limits.raster.max_pixel_operations)
-                .map_err(|_| WmsError::RenderFailure)?;
-            Ok(base)
-        }
-        None => Ok(top),
+}
+
+fn render_vector_stage(
+    plan: &tastegeo_render::RenderPlan,
+    world: Envelope,
+    background: [u8; 4],
+    canvas: Option<tastegeo_render::RasterImage>,
+    limits: tastegeo_render::RasterLimits,
+    occupied: &mut Vec<[f64; 4]>,
+) -> Result<tastegeo_render::RasterImage, WmsError> {
+    match canvas {
+        Some(canvas) => tastegeo_render::rasterize_on_canvas(plan, world, canvas, limits, occupied),
+        None => tastegeo_render::rasterize_with_label_obstacles(
+            plan, world, background, limits, occupied,
+        ),
     }
+    .map_err(|_| WmsError::RenderFailure)
 }
 
 /// Colours a `vec:Heatmap` surface (0–1 per map pixel) with the style's `RasterSymbolizer`.
@@ -1622,19 +1891,40 @@ pub fn execute_mixed_get_map(
     if command_layers > limits.render.max_commands {
         return Err(WmsError::RenderFailure);
     }
+    if inputs
+        .iter()
+        .all(|input| matches!(input, MixedLayerInput::Vector(_)))
+    {
+        let vectors = inputs
+            .iter()
+            .map(|input| match input {
+                MixedLayerInput::Vector(input) => Ok(*input),
+                MixedLayerInput::Raster(_) => Err(WmsError::InvalidLayerInput),
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        for (requested, input) in plan.layers.iter().zip(&vectors) {
+            if input.layer_name != requested.name || input.style_name != requested.style {
+                return Err(WmsError::InvalidLayerInput);
+            }
+        }
+        let image = render_vector_map_image(
+            plan,
+            &vectors,
+            limits,
+            map_background(plan),
+            None,
+            &mut Vec::new(),
+        )?;
+        return encode_map_image(plan, &image, limits);
+    }
     let mut layer_limits = limits;
     layer_limits.raster.max_pixel_operations /= layer_count;
     layer_limits.render.max_commands /= command_layers;
     let mut canvas = tastegeo_render::RasterImage {
         width: plan.width,
         height: plan.height,
-        rgba: vec![
-            0;
-            usize::try_from(pixels)
-                .ok()
-                .and_then(|pixels| pixels.checked_mul(4))
-                .ok_or(WmsError::ImageLimit)?
-        ],
+        rgba: map_background(plan)
+            .repeat(usize::try_from(pixels).map_err(|_| WmsError::ImageLimit)?),
     };
     let mut occupied_labels = Vec::new();
     for (requested, input) in plan.layers.iter().zip(inputs) {
@@ -1642,16 +1932,17 @@ pub fn execute_mixed_get_map(
             layers: vec![requested.clone()],
             ..plan.clone()
         };
-        let overlay = match input {
+        canvas = match input {
             MixedLayerInput::Vector(input) => {
                 if input.layer_name != requested.name || input.style_name != requested.style {
                     return Err(WmsError::InvalidLayerInput);
                 }
                 render_vector_map_image(
                     &single_plan,
-                    std::slice::from_ref(*input),
+                    &[*input],
                     layer_limits,
-                    [0, 0, 0, 0],
+                    [0; 4],
+                    Some(canvas),
                     &mut occupied_labels,
                 )?
             }
@@ -1659,25 +1950,18 @@ pub fn execute_mixed_get_map(
                 if input.layer_name != requested.name || input.style_name != requested.style {
                     return Err(WmsError::InvalidLayerInput);
                 }
-                render_raster_map_image(&single_plan, input, layer_limits)?
+                let overlay = render_raster_map_image(&single_plan, input, layer_limits)?;
+                tastegeo_render::composite_image(
+                    &mut canvas,
+                    &overlay,
+                    layer_limits.raster.max_pixel_operations,
+                )
+                .map_err(|_| WmsError::RenderFailure)?;
+                canvas
             }
         };
-        tastegeo_render::composite_image(
-            &mut canvas,
-            &overlay,
-            layer_limits.raster.max_pixel_operations,
-        )
-        .map_err(|_| WmsError::RenderFailure)?;
     }
-    let mut background = tastegeo_render::RasterImage {
-        width: plan.width,
-        height: plan.height,
-        rgba: map_background(plan)
-            .repeat(usize::try_from(pixels).map_err(|_| WmsError::ImageLimit)?),
-    };
-    tastegeo_render::composite_image(&mut background, &canvas, limits.raster.max_pixel_operations)
-        .map_err(|_| WmsError::RenderFailure)?;
-    encode_map_image(plan, &background, limits)
+    encode_map_image(plan, &canvas, limits)
 }
 
 fn scale_denominator(plan: &GetMapPlan) -> Result<f64, WmsError> {
@@ -3741,6 +4025,7 @@ pub fn plan_get_map(
         transparent,
         background,
         dpi,
+        language: parse_label_language(context.parameters.first("LANGUAGE"))?,
         env: parse_env(context.parameters.first("ENV").unwrap_or_default()),
     })
 }
@@ -5318,6 +5603,116 @@ mod tests {
     }
 
     #[test]
+    fn shapefile_screen_occupancy_does_not_expand_anisotropic_reader_features() {
+        let mut catalog = catalog();
+        catalog.stores.insert(
+            "store".into(),
+            tastegeo_catalog::Store {
+                name: "store".into(),
+                workspace: "test".into(),
+                endpoint: tastegeo_catalog::StoreEndpoint::File {
+                    root: "isolated.shp".into(),
+                },
+                kind: tastegeo_catalog::StoreKind::Vector,
+                native_schema: None,
+            },
+        );
+        let plan = plan_get_map(&context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=roads&STYLES=&SRS=EPSG:4326&BBOX=0,0,10,20&WIDTH=16&HEIGHT=16&FORMAT=image/png"), &catalog, map_limits()).unwrap();
+        let mut input = layer_input();
+        let original = Geometry::LineString(vec![
+            Coordinate::xy(5.0, 10.0),
+            Coordinate::xy(5.2, 10.6),
+            Coordinate::xy(5.3, 10.1),
+        ]);
+        input.features[0]
+            .values
+            .insert("geom".into(), Value::Geometry(original.clone()));
+        let mut duplicate = input.features[0].clone();
+        duplicate.id = "roads.2".into();
+        input.features.push(duplicate);
+        let mut inputs = vec![input];
+        vector_hint::apply(&mut inputs, &plan, &catalog, execution_limits().simplify).unwrap();
+        assert_eq!(inputs[0].features.len(), 2);
+        assert_eq!(
+            inputs[0].features[0].values["geom"],
+            Value::Geometry(original)
+        );
+    }
+
+    #[test]
+    fn map_reader_hints_isolate_query_features_and_keep_transparent_overlaps() {
+        let mut catalog = catalog();
+        catalog.stores.insert(
+            "store".into(),
+            tastegeo_catalog::Store {
+                name: "store".into(),
+                workspace: "test".into(),
+                endpoint: tastegeo_catalog::StoreEndpoint::File {
+                    root: "isolated.gpkg".into(),
+                },
+                kind: tastegeo_catalog::StoreKind::Vector,
+                native_schema: None,
+            },
+        );
+        let plan = plan_get_map(&context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=roads&STYLES=&SRS=EPSG:4326&BBOX=0,0,10,10&WIDTH=16&HEIGHT=16&FORMAT=image/png"), &catalog, map_limits()).unwrap();
+        let mut original = layer_input();
+        let mut second = original.features[0].clone();
+        second.id = "roads.2".into();
+        second.values.insert(
+            "geom".into(),
+            Value::Geometry(Geometry::Point(Some(Coordinate::xy(5.01, 4.99)))),
+        );
+        original.features.push(second);
+        let mut prepared = vec![original.clone()];
+        vector_hint::apply(&mut prepared, &plan, &catalog, execution_limits().simplify).unwrap();
+        assert_eq!(prepared[0].features.len(), 1);
+        assert_eq!(prepared[0].features[0].id, "roads.1");
+        assert_eq!(original.features.len(), 2);
+        assert_eq!(
+            original.features[1].values["geom"],
+            Value::Geometry(Geometry::Point(Some(Coordinate::xy(5.01, 4.99))))
+        );
+        original.style.rules[0].symbolizers[0]
+            .parameters
+            .push(tastegeo_style::StyleParameter::FillOpacity(0.75));
+        let mut transparent = vec![original.clone()];
+        vector_hint::apply(
+            &mut transparent,
+            &plan,
+            &catalog,
+            execution_limits().simplify,
+        )
+        .unwrap();
+        assert_eq!(transparent[0].features, original.features);
+        let mut separate_request = vec![original];
+        separate_request[0].style.rules[0].symbolizers[0]
+            .parameters
+            .pop();
+        vector_hint::apply(
+            &mut separate_request,
+            &plan,
+            &catalog,
+            execution_limits().simplify,
+        )
+        .unwrap();
+        assert_eq!(separate_request[0].features.len(), 1);
+        let mut edge = layer_input();
+        edge.features[0].values.insert(
+            "geom".into(),
+            Value::Geometry(Geometry::Point(Some(Coordinate::xy(179.99, 5.0)))),
+        );
+        let mut edge_inputs = vec![edge.clone()];
+        vector_hint::apply(
+            &mut edge_inputs,
+            &plan,
+            &catalog,
+            execution_limits().simplify,
+        )
+        .unwrap();
+        assert_eq!(edge_inputs[0].features, edge.features);
+    }
+
+    #[test]
     fn negotiates_versions_and_serializes_catalog_without_xml_injection() {
         let mut catalog = catalog();
         catalog.styles.insert(
@@ -5426,6 +5821,8 @@ mod tests {
                 metadata_links: Vec::new(),
                 declared_attributes: Vec::new(),
                 coverage_band_names: Vec::new(),
+                coverage_output_transparent_color: None,
+                coverage_native_format: None,
                 dimensions: Vec::new(),
                 virtual_table: None,
                 vector_dimensions: Vec::new(),
@@ -5502,6 +5899,8 @@ mod tests {
                 }],
                 declared_attributes: Vec::new(),
                 coverage_band_names: Vec::new(),
+                coverage_output_transparent_color: None,
+                coverage_native_format: None,
                 dimensions: Vec::new(),
                 virtual_table: None,
                 vector_dimensions: Vec::new(),
@@ -6044,6 +6443,84 @@ mod tests {
     }
 
     #[test]
+    fn request_language_distinguishes_null_from_empty_and_never_changes_shared_styles() {
+        let mut input = layer_input();
+        input.style=tastegeo_style::parse_sld(br#"<StyledLayerDescriptor><Rule><TextSymbolizer><Label><Function name="Recode"><Function name="language"/><Literal/><Literal>Wrong default</Literal><Literal>en</Literal><Literal>English</Literal><Literal>fr</Literal><Literal>Francais</Literal></Function></Label><Font><CssParameter name="font-family">SansSerif</CssParameter><CssParameter name="font-size">10</CssParameter></Font><LabelPlacement><PointPlacement><AnchorPoint><AnchorPointX>0.5</AnchorPointX></AnchorPoint></PointPlacement></LabelPlacement></TextSymbolizer></Rule></StyledLayerDescriptor>"#,tastegeo_style::ParseLimits::default()).unwrap();
+        let original = input.style.clone();
+        let base = "SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=roads&STYLES=&CRS=EPSG:4326&BBOX=0,0,10,10&WIDTH=64&HEIGHT=64&FORMAT=image/png&TRANSPARENT=true";
+        let mut images = Vec::new();
+        for (language, visible) in [
+            ("", false),
+            ("en", true),
+            ("fr", true),
+            ("de", false),
+            ("", false),
+        ] {
+            let query = if language.is_empty() {
+                base.to_owned()
+            } else {
+                format!("{base}&LANGUAGE={language}")
+            };
+            let plan = plan_get_map(&context(query.as_bytes()), &catalog(), map_limits()).unwrap();
+            let response =
+                execute_get_map(&plan, std::slice::from_ref(&input), execution_limits()).unwrap();
+            let mut reader = png::Decoder::new(response.body.as_slice())
+                .read_info()
+                .unwrap();
+            let mut pixels = vec![0; reader.output_buffer_size()];
+            reader.next_frame(&mut pixels).unwrap();
+            assert_eq!(
+                pixels.as_chunks::<4>().0.iter().any(|p| p[3] > 0),
+                visible,
+                "language={language}"
+            );
+            assert_eq!(input.style, original);
+            images.push(pixels);
+        }
+        assert_ne!(images[1], images[2]);
+        assert_eq!(images[0], images[4]);
+        let invalid = format!("{base}&LANGUAGE={}", "e".repeat(65));
+        assert_eq!(
+            plan_get_map(&context(invalid.as_bytes()), &catalog(), map_limits()),
+            Err(WmsError::InvalidParameter("LANGUAGE"))
+        );
+    }
+
+    #[test]
+    fn world_edge_derivatives_do_not_disable_map_generalization() {
+        let mut plan=plan_get_map(&context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=roads&STYLES=&CRS=EPSG:3857&BBOX=0,0,1,1&WIDTH=20&HEIGHT=20&FORMAT=image/png"),&catalog(),map_limits()).unwrap();
+        plan.width = 320;
+        plan.height = 240;
+        plan.bbox = Envelope::new(
+            -20_037_508.342_789_244,
+            -19_971_868.880_408_563,
+            20_037_508.391_971_34,
+            18_440_002.895_114_224,
+        );
+        let spans = map_generalization_spans(&plan, CrsId::Epsg(4326));
+        assert!((spans[0] - 0.900_000_001_104_5).abs() < 1e-9, "{spans:?}");
+        assert!(
+            (spans[1] - 0.127_314_350_839_788).abs() < 1e-10,
+            "{spans:?}"
+        );
+        let style = tastegeo_style::parse_sld(br#"<StyledLayerDescriptor><Rule><LineSymbolizer><Stroke><CssParameter name="stroke-width">0.5</CssParameter></Stroke></LineSymbolizer></Rule></StyledLayerDescriptor>"#, tastegeo_style::ParseLimits::default()).unwrap();
+        let padding = vector_hint::rendering_buffer(&style, scale_denominator(&plan).unwrap());
+        assert!((padding - 2.0).abs() < f64::EPSILON);
+        let reader_spans = map_spans_with_padding(&plan, CrsId::Epsg(4326), padding);
+        assert!((reader_spans[0] - 0.900_000_001_104_513).abs() < 1e-12);
+        assert!((reader_spans[1] - 0.121_118_068_306_771).abs() < 1e-12);
+        assert!(
+            tastegeo_crs::transform_coordinates(
+                &[Coordinate::xy(plan.bbox.min_x - 1.0, 0.0)],
+                plan.crs,
+                CrsId::Epsg(4326),
+                TransformLimits { max_coordinates: 1 }
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
     fn plans_get_map_with_version_axis_style_and_image_semantics() {
         let plan = plan_get_map(
             &context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=roads&STYLES=&CRS=EPSG:4326&BBOX=37,126,38,127&WIDTH=256&HEIGHT=128&FORMAT=image/png&TRANSPARENT=TRUE&BGCOLOR=0x1122AA&DPI=180"),
@@ -6460,7 +6937,7 @@ mod tests {
         use async_trait::async_trait;
         use futures_util::stream;
         use tastegeo_datastore_api::{
-            Capabilities, Capability, RasterBand, RasterStream, ResamplingMethod, StoreError,
+            Capabilities, Capability, RasterStream, ResamplingMethod, StoreError,
         };
 
         let context = context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=roads&STYLES=&CRS=EPSG:4326&BBOX=0,0,1,2&WIDTH=2&HEIGHT=1&FORMAT=image/png&TRANSPARENT=TRUE");
@@ -6471,7 +6948,7 @@ mod tests {
             envelope: plan.bbox,
             width: 2,
             height: 1,
-            bands: vec![RasterBand {
+            bands: vec![tastegeo_datastore_api::RasterBand {
                 name: "value".into(),
                 data_type: RasterDataType::UInt8,
                 no_data: None,
@@ -6759,6 +7236,66 @@ mod tests {
         assert!(chunks[0].x > 0);
         assert!(chunks[0].width < output.width);
         assert_eq!(chunks[0].data.len(), chunks[0].width as usize);
+    }
+
+    #[test]
+    fn raster_map_reads_source_cells_before_resampling_the_output() {
+        let schema = CoverageSchema {
+            name: "coverage".into(),
+            crs: CrsId::Epsg(4326),
+            envelope: Envelope::new(0.0, 0.0, 12.0, 6.0),
+            width: 12,
+            height: 6,
+            bands: vec![tastegeo_datastore_api::RasterBand {
+                name: "gray".into(),
+                data_type: RasterDataType::UInt8,
+                no_data: None,
+            }],
+        };
+        let output = RasterQuery {
+            coverage_name: "coverage".into(),
+            crs: schema.crs,
+            envelope: Envelope::new(1.2, 1.2, 10.8, 4.8),
+            width: 3,
+            height: 2,
+            bands: vec![0],
+            resampling: ResamplingMethod::Nearest,
+        };
+        let source = raster_source_query(&output, &schema, &QueryContext::new("source-cell", 1))
+            .unwrap()
+            .unwrap();
+        assert_eq!((source.width, source.height), (10, 4));
+        assert_eq!(source.envelope, Envelope::new(1.0, 1.0, 11.0, 5.0));
+        let data = (0u8..40).collect();
+        let chunks = reproject_raster_chunks(
+            &source,
+            &output,
+            &[RasterChunk {
+                x: 0,
+                y: 0,
+                width: 10,
+                height: 4,
+                band: 0,
+                data_type: RasterDataType::UInt8,
+                data,
+            }],
+        )
+        .unwrap();
+        assert_eq!(
+            chunks
+                .iter()
+                .flat_map(|c| c.data.iter().copied())
+                .collect::<Vec<_>>(),
+            vec![11, 15, 18, 21, 25, 28]
+        );
+        assert!(
+            raster_source_query(
+                &output,
+                &schema,
+                &QueryContext::new("limited", 1).with_max_pixels(6)
+            )
+            .is_err()
+        );
     }
 
     #[tokio::test]
@@ -7083,6 +7620,58 @@ mod tests {
     }
 
     #[test]
+    fn vector_layers_share_the_paint_canvas_without_intermediate_alpha_rounding() {
+        use tastegeo_style::{Color, StyleParameter as P};
+        let request = context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=roads,roads&STYLES=,&CRS=EPSG:4326&BBOX=0,0,10,10&WIDTH=64&HEIGHT=64&FORMAT=image/png&TRANSPARENT=TRUE");
+        let mut plan = plan_get_map(&request, &catalog(), map_limits()).unwrap();
+        plan.antialias = true;
+        plan.layers[1].name = "second".into();
+        let mut first = layer_input();
+        first.features[0].values.insert(
+            "geom".into(),
+            Value::Geometry(Geometry::Point(Some(Coordinate::xy(4.93, 5.07)))),
+        );
+        first.style.rules[0].symbolizers[0].parameters = vec![
+            P::Size(13.0),
+            P::WellKnownName("circle".into()),
+            P::FillColor(Color {
+                red: 37,
+                green: 125,
+                blue: 197,
+            }),
+            P::FillOpacity(0.37),
+        ];
+        let mut second = first.clone();
+        second.layer_name = "second".into();
+        second.features[0].values.insert(
+            "geom".into(),
+            Value::Geometry(Geometry::Point(Some(Coordinate::xy(5.2, 5.13)))),
+        );
+        second.style.rules[0].symbolizers[0].parameters = vec![
+            P::Size(13.0),
+            P::WellKnownName("circle".into()),
+            P::FillColor(Color {
+                red: 219,
+                green: 53,
+                blue: 101,
+            }),
+            P::FillOpacity(0.61),
+        ];
+        let direct =
+            execute_get_map(&plan, &[first.clone(), second.clone()], execution_limits()).unwrap();
+        let staged = execute_mixed_get_map(
+            &plan,
+            &[
+                MixedLayerInput::Vector(&first),
+                MixedLayerInput::Vector(&second),
+            ],
+            execution_limits(),
+        )
+        .unwrap();
+        assert_eq!(staged.body, direct.body);
+    }
+
+    #[test]
     fn mixed_layers_share_label_collision_state() {
         let mixed_context = context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=roads,roads&STYLES=,&CRS=EPSG:4326&BBOX=0,0,10,10&WIDTH=64&HEIGHT=64&FORMAT=image/png&TRANSPARENT=TRUE");
         let mixed_plan = plan_get_map(&mixed_context, &catalog(), map_limits()).unwrap();
@@ -7142,6 +7731,7 @@ mod tests {
                 transparent: true,
                 background: [255, 255, 255],
                 dpi: 90,
+                language: None,
                 env: std::collections::BTreeMap::new(),
             },
             query_layers: vec!["coverage".to_owned()],

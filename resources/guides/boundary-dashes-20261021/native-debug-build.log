@@ -1,0 +1,43 @@
+   Compiling windows-sys v0.61.2
+   Compiling image v0.25.9
+   Compiling mio v1.2.2
+   Compiling socket2 v0.6.5
+   Compiling tokio v1.53.1
+   Compiling tempfile v3.27.0
+   Compiling tastegeo-config v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-config)
+   Compiling schannel v0.1.29
+   Compiling rustls-platform-verifier v0.7.0
+   Compiling rustls-native-certs v0.8.4
+   Compiling tokio-util v0.7.19
+   Compiling tastegeo-datastore-api v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-datastore-api)
+   Compiling tokio-rustls v0.26.4
+   Compiling tastegeo-filter v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-filter)
+   Compiling hyper v1.11.0
+   Compiling tower v0.5.3
+   Compiling async-compression v0.4.43
+   Compiling hyper-util v0.1.20
+   Compiling tower-http v0.6.11
+   Compiling hyper-rustls v0.27.9
+   Compiling tastegeo-style v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-style)
+   Compiling tokio-postgres v0.7.18
+   Compiling tokio-postgres-rustls v0.14.0
+   Compiling reqwest v0.13.4
+   Compiling tastegeo-security v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-security)
+   Compiling tastegeo-postgis-transport v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-postgis-transport)
+   Compiling tastegeo-catalog v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-catalog)
+   Compiling tokio-stream v0.1.19
+   Compiling tastegeo-outbound-http v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-outbound-http)
+   Compiling tastegeo-render v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-render)
+   Compiling tastegeo-wfs v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-wfs)
+   Compiling axum v0.8.9
+   Compiling tastegeo-lock-postgis v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-lock-postgis)
+   Compiling tastegeo-store-shapefile v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-store-shapefile)
+   Compiling tastegeo-tile-cache v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-tile-cache)
+   Compiling tastegeo-store-geotiff v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-store-geotiff)
+   Compiling tastegeo-wms v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-wms)
+   Compiling tastegeo-external-services v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-external-services)
+   Compiling tastegeo-store-geopackage v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-store-geopackage)
+   Compiling tastegeo-store-postgis v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-store-postgis)
+   Compiling tastegeo-wps v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-wps)
+   Compiling tastegeo-server v0.2.20 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-server)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3m 57s

@@ -1,0 +1,22 @@
+{
+  "name": "lint-final",
+  "args": [
+    "node_modules/eslint/bin/eslint.js",
+    ".",
+    "--ignore-pattern",
+    ".runtime",
+    "--ignore-pattern",
+    ".next",
+    "--ignore-pattern",
+    ".next-verify",
+    "--ignore-pattern",
+    ".next-e2e",
+    "--ignore-pattern",
+    "test-results",
+    "--ignore-pattern",
+    "playwright-report"
+  ],
+  "start": "2026-10-21T08:51:57.876Z",
+  "end": "2026-10-21T08:52:13.382Z",
+  "exit": 0
+}

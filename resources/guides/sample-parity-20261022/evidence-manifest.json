@@ -1,0 +1,559 @@
+{
+  "at": "2026-10-22T05:47:55.540Z",
+  "rawArchives": [
+    {
+      "source": "resources/verification/sample-parity-20261022/checkpoint.json",
+      "sourceSha256": "41699ab49eff3d33872e433f85492ee7fe9b70ef3fe220097e0f9433e4845063",
+      "archived": "checkpoint.json",
+      "archivedSha256": "41699ab49eff3d33872e433f85492ee7fe9b70ef3fe220097e0f9433e4845063",
+      "normalization": "LF and trailing whitespace only"
+    },
+    {
+      "source": "resources/verification/sample-parity-20261022/cleanup.json",
+      "sourceSha256": "f195decc447c5d998ca892f7b0d6f1af599adc0bdedc7fab55da935281a06886",
+      "archived": "cleanup.json",
+      "archivedSha256": "f195decc447c5d998ca892f7b0d6f1af599adc0bdedc7fab55da935281a06886",
+      "normalization": "LF and trailing whitespace only"
+    },
+    {
+      "source": "resources/verification/sample-parity-20261022/analysis.json",
+      "sourceSha256": "1a3a1873093357a5f2270989604884ff901224f32c81b9426453db92e1242375",
+      "archived": "analysis.json",
+      "archivedSha256": "b52c67683966bc04c0908fa58e5fa47010df0bfb048482a560c58941fa89ef03",
+      "normalization": "LF and trailing whitespace only"
+    },
+    {
+      "source": "resources/verification/sample-parity-20261022/controls-analysis.json",
+      "sourceSha256": "8b9bc3b61596f45ed6a8a5385fd1642adcb54e474158ecac9eeaa698756b1992",
+      "archived": "controls-analysis.json",
+      "archivedSha256": "9c72b99f1c4d230fdfa8fec5e49cc012d6f74a314c2b5afd99d7f271e4c9ff48",
+      "normalization": "LF and trailing whitespace only"
+    },
+    {
+      "source": "resources/verification/sample-parity-20261022/gates.json",
+      "sourceSha256": "19b0be747961d07451dd40d30fce268156849cbdbedfb54dae227e897e08539a",
+      "archived": "gates.json",
+      "archivedSha256": "19b0be747961d07451dd40d30fce268156849cbdbedfb54dae227e897e08539a",
+      "normalization": "LF and trailing whitespace only"
+    },
+    {
+      "source": "resources/verification/sample-parity-20261022/input-manifest.json",
+      "sourceSha256": "c3779b1af17abfcf1c8623ce878f3a6a33cfb2cc0991ed1eedb95a3dde109976",
+      "archived": "input-manifest.json",
+      "archivedSha256": "c3779b1af17abfcf1c8623ce878f3a6a33cfb2cc0991ed1eedb95a3dde109976",
+      "normalization": "LF and trailing whitespace only"
+    },
+    {
+      "source": "resources/verification/sample-parity-20261022/sample-provenance.json",
+      "sourceSha256": "c1631ad8899c619a921a5a7f47bf52f37c1045a1334afd19b0224d110d29338b",
+      "archived": "sample-provenance.json",
+      "archivedSha256": "c1631ad8899c619a921a5a7f47bf52f37c1045a1334afd19b0224d110d29338b",
+      "normalization": "LF and trailing whitespace only"
+    },
+    {
+      "source": "resources/verification/sample-parity-20261022/reference-raster-provenance.json",
+      "sourceSha256": "36d56861ca3a6fe8ac7d0f2b6d834f57d4a70d443e9ffc0f90badb3696717ee8",
+      "archived": "reference-raster-provenance.json",
+      "archivedSha256": "36d56861ca3a6fe8ac7d0f2b6d834f57d4a70d443e9ffc0f90badb3696717ee8",
+      "normalization": "LF and trailing whitespace only"
+    },
+    {
+      "source": "resources/verification/sample-parity-20261022/plan.json",
+      "sourceSha256": "4fec0cc6a6ddcedf6b65da4128aaf69fc07ee09831f75b340db3edd71f48a1da",
+      "archived": "plan.json",
+      "archivedSha256": "6f5b9d7a680e44bf11e5536e287e2d2c1d6110acae4b8636433e8f4b036dc02e",
+      "normalization": "LF and trailing whitespace only"
+    },
+    {
+      "source": "resources/verification/sample-parity-20261022/public-geotools-manifest.json",
+      "sourceSha256": "b446ee45c3e17411ad54980761a587a172636b76fc17ce85d6f37f83ee6baa77",
+      "archived": "public-geotools-manifest.json",
+      "archivedSha256": "b446ee45c3e17411ad54980761a587a172636b76fc17ce85d6f37f83ee6baa77",
+      "normalization": "LF and trailing whitespace only"
+    },
+    {
+      "source": "resources/verification/sample-parity-20261022/geotools-local-transform.log",
+      "sourceSha256": "202be2094b77c61c18adc4d10ffdb112af7a30eeca74b9469276defa8e3c7003",
+      "archived": "geotools-local-transform.log",
+      "archivedSha256": "f467525e47bd3009c41154cf81e00e347b84b86e176aca05516cbdc1f8fe0f12",
+      "normalization": "LF and trailing whitespace only"
+    },
+    {
+      "source": "resources/verification/sample-parity-20261022/geotools-3857.log",
+      "sourceSha256": "677b9ba5565d7a71ba41df068d5dc6342d62e7904227a51ac3d9567c8152bc98",
+      "archived": "geotools-3857.log",
+      "archivedSha256": "13d6ab8fbb64aef2db353f4c6cc0adf3f7baf3a2f636ae75435eef45e6a6aa8e",
+      "normalization": "LF and trailing whitespace only"
+    },
+    {
+      "source": "resources/verification/sample-parity-20261022/admin-tests.log",
+      "sourceSha256": "28e0ac4659c06bd00788cc957578bf03ab7524f7ef9fd6f85518c127815ed0cb",
+      "archived": "admin-tests.log",
+      "archivedSha256": "f89b99d45fbe4b3c8a1c8074a729400c7fdc1b5076641ff542049bb148c284e0",
+      "normalization": "LF and trailing whitespace only"
+    },
+    {
+      "source": "resources/verification/sample-parity-20261022/admin-unsandboxed-resume.log",
+      "sourceSha256": "633ce312c588a053da1e42768d3476c752ef5232b1476ae5afccd4d121175305",
+      "archived": "admin-unsandboxed-resume.log",
+      "archivedSha256": "e0dae216383de2941309bfd02bc51522423cb7d21e78593c4944cbafe9a669a7",
+      "normalization": "LF and trailing whitespace only"
+    },
+    {
+      "source": "resources/verification/sample-parity-20261022/admin-server-tests.log",
+      "sourceSha256": "e5a6e6cbf7425392520ea84873bdd8dcb9d307f24fe3f75d61580f1f1ca10615",
+      "archived": "admin-server-tests.log",
+      "archivedSha256": "5e03b155478d469ba83a7cee9ead987e2100ec07e423eac7a136d7f7ba952419",
+      "normalization": "LF and trailing whitespace only"
+    },
+    {
+      "source": "resources/verification/sample-parity-20261022/admin-lint.log",
+      "sourceSha256": "ba47511d2b47f164c67230016cc0d815104547c04ee6efed9641901e9828d6d4",
+      "archived": "admin-lint.log",
+      "archivedSha256": "1be6511ac6255f9212710a2ab52a4816004700512d96e4e9bba06513d061fa04",
+      "normalization": "LF and trailing whitespace only"
+    },
+    {
+      "source": "resources/verification/sample-parity-20261022/admin-build-resume.log",
+      "sourceSha256": "1c6c0c75e53914dfdc8a66781798185efd0d35fcc3389b51f5748b12f8626208",
+      "archived": "admin-build-resume.log",
+      "archivedSha256": "9439bf49c07325f6b8785e5278053320b0a7e719baf6af91d703ba732821c0b6",
+      "normalization": "LF and trailing whitespace only"
+    },
+    {
+      "source": "resources/verification/sample-parity-20261022/debug-final.log",
+      "sourceSha256": "e036d9fc8a1f7c14dcbe68e79d6da9df8ce55981a4e9c9a07e88f5ddee93e7d6",
+      "archived": "debug-final.log",
+      "archivedSha256": "e966e72234eec7d3a293521f868a2431a978ee2512cdbd318585f9625280e20d",
+      "normalization": "LF and trailing whitespace only"
+    },
+    {
+      "source": "resources/verification/sample-parity-20261022/debug-resume.log",
+      "sourceSha256": "763fabbaf3f2d3a1f241805ae84b7934f2f557e0af3a565d3b7bd85d925187cc",
+      "archived": "debug-resume.log",
+      "archivedSha256": "6b6dbdc4622aed27974fed94a1807e80363e04eee6eaf55285c1dd9829cad4d4",
+      "normalization": "LF and trailing whitespace only"
+    },
+    {
+      "source": "resources/verification/sample-parity-20261022/debug-compat-resume.log",
+      "sourceSha256": "e6470c06b274ac87f691dbc65deee51466df23a1c02da5212eb003e2762914ae",
+      "archived": "debug-compat-resume.log",
+      "archivedSha256": "68742bad92965afec499768aa469bf5ed878264364a201e4daadef2893928430",
+      "normalization": "LF and trailing whitespace only"
+    },
+    {
+      "source": "resources/verification/sample-parity-20261022/debug-assemble-resume.log",
+      "sourceSha256": "5a24f94cdf28701997ff0151796acd52b70a827f78a0242558442276af1b88cf",
+      "archived": "debug-assemble-resume.log",
+      "archivedSha256": "7d81e8c3c72da785869687461f26431679fb5fbfeb91e637462015e3439c7e20",
+      "normalization": "LF and trailing whitespace only"
+    },
+    {
+      "source": "resources/verification/sample-parity-20261022/debug-http-resume.log",
+      "sourceSha256": "fcf8cf8f64fe96d77d7b9e375482d65620119b6fbcedf003578662060cce61ac",
+      "archived": "debug-http-resume.log",
+      "archivedSha256": "907f4d4d8e5820171ab23db6263fb2affd18c82ca37ca3fa35c366b39504c683",
+      "normalization": "LF and trailing whitespace only"
+    },
+    {
+      "source": "resources/verification/sample-parity-20261022/debug-compat-remaining.log",
+      "sourceSha256": "8817ac041a558ff309cb5c6dd38261aaaa78b0c186884cbc42c97160cb169607",
+      "archived": "debug-compat-remaining.log",
+      "archivedSha256": "7f09b596ff69c9951b281ae520074c44c6cc277d030baef28445df3995df82c4",
+      "normalization": "LF and trailing whitespace only"
+    },
+    {
+      "source": "resources/verification/sample-parity-20261022/debug-style-resume.log",
+      "sourceSha256": "0ab88b2b84c750c86caf87d4a48d04ff890c31ab44cfea1be5cea12566f5f169",
+      "archived": "debug-style-resume.log",
+      "archivedSha256": "af9717003f50ce2505602cb425c42536fa8d4554ce9898978eb0a0e3da35ce88",
+      "normalization": "LF and trailing whitespace only"
+    },
+    {
+      "source": "resources/verification/sample-parity-20261022/debug-caps-corrected.log",
+      "sourceSha256": "025ac405667a4a20f22d06cb5b2d349051d0d64101749b4916f4c2285b7bfee4",
+      "archived": "debug-caps-corrected.log",
+      "archivedSha256": "f8e38ea2c0c674c4c9d35f2c9b118b0e49101bbff49ed4d2532ca5a138e38246",
+      "normalization": "LF and trailing whitespace only"
+    },
+    {
+      "source": "resources/verification/sample-parity-20261022/release-final-resume.log",
+      "sourceSha256": "f4e39fd9d7942c44c3d86975032f778e87bf06df7e242e9577a4fc7ee6dd59e6",
+      "archived": "release-final-resume.log",
+      "archivedSha256": "c9e3fa72b56d52c71eedfa3eeac57853aeabd27be7ba1059c61bcee80ba37cfe",
+      "normalization": "LF and trailing whitespace only"
+    },
+    {
+      "source": "resources/verification/sample-parity-20261022/release-marker-resume.log",
+      "sourceSha256": "035aa5ab23713942153c24eec43bb589f9ff527810c8397e65a9c848ad601333",
+      "archived": "release-marker-resume.log",
+      "archivedSha256": "2fdceef43f994ac193f2f4a5e77444cdd4ad4fb676d719778135a2237c90f094",
+      "normalization": "LF and trailing whitespace only"
+    },
+    {
+      "source": "resources/verification/sample-parity-20261022/release-caps-corrected.log",
+      "sourceSha256": "4b492503fab96fc995ed4cc0743ab5a11505eca8cbeeb55c0d1ae04d5c78bb77",
+      "archived": "release-caps-corrected.log",
+      "archivedSha256": "260d4dd7593af2ac37a7e490500b67ffac52ca91b1ff1cbaf30e658f652f02bf",
+      "normalization": "LF and trailing whitespace only"
+    },
+    {
+      "source": "resources/verification/sample-parity-20261022/server-caps-corrected.log",
+      "sourceSha256": "5e46876a13c250d1629051f05c5866dc65017c25b2ff5632d72b1ccdabb1aff8",
+      "archived": "server-caps-corrected.log",
+      "archivedSha256": "1cfb759b7de6ea70793331435b14bf8cae8d8e802d0705eaab019a7748bbbcd9",
+      "normalization": "LF and trailing whitespace only"
+    },
+    {
+      "source": "resources/verification/sample-parity-20261022/caps-clippy-corrected.log",
+      "sourceSha256": "9080cddd4241bcd128f754b3276b2161cfa8fc76ba52c2f7517851da1810fb5e",
+      "archived": "caps-clippy-corrected.log",
+      "archivedSha256": "6a1c377b2dadf54faead440cdcb9ec600f40961248dbaf9ba582eec269c92a28",
+      "normalization": "LF and trailing whitespace only"
+    },
+    {
+      "source": "resources/verification/sample-parity-20261022/analyze.py",
+      "sourceSha256": "d85bd8059527af8d8e0854a327112daf5c593d531e74f7e090e4225c8cf90ad2",
+      "archived": "analyze.py",
+      "archivedSha256": "d85bd8059527af8d8e0854a327112daf5c593d531e74f7e090e4225c8cf90ad2",
+      "normalization": "LF and trailing whitespace only"
+    },
+    {
+      "source": "resources/verification/sample-parity-20261022/analyze-controls.py",
+      "sourceSha256": "9759a455b989bd974b9eff047128d0bad914bbad814e0217fc8bf5d898565ae4",
+      "archived": "analyze-controls.py",
+      "archivedSha256": "9759a455b989bd974b9eff047128d0bad914bbad814e0217fc8bf5d898565ae4",
+      "normalization": "LF and trailing whitespace only"
+    },
+    {
+      "source": "resources/verification/sample-parity-20261022/local-matrix.mjs",
+      "sourceSha256": "d50c996aca78e467c533687eae69e57cbcc2a3b0d0dbd6a4037b4597fbc410cf",
+      "archived": "local-matrix.mjs",
+      "archivedSha256": "d50c996aca78e467c533687eae69e57cbcc2a3b0d0dbd6a4037b4597fbc410cf",
+      "normalization": "LF and trailing whitespace only"
+    },
+    {
+      "source": "resources/verification/sample-parity-20261022/local-final-refresh.mjs",
+      "sourceSha256": "45992f896e29f801b364978eb8ea69556b50c52f9da59d3477ea8d702bdb25fe",
+      "archived": "local-final-refresh.mjs",
+      "archivedSha256": "45992f896e29f801b364978eb8ea69556b50c52f9da59d3477ea8d702bdb25fe",
+      "normalization": "LF and trailing whitespace only"
+    },
+    {
+      "source": "resources/verification/sample-parity-20261022/local-caps-refresh.mjs",
+      "sourceSha256": "ae2691f1e27a8ab4b4003c700ec3aba40b924b9c23b2ca4ccde9c260606a7f53",
+      "archived": "local-caps-refresh.mjs",
+      "archivedSha256": "ae2691f1e27a8ab4b4003c700ec3aba40b924b9c23b2ca4ccde9c260606a7f53",
+      "normalization": "LF and trailing whitespace only"
+    },
+    {
+      "source": "resources/verification/sample-parity-20261022/local-controls.mjs",
+      "sourceSha256": "6ccd178515e0bee244cb9ab4452a7e6083695a0e34333ebee93253499bca3b73",
+      "archived": "local-controls.mjs",
+      "archivedSha256": "6ccd178515e0bee244cb9ab4452a7e6083695a0e34333ebee93253499bca3b73",
+      "normalization": "LF and trailing whitespace only"
+    },
+    {
+      "source": "resources/verification/sample-parity-20261022/summarize-gates.mjs",
+      "sourceSha256": "9111bd84738ae4872aa6e36250a077c0d1d20111c5f266a9e77869e21779352c",
+      "archived": "summarize-gates.mjs",
+      "archivedSha256": "9111bd84738ae4872aa6e36250a077c0d1d20111c5f266a9e77869e21779352c",
+      "normalization": "LF and trailing whitespace only"
+    },
+    {
+      "source": "resources/verification/sample-parity-20261022/input-manifest.mjs",
+      "sourceSha256": "0d502c9ad7e5bb5ccf4c2dbbe596c22aa02f238056d660a71dd5686b5d769a79",
+      "archived": "input-manifest.mjs",
+      "archivedSha256": "0d502c9ad7e5bb5ccf4c2dbbe596c22aa02f238056d660a71dd5686b5d769a79",
+      "normalization": "LF and trailing whitespace only"
+    }
+  ],
+  "rawResponses": [
+    {
+      "file": "resources/verification/sample-parity-20261022/baseline.json",
+      "sha256": "1b0fea94ef3a828df45308c134869b6db73cd9956ab265629f5228b83723f7dd"
+    },
+    {
+      "file": "resources/verification/sample-parity-20261022/after-local.json",
+      "sha256": "a91fcf058497d985d4a043b248fb7e8ddacc6cf8540c8e0dd075cab5d4b50e29"
+    },
+    {
+      "file": "resources/verification/sample-parity-20261022/controls-after.json",
+      "sha256": "83d691dcf142cd58e65eb1002822d4a41a2bc5fcef5ffcefbc52e28dffe23676"
+    }
+  ],
+  "files": [
+    {
+      "file": ".gitattributes",
+      "sha256": "c089985639038cc07dc37c07a8d0d543df7ddf9b1873a948000494a6e230530d"
+    },
+    {
+      "file": "RESULT.ko.md",
+      "sha256": "a99daa5357a2e60822a21674d1e83f92ef652400c9c79b1263617dab1ccb388f"
+    },
+    {
+      "file": "admin-build-resume.log",
+      "sha256": "9439bf49c07325f6b8785e5278053320b0a7e719baf6af91d703ba732821c0b6"
+    },
+    {
+      "file": "admin-lint.log",
+      "sha256": "1be6511ac6255f9212710a2ab52a4816004700512d96e4e9bba06513d061fa04"
+    },
+    {
+      "file": "admin-server-tests.log",
+      "sha256": "5e03b155478d469ba83a7cee9ead987e2100ec07e423eac7a136d7f7ba952419"
+    },
+    {
+      "file": "admin-tests.log",
+      "sha256": "f89b99d45fbe4b3c8a1c8074a729400c7fdc1b5076641ff542049bb148c284e0"
+    },
+    {
+      "file": "admin-unsandboxed-resume.log",
+      "sha256": "e0dae216383de2941309bfd02bc51522423cb7d21e78593c4944cbafe9a669a7"
+    },
+    {
+      "file": "analysis.json",
+      "sha256": "b52c67683966bc04c0908fa58e5fa47010df0bfb048482a560c58941fa89ef03"
+    },
+    {
+      "file": "analyze-controls.py",
+      "sha256": "9759a455b989bd974b9eff047128d0bad914bbad814e0217fc8bf5d898565ae4"
+    },
+    {
+      "file": "analyze.py",
+      "sha256": "d85bd8059527af8d8e0854a327112daf5c593d531e74f7e090e4225c8cf90ad2"
+    },
+    {
+      "file": "caps-clippy-corrected.log",
+      "sha256": "6a1c377b2dadf54faead440cdcb9ec600f40961248dbaf9ba582eec269c92a28"
+    },
+    {
+      "file": "checkpoint.json",
+      "sha256": "41699ab49eff3d33872e433f85492ee7fe9b70ef3fe220097e0f9433e4845063"
+    },
+    {
+      "file": "cleanup.json",
+      "sha256": "f195decc447c5d998ca892f7b0d6f1af599adc0bdedc7fab55da935281a06886"
+    },
+    {
+      "file": "controls-analysis.json",
+      "sha256": "9c72b99f1c4d230fdfa8fec5e49cc012d6f74a314c2b5afd99d7f271e4c9ff48"
+    },
+    {
+      "file": "debug-assemble-resume.log",
+      "sha256": "7d81e8c3c72da785869687461f26431679fb5fbfeb91e637462015e3439c7e20"
+    },
+    {
+      "file": "debug-caps-corrected.log",
+      "sha256": "f8e38ea2c0c674c4c9d35f2c9b118b0e49101bbff49ed4d2532ca5a138e38246"
+    },
+    {
+      "file": "debug-compat-remaining.log",
+      "sha256": "7f09b596ff69c9951b281ae520074c44c6cc277d030baef28445df3995df82c4"
+    },
+    {
+      "file": "debug-compat-resume.log",
+      "sha256": "68742bad92965afec499768aa469bf5ed878264364a201e4daadef2893928430"
+    },
+    {
+      "file": "debug-final.log",
+      "sha256": "e966e72234eec7d3a293521f868a2431a978ee2512cdbd318585f9625280e20d"
+    },
+    {
+      "file": "debug-http-resume.log",
+      "sha256": "907f4d4d8e5820171ab23db6263fb2affd18c82ca37ca3fa35c366b39504c683"
+    },
+    {
+      "file": "debug-resume.log",
+      "sha256": "6b6dbdc4622aed27974fed94a1807e80363e04eee6eaf55285c1dd9829cad4d4"
+    },
+    {
+      "file": "debug-style-resume.log",
+      "sha256": "af9717003f50ce2505602cb425c42536fa8d4554ce9898978eb0a0e3da35ce88"
+    },
+    {
+      "file": "gates.json",
+      "sha256": "19b0be747961d07451dd40d30fce268156849cbdbedfb54dae227e897e08539a"
+    },
+    {
+      "file": "geotools-3857.log",
+      "sha256": "13d6ab8fbb64aef2db353f4c6cc0adf3f7baf3a2f636ae75435eef45e6a6aa8e"
+    },
+    {
+      "file": "geotools-local-transform.log",
+      "sha256": "f467525e47bd3009c41154cf81e00e347b84b86e176aca05516cbdc1f8fe0f12"
+    },
+    {
+      "file": "input-manifest.json",
+      "sha256": "c3779b1af17abfcf1c8623ce878f3a6a33cfb2cc0991ed1eedb95a3dde109976"
+    },
+    {
+      "file": "input-manifest.mjs",
+      "sha256": "0d502c9ad7e5bb5ccf4c2dbbe596c22aa02f238056d660a71dd5686b5d769a79"
+    },
+    {
+      "file": "korea-overview-map-native.png",
+      "sha256": "710761b748d2b5a6c7fa39f4de51973f2094fbdc497ee3c32d86550178d144fb"
+    },
+    {
+      "file": "korea-overview-map-reference.png",
+      "sha256": "639e2ec9eec86c5753d90f500d6f9ee02c7aa853c3ff511ff10594c400e4f025"
+    },
+    {
+      "file": "local-caps-refresh.mjs",
+      "sha256": "ae2691f1e27a8ab4b4003c700ec3aba40b924b9c23b2ca4ccde9c260606a7f53"
+    },
+    {
+      "file": "local-controls.mjs",
+      "sha256": "6ccd178515e0bee244cb9ab4452a7e6083695a0e34333ebee93253499bca3b73"
+    },
+    {
+      "file": "local-final-refresh.mjs",
+      "sha256": "45992f896e29f801b364978eb8ea69556b50c52f9da59d3477ea8d702bdb25fe"
+    },
+    {
+      "file": "local-matrix.mjs",
+      "sha256": "d50c996aca78e467c533687eae69e57cbcc2a3b0d0dbd6a4037b4597fbc410cf"
+    },
+    {
+      "file": "map-default-native.png",
+      "sha256": "a32a9cec227ea476057f86483c032d6da9470179775e9dd8d5fa9ee6473b8397"
+    },
+    {
+      "file": "map-default-reference.png",
+      "sha256": "283aa2fdf872304a620e00ef6980747bea9a6470673f268b716102489b4eb383"
+    },
+    {
+      "file": "map-line-native.png",
+      "sha256": "6c7708cf834b43c9aebd8ec9436ded67dc7683189d83a5cca5b2dae44cf91b29"
+    },
+    {
+      "file": "map-line-reference.png",
+      "sha256": "8f04032f2fd9c290f6c26192e616a764864fe866878f6ff3ffef72a823e42753"
+    },
+    {
+      "file": "ne-coastlines-after.png",
+      "sha256": "991fde169d2a043a6a0de154b9668dc7de687ea72caba38d882778d7f198f92a"
+    },
+    {
+      "file": "ne-coastlines-before.png",
+      "sha256": "3d944591b0875b195cf592dfe12f67e4485fb4bb251af467125a35b7cd9869f4"
+    },
+    {
+      "file": "ne-coastlines-geoserver.png",
+      "sha256": "56e251fb52d47eea57ad798ea865d66b975dba700a9427b2d973f957a38f9e2c"
+    },
+    {
+      "file": "nurc-Img_Sample-after.png",
+      "sha256": "5adda4437baaeae6739255eea5f5617726dfddbf26690eab1bb28e34ee05ce1e"
+    },
+    {
+      "file": "nurc-Img_Sample-before.png",
+      "sha256": "5adda4437baaeae6739255eea5f5617726dfddbf26690eab1bb28e34ee05ce1e"
+    },
+    {
+      "file": "nurc-Img_Sample-geoserver.png",
+      "sha256": "c541b793e0863c84b33a7fca0dff783274ceaf86527d72238aee057cae9db1b8"
+    },
+    {
+      "file": "plan.json",
+      "sha256": "6f5b9d7a680e44bf11e5536e287e2d2c1d6110acae4b8636433e8f4b036dc02e"
+    },
+    {
+      "file": "public-geotools-manifest.json",
+      "sha256": "b446ee45c3e17411ad54980761a587a172636b76fc17ce85d6f37f83ee6baa77"
+    },
+    {
+      "file": "reference-feature-positive-control-map-native.png",
+      "sha256": "a32a9cec227ea476057f86483c032d6da9470179775e9dd8d5fa9ee6473b8397"
+    },
+    {
+      "file": "reference-feature-positive-control-map-reference.png",
+      "sha256": "283aa2fdf872304a620e00ef6980747bea9a6470673f268b716102489b4eb383"
+    },
+    {
+      "file": "reference-raster-provenance.json",
+      "sha256": "36d56861ca3a6fe8ac7d0f2b6d834f57d4a70d443e9ffc0f90badb3696717ee8"
+    },
+    {
+      "file": "release-caps-corrected.log",
+      "sha256": "260d4dd7593af2ac37a7e490500b67ffac52ca91b1ff1cbaf30e658f652f02bf"
+    },
+    {
+      "file": "release-final-resume.log",
+      "sha256": "c9e3fa72b56d52c71eedfa3eeac57853aeabd27be7ba1059c61bcee80ba37cfe"
+    },
+    {
+      "file": "release-marker-resume.log",
+      "sha256": "2fdceef43f994ac193f2f4a5e77444cdd4ad4fb676d719778135a2237c90f094"
+    },
+    {
+      "file": "responses.json",
+      "sha256": "2cd0ca9797517cdc4350ea3808b936b846e03d04369c8d2cb4f36de223524412"
+    },
+    {
+      "file": "sample-provenance.json",
+      "sha256": "c1631ad8899c619a921a5a7f47bf52f37c1045a1334afd19b0224d110d29338b"
+    },
+    {
+      "file": "server-caps-corrected.log",
+      "sha256": "1cfb759b7de6ea70793331435b14bf8cae8d8e802d0705eaab019a7748bbbcd9"
+    },
+    {
+      "file": "sf-restricted-after.png",
+      "sha256": "8a45f7707e76029c4b5c53a6c9beda46190ad0f33f4d8bb84588cdbbacc4f828"
+    },
+    {
+      "file": "sf-restricted-before.png",
+      "sha256": "336354830cae2123026089e77c4e1eddf6cd6b8aca6a3133c350d53b2785e30f"
+    },
+    {
+      "file": "sf-restricted-geoserver.png",
+      "sha256": "6df48d47357347df5b4af10ce69a700350452ca5bc28856bf945c473cc0adfd9"
+    },
+    {
+      "file": "sf-sfdem-after.png",
+      "sha256": "28fa46a4f9d6c794576dc7ba42827790a51df039a1205834acf9f486fbace7b2"
+    },
+    {
+      "file": "sf-sfdem-before.png",
+      "sha256": "1e64694610ca8008ced6b1010312155f4bcb4149efd123473672ce1ab9599eae"
+    },
+    {
+      "file": "sf-sfdem-geoserver.png",
+      "sha256": "c9e8ecf67a3288071b26304f02c1c5f74d585c8da5189e442bedb6ee5bb20249"
+    },
+    {
+      "file": "summarize-gates.mjs",
+      "sha256": "9111bd84738ae4872aa6e36250a077c0d1d20111c5f266a9e77869e21779352c"
+    },
+    {
+      "file": "topp-states-after.png",
+      "sha256": "ffa4eb2fd4e7eb0f92e8d1f87f42454cb7c7610b27f1ac9c6b8b16e38f6ecdbd"
+    },
+    {
+      "file": "topp-states-before.png",
+      "sha256": "fe0880205b76080df050f62f45fb6db26cc5d17f7b28891aa15d2b64b83fd968"
+    },
+    {
+      "file": "topp-states-geoserver.png",
+      "sha256": "1fab96a9227b48464e4dba0a1a6797c89f46f1180c0dbf75be9e7475a55deb7a"
+    },
+    {
+      "file": "user-geoserver-position-map-native.png",
+      "sha256": "f43b635b8d46cbc65cc4c60cea02402dfa78694941b3a3053ccb68395ef8b41c"
+    },
+    {
+      "file": "user-geoserver-position-map-reference.png",
+      "sha256": "0fd4c89bd356464542c2546c71900382c7fed9f739dc3872e97a95f652772a9e"
+    },
+    {
+      "file": "user-tastegeo-position-map-native.png",
+      "sha256": "9bd18681b5e0f05cb915bf9128916f699e3c3725b91bdedf3a2b15c69c955941"
+    },
+    {
+      "file": "user-tastegeo-position-map-reference.png",
+      "sha256": "ce8f65df59fa736f057cbe0fe7262d989c4d4a4a802a738a38d5a5883e9d27df"
+    }
+  ]
+}

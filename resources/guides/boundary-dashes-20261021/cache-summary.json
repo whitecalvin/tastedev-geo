@@ -1,0 +1,9 @@
+{
+  "State": "RESTORED_NORMAL_DIRECTORY_TEMP_DUPLICATE_REMOVED",
+  "Path": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\target\\debug\\incremental",
+  "RestoredFiles": 21039,
+  "RestoredBytes": 8436815518.0,
+  "Preservation": "Every staged file SHA256 was verified before same-volume atomic directory rename; post-restore lengths checked; no Geo compiler active",
+  "OlderCacheSessions": "5 separate original sessions remain preserved on C; configuration validity unclassified; no duplicate shared cleanup",
+  "ArchiveManifest": "cache-relocation.json"
+}

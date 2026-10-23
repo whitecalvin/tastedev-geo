@@ -1,0 +1,10 @@
+
+running 6 tests
+test bounded_evidence_file::tests::rejects_same_byte_path_replacement_during_digest ... ok
+test bounded_evidence_file::tests::rejects_same_byte_path_replacement_during_intake ... ok
+test bounded_evidence_file::tests::verified_writer_rejects_path_replacement_without_deleting_replacement ... ok
+test bounded_evidence_file::tests::verified_writer_rejects_a_symlinked_output_directory ... ok
+test bounded_evidence_file::tests::rejects_evidence_below_a_symlinked_directory ... ok
+test bounded_evidence_file::tests::rejects_a_symlink_even_when_its_target_is_a_valid_regular_file ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 79 filtered out; finished in 0.09s

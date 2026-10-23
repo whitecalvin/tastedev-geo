@@ -1,0 +1,11 @@
+{
+  "at": "2026-10-22T12:49:48.884428+00:00",
+  "exitCodes": {
+    "debug-final-current.log": 0,
+    "release-final-current.log": 0,
+    "release-label-order.log": 0,
+    "debug-label-server-map.log": 0,
+    "clippy-label-order.log": 0,
+    "release-build-label-order.log": 0
+  }
+}

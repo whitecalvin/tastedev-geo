@@ -1,0 +1,3583 @@
+{
+  "at": "2026-10-22T05:44:36.434Z",
+  "head": "9f4c7fc89c1dd4b35089bc47e13f014b4651ef12",
+  "source": [
+    {
+      "file": "Cargo.lock",
+      "sha256": "b0e22e33c1c4e13a8e7c43e0e88377535f8d643d4e9c366175a16850d2d5d81c"
+    },
+    {
+      "file": "Cargo.toml",
+      "sha256": "c47e4783e83d09cb9952430ececab9a2afbb698a77f57e4e755588ad598302bf"
+    },
+    {
+      "file": "apps/admin/app/admin/catalog/coverage-stores/page.tsx",
+      "sha256": "33bbf3c6f7fe7130af20d42c04688211b1509233b141d7eb06148c93a6c27ff1"
+    },
+    {
+      "file": "apps/admin/app/admin/catalog/coverages/page.tsx",
+      "sha256": "21e06dc63da952a51bb6eaab91ef3a6caf226258aba65938a6b903729b625319"
+    },
+    {
+      "file": "apps/admin/app/admin/catalog/datastores/page.tsx",
+      "sha256": "5a7d764d2276249bad52a72a73de8afd596785918be532ca6ca5afae86b49609"
+    },
+    {
+      "file": "apps/admin/app/admin/catalog/extract/page.tsx",
+      "sha256": "42f733334a7232df86f991649d02f2e5b573120b7f12c25f8c70898fa822541f"
+    },
+    {
+      "file": "apps/admin/app/admin/catalog/feature-types/page.tsx",
+      "sha256": "056f1f3f3d004311c5f442497f13d81088027d5fb9b62be26e1afec997d77e29"
+    },
+    {
+      "file": "apps/admin/app/admin/catalog/global-layer-groups/page.tsx",
+      "sha256": "8f93c50da2c10d7b1fc0a1d4e162e6a3ca7e0b7e4e1fdf954f4cd9af175b201e"
+    },
+    {
+      "file": "apps/admin/app/admin/catalog/global-styles/page.tsx",
+      "sha256": "5a00203b403d7b293bcacdeef5ebe34294ab600d47cc682cdacc32b3fe7f41f8"
+    },
+    {
+      "file": "apps/admin/app/admin/catalog/layer-groups/page.tsx",
+      "sha256": "39b181d05bf2a5418488bd91a106a61ca342ceb739e0ed904e59844ecd7daebe"
+    },
+    {
+      "file": "apps/admin/app/admin/catalog/layers/page.tsx",
+      "sha256": "7acadbc272e4dd7f6d07f1a4e4395663727057c55543ad6f4263f08d287f1b04"
+    },
+    {
+      "file": "apps/admin/app/admin/catalog/layers/view/page.tsx",
+      "sha256": "5c2eb939ec72732ed1cde5bf17ee4cfe2ba300b9966d30a6d79b00d8794058a8"
+    },
+    {
+      "file": "apps/admin/app/admin/catalog/namespaces/page.tsx",
+      "sha256": "17c893c6e47f24f5cdb11f1b26bda45dc49824b108252715bbd9b42cda62c637"
+    },
+    {
+      "file": "apps/admin/app/admin/catalog/new-store/page.tsx",
+      "sha256": "24bba402f1174083cd0f84fd71f25a64872c4c3a58d440959f8804c83de69d09"
+    },
+    {
+      "file": "apps/admin/app/admin/catalog/publish/page.tsx",
+      "sha256": "b8e61c078953533a4f3d5d79bb1cce5f2fb180f265f6d257e1b37ac7e2b77cd2"
+    },
+    {
+      "file": "apps/admin/app/admin/catalog/styles/edit/page.tsx",
+      "sha256": "f349e26c0a3188a5c0633a3011c65129e9c5b95afc86de7b6d1fdd9759e2688e"
+    },
+    {
+      "file": "apps/admin/app/admin/catalog/styles/page.tsx",
+      "sha256": "59d631a89aac53ca6bca9b437ccb36b54f00eaaf3fe7cb4f8d115821784b4911"
+    },
+    {
+      "file": "apps/admin/app/admin/catalog/upload/page.tsx",
+      "sha256": "93c3af035ac1f5be031db98f5e98273556f173ad9453f714267351f21217b181"
+    },
+    {
+      "file": "apps/admin/app/admin/catalog/workspaces/[workspace]/page.tsx",
+      "sha256": "da4f584c8febdecb782dab4e38dca7cee1ce7612bb5d17600138ce40d395c7d8"
+    },
+    {
+      "file": "apps/admin/app/admin/catalog/workspaces/page.tsx",
+      "sha256": "d92c196c2e109daa4382a1a450c945cdf2c46c724360bf0533d8d4788356c643"
+    },
+    {
+      "file": "apps/admin/app/admin/dashboard/page.tsx",
+      "sha256": "8a7948cdd12998ab3575df7ab93d351922f06bd13ba57744cb21c9eab153c788"
+    },
+    {
+      "file": "apps/admin/app/admin/help/page.tsx",
+      "sha256": "6757c3cec3a8fb7cbb30e819fc6b78c8fd074095fed6f025ef4814382b262f7c"
+    },
+    {
+      "file": "apps/admin/app/admin/help/rest-api/page.tsx",
+      "sha256": "bcb1dd93a10496c86bf5df8112e905ebe6f53f10b19dbab96b9b33177223c2d5"
+    },
+    {
+      "file": "apps/admin/app/admin/layout.tsx",
+      "sha256": "cf91adfdec6fced919a03fff47ebce2b51bdad2d53aed0449cf5a03af0e2b9fd"
+    },
+    {
+      "file": "apps/admin/app/admin/map-preview/page.tsx",
+      "sha256": "5805937cf7a4bbe664bbe3c1352f7844c3bfb2071fee1d1473c3f7398e3ee291"
+    },
+    {
+      "file": "apps/admin/app/admin/page.tsx",
+      "sha256": "01a42fe3c21b250b95a5e7b2a73a169756775928db941110162c31ec4d0d6cce"
+    },
+    {
+      "file": "apps/admin/app/admin/servers/compare/page.tsx",
+      "sha256": "fd70c0b704fac2cdbbbed01622b810ad41d542930bce6b6f6588ca10b22b0528"
+    },
+    {
+      "file": "apps/admin/app/admin/servers/migration/page.tsx",
+      "sha256": "e1492ba35003182f3d07f779f90bc2dc8c401e12b998e4e463886ad629006513"
+    },
+    {
+      "file": "apps/admin/app/admin/servers/page.tsx",
+      "sha256": "46a8eef00a868162574d38e2787f31ca1e1d5acda2fad63ee165e938986dd83a"
+    },
+    {
+      "file": "apps/admin/app/admin/servers/view/page.tsx",
+      "sha256": "fdbd4ec1e614a871f4b7cbd4de22ab316bf042c4edc54bc3a12e248d22f33f46"
+    },
+    {
+      "file": "apps/admin/app/admin/services/ogc/page.tsx",
+      "sha256": "5a4e9728d3debe340a68fb6dab8248694a293c19c45a64c272d96476aaeb18d6"
+    },
+    {
+      "file": "apps/admin/app/admin/services/wcs/page.tsx",
+      "sha256": "b77c06a5e9a8a17604ac8be30a19742d79caf837ed44d5197e7324cf025c678d"
+    },
+    {
+      "file": "apps/admin/app/admin/services/wfs/page.tsx",
+      "sha256": "2b733577085bf1002234333e57e43d9232e1860a579bb9cdf2419d1b764cc926"
+    },
+    {
+      "file": "apps/admin/app/admin/services/wms/page.tsx",
+      "sha256": "36b998541fd45fa1a02d797afc630dbc62fb083462fc068ea4556a0eaee42685"
+    },
+    {
+      "file": "apps/admin/app/admin/services/wmts/page.tsx",
+      "sha256": "0daae1aa99dea5bc8c283db563b0745aefa27efe9bc982f8cfa7e14eb7b96546"
+    },
+    {
+      "file": "apps/admin/app/admin/services/wps/page.tsx",
+      "sha256": "847579c2a7deb57b2392c3a2dfee8950d5e22730ff5d2db314c4e3192af02b4e"
+    },
+    {
+      "file": "apps/admin/app/admin/system/account/page.tsx",
+      "sha256": "23314109582242d762ac7e2b53ead84fbf5f2f9bad15ed1f96fff1e8a02516a0"
+    },
+    {
+      "file": "apps/admin/app/admin/system/alerts/page.tsx",
+      "sha256": "129b5dba427d0f77f13976e5a0044c714bffa3269f940cbe2fab58ced472c399"
+    },
+    {
+      "file": "apps/admin/app/admin/system/audit/page.tsx",
+      "sha256": "8660ba8bd3ce0aa48d913c60f6d04dc9a0ffa8c1eb6523c688f26c3175a013b2"
+    },
+    {
+      "file": "apps/admin/app/admin/system/backup/page.tsx",
+      "sha256": "fdb800fffe51362df433ba1e3711138b35db1f8ea30692899d4bc9fd32c9c5d2"
+    },
+    {
+      "file": "apps/admin/app/admin/system/logging/page.tsx",
+      "sha256": "94a4a7bb76ab483070dfea97b3eb266b00eaea83fbd634f44f0b95b8ca5f9377"
+    },
+    {
+      "file": "apps/admin/app/admin/system/logs/page.tsx",
+      "sha256": "13cec0b9e0ae29de8c62cb840f030e2e0cd99927b696d042661683edae2bde34"
+    },
+    {
+      "file": "apps/admin/app/admin/system/monitor/page.tsx",
+      "sha256": "2464026b544ec8a417843a0458d6b56d9301ef080fcfb56a5b8cf06a10794636"
+    },
+    {
+      "file": "apps/admin/app/admin/system/operations/page.tsx",
+      "sha256": "f9761900ebb98ec9a452999e771decced42966634ef15bff5dbdc58643fa2b45"
+    },
+    {
+      "file": "apps/admin/app/admin/system/security/page.tsx",
+      "sha256": "1de5e12c46ff2d38eb6bfb5272b1db521531eb187f9ccf80c97fc20b7a74f5e4"
+    },
+    {
+      "file": "apps/admin/app/admin/system/settings/page.tsx",
+      "sha256": "5a5641b33162746aefff4c0ae2f0aba7e369a0eeed3d39f5f35317a7cbf6dcf7"
+    },
+    {
+      "file": "apps/admin/app/admin/system/status/page.tsx",
+      "sha256": "aee26a0d99dcf899f5bdce229d3455ce3300bcce116240cd9f4592e1616623be"
+    },
+    {
+      "file": "apps/admin/app/admin/system/users/page.tsx",
+      "sha256": "eaa2c0e420e4a500df02bf6e25fc87a83d43340dbfacefb4eee6d76e96b7dd53"
+    },
+    {
+      "file": "apps/admin/app/admin/tile-cache/page.tsx",
+      "sha256": "ffd69db91b30a5cd6328ab12b609417a19508bd5dc332328381365692be20b10"
+    },
+    {
+      "file": "apps/admin/app/admin/workspace/page.tsx",
+      "sha256": "6a4c684ad7d10b05cc8acf62f8d1eea5f2896d2e15158f1e74da5222ef91d78d"
+    },
+    {
+      "file": "apps/admin/app/api/alerts/route.ts",
+      "sha256": "8edb9c5b8392307882d143b927816e50851a479ec557541509eb5b0ac3eb9674"
+    },
+    {
+      "file": "apps/admin/app/api/alerts/test/route.ts",
+      "sha256": "880a7943516b8b5887d36f9995f01f32ff83501b1f119a092166327c224a14ae"
+    },
+    {
+      "file": "apps/admin/app/api/announcements/image/route.ts",
+      "sha256": "8c23a0f12149e01a6a8ca30229cebb4eb5bd772f79a7e815b881cdd60f1a9223"
+    },
+    {
+      "file": "apps/admin/app/api/announcements/route.ts",
+      "sha256": "6fa763922fb2612f1cab63fe17a8623f41b2606065533b5803236767fe387405"
+    },
+    {
+      "file": "apps/admin/app/api/audit/route.ts",
+      "sha256": "8ae6d8a8732ba421b4b9a38e253decd6308c72e593d5c7b3f512d47ccf34df2c"
+    },
+    {
+      "file": "apps/admin/app/api/auth/identity/route.ts",
+      "sha256": "a941b59d0b54e70eaf302eeeaccd752da395e3a4b3f00e6e78097f92c80979ec"
+    },
+    {
+      "file": "apps/admin/app/api/auth/login/route.ts",
+      "sha256": "ce58940195eb510081517e242cf2571f7882c87ce42f29d4f8dc92a0bd38a8ef"
+    },
+    {
+      "file": "apps/admin/app/api/auth/logout/route.ts",
+      "sha256": "cff2a09da11453a68a49f22baefa40e2152353bb834a42610423e2136de525e7"
+    },
+    {
+      "file": "apps/admin/app/api/auth/oidc/callback/route.ts",
+      "sha256": "dc102c4ad8d59c7e80fab7040f3e8578d1c06e6094d6a278c96e2cae3745484d"
+    },
+    {
+      "file": "apps/admin/app/api/auth/oidc/start/route.ts",
+      "sha256": "145151c73afe99e0d6a6a7c5ec14ab67742bdb1c454a1b04e4675c52d373b321"
+    },
+    {
+      "file": "apps/admin/app/api/auth/password/route.ts",
+      "sha256": "eeacaf447fc75520d5e7efd6b22b8bdba74960e27c3d183df8036699a1af3220"
+    },
+    {
+      "file": "apps/admin/app/api/bundle/export/route.ts",
+      "sha256": "05aba9fa028ad3dd311f6da16f629fb7e08c7b7ba15dc0a9de8f6be3426f3f72"
+    },
+    {
+      "file": "apps/admin/app/api/bundle/import/route.ts",
+      "sha256": "979d993f215ea65d0bce2922917f618603d8e865828c575dfa3b51a64c631b15"
+    },
+    {
+      "file": "apps/admin/app/api/bundle/snapshots/[id]/diff/route.ts",
+      "sha256": "4eab4d160d7cb54ac75236b9ee5b3adbc8725a57cfb2e5dfa9037774eefe7a0f"
+    },
+    {
+      "file": "apps/admin/app/api/bundle/snapshots/[id]/route.ts",
+      "sha256": "22413d069df7b9bcafa8f22cf0c4d45f2295e7f5ef79fb8533bed776708c503f"
+    },
+    {
+      "file": "apps/admin/app/api/bundle/snapshots/[id]/undo/route.ts",
+      "sha256": "4f4667d17142f7184df4daa0865c54cf76f611641f55f7cacb35032fbccee28c"
+    },
+    {
+      "file": "apps/admin/app/api/bundle/snapshots/route.ts",
+      "sha256": "e1b3f351dcef4793036f4a48ff63f1bed908e2f874ba4c6d6ed9a2a29f9b4ef7"
+    },
+    {
+      "file": "apps/admin/app/api/compare/layer/route.ts",
+      "sha256": "5431d6d62c4471310d2bd99223d3c8ff5838c6939c25f97e214c3e15125a1e7c"
+    },
+    {
+      "file": "apps/admin/app/api/compare/layers/route.ts",
+      "sha256": "f49a615f46f6b61c510aaa2c7514877ea768fa0eaf6f048741090acf08406ba9"
+    },
+    {
+      "file": "apps/admin/app/api/compare/map/route.ts",
+      "sha256": "7195ecfff920c674f0f85635cc2308f10ffa6d9fdc84ce08e8442a4c4cc84b0a"
+    },
+    {
+      "file": "apps/admin/app/api/health/live/route.ts",
+      "sha256": "63242eb9763460ad47a2d69c61f33221b509d265ba3a53749117b420f5811adc"
+    },
+    {
+      "file": "apps/admin/app/api/health/ready/route.ts",
+      "sha256": "8a117a8b482a203802662f9ccf8c89abb1da4ba494bdc7fbb4bb75c7a0ba6462"
+    },
+    {
+      "file": "apps/admin/app/api/health/route.ts",
+      "sha256": "731ae5e87e8bae0fdb1d3272358da418bc12b02a4195f51c242b262ce6a620e8"
+    },
+    {
+      "file": "apps/admin/app/api/help/publication/route.ts",
+      "sha256": "08811be994a82c476386395e920e02d1be4ece4224b432e811ff260e09943b2a"
+    },
+    {
+      "file": "apps/admin/app/api/help/rest-test/route.ts",
+      "sha256": "437c39441b169aabca088e12dccd5d66b0de247a73a83d07313cf98aacf1654c"
+    },
+    {
+      "file": "apps/admin/app/api/migration/rest/route.ts",
+      "sha256": "3e5ea03fd38101f8a3c166c1557387996cb03d5c5e7feb24a0b641b83ef09331"
+    },
+    {
+      "file": "apps/admin/app/api/servers/[id]/copy/route.ts",
+      "sha256": "7fb58c68ccf3a257867abf226b6f0f915405f3d57b23c3ff20a84e387bcbdf97"
+    },
+    {
+      "file": "apps/admin/app/api/servers/[id]/route.ts",
+      "sha256": "6c56f6bd9d37009d5b5d0bb3fdd39de96acdbd3d6a0b9dc21bc6eac6c16824fb"
+    },
+    {
+      "file": "apps/admin/app/api/servers/[id]/tree/route.ts",
+      "sha256": "fa09faaab2efeea9339a90e51933bb8ab51f35413776247b7f5e06b99e14002e"
+    },
+    {
+      "file": "apps/admin/app/api/servers/route.ts",
+      "sha256": "f1a5a016874d9c141e9ce23489364a346be9d62dd5c3b83f48f08e7130326342"
+    },
+    {
+      "file": "apps/admin/app/api/servers/select/route.ts",
+      "sha256": "2d18dbd99244a593f65a9acf8028598a72f0b317133f37ef8e3717cbe7710a37"
+    },
+    {
+      "file": "apps/admin/app/api/servers/test/route.ts",
+      "sha256": "e5d2a73bc96607367e8a08d00c29987206744020585bf7e913ab88529eeba185"
+    },
+    {
+      "file": "apps/admin/app/api/system/diagnostics/route.ts",
+      "sha256": "a357644172be5911997ca2d22b52d60cf7d9549f49270fd89a221ee036c91456"
+    },
+    {
+      "file": "apps/admin/app/api/system/service/route.ts",
+      "sha256": "8310ec54da1dda7d6772b56f2d45baa064dd034ee55a6b1bb86fa391ca945d80"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/catalog/[resource]/[name]/route.ts",
+      "sha256": "6dd9ab8db7c0f72e6304dc32c691609b661c99bf38167751f369dc52538eb314"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/catalog/[resource]/route.ts",
+      "sha256": "ac626abff337252b5c008ae7767bc6a936bef519ca97efaaf96f9286cf0a7b1f"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/catalog/sqlview-preview/route.ts",
+      "sha256": "ec82218e7e354f7b2220ecc7235c58a35965b6098d12a014aac2ae6a980b212e"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/catalog/upload/route.ts",
+      "sha256": "9d38601cb246a4bb038359081474e953f77e953c9d2affbb3e99eb5a6f2e44b1"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/cluster/route.ts",
+      "sha256": "20cf86cfb011c684f9bc72ea8938c37314735e060373c5b830524001329edd1f"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/extract/[id]/route.ts",
+      "sha256": "b155312c3c16d24e06d9cfdf1bed5589671f0a2501a24eebf7da6c7996462556"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/extract/route.ts",
+      "sha256": "a575e73aedfb27d6ab98a4ace3d6699a916a36f780556aed77c205ebc913e9b6"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/features/download/route.ts",
+      "sha256": "2c6683cb3a6d6fbd84b9c92d1cb7fa921c69069b4648ad5dcd92ed31d896a67c"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/features/operations/route.ts",
+      "sha256": "cc91353196fc18473c0fecf2fc2373838273798486992e0c2fa38ba9bfe6dee3"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/features/recovery/route.ts",
+      "sha256": "dd5b91bc8f25abe0a531297f707c3426fde3906c3f7fc02f3fdaddc1dc946c64"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/features/route.ts",
+      "sha256": "367087520ea2ddfcacdd330285275d9d6700cd025ee30057199bcce126dc67b9"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/features/schema/route.ts",
+      "sha256": "489ef9fefb19f3a82fabc05cb330abd94937b5ee3f1cddce198ed820eac65a07"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/features/transaction/route.ts",
+      "sha256": "3e1530176294d718faf6da678cd3a4075d230952e67565c50ff6f1999b481e1a"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/files/route.ts",
+      "sha256": "eae6b74b3323f61ff76ee01eeb4b3da5e05772bf95452893a2e3b863aef943f9"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/gwc/[...path]/route.ts",
+      "sha256": "c1608b6093206c93545f7771325dcf0b9bf983d908bcf435ce17bbc9554acc1d"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/logs/route.ts",
+      "sha256": "415dce887b5155ba9dbee167cfbe9a0dac2f776b73dccb623f9fa13f39bd51e9"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/map/route.ts",
+      "sha256": "467a672599bb5b72dd1c6abd0c96ec896f2eed51d75e0a73955ca7ab5bdd6f49"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/metrics/route.ts",
+      "sha256": "045edac7d69c4a82563888b82463dbb64229765c9b68ec828a8c013183edadea"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/migration/report/route.ts",
+      "sha256": "b9a8048dd556ae2a77dd9dad9d4707de4b13f09c0231d63b0f26f3503ba5611e"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/migration/sources/route.ts",
+      "sha256": "6d7e98d721d1b18ed4fafa9c7447f519d58c851ca123186f6bb80cdb41fb6a7b"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/ogc/route.ts",
+      "sha256": "41cdad271377cab2382c465c875394d93aa7c985881811a025bc1109fc2c7a9c"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/print/route.ts",
+      "sha256": "3e593a7c0db3c3eeed860ec80d85d153150660842b01d4bdd17099526e2c6aec"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/samples/route.ts",
+      "sha256": "7465b41f4fd3f12194e53a8960ac87b11d35336a2dcbe29af84c11480d8fd2fe"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/security/directory/route.ts",
+      "sha256": "03f045bd6b3a18ff604f3abb0114195ea7d32447b299db0c987d2d383e0b3f8f"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/security/jwt/route.ts",
+      "sha256": "99ddf02ba140c78c3107cc2c4591299a052b782beef71a9fa324bcd9cbcc80aa"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/security/jwt/test/route.ts",
+      "sha256": "1ccd80ede86f0dc0902cf21ac60861dc4a7f72c9c1eb12f617307c683351c028"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/security/layer-rules/route.ts",
+      "sha256": "89f3e0cacf7b2b1c469654420b84918d47096054232bc40590d678475823aa5a"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/services/[service]/route.ts",
+      "sha256": "96dfe69345de3aeef4f56fee6be04dd2a09bd59a22970b78e2e7cfd664647d6f"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/sldservice/route.ts",
+      "sha256": "ca31a9141cfa61e17ca27cd7ffe112041514c8e3b4382b433b7ee081f2f11eaa"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/state/route.ts",
+      "sha256": "f6ca580c2323fffaf301b990dea9435815d677135a944c0ac6bcda497d5e06f5"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/stats/route.ts",
+      "sha256": "c8d77b9c8b4f99db2a36f9bcf01d3e78b327d00cd2224af38fa1b79d8d9393a0"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/status/route.ts",
+      "sha256": "e4d6a72f7b37da3c0ab656f6811d067c2e4f42352f261703258444addccdf4a7"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/system/[section]/route.ts",
+      "sha256": "7c2709f5d6717a7dc3f6a0ddc5f11bd3496c74df6df7032b3b71d4530e95710a"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/tilepackages/[file]/route.ts",
+      "sha256": "3d5c976697317c970a8ae7706a823d65c6872e626279e8577e3a53bc262ec931"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/tilepackages/jobs/[id]/route.ts",
+      "sha256": "d4c40ffdeabea8cf629a8c2ac9b351921b6d14ee5078f798cb1438c6929f0f7f"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/tilepackages/route.ts",
+      "sha256": "ae7bbe031d3b4ac6bda3fbca89af0f7a8ac6bba5c103e22381952403e730c1f8"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/vector-tile/route.ts",
+      "sha256": "f7c1895a1a4a7522d511d6a548152724e61a5c0622a1e2a366ae69a147edd781"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/workspaces/route.ts",
+      "sha256": "9957335ad0ade4363cfe657f79380164c7da5ccf77563766ff59bc442d7475af"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/wps/executions/[id]/route.ts",
+      "sha256": "d8ca9179ba6549dbfc3aff6dcf6851a096013c689734448c3215113fa68a71de"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/wps/executions/route.ts",
+      "sha256": "3e00b08714ab65b87aed905cf9b6719672afc8c4555ffd4cbae4e4c1cc7af09d"
+    },
+    {
+      "file": "apps/admin/app/api/tastegeo/wps/route.ts",
+      "sha256": "4769b084255b0a9f7e3d3f65fd0ba36aa2d08a873f951fd30b52fde0af90dabf"
+    },
+    {
+      "file": "apps/admin/app/api/users/[id]/route.ts",
+      "sha256": "9cc9dfe92520add97f825d68d0e14b0ccb946a322d0b0199bfe4afa51e654ecb"
+    },
+    {
+      "file": "apps/admin/app/api/users/route.ts",
+      "sha256": "fc9c55fff59f48d113a51393cb26b1aeebd12cd4ded51b5cda5e21cb2ae13c82"
+    },
+    {
+      "file": "apps/admin/app/layout.tsx",
+      "sha256": "c50f1d547ee4662349833673e4656ed7980202c8148cd9ac60e82171cb8a24c7"
+    },
+    {
+      "file": "apps/admin/app/login/page.tsx",
+      "sha256": "24a959b48ddcef95dc506411876207167937dcbfa778eb803a4215fe96be74df"
+    },
+    {
+      "file": "apps/admin/app/manifest.ts",
+      "sha256": "82679c93e4ddf450b6785201512ceb61a9f5af7272bfc7f079d00e7366d03306"
+    },
+    {
+      "file": "apps/admin/app/page.tsx",
+      "sha256": "29756f7704399a7f71d3611fde30d6341ddf9e0c191ab87f29f89bcf3ebf24d0"
+    },
+    {
+      "file": "apps/admin/components/active-alerts.tsx",
+      "sha256": "d9cb3102ac209b8d4b660ad153114eed5435e33f984fe38951843ea02510352f"
+    },
+    {
+      "file": "apps/admin/components/admin-shell.tsx",
+      "sha256": "875b661a9be23e7c3c7df901ec1fbd8786d95df2b46feaeef490cbda1cb95eda"
+    },
+    {
+      "file": "apps/admin/components/alerts.tsx",
+      "sha256": "64361b7ca5881cd0038fdf0372a331b0e331200caa3df99b7e79f38b9bfaaef9"
+    },
+    {
+      "file": "apps/admin/components/announcements/announcement-bell.tsx",
+      "sha256": "4cba48804c3252055cbc8b01a4365033a376cee9c5417d0040f0ffcff89dc369"
+    },
+    {
+      "file": "apps/admin/components/announcements/announcement-feed.tsx",
+      "sha256": "494c54884a58b323c823896546ed9ced2a9529d3c5640bc8c2c67783ee3ae025"
+    },
+    {
+      "file": "apps/admin/components/announcements/announcement-overlays.tsx",
+      "sha256": "508baa393e25d95fefdfd07a7f2ade31148d75d0a597c75e564293a8ac04f5d7"
+    },
+    {
+      "file": "apps/admin/components/announcements/announcement-preference-toggle.tsx",
+      "sha256": "2d344fc98e8254d704314195f7a4b2e5bcd411397c941176102e6f08fbc54705"
+    },
+    {
+      "file": "apps/admin/components/announcements/announcement-store.ts",
+      "sha256": "db6b18d396deb59b832e7ce16f926f4bf634de34e3afb9776d95e5cdd4016832"
+    },
+    {
+      "file": "apps/admin/components/announcements/announcement-strip.tsx",
+      "sha256": "fed4e0cdf602832f25f6f3e248b31656b0c1f9f30d081778471af65a348ef6c2"
+    },
+    {
+      "file": "apps/admin/components/audit-log.tsx",
+      "sha256": "1fd6c2bbe3091cbf8d3c55577851099f54b31cd20e39cf858c86ce7190bcdebc"
+    },
+    {
+      "file": "apps/admin/components/backup.tsx",
+      "sha256": "331b2c0bf4dff9dcf0248dd8581518d8c634abd8f402657cd6febd4859dca804"
+    },
+    {
+      "file": "apps/admin/components/blocked-draft-comparison.tsx",
+      "sha256": "ab142bdc41aa276cbecec89b055fbdbcf7318351c88ac8750ede8bd7fad8d7ca"
+    },
+    {
+      "file": "apps/admin/components/bottom-drawer.tsx",
+      "sha256": "fee32c28c4b64c2d27677f0ea4d4f148b77e73f73ccfd586dba1ff1c0633e542"
+    },
+    {
+      "file": "apps/admin/components/bulk-actions.tsx",
+      "sha256": "dee65ac9ff002c3c3c53683aab8e2044d95420aabdcf5a3ae4e8de244efcb45b"
+    },
+    {
+      "file": "apps/admin/components/catalog-bundle.tsx",
+      "sha256": "e8f931a4673c293ab89e06b16163de4c9a136885f4d110f735b2cee90b452d5b"
+    },
+    {
+      "file": "apps/admin/components/catalog-diff.tsx",
+      "sha256": "0e56d426cbf1c64e627a861c21af977afe963bdef6162659fd5ddc22c1dba49f"
+    },
+    {
+      "file": "apps/admin/components/catalog-draft.tsx",
+      "sha256": "2f865936e3bf8f09e9ae1df7f93af9a2fc8f337a87d5362d0a81aad6ff3f028e"
+    },
+    {
+      "file": "apps/admin/components/catalog-snapshots.tsx",
+      "sha256": "977d70bd35121bc879a46fa38508a189b7884f2d008c8bacf8d80c45a9ff7ae8"
+    },
+    {
+      "file": "apps/admin/components/cluster-status.tsx",
+      "sha256": "8c919c492ca79c350f111d624c80f91c519a148355a6f43b41cf20e72346e880"
+    },
+    {
+      "file": "apps/admin/components/dashboard-view.tsx",
+      "sha256": "a0d8c1f5ee0b993d58855e63cf05499cb76c5d2e590ef1d7e051aac43d88cf16"
+    },
+    {
+      "file": "apps/admin/components/data-extract.tsx",
+      "sha256": "09f495521f94c97df8baba225496e087d0095a891ddb5faebfe579e82dfad789"
+    },
+    {
+      "file": "apps/admin/components/data-upload.tsx",
+      "sha256": "45b61aea9c949bb38f1d84e69e77bad06e2c3fb2d5cf540750c2a91d15ab3015"
+    },
+    {
+      "file": "apps/admin/components/dimension-picker.tsx",
+      "sha256": "3fb21653352c5618f383b5b375711be4f8a726e3a4f042920d1101417aa1922d"
+    },
+    {
+      "file": "apps/admin/components/edit-session.tsx",
+      "sha256": "2b22673c167270f1f35bb3b978f19ef42427d3984ffc3760c8a840f3f00e80f6"
+    },
+    {
+      "file": "apps/admin/components/feature-editor.tsx",
+      "sha256": "df35f518c50f7f51f2d40959fbe28058cead59ce5bc2054513d67c44f28984ed"
+    },
+    {
+      "file": "apps/admin/components/feature-operations.tsx",
+      "sha256": "3fd62b163e1ec082f15d9881adde317228e3665c0a7e17249e673b2e6247558d"
+    },
+    {
+      "file": "apps/admin/components/first-password-hint.tsx",
+      "sha256": "f9a02d6e43be594c5e9d6600d23ee2a5dd34de3a6b195f9cef123e25906cef39"
+    },
+    {
+      "file": "apps/admin/components/gridsets.tsx",
+      "sha256": "62eac01aa6daf2cb8e538f73fbc4996bcd7ea47b057ac2328372edceff61d657"
+    },
+    {
+      "file": "apps/admin/components/json-viewer.tsx",
+      "sha256": "7a3fe0bd2175d178bc6e8dc1eb145a246eed4a22ec65d2001a7cc62b9218600e"
+    },
+    {
+      "file": "apps/admin/components/jwt-settings.tsx",
+      "sha256": "3425999660eac86ab6e2ecd758adfbd1d97c3326f439f3c7399aa6a665b1a41a"
+    },
+    {
+      "file": "apps/admin/components/language-picker.tsx",
+      "sha256": "67344b91d6a87059cc2d5e0714a06f5337ad034b7d0d507f09c949a2566e0245"
+    },
+    {
+      "file": "apps/admin/components/layer-detail.tsx",
+      "sha256": "9959f975e5f8acfdd6e0ddda9963b3d8672917835ed7a1fc91d7e13b8659193b"
+    },
+    {
+      "file": "apps/admin/components/layer-rules.tsx",
+      "sha256": "3a03319ecc049aad8c340c7a2d017a0f5ef9441c25571d1be307b3ef2d10baf8"
+    },
+    {
+      "file": "apps/admin/components/layer-stats.tsx",
+      "sha256": "e8cb2ec4845e4d0fd9ad1d4ac939cc272c12e95294f7626d7e7c6e15e24ca8b4"
+    },
+    {
+      "file": "apps/admin/components/map-preview.tsx",
+      "sha256": "e975ad7a819bdf1a1acb06b327fda6394dc73116fb6648f6173227092ed4a30b"
+    },
+    {
+      "file": "apps/admin/components/map-print.tsx",
+      "sha256": "c5bad41b161e4874e83b893a6bbf1330e1481187abe84fce16fea3274bc15750"
+    },
+    {
+      "file": "apps/admin/components/migration.tsx",
+      "sha256": "d350ed74dfe29886f88b268344d0f45b6ef7e95f970202a803ffce82cc89f387"
+    },
+    {
+      "file": "apps/admin/components/monitor.tsx",
+      "sha256": "12edcef042062eb667b54d2ee687ad5052216695c96d9e80a9301c31068ef371"
+    },
+    {
+      "file": "apps/admin/components/ogc-api-panel.tsx",
+      "sha256": "798fdfe9ddf41370fbe3483bb23f97b3dabe1fc27792aa88e574ac8ad151d033"
+    },
+    {
+      "file": "apps/admin/components/operators.tsx",
+      "sha256": "491ce12e97501d18c19caa9034b4f59c8119e49f596bc92c305b2dcdbf323778"
+    },
+    {
+      "file": "apps/admin/components/password-form.tsx",
+      "sha256": "5e01edd8208e684e90d219897bce78eba94f917c3fc5b420480013bb219d8e98"
+    },
+    {
+      "file": "apps/admin/components/property-panel.tsx",
+      "sha256": "7996a1d6ac5ab4099590f533f092166026bc227f2f6f3439e7128235ea0edf1f"
+    },
+    {
+      "file": "apps/admin/components/publication-wizard.tsx",
+      "sha256": "0e14c2432d3aa1b031caa121037282ac8db6abc77ea2d9182406ea5a1117a51d"
+    },
+    {
+      "file": "apps/admin/components/recovery-maintenance.tsx",
+      "sha256": "ec30edd96aee210dc44f6fe5bd88332925919cddaf82da92fbf1418e06ecb9ac"
+    },
+    {
+      "file": "apps/admin/components/request-log.ts",
+      "sha256": "3c2b8cdf27ee4b0521520f50a866e2ee42f138d837f2fb89d90372a9b3f70c9c"
+    },
+    {
+      "file": "apps/admin/components/resource-form.tsx",
+      "sha256": "84adeecd6ceb394b05c149f0e2a93195c38b04625d2c83e2575ea24e8338d4de"
+    },
+    {
+      "file": "apps/admin/components/resource-manager.tsx",
+      "sha256": "4669a38d841e37b67706836fbbc15aa5ea0b9ffd241d4ddf103206ec993f2a35"
+    },
+    {
+      "file": "apps/admin/components/rest-api-help.tsx",
+      "sha256": "5911948d162c1cc120f177a42628f670398af1df4dd39bc343b4646e3eb7150e"
+    },
+    {
+      "file": "apps/admin/components/rest-publication-help.tsx",
+      "sha256": "72e6690f6f041ddfd6f2f628bb6c5617419bac645b7e9567b3dd3c1de89ca759"
+    },
+    {
+      "file": "apps/admin/components/runtime-diagnostics.tsx",
+      "sha256": "462b134db7a6d2601723845813d783cf69affbb6bd538b5132ce6eb072a90623"
+    },
+    {
+      "file": "apps/admin/components/sample-data.tsx",
+      "sha256": "b913a04586cb0f4069c3ed71cb0f42bde3d04bec8ffbb700f231390c9b7eeaa1"
+    },
+    {
+      "file": "apps/admin/components/security-directory.tsx",
+      "sha256": "8f686f86c26863d9f306083adf339879a3cc66ffc118eb8acf63b876df182f6e"
+    },
+    {
+      "file": "apps/admin/components/server-compare.tsx",
+      "sha256": "cc2c067590ef493ef372882892a30d98bfba0431bc9d97a512f33960c5bbb73d"
+    },
+    {
+      "file": "apps/admin/components/server-log.tsx",
+      "sha256": "e2d0e7ff3bd299a2ca026223ca870afed66496dee1f9fb4c31e2cbbc951507f5"
+    },
+    {
+      "file": "apps/admin/components/servers/choose-connection.tsx",
+      "sha256": "59e415998143164783343ad4c4b175b7a5aa4c4e110ec90bdcd5ef382d98d41d"
+    },
+    {
+      "file": "apps/admin/components/servers/server-badges.tsx",
+      "sha256": "5c1d1deaee122e52f453de3c8dfa761c3d5e8c7d7b17fec1a18dae97f824c821"
+    },
+    {
+      "file": "apps/admin/components/servers/server-explorer.tsx",
+      "sha256": "e21b1b5245f98c32974d4d0c36665a54fb9d98f14bf2ba7be87a5a153c300dbf"
+    },
+    {
+      "file": "apps/admin/components/servers/server-manager.tsx",
+      "sha256": "bc276d63d24f779d33181493ac2db5e0136396bdc43332ff013ac6d85922e77c"
+    },
+    {
+      "file": "apps/admin/components/servers/server-store.ts",
+      "sha256": "6518553d826e3389a86a78acc1677f74b37e743dc6ac1d8ff1dfe04e72d0e24d"
+    },
+    {
+      "file": "apps/admin/components/servers/server-summary.tsx",
+      "sha256": "936fbb199ffe4dc03f5f1fa8ddb6d81704daf3cb0e5d927e94c84475fa0b4ee2"
+    },
+    {
+      "file": "apps/admin/components/servers/server-switcher.tsx",
+      "sha256": "0c65999ede13d9cf95717d0b28e193cb9cc2ffd836bf95c725594573788ba6de"
+    },
+    {
+      "file": "apps/admin/components/servers/tree-menu.tsx",
+      "sha256": "f259a48104bc256c74e210cb94c658c9dc4c92bdb3b72ff8913ce8a09f597b41"
+    },
+    {
+      "file": "apps/admin/components/service-control.tsx",
+      "sha256": "aff9505e04f91c1a218b219a977fb42b4c49d9c27c4d832eebed33f1d3a2cda1"
+    },
+    {
+      "file": "apps/admin/components/service-panel.tsx",
+      "sha256": "2ae8d0f39d1a7b8245130a102319dfdf4d3086630238de3b7c7650aac3bf78aa"
+    },
+    {
+      "file": "apps/admin/components/sld-editor.tsx",
+      "sha256": "100a66ea760b437365df08c8d9e3b54b2d1c6d58bd3ccb670614c57f4fbaf302"
+    },
+    {
+      "file": "apps/admin/components/status-badge.tsx",
+      "sha256": "d1f2831dbbb0cda12cf27227eacc2ab8242b9b7ad47ddab4e740227205f3dc42"
+    },
+    {
+      "file": "apps/admin/components/store-wizard.tsx",
+      "sha256": "76fb55bcdc67b2e129b896a17c80c703257a0a25945fe5763b5721cdbc77084a"
+    },
+    {
+      "file": "apps/admin/components/system-panel.tsx",
+      "sha256": "f4f0da73bd5aa0ac45490f477751466a3a4d21be6100ccab34f1a2f02ad6bf3f"
+    },
+    {
+      "file": "apps/admin/components/theme-toggle.tsx",
+      "sha256": "5f5fb448bbbcae9b16be609f5285a601115f1f952d1668b0c6e0e60d3b2b62c6"
+    },
+    {
+      "file": "apps/admin/components/tile-cache.tsx",
+      "sha256": "60933bd25ace1151c7814985787e95ff8d428692cf1021eae6dd8b40fa62ca80"
+    },
+    {
+      "file": "apps/admin/components/tile-packages.tsx",
+      "sha256": "7d931e94b9ac9f2d56b0dbad52f23cc875cc243eb31a7795b03301c55cf28b0f"
+    },
+    {
+      "file": "apps/admin/components/ui/badge.tsx",
+      "sha256": "a2934668fa8a9e9a3ad76f9b9dc13fed4182b8e9f05ca5156b0432c5e02716d0"
+    },
+    {
+      "file": "apps/admin/components/ui/field-grid.tsx",
+      "sha256": "863a3ae877559671ea2e8feaccd327953bf6f39d4c14e0f02d80ca2103c63b3c"
+    },
+    {
+      "file": "apps/admin/components/ui/notice.tsx",
+      "sha256": "6d3afe0486c5834dd3aa6f95cb1f2207f351df112bb67e5cf02c237eebbd5495"
+    },
+    {
+      "file": "apps/admin/components/ui/page-header.tsx",
+      "sha256": "9cc505acde9a4ea4333b4ced4a5855a977aa747d5ebc10b5329850677c32a180"
+    },
+    {
+      "file": "apps/admin/components/ui/section.tsx",
+      "sha256": "f460a3858efb287b968390ebc1eecfb3b963a93974b1b462d740abcb15e91bc1"
+    },
+    {
+      "file": "apps/admin/components/ui/stat-tile.tsx",
+      "sha256": "7ddd38a87bbf2884014140000271ff76bb91852f70ea2b14f4601933396f7ff0"
+    },
+    {
+      "file": "apps/admin/components/ui/table.tsx",
+      "sha256": "595f14a3b795f77acba7fee3643656cd2d1717988ac2ba52aedac33b06cbd823"
+    },
+    {
+      "file": "apps/admin/components/ui/tooltip-layer.tsx",
+      "sha256": "1f7c4fa7e3d77d978bda421a063c0b510f69d910ce40d7ab4f8e84e7d8403ed0"
+    },
+    {
+      "file": "apps/admin/components/vector-tile-preview.tsx",
+      "sha256": "f981643f2a18eb3883c9ac5197e51dad41d5c4573ace2acdb60e258cdc090247"
+    },
+    {
+      "file": "apps/admin/components/workspace-drafts.tsx",
+      "sha256": "8d8feba566debd57acdff11b0c9ce846fea9fad59535775479be2974cc014cc0"
+    },
+    {
+      "file": "apps/admin/components/workspace-tabs.tsx",
+      "sha256": "7be0c5adaa735c1366adfbdcbc6d44409a79b3c677126770021c14719da71452"
+    },
+    {
+      "file": "apps/admin/components/wps-panel.tsx",
+      "sha256": "73ff70508be3e79c8e43d17075c3baa401004eb623fca92ed3edbc063f67e9cd"
+    },
+    {
+      "file": "apps/admin/eslint.config.mjs",
+      "sha256": "60f424d1abf5c1783347b56e396a317a2c3bbf6cee22f083c2af72ee2633b71a"
+    },
+    {
+      "file": "apps/admin/instrumentation.ts",
+      "sha256": "a69a8ca193bf49a7d054dc5eac78d03203e132d08211cb46a89d3698c5e85f35"
+    },
+    {
+      "file": "apps/admin/lib/alerts/monitor.ts",
+      "sha256": "b86a53db4982380f2e759ffb2830870282551001205c3fe1f2cc11848fb57419"
+    },
+    {
+      "file": "apps/admin/lib/alerts/rules.ts",
+      "sha256": "994bc8cb294d439be0669c6c8591526c6822fabb071e8629827e926654be94d5"
+    },
+    {
+      "file": "apps/admin/lib/alerts/store.ts",
+      "sha256": "f8568ca9e677605837153b027470b4587084ab1defb39b2ea3ccaed8d97f9bbd"
+    },
+    {
+      "file": "apps/admin/lib/announcement-memory.ts",
+      "sha256": "fecaf172430a53f686e27b4bf01724e4ee2fc2dcd46818f7d92c30bf22fa9806"
+    },
+    {
+      "file": "apps/admin/lib/announcement-preference.ts",
+      "sha256": "334f5cad0830e4d8b11e78428f9a2b55b179dc1db5abade52fdc1918ba3b63af"
+    },
+    {
+      "file": "apps/admin/lib/announcements-core.ts",
+      "sha256": "87fb42527f07c7c1b9575bc85295f97acfa515fd8524c90a23cd8393f1e7eb0f"
+    },
+    {
+      "file": "apps/admin/lib/announcements-server.ts",
+      "sha256": "08a946394cd0e9117d84705456cf0600bea10c7c79032e80482b6015a9d1b1ad"
+    },
+    {
+      "file": "apps/admin/lib/app-version.ts",
+      "sha256": "88613265be769973cced9d0de048cf171fc6f507c6c67a2aa4804b36094c2c11"
+    },
+    {
+      "file": "apps/admin/lib/auth/audit.ts",
+      "sha256": "1342cb0bff8fc859efbacfa61ff2c1e954c49a0568fda5e190a12786b808bd39"
+    },
+    {
+      "file": "apps/admin/lib/auth/config.ts",
+      "sha256": "24604e4195c80db8eea437049e139d30a90a957a8cba46ec3be16dd9f06996eb"
+    },
+    {
+      "file": "apps/admin/lib/auth/credentials.ts",
+      "sha256": "2f2af16fcd719e7c31ed106fd8ffa8c726bb75c2ab6f0dd145b934447b1d50fe"
+    },
+    {
+      "file": "apps/admin/lib/auth/crypto.ts",
+      "sha256": "62556688262dc69f92db55efde4a37f52677ad0e299509fa738b26e1e141be8c"
+    },
+    {
+      "file": "apps/admin/lib/auth/draft-owner.ts",
+      "sha256": "4e3fbc9abca0d9b6c5a8372149f174cadd895e8c58ca82e2fbb6e09dd48eb876"
+    },
+    {
+      "file": "apps/admin/lib/auth/first-password.ts",
+      "sha256": "2288c1a894c96ee23ca6a17e8a51286ae25ea50232fb549b772f58ad26ba6051"
+    },
+    {
+      "file": "apps/admin/lib/auth/navigation.ts",
+      "sha256": "58d0af6c8f2b4f9c5dfb3f94a4f9dbb81bc48e293a26cdffde00116854f89d01"
+    },
+    {
+      "file": "apps/admin/lib/auth/oidc.ts",
+      "sha256": "22fad336ec131c51b3cc14f806c6d8c0f0907c7eb8aa5447948e411c7c6fcf64"
+    },
+    {
+      "file": "apps/admin/lib/auth/redirect.ts",
+      "sha256": "55e6155cf04bd8f2f648c1fa4da93ca1461d89aeb6403ea826f3cb3e6253ee25"
+    },
+    {
+      "file": "apps/admin/lib/auth/request.ts",
+      "sha256": "72fce2327c685e68010ef1f4037fbf29d137b59f34f3f35de9a00cb04328974f"
+    },
+    {
+      "file": "apps/admin/lib/auth/roles.ts",
+      "sha256": "fee5475be20de8e8e7dfeb42365752c895a4683119498b6185aa1fbae7a2f71c"
+    },
+    {
+      "file": "apps/admin/lib/auth/session.ts",
+      "sha256": "717021fa262687ca5c00fcfacfc0b89712d9a82ed4bbd1e6387c089c4e36aaeb"
+    },
+    {
+      "file": "apps/admin/lib/auth/users.ts",
+      "sha256": "3abf92e36934f9308d6af3ede1fabed31d352265ab5ad1cc76d8186780879f25"
+    },
+    {
+      "file": "apps/admin/lib/catalog-bundle/connection-rest.ts",
+      "sha256": "7eef151d531065fe8d51c6e75c5833fb61a914be2c9b4bfa206babe68a6d5ac1"
+    },
+    {
+      "file": "apps/admin/lib/catalog-bundle/diff.ts",
+      "sha256": "28f77922388b631c9f72e4f158f9bde9e7f7f21bbf8739e2d808cd0addaf308d"
+    },
+    {
+      "file": "apps/admin/lib/catalog-bundle/edit-snapshot.ts",
+      "sha256": "f36bc694198f726151cafb8e550d41351ce11eb3d0f357d04ff5d3f903ba11bd"
+    },
+    {
+      "file": "apps/admin/lib/catalog-bundle/export.ts",
+      "sha256": "c5f763ba84f6bbf02ebf6998b55b5c86bed7c40e8e95ba69dd88da8384b18032"
+    },
+    {
+      "file": "apps/admin/lib/catalog-bundle/extras.ts",
+      "sha256": "9a79353e558209ce8c93b8f835c5ba754a984e9f61296fc0fcb0b6ac09978230"
+    },
+    {
+      "file": "apps/admin/lib/catalog-bundle/import.ts",
+      "sha256": "4f604147a9987f5db0d28bc2d0a9376d66ac7e85b7264849b60286530864e542"
+    },
+    {
+      "file": "apps/admin/lib/catalog-bundle/labels.ts",
+      "sha256": "f0ca7e787bcd3a6ac79d1524e33e4dfe097131669dce6e9025a469fc6710cac4"
+    },
+    {
+      "file": "apps/admin/lib/catalog-bundle/model.ts",
+      "sha256": "71cedd1cca3948c6fdb87efbab1a33a3d5bd742f3f5c0aa566c1df8fd619e76f"
+    },
+    {
+      "file": "apps/admin/lib/catalog-bundle/snapshot-store.ts",
+      "sha256": "653b41342b0a33858f99f9ab67182cfd60652f4d79478a7a9e300ad0ca88bfd9"
+    },
+    {
+      "file": "apps/admin/lib/catalog-bundle/snapshot.ts",
+      "sha256": "6667e0cc92b46cc913e0ab245f3c94a4fbeec8697293cf4df5a985d7ca881eab"
+    },
+    {
+      "file": "apps/admin/lib/catalog-bundle/tree-root.ts",
+      "sha256": "89f70c5ae1c0a885b75a38567660729c2782d9321ee580bf88675c40ca9bdf71"
+    },
+    {
+      "file": "apps/admin/lib/catalog-draft.ts",
+      "sha256": "66a54ab023f09f42f9381998502af8f408f327675b2383d9055e9f8812c35611"
+    },
+    {
+      "file": "apps/admin/lib/edit-storage.ts",
+      "sha256": "70921401a58f6d49e553d57de9e4539e1234fccb5d49868bf9cb3a1928313631"
+    },
+    {
+      "file": "apps/admin/lib/help/publication-progress.ts",
+      "sha256": "bbf12afb2397d019f2b5045ad1befe9c0a5d5228bb6975d8dd87ae5bf24bc76c"
+    },
+    {
+      "file": "apps/admin/lib/help/publication-runner.ts",
+      "sha256": "e27efc4ec1d80a820093e7bb97010b28456f4aaca42f847713396e7a3e9739cb"
+    },
+    {
+      "file": "apps/admin/lib/help/publication-store.ts",
+      "sha256": "2e4980fb2b5d8cfe774495998c61720b06ca8cc581436ce7cb34f61a4de8bce4"
+    },
+    {
+      "file": "apps/admin/lib/help/publication.ts",
+      "sha256": "89042eb7246cc91aab5b63808a9ec7a51fb9c3b6c64c69b96a5bfc1d2ecb512e"
+    },
+    {
+      "file": "apps/admin/lib/help/rest-api.ts",
+      "sha256": "e14a4bf295f828ddad7bc8ca3e87fe0b46db977d22a058840f47e9ef870df8db"
+    },
+    {
+      "file": "apps/admin/lib/help/rest-routes.json",
+      "sha256": "702b84baab814aba1c1f190df1f07696c9190fbb6bdac2c12019f4b3a89228b1"
+    },
+    {
+      "file": "apps/admin/lib/i18n/client.tsx",
+      "sha256": "3ae00f3701fc895e251d13f6fba14cad669a8aba05ff20eab7aa269a0bf23270"
+    },
+    {
+      "file": "apps/admin/lib/i18n/format.ts",
+      "sha256": "b7d3ccd7f3b14879e0412f0995e648b3b007d8c7074d8f5056d74c44316bb2ff"
+    },
+    {
+      "file": "apps/admin/lib/i18n/keys.json",
+      "sha256": "17de4b3e6e347841c623c91e1d0a213f146ba579f72fd4896664bd6ddb457b42"
+    },
+    {
+      "file": "apps/admin/lib/i18n/languages.ts",
+      "sha256": "af65d222d166cf33af6ed69c41e210564cbcbd76cb4d50c43be85abf8dc63ebf"
+    },
+    {
+      "file": "apps/admin/lib/i18n/messages/cs.json",
+      "sha256": "7081a0f03526df909555d86206258baf2b4fbd1b0c168054aa1fbc0a9318a0b3"
+    },
+    {
+      "file": "apps/admin/lib/i18n/messages/da.json",
+      "sha256": "df2d4e8d903b6c7d73c0f2de127aeb620e81f7f7fdbb37c66b0a0a7189015003"
+    },
+    {
+      "file": "apps/admin/lib/i18n/messages/de.json",
+      "sha256": "5a121823f8f798bfa75abf0417bed321e19c03ac582aaa21714216d2d88b4fbf"
+    },
+    {
+      "file": "apps/admin/lib/i18n/messages/el.json",
+      "sha256": "b3eb0c9a2eb7f73329f2787800e79ca0464c87c21d5e57550cfaa75a6ca59add"
+    },
+    {
+      "file": "apps/admin/lib/i18n/messages/en.json",
+      "sha256": "e7af2f8dd654e7aead8c08c23aa12cc333b8acd9eb6e4b373fad146b52fc89ef"
+    },
+    {
+      "file": "apps/admin/lib/i18n/messages/es.json",
+      "sha256": "61272dd0870172db988b7a894b24edf26a7e162e5bc8d7e8780207bdef1911ae"
+    },
+    {
+      "file": "apps/admin/lib/i18n/messages/fi.json",
+      "sha256": "b624dc43fb1eb16f8dd7822a7a2d49871405d26a51eb841a49a4453a51f56795"
+    },
+    {
+      "file": "apps/admin/lib/i18n/messages/fr.json",
+      "sha256": "14480c633613815a51795c0a206628961484a9d67c6d0e5ab3581e35175263d7"
+    },
+    {
+      "file": "apps/admin/lib/i18n/messages/hu.json",
+      "sha256": "4e33373210284365baa13c51efac6d4a579a32a23e55df9876c1a9ab02a0f8f0"
+    },
+    {
+      "file": "apps/admin/lib/i18n/messages/id.json",
+      "sha256": "dee61f66c44dd8bd487b00424c85058061e126481f9438ac6ba0fc6073297fd5"
+    },
+    {
+      "file": "apps/admin/lib/i18n/messages/it.json",
+      "sha256": "68a8e263f0007d0840252aa591675ca27435d782c10e5231b2288f4497896391"
+    },
+    {
+      "file": "apps/admin/lib/i18n/messages/ja.json",
+      "sha256": "af9933e007574aee7cd7afd1538b3c3c67e503487063733508bc029b4e421666"
+    },
+    {
+      "file": "apps/admin/lib/i18n/messages/nb.json",
+      "sha256": "25964a2104a5423dccf46eaac6102051064b3922214fe7a24a0cd56265faf353"
+    },
+    {
+      "file": "apps/admin/lib/i18n/messages/nl.json",
+      "sha256": "05b417198455e38c48d9df62ff3f2cd301d3d0ea75ac0ab962caa864a6027e67"
+    },
+    {
+      "file": "apps/admin/lib/i18n/messages/pl.json",
+      "sha256": "e38389a5939d73e8bc71557f95f0316d3a64a925b2dd59b02983043ce836eef6"
+    },
+    {
+      "file": "apps/admin/lib/i18n/messages/pt.json",
+      "sha256": "1e91281842b432e36ce423f1249ba18bde1baaa2e6d20369d5a03f12fac32bdb"
+    },
+    {
+      "file": "apps/admin/lib/i18n/messages/ro.json",
+      "sha256": "bc564a790a56b230371207eff1fb75b98b9002f94fc0c85bcf0b49843f509372"
+    },
+    {
+      "file": "apps/admin/lib/i18n/messages/ru.json",
+      "sha256": "d0968d0d4b93578c0b4ae508f41016f28c034e8cfaf45e1c0133b01e25e23c9d"
+    },
+    {
+      "file": "apps/admin/lib/i18n/messages/sv.json",
+      "sha256": "2df3d119e5140d1d0c8553c562cf9b30ecca8e89b25df1e093732d96eafcdeb8"
+    },
+    {
+      "file": "apps/admin/lib/i18n/messages/tr.json",
+      "sha256": "ebcfb87a16746e8b738aec62b462be6d24e2ec350179e7dbe1b22b4205bf33ee"
+    },
+    {
+      "file": "apps/admin/lib/i18n/messages/uk.json",
+      "sha256": "146ed0b34c22e718751894e2382c00ae3fc62d1ad3a65e77c524c047b86fc0e5"
+    },
+    {
+      "file": "apps/admin/lib/i18n/messages/vi.json",
+      "sha256": "ac3239abfa9f8b0be3c52e33afb20dea89ce00049490f6306ad5b608cddc8164"
+    },
+    {
+      "file": "apps/admin/lib/i18n/messages/zh-hant.json",
+      "sha256": "8e77843372cef08878e0519f134f13650e4b21924865835a7fe22e2274e99f93"
+    },
+    {
+      "file": "apps/admin/lib/i18n/messages/zh.json",
+      "sha256": "aa799601fdb31096d897f2f7b07aa9cc211b297824c54a1545863e27827e3804"
+    },
+    {
+      "file": "apps/admin/lib/i18n/os-language.ts",
+      "sha256": "edc85793a736d3bb15930347786c4c71068541da25a24952bee49d1dc648c2c1"
+    },
+    {
+      "file": "apps/admin/lib/i18n/server.ts",
+      "sha256": "a8651c3a6739e2a32b06dbd8ff0de14487ef997bb92af0474deedda127a9b095"
+    },
+    {
+      "file": "apps/admin/lib/map/wms-image.ts",
+      "sha256": "6a5c621f462edf8786d602108babd7af4fa8f76a1f760caaeaf49bf2f51ad1a0"
+    },
+    {
+      "file": "apps/admin/lib/navigation.ts",
+      "sha256": "dc590f4b4744ae0e6fd44c3da0d5764b9a08886baada93235631f0dd7863ef66"
+    },
+    {
+      "file": "apps/admin/lib/servers/active.ts",
+      "sha256": "34b0c96beabaeaf4ece7c63bb1fe4cdb46dd5bb0cc2978682ddf876257488562"
+    },
+    {
+      "file": "apps/admin/lib/servers/api.ts",
+      "sha256": "4043e25139de63d34aed657506002f4292e2d75212265f6280458fb9bf8f9e5d"
+    },
+    {
+      "file": "apps/admin/lib/servers/catalog-links.ts",
+      "sha256": "f54c9c9dfb619c3dd9043e9536a9054eedf192d5f181395dc8b310ec99db3a78"
+    },
+    {
+      "file": "apps/admin/lib/servers/compare-server.ts",
+      "sha256": "14011538a09e8fd46a1e63e920ff848efe5304706ccd7a7932dfb4b0161428cf"
+    },
+    {
+      "file": "apps/admin/lib/servers/connections.ts",
+      "sha256": "bb04d754a1e52aee5509123d9ac1e482dbc99041f1b7dce45d4cf284adb88f33"
+    },
+    {
+      "file": "apps/admin/lib/servers/kinds.ts",
+      "sha256": "0e56bbac4494219a8be5d7c426bbd672bd7d83b26217235a34d31cd85de13895"
+    },
+    {
+      "file": "apps/admin/lib/servers/migration-rest.ts",
+      "sha256": "3b9c88e9d9925005b4f45275b88e501df946bea42143c6a459f8134aecd094e4"
+    },
+    {
+      "file": "apps/admin/lib/servers/probe.ts",
+      "sha256": "cbf833e527a925cfbe191d6294144931ed0a24ca8f3c9391dca7951c710b0811"
+    },
+    {
+      "file": "apps/admin/lib/servers/selection.ts",
+      "sha256": "a11a4f1b1cd12205f7d3f6bbc3d7823ed1a3c12647dcaf54c151a06cc5587f81"
+    },
+    {
+      "file": "apps/admin/lib/servers/tree.ts",
+      "sha256": "d840ef91337ec319e1d6fe0243b29de4c976a8672ecd325ebb9c5aa71df6b2f7"
+    },
+    {
+      "file": "apps/admin/lib/shell/bench.ts",
+      "sha256": "76f23e5fcf85c82586b5b3d9f29366328c183edd71e14820ae11adc3c16a0d22"
+    },
+    {
+      "file": "apps/admin/lib/shell/drawer.tsx",
+      "sha256": "e0dc2accd6350f79c0d1c57e13406fd92412bc516a0834d2d0b1a37096fa0345"
+    },
+    {
+      "file": "apps/admin/lib/shell/rail.tsx",
+      "sha256": "b213c509ab47fab4dd74170f8e324583ba6a72e3c2270e699c5c53ccf7941c56"
+    },
+    {
+      "file": "apps/admin/lib/shell/sizing.ts",
+      "sha256": "cdfdd2cd22c5a086fc8a081e0bdef66e479fee5343691d8a0bb535c7c46cc4b6"
+    },
+    {
+      "file": "apps/admin/lib/shell/tabs.tsx",
+      "sha256": "39c2cb9eb750966cc22d45751a2db4dcb4ee68fc56f6b295a72f656784c18db7"
+    },
+    {
+      "file": "apps/admin/lib/sld-draft.ts",
+      "sha256": "e7a4c7565da0c96a074d037f98ac4ef27c54bd56ee78b41db9684d3aef5732fc"
+    },
+    {
+      "file": "apps/admin/lib/system/diagnostics-runner.ts",
+      "sha256": "7a34217b33bff021c1756cbd7866ec4ca64df018934ebab50eafa7a5d2631c32"
+    },
+    {
+      "file": "apps/admin/lib/system/diagnostics.ts",
+      "sha256": "62ea4a047354591c5b14c12181f83977a9fe1bef67066e986f5cf376b5302660"
+    },
+    {
+      "file": "apps/admin/lib/system/service-runner.ts",
+      "sha256": "25a2db84db680cbddbea00baebec6d17a8f0a823190b1972700a5cd81a8e1bd7"
+    },
+    {
+      "file": "apps/admin/lib/system/service.ts",
+      "sha256": "7b5f281ff84dc0316e96f42883b7802a8d6dca13e282e929253b904e3f1dd20f"
+    },
+    {
+      "file": "apps/admin/lib/tab-state.ts",
+      "sha256": "b048aa254f1549b2ea51bfa021eca75c7aa7706e93d4447d64acbe44e072ebb3"
+    },
+    {
+      "file": "apps/admin/lib/tastedev-announcements/announcements-view.ts",
+      "sha256": "4b668a77d65ff4424fa3aa97fa0f2e11f07fa60f169f7e91c3032bc2129022a2"
+    },
+    {
+      "file": "apps/admin/lib/tastedev-announcements/announcements.cases.ts",
+      "sha256": "bbed19d5c704b4c1c17d156a4ebf239f18e0af51c668c199ac7f41ec2220ae65"
+    },
+    {
+      "file": "apps/admin/lib/tastedev-announcements/announcements.ts",
+      "sha256": "61556459b131f681655ae135c0a2007c949d04e05943a9cb63ded633bb15de30"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/auth.ts",
+      "sha256": "ca0b41a15a7a157daa0322e40b4c76ad7eadd68a2c8f4e21962e9d6041d4044c"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/backup.ts",
+      "sha256": "4537c49e35475f5c2c3f7e143eb809bfeff20abc7831e56fc2b1b21dc08b9143"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/bulk.ts",
+      "sha256": "db1f697c21b0ce8686b34e129680cd4fbd83f8e55deecf5371e2415214497e3a"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/capabilities.ts",
+      "sha256": "bf6a0fb2532e021284d74c9fbc1bf4ff5c3bb324a9f4be44304fa4cd1b851aac"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/catalog-guard.ts",
+      "sha256": "b46dd997315f63dbd4335556993fba1ab14a2b0ba0803a9e46771e8dbb4da0b2"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/classify.ts",
+      "sha256": "189bf85de31c930a69d52bc99ab81b1b6762188d8fb44efe3fa0f4dc8c781187"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/client.ts",
+      "sha256": "f75dfa3cb98943bbf7e817201063342626cb36ec8be8c91c7b24e8d02a192be4"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/compare.ts",
+      "sha256": "3c2654cbdfb76ccf3a64221042449b39819ccf69f8a95105b37d93a87b8d0f20"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/dashboard.ts",
+      "sha256": "f8ee21f162d5cecd393455c0b3c1fdfeecd8d3fdd32631b4b98edd0ea81f4f6f"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/data-upload.ts",
+      "sha256": "b8d9c82916009e189b669797104147e79e6db02f6123676ddfb6dfa8beb4c601"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/env.ts",
+      "sha256": "2c4cba20f9ef068705632926ad743f7775093213adec265bd1f8941a4df3ab01"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/extract.ts",
+      "sha256": "64a3ddb65f652dc3afe5ed111724f88fb87df819722c562ff006469a3bac1156"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/feature-download.ts",
+      "sha256": "4fff5a7492f90bd8e8319ff58e8d1d19b78ad8573edebd9575f02f93fb7b3616"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/feature-edit-server.ts",
+      "sha256": "40029030ef7be127e69531fce7dd8e0403542d0c86138d0444191956abeeb952"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/feature-edit.ts",
+      "sha256": "1b8ca5f1e9972682e2e7644b0a33cc49eec166977d7bb0f9f600c3f10f767b57"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/feature-recovery.ts",
+      "sha256": "1a98818eb70e1901daa74be957e401b5dc32efd438fe2d3d977d529093f05225"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/feature-save-intent.ts",
+      "sha256": "9c53447da9e80b0df7a31e70b9d20aba96f22c70c53425f24ad72205878a3221"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/feature-transaction.ts",
+      "sha256": "f0b2332b2601c252fccdcc388979f2332025862c6ebc79b9813056d6bcc97c25"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/gridsets.ts",
+      "sha256": "3b312d4b9301397f8611a05759a1526ba0178485b3513f9ba570599d6a9b230c"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/jwt-settings.ts",
+      "sha256": "b720da5f594e8daea655babb48abf5242a26c5d232de854d9b7b92fd77d8d54c"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/layer-detail.ts",
+      "sha256": "86f74d46a4aafef08ccb3c4e10ccf0b3e8fa0dfd4478f34fd941807f2544a2c4"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/layer-group.ts",
+      "sha256": "1142d7d2c7bf02307bc2f0e27bb255f3fe86eafd2ab2258630635cd851fe91b5"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/layer-stats.ts",
+      "sha256": "96f40e445b9629bae93e62c37322a3ced51602b81e0f82b0d896db010f2b1fea"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/map-query.ts",
+      "sha256": "6a8f99c43420f4e9010d1806737fdd2db5c9affacc4d1a78443207b77878c275"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/metrics.ts",
+      "sha256": "066b8ce8e8909484a72a7d2736d2b642ad8eae80a607a59d00282bb5735808da"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/migration.ts",
+      "sha256": "a615879376c659e9af34e44be2b789a7d24a2d631e36374d5ca2016ae518f64f"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/monitor.ts",
+      "sha256": "ae0052045bb9b40d910ac05a90179380522ab9bc9def21ea5c447012a6032b03"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/ogc-api.ts",
+      "sha256": "f47341d0118df08c8321276b8c55e7b68c0803ca0834d1eaf6b758b83bd3690a"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/print.ts",
+      "sha256": "de988a900ca08bdbc16367293a64e33065f72056411411d23fa69a286141e12d"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/recovery-binding.ts",
+      "sha256": "0d8b4a01024ca41c26b1cd4719862e1aeeba11c426907c3c530f68afe72a9540"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/recovery-consistency.ts",
+      "sha256": "a65eb7647453586fd1fa104c2db611882227df82cd4ca35123549ff0e63343aa"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/recovery-set.ts",
+      "sha256": "4ba7560fa251184fab3e426588b0b0af5c33e74fc227c47d942425afcf3b7164"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/resource-forms.ts",
+      "sha256": "6d01bb5304a36e043e3bab91793d8d232c21b968a8944c66989ae609a7ed87dd"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/resources.ts",
+      "sha256": "9f1a29c603939863ef0f13bfc5e196e7fad856b0055e7103923446cf6f4d7eab"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/schemas.ts",
+      "sha256": "7b8be54a2c7c3725983c53747da99cb19947893889829d81c63750ee88976757"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/server-log.ts",
+      "sha256": "1d83a1d1e1e44b8e53b037f6835a3133abf8352f4113dfec2b7af87e57d5c829"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/sld-editor.ts",
+      "sha256": "25ba245983ee572a33d70a5708213a90003df49011f48082bc5e0fcf74cd5563"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/store-wizard.ts",
+      "sha256": "f8384fa1856428bbb5148d86acb65a7117ad7a9d01ef47893321a0e4ed746384"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/style-format.ts",
+      "sha256": "8d350dcb44d588d7936e757953633946fdf11523639aa03201bb9abfa9720f3c"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/tile-cache.ts",
+      "sha256": "160c217226cd839720747bd2ab841d739ce87b094c9edf84d051de6eac2b3b09"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/tile-packages.ts",
+      "sha256": "666aeb393d1919b1217822776eac7db5d909533b7e2dd839a6961e17992f1678"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/types.ts",
+      "sha256": "2bf75d6c16b2794d05a6adc9700ddf771b3c2c049c46a47f1da68125590e0284"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/vector-tile.ts",
+      "sha256": "ded42f17a34e2f740240014dc122536c3c13e94e8f8e65000b2a955fcf86add4"
+    },
+    {
+      "file": "apps/admin/lib/tastegeo/wps.ts",
+      "sha256": "85be92e1650b0ffae1a81a1cf25c889a53d18bcd9fb3e0fef6b5d37936c9cfb3"
+    },
+    {
+      "file": "apps/admin/lib/ui.ts",
+      "sha256": "2979bd5bc3c059dead86c607512efad8658d80e328077b5afe8d85c6ec1e25b9"
+    },
+    {
+      "file": "apps/admin/lib/workspace-drafts.ts",
+      "sha256": "73356f41fec9ff502a174a87d81fe61faaac5114e6c7eed52c3fecc8deaa27a6"
+    },
+    {
+      "file": "apps/admin/lib/workspace-recovery.ts",
+      "sha256": "dab508846bfb4dc0e4c96c3991cc9f942fe75a1ba864c91f31b3fe3c1fd00d7d"
+    },
+    {
+      "file": "apps/admin/lib/xml-highlight.ts",
+      "sha256": "defae65d93d1c3e3e6f253878d044615339222d0bc4a28812993e05383af1758"
+    },
+    {
+      "file": "apps/admin/next.config.ts",
+      "sha256": "1af216297b997e2c696bfa292b09254cc9a141e6ddc7cec407413a945f619c78"
+    },
+    {
+      "file": "apps/admin/package-lock.json",
+      "sha256": "ff441576d2fd1d909e9734d8b4efc198e7c45d26890510f4773728b8e2cc6444"
+    },
+    {
+      "file": "apps/admin/package.json",
+      "sha256": "f47daadd171c688ee207c32db96ba27f39023818508c64329f35adfef75ef4d9"
+    },
+    {
+      "file": "apps/admin/playwright.config.ts",
+      "sha256": "8e50121e22c50e8d3d5c080db3b0513e27ccfa8928d9be737f9efcffb0f15a0d"
+    },
+    {
+      "file": "apps/admin/postcss.config.mjs",
+      "sha256": "a0338a0ce9afaa667d62b668a166b6f9860a862965c609caa3b5950416e51524"
+    },
+    {
+      "file": "apps/admin/scripts/generate-rest-reference.mjs",
+      "sha256": "629c7a420e62bf2b4ad73e9060caa6fe9e18ca82ce890839c287c427a234871f"
+    },
+    {
+      "file": "apps/admin/scripts/hash-admin-password.mjs",
+      "sha256": "065bb65a5e2fa355ac9e9ecd8ca7a11028f464bf16b01910e1bb89db47459fed"
+    },
+    {
+      "file": "apps/admin/scripts/i18n-check.mjs",
+      "sha256": "deb176a2792e55a6281ed5c878b03477fc632d452cb42a67a256dd38273f5b7f"
+    },
+    {
+      "file": "apps/admin/scripts/i18n-merge.mjs",
+      "sha256": "34968b6284afbe9ef174a0f74fb8653806fc8b1a7f85a9ffa8bfaee6a750f1ee"
+    },
+    {
+      "file": "apps/admin/scripts/i18n-wrap.mjs",
+      "sha256": "114b7eceec8622aa3e042d110e9bc228e986cfe39015b937eb8e2325f94fd93c"
+    },
+    {
+      "file": "apps/admin/scripts/prepare-standalone.mjs",
+      "sha256": "cd0400258dbb95532c59c4b8d70f9706688bc49c511acb14559f0f55334e6d27"
+    },
+    {
+      "file": "apps/admin/scripts/recovery-set.mjs",
+      "sha256": "8ddcc28be4c2c2950e63978291f7cb5e2f9e326248d1a80a2511040958744cff"
+    },
+    {
+      "file": "apps/admin/scripts/verify-auth-smoke.mjs",
+      "sha256": "40ec48207b184ec68d4dfd611cd605065a29b5cb88ee1ec4252ede5e11e858e5"
+    },
+    {
+      "file": "apps/admin/scripts/verify-integration.mjs",
+      "sha256": "ed09cdf6261d9bf75c8d177295d6e12514fd42dd74846b3f0995bf35700b8702"
+    },
+    {
+      "file": "apps/admin/tests/alerts.test.ts",
+      "sha256": "d54898527ff3e4c6d476381c1f7cbb02707c9e868488c0c59fee08ebe96405a2"
+    },
+    {
+      "file": "apps/admin/tests/announcement-memory.test.ts",
+      "sha256": "479722541a51a9b12d357608c6737290f9bc9e6880368508e8f660a9fe5fdafd"
+    },
+    {
+      "file": "apps/admin/tests/auth-credentials.test.ts",
+      "sha256": "5dd23f826468cbf2b502b7f8cb7c620b79556f6c4c73ddb9bf012544f6ddd6d7"
+    },
+    {
+      "file": "apps/admin/tests/auth-crypto.test.ts",
+      "sha256": "f05e331ef4840c8881bdeca52662b4ce6a71577a62868e1a526dd855fc33bedc"
+    },
+    {
+      "file": "apps/admin/tests/auth-redirect.test.ts",
+      "sha256": "ec4d320ff6be4d96665b4a2785cf5c871f548a36b08555397c1023de7aa5c915"
+    },
+    {
+      "file": "apps/admin/tests/backup.test.ts",
+      "sha256": "4d0ff157ca18fc8a0c6c5e6515f618bf82ed08dba960467124d72e9a5b579bc1"
+    },
+    {
+      "file": "apps/admin/tests/bulk.test.ts",
+      "sha256": "a6eaa89321c46a2c2523ae5da120e03e05e38a71f77b4719324e67ff9aa5b7ef"
+    },
+    {
+      "file": "apps/admin/tests/catalog-bundle-diff.test.ts",
+      "sha256": "99db1e13d1daf4ae8331befe23816d24e49e1559c218ff45bbbc8ea14e3ccbbb"
+    },
+    {
+      "file": "apps/admin/tests/catalog-bundle-extras.test.ts",
+      "sha256": "56e5166bd1e4ae6bb2210f4d0f12be29e883a32dad90f09f66e370eccfd1b044"
+    },
+    {
+      "file": "apps/admin/tests/catalog-bundle-import.test.ts",
+      "sha256": "cee5d63245a574c68a705085adc7a0296b166a4bb4627c81da1eb2fb66eb8c7e"
+    },
+    {
+      "file": "apps/admin/tests/catalog-bundle-snapshot.test.ts",
+      "sha256": "cb7061a633c22aad556979ca827a152a1602ba91cff7a645709edd438ec39247"
+    },
+    {
+      "file": "apps/admin/tests/catalog-bundle-tree-root.test.ts",
+      "sha256": "aae15e35fec69a0cccc4a6ecffc80eee797cfdb6fc0f4276ef2c09f0d93483bd"
+    },
+    {
+      "file": "apps/admin/tests/catalog-bundle.test.ts",
+      "sha256": "25bf6f903f31e7d6b3a92b9b13d02b0a5bf416b79c5624c9fb6a06ebc9942dc4"
+    },
+    {
+      "file": "apps/admin/tests/catalog-draft.test.ts",
+      "sha256": "1fa36fd491259403239587dcce1cd021894f6ac73afcd70dea439755fffdc773"
+    },
+    {
+      "file": "apps/admin/tests/classify.test.ts",
+      "sha256": "d6318b6ea23cb013245890f0a99b01f10c896b59ebf57e1201d25d7da53a3e89"
+    },
+    {
+      "file": "apps/admin/tests/client.test.ts",
+      "sha256": "0163b213763257d95ac9c5f2c00242137f5146cb05ec348fe7f8f0c2aef1a300"
+    },
+    {
+      "file": "apps/admin/tests/compare.test.ts",
+      "sha256": "ffcc723ef2eea049bcbe0da99a94a7651c1775bc5673be0ed4a74073feeafc2f"
+    },
+    {
+      "file": "apps/admin/tests/data-upload.test.ts",
+      "sha256": "694cce5b64c8de5c549ab58d9d50a117a0c802db755d55cd12c1e39d2b4efce6"
+    },
+    {
+      "file": "apps/admin/tests/e2e/admin.spec.ts",
+      "sha256": "4372908a765d5730f2c5ed5bcf10136580cb4a483985c1fb6e7a4d0297c01592"
+    },
+    {
+      "file": "apps/admin/tests/e2e/fixtures.ts",
+      "sha256": "9b8efd476eb136ed32564a03e51ac284f22d6c1281b6e93ca22a1b9d94252868"
+    },
+    {
+      "file": "apps/admin/tests/e2e/mock-geoserver.mjs",
+      "sha256": "f6c46043561f6e09492feafa456bef262d847e6419c371f6b8b1890c2e56a2b4"
+    },
+    {
+      "file": "apps/admin/tests/e2e/v022-scenarios.spec.ts",
+      "sha256": "37ef40db52d3a30a0d804185f1d391ee879ca22ed739d9bd8be09245c8b921d5"
+    },
+    {
+      "file": "apps/admin/tests/edit-owner.test.ts",
+      "sha256": "a1cd1fdc98d62ae99a038bd525cd1933c3b2461c29c151d3f909b6b79772d76e"
+    },
+    {
+      "file": "apps/admin/tests/extract.test.ts",
+      "sha256": "bcd41e9b2ae250d26ba5effdb606678a94feb8a9087c01f8775c6c209853705a"
+    },
+    {
+      "file": "apps/admin/tests/feature-download.test.ts",
+      "sha256": "2b96c8663ef65c4f1d95ae62e23a6014d1d27f368c74862605977b97fde046ea"
+    },
+    {
+      "file": "apps/admin/tests/feature-edit-scenarios.test.ts",
+      "sha256": "f5ba08fc71d9a9bf1d923ccb8dd4fa1425d828c00705cf49c9b31a91079cd104"
+    },
+    {
+      "file": "apps/admin/tests/feature-edit.test.ts",
+      "sha256": "df8ce1a37691af093368c23ea13905eb692ad541b944ba0e5e1edc2858594d05"
+    },
+    {
+      "file": "apps/admin/tests/feature-operation-inspection.test.ts",
+      "sha256": "3bceda892ca3fcd337c7d6f568f7bc13a88b33a97705f25122630245812e7a99"
+    },
+    {
+      "file": "apps/admin/tests/feature-recovery.test.ts",
+      "sha256": "f975de4821df00381f690388538c5890ccc103f5bdc35bed0570f060b963b92f"
+    },
+    {
+      "file": "apps/admin/tests/feature-save-intent.test.ts",
+      "sha256": "9ed8d84900930026886589eba878b270367cd54bf567448587f00826e3164094"
+    },
+    {
+      "file": "apps/admin/tests/feature-transaction.test.ts",
+      "sha256": "cdc1c6377f9ff3fbffbcd7dd483a19bb334ad946ea5390824a6a542674dd7b63"
+    },
+    {
+      "file": "apps/admin/tests/first-password.test.ts",
+      "sha256": "e57b36049b088869bb79ca2f4da0cf0f654e3fff51b3b23c8c104f1c8545bc05"
+    },
+    {
+      "file": "apps/admin/tests/fixtures/import-into-tastegeo.json",
+      "sha256": "7ea48d2c073dcf7a60c4ad1d9b213c9815a61e50c04a12d5773aeac619758c78"
+    },
+    {
+      "file": "apps/admin/tests/fixtures/import-overwrite-into-tastegeo.json",
+      "sha256": "c3525cb18bfa5192ab69ba9ee00de670394126c636717abdf6d4140fe0ae3219"
+    },
+    {
+      "file": "apps/admin/tests/gridsets.test.ts",
+      "sha256": "85b53cf64f2151d0e489a3c3d669fead0c56301b51957843fe29f28bdf05bd04"
+    },
+    {
+      "file": "apps/admin/tests/health-routes.test.ts",
+      "sha256": "7b415b62a3bc95590e50e7594a24f58f75fe4e6d47374d772f8f2a6bd925ef7c"
+    },
+    {
+      "file": "apps/admin/tests/i18n.test.ts",
+      "sha256": "d4438ba62e544711c52b90118fadfbd3fedee6bfeb0ef28b8975fdbba3ac7c21"
+    },
+    {
+      "file": "apps/admin/tests/jsdom.d.ts",
+      "sha256": "0b6ef799485f111e3bb89e2b02164e9b78d8a9aacc9769bae8a07e27095065ef"
+    },
+    {
+      "file": "apps/admin/tests/jwt-settings.test.ts",
+      "sha256": "d568dfdb87990302eb1a18bc1a153cda23eb419c5d379775d04060fb8a1a4128"
+    },
+    {
+      "file": "apps/admin/tests/layer-detail.test.ts",
+      "sha256": "07369719ec1a3dd5d3a79590c9db373ddeca43edd5490c8d0e38d86f21c6bd37"
+    },
+    {
+      "file": "apps/admin/tests/layer-dimensions.test.ts",
+      "sha256": "f55e600cd6dea46ad9b17ed0bc3d407204d3b630c755e425673b4544ed1d474e"
+    },
+    {
+      "file": "apps/admin/tests/layer-group.test.ts",
+      "sha256": "e96afa9c7f5c70bd972e3e1c699971d0c2176d0219892b9129e4921c6c4f69e6"
+    },
+    {
+      "file": "apps/admin/tests/layer-stats.test.ts",
+      "sha256": "915f5b551731887519199b7c35cd21faf3025e06bd9a0cf9ea01dc4575b925e0"
+    },
+    {
+      "file": "apps/admin/tests/map-query.test.ts",
+      "sha256": "b4a933c667c99d46722a1c251cc4b54e69d0ff66b7f176aa515428a603abe7e2"
+    },
+    {
+      "file": "apps/admin/tests/metrics.test.ts",
+      "sha256": "cd3dc57f6ca7d70ca830409e0a0dbb9ad0352953d481f99e5b19093b8c4e750c"
+    },
+    {
+      "file": "apps/admin/tests/migration.test.ts",
+      "sha256": "8111e92391dd795466a0c93a8ddb770dcc2eda9fa90516ea19abc3bc84c53838"
+    },
+    {
+      "file": "apps/admin/tests/monitor.test.ts",
+      "sha256": "d365cd0bedf187922f247d5f7449110691414c563fdbc72cfa526c320e88bd01"
+    },
+    {
+      "file": "apps/admin/tests/ogc-api.test.ts",
+      "sha256": "200cc4194c185ab923bc00cc3fb7939b1869aea7a29725ae067307574b2866ae"
+    },
+    {
+      "file": "apps/admin/tests/oidc-scenarios.test.ts",
+      "sha256": "6be9559de074d8e00873d163e7ca25511563fb9b7caf8fc714270f2231c5155f"
+    },
+    {
+      "file": "apps/admin/tests/oidc.test.ts",
+      "sha256": "551fdeda3e6ac156706264496eb9d8d0206eee92fda61cd3cfd30d7610d52ace"
+    },
+    {
+      "file": "apps/admin/tests/os-language.test.ts",
+      "sha256": "f3f64b12b0fd11a167a1f884a7faefe6fbef90fcd7a2c4a4428ef40ac1365270"
+    },
+    {
+      "file": "apps/admin/tests/panels.test.ts",
+      "sha256": "5e3ef6b3bbcc8ea4d9936581112f4dff69482b386547a3ad0389413f00f7b30d"
+    },
+    {
+      "file": "apps/admin/tests/print.test.ts",
+      "sha256": "d394a8c1852f303eb41a4163c736367207e35ea578838fab167b12f38df75631"
+    },
+    {
+      "file": "apps/admin/tests/publication-wizard.test.ts",
+      "sha256": "5e23d1a660cbc8478ef93e4f0595faff3d6f7bd77a6d251bfb735d852e708985"
+    },
+    {
+      "file": "apps/admin/tests/publication.test.ts",
+      "sha256": "8ae692af61a453769bb414a8a51b8326f585d5c0b76daf04bda457452b3d2243"
+    },
+    {
+      "file": "apps/admin/tests/recovery-binding.test.ts",
+      "sha256": "1a812f8385b29fbd5eb18304131787c75ec1d379f692de180bc41b66ed7e25ca"
+    },
+    {
+      "file": "apps/admin/tests/recovery-consistency.test.ts",
+      "sha256": "76b7a9a509bc0cc920e88b5f81245c6591820d805d55f2f9b5b18389fe035e1f"
+    },
+    {
+      "file": "apps/admin/tests/recovery-set.test.ts",
+      "sha256": "92edfc2d1cabe8a313f17a3180f4b9a101f2e2b5a26da839ef44b2cba41fc09c"
+    },
+    {
+      "file": "apps/admin/tests/resource-forms.test.ts",
+      "sha256": "1a9dd40d5cf62a5f4c4b42f973b9797d9b9c4d175d3cf0d4f24919d4c047af64"
+    },
+    {
+      "file": "apps/admin/tests/resources.test.ts",
+      "sha256": "4425c1f3c760503c82600362c34aa648c72cea56df3bbcda68cd640d145b8cc8"
+    },
+    {
+      "file": "apps/admin/tests/rest-help.test.ts",
+      "sha256": "e345e15fd7d2a637bae4bc013dc59f7b5960ac6723b8d33b4dddb39a1e7f4b27"
+    },
+    {
+      "file": "apps/admin/tests/roles.test.ts",
+      "sha256": "c7f3713279a68afd11a57d55ad242a61b53faad8b89625a1b774ef9f43e60d9e"
+    },
+    {
+      "file": "apps/admin/tests/runtime-diagnostics.test.ts",
+      "sha256": "fa1062df5a880ab24d5a2a189d59989542625c27e292de65b002cd5658aff226"
+    },
+    {
+      "file": "apps/admin/tests/schemas.test.ts",
+      "sha256": "54358e769d2d3530172f6b5e8f5e3cba3423c233388e7254b0fcd4fd8dc3604f"
+    },
+    {
+      "file": "apps/admin/tests/server-log.test.ts",
+      "sha256": "af4947b3a56e952278352ec0fb01468af13d44ba23cb0ef802005ba0be5025f0"
+    },
+    {
+      "file": "apps/admin/tests/server-selection.test.ts",
+      "sha256": "8e379740bd1625fd9c309d917d90a351fbde46746c89f261cf5806af78a902e4"
+    },
+    {
+      "file": "apps/admin/tests/server-tree.test.ts",
+      "sha256": "5c251ffd3bb80eaa89ee58b3fceb44cc0a5192d9a1419225fe65da6fd6df6a66"
+    },
+    {
+      "file": "apps/admin/tests/server/announcements-server.test.ts",
+      "sha256": "0cf6cd7ae5e58d872e74ada6b79d63b5b36ea87946c34ed9e6455757749a4a07"
+    },
+    {
+      "file": "apps/admin/tests/servers.test.ts",
+      "sha256": "e555d0a9ccda2001ab8cebf2950c2c7f105f1e79daaa5d8091cc816c3748e4d5"
+    },
+    {
+      "file": "apps/admin/tests/service-control.test.ts",
+      "sha256": "8442a8b03d004a14261aeed7200f9c4f4179e3d96b6ef097709aba15beb6c004"
+    },
+    {
+      "file": "apps/admin/tests/sld-draft.test.ts",
+      "sha256": "3855cf60f8cd5888f4f5631bb48a044c333e0fe158033b67f1af2d76423c31df"
+    },
+    {
+      "file": "apps/admin/tests/sld-editor.test.ts",
+      "sha256": "082a98ef60c5a3a0218c7275e1a9811d7afe42535d2001400230da27adf527d3"
+    },
+    {
+      "file": "apps/admin/tests/store-wizard.test.ts",
+      "sha256": "535ef303d714e904ad97e34b287b2e9f07ff8532ab4051f335882d6e12b06f45"
+    },
+    {
+      "file": "apps/admin/tests/style-format.test.ts",
+      "sha256": "3bf93d6ac3537b68b792a8f4388de20f1bd9f50f12b8c6bc8a626a32ee5e6262"
+    },
+    {
+      "file": "apps/admin/tests/tab-state-fallback.test.ts",
+      "sha256": "a829445253e05f7255b0029650d4aaa34b02a33d9ae7a6cd60863f351b37844c"
+    },
+    {
+      "file": "apps/admin/tests/tastedev-announcements.test.ts",
+      "sha256": "1e4cc1c76abce2263618823fa439185ba1c73acb349213dec5e50ebda01c6710"
+    },
+    {
+      "file": "apps/admin/tests/tile-cache.test.ts",
+      "sha256": "b89984907114ac39ec4dd3fa23450ba8130ce39c89affe52b11da3dfda4ff478"
+    },
+    {
+      "file": "apps/admin/tests/tile-packages.test.ts",
+      "sha256": "95195a532d549c167508d66a26aedde07aadf1210d8d60e365006449a0a75bd7"
+    },
+    {
+      "file": "apps/admin/tests/vector-tile.test.ts",
+      "sha256": "de0bc5b3edf48ffb2f7d92589c3fd2323b7d35757ebe2c7b6c4d2f12fe6bf14c"
+    },
+    {
+      "file": "apps/admin/tests/workspace-drafts.test.ts",
+      "sha256": "b0ff06800bbb2cdefc9ac64b0c6cd03b024b25ac084db7dd6b5f32f71bf2d5ec"
+    },
+    {
+      "file": "apps/admin/tests/workspace-recovery.test.ts",
+      "sha256": "921a29d4f7ab5759bb99970f3a8e84143d956a3bf1a969cc7474af496e8675f2"
+    },
+    {
+      "file": "apps/admin/tests/workspace-tabs.test.ts",
+      "sha256": "04963d3907a0ac0cf60c68ef8998a0768b9d83ba079f89a39dba986208d0f89d"
+    },
+    {
+      "file": "apps/admin/tests/wps.test.ts",
+      "sha256": "d65d05c6d6ecbd861631d6579a1859f8fd878df4afbd3c35b99ab6edd5399380"
+    },
+    {
+      "file": "apps/admin/tests/xml-highlight.test.ts",
+      "sha256": "afab01eb11de5b9f98356038bacabc25c6306e205c8049be66b820dab4789f3a"
+    },
+    {
+      "file": "apps/admin/tsconfig.json",
+      "sha256": "262c8f01c2ec58e3faed3391fa91fb8fad844057903016d34c2ee18d0551eb24"
+    },
+    {
+      "file": "crates/tastegeo-catalog/Cargo.toml",
+      "sha256": "9102c5281ce79aa7f4fe0840be5c3bdbc526c54658007f0593f194f17a8943da"
+    },
+    {
+      "file": "crates/tastegeo-catalog/src/bin/wmts-cite-admission.rs",
+      "sha256": "4f72f94e4f3fbe4d7c1b32b22a7a0d7e511d2845809eff6b6b42261d6749bfe8"
+    },
+    {
+      "file": "crates/tastegeo-catalog/src/lib.rs",
+      "sha256": "83be52b729008290dc77d4d39b2ba304e6510538e29e0ef17582fa732c05f7e8"
+    },
+    {
+      "file": "crates/tastegeo-catalog/tests/sample_data.rs",
+      "sha256": "41fb230e7ac3227a4301f067a86e240bd173d766b6ed0f841e7cad90b35a28cf"
+    },
+    {
+      "file": "crates/tastegeo-compat-tests/Cargo.toml",
+      "sha256": "2784f6a4020a6c1e6c40577e2cbd5018a78fb460e6b3a048808db4750c77584a"
+    },
+    {
+      "file": "crates/tastegeo-compat-tests/src/bin/acceptance-binding-gate.rs",
+      "sha256": "11a273b5d34a076c270e24022e8078b4d5b47a4d62c7fa3e9d8e2afdc9e8c3f3"
+    },
+    {
+      "file": "crates/tastegeo-compat-tests/src/bin/assemble-final-acceptance-bundle.rs",
+      "sha256": "60b6f883ac3e2688c2d4504cbc0d259f33df047a985b813b4a54cbd553c4a4c4"
+    },
+    {
+      "file": "crates/tastegeo-compat-tests/src/bin/component-evidence-gate.rs",
+      "sha256": "7cd9a26fd6f764c8f7e91c1a3fa5bff0f2cb7cbcb1b2551eb1df0be30e077fd8"
+    },
+    {
+      "file": "crates/tastegeo-compat-tests/src/bin/final-acceptance-gate.rs",
+      "sha256": "0fb3be18deca0faa944c63f064b73091134f466a6062bbed2e2e232cd87cbead"
+    },
+    {
+      "file": "crates/tastegeo-compat-tests/src/bin/http-load-sampler.rs",
+      "sha256": "8a00ab3ab11b506ac33a0437e17ae99685a69f03a074b6c06b54bafaac4ffe90"
+    },
+    {
+      "file": "crates/tastegeo-compat-tests/src/bin/migration-recovery-gate.rs",
+      "sha256": "4478e62de2f2c23848a96ab266f40a4a90578a4a2f4ac6c7d4fd4f25e1807cea"
+    },
+    {
+      "file": "crates/tastegeo-compat-tests/src/bin/native-ffi-audit-gate.rs",
+      "sha256": "a1bc18952bca602b3bc493ae77f09b1acf9da8bac9b591f1efbf70d6822ff38d"
+    },
+    {
+      "file": "crates/tastegeo-compat-tests/src/bin/native-final-acceptance-gate.rs",
+      "sha256": "689ad611651c3875fd1e229cceeedb7ef205d5d1ad08c3731dc2ad67ee35014e"
+    },
+    {
+      "file": "crates/tastegeo-compat-tests/src/bin/oci-runtime-gate.rs",
+      "sha256": "9de72fea62c7ddd6059880b3e5b8e454199be8bf2da95c2961041a6dda655a7f"
+    },
+    {
+      "file": "crates/tastegeo-compat-tests/src/bin/production-distributed-gate.rs",
+      "sha256": "96514b43bc07c7e0a3077315cd7c15678f74c6a7d7b467b60809cd21dbbfeeca"
+    },
+    {
+      "file": "crates/tastegeo-compat-tests/src/bin/production-rollout-gate.rs",
+      "sha256": "6b3772b13421c5abaacb022a2f830fc91288aa6bdbde1dbb01ff0154ce1b505f"
+    },
+    {
+      "file": "crates/tastegeo-compat-tests/src/bin/release-evidence-gate.rs",
+      "sha256": "3d5e8c42bf827a3d02304d3c3d7c51869b29c641f7ce2a616023e565f65b70e7"
+    },
+    {
+      "file": "crates/tastegeo-compat-tests/src/bin/rollout-gate.rs",
+      "sha256": "24476512012e3d9c348abd6c6af3a02fec111b1a00ebaa9df4b6bc2e21e2384b"
+    },
+    {
+      "file": "crates/tastegeo-compat-tests/src/bounded_evidence_file.rs",
+      "sha256": "d685ac4736ee480609cad9016ad1176028e510e8b4e165056b94db708a463673"
+    },
+    {
+      "file": "crates/tastegeo-compat-tests/src/component_evidence.rs",
+      "sha256": "d6b070f1359dca26eb4f5ee3fca6470b3b40f1438666efa055d5f37f78ba7662"
+    },
+    {
+      "file": "crates/tastegeo-compat-tests/src/lib.rs",
+      "sha256": "4ab171480dd568738a7f07ee420adbee0b507155af241b3253a5997030f9f19f"
+    },
+    {
+      "file": "crates/tastegeo-compat-tests/src/main.rs",
+      "sha256": "73223d2563656a3f74bd2f604a08414ee71991c3d1d547426162cc95332ad341"
+    },
+    {
+      "file": "crates/tastegeo-compat-tests/src/migration_recovery.rs",
+      "sha256": "09fc2baeb6309a8eeb8a8f556b38d3ab959e67918f3093c106bca49a825e1757"
+    },
+    {
+      "file": "crates/tastegeo-compat-tests/src/native_ffi_audit.rs",
+      "sha256": "655ae4093333d457e561d362e663618f94f3ba6fe5453307a0583722e216ab94"
+    },
+    {
+      "file": "crates/tastegeo-compat-tests/src/native_release.rs",
+      "sha256": "d538042833bf27a17103ca408a19fa0a9f4a12eb68c3ec1abd652f34400aff92"
+    },
+    {
+      "file": "crates/tastegeo-compat-tests/src/oci_runtime.rs",
+      "sha256": "b235207169f8a7694dea10a100e13ff4849965de4863ff66fa37bab5960ba176"
+    },
+    {
+      "file": "crates/tastegeo-compat-tests/src/production_distributed.rs",
+      "sha256": "066302e7c85e90b7ffcc3fc18d4384fe27bbc5459be9320c09c4cecf9c56318e"
+    },
+    {
+      "file": "crates/tastegeo-compat-tests/src/production_rollout.rs",
+      "sha256": "847058a5c6c7f84b2e694c83d9574d49fa8b195233c8165e565f790d02b9df3e"
+    },
+    {
+      "file": "crates/tastegeo-config/Cargo.toml",
+      "sha256": "4547f86b2fe36ce591c2d612a19292f3634d63446b2303cbfb98767f870d9ef2"
+    },
+    {
+      "file": "crates/tastegeo-config/src/lib.rs",
+      "sha256": "91b2b6e4464b117294b8ca10293505e1c2f888d71226e0b6fccb4f09fc79e86a"
+    },
+    {
+      "file": "crates/tastegeo-crs/Cargo.toml",
+      "sha256": "5beb586c5ee017cb6764dda0a71269db4a8e28179d335913e174c22bca56bb9c"
+    },
+    {
+      "file": "crates/tastegeo-crs/src/lib.rs",
+      "sha256": "73881994cb7789e051587660c722cdff8deb12961cf612eae80fc774cea1a4ba"
+    },
+    {
+      "file": "crates/tastegeo-datastore-api/Cargo.toml",
+      "sha256": "7109d95b52fec3b2db931424e1bd8ae3a51b4418a66d8027c3328372ddcd68b0"
+    },
+    {
+      "file": "crates/tastegeo-datastore-api/src/lib.rs",
+      "sha256": "5e771897f481176221577cb03bd4ee92db6bb83edfa40784ee6e0cc234aa14ba"
+    },
+    {
+      "file": "crates/tastegeo-external-services/Cargo.toml",
+      "sha256": "277ec88d6dc7f230c7fc31d62256f33f32f7c20fc41e64e2c0b78f0f5fe0298c"
+    },
+    {
+      "file": "crates/tastegeo-external-services/src/lib.rs",
+      "sha256": "7fabaa2b4679724bb5ce9d966430cf31c73fe1c7d857f18f20b117512912160d"
+    },
+    {
+      "file": "crates/tastegeo-filter/Cargo.toml",
+      "sha256": "4d63df69411d95465eb1b0d2c623efde0b30f44e08718e9717b0d60de670076a"
+    },
+    {
+      "file": "crates/tastegeo-filter/src/lib.rs",
+      "sha256": "a9c71b9635dc6451198b8f5eba6de5c1db192e5c951dda2ca6013117e96e6170"
+    },
+    {
+      "file": "crates/tastegeo-geometry/Cargo.toml",
+      "sha256": "2300e29ae8795d3c6706f98ccccea7c6ab47f7f6d104c7e2e74a4c960b8b83e9"
+    },
+    {
+      "file": "crates/tastegeo-geometry/src/lib.rs",
+      "sha256": "72c262dc0572bd11584c7dfd7180154970ac3c7b16f8bcfc72c95853161709a7"
+    },
+    {
+      "file": "crates/tastegeo-geometry/src/wkb.rs",
+      "sha256": "abbad05500827de9960f85950b1c65359dab3613c6cc3bc9e403e9387d91232a"
+    },
+    {
+      "file": "crates/tastegeo-geometry/src/wkt.rs",
+      "sha256": "2037ed07cf34b3319e6cd41a2378b7440d112f040b9983bb315cb6429fd2a79b"
+    },
+    {
+      "file": "crates/tastegeo-lock-postgis/Cargo.toml",
+      "sha256": "617ddfec2db3e4e5050972dde52f25a66e01c95ea1ba966d0cdd35225315e149"
+    },
+    {
+      "file": "crates/tastegeo-lock-postgis/src/lib.rs",
+      "sha256": "6d85ac66c940dd4fe98950a176eb4c2cbd7248e127dc9c433feef7d8189bd750"
+    },
+    {
+      "file": "crates/tastegeo-observability/Cargo.toml",
+      "sha256": "2c7b4717018d7ccf36c78b7ad216e5a78b27c7fbe6f4ede37657f28fbac71337"
+    },
+    {
+      "file": "crates/tastegeo-observability/src/lib.rs",
+      "sha256": "e4309d39dd0cf868cb2dd58ef4b0a6f7c227b060172ddfb1ea7035106e564183"
+    },
+    {
+      "file": "crates/tastegeo-ogc-common/Cargo.toml",
+      "sha256": "b510f64cdfa9db8d07d9e775f4f8a5e5f2c0dec2dbaa668b307e00e404b11812"
+    },
+    {
+      "file": "crates/tastegeo-ogc-common/src/lib.rs",
+      "sha256": "c8507787221d5c5cc04dfb427e31250d71366e3d9a613ada377ed75063933a84"
+    },
+    {
+      "file": "crates/tastegeo-outbound-http/Cargo.toml",
+      "sha256": "6c5c4da276a519773eaa26cd2c4d5dbe92c3773c2c4a8e4d14c68c063010c988"
+    },
+    {
+      "file": "crates/tastegeo-outbound-http/src/lib.rs",
+      "sha256": "08807e5b129c7993599ba36f0b52d4698a5ae7705ea659166abdc7d856d6226b"
+    },
+    {
+      "file": "crates/tastegeo-plugin-api/Cargo.toml",
+      "sha256": "300c51de361513692a925afa0f50882b6c100ab0da7a97f05c15016fd37508d6"
+    },
+    {
+      "file": "crates/tastegeo-plugin-api/src/lib.rs",
+      "sha256": "02158b7f5b870b634d49a5d569b0ad587b8adfd0d2185cd01b762811cc977cc7"
+    },
+    {
+      "file": "crates/tastegeo-postgis-transport/Cargo.toml",
+      "sha256": "106f6d07b9666c9f5107d2f3f123bb3944e61b5abfc31ec3c525054a155895fa"
+    },
+    {
+      "file": "crates/tastegeo-postgis-transport/src/lib.rs",
+      "sha256": "eeede15b8fd9cc84ba206fb8dc758b48a07ba08535eb6d6c4382d72262dc9e90"
+    },
+    {
+      "file": "crates/tastegeo-render/Cargo.toml",
+      "sha256": "e382d1c9928c25df0c29c10e2f8665d1c0e36f3c2420e601b73f5edfe5f7911b"
+    },
+    {
+      "file": "crates/tastegeo-render/src/lib.rs",
+      "sha256": "2077f5d290391ec03c140cde61f56f577224723076aeaa469934a79a99f7568f"
+    },
+    {
+      "file": "crates/tastegeo-rest-api/Cargo.toml",
+      "sha256": "7190949c3abd9dc2cf880b10ef110edb6995e89ebf9b59a2762637ff4cb40af7"
+    },
+    {
+      "file": "crates/tastegeo-rest-api/src/lib.rs",
+      "sha256": "75421e66a787d4e8fb437e84064d34cacc5bffc3de47eddd0e9475486fa0a349"
+    },
+    {
+      "file": "crates/tastegeo-security/Cargo.toml",
+      "sha256": "4b598a91adc950f10208bf452fea88637aac69c346f727b2e68aa7fb901c019d"
+    },
+    {
+      "file": "crates/tastegeo-security/src/jwt.rs",
+      "sha256": "af9d3624af831b1db3e2477eec4ba0d748b2c68ebf7efb061c1fed819f130be0"
+    },
+    {
+      "file": "crates/tastegeo-security/src/lib.rs",
+      "sha256": "01492fa29e38adad8467762f2d4fb6c2e1180602063ad6526f67da57c48431ce"
+    },
+    {
+      "file": "crates/tastegeo-server/Cargo.toml",
+      "sha256": "1e452fb9aa6db37d4396f82a53f9b7e84445804dd8a064617bdf5e5dc9dc3afa"
+    },
+    {
+      "file": "crates/tastegeo-server/build.rs",
+      "sha256": "89e2870967b12d289c0d632406c9315ac41523a2c5ed0075cc566526b88affe7"
+    },
+    {
+      "file": "crates/tastegeo-server/src/bin/catalog-diagnostics.rs",
+      "sha256": "71ab1e3a9507faa6eb39a5f0237b23cbffdafd540ef9fe16a4cfc0e2e270c4c1"
+    },
+    {
+      "file": "crates/tastegeo-server/src/catalog_preconditions.rs",
+      "sha256": "fd3ea66afd62c93ea5c950a365d3e6f599df54e4f574c6a705ac32c540185c0f"
+    },
+    {
+      "file": "crates/tastegeo-server/src/catalog_preconditions_tests.rs",
+      "sha256": "83f3c66a9fdadc0ae86a1db1832cab95d0b36615b91ddc00c924d13db960d236"
+    },
+    {
+      "file": "crates/tastegeo-server/src/classify.rs",
+      "sha256": "4fe60c37b6bb3c55801ecf824b90ec3e3a71192675ac122d08fcc63004142f68"
+    },
+    {
+      "file": "crates/tastegeo-server/src/edit_operations.rs",
+      "sha256": "cd501116b424eccbbe5ac3bdab6ea910f04ad913476508410b013fea43c97f5d"
+    },
+    {
+      "file": "crates/tastegeo-server/src/lib.rs",
+      "sha256": "40a293db64ada434ca0094290f7b4687cfe287956ba73ec319f76c8d3934b19d"
+    },
+    {
+      "file": "crates/tastegeo-server/src/main.rs",
+      "sha256": "131c117c1fd585672313772a8b77a6433f9332374ec72e6484df5b8b0509fd27"
+    },
+    {
+      "file": "crates/tastegeo-server/src/native_config.rs",
+      "sha256": "ab1e06c1acd0f1e6571145202caaab80a6954020dd9fdec4473cfcdd170926be"
+    },
+    {
+      "file": "crates/tastegeo-server/src/ogc_features.rs",
+      "sha256": "3a231fd3b112b57830b51d0190d306683597f667715263d5828527cbdaddf5a6"
+    },
+    {
+      "file": "crates/tastegeo-server/src/ogc_tiles.rs",
+      "sha256": "1119209ad1602646f1afbf157c7323c2735999de6c4f25ee7b5ef225b4837799"
+    },
+    {
+      "file": "crates/tastegeo-server/src/print.rs",
+      "sha256": "c5340cd689a1845b38708e5cb1a386b6d2a8c480b7b7ca9303af47c861ccc6bf"
+    },
+    {
+      "file": "crates/tastegeo-server/src/publication_operations.rs",
+      "sha256": "92619c2e12fc40837d1a1c4d05fd5eaceb3714c6d67c2ac87333bac2c71f9abb"
+    },
+    {
+      "file": "crates/tastegeo-server/src/publication_operations_tests.rs",
+      "sha256": "d310123f6836a758a4e5f4a77d9736ff97930f9ece848ee97c5997b785269537"
+    },
+    {
+      "file": "crates/tastegeo-server/src/recovery_catalog.rs",
+      "sha256": "eac5dff1be25c26a9cad6fbef1c657dbcba4df6984513f643f8810e4329776dc"
+    },
+    {
+      "file": "crates/tastegeo-server/src/recovery_set.rs",
+      "sha256": "50674ccf5af4d6986ddf507d2fce00100098916629b44978c365e48acb6258be"
+    },
+    {
+      "file": "crates/tastegeo-server/src/tile_packages.rs",
+      "sha256": "26f6e5b8e031ddd8ec95dc9fb0e3b5c531980f39a49d7c49b6428d7b5c53531b"
+    },
+    {
+      "file": "crates/tastegeo-server/src/upload.rs",
+      "sha256": "3adbe8ef85498ca59bca2ce98f9aa703709647fb22548b636a74611538c78e07"
+    },
+    {
+      "file": "crates/tastegeo-server/src/wps_download.rs",
+      "sha256": "231f727a46f7598cb571b13571c5ec219039f91223fdc476b99c218b67d0fd24"
+    },
+    {
+      "file": "crates/tastegeo-server/src/wps_jobs.rs",
+      "sha256": "46a918caa56a48bf057045b27d94f74ad9e571f0bbe6ffee24b0e279b32187c6"
+    },
+    {
+      "file": "crates/tastegeo-store-geopackage/Cargo.toml",
+      "sha256": "13eaafd86975cd9add46759eabb1588bc0dbe92b49fd1d5e2af372ddb1e1c6fe"
+    },
+    {
+      "file": "crates/tastegeo-store-geopackage/src/lib.rs",
+      "sha256": "86fb1d6ed793b16956caa2e31bf944b8d74549ca71283d6ff7e377a1a74f7bf8"
+    },
+    {
+      "file": "crates/tastegeo-store-geotiff/Cargo.toml",
+      "sha256": "7f5c6800e1593be5ea91edbc83d5e4d95d49714492bdb4ec734db115be52755c"
+    },
+    {
+      "file": "crates/tastegeo-store-geotiff/src/http_range.rs",
+      "sha256": "ce84c7c768fe9c31e18f83712c3087743b13dee01d05a59b00684b13a128ec75"
+    },
+    {
+      "file": "crates/tastegeo-store-geotiff/src/lib.rs",
+      "sha256": "2e8aa3822c3b88c0d4b855768c12314c48c9808fb3ad9b39674d6f630660cf9f"
+    },
+    {
+      "file": "crates/tastegeo-store-geotiff/src/mosaic_index.rs",
+      "sha256": "035ca1f05782aec4916089c33ccb7b76c33a2ea5d0e6f1d76c2f27230fd2eca3"
+    },
+    {
+      "file": "crates/tastegeo-store-geotiff/src/world.rs",
+      "sha256": "b3617178221d35cea9041d975823adea5ec679cf794bec705963ba52eff44e1d"
+    },
+    {
+      "file": "crates/tastegeo-store-postgis/Cargo.toml",
+      "sha256": "9e6ed16e7b8d77a4126912c0985cc62f8fd6f4a94f28b20881eaa416ee73d05b"
+    },
+    {
+      "file": "crates/tastegeo-store-postgis/src/bin/postgis-fixture.rs",
+      "sha256": "5c53263065e03f7350e12a0cf084ab51cc00386570c2cfc34904da73b41f00be"
+    },
+    {
+      "file": "crates/tastegeo-store-postgis/src/edit_receipts.rs",
+      "sha256": "4f2f1658fdf9b06e96f8df7f40b3377fe276bbce3c5ccb71d361d6ff85efd3d9"
+    },
+    {
+      "file": "crates/tastegeo-store-postgis/src/lib.rs",
+      "sha256": "7ba46dfefb8ef036a275ca6402d657924ff2410d5d2fe28bca9b3e42bf4a050d"
+    },
+    {
+      "file": "crates/tastegeo-store-postgis/src/recovery_manifest.rs",
+      "sha256": "7e034b73dc3ebee83a716f700ce51f596efafbae6949646b58966784e6ab22ac"
+    },
+    {
+      "file": "crates/tastegeo-store-postgis/src/recovery_sets.rs",
+      "sha256": "c518140a585bbc62ef7048cb479b3df8f9e8b78de4475ba66f7286f58782e11e"
+    },
+    {
+      "file": "crates/tastegeo-store-postgis/src/view.rs",
+      "sha256": "808ec3cdf4cf8b295844705ca4aecadabd04ed7f1f90c60650cda5c8964c94a6"
+    },
+    {
+      "file": "crates/tastegeo-store-postgis/tests/isolated_edit.rs",
+      "sha256": "018ff82b801904360ade12875afc643708e27c3733dad73382217d1aa3243b80"
+    },
+    {
+      "file": "crates/tastegeo-store-shapefile/Cargo.toml",
+      "sha256": "e148ba4a67b8278da52110820632dc29e20d9bfcca95cc610b896e790ff6bb5e"
+    },
+    {
+      "file": "crates/tastegeo-store-shapefile/src/lib.rs",
+      "sha256": "807cb75e8c41630ed5b7ad5790d30a379e559e8dd5785ba9588ded48b7393a67"
+    },
+    {
+      "file": "crates/tastegeo-style/Cargo.toml",
+      "sha256": "9d37f6c64891860872c09c6576c44b14c1cebd6f55072dbcc7206d1230e26e28"
+    },
+    {
+      "file": "crates/tastegeo-style/src/classify.rs",
+      "sha256": "e349a99e9d353f41ec38c207293b70ca90d1560aa6420c4a21640d16ab21ee89"
+    },
+    {
+      "file": "crates/tastegeo-style/src/convert.rs",
+      "sha256": "c50a24fddf939171b4bf0f816713a34ce78786d5c21e530f7618ba878941a3d4"
+    },
+    {
+      "file": "crates/tastegeo-style/src/css.rs",
+      "sha256": "c7f0d49275b48714e6b425d289f9e1a5083264ab05de1b077c5463ba532e2ce6"
+    },
+    {
+      "file": "crates/tastegeo-style/src/lib.rs",
+      "sha256": "d83c5a5c3042029de63fa6dbc25a573b5c44bedc44bc7973e1916b1f54a855b8"
+    },
+    {
+      "file": "crates/tastegeo-style/src/mbstyle.rs",
+      "sha256": "bfc34356ca4ce6aa2a7626c7127cb492b76671d8dc107a34216f9fa59123ab96"
+    },
+    {
+      "file": "crates/tastegeo-style/src/ysld.rs",
+      "sha256": "a4827588afa613975cdcca2b9e295bd32aded0f011312757c06e8583f53ce2ae"
+    },
+    {
+      "file": "crates/tastegeo-style/tests/convert.rs",
+      "sha256": "c28d939e85d597bc1d679c6fc51b2a7654075bb152bf2fa11ee18b2969a4eb98"
+    },
+    {
+      "file": "crates/tastegeo-tile-cache/Cargo.toml",
+      "sha256": "35dce13860ba8569a2de574927189fc2668caaa05bd02571cd5e5b747c0e3cde"
+    },
+    {
+      "file": "crates/tastegeo-tile-cache/src/lib.rs",
+      "sha256": "3c83ddd3fba8048786075bf9c0207c1fa27e6f03a14da81b177c4b0596a3ceb1"
+    },
+    {
+      "file": "crates/tastegeo-wcs/Cargo.toml",
+      "sha256": "a4d1fa01ac5891989ff124cb155661eeff3122136490f65c0a883069b3762ebf"
+    },
+    {
+      "file": "crates/tastegeo-wcs/src/lib.rs",
+      "sha256": "e62f2fa204c2b453fa69706fe7ffd8d55e565b2f3aa4e7e8684ef07f4c7471f5"
+    },
+    {
+      "file": "crates/tastegeo-wfs/Cargo.toml",
+      "sha256": "331db1a3612ec24778206b2b59dfba802caab313036915d3238b01bdcb7c230c"
+    },
+    {
+      "file": "crates/tastegeo-wfs/src/export.rs",
+      "sha256": "176672ff7f6ad39e9d0253173f8067850fce7d37b4c12a10e87ced2e1ed9c29f"
+    },
+    {
+      "file": "crates/tastegeo-wfs/src/formats.rs",
+      "sha256": "d563b0fad86c7720e9e69cb253d8ef84f066384465317cdcdcb1082cc2c369dc"
+    },
+    {
+      "file": "crates/tastegeo-wfs/src/lib.rs",
+      "sha256": "949dd1f740a14a47139c2074532eecd4a706ab757ef30b5da3cfca8c89d5a6ce"
+    },
+    {
+      "file": "crates/tastegeo-windows-service/Cargo.toml",
+      "sha256": "fe18a6e2f7f759ae3d78f4ab8e3f40389da7f098a5d3b14010745ecf0d673b64"
+    },
+    {
+      "file": "crates/tastegeo-windows-service/build.rs",
+      "sha256": "e3084be24b3670dc0cf4fd468f0764f59494972ef2200eadbc0d49df0ad8f7eb"
+    },
+    {
+      "file": "crates/tastegeo-windows-service/src/main.rs",
+      "sha256": "7b4fddaa877ea58877581f43a2002532b2bd97237d4387e8f488986bf1748ce9"
+    },
+    {
+      "file": "crates/tastegeo-wms/Cargo.toml",
+      "sha256": "a0d6581e0a36ac700710819ae6a02a89fd54e0c3f1c69a8e60b6b26e9fe266d2"
+    },
+    {
+      "file": "crates/tastegeo-wms/src/contour.rs",
+      "sha256": "95c09c23bc0af89954fd027433bd3c966d24da5a234aaf472fb29f0e165ff6a7"
+    },
+    {
+      "file": "crates/tastegeo-wms/src/dimension.rs",
+      "sha256": "ac8a849775dfe8fd8ad8a99c08fa732dd0a3a364d58baf095ea06409655a1ec2"
+    },
+    {
+      "file": "crates/tastegeo-wms/src/lib.rs",
+      "sha256": "d87fbad96441952faeb9c63488bfab4cfb17839db128cbf66571d68b99636bd5"
+    },
+    {
+      "file": "crates/tastegeo-wms/src/transform.rs",
+      "sha256": "a5cfcaa010278274538809914c48e7314058f58fcbca85fd4924a103771c02b0"
+    },
+    {
+      "file": "crates/tastegeo-wmts/Cargo.toml",
+      "sha256": "5796bc66218835a6e740328d3adbd8295aca6d0b4cf4c10c051b070d852a0684"
+    },
+    {
+      "file": "crates/tastegeo-wmts/src/lib.rs",
+      "sha256": "5d823aa89ee7fc2b24c9b47ddd3872e3f662ba9ee255078255ff5cdaca22f0e3"
+    },
+    {
+      "file": "crates/tastegeo-wmts/src/mvt.rs",
+      "sha256": "96fc5ed90876dc4f4a071fa0712fa36a4b8c03e04b62ba0864165a18f742ca5f"
+    },
+    {
+      "file": "crates/tastegeo-wps/Cargo.toml",
+      "sha256": "97752f7373baf99069b377c37b8878f46d87d8f3c847c11dfd88c608a852606c"
+    },
+    {
+      "file": "crates/tastegeo-wps/src/features.rs",
+      "sha256": "347968e01c541e8617630a64972bf9a48dd8489792831c7075198c86fc6aa84b"
+    },
+    {
+      "file": "crates/tastegeo-wps/src/lib.rs",
+      "sha256": "0f63d4b43002686a94c052d742cb2d09c65a7f79855060c5581c3a392d47d88b"
+    },
+    {
+      "file": "crates/tastegeo-wps/tests/wps.rs",
+      "sha256": "81fd07384e43a2b9888573de2d56c53b875afc3fa97015be627b11b32683c0c1"
+    },
+    {
+      "file": "rust-toolchain.toml",
+      "sha256": "c3d3106ada5617d9c99e2a9a10e5c60945823352441822a30ddfacf0e422e82b"
+    }
+  ],
+  "sample": [
+    {
+      "file": "coverages/arc_sample/info.xml",
+      "original": "9436fe2efa33bc031a7c300a57afb0fec61fde72ce42dfab091202c559b8c931",
+      "isolated": "9436fe2efa33bc031a7c300a57afb0fec61fde72ce42dfab091202c559b8c931"
+    },
+    {
+      "file": "coverages/arc_sample/precip30min.tif",
+      "original": "d9743041d78950111ad76e058838ff8e5fbbea094eef53fa9e02efa217e314a7",
+      "isolated": "d9743041d78950111ad76e058838ff8e5fbbea094eef53fa9e02efa217e314a7"
+    },
+    {
+      "file": "coverages/img_sample/info.xml",
+      "original": "c798da8c32c509f17b5e2a56aaa8543be21a434320ac34977a4aca841e688b61",
+      "isolated": "c798da8c32c509f17b5e2a56aaa8543be21a434320ac34977a4aca841e688b61"
+    },
+    {
+      "file": "coverages/img_sample/Pk50095.tif",
+      "original": "33ed5c8da376e3c4009b04036620a75b0ca529733812803064cd1c8b5711b3da",
+      "isolated": "33ed5c8da376e3c4009b04036620a75b0ca529733812803064cd1c8b5711b3da"
+    },
+    {
+      "file": "coverages/img_sample/usa.tif",
+      "original": "5fc2b4bc7f19616cb146bf6a3c161ec63e3383c12d9b8e09600ae78f7844a051",
+      "isolated": "5fc2b4bc7f19616cb146bf6a3c161ec63e3383c12d9b8e09600ae78f7844a051"
+    },
+    {
+      "file": "coverages/mosaic_sample/global_mosaic_0.tif",
+      "original": "6f189e57e21e2dc48db4596c7ece6e9f28b5b2d49f7b1e7d4d63e7f33385d396",
+      "isolated": "6f189e57e21e2dc48db4596c7ece6e9f28b5b2d49f7b1e7d4d63e7f33385d396"
+    },
+    {
+      "file": "coverages/mosaic_sample/global_mosaic_1.tif",
+      "original": "02012ebe6ffd7665bc17d98eb66746120696a4fbc1b80520d83a1bd521b06f36",
+      "isolated": "02012ebe6ffd7665bc17d98eb66746120696a4fbc1b80520d83a1bd521b06f36"
+    },
+    {
+      "file": "coverages/mosaic_sample/global_mosaic_10.tif",
+      "original": "6491facbf65c83c4aae2c9e19f72e2a8ceef7c781e0387610d36f2a12cf3b087",
+      "isolated": "6491facbf65c83c4aae2c9e19f72e2a8ceef7c781e0387610d36f2a12cf3b087"
+    },
+    {
+      "file": "coverages/mosaic_sample/global_mosaic_11.tif",
+      "original": "f56aefbf8e1e3abbc8ceb5f1e8a3350873347ff82a799b4a1e1065a69105d6da",
+      "isolated": "f56aefbf8e1e3abbc8ceb5f1e8a3350873347ff82a799b4a1e1065a69105d6da"
+    },
+    {
+      "file": "coverages/mosaic_sample/global_mosaic_12.tif",
+      "original": "1896cdd45730897c8fa13aa1e35e8d0710c075101ca76eacc153ccd5ac38ffb1",
+      "isolated": "1896cdd45730897c8fa13aa1e35e8d0710c075101ca76eacc153ccd5ac38ffb1"
+    },
+    {
+      "file": "coverages/mosaic_sample/global_mosaic_13.tif",
+      "original": "ca17eaef271b5c618cc133f0e6ec4600e7a9d98ebc699e56d6b5cc3cef89d1a7",
+      "isolated": "ca17eaef271b5c618cc133f0e6ec4600e7a9d98ebc699e56d6b5cc3cef89d1a7"
+    },
+    {
+      "file": "coverages/mosaic_sample/global_mosaic_14.tif",
+      "original": "ca87b7a265ada8998dffdb759cb61b7a4acac5cacf3c5b06fae48a2c65c0b26f",
+      "isolated": "ca87b7a265ada8998dffdb759cb61b7a4acac5cacf3c5b06fae48a2c65c0b26f"
+    },
+    {
+      "file": "coverages/mosaic_sample/global_mosaic_15.tif",
+      "original": "1f2bd2cff2dcddb1a97acc8068a9a4f44a062eaf14dfcd062467a986d962ce11",
+      "isolated": "1f2bd2cff2dcddb1a97acc8068a9a4f44a062eaf14dfcd062467a986d962ce11"
+    },
+    {
+      "file": "coverages/mosaic_sample/global_mosaic_16.tif",
+      "original": "8e32cfd3a3c592092f134f71543b69f47d4199f066c3b9ec8c16dab977db3c5a",
+      "isolated": "8e32cfd3a3c592092f134f71543b69f47d4199f066c3b9ec8c16dab977db3c5a"
+    },
+    {
+      "file": "coverages/mosaic_sample/global_mosaic_17.tif",
+      "original": "12c9800831ee8feb28ff7bafca0a3d115d637bb6837ec47b52f67b813f248ed2",
+      "isolated": "12c9800831ee8feb28ff7bafca0a3d115d637bb6837ec47b52f67b813f248ed2"
+    },
+    {
+      "file": "coverages/mosaic_sample/global_mosaic_18.tif",
+      "original": "9ab639f8be178738afc8e629b290d9e29690fb3db2dfe49d599aec413e5a46a1",
+      "isolated": "9ab639f8be178738afc8e629b290d9e29690fb3db2dfe49d599aec413e5a46a1"
+    },
+    {
+      "file": "coverages/mosaic_sample/global_mosaic_19.tif",
+      "original": "3183ced0df4ddc0d1c5b9780466d4a44d70067f47f25286d57bb9fd39d40a12a",
+      "isolated": "3183ced0df4ddc0d1c5b9780466d4a44d70067f47f25286d57bb9fd39d40a12a"
+    },
+    {
+      "file": "coverages/mosaic_sample/global_mosaic_2.tif",
+      "original": "370a62634d96f1276a791d2e1fd52e9e6413391881e049391d1c78170b2a1c2c",
+      "isolated": "370a62634d96f1276a791d2e1fd52e9e6413391881e049391d1c78170b2a1c2c"
+    },
+    {
+      "file": "coverages/mosaic_sample/global_mosaic_20.tif",
+      "original": "f9399f2751e3189eb926247fcbf0489f62bd275bf5df9cd1b6b75c30dcbc73d7",
+      "isolated": "f9399f2751e3189eb926247fcbf0489f62bd275bf5df9cd1b6b75c30dcbc73d7"
+    },
+    {
+      "file": "coverages/mosaic_sample/global_mosaic_21.tif",
+      "original": "33dccd0cea0036e8b27ba9a8f68fddb034ff8350f9fab4933525e605ee806a70",
+      "isolated": "33dccd0cea0036e8b27ba9a8f68fddb034ff8350f9fab4933525e605ee806a70"
+    },
+    {
+      "file": "coverages/mosaic_sample/global_mosaic_22.tif",
+      "original": "08ffece7c1f7500822c2bd290de1d84c38d70f2b3c07f7d742444a4579090679",
+      "isolated": "08ffece7c1f7500822c2bd290de1d84c38d70f2b3c07f7d742444a4579090679"
+    },
+    {
+      "file": "coverages/mosaic_sample/global_mosaic_23.tif",
+      "original": "06baca5f8adb576487a3df24bd2453cba5af2bddbf956b2796899e99a7621765",
+      "isolated": "06baca5f8adb576487a3df24bd2453cba5af2bddbf956b2796899e99a7621765"
+    },
+    {
+      "file": "coverages/mosaic_sample/global_mosaic_24.tif",
+      "original": "e04aab8048db2284f36c10cf0f6ebeb65dee52b29269eb29b7d2f10c1b1a9c0a",
+      "isolated": "e04aab8048db2284f36c10cf0f6ebeb65dee52b29269eb29b7d2f10c1b1a9c0a"
+    },
+    {
+      "file": "coverages/mosaic_sample/global_mosaic_3.tif",
+      "original": "671e4b625286b387298fc5dc3bff1ca4bf9d71d1b37260ca03089a71ad3a04a8",
+      "isolated": "671e4b625286b387298fc5dc3bff1ca4bf9d71d1b37260ca03089a71ad3a04a8"
+    },
+    {
+      "file": "coverages/mosaic_sample/global_mosaic_4.tif",
+      "original": "b4ffea42b677784d777f90fc7cf66ca0ab6d85e8c507bef1e0c7d7c32e92dd70",
+      "isolated": "b4ffea42b677784d777f90fc7cf66ca0ab6d85e8c507bef1e0c7d7c32e92dd70"
+    },
+    {
+      "file": "coverages/mosaic_sample/global_mosaic_5.tif",
+      "original": "62b7836549a1bd852ce73b36ef2d4542f8b88f24afbad6f711e946d8fea49b75",
+      "isolated": "62b7836549a1bd852ce73b36ef2d4542f8b88f24afbad6f711e946d8fea49b75"
+    },
+    {
+      "file": "coverages/mosaic_sample/global_mosaic_6.tif",
+      "original": "22a4df21b23d1ebc6c1e3f7e399606f60c311bcb8d366fdad57204661c1ebdc8",
+      "isolated": "22a4df21b23d1ebc6c1e3f7e399606f60c311bcb8d366fdad57204661c1ebdc8"
+    },
+    {
+      "file": "coverages/mosaic_sample/global_mosaic_7.tif",
+      "original": "3e808fb044dfdeb8d5f4960dfe8ac96840776e4b52766ac440730c9cedbbc41c",
+      "isolated": "3e808fb044dfdeb8d5f4960dfe8ac96840776e4b52766ac440730c9cedbbc41c"
+    },
+    {
+      "file": "coverages/mosaic_sample/global_mosaic_8.tif",
+      "original": "0bf02d0ad5ba10b287e36cd8ef33d933442fc90d5507972d560e95819691a7d2",
+      "isolated": "0bf02d0ad5ba10b287e36cd8ef33d933442fc90d5507972d560e95819691a7d2"
+    },
+    {
+      "file": "coverages/mosaic_sample/global_mosaic_9.tif",
+      "original": "c68cbe5236305d3d70ebcb44905b6dccb5dba80479bf59e687aed5129527b8a9",
+      "isolated": "c68cbe5236305d3d70ebcb44905b6dccb5dba80479bf59e687aed5129527b8a9"
+    },
+    {
+      "file": "coverages/mosaic_sample/info.xml",
+      "original": "bcaae14f42f76a95f10b9ce0faa1a4e14a981b8d89d66dbdcee8e49f0f1671b0",
+      "isolated": "bcaae14f42f76a95f10b9ce0faa1a4e14a981b8d89d66dbdcee8e49f0f1671b0"
+    },
+    {
+      "file": "coverages/mosaic_sample/mosaic.dbf",
+      "original": "bfab12346b811d572ac99475e85ccbcab0cb5320b9da293bde7391a13b6b4b64",
+      "isolated": "bfab12346b811d572ac99475e85ccbcab0cb5320b9da293bde7391a13b6b4b64"
+    },
+    {
+      "file": "coverages/mosaic_sample/mosaic.fix",
+      "original": "3cfa39176b4db8c7a51f3b7eaa5670e8fe2132b56003a7b71110d615cb7d485d",
+      "isolated": "3cfa39176b4db8c7a51f3b7eaa5670e8fe2132b56003a7b71110d615cb7d485d"
+    },
+    {
+      "file": "coverages/mosaic_sample/mosaic.prj",
+      "original": "cb72ae23a0e50276ed6fd20bd78fcd1e15a53d429d753f3cfcc5b1701ab06a10",
+      "isolated": "cb72ae23a0e50276ed6fd20bd78fcd1e15a53d429d753f3cfcc5b1701ab06a10"
+    },
+    {
+      "file": "coverages/mosaic_sample/mosaic.properties",
+      "original": "ec61037f4a2c983f22d199d8aebe4afb4972fe715f034b57a870ba9e57ee4def",
+      "isolated": "ec61037f4a2c983f22d199d8aebe4afb4972fe715f034b57a870ba9e57ee4def"
+    },
+    {
+      "file": "coverages/mosaic_sample/mosaic.qix",
+      "original": "928d44745c0f8f518974c989395c259799565c068dd53397de4d535477c83407",
+      "isolated": "928d44745c0f8f518974c989395c259799565c068dd53397de4d535477c83407"
+    },
+    {
+      "file": "coverages/mosaic_sample/mosaic.shp",
+      "original": "844cdaa672406aac53c2093847a2875768c7e40ab738ba3cc64445864c6a94e8",
+      "isolated": "844cdaa672406aac53c2093847a2875768c7e40ab738ba3cc64445864c6a94e8"
+    },
+    {
+      "file": "coverages/mosaic_sample/mosaic.shx",
+      "original": "f59bf57bcbe4099fd9bd971da19edf9b2ae3a8ef6ed4ea340301cb726dc51f9e",
+      "isolated": "f59bf57bcbe4099fd9bd971da19edf9b2ae3a8ef6ed4ea340301cb726dc51f9e"
+    },
+    {
+      "file": "coverages/sfdem_sfdem/info.xml",
+      "original": "9124971a474ebbf86c44cc0e1ac22e264e89f19f4303ac47f489cfbb4b69af70",
+      "isolated": "9124971a474ebbf86c44cc0e1ac22e264e89f19f4303ac47f489cfbb4b69af70"
+    },
+    {
+      "file": "data/ne/natural_earth.gpkg",
+      "original": "141750d37ba1d561eab77700e5d9da197f768ac296bf4b2bc01070071c286433",
+      "isolated": "141750d37ba1d561eab77700e5d9da197f768ac296bf4b2bc01070071c286433"
+    },
+    {
+      "file": "data/ne/natural_earth.gpkg-shm",
+      "original": "fd4c9fda9cd3f9ae7c962b0ddf37232294d55580e1aa165aa06129b8549389eb",
+      "isolated": "fd4c9fda9cd3f9ae7c962b0ddf37232294d55580e1aa165aa06129b8549389eb"
+    },
+    {
+      "file": "data/ne/natural_earth.gpkg-wal",
+      "original": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "isolated": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "data/nyc/giant_polygon.dbf",
+      "original": "9bc03b948aeb31250dade2aa0cbfc69aaa06210d6ecacbe2b42d1c533e27986e",
+      "isolated": "9bc03b948aeb31250dade2aa0cbfc69aaa06210d6ecacbe2b42d1c533e27986e"
+    },
+    {
+      "file": "data/nyc/giant_polygon.prj",
+      "original": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1",
+      "isolated": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1"
+    },
+    {
+      "file": "data/nyc/giant_polygon.qix",
+      "original": "7dbf6b12143e727c08d21bf565121c3c2f9bd2e4f4cd5df2a9e1097e3450629a",
+      "isolated": "7dbf6b12143e727c08d21bf565121c3c2f9bd2e4f4cd5df2a9e1097e3450629a"
+    },
+    {
+      "file": "data/nyc/giant_polygon.shp",
+      "original": "41e428143363398f60aaa3460e3d7df4c289ad41a7aaff751d007b692809b9de",
+      "isolated": "41e428143363398f60aaa3460e3d7df4c289ad41a7aaff751d007b692809b9de"
+    },
+    {
+      "file": "data/nyc/giant_polygon.shx",
+      "original": "a16b19438b9e8c2a6cf18c53d60d00db006e088d18d8aaee412555c0f3f9f0f9",
+      "isolated": "a16b19438b9e8c2a6cf18c53d60d00db006e088d18d8aaee412555c0f3f9f0f9"
+    },
+    {
+      "file": "data/nyc/poi.dbf",
+      "original": "a12d2833adffd7e5ba63b9e24c12fb357f266884f5553fb845293e271b14e0a6",
+      "isolated": "a12d2833adffd7e5ba63b9e24c12fb357f266884f5553fb845293e271b14e0a6"
+    },
+    {
+      "file": "data/nyc/poi.prj",
+      "original": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1",
+      "isolated": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1"
+    },
+    {
+      "file": "data/nyc/poi.qix",
+      "original": "97653862f973be601cb3e420666856402b0ee6deea7affaaac9723a0e01a0bb0",
+      "isolated": "97653862f973be601cb3e420666856402b0ee6deea7affaaac9723a0e01a0bb0"
+    },
+    {
+      "file": "data/nyc/poi.shp",
+      "original": "0c4b66d0312710ddc6956566e9da3720bc9afd937d796fad57d4f53f4cda3329",
+      "isolated": "0c4b66d0312710ddc6956566e9da3720bc9afd937d796fad57d4f53f4cda3329"
+    },
+    {
+      "file": "data/nyc/poi.shx",
+      "original": "9f65cd3362496189fac3e04e9915c50ba15aef241d2cc4720364bb91f817b0c3",
+      "isolated": "9f65cd3362496189fac3e04e9915c50ba15aef241d2cc4720364bb91f817b0c3"
+    },
+    {
+      "file": "data/nyc/poly_landmarks.dbf",
+      "original": "2741517c7c8001682b4541cd6eea0444ab3d496d3be97709b0aabc5828353e9b",
+      "isolated": "2741517c7c8001682b4541cd6eea0444ab3d496d3be97709b0aabc5828353e9b"
+    },
+    {
+      "file": "data/nyc/poly_landmarks.prj",
+      "original": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1",
+      "isolated": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1"
+    },
+    {
+      "file": "data/nyc/poly_landmarks.qix",
+      "original": "8b9b62392b94421aeb0755476fc1710fc484204d263e3fe2daafce0ecc9ec3c2",
+      "isolated": "8b9b62392b94421aeb0755476fc1710fc484204d263e3fe2daafce0ecc9ec3c2"
+    },
+    {
+      "file": "data/nyc/poly_landmarks.shp",
+      "original": "c44042ff77d8d7da65adc59c1573aa3d2c86c708242e328fba501e1d0e29014d",
+      "isolated": "c44042ff77d8d7da65adc59c1573aa3d2c86c708242e328fba501e1d0e29014d"
+    },
+    {
+      "file": "data/nyc/poly_landmarks.shx",
+      "original": "41a1e027d9b3125c444508a7ce7a442070a8d7ae1291d47564bd12c0c9f9905d",
+      "isolated": "41a1e027d9b3125c444508a7ce7a442070a8d7ae1291d47564bd12c0c9f9905d"
+    },
+    {
+      "file": "data/nyc/tiger_roads.dbf",
+      "original": "5dd9ef43a890f5c97ab7c047a217b5687df7f7780d278ed4da7e74186d2d5fa8",
+      "isolated": "5dd9ef43a890f5c97ab7c047a217b5687df7f7780d278ed4da7e74186d2d5fa8"
+    },
+    {
+      "file": "data/nyc/tiger_roads.prj",
+      "original": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1",
+      "isolated": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1"
+    },
+    {
+      "file": "data/nyc/tiger_roads.qix",
+      "original": "47ba360881ba7417273a81031343ae84cd8ef16f02e15555f3f00215318d10b6",
+      "isolated": "47ba360881ba7417273a81031343ae84cd8ef16f02e15555f3f00215318d10b6"
+    },
+    {
+      "file": "data/nyc/tiger_roads.shp",
+      "original": "947c61b6e0228bdfa3f57ac9eb658b443c741629ced8ed085d9a1dbb1b21d8fb",
+      "isolated": "947c61b6e0228bdfa3f57ac9eb658b443c741629ced8ed085d9a1dbb1b21d8fb"
+    },
+    {
+      "file": "data/nyc/tiger_roads.shx",
+      "original": "fa8af96b84bcab07f1adfd14fbf23417ed9981b694d7963b10e8b122daf72062",
+      "isolated": "fa8af96b84bcab07f1adfd14fbf23417ed9981b694d7963b10e8b122daf72062"
+    },
+    {
+      "file": "data/sf/archsites.dbf",
+      "original": "886e23cac9916c64aafeb5215c747353ae940f9c3d1dac83340d37275272c0b3",
+      "isolated": "886e23cac9916c64aafeb5215c747353ae940f9c3d1dac83340d37275272c0b3"
+    },
+    {
+      "file": "data/sf/archsites.prj",
+      "original": "787742a6f2d2939935dee74dae6d4d73bc368953d9344ae7cf4edaff18628822",
+      "isolated": "787742a6f2d2939935dee74dae6d4d73bc368953d9344ae7cf4edaff18628822"
+    },
+    {
+      "file": "data/sf/archsites.shp",
+      "original": "37cf8fe52660b8587165206d6675096b8191386bd49083f882231f1f53cd747e",
+      "isolated": "37cf8fe52660b8587165206d6675096b8191386bd49083f882231f1f53cd747e"
+    },
+    {
+      "file": "data/sf/archsites.shx",
+      "original": "e1dc718a8bf74470ab02d33285cd5f1b62e70ebdebf88302d84d7846b9ff7e0d",
+      "isolated": "e1dc718a8bf74470ab02d33285cd5f1b62e70ebdebf88302d84d7846b9ff7e0d"
+    },
+    {
+      "file": "data/sf/bugsites.dbf",
+      "original": "7adeab0d2bb049399996882bba91e2f2103280c7eef704edc581f257686c766d",
+      "isolated": "7adeab0d2bb049399996882bba91e2f2103280c7eef704edc581f257686c766d"
+    },
+    {
+      "file": "data/sf/bugsites.prj",
+      "original": "787742a6f2d2939935dee74dae6d4d73bc368953d9344ae7cf4edaff18628822",
+      "isolated": "787742a6f2d2939935dee74dae6d4d73bc368953d9344ae7cf4edaff18628822"
+    },
+    {
+      "file": "data/sf/bugsites.shp",
+      "original": "4392297acc65ca344e25da29898c71fc9363d691482dab8c1741b78b15fbb8e1",
+      "isolated": "4392297acc65ca344e25da29898c71fc9363d691482dab8c1741b78b15fbb8e1"
+    },
+    {
+      "file": "data/sf/bugsites.shx",
+      "original": "da2796fc608add348d7b44be39f94f6b1f9277317e5ec2a244eb877c266625b4",
+      "isolated": "da2796fc608add348d7b44be39f94f6b1f9277317e5ec2a244eb877c266625b4"
+    },
+    {
+      "file": "data/sf/restricted.dbf",
+      "original": "f6939d50a3b8e9d1aee4f4d81d79f25516723beb7f95e89d481dc46486239d90",
+      "isolated": "f6939d50a3b8e9d1aee4f4d81d79f25516723beb7f95e89d481dc46486239d90"
+    },
+    {
+      "file": "data/sf/restricted.prj",
+      "original": "787742a6f2d2939935dee74dae6d4d73bc368953d9344ae7cf4edaff18628822",
+      "isolated": "787742a6f2d2939935dee74dae6d4d73bc368953d9344ae7cf4edaff18628822"
+    },
+    {
+      "file": "data/sf/restricted.shp",
+      "original": "32a0519db201709c597616b7f3a9846beffbe135ad627763bd87f175b5cd15cd",
+      "isolated": "32a0519db201709c597616b7f3a9846beffbe135ad627763bd87f175b5cd15cd"
+    },
+    {
+      "file": "data/sf/restricted.shx",
+      "original": "de7106d85857c00321f70420529292ba25ff959eb7f2c9e833d16e464a804182",
+      "isolated": "de7106d85857c00321f70420529292ba25ff959eb7f2c9e833d16e464a804182"
+    },
+    {
+      "file": "data/sf/roads.dbf",
+      "original": "98627e38795bf2821e2883b7aac3169e007c1423c56740f3230402af15eac1af",
+      "isolated": "98627e38795bf2821e2883b7aac3169e007c1423c56740f3230402af15eac1af"
+    },
+    {
+      "file": "data/sf/roads.prj",
+      "original": "787742a6f2d2939935dee74dae6d4d73bc368953d9344ae7cf4edaff18628822",
+      "isolated": "787742a6f2d2939935dee74dae6d4d73bc368953d9344ae7cf4edaff18628822"
+    },
+    {
+      "file": "data/sf/roads.shp",
+      "original": "b350860d0326557d5f7e52ea2f6624a957417bc9ce7be6413250dbf3ddca89e7",
+      "isolated": "b350860d0326557d5f7e52ea2f6624a957417bc9ce7be6413250dbf3ddca89e7"
+    },
+    {
+      "file": "data/sf/roads.shx",
+      "original": "d0dc5b9b6aa11dfc0308cb5f34f30a43dba22a1e8281560e98ade3bd9a3e85c7",
+      "isolated": "d0dc5b9b6aa11dfc0308cb5f34f30a43dba22a1e8281560e98ade3bd9a3e85c7"
+    },
+    {
+      "file": "data/sf/sfdem.tif",
+      "original": "e3385b1ee9785bd137e60ae4e9947857aee6ad17176cda380310bd92a8ce1afc",
+      "isolated": "e3385b1ee9785bd137e60ae4e9947857aee6ad17176cda380310bd92a8ce1afc"
+    },
+    {
+      "file": "data/sf/streams.dbf",
+      "original": "ac67bcfd1252bc978cc8485e6b9bda9d3b883dd3c07d22ba5b2d17480511330e",
+      "isolated": "ac67bcfd1252bc978cc8485e6b9bda9d3b883dd3c07d22ba5b2d17480511330e"
+    },
+    {
+      "file": "data/sf/streams.prj",
+      "original": "787742a6f2d2939935dee74dae6d4d73bc368953d9344ae7cf4edaff18628822",
+      "isolated": "787742a6f2d2939935dee74dae6d4d73bc368953d9344ae7cf4edaff18628822"
+    },
+    {
+      "file": "data/sf/streams.shp",
+      "original": "782e98605d2b4ffc67321e97ae3d3558f5609260ec06dc1247c13928b8225e7b",
+      "isolated": "782e98605d2b4ffc67321e97ae3d3558f5609260ec06dc1247c13928b8225e7b"
+    },
+    {
+      "file": "data/sf/streams.shx",
+      "original": "0bac664c131c78826c438d5d5562d6165c3057a9da47ecfabfb6ae39bdb0c57c",
+      "isolated": "0bac664c131c78826c438d5d5562d6165c3057a9da47ecfabfb6ae39bdb0c57c"
+    },
+    {
+      "file": "data/shapefiles/states.dbf",
+      "original": "a15ec59d2b6f43fbb122fccdc3a00f61edfc4ea70a13e5d4430fed64678814cc",
+      "isolated": "a15ec59d2b6f43fbb122fccdc3a00f61edfc4ea70a13e5d4430fed64678814cc"
+    },
+    {
+      "file": "data/shapefiles/states.prj",
+      "original": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1",
+      "isolated": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1"
+    },
+    {
+      "file": "data/shapefiles/states.shp",
+      "original": "e2d41ae99129f8180be6524711d40b7b85a25ae2e8e53de31f11e1d0f946e1ef",
+      "isolated": "e2d41ae99129f8180be6524711d40b7b85a25ae2e8e53de31f11e1d0f946e1ef"
+    },
+    {
+      "file": "data/shapefiles/states.shx",
+      "original": "a9dbdec89e8b07265e6ff6ad02b77860d043009dc21ab8d9616c3c7bb321882b",
+      "isolated": "a9dbdec89e8b07265e6ff6ad02b77860d043009dc21ab8d9616c3c7bb321882b"
+    },
+    {
+      "file": "data/taz_shapes/tasmania_cities.dbf",
+      "original": "020b82713ba056f039fc139805b076ce0b66f14f5a73682f826fb16407f07dfd",
+      "isolated": "020b82713ba056f039fc139805b076ce0b66f14f5a73682f826fb16407f07dfd"
+    },
+    {
+      "file": "data/taz_shapes/tasmania_cities.prj",
+      "original": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1",
+      "isolated": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1"
+    },
+    {
+      "file": "data/taz_shapes/tasmania_cities.shp",
+      "original": "dc7695e3304437a3eca1ca6712cfbb3da75e265baddb49aace0d2605256285ee",
+      "isolated": "dc7695e3304437a3eca1ca6712cfbb3da75e265baddb49aace0d2605256285ee"
+    },
+    {
+      "file": "data/taz_shapes/tasmania_cities.shx",
+      "original": "864f7b588f046ba0457f061e201728d1e0ff07219eba5baa2790525ac8588dfa",
+      "isolated": "864f7b588f046ba0457f061e201728d1e0ff07219eba5baa2790525ac8588dfa"
+    },
+    {
+      "file": "data/taz_shapes/tasmania_roads.dbf",
+      "original": "acd18ce6477cbb0e65c3bbe4d139474cd8fc6eb9c973f26367e74d2fe1a33616",
+      "isolated": "acd18ce6477cbb0e65c3bbe4d139474cd8fc6eb9c973f26367e74d2fe1a33616"
+    },
+    {
+      "file": "data/taz_shapes/tasmania_roads.prj",
+      "original": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1",
+      "isolated": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1"
+    },
+    {
+      "file": "data/taz_shapes/tasmania_roads.shp",
+      "original": "f299135f8bd9b3eb1fa0a726999b57c2b2a32aabf53a8f93c42d988c3692f92c",
+      "isolated": "f299135f8bd9b3eb1fa0a726999b57c2b2a32aabf53a8f93c42d988c3692f92c"
+    },
+    {
+      "file": "data/taz_shapes/tasmania_roads.shx",
+      "original": "8411238a8d512d2d55ec95e45a084f94e85679a3201a8d830e155a31b9a354fd",
+      "isolated": "8411238a8d512d2d55ec95e45a084f94e85679a3201a8d830e155a31b9a354fd"
+    },
+    {
+      "file": "data/taz_shapes/tasmania_state_boundaries.dbf",
+      "original": "58b2335d0ac5939ad99e00c1dd340c1d4f8fcf7ba0ef922e34cc8e9ac99ab4ee",
+      "isolated": "58b2335d0ac5939ad99e00c1dd340c1d4f8fcf7ba0ef922e34cc8e9ac99ab4ee"
+    },
+    {
+      "file": "data/taz_shapes/tasmania_state_boundaries.prj",
+      "original": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1",
+      "isolated": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1"
+    },
+    {
+      "file": "data/taz_shapes/tasmania_state_boundaries.shp",
+      "original": "37d69b10d92a02adc340b8fdde8cf9dbf86b32458068337073adaf97285f8f10",
+      "isolated": "37d69b10d92a02adc340b8fdde8cf9dbf86b32458068337073adaf97285f8f10"
+    },
+    {
+      "file": "data/taz_shapes/tasmania_state_boundaries.shx",
+      "original": "fef61708ccda74ce2aa30b2579ab325aead334a368efc149369c88e75b2ef0f7",
+      "isolated": "fef61708ccda74ce2aa30b2579ab325aead334a368efc149369c88e75b2ef0f7"
+    },
+    {
+      "file": "data/taz_shapes/tasmania_water_bodies.dbf",
+      "original": "08bf614a1043d11acddbdbcf7179c8792e6089fec55483dd08bc47b8b34b1a5b",
+      "isolated": "08bf614a1043d11acddbdbcf7179c8792e6089fec55483dd08bc47b8b34b1a5b"
+    },
+    {
+      "file": "data/taz_shapes/tasmania_water_bodies.prj",
+      "original": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1",
+      "isolated": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1"
+    },
+    {
+      "file": "data/taz_shapes/tasmania_water_bodies.shp",
+      "original": "196e67dbde4bac8436a11adf940808658d203ec6e304790e60d74b86ee476a41",
+      "isolated": "196e67dbde4bac8436a11adf940808658d203ec6e304790e60d74b86ee476a41"
+    },
+    {
+      "file": "data/taz_shapes/tasmania_water_bodies.shx",
+      "original": "5222525154f9cd233daf942560bc5ed1bcdf52dc396ad9165e80ad4a8ffdd657",
+      "isolated": "5222525154f9cd233daf942560bc5ed1bcdf52dc396ad9165e80ad4a8ffdd657"
+    },
+    {
+      "file": "layergroups/spearfish.xml",
+      "original": "c00aa8767d3326dc4392fd9550be3d113f325eff4277831508ca820bbad80a40",
+      "isolated": "c00aa8767d3326dc4392fd9550be3d113f325eff4277831508ca820bbad80a40"
+    },
+    {
+      "file": "layergroups/tasmania.xml",
+      "original": "efb3dca564cb32d7bae77068908e98c23795ad708076885276c6a67d9dd9917e",
+      "isolated": "efb3dca564cb32d7bae77068908e98c23795ad708076885276c6a67d9dd9917e"
+    },
+    {
+      "file": "layergroups/tiger-ny.xml",
+      "original": "822a8b08419cafc0d9770d7f25fee87564d49ca97c352e177c376c7015730f04",
+      "isolated": "822a8b08419cafc0d9770d7f25fee87564d49ca97c352e177c376c7015730f04"
+    },
+    {
+      "file": "SOURCES.rst",
+      "original": "824ecc03c614ae5d404b75e5b6369ef5c89daf4eae1b21f3ba67b45940c6a3e7",
+      "isolated": "824ecc03c614ae5d404b75e5b6369ef5c89daf4eae1b21f3ba67b45940c6a3e7"
+    },
+    {
+      "file": "styles/burg.sld",
+      "original": "a887dddba918cda91f000715d352127fd025eaa76a8730e181a04da14045bf79",
+      "isolated": "a887dddba918cda91f000715d352127fd025eaa76a8730e181a04da14045bf79"
+    },
+    {
+      "file": "styles/burg.xml",
+      "original": "e13d11c48dcc7203518700247dd88ff84e369db63b8ed60e418e00a239f6f047",
+      "isolated": "e13d11c48dcc7203518700247dd88ff84e369db63b8ed60e418e00a239f6f047"
+    },
+    {
+      "file": "styles/burg02.svg",
+      "original": "953006376df88bc3f39df034510fefba77510c5488b5505b95f7cfd978ad72fc",
+      "isolated": "953006376df88bc3f39df034510fefba77510c5488b5505b95f7cfd978ad72fc"
+    },
+    {
+      "file": "styles/capitals.sld",
+      "original": "386acb65c913fbc3c2c45a4f3645585afc932a8e223515a6afe733a774c170cc",
+      "isolated": "386acb65c913fbc3c2c45a4f3645585afc932a8e223515a6afe733a774c170cc"
+    },
+    {
+      "file": "styles/capitals.xml",
+      "original": "14fb5bfe1f6e0d948d54c496908c786bcafd973bad9ebbbd518f4905c635ce65",
+      "isolated": "14fb5bfe1f6e0d948d54c496908c786bcafd973bad9ebbbd518f4905c635ce65"
+    },
+    {
+      "file": "styles/cite_lakes.xml",
+      "original": "3857cae5f143e6d7efc4a60300b2820964c44f74c34ea761dfcf56eb901f238c",
+      "isolated": "3857cae5f143e6d7efc4a60300b2820964c44f74c34ea761dfcf56eb901f238c"
+    },
+    {
+      "file": "styles/default_generic.sld",
+      "original": "082a8c7f975f9a01f6ccbfa53e5d225c82d51e1399d87177c21dc91a30a64bac",
+      "isolated": "082a8c7f975f9a01f6ccbfa53e5d225c82d51e1399d87177c21dc91a30a64bac"
+    },
+    {
+      "file": "styles/default_line.sld",
+      "original": "4ff804ac7df3da14976e686b5a625a68c87fdfeb6b33e4303175266e0ce85eff",
+      "isolated": "4ff804ac7df3da14976e686b5a625a68c87fdfeb6b33e4303175266e0ce85eff"
+    },
+    {
+      "file": "styles/default_line2.sld",
+      "original": "f8509314e9355275fd7ce844860cfef520a189c8773661183662781c6fd43b27",
+      "isolated": "f8509314e9355275fd7ce844860cfef520a189c8773661183662781c6fd43b27"
+    },
+    {
+      "file": "styles/default_point.sld",
+      "original": "616eb0698584a34681eb75c9c4e326d35972b13ae5b7726c5838134287edf915",
+      "isolated": "616eb0698584a34681eb75c9c4e326d35972b13ae5b7726c5838134287edf915"
+    },
+    {
+      "file": "styles/default_polygon.sld",
+      "original": "be69b94ec450b927d88dcd55a5d84087184015ce4156f7207d7bf3ab1d6da1a4",
+      "isolated": "be69b94ec450b927d88dcd55a5d84087184015ce4156f7207d7bf3ab1d6da1a4"
+    },
+    {
+      "file": "styles/dem.sld",
+      "original": "05e8fd9a140472c86dfbe4335cdb58f14c21a9496eab4bfbc73a4b2a6229d4df",
+      "isolated": "05e8fd9a140472c86dfbe4335cdb58f14c21a9496eab4bfbc73a4b2a6229d4df"
+    },
+    {
+      "file": "styles/dem.xml",
+      "original": "aa40024241c59c74250244483f214204f2350f8e793cac9cc232c6501d9f8dc4",
+      "isolated": "aa40024241c59c74250244483f214204f2350f8e793cac9cc232c6501d9f8dc4"
+    },
+    {
+      "file": "styles/generic.xml",
+      "original": "c0a4145fde1764c998d13b35ff3c0de3c7e170d62517705fb39c40c5fbba10cd",
+      "isolated": "c0a4145fde1764c998d13b35ff3c0de3c7e170d62517705fb39c40c5fbba10cd"
+    },
+    {
+      "file": "styles/giant_polygon.sld",
+      "original": "a39e1042e009b25ef789cddb5c832d3d599f34401115cfafa26826bbc71fd3bf",
+      "isolated": "a39e1042e009b25ef789cddb5c832d3d599f34401115cfafa26826bbc71fd3bf"
+    },
+    {
+      "file": "styles/giant_polygon.xml",
+      "original": "f68bd6f0cb90787d67fc7fb19b072339992e865fcaa4387c0ec127114ad4b4a6",
+      "isolated": "f68bd6f0cb90787d67fc7fb19b072339992e865fcaa4387c0ec127114ad4b4a6"
+    },
+    {
+      "file": "styles/grass.xml",
+      "original": "7a38c2c75f68e76b969a52a533b950c0b08883a3ad87bb14472452802e051b1a",
+      "isolated": "7a38c2c75f68e76b969a52a533b950c0b08883a3ad87bb14472452802e051b1a"
+    },
+    {
+      "file": "styles/grass_fill.png",
+      "original": "088a7a43c9245bbf01bcd6f0ba908cff1d2a3d987f338e47e565f32b1ef912f0",
+      "isolated": "088a7a43c9245bbf01bcd6f0ba908cff1d2a3d987f338e47e565f32b1ef912f0"
+    },
+    {
+      "file": "styles/grass_poly.sld",
+      "original": "06710194752f1dab2dabae59103fd79d1588a945b2be5ab2efc5e00b4ac9075a",
+      "isolated": "06710194752f1dab2dabae59103fd79d1588a945b2be5ab2efc5e00b4ac9075a"
+    },
+    {
+      "file": "styles/green.sld",
+      "original": "15c312dd0d31db4b9e836141a0ae11af7bbc6d3b344f6b53cebc279af63629a9",
+      "isolated": "15c312dd0d31db4b9e836141a0ae11af7bbc6d3b344f6b53cebc279af63629a9"
+    },
+    {
+      "file": "styles/green.xml",
+      "original": "3d049956a25eedef73549b2eb819965f20b97fe37a64399d417232d86864b88b",
+      "isolated": "3d049956a25eedef73549b2eb819965f20b97fe37a64399d417232d86864b88b"
+    },
+    {
+      "file": "styles/Lakes.sld",
+      "original": "8cf158de1ea504f6bed372b7e84eeb42e26f467390881d40096e4d8e2273b7e6",
+      "isolated": "8cf158de1ea504f6bed372b7e84eeb42e26f467390881d40096e4d8e2273b7e6"
+    },
+    {
+      "file": "styles/line.xml",
+      "original": "b9fbee4b3addfb85f353eb5636ecdf0973b7ed39ea7e69c728f2105b4d2dc485",
+      "isolated": "b9fbee4b3addfb85f353eb5636ecdf0973b7ed39ea7e69c728f2105b4d2dc485"
+    },
+    {
+      "file": "styles/NamedPlaces.sld",
+      "original": "9f7067b971a26b97ca0299a8e2499cd12f17bdffe92c87bcca74a21d08ac7e99",
+      "isolated": "9f7067b971a26b97ca0299a8e2499cd12f17bdffe92c87bcca74a21d08ac7e99"
+    },
+    {
+      "file": "styles/poi.sld",
+      "original": "3832b00836a2b1f22b8be401df038c1b4ed4f7b63a5e1b8824c62958d1010f71",
+      "isolated": "3832b00836a2b1f22b8be401df038c1b4ed4f7b63a5e1b8824c62958d1010f71"
+    },
+    {
+      "file": "styles/poi.xml",
+      "original": "22b372f849b87d357173f780e6f23236b6148a35c394bc1f2f04da3ac7d829a4",
+      "isolated": "22b372f849b87d357173f780e6f23236b6148a35c394bc1f2f04da3ac7d829a4"
+    },
+    {
+      "file": "styles/point.xml",
+      "original": "c40a401d508261ba0085d2a7900ab673675079b9736e5cbb0f3158f7cee7772c",
+      "isolated": "c40a401d508261ba0085d2a7900ab673675079b9736e5cbb0f3158f7cee7772c"
+    },
+    {
+      "file": "styles/polygon.xml",
+      "original": "a6329376f5d41b7d023290fff2f123098612cddd49b8d1128cd246f9c14b4c72",
+      "isolated": "a6329376f5d41b7d023290fff2f123098612cddd49b8d1128cd246f9c14b4c72"
+    },
+    {
+      "file": "styles/poly_landmarks.sld",
+      "original": "e7e8bf397da6560f444fbbb090cfdd46a6331f5e29799096261af15944271a5d",
+      "isolated": "e7e8bf397da6560f444fbbb090cfdd46a6331f5e29799096261af15944271a5d"
+    },
+    {
+      "file": "styles/poly_landmarks.xml",
+      "original": "7edf145258f3be9d14f9d486eec1d44d4f842de9a11aa12736c7921742445500",
+      "isolated": "7edf145258f3be9d14f9d486eec1d44d4f842de9a11aa12736c7921742445500"
+    },
+    {
+      "file": "styles/pophatch.sld",
+      "original": "c277ae1cfd0b4b2f01c57c5b8e355e9de496c4fb1de56588f55cb43a9ce8ccde",
+      "isolated": "c277ae1cfd0b4b2f01c57c5b8e355e9de496c4fb1de56588f55cb43a9ce8ccde"
+    },
+    {
+      "file": "styles/pophatch.xml",
+      "original": "0bf42a9e3501498a88fcc9a0aa5cf3e39dfb38b325c3650991ab4c6e24e3a91c",
+      "isolated": "0bf42a9e3501498a88fcc9a0aa5cf3e39dfb38b325c3650991ab4c6e24e3a91c"
+    },
+    {
+      "file": "styles/popshade.sld",
+      "original": "2236d8882d4f71a94b4748766d367ec8947b2baf697c27b900121bd47063217c",
+      "isolated": "2236d8882d4f71a94b4748766d367ec8947b2baf697c27b900121bd47063217c"
+    },
+    {
+      "file": "styles/population.xml",
+      "original": "e00acd72cb5cf08a17669a1e4a6293235c19001680ddb5b23bf42453c87c2172",
+      "isolated": "e00acd72cb5cf08a17669a1e4a6293235c19001680ddb5b23bf42453c87c2172"
+    },
+    {
+      "file": "styles/rain.sld",
+      "original": "ce6c5ecb1970c0971a2e90ec0fa6f9f43e9d9ec622e420eeed3ac1df18645c66",
+      "isolated": "ce6c5ecb1970c0971a2e90ec0fa6f9f43e9d9ec622e420eeed3ac1df18645c66"
+    },
+    {
+      "file": "styles/rain.xml",
+      "original": "4ccea34086d95ec06ebb1ecb8df84b1ac34bf2450bc102531a296a823b0520ec",
+      "isolated": "4ccea34086d95ec06ebb1ecb8df84b1ac34bf2450bc102531a296a823b0520ec"
+    },
+    {
+      "file": "styles/raster.sld",
+      "original": "fb950a6256d5b03a11c0b1deec77a847d1b7063875fefb3658608920423438c9",
+      "isolated": "fb950a6256d5b03a11c0b1deec77a847d1b7063875fefb3658608920423438c9"
+    },
+    {
+      "file": "styles/raster.xml",
+      "original": "5e9d4c913fc788aa21309baf70355bf34a641090079bc1c5cb785a15e345635b",
+      "isolated": "5e9d4c913fc788aa21309baf70355bf34a641090079bc1c5cb785a15e345635b"
+    },
+    {
+      "file": "styles/restricted.sld",
+      "original": "426e6cc6f8703ec3b4cc6d2a6aa9a76e6e9a5cd979a67a20df5ab8cc6ff5b532",
+      "isolated": "426e6cc6f8703ec3b4cc6d2a6aa9a76e6e9a5cd979a67a20df5ab8cc6ff5b532"
+    },
+    {
+      "file": "styles/restricted.xml",
+      "original": "fd3d40a09bfa27535e8e234b403b7774050994f9a95fd3d29b6a573cac847bee",
+      "isolated": "fd3d40a09bfa27535e8e234b403b7774050994f9a95fd3d29b6a573cac847bee"
+    },
+    {
+      "file": "styles/simpleRoads.sld",
+      "original": "52154445dbd913211f2aaa6c2ec37c9c5055d92e13d2c1b28d66a4e508134d6d",
+      "isolated": "52154445dbd913211f2aaa6c2ec37c9c5055d92e13d2c1b28d66a4e508134d6d"
+    },
+    {
+      "file": "styles/simple_roads.xml",
+      "original": "e49b60ed946da7e811b907259d05095d338ac278fe75e2e0e7a25f22eb75769d",
+      "isolated": "e49b60ed946da7e811b907259d05095d338ac278fe75e2e0e7a25f22eb75769d"
+    },
+    {
+      "file": "styles/simple_streams.sld",
+      "original": "8af6782ec3be52e61c2e81c3c16534301badb314c3a1c8442c68cfc732712186",
+      "isolated": "8af6782ec3be52e61c2e81c3c16534301badb314c3a1c8442c68cfc732712186"
+    },
+    {
+      "file": "styles/simple_streams.xml",
+      "original": "d04bd7cc2fc48de1de60e319519b544eb773fb141a2c4b57db9a19bba68f597c",
+      "isolated": "d04bd7cc2fc48de1de60e319519b544eb773fb141a2c4b57db9a19bba68f597c"
+    },
+    {
+      "file": "styles/tiger_roads.sld",
+      "original": "e1e3ccb95992b298c78725ddd3e51b123405c7bce6ce3ffdd42a3c3aed00db6d",
+      "isolated": "e1e3ccb95992b298c78725ddd3e51b123405c7bce6ce3ffdd42a3c3aed00db6d"
+    },
+    {
+      "file": "styles/tiger_roads.xml",
+      "original": "c021d82c594cb741895e7304bbce1e1ec4990cd1f0ab7f02f67093446684e360",
+      "isolated": "c021d82c594cb741895e7304bbce1e1ec4990cd1f0ab7f02f67093446684e360"
+    },
+    {
+      "file": "workspaces/default.xml",
+      "original": "dc587e415586d044434e33acf6030dc33c467f86702305652a7b4f476136196d",
+      "isolated": "dc587e415586d044434e33acf6030dc33c467f86702305652a7b4f476136196d"
+    },
+    {
+      "file": "workspaces/ne/layergroups/world.xml",
+      "original": "83960fefcf71bae1d2e75a744d09d5f8aa9f82ebd546cb649bdc5a9b9e0389ae",
+      "isolated": "83960fefcf71bae1d2e75a744d09d5f8aa9f82ebd546cb649bdc5a9b9e0389ae"
+    },
+    {
+      "file": "workspaces/ne/namespace.xml",
+      "original": "39e710a54a65758cd3a6a9cedfe1792e4b6cd4c565b0f41db90a448f82c36a9b",
+      "isolated": "39e710a54a65758cd3a6a9cedfe1792e4b6cd4c565b0f41db90a448f82c36a9b"
+    },
+    {
+      "file": "workspaces/ne/NaturalEarth/boundary_lines/featuretype.xml",
+      "original": "fd404ecd2a6903cdbeea4717a43f400282cbd91d984847d9e258a35aae79c6b6",
+      "isolated": "fd404ecd2a6903cdbeea4717a43f400282cbd91d984847d9e258a35aae79c6b6"
+    },
+    {
+      "file": "workspaces/ne/NaturalEarth/boundary_lines/layer.xml",
+      "original": "1f35f9496b6599da7487ba75b03679ace007e9f00e2a898cdcb948496dd772bd",
+      "isolated": "1f35f9496b6599da7487ba75b03679ace007e9f00e2a898cdcb948496dd772bd"
+    },
+    {
+      "file": "workspaces/ne/NaturalEarth/coastlines/featuretype.xml",
+      "original": "b65646ef6d8b55d8b3b6c496cc92765fcdd34b57e4d913166e3e5041b2f77f8d",
+      "isolated": "b65646ef6d8b55d8b3b6c496cc92765fcdd34b57e4d913166e3e5041b2f77f8d"
+    },
+    {
+      "file": "workspaces/ne/NaturalEarth/coastlines/layer.xml",
+      "original": "940bb61ec035bfff7a38ac358eb15776c8900f9c6e7913b20632c61534f635e5",
+      "isolated": "940bb61ec035bfff7a38ac358eb15776c8900f9c6e7913b20632c61534f635e5"
+    },
+    {
+      "file": "workspaces/ne/NaturalEarth/countries/featuretype.xml",
+      "original": "af7a57499478da4b1278bf51d26038c30878f5c376e4c59773a6e6cc402009be",
+      "isolated": "af7a57499478da4b1278bf51d26038c30878f5c376e4c59773a6e6cc402009be"
+    },
+    {
+      "file": "workspaces/ne/NaturalEarth/countries/layer.xml",
+      "original": "b6e6454ac9e2958ac9f10bdab6ee4f1b465cbae92aa1c1d98d9802316b11664e",
+      "isolated": "b6e6454ac9e2958ac9f10bdab6ee4f1b465cbae92aa1c1d98d9802316b11664e"
+    },
+    {
+      "file": "workspaces/ne/NaturalEarth/datastore.xml",
+      "original": "ad57153c64e923fd61d63f4d2492d7def13927ff7f23c2cfea7720591c5be3ad",
+      "isolated": "ad57153c64e923fd61d63f4d2492d7def13927ff7f23c2cfea7720591c5be3ad"
+    },
+    {
+      "file": "workspaces/ne/NaturalEarth/disputed_areas/featuretype.xml",
+      "original": "5a961f06542f6707ac6d798352285e75d702ca5360e0a1fb130752024a6356e0",
+      "isolated": "5a961f06542f6707ac6d798352285e75d702ca5360e0a1fb130752024a6356e0"
+    },
+    {
+      "file": "workspaces/ne/NaturalEarth/disputed_areas/layer.xml",
+      "original": "d98d97d3c6508c749817879ddc4f3cf9b0c726f16cc624b4695a4fb09ab42857",
+      "isolated": "d98d97d3c6508c749817879ddc4f3cf9b0c726f16cc624b4695a4fb09ab42857"
+    },
+    {
+      "file": "workspaces/ne/NaturalEarth/populated_places/featuretype.xml",
+      "original": "902667f6c9ef82f48f3abe467c1c42ca7fb32fabfdcbc168124dcac24094e85e",
+      "isolated": "902667f6c9ef82f48f3abe467c1c42ca7fb32fabfdcbc168124dcac24094e85e"
+    },
+    {
+      "file": "workspaces/ne/NaturalEarth/populated_places/layer.xml",
+      "original": "7c31054450595db3568bdc41e60ffa41bf7bffee1588c11b9373fb2f903a8baa",
+      "isolated": "7c31054450595db3568bdc41e60ffa41bf7bffee1588c11b9373fb2f903a8baa"
+    },
+    {
+      "file": "workspaces/ne/settings.xml",
+      "original": "022c6f082de98a00c210bef7eb3562bdecb4a7ae22d4a10dd165d028cb69b185",
+      "isolated": "022c6f082de98a00c210bef7eb3562bdecb4a7ae22d4a10dd165d028cb69b185"
+    },
+    {
+      "file": "workspaces/ne/styles/boundary_lines.sld",
+      "original": "0663f232202a8ebbd910cf0a8c83886c41ef7677e2c5bf38d8b71e78711b6f5a",
+      "isolated": "0663f232202a8ebbd910cf0a8c83886c41ef7677e2c5bf38d8b71e78711b6f5a"
+    },
+    {
+      "file": "workspaces/ne/styles/boundary_lines.xml",
+      "original": "7dd1b43648eda06fdc4833dd705c58443123cb227d66bafd36ccbfcfe409eaa8",
+      "isolated": "7dd1b43648eda06fdc4833dd705c58443123cb227d66bafd36ccbfcfe409eaa8"
+    },
+    {
+      "file": "workspaces/ne/styles/coastline.sld",
+      "original": "faa6a224b3ea99d94e8d1a38baefd5e3c40ea9965c20becb2cd6b96a8ab798ae",
+      "isolated": "faa6a224b3ea99d94e8d1a38baefd5e3c40ea9965c20becb2cd6b96a8ab798ae"
+    },
+    {
+      "file": "workspaces/ne/styles/coastline.xml",
+      "original": "bd12ab6d1fbda6aba534f74cdf1d8e10fafe93d65f260cdfe4a8e39623dfaa51",
+      "isolated": "bd12ab6d1fbda6aba534f74cdf1d8e10fafe93d65f260cdfe4a8e39623dfaa51"
+    },
+    {
+      "file": "workspaces/ne/styles/countries.sld",
+      "original": "0bf7023a6a5557478a8408948ed4d04d9c59dbb359fd89a1b2495cdb27d36bcd",
+      "isolated": "0bf7023a6a5557478a8408948ed4d04d9c59dbb359fd89a1b2495cdb27d36bcd"
+    },
+    {
+      "file": "workspaces/ne/styles/countries.xml",
+      "original": "d6e5a911c88870acc520d00c6cb5288a2941547c929b3be42b33547754aaeb0b",
+      "isolated": "d6e5a911c88870acc520d00c6cb5288a2941547c929b3be42b33547754aaeb0b"
+    },
+    {
+      "file": "workspaces/ne/styles/countries_mapcolor9.sld",
+      "original": "3ac658047b6b01e691404694720f5dc845e0a30d5dd8b53880cbcc13db98fd40",
+      "isolated": "3ac658047b6b01e691404694720f5dc845e0a30d5dd8b53880cbcc13db98fd40"
+    },
+    {
+      "file": "workspaces/ne/styles/countries_mapcolor9.xml",
+      "original": "c4f89c00a19ea12a55438b47e3d5741e554a0be54b4952bd0a9c660c9753e5fb",
+      "isolated": "c4f89c00a19ea12a55438b47e3d5741e554a0be54b4952bd0a9c660c9753e5fb"
+    },
+    {
+      "file": "workspaces/ne/styles/disputed.sld",
+      "original": "059c382f4a17ea8e1f8847a7502196c1ffce920c377c855e8209b4651556bbb5",
+      "isolated": "059c382f4a17ea8e1f8847a7502196c1ffce920c377c855e8209b4651556bbb5"
+    },
+    {
+      "file": "workspaces/ne/styles/disputed.xml",
+      "original": "59b73bb416eae181a25a221fba7e1e3095aee12a84a1132c7a6b7db4c9807034",
+      "isolated": "59b73bb416eae181a25a221fba7e1e3095aee12a84a1132c7a6b7db4c9807034"
+    },
+    {
+      "file": "workspaces/ne/styles/populated_places.sld",
+      "original": "5b9b9d03d980b1ceba9453a66527bed394ef1344db893fa32f21e495eacfc913",
+      "isolated": "5b9b9d03d980b1ceba9453a66527bed394ef1344db893fa32f21e495eacfc913"
+    },
+    {
+      "file": "workspaces/ne/styles/populated_places.xml",
+      "original": "5d7b2174954774e1caa9254811979807faacfa83b7a32f649a901292b2164558",
+      "isolated": "5d7b2174954774e1caa9254811979807faacfa83b7a32f649a901292b2164558"
+    },
+    {
+      "file": "workspaces/ne/wcs.xml",
+      "original": "3b2b70d6a0b1baf099855b3ae550d5248d46a940c34a54e64e1917dcf22b85c8",
+      "isolated": "3b2b70d6a0b1baf099855b3ae550d5248d46a940c34a54e64e1917dcf22b85c8"
+    },
+    {
+      "file": "workspaces/ne/wfs.xml",
+      "original": "557a8a4528e30763c99760b7ac93ef443d46e6513a7cb0ec0b974143c72409fe",
+      "isolated": "557a8a4528e30763c99760b7ac93ef443d46e6513a7cb0ec0b974143c72409fe"
+    },
+    {
+      "file": "workspaces/ne/wms.xml",
+      "original": "37bd2b429274767ddd9de1850fa565b101817559c5809241fdf0df0abc3437f7",
+      "isolated": "37bd2b429274767ddd9de1850fa565b101817559c5809241fdf0df0abc3437f7"
+    },
+    {
+      "file": "workspaces/ne/wmts.xml",
+      "original": "3482f73db3cb6408983c1533b0fd2996f83117a4c4c480cd295802753efac295",
+      "isolated": "3482f73db3cb6408983c1533b0fd2996f83117a4c4c480cd295802753efac295"
+    },
+    {
+      "file": "workspaces/ne/workspace.xml",
+      "original": "fa1faa76cc0904c33b5a0d92fe6321cc7c8eae75a582dd04890d08fc81e96f84",
+      "isolated": "fa1faa76cc0904c33b5a0d92fe6321cc7c8eae75a582dd04890d08fc81e96f84"
+    },
+    {
+      "file": "workspaces/nurc/arcGridSample/Arc_Sample/coverage.xml",
+      "original": "542a1745bb2a1ef433b67fc5a5ead11306238fc97cf8135661671b9a9bde491e",
+      "isolated": "542a1745bb2a1ef433b67fc5a5ead11306238fc97cf8135661671b9a9bde491e"
+    },
+    {
+      "file": "workspaces/nurc/arcGridSample/Arc_Sample/layer.xml",
+      "original": "8fe1fd2422a16c66804be2527de6405285e49cfeccbbdf9e72b123dc4a20110a",
+      "isolated": "8fe1fd2422a16c66804be2527de6405285e49cfeccbbdf9e72b123dc4a20110a"
+    },
+    {
+      "file": "workspaces/nurc/arcGridSample/coveragestore.xml",
+      "original": "5d54730dd4b6b26ff57fbf64398ea51c2c74f303620e6b57df6bcccd6a5306a4",
+      "isolated": "5d54730dd4b6b26ff57fbf64398ea51c2c74f303620e6b57df6bcccd6a5306a4"
+    },
+    {
+      "file": "workspaces/nurc/img_sample2/coveragestore.xml",
+      "original": "67642b965107de852ce7234031eb6bc8907321b529fc827c21452e2ca451e766",
+      "isolated": "67642b965107de852ce7234031eb6bc8907321b529fc827c21452e2ca451e766"
+    },
+    {
+      "file": "workspaces/nurc/img_sample2/Pk50095/coverage.xml",
+      "original": "d9661caf0e3f5ac46ccf9af8ccc28d0f608471a3ff1a64303cbeae3d3d71d4f5",
+      "isolated": "d9661caf0e3f5ac46ccf9af8ccc28d0f608471a3ff1a64303cbeae3d3d71d4f5"
+    },
+    {
+      "file": "workspaces/nurc/img_sample2/Pk50095/layer.xml",
+      "original": "76765d848c6063db4f55e686780f2dc46eeadf94c308e5b92e4808238a3642b7",
+      "isolated": "76765d848c6063db4f55e686780f2dc46eeadf94c308e5b92e4808238a3642b7"
+    },
+    {
+      "file": "workspaces/nurc/mosaic/coveragestore.xml",
+      "original": "fa9dee4e370805774fbf3b6e76380fbb2104a9c8bf6f4f8a7b9e9f4bc8305aec",
+      "isolated": "fa9dee4e370805774fbf3b6e76380fbb2104a9c8bf6f4f8a7b9e9f4bc8305aec"
+    },
+    {
+      "file": "workspaces/nurc/mosaic/mosaic/coverage.xml",
+      "original": "234902f2194286d591e7dff8f94d6c93210bf62c2292f19513b2355600383f70",
+      "isolated": "234902f2194286d591e7dff8f94d6c93210bf62c2292f19513b2355600383f70"
+    },
+    {
+      "file": "workspaces/nurc/mosaic/mosaic/layer.xml",
+      "original": "81419dd5597cdf783371e0dc65452cba688cef0ed265f7651467d8224932145b",
+      "isolated": "81419dd5597cdf783371e0dc65452cba688cef0ed265f7651467d8224932145b"
+    },
+    {
+      "file": "workspaces/nurc/namespace.xml",
+      "original": "4a90b00716537d3e7d128e76478852681d7c9eb9630ee260c772e8681b3bc713",
+      "isolated": "4a90b00716537d3e7d128e76478852681d7c9eb9630ee260c772e8681b3bc713"
+    },
+    {
+      "file": "workspaces/nurc/workspace.xml",
+      "original": "b8d7dd2e679126dad08261b687df4092e6918900cd4d42ecad5b902ad100432d",
+      "isolated": "b8d7dd2e679126dad08261b687df4092e6918900cd4d42ecad5b902ad100432d"
+    },
+    {
+      "file": "workspaces/nurc/worldImageSample/coveragestore.xml",
+      "original": "7714cc812b85583edcbc7acaadf2f8c17d2317a09965e63f3794b3f0f6842f0d",
+      "isolated": "7714cc812b85583edcbc7acaadf2f8c17d2317a09965e63f3794b3f0f6842f0d"
+    },
+    {
+      "file": "workspaces/nurc/worldImageSample/Img_Sample/coverage.xml",
+      "original": "d10943f13613342974a539cb36b3e2fade228eb10569a5d336735b8e308ffd33",
+      "isolated": "d10943f13613342974a539cb36b3e2fade228eb10569a5d336735b8e308ffd33"
+    },
+    {
+      "file": "workspaces/nurc/worldImageSample/Img_Sample/layer.xml",
+      "original": "d5bacb76d9584e9caa8853fb3a173338aba99dff6665e996271c9f0e46e73d41",
+      "isolated": "d5bacb76d9584e9caa8853fb3a173338aba99dff6665e996271c9f0e46e73d41"
+    },
+    {
+      "file": "workspaces/sf/namespace.xml",
+      "original": "08db473474d7b059bb4e44b907b845b23cdd679454ca6814fa1300012c99d4a6",
+      "isolated": "08db473474d7b059bb4e44b907b845b23cdd679454ca6814fa1300012c99d4a6"
+    },
+    {
+      "file": "workspaces/sf/sf/archsites/featuretype.xml",
+      "original": "64db214d96a8d8ac700a9331eb93400e11bffbeb5927d544586b8a43d9d0fdcf",
+      "isolated": "64db214d96a8d8ac700a9331eb93400e11bffbeb5927d544586b8a43d9d0fdcf"
+    },
+    {
+      "file": "workspaces/sf/sf/archsites/layer.xml",
+      "original": "5dc0621e90558d4ec2f401a468d99f870722b72ef3baf5a4c2ab56e182187227",
+      "isolated": "5dc0621e90558d4ec2f401a468d99f870722b72ef3baf5a4c2ab56e182187227"
+    },
+    {
+      "file": "workspaces/sf/sf/bugsites/featuretype.xml",
+      "original": "af395f4ebff566a134638361fa1c8dfba8bfa6fbf1afebd1fa7d33349b755ddc",
+      "isolated": "af395f4ebff566a134638361fa1c8dfba8bfa6fbf1afebd1fa7d33349b755ddc"
+    },
+    {
+      "file": "workspaces/sf/sf/bugsites/layer.xml",
+      "original": "8ef22ebac81ce25d95b4713f2e843b21395e3096b8a72d867f40b1cb66a79f3b",
+      "isolated": "8ef22ebac81ce25d95b4713f2e843b21395e3096b8a72d867f40b1cb66a79f3b"
+    },
+    {
+      "file": "workspaces/sf/sf/datastore.xml",
+      "original": "561e41ebad2235ca7c145055110737f22dd3c6cffc8b6fab56a93df9fea94cda",
+      "isolated": "561e41ebad2235ca7c145055110737f22dd3c6cffc8b6fab56a93df9fea94cda"
+    },
+    {
+      "file": "workspaces/sf/sf/restricted/featuretype.xml",
+      "original": "f98f60b65facdc52d3f6a4ae790e9d122bf07f11bb37a632ed6d2cf73fa363a9",
+      "isolated": "f98f60b65facdc52d3f6a4ae790e9d122bf07f11bb37a632ed6d2cf73fa363a9"
+    },
+    {
+      "file": "workspaces/sf/sf/restricted/layer.xml",
+      "original": "24b60d0f1ef97d100e0f5fd6a3d55a4a94ff515fc818e31e412294fb64d38831",
+      "isolated": "24b60d0f1ef97d100e0f5fd6a3d55a4a94ff515fc818e31e412294fb64d38831"
+    },
+    {
+      "file": "workspaces/sf/sf/roads/featuretype.xml",
+      "original": "cfceea00b98b625daa578ed6065ce013d872790fb7e20c4340b26a0f3fd88cac",
+      "isolated": "cfceea00b98b625daa578ed6065ce013d872790fb7e20c4340b26a0f3fd88cac"
+    },
+    {
+      "file": "workspaces/sf/sf/roads/layer.xml",
+      "original": "272ff167d9a5d3ce7112ed2037c213f4658b2afca4929cb83d5cc22ca44b3df6",
+      "isolated": "272ff167d9a5d3ce7112ed2037c213f4658b2afca4929cb83d5cc22ca44b3df6"
+    },
+    {
+      "file": "workspaces/sf/sf/streams/featuretype.xml",
+      "original": "4567da8ff6d42107e72794d922ed935116df44b095be018afd532afdb3d252ef",
+      "isolated": "4567da8ff6d42107e72794d922ed935116df44b095be018afd532afdb3d252ef"
+    },
+    {
+      "file": "workspaces/sf/sf/streams/layer.xml",
+      "original": "1881911de6c07d76807ff7381186260a6306cbfcec6d28fe081ae0668b2a03aa",
+      "isolated": "1881911de6c07d76807ff7381186260a6306cbfcec6d28fe081ae0668b2a03aa"
+    },
+    {
+      "file": "workspaces/sf/sfdem/coveragestore.xml",
+      "original": "2b42a3e8b62a542e9cd9cb215f069bbc1ebcb2fa2af5907bdc621212d1f493af",
+      "isolated": "2b42a3e8b62a542e9cd9cb215f069bbc1ebcb2fa2af5907bdc621212d1f493af"
+    },
+    {
+      "file": "workspaces/sf/sfdem/sfdem/coverage.xml",
+      "original": "aecc23928eae8037675c7a532c7a556eb2d365b011a513e5e07ccff3890ce9a2",
+      "isolated": "aecc23928eae8037675c7a532c7a556eb2d365b011a513e5e07ccff3890ce9a2"
+    },
+    {
+      "file": "workspaces/sf/sfdem/sfdem/layer.xml",
+      "original": "6262daf71ad29d3f6bec9b3ec15c5bc3d205cbb27a120a31d8b54224d2b609b8",
+      "isolated": "6262daf71ad29d3f6bec9b3ec15c5bc3d205cbb27a120a31d8b54224d2b609b8"
+    },
+    {
+      "file": "workspaces/sf/workspace.xml",
+      "original": "c01265e99fb7ab43256193d6452b54af3203a18b82a33066a26e20f00cb9e95e",
+      "isolated": "c01265e99fb7ab43256193d6452b54af3203a18b82a33066a26e20f00cb9e95e"
+    },
+    {
+      "file": "workspaces/tiger/namespace.xml",
+      "original": "e47ba8ed825cfd13086ad4fa1586b2750be0a90a2538a6382e7448d6efde20ca",
+      "isolated": "e47ba8ed825cfd13086ad4fa1586b2750be0a90a2538a6382e7448d6efde20ca"
+    },
+    {
+      "file": "workspaces/tiger/nyc/datastore.xml",
+      "original": "002690db89538342b68de8fa3d775403029a15ee6ae7e9f16bb9ca83858ddbb4",
+      "isolated": "002690db89538342b68de8fa3d775403029a15ee6ae7e9f16bb9ca83858ddbb4"
+    },
+    {
+      "file": "workspaces/tiger/nyc/giant_polygon/featuretype.xml",
+      "original": "e483266fbf4bb66345a63ddbf815d7532f84da0ca05a7d317be94fc5ec198d85",
+      "isolated": "e483266fbf4bb66345a63ddbf815d7532f84da0ca05a7d317be94fc5ec198d85"
+    },
+    {
+      "file": "workspaces/tiger/nyc/giant_polygon/layer.xml",
+      "original": "de697c64bf99f9409f0b33f3ddb22dc478b016f480af411a089083e2a2fc55e7",
+      "isolated": "de697c64bf99f9409f0b33f3ddb22dc478b016f480af411a089083e2a2fc55e7"
+    },
+    {
+      "file": "workspaces/tiger/nyc/poi/featuretype.xml",
+      "original": "ff8a0a127ac8c401c970521770bf210428a9766507c6361fe9c06f014bacd5c8",
+      "isolated": "ff8a0a127ac8c401c970521770bf210428a9766507c6361fe9c06f014bacd5c8"
+    },
+    {
+      "file": "workspaces/tiger/nyc/poi/layer.xml",
+      "original": "78143e61c2eed373013915904eeda4d3d1205254e384a1811d0d9abb85d73328",
+      "isolated": "78143e61c2eed373013915904eeda4d3d1205254e384a1811d0d9abb85d73328"
+    },
+    {
+      "file": "workspaces/tiger/nyc/poly_landmarks/featuretype.xml",
+      "original": "2bb6c5b4dc57f8f859285c441872dfe53d13116d8d5541ddaac0f35608468f34",
+      "isolated": "2bb6c5b4dc57f8f859285c441872dfe53d13116d8d5541ddaac0f35608468f34"
+    },
+    {
+      "file": "workspaces/tiger/nyc/poly_landmarks/layer.xml",
+      "original": "c777185bab6cebdda11c1e4e573db85a50863df9b6bb249263df737e6c8ec969",
+      "isolated": "c777185bab6cebdda11c1e4e573db85a50863df9b6bb249263df737e6c8ec969"
+    },
+    {
+      "file": "workspaces/tiger/nyc/tiger_roads/featuretype.xml",
+      "original": "beaa4b5a5823fb4762ed41b104e6c717231fff8d58f7509ce4878e1d20be4e4f",
+      "isolated": "beaa4b5a5823fb4762ed41b104e6c717231fff8d58f7509ce4878e1d20be4e4f"
+    },
+    {
+      "file": "workspaces/tiger/nyc/tiger_roads/layer.xml",
+      "original": "40ee8a1375c664d530c6a506ddff60e6aa38fc70785f4f8beabcc198c83c4d33",
+      "isolated": "40ee8a1375c664d530c6a506ddff60e6aa38fc70785f4f8beabcc198c83c4d33"
+    },
+    {
+      "file": "workspaces/tiger/workspace.xml",
+      "original": "58be96dd1b117063f8bceb4ece6f14a56f6299efc8a8fadc40a426f8f30df5ec",
+      "isolated": "58be96dd1b117063f8bceb4ece6f14a56f6299efc8a8fadc40a426f8f30df5ec"
+    },
+    {
+      "file": "workspaces/topp/namespace.xml",
+      "original": "cc9f8e2ea4e4af1a1374db383c6fe8acfeea1fd236db040eb76ef3f401247dfa",
+      "isolated": "cc9f8e2ea4e4af1a1374db383c6fe8acfeea1fd236db040eb76ef3f401247dfa"
+    },
+    {
+      "file": "workspaces/topp/states_shapefile/datastore.xml",
+      "original": "8b3db974a29c1fe3f05ac3d94982b68c9ceb1359a4438ad4250983c448cef0ee",
+      "isolated": "8b3db974a29c1fe3f05ac3d94982b68c9ceb1359a4438ad4250983c448cef0ee"
+    },
+    {
+      "file": "workspaces/topp/states_shapefile/states/description.ftl",
+      "original": "4b43c859dd9d7cc4904fcc93c91d58374f23289524d5e0f2b2d118d74e2c3b36",
+      "isolated": "4b43c859dd9d7cc4904fcc93c91d58374f23289524d5e0f2b2d118d74e2c3b36"
+    },
+    {
+      "file": "workspaces/topp/states_shapefile/states/featuretype.xml",
+      "original": "08fab899ba8d882c57abd95bfe8c36b534fb2537fbec2cde276cdcc066275fab",
+      "isolated": "08fab899ba8d882c57abd95bfe8c36b534fb2537fbec2cde276cdcc066275fab"
+    },
+    {
+      "file": "workspaces/topp/states_shapefile/states/layer.xml",
+      "original": "97ea92b16817051ceb47482796944d92c774cd38682432ca816261c9daa97987",
+      "isolated": "97ea92b16817051ceb47482796944d92c774cd38682432ca816261c9daa97987"
+    },
+    {
+      "file": "workspaces/topp/states_shapefile/states/title.ftl",
+      "original": "4450915b0156fbd0e89a57bb0b92276a93f969e709d9b1a3c5b3200b5225d32d",
+      "isolated": "4450915b0156fbd0e89a57bb0b92276a93f969e709d9b1a3c5b3200b5225d32d"
+    },
+    {
+      "file": "workspaces/topp/taz_shapes/datastore.xml",
+      "original": "ee9cd44cb1f67927653f997ae39ae9469de3a7773400c22b44a4ee90aa962088",
+      "isolated": "ee9cd44cb1f67927653f997ae39ae9469de3a7773400c22b44a4ee90aa962088"
+    },
+    {
+      "file": "workspaces/topp/taz_shapes/tasmania_cities/featuretype.xml",
+      "original": "e62de0c4d2fcb807b3ac5c36c045866f8e0328494a4bb1f41f931c7c0d6ff79e",
+      "isolated": "e62de0c4d2fcb807b3ac5c36c045866f8e0328494a4bb1f41f931c7c0d6ff79e"
+    },
+    {
+      "file": "workspaces/topp/taz_shapes/tasmania_cities/layer.xml",
+      "original": "e54a1cb0cf799adcc3b3c5a9299b4ddc9e98a1acfe0833a5ddc2b1260be035e1",
+      "isolated": "e54a1cb0cf799adcc3b3c5a9299b4ddc9e98a1acfe0833a5ddc2b1260be035e1"
+    },
+    {
+      "file": "workspaces/topp/taz_shapes/tasmania_roads/featuretype.xml",
+      "original": "a349c0ddab67d36144b30949a40ed90a83848d082d76d30588f5b6dbd4b8a073",
+      "isolated": "a349c0ddab67d36144b30949a40ed90a83848d082d76d30588f5b6dbd4b8a073"
+    },
+    {
+      "file": "workspaces/topp/taz_shapes/tasmania_roads/layer.xml",
+      "original": "4a9123f296f242a490bf03e7550f6851d3febf0a53ac4d952bcdb6a61c3d89c6",
+      "isolated": "4a9123f296f242a490bf03e7550f6851d3febf0a53ac4d952bcdb6a61c3d89c6"
+    },
+    {
+      "file": "workspaces/topp/taz_shapes/tasmania_state_boundaries/featuretype.xml",
+      "original": "649983e53dd78814073b3e303789e18610f6e5f80cdc120eea96ab9f3ba49f42",
+      "isolated": "649983e53dd78814073b3e303789e18610f6e5f80cdc120eea96ab9f3ba49f42"
+    },
+    {
+      "file": "workspaces/topp/taz_shapes/tasmania_state_boundaries/layer.xml",
+      "original": "93ea12f6056e338d7bba78dc0bcaf863edbe3acba45d066083c04303bb3a48ad",
+      "isolated": "93ea12f6056e338d7bba78dc0bcaf863edbe3acba45d066083c04303bb3a48ad"
+    },
+    {
+      "file": "workspaces/topp/taz_shapes/tasmania_water_bodies/featuretype.xml",
+      "original": "e19e27fd68e887e80b4422421268238b14f50f264ca9e3ce246f741c6ff6a53d",
+      "isolated": "e19e27fd68e887e80b4422421268238b14f50f264ca9e3ce246f741c6ff6a53d"
+    },
+    {
+      "file": "workspaces/topp/taz_shapes/tasmania_water_bodies/layer.xml",
+      "original": "665fc189d5c940ba198b497b007ca902fc589e148ee781f411420a049bfc6e11",
+      "isolated": "665fc189d5c940ba198b497b007ca902fc589e148ee781f411420a049bfc6e11"
+    },
+    {
+      "file": "workspaces/topp/workspace.xml",
+      "original": "3bcec9719b10c8d3721b81804360a7933445f3a8772750ea62dde438739c77c2",
+      "isolated": "3bcec9719b10c8d3721b81804360a7933445f3a8772750ea62dde438739c77c2"
+    }
+  ],
+  "additionalIsolatedFiles": [],
+  "executable": {
+    "path": "target/release-gate/release/tastegeo-server.exe",
+    "sha256": "75a177fe27f3660750e99ed0d406893664c9d8680989b5c3213e80750161b1dd"
+  }
+}

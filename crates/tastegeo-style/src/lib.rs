@@ -10,6 +10,8 @@ use thiserror::Error;
 
 pub mod classify;
 mod convert;
+mod label_expression;
+pub use label_expression::{LabelExpression, LabelFunction};
 mod css;
 mod mbstyle;
 mod ysld;
@@ -101,6 +103,13 @@ pub enum StrokeLineCap {
     Square,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StrokeLineJoin {
+    Miter,
+    Round,
+    Bevel,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct RasterColorMapEntry {
     pub quantity: f64,
@@ -154,6 +163,7 @@ pub enum StyleParameter {
     FillColor(Color),
     StrokeWidth(f64),
     StrokeLineCap(StrokeLineCap),
+    StrokeLineJoin(StrokeLineJoin),
     StrokeDashArray(Vec<f64>),
     StrokeOpacity(f64),
     FillOpacity(f64),
@@ -162,6 +172,32 @@ pub enum StyleParameter {
     WellKnownName(String),
     Label(String),
     LabelProperty(String),
+    LabelExpression(LabelExpression),
+    FontFamily(String),
+    FontWeight(String),
+    TextAnchorX(f64),
+    TextAnchorY(f64),
+    TextDisplacementX(f64),
+    TextDisplacementY(f64),
+    HaloRadius(f64),
+    HaloColor(Color),
+    HaloOpacity(f64),
+    LegendOnly,
+    LabelGoodnessOfFit(f64),
+    LabelCharSpacing(f64),
+    LabelSpaceAround(f64),
+    RasterTransparentColor([u8; 3]),
+    RasterExtendedColors(bool),
+    FillRecode {
+        property: String,
+        entries: Vec<(String, Color)>,
+    },
+    ConditionalSize {
+        property: String,
+        equals: String,
+        when_true: f64,
+        when_false: f64,
+    },
     ColorMapEntry(RasterColorMapEntry),
     RasterChannel {
         channel: RasterChannel,
@@ -376,6 +412,7 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
     let mut capture: Option<String> = None;
     let mut capture_text = String::new();
     let mut label_property = false;
+    let mut label_region: Option<(usize, usize)> = None;
     let mut containers = Vec::<String>::new();
     let mut filter_region: Option<(usize, usize)> = None;
     // A `<Transformation>` is read whole when it closes and applies to the rules after it.
@@ -392,9 +429,21 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                     return Err(StyleError::StructuralLimit);
                 }
                 let name = local_name(event.name().as_ref());
-                if let Some((_, nested)) = filter_region.as_mut().or(transformation_region.as_mut())
+                if let Some((_, nested)) = filter_region
+                    .as_mut()
+                    .or(transformation_region.as_mut())
+                    .or(label_region.as_mut())
                 {
                     *nested += 1;
+                    continue;
+                }
+                if name == "Label" {
+                    let end = usize::try_from(reader.buffer_position())
+                        .map_err(|_| StyleError::StructuralLimit)?;
+                    let start = end
+                        .checked_sub(event.as_ref().len() + 2)
+                        .ok_or(StyleError::StructuralLimit)?;
+                    label_region = Some((start, 1));
                     continue;
                 }
                 if name == "Transformation" {
@@ -413,10 +462,45 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                 if name == "Literal"
                     && matches!(
                         capture.as_deref(),
-                        Some("fill" | "stroke" | "size" | "Size" | "font-size")
+                        Some(
+                            "fill"
+                                | "stroke"
+                                | "size"
+                                | "Size"
+                                | "font-size"
+                                | "recode-fill"
+                                | "conditional-size"
+                        )
                     )
                 {
                     capture_text.push('\u{1f}');
+                }
+                if name == "Function" {
+                    let function = event
+                        .attributes()
+                        .flatten()
+                        .find_map(|attribute| {
+                            (local_name(attribute.key.as_ref()) == "name").then(|| {
+                                String::from_utf8_lossy(attribute.value.as_ref()).into_owned()
+                            })
+                        })
+                        .unwrap_or_default();
+                    if function.eq_ignore_ascii_case("Recode") && capture.as_deref() == Some("fill")
+                    {
+                        capture = Some("recode-fill".into());
+                    } else if function.eq_ignore_ascii_case("if_then_else")
+                        && matches!(capture.as_deref(), Some("size" | "Size"))
+                    {
+                        capture = Some("conditional-size".into());
+                    } else if capture.as_deref() == Some("recode-fill")
+                        || capture.as_deref() == Some("conditional-size")
+                            && !function.eq_ignore_ascii_case("equalTo")
+                    {
+                        return Err(StyleError::Unsupported {
+                            element: format!("nested style function {function}"),
+                            position: reader.buffer_position(),
+                        });
+                    }
                 }
                 if name == "Filter" {
                     let end = usize::try_from(reader.buffer_position())
@@ -454,9 +538,57 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                     | "Label"
                     | "SourceChannelName"
                     | "GammaValue"
-                    | "Gap" => {
+                    | "Gap"
+                    | "AnchorPointX"
+                    | "AnchorPointY"
+                    | "DisplacementX"
+                    | "DisplacementY"
+                    | "Radius" => {
                         capture = Some(name);
                         capture_text.clear();
+                    }
+                    "ColorMap" => {
+                        if let Some(attribute) = event
+                            .attributes()
+                            .flatten()
+                            .find(|attribute| local_name(attribute.key.as_ref()) == "extended")
+                        {
+                            let extended = match attribute.value.as_ref() {
+                                b"true" => true,
+                                b"false" => false,
+                                _ => {
+                                    return Err(StyleError::InvalidNumber {
+                                        element: "ColorMap extended".into(),
+                                    });
+                                }
+                            };
+                            if let Some(symbolizer) =
+                                rule.as_mut().and_then(|rule| rule.symbolizers.last_mut())
+                            {
+                                symbolizer
+                                    .parameters
+                                    .push(StyleParameter::RasterExtendedColors(extended));
+                            }
+                        }
+                    }
+                    "VendorOption" => {
+                        if event.attributes().flatten().any(|attribute| {
+                            local_name(attribute.key.as_ref()) == "name"
+                                && matches!(
+                                    attribute.value.as_ref(),
+                                    b"inclusion"
+                                        | b"goodnessOfFit"
+                                        | b"charSpacing"
+                                        | b"spaceAround"
+                                )
+                        }) {
+                            capture = event.attributes().flatten().find_map(|attribute| {
+                                (local_name(attribute.key.as_ref()) == "name").then(|| {
+                                    String::from_utf8_lossy(attribute.value.as_ref()).into_owned()
+                                })
+                            });
+                            capture_text.clear();
+                        }
                     }
                     "CssParameter" | "SvgParameter" => {
                         let parameter = event.attributes().flatten().find_map(|attribute| {
@@ -520,16 +652,10 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                     | "PointPlacement"
                     | "LinePlacement"
                     | "AnchorPoint"
-                    | "AnchorPointX"
-                    | "AnchorPointY"
                     | "Displacement"
-                    | "DisplacementX"
-                    | "DisplacementY"
                     | "PerpendicularOffset"
                     | "Rotation"
                     | "Halo"
-                    | "Radius"
-                    | "ColorMap"
                     | "ChannelSelection"
                     | "RedChannel"
                     | "GreenChannel"
@@ -545,8 +671,7 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                     | "Function"
                     | "ElseFilter"
                     | "Priority"
-                    | "Sub"
-                    | "VendorOption" => {}
+                    | "Sub" => {}
                     "Normalize" => push_raster_contrast(
                         &mut rule,
                         RasterContrastEnhancement::Normalize,
@@ -565,7 +690,10 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                 if elements > limits.max_elements {
                     return Err(StyleError::StructuralLimit);
                 }
-                if filter_region.is_some() || transformation_region.is_some() {
+                if filter_region.is_some()
+                    || transformation_region.is_some()
+                    || label_region.is_some()
+                {
                     continue;
                 }
                 let name = local_name(event.name().as_ref());
@@ -670,7 +798,10 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                 if text.len() > limits.max_text_bytes {
                     return Err(StyleError::StructuralLimit);
                 }
-                if filter_region.is_some() || transformation_region.is_some() {
+                if filter_region.is_some()
+                    || transformation_region.is_some()
+                    || label_region.is_some()
+                {
                     continue;
                 }
                 if capture.is_some() {
@@ -686,6 +817,28 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
             }
             Ok(Event::End(event)) => {
                 let name = local_name(event.name().as_ref());
+                if let Some((start, nested)) = label_region.as_mut() {
+                    *nested = nested.saturating_sub(1);
+                    if *nested == 0 {
+                        let end = usize::try_from(reader.buffer_position())
+                            .map_err(|_| StyleError::StructuralLimit)?;
+                        let parameter = label_expression::parse(
+                            input.get(*start..end).ok_or(StyleError::StructuralLimit)?,
+                        )?;
+                        let symbolizer = rule
+                            .as_mut()
+                            .and_then(|rule| rule.symbolizers.last_mut())
+                            .filter(|symbolizer| symbolizer.kind == SymbolizerKind::Text)
+                            .ok_or_else(|| StyleError::Unsupported {
+                                element: "Label outside TextSymbolizer".into(),
+                                position: reader.buffer_position(),
+                            })?;
+                        symbolizer.parameters.push(parameter);
+                        label_region = None;
+                    }
+                    depth = depth.saturating_sub(1);
+                    continue;
+                }
                 if let Some((start, nested)) = transformation_region.as_mut() {
                     *nested = nested.saturating_sub(1);
                     if *nested == 0 {
@@ -732,7 +885,11 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                     style.rules.push(value);
                 }
                 let closes_capture = capture.as_deref() == Some(name.as_str())
-                    || matches!(name.as_str(), "CssParameter" | "SvgParameter");
+                    || name == "Size" && capture.as_deref() == Some("conditional-size")
+                    || matches!(
+                        name.as_str(),
+                        "CssParameter" | "SvgParameter" | "VendorOption"
+                    );
                 if closes_capture && let Some(field) = capture.take() {
                     assign_text(
                         &mut style,
@@ -1083,7 +1240,58 @@ fn assign_parameter(
     let in_fill = containers.iter().any(|value| value == "Fill");
     let in_font = containers.iter().any(|value| value == "Font");
     let parameter = match field.to_ascii_lowercase().as_str() {
+        "goodnessoffit" => StyleParameter::LabelGoodnessOfFit(parse_unit(field, value)?),
+        "charspacing" | "spacearound" => {
+            let number = value
+                .parse::<f64>()
+                .map_err(|_| StyleError::InvalidNumber {
+                    element: field.to_owned(),
+                })?;
+            let range = if field.eq_ignore_ascii_case("charspacing") {
+                -64.0..=64.0
+            } else {
+                -1.0..=1024.0
+            };
+            if !range.contains(&number) {
+                return Err(StyleError::InvalidNumber {
+                    element: field.to_owned(),
+                });
+            }
+            if field.eq_ignore_ascii_case("charspacing") {
+                StyleParameter::LabelCharSpacing(number)
+            } else {
+                StyleParameter::LabelSpaceAround(number)
+            }
+        }
+        "inclusion" => match value.trim() {
+            "legendOnly" => StyleParameter::LegendOnly,
+            "mapOnly" | "all" => return Ok(()),
+            _ => {
+                return Err(StyleError::Unsupported {
+                    element: "inclusion".into(),
+                    position: 0,
+                });
+            }
+        },
+        "recode-fill" => parse_recode(value)?,
+        "conditional-size" => parse_conditional_size(value)?,
         "stroke" => StyleParameter::StrokeColor(parse_color_or_expression_fallback(field, value)?),
+        "fill" if containers.iter().any(|container| container == "Halo") => {
+            StyleParameter::HaloColor(parse_color_or_expression_fallback(field, value)?)
+        }
+        "radius" if containers.iter().any(|container| container == "Halo") => {
+            let radius = parse_number(field, value)?;
+            if !(0.0..=64.0).contains(&radius) {
+                return Err(StyleError::InvalidNumber {
+                    element: field.into(),
+                });
+            }
+            StyleParameter::HaloRadius(radius)
+        }
+        "anchorpointx" => StyleParameter::TextAnchorX(parse_unit(field, value)?),
+        "anchorpointy" => StyleParameter::TextAnchorY(parse_unit(field, value)?),
+        "displacementx" => StyleParameter::TextDisplacementX(parse_displacement(field, value)?),
+        "displacementy" => StyleParameter::TextDisplacementY(parse_displacement(field, value)?),
         "fill" => StyleParameter::FillColor(parse_color_or_expression_fallback(field, value)?),
         "stroke-width" => StyleParameter::StrokeWidth(parse_number(field, value)?),
         "stroke-linecap" => {
@@ -1099,21 +1307,28 @@ fn assign_parameter(
                 }
             })
         }
-        "stroke-linejoin" => match value.trim().to_ascii_lowercase().as_str() {
-            "miter" | "round" | "bevel" => return Ok(()),
-            _ => {
-                return Err(StyleError::Unsupported {
-                    element: "style parameter stroke-linejoin".into(),
-                    position: 0,
-                });
-            }
-        },
+        "stroke-linejoin" => {
+            StyleParameter::StrokeLineJoin(match value.trim().to_ascii_lowercase().as_str() {
+                "miter" => StrokeLineJoin::Miter,
+                "round" => StrokeLineJoin::Round,
+                "bevel" => StrokeLineJoin::Bevel,
+                _ => {
+                    return Err(StyleError::Unsupported {
+                        element: "style parameter stroke-linejoin".into(),
+                        position: 0,
+                    });
+                }
+            })
+        }
         "stroke-dasharray" => StyleParameter::StrokeDashArray(parse_dash_array(field, value)?),
         "stroke-dashoffset" => {
             parse_number(field, value)?;
             return Ok(());
         }
         "stroke-opacity" => StyleParameter::StrokeOpacity(parse_unit(field, value)?),
+        "fill-opacity" if containers.iter().any(|container| container == "Halo") => {
+            StyleParameter::HaloOpacity(parse_unit(field, value)?)
+        }
         "fill-opacity" => StyleParameter::FillOpacity(parse_unit(field, value)?),
         "opacity" if in_stroke => StyleParameter::StrokeOpacity(parse_unit(field, value)?),
         "opacity" if in_fill => StyleParameter::FillOpacity(parse_unit(field, value)?),
@@ -1122,7 +1337,9 @@ fn assign_parameter(
         "font-size" if in_font => {
             StyleParameter::Size(parse_number_or_expression_fallback(field, value)?)
         }
-        "font-family" | "font-style" | "font-weight" if in_font => return Ok(()),
+        "font-family" if in_font => StyleParameter::FontFamily(value.to_owned()),
+        "font-weight" if in_font => StyleParameter::FontWeight(value.to_owned()),
+        "font-style" if in_font => return Ok(()),
         "wellknownname" => StyleParameter::WellKnownName(value.to_owned()),
         "label" => StyleParameter::Label(value.to_owned()),
         "label-property" => StyleParameter::LabelProperty(value.to_owned()),
@@ -1327,6 +1544,65 @@ fn parse_color_or_expression_fallback(element: &str, value: &str) -> Result<Colo
     })
 }
 
+fn expression_arguments(value: &str) -> Result<Vec<&str>, StyleError> {
+    let args: Vec<_> = value.split('\u{1f}').map(str::trim).collect();
+    if args.len() > 257
+        || args
+            .first()
+            .is_none_or(|name| name.is_empty() || name.len() > 256)
+    {
+        return Err(StyleError::StructuralLimit);
+    }
+    Ok(args)
+}
+
+fn parse_recode(value: &str) -> Result<StyleParameter, StyleError> {
+    let args = expression_arguments(value)?;
+    if args.len() < 3 || args.len().is_multiple_of(2) {
+        return Err(StyleError::Unsupported {
+            element: "Recode arguments".into(),
+            position: 0,
+        });
+    }
+    let entries = args[1..]
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|pair| Ok((pair[0].to_owned(), parse_color("Recode", pair[1])?)))
+        .collect::<Result<_, StyleError>>()?;
+    Ok(StyleParameter::FillRecode {
+        property: args[0].into(),
+        entries,
+    })
+}
+
+fn parse_conditional_size(value: &str) -> Result<StyleParameter, StyleError> {
+    let args = expression_arguments(value)?;
+    let [property, equals, when_true, when_false] = args.as_slice() else {
+        return Err(StyleError::Unsupported {
+            element: "if_then_else arguments".into(),
+            position: 0,
+        });
+    };
+    Ok(StyleParameter::ConditionalSize {
+        property: (*property).into(),
+        equals: (*equals).into(),
+        when_true: parse_number("if_then_else", when_true)?,
+        when_false: parse_number("if_then_else", when_false)?,
+    })
+}
+
+fn parse_displacement(element: &str, value: &str) -> Result<f64, StyleError> {
+    value
+        .trim()
+        .parse::<f64>()
+        .ok()
+        .filter(|value| value.is_finite() && value.abs() <= 65_536.0)
+        .ok_or_else(|| StyleError::InvalidNumber {
+            element: element.into(),
+        })
+}
+
 fn parse_number(element: &str, value: &str) -> Result<f64, StyleError> {
     value
         .parse::<f64>()
@@ -1353,6 +1629,27 @@ fn parse_number_or_expression_fallback(element: &str, value: &str) -> Result<f64
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn retains_font_placement_halo_and_join_without_changing_label_fill() {
+        let style=parse_sld(br#"<StyledLayerDescriptor><Rule><TextSymbolizer><Label>A</Label><Font><CssParameter name="font-family">DejaVu Sans</CssParameter><CssParameter name="font-weight">bold</CssParameter><CssParameter name="font-size">14</CssParameter></Font><LabelPlacement><PointPlacement><Displacement><DisplacementY>-15</DisplacementY></Displacement></PointPlacement></LabelPlacement><Fill><CssParameter name="fill">#0000ff</CssParameter></Fill><Halo><Radius>2</Radius><Fill><CssParameter name="fill">#ffffff</CssParameter><CssParameter name="fill-opacity">0.5</CssParameter></Fill></Halo></TextSymbolizer><LineSymbolizer><Stroke><CssParameter name="stroke-linejoin">bevel</CssParameter></Stroke></LineSymbolizer></Rule></StyledLayerDescriptor>"#,ParseLimits::default()).unwrap();
+        let parameters = &style.rules[0].symbolizers[0].parameters;
+        assert!(parameters.contains(&StyleParameter::TextDisplacementY(-15.0)));
+        assert!(parameters.contains(&StyleParameter::FontWeight("bold".into())));
+        assert!(parameters.contains(&StyleParameter::HaloRadius(2.0)));
+        assert!(parameters.contains(&StyleParameter::HaloOpacity(0.5)));
+        assert_eq!(
+            parameters
+                .iter()
+                .filter(|p| matches!(p, StyleParameter::FillColor(_)))
+                .count(),
+            1
+        );
+        assert!(
+            style.rules[0].symbolizers[1]
+                .parameters
+                .contains(&StyleParameter::StrokeLineJoin(StrokeLineJoin::Bevel))
+        );
+    }
 
     #[test]
     fn fills_env_functions_from_the_request() {
@@ -1569,17 +1866,13 @@ mod tests {
     }
 
     #[test]
-    fn accepts_catalog_expression_fallbacks_and_line_join() {
-        let xml = br#"<StyledLayerDescriptor xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><UserStyle><FeatureTypeStyle><Rule><PolygonSymbolizer><Fill><CssParameter name="fill"><ogc:Function name="Recode"><ogc:PropertyName>class</ogc:PropertyName><ogc:Literal>1</ogc:Literal><ogc:Literal>#8dd3c7</ogc:Literal><ogc:Literal>2</ogc:Literal><ogc:Literal>#ffffb3</ogc:Literal></ogc:Function></CssParameter></Fill><Stroke><CssParameter name="stroke">0xAAAAAA</CssParameter><CssParameter name="stroke-linejoin">round</CssParameter></Stroke></PolygonSymbolizer><PointSymbolizer><Graphic><Size><ogc:Function name="if_then_else"><ogc:Literal>condition</ogc:Literal><ogc:Literal>8</ogc:Literal><ogc:Literal>6</ogc:Literal></ogc:Function></Size></Graphic></PointSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>"#;
+    fn preserves_catalog_expressions_and_line_join() {
+        let xml = br#"<StyledLayerDescriptor xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><UserStyle><FeatureTypeStyle><Rule><PolygonSymbolizer><Fill><CssParameter name="fill"><ogc:Function name="Recode"><ogc:PropertyName>class</ogc:PropertyName><ogc:Literal>1</ogc:Literal><ogc:Literal>#8dd3c7</ogc:Literal><ogc:Literal>2</ogc:Literal><ogc:Literal>#ffffb3</ogc:Literal></ogc:Function></CssParameter></Fill><Stroke><CssParameter name="stroke">0xAAAAAA</CssParameter><CssParameter name="stroke-linejoin">round</CssParameter></Stroke></PolygonSymbolizer><PointSymbolizer><Graphic><Size><ogc:Function name="if_then_else"><ogc:Function name="equalTo"><ogc:PropertyName>class</ogc:PropertyName><ogc:Literal>capital</ogc:Literal></ogc:Function><ogc:Literal>8</ogc:Literal><ogc:Literal>6</ogc:Literal></ogc:Function></Size></Graphic></PointSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>"#;
         let style = parse_sld(xml, ParseLimits::default()).unwrap();
         assert!(
             style.rules[0].symbolizers[0]
                 .parameters
-                .contains(&StyleParameter::FillColor(Color {
-                    red: 0x8d,
-                    green: 0xd3,
-                    blue: 0xc7,
-                }))
+                .iter().any(|parameter| matches!(parameter,StyleParameter::FillRecode {property,entries} if property=="class" && entries.len()==2))
         );
         assert!(
             style.rules[0].symbolizers[0]
@@ -1590,11 +1883,14 @@ mod tests {
                     blue: 0xaa,
                 }))
         );
-        assert!(
-            style.rules[0].symbolizers[1]
-                .parameters
-                .contains(&StyleParameter::Size(6.0))
-        );
+        assert!(style.rules[0].symbolizers[1].parameters.contains(
+            &StyleParameter::ConditionalSize {
+                property: "class".into(),
+                equals: "capital".into(),
+                when_true: 8.0,
+                when_false: 6.0,
+            }
+        ));
     }
 
     #[test]
@@ -1656,6 +1952,11 @@ mod tests {
         assert_eq!(style.rules.len(), 1);
         assert_eq!(style.rules[0].symbolizers.len(), 2);
         assert_eq!(style.rules[0].symbolizers[1].kind, SymbolizerKind::Text);
+        assert!(
+            style.rules[0].symbolizers[1]
+                .parameters
+                .contains(&StyleParameter::LabelSpaceAround(-1.0))
+        );
     }
 
     #[test]

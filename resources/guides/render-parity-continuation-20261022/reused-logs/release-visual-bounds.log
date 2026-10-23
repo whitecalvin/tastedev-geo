@@ -1,0 +1,13 @@
+   Compiling tastegeo-style v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-style)
+   Compiling tastegeo-render v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-render)
+    Finished `release` profile [optimized] target(s) in 11.08s
+     Running unittests src\lib.rs (target\release-gate\release\deps\tastegeo_render-9ca573cd6764c279.exe)
+
+running 5 tests
+test text::tests::halo_stays_behind_label_ink_and_displacement_moves_it_upward ... ok
+test text::tests::outline_labels_honor_size_unicode_and_a_bounded_budget ... ok
+test text::tests::outline_labels_anchor_to_visual_height_instead_of_font_line_metrics ... ok
+test text::tests::polygon_labels_use_an_inside_centroid_and_the_largest_component ... ok
+test text::tests::many_small_labels_use_glyph_area_budget_and_polygon_labels_need_a_fit ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 38 filtered out; finished in 0.00s

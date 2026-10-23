@@ -1,0 +1,112 @@
+[
+  {
+    "file": "commons-logging-1.3.5.jar",
+    "url": "https://repo.maven.apache.org/maven2/commons-logging/commons-logging/1.3.5/commons-logging-1.3.5.jar",
+    "sha256": "6d7a744e4027649fbb50895df9497d109f98c766a637062fe8d2eabbb3140ba4"
+  },
+  {
+    "file": "GeographicLib-Java-1.49.jar",
+    "url": "https://repo.maven.apache.org/maven2/net/sf/geographiclib/GeographicLib-Java/1.49/GeographicLib-Java-1.49.jar",
+    "sha256": "78c292f7e6910d51a15fc9088c301fac3b4c0a43ac5ae17499f5763b4dd9aca8"
+  },
+  {
+    "file": "commons-lang-2.6.jar",
+    "url": "https://repo.maven.apache.org/maven2/commons-lang/commons-lang/2.6/commons-lang-2.6.jar",
+    "sha256": "50f11b09f877c294d56f24463f47d28f929cf5044f648661c0f0cfbae9a2f49c"
+  },
+  {
+    "file": "commons-lang3-3.17.0.jar",
+    "url": "https://repo.maven.apache.org/maven2/org/apache/commons/commons-lang3/3.17.0/commons-lang3-3.17.0.jar",
+    "sha256": "6ee731df5c8e5a2976a1ca023b6bb320ea8d3539fbe64c8a1d5cb765127c33b4"
+  },
+  {
+    "file": "ejml-core-0.41.jar",
+    "url": "https://repo.maven.apache.org/maven2/org/ejml/ejml-core/0.41/ejml-core-0.41.jar",
+    "sha256": "8d36469e8414d79c875defc0af3b980525d384761c9471d15a4f365b936dd1d5"
+  },
+  {
+    "file": "ejml-ddense-0.41.jar",
+    "url": "https://repo.maven.apache.org/maven2/org/ejml/ejml-ddense/0.41/ejml-ddense-0.41.jar",
+    "sha256": "355347e9cac7e96d5d724d331a9b04bb14a8a02e1d111f1ac51c79f25d937123"
+  },
+  {
+    "file": "commons-pool-1.5.4.jar",
+    "url": "https://repo.maven.apache.org/maven2/commons-pool/commons-pool/1.5.4/commons-pool-1.5.4.jar",
+    "sha256": "22095672ac3ad6503e42ec6d4cbc330cd1318040223f6c5d9605473b6d2aa0fd"
+  },
+  {
+    "file": "gt-api-33.1.jar",
+    "url": "https://repo.osgeo.org/repository/release/org/geotools/gt-api/33.1/gt-api-33.1.jar",
+    "sha256": "f35c948b003ae38bc7d4ed1ee799bcbae22cb4728fc16aa265d79ff199e50c09"
+  },
+  {
+    "file": "hsqldb-2.7.2.jar",
+    "url": "https://repo.maven.apache.org/maven2/org/hsqldb/hsqldb/2.7.2/hsqldb-2.7.2.jar",
+    "sha256": "aa455133e664f6a7e6f30cd0cd4f8ad83dfbd94eb717c438548e446784614a92"
+  },
+  {
+    "file": "gt-metadata-33.1.jar",
+    "url": "https://repo.osgeo.org/repository/release/org/geotools/gt-metadata/33.1/gt-metadata-33.1.jar",
+    "sha256": "7a24e8fc587f8cd39b8ec53c079610d5afd2ba13f2dea5d9412dd72c3161f17e"
+  },
+  {
+    "file": "gt-epsg-hsql-33.1.jar",
+    "url": "https://repo.osgeo.org/repository/release/org/geotools/gt-epsg-hsql/33.1/gt-epsg-hsql-33.1.jar",
+    "sha256": "d41ff0e158d6ad732bd8bce2788a20efee40233738642c7917a68bca559003ea"
+  },
+  {
+    "file": "gt-referencing-33.1.jar",
+    "url": "https://repo.osgeo.org/repository/release/org/geotools/gt-referencing/33.1/gt-referencing-33.1.jar",
+    "sha256": "560477d6468ab99e130c8263365ff1ab58618d4cf115a3809b52024a535bf1be"
+  },
+  {
+    "file": "jts-core-1.20.0.jar",
+    "url": "https://repo.maven.apache.org/maven2/org/locationtech/jts/jts-core/1.20.0/jts-core-1.20.0.jar",
+    "sha256": "6a783d8f9dba3d3cf7265435f134402f63c05838aa6cbcc4297ad3a5b2842baf"
+  },
+  {
+    "file": "indriya-2.2.jar",
+    "url": "https://repo.maven.apache.org/maven2/tech/units/indriya/2.2/indriya-2.2.jar",
+    "sha256": "5b61eafd63fd235898dea0e5e614e9636c9d7783705a0c9f1794dd07e3a84b35"
+  },
+  {
+    "file": "jgridshift-core-1.3.jar",
+    "url": "https://repo.osgeo.org/repository/release/it/geosolutions/jgridshift/jgridshift-core/1.3/jgridshift-core-1.3.jar",
+    "sha256": "303eb6a6f6f87369f6b9e3dcacefd6f9b0ad55920cd65a7f162ab9a23401c722"
+  },
+  {
+    "file": "jai_core-1.1.3.jar",
+    "url": "https://repo.osgeo.org/repository/release/javax/media/jai_core/1.1.3/jai_core-1.1.3.jar",
+    "sha256": "8b696cf067533545f44c2f68339e24ab1a2669153ed2081aa5be8749f4d592bf"
+  },
+  {
+    "file": "si-quantity-2.1.jar",
+    "url": "https://repo.maven.apache.org/maven2/si/uom/si-quantity/2.1/si-quantity-2.1.jar",
+    "sha256": "2cdcfd3e5395db5576f5efc0f224b5bbd0731f3ec7552afee6ee7b63a4f65820"
+  },
+  {
+    "file": "systems-common-2.1.jar",
+    "url": "https://repo.maven.apache.org/maven2/systems/uom/systems-common/2.1/systems-common-2.1.jar",
+    "sha256": "b3cc1f3e604dcd18d3bba266db5fd01744bbd6b02f147377d4016585ba375cff"
+  },
+  {
+    "file": "si-units-2.1.jar",
+    "url": "https://repo.maven.apache.org/maven2/si/uom/si-units/2.1/si-units-2.1.jar",
+    "sha256": "491ed9956ddf4b2e30180b087e1f6fb51debccb6d46785ae0d52026342013c51"
+  },
+  {
+    "file": "net.opengis.ows-33.1.jar",
+    "url": "https://repo.osgeo.org/repository/release/org/geotools/ogc/net.opengis.ows/33.1/net.opengis.ows-33.1.jar",
+    "sha256": "0669b9e258e6952bb7b3bae84fc6ef1e001ed63e571c6d7185f4ea0e5ddba24a"
+  },
+  {
+    "file": "uom-lib-common-2.2.jar",
+    "url": "https://repo.maven.apache.org/maven2/tech/uom/lib/uom-lib-common/2.2/uom-lib-common-2.2.jar",
+    "sha256": "a01ece1c236b7b15a431b0383bdddf06dc6d7a85290e9a62b63904e1e4e0dc0d"
+  },
+  {
+    "file": "unit-api-2.2.jar",
+    "url": "https://repo.maven.apache.org/maven2/javax/measure/unit-api/2.2/unit-api-2.2.jar",
+    "sha256": "667487e1ee57298cdc767885f00b86c899b2fe7e72dc00b6560a6aa64f2bc9c4"
+  }
+]

@@ -1,0 +1,18 @@
+{
+  "status": "DEV_VERIFIED_LINUX_SERVICE_DIAGNOSTICS",
+  "sourceBaseCommit": "16ae9d4a31c604bf0cbc7a2b782626104583f58d",
+  "finalHelperChangesUncommitted": true,
+  "adminVersion": "0.2.20",
+  "nativeReusedVersion": "0.2.19",
+  "buildId": "z0fNm86yrLSgMZXhpmYV7",
+  "adminTestsUnique": 304,
+  "transitionUnitTests": 10,
+  "actualLinuxCases": 11,
+  "actualBrowserBusinessCases": 10,
+  "actualThemeCases": 2,
+  "originalDataFilesPreserved": 242,
+  "production103Touched": false,
+  "productPackagesBuiltOrInstalled": false,
+  "rustRecompiled": false,
+  "ownedEnvironmentStopped": true
+}

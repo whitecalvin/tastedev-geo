@@ -1,0 +1,25 @@
+{
+  "label": "before",
+  "binary_sha256": "138e22d55bfc196979be646303a27261f927d57dc7adfd1af52f95c3d1bb0d2c",
+  "maps": [
+    {
+      "name": "world",
+      "bbox": "-180,-90,180,90",
+      "painted_pixels": 5941,
+      "sha256": "1d1ccc5480d68d6f0191b3bd713be8a206ea24093d5de41d58df9f549d4c9518"
+    },
+    {
+      "name": "asia",
+      "bbox": "60,0,150,60",
+      "painted_pixels": 5150,
+      "sha256": "fc9c2a8b41ed80c90fc4b54c7f7f72b2b59cd5d067fae18f72f36606daca828a"
+    },
+    {
+      "name": "korea",
+      "bbox": "120,30,135,45",
+      "painted_pixels": 739,
+      "sha256": "8bb273276b691311f68a5ebcdfc41b6a9bb4128a6e63e9685dca643732e2b508"
+    }
+  ],
+  "original_and_copy_unchanged": 242
+}

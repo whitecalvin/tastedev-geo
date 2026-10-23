@@ -813,16 +813,37 @@ impl RasterStore for GeoTiffStore {
                 | ResamplingMethod::NearestWarp
                 | ResamplingMethod::Bilinear
                 | ResamplingMethod::Cubic
-        ) || query.envelope.min_x < self.schema.envelope.min_x
-            || query.envelope.min_y < self.schema.envelope.min_y
-            || query.envelope.max_x > self.schema.envelope.max_x
-            || query.envelope.max_y > self.schema.envelope.max_y
+        ) || !raster_window_is_inside(&query, &self.schema)
         {
             return Err(StoreError::InvalidQuery);
         }
         let chunks = self.window_chunks(&query)?;
         cancelled(context)?;
         Ok(Box::pin(stream::iter(chunks.into_iter().map(Ok))))
+    }
+}
+
+// Upper-left sampling can have a padded final cell edge with every sampled
+// point still inside the TIFF (odd dimensions after integer decimation).
+// Validate sampled points in that mode; other sampling modes retain the
+// strict envelope boundary contract.
+fn raster_window_is_inside(query: &RasterQuery, schema: &CoverageSchema) -> bool {
+    let bounds = query.envelope;
+    let source = schema.envelope;
+    if query.resampling == ResamplingMethod::NearestGrid {
+        let last_x = bounds.min_x
+            + f64::from(query.width - 1) / f64::from(query.width) * (bounds.max_x - bounds.min_x);
+        let last_y = bounds.max_y
+            - f64::from(query.height - 1) / f64::from(query.height) * (bounds.max_y - bounds.min_y);
+        bounds.min_x >= source.min_x
+            && bounds.max_y <= source.max_y
+            && last_x < source.max_x
+            && last_y > source.min_y
+    } else {
+        bounds.min_x >= source.min_x
+            && bounds.min_y >= source.min_y
+            && bounds.max_x <= source.max_x
+            && bounds.max_y <= source.max_y
     }
 }
 

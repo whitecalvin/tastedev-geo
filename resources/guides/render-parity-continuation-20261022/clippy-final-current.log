@@ -1,0 +1,312 @@
+    Blocking waiting for file lock on build directory
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_geometry-0905r76mbp377\s-hnfvr18yrv-00nxjyl-working`
+
+warning: `tastegeo-geometry` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_crs-3ssdx785e5v3l\s-hng4hfr5fs-1538i45-working`
+
+warning: `tastegeo-crs` (lib) generated 1 warning
+    Checking tastegeo-datastore-api v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-datastore-api)
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_compat_tests-1kmptv7vu9lf7\s-hnfvr198dd-1h8du7o-working`
+
+warning: `tastegeo-compat-tests` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_config-2wwm6k1x3secv\s-hnfvr19fun-0jr3fz8-working`
+
+warning: `tastegeo-config` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_ogc_common-05ep3hxytpck5\s-hnfvr19nzj-0fx5mn1-working`
+
+warning: `tastegeo-ogc-common` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_postgis_transport-254v4lqwt30li\s-hnfvr1irr6-1jihed7-working`
+
+warning: `tastegeo-postgis-transport` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_security-0rpfm1viu88mw\s-hnfvr1m48b-1vt40s2-working`
+
+warning: `tastegeo-security` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_outbound_http-30kqtnjwjagl1\s-hnfvr21m41-08gtzn7-working`
+
+warning: `tastegeo-outbound-http` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_tile_cache-2q8lhdhg7s6kb\s-hnfvr2f5ml-1qdnjh7-working`
+
+warning: `tastegeo-tile-cache` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_wcs-31k6f2nv7j93v\s-hnfvr42ohe-17pq8c5-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_wmts-3jcver36puqui\s-hng4hfy5y3-0j77zcr-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_rest_api-2aql1uq4xcr44\s-hnfvr466zp-14alcqo-working`
+
+warning: `tastegeo-wcs` (lib) generated 1 warning
+warning: `tastegeo-wmts` (lib) generated 1 warning
+warning: `tastegeo-rest-api` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_observability-0qtd8nsc3ukhb\s-hnfvr4bkup-06vehdk-working`
+
+warning: `tastegeo-observability` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_tile_cache-085awdu3wcyyx\s-hnfvs3k8t8-0xj8vst-working`
+
+warning: `tastegeo-tile-cache` (lib test) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_outbound_http-1j93rpkgwtwki\s-hnfvtmwmvf-173dchz-working`
+
+warning: `tastegeo-outbound-http` (lib test) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_security-2ylgaus0y1yq9\s-hnfvtoakay-1479sdb-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_postgis_transport-0cxyejjq98k9b\s-hnfvtpio16-1jpep6m-working`
+
+    Checking tastegeo-wmts v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-wmts)
+warning: `tastegeo-security` (lib test) generated 1 warning
+warning: `tastegeo-postgis-transport` (lib test) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_wcs-33vmd6x9pimqc\s-hnfvtpvwoa-0v8tk6j-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_config-0lpu47aooqzka\s-hnfvtsfecc-1lol1wt-working`
+
+warning: `tastegeo-wcs` (lib test) generated 1 warning
+warning: `tastegeo-config` (lib test) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\component_evidence_gate-0nw4vkne37jds\s-hnfvw36gt0-0rhtez6-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\production_rollout_gate-2ugywp4u5qxsc\s-hnfvvzp4uq-1t22gh8-working`
+
+warning: `tastegeo-compat-tests` (bin "component-evidence-gate" test) generated 1 warning
+warning: `tastegeo-compat-tests` (bin "production-rollout-gate") generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\migration_recovery_gate-13wl2iqdo7lst\s-hnfvw0o9yv-06ryysk-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\component_evidence_gate-1xt29mowujvao\s-hnfvw365nb-1sq2fv7-working`
+
+warning: `tastegeo-compat-tests` (bin "migration-recovery-gate" test) generated 1 warning
+warning: `tastegeo-compat-tests` (bin "component-evidence-gate") generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\native_ffi_audit_gate-2lbund7jc21b0\s-hnfvw2w3hr-02qhxp2-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\final_acceptance_gate-1bctrw4e47dsq\s-hnfvvv4jfg-1s8syvh-working`
+
+warning: `tastegeo-compat-tests` (bin "native-ffi-audit-gate") generated 1 warning
+warning: `tastegeo-compat-tests` (bin "final-acceptance-gate" test) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_compat_tests-0psfnyvplbh0m\s-hnfvw1ttk8-1qfzyb6-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\rollout_gate-1tnqb5jl2k3jb\s-hnfvw0izfs-1ln5gsb-working`
+
+warning: `tastegeo-compat-tests` (bin "tastegeo-compat-tests" test) generated 1 warning
+warning: `tastegeo-compat-tests` (bin "rollout-gate") generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\assemble_final_acceptance_bundle-2chc0zncnj4hs\s-hnfvvvo1m9-18itjoz-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\native_final_acceptance_gate-2zi48aullx0d1\s-hnfvw078vt-0reec9j-working`
+
+warning: `tastegeo-compat-tests` (bin "assemble-final-acceptance-bundle") generated 1 warning
+warning: `tastegeo-compat-tests` (bin "native-final-acceptance-gate" test) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\http_load_sampler-0lj7rzg11incn\s-hnfvw3m9ka-0g7vbcl-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\production_rollout_gate-0ml1doeops08b\s-hnfvw3lr4l-0sua98b-working`
+
+warning: `tastegeo-compat-tests` (bin "http-load-sampler") generated 1 warning
+warning: `tastegeo-compat-tests` (bin "production-rollout-gate" test) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\release_evidence_gate-309bfrk75vql4\s-hnfvw4sae6-1kui20k-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\oci_runtime_gate-2ys8re7aj96cc\s-hnfvw41z33-0kxkrdy-working`
+
+warning: `tastegeo-compat-tests` (bin "release-evidence-gate") generated 1 warning
+warning: `tastegeo-compat-tests` (bin "oci-runtime-gate") generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\native_final_acceptance_gate-37p9pwu9g2itt\s-hnfvw4fhxh-0bdwz6e-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\production_distributed_gate-34es31y0f52lc\s-hnfvw2w3qh-1ydxv67-working`
+
+warning: `tastegeo-compat-tests` (bin "native-final-acceptance-gate") generated 1 warning
+warning: `tastegeo-compat-tests` (bin "production-distributed-gate") generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\migration_recovery_gate-3dw9tat9ls4tn\s-hnfvuqutsv-127zbjl-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\final_acceptance_gate-38hpyaiz06d5l\s-hnfvusceys-04jxt8f-working`
+
+warning: `tastegeo-compat-tests` (bin "migration-recovery-gate") generated 1 warning
+warning: `tastegeo-compat-tests` (bin "final-acceptance-gate") generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\assemble_final_acceptance_bundle-38wpgt0j1iz1c\s-hnfvvzowhc-13e9tuj-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\native_ffi_audit_gate-0zzu0wxnux27q\s-hnfvw11ga6-1threys-working`
+
+warning: `tastegeo-compat-tests` (bin "assemble-final-acceptance-bundle" test) generated 1 warning
+warning: `tastegeo-compat-tests` (bin "native-ffi-audit-gate" test) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\http_load_sampler-0lvmqqm8od02d\s-hnfvvvm3or-03c2zgl-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_compat_tests-08cn6ad84ttgn\s-hnfvvv45n1-1f9hqsq-working`
+
+warning: `tastegeo-compat-tests` (bin "http-load-sampler" test) generated 1 warning
+warning: `tastegeo-compat-tests` (bin "tastegeo-compat-tests") generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\release_evidence_gate-2udr01m4655s8\s-hnfvurmi3u-0wbl3py-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\production_distributed_gate-1k2m04gpplbjc\s-hnfvw4grfr-0e2ysys-working`
+
+warning: `tastegeo-compat-tests` (bin "release-evidence-gate" test) generated 1 warning
+warning: `tastegeo-compat-tests` (bin "production-distributed-gate" test) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\oci_runtime_gate-1jo4m12qd0znj\s-hnfvus0y08-0ptdinh-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\rollout_gate-3l037r3fk12y6\s-hnfvur8jy7-1pxcvx8-working`
+
+warning: `tastegeo-compat-tests` (bin "oci-runtime-gate" test) generated 1 warning
+warning: `tastegeo-compat-tests` (bin "rollout-gate" test) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\acceptance_binding_gate-300o586ged6sz\s-hnfvw41h9j-1e23dly-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\acceptance_binding_gate-1suxr6kdzacql\s-hnfvw20qg2-00s1stq-working`
+
+warning: `tastegeo-compat-tests` (bin "acceptance-binding-gate" test) generated 1 warning
+warning: `tastegeo-compat-tests` (bin "acceptance-binding-gate") generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_compat_tests-2l2ch8aviaxc0\s-hnfvw67dj8-1hg2q0r-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_rest_api-2e4jt7ygy9upw\s-hnfvw6aa4g-1r11e1q-working`
+
+warning: `tastegeo-compat-tests` (lib test) generated 1 warning
+warning: `tastegeo-rest-api` (lib test) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_crs-16ox1zqph9bx3\s-hng4hfs3a4-1ll8x5c-working`
+
+warning: `tastegeo-crs` (lib test) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_geometry-1id2ns7gpkuea\s-hnfvw71sog-1xdtmw7-working`
+
+warning: `tastegeo-geometry` (lib test) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_ogc_common-04lzunl2x41hz\s-hnfvw7g6uo-0ao49i1-working`
+
+warning: `tastegeo-ogc-common` (lib test) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_observability-05xqdcrafrdqt\s-hnfvw7hwax-13nn811-working`
+
+warning: `tastegeo-observability` (lib test) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_plugin_api-183fcx8m0ujms\s-hnfvw7ph3x-1is3mhv-working`
+
+warning: `tastegeo-plugin-api` (lib test) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_plugin_api-0yu7anb3zkei5\s-hnfvw7sqck-1wa7917-working`
+
+warning: `tastegeo-plugin-api` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_datastore_api-37rhaor9qf8ts\s-hng678y8sj-09m9l4n-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_wmts-1k3vj00cu6quo\s-hng678zlkv-0q25glo-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_datastore_api-2kbosdcixv22g\s-hng6793p21-1rda8xo-working`
+
+warning: `tastegeo-wmts` (lib test) generated 1 warning
+warning: `tastegeo-datastore-api` (lib) generated 1 warning
+    Checking tastegeo-filter v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-filter)
+    Checking tastegeo-store-postgis v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-store-postgis)
+    Checking tastegeo-store-geotiff v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-store-geotiff)
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_store_geotiff-28xqykhrc1kdm\s-hng67a7h37-1b280ib-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_filter-2j9lsge5v1c2r\s-hng67a8k7n-0uccivj-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_store_postgis-1op3ni8eqba9w\s-hng67a92e5-0x8n3on-working`
+
+warning: `tastegeo-datastore-api` (lib test) generated 1 warning
+    Checking tastegeo-store-geopackage v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-store-geopackage)
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_store_geopackage-2035a6wyct106\s-hng67aiy1c-1v7sz4o-working`
+
+warning: `tastegeo-filter` (lib) generated 1 warning
+    Checking tastegeo-style v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-style)
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_style-0jsesdjid7ngd\s-hng67b35ra-054659j-working`
+
+warning: `tastegeo-store-geotiff` (lib) generated 1 warning
+    Checking tastegeo-wfs v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-wfs)
+warning: `tastegeo-store-postgis` (lib) generated 1 warning
+    Checking tastegeo-wps v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-wps)
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_wfs-1emp2mqxhjrab\s-hng67bc96f-0xirpvl-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_wps-188mm3n93mixy\s-hng67bh6sm-09icq0x-working`
+
+warning: `tastegeo-store-geopackage` (lib) generated 1 warning
+    Checking tastegeo-store-shapefile v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-store-shapefile)
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_store_shapefile-2v3x40bizyquf\s-hng67bs4ve-0v5lu02-working`
+
+warning: `tastegeo-style` (lib) generated 1 warning
+    Checking tastegeo-catalog v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-catalog)
+warning: `tastegeo-wps` (lib) generated 1 warning
+    Checking tastegeo-render v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-render)
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_catalog-0bhxa4oj8p6o5\s-hng67c1mve-04hanxi-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_render-2d9f396dct7jl\s-hng67c3517-0zrh7wx-working`
+
+warning: `tastegeo-store-shapefile` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\wps-2o5xml76necf6\s-hng67ce1l9-07b3ub1-working`
+
+warning: `tastegeo-wps` (test "wps") generated 1 warning
+warning: `tastegeo-wfs` (lib) generated 1 warning
+    Checking tastegeo-lock-postgis v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-lock-postgis)
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_catalog-0srajon6rmkti\s-hng67cveqj-0kgybvq-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_lock_postgis-0iec4j9nfkreq\s-hng67d0ozl-0r4w90c-working`
+
+warning: `tastegeo-catalog` (lib) generated 1 warning
+    Checking tastegeo-external-services v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-external-services)
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_external_services-0pqrv3pvt00vl\s-hng67dcrx9-1k1mkrq-working`
+
+warning: `tastegeo-lock-postgis` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_store_postgis-3v6bg7ia3hymm\s-hng67do3za-1o91oj6-working`
+
+warning: `tastegeo-catalog` (lib test) generated 1 warning
+warning: `tastegeo-external-services` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\isolated_edit-05d75qdqvsjz9\s-hng67e2q23-0n1fg04-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\postgis_fixture-0yki63wfs00ao\s-hng67e7715-1c9gyrb-working`
+
+warning: `tastegeo-store-postgis` (bin "postgis-fixture" test) generated 1 warning
+warning: `tastegeo-render` (lib) generated 1 warning
+    Checking tastegeo-wms v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-wms)
+warning: `tastegeo-store-postgis` (test "isolated_edit") generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_external_services-2jspaic9tt2fd\s-hng67eib9e-0yebeu2-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_wms-0cprbdokgziw7\s-hng67ejbs2-000e8gl-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_wms-141091y7taoc3\s-hng67en2t6-05bd4xj-working`
+
+warning: `tastegeo-store-postgis` (lib test) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\sample_data-0w5hfvdqbd04k\s-hng67etbjm-1g6k556-working`
+
+warning: `tastegeo-catalog` (test "sample_data") generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\wmts_cite_admission-2boebqjtdnrzv\s-hng67f5u4k-08l3gk4-working`
+
+warning: `tastegeo-external-services` (lib test) generated 1 warning
+warning: `tastegeo-catalog` (bin "wmts-cite-admission" test) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\wmts_cite_admission-07mhmhnj3c7dx\s-hng67feezr-16qqygr-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_lock_postgis-041mttbbxoc8b\s-hng67fhsgq-0pf1565-working`
+
+warning: `tastegeo-catalog` (bin "wmts-cite-admission") generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_render-1p10hb5a8c4h0\s-hng67fpwbc-1y022r0-working`
+
+warning: `tastegeo-lock-postgis` (lib test) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\convert-200swxob9acmu\s-hng67g2rq6-0vq8eix-working`
+
+warning: `tastegeo-wms` (lib) generated 1 warning
+    Checking tastegeo-server v0.2.22 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-server)
+warning: `tastegeo-style` (test "convert") generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_server-0nn483f1xwvf9\s-hng67gazvc-0q7rrrx-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_server-2zzs64r3e72ci\s-hng67ggr33-0d3j6q8-working`
+
+warning: `tastegeo-wms` (lib test) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_store_shapefile-2b2iiy96vfcrr\s-hng67h2cbe-1rcpeia-working`
+
+warning: `tastegeo-render` (lib test) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_filter-0d1tk65i5pz58\s-hng67hc8o5-16gqpo2-working`
+
+warning: `tastegeo-store-shapefile` (lib test) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\postgis_fixture-3gcbpbnoko8cf\s-hng67ho7ib-1cyvc28-working`
+
+warning: `tastegeo-store-postgis` (bin "postgis-fixture") generated 1 warning
+warning: `tastegeo-filter` (lib test) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_wfs-2bms6j26j8ou8\s-hng67i2m8g-1of8byx-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_wps-0684d8unuvspt\s-hng67ibgvf-0xlw7jy-working`
+
+warning: `tastegeo-wps` (lib test) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_style-2vp8voe097hfd\s-hng67itnlt-1rkvqh7-working`
+
+warning: `tastegeo-style` (lib test) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_store_geopackage-2xc6e24wf4y3t\s-hng67jlpo4-061q5o7-working`
+
+warning: `tastegeo-wfs` (lib test) generated 1 warning
+warning: `tastegeo-server` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_store_geotiff-1yru4n0y6sdw5\s-hng67k09en-0be6k5i-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\catalog_diagnostics-0qxju4mmpek4f\s-hng67k58nl-0a2l70m-working`
+
+warning: `tastegeo-server` (bin "catalog-diagnostics") generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_server-1m7zm8wdw0p74\s-hng67km3yo-1r46814-working`
+
+warning: `tastegeo-store-geopackage` (lib test) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_server-3qxqbbmezpjvw\s-hng67ku5fc-06rw8iw-working`
+
+warning: `tastegeo-store-geotiff` (lib test) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\catalog_diagnostics-2xxnscxirza4l\s-hng67l4iqt-0o9320z-working`
+
+warning: `tastegeo-server` (bin "tastegeo-server") generated 1 warning
+warning: `tastegeo-server` (bin "tastegeo-server" test) generated 1 warning
+warning: `tastegeo-server` (bin "catalog-diagnostics" test) generated 1 warning
+warning: `tastegeo-server` (lib test) generated 1 warning
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 59.14s

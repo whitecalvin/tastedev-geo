@@ -1,0 +1,29 @@
+10�� 22, 2026 1:06:59 ���� java.util.prefs.WindowsPreferences <init>
+WARNING: Could not open/create prefs root node Software\JavaSoft\Prefs at root 0xffffffff80000001. Windows RegCreateKeyEx(...) returned error code 5.
+10�� 22, 2026 1:06:59 ���� java.util.prefs.WindowsPreferences openKey
+WARNING: Could not open windows registry node Software\JavaSoft\Prefs at root 0xffffffff80000001. Windows RegOpenKey(...) returned error code 5.
+CONCAT_MT[INVERSE_MT[PARAM_MT["Transverse_Mercator",
+      PARAMETER["semi_major", 6378206.4],
+      PARAMETER["semi_minor", 6356583.8],
+      PARAMETER["central_meridian", -105.0],
+      PARAMETER["latitude_of_origin", 0.0],
+      PARAMETER["scale_factor", 0.9996],
+      PARAMETER["false_easting", 500000.0],
+      PARAMETER["false_northing", 0.0]]],
+  PARAM_MT["Ellipsoid_To_Geocentric",
+    PARAMETER["dim", 2],
+    PARAMETER["semi_major", 6378206.4],
+    PARAMETER["semi_minor", 6356583.8]],
+  PARAM_MT["Coordinate Frame Rotation (geog2D domain)",
+    PARAMETER["dx", 2.478],
+    PARAMETER["dy", 149.752],
+    PARAMETER["dz", 197.726],
+    PARAMETER["ex", -0.526],
+    PARAMETER["ey", -0.498],
+    PARAMETER["ez", 0.501],
+    PARAMETER["ppm", 0.6850000000557799]],
+  PARAM_MT["Geocentric_To_Ellipsoid",
+    PARAMETER["dim", 2],
+    PARAMETER["semi_major", 6378137.0],
+    PARAMETER["semi_minor", 6356752.314245179]]]
+POINT=[-103.82675306111337, 44.38171313822483]

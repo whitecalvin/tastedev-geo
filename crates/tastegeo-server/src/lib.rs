@@ -20241,12 +20241,15 @@ async fn rest_fonts(
         return (
             StatusCode::OK,
             [("content-type", "application/xml")],
-            "<fonts><entry>font8x8 Basic</entry></fonts>",
+            format!(
+                "<fonts><entry>{}</entry></fonts>",
+                tastegeo_render::FONT_NAMES.join("</entry><entry>")
+            ),
         )
             .into_response();
     }
     bounded_json(
-        &serde_json::json!({ "fonts": ["font8x8 Basic"] }),
+        &serde_json::json!({ "fonts": tastegeo_render::FONT_NAMES }),
         64 * 1024,
     )
 }
@@ -34797,6 +34800,7 @@ mod tests {
                     transparent: true,
                     background: [255, 255, 255],
                     dpi: 90,
+                    language: None,
                     env: std::collections::BTreeMap::new(),
                 },
                 query_layers: vec!["nurc:Img_Sample".into()],
@@ -39812,7 +39816,10 @@ mod tests {
         assert_eq!(response.status(), StatusCode::OK);
         let body = to_bytes(response.into_body(), 64 * 1024).await.unwrap();
         let value: serde_json::Value = serde_json::from_slice(&body).unwrap();
-        assert_eq!(value, serde_json::json!({ "fonts": ["font8x8 Basic"] }));
+        assert_eq!(
+            value,
+            serde_json::json!({ "fonts": tastegeo_render::FONT_NAMES })
+        );
 
         let response = app
             .oneshot(Request::get("/rest/fonts.xml").body(Body::empty()).unwrap())
@@ -39822,7 +39829,7 @@ mod tests {
         let body = to_bytes(response.into_body(), 64 * 1024).await.unwrap();
         assert_eq!(
             body.as_ref(),
-            b"<fonts><entry>font8x8 Basic</entry></fonts>"
+            b"<fonts><entry>font8x8 Basic</entry><entry>DejaVu Sans</entry><entry>DejaVu Sans Bold</entry><entry>DejaVu Serif</entry><entry>DejaVu Serif Bold</entry><entry>Noto Sans CJK KR</entry><entry>Noto Sans CJK KR Bold</entry><entry>Noto Serif CJK KR</entry><entry>Noto Serif CJK KR Bold</entry></fonts>"
         );
 
         let response = router(AppState::new(RequestLimits::default()))

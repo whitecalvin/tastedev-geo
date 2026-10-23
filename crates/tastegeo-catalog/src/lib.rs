@@ -118,6 +118,10 @@ pub struct ResourceMetadata {
     pub declared_attributes: Vec<ResourceAttributeMetadata>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub coverage_band_names: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub coverage_output_transparent_color: Option<[u8; 3]>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub coverage_native_format: Option<String>,
     /// Time and elevation of an indexed mosaic, read from its store when the server starts;
     /// never stored.
     #[serde(skip)]
@@ -705,6 +709,12 @@ fn validate_resource_metadata(metadata: &ResourceMetadata) -> Result<(), Catalog
             .geographic_bounds
             .as_ref()
             .is_some_and(|bounds| !valid_catalog_bounds(bounds))
+        || metadata
+            .coverage_native_format
+            .as_ref()
+            .is_some_and(|format| {
+                format.len() > 256 || format.is_empty() || format.chars().any(char::is_control)
+            })
         || metadata.coverage_band_names.len() > 256
         || metadata
             .coverage_band_names
@@ -2465,7 +2475,9 @@ fn resolve_layer_styles(
 
 #[derive(Clone, Copy)]
 enum ResourceMetadataField {
+    CoverageNativeFormat,
     CoverageBandName,
+    CoverageParameter,
     Title,
     Abstract,
     Keyword,
@@ -2490,6 +2502,9 @@ enum ResourceMetadataField {
 
 #[derive(Default)]
 struct ParsedResourceMetadata {
+    coverage_native_format: Option<String>,
+    coverage_parameter: Option<String>,
+    coverage_output_transparent_color: Option<[u8; 3]>,
     coverage_band_names: Vec<String>,
     title: Option<String>,
     abstract_text: Option<String>,
@@ -2548,6 +2563,10 @@ fn parse_resource_metadata(
                     return Err(CatalogImportError::LimitExceeded);
                 }
                 stack.push(local_name(element.name().as_ref())?);
+                if stack.ends_with(&["parameters".into(), "entry".into()]) {
+                    parsed.coverage_parameter = None;
+                }
+
                 if capture.is_none()
                     && let Some(field) = resource_metadata_field(&stack)
                 {
@@ -2617,6 +2636,8 @@ fn parse_resource_metadata(
     }
     let metadata = ResourceMetadata {
         coverage_band_names: parsed.coverage_band_names,
+        coverage_output_transparent_color: parsed.coverage_output_transparent_color,
+        coverage_native_format: parsed.coverage_native_format,
         title: parsed.title.unwrap_or_else(|| fallback_title.to_owned()),
         abstract_text: parsed.abstract_text,
         keywords: parsed.keywords,
@@ -2658,6 +2679,12 @@ fn resource_metadata_field(stack: &[String]) -> Option<ResourceMetadataField> {
         ("featureType" | "coverage", "title") => Some(ResourceMetadataField::Title),
         ("featureType" | "coverage", "abstract") => Some(ResourceMetadataField::Abstract),
         ("keywords", "string") => Some(ResourceMetadataField::Keyword),
+        ("entry", "string")
+            if stack.iter().any(|name| name == "coverage")
+                && stack.iter().any(|name| name == "parameters") =>
+        {
+            Some(ResourceMetadataField::CoverageParameter)
+        }
         ("nativeBoundingBox", "minx") => Some(ResourceMetadataField::NativeMinX),
         ("nativeBoundingBox", "miny") => Some(ResourceMetadataField::NativeMinY),
         ("nativeBoundingBox", "maxx") => Some(ResourceMetadataField::NativeMaxX),
@@ -2671,6 +2698,7 @@ fn resource_metadata_field(stack: &[String]) -> Option<ResourceMetadataField> {
         ("metadataLink", "type") => Some(ResourceMetadataField::MetadataLinkType),
         ("metadataLink", "metadataType") => Some(ResourceMetadataField::MetadataType),
         ("metadataLink", "content") => Some(ResourceMetadataField::MetadataContent),
+        ("coverage", "nativeFormat") => Some(ResourceMetadataField::CoverageNativeFormat),
         ("coverageDimension", "name") => Some(ResourceMetadataField::CoverageBandName),
         ("attribute", "name") => Some(ResourceMetadataField::AttributeName),
         ("attribute", "minOccurs") => Some(ResourceMetadataField::AttributeMinOccurs),
@@ -2689,6 +2717,15 @@ fn store_resource_metadata_field(
         return Err(CatalogImportError::LimitExceeded);
     }
     match field {
+        ResourceMetadataField::CoverageNativeFormat => {
+            if value.len() > 256 || value.chars().any(char::is_control) {
+                return Err(CatalogImportError::LimitExceeded);
+            }
+            if !value.is_empty() {
+                parsed.coverage_native_format = Some(value.to_owned());
+            }
+        }
+        ResourceMetadataField::CoverageParameter => store_coverage_parameter(parsed, value)?,
         ResourceMetadataField::CoverageBandName => {
             if parsed.coverage_band_names.len() >= 256 || value.len() > 256 || value.is_empty() {
                 return Err(CatalogImportError::LimitExceeded);
@@ -3796,6 +3833,35 @@ pub enum CatalogError {
     InvalidUrlCheckDescription,
     #[error("URL check regex is invalid")]
     InvalidUrlCheckRegex,
+}
+
+fn store_coverage_parameter(
+    parsed: &mut ParsedResourceMetadata,
+    value: &str,
+) -> Result<(), CatalogImportError> {
+    if let Some(key) = parsed.coverage_parameter.take() {
+        if key == "OutputTransparentColor" {
+            let hex = value
+                .strip_prefix('#')
+                .or_else(|| value.strip_prefix("0x"))
+                .ok_or(CatalogImportError::MalformedXml)?;
+            if hex.len() != 6 || !hex.is_ascii() {
+                return Err(CatalogImportError::MalformedXml);
+            }
+            let mut color = [0u8; 3];
+            for (target, part) in color.iter_mut().zip(hex.as_bytes().as_chunks::<2>().0) {
+                *target = u8::from_str_radix(
+                    std::str::from_utf8(part).map_err(|_| CatalogImportError::MalformedXml)?,
+                    16,
+                )
+                .map_err(|_| CatalogImportError::MalformedXml)?;
+            }
+            parsed.coverage_output_transparent_color = Some(color);
+        }
+    } else {
+        parsed.coverage_parameter = Some(value.to_owned());
+    }
+    Ok(())
 }
 
 #[cfg(test)]

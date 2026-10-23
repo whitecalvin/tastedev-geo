@@ -65,3 +65,6 @@ uuid = { version = "1", features = ["v4"] }
 url = "2"
 zeroize = "1"
 zune-jpeg = "0.5.15"
+
+[patch.crates-io]
+freetype-sys = { path = "resources/vendor/freetype-sys" }

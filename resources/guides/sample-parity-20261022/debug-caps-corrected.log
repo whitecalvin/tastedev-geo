@@ -1,0 +1,395 @@
+   Compiling tastegeo-render v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-render)
+   Compiling tastegeo-wms v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-wms)
+   Compiling tastegeo-server v0.2.21 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-server)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 48.57s
+     Running unittests src\lib.rs (target\release-gate\debug\deps\tastegeo_render-11ddd2f3e0c5ba50.exe)
+
+running 29 tests
+test tests::applies_deterministic_gamma_contrast ... ok
+test tests::clips_crossing_line_and_counts_line_pixel_work ... ok
+test tests::applies_bounded_well_known_point_marks_and_rejects_unknown_mark ... ok
+test tests::dashed_strokes_restart_for_each_component_and_keep_wide_gaps ... ok
+test tests::enforces_scale_pixel_and_command_boundaries ... ok
+test tests::dashed_strokes_keep_gaps_and_phase_across_vertices_and_clipping ... ok
+test tests::antialias_covers_fractional_line_edges_with_a_bounded_budget ... ok
+test tests::evaluates_rule_filter_before_emitting_commands ... ok
+test tests::map_reprojection_clamps_polar_latitude_but_rejects_invalid_longitude ... ok
+test tests::polygons_fill_and_outline_only_what_the_style_asks_for ... ok
+test tests::imported_property_labels_resolve_values_without_reinterpreting_literals ... ok
+test tests::places_labels_deterministically_and_rejects_collisions ... ok
+test tests::retains_valid_original_when_simplification_invalidates_topology ... ok
+test tests::creates_feature_major_deterministic_commands_for_active_rules ... ok
+test tests::simplifies_lines_and_closed_rings_with_bounded_work ... ok
+test tests::dashed_strokes_handle_odd_zero_fractional_and_invalid_arrays ... ok
+test tests::graphic_stroke_repeats_marks_along_the_line ... ok
+test tests::renders_bounded_raster_gray_rgb_colormap_and_nodata ... ok
+test tests::imported_boundary_sld_renders_dashes_at_each_scale ... ok
+test tests::square_round_and_butt_caps_apply_to_line_and_dash_ends ... ok
+test tests::reprojects_geometry_with_global_coordinate_and_domain_limits ... ok
+test tests::strokes_follow_their_width_and_paint_overlaps_once ... ok
+test tests::component_identifier_is_stable ... ok
+test tests::composites_rgba_layers_in_order_with_bounded_work ... ok
+test tests::fills_polygon_with_hole_and_enforces_work_limit ... ok
+test tests::graphic_fill_hatches_polygons_with_the_pattern_mark ... ok
+test tests::transparent_paints_keep_straight_rgb_through_repeated_compositing ... ok
+test tests::rasterizes_with_alpha_and_encodes_deterministic_png ... ok
+test tests::raster_backend_rejects_invalid_bounds_and_pending_raster_symbolizer ... ok
+
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running unittests src\lib.rs (target\release-gate\debug\deps\tastegeo_server-0e0791657893a83f.exe)
+
+running 257 tests
+test print::tests::refuses_bad_requests ... ok
+test ogc_features::tests::maps_items_parameters_to_get_feature ... ok
+test edit_operations::tests::recovery_control_requires_native_administrator_and_valid_cas_input ... ok
+test ogc_tiles::tests::describes_the_two_tile_matrix_sets ... ok
+test recovery_catalog::tests::catalog_binding_deduplicates_targets_but_binds_aliases_connection_and_catalog ... ok
+test print::tests::fits_the_area_or_keeps_the_given_scale ... ok
+test ogc_features::tests::reads_collections_from_wfs_capabilities ... ok
+test recovery_catalog::tests::database_wait_does_not_hold_a_synchronous_snapshot_lock ... ok
+test recovery_catalog::tests::rest_and_reload_share_the_recovery_mutation_gate ... ok
+test classify::tests::reads_values_and_geometry_from_geojson ... ok
+test print::tests::labels_scale_and_distances ... ok
+test edit_operations::tests::edit_intent_normalizes_refreshed_locks_but_binds_content ... ok
+test ogc_tiles::tests::reads_style_names_from_wms_capabilities ... ok
+test tests::administrator_rest_bootstrap_grants_new_routes_with_least_privilege ... ok
+test recovery_catalog::tests::missing_connection_and_multiple_connection_contracts_fail_closed ... ok
+test recovery_set::tests::malformed_transport_never_panics ... ok
+test recovery_catalog::tests::wfs_feature_resources_remain_protected_without_map_layer_entries ... ok
+test recovery_set::tests::bounded_set_rejects_unknown_fields_unsorted_targets_and_old_versions ... ok
+test print::tests::lays_out_title_map_legend_and_footer ... ok
+test tests::admin_logs_follow_recent_lines_and_require_a_grant ... ok
+test tests::admin_stats_report_layers_and_slow_requests_and_require_a_grant ... ok
+test tests::admin_reload_requires_write_grant_and_invokes_one_trigger ... ok
+test tests::auth_key_query_parameter_moves_into_a_header ... ok
+test tests::authorization_resource_expansion_limit_fails_closed ... ok
+test tests::assembles_local_geotiff_into_two_public_coverage_routes ... ok
+test tests::allowed_request_emits_bounded_audit_request_and_metric ... ok
+test tests::authorized_fixed_stored_query_metadata_is_http_reachable ... ok
+test tests::authorized_get_feature_with_lock_applies_projection_sort_and_paging ... ok
+test tests::authorized_empty_transaction_releases_the_owner_bound_lock ... ok
+test tests::admin_state_backs_up_and_restores_the_catalog ... ok
+test tests::authorized_get_feature_with_lock_returns_token_for_transaction_commit ... ok
+test tests::authorized_get_feature_with_lock_some_returns_only_available_features ... ok
+test tests::authorized_get_feature_with_lock_combines_multiple_queries_under_one_token ... ok
+test tests::authorized_get_feature_with_lock_kvp_returns_a_usable_gml_token ... ok
+test tests::authorized_wfs_transaction_some_retains_only_unused_lease ... ok
+test tests::authorized_wfs_transaction_requires_owned_lock_and_releases_it_after_commit ... ok
+test tests::bearer_authenticator_is_bounded_constant_time_and_non_disclosing ... ok
+test tests::authorized_get_feature_with_lock_kvp_groups_share_one_global_page_and_token ... ok
+test tests::authorized_wfs_lock_feature_binds_authenticated_owner_and_conflicts_atomically ... ok
+test tests::authorized_wfs_lock_feature_kvp_uses_the_same_owner_bound_path ... ok
+test tests::capabilities_filter_drops_refused_layers_with_their_children ... ok
+test tests::authorized_same_backend_join_streams_wfs_tuple_over_http ... ok
+test tests::authorized_nested_kvp_get_feature_applies_one_page_across_routed_types ... ok
+test tests::authorized_standard_get_feature_by_id_returns_format_specific_contracts ... ok
+test tests::catalog_draft_concurrency::authorization_is_checked_before_version_and_stale_delete_is_atomic ... ok
+test tests::authorized_managed_stored_query_lifecycle_is_http_reachable ... ok
+test tests::capabilities_follow_layer_rules_per_caller ... ok
+test tests::cancelled_request_releases_global_concurrency_permit ... ok
+test tests::catalog_draft_concurrency::deletion_and_recreation_never_revalidate_a_recovered_draft ... ok
+test tests::browser_origin_cannot_drive_authenticated_rest_writes ... ok
+test tests::admin_migration_reports_a_data_directory_under_the_root_only ... ok
+test tests::arc_grid_and_world_image_coverages_import_and_draw ... ok
+test tests::catalog_mutation_persists_before_publication_and_preserves_on_failure ... ok
+test tests::catalog_draft_concurrency::runtime_incarnation_blocks_a_token_from_before_restart ... ok
+test print::tests::writes_a_pdf_with_the_page_image ... ok
+test tests::catalog_runtime_delegates_transaction_authorization_contract ... ok
+test tests::catalog_draft_concurrency::two_concurrent_draft_updates_have_one_atomic_winner ... ok
+test tests::client_ip_ignores_forwarding_from_untrusted_peer ... ok
+test tests::client_ip_parses_standard_forwarded_ipv4_and_quoted_ipv6 ... ok
+test tests::client_ip_walks_trusted_proxy_chain_from_right_to_left ... ok
+test tests::client_ip_prefers_standard_forwarded_and_rejects_ambiguous_nodes ... ok
+test tests::client_ip_rejects_malformed_trusted_header ... ok
+test tests::data_dir_watcher_retry_delay_is_bounded_exponential ... ok
+test tests::database_assembly_requires_native_schema_before_secret_resolution ... ok
+test tests::declared_feature_schema_projects_order_cardinality_and_gml_intrinsics ... ok
+test tests::default_policy_denies_anonymous_ows_but_not_health ... ok
+test tests::disabled_external_wms_resource_is_not_assembled ... ok
+test tests::data_dir_reload_failure_metrics_are_bounded_and_non_disclosing ... ok
+test tests::durable_rest_state_recovers_only_a_validated_last_known_good_backup ... ok
+test tests::concurrency_layer_serializes_requests_at_capacity_one ... ok
+test tests::dispatches_form_encoded_post_kvp_on_service_specific_path ... ok
+test tests::cluster_servers_sync_configuration_through_the_shared_state_file ... ok
+test tests::durable_rest_state_rejects_corruption_size_and_literal_secrets ... ok
+test tests::dispatches_service_specific_path_after_security ... ok
+test tests::encodes_arbitrary_homogeneous_wcs_bands_as_unspecified_extra_samples ... ok
+test tests::disconnected_http_client_is_bounded_by_stream_deadline ... ok
+test tests::encodes_wcs_single_band_scalar_types_without_endian_loss ... ok
+test tests::environment_administrator_can_write_wfs_while_reader_remains_denied ... ok
+test tests::empty_data_dir_bootstraps_read_only_runtime_and_core_capabilities ... ok
+test tests::encodes_planar_rgb_bands_in_requested_interleaved_order ... ok
+test tests::external_poly_landmarks_wfs_preserves_structurally_safe_legacy_geometry ... ignored, requires GEOSERVER_DATA_DIR and configured backend access
+test tests::external_wmts_advertised_vector_tiles_and_generic_legend_are_decodable_images ... ignored, requires GEOSERVER_DATA_DIR and configured backend access
+test tests::external_wfs_discovery_assembles_and_executes_one_public_route_atomically ... ok
+test tests::external_wms_discovery_assembles_and_executes_one_public_raster_route ... ok
+test tests::get_feature_with_lock_canonicalizes_qname_before_specific_write_grant ... ok
+test tests::durable_catalog_bootstrap_rebuilds_raster_routes_before_publication ... ok
+test tests::durable_rest_state_rejects_source_tree_and_relative_paths ... ok
+test tests::environment_administrator_inherits_read_role ... ok
+test tests::catalog_mutation_gate_serializes_even_without_a_rebuilder ... ok
+test tests::explicit_anonymous_read_profile_grants_only_core_ogc_reads ... ok
+test tests::durable_rest_state_round_trips_and_atomically_replaces ... ok
+test tests::get_feature_with_lock_kvp_stored_query_matches_reference_rejection ... ok
+test tests::get_feature_with_lock_xml_stored_query_matches_reference_rejection ... ok
+test tests::data_dir_css_ysld_and_mbstyle_styles_import_and_draw ... ok
+test tests::data_dir_watcher_debounces_one_atomic_reload_and_stops ... ok
+test tests::data_dir_watcher_retries_failed_reload_without_another_change ... ok
+test tests::gwc_seed_walks_the_geographic_grid ... ok
+test tests::geopackage_catalog_bootstrap_streams_filtered_wfs_without_source_writes ... ok
+test tests::graceful_shutdown_completes_server_task ... ok
+test tests::integration_assembles_shared_transaction_backend_across_postgis_catalog_stores ... ignored, requires POSTGIS_URL and a readable compatible spatial relation
+test tests::integration_bootstraps_exact_wfs10_cite_catalog ... ignored, requires an isolated WFS 1.0 CITE data directory and PostGIS fixture
+test tests::integration_bootstraps_existing_data_dir_composite_capabilities ... ignored, requires GEOSERVER_DATA_DIR and configured backend access
+test tests::integration_cite_get_feature_with_lock_returns_aggregate_snapshot ... ignored, requires an isolated WFS 2.0 CITE data directory and PostGIS fixture
+test tests::integration_cite_spatial_self_join_accepts_the_official_request_shape ... ignored, requires an isolated WFS 2.0 CITE data directory and PostGIS fixture
+test tests::integration_cite_wmts_mosaic_centre_tile_completes_offline ... ignored, requires the isolated combined CITE data directory and PostGIS fixture
+test tests::gwc_seed_fixes_wmts_dimensions_from_parameters_or_defaults ... ok
+test tests::gwc_seed_queues_tasks_beyond_the_running_slots ... ok
+test tests::gwc_seed_walks_every_tile_of_the_zoom_range_through_get_tile ... ok
+test tests::health_distinguishes_liveness_and_readiness ... ok
+test tests::gwc_seed_journal_resumes_unfinished_tasks_after_a_restart ... ok
+test tests::invalid_common_request_returns_escaped_ogc_exception ... ok
+test tests::gwc_gridsets_are_defined_listed_seeded_and_removed ... ok
+test tests::gwc_rest_lists_layers_reports_usage_and_truncates_one_layer ... ok
+test tests::import_bundle_replay_is_accepted_by_tastegeo_rest ... ok
+test tests::gwc_kill_all_stops_a_running_seed ... ok
+test tests::gwc_seed_walks_a_korean_grid ... ok
+test tests::malformed_wfs_200_xml_uses_ows_11_before_request_context_exists ... ok
+test tests::layer_rules_rest_persists_and_narrows_ogc_access ... ok
+test tests::local_gml_schema_routes_publish_schema_documents_without_redirects ... ok
+test tests::metrics_expose_bounded_tile_cache_outcomes ... ok
+test tests::jwt_bearer_tokens_sign_users_in ... ok
+test tests::metrics_expose_only_bounded_deferred_wfs_release_counts ... ok
+test tests::malformed_wcs_100_kvp_can_select_the_legacy_exception_contract ... ok
+test tests::lock_feature_canonicalizes_qname_before_specific_write_grant ... ok
+test tests::auth_keys_are_issued_and_revoked_over_rest ... ok
+test tests::namespace_deletion_rejects_referenced_resources_without_publication ... ok
+test tests::multi_layer_ows_authorization_requires_every_named_resource ... ok
+test tests::outbound_metrics_aggregate_without_endpoint_dimensions_and_saturate ... ok
+test tests::outbound_metrics_follow_only_the_active_reload_snapshot ... ok
+test tests::outbound_endpoint_requires_catalog_and_network_policy_agreement ... ok
+test tests::cluster_sync_clears_tiles_of_layers_changed_elsewhere ... ok
+test tests::owner_bound_lock_token_resolves_resources_before_refresh_and_release_authorization ... ok
+test tests::ows_handlers_accept_an_independent_feature_scan_budget ... ok
+test tests::parses_ows_request_and_propagates_request_id ... ok
+test tests::raw_wfs_exception_contract_honors_body_authority_and_legacy_versions ... ok
+test tests::rebuilt_catalog_preserves_live_snapshot_when_durable_commit_fails ... ok
+test tests::reloadable_handler_swaps_complete_snapshots_and_preserves_on_build_failure ... ok
+test tests::plans_wcs_spatial_subset_scaling_and_rejects_ambiguous_axes ... ok
+test tests::rejects_oversized_request_body_before_dispatch ... ok
+test tests::publication_recovery::publication_receipt_replays_after_restart_and_refuses_scope_or_body_reuse ... ok
+test tests::publication_recovery::publication_simultaneous_retries_commit_once_and_failed_save_commits_neither ... ok
+test tests::rest_about_version_is_filtered_authenticated_and_format_stable ... ok
+test tests::rest_about_manifest_lists_only_static_filtered_runtime_components ... ok
+test tests::postgis_stores_share_a_transaction_backend_only_for_the_same_secret_and_schema ... ok
+test tests::publication_recovery::publication_kernel_lock_never_steals_live_old_file_and_releases_on_handle_close ... ok
+test tests::rest_about_status_is_authenticated_bounded_and_format_stable ... ok
+test tests::resource_identifier_authorization_covers_each_inferred_type ... ok
+test tests::request_rate_limit_is_per_resolved_client_bounded_and_fail_closed ... ok
+test tests::rest_audits_use_the_authorized_collection_without_unbounded_workspace_values ... ok
+test tests::rest_datastore_xml_crud_is_bounded_and_redacts_secret_references ... ok
+test tests::rest_datastore_json_crud_redacts_secret_references ... ok
+test tests::image_mosaic_time_dimension_is_advertised_and_selects_granules ... ok
+test tests::rest_crs_core_profile_is_paged_searchable_and_bounded ... ok
+test tests::rest_feature_type_accepts_sql_views ... ok
+test tests::rest_catalog_mode_reports_fixed_challenge_to_administrators_only ... ok
+test tests::rest_catalog_reload_and_reset_require_write_and_keep_distinct_semantics ... ok
+test tests::rest_global_settings_reports_only_effective_safe_core_values ... ok
+test tests::rest_feature_type_crud_publishes_layer_and_requires_recursive_delete ... ok
+test tests::rest_index_is_authenticated_static_sorted_and_non_templated ... ok
+test tests::rest_file_datastore_confines_paths_to_data_dir ... ok
+test tests::rest_layer_group_crud_validates_member_graph_atomically ... ok
+test tests::rest_global_styles_list_get_update_and_delete ... ok
+test tests::rest_layer_json_updates_style_queryability_and_recursive_resource ... ok
+test tests::rest_logging_reports_the_effective_disabled_non_stdout_profile ... ok
+test tests::rest_coverage_crud_publishes_layer_and_requires_recursive_delete ... ok
+test tests::rest_roles_reads_actual_authenticator_metadata_for_administrators_only ... ok
+test tests::rest_global_layer_groups_take_layers_from_any_workspace ... ok
+test tests::rest_resource_read_profile_is_confined_bounded_and_non_executable ... ok
+test tests::rest_namespace_json_crud_creates_matching_workspace ... ok
+test tests::rest_fonts_advertises_only_the_deterministic_renderer_font ... ok
+test tests::rest_system_status_is_authenticated_structural_and_non_disclosing ... ok
+test tests::rest_users_list_actual_enabled_subjects_without_credentials ... ok
+test tests::rest_url_check_crud_is_bounded_atomic_authorized_and_durable ... ok
+test tests::rest_wcs_settings_update_capabilities_and_disable_runtime ... ok
+test tests::rest_wfs_store_views_are_redacted_and_recursive_delete_is_atomic ... ok
+test tests::rest_wfs_settings_update_live_capabilities_and_limits ... ok
+test tests::rest_styles_accept_css_ysld_and_mbstyle ... ok
+test tests::rest_template_read_profile_is_catalog_validated_and_confined ... ok
+test tests::rest_style_crud_validates_sld_and_protects_references ... ok
+test tests::rest_wmts_settings_update_live_capabilities ... ok
+test tests::rest_workspace_and_namespace_xml_crud_is_bounded_and_safe ... ok
+test tests::rest_coverage_store_confines_and_redacts_raster_sources ... ok
+test tests::rest_wms_settings_update_live_capabilities_atomically ... ok
+test tests::rest_workspace_boundary_distinguishes_authentication_authorization_and_handler ... ok
+test tests::rest_wms_store_views_are_redacted_and_recursive_delete_is_atomic ... ok
+test tests::service_exception_status_keeps_wfs_client_errors_distinct ... ok
+test tests::service_settings_preflight_prevents_invalid_durable_publication ... ok
+test tests::store_assembly_reports_unsupported_routes_without_activation ... ok
+test tests::rest_workspace_settings_reports_effective_inherited_core_values ... ok
+test tests::stored_query_management_is_a_write_authorization_boundary ... ok
+test tests::rest_workspace_json_crud_uses_validated_runtime_snapshot ... ok
+test tests::sldservice_classifies_a_layer_attribute ... ok
+test tests::streaming_deadline_terminates_and_drops_backend_stream ... ok
+test tests::tile_cache_revision_tracks_bounded_raster_file_content ... ok
+test tests::streaming_observation_records_late_error_and_client_drop_once ... ok
+test tests::tile_cache_revision_and_invalidation_follow_layer_dependencies ... ok
+test tests::tile_flights_coalesce_same_key_without_serializing_distinct_keys ... ok
+test tests::transaction_release_action_expands_owner_bound_token_resources_without_truncation ... ok
+test tests::transaction_canonicalizes_qname_before_specific_write_grant ... ok
+test tests::wcs_100_get_capabilities_negotiates_versions_and_update_sequence ... ok
+test tests::timeout_layer_returns_request_timeout ... ok
+test tests::wcs_100_raster_query_supports_resolution_and_clips_partial_bbox ... ok
+test tests::wcs_100_incomplete_requests_use_legacy_service_exception_envelope ... ok
+test tests::wcs_geotiff_writer_rejects_encoded_output_beyond_limit ... ok
+test tests::wfs20_explicit_update_reactivates_retired_feature_with_previous_rid ... ok
+test tests::vector_time_dimension_filters_the_map ... ok
+test tests::wcs_spooled_stream_cancellation_bounds_prefetch_and_terminates ... ok
+test tests::wfs20_feature_versioning_http_lifecycle_matches_cite_semantics ... ok
+test tests::wfs20_retired_fixture_replace_restore_and_stored_query_lock_lifecycle ... ok
+test tests::wfs_100_errors_use_legacy_service_exception_envelope ... ok
+test tests::wfs_200_get_capabilities_without_version_uses_ows_11_exception_envelope ... ok
+test tests::wfs_adapter_serves_capabilities_through_http_dispatch ... ok
+test tests::wfs_adapter_executes_xml_post_get_feature_through_http_dispatch ... ok
+test tests::wfs_boundary_validation_orders_filter_namespace_and_parameters ... ok
+test tests::wfs_adapter_streams_get_property_value_over_get_and_xml_post ... ok
+test tests::rest_print_draws_the_map_page ... ok
+test tests::wfs_get_feature_by_id_binds_the_authorization_layer ... ok
+test tests::wfs_http_executes_fes20_during_against_scalar_date_property ... ok
+test tests::wfs_resource_id_and_singular_type_bind_the_authorization_layer ... ok
+test tests::wfs_scan_limit_fails_before_streaming_with_bounded_ogc_exception ... ok
+test tests::wfs_schema_backend_failure_is_not_reported_as_unknown_type ... ok
+test tests::wfs_200_errors_use_ows_11_exception_envelope ... ok
+test tests::wfs_transaction_unknown_insert_type_uses_invalid_value_contract ... ok
+test tests::wfs_handler_rejects_unavailable_writes_and_advertises_explicit_locking_only ... ok
+test tests::wfs_transaction_xml_is_denied_at_write_boundary_before_execution ... ok
+test tests::wms_specific_parse_exception_uses_reference_http_success_semantics ... ok
+test tests::wmts_dimensioned_feature_bounds_activate_matrix_limits_only_for_dimensioned_layers ... ok
+test tests::wmts_exception_contract_uses_normative_locator_spelling ... ok
+test tests::wmts_public_default_style_is_independent_from_wms_catalog_default ... ok
+test tests::wms_adapter_serves_capabilities_through_http_dispatch ... ok
+test tests::wmts_rest_paths_lower_to_the_bounded_kvp_planners ... ok
+test tests::wmts_queryable_publication_requires_layer_opt_in_and_runtime_capability ... ok
+test tests::wmts_unsupported_accept_formats_exception_uses_application_xml ... ok
+test tests::workspace_mutations_publish_only_valid_catalog_snapshots ... ok
+test tests::wms_adapter_renders_store_feature_through_http_dispatch ... ok
+test tests::wps_runs_jts_processes_for_granted_callers ... ok
+test tests::wps_stored_executions_run_in_the_background ... ok
+test tests::local_basic_authenticator_uses_argon2_store_and_rejects_ambiguous_headers ... ok
+test tile_packages::tests::tile_ids_follow_the_hilbert_curve ... ok
+test tile_packages::tests::writes_and_reads_pmtiles_and_mbtiles ... ok
+test upload::tests::accepts_plain_names_only ... ok
+test upload::tests::reads_zip_entries_without_their_folders ... ok
+test tile_packages::tests::directories_round_trip_and_split_into_leaves ... ok
+test tests::shared_state_file_refuses_saves_over_unseen_revisions ... ok
+test tests::bootstraps_data_dir_into_composite_http_wms_and_wfs_handler ... ok
+test tests::security_directory_rest_signs_users_in_with_their_roles ... ok
+test tests::local_basic_authenticator_bounds_failures_locks_and_recovers ... ok
+test tests::rest_request_counts_one_basic_failure_and_preserves_lockout_threshold ... ok
+test tests::ogc_api_features_serves_collections_and_items ... ok
+test tests::wfs_downloads_shape_zip_geopackage_kml_excel_dxf_and_flatgeobuf ... ok
+test tests::rest_uploads_publish_shapefile_geopackage_and_geotiff_stores ... ok
+test tests::admin_samples_register_geoserver_samples_into_a_running_catalog ... ok
+test tests::ogc_api_tiles_and_styles_serve_tiles_and_sld ... ok
+test tests::wps_download_writes_filtered_files ... ok
+test tests::wps_reads_referenced_layers_through_wfs_grants ... ok
+test tests::sample_data_dir_boots_and_draws_every_layer has been running for over 60 seconds
+test tests::tile_packages_export_serve_and_remove has been running for over 60 seconds
+test tests::tile_packages_export_serve_and_remove ... ok
+test tests::sample_data_dir_boots_and_draws_every_layer ... ok
+
+test result: ok. 249 passed; 0 failed; 8 ignored; 0 measured; 0 filtered out; finished in 186.98s
+
+     Running unittests src\bin\catalog-diagnostics.rs (target\release-gate\debug\deps\catalog_diagnostics-f68b9c6c07b289c7.exe)
+
+running 2 tests
+test tests::store_kind_diagnostics_expose_only_aggregate_counts ... ok
+test tests::durable_diagnostics_report_only_presence_backup_and_counts ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src\main.rs (target\release-gate\debug\deps\tastegeo_server-6d234f253c6eb1d2.exe)
+
+running 15 tests
+test tests::boolean_configuration_is_explicit_and_fail_closed ... ok
+test native_config::tests::explicit_overrides_win_and_probe_address_does_not_require_data_dir ... ok
+test tests::probe_address_uses_loopback_and_preserves_the_listener_port ... ok
+test tests::feature_scan_limit_is_decimal_bounded_and_covers_output_limit ... ok
+test tests::listen_address_rejects_hostnames_missing_ports_and_trailing_data ... ok
+test tests::startup_mode_accepts_only_the_exact_health_check_command ... ok
+test tests::tile_cache_limits_are_bounded_decimal_and_internally_consistent ... ok
+test tests::listen_address_defaults_to_loopback_and_accepts_explicit_container_bind ... ok
+test tests::local_roles_are_closed_unique_and_non_ambiguous ... ok
+test tests::native_data_dir_requires_an_existing_absolute_directory ... ok
+test tests::tile_cache_requires_an_existing_absolute_directory_outside_data_dir ... ok
+test native_config::tests::bounded_document_resolves_absolute_paths_without_current_directory_fallback ... ok
+test native_config::tests::document_rejects_relative_path_unknown_secret_field_and_invalid_schema ... ok
+test tests::readiness_probe_accepts_only_a_complete_success_status_line ... ok
+test tests::durable_startup_recovers_settings_and_rejects_corruption ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running unittests src\lib.rs (target\release-gate\debug\deps\tastegeo_wms-dab2481a20707f7f.exe)
+
+running 39 tests
+test tests::component_identifier_is_stable ... ok
+test tests::enforces_update_sequence_operation_and_output_limits ... ok
+test dimension::tests::keeps_the_features_of_the_requested_or_default_values ... ok
+test tests::blank_exception_image_uses_versioned_transparency_contracts ... ok
+test dimension::tests::resolves_values_and_defaults ... ok
+test tests::capabilities_publish_bounded_resource_metadata_for_both_versions ... ok
+test tests::encodes_feature_info_html_gml_and_property_projection ... ok
+test tests::capabilities_matches_reference_structural_contract ... ok
+test tests::describes_layers_and_renders_bounded_legends ... ok
+test contour::tests::steps_by_interval_and_skips_missing_data ... ok
+test contour::tests::traces_vertical_lines_across_a_ramp_at_each_level ... ok
+test tests::declares_crs84_where_capabilities_publish_crs84_bounds ... ok
+test tests::draws_contours_of_a_raster_band ... ok
+test tests::delegates_single_raster_feature_info_with_bounded_protocol_context ... ok
+test tests::executes_catalog_resolved_vector_get_map_from_store ... ok
+test tests::executes_raster_get_map_with_typed_colormap_and_limits ... ok
+test tests::executes_get_map_through_feature_style_render_and_image_encoders ... ok
+test tests::expands_only_degenerate_capability_bounds ... ok
+test tests::named_group_members_are_nested_but_not_duplicated_at_root ... ok
+test tests::plans_and_executes_bounded_feature_info_json_and_text ... ok
+test tests::rejects_get_map_catalog_parameter_and_resource_limit_errors ... ok
+test tests::maps_store_scan_limit_to_bounded_ogc_exception ... ok
+test tests::mixed_layers_share_label_collision_state ... ok
+test tests::routes_vector_layers_to_catalog_named_stores ... ok
+test tests::draws_heatmap_and_point_stacker_transformations ... ok
+test tests::renders_mixed_generic_vector_style_for_world_map_without_query_bbox ... ok
+test tests::raster_icon_matches_geoserver_gradient_checker_contract ... ok
+test tests::rejects_feature_info_version_pixel_layer_format_and_limits ... ok
+test tests::reprojects_native_raster_window_and_leaves_outside_pixels_sparse ... ok
+test tests::negotiates_versions_and_serializes_catalog_without_xml_injection ... ok
+test tests::plans_get_map_with_version_axis_style_and_image_semantics ... ok
+test tests::named_layer_group_expands_bounded_map_and_feature_info_members ... ok
+test tests::inimage_exception_is_bounded_deterministic_and_contains_visible_ink ... ok
+test tests::transforms_render_query_envelopes_to_the_store_native_crs ... ok
+test tests::single_layer_group_is_a_flat_requestable_capability_layer ... ok
+test transform::tests::stacks_points_into_cells_with_counts ... ok
+test tests::routes_and_composites_vector_and_raster_store_layers ... ok
+test transform::tests::heatmap_peaks_at_the_heaviest_point_and_fades_with_distance ... ok
+test tests::env_values_restyle_the_map_and_kml_lays_the_map_over_the_earth ... ok
+
+test result: ok. 39 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+   Doc-tests tastegeo_render
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests tastegeo_server
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests tastegeo_wms
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

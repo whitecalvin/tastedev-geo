@@ -1,0 +1,26 @@
+[
+  {
+    "family": "Arial",
+    "differentFromMissingArial": 0
+  },
+  {
+    "family": "Noto Serif CJK KR",
+    "differentFromMissingArial": 0
+  },
+  {
+    "family": "Noto Serif CJK JP",
+    "differentFromMissingArial": 0
+  },
+  {
+    "family": "UnBatang",
+    "differentFromMissingArial": 0
+  },
+  {
+    "family": "NanumMyeongjo",
+    "differentFromMissingArial": 2270
+  },
+  {
+    "family": "Baekmuk Batang",
+    "differentFromMissingArial": 0
+  }
+]

@@ -1,0 +1,112 @@
+[
+  {
+    "file": "affected-packages.json",
+    "sha256": "7a3d8c2f3ce6badefaeb69b6084b9bc5f7174e26ab88d894ff2dd7fa847904fe",
+    "bytes": 971
+  },
+  {
+    "file": "analysis.json",
+    "sha256": "cef47aec9f1b2f0cd4c29426dc68869ee0fa604ef4ec8cc439a393bd48031484",
+    "bytes": 29842
+  },
+  {
+    "file": "build-validation.json",
+    "sha256": "6db01ab922368b77bfa794cdac013f24eb3b2d55d3a1134915a50eabb5359a79",
+    "bytes": 704
+  },
+  {
+    "file": "checkpoint.json",
+    "sha256": "c398b56ab47ebd3728f672e3a611908254fd3c72049372282ecbc1b2774f331f",
+    "bytes": 23733
+  },
+  {
+    "file": "cleanup.json",
+    "sha256": "b6282a51a8991c8d2fdd9d42aef48899c251964367f0ab171aec306b990b4a6b",
+    "bytes": 143
+  },
+  {
+    "file": "clippy-verified-final.log",
+    "sha256": "56a3d37ebcb747dbba27d60901138e00b2c3520c8b864a53072f921823431c60",
+    "bytes": 42685
+  },
+  {
+    "file": "final-contract-checks.json",
+    "sha256": "7034a65e2567cec0bdd5cf1e52ee402bbfd1da4a5b9ff60c4e26c91569540681",
+    "bytes": 402
+  },
+  {
+    "file": "final-release-exits.json",
+    "sha256": "8e872183010417879454d988ad36060abea3614d2bc0f1b9bf70ec5fc6b55e57",
+    "bytes": 49
+  },
+  {
+    "file": "gates-final.json",
+    "sha256": "9b5bb0a8330a724545cacddadc865fdc25c9bac29bcefbd5af1715cb54f30370",
+    "bytes": 442150
+  },
+  {
+    "file": "initial.json",
+    "sha256": "1488a21712daa0b493a10171b357dbf709028ad46765a3a16806c1e4af2cc96f",
+    "bytes": 226
+  },
+  {
+    "file": "input-manifest.json",
+    "sha256": "84e0c136e50c25ecc40aff2fca7c26bed40eb8edae1b607105b53807c927549a",
+    "bytes": 153265
+  },
+  {
+    "file": "map-responses.json",
+    "sha256": "5a1a9763b39167ccbca59d09c10a357214f9b736ab00e07b5668dd882a33b1d0",
+    "bytes": 6146085
+  },
+  {
+    "file": "maps-1.png",
+    "sha256": "a39a5896d4d65524d8ec41eb52ae78a2ea52c6829a4cbf24ebe197f9148ebc8b",
+    "bytes": 921717
+  },
+  {
+    "file": "maps-2.png",
+    "sha256": "8f91d635610c0620d9813de227bb65b19d8b3352b8c2a7c468cf2d76340a629e",
+    "bytes": 1011714
+  },
+  {
+    "file": "maps-3.png",
+    "sha256": "3548af19d3b68edf488d34f59318303b2fb47b1105a6658b68399f5b3c8ea5df",
+    "bytes": 403059
+  },
+  {
+    "file": "maps-4.png",
+    "sha256": "63014dd47b4d61100234f02773ae9bfab3a188f0be4bde45fccb44880b480d11",
+    "bytes": 40279
+  },
+  {
+    "file": "original-Img_Sample.jpeg",
+    "sha256": "6cb444745ffe28f7c8d012aa3c4578352f84573af267d30359d59d4d075964ba",
+    "bytes": 120232
+  },
+  {
+    "file": "original-rgb-final.json",
+    "sha256": "ff973985e5f03dc70dfd7cde2a262529acad0583346e20c062cee1b4e25fa7bf",
+    "bytes": 868
+  },
+  {
+    "file": "release-build-verified-final.log",
+    "sha256": "549ef65ea318c3660b434e49b55233e1b7886f25fc036469da1f0c3aa484964f",
+    "bytes": 425
+  },
+  {
+    "file": "release-visual-bounds.log",
+    "sha256": "eb78a5f10a48b496d35d5c44a335a8f16018541114eee1de74035999d90ce7c5",
+    "bytes": 980
+  },
+  {
+    "file": "RESULT.ko.md",
+    "sha256": "dd26f5c9dff37640e068461dcb1632df1d5c4b2eff6ca1c6d53a1c830a895770",
+    "bytes": 10654
+  },
+  {
+    "file": "world-image-runtime-final-analysis.json",
+    "sha256": "2eb452c74ab10291c443d7ee6b3dd476ac999afdc10975b88b64a6aaf41d4941",
+    "bytes": 960
+  }
+]

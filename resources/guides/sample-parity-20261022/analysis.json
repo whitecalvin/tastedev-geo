@@ -1,0 +1,781 @@
+[
+  {
+    "layer": "ne:coastlines",
+    "info": [
+      {
+        "buffer": null,
+        "native": 2,
+        "reference": 2,
+        "equal": true,
+        "differences": []
+      },
+      {
+        "buffer": "5",
+        "native": 2,
+        "reference": 2,
+        "equal": true,
+        "differences": []
+      }
+    ],
+    "map": {
+      "size": [
+        320,
+        240
+      ],
+      "differingPixels": 10610,
+      "alphaDifferingPixels": 10738,
+      "totalPixels": 76800,
+      "exact": false
+    }
+  },
+  {
+    "layer": "ne:countries",
+    "info": [
+      {
+        "buffer": null,
+        "native": 3,
+        "reference": 3,
+        "equal": true,
+        "differences": []
+      },
+      {
+        "buffer": "5",
+        "native": 3,
+        "reference": 3,
+        "equal": true,
+        "differences": []
+      }
+    ],
+    "map": {
+      "size": [
+        320,
+        240
+      ],
+      "differingPixels": 19302,
+      "alphaDifferingPixels": 8442,
+      "totalPixels": 76800,
+      "exact": false
+    }
+  },
+  {
+    "layer": "ne:disputed_areas",
+    "info": [
+      {
+        "buffer": null,
+        "native": 1,
+        "reference": 1,
+        "equal": true,
+        "differences": []
+      },
+      {
+        "buffer": "5",
+        "native": 1,
+        "reference": 1,
+        "equal": true,
+        "differences": []
+      }
+    ],
+    "map": {
+      "size": [
+        320,
+        240
+      ],
+      "differingPixels": 572,
+      "alphaDifferingPixels": 604,
+      "totalPixels": 76800,
+      "exact": false
+    }
+  },
+  {
+    "layer": "ne:populated_places",
+    "info": [
+      {
+        "buffer": null,
+        "native": 1,
+        "reference": 1,
+        "equal": true,
+        "differences": []
+      },
+      {
+        "buffer": "5",
+        "native": 1,
+        "reference": 1,
+        "equal": true,
+        "differences": []
+      }
+    ],
+    "map": {
+      "size": [
+        320,
+        240
+      ],
+      "differingPixels": 117,
+      "alphaDifferingPixels": 117,
+      "totalPixels": 76800,
+      "exact": false
+    }
+  },
+  {
+    "layer": "ne:world",
+    "info": [
+      {
+        "buffer": null,
+        "native": 0,
+        "reference": 0,
+        "equal": true,
+        "differences": []
+      },
+      {
+        "buffer": "5",
+        "native": 10,
+        "reference": 10,
+        "equal": true,
+        "differences": []
+      }
+    ],
+    "map": {
+      "size": [
+        320,
+        240
+      ],
+      "differingPixels": 42891,
+      "alphaDifferingPixels": 42686,
+      "totalPixels": 76800,
+      "exact": false
+    }
+  },
+  {
+    "layer": "nurc:Arc_Sample",
+    "info": [
+      {
+        "buffer": null,
+        "native": 1,
+        "reference": 1,
+        "equal": true,
+        "differences": []
+      },
+      {
+        "buffer": "5",
+        "native": 1,
+        "reference": 1,
+        "equal": true,
+        "differences": []
+      }
+    ],
+    "map": {
+      "size": [
+        320,
+        240
+      ],
+      "differingPixels": 65998,
+      "alphaDifferingPixels": 0,
+      "totalPixels": 76800,
+      "exact": false
+    }
+  },
+  {
+    "layer": "nurc:Img_Sample",
+    "info": [
+      {
+        "buffer": null,
+        "native": 1,
+        "reference": 1,
+        "equal": true,
+        "differences": []
+      },
+      {
+        "buffer": "5",
+        "native": 1,
+        "reference": 1,
+        "equal": true,
+        "differences": []
+      }
+    ],
+    "map": {
+      "size": [
+        320,
+        240
+      ],
+      "differingPixels": 64691,
+      "alphaDifferingPixels": 0,
+      "totalPixels": 76800,
+      "exact": false
+    }
+  },
+  {
+    "layer": "nurc:Pk50095",
+    "info": [
+      {
+        "buffer": null,
+        "native": 1,
+        "reference": 1,
+        "equal": true,
+        "differences": []
+      },
+      {
+        "buffer": "5",
+        "native": 1,
+        "reference": 1,
+        "equal": true,
+        "differences": []
+      }
+    ],
+    "map": {
+      "size": [
+        320,
+        240
+      ],
+      "differingPixels": 6653,
+      "alphaDifferingPixels": 0,
+      "totalPixels": 76800,
+      "exact": false
+    }
+  },
+  {
+    "layer": "nurc:mosaic",
+    "info": [
+      {
+        "buffer": null,
+        "native": 1,
+        "reference": 1,
+        "equal": true,
+        "differences": []
+      },
+      {
+        "buffer": "5",
+        "native": 1,
+        "reference": 1,
+        "equal": true,
+        "differences": []
+      }
+    ],
+    "map": {
+      "size": [
+        320,
+        240
+      ],
+      "differingPixels": 24876,
+      "alphaDifferingPixels": 5738,
+      "totalPixels": 76800,
+      "exact": false
+    }
+  },
+  {
+    "layer": "sf:archsites",
+    "info": [
+      {
+        "buffer": null,
+        "native": 1,
+        "reference": 1,
+        "equal": true,
+        "differences": []
+      },
+      {
+        "buffer": "5",
+        "native": 1,
+        "reference": 1,
+        "equal": true,
+        "differences": []
+      }
+    ],
+    "map": {
+      "size": [
+        320,
+        240
+      ],
+      "differingPixels": 700,
+      "alphaDifferingPixels": 700,
+      "totalPixels": 76800,
+      "exact": false
+    }
+  },
+  {
+    "layer": "sf:bugsites",
+    "info": [
+      {
+        "buffer": null,
+        "native": 1,
+        "reference": 1,
+        "equal": true,
+        "differences": []
+      },
+      {
+        "buffer": "5",
+        "native": 1,
+        "reference": 1,
+        "equal": true,
+        "differences": []
+      }
+    ],
+    "map": {
+      "size": [
+        320,
+        240
+      ],
+      "differingPixels": 4303,
+      "alphaDifferingPixels": 2537,
+      "totalPixels": 76800,
+      "exact": false
+    }
+  },
+  {
+    "layer": "sf:restricted",
+    "info": [
+      {
+        "buffer": null,
+        "native": 1,
+        "reference": 1,
+        "equal": true,
+        "differences": []
+      },
+      {
+        "buffer": "5",
+        "native": 1,
+        "reference": 1,
+        "equal": true,
+        "differences": []
+      }
+    ],
+    "map": {
+      "size": [
+        320,
+        240
+      ],
+      "differingPixels": 1994,
+      "alphaDifferingPixels": 1980,
+      "totalPixels": 76800,
+      "exact": false
+    }
+  },
+  {
+    "layer": "sf:roads",
+    "info": [
+      {
+        "buffer": null,
+        "native": 1,
+        "reference": 1,
+        "equal": true,
+        "differences": []
+      },
+      {
+        "buffer": "5",
+        "native": 1,
+        "reference": 1,
+        "equal": true,
+        "differences": []
+      }
+    ],
+    "map": {
+      "size": [
+        320,
+        240
+      ],
+      "differingPixels": 14413,
+      "alphaDifferingPixels": 14399,
+      "totalPixels": 76800,
+      "exact": false
+    }
+  },
+  {
+    "layer": "sf:sfdem",
+    "info": [
+      {
+        "buffer": null,
+        "native": 1,
+        "reference": 1,
+        "equal": true,
+        "differences": []
+      },
+      {
+        "buffer": "5",
+        "native": 1,
+        "reference": 1,
+        "equal": true,
+        "differences": []
+      }
+    ],
+    "map": {
+      "size": [
+        320,
+        240
+      ],
+      "differingPixels": 64688,
+      "alphaDifferingPixels": 16,
+      "totalPixels": 76800,
+      "exact": false
+    }
+  },
+  {
+    "layer": "sf:streams",
+    "info": [
+      {
+        "buffer": null,
+        "native": 1,
+        "reference": 1,
+        "equal": true,
+        "differences": []
+      },
+      {
+        "buffer": "5",
+        "native": 1,
+        "reference": 1,
+        "equal": true,
+        "differences": []
+      }
+    ],
+    "map": {
+      "size": [
+        320,
+        240
+      ],
+      "differingPixels": 11864,
+      "alphaDifferingPixels": 11863,
+      "totalPixels": 76800,
+      "exact": false
+    }
+  },
+  {
+    "layer": "spearfish",
+    "info": [
+      {
+        "buffer": null,
+        "native": 4,
+        "reference": 4,
+        "equal": true,
+        "differences": []
+      },
+      {
+        "buffer": "5",
+        "native": 6,
+        "reference": 6,
+        "equal": true,
+        "differences": []
+      }
+    ],
+    "map": {
+      "size": [
+        320,
+        240
+      ],
+      "differingPixels": 61762,
+      "alphaDifferingPixels": 1408,
+      "totalPixels": 76800,
+      "exact": false
+    }
+  },
+  {
+    "layer": "tasmania",
+    "info": [
+      {
+        "buffer": null,
+        "native": 1,
+        "reference": 1,
+        "equal": true,
+        "differences": []
+      },
+      {
+        "buffer": "5",
+        "native": 1,
+        "reference": 1,
+        "equal": true,
+        "differences": []
+      }
+    ],
+    "map": {
+      "size": [
+        320,
+        240
+      ],
+      "differingPixels": 7055,
+      "alphaDifferingPixels": 2756,
+      "totalPixels": 76800,
+      "exact": false
+    }
+  },
+  {
+    "layer": "tiger-ny",
+    "info": [
+      {
+        "buffer": null,
+        "equal": false,
+        "nativeException": "{\"crs\":{\"properties\":{\"name\":\"urn:ogc:def:crs:EPSG::3857\"},\"type\":\"name\"},\"features\":[{\"geometry\":{\"coordinates\":[[[[-20037508.342789244,-20037508.342789255],[-20037508.342789244,20037508.342789244],[20037508.342789244,20037508.342789244],[20037508.342789244,-20037508.342789255],[-20037508.342789244,-20037508.342789255]]]],\"type\":\"MultiPolygon\"},\"geometry_name\":\"the_geom\",\"id\":\"giant_polygon.1\",\"properties\":{},\"type\":\"Feature\"},{\"geometry\":{\"coordinates\":[[[[-8235033.546435503,4980039.46345979],",
+        "referenceException": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ServiceExceptionReport version=\"1.3.0\" xmlns=\"http://www.opengis.net/ogc\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"http://www.opengis.net/ogc http://127.0.0.1:8090/geoserver/schemas/wms/1.3.0/exceptions_1_3_0.xsd\">   <ServiceException>\n      java.lang.IllegalStateException: A transformation exception occurred while reprojecting data on the fly\nA transformation exception occurred while reprojecting data on the fly\nLatitude 90"
+      },
+      {
+        "buffer": "5",
+        "equal": false,
+        "nativeException": "{\"crs\":{\"properties\":{\"name\":\"urn:ogc:def:crs:EPSG::3857\"},\"type\":\"name\"},\"features\":[{\"geometry\":{\"coordinates\":[[[[-20037508.342789244,-20037508.342789255],[-20037508.342789244,20037508.342789244],[20037508.342789244,20037508.342789244],[20037508.342789244,-20037508.342789255],[-20037508.342789244,-20037508.342789255]]]],\"type\":\"MultiPolygon\"},\"geometry_name\":\"the_geom\",\"id\":\"giant_polygon.1\",\"properties\":{},\"type\":\"Feature\"},{\"geometry\":{\"coordinates\":[[[[-8235578.9006209,4978148.489647181],[",
+        "referenceException": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ServiceExceptionReport version=\"1.3.0\" xmlns=\"http://www.opengis.net/ogc\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"http://www.opengis.net/ogc http://127.0.0.1:8090/geoserver/schemas/wms/1.3.0/exceptions_1_3_0.xsd\">   <ServiceException>\n      java.lang.IllegalStateException: A transformation exception occurred while reprojecting data on the fly\nA transformation exception occurred while reprojecting data on the fly\nLatitude 90"
+      }
+    ],
+    "map": {
+      "size": [
+        320,
+        240
+      ],
+      "differingPixels": 12730,
+      "alphaDifferingPixels": 0,
+      "totalPixels": 76800,
+      "exact": false
+    }
+  },
+  {
+    "layer": "tiger:giant_polygon",
+    "info": [
+      {
+        "buffer": null,
+        "equal": false,
+        "nativeException": "{\"crs\":{\"properties\":{\"name\":\"urn:ogc:def:crs:EPSG::3857\"},\"type\":\"name\"},\"features\":[{\"geometry\":{\"coordinates\":[[[[-20037508.342789244,-20037508.342789255],[-20037508.342789244,20037508.342789244],[20037508.342789244,20037508.342789244],[20037508.342789244,-20037508.342789255],[-20037508.342789244,-20037508.342789255]]]],\"type\":\"MultiPolygon\"},\"geometry_name\":\"the_geom\",\"id\":\"giant_polygon.1\",\"properties\":{},\"type\":\"Feature\"}],\"numberReturned\":1,\"timeStamp\":\"2026-10-22T05:04:26.566Z\",\"totalFea",
+        "referenceException": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ServiceExceptionReport version=\"1.3.0\" xmlns=\"http://www.opengis.net/ogc\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"http://www.opengis.net/ogc http://127.0.0.1:8090/geoserver/schemas/wms/1.3.0/exceptions_1_3_0.xsd\">   <ServiceException>\n      java.lang.IllegalStateException: A transformation exception occurred while reprojecting data on the fly\nA transformation exception occurred while reprojecting data on the fly\nLatitude 90"
+      },
+      {
+        "buffer": "5",
+        "equal": false,
+        "nativeException": "{\"crs\":{\"properties\":{\"name\":\"urn:ogc:def:crs:EPSG::3857\"},\"type\":\"name\"},\"features\":[{\"geometry\":{\"coordinates\":[[[[-20037508.342789244,-20037508.342789255],[-20037508.342789244,20037508.342789244],[20037508.342789244,20037508.342789244],[20037508.342789244,-20037508.342789255],[-20037508.342789244,-20037508.342789255]]]],\"type\":\"MultiPolygon\"},\"geometry_name\":\"the_geom\",\"id\":\"giant_polygon.1\",\"properties\":{},\"type\":\"Feature\"}],\"numberReturned\":1,\"timeStamp\":\"2026-10-22T05:04:26.568Z\",\"totalFea",
+        "referenceException": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ServiceExceptionReport version=\"1.3.0\" xmlns=\"http://www.opengis.net/ogc\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"http://www.opengis.net/ogc http://127.0.0.1:8090/geoserver/schemas/wms/1.3.0/exceptions_1_3_0.xsd\">   <ServiceException>\n      java.lang.IllegalStateException: A transformation exception occurred while reprojecting data on the fly\nA transformation exception occurred while reprojecting data on the fly\nLatitude 90"
+      }
+    ],
+    "map": {
+      "size": [
+        320,
+        240
+      ],
+      "differingPixels": 559,
+      "alphaDifferingPixels": 559,
+      "totalPixels": 76800,
+      "exact": false
+    }
+  },
+  {
+    "layer": "tiger:poi",
+    "info": [
+      {
+        "buffer": null,
+        "native": 2,
+        "reference": 2,
+        "equal": true,
+        "differences": []
+      },
+      {
+        "buffer": "5",
+        "native": 2,
+        "reference": 2,
+        "equal": true,
+        "differences": []
+      }
+    ],
+    "map": {
+      "size": [
+        320,
+        240
+      ],
+      "differingPixels": 620,
+      "alphaDifferingPixels": 685,
+      "totalPixels": 76800,
+      "exact": false
+    }
+  },
+  {
+    "layer": "tiger:poly_landmarks",
+    "info": [
+      {
+        "buffer": null,
+        "native": 1,
+        "reference": 1,
+        "equal": true,
+        "differences": []
+      },
+      {
+        "buffer": "5",
+        "native": 1,
+        "reference": 1,
+        "equal": true,
+        "differences": []
+      }
+    ],
+    "map": {
+      "size": [
+        320,
+        240
+      ],
+      "differingPixels": 13850,
+      "alphaDifferingPixels": 9522,
+      "totalPixels": 76800,
+      "exact": false
+    }
+  },
+  {
+    "layer": "tiger:tiger_roads",
+    "info": [
+      {
+        "buffer": null,
+        "native": 4,
+        "reference": 4,
+        "equal": true,
+        "differences": []
+      },
+      {
+        "buffer": "5",
+        "native": 4,
+        "reference": 4,
+        "equal": true,
+        "differences": []
+      }
+    ],
+    "map": {
+      "size": [
+        320,
+        240
+      ],
+      "differingPixels": 8103,
+      "alphaDifferingPixels": 8154,
+      "totalPixels": 76800,
+      "exact": false
+    }
+  },
+  {
+    "layer": "topp:states",
+    "info": [
+      {
+        "buffer": null,
+        "native": 2,
+        "reference": 2,
+        "equal": true,
+        "differences": []
+      },
+      {
+        "buffer": "5",
+        "native": 2,
+        "reference": 2,
+        "equal": true,
+        "differences": []
+      }
+    ],
+    "map": {
+      "size": [
+        320,
+        240
+      ],
+      "differingPixels": 13173,
+      "alphaDifferingPixels": 13097,
+      "totalPixels": 76800,
+      "exact": false
+    }
+  },
+  {
+    "layer": "topp:tasmania_cities",
+    "info": [
+      {
+        "buffer": null,
+        "native": 1,
+        "reference": 1,
+        "equal": true,
+        "differences": []
+      },
+      {
+        "buffer": "5",
+        "native": 1,
+        "reference": 1,
+        "equal": true,
+        "differences": []
+      }
+    ],
+    "map": {
+      "size": [
+        320,
+        240
+      ],
+      "differingPixels": 58,
+      "alphaDifferingPixels": 35,
+      "totalPixels": 76800,
+      "exact": false
+    }
+  },
+  {
+    "layer": "topp:tasmania_roads",
+    "info": [
+      {
+        "buffer": null,
+        "native": 3,
+        "reference": 3,
+        "equal": true,
+        "differences": []
+      },
+      {
+        "buffer": "5",
+        "native": 3,
+        "reference": 3,
+        "equal": true,
+        "differences": []
+      }
+    ],
+    "map": {
+      "size": [
+        320,
+        240
+      ],
+      "differingPixels": 3685,
+      "alphaDifferingPixels": 3681,
+      "totalPixels": 76800,
+      "exact": false
+    }
+  },
+  {
+    "layer": "topp:tasmania_state_boundaries",
+    "info": [
+      {
+        "buffer": null,
+        "native": 1,
+        "reference": 1,
+        "equal": true,
+        "differences": []
+      },
+      {
+        "buffer": "5",
+        "native": 1,
+        "reference": 1,
+        "equal": true,
+        "differences": []
+      }
+    ],
+    "map": {
+      "size": [
+        320,
+        240
+      ],
+      "differingPixels": 3940,
+      "alphaDifferingPixels": 2777,
+      "totalPixels": 76800,
+      "exact": false
+    }
+  },
+  {
+    "layer": "topp:tasmania_water_bodies",
+    "info": [
+      {
+        "buffer": null,
+        "native": 1,
+        "reference": 1,
+        "equal": true,
+        "differences": []
+      },
+      {
+        "buffer": "5",
+        "native": 1,
+        "reference": 1,
+        "equal": true,
+        "differences": []
+      }
+    ],
+    "map": {
+      "size": [
+        320,
+        240
+      ],
+      "differingPixels": 3158,
+      "alphaDifferingPixels": 2142,
+      "totalPixels": 76800,
+      "exact": false
+    }
+  }
+]

@@ -1,5 +1,23 @@
 # TasteGeo implementation status
 
+## Current render parity — 2026-10-23
+
+**SCOPED_RENDER_PARITY_VERIFIED** · 0.2.22 · `59f9b1fe` + 미커밋 소스. 최종 격리 Release HTTP에서 **지도 33/33개 보이는 원본 RGB·알파 0 차이**, GetFeatureInfo 60개 의미 일치, Img_Sample 640×480 포함 추가 래스터 4개 full RGBA 0 차이입니다. 기존 기준 투영 예외 4개는 제외합니다. 극지 교차 링 순서·Shapefile 화면 치환·얇은 면·단일 MultiPolygon 구멍·글꼴 고정 소수점 간격을 보정했습니다.
+
+현재 영향 범위 Debug/Release 각각 **417 PASS / 기존 8 ignored**, 관련 all-targets Clippy·fmt·Release 빌드 확인. 원본/격리 샘플 242파일 및 원문 기준 SHA 보존, 현재 입력·실행 파일 해시 연결. 고정 샘플 요청의 판정이며 모든 GeoServer 동작의 전역 동등성은 주장하지 않습니다. 운영 변경·새 Admin 브라우저·Linux 제품 빌드·패키지/설치·배포·커밋/푸시 없음. [현재 원인·범위·실제 근거](resources/guides/render-parity-20261023/RESULT.ko.md). 아래 이전 기록은 당시 범위로 보존합니다.
+
+## Historical render recovery parity — 2026-10-22
+
+**RENDER_RECOVERY_IMPROVED_PARITY_OPEN** · 0.2.22, `59f9b1fe` + 미커밋 소스. Img_Sample 640×480 271→0 RGBA 차이이며 추가 투영/지리 지도·DEM 팔레트도 0입니다. 지도 33개 중 **9개 일치·24개 잔여**로 전체 동등성은 미완료입니다. 타일 경계, 읽기 축약·좌표 매핑, 선/면/점선 커버리지·색 합성, 대체 글꼴·점 기호·라벨 충돌 순서를 수정했습니다. 증가한 차이와 남은 원인도 합격 처리하지 않습니다.
+
+Debug 고유 1056 PASS/28 ignored, Release 고유 1056 PASS/28 ignored(유효 이전 범위 재사용 및 영향 검사 갱신), Clippy/fmt·Release 빌드·격리 HTTP 비교. 원본/격리 242파일 SHA 불변, GFI 60 의미 결과 재사용·기준 투영 예외 4 제외. 운영 변경·패키지/설치·배포·새 Admin 브라우저·커밋/푸시 없음. [현재 근거·입력·잔여 목록](resources/guides/render-parity-continuation-20261022/RESULT.ko.md). 아래 이전 결과는 당시 범위로 보존합니다.
+
+## Historical sample render parity — 2026-10-22
+
+**RENDER_IMPROVED_PARITY_OPEN** · 0.2.22, main `59f9b1f` + 미커밋 수정. Img_Sample 원본 JPEG·로컬 TIFF·WCS 원본 격자 RGB 587,834픽셀 일치. 원래 320×240 EPSG:3857 및 추가 EPSG:4326 지도는 RGB·알파 일치, ne:world 렌더링 오류는 수정되어 33개 지도 모두 PNG입니다. 4개 정확 일치·29개 픽셀 차이 및 추가 640×480 잔여는 미완료로 유지합니다. 팔레트·투명색·WorldImage 읽기/재투영·SLD 표현식·글꼴/라벨·선 접합/안티앨리어싱 작업 한도를 수정했습니다.
+
+Debug/Release 고유 1041 PASS / 28 ignored, 전체 Clippy·최종 Release 빌드 성공. 유효한 사례를 재사용하고 영향 범위·미실행 단계만 재검사했습니다. 기존 GetFeatureInfo 60 의미 비교를 재사용하며 GeoServer 자체 4 투영 예외는 제외합니다. 원본/격리 샘플 242파일 SHA 불변. 동시 세션의 0.2.22 준비 커밋과 기존 자료 보존. 운영 변경·새 Admin 브라우저 검증·패키지/설치 시험·배포·커밋/푸시 없음. [현재 결과·남은 차이·입력 해시](resources/guides/render-parity-20261022/RESULT.ko.md). 아래 기록은 당시 범위로 보존합니다.
+
 ## Current sample WMS query fixes and rendering gaps — 2026-10-22
 
 **API_RESULTS_VERIFIED_RENDER_PARITY_OPEN** · source `9f4c7fc` + 미커밋 수정, Native/Admin 0.2.21. GeoServer 2.27.1을 기준으로 공통 추가 샘플 27개와 기존 경계선 대조군을 비교했습니다. 클릭 격자/검색 범위·원본 래스터 셀/밴드·NAD27 변환·ID/CRS/형상 직렬화·날짜변경선·그룹 수 제한·점 심볼 조회를 수정했습니다. Admin은 BUFFER/FORMAT_OPTIONS를 보존하고, 속성 라벨/투명 색상 합성/선 AA와 명시적 cap도 수정했습니다.

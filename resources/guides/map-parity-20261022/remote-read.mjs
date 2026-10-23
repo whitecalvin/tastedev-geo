@@ -1,0 +1,11 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { homedir } from 'node:os';
+const source = readFileSync(process.argv[2]);
+const encoded = source.toString('base64');
+const node = process.argv.includes('--node');
+const command = `${process.argv.includes('--sudo') ? 'sudo -n ' : ''}${node ? '/usr/bin/node --input-type=module -' + (process.argv.includes('--followup') ? ' --followup' : '') + (process.argv.includes('--raster') ? ' --raster' : '') : `python3 -c 'import base64;exec(base64.b64decode("${encoded}"))'`}`;
+const result = spawnSync('ssh', ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10', '-i', homedir() + '/.ssh/id_ed25519', 'whitecalvin@192.168.0.103', command], { input: node ? source : undefined, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, timeout: 180000 });
+if (process.argv[3] && !process.argv[3].startsWith('--')) writeFileSync(process.argv[3], result.stdout);
+else process.stdout.write(result.stdout || '');
+process.stderr.write(result.stderr || ''); process.exitCode = result.status ?? 1;

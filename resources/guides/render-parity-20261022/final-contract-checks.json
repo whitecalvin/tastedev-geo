@@ -1,0 +1,12 @@
+{
+  "at": "2026-10-22T09:49:17.971034+00:00",
+  "sourceInputsMatch": true,
+  "fontProvenanceMatches": true,
+  "licenseWordingUnchanged": true,
+  "releaseLanguages": 25,
+  "releaseSectionsHaveBothUserNotes": true,
+  "reportLinksExist": true,
+  "executableMatches": true,
+  "diffCheck": "PASS after removing excess final blank line in next.md",
+  "cachedDiffCheck": "PASS, index unchanged"
+}

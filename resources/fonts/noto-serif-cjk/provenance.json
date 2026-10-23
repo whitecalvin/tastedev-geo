@@ -1,0 +1,23 @@
+[
+  {
+    "file": "NotoSerifCJK-Regular.ttc",
+    "url": "https://raw.githubusercontent.com/notofonts/noto-cjk/Serif2.002/Serif/OTC/NotoSerifCJK-Regular.ttc",
+    "bytes": 26286892,
+    "sha256": "93069d8e9e45d515cc421c971a79e6a5777704b348e36a9ef86578bf58adef77"
+  },
+  {
+    "file": "NotoSerifCJK-Bold.ttc",
+    "url": "https://raw.githubusercontent.com/notofonts/noto-cjk/Serif2.002/Serif/OTC/NotoSerifCJK-Bold.ttc",
+    "bytes": 27294356,
+    "sha256": "9d3c0d769c703cfe41c49cbe2b14d4718e26545593dc247485486335b783fe94"
+  },
+  {
+    "file": "LICENSE_OFL.txt",
+    "url": "https://raw.githubusercontent.com/notofonts/noto-cjk/Serif2.002/Serif/LICENSE",
+    "originalBytes": 4301,
+    "originalSha256": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2",
+    "bytes": 4301,
+    "sha256": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2",
+    "normalization": "Trailing spaces removed; license wording preserved."
+  }
+]

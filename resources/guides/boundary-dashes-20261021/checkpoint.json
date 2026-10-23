@@ -1,0 +1,192 @@
+{
+  "status": "DEV_VERIFIED_BOUNDARY_DASHES",
+  "source_base": "bca8aaa9a59f9e3f5adeae921f282f8432d5df7c",
+  "product_version": "0.2.20",
+  "toolchain": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-pc-windows-msvc\nrelease: 1.99.1\nLLVM version: 23.1.1",
+  "source_inputs": "source-inputs.json",
+  "source_input_count": 449,
+  "debug_distinct": 1018,
+  "debug_ignored": 28,
+  "renderer_release": 25,
+  "gates": [
+    {
+      "id": "renderer-debug",
+      "command": "cargo test --locked -p tastegeo-render",
+      "exit_code": 0,
+      "passed": 25,
+      "log": "debug-final.log",
+      "sha256": "3d5483c65e8e73e0a54c7211116c6e8d90890c0af7240c2e21b0851352e9a9f6"
+    },
+    {
+      "id": "workspace-debug-remainder",
+      "command": "cargo test --locked --workspace --exclude tastegeo-render -j 2",
+      "exit_code": 0,
+      "passed": 993,
+      "log": "workspace-debug-resume2.log",
+      "sha256": "3e6d9c68192bb774c0f8ab608916b83aeaa4e7dcf8ef6991f36f83861a87b16f"
+    },
+    {
+      "id": "renderer-release",
+      "command": "cargo test --locked --release -p tastegeo-render -j 2",
+      "exit_code": 0,
+      "passed": 25,
+      "log": "renderer-release.log",
+      "sha256": "45f9ea7f8dd9bf7dae7303ef87aca0c7e4db8cbdb47094353ddc2cc4a82ad091"
+    },
+    {
+      "id": "renderer-clippy",
+      "command": "cargo clippy --locked -p tastegeo-render --all-targets --all-features -- -D warnings",
+      "exit_code": 0,
+      "passed": null,
+      "log": "clippy.log",
+      "sha256": "954e1c75f795e6b6812881ab037d39f221a6c783c8f6622a7e11df0a0da5ffa3"
+    },
+    {
+      "id": "workspace-clippy-remainder",
+      "command": "cargo clippy --locked --workspace --exclude tastegeo-render --all-targets --all-features -j 2 -- -D warnings",
+      "exit_code": 0,
+      "passed": null,
+      "log": "workspace-clippy.log",
+      "sha256": "092eb6a5f6c06007269edb0238bad63b81800c31688e9214bc0926dbbb862b81"
+    },
+    {
+      "id": "renderer-release-build",
+      "command": "cargo build --locked --release -p tastegeo-render -j 2",
+      "exit_code": 0,
+      "passed": null,
+      "log": "renderer-release-build.log",
+      "sha256": "4572f0e0367a0c1cd5f58817ca17dbaa3af124e6612268ffd2decd186582355c"
+    },
+    {
+      "id": "native-debug-build",
+      "command": "cargo build --locked -p tastegeo-server -j 2",
+      "exit_code": 0,
+      "passed": null,
+      "log": "native-debug-build.log",
+      "sha256": "81c4b4fe40c9b7d1201ef46434c89d0d6286b4a89d684f7902bd468ba7dd5f7c"
+    },
+    {
+      "id": "workspace-fmt",
+      "command": "cargo fmt --all --check",
+      "exit_code": 0,
+      "passed": null,
+      "log": "fmt.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "target/debug/tastegeo-server.exe",
+      "sha256": "b9fb37a39818175d6aab1ec59be46f5b29d44acab3f50189e6abb35066848dfd",
+      "bytes": 60821504
+    },
+    {
+      "path": "target/release/libtastegeo_render.rlib",
+      "sha256": "a085d63a118634cb8c598dfe4d8ddd902472239371120b630981d69bc38c9e0d",
+      "bytes": 1115844
+    }
+  ],
+  "failures": [
+    {
+      "gate": "new-regression-before-fix",
+      "result": "expected failure at gap pixel x=0",
+      "log": "baseline.log",
+      "raw_log_sha256": "638a6337a98e278bb8bc715ca7ac21996a436296d826c7bf280d1fb5cb3cec0f"
+    },
+    {
+      "gate": "native-probe-sandbox",
+      "result": "WinError 10013 loopback denied; resumed same fixture outside sandbox"
+    },
+    {
+      "gate": "workspace-debug-initial",
+      "result": "rustc no space on device",
+      "log": "workspace-debug.log",
+      "exit_code": 101,
+      "raw_log_sha256": "66bf13ba40f1388355c474bf3fe7ff8ba3353e44055298e368f7c2e1c7a97a19"
+    },
+    {
+      "gate": "workspace-debug-resume1",
+      "result": "store-postgis PDB LNK1318; preserved failed PDB and resumed link",
+      "log": "workspace-debug-resume.log",
+      "exit_code": 101,
+      "raw_log_sha256": "98f09b131fa4acfa1536f73b0ac03460f3dc368dda93352a5c4a215a81a2abd0"
+    }
+  ],
+  "real_http": {
+    "before": {
+      "label": "before",
+      "binary_sha256": "138e22d55bfc196979be646303a27261f927d57dc7adfd1af52f95c3d1bb0d2c",
+      "maps": [
+        {
+          "name": "world",
+          "bbox": "-180,-90,180,90",
+          "painted_pixels": 5941,
+          "sha256": "1d1ccc5480d68d6f0191b3bd713be8a206ea24093d5de41d58df9f549d4c9518"
+        },
+        {
+          "name": "asia",
+          "bbox": "60,0,150,60",
+          "painted_pixels": 5150,
+          "sha256": "fc9c2a8b41ed80c90fc4b54c7f7f72b2b59cd5d067fae18f72f36606daca828a"
+        },
+        {
+          "name": "korea",
+          "bbox": "120,30,135,45",
+          "painted_pixels": 739,
+          "sha256": "8bb273276b691311f68a5ebcdfc41b6a9bb4128a6e63e9685dca643732e2b508"
+        }
+      ],
+      "original_and_copy_unchanged": 242
+    },
+    "after": {
+      "label": "after",
+      "binary_sha256": "b9fb37a39818175d6aab1ec59be46f5b29d44acab3f50189e6abb35066848dfd",
+      "maps": [
+        {
+          "name": "world",
+          "bbox": "-180,-90,180,90",
+          "painted_pixels": 4416,
+          "sha256": "b7e9fb235becf328a7067ce071be2d49a114be847c2e135aaa36a012b88de943"
+        },
+        {
+          "name": "asia",
+          "bbox": "60,0,150,60",
+          "painted_pixels": 3712,
+          "sha256": "06c7b9b200a46fc0d57cf3ee2ccefe2da31366423335adf712ef23e61efbbb86"
+        },
+        {
+          "name": "korea",
+          "bbox": "120,30,135,45",
+          "painted_pixels": 804,
+          "sha256": "abe16e678ee68f241c989f2f660a30cb8084aa8f277f357ef02f240939312ea7"
+        }
+      ],
+      "original_and_copy_unchanged": 242
+    },
+    "cases_before": 3,
+    "cases_after": 3,
+    "components": "image-comparison.json",
+    "mock_responses": false
+  },
+  "cleanup": {
+    "State": "RESTORED_NORMAL_DIRECTORY_TEMP_DUPLICATE_REMOVED",
+    "Path": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\target\\debug\\incremental",
+    "RestoredFiles": 21039,
+    "RestoredBytes": 8436815518.0,
+    "Preservation": "Every staged file SHA256 was verified before same-volume atomic directory rename; post-restore lengths checked; no Geo compiler active",
+    "OlderCacheSessions": "5 separate original sessions remain preserved on C; configuration validity unclassified; no duplicate shared cleanup",
+    "ArchiveManifest": "cache-relocation.json"
+  },
+  "preserved_changes": [
+    "pre-existing resources/guides/service-diagnostics-20261021"
+  ],
+  "not_run": [
+    "production deployment/change",
+    "installer/package generation/testing",
+    "modified Native Release executable",
+    "modified installed Admin browser flow",
+    "new exact-BBOX external GeoServer PNG differential",
+    "commit/push"
+  ],
+  "pending": []
+}

@@ -1,0 +1,14 @@
+   Compiling tastegeo-render v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-render)
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_render-1ilxgpam960px\s-hng10rlyrl-1j0p07s-working`
+
+warning: `tastegeo-render` (lib test) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.34s
+     Running unittests src\lib.rs (target\release-gate\debug\deps\tastegeo_render-71f16a2e8c1b1890.exe)
+
+running 4 tests
+test text::tests::polygon_labels_use_an_inside_centroid_and_the_largest_component ... ok
+test text::tests::halo_stays_behind_label_ink_and_displacement_moves_it_upward ... ok
+test text::tests::outline_labels_honor_size_unicode_and_a_bounded_budget ... ok
+test text::tests::many_small_labels_use_glyph_area_budget_and_polygon_labels_need_a_fit ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 38 filtered out; finished in 0.01s

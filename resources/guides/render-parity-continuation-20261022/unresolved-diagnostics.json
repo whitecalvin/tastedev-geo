@@ -1,0 +1,33 @@
+{
+  "starComposite": {
+    "reference": "Local public Java 21.0.2 Java2D alpha probe",
+    "remaining": [
+      {
+        "x": 27,
+        "y": 27,
+        "native": 249,
+        "reference": 248
+      },
+      {
+        "x": 36,
+        "y": 27,
+        "native": 244,
+        "reference": 243
+      },
+      {
+        "x": 39,
+        "y": 36,
+        "native": 244,
+        "reference": 243
+      }
+    ],
+    "scope": "Fill-only fixture exact; combined fill and stroke not certified exact"
+  },
+  "correctedLintDiagnostic": {
+    "file": "crates/tastegeo-render/src/text.rs",
+    "lint": "clippy::assert_is_empty",
+    "original": "assert!(!visible.is_empty())",
+    "replacement": "assert_ne!(visible.len(), 0)",
+    "originalFullLog": "The first short Clippy log was replaced by the resumed successful log; the original diagnostic is retained in the tool transcript and this receipt"
+  }
+}

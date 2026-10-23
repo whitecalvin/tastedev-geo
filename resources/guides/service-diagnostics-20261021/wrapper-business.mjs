@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+const root='/mnt/data/build/geo-service-diagnostics-20261021',wrapper=root+'/apply-package-services.sh';
+const pid=()=>execFileSync('systemctl',['show','tastegeo-server.service','--value','--property=MainPID'],{encoding:'utf8'}).trim();
+const delay=ms=>new Promise(r=>setTimeout(r,ms));
+const files=[];function walk(dir){for(const n of readdirSync(dir)){const p=dir+'/'+n;statSync(p).isDirectory()?walk(p):files.push(p);}}walk(root+'/catalog');
+const hash=p=>createHash('sha256').update(readFileSync(p)).digest('hex'),before=Object.fromEntries(files.map(p=>[p,hash(p)]));
+const oldPid=pid(),holder=spawn('flock',['-n','-F','/run/tastegeo-service-transition.lock','sleep','30']);await delay(300);
+const rejected=spawnSync('sh',[wrapper],{encoding:'utf8'});assert.notEqual(rejected.status,0);assert.equal(pid(),oldPid);holder.kill();await new Promise(r=>holder.once('exit',r));
+const accepted=spawnSync('sh',[wrapper],{encoding:'utf8'});assert.equal(accepted.status,0,accepted.stderr);assert.equal(JSON.parse(accepted.stdout).code,'SERVICE_TRANSITION_READY');await delay(1000);
+const res=await fetch('http://127.0.0.1:3360/login');assert.equal(res.status,200);
+assert.ok(files.every(p=>before[p]===hash(p)));
+writeFileSync(root+'/wrapper-results.json',JSON.stringify({cases:[{name:'actual wrapper refuses concurrent execution without changing server PID',passed:true},{name:'actual wrapper resumes after interruption and real Admin responds',passed:true}],protectedFiles:files.length,protectedChanges:0},null,2)+'\n');
+console.log('wrapper integration 2 PASS; protected files',files.length);

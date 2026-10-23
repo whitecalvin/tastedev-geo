@@ -1,0 +1,303 @@
+{
+  "cases": [
+    {
+      "name": "user-tastegeo-position",
+      "maps": [
+        {
+          "kind": "tastegeo",
+          "size": [
+            101,
+            101
+          ],
+          "paintedPixels": 0,
+          "rgbaSha256": "64e9f8d24d67e01192342a72ce54d6861163a567870d20df5cfa27a2170961db"
+        },
+        {
+          "kind": "geoserver",
+          "size": [
+            101,
+            101
+          ],
+          "paintedPixels": 0,
+          "rgbaSha256": "f46570b740222f6c6d88ae3f960cef4278079fb2cce0e15fa1d49d42341a84bb"
+        }
+      ],
+      "info": [
+        {
+          "kind": "tastegeo",
+          "numberReturned": 0,
+          "crs": null,
+          "features": []
+        },
+        {
+          "kind": "geoserver",
+          "numberReturned": 0,
+          "crs": null,
+          "features": []
+        }
+      ],
+      "differentRgbaPixels": 10201,
+      "differentAlphaPixels": 0,
+      "differentVisiblePixelsOnWhite": 0
+    },
+    {
+      "name": "user-geoserver-position",
+      "maps": [
+        {
+          "kind": "tastegeo",
+          "size": [
+            101,
+            101
+          ],
+          "paintedPixels": 109,
+          "rgbaSha256": "70ad63a1532df1fdc135fd7b7c83402810a3e5b33fed74cd8473763eaf452b28"
+        },
+        {
+          "kind": "geoserver",
+          "size": [
+            101,
+            101
+          ],
+          "paintedPixels": 252,
+          "rgbaSha256": "a95a1b8b5805a10994d41b4386b6cd17fb01291be723b54d2c7396384826ebc8"
+        }
+      ],
+      "info": [
+        {
+          "kind": "tastegeo",
+          "numberReturned": 0,
+          "crs": null,
+          "features": []
+        },
+        {
+          "kind": "geoserver",
+          "numberReturned": 0,
+          "crs": null,
+          "features": []
+        }
+      ],
+      "differentRgbaPixels": 10178,
+      "differentAlphaPixels": 263,
+      "differentVisiblePixelsOnWhite": 263
+    },
+    {
+      "name": "korea-overview",
+      "maps": [
+        {
+          "kind": "tastegeo",
+          "size": [
+            960,
+            600
+          ],
+          "paintedPixels": 873,
+          "rgbaSha256": "c98186523212f762cc4d03fde1e39f89987f7592e19ea7a7d2cd7638e16d6971"
+        },
+        {
+          "kind": "geoserver",
+          "size": [
+            960,
+            600
+          ],
+          "paintedPixels": 2010,
+          "rgbaSha256": "0a2ab2f6d87ab34aed4e28dc21433a65ac3de1858f252a5ffb960656b6fa0cad"
+        }
+      ],
+      "info": [
+        {
+          "kind": "tastegeo",
+          "numberReturned": 0,
+          "crs": null,
+          "features": []
+        },
+        {
+          "kind": "geoserver",
+          "numberReturned": 0,
+          "crs": null,
+          "features": []
+        }
+      ],
+      "differentRgbaPixels": 575642,
+      "differentAlphaPixels": 1710,
+      "differentVisiblePixelsOnWhite": 1682
+    },
+    {
+      "name": "reference-feature-positive-control",
+      "maps": [
+        {
+          "kind": "tastegeo",
+          "size": [
+            101,
+            101
+          ],
+          "paintedPixels": 168,
+          "rgbaSha256": "cc0eb6970f05b34f192d69c7b3074ba8856bf93146a4d33e0e26d07298b8f077"
+        },
+        {
+          "kind": "geoserver",
+          "size": [
+            101,
+            101
+          ],
+          "paintedPixels": 440,
+          "rgbaSha256": "4fb7a595de68857f5b92f5deca7a434c4e9cf423b87d0c8540fa7ed944ce1b38"
+        }
+      ],
+      "info": [
+        {
+          "kind": "tastegeo",
+          "numberReturned": 1,
+          "crs": null,
+          "features": [
+            {
+              "id": "275",
+              "properties": {
+                "FEATURECLA": "International boundary (verify)",
+                "MIN_ZOOM": 0.0,
+                "SCALERANK": 1,
+                "fid": 275,
+                "layer": "ne:boundary_lines"
+              },
+              "geometry_name": null
+            }
+          ]
+        },
+        {
+          "kind": "geoserver",
+          "numberReturned": 3,
+          "crs": {
+            "type": "name",
+            "properties": {
+              "name": "urn:ogc:def:crs:EPSG::3857"
+            }
+          },
+          "features": [
+            {
+              "id": "boundary_lines.1",
+              "properties": {
+                "SCALERANK": 1,
+                "FEATURECLA": "Disputed (please verify)",
+                "MIN_ZOOM": 0
+              },
+              "geometry_name": "geom"
+            },
+            {
+              "id": "boundary_lines.2",
+              "properties": {
+                "SCALERANK": 1,
+                "FEATURECLA": "Indefinite (please verify)",
+                "MIN_ZOOM": 0
+              },
+              "geometry_name": "geom"
+            },
+            {
+              "id": "boundary_lines.275",
+              "properties": {
+                "SCALERANK": 1,
+                "FEATURECLA": "International boundary (verify)",
+                "MIN_ZOOM": 0
+              },
+              "geometry_name": "geom"
+            }
+          ]
+        }
+      ],
+      "differentRgbaPixels": 10127,
+      "differentAlphaPixels": 371,
+      "differentVisiblePixelsOnWhite": 365
+    }
+  ],
+  "styleBytesEqual": true,
+  "fullWfsComparison": {
+    "counts": [
+      390,
+      390
+    ],
+    "sameIds": true,
+    "geometryStructureMismatches": 0,
+    "propertyMismatches": [],
+    "maxCoordinateDelta": 4.999975544706103e-09,
+    "coordinateValuesCompared": 39718
+  },
+  "followup": [
+    {
+      "name": "style-default-buffer-0",
+      "results": [
+        {
+          "kind": "tastegeo",
+          "ids": [
+            "275"
+          ]
+        },
+        {
+          "kind": "geoserver",
+          "ids": [
+            "boundary_lines.1",
+            "boundary_lines.2",
+            "boundary_lines.275"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "style-default-buffer-5",
+      "results": [
+        {
+          "kind": "tastegeo",
+          "ids": [
+            "1",
+            "2",
+            "275"
+          ]
+        },
+        {
+          "kind": "geoserver",
+          "ids": [
+            "boundary_lines.1",
+            "boundary_lines.2",
+            "boundary_lines.275"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "style-line-buffer-0",
+      "results": [
+        {
+          "kind": "tastegeo",
+          "ids": [
+            "275"
+          ]
+        },
+        {
+          "kind": "geoserver",
+          "ids": [
+            "boundary_lines.1",
+            "boundary_lines.2",
+            "boundary_lines.275"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "style-line-buffer-5",
+      "results": [
+        {
+          "kind": "tastegeo",
+          "ids": [
+            "1",
+            "2",
+            "275"
+          ]
+        },
+        {
+          "kind": "geoserver",
+          "ids": [
+            "boundary_lines.1",
+            "boundary_lines.2",
+            "boundary_lines.275"
+          ]
+        }
+      ]
+    }
+  ]
+}

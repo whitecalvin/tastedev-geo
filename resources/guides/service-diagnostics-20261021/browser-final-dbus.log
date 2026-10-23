@@ -1,0 +1,10 @@
+PASS unauthenticated diagnostics denied by real Admin
+PASS real Native version differs from isolated installed-version fixture
+PASS browser shows version mismatch cause and follow-up action
+PASS browser refresh confirms matching versions and ready samples
+PASS real Native without sample env is distinguished from missing files
+PASS browser identifies missing installed sample files
+PASS real Native empty catalog reports explicit registration action without writing
+PASS diagnostic UI omits credentials and internal paths
+PASS viewer cannot query local diagnostics or stop the service
+PASS no selected connection cannot expose local diagnostics

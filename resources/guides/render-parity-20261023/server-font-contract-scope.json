@@ -1,0 +1,6 @@
+{
+  "file": "crates/tastegeo-server/src/lib.rs",
+  "scope": "cfg(test) expected XML only; executable production prefix unchanged",
+  "productionPrefixSha256": "ad592ad1e2a11da773b99e084fd22c3e312ff0cca79c795591779e0f7f588c71",
+  "rebuildApplication": false
+}

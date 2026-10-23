@@ -1,0 +1,72 @@
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_crs-1c8p2htc8gwgv\s-hng52eaa9t-1u9q05e-working`
+
+warning: `tastegeo-crs` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_datastore_api-2ynrflwqez4b0\s-hng52efbkx-0u3d3wf-working`
+
+warning: `tastegeo-datastore-api` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_filter-3223s00wmfcgq\s-hng52ewdbz-09wqhvo-working`
+
+warning: `tastegeo-filter` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_style-1d4pd7lcpzf8a\s-hng52f6bjo-0y9rb1k-working`
+
+warning: `tastegeo-style` (lib) generated 1 warning
+   Compiling tastegeo-render v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-render)
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_render-1ilxgpam960px\s-hng6e2nn83-0dlgasj-working`
+
+warning: `tastegeo-render` (lib test) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.38s
+     Running unittests src\lib.rs (target\release-gate\debug\deps\tastegeo_render-71f16a2e8c1b1890.exe)
+
+running 50 tests
+test decimate::tests::spans_retain_turns_and_closed_ring_endpoints ... ok
+test tests::applies_deterministic_gamma_contrast ... ok
+test tests::creates_feature_major_deterministic_commands_for_active_rules ... ok
+test tests::coloured_soft_edges_use_java_premultiplied_rounding ... ok
+test tests::clips_crossing_line_and_counts_line_pixel_work ... ok
+test tests::antialiased_flat_strokes_include_geotools_half_pixel_adjustment ... ok
+test tests::component_identifier_is_stable ... ok
+test tests::applies_bounded_well_known_point_marks_and_rejects_unknown_mark ... ok
+test tests::composites_rgba_layers_in_order_with_bounded_work ... ok
+test tests::dashed_strokes_handle_odd_zero_fractional_and_invalid_arrays ... ok
+test tests::antialias_covers_fractional_line_edges_with_a_bounded_budget ... ok
+test tests::dashed_strokes_keep_gaps_and_phase_across_vertices_and_clipping ... ok
+test tests::dashed_strokes_restart_for_each_component_and_keep_wide_gaps ... ok
+test marks::tests::five_point_star_fill_matches_reference_shape ... ok
+test tests::dem_palette_matches_geoserver_native_grid_row_fixture ... ok
+test tests::enforces_scale_pixel_and_command_boundaries ... ok
+test tests::evaluates_rule_filter_before_emitting_commands ... ok
+test tests::fills_polygon_with_hole_and_enforces_work_limit ... ok
+test scanline::tests::sharp_miters_use_the_geotools_limit_instead_of_java_default ... ok
+test tests::graphic_stroke_repeats_marks_along_the_line ... ok
+test tests::map_reprojection_clamps_polar_latitude_but_rejects_invalid_longitude ... ok
+test tests::miter_round_and_bevel_joins_fill_the_vertex_without_double_opacity ... ok
+test tests::pixels_beyond_the_right_edge_never_wrap_into_the_next_row ... ok
+test tests::imported_property_labels_resolve_values_without_reinterpreting_literals ... ok
+test tests::raster_backend_rejects_invalid_bounds_and_pending_raster_symbolizer ... ok
+test tests::nested_country_label_chooses_real_names_and_abbreviations_without_flattening_xml ... ok
+test tests::polygons_fill_and_outline_only_what_the_style_asks_for ... ok
+test tests::reprojects_geometry_with_global_coordinate_and_domain_limits ... ok
+test tests::renders_bounded_raster_gray_rgb_colormap_and_nodata ... ok
+test tests::simplifies_lines_and_closed_rings_with_bounded_work ... ok
+test tests::rasterizes_with_alpha_and_encodes_deterministic_png ... ok
+test tests::sld_recode_and_conditional_size_are_evaluated_per_feature_and_legend_ink_is_omitted ... ok
+test tests::transparent_paints_keep_straight_rgb_through_repeated_compositing ... ok
+test tests::square_round_and_butt_caps_apply_to_line_and_dash_ends ... ok
+test tests::strokes_follow_their_width_and_paint_overlaps_once ... ok
+test tests::subpixel_polygon_edges_keep_area_and_point_marks_keep_their_stroke ... ok
+test tests::imported_boundary_sld_renders_dashes_at_each_scale ... ok
+test tests::retains_valid_original_when_simplification_invalidates_topology ... ok
+test tests::places_labels_deterministically_and_rejects_collisions ... ok
+test tests::graphic_fill_hatches_polygons_with_the_pattern_mark ... ok
+test text::tests::polygon_labels_use_an_inside_centroid_and_the_largest_component ... ok
+test scanline::tests::straight_fill_and_closed_miter_match_java_marlin_alpha ... ok
+test text::tests::equal_priority_label_collisions_prefer_the_last_inserted_feature ... ok
+test text::tests::halo_stays_behind_label_ink_and_displacement_moves_it_upward ... ok
+test text::tests::logical_serif_uses_reference_korean_face_and_keeps_explicit_dejavu ... ok
+test text::tests::outline_labels_anchor_to_visual_height_instead_of_font_line_metrics ... ok
+test text::tests::outline_labels_honor_size_unicode_and_a_bounded_budget ... ok
+test tests::solid_closed_strokes_join_the_seam_independently_of_the_first_vertex ... ok
+test text::tests::many_small_labels_use_glyph_area_budget_and_polygon_labels_need_a_fit ... ok
+test tests::diagonal_antialias_rejects_empty_boxes_without_losing_edge_samples ... ok
+
+test result: ok. 50 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
