@@ -2,6 +2,57 @@
 use super::{Catalog, GetMapPlan, LayerRenderInput, Value, WmsError};
 use tastegeo_geometry::{Coordinate, Geometry, GeometryLimits};
 
+/// Feature-info deliberately disables screen occupancy suppression. Shapefile
+/// readers still replace sub-pixel geometries by their envelope representation.
+pub(super) fn feature_info(
+    inputs: &mut [LayerRenderInput],
+    plan: &GetMapPlan,
+    catalog: &Catalog,
+    maximum: usize,
+) -> Result<(), WmsError> {
+    for input in inputs {
+        let Some(layer) = catalog.layers.get(&input.layer_name) else {
+            continue;
+        };
+        let Some(resource) = catalog.resources.get(&layer.resource) else {
+            continue;
+        };
+        let Some(store) = catalog.stores.get(&resource.store) else {
+            continue;
+        };
+        let tastegeo_catalog::StoreEndpoint::File { root } = &store.endpoint else {
+            continue;
+        };
+        let path = std::path::Path::new(root);
+        if !path
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("shp"))
+            && !resource
+                .native_name
+                .as_ref()
+                .is_some_and(|name| path.join(name).with_extension("shp").is_file())
+        {
+            continue;
+        }
+        let spans = super::map_generalization_spans(plan, input.source_crs);
+        let distance = spans[0].min(spans[1]);
+        if distance <= 0.0 {
+            continue;
+        }
+        let Some(attribute) = &input.schema.geometry_attribute else {
+            continue;
+        };
+        for feature in &mut input.features {
+            if let Some(Value::Geometry(geometry)) = feature.values.get_mut(attribute)
+                && let Some(replacement) = small_envelope(geometry, distance, maximum)?
+            {
+                *geometry = replacement;
+            }
+        }
+    }
+    Ok(())
+}
+
 pub(super) fn apply(
     inputs: &mut [LayerRenderInput],
     plan: &GetMapPlan,
@@ -179,6 +230,14 @@ fn split_dateline_hint(geometry: &Geometry, target: tastegeo_crs::CrsId) -> Opti
 /// Query/reader hints include half the largest symbol extent and an AA pixel.
 /// In-memory vertex generalization continues to use the original viewport.
 pub(super) fn rendering_buffer(style: &tastegeo_style::Style, scale: f64) -> f64 {
+    (symbol_extent(style, scale) / 2.0 + 1.0).round()
+}
+
+pub(super) fn feature_info_radius(style: &tastegeo_style::Style, scale: f64) -> f64 {
+    (symbol_extent(style, scale) / 2.0).floor().max(3.0)
+}
+
+fn symbol_extent(style: &tastegeo_style::Style, scale: f64) -> f64 {
     use tastegeo_style::{StyleParameter as P, SymbolizerKind as K};
     let mut extent = 0.0_f64;
     for symbolizer in style
@@ -227,7 +286,7 @@ pub(super) fn rendering_buffer(style: &tastegeo_style::Style, scale: f64) -> f64
         };
         extent = extent.max(symbol);
     }
-    (extent / 2.0 + 1.0).round()
+    extent
 }
 
 fn opaque_style(style: &tastegeo_style::Style, scale: f64) -> bool {

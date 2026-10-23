@@ -682,21 +682,14 @@ impl GeoTiffStore {
         if query.resampling == ResamplingMethod::NearestWarp {
             return Ok(self.overviews[0]);
         }
-        let minimum_factor = if query.resampling == ResamplingMethod::NearestGrid {
-            2.0
-        } else {
-            1.0
-        };
         Ok(self
             .overviews
             .iter()
             .rev()
             .copied()
             .find(|overview| {
-                f64::from(overview.width) * fraction_x + 1.0e-9
-                    >= minimum_factor * f64::from(query.width)
-                    && f64::from(overview.height) * fraction_y + 1.0e-9
-                        >= minimum_factor * f64::from(query.height)
+                f64::from(overview.width) * fraction_x + 1.0e-9 >= f64::from(query.width)
+                    && f64::from(overview.height) * fraction_y + 1.0e-9 >= f64::from(query.height)
             })
             .unwrap_or(self.overviews[0]))
     }
@@ -771,6 +764,22 @@ fn discover_overviews<R: Read + Seek>(
 
 #[async_trait]
 impl RasterStore for GeoTiffStore {
+    async fn coverage_overviews(
+        &self,
+        context: &QueryContext,
+        name: &str,
+    ) -> Result<Vec<[u32; 2]>, StoreError> {
+        cancelled(context)?;
+        if name != self.schema.name {
+            return Err(StoreError::TypeNotFound);
+        }
+        Ok(self
+            .overviews
+            .iter()
+            .skip(1)
+            .map(|o| [o.width, o.height])
+            .collect())
+    }
     fn capabilities(&self) -> Capabilities {
         Capabilities::new([
             Capability::RasterWindow,
@@ -2113,6 +2122,7 @@ mod tests {
     }
 
     #[tokio::test]
+    #[allow(clippy::too_many_lines)] // One multi-IFD fixture checks both reader policies.
     async fn selects_coarsest_overview_that_meets_requested_resolution() {
         let directory = tempdir().unwrap();
         let path = directory.path().join("overview.tif");
@@ -2145,6 +2155,43 @@ mod tests {
         }
         let store = GeoTiffStore::open(&path, "overview", 4096).unwrap();
         assert_eq!(store.overviews.len(), 2);
+        // The grid-aligned read uses a real overview when its resolution is
+        // sufficient. Re-decimating the full image loses precomputed colours.
+        let overview_context = QueryContext::new("grid-overview", 0).with_max_pixels(4);
+        assert_eq!(
+            store
+                .coverage_overviews(&overview_context, "overview")
+                .await
+                .unwrap(),
+            vec![[2, 2]]
+        );
+        assert_eq!(
+            store.coverage_overviews(&overview_context, "missing").await,
+            Err(StoreError::TypeNotFound)
+        );
+        let grid_query = RasterQuery {
+            coverage_name: "overview".into(),
+            envelope: store.schema.envelope,
+            crs: store.schema.crs,
+            width: 2,
+            height: 2,
+            bands: vec![0, 1, 2],
+            resampling: ResamplingMethod::NearestGrid,
+        };
+        let grid_chunks = store
+            .query_raster(&overview_context, grid_query)
+            .await
+            .unwrap()
+            .try_collect::<Vec<_>>()
+            .await
+            .unwrap();
+        assert_eq!(
+            grid_chunks
+                .iter()
+                .map(|c| c.data.clone())
+                .collect::<Vec<_>>(),
+            vec![vec![0; 4], vec![255; 4], vec![0; 4]]
+        );
         let context = QueryContext::new("overview", 0).with_max_pixels(1);
         let query = RasterQuery {
             coverage_name: "overview".into(),

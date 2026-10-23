@@ -49,7 +49,7 @@ export function ServerSwitcher({ status, compact = false }: { status: ServerStat
         <ChevronDown size={13} aria-hidden="true" className="text-muted" />
       </button>
       {open ? (
-        <div role="listbox" aria-label={t('연결 고르기')} className="absolute right-0 top-[calc(100%+6px)] z-40 w-[min(26rem,calc(100vw-24px))] border border-line bg-[var(--bg-panel)] py-1 text-[13px] shadow-[var(--shadow-deep)]">
+        <div role="listbox" aria-label={t('연결 고르기')} className={`${compact ? 'fixed left-3 right-3 top-[calc(3.5rem+env(safe-area-inset-top)+6px)]' : 'absolute right-0 top-[calc(100%+6px)] w-[min(26rem,calc(100vw-24px))]'} z-40 border border-line bg-[var(--bg-panel)] py-1 text-[13px] shadow-[var(--shadow-deep)]`}>
           <p className="px-3 pb-1 pt-2 text-[11px] font-semibold tracking-[0.08em] text-muted">{t('연결')}</p>
           {servers.servers.map((one) => {
             const chosen = one.id === servers.activeId;

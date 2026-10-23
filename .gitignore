@@ -187,8 +187,15 @@ hs_err_pid*.log
 !/resources/guides/render-parity-continuation-20261022/**
 !/resources/guides/render-parity-20261023/
 !/resources/guides/render-parity-20261023/**
+!/resources/guides/map-interaction-20261023/
+!/resources/guides/map-interaction-20261023/**
+/resources/guides/map-interaction-20261023/__pycache__/
 
 # Pinned portable FreeType sources and build-script correction.
 !/resources/vendor/
 !/resources/vendor/freetype-sys/
 !/resources/vendor/freetype-sys/**
+
+# Admin header menu layering regression evidence.
+!/resources/guides/header-dropdown-20261023/
+!/resources/guides/header-dropdown-20261023/**

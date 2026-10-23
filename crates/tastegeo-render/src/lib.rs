@@ -13,6 +13,7 @@ use tastegeo_style::{
 };
 use thiserror::Error;
 
+mod aliased;
 mod curves;
 mod decimate;
 mod draw_clip;
@@ -149,10 +150,12 @@ pub fn build_plan(
                     .is_none_or(|maximum| viewport.scale_denominator < maximum)
         })
         .collect();
-    let mut commands = Vec::new();
+    let mut commands = Vec::<DrawCommand>::new();
+    let mut polygon_labels = std::collections::BTreeMap::new();
+    let mut command_count = 0;
     for feature in features {
         let mut previous_rule_matched = false;
-        for rule in &active {
+        for (rule_index, rule) in active.iter().enumerate() {
             if rule.else_filter && previous_rule_matched {
                 continue;
             }
@@ -169,11 +172,11 @@ pub fn build_plan(
                 continue;
             }
             previous_rule_matched = true;
-            for symbolizer in &rule.symbolizers {
+            for (symbolizer_index, symbolizer) in rule.symbolizers.iter().enumerate() {
                 if symbolizer.parameters.contains(&StyleParameter::LegendOnly) {
                     continue;
                 }
-                if commands.len() == limits.max_commands {
+                if command_count == limits.max_commands {
                     return Err(RenderError::CommandLimit);
                 }
                 let parameters: Vec<_> = symbolizer
@@ -191,16 +194,58 @@ pub fn build_plan(
                 {
                     continue;
                 }
-                commands.push(DrawCommand {
+                let command = DrawCommand {
                     feature_id: feature.feature.id.clone(),
                     geometry: feature.geometry.clone(),
                     symbolizer: symbolizer.kind,
                     parameters,
-                });
+                };
+                command_count += 1;
+                append_polygon_label(
+                    command,
+                    (rule_index, symbolizer_index),
+                    &mut polygon_labels,
+                    &mut commands,
+                );
             }
         }
     }
     Ok(RenderPlan { viewport, commands })
+}
+
+// Group within one build-plan call and one text symbolizer only. Never merge
+// similarly named labels from another layer or symbolizer.
+fn append_polygon_label(
+    command: DrawCommand,
+    identity: (usize, usize),
+    groups: &mut std::collections::BTreeMap<(usize, usize, String), usize>,
+    commands: &mut Vec<DrawCommand>,
+) {
+    if command.symbolizer == SymbolizerKind::Text
+        && geometry_dimension(&command.geometry) == Some(2)
+        && command
+            .parameters
+            .contains(&StyleParameter::LabelGroup(true))
+        && let Some(label) = command.parameters.iter().find_map(|p| match p {
+            StyleParameter::Label(text) => Some(text.clone()),
+            _ => None,
+        })
+    {
+        let index = *groups
+            .entry((identity.0, identity.1, label))
+            .or_insert(commands.len());
+        if let Some(existing) = commands.get_mut(index) {
+            match &mut existing.geometry {
+                Geometry::GeometryCollection(parts) => parts.push(command.geometry),
+                geometry => {
+                    *geometry =
+                        Geometry::GeometryCollection(vec![geometry.clone(), command.geometry]);
+                }
+            }
+            return;
+        }
+    }
+    commands.push(command);
 }
 
 fn property_text(feature: &Feature, property: &str) -> Option<String> {
@@ -2384,7 +2429,7 @@ fn stroke_command(
             _ => None,
         })
         .unwrap_or(StrokeLineJoin::Miter);
-    if !limits.antialias && width <= 1.5 && dash.is_none() {
+    if !limits.antialias && width <= 1.0 && dash.is_none() {
         return draw_lines(
             buffer,
             viewport,
@@ -2903,6 +2948,7 @@ fn stroke_marks(
     result
 }
 
+#[allow(clippy::cast_possible_truncation)]
 fn draw_lines(
     buffer: &mut [u8],
     viewport: Viewport,
@@ -2918,11 +2964,12 @@ fn draw_lines(
             return;
         }
         for pair in line.windows(2) {
-            let segment = clip_segment(
-                project_unclipped(&pair[0], viewport, world),
-                project_unclipped(&pair[1], viewport, world),
-                viewport,
-            );
+            let segment = aliased::endpoints(
+                project_float(&pair[0], viewport, world),
+                project_float(&pair[1], viewport, world),
+                [viewport.width, viewport.height],
+            )
+            .and_then(|(a, b)| clip_segment(a, b, viewport));
             if let Some((start, end)) = segment {
                 result = bresenham(
                     buffer,
@@ -3508,6 +3555,54 @@ mod tests {
         assert_eq!(
             apply_raster_contrast(source, Some(RasterContrastEnhancement::Normalize)).unwrap(),
             source
+        );
+    }
+
+    #[test]
+    fn polygon_label_groups_preserve_symbolizer_identity_and_work_limits() {
+        let style = tastegeo_style::parse_sld(
+            br#"<StyledLayerDescriptor><Rule><TextSymbolizer><Label><Literal>same</Literal></Label><VendorOption name="group">true</VendorOption></TextSymbolizer><TextSymbolizer><Label><Literal>same</Literal></Label><VendorOption name="group">true</VendorOption></TextSymbolizer></Rule></StyledLayerDescriptor>"#,
+            tastegeo_style::ParseLimits::default(),
+        ).unwrap();
+        let features: Vec<_> = ["one", "two"]
+            .into_iter()
+            .map(|id| {
+                let mut item = feature(id);
+                item.geometry = Geometry::Polygon(vec![vec![
+                    Coordinate::xy(0.0, 0.0),
+                    Coordinate::xy(4.0, 0.0),
+                    Coordinate::xy(0.0, 4.0),
+                    Coordinate::xy(0.0, 0.0),
+                ]]);
+                item
+            })
+            .collect();
+        let viewport = Viewport {
+            width: 100,
+            height: 100,
+            scale_denominator: 1.0,
+        };
+        let limits = RenderLimits {
+            max_pixels: 10_000,
+            max_commands: 4,
+        };
+        let plan = build_plan(&style, &schema(), features.clone(), viewport, limits).unwrap();
+        assert_eq!(plan.commands.len(), 2);
+        assert!(plan.commands.iter().all(
+            |c| matches!(&c.geometry, Geometry::GeometryCollection(parts) if parts.len() == 2)
+        ));
+        assert_eq!(
+            build_plan(
+                &style,
+                &schema(),
+                features,
+                viewport,
+                RenderLimits {
+                    max_commands: 3,
+                    ..limits
+                }
+            ),
+            Err(RenderError::CommandLimit)
         );
     }
 

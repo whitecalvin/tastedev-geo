@@ -34809,6 +34809,7 @@ mod tests {
                 pixel_y: 50,
                 feature_count: 1,
                 buffer: 0,
+                automatic_buffer: true,
                 property_names: Vec::new(),
             },
             std::slice::from_ref(&raster_resource.name),

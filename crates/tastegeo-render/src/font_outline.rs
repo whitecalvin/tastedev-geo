@@ -18,6 +18,91 @@ pub(super) struct Layout {
     pub width: f32,
     pub visual_min: f32,
     pub visual_max: f32,
+    pub lines: Vec<[f32; 4]>,
+}
+
+/// Wrap at word boundaries in device pixels and center each line within the
+/// common logical advance. Keep the single-line shaping path unchanged.
+#[allow(
+    clippy::too_many_arguments,
+    clippy::cast_precision_loss,
+    clippy::cast_possible_truncation
+)]
+pub(super) fn wrapped_layout(
+    face: &freetype::Face<&'static [u8]>,
+    bytes: &'static [u8],
+    index: u32,
+    size: f64,
+    text: &str,
+    spacing: f32,
+    wrap: f64,
+) -> Result<Layout, RenderError> {
+    let whole = layout(face, bytes, index, size, text, spacing)?;
+    if wrap <= 0.0 || f64::from(whole.width) <= wrap {
+        return Ok(whole);
+    }
+    let mut lines = Vec::new();
+    let mut line = String::new();
+    for word in text.split_whitespace() {
+        let candidate = if line.is_empty() {
+            word.to_owned()
+        } else {
+            format!("{line} {word}")
+        };
+        let shaped = layout(face, bytes, index, size, &candidate, spacing)?;
+        if !line.is_empty() && f64::from(shaped.width) > wrap {
+            lines.push(layout(face, bytes, index, size, &line, spacing)?);
+            word.clone_into(&mut line);
+        } else {
+            line = candidate;
+        }
+    }
+    if !line.is_empty() {
+        lines.push(layout(face, bytes, index, size, &line, spacing)?);
+    }
+    if lines.len() <= 1 {
+        return Ok(whole);
+    }
+    let font = rustybuzz::Face::from_slice(bytes, index).ok_or(RenderError::InvalidLabel)?;
+    let descent = (f64::from(-font.descender() + font.line_gap()) * size
+        / f64::from(font.units_per_em())) as f32;
+    let width = lines.iter().map(|line| line.width).fold(0.0_f32, f32::max);
+    let mut result = Layout {
+        glyphs: Vec::new(),
+        width,
+        visual_min: f32::INFINITY,
+        visual_max: f32::NEG_INFINITY,
+        lines: Vec::new(),
+    };
+    let mut baseline = 0.0;
+    let mut bounds_y = 0.0;
+    for (row, mut line) in lines.into_iter().enumerate() {
+        let height = line.visual_max - line.visual_min;
+        let offset_y = height + descent;
+        if row == 0 {
+            result.visual_min = line.visual_min;
+            result.visual_max = line.visual_max;
+            bounds_y = line.visual_min + offset_y;
+        } else {
+            baseline += offset_y;
+            result.visual_min = result.visual_min.min(bounds_y);
+            result.visual_max = result.visual_max.max(bounds_y + height);
+            bounds_y += offset_y;
+        }
+        let offset = (width - line.width) / 2.0;
+        for glyph in &mut line.glyphs {
+            glyph.x += offset;
+            glyph.y -= baseline;
+        }
+        result.lines.push([
+            offset,
+            line.visual_min + baseline,
+            offset + line.width,
+            line.visual_max + baseline,
+        ]);
+        result.glyphs.extend(line.glyphs);
+    }
+    Ok(result)
 }
 #[allow(clippy::cast_precision_loss, clippy::cast_possible_truncation)]
 pub(super) fn layout(
@@ -75,6 +160,7 @@ pub(super) fn layout(
         width: cursor.0,
         visual_min,
         visual_max,
+        lines: vec![[0.0, visual_min, cursor.0, visual_max]],
     })
 }
 

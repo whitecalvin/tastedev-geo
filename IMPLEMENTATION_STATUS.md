@@ -1,6 +1,18 @@
 # TasteGeo implementation status
 
-## Current render parity — 2026-10-23
+## Header dropdown layering — 2026-10-23
+
+**DEV_BROWSER_VERIFIED** · main `9049526` + 미커밋 변경. 상단 메뉴 잘림·본문 뒤 겹침과 모바일 연결·공지 메뉴의 화면 밖 배치를 수정했습니다. 실제 샘플 지도 위 1600/1100/390px·양 테마 16건, 원래 잘림 재현, 연결 관리 이동, Esc/바깥 클릭, pageerror 0을 확인했습니다. Admin 단위 고유 310 PASS(샌드박스 rename 실패 13건만 재개), 전체 lint 및 변경 파일 lint, 최종 production build/TypeScript PASS. Native·기존 지도 검증은 변경하지 않았고 GeoServer 동등성 미완료 17개 상태는 유지합니다. 운영 배포·패키지·설치 시험 없음. [근거와 제한](resources/guides/header-dropdown-20261023/RESULT.ko.md).
+
+## Current map interaction parity — 2026-10-23
+
+**INTERACTION_VERIFIED_PARITY_OPEN** · 0.2.22 · main `9049526bf440d113571c5b8e809394bdf8b5e8a0` + 미커밋 수정, candidate16. 고정 지도 33/33과 유효 조회 110/110이 일치합니다. 확장 지도는 91/108로 **17개 미완료**이며 전체 GeoServer 동등성 게이트는 실패입니다. 제품 유효 234/251, 기존 성공 보존 234/234, `--product-strict` 종료 1 / `--preservation-strict` 종료 0입니다. 양쪽 투영 예외 8개와 TIFF IFD가 다른 이전 환경 대조를 성공 수와 분리합니다.
+
+실제 Admin 두 연결의 국가·점선·Arc_Sample 30개 조작, 지도 12쌍 RGB·알파 0, 조회 3쌍 의미 일치, pageerror 0을 최종 실행 파일에서 확인했습니다. 두 단계 래스터 여백·WarpGrid 범위·확대 분기, 조회 캔버스의 작은 형상·pure stroke·날짜변경선, 폴리곤 라벨 묶음·여러 줄 기준선을 수정했습니다. Arc/Img 확대는 일치하고 DEM·라벨 차이는 줄었으나 Pk 확대 등 잔여 차이는 해결로 표시하지 않습니다.
+
+Rust 영향 범위 Debug/Release 각 고유 470 PASS·기존 8 ignored, Clippy/fmt·Native Release build PASS. 최종 WMS/Server325를 갱신하고 입력 SHA가 같은 상위145개를 재사용했습니다. Admin 기존 standalone의 기능 검증 재사용이며 버전 메타데이터 차이를 기록했습니다. 원본·Native 복사·pristine 샘플242개 SHA 보존, 소유 runtime/브라우저 종료, 패키지·설치 시험·운영 배포·커밋/푸시 없음. [상세 결과·미완료 목록](resources/guides/map-interaction-20261023/RESULT.ko.md), [입력과 검사 SHA](resources/guides/map-interaction-20261023/input-manifest.json), [재개 checkpoint](resources/guides/map-interaction-20261023/checkpoint.json). 아래 기록은 당시 범위로 보존합니다.
+
+## Historical fixed-sample render parity — 2026-10-23
 
 **SCOPED_RENDER_PARITY_VERIFIED** · 0.2.22 · `59f9b1fe` + 미커밋 소스. 최종 격리 Release HTTP에서 **지도 33/33개 보이는 원본 RGB·알파 0 차이**, GetFeatureInfo 60개 의미 일치, Img_Sample 640×480 포함 추가 래스터 4개 full RGBA 0 차이입니다. 기존 기준 투영 예외 4개는 제외합니다. 극지 교차 링 순서·Shapefile 화면 치환·얇은 면·단일 MultiPolygon 구멍·글꼴 고정 소수점 간격을 보정했습니다.
 

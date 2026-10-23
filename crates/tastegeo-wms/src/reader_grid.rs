@@ -1,9 +1,56 @@
 //! Separate on-disk decimation coordinates from the rescaled coverage grid.
 use super::{CoverageSchema, RasterQuery, ResamplingMethod, WmsError, world_image};
 
+pub(super) fn overview_schema(
+    output: &RasterQuery,
+    schema: &CoverageSchema,
+    overviews: &[[u32; 2]],
+) -> Result<CoverageSchema, WmsError> {
+    if overviews.len() > 63
+        || overviews
+            .iter()
+            .any(|s| s[0] == 0 || s[1] == 0 || s[0] > schema.width || s[1] > schema.height)
+    {
+        return Err(WmsError::InvalidLayerInput);
+    }
+    let factors = world_image::read_factors(output, schema);
+    let target = [
+        (schema.width / factors[0]).max(1),
+        (schema.height / factors[1]).max(1),
+    ];
+    let mut result = schema.clone();
+    if let Some(size) = overviews
+        .iter()
+        .filter(|s| s[0] >= target[0] && s[1] >= target[1])
+        .min_by_key(|s| u64::from(s[0]) * u64::from(s[1]))
+    {
+        result.width = size[0];
+        result.height = size[1];
+    }
+    Ok(result)
+}
+
 /// Exact reprojection into the decoded grid, with JAI's final float coordinates.
 #[allow(clippy::cast_possible_truncation)]
+#[cfg(test)]
 pub(super) fn coordinates(
+    output: &RasterQuery,
+    schema: &CoverageSchema,
+) -> Result<Vec<super::Coordinate>, WmsError> {
+    exact_coordinates(output, schema)
+}
+
+pub(super) fn window_coordinates(
+    output: &RasterQuery,
+    schema: &CoverageSchema,
+    window: &RasterQuery,
+) -> Result<Vec<super::Coordinate>, WmsError> {
+    world_image::logical_coordinates_for_window(output, schema, window)
+}
+
+#[cfg(test)]
+#[allow(clippy::cast_possible_truncation)]
+fn exact_coordinates(
     output: &RasterQuery,
     schema: &CoverageSchema,
 ) -> Result<Vec<super::Coordinate>, WmsError> {
@@ -130,6 +177,61 @@ mod tests {
     use super::*;
     use tastegeo_crs::CrsId;
     use tastegeo_geometry::Envelope;
+
+    #[test]
+    fn cropped_dem_uses_the_reference_bounded_affine_cells() {
+        let schema = CoverageSchema {
+            name: "dem".into(),
+            crs: CrsId::Epsg(26713),
+            envelope: Envelope::new(589_980.0, 4_913_700.0, 609_000.0, 4_928_010.0),
+            width: 634,
+            height: 477,
+            bands: vec![tastegeo_datastore_api::RasterBand {
+                name: "gray".into(),
+                data_type: tastegeo_datastore_api::RasterDataType::UInt8,
+                no_data: None,
+            }],
+        };
+        let output = RasterQuery {
+            coverage_name: "dem".into(),
+            crs: CrsId::Epsg(3857),
+            envelope: Envelope::new(
+                -11_556_150.601_871_373,
+                5_528_031.289_100_731,
+                -11_542_698.775_520_58,
+                5_538_275.166_314_595,
+            ),
+            width: 320,
+            height: 240,
+            bands: vec![0],
+            resampling: ResamplingMethod::Nearest,
+        };
+        let window = RasterQuery {
+            envelope: Envelope::new(594_030.0, 4_916_490.0, 605_010.0, 4_925_190.0),
+            crs: schema.crs,
+            width: 366,
+            height: 290,
+            ..output.clone()
+        };
+        let points = window_coordinates(&output, &schema, &window).unwrap();
+        for (x, y, column, row) in [
+            (0, 0, 155, 120),
+            (319, 0, 474, 115),
+            (0, 239, 159, 362),
+            (319, 239, 478, 357),
+            (160, 120, 317, 239),
+        ] {
+            let p = points[y * 320 + x];
+            assert!(
+                ((p.x - 589_980.0) / 30.0 - (f64::from(column) + 0.5)).abs() < 1e-7,
+                "{x},{y}: {p:?}"
+            );
+            assert!(
+                ((4_928_010.0 - p.y) / 30.0 - (f64::from(row) + 0.5)).abs() < 1e-7,
+                "{x},{y}: {p:?}"
+            );
+        }
+    }
 
     #[test]
     fn projected_nearest_cells_match_geotools_warp_adapter_float_coordinates() {

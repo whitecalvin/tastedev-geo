@@ -2550,6 +2550,15 @@ impl Transaction for RoutedTransaction {
     reason = "async-trait generates must_use on boxed Future methods"
 )]
 pub trait RasterStore: Send + Sync {
+    /// Embedded reduced image dimensions, coarsest selection remains a reader policy.
+    /// Empty means the reader exposes only the original grid.
+    async fn coverage_overviews(
+        &self,
+        _context: &QueryContext,
+        _name: &str,
+    ) -> Result<Vec<[u32; 2]>, StoreError> {
+        Ok(Vec::new())
+    }
     /// Opaque coverage mask synthesized by an RGB image mosaic for valid samples.
     fn generated_alpha_band(&self, _coverage_name: &str) -> Option<String> {
         None
@@ -2727,6 +2736,18 @@ impl RasterStore for RoutedRasterStore {
         route
             .store
             .coverage_dimensions(context, &route.native_coverage)
+            .await
+    }
+
+    async fn coverage_overviews(
+        &self,
+        context: &QueryContext,
+        name: &str,
+    ) -> Result<Vec<[u32; 2]>, StoreError> {
+        let route = self.routes.get(name).ok_or(StoreError::TypeNotFound)?;
+        route
+            .store
+            .coverage_overviews(context, &route.native_coverage)
             .await
     }
 
@@ -3927,6 +3948,16 @@ mod tests {
 
     #[async_trait]
     impl RasterStore for MockRasterStore {
+        async fn coverage_overviews(
+            &self,
+            _context: &QueryContext,
+            name: &str,
+        ) -> Result<Vec<[u32; 2]>, StoreError> {
+            if name != self.name {
+                return Err(StoreError::TypeNotFound);
+            }
+            Ok(vec![[1, 1]])
+        }
         fn capabilities(&self) -> Capabilities {
             Capabilities::new([
                 Capability::Streaming,
@@ -4026,6 +4057,17 @@ mod tests {
         let schemas = routed.coverage_types(&context).await.unwrap();
         assert_eq!(schemas[0].name, "demo:first");
         assert_eq!(schemas[1].name, "demo:second");
+        assert_eq!(
+            routed
+                .coverage_overviews(&context, "demo:second")
+                .await
+                .unwrap(),
+            vec![[1, 1]]
+        );
+        assert_eq!(
+            routed.coverage_overviews(&context, "missing").await,
+            Err(StoreError::TypeNotFound)
+        );
         let mut query = raster_query();
         query.coverage_name = "demo:second".into();
         let mut stream = routed.query_raster(&context, query).await.unwrap();

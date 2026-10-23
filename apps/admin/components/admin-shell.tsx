@@ -218,7 +218,7 @@ function Shell({ children, user }: Omit<Props, 'initialServers'>) {
         <LogoutButton variant="top" />
       </header>
 
-      <header className="sticky top-0 z-20 border-b border-line bg-[var(--bg-deep)] pt-[env(safe-area-inset-top)] lg:hidden">
+      <header className="sticky top-0 z-40 border-b border-line bg-[var(--bg-deep)] pt-[env(safe-area-inset-top)] lg:hidden">
         <div className="flex h-14 items-center gap-3 px-4">
           <Link href="/admin/dashboard" aria-label={t('TASTEGEO Admin 대시보드')} className="shrink-0">
             {/* eslint-disable-next-line @next/next/no-img-element -- 정적 브랜드 이미지 */}

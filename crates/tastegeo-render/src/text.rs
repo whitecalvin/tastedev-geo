@@ -1,6 +1,6 @@
 //! Bounded, embedded outline fonts for SLD text. No host font discovery or network reads.
 use ab_glyph::{Font, FontRef, ScaleFont};
-use geo::{Area, Centroid, Contains, InteriorPoint};
+use geo::{Area, BoundingRect, Centroid, Contains};
 
 use super::{
     DrawCommand, Envelope, RasterLimits, RenderError, RenderPlan, StyleParameter, SymbolizerKind,
@@ -100,6 +100,7 @@ pub(super) fn draw(
         let mut goodness = 0.5;
         let mut spacing = 0.0;
         let mut space_around = 0.0;
+        let mut wrap = 0.0;
         let (mut size, mut ax, mut ay, mut dx, mut dy, mut halo) = (10.0, 0.0, 0.5, 0.0, 0.0, 0.0);
         let mut halo_ink = ([255, 255, 255], 255);
         for parameter in &command.parameters {
@@ -108,6 +109,7 @@ pub(super) fn draw(
                 StyleParameter::LabelGoodnessOfFit(value) => goodness = *value,
                 StyleParameter::LabelCharSpacing(value) => spacing = *value,
                 StyleParameter::LabelSpaceAround(value) => space_around = *value,
+                StyleParameter::LabelAutoWrap(value) => wrap = *value,
                 StyleParameter::Size(value) => size = *value,
                 StyleParameter::TextAnchorX(value) => ax = *value,
                 StyleParameter::TextAnchorY(value) => ay = *value,
@@ -137,6 +139,8 @@ pub(super) fn draw(
             || !(-64.0..=64.0).contains(&spacing)
             || !(-1.0..=1024.0).contains(&space_around)
             || !(0.0..=64.0).contains(&halo)
+            || !wrap.is_finite()
+            || !(0.0..=16_384.0).contains(&wrap)
         {
             return Err(RenderError::InvalidLabel);
         }
@@ -149,8 +153,15 @@ pub(super) fn draw(
             .map_err(|_| RenderError::InvalidLabel)?;
         face.set_char_size(0, (size * 64.0).round() as isize, 72, 72)
             .map_err(|_| RenderError::InvalidLabel)?;
-        let layout =
-            super::font_outline::layout(&face, bytes, face_index, size, text, spacing as f32)?;
+        let layout = super::font_outline::wrapped_layout(
+            &face,
+            bytes,
+            face_index,
+            size,
+            text,
+            spacing as f32,
+            wrap,
+        )?;
         let font = font(command)?;
         let em = font.units_per_em().ok_or(RenderError::InvalidLabel)?;
         let scaled = font.as_scaled(size as f32 * font.height_unscaled() / em);
@@ -196,13 +207,16 @@ pub(super) fn draw(
             f64::midpoint(envelope.min_x, envelope.max_x),
             f64::midpoint(envelope.min_y, envelope.max_y),
         );
-        let center = polygon
-            .as_ref()
-            .and_then(label_polygon)
-            .and_then(label_anchor)
-            .map_or(center, |point| {
-                tastegeo_geometry::Coordinate::xy(point.x(), point.y())
-            });
+        let center = if let Some(polygon) = polygon.as_ref().and_then(label_polygon) {
+            let step = (world.max_x - world.min_x) / f64::from(plan.viewport.width) * 5.0;
+            let Some(point) = label_anchor(polygon, step, operations, limits.max_pixel_operations)?
+            else {
+                continue;
+            };
+            tastegeo_geometry::Coordinate::xy(point.x(), point.y())
+        } else {
+            center
+        };
         let (cx, cy) = project_float(&center, plan.viewport, world);
         let width = layout.width;
         let x = cx + dx - ax * f64::from(width);
@@ -213,7 +227,36 @@ pub(super) fn draw(
         // GeoTools uses logical horizontal advance but the glyphs' visual
         // vertical bounds for anchoring, fit checks, and collision rectangles.
         let height = visual_max - visual_min;
-        let baseline = cy - dy + ay * f64::from(height);
+        let anchor_height = if ay <= 0.0 {
+            layout
+                .lines
+                .last()
+                .map(|line| f64::from(line[3] - line[1]))
+                .unwrap_or_default()
+        } else if ay >= 1.0 {
+            layout
+                .lines
+                .first()
+                .map(|line| f64::from(line[3] - line[1]))
+                .unwrap_or_default()
+        } else {
+            #[allow(clippy::cast_precision_loss)]
+            {
+                layout
+                    .lines
+                    .iter()
+                    .map(|line| f64::from(line[3] - line[1]))
+                    .sum::<f64>()
+                    / layout.lines.len() as f64
+            }
+        };
+        let baseline = cy - dy
+            + ay * f64::from(height)
+            + if layout.lines.len() > 1 {
+                anchor_height - f64::from(height)
+            } else {
+                0.0
+            };
         let exact_bounds = [
             x - halo,
             (baseline + f64::from(visual_min)) - halo,
@@ -252,25 +295,33 @@ pub(super) fn draw(
         {
             continue;
         }
-        if let Some(polygon) = &polygon {
-            // GeoTools goodnessOfFit samples ten points along each label line.
-            let py = f64::midpoint(
-                baseline + f64::from(visual_min),
-                baseline + f64::from(visual_max),
-            );
-            let hits = (1..=10)
-                .filter(|sample| {
-                    let px = x + f64::from(width) * f64::from(*sample) / 11.0;
-                    polygon.contains(&geo::Point::new(
-                        world.min_x
-                            + px / f64::from(plan.viewport.width) * (world.max_x - world.min_x),
-                        world.max_y
-                            - py / f64::from(plan.viewport.height) * (world.max_y - world.min_y),
-                    ))
+        if let Some(polygon) = polygon.as_ref().and_then(label_polygon) {
+            // Sample a common label rectangle, including spaces between lines.
+            let hits = (1..=layout.lines.len())
+                .map(|row| {
+                    #[allow(clippy::cast_precision_loss)]
+                    let fraction = row as f64 / (layout.lines.len() + 1) as f64;
+                    let py = baseline + f64::from(visual_min) - halo.round()
+                        + (f64::from(height) + 2.0 * halo.round()) * fraction;
+                    (1..=10)
+                        .filter(|sample| {
+                            let px = x - halo.round()
+                                + (f64::from(width) + 2.0 * halo.round()) * f64::from(*sample)
+                                    / 11.0;
+                            polygon.contains(&geo::Point::new(
+                                world.min_x
+                                    + px / f64::from(plan.viewport.width)
+                                        * (world.max_x - world.min_x),
+                                world.max_y
+                                    - py / f64::from(plan.viewport.height)
+                                        * (world.max_y - world.min_y),
+                            ))
+                        })
+                        .count()
                 })
-                .count();
+                .sum::<usize>();
             #[allow(clippy::cast_precision_loss)]
-            if (hits as f64) / 10.0 < goodness {
+            if (hits as f64) / (10.0 * layout.lines.len() as f64) < goodness {
                 continue;
             }
         }
@@ -370,13 +421,56 @@ fn label_polygon(geometry: &geo::Geometry) -> Option<&geo::Polygon> {
     }
 }
 
-fn label_anchor(polygon: &geo::Polygon) -> Option<geo::Point> {
-    // GeoTools starts with the centroid of the largest polygon. An interior
-    // point is a fallback for concavities and holes, not the default label anchor.
-    polygon
-        .centroid()
-        .filter(|point| polygon.contains(point))
-        .or_else(|| polygon.interior_point())
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+fn label_anchor(
+    polygon: &geo::Polygon,
+    step: f64,
+    operations: &mut u64,
+    limit: u64,
+) -> Result<Option<geo::Point>, RenderError> {
+    let Some(center) = polygon.centroid() else {
+        return Ok(None);
+    };
+    if polygon.contains(&center) {
+        return Ok(Some(center));
+    }
+    let Some(bounds) = polygon.bounding_rect() else {
+        return Ok(None);
+    };
+    if !step.is_finite() || step <= 0.0 {
+        return Ok(None);
+    }
+    let samples = (bounds.width() / step).round();
+    if !samples.is_finite() || samples > 16_384.0 {
+        return Err(RenderError::WorkLimit);
+    }
+    let coordinates =
+        polygon.exterior().0.len() + polygon.interiors().iter().map(|r| r.0.len()).sum::<usize>();
+    *operations = operations.saturating_add(
+        (samples as u64).saturating_mul(u64::try_from(coordinates).unwrap_or(u64::MAX)),
+    );
+    if *operations > limit {
+        return Err(RenderError::WorkLimit);
+    }
+    let (mut run, mut best, mut end) = (0_u32, 0_u32, None);
+    for index in 0..samples as u32 {
+        let point = geo::Point::new(bounds.min().x + f64::from(index) * step, center.y());
+        if polygon.contains(&point) {
+            run += 1;
+            if run > best {
+                best = run;
+                end = Some(index);
+            }
+        } else {
+            run = 0;
+        }
+    }
+    Ok(end.map(|end| {
+        geo::Point::new(
+            bounds.min().x + f64::from(end - best / 2) * step,
+            center.y(),
+        )
+    }))
 }
 
 struct TextFrame {
@@ -1172,14 +1266,121 @@ mod tests {
     }
 
     #[test]
+    fn wrapped_labels_fit_a_viewport_that_rejects_the_single_line() {
+        let mut plan = RenderPlan {
+            viewport: Viewport {
+                width: 120,
+                height: 80,
+                scale_denominator: 1.0,
+            },
+            commands: vec![DrawCommand {
+                feature_id: "wrapped".into(),
+                geometry: Geometry::Point(Some(Coordinate::xy(60.0, 40.0))),
+                symbolizer: SymbolizerKind::Text,
+                parameters: vec![
+                    StyleParameter::Label("Upper New York Bay".into()),
+                    StyleParameter::FontFamily("DejaVu Sans".into()),
+                    StyleParameter::Size(14.0),
+                    StyleParameter::TextAnchorX(0.5),
+                ],
+            }],
+        };
+        let world = Envelope::new(0.0, 0.0, 120.0, 80.0);
+        let unwrapped = rasterize(&plan, world, [0; 4], RasterLimits::default()).unwrap();
+        assert!(unwrapped.rgba.iter().all(|value| *value == 0));
+        plan.commands[0]
+            .parameters
+            .push(StyleParameter::LabelAutoWrap(100.0));
+        let wrapped = rasterize(&plan, world, [0; 4], RasterLimits::default()).unwrap();
+        let rows: Vec<_> = wrapped
+            .rgba
+            .as_chunks::<480>()
+            .0
+            .iter()
+            .enumerate()
+            .filter(|(_, row)| row.as_chunks::<4>().0.iter().any(|pixel| pixel[3] > 0))
+            .map(|(row, _)| row)
+            .collect();
+        assert!(rows.last().unwrap() - rows.first().unwrap() > 20);
+    }
+
+    #[test]
+    fn clipped_upper_bay_label_uses_the_reference_visible_anchor() {
+        let full = tastegeo_geometry::from_wkb(
+            include_bytes!("../../../resources/guides/map-interaction-20261023/upper-bay-full.wkb"),
+            tastegeo_geometry::GeometryLimits::default(),
+        )
+        .unwrap()
+        .geometry;
+        let full = super::super::map_geometry_coordinates(&full, &mut |p| {
+            tastegeo_geometry::Coordinate { y: -p.y, ..p }
+        });
+        let visible = super::super::draw_clip::clip(&full, Envelope::new(0.0, -359.0, 639.0, 0.0));
+        let polygon = tastegeo_geometry::to_geo(&visible);
+        let anchor = label_anchor(label_polygon(&polygon).unwrap(), 5.0, &mut 0, 1_000_000)
+            .unwrap()
+            .unwrap();
+        assert!(
+            (anchor.x() - 54.433_365_117_463_26).abs() < 1e-6,
+            "{anchor:?}"
+        );
+        assert!(
+            (anchor.y() + 282.588_709_453_197_5).abs() < 1e-6,
+            "{anchor:?}"
+        );
+        let style = tastegeo_style::parse_sld(
+            include_bytes!("../../../packaging/sample-data/styles/poly_landmarks.sld"),
+            tastegeo_style::ParseLimits::default(),
+        )
+        .unwrap();
+        let mut parameters = style
+            .rules
+            .iter()
+            .flat_map(|r| &r.symbolizers)
+            .find(|s| s.kind == SymbolizerKind::Text)
+            .unwrap()
+            .parameters
+            .clone();
+        parameters.retain(|p| {
+            !matches!(
+                p,
+                StyleParameter::LabelProperty(_) | StyleParameter::LabelExpression(_)
+            )
+        });
+        parameters.push(StyleParameter::Label("Upper New York Bay".into()));
+        let plan = RenderPlan {
+            viewport: Viewport {
+                width: 640,
+                height: 360,
+                scale_denominator: 1.0,
+            },
+            commands: vec![DrawCommand {
+                feature_id: "upper-bay".into(),
+                geometry: full,
+                symbolizer: SymbolizerKind::Text,
+                parameters,
+            }],
+        };
+        let image = rasterize(
+            &plan,
+            Envelope::new(0.0, -360.0, 640.0, 0.0),
+            [0; 4],
+            RasterLimits::default(),
+        )
+        .unwrap();
+        assert!(image.rgba.as_chunks::<4>().0.iter().any(|p| p[3] > 0));
+    }
+
+    #[test]
     fn polygon_labels_use_an_inside_centroid_and_the_largest_component() {
         let triangle = geo::Polygon::new(
             geo::LineString::from(vec![(0.0, 0.0), (30.0, 0.0), (0.0, 30.0), (0.0, 0.0)]),
             Vec::new(),
         );
-        let anchor = label_anchor(&triangle).unwrap();
+        let anchor = label_anchor(&triangle, 5.0, &mut 0, 100_000)
+            .unwrap()
+            .unwrap();
         assert!((anchor.x() - 10.0).abs() < 1e-9 && (anchor.y() - 10.0).abs() < 1e-9);
-        assert_ne!(Some(anchor), triangle.interior_point());
         let small = geo::Polygon::new(
             geo::LineString::from(vec![(80.0, 0.0), (90.0, 0.0), (80.0, 10.0), (80.0, 0.0)]),
             Vec::new(),
@@ -1202,7 +1403,7 @@ mod tests {
                 (10.0, 10.0),
             ])],
         );
-        let anchor = label_anchor(&hole).unwrap();
+        let anchor = label_anchor(&hole, 5.0, &mut 0, 100_000).unwrap().unwrap();
         assert!(hole.contains(&anchor));
     }
 

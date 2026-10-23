@@ -70,7 +70,8 @@
 }
 
 /* ── 맨 위 줄 ── */
-.shell .topbar { display: flex; align-items: center; gap: 16px; padding: 0 14px; background: var(--bg-deep); border-bottom: 1px solid var(--line); min-width: 0; white-space: nowrap; overflow: hidden; color: var(--ink-soft); font-size: 13px; }
+/* Menus extend below the header: keep them above the workspace without clipping. */
+.shell .topbar { position: relative; z-index: 40; display: flex; align-items: center; gap: 16px; padding: 0 14px; background: var(--bg-deep); border-bottom: 1px solid var(--line); min-width: 0; white-space: nowrap; overflow: visible; color: var(--ink-soft); font-size: 13px; }
 .shell .topbar .brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; letter-spacing: 0.02em; color: var(--ink); text-decoration: none; }
 .shell .topbar .brand img { display: block; width: 22px; height: 22px; object-fit: contain; }
 /* 상표 글자(TASTEGEO 관리자) — TASTE 는 글자 색, GEO 는 브랜드 스카이블루. */

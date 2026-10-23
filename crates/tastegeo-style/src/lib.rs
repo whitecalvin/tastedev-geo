@@ -186,6 +186,8 @@ pub enum StyleParameter {
     LabelGoodnessOfFit(f64),
     LabelCharSpacing(f64),
     LabelSpaceAround(f64),
+    LabelAutoWrap(f64),
+    LabelGroup(bool),
     RasterTransparentColor([u8; 3]),
     RasterExtendedColors(bool),
     FillRecode {
@@ -580,6 +582,8 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                                         | b"goodnessOfFit"
                                         | b"charSpacing"
                                         | b"spaceAround"
+                                        | b"autoWrap"
+                                        | b"group"
                                 )
                         }) {
                             capture = event.attributes().flatten().find_map(|attribute| {
@@ -1240,7 +1244,26 @@ fn assign_parameter(
     let in_fill = containers.iter().any(|value| value == "Fill");
     let in_font = containers.iter().any(|value| value == "Font");
     let parameter = match field.to_ascii_lowercase().as_str() {
+        "group" => StyleParameter::LabelGroup(value.trim().parse().map_err(|_| {
+            StyleError::Unsupported {
+                element: "group".into(),
+                position: 0,
+            }
+        })?),
         "goodnessoffit" => StyleParameter::LabelGoodnessOfFit(parse_unit(field, value)?),
+        "autowrap" => {
+            let number = value
+                .parse::<f64>()
+                .map_err(|_| StyleError::InvalidNumber {
+                    element: field.to_owned(),
+                })?;
+            if !number.is_finite() || !(0.0..=16_384.0).contains(&number) {
+                return Err(StyleError::InvalidNumber {
+                    element: field.to_owned(),
+                });
+            }
+            StyleParameter::LabelAutoWrap(number)
+        }
         "charspacing" | "spacearound" => {
             let number = value
                 .parse::<f64>()
@@ -1956,6 +1979,11 @@ mod tests {
             style.rules[0].symbolizers[1]
                 .parameters
                 .contains(&StyleParameter::LabelSpaceAround(-1.0))
+        );
+        assert!(
+            style.rules[0].symbolizers[1]
+                .parameters
+                .contains(&StyleParameter::LabelAutoWrap(60.0))
         );
     }
 
