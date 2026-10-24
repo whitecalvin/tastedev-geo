@@ -1,0 +1,109 @@
+{
+  "status": "IN_PROGRESS",
+  "initialHead": "446cf5a",
+  "concurrentReleaseHead": "0fe5c16248820c19e286ada33c41cd716666d687",
+  "version": "0.2.25",
+  "toolchain": "1.99.1",
+  "source": {
+    "Cargo.toml": "6cc54eafa582b9ee1d2f14fb6339b41dfbc1345b9a34939d163cf86b9cbe405a",
+    "Cargo.lock": "354910ade1c1b2898bad7fd4ed6209d2f6d8f48918dd782a062edb63f2ab54cc",
+    "rust-toolchain.toml": "c3d3106ada5617d9c99e2a9a10e5c60945823352441822a30ddfacf0e422e82b",
+    "crates/tastegeo-catalog/src/lib.rs": "c9db19df38781d350bebe8f9abc34f82efa03d50db984c95ee4226aff154682a",
+    "crates/tastegeo-catalog/tests/sample_data.rs": "f1f94da8db5f0f6748416aff769c55b612ef0bd8df5c7283c0dbab05a17afb8b",
+    "crates/tastegeo-wms/src/lib.rs": "4ac6a6edbe7afb69a92f61bc53e9d6d61a675a7c6cd55a16d6d0f22fac536fd9",
+    "crates/tastegeo-server/src/lib.rs": "ad9279bbec5ca825ee19c9a8106bbd4533978f638415a6ea0d6868b2fb7b9b94",
+    "apps/admin/components/map-preview.tsx": "7786633816c0a8be7dec633299671685790ab952d69eefbe6d7a6449126be034",
+    "apps/admin/package.json": "247070c87dc2f6d9d3ece3d928fd624ace615321f7a1448a50907844dc414782",
+    "apps/admin/package-lock.json": "7ef7157b2db42120cf2e28347779ff80e4a53cd2f5682bf6aeb80fe2302bc269"
+  },
+  "debug": {
+    "passed": 1116,
+    "failed": 0,
+    "ignored": 28
+  },
+  "admin": {
+    "tests": 316,
+    "lint": "PASS",
+    "productionBuild": "PASS"
+  },
+  "baselineMatrix": {
+    "cases": 42,
+    "failed": 12
+  },
+  "positiveRaster": [
+    {
+      "layer": "sf:sfdem",
+      "canvasNontransparentPixels": [
+        428301,
+        428301
+      ],
+      "GetMap": {
+        "sameQuery": true,
+        "rgbPixels": 0,
+        "alphaPixels": 0
+      },
+      "GetFeatureInfo": {
+        "sameQuery": true,
+        "differences": [],
+        "features": [
+          1,
+          1
+        ],
+        "properties": [
+          [
+            {
+              "GRAY_INDEX": 1356.0
+            }
+          ],
+          [
+            {
+              "GRAY_INDEX": 1356
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "layer": "nurc:Img_Sample",
+      "canvasNontransparentPixels": [
+        389856,
+        389856
+      ],
+      "GetMap": {
+        "sameQuery": true,
+        "rgbPixels": 0,
+        "alphaPixels": 0
+      },
+      "GetFeatureInfo": {
+        "sameQuery": true,
+        "differences": [],
+        "features": [
+          1,
+          1
+        ],
+        "properties": [
+          [
+            {
+              "Blue_band": 42.0,
+              "Green_band": 93.0,
+              "Red_band": 79.0
+            }
+          ],
+          [
+            {
+              "Red_band": 79,
+              "Green_band": 93,
+              "Blue_band": 42
+            }
+          ]
+        ]
+      }
+    }
+  ],
+  "excluded": [
+    "packages",
+    "install tests",
+    "production deployment",
+    "commit/push"
+  ]
+}

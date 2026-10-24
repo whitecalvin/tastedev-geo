@@ -445,6 +445,9 @@ impl Eq for TileGridSet {}
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Catalog {
     pub workspaces: BTreeMap<String, Workspace>,
+    /// `GeoServer`'s default workspace also scopes unqualified WMS style names.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default_workspace: Option<String>,
     pub namespaces: BTreeMap<String, Namespace>,
     pub stores: BTreeMap<String, Store>,
     pub resources: BTreeMap<String, Resource>,
@@ -465,6 +468,16 @@ pub struct Catalog {
 }
 
 impl Catalog {
+    fn validate_workspaces(&self) -> Result<(), CatalogError> {
+        if let Some(name) = &self.default_workspace {
+            require(&self.workspaces, name, "default workspace")?;
+        }
+        for (key, workspace) in &self.workspaces {
+            validate_entry(key, &workspace.name, "workspace")?;
+        }
+        Ok(())
+    }
+
     /// Validates only the operator-defined WMTS gridsets (a gridset change touches nothing else).
     ///
     /// # Errors
@@ -479,9 +492,7 @@ impl Catalog {
     ///
     /// Returns the first stable integrity error without activating the graph.
     pub fn validate(&self) -> Result<(), CatalogError> {
-        for (key, workspace) in &self.workspaces {
-            validate_entry(key, &workspace.name, "workspace")?;
-        }
+        self.validate_workspaces()?;
         for (key, namespace) in &self.namespaces {
             validate_entry(key, &namespace.prefix, "namespace")?;
             if namespace.uri.trim().is_empty() {
@@ -1930,6 +1941,21 @@ fn import_workspaces(
                     workspace,
                 },
             );
+        }
+    }
+    if let Some(entry) = analysis
+        .entries
+        .iter()
+        .find(|entry| Path::new(&entry.relative_path) == Path::new("workspaces/default.xml"))
+    {
+        let values = xml_leaf_values(&root.join(&entry.relative_path), max_bytes)?;
+        if let Some(name) = values
+            .get("name")
+            .filter(|name| catalog.workspaces.contains_key(*name))
+        {
+            catalog.default_workspace = Some(name.clone());
+        } else {
+            issues.push(issue(entry, "default-workspace-unavailable"));
         }
     }
     Ok(())
@@ -3996,6 +4022,44 @@ mod tests {
             )]),
             ..Catalog::default()
         }
+    }
+
+    #[test]
+    fn imports_default_workspace_and_keeps_legacy_catalog_serialization_compatible() {
+        let directory = tempfile::tempdir().unwrap();
+        let workspaces = directory.path().join("workspaces");
+        std::fs::create_dir_all(workspaces.join("ne")).unwrap();
+        std::fs::write(
+            workspaces.join("ne/workspace.xml"),
+            "<workspace><name>ne</name></workspace>",
+        )
+        .unwrap();
+        std::fs::write(
+            workspaces.join("default.xml"),
+            "<workspace><name>ne</name></workspace>",
+        )
+        .unwrap();
+        let imported = import_geoserver_data_dir(directory.path(), 4096).unwrap();
+        assert_eq!(imported.catalog.default_workspace.as_deref(), Some("ne"));
+        assert_eq!(imported.issues, [] as [CatalogImportIssue; 0]);
+        let mut value = serde_json::to_value(&imported.catalog).unwrap();
+        value.as_object_mut().unwrap().remove("default_workspace");
+        let legacy: Catalog = serde_json::from_value(value).unwrap();
+        assert_eq!(legacy.default_workspace, None);
+        assert!(
+            serde_json::to_value(legacy)
+                .unwrap()
+                .get("default_workspace")
+                .is_none()
+        );
+        std::fs::write(
+            workspaces.join("default.xml"),
+            "<workspace><name>missing</name></workspace>",
+        )
+        .unwrap();
+        let invalid = import_geoserver_data_dir(directory.path(), 4096).unwrap();
+        assert_eq!(invalid.catalog.default_workspace, None);
+        assert_eq!(invalid.issues.len(), 1);
     }
 
     #[test]

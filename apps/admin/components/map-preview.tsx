@@ -65,7 +65,8 @@ export function MapPreview() {
       .then((text) => { if (current()) setCapabilities(text); }).catch(() => { if (current()) setCapabilities(''); });
     return () => controller.abort();
   }, [connectionId]);
-  const dimensions = useMemo(() => (capabilities && workspace && layer ? findCapabilitiesLayer(capabilities, workspace, layer, new DOMParser())?.dimensions ?? [] : []), [capabilities, workspace, layer]);
+  const capabilityLayer = useMemo(() => (capabilities && workspace && layer ? findCapabilitiesLayer(capabilities, workspace, layer, new DOMParser()) : null), [capabilities, workspace, layer]);
+  const dimensions = useMemo(() => capabilityLayer?.dimensions ?? [], [capabilityLayer]);
   const qualifiedLayer = workspace && layer ? `${workspace}:${layer}` : '';
   // The picker lists styles from this workspace; bind their names to that scope.
   const qualifiedStyle = workspace && style && !style.includes(':') ? `${workspace}:${style}` : style;
@@ -150,6 +151,16 @@ export function MapPreview() {
   const clearInfo = () => { infoRequests.cancel(); setFeatureInfo(null); setRequestUrl(''); };
   const printFrame = usePrintFrame(mapObject, printOptions, printing && tastegeo && Boolean(layer));
   const resetView = () => { mapRef.current?.getView().setCenter([14135126, 4518366]); mapRef.current?.getView().setZoom(7); sourceRef.current?.refresh(); };
+  const fitLayer = async () => {
+    const map = mapRef.current, bbox = capabilityLayer?.bbox, query = paintQuery.current;
+    if (!map || !bbox || !bbox.every(Number.isFinite)) return;
+    const { transformExtent } = await import('ol/proj');
+    if (map !== mapRef.current || currentActiveId() !== connectionId || paintQuery.current !== query) return;
+    const [west, south, east, north] = bbox;
+    const extent = transformExtent([west, Math.max(-85.05112878, south), east, Math.min(85.05112878, north)], 'EPSG:4326', 'EPSG:3857');
+    if (!extent.every(Number.isFinite) || extent[0] > extent[2] || extent[1] > extent[3]) return;
+    clearInfo(); map.getView().fit(extent, { padding: [24, 24, 24, 24], maxZoom: 18 });
+  };
 
   const displayRequestUrl = requestUrl || (workspace && layer ? `/api/tastegeo/map?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=${encodeURIComponent(`${workspace}:${layer}`)}&STYLES=${encodeURIComponent(qualifiedStyle)}&CRS=EPSG%3A3857&FORMAT=image%2Fpng` : '');
 
@@ -173,6 +184,7 @@ export function MapPreview() {
       <Section title={layer ? `${workspace}:${layer}` : t('레이어를 고르세요')} aside={<span className="inline-flex items-center gap-2">{loading ? <span className="text-accent">{t('불러오는 중…')}</span> : null}EPSG:3857 · PNG · WMS 1.3.0{tastegeo && layer ? <button type="button" onClick={() => setPrinting(!printing)} aria-pressed={printing} className={`${buttonClass} !h-8 ${printing ? '!border-accent text-accent' : ''}`}><Printer size={14} aria-hidden="true" />{t('인쇄')}</button> : null}</span>}>
         <div className="relative h-[min(64vh,680px)] min-h-[440px] overflow-hidden border border-line bg-[var(--bg-deep)]">
           <div ref={mapElement} className="h-full w-full" />
+          <button type="button" onClick={() => { void fitLayer(); }} disabled={!capabilityLayer?.bbox} className="absolute right-2 top-2 grid size-8 place-items-center rounded bg-surface text-muted shadow hover:text-ink disabled:opacity-45" title={t('레이어 범위로')} aria-label={t('레이어 범위로')}><Crosshair size={16} aria-hidden="true" /></button>
           <PrintFrameOverlay frame={printFrame} />
           {!layer && layersLoaded ? <div className="pointer-events-none absolute inset-0 grid place-items-center bg-[var(--bg-deep)]/80 text-center"><div><Layers3 className="mx-auto text-muted" aria-hidden="true" /><p className="mt-3 text-sm font-semibold">{t('미리 볼 레이어를 고르세요')}</p></div></div> : null}
           {mapError ? <div className="absolute bottom-4 left-4 right-4"><Notice tone="danger">{t(mapError)}</Notice></div> : null}

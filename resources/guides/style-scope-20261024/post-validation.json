@@ -1,0 +1,94 @@
+[
+  {
+    "gate": "final-matrix",
+    "command": [
+      "node",
+      "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\style-scope-20261024\\matrix.mjs",
+      "final"
+    ],
+    "start": 1792807941.9362576,
+    "end": 1792807950.467322,
+    "exitCode": 0,
+    "logSha256": "137d15f75f6587a343f5bf04d49c2cc45e0b2de876091dbbca590160fecaf1af"
+  },
+  {
+    "gate": "final-analysis",
+    "command": [
+      "C:\\Users\\whitecalvin\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+      "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\style-scope-20261024\\analyze-matrix.py",
+      "final"
+    ],
+    "start": 1792807950.4721503,
+    "end": 1792807951.7286086,
+    "exitCode": 0,
+    "logSha256": "d51bc0d3d13ac59a3feed7032f48a8ce8a884b772b34dd69d4ba1e43b6dbd111"
+  },
+  {
+    "gate": "preserve-251",
+    "command": [
+      "node",
+      "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\style-scope-20261024\\preserve-251.mjs"
+    ],
+    "start": 1792807951.7286086,
+    "end": 1792807990.8104112,
+    "exitCode": 0,
+    "logSha256": "bf3df24d0512f7a6da70ddd971ad60ea11f45f6ecb43f71395ee844a4e87ec3b"
+  },
+  {
+    "gate": "analysis-251",
+    "command": [
+      "C:\\Users\\whitecalvin\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+      "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\style-scope-20261024\\analyze.py",
+      "--product-strict",
+      "--preservation-strict"
+    ],
+    "start": 1792807990.8126025,
+    "end": 1792807993.523652,
+    "exitCode": 0,
+    "logSha256": "3682e9f7c52428da611897057333f45441429c395fc7cce5d390384cb76cebf7"
+  },
+  {
+    "gate": "raster-browser-final",
+    "command": [
+      "node",
+      "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\style-scope-20261024\\raster-browser.mjs"
+    ],
+    "start": 1792807993.524652,
+    "end": 1792808011.6324265,
+    "exitCode": 0,
+    "logSha256": "9127544f0d16184c5194309ce1ae3779f77b2a1084b48417b048714e232a5807"
+  },
+  {
+    "gate": "async-eight",
+    "command": [
+      "node",
+      "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\style-scope-20261024\\final-browser.mjs"
+    ],
+    "start": 1792808011.6354296,
+    "end": 1792808048.497085,
+    "exitCode": 0,
+    "logSha256": "a3a8c9c2717c4706e41c82d818b86ba32182456c9ca03d6b7036eef3518ba7e1"
+  },
+  {
+    "gate": "async-three",
+    "command": [
+      "node",
+      "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\style-scope-20261024\\parity-browser.mjs"
+    ],
+    "start": 1792808048.4996018,
+    "end": 1792808104.3898127,
+    "exitCode": 0,
+    "logSha256": "82bc76e4ad244513f02fb8fd87ac0c82105ada3425e0ea9eeb81eb0ae8421192"
+  },
+  {
+    "gate": "input-audit-final",
+    "command": [
+      "C:\\Users\\whitecalvin\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+      "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\style-scope-20261024\\audit-inputs.py"
+    ],
+    "start": 1792808104.3918905,
+    "end": 1792808106.1948068,
+    "exitCode": 0,
+    "logSha256": "80d1030d95760827e4d1847b3a5e5f87cfc654bc92fd7d6d56d7d8e6d34bd50e"
+  }
+]

@@ -209,3 +209,8 @@ hs_err_pid*.log
 !/resources/guides/map-ui-isolation-20261024/
 !/resources/guides/map-ui-isolation-20261024/**
 /resources/guides/map-ui-isolation-20261024/__pycache__/
+
+# WMS style scope and positive raster browser verification.
+!/resources/guides/style-scope-20261024/
+!/resources/guides/style-scope-20261024/**
+/resources/guides/style-scope-20261024/__pycache__/

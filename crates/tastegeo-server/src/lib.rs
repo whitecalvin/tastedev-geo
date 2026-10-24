@@ -1692,6 +1692,9 @@ impl ReloadableOwsHandler {
         next.namespaces
             .retain(|_, namespace| namespace.workspace != name);
         next.workspaces.remove(name);
+        if next.default_workspace.as_deref() == Some(name) {
+            next.default_workspace = None;
+        }
         next.validate()
             .map_err(|_| WorkspaceMutationError::Referenced)?;
         self.publish_catalog(&mut active, next)?;
@@ -1727,6 +1730,9 @@ impl ReloadableOwsHandler {
         }
         let mut next = current.as_ref().clone();
         next.workspaces.remove(current_name);
+        if next.default_workspace.as_deref() == Some(current_name) {
+            next.default_workspace = Some(requested_name.to_owned());
+        }
         next.workspaces.insert(
             requested_name.to_owned(),
             tastegeo_catalog::Workspace {
@@ -29384,6 +29390,35 @@ mod tests {
         assert_eq!(
             reloadable.handle(&context, &[], None).await.unwrap().body,
             b"second"
+        );
+    }
+
+    #[test]
+    fn default_workspace_tracks_rename_and_delete() {
+        let mut catalog = tastegeo_catalog::Catalog::default();
+        catalog.workspaces.insert(
+            "before".into(),
+            tastegeo_catalog::Workspace {
+                name: "before".into(),
+            },
+        );
+        catalog.default_workspace = Some("before".into());
+        let reloadable =
+            ReloadableOwsHandler::new_with_catalog(Arc::new(NamedOwsHandler("ows")), catalog);
+        assert_eq!(reloadable.update_workspace("before", "after"), Ok(1));
+        assert_eq!(
+            reloadable
+                .catalog_snapshot()
+                .unwrap()
+                .1
+                .default_workspace
+                .as_deref(),
+            Some("after")
+        );
+        assert_eq!(reloadable.delete_workspace("after"), Ok(2));
+        assert_eq!(
+            reloadable.catalog_snapshot().unwrap().1.default_workspace,
+            None
         );
     }
 

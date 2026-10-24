@@ -1,0 +1,24 @@
+{
+  "status": "DEV_VERIFIED_STYLE_RESOLUTION",
+  "baselineHead": "0fe5c16248820c19e286ada33c41cd716666d687",
+  "version": "0.2.25 + uncommitted source",
+  "completed": [
+    "default workspace import and legacy decoding",
+    "WMS external style lookup versus exact stored references",
+    "48 live style cases including group regression",
+    "positive DEM/RGB browser maps and numeric queries",
+    "251 parity and 11 asynchronous regressions preserved",
+    "Rust Debug/Release, scoped refresh, Clippy, Native build",
+    "Admin 316/lint/final production build",
+    "owned runtime shutdown"
+  ],
+  "outOfScope": [
+    "full legend PNG layout parity",
+    "packages",
+    "installation/upgrade/rollback",
+    "production deployment",
+    "independent QA",
+    "commit/push"
+  ],
+  "manifestSha256": "9370939777fb268a0a69031c205045dd1e7a5719d1972ea8313287eb1f55aa6f"
+}

@@ -3702,13 +3702,15 @@ fn resolve_legend_styles(
                 .default_style
                 .as_deref()
                 .ok_or(WmsError::InvalidParameter("STYLE"))?
+                .to_owned()
         } else {
-            requested_style
+            resolve_requested_style(catalog, requested_style)
+                .ok_or_else(|| WmsError::StyleNotDefined(requested_style.into()))?
         };
-        if !catalog.styles.contains_key(style_name) {
-            return Err(WmsError::StyleNotDefined(style_name.into()));
+        if !catalog.styles.contains_key(&style_name) {
+            return Err(WmsError::StyleNotDefined(style_name));
         }
-        return Ok((style_name.to_owned(), vec![style_name.to_owned()]));
+        return Ok((style_name.clone(), vec![style_name]));
     }
     let group = catalog
         .layer_groups
@@ -4211,13 +4213,13 @@ pub fn plan_get_map(
     }
     let mut layers = Vec::with_capacity(layer_names.len());
     for (name, requested_style) in layer_names.into_iter().zip(style_names) {
-        append_map_layers(
-            &mut layers,
-            catalog,
-            name,
-            requested_style,
-            limits.max_layers,
-        )?;
+        let style = if catalog.layers.contains_key(name) && !requested_style.is_empty() {
+            resolve_requested_style(catalog, requested_style)
+                .ok_or_else(|| WmsError::StyleNotDefined(requested_style.into()))?
+        } else {
+            requested_style.to_owned()
+        };
+        append_map_layers(&mut layers, catalog, name, &style, limits.max_layers)?;
     }
     if layers.len() > limits.max_layers {
         return Err(WmsError::InvalidParameter("LAYERS"));
@@ -4405,6 +4407,34 @@ pub fn parse_env(text: &str) -> std::collections::BTreeMap<String, String> {
     values
 }
 
+// CatalogImpl checks the default workspace, then global styles, then local names.
+// An explicitly qualified name never falls back to another workspace.
+fn resolve_requested_style(catalog: &Catalog, requested: &str) -> Option<String> {
+    if requested.contains(':') {
+        return catalog
+            .styles
+            .contains_key(requested)
+            .then(|| requested.to_owned());
+    }
+    if let Some(workspace) = &catalog.default_workspace {
+        let qualified = format!("{workspace}:{requested}");
+        if catalog.styles.contains_key(&qualified) {
+            return Some(qualified);
+        }
+    }
+    if catalog.styles.contains_key(requested) {
+        return Some(requested.to_owned());
+    }
+    catalog
+        .styles
+        .keys()
+        .find(|name| {
+            name.split_once(':')
+                .is_some_and(|(_, local)| local == requested)
+        })
+        .cloned()
+}
+
 fn append_map_layers(
     output: &mut Vec<MapLayer>,
     catalog: &Catalog,
@@ -4418,15 +4448,17 @@ fn append_map_layers(
                 .default_style
                 .as_deref()
                 .ok_or(WmsError::InvalidParameter("STYLES"))?
+                .to_owned()
         } else {
+            // Stored group members already refer to exact catalog identities.
             if !catalog.styles.contains_key(requested_style) {
                 return Err(WmsError::StyleNotDefined(requested_style.into()));
             }
-            requested_style
+            requested_style.to_owned()
         };
         output.push(MapLayer {
             name: name.into(),
-            style: style.into(),
+            style,
         });
         return (output.len() <= max_layers)
             .then_some(())
@@ -6875,6 +6907,83 @@ mod tests {
         assert_eq!(plan.bbox, Envelope::new(126.0, 37.0, 127.0, 38.0));
         assert!(!plan.transparent);
         assert_eq!(plan.dpi, 90);
+    }
+
+    #[test]
+    fn resolves_wms_styles_by_default_workspace_then_global_and_local_fallback() {
+        let mut catalog = catalog();
+        catalog.default_workspace = Some("ne".into());
+        for name in ["scope", "ne:scope", "sf:scope", "ne:local", "sf:other"] {
+            let mut style = catalog.styles["default"].clone();
+            style.name = name.into();
+            catalog.styles.insert(name.into(), style);
+        }
+        for (requested, expected) in [
+            ("scope", "ne:scope"),
+            ("sf:scope", "sf:scope"),
+            ("local", "ne:local"),
+            ("other", "sf:other"),
+            ("default", "default"),
+            ("", "default"),
+        ] {
+            let query = format!(
+                "SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=roads&STYLES={requested}&CRS=EPSG:3857&BBOX=0,0,1,1&WIDTH=20&HEIGHT=20&FORMAT=image/png"
+            );
+            assert_eq!(
+                plan_get_map(&context(query.as_bytes()), &catalog, map_limits())
+                    .unwrap()
+                    .layers[0]
+                    .style,
+                expected
+            );
+            let query = format!(
+                "SERVICE=WMS&REQUEST=GetLegendGraphic&LAYER=roads&STYLE={requested}&FORMAT=image/png"
+            );
+            assert_eq!(
+                plan_legend(&context(query.as_bytes()), &catalog, legend_limits())
+                    .unwrap()
+                    .source_styles,
+                [expected]
+            );
+        }
+        catalog.default_workspace = Some("sf".into());
+        assert_eq!(
+            resolve_requested_style(&catalog, "scope").as_deref(),
+            Some("sf:scope")
+        );
+        catalog.default_workspace = None;
+        assert_eq!(
+            resolve_requested_style(&catalog, "scope").as_deref(),
+            Some("scope")
+        );
+        assert_eq!(resolve_requested_style(&catalog, "missing:scope"), None);
+        assert_eq!(resolve_requested_style(&catalog, "missing"), None);
+    }
+
+    #[test]
+    fn catalog_group_style_references_do_not_rebind_to_default_workspace() {
+        let mut catalog = catalog();
+        catalog.default_workspace = Some("ne".into());
+        for name in ["scope", "ne:scope"] {
+            let mut style = catalog.styles["default"].clone();
+            style.name = name.into();
+            catalog.styles.insert(name.into(), style);
+        }
+        catalog.layer_groups.get_mut("transport").unwrap().styles = vec![Some("scope".into())];
+        let query = context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=transport&STYLES=&CRS=EPSG:3857&BBOX=0,0,1,1&WIDTH=20&HEIGHT=20&FORMAT=image/png");
+        assert_eq!(
+            plan_get_map(&query, &catalog, map_limits()).unwrap().layers[0].style,
+            "scope"
+        );
+        let query = context(
+            b"SERVICE=WMS&REQUEST=GetLegendGraphic&LAYER=transport&STYLE=&FORMAT=image/png",
+        );
+        assert_eq!(
+            plan_legend(&query, &catalog, legend_limits())
+                .unwrap()
+                .source_styles,
+            ["scope"]
+        );
     }
 
     #[test]

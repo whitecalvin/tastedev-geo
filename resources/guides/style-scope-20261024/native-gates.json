@@ -1,0 +1,31 @@
+[
+  {
+    "gate": "release-tests",
+    "command": [
+      "cargo",
+      "test",
+      "--workspace",
+      "--release"
+    ],
+    "started": 1792805752.3113267,
+    "ended": 1792806353.374352,
+    "exitCode": 0,
+    "logSha256": "0e3986d696a67401a086ad5bf5fb976c71e643b502ad9cd5e456f9022e2ae056"
+  },
+  {
+    "gate": "clippy",
+    "command": [
+      "cargo",
+      "clippy",
+      "--workspace",
+      "--all-targets",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "started": 1792806353.3767776,
+    "ended": 1792806364.617788,
+    "exitCode": 101,
+    "logSha256": "82d0d41d4c38993c041a4f9986fa5d04362cac578bc11e2eff6adf56607374c4"
+  }
+]

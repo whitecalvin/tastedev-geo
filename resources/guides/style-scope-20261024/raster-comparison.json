@@ -1,0 +1,70 @@
+[
+  {
+    "layer": "sf:sfdem",
+    "canvasNontransparentPixels": [
+      428301,
+      428301
+    ],
+    "GetMap": {
+      "sameQuery": true,
+      "rgbPixels": 0,
+      "alphaPixels": 0
+    },
+    "GetFeatureInfo": {
+      "sameQuery": true,
+      "differences": [],
+      "features": [
+        1,
+        1
+      ],
+      "properties": [
+        [
+          {
+            "GRAY_INDEX": 1356.0
+          }
+        ],
+        [
+          {
+            "GRAY_INDEX": 1356
+          }
+        ]
+      ]
+    }
+  },
+  {
+    "layer": "nurc:Img_Sample",
+    "canvasNontransparentPixels": [
+      389856,
+      389856
+    ],
+    "GetMap": {
+      "sameQuery": true,
+      "rgbPixels": 0,
+      "alphaPixels": 0
+    },
+    "GetFeatureInfo": {
+      "sameQuery": true,
+      "differences": [],
+      "features": [
+        1,
+        1
+      ],
+      "properties": [
+        [
+          {
+            "Blue_band": 42.0,
+            "Green_band": 93.0,
+            "Red_band": 79.0
+          }
+        ],
+        [
+          {
+            "Red_band": 79,
+            "Green_band": 93,
+            "Blue_band": 42
+          }
+        ]
+      ]
+    }
+  }
+]

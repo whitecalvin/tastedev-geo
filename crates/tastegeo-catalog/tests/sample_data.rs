@@ -10,6 +10,7 @@ fn sample_data_dir_imports_geoserver_samples() {
     let imported = tastegeo_catalog::import_geoserver_data_dir(&root, 1024 * 1024).unwrap();
     assert!(imported.issues.is_empty(), "{:?}", imported.issues);
     let catalog = &imported.catalog;
+    assert_eq!(catalog.default_workspace.as_deref(), Some("ne"));
     assert_eq!(
         catalog.workspaces.keys().collect::<Vec<_>>(),
         ["ne", "nurc", "sf", "tiger", "topp"]

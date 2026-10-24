@@ -1,6 +1,14 @@
 # TasteGeo implementation status
 
-## Current Admin map interaction and response isolation — 2026-10-24
+## Current WMS style identity and positive raster — 2026-10-24
+
+**DEV_VERIFIED_STYLE_RESOLUTION** · 0.2.25 · main `0fe5c16` + 미커밋 변경. 시작446cf5a 이후 다른 세션의 릴리스 메타데이터를 보존했습니다. 기본 작업 공간을 가져와 외부 WMS 이름의 기본/전역/로컬 해석을 맞추고, 레이어·그룹에 저장된 스타일 참조는 재해석하지 않도록 분리했습니다. 그룹 전역 참조가 바뀌는 실제 지도26,761픽셀 회귀도 재현·수정했습니다. Admin에 기존 패턴의 레이어 범위 이동을 추가했습니다.
+
+실제 스타일 계약48 PASS(지도 RGB·알파/조회 의미/범례 주 색상·예외), DEM/RGB 실제 표시·값 조회4쌍 일치, 최종 Native251/251 보존·비동기11 PASS·pageerror0입니다. **범례14종의 크기·기호·글꼴 픽셀 배치는 여전히 다르며 전체 범례 이미지 동등성을 주장하지 않습니다.** Native 전체 Debug/Release 각1116 PASS/28ignored 이후 Catalog각24·최종WMS/Server각333/8ignored를 갱신했습니다(중복 합산 없음). Clippy/fmt/Native Release build, Admin316/lint/최종productionbuild·TypeScript PASS입니다.
+
+원본·Native샘플242개·참조JAR288개 SHA 보존, 유효 참조 원문 재사용, 소유 런타임·브라우저 종료와 전용 포트 해제를 확인했습니다. 패키지·설치 시험·운영 배포·커밋/푸시 없음, 독립QA/전체WMS 합격 아님. [결과·제한](resources/guides/style-scope-20261024/RESULT.ko.md), [입력·재사용](resources/guides/style-scope-20261024/input-manifest.json), [checkpoint](resources/guides/style-scope-20261024/checkpoint.json). 아래 기록은 당시 소스·범위로 보존합니다.
+
+## Historical Admin map interaction and response isolation — 2026-10-24
 
 **DEV_BROWSER_VERIFIED** · 0.2.24 · baseline main `c5a5d123966294203280f701deb04afd43fbeded` + 미커밋 변경. 실제 조회·카탈로그 응답 역전 2건을 재현하고 최신 요청/연결 확인·취소·이전 bitmap 제거·쿠키/요청 연결 불일치 409를 구현했습니다. 워크스페이스 스타일도 명시해 두 연결의 대상을 일치시켰습니다.
 
