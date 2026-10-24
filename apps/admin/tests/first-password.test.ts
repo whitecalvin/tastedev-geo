@@ -8,8 +8,8 @@ describe('first password hint', () => {
     assert.deepEqual(firstPasswordHint({ TASTEGEO_ADMIN_CREDENTIALS_FILE: '/var/lib/tastegeo/admin/credentials' }, 'linux', notChanged), {
       username: 'admin', platform: 'linux', shell: 'sh', command: 'sudo cat /var/lib/tastegeo/setup/initial-admin-password',
     });
-    assert.deepEqual(firstPasswordHint({ TASTEGEO_ADMIN_CREDENTIALS_FILE: String.raw`C:\ProgramData\TASTEGEO\state\admin-credentials`, TASTEGEO_ADMIN_USERNAME: 'geo' }, 'win32', notChanged), {
-      username: 'geo', platform: 'windows', shell: 'powershell', command: String.raw`Get-Content "C:\ProgramData\TASTEGEO\setup\initial-admin-password"`,
+    assert.deepEqual(firstPasswordHint({ TASTEGEO_ADMIN_CREDENTIALS_FILE: String.raw`C:\ProgramData\tastegeo\state\admin-credentials`, TASTEGEO_ADMIN_USERNAME: 'geo' }, 'win32', notChanged), {
+      username: 'geo', platform: 'windows', shell: 'powershell', command: String.raw`Get-Content "C:\ProgramData\tastegeo\setup\initial-admin-password"`,
     });
     assert.equal(firstPasswordHint({ TASTEGEO_ADMIN_CREDENTIALS_FILE: '/Library/Application Support/TASTEGEO/state/admin-credentials' }, 'darwin', notChanged)?.platform, 'macos');
   });

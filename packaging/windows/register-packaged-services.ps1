@@ -6,7 +6,7 @@ param(
 
     [string]$InstallRoot = $PSScriptRoot,
 
-    [string]$DataRoot = (Join-Path $env:ProgramData 'TASTEGEO'),
+    [string]$DataRoot = (Join-Path $env:ProgramData 'tastegeo'),
 
     [ValidatePattern('^[a-z0-9][a-z0-9-]{2,31}$')]
     [string]$IsolationId,
@@ -24,7 +24,7 @@ param(
 #   tastegeo-server  "tastegeo-service.exe" __windows-service services\server.json → tastegeo-server.exe
 #   tastegeo-admin   "tastegeo-service.exe" __windows-service services\admin.json  → node.exe admin\server.js
 #
-# 처음 설치하면 %ProgramData%\TASTEGEO 아래에 설정(native.json · server.env · admin.env)을 만들고, 서버와 관리자 웹이
+# 처음 설치하면 %ProgramData%\tastegeo 아래에 설정(native.json · server.env · admin.env)을 만들고, 서버와 관리자 웹이
 # 서로 쓰는 bearer 토큰과 첫 관리자 비밀번호(setup\initial-admin-password, 관리자만 읽음)를 새로 만든다.
 # 이미 있는 설정은 건드리지 않는다(업그레이드 · 재설치). Windows PowerShell 5.1 에서도 돌아야 한다(MSI 가 powershell.exe 로 부른다).
 
@@ -165,6 +165,24 @@ function Set-Acl-Or-Throw([string]$Path, [string[]]$Grants, [switch]$Replace) {
     if ($LASTEXITCODE -ne 0) { throw "Failed to set TASTEGEO ACL: $Path" }
 }
 
+# Data folders are lower case (2026-10-25, every TASTEDEV product). Windows paths ignore case, so
+# an install made as %ProgramData%\TASTEGEO keeps working as it is; this only renames it so the
+# folder shows as written (two steps: a rename that changes only case is a no-op). Best effort:
+# a file held open elsewhere keeps the old spelling until the next install.
+function Set-FolderCase([string]$Path) {
+    if (-not (Test-Path -LiteralPath $Path -PathType Container)) { return }
+    $existing = Get-Item -LiteralPath $Path
+    $want = Split-Path -Leaf $Path
+    if ($existing.Name -ceq $want) { return }
+    $temporary = "$want.case-$([Guid]::NewGuid().ToString('N').Substring(0, 8))"
+    try {
+        Rename-Item -LiteralPath $existing.FullName -NewName $temporary
+        Rename-Item -LiteralPath (Join-Path $existing.Parent.FullName $temporary) -NewName $want
+    } catch {
+        Write-Warning "Could not rename $($existing.FullName) to $want (it keeps working as it is): $_"
+    }
+}
+
 Assert-Administrator
 $installPath = [IO.Path]::GetFullPath($InstallRoot)
 $dataPath = [IO.Path]::GetFullPath($DataRoot)
@@ -183,7 +201,7 @@ foreach ($requiredPath in @($serverNameFile, $adminNameFile)) {
 $serverServiceName = Read-ServiceName $serverNameFile 'tastegeo-server'
 $adminServiceName = Read-ServiceName $adminNameFile 'tastegeo-admin'
 if ($IsolationId) {
-    if ($dataPath -ieq [IO.Path]::GetFullPath((Join-Path $env:ProgramData 'TASTEGEO')) -or
+    if ($dataPath -ieq [IO.Path]::GetFullPath((Join-Path $env:ProgramData 'tastegeo')) -or
         $AdminPort -eq 6740 -or $ServerListen -eq '127.0.0.1:8081') {
         throw 'Isolated installation requires a separate DataRoot and explicit non-production ports.'
     }
@@ -237,6 +255,7 @@ foreach ($name in @($adminServiceName, $serverServiceName)) {
         $existing.WaitForStatus([System.ServiceProcess.ServiceControllerStatus]::Stopped, [TimeSpan]::FromSeconds(30))
     }
 }
+Set-FolderCase $dataPath
 $configurationRoot = Join-Path $dataPath 'config'
 $serviceRoot = Join-Path $dataPath 'services'
 $logRoot = Join-Path $dataPath 'logs'

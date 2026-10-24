@@ -401,7 +401,7 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   mock GeoServer.
 - 2026-10-03 Admin password change in the admin app (시스템 › 관리자 계정, `POST /api/auth/password`): verifies the
   current password (same failure limit as sign-in), stores only the new PBKDF2 hash atomically in
-  `TASTEGEO_ADMIN_CREDENTIALS_FILE` (Windows `%ProgramData%\TASTEGEO\state\admin-credentials`, Linux
+  `TASTEGEO_ADMIN_CREDENTIALS_FILE` (Windows `%ProgramData%\tastegeo\state\admin-credentials`, Linux
   `/var/lib/tastegeo/admin/credentials`, admin unit `ReadWritePaths`), which takes precedence over the installer hash;
   sessions carry a password tag so a change ends sessions elsewhere. Installers add the setting to existing
   `admin.env` files. Typecheck, lint and 54 tests pass; change, old-password rejection and new-password sign-in were
@@ -427,7 +427,7 @@ Copyright: Copyright (c) 2026 GXSOFT Co., Ltd.
   (node admin\server.js, Node.js 24 required) registered by `packaging/windows/register-packaged-services.ps1`
   from the MSI/NSIS hooks. Linux: `tastegeo.service` + `tastegeo-admin.service` (bundled Node.js 24 in the DEB).
   First install generates the server bearer tokens, the admin session secret and an initial admin password
-  (`%ProgramData%\TASTEGEO\setup\initial-admin-password`, `/var/lib/tastegeo/setup/initial-admin-password`).
+  (`%ProgramData%\tastegeo\setup\initial-admin-password`, `/var/lib/tastegeo/setup/initial-admin-password`).
   Ports: server 127.0.0.1:8081, admin 127.0.0.1:6740. Workspace version now lives in `[workspace.package]`.
   Verified locally: schema validation of all release JSON, `tastegeo-windows-service` clippy/tests, PowerShell 7/5.1
   parse, `bash -n`; no package was built, installed or released from this session. The previous geo-only scripts

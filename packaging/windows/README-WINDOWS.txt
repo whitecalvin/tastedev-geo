@@ -19,10 +19,10 @@ The installer registers two native Windows services hosted by the signed tastege
 Both start automatically. Open http://127.0.0.1:6740 and sign in as "admin".
 The first password is in an administrators-only file:
 
-  Get-Content "$env:ProgramData\TASTEGEO\setup\initial-admin-password"
+  Get-Content "$env:ProgramData\tastegeo\setup\initial-admin-password"
 
 Change it after the first sign-in: System > Admin account (시스템 › 관리자 계정).
-The changed password hash is kept in %ProgramData%\TASTEGEO\state\admin-credentials;
+The changed password hash is kept in %ProgramData%\tastegeo\state\admin-credentials;
 delete that file to fall back to the first password.
 
 ZIP
@@ -38,14 +38,14 @@ To remove the services:
 
 Settings and data
 -----------------
-%ProgramData%\TASTEGEO\
+%ProgramData%\tastegeo\
   config\native.json   server settings (data_dir, listen_address, ...)
   config\server.env    server environment (bearer tokens)
   config\admin.env     admin web environment (port, admin password hash, server token)
   data\  cache\  state\  logs\
 
 The installer creates these files only when they do not exist yet; upgrades and reinstalls keep them.
-Uninstalling removes the services and program files but keeps %ProgramData%\TASTEGEO.
+Uninstalling removes the services and program files but keeps %ProgramData%\tastegeo.
 To publish your own GeoServer data directory, set data_dir in config\native.json and restart
 the tastegeo-server service.
 
