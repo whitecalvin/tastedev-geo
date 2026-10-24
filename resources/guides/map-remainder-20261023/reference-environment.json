@@ -1,0 +1,24 @@
+{
+  "geoserver": "2.27.1",
+  "distribution": "official public binary",
+  "source": "https://geoserver.org/release/2.27.1/",
+  "download": "https://downloads.sourceforge.net/project/geoserver/GeoServer/2.27.1/geoserver-2.27.1-bin.zip",
+  "zipSha256": "ec8ae7ce759ae4d23fda0147553450d087ab3a4a1d4ad6ebd1a1a928fa5e2d09",
+  "geotoolsSourceTag": "33.1",
+  "java": "/usr/lib/jvm/java-21-openjdk-amd64/bin/java (21.0.12.1)",
+  "root": "/mnt/data/build/tastegeo-map-interaction-20261023",
+  "bind": "127.0.0.1:18943",
+  "defaultLocale": "ko_KR",
+  "jts.overlay": "ng",
+  "operatingRuntimeCopied": false,
+  "operatingChanges": false,
+  "notes": "An attempted broad operating-runtime transfer was rejected by automatic approval review and not performed. Only the official public distribution and project samples were used.",
+  "geotoolsSourceNote": "33.1 source was used for inspection only; actual 2.27.1 distribution JAR hashes and live Java probes provide runtime evidence, not a source-to-binary identity claim.",
+  "reuseVerifiedBy": "reference-jar-audit.json (288 original JARs unchanged), sample-audit.json",
+  "diagnostics": {
+    "root": "/mnt/data/build/tastegeo-map-remainder-20261023",
+    "javaAgent": "Own isolated JVM only; original JARs unchanged",
+    "javaCompiler": "/usr/lib/jvm/java-21-openjdk-amd64/bin/javac",
+    "sourceTagNote": "Read actual JAR bytecode where published 33.1 source differs. No binary/source identity assertion."
+  }
+}

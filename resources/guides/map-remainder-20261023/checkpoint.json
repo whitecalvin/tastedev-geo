@@ -1,0 +1,93 @@
+{
+  "status": "SCOPED_MAP_PARITY_VERIFIED",
+  "head": "613f60d40290d7c6fac6aae3e9cfc69db06caeeb",
+  "version": "0.2.23",
+  "priorGreenCount": 234,
+  "lastVerifiedCandidate": 31,
+  "mapDifferences": 0,
+  "fixes": [
+    "stable decimation crop edges",
+    "viewport-sized float scan tile restart",
+    "float operation order for affine scan initialization",
+    "horizontal OGC style scale",
+    "full-world wrapped query coverage",
+    "exclude invisible original world copies from label envelopes",
+    "style filter before screen occupancy",
+    "open factory mark stroke caps",
+    "join clipped cyclic line fragments",
+    "FreeType 16.16 wrapped line metrics",
+    "device affine operation order preserves short edges",
+    "retain nonzero short-edge join even for a tiny cross product"
+  ],
+  "pendingFix": null,
+  "rejectedCandidates": [
+    {
+      "candidate": 18,
+      "reason": "seam hint line join produced no visible improvement; removed"
+    },
+    {
+      "candidate": 20,
+      "reason": "quadratic halo no improvement; wrapped screen occupancy worsened world pan; both removed"
+    }
+  ],
+  "gates": {
+    "debug": "452 PASS /8 existing ignored: current Render88 + WMS64 + Server266; unchanged Style34 reused from candidate30",
+    "release": "452 PASS /8 existing ignored: current Render88 + WMS64 + Server266; unchanged Style34 reused from candidate30",
+    "lint": "all-targets Clippy Render Style WMS Server PASS, -D warnings",
+    "fmt": "cargo fmt --all -- --check PASS",
+    "releaseBuild": "candidate31 PASS",
+    "http": "251/251 product valid; 141 maps visible RGB and alpha exact, 110 feature-info semantic exact",
+    "preservation234": "PASS; request hashes unchanged",
+    "rasterCells483": "PASS via current WMS unit suite",
+    "sample242": "PASS original/local/pristine; known QIX/dateModified only in isolated runtime",
+    "jar288": "PASS unchanged original reference JARs"
+  },
+  "workingSourceHashes": {
+    "crates/tastegeo-render/src/aliased.rs": "38ed0a8c6777f2c16c8e38c64258c97583172d33ea4b1f5c945a875e518e1f4c",
+    "crates/tastegeo-render/src/curves.rs": "c36469440fe8316272756584530017c939891b879c1d1ebfb86c00766ecf6314",
+    "crates/tastegeo-render/src/decimate.rs": "5ae9da809c1adbf25841a0fbee3c4ea4cd7e2c764da3f8daea39ca70d75ead8d",
+    "crates/tastegeo-render/src/draw_clip.rs": "072d460836a3cc7be5344c2f95a9aad4bf289c92c20cb3194c463f0416db0a9b",
+    "crates/tastegeo-render/src/font_outline.rs": "374654dbc6bc138bcc4a5f60334185e531fae89b28c1dd26320302f8b5fa5334",
+    "crates/tastegeo-render/src/font_stroke.rs": "47005497cdeb0ba52a69c87c7509cb4a9332027bd37cd4704af6076bc5a30b4b",
+    "crates/tastegeo-render/src/lib.rs": "8ca3ce36d84f47ec80a66f0beabd9515559f9ac882dd9d66dcb2b6505ecf0303",
+    "crates/tastegeo-render/src/map_clip.rs": "dfb282c0f1c99d58878b4138fa82d25adaa92e96d5dbb40d08db1311f9861938",
+    "crates/tastegeo-render/src/marks.rs": "be93e9be36563d69d707a3054894a007f86ef19a066d372b6707ad36944e107b",
+    "crates/tastegeo-render/src/scanline.rs": "b82aa83ae810fd8ad60ca570658280a64ad63a128e56fa73ead93bab1c899809",
+    "crates/tastegeo-render/src/text.rs": "c4c3d79e8040c4aaa6751b37312ec20ee7606969f311ade3d5cebb73716b471a",
+    "crates/tastegeo-style/src/classify.rs": "e349a99e9d353f41ec38c207293b70ca90d1560aa6420c4a21640d16ab21ee89",
+    "crates/tastegeo-style/src/convert.rs": "c50a24fddf939171b4bf0f816713a34ce78786d5c21e530f7618ba878941a3d4",
+    "crates/tastegeo-style/src/css.rs": "c7f0d49275b48714e6b425d289f9e1a5083264ab05de1b077c5463ba532e2ce6",
+    "crates/tastegeo-style/src/inline_expression.rs": "2a4bfe11a5b93764f5a0fd795fc1dafda505899b8e5da7a73e8b8e75b6e9c6d7",
+    "crates/tastegeo-style/src/label_expression.rs": "ebe3f7d95e7e95189605fbaffa5df75833147f0eaade0c2d95aae5adad120130",
+    "crates/tastegeo-style/src/lib.rs": "e7cf1591171c692d7d12bccdd5e1ed52590c6d3efd97a091917effdbc3aac0b0",
+    "crates/tastegeo-style/src/mbstyle.rs": "bfc34356ca4ce6aa2a7626c7127cb492b76671d8dc107a34216f9fa59123ab96",
+    "crates/tastegeo-style/src/ysld.rs": "a4827588afa613975cdcca2b9e295bd32aded0f011312757c06e8583f53ce2ae",
+    "crates/tastegeo-style/tests/convert.rs": "c28d939e85d597bc1d679c6fc51b2a7654075bb152bf2fa11ee18b2969a4eb98",
+    "crates/tastegeo-wms/src/contour.rs": "95c09c23bc0af89954fd027433bd3c966d24da5a234aaf472fb29f0e165ff6a7",
+    "crates/tastegeo-wms/src/dimension.rs": "ac8a849775dfe8fd8ad8a99c08fa732dd0a3a364d58baf095ea06409655a1ec2",
+    "crates/tastegeo-wms/src/lib.rs": "5b2735cbaaba8ebd57699546e168553ca6cee607addbe2f1a83c7bf2f932369a",
+    "crates/tastegeo-wms/src/reader_grid.rs": "913d00d25264e18f98481b2b8982408750b6f372ac404c1d228d4c147db4f74c",
+    "crates/tastegeo-wms/src/transform.rs": "a5cfcaa010278274538809914c48e7314058f58fcbca85fd4924a103771c02b0",
+    "crates/tastegeo-wms/src/vector_hint.rs": "5dfc416a6846109d23453be0986f67f7b18423f5746d754e64b2ab090d103c80",
+    "crates/tastegeo-wms/src/world_image.rs": "f4e2347ce3d161774c9d30d2c856334fa8fe24979ae838c7ec94fde1c3ff61ea"
+  },
+  "rawEvidence": "resources/verification/map-remainder-20261023/",
+  "ownedRuntime": {
+    "status": "STOPPED",
+    "proof": "shutdown.json"
+  },
+  "excluded": [
+    "packaging",
+    "installation tests",
+    "operational deployment"
+  ],
+  "productExactCases": 251,
+  "finishedAt": "2026-10-23T18:57:40.782582+00:00",
+  "executable": {
+    "path": "target/release-gate/release/tastegeo-server.exe",
+    "sha256": "eb01a5dfbf6d67e3843ae2b080ed0e2c1e31f6ff99ab630dede38b5bded4f769",
+    "bytes": 134987264,
+    "candidate": 31,
+    "buildLog": "resources/verification/map-remainder-20261023/build-candidate31.log"
+  }
+}

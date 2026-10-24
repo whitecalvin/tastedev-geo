@@ -1,0 +1,397 @@
+{
+  "results": [
+    {
+      "width": 1600,
+      "theme": "light",
+      "menu": "connection",
+      "points": [
+        {
+          "x": 888.53125,
+          "y": 49.5,
+          "visible": true
+        },
+        {
+          "x": 1288.53125,
+          "y": 164.5,
+          "visible": true
+        },
+        {
+          "x": 1088.53125,
+          "y": 107,
+          "visible": true
+        }
+      ],
+      "escape": true,
+      "outside": true
+    },
+    {
+      "width": 1600,
+      "theme": "light",
+      "menu": "language",
+      "points": [
+        {
+          "x": 785.75,
+          "y": 50.5,
+          "visible": true
+        },
+        {
+          "x": 985.75,
+          "y": 546.5,
+          "visible": true
+        },
+        {
+          "x": 885.75,
+          "y": 298.5,
+          "visible": true
+        }
+      ],
+      "escape": true
+    },
+    {
+      "width": 1600,
+      "theme": "light",
+      "menu": "announcements",
+      "points": [
+        {
+          "x": 486.046875,
+          "y": 52.5,
+          "visible": true
+        },
+        {
+          "x": 890.046875,
+          "y": 165,
+          "visible": true
+        },
+        {
+          "x": 688.046875,
+          "y": 108.75,
+          "visible": true
+        }
+      ],
+      "escape": true
+    },
+    {
+      "width": 1600,
+      "theme": "dark",
+      "menu": "connection",
+      "points": [
+        {
+          "x": 888.53125,
+          "y": 49.5,
+          "visible": true
+        },
+        {
+          "x": 1288.53125,
+          "y": 164.5,
+          "visible": true
+        },
+        {
+          "x": 1088.53125,
+          "y": 107,
+          "visible": true
+        }
+      ],
+      "escape": true,
+      "outside": true
+    },
+    {
+      "width": 1600,
+      "theme": "dark",
+      "menu": "language",
+      "points": [
+        {
+          "x": 785.75,
+          "y": 50.5,
+          "visible": true
+        },
+        {
+          "x": 985.75,
+          "y": 546.5,
+          "visible": true
+        },
+        {
+          "x": 885.75,
+          "y": 298.5,
+          "visible": true
+        }
+      ],
+      "escape": true
+    },
+    {
+      "width": 1600,
+      "theme": "dark",
+      "menu": "announcements",
+      "points": [
+        {
+          "x": 486.046875,
+          "y": 52.5,
+          "visible": true
+        },
+        {
+          "x": 890.046875,
+          "y": 165,
+          "visible": true
+        },
+        {
+          "x": 688.046875,
+          "y": 108.75,
+          "visible": true
+        }
+      ],
+      "escape": true
+    },
+    {
+      "width": 1100,
+      "theme": "light",
+      "menu": "connection",
+      "points": [
+        {
+          "x": 433.609375,
+          "y": 49.5,
+          "visible": true
+        },
+        {
+          "x": 833.609375,
+          "y": 164.5,
+          "visible": true
+        },
+        {
+          "x": 633.609375,
+          "y": 107,
+          "visible": true
+        }
+      ],
+      "escape": true,
+      "outside": true
+    },
+    {
+      "width": 1100,
+      "theme": "light",
+      "menu": "language",
+      "points": [
+        {
+          "x": 346.359375,
+          "y": 50.5,
+          "visible": true
+        },
+        {
+          "x": 546.359375,
+          "y": 546.5,
+          "visible": true
+        },
+        {
+          "x": 446.359375,
+          "y": 298.5,
+          "visible": true
+        }
+      ],
+      "escape": true
+    },
+    {
+      "width": 1100,
+      "theme": "light",
+      "menu": "announcements",
+      "points": [
+        {
+          "x": 46.65625,
+          "y": 52.5,
+          "visible": true
+        },
+        {
+          "x": 450.65625,
+          "y": 165,
+          "visible": true
+        },
+        {
+          "x": 248.65625,
+          "y": 108.75,
+          "visible": true
+        }
+      ],
+      "escape": true
+    },
+    {
+      "width": 1100,
+      "theme": "dark",
+      "menu": "connection",
+      "points": [
+        {
+          "x": 433.609375,
+          "y": 49.5,
+          "visible": true
+        },
+        {
+          "x": 833.609375,
+          "y": 164.5,
+          "visible": true
+        },
+        {
+          "x": 633.609375,
+          "y": 107,
+          "visible": true
+        }
+      ],
+      "escape": true,
+      "outside": true
+    },
+    {
+      "width": 1100,
+      "theme": "dark",
+      "menu": "language",
+      "points": [
+        {
+          "x": 346.359375,
+          "y": 50.5,
+          "visible": true
+        },
+        {
+          "x": 546.359375,
+          "y": 546.5,
+          "visible": true
+        },
+        {
+          "x": 446.359375,
+          "y": 298.5,
+          "visible": true
+        }
+      ],
+      "escape": true
+    },
+    {
+      "width": 1100,
+      "theme": "dark",
+      "menu": "announcements",
+      "points": [
+        {
+          "x": 46.65625,
+          "y": 52.5,
+          "visible": true
+        },
+        {
+          "x": 450.65625,
+          "y": 165,
+          "visible": true
+        },
+        {
+          "x": 248.65625,
+          "y": 108.75,
+          "visible": true
+        }
+      ],
+      "escape": true
+    },
+    {
+      "width": 390,
+      "theme": "light",
+      "menu": "connection",
+      "points": [
+        {
+          "x": 20,
+          "y": 70,
+          "visible": true
+        },
+        {
+          "x": 370,
+          "y": 185,
+          "visible": true
+        },
+        {
+          "x": 195,
+          "y": 127.5,
+          "visible": true
+        }
+      ],
+      "escape": true,
+      "outside": true
+    },
+    {
+      "width": 390,
+      "theme": "light",
+      "menu": "announcements",
+      "points": [
+        {
+          "x": 20,
+          "y": 72,
+          "visible": true
+        },
+        {
+          "x": 370,
+          "y": 184.5,
+          "visible": true
+        },
+        {
+          "x": 195,
+          "y": 128.25,
+          "visible": true
+        }
+      ],
+      "escape": true
+    },
+    {
+      "width": 390,
+      "theme": "dark",
+      "menu": "connection",
+      "points": [
+        {
+          "x": 20,
+          "y": 70,
+          "visible": true
+        },
+        {
+          "x": 370,
+          "y": 185,
+          "visible": true
+        },
+        {
+          "x": 195,
+          "y": 127.5,
+          "visible": true
+        }
+      ],
+      "escape": true,
+      "outside": true
+    },
+    {
+      "width": 390,
+      "theme": "dark",
+      "menu": "announcements",
+      "points": [
+        {
+          "x": 20,
+          "y": 72,
+          "visible": true
+        },
+        {
+          "x": 370,
+          "y": 184.5,
+          "visible": true
+        },
+        {
+          "x": 195,
+          "y": 128.25,
+          "visible": true
+        }
+      ],
+      "escape": true
+    }
+  ],
+  "original": [
+    {
+      "x": 888.53125,
+      "y": 49.5,
+      "visible": false
+    },
+    {
+      "x": 1288.53125,
+      "y": 164.5,
+      "visible": false
+    },
+    {
+      "x": 1088.53125,
+      "y": 107,
+      "visible": false
+    }
+  ],
+  "connectionNavigation": true,
+  "pageErrors": []
+}

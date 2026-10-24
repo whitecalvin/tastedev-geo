@@ -2,6 +2,7 @@ import { activeConnection } from '@/lib/servers/active';
 import { buildServerUrl, defaultConnection, type ServerConnection } from '@/lib/servers/connections';
 import type { ApiErrorBody } from './types';
 import { k, kf } from '@/lib/i18n/format';
+import { headers as requestHeaders } from 'next/headers';
 
 // 서버 요청 — 지금 고른 연결(lib/servers/active.ts, 브라우저마다)로 간다. 연결을 넘기면 그 연결로(연결 시험 · 상태 점검).
 // 인증 머리글은 이 앱 서버에서만 붙이고 브라우저로는 보내지 않는다.
@@ -37,6 +38,13 @@ export async function tasteGeoRequest(
   const target = connection ?? await activeConnection();
   if (!target) {
     throw new TasteGeoClientError({ status: 409, code: 'NO_CONNECTION', message: k('사용할 연결을 먼저 고르세요(왼쪽 트리 또는 연결 관리).'), details: [] });
+  }
+  // A cookie may change in another tab before this request reaches the proxy.
+  // Never silently execute a map/catalog request against a different connection.
+  let expectedConnection: string | null = null;
+  try { expectedConnection = (await requestHeaders()).get('x-tastegeo-connection'); } catch { /* Explicit non-request probes have no incoming headers. */ }
+  if (expectedConnection !== null && expectedConnection !== target.id) {
+    throw new TasteGeoClientError({ status: 409, code: 'CONNECTION_CHANGED', message: k('사용할 연결을 먼저 고르세요(왼쪽 트리 또는 연결 관리).'), details: [] });
   }
   const headers = new Headers(init.headers);
   const authorization = authorizationHeader(target);

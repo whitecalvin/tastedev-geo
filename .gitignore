@@ -204,3 +204,8 @@ hs_err_pid*.log
 !/resources/guides/map-remainder-20261023/
 !/resources/guides/map-remainder-20261023/**
 /resources/guides/map-remainder-20261023/__pycache__/
+
+# Isolated Admin map response ownership and interaction evidence.
+!/resources/guides/map-ui-isolation-20261024/
+!/resources/guides/map-ui-isolation-20261024/**
+/resources/guides/map-ui-isolation-20261024/__pycache__/

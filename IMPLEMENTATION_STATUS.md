@@ -1,6 +1,14 @@
 # TasteGeo implementation status
 
-## Current sample map remainder parity — 2026-10-24
+## Current Admin map interaction and response isolation — 2026-10-24
+
+**DEV_BROWSER_VERIFIED** · 0.2.24 · baseline main `c5a5d123966294203280f701deb04afd43fbeded` + 미커밋 변경. 실제 조회·카탈로그 응답 역전 2건을 재현하고 최신 요청/연결 확인·취소·이전 bitmap 제거·쿠키/요청 연결 불일치 409를 구현했습니다. 워크스페이스 스타일도 명시해 두 연결의 대상을 일치시켰습니다.
+
+최종 Admin build/TypeScript·전체 lint 및 변경 lint PASS, 고유 단위316 PASS. 실제 두 연결의 기본/확대/이동/점선/스타일/1100px 지도6쌍 RGB·알파 차이0 + 조회6쌍 의미 일치입니다. 최종 비동기8건·추가 두 탭/이미지 역전/오류3건 PASS, pageerror0. 추가 빈 래스터 화면 비교4쌍은 양성 콘텐츠 검증으로 세지 않습니다. 현재 Native 실행 파일로 HTTP259개를 갱신해 제품251/251 및 기존251/251 보존을 확인했습니다. Rust 소스·폰트와 샘플242개·참조 JAR288개 해시를 확인하고 유효한 기존 근거를 재사용했습니다.
+
+소유 격리 런타임·브라우저 종료 및 포트 해제 확인. 운영 데이터·기존 변경·증거 보존, 패키지·설치 시험·운영 배포·커밋/푸시 없음. 독립 QA/전체 GeoServer 기능 합격이 아닙니다. [결과·범위](resources/guides/map-ui-isolation-20261024/RESULT.ko.md), [입력·재사용](resources/guides/map-ui-isolation-20261024/input-manifest.json), [checkpoint](resources/guides/map-ui-isolation-20261024/checkpoint.json). 아래 기록은 당시 소스와 범위로 보존합니다.
+
+## Historical sample map remainder parity — 2026-10-24
 
 **SCOPED_MAP_PARITY_VERIFIED** · 0.2.23 · main `613f60d40290d7c6fac6aae3e9cfc69db06caeeb` + 미커밋 변경, candidate31. 이전 미완료 17건을 모두 해결했습니다. 고정 지도33/33·확장 지도108/108의 보이는 원본 RGB/알파 차이0, 유효 GetFeatureInfo110/110 의미 일치, 제품 유효251/251 및 기존 성공234/234 보존입니다. `--product-strict --preservation-strict` 종료0입니다. 양쪽 투영 거부8건·환경 대조33건과 숨은 투명 RGB 차이10건을 별도로 보존하며 전체 RGBA 바이트 동일성으로 확대하지 않습니다.
 

@@ -1,0 +1,7 @@
+{
+  "path": "target/release-gate/release/tastegeo-server.exe",
+  "sha256": "eb01a5dfbf6d67e3843ae2b080ed0e2c1e31f6ff99ab630dede38b5bded4f769",
+  "bytes": 134987264,
+  "candidate": 31,
+  "buildLog": "resources/verification/map-remainder-20261023/build-candidate31.log"
+}

@@ -1,0 +1,15 @@
+{
+  "localPortsClosed": {
+    "18952": true,
+    "18953": true,
+    "3340": true,
+    "63579": true
+  },
+  "browserSessionClosed": true,
+  "remote": {
+    "referencePid": 2166288,
+    "referencePortReleased": true,
+    "ownershipVerified": true
+  },
+  "productionTouched": false
+}

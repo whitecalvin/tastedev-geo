@@ -1,0 +1,13 @@
+{
+  "ports": [
+    {
+      "port": 3339,
+      "closed": true
+    },
+    {
+      "port": 18945,
+      "closed": true
+    }
+  ],
+  "browserClosed": true
+}

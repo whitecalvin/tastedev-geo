@@ -1,0 +1,16 @@
+{
+  "Pk50095": {
+    "projectSha256": "33ed5c8da376e3c4009b04036620a75b0ca529733812803064cd1c8b5711b3da",
+    "officialAndOperatingReferenceSha256": "246bdd7c59d84b0c7b7594ff50fc6e0e03cf152345e88c0ff660282945095f3a",
+    "officialBytes": 802160,
+    "projectBytes": 89588,
+    "priorBaselineReused": false,
+    "currentPair": "Both isolated servers use the same project TIFF. Its base RGB matches the official TIFF, but the project file has a 272x245 internal overview and the official file has no overview. The historical reference control is intentionally not reused as a product parity gate."
+  },
+  "world": {
+    "cause": "Operating reference global.xml settings/defaultLocale is ko_KR; public default had no defaultLocale. The isolated reference now explicitly uses ko_KR.",
+    "readOnlyObserved": true,
+    "oldBaselineControlAfterAlignment": "exact RGB and alpha"
+  },
+  "runtimeJars": "288 public JARs identical; operating reference additionally has Oracle driver and gt-jdbc-oracle, unrelated to these sample stores."
+}

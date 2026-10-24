@@ -1,0 +1,141 @@
+{
+  "status": "INTERACTION_VERIFIED_PARITY_OPEN",
+  "baseCommit": "9049526bf440d113571c5b8e809394bdf8b5e8a0",
+  "initialMatrix": "195 cases, diagnostic only; Native executable SHA differs from prior manifest; final current-source build required",
+  "initialNativeSha256": "9d15441d458153f2da314e51e6a9eee73ffbfd20d539f4dba23e9dc94bf872fe",
+  "initialMatrixSummary": {
+    "total": 195,
+    "exact": 163,
+    "categories": {
+      "GetFeatureInfo": {
+        "total": 54,
+        "exact": 47
+      },
+      "antimeridian": {
+        "total": 3,
+        "exact": 1
+      },
+      "north-limit": {
+        "total": 3,
+        "exact": 3
+      },
+      "pan-wide": {
+        "total": 33,
+        "exact": 24
+      },
+      "portrait": {
+        "total": 33,
+        "exact": 29
+      },
+      "reference-environment-control": {
+        "total": 33,
+        "exact": 31
+      },
+      "south-limit": {
+        "total": 3,
+        "exact": 3
+      },
+      "zoom-in": {
+        "total": 33,
+        "exact": 25
+      }
+    }
+  },
+  "reference": "Official public 2.27.1 binary, isolated project sample copy, host102 loopback18943; no operational runtime transfer performed",
+  "next": "Resolve the remaining 17 expanded map differences. Preserve all 234 established green requests. No packaging, installation or operating deployment.",
+  "excluded": [
+    "product packaging",
+    "installation tests",
+    "operational deployment"
+  ],
+  "currentMatrix": {
+    "total": 292,
+    "exact": 266,
+    "bothRejectedExceptionCases": 8,
+    "categories": {
+      "GetFeatureInfo": {
+        "total": 54,
+        "exact": 50
+      },
+      "antimeridian": {
+        "total": 3,
+        "exact": 1
+      },
+      "baseline": {
+        "total": 33,
+        "exact": 33
+      },
+      "baseline-GetFeatureInfo": {
+        "total": 64,
+        "exact": 60
+      },
+      "north-limit": {
+        "total": 3,
+        "exact": 3
+      },
+      "pan-wide": {
+        "total": 33,
+        "exact": 25
+      },
+      "portrait": {
+        "total": 33,
+        "exact": 32
+      },
+      "reference-environment-control": {
+        "total": 33,
+        "exact": 32
+      },
+      "south-limit": {
+        "total": 3,
+        "exact": 3
+      },
+      "zoom-in": {
+        "total": 33,
+        "exact": 27
+      }
+    },
+    "productValidCases": 251,
+    "productExactCases": 234,
+    "parityStatus": "OPEN",
+    "preservationCases": 234,
+    "preservationFailures": [],
+    "preservationStatus": "PASS"
+  },
+  "openProductCases": [
+    "0-pan-wide",
+    "1-pan-wide",
+    "4-zoom-in",
+    "4-pan-wide",
+    "5-zoom-in",
+    "6-zoom-in",
+    "6-pan-wide",
+    "7-zoom-in",
+    "13-zoom-in",
+    "15-zoom-in",
+    "17-zoom-in",
+    "17-pan-wide",
+    "19-pan-wide",
+    "19-portrait",
+    "20-zoom-in",
+    "20-pan-wide",
+    "29-pan-wide",
+    "edge-antimeridian-ne-coastlines",
+    "edge-antimeridian-ne-world",
+    "info-4-portrait"
+  ],
+  "nativeSha256": "8962f42f95003e42d9616aaf40f37c5c8da0ca2832e41462c7c587b9b264a180",
+  "rustUniquePassPerMode": 470,
+  "ignoredPerMode": 8,
+  "browserInteractionCases": 30,
+  "browserMapPairsExact": 12,
+  "productStrictExit": 1,
+  "runtime": "Owned local environment, dedicated browser and verified reference GeoServer stopped; original data, copies, candidate executables and evidence preserved.",
+  "activeWork": {
+    "status": "PARITY_OPEN_CURRENT_SOURCE_VERIFIED",
+    "newSourceNotYetRuntimeQualified": false,
+    "remainingMapCases": 17,
+    "remainingValidFeatureInfoCases": 0
+  },
+  "preservationStrictExit": 0,
+  "latestCandidate": "candidate16"
+}

@@ -1,0 +1,39 @@
+[
+  {
+    "file": "packaging\\sample-data\\coverages\\img_sample\\Pk50095.tif",
+    "size": [
+      545,
+      490
+    ],
+    "mode": "RGB",
+    "fileSha256": "33ed5c8da376e3c4009b04036620a75b0ca529733812803064cd1c8b5711b3da",
+    "rgbSha256": "83856c5abe95eb048ecc7e9a0454a3042461de7ccc10d8623380dcc0ce9728e5",
+    "frames": 2,
+    "scale": [
+      42.3413679999999,
+      42.3413679999999,
+      0.0
+    ],
+    "tie": [
+      0.0,
+      0.0,
+      0.0,
+      347649.93086859107,
+      5196961.352859256,
+      0.0
+    ]
+  },
+  {
+    "file": "resources\\verification\\map-interaction-20261023\\Pk50095-official.tif",
+    "size": [
+      545,
+      490
+    ],
+    "mode": "RGB",
+    "fileSha256": "246bdd7c59d84b0c7b7594ff50fc6e0e03cf152345e88c0ff660282945095f3a",
+    "rgbSha256": "83856c5abe95eb048ecc7e9a0454a3042461de7ccc10d8623380dcc0ce9728e5",
+    "frames": 1,
+    "scale": [],
+    "tie": []
+  }
+]

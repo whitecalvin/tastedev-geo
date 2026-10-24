@@ -1,0 +1,257 @@
+[
+  {
+    "id": "0-pan-wide",
+    "layer": "ne:coastlines",
+    "before": {
+      "visibleRGBPixels": 927,
+      "alphaPixels": 969,
+      "fullRGBAPixels": 969
+    },
+    "after": {
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "fullRGBAPixels": 0
+    },
+    "exact": true
+  },
+  {
+    "id": "1-pan-wide",
+    "layer": "ne:countries",
+    "before": {
+      "visibleRGBPixels": 25,
+      "alphaPixels": 32,
+      "fullRGBAPixels": 33
+    },
+    "after": {
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "fullRGBAPixels": 0
+    },
+    "exact": true
+  },
+  {
+    "id": "4-zoom-in",
+    "layer": "ne:world",
+    "before": {
+      "visibleRGBPixels": 514,
+      "alphaPixels": 501,
+      "fullRGBAPixels": 514
+    },
+    "after": {
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "fullRGBAPixels": 0
+    },
+    "exact": true
+  },
+  {
+    "id": "4-pan-wide",
+    "layer": "ne:world",
+    "before": {
+      "visibleRGBPixels": 139,
+      "alphaPixels": 124,
+      "fullRGBAPixels": 139
+    },
+    "after": {
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "fullRGBAPixels": 0
+    },
+    "exact": true
+  },
+  {
+    "id": "6-pan-wide",
+    "layer": "nurc:Img_Sample",
+    "before": {
+      "visibleRGBPixels": 150,
+      "alphaPixels": 0,
+      "fullRGBAPixels": 66031
+    },
+    "after": {
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "fullRGBAPixels": 65881
+    },
+    "exact": true
+  },
+  {
+    "id": "7-zoom-in",
+    "layer": "nurc:Pk50095",
+    "before": {
+      "visibleRGBPixels": 292,
+      "alphaPixels": 0,
+      "fullRGBAPixels": 292
+    },
+    "after": {
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "fullRGBAPixels": 0
+    },
+    "exact": true
+  },
+  {
+    "id": "13-zoom-in",
+    "layer": "sf:sfdem",
+    "before": {
+      "visibleRGBPixels": 42,
+      "alphaPixels": 0,
+      "fullRGBAPixels": 42
+    },
+    "after": {
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "fullRGBAPixels": 0
+    },
+    "exact": true
+  },
+  {
+    "id": "15-zoom-in",
+    "layer": "spearfish",
+    "before": {
+      "visibleRGBPixels": 16,
+      "alphaPixels": 0,
+      "fullRGBAPixels": 16
+    },
+    "after": {
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "fullRGBAPixels": 0
+    },
+    "exact": true
+  },
+  {
+    "id": "17-zoom-in",
+    "layer": "tiger-ny",
+    "before": {
+      "visibleRGBPixels": 5,
+      "alphaPixels": 0,
+      "fullRGBAPixels": 5
+    },
+    "after": {
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "fullRGBAPixels": 0
+    },
+    "exact": true
+  },
+  {
+    "id": "17-pan-wide",
+    "layer": "tiger-ny",
+    "before": {
+      "visibleRGBPixels": 13,
+      "alphaPixels": 0,
+      "fullRGBAPixels": 13
+    },
+    "after": {
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "fullRGBAPixels": 0
+    },
+    "exact": true
+  },
+  {
+    "id": "19-pan-wide",
+    "layer": "tiger:poi",
+    "before": {
+      "visibleRGBPixels": 0,
+      "alphaPixels": 6,
+      "fullRGBAPixels": 6
+    },
+    "after": {
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "fullRGBAPixels": 0
+    },
+    "exact": true
+  },
+  {
+    "id": "19-portrait",
+    "layer": "tiger:poi",
+    "before": {
+      "visibleRGBPixels": 0,
+      "alphaPixels": 9,
+      "fullRGBAPixels": 9
+    },
+    "after": {
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "fullRGBAPixels": 0
+    },
+    "exact": true
+  },
+  {
+    "id": "20-zoom-in",
+    "layer": "tiger:poly_landmarks",
+    "before": {
+      "visibleRGBPixels": 6,
+      "alphaPixels": 3,
+      "fullRGBAPixels": 6
+    },
+    "after": {
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "fullRGBAPixels": 0
+    },
+    "exact": true
+  },
+  {
+    "id": "20-pan-wide",
+    "layer": "tiger:poly_landmarks",
+    "before": {
+      "visibleRGBPixels": 11,
+      "alphaPixels": 1,
+      "fullRGBAPixels": 11
+    },
+    "after": {
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "fullRGBAPixels": 0
+    },
+    "exact": true
+  },
+  {
+    "id": "29-pan-wide",
+    "layer": "korea-overview-map",
+    "before": {
+      "visibleRGBPixels": 1121,
+      "alphaPixels": 1238,
+      "fullRGBAPixels": 1238
+    },
+    "after": {
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "fullRGBAPixels": 0
+    },
+    "exact": true
+  },
+  {
+    "id": "edge-antimeridian-ne-coastlines",
+    "layer": "ne:coastlines",
+    "before": {
+      "visibleRGBPixels": 1732,
+      "alphaPixels": 2044,
+      "fullRGBAPixels": 2044
+    },
+    "after": {
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "fullRGBAPixels": 0
+    },
+    "exact": true
+  },
+  {
+    "id": "edge-antimeridian-ne-world",
+    "layer": "ne:world",
+    "before": {
+      "visibleRGBPixels": 4231,
+      "alphaPixels": 6329,
+      "fullRGBAPixels": 6378
+    },
+    "after": {
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "fullRGBAPixels": 0
+    },
+    "exact": true
+  }
+]

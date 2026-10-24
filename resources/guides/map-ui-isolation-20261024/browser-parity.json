@@ -1,0 +1,189 @@
+{
+  "pass": true,
+  "rows": [
+    {
+      "action": "reset",
+      "request": "GetMap",
+      "sameQuery": true,
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "nontransparentPixels": [
+        182595,
+        182595
+      ],
+      "pass": true
+    },
+    {
+      "action": "reset",
+      "request": "GetFeatureInfo",
+      "sameQuery": true,
+      "features": [
+        1,
+        1
+      ],
+      "semanticEqual": true,
+      "pass": true
+    },
+    {
+      "action": "zoom",
+      "request": "GetMap",
+      "sameQuery": true,
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "nontransparentPixels": [
+        345418,
+        345418
+      ],
+      "pass": true
+    },
+    {
+      "action": "zoom",
+      "request": "GetFeatureInfo",
+      "sameQuery": true,
+      "features": [
+        1,
+        1
+      ],
+      "semanticEqual": true,
+      "pass": true
+    },
+    {
+      "action": "pan",
+      "request": "GetMap",
+      "sameQuery": true,
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "nontransparentPixels": [
+        322651,
+        322651
+      ],
+      "pass": true
+    },
+    {
+      "action": "pan",
+      "request": "GetFeatureInfo",
+      "sameQuery": true,
+      "features": [
+        1,
+        1
+      ],
+      "semanticEqual": true,
+      "pass": true
+    },
+    {
+      "action": "boundary",
+      "request": "GetMap",
+      "sameQuery": true,
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "nontransparentPixels": [
+        1028,
+        1028
+      ],
+      "pass": true
+    },
+    {
+      "action": "boundary",
+      "request": "GetFeatureInfo",
+      "sameQuery": true,
+      "features": [
+        0,
+        0
+      ],
+      "semanticEqual": true,
+      "pass": true
+    },
+    {
+      "action": "style",
+      "request": "GetMap",
+      "sameQuery": true,
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "nontransparentPixels": [
+        182595,
+        182595
+      ],
+      "pass": true
+    },
+    {
+      "action": "style",
+      "request": "GetFeatureInfo",
+      "sameQuery": true,
+      "features": [
+        1,
+        1
+      ],
+      "semanticEqual": true,
+      "pass": true
+    },
+    {
+      "action": "raster",
+      "request": "GetMap",
+      "sameQuery": true,
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "nontransparentPixels": [
+        0,
+        0
+      ],
+      "pass": true
+    },
+    {
+      "action": "raster",
+      "request": "GetFeatureInfo",
+      "sameQuery": true,
+      "features": [
+        0,
+        0
+      ],
+      "semanticEqual": true,
+      "pass": true
+    },
+    {
+      "action": "narrow",
+      "request": "GetMap",
+      "sameQuery": true,
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "nontransparentPixels": [
+        154398,
+        154398
+      ],
+      "pass": true
+    },
+    {
+      "action": "narrow",
+      "request": "GetFeatureInfo",
+      "sameQuery": true,
+      "features": [
+        1,
+        1
+      ],
+      "semanticEqual": true,
+      "pass": true
+    },
+    {
+      "action": "raster-positive",
+      "request": "GetMap",
+      "sameQuery": true,
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "nontransparentPixels": [
+        0,
+        0
+      ],
+      "pass": true
+    },
+    {
+      "action": "raster-positive",
+      "request": "GetFeatureInfo",
+      "sameQuery": true,
+      "features": [
+        0,
+        0
+      ],
+      "semanticEqual": true,
+      "pass": true
+    }
+  ]
+}

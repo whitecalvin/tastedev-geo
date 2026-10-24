@@ -1,0 +1,6 @@
+{
+  "frames": [],
+  "errors": [],
+  "status": "FAIL",
+  "error": "locator.waitFor: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.ol-viewport:visible') to be visible\u001b[22m\n\n    at D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\map-ui-isolation-20261024\\resume-browser.mjs:9:118"
+}
