@@ -17,6 +17,15 @@ describe('mutation validation', () => {
     assert.throws(() => validateResourcePayload('styles', '<xml>not a style document with enough text</xml>'));
   });
 
+  it('preserves default and prefixed GeoServer SLD roots for both style scopes', () => {
+    for (const prefix of ['', 'sld:', 'se_1:']) {
+      const xml = `<?xml version="1.0"?><${prefix}StyledLayerDescriptor xmlns:sld="http://www.opengis.net/sld"><${prefix}NamedLayer/></${prefix}StyledLayerDescriptor>`;
+      assert.equal(validateResourcePayload('styles', xml), xml);
+      assert.equal(validateResourcePayload('global-styles', xml), xml);
+    }
+    assert.throws(() => validateResourcePayload('styles', '<sld:StyledLayerDescriptorOther>invalid</sld:StyledLayerDescriptorOther>'));
+  });
+
   it('rejects resource names that could alter an upstream path or query', () => {
     assert.equal(validateResourceName('roads'), 'roads');
     assert.throws(() => validateResourceName('../roads'));

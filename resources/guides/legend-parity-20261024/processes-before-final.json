@@ -1,0 +1,18 @@
+{
+  "children": [
+    {
+      "pid": 16844,
+      "label": "tunnel"
+    },
+    {
+      "pid": 52796,
+      "label": "native"
+    },
+    {
+      "pid": 81988,
+      "label": "admin"
+    }
+  ],
+  "adminBuild": "mFkBaxgpiLSf9ksKUtZk7",
+  "adminEntrySha256": "2e2354e402d54ba8c5d25f14a21fa70b0589e0e303e94cde3e10a6a5998ae09c"
+}

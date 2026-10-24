@@ -1,0 +1,408 @@
+[
+  {
+    "id": "ne:countries||GetLegendGraphic",
+    "size": [
+      40,
+      80,
+      4
+    ],
+    "referenceSize": [
+      40,
+      80,
+      4
+    ],
+    "pixels": 0
+  },
+  {
+    "id": "ne:countries|polygon|GetLegendGraphic",
+    "size": [
+      20,
+      20,
+      4
+    ],
+    "referenceSize": [
+      20,
+      20,
+      4
+    ],
+    "pixels": 0
+  },
+  {
+    "id": "ne:countries|scope_probe|GetLegendGraphic",
+    "size": [
+      20,
+      20,
+      4
+    ],
+    "referenceSize": [
+      20,
+      20,
+      4
+    ],
+    "pixels": 0
+  },
+  {
+    "id": "ne:countries|ne:scope_probe|GetLegendGraphic",
+    "size": [
+      20,
+      20,
+      4
+    ],
+    "referenceSize": [
+      20,
+      20,
+      4
+    ],
+    "pixels": 0
+  },
+  {
+    "id": "ne:countries|sf:scope_probe|GetLegendGraphic",
+    "size": [
+      20,
+      20,
+      4
+    ],
+    "referenceSize": [
+      20,
+      20,
+      4
+    ],
+    "pixels": 0
+  },
+  {
+    "id": "ne:countries|scope_local|GetLegendGraphic",
+    "size": [
+      20,
+      20,
+      4
+    ],
+    "referenceSize": [
+      20,
+      20,
+      4
+    ],
+    "pixels": 0
+  },
+  {
+    "id": "ne:countries|ne:scope_local|GetLegendGraphic",
+    "size": [
+      20,
+      20,
+      4
+    ],
+    "referenceSize": [
+      20,
+      20,
+      4
+    ],
+    "pixels": 0
+  },
+  {
+    "id": "ne:countries|sf:scope_local|GetLegendGraphic",
+    "size": [
+      20,
+      20,
+      4
+    ],
+    "referenceSize": [
+      20,
+      20,
+      4
+    ],
+    "pixels": 0
+  },
+  {
+    "id": "ne:countries|scope_other|GetLegendGraphic",
+    "size": [
+      20,
+      20,
+      4
+    ],
+    "referenceSize": [
+      20,
+      20,
+      4
+    ],
+    "pixels": 0
+  },
+  {
+    "id": "ne:countries|countries_mapcolor9|GetLegendGraphic",
+    "size": [
+      40,
+      80,
+      4
+    ],
+    "referenceSize": [
+      40,
+      80,
+      4
+    ],
+    "pixels": 0
+  },
+  {
+    "id": "ne:countries|ne:countries_mapcolor9|GetLegendGraphic",
+    "size": [
+      40,
+      80,
+      4
+    ],
+    "referenceSize": [
+      40,
+      80,
+      4
+    ],
+    "pixels": 0
+  },
+  {
+    "id": "sf:restricted|scope_probe|GetLegendGraphic",
+    "size": [
+      20,
+      20,
+      4
+    ],
+    "referenceSize": [
+      20,
+      20,
+      4
+    ],
+    "pixels": 0
+  },
+  {
+    "id": "sf:restricted|scope_local|GetLegendGraphic",
+    "size": [
+      20,
+      20,
+      4
+    ],
+    "referenceSize": [
+      20,
+      20,
+      4
+    ],
+    "pixels": 0
+  },
+  {
+    "id": "scope_group||GetLegendGraphic",
+    "size": [
+      20,
+      20,
+      4
+    ],
+    "referenceSize": [
+      20,
+      20,
+      4
+    ],
+    "pixels": 0
+  },
+  {
+    "id": "sized",
+    "size": [
+      60,
+      100,
+      4
+    ],
+    "referenceSize": [
+      60,
+      100,
+      4
+    ],
+    "pixels": 0
+  },
+  {
+    "id": "rule",
+    "size": [
+      20,
+      20,
+      4
+    ],
+    "referenceSize": [
+      20,
+      20,
+      4
+    ],
+    "pixels": 0
+  },
+  {
+    "id": "scale",
+    "size": [
+      40,
+      80,
+      4
+    ],
+    "referenceSize": [
+      40,
+      80,
+      4
+    ],
+    "pixels": 0
+  },
+  {
+    "id": "dem",
+    "size": [
+      182,
+      58,
+      4
+    ],
+    "referenceSize": [
+      182,
+      58,
+      4
+    ],
+    "pixels": 0
+  },
+  {
+    "id": "rgb",
+    "size": [
+      20,
+      20,
+      4
+    ],
+    "referenceSize": [
+      20,
+      20,
+      4
+    ],
+    "pixels": 0
+  },
+  {
+    "id": "extra-multi",
+    "size": [
+      40,
+      87,
+      4
+    ],
+    "referenceSize": [
+      40,
+      87,
+      4
+    ],
+    "pixels": 0
+  },
+  {
+    "id": "extra-scale-low",
+    "size": [
+      20,
+      20,
+      4
+    ],
+    "referenceSize": [
+      20,
+      20,
+      4
+    ],
+    "pixels": 0
+  },
+  {
+    "id": "extra-scale-edge",
+    "size": [
+      40,
+      87,
+      4
+    ],
+    "referenceSize": [
+      40,
+      87,
+      4
+    ],
+    "pixels": 0
+  },
+  {
+    "id": "extra-rule-ignore-scale",
+    "size": [
+      20,
+      20,
+      4
+    ],
+    "referenceSize": [
+      20,
+      20,
+      4
+    ],
+    "pixels": 0
+  },
+  {
+    "id": "extra-raster-size",
+    "size": [
+      219,
+      71,
+      4
+    ],
+    "referenceSize": [
+      219,
+      71,
+      4
+    ],
+    "pixels": 0
+  },
+  {
+    "id": "extra-raster-rules",
+    "size": [
+      121,
+      22,
+      4
+    ],
+    "referenceSize": [
+      121,
+      22,
+      4
+    ],
+    "pixels": 0
+  },
+  {
+    "id": "extra-raster-icon-size",
+    "size": [
+      24,
+      32,
+      4
+    ],
+    "referenceSize": [
+      24,
+      32,
+      4
+    ],
+    "pixels": 0
+  },
+  {
+    "id": "opaque-countries",
+    "size": [
+      20,
+      80,
+      4
+    ],
+    "referenceSize": [
+      20,
+      80,
+      4
+    ],
+    "pixels": 0
+  },
+  {
+    "id": "opaque-dem",
+    "size": [
+      182,
+      58,
+      4
+    ],
+    "referenceSize": [
+      182,
+      58,
+      4
+    ],
+    "pixels": 0
+  },
+  {
+    "id": "opaque-solid",
+    "size": [
+      20,
+      20,
+      4
+    ],
+    "referenceSize": [
+      20,
+      20,
+      4
+    ],
+    "pixels": 0
+  }
+]

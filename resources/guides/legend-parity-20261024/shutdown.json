@@ -1,0 +1,10 @@
+{
+  "pass": true,
+  "portsClosed": {
+    "3344": true,
+    "18972": true,
+    "18973": true
+  },
+  "ownedBrowserClosed": true,
+  "remoteVerified": true
+}

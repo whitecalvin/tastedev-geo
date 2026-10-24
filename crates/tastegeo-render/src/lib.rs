@@ -18,6 +18,8 @@ mod curves;
 mod decimate;
 mod draw_clip;
 mod font_outline;
+mod legend_text;
+pub use legend_text::legend_label;
 mod font_stroke;
 mod map_clip;
 mod marks;
@@ -3731,6 +3733,7 @@ mod tests {
             name: None,
             rules: vec![Rule {
                 name: None,
+                title: None,
                 min_scale: Some(10.0),
                 max_scale: Some(100.0),
                 filter: None,
@@ -3781,6 +3784,7 @@ mod tests {
             name: None,
             rules: vec![Rule {
                 name: None,
+                title: None,
                 min_scale: None,
                 max_scale: Some(10.0),
                 filter: None,
@@ -3845,6 +3849,7 @@ mod tests {
             name: None,
             rules: vec![Rule {
                 name: None,
+                title: None,
                 min_scale: None,
                 max_scale: None,
                 filter: Some(tastegeo_filter::Expression::Compare {

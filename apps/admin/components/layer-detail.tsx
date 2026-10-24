@@ -19,6 +19,7 @@ import { FEATURE_FORMATS, featureDownloadHref, type FeatureFormatKey } from '@/l
 import { JsonViewer } from './json-viewer';
 import { VectorTilePreview } from './vector-tile-preview';
 import { FeatureEditor } from './feature-editor';
+import { LegendPreview } from './legend-preview';
 import { currentTag, useT } from '@/lib/i18n/client';
 import { useTabState } from '@/lib/tab-state';
 
@@ -159,15 +160,7 @@ export function LayerDetail() {
           {vector !== false ? <FeatureDownload layer={qualified} /> : null}
 
           <Section title={t('범례')}>
-            {/* 서버가 범례를 못 그리면(래스터 · 스타일 없음 등) 그림을 감춘다. */}
-            {/* eslint-disable-next-line @next/next/no-img-element -- 관리 API 를 거치는 WMS 범례 그림 */}
-            <img
-              src={`/api/tastegeo/map?${new URLSearchParams({ SERVICE: 'WMS', VERSION: '1.3.0', REQUEST: 'GetLegendGraphic', FORMAT: 'image/png', LAYER: qualified, ...(legendStyle ? { STYLE: legendStyle } : {}) })}`}
-              alt={t('{0} 범례', name)}
-              className="max-w-full rounded bg-white p-2"
-              onError={(event) => { event.currentTarget.hidden = true; event.currentTarget.nextElementSibling?.removeAttribute('hidden'); }}
-            />
-            <p hidden className="text-sm text-muted">{t('범례를 그리지 못했습니다.')}</p>
+            <LegendPreview url={`/api/tastegeo/map?${new URLSearchParams({ SERVICE: 'WMS', VERSION: '1.3.0', REQUEST: 'GetLegendGraphic', FORMAT: 'image/png', LAYER: qualified, ...(legendStyle ? { STYLE: legendStyle } : {}) })}`} name={name} />
           </Section>
 
           <Section title="Capabilities" description={t('WMS GetCapabilities 의 이 레이어 항목')}>

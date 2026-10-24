@@ -15,10 +15,11 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Section } from '@/components/ui/section';
 import { Notice } from '@/components/ui/notice';
 import { buttonClass, inputClass, labelClass, primaryButtonClass } from '@/lib/ui';
-import { useServers } from '@/components/servers/server-store';
+import { currentActiveId, useServers } from '@/components/servers/server-store';
 import { tabKey, useTabDirty } from '@/components/workspace-tabs';
 import { useT } from '@/lib/i18n/client';
 import { useTabState } from '@/lib/tab-state';
+import { LegendPreview } from '@/components/legend-preview';
 import { useEditSession } from '@/components/edit-session';
 import { CATALOG_VERSION, hasPrivatePlaceholder, sanitizeCatalogText } from '@/lib/catalog-draft';
 import { encodeSldDraft, parseSldDraft, sldDraftKey, type SldDraft, type SldDraftScope } from '@/lib/sld-draft';
@@ -484,6 +485,8 @@ function ThematicPanel({ disabled, onApply }: { disabled: boolean; onApply: (sld
 /** 미리보기 — 고른 레이어를 편집 중인 SLD(임시 스타일)로 그린 지도와 범례. */
 function PreviewPane({ text, styleWorkspace, workspaces }: { text: string; styleWorkspace: string | null; workspaces: NamedResource[] }) {
   const { owner, check: checkSession, expired } = useEditSession();
+  const connectionId = useServers().activeId;
+  const headers = useMemo(() => ({ 'x-tastegeo-draft-owner': owner, 'x-tastegeo-connection': connectionId ?? '' }), [owner, connectionId]);
   const previewNameRef = useRef<string | null>(null);
   const [previewName, setPreviewName] = useState('');
   const t = useT();
@@ -505,7 +508,7 @@ function PreviewPane({ text, styleWorkspace, workspaces }: { text: string; style
   useEffect(() => {
     if (!workspace) return;
     let alive = true;
-    fetch(`/api/tastegeo/catalog/layers?${new URLSearchParams({ workspace })}`, { cache: 'no-store' })
+    fetch(`/api/tastegeo/catalog/layers?${new URLSearchParams({ workspace })}`, { cache: 'no-store', headers })
       .then((response) => (response.ok ? response.json() : null))
       .then((payload) => {
         if (!alive) return;
@@ -515,18 +518,18 @@ function PreviewPane({ text, styleWorkspace, workspaces }: { text: string; style
       })
       .catch(() => { if (alive) setLayers([]); });
     return () => { alive = false; };
-  }, [workspace, setLayer]);
+  }, [workspace, setLayer, headers]);
 
   // 범위는 WMS Capabilities 에서(레이어 상세와 같은 규칙).
   useEffect(() => {
     if (!workspace || !layer) return;
     let alive = true;
-    fetch('/api/tastegeo/services/wms?view=capabilities', { cache: 'no-store' })
+    fetch('/api/tastegeo/services/wms?view=capabilities', { cache: 'no-store', headers })
       .then((response) => (response.ok ? response.text() : ''))
       .then((xml) => { if (alive) setBbox(xml ? findCapabilitiesLayer(xml, workspace, layer, new DOMParser())?.bbox ?? null : null); })
       .catch(() => undefined);
     return () => { alive = false; };
-  }, [workspace, layer]);
+  }, [workspace, layer, headers]);
 
   // 임시 스타일 지우기 — 다른 워크스페이스로 옮기거나 화면을 떠날 때.
   const removeUploaded = useCallback((keepalive = false) => {
@@ -534,8 +537,8 @@ function PreviewPane({ text, styleWorkspace, workspaces }: { text: string; style
     if (!where) return;
     uploaded.current = null;
     setPreviewAt(null);
-    if (previewNameRef.current) void fetch(styleApi(where, previewNameRef.current), { method: 'DELETE', keepalive, headers: { 'x-tastegeo-draft-owner': owner } }).catch(() => undefined);
-  }, [owner]);
+    if (previewNameRef.current) void fetch(styleApi(where, previewNameRef.current), { method: 'DELETE', keepalive, headers }).catch(() => undefined);
+  }, [headers]);
   useEffect(() => {
     const leave = () => removeUploaded(true);
     window.addEventListener('pagehide', leave);
@@ -544,7 +547,7 @@ function PreviewPane({ text, styleWorkspace, workspaces }: { text: string; style
   useEffect(() => { if (uploaded.current && uploaded.current !== workspace) removeUploaded(); }, [workspace, removeUploaded]);
 
   const preview = useCallback(async () => {
-    if (!(await checkSession())) return;
+    if (!(await checkSession()) || !connectionId || currentActiveId() !== connectionId) return;
     const target = previewNameRef.current ?? `${PREVIEW_STYLE}-${crypto.randomUUID()}`;
     previewNameRef.current = target;
     const found = sldProblem(text, new DOMParser());
@@ -552,10 +555,16 @@ function PreviewPane({ text, styleWorkspace, workspaces }: { text: string; style
     if (!workspace || !layer) { setProblem(t('미리볼 레이어를 고르세요.')); return; }
     setBusy(true); setProblem(null);
     try {
-      let response = await fetch(styleApi(workspace, target), { method: 'PUT', headers: { 'content-type': 'application/json', 'x-tastegeo-draft-owner': owner }, body: JSON.stringify({ payload: text }) });
-      if (response.status === 404) {
-        response = await fetch(styleApi(workspace), { method: 'POST', headers: { 'content-type': 'application/json', 'x-tastegeo-draft-owner': owner }, body: JSON.stringify({ name: target, payload: text }) });
+      const update = () => fetch(styleApi(workspace, target), { method: 'PUT', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ payload: text }) });
+      // GeoServer can return 400 for PUT to a missing style. Resolve creation first;
+      // GET also recovers a creation whose response was lost without overwriting another name.
+      let response = await fetch(styleApi(workspace, target), { cache: 'no-store', headers });
+      if (currentActiveId() !== connectionId) return;
+      if (response.ok) response = await update();
+      if (response.status === 404 && currentActiveId() === connectionId) {
+        response = await fetch(styleApi(workspace), { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ name: target, payload: text }) });
       }
+      if (currentActiveId() !== connectionId) return;
       if (response.status === 401) { expired(); return; }
       if (response.status === 409 && !(await checkSession())) return;
       if (!response.ok) throw new Error(await readError(response));
@@ -568,7 +577,7 @@ function PreviewPane({ text, styleWorkspace, workspaces }: { text: string; style
     } finally {
       setBusy(false);
     }
-  }, [text, workspace, layer, t, owner, checkSession, expired]);
+  }, [text, workspace, layer, t, headers, connectionId, checkSession, expired]);
 
   useEffect(() => {
     const run = () => { void preview(); };
@@ -602,13 +611,9 @@ function PreviewPane({ text, styleWorkspace, workspaces }: { text: string; style
       {qualified ? (
         <div className="mt-3">
           <p className="mb-1 text-xs text-muted">{t('범례')}</p>
-          {/* eslint-disable-next-line @next/next/no-img-element -- 관리 API 를 거치는 WMS 범례 그림 */}
-          <img
-            key={`${qualified}|${style}|${version}`}
-            src={`/api/tastegeo/map?${new URLSearchParams({ SERVICE: 'WMS', VERSION: '1.3.0', REQUEST: 'GetLegendGraphic', FORMAT: 'image/png', LAYER: qualified, ...(style ? { STYLE: style } : {}), _: String(version) })}`}
-            alt={t('범례')}
-            className="max-w-full rounded bg-white p-2"
-            onError={(event) => { event.currentTarget.style.display = 'none'; }}
+          <LegendPreview
+            url={`/api/tastegeo/map?${new URLSearchParams({ SERVICE: 'WMS', VERSION: '1.3.0', REQUEST: 'GetLegendGraphic', FORMAT: 'image/png', LAYER: qualified, ...(style ? { STYLE: style } : {}), _: String(version) })}`}
+            name={layer}
           />
         </div>
       ) : null}

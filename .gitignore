@@ -214,3 +214,8 @@ hs_err_pid*.log
 !/resources/guides/style-scope-20261024/
 !/resources/guides/style-scope-20261024/**
 /resources/guides/style-scope-20261024/__pycache__/
+
+# Isolated WMS legend layout and Admin request ownership evidence.
+!/resources/guides/legend-parity-20261024/
+!/resources/guides/legend-parity-20261024/**
+/resources/guides/legend-parity-20261024/__pycache__/

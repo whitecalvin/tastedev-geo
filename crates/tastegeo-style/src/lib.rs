@@ -52,6 +52,7 @@ pub struct Style {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Rule {
     pub name: Option<String>,
+    pub title: Option<String>,
     pub min_scale: Option<f64>,
     pub max_scale: Option<f64>,
     pub filter: Option<Expression>,
@@ -187,6 +188,7 @@ pub enum StyleParameter {
     HaloColor(Color),
     HaloOpacity(f64),
     LegendOnly,
+    MapOnly,
     LabelGoodnessOfFit(f64),
     LabelCharSpacing(f64),
     LabelSpaceAround(f64),
@@ -536,6 +538,7 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                         });
                     }
                     "Name"
+                    | "Title"
                     | "MinScaleDenominator"
                     | "MaxScaleDenominator"
                     | "WellKnownName"
@@ -673,7 +676,6 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                     | "GrayChannel"
                     | "ContrastEnhancement"
                     | "ColorMapEntry"
-                    | "Title"
                     | "Abstract"
                     | "Geometry"
                     | "PropertyName"
@@ -1217,6 +1219,7 @@ fn assign_text(
 ) -> Result<(), StyleError> {
     match (field, rule) {
         ("Name", Some(rule)) => rule.name = Some(value),
+        ("Title", Some(rule)) => rule.title = Some(value),
         ("Name", None) if style.name.is_none() => style.name = Some(value),
         ("MinScaleDenominator", Some(rule)) => rule.min_scale = Some(parse_number(field, &value)?),
         ("MaxScaleDenominator", Some(rule)) => rule.max_scale = Some(parse_number(field, &value)?),
@@ -1309,7 +1312,8 @@ fn assign_parameter(
         }
         "inclusion" => match value.trim() {
             "legendOnly" => StyleParameter::LegendOnly,
-            "mapOnly" | "all" => return Ok(()),
+            "mapOnly" => StyleParameter::MapOnly,
+            "all" => return Ok(()),
             _ => {
                 return Err(StyleError::Unsupported {
                     element: "inclusion".into(),

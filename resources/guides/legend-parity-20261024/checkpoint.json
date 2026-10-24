@@ -1,0 +1,21 @@
+{
+  "status": "DEV_VERIFIED_LEGEND_PARITY",
+  "baseline": "9ad7aa4661a1905a8e2b6f5b8d97fd95fc76b667",
+  "version": "0.2.25",
+  "legendImages": 29,
+  "exceptions": 2,
+  "styleContract": 48,
+  "native251": "PASS",
+  "admin18": "PASS",
+  "browserPixelPairs": 4,
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "reusedAsync": 11,
+  "reusedRasterPairs": 4,
+  "raw": "resources/verification/legend-parity-20261024",
+  "report": "resources/guides/legend-parity-20261024/RESULT.ko.md",
+  "runtimeStopped": true,
+  "next": "commit/push only upon user request; packaging and deployment remain outside this work"
+}

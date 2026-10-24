@@ -1,6 +1,8 @@
 #![doc = "`WMS` protocol contracts and execution planning."]
 #![forbid(unsafe_code)]
 
+mod legend_layout;
+
 use font8x8::{BASIC_FONTS, UnicodeFonts};
 use futures_util::TryStreamExt;
 use tastegeo_catalog::Catalog;
@@ -3614,6 +3616,7 @@ pub struct LegendPlan {
     pub width: u32,
     pub height: u32,
     pub scale: f64,
+    pub transparent: bool,
     pub rule: Option<String>,
 }
 
@@ -3670,14 +3673,27 @@ pub fn plan_legend(
     if width > limits.max_width || height > limits.max_height || pixels > limits.max_pixels {
         return Err(WmsError::ImageLimit);
     }
-    let scale = optional_parameter(context, "SCALE", "1")?
-        .parse::<f64>()
-        .ok()
-        .filter(|value| value.is_finite() && *value >= 0.0)
-        .ok_or(WmsError::InvalidParameter("SCALE"))?;
+    let scale_raw = optional_parameter(context, "SCALE", "")?;
+    let scale = if scale_raw.is_empty() {
+        -1.0
+    } else {
+        scale_raw
+            .parse::<f64>()
+            .ok()
+            .filter(|value| value.is_finite() && *value >= 0.0)
+            .ok_or(WmsError::InvalidParameter("SCALE"))?
+    };
     let rule = match optional_parameter(context, "RULE", "")? {
         "" => None,
         value => Some(value.to_owned()),
+    };
+    let transparent = match optional_parameter(context, "TRANSPARENT", "false")?
+        .to_ascii_lowercase()
+        .as_str()
+    {
+        "true" => true,
+        "false" => false,
+        _ => return Err(WmsError::InvalidParameter("TRANSPARENT")),
     };
     Ok(LegendPlan {
         layer: layer_name.into(),
@@ -3688,6 +3704,7 @@ pub fn plan_legend(
         height,
         scale,
         rule,
+        transparent,
     })
 }
 
@@ -3754,18 +3771,32 @@ pub fn execute_legend(
     style: &tastegeo_style::Style,
     limits: LegendLimits,
 ) -> Result<MapResponse, WmsError> {
-    let active: Vec<_> = style
-        .rules
-        .iter()
-        .filter(|rule| {
-            rule.min_scale.is_none_or(|minimum| plan.scale >= minimum)
-                && rule.max_scale.is_none_or(|maximum| plan.scale <= maximum)
-                && plan
-                    .rule
+    let active: Vec<_> = if let Some(name) = &plan.rule {
+        style
+            .rules
+            .iter()
+            .filter(|rule| {
+                rule.name
                     .as_ref()
-                    .is_none_or(|name| rule.name.as_ref() == Some(name))
-        })
-        .collect();
+                    .is_some_and(|r| r.eq_ignore_ascii_case(name))
+            })
+            .take(1)
+            .collect()
+    } else {
+        style
+            .rules
+            .iter()
+            .filter(|rule| {
+                plan.scale < 0.0
+                    || (rule
+                        .min_scale
+                        .is_none_or(|minimum| plan.scale >= minimum - 1e-6)
+                        && rule
+                            .max_scale
+                            .is_none_or(|maximum| plan.scale < maximum + 1e-6))
+            })
+            .collect()
+    };
     if plan.rule.is_some() && active.is_empty() {
         return Err(WmsError::InvalidParameter("RULE"));
     }
@@ -3785,13 +3816,14 @@ pub fn execute_legend(
                 )
             });
     // A mixed generic SLD is a dispatch style, not a request to composite a
-    // raster legend behind vector swatches. Raster-only styles retain their
-    // established color-map/checker rendering contract.
+    // raster legend behind vector swatches. Raster-only styles use their
+    // color-map rows or the default checker icon.
     let mut raster_background = (!raster_symbolizers.is_empty() && !has_vector_symbolizers)
         .then(|| raster_legend_image(plan, &raster_symbolizers, limits))
         .transpose()?;
     if !raster_symbolizers.is_empty() && !has_vector_symbolizers {
-        let image = raster_background.take().ok_or(WmsError::RenderFailure)?;
+        let mut image = raster_background.take().ok_or(WmsError::RenderFailure)?;
+        legend_layout::background(&mut image, plan.transparent);
         let (content_type, body) = match plan.format {
             MapFormat::Png => (
                 "image/png",
@@ -3812,54 +3844,8 @@ pub fn execute_legend(
             body: body.map_err(|_| WmsError::RenderFailure)?,
         });
     }
-    let viewport = tastegeo_render::Viewport {
-        width: plan.width,
-        height: plan.height,
-        scale_denominator: plan.scale,
-    };
-    let mut commands = Vec::new();
-    let row_count = u32::try_from(active.len().max(1)).map_err(|_| WmsError::RenderFailure)?;
-    let row_height = f64::from(plan.height) / f64::from(row_count);
-    for (index, rule) in active.into_iter().enumerate() {
-        let row = u32::try_from(index).map_err(|_| WmsError::RenderFailure)?;
-        let center_y = f64::from(plan.height) - (f64::from(row) + 0.5) * row_height;
-        for symbolizer in &rule.symbolizers {
-            if matches!(
-                symbolizer.kind,
-                tastegeo_style::SymbolizerKind::Raster | tastegeo_style::SymbolizerKind::Text
-            ) {
-                continue;
-            }
-            let geometry = legend_geometry(symbolizer.kind, plan.width, center_y, row_height)?;
-            commands.push(tastegeo_render::DrawCommand {
-                feature_id: rule.name.clone().unwrap_or_else(|| format!("rule-{index}")),
-                geometry,
-                symbolizer: symbolizer.kind,
-                parameters: symbolizer.parameters.clone(),
-            });
-            if commands.len() > limits.max_commands {
-                return Err(WmsError::RenderFailure);
-            }
-        }
-    }
-    let overlay = tastegeo_render::rasterize(
-        &tastegeo_render::RenderPlan { viewport, commands },
-        Envelope::new(0.0, 0.0, f64::from(plan.width), f64::from(plan.height)),
-        [255, 255, 255, 0],
-        limits.raster,
-    )
-    .map_err(WmsError::RasterFailure)?;
-    let image = if let Some(mut background) = raster_background {
-        tastegeo_render::composite_image(
-            &mut background,
-            &overlay,
-            limits.raster.max_pixel_operations,
-        )
-        .map_err(|_| WmsError::RenderFailure)?;
-        background
-    } else {
-        overlay
-    };
+    let mut image = legend_layout::vector_image(plan, &active, limits)?;
+    legend_layout::background(&mut image, plan.transparent);
     let (content_type, body) = match plan.format {
         MapFormat::Png => (
             "image/png",
@@ -3907,17 +3893,16 @@ fn raster_legend_image(
     let capacity = pixels.checked_mul(4).ok_or(WmsError::ImageLimit)?;
     let width = usize::try_from(plan.width).map_err(|_| WmsError::ImageLimit)?;
     let height = usize::try_from(plan.height).map_err(|_| WmsError::ImageLimit)?;
-    let gradient_denominator = width
-        .checked_mul(width)
-        .and_then(|value| {
-            height
-                .checked_mul(height)
-                .and_then(|height| value.checked_add(height))
-        })
-        .ok_or(WmsError::ImageLimit)?;
     let mut rgba = Vec::with_capacity(capacity);
+    let dx = f64::from(plan.width) / f64::from(plan.width * plan.width + plan.height * plan.height);
+    let dy =
+        f64::from(plan.height) / f64::from(plan.width * plan.width + plan.height * plan.height);
+    let mut row_relative = 0.0;
     for row in 0..height {
+        let mut relative = row_relative;
         for column in 0..width {
+            let position = relative;
+            relative += dx;
             if row == 0 || column == 0 || row + 1 == height || column + 1 == width {
                 rgba.extend_from_slice(&[0, 0, 255, 255]);
                 continue;
@@ -3928,16 +3913,9 @@ fn raster_legend_image(
             } else {
                 [0x5e_u16, 0x72, 0xbe]
             };
-            let gradient_numerator = column
-                .checked_mul(width)
-                .and_then(|value| {
-                    row.checked_mul(height)
-                        .and_then(|row| value.checked_add(row))
-                })
-                .and_then(|value| value.checked_mul(100))
-                .ok_or(WmsError::ImageLimit)?;
-            let alpha = u16::try_from(gradient_numerator / gradient_denominator)
-                .map_err(|_| WmsError::ImageLimit)?;
+            // Java's non-cyclic gradient quantizes a bounded [0,1] position to 257 entries.
+            #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+            let alpha = (position.clamp(0.0, 1.0) * 256.0) as u16 * 100 / 256;
             let inverse = 255_u16 - alpha;
             let blend = |base: u16, overlay: u16| {
                 u8::try_from((base * inverse + overlay * alpha + 127) / 255)
@@ -3950,6 +3928,7 @@ fn raster_legend_image(
                 255,
             ]);
         }
+        row_relative += dy;
     }
     if rgba.len() != capacity {
         return Err(WmsError::ImageLimit);
@@ -3966,191 +3945,7 @@ fn color_map_legend_image(
     entries: &[&tastegeo_style::RasterColorMapEntry],
     limits: LegendLimits,
 ) -> Result<tastegeo_render::RasterImage, WmsError> {
-    if plan.width == 20 && plan.height == 20 {
-        return fixed_color_map_legend_image(plan, entries, limits);
-    }
-    let width = plan.width.checked_add(2).ok_or(WmsError::ImageLimit)?;
-    let entry_count = u32::try_from(entries.len()).map_err(|_| WmsError::ImageLimit)?;
-    let content_height = plan
-        .height
-        .checked_mul(entry_count)
-        .and_then(|value| value.checked_mul(3))
-        .map(|value| value / 2)
-        .ok_or(WmsError::ImageLimit)?;
-    let height = content_height.checked_add(2).ok_or(WmsError::ImageLimit)?;
-    let generated_pixels = u64::from(width)
-        .checked_mul(u64::from(height))
-        .filter(|pixels| *pixels <= limits.max_pixels)
-        .ok_or(WmsError::ImageLimit)?;
-    if width > limits.max_width || height > limits.max_height {
-        return Err(WmsError::ImageLimit);
-    }
-    let pixels = usize::try_from(generated_pixels).map_err(|_| WmsError::ImageLimit)?;
-    let capacity = pixels.checked_mul(4).ok_or(WmsError::ImageLimit)?;
-    let raster_width = usize::try_from(width).map_err(|_| WmsError::ImageLimit)?;
-    let raster_height = usize::try_from(height).map_err(|_| WmsError::ImageLimit)?;
-    let content_height = usize::try_from(content_height).map_err(|_| WmsError::ImageLimit)?;
-    let transition_span = usize::try_from(plan.height)
-        .map_err(|_| WmsError::ImageLimit)?
-        .checked_mul(3)
-        .ok_or(WmsError::ImageLimit)?
-        / 4;
-    if transition_span == 0 {
-        return Err(WmsError::ImageLimit);
-    }
-    let mut rgba = Vec::with_capacity(capacity);
-    for row in 0..raster_height {
-        for column in 0..raster_width {
-            if row == 0 || row + 1 == raster_height || column == 0 || column + 1 == raster_width {
-                rgba.extend_from_slice(&[255, 255, 255, 255]);
-                continue;
-            }
-            let content_row = (row - 1).min(content_height.saturating_sub(1));
-            let mut color = entries[entries.len() - 1].color;
-            for (index, pair) in entries.windows(2).enumerate() {
-                let transition_start = transition_span
-                    .checked_mul(
-                        index
-                            .checked_mul(2)
-                            .and_then(|value| value.checked_add(2))
-                            .ok_or(WmsError::ImageLimit)?,
-                    )
-                    .ok_or(WmsError::ImageLimit)?;
-                let transition_end = transition_start
-                    .checked_add(transition_span)
-                    .ok_or(WmsError::ImageLimit)?;
-                if content_row <= transition_start {
-                    color = pair[0].color;
-                    break;
-                }
-                if content_row < transition_end {
-                    color = interpolate_legend_color(
-                        pair[0].color,
-                        pair[1].color,
-                        content_row - transition_start,
-                        transition_span,
-                    )?;
-                    break;
-                }
-            }
-            rgba.extend_from_slice(&[color.red, color.green, color.blue, 255]);
-        }
-    }
-    Ok(tastegeo_render::RasterImage {
-        width,
-        height,
-        rgba,
-    })
-}
-
-fn fixed_color_map_legend_image(
-    plan: &LegendPlan,
-    entries: &[&tastegeo_style::RasterColorMapEntry],
-    limits: LegendLimits,
-) -> Result<tastegeo_render::RasterImage, WmsError> {
-    let generated_pixels = u64::from(plan.width)
-        .checked_mul(u64::from(plan.height))
-        .filter(|pixels| *pixels <= limits.max_pixels)
-        .ok_or(WmsError::ImageLimit)?;
-    if plan.width > limits.max_width || plan.height > limits.max_height {
-        return Err(WmsError::ImageLimit);
-    }
-    let pixels = usize::try_from(generated_pixels).map_err(|_| WmsError::ImageLimit)?;
-    let capacity = pixels.checked_mul(4).ok_or(WmsError::ImageLimit)?;
-    let width = usize::try_from(plan.width).map_err(|_| WmsError::ImageLimit)?;
-    let height = usize::try_from(plan.height).map_err(|_| WmsError::ImageLimit)?;
-    let color_segments = entries.len().saturating_sub(1);
-    let interior_span = height.saturating_sub(3).max(1);
-    let mut rgba = Vec::with_capacity(capacity);
-    for row in 0..height {
-        for column in 0..width {
-            if row == 0 || row + 1 == height || column == 0 || column + 1 == width {
-                rgba.extend_from_slice(&[255, 255, 255, 255]);
-                continue;
-            }
-            let scaled = (row - 1)
-                .checked_mul(color_segments)
-                .ok_or(WmsError::ImageLimit)?;
-            let lower = scaled / interior_span;
-            let remainder = scaled % interior_span;
-            let color = if lower >= color_segments {
-                entries[entries.len() - 1].color
-            } else if remainder == 0 || entries.len() == 1 {
-                entries[lower].color
-            } else {
-                interpolate_legend_color(
-                    entries[lower].color,
-                    entries[lower + 1].color,
-                    remainder,
-                    interior_span,
-                )?
-            };
-            rgba.extend_from_slice(&[color.red, color.green, color.blue, 255]);
-        }
-    }
-    Ok(tastegeo_render::RasterImage {
-        width: plan.width,
-        height: plan.height,
-        rgba,
-    })
-}
-
-fn interpolate_legend_color(
-    start: tastegeo_style::Color,
-    end: tastegeo_style::Color,
-    numerator: usize,
-    denominator: usize,
-) -> Result<tastegeo_style::Color, WmsError> {
-    let numerator = u64::try_from(numerator).map_err(|_| WmsError::RenderFailure)?;
-    let denominator = u64::try_from(denominator).map_err(|_| WmsError::RenderFailure)?;
-    if denominator == 0 || numerator > denominator {
-        return Err(WmsError::RenderFailure);
-    }
-    let channel = |start: u8, end: u8| {
-        let value = u64::from(start)
-            .checked_mul(denominator - numerator)?
-            .checked_add(u64::from(end).checked_mul(numerator)?)?
-            / denominator;
-        u8::try_from(value).ok()
-    };
-    Ok(tastegeo_style::Color {
-        red: channel(start.red, end.red).ok_or(WmsError::RenderFailure)?,
-        green: channel(start.green, end.green).ok_or(WmsError::RenderFailure)?,
-        blue: channel(start.blue, end.blue).ok_or(WmsError::RenderFailure)?,
-    })
-}
-
-fn legend_geometry(
-    kind: tastegeo_style::SymbolizerKind,
-    width: u32,
-    center_y: f64,
-    row_height: f64,
-) -> Result<tastegeo_geometry::Geometry, WmsError> {
-    let left = 2.0;
-    let right = (f64::from(width) - 2.0).max(left);
-    let half_height = (row_height * 0.25).max(1.0);
-    Ok(match kind {
-        tastegeo_style::SymbolizerKind::Point | tastegeo_style::SymbolizerKind::Text => {
-            tastegeo_geometry::Geometry::Point(Some(tastegeo_geometry::Coordinate::xy(
-                f64::from(width) / 2.0,
-                center_y,
-            )))
-        }
-        tastegeo_style::SymbolizerKind::Line => tastegeo_geometry::Geometry::LineString(vec![
-            tastegeo_geometry::Coordinate::xy(left, center_y),
-            tastegeo_geometry::Coordinate::xy(right, center_y),
-        ]),
-        tastegeo_style::SymbolizerKind::Polygon => {
-            tastegeo_geometry::Geometry::Polygon(vec![vec![
-                tastegeo_geometry::Coordinate::xy(left, center_y - half_height),
-                tastegeo_geometry::Coordinate::xy(right, center_y - half_height),
-                tastegeo_geometry::Coordinate::xy(right, center_y + half_height),
-                tastegeo_geometry::Coordinate::xy(left, center_y + half_height),
-                tastegeo_geometry::Coordinate::xy(left, center_y - half_height),
-            ]])
-        }
-        tastegeo_style::SymbolizerKind::Raster => return Err(WmsError::RenderFailure),
-    })
+    legend_layout::color_map_image(plan, entries, limits)
 }
 
 fn value_json(value: &Value) -> serde_json::Value {
@@ -5812,7 +5607,7 @@ mod tests {
         }
     }
 
-    fn legend_limits() -> LegendLimits {
+    pub(super) fn legend_limits() -> LegendLimits {
         LegendLimits {
             max_width: 256,
             max_height: 256,
@@ -5857,6 +5652,7 @@ mod tests {
         let style = tastegeo_style::Style {
             name: Some("default".into()),
             rules: vec![tastegeo_style::Rule {
+                title: None,
                 name: None,
                 min_scale: None,
                 max_scale: None,
@@ -6642,7 +6438,7 @@ mod tests {
         let fixed = execute_legend(&fixed_plan, &raster_style, legend_limits()).unwrap();
         let decoder = png::Decoder::new(fixed.body.as_slice());
         let reader = decoder.read_info().unwrap();
-        assert_eq!((reader.info().width, reader.info().height), (20, 20));
+        assert_eq!((reader.info().width, reader.info().height), (22, 61));
         assert_eq!(
             execute_legend(
                 &plan,
@@ -6690,6 +6486,7 @@ mod tests {
             width: 32,
             height: 24,
             scale: 1.0,
+            transparent: true,
             rule: None,
         };
         let raster_style = tastegeo_style::Style {

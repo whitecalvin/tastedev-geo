@@ -1,0 +1,38 @@
+java.awt.Font[family=Dialog,name=Sans-Serif,style=plain,size=12] width=55 height=18 descent=4
+** Composite Font: Family=Dialog Name=Dialog.plain style=0
+    Slot[0]=** TrueType Font: Family=Noto Sans CJK JP Name=Noto Sans CJK JP style=0 fileName=/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc
+    Slot[1]=** TrueType Font: Family=Noto Sans Name=Noto Sans Regular style=0 fileName=/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf
+    Slot[2]=** TrueType Font: Family=Noto Sans Adlam Name=Noto Sans Adlam Regular style=0 fileName=/usr/share/fonts/truetype/noto/NotoSansAdlam-Regular.ttf
+    Slot[3]=** TrueType Font: Family=Noto Sans Arabic UI Name=Noto Sans Arabic UI Regular style=0 fileName=/usr/share/fonts/truetype/noto/NotoSansArabicUI-Regular.ttf
+    Slot[4]=** TrueType Font: Family=Noto Sans Armenian Name=Noto Sans Armenian Regular style=0 fileName=/usr/share/fonts/truetype/noto/NotoSansArmenian-Regular.ttf
+    Slot[5]=** TrueType Font: Family=Noto Sans Avestan Name=Noto Sans Avestan Regular style=0 fileName=/usr/share/fonts/truetype/noto/NotoSansAvestan-Regular.ttf
+    Slot[6]=** TrueType Font: Family=Noto Sans Balinese Name=Noto Sans Balinese Regular style=0 fileName=/usr/share/fonts/truetype/noto/NotoSansBalinese-Regular.ttf
+    Slot[7]=** TrueType Font: Family=Noto Sans Bamum Name=Noto Sans Bamum Regular style=0 fileName=/usr/share/fonts/truetype/noto/NotoSansBamum-Regular.ttf
+    Slot[8]=** TrueType Font: Family=Noto Sans Bassa Vah Name=Noto Sans Bassa Vah Regular style=0 fileName=/usr/share/fonts/truetype/noto/NotoSansBassaVah-Regular.ttf
+    Slot[9]=** TrueType Font: Family=Noto Sans Batak Name=Noto Sans Batak Regular style=0 fileName=/usr/share/fonts/truetype/noto/NotoSansBatak-Regular.ttf
+    Slot[10]=** TrueType Font: Family=Noto Sans Bengali Name=Noto Sans Bengali Regular style=0 fileName=/usr/share/fonts/truetype/noto/NotoSansBengali-Regular.ttf
+    Slot[11]=** TrueType Font: Family=Noto Sans Bhaiksuki Name=Noto Sans Bhaiksuki Regular style=0 fileName=/usr/share/fonts/truetype/noto/NotoSansBhaiksuki-Regular.ttf
+    Slot[12]=** TrueType Font: Family=Noto Sans Brahmi Name=Noto Sans Brahmi Regular style=0 fileName=/usr/share/fonts/truetype/noto/NotoSansBrahmi-Regular.ttf
+    Slot[13]=** TrueType Font: Family=Noto Sans CanAborig Name=Noto Sans Canadian Aboriginal Regular style=0 fileName=/usr/share/fonts/truetype/noto/NotoSansCanadianAboriginal-Regular.ttf
+    Slot[14]=** TrueType Font: Family=Noto Sans CaucAlban Name=Noto Sans Caucasian Albanian Regular style=0 fileName=/usr/share/fonts/truetype/noto/NotoSansCaucasianAlbanian-Regular.ttf
+    Slot[15]=** TrueType Font: Family=Noto Sans Chakma Name=Noto Sans Chakma Regular style=0 fileName=/usr/share/fonts/truetype/noto/NotoSansChakma-Regular.ttf
+    Slot[16]=** TrueType Font: Family=Noto Sans Cham Name=Noto Sans Cham Regular style=0 fileName=/usr/share/fonts/truetype/noto/NotoSansCham-Regular.ttf
+    Slot[17]=** TrueType Font: Family=Noto Sans Cherokee Name=Noto Sans Cherokee Regular style=0 fileName=/usr/share/fonts/truetype/noto/NotoSansCherokee-Regular.ttf
+    Slot[18]=** TrueType Font: Family=Noto Sans Coptic Name=Noto Sans Coptic Regular style=0 fileName=/usr/share/fonts/truetype/noto/NotoSansCoptic-Regular.ttf
+    Slot[19]=** TrueType Font: Family=Noto Sans Cuneiform Name=Noto Sans Cuneiform Regular style=0 fileName=/usr/share/fonts/truetype/noto/NotoSansCuneiform-Regular.ttf
+    Slot[20]=** TrueType Font: Family=Noto Sans Cypriot Name=Noto Sans Cypriot Regular style=0 fileName=/usr/share/fonts/truetype/noto/NotoSansCypriot-Regular.ttf
+    Slot[21]=** TrueType Font: Family=Noto Sans Deseret Name=Noto Sans Deseret Regular style=0 fileName=/usr/share/fonts/truetype/noto/NotoSansDeseret-Regular.ttf
+    Slot[22]=** TrueType Font: Family=Noto Sans Devanagari Name=Noto Sans Devanagari Regular style=0 fileName=/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf
+    Slot[23]=** TrueType Font: Family=Noto Sans Duployan Name=Noto Sans Duployan Regular style=0 fileName=/usr/share/fonts/truetype/noto/NotoSansDuployan-Regular.ttf
+    Slot[24]=** TrueType Font: Family=Noto Sans Ethiopic Name=Noto Sans Ethiopic Regular style=0 fileName=/usr/share/fonts/truetype/noto/NotoSansEthiopic-Regular.ttf
+    Slot[25]=** TrueType Font: Family=Noto Sans Georgian Name=Noto Sans Georgian Regular style=0 fileName=/usr/share/fonts/truetype/noto/NotoSansGeorgian-Regular.ttf
+    Slot[26]=** TrueType Font: Family=Noto Sans Glagolitic Name=Noto Sans Glagolitic Regular style=0 fileName=/usr/share/fonts/truetype/noto/NotoSansGlagolitic-Regular.ttf
+    Slot[27]=** TrueType Font: Family=Noto Sans Grantha Name=Noto Sans Grantha Regular style=0 fileName=/usr/share/fonts/truetype/noto/NotoSansGrantha-Regular.ttf
+    Slot[28]=** TrueType Font: Family=Noto Sans Gujarati Name=Noto Sans Gujarati Regular style=0 fileName=/usr/share/fonts/truetype/noto/NotoSansGujarati-Regular.ttf
+    Slot[29]=** TrueType Font: Family=Noto Sans Gunjala Gondi Name=Noto Sans Gunjala Gondi Regular style=0 fileName=/usr/share/fonts/truetype/noto/NotoSansGunjalaGondi-Regular.ttf
+    Slot[30]=** TrueType Font: Family=Noto Sans Gurmukhi Name=Noto Sans Gurmukhi Regular style=0 fileName=/usr/share/fonts/truetype/noto/NotoSansGurmukhi-Regular.ttf
+    Slot[31]=** TrueType Font: Family=Noto Sans Hebrew Name=Noto Sans Hebrew Regular style=0 fileName=/usr/share/fonts/truetype/noto/NotoSansHebrew-Regular.ttf
+    Slot[32]=** TrueType Font: Family=Noto Sans Javanese Name=Noto Sans Javanese Regular style=0 fileName=/usr/share/fonts/truetype/noto/NotoSansJavanese-Regular.ttf
+    Slot[33]=** TrueType Font: Family=Noto Sans Kaithi Name=Noto Sans Kaithi Regular style=0 fileName=/usr/share/fonts/truetype/noto/NotoSansKaithi-Regular.ttf
+    Slot[34]=** TrueType Font: Family=Noto Sans Kannada Name=Noto Sans Kannada Regular style=0 fileName=/usr/share/fonts/truetype/noto/NotoSansKannada-Regular.ttf
+    Slot[35]=** TrueType Font: Family=Noto Sans Kharoshthi Name=Noto Sans Kharoshthi Regular style=

@@ -9722,7 +9722,10 @@ impl Default for OwsBootstrapLimits {
                 max_pixels: 1_048_576,
                 max_commands: 10_000,
                 max_output_bytes: 8 * 1024 * 1024,
-                raster: tastegeo_render::RasterLimits::default(),
+                raster: tastegeo_render::RasterLimits {
+                    antialias: true,
+                    ..tastegeo_render::RasterLimits::default()
+                },
                 jpeg_quality: 90,
             },
         }

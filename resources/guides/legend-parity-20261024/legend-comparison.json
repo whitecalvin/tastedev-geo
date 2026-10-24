@@ -1,0 +1,1199 @@
+{
+  "pass": true,
+  "images": 29,
+  "exceptions": 2,
+  "rows": [
+    {
+      "id": "ne:countries||GetLegendGraphic",
+      "query": {
+        "SERVICE": "WMS",
+        "VERSION": "1.3.0",
+        "REQUEST": "GetLegendGraphic",
+        "CRS": "EPSG:3857",
+        "BBOX": "13625138,4128231,14645113,4908500",
+        "WIDTH": "20",
+        "HEIGHT": "20",
+        "FORMAT": "image/png",
+        "TRANSPARENT": "true",
+        "LAYER": "ne:countries",
+        "STYLE": ""
+      },
+      "statuses": [
+        200,
+        200
+      ],
+      "sizes": [
+        [
+          40,
+          80,
+          4
+        ],
+        [
+          40,
+          80,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "rgbaSha256": [
+        "c5ffd35e207ef19bf1fd62b8e4ae6f6a9ee54121ef7d85d5d1ecce6031acf416",
+        "c5ffd35e207ef19bf1fd62b8e4ae6f6a9ee54121ef7d85d5d1ecce6031acf416"
+      ],
+      "pass": true
+    },
+    {
+      "id": "ne:countries|polygon|GetLegendGraphic",
+      "query": {
+        "SERVICE": "WMS",
+        "VERSION": "1.3.0",
+        "REQUEST": "GetLegendGraphic",
+        "CRS": "EPSG:3857",
+        "BBOX": "13625138,4128231,14645113,4908500",
+        "WIDTH": "20",
+        "HEIGHT": "20",
+        "FORMAT": "image/png",
+        "TRANSPARENT": "true",
+        "LAYER": "ne:countries",
+        "STYLE": "polygon"
+      },
+      "statuses": [
+        200,
+        200
+      ],
+      "sizes": [
+        [
+          20,
+          20,
+          4
+        ],
+        [
+          20,
+          20,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "rgbaSha256": [
+        "11d15a2b95ff17b4cbdbfaf2f690bb259e516af69f295bd7e57c310b988c9103",
+        "11d15a2b95ff17b4cbdbfaf2f690bb259e516af69f295bd7e57c310b988c9103"
+      ],
+      "pass": true
+    },
+    {
+      "id": "ne:countries|scope_probe|GetLegendGraphic",
+      "query": {
+        "SERVICE": "WMS",
+        "VERSION": "1.3.0",
+        "REQUEST": "GetLegendGraphic",
+        "CRS": "EPSG:3857",
+        "BBOX": "13625138,4128231,14645113,4908500",
+        "WIDTH": "20",
+        "HEIGHT": "20",
+        "FORMAT": "image/png",
+        "TRANSPARENT": "true",
+        "LAYER": "ne:countries",
+        "STYLE": "scope_probe"
+      },
+      "statuses": [
+        200,
+        200
+      ],
+      "sizes": [
+        [
+          20,
+          20,
+          4
+        ],
+        [
+          20,
+          20,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "rgbaSha256": [
+        "e295f12547204c4a7ef8eb54a4dad950d36a1242766063a46b7f446a9d44d17f",
+        "e295f12547204c4a7ef8eb54a4dad950d36a1242766063a46b7f446a9d44d17f"
+      ],
+      "pass": true
+    },
+    {
+      "id": "ne:countries|ne:scope_probe|GetLegendGraphic",
+      "query": {
+        "SERVICE": "WMS",
+        "VERSION": "1.3.0",
+        "REQUEST": "GetLegendGraphic",
+        "CRS": "EPSG:3857",
+        "BBOX": "13625138,4128231,14645113,4908500",
+        "WIDTH": "20",
+        "HEIGHT": "20",
+        "FORMAT": "image/png",
+        "TRANSPARENT": "true",
+        "LAYER": "ne:countries",
+        "STYLE": "ne:scope_probe"
+      },
+      "statuses": [
+        200,
+        200
+      ],
+      "sizes": [
+        [
+          20,
+          20,
+          4
+        ],
+        [
+          20,
+          20,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "rgbaSha256": [
+        "e295f12547204c4a7ef8eb54a4dad950d36a1242766063a46b7f446a9d44d17f",
+        "e295f12547204c4a7ef8eb54a4dad950d36a1242766063a46b7f446a9d44d17f"
+      ],
+      "pass": true
+    },
+    {
+      "id": "ne:countries|sf:scope_probe|GetLegendGraphic",
+      "query": {
+        "SERVICE": "WMS",
+        "VERSION": "1.3.0",
+        "REQUEST": "GetLegendGraphic",
+        "CRS": "EPSG:3857",
+        "BBOX": "13625138,4128231,14645113,4908500",
+        "WIDTH": "20",
+        "HEIGHT": "20",
+        "FORMAT": "image/png",
+        "TRANSPARENT": "true",
+        "LAYER": "ne:countries",
+        "STYLE": "sf:scope_probe"
+      },
+      "statuses": [
+        200,
+        200
+      ],
+      "sizes": [
+        [
+          20,
+          20,
+          4
+        ],
+        [
+          20,
+          20,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "rgbaSha256": [
+        "acf45dc0b46bdb0010488b8a68e94402909ab25e69f15d4dc36ecf630efa7655",
+        "acf45dc0b46bdb0010488b8a68e94402909ab25e69f15d4dc36ecf630efa7655"
+      ],
+      "pass": true
+    },
+    {
+      "id": "ne:countries|scope_local|GetLegendGraphic",
+      "query": {
+        "SERVICE": "WMS",
+        "VERSION": "1.3.0",
+        "REQUEST": "GetLegendGraphic",
+        "CRS": "EPSG:3857",
+        "BBOX": "13625138,4128231,14645113,4908500",
+        "WIDTH": "20",
+        "HEIGHT": "20",
+        "FORMAT": "image/png",
+        "TRANSPARENT": "true",
+        "LAYER": "ne:countries",
+        "STYLE": "scope_local"
+      },
+      "statuses": [
+        200,
+        200
+      ],
+      "sizes": [
+        [
+          20,
+          20,
+          4
+        ],
+        [
+          20,
+          20,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "rgbaSha256": [
+        "756f0e53c88ef32988a2433d6ca6acf134325036b541debea2d24d0a046bd189",
+        "756f0e53c88ef32988a2433d6ca6acf134325036b541debea2d24d0a046bd189"
+      ],
+      "pass": true
+    },
+    {
+      "id": "ne:countries|ne:scope_local|GetLegendGraphic",
+      "query": {
+        "SERVICE": "WMS",
+        "VERSION": "1.3.0",
+        "REQUEST": "GetLegendGraphic",
+        "CRS": "EPSG:3857",
+        "BBOX": "13625138,4128231,14645113,4908500",
+        "WIDTH": "20",
+        "HEIGHT": "20",
+        "FORMAT": "image/png",
+        "TRANSPARENT": "true",
+        "LAYER": "ne:countries",
+        "STYLE": "ne:scope_local"
+      },
+      "statuses": [
+        200,
+        200
+      ],
+      "sizes": [
+        [
+          20,
+          20,
+          4
+        ],
+        [
+          20,
+          20,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "rgbaSha256": [
+        "756f0e53c88ef32988a2433d6ca6acf134325036b541debea2d24d0a046bd189",
+        "756f0e53c88ef32988a2433d6ca6acf134325036b541debea2d24d0a046bd189"
+      ],
+      "pass": true
+    },
+    {
+      "id": "ne:countries|sf:scope_local|GetLegendGraphic",
+      "query": {
+        "SERVICE": "WMS",
+        "VERSION": "1.3.0",
+        "REQUEST": "GetLegendGraphic",
+        "CRS": "EPSG:3857",
+        "BBOX": "13625138,4128231,14645113,4908500",
+        "WIDTH": "20",
+        "HEIGHT": "20",
+        "FORMAT": "image/png",
+        "TRANSPARENT": "true",
+        "LAYER": "ne:countries",
+        "STYLE": "sf:scope_local"
+      },
+      "statuses": [
+        200,
+        200
+      ],
+      "sizes": [
+        [
+          20,
+          20,
+          4
+        ],
+        [
+          20,
+          20,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "rgbaSha256": [
+        "a44e37bc2c76de5b22055bfef6479553bf084e59628037d0f4167dc18ed1b4e3",
+        "a44e37bc2c76de5b22055bfef6479553bf084e59628037d0f4167dc18ed1b4e3"
+      ],
+      "pass": true
+    },
+    {
+      "id": "ne:countries|scope_other|GetLegendGraphic",
+      "query": {
+        "SERVICE": "WMS",
+        "VERSION": "1.3.0",
+        "REQUEST": "GetLegendGraphic",
+        "CRS": "EPSG:3857",
+        "BBOX": "13625138,4128231,14645113,4908500",
+        "WIDTH": "20",
+        "HEIGHT": "20",
+        "FORMAT": "image/png",
+        "TRANSPARENT": "true",
+        "LAYER": "ne:countries",
+        "STYLE": "scope_other"
+      },
+      "statuses": [
+        200,
+        200
+      ],
+      "sizes": [
+        [
+          20,
+          20,
+          4
+        ],
+        [
+          20,
+          20,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "rgbaSha256": [
+        "f945859216786326466179587adb3ca0a9f6066215214470f1d68ddedf09b448",
+        "f945859216786326466179587adb3ca0a9f6066215214470f1d68ddedf09b448"
+      ],
+      "pass": true
+    },
+    {
+      "id": "ne:countries|countries_mapcolor9|GetLegendGraphic",
+      "query": {
+        "SERVICE": "WMS",
+        "VERSION": "1.3.0",
+        "REQUEST": "GetLegendGraphic",
+        "CRS": "EPSG:3857",
+        "BBOX": "13625138,4128231,14645113,4908500",
+        "WIDTH": "20",
+        "HEIGHT": "20",
+        "FORMAT": "image/png",
+        "TRANSPARENT": "true",
+        "LAYER": "ne:countries",
+        "STYLE": "countries_mapcolor9"
+      },
+      "statuses": [
+        200,
+        200
+      ],
+      "sizes": [
+        [
+          40,
+          80,
+          4
+        ],
+        [
+          40,
+          80,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "rgbaSha256": [
+        "c5ffd35e207ef19bf1fd62b8e4ae6f6a9ee54121ef7d85d5d1ecce6031acf416",
+        "c5ffd35e207ef19bf1fd62b8e4ae6f6a9ee54121ef7d85d5d1ecce6031acf416"
+      ],
+      "pass": true
+    },
+    {
+      "id": "ne:countries|ne:countries_mapcolor9|GetLegendGraphic",
+      "query": {
+        "SERVICE": "WMS",
+        "VERSION": "1.3.0",
+        "REQUEST": "GetLegendGraphic",
+        "CRS": "EPSG:3857",
+        "BBOX": "13625138,4128231,14645113,4908500",
+        "WIDTH": "20",
+        "HEIGHT": "20",
+        "FORMAT": "image/png",
+        "TRANSPARENT": "true",
+        "LAYER": "ne:countries",
+        "STYLE": "ne:countries_mapcolor9"
+      },
+      "statuses": [
+        200,
+        200
+      ],
+      "sizes": [
+        [
+          40,
+          80,
+          4
+        ],
+        [
+          40,
+          80,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "rgbaSha256": [
+        "c5ffd35e207ef19bf1fd62b8e4ae6f6a9ee54121ef7d85d5d1ecce6031acf416",
+        "c5ffd35e207ef19bf1fd62b8e4ae6f6a9ee54121ef7d85d5d1ecce6031acf416"
+      ],
+      "pass": true
+    },
+    {
+      "id": "ne:countries|missing_scope_style|GetLegendGraphic",
+      "query": {
+        "SERVICE": "WMS",
+        "VERSION": "1.3.0",
+        "REQUEST": "GetLegendGraphic",
+        "CRS": "EPSG:3857",
+        "BBOX": "13625138,4128231,14645113,4908500",
+        "WIDTH": "20",
+        "HEIGHT": "20",
+        "FORMAT": "image/png",
+        "TRANSPARENT": "true",
+        "LAYER": "ne:countries",
+        "STYLE": "missing_scope_style"
+      },
+      "statuses": [
+        200,
+        200
+      ],
+      "exceptionCodes": [
+        [
+          "StyleNotDefined"
+        ],
+        [
+          "StyleNotDefined"
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "id": "ne:countries|ne:missing_scope_style|GetLegendGraphic",
+      "query": {
+        "SERVICE": "WMS",
+        "VERSION": "1.3.0",
+        "REQUEST": "GetLegendGraphic",
+        "CRS": "EPSG:3857",
+        "BBOX": "13625138,4128231,14645113,4908500",
+        "WIDTH": "20",
+        "HEIGHT": "20",
+        "FORMAT": "image/png",
+        "TRANSPARENT": "true",
+        "LAYER": "ne:countries",
+        "STYLE": "ne:missing_scope_style"
+      },
+      "statuses": [
+        200,
+        200
+      ],
+      "exceptionCodes": [
+        [
+          "StyleNotDefined"
+        ],
+        [
+          "StyleNotDefined"
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "id": "sf:restricted|scope_probe|GetLegendGraphic",
+      "query": {
+        "SERVICE": "WMS",
+        "VERSION": "1.3.0",
+        "REQUEST": "GetLegendGraphic",
+        "CRS": "EPSG:3857",
+        "BBOX": "13625138,4128231,14645113,4908500",
+        "WIDTH": "20",
+        "HEIGHT": "20",
+        "FORMAT": "image/png",
+        "TRANSPARENT": "true",
+        "LAYER": "sf:restricted",
+        "STYLE": "scope_probe"
+      },
+      "statuses": [
+        200,
+        200
+      ],
+      "sizes": [
+        [
+          20,
+          20,
+          4
+        ],
+        [
+          20,
+          20,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "rgbaSha256": [
+        "e295f12547204c4a7ef8eb54a4dad950d36a1242766063a46b7f446a9d44d17f",
+        "e295f12547204c4a7ef8eb54a4dad950d36a1242766063a46b7f446a9d44d17f"
+      ],
+      "pass": true
+    },
+    {
+      "id": "sf:restricted|scope_local|GetLegendGraphic",
+      "query": {
+        "SERVICE": "WMS",
+        "VERSION": "1.3.0",
+        "REQUEST": "GetLegendGraphic",
+        "CRS": "EPSG:3857",
+        "BBOX": "13625138,4128231,14645113,4908500",
+        "WIDTH": "20",
+        "HEIGHT": "20",
+        "FORMAT": "image/png",
+        "TRANSPARENT": "true",
+        "LAYER": "sf:restricted",
+        "STYLE": "scope_local"
+      },
+      "statuses": [
+        200,
+        200
+      ],
+      "sizes": [
+        [
+          20,
+          20,
+          4
+        ],
+        [
+          20,
+          20,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "rgbaSha256": [
+        "756f0e53c88ef32988a2433d6ca6acf134325036b541debea2d24d0a046bd189",
+        "756f0e53c88ef32988a2433d6ca6acf134325036b541debea2d24d0a046bd189"
+      ],
+      "pass": true
+    },
+    {
+      "id": "scope_group||GetLegendGraphic",
+      "query": {
+        "SERVICE": "WMS",
+        "VERSION": "1.3.0",
+        "REQUEST": "GetLegendGraphic",
+        "CRS": "EPSG:3857",
+        "BBOX": "13625138,4128231,14645113,4908500",
+        "WIDTH": "20",
+        "HEIGHT": "20",
+        "FORMAT": "image/png",
+        "TRANSPARENT": "true",
+        "LAYER": "scope_group",
+        "STYLE": ""
+      },
+      "statuses": [
+        200,
+        200
+      ],
+      "sizes": [
+        [
+          20,
+          20,
+          4
+        ],
+        [
+          20,
+          20,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "rgbaSha256": [
+        "38f9bcd8b47334c46998b869ba009f97960773e855723210e91d497c112b391b",
+        "38f9bcd8b47334c46998b869ba009f97960773e855723210e91d497c112b391b"
+      ],
+      "pass": true
+    },
+    {
+      "id": "sized",
+      "query": {
+        "SERVICE": "WMS",
+        "VERSION": "1.3.0",
+        "REQUEST": "GetLegendGraphic",
+        "CRS": "EPSG:3857",
+        "BBOX": "13625138,4128231,14645113,4908500",
+        "WIDTH": "40",
+        "HEIGHT": "30",
+        "FORMAT": "image/png",
+        "TRANSPARENT": "true",
+        "LAYER": "ne:countries",
+        "STYLE": ""
+      },
+      "statuses": [
+        200,
+        200
+      ],
+      "sizes": [
+        [
+          60,
+          100,
+          4
+        ],
+        [
+          60,
+          100,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "rgbaSha256": [
+        "2d9ab30da560771d931d0a87e86ffe872d0da139f176a031b3b1deecaaccb55c",
+        "2d9ab30da560771d931d0a87e86ffe872d0da139f176a031b3b1deecaaccb55c"
+      ],
+      "pass": true
+    },
+    {
+      "id": "rule",
+      "query": {
+        "SERVICE": "WMS",
+        "VERSION": "1.3.0",
+        "REQUEST": "GetLegendGraphic",
+        "CRS": "EPSG:3857",
+        "BBOX": "13625138,4128231,14645113,4908500",
+        "WIDTH": "20",
+        "HEIGHT": "20",
+        "FORMAT": "image/png",
+        "TRANSPARENT": "true",
+        "LAYER": "ne:countries",
+        "STYLE": "",
+        "RULE": "Countries"
+      },
+      "statuses": [
+        200,
+        200
+      ],
+      "sizes": [
+        [
+          20,
+          20,
+          4
+        ],
+        [
+          20,
+          20,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "rgbaSha256": [
+        "44de0213367d89a32349a089a5f66f6aa194ccf01f73df17babc58d461c17013",
+        "44de0213367d89a32349a089a5f66f6aa194ccf01f73df17babc58d461c17013"
+      ],
+      "pass": true
+    },
+    {
+      "id": "scale",
+      "query": {
+        "SERVICE": "WMS",
+        "VERSION": "1.3.0",
+        "REQUEST": "GetLegendGraphic",
+        "CRS": "EPSG:3857",
+        "BBOX": "13625138,4128231,14645113,4908500",
+        "WIDTH": "20",
+        "HEIGHT": "20",
+        "FORMAT": "image/png",
+        "TRANSPARENT": "true",
+        "LAYER": "ne:countries",
+        "STYLE": "",
+        "SCALE": "10000000"
+      },
+      "statuses": [
+        200,
+        200
+      ],
+      "sizes": [
+        [
+          40,
+          80,
+          4
+        ],
+        [
+          40,
+          80,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "rgbaSha256": [
+        "c5ffd35e207ef19bf1fd62b8e4ae6f6a9ee54121ef7d85d5d1ecce6031acf416",
+        "c5ffd35e207ef19bf1fd62b8e4ae6f6a9ee54121ef7d85d5d1ecce6031acf416"
+      ],
+      "pass": true
+    },
+    {
+      "id": "dem",
+      "query": {
+        "SERVICE": "WMS",
+        "VERSION": "1.3.0",
+        "REQUEST": "GetLegendGraphic",
+        "CRS": "EPSG:3857",
+        "BBOX": "13625138,4128231,14645113,4908500",
+        "WIDTH": "20",
+        "HEIGHT": "20",
+        "FORMAT": "image/png",
+        "TRANSPARENT": "true",
+        "LAYER": "sf:sfdem",
+        "STYLE": ""
+      },
+      "statuses": [
+        200,
+        200
+      ],
+      "sizes": [
+        [
+          182,
+          58,
+          4
+        ],
+        [
+          182,
+          58,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "rgbaSha256": [
+        "2f3daee0e48d9d131d248878ba00ad7a75781de5940b26a2bdca63dbb7da23a9",
+        "2f3daee0e48d9d131d248878ba00ad7a75781de5940b26a2bdca63dbb7da23a9"
+      ],
+      "pass": true
+    },
+    {
+      "id": "rgb",
+      "query": {
+        "SERVICE": "WMS",
+        "VERSION": "1.3.0",
+        "REQUEST": "GetLegendGraphic",
+        "CRS": "EPSG:3857",
+        "BBOX": "13625138,4128231,14645113,4908500",
+        "WIDTH": "20",
+        "HEIGHT": "20",
+        "FORMAT": "image/png",
+        "TRANSPARENT": "true",
+        "LAYER": "nurc:Img_Sample",
+        "STYLE": ""
+      },
+      "statuses": [
+        200,
+        200
+      ],
+      "sizes": [
+        [
+          20,
+          20,
+          4
+        ],
+        [
+          20,
+          20,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "rgbaSha256": [
+        "e8f711463ca95a69a31388a0dd3c199e7e51b190c9c8aa0f2488a115c94d5b6b",
+        "e8f711463ca95a69a31388a0dd3c199e7e51b190c9c8aa0f2488a115c94d5b6b"
+      ],
+      "pass": true
+    },
+    {
+      "id": "extra-multi",
+      "query": {
+        "SERVICE": "WMS",
+        "VERSION": "1.3.0",
+        "REQUEST": "GetLegendGraphic",
+        "CRS": "EPSG:3857",
+        "BBOX": "13625138,4128231,14645113,4908500",
+        "WIDTH": "20",
+        "HEIGHT": "20",
+        "FORMAT": "image/png",
+        "TRANSPARENT": "true",
+        "LAYER": "ne:countries",
+        "STYLE": "legend_rules"
+      },
+      "statuses": [
+        200,
+        200
+      ],
+      "sizes": [
+        [
+          40,
+          87,
+          4
+        ],
+        [
+          40,
+          87,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "rgbaSha256": [
+        "843b28723f66b3df21d3af711bd63efcd2ec9c9db275e3fe6c64094d4435a40c",
+        "843b28723f66b3df21d3af711bd63efcd2ec9c9db275e3fe6c64094d4435a40c"
+      ],
+      "pass": true
+    },
+    {
+      "id": "extra-scale-low",
+      "query": {
+        "SERVICE": "WMS",
+        "VERSION": "1.3.0",
+        "REQUEST": "GetLegendGraphic",
+        "CRS": "EPSG:3857",
+        "BBOX": "13625138,4128231,14645113,4908500",
+        "WIDTH": "20",
+        "HEIGHT": "20",
+        "FORMAT": "image/png",
+        "TRANSPARENT": "true",
+        "LAYER": "ne:countries",
+        "STYLE": "legend_rules",
+        "SCALE": "1500"
+      },
+      "statuses": [
+        200,
+        200
+      ],
+      "sizes": [
+        [
+          20,
+          20,
+          4
+        ],
+        [
+          20,
+          20,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "rgbaSha256": [
+        "38f9bcd8b47334c46998b869ba009f97960773e855723210e91d497c112b391b",
+        "38f9bcd8b47334c46998b869ba009f97960773e855723210e91d497c112b391b"
+      ],
+      "pass": true
+    },
+    {
+      "id": "extra-scale-edge",
+      "query": {
+        "SERVICE": "WMS",
+        "VERSION": "1.3.0",
+        "REQUEST": "GetLegendGraphic",
+        "CRS": "EPSG:3857",
+        "BBOX": "13625138,4128231,14645113,4908500",
+        "WIDTH": "20",
+        "HEIGHT": "20",
+        "FORMAT": "image/png",
+        "TRANSPARENT": "true",
+        "LAYER": "ne:countries",
+        "STYLE": "legend_rules",
+        "SCALE": "2000"
+      },
+      "statuses": [
+        200,
+        200
+      ],
+      "sizes": [
+        [
+          40,
+          87,
+          4
+        ],
+        [
+          40,
+          87,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "rgbaSha256": [
+        "843b28723f66b3df21d3af711bd63efcd2ec9c9db275e3fe6c64094d4435a40c",
+        "843b28723f66b3df21d3af711bd63efcd2ec9c9db275e3fe6c64094d4435a40c"
+      ],
+      "pass": true
+    },
+    {
+      "id": "extra-rule-ignore-scale",
+      "query": {
+        "SERVICE": "WMS",
+        "VERSION": "1.3.0",
+        "REQUEST": "GetLegendGraphic",
+        "CRS": "EPSG:3857",
+        "BBOX": "13625138,4128231,14645113,4908500",
+        "WIDTH": "20",
+        "HEIGHT": "20",
+        "FORMAT": "image/png",
+        "TRANSPARENT": "true",
+        "LAYER": "ne:countries",
+        "STYLE": "legend_rules",
+        "RULE": "LOW",
+        "SCALE": "3000"
+      },
+      "statuses": [
+        200,
+        200
+      ],
+      "sizes": [
+        [
+          20,
+          20,
+          4
+        ],
+        [
+          20,
+          20,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "rgbaSha256": [
+        "38f9bcd8b47334c46998b869ba009f97960773e855723210e91d497c112b391b",
+        "38f9bcd8b47334c46998b869ba009f97960773e855723210e91d497c112b391b"
+      ],
+      "pass": true
+    },
+    {
+      "id": "extra-raster-size",
+      "query": {
+        "SERVICE": "WMS",
+        "VERSION": "1.3.0",
+        "REQUEST": "GetLegendGraphic",
+        "CRS": "EPSG:3857",
+        "BBOX": "13625138,4128231,14645113,4908500",
+        "WIDTH": "32",
+        "HEIGHT": "24",
+        "FORMAT": "image/png",
+        "TRANSPARENT": "true",
+        "LAYER": "sf:sfdem",
+        "STYLE": ""
+      },
+      "statuses": [
+        200,
+        200
+      ],
+      "sizes": [
+        [
+          219,
+          71,
+          4
+        ],
+        [
+          219,
+          71,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "rgbaSha256": [
+        "3778b08018d979ced3c2436dd346f87c0eefbdb2e3bc59aae688276a5976408d",
+        "3778b08018d979ced3c2436dd346f87c0eefbdb2e3bc59aae688276a5976408d"
+      ],
+      "pass": true
+    },
+    {
+      "id": "extra-raster-rules",
+      "query": {
+        "SERVICE": "WMS",
+        "VERSION": "1.3.0",
+        "REQUEST": "GetLegendGraphic",
+        "CRS": "EPSG:3857",
+        "BBOX": "13625138,4128231,14645113,4908500",
+        "WIDTH": "20",
+        "HEIGHT": "20",
+        "FORMAT": "image/png",
+        "TRANSPARENT": "true",
+        "LAYER": "sf:sfdem",
+        "STYLE": "rain"
+      },
+      "statuses": [
+        200,
+        200
+      ],
+      "sizes": [
+        [
+          121,
+          22,
+          4
+        ],
+        [
+          121,
+          22,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "rgbaSha256": [
+        "8d77079110d5fd4c72a8dfb0447bad12c67e22f0af1a71df944f69bf56d05379",
+        "8d77079110d5fd4c72a8dfb0447bad12c67e22f0af1a71df944f69bf56d05379"
+      ],
+      "pass": true
+    },
+    {
+      "id": "extra-raster-icon-size",
+      "query": {
+        "SERVICE": "WMS",
+        "VERSION": "1.3.0",
+        "REQUEST": "GetLegendGraphic",
+        "CRS": "EPSG:3857",
+        "BBOX": "13625138,4128231,14645113,4908500",
+        "WIDTH": "32",
+        "HEIGHT": "24",
+        "FORMAT": "image/png",
+        "TRANSPARENT": "true",
+        "LAYER": "nurc:Img_Sample",
+        "STYLE": ""
+      },
+      "statuses": [
+        200,
+        200
+      ],
+      "sizes": [
+        [
+          24,
+          32,
+          4
+        ],
+        [
+          24,
+          32,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "rgbaSha256": [
+        "813a32c22e659af840d661e2a4c91b258e6e7dd6dd9cc4c1ef6ac315167ae019",
+        "813a32c22e659af840d661e2a4c91b258e6e7dd6dd9cc4c1ef6ac315167ae019"
+      ],
+      "pass": true
+    },
+    {
+      "id": "opaque-countries",
+      "query": {
+        "SERVICE": "WMS",
+        "VERSION": "1.3.0",
+        "REQUEST": "GetLegendGraphic",
+        "CRS": "EPSG:3857",
+        "BBOX": "13625138,4128231,14645113,4908500",
+        "WIDTH": "20",
+        "HEIGHT": "20",
+        "FORMAT": "image/png",
+        "LAYER": "ne:countries",
+        "STYLE": ""
+      },
+      "statuses": [
+        200,
+        200
+      ],
+      "sizes": [
+        [
+          20,
+          80,
+          4
+        ],
+        [
+          20,
+          80,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "rgbaSha256": [
+        "bbd563721d20b0509efe26f175523f763fc78c7b6d9532654c4dead25a534f2d",
+        "bbd563721d20b0509efe26f175523f763fc78c7b6d9532654c4dead25a534f2d"
+      ],
+      "pass": true
+    },
+    {
+      "id": "opaque-dem",
+      "query": {
+        "SERVICE": "WMS",
+        "VERSION": "1.3.0",
+        "REQUEST": "GetLegendGraphic",
+        "CRS": "EPSG:3857",
+        "BBOX": "13625138,4128231,14645113,4908500",
+        "WIDTH": "20",
+        "HEIGHT": "20",
+        "FORMAT": "image/png",
+        "LAYER": "sf:sfdem",
+        "STYLE": ""
+      },
+      "statuses": [
+        200,
+        200
+      ],
+      "sizes": [
+        [
+          182,
+          58,
+          4
+        ],
+        [
+          182,
+          58,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "rgbaSha256": [
+        "ac51397563c2a1e16cc3e9ab1cf2192dca03115dc83b45bca01b24c8448fe8d9",
+        "ac51397563c2a1e16cc3e9ab1cf2192dca03115dc83b45bca01b24c8448fe8d9"
+      ],
+      "pass": true
+    },
+    {
+      "id": "opaque-solid",
+      "query": {
+        "SERVICE": "WMS",
+        "VERSION": "1.3.0",
+        "REQUEST": "GetLegendGraphic",
+        "CRS": "EPSG:3857",
+        "BBOX": "13625138,4128231,14645113,4908500",
+        "WIDTH": "20",
+        "HEIGHT": "20",
+        "FORMAT": "image/png",
+        "LAYER": "ne:countries",
+        "STYLE": "scope_probe"
+      },
+      "statuses": [
+        200,
+        200
+      ],
+      "sizes": [
+        [
+          20,
+          20,
+          4
+        ],
+        [
+          20,
+          20,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "rgbaSha256": [
+        "4120e05465fad1bfa6d08c038122fbb21507365ce7f28208c4385be218a791c9",
+        "4120e05465fad1bfa6d08c038122fbb21507365ce7f28208c4385be218a791c9"
+      ],
+      "pass": true
+    }
+  ]
+}

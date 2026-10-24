@@ -24,7 +24,7 @@ export function validateResourceName(value: unknown): string {
 
 export function validateResourcePayload(resource: ResourceId, value: unknown): unknown {
   // 스타일은 SLD 원문이나 MBStyle(JSON, 서버가 SLD 로 바꾼다).
-  if (isStyleResource(resource)) return z.string().min(20).max(512_000).refine((text) => /<StyledLayerDescriptor\b/.test(text) || isMbStyle(text), k('SLD 루트 요소나 MBStyle(layers 가 있는 JSON)이 필요합니다.')).parse(value);
+  if (isStyleResource(resource)) return z.string().min(20).max(512_000).refine((text) => /<(?:[A-Za-z_][\w.-]*:)?StyledLayerDescriptor(?=[\s/>])/.test(text) || isMbStyle(text), k('SLD 루트 요소나 MBStyle(layers 가 있는 JSON)이 필요합니다.')).parse(value);
   const wrapper: Record<ResourceId, string> = {
     workspaces: 'workspace', namespaces: 'namespace', datastores: 'dataStore', 'feature-types': 'featureType',
     layers: 'layer', styles: 'style', 'global-styles': 'style', 'layer-groups': 'layerGroup', 'global-layer-groups': 'layerGroup', 'coverage-stores': 'coverageStore', coverages: 'coverage',

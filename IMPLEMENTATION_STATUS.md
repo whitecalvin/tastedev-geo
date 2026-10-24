@@ -1,6 +1,16 @@
 # TasteGeo implementation status
 
-## Current WMS style identity and positive raster — 2026-10-24
+## Current WMS legend layout and Admin request isolation — 2026-10-24
+
+**DEV_VERIFIED_LEGEND_PARITY** · 0.2.25 · main `9ad7aa4` + 미커밋 변경. 범례14종과 확장15조건을 수정해 최종 실제 HTTP29/29의 크기·원본 RGB·알파 차이0, 미등록 스타일2건과 기존 스타일 계약48 PASS입니다. 기호/행/Rule Title·글꼴, RULE/SCALE, 투명도·빈 행, 래스터 색상표·기본 아이콘을 맞췄고 서버 범례 안티앨리어싱 기본값도 수정했습니다.
+
+실제 Admin 두 연결18건 PASS, 기본·접두사 원본 SLD·수정 스타일·상세 범례4쌍 RGB/알파 차이0, 밝은/어두운 표시를 확인했습니다. 이전 응답·에러 혼입을 막고 재시도를 제공하며 GeoServer 첫 임시 스타일 PUT400과 접두사 SLD 검증 거부도 수정했습니다. 기존 Native251/251을 현재 실행 파일에서 갱신했고, 비동기11·래스터 브라우저4쌍은 관련 입력/근거 SHA로 재사용했습니다.
+
+전체 Native Debug/Release 각1119 PASS/28 ignored 후 영향 범위 Style34·WMS67·Server267을 프로파일별로 갱신했습니다. Clippy/fmt/Native Release, Admin317/ESLint/production·TypeScript PASS입니다. 원본242·JAR288·동일 폰트·기존 근거51개 SHA 보존, 소유 프로세스/브라우저 종료입니다. 패키지·설치 시험·운영 배포·독립 QA는 수행하지 않았습니다. 전체 WMS/모든 폰트 계약의 합격 주장은 아닙니다.
+
+[결과·범위](resources/guides/legend-parity-20261024/RESULT.ko.md), [입력·재사용](resources/guides/legend-parity-20261024/input-manifest.json), [checkpoint](resources/guides/legend-parity-20261024/checkpoint.json). 아래 기록은 당시 소스와 검증 범위로 보존합니다.
+
+## Historical WMS style identity and positive raster — 2026-10-24
 
 **DEV_VERIFIED_STYLE_RESOLUTION** · 0.2.25 · main `0fe5c16` + 미커밋 변경. 시작446cf5a 이후 다른 세션의 릴리스 메타데이터를 보존했습니다. 기본 작업 공간을 가져와 외부 WMS 이름의 기본/전역/로컬 해석을 맞추고, 레이어·그룹에 저장된 스타일 참조는 재해석하지 않도록 분리했습니다. 그룹 전역 참조가 바뀌는 실제 지도26,761픽셀 회귀도 재현·수정했습니다. Admin에 기존 패턴의 레이어 범위 이동을 추가했습니다.
 

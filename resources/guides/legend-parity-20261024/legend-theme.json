@@ -1,0 +1,33 @@
+{
+  "pass": true,
+  "rows": [
+    {
+      "theme": "light",
+      "visible": true,
+      "bounds": {
+        "x": 1040,
+        "y": 680.875,
+        "width": 96,
+        "height": 36
+      },
+      "size": [
+        80,
+        20
+      ]
+    },
+    {
+      "theme": "dark",
+      "visible": true,
+      "bounds": {
+        "x": 1040,
+        "y": 680.875,
+        "width": 96,
+        "height": 36
+      },
+      "size": [
+        80,
+        20
+      ]
+    }
+  ]
+}
