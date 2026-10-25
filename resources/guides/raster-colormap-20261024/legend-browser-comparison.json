@@ -1,0 +1,90 @@
+{
+  "pass": true,
+  "pairs": 4,
+  "rows": [
+    {
+      "phase": "default",
+      "sizes": [
+        [
+          20,
+          80,
+          4
+        ],
+        [
+          20,
+          80,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "rgbaSha256": [
+        "bbd563721d20b0509efe26f175523f763fc78c7b6d9532654c4dead25a534f2d",
+        "bbd563721d20b0509efe26f175523f763fc78c7b6d9532654c4dead25a534f2d"
+      ]
+    },
+    {
+      "phase": "original prefixed style",
+      "sizes": [
+        [
+          20,
+          80,
+          4
+        ],
+        [
+          20,
+          80,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "rgbaSha256": [
+        "bbd563721d20b0509efe26f175523f763fc78c7b6d9532654c4dead25a534f2d",
+        "bbd563721d20b0509efe26f175523f763fc78c7b6d9532654c4dead25a534f2d"
+      ]
+    },
+    {
+      "phase": "edited style",
+      "sizes": [
+        [
+          20,
+          20,
+          4
+        ],
+        [
+          20,
+          20,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "rgbaSha256": [
+        "697e18e69ab8424bd29ab74a0565436162357bb270a4b0b52ab3629ed472581c",
+        "697e18e69ab8424bd29ab74a0565436162357bb270a4b0b52ab3629ed472581c"
+      ]
+    },
+    {
+      "phase": "layer detail",
+      "sizes": [
+        [
+          20,
+          80,
+          4
+        ],
+        [
+          20,
+          80,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "alphaPixels": 0,
+      "rgbaSha256": [
+        "bbd563721d20b0509efe26f175523f763fc78c7b6d9532654c4dead25a534f2d",
+        "bbd563721d20b0509efe26f175523f763fc78c7b6d9532654c4dead25a534f2d"
+      ]
+    }
+  ]
+}

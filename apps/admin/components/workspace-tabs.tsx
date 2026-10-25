@@ -6,11 +6,13 @@ import { CircleGauge, Code2, FileText, Layers3, Wand2 } from 'lucide-react';
 import { itemOfPath } from '@/lib/navigation';
 import { closed, reordered } from '@/lib/shell/bench';
 import { TabBar } from '@/lib/shell/tabs';
-import { selectServer, useServers } from '@/components/servers/server-store';
+import { useServers } from '@/components/servers/server-store';
 import { useEditSession } from '@/components/edit-session';
 import { useT } from '@/lib/i18n/client';
 import { pruneTabState } from '@/lib/tab-state';
 import { createTranslator, type Translate } from '@/lib/i18n/format';
+
+import { boundTabHref, unboundParams } from '@/lib/servers/tab-binding';
 
 const KOREAN = createTranslator('ko', null);
 
@@ -19,7 +21,7 @@ const KOREAN = createTranslator('ko', null);
  *
  * - 화면을 열면(트리 · 링크 · Ctrl+K) 언제나 새 탭이 된다(이미 열린 같은 화면이면 그 탭으로). 사용자 결정 2026-10-08.
  *   탭이 24개를 넘으면 저장하지 않은 고침이 없는 가장 오래된 탭부터 닫는다.
- * - 탭은 연결에 딸린다. 다른 연결의 탭을 누르면 그 연결로 바꾸고 연다.
+ * - 탭은 연결에 딸린다. 탭 전환은 연결을 URL에 고정하며 기본 연결 쿠키를 바꾸지 않는다.
  * - 저장하지 않은 고침은 ●(useTabDirty) — 닫을 때 한 번 묻는다. 편집기는 초안을 따로 남기므로 탭을 오가도 고친 것이 남는다.
  * - 탭마다 화면 상태(고른 값 · 입력 · 지도 위치)는 lib/tab-state.ts 가 남겨, 탭을 오가도 그대로 보인다.
  * - 탭 목록은 이 브라우저 탭(sessionStorage)에 남는다. 가운데 단추로 닫고, 끌어서 차례를 바꾼다.
@@ -84,7 +86,7 @@ export function describeLocation(pathname: string, search: URLSearchParams, t: T
 
 /** 탭 열쇠 — 연결 + 주소(?action= 은 같은 화면 안의 일이므로 뺀다). */
 export function tabKey(serverId: string, pathname: string, search: URLSearchParams): { key: string; href: string } {
-  const params = new URLSearchParams(search);
+  const params = unboundParams(search);
   params.delete('action');
   const query = params.toString();
   const href = `${pathname}${query ? `?${query}` : ''}`;
@@ -196,7 +198,7 @@ export function WorkspaceTabs() {
   }, [store, pathname, search, location, servers.activeId, servers.servers, servers.switchingId, servers.awaitingId, servers.selectionBlocked, t]);
 
   const go = (tab: WorkspaceTab) => {
-    if (tab.serverId && !appLocation(tab.href.split('?')[0])) void selectServer(tab.serverId, router, tab.href);
+    if (tab.serverId && !appLocation(tab.href.split('?')[0])) router.push(boundTabHref(tab.href, tab.serverId));
     else router.push(tab.href);
   };
 

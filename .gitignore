@@ -224,3 +224,8 @@ hs_err_pid*.log
 !/resources/guides/raster-colormap-20261024/
 !/resources/guides/raster-colormap-20261024/**
 /resources/guides/raster-colormap-20261024/__pycache__/
+
+# Connection-bound workspace and real browser isolation evidence.
+!/resources/guides/tab-connections-20261026/
+!/resources/guides/tab-connections-20261026/**
+/resources/guides/tab-connections-20261026/__pycache__/

@@ -2,3 +2,7 @@ crates/server/schemas/** -whitespace
 docs/release-component-policy.json text eol=lf
 external-evidence/differential-compatibility/** text eol=lf
 packaging/sample-data/** -text
+
+# Preserve verification byte hashes across Git line-ending conversion.
+resources/guides/raster-colormap-20261024/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+resources/guides/tab-connections-20261026/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

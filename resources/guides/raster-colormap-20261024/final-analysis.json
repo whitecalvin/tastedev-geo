@@ -1,0 +1,3550 @@
+{
+  "summary": {
+    "total": 193,
+    "passed": 193,
+    "byOperation": {
+      "GetMap": {
+        "total": 35,
+        "passed": 35
+      },
+      "GetLegendGraphic": {
+        "total": 24,
+        "passed": 24
+      },
+      "GetFeatureInfo": {
+        "total": 134,
+        "passed": 134
+      }
+    }
+  },
+  "rows": [
+    {
+      "id": "cm_ramp_opaque/map/16/true",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          4,
+          16,
+          4
+        ],
+        [
+          4,
+          16,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_opaque/map/16/false",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          4,
+          16,
+          4
+        ],
+        [
+          4,
+          16,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_opaque/map/128/true",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          32,
+          128,
+          4
+        ],
+        [
+          32,
+          128,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_opaque/map/128/false",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          32,
+          128,
+          4
+        ],
+        [
+          32,
+          128,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_opaque/legend/20/true",
+      "operation": "GetLegendGraphic",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          122,
+          68,
+          4
+        ],
+        [
+          122,
+          68,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_opaque/legend/32/true",
+      "operation": "GetLegendGraphic",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          147,
+          80,
+          4
+        ],
+        [
+          147,
+          80,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_opaque/legend/20/false",
+      "operation": "GetLegendGraphic",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          122,
+          68,
+          4
+        ],
+        [
+          122,
+          68,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_opaque/info/0",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_opaque/info/1",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_opaque/info/2",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_opaque/info/3",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_opaque/info/4",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_opaque/info/5",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_opaque/info/6",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_opaque/info/7",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_opaque/info/8",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_opaque/info/9",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_opaque/info/10",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_opaque/info/11",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_opaque/info/12",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_opaque/info/13",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_opaque/info/14",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_opaque/info/15",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_mixed/map/16/true",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          4,
+          16,
+          4
+        ],
+        [
+          4,
+          16,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_mixed/map/16/false",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          4,
+          16,
+          4
+        ],
+        [
+          4,
+          16,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_mixed/map/128/true",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          32,
+          128,
+          4
+        ],
+        [
+          32,
+          128,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_mixed/map/128/false",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          32,
+          128,
+          4
+        ],
+        [
+          32,
+          128,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_mixed/legend/20/true",
+      "operation": "GetLegendGraphic",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          122,
+          68,
+          4
+        ],
+        [
+          122,
+          68,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_mixed/legend/32/true",
+      "operation": "GetLegendGraphic",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          147,
+          80,
+          4
+        ],
+        [
+          147,
+          80,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_mixed/legend/20/false",
+      "operation": "GetLegendGraphic",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          122,
+          68,
+          4
+        ],
+        [
+          122,
+          68,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_mixed/info/0",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_mixed/info/1",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_mixed/info/2",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_mixed/info/3",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_mixed/info/4",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_mixed/info/5",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_mixed/info/6",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_mixed/info/7",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_mixed/info/8",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_mixed/info/9",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_mixed/info/10",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_mixed/info/11",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_mixed/info/12",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_mixed/info/13",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_mixed/info/14",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_mixed/info/15",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_opaque/map/16/true",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          4,
+          16,
+          4
+        ],
+        [
+          4,
+          16,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_opaque/map/16/false",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          4,
+          16,
+          4
+        ],
+        [
+          4,
+          16,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_opaque/map/128/true",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          32,
+          128,
+          4
+        ],
+        [
+          32,
+          128,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_opaque/map/128/false",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          32,
+          128,
+          4
+        ],
+        [
+          32,
+          128,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_opaque/legend/20/true",
+      "operation": "GetLegendGraphic",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          89,
+          67,
+          4
+        ],
+        [
+          89,
+          67,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_opaque/legend/32/true",
+      "operation": "GetLegendGraphic",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          107,
+          81,
+          4
+        ],
+        [
+          107,
+          81,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_opaque/legend/20/false",
+      "operation": "GetLegendGraphic",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          89,
+          67,
+          4
+        ],
+        [
+          89,
+          67,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_opaque/info/0",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_opaque/info/1",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_opaque/info/2",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_opaque/info/3",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_opaque/info/4",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_opaque/info/5",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_opaque/info/6",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_opaque/info/7",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_opaque/info/8",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_opaque/info/9",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_opaque/info/10",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_opaque/info/11",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_opaque/info/12",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_opaque/info/13",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_opaque/info/14",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_opaque/info/15",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_mixed/map/16/true",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          4,
+          16,
+          4
+        ],
+        [
+          4,
+          16,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_mixed/map/16/false",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          4,
+          16,
+          4
+        ],
+        [
+          4,
+          16,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_mixed/map/128/true",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          32,
+          128,
+          4
+        ],
+        [
+          32,
+          128,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_mixed/map/128/false",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          32,
+          128,
+          4
+        ],
+        [
+          32,
+          128,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_mixed/legend/20/true",
+      "operation": "GetLegendGraphic",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          89,
+          67,
+          4
+        ],
+        [
+          89,
+          67,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_mixed/legend/32/true",
+      "operation": "GetLegendGraphic",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          107,
+          81,
+          4
+        ],
+        [
+          107,
+          81,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_mixed/legend/20/false",
+      "operation": "GetLegendGraphic",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          89,
+          67,
+          4
+        ],
+        [
+          89,
+          67,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_mixed/info/0",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_mixed/info/1",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_mixed/info/2",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_mixed/info/3",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_mixed/info/4",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_mixed/info/5",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_mixed/info/6",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_mixed/info/7",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_mixed/info/8",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_mixed/info/9",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_mixed/info/10",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_mixed/info/11",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_mixed/info/12",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_mixed/info/13",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_mixed/info/14",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_mixed/info/15",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_values_opaque/map/16/true",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          4,
+          16,
+          4
+        ],
+        [
+          4,
+          16,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_values_opaque/map/16/false",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          4,
+          16,
+          4
+        ],
+        [
+          4,
+          16,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_values_opaque/map/128/true",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          32,
+          128,
+          4
+        ],
+        [
+          32,
+          128,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_values_opaque/map/128/false",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          32,
+          128,
+          4
+        ],
+        [
+          32,
+          128,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_values_opaque/legend/20/true",
+      "operation": "GetLegendGraphic",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          89,
+          67,
+          4
+        ],
+        [
+          89,
+          67,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_values_opaque/legend/32/true",
+      "operation": "GetLegendGraphic",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          107,
+          81,
+          4
+        ],
+        [
+          107,
+          81,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_values_opaque/legend/20/false",
+      "operation": "GetLegendGraphic",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          89,
+          67,
+          4
+        ],
+        [
+          89,
+          67,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_values_opaque/info/0",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_values_opaque/info/1",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_values_opaque/info/2",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_values_opaque/info/3",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_values_opaque/info/4",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_values_opaque/info/5",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_values_opaque/info/6",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_values_opaque/info/7",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_values_opaque/info/8",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_values_opaque/info/9",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_values_opaque/info/10",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_values_opaque/info/11",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_values_opaque/info/12",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_values_opaque/info/13",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_values_opaque/info/14",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_values_opaque/info/15",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_values_mixed/map/16/true",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          4,
+          16,
+          4
+        ],
+        [
+          4,
+          16,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_values_mixed/map/16/false",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          4,
+          16,
+          4
+        ],
+        [
+          4,
+          16,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_values_mixed/map/128/true",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          32,
+          128,
+          4
+        ],
+        [
+          32,
+          128,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_values_mixed/map/128/false",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          32,
+          128,
+          4
+        ],
+        [
+          32,
+          128,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_values_mixed/legend/20/true",
+      "operation": "GetLegendGraphic",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          89,
+          67,
+          4
+        ],
+        [
+          89,
+          67,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_values_mixed/legend/32/true",
+      "operation": "GetLegendGraphic",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          107,
+          81,
+          4
+        ],
+        [
+          107,
+          81,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_values_mixed/legend/20/false",
+      "operation": "GetLegendGraphic",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          89,
+          67,
+          4
+        ],
+        [
+          89,
+          67,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_values_mixed/info/0",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_values_mixed/info/1",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_values_mixed/info/2",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_values_mixed/info/3",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_values_mixed/info/4",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_values_mixed/info/5",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_values_mixed/info/6",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_values_mixed/info/7",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_values_mixed/info/8",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_values_mixed/info/9",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_values_mixed/info/10",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_values_mixed/info/11",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_values_mixed/info/12",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_values_mixed/info/13",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_values_mixed/info/14",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_values_mixed/info/15",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_default_mixed/map/16/true",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          4,
+          16,
+          4
+        ],
+        [
+          4,
+          16,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_default_mixed/map/16/false",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          4,
+          16,
+          4
+        ],
+        [
+          4,
+          16,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_default_mixed/map/128/true",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          32,
+          128,
+          4
+        ],
+        [
+          32,
+          128,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_default_mixed/map/128/false",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          32,
+          128,
+          4
+        ],
+        [
+          32,
+          128,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_default_mixed/legend/20/true",
+      "operation": "GetLegendGraphic",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          122,
+          68,
+          4
+        ],
+        [
+          122,
+          68,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_default_mixed/legend/32/true",
+      "operation": "GetLegendGraphic",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          147,
+          80,
+          4
+        ],
+        [
+          147,
+          80,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_default_mixed/legend/20/false",
+      "operation": "GetLegendGraphic",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          122,
+          68,
+          4
+        ],
+        [
+          122,
+          68,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_default_mixed/info/0",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_default_mixed/info/1",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_default_mixed/info/2",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_default_mixed/info/3",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_default_mixed/info/4",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_default_mixed/info/5",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_default_mixed/info/6",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_default_mixed/info/7",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_default_mixed/info/8",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_default_mixed/info/9",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_default_mixed/info/10",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_default_mixed/info/11",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_default_mixed/info/12",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_default_mixed/info/13",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_default_mixed/info/14",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_default_mixed/info/15",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_symbol_half/map/16/true",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          4,
+          16,
+          4
+        ],
+        [
+          4,
+          16,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_symbol_half/map/16/false",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          4,
+          16,
+          4
+        ],
+        [
+          4,
+          16,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_symbol_half/map/128/true",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          32,
+          128,
+          4
+        ],
+        [
+          32,
+          128,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_symbol_half/map/128/false",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          32,
+          128,
+          4
+        ],
+        [
+          32,
+          128,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_symbol_half/legend/20/true",
+      "operation": "GetLegendGraphic",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          122,
+          68,
+          4
+        ],
+        [
+          122,
+          68,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_symbol_half/legend/32/true",
+      "operation": "GetLegendGraphic",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          147,
+          80,
+          4
+        ],
+        [
+          147,
+          80,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_symbol_half/legend/20/false",
+      "operation": "GetLegendGraphic",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          122,
+          68,
+          4
+        ],
+        [
+          122,
+          68,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_symbol_half/info/0",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_symbol_half/info/1",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_symbol_half/info/2",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_symbol_half/info/3",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_symbol_half/info/4",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_symbol_half/info/5",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_symbol_half/info/6",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_symbol_half/info/7",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_symbol_half/info/8",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_symbol_half/info/9",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_symbol_half/info/10",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_symbol_half/info/11",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_symbol_half/info/12",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_symbol_half/info/13",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_symbol_half/info/14",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_symbol_half/info/15",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_mixed/nan-map",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          4,
+          2,
+          4
+        ],
+        [
+          4,
+          2,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_mixed/nan-info/0",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_ramp_mixed/nan-info/1",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_mixed/nan-map",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          4,
+          2,
+          4
+        ],
+        [
+          4,
+          2,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_mixed/nan-info/0",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_intervals_mixed/nan-info/1",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_values_mixed/nan-map",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          4,
+          2,
+          4
+        ],
+        [
+          4,
+          2,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "cm_values_mixed/nan-info/0",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    },
+    {
+      "id": "cm_values_mixed/nan-info/1",
+      "operation": "GetFeatureInfo",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "application/json",
+        "application/json;charset=utf-8"
+      ],
+      "differences": [],
+      "pass": true
+    }
+  ]
+}

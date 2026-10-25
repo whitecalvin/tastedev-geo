@@ -1,6 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
+import { bindTabRequest } from '@/lib/servers/tab-binding';
 import { tr } from '@/lib/i18n/client';
 
 // 요청 기록 — 이 관리 화면이 서버(관리 API)에 보낸 요청을 아래 서랍(components/bottom-drawer.tsx)에 보인다.
@@ -63,6 +64,7 @@ export function installRequestLog() {
   installed = true;
   const original = window.fetch.bind(window);
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+    init = bindTabRequest(input, init, new URL(window.location.href || window.location.origin));
     const path = pathOf(input);
     if (!path || !WATCHED.test(path)) return original(input, init);
     const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();

@@ -1,0 +1,16 @@
+{
+  "status": "PASS",
+  "adminSourceHashesVerified": 468,
+  "nativeRustHashesVerified": 122,
+  "priorEvidenceHashesVerified": 81,
+  "originalAndIsolatedSampleHashesVerified": 242,
+  "referenceCopyExactFiles": 399,
+  "browserCases": 16,
+  "adminUnitTests": 324,
+  "nodeSyntaxScripts": 3,
+  "diffCheck": "PASS",
+  "cachedDiffCheck": "PASS",
+  "releaseLocaleSections": 25,
+  "ownedPortsAndBrowserClosed": true,
+  "packagesInstallationProductionDeployment": "NOT_RUN"
+}

@@ -1,0 +1,20 @@
+{
+  "status": "DEV_VERIFIED_TAB_CONNECTION_ISOLATION",
+  "completed": [
+    "implementation",
+    "Admin324",
+    "lint",
+    "production TypeScript",
+    "actual browser 16",
+    "25-language release draft"
+  ],
+  "notRun": [
+    "Native rebuild/full regression (unchanged implementation)",
+    "package creation",
+    "installation tests",
+    "production deployment",
+    "independent QA",
+    "IdP/SSO validation"
+  ],
+  "sourceManifest": "input-manifest.json"
+}

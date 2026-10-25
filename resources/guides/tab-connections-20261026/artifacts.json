@@ -1,0 +1,34 @@
+{
+  "status": "PASS",
+  "files": {
+    "browser.json.gz": "67037a797b88f8894ec803e248545bfe6d4bbc8869c1c22ad56d30aefb471699",
+    "browser.mjs": "f9f1195f0eff1f5ea79f747c3cfe348f38265f10b967e42fb8b0f565007f4fef",
+    "checkpoint.json": "f2e649e39e5e12dd4105dcde157d6c874a8bc0feab28c86dda08797adffa7b86",
+    "duplicate-browser.mjs": "6a9e8104b50e1725fb7c38d2b20061620e936ec2195dd1ec2cb21a3d99cf2c85",
+    "input-manifest.json": "697b4f9516e39499dd22b46893929c569aa01c11eda5cadffc8e7b627f077ffc",
+    "reference-input-check.json": "dc8c1ae890b620784c47472ed7178780ddb48ec41a89e0688648481cdab2d64a",
+    "reference-start.json": "7334ab7eca96e23349cf4205417ac5ddbabadc69d46fe9f372a34e9ab66752a8",
+    "remote-shutdown.json": "934f40414c671e9d4d43f1ed4f4f226394594566dd54451fab901b3838eb1ea9",
+    "RESULT.ko.md": "57230eefc8109165cf50ed173aeb2007c87936d76514d633a874381e7b7f3528",
+    "reuse.json": "36db9a2996d1b3152bf209e98e0f1555809a230a1cec23bba9cf714fd4898621",
+    "RUN.ko.md": "bbe4c7bb12178f528ec1556b4fc79df2a5ac39413916424c91ba75cc6d94a2ab",
+    "runtime.mjs": "5f582b212a2331d4c1056ead46f2d283f9b8a86236ef0251d80805f52ee9b42b",
+    "screenshots.zip": "a57e5fca96999ad4e23060b65668afa3ec14985933d6c2aa22f0a2901a52c3a3",
+    "shutdown.json": "28373d5895ee08720a4e1ac4012f541ba45738d50be8fb9f6d4cab844944be3b",
+    "state-a.json": "79cb968ae7ec0cae6e1f1c1dbf4bd692bfab1077468eac8d43e708743ee9b12b",
+    "state-b.json": "5529155c968206c89e650e58510756ec07a0512f905c09489e0f1d26c9e2b3d5",
+    "verification-logs.zip": "0b214be7bc2d6c2e0331e6a18743b219aeb750d3a810a7684d83bbe9737bda9d",
+    "audit.json": "e05111538d4c5be861d02963e982b4fe94235c699cd72af80c8c04796250ea39"
+  },
+  "checks": [
+    "source and prior evidence hashes",
+    "sample hashes",
+    "archives",
+    "private secret exclusion",
+    "25 actual release headings",
+    "no trailing whitespace",
+    "JavaScript syntax",
+    "git whitespace checks",
+    "owned process shutdown"
+  ]
+}

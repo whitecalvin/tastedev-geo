@@ -3,7 +3,9 @@
 // 서버 연결의 브라우저 쪽 저장소 — 맨 위 줄의 서버 고르기 · 레일 "서버" 의 탐색기 · 연결 관리 화면이 같은 상태를 본다.
 // 목록은 /api/servers, 상태는 연결마다 /api/servers/test 로 묻는다(탐색기 · 관리 화면이 보일 때, 1분마다).
 
-import { createContext, useContext, useEffect, useSyncExternalStore } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { boundTabHref, tabBinding, TAB_CONNECTION } from '@/lib/servers/tab-binding';
+import { createContext, useContext, useEffect, useMemo, useSyncExternalStore } from 'react';
 import type { ServerConnectionView } from '@/lib/servers/kinds';
 import { createSelectionQueue } from '@/lib/servers/selection';
 import { tr } from '@/lib/i18n/client';
@@ -62,9 +64,18 @@ export function useSeedServers(seed: State) {
   }, [seed]);
 }
 
-export function useServers(): State {
+function useDefaultServers(): State {
   const seed = useContext(InitialServersContext);
   return useSyncExternalStore(subscribe, () => (state.loaded ? state : seed), () => seed);
+}
+
+export function useServers(): State {
+  const base = useDefaultServers();
+  const binding = tabBinding(useSearchParams());
+  return useMemo(() => binding === null ? base : ({ ...base, activeId: binding,
+    switchingId: null, awaitingId: null, keepView: true,
+    selectionBlocked: !base.servers.some(server => server.id === binding),
+  }), [base, binding]);
 }
 
 export function activeServer(current: State = state): ServerConnectionView | undefined {
@@ -89,7 +100,7 @@ export async function pasteServer(): Promise<{ error: string | null; created?: S
 }
 
 /** 지금 고른 연결 id(렌더 밖에서 읽기). */
-export function currentActiveId(): string | null { return state.activeId; }
+export function currentActiveId(): string | null { return typeof window === 'undefined' ? state.activeId : tabBinding(new URLSearchParams(window.location.search)) ?? state.activeId; }
 
 /** 연결의 종류(렌더 밖에서 — 레이어 그룹 문서 꼴을 고를 때). */
 export function connectionKindOf(id: string): ServerConnectionView['kind'] | undefined { return state.servers.find((one) => one.id === id)?.kind; }
@@ -175,14 +186,16 @@ const enqueueSelection = createSelectionQueue<SelectionTarget>({
 /** Serialize cookie writes, coalesce pending choices, and commit only the last
  * successful choice. Failures restore the previously confirmed connection. */
 export async function selectServer(id: string, router: Navigator, href?: string, committed?: () => void): Promise<string | null> {
-  await enqueueSelection(id, { router, href, committed });
+  if (href) { router.push(boundTabHref(href, id)); committed?.(); return null; }
+  const target = href ?? (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has(TAB_CONNECTION) ? window.location.pathname + window.location.search : undefined);
+  await enqueueSelection(id, { router, href: target ? boundTabHref(target, id) : undefined, committed });
   return state.selectionError;
 }
 
 /** Refresh only after push has committed its URL. Starting both transitions in
  * one turn can replace the intended history entry and reuse the old route. */
 export function useSelectionNavigation(router: Navigator, pathname: string, search: string) {
-  const current = useServers();
+  const current = useDefaultServers();
   useEffect(() => {
     if (current.switchingId || !current.awaitingHref) return;
     if (`${pathname}${search ? `?${search}` : ''}` !== current.awaitingHref) return;

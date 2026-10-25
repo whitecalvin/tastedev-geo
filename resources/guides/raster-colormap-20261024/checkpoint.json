@@ -1,0 +1,37 @@
+{
+  "status": "DEV_VERIFIED_RASTER_COLORMAP",
+  "version": "0.2.25",
+  "baseline": "d70855b",
+  "currentHead": "8793f61",
+  "uncommittedSource": true,
+  "http": {
+    "passed": 217,
+    "maps": 59,
+    "legends": 24,
+    "featureInfo": 134
+  },
+  "browser": {
+    "newCases": 20,
+    "legacyLegendCases": 18,
+    "mapPairs": 5,
+    "legendPairs": 5,
+    "infoPairs": 3,
+    "pageErrors": 0
+  },
+  "preserved": {
+    "native": 251,
+    "style": 48,
+    "legend": 29,
+    "exceptions": 2,
+    "artifacts": 46
+  },
+  "gates": {
+    "nativeFullUniquePerProfile": 1122,
+    "finalAffectedPerProfile": 426,
+    "adminTests": 317,
+    "lintBuild": "PASS"
+  },
+  "runtimeStopped": true,
+  "next": "commit/push only upon direct request; no package or deployment",
+  "report": "resources/guides/raster-colormap-20261024/RESULT.ko.md"
+}

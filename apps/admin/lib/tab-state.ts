@@ -10,6 +10,8 @@ import { editStorageKey, isEditFieldKey } from '@/lib/edit-storage';
 // (연결 + 주소, components/workspace-tabs.tsx 의 tabKey)별로 메모리와 sessionStorage 에 남겨 돌아오면 그대로 보인다.
 // 탭을 닫으면 그 탭의 상태도 지운다(dropTabState). 비밀번호 같은 비밀 값은 남기지 않는다(쓰는 쪽이 이 훅을 쓰지 않는다).
 
+import { unboundParams } from '@/lib/servers/tab-binding';
+
 const PREFIX = 'tastegeo-admin.tab:';
 const MAX_VALUE_CHARS = 200_000;
 
@@ -26,7 +28,7 @@ function emit(storageKey: string) { for (const listen of [...(listeners.get(stor
 
 /** 탭 열쇠 — workspace-tabs.tsx 의 tabKey 와 같은 꼴(?action= 은 뺀다). */
 export function tabStateKey(serverId: string, pathname: string, search: URLSearchParams): string {
-  const params = new URLSearchParams(search);
+  const params = unboundParams(search);
   params.delete('action');
   const query = params.toString();
   return `${serverId}|${pathname}${query ? `?${query}` : ''}`;

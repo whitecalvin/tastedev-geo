@@ -1,0 +1,694 @@
+{
+  "summary": {
+    "total": 24,
+    "passed": 24,
+    "byOperation": {
+      "GetMap": {
+        "total": 24,
+        "passed": 24
+      },
+      "GetLegendGraphic": {
+        "total": 0,
+        "passed": 0
+      },
+      "GetFeatureInfo": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  },
+  "rows": [
+    {
+      "id": "extra/cm_ramp_opaque/padded",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          12,
+          32,
+          4
+        ],
+        [
+          12,
+          32,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "extra/cm_ramp_opaque/outside",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          12,
+          32,
+          4
+        ],
+        [
+          12,
+          32,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "extra/cm_ramp_opaque/mercator",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          350,
+          586,
+          4
+        ],
+        [
+          350,
+          586,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "extra/cm_ramp_mixed/padded",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          12,
+          32,
+          4
+        ],
+        [
+          12,
+          32,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "extra/cm_ramp_mixed/outside",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          12,
+          32,
+          4
+        ],
+        [
+          12,
+          32,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "extra/cm_ramp_mixed/mercator",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          350,
+          586,
+          4
+        ],
+        [
+          350,
+          586,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "extra/cm_intervals_opaque/padded",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          12,
+          32,
+          4
+        ],
+        [
+          12,
+          32,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "extra/cm_intervals_opaque/outside",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          12,
+          32,
+          4
+        ],
+        [
+          12,
+          32,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "extra/cm_intervals_opaque/mercator",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          350,
+          586,
+          4
+        ],
+        [
+          350,
+          586,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "extra/cm_intervals_mixed/padded",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          12,
+          32,
+          4
+        ],
+        [
+          12,
+          32,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "extra/cm_intervals_mixed/outside",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          12,
+          32,
+          4
+        ],
+        [
+          12,
+          32,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "extra/cm_intervals_mixed/mercator",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          350,
+          586,
+          4
+        ],
+        [
+          350,
+          586,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "extra/cm_values_opaque/padded",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          12,
+          32,
+          4
+        ],
+        [
+          12,
+          32,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "extra/cm_values_opaque/outside",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          12,
+          32,
+          4
+        ],
+        [
+          12,
+          32,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "extra/cm_values_opaque/mercator",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          350,
+          586,
+          4
+        ],
+        [
+          350,
+          586,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "extra/cm_values_mixed/padded",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          12,
+          32,
+          4
+        ],
+        [
+          12,
+          32,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "extra/cm_values_mixed/outside",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          12,
+          32,
+          4
+        ],
+        [
+          12,
+          32,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "extra/cm_values_mixed/mercator",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          350,
+          586,
+          4
+        ],
+        [
+          350,
+          586,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "extra/cm_default_mixed/padded",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          12,
+          32,
+          4
+        ],
+        [
+          12,
+          32,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "extra/cm_default_mixed/outside",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          12,
+          32,
+          4
+        ],
+        [
+          12,
+          32,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "extra/cm_default_mixed/mercator",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          350,
+          586,
+          4
+        ],
+        [
+          350,
+          586,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "extra/cm_symbol_half/padded",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          12,
+          32,
+          4
+        ],
+        [
+          12,
+          32,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "extra/cm_symbol_half/outside",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          12,
+          32,
+          4
+        ],
+        [
+          12,
+          32,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    },
+    {
+      "id": "extra/cm_symbol_half/mercator",
+      "operation": "GetMap",
+      "status": [
+        200,
+        200
+      ],
+      "types": [
+        "image/png",
+        "image/png"
+      ],
+      "sizes": [
+        [
+          350,
+          586,
+          4
+        ],
+        [
+          350,
+          586,
+          4
+        ]
+      ],
+      "rgbPixels": 0,
+      "visibleRGBPixels": 0,
+      "alphaPixels": 0,
+      "pass": true
+    }
+  ]
+}

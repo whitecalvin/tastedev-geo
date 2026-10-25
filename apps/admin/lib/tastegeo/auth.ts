@@ -1,3 +1,4 @@
+import { headers as requestHeaders } from 'next/headers';
 import { getAdminSession, type AdminUser } from '@/lib/auth/session';
 import { forbiddenMessage, requiredRole, roleAtLeast } from '@/lib/auth/roles';
 import { describeRequest, recordAudit, redactBody } from '@/lib/auth/audit';
@@ -16,11 +17,14 @@ export async function requireApiUser(request?: Request): Promise<Response | null
     const body: ApiErrorBody = { status: 401, code: 'UNAUTHENTICATED', message: k('로그인이 필요합니다.'), details: [] };
     return Response.json(body, { status: 401 });
   }
+  let owner: string | null = null;
+  if (request) owner = request.headers.get('x-tastegeo-draft-owner');
+  else { try { owner = (await requestHeaders()).get('x-tastegeo-draft-owner'); } catch { /* No incoming request. */ } }
+  // Read-only routes may omit Request; they still must reject the former account.
+  if (owner !== null && owner !== draftOwner(user.userId, process.env.TASTEGEO_OIDC_ISSUER)) {
+    return Response.json({ status: 409, code: 'ACCOUNT_CHANGED', message: k('로그인 계정이 바뀌었습니다. 화면을 다시 여세요.'), details: [] }, { status: 409, headers: { 'cache-control': 'private, no-store' } });
+  }
   if (request) {
-    const owner = request.headers.get('x-tastegeo-draft-owner');
-    if (owner !== null && owner !== draftOwner(user.userId, process.env.TASTEGEO_OIDC_ISSUER)) {
-      return Response.json({ status: 409, code: 'ACCOUNT_CHANGED', message: k('로그인 계정이 바뀌었습니다. 화면을 다시 여세요.'), details: [] }, { status: 409 });
-    }
     const url = new URL(request.url);
     const needed = requiredRole(request.method, url.pathname, url.search);
     if (!roleAtLeast(user.role, needed)) {

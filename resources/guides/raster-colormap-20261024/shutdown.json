@@ -1,0 +1,11 @@
+{
+  "ports": [
+    18982,
+    18983,
+    3346
+  ],
+  "closed": true,
+  "listeners": [],
+  "browserClosed": true,
+  "controllerExitCode": 0
+}

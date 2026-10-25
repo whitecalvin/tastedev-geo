@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Crosshair, Eye, EyeOff, Layers3, Printer, RefreshCw } from 'lucide-react';
 import type { NamedResource } from '@/lib/tastegeo/types';
 import { extractResourceList } from '@/lib/tastegeo/resources';
+import { useEditSession } from '@/components/edit-session';
 import { PageHeader } from '@/components/ui/page-header';
 import { Section } from '@/components/ui/section';
 import { Notice } from '@/components/ui/notice';
@@ -20,6 +21,7 @@ import { PrintFrameOverlay, PrintPanel, usePrintFrame, usePrintOptions } from '.
 
 export function MapPreview() {
   const t = useT();
+  const { owner } = useEditSession();
   const mapElement = useRef<HTMLDivElement>(null);
   const mapRef = useRef<import('ol/Map').default | null>(null);
   const sourceRef = useRef<import('ol/source/ImageWMS').default | null>(null);
@@ -60,11 +62,11 @@ export function MapPreview() {
     if (!connectionId) return;
     const controller = new AbortController();
     const current = () => !controller.signal.aborted && currentActiveId() === connectionId;
-    fetch('/api/tastegeo/services/wms?view=capabilities', { cache: 'no-store', signal: controller.signal, headers: { 'x-tastegeo-connection': connectionId } })
+    fetch('/api/tastegeo/services/wms?view=capabilities', { cache: 'no-store', signal: controller.signal, headers: { 'x-tastegeo-connection': connectionId, 'x-tastegeo-draft-owner': owner } })
       .then((response) => response.ok ? response.text() : '')
       .then((text) => { if (current()) setCapabilities(text); }).catch(() => { if (current()) setCapabilities(''); });
     return () => controller.abort();
-  }, [connectionId]);
+  }, [connectionId, owner]);
   const capabilityLayer = useMemo(() => (capabilities && workspace && layer ? findCapabilitiesLayer(capabilities, workspace, layer, new DOMParser()) : null), [capabilities, workspace, layer]);
   const dimensions = useMemo(() => capabilityLayer?.dimensions ?? [], [capabilityLayer]);
   const qualifiedLayer = workspace && layer ? `${workspace}:${layer}` : '';
@@ -76,17 +78,17 @@ export function MapPreview() {
     if (!connectionId) return;
     const controller = new AbortController();
     const current = () => !controller.signal.aborted && currentActiveId() === connectionId;
-    fetch('/api/tastegeo/workspaces', { cache: 'no-store', signal: controller.signal, headers: { 'x-tastegeo-connection': connectionId } })
+    fetch('/api/tastegeo/workspaces', { cache: 'no-store', signal: controller.signal, headers: { 'x-tastegeo-connection': connectionId, 'x-tastegeo-draft-owner': owner } })
       .then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.json() as Promise<NamedResource[]>; })
       .then((value) => { if (!current()) return; const items = Array.isArray(value) ? value : []; setWorkspaces(items); setWorkspace((selected) => selected && items.some((item) => item.name === selected) ? selected : items[0]?.name ?? ''); })
       .catch(() => { if (current()) setMapError(t('워크스페이스를 불러오지 못했습니다.')); });
     return () => controller.abort();
-  }, [connectionId, t, setWorkspace, setWorkspaces]);
+  }, [connectionId, owner, t, setWorkspace, setWorkspaces]);
   useEffect(() => {
     if (!connectionId || !workspace) return;
     const controller = new AbortController();
     const current = () => !controller.signal.aborted && currentActiveId() === connectionId;
-    const options = { cache: 'no-store' as const, signal: controller.signal, headers: { 'x-tastegeo-connection': connectionId } };
+    const options = { cache: 'no-store' as const, signal: controller.signal, headers: { 'x-tastegeo-connection': connectionId, 'x-tastegeo-draft-owner': owner } };
     const read = async (url: string) => { const response = await fetch(url, options); if (!response.ok) throw new Error(String(response.status)); return response.json(); };
     Promise.all([read(`/api/tastegeo/catalog/layers?workspace=${encodeURIComponent(workspace)}`), read(`/api/tastegeo/catalog/styles?workspace=${encodeURIComponent(workspace)}`)])
       .then(([layerPayload, stylePayload]) => {
@@ -97,7 +99,7 @@ export function MapPreview() {
         setStyle((selected) => selected && styleItems.some((item) => item.name === selected) ? selected : '');
       }).catch(() => { if (current()) setMapError(t('레이어 정보를 불러오지 못했습니다.')); });
     return () => controller.abort();
-  }, [connectionId, workspace, t, setLayer, setStyle, setLayers, setStyles]);
+  }, [connectionId, owner, workspace, t, setLayer, setStyle, setLayers, setStyles]);
 
   useEffect(() => {
     if (!connectionId) return;
@@ -110,13 +112,22 @@ export function MapPreview() {
       const source = new ImageWMSModule.default({ url: '/api/tastegeo/map', params: { LAYERS: '', STYLES: '', FORMAT: 'image/png', TRANSPARENT: true }, ratio: 1, serverType: 'geoserver' });
       const imageLayer = new ImageLayerModule.default({ source, opacity: 1, visible: false }); // 레이어를 고르면 켠다(아래 효과)
       // 그림을 직접 받는다(lib/map/wms-image.ts) — 그림이 아닌 응답은 콘솔 오류 없이 오류 글로.
-      const loader = wmsImageLoader((message) => { if (current()) setMapError(message); }, { isCurrent: current, headers: { 'x-tastegeo-connection': connectionId } });
+      const loader = wmsImageLoader((message) => { if (current()) setMapError(message); }, { isCurrent: current, headers: { 'x-tastegeo-connection': connectionId, 'x-tastegeo-draft-owner': owner } });
       imageLoader.current = loader; source.setImageLoadFunction(loader);
       source.on('imageloadstart', () => { if (current()) { setLoading(true); setMapError(''); } });
       source.on('imageloadend', (event) => { if (current() && loader.isCurrent(event.image)) setLoading(false); });
       source.on('imageloaderror', (event) => { if (current() && loader.isCurrent(event.image)) { setLoading(false); setMapError(t('WMS 지도를 불러오지 못했습니다. 서비스 상태와 레이어 CRS를 확인하세요.')); } });
       const map = new MapModule.default({ target: mapElement.current, layers: [imageLayer], view: new ViewModule.default({ center: viewRef.current?.center ?? [14135126, 4518366], zoom: viewRef.current?.zoom ?? 7, projection: 'EPSG:3857' }), controls: controlModule.defaults({ attribution: false, rotate: false }) });
-      ownedMap = map; map.on('movestart', clearInfo); map.on('change:size', clearInfo);
+      ownedMap = map;
+      // OpenLayers emits an initial move when attaching a restored viewport.
+      // Only a changed center/zoom invalidates the saved query, not that first paint.
+      let lastView = { center: [...(map.getView().getCenter() ?? [])], zoom: map.getView().getZoom() };
+      const invalidateMovedInfo = () => {
+        const center = map.getView().getCenter() ?? [], zoom = map.getView().getZoom();
+        if (zoom !== lastView.zoom || center.some((value, index) => Math.abs(value - lastView.center[index]) > 1e-6)) clearInfo();
+      };
+      map.on('movestart', invalidateMovedInfo);
+      map.on('moveend', () => { invalidateMovedInfo(); lastView = { center: [...(map.getView().getCenter() ?? [])], zoom: map.getView().getZoom() }; });
       replaceLayer.current = (opacity, visible) => { const next = new ImageLayerModule.default({ source, opacity, visible }); map.getLayers().setAt(0, next); layerRef.current = next; };
       map.on('moveend', () => { if (!current()) return; const center = map.getView().getCenter(); const zoom = map.getView().getZoom(); if (center && zoom !== undefined) setView({ center: [...center], zoom }); });
       map.on('singleclick', async (event) => {
@@ -126,13 +137,13 @@ export function MapPreview() {
         const request = infoRequests.begin();
         const valid = () => current() && request.isCurrent();
         setFeatureInfo(null); setRequestUrl('');
-        try { const response = await fetch(url, { cache: 'no-store', signal: request.signal, headers: { 'x-tastegeo-connection': connectionId } }); const text = await response.text(); if (!valid()) return; setRequestUrl(url); if (!response.ok) throw new Error(text); try { setFeatureInfo(JSON.parse(text)); } catch { setFeatureInfo({ response: text }); } }
+        try { const response = await fetch(url, { cache: 'no-store', signal: request.signal, headers: { 'x-tastegeo-connection': connectionId, 'x-tastegeo-draft-owner': owner } }); const text = await response.text(); if (!valid()) return; setRequestUrl(url); if (!response.ok) throw new Error(text); try { setFeatureInfo(JSON.parse(text)); } catch { setFeatureInfo({ response: text }); } }
         catch (caught) { if (valid()) setFeatureInfo({ error: caught instanceof Error ? caught.message : t('GetFeatureInfo 요청 실패') }); }
       });
       mapRef.current = map; sourceRef.current = source; layerRef.current = imageLayer; paintQuery.current = null; setLoading(false); setMapReady((generation) => generation + 1); setMapObject(map);
     });
     return () => { disposed = true; infoRequests.cancel(); imageLoader.current?.cancel(); ownedMap?.setTarget(undefined); ownedMap?.dispose(); mapRef.current = null; sourceRef.current = null; layerRef.current = null; replaceLayer.current = null; setMapObject(null); };
-  }, [connectionId, t, setView, setFeatureInfo, setRequestUrl, infoRequests]);
+  }, [connectionId, owner, t, setView, setFeatureInfo, setRequestUrl, infoRequests]);
 
   useEffect(() => {
     const params = { LAYERS: qualifiedLayer, QUERY_LAYERS: qualifiedLayer, STYLES: qualifiedStyle, FORMAT: 'image/png', TRANSPARENT: true, ...dimensionParameters(dimensions, chosen) };
