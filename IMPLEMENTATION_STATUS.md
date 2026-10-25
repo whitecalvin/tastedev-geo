@@ -1,6 +1,16 @@
 # TasteGeo implementation status
 
-## Current WMS legend layout and Admin request isolation — 2026-10-24
+## Current raster ColorMap parity and SLD map binding — 2026-10-26
+
+**DEV_VERIFIED_RASTER_COLORMAP** · 0.2.25 · 시작 d70855b / 현재 main8793f61 + 미커밋 소스. 다른 세션의 Windows 경로 수정을 보존했습니다. ramp·intervals·values·항목별 투명도·수치/NaN NoData와 원본 값 조회, 범례의 유형별 배치·투명 X 기호를 구현했습니다. 실제 SLD 지도 요청의 연결 식별자 누락·종료 시 미취소도 수정했습니다.
+
+최종 실제 HTTP217/217 PASS(지도59·범례24·조회134), 그림 크기·투명 RGB 포함 원본 RGB/알파 차이0입니다. 실제 Admin 새20 + 기존 범례18 PASS/pageerror0, 지도5쌍·범례5쌍·조회3쌍과 기존 범례4쌍 동일, 밝음/어둠 표시를 확인했습니다. 브라우저에서 발견한 범위 밖 투명 RGB 차이도 추가24조건으로 재현·수정했습니다. 기존 Native251·스타일48·범례29·예외2, 샘플242·JAR288·이전 정본46개 SHA를 보존했습니다.
+
+전체 Rust Debug/Release 고유각1122 PASS/28 ignored 뒤 마지막 변경의 Render/WMS/Server 각426/8 ignored를 갱신했습니다(중복 합산 없음). 최종 Clippy/fmt/Native Release, Admin317/ESLint/production·TypeScript PASS입니다. 실제 소스·바이너리·번들 지문과 재사용 범위는 정본에 기록했습니다. 25개 언어 출시 원고 갱신, 소유 격리 런타임·브라우저 종료·전용 포트 해제입니다. 패키지·설치 시험·운영 배포·독립 QA·커밋/푸시는 수행하지 않았으며 전체 WMS/모든 스타일 동등성 합격이 아닙니다.
+
+[결과·제한](resources/guides/raster-colormap-20261024/RESULT.ko.md), [입력·게이트](resources/guides/raster-colormap-20261024/input-manifest.json), [checkpoint](resources/guides/raster-colormap-20261024/checkpoint.json). 아래 범례 기록의 9ad7aa4+미커밋 표현은 당시 검증 시점이며 해당 변경은 d70855b에 포함됐습니다.
+
+## Historical WMS legend layout and Admin request isolation — 2026-10-24
 
 **DEV_VERIFIED_LEGEND_PARITY** · 0.2.25 · main `9ad7aa4` + 미커밋 변경. 범례14종과 확장15조건을 수정해 최종 실제 HTTP29/29의 크기·원본 RGB·알파 차이0, 미등록 스타일2건과 기존 스타일 계약48 PASS입니다. 기호/행/Rule Title·글꼴, RULE/SCALE, 투명도·빈 행, 래스터 색상표·기본 아이콘을 맞췄고 서버 범례 안티앨리어싱 기본값도 수정했습니다.
 

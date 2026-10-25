@@ -1,7 +1,10 @@
 #![doc = "`WMS` protocol contracts and execution planning."]
 #![forbid(unsafe_code)]
 
+#[cfg(test)]
+mod colormap_contract;
 mod legend_layout;
+mod raster_legend;
 
 use font8x8::{BASIC_FONTS, UnicodeFonts};
 use futures_util::TryStreamExt;
@@ -328,7 +331,11 @@ pub fn execute_raster_get_map(
     input: &RasterRenderInput,
     limits: MapExecutionLimits,
 ) -> Result<MapResponse, WmsError> {
-    let image = render_raster_map_image(plan, input, limits)?;
+    let mut image = render_raster_map_image(plan, input, limits)?;
+    if palette_layer(input) && (!plan.transparent || plan.format != MapFormat::Png) {
+        flatten_palette(&mut image, plan.background);
+    }
+
     encode_map_image(plan, &image, limits)
 }
 
@@ -391,7 +398,11 @@ fn render_raster_map_image(
         return Ok(tastegeo_render::RasterImage {
             width: plan.width,
             height: plan.height,
-            rgba: vec![0; pixels.checked_mul(4).ok_or(WmsError::ImageLimit)?],
+            rgba: if palette_layer(input) {
+                map_background(plan).repeat(pixels)
+            } else {
+                vec![0; pixels.checked_mul(4).ok_or(WmsError::ImageLimit)?]
+            },
         });
     }
     let scale = scale_denominator(plan)?;
@@ -983,6 +994,17 @@ fn raster_symbolizer_model(
         return Ok((
             tastegeo_render::RasterColorModel::ColorMap {
                 band,
+                map_type: symbolizer
+                    .parameters
+                    .iter()
+                    .find_map(|p| {
+                        if let tastegeo_style::StyleParameter::RasterColorMapType(t) = p {
+                            Some(*t)
+                        } else {
+                            None
+                        }
+                    })
+                    .unwrap_or_default(),
                 palette_steps: Some(
                     ((if symbolizer.parameters.iter().any(|parameter| {
                         matches!(
@@ -2007,6 +2029,11 @@ pub fn execute_mixed_get_map(
         )?;
         return encode_map_image(plan, &image, limits);
     }
+    if let [MixedLayerInput::Raster(input)] = inputs
+        && palette_layer(input)
+    {
+        return execute_raster_get_map(plan, input, limits);
+    }
     let mut layer_limits = limits;
     layer_limits.raster.max_pixel_operations /= layer_count;
     layer_limits.render.max_commands /= command_layers;
@@ -2052,6 +2079,28 @@ pub fn execute_mixed_get_map(
         };
     }
     encode_map_image(plan, &canvas, limits)
+}
+
+fn palette_layer(input: &RasterRenderInput) -> bool {
+    input.style.rules.iter().all(|r| r.transformation.is_none())
+        && input
+            .style
+            .rules
+            .iter()
+            .flat_map(|r| &r.symbolizers)
+            .flat_map(|s| &s.parameters)
+            .any(|p| matches!(p, tastegeo_style::StyleParameter::ColorMapEntry(_)))
+}
+
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+fn flatten_palette(image: &mut tastegeo_render::RasterImage, background: [u8; 3]) {
+    for pixel in image.rgba.as_chunks_mut::<4>().0 {
+        let alpha = f32::from(pixel[3]) / 255.0;
+        for (channel, bg) in pixel[..3].iter_mut().zip(background) {
+            *channel = (f32::from(*channel) * alpha + f32::from(bg) * (1.0 - alpha)) as u8;
+        }
+        pixel[3] = 255;
+    }
 }
 
 fn scale_denominator(plan: &GetMapPlan) -> Result<f64, WmsError> {
@@ -3046,12 +3095,19 @@ async fn collect_local_raster_feature_info_hits<S: RasterStore + ?Sized>(
                 plan.coverage_band_names
                     .get(layer)
                     .and_then(|names| names.get(index))
-                    .unwrap_or(&band.name)
+                    .cloned()
+                    .unwrap_or_else(|| {
+                        if schema.bands.len() == 1 && band.name == "band-1" {
+                            "GRAY_INDEX".into()
+                        } else {
+                            band.name.clone()
+                        }
+                    })
             })
             .collect();
         let alpha_band = store.generated_alpha_band(coverage_name);
         if plan.property_names.iter().any(|requested| {
-            !band_names.contains(&requested) && alpha_band.as_ref() != Some(requested)
+            !band_names.contains(requested) && alpha_band.as_ref() != Some(requested)
         }) {
             return Err(WmsError::InvalidParameter("PROPERTYNAME"));
         }
@@ -3102,7 +3158,7 @@ async fn collect_local_raster_feature_info_hits<S: RasterStore + ?Sized>(
             .map_err(|error| store_error(&error))?;
         let chunks = source_chunks;
         let mut bands = Vec::with_capacity(schema.bands.len());
-        for (band_index, band) in schema.bands.iter().enumerate() {
+        for (band_index, name) in band_names.iter().enumerate() {
             let Some(chunk) = chunks.iter().find(|chunk| {
                 chunk.band == band_index
                     && chunk.x == 0
@@ -3113,17 +3169,7 @@ async fn collect_local_raster_feature_info_hits<S: RasterStore + ?Sized>(
                 continue;
             };
             let value = decode_raster_sample(chunk.data_type, &chunk.data)?;
-            if band
-                .no_data
-                .is_some_and(|no_data| no_data.to_bits() == value.to_bits())
-            {
-                continue;
-            }
-            let name = plan
-                .coverage_band_names
-                .get(layer)
-                .and_then(|names| names.get(band_index))
-                .unwrap_or(&band.name);
+            // Feature information returns the source sample, including numeric NoData.
             bands.push((name.clone(), value));
         }
         if !bands.is_empty() {
@@ -3882,7 +3928,18 @@ fn raster_legend_image(
         .collect::<Vec<_>>();
     entries.sort_by(|left, right| left.quantity.total_cmp(&right.quantity));
     if !entries.is_empty() {
-        return color_map_legend_image(plan, &entries, limits);
+        let map_type = symbolizers
+            .iter()
+            .flat_map(|s| &s.parameters)
+            .find_map(|p| {
+                if let tastegeo_style::StyleParameter::RasterColorMapType(t) = p {
+                    Some(*t)
+                } else {
+                    None
+                }
+            })
+            .unwrap_or_default();
+        return raster_legend::image(plan, &entries, map_type, limits);
     }
     let pixels = usize::try_from(
         u64::from(plan.width)
@@ -3938,14 +3995,6 @@ fn raster_legend_image(
         height: plan.height,
         rgba,
     })
-}
-
-fn color_map_legend_image(
-    plan: &LegendPlan,
-    entries: &[&tastegeo_style::RasterColorMapEntry],
-    limits: LegendLimits,
-) -> Result<tastegeo_render::RasterImage, WmsError> {
-    legend_layout::color_map_image(plan, entries, limits)
 }
 
 fn value_json(value: &Value) -> serde_json::Value {

@@ -606,7 +606,7 @@ function PreviewPane({ text, styleWorkspace, workspaces }: { text: string; style
           {busy ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />}{t('미리보기')}</button>
       </div>
       {problem ? <Notice tone="danger">{t(problem)}</Notice> : null}
-      {qualified ? <PreviewMap layer={qualified} style={style} version={version} bbox={bbox} onError={setMapError} /> : <p className="text-sm text-muted">{t('미리볼 레이어가 없습니다. 이 워크스페이스에 레이어를 먼저 게시하세요.')}</p>}
+      {qualified ? <PreviewMap connectionId={connectionId} layer={qualified} style={style} version={version} bbox={bbox} onError={setMapError} /> : <p className="text-sm text-muted">{t('미리볼 레이어가 없습니다. 이 워크스페이스에 레이어를 먼저 게시하세요.')}</p>}
       {mapError ? <Notice tone="danger">{t(mapError)}</Notice> : null}
       {qualified ? (
         <div className="mt-3">
@@ -622,7 +622,7 @@ function PreviewPane({ text, styleWorkspace, workspaces }: { text: string; style
   );
 }
 
-function PreviewMap({ layer, style, version, bbox, onError }: { layer: string; style: string; version: number; bbox: [number, number, number, number] | null; onError: (message: string) => void }) {
+function PreviewMap({ connectionId, layer, style, version, bbox, onError }: { connectionId: string | null; layer: string; style: string; version: number; bbox: [number, number, number, number] | null; onError: (message: string) => void }) {
   const t = useT();
   const element = useRef<HTMLDivElement>(null);
   const sourceRef = useRef<import('ol/source/ImageWMS').default | null>(null);
@@ -632,11 +632,16 @@ function PreviewMap({ layer, style, version, bbox, onError }: { layer: string; s
   useEffect(() => {
     let disposed = false;
     let map: import('ol/Map').default | null = null;
+    let loader: ReturnType<typeof wmsImageLoader> | null = null;
+    const current = () => !disposed && Boolean(connectionId) && currentActiveId() === connectionId;
     Promise.all([import('ol/Map'), import('ol/View'), import('ol/layer/Image'), import('ol/source/ImageWMS'), import('ol/control'), import('ol/proj')]).then(([MapModule, ViewModule, ImageLayerModule, ImageWMSModule, controlModule, projModule]) => {
-      if (disposed || !element.current) return;
+      if (!current() || !element.current) return;
       const source = new ImageWMSModule.default({ url: '/api/tastegeo/map', params: { LAYERS: layer, STYLES: '', FORMAT: 'image/png', TRANSPARENT: true }, ratio: 1, serverType: 'geoserver' });
-      source.setImageLoadFunction(wmsImageLoader((message) => { if (!disposed) onError(message); }));
-      source.on('imageloadstart', () => onError(''));
+      loader = wmsImageLoader((message) => { if (current()) onError(message); }, {
+        headers: { 'x-tastegeo-connection': connectionId ?? '' }, isCurrent: current,
+      });
+      source.setImageLoadFunction(loader);
+      source.on('imageloadstart', () => { if (current()) onError(''); });
       const view = new ViewModule.default({ center: [14135126, 4518366], zoom: 7, projection: 'EPSG:3857' });
       map = new MapModule.default({ target: element.current, layers: [new ImageLayerModule.default({ source })], view, controls: controlModule.defaults({ attribution: false, rotate: false }) });
       fitRef.current = (box) => {
@@ -646,9 +651,9 @@ function PreviewMap({ layer, style, version, bbox, onError }: { layer: string; s
       sourceRef.current = source;
       setReady(true);
     });
-    return () => { disposed = true; map?.setTarget(undefined); sourceRef.current = null; };
+    return () => { disposed = true; loader?.cancel(); map?.setTarget(undefined); sourceRef.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 레이어가 바뀔 때만 지도를 새로 만든다(onError 는 부모의 setState)
-  }, [layer]);
+  }, [layer, connectionId]);
 
   useEffect(() => { sourceRef.current?.updateParams({ LAYERS: layer, STYLES: style, V: version }); }, [ready, layer, style, version]);
   useEffect(() => { if (ready && bbox) fitRef.current?.(bbox); }, [ready, bbox]);

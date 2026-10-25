@@ -112,6 +112,14 @@ pub enum StrokeLineJoin {
     Bevel,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum RasterColorMapType {
+    #[default]
+    Ramp,
+    Intervals,
+    Values,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct RasterColorMapEntry {
     pub quantity: f64,
@@ -196,6 +204,7 @@ pub enum StyleParameter {
     LabelGroup(bool),
     RasterTransparentColor([u8; 3]),
     RasterExtendedColors(bool),
+    RasterColorMapType(RasterColorMapType),
     FillRecode {
         property: String,
         entries: Vec<(String, Color)>,
@@ -557,6 +566,31 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                         capture_text.clear();
                     }
                     "ColorMap" => {
+                        if let Some(attribute) = event
+                            .attributes()
+                            .flatten()
+                            .find(|a| local_name(a.key.as_ref()) == "type")
+                        {
+                            let kind = match attribute.value.as_ref() {
+                                b"ramp" => RasterColorMapType::Ramp,
+                                b"intervals" => RasterColorMapType::Intervals,
+                                b"values" => RasterColorMapType::Values,
+                                _ => {
+                                    return Err(StyleError::Unsupported {
+                                        element: "ColorMap type".into(),
+                                        position: reader.buffer_position(),
+                                    });
+                                }
+                            };
+                            if let Some(symbolizer) =
+                                rule.as_mut().and_then(|r| r.symbolizers.last_mut())
+                            {
+                                symbolizer
+                                    .parameters
+                                    .push(StyleParameter::RasterColorMapType(kind));
+                            }
+                        }
+
                         if let Some(attribute) = event
                             .attributes()
                             .flatten()

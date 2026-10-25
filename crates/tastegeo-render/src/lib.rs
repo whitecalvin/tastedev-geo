@@ -18,7 +18,9 @@ mod curves;
 mod decimate;
 mod draw_clip;
 mod font_outline;
+mod legend_symbol;
 mod legend_text;
+pub use legend_symbol::legend_transparency_cross;
 pub use legend_text::legend_label;
 mod font_stroke;
 mod map_clip;
@@ -978,6 +980,7 @@ pub enum RasterColorModel {
         entries: Vec<ColorMapEntry>,
         /// None retains continuous interpolation; WMS supplies the SLD palette steps.
         palette_steps: Option<u32>,
+        map_type: tastegeo_style::RasterColorMapType,
     },
 }
 
@@ -1107,17 +1110,17 @@ pub fn render_raster_chunks_with_contrast(
     let mut rgba = Vec::with_capacity(pixels.checked_mul(4).ok_or(RenderError::PixelLimit)?);
     for pixel in 0..pixels {
         let color = raster_pixel(schema, &samples, &effective_model, pixel)?;
-        match color {
-            Some((color, alpha)) => {
-                let color = apply_raster_contrast(color, contrast)?;
-                rgba.extend_from_slice(&[
-                    color.red,
-                    color.green,
-                    color.blue,
-                    unit_to_byte(alpha * opacity)?,
-                ]);
-            }
-            None => rgba.extend_from_slice(&[0, 0, 0, 0]),
+        if let Some((color, alpha)) = color {
+            let color = apply_raster_contrast(color, contrast)?;
+            rgba.extend_from_slice(&[
+                color.red,
+                color.green,
+                color.blue,
+                unit_to_byte(alpha * opacity)?,
+            ]);
+        } else {
+            let c = raster_clear_color(model, &samples, pixel);
+            rgba.extend_from_slice(&[c.red, c.green, c.blue, 0]);
         }
     }
     Ok(RasterImage {
@@ -1210,6 +1213,46 @@ fn raster_model_bands(model: &RasterColorModel) -> Result<Vec<usize>, RenderErro
     Ok(bands)
 }
 
+fn raster_clear_color(
+    model: &RasterColorModel,
+    samples: &std::collections::BTreeMap<usize, Vec<Option<f64>>>,
+    pixel: usize,
+) -> Color {
+    if let RasterColorModel::ColorMap { band, entries, .. } = model
+        && samples
+            .get(band)
+            .and_then(|values| values.get(pixel))
+            .is_some_and(Option::is_none)
+        && let Some(entry) = entries.iter().find(|entry| entry.opacity == 0.0)
+    {
+        return entry.color;
+    }
+    transparent_palette_color(model)
+}
+
+fn transparent_palette_color(model: &RasterColorModel) -> Color {
+    if let RasterColorModel::ColorMap {
+        entries,
+        map_type: tastegeo_style::RasterColorMapType::Values,
+        ..
+    } = model
+        && let Some(entry) = entries.iter().find(|e| e.opacity == 0.0)
+    {
+        return entry.color;
+    }
+    Color {
+        red: 0,
+        green: 0,
+        blue: 0,
+    }
+}
+
+// Values color maps intentionally require exact numeric equality, including +/-0.
+#[allow(clippy::float_cmp)]
+fn exact_color_quantity(value: f64, quantity: f64) -> bool {
+    value == quantity
+}
+
 fn raster_pixel(
     schema: &CoverageSchema,
     samples: &std::collections::BTreeMap<usize, Vec<Option<f64>>>,
@@ -1225,6 +1268,9 @@ fn raster_pixel(
         else {
             return Ok(None);
         };
+        if value.is_nan() {
+            return Ok(None);
+        }
         if !value.is_finite() {
             return Err(RenderError::InvalidRaster);
         }
@@ -1268,10 +1314,26 @@ fn raster_pixel(
             band,
             entries,
             palette_steps,
+            map_type,
         } => {
             let Some(value) = sample(*band)? else {
                 return Ok(None);
             };
+            if *map_type != tastegeo_style::RasterColorMapType::Ramp {
+                let entry = match map_type {
+                    tastegeo_style::RasterColorMapType::Intervals => {
+                        entries.iter().find(|e| value < e.quantity)
+                    }
+                    tastegeo_style::RasterColorMapType::Values => entries
+                        .iter()
+                        .find(|e| exact_color_quantity(value, e.quantity)),
+                    tastegeo_style::RasterColorMapType::Ramp => None,
+                };
+                return Ok(Some(entry.map_or_else(
+                    || (transparent_palette_color(model), 0.0),
+                    |e| (e.color, e.opacity),
+                )));
+            }
             Ok(Some(interpolate_color_map_palette(
                 entries,
                 value,
@@ -1359,8 +1421,7 @@ fn decode_raster_sample(data_type: RasterDataType, bytes: &[u8]) -> Result<f64, 
             f64::from_le_bytes(bytes.try_into().map_err(|_| RenderError::InvalidRaster)?)
         }
     };
-    value
-        .is_finite()
+    (!value.is_infinite())
         .then_some(value)
         .ok_or(RenderError::InvalidRaster)
 }
@@ -5420,6 +5481,7 @@ mod tests {
             &chunks[..1],
             &RasterColorModel::ColorMap {
                 palette_steps: None,
+                map_type: tastegeo_style::RasterColorMapType::Ramp,
                 band: 0,
                 entries: vec![
                     ColorMapEntry {

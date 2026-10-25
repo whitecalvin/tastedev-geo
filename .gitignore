@@ -219,3 +219,8 @@ hs_err_pid*.log
 !/resources/guides/legend-parity-20261024/
 !/resources/guides/legend-parity-20261024/**
 /resources/guides/legend-parity-20261024/__pycache__/
+
+# Raster color-map differential evidence.
+!/resources/guides/raster-colormap-20261024/
+!/resources/guides/raster-colormap-20261024/**
+/resources/guides/raster-colormap-20261024/__pycache__/

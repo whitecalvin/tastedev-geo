@@ -116,111 +116,6 @@ fn vector_labels(
     }
 }
 
-pub(super) fn color_map_image(
-    plan: &LegendPlan,
-    entries: &[&tastegeo_style::RasterColorMapEntry],
-    limits: LegendLimits,
-) -> Result<tastegeo_render::RasterImage, WmsError> {
-    let row_height = plan
-        .height
-        .checked_mul(3)
-        .ok_or(WmsError::ImageLimit)?
-        .div_ceil(2)
-        .max(18);
-    let budget = label_budget(entries.len(), row_height, limits)?;
-    let has_labels = entries.iter().any(|e| e.label.is_some());
-    let labels = entries
-        .iter()
-        .map(|e| {
-            let text = e.label.clone().unwrap_or_default();
-            tastegeo_render::legend_label(&text, 12, budget, true)
-        })
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(WmsError::RasterFailure)?;
-    let label_width = if has_labels {
-        labels.iter().map(|l| l.width).max().unwrap_or(0)
-    } else {
-        0
-    };
-    let content_width = plan.width + label_width;
-    let margin_millis = content_width.max(row_height) * 15;
-    let inset = (margin_millis + 500) / 1000;
-    let width = content_width + (2 * margin_millis + 300).div_ceil(1000);
-    let height = row_height
-        .checked_mul(u32::try_from(entries.len()).map_err(|_| WmsError::ImageLimit)?)
-        .and_then(|v| v.checked_add((2 * margin_millis).div_ceil(1000)))
-        .ok_or(WmsError::ImageLimit)?;
-    if width > limits.max_width
-        || height > limits.max_height
-        || u64::from(width) * u64::from(height) > limits.max_pixels
-    {
-        return Err(WmsError::ImageLimit);
-    }
-    let mut image = tastegeo_render::RasterImage {
-        width,
-        height,
-        rgba: vec![
-            255;
-            usize::try_from(u64::from(width) * u64::from(height) * 4)
-                .map_err(|_| WmsError::ImageLimit)?
-        ],
-    };
-    for pixel in image.rgba.as_chunks_mut::<4>().0 {
-        pixel[3] = 0;
-    }
-    for (i, entry) in entries.iter().enumerate() {
-        let y = inset + u32::try_from(i).map_err(|_| WmsError::ImageLimit)? * row_height;
-        for row in 0..row_height {
-            let mut color = entry.color;
-            if i > 0 && row < row_height / 2 {
-                let start = entries[i - 1].color;
-                let t = row * 256 / (row_height / 2);
-                let blend = |a: u8, b: u8| {
-                    u8::try_from((u32::from(a) * (256 - t) + u32::from(b) * t) / 256).unwrap_or(255)
-                };
-                color = tastegeo_style::Color {
-                    red: blend(start.red, color.red),
-                    green: blend(start.green, color.green),
-                    blue: blend(start.blue, color.blue),
-                };
-            }
-            for x in inset..inset + plan.width {
-                let offset =
-                    usize::try_from((u64::from(y + row) * u64::from(width) + u64::from(x)) * 4)
-                        .map_err(|_| WmsError::ImageLimit)?;
-                image.rgba[offset..offset + 4].copy_from_slice(&[
-                    color.red,
-                    color.green,
-                    color.blue,
-                    255,
-                ]);
-            }
-        }
-        if !has_labels {
-            continue;
-        }
-        let label = &labels[i];
-        let ly = y + row_height - 18;
-        for row in 0..label.height {
-            for x in 0..label.width {
-                let from =
-                    usize::try_from((u64::from(row) * u64::from(label.width) + u64::from(x)) * 4)
-                        .map_err(|_| WmsError::ImageLimit)?;
-                if label.rgba[from + 3] == 0 {
-                    continue;
-                }
-                let to = usize::try_from(
-                    (u64::from(ly + row) * u64::from(width) + u64::from(inset + plan.width + x))
-                        * 4,
-                )
-                .map_err(|_| WmsError::ImageLimit)?;
-                image.rgba[to..to + 4].copy_from_slice(&label.rgba[from..from + 4]);
-            }
-        }
-    }
-    Ok(image)
-}
-
 fn symbol_command(
     s: &tastegeo_style::Symbolizer,
     plan: &LegendPlan,
@@ -331,7 +226,11 @@ fn remove_empty_rows(
     Ok(image)
 }
 
-fn label_budget(rows: usize, height: u32, limits: LegendLimits) -> Result<u64, WmsError> {
+pub(super) fn label_budget(
+    rows: usize,
+    height: u32,
+    limits: LegendLimits,
+) -> Result<u64, WmsError> {
     let count = u64::try_from(rows.max(1)).map_err(|_| WmsError::ImageLimit)?;
     if rows > limits.max_commands || count * u64::from(height) > u64::from(limits.max_height) {
         return Err(WmsError::ImageLimit);
