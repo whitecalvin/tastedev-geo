@@ -1,3 +1,4 @@
+import { executionConnection } from '@/lib/servers/connections';
 import {createHash,createHmac,randomUUID} from 'node:crypto';
 import {getAdminSession} from '@/lib/auth/session';
 import {draftOwner} from '@/lib/auth/draft-owner';
@@ -16,7 +17,7 @@ export async function GET(request: Request) {
   const reply=(body: unknown,status=200)=>Response.json(body,{status,headers:{'cache-control':'no-store'}});
   if(!user || !connection || connection.kind!=='tastegeo') return reply({message:'TASTEGEO 연결이 필요합니다.'},400);
   if(request.headers.has('x-tastegeo-server-id') && request.headers.get('x-tastegeo-server-id')!==connection.id) return reply({message:'선택한 연결이 바뀌었습니다.'},409);
-  const owner=draftOwner(user.userId,process.env.TASTEGEO_OIDC_ISSUER),target=createHash('sha256').update(JSON.stringify(connection)).digest('hex');
+  const owner=draftOwner(user.userId,process.env.TASTEGEO_OIDC_ISSUER),target=createHash('sha256').update(JSON.stringify(executionConnection(connection))).digest('hex');
   const secret=process.env.TASTEGEO_ADMIN_SESSION_SECRET; if(!secret) return reply({message:'저장 복구 설정이 필요합니다.'},503);
   const params=new URL(request.url).searchParams,key=params.get('key'),layer=params.get('layer');
   const scope=createHmac('sha256',secret).update(JSON.stringify([owner,connection])).digest('hex');

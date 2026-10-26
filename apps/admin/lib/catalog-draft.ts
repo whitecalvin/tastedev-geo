@@ -4,6 +4,7 @@ export const CATALOG_VERSION = 'x-tastegeo-catalog-version';
 export const PRIVATE_VALUE = '[비밀 값 재입력 필요]';
 export type CatalogEditor = {
   mode: 'create' | 'edit'; name: string; text: string; view: 'form' | 'json'; values: FormValues;
+  connectionVersion?: string;
   version: string | null; baseline: string; serverId: string;
   scope: { workspace?: string; store?: string };
 };

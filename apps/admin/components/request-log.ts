@@ -1,7 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import { bindTabRequest } from '@/lib/servers/tab-binding';
+import { CONNECTION_HEADER, VERSION_HEADER, bindTabRequest } from '@/lib/servers/tab-binding';
 import { tr } from '@/lib/i18n/client';
 
 // 요청 기록 — 이 관리 화면이 서버(관리 API)에 보낸 요청을 아래 서랍(components/bottom-drawer.tsx)에 보인다.
@@ -66,7 +66,7 @@ export function installRequestLog() {
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     init = bindTabRequest(input, init, new URL(window.location.href || window.location.origin));
     const path = pathOf(input);
-    if (!path || !WATCHED.test(path)) return original(input, init);
+    if (!path || (!WATCHED.test(path) && !path.startsWith('/api/help/publication'))) return original(input, init);
     const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
     const body = typeof init?.body === 'string' ? redactBody(init.body).slice(0, 4000) : init?.body ? tr('(글이 아닌 본문)') : null;
     const entry: RequestEntry = { id: nextId++, at: Date.now(), method, url: path, status: null, ms: null, failed: false, requestBody: body, responseText: null, error: null };
@@ -75,7 +75,22 @@ export function installRequestLog() {
     const started = performance.now();
     const update = (patch: Partial<RequestEntry>) => { entries = entries.map((one) => (one.id === entry.id ? { ...one, ...patch } : one)); emit(); };
     try {
-      const response = await original(input, init);
+      let response = await original(input, init);
+      const scope = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+      const id = scope.get(CONNECTION_HEADER), version = scope.get(VERSION_HEADER);
+      if (response.ok && id && version !== null) {
+        // Revalidate after delivery too: a browser/network may hold an old 200 response.
+        const metadata = await original('/api/servers', { cache: 'no-store', signal: init?.signal });
+        if (!metadata.ok) response = metadata;
+        else {
+          const server = (await metadata.json()).servers.find((one: { id: string }) => one.id === id);
+          if (!server || server.targetVersion !== version) response = Response.json({ status: 409, code: 'CONNECTION_VERSION_CHANGED', message: tr('연결 설정이 변경되었습니다. 이전 응답을 사용하지 않았습니다.') }, { status: 409 });
+        }
+      }
+      if (response.status === 409 || response.status === 428) {
+        const body = await response.clone().json().catch(() => null);
+        if (body?.code === 'CONNECTION_VERSION_CHANGED' || body?.code === 'CONNECTION_VERSION_REQUIRED') window.dispatchEvent(new Event('tastegeo:connection-changed'));
+      }
       const ms = Math.round(performance.now() - started);
       update({ status: response.status, ms, failed: !response.ok });
       if (!response.ok) {

@@ -2,7 +2,7 @@ import { editStorageKey } from './edit-storage';
 import { sanitizeCatalogText } from './catalog-draft';
 
 export type SldDraftScope = { owner: string; serverId: string; route: string; create: boolean };
-export type SldDraft = SldDraftScope & { workspace: string | null; name: string; text: string; baseline: string; version: string | null };
+export type SldDraft = SldDraftScope & { connectionVersion?: string; workspace: string | null; name: string; text: string; baseline: string; version: string | null };
 export function sldDraftKey(scope: SldDraftScope): string {
   return editStorageKey(scope.owner, `${scope.serverId}|${scope.route}`, `sld.editor.v1:${scope.create ? 'new' : 'edit'}`);
 }

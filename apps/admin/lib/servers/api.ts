@@ -3,7 +3,7 @@ import { ZodError } from 'zod';
 import { hasSameOrigin } from '@/lib/auth/request';
 import { getAdminSession } from '@/lib/auth/session';
 import { forbiddenMessage, requiredRole, roleAtLeast } from '@/lib/auth/roles';
-import { ServerStoreError } from './connections';
+import { ConnectionConflict, ServerStoreError } from './connections';
 import { k } from '@/lib/i18n/format';
 
 // 서버 연결 route 공통 — 로그인 · (바꾸는 요청이면) 같은 출처 확인, 오류를 한국어 한 줄로.
@@ -23,6 +23,7 @@ export async function guard(request: NextRequest, mutating: boolean): Promise<Re
 }
 
 export function failure(error: unknown): Response {
+  if (error instanceof ConnectionConflict) return problem(error.status, error.code, error.message);
   if (error instanceof ServerStoreError) return problem(400, 'SERVER_STORE', error.message);
   if (error instanceof ZodError) return problem(400, 'INVALID_INPUT', error.issues[0]?.message ?? k('입력이 올바르지 않습니다.'));
   if (error instanceof SyntaxError) return problem(400, 'INVALID_JSON', k('요청 형식이 올바르지 않습니다.'));

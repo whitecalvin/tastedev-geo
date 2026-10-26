@@ -1,5 +1,7 @@
 'use client';
 
+import { ConnectionBoundary } from '@/components/servers/connection-boundary';
+
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -255,7 +257,7 @@ function Shell({ children, user }: Omit<Props, 'initialServers'>) {
               <Link href="/login">{t('로그인')}</Link>
             </div> : null}
             {(servers.switchingId || servers.awaitingId) && !servers.keepView ? <p role="status">{t('연결을 바꾸는 중…')}</p> : null}
-            <div inert={Boolean(servers.switchingId || servers.awaitingId || servers.selectionBlocked)} hidden={Boolean(servers.selectionBlocked || ((servers.switchingId || servers.awaitingId) && !servers.keepView))}>{children}</div>
+            <div inert={Boolean(servers.switchingId || servers.awaitingId || servers.selectionBlocked)} hidden={Boolean(servers.selectionBlocked || ((servers.switchingId || servers.awaitingId) && !servers.keepView))}><ConnectionBoundary>{children}</ConnectionBoundary></div>
           </main>
           <BottomDrawer shut={!drawerOpen} onToggle={toggleDrawer} />
         </div>

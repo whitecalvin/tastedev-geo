@@ -103,6 +103,7 @@ export async function pasteServer(): Promise<{ error: string | null; created?: S
 export function currentActiveId(): string | null { return typeof window === 'undefined' ? state.activeId : tabBinding(new URLSearchParams(window.location.search)) ?? state.activeId; }
 
 /** 연결의 종류(렌더 밖에서 — 레이어 그룹 문서 꼴을 고를 때). */
+export function connectionVersionOf(id: string): string { return state.servers.find(one => one.id === id)?.targetVersion ?? ''; }
 export function connectionKindOf(id: string): ServerConnectionView['kind'] | undefined { return state.servers.find((one) => one.id === id)?.kind; }
 export function connectionNameOf(id: string): string | undefined { return state.servers.find((one) => one.id === id)?.name; }
 
@@ -186,9 +187,9 @@ const enqueueSelection = createSelectionQueue<SelectionTarget>({
 /** Serialize cookie writes, coalesce pending choices, and commit only the last
  * successful choice. Failures restore the previously confirmed connection. */
 export async function selectServer(id: string, router: Navigator, href?: string, committed?: () => void): Promise<string | null> {
-  if (href) { router.push(boundTabHref(href, id)); committed?.(); return null; }
+  if (href) { router.push(boundTabHref(href, id, state.servers.find(one => one.id === id)?.targetVersion ?? '')); committed?.(); return null; }
   const target = href ?? (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has(TAB_CONNECTION) ? window.location.pathname + window.location.search : undefined);
-  await enqueueSelection(id, { router, href: target ? boundTabHref(target, id) : undefined, committed });
+  await enqueueSelection(id, { router, href: target ? boundTabHref(target, id, state.servers.find(one => one.id === id)?.targetVersion ?? '') : undefined, committed });
   return state.selectionError;
 }
 

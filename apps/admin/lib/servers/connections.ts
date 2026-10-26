@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute } from 'node:path';
 import { z } from 'zod';
@@ -20,6 +20,24 @@ import { k, kf } from '@/lib/i18n/format';
 export * from './kinds';
 export const MAX_SERVERS = 50;
 
+export function executionConnection(connection: ServerConnection) {
+  const { targetVersion: _target, revision: _revision, ...identity } = connection;
+  void _target; void _revision;
+  if (connection.generation) { const { name: _name, timeoutMs: _timeout, ...target } = identity; void _name; void _timeout; return target; }
+  return identity;
+}
+function targetFields(connection: Pick<ServerConnection, 'kind' | 'baseUrl' | 'authMode' | 'username' | 'secret'>) {
+  return [connection.kind, connection.baseUrl, connection.authMode, connection.authMode === 'basic' ? connection.username : '', connection.authMode === 'none' ? '' : connection.secret];
+}
+function versioned(connection: ServerConnection, secret: string): ServerConnection {
+  const sign = (value: unknown) => createHmac('sha256', secret).update(JSON.stringify(value)).digest('hex');
+  const targetVersion = sign([connection.id, connection.generation ?? 'legacy', targetFields(connection)]);
+  return { ...connection, targetVersion, revision: sign([targetVersion, connection.name, connection.timeoutMs]) };
+}
+export class ConnectionConflict extends Error {
+  constructor(public status: number, public code: string, message: string) { super(message); }
+}
+
 export function toView(connection: ServerConnection): ServerConnectionView {
   let baseUrl = '—';
   try {
@@ -28,6 +46,7 @@ export function toView(connection: ServerConnection): ServerConnectionView {
   } catch { /* Never echo a malformed credential-bearing address. */ }
   return { id: connection.id, name: connection.name, kind: connection.kind, baseUrl,
     authMode: connection.authMode, username: connection.username, timeoutMs: connection.timeoutMs,
+    targetVersion: connection.targetVersion, revision: connection.revision,
     builtin: connection.builtin, ...(connection.overridden ? { overridden: true } : {}), hasSecret: connection.secret.length > 0 };
 }
 
@@ -122,6 +141,7 @@ const storedServerSchema = z.object({
   username: z.string(),
   secret: z.string(),
   timeoutMs: z.number().int(),
+  generation: z.string().uuid().optional(),
 });
 
 const storedSchema = z.object({
@@ -162,8 +182,9 @@ function readStored(path: string | undefined): StoredFile {
   if (!path) return { version: 1, servers: [] };
   try {
     return storedSchema.parse(JSON.parse(readFileSync(path, 'utf8')));
-  } catch {
-    return { version: 1, servers: [] };
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { version: 1, servers: [] };
+    throw new ConnectionConflict(503, 'CONNECTION_STORE_INVALID', k('연결 설정 파일을 확인할 수 없습니다. 기존 파일을 보존했습니다. 운영자가 확인해야 합니다.'));
   }
 }
 
@@ -186,12 +207,12 @@ export type ServerStore = {
   list(): ServerConnection[];
   get(id: string): ServerConnection | undefined;
   add(input: ConnectionInput): ServerConnection;
-  update(id: string, input: ConnectionInput): ServerConnection;
+  update(id: string, input: ConnectionInput, expected?: string): ServerConnection;
   /** Compatibility entry point; built-in mutations are refused. */
   resetDefault(): ServerConnection;
   /** 붙여넣기 — 같은 설정(비밀 값 포함)으로 새 연결을 만든다. 이름은 「<이름> 사본」(겹치면 사본 2 …). */
   copy(id: string): ServerConnection;
-  remove(id: string): void;
+  remove(id: string, expected?: string): void;
 };
 
 /** 기본 서버 + 저장된 연결. 파일은 부를 때마다 읽는다(여러 탭 · 여러 프로세스가 고쳐도 맞게). */
@@ -201,12 +222,12 @@ export function serverStore(options: { path: string | undefined; sessionSecret: 
   const builtin = (): ServerConnection => {
     const base = defaultConnection(options.environment);
     const override = path ? readStored(path).defaultOverride : undefined;
-    if (!override) return base;
-    return { ...base, ...override, secret: openSecret(override.secret, sessionSecret), builtin: true, overridden: true };
+    if (!override) return versioned(base, sessionSecret);
+    return versioned({ ...base, ...override, secret: openSecret(override.secret, sessionSecret), builtin: true, overridden: true }, sessionSecret);
   };
-  const open = (stored: StoredFile['servers'][number]): ServerConnection => ({
+  const open = (stored: StoredFile['servers'][number]): ServerConnection => versioned({
     ...stored, secret: openSecret(stored.secret, sessionSecret), builtin: false,
-  });
+  }, sessionSecret);
   const requireEditable = (): string => {
     if (!path) throw new ServerStoreError(k('이 설치는 서버 연결을 저장할 곳이 없습니다(TASTEGEO_ADMIN_SERVERS_FILE). 설치 스크립트를 다시 실행하세요.'));
     return path;
@@ -227,7 +248,7 @@ export function serverStore(options: { path: string | undefined; sessionSecret: 
       const baseUrl = normalizeBaseUrl(input.baseUrl);
       if (sameName(stored.servers, input.name)) throw new ServerStoreError(k('같은 이름의 연결이 이미 있습니다.'));
       const next = {
-        id: randomUUID(), name: input.name, kind: input.kind, baseUrl, authMode: input.authMode,
+        id: randomUUID(), generation: randomUUID(), name: input.name, kind: input.kind, baseUrl, authMode: input.authMode,
         username: input.authMode === 'basic' ? input.username : '',
         secret: input.authMode === 'none' ? '' : sealSecret(input.secret, sessionSecret),
         timeoutMs: input.timeoutMs,
@@ -235,13 +256,14 @@ export function serverStore(options: { path: string | undefined; sessionSecret: 
       writeStored(file, { ...stored, version: 1, servers: [...stored.servers, next] });
       return open(next);
     },
-    update(id, input) {
+    update(id, input, expected) {
       const file = requireEditable();
       const stored = readStored(file);
       if (id === DEFAULT_SERVER_ID) throw new ServerStoreError(k('기본 연결은 화면에서 수정할 수 없습니다. 운영자 설정을 사용하세요.'));
       const index = stored.servers.findIndex((one) => one.id === id);
       if (index < 0) throw new ServerStoreError(k('그 연결이 없습니다.'));
       const before = stored.servers[index];
+      if (expected !== undefined && expected !== open(before).revision) throw new ConnectionConflict(409, 'CONNECTION_EDIT_CONFLICT', k('다른 창에서 연결 설정을 변경했습니다. 입력을 보존하고 현재 설정을 다시 확인하세요.'));
       const baseUrl = normalizeBaseUrl(input.baseUrl);
       if (sameName(stored.servers, input.name, id)) throw new ServerStoreError(k('같은 이름의 연결이 이미 있습니다.'));
       const keepSecret = input.secret === '' && input.authMode === before.authMode;
@@ -252,6 +274,7 @@ export function serverStore(options: { path: string | undefined; sessionSecret: 
         timeoutMs: input.timeoutMs,
       };
       const servers = [...stored.servers];
+      if (JSON.stringify(targetFields(open(before))) !== JSON.stringify(targetFields({ ...next, secret: openSecret(next.secret, sessionSecret) }))) next.generation = randomUUID();
       servers[index] = next;
       writeStored(file, { ...stored, version: 1, servers });
       return open(next);
@@ -269,7 +292,7 @@ export function serverStore(options: { path: string | undefined; sessionSecret: 
       let name = kf('{0} 사본', base.name).slice(0, 80);
       for (let index = 2; sameName(stored.servers, name); index += 1) name = kf('{0} 사본 {1}', base.name, index).slice(0, 80);
       const next = {
-        id: randomUUID(), name, kind: base.kind, baseUrl: base.baseUrl, authMode: base.authMode, username: base.username,
+        id: randomUUID(), generation: randomUUID(), name, kind: base.kind, baseUrl: base.baseUrl, authMode: base.authMode, username: base.username,
         // 저장된 연결은 봉인된 값을 그대로 옮기고, 기본 서버(admin.env 원문)는 여기서 봉인한다.
         secret: source ? source.secret : base.authMode === 'none' || !base.secret ? '' : sealSecret(base.secret, sessionSecret),
         timeoutMs: base.timeoutMs,
@@ -277,11 +300,13 @@ export function serverStore(options: { path: string | undefined; sessionSecret: 
       writeStored(file, { ...stored, version: 1, servers: [...stored.servers, next] });
       return open(next);
     },
-    remove(id) {
+    remove(id, expected) {
       const file = requireEditable();
       if (id === DEFAULT_SERVER_ID) throw new ServerStoreError(k('기본 서버는 지울 수 없습니다.'));
       const stored = readStored(file);
-      if (!stored.servers.some((one) => one.id === id)) throw new ServerStoreError(k('그 연결이 없습니다.'));
+      const current = stored.servers.find(one => one.id === id);
+      if (!current) throw new ServerStoreError(k('그 연결이 없습니다.'));
+      if (expected !== undefined && expected !== open(current).revision) throw new ConnectionConflict(409, 'CONNECTION_EDIT_CONFLICT', k('다른 창에서 연결 설정을 변경했습니다. 현재 설정을 다시 확인하세요.'));
       writeStored(file, { ...stored, version: 1, servers: stored.servers.filter((one) => one.id !== id) });
     },
   };

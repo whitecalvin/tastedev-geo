@@ -1,5 +1,7 @@
 'use client';
 
+import { tabVersion } from '@/lib/servers/tab-binding';
+
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -69,6 +71,8 @@ function BoundSldEditor() {
   const [text, setTextState] = useState('');
   const [original, setOriginal] = useState<string | null>(null);
   const [version, setVersion] = useState<string | null>(null);
+  const connectionVersion = tabVersion(params);
+  const [draftConnectionVersion, setDraftConnectionVersion] = useState<string | undefined>(connectionVersion);
   const [restored, setRestored] = useState(false);
   const [comparison, setComparison] = useState<{ body: string; version: string | null; missing: boolean } | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -78,14 +82,14 @@ function BoundSldEditor() {
   const [thematic, setThematic] = useTabState('sldEditor.thematicOpen', false, owner);
   const scope: SldDraftScope = { owner, serverId: servers.activeId ?? '', route: tabKey('', '/admin/catalog/styles/edit', new URLSearchParams(params.toString())).key, create };
   const draftKey = sldDraftKey(scope);
-  const headers = useMemo(() => ({ 'x-tastegeo-draft-owner': owner }), [owner]);
+  const headers = useMemo(() => ({ 'x-tastegeo-draft-owner': owner, 'x-tastegeo-connection-version': connectionVersion }), [owner, connectionVersion]);
   const readUrl = (place: string | null, style?: string) => {
     const url = styleApi(place, style);
     return style ? `${url}${url.includes('?') ? '&' : '?'}format=sld` : url;
   };
   const persist = (overrides: Partial<SldDraft> = {}) => {
     if (original === null) return;
-    const draft: SldDraft = { ...scope, workspace, name, text, baseline: original, version, ...overrides };
+    const draft: SldDraft = { ...scope, workspace, name, text, baseline: original, version, connectionVersion: draftConnectionVersion, ...overrides };
     try { sessionStorage.setItem(draftKey, encodeSldDraft(draft)); }
     catch { setNotice({ tone: 'danger', text: t('초안을 브라우저에 보관하지 못했습니다. 떠나기 전에 내용을 별도 파일로 보관하세요.') }); }
   };
@@ -108,7 +112,7 @@ function BoundSldEditor() {
         if (draft) {
           if (!alive) return;
           setWorkspaceState(draft.workspace); setNameState(draft.name); setTextState(draft.text);
-          setOriginal(draft.baseline); setVersion(draft.version); setRestored(true);
+          setOriginal(draft.baseline); setVersion(draft.version); setDraftConnectionVersion(draft.connectionVersion); setRestored(true);
           return;
         }
       } catch { /* Storage disabled: loading still works, edits report persistence failures. */ }
@@ -154,12 +158,13 @@ function BoundSldEditor() {
   const rebase = () => {
     if (!comparison?.version || comparison.missing) return;
     const baseline = create ? '' : comparison.body;
-    setOriginal(baseline); setVersion(comparison.version); setComparison(null);
-    persist({ baseline, version: comparison.version });
+    setDraftConnectionVersion(connectionVersion); setOriginal(baseline); setVersion(comparison.version); setComparison(null);
+    persist({ baseline, version: comparison.version, connectionVersion });
     setNotice({ tone: 'ok', text: t('현재 기준으로 초안을 다시 준비했습니다. 저장 시점에 다시 검사합니다.') });
   };
   const save = async () => {
     if (saving || !(await checkSession())) return;
+    if (draftConnectionVersion !== connectionVersion) { setNotice({ tone: 'danger', text: t('초안의 실행 대상이 변경되었습니다. 현재 데이터 비교 후 저장 기준을 명시적으로 갱신하세요.') }); return; }
     if (!version) { setNotice({ tone: 'danger', text: t('현재 데이터를 비교하고 안전한 저장 기준을 확인하세요.') }); return; }
     if (hasPrivatePlaceholder(text)) { setNotice({ tone: 'danger', text: t('초안에 보관하지 않은 비밀 값을 다시 입력하세요.') }); return; }
     const problem = (create ? styleNameProblem(name) : null) ?? sldProblem(text, new DOMParser());

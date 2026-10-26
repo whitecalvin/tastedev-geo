@@ -1,3 +1,4 @@
+import { connectionLease } from '@/lib/servers/lease';
 import type { NextRequest } from 'next/server';
 import { getServerStore } from '@/lib/servers/active';
 import { failure, guard } from '@/lib/servers/api';
@@ -12,7 +13,7 @@ async function postHandler(request: NextRequest, context: { params: Promise<{ id
   const denied = await guard(request, true); if (denied) return denied;
   try {
     const { id } = await context.params;
-    const created = getServerStore().copy(id);
+    const created = await connectionLease('registry', async () => getServerStore().copy(id));
     return Response.json({ server: toView(created) }, { status: 201, headers: { 'cache-control': 'no-store' } });
   } catch (error) {
     return failure(error);

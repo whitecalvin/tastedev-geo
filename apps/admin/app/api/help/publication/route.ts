@@ -1,3 +1,4 @@
+import { executionConnection } from '@/lib/servers/connections';
 import { createHmac, randomUUID } from 'node:crypto';
 import { readdir } from 'node:fs/promises';
 import { getAdminSession } from '@/lib/auth/session';
@@ -26,7 +27,7 @@ async function handle(request: Request): Promise<Response> {
   const connection = await activeConnection();
   if (!connection || request.headers.get('x-tastegeo-server-id') !== connection.id) throw new PublicationError(409, '선택한 연결이 바뀌었습니다.');
   if (connection.kind !== 'tastegeo') throw new PublicationError(409, '이 발행 흐름은 TASTEGEO 연결에서 지원합니다.');
-  const directory = publicationDirectory(), target = publicationTarget(connection);
+  const directory = publicationDirectory(), target = publicationTarget(executionConnection(connection));
   const targetRevision = createHmac('sha256', process.env.TASTEGEO_ADMIN_SESSION_SECRET ?? '').update(target).digest('hex');
   if (request.method !== 'GET' && request.headers.get('x-tastegeo-publication-target') !== null && request.headers.get('x-tastegeo-publication-target') !== targetRevision) throw new PublicationError(409, '연결 설정이 바뀌었습니다. 현재 연결과 기록을 다시 확인하세요.');
   if (request.method !== 'GET' && request.headers.get('x-tastegeo-publication-wizard') === '1' && request.headers.get('x-tastegeo-publication-target') !== targetRevision) throw new PublicationError(409, '발행 대상 확인이 필요합니다. 기록을 다시 조회하세요.');

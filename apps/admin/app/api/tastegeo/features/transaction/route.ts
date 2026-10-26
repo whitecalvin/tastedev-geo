@@ -1,3 +1,4 @@
+import { executionConnection } from '@/lib/servers/connections';
 import { createHash, createHmac } from 'node:crypto';
 import { getAdminSession } from '@/lib/auth/session';
 import { draftOwner } from '@/lib/auth/draft-owner';
@@ -44,7 +45,7 @@ export const POST = audited(async (request: Request) => {
   try {
     await bindEditIntent(editIntentDirectory(), body.operationKey, {
       owner: draftOwner(user.userId, process.env.TASTEGEO_OIDC_ISSUER),
-      target: createHash('sha256').update(JSON.stringify(connection)).digest('hex'),
+      target: createHash('sha256').update(JSON.stringify(executionConnection(connection))).digest('hex'),
       digest: headers['x-tastegeo-edit-digest'],
       generation: body.generation,
     });
@@ -52,7 +53,7 @@ export const POST = audited(async (request: Request) => {
     if (!('schema' in found)) return Response.json({ status: found.status, code: 'NO_SCHEMA', message: found.message, details: [] }, { status: found.status });
     const problem = changesProblem(found.schema, changes);
     if (problem) return invalid(problem);
-    await storeEditQuery(editIntentDirectory(),body.operationKey,{owner:draftOwner(user.userId,process.env.TASTEGEO_OIDC_ISSUER),target:createHash('sha256').update(JSON.stringify(connection)).digest('hex'),digest:headers['x-tastegeo-edit-digest'],generation:body.generation,layer:body.layer,xml:transactionXml(found.schema,changes),createdAt:new Date().toISOString()});
+    await storeEditQuery(editIntentDirectory(),body.operationKey,{owner:draftOwner(user.userId,process.env.TASTEGEO_OIDC_ISSUER),target:createHash('sha256').update(JSON.stringify(executionConnection(connection))).digest('hex'),digest:headers['x-tastegeo-edit-digest'],generation:body.generation,layer:body.layer,xml:transactionXml(found.schema,changes),createdAt:new Date().toISOString()});
     const result = await saveFeatureChanges(found.schema, body.layer, changes, (input) => typeof input === 'string'
       ? tasteGeoRequest(/<wfs:(?:Insert|Update|Delete)\b/.test(input) ? operationPath : '/wfs', { method: 'POST', headers: { ...headers, 'x-tastegeo-edit-mode': 'execute' }, body: input }, undefined, connection)
       : tasteGeoRequest('/wfs', { headers: { accept: 'application/json' } }, input, connection), body.overwrite === true, () => tasteGeoRequest(operationPath, { method: 'POST', headers: { ...headers, 'x-tastegeo-edit-mode': 'lookup' }, body: transactionXml(found.schema, changes) }, undefined, connection));

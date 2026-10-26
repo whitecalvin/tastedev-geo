@@ -1,3 +1,5 @@
+import { activeConnection } from '@/lib/servers/active';
+import { assertConnectionVersion } from '@/lib/servers/request-version';
 import { headers as requestHeaders } from 'next/headers';
 import { getAdminSession, type AdminUser } from '@/lib/auth/session';
 import { forbiddenMessage, requiredRole, roleAtLeast } from '@/lib/auth/roles';
@@ -31,6 +33,10 @@ export async function requireApiUser(request?: Request): Promise<Response | null
       const body: ApiErrorBody = { status: 403, code: 'FORBIDDEN_ROLE', message: forbiddenMessage(user.role, needed), details: [] };
       return Response.json(body, { status: 403 });
     }
+  }
+  if (request && /^\/api\/(?:tastegeo(?:\/|$)|help\/publication(?:\/|$))/.test(new URL(request.url).pathname)) {
+    try { const connection = await activeConnection(); if (connection) assertConnectionVersion(connection, request.headers, !['GET', 'HEAD', 'OPTIONS'].includes(request.method)); }
+    catch (error) { const body = normalizeClientError(error); return Response.json(body, { status: body.status, headers: { 'cache-control': 'private, no-store' } }); }
   }
   return null;
 }

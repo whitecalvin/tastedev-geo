@@ -1,5 +1,7 @@
 'use client';
 
+import { connectionVersionOf } from './server-store';
+
 import { createElement, useEffect, useLayoutEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -63,7 +65,7 @@ async function loadChildren(serverId: string, path: string, force = false) {
   loaded.set(key, { state: 'loading', nodes: before?.nodes ?? [] });
   emit();
   try {
-    const response = await fetch(`/api/servers/${encodeURIComponent(serverId)}/tree?path=${encodeURIComponent(path)}`, { cache: 'no-store' });
+    const response = await fetch(`/api/servers/${encodeURIComponent(serverId)}/tree?path=${encodeURIComponent(path)}`, { cache: 'no-store', headers: { 'x-tastegeo-connection': serverId, 'x-tastegeo-connection-version': connectionVersionOf(serverId) } });
     const body = await response.json();
     if (!response.ok) throw new Error(body?.message ?? tr('받지 못했습니다.'));
     loaded.set(key, { state: 'ready', nodes: body.nodes as TreeNode[] });

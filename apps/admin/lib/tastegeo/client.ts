@@ -1,3 +1,6 @@
+import { assertConnectionVersion, assertTargetUnchanged } from '@/lib/servers/request-version';
+import { connectionLease } from '@/lib/servers/lease';
+import { ConnectionConflict } from '@/lib/servers/connections';
 import { activeConnection } from '@/lib/servers/active';
 import { buildServerUrl, defaultConnection, type ServerConnection } from '@/lib/servers/connections';
 import type { ApiErrorBody } from './types';
@@ -29,7 +32,7 @@ export function buildTasteGeoUrl(path: string, query?: URLSearchParams): URL {
   return buildServerUrl(defaultConnection(), path, query);
 }
 
-export async function tasteGeoRequest(
+async function dispatchTasteGeoRequest(
   path: string,
   init: RequestInit = {},
   query?: URLSearchParams,
@@ -41,11 +44,13 @@ export async function tasteGeoRequest(
   }
   // A cookie may change in another tab before this request reaches the proxy.
   // Never silently execute a map/catalog request against a different connection.
+  let incoming: Headers | null = null;
   let expectedConnection: string | null = null;
-  try { expectedConnection = (await requestHeaders()).get('x-tastegeo-connection'); } catch { /* Explicit non-request probes have no incoming headers. */ }
+  try { incoming = new Headers(await requestHeaders()); expectedConnection = incoming.get('x-tastegeo-connection'); } catch { /* Explicit non-request probes have no incoming headers. */ }
   if (expectedConnection !== null && expectedConnection !== target.id) {
     throw new TasteGeoClientError({ status: 409, code: 'CONNECTION_CHANGED', message: k('사용할 연결을 먼저 고르세요(왼쪽 트리 또는 연결 관리).'), details: [] });
   }
+  if (incoming) assertConnectionVersion(target, incoming, !['GET', 'HEAD', 'OPTIONS'].includes((init.method ?? 'GET').toUpperCase()));
   const headers = new Headers(init.headers);
   const authorization = authorizationHeader(target);
   if (authorization) headers.set('authorization', authorization);
@@ -72,6 +77,7 @@ export async function tasteGeoRequest(
     });
   }
 
+  if (incoming) { try { assertTargetUnchanged(target); } catch (error) { await response.body?.cancel(); throw error; } }
   if (!response.ok) {
     const requestId = response.headers.get('x-request-id') ?? undefined;
     const raw = (await response.text()).slice(0, MAX_ERROR_BODY).trim();
@@ -89,6 +95,15 @@ export async function tasteGeoRequest(
   return response;
 }
 
+export async function tasteGeoRequest(path: string, init: RequestInit = {}, query?: URLSearchParams, connection?: ServerConnection): Promise<Response> {
+  let incoming = false; try { await requestHeaders(); incoming = true; } catch { /* Internal/unit calls have no request context. */ }
+  const target = connection ?? await activeConnection();
+  if (incoming && target && !['GET', 'HEAD', 'OPTIONS'].includes((init.method ?? 'GET').toUpperCase())) {
+    return connectionLease(target.id, () => dispatchTasteGeoRequest(path, init, query, target));
+  }
+  return dispatchTasteGeoRequest(path, init, query, target ?? undefined);
+}
+
 export async function tasteGeoJson<T>(path: string, init?: RequestInit, query?: URLSearchParams, connection?: ServerConnection): Promise<T> {
   const response = await tasteGeoRequest(path, init, query, connection);
   return response.json() as Promise<T>;
@@ -96,5 +111,6 @@ export async function tasteGeoJson<T>(path: string, init?: RequestInit, query?: 
 
 export function normalizeClientError(error: unknown): ApiErrorBody {
   if (error instanceof TasteGeoClientError) return error.body;
+  if (error instanceof ConnectionConflict) return { status: error.status, code: error.code, message: error.message, details: [] };
   return { status: 500, code: 'INTERNAL_ERROR', message: k('요청을 처리하지 못했습니다.'), details: [] };
 }

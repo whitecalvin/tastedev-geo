@@ -1,3 +1,4 @@
+import { executionConnection } from '@/lib/servers/connections';
 import {createHash,randomUUID} from 'node:crypto';
 import {getAdminSession} from '@/lib/auth/session';
 import {draftOwner} from '@/lib/auth/draft-owner';
@@ -24,7 +25,7 @@ async function handle(request: Request) {
     }
     const secret=process.env.TASTEGEO_ADMIN_SESSION_SECRET;
     if(!secret) return Response.json({message:'복구 점검 설정이 필요합니다.'},{status:503});
-    const binding=(revision:string)=>recoveryBinding(secret,draftOwner(user.userId,process.env.TASTEGEO_OIDC_ISSUER),JSON.stringify(connection),body.layer,revision);
+    const binding=(revision:string)=>recoveryBinding(secret,draftOwner(user.userId,process.env.TASTEGEO_OIDC_ISSUER),JSON.stringify(executionConnection(connection)),body.layer,revision);
     if(request.method!=='GET' && (typeof body.revision!=='string'||!matchesRecoveryBinding(body.binding,binding(body.revision)))) return Response.json({message:'조회 당시 계정이나 연결이 바뀌었습니다. 복구 상태를 다시 조회하세요.'},{status:409});
     const found=await fetchFeatureSchema(body.layer,connection); if(!('schema' in found)) return Response.json(found,{status:found.status});
     const scope=createHash('sha256').update(draftOwner(user.userId,process.env.TASTEGEO_OIDC_ISSUER)).digest('hex');

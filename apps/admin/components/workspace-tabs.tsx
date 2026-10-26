@@ -12,7 +12,7 @@ import { useT } from '@/lib/i18n/client';
 import { pruneTabState } from '@/lib/tab-state';
 import { createTranslator, type Translate } from '@/lib/i18n/format';
 
-import { boundTabHref, unboundParams } from '@/lib/servers/tab-binding';
+import { boundTabHref, tabVersion, unboundParams } from '@/lib/servers/tab-binding';
 
 const KOREAN = createTranslator('ko', null);
 
@@ -28,7 +28,7 @@ const KOREAN = createTranslator('ko', null);
  * - 오른쪽 클릭 메뉴로 다른 탭 · 오른쪽 · 왼쪽 · 저장된 탭 · 모두를 한 번에 닫는다(고침이 있으면 한 번만 묻는다).
  */
 
-export type WorkspaceTab = { key: string; href: string; serverId: string; title: string; hint: string; section: string; pinned: boolean; dirty: boolean };
+export type WorkspaceTab = { key: string; href: string; serverId: string; targetVersion?: string; title: string; hint: string; section: string; pinned: boolean; dirty: boolean };
 
 const MAX_TABS = 24;
 const EMPTY = { tabs: [] as WorkspaceTab[], active: '' };
@@ -193,12 +193,12 @@ export function WorkspaceTabs() {
     const { key, href } = tabKey(owner, pathname, params);
     const { title, hint, section } = describeLocation(pathname, params, t);
     const serverName = servers.servers.find((one) => one.id === owner)?.name;
-    const next = openLocation(tabs, active, { key, href, serverId: owner, title: pathname === '/admin/servers/view' && serverName ? `${title} · ${serverName}` : title, hint: serverName ? t('{0}\n연결: {1}', hint, serverName) : hint, section });
+    const next = openLocation(tabs, active, { key, href, serverId: owner, targetVersion: tabVersion(params), title: pathname === '/admin/servers/view' && serverName ? `${title} · ${serverName}` : title, hint: serverName ? t('{0}\n연결: {1}', hint, serverName) : hint, section });
     publish(store, next.tabs, next.active);
   }, [store, pathname, search, location, servers.activeId, servers.servers, servers.switchingId, servers.awaitingId, servers.selectionBlocked, t]);
 
   const go = (tab: WorkspaceTab) => {
-    if (tab.serverId && !appLocation(tab.href.split('?')[0])) router.push(boundTabHref(tab.href, tab.serverId));
+    if (tab.serverId && !appLocation(tab.href.split('?')[0])) router.push(boundTabHref(tab.href, tab.serverId, tab.targetVersion ?? ''));
     else router.push(tab.href);
   };
 

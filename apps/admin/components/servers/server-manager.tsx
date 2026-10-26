@@ -17,7 +17,7 @@ import { KindIcon, StatusDot } from './server-badges';
 import { copyServer, pasteServer, probeAllServers, probeServer, refreshServers, selectServer, useServers } from './server-store';
 import { useT } from '@/lib/i18n/client';
 
-type Draft = { id: string | null; name: string; kind: ServerKind; baseUrl: string; authMode: AuthMode; username: string; secret: string; timeoutMs: number; hasSecret: boolean };
+type Draft = { id: string | null; revision?: string; name: string; kind: ServerKind; baseUrl: string; authMode: AuthMode; username: string; secret: string; timeoutMs: number; hasSecret: boolean };
 
 // 종류별 기본 인증 — GeoServer REST 는 Basic(계정 · 비밀번호, 갓 설치하면 admin / geoserver), TASTEGEO 는 Bearer 토큰.
 // 종류를 바꾸면 인증이 앞 종류의 기본값 그대로일 때만 따라 바꾼다(직접 고른 것은 두기).
@@ -26,11 +26,11 @@ const DEFAULT_AUTH: Record<ServerKind, AuthMode> = { tastegeo: 'bearer', geoserv
 const EMPTY: Draft = { id: null, name: '', kind: 'tastegeo', baseUrl: '', authMode: 'bearer', username: 'admin', secret: '', timeoutMs: 10_000, hasSecret: false };
 
 function draftFrom(one: ServerConnectionView): Draft {
-  return { id: one.id, name: one.name, kind: one.kind, baseUrl: one.baseUrl, authMode: one.authMode, username: one.username || 'admin', secret: '', timeoutMs: one.timeoutMs, hasSecret: one.hasSecret };
+  return { id: one.id, revision: one.revision, name: one.name, kind: one.kind, baseUrl: one.baseUrl, authMode: one.authMode, username: one.username || 'admin', secret: '', timeoutMs: one.timeoutMs, hasSecret: one.hasSecret };
 }
 
-async function send(path: string, method: string, body?: unknown): Promise<{ ok: boolean; body: Record<string, unknown> }> {
-  const response = await fetch(path, { method, headers: { 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+async function send(path: string, method: string, body?: unknown, revision?: string): Promise<{ ok: boolean; body: Record<string, unknown> }> {
+  const response = await fetch(path, { method, headers: { 'content-type': 'application/json', ...(revision ? { 'if-match': revision } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
   const parsed = response.status === 204 ? {} : await response.json().catch(() => ({}));
   return { ok: response.ok, body: parsed as Record<string, unknown> };
 }
@@ -45,13 +45,14 @@ export function ServerManager() {
   const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [comparison, setComparison] = useState<ServerConnectionView | null>(null);
   const [removing, setRemoving] = useState<ServerConnectionView | null>(null);
   const [notice, setNotice] = useState<{ tone: 'ok' | 'danger'; text: string } | null>(null);
 
   // 목록만 다시 받는다 — 상태는 「상태 다시 묻기」 · 연결 시험을 누를 때만 묻는다(고르지 않은 서버에 저절로 접속하지 않게).
   useEffect(() => { void refreshServers(); }, []);
 
-  const open = (next: Draft) => { setDraft(next); setTestResult(null); setFormError(null); };
+  const open = (next: Draft) => { setDraft(next); setTestResult(null); setFormError(null); setComparison(null); };
 
   // 탐색기의 「연결 더하기」(?action=add) · 서버 메뉴의 「연결 수정」(?action=edit&id=) — 목록이 온 뒤 해당 명령을 한 번만 처리한다.
   const searchParams = useSearchParams();
@@ -82,10 +83,18 @@ export function ServerManager() {
     setTesting(false);
   };
 
+  const compareConfiguration = async () => {
+    if (!draft?.id) return;
+    const response = await fetch('/api/servers', { cache: 'no-store' });
+    if (!response.ok) return;
+    const current = (await response.json()).servers.find((one: ServerConnectionView) => one.id === draft.id);
+    setComparison(current ?? null);
+  };
+
   const save = async () => {
     if (!draft) return;
     setSaving(true); setFormError(null);
-    const { ok, body } = draft.id ? await send(`/api/servers/${encodeURIComponent(draft.id)}`, 'PUT', input(draft)) : await send('/api/servers', 'POST', input(draft));
+    const { ok, body } = draft.id ? await send(`/api/servers/${encodeURIComponent(draft.id)}`, 'PUT', input(draft), draft.revision) : await send('/api/servers', 'POST', input(draft));
     setSaving(false);
     if (!ok) { setFormError(String(body.message ?? t('저장하지 못했습니다.'))); return; }
     const saved = body.server as ServerConnectionView;
@@ -119,7 +128,7 @@ export function ServerManager() {
 
   const remove = async () => {
     if (!removing) return;
-    const { ok, body } = await send(`/api/servers/${encodeURIComponent(removing.id)}`, 'DELETE');
+    const { ok, body } = await send(`/api/servers/${encodeURIComponent(removing.id)}`, 'DELETE', undefined, removing.revision);
     const done = removing.builtin ? t('기본 연결을 admin.env 값으로 되돌렸습니다.') : t('{0} 연결을 지웠습니다.', removing.name);
     setNotice(ok ? { tone: 'ok', text: done } : { tone: 'danger', text: String(body.message ?? (removing.builtin ? t('되돌리지 못했습니다.') : t('지우지 못했습니다.'))) });
     setRemoving(null);
@@ -236,6 +245,13 @@ export function ServerManager() {
               ) : null}
               <p className="text-xs text-muted">{t('비밀번호 · 토큰은 이 관리자 앱 서버에만 암호화해 저장하고 브라우저로 돌려보내지 않습니다.')}</p>
               {formError ? <Notice tone="danger">{formError}</Notice> : null}
+              {draft.id && formError ? <button type="button" className={buttonClass} onClick={() => void compareConfiguration()}>{t('현재 연결 설정 비교')}</button> : null}
+              {comparison ? <div className="border border-line p-3">
+                <p>{t('현재 저장된 설정')}</p>
+                <p className="break-all">{comparison.name} · {comparison.kind} · {comparison.baseUrl} · {comparison.authMode} · {comparison.username}</p>
+                <p>{t('비밀 값은 표시하지 않습니다. 입력한 내용은 보존됩니다.')}</p>
+                <button type="button" className={buttonClass} onClick={() => { setDraft({ ...draft, revision: comparison.revision }); setComparison(null); setFormError(null); }}>{t('비교한 설정을 기준으로 저장 준비')}</button>
+              </div> : null}
               <div className="flex flex-wrap justify-between gap-2">
                 {/* 연결 시험 결과는 단추 바로 오른쪽 같은 줄에 — 길면 줄이고 전체는 title. */}
                 <span className="flex min-w-0 flex-1 items-center gap-2">

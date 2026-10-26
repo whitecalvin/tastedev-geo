@@ -1,5 +1,7 @@
 'use client';
 
+import { tabVersion } from '@/lib/servers/tab-binding';
+
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -78,6 +80,7 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
   // 그 항목의 상세(또는 action=create · edit · delete 창)를 연다. action 은 한 번 받으면 주소에서 지운다(새로 읽어도 다시 열리지 않게).
   // 범위 · 이름이 바뀌면 셸이 본문을 새로 그리고(components/admin-shell.tsx), action 만 바뀌면 이 화면이 그대로 받는다.
   const searchParams = useSearchParams();
+  const connectionVersion = tabVersion(searchParams);
   const queryWorkspace = searchParams.get('workspace')?.slice(0, 160) || undefined;
   const queryStore = searchParams.get('store')?.slice(0, 160) || undefined;
   const queryName = searchParams.get('name')?.slice(0, 160) || null;
@@ -180,7 +183,7 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
       if (!response.ok) { setNotice({ kind: 'error', text: t('현재 데이터를 확인하지 못했습니다.') }); return; }
       await response.body?.cancel();
       const sample = definition.sample(scope);
-      setEditor({ version: response.headers.get(CATALOG_VERSION), baseline: '', serverId: servers.activeId ?? '', scope: { ...scope }, mode, name: '', text: typeof sample === 'string' ? sample : JSON.stringify(sample, null, 2), view, values: typeof sample === 'string' ? {} : formValues(resource, sample) });
+      setEditor({ connectionVersion, version: response.headers.get(CATALOG_VERSION), baseline: '', serverId: servers.activeId ?? '', scope: { ...scope }, mode, name: '', text: typeof sample === 'string' ? sample : JSON.stringify(sample, null, 2), view, values: typeof sample === 'string' ? {} : formValues(resource, sample) });
       return;
     }
     try {
@@ -189,12 +192,13 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
       if (response.status === 401) { expired(); return; }
       const value = isStyle ? await response.text() : await response.json();
       if (!response.ok) throw (isStyle ? { message: value } : value);
-      setEditor({ version: response.headers.get(CATALOG_VERSION), baseline: isStyle ? value as string : JSON.stringify(value, null, 2), serverId: servers.activeId ?? '', scope: { ...scope }, mode, name, text: isStyle ? value as string : JSON.stringify(value, null, 2), view, values: isStyle ? {} : formValues(resource, value) });
+      setEditor({ connectionVersion, version: response.headers.get(CATALOG_VERSION), baseline: isStyle ? value as string : JSON.stringify(value, null, 2), serverId: servers.activeId ?? '', scope: { ...scope }, mode, name, text: isStyle ? value as string : JSON.stringify(value, null, 2), view, values: isStyle ? {} : formValues(resource, value) });
     } catch (caught) { setNotice({ kind: 'error', text: (caught as ApiErrorBody).message ?? t('수정할 데이터를 불러오지 못했습니다.') }); }
   };
   const save = async () => {
     if (!editor || !(await checkSession())) return;
     if (editor.serverId !== servers.activeId || editor.scope.workspace !== scope.workspace || editor.scope.store !== scope.store) { setNotice({ kind: 'error', text: t('초안의 서버와 조회 범위가 현재 화면과 다릅니다. 원래 화면에서 복구하세요.') }); return; }
+    if (editor.connectionVersion !== connectionVersion) { setNotice({ kind: 'error', text: t('초안의 실행 대상이 변경되었습니다. 현재 데이터 비교 후 저장 기준을 명시적으로 갱신하세요.') }); return; }
     if (!editor.version) { setNotice({ kind: 'error', text: t('현재 데이터 비교와 서버의 안전한 저장 지원이 필요합니다.') }); return; }
     setSaving(true); setNotice(null);
     try {
@@ -373,7 +377,7 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
             {comparison.missing ? <Notice tone="danger">{t('서버에서 삭제된 항목입니다. 이 초안으로 다시 만들거나 덮어쓰지 않습니다.')}</Notice> : <>
               <p className="text-sm text-muted">{t('현재 서버 데이터와 초안을 확인하세요. 다시 준비한 뒤에도 저장 시점의 동시 변경은 차단합니다.')}</p>
               <pre className="max-h-48 overflow-auto whitespace-pre-wrap text-xs">{comparison.body}</pre>
-              <button type="button" className={buttonClass} disabled={!comparison.version} onClick={() => { setEditor({ ...editor, version: comparison.version, baseline: comparison.body }); setComparison(null); setNotice(null); }}>{t('현재 기준으로 초안 다시 준비')}</button>
+              <button type="button" className={buttonClass} disabled={!comparison.version} onClick={() => { setEditor({ ...editor, connectionVersion, version: comparison.version, baseline: comparison.body }); setComparison(null); setNotice(null); }}>{t('현재 기준으로 초안 다시 준비')}</button>
               {!comparison.version ? <Notice tone="danger">{t('이 서버는 복구 초안의 안전한 저장을 지원하지 않습니다.')}</Notice> : null}
             </>}
           </section> : null}
