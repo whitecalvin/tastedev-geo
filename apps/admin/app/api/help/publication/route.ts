@@ -51,7 +51,7 @@ async function handle(request: Request): Promise<Response> {
     const id = new URL(request.url).searchParams.get('id');
     if (id) {
       const record = await readPublication(directory, id, owner, connection.id);
-      if (record.target !== target) throw new PublicationError(409, '연결 설정이 바뀌었습니다. 발행 기록의 연결을 확인하세요.');
+      if (record.target !== target) return Response.json({ record: publicPublication(record), targetRevision, targetChanged: true }, { headers: { 'cache-control': 'no-store' } });
       const layer = record.layerSnapshot ? await transport(publicationLayerPath(record)) : undefined;
       const operationResults: Record<string, { status: number; found: boolean }> = {};
       for (const [step, receipt] of Object.entries(record.steps)) if (receipt.operationKey && receipt.state !== 'done') {

@@ -1,6 +1,6 @@
 'use client';
 
-import { connectionVersionOf } from './server-store';
+import { connectionVersionOf, refreshServers } from './server-store';
 
 import { createElement, useEffect, useLayoutEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
@@ -46,6 +46,7 @@ function subscribe(listen: () => void) { listeners.add(listen); return () => lis
 function useTreeVersion() { return useSyncExternalStore(subscribe, () => version, () => 0); }
 
 const keyOf = (serverId: string, path: string) => `${serverId}|${path}`;
+const dataKeyOf = (serverId: string, path: string) => `${keyOf(serverId, path)}|@${connectionVersionOf(serverId)}`;
 
 function saveExpanded() {
   try { sessionStorage.setItem(EXPANDED_KEY, JSON.stringify([...expanded])); } catch { /* 남기지 못해도 이번 화면은 그대로 */ }
@@ -59,17 +60,22 @@ function restoreExpanded() {
 }
 
 async function loadChildren(serverId: string, path: string, force = false) {
-  const key = keyOf(serverId, path);
+  if (!connectionVersionOf(serverId)) await refreshServers();
+  const targetVersion = connectionVersionOf(serverId);
+  const key = dataKeyOf(serverId, path);
+  for (const old of loaded.keys()) if (old.startsWith(keyOf(serverId, path) + '|@') && old !== key) loaded.delete(old);
   const before = loaded.get(key);
   if (!force && before && before.state !== 'failed') return;
   loaded.set(key, { state: 'loading', nodes: before?.nodes ?? [] });
   emit();
   try {
-    const response = await fetch(`/api/servers/${encodeURIComponent(serverId)}/tree?path=${encodeURIComponent(path)}`, { cache: 'no-store', headers: { 'x-tastegeo-connection': serverId, 'x-tastegeo-connection-version': connectionVersionOf(serverId) } });
+    const response = await fetch(`/api/servers/${encodeURIComponent(serverId)}/tree?path=${encodeURIComponent(path)}`, { cache: 'no-store', headers: { 'x-tastegeo-connection': serverId, 'x-tastegeo-connection-version': targetVersion } });
     const body = await response.json();
     if (!response.ok) throw new Error(body?.message ?? tr('받지 못했습니다.'));
+    if (connectionVersionOf(serverId) !== targetVersion) return;
     loaded.set(key, { state: 'ready', nodes: body.nodes as TreeNode[] });
   } catch (error) {
+    if (connectionVersionOf(serverId) !== targetVersion) return;
     loaded.set(key, { state: 'failed', nodes: [], error: error instanceof Error ? error.message : tr('받지 못했습니다.') });
   }
   emit();
@@ -139,7 +145,7 @@ export function useTreeSelection(): TreeSelection {
 }
 /** 노드 아이들(받은 것) — 속성 판이 폴더의 개수를 보인다. */
 export function loadedChildren(serverId: string, path: string): TreeNode[] | null {
-  const entry = loaded.get(keyOf(serverId, path));
+  const entry = loaded.get(dataKeyOf(serverId, path));
   return entry?.state === 'ready' ? entry.nodes : null;
 }
 function isHere(href: string | undefined): boolean {
@@ -160,7 +166,7 @@ const treeLabelInset = (depth: number) => treeInset(depth) + 20 + 14 + 6;
 function Branch({ serverId, path, depth, active, offline }: { serverId: string; path: string; depth: number; active: boolean; offline: boolean }) {
   const t = useT();
   useTreeVersion();
-  const entry = loaded.get(keyOf(serverId, path));
+  const entry = loaded.get(dataKeyOf(serverId, path));
   const pad = { paddingLeft: treeLabelInset(depth) };
   if (offline && path !== '') return null;
   if (!entry || (entry.state === 'loading' && entry.nodes.length === 0)) {
@@ -419,7 +425,7 @@ function TreeRow({ serverId, node, depth, active, offline, siblings, index, pare
     return false;
   };
   const open = !offline && expanded.has(keyOf(serverId, node.path));
-  const count = loaded.get(keyOf(serverId, node.path));
+  const count = loaded.get(dataKeyOf(serverId, node.path));
   return (
     <li role="treeitem" aria-expanded={node.expandable ? open : undefined} aria-selected={chosen || marked}>
       <div
@@ -718,6 +724,7 @@ function TreeSearch({ names, offline }: { names: Map<string, string>; offline: S
 export function ServerExplorer() {
   const t = useT();
   const servers = useServers();
+  const targetVersions = servers.servers.map(one => `${one.id}:${one.targetVersion ?? ''}`).join('|');
   const router = useRouter();
   useTreeVersion();
   const pathname = usePathname();
@@ -753,6 +760,12 @@ export function ServerExplorer() {
     return () => window.clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 첫 화면에서 한 번만(그때의 고른 연결)
   }, []);
+
+  useEffect(() => {
+    const active = servers.activeId;
+    if (!active) return;
+    for (const key of expanded) if (key.startsWith(active + '|')) void loadChildren(active, key.slice(active.length + 1));
+  }, [targetVersions, servers.activeId]);
 
   const rows = useMemo(() => servers.servers, [servers.servers]);
   const treeRef = useRef<HTMLUListElement>(null);

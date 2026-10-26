@@ -1,3 +1,4 @@
+import { revalidateResponse } from '@/lib/servers/response-version';
 import { assertConnectionVersion, assertTargetUnchanged } from '@/lib/servers/request-version';
 import { connectionLease } from '@/lib/servers/lease';
 import { ConnectionConflict } from '@/lib/servers/connections';
@@ -67,7 +68,9 @@ async function dispatchTasteGeoRequest(
       cache: 'no-store',
       redirect: 'manual',
     });
+    if (incoming) response = await revalidateResponse(response, async () => { assertTargetUnchanged(target); return null; });
   } catch (error) {
+    if (error instanceof ConnectionConflict) throw error;
     const timeout = error instanceof DOMException && error.name === 'TimeoutError';
     throw new TasteGeoClientError({
       status: timeout ? 504 : 503,
@@ -98,10 +101,15 @@ async function dispatchTasteGeoRequest(
 export async function tasteGeoRequest(path: string, init: RequestInit = {}, query?: URLSearchParams, connection?: ServerConnection): Promise<Response> {
   let incoming = false; try { await requestHeaders(); incoming = true; } catch { /* Internal/unit calls have no request context. */ }
   const target = connection ?? await activeConnection();
-  if (incoming && target && !['GET', 'HEAD', 'OPTIONS'].includes((init.method ?? 'GET').toUpperCase())) {
-    return connectionLease(target.id, () => dispatchTasteGeoRequest(path, init, query, target));
+  try {
+    if (incoming && target && !['GET', 'HEAD', 'OPTIONS'].includes((init.method ?? 'GET').toUpperCase())) {
+      return await connectionLease(target.id, () => dispatchTasteGeoRequest(path, init, query, target));
+    }
+    return await dispatchTasteGeoRequest(path, init, query, target ?? undefined);
+  } catch (error) {
+    if (error instanceof ConnectionConflict) throw new TasteGeoClientError({ status: error.status, code: error.code, message: error.message, details: [] });
+    throw error;
   }
-  return dispatchTasteGeoRequest(path, init, query, target ?? undefined);
 }
 
 export async function tasteGeoJson<T>(path: string, init?: RequestInit, query?: URLSearchParams, connection?: ServerConnection): Promise<T> {

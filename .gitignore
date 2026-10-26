@@ -229,3 +229,8 @@ hs_err_pid*.log
 !/resources/guides/tab-connections-20261026/
 !/resources/guides/tab-connections-20261026/**
 /resources/guides/tab-connections-20261026/__pycache__/
+
+# Connection target versions, preserved drafts and publication recovery evidence.
+!/resources/guides/connection-versions-20261026/
+!/resources/guides/connection-versions-20261026/**
+/resources/guides/connection-versions-20261026/__pycache__/

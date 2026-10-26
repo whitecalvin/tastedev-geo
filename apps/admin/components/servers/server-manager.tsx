@@ -158,7 +158,7 @@ export function ServerManager() {
 
       {notice ? <Notice tone={notice.tone} onClose={() => setNotice(null)}>{t(notice.text)}</Notice> : null}
       {servers.loaded && !servers.editable ? (
-        <Notice tone="warning" title={t('연결을 더할 수 없는 설치입니다')}>{t('TASTEGEO_ADMIN_SERVERS_FILE 이 설정되지 않아 기본 연결만 사용합니다. 설치 스크립트를 다시 실행하면 admin.env 에 추가됩니다.')}</Notice>
+        <Notice tone="warning" title={t('연결 설정을 변경할 수 없습니다.')}>{t('관리자 권한과 연결 설정 파일의 쓰기 가능 여부를 확인하세요.')}</Notice>
       ) : null}
 
       <Section title={t('연결')} aside={t('{0}개', servers.servers.length)}>

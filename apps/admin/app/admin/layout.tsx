@@ -6,6 +6,7 @@ import { AnnouncementFeed } from '@/components/announcements/announcement-feed';
 import { AnnouncementOverlays } from '@/components/announcements/announcement-overlays';
 import { EditSessionProvider } from '@/components/edit-session';
 import { draftOwner } from '@/lib/auth/draft-owner';
+import { roleAtLeast } from '@/lib/auth/roles';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +16,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const store = getServerStore();
   const servers = store.list().map(toView);
   const selected = await selectedServerId();
-  const initialServers = { servers, activeId: selected && servers.some((one) => one.id === selected) ? selected : null, editable: store.editable };
+  const initialServers = { servers, activeId: selected && servers.some((one) => one.id === selected) ? selected : null, editable: store.editable && roleAtLeast(user.role, 'admin') };
   return (
     <>
       <EditSessionProvider key={draftOwner(user.userId, process.env.TASTEGEO_OIDC_ISSUER)} owner={draftOwner(user.userId, process.env.TASTEGEO_OIDC_ISSUER)}>

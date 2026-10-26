@@ -4,6 +4,8 @@ import { getServerStore, selectedServerId } from '@/lib/servers/active';
 import { failure, guard } from '@/lib/servers/api';
 import { audited } from '@/lib/tastegeo/auth';
 import { connectionInputSchema, toView } from '@/lib/servers/connections';
+import { getAdminSession } from '@/lib/auth/session';
+import { roleAtLeast } from '@/lib/auth/roles';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -15,7 +17,8 @@ export async function GET(request: NextRequest) {
   const servers = store.list().map(toView);
   const selected = await selectedServerId();
   const activeId = selected && servers.some((one) => one.id === selected) ? selected : null;
-  return Response.json({ servers, activeId, editable: store.editable }, { headers: { 'cache-control': 'no-store' } });
+  const user = await getAdminSession();
+  return Response.json({ servers, activeId, editable: store.editable && !!user && roleAtLeast(user.role, 'admin') }, { headers: { 'cache-control': 'no-store' } });
 }
 
 async function postHandler(request: NextRequest) {

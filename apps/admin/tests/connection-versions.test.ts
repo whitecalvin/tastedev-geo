@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { serverStore, toView, executionConnection, type ConnectionInput } from '../lib/servers/connections';
+import { serverStore, toView, defaultConnection, executionConnection, type ConnectionInput } from '../lib/servers/connections';
 import { assertConnectionVersion, assertTargetUnchanged } from '../lib/servers/request-version';
 import { connectionLease } from '../lib/servers/lease';
 import { boundTabHref, bindTabRequest, tabVersion, unboundParams } from '../lib/servers/tab-binding';
@@ -48,4 +48,8 @@ test('another process cannot overlap the target lease and a killed owner is safe
  const f=fixture(),beforePath=process.env.TASTEGEO_ADMIN_SERVERS_FILE;process.env.TASTEGEO_ADMIN_SERVERS_FILE=f.path;
  const child=spawn(process.execPath,['--import','tsx','--input-type=module','-e',"import {connectionLease} from './lib/servers/lease.ts';await connectionLease('owned-crash',()=>new Promise(()=>process.stdout.write('LOCKED\\n')));"],{cwd:process.cwd(),env:process.env,stdio:['ignore','pipe','pipe'],windowsHide:true});
  try {await Promise.race([once(child.stdout!,'data'),new Promise((_,reject)=>setTimeout(()=>reject(Error('child lease timeout')),7000))]);assert.equal(child.exitCode,null);await assert.rejects(connectionLease('owned-crash',async()=>1),{code:'CONNECTION_BUSY'});child.kill();await once(child,'exit');assert.equal(await connectionLease('owned-crash',async()=>42),42);}finally{if(child.exitCode===null)child.kill();if(beforePath===undefined)delete process.env.TASTEGEO_ADMIN_SERVERS_FILE;else process.env.TASTEGEO_ADMIN_SERVERS_FILE=beforePath;f.cleanup();}
+});
+
+test('version metadata preserves an unchanged legacy default execution binding', () => {
+ const f=fixture();try {const environment={TASTEGEO_BASE_URL:'http://127.0.0.1:19002',TASTEGEO_AUTH_MODE:'none'};const current=serverStore({path:f.path,sessionSecret:secret,environment}).get('default')!;assert.equal(JSON.stringify(executionConnection(current)),JSON.stringify(defaultConnection(environment)));}finally{f.cleanup();}
 });

@@ -10,7 +10,7 @@ import { Notice } from '@/components/ui/notice';
 import { buttonClass, inputClass, labelClass, primaryButtonClass } from '@/lib/ui';
 import { roleAtLeast, type Role } from '@/lib/auth/roles';
 import { nextPublicationStep, publicationConfig, publicationLabels, publicationRequest, publicationSteps, type PublicationConfig, type PublicationRecord } from '@/lib/help/publication';
-import { publicationProgress, publicationProgressKey, type PublicationProgress } from '@/lib/help/publication-progress';
+import { archivePublicationProgress, readPublicationHistory, publicationProgress, publicationProgressKey, type PublicationProgress } from '@/lib/help/publication-progress';
 
 type RecordView = Omit<PublicationRecord, 'owner' | 'target'>;
 const fields = { workspace: '발행 워크스페이스', store: 'PostGIS 저장소 이름', layer: '발행 레이어 이름', schema: 'DB 스키마', table: 'DB 테이블' };
@@ -31,6 +31,8 @@ function PublicationPanel({ role, samples, serverId }: { role: Role; samples: bo
   const [error, setError] = useState(''), [restored, setRestored] = useState(false), [currentLayer, setCurrentLayer] = useState(''), [image, setImage] = useState('');
   const [results, setResults] = useState<Record<string, { status: number; found: boolean }>>({});
   const controller = useRef<AbortController | null>(null);
+  const [history, setHistory] = useState<PublicationProgress[]>([]);
+  useEffect(() => { try { const rows = readPublicationHistory(sessionStorage, owner, serverId); queueMicrotask(() => setHistory(rows)); } catch { queueMicrotask(() => setError('이전 진행 기록을 확인할 수 없습니다. 원본을 보존했습니다.')); } }, [owner, serverId]);
   const key = publicationProgressKey(owner, serverId);
   const persist = useCallback((next: PublicationProgress) => {
     const safe = publicationProgress(next, owner, serverId);
@@ -60,9 +62,9 @@ function PublicationPanel({ role, samples, serverId }: { role: Role; samples: bo
       if (!response.ok) throw Error(body.message);
       if (current.signal.aborted) return;
       const binding = progressRef.current.targetRevision;
-      const changed = !!binding && binding !== body.targetRevision;
+      const changed = body.targetChanged === true || !!binding && binding !== body.targetRevision;
       setTarget(body.targetRevision); setTargetChanged(changed); setNeedsRead(changed);
-      if (changed) { setRecord(null); setRecords([]); setResults({}); setCurrentLayer(''); setImage(''); setError('연결 설정이 바뀌었습니다. 이전 진행을 다른 대상으로 이어가지 않습니다.'); return; }
+      if (changed) { setRecord(body.record ?? null); setRecords([]); setResults({}); setCurrentLayer(''); setImage(''); setError('연결 설정이 바뀌었습니다. 이전 진행을 다른 대상으로 이어가지 않습니다.'); return; }
       persist({ ...progressRef.current, targetRevision: body.targetRevision, ...(loadedId ? { recordId: loadedId } : {}) });
       setRecord(loadedId ? body.record : null); setRecords(body.records ?? []); setCurrentLayer(body.currentLayer ?? ''); setResults(body.operationResults ?? {}); setImage('');
     } catch (caught) { if (!current.signal.aborted) { setNeedsRead(true); setError(caught instanceof Error ? caught.message : '기록을 조회하지 못했습니다.'); } }
@@ -99,7 +101,19 @@ function PublicationPanel({ role, samples, serverId }: { role: Role; samples: bo
     } catch (caught) { if (!current.signal.aborted) { setNeedsRead(true); setError(caught instanceof Error ? caught.message : '응답을 확인하지 못했습니다.'); } }
     finally { if (controller.current === current) setBusy(false); }
   };
+  const archiveCurrent = () => {
+    const value = progressRef.current;
+    if (!value.recordId && !value.createKey && JSON.stringify(value.config) === JSON.stringify(defaults)) return true;
+    try { setHistory(archivePublicationProgress(sessionStorage, value)); return true; }
+    catch (caught) { setError(caught instanceof Error ? caught.message : '기존 진행을 보관하지 못했습니다. 새 작업을 시작하지 않았습니다.'); return false; }
+  };
+  const restoreHistory = (value: PublicationProgress) => {
+    if (!archiveCurrent() || !persist(value)) return;
+    setConfirmed(false); setRecord(null); setRestored(true); setNeedsRead(true);
+    void load(value.recordId ?? undefined);
+  };
   const reset = () => {
+    if (!archiveCurrent()) return;
     if (!persist({ ...initial, targetRevision: null })) return;
     setRecord(null); setRestored(false); setNeedsRead(false); setTargetChanged(false); setConfirmed(false); setError(''); setResults({}); setCurrentLayer(''); setImage('');
     void load();
@@ -116,6 +130,8 @@ function PublicationPanel({ role, samples, serverId }: { role: Role; samples: bo
           {progress.recordId ? <button className={buttonClass} disabled={busy} onClick={() => void load(progress.recordId!)}>현재 기록 다시 조회</button> : null}
           <button className={buttonClass} disabled={busy || !target} onClick={reset}>새 발행 준비</button>
         </div>
+        {history.length ? <details><summary>보관된 이전 진행 {history.length}개</summary><ul>{history.map((value, index) => <li key={value.recordId ?? value.createKey ?? index} className="mt-2 flex flex-wrap items-center gap-2"><span>{value.config.workspace} · {value.config.layer}</span><code>{value.recordId ?? value.createKey ?? '미전송 초안'}</code><button className={buttonClass} disabled={busy} onClick={() => restoreHistory(value)}>이전 진행 보기</button></li>)}</ul></details> : null}
+        {targetChanged ? <Notice tone="warning">이전 대상의 발행 기록입니다. 완료 단계와 작업 키는 보존하며 이 연결에서는 읽기 전용입니다. 새 발행은 새 작업 키로 준비하세요.</Notice> : null}
         {!record ? <>
           {progress.recordId ? <p className="break-all text-xs">보관된 발행 기록: <code>{progress.recordId}</code></p> : null}
           <label className={labelClass}>이전 발행 기록<select aria-label="이전 발행 기록" className={inputClass} value="" disabled={busy || targetChanged} onChange={event => { if (event.target.value) void load(event.target.value); }}><option value="">기록 선택</option>{records.map(item => <option key={item.id} value={item.id}>{item.config.workspace} · {item.createdAt}</option>)}</select></label>

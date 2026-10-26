@@ -1,5 +1,6 @@
 'use client';
 
+import { createLatestRequest } from '@/lib/map/latest-request';
 import { tabVersion } from '@/lib/servers/tab-binding';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -63,6 +64,10 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
   const servers = useServers();
   // 편집 — view 가 form 이면 양식 칸(values)이, json 이면 글(text)이 지금 값이다. 바꿀 때 서로 옮긴다.
   const { editor, setEditor, restored, visible: editorVisible, suspend: suspendEditor } = useCatalogDraft(owner);
+  const editorRef = useRef(editor);
+  useEffect(() => { editorRef.current = editor; }, [editor]);
+  const [editorReads] = useState(createLatestRequest);
+  useEffect(() => () => editorReads.cancel(), [editorReads]);
   const recoveredScope = useRef(false);
   useEffect(() => {
     if (recoveredScope.current || !restored || !editor || editor.serverId !== servers.activeId) return;
@@ -173,27 +178,37 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
   };
 
   const openEditor = async (mode: 'create' | 'edit', name = '') => {
+    const request = editorReads.begin();
+    const previous = editorRef.current;
+    const same = previous && previous.mode === mode && previous.serverId === servers.activeId
+      && previous.scope.workspace === scope.workspace && previous.scope.store === scope.store
+      && (mode === 'create' || previous.name === name);
+    if (same) { setEditor(previous); return; }
+    const current = () => request.isCurrent() && editorRef.current === previous;
+
     if (!(await checkSession())) return;
     setNotice(null); setComparison(null);
     setFormIssues([]);
     const view = hasForm(resource) ? 'form' as const : 'json' as const;
+    try {
     if (mode === 'create') {
-      const response = await fetch(apiUrl(resource, scope), { cache: 'no-store', headers: { 'x-tastegeo-draft-owner': owner } });
+      const response = await fetch(apiUrl(resource, scope), { cache: 'no-store', signal: request.signal, headers: { 'x-tastegeo-draft-owner': owner } });
       if (response.status === 401) { expired(); return; }
       if (!response.ok) { setNotice({ kind: 'error', text: t('현재 데이터를 확인하지 못했습니다.') }); return; }
       await response.body?.cancel();
       const sample = definition.sample(scope);
+      if (!current()) return;
       setEditor({ connectionVersion, version: response.headers.get(CATALOG_VERSION), baseline: '', serverId: servers.activeId ?? '', scope: { ...scope }, mode, name: '', text: typeof sample === 'string' ? sample : JSON.stringify(sample, null, 2), view, values: typeof sample === 'string' ? {} : formValues(resource, sample) });
       return;
     }
-    try {
       const isStyle = isStyleResource(resource);
-      const response = await fetch(apiUrl(resource, scope, name, isStyle ? { format: 'sld' } : undefined), { cache: 'no-store', headers: { 'x-tastegeo-draft-owner': owner } });
+      const response = await fetch(apiUrl(resource, scope, name, isStyle ? { format: 'sld' } : undefined), { cache: 'no-store', signal: request.signal, headers: { 'x-tastegeo-draft-owner': owner } });
       if (response.status === 401) { expired(); return; }
       const value = isStyle ? await response.text() : await response.json();
       if (!response.ok) throw (isStyle ? { message: value } : value);
+      if (!current()) return;
       setEditor({ connectionVersion, version: response.headers.get(CATALOG_VERSION), baseline: isStyle ? value as string : JSON.stringify(value, null, 2), serverId: servers.activeId ?? '', scope: { ...scope }, mode, name, text: isStyle ? value as string : JSON.stringify(value, null, 2), view, values: isStyle ? {} : formValues(resource, value) });
-    } catch (caught) { setNotice({ kind: 'error', text: (caught as ApiErrorBody).message ?? t('수정할 데이터를 불러오지 못했습니다.') }); }
+    } catch (caught) { if (!current()) return; setNotice({ kind: 'error', text: (caught as ApiErrorBody).message ?? t('수정할 데이터를 불러오지 못했습니다.') }); }
   };
   const save = async () => {
     if (!editor || !(await checkSession())) return;

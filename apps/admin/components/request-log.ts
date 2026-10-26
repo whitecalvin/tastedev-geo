@@ -1,6 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
+import { revalidateResponse } from '@/lib/servers/response-version';
 import { CONNECTION_HEADER, VERSION_HEADER, bindTabRequest } from '@/lib/servers/tab-binding';
 import { tr } from '@/lib/i18n/client';
 
@@ -80,12 +81,13 @@ export function installRequestLog() {
       const id = scope.get(CONNECTION_HEADER), version = scope.get(VERSION_HEADER);
       if (response.ok && id && version !== null) {
         // Revalidate after delivery too: a browser/network may hold an old 200 response.
-        const metadata = await original('/api/servers', { cache: 'no-store', signal: init?.signal });
-        if (!metadata.ok) response = metadata;
-        else {
+        response = await revalidateResponse(response, async () => {
+          const metadata = await original('/api/servers', { cache: 'no-store', signal: init?.signal });
+          if (!metadata.ok) return metadata;
           const server = (await metadata.json()).servers.find((one: { id: string }) => one.id === id);
-          if (!server || server.targetVersion !== version) response = Response.json({ status: 409, code: 'CONNECTION_VERSION_CHANGED', message: tr('연결 설정이 변경되었습니다. 이전 응답을 사용하지 않았습니다.') }, { status: 409 });
-        }
+          if (!server || server.targetVersion !== version) return Response.json({ status: 409, code: 'CONNECTION_VERSION_CHANGED', message: tr('연결 설정이 변경되었습니다. 이전 응답을 사용하지 않았습니다.') }, { status: 409 });
+          return null;
+        });
       }
       if (response.status === 409 || response.status === 428) {
         const body = await response.clone().json().catch(() => null);
