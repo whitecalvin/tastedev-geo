@@ -1,0 +1,10 @@
+{
+  "nativeExecutable": "artifacts\\release\\windows-x86_64\\tastegeo-server.exe",
+  "sha256": "eb0a07a3fa166e0ca38ca867d8a09dae599cdfb23c21014f4dfcdac74b6822f5",
+  "unchangedNativeSources": 122,
+  "priorTabEvidence": "resources/guides/tab-connections-20261026",
+  "priorBrowserCases": 16,
+  "note": "Previous Native and semantic results remain historical; Admin source changed and is reverified. Existing executable reused; no Native/package build.",
+  "resumedNativeSha256": "f453ae963861eb10215b19d0acba335362d8b000b57536ecb62f1537836d0f6f",
+  "resumedNativeVersion": "0.2.27 existing artifact from other release session"
+}

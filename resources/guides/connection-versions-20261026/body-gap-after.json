@@ -1,0 +1,14 @@
+{
+  "actual": {
+    "status": 409,
+    "bytes": 173
+  },
+  "held": {
+    "id": "7fc90346-4469-472f-b31f-40f7b913999f",
+    "status": 200,
+    "length": 3891,
+    "sha256": "3c0be842c19c871e089c81cd77be28ceba258f76f5350f32ef17913095930c2a"
+  },
+  "expected": "Old body must not be accepted after target change",
+  "pass": true
+}

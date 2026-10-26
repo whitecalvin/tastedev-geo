@@ -1,0 +1,23 @@
+{
+  "record": {
+    "id": "7a9cd0ad-220f-48e0-a16f-22c2ecee0c6e",
+    "serverId": "fc8c68ad-5c7b-4caa-a4ba-729249be8d05",
+    "config": {
+      "geometry": "point",
+      "workspace": "pub_2ae4ca1c",
+      "store": "postgis",
+      "layer": "features",
+      "schema": "public",
+      "table": "features"
+    },
+    "revision": 1,
+    "createdAt": "2026-10-26T02:00:28.616Z",
+    "steps": {
+      "workspace": {
+        "state": "done",
+        "status": 201
+      }
+    }
+  },
+  "currentVersion": "27d863c951de67865b74b63a8db79728555dfb09738d03c9d19b37801987f970"
+}

@@ -1,0 +1,23 @@
+{
+  "children": [
+    {
+      "name": "tunnel",
+      "pid": 72384
+    },
+    {
+      "name": "native-a",
+      "pid": 57248
+    },
+    {
+      "name": "native-b",
+      "pid": 68876
+    },
+    {
+      "name": "admin",
+      "pid": 81004
+    }
+  ],
+  "gatewayPid": 17884,
+  "buildId": "HkfyS3d9stG4xyG19JkYp",
+  "entrySha256": "4319feb935318f0c3e4d523bb5fdb62e41e1a09e1b2aef26e178c665c43fa231"
+}
