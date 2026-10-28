@@ -72,6 +72,37 @@
     "packageScript": "scripts/package-linux-release.sh",
     "rpmLicense": "GPL-2.0-or-later"
   },
+  "macos": {
+    "host": "192.168.0.182",
+    "user": "whitecalvin",
+    "packageFormats": [
+      "dmg"
+    ],
+    "minimumSystemVersion": "14.0",
+    "category": "public.app-category.developer-tools",
+    "binaries": [
+      {
+        "name": "tastegeo-server",
+        "bin": "tastegeo-server",
+        "package": "tastegeo-server"
+      }
+    ],
+    "launchMode": "terminal",
+    "frontend": {
+        "nodeVersion": "24.22.2",
+        "nodeSha256": "1f5ac075be50bed4780ea3be19a007fda95ea4d527d28d76d0b91de47d915115",
+      "root": "apps/admin",
+      "inputs": [
+          ".npmrc",
+        "apps/admin"
+      ],
+      "kind": "next-standalone",
+      "installRoot": "apps/admin",
+      "port": 6740,
+      "resourceName": "admin",
+      "entry": "server.js"
+    }
+  },
   "ssh": {
     "identityFileFromUserProfile": ".ssh/id_ed25519",
     "principal": "release@tastedev.net",

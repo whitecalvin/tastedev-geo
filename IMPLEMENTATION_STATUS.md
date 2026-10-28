@@ -3248,3 +3248,7 @@ represented as PASS.
 ## 공용 패키지 저장소 등록 연결 — 2026-10-29
 
 GEO의 별도 Linux postinst 재작성 뒤 공용 Append-PackageRepositoryHook.py를 호출하도록 연결했습니다. DEB 및 그 훅을 재사용하는 RPM에 적용하며 기존 서비스 초기화는 보존합니다. 공용 도구의 격리 스크립트 검사 대상이며 실제 패키지 생성·설치·운영 저장소 변경은 미실행입니다. 사용자용 next.md 25개 언어에 저장소 등록 변경을 추가했습니다. 공용 검증 정본: ../tools/resources/verification/package-repository-20261029/.
+
+## macOS DMG 및 Homebrew 배포 설정 — 2026-10-29
+
+macOS14+ arm64 서버·관리 웹 페이로드 준비와 Homebrew 게시 경로를 공용 도구에 연결했습니다. 기존 tastegeo-v 태그를 보존하며 실제 패키지 생성·설치·게시 검증은 미실행입니다. 사용자 빌드 대기 상태이며 공용 스크립트·모의 검사만 PASS입니다. 정본: ../tools/resources/verification/macos-expanded-20261029/.

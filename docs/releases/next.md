@@ -6,12 +6,16 @@
 
 ## 이번 판에서 달라진 것
 
+- macOS Apple Silicon용 DMG 설치 패키지와 Homebrew 배포 경로를 추가했습니다.
+
 - Linux 패키지를 설치하면 TASTEDEV 업데이트 저장소를 등록합니다. 기존 사용자 지정 저장소 설정은 보존합니다.
 
 - 브라우저를 다시 열어도 본인의 서버 발행 기록에서 입력과 작업 키를 복원할 수 있습니다. 이전 연결 대상의 기록은 조회 전용으로 구분하고, 응답 유실 후에는 같은 키로 결과를 확인해 발행을 이어갑니다.
 - 발행 저장 결과를 확인할 수 없을 때 미처리로 오인해 다시 실행하지 않도록 보호합니다. Admin에 복구 상태와 후속 조치를 표시하고, 원래 작업 키로 결과를 확인한 뒤 재개할 수 있습니다.
 
 ## What's new [en]
+
+- Added DMG packaging and Homebrew distribution for macOS Apple Silicon.
 
 - Linux packages register the TASTEDEV update repository during installation while preserving existing custom repository settings.
 
@@ -20,12 +24,16 @@
 
 ## What's new [ja]
 
+- macOS Apple Silicon 向けの DMG パッケージと Homebrew 配布経路を追加しました。
+
 - Linux パッケージのインストール時に TASTEDEV 更新リポジトリを登録し、既存のカスタム設定を保持します。
 
 - ブラウザーを開き直しても、自分のサーバー公開記録から入力と元の操作キーを復元できます。以前の接続先の記録は読み取り専用で区別し、応答喪失後も同じキーで結果を確認して再開できます。
 - 公開の保存結果を確認できない場合に未処理と誤認して再実行しないよう保護します。Adminに復旧状態と次の操作を表示し、元の操作キーで結果を確認してから再開できます。
 
 ## What's new [zh]
+
+- 新增 macOS Apple Silicon 的 DMG 打包和 Homebrew 分发支持。
 
 - 安装 Linux 软件包时会注册 TASTEDEV 更新仓库，并保留现有自定义仓库设置。
 
@@ -34,12 +42,16 @@
 
 ## What's new [zh-hant]
 
+- 新增 macOS Apple Silicon 的 DMG 打包與 Homebrew 發佈支援。
+
 - 安裝 Linux 套件時會註冊 TASTEDEV 更新儲存庫，並保留現有自訂儲存庫設定。
 
 - 重新開啟瀏覽器後，可從本人的伺服器發佈記錄復原輸入與原始操作鍵。先前連線目標的記錄以唯讀方式區分；回應遺失後可用相同鍵確認結果並繼續。
 - 無法確認發佈儲存結果時，不再誤判為未處理而重複執行。Admin 顯示復原狀態與後續操作，確認原始操作鍵的結果後可繼續。
 
 ## What's new [de]
+
+- DMG-Paketierung und Homebrew-Verteilung für macOS Apple Silicon hinzugefügt.
 
 - Linux-Pakete registrieren bei der Installation das TASTEDEV-Update-Repository und bewahren vorhandene benutzerdefinierte Repository-Einstellungen.
 
@@ -48,12 +60,16 @@
 
 ## What's new [es]
 
+- Se añadieron paquetes DMG y distribución mediante Homebrew para macOS Apple Silicon.
+
 - Los paquetes de Linux registran el repositorio de actualizaciones de TASTEDEV durante la instalación y conservan la configuración personalizada existente.
 
 - Al reabrir el navegador, puede recuperar las entradas y claves originales desde sus registros de publicación del servidor. Los destinos anteriores son de solo lectura y las respuestas perdidas se comprueban con la misma clave.
 - Un resultado de guardado ilegible ya no se considera una publicación sin procesar. Admin muestra el estado de recuperación y los pasos para continuar con la clave original.
 
 ## What's new [fr]
+
+- Ajout des paquets DMG et de la distribution Homebrew pour macOS Apple Silicon.
 
 - Les paquets Linux enregistrent le dépôt de mises à jour TASTEDEV à l’installation tout en conservant les paramètres personnalisés existants.
 
@@ -62,12 +78,16 @@
 
 ## What's new [it]
 
+- Aggiunti pacchetti DMG e distribuzione tramite Homebrew per macOS Apple Silicon.
+
 - I pacchetti Linux registrano il repository degli aggiornamenti TASTEDEV durante l’installazione, preservando le impostazioni personalizzate esistenti.
 
 - Riaprendo il browser, è possibile recuperare dati e chiavi originali dai propri registri di pubblicazione sul server. Le vecchie destinazioni sono di sola lettura e le risposte perse vengono verificate con la stessa chiave.
 - Un risultato di salvataggio illeggibile non viene più considerato una pubblicazione non eseguita. Admin mostra lo stato di recupero e i passaggi per riprendere con la chiave originale.
 
 ## What's new [pt]
+
+- Adicionados pacotes DMG e distribuição pelo Homebrew para macOS Apple Silicon.
 
 - Os pacotes Linux registam o repositório de atualizações TASTEDEV durante a instalação e preservam as definições personalizadas existentes.
 
@@ -76,12 +96,16 @@
 
 ## What's new [ru]
 
+- Добавлены пакеты DMG и распространение через Homebrew для macOS Apple Silicon.
+
 - Пакеты Linux регистрируют репозиторий обновлений TASTEDEV при установке, сохраняя существующие пользовательские настройки.
 
 - После повторного открытия браузера можно восстановить данные и исходные ключи из своих записей публикации на сервере. Записи прежних подключений доступны только для чтения, а потерянные ответы проверяются с тем же ключом.
 - Недоступный результат сохранения больше не считается невыполненной публикацией. Admin показывает состояние восстановления и дальнейшие действия для продолжения с исходным ключом.
 
 ## What's new [nl]
+
+- DMG-pakketten en Homebrew-distributie voor macOS Apple Silicon toegevoegd.
 
 - Linux-pakketten registreren de TASTEDEV-updaterepository tijdens de installatie en behouden bestaande aangepaste repository-instellingen.
 
@@ -90,12 +114,16 @@
 
 ## What's new [pl]
 
+- Dodano pakiety DMG i dystrybucję przez Homebrew dla macOS Apple Silicon.
+
 - Pakiety Linux rejestrują repozytorium aktualizacji TASTEDEV podczas instalacji, zachowując istniejące ustawienia niestandardowe.
 
 - Po ponownym otwarciu przeglądarki można odtworzyć dane i pierwotne klucze z własnych zapisów publikacji na serwerze. Poprzednie cele są tylko do odczytu, a utracone odpowiedzi sprawdzane są z tym samym kluczem.
 - Nieczytelny wynik zapisu nie jest już uznawany za niewykonaną publikację. Admin pokazuje stan odzyskiwania i kroki wznowienia z pierwotnym kluczem.
 
 ## What's new [uk]
+
+- Додано пакети DMG і розповсюдження через Homebrew для macOS Apple Silicon.
 
 - Пакети Linux реєструють репозиторій оновлень TASTEDEV під час установлення, зберігаючи наявні користувацькі налаштування.
 
@@ -104,12 +132,16 @@
 
 ## What's new [tr]
 
+- macOS Apple Silicon için DMG paketleme ve Homebrew dağıtımı eklendi.
+
 - Linux paketleri kurulum sırasında TASTEDEV güncelleme deposunu kaydeder ve mevcut özel depo ayarlarını korur.
 
 - Tarayıcı yeniden açıldığında girdiler ve özgün işlem anahtarları sunucudaki kendi yayımlama kayıtlarınızdan geri yüklenir. Önceki hedefler salt okunurdur; kayıp yanıtlar aynı anahtarla denetlenir.
 - Okunamayan kayıt sonucu artık işlenmemiş yayın sayılmaz. Admin, özgün anahtarla devam etmek için kurtarma durumunu ve sonraki adımları gösterir.
 
 ## What's new [cs]
+
+- Přidány balíčky DMG a distribuce přes Homebrew pro macOS Apple Silicon.
 
 - Balíčky Linux při instalaci registrují repozitář aktualizací TASTEDEV a zachovávají stávající vlastní nastavení.
 
@@ -118,12 +150,16 @@
 
 ## What's new [sv]
 
+- Lagt till DMG-paket och Homebrew-distribution för macOS Apple Silicon.
+
 - Linux-paket registrerar TASTEDEV:s uppdateringsförråd vid installationen och bevarar befintliga anpassade inställningar.
 
 - När webbläsaren öppnas igen kan indata och ursprungliga nycklar återställas från dina publiceringsposter på servern. Tidigare mål är skrivskyddade och förlorade svar kontrolleras med samma nyckel.
 - Ett oläsbart sparresultat räknas inte längre som en obearbetad publicering. Admin visar återställningsstatus och steg för att fortsätta med den ursprungliga nyckeln.
 
 ## What's new [da]
+
+- Tilføjet DMG-pakker og Homebrew-distribution til macOS Apple Silicon.
 
 - Linux-pakker registrerer TASTEDEV-opdateringsarkivet under installationen og bevarer eksisterende brugerdefinerede indstillinger.
 
@@ -132,12 +168,16 @@
 
 ## What's new [nb]
 
+- Lagt til DMG-pakker og Homebrew-distribusjon for macOS Apple Silicon.
+
 - Linux-pakker registrerer TASTEDEV-oppdateringsarkivet under installasjon og bevarer eksisterende egendefinerte innstillinger.
 
 - Når nettleseren åpnes igjen, kan inndata og opprinnelige nøkler gjenopprettes fra dine publiseringsposter på serveren. Tidligere mål er skrivebeskyttet, og tapte svar kontrolleres med samme nøkkel.
 - Et uleselig lagringsresultat regnes ikke lenger som en ubehandlet publisering. Admin viser gjenopprettingsstatus og trinn for å fortsette med den opprinnelige nøkkelen.
 
 ## What's new [fi]
+
+- Lisätty DMG-paketointi ja Homebrew-jakelu macOS Apple Siliconille.
 
 - Linux-paketit rekisteröivät TASTEDEV-päivitysvaraston asennuksen aikana ja säilyttävät nykyiset mukautetut asetukset.
 
@@ -146,12 +186,16 @@
 
 ## What's new [hu]
 
+- DMG-csomagolás és Homebrew-terjesztés hozzáadva macOS Apple Siliconhoz.
+
 - A Linux-csomagok telepítéskor regisztrálják a TASTEDEV frissítési tárolóját, és megőrzik a meglévő egyéni beállításokat.
 
 - A böngésző újranyitásakor a saját szerveroldali közzétételi rekordokból visszaállíthatók az adatok és az eredeti kulcsok. A korábbi célok csak olvashatók, az elveszett válaszok ugyanazzal a kulccsal ellenőrizhetők.
 - Az olvashatatlan mentési eredmény már nem jelent végre nem hajtott közzétételt. Az Admin megmutatja a helyreállítás állapotát és az eredeti kulccsal való folytatás lépéseit.
 
 ## What's new [ro]
+
+- Au fost adăugate pachete DMG și distribuția prin Homebrew pentru macOS Apple Silicon.
 
 - Pachetele Linux înregistrează depozitul de actualizări TASTEDEV în timpul instalării și păstrează setările personalizate existente.
 
@@ -160,6 +204,8 @@
 
 ## What's new [el]
 
+- Προστέθηκαν πακέτα DMG και διανομή μέσω Homebrew για macOS Apple Silicon.
+
 - Τα πακέτα Linux καταχωρίζουν το αποθετήριο ενημερώσεων TASTEDEV κατά την εγκατάσταση και διατηρούν τις υπάρχουσες προσαρμοσμένες ρυθμίσεις.
 
 - Μετά το άνοιγμα του προγράμματος περιήγησης, επαναφέρετε εισόδους και αρχικά κλειδιά από τις δικές σας εγγραφές δημοσίευσης στον διακομιστή. Οι προηγούμενοι στόχοι είναι μόνο για ανάγνωση και οι χαμένες απαντήσεις ελέγχονται με το ίδιο κλειδί.
@@ -167,12 +213,16 @@
 
 ## What's new [vi]
 
+- Đã bổ sung gói DMG và phân phối qua Homebrew cho macOS Apple Silicon.
+
 - Gói Linux đăng ký kho cập nhật TASTEDEV khi cài đặt và giữ nguyên cấu hình kho tùy chỉnh hiện có.
 
 - Sau khi mở lại trình duyệt, có thể khôi phục dữ liệu nhập và khóa thao tác ban đầu từ bản ghi xuất bản của mình trên máy chủ. Đích cũ chỉ cho phép xem; phản hồi bị mất được đối chiếu bằng cùng khóa.
 - Kết quả lưu không đọc được không còn bị coi là xuất bản chưa xử lý. Admin hiển thị trạng thái khôi phục và các bước tiếp tục bằng khóa ban đầu.
 
 ## What's new [id]
+
+- Menambahkan paket DMG dan distribusi Homebrew untuk macOS Apple Silicon.
 
 - Paket Linux mendaftarkan repositori pembaruan TASTEDEV saat instalasi sambil mempertahankan pengaturan repositori khusus yang ada.
 
