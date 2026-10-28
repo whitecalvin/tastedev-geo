@@ -1,0 +1,26 @@
+{
+  "status": "PASS",
+  "files": {
+    "audit.json": "af3ecd3eba014c7a11eedc779ff745c557a7ac744ddb26b80216164f585fdaee",
+    "browser-final-loss.mjs": "914ca528cc3a22cc6c58b38486669fc90a092597b97a5c907946037859e20f4d",
+    "browser-key-preservation.mjs": "b0c15c9036fdd23b4b327fead663bc547ecd5a5b708d09bddcdad713eda34070",
+    "browser-phase1.mjs": "a0617d557157449d880d2414052853a4d786df92c5767e07c10603a6f35fb992",
+    "browser-phase2.mjs": "ce4dd87fec68e26ff67e6b861612c68091dda90595199ca4ca59629e75bcbf0a",
+    "browser.json.gz": "c159729c5eb7e3c3bc1a28d7564c5169c6cdc1832fbbd5b9ae8de2740440e96b",
+    "checkpoint.json": "5e17697b5d4f629fe4db3d2ba866dd598b412ddb71d999a36345bc441c73f07b",
+    "db-audit.json": "432765fe30434043b686f268f594cbbd27ca4f3e86356d7fc3c1200b1325d7ab",
+    "gateway.jsonl": "61f91b9873e0fb3aea1d6de196166d2658c02851cbcf46d1843d2d4ca1cc5904",
+    "http.json.gz": "b646afad86d51b2de324d4dd771843884d1682284958f5d7903ba13d8726d087",
+    "http.mjs": "5761fdef919ca9876a83e19a6504f0c1fa6ddaf88365568dda6c10095fe2209b",
+    "input-manifest.json": "3c21f066ae44bb45896c0e3fd61561445bdea12b26f833161631c79ad661b8d8",
+    "logs.zip": "94a1aa4fe1b4cc081456696843ac3ea7d56116a51f9c85a75a86e1a324f2584a",
+    "postgis.mjs": "42b6e4087ad9883eb5f46b55a7041766b202dffb8bcd0d96887e083b495d94e5",
+    "processes-first-candidate.json": "d3d74645a48177726e52db0c40434b29173087d2c691abefccab76e210e305af",
+    "processes.json": "f0fd178da4343da1469f15f0f4325811e772b30e7e08850f36d2e7fbca21d96b",
+    "publication-records.json": "29a352611ffe2504d2cbb819df651e4e5540ec6a27f48031d7a43759abb772d3",
+    "RESULT.ko.md": "a9285a4d7c369402244ac9e7aa02dfa4808f52345f5895175fee5709574e60b9",
+    "RUN.ko.md": "e174a58d914a2c79e544c8a8851367ee259b53d8dd2d2f4625f775e4cc86d5f8",
+    "runtime.mjs": "5f0992fb1805b15b949de06b4e09d3258299e42f53e639aec495889345417024",
+    "screenshots.zip": "c76f89fc6cec8c071978cb047e542bce711872ef703f85d9ab18ff159ab94528"
+  }
+}

@@ -1,0 +1,625 @@
+[
+  {
+    "fileSha256": "f997d45d281a1a8810378c1702f3f88dd1f42f93b414698e7bd46f69bbca5eb3",
+    "id": "08216cae-813f-40d4-a380-d0fd68bf0df2",
+    "serverId": "8495d883-5580-480c-81ce-fdb10f5a048c",
+    "config": {
+      "geometry": "point",
+      "workspace": "p_facee4d3_target2",
+      "store": "pg",
+      "layer": "points",
+      "schema": "qa_publish",
+      "table": "points"
+    },
+    "revision": 2,
+    "createdAt": "2026-10-28T11:21:13.777Z",
+    "steps": {
+      "workspace": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "09206a1d6c8217c627a25fede3025304bbedca52ded93dcf41474750364fc997",
+        "operationKey": "fe749646-8924-439b-a9fa-ec8cd1ad9868"
+      },
+      "datastore": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "c2f01fd9a6bbeed45a65eec5460f3c6d3a2b0ab761cdb80c2a045c60432819c1",
+        "etag": "\"735e60fa17400e74b462ac2872bf3e8c9a42b111e618477a289a43b0c7c55467\"",
+        "operationKey": "a9241a71-e1d7-4f87-a613-f70bf9506c4a"
+      }
+    }
+  },
+  {
+    "fileSha256": "4339e0e1caf70c00ff9587c41a35fb9bfb36b5c46787e6dd8bdc046a610572bb",
+    "id": "0a88af6f-d426-4e8f-8a90-ffc219696a2a",
+    "serverId": "c21ccc14-6634-4b3f-994f-ef079f634213",
+    "config": {
+      "geometry": "point",
+      "workspace": "p_facee4d3_target5",
+      "store": "pg",
+      "layer": "points",
+      "schema": "qa_publish",
+      "table": "points"
+    },
+    "revision": 5,
+    "createdAt": "2026-10-28T11:21:14.839Z",
+    "steps": {
+      "workspace": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "d68c26ab15f8797008a4064d144da65584e6dfeeafb797bbf30d4ae804a29f28",
+        "operationKey": "5c16f67e-26ae-4020-a443-92c28f22c21e"
+      },
+      "datastore": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "aaf276141cc24e2392f256da3c410666e7b3667e445c2a62c284b39f3a2baf49",
+        "etag": "\"ebeb4697b9ea8298bf18da8bc18250ce3342c0821942a732342c5953faed10fb\"",
+        "operationKey": "e075cfb7-fce0-4de5-96e2-1433af1738e1"
+      },
+      "featuretype": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "67622a3e4381167cc6e5cbb7456dc13db1c965ce2ff0437a05f1fd23e242e7c8",
+        "operationKey": "602b70a7-41d9-4f50-97de-fdc2b2891de6"
+      },
+      "style": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "17a94baf8ab6e966318c125d17b71d612b159cab889dfbf64e77738b0e1ed4bb",
+        "operationKey": "0e23f8d8-dd99-4265-9604-732fbfbe10ee"
+      },
+      "apply": {
+        "state": "done",
+        "status": 200,
+        "snapshot": "75a54086fabbdd43888bbe648102e1b5d5b35ec87787dd1d05484c30fffae768",
+        "etag": "\"7c5a35b53c54648b8988ff53099dbc8c7ee5c6210c7cb3e23e476d00f699fa90\"",
+        "operationKey": "b0a90854-8763-48b4-ae48-22f3decd19d6",
+        "operationEtag": "\"a0763719b147a651795b70a611b8aa59b886fd4381b53f4096518235476a5507\""
+      }
+    },
+    "layerSnapshot": "75a54086fabbdd43888bbe648102e1b5d5b35ec87787dd1d05484c30fffae768"
+  },
+  {
+    "fileSha256": "a3ee6f1476a2f9422d030594a0ed2f71dcacd7518de552be9f21f24836752287",
+    "id": "0cc63b07-de83-4c7e-80d3-b952de6a994e",
+    "serverId": "f9a34414-c3b3-466a-8635-8bad9de0f7ec",
+    "config": {
+      "geometry": "point",
+      "workspace": "p_facee4d3_loss2",
+      "store": "pg",
+      "layer": "points",
+      "schema": "qa_publish",
+      "table": "points"
+    },
+    "revision": 7,
+    "createdAt": "2026-10-28T11:21:15.961Z",
+    "steps": {
+      "workspace": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "b1aa272fe12818fd17ca6acb4ecbd124ca86211d71ed448d83580fabf7a31495",
+        "operationKey": "a41b180c-eb84-4bd7-b372-0bea8f5c6b2b"
+      },
+      "datastore": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "3b9312f9298b746d8619d502c5334d86fecc48ebe255ff7fb026d075284c238c",
+        "etag": "\"55a39cedbcca44598922dae98db4074858ceb0809c7eadf266cd9d43f6275f06\"",
+        "operationKey": "51051ea7-7b25-4121-bd99-89ec91e23377"
+      },
+      "featuretype": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "5a8b2361f78c59906f94b450b2c8716405dc5f90b000241c6f62d610deacf01b",
+        "operationKey": "c50f9cfb-2830-4815-b880-f8b6382852a6"
+      },
+      "style": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "17a94baf8ab6e966318c125d17b71d612b159cab889dfbf64e77738b0e1ed4bb",
+        "operationKey": "9824bf61-c9f8-4263-8d56-847370972e0b"
+      },
+      "apply": {
+        "state": "done",
+        "status": 200,
+        "snapshot": "3e6b5e9abfd27b8fee322a7546d954895bc14b0169962e93f47bbbfc655ba3aa",
+        "etag": "\"d8c5fabd944f905111e16420a348a6f90b4885c786312572ba375ee9f505f3bf\"",
+        "operationKey": "2895a272-29f3-4b39-b566-d8437ac5f379",
+        "operationEtag": "\"d03a370deeb67249c4af5aac79562141ab7e3c993c0b62347a80d3cc7c90a975\""
+      },
+      "verify": {
+        "state": "done",
+        "status": 200,
+        "message": "피처 1개 조회. 지도 범위 126,36,128,38 (EPSG:4326)."
+      }
+    },
+    "layerSnapshot": "3e6b5e9abfd27b8fee322a7546d954895bc14b0169962e93f47bbbfc655ba3aa"
+  },
+  {
+    "fileSha256": "e310c8303af6dd9427b5757b481748169e3341477c22a1c8bee30a7cb2ff8598",
+    "id": "0e96a53f-c69d-4c04-9235-fa5280730ab7",
+    "serverId": "f9a34414-c3b3-466a-8635-8bad9de0f7ec",
+    "config": {
+      "geometry": "point",
+      "workspace": "p_facee4d3_loss1",
+      "store": "pg",
+      "layer": "points",
+      "schema": "qa_publish",
+      "table": "points"
+    },
+    "revision": 3,
+    "createdAt": "2026-10-28T11:21:15.666Z",
+    "steps": {
+      "workspace": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "4a4f8faf8766a8b747a49f428f680d5be6278cd7c2932cdef4d181bd541f3322",
+        "operationKey": "37d7b8fd-5f34-4101-a87e-f776bbccf93c"
+      },
+      "datastore": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "2e023b1d35eba90864c87a82fb41fcb962f565f36a7cae3f8e05c6e8bdd1ea38",
+        "etag": "\"4eb95f7b785a60e14687b59df0171d6797930f85ad09c90da998e5f2b88c6add\"",
+        "operationKey": "d059724c-5c4d-4a6d-8807-a2b24261ccf7"
+      }
+    }
+  },
+  {
+    "fileSha256": "3ec7988cf0f93f47149116ea21259b2fdb982ade87d56fdde5ca0a14b101175e",
+    "id": "52a4074a-e5f1-4c27-9eda-2dfd817b5fc8",
+    "serverId": "89fc9b5a-17cb-4f0e-95d9-525a238eaa2d",
+    "config": {
+      "geometry": "point",
+      "workspace": "p_facee4d3_target0",
+      "store": "pg",
+      "layer": "points",
+      "schema": "qa_publish",
+      "table": "points"
+    },
+    "revision": 0,
+    "createdAt": "2026-10-28T11:21:13.543Z",
+    "steps": {}
+  },
+  {
+    "fileSha256": "f413284f22f110a14b49d1c9a3bedb94dadf0aaff5d7011866b1e64aa2d0b0b6",
+    "id": "62852e59-e4e8-41f3-8f34-4b2134960160",
+    "serverId": "f9a34414-c3b3-466a-8635-8bad9de0f7ec",
+    "config": {
+      "geometry": "point",
+      "workspace": "p_facee4d3_missing",
+      "store": "pg",
+      "layer": "points",
+      "schema": "qa_publish",
+      "table": "points"
+    },
+    "revision": 2,
+    "createdAt": "2026-10-28T11:21:17.493Z",
+    "steps": {
+      "workspace": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "f7912880904423f59f68dbf97bb9252a4067925b17894a5bf2d804f87b410a81",
+        "operationKey": "2c35e2af-d1f6-493f-b655-b36d3f5ac9b9"
+      }
+    }
+  },
+  {
+    "fileSha256": "6ae479fba17b9daf11b77dd6eaa795703e7256624edd3c34e1bd8ba484ac5097",
+    "id": "62dc187e-978a-43dc-86e7-40982b11147e",
+    "serverId": "f9a34414-c3b3-466a-8635-8bad9de0f7ec",
+    "config": {
+      "geometry": "point",
+      "workspace": "p_facee4d3_concurrent",
+      "store": "pg",
+      "layer": "points",
+      "schema": "qa_publish",
+      "table": "points"
+    },
+    "revision": 2,
+    "createdAt": "2026-10-28T11:21:17.691Z",
+    "steps": {
+      "workspace": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "5d1dc4ea7db1171159d955e0aeb086d3cccddba7def168b2539234ec8babd55e",
+        "operationKey": "a17bf8e9-0caa-40ff-a211-c063cff693ad"
+      }
+    }
+  },
+  {
+    "fileSha256": "250b4bc3475211b1006a27f62ac7c7727b2141c9b3763aedc8adeb14296b0bdf",
+    "id": "679234cf-34d9-46ec-b204-2f38fd94d1fc",
+    "serverId": "f9a34414-c3b3-466a-8635-8bad9de0f7ec",
+    "config": {
+      "geometry": "point",
+      "workspace": "p_facee4d3_full",
+      "store": "pg",
+      "layer": "points",
+      "schema": "qa_publish",
+      "table": "points"
+    },
+    "revision": 6,
+    "createdAt": "2026-10-28T11:21:12.982Z",
+    "steps": {
+      "workspace": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "839e1306e8cdbd03004119210a34e6446f77d612e228baf73f808109fa6fab24",
+        "operationKey": "ac627dc3-e2c0-4f48-8f16-92ceae0b08d0"
+      },
+      "datastore": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "484b90a5f160511850637550082001fa75b6592e06bb067a8fbac0dd6e33b196",
+        "etag": "\"688bec44b8a566c61607c92e7fe0f7a3cffc74d3ce34fcda5c1715f6575dfa5e\"",
+        "operationKey": "6a69d4f7-ac4c-4bea-8f3f-48be38b0ae73"
+      },
+      "featuretype": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "d7ec77dc9fa035ee50d610e8ba0b7ca5d0cf1570cfe34b291f92626ae01386f7",
+        "operationKey": "f33ed0a8-aa08-42ec-a4d3-a23cad78fede"
+      },
+      "style": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "17a94baf8ab6e966318c125d17b71d612b159cab889dfbf64e77738b0e1ed4bb",
+        "operationKey": "c84771aa-0d94-4c58-80a1-bd26734900df"
+      },
+      "apply": {
+        "state": "done",
+        "status": 200,
+        "snapshot": "a60bf1e8b70a878f52fae67f62347acc46a7b53adb18920ddaf4a9345992260f",
+        "etag": "\"94378cd6962ec04bc5e3e0193aac90aadfd1390165301fcd07a25de900e450a1\"",
+        "operationKey": "7e577ac6-6d52-4b09-bf78-33e1e5affc71",
+        "operationEtag": "\"11f7c415291efc2eac6286973bf8a1459d42e73932d0309cd71fd750824fc5ab\""
+      },
+      "verify": {
+        "state": "done",
+        "status": 200,
+        "message": "피처 1개 조회. 지도 범위 126,36,128,38 (EPSG:4326)."
+      }
+    },
+    "layerSnapshot": "a60bf1e8b70a878f52fae67f62347acc46a7b53adb18920ddaf4a9345992260f"
+  },
+  {
+    "fileSha256": "465705c33f52110073167239d164378a563d6ae3b8440860643f088a9289dc46",
+    "id": "67b8ee90-4346-4c3f-abf5-d74e848f500b",
+    "serverId": "8128d51c-e231-47db-a0fa-b275098bf40e",
+    "config": {
+      "geometry": "point",
+      "workspace": "p_facee4d3_target1",
+      "store": "pg",
+      "layer": "points",
+      "schema": "qa_publish",
+      "table": "points"
+    },
+    "revision": 1,
+    "createdAt": "2026-10-28T11:21:13.628Z",
+    "steps": {
+      "workspace": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "52b3f55e4e5384770b0f54715546363f7532d2ee7cec6b8514aea1426fbc3fe1",
+        "operationKey": "04c8dc3c-eea0-4621-8333-966be9d0a5a0"
+      }
+    }
+  },
+  {
+    "fileSha256": "4af5b766615a656a3d3ed27249b161f91b2a954292b3b009014c40c8dbdb4c3c",
+    "id": "6be40a6f-a29d-48fe-b8d2-10290103e1e1",
+    "serverId": "695488d7-07f5-466b-a943-c24df0fc89ff",
+    "config": {
+      "geometry": "point",
+      "workspace": "p_facee4d3_target4",
+      "store": "pg",
+      "layer": "points",
+      "schema": "qa_publish",
+      "table": "points"
+    },
+    "revision": 4,
+    "createdAt": "2026-10-28T11:21:14.425Z",
+    "steps": {
+      "workspace": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "018cc54ba847cf90d14143d0739a18f455cfabdda735e0a5ab5e4ae3a084847d",
+        "operationKey": "fe41db8b-2229-4aa5-b326-23b7e24357a3"
+      },
+      "datastore": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "2a476263db467c6b1b98dfa0405919dac3c29267b15b74b9d73c9f9003d0caaf",
+        "etag": "\"95242bea3baf4a63c9421890941250eed9126137cba3b04b1688ad835359e51f\"",
+        "operationKey": "07befdd3-d4f5-44db-b136-6ce43e6e83fe"
+      },
+      "featuretype": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "079377f89862d2f8d0c6099a78dedc1153fe2acecdf306c522748b148b761fd3",
+        "operationKey": "7577719c-cabe-4dae-915a-715b7609f064"
+      },
+      "style": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "17a94baf8ab6e966318c125d17b71d612b159cab889dfbf64e77738b0e1ed4bb",
+        "operationKey": "1fdb1f41-f97e-4019-8fec-668b174ba7c7"
+      }
+    },
+    "layerSnapshot": "fa63a3d6f2734fbeb69a12955fdc32f4b477e60cfa77a740a41b62a3ac503c98"
+  },
+  {
+    "fileSha256": "e6bd5d876657784314c5f704a0c6c81590a85ca02b18786fe4560f1424aefa36",
+    "id": "77611efe-2390-421f-8735-769cac926693",
+    "serverId": "f9a34414-c3b3-466a-8635-8bad9de0f7ec",
+    "config": {
+      "geometry": "point",
+      "workspace": "p_facee4d3_admincrash",
+      "store": "pg",
+      "layer": "points",
+      "schema": "qa_publish",
+      "table": "points"
+    },
+    "revision": 8,
+    "createdAt": "2026-10-28T11:21:17.996Z",
+    "steps": {
+      "workspace": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "75cb9d27beef3f93c0d82833cc56a5a74062a3c170a2539f390fdcf786d1ffbb",
+        "operationKey": "ba6aee4e-5ac7-472d-8968-1d05c935dea5"
+      },
+      "datastore": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "bf709d285e1c3300938f72c8baa9ab202c0201bf1fcd8aa7b5b3a4317d096a52",
+        "etag": "\"1d3114c82c41ff341670f80006a58b94a9b3ebc73b01e2e2d2a5f197d0bf95c8\"",
+        "operationKey": "e83613d0-ad84-4995-8810-ef0fd30a4096"
+      },
+      "featuretype": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "cb5e7878ad948bdfccd0e04b9eaac0f764a13b117799ae2e1adee76dc23a3366",
+        "operationKey": "98846666-bebb-4303-b496-0c243dda0acf"
+      },
+      "style": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "17a94baf8ab6e966318c125d17b71d612b159cab889dfbf64e77738b0e1ed4bb",
+        "operationKey": "05f2f8ae-4025-4e48-8ad1-6ff1504afd28"
+      },
+      "apply": {
+        "state": "done",
+        "status": 200,
+        "snapshot": "14797bfde7ab77d274e12f5282e9a34e7a20ec4dc05938631aee1c97d6702bfa",
+        "etag": "\"6a898951a6554fc4dab10e8c697813e5b335227bb6908dbcf157f4bbb1a59d14\"",
+        "operationKey": "c91095b4-01d1-44fe-b35b-f128c355470d",
+        "operationEtag": "\"763206e7b4e519e716d270a4ccd60a6f7e9c3d9761f7ed3f203ee5e3b97e56f5\""
+      },
+      "verify": {
+        "state": "done",
+        "status": 200,
+        "message": "피처 1개 조회. 지도 범위 126,36,128,38 (EPSG:4326)."
+      }
+    },
+    "lockRecoveries": 1,
+    "layerSnapshot": "14797bfde7ab77d274e12f5282e9a34e7a20ec4dc05938631aee1c97d6702bfa"
+  },
+  {
+    "fileSha256": "65f57cd78624ba7f9e8a341328d53798a0815b8351957d5c62cbe1344d61b4c1",
+    "id": "959c8f31-f19f-4b49-a6cd-0a22a2d2ab1c",
+    "serverId": "6b098e40-87f4-4f61-82bf-e5cb8fa5e785",
+    "config": {
+      "geometry": "point",
+      "workspace": "p_facee4d3_target3",
+      "store": "pg",
+      "layer": "points",
+      "schema": "qa_publish",
+      "table": "points"
+    },
+    "revision": 3,
+    "createdAt": "2026-10-28T11:21:14.004Z",
+    "steps": {
+      "workspace": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "6172b3ecf8b9907e7080435cc8e9cd95715412d8b7ce6c2212f590d87d75417b",
+        "operationKey": "91fbf169-b229-456d-b84c-ad7da31dd1f9"
+      },
+      "datastore": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "a305c55798c8a6bdb78fef654602c678e999a9be326efae8175369197e19b542",
+        "etag": "\"61b9259825cf26f3c33afdef82541d5548b99aac99fd3461df8d1efa266dc9fa\"",
+        "operationKey": "e6013c70-138c-452c-baef-ed79af355577"
+      },
+      "featuretype": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "762056099eba723b072394fb21ab60bd1695c156eb4297b0067fab988b7e20d3",
+        "operationKey": "ff34b76e-c4a4-42df-bfcc-a4962bbad0fd"
+      }
+    },
+    "layerSnapshot": "9d5e3ed910dde37e3bb64fdec44a8afd68216aaa2f2f5c124f79599c5eb3d9bb"
+  },
+  {
+    "fileSha256": "9fe2696de200b0344c0ce596b8f4eaf234ea59cc04e097381dc6aa522254e5a7",
+    "id": "ad6bfd9f-5c9d-422e-a635-eecf16f47ca6",
+    "serverId": "f9a34414-c3b3-466a-8635-8bad9de0f7ec",
+    "config": {
+      "geometry": "point",
+      "workspace": "p_facee4d3_nativecrash",
+      "store": "pg",
+      "layer": "points",
+      "schema": "qa_publish",
+      "table": "points"
+    },
+    "revision": 7,
+    "createdAt": "2026-10-28T11:21:19.874Z",
+    "steps": {
+      "workspace": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "acf6c0bbac3ee4999835205cdedacc6fd0a8d6563f9a39b21923289ed7e45af5",
+        "operationKey": "5727a498-8e49-402e-9207-bf31b2a45369"
+      },
+      "datastore": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "286b0b25cd320fc3212a1eadc70ac333500cecff014d3671d78e7ee0a2b850fc",
+        "etag": "\"9c5df2a30637528039c12503269eae2dc97c49b24e7a181ae16daea85c8bbc5e\"",
+        "operationKey": "20135bcd-8cbd-43fc-8649-b03e5e2247a9"
+      },
+      "featuretype": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "607c303a26384c4f8f2bafe45a8bb5c4da95121b78dbc707acb4c73840696e08",
+        "operationKey": "1632f4e0-4a49-48f4-8992-0a14f4f6ccdd"
+      },
+      "style": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "17a94baf8ab6e966318c125d17b71d612b159cab889dfbf64e77738b0e1ed4bb",
+        "operationKey": "034697d6-fa64-4930-bf4e-b76194486752"
+      },
+      "apply": {
+        "state": "done",
+        "status": 200,
+        "snapshot": "7ed900f816f73f554bbf84d04af506ac79d162948c8c42c3ae86a70dfc0d5978",
+        "etag": "\"4cbb408ed011a092528c941dee2ffb0adc8400b4010e97ad965d03364c43c223\"",
+        "operationKey": "944344d7-35ee-4f13-9bef-63083ddeab9d",
+        "operationEtag": "\"3bb2cb503de35ee65ce03ed14e3b1e5a6387b2a1480abfbab73ebbc42415ef87\""
+      },
+      "verify": {
+        "state": "done",
+        "status": 200,
+        "message": "피처 1개 조회. 지도 범위 126,36,128,38 (EPSG:4326)."
+      }
+    },
+    "layerSnapshot": "7ed900f816f73f554bbf84d04af506ac79d162948c8c42c3ae86a70dfc0d5978"
+  },
+  {
+    "fileSha256": "bef3014d5d42ff6e96db2e722105fab626d14d75f34070323ba263003ab2c74c",
+    "id": "c9033f87-22e2-4281-af7a-ee968cbeb622",
+    "serverId": "f9a34414-c3b3-466a-8635-8bad9de0f7ec",
+    "config": {
+      "geometry": "point",
+      "workspace": "p_facee4d3_loss3",
+      "store": "pg",
+      "layer": "points",
+      "schema": "qa_publish",
+      "table": "points"
+    },
+    "revision": 5,
+    "createdAt": "2026-10-28T11:21:16.353Z",
+    "steps": {
+      "workspace": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "41d369f1363d65e0be988bbe3af91c032fc3b2815b84083fc53837f957f93954",
+        "operationKey": "5f52f74c-d83b-4f19-8f26-2b2ae50e836b"
+      },
+      "datastore": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "ffb74c6ff93d3e78e5ee6ee4a34a85d7301e9f5ec4ecb252ee019682037c5ddc",
+        "etag": "\"109bd298e3814c6130427f65d08c9ce17167cd7a0f3a6e4bb832340416a2a26a\"",
+        "operationKey": "3fbfc812-f3d1-4491-84ec-aa26b31acf34"
+      },
+      "featuretype": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "d7f6d6686d316a9fc3fc7c8ef5ab18c676e812904ac5a09bd7f7220a58e992c5",
+        "operationKey": "dd9bab21-087d-4b2e-b59a-5b867a97fb54"
+      },
+      "style": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "17a94baf8ab6e966318c125d17b71d612b159cab889dfbf64e77738b0e1ed4bb",
+        "operationKey": "ec000c28-2967-4fa2-800f-5459afef0e1e"
+      }
+    },
+    "layerSnapshot": "682beb8bb19ea4ee16948af6d4f633ec5948e7c4288d1904e8fe0882f3f66bc4"
+  },
+  {
+    "fileSha256": "d2a6d4581f728962f1bcf88d17e95bf7d78697528509607b1f2fa1266d52a1cf",
+    "id": "cdbbdba6-65d2-45e2-9ee9-0f81c2e06a09",
+    "serverId": "f9a34414-c3b3-466a-8635-8bad9de0f7ec",
+    "config": {
+      "geometry": "point",
+      "workspace": "p_facee4d3_loss0",
+      "store": "pg",
+      "layer": "points",
+      "schema": "qa_publish",
+      "table": "points"
+    },
+    "revision": 2,
+    "createdAt": "2026-10-28T11:21:15.475Z",
+    "steps": {
+      "workspace": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "649de5e61cb3ed609b3f146b79d7b5ea41ee4add39af393b3430742c94dc1683",
+        "operationKey": "b0713ec6-40ad-4ab5-b78e-8e8fa4070d4b"
+      }
+    }
+  },
+  {
+    "fileSha256": "6fdc910f00b44e1ff0f1ae1ef58cc4b6af47bdcbcacb5dbc985a75edafe63577",
+    "id": "e75a7001-d5a0-4a99-9a06-7fac8e7ede10",
+    "serverId": "f9a34414-c3b3-466a-8635-8bad9de0f7ec",
+    "config": {
+      "geometry": "point",
+      "workspace": "p_facee4d3_loss4",
+      "store": "pg",
+      "layer": "points",
+      "schema": "qa_publish",
+      "table": "points"
+    },
+    "revision": 7,
+    "createdAt": "2026-10-28T11:21:16.862Z",
+    "steps": {
+      "workspace": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "1c6a25966002ee656b2400063c5f6c7d2638a980a5737dad2580a84d514adf97",
+        "operationKey": "692c6b6d-80b6-4176-9550-e4c2aba51ef4"
+      },
+      "datastore": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "df8b22b1494fc4c1cd082b4c479b0a4649d10e92d45eeaf444e1c046ded0b02a",
+        "etag": "\"a86246a4f6ee46f4c4e64c98ce57bbde84c64e8ce2f5b09f82045e635e8bf86f\"",
+        "operationKey": "a5f245b8-6ff6-4a0a-93a2-2a2429052ef5"
+      },
+      "featuretype": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "7b57ae3a8f667b71fb2949ce44a3efddf0fb6da2349f1c7baeba1625ccb4f5e9",
+        "operationKey": "24068505-a3e2-47e2-99f8-4c9a6531aa0e"
+      },
+      "style": {
+        "state": "done",
+        "status": 201,
+        "snapshot": "17a94baf8ab6e966318c125d17b71d612b159cab889dfbf64e77738b0e1ed4bb",
+        "operationKey": "68e04aad-39a9-4015-91b0-0b12cef8f1b2"
+      },
+      "apply": {
+        "state": "done",
+        "status": 200,
+        "snapshot": "9e04885f68190e087b78d89b7e3924e889917569a926a6c6111846561c3a5445",
+        "etag": "\"e30cd5881946b956b4fee8956e34afe395906b0f226c93375e5fb06f7b8bd810\"",
+        "operationKey": "7b9d0a13-a486-4e6d-a731-7ef5242227bc",
+        "operationEtag": "\"1b0427b6c022f764fc5241ed3fb42a14b6b95a2c2fd6f059cb85b998bfc4e300\""
+      },
+      "verify": {
+        "state": "done",
+        "status": 200,
+        "message": "피처 1개 조회. 지도 범위 126,36,128,38 (EPSG:4326)."
+      }
+    },
+    "layerSnapshot": "9e04885f68190e087b78d89b7e3924e889917569a926a6c6111846561c3a5445"
+  }
+]

@@ -1,0 +1,19 @@
+{
+  "children": [
+    {
+      "name": "native-a",
+      "pid": 39468
+    },
+    {
+      "name": "native-b",
+      "pid": 4304
+    },
+    {
+      "name": "admin",
+      "pid": 34704
+    }
+  ],
+  "gatewayPid": 57100,
+  "buildId": "JZ_qlOpQo44LM1Unog4v-",
+  "nativeSha256": "f453ae963861eb10215b19d0acba335362d8b000b57536ecb62f1537836d0f6f"
+}
