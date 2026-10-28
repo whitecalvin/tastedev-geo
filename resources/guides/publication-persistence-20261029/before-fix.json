@@ -1,0 +1,7 @@
+{
+  "created": 201,
+  "unreadableStateLookup": 404,
+  "expected": "503; corrupt state cannot prove absence",
+  "reproduced": true,
+  "originalStateSha256": "459d1bf655e174a1cd26d1893b15fe5e75c77a5e28d48c51c320e8e7b392d058"
+}

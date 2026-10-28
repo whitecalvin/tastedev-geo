@@ -11,6 +11,7 @@ import { buttonClass, inputClass, labelClass, primaryButtonClass } from '@/lib/u
 import { roleAtLeast, type Role } from '@/lib/auth/roles';
 import { nextPublicationStep, publicationConfig, publicationLabels, publicationRequest, publicationSteps, type PublicationConfig, type PublicationRecord } from '@/lib/help/publication';
 import { archivePublicationProgress, readPublicationHistory, publicationProgress, publicationProgressKey, publicationServerProgress, type PublicationProgress } from '@/lib/help/publication-progress';
+import type { PublicationRecovery } from '@/lib/help/publication-recovery';
 
 type RecordView = Omit<PublicationRecord, 'owner' | 'target'> & { targetChanged?: boolean };
 const fields = { workspace: '발행 워크스페이스', store: 'PostGIS 저장소 이름', layer: '발행 레이어 이름', schema: 'DB 스키마', table: 'DB 테이블' };
@@ -30,6 +31,7 @@ function PublicationPanel({ role, samples, serverId }: { role: Role; samples: bo
   const [confirmed, setConfirmed] = useState(false), [busy, setBusy] = useState(false), [needsRead, setNeedsRead] = useState(false);
   const [error, setError] = useState(''), [restored, setRestored] = useState(false), [currentLayer, setCurrentLayer] = useState(''), [image, setImage] = useState('');
   const [results, setResults] = useState<Record<string, { status: number; found: boolean }>>({});
+  const [recovery, setRecovery] = useState<PublicationRecovery | null>(null);
   const controller = useRef<AbortController | null>(null);
   const [history, setHistory] = useState<PublicationProgress[]>([]);
   useEffect(() => { try { const rows = readPublicationHistory(sessionStorage, owner, serverId); queueMicrotask(() => setHistory(rows)); } catch { queueMicrotask(() => setError('이전 진행 기록을 확인할 수 없습니다. 원본을 보존했습니다.')); } }, [owner, serverId]);
@@ -45,7 +47,7 @@ function PublicationPanel({ role, samples, serverId }: { role: Role; samples: bo
   const load = useCallback(async (id?: string) => {
     if (!serverId) return;
     const current = new AbortController(); controller.current?.abort(); controller.current = current;
-    setBusy(true); setConfirmed(false); setError('');
+    setBusy(true); setConfirmed(false); setError(''); setRecovery(null);
     try {
       if (!await check()) return;
       let response = await fetch(`/api/help/publication${id ? `?id=${encodeURIComponent(id)}` : ''}`, { headers: headers(), cache: 'no-store', signal: current.signal });
@@ -72,9 +74,10 @@ function PublicationPanel({ role, samples, serverId }: { role: Role; samples: bo
       }
       const binding = recovered.targetRevision;
       const changed = body.targetChanged === true || !!binding && binding !== body.targetRevision;
-      setTarget(body.targetRevision); setTargetChanged(changed); setNeedsRead(changed);
+      setTarget(body.targetRevision); setTargetChanged(changed); setNeedsRead(changed || body.recovery?.blocked === true);
       persist(recovered);
       if (changed) { setRecord(body.record ?? null); setRecords([]); setResults({}); setCurrentLayer(''); setImage(''); setError('연결 설정이 바뀌었습니다. 이전 진행을 다른 대상으로 이어가지 않습니다.'); return; }
+      setRecovery(body.recovery ?? null);
       setRecord(loadedId ? body.record : null); setRecords(body.records ?? []); setCurrentLayer(body.currentLayer ?? ''); setResults(body.operationResults ?? {}); setImage('');
     } catch (caught) { if (!current.signal.aborted) { setNeedsRead(true); setError(caught instanceof Error ? caught.message : '기록을 조회하지 못했습니다.'); } }
     finally { if (controller.current === current) setBusy(false); }
@@ -91,6 +94,7 @@ function PublicationPanel({ role, samples, serverId }: { role: Role; samples: bo
   const permitted = roleAtLeast(role, 'editor');
   const execute = async (action: 'create' | 'next' | 'refresh-layer') => {
     if (busy || !confirmed || !target || targetChanged || needsRead || !await check()) return;
+    setRecovery(null);
     let intent = progress;
     if (action === 'create') {
       try { publicationConfig(progress.config); } catch (caught) { setError(caught instanceof Error ? caught.message : '입력을 확인하세요.'); return; }
@@ -151,6 +155,7 @@ function PublicationPanel({ role, samples, serverId }: { role: Role; samples: bo
           <p className="break-all font-mono text-xs" data-testid="publication-id">{record.id} · 버전 {record.revision} · {record.config.workspace}:{record.config.layer}</p>
           {record.lockRecoveries ? <p>중단된 실행 잠금 복구: {record.lockRecoveries}회</p> : null}
           <ol className="space-y-1" aria-label="발행 진행 상태">{publicationSteps.map(step => <li key={step}>{publicationLabels[step]}: <strong>{record.steps[step]?.state ?? '대기'}</strong>{record.steps[step]?.message ? <span className="ml-2 text-muted">{record.steps[step]?.message}</span> : null}{results[step] ? <span> · 서버 결과 {results[step].found ? '확인됨' : `미확정(HTTP ${results[step].status})`}</span> : null}</li>)}</ol>
+          {recovery ? <Notice tone={recovery.blocked ? 'warning' : recovery.state === 'complete' || recovery.state === 'applied' ? 'ok' : 'warning'} title={`저장 복구 상태: ${recovery.label}`}><p data-testid="publication-recovery-state" data-state={recovery.state}>{recovery.message}</p><p>후속 조치: {recovery.action}</p></Notice> : null}
           {samples && preview ? <pre className="overflow-auto border border-line p-3 text-xs">{preview.method} {preview.path}{preview.body ? `\nContent-Type: ${preview.media}\n\n${preview.body}` : ''}</pre> : null}
           {!next ? <Notice tone="ok">발행과 피처·지도 확인이 완료됐습니다.</Notice> : null}
           {currentLayer ? <details open><summary>현재 레이어 내용</summary><pre className="overflow-auto whitespace-pre-wrap break-all text-xs">{currentLayer}</pre></details> : null}

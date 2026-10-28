@@ -239,3 +239,8 @@ hs_err_pid*.log
 !/resources/guides/publication-targets-20261028/
 !/resources/guides/publication-targets-20261028/**
 /resources/guides/publication-targets-20261028/__pycache__/
+
+# Native persistence-boundary fault qualification and Admin recovery evidence.
+!/resources/guides/publication-persistence-20261029/
+!/resources/guides/publication-persistence-20261029/**
+/resources/guides/publication-persistence-20261029/__pycache__/

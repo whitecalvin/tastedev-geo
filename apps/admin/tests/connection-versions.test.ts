@@ -51,5 +51,5 @@ test('another process cannot overlap the target lease and a killed owner is safe
 });
 
 test('version metadata preserves an unchanged legacy default execution binding', () => {
- const f=fixture();try {const environment={TASTEGEO_BASE_URL:'http://127.0.0.1:19002',TASTEGEO_AUTH_MODE:'none'};const current=serverStore({path:f.path,sessionSecret:secret,environment}).get('default')!;assert.equal(JSON.stringify(executionConnection(current)),JSON.stringify(defaultConnection(environment)));}finally{f.cleanup();}
+ const f=fixture();try {const environment: NodeJS.ProcessEnv={NODE_ENV:'test',TASTEGEO_BASE_URL:'http://127.0.0.1:19002',TASTEGEO_AUTH_MODE:'none'};const current=serverStore({path:f.path,sessionSecret:secret,environment}).get('default')!;assert.equal(JSON.stringify(executionConnection(current)),JSON.stringify(defaultConnection(environment)));}finally{f.cleanup();}
 });

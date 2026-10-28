@@ -140,8 +140,11 @@ pub(super) async fn get_receipt(
     else {
         return StatusCode::SERVICE_UNAVAILABLE.into_response();
     };
-    let Ok(Some(document)) = store.load() else {
-        return StatusCode::NOT_FOUND.into_response();
+    let _guard = state.catalog_mutation_gate.lock().await;
+    let document = match readable_document(store) {
+        Ok(Some(document)) => document,
+        Ok(None) => return StatusCode::NOT_FOUND.into_response(),
+        Err(()) => return unavailable(),
     };
     let Some(receipt) = document
         .publication_operations
@@ -151,6 +154,25 @@ pub(super) async fn get_receipt(
         return StatusCode::NOT_FOUND.into_response();
     };
     reply(receipt, true, true)
+}
+
+// Only a validated, active primary proves absence. A read error, fallback-only
+// state, or a committed document not yet installed must never permit a retry.
+fn readable_document(store: &DurableRestStateStore) -> Result<Option<DurableRestState>, ()> {
+    let document = store.load().map_err(|_| ())?;
+    match &document {
+        Some(document) if document.revision > store.seen_revision() => return Err(()),
+        None if store.backup_path().try_exists().map_err(|_| ())? => return Err(()),
+        _ => {}
+    }
+    Ok(document)
+}
+
+fn unavailable() -> Response {
+    (StatusCode::SERVICE_UNAVAILABLE, [("cache-control", "no-store")], axum::Json(serde_json::json!({
+        "code": "PUBLICATION_STATE_UNAVAILABLE",
+        "message": "Publication state cannot be confirmed. Preserve the original key, check storage and runtime recovery, then query again."
+    }))).into_response()
 }
 
 fn mutate(
@@ -280,8 +302,8 @@ pub(super) async fn execute(
         Sha256::digest(serde_json::to_vec(&operation).unwrap_or_default())
     );
     let _guard = state.catalog_mutation_gate.lock().await;
-    let Ok(document) = store.load() else {
-        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    let Ok(document) = readable_document(store) else {
+        return unavailable();
     };
     if let Some(receipt) = document
         .as_ref()

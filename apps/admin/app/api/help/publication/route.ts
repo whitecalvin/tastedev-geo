@@ -11,6 +11,7 @@ import { createPublication, publicationDirectory, publicationTarget, readPublica
 import { publicationLayerPath, publicationSnapshot, runPublication, type PublicationTransport } from '@/lib/help/publication-runner';
 import { safeSampleText } from '@/lib/help/rest-api';
 import { publicationOperationReply } from '@/lib/help/publication-reply';
+import { publicationRecovery } from '@/lib/help/publication-recovery';
 
 export const dynamic = 'force-dynamic';
 async function bytes(response: Request | Response, limit: number) {
@@ -56,7 +57,7 @@ async function handle(request: Request): Promise<Response> {
         const result = await transport('', { lookup: true, operationKey: receipt.operationKey, operation: { step, config: record.config, etag: receipt.operationEtag } });
         operationResults[step] = { status: result.status, found: result.status >= 200 && result.status < 300 };
       }
-      return Response.json({ record: publicPublication(record), targetRevision, recordTargetRevision, operationResults, currentLayer: layer?.status === 200 ? layer.text : undefined, currentLayerStatus: layer?.status, currentLayerChanged: layer?.status === 200 && publicationSnapshot(layer.text) !== record.layerSnapshot }, { headers: { 'cache-control': 'no-store' } });
+      return Response.json({ record: publicPublication(record), targetRevision, recordTargetRevision, operationResults, recovery: publicationRecovery(record, operationResults), currentLayer: layer?.status === 200 ? layer.text : undefined, currentLayerStatus: layer?.status, currentLayerChanged: layer?.status === 200 && publicationSnapshot(layer.text) !== record.layerSnapshot }, { headers: { 'cache-control': 'no-store' } });
     }
     const names = await readdir(directory).catch((error: NodeJS.ErrnoException) => { if (error.code === 'ENOENT') return []; throw error; });
     const records = [];

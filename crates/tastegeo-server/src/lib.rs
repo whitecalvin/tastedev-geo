@@ -5,6 +5,8 @@ mod catalog_preconditions;
 mod classify;
 mod ogc_features;
 mod ogc_tiles;
+#[cfg(feature = "persistence-faults")]
+mod persistence_faults;
 mod print;
 mod tile_packages;
 mod upload;
@@ -768,7 +770,15 @@ impl DurableRestStateStore {
                 .map_err(|_| DurableRestStateError::Serialization)?;
             atomic_state_replace(&self.backup_path(), &backup)?;
         }
-        atomic_state_replace(&self.path, &bytes)?;
+        if let Err(error) = atomic_state_replace(&self.path, &bytes) {
+            // Replacement may already have committed before directory sync
+            // failed. Keep the runtime revision old and request reconciliation;
+            // publication lookups refuse to report a result until it is applied.
+            if let Some(signal) = &self.stale_signal {
+                signal.notify_one();
+            }
+            return Err(error);
+        }
         self.mark_seen(next.revision);
         Ok(())
     }
@@ -778,15 +788,43 @@ fn atomic_state_replace(path: &std::path::Path, bytes: &[u8]) -> Result<(), Dura
     let parent = path.parent().ok_or(DurableRestStateError::InvalidPath)?;
     let mut temporary =
         tempfile::NamedTempFile::new_in(parent).map_err(|_| DurableRestStateError::Io)?;
+    persistence_checkpoint(path, "before_write")?;
     temporary
         .write_all(bytes)
         .and_then(|()| temporary.flush())
-        .and_then(|()| temporary.as_file().sync_all())
         .map_err(|_| DurableRestStateError::Io)?;
+    persistence_checkpoint(path, "after_write")?;
+    persistence_checkpoint(path, "before_file_sync")?;
+    temporary
+        .as_file()
+        .sync_all()
+        .map_err(|_| DurableRestStateError::Io)?;
+    persistence_checkpoint(path, "after_file_sync")?;
+    persistence_checkpoint(path, "before_replace")?;
     temporary
         .persist(path)
         .map_err(|_| DurableRestStateError::Io)?;
-    sync_state_directory(parent)
+    persistence_checkpoint(path, "after_replace")?;
+    persistence_checkpoint(path, "before_directory_sync")?;
+    sync_state_directory(parent)?;
+    persistence_checkpoint(path, "after_directory_sync")
+}
+
+#[cfg(feature = "persistence-faults")]
+fn persistence_checkpoint(
+    path: &std::path::Path,
+    phase: &str,
+) -> Result<(), DurableRestStateError> {
+    persistence_faults::checkpoint(path, phase)
+}
+
+#[cfg(not(feature = "persistence-faults"))]
+#[allow(clippy::unnecessary_wraps)] // Same call contract as the isolated qualification build.
+fn persistence_checkpoint(
+    _path: &std::path::Path,
+    _phase: &str,
+) -> Result<(), DurableRestStateError> {
+    Ok(())
 }
 
 #[cfg(unix)]
@@ -27590,6 +27628,7 @@ mod tests {
     }
     mod publication_recovery {
         include!("publication_operations_tests.rs");
+        include!("publication_persistence_tests.rs");
     }
     use super::*;
     use axum::body::Body;
