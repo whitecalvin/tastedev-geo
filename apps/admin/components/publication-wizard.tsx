@@ -10,9 +10,9 @@ import { Notice } from '@/components/ui/notice';
 import { buttonClass, inputClass, labelClass, primaryButtonClass } from '@/lib/ui';
 import { roleAtLeast, type Role } from '@/lib/auth/roles';
 import { nextPublicationStep, publicationConfig, publicationLabels, publicationRequest, publicationSteps, type PublicationConfig, type PublicationRecord } from '@/lib/help/publication';
-import { archivePublicationProgress, readPublicationHistory, publicationProgress, publicationProgressKey, type PublicationProgress } from '@/lib/help/publication-progress';
+import { archivePublicationProgress, readPublicationHistory, publicationProgress, publicationProgressKey, publicationServerProgress, type PublicationProgress } from '@/lib/help/publication-progress';
 
-type RecordView = Omit<PublicationRecord, 'owner' | 'target'>;
+type RecordView = Omit<PublicationRecord, 'owner' | 'target'> & { targetChanged?: boolean };
 const fields = { workspace: '발행 워크스페이스', store: 'PostGIS 저장소 이름', layer: '발행 레이어 이름', schema: 'DB 스키마', table: 'DB 테이블' };
 const defaults: PublicationConfig = { workspace: 'publish_sample', store: 'postgis', layer: 'features', schema: 'public', table: 'features', geometry: 'point' };
 export function PublicationWizard({ role, samples = false }: { role: Role; samples?: boolean }) {
@@ -61,15 +61,24 @@ function PublicationPanel({ role, samples, serverId }: { role: Role; samples: bo
       const body = await response.json();
       if (!response.ok) throw Error(body.message);
       if (current.signal.aborted) return;
-      const binding = progressRef.current.targetRevision;
+      const recovered = loadedId && body.record
+        ? publicationServerProgress(owner, serverId, body.record, body.recordTargetRevision ?? body.targetRevision)
+        : { ...progressRef.current, targetRevision: progressRef.current.targetRevision ?? body.targetRevision };
+      const previous = progressRef.current;
+      // An intent whose create never reached Admin has no server record yet.
+      // Selecting another record must not discard its only recovery key.
+      if (recovered.recordId && (previous.createKey || previous.recordId) && recovered.recordId !== (previous.recordId ?? previous.createKey)) {
+        setHistory(archivePublicationProgress(sessionStorage, previous));
+      }
+      const binding = recovered.targetRevision;
       const changed = body.targetChanged === true || !!binding && binding !== body.targetRevision;
       setTarget(body.targetRevision); setTargetChanged(changed); setNeedsRead(changed);
+      persist(recovered);
       if (changed) { setRecord(body.record ?? null); setRecords([]); setResults({}); setCurrentLayer(''); setImage(''); setError('연결 설정이 바뀌었습니다. 이전 진행을 다른 대상으로 이어가지 않습니다.'); return; }
-      persist({ ...progressRef.current, targetRevision: body.targetRevision, ...(loadedId ? { recordId: loadedId } : {}) });
       setRecord(loadedId ? body.record : null); setRecords(body.records ?? []); setCurrentLayer(body.currentLayer ?? ''); setResults(body.operationResults ?? {}); setImage('');
     } catch (caught) { if (!current.signal.aborted) { setNeedsRead(true); setError(caught instanceof Error ? caught.message : '기록을 조회하지 못했습니다.'); } }
     finally { if (controller.current === current) setBusy(false); }
-  }, [serverId, headers, check, expired, persist]);
+  }, [serverId, owner, headers, check, expired, persist]);
   useEffect(() => {
     let saved: PublicationProgress | null = null;
     try { saved = publicationProgress(JSON.parse(sessionStorage.getItem(key) ?? 'null'), owner, serverId); } catch { /* Ignore malformed/legacy state. */ }
@@ -134,7 +143,7 @@ function PublicationPanel({ role, samples, serverId }: { role: Role; samples: bo
         {targetChanged ? <Notice tone="warning">이전 대상의 발행 기록입니다. 완료 단계와 작업 키는 보존하며 이 연결에서는 읽기 전용입니다. 새 발행은 새 작업 키로 준비하세요.</Notice> : null}
         {!record ? <>
           {progress.recordId ? <p className="break-all text-xs">보관된 발행 기록: <code>{progress.recordId}</code></p> : null}
-          <label className={labelClass}>이전 발행 기록<select aria-label="이전 발행 기록" className={inputClass} value="" disabled={busy || targetChanged} onChange={event => { if (event.target.value) void load(event.target.value); }}><option value="">기록 선택</option>{records.map(item => <option key={item.id} value={item.id}>{item.config.workspace} · {item.createdAt}</option>)}</select></label>
+          <label className={labelClass}>이전 발행 기록<select aria-label="이전 발행 기록" className={inputClass} value="" disabled={busy || targetChanged} onChange={event => { if (event.target.value) void load(event.target.value); }}><option value="">기록 선택</option>{records.map(item => <option key={item.id} value={item.id}>{item.config.workspace} · {item.createdAt}{item.targetChanged ? ' · 이전 대상 (조회 전용)' : ''}</option>)}</select></label>
           <div className="grid gap-3 md:grid-cols-2">{Object.entries(fields).map(([field, label]) => <label className={labelClass} key={field}>{label}<input aria-label={label} className={inputClass} value={progress.config[field as keyof typeof fields]} disabled={busy || !permitted || !!progress.createKey || targetChanged} onChange={event => { setConfirmed(false); persist({ ...progress, config: { ...progress.config, [field]: event.target.value } }); }} /></label>)}
             <label className={labelClass}>도형 종류<select aria-label="도형 종류" className={inputClass} value={progress.config.geometry} disabled={busy || !permitted || !!progress.createKey || targetChanged} onChange={event => { setConfirmed(false); persist({ ...progress, config: { ...progress.config, geometry: event.target.value as PublicationConfig['geometry'] } }); }}><option value="point">점</option><option value="line">선</option><option value="polygon">면</option></select></label>
           </div>

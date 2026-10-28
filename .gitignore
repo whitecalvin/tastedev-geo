@@ -234,3 +234,8 @@ hs_err_pid*.log
 !/resources/guides/connection-versions-20261026/
 !/resources/guides/connection-versions-20261026/**
 /resources/guides/connection-versions-20261026/__pycache__/
+
+# Full PostGIS publication recovery and server-record discovery evidence.
+!/resources/guides/publication-targets-20261028/
+!/resources/guides/publication-targets-20261028/**
+/resources/guides/publication-targets-20261028/__pycache__/

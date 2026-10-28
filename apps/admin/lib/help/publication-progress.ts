@@ -1,5 +1,5 @@
 import { editStorageKey } from '../edit-storage';
-import type { PublicationConfig } from './publication';
+import type { PublicationConfig, PublicationRecord } from './publication';
 
 export type PublicationProgress = {
   owner: string; serverId: string; config: PublicationConfig;
@@ -7,6 +7,13 @@ export type PublicationProgress = {
 };
 const uuid = (value: unknown) => value === null || typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value);
 export const publicationProgressKey = (owner: string, serverId: string) => editStorageKey(owner, `${serverId}|publication`, 'publication.wizard.v1');
+/** Rebuild only public inputs and the original key from an authenticated server
+ * record; a fresh browser must never substitute its default form values. */
+export function publicationServerProgress(owner: string, serverId: string, record: Pick<PublicationRecord, 'id' | 'config'>, targetRevision: string): PublicationProgress {
+  const progress = publicationProgress({ owner, serverId, config: record.config, recordId: record.id, createKey: record.id, targetRevision }, owner, serverId);
+  if (!progress) throw Error('서버 발행 기록의 입력과 작업 키를 확인할 수 없습니다.');
+  return progress;
+}
 export function publicationProgress(value: unknown, owner: string, serverId: string): PublicationProgress | null {
   const input = value as PublicationProgress;
   if (!input || input.owner !== owner || input.serverId !== serverId || !uuid(input.recordId) || !uuid(input.createKey)

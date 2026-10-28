@@ -10,6 +10,7 @@ import { publicationConfig, publicPublication, PublicationError, type Publicatio
 import { createPublication, publicationDirectory, publicationTarget, readPublication, savePublication, withPublicationLock } from '@/lib/help/publication-store';
 import { publicationLayerPath, publicationSnapshot, runPublication, type PublicationTransport } from '@/lib/help/publication-runner';
 import { safeSampleText } from '@/lib/help/rest-api';
+import { publicationOperationReply } from '@/lib/help/publication-reply';
 
 export const dynamic = 'force-dynamic';
 async function bytes(response: Request | Response, limit: number) {
@@ -28,7 +29,8 @@ async function handle(request: Request): Promise<Response> {
   if (!connection || request.headers.get('x-tastegeo-server-id') !== connection.id) throw new PublicationError(409, '선택한 연결이 바뀌었습니다.');
   if (connection.kind !== 'tastegeo') throw new PublicationError(409, '이 발행 흐름은 TASTEGEO 연결에서 지원합니다.');
   const directory = publicationDirectory(), target = publicationTarget(executionConnection(connection));
-  const targetRevision = createHmac('sha256', process.env.TASTEGEO_ADMIN_SESSION_SECRET ?? '').update(target).digest('hex');
+  const revisionFor = (value: string) => createHmac('sha256', process.env.TASTEGEO_ADMIN_SESSION_SECRET ?? '').update(value).digest('hex');
+  const targetRevision = revisionFor(target);
   if (request.method !== 'GET' && request.headers.get('x-tastegeo-publication-target') !== null && request.headers.get('x-tastegeo-publication-target') !== targetRevision) throw new PublicationError(409, '연결 설정이 바뀌었습니다. 현재 연결과 기록을 다시 확인하세요.');
   if (request.method !== 'GET' && request.headers.get('x-tastegeo-publication-wizard') === '1' && request.headers.get('x-tastegeo-publication-target') !== targetRevision) throw new PublicationError(409, '발행 대상 확인이 필요합니다. 기록을 다시 조회하세요.');
   const operationScope = createHmac('sha256', process.env.TASTEGEO_ADMIN_SESSION_SECRET ?? '').update(JSON.stringify([owner, target])).digest('hex');
@@ -37,12 +39,7 @@ async function handle(request: Request): Promise<Response> {
       const operation = init?.operationKey && init.operation;
       const response = await tasteGeoRequest(operation ? `/rest/publication-operations/${init!.operationKey}` : path, { method: operation ? init?.lookup ? 'GET' : 'POST' : init?.method ?? 'GET', body: operation ? init?.lookup ? undefined : JSON.stringify(operation) : init?.body, headers: { ...(operation ? { 'content-type': 'application/json', 'x-tastegeo-publication-owner': operationScope } : init?.body ? { 'content-type': init.media ?? 'application/json' } : {}), ...(init?.etag && !operation ? { 'if-match': init.etag } : {}) } }, undefined, connection);
       const body = await bytes(response, 1_048_576);
-      if (operation) {
-        const result = JSON.parse(body.toString('utf8'));
-        if (typeof result.resultFingerprint !== 'string' || !/^(?:"[0-9a-f]{64}"|[0-9a-f]{64})$/.test(result.resultFingerprint)) throw new PublicationError(502, '서버의 처리 결과 지문을 확인하지 못했습니다. 같은 키로 다시 확인하세요.');
-        if (init?.lookup && (!Number.isInteger(result.status) || result.status < 200 || result.status >= 300)) throw new PublicationError(502, '원래 처리 결과의 상태를 확인하지 못했습니다.');
-        return { status: init?.lookup ? result.status : response.status, text: '', resultFingerprint: result.resultFingerprint };
-      }
+      if (operation) return publicationOperationReply(response.status, body.toString('utf8'), init?.lookup === true);
       if (response.headers.get('content-type')?.startsWith('image/png') && body.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) return { status: response.status, text: '', image: body.toString('base64') };
       return { status: response.status, text: safeSampleText(body.toString('utf8')), etag: response.headers.get('etag') ?? undefined };
     } catch (error) { if (error instanceof TasteGeoClientError) return { status: error.body.status, text: safeSampleText(error.message) }; throw error; }
@@ -51,19 +48,20 @@ async function handle(request: Request): Promise<Response> {
     const id = new URL(request.url).searchParams.get('id');
     if (id) {
       const record = await readPublication(directory, id, owner, connection.id);
-      if (record.target !== target) return Response.json({ record: publicPublication(record), targetRevision, targetChanged: true }, { headers: { 'cache-control': 'no-store' } });
+      const recordTargetRevision = revisionFor(record.target);
+      if (record.target !== target) return Response.json({ record: publicPublication(record), targetRevision, recordTargetRevision, targetChanged: true }, { headers: { 'cache-control': 'no-store' } });
       const layer = record.layerSnapshot ? await transport(publicationLayerPath(record)) : undefined;
       const operationResults: Record<string, { status: number; found: boolean }> = {};
       for (const [step, receipt] of Object.entries(record.steps)) if (receipt.operationKey && receipt.state !== 'done') {
         const result = await transport('', { lookup: true, operationKey: receipt.operationKey, operation: { step, config: record.config, etag: receipt.operationEtag } });
         operationResults[step] = { status: result.status, found: result.status >= 200 && result.status < 300 };
       }
-      return Response.json({ record: publicPublication(record), targetRevision, operationResults, currentLayer: layer?.status === 200 ? layer.text : undefined, currentLayerStatus: layer?.status, currentLayerChanged: layer?.status === 200 && publicationSnapshot(layer.text) !== record.layerSnapshot }, { headers: { 'cache-control': 'no-store' } });
+      return Response.json({ record: publicPublication(record), targetRevision, recordTargetRevision, operationResults, currentLayer: layer?.status === 200 ? layer.text : undefined, currentLayerStatus: layer?.status, currentLayerChanged: layer?.status === 200 && publicationSnapshot(layer.text) !== record.layerSnapshot }, { headers: { 'cache-control': 'no-store' } });
     }
     const names = await readdir(directory).catch((error: NodeJS.ErrnoException) => { if (error.code === 'ENOENT') return []; throw error; });
     const records = [];
     for (const name of names.filter(name => /^[0-9a-f-]{36}\.json$/.test(name))) {
-      try { const record = await readPublication(directory, name.slice(0, -5), owner, connection.id); if (record.target === target) records.push(publicPublication(record)); } catch (error) { if (!(error instanceof PublicationError && error.status === 404)) throw error; }
+      try { const record = await readPublication(directory, name.slice(0, -5), owner, connection.id); records.push({ ...publicPublication(record), targetChanged: record.target !== target }); } catch (error) { if (!(error instanceof PublicationError && error.status === 404)) throw error; }
     }
     return Response.json({ records: records.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 100), targetRevision }, { headers: { 'cache-control': 'no-store' } });
   }
