@@ -316,6 +316,7 @@ else
   sed -i '1i Depends: systemd, iproute2, util-linux' "${deb_root}/DEBIAN/control"
 fi
 chmod 0755 "${deb_root}/DEBIAN/postinst" "${deb_root}/DEBIAN/prerm" "${deb_root}/DEBIAN/postrm"
+python3 "$(dirname -- "$packager_script")/Append-PackageRepositoryHook.py" "${deb_root}/DEBIAN/postinst"
 rebuilt_deb="${output_dir}/.${package_base}.deb.new"
 SOURCE_DATE_EPOCH=0 dpkg-deb --root-owner-group --build "$deb_root" "$rebuilt_deb"
 mv -f -- "$rebuilt_deb" "$deb_path"
