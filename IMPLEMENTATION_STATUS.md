@@ -3252,3 +3252,7 @@ GEO의 별도 Linux postinst 재작성 뒤 공용 Append-PackageRepositoryHook.p
 ## macOS DMG 및 Homebrew 배포 설정 — 2026-10-29
 
 macOS14+ arm64 서버·관리 웹 페이로드 준비와 Homebrew 게시 경로를 공용 도구에 연결했습니다. 기존 tastegeo-v 태그를 보존하며 실제 패키지 생성·설치·게시 검증은 미실행입니다. 사용자 빌드 대기 상태이며 공용 스크립트·모의 검사만 PASS입니다. 정본: ../tools/resources/verification/macos-expanded-20261029/.
+
+## 기존 공개판 macOS 추가 전용 명령 — 2026-10-29
+
+release:macos:check/publish/resume을 연결했습니다. 원본 공개 소스 태그와 Windows/Linux 자산을 고정한 채 macOS DMG/서명 및 Homebrew 게시만 추가합니다. mock54/게시기10·스크립트 문법/무결성 PASS이며 실제 제품 빌드·서명·설치·게시는 사용자 담당으로 미실행입니다. 정본: ../tools/resources/verification/macos-addition-20261029/.

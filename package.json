@@ -5,6 +5,9 @@
     "node": ">=24 <25"
   },
   "scripts": {
+    "release:macos:check": "pwsh.exe -NoProfile -NoLogo -File ../tools/cross-platform-release/Invoke-MacosReleaseAddition.ps1 -Config release.desktop.json -Plan",
+    "release:macos:publish": "pwsh.exe -NoProfile -NoLogo -File ../tools/cross-platform-release/Invoke-MacosReleaseAddition.ps1 -Config release.desktop.json -Publish",
+    "release:macos:resume": "pwsh.exe -NoProfile -NoLogo -File ../tools/cross-platform-release/Invoke-MacosReleaseAddition.ps1 -Config release.desktop.json -Publish -Resume",
     "clean:rust-cache": "pwsh.exe -NoProfile -NoLogo -File ../tools/rust/Clean-RustCache.ps1 -ProjectRoot .",
     "rust:toolchain:check": "pwsh.exe -NoProfile -NoLogo -File ../tools/rust/Test-RustToolchain.ps1 -ProjectRoot .",
     "release:product:check": "pwsh.exe -NoProfile -NoLogo -File ../tools/cross-platform-release/Invoke-ProductRelease.ps1 -Config release.pipeline.json -Plan",

@@ -1,6 +1,8 @@
 # 다음 판에서 달라진 것
 
-<!-- 출시 도구가 다음 출시 때 아래 목록을 docs/releases/vX.Y.Z.md 의 "## 이번 판에서 달라진 것" 절로 옮기고 이 파일을 비운다.
+<!-- 출시 도구가 다음 출시 때 아래 목록을 docs/releases/vX.Y.Z.md 의 "## 이번 판에서 달라진 것
+
+- 기존 Windows·Linux 배포를 유지하면서 macOS 패키지만 추가하는 출시 명령을 추가했습니다." 절로 옮기고 이 파일을 비운다.
      한 줄 = 쓰는 사람이 알아챌 변화 하나("- " 로 시작). **굵게** · `코드` 표시는 사이트에서 떼어 낸다.
      내부 호스트 · IP · 경로 · 계획 번호 · chore/docs/test 류는 적지 않는다(적어도 출시 도구가 뺀다). 비어 있으면 절을 넣지 않는다. -->
 
@@ -15,6 +17,8 @@
 
 ## What's new [en]
 
+- Added a release command to add macOS packages while preserving existing Windows and Linux releases.
+
 - Added DMG packaging and Homebrew distribution for macOS Apple Silicon.
 
 - Linux packages register the TASTEDEV update repository during installation while preserving existing custom repository settings.
@@ -23,6 +27,8 @@
 - Unreadable publication save results no longer count as unprocessed operations. Admin shows recovery status and next actions, allowing safe resumption after checking the original operation key.
 
 ## What's new [ja]
+
+- 既存のWindows・Linux配布を維持してmacOSパッケージのみ追加するリリースコマンドを追加しました。
 
 - macOS Apple Silicon 向けの DMG パッケージと Homebrew 配布経路を追加しました。
 
@@ -33,6 +39,8 @@
 
 ## What's new [zh]
 
+- 新增仅添加macOS软件包的发布命令，保留现有Windows和Linux发布。
+
 - 新增 macOS Apple Silicon 的 DMG 打包和 Homebrew 分发支持。
 
 - 安装 Linux 软件包时会注册 TASTEDEV 更新仓库，并保留现有自定义仓库设置。
@@ -41,6 +49,8 @@
 - 无法确认发布保存结果时，不再误判为未处理并重复执行。Admin 显示恢复状态和后续操作，核对原始操作键的结果后可继续。
 
 ## What's new [zh-hant]
+
+- 新增僅加入macOS套件的發布指令，保留現有Windows與Linux發布。
 
 - 新增 macOS Apple Silicon 的 DMG 打包與 Homebrew 發佈支援。
 
@@ -51,6 +61,8 @@
 
 ## What's new [de]
 
+- Neuer Release-Befehl zum Ergänzen von macOS-Paketen unter Beibehaltung vorhandener Windows- und Linux-Veröffentlichungen.
+
 - DMG-Paketierung und Homebrew-Verteilung für macOS Apple Silicon hinzugefügt.
 
 - Linux-Pakete registrieren bei der Installation das TASTEDEV-Update-Repository und bewahren vorhandene benutzerdefinierte Repository-Einstellungen.
@@ -59,6 +71,8 @@
 - Nicht lesbare Speicherergebnisse gelten nicht mehr als unverarbeitete Veröffentlichungen. Admin zeigt den Wiederherstellungsstatus und weitere Schritte zur Fortsetzung mit dem ursprünglichen Vorgangsschlüssel.
 
 ## What's new [es]
+
+- Añadido un comando para agregar paquetes de macOS conservando las versiones publicadas de Windows y Linux.
 
 - Se añadieron paquetes DMG y distribución mediante Homebrew para macOS Apple Silicon.
 
@@ -69,6 +83,8 @@
 
 ## What's new [fr]
 
+- Ajout d’une commande de publication pour ajouter les paquets macOS en conservant les versions Windows et Linux existantes.
+
 - Ajout des paquets DMG et de la distribution Homebrew pour macOS Apple Silicon.
 
 - Les paquets Linux enregistrent le dépôt de mises à jour TASTEDEV à l’installation tout en conservant les paramètres personnalisés existants.
@@ -77,6 +93,8 @@
 - Un résultat de sauvegarde illisible n’est plus considéré comme une publication non traitée. Admin affiche l’état de récupération et les étapes pour reprendre avec la clé d’origine.
 
 ## What's new [it]
+
+- Aggiunto un comando di rilascio per aggiungere pacchetti macOS mantenendo le versioni Windows e Linux esistenti.
 
 - Aggiunti pacchetti DMG e distribuzione tramite Homebrew per macOS Apple Silicon.
 
@@ -87,6 +105,8 @@
 
 ## What's new [pt]
 
+- Adicionado comando de publicação para incluir pacotes macOS preservando as versões Windows e Linux existentes.
+
 - Adicionados pacotes DMG e distribuição pelo Homebrew para macOS Apple Silicon.
 
 - Os pacotes Linux registam o repositório de atualizações TASTEDEV durante a instalação e preservam as definições personalizadas existentes.
@@ -95,6 +115,8 @@
 - Um resultado de salvamento ilegível não é mais considerado uma publicação não processada. O Admin mostra o estado de recuperação e os passos para retomar com a chave original.
 
 ## What's new [ru]
+
+- Добавлена команда выпуска пакетов macOS с сохранением существующих выпусков Windows и Linux.
 
 - Добавлены пакеты DMG и распространение через Homebrew для macOS Apple Silicon.
 
@@ -105,6 +127,8 @@
 
 ## What's new [nl]
 
+- Een releaseopdracht toegevoegd om macOS-pakketten toe te voegen met behoud van bestaande Windows- en Linux-releases.
+
 - DMG-pakketten en Homebrew-distributie voor macOS Apple Silicon toegevoegd.
 
 - Linux-pakketten registreren de TASTEDEV-updaterepository tijdens de installatie en behouden bestaande aangepaste repository-instellingen.
@@ -113,6 +137,8 @@
 - Een onleesbaar opslagresultaat telt niet meer als een onverwerkte publicatie. Admin toont de herstelstatus en stappen om met de oorspronkelijke sleutel verder te gaan.
 
 ## What's new [pl]
+
+- Dodano polecenie wydania pakietów macOS z zachowaniem istniejących wydań Windows i Linux.
 
 - Dodano pakiety DMG i dystrybucję przez Homebrew dla macOS Apple Silicon.
 
@@ -123,6 +149,8 @@
 
 ## What's new [uk]
 
+- Додано команду випуску пакетів macOS зі збереженням наявних випусків Windows і Linux.
+
 - Додано пакети DMG і розповсюдження через Homebrew для macOS Apple Silicon.
 
 - Пакети Linux реєструють репозиторій оновлень TASTEDEV під час установлення, зберігаючи наявні користувацькі налаштування.
@@ -131,6 +159,8 @@
 - Недоступний результат збереження більше не вважається невиконаною публікацією. Admin показує стан відновлення та подальші дії для продовження з початковим ключем.
 
 ## What's new [tr]
+
+- Mevcut Windows ve Linux sürümlerini koruyarak macOS paketleri ekleyen yayın komutu eklendi.
 
 - macOS Apple Silicon için DMG paketleme ve Homebrew dağıtımı eklendi.
 
@@ -141,6 +171,8 @@
 
 ## What's new [cs]
 
+- Přidán příkaz pro doplnění balíčků macOS se zachováním stávajících vydání Windows a Linux.
+
 - Přidány balíčky DMG a distribuce přes Homebrew pro macOS Apple Silicon.
 
 - Balíčky Linux při instalaci registrují repozitář aktualizací TASTEDEV a zachovávají stávající vlastní nastavení.
@@ -149,6 +181,8 @@
 - Nečitelný výsledek uložení již neznamená neprovedenou publikaci. Admin zobrazuje stav obnovy a kroky pro pokračování s původním klíčem.
 
 ## What's new [sv]
+
+- Lade till ett publiceringskommando för macOS-paket som bevarar befintliga Windows- och Linux-versioner.
 
 - Lagt till DMG-paket och Homebrew-distribution för macOS Apple Silicon.
 
@@ -159,6 +193,8 @@
 
 ## What's new [da]
 
+- Tilføjet en udgivelseskommando til macOS-pakker, som bevarer eksisterende Windows- og Linux-udgivelser.
+
 - Tilføjet DMG-pakker og Homebrew-distribution til macOS Apple Silicon.
 
 - Linux-pakker registrerer TASTEDEV-opdateringsarkivet under installationen og bevarer eksisterende brugerdefinerede indstillinger.
@@ -167,6 +203,8 @@
 - Et ulæseligt gemmeresultat regnes ikke længere som en ubehandlet udgivelse. Admin viser gendannelsesstatus og trin til at fortsætte med den oprindelige nøgle.
 
 ## What's new [nb]
+
+- Lagt til en utgivelseskommando for macOS-pakker som bevarer eksisterende Windows- og Linux-utgivelser.
 
 - Lagt til DMG-pakker og Homebrew-distribusjon for macOS Apple Silicon.
 
@@ -177,6 +215,8 @@
 
 ## What's new [fi]
 
+- Lisätty julkaisukomento macOS-pakettien lisäämiseen säilyttäen nykyiset Windows- ja Linux-julkaisut.
+
 - Lisätty DMG-paketointi ja Homebrew-jakelu macOS Apple Siliconille.
 
 - Linux-paketit rekisteröivät TASTEDEV-päivitysvaraston asennuksen aikana ja säilyttävät nykyiset mukautetut asetukset.
@@ -185,6 +225,8 @@
 - Lukukelvoton tallennustulos ei enää tarkoita käsittelemätöntä julkaisua. Admin näyttää palautustilan ja vaiheet jatkamiseen alkuperäisellä avaimella.
 
 ## What's new [hu]
+
+- Új kiadási parancs macOS-csomagok hozzáadásához a meglévő Windows- és Linux-kiadások megőrzésével.
 
 - DMG-csomagolás és Homebrew-terjesztés hozzáadva macOS Apple Siliconhoz.
 
@@ -195,6 +237,8 @@
 
 ## What's new [ro]
 
+- Comandă nouă de publicare pentru adăugarea pachetelor macOS, păstrând versiunile Windows și Linux existente.
+
 - Au fost adăugate pachete DMG și distribuția prin Homebrew pentru macOS Apple Silicon.
 
 - Pachetele Linux înregistrează depozitul de actualizări TASTEDEV în timpul instalării și păstrează setările personalizate existente.
@@ -203,6 +247,8 @@
 - Un rezultat de salvare ilizibil nu mai este considerat o publicare neprocesată. Admin arată starea recuperării și pașii pentru continuare cu cheia originală.
 
 ## What's new [el]
+
+- Προστέθηκε εντολή έκδοσης για προσθήκη πακέτων macOS με διατήρηση των υπαρχουσών εκδόσεων Windows και Linux.
 
 - Προστέθηκαν πακέτα DMG και διανομή μέσω Homebrew για macOS Apple Silicon.
 
@@ -213,6 +259,8 @@
 
 ## What's new [vi]
 
+- Thêm lệnh phát hành để bổ sung gói macOS và giữ nguyên các bản phát hành Windows và Linux hiện có.
+
 - Đã bổ sung gói DMG và phân phối qua Homebrew cho macOS Apple Silicon.
 
 - Gói Linux đăng ký kho cập nhật TASTEDEV khi cài đặt và giữ nguyên cấu hình kho tùy chỉnh hiện có.
@@ -221,6 +269,8 @@
 - Kết quả lưu không đọc được không còn bị coi là xuất bản chưa xử lý. Admin hiển thị trạng thái khôi phục và các bước tiếp tục bằng khóa ban đầu.
 
 ## What's new [id]
+
+- Menambahkan perintah rilis untuk menambah paket macOS sambil mempertahankan rilis Windows dan Linux yang ada.
 
 - Menambahkan paket DMG dan distribusi Homebrew untuk macOS Apple Silicon.
 
