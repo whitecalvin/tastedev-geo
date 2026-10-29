@@ -1,6 +1,6 @@
 # TasteGeo Admin deployment
 
-TasteGeo Admin은 Node.js 22 기반의 Next.js standalone 애플리케이션으로 배포한다.
+TasteGeo Admin은 Node.js >=24.22.2 <25 기반의 Next.js standalone 애플리케이션으로 배포한다.
 운영 환경에서는 TasteGeo-Rust에 접근 가능한 내부 네트워크에 배치한다.
 
 ## 운영 환경변수
@@ -35,7 +35,7 @@ npm run start:standalone
 
 ## Windows Service
 
-1. Node.js 22를 설치하고 `node.exe`가 시스템 `PATH`에서 검색되게 한다.
+1. Node.js >=24.22.2 <25를 설치하고 `node.exe`가 시스템 `PATH`에서 검색되게 한다.
 2. `npm ci`와 `npm run build`를 실행한다.
 3. 공식 WinSW x64 실행 파일을 `deploy/windows/TasteGeoAdmin.exe`로 둔다.
 4. 관리자 PowerShell에서 `deploy/windows/install-service.ps1`을 실행한다.

@@ -244,3 +244,7 @@ hs_err_pid*.log
 !/resources/guides/publication-persistence-20261029/
 !/resources/guides/publication-persistence-20261029/**
 /resources/guides/publication-persistence-20261029/__pycache__/
+
+# Node runtime security qualification.
+!/resources/guides/node-security-20261029/
+!/resources/guides/node-security-20261029/**

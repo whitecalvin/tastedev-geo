@@ -1,0 +1,10 @@
+[
+  "tests\\auth-credentials.test.ts",
+  "tests\\catalog-bundle-snapshot.test.ts",
+  "tests\\connection-versions.test.ts",
+  "tests\\feature-save-intent.test.ts",
+  "tests\\publication-wizard.test.ts",
+  "tests\\publication.test.ts",
+  "tests\\roles.test.ts",
+  "tests\\servers.test.ts"
+]

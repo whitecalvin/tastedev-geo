@@ -33,7 +33,8 @@ if ($adminVersion -cne $Version) {
 
 $node = Get-Command node.exe -ErrorAction SilentlyContinue
 if ($null -eq $node) { throw 'node.exe 가 없습니다 — Node.js 24 를 두십시오.' }
-if ((& $node.Source --version) -notmatch '^v24\.') { throw "Node.js 24 가 필요합니다: $(& $node.Source --version)" }
+& $node.Source (Join-Path $adminRoot 'scripts/check-node-runtime.mjs')
+if ($LASTEXITCODE -ne 0) { throw 'Node.js >=24.22.2 <25 is required before preparing Admin.' }
 
 Push-Location $repositoryRoot
 try {
@@ -59,6 +60,9 @@ Copy-Item -Path (Join-Path $standaloneRoot '*') -Destination $adminStage -Recurs
 New-Item -ItemType Directory -Path (Join-Path $adminStage '.next\static') -Force | Out-Null
 Copy-Item -Path (Join-Path $adminRoot '.next\static\*') -Destination (Join-Path $adminStage '.next\static') -Recurse -Force
 Copy-Item -LiteralPath (Join-Path $adminRoot 'public') -Destination (Join-Path $adminStage 'public') -Recurse -Force
+New-Item -ItemType Directory -Path (Join-Path $adminStage 'lib/runtime'), (Join-Path $adminStage 'scripts') -Force | Out-Null
+Copy-Item -LiteralPath (Join-Path $adminRoot 'lib/runtime/node-policy.mjs') -Destination (Join-Path $adminStage 'lib/runtime/node-policy.mjs') -Force
+Copy-Item -LiteralPath (Join-Path $adminRoot 'scripts/check-node-runtime.mjs') -Destination (Join-Path $adminStage 'scripts/check-node-runtime.mjs') -Force
 # 빌드 장비의 비밀 값이 standalone 에 따라오지 않게(.env* 는 설치본에 넣지 않는다).
 Get-ChildItem -LiteralPath $adminStage -Filter '.env*' -File -Force | Remove-Item -Force
 

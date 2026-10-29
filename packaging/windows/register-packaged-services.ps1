@@ -241,10 +241,13 @@ $nodeExecutable = (Get-Command node.exe -ErrorAction SilentlyContinue | Select-O
 if ([string]::IsNullOrWhiteSpace($nodeExecutable)) {
     $nodeExecutable = Join-Path $env:ProgramFiles 'nodejs\node.exe'
 }
-if (-not (Test-Path -LiteralPath $nodeExecutable -PathType Leaf) -or
-    (& $nodeExecutable --version) -notmatch '^v24\.') {
-    throw 'TASTEGEO admin web requires Node.js 24 before service registration (https://nodejs.org).'
+if (-not (Test-Path -LiteralPath $nodeExecutable -PathType Leaf)) {
+    throw 'TASTEGEO admin web requires Node.js >=24.22.2 <25 before service registration (https://nodejs.org).'
 }
+$runtimeCheck = Join-Path $installPath 'admin/scripts/check-node-runtime.mjs'
+if (-not (Test-Path -LiteralPath $runtimeCheck -PathType Leaf)) { throw 'Node runtime policy is missing.' }
+& $nodeExecutable $runtimeCheck
+if ($LASTEXITCODE -ne 0) { throw 'Node.js >=24.22.2 <25 is required; existing services have not been stopped.' }
 
 # 폴더 — 설정 · 첫 설정은 관리자만 고치고, 데이터 · 캐시 · 상태 · 기록은 서비스 계정(LocalService)이 쓴다.
 # Running services must release the old payload before an upgrade is configured.

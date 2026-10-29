@@ -1,0 +1,9 @@
+file:///D:/works/projects/GXSOFT/TASTEDEV/sources/v1.0/tastedev-geo/apps/admin/lib/runtime/node-policy.mjs:8
+    throw new Error(`TASTEGEO requires Node.js ${nodeRange}; found ${version}. Update the runtime before starting Admin.`);
+          ^
+
+Error: TASTEGEO requires Node.js >=24.22.2 <25; found 24.11.1. Update the runtime before starting Admin.
+    at assertNodeRuntime (file:///D:/works/projects/GXSOFT/TASTEDEV/sources/v1.0/tastedev-geo/apps/admin/lib/runtime/node-policy.mjs:8:11)
+    at Module.register (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\instrumentation.ts:6:5)
+
+Node.js v24.11.1

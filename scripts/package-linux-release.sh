@@ -96,10 +96,7 @@ if [[ "$build_deb" == true ]]; then
     exit 1
   fi
   node_version="$("$node_source" --version)"
-  if [[ ! "$node_version" =~ ^v24\. ]]; then
-    echo "Node.js 24 is required for the bundled runtime; found ${node_version}" >&2
-    exit 1
-  fi
+  "$node_source" "${admin_root}/scripts/check-node-runtime.mjs"
   node_license="${node_home}/LICENSE"
   if [[ ! -f "$node_license" ]]; then
     echo "Node.js LICENSE is missing: ${node_license}" >&2

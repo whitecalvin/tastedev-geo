@@ -90,7 +90,7 @@
     "launchMode": "terminal",
     "frontend": {
         "nodeVersion": "24.22.2",
-        "nodeSha256": "1f5ac075be50bed4780ea3be19a007fda95ea4d527d28d76d0b91de47d915115",
+        "nodeSha256": "aa9549349e47dffaa42dcf95d6e06ade8c4bdafc980979883b88767670df385a",
       "root": "apps/admin",
       "inputs": [
           ".npmrc",

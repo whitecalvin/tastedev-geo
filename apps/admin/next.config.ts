@@ -1,6 +1,9 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
+import { assertNodeRuntime } from './lib/runtime/node-policy.mjs';
+
+assertNodeRuntime();
 
 const appRoot = path.dirname(fileURLToPath(import.meta.url));
 

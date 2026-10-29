@@ -1,5 +1,12 @@
 # TasteGeo release readiness
 
+## Node.js security runtime baseline — 2026-10-29
+
+**DEV_VERIFIED_SOURCE** · 0.2.28 · 기준 main051590d + 현재 변경. Admin의 빌드/시작·Windows 준비/등록·Linux 내장 런타임 검사에 >=24.22.2 <25 정책을 통일하고 Docker24.22.2, macOS 공식 SHA를 반영했습니다. 실제 구버전 거부/수정런타임 허용·DNS/TLS 확인, Admin고유344·전체lint·TypeScript·production build·PS2/Bash2 구문 PASS. sandbox EPERM/compile 정체는 실패 범위만 재개하고 원래 로그/캐시를 보존했습니다. 기존 설치본·시스템Node·운영·Rust는 미변경이며 패키지/설치/배포·Linux/macOS 실행 인수는 미실행입니다.
+
+[결과·제한](resources/guides/node-security-20261029/RESULT.ko.md), [현재 입력](resources/guides/node-security-20261029/input-manifest.json). 아래는 당시 입력과 검증 범위의 기록입니다.
+
+
 ## Current publication persistence boundary recovery — 2026-10-29
 
 **DEV_VERIFIED_PUBLICATION_PERSISTENCE_BOUNDARIES** · 0.2.28 · main `168f652` + 미커밋 Native/Admin 수정. 기존 실행 파일에서 읽기 불가 처리 결과가404가 되는 결함을 실제 재현했습니다. 검증된 현재 주 파일만 결과 부재를 증명하도록 수정하고, 백업만 존재/읽기 실패/실행 상태보다 새 주 파일은503으로 조회·재실행을 차단합니다. 교체 후 실패는 실행 리비전을 유지하며 동기화 신호를 보내고 재시작/기존 동기화 후 원래 키로 결과를 확인합니다. Admin에 복구 상태·후속 조치와 확인 불가/충돌의 실행 차단을 추가했습니다.

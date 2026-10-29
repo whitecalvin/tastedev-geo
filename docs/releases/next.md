@@ -8,6 +8,8 @@
 
 ## 이번 판에서 달라진 것
 
+- 관리 콘솔이 보안 수정된 Node.js 24.22.2 이상을 요구하도록 하여 구버전 런타임의 빌드·실행을 차단합니다.
+
 - macOS Apple Silicon용 DMG 설치 패키지와 Homebrew 배포 경로를 추가했습니다.
 
 - Linux 패키지를 설치하면 TASTEDEV 업데이트 저장소를 등록합니다. 기존 사용자 지정 저장소 설정은 보존합니다.
@@ -16,6 +18,8 @@
 - 발행 저장 결과를 확인할 수 없을 때 미처리로 오인해 다시 실행하지 않도록 보호합니다. Admin에 복구 상태와 후속 조치를 표시하고, 원래 작업 키로 결과를 확인한 뒤 재개할 수 있습니다.
 
 ## What's new [en]
+
+- Admin now requires Node.js 24.22.2 or later in the 24.x series, blocking builds and startup on older runtimes.
 
 - Added a release command to add macOS packages while preserving existing Windows and Linux releases.
 
@@ -28,6 +32,8 @@
 
 ## What's new [ja]
 
+- 管理コンソールはNode.js 24.22.2以降の24.xを必須とし、古いランタイムでのビルドと起動を拒否します。
+
 - 既存のWindows・Linux配布を維持してmacOSパッケージのみ追加するリリースコマンドを追加しました。
 
 - macOS Apple Silicon 向けの DMG パッケージと Homebrew 配布経路を追加しました。
@@ -38,6 +44,8 @@
 - 公開の保存結果を確認できない場合に未処理と誤認して再実行しないよう保護します。Adminに復旧状態と次の操作を表示し、元の操作キーで結果を確認してから再開できます。
 
 ## What's new [zh]
+
+- 管理控制台要求Node.js 24.x且不低于24.22.2，阻止旧运行时构建和启动。
 
 - 新增仅添加macOS软件包的发布命令，保留现有Windows和Linux发布。
 
@@ -50,6 +58,8 @@
 
 ## What's new [zh-hant]
 
+- 管理主控台要求Node.js 24.x且不低於24.22.2，阻止舊執行環境建置和啟動。
+
 - 新增僅加入macOS套件的發布指令，保留現有Windows與Linux發布。
 
 - 新增 macOS Apple Silicon 的 DMG 打包與 Homebrew 發佈支援。
@@ -60,6 +70,8 @@
 - 無法確認發佈儲存結果時，不再誤判為未處理而重複執行。Admin 顯示復原狀態與後續操作，確認原始操作鍵的結果後可繼續。
 
 ## What's new [de]
+
+- Admin benötigt jetzt Node.js 24.x ab 24.22.2 und blockiert Builds und Starts mit älteren Laufzeiten.
 
 - Neuer Release-Befehl zum Ergänzen von macOS-Paketen unter Beibehaltung vorhandener Windows- und Linux-Veröffentlichungen.
 
@@ -72,6 +84,8 @@
 
 ## What's new [es]
 
+- Admin requiere Node.js 24.x desde 24.22.2 y bloquea la compilación y el inicio con versiones anteriores.
+
 - Añadido un comando para agregar paquetes de macOS conservando las versiones publicadas de Windows y Linux.
 
 - Se añadieron paquetes DMG y distribución mediante Homebrew para macOS Apple Silicon.
@@ -82,6 +96,8 @@
 - Un resultado de guardado ilegible ya no se considera una publicación sin procesar. Admin muestra el estado de recuperación y los pasos para continuar con la clave original.
 
 ## What's new [fr]
+
+- Admin exige Node.js 24.x à partir de 24.22.2 et bloque la compilation et le démarrage sur les anciennes versions.
 
 - Ajout d’une commande de publication pour ajouter les paquets macOS en conservant les versions Windows et Linux existantes.
 
@@ -94,6 +110,8 @@
 
 ## What's new [it]
 
+- Admin richiede Node.js 24.x dalla versione 24.22.2 e blocca compilazione e avvio con runtime precedenti.
+
 - Aggiunto un comando di rilascio per aggiungere pacchetti macOS mantenendo le versioni Windows e Linux esistenti.
 
 - Aggiunti pacchetti DMG e distribuzione tramite Homebrew per macOS Apple Silicon.
@@ -104,6 +122,8 @@
 - Un risultato di salvataggio illeggibile non viene più considerato una pubblicazione non eseguita. Admin mostra lo stato di recupero e i passaggi per riprendere con la chiave originale.
 
 ## What's new [pt]
+
+- O Admin exige Node.js 24.x a partir de 24.22.2 e bloqueia compilações e inicializações com versões anteriores.
 
 - Adicionado comando de publicação para incluir pacotes macOS preservando as versões Windows e Linux existentes.
 
@@ -116,6 +136,8 @@
 
 ## What's new [ru]
 
+- Admin требует Node.js 24.x версии 24.22.2 или новее и блокирует сборку и запуск на старых версиях.
+
 - Добавлена команда выпуска пакетов macOS с сохранением существующих выпусков Windows и Linux.
 
 - Добавлены пакеты DMG и распространение через Homebrew для macOS Apple Silicon.
@@ -126,6 +148,8 @@
 - Недоступный результат сохранения больше не считается невыполненной публикацией. Admin показывает состояние восстановления и дальнейшие действия для продолжения с исходным ключом.
 
 ## What's new [nl]
+
+- Admin vereist Node.js 24.x vanaf 24.22.2 en blokkeert bouwen en starten met oudere runtimes.
 
 - Een releaseopdracht toegevoegd om macOS-pakketten toe te voegen met behoud van bestaande Windows- en Linux-releases.
 
@@ -138,6 +162,8 @@
 
 ## What's new [pl]
 
+- Admin wymaga Node.js 24.x od wersji 24.22.2 i blokuje kompilację oraz uruchamianie na starszych wersjach.
+
 - Dodano polecenie wydania pakietów macOS z zachowaniem istniejących wydań Windows i Linux.
 
 - Dodano pakiety DMG i dystrybucję przez Homebrew dla macOS Apple Silicon.
@@ -148,6 +174,8 @@
 - Nieczytelny wynik zapisu nie jest już uznawany za niewykonaną publikację. Admin pokazuje stan odzyskiwania i kroki wznowienia z pierwotnym kluczem.
 
 ## What's new [uk]
+
+- Admin потребує Node.js 24.x версії 24.22.2 або новішої та блокує збирання й запуск на старих версіях.
 
 - Додано команду випуску пакетів macOS зі збереженням наявних випусків Windows і Linux.
 
@@ -160,6 +188,8 @@
 
 ## What's new [tr]
 
+- Admin artık Node.js 24.x için en az 24.22.2 gerektirir; eski sürümlerle derleme ve başlatma engellenir.
+
 - Mevcut Windows ve Linux sürümlerini koruyarak macOS paketleri ekleyen yayın komutu eklendi.
 
 - macOS Apple Silicon için DMG paketleme ve Homebrew dağıtımı eklendi.
@@ -170,6 +200,8 @@
 - Okunamayan kayıt sonucu artık işlenmemiş yayın sayılmaz. Admin, özgün anahtarla devam etmek için kurtarma durumunu ve sonraki adımları gösterir.
 
 ## What's new [cs]
+
+- Admin vyžaduje Node.js 24.x od verze 24.22.2 a blokuje sestavení i spuštění ve starších verzích.
 
 - Přidán příkaz pro doplnění balíčků macOS se zachováním stávajících vydání Windows a Linux.
 
@@ -182,6 +214,8 @@
 
 ## What's new [sv]
 
+- Admin kräver Node.js 24.x från 24.22.2 och blockerar bygge och start med äldre versioner.
+
 - Lade till ett publiceringskommando för macOS-paket som bevarar befintliga Windows- och Linux-versioner.
 
 - Lagt till DMG-paket och Homebrew-distribution för macOS Apple Silicon.
@@ -192,6 +226,8 @@
 - Ett oläsbart sparresultat räknas inte längre som en obearbetad publicering. Admin visar återställningsstatus och steg för att fortsätta med den ursprungliga nyckeln.
 
 ## What's new [da]
+
+- Admin kræver Node.js 24.x fra 24.22.2 og blokerer bygning og start med ældre versioner.
 
 - Tilføjet en udgivelseskommando til macOS-pakker, som bevarer eksisterende Windows- og Linux-udgivelser.
 
@@ -204,6 +240,8 @@
 
 ## What's new [nb]
 
+- Admin krever Node.js 24.x fra 24.22.2 og blokkerer bygging og oppstart med eldre versjoner.
+
 - Lagt til en utgivelseskommando for macOS-pakker som bevarer eksisterende Windows- og Linux-utgivelser.
 
 - Lagt til DMG-pakker og Homebrew-distribusjon for macOS Apple Silicon.
@@ -214,6 +252,8 @@
 - Et uleselig lagringsresultat regnes ikke lenger som en ubehandlet publisering. Admin viser gjenopprettingsstatus og trinn for å fortsette med den opprinnelige nøkkelen.
 
 ## What's new [fi]
+
+- Admin vaatii Node.js 24.x:n version 24.22.2 tai uudemman ja estää koonnin ja käynnistyksen vanhemmilla versioilla.
 
 - Lisätty julkaisukomento macOS-pakettien lisäämiseen säilyttäen nykyiset Windows- ja Linux-julkaisut.
 
@@ -226,6 +266,8 @@
 
 ## What's new [hu]
 
+- Az Admin Node.js 24.x 24.22.2 vagy újabb verziót igényel; régebbi verzióval nem fordítható és indítható.
+
 - Új kiadási parancs macOS-csomagok hozzáadásához a meglévő Windows- és Linux-kiadások megőrzésével.
 
 - DMG-csomagolás és Homebrew-terjesztés hozzáadva macOS Apple Siliconhoz.
@@ -236,6 +278,8 @@
 - Az olvashatatlan mentési eredmény már nem jelent végre nem hajtott közzétételt. Az Admin megmutatja a helyreállítás állapotát és az eredeti kulccsal való folytatás lépéseit.
 
 ## What's new [ro]
+
+- Admin necesită Node.js 24.x de la 24.22.2 și blochează compilarea și pornirea cu versiuni mai vechi.
 
 - Comandă nouă de publicare pentru adăugarea pachetelor macOS, păstrând versiunile Windows și Linux existente.
 
@@ -248,6 +292,8 @@
 
 ## What's new [el]
 
+- Το Admin απαιτεί Node.js 24.x από 24.22.2 και αποκλείει τη μεταγλώττιση και εκκίνηση σε παλαιότερες εκδόσεις.
+
 - Προστέθηκε εντολή έκδοσης για προσθήκη πακέτων macOS με διατήρηση των υπαρχουσών εκδόσεων Windows και Linux.
 
 - Προστέθηκαν πακέτα DMG και διανομή μέσω Homebrew για macOS Apple Silicon.
@@ -259,6 +305,8 @@
 
 ## What's new [vi]
 
+- Admin yêu cầu Node.js 24.x từ 24.22.2 và chặn biên dịch, khởi động trên phiên bản cũ hơn.
+
 - Thêm lệnh phát hành để bổ sung gói macOS và giữ nguyên các bản phát hành Windows và Linux hiện có.
 
 - Đã bổ sung gói DMG và phân phối qua Homebrew cho macOS Apple Silicon.
@@ -269,6 +317,8 @@
 - Kết quả lưu không đọc được không còn bị coi là xuất bản chưa xử lý. Admin hiển thị trạng thái khôi phục và các bước tiếp tục bằng khóa ban đầu.
 
 ## What's new [id]
+
+- Admin memerlukan Node.js 24.x mulai 24.22.2 dan memblokir build serta startup pada versi lama.
 
 - Menambahkan perintah rilis untuk menambah paket macOS sambil mempertahankan rilis Windows dan Linux yang ada.
 

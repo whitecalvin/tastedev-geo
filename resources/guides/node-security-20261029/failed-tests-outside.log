@@ -1,0 +1,17 @@
+▶ durable edit intent admission
+  ✔ preserves the first complete binding across concurrent retries and process-level reloads (86.399ms)
+  ✔ refuses another account or changed target/body without overwriting the first binding (10.4985ms)
+  ✔ requires an explicit absolute storage contract (0.41ms)
+✔ durable edit intent admission (98.2354ms)
+▶ restore fencing and private operation inspection
+  ✔ refuses generation replacement and legacy admission without changing bytes (7.7299ms)
+  ✔ lists and reads only this account and target without exposing XML in the list (15.3965ms)
+✔ restore fencing and private operation inspection (23.5224ms)
+ℹ tests 5
+ℹ suites 2
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 298.6135

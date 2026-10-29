@@ -29,13 +29,10 @@ if [[ ! -x "${node_home}/bin/node" || ! -x "${node_home}/bin/npm" ]]; then
   exit 1
 fi
 node_version="$("${node_home}/bin/node" --version)"
-if [[ ! "$node_version" =~ ^v24\. ]]; then
-  echo "Node.js 24 is required; found ${node_version}" >&2
-  exit 1
-fi
 
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 admin_root="$(cd -- "${script_dir}/../apps/admin" && pwd -P)"
+"${node_home}/bin/node" "${admin_root}/scripts/check-node-runtime.mjs"
 package_version="$("${node_home}/bin/node" -p "require('${admin_root}/package.json').version")"
 if [[ "$package_version" != "$version" ]]; then
   echo "apps/admin package.json version (${package_version}) does not match the release (${version})" >&2
