@@ -31,20 +31,29 @@ if ($adminVersion -cne $Version) {
     throw "apps/admin/package.json version ($adminVersion) does not match the release ($Version)."
 }
 
-$node = Get-Command node.exe -ErrorAction SilentlyContinue
-if ($null -eq $node) { throw 'node.exe 가 없습니다 — Node.js 24 를 두십시오.' }
-& $node.Source (Join-Path $adminRoot 'scripts/check-node-runtime.mjs')
+. (Join-Path $PSScriptRoot 'packaged-node-windows.ps1')
+$nodeHome = Resolve-GeoPackagedNode -CacheRoot (Join-Path $repositoryRoot 'artifacts/staging/node-runtime')
+$nodeExecutable = Join-Path $nodeHome 'node.exe'
+& $nodeExecutable (Join-Path $adminRoot 'scripts/check-node-runtime.mjs')
 if ($LASTEXITCODE -ne 0) { throw 'Node.js >=24.22.2 <25 is required before preparing Admin.' }
 
+$previousPath = $env:PATH
 Push-Location $repositoryRoot
 try {
+    $env:PATH = "$nodeHome;$previousPath"
     foreach ($gate in @('lint', 'typecheck', 'test', 'build')) {
         Write-Host "== 관리자 웹 $gate"
-        & npm.cmd --prefix apps\admin run $gate
+        & $nodeExecutable (Join-Path $nodeHome 'node_modules/npm/bin/npm-cli.js') --prefix apps\admin run $gate
         if ($LASTEXITCODE -ne 0) { throw "관리자 웹 $gate 가 어긋났습니다" }
     }
 }
-finally { Pop-Location }
+finally { $env:PATH = $previousPath; Pop-Location }
+
+$nodeStage = Join-Path $payloadRoot 'node'
+New-Item -ItemType Directory -Path $nodeStage -Force | Out-Null
+Copy-Item -LiteralPath $nodeExecutable -Destination (Join-Path $nodeStage 'node.exe') -Force
+Copy-Item -LiteralPath (Join-Path $nodeHome 'LICENSE') -Destination (Join-Path $nodeStage 'LICENSE') -Force
+[IO.File]::WriteAllText((Join-Path $nodeStage 'VERSION'), "v24.22.2`n", [Text.Encoding]::ASCII)
 
 $standaloneRoot = Join-Path $adminRoot '.next\standalone'
 $standaloneServer = Join-Path $standaloneRoot 'server.js'

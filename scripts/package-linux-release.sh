@@ -87,15 +87,17 @@ desktop_categories="$(printf '%s' "$desktop_categories_base64" | base64 --decode
 binary_path="${payload_dir}/tastegeo-server"
 admin_root="${source_dir}/apps/admin"
 # DEB 는 Node.js 24 를 /usr/lib/tastegeo/node 에 함께 담는다(TASTEMAIL 과 같다). 관리자 웹을 지은 것과 같은 Node.
-node_home="${TASTEGEO_NODE_HOME:-/opt/tastedev-node24/current}"
+source "${script_dir}/packaged-node-linux.sh"
+node_home="$(geo_packaged_node_home)"
 bundled_node_path=/usr/lib/tastegeo/node/bin/node
 if [[ "$build_deb" == true ]]; then
   node_source="$(readlink -f -- "${node_home}/bin/node" 2>/dev/null || true)"
   if [[ -z "$node_source" || ! -f "$node_source" || ! -x "$node_source" ]]; then
-    echo "Node.js 24 to bundle is missing: ${node_home}/bin/node (set TASTEGEO_NODE_HOME or install /opt/tastedev-node24)" >&2
+    echo "Pinned Node.js 24.22.2 to bundle is missing: ${node_home}/bin/node" >&2
     exit 1
   fi
   node_version="$("$node_source" --version)"
+  [[ "$node_version" == v24.22.2 ]] || { echo 'GEO bundled Node must be exactly 24.22.2' >&2; exit 1; }
   "$node_source" "${admin_root}/scripts/check-node-runtime.mjs"
   node_license="${node_home}/LICENSE"
   if [[ ! -f "$node_license" ]]; then

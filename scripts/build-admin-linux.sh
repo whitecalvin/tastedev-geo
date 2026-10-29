@@ -8,13 +8,13 @@ set -Eeuo pipefail
 
 version=""
 payload_dir=""
-node_home="${TASTEGEO_NODE_HOME:-/opt/tastedev-node24/current}"
+source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)/packaged-node-linux.sh"
+node_home=""
 
 while (($#)); do
   case "$1" in
     --version) version="${2:?missing value for --version}"; shift 2 ;;
     --payload-dir) payload_dir="${2:?missing value for --payload-dir}"; shift 2 ;;
-    --node-home) node_home="${2:?missing value for --node-home}"; shift 2 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
@@ -24,8 +24,9 @@ if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   echo 'version must use stable three-part SemVer' >&2
   exit 2
 fi
+node_home="$(geo_packaged_node_home)"
 if [[ ! -x "${node_home}/bin/node" || ! -x "${node_home}/bin/npm" ]]; then
-  echo "Node.js 24 is missing: ${node_home} (set TASTEGEO_NODE_HOME or install /opt/tastedev-node24)" >&2
+  echo "Pinned Node.js 24.22.2 is incomplete: ${node_home}" >&2
   exit 1
 fi
 node_version="$("${node_home}/bin/node" --version)"
@@ -42,6 +43,7 @@ fi
 # 같은 커밋의 소스 폴더에서 다시 도는 경우(resume)에는 이미 만든 빌드를 그대로 쓴다.
 marker="${admin_root}/.next/.tastegeo-release-version"
 if [[ -f "$marker" && "$(cat "$marker")" == "$version" &&
+      "$(cat "${marker}.node" 2>/dev/null)" == 'v24.22.2' &&
       -f "${admin_root}/.next/BUILD_ID" && -f "${admin_root}/.next/standalone/server.js" ]]; then
   echo "Reusing the Linux admin web standalone build for ${version}."
   exit 0
@@ -56,4 +58,5 @@ if [[ ! -f "${admin_root}/.next/BUILD_ID" || ! -f "${admin_root}/.next/standalon
   exit 1
 fi
 printf '%s\n' "$version" >"$marker"
+printf '%s\n' "$node_version" >"${marker}.node"
 echo "Linux admin web build ready: ${admin_root}/.next/standalone"

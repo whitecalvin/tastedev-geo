@@ -236,14 +236,12 @@ foreach ($requiredPath in @($serverExecutable, $hostExecutable, $adminServer, $h
     }
 }
 
-# Node.js 24 — 관리자 웹(Next standalone)을 돌린다. 설치본에 넣지 않는다(TASTEMAIL 과 같다).
-$nodeExecutable = (Get-Command node.exe -ErrorAction SilentlyContinue | Select-Object -First 1).Source
-if ([string]::IsNullOrWhiteSpace($nodeExecutable)) {
-    $nodeExecutable = Join-Path $env:ProgramFiles 'nodejs\node.exe'
-}
+# Node.js is embedded with the package; never select a system/user runtime.
+$nodeExecutable = Join-Path $installPath 'node\node.exe'
 if (-not (Test-Path -LiteralPath $nodeExecutable -PathType Leaf)) {
-    throw 'TASTEGEO admin web requires Node.js >=24.22.2 <25 before service registration (https://nodejs.org).'
+    throw 'TASTEGEO packaged Node.js 24.22.2 is missing; existing services have not been stopped.'
 }
+if ((& $nodeExecutable --version).Trim() -cne 'v24.22.2') { throw 'TASTEGEO packaged Node must be exactly 24.22.2; existing services have not been stopped.' }
 $runtimeCheck = Join-Path $installPath 'admin/scripts/check-node-runtime.mjs'
 if (-not (Test-Path -LiteralPath $runtimeCheck -PathType Leaf)) { throw 'Node runtime policy is missing.' }
 & $nodeExecutable $runtimeCheck

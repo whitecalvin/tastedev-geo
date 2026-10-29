@@ -3263,3 +3263,18 @@ macOS14+ arm64 서버·관리 웹 페이로드 준비와 Homebrew 게시 경로�
 ## 기존 공개판 macOS 추가 전용 명령 — 2026-10-29
 
 release:macos:check/publish/resume을 연결했습니다. 원본 공개 소스 태그와 Windows/Linux 자산을 고정한 채 macOS DMG/서명 및 Homebrew 게시만 추가합니다. mock54/게시기10·스크립트 문법/무결성 PASS이며 실제 제품 빌드·서명·설치·게시는 사용자 담당으로 미실행입니다. 정본: ../tools/resources/verification/macos-addition-20261029/.
+
+## 2026-10-29 — 패키지 동봉 Node.js 24.22.2 고정
+
+GEO의 Rust 서버 + Next standalone 서비스 구성, 서비스 이름·포트·설정·데이터 경로는 유지한다.
+사용자용 Node 선택 화면·nvm 전환·시스템 Node 변경을 추가하지 않았다.
+Linux DEB/RPM은 기존 /usr/lib/tastegeo/node/bin/node 동봉 위치를 유지하고,
+준비·패키징 입력을 공식 24.22.2 배포본 SHA-256에 고정했다.
+Windows의 기존 시스템 Node 의존은 패키지 node/node.exe 24.22.2 동봉·참조로 바꿨다.
+macOS의 기존 frontend.nodeVersion=24.22.2 및 SHA 설정은 수정하지 않았다.
+공식 ZIP/실행 파일/LICENSE 검증, 실제 Windows 런타임 24.22.2 실행, 손상 캐시 거절,
+전역 PATH 보존, 서비스 변경 전 런타임 검사 계약, Bash/PowerShell 구문·공백 검사 통과.
+Linux 실런타임 실행·앱 빌드·패키징·서비스 설치·설치본 검증은 실행하지 않았다.
+제품 버전·태그 유지. 증거: resources/verification/packaged-node-24.22.2-20261029.
+사용자용 next 노트는 기존 25개 언어 절에 병합했다.
+후속 전체 제품 점검: macOS 도구가 tar.xz를 받으나 GEO 핀은 tar.gz 해시였음을 확인했다. 공식 24.22.2 SHASUMS에 맞는 tar.xz 해시 1f5ac075...로 정정했다. 버전·구조 변경 및 macOS 빌드 없음. 앞선 'macOS SHA 설정 미수정'은 이 후속 정정 이전 상태다.

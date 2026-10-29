@@ -8,6 +8,8 @@
 
 ## 이번 판에서 달라진 것
 
+- 설치 패키지에 Node.js 24.22.2를 동봉하며, Windows 관리자 서비스가 동봉된 런타임을 사용합니다.
+
 - 관리 콘솔이 보안 수정된 Node.js 24.22.2 이상을 요구하도록 하여 구버전 런타임의 빌드·실행을 차단합니다.
 
 - macOS Apple Silicon용 DMG 설치 패키지와 Homebrew 배포 경로를 추가했습니다.
@@ -18,6 +20,8 @@
 - 발행 저장 결과를 확인할 수 없을 때 미처리로 오인해 다시 실행하지 않도록 보호합니다. Admin에 복구 상태와 후속 조치를 표시하고, 원래 작업 키로 결과를 확인한 뒤 재개할 수 있습니다.
 
 ## What's new [en]
+
+- Packages bundle Node.js 24.22.2; the Windows admin service uses the bundled runtime.
 
 - Admin now requires Node.js 24.22.2 or later in the 24.x series, blocking builds and startup on older runtimes.
 
@@ -32,6 +36,8 @@
 
 ## What's new [ja]
 
+- パッケージに Node.js 24.22.2 を同梱し、Windows 管理サービスは同梱ランタイムを使用します。
+
 - 管理コンソールはNode.js 24.22.2以降の24.xを必須とし、古いランタイムでのビルドと起動を拒否します。
 
 - 既存のWindows・Linux配布を維持してmacOSパッケージのみ追加するリリースコマンドを追加しました。
@@ -44,6 +50,8 @@
 - 公開の保存結果を確認できない場合に未処理と誤認して再実行しないよう保護します。Adminに復旧状態と次の操作を表示し、元の操作キーで結果を確認してから再開できます。
 
 ## What's new [zh]
+
+- 安装包内置 Node.js 24.22.2，Windows 管理服务使用内置运行时。
 
 - 管理控制台要求Node.js 24.x且不低于24.22.2，阻止旧运行时构建和启动。
 
@@ -58,6 +66,8 @@
 
 ## What's new [zh-hant]
 
+- 安裝套件內建 Node.js 24.22.2，Windows 管理服務使用內建執行環境。
+
 - 管理主控台要求Node.js 24.x且不低於24.22.2，阻止舊執行環境建置和啟動。
 
 - 新增僅加入macOS套件的發布指令，保留現有Windows與Linux發布。
@@ -70,6 +80,8 @@
 - 無法確認發佈儲存結果時，不再誤判為未處理而重複執行。Admin 顯示復原狀態與後續操作，確認原始操作鍵的結果後可繼續。
 
 ## What's new [de]
+
+- Die Pakete enthalten Node.js 24.22.2; der Windows-Verwaltungsdienst nutzt diese Laufzeit.
 
 - Admin benötigt jetzt Node.js 24.x ab 24.22.2 und blockiert Builds und Starts mit älteren Laufzeiten.
 
@@ -84,6 +96,8 @@
 
 ## What's new [es]
 
+- Los paquetes incluyen Node.js 24.22.2; el servicio de administración de Windows usa este entorno.
+
 - Admin requiere Node.js 24.x desde 24.22.2 y bloquea la compilación y el inicio con versiones anteriores.
 
 - Añadido un comando para agregar paquetes de macOS conservando las versiones publicadas de Windows y Linux.
@@ -96,6 +110,8 @@
 - Un resultado de guardado ilegible ya no se considera una publicación sin procesar. Admin muestra el estado de recuperación y los pasos para continuar con la clave original.
 
 ## What's new [fr]
+
+- Les paquets incluent Node.js 24.22.2 ; le service d’administration Windows utilise cet environnement intégré.
 
 - Admin exige Node.js 24.x à partir de 24.22.2 et bloque la compilation et le démarrage sur les anciennes versions.
 
@@ -110,6 +126,8 @@
 
 ## What's new [it]
 
+- I pacchetti includono Node.js 24.22.2; il servizio di amministrazione Windows usa il runtime incluso.
+
 - Admin richiede Node.js 24.x dalla versione 24.22.2 e blocca compilazione e avvio con runtime precedenti.
 
 - Aggiunto un comando di rilascio per aggiungere pacchetti macOS mantenendo le versioni Windows e Linux esistenti.
@@ -122,6 +140,8 @@
 - Un risultato di salvataggio illeggibile non viene più considerato una pubblicazione non eseguita. Admin mostra lo stato di recupero e i passaggi per riprendere con la chiave originale.
 
 ## What's new [pt]
+
+- Os pacotes incluem Node.js 24.22.2; o serviço de administração do Windows usa esse runtime.
 
 - O Admin exige Node.js 24.x a partir de 24.22.2 e bloqueia compilações e inicializações com versões anteriores.
 
@@ -136,6 +156,8 @@
 
 ## What's new [ru]
 
+- Пакеты включают Node.js 24.22.2; служба администрирования Windows использует встроенную среду.
+
 - Admin требует Node.js 24.x версии 24.22.2 или новее и блокирует сборку и запуск на старых версиях.
 
 - Добавлена команда выпуска пакетов macOS с сохранением существующих выпусков Windows и Linux.
@@ -148,6 +170,8 @@
 - Недоступный результат сохранения больше не считается невыполненной публикацией. Admin показывает состояние восстановления и дальнейшие действия для продолжения с исходным ключом.
 
 ## What's new [nl]
+
+- De pakketten bevatten Node.js 24.22.2; de Windows-beheerservice gebruikt deze runtime.
 
 - Admin vereist Node.js 24.x vanaf 24.22.2 en blokkeert bouwen en starten met oudere runtimes.
 
@@ -162,6 +186,8 @@
 
 ## What's new [pl]
 
+- Pakiety zawierają Node.js 24.22.2; usługa administracyjna Windows korzysta z dołączonego środowiska.
+
 - Admin wymaga Node.js 24.x od wersji 24.22.2 i blokuje kompilację oraz uruchamianie na starszych wersjach.
 
 - Dodano polecenie wydania pakietów macOS z zachowaniem istniejących wydań Windows i Linux.
@@ -174,6 +200,8 @@
 - Nieczytelny wynik zapisu nie jest już uznawany za niewykonaną publikację. Admin pokazuje stan odzyskiwania i kroki wznowienia z pierwotnym kluczem.
 
 ## What's new [uk]
+
+- Пакети містять Node.js 24.22.2; служба адміністрування Windows використовує вбудоване середовище.
 
 - Admin потребує Node.js 24.x версії 24.22.2 або новішої та блокує збирання й запуск на старих версіях.
 
@@ -188,6 +216,8 @@
 
 ## What's new [tr]
 
+- Paketler Node.js 24.22.2 içerir; Windows yönetim hizmeti paketle gelen çalışma zamanını kullanır.
+
 - Admin artık Node.js 24.x için en az 24.22.2 gerektirir; eski sürümlerle derleme ve başlatma engellenir.
 
 - Mevcut Windows ve Linux sürümlerini koruyarak macOS paketleri ekleyen yayın komutu eklendi.
@@ -200,6 +230,8 @@
 - Okunamayan kayıt sonucu artık işlenmemiş yayın sayılmaz. Admin, özgün anahtarla devam etmek için kurtarma durumunu ve sonraki adımları gösterir.
 
 ## What's new [cs]
+
+- Balíčky obsahují Node.js 24.22.2; služba správy Windows používá přibalené běhové prostředí.
 
 - Admin vyžaduje Node.js 24.x od verze 24.22.2 a blokuje sestavení i spuštění ve starších verzích.
 
@@ -214,6 +246,8 @@
 
 ## What's new [sv]
 
+- Paketen innehåller Node.js 24.22.2; Windows administrationstjänst använder den medföljande körmiljön.
+
 - Admin kräver Node.js 24.x från 24.22.2 och blockerar bygge och start med äldre versioner.
 
 - Lade till ett publiceringskommando för macOS-paket som bevarar befintliga Windows- och Linux-versioner.
@@ -226,6 +260,8 @@
 - Ett oläsbart sparresultat räknas inte längre som en obearbetad publicering. Admin visar återställningsstatus och steg för att fortsätta med den ursprungliga nyckeln.
 
 ## What's new [da]
+
+- Pakkerne indeholder Node.js 24.22.2; Windows-administrationstjenesten bruger det medfølgende miljø.
 
 - Admin kræver Node.js 24.x fra 24.22.2 og blokerer bygning og start med ældre versioner.
 
@@ -240,6 +276,8 @@
 
 ## What's new [nb]
 
+- Pakkene inneholder Node.js 24.22.2; administrasjonstjenesten i Windows bruker det medfølgende kjøremiljøet.
+
 - Admin krever Node.js 24.x fra 24.22.2 og blokkerer bygging og oppstart med eldre versjoner.
 
 - Lagt til en utgivelseskommando for macOS-pakker som bevarer eksisterende Windows- og Linux-utgivelser.
@@ -252,6 +290,8 @@
 - Et uleselig lagringsresultat regnes ikke lenger som en ubehandlet publisering. Admin viser gjenopprettingsstatus og trinn for å fortsette med den opprinnelige nøkkelen.
 
 ## What's new [fi]
+
+- Paketit sisältävät Node.js 24.22.2:n; Windowsin hallintapalvelu käyttää mukana toimitettua ajoympäristöä.
 
 - Admin vaatii Node.js 24.x:n version 24.22.2 tai uudemman ja estää koonnin ja käynnistyksen vanhemmilla versioilla.
 
@@ -266,6 +306,8 @@
 
 ## What's new [hu]
 
+- A csomagok tartalmazzák a Node.js 24.22.2-t; a Windows felügyeleti szolgáltatása ezt a futtatókörnyezetet használja.
+
 - Az Admin Node.js 24.x 24.22.2 vagy újabb verziót igényel; régebbi verzióval nem fordítható és indítható.
 
 - Új kiadási parancs macOS-csomagok hozzáadásához a meglévő Windows- és Linux-kiadások megőrzésével.
@@ -278,6 +320,8 @@
 - Az olvashatatlan mentési eredmény már nem jelent végre nem hajtott közzétételt. Az Admin megmutatja a helyreállítás állapotát és az eredeti kulccsal való folytatás lépéseit.
 
 ## What's new [ro]
+
+- Pachetele includ Node.js 24.22.2; serviciul de administrare Windows folosește mediul inclus.
 
 - Admin necesită Node.js 24.x de la 24.22.2 și blochează compilarea și pornirea cu versiuni mai vechi.
 
@@ -292,6 +336,8 @@
 
 ## What's new [el]
 
+- Τα πακέτα περιλαμβάνουν Node.js 24.22.2 και η υπηρεσία διαχείρισης των Windows χρησιμοποιεί το ενσωματωμένο περιβάλλον.
+
 - Το Admin απαιτεί Node.js 24.x από 24.22.2 και αποκλείει τη μεταγλώττιση και εκκίνηση σε παλαιότερες εκδόσεις.
 
 - Προστέθηκε εντολή έκδοσης για προσθήκη πακέτων macOS με διατήρηση των υπαρχουσών εκδόσεων Windows και Linux.
@@ -305,6 +351,8 @@
 
 ## What's new [vi]
 
+- Gói cài đặt kèm Node.js 24.22.2; dịch vụ quản trị Windows sử dụng môi trường đi kèm.
+
 - Admin yêu cầu Node.js 24.x từ 24.22.2 và chặn biên dịch, khởi động trên phiên bản cũ hơn.
 
 - Thêm lệnh phát hành để bổ sung gói macOS và giữ nguyên các bản phát hành Windows và Linux hiện có.
@@ -317,6 +365,8 @@
 - Kết quả lưu không đọc được không còn bị coi là xuất bản chưa xử lý. Admin hiển thị trạng thái khôi phục và các bước tiếp tục bằng khóa ban đầu.
 
 ## What's new [id]
+
+- Paket menyertakan Node.js 24.22.2; layanan admin Windows menggunakan runtime bawaan.
 
 - Admin memerlukan Node.js 24.x mulai 24.22.2 dan memblokir build serta startup pada versi lama.
 

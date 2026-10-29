@@ -7,7 +7,7 @@ with a browser admin console.
 Requirements
 ------------
 - Windows 10/11 or Windows Server 2019 or later, x64
-- Node.js >=24.22.2 <25 (https://nodejs.org) for the admin web console
+- Node.js 24.22.2 is bundled for the admin web console; no separate Node installation is required.
 
 MSI / setup.exe
 ---------------
