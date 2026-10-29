@@ -1,0 +1,12 @@
+▶ announcement app server
+  ✔ asks tastedev.net for TASTEGEO, resolves relative image addresses and caches the list (16.7004ms)
+  ✔ fetches only images of listed announcements, once per cache period (1.2517ms)
+✔ announcement app server (18.7544ms)
+ℹ tests 2
+ℹ suites 1
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 239.4387

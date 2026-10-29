@@ -1,0 +1,145 @@
+"""Isolated regression checks for coverage and conservative completion reporting."""
+import hashlib
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import product_roadmap as roadmap
+
+
+class RoadmapTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        for path in ["docs/compatibility", "crates/tastegeo-security"]:
+            (self.root / path).mkdir(parents=True)
+        (self.root / "crates/tastegeo-security/Cargo.toml").write_text('[package]\nname="tastegeo-security"\n')
+        for path in ["docs/compatibility/feature-inventory.csv", "docs/compatibility/product-scope.json", "tools/product_roadmap.py"]:
+            p = self.root / path
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text("fixture")
+        (self.root / "docs/feature-inventory.json").write_text(json.dumps({"features": [{"id": "SECURITY-001", "crates": ["tastegeo-security"]}]}))
+        self.scope = {"reference": {"version": "2.27.1", "commit": "a" * 40}, "findings": [], "workflows": [],
+                      "foundationGroups": {"security": ["SEC-001"]}, "stages": [{"id": c, "name": "Stage " + c, "dependsOn": []} for c in "ABCDEF"]}
+        self.row = {"feature_id": "SEC-001", "profile": "core", "name": "Security", "category": "Security",
+                    "java_evidence": "src/security", "rust_crate": "security", "dependencies": "security", "compatibility": "partial",
+                    "status": "verified", "test_method": "unit,differential; a historical success claim"}
+        self.snapshot = {"version": "2.27.1", "commit": "a" * 40, "tree": {"src/security/Main.java": "b" * 40}, "texts": {}, "modules": []}
+
+    def build(self, rows=None):
+        return roadmap.build_report(self.root, rows or [self.row], self.scope, self.snapshot)
+
+    def test_historical_verified_and_source_presence_never_attest_current_behavior(self):
+        report = self.build()
+        self.assertFalse(report["overallComplete"])
+        self.assertFalse(report["releaseEvidence"])
+        self.assertEqual(report["features"][0]["status"], "unanalyzed")
+        self.assertEqual(report["features"][0]["currentVerification"], "not_attested")
+        self.assertEqual(report["features"][0]["rustCandidates"], ["crates/tastegeo-security"])
+
+    def test_every_legacy_id_survives_including_unbound_community(self):
+        extra = {**self.row, "feature_id": "MOD-COM-001", "profile": "future", "rust_crate": "unassigned"}
+        report = self.build([self.row, extra])
+        self.assertEqual({f["id"] for f in report["features"]}, {"SEC-001", "MOD-COM-001"})
+        community = next(f for f in report["features"] if f["id"] == "MOD-COM-001")
+        self.assertEqual((community["stage"], community["status"]), ("E", "unanalyzed"))
+        self.assertIn("ASSESS-MOD-COM-001", [b["id"] for b in report["backlog"]])
+
+    def test_new_source_discoveries_have_stable_path_ids(self):
+        self.snapshot["modules"] = ["src/community/new-module"]
+        one = self.build()["newDiscoveries"][0]
+        self.snapshot["modules"].insert(0, "src/community/another-module")
+        two = next(d for d in self.build()["newDiscoveries"] if d["path"] == one["path"])
+        self.assertEqual(one["id"], two["id"])
+
+    def test_duplicate_legacy_ids_and_unknown_finding_targets_fail(self):
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            self.build([self.row, self.row])
+        self.scope["findings"] = [{"features": ["MISSING"]}]
+        with self.assertRaisesRegex(ValueError, "unknown"):
+            self.build()
+
+    def test_missing_java_and_rust_are_visible_not_success(self):
+        self.row.update(java_evidence="src/absent", rust_crate="unassigned", dependencies="unknown")
+        feature = self.build()["features"][0]
+        self.assertIsNotNone(feature["referenceGap"])
+        self.assertEqual(feature["unresolvedDependencies"], ["unknown"])
+        self.assertEqual(feature["status"], "unanalyzed")
+
+    def test_native_crate_ownership_gaps_are_executable_backlog(self):
+        (self.root / "crates/tastegeo-new").mkdir()
+        (self.root / "crates/tastegeo-new/Cargo.toml").write_text('[package]\nname="tastegeo-new"\n')
+        report = self.build()
+        self.assertTrue(any(d["kind"] == "native-ownership" for d in report["newDiscoveries"]))
+        self.assertTrue(any(b["kind"] == "native-ownership" for b in report["backlog"]))
+
+    def test_source_version_mismatch_is_rejected_without_checkout(self):
+        contents = b'<project><version>3.1.0-SNAPSHOT</version></project>'
+        blob = "b" * 40
+        responses = [("a" * 40 + "\n").encode(), f"100644 blob {blob}\tsrc/pom.xml\0".encode(), f"{blob} blob {len(contents)}\n".encode() + contents + b"\n"]
+        with patch.object(roadmap, "git", side_effect=responses):
+            with self.assertRaisesRegex(ValueError, "version mismatch"):
+                roadmap.reference_snapshot(self.root, self.scope)
+
+    def test_mapping_candidates_keep_arrays_nested_calls_and_empty_annotations(self):
+        text = '@RequestMapping(value={"/a", "/b(x)"}, method=RequestMethod.GET)\n@GetMapping\n@PostMapping(value=f("(x)"))'
+        found = list(roadmap.java_mappings(text))
+        self.assertEqual(len(found), 3)
+        self.assertIn('"/b(x)"', found[0][1])
+        self.assertEqual(found[1], ("GetMapping", "", 2))
+        self.assertEqual(found[2][1], 'value=f("(x)")')
+        with self.assertRaisesRegex(ValueError, "Unbalanced"):
+            list(roadmap.java_mappings('@GetMapping(value=("x")'))
+
+    def test_mutually_dependent_foundations_are_explicit(self):
+        self.row["dependencies"] = "catalog"
+        self.scope["foundationGroups"]["catalog"] = ["CAT-001"]
+        other = {**self.row, "feature_id": "CAT-001", "dependencies": "security"}
+        self.assertEqual(self.build([self.row, other])["mutualDependencyGroups"], [["CAT-001", "SEC-001"]])
+
+    def test_receipt_requires_all_gates_and_current_input_output_hashes(self):
+        source = self.root / "input.txt"
+        output = self.root / "gate.log"
+        source.write_text("candidate")
+        output.write_text("PASS")
+        finding = {"id": "A-FIX", "receipt": "receipt.json"}
+        record = {"findingId": "A-FIX", "inputs": {"input.txt": hashlib.sha256(source.read_bytes()).hexdigest()},
+                  "outputs": {"gate.log": hashlib.sha256(output.read_bytes()).hexdigest()},
+                  "gates": [{"name": name, "exit": 0} for name in ["live-http", "admin-tests", "admin-lint", "admin-production-build"]]}
+        receipt = self.root / "receipt.json"
+        receipt.write_text(json.dumps(record))
+        self.assertEqual(roadmap.verify_receipt(self.root, finding)["status"], "dev_verified_bound")
+        source.write_text("changed candidate")
+        self.assertEqual(roadmap.verify_receipt(self.root, finding)["status"], "invalidated")
+        record["gates"][0]["name"] = "unrelated-green-gate"
+        receipt.write_text(json.dumps(record))
+        self.assertIn("missing", roadmap.verify_receipt(self.root, finding)["reason"])
+
+    def test_old_evidence_is_only_reviewed_and_changed_inputs_are_named(self):
+        source = self.root / "source.txt"
+        source.write_text("before")
+        (self.root / "old.json").write_text(json.dumps({"source": {"source.txt": hashlib.sha256(source.read_bytes()).hexdigest()}}))
+        source.write_text("after")
+        evidence = roadmap.evidence_bindings(self.root, [{"path": "old.json", "features": ["SEC-001"]}])[0]
+        self.assertEqual(evidence["changed"], ["source.txt"])
+        self.assertEqual(evidence["status"], "input-review-only")
+
+    def test_evidence_cannot_read_outside_project(self):
+        with self.assertRaisesRegex(ValueError, "escapes"):
+            roadmap.evidence_bindings(self.root, [{"path": "../outside.json"}])
+
+    def test_stage_cycles_fail_and_all_backlog_dependencies_resolve(self):
+        report = self.build()
+        ids = {task["id"] for task in report["backlog"]}
+        self.assertTrue(all(set(task["dependsOn"]) <= ids for task in report["backlog"]))
+        self.scope["stages"][0]["dependsOn"] = ["B"]
+        self.scope["stages"][1]["dependsOn"] = ["A"]
+        with self.assertRaisesRegex(ValueError, "cycle"):
+            self.build()
+
+
+if __name__ == "__main__":
+    unittest.main()

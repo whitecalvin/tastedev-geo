@@ -1756,5 +1756,6 @@
   "XML 꼴이 올바릅니다. 서버가 저장 · 미리보기할 때 SLD 를 다시 검사합니다.": "La structure XML est valide. Le serveur revérifie le SLD lors de l'enregistrement et de l'aperçu.",
   "XML 이 올바르지 않습니다: {0}": "Le XML n'est pas valide : {0}",
   "XML 이 올바르지 않습니다({0}번째 줄): {1}": "Le XML n'est pas valide (ligne {0}) : {1}",
-  "XYZ 주소": "Adresse XYZ"
+  "XYZ 주소": "Adresse XYZ",
+  "연결 인증 정보를 확인할 수 없습니다. 요청을 중단했습니다. 운영자가 세션 비밀 설정과 연결 파일을 확인하세요.": "Les identifiants de connexion sont invérifiables. La requête a été arrêtée. Un opérateur doit vérifier le secret de session et le fichier des connexions."
 }

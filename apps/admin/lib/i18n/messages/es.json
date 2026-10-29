@@ -1756,5 +1756,6 @@
   "XML 꼴이 올바릅니다. 서버가 저장 · 미리보기할 때 SLD 를 다시 검사합니다.": "El XML está bien formado. El servidor vuelve a validar el SLD al guardar y en la vista previa.",
   "XML 이 올바르지 않습니다: {0}": "El XML no es válido: {0}",
   "XML 이 올바르지 않습니다({0}번째 줄): {1}": "El XML no es válido (línea {0}): {1}",
-  "XYZ 주소": "Dirección XYZ"
+  "XYZ 주소": "Dirección XYZ",
+  "연결 인증 정보를 확인할 수 없습니다. 요청을 중단했습니다. 운영자가 세션 비밀 설정과 연결 파일을 확인하세요.": "No se pudieron verificar las credenciales de conexión. Se detuvo la solicitud. Un operador debe revisar el secreto de sesión y el archivo de conexiones."
 }

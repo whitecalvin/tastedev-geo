@@ -1756,5 +1756,6 @@
   "XML 꼴이 올바릅니다. 서버가 저장 · 미리보기할 때 SLD 를 다시 검사합니다.": "Syntaxe XML je v pořádku. Server SLD znovu zkontroluje při ukládání a náhledu.",
   "XML 이 올바르지 않습니다: {0}": "XML není platné: {0}",
   "XML 이 올바르지 않습니다({0}번째 줄): {1}": "XML není platné (řádek {0}): {1}",
-  "XYZ 주소": "Adresa XYZ"
+  "XYZ 주소": "Adresa XYZ",
+  "연결 인증 정보를 확인할 수 없습니다. 요청을 중단했습니다. 운영자가 세션 비밀 설정과 연결 파일을 확인하세요.": "Přihlašovací údaje připojení nelze ověřit. Požadavek byl zastaven. Správce musí zkontrolovat tajný klíč relace a soubor připojení."
 }

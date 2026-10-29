@@ -8,6 +8,8 @@
 
 ## 이번 판에서 달라진 것
 
+- 저장된 연결의 인증 정보를 읽을 수 없으면 익명 요청으로 전환하지 않고 중단하며, 기존 연결 파일을 보존합니다.
+
 - 설치 패키지에 Node.js 24.22.2를 동봉하며, Windows 관리자 서비스가 동봉된 런타임을 사용합니다.
 
 - 관리 콘솔이 보안 수정된 Node.js 24.22.2 이상을 요구하도록 하여 구버전 런타임의 빌드·실행을 차단합니다.
@@ -20,6 +22,8 @@
 - 발행 저장 결과를 확인할 수 없을 때 미처리로 오인해 다시 실행하지 않도록 보호합니다. Admin에 복구 상태와 후속 조치를 표시하고, 원래 작업 키로 결과를 확인한 뒤 재개할 수 있습니다.
 
 ## What's new [en]
+
+- Unreadable saved connection credentials now stop the request instead of silently using anonymous access; the original connection file is preserved.
 
 - Packages bundle Node.js 24.22.2; the Windows admin service uses the bundled runtime.
 
@@ -36,6 +40,8 @@
 
 ## What's new [ja]
 
+- 保存した接続の認証情報を読み取れない場合、匿名アクセスへ切り替えずリクエストを中止し、元の接続ファイルを保持します。
+
 - パッケージに Node.js 24.22.2 を同梱し、Windows 管理サービスは同梱ランタイムを使用します。
 
 - 管理コンソールはNode.js 24.22.2以降の24.xを必須とし、古いランタイムでのビルドと起動を拒否します。
@@ -50,6 +56,8 @@
 - 公開の保存結果を確認できない場合に未処理と誤認して再実行しないよう保護します。Adminに復旧状態と次の操作を表示し、元の操作キーで結果を確認してから再開できます。
 
 ## What's new [zh]
+
+- 无法读取已保存的连接凭据时将停止请求，不再转为匿名访问，并保留原连接文件。
 
 - 安装包内置 Node.js 24.22.2，Windows 管理服务使用内置运行时。
 
@@ -66,6 +74,8 @@
 
 ## What's new [zh-hant]
 
+- 無法讀取已儲存的連線憑證時會停止請求，不再轉為匿名存取，並保留原連線檔案。
+
 - 安裝套件內建 Node.js 24.22.2，Windows 管理服務使用內建執行環境。
 
 - 管理主控台要求Node.js 24.x且不低於24.22.2，阻止舊執行環境建置和啟動。
@@ -80,6 +90,8 @@
 - 無法確認發佈儲存結果時，不再誤判為未處理而重複執行。Admin 顯示復原狀態與後續操作，確認原始操作鍵的結果後可繼續。
 
 ## What's new [de]
+
+- Nicht lesbare gespeicherte Zugangsdaten stoppen die Anfrage statt anonymen Zugriff zu verwenden. Die ursprüngliche Verbindungsdatei bleibt erhalten.
 
 - Die Pakete enthalten Node.js 24.22.2; der Windows-Verwaltungsdienst nutzt diese Laufzeit.
 
@@ -96,6 +108,8 @@
 
 ## What's new [es]
 
+- Si las credenciales guardadas no pueden leerse, se detiene la solicitud sin usar acceso anónimo y se conserva el archivo original.
+
 - Los paquetes incluyen Node.js 24.22.2; el servicio de administración de Windows usa este entorno.
 
 - Admin requiere Node.js 24.x desde 24.22.2 y bloquea la compilación y el inicio con versiones anteriores.
@@ -110,6 +124,8 @@
 - Un resultado de guardado ilegible ya no se considera una publicación sin procesar. Admin muestra el estado de recuperación y los pasos para continuar con la clave original.
 
 ## What's new [fr]
+
+- Les identifiants enregistrés illisibles arrêtent la requête sans accès anonyme et le fichier original est conservé.
 
 - Les paquets incluent Node.js 24.22.2 ; le service d’administration Windows utilise cet environnement intégré.
 
@@ -126,6 +142,8 @@
 
 ## What's new [it]
 
+- Le credenziali salvate illeggibili interrompono la richiesta senza accesso anonimo e il file originale viene preservato.
+
 - I pacchetti includono Node.js 24.22.2; il servizio di amministrazione Windows usa il runtime incluso.
 
 - Admin richiede Node.js 24.x dalla versione 24.22.2 e blocca compilazione e avvio con runtime precedenti.
@@ -140,6 +158,8 @@
 - Un risultato di salvataggio illeggibile non viene più considerato una pubblicazione non eseguita. Admin mostra lo stato di recupero e i passaggi per riprendere con la chiave originale.
 
 ## What's new [pt]
+
+- Credenciais salvas ilegíveis interrompem a solicitação sem acesso anônimo e preservam o arquivo original.
 
 - Os pacotes incluem Node.js 24.22.2; o serviço de administração do Windows usa esse runtime.
 
@@ -156,6 +176,8 @@
 
 ## What's new [ru]
 
+- Если сохранённые учётные данные не читаются, запрос останавливается без анонимного доступа, а исходный файл сохраняется.
+
 - Пакеты включают Node.js 24.22.2; служба администрирования Windows использует встроенную среду.
 
 - Admin требует Node.js 24.x версии 24.22.2 или новее и блокирует сборку и запуск на старых версиях.
@@ -170,6 +192,8 @@
 - Недоступный результат сохранения больше не считается невыполненной публикацией. Admin показывает состояние восстановления и дальнейшие действия для продолжения с исходным ключом.
 
 ## What's new [nl]
+
+- Onleesbare opgeslagen inloggegevens stoppen het verzoek zonder anonieme toegang; het oorspronkelijke verbindingsbestand blijft behouden.
 
 - De pakketten bevatten Node.js 24.22.2; de Windows-beheerservice gebruikt deze runtime.
 
@@ -186,6 +210,8 @@
 
 ## What's new [pl]
 
+- Nieczytelne zapisane dane uwierzytelniające zatrzymują żądanie bez dostępu anonimowego, zachowując oryginalny plik.
+
 - Pakiety zawierają Node.js 24.22.2; usługa administracyjna Windows korzysta z dołączonego środowiska.
 
 - Admin wymaga Node.js 24.x od wersji 24.22.2 i blokuje kompilację oraz uruchamianie na starszych wersjach.
@@ -200,6 +226,8 @@
 - Nieczytelny wynik zapisu nie jest już uznawany za niewykonaną publikację. Admin pokazuje stan odzyskiwania i kroki wznowienia z pierwotnym kluczem.
 
 ## What's new [uk]
+
+- Якщо збережені облікові дані не читаються, запит зупиняється без анонімного доступу, а початковий файл зберігається.
 
 - Пакети містять Node.js 24.22.2; служба адміністрування Windows використовує вбудоване середовище.
 
@@ -216,6 +244,8 @@
 
 ## What's new [tr]
 
+- Kayıtlı kimlik bilgileri okunamazsa anonim erişim yerine istek durdurulur ve özgün bağlantı dosyası korunur.
+
 - Paketler Node.js 24.22.2 içerir; Windows yönetim hizmeti paketle gelen çalışma zamanını kullanır.
 
 - Admin artık Node.js 24.x için en az 24.22.2 gerektirir; eski sürümlerle derleme ve başlatma engellenir.
@@ -230,6 +260,8 @@
 - Okunamayan kayıt sonucu artık işlenmemiş yayın sayılmaz. Admin, özgün anahtarla devam etmek için kurtarma durumunu ve sonraki adımları gösterir.
 
 ## What's new [cs]
+
+- Nečitelné uložené přihlašovací údaje zastaví požadavek bez anonymního přístupu a původní soubor zůstane zachován.
 
 - Balíčky obsahují Node.js 24.22.2; služba správy Windows používá přibalené běhové prostředí.
 
@@ -246,6 +278,8 @@
 
 ## What's new [sv]
 
+- Oläsliga sparade inloggningsuppgifter stoppar begäran utan anonym åtkomst och originalfilen bevaras.
+
 - Paketen innehåller Node.js 24.22.2; Windows administrationstjänst använder den medföljande körmiljön.
 
 - Admin kräver Node.js 24.x från 24.22.2 och blockerar bygge och start med äldre versioner.
@@ -260,6 +294,8 @@
 - Ett oläsbart sparresultat räknas inte längre som en obearbetad publicering. Admin visar återställningsstatus och steg för att fortsätta med den ursprungliga nyckeln.
 
 ## What's new [da]
+
+- Ulæselige gemte legitimationsoplysninger stopper anmodningen uden anonym adgang, og den oprindelige fil bevares.
 
 - Pakkerne indeholder Node.js 24.22.2; Windows-administrationstjenesten bruger det medfølgende miljø.
 
@@ -276,6 +312,8 @@
 
 ## What's new [nb]
 
+- Uleselig lagret påloggingsinformasjon stopper forespørselen uten anonym tilgang, og originalfilen bevares.
+
 - Pakkene inneholder Node.js 24.22.2; administrasjonstjenesten i Windows bruker det medfølgende kjøremiljøet.
 
 - Admin krever Node.js 24.x fra 24.22.2 og blokkerer bygging og oppstart med eldre versjoner.
@@ -290,6 +328,8 @@
 - Et uleselig lagringsresultat regnes ikke lenger som en ubehandlet publisering. Admin viser gjenopprettingsstatus og trinn for å fortsette med den opprinnelige nøkkelen.
 
 ## What's new [fi]
+
+- Lukukelvottomat tallennetut tunnistetiedot pysäyttävät pyynnön ilman anonyymiä käyttöä ja alkuperäinen tiedosto säilyy.
 
 - Paketit sisältävät Node.js 24.22.2:n; Windowsin hallintapalvelu käyttää mukana toimitettua ajoympäristöä.
 
@@ -306,6 +346,8 @@
 
 ## What's new [hu]
 
+- Az olvashatatlan mentett hitelesítő adatok leállítják a kérést névtelen hozzáférés nélkül, az eredeti fájl megőrzésével.
+
 - A csomagok tartalmazzák a Node.js 24.22.2-t; a Windows felügyeleti szolgáltatása ezt a futtatókörnyezetet használja.
 
 - Az Admin Node.js 24.x 24.22.2 vagy újabb verziót igényel; régebbi verzióval nem fordítható és indítható.
@@ -320,6 +362,8 @@
 - Az olvashatatlan mentési eredmény már nem jelent végre nem hajtott közzétételt. Az Admin megmutatja a helyreállítás állapotát és az eredeti kulccsal való folytatás lépéseit.
 
 ## What's new [ro]
+
+- Datele de autentificare salvate ilizibile opresc cererea fără acces anonim și păstrează fișierul original.
 
 - Pachetele includ Node.js 24.22.2; serviciul de administrare Windows folosește mediul inclus.
 
@@ -336,6 +380,8 @@
 
 ## What's new [el]
 
+- Τα μη αναγνώσιμα αποθηκευμένα διαπιστευτήρια διακόπτουν το αίτημα χωρίς ανώνυμη πρόσβαση και διατηρούν το αρχικό αρχείο.
+
 - Τα πακέτα περιλαμβάνουν Node.js 24.22.2 και η υπηρεσία διαχείρισης των Windows χρησιμοποιεί το ενσωματωμένο περιβάλλον.
 
 - Το Admin απαιτεί Node.js 24.x από 24.22.2 και αποκλείει τη μεταγλώττιση και εκκίνηση σε παλαιότερες εκδόσεις.
@@ -351,6 +397,8 @@
 
 ## What's new [vi]
 
+- Thông tin xác thực đã lưu không đọc được sẽ dừng yêu cầu thay vì truy cập ẩn danh và giữ nguyên tệp gốc.
+
 - Gói cài đặt kèm Node.js 24.22.2; dịch vụ quản trị Windows sử dụng môi trường đi kèm.
 
 - Admin yêu cầu Node.js 24.x từ 24.22.2 và chặn biên dịch, khởi động trên phiên bản cũ hơn.
@@ -365,6 +413,8 @@
 - Kết quả lưu không đọc được không còn bị coi là xuất bản chưa xử lý. Admin hiển thị trạng thái khôi phục và các bước tiếp tục bằng khóa ban đầu.
 
 ## What's new [id]
+
+- Kredensial tersimpan yang tidak terbaca menghentikan permintaan tanpa akses anonim dan mempertahankan berkas asli.
 
 - Paket menyertakan Node.js 24.22.2; layanan admin Windows menggunakan runtime bawaan.
 

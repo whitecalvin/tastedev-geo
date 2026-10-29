@@ -1,5 +1,16 @@
 # TasteGeo implementation plan
 
+## Whole-product completion program — 2026-10-30
+
+**IN_PROGRESS_WHOLE_PRODUCT** · baseline main0b4e204 + 현재 DEV 변경. core/extension/community 전체가 최종 대상이며, 과거 core 완료와 전체 제품 완료를 분리했습니다. 고정GeoServer2.27.1 Git 객체로 기존221행을 보존하고 추가77발견·419매핑후보 및 A–F 의존성/인수 백로그를 생성합니다. 후보는 확정API/완료수가 아니며 상세 계약 검토는 미완료입니다. Native 소유권19그룹/30crate 계약과 실제버전 기반 생성기 검증을 보완했습니다.
+
+첫A단위 A-CREDENTIAL-INTEGRITY는 잘못된 키/손상 비밀의 익명 upstream 쓰기 결함을 실제 재현해503으로 차단했습니다. Admin346·전체lint/최종route lint·production/TypeScript·격리production HTTP5 PASS, 로드맵13회귀 PASS. 591입력/5248산출물 해시가 맞는 제한된 결함 영수증이며 집계기능/단계 전체 합격이 아닙니다. 기존i18n 언어별188누락은 HEAD에서도 재현됐고 C-I18N-COVERAGE로 남았습니다. 이번 안내문/노트25언어는 반영했습니다.
+
+전체와 A–F는 미완료이며 다음은 ASSESS-CAT-001·ASSESS-SEC-001 공통계약 검토입니다. Native157입력/샘플242 보존, Rust변경·재빌드0. 실제두브라우저 전체업무/새GeoServer차등/독립QA/패키지/설치/운영배포·커푸는 미실행입니다. 아래는 당시 입력·범위의 역사적 기록입니다.
+
+[전체 실행 계약](docs/PRODUCT_COMPLETION_PLAN.md) · [생성된 전체 지도](docs/compatibility/product-roadmap.md) · [근거·제한](resources/guides/product-completion-20261030/RESULT.ko.md) · [재개 지점](resources/guides/product-completion-20261030/checkpoint.json).
+
+
 ## Current 0.2.11 recovery set management — 2026-10-17
 
 **DEV_VERIFIED_RECOVERY_SET** · baseline main `86e8ada` + 현재 미커밋 입력. 실제 백업 SHA·version3 명세 원문 SHA·카탈로그/대상/DB 식별자를 세트로 묶고 DB 밖 Native anchor로 신뢰를 고정합니다. 복원 확인/CAS/audit를 같은 트랜잭션에 기록하며 확인 없는 전환·잘못된 조합·복원 환경 재capture·검증 후 anchor 변경의 재개를 차단합니다. Admin 단계 안내·로컬 파일 해시·진행 재조회와 운영자 migration을 추가했습니다.

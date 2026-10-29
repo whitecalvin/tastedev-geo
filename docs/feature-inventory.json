@@ -2,6 +2,7 @@
   "schema_version": 1,
   "profile": "core-required",
   "release_evidence": false,
+  "current_product_assessment": {"scope":"all-core-extension-community","overall_complete":false,"roadmap":"docs/compatibility/product-roadmap.json","historical_assessment_is_current_evidence":false},
   "functional_assessment": {
     "status": "complete",
     "profile": "core-required-functional",
@@ -246,6 +247,8 @@
       ],
       "environment_identity_validation": "strict-no-userinfo-query-fragment",
       "connectivity_decision": "both-reference-and-postgis-pass"
-    }
+    },
+    {"id": "WPS-001", "category": "processing", "name": "WPS geometry and layer-reference processes", "source_state": "present", "release_state": "hold", "crates": ["tastegeo-wps"], "compatibility_case_ids": [], "assessment": "Source ownership only; full GeoServer process vocabulary and current candidate evidence pending."},
+    {"id": "RUNTIME-001", "category": "native-runtime", "name": "Windows service host", "source_state": "present", "release_state": "hold", "crates": ["tastegeo-windows-service"], "compatibility_case_ids": [], "assessment": "Source ownership only; user-owned installation and platform acceptance are separate gates."}
   ]
 }

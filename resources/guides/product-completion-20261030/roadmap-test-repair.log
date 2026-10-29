@@ -1,0 +1,6 @@
+test_duplicate_legacy_ids_and_unknown_finding_targets_fail (test_product_roadmap.RoadmapTests.test_duplicate_legacy_ids_and_unknown_finding_targets_fail) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.020s
+
+OK

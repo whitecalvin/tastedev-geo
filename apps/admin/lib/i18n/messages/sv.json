@@ -1756,5 +1756,6 @@
   "XML 꼴이 올바릅니다. 서버가 저장 · 미리보기할 때 SLD 를 다시 검사합니다.": "XML-formen är korrekt. Servern kontrollerar SLD igen vid sparande och förhandsvisning.",
   "XML 이 올바르지 않습니다: {0}": "XML är ogiltig: {0}",
   "XML 이 올바르지 않습니다({0}번째 줄): {1}": "XML är ogiltig (rad {0}): {1}",
-  "XYZ 주소": "XYZ-adress"
+  "XYZ 주소": "XYZ-adress",
+  "연결 인증 정보를 확인할 수 없습니다. 요청을 중단했습니다. 운영자가 세션 비밀 설정과 연결 파일을 확인하세요.": "Anslutningens inloggningsuppgifter kunde inte verifieras. Begäran stoppades. En administratör måste kontrollera sessionshemligheten och anslutningsfilen."
 }

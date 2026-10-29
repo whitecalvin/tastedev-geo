@@ -1,0 +1,264 @@
+{
+  "schemaVersion": 1,
+  "reference": {
+    "version": "2.27.1",
+    "commit": "c7e6e87c478a56427c5720a3493497759c0f53df",
+    "provenance": "resources/guides/map-parity-20261022/checkpoint.json"
+  },
+  "completion": "All core, extension and community behavior contracts and external acceptance gates; discovery is not implementation.",
+  "evidenceCandidates": [
+    {
+      "path": "resources/guides/publication-persistence-20261029/input-manifest.json",
+      "features": [
+        "CAT-001",
+        "REST-001",
+        "SEC-001",
+        "STORE-001"
+      ]
+    },
+    {
+      "path": "resources/guides/tab-connections-20261026/input-manifest.json",
+      "features": [
+        "CAT-001",
+        "SEC-001",
+        "WMS-002"
+      ]
+    },
+    {
+      "path": "resources/guides/style-scope-20261024/input-manifest.json",
+      "features": [
+        "STYLE-001",
+        "WMS-002",
+        "WMS-003",
+        "WMS-004"
+      ]
+    },
+    {
+      "path": "resources/guides/raster-colormap-20261024/input-manifest.json",
+      "features": [
+        "STORE-003",
+        "STYLE-001",
+        "WMS-002",
+        "WMS-003",
+        "WMS-004"
+      ]
+    }
+  ],
+  "stages": [
+    {
+      "id": "A",
+      "name": "Common foundations",
+      "dependsOn": []
+    },
+    {
+      "id": "B",
+      "name": "Query and rendering",
+      "dependsOn": [
+        "A"
+      ]
+    },
+    {
+      "id": "C",
+      "name": "Administration and editing",
+      "dependsOn": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "D",
+      "name": "Migration, recovery and operations",
+      "dependsOn": [
+        "A",
+        "C"
+      ]
+    },
+    {
+      "id": "E",
+      "name": "All extensions and community modules",
+      "dependsOn": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ]
+    },
+    {
+      "id": "F",
+      "name": "Integrated acceptance",
+      "dependsOn": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E"
+      ]
+    }
+  ],
+  "foundationGroups": {
+    "catalog": [
+      "CAT-001"
+    ],
+    "config": [
+      "CAT-001"
+    ],
+    "security": [
+      "SEC-001"
+    ],
+    "auth": [
+      "SEC-001"
+    ],
+    "datastore": [
+      "STORE-001",
+      "STORE-002",
+      "STORE-003"
+    ],
+    "datastore-api": [
+      "STORE-001"
+    ],
+    "raster-store": [
+      "STORE-003"
+    ],
+    "filter": [
+      "OWS-001"
+    ],
+    "crs": [
+      "RENDER-001"
+    ],
+    "style": [
+      "STYLE-001"
+    ],
+    "render": [
+      "RENDER-001"
+    ],
+    "tile-cache": [
+      "CACHE-001"
+    ],
+    "audit": [
+      "SEC-001"
+    ],
+    "GeoServer platform": [
+      "CAT-001",
+      "SEC-001",
+      "OWS-001"
+    ]
+  },
+  "workflows": [
+    {
+      "id": "connection-and-identity",
+      "features": [
+        "SEC-001",
+        "CAT-001"
+      ],
+      "paths": [
+        "apps/admin/lib/servers",
+        "apps/admin/app/api/servers",
+        "apps/admin/components/servers/server-manager.tsx"
+      ],
+      "scenario": "Register, select, change target, switch account, expire session, reject former target and former credentials."
+    },
+    {
+      "id": "publish-and-edit",
+      "features": [
+        "REST-001",
+        "STORE-001",
+        "WFS-004"
+      ],
+      "paths": [
+        "apps/admin/components/publication-wizard.tsx",
+        "apps/admin/app/api/help/publication",
+        "apps/admin/lib/tastegeo"
+      ],
+      "scenario": "Register data, publish, verify WFS/WMS, edit, collide, delete, resume the original operation after a lost response."
+    },
+    {
+      "id": "query-and-style",
+      "features": [
+        "WMS-001",
+        "WMS-002",
+        "WMS-003",
+        "WMS-004",
+        "WFS-001",
+        "WFS-002",
+        "WFS-003",
+        "WMTS-001",
+        "WCS-001",
+        "STYLE-001",
+        "RENDER-001",
+        "CACHE-001"
+      ],
+      "paths": [
+        "apps/admin/app/admin/map-preview",
+        "apps/admin/components/map-preview.tsx",
+        "apps/admin/components/sld-editor.tsx"
+      ],
+      "scenario": "Identical layer, style, CRS, extent, size and click; compare map, legend and values, then reverse asynchronous responses."
+    },
+    {
+      "id": "recover-and-operate",
+      "features": [
+        "MIG-001",
+        "CAT-001",
+        "SEC-001",
+        "REST-001",
+        "WFS-004"
+      ],
+      "paths": [
+        "apps/admin/components/runtime-diagnostics.tsx",
+        "apps/admin/lib/system",
+        "apps/admin/lib/help/publication-store.ts"
+      ],
+      "scenario": "Read-only migration, restart, database outage, consistent and inconsistent restore, maintenance checks and explicit write resumption."
+    }
+  ],
+  "findings": [
+    {
+      "id": "A-CREDENTIAL-INTEGRITY",
+      "stage": "A",
+      "risk": 0,
+      "features": [
+        "SEC-001",
+        "CAT-001",
+        "REST-001",
+        "WFS-004"
+      ],
+      "dependsOn": [],
+      "status": "confirmed-source-gap",
+      "receipt": "resources/guides/product-completion-20261030/credential-receipt.json",
+      "summary": "Stored credential decode failure becomes an empty secret, permitting an anonymous upstream request.",
+      "paths": [
+        "apps/admin/lib/servers/connections.ts",
+        "apps/admin/lib/tastegeo/client.ts"
+      ],
+      "acceptance": [
+        "Corrupt or wrong-key credentials fail before any upstream read/write.",
+        "Explicit anonymous mode still works; valid Basic/Bearer and stored bytes remain intact.",
+        "No credential, path or upstream result leaks in the error."
+      ]
+    },
+    {
+      "id": "C-I18N-COVERAGE",
+      "stage": "C",
+      "risk": 4,
+      "features": [
+        "SEC-001",
+        "REST-001",
+        "CAT-001"
+      ],
+      "dependsOn": [
+        "STAGE-A"
+      ],
+      "status": "confirmed-baseline-gap",
+      "summary": "Strict Admin i18n check reports 188 missing keys per non-Korean locale at both HEAD and the current source; current added credential guidance is translated.",
+      "paths": [
+        "apps/admin/scripts/i18n-check.mjs",
+        "apps/admin/lib/i18n/messages"
+      ],
+      "acceptance": [
+        "Close all baseline missing translations without dropping source keys.",
+        "Strict 25-language check passes; placeholders and existing translations preserved."
+      ]
+    }
+  ],
+  "candidateBaselineCommit": "0b4e204724d7547fa227e14467e144eee2a58195"
+}

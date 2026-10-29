@@ -11,3 +11,5 @@ resources/guides/publication-targets-20261028/** -text whitespace=blank-at-eol,b
 resources/guides/publication-persistence-20261029/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 
 resources/guides/node-security-20261029/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+resources/guides/product-completion-20261030/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

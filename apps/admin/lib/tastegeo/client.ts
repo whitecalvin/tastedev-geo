@@ -21,8 +21,11 @@ export class TasteGeoClientError extends Error {
 }
 
 function authorizationHeader(connection: ServerConnection): string | undefined {
+  if (connection.authMode === 'bearer' && !connection.secret) {
+    throw new ConnectionConflict(503, 'CONNECTION_SECRET_UNAVAILABLE', k('연결 인증 정보를 확인할 수 없습니다. 요청을 중단했습니다. 운영자가 세션 비밀 설정과 연결 파일을 확인하세요.'));
+  }
   if (connection.authMode === 'bearer' && connection.secret) return `Bearer ${connection.secret}`;
-  if (connection.authMode === 'basic' && connection.secret) {
+  if (connection.authMode === 'basic') {
     return `Basic ${Buffer.from(`${connection.username}:${connection.secret}`, 'utf8').toString('base64')}`;
   }
   return undefined;

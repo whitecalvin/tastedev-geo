@@ -1,5 +1,16 @@
 # TasteGeo implementation status
 
+## Whole-product completion program — 2026-10-30
+
+**IN_PROGRESS_WHOLE_PRODUCT** · baseline main0b4e204 + 현재 DEV 변경. core/extension/community 전체가 최종 대상이며, 과거 core 완료와 전체 제품 완료를 분리했습니다. 고정GeoServer2.27.1 Git 객체로 기존221행을 보존하고 추가77발견·419매핑후보 및 A–F 의존성/인수 백로그를 생성합니다. 후보는 확정API/완료수가 아니며 상세 계약 검토는 미완료입니다. Native 소유권19그룹/30crate 계약과 실제버전 기반 생성기 검증을 보완했습니다.
+
+첫A단위 A-CREDENTIAL-INTEGRITY는 잘못된 키/손상 비밀의 익명 upstream 쓰기 결함을 실제 재현해503으로 차단했습니다. Admin346·전체lint/최종route lint·production/TypeScript·격리production HTTP5 PASS, 로드맵13회귀 PASS. 591입력/5248산출물 해시가 맞는 제한된 결함 영수증이며 집계기능/단계 전체 합격이 아닙니다. 기존i18n 언어별188누락은 HEAD에서도 재현됐고 C-I18N-COVERAGE로 남았습니다. 이번 안내문/노트25언어는 반영했습니다.
+
+전체와 A–F는 미완료이며 다음은 ASSESS-CAT-001·ASSESS-SEC-001 공통계약 검토입니다. Native157입력/샘플242 보존, Rust변경·재빌드0. 실제두브라우저 전체업무/새GeoServer차등/독립QA/패키지/설치/운영배포·커푸는 미실행입니다. 아래는 당시 입력·범위의 역사적 기록입니다.
+
+[전체 실행 계약](docs/PRODUCT_COMPLETION_PLAN.md) · [생성된 전체 지도](docs/compatibility/product-roadmap.md) · [근거·제한](resources/guides/product-completion-20261030/RESULT.ko.md) · [재개 지점](resources/guides/product-completion-20261030/checkpoint.json).
+
+
 ## Node.js security runtime baseline — 2026-10-29
 
 **DEV_VERIFIED_SOURCE** · 0.2.28 · 기준 main051590d + 현재 변경. Admin의 빌드/시작·Windows 준비/등록·Linux 내장 런타임 검사에 >=24.22.2 <25 정책을 통일하고 Docker24.22.2, macOS 공식 SHA를 반영했습니다. 실제 구버전 거부/수정런타임 허용·DNS/TLS 확인, Admin고유344·전체lint·TypeScript·production build·PS2/Bash2 구문 PASS. sandbox EPERM/compile 정체는 실패 범위만 재개하고 원래 로그/캐시를 보존했습니다. 기존 설치본·시스템Node·운영·Rust는 미변경이며 패키지/설치/배포·Linux/macOS 실행 인수는 미실행입니다.

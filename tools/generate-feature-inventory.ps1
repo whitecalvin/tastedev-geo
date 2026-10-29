@@ -1,6 +1,7 @@
 param(
     [string]$SourceRoot = (Join-Path $PSScriptRoot '..\geoserver\geoserver'),
-    [string]$OutputDirectory = (Join-Path $PSScriptRoot '..\docs\compatibility')
+    [string]$OutputDirectory = (Join-Path $PSScriptRoot '..\docs\compatibility'),
+    [string]$TargetVersion
 )
 
 $ErrorActionPreference = 'Stop'
@@ -9,6 +10,11 @@ $src = Join-Path $source 'src'
 if (-not (Test-Path -LiteralPath (Join-Path $src 'pom.xml'))) {
     throw 'GeoServer source root does not contain src/pom.xml'
 }
+[xml]$sourcePom = Get-Content -LiteralPath (Join-Path $src 'pom.xml') -Raw
+$sourceVersion = [string]$sourcePom.SelectSingleNode("/*[local-name()='project']/*[local-name()='version']").InnerText
+if ([string]::IsNullOrWhiteSpace($sourceVersion)) { throw 'GeoServer source version is missing' }
+if ($TargetVersion -and $TargetVersion -cne $sourceVersion) { throw 'GeoServer source version differs from the requested target; inventory was not written' }
+$TargetVersion = $sourceVersion
 
 function New-Feature {
     param(
@@ -29,7 +35,7 @@ function New-Feature {
         feature_id = $Id
         name = $Name
         category = $Category
-        geoserver_version = '${TARGET_VERSION}'
+        geoserver_version = $TargetVersion
         java_evidence = $JavaEvidence.Replace('\', '/')
         protocol_version = $Protocol
         input = $Input
@@ -973,6 +979,8 @@ $matrix.Add('- `core`: 첫 릴리스 핵심 필수 프로파일의 분석 대상
 $matrix.Add('- `extension`: 공식 확장 모듈이며 핵심 의존성이 있는 경우 우선순위를 재평가')
 $matrix.Add('- `future`: community 모듈로 첫 릴리스 완료 조건에서 제외하되 누락 없이 추적')
 $matrix.Add('- 자동 발견 행은 구현 완료를 의미하지 않으며 계약 단계에서 기능 단위로 분해')
+$matrix.Add('- 전체 제품 완료에는 extension 및 future/community도 포함한다. 첫 릴리스 프로파일과 전체 완료는 구분한다.')
+$matrix.Add('- 현재 소스 기준 전체 격차·실행 순서는 product-roadmap.md 및 product-roadmap.json을 사용한다. 과거 verified 문구는 현재 후보의 검증 증명이 아니다.')
 $matrix | Set-Content -LiteralPath (Join-Path $OutputDirectory 'feature-matrix.md') -Encoding utf8
 
 Write-Output "FEATURE_COUNT=$($features.Count)"

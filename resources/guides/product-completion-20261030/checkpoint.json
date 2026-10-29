@@ -1,0 +1,54 @@
+{
+  "status": "IN_PROGRESS_WHOLE_PRODUCT",
+  "baselineCommit": "0b4e204724d7547fa227e14467e144eee2a58195",
+  "wholeProductComplete": false,
+  "stages": {
+    "A": "pending",
+    "B": "pending",
+    "C": "pending",
+    "D": "pending",
+    "E": "pending",
+    "F": "pending"
+  },
+  "discoveryRows": 221,
+  "additionalSourceDiscoveries": 77,
+  "javaMappingCandidates": 419,
+  "mappingCandidatesAreResolvedContracts": false,
+  "foundationUnit": {
+    "status": "dev_verified_bound",
+    "changed": [],
+    "receipt": "resources/guides/product-completion-20261030/credential-receipt.json"
+  },
+  "nextRequiredActions": [
+    "ASSESS-CAT-001",
+    "ASSESS-SEC-001",
+    "ASSESS-OWS-001"
+  ],
+  "gates": {
+    "adminUniqueTests": 346,
+    "adminLint": "PASS",
+    "finalRouteLint": "PASS",
+    "productionBuildAndTypeScript": "PASS",
+    "productionHttpCases": 5,
+    "pythonRoadmapTests": 13,
+    "canonicalOwnership": "PASS_19_FEATURE_GROUPS_30_CRATES",
+    "legacyGenerator": "PASS_VERSION_MISMATCH_REJECTED_BEFORE_OUTPUT",
+    "strictI18n": "FAIL_EXISTING_188_MISSING_PER_LOCALE",
+    "addedMessage25Locales": "PASS"
+  },
+  "notRun": [
+    "two-browser full-workflow acceptance",
+    "all221+77 behavior-contract decomposition",
+    "new GeoServer differential/official suites",
+    "PostGIS tests unrelated to credential-only changes",
+    "Rust rebuild",
+    "package",
+    "installation",
+    "deployment",
+    "independent QA",
+    "commit/push"
+  ],
+  "rawEvidence": "resources/verification/product-completion-20261030",
+  "preservedNativeInputs": 157,
+  "preservedSamples": 242
+}

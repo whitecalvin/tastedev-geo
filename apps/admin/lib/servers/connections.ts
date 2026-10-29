@@ -164,17 +164,18 @@ export function sealSecret(value: string, sessionSecret: string): string {
   return ['v1', iv.toString('base64url'), data.toString('base64url'), cipher.getAuthTag().toString('base64url')].join('.');
 }
 
-/** 풀지 못하면(세션 비밀이 바뀜 · 파일 손상) 빈 값 — 그 연결은 인증 없이 묻게 되어 서버가 401 을 준다. */
+/** An unreadable credential must never downgrade an authenticated connection to anonymous. */
 export function openSecret(sealed: string, sessionSecret: string): string {
   if (!sealed) return '';
+  const unavailable = () => new ConnectionConflict(503, 'CONNECTION_SECRET_UNAVAILABLE', k('연결 인증 정보를 확인할 수 없습니다. 요청을 중단했습니다. 운영자가 세션 비밀 설정과 연결 파일을 확인하세요.'));
   const [version, rawIv, rawData, rawTag, ...rest] = sealed.split('.');
-  if (version !== 'v1' || rest.length || !rawIv || !rawData || !rawTag) return '';
+  if (version !== 'v1' || rest.length || !rawIv || !rawData || !rawTag) throw unavailable();
   try {
     const decipher = createDecipheriv('aes-256-gcm', keyFrom(sessionSecret), Buffer.from(rawIv, 'base64url'));
     decipher.setAuthTag(Buffer.from(rawTag, 'base64url'));
     return Buffer.concat([decipher.update(Buffer.from(rawData, 'base64url')), decipher.final()]).toString('utf8');
   } catch {
-    return '';
+    throw unavailable();
   }
 }
 
@@ -287,7 +288,7 @@ export function serverStore(options: { path: string | undefined; sessionSecret: 
       const stored = readStored(file);
       if (stored.servers.length >= MAX_SERVERS) throw new ServerStoreError(kf('연결은 {0}개까지 둘 수 있습니다.', MAX_SERVERS));
       const source = id === DEFAULT_SERVER_ID ? undefined : stored.servers.find((one) => one.id === id);
-      const base = id === DEFAULT_SERVER_ID ? builtin() : source;
+      const base = id === DEFAULT_SERVER_ID ? builtin() : source ? open(source) : undefined;
       if (!base) throw new ServerStoreError(k('그 연결이 없습니다.'));
       let name = kf('{0} 사본', base.name).slice(0, 80);
       for (let index = 2; sameName(stored.servers, name); index += 1) name = kf('{0} 사본 {1}', base.name, index).slice(0, 80);

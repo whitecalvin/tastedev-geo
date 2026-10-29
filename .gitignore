@@ -248,3 +248,7 @@ hs_err_pid*.log
 # Node runtime security qualification.
 !/resources/guides/node-security-20261029/
 !/resources/guides/node-security-20261029/**
+
+# Whole-product gap map and first foundation verification.
+!/resources/guides/product-completion-20261030/
+!/resources/guides/product-completion-20261030/**

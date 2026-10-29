@@ -146,7 +146,7 @@ describe('server connection store', () => {
   it('cannot open a secret sealed with another session secret', () => {
     const sealed = sealSecret('token-value', secret);
     assert.equal(openSecret(sealed, secret), 'token-value');
-    assert.equal(openSecret(sealed, 'another-session-secret-of-32-characters!!'), '');
+    assert.throws(() => openSecret(sealed, 'another-session-secret-of-32-characters!!'), { status: 503, code: 'CONNECTION_SECRET_UNAVAILABLE' });
   });
 });
 
