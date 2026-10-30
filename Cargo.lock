@@ -2829,7 +2829,7 @@ dependencies = [
 
 [[package]]
 name = "tastegeo-server"
-version = "0.2.29"
+version = "0.2.30"
 dependencies = [
  "ab_glyph",
  "async-trait",
@@ -3039,7 +3039,7 @@ dependencies = [
 
 [[package]]
 name = "tastegeo-windows-service"
-version = "0.2.29"
+version = "0.2.30"
 dependencies = [
  "serde",
  "serde_json",
