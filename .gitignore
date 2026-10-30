@@ -252,3 +252,7 @@ hs_err_pid*.log
 # Whole-product gap map and first foundation verification.
 !/resources/guides/product-completion-20261030/
 !/resources/guides/product-completion-20261030/**
+
+# Catalog and security common-contract evidence.
+!/resources/guides/catalog-security-20261030/
+!/resources/guides/catalog-security-20261030/**

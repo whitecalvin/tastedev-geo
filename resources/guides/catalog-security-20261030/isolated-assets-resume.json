@@ -1,0 +1,6 @@
+{
+  "note": "Default prepare script hardcodes .next; compiled isolated output reused, no recompile.",
+  "isolatedAssetsPrepared": true,
+  "nextCompileAndTypeScript": 0,
+  "defaultPrepareScript": 1
+}

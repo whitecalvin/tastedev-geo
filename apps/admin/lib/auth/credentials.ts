@@ -5,7 +5,7 @@ import { k, kf } from '@/lib/i18n/format';
 
 // 관리자 비밀번호 바꾸기 — 바꾼 비밀번호의 해시는 서비스 계정이 쓸 수 있는 파일(TASTEGEO_ADMIN_CREDENTIALS_FILE)에 둔다.
 // 설치본의 admin.env 는 관리자 · root 만 고칠 수 있으므로 화면이 고치지 않는다. 이 파일이 있으면 admin.env 의
-// TASTEGEO_ADMIN_PASSWORD_HASH 보다 먼저 쓰고, 없거나 읽을 수 없으면 admin.env 의 값(설치 때 만든 첫 비밀번호)을 쓴다.
+// TASTEGEO_ADMIN_PASSWORD_HASH 보다 먼저 쓴다. 파일이 없을 때만 초기 해시를 쓰며, 손상·읽기 실패는 인증을 차단한다.
 //   Windows  %ProgramData%\tastegeo\state\admin-credentials   (LocalService 가 고칠 수 있음)
 //   Linux    /var/lib/tastegeo/admin/credentials               (tastegeo 사용자 0700 폴더)
 // 파일 내용은 해시 한 줄(pbkdf2-sha256$…)뿐이다. 평문 비밀번호는 어디에도 남기지 않는다.
@@ -23,15 +23,25 @@ function looksLikeHash(value: string): boolean {
   return (value.startsWith('pbkdf2-sha256$') || value.startsWith('pbkdf2-sha256:')) && value.length <= HASH_MAX && !/\s/.test(value);
 }
 
-/** 저장된 해시. 경로가 없거나 파일이 없거나 꼴이 틀리면 null(그때는 admin.env 의 해시를 쓴다). */
+export class CredentialStoreUnavailable extends Error {
+  constructor() {
+    super('Administrator credential storage is unavailable.');
+    this.name = 'CredentialStoreUnavailable';
+  }
+}
+
+/** Only an unconfigured or not-yet-created file permits the initial hash. */
 export function readStoredPasswordHash(path: string | undefined): string | null {
   if (!path) return null;
+  let value: string;
   try {
-    const value = readFileSync(path, 'utf8').trim();
-    return looksLikeHash(value) ? value : null;
-  } catch {
-    return null;
+    value = readFileSync(path, 'utf8').trim();
+  } catch (error) {
+    if (error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT') return null;
+    throw new CredentialStoreUnavailable();
   }
+  if (!looksLikeHash(value)) throw new CredentialStoreUnavailable();
+  return value;
 }
 
 /** 지금 쓰는 해시 — 바꾼 것이 있으면 그것, 없으면 설치 때 정한 것. */

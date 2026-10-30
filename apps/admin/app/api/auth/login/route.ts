@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server';
+import { CredentialStoreUnavailable } from '@/lib/auth/credentials';
 import { localAuthRedirect } from '@/lib/auth/redirect';
 import { getAdminAuthConfig } from '@/lib/auth/config';
 import { secureStringEqual, verifyPassword } from '@/lib/auth/crypto';
@@ -63,7 +64,13 @@ export async function POST(request: NextRequest) {
   // 주 관리자(admin.env) 먼저, 아니면 운영자 계정 파일(lib/auth/users.ts). 없는 이름도 해시를 한 번 맞춰 걸리는 시간을 비슷하게.
   const builtin = secureStringEqual(username, config.username);
   const stored = builtin ? undefined : readUsers(usersFilePath()).find((one) => one.username.toLowerCase() === username.toLowerCase());
-  const hash = builtin ? currentPasswordHash() : stored?.passwordHash ?? currentPasswordHash();
+  let hash: string;
+  try {
+    hash = builtin ? currentPasswordHash() : stored?.passwordHash ?? currentPasswordHash();
+  } catch (error) {
+    if (error instanceof CredentialStoreUnavailable) return redirectToLogin(request, returnTo, 'configuration');
+    throw error;
+  }
   const passwordMatches = await verifyPassword(password, hash);
   const audit = (ok: boolean, why: string) => recordAudit({
     at: new Date().toISOString(), user: username.slice(0, 64) || t('(빈 이름)'), role: builtin ? 'admin' : stored?.role ?? '-',

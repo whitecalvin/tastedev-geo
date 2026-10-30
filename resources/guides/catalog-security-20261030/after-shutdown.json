@@ -1,0 +1,8 @@
+{
+  "remainingOwnedChildren": 0,
+  "reason": "Cleanup waited again for an already signaled/exited Native process",
+  "stateRetained": true,
+  "ownedHarnessStopped": true,
+  "businessCasesPreserved": 25,
+  "ownedNativeAndAdminExitedBeforeRepair": true
+}

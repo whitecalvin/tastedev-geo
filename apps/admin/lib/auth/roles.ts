@@ -1,4 +1,5 @@
 import { k, kf } from '@/lib/i18n/format';
+import { stateRestoreMode } from '@/lib/tastegeo/state-restore';
 // 운영자 역할 — 읽기 전용 · 편집자 · 관리자. 어느 요청에 어느 역할이 필요한지를 한곳에 둔다(lib/tastegeo/auth.ts · lib/servers/api.ts 가 쓴다).
 // 브라우저에서도 쓰므로 node 모듈을 가져오지 않는다.
 
@@ -7,9 +8,9 @@ export type Role = typeof ROLES[number];
 
 export const ROLE_LABEL: Record<Role, string> = { viewer: k('읽기 전용'), editor: k('편집자'), admin: k('관리자') };
 export const ROLE_TEXT: Record<Role, string> = {
-  viewer: k('모든 화면을 보고 지도 · 로그 · 점검을 쓸 수 있지만 아무것도 바꾸지 못합니다.'),
+  viewer: k('허용된 화면의 조회 기능만 사용하며 데이터를 변경하지 못합니다.'),
   editor: k('카탈로그(워크스페이스 · 저장소 · 레이어 · 스타일 · 그룹), 서비스 설정, 타일 캐시를 바꿉니다.'),
-  admin: k('편집자 일에 더해 연결 관리, 서버 시작 · 종료, 복원, Reload · Reset, 운영자 계정을 다룹니다.'),
+  admin: k('편집자 일에 더해 연결 관리, 서버 제어, 백업 · 복원, 보안 설정과 운영자 계정을 다룹니다.'),
 };
 
 export function isRole(value: unknown): value is Role {
@@ -26,9 +27,10 @@ const ADMIN_ONLY: Array<[RegExp, RegExp]> = [
   [/^.*$/, /^\/api\/tastegeo\/features\/recovery$/],
   [/^(POST|PUT|DELETE|PATCH)$/, /^\/api\/servers(?:\/(?!select$)[^/]+(?:\/copy)?)?$/],
   [/^(POST|PUT|DELETE|PATCH)$/, /^\/api\/system\/service$/],
-  [/^(POST|PUT|DELETE|PATCH)$/, /^\/api\/tastegeo\/state$/],
+  // A state export contains authentication hashes as well as catalog data.
+  [/^.*$/, /^\/api\/tastegeo\/state$/],
   [/^(POST|PUT|DELETE|PATCH)$/, /^\/api\/tastegeo\/system\/[^/]+$/],
-  [/^(POST|PUT|DELETE|PATCH)$/, /^\/api\/tastegeo\/security\/(?:layer-rules|directory)$/],
+  [/^.*$/, /^\/api\/tastegeo\/security(?:\/|$)/],
   [/^(POST|PUT|DELETE|PATCH)$/, /^\/api\/tastegeo\/samples$/],
   [/^(POST|PUT|DELETE|PATCH)$/, /^\/api\/tastegeo\/cluster$/],
   [/^(POST|PUT|DELETE|PATCH)$/, /^\/api\/alerts(?:\/test)?$/],
@@ -47,7 +49,7 @@ export function requiredRole(method: string, path: string, search = ''): Role {
   const upper = method.toUpperCase();
   for (const [methods, paths] of ADMIN_ONLY) {
     if (methods.test(upper) && paths.test(path)) {
-      if (path === '/api/tastegeo/state' && /(?:^|[?&])dryRun=true(?:&|$)/.test(search)) return 'editor';
+      if (upper === 'POST' && path === '/api/tastegeo/state' && stateRestoreMode(search) === 'check') return 'editor';
       return 'admin';
     }
   }

@@ -224,7 +224,7 @@
       ],
       "dependsOn": [],
       "status": "confirmed-source-gap",
-      "receipt": "resources/guides/product-completion-20261030/credential-receipt.json",
+      "receipt": "resources/guides/catalog-security-20261030/credential-revalidation-receipt.json",
       "summary": "Stored credential decode failure becomes an empty secret, permitting an anonymous upstream request.",
       "paths": [
         "apps/admin/lib/servers/connections.ts",
@@ -234,6 +234,32 @@
         "Corrupt or wrong-key credentials fail before any upstream read/write.",
         "Explicit anonymous mode still works; valid Basic/Bearer and stored bytes remain intact.",
         "No credential, path or upstream result leaks in the error."
+      ]
+    },
+    {
+      "id": "A-CATALOG-SECURITY-BOUNDARY",
+      "stage": "A",
+      "risk": 0,
+      "features": [
+        "CAT-001",
+        "SEC-001",
+        "REST-001"
+      ],
+      "dependsOn": [],
+      "status": "confirmed-runtime-defects",
+      "receipt": "resources/guides/catalog-security-20261030/security-receipt.json",
+      "summary": "Backup exposure, security management role bypass, ambiguous dryRun write bypass and corrupted builtin credential fallback.",
+      "paths": [
+        "apps/admin/lib/auth/roles.ts",
+        "apps/admin/lib/auth/credentials.ts",
+        "apps/admin/app/api/auth/login/route.ts",
+        "apps/admin/app/api/tastegeo/state/route.ts"
+      ],
+      "acceptance": [
+        "Lower roles never export backup or administer security.",
+        "One restore parser for policy and execution; ambiguous options never reach upstream.",
+        "Corrupt stored credentials do not reactivate the initial password; explicit repair preserves recovery.",
+        "Real Native catalog conflicts and restart versions fail closed."
       ]
     },
     {
@@ -258,7 +284,79 @@
         "Close all baseline missing translations without dropping source keys.",
         "Strict 25-language check passes; placeholders and existing translations preserved."
       ]
+    },
+    {
+      "id": "A-CATALOG-VISIBILITY-MODES",
+      "stage": "A",
+      "risk": 2,
+      "features": [
+        "CAT-001",
+        "SEC-001"
+      ],
+      "dependsOn": [
+        "A-CATALOG-SECURITY-BOUNDARY"
+      ],
+      "status": "source-reviewed-gap",
+      "summary": "Native catalog mode is fixed CHALLENGE; pinned GeoServer also defines HIDE and MIXED.",
+      "paths": [
+        "crates/tastegeo-server/src/lib.rs",
+        "crates/tastegeo-security/src/lib.rs"
+      ],
+      "acceptance": [
+        "Implement mode persistence and workspace/layer listing versus direct access behavior with GeoServer differential proof."
+      ]
+    },
+    {
+      "id": "A-REQUEST-RESOURCE-BOUNDS",
+      "stage": "A",
+      "risk": 2,
+      "features": [
+        "CAT-001",
+        "SEC-001"
+      ],
+      "dependsOn": [
+        "A-CATALOG-SECURITY-BOUNDARY"
+      ],
+      "status": "source-reviewed-gap",
+      "summary": "Source review: request.text/formData/audit cloning can allocate bodies before limits; bounded stream behavior remains unqualified.",
+      "paths": [
+        "apps/admin/app/api/tastegeo/state/route.ts",
+        "apps/admin/app/api/auth/login/route.ts",
+        "apps/admin/lib/auth/audit.ts",
+        "apps/admin/lib/tastegeo/auth.ts"
+      ],
+      "acceptance": [
+        "Bound declared and chunked request reads, reject excess before upstream or mutation, test auth order and valid maximum payloads."
+      ]
     }
   ],
-  "candidateBaselineCommit": "0b4e204724d7547fa227e14467e144eee2a58195"
+  "candidateBaselineCommit": "73c9f8b83e23f9782802e8949b309bc5ea55cf06",
+  "assessments": [
+    {
+      "id": "ASSESS-CAT-001",
+      "path": "resources/guides/catalog-security-20261030/contract-review.json",
+      "sha256": "96413977ee8f69a169e69dae07feade8eb22ba5926483a986d51f718b2771ffc",
+      "findingIds": [
+        "A-CREDENTIAL-INTEGRITY",
+        "A-CATALOG-SECURITY-BOUNDARY"
+      ],
+      "remainingFindings": [
+        "A-CATALOG-VISIBILITY-MODES",
+        "A-REQUEST-RESOURCE-BOUNDS"
+      ]
+    },
+    {
+      "id": "ASSESS-SEC-001",
+      "path": "resources/guides/catalog-security-20261030/contract-review.json",
+      "sha256": "96413977ee8f69a169e69dae07feade8eb22ba5926483a986d51f718b2771ffc",
+      "findingIds": [
+        "A-CREDENTIAL-INTEGRITY",
+        "A-CATALOG-SECURITY-BOUNDARY"
+      ],
+      "remainingFindings": [
+        "A-CATALOG-VISIBILITY-MODES",
+        "A-REQUEST-RESOURCE-BOUNDS"
+      ]
+    }
+  ]
 }

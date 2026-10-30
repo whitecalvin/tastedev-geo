@@ -20,24 +20,24 @@ A 공통 대상·권한·오류·저장 계약 → B 동일 요청 조회·표�
 
 | 순서 | ID | 단계 | 종류 | 상태 | 작업 |
 |---|---|---|---|---|---|
-| 1 | ASSESS-CAT-001 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 2 | ASSESS-SEC-001 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 3 | ASSESS-OWS-001 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 4 | ASSESS-STORE-001 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 5 | ASSESS-STORE-003 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 6 | ASSESS-STORE-002 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 7 | ASSESS-MOD-CORE-005 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 8 | ASSESS-MOD-CORE-006 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 9 | ASSESS-MOD-CORE-007 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 10 | ASSESS-MOD-CORE-008 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 11 | ASSESS-MOD-CORE-015 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 12 | ASSESS-OWS-002 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 13 | ASSESS-PLUGIN-001 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 14 | ASSESS-JAVA-MODULE-1c9a56040bae | A | new-discovery | pending | Decompose module behavior; locate Rust and Admin implementation. |
-| 15 | ASSESS-JAVA-MODULE-38b5d2a445fc | A | new-discovery | pending | Decompose module behavior; locate Rust and Admin implementation. |
-| 16 | ASSESS-JAVA-MODULE-3dd7b13fd693 | A | new-discovery | pending | Decompose module behavior; locate Rust and Admin implementation. |
-| 17 | ASSESS-JAVA-MODULE-72bd80bbf066 | A | new-discovery | pending | Decompose module behavior; locate Rust and Admin implementation. |
-| 18 | ASSESS-JAVA-MODULE-c3b0a2751f65 | A | new-discovery | pending | Decompose module behavior; locate Rust and Admin implementation. |
+| 1 | A-CATALOG-VISIBILITY-MODES | A | confirmed-finding | pending | Native catalog mode is fixed CHALLENGE; pinned GeoServer also defines HIDE and MIXED. |
+| 2 | A-REQUEST-RESOURCE-BOUNDS | A | confirmed-finding | pending | Source review: request.text/formData/audit cloning can allocate bodies before limits; bounded stream behavior remains unqualified. |
+| 3 | ASSESS-JAVA-MODULE-1c9a56040bae | A | new-discovery | pending | Decompose module behavior; locate Rust and Admin implementation. |
+| 4 | ASSESS-JAVA-MODULE-38b5d2a445fc | A | new-discovery | pending | Decompose module behavior; locate Rust and Admin implementation. |
+| 5 | ASSESS-JAVA-MODULE-3dd7b13fd693 | A | new-discovery | pending | Decompose module behavior; locate Rust and Admin implementation. |
+| 6 | ASSESS-JAVA-MODULE-72bd80bbf066 | A | new-discovery | pending | Decompose module behavior; locate Rust and Admin implementation. |
+| 7 | ASSESS-JAVA-MODULE-c3b0a2751f65 | A | new-discovery | pending | Decompose module behavior; locate Rust and Admin implementation. |
+| 8 | ASSESS-OWS-001 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 9 | ASSESS-STORE-001 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 10 | ASSESS-STORE-003 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 11 | ASSESS-STORE-002 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 12 | ASSESS-MOD-CORE-005 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 13 | ASSESS-MOD-CORE-006 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 14 | ASSESS-MOD-CORE-007 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 15 | ASSESS-MOD-CORE-008 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 16 | ASSESS-MOD-CORE-015 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 17 | ASSESS-OWS-002 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 18 | ASSESS-PLUGIN-001 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
 | 19 | STAGE-A | A | stage-acceptance | pending | Accept every observable contract and required workflow in Common foundations; discovery and source presence cannot release this gate. |
 | 20 | ASSESS-RENDER-001 | B | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
 | 21 | ASSESS-STYLE-001 | B | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
@@ -325,7 +325,10 @@ A 공통 대상·권한·오류·저장 계약 → B 동일 요청 조회·표�
 | 303 | ASSESS-MOD-EXT-056 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
 | 304 | STAGE-E | E | stage-acceptance | pending | Accept every observable contract and required workflow in All extensions and community modules; discovery and source presence cannot release this gate. |
 | 305 | STAGE-F | F | stage-acceptance | pending | Accept every observable contract and required workflow in Integrated acceptance; discovery and source presence cannot release this gate. |
-| 306 | A-CREDENTIAL-INTEGRITY | A | confirmed-finding | dev_verified_bound | Stored credential decode failure becomes an empty secret, permitting an anonymous upstream request. |
+| 306 | A-CATALOG-SECURITY-BOUNDARY | A | confirmed-finding | dev_verified_bound | Backup exposure, security management role bypass, ambiguous dryRun write bypass and corrupted builtin credential fallback. |
+| 307 | A-CREDENTIAL-INTEGRITY | A | confirmed-finding | dev_verified_bound | Stored credential decode failure becomes an empty secret, permitting an anonymous upstream request. |
+| 308 | ASSESS-CAT-001 | A | contract-assessment | reviewed_partial_bound | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 309 | ASSESS-SEC-001 | A | contract-assessment | reviewed_partial_bound | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
 
 ## 전체 기존 항목
 

@@ -178,6 +178,16 @@ def build_report(root, rows, scope, snapshot):
         if not set(finding["features"]) <= known:
             raise ValueError("Finding refers to unknown feature")
     units = {f["id"]: verify_receipt(root, f) for f in findings}
+    assessments = {}
+    for review in scope.get("assessments", []):
+        if review["id"] in assessments or review["id"].removeprefix("ASSESS-") not in known:
+            raise ValueError("Invalid assessment ID")
+        if not review.get("findingIds") or not set(review["findingIds"] + review["remainingFindings"]) <= units.keys():
+            raise ValueError("Assessment findings are unresolved")
+        path = local_input(root, review["path"])
+        bound = path.is_file() and digest(path.read_bytes()) == review["sha256"]
+        bound = bound and all(units[f]["status"] == "dev_verified_bound" for f in review["findingIds"])
+        assessments[review["id"]] = {**review, "status": "reviewed_partial_bound" if bound else "invalidated"}
     tree, texts = snapshot["tree"], snapshot["texts"]
     features, mapped_modules, mapped_controllers = [], set(), set()
     for row in sorted(rows, key=lambda r: r["feature_id"]):
@@ -247,6 +257,11 @@ def build_report(root, rows, scope, snapshot):
     backlog += [{"id": "ASSESS-" + f["id"], "stage": f["stage"], "risk": 1 if f["stage"] == "A" else 3,
                  "kind": "contract-assessment", "dependsOn": [x["id"] for x in findings if x["stage"] == "A"] if f["stage"] == "A" else ["STAGE-" + d for d in scope["stages"][ord(f["stage"]) - ord("A")]["dependsOn"]],
                  "action": f["nextAction"]} for f in features]
+    for task in backlog:
+        if task["id"] in assessments:
+            task.update(assessment=assessments[task["id"]], status=assessments[task["id"]]["status"])
+            # A bounded review can identify future work; that work must not block the review itself.
+            task["dependsOn"] = assessments[task["id"]]["findingIds"]
     backlog += [{"id": "ASSESS-" + d["id"], "stage": d["stage"], "risk": 3, "kind": "new-discovery",
                  "dependsOn": ["STAGE-" + s for s in scope["stages"][ord(d["stage"]) - ord("A")]["dependsOn"]],
                  "action": d["nextAction"]} for d in discoveries]
@@ -267,7 +282,11 @@ def build_report(root, rows, scope, snapshot):
         backlog.append({"id": "STAGE-" + stage["id"], "stage": stage["id"], "risk": 9, "kind": "stage-acceptance",
                         "dependsOn": dependencies, "status": "pending",
                         "action": "Accept every observable contract and required workflow in " + stage["name"] + "; discovery and source presence cannot release this gate."})
-    backlog.sort(key=lambda b: (b.get("status") == "dev_verified_bound", b["stage"], b["risk"], -sum(b["id"].removeprefix("ASSESS-") in f["dependencyFeatures"] for f in features), b["id"]))
+    completed = {b["id"] for b in backlog if b.get("status") in {"dev_verified_bound", "reviewed_partial_bound"}}
+    for task in backlog:
+        task["blockedBy"] = sorted(set(task["dependsOn"]) - completed)
+        task["executable"] = task["id"] not in completed and not task["blockedBy"]
+    backlog.sort(key=lambda b: (b["id"] in completed, not b["executable"], b["stage"], b["risk"], -sum(b["id"].removeprefix("ASSESS-") in f["dependencyFeatures"] for f in features), b["id"]))
     tasks = {task["id"] for task in backlog}
     if len(tasks) != len(backlog) or any(not set(task["dependsOn"]) <= tasks for task in backlog):
         raise ValueError("Backlog IDs are duplicate or dependencies are unresolved")

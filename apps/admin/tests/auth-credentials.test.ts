@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
 import {
+  CredentialStoreUnavailable,
   credentialTag,
   effectivePasswordHash,
   newPasswordProblem,
@@ -31,12 +32,17 @@ describe('administrator password change storage', () => {
     assert.deepEqual(readdirSync(join(directory, 'state')), ['admin-credentials']);
   });
 
-  it('ignores an unreadable or malformed stored file and falls back to the installer hash', () => {
+  it('blocks malformed or unreadable storage without reactivating the installer hash', () => {
     const path = join(directory, 'broken');
     writeFileSync(path, 'not a hash\n');
-    assert.equal(readStoredPasswordHash(path), null);
-    assert.equal(effectivePasswordHash('pbkdf2-sha256$1$a$b', path), 'pbkdf2-sha256$1$a$b');
+    assert.throws(() => readStoredPasswordHash(path), CredentialStoreUnavailable);
+    assert.throws(() => effectivePasswordHash('pbkdf2-sha256$1$a$b', path), CredentialStoreUnavailable);
+    assert.equal(readFileSync(path, 'utf8'), 'not a hash\n');
+    assert.throws(() => readStoredPasswordHash(directory), CredentialStoreUnavailable);
     assert.equal(readStoredPasswordHash(join(directory, 'missing')), null);
+    writeStoredPasswordHash(path, 'pbkdf2-sha256$1$a$b');
+    assert.equal(readStoredPasswordHash(path), 'pbkdf2-sha256$1$a$b');
+    assert.equal(new CredentialStoreUnavailable().message.includes(directory), false);
   });
 
   it('refuses relative paths and anything that is not a password hash', () => {

@@ -1,0 +1,36 @@
+{
+  "status": "DEV_VERIFIED_SCOPED_COMMON_CONTRACTS",
+  "baselineStart": "ab290b435b5b8d82fdbcd18381abb2862149bc4a",
+  "baselineCurrent": "73c9f8b83e23f9782802e8949b309bc5ea55cf06",
+  "sourceVersion": "0.2.29",
+  "nativeRuntimeVersion": "0.2.28",
+  "wholeProductComplete": false,
+  "allStagesComplete": false,
+  "reviewed": [
+    "ASSESS-CAT-001",
+    "ASSESS-SEC-001"
+  ],
+  "fixedDefects": 4,
+  "adminUniqueTests": 349,
+  "laterAuthAndPolicyRechecks": 9,
+  "liveCases": 36,
+  "roadmapTests": 15,
+  "strictI18n": "FAIL_BASELINE_188_MISSING_PER_LOCALE",
+  "nextRequiredActions": [
+    "A-CATALOG-VISIBILITY-MODES",
+    "A-REQUEST-RESOURCE-BOUNDS",
+    "ASSESS-OWS-001"
+  ],
+  "rawEvidence": "resources/verification/catalog-security-20261030",
+  "notRun": [
+    "current-version Native compile",
+    "browser GUI",
+    "live GeoServer differential",
+    "PostGIS",
+    "package",
+    "installation",
+    "deployment",
+    "independent QA",
+    "commit/push"
+  ]
+}

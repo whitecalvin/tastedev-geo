@@ -131,6 +131,40 @@ class RoadmapTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "escapes"):
             roadmap.evidence_bindings(self.root, [{"path": "../outside.json"}])
 
+    def test_bounded_assessment_preserves_open_gaps_and_stage_acceptance(self):
+        document = self.root / "review.json"
+        document.write_text("bounded review")
+        self.scope["findings"] = [
+            {"id": fid, "stage": "A", "risk": 1, "features": ["SEC-001"],
+             "dependsOn": [], "summary": "scope", "acceptance": []} for fid in ["A-FIX", "A-GAP"]]
+        self.scope["assessments"] = [{"id": "ASSESS-SEC-001", "path": "review.json",
+            "sha256": hashlib.sha256(document.read_bytes()).hexdigest(),
+            "findingIds": ["A-FIX"], "remainingFindings": ["A-GAP"]}]
+        def receipt(_root, finding):
+            return {"status": "dev_verified_bound" if finding["id"] == "A-FIX" else "pending"}
+        with patch.object(roadmap, "verify_receipt", side_effect=receipt):
+            report = self.build()
+            tasks = {t["id"]: t for t in report["backlog"]}
+            self.assertEqual(tasks["ASSESS-SEC-001"]["status"], "reviewed_partial_bound")
+            self.assertEqual(tasks["ASSESS-SEC-001"]["dependsOn"], ["A-FIX"])
+            self.assertEqual(tasks["A-GAP"]["status"], "pending")
+            self.assertEqual(tasks["STAGE-A"]["status"], "pending")
+            self.assertTrue(tasks["A-GAP"]["executable"])
+            self.assertFalse(tasks["STAGE-A"]["executable"])
+            self.assertIn("A-GAP", tasks["STAGE-A"]["blockedBy"])
+            self.assertEqual(report["features"][0]["status"], "partial")
+            self.assertFalse(report["overallComplete"])
+            document.write_text("changed review")
+            self.assertEqual(next(t for t in self.build()["backlog"] if t["id"] == "ASSESS-SEC-001")["status"], "invalidated")
+            document.write_text("bounded review")
+        with patch.object(roadmap, "verify_receipt", return_value={"status": "invalidated"}):
+            self.assertEqual(next(t for t in self.build()["backlog"] if t["id"] == "ASSESS-SEC-001")["status"], "invalidated")
+
+    def test_assessment_rejects_unknown_findings(self):
+        self.scope["assessments"] = [{"id": "ASSESS-SEC-001", "findingIds": ["missing"], "remainingFindings": []}]
+        with self.assertRaisesRegex(ValueError, "unresolved"):
+            self.build()
+
     def test_stage_cycles_fail_and_all_backlog_dependencies_resolve(self):
         report = self.build()
         ids = {task["id"] for task in report["backlog"]}

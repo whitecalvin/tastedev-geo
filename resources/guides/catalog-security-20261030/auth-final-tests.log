@@ -1,0 +1,19 @@
+▶ administrator password change storage
+  ✔ uses the installer hash until a changed hash is stored, then the stored one (95.7967ms)
+  ✔ blocks malformed or unreadable storage without reactivating the installer hash (21.662ms)
+  ✔ refuses relative paths and anything that is not a password hash (0.2623ms)
+  ✔ accepts the same hash written with ":" for development .env files (63.3205ms)
+  ✔ checks the new password in Korean (28.7909ms)
+  ✔ ties sessions to the password so a change ends the earlier ones (1.9976ms)
+✔ administrator password change storage (214.1707ms)
+✔ backup exports and security administration never borrow the configured upstream administrator for a lower role (1.3216ms)
+✔ execution and authorization use the same decoded and unambiguous restore mode (0.2495ms)
+✔ only one canonical POST dry-run flag may lower restore permissions (0.5464ms)
+ℹ tests 9
+ℹ suites 1
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 625.8207
